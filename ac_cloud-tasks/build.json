@@ -523,7 +523,18 @@
     {"id": "screenshot-events", "name": "Screenshot events agent", "kind": "on-device worker", "trigger": "new Screenshot agent records from Cloud Drive (read past its own cursor)", "summary": "Finds events in Cloud Drive screenshot records and offers them under Invites; accepted ones land in the agents calendar.", "open": "page:settings/feeds", "status": {"source": "none", "reason": "its on/off switch and last scan live in Cloud Tasks private preferences; Cloud Tasks has no provider for them yet"}},
     {"id": "mail-tasks", "name": "Mail tasks agent", "kind": "on-device worker", "trigger": "periodic (Settings > Agent > frequency) or Run now", "summary": "Reads mail through Cloud Mail's agent provider, asks the fleet AI gateway for events, bookings, invoices and deadlines, and proposes tasks; nothing is created until approved in Settings > Inbox.", "open": "page:settings/agent", "status": {"source": "workmanager", "unique": "tasks-mail-agent"}}
   ],
-  "web": {"kind": "container", "target": "calendar-radicale"},
+  "web": {
+    "_doc": "#2353 Cloud Tasks' web build IS the app, in partial mode (#2351): the WASM-MANAGED job of ship-cloud-tasks.yml builds it from the APK's own commit. No screen is on the web yet, so the generated navigation lists every page of build.json::ui as \"on the APK only\" (web-partial-baseline.json). public_host keeps the APK's public host on the CalDAV container while the wasm is partial (#2355).",
+    "kind": "wasm",
+    "shared": true,
+    "partial": true,
+    "screens_on_web": [],
+    "artifact": "Cloud-Tasks.wasm.zip",
+    "gh_asset": "Cloud-Tasks.wasm.zip",
+    "portal_slug": "cloud-tasks",
+    "size_budget_mb": 20,
+    "public_host": {"kind": "container", "target": "calendar-radicale"}
+  },
   "configs_pages": {
     "_doc": "Configs > General and Configs > About (libs:ui-nav-bars fleetconfigs, rule 1_cicd/src/data/configs-pages.json, #1352 v2). general.sections: the anchors of the one General page, in order (perms, battery, storage, notifications, ui, language are required; app opens this app's own Configs; update is added after perms by default). about: the hand-written part of the extensive About: tagline, description, features, screens, guide, privacy, backends (ids of ac_cloud-account/build.json::fleet_endpoints, resolved to mesh URLs at build time), related fleet apps, credits for a fork. Permissions, data stores, crash/analytics libs, name, icon, version, build sha and date, repo, licence, origin, crash sink, debug API and changelog are derived, never typed here.",
     "general": {

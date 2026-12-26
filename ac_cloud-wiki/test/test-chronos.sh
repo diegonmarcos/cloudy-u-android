@@ -78,7 +78,7 @@ for k, v in (("PARENT", pin["nav"]["parent"]), ("SECTION", pin["nav"]["section"]
     m = re.search(r'\b%s\s*=\s*"([^"]+)"' % k, model)
     if not m or m.group(1) != v: bad.append("C5 Chronos.%s is not the pin's nav.%s %r" % (k, k.lower(), v))
 if "Chronos.parse(" not in decl or "UI_SECTIONS_B64" not in decl: bad.append("C5 Decl.chronos does not read the baked ui.sections")
-i, j = pages.find("Decl.chronos.page("), pages.find("data == null")
+i, j = pages.find("Decl.chronos.page("), pages.find("LibraryPage(data")
 if i < 0 or j < 0 or i > j: bad.append("C5 WikiPage does not show a Chronos page before (independently of) the dataset check")
 
 # C6

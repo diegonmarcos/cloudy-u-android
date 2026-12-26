@@ -15,7 +15,7 @@ import json, os, re, sys
 app = sys.argv[1]
 T = lambda p: open(os.path.join(app, p), encoding="utf-8").read(); J = lambda p: json.loads(T(p))
 ORDER = ["html", "gh", "canvas", "md"]
-K = T("app/src/main/java/com/diegonmarcos/cloudme/RepoViews.kt")
+K = T("app/src/commonMain/kotlin/com/diegonmarcos/cloudme/RepoViews.kt")
 m = re.search(r"val VIEWS = listOf\((.*)\)", K)
 ids = re.findall(r"View\((\w+),", m.group(1)) if m else []
 if ids != ["HTML", "GH", "CANVAS", "MD", "SITE"]: print("T1\tRepoViews.VIEWS order is %r" % ids)
@@ -58,10 +58,10 @@ PY
 out=$(check "$APP"); if [ -z "$out" ]; then ok "T1-T4 tab order, CG repo tabs, README trio coverage, CI XML verdict"; else bad "$out"; fi
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 mut() { rm -rf "$T/r"; mkdir -p "$T/r/ac_cloud-me/app/src/main/java/com/diegonmarcos" "$T/r/ac_cloud-me/test" "$T/r/.github/workflows"
-  cp -r "$APP/app/src/main/java/com/diegonmarcos/cloudme" "$T/r/ac_cloud-me/app/src/main/java/com/diegonmarcos/"; cp -r "$APP/data" "$T/r/ac_cloud-me/data"
+  cp -r "$APP/app/src/main/java/com/diegonmarcos/cloudme" "$T/r/ac_cloud-me/app/src/main/java/com/diegonmarcos/"; cp -r "$APP/app/src/commonMain" "$T/r/ac_cloud-me/app/src/commonMain"; cp -r "$APP/data" "$T/r/ac_cloud-me/data"
   cp -r "$APP/test/fixtures" "$T/r/ac_cloud-me/test/fixtures"; cp "$APP/../.github/workflows/ship-cloud-me.yml" "$T/r/.github/workflows/"
   python3 -I -c "$2" "$T/r/ac_cloud-me"; r=$(check "$T/r/ac_cloud-me"); if [ -n "$r" ]; then ok "mutation red: $1"; else bad "mutation stayed green: $1"; fi; }
-K='app/src/main/java/com/diegonmarcos/cloudme/RepoViews.kt'
+K='app/src/commonMain/kotlin/com/diegonmarcos/cloudme/RepoViews.kt'
 mut "GH Repo Page is first again" "import sys;p=sys.argv[1]+'/$K';s=open(p).read().replace('listOf(View(HTML, \"README.html\"), View(GH, null)','listOf(View(GH, null), View(HTML, \"README.html\")');open(p,'w').write(s)"
 mut "the default tab is GH" "import sys;p=sys.argv[1]+'/$K';s=open(p).read().replace('else IDS.first()','else GH');open(p,'w').write(s)"
 mut "a CG entry loses its README tabs" 'import json,sys;p=sys.argv[1]+"/data/ui/lnktree/pj-cg/pj-cg-omniverse.json";d=json.load(open(p));del d[0]["views"];json.dump(d,open(p,"w"))'

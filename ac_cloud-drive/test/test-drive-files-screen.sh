@@ -36,7 +36,7 @@ STATE="$SRC/files/FilesState.kt"
 OPS="$SRC/files/FileOps.kt"
 ARCH="$SRC/files/ArchiveFs.kt"
 PLACES="$SRC/files/Places.kt"
-CHROME="$SRC/ui/Chrome.kt"
+CHROME="$APP/app/src/commonMain/kotlin/com/diegonmarcos/clouddrive/ui/Chrome.kt"
 # #2355 the test tags live beside the metrics in commonMain
 TAGS="$APP/app/src/commonMain/kotlin/com/diegonmarcos/clouddrive/ui/DriveMetrics.kt"
 TESTS="$APP/app/src/test/java/com/diegonmarcos/clouddrive"

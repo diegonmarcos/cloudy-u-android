@@ -98,7 +98,7 @@ fun TasksContent(items: List<TaskItem>, notice: String?, modifier: Modifier = Mo
         // Cloud Me reads the engine; writing an event or a task is Cloud Tasks' job (it owns the CalDAV account).
         if (openTarget.isNotBlank()) Text(stringResource(R.string.tasks_open_external, ExternalApps.labelFor(openTarget)), Modifier.padding(top = 10.dp).clickable { onTarget(openTarget) }.padding(vertical = 6.dp),
             color = colorResource(R.color.me_primary), fontSize = 13.sp)
-        if (notice != null) Dim(notice)
+        if (notice != null) TasksDim(notice)
         when (view) {
             TasksView.DAY -> DayView(items, day, today) { day = it }
             TasksView.SUBJECT -> SubjectView(items)
@@ -184,7 +184,7 @@ private fun ItemRow(i: TaskItem) {
 private fun Empty(text: String) = Text(text, Modifier.padding(top = 14.dp).testTag(TasksTags.EMPTY), color = colorResource(R.color.me_text_dim), fontSize = 13.sp)
 
 @Composable
-private fun Dim(text: String) = Text(text, Modifier.padding(top = 10.dp), color = colorResource(R.color.me_text_dim), fontSize = 13.sp)
+private fun TasksDim(text: String) = Text(text, Modifier.padding(top = 10.dp), color = colorResource(R.color.me_text_dim), fontSize = 13.sp)
 
 private const val DAY_MS = 24L * 60L * 60L * 1000L
 private val DAY_FMT = SimpleDateFormat("EEE d MMM", Locale.getDefault())

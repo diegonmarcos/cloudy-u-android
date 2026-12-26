@@ -25,7 +25,9 @@
 # OWN-SOURCE ONLY. python3 and grep only; no gradle, no device.
 set -uo pipefail
 APP="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-SRC="$APP/app/src/main/kotlin"
+# the phone's sources as the APK compiles them: src/main and src/commonMain, overlaid (#2355)
+SRC="$(mktemp -d)"; trap 'rm -rf "${SRC:?}"' EXIT
+cp -r "$APP/app/src/main/kotlin/." "$APP/app/src/commonMain/kotlin/." "$SRC"/
 FAILURES=0
 pass() { echo "  PASS  $*"; }
 fail() { echo "  FAIL  $*"; FAILURES=$((FAILURES + 1)); }
@@ -90,7 +92,7 @@ ui = os.path.join(sys.argv[1], "app/sterna/ui")
 surfaces = ["inbox/InboxScreen.kt", "message/MessageScreen.kt", "compose/ComposeScreen.kt", "settings/SettingsScreen.kt",
             "settings/SettingsComponents.kt", "settings/FiltersScreen.kt", "connect/ConnectScreen.kt", "home/HomeScreen.kt",
             "search/SearchScreen.kt", "components/EmailListItem.kt", "components/EmptyState.kt", "theme/MailList.kt",
-            "rss/RssScreen.kt", "sender/MailBySenderScreen.kt", "message/LabelSheet.kt", "message/ResumeBox.kt"]
+            "rss/RssPage.kt", "sender/MailBySenderScreen.kt", "message/LabelSheet.kt", "message/ResumeBox.kt"]
 bad = []
 for rel in surfaces:
     p = os.path.join(ui, rel)
@@ -196,7 +198,7 @@ echo "── D7 no global scale hack ──"
 d7 "$SRC" && d7 "$APP/app/src/commonMain/kotlin" && d7res "$APP/app/src/main/res" && pass "no Density/fontScale override, no configuration rewrite, no root scale; animation scales cannot grow" || fail "a global scale hack is in the mail app"
 
 echo "── M mutation-proof ──"
-T="$(mktemp -d)"; trap 'rm -rf "${T:?}"' EXIT
+T="$(mktemp -d)"; trap 'rm -rf "${T:?}" "${SRC:?}"' EXIT
 fresh() { rm -rf "$T/s"; cp -r "$SRC" "$T/s"; }
 sub() { # <file under s> <old> <new>
   python3 - "$T/s/$1" "$2" "$3" <<'PY'

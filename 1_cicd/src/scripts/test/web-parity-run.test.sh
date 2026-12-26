@@ -79,4 +79,29 @@ stage; sed -i 's/text=VM/text=vm-secret-7/' "$B/home.sem"; expect "G6 ac_cloud-f
 stage; sed -i 's/"web":"VM",//' "$T/ac_cloud-fix/build.json"; expect "has no web" "M17 a private label without what the page shows instead"
 stage; sed -i 's/fleet-parity-semantics\/1/other/' "$B/home.sem"; expect "G3 ac_cloud-fix/home: the wasm dump is not" "M18 a dump of another format (G3)"
 
+# ── #2351 partial mode: home and list are on the web, deep radio search are on the APK only ──
+stage_partial() {
+  stage
+  sed -i 's/"shared":true,/"shared":true,"partial":true,"screens_on_web":["home","list"],/' "$T/ac_cloud-fix/build.json"
+  mkdir -p "$T/1_cicd/src/data"; echo '{"apps":{"ac_cloud-fix":["deep","radio","search"]}}' > "$T/1_cicd/src/data/web-partial-baseline.json"
+  local p
+  for p in deep radio search; do
+    rm "$A/$p.sem" "$A/$p.pages" "$A/$p.png" "$B/$p.rgba" "$B/$p.pages"
+    printf 'fleet-parity-semantics/1\ntag=web_nav_shop\ntag=web_apk_only\n  text=%s: on the APK only\n' "$p" > "$B/$p.sem"
+  done
+}
+stage_partial; out="$(run)"; [[ $? -eq 0 && "$out" == *"2 page(s), 3 on the APK only, 0 violation"* ]] && ok "partial: listed pages compared, the others shown as on the APK only" || bad "partial is red: $out"
+stage_partial; sed -i '/role=button/d' "$B/list.sem"; expect "G3 ac_cloud-fix/list" "P1 a listed page missing a field"
+stage_partial; rm "$B/home.sem"; expect "G1 ac_cloud-fix/home: the browser run produced no dump" "P2 a listed page missing from the browser run"
+stage_partial; sed -i 's/tag=web_apk_only/tag=other/' "$B/deep.sem"; expect "G1 ac_cloud-fix/deep: a page not on the web" "P3 an unlisted page with no APK-only state"
+stage_partial; sed -i 's/text=deep:/text=radio:/' "$B/deep.sem"; expect "G1 ac_cloud-fix/deep: a page not on the web" "P4 the APK-only pane naming another page"
+stage_partial; rm "$B/search.sem"; expect "G1 ac_cloud-fix/search: a page not on the web" "P5 an unlisted page the browser never drew"
+stage_partial; sed -i 's/"deep",//' "$T/1_cicd/src/data/web-partial-baseline.json"; expect "M3 ac_cloud-fix/deep" "P6 an unlisted page the baseline does not declare"
+
+stage_partial; sed -i 's|"partial":true,|"partial":true,"apk_link":"c3://{page}",|' "$T/ac_cloud-fix/build.json"; expect "draws no link" "P7 a declared apk_link with no link in the pane"
+stage_partial; sed -i 's|"partial":true,|"partial":true,"apk_link":"c3://{page}",|' "$T/ac_cloud-fix/build.json"; for p in deep radio search; do printf '    tag=web_apk_link role=button text=open in the app\n' >> "$B/$p.sem"; done; out="$(run)"; [[ $? -eq 0 ]] && ok "P8 a declared apk_link drawn in every pane passes" || bad "apk_link drawn is red: $out"
+partial() { sed -i 's/"shared":true,/"shared":true,"partial":true,"screens_on_web":["home","list","deep","radio"],/' "$T/ac_cloud-fix/build.json"; }
+stage; partial; rm "$A/search.sem" "$B/search.sem"; out="$(run)"; [[ $? -eq 0 ]] && ok "partial: a page that is not on the web is not compared" || bad "partial: the unlisted page is compared: $out"
+stage; partial; rm "$A/list.sem"; expect "G1 ac_cloud-fix/list: the Android run produced no dump" "M21 partial: a listed screen missing from the Android run (G1)"
+
 echo; [ "$F" -eq 0 ] && echo "== RESULT(#2216 runtime parity compare): held ==" || { echo "== RESULT(#2216 runtime parity compare): $F FAILED =="; exit 1; }

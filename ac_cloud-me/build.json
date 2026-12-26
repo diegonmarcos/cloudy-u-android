@@ -58,10 +58,12 @@
       "type": "library",
       "dir": "../ab_cloud-libs-shared/libs/decisions-link"
     },
+    "libs:platform": {"dir": "../ab_cloud-libs-shared/libs/platform", "type": "library", "_doc": "#2354 AppRoot's AppPlatform and fleetPage; the generated web root compiles it into the wasm."},
+    "libs:location-client": {"dir": "../ab_cloud-libs-shared/libs/location-client", "type": "library", "_doc": "#2354 libs:platform's Geo; listed so settings.gradle resolves the path."},
     "app": {
       "type": "application",
       "depends_on": [
-        "libs:web-core",
+        "libs:web-core", "libs:platform",
         "libs:core",
         "libs:updater",
         "libs:analytics",
@@ -3260,8 +3262,25 @@
     }
   },
   "web": {
-    "kind": "none",
-    "reason": "#2456: the hand-made web page is deleted (owner order); this app is listed in WebApps again when its wasm is generated from its own src/commonMain (web.shared)."
+    "_doc": "#2354 Cloud Me's web build IS the app, in partial mode (#2351): compiled from the APK's own app/src/commonMain by the WASM-MANAGED job of ship-cloud-me.yml, from the same commit as the APK. screens_on_web lists the pages of build.json::ui whose screens are in commonMain; the generated navigation lists every other one as \"on the APK only\" (cloud-android-web-parity-guard.py M1-M4, baseline 1_cicd/src/data/web-partial-baseline.json). No per-app web project.",
+    "kind": "wasm",
+    "shared": true,
+    "partial": true,
+    "screens_on_web": [
+      "roadmaps",
+      "nav-value",
+      "performance"
+    ],
+    "entry": "com.diegonmarcos.cloudme.AppRoot",
+    "docs": {
+      "roadmap-tree.json": "data/repos/roadmap-tree.json",
+      "nav-value.json": "data/ui/buro/nav-value.json",
+      "performance.json": "data/ui/buro/performance.json"
+    },
+    "artifact": "Cloud-Me.wasm.zip",
+    "gh_asset": "Cloud-Me.wasm.zip",
+    "portal_slug": "cloud-me",
+    "size_budget_mb": 20
   },
   "tests": {
     "_doc": "What CI runs to prove this app works. Read by 1_cicd/src/scripts/cloud-android-test-engine.sh; the ship workflow calls it. Until 2026-09-10 no workflow called ANY tester for this application, so test-ui-pages.sh sat in the tree unexecuted and the ship run's only question was whether Gradle exited 0.",

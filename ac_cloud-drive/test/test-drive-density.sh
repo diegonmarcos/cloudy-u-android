@@ -16,7 +16,7 @@
 #   T1  the declaration EXISTS and is dense: DriveMetrics carries the density
 #       vocabulary, rowHeight <= 40dp, islandHeight <= 48dp, cardPadding <= 8dp,
 #       and the six-step spacing set is monotone (hairline<tight<gap<gapWide<pad<padWide).
-#   T2  ONE source: no Kotlin file under app/src/main outside Chrome.kt holds a
+#   T2  ONE source: no Kotlin file under app/src/main outside the declaration holds a
 #       dp OR sp literal of its own — every size is a DriveMetrics member.
 #   T3  every screen READS it: the five tabs (Files, Volumes, Home, Sync, Configs),
 #       #608's Git page, #613's Volumes sections, the dialogs, the Apps grid and
@@ -38,9 +38,9 @@ set -uo pipefail
 ROOT="${CLOUD_ANDROID_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && while [ "$PWD" != "/" ] && [ ! -e "$PWD/.git" ]; do cd ..; done; printf '%s' "$PWD")}"
 APP="$ROOT/ac_cloud-drive"
 SRC="$APP/app/src/main/java/com/diegonmarcos/clouddrive"
-CHROME="$SRC/ui/Chrome.kt"
 # #2355 (#2351) the declaration and the theme frame live in commonMain: both hosts read the one DriveMetrics
 COMMON="$APP/app/src/commonMain/kotlin/com/diegonmarcos/clouddrive/ui"
+CHROME="$COMMON/Chrome.kt"
 METRICS="$COMMON/DriveMetrics.kt"
 THEME="$(mktemp)"; cat "$COMMON/DriveThemeFrame.kt" "$SRC/ui/DriveTheme.kt" > "$THEME"
 
@@ -109,13 +109,13 @@ PYTHON
 
 # t3 <src dir> : every surface reads the declaration
 t3() {
-    python3 - "$1" <<'PYTHON'
+    python3 - "$1" "$CHROME" <<'PYTHON'
 import os, sys
 src = sys.argv[1]
 surfaces = ["files/FilesScreen.kt", "volumes/VolumesScreen.kt", "volumes/VolumeClasses.kt", "manage/ManageScreen.kt", "manage/OverviewPage.kt",
             "sync/SyncScreen.kt", "sync/GitReposScreen.kt", "sync/RcloneMountsScreens.kt", "configs/ConfigsScreen.kt",
             "configs/GeneralPage.kt", "configs/OthersPage.kt", "configs/SignInCard.kt", "backups/BackupsScreen.kt",
-            "apps/AppsGrid.kt", "files/FilesDialogs.kt", "ui/Chrome.kt"]
+            "apps/AppsGrid.kt", "files/FilesDialogs.kt", sys.argv[2]]
 bad = []
 for rel in surfaces:
     p = os.path.join(src, rel)
@@ -153,7 +153,7 @@ echo "── T1 the density declaration exists and is dense ──"
 t1 "$METRICS" && pass "DriveMetrics is the declaration: ordered spacing steps, 40dp rows, 8dp card padding, a 36dp touch floor" || fail "DriveMetrics is missing, incomplete or still launcher-sized"
 
 echo "── T2 ONE source: no screen sizes itself ──"
-t2 "$SRC" "ui/Chrome.kt" && t2 "$COMMON" "DriveMetrics.kt" && pass "no dp or sp literal outside the declaration" || fail "a screen holds its own size"
+t2 "$SRC" "" && t2 "$COMMON" "DriveMetrics.kt" && pass "no dp or sp literal outside the declaration" || fail "a screen holds its own size"
 
 echo "── T3 every screen reads the declaration ──"
 t3 "$SRC" && pass "all five tabs, the Git page, the Volumes sections, the dialogs and the grid read DriveMetrics" || fail "a surface does not follow the density"
@@ -183,7 +183,7 @@ echo "── M mutation-proof ──"
 TMP="$(mktemp -d)"; trap 'rm -rf "${TMP:?}"' EXIT
 cp -r "$SRC"/. "$TMP"/
 printf '\nprivate val mutatedPadding = androidx.compose.ui.unit.Dp(24f)\nval mutatedRow = 56.dp\n' >> "$TMP/files/FilesScreen.kt"
-t2 "$TMP" "ui/Chrome.kt" >/dev/null && fail "M: a magic dp put back into a screen passed T2" || pass "M: magic dp in a screen → T2 RED"
+t2 "$TMP" "" >/dev/null && fail "M: a magic dp put back into a screen passed T2" || pass "M: magic dp in a screen → T2 RED"
 grep -v 'DriveMetrics\.' "$SRC/sync/GitReposScreen.kt" > "$TMP/sync/GitReposScreen.kt"
 t3 "$TMP" >/dev/null && fail "M: a screen that reads no DriveMetrics passed T3" || pass "M: #608's Git page cut loose from the declaration → T3 RED"
 cp -r "$SRC"/. "$TMP"/
@@ -196,7 +196,7 @@ python3 -c 'import sys; p=sys.argv[1]; s=open(p).read(); open(p,"w").write(s.rep
 t4 "$TMP/theme.kt" "$METRICS" >/dev/null && fail "M: a theme without the dense typography passed T4" || pass "M: dropped dense typography → T4 RED"
 grep -v 'LocalContentColor provides' "$THEME" > "$TMP/theme.kt"
 t6 "$TMP/theme.kt" && fail "M: a theme without LocalContentColor passed T6" || pass "M: dropped LocalContentColor → T6 RED"
-t1 "$METRICS" >/dev/null && t2 "$SRC" "ui/Chrome.kt" >/dev/null && t3 "$SRC" >/dev/null && pass "M: the unmutated tree is still green" || fail "M: the unmutated tree is red"
+t1 "$METRICS" >/dev/null && t2 "$SRC" "" >/dev/null && t3 "$SRC" >/dev/null && pass "M: the unmutated tree is still green" || fail "M: the unmutated tree is red"
 
 echo
 if [ "$FAILURES" -eq 0 ]; then echo "test-drive-density: all checks passed"; else echo "test-drive-density: $FAILURES check(s) FAILED"; fi

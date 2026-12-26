@@ -1282,6 +1282,7 @@
     <string name="rss_host_unreachable">Не удалось получить доступ к этой ленте</string>
     <string name="rss_not_a_feed">Этот адрес не является RSS- или Atom-лентой</string>
     <string name="rss_empty">В этой ленте ещё нет статей</string>
+    <string name="rss_needs_mesh">Нужна mesh-сеть: ленты флота доступны только в ней</string>
     <string name="rss_open_failed">Не удалось открыть эту статью</string>
     <string name="rss_invalid_url">Это не похоже на веб-адрес</string>
     <string name="nav_bar_mail">Почта</string>

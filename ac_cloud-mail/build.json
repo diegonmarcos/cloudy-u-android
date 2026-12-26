@@ -487,6 +487,9 @@
     }
   },
   "modules": {
+    "libs:platform": {"dir": "../ab_cloud-libs-shared/libs/platform", "type": "library", "_doc": "#2355 AppRoot's AppPlatform, fleetPage and fleetString; every generated web root compiles it into the wasm."},
+    "libs:ui-kit": {"dir": "../ab_cloud-libs-shared/libs/ui-kit", "type": "library", "_doc": "#2355 libs:platform draws with it."},
+    "libs:location-client": {"dir": "../ab_cloud-libs-shared/libs/location-client", "type": "library", "_doc": "#2355 libs:platform's Geo; listed so settings.gradle resolves the path."},
     "libs:web-core": {
       "_doc": "#1371 THE embedded web view: CloudWeb.create(ctx, WebProfile.X), profiles, GPU probe, render-process recovery, shared BY REFERENCE.",
       "dir": "../ab_cloud-libs-shared/libs/web-core",
@@ -1263,7 +1266,20 @@
   "fleet_agents": [
     {"id": "agent-door", "name": "Mail agent door", "kind": "agent door", "trigger": "called by Cloud Search agents", "summary": "AgentMailProvider: read-only messages and bodies for the draft agents (#913).", "open": "page:mail/inbox", "status": {"source": "provider_presence", "authority_suffix": "agentmail"}}
   ],
-  "web": {"kind": "container", "target": "cloud-webmail"},
+  "web": {
+    "_doc": "#2355 the generated web build of the app, partial mode (#2351): compiled from the APK's own src/commonMain by the WASM-MANAGED job of ship-cloud-mail.yml, from the same commit as the APK, and published at the Cloud Web apps path of portal_slug. screens_on_web lists the pages of build.json::ui it draws; every other one is listed as \"on the APK only\" (web-partial-baseline.json). public_host is what a signed-in request to the cloud-mail host loads (cloud-android-apk-manifest.sh): the webmail container, until the generated page has inbox, thread, compose and accounts parity. target names that container for the APK's Webmail page.",
+    "kind": "wasm",
+    "shared": true,
+    "partial": true,
+    "screens_on_web": ["rss"],
+    "entry": "app.sterna.AppRoot",
+    "target": "cloud-webmail",
+    "public_host": {"kind": "container", "target": "cloud-webmail"},
+    "artifact": "Cloud-Mail.wasm.zip",
+    "gh_asset": "Cloud-Mail.wasm.zip",
+    "portal_slug": "cloud-mail",
+    "size_budget_mb": 20
+  },
   "configs_pages": {
     "_doc": "Configs > General and Configs > About (libs:ui-nav-bars fleetconfigs, rule 1_cicd/src/data/configs-pages.json, #1352 v2). general.sections: the anchors of the one General page, in order (perms, battery, storage, notifications, ui, language are required; app opens this app's own Configs; update is added after perms by default). about: the hand-written part of the extensive About: tagline, description, features, screens, guide, privacy, backends (ids of ac_cloud-account/build.json::fleet_endpoints, resolved to mesh URLs at build time), related fleet apps, credits for a fork. Permissions, data stores, crash/analytics libs, name, icon, version, build sha and date, repo, licence, origin, crash sink, debug API and changelog are derived, never typed here.",
     "general": {

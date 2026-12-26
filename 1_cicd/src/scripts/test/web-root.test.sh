@@ -102,6 +102,13 @@ stage; edit_json 'd["web"].update(partial=True, screens_on_web=["main"]); d["ui"
 render && grep -q 'PartialApp(startRoute()) { page -> com.diegonmarcos.webrootfixture.AppRoot(platform, page) }' "$T/out/src/generated/kotlin/Main.kt" \
     && grep -q 'WebSection("later", "Later"' "$T/out/src/generated/kotlin/Partial.kt" && grep -q 'setOf<String>("main")' "$T/out/src/generated/kotlin/Partial.kt" \
     && ok "partial: the migrated screen through web.entry, the other listed from the declaration" || { no "partial, one screen"; cat "$T/log"; }
+# web.apk_link: the template is bundled as a document and the "on the APK only" state draws it as a link
+linked() { grep -q 'testTag("web_apk_link")' "$T/out/src/generated/kotlin/Partial.kt" && grep -q 'docs.document("apk_link")' "$T/out/src/generated/kotlin/Partial.kt" \
+    && python3 -c 'import json,sys; assert json.load(open(sys.argv[1]))["docs"]["apk_link"] == "c3://{section}/{page}"' "$T/out/src/generated/composeResources/files/app-bundle.json" 2>/dev/null; }
+partial_link() { edit_json 'd["web"].update(partial=True, screens_on_web=[], apk_link="c3://{section}/{page}"); d["web"]["docs"]["apk_link"]="build.json::web.apk_link"; d["web"].pop("entry")'; }
+stage; partial_link; render && linked && ok "web.apk_link is bundled and drawn as a link where a screen is on the APK only" || { no "apk_link"; cat "$T/log"; }
+stage; partial_link; sed -i 's|testTag("web_apk_link")|testTag("other")|' "$T/t/ab_cloud-libs-shared/web/web-root/Partial.kt.in"
+if render && linked; then no "mutant survived: the link missing from the navigation"; else ok "mutant: the link missing from the navigation is caught"; fi
 stage; render && [ ! -f "$T/out/src/generated/kotlin/Partial.kt" ] && ok "a full app gets no partial navigation" || no "Partial.kt in a full app"
 
 echo "web-root generator: $pass passed, $fail failed"

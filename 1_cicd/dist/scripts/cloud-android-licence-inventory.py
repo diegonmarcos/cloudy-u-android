@@ -79,8 +79,12 @@ SPDX = {  # licence names as POMs / registries write them -> SPDX
 
 
 def git_files(root):
-    out = subprocess.run(["git", "ls-files", "-z"], cwd=root, check=True, capture_output=True).stdout
-    return [f for f in out.decode().split("\0") if f]
+    """The tracked files that are still there: one deleted in the working tree reads as removed (a sparse checkout's skipped files are not "deleted")."""
+    def ls(*flags):
+        out = subprocess.run(["git", "ls-files", "-z", *flags], cwd=root, check=True, capture_output=True).stdout
+        return [f for f in out.decode().split("\0") if f]
+    gone = set(ls("--deleted"))
+    return [f for f in ls() if f not in gone]
 
 
 def load(root, p):

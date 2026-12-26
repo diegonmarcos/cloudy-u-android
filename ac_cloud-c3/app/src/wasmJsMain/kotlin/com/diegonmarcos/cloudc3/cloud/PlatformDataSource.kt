@@ -1,0 +1,25 @@
+package com.diegonmarcos.cloudc3.cloud
+
+import com.diegonmarcos.fleet.platform.FleetPlatform
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+
+/**
+ * #2358 the browser source of [C3Data]: the documents build.json::web.docs names (each is the C3Doc it serves), the same build.json parts and data
+ * files app/build.gradle bakes into BuildConfig. The two composites and the two comma lists are put together here as that gradle does.
+ */
+fun platformDataSource(): C3DataSource = object : C3DataSource {
+    private val docs get() = FleetPlatform.current.docs
+    private fun obj(name: String) = Json.parseToJsonElement(docs.require(name)).jsonObject
+    private fun csv(name: String) = (Json.parseToJsonElement(docs.require(name)) as JsonArray).joinToString(",") { it.jsonPrimitive.content }
+
+    override fun document(doc: C3Doc): String = when (doc) {
+        C3Doc.UI_BOTTOM_NAV, C3Doc.C3_OPS_MESH_URLS -> csv(doc.name)
+        C3Doc.ORCH_FLOW -> JsonObject(obj(doc.name) + ("ci_taxonomy" to obj("CI_TAXONOMY"))).toString()
+        C3Doc.CONTAINER_PROJECTS -> JsonObject(obj(doc.name) + ("lifecycle" to obj("CONTAINER_LIFECYCLE"))).toString()
+        else -> docs.require(doc.name)
+    }
+}

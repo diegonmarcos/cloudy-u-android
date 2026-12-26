@@ -28,6 +28,8 @@ usage:
   cloud-android-web-parity-run.py wasm    APP WEB_ROOT RECEIVER_URL
   cloud-android-web-parity-run.py receive OUT_DIR PORT FIXTURE APP_BUNDLE      (serves the fixture and the bundle, stores what the browser posts)
   cloud-android-web-parity-run.py compare APP ANDROID_DIR WASM_DIR REPORT_DIR
+#2351 partial mode: the pages above are web.screens_on_web; the browser run also opens the generated navigation at every other declared page, and
+compare requires each to be in data/web-partial-baseline.json and to show its "on the APK only" state.
 EXIT 0 ok, 1 parity broken, 2 usage
 """
 import base64, http.server, importlib.util, json, os, re, sys, threading
@@ -160,6 +162,51 @@ def fixture(root, app, out_file):
     print("parity fixture for %s: %d document(s), %d record(s) -> %s" % (app, sum(1 for l in lines if l[0] == "D"), len(lines) - 1, out_file))
 
 
+PARTIAL = "1_cicd/src/data/web-partial-baseline.json"
+APK_ONLY_TAG = "web_apk_only"   # ab_cloud-libs-shared/web/web-root/Partial.kt.in
+APK_ONLY_TEST = """private fun apkOnly(id: String) = runSkikoComposeUiTest(size = Size(@WIDTH_PX@f, @HEIGHT_PX@f), density = Density(@DENSITY@f)) {
+    installHost()
+    val font = Base64.decode(get("fallback-font.b64"))
+    val platform = ParityFixture.parse(get("fixture")).platform()
+    setContent {
+        CompositionLocalProvider(LocalAppPlatform provides platform) {
+            FleetFonts({ font }) { Box(Modifier.fillMaxSize()) { com.diegonmarcos.fleet.webroot.PartialApp(id) { } } }
+        }
+    }
+    var dump = ""
+    var tries = 0
+    while ("web_nav_" !in dump) {   // the fonts gate opens, then the navigation draws; compare() judges what it drew
+        check(++tries < 300) { "the partial navigation did not draw within 30 s" }
+        withContext(Dispatchers.Default) { delay(100) }
+        awaitIdle()
+        dump = ParitySemantics.dump(onRoot(useUnmergedTree = true).fetchSemanticsNode())
+    }
+    post("$id.sem", dump)
+}
+"""
+
+
+def apk_only_pages(cfg, web):
+    """#2351 partial mode: the declared leaf pages the generated page lists as on the APK only."""
+    if web.get("partial") is not True:
+        return []
+    return [p for p in leaf_pages(cfg) if p not in (web.get("screens_on_web") or [])]
+
+
+def apk_only_state(sem, label):
+    """True when the dump holds the on-the-APK-only pane and that pane names [label]."""
+    lines = sem.split("\n")
+    for i, line in enumerate(lines):
+        if "tag=" + APK_ONLY_TAG in line.split():
+            depth = len(line) - len(line.lstrip())
+            for child in lines[i + 1:]:
+                if len(child) - len(child.lstrip()) <= depth:
+                    break
+                if child.strip() == "text=%s: on the APK only" % label:
+                    return True
+    return False
+
+
 def values_of(root, app):
     cfg, web = load_app(root, app)
     entry = web.get("entry") or ""
@@ -188,15 +235,21 @@ def wasm(root, app, web_root, receiver):
     app_ns = wr.namespace_of(root, dict(wr.module_dirs(root, app))["app"])
     if not app_ns:
         sys.exit("%s: no namespace for the app module" % app)
-    v.update({"APP_PACKAGE": app_ns, "RECEIVER": receiver.rstrip("/"), "WIDTH_PX": str(WIDTH_PX), "HEIGHT_PX": str(HEIGHT_PX), "DENSITY": str(DENSITY),
-              "TESTS": "\n".join("    @Test fun page_%d() = page(%s)" % (i, kstr(p)) for i, p in enumerate(pages))})
+    only = apk_only_pages(cfg, load_app(root, app)[1])
+    size = {"WIDTH_PX": str(WIDTH_PX), "HEIGHT_PX": str(HEIGHT_PX), "DENSITY": str(DENSITY)}
+    helper = APK_ONLY_TEST if only else ""
+    for k, x in size.items():
+        helper = helper.replace("@%s@" % k, x)
+    v.update({"APK_ONLY": helper, "APP_PACKAGE": app_ns, "RECEIVER": receiver.rstrip("/"), "WIDTH_PX": str(WIDTH_PX), "HEIGHT_PX": str(HEIGHT_PX), "DENSITY": str(DENSITY),
+              "TESTS": "\n".join(["    @Test fun page_%d() = page(%s)" % (i, kstr(p)) for i, p in enumerate(pages)]
+                                 + ["    @Test fun apk_only_%d() = apkOnly(%s)" % (i, kstr(p)) for i, p in enumerate(only)])})
     d = os.path.join(web_root, "src/wasmJsTest/kotlin", PKG_DIR)
     os.makedirs(d, exist_ok=True)
     open(os.path.join(d, "FleetParityTest.kt"), "w").write(fill(root, "WasmParityTest.kt.in", v))
     k = os.path.join(web_root, "karma.config.d")
     os.makedirs(k, exist_ok=True)
     open(os.path.join(k, "parity.js"), "w").write(open(os.path.join(root, TEMPLATES, "karma-parity.js")).read())
-    print("browser parity test for %s: %d page(s) -> %s" % (app, len(pages), d))
+    print("browser parity test for %s: %d page(s), %d on the APK only -> %s" % (app, len(pages), len(only), d))
 
 
 def receive(out_dir, port, fixture_file, bundle_file):
@@ -333,7 +386,8 @@ def compare(root, app, adir, wdir, report):
     import numpy as np
     from PIL import Image
     cfg, web = load_app(root, app)
-    pages = leaf_pages(cfg)
+    declared = leaf_pages(cfg)
+    pages = values_of(root, app)[1]   # the pages both halves ran: every declared one, or a partial app's screens_on_web
     os.makedirs(report, exist_ok=True)
     unavailable = {u["page"]: u for u in (web.get("unavailable") or []) if isinstance(u, dict) and u.get("page")}
     labels = [l for l in (web.get("private_labels") or []) if isinstance(l, dict)]
@@ -342,11 +396,29 @@ def compare(root, app, adir, wdir, report):
         for k in ("page", "text", "web", "reason"):
             if k not in l or (k != "web" and not str(l[k]).strip()):
                 bad.append("%s: web.private_labels entry %r has no %s" % (app, l, k))
-        if l.get("page") not in ("*",) and l.get("page") not in pages:
+        if l.get("page") not in ("*",) and l.get("page") not in declared:
             bad.append("%s: web.private_labels names page %r, not a page of build.json::ui" % (app, l.get("page")))
     for u in unavailable:
-        if u not in pages:
+        if u not in declared:
             bad.append("%s: web.unavailable names page %r, not a page of build.json::ui" % (app, u))
+    # every other declared page is accounted for: listed as missing in the baseline, and drawn by the page as on the APK only
+    only = apk_only_pages(cfg, web)
+    if only:
+        baseline = os.path.join(root, PARTIAL)
+        missing = (json.load(open(baseline)).get("apps") or {}).get(app) or [] if os.path.isfile(baseline) else []
+        sections = web_root_module().screen_sections(cfg.get("ui") or {})
+        names = {p: label for _, _, leaves in sections for p, label in leaves}
+    for p in only:
+        if p not in missing:
+            bad.append("M3 %s/%s: the page is neither in web.screens_on_web nor listed in %s" % (app, p, PARTIAL))
+        sw = read(os.path.join(wdir, p + ".sem"))
+        if sw is None or not apk_only_state(sw, names.get(p, p)):
+            bad.append("G1 %s/%s: a page not on the web, and the browser run shows no \"on the APK only\" state for it: it vanished from the page" % (app, p))
+        elif web.get("apk_link") and "tag=web_apk_link" not in sw:
+            bad.append("G1 %s/%s: web.apk_link is declared, and the \"on the APK only\" state draws no link" % (app, p))
+        rows.append({"page": p, "declared": "on the APK only"})
+    if web.get("partial") is True:   # #2351 partial mode: only the screens in commonMain are rendered on either side (values_of)
+        pages = [p for p in pages if p in (web.get("screens_on_web") or [])]
     for p in pages:
         row = {"page": p}
         sa, sw = read(os.path.join(adir, p + ".sem")), read(os.path.join(wdir, p + ".sem"))
@@ -433,7 +505,7 @@ def compare(root, app, adir, wdir, report):
         open(os.environ["GITHUB_STEP_SUMMARY"], "a").write(summary)
     for b in bad:
         print("FAIL " + b)
-    print("runtime parity of %s: %d page(s), %d violation(s)" % (app, len(pages), len(bad)))
+    print("runtime parity of %s: %d page(s), %d on the APK only, %d violation(s)" % (app, len(pages), len(only), len(bad)))
     return 1 if bad else 0
 
 

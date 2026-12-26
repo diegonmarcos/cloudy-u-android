@@ -68,7 +68,7 @@ jobs:
           H=ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/health
           A=$H/HealthAgg.kt
           T=$H/TrackedHc.kt
-          S=$H/HealthSources.kt
+          S=ac_cloud-me/app/src/commonMain/kotlin/com/diegonmarcos/cloudme/health/HealthSources.kt
           B=ac_cloud-me/build.json
           R=ac_cloud-me/app/build/test-results
           # The whole Cloud Me suite runs (the engine takes no filter) and may be red for an UNRELATED test; only HealthChartsTest's own XML decides.

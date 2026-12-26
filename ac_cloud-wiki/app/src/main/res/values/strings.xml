@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- English is the fleet's base language (#299). app_name comes from build.json::display_name. -->
+    <!-- #2352 the web page's two states before the pages arrive -->
+    <string name="web_loading">Loading the wiki from its repository.</string>
+    <string name="web_failed">The wiki could not be read from its repository: %1$s</string>
     <string name="overview">Overview</string>
     <string name="loading">Loading the wiki. Its pages are served by Cloud Store; open Cloud Store once if nothing appears.</string>
     <string name="no_match">No page carries all of these tags.</string>

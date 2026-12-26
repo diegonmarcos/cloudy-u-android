@@ -17,6 +17,9 @@ android {
         minSdk 26
     }
 
+    // #2352 every source is src/commonMain: the APK and the wasm page of Cloud Wiki compile the same graph
+    sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
+
     buildFeatures {
         compose = true
     }

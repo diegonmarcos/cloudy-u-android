@@ -50,10 +50,45 @@
     "log_sink_stream": "cloud-wiki"
   },
   "web": {
-    "kind": "none",
-    "dir": "web",
-    "reason": "#2456: nothing is published from web/ (owner order: only wasm generated from the app's own source). web/ compiles this app's app/src/commonMain (app-commonmain-wasm-compile.yml) until web.shared replaces it.",
-    "tester": "test-cloud-wiki-web.sh",
+    "_doc": "#2352 Cloud Wiki's web build IS the app, in partial mode (#2351): compiled from the APK's own app/src/commonMain by the WASM-MANAGED job of ship-cloud-wiki.yml, from the same commit as the APK. screens_on_web lists the pages of build.json::ui whose screens are in commonMain (the topics and the graph); the generated navigation lists every other one as \"on the APK only\" (baseline 1_cicd/src/data/web-partial-baseline.json). The pages are read at run time from the content repo's generated wiki.json (dataset_url). No per-app web project.",
+    "kind": "wasm",
+    "shared": true,
+    "partial": true,
+    "screens_on_web": [
+      "math",
+      "cs",
+      "physics",
+      "astronomy",
+      "eng",
+      "medicine",
+      "anthropology",
+      "beliefs",
+      "art",
+      "theater",
+      "music",
+      "movies",
+      "graph",
+      "sacred-sciences",
+      "harmonics",
+      "symbolic-architecture",
+      "divination",
+      "alchemy",
+      "ceremonial-magic",
+      "folk-magic",
+      "talismans",
+      "western-esoteric",
+      "eastern-esoteric",
+      "mystery-schools"
+    ],
+    "entry": "com.diegonmarcos.cloudwiki.AppRoot",
+    "dataset_url": "https://raw.githubusercontent.com/diegonmarcos/Projects-Library-KG/main/wiki.json",
+    "docs": {
+      "ui.sections": "build.json::ui.sections",
+      "dataset_url": "build.json::web.dataset_url"
+    },
+    "artifact": "Cloud-Wiki.wasm.zip",
+    "gh_asset": "Cloud-Wiki.wasm.zip",
+    "portal_slug": "cloud-wiki",
     "size_budget_mb": 20
   },
   "release": {
@@ -144,13 +179,25 @@
         "libs:ui-kit",
         "libs:graph-view",
         "libs:web-core",
+      "libs:platform",
+      "libs:location-client",
         "libs:git-core",
         "libs:git-sync",
         "libs:git-repos",
         "libs:git-ui"
       ]
     },
-    "libs:core": {
+    "libs:platform": {
+    "_doc": "#2352 the platform seams the shared root (AppRoot) receives: HTTP, documents, the page mark.",
+    "dir": "../ab_cloud-libs-shared/libs/platform",
+    "type": "library"
+  },
+  "libs:location-client": {
+    "_doc": "libs:platform links it (the Geo seam); it declares no location permission.",
+    "dir": "../ab_cloud-libs-shared/libs/location-client",
+    "type": "library"
+  },
+  "libs:core": {
       "dir": "../ab_cloud-libs-shared/libs/core",
       "type": "library"
     },

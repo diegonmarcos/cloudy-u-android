@@ -14,8 +14,6 @@ import java.math.RoundingMode
  *
  * Money is text in the store and [BigDecimal] in arithmetic, so a sum of cents never drifts.
  */
-typealias Rec = Map<String, String>
-
 /** One typed field of a ledger. [type] is text | money | date | choice | number (plain, e.g. cm or kg) | image (a local photo path). */
 data class LedgerField(val id: String, val label: String, val type: String, val options: List<String>, val required: Boolean)
 

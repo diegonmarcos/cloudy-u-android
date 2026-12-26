@@ -85,7 +85,7 @@ open(p,'w').write(s)
 PY
 expect red "real tree, $ship cancels in progress"
 
-for probe in wasm-platform-compile.yml c3-web-compile.yml; do
+for probe in wasm-platform-compile.yml; do
     sed -i "s/^  group: .*/  group: x-\${{ github.ref }}/" "$T/.github/workflows/$probe"; cp "$ROOT/.github/workflows/$ship" "$T/.github/workflows/$ship"
     expect red "real tree, $probe probes rejoin the push group"; cp "$ROOT/.github/workflows/$probe" "$T/.github/workflows/$probe"
 done

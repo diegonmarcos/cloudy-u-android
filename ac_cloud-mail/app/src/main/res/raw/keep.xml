@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- #2355 the shared screens read strings and colours by NAME (libs:platform fleetString / fleetColor), which the resource
+     shrinker cannot see (guarded by 1_cicd/src/scripts/cloud-android-shrink-keep-guard.py). -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@string/*,@color/*" />

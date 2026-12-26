@@ -441,10 +441,12 @@ function fallbackCopy(text, done) {
 /* =====================================================================
    Bridge — window.Native (see MainActivity: addJavascriptInterface(bridge,
    "Native")). Every real method returns a JSON STRING; this wrapper parses
-   it and falls back to MOCK whenever window.Native is absent, so the file
-   opens and looks right in a plain desktop browser too.
+   it. Without the bridge (a browser) there is no contacts source: every read
+   answers empty and the page says it needs the device (#2352). No stand-in
+   people, ever.
    ===================================================================== */
 function hasBridge() { return typeof window.Native !== 'undefined'; }
+var NEEDS_DEVICE = 'Needs the device: contacts live on the phone and no fleet contacts service is reachable from a browser.';
 
 function callBridge(method, args) {
     if (!hasBridge() || typeof window.Native[method] !== 'function') return null;
@@ -458,149 +460,22 @@ function callBridge(method, args) {
     }
 }
 
-var Api = {
-    getState: function () { return callBridge('getState') || MOCK.getState(); },
-    getPeople: function () { return callBridge('getPeople') || MOCK.getPeople(); },
-    getPerson: function (id) { return callBridge('getPerson', [id]) || MOCK.getPerson(id); },
-    requestContacts: function () { if (hasBridge()) window.Native.requestContacts(); else MOCK.requestContacts(); },
-    pickImport: function () { if (hasBridge()) window.Native.pickImport(); else MOCK.pickImport(); },
-    removeSource: function (source) { return callBridge('removeSource', [source]) || MOCK.removeSource(source); },
-    open: function (uri, pkg) { return hasBridge() ? window.Native.open(uri, pkg || '') : MOCK.open(uri, pkg); },
-    getAbout: function () { return callBridge('getAbout') || MOCK.getAbout(); },
-    getGroups: function () { return callBridge('getGroups') || MOCK.getGroups(); },
-    setGroup: function (id, group, on) { return callBridge('setGroup', [id, group, !!on]) || MOCK.setGroup(id, group, on); }
-};
+function noState() { return { permission: 'denied', sources: {}, channels: [], peopleCount: 0 }; }
+function noPerson() { return { error: 'not_found' }; }
+function noAbout() { return {}; }
 
-/* =====================================================================
-   MOCK — only ever consulted when window.Native is undefined (desktop
-   preview). Three fake people spanning every channel kind so the
-   switchboard's grid, dimmed/missing-app tiles, and provenance chips all
-   have something to show. Mirrors the real build.json channel registry
-   exactly (ids/colors/glyphs), since that file is public app metadata,
-   not a secret.
-   ===================================================================== */
-var MOCK_CHANNELS = [
-    { id: 'whatsapp',   label: 'WhatsApp',     color: '#25D366', glyph: 'WA',  order: 10, pkg: '',                                  installed: true },
-    { id: 'telegram',   label: 'Telegram',     color: '#229ED9', glyph: 'TG',  order: 20, pkg: '',                                  installed: false },
-    { id: 'matrix',     label: 'Matrix',       color: '#0DBD8B', glyph: '[m]', order: 30, pkg: 'com.diegonmarcos.comms.matrix',     installed: false },
-    { id: 'mattermost', label: 'Cloud Chat',   color: '#1E6FEB', glyph: 'MM',  order: 40, pkg: 'com.diegonmarcos.comms.chat',       installed: true },
-    { id: 'email',      label: 'Cloud Mail',   color: '#60A5FA', glyph: '@',   order: 50, pkg: 'com.diegonmarcos.comms.mail',       installed: true },
-    { id: 'sms',        label: 'SMS',          color: '#A3E635', glyph: 'SMS', order: 60, pkg: '',                                  installed: true },
-    { id: 'phone',      label: 'Cloud Dialer', color: '#4ADE80', glyph: 'TEL', order: 70, pkg: 'com.diegonmarcos.comms.dialer',     installed: true },
-    { id: 'linkedin',   label: 'LinkedIn',     color: '#0A66C2', glyph: 'in',  order: 80, pkg: '',                                  installed: false },
-    { id: 'instagram',  label: 'Instagram',    color: '#E4405F', glyph: 'IG',  order: 90, pkg: '',                                  installed: false }
-];
-var MOCK_PEOPLE = [
-    {
-        id: 'p1', name: 'Ana Ferreira', org: 'Nimbus Labs', title: 'Product Designer',
-        sources: ['local', 'gmail:ana@example.com'], phones: ['+1 555 0101'], emails: ['ana@example.com', 'ana@nimbuslabs.io'],
-        urls: ['https://linkedin.com/in/anaferreira'], handles: { matrix: '@ana:matrix.org' },
-        badges: ['whatsapp', 'email', 'sms', 'phone', 'linkedin', 'matrix']
-    },
-    {
-        id: 'p2', name: 'Marcus Chen', org: 'Kepler Systems', title: 'Staff Engineer',
-        sources: ['linkedin'], phones: [], emails: [], urls: ['https://linkedin.com/in/marcuschen'],
-        handles: {}, badges: ['linkedin']
-    },
-    {
-        id: 'p3', name: 'Priya Natarajan', org: '', title: '',
-        sources: ['instagram', 'local'], phones: ['+1 555 0199'], emails: [], urls: ['https://instagram.com/priyan'],
-        handles: { telegram: 'priyan' }, badges: ['whatsapp', 'sms', 'phone', 'telegram', 'instagram']
-    },
-    {
-        id: 'b1', name: 'Kepler Systems', org: 'Kepler Systems', title: '', business: true,
-        sources: ['gmail:ana@example.com'], phones: ['+1 555 0150'], emails: ['hello@kepler.example'], urls: [],
-        handles: {}, badges: ['email', 'phone']
-    }
-];
-/* #1671 the mock's facets (the real ones are ContactFacets.kt, sent by the bridge): origin labels per source key. */
-function mockOrigins(sources) {
-    var map = { local: ['Phone', 'Phone'], linkedin: ['LinkedIn', 'Social Media'], instagram: ['Instagram', 'Social Media'] };
-    var out = [];
-    (sources || []).forEach(function (k) { var o = /^gmail/.test(k) ? ['Gmail', 'Mail'] : (map[k] || ['Other', 'Other']); if (out.indexOf(o) === -1) out.push(o); });
-    return out;
-}
-var MOCK = (function () {
-    var sourcesState = 'off'; // 'off' | 'on' — permission toggled by requestContacts() in mock
-    var socialSources = { linkedin: 1, instagram: 1 };
-    var mockGroups = { p1: ['Job'], p3: ['Friends'] };
-    function state() {
-        var sources = {};
-        if (sourcesState === 'on') sources['local'] = 2;
-        Object.keys(socialSources).forEach(function (k) { sources[k] = socialSources[k]; });
-        return {
-            permission: sourcesState === 'on' ? 'granted' : 'denied',
-            sources: sources,
-            channels: MOCK_CHANNELS.map(function (c) { return { id: c.id, label: c.label, color: c.color, glyph: c.glyph, order: c.order, installed: c.installed }; }),
-            version: '0.1.0-dev (mock)', sha: 'mock000', buildTime: '—', peopleCount: MOCK_PEOPLE.length
-        };
-    }
-    function initials(name) {
-        var parts = (name || '').trim().split(/\s+/).filter(Boolean);
-        return parts.slice(0, 2).map(function (w) { return w[0].toUpperCase(); }).join('');
-    }
-    return {
-        getState: state,
-        getPeople: function () {
-            return MOCK_PEOPLE.map(function (p) {
-                var o = mockOrigins(p.sources);
-                return { id: p.id, name: p.name, initials: initials(p.name), org: p.org, title: p.title, sources: p.sources, badges: p.badges,
-                    business: !!p.business, origins: o.map(function (x) { return x[0]; }), categories: o.map(function (x) { return x[1]; }).filter(function (v, i, a) { return a.indexOf(v) === i; }),
-                    groups: (mockGroups[p.id] || []).slice() };
-            });
-        },
-        getPerson: function (id) {
-            var p = MOCK_PEOPLE.filter(function (x) { return x.id === id; })[0];
-            if (!p) return { error: 'not_found' };
-            var channels = p.badges.map(function (bid) {
-                var c = MOCK_CHANNELS.filter(function (x) { return x.id === bid; })[0];
-                var value = c.id === 'email' ? (p.emails[0] || '') :
-                            (c.id === 'linkedin' || c.id === 'instagram') ? (p.urls[0] || '') :
-                            (p.handles[c.id]) ? p.handles[c.id] : (p.phones[0] || '');
-                return {
-                    id: c.id, label: c.label, color: c.color, glyph: c.glyph, value: value, pkg: c.pkg, installed: c.installed,
-                    actions: [{ id: 'primary', label: c.id === 'email' ? 'Write' : (c.id === 'phone' ? 'Call' : (c.id === 'sms' ? 'Text' : 'Open')), uri: '#' + c.id }]
-                };
-            });
-            return {
-                id: p.id, name: p.name, initials: initials(p.name), org: p.org, title: p.title, sources: p.sources,
-                phones: p.phones, emails: p.emails, urls: p.urls, handles: p.handles, channels: channels,
-                business: !!p.business, groups: (mockGroups[p.id] || []).slice(),
-                allGroups: this.getGroups().map(function (g) { return g.name; })
-            };
-        },
-        requestContacts: function () {
-            sourcesState = 'on';
-            window.setTimeout(function () { window.onNative && window.onNative('permission', { granted: true }); }, 250);
-        },
-        pickImport: function () {
-            window.setTimeout(function () { window.onNative && window.onNative('import', { source: 'linkedin', count: 12 }); }, 250);
-        },
-        removeSource: function (source) { delete socialSources[source]; return state(); },
-        getGroups: function () {
-            var names = ['Friends', 'Family', 'Job', 'Favorites'];
-            Object.keys(mockGroups).forEach(function (id) { mockGroups[id].forEach(function (g) { if (names.indexOf(g) === -1) names.push(g); }); });
-            return names.map(function (g) {
-                return { name: g, 'default': names.indexOf(g) < 4, count: Object.keys(mockGroups).filter(function (id) { return mockGroups[id].indexOf(g) !== -1; }).length };
-            });
-        },
-        setGroup: function (id, group, on) {
-            var gs = (mockGroups[id] || []).filter(function (g) { return g !== group; });
-            if (on) gs.push(group);
-            mockGroups[id] = gs;
-            return this.getGroups();
-        },
-        open: function (uri, pkg) { toast('(mock) open ' + uri); return true; },
-        getAbout: function () {
-            return {
-                version: '0.1.0-dev (mock)', sha: 'mock000', buildTime: '—', logSinkStream: 'cloud-contacts',
-                stackLanguages: btoa(JSON.stringify({ Kotlin: { files: 6, loc: 480 }, XML: { files: 8, loc: 120 } })),
-                stackFrameworks: btoa(JSON.stringify(['androidx.core:core-ktx:1.13.1'])),
-                stackFolderTree: btoa('—'), buildAvgSecs: -1, buildLastSecs: -1, buildSample: 0
-            };
-        }
-    };
-})();
+var Api = {
+    getState: function () { return callBridge('getState') || noState(); },
+    getPeople: function () { return callBridge('getPeople') || []; },
+    getPerson: function (id) { return callBridge('getPerson', [id]) || noPerson(); },
+    requestContacts: function () { if (hasBridge()) window.Native.requestContacts(); else toast(NEEDS_DEVICE); },
+    pickImport: function () { if (hasBridge()) window.Native.pickImport(); else toast(NEEDS_DEVICE); },
+    removeSource: function (source) { return callBridge('removeSource', [source]) || noState(); },
+    open: function (uri, pkg) { if (hasBridge()) return window.Native.open(uri, pkg || ''); toast(NEEDS_DEVICE); return false; },
+    getAbout: function () { return callBridge('getAbout') || noAbout(); },
+    getGroups: function () { return callBridge('getGroups') || []; },
+    setGroup: function (id, group, on) { return callBridge('setGroup', [id, group, !!on]) || []; }
+};
 
 /* =====================================================================
    State
@@ -1132,6 +1007,13 @@ document.addEventListener('DOMContentLoaded', function () {
     initSwitchboard();
     refreshState();
     refreshPeople();
+    if (!hasBridge()) {
+        var note = document.createElement('div');
+        note.id = 'needs-device';
+        note.textContent = NEEDS_DEVICE;
+        note.style.cssText = 'padding:12px 16px;text-align:center;opacity:.8';
+        document.body.insertBefore(note, document.body.firstChild);
+    }
 });
 </script>
 </body>

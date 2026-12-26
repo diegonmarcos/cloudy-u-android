@@ -1270,6 +1270,7 @@
     <string name="rss_host_unreachable">Impossible de joindre ce flux</string>
     <string name="rss_not_a_feed">Cette adresse n\'est pas un flux RSS ou Atom</string>
     <string name="rss_empty">Ce flux n\'a pas encore d\'articles</string>
+    <string name="rss_needs_mesh">Mesh requis : les flux de la flotte ne sont accessibles que par lui</string>
     <string name="rss_open_failed">Impossible d\'ouvrir cet article</string>
     <string name="rss_invalid_url">Cela ne ressemble pas à une adresse web</string>
     <string name="nav_bar_mail">Courrier</string>

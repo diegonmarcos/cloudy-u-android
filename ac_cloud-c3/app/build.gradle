@@ -399,6 +399,7 @@ dependencies {
     // #648 the fleet's bottom-nav island: the five tabs are the same Compose pill
     // superapp, mail, wallet, me and drive draw. This app supplies its OWN entries
     // from ui.bottom_nav and does not use the module's cloud-mail item table.
+    implementation project(':libs:platform')   // #2358 AppRoot (web.entry): AppPlatform and the page mark
     implementation project(':libs:bottomnav')
     implementation project(':libs:ui-nav-bars')
     // #1630 fleet-default Configs tail: Agents, Logcat, X-Ray App register themselves on the shared strip.
