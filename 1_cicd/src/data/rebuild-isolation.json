@@ -148,6 +148,17 @@
       "1_cicd/src/cicd/ship-cloud-wiki-wasm.yml",
       "1_cicd/src/templates/ship-wasm.yml.in"
     ],
+    "ac_cloud-search": [
+      "ab_cloud-libs-shared/web/**",
+      "ab_cloud-libs-shared/libs/platform/src/commonMain/**",
+      "ab_cloud-libs-shared/libs/platform/src/wasmJsMain/**",
+      "ab_cloud-libs-shared/libs/ui-kit/src/commonMain/**",
+      "aa_cloud-superapp/build.json",
+      "aa_cloud-superapp/data/linktree.json",
+      "1_cicd/src/cicd/_ship-wasm.yml",
+      "1_cicd/src/data/version-floor.json",
+      "1_cicd/src/scripts/cloud-android-web-root.py"
+    ],
     "ac_cloud-tools-small-llms": [
       "ab_cloud-libs-shared/web/**",
       "aa_cloud-superapp/build.json",

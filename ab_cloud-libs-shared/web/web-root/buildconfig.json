@@ -43,6 +43,18 @@
     "FLEET_OLLAMA_URL": {"from": "constant", "value": ""},
     "EMBED_API_URL": {"from": "constant", "value": ""},
     "ML_ROUTING_URL": {"from": "constant", "value": ""},
+    "UI_STYLE": {"from": "build_json", "path": "ui.style", "encode": "string", "default": ""},
+    "SEARCH_CONFIG_B64": {"from": "constant", "value": "e30="},
+    "AGENTS_B64": {"from": "constant", "value": "e30="},
+    "SAMPLE_PAGES_B64": {"from": "constant", "value": "e30="},
+    "WEB_SEARCH_URL": {"from": "constant", "value": ""},
+    "WEB_SEARCH_PROFILE": {"from": "constant", "value": ""},
+    "DARK_DEFAULT": {"from": "constant", "value": true},
+    "BROWSER_PACKAGE": {"from": "constant", "value": ""},
+    "MAIL_PACKAGE": {"from": "constant", "value": ""},
+    "AGENT_GATEWAY_URL": {"from": "constant", "value": ""},
+    "FLEET_APPS_B64": {"from": "constant", "value": "e30="},
+    "FLEET_ENDPOINTS_B64": {"from": "constant", "value": "e30="},
     "TOOLS_CONFIG_B64": {"from": "build_json", "path": "tools", "encode": "json_b64"},
     "UI_ML_PAGES_B64": {"from": "build_json", "path": "ui.ml_pages", "encode": "json_b64"}
   }
