@@ -98,4 +98,7 @@ stage_partial; sed -i 's/text=deep:/text=radio:/' "$B/deep.sem"; expect "G1 ac_c
 stage_partial; rm "$B/search.sem"; expect "G1 ac_cloud-fix/search: a page not on the web" "P5 an unlisted page the browser never drew"
 stage_partial; sed -i 's/"deep",//' "$T/1_cicd/src/data/web-partial-baseline.json"; expect "M3 ac_cloud-fix/deep" "P6 an unlisted page the baseline does not declare"
 
+stage_partial; sed -i 's|"partial":true,|"partial":true,"apk_link":"c3://{page}",|' "$T/ac_cloud-fix/build.json"; expect "draws no link" "P7 a declared apk_link with no link in the pane"
+stage_partial; sed -i 's|"partial":true,|"partial":true,"apk_link":"c3://{page}",|' "$T/ac_cloud-fix/build.json"; for p in deep radio search; do printf '    tag=web_apk_link role=button text=open in the app\n' >> "$B/$p.sem"; done; out="$(run)"; [[ $? -eq 0 ]] && ok "P8 a declared apk_link drawn in every pane passes" || bad "apk_link drawn is red: $out"
+
 echo; [ "$F" -eq 0 ] && echo "== RESULT(#2216 runtime parity compare): held ==" || { echo "== RESULT(#2216 runtime parity compare): $F FAILED =="; exit 1; }
