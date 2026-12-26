@@ -37,7 +37,7 @@ class InboxNotifyToggleTest {
         val fetch = src("push/FetchAndNotify.kt")
         assertTrue(fetch.contains("announce = announcesFolder(folder.mailboxId, muted)"))
         assertTrue(fetch.contains("val muted = store.mutedFolders(credentials.id)"))
-        val callers = File("src/main/kotlin").walkTopDown().filter { it.extension == "kt" }
+        val callers = (File("src/main/kotlin").walkTopDown() + File("src/commonMain/kotlin").walkTopDown()).filter { it.extension == "kt" }
             .filter { "NewMailNotifier.notifyDiff(" in it.readText() }.map { it.name }.toList()
         assertEquals(listOf("FetchAndNotify.kt"), callers)
         // and notifyDiff posts nothing new when announce is off
@@ -46,7 +46,7 @@ class InboxNotifyToggleTest {
     }
 
     @Test fun `new-mail notifications have exactly three posters, and two are reminders`() {
-        val posters = File("src/main/kotlin").walkTopDown().filter { it.extension == "kt" }
+        val posters = (File("src/main/kotlin").walkTopDown() + File("src/commonMain/kotlin").walkTopDown()).filter { it.extension == "kt" }
             .filter { "Notifications.notifyNewMail(" in it.readText() }.map { it.name }.sorted().toList()
         assertEquals(listOf("NewMailNotifier.kt", "RemindWorker.kt", "SnoozeWorker.kt"), posters)
     }

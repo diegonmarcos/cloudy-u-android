@@ -226,6 +226,8 @@ val fleetVersionName: String = extra["fleetVersionName"] as String
 
 android {
     namespace = "app.sterna"
+    // #2355 the wasm-pure logic lives in src/commonMain; wasm-logic/ compiles the same files for Kotlin/Wasm
+    sourceSets.getByName("main").kotlin.srcDir("src/commonMain/kotlin")
     compileSdk = 36
 
     defaultConfig {

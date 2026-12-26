@@ -265,6 +265,7 @@ class SelectionMemoryWiringLintTest {
         /** The module's production source sets, all three — see [mainSources]. */
         private val MODULE_SOURCE_DIRS = listOf(
             "app/src/main/kotlin",
+            "app/src/commonMain/kotlin",
             "app/src/benchShared/kotlin",
             "app/src/testApp/kotlin",
         )

@@ -505,10 +505,10 @@ class ReadReceiptTriggerWiringTest {
         )
 
         val SOURCE_ROOTS = listOf(
-            "app/src/main/kotlin",
-            "core/data/src/main/kotlin",
-            "core/jmap/src/main/kotlin",
-            "core/imap/src/main/kotlin",
+            "app/src/main/kotlin", "app/src/commonMain/kotlin",
+            "core/data/src/main/kotlin", "core/data/src/commonMain/kotlin",
+            "core/jmap/src/main/kotlin", "core/jmap/src/commonMain/kotlin",
+            "core/imap/src/main/kotlin", "core/imap/src/commonMain/kotlin",
         )
 
         private const val MESSAGE_VIEW_MODEL_PATH =
