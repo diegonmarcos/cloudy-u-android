@@ -334,6 +334,8 @@ if (calEngineMinContract < 1) {
 android {
     // #2445 the one screenshot helper of every JVM suite (ab_cloud-libs-shared/test-shots)
     sourceSets.test.java.srcDir('../../ab_cloud-libs-shared/test-shots')
+    // #2354 what has moved to src/commonMain (the source the web build will compile); the wasm purity guard holds it there
+    sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
     namespace 'com.diegonmarcos.cloudme'
     compileSdk 36
 
