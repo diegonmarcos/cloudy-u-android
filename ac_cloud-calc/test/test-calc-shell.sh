@@ -405,7 +405,7 @@ else:
     for tok in ("ResultBlock(", "bases", "suggestions", "result", "AskAboutResult("):
         if tok in "\n".join(l for l in loose.split("\n") if not re.match(r"\s*(//|\*)", l)):
             bad.append("C14 ExpressionMode: %s sits outside the display, above the keypad" % tok)
-theme = open(os.path.join(src, "ui", "CalcTheme.kt"), encoding="utf-8").read()
+theme = open(os.path.join(app, "app/src/commonMain/kotlin/com/diegonmarcos/cloudcalc/ui/CalcTheme.kt"), encoding="utf-8").read()
 if not re.search(r"val displayMinHeight: Dp = [1-9]\d*\.dp", theme):
     bad.append("C14 CalcMetrics.displayMinHeight is not a positive dp")
 
@@ -684,7 +684,7 @@ mutate ocr-nowhere build.json 's.replace("\"send_to_mode\": \"standard\"", "\"se
 mutate ask-above-keys "$J/ui/ModeScreens.kt" 's.replace("        // DISPLAY END", "        // DISPLAY END\n        AskAboutResult(mode.id, text, text)")' "C14 ModeScreens.kt calls AskAboutResult("
 mutate result-above-keys "$J/ui/ModeScreens.kt" 's.replace("        // DISPLAY END", "        // DISPLAY END\n        ResultBlock(result)")' "C14 ExpressionMode: ResultBlock( sits outside the display"
 mutate display-unfixed "$J/ui/ModeScreens.kt" 's.replace(".height(displayHeight)", ".wrapContentHeight()")' "C14 the display of ExpressionMode must open with a fixed .height(displayHeight)"
-mutate display-zero "$J/ui/CalcTheme.kt" 's.replace("val displayMinHeight: Dp = 96.dp", "val displayMinHeight: Dp = 0.dp")' "C14 CalcMetrics.displayMinHeight is not a positive dp"
+mutate display-zero app/src/commonMain/kotlin/com/diegonmarcos/cloudcalc/ui/CalcTheme.kt 's.replace("val displayMinHeight: Dp = 96.dp", "val displayMinHeight: Dp = 0.dp")' "C14 CalcMetrics.displayMinHeight is not a positive dp"
 mutate clock-in-measure build.json 's.replace("\"id\": \"toolkit\"", "\"id\": \"toolkitx\"")' "C16 the Clock page must sit in the toolkit section"
 mutate torch-second-copy "$J/ui/CameraScreens.kt" 's + "\nprivate fun torch(cm: android.hardware.camera2.CameraManager) = cm.setTorchMode(\"0\", true)\n"' "C16 setTorchMode in the app"
 mutate tracker-own "$J/ui/ModeScreens.kt" 's + "\nprivate class TrackerFragment\n"' "C16 TrackerFragment in the app"

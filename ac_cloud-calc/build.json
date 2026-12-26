@@ -159,6 +159,11 @@
       "dir": "../ab_cloud-libs-shared/libs/tile-grid",
       "type": "library"
     },
+    "libs:platform": {
+      "_doc": "#2350 the seam catalogue the app's src/commonMain reaches the device through (ab_cloud-libs-shared/libs/platform).",
+      "dir": "../ab_cloud-libs-shared/libs/platform",
+      "type": "library"
+    },
     "libs:ui-kit": {
       "_doc": "The fleet's Compose kit (CloudKitTheme, KitPalette), shared BY REFERENCE; libs:tile-grid's cards read its palette (#1893 Home).",
       "dir": "../ab_cloud-libs-shared/libs/ui-kit",
@@ -5425,7 +5430,10 @@
     "kind": "wasm",
     "shared": true,
     "partial": true,
-    "screens_on_web": [],
+    "entry": "com.diegonmarcos.cloudcalc.AppRoot",
+    "screens_on_web": [
+      "graph"
+    ],
     "docs": {
       "ui.sections": "build.json::ui.sections",
       "ui.bottom_nav": "build.json::ui.bottom_nav",

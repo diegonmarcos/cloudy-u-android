@@ -7,37 +7,32 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
-import com.diegonmarcos.cloudcalc.R
+import com.diegonmarcos.fleet.platform.fleetColor
 
 /**
- * Dark by default (#336), from res/values/colors.xml — the fleet palette (the cloud-c3 values),
+ * Dark by default (#336), from res/values/colors.xml (read by name, so the APK and the web page share this file) — the fleet palette (the cloud-c3 values),
  * one declaration the View theme and this Compose scheme both read. No Kotlin file names a
  * colour literal.
  */
 @Composable
 fun CalcTheme(content: @Composable () -> Unit) {
-    val ctx = LocalContext.current
-    fun col(id: Int) = Color(ContextCompat.getColor(ctx, id))
     val scheme = darkColorScheme(
-        primary = col(R.color.calc_accent),
-        onPrimary = col(R.color.calc_on_accent),
-        secondary = col(R.color.calc_accent_on_card),
-        onSecondary = col(R.color.calc_on_accent),
-        background = col(R.color.calc_background),
-        onBackground = col(R.color.calc_text),
-        surface = col(R.color.calc_surface),
-        onSurface = col(R.color.calc_text),
-        surfaceVariant = col(R.color.calc_surface_raised),
-        onSurfaceVariant = col(R.color.calc_text_secondary),
-        outline = col(R.color.calc_outline),
-        error = col(R.color.calc_error),
+        primary = fleetColor("calc_accent"),
+        onPrimary = fleetColor("calc_on_accent"),
+        secondary = fleetColor("calc_accent_on_card"),
+        onSecondary = fleetColor("calc_on_accent"),
+        background = fleetColor("calc_background"),
+        onBackground = fleetColor("calc_text"),
+        surface = fleetColor("calc_surface"),
+        onSurface = fleetColor("calc_text"),
+        surfaceVariant = fleetColor("calc_surface_raised"),
+        onSurfaceVariant = fleetColor("calc_text_secondary"),
+        outline = fleetColor("calc_outline"),
+        error = fleetColor("calc_error"),
     )
     // Dense, like the fleet's kit: MaterialTheme's default bodyLarge forces a fixed 24.sp line + 0.5.sp tracking on
     // every Text and Material controls get a 48dp floor; the stock scale keeps its sizes and weights only.
