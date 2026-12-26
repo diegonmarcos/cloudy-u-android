@@ -174,7 +174,7 @@ dependencies {
     // The Cloud Store's dense row (KitStoreRow) and its type ramp: the MLs and Apps rows.
     implementation project(':libs:ui-kit')
     implementation project(':libs:ui-icons')
-    // Every decision and every number: plain JVM, mutation-tested on its own (core/build.gradle).
+    // Every decision and every number: plain JVM, mutation-tested on its own (tools-core/build.gradle).
     implementation project(':tools-core')
     // The Decisions API client and its Http door (UrlHttp over Android's resolver, so the fleet DNS menu applies).
     implementation project(':libs:decisions')

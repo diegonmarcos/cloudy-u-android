@@ -158,7 +158,7 @@ class MailEndpointSyncTest {
 
     @Test fun `no mesh url is written into the app's sources - they arrive from Cloud Account`() {
         val root = generateSequence(File("").absoluteFile) { it.parentFile }.first { File(it, "app/src/main/res/values/strings.xml").isFile }
-        val files = listOf("app/src/main", "core").map { File(root, it) }.flatMap { d -> d.walkTopDown().filter { f -> f.isFile && f.extension == "kt" && "/src/main/" in f.path.replace('\\', '/') }.toList() }
+        val files = listOf("app/src/main", "app/src/commonMain", "core").map { File(root, it) }.flatMap { d -> d.walkTopDown().filter { f -> f.isFile && f.extension == "kt" && f.path.replace('\\', '/').let { "/src/main/" in it || "/src/commonMain/" in it } }.toList() }
         assertTrue("the walk covered the tree", files.size > 100 && files.any { it.name == "MailEndpointSync.kt" })
         val literal = Regex("\"https?://[A-Za-z0-9.-]+\\.mesh\\.diegonmarcos\\.com\\b")
         val offenders = files.filter { literal.containsMatchIn(it.readText()) }.map { it.name }

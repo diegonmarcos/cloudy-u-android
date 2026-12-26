@@ -728,13 +728,13 @@
    "switch": "A5 Tools"
   },
   {
-   "path": "ac_cloud-tools-small-llms/core/src/main/kotlin/com/diegonmarcos/cloudtoolssmallllms/core/GatewayFirstHttp.kt",
+   "path": "ac_cloud-tools-small-llms/tools-core/src/commonMain/kotlin/com/diegonmarcos/cloudtoolssmallllms/core/GatewayFirstHttp.kt",
    "class": "mention",
    "app": "Cloud Tools Small LLMs",
    "transport": "#2217 A5 keyless transport to the C3 ML Routing gateway for the chat, decisions and key doors (implements EngineKeyedHttp so Decisions.post sends no token); it reads no key: on a fall-through it hands the call back unchanged, with the token its direct callers (OpenRouterChat, ToolsFlow, listed direct) passed"
   },
   {
-   "path": "ac_cloud-tools-small-llms/core/src/main/kotlin/com/diegonmarcos/cloudtoolssmallllms/core/OpenRouterChat.kt",
+   "path": "ac_cloud-tools-small-llms/tools-core/src/commonMain/kotlin/com/diegonmarcos/cloudtoolssmallllms/core/OpenRouterChat.kt",
    "class": "direct",
    "app": "Cloud Tools Small LLMs",
    "transport": "chat, decisions, key info with the bearer",
@@ -742,7 +742,7 @@
    "switch": "A5 Tools"
   },
   {
-   "path": "ac_cloud-tools-small-llms/core/src/main/kotlin/com/diegonmarcos/cloudtoolssmallllms/core/ToolsFlow.kt",
+   "path": "ac_cloud-tools-small-llms/tools-core/src/commonMain/kotlin/com/diegonmarcos/cloudtoolssmallllms/core/ToolsFlow.kt",
    "class": "direct",
    "app": "Cloud Tools Small LLMs",
    "transport": "task workers and chat through OpenRouterChat.post",
@@ -750,13 +750,13 @@
    "switch": "A5 Tools"
   },
   {
-   "path": "ac_cloud-tools-small-llms/core/src/test/kotlin/com/diegonmarcos/cloudtoolssmallllms/core/GatewayFirstTest.kt",
+   "path": "ac_cloud-tools-small-llms/tools-core/src/test/kotlin/com/diegonmarcos/cloudtoolssmallllms/core/GatewayFirstTest.kt",
    "class": "reference",
    "app": "ac_cloud-tools-small-llms",
    "transport": "tests, docs, CI, generators or settings: no runtime call"
   },
   {
-   "path": "ac_cloud-tools-small-llms/core/src/test/kotlin/com/diegonmarcos/cloudtoolssmallllms/core/ToolsCoreTest.kt",
+   "path": "ac_cloud-tools-small-llms/tools-core/src/test/kotlin/com/diegonmarcos/cloudtoolssmallllms/core/ToolsCoreTest.kt",
    "class": "reference",
    "app": "ac_cloud-tools-small-llms",
    "transport": "tests, docs, CI, generators or settings: no runtime call"

@@ -121,7 +121,8 @@ for m in ("libs:ui-kit", "libs:graph-view", "libs:fleet-data-client"):
 if "FleetData.observe(" not in store or "Wiki.DATASET" not in store: bad.append("W4 WikiStore does not read the wiki dataset through FleetData.observe")
 # #1867 the content repo is consumed at run time: the clone's wiki.json first, the Cloud Store dataset until the first clone
 if "ChronosRepo.datasetText()" not in store: bad.append("W4 WikiStore does not read the runtime clone's wiki.json (ChronosRepo.datasetText) first")
-for dpth, dn, fn in os.walk(os.path.join(app, "app/src/main")):
+# app/src/main and, #2352, app/src/commonMain: both compile into the APK
+for dpth, dn, fn in [w for s in ("app/src/main", "app/src/commonMain") for w in os.walk(os.path.join(app, s))]:
     for f in fn:
         if not f.endswith(".kt"): continue
         t = code(os.path.join(dpth, f))
@@ -187,7 +188,7 @@ mutant "pages no longer observed"    "sed -i 's/FleetData.observe(/Foo(/' $KT/Wi
 mutant "an sp literal creeps in"     "echo 'val x = 12.sp' >> $KT/ui/WikiPages.kt"                                 "W4 WikiPages.kt spells an sp literal"
 mutant "a font size number"          "echo 'val y = Foo(fontSize = 13)' >> $KT/ui/WikiPages.kt"                    "W4 WikiPages.kt sets a numeric fontSize"
 mutant "a colour literal"            "echo 'val c = Color(0xFF112233)' >> $KT/ui/WikiPages.kt"                     "W4 WikiPages.kt spells a colour literal"
-mutant "a URL in Kotlin"             "echo 'val u = \"https://wiki.example/\"' >> $KT/Wiki.kt"                     "W5 Wiki.kt spells a URL"
+mutant "a URL in Kotlin"             "echo 'val u = \"https://wiki.example/\"' >> app/src/commonMain/kotlin/com/diegonmarcos/cloudwiki/Wiki.kt"                     "W5 Wiki.kt spells a URL"
 mutant "network permission removed"  "sed -i '/android.permission.INTERNET/d' app/src/main/AndroidManifest.xml" "W5 the manifest does not declare INTERNET"
 mutant "gear no longer opens Configs" "sed -i 's/FleetConfigsEntries.open(/Foo(/' $KT/ui/WikiShell.kt"             "W5 the gear does not open the fleet's Configs"
 

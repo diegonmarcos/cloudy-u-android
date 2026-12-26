@@ -75,7 +75,7 @@ async function dataBytes(id) {
     const k = localStorage.key(i);
     if (k.startsWith(id + '/')) n += 2 * (k.length + localStorage.getItem(k).length);
   }
-  try { n += await dirBytes(await (await navigator.storage.getDirectory()).getDirectoryHandle(id)); } catch (e) { /* no files */ }
+  try { n += await dirBytes(await (await navigator.storage.getDirectory()).getDirectoryHandle(id)); } catch (e) { if (e.name !== 'NotFoundError') throw e; }
   for (const d of await dbNames(id)) n += await dbBytes(d);
   return n;
 }
@@ -155,7 +155,14 @@ async function c3run(cmd) {
     } catch (e) { error = String(e.message || e); }
   }
   try {
-    const apps = await Promise.all(ids.map(async id => ({ id, ...(await manifest(id)), caches: await cachesOf(id), data: await dataBytes(id) })));
+    // #2454 a value that cannot be read is reported with its reason, never as 0
+    const why = e => String((e && e.message) || e);
+    const apps = await Promise.all(ids.map(async id => {
+      const row = { id, ...(await manifest(id)), caches: [], data: 0 };
+      try { row.caches = await cachesOf(id); } catch (e) { row.cache_error = why(e); }
+      try { row.data = await dataBytes(id); } catch (e) { row.data_error = why(e); }
+      return row;
+    }));
     const usage = navigator.storage.estimate ? (await navigator.storage.estimate()).usage : 0;
     c3host.postMessage(JSON.stringify({ error, raw: { apps, usage } }));
   } catch (e) { c3host.postMessage(JSON.stringify({ error: String(e.message || e) })); }

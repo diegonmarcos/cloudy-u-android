@@ -192,8 +192,8 @@ class AccountToastFitTest {
 
     /** The argument text of every call to `accountAddedToast(` under `app/src/main/kotlin`, the
      *  declaration itself excluded — it matches the same name and carries no resource. */
-    private fun callSites(): List<String> = File(root, "app/src/main/kotlin")
-        .walkTopDown()
+    private fun callSites(): List<String> = listOf("app/src/main/kotlin", "app/src/commonMain/kotlin").asSequence()
+        .flatMap { File(root, it).walkTopDown() }
         .filter { it.isFile && it.extension == "kt" }
         .sortedBy { it.path }
         .flatMap { file ->

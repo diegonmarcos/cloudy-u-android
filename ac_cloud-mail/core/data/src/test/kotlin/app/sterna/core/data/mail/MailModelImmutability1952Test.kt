@@ -41,7 +41,7 @@ class MailModelImmutability1952Test {
 
     @Test fun `no code edits a mail model list or map in place`() {
         val hits = mutableListOf<String>()
-        for (dir in listOf("core/jmap/src/main", "core/data/src/main", "app/src/main")) {
+        for (dir in listOf("core/jmap/src/main", "core/jmap/src/commonMain", "core/data/src/main", "core/data/src/commonMain", "app/src/main", "app/src/commonMain")) {
             root(dir).walkTopDown().filter { it.isFile && it.extension == "kt" }.forEach { f ->
                 code(f).forEachIndexed { i, line ->
                     if (inPlace.any { it.containsMatchIn(line) }) hits += "${f.name}:${i + 1}: $line"
