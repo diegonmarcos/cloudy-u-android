@@ -34,6 +34,15 @@ import com.diegonmarcos.cloudc3.pages.NetDeclPage
 import com.diegonmarcos.cloudc3.pages.NetTlsScreen
 import com.diegonmarcos.cloudc3.pages.RoutingReport
 import com.diegonmarcos.cloudc3.pages.asRows
+import com.diegonmarcos.cloudc3.cloud.C3Http
+import com.diegonmarcos.cloudc3.cloud.GitHubFeed
+import com.diegonmarcos.cloudc3.pages.OpsLogsPage
+import com.diegonmarcos.cloudc3.pages.OpsMapPage
+import com.diegonmarcos.cloudc3.pages.TopologyModel
+import com.diegonmarcos.cloudc3.pages.TopologyOverviewScreen
+import com.diegonmarcos.cloudc3.pages.TopologyViewPage
+import com.diegonmarcos.cloudc3.pages.releaseRunsOf
+import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsPageBody
 import com.diegonmarcos.cloudc3.web.generated.Res
 import com.diegonmarcos.fleet.web.FleetWebTheme
 import com.diegonmarcos.superapp.bottomnav.TopBarSettings
@@ -128,8 +137,8 @@ private fun Section(id: String, page: String?, onShown: (String) -> Unit, onTarg
         ) { top, leaf, leafPage, deep, m ->
             Box(m) {
                 if (leafPage != null && leafPage.pages.isNotEmpty()) {
-                    C3NestedRows(leafPage.pages, leafPage.id, deep, onShown) { cur, nested -> Box(nested) { key(cur.id) { Body(id, cur.id) } } }
-                } else key(leaf ?: top) { Body(id, leaf ?: top) }
+                    C3NestedRows(leafPage.pages, leafPage.id, deep, onShown) { cur, nested -> Box(nested) { key(cur.id) { Body(id, cur.id, onTarget) } } }
+                } else key(leaf ?: top) { Body(id, leaf ?: top, onTarget) }
             }
         }
     }
@@ -142,23 +151,35 @@ private val RENDERED_SECTIONS = setOf("infra")
 private val RENDERED_PAGES = setOf(
     "prj-table", "mail_tables", "mail_topology_inbound", "mail_topology_outbound", "topo_svc_mail_in", "topo_svc_mail_out",
     "rt_tls", "dns_public", "dns_private", "sso_protocols", "sso_factors", "sso_tools", "sso_products", "sso_redis",
+    "topo_net_all", "topo_rt_all", "topo_infra_all", "topo_proj_all", "topo_host_all", "topo_svc_all", "topo_psvc_all",
+    "topo_infra_service", "topo_infra_infrastructure", "topo_infra_orchestration", "topo_infra_flow", "topo_svc_mail_map",
+    "obs_logs", "plugins", "general", "perms", "about",
 )
 
 /** The declared page: the screen the app draws where it is in commonMain, otherwise the reason it is not here. */
 @Composable
-private fun Body(section: String, page: String) {
+private fun Body(section: String, page: String, onTarget: (String) -> Unit) {
     Box(Modifier.fillMaxSize().padding(12.dp)) {
         when {
             section in RENDERED_SECTIONS -> InfraPage(page)
-            page in RENDERED_PAGES -> SinglePage(page)
+            page in RENDERED_PAGES -> SinglePage(page) { onTarget("c3/$it") }
             else -> KitEmptyState(null, "Not on web yet: this page ($page) is still drawn by an Android screen; open it in the Cloud C3 app")
         }
     }
 }
 
 @Composable
-private fun SinglePage(pageId: String) {
+private fun SinglePage(pageId: String, onOpen: (String) -> Unit) {
     when (pageId) {
+        "topo_net_all", "topo_rt_all", "topo_infra_all", "topo_proj_all", "topo_host_all", "topo_svc_all", "topo_psvc_all" -> TopologyOverviewScreen(pageId, onOpen)
+        "topo_infra_service" -> TopologyViewPage(TopologyModel.SERVICE, WasmFleetLive, ::releaseRuns, onOpen)
+        "topo_infra_infrastructure" -> TopologyViewPage(TopologyModel.INFRASTRUCTURE, WasmFleetLive, ::releaseRuns, onOpen)
+        "topo_infra_orchestration" -> TopologyViewPage(TopologyModel.ORCHESTRATION, WasmFleetLive, ::releaseRuns, onOpen)
+        "topo_infra_flow" -> OpsMapPage("flow", WasmFleetLive)
+        "topo_svc_mail_map" -> OpsMapPage("mail", WasmFleetLive)
+        "plugins" -> OpsMapPage("hier_plugins", WasmFleetLive)
+        "obs_logs" -> OpsLogsPage(WasmFleetLive)
+        "general", "perms", "about" -> FleetConfigsPageBody(pageId, onAppConfigs = { onOpen("build") })
         "prj-table" -> InfraPage(InfraSections.PROJECTS)   // #2250 the table moved from Infra to Projects > Docs > Table
         "mail_tables" -> MailStackPage("tables", WasmFleetLive)
         "mail_topology_inbound", "topo_svc_mail_in" -> MailStackPage("inbound", WasmFleetLive)
@@ -169,6 +190,19 @@ private fun SinglePage(pageId: String) {
             NetTlsScreen(decl, pub, priv, emptyMap(), emptyMap(), running = false, onRun = {}, notOnWeb = "a browser cannot read a server's TLS certificate; the days left are probed by the Android app")
         }
     }
+}
+
+/** The release workflow's recent runs from GitHub, unauthenticated; a failure is a note, never an empty list that reads as "no runs". */
+private suspend fun releaseRuns(src: TopologyModel.ReleaseSource?): Pair<List<TopologyModel.Run>, String?> {
+    if (src == null) return emptyList<TopologyModel.Run>() to "ui.topology.release is not declared"
+    val reply = C3Http.get("https://api.github.com/repos/${src.owner}/${src.repo}/actions/runs?per_page=30", accept = "application/vnd.github+json")
+    val items = if (reply.code == 200) GitHubFeed.parseRuns(reply.body) else emptyList()
+    val status = when (reply.code) {
+        200 -> GitHubFeed.Status.OK
+        403, 429 -> GitHubFeed.Status.RATE_LIMITED
+        else -> GitHubFeed.Status.UNREACHABLE
+    }
+    return releaseRunsOf(GitHubFeed.Feed(items, status), src)
 }
 
 /** An Infra page: the very screen the Android app draws (InfraSectionScreen), over the declared fleet slice and the live reads of c3-infra-api. */
