@@ -125,7 +125,6 @@
    "build-unison-static.yml": "PIPELINE/Build",
    "c3-195x-emulator.yml": "TESTS/Emulator & walk",
    "c3-195x-mutation.yml": "TESTS/Mutation",
-   "c3-web-compile.yml": "PIPELINE/Build",
    "app-commonmain-wasm-compile.yml": "PIPELINE/Build",
    "calc-logic-wasm.yml": "PIPELINE/Build",
    "mail-logic-wasm.yml": "PIPELINE/Build",

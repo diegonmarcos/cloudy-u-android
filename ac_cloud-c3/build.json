@@ -87,6 +87,8 @@
     }
   },
   "modules": {
+    "libs:platform": {"dir": "../ab_cloud-libs-shared/libs/platform", "type": "library", "_doc": "#2358 AppRoot's AppPlatform and fleetPage; the generated web root compiles it into the wasm."},
+    "libs:location-client": {"dir": "../ab_cloud-libs-shared/libs/location-client", "type": "library", "_doc": "#2358 libs:platform's Geo; listed so settings.gradle resolves the path."},
     "libs:fleet-endpoints": {
       "_doc_dir": "#1693 plain JVM contract (App credentials) AccountClient speaks.",
       "dir": "../ab_cloud-libs-shared/libs/fleet-endpoints",
@@ -124,7 +126,8 @@
         "libs:health-core-rs",
         "libs:json-canvas",
         "libs:web-core",
-        "libs:proj-home"
+        "libs:proj-home",
+        "libs:platform"
       ]
     },
     "libs:core": {
@@ -2503,17 +2506,53 @@
     }
   },
   "web": {
-    "kind": "none",
-    "reason": "#2203: the SvelteKit mimic in cloudy-h-webapps-mob serves /cloud-webapps/cloud-c3/ until the wasm renders the real screens from the ui module; flipped to wasm in that commit",
-    "_doc_retired": "#1320 retired: the web edition of this app is now the SvelteKit mimic in diegonmarcos/cloudy-h-webapps-mob (https://diegonmarcos.github.io/cloud-webapps/cloud-c3/), so ship-cloud-c3-wasm.yml is no longer rendered (the workflow engine renders kind wasm only). The last Kotlin/Wasm zip stays on the rolling release until the /cloud-web/ cut-over.",
-    "_doc": "#876 Cloud C3 as a Kotlin/Wasm page (web/ is its own gradle root; the shared libs' pure-Compose sources arrive through the ab_cloud-libs-shared/web composite). Rendered into 1_cicd/src/cicd/ship-cloud-c3-wasm.yml by the workflow generator: `./gradlew wasmJsBrowserDistribution` in `dir`, tested by test/test-c3-web.sh, `build/dist/wasmJs/productionExecutable` zipped to `artifact` and attached to the rolling release as `gh_asset`. A mocked page: the island and tab strips are ui.bottom_nav / ui.sections as the Android shell reads them, the first section shows mock data and the rest say they live in the Android app. The APK's own ship ignores this directory.",
-    "dir": "web",
-    "host": "ubuntu-latest",
+    "_doc": "#2358 Cloud C3's web build IS the app, in partial mode (#2351): compiled from the APK's own app/src/commonMain by the WASM-MANAGED job of ship-cloud-c3.yml, from the same commit as the APK. screens_on_web lists the pages of build.json::ui the web draws through web.entry; the generated navigation lists every other one as \"on the APK only\" (cloud-android-web-parity-guard.py M1-M4, baseline 1_cicd/src/data/web-partial-baseline.json). docs are the documents the APK bakes into BuildConfig, each named by its C3Doc. No per-app web project.",
+    "kind": "wasm",
+    "shared": true,
+    "partial": true,
+    "screens_on_web": ["providers", "machines", "serverless", "node_python", "storage", "desktop", "mobile", "gadgets", "api_ai", "api_scraper", "api_endpoints", "domains", "domains_public", "rt_tls", "dns_public", "dns_private", "sso_protocols", "sso_factors", "sso_tools", "sso_products", "sso_redis", "prj-repos", "prj-table", "prj-unix-webapps_docs_table", "prj-unix-superapp_docs_table", "prj-unix-superapp_apks_link", "prj-unix-superapp_svc_infra-api-cloud-superapp-mcp_containers_table", "prj-unix-linux_docs_table", "prj-unix-cloudy_docs_table", "svc_drive_containers_table", "svc_mail_containers_table", "mail_tables", "mail_topology_inbound", "mail_topology_outbound", "svc_chat_containers_table", "svc_analytics_containers_table", "svc_others_containers_table", "svc_dns_containers_table", "svc_c3_containers_table", "svc_network_containers_table", "svc_network_link", "svc_agi_containers_table", "svc_stores_link", "svc_obsv_link", "prj-capital-finterm_svc_infra-obs-ntfy_containers_table", "prj-unix-cloudme_docs_table", "prj-unix-cloudme_apks_link", "prj-unix-cloudme_svc_infra-api-cloud-me-api_containers_table", "prj-cg-omniverse_docs_table", "prj-cg-zirkusverse_docs_table", "prj-capital-cb_docs_table", "prj-capital-pm_docs_table", "prj-capital-finterm_docs_table", "prj-capital-finterm_svc_user-fin-fin-api_containers_table", "prj-capital-finterm_svc_user-news-news-gdelt_containers_table", "prj-hardtech-biomed_docs_table", "prj-hardtech-cad_docs_table", "prj-hardtech-deepxtech_docs_table", "prj-wiki-modernsc_docs_table", "prj-wiki-arcanum_docs_table", "prj-wiki-projects_docs_table", "prj-projects-endeavours_docs_table", "prj-projects-duckpeng_docs_table", "prj-lecole42-algo_docs_table", "prj-lecole42-graphic_docs_table", "prj-lecole42-system_docs_table", "prj-lecole42-mylibs_docs_table", "prj-lecole42-curriculum_docs_table", "prj-lecole42-agentic_docs_table", "prj-lecole42-datascience_docs_table", "prj-lecole42-machinelearning_docs_table", "prj-lecole42-cyberwarfare_docs_table", "prj-lecole42-dev_docs_table", "all_table", "cat-unix_all_table", "pj-unix-webapps_table", "pj-unix-superapp_table", "pj-unix-linux_table", "pj-unix-cloudy_table", "pj-unix-cloudme_table", "cat-cg_all_table", "pj-cg-omniverse_table", "pj-cg-zirkusverse_table", "cat-capital_all_table", "pj-capital-cb_table", "pj-capital-pm_table", "pj-capital-finterm_table", "cat-hardtech_all_table", "pj-hardtech-biomed_table", "pj-hardtech-cad_table", "pj-hardtech-deepxtech_table", "cat-wiki_all_table", "pj-wiki-modernsc_table", "pj-wiki-arcanum_table", "pj-wiki-projects_table", "cat-projects_all_table", "pj-projects-endeavours_table", "pj-projects-duckpeng_table", "cat-42_all_table", "pj-lecole42-algo_table", "pj-lecole42-graphic_table", "pj-lecole42-system_table", "pj-lecole42-mylibs_table", "pj-lecole42-curriculum_table", "pj-lecole42-agentic_table", "pj-lecole42-datascience_table", "pj-lecole42-machinelearning_table", "pj-lecole42-cyberwarfare_table", "pj-lecole42-dev_table", "vm-all_table", "vm-oci-apps_table", "vm-oci-analytics_table", "vm-oci-mail_table", "vm-gcp-proxy_table", "vm-surface-8-pro_table", "vm-samsung-a37_table", "vm-samsung-s21plus_table", "vm-unknown_table", "topo_net_all", "topo_rt_all", "topo_infra_all", "topo_infra_service", "topo_infra_infrastructure", "topo_infra_orchestration", "topo_infra_flow", "topo_proj_all", "topo_host_all", "topo_svc_all", "topo_svc_mail_in", "topo_svc_mail_out", "topo_svc_mail_map", "topo_psvc_all", "home", "stores_deployments", "stores_drift", "obs_logs", "plugins", "general", "perms", "about"],
+    "entry": "com.diegonmarcos.cloudc3.AppRoot",
+    "docs": {
+      "UI_SECTIONS": "build.json::ui.sections",
+      "UI_BOTTOM_NAV": "build.json::ui.bottom_nav",
+      "UI_DEFAULT_SECTION": "build.json::ui.default_section",
+      "UI_ICON_DEFAULT": "build.json::ui.icon_default",
+      "UI_EXTERNAL_APPS": "build.json::ui.external_apps",
+      "UI_ALIASES": "build.json::ui.aliases",
+      "UI_HOME": "build.json::ui.home",
+      "UI_TOP_BAR": "build.json::ui.top_bar",
+      "UI_APPS_PAGE": "build.json::ui.apps_page",
+      "UI_TOPOLOGY": "build.json::ui.topology",
+      "UI_PRIVATE_SOURCES": "build.json::ui.private_sources",
+      "C3_OPS_BASE_URL": "build.json::ui.c3_ops.base_url",
+      "C3_OPS_MESH_URLS": "build.json::ui.c3_ops.mesh_urls",
+      "INFRA_SLICE": "data/infra_slice.json",
+      "ROUTES": "data/routes.json",
+      "DECLARATIONS": "data/declarations.json",
+      "CONTAINERS_DECLARED": "data/containers_declared.json",
+      "FLEET_SLICE": "data/fleet_slice.json",
+      "PUBLIC_IDENTITIES": "data/public_identities.json",
+      "API_PROVIDERS": "data/api_providers.json",
+      "OPS_MAPS": "data/ops_maps.json",
+      "ALERT_CHANNELS": "data/alert_channels.json",
+      "TESTS_DECLARED": "data/tests_declared.json",
+      "ORCH_FLOW": "data/orch_flow.json",
+      "MAIL_STACK": "data/mail_stack.json",
+      "MESH_JSON": "data/mesh.json",
+      "VPN_FRAMEWORK": "data/vpn_framework.json",
+      "ROUTING_DECL": "data/routing_decl.json",
+      "NET_DECL": "data/net_decl.json",
+      "MESH_PEERS": "data/mesh_peers.json",
+      "CONTAINER_PROJECTS": "data/container_projects.json",
+      "REPOS_DECLARED": "data/repos_declared.json",
+      "SERVICES_PUBLIC": "data/services_public.json",
+      "SERVICES_PRIVATE": "data/services_private.json",
+      "CI_TAXONOMY": "data/ci_taxonomy.json",
+      "CONTAINER_LIFECYCLE": "data/container_lifecycle.json"
+    },
     "artifact": "Cloud-C3.wasm.zip",
     "gh_asset": "Cloud-C3.wasm.zip",
     "portal_slug": "cloud-c3",
-    "entry": "index.html",
-    "tester": "test-c3-web.sh",
     "size_budget_mb": 20
   },
   "tests": {
