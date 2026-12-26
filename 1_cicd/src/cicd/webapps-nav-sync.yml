@@ -38,6 +38,7 @@ on:
       - "Ship → Cloud Shopping APK (build + push to GHCR via ORAS + attach to GH Release)"
       - "Ship → Cloud Tools Small LLMs APK (build + push to GHCR via ORAS + attach to GH Release)"
       - "Ship → Cloud Vault APK (build + push to GHCR via ORAS + attach to GH Release)"
+      - "Ship → Cloud Wiki APK (build + push to GHCR via ORAS + attach to GH Release)"
       - "Ship → Hardtech-BioMed APK (build + push to GHCR via ORAS + attach to GH Release)"
       - "Ship → the web build of an app whose UI is already web (#2352)"
 

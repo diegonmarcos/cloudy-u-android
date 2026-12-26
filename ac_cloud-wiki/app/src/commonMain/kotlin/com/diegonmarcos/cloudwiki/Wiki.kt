@@ -32,6 +32,9 @@ object Wiki {
     /** The runtime dataset name (data/fleet/app/<package>/wiki.json). */
     const val DATASET = "wiki"
 
+    /** The one side-menu page that is not a topic: the graph of every page. */
+    const val PAGE_GRAPH = "graph"
+
     private val LINK = Regex("""\[\[([^\]\s]+)\]\]""")
 
     fun parse(json: String): WikiData {

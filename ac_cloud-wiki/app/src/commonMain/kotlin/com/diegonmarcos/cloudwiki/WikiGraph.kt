@@ -4,7 +4,7 @@ import com.diegonmarcos.superapp.graphview.GEdge
 import com.diegonmarcos.superapp.graphview.GNode
 import com.diegonmarcos.superapp.graphview.GraphBuilder
 
-// The graph of the dataset. Android-only until libs:graph-view's model has a commonMain.
+// The graph of the dataset.
 
 /** One graph node per page, grouped by topic, carrying its tags. */
 fun Wiki.nodes(data: WikiData): List<GNode> = data.pages.map { GNode(it.id, it.title, it.topic, it.tags) }
