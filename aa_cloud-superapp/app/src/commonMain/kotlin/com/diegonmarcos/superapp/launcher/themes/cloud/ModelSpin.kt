@@ -1,5 +1,7 @@
 package com.diegonmarcos.superapp.launcher.themes.cloud
 
+import kotlin.math.PI
+
 /**
  * #1685 The home model's orientation, as ACCUMULATED angles instead of a pure
  * function of the clock. Before, the 3D axes were either `angleX/Y(elapsed)` or
@@ -52,7 +54,7 @@ class ModelSpin {
             if (kotlin.math.abs(velX) < 1e-4f) velX = 0f
         }
         if (autoRotate && !dragging) {
-            val tau = 2.0 * Math.PI
+            val tau = 2.0 * PI
             rotY = wrap(rotY + (dt / PolytopeMath.PERIOD_Y_MS * tau)).toFloat()
             rotX = wrap(rotX + (dt / PolytopeMath.PERIOD_X_MS * tau)).toFloat()
             a4 = wrap(a4 + dt / PolytopeMath.PERIOD_4A_MS * tau)
@@ -63,7 +65,7 @@ class ModelSpin {
 
     /** Keep angles bounded (float precision over days of uptime); identical on screen. */
     private fun wrap(a: Double): Double {
-        val tau = 2.0 * Math.PI
+        val tau = 2.0 * PI
         return if (a > tau * 64 || a < -tau * 64) a % tau else a
     }
 
