@@ -691,6 +691,10 @@
    "category": "OPS/Dagu jobs",
    "group": "ops"
   },
+  "ops_gh-token-repo.yaml": {
+   "category": "OPS/Dagu jobs",
+   "group": "ops"
+  },
   "ops_git-drive-backup.yaml": {
    "category": "OPS/Dagu jobs",
    "group": "ops"
