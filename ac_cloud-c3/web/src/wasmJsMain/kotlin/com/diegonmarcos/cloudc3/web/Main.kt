@@ -43,6 +43,13 @@ import com.diegonmarcos.cloudc3.pages.TopologyOverviewScreen
 import com.diegonmarcos.cloudc3.pages.TopologyViewPage
 import com.diegonmarcos.cloudc3.pages.releaseRunsOf
 import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsPageBody
+import com.diegonmarcos.cloudc3.cloud.Services
+import com.diegonmarcos.cloudc3.pages.ContainerProjects
+import com.diegonmarcos.cloudc3.pages.ContainersSource
+import com.diegonmarcos.cloudc3.pages.NavViews
+import com.diegonmarcos.cloudc3.pages.ProjectsNav
+import com.diegonmarcos.cloudc3.pages.RoutesTablePage
+import com.diegonmarcos.cloudc3.pages.WebRoutesStateStore
 import com.diegonmarcos.cloudc3.web.generated.Res
 import com.diegonmarcos.fleet.web.FleetWebTheme
 import com.diegonmarcos.superapp.bottomnav.TopBarSettings
@@ -51,6 +58,9 @@ import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsExtensions
 import com.diegonmarcos.superapp.themebg.themeBackground
 import com.diegonmarcos.superapp.uikit.KitEmptyState
 import com.diegonmarcos.superapp.uikit.KitPalette
+import androidx.compose.material3.Text
+import com.diegonmarcos.superapp.uikit.KitDensity
+import com.diegonmarcos.superapp.uikit.LocalKitPalette
 import kotlinx.browser.document
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -156,12 +166,49 @@ private val RENDERED_PAGES = setOf(
     "obs_logs", "plugins", "general", "perms", "about",
 )
 
+/** The Containers Table pages by their declared kind (Projects) or id (`<scope>_table`, the Containers section); null = not a table page. */
+private fun tableScope(section: String, page: String): Pair<String?, Set<String>?>? {
+    val decl = Declarations.containerProjects
+    if (section == "containers") {
+        if (!page.endsWith("_table")) return null
+        val base = page.removeSuffix("_table")
+        val category = Declarations.appsCategoryLabels[base.removeSuffix("_all")]
+        return (if (decl.project(base) != null) base else category?.let { ContainerProjects.CAT + it }) to null
+    }
+    if (section != "projects") return null
+    val a = ProjectsNav.attrs(page) ?: return null
+    return when (ProjectsNav.str(a, "kind")) {
+        "repos" -> null to ContainersSource.current().entries.filter { it.role == "repo" }.map { it.name }.toSet()
+        "project_table" -> ProjectsNav.str(a, "project") to null
+        "svc_table" -> null to (ProjectsNav.str(a, "nav_view").takeIf { it.isNotBlank() }
+            ?.let { NavViews.names(Declarations.opsMaps, it, Services.publicServices().map { s -> s.name to s.auth }, Declarations.routes.map { r -> r.container }) }
+            ?: ProjectsNav.strs(a, "names").toSet())
+        else -> null
+    }
+}
+
+@JsFun("(url) => { window.open(url, '_blank', 'noopener'); }")
+private external fun openUrl(url: String)
+
+/** The shared table; the lights are not probed here, and a container's own sheet is not on web yet: both are said on the page. */
+@Composable
+private fun TablePage(project: String?, only: Set<String>?, onOpen: (String) -> Unit) {
+    var note by remember { mutableStateOf("Not on web: the status lights are probed by the Android app (a browser cannot resolve DNS or read another server's reply)") }
+    Column(Modifier.fillMaxSize()) {
+        Text(note, color = LocalKitPalette.current.textSecondary, fontSize = KitDensity.caption)
+        RoutesTablePage(project, only, WasmFleetLive, WebRoutesStateStore, prober = null, onOpenUrl = ::openUrl,
+            onContainer = { note = "Not on web yet: the container sheet of $it is still an Android screen" }, onMachines = { onOpen(InfraSections.MACHINES) })
+    }
+}
+
 /** The declared page: the screen the app draws where it is in commonMain, otherwise the reason it is not here. */
 @Composable
 private fun Body(section: String, page: String, onTarget: (String) -> Unit) {
     Box(Modifier.fillMaxSize().padding(12.dp)) {
+        val table = tableScope(section, page)
         when {
             section in RENDERED_SECTIONS -> InfraPage(page)
+            table != null -> TablePage(table.first, table.second) { onTarget("c3/$it") }
             page in RENDERED_PAGES -> SinglePage(page) { onTarget("c3/$it") }
             else -> KitEmptyState(null, "Not on web yet: this page ($page) is still drawn by an Android screen; open it in the Cloud C3 app")
         }

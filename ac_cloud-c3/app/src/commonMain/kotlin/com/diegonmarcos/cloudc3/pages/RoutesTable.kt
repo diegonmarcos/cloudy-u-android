@@ -1,15 +1,5 @@
 package com.diegonmarcos.cloudc3.pages
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
-import android.content.Intent
-import android.net.Uri
-import android.os.Bundle
-import android.widget.Toast
-import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -55,7 +45,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -67,33 +56,88 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.diegonmarcos.cloudc3.Declarations
-import com.diegonmarcos.cloudc3.cloud.C3HealthFragment
-import com.diegonmarcos.cloudc3.cloud.C3StackFragment
-import com.diegonmarcos.cloudc3.cloud.ContainerSheet
-import com.diegonmarcos.superapp.uikit.KitComposeFragment
-import com.diegonmarcos.superapp.uikit.KitPalette
+import androidx.compose.runtime.mutableStateMapOf
+import com.diegonmarcos.cloudc3.pages.ProbeModel.Leg
+import com.diegonmarcos.cloudc3.pages.ProbeModel.LegResult
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 import com.diegonmarcos.cloudc3.pages.RoutesTableModel.Column as Col
+import com.diegonmarcos.cloudc3.pages.ProbeModel.RowProbe
+import com.diegonmarcos.cloudc3.pages.ProbeModel.Status
+import com.diegonmarcos.cloudc3.cloud.C3Clock
+
+/** #2358 where the Table's text leaves the app, and Back: the platform's (Android: clipboard, share sheet, document picker; the wasm page: the browser's). */
+interface RoutesTableIo {
+    fun copy(text: String, toast: String = "Copied")
+    fun share(text: String, mime: String)
+    fun saveCsv(name: String, csv: String)
+    @Composable
+    fun Back(onBack: () -> Unit)
+}
+
+/**
+ * The Containers > Table page, the same on the phone and in the browser: the catalog (the API copy when it answers), overlaid with the deployed state,
+ * narrowed to [project] (an id the declaration does not know is All) and to [only] (null = every row of the scope).
+ */
+@Composable
+fun RoutesTablePage(
+    project: String?, only: Set<String>?, fleet: FleetLive, stateStore: RoutesStateStore, prober: Prober?,
+    onOpenUrl: (String) -> Unit, onContainer: (String) -> Unit, onMachines: () -> Unit,
+) {
+    // The SAME document the Topology page reads (ContainersSource); the API copy replaces the baked one when it answers.
+    val version = ContainersSource.version
+    // #1954 the deployed state (docker ps per VM, the old Stores Service and Declared pages) is read once per minute and shared with the Topology views
+    val slice = remember { Declarations.fleet }
+    val liveState = TopologyLiveState.shared
+    LaunchedEffect(Unit) {
+        ContainersSource.refresh(fleet)
+        try { liveState.refresh(slice, fleet, { emptyList<TopologyModel.Run>() to null }) }
+        catch (e: kotlinx.coroutines.CancellationException) { throw e }
+        catch (_: Exception) { }
+    }
+    val live = liveState.live
+    val initial = remember { stateStore.load() }
+    RoutesTableScreen(
+        typeOrder = Declarations.containerProjects.types,
+        rows = remember(version, project, only, live) {
+            val decl = Declarations.containerProjects
+            val scope = project?.takeIf { decl.scopeKnown(it) }
+            ContainersLive.overlay(
+                ContainerProjects.rows(decl, ContainersSource.current(), scope),
+                TopologyModel.Inputs(ContainersSource.current(), slice, TopologyModel.parseInfra(Declarations.infraSlice), live, Declarations.topology),
+                // the undeclared containers belong to All and to the VM page of their host
+                extras = { vm -> decl.scopeOf(scope).let { sc -> scope == null || (sc.project == null && sc.category == null && (sc.vm == null || sc.vm.removePrefix(decl.vm.prefix).let { it == decl.vm.all || it == vm })) } },
+            ).let { all -> only?.let { names -> all.filter { it.container in names } } ?: all }
+        },
+        initial = initial,
+        onState = stateStore::save,
+        prober = prober,
+        store = RoutesProbeStore.shared,
+        declarations = remember { Declarations.declarations },
+        onOpenUrl = onOpenUrl,
+        onOpen = { t ->
+            when (t) {
+                is RoutesTableModel.OpenTarget.Url -> onOpenUrl(t.url)
+                is RoutesTableModel.OpenTarget.Container -> onContainer(t.name)
+                // The VM's place is the Infra page VMs; C3 has no page per VM.
+                is RoutesTableModel.OpenTarget.Vm -> onMachines()
+                is RoutesTableModel.OpenTarget.Category -> Unit // handled inside the screen: it sets the category filter
+            }
+        },
+    )
+}
+
 
 /** Where the chosen sort and filters live between launches. */
 interface RoutesStateStore {
     fun load(): RoutesTableModel.State
     fun save(state: RoutesTableModel.State)
-}
-
-/** SharedPreferences-backed store; every access is guarded, a failure is the default state. */
-class PrefsRoutesStateStore(context: Context) : RoutesStateStore {
-    private val prefs = context.applicationContext.getSharedPreferences("c3_routes_table", Context.MODE_PRIVATE)
-    override fun load() = RoutesTableModel.decode(runCatching { prefs.getString(KEY, null) }.getOrNull())
-    override fun save(state: RoutesTableModel.State) {
-        runCatching { prefs.edit().putString(KEY, RoutesTableModel.encode(state)).apply() }
-    }
-    private companion object { const val KEY = "state" }
 }
 
 private val widths = mapOf(
@@ -130,6 +174,8 @@ fun RoutesTableScreen(
     declarations: JsonObject = JsonObject(emptyMap()),
     /** The Type labels in their declared order (data/container_projects.json::types), for the Type chips. */
     typeOrder: List<String> = emptyList(),
+    /** The clipboard, the share sheet, the CSV file and Back: the platform's. */
+    io: RoutesTableIo = platformRoutesTableIo(),
 ) {
     var state by remember { mutableStateOf(initial) }
     fun update(s: RoutesTableModel.State) { state = s; onState(s) }
@@ -137,20 +183,16 @@ fun RoutesTableScreen(
     val shown by remember(rows) { derivedStateOf { RoutesTableModel.view(rows, state, lightOf) } }
     val scroll = rememberScrollState()
     val c = MaterialTheme.colorScheme
-    val ctx = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     var sheetRow by remember { mutableStateOf<RoutesTableModel.Row?>(null) }
     var exportMenu by remember { mutableStateOf(false) }
-    val csvSaver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
-        if (uri != null) saveAndShareCsv(ctx, uri, RoutesExport.csv(RoutesExport.grid(shown, lightOf)))
-    }
     var detailRow by remember { mutableStateOf<RoutesTableModel.Row?>(null) }
     LaunchedEffect(rows, prober) { if (prober != null) store.run(rows, prober, force = false) }
 
     detailRow?.let { row ->
-        BackHandler { detailRow = null }
-        DeclarationPage(row, declarations[row.container] as? JsonObject, onBack = { detailRow = null })
+        io.Back { detailRow = null }
+        DeclarationPage(row, declarations[row.container] as? JsonObject, onBack = { detailRow = null }, io = io)
         return
     }
     Column(Modifier.fillMaxSize().testTag(RoutesTags.SCREEN)) {
@@ -240,11 +282,11 @@ fun RoutesTableScreen(
                     )
                     DropdownMenu(expanded = exportMenu, onDismissRequest = { exportMenu = false }) {
                         DropdownMenuItem(text = { Text("Copy table") }, modifier = Modifier.testTag(RoutesTags.EXPORT_COPY),
-                            onClick = { exportMenu = false; copyToClipboard(ctx, RoutesExport.tsv(RoutesExport.grid(shown, lightOf)), "Table copied") })
+                            onClick = { exportMenu = false; io.copy(RoutesExport.tsv(RoutesExport.grid(shown, lightOf)), "Table copied") })
                         DropdownMenuItem(text = { Text("Export CSV\u2026") }, modifier = Modifier.testTag(RoutesTags.EXPORT_CSV),
-                            onClick = { exportMenu = false; runCatching { csvSaver.launch("containers.csv") } })
+                            onClick = { exportMenu = false; io.saveCsv("containers.csv", RoutesExport.csv(RoutesExport.grid(shown, lightOf))) })
                         DropdownMenuItem(text = { Text("Export Markdown") }, modifier = Modifier.testTag(RoutesTags.EXPORT_MD),
-                            onClick = { exportMenu = false; shareText(ctx, RoutesExport.markdown(RoutesExport.grid(shown, lightOf)), "text/markdown") })
+                            onClick = { exportMenu = false; io.share(RoutesExport.markdown(RoutesExport.grid(shown, lightOf)), "text/markdown") })
                     }
                 }
                 }
@@ -288,13 +330,13 @@ fun RoutesTableScreen(
                             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                                 DropdownMenuItem(text = { Text("Copy") }, enabled = text.isNotBlank(),
                                     modifier = Modifier.testTag(RoutesTags.MENU_COPY),
-                                    onClick = { menu = false; copyToClipboard(ctx, text) })
+                                    onClick = { menu = false; io.copy(text) })
                                 DropdownMenuItem(text = { Text("Open") }, enabled = target != null,
                                     modifier = Modifier.testTag(RoutesTags.MENU_OPEN),
                                     onClick = { menu = false; doOpen() })
                                 DropdownMenuItem(text = { Text("Copy & Open") }, enabled = target != null && text.isNotBlank(),
                                     modifier = Modifier.testTag(RoutesTags.MENU_COPY_OPEN),
-                                    onClick = { menu = false; copyToClipboard(ctx, text); doOpen() })
+                                    onClick = { menu = false; io.copy(text); doOpen() })
                             }
                         }
                     }
@@ -322,7 +364,6 @@ private fun lightColor(l: ProbeModel.Light): Color = when (l) {
     ProbeModel.Light.GREY -> MaterialTheme.colorScheme.outline
 }
 
-private val timeFmt = SimpleDateFormat("HH:mm:ss", Locale.US)
 
 /** The breakdown under a row's light: each leg's DNS result, HTTP status, latency, error and checked-at time. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -353,7 +394,7 @@ private fun LightSheet(
                         Text("HTTP: ${r.http?.toString() ?: "no reply"}   Latency: ${r.latencyMs?.let { "$it ms" } ?: "n/a"}",
                             color = c.onSurface, style = MaterialTheme.typography.bodySmall)
                         if (r.error.isNotBlank()) Text("Error: ${r.error}", color = c.onSurface, style = MaterialTheme.typography.bodySmall)
-                        Text("Checked: ${timeFmt.format(Date(r.checkedAt))} (${r.source})", color = c.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                        Text("Checked: ${C3Clock.hms(r.checkedAt)} (${r.source})", color = c.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }
@@ -366,9 +407,8 @@ private fun LightSheet(
 
 /** The More page: the container's whole declaration in readable sections, a raw-JSON toggle and copy. */
 @Composable
-fun DeclarationPage(row: RoutesTableModel.Row, decl: JsonObject?, onBack: () -> Unit) {
+fun DeclarationPage(row: RoutesTableModel.Row, decl: JsonObject?, onBack: () -> Unit, io: RoutesTableIo = platformRoutesTableIo()) {
     val c = MaterialTheme.colorScheme
-    val ctx = LocalContext.current
     var raw by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().background(c.surface).testTag(RoutesTags.DECL_PAGE)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -377,7 +417,7 @@ fun DeclarationPage(row: RoutesTableModel.Row, decl: JsonObject?, onBack: () -> 
             Text(row.container, Modifier.weight(1f), color = c.onSurface, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(if (raw) "Readable" else "Raw JSON", Modifier.clickable(role = Role.Button) { raw = !raw }.padding(8.dp).testTag(RoutesTags.DECL_RAW),
                 color = c.primary, style = MaterialTheme.typography.labelLarge)
-            if (decl != null) Text("Copy", Modifier.clickable(role = Role.Button) { copyToClipboard(ctx, DeclarationModel.raw(decl)) }.padding(8.dp)
+            if (decl != null) Text("Copy", Modifier.clickable(role = Role.Button) { io.copy(DeclarationModel.raw(decl)) }.padding(8.dp)
                 .testTag(RoutesTags.DECL_COPY), color = c.primary, style = MaterialTheme.typography.labelLarge)
         }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
@@ -411,34 +451,6 @@ fun DeclarationPage(row: RoutesTableModel.Row, decl: JsonObject?, onBack: () -> 
     }
 }
 
-/** Copy [text] to the system clipboard and say so. */
-private fun copyToClipboard(ctx: Context, text: String, toast: String = "Copied") {
-    runCatching {
-        (ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("c3", text))
-        Toast.makeText(ctx, toast, Toast.LENGTH_SHORT).show()
-    }
-}
-
-/** Share [text] through the system share sheet. */
-private fun shareText(ctx: Context, text: String, mime: String) {
-    runCatching {
-        val send = Intent(Intent.ACTION_SEND).setType(mime).putExtra(Intent.EXTRA_TEXT, text).putExtra(Intent.EXTRA_SUBJECT, "Containers table")
-        ctx.startActivity(Intent.createChooser(send, "Share table").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-    }
-}
-
-/** Write [csv] to the document the user picked, say so, and offer the share sheet for it. */
-private fun saveAndShareCsv(ctx: Context, uri: Uri, csv: String) {
-    val ok = runCatching { ctx.contentResolver.openOutputStream(uri)!!.use { it.write(csv.toByteArray(Charsets.UTF_8)) } }.isSuccess
-    Toast.makeText(ctx, if (ok) "CSV saved" else "Could not save CSV", Toast.LENGTH_SHORT).show()
-    if (!ok) return
-    runCatching {
-        val send = Intent(Intent.ACTION_SEND).setType("text/csv").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        ctx.startActivity(Intent.createChooser(send, "Share CSV").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-    }
-}
-
-/** Free-text search under the filters: live (debounced), with a clear button. [onQuery] gets the settled text. */
 @Composable
 private fun SearchBox(query: String, onQuery: (String) -> Unit) {
     val c = MaterialTheme.colorScheme
@@ -474,78 +486,71 @@ private fun SearchBox(query: String, onQuery: (String) -> Unit) {
 
 private const val SEARCH_DEBOUNCE_MS = 200L
 
-/** The Table page as a tab fragment: rows from the baked slice, state in SharedPreferences, a public URL opens in the browser. */
-class RoutesTableFragment : KitComposeFragment() {
+/** Probes one endpoint and, optionally, asks the fleet API which containers it sees down. */
+interface Prober {
+    suspend fun probe(leg: Leg, target: String): LegResult
 
-    /** The Containers sub-page's project (ContainerProjects); an id the declaration does not know is All. */
-    private val project: String? get() = arguments?.getString(ARG_PROJECT)?.takeIf { Declarations.containerProjects.scopeKnown(it) }
+    /** Names of declared containers the FLEET API (c3-infra-api) reports not running; null = it could not say. */
+    suspend fun containersDown(): Set<String>?
+}
 
-    /** #2012 the Network and Services tabs show the Table over the container names a declaration lists (nav_views); null = every row of the scope. */
-    private val only: Set<String>? get() = arguments?.getStringArrayList(ARG_ONLY)?.toSet()
+/**
+ * The probe results the Table shows: observable state, a timestamped cache, bounded parallelism. One instance is
+ * kept for the process so leaving the page and coming back shows the last results instead of starting grey.
+ */
+class RoutesProbeStore {
+    val results = mutableStateMapOf<String, RowProbe>()
+    val running = mutableStateOf(false)
+    val lastRunAt = mutableStateOf(0L)
 
-    override fun palette(): KitPalette = c3KitPalette(requireContext())
-
-    @Composable
-    override fun Content() {
-        val ctx = LocalContext.current
-        var container by remember { mutableStateOf<String?>(null) }
-        val store = remember { PrefsRoutesStateStore(ctx) }
-        // The SAME document the Topology page reads (ContainersSource); the API copy replaces the baked one when it answers.
-        val version = ContainersSource.version
-        // #1954 the deployed state (docker ps per VM, the old Stores Service and Declared pages) is read once per minute and shared with the Topology views
-        val slice = remember { Declarations.fleet }
-        val liveState = TopologyLiveState.shared
-        LaunchedEffect(Unit) {
-            ContainersSource.refresh(ApiFleetLive(ctx.applicationContext))
-            runCatching { liveState.refresh(slice, ApiFleetLive(ctx.applicationContext), { emptyList<TopologyModel.Run>() to null }) }
-        }
-        val live = liveState.live
-        val initial = remember { store.load() }
-        RoutesTableScreen(
-            typeOrder = Declarations.containerProjects.types,
-            rows = remember(version, project, live) {
-                val decl = Declarations.containerProjects
-                val scope = project
-                ContainersLive.overlay(
-                    ContainerProjects.rows(decl, ContainersSource.current(), scope),
-                    TopologyModel.Inputs(ContainersSource.current(), slice, TopologyModel.parseInfra(Declarations.infraSlice), live, Declarations.topology),
-                    // the undeclared containers belong to All and to the VM page of their host
-                    extras = { vm -> decl.scopeOf(scope).let { sc -> scope == null || (sc.project == null && sc.category == null && (sc.vm == null || sc.vm.removePrefix(decl.vm.prefix).let { it == decl.vm.all || it == vm })) } },
-                ).let { all -> only?.let { names -> all.filter { it.container in names } } ?: all }
-            },
-            initial = initial,
-            onState = store::save,
-            prober = remember { NetProber(ctx) },
-            store = RoutesProbeStore.shared,
-            declarations = remember { Declarations.declarations },
-            onOpenUrl = { (activity as? C3HealthFragment.UrlClickListener)?.onUrlClicked(it) },
-            onOpen = { t ->
-                when (t) {
-                    is RoutesTableModel.OpenTarget.Url -> (activity as? C3HealthFragment.UrlClickListener)?.onUrlClicked(t.url)
-                    is RoutesTableModel.OpenTarget.Container -> container = t.name
-                    // The VM's place is the Infra page VMs; C3 has no page per VM.
-                    is RoutesTableModel.OpenTarget.Vm -> (activity as? C3StackFragment.TargetListener)?.onTargetClicked("page:c3/${InfraSections.MACHINES}")
-                    is RoutesTableModel.OpenTarget.Category -> Unit // handled inside the screen: it sets the category filter
+    /**
+     * Probe every leg of [rows] with at most [parallelism] requests in flight. A leg whose cached result is fresher
+     * than [ProbeModel.DEFAULT_TTL_MS] is kept unless [force]. The fleet API's down list is asked once per run and
+     * turns those rows RED; the whole run is then judged for off-mesh ([ProbeModel.applyMeshVerdict]).
+     */
+    suspend fun run(rows: List<RoutesTableModel.Row>, prober: Prober, force: Boolean, parallelism: Int = 8, now: () -> Long = C3Clock::nowMs) {
+        if (running.value) return
+        running.value = true
+        try {
+            coroutineScope {
+                val down = async { prober.containersDown() }
+                val gate = Semaphore(parallelism)
+                val jobs = rows.flatMap { row ->
+                    ProbeModel.legsOf(row).map { (leg, target) ->
+                        async {
+                            val cached = results[row.key]?.legs?.get(leg)
+                            if (!force && cached != null && ProbeModel.isFresh(cached, now()) && cached.target == target) return@async
+                            val r = gate.withPermit { prober.probe(leg, target) }
+                            val old = results[row.key] ?: RowProbe()
+                            results[row.key] = old.copy(legs = old.legs + (leg to r))
+                        }
+                    }
                 }
-            },
-        )
-        container?.let { name ->
-            ContainerSheet.Sheet(
-                target = ContainerSheet.Target(name, name, ""),
-                onOpenUrl = { url -> (activity as? C3HealthFragment.UrlClickListener)?.onUrlClicked(url) },
-                onDismiss = { container = null },
-            )
+                jobs.awaitAll()
+                val downSet = down.await()
+                if (downSet != null) rows.forEach { r ->
+                    val old = results[r.key] ?: RowProbe()
+                    results[r.key] = old.copy(containerDown = r.container in downSet)
+                }
+                val judged = ProbeModel.applyMeshVerdict(results.toMap())
+                judged.forEach { (k, v) -> if (results[k] != v) results[k] = v }
+                lastRunAt.value = now()
+            }
+        } finally {
+            running.value = false
         }
     }
 
+    /** Re-test one row (the sheet's button): its legs only, fresh. */
+    suspend fun retest(row: RoutesTableModel.Row, prober: Prober, now: () -> Long = C3Clock::nowMs) {
+        val fresh = ProbeModel.legsOf(row).map { (leg, target) -> leg to prober.probe(leg, target) }.toMap()
+        val old = results[row.key] ?: RowProbe()
+        results[row.key] = old.copy(legs = old.legs + fresh)
+        lastRunAt.value = now()
+    }
+
     companion object {
-        private const val ARG_PROJECT = "project"
-        private const val ARG_ONLY = "only"
-        fun newInstance(project: String? = null, only: Set<String>? = null) = RoutesTableFragment().apply {
-            arguments = Bundle().apply {
-                project?.let { putString(ARG_PROJECT, it) }
-                only?.let { putStringArrayList(ARG_ONLY, ArrayList(it)) }
-            }
-        }
+        /** The process-wide cache. */
+        val shared = RoutesProbeStore()
     }
 }
