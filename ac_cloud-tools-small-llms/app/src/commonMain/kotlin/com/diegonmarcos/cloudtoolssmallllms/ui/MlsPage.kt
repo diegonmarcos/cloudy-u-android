@@ -10,11 +10,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.unit.TextUnit
 import com.diegonmarcos.cloudtoolssmallllms.R
 import com.diegonmarcos.cloudtoolssmallllms.core.MlGroup
 import com.diegonmarcos.cloudtoolssmallllms.core.MlLib
@@ -45,8 +49,10 @@ fun MlsPage(groups: List<MlGroup>, page: String, note: String? = null) {
         }
         group.libs.groupBy { it.application.orEmpty() }.forEach { (application, libs) ->
             item(key = "h_$application") {
-                KitStoreCaption(application.replaceFirstChar { it.uppercase() }, color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = KitStoreRow.padH, vertical = KitStoreRow.tight).testTag(Tags.mlHeader(application)))
+                Line(CAPTION_LINE) {
+                    KitStoreCaption(application.replaceFirstChar { it.uppercase() }, color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = KitStoreRow.padH, vertical = KitStoreRow.tight).testTag(Tags.mlHeader(application)))
+                }
             }
             items(libs, key = { it.id }) { MlRow(it) }
         }
@@ -63,12 +69,23 @@ private fun MlRow(lib: MlLib) {
     val scheme = MaterialTheme.colorScheme
     Column(Modifier.testTag(Tags.mlRow(lib.id))) {
         KitStoreRowLine {
-            KitStoreDot(stringResource(R.string.mls_dot), scheme.onSurfaceVariant)
+            Line(DOT_LINE) { KitStoreDot(stringResource(R.string.mls_dot), scheme.onSurfaceVariant) }
             Column(Modifier.weight(1f)) {
-                KitStoreName(lib.label, color = scheme.onSurface)
-                lib.description?.let { KitStoreCaption(it, color = scheme.onSurfaceVariant) }
+                Line(NAME_LINE) { KitStoreName(lib.label, color = scheme.onSurface) }
+                lib.description?.let { Line(CAPTION_LINE) { KitStoreCaption(it, color = scheme.onSurfaceVariant) } }
             }
         }
         Box(Modifier.fillMaxWidth().height(ToolsMetrics.hairline).background(KitStoreRow.RULE))
     }
+}
+
+// #2353 row line heights that are whole pixels at 420 dpi (34, 27 and 32 px) and kept by Android on a single line: without them the
+// phone and the browser round each line differently and a long list drifts apart (runtime parity G4).
+private val NAME_LINE = KitStoreRow.title * 1.186f
+private val CAPTION_LINE = KitStoreRow.caption * 1.198f
+private val DOT_LINE = KitStoreRow.body * 1.202f
+
+@Composable
+private fun Line(height: TextUnit, content: @Composable () -> Unit) {
+    ProvideTextStyle(TextStyle(lineHeight = height, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)), content)
 }
