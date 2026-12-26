@@ -990,6 +990,15 @@
   "vm_addr": "10.0.0.6"
  },
  {
+  "category": "tools",
+  "container": "idle-waker",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "idle-waker",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6"
+ },
+ {
   "category": "sec",
   "container": "cloudy-auth-google-api",
   "public_url": "",

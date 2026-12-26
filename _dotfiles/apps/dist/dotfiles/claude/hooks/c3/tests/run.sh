@@ -14,6 +14,15 @@ t no-glob-rm-tmp 0 'rm -rf /tmp/claude-x/build'; t no-glob-rm-tmp 0 'rm -rf /hom
 # gradle
 t no-local-gradle 2 './gradlew assembleDebug'; t no-local-gradle 2 'cd app && gradle test'; t no-local-gradle 2 'sudo gradle build'
 t no-local-gradle 0 'gh workflow run ship.yml'; t no-local-gradle 0 'ls gradle/'; t no-local-gradle 0 'cat gradlew.bat'
+# #gradle data fixtures: gradle/cases.txt ("=== <exit>" then the command), run from gradle/ so the script fixtures resolve
+gc(){ [ -z "$want" ] || t no-local-gradle "$want" "$cmd"; }
+want=; cmd=
+pushd "$H/tests/gradle" >/dev/null
+while IFS= read -r line; do
+  case "$line" in "=== "*) gc; want="${line#=== }"; cmd= ;; *) cmd="${cmd:+$cmd
+}$line" ;; esac
+done < cases.txt; gc
+popd >/dev/null
 # push
 t main-only-push 2 'git push origin feature/x'; t main-only-push 2 'git push -u origin HEAD:dev'; t main-only-push 2 'git push --all'
 t main-only-push 0 'git push origin main'; t main-only-push 0 'git -C . push origin main'; t main-only-push 0 'git push origin HEAD:main'; t main-only-push 0 'git push origin --delete old'

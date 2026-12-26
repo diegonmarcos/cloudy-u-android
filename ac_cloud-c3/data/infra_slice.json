@@ -4,8 +4,8 @@
   "source": "cloud-infra 1_cloud-configs/dist/_cloud-data-consolidated.json",
   "note": "peer/secret NAMES only - no key or password value is ever carried",
   "upstream": {
-   "cloudy-t-infra": "0957f1023218cdd85e39694ead882967e35a08c2",
-   "cloudy-u-containers": "571843394f6ad1d6b8519c9a2941c9d3f7d17a3e"
+   "cloudy-t-infra": "b5c0bdb2cb1866db6de531a59bb299a0f5989fa2",
+   "cloudy-u-containers": "269cced03a3b0bdce6d8e1df8af003e6cbb374d7"
   }
  },
  "tools": {
@@ -1365,7 +1365,7 @@
  },
  "containers_per_vm": {
   "oci-E2-f_1": 10,
-  "oci-A1-f_0": 137,
+  "oci-A1-f_0": 138,
   "gcp-E2-f_0": 1,
   "local": 9,
   "oci-E2-f_0": 3,
