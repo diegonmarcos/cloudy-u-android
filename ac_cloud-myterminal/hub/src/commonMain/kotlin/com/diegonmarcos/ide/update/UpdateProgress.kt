@@ -1,5 +1,7 @@
 package com.diegonmarcos.ide.update
 
+import kotlin.concurrent.Volatile
+
 /**
  * Process-wide observable state for the in-app updater. The download/install
  * pipeline writes states here; the Configs UI observes via [setListener].

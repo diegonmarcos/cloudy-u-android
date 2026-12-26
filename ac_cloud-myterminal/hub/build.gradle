@@ -141,6 +141,9 @@ def buildLastSecs   = buildHistorySecs.isEmpty() ? -1L : (buildHistorySecs[0] as
 def buildSampleSize = buildHistorySecs.size()
 
 android {
+    // #2353 platform-free logic, compiled by the APK and (when MyTerminal gets one) the web build
+    sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
+
     namespace 'com.diegonmarcos.ide'
     compileSdk 35
 
