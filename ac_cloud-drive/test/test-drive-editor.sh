@@ -111,7 +111,7 @@ sys.exit(bad)
 PYTHON
 
 echo "── E5 Projects is declared sample data ──"
-P="$SRC/sync/ProjectsPage.kt"
+P="$SRC/../../../../../commonMain/kotlin/com/diegonmarcos/clouddrive/sync/ProjectsPage.kt"
 if grep -q 'SAMPLE_PROJECTS' "$P" && ! grep -qi 'mock' "$P"; then pass "ProjectsPage draws SAMPLE_PROJECTS and says sample, never the banned word"; else fail "ProjectsPage is not declared sample data"; fi
 
 echo
