@@ -156,6 +156,10 @@
       "site_id": "1"
     }
   },
+  "modules": {
+    "_doc": "#2356 the app module holds app/src/commonMain (wasm purity W3). The shared libs are still included by hand in settings.gradle.kts.",
+    "app": {"type": "application"}
+  },
   "web": {
     "kind": "container",
     "target": "photoprism_app"
