@@ -1,6 +1,5 @@
 package com.diegonmarcos.cloudsearch.core
 
-import com.diegonmarcos.cloudsearch.core.agents.BudgetLedger
 import java.io.ByteArrayInputStream
 import java.time.Instant
 import java.time.LocalDate
@@ -68,6 +67,3 @@ fun Chat.bucket(updated: Long, now: Long, zone: ZoneId): Chat.Bucket = bucketOfD
 /** Sessions grouped Today / Previous 7 Days / Older by [zone]'s calendar days. */
 fun Chat.group(sessions: List<Chat.Session>, now: Long, zone: ZoneId): List<Pair<Chat.Bucket, List<Chat.Session>>> =
     groupByDay(sessions, epochDay(now, zone)) { epochDay(it, zone) }
-
-/** The calendar day [nowMs] falls on in [zone], as `2026-10-08` (what the day's spend is filed under). */
-fun BudgetLedger.Companion.dayKey(nowMs: Long, zone: ZoneId): String = Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate().toString()
