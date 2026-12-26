@@ -1,7 +1,8 @@
 package com.diegonmarcos.hardtechbiomed
 
-import android.util.Base64
 import com.diegonmarcos.superapp.bottomnav.NavDecl
+import kotlin.io.encoding.Base64
+import kotlin.io.encoding.ExperimentalEncodingApi
 
 /**
  * The declarations app/build.gradle bakes from build.json::ui, decoded once. [nav] is libs:bottomnav's NavDecl (bottom_nav,
@@ -20,5 +21,6 @@ object Decl {
     /** The one section Kotlin dispatches on: the gear on the first row opens it (declared in ui.sections, not on the bottom bar). */
     const val SECTION_ABOUT = "about"
 
-    private fun decode(b64: String): String = String(Base64.decode(b64, Base64.NO_WRAP), Charsets.UTF_8)
+    @OptIn(ExperimentalEncodingApi::class)
+    private fun decode(b64: String): String = Base64.decode(b64).decodeToString()
 }

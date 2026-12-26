@@ -1,16 +1,15 @@
 package com.diegonmarcos.hardtechbiomed
 
+import com.diegonmarcos.fleet.platform.AppPlatform
+import com.diegonmarcos.fleet.platform.FleetRequest
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.File
-import java.net.HttpURLConnection
-import java.net.URL
 
 /**
  * #1777 the served content of Hardtech-BioMed: what each tab teaches and which parts of which 3D model it lights. It is DATA read at run time
  * (data/fleet/biomed/content.json, next to the models), never baked into the APK: the guard of runtime data holds. A topic names the parts it
  * highlights by a SPEC (libs:cad-core viewer, `cadHighlight`): a substring of a node's name, or `system:<id>` for every node of a body system.
- * Pure JVM (org.json only), so the parser and the spec rules are unit-tested.
+ * Shared (org.json only), so the parser and the spec rules are unit-tested on the JVM and compile for the web build.
  */
 data class Topic(val id: String, val title: String, val text: String, val highlight: List<String>, val isolate: Boolean = false)
 data class Group(val id: String, val label: String, val topics: List<Topic>)
@@ -73,20 +72,18 @@ object BioParse {
     fun topicIds(t: SceneTab): List<String> = t.groups.flatMap { g -> g.topics.map { it.id } }
 }
 
-/** Run-time fetch of the content document and the models, with an on-device cache. Blocking: call off the main thread. */
+/** Run-time fetch of the content document, with an on-device cache (both targets, through the platform's HTTP and files). */
 object BioStore {
     const val CONTENT = "content.json"
+    private const val CACHED = "biomed-models/$CONTENT"
 
-    private fun open(url: String): HttpURLConnection = (URL(url).openConnection() as HttpURLConnection).apply {
-        connectTimeout = 15000; readTimeout = 60000; instanceFollowRedirects = true
-        if (responseCode !in 200..299) throw IllegalStateException("HTTP $responseCode " + url.substringAfter("//").substringBefore("?"))
-    }
-
-    /** The content text: fresh from [base] when reachable (and cached in [dir]), else the cached copy, else null. */
-    fun contentText(base: String, dir: File): String? {
-        dir.mkdirs(); val f = File(dir, CONTENT)
-        return runCatching { open(base + CONTENT).inputStream.use { it.readBytes() }.toString(Charsets.UTF_8) }
-            .onSuccess { if (BioParse.parse(it) != null) f.writeText(it) }.getOrNull()?.takeIf { BioParse.parse(it) != null }
-            ?: f.takeIf { it.isFile }?.readText()
+    /** The content text: fresh from [base] when reachable (and cached), else the cached copy, else null. */
+    suspend fun contentText(platform: AppPlatform, base: String): String? {
+        val reply = platform.http.send(FleetRequest(base + CONTENT, anonymous = true, timeoutMs = 15000))
+        if (reply.ok && BioParse.parse(reply.body) != null) {
+            runCatching { platform.files.writeText(CACHED, reply.body) }
+            return reply.body
+        }
+        return runCatching { platform.files.readText(CACHED) }.getOrNull()
     }
 }
