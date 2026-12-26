@@ -32,13 +32,21 @@ import androidx.compose.ui.text.font.FontWeight
 import com.diegonmarcos.superapp.bottomnav.BottomNavEntry
 import com.diegonmarcos.superapp.bottomnav.NavDecl
 import com.diegonmarcos.superapp.bottomnav.TopBarDrawer
-import com.diegonmarcos.superapp.bottomnav.appTopBarLabels
-import com.diegonmarcos.superapp.bottomnav.rememberAccountLauncher
-import com.diegonmarcos.superapp.navbartop1.NavBarTopFirstRowScaffold
+import com.diegonmarcos.superapp.navbartop1.HierarchyEntry
 import com.diegonmarcos.superapp.navbartop1.titleHierarchy
 
 /** The bottom island: each host hands in the fleet's NavBarBottomHost over its declared entries. */
 typealias DriveIsland = @Composable (selectedId: String, onSelect: (BottomNavEntry) -> Unit, modifier: Modifier, page: @Composable () -> Unit) -> Unit
+
+/** The top row: each host draws the fleet's NavBarTopFirstRowScaffold over what the frame hands it. */
+typealias DriveTopRow = @Composable (
+    title: String,
+    hierarchy: List<HierarchyEntry>,
+    onNavigate: (HierarchyEntry) -> Unit,
+    onConfigs: () -> Unit,
+    onAi: () -> Unit,
+    page: @Composable () -> Unit,
+) -> Unit
 
 /**
  * #2355 (#2351) the shell both hosts draw: the fleet's first row, the side menu and the island over the
@@ -50,9 +58,8 @@ fun DriveShellFrame(
     nav: NavDecl,
     island: DriveIsland,
     defaultTab: String,
-    topBar: Boolean,
+    topRow: DriveTopRow?,
     appName: String,
-    profileLabel: String,
     drawerIcon: @Composable (String) -> Painter,
     select: String?,
     onSelected: () -> Unit,
@@ -93,26 +100,23 @@ fun DriveShellFrame(
             }
         }
     }
-    // The fleet's first row (libs:ui-nav-bars, declared by ui.top_bar): the round Settings button at the top right,
+    // The fleet's first row (declared by ui.top_bar; the host's [topRow] draws it): the round Settings button at the top right,
     // a dropdown of Profile (Cloud Account) and Configs (this app's Configs tab). It owns the top inset, which the
     // pages' own toolbar islands then find already consumed.
-    if (!topBar) host() else {
-        val labels = appTopBarLabels().let { it.copy(account = profileLabel) }
+    if (topRow == null) host() else {
         Box(Modifier.fillMaxSize().windowInsetsPadding(topIslandInsets())) {
             // #1154 the first row is libs:ui-nav-bars's: plain icons, the open page's title as the island, whose dropdown
             // is the open destination's tree (the same one the side menu lists); a pick below it asks the destination's second row.
             val section = nav.section(selected)
-            NavBarTopFirstRowScaffold(
-                title = section?.label ?: appName,
-                hierarchy = section?.let { titleHierarchy(it, null) }.orEmpty(),
-                // #1483 every declared section (bar and off-bar) is a peer in the title dropdown: a user reaches every page from it
-                sections = nav.sections,
-                onNavigate = { e -> if (routable(e.sectionId)) selected = e.sectionId },
-                onAccount = rememberAccountLauncher(),
-                onConfigs = { if (routable(CONFIGS_TAB)) selected = CONFIGS_TAB },
-                onAi = { if (routable(AI_TAB)) selected = AI_TAB },
-                labels = labels,
-                content = host,
+            val onConfigs = { if (routable(CONFIGS_TAB)) selected = CONFIGS_TAB }
+            val onAi = { if (routable(AI_TAB)) selected = AI_TAB }
+            topRow(
+                section?.label ?: appName,
+                section?.let { titleHierarchy(it, null) }.orEmpty(),
+                { e -> if (routable(e.sectionId)) selected = e.sectionId },
+                onConfigs,
+                onAi,
+                host,
             )
         }
     }

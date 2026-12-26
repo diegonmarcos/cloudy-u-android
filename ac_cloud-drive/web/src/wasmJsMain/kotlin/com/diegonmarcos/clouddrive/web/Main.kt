@@ -22,11 +22,15 @@ import androidx.compose.ui.window.ComposeViewport
 import com.diegonmarcos.clouddrive.ui.DriveColors
 import com.diegonmarcos.clouddrive.ui.DriveShellFrame
 import com.diegonmarcos.clouddrive.ui.DriveThemeFrame
+import com.diegonmarcos.clouddrive.ui.DriveTopRow
 import com.diegonmarcos.clouddrive.web.generated.Res
 import com.diegonmarcos.superapp.bottomnav.NavDecl
 import com.diegonmarcos.superapp.bottomnav.PageTabs
 import com.diegonmarcos.superapp.bottomnav.islandEntries
 import com.diegonmarcos.superapp.navbarbottom.NavBarBottomHost
+import com.diegonmarcos.superapp.bottomnav.appTopBarLabels
+import com.diegonmarcos.superapp.bottomnav.rememberAccountLauncher
+import com.diegonmarcos.superapp.navbartop1.NavBarTopFirstRowScaffold
 import com.diegonmarcos.superapp.uiicons.UiIcons
 import kotlinx.browser.document
 import kotlinx.serialization.json.Json
@@ -97,6 +101,21 @@ private fun WebRoot() {
 @Composable
 private fun Shell(d: Declared) {
     val entries = d.nav.islandEntries()
+    val topRow: DriveTopRow = { title, hierarchy, onNavigate, onConfigs, onAi, page ->
+        val labels = appTopBarLabels().let { it.copy(account = d.string("top_bar_profile")) }
+        NavBarTopFirstRowScaffold(
+            title = title,
+            hierarchy = hierarchy,
+            // #1483 every declared section (bar and off-bar) is a peer in the title dropdown: a user reaches every page from it
+            sections = d.nav.sections,
+            onNavigate = onNavigate,
+            onAccount = rememberAccountLauncher(),
+            onConfigs = onConfigs,
+            onAi = onAi,
+            labels = labels,
+            content = page,
+        )
+    }
     Surface(Modifier.fillMaxSize()) {
         DriveShellFrame(
             nav = d.nav,
@@ -104,9 +123,8 @@ private fun Shell(d: Declared) {
                 NavBarBottomHost(entries = entries, selectedId = selectedId, onSelect = onSelect, modifier = modifier, content = page)
             },
             defaultTab = d.nav.default()?.id.orEmpty(),
-            topBar = d.topBar,
+            topRow = topRow.takeIf { d.topBar },
             appName = d.appName,
-            profileLabel = d.string("top_bar_profile"),
             drawerIcon = { UiIcons.painter(it) },
             select = null,
             onSelected = {},

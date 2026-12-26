@@ -6,6 +6,9 @@ import androidx.compose.ui.res.stringResource
 import com.diegonmarcos.clouddrive.Declarations
 import com.diegonmarcos.clouddrive.R
 import com.diegonmarcos.superapp.bottomnav.islandEntries
+import com.diegonmarcos.superapp.bottomnav.appTopBarLabels
+import com.diegonmarcos.superapp.bottomnav.rememberAccountLauncher
+import com.diegonmarcos.superapp.navbartop1.NavBarTopFirstRowScaffold
 import com.diegonmarcos.superapp.navbarbottom.NavBarBottomHost
 
 /**
@@ -26,15 +29,30 @@ import com.diegonmarcos.superapp.navbarbottom.NavBarBottomHost
 @Composable
 fun DriveShell(select: String? = null, onSelected: () -> Unit = {}, content: @Composable (tabId: String, reselectTick: Int) -> Unit) {
     val entries = Declarations.nav.islandEntries()
+    val profile = stringResource(R.string.top_bar_profile)
+    val topRow: DriveTopRow = { title, hierarchy, onNavigate, onConfigs, onAi, page ->
+        val labels = appTopBarLabels().let { it.copy(account = profile) }
+        NavBarTopFirstRowScaffold(
+            title = title,
+            hierarchy = hierarchy,
+            // #1483 every declared section (bar and off-bar) is a peer in the title dropdown: a user reaches every page from it
+            sections = Declarations.nav.sections,
+            onNavigate = onNavigate,
+            onAccount = rememberAccountLauncher(),
+            onConfigs = onConfigs,
+            onAi = onAi,
+            labels = labels,
+            content = page,
+        )
+    }
     DriveShellFrame(
         nav = Declarations.nav,
         island = { selectedId, onSelect, modifier, page ->
             NavBarBottomHost(entries = entries, selectedId = selectedId, onSelect = onSelect, modifier = modifier, content = page)
         },
         defaultTab = Declarations.defaultTab,
-        topBar = Declarations.topBar != null,
+        topRow = topRow.takeIf { Declarations.topBar != null },
         appName = stringResource(R.string.app_name),
-        profileLabel = stringResource(R.string.top_bar_profile),
         drawerIcon = { rememberVectorPainter(IconCatalog.vectorOrDefault(it)) },
         select = select,
         onSelected = onSelected,
