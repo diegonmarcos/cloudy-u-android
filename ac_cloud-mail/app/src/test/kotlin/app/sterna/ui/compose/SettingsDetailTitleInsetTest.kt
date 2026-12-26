@@ -5,7 +5,7 @@ import org.junit.Test
 import java.io.File
 
 /**
- * SOURCE LINT, NOT A BEHAVIOUR TEST — it reads `SettingsScreen.kt` as text and proves NOTHING about
+ * SOURCE LINT, NOT A BEHAVIOUR TEST — it reads `DetailScaffold.kt` as text and proves NOTHING about
  */
 class SettingsDetailTitleInsetTest {
 
@@ -57,7 +57,7 @@ class SettingsDetailTitleInsetTest {
         val code = code(SETTINGS_SCREEN)
         val declared = code.indexOf(DECLARATION)
         check(declared >= 0) {
-            "SettingsScreen.kt no longer declares '$DECLARATION' — this rule pins the title inset " +
+            "DetailScaffold.kt no longer declares '$DECLARATION' — this rule pins the title inset " +
                 "of the shared settings scaffold (#146) and has nothing to pin if it was renamed " +
                 "or moved to another file"
         }
@@ -166,18 +166,18 @@ class SettingsDetailTitleInsetTest {
         /** Everything that can bound this title into a cut address. */
         private val BOUNDS = listOf("maxLines", "overflow", "softWrap")
 
-        private const val SETTINGS_SCREEN_PATH =
-            "app/src/main/kotlin/app/sterna/ui/settings/SettingsScreen.kt"
+        private const val SCAFFOLD_PATH =
+            "app/src/commonMain/kotlin/app/sterna/ui/settings/DetailScaffold.kt"
 
         private val root: File by lazy {
             generateSequence(File("").absoluteFile) { it.parentFile }
-                .firstOrNull { File(it, SETTINGS_SCREEN_PATH).isFile }
+                .firstOrNull { File(it, SCAFFOLD_PATH).isFile }
                 ?: error(
                     "cannot locate the repo root from ${File("").absolutePath} — this test reads " +
                         "the sources as text and needs a working directory inside the checkout",
                 )
         }
 
-        private val SETTINGS_SCREEN: File by lazy { File(root, SETTINGS_SCREEN_PATH) }
+        private val SETTINGS_SCREEN: File by lazy { File(root, SCAFFOLD_PATH) }
     }
 }

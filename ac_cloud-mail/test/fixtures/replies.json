@@ -1,0 +1,11 @@
+{
+ "_doc": "#2355 the recorded replies both halves of the runtime parity job answer the Alerts page with.",
+ "https://rss.diegonmarcos.com/feed/channels.json": {
+  "code": 200,
+  "body": "[\"ci\"]"
+ },
+ "https://rss.diegonmarcos.com/feed/c/ci.atom": {
+  "code": 200,
+  "body": "<?xml version=\"1.0\" encoding=\"utf-8\"?><feed xmlns=\"http://www.w3.org/2005/Atom\"><title>ci</title><link href=\"https://rss.diegonmarcos.com/\"/><entry><title>Build finished</title><link href=\"https://example.org/1\"/><updated>2026-01-01T00:00:00Z</updated><summary>All jobs green.</summary></entry><entry><title>Deploy finished</title><link href=\"/2\"/><published>2026-01-02T00:00:00Z</published></entry></feed>"
+ }
+}

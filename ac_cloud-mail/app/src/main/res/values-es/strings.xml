@@ -1314,6 +1314,7 @@
     <string name="rss_host_unreachable">No se pudo conectar con esta fuente</string>
     <string name="rss_not_a_feed">Esta dirección no es una fuente RSS ni Atom</string>
     <string name="rss_empty">Esta fuente aún no tiene artículos</string>
+    <string name="rss_needs_mesh">Requiere la mesh: los canales de la flota solo responden en ella</string>
     <string name="rss_open_failed">No se pudo abrir este artículo</string>
     <string name="rss_invalid_url">Eso no parece una dirección web</string>
     <string name="nav_bar_mail">Correo</string>

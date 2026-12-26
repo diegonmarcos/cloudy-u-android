@@ -37,6 +37,9 @@ def code(p):
 bj = json.loads(read(os.path.join(app, "build.json")))
 kt = os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudwiki")
 decl, shell, pages_kt, store = (code(os.path.join(kt, f)) for f in ("Decl.kt", "ui/WikiShell.kt", "ui/WikiPages.kt", "WikiStore.kt"))
+# #2352 the dataset pages (topics, graph, hubs) are commonMain, shared with the web page
+common = os.path.join(app, "app/src/commonMain/kotlin/com/diegonmarcos/cloudwiki")
+pages_kt += code(os.path.join(common, "ui/WikiLibrary.kt"))
 manifest = read(os.path.join(app, "app/src/main/AndroidManifest.xml"))
 pkg = bj["android"]["application_id"]
 data = json.loads(read(os.path.join(fleet, "app", pkg, "wiki.json")))
@@ -69,7 +72,7 @@ if projects != {"sacred"}: bad.append("W1 the project pages are %s, not sacred" 
 named = set(re.findall(r'SECTION_\w+\s*=\s*"([^"]+)"', decl))
 for x in sorted(named - set(secs)): bad.append("W1 Decl.kt names section %r that build.json::ui does not declare" % x)
 for x in sorted(set(secs) - named): bad.append("W1 section %r is declared but Decl.kt has no id for it" % x)
-pg = re.search(r'PAGE_GRAPH\s*=\s*"([^"]+)"', decl)
+pg = re.search(r'PAGE_GRAPH\s*=\s*"([^"]+)"', code(os.path.join(common, "Wiki.kt")))
 if not pg or pg.group(1) not in page_ids: bad.append("W1 Decl.kt PAGE_GRAPH is not a declared page")
 
 # W2
@@ -161,6 +164,7 @@ mutant() {   # mutant <name> <shell edit run in the copy (cwd = copy of the app;
 }
 KT=app/src/main/java/com/diegonmarcos/cloudwiki
 JS="../fleet/app/$PKG/wiki.json"
+LIB=app/src/commonMain/kotlin/com/diegonmarcos/cloudwiki/ui/WikiLibrary.kt
 mutant "a bottom item appears"       "python3 -c \"import json;p='build.json';d=json.load(open(p));d['ui']['bottom_nav'].append('wiki');json.dump(d,open(p,'w'))\"" "W1 ui.bottom_nav must be empty"
 mutant "side menu becomes a row"     "sed -i 's/vertical_side_menu/horizontal_one_row/' build.json"               "W1 the wiki section is not vertical_side_menu"
 mutant "a group is renamed"          "sed -i 's/\"id\": \"arcanum\"/\"id\": \"occult\"/' build.json"                  "W1 the wiki groups are not Modern Science"
@@ -180,8 +184,8 @@ mutant "the manifest stops serving"  "python3 -c \"import json;p='../fleet/manif
 mutant "the pages are baked"         "mkdir -p app/src/main/assets && echo '{}' > app/src/main/assets/wiki.json" "W4 wiki.json is a JSON asset"
 mutant "shell loses the side menu"   "sed -i 's/NavSectionLayout(/Foo(/' $KT/ui/WikiShell.kt"                      "W3 WikiShell does not call NavSectionLayout("
 mutant "a bottom nav host returns"   "echo 'val b = NavBarBottomHost(1)' >> $KT/ui/WikiShell.kt"                   "W3 WikiShell draws a bottom nav"
-mutant "tabs drawn by hand"          "sed -i 's/NavBarTopSecondRow(/Foo(/' $KT/ui/WikiPages.kt"                    "W3 WikiPage does not draw the subpage tabs"
-mutant "graph drawn by hand"         "sed -i 's/GraphView(/Foo(/' $KT/ui/WikiPages.kt"                             "W3 the graph page does not draw libs:graph-view"
+mutant "tabs drawn by hand"          "sed -i 's/NavBarTopSecondRow(/Foo(/' $KT/ui/WikiPages.kt $LIB"                    "W3 WikiPage does not draw the subpage tabs"
+mutant "graph drawn by hand"         "sed -i 's/GraphView(/Foo(/' $KT/ui/WikiPages.kt $LIB"                             "W3 the graph page does not draw libs:graph-view"
 mutant "the graph lib is unlinked"   "sed -i 's/libs:graph-view/libs:other/g' build.json"                          "W3 build.json modules lack libs:graph-view"
 mutant "the clone is not read"       "sed -i 's/ChronosRepo.datasetText()/null/' $KT/WikiStore.kt"                 "W4 WikiStore does not read the runtime clone"
 mutant "pages no longer observed"    "sed -i 's/FleetData.observe(/Foo(/' $KT/WikiStore.kt"                        "W4 WikiStore does not read the wiki dataset"

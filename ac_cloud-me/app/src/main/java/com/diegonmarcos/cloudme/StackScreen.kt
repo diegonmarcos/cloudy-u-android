@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -83,10 +82,7 @@ import org.json.JSONObject
 fun StackScreen(stack: JSONArray, modifier: Modifier = Modifier) {
     // #1367 keyed to the page's stack: a page switch opens the new page at its top, not at the old page's offset.
     val scroll = remember(stack) { ScrollState(0) }
-    Column(
-        modifier.fillMaxSize().verticalScroll(scroll)
-            .padding(start = 16.dp, top = 12.dp, end = 16.dp, bottom = 28.dp),
-    ) {
+    StackColumn(scroll, modifier) {
         var any = false
         for (i in 0 until stack.length()) {
             val block = stack.optJSONObject(i) ?: continue
@@ -368,44 +364,7 @@ private fun PermissionsCard(o: JSONObject) {
 }
 
 // ── small helpers ────────────────────────────────────────────────
-
-@Composable
-private fun MeCard(onClick: (() -> Unit)? = null, content: @Composable () -> Unit) {
-    val shape = RoundedCornerShape(14.dp)
-    Column(
-        Modifier.fillMaxWidth().padding(top = 10.dp).clip(shape).background(colorResource(R.color.me_surface))
-            .border(1.dp, colorResource(R.color.me_outline), shape)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(14.dp),
-    ) { content() }
-}
-
-@Composable
-private fun Heading(text: String) = Text(
-    unmark(text), color = colorResource(R.color.me_text), fontSize = 17.sp, fontWeight = FontWeight.Bold,
-    modifier = Modifier.padding(top = 16.dp, bottom = 2.dp),
-)
-
-@Composable
-private fun CardTitle(text: String) =
-    Text(text, color = colorResource(R.color.me_text), fontSize = 15.sp, fontWeight = FontWeight.Bold)
-
-@Composable
-private fun Dim(text: String) =
-    Text(text, color = colorResource(R.color.me_text_dim), fontSize = 13.sp, modifier = Modifier.padding(top = 3.dp))
-
-@Composable
-private fun NoteCard(title: String, body: String) = MeCard {
-    if (title.isNotBlank()) CardTitle(title)
-    if (body.isNotBlank()) {
-        Text(unmark(body), color = colorResource(R.color.me_text_dim), fontSize = 13.sp, lineHeight = 19.sp,
-            modifier = Modifier.padding(top = 6.dp))
-    }
-}
-
-/** Profile-derived text carries section markers on their own line ("@brief", "@projects:"): shown as a plain label ("Brief"). */
-private val MARKER = Regex("""(?m)^@(\w+):?[ \t]*$""")
-private fun unmark(text: String) = MARKER.replace(text) { it.groupValues[1].replaceFirstChar(Char::uppercase) }
+// MeCard, Heading, CardTitle, Dim, NoteCard and unmark are commonMain (MeCards.kt), shared with the web page.
 
 @Composable
 private fun KeyValueRow(label: String, value: String, modifier: Modifier = Modifier) {

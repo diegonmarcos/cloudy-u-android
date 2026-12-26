@@ -1,0 +1,13 @@
+{
+  "_doc": "Files that are only ever produced by the generator of generated-up-to-date.yml. regen-bot.yml commits them back to main when they are the ONLY drift; any other drift and it commits nothing. An entry ending in / is a whole directory. Never list a hand-edited source (the one generated block of webapps-nav-sync.yml is its publisher list).",
+  "files": [
+    "aa_cloud-superapp/data/constellation-fleet.json",
+    "aa_cloud-superapp/data/lib-consumers.json",
+    "data/fleet/ml-catalog.json",
+    "1_cicd/dist/data/test-coverage.json",
+    "1_cicd/dist/scripts/",
+    "1_cicd/dist/cicd/",
+    "1_cicd/src/cicd/webapps-nav-sync.yml",
+    ".github/workflows/webapps-nav-sync.yml"
+  ]
+}

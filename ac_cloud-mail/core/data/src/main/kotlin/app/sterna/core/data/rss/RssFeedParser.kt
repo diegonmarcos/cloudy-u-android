@@ -5,24 +5,6 @@ import org.xmlpull.v1.XmlPullParserFactory
 import java.io.Reader
 
 /**
- * What a subscription could not be read as. Each names the reason so the screen shows the exact
- * sentence rather than one catch-all — an RSS reader whose failures all look the same teaches the
- * user that every feed is broken.
- */
-enum class RssParseFailure {
-    /** The address fetched, but the body was not an RSS 2.0 or Atom document. */
-    NOT_A_FEED,
-    /** A valid feed, but it contained no articles. */
-    EMPTY,
-}
-
-/** A feed was parsed, or the specific reason it was not. */
-sealed interface RssParseResult {
-    data class Ok(val feed: RssFeed) : RssParseResult
-    data class Failed(val reason: RssParseFailure) : RssParseResult
-}
-
-/**
  * Parser for RSS 2.0 and Atom feeds (#465), built on Android's XmlPullParser — the pull parser the
  * platform ships rather than a feed library. `XmlPullParserFactory` is the canonical way Android
  * hands out KXmlParser, and the same factory on the JVM (kxml2, the very implementation Android

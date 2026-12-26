@@ -1264,6 +1264,7 @@
     <string name="rss_host_unreachable">Impossibile raggiungere questo feed</string>
     <string name="rss_not_a_feed">Questo indirizzo non è un feed RSS o Atom</string>
     <string name="rss_empty">Questo feed non ha ancora articoli</string>
+    <string name="rss_needs_mesh">Serve la mesh: i feed della flotta sono raggiungibili solo da lì</string>
     <string name="rss_open_failed">Impossibile aprire questo articolo</string>
     <string name="rss_invalid_url">Non sembra un indirizzo web</string>
     <string name="nav_bar_mail">Posta</string>

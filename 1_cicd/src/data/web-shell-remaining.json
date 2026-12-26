@@ -2,10 +2,9 @@
   "_doc": "#2456 (owner order 2026-12-26: no hand-made web app), cloud-android-web-parity-guard.py F1 F2 F3 F4. An app's wasm is the app's own src/commonMain compiled through the generated web root (build.json::web kind wasm with shared true); nothing else is published. shells: the <app>/web gradle roots that remain; each compiles the app's own app/src/commonMain (F4) and publishes nothing (deleted when the app flips to web.shared, never added). unshared: apps of kind wasm that are not shared; empty since #2456 and it stays empty (F2). F3: Cloud C3's hand-kept shared-file list (data/web_shared.json) stays gone. Lower count in the commit that removes a shell; never raise it.",
   "shells": [
     "aa_cloud-superapp",
-    "ac_cloud-drive",
-    "ac_cloud-wiki"
+    "ac_cloud-drive"
   ],
-  "count": 3,
+  "count": 2,
   "unshared": [],
   "unshared_count": 0
 }

@@ -145,7 +145,7 @@ private fun Events(events: JSONArray) {
         // One heading per day rather than a date on every row: a day with
         // four events reads as a block, which is what an agenda is for.
         val day = DAY_FMT.format(Date(start))
-        if (day != lastDay) { Heading(day); lastDay = day }
+        if (day != lastDay) { AgendaHeading(day); lastDay = day }
         AgendaRow(
             title = e.optString("title").ifBlank { "(untitled)" },
             detail = e.optString("location"),
@@ -175,12 +175,12 @@ private fun Todos(todos: JSONArray) {
 
     val overdue = open.filter { (due(it) ?: Long.MAX_VALUE) < System.currentTimeMillis() }
     if (overdue.isNotEmpty()) {
-        Heading("Overdue")
+        AgendaHeading("Overdue")
         overdue.forEach { TodoRow(it, Color(0xFFEF5350)) }
     }
     val rest = open - overdue.toSet()
     if (rest.isNotEmpty()) {
-        Heading("Open")
+        AgendaHeading("Open")
         rest.forEach { TodoRow(it, Color(0xFF26A69A)) }
     }
 }
@@ -224,7 +224,7 @@ private fun AgendaRow(title: String, detail: String, trailing: String, accent: C
 }
 
 @Composable
-private fun Heading(text: String) = Text(
+private fun AgendaHeading(text: String) = Text(
     text, color = colorResource(R.color.me_text), fontSize = 16.sp, fontWeight = FontWeight.Bold,
     modifier = Modifier.padding(top = 16.dp, bottom = 2.dp),
 )

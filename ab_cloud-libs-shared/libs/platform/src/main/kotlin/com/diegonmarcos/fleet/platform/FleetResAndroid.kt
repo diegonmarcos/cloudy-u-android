@@ -15,6 +15,8 @@ internal fun platformFleetResources(): FleetResources {
 
 @SuppressLint("DiscouragedApi")
 private class AndroidFleetResources(private val context: Context) : FleetResources {
+    // #2355 any string or colour of the host app, by name: a host that shrinks resources keeps them all (res/raw keep rule).
+    // shrink-keep: @string/* @color/*
     private fun id(name: String, type: String) = context.resources.getIdentifier(name, type, context.packageName)
     override fun string(name: String): String? = id(name, "string").takeIf { it != 0 }?.let { context.getString(it) }
     override fun color(name: String): Color? = id(name, "color").takeIf { it != 0 }?.let { Color(context.getColor(it)) }

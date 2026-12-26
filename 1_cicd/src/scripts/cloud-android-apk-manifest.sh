@@ -13,6 +13,8 @@
 #   "web": {"kind": "container"|"wasm"|"webapp", "target": "<container|path>"}
 #         what a signed-in request to the APK's public host loads. Absent =>
 #         the host redirects to the landing page even when signed in.
+#         "web.public_host" (same shape), when declared, is emitted instead: the host
+#         keeps serving it while the app's own wasm is partial (#2355).
 #
 # Usage: cloud-android-apk-manifest.sh [--check]   (--check: exit 1 on drift)
 set -euo pipefail
@@ -30,7 +32,7 @@ for f in "${files[@]}"; do
       module: $dir,
       application_id: (.android.application_id // null),
       description: ((.description // "") | split("\n")[0] | .[0:160]),
-      web: (.web // null)
+      web: (.web.public_host // .web // null)
     }' "$f"
 done | jq -s '{
   _generated_by: "1_cicd/src/scripts/cloud-android-apk-manifest.sh",

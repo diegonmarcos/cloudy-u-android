@@ -76,6 +76,12 @@ on:
       - "ab_cloud-libs-shared/libs/web-core/**"
       - "ab_cloud-libs-shared/libs/wysiwyg/**"
       - "ac_cloud-tasks/**"
+      - "1_cicd/src/cicd/_ship-wasm.yml"  # wasm-managed
+      - "1_cicd/src/data/version-floor.json"  # wasm-managed
+      - "1_cicd/src/scripts/cloud-android-web-root.py"  # wasm-managed
+      - "ab_cloud-libs-shared/libs/platform/src/commonMain/**"  # wasm-managed
+      - "ab_cloud-libs-shared/libs/platform/src/wasmJsMain/**"  # wasm-managed
+      - "ab_cloud-libs-shared/web/**"  # wasm-managed
       - "!ab_cloud-libs-shared/libs/**/*.md"
       - "ab_cloud-libs-shared/libs/ai/**/assets/**"
       - "ab_cloud-libs-shared/libs/ai/**/res/**"
@@ -493,3 +499,16 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: sh 1_cicd/dist/scripts/cloud-android-publish-gate.sh stamp "$WORK_DIR" "${{ matrix.abi }}"
+  # ── WASM-MANAGED: injected by cloud-android-wasm-inject.py from ac_cloud-tasks/build.json::web (#2216); edit that, never this block ──
+  # The Kotlin/Wasm of the same commit, compiled from the app's own source; it publishes only when its parity job is green and never holds the APK back.
+  wasm:
+    name: "Kotlin/Wasm of the same commit (cloud-tasks)"
+    uses: ./.github/workflows/_ship-wasm.yml
+    with:
+      app_dir: ac_cloud-tasks
+      app_name: cloud-tasks
+      asset: Cloud-Tasks.wasm.zip
+      portal_slug: cloud-tasks
+      size_budget_mb: 20
+    secrets: inherit
+  # ── end WASM-MANAGED ──

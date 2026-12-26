@@ -93,6 +93,12 @@ git add -A
 expect 1 "a further fetched file added to the declaration"
 
 # ── changes that must NOT need an entry ──
+fixture; rm app/build.gradle
+expect 0 "a tracked build file deleted and not yet staged reads as removed"
+
+fixture; rm app/build.gradle; echo bin > libs/x/libfoo.so; git add libs/x/libfoo.so
+expect 1 "a deletion does not hide a new subject"
+
 fixture; sed -i 's/core:1.0.0/core:1.1.0/' app/build.gradle; git add -A
 expect 0 "version bump of a recorded coordinate"
 

@@ -34,5 +34,5 @@ object Decl {
     const val SECTION_WIKI = "wiki"
 
     /** The one page that is not a topic: the graph of every page. */
-    const val PAGE_GRAPH = "graph"
+    const val PAGE_GRAPH = Wiki.PAGE_GRAPH
 }

@@ -81,7 +81,7 @@ public final class TerminalRenderer {
             }
 
             TerminalRow lineObject = screen.allocateFullLineIfNecessary(screen.externalToInternalRow(row));
-            final char[] line = lineObject.mText;
+            final char[] line = lineObject.getMText();
             final int charsUsedInLine = lineObject.getSpaceUsed();
 
             long lastRunStyle = 0;

@@ -1,6 +1,5 @@
 package app.sterna.ui.settings
 
-import com.diegonmarcos.superapp.bottomnav.ChromeBarVisibility
 import com.diegonmarcos.superapp.perms.rememberPermsResumes
 import com.diegonmarcos.superapp.perms.PermsLink
 import app.sterna.BuildConfig
@@ -28,9 +27,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.text.KeyboardActions
@@ -52,7 +48,6 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Backup
@@ -82,17 +77,14 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import app.sterna.ui.components.Icon
 import app.sterna.ui.components.IconButton
-import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
@@ -107,7 +99,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
@@ -2754,46 +2745,6 @@ private fun VacationDateRow(label: String, millis: Long?, onPick: (Long?) -> Uni
 private fun formatVacationDate(millis: Long): String =
     Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
         .format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
-
-/** Shared scaffold for the hub and detail screens: a [LargeTopAppBar] that collapses on scroll,
- *  matching the inbox pattern (DESIGN.md). */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun DetailScaffold(
-    title: String,
-    onBack: () -> Unit,
-    content: @Composable (PaddingValues) -> Unit,
-) {
-    // #2406 under the Configs chrome the page has no bar of its own: the chrome carries Back and the page's name.
-    if (LocalEmbeddedDetail.current) {
-        Scaffold(contentWindowInsets = WindowInsets.navigationBars, content = content)
-        return
-    }
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        topBar = {
-            ChromeBarVisibility { LargeTopAppBar(
-                title = {
-                    // 16dp mirrors the platform's start inset (#146). No maxLines, no overflow,
-                    // no softWrap = false: this title is the account address when the name field is
-                    // empty, and an ellipsised address is unreadable.
-                    Text(
-                        title,
-                        modifier = Modifier.padding(end = MailMetrics.s16),
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.settings_back))
-                    }
-                },
-                scrollBehavior = scrollBehavior,
-            ) }
-        },
-        content = content,
-    )
-}
 
 /** The always-visible head of an identity row: the address, the "default sender" badge, and while
  *  folded what the signature holds. Shared by both groups so a folded row always looks the same. */

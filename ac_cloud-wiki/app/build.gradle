@@ -171,6 +171,9 @@ dependencies {
     implementation project(':libs:ui-kit')
     // #1778 the Obsidian-style graph (shared with Cloud Notes) and the runtime dataset reader (the pages are served by Cloud Store, #1547).
     implementation project(':libs:graph-view')
+    // #2352 the seams of the shared root (src/commonMain AppRoot), which the generated web page also calls
+    implementation project(':libs:platform')
+    implementation project(':libs:location-client')
     implementation project(':libs:fleet-data-client')
     // #1789 the Chronos pages: the fleet's one embedded web view (CloudWeb, WebProfile.APP_PAGE, render-process recovery) and androidx.webkit
     // (WebViewAssetLoader serving assets/chronos on the asset origin), shared BY REFERENCE.

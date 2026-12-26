@@ -37,9 +37,9 @@ jobs:
             # #1947 network_first reverted to cache-first: the cache wins online again
             cache-first)           sed -i 's/if (cfg.networkFirst \&\& networkFirstTarget(url, pageUrl))/if (false)/' $F ;;
             # the pull-down is armed only on cached pages (the old behaviour)
-            not-armed-uncached)    sed -i 's/fun armed(cached: Boolean): Boolean = true/fun armed(cached: Boolean): Boolean = cached/' $(dirname $F)/WebPullRefresh.kt ;;
+            not-armed-uncached)    sed -i 's/fun armed(cached: Boolean): Boolean = true/fun armed(cached: Boolean): Boolean = cached/' ac_cloud-me/app/src/commonMain/kotlin/com/diegonmarcos/cloudme/WebPullRefresh.kt ;;
             # the pull-down no longer deletes the cached page's files
-            no-hard-refresh)       sed -i 's/if (cached) hardRefresh()/if (false) hardRefresh()/' $(dirname $F)/WebPullRefresh.kt ;;
+            no-hard-refresh)       sed -i 's/if (cached) hardRefresh()/if (false) hardRefresh()/' ac_cloud-me/app/src/commonMain/kotlin/com/diegonmarcos/cloudme/WebPullRefresh.kt ;;
             # trim evicts the oldest entry whatever it is again: a section's images evict the opened page's html/css/js (the empty offline copy)
             trim-by-age)           sed -i 's/compareBy({ it.second }, { it.third })/compareBy({ 0 }, { it.third })/' $F ;;
             # the pager's release drops the cached copy under network_first too (the offline copy vanishes after the first open)

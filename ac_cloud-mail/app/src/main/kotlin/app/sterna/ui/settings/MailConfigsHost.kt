@@ -17,7 +17,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -36,8 +35,6 @@ import app.sterna.ui.navigateOnce
 import app.sterna.ui.rss.DefaultAlertRssAccount
 import app.sterna.ui.theme.MailMetrics
 
-/** True while a page is drawn under the Configs chrome: [DetailScaffold] then draws no bar of its own. */
-internal val LocalEmbeddedDetail = staticCompositionLocalOf { false }
 
 /**
  * #2406 the Configs screen: the chrome, then the settings graph. [graph] gets the one "open this route" action (a chip, a page's

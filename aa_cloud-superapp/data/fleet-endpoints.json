@@ -175,6 +175,22 @@
     "health": "/v1/health"
    },
    {
+    "id": "rss",
+    "kind": "feeds",
+    "source": "cloud-u-containers/infra-obs_ntfy/build.json",
+    "_doc": "#2355 #2458 the alert feeds (rss-gateway behind Caddy's /feed/* on the ntfy site): channels.json and one Atom feed per topic. Mesh only: the public host answers 403 off the mesh. Mesh: the gateway's own port (ports.rss_gateway) on the ntfy host.",
+    "mesh_dns": "ntfy.mesh.diegonmarcos.com",
+    "mesh_port": 8091,
+    "mesh_scheme": "http",
+    "public_domain": "rss.diegonmarcos.com",
+    "public_scheme": "https",
+    "route_paths": [
+     "/feed"
+    ],
+    "policy": "mesh_first",
+    "health": "/feed/health"
+   },
+   {
     "id": "motis-api",
     "kind": "api",
     "source": "cloud-u-containers/infra-api_motis-api/build.json",

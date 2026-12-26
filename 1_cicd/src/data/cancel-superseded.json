@@ -4,6 +4,7 @@
     "build-nixdroid-bootstrap.yml": "publishes the nix-on-droid bootstrap zip as a GitHub release asset; a publish is never cancelled mid-flight",
     "hardtech-cad-models.yml": "derives CAD render views and commits them back to main (contents: write); cancelling would drop a commit",
     "pages-catalogue.yml": "#2402 regenerates ac_cloud-browser/data/pages-catalogue.json and pushes the commit to main (contents: write); cancelling would drop a commit",
+    "regen-bot.yml": "commits the derived files back to main (contents: write); cancelling would drop a commit",
     "generated-up-to-date.yml": "regenerates the derived files and pushes a commit to main (rebase-and-retry); a cancelled run would leave main stale",
     "mesh-membership-guard.yml": "on a push to main it regenerates the IPC registry and device-access dataset and pushes a commit; must finish",
     "test-ai-model-registry.yml": "its scheduled refresh commits the re-read model registries to main (contents: write) and shares the ref group with pushes",

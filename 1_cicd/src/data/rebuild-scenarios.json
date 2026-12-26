@@ -486,15 +486,15 @@
       }
     },
     {
-      "id": "ac_cloud-c3/web (#876: the page ships alone)",
+      "id": "ac_cloud-c3 wasmJsMain (#876: the page ships alone)",
       "files": [
-        "ac_cloud-c3/web/src/wasmJsMain/kotlin/com/diegonmarcos/cloudc3/web/Main.kt"
+        "ac_cloud-c3/app/src/wasmJsMain/kotlin/com/diegonmarcos/cloudc3/cloud/C3HttpWasm.kt"
       ],
       "expect": {
         "apps": 0,
         "libs": 0,
         "rootfs": 0,
-        "ship": 0,
+        "ship": 1,
         "refresh": 0
       }
     },
