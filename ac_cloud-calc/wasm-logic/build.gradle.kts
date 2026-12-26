@@ -13,8 +13,10 @@ kotlin {
     }
 
     sourceSets {
+        // the app's own shared files: common sources (@Volatile is only allowed there)
+        commonMain { kotlin.srcDir("../app/src/commonMain/kotlin") }
         wasmJsMain {
-            listOf("num", "jev", "sheet", "sound", "tools", "measure", "app").forEach { m ->
+            listOf("num", "jev", "sheet", "sound", "tools", "measure").forEach { m ->
                 kotlin.srcDir("../$m/src/commonMain/kotlin")
                 if (file("../$m/src/wasmJsMain/kotlin").isDirectory) kotlin.srcDir("../$m/src/wasmJsMain/kotlin")
             }
