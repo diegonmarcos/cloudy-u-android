@@ -68,6 +68,10 @@
         "libs:core", "libs:ui-nav-bars", "libs:fleetconfigs-agents", "libs:fleetconfigs-logcat", "libs:fleetconfigs-xray"
       ]
     },
+    "ui": {
+      "_doc": "#2356 the :ui design system: its src/commonMain (with its src/wasmJsMain twins) and res/ are compiled into the web page too.",
+      "type": "library"
+    },
     "libs:core": {
       "_doc_dir": "Fleet mesh membership: core manifest-merges the CONSTELLATION_DATA signature permission. Linked from app/build.gradle.kts.",
       "dir": "../ab_cloud-libs-shared/libs/core",
@@ -279,7 +283,8 @@
     "kind": "wasm",
     "shared": true,
     "partial": true,
-    "screens_on_web": [],
+    "screens_on_web": ["settings"],
+    "entry": "com.x8bit.bitwarden.VaultRoot",
     "artifact": "Cloud-Vault.wasm.zip",
     "gh_asset": "Cloud-Vault.wasm.zip",
     "portal_slug": "cloud-vault",

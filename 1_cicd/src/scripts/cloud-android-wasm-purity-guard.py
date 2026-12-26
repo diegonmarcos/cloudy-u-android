@@ -292,7 +292,8 @@ def main(root):
         g, line_rx = os.path.join(root, mod, "build.gradle"), GRADLE_LINE
         if os.path.isfile(g + ".kts"):  # #2355 a Kotlin DSL module (Cloud Mail's app and core modules)
             g, line_rx = g + ".kts", KTS_SRCDIR_LINE
-        if not os.path.isfile(g) or not line_rx.search(open(g, encoding="utf-8").read()):
+        text = open(g, encoding="utf-8").read() if os.path.isfile(g) else ""
+        if not line_rx.search(text) and not (g.endswith(".kts") and KTS_LINE.search(text)):  # an Android .kts module uses the apps' AGP 9 line
             fail("W4", "%s/build.gradle does not add src/commonMain/kotlin to sourceSets.main.kotlin.srcDirs" % mod)
         for f in files:
             for i, line in enumerate(code(open(f, encoding="utf-8", errors="replace").read()).split("\n"), 1):

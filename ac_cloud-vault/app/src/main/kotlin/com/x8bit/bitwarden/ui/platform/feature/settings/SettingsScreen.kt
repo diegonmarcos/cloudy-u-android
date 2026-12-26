@@ -1,22 +1,13 @@
 package com.x8bit.bitwarden.ui.platform.feature.settings
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
@@ -24,13 +15,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bitwarden.ui.platform.base.util.EventsEffect
 import com.bitwarden.ui.platform.base.util.standardHorizontalMargin
-import com.bitwarden.ui.platform.base.util.toListItemCardStyle
-import com.bitwarden.ui.platform.components.appbar.BitwardenMediumTopAppBar
 import com.bitwarden.ui.platform.components.appbar.NavigationIcon
 import com.bitwarden.ui.platform.components.card.BitwardenActionCard
-import com.bitwarden.ui.platform.components.icon.model.IconData
-import com.bitwarden.ui.platform.components.row.BitwardenPushRow
-import com.bitwarden.ui.platform.components.scaffold.BitwardenScaffold
 import com.bitwarden.ui.platform.components.util.rememberVectorPainter
 import com.bitwarden.ui.platform.composition.LocalIntentManager
 import com.bitwarden.ui.platform.manager.IntentManager
@@ -72,35 +58,25 @@ fun SettingsScreen(
         }
     }
 
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(rememberTopAppBarState())
-    BitwardenScaffold(
-        topBar = {
-            BitwardenMediumTopAppBar(
-                title = stringResource(id = BitwardenString.settings),
-                scrollBehavior = scrollBehavior,
-                navigationIcon = if (state.shouldShowCloseButton) {
-                    NavigationIcon(
-                        navigationIcon = rememberVectorPainter(id = BitwardenDrawable.ic_close),
-                        navigationIconContentDescription = stringResource(
-                            id = BitwardenString.close,
-                        ),
-                        onNavigationIconClick = {
-                            viewModel.trySendAction(SettingsAction.CloseClick)
-                        },
-                    )
-                } else {
-                    null
+    SettingsContent(
+        title = stringResource(id = BitwardenString.settings),
+        navigationIcon = if (state.shouldShowCloseButton) {
+            NavigationIcon(
+                navigationIcon = rememberVectorPainter(id = BitwardenDrawable.ic_close),
+                navigationIconContentDescription = stringResource(
+                    id = BitwardenString.close,
+                ),
+                onNavigationIconClick = {
+                    viewModel.trySendAction(SettingsAction.CloseClick)
                 },
             )
+        } else {
+            null
         },
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(state = rememberScrollState()),
-        ) {
-            Spacer(modifier = Modifier.height(height = 12.dp))
+        rows = state.settingRows,
+        notificationCounts = state.notificationBadgeCountMap,
+        onRowClick = { viewModel.trySendAction(SettingsAction.SettingsClick(it)) },
+        header = {
             if (state.shouldShowUpgradedToPremiumCard) {
                 BitwardenActionCard(
                     cardTitle = stringResource(id = BitwardenString.upgraded_to_premium),
@@ -128,33 +104,11 @@ fun SettingsScreen(
                 )
                 Spacer(modifier = Modifier.height(height = 12.dp))
             }
-            state.settingRows.forEachIndexed { index, settingEntry ->
-                BitwardenPushRow(
-                    text = settingEntry.text(),
-                    onClick = {
-                        viewModel.trySendAction(SettingsAction.SettingsClick(settingEntry))
-                    },
-                    notificationCount = state.notificationBadgeCountMap.getOrDefault(
-                        key = settingEntry,
-                        defaultValue = 0,
-                    ),
-                    cardStyle = state.settingRows.toListItemCardStyle(
-                        index = index,
-                        // Start padding, plus icon, plus spacing between text.
-                        dividerPadding = 48.dp,
-                    ),
-                    leadingIcon = IconData.Local(iconRes = settingEntry.vectorIconRes),
-                    modifier = Modifier
-                        .testTag(tag = settingEntry.testTag)
-                        .standardHorizontalMargin()
-                        .fillMaxWidth(),
-                )
-            }
-            Spacer(modifier = Modifier.height(height = 16.dp))
+        },
+        footer = {
             // #1352 Cloud Vault: Configs ▸ General and ▸ About, the fleet's shared pages (libs:ui-nav-bars)
             com.diegonmarcos.superapp.fleetconfigs.FleetConfigsButtons(modifier = Modifier.standardHorizontalMargin())
             Spacer(modifier = Modifier.height(height = 16.dp))
-            Spacer(modifier = Modifier.navigationBarsPadding())
-        }
-    }
+        },
+    )
 }

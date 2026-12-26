@@ -1,15 +1,9 @@
 package com.x8bit.bitwarden.ui.platform.feature.settings
 
-import androidx.annotation.DrawableRes
-import androidx.compose.material3.Text
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.bitwarden.ui.platform.base.BaseViewModel
 import com.bitwarden.ui.platform.base.DeferredBackgroundEvent
-import com.bitwarden.ui.platform.resource.BitwardenDrawable
-import com.bitwarden.ui.platform.resource.BitwardenString
-import com.bitwarden.ui.util.Text
-import com.bitwarden.ui.util.asText
 import com.x8bit.bitwarden.data.billing.manager.PremiumStateManager
 import com.x8bit.bitwarden.data.billing.manager.UPGRADED_TO_PREMIUM_LEARN_MORE_URL
 import com.x8bit.bitwarden.data.platform.manager.FirstTimeActionManager
@@ -364,52 +358,4 @@ sealed class SettingsAction {
             val isSelfHosted: Boolean,
         ) : Internal()
     }
-}
-
-/**
- * Enum representing the settings rows, such as "account security" or "vault".
- *
- * @property text The [Text] of the string that represents the label of each setting.
- * @property testTag The value that should be set for the test tag. This is used in Appium testing.
- */
-enum class Settings(
-    val text: Text,
-    @field:DrawableRes val vectorIconRes: Int,
-    val testTag: String,
-) {
-    ACCOUNT_SECURITY(
-        text = BitwardenString.account_security.asText(),
-        vectorIconRes = BitwardenDrawable.ic_locked,
-        testTag = "AccountSecuritySettingsButton",
-    ),
-    AUTO_FILL(
-        text = BitwardenString.autofill_noun.asText(),
-        vectorIconRes = BitwardenDrawable.ic_check_mark,
-        testTag = "AutofillSettingsButton",
-    ),
-    VAULT(
-        text = BitwardenString.vault.asText(),
-        vectorIconRes = BitwardenDrawable.ic_vault_thin,
-        testTag = "VaultSettingsButton",
-    ),
-    APPEARANCE(
-        text = BitwardenString.appearance.asText(),
-        vectorIconRes = BitwardenDrawable.ic_paintbrush,
-        testTag = "AppearanceSettingsButton",
-    ),
-    PLAN(
-        text = BitwardenString.plan.asText(),
-        vectorIconRes = BitwardenDrawable.ic_plan,
-        testTag = "PlanSettingsButton",
-    ),
-    OTHER(
-        text = BitwardenString.other.asText(),
-        vectorIconRes = BitwardenDrawable.ic_filter,
-        testTag = "OtherSettingsButton",
-    ),
-    ABOUT(
-        text = BitwardenString.about.asText(),
-        vectorIconRes = BitwardenDrawable.ic_info_circle,
-        testTag = "AboutSettingsButton",
-    ),
 }

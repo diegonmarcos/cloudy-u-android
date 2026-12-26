@@ -51,6 +51,8 @@ configure<LibraryExtension> {
         enable = true
     }
     sourceSets["main"].res.directories.add("src/test/res")
+    // #2356 the design system the web page shares lives in src/commonMain; the APK and the wasm compile the same directory.
+    sourceSets["main"].kotlin.directories.add("src/commonMain/kotlin")
 }
 
 dependencies {

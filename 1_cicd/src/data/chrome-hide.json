@@ -131,7 +131,7 @@
   "wrapped": {
     "ac_cloud-vault": {
       "files": {
-        "ac_cloud-vault/ui/src/main/kotlin/com/bitwarden/ui/platform/components/scaffold/BitwardenScaffold.kt": [
+        "ac_cloud-vault/ui/src/commonMain/kotlin/com/bitwarden/ui/platform/components/scaffold/BitwardenScaffold.kt": [
           "ChromeBarVisibility { topBar() }",
           "ChromeBarVisibility { floatingActionButton() }"
         ]
