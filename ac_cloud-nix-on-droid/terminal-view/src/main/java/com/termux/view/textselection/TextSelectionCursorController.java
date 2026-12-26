@@ -317,9 +317,9 @@ public class TextSelectionCursorController implements CursorController {
                 int wc;
                 if (Character.isHighSurrogate(ch1) && i + 1 < len) {
                     char ch2 = line.charAt(++i);
-                    wc = WcWidth.width(Character.toCodePoint(ch1, ch2));
+                    wc = WcWidth.INSTANCE.width(Character.toCodePoint(ch1, ch2));
                 } else {
-                    wc = WcWidth.width(ch1);
+                    wc = WcWidth.INSTANCE.width(ch1);
                 }
 
                 final int cend = col + wc;

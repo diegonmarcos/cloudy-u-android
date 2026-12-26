@@ -94,8 +94,8 @@ public class ResizeTest extends TerminalTestCase {
 		for (int r = 0; r < rows; r++) {
 			for (int c = 0; c < cols; c++) {
 				long style = getStyleAt(r, c);
-				assertEquals(119, TextStyle.decodeForeColor(style));
-				assertEquals(129, TextStyle.decodeBackColor(style));
+				assertEquals(119, TextStyle.INSTANCE.decodeForeColor(style));
+				assertEquals(129, TextStyle.INSTANCE.decodeBackColor(style));
 			}
 		}
 		enterString("11\r\n22");
@@ -106,8 +106,8 @@ public class ResizeTest extends TerminalTestCase {
 		for (int r = 0; r < rows - 2; r++) {
 			for (int c = 0; c < cols; c++) {
 				long style = getStyleAt(r, c);
-				assertEquals(119, TextStyle.decodeForeColor(style));
-				assertEquals(129, TextStyle.decodeBackColor(style));
+				assertEquals(119, TextStyle.INSTANCE.decodeForeColor(style));
+				assertEquals(129, TextStyle.INSTANCE.decodeBackColor(style));
 			}
 		}
 
@@ -117,8 +117,8 @@ public class ResizeTest extends TerminalTestCase {
 		for (int r = 0; r < rows; r++) {
 			for (int c = 0; c < cols; c++) {
                 long style = getStyleAt(r, c);
-				assertEquals(119, TextStyle.decodeForeColor(style));
-				assertEquals("wrong at row=" + r, r >= 3 ? 200 : 129, TextStyle.decodeBackColor(style));
+				assertEquals(119, TextStyle.INSTANCE.decodeForeColor(style));
+				assertEquals("wrong at row=" + r, r >= 3 ? 200 : 129, TextStyle.INSTANCE.decodeBackColor(style));
 			}
 		}
 	}
@@ -131,7 +131,7 @@ public class ResizeTest extends TerminalTestCase {
 		// Background color to 129:
 		// enterString("\033[48;5;129m").assertLinesAre(" ", " ", " ", " ", " ");
 		enterString("1111\r\n2222\r\n3333\r\n4444\r\n5555").assertCursorAt(4, 4);
-		// assertEquals(129, TextStyle.decodeBackColor(getStyleAt(2, 2)));
+		// assertEquals(129, TextStyle.INSTANCE.decodeBackColor(getStyleAt(2, 2)));
 		assertLinesAre("1111 ", "2222 ", "3333 ", "4444 ", "5555 ").assertLineWraps(false, false, false, false, false);
 		resize(cols + 2, rows).assertLinesAre("1111   ", "2222   ", "3333   ", "4444   ", "5555   ").assertCursorAt(4, 4);
 		assertLineWraps(false, false, false, false, false);

@@ -730,7 +730,7 @@ public final class TerminalEmulator {
                                     long style = getStyle();
                                     for (int row = top - 1; row < bottom; row++)
                                         for (int col = left - 1; col < right; col++)
-                                            if (!selective || (TextStyle.decodeEffect(mScreen.getStyleAt(row, col)) & TextStyle.CHARACTER_ATTRIBUTE_PROTECTED) == 0)
+                                            if (!selective || (TextStyle.INSTANCE.decodeEffect(mScreen.getStyleAt(row, col)) & TextStyle.CHARACTER_ATTRIBUTE_PROTECTED) == 0)
                                                 mScreen.setChar(col, row, fillChar, keepVisualAttributes ? mScreen.getStyleAt(row, col) : style);
                                 }
                                 break;
@@ -1133,7 +1133,7 @@ public final class TerminalEmulator {
                 long style = getStyle();
                 for (int row = startRow; row < endRow; row++) {
                     for (int col = startCol; col < endCol; col++) {
-                        if ((TextStyle.decodeEffect(mScreen.getStyleAt(row, col)) & TextStyle.CHARACTER_ATTRIBUTE_PROTECTED) == 0)
+                        if ((TextStyle.INSTANCE.decodeEffect(mScreen.getStyleAt(row, col)) & TextStyle.CHARACTER_ATTRIBUTE_PROTECTED) == 0)
                             mScreen.setChar(col, row, fillChar, style);
                     }
                 }
@@ -1418,7 +1418,7 @@ public final class TerminalEmulator {
                 } else {
                     int rows = mBottomMargin - mTopMargin;
                     mScreen.blockCopy(mLeftMargin, mTopMargin, mRightMargin - mLeftMargin - 1, rows, mLeftMargin + 1, mTopMargin);
-                    mScreen.blockSet(mLeftMargin, mTopMargin, 1, rows, ' ', TextStyle.encode(mForeColor, mBackColor, 0));
+                    mScreen.blockSet(mLeftMargin, mTopMargin, 1, rows, ' ', TextStyle.INSTANCE.encode(mForeColor, mBackColor, 0));
                 }
                 break;
             case '7': // DECSC save cursor - http://www.vt100.net/docs/vt510-rm/DECSC
@@ -1433,7 +1433,7 @@ public final class TerminalEmulator {
                 } else {
                     int rows = mBottomMargin - mTopMargin;
                     mScreen.blockCopy(mLeftMargin + 1, mTopMargin, mRightMargin - mLeftMargin - 1, rows, mLeftMargin, mTopMargin);
-                    mScreen.blockSet(mRightMargin - 1, mTopMargin, 1, rows, ' ', TextStyle.encode(mForeColor, mBackColor, 0));
+                    mScreen.blockSet(mRightMargin - 1, mTopMargin, 1, rows, ' ', TextStyle.INSTANCE.encode(mForeColor, mBackColor, 0));
                 }
                 break;
             case 'c': // RIS - Reset to Initial State (http://vt100.net/docs/vt510-rm/RIS).
@@ -2161,7 +2161,7 @@ public final class TerminalEmulator {
     }
 
     private long getStyle() {
-        return TextStyle.encode(mForeColor, mBackColor, mEffect);
+        return TextStyle.INSTANCE.encode(mForeColor, mBackColor, mEffect);
     }
 
     /** "CSI P_m h" for set or "CSI P_m l" for reset ANSI mode. */
@@ -2450,7 +2450,7 @@ public final class TerminalEmulator {
         }
 
         final boolean autoWrap = isDecsetInternalBitSet(DECSET_BIT_AUTOWRAP);
-        final int displayWidth = WcWidth.width(codePoint);
+        final int displayWidth = WcWidth.INSTANCE.width(codePoint);
         final boolean cursorInLastColumn = mCursorCol == mRightMargin - 1;
 
         if (autoWrap) {

@@ -1,8 +1,7 @@
 package com.termux.terminal
 
-import kotlin.jvm.JvmStatic
-
-// terminal-emulator (Apache 2.0, see ac_cloud-termux/LICENSE.md), one copy for both terminals and for wasm (#2357).
+// terminal-emulator (Apache 2.0, see ac_cloud-termux/LICENSE.md), one copy for both terminals and for wasm (#2357). No kotlin.jvm annotation: the web
+// builds compile this directory as wasmJsMain, where they are refused, so Java calls the functions through INSTANCE.
 /**
  * Implementation of wcwidth(3) for Unicode 15.
  *
@@ -513,7 +512,6 @@ object WcWidth {
     }
 
     /** Return the terminal display width of a code point: 0, 1 or 2. */
-    @JvmStatic
     fun width(ucs: Int): Int {
         if (ucs == 0 ||
             ucs == 0x034F ||
@@ -536,7 +534,6 @@ object WcWidth {
     }
 
     /** The width at an index position in a char array. */
-    @JvmStatic
     fun width(chars: CharArray, index: Int): Int {
         val c = chars[index]
         return if (c.isHighSurrogate()) width(codePoint(c, chars[index + 1])) else width(c.code)
@@ -546,7 +543,6 @@ object WcWidth {
      * The zero width characters count like combining characters in the `chars` array from start
      * index to end index (exclusive).
      */
-    @JvmStatic
     fun zeroWidthCharsCount(chars: CharArray, start: Int, end: Int): Int {
         if (start < 0 || start >= chars.size)
             return 0

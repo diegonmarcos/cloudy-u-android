@@ -302,7 +302,7 @@ public final class TerminalBuffer {
                     // Note that looping over java character, not cells.
                     char c = oldLine.mText[i];
                     int codePoint = (Character.isHighSurrogate(c)) ? Character.toCodePoint(c, oldLine.mText[++i]) : c;
-                    int displayWidth = WcWidth.width(codePoint);
+                    int displayWidth = WcWidth.INSTANCE.width(codePoint);
                     // Use the last style if this is a zero-width character:
                     if (displayWidth > 0) styleAtCol = oldLine.getStyle(currentOldCol);
 
@@ -468,9 +468,9 @@ public final class TerminalBuffer {
             int endOfLine = (rectangular || y + 1 == bottom) ? right : rightMargin;
             for (int x = startOfLine; x < endOfLine; x++) {
                 long currentStyle = line.getStyle(x);
-                int foreColor = TextStyle.decodeForeColor(currentStyle);
-                int backColor = TextStyle.decodeBackColor(currentStyle);
-                int effect = TextStyle.decodeEffect(currentStyle);
+                int foreColor = TextStyle.INSTANCE.decodeForeColor(currentStyle);
+                int backColor = TextStyle.INSTANCE.decodeBackColor(currentStyle);
+                int effect = TextStyle.INSTANCE.decodeEffect(currentStyle);
                 if (reverse) {
                     // Clear out the bits to reverse and add them back in reversed:
                     effect = (effect & ~bits) | (bits & ~effect);
@@ -479,7 +479,7 @@ public final class TerminalBuffer {
                 } else {
                     effect &= ~bits;
                 }
-                line.mStyle[x] = TextStyle.encode(foreColor, backColor, effect);
+                line.mStyle[x] = TextStyle.INSTANCE.encode(foreColor, backColor, effect);
             }
         }
     }

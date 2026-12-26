@@ -13,10 +13,10 @@ public class TextStyleTest extends TestCase {
 		for (int fx : ALL_EFFECTS) {
 			for (int fg = 0; fg < TextStyle.NUM_INDEXED_COLORS; fg++) {
 				for (int bg = 0; bg < TextStyle.NUM_INDEXED_COLORS; bg++) {
-					long encoded = TextStyle.encode(fg, bg, fx);
-					assertEquals(fg, TextStyle.decodeForeColor(encoded));
-					assertEquals(bg, TextStyle.decodeBackColor(encoded));
-					assertEquals(fx, TextStyle.decodeEffect(encoded));
+					long encoded = TextStyle.INSTANCE.encode(fg, bg, fx);
+					assertEquals(fg, TextStyle.INSTANCE.decodeForeColor(encoded));
+					assertEquals(bg, TextStyle.INSTANCE.decodeBackColor(encoded));
+					assertEquals(fx, TextStyle.INSTANCE.decodeEffect(encoded));
 				}
 			}
 		}
@@ -28,10 +28,10 @@ public class TextStyleTest extends TestCase {
 			for (int green : values) {
 				for (int blue : values) {
 					int argb = 0xFF000000 | (red << 16) | (green << 8) | blue;
-					long encoded = TextStyle.encode(argb, 0, 0);
-					assertEquals(argb, TextStyle.decodeForeColor(encoded));
-					encoded = TextStyle.encode(0, argb, 0);
-					assertEquals(argb, TextStyle.decodeBackColor(encoded));
+					long encoded = TextStyle.INSTANCE.encode(argb, 0, 0);
+					assertEquals(argb, TextStyle.INSTANCE.decodeForeColor(encoded));
+					encoded = TextStyle.INSTANCE.encode(0, argb, 0);
+					assertEquals(argb, TextStyle.INSTANCE.decodeBackColor(encoded));
 				}
 			}
 		}
@@ -42,24 +42,24 @@ public class TextStyleTest extends TestCase {
 		for (int f1 : ALL_EFFECTS) {
 			for (int f2 : ALL_EFFECTS) {
 				int combined = f1 | f2;
-				assertEquals(combined, TextStyle.decodeEffect(TextStyle.encode(0, 0, combined)));
+				assertEquals(combined, TextStyle.INSTANCE.decodeEffect(TextStyle.INSTANCE.encode(0, 0, combined)));
 			}
 		}
 	}
 
 	public void testEncodingStrikeThrough() {
-		long encoded = TextStyle.encode(TextStyle.COLOR_INDEX_FOREGROUND, TextStyle.COLOR_INDEX_BACKGROUND,
+		long encoded = TextStyle.INSTANCE.encode(TextStyle.COLOR_INDEX_FOREGROUND, TextStyle.COLOR_INDEX_BACKGROUND,
 				TextStyle.CHARACTER_ATTRIBUTE_STRIKETHROUGH);
-		assertTrue((TextStyle.decodeEffect(encoded) & TextStyle.CHARACTER_ATTRIBUTE_STRIKETHROUGH) != 0);
+		assertTrue((TextStyle.INSTANCE.decodeEffect(encoded) & TextStyle.CHARACTER_ATTRIBUTE_STRIKETHROUGH) != 0);
 	}
 
 	public void testEncodingProtected() {
-		long encoded = TextStyle.encode(TextStyle.COLOR_INDEX_FOREGROUND, TextStyle.COLOR_INDEX_BACKGROUND,
+		long encoded = TextStyle.INSTANCE.encode(TextStyle.COLOR_INDEX_FOREGROUND, TextStyle.COLOR_INDEX_BACKGROUND,
 				TextStyle.CHARACTER_ATTRIBUTE_STRIKETHROUGH);
-		assertEquals(0, (TextStyle.decodeEffect(encoded) & TextStyle.CHARACTER_ATTRIBUTE_PROTECTED));
-		encoded = TextStyle.encode(TextStyle.COLOR_INDEX_FOREGROUND, TextStyle.COLOR_INDEX_BACKGROUND,
+		assertEquals(0, (TextStyle.INSTANCE.decodeEffect(encoded) & TextStyle.CHARACTER_ATTRIBUTE_PROTECTED));
+		encoded = TextStyle.INSTANCE.encode(TextStyle.COLOR_INDEX_FOREGROUND, TextStyle.COLOR_INDEX_BACKGROUND,
 				TextStyle.CHARACTER_ATTRIBUTE_STRIKETHROUGH | TextStyle.CHARACTER_ATTRIBUTE_PROTECTED);
-		assertTrue((TextStyle.decodeEffect(encoded) & TextStyle.CHARACTER_ATTRIBUTE_PROTECTED) != 0);
+		assertTrue((TextStyle.INSTANCE.decodeEffect(encoded) & TextStyle.CHARACTER_ATTRIBUTE_PROTECTED) != 0);
 	}
 
 }

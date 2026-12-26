@@ -5,7 +5,7 @@ import junit.framework.TestCase;
 public class WcWidthTest extends TestCase {
 
 	private static void assertWidthIs(int expectedWidth, int codePoint) {
-		int wcWidth = WcWidth.width(codePoint);
+		int wcWidth = WcWidth.INSTANCE.width(codePoint);
 		assertEquals(expectedWidth, wcWidth);
 	}
 
