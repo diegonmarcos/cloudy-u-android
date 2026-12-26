@@ -3,12 +3,7 @@
   "shells": [
     "aa_cloud-superapp",
     "ac_cloud-c3",
-    "ac_cloud-dialer",
     "ac_cloud-drive",
-    "ac_cloud-keyboard",
-    "ac_cloud-kg-store",
-    "ac_cloud-me",
-    "ac_cloud-myterminal",
     "ac_cloud-nav",
     "ac_cloud-news",
     "ac_cloud-notes",
@@ -24,15 +19,10 @@
     "ad_Hardtech-BioMed",
     "ad_Hardtech-CAD"
   ],
-  "count": 22,
+  "count": 17,
   "unshared": [
     "aa_cloud-superapp",
-    "ac_cloud-dialer",
     "ac_cloud-drive",
-    "ac_cloud-keyboard",
-    "ac_cloud-kg-store",
-    "ac_cloud-me",
-    "ac_cloud-myterminal",
     "ac_cloud-nav",
     "ac_cloud-news",
     "ac_cloud-notes",
@@ -48,5 +38,5 @@
     "ad_Hardtech-BioMed",
     "ad_Hardtech-CAD"
   ],
-  "unshared_count": 21
+  "unshared_count": 16
 }

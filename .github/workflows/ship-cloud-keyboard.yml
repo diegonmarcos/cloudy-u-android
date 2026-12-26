@@ -144,7 +144,6 @@ on:
       - "ab_cloud-libs-shared/libs/writer-core/**/res/**"
       - "ab_cloud-libs-shared/libs/writer-ui/**/assets/**"
       - "ab_cloud-libs-shared/libs/writer-ui/**/res/**"
-      - "!ac_cloud-keyboard/web/**"
       - "!ac_cloud-keyboard/.claude/**"  # claude-excl
       - "!ab_cloud-libs-shared/libs/fleetconfig-model/src/main/assets/fleet-config.json"
 permissions:
