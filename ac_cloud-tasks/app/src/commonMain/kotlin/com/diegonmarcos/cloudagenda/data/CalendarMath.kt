@@ -1,7 +1,7 @@
 package com.diegonmarcos.cloudagenda.data
 
-import java.time.LocalDate
-import java.time.YearMonth
+import com.diegonmarcos.cloudagenda.time.LocalDate
+import com.diegonmarcos.cloudagenda.time.YearMonth
 
 /** One declared view mode of the Calendar (build.json::ui.calendar_views). */
 data class CalendarMode(val id: String, val label: String)
@@ -39,9 +39,9 @@ object CalendarMath {
      * ([dx], [dy] in px; a drag shorter than [threshold] is a tap or a scroll and changes nothing, 0).
      */
     fun swipeYear(dx: Float, dy: Float, threshold: Float): Int {
-        val major = if (Math.abs(dx) >= Math.abs(dy)) dx else dy
+        val major = if (kotlin.math.abs(dx) >= kotlin.math.abs(dy)) dx else dy
         return when {
-            Math.abs(major) < threshold -> 0
+            kotlin.math.abs(major) < threshold -> 0
             major < 0f -> 1
             else -> -1
         }

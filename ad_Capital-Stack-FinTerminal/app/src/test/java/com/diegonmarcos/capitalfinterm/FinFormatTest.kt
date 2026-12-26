@@ -81,7 +81,7 @@ class FinFormatTest {
     }
 
     @Test fun calendarChipsKeepAllTodayOrThisMondayToSundayWeek() {
-        val today = java.time.LocalDate.parse("2026-10-29") // a Thursday
+        val today = com.diegonmarcos.fleet.platform.FleetDate.parse("2026-10-29") // a Thursday
         assertTrue(FinLogic.inCalWindow("2026-12-01 08:30", 0, today))
         assertTrue(FinLogic.inCalWindow("2026-10-29 14:00", 1, today))
         assertFalse(FinLogic.inCalWindow("2026-10-30 14:00", 1, today))
@@ -104,7 +104,7 @@ class FinFormatTest {
     }
 
     @Test fun nextDecisionTilesTakeTheFirstUpcomingDecisionPerCountry() {
-        val today = java.time.LocalDate.parse("2026-10-31")
+        val today = com.diegonmarcos.fleet.platform.FleetDate.parse("2026-10-31")
         val ev = listOf("2026-10-29T18:00Z" to "US", "2026-12-09T19:00Z" to "US", "2027-01-27T19:00Z" to "US", "2026-11-05T12:00Z" to "GB", "2026-10-31T11:00Z" to "JP", "bad" to "EU")
         val n = FinLogic.nextDecisions(ev, today)
         assertEquals(listOf("JP", "GB", "US"), n.map { it.country })

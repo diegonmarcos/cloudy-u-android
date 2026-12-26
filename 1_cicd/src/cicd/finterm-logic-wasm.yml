@@ -10,6 +10,7 @@ on:
     paths:
       - "ad_Capital-Stack-FinTerminal/wasm-logic/**"
       - "ad_Capital-Stack-FinTerminal/app/src/commonMain/**"
+      - "ad_Capital-Stack-FinTerminal/app/src/wasmJsMain/**"
       - "ab_cloud-libs-shared/web/android-shim/**"
       - "1_cicd/src/cicd/finterm-logic-wasm.yml"
 

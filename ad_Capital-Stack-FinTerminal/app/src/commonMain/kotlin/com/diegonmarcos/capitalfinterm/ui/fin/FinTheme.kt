@@ -8,15 +8,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.diegonmarcos.capitalfinterm.FinFormat
-import com.diegonmarcos.capitalfinterm.R
+import com.diegonmarcos.capitalfinterm.SecretBox
+import com.diegonmarcos.capitalfinterm.platformFinFonts
+import com.diegonmarcos.capitalfinterm.platformSecretBox
+import com.diegonmarcos.fleet.platform.fleetColor
 
 /**
  * The FinTerm terminal palette (UI spec 1.1), read from res/values/colors.xml (the one place it is spelled). Direction colours
@@ -65,16 +66,16 @@ val LocalFinPalette = staticCompositionLocalOf<FinPalette> { error("FinTheme not
 val LocalReduceMotion = staticCompositionLocalOf { false }
 
 /**
- * Bundled fonts (res/font). #1722 the terminal face: IBM Plex Sans Condensed (SIL OFL 1.1, licenses/IBM-Plex-Sans-Condensed-OFL.txt) for words AND numbers, the
+ * Bundled fonts (res/font, loaded by [platformFinFonts]). #1722 the terminal face: IBM Plex Sans Condensed (SIL OFL 1.1, licenses/IBM-Plex-Sans-Condensed-OFL.txt) for words AND numbers, the
  * numbers with tabular lining figures (`tnum`) so columns align and a changing value does not move. [plain] (Roboto) and [mono] (Noto Sans Mono) stay bundled.
  */
+class FinFontSet(val condensed: FontFamily, val plain: FontFamily, val mono: FontFamily)
+
 object FinFonts {
-    val condensed = FontFamily(
-        Font(R.font.ibm_plex_sans_condensed_regular, FontWeight.Normal), Font(R.font.ibm_plex_sans_condensed_medium, FontWeight.Medium),
-        Font(R.font.ibm_plex_sans_condensed_semibold, FontWeight.SemiBold), Font(R.font.ibm_plex_sans_condensed_semibold, FontWeight.Bold),
-    )
-    val plain = FontFamily(Font(R.font.roboto_regular, FontWeight.Normal), Font(R.font.roboto_medium, FontWeight.Medium), Font(R.font.roboto_medium, FontWeight.SemiBold))
-    val mono = FontFamily(Font(R.font.noto_sans_mono_regular, FontWeight.Normal), Font(R.font.noto_sans_mono_medium, FontWeight.Medium), Font(R.font.noto_sans_mono_medium, FontWeight.SemiBold))
+    private val set = platformFinFonts()
+    val condensed = set.condensed
+    val plain = set.plain
+    val mono = set.mono
     val sans = condensed
     /** Every number that can change: the condensed face with tabular figures. */
     val num = condensed
@@ -153,7 +154,7 @@ object FinUi {
  */
 object FinPrefs {
     const val CVD = "_fin_cvd"
-    private fun box(ctx: Context) = com.diegonmarcos.capitalfinterm.ui.EncryptedSecretBox(ctx)
+    private fun box(ctx: Context): SecretBox = platformSecretBox(ctx)
     fun cvd(ctx: Context): Boolean = box(ctx).get(CVD) == "1"
     fun setCvd(ctx: Context, on: Boolean) { box(ctx).put(CVD, if (on) "1" else "0") }
     fun range(ctx: Context, panel: String, fallback: String): String = box(ctx).get("_fin_range:$panel") ?: fallback
@@ -169,33 +170,33 @@ object FinPrefs {
 @Composable
 fun finPalette(cvd: Boolean): FinPalette {
     val base = FinPalette(
-        canvas = colorResource(R.color.app_background),
-        surface = colorResource(R.color.app_surface),
-        surfaceRaised = colorResource(R.color.app_surface_raised),
-        hairline = colorResource(R.color.app_outline),
-        text = colorResource(R.color.app_text),
-        text2 = colorResource(R.color.app_text_secondary),
-        text3 = colorResource(R.color.fin_text3),
-        up = colorResource(R.color.fin_up),
-        down = colorResource(R.color.fin_down),
-        accent = colorResource(R.color.app_accent),
-        amber = colorResource(R.color.fin_amber),
-        flashUp = colorResource(R.color.fin_flash_up),
-        flashDown = colorResource(R.color.fin_flash_down),
-        skeleton = colorResource(R.color.fin_skeleton),
-        skeletonHi = colorResource(R.color.fin_skeleton_hi),
-        headTop = colorResource(R.color.fin_head_top),
-        head = colorResource(R.color.fin_head),
-        head2 = colorResource(R.color.fin_head2),
-        menu = colorResource(R.color.fin_menu),
-        menuInk = colorResource(R.color.fin_menu_ink),
-        select = colorResource(R.color.fin_select),
-        zebra = colorResource(R.color.fin_zebra),
-        rowRule = colorResource(R.color.fin_row_rule),
-        blue = colorResource(R.color.fin_blue),
-        yellow = colorResource(R.color.fin_yellow),
+        canvas = fleetColor("app_background"),
+        surface = fleetColor("app_surface"),
+        surfaceRaised = fleetColor("app_surface_raised"),
+        hairline = fleetColor("app_outline"),
+        text = fleetColor("app_text"),
+        text2 = fleetColor("app_text_secondary"),
+        text3 = fleetColor("fin_text3"),
+        up = fleetColor("fin_up"),
+        down = fleetColor("fin_down"),
+        accent = fleetColor("app_accent"),
+        amber = fleetColor("fin_amber"),
+        flashUp = fleetColor("fin_flash_up"),
+        flashDown = fleetColor("fin_flash_down"),
+        skeleton = fleetColor("fin_skeleton"),
+        skeletonHi = fleetColor("fin_skeleton_hi"),
+        headTop = fleetColor("fin_head_top"),
+        head = fleetColor("fin_head"),
+        head2 = fleetColor("fin_head2"),
+        menu = fleetColor("fin_menu"),
+        menuInk = fleetColor("fin_menu_ink"),
+        select = fleetColor("fin_select"),
+        zebra = fleetColor("fin_zebra"),
+        rowRule = fleetColor("fin_row_rule"),
+        blue = fleetColor("fin_blue"),
+        yellow = fleetColor("fin_yellow"),
     )
-    return if (cvd) base.copy(up = colorResource(R.color.fin_cvd_up), down = colorResource(R.color.fin_cvd_down)) else base
+    return if (cvd) base.copy(up = fleetColor("fin_cvd_up"), down = fleetColor("fin_cvd_down")) else base
 }
 
 @Composable

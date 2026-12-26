@@ -1,6 +1,6 @@
 package com.diegonmarcos.cloudagenda.data
 
-import java.time.LocalDate
+import com.diegonmarcos.cloudagenda.time.LocalDate
 
 /**
  * The Home page's project selector: which projects feed Inbox, Backlog, Tasks and Library. [all] = every project (also ones created

@@ -1,8 +1,6 @@
 package com.diegonmarcos.capitalfinterm
 
-import java.time.LocalDate
-import java.time.format.TextStyle
-import java.util.Locale
+import com.diegonmarcos.fleet.platform.FleetDate
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -26,7 +24,7 @@ object FinLogic {
         val n = maxOf(columns.size, rows.maxOfOrNull { it.size } ?: 0)
         return (0 until n).map { i ->
             declared.getOrNull(i)?.let { d -> Col.entries.firstOrNull { it.name.equals(d, ignoreCase = true) } } ?: run {
-                val head = columns.getOrElse(i) { "" }.lowercase(Locale.ROOT)
+                val head = columns.getOrElse(i) { "" }.lowercase()
                 val cells = rows.map { it.getOrElse(i) { "" } }.filterNot { missing(it) }
                 when {
                     i == 0 -> Col.TEXT
@@ -91,7 +89,7 @@ object FinLogic {
         val present = idx.filterNot { missing(rows[it].getOrNull(col)) }
         val absent = idx.filter { missing(rows[it].getOrNull(col)) }
         val first = if (numeric) present.sortedByDescending { FinFormat.parseNum(rows[it][col]) ?: Double.NEGATIVE_INFINITY }
-            else present.sortedBy { rows[it][col].lowercase(Locale.ROOT) }
+            else present.sortedBy { rows[it][col].lowercase() }
         return (if (step % 3 == 1) first else first.reversed()) + absent
     }
 
@@ -107,9 +105,9 @@ object FinLogic {
     fun range(points: List<ChartPoint>, range: String): List<ChartPoint> {
         if (points.size < 3) return points
         val days = when (range) { "1D" -> 1L; "5D" -> 5L; "1M" -> 31L; "6M" -> 183L; "1Y" -> 366L; "5Y" -> 1827L; else -> return points }
-        val last = runCatching { LocalDate.parse(points.last().label.take(10)) }.getOrNull() ?: return points.takeLast(rangeCount(range))
+        val last = runCatching { FleetDate.parse(points.last().label.take(10)) }.getOrNull() ?: return points.takeLast(rangeCount(range))
         val from = last.minusDays(days)
-        val out = points.filter { p -> runCatching { !LocalDate.parse(p.label.take(10)).isBefore(from) }.getOrDefault(true) }
+        val out = points.filter { p -> runCatching { !FleetDate.parse(p.label.take(10)).isBefore(from) }.getOrDefault(true) }
         return if (out.size >= 2) out else points.takeLast(2)
     }
 
@@ -128,10 +126,10 @@ object FinLogic {
     fun ranges(points: List<ChartPoint>, curve: Boolean): List<String> {
         if (curve || points.size < 3) return emptyList()
         val all = listOf("1M", "6M", "1Y", "5Y")
-        val first = runCatching { LocalDate.parse(points.first().label.take(10)) }.getOrNull()
-        val last = runCatching { LocalDate.parse(points.last().label.take(10)) }.getOrNull()
+        val first = runCatching { FleetDate.parse(points.first().label.take(10)) }.getOrNull()
+        val last = runCatching { FleetDate.parse(points.last().label.take(10)) }.getOrNull()
         if (first == null || last == null) return emptyList()
-        val span = java.time.temporal.ChronoUnit.DAYS.between(first, last)
+        val span = last.toEpochDay - first.toEpochDay
         val need = mapOf("1M" to 0L, "6M" to 40L, "1Y" to 190L, "5Y" to 370L)
         return all.filter { span >= need.getValue(it) }
     }
@@ -147,7 +145,7 @@ object FinLogic {
         val end = ceil(hi / step) * step
         val out = ArrayList<Double>()
         var v = start
-        while (v <= end + step / 2 && out.size < 12) { out += (Math.round(v / step) * step); v += step }
+        while (v <= end + step / 2 && out.size < 12) { out += (floor(v / step + 0.5) * step); v += step }
         return out
     }
 
@@ -166,51 +164,53 @@ object FinLogic {
         fun v(l: String) = rows.firstOrNull { it.getOrNull(0).equals(l, ignoreCase = true) }?.getOrNull(1)?.let { FinFormat.parseNum(it) }
         val x = v(a) ?: return null
         val y = v(b) ?: return null
-        return if (bp) Math.round((x - y) * 100.0).toDouble() else x - y
+        return if (bp) floor((x - y) * 100.0 + 0.5) else x - y
     }
 
     /** The flag emoji of an ISO-2 country code (regional indicators), or null when it is not two letters. */
     fun flag(iso2: String?): String? {
-        val c = iso2?.trim()?.uppercase(Locale.ROOT) ?: return null
+        val c = iso2?.trim()?.uppercase() ?: return null
         if (c.length != 2 || !c.all { it in 'A'..'Z' }) return null
         val code = if (c == "UK") "GB" else c
-        return code.map { String(Character.toChars(0x1F1E6 + (it - 'A'))) }.joinToString("")
+        return code.map { c2 -> (0x1F1E6 + (c2 - 'A') - 0x10000).let { cp -> charArrayOf((0xD800 + (cp shr 10)).toChar(), (0xDC00 + (cp and 0x3FF)).toChar()).concatToString() } }.joinToString("")
     }
 
     /** Day header of a calendar group: `Thu 05 Nov`. */
     /** Central-bank next-decision tiles (#1370): the first decision on or after today per country, in calendar order, with days to go. */
-    data class NextDecision(val country: String, val date: LocalDate, val days: Long)
-    fun nextDecisions(events: List<Pair<String, String>>, today: LocalDate): List<NextDecision> {
+    data class NextDecision(val country: String, val date: FleetDate, val days: Long)
+    fun nextDecisions(events: List<Pair<String, String>>, today: FleetDate): List<NextDecision> {
         val seen = LinkedHashMap<String, NextDecision>()
         for ((ts, cc) in events) {
-            val d = runCatching { LocalDate.parse(ts.take(10)) }.getOrNull() ?: continue
+            val d = runCatching { FleetDate.parse(ts.take(10)) }.getOrNull() ?: continue
             if (d.isBefore(today) || cc.isBlank() || cc in seen) continue
-            seen[cc] = NextDecision(cc, d, java.time.temporal.ChronoUnit.DAYS.between(today, d))
+            seen[cc] = NextDecision(cc, d, d.toEpochDay - today.toEpochDay)
         }
         return seen.values.sortedBy { it.date }
     }
 
     /** Calendar window chips (#1370): All, Today, This week (Monday to Sunday of today, UTC dates). */
     val CAL_CHIPS = listOf("All", "Today", "This week")
-    fun inCalWindow(ts: String, chip: Int, today: LocalDate): Boolean {
+    fun inCalWindow(ts: String, chip: Int, today: FleetDate): Boolean {
         if (chip == 0) return true
-        val d = runCatching { LocalDate.parse(ts.take(10)) }.getOrNull() ?: return false
+        val d = runCatching { FleetDate.parse(ts.take(10)) }.getOrNull() ?: return false
         if (chip == 1) return d == today
         val monday = today.minusDays((today.dayOfWeek.value - 1).toLong())
-        return !d.isBefore(monday) && !d.isAfter(monday.plusDays(6))
+        return !d.isBefore(monday) && d <= monday.plusDays(6)
     }
 
+    private val DAY_NAMES = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+    private val MONTH_NAMES = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
     fun dayHeader(isoDate: String): String = runCatching {
-        val d = LocalDate.parse(isoDate.take(10))
-        d.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.US) + " " + String.format(Locale.US, "%02d", d.dayOfMonth) + " " +
-            d.month.getDisplayName(TextStyle.SHORT, Locale.US)
+        val d = FleetDate.parse(isoDate.take(10))
+        "${DAY_NAMES[d.dayOfWeek.value - 1]} ${d.dayOfMonth.toString().padStart(2, '0')} ${MONTH_NAMES[d.monthValue - 1]}"
     }.getOrDefault(isoDate)
 
     /** The cells of a calendar row by their column names: actual, forecast (consensus), previous. */
     data class Afp(val actual: String?, val forecast: String?, val previous: String?)
 
     fun afp(columns: List<String>, row: List<String>): Afp {
-        fun at(re: Regex): String? = columns.indexOfFirst { re.containsMatchIn(it.lowercase(Locale.ROOT)) }.takeIf { it >= 0 }
+        fun at(re: Regex): String? = columns.indexOfFirst { re.containsMatchIn(it.lowercase()) }.takeIf { it >= 0 }
             ?.let { row.getOrNull(it) }?.takeUnless { missing(it) }
         return Afp(at(Regex("actual|eps act|reported")), at(Regex("forecast|cons|estimate|eps est")), at(Regex("prev|prior|eps last")))
     }

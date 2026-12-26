@@ -34,6 +34,7 @@ on:
 
 permissions:
   contents: read
+  actions: read    # a first publish is pending while its ship run is queued or running
 
 concurrency:
   group: wasm-staleness-guard-${{ github.ref }}

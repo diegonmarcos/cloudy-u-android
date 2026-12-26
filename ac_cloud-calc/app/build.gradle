@@ -300,6 +300,8 @@ dependencies {
     // #1893 Home: the sectioned tile grid of Cloud SuperApp's Cloud page (libs:tile-grid, over libs:ui-kit)
     implementation project(':libs:tile-grid')
     implementation project(':libs:ui-kit')
+    implementation project(':libs:platform')   // #2350 the seams the shared screens (app/src/commonMain) reach the device and res/ through
+    implementation project(':num')   // #2350 String.fmt, the multiplatform format the shared screens use
     implementation project(':tools')   // #1377 the Tools maths: calendars, date facts, finance, sound calculators
     implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'   // #2350 the shared Declarations (app/src/commonMain) parse with it
     implementation 'org.jetbrains.kotlinx:kotlinx-datetime:0.7.1'   // #2350 :tools and :sheet take kotlinx dates

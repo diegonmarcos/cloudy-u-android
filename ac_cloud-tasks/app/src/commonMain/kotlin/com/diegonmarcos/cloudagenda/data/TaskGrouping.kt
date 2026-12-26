@@ -1,6 +1,6 @@
 package com.diegonmarcos.cloudagenda.data
 
-import java.time.LocalDate
+import com.diegonmarcos.cloudagenda.time.LocalDate
 
 /** The due-date groups of Tasks > List, in the order they are drawn. */
 enum class DueBucket(val label: String) {

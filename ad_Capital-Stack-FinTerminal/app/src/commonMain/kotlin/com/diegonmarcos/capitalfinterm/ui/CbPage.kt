@@ -35,13 +35,13 @@ import com.diegonmarcos.capitalfinterm.CbSnapshot
 import com.diegonmarcos.capitalfinterm.CbStore
 import com.diegonmarcos.capitalfinterm.CbTable
 import com.diegonmarcos.capitalfinterm.CbTables
-import com.diegonmarcos.capitalfinterm.Pages
+import com.diegonmarcos.capitalfinterm.platformCbFailNote
 import com.diegonmarcos.capitalfinterm.ui.fin.FinChip
 import com.diegonmarcos.capitalfinterm.ui.fin.FinDim
 import com.diegonmarcos.capitalfinterm.ui.fin.FinMatrix
 import com.diegonmarcos.capitalfinterm.ui.fin.FinType
 import com.diegonmarcos.capitalfinterm.ui.fin.LocalFinPalette
-import kotlinx.coroutines.Dispatchers
+import com.diegonmarcos.fleet.platform.FleetDispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -90,7 +90,7 @@ fun CbPage(view: String) {
                     if (status != "run") {
                         status = "run"
                         scope.launch {
-                            val r = withContext(Dispatchers.IO) { runCatching { CbStore.refresh(ctx, decl) } }
+                            val r = withContext(FleetDispatchers.io) { runCatching { CbStore.refresh(ctx, decl) } }
                             r.getOrNull()?.let { snap = it }
                             status = if (r.isSuccess) "ok" else "fail"
                         }
@@ -120,7 +120,7 @@ fun CbPage(view: String) {
                 color = p.text3, style = FinType.caption,
             )
             if (status == "ok") Text(decl.word("refreshed") + " " + snap.generated, color = p.text2, style = FinType.caption)
-            if (status == "fail") Text(decl.word("na_long"), color = p.down, style = FinType.caption)
+            if (status == "fail") Text(platformCbFailNote(decl), color = p.down, style = FinType.caption)
         }
     }
 }
