@@ -2,7 +2,7 @@
   "_doc": "INFORMATIONAL since the trigger fix: a change in a static lib now ships EVERY app that compiles it (the workflow generator watches each compiled static lib; this table no longer narrows anything and is only echoed into lib-consumers.json). Historical text (#836): which app shipped PER PUSH when a shared lib under ab_cloud-libs-shared/libs/ changed. Every other app that compiles the lib is not started by that push: its ship workflow carries the lib as a deferred input (hashed by the publish gate, not watched by GitHub), and fleet-refresh.yml ships it on its schedule when the lib moved since that app's last published build. A lib compiled by exactly one app needs no entry (its sole consumer watches it). A lib compiled by two or more MUST be listed -- an app dir, or null for refresh-only -- and the workflow generator refuses to generate otherwise, so a new shared lib cannot silently fan out again. core and devtools are null on purpose: they are compiled into ~31 apps and any single pick would be arbitrary; the lib-APK builder (ship-cloud-libs) still runs for them per push.",
   "_doc_web": "#876: the shared web root (ab_cloud-libs-shared/web, the wasm compile of every lib named in ab_cloud-libs-shared/web/web.json::libs) is not a lib; its primary consumer is the page that ships it. Held by rebuild-isolation.json::explicit_inputs, which is what makes ship-cloud-store-wasm.yml watch it.",
   "web": {
-    "ab_cloud-libs-shared/web": "ac_cloud-c3/web"
+    "ab_cloud-libs-shared/web": "ac_cloud-wiki/web"
   },
   "primary": {
     "account": "aa_cloud-superapp",
