@@ -41,6 +41,7 @@ def strip_comments(t):
 # #2216 src/commonMain is compiled into the APK too (the shared chrome libs since L1, an app whose wasm is the app): it is read like src/main.
 ROOTS = ("*/app/src/main", "*/src/main", "*/hub/src/main", "ac_cloud-notes/packages/frontend/apps/android/App",
          "ab_cloud-libs-shared/libs/*/src/main",
+         "*/src/androidMain", "ab_cloud-libs-shared/libs/*/src/androidMain",   # #2463 a multiplatform lib's Android code
          "*/app/src/commonMain", "*/src/commonMain", "ab_cloud-libs-shared/libs/*/src/commonMain")
 
 

@@ -110,7 +110,7 @@ class ChromeScrollGuardTest {
     @Test fun `fragment pages hosted in a Compose shell hand their scroll to the chrome through the View parents`() {
         // A Fragment's ComposeView is its own composition: LocalNavChromeCollapse is empty there and nested scrolls stop at the
         // View boundary (the Store/Nav/C3 regression). KitPage is the one place every KitComposeFragment page passes through.
-        val kit = File("ab_cloud-libs-shared/libs/ui-kit/src/main/kotlin/com/diegonmarcos/superapp/uikit/KitInterop.kt").let { f ->
+        val kit = File("ab_cloud-libs-shared/libs/ui-kit/src/androidMain/kotlin/com/diegonmarcos/superapp/uikit/KitInterop.kt").let { f ->
             var dir: File? = File("").absoluteFile
             var found: File? = null
             while (dir != null && found == null) { File(dir, f.path).takeIf { it.isFile }?.let { found = it }; dir = dir.parentFile }

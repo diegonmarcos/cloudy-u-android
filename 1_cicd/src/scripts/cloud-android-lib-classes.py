@@ -34,13 +34,13 @@ UI = re.compile(r"^import (android\.view\.|android\.widget\.|androidx\.fragment\
                 r"androidx\.recyclerview\.|androidx\.appcompat\.|com\.google\.android\.material\.)", re.M)
 
 
-COMMON = re.compile(r"sourceSets\.main\.kotlin\.srcDirs\s*\+=\s*['\"]src/commonMain/kotlin['\"]")
+COMMON = re.compile(r"sourceSets\.main\.kotlin\.srcDirs\s*\+=\s*['\"]src/commonMain/kotlin['\"]|apply plugin: 'org\.jetbrains\.kotlin\.multiplatform'")
 
 
 def sources(root, lib):
     """What the lib's ANDROID build compiles: src/main, plus src/commonMain/kotlin when its build.gradle adds it to the main source set
     (#876/#2216: the code both targets share; the classification follows it there). src/wasmJsMain is never compiled for Android."""
-    tops = [os.path.join(root, SHARED_LIBS, lib, "src", "main")]
+    tops = [os.path.join(root, SHARED_LIBS, lib, "src", s) for s in ("main", "androidMain")]   # #2463 androidMain: a multiplatform lib
     g = os.path.join(root, SHARED_LIBS, lib, "build.gradle")
     if os.path.isfile(g) and COMMON.search(open(g, errors="replace").read()):
         tops.append(os.path.join(root, SHARED_LIBS, lib, "src", "commonMain", "kotlin"))

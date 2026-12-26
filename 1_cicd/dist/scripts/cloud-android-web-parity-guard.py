@@ -227,7 +227,7 @@ def check_shared(root, app, bad):
         calls = set()
         for f in kt(cm):
             calls |= set(re.findall(r"\b(platform[A-Z]\w*)\s*\(", code_only(open(f, encoding="utf-8").read())))
-        andr, wasm = twins(os.path.join(root, d, "src", "main")), twins(os.path.join(root, d, "src", "wasmJsMain"))
+        andr, wasm = {**twins(os.path.join(root, d, "src", "main")), **twins(os.path.join(root, d, "src", "androidMain"))}, twins(os.path.join(root, d, "src", "wasmJsMain"))
         for name in sorted(calls):
             if name not in andr:
                 bad.append("G7 %s: %s() is called by commonMain but has no Android twin in src/main" % (d, name))

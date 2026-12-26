@@ -37,6 +37,7 @@ on:
       - "ab_cloud-libs-shared/libs/terminal-core/**"
       - "ab_cloud-libs-shared/libs/ui-kit/src/commonMain/**"
       - "ab_cloud-libs-shared/libs/ui-kit/build.gradle"
+      - "ab_cloud-libs-shared/libs/ui-kit/src/androidMain/**"
       - "1_cicd/src/scripts/cloud-android-web-root.py"
       - "1_cicd/src/scripts/test/web-root.test.sh"
       - "1_cicd/src/cicd/wasm-platform-compile.yml"
@@ -95,7 +96,7 @@ jobs:
       - name: android-shim and libs:platform compile for wasm, and their tests pass in headless Chrome
         env:
           YARN_IGNORE_PATH: "1"
-        run: cd ab_cloud-libs-shared/web/foundation && ../gradlew :android-shim:wasmJsBrowserTest :platform:wasmJsBrowserTest :ai-libs:wasmJsBrowserTest --continue --no-daemon --console=plain
+        run: cd ab_cloud-libs-shared/web/foundation && ../gradlew :android-shim:wasmJsBrowserTest :platform:wasmJsBrowserTest :ai-libs:wasmJsBrowserTest :libs:ui-kit:compileKotlinWasmJs :libs:ui-kit:compileReleaseKotlinAndroid --continue --no-daemon --console=plain
       - name: The fixture app renders through the generated web root and builds a wasm dist
         env:
           YARN_IGNORE_PATH: "1"

@@ -63,7 +63,7 @@ STRINGS="$APP/app/src/main/res/values/strings.xml"
 THEME_BG="$APP/app/src/main/res/drawable/bg_gradient_black_purple.xml"
 LIBS="$(cd "$APP/../ab_cloud-libs-shared" && pwd)"
 # #2084 the tile's disc (accent when on, the dark selected surface when off) is drawn by the shared quick-settings kit.
-KITQS="$LIBS/libs/ui-kit/src/main/kotlin/com/diegonmarcos/superapp/uikit/KitQuickSettings.kt"
+KITQS="$LIBS/libs/ui-kit/src/androidMain/kotlin/com/diegonmarcos/superapp/uikit/KitQuickSettings.kt"
 
 # ── preflight: a missing tool or a moved file must be LOUD, never a verdict ──
 # Four testers in this repository once passed only because ripgrep was absent

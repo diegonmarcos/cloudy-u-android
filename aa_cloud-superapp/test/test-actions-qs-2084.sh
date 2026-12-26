@@ -22,7 +22,7 @@ WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 
 K=app/src/main/java/com/diegonmarcos/superapp
-KIT=../ab_cloud-libs-shared/libs/ui-kit/src/main/kotlin/com/diegonmarcos/superapp/uikit/KitQuickSettings.kt
+KIT=../ab_cloud-libs-shared/libs/ui-kit/src/androidMain/kotlin/com/diegonmarcos/superapp/uikit/KitQuickSettings.kt
 for f in build.json test/data/actions-qs-before-2084.json "$KIT" $K/configs/ControlFragment.kt $K/settings/LauncherConfigFragment.kt \
          $K/settings/LauncherPresetsFragment.kt $K/launcher/AggregatorPanels.kt $K/launcher/ResourcesBatteryUsage.kt \
          $K/bgpolicy/BatteryHunger.kt $K/configs/DeviceControls.kt app/src/main/res/values/strings.xml app/src/main/res/values-es/strings.xml; do

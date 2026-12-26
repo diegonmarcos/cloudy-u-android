@@ -29,6 +29,7 @@ on:
       - "a[acd]_*/**/settings.gradle"
       - "a[acd]_*/**/settings.gradle.kts"
       - "a[acd]_*/build.json"
+      - "ab_cloud-libs-shared/libs/*/src/androidMain/**"
       - "ab_cloud-libs-shared/libs/*/src/commonMain/**"
       - "ab_cloud-libs-shared/libs/*/src/main/**"
       - "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsExtensions.kt"

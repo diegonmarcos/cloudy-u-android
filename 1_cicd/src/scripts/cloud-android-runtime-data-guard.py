@@ -116,7 +116,7 @@ def main():
     if cap is not None and sum(v for k, v in pol.get("buildconfig_b64", {}).items() if not k.startswith("_")) > cap:
         bad.append("policy: buildconfig_b64 sum is above b64_max %d" % cap)
     for f in files:
-        if os.path.basename(f) in pol.get("mock_files", []) and "/src/main/" in f:
+        if os.path.basename(f) in pol.get("mock_files", []) and ("/src/main/" in f or "/src/androidMain/" in f):
             bad.append("D4 %s is mock data in a main source set: it would ship in the release APK" % f)
     bad += fleet(files)
     for b in bad:

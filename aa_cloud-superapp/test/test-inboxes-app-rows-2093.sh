@@ -14,7 +14,7 @@ exec python3 -I - <<'PY'
 import os, re, sys
 ROOT = os.environ["ROOT"]
 FILES = {
- "lib": "ab_cloud-libs-shared/libs/ui-kit/src/main/kotlin/com/diegonmarcos/superapp/uikit/KitAppRows.kt",
+ "lib": "ab_cloud-libs-shared/libs/ui-kit/src/androidMain/kotlin/com/diegonmarcos/superapp/uikit/KitAppRows.kt",
  "view": "aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp/launcher/BoardsReportPanels.kt",
  "mailpane": "ac_cloud-mail/app/src/main/kotlin/app/sterna/ui/PaneLayout.kt",
  "mailstr": "ac_cloud-mail/app/src/main/res/values/strings.xml",

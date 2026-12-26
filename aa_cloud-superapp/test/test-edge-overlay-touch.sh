@@ -28,7 +28,7 @@ PASS=0; FAIL=0
 ok()  { PASS=$((PASS+1)); echo "  PASS: $1"; }
 bad() { FAIL=$((FAIL+1)); echo "  FAIL: $1"; }
 [ -d "$LIB/$REL" ] || { echo "  FAIL: $LIB/$REL missing"; exit 1; }
-export KIT_HOST="$LIB/../ui-kit/src/main/kotlin/com/diegonmarcos/superapp/uikit/KitImeHost.kt"
+export KIT_HOST="$LIB/../ui-kit/src/androidMain/kotlin/com/diegonmarcos/superapp/uikit/KitImeHost.kt"
 
 # check <libdir>: print one line per violation, exit 1 if any.
 check() {

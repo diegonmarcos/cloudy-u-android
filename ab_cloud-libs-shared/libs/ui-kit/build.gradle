@@ -18,27 +18,36 @@
 // compose test rule) drives the kit under the superapp's real palette, inside the suite its ship
 // workflow already runs.
 
-plugins {
-    id 'com.android.library'
-}
-// Conditional: an AGP 9 consumer (cloud-camera, #1908) self-registers the 'kotlin' extension and hard-errors on a second
-// apply; AGP 8 consumers still need it. Same pattern as libs/bottomnav/build.gradle.
-if (project.extensions.findByName('kotlin') == null) {
-    apply plugin: 'org.jetbrains.kotlin.android'
-}
+// Kotlin Multiplatform (#2463): commonMain is the drawing (also compiled to Kotlin/Wasm), androidMain the View and Fragment interop.
+// The consumer picks the AGP: AGP 9 only allows com.android.kotlin.multiplatform.library, AGP 8 only com.android.library.
+def agp9 = com.android.Version.ANDROID_GRADLE_PLUGIN_VERSION.tokenize('.')[0].toInteger() >= 9
+apply plugin: 'org.jetbrains.kotlin.multiplatform'
+apply plugin: agp9 ? 'com.android.kotlin.multiplatform.library' : 'com.android.library'
 apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 
-android {
+kotlin {
+    wasmJs { browser() }
+
+    def jvm17 = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+    if (agp9) {
+        androidLibrary {
+            namespace = 'com.diegonmarcos.superapp.uikit'
+            compileSdk = 36
+            minSdk = 26
+            compilerOptions { jvmTarget.set(jvm17) }
+        }
+    } else {
+        androidTarget { compilerOptions { jvmTarget.set(jvm17) } }
+    }
+}
+
+if (!agp9) android {
     namespace 'com.diegonmarcos.superapp.uikit'
     compileSdk 36
 
     defaultConfig {
         minSdk 26
     }
-
-    // #876: pure-Compose sources live in src/commonMain/kotlin so the wasm web root
-    // (ab_cloud-libs-shared/web) compiles the same files; Android just adds the dir.
-    sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
 
     buildFeatures {
         compose = true
@@ -50,18 +59,18 @@ android {
     }
 }
 
-kotlin {
-    compilerOptions {
-        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
-    }
-}
-
 dependencies {
     // `api`: a consumer's screens call MaterialTheme / Text inside kit slots and subclass
     // KitComposeFragment, so these types are part of this module's surface.
-    api platform('androidx.compose:compose-bom:2025.11.01')
-    api 'androidx.compose.ui:ui'
-    api 'androidx.compose.foundation:foundation'
-    api 'androidx.compose.material3:material3'
-    api 'androidx.fragment:fragment-ktx:1.8.5'
+    // Compose Multiplatform versions: the ones of ab_cloud-libs-shared/web/gradle/libs.versions.toml.
+    commonMainApi 'org.jetbrains.compose.runtime:runtime:1.11.1'
+    commonMainApi 'org.jetbrains.compose.ui:ui:1.11.1'
+    commonMainApi 'org.jetbrains.compose.foundation:foundation:1.11.1'
+    commonMainApi 'org.jetbrains.compose.material3:material3:1.9.0'
+
+    androidMainApi project.dependencies.platform('androidx.compose:compose-bom:2025.11.01')
+    androidMainApi 'androidx.compose.ui:ui'
+    androidMainApi 'androidx.compose.foundation:foundation'
+    androidMainApi 'androidx.compose.material3:material3'
+    androidMainApi 'androidx.fragment:fragment-ktx:1.8.5'
 }

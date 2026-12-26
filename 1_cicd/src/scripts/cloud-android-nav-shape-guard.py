@@ -234,7 +234,7 @@ def check_parity(root, app, spec, code, bad):
                 bad.append(f"N7 {app}: {rel(p)}:{line_of(text, m.start())} assigns `{m.group(1)}` on an island/strip view — "
                            f"the property is gone on purpose; the look is libs:bottomnav's alone")
     names = re.compile(n7["resource_names"])
-    for t in (os.path.join(d, "src", "main", "res") for d in module_dirs(root, app)):
+    for t in (os.path.join(d, "src", ss, "res") for d in module_dirs(root, app) for ss in ("main", "androidMain")):
         for p in walk(t, (".xml",)):
             if f"{os.sep}values" not in p:
                 continue
@@ -269,7 +269,7 @@ def app_code(root, app):
     """{path: comment-blanked source} of an app's main Kotlin/Java."""
     out = {}
     # #2216 an app whose wasm is the app keeps its UI in src/commonMain (compiled into the APK too): it is the app's code as well
-    for t in (os.path.join(d, "src", ss) for d in module_dirs(root, app) for ss in ("main", "commonMain")):
+    for t in (os.path.join(d, "src", ss) for d in module_dirs(root, app) for ss in ("main", "androidMain", "commonMain")):
         for p in walk(t, (".kt", ".java")):
             out[p] = blank_comments(read(p))
     return out
@@ -430,7 +430,7 @@ def check_app(root, app, ui, spec, bad):
             bad.append(f"N4 {app}: build.gradle does not bake {field}")
 
     # sources
-    tops = [os.path.join(d, "src", ss) for d in module_dirs(root, app) for ss in ("main", "commonMain")]   # #2216 src/commonMain is app code too
+    tops = [os.path.join(d, "src", ss) for d in module_dirs(root, app) for ss in ("main", "androidMain", "commonMain")]   # #2216 src/commonMain is app code too
     kt, xml = [], []
     for t in tops:
         kt += list(walk(t, (".kt", ".java")))
@@ -908,7 +908,7 @@ def main(argv):
     lib = os.path.join(root, spec["lib"])
     for fname, symbol in sorted(spec["lib_symbols"].items()):
         # #876: the declaration and the strip live in src/commonMain (shared with the wasm page), the View hosts in src/main.
-        hits = [p for sub in ("main", "commonMain") for p in walk(os.path.join(lib, "src", sub), (".kt",)) if os.path.basename(p) == fname]
+        hits = [p for sub in ("main", "androidMain", "commonMain") for p in walk(os.path.join(lib, "src", sub), (".kt",)) if os.path.basename(p) == fname]
         if not hits:
             bad.append(f"N0 {spec['lib']}: {fname} is gone — the nav declaration and strips live there")
         elif not any(symbol in read(p) for p in hits):
@@ -922,7 +922,7 @@ def main(argv):
         if not os.path.isfile(os.path.join(base, "build.gradle")):
             bad.append(f"N11 {ui_lib['dir']}: the shared nav-bars lib is gone")
         for fname, symbol in sorted(ui_lib["symbols"].items()):
-            hits = [p for sub in ("main", "commonMain") for p in walk(os.path.join(base, "src", sub), (".kt",)) if os.path.basename(p) == fname]
+            hits = [p for sub in ("main", "androidMain", "commonMain") for p in walk(os.path.join(base, "src", sub), (".kt",)) if os.path.basename(p) == fname]
             if not hits:
                 bad.append(f"N11 {ui_lib['dir']}: {fname} is gone")
             elif not any(symbol in read(p) for p in hits):

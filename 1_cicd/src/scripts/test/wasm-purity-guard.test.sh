@@ -125,7 +125,7 @@ if [ "$rc" -eq 1 ] && grep -qF "W3 other has src/commonMain but is not in" <<<"$
 else fail "an unlisted commonMain lib stayed green (rc=$rc)"; printf '%s\n' "$out" | tail -4; fi
 mutate "the web root forgets the lib"             "ab_cloud-libs-shared/web/web.json" "s=s.replace('\"ui-kit\"','\"nope\"')" "W3 ab_cloud-libs-shared/web/web.json::libs names nope"
 mutate "bottomnav's Android build stops adding commonMain" "$LIB2/build.gradle" "s=s.replace(\"srcDirs += 'src/commonMain/kotlin'\",'')" "W4 bottomnav"
-mutate "the Android build stops adding commonMain" "$LIB/build.gradle" "s=s.replace(\"srcDirs += 'src/commonMain/kotlin'\",'')" "W4 ui-kit"
+mutate "ui-kit stops being multiplatform, so nothing compiles its commonMain" "$LIB/build.gradle" "s=s.replace(\"apply plugin: 'org.jetbrains.kotlin.multiplatform'\",'')" "W4 ui-kit"
 
 # #2216 step 6: the app's commonMain (no allowance at all), its ratchet, its web build and its APK sources
 mutate "an android import in the app's commonMain (no shim allowance for an app)" "$AKT" "s='import android.content.Context\n'+s" "W1 $AKT"

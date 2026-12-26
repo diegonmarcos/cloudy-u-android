@@ -258,7 +258,7 @@ def code_files(app_dir, extra_skip):
 def main_code(path):
     """#2216 the code an APK ships: src/main, and src/commonMain (the UI an app or lib shares with its wasm; the Android build compiles it too)."""
     p = path.replace(os.sep, "/")
-    return "/src/main/" in p or "/src/commonMain/" in p
+    return "/src/main/" in p or "/src/androidMain/" in p or "/src/commonMain/" in p
 
 
 def scan(app_dir, policy, extra_skip):

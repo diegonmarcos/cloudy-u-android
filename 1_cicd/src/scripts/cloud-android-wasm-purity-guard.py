@@ -52,6 +52,7 @@ LIBS = "ab_cloud-libs-shared/libs"
 SHARED_BUILD = "ab_cloud-libs-shared/web/web.json"
 FOUNDATION = "ab_cloud-libs-shared/web/ai-libs/build.gradle.kts"
 GRADLE_LINE = re.compile(r"sourceSets\.main\.kotlin\.srcDirs\s*\+=\s*['\"]src/commonMain/kotlin['\"]")
+KMP_LINE = re.compile(r"""^apply plugin: ['"]org\.jetbrains\.kotlin\.multiplatform['"]""", re.M)
 KTS_LINE = re.compile(r"""^\s*sourceSets\["main"\]\.kotlin\.directories\.add\("src/commonMain/kotlin"\)""", re.M)
 KTS_SRCDIR_LINE = re.compile(r"""^\s*sourceSets(?:\.main\s*\{\s*kotlin|\.getByName\("main"\)\.kotlin)\.srcDir\("src/commonMain/kotlin"\)""", re.M)
 COMMENT = re.compile(r"//[^\n]*|/\*.*?\*/", re.S)
@@ -124,7 +125,7 @@ def lib_allowances(root, lib, shim):
             cat = json.load(open(cp)).get("fields") or {}
         if all(f in cat for f in BC_FIELD.findall(text_nc)):
             bc = ns.group(1) + ".BuildConfig"
-    return shim, os.path.isdir(os.path.join(d, "src/main/res")), bc
+    return shim, any(os.path.isdir(os.path.join(d, "src", s, "res")) for s in ("main", "androidMain")), bc
 
 
 def generated_root_libs(root):
@@ -314,7 +315,8 @@ def main(root):
 
     for lib in sorted(scan):
         g = os.path.join(libs_dir, lib, "build.gradle")
-        if not os.path.isfile(g) or not GRADLE_LINE.search(open(g, encoding="utf-8").read()):
+        text = open(g, encoding="utf-8").read() if os.path.isfile(g) else ""
+        if not GRADLE_LINE.search(text) and not KMP_LINE.search(text):   # #2463 a multiplatform lib has commonMain as its own source set
             fail("W4", "%s/build.gradle does not add src/commonMain/kotlin to android.sourceSets.main.kotlin.srcDirs" % lib)
 
     print("wasm purity: %d lib(s) with commonMain, %d line(s); %d web root(s); %d forbidden pattern(s)" % (len(scan), total, len(web_roots(root)), len(forbidden)))

@@ -57,7 +57,7 @@ for app in apps:
     for dp, dn, fn in os.walk(os.path.join(root, app)):
         dn[:] = [d for d in dn if d not in (".git", "build", "node_modules", "test", "androidTest", "assets")]
         # #2216 an app whose wasm is the app keeps its UI in src/commonMain (compiled into the APK too): that is the app's main code as well
-        if not any(ss in dp.replace(os.sep, "/") + "/" for ss in ("/src/main", "/src/commonMain")):
+        if not any(ss in dp.replace(os.sep, "/") + "/" for ss in ("/src/main", "/src/androidMain", "/src/commonMain")):
             continue
         for f in fn:
             if not f.endswith(".kt"):
