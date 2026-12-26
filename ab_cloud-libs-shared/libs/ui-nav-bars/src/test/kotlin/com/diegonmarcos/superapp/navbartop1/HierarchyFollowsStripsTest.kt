@@ -22,6 +22,16 @@ class HierarchyFollowsStripsTest {
         assertEquals(listOf("b", "b2"), h.filter { it.selected && it.depth > 0 }.map { it.id })
     }
 
+    @Test fun `a deeper strip left behind on another branch loses to the page used last`() {
+        val h = hierarchyWithShown(tree, listOf("b", "b2", "c"))
+        assertEquals(listOf("c"), h.filter { it.selected && it.depth > 0 }.map { it.id })
+    }
+
+    @Test fun `a child strip reported before its container keeps the child`() {
+        val h = hierarchyWithShown(tree, listOf("b2", "b"))
+        assertEquals(listOf("b", "b2"), h.filter { it.selected && it.depth > 0 }.map { it.id })
+    }
+
     @Test fun `an id the section does not hold changes nothing`() = assertEquals(tree, hierarchyWithShown(tree, listOf("zzz")))
 
     @Test fun `a deeper page the app already marked is kept`() {

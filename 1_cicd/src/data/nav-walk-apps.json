@@ -1,5 +1,5 @@
 {
-  "_doc": "The apps the runtime nav walk (1_cicd/src/cicd/test-nav-runtime.yml, driver 1_cicd/src/scripts/cloud-android-nav-walk.py) drives: every app on the shared nav libs. `ship` is its Ship workflow (the walk waits for that workflow's run of the same commit and tests the APK it built, else the APK on the rolling `latest` release), `artifact` the prefix of the APK artifact that run uploads, `asset` the release asset's base name (the walk prefers `<asset>-x86_64.apk`). An app on the shared bars that is not listed here is not walked: ChromeScrollGuardTest's app list and this one must name the same apps (the workflow's plan job fails otherwise). Optional per-app keys: `start_page` (\"mhtml\": the walk opens a deterministic local test page through a VIEW intent, no network, for an app whose home page is a live site); `walk_build` {dir, cmd, apk_glob} (the walk builds this APK itself in CI instead of taking the Ship APK, for a test-only variant that carries what the release never may, e.g. Mail's seeded offline account); `seed` (\"<receiver class>:<action>\", broadcast to the installed app before its first launch).",
+  "_doc": "The apps the runtime nav walk (1_cicd/src/cicd/test-nav-runtime.yml, driver 1_cicd/src/scripts/cloud-android-nav-walk.py) drives: every app on the shared nav libs. `ship` is its Ship workflow (the walk waits for that workflow's run of the same commit and tests the APK it built, else the APK on the rolling `latest` release), `artifact` the prefix of the APK artifact that run uploads, `asset` the release asset's base name (the walk prefers `<asset>-x86_64.apk`). An app on the shared bars that is not listed here is not walked: ChromeScrollGuardTest's app list and this one must name the same apps (the workflow's plan job fails otherwise). Optional per-app keys: `shards` (walked by that many jobs, each an equal share of the pages; no page is left out); `flows_gradle` (the Gradle version the app's own flows, test/emulator-walk-*.sh, build with); `start_page` (\"mhtml\": the walk opens a deterministic local test page through a VIEW intent, no network, for an app whose home page is a live site); `walk_build` {dir, cmd, apk_glob} (the walk builds this APK itself in CI instead of taking the Ship APK, for a test-only variant that carries what the release never may, e.g. Mail's seeded offline account); `seed` (\"<receiver class>:<action>\", broadcast to the installed app before its first launch).",
   "apps": [
     {
       "app": "ac_cloud-news",
@@ -496,6 +496,7 @@
     },
     {
       "app": "ac_cloud-nav",
+      "flows_gradle": "8.10.2",
       "ship": "ship-cloud-nav.yml",
       "artifact": "Cloud-Nav-",
       "asset": "Cloud-Nav"
@@ -549,6 +550,7 @@
     },
     {
       "app": "ac_cloud-mail",
+      "shards": 2,
       "ship": "ship-cloud-mail.yml",
       "artifact": "cloud-comms-mail-",
       "asset": "cloud-comms-mail",
@@ -561,7 +563,7 @@
     },
     {
       "app": "ac_cloud-me",
-      "shards": 2,
+      "shards": 5,
       "ship": "ship-cloud-me.yml",
       "artifact": "Cloud-Me-",
       "asset": "Cloud-Me",
@@ -593,7 +595,7 @@
     },
     {
       "app": "ac_cloud-c3",
-      "shards": 2,
+      "shards": 12,
       "ship": "ship-cloud-c3.yml",
       "artifact": "Cloud-C3-",
       "asset": "Cloud-C3"
@@ -783,6 +785,7 @@
     },
     {
       "app": "ad_Capital-Stack-FinTerminal",
+      "shards": 2,
       "ship": "ship-capital-stack-finterminal.yml",
       "artifact": "Capital-Stack-FinTerminal-",
       "asset": "Capital-Stack-FinTerminal"

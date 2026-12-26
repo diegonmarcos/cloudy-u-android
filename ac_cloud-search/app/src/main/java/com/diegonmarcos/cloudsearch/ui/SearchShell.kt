@@ -273,13 +273,12 @@ fun SearchShell(state: SearchState) {
 /** The first row over the page; the title dropdown lists, after the path, the categories (every vertical) and Saved Items. */
 @Composable
 private fun Chrome(state: SearchState, v: SearchConfig.Vertical) {
-    // #2400 the Search tab draws its own top bar (Back, Reload, Open in Cloud Browser) over the live page.
-    if (state.section == WEB_SEARCH && !state.saved) { WebSearchPage(state); return }
     val g = LocalGlass.current
     val section = NAV.section(state.section)
     val text = when {
         state.busy > 0 || state.chat.sending || state.agentsModel.running != null -> stringResource(R.string.island_busy)
         state.saved -> stringResource(R.string.saved_items)
+        state.section == WEB_SEARCH -> section?.label.orEmpty()
         state.section == "chat" && state.chatPage != state.chatVertical -> stringResource(R.string.cloud_title)
         state.section == "chat" || state.section in state.verticalSections -> v.title
         else -> section?.label ?: v.title
@@ -323,6 +322,8 @@ private fun Chrome(state: SearchState, v: SearchConfig.Vertical) {
         // The page under the chrome: it pads itself a little (Metrics.contentTop / contentBottom).
         if (state.saved) SavedPage()
         else when (state.section) {
+            // #2400 the live search page with its own Back, Reload and Open row; #2449 under the shared first row like every page
+            WEB_SEARCH -> WebSearchPage(state)
             "chat" -> ChatSection(state, v)
             "research" -> ResearchSection(state)
             "cgc" -> CgcSection(state)

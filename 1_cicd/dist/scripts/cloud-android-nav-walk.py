@@ -117,10 +117,22 @@ class Node:
     def h(self): return self.b - self.t
 
 
+def read_hierarchy():
+    """One uiautomator dump. #2449 a dump that times out is tried ONCE more after an adb reconnect; a second timeout raises (a red row)."""
+    cmd = "uiautomator dump /sdcard/nw.xml >/dev/null 2>&1; cat /sdcard/nw.xml"
+    try:
+        return shell(cmd)
+    except subprocess.TimeoutExpired:
+        print("note: uiautomator dump timed out, reconnecting adb and reading once more", flush=True)
+        adb("reconnect", timeout=30)
+        adb("wait-for-device", timeout=60)
+        return shell(cmd)
+
+
 def dump(tries=8, _depth=0):
     """The visible UI as a list of Node (the active window: the dropdown's popup while it is open), or None."""
     for _ in range(tries):
-        out = shell("uiautomator dump /sdcard/nw.xml >/dev/null 2>&1; cat /sdcard/nw.xml")
+        out = read_hierarchy()
         k = out.find("<?xml")
         if k >= 0 and "<hierarchy" in out:
             try:
@@ -282,15 +294,10 @@ def pages_of(section):
     return out
 
 
-def shard_sections(order, weights, index, count):
-    """The sections shard [index] (1-based) of [count] walks: heaviest first onto the lightest shard (page counts as weights), so a big app
-    (Cloud Me, Cloud C3: more pages than one 90 minute emulator job holds) is split across jobs by sections. Deterministic; in [order]'s order."""
-    loads, mine = [0] * count, {i: [] for i in range(count)}
-    for sid in sorted(order, key=lambda x: (-weights[x], order.index(x))):
-        k = loads.index(min(loads))
-        loads[k] += weights[sid]
-        mine[k].append(sid)
-    return [sid for sid in order if sid in mine[index - 1]]
+def shard_rows(rows, index, count):
+    """The (section, page) rows shard [index] (1-based) of [count] walks: contiguous, equal in number, every row in exactly one shard.
+    #2449 by PAGE, not by section: Cloud C3's Projects section alone holds more pages than one job walks."""
+    return rows[(index - 1) * len(rows) // count:index * len(rows) // count]
 
 
 class Walk:
@@ -305,6 +312,7 @@ class Walk:
         os.makedirs(os.path.join(self.out, "dumps"), exist_ok=True)
         ui = json.load(open(a.build_json, encoding="utf-8"))["ui"]
         self.bottom = list(ui.get("bottom_nav") or [])
+        self.bar_pages = len((ui.get("bottom_nav_paging") or {}).get("pages") or [])
         # ui.bottom_labels false: the app DECLARES an icon-only bottom bar (Cloud Shopping's one search item): no label is ever
         # drawn, so the restore after scrolling back up is asserted against zero labels; every other app keeps one label per item
         self.labels_declared = ui.get("bottom_labels", True) is not False
@@ -682,14 +690,49 @@ class Walk:
                 settle(0.5)
         return False
 
+    def bar_item(self, sid):
+        """#2449 (bottom-bar item of section [sid] or None, the screen read). A paged bar (build.json::ui.bottom_nav_paging) shows one page
+        of items at a time: it is swiped back to its first page and then forward until the item shows."""
+        nodes = dump() or []
+        item = find(nodes, ITEM + sid)
+        pages = getattr(self, "bar_pages", 0)
+        for x1, x2 in [(0.2, 0.8)] * (pages - 1) + [(0.8, 0.2)] * (pages - 1):
+            shown = findall(nodes, ITEM)
+            if item is not None or not shown:
+                break
+            shell("input swipe %d %d %d %d 250" % (self.w * x1, shown[0].cy, self.w * x2, shown[0].cy))
+            settle(0.8)
+            nodes = dump() or []
+            item = find(nodes, ITEM + sid)
+        return item, nodes
+
+    def inside(self, pid, label, up):
+        """#2449 the page shown already lies under container [pid] (a container shows its first child, so the dropdown lists the child's
+        neighbourhood and no entry for the container): the path reads ... / its ancestors / [label] / ..."""
+        if self.open_dropdown() is None:
+            return False
+        nodes = dump() or []
+        want = [self.page_label(a) for a in up] + [label]
+        crumbs = [find(nodes, "navtop1_crumb_%d" % (2 + i)) for i in range(len(want) + 1)]
+        self.back_if_dropdown()
+        # one crumb more than [want]: the leaf shown below the container
+        return all(crumbs) and [c.text for c in crumbs[:-1]] == want
+
+    def page_label(self, pid):
+        return next((label for s in self.sections.values() for p, label, _, _ in pages_of(s) if p == pid), pid)
+
     def goto(self, pid, label, up=()):
         """Pick page [pid] in the dropdown; when it is not listed from here, climb to the section through the path crumb and descend through its ancestors."""
+        # #2449 a page whose id is also a section's (SuperIntel Settings > Models): the dropdown tags both alike and lists the section
+        # first, so the page is picked on the strip of its own section
+        if pid in self.sections and self.strip_tab(pid):
+            return None
         if self.open_dropdown() is None:
             return "the title dropdown did not open"
         if self.pick(pid):
             return None
         self.back_if_dropdown()
-        if self.strip_tab(pid):
+        if self.strip_tab(pid) or self.inside(pid, label, up):
             return None
         if self.open_dropdown() is None:
             return "the title dropdown did not open"
@@ -818,7 +861,12 @@ class Walk:
         if nodes is None:
             return checks, ["the UI could not be read (uiautomator never returned a hierarchy)"]
         if not self.foreground():
-            fails.append("P1 the app is not in the foreground after opening the page")
+            # a system dialog of the emulator (the Store's own "install unknown apps" prompt) can hold the focus: declined, then asked again
+            clear_blockers(nodes)
+            settle(1.5)
+            nodes = dump() or nodes
+            if not self.foreground():
+                fails.append("P1 the app is not in the foreground after opening the page")
         title = find(nodes, TITLE)
         # A page that composes hundreds of rows keeps the 2-core emulator's main thread busy, and the accessibility tree uiautomator
         # reads can be a partial one for a few seconds. The first row is still required: poll for it and record how long it took.
@@ -1079,8 +1127,7 @@ class Walk:
 
     def relaunch_to(self, section):
         if self.launch() is not None and section in self.bottom:
-            nodes = dump() or []
-            n = find(nodes, ITEM + section)
+            n = self.bar_item(section)[0]
             if n:
                 tap(n)
                 settle(1.2)
@@ -1235,7 +1282,9 @@ class Walk:
         if not any(n.rid.startswith(ITEM) for n in nodes) and clear_blockers(nodes):
             settle(1.5)
             nodes = dump() or []
-        opener = find(nodes, ITEM + sid) if on_bar else find(nodes, CONFIGS)
+        opener = find(nodes, CONFIGS)
+        if on_bar:
+            opener, nodes = self.bar_item(sid)
         if opener is None:
             self.results.append({"section": sid, "page": "-", "label": sec.get("label", sid), "status": "FAIL", "checks": {},
                                  "failures": ["P4 no %s on screen to open the section (items on screen: %s; foreground: %s)" % (
@@ -1268,9 +1317,13 @@ class Walk:
                 self.evidence("%s_no_section_entry" % sid)
                 return
         pages = [p for p in pages_of(sec)]
+        mine = getattr(self, "mine", None)  # this shard's (section, page) rows; None = all
         # the section itself (its first page is what it opens on)
-        self.run_page(sid, sid, sec.get("label", sid), False)
+        if mine is None or (sid, sid) in mine:
+            self.run_page(sid, sid, sec.get("label", sid), False)
         for pid, label, launch, up in pages:
+            if mine is not None and (sid, pid) not in mine:
+                continue
             if time.time() > self.deadline:
                 self.results.append({"section": sid, "page": pid, "label": label, "status": "FAIL", "checks": {}, "seconds": 0,
                                      "failures": ["walk budget of %d min exhausted before this page: shard the app (nav-walk-apps.json shard)" % self.a.budget_min]})
@@ -1281,7 +1334,11 @@ class Walk:
                 continue
             if pid == sid:
                 continue
-            self.run_page(sid, pid, label, True, up)
+            try:
+                self.run_page(sid, pid, label, True, up)
+            except subprocess.TimeoutExpired as ex:  # the dump timed out twice (read_hierarchy): THIS page is red, the next is walked
+                self.results.append({"section": sid, "page": pid, "label": label, "status": "FAIL", "checks": {}, "seconds": 0,
+                                     "failures": ["driver error on this page: %r" % ex]})
 
     def run(self):
         if self.cfg.get("scenes_only"):
@@ -1343,8 +1400,11 @@ class Walk:
             if self.a.sections:  # an explicit list (a debug walk of one section)
                 order = [s for s in order if s in set(self.a.sections.split(","))]
             shard_i, shard_n = (int(x) for x in self.a.shard.split("/"))
+            self.mine = None
             if shard_n > 1:
-                order = shard_sections(order, {x: 1 + len(pages_of(self.sections.get(x) or {})) for x in order}, shard_i, shard_n)
+                rows = [(s, p) for s in order for p in [s] + [x[0] for x in pages_of(self.sections.get(s) or {}) if x[0] != s]]
+                self.mine = set(shard_rows(rows, shard_i, shard_n))
+                order = [s for s in order if any(r[0] == s for r in self.mine)]
             for sid in order:
                 if time.time() > self.deadline:
                     # the job's own budget, kept under the runner's step timeout: what is left is REPORTED as failed (the report and the
@@ -1358,7 +1418,7 @@ class Walk:
                     break
                 # the budget grows with the section's pages: Cloud Me's "me" holds 10 embedded sites at 1.5 to 3.3 min each on the
                 # emulator and overran a flat 900 s while alive (run 40790949210); a wedged emulator is still caught per section
-                signal.alarm(max(SECTION_BUDGET, PAGE_BUDGET * (1 + len(pages_of(self.sections.get(sid) or {})))))
+                signal.alarm(max(SECTION_BUDGET, PAGE_BUDGET * (len([r for r in self.mine if r[0] == sid]) if self.mine else 1 + len(pages_of(self.sections.get(sid) or {})))))
                 try:
                     self.visit_section(sid)
                 except Exception as ex:  # a driver fault must show as a failed page, never as silence
@@ -1504,7 +1564,7 @@ if __name__ == "__main__":
     p.add_argument("--pkg", required=True)
     p.add_argument("--out", required=True)
     p.add_argument("--shots", default="", help="comma list of section ids whose passing pages are photographed too")
-    p.add_argument("--shard", default="1/1", help="i/n: walk only the i-th of n section shards (Configs pages, the section list and scenes run in shard 1)")
+    p.add_argument("--shard", default="1/1", help="i/n: walk only the i-th of n page shards (Configs pages, the section list and scenes run in shard 1)")
     p.add_argument("--sections", default="", help="comma list of section ids: walk only these (debugging one section)")
     p.add_argument("--budget-min", type=int, default=75, help="minutes after which the sections not yet walked are reported failed instead of the step being killed")
     Walk(p.parse_args()).run()

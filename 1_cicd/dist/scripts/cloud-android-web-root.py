@@ -756,8 +756,8 @@ object GeneratedResources : ResourceTable {
             continue
         if not url.startswith("https://github.com/"):
             raise Refused("web.fetch_assets.%s: %r is not a public GitHub release URL" % (name, url))
-        with urllib.request.urlopen(url, timeout=60) as r:
-            bundle["assets"][name] = base64.b64encode(r.read()).decode()
+        from cloud_ci_fetch import ci_fetch   # #2450 the one retried fetch
+        bundle["assets"][name] = base64.b64encode(ci_fetch(url)).decode()
     for _, _, _, p in table["raw"]:
         bundle["assets"]["res/raw/" + os.path.basename(p)] = base64.b64encode(open(os.path.join(root, p), "rb").read()).decode()
     files = os.path.join(out, "src/generated/composeResources/files")

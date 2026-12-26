@@ -23,6 +23,10 @@
 name: "Test → nav runtime walk (emulator, every app on the shared nav)"
 
 on:
+  # #2449 pushes supersede each other; the daily walk of main has its own concurrency group (below), so no push cancels it and a
+  # complete walk reports every day
+  schedule:
+    - cron: "23 2 * * *"
   workflow_dispatch:
     inputs:
       apps:
@@ -72,7 +76,7 @@ permissions:
 # A DISPATCHED walk (one app, e.g. ac_cloud-mail: 9-18 minutes) has its own group per `apps` input: it is cancelled only by a newer
 # dispatch of the same apps, never by an unrelated push (runs 50471876557, 50472808065, 50460008615, 50461521252 were killed by pushes).
 concurrency:
-  group: test-nav-runtime-${{ github.event_name == 'workflow_dispatch' && format('dispatch-{0}', inputs.apps) || format('push-{0}', github.ref) }}
+  group: test-nav-runtime-${{ github.event_name == 'workflow_dispatch' && format('dispatch-{0}', inputs.apps) || format('{0}-{1}', github.event_name, github.ref) }}
   cancel-in-progress: true
 
 jobs:
@@ -88,6 +92,8 @@ jobs:
           token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
       - name: The walker's driver holds offline (#1760 deep dropdown, lingering dropdown, an app's own Configs screen)
         run: bash 1_cicd/src/scripts/test/nav-walk-driver.test.sh
+      - name: A Ship cancelled for any reason but a newer push stays red (offline)
+        run: python3 1_cicd/src/scripts/cloud-android-nav-walk-ship.py --selftest
       - name: The walked apps are exactly the apps ChromeScrollGuardTest holds
         run: |
           set -eu
@@ -122,7 +128,7 @@ jobs:
     timeout-minutes: 120
     strategy:
       fail-fast: false
-      max-parallel: 6
+      max-parallel: 8
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v4
@@ -152,6 +158,14 @@ jobs:
             fi
             set -- $row
             if [ "$1" != completed ]; then echo "Ship run $3 is $1 ($i)"; sleep 30; continue; fi
+            # #2449 cancelled because a newer push superseded it: walk that newer commit's APK, and say so
+            if [ "$2" = cancelled ]; then
+              newer=$(gh api "repos/$REPO/actions/workflows/$SHIP/runs?branch=main&per_page=30" | python3 1_cicd/src/scripts/cloud-android-nav-walk-ship.py "$3" || true)
+              if [ -n "$newer" ]; then
+                echo "Ship run $3 was superseded: walking the APK of the newer commit $newer" | tee -a "$GITHUB_STEP_SUMMARY"
+                SHA="$newer"; continue
+              fi
+            fi
             if [ "$2" != success ]; then
               echo "::error title=$SHIP failed on this commit::run $3 concluded $2: nothing to walk, and the red must not hide"
               exit 1
@@ -210,6 +224,30 @@ jobs:
           cp "${apks[0]}" app-under-test.apk
           echo "APK under test (walk build): ${apks[0]} ($("$aapt2" dump packagename app-under-test.apk))"
           echo "PKG=$("$aapt2" dump packagename app-under-test.apk)" >> "$GITHUB_ENV"
+
+      # an app's own flows that build with Gradle (nav-walk-apps.json `flows_gradle`): the runner's default Gradle cannot configure them
+      - name: Set up JDK 17 (app flows)
+        if: ${{ matrix.flows_gradle != null }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK (app flows)
+        if: ${{ matrix.flows_gradle != null }}
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle (app flows)
+        if: ${{ matrix.flows_gradle != null }}
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: ${{ matrix.flows_gradle }}
+      # ── MANAGED-GRADLE-CACHE-HYGIENE: injected by cloud-android-gradle-cache-hygiene.py ──
+      # Edit 1_cicd/src/actions/gradle-cache-hygiene, never this block.
+      - name: Gradle cache hygiene (retry failed resolution, never cache a failed lookup)
+        if: ${{ matrix.flows_gradle != null }}
+        uses: ./.github/actions/gradle-cache-hygiene
+      # ── end MANAGED-GRADLE-CACHE-HYGIENE ──
 
       - name: Enable KVM
         run: |

@@ -2,7 +2,7 @@
 # #1851 the walk the emulator test needs: home -> walk -> cafe -> tram -> office -> walk home -> home, injected with `adb emu geo fix`
 # (one fix every STEP seconds; stays are 11 min so the 9 min heartbeat of the tracker gate stores a second fix in each).
 # Run it in parallel to TimelineWalkTest (`walk=1`); it writes /data/local/tmp/walk-done when the last fix is out.
-#   bash ac_cloud-nav/test/emulator-walk-geo.sh [step seconds, default 20]
+#   bash ac_cloud-nav/test/geo-walk-inject.sh [step seconds, default 20]
 set -u
 STEP=${1:-20}
 adb wait-for-device

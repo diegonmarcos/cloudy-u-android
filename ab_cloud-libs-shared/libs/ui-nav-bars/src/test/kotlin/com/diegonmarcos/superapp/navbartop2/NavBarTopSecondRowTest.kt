@@ -178,4 +178,19 @@ class NavBarTopSecondRowTest {
         assertEquals("a container with one page draws no strip below: nothing is left pending", null, requests.pending)
         assertEquals(emptyList<String>(), picked)
     }
+
+    @Test fun `a request for a page under the container already on does not select the container again`() {
+        val requests = SubPageRequests()
+        val tree = listOf(NavPage("box", "Box", "inventory_2", pages = listOf(NavPage("apps", "Apps", "folder"), NavPage("running", "Running", "folder"))))
+        val picked = mutableListOf<String>()
+        compose.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(LocalSubPageRequests provides requests) {
+                NavBarTopSecondRow(tree, "apps", { picked += it.id }, dark = true)
+            }
+        }
+        compose.runOnUiThread { requests.request("running") }
+        compose.waitForIdle()
+        assertEquals("selecting the container would open its first page over the pick", emptyList<String>(), picked)
+        assertEquals("the strip one level down takes it", "running", requests.pending)
+    }
 }

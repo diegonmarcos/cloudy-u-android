@@ -33,7 +33,6 @@
   "1_cicd/src/scripts/cloud-android-licence-inventory.py": 1,
   "1_cicd/src/scripts/cloud-android-rootfs-published-guard.py": 4,
   "1_cicd/src/scripts/cloud-android-test-engine.sh": 1,
-  "1_cicd/src/scripts/cloud-android-web-root.py": 1,
   "1_cicd/src/scripts/cloud-chat-fork-engine.sh": 8,
   "1_cicd/src/scripts/cloud-dialer-fork-engine.sh": 8,
   "1_cicd/src/scripts/cloud-gallery-fork-engine.sh": 8,

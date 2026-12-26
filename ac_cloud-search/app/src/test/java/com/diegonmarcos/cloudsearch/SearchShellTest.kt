@@ -289,6 +289,16 @@ class SearchShellTest {
         assertTrue(org.json.JSONObject(body).getString("model").startsWith("deepseek/"))
     }
 
+    /** #2449 the live Search tab sits under the shared first row, with its own Back / Reload / Open row below it. */
+    @Test fun theLiveSearchTabKeepsTheSharedFirstRow() {
+        launch()
+        waitFor(Tags.nav("scrapers"))
+        compose.runOnUiThread { state.openSection(com.diegonmarcos.cloudsearch.ui.WEB_SEARCH) }
+        waitFor(com.diegonmarcos.cloudsearch.ui.WebSearchTags.PAGE)
+        compose.onNodeWithTag(com.diegonmarcos.superapp.navbartop1.TopFirstRowTags.ROW).assertExists()
+        compose.onNodeWithTag(com.diegonmarcos.cloudsearch.ui.WebSearchTags.BACK).assertExists()
+    }
+
     /**
      * #1161 the shared nav pattern: the first row (no hamburger, breadcrumb title, AI, Profile top-right, Configs), the bottom nav of
      * the seven declared sections (each item shows its label at rest) and the second row of the section's pages, with the

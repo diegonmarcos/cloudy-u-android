@@ -143,6 +143,48 @@ seen = []
 k.enter_section = lambda sid: (seen.append(s.state), None)[1]
 k.visit_section("favorites")
 ok(seen == ["main"] and ("tap", "dialer_configs_back") in s.log, "D3 the app's own Configs screen is left by its back arrow before the dropdown is used")
+# D6 #2449 a paged bar: an item on another page is found by swiping; an item on NO page is still a red row (a dropped item)
+class PagedBar(Screen):
+    pages = [["prof", "pers"], ["llc", "id"], ["media", "bin"]]
+    at = 0
+    def nodes(self): return [node(w.TITLE, 100)] + [node(w.ITEM + i, 2000) for i in self.pages[self.at]]
+for sid, found in (("media", True), ("dropped", False)):
+    s = PagedBar(); s.install()
+    k = walker(["prof", sid], ["prof", sid]); k.bar_pages = 3
+    def bar_shell(cmd, timeout=90, s=s):
+        if cmd.startswith("input swipe"):
+            x1, x2 = int(cmd.split()[2]), int(cmd.split()[4])
+            s.at = max(0, min(2, s.at + (1 if x2 < x1 else -1)))
+        return ""
+    w.shell = bar_shell
+    k.visit_section(sid)
+    red = [r for r in k.results if r["status"] == "FAIL"]
+    ok((not red and ("tap", w.ITEM + sid) in s.log) if found else (len(red) == 1 and "no bottomnav_item_dropped" in red[0]["failures"][0]),
+       "D6 a paged bar: %s" % ("an item on its third page is reached" if found else "a dropped item stays red"))
+
+# D7 #2449 one dump timeout is retried after a reconnect; two raise
+import subprocess
+for n, want in ((1, "<x>"), (2, None)):
+    asked = []
+    def slow(cmd, timeout=90, n=n):
+        asked.append(cmd)
+        if len(asked) <= n: raise subprocess.TimeoutExpired(cmd, timeout)
+        return "<x>"
+    w.shell, w.adb = slow, lambda *a, **k: None
+    try: got = w.read_hierarchy()
+    except subprocess.TimeoutExpired: got = None
+    ok(got == want and len(asked) == 2, "D7 %d dump timeout(s): %s" % (n, "read again" if want else "raised, the page goes red"))
+
+# D8 #2449 the shards cover every row once, whatever the count
+rows = [("s", i) for i in range(628)]
+ok(sum((w.shard_rows(rows, i, 12) for i in range(1, 13)), []) == rows and max(len(w.shard_rows(rows, i, 12)) for i in range(1, 13)) <= 53,
+   "D8 12 shards of 628 rows: every row in exactly one, none over 53")
+
+# D9 #2449 a project entry removed from the dropdown turns the walk red
+s = Screen(); s.install()
+w.dump = lambda *a, **k: [node(w.DROPDOWN, 100, 1900), node(w.CRUMB0, 100, 180), node(w.ENTRY + "prj-home", 200)]
+k = walker(["projects"], ["projects"]); k.strip_tab = lambda pid: False
+ok(k.goto("prj-gone", "Gone") == "the dropdown lists no entry for page prj-gone", "D9 a dropdown entry that is gone is red")
 print("%d failed" % fails)
 sys.exit(1 if fails else 0)
 PYEOF
@@ -165,4 +207,6 @@ mutate "the bar is read with a dropdown open" 's.replace("if not any(n.rid.start
 mutate "only fleetcfg_back leaves a Configs screen" 's.replace("next((n for n in cfg_nodes if n.rid.endswith(\"_configs_back\")), None)", "None").replace("elif cfg_nodes and find(cfg_nodes, TITLE) is None", "elif False")'
 mutate "the swipe spans the visible entries" 's.replace("        if box is not None:\n            swipe(box.cx, box.b - 20, max(box.t + 20, box.b - 520), 300)", "        if entries:\n            top, bottom = min(n.t for n in entries), max(n.b for n in entries)\n            swipe(entries[0].cx, bottom - 20, max(top + 20, bottom - 500), 300)\n        elif box is not None:\n            swipe(box.cx, box.b - 20, max(box.t + 20, box.b - 520), 300)")'
 mutate "only a crumb or an entry means the dropdown is open" 's.replace("find(nodes, DROPDOWN) is not None or ", "")'
-echo "nav-walk-driver: all cases passed, 5 mutations caught"
+mutate "a paged bar is read on its first page only" 's.replace("pages = getattr(self, \"bar_pages\", 0)", "pages = 0")'
+mutate "a dump timeout is not retried" 's.replace("        adb(\"wait-for-device\", timeout=60)\n        return shell(cmd)", "        raise")'
+echo "nav-walk-driver: all cases passed, 7 mutations caught"

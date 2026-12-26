@@ -211,12 +211,22 @@ public fun titleHierarchy(section: NavSection, currentPageId: String?): List<Hie
 /**
  * [hierarchy] with the selection moved to the page a strip on screen shows ([shown], from [SubPageRequests.shownIds]), so the title
  * path and the dropdown follow a pick made on a strip or from the dropdown even when the app keeps no sub-page state of its own.
- * The deepest shown page that is in [hierarchy] wins (the LAST of [shown] among equals, which is the strip used last), unless the app already marked a deeper page. Pure.
+ * The deepest shown page that is in [hierarchy] wins (the LAST of [shown] among equals, which is the strip used last), unless the app already marked a deeper page.
+ * #2449 a deeper page on another branch than the page the reader used last (the last of [shown]) is a strip left composed behind the page on screen:
+ * the used page wins (Cloud Me: "Pers / Geo / Stats" stayed in the title over Community). Pure.
  */
 public fun hierarchyWithShown(hierarchy: List<HierarchyEntry>, shown: Collection<String>): List<HierarchyEntry> {
     if (shown.isEmpty()) return hierarchy
-    val idx = shown.mapNotNull { id -> hierarchy.indexOfFirst { it.depth > 0 && it.id == id }.takeIf { it >= 0 } }
-        .asReversed().maxByOrNull { hierarchy[it].depth } ?: return hierarchy
+    val found = shown.mapNotNull { id -> hierarchy.indexOfFirst { it.depth > 0 && it.id == id }.takeIf { it >= 0 } }
+    val deepest = found.asReversed().maxByOrNull { hierarchy[it].depth } ?: return hierarchy
+    // [deepest] stays when the page used last is it or one of its containers
+    var up = deepest
+    var level = hierarchy[deepest].depth
+    while (up > 0 && up != found.last()) {
+        up--
+        if (hierarchy[up].depth >= level) { if (up == found.last()) up = 0 } else level = hierarchy[up].depth
+    }
+    val idx = if (up == found.last()) deepest else found.last()
     val appDepth = hierarchy.filter { it.depth > 0 && it.selected }.maxOfOrNull { it.depth } ?: 0
     if (hierarchy[idx].depth < appDepth) return hierarchy
     val path = HashSet<Int>()

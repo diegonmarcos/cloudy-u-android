@@ -17,8 +17,10 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.diegonmarcos.superapp.bottomnav.NavSection
 import com.diegonmarcos.superapp.bottomnav.TopBarDecl
 import com.diegonmarcos.superapp.bottomnav.TopBarDrawer
+import com.diegonmarcos.superapp.navbartop1.HierarchyEntry
 import com.diegonmarcos.superapp.navbartop1.NavBarTopFirstRowScaffold
 import com.diegonmarcos.superapp.navbartop1.titleHierarchy
 
@@ -28,6 +30,13 @@ object C3Tags {
     fun drawerSection(id: String) = "c3_drawer_section_$id"
     fun drawerPage(section: String, page: String) = "c3_drawer_page_${section}_$page"
 }
+
+/**
+ * #2449 where a pick in the title dropdown goes. A section (a crumb or a Parent Pages entry) names its FIRST page: with no page named, the
+ * section already open was left on the page shown, so "Projects" in the path could not get back to the list of projects.
+ */
+internal fun dropdownTarget(tree: List<NavSection>, e: HierarchyEntry): C3Nav.Target =
+    C3Nav.Target(e.sectionId, if (e.depth > 0) e.id else tree.firstOrNull { it.id == e.sectionId }?.pages?.firstOrNull()?.id)
 
 /**
  * The shell's chrome: the fleet's shared first row ([NavBarTopFirstRowScaffold], libs:ui-nav-bars; ui.top_bar declares that it shows) over
@@ -75,7 +84,7 @@ fun C3Chrome(
             // #1483 every declared section (bar and off-bar) is a peer in the title dropdown: a user reaches every page from it
             // #2250 a section a parent draws whole is listed inside it (nav-shape N14), every other one is a peer
             sections = tree,
-            onNavigate = { e -> onOpen(C3Nav.Target(e.sectionId, e.id.takeIf { e.depth > 0 })) },
+            onNavigate = { e -> onOpen(dropdownTarget(tree, e)) },
             onAccount = onAccount,
             onConfigs = { onConfigs() },
             aiPanel = aiPanel,

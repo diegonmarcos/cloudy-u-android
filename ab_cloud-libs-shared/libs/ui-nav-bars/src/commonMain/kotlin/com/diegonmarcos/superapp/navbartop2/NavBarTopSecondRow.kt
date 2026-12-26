@@ -199,7 +199,9 @@ public fun NavBarTopSecondRow(
         val want = pending ?: return@LaunchedEffect
         val target = shown.firstOrNull { it.holds(want) } ?: return@LaunchedEffect
         if (target.id == want) { requests?.consume(); if (target.id != selectedId) onSelect(target) }
-        else if (target.id != selectedId) onSelect(target)
+        // #2449 a container already on (the page picked lies under it) is left alone: selecting it again opened its first page
+        // over the pick (Cloud Store Workflow > Running landed back on Apps, Drive > Processes on Overview)
+        else if (!target.isOn(selectedId)) onSelect(target)
         // #1760 the container is on screen: a container with a strip of its own (two or more pages) takes the request one level down, one
         // that has a single page draws no strip below, so the request was never consumed and the next tab the reader tapped was snapped
         // back to this container by it (Cloud C3 Ops: Orchestration, Health and Observability took no tap after Mail was picked)
