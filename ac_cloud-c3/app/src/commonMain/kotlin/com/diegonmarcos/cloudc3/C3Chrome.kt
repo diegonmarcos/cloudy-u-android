@@ -32,11 +32,13 @@ object C3Tags {
 }
 
 /**
- * #2449 where a pick in the title dropdown goes. A section (a crumb or a Parent Pages entry) names its FIRST page: with no page named, the
- * section already open was left on the page shown, so "Projects" in the path could not get back to the list of projects.
+ * #2449 where a pick in the title dropdown goes. A section entry names no page (that section, as it opens), except the section ALREADY open:
+ * with no page named it stayed on the page shown, so "Projects" in the path could not get back to the list of projects. It names its first page.
  */
-internal fun dropdownTarget(tree: List<NavSection>, e: HierarchyEntry): C3Nav.Target =
-    C3Nav.Target(e.sectionId, if (e.depth > 0) e.id else tree.firstOrNull { it.id == e.sectionId }?.pages?.firstOrNull()?.id)
+internal fun dropdownTarget(tree: List<NavSection>, e: HierarchyEntry, open: String?): C3Nav.Target = C3Nav.Target(
+    e.sectionId,
+    if (e.depth > 0) e.id else if (e.sectionId == open) tree.firstOrNull { it.id == open }?.pages?.firstOrNull()?.id else null,
+)
 
 /**
  * The shell's chrome: the fleet's shared first row ([NavBarTopFirstRowScaffold], libs:ui-nav-bars; ui.top_bar declares that it shows) over
@@ -84,7 +86,7 @@ fun C3Chrome(
             // #1483 every declared section (bar and off-bar) is a peer in the title dropdown: a user reaches every page from it
             // #2250 a section a parent draws whole is listed inside it (nav-shape N14), every other one is a peer
             sections = tree,
-            onNavigate = { e -> onOpen(dropdownTarget(tree, e)) },
+            onNavigate = { e -> onOpen(dropdownTarget(tree, e, selectedTab)) },
             onAccount = onAccount,
             onConfigs = { onConfigs() },
             aiPanel = aiPanel,
