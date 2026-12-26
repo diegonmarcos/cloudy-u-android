@@ -47,3 +47,6 @@ include ':libs:ui-icons'
 project(':libs:ui-icons').projectDir = new File(rootDir, '../ab_cloud-libs-shared/libs/ui-icons')
 include ':libs:theme-background'
 project(':libs:theme-background').projectDir = new File(rootDir, '../ab_cloud-libs-shared/libs/theme-background')
+// #2357 the terminal emulator's pure Kotlin, shared with the sibling terminal and compiled for wasm.
+include ':libs:terminal-core'
+project(':libs:terminal-core').projectDir = new File(rootDir, '../ab_cloud-libs-shared/libs/terminal-core')

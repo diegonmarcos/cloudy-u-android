@@ -19,7 +19,7 @@ class LogcatFleetSwap2209Test {
         assertFalse(File("src/main/java/com/diegonmarcos/superapp/devcontrol/FleetLogcatFragment.kt").exists() || File("app/src/main/java/com/diegonmarcos/superapp/devcontrol/FleetLogcatFragment.kt").exists())
         val pages = file("src/main/java/com/diegonmarcos/superapp/launcher/SectionPages.kt").readText()
         assertTrue(pages.contains("pageId == \"logcat-fleet\"") && pages.contains("FleetLogcatHostFragment.newInstance()"))
-        val model = file("src/main/java/com/diegonmarcos/superapp/devcontrol/LogcatModel.kt").readText()
+        val model = file("src/commonMain/kotlin/com/diegonmarcos/superapp/devcontrol/LogcatModel.kt").readText()
         assertFalse("the app-side fleet app list moved to the lib", model.contains("object FleetLogcat"))
     }
 

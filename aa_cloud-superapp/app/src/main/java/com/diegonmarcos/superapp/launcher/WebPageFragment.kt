@@ -11,6 +11,7 @@ import com.diegonmarcos.cloudlib.webengine.ServiceWorkers
 import com.diegonmarcos.cloudlib.webengine.WebAppPolicy
 import com.diegonmarcos.cloudlib.webengine.WebAppsRuntime
 import com.diegonmarcos.cloudlib.webengine.WebDownloads
+import com.diegonmarcos.cloudlib.webengine.WebNotifications
 import android.os.Bundle
 import android.view.View
 import android.webkit.WebSettings
@@ -185,10 +186,13 @@ class WebPageFragment : KitComposeFragment(), BackHandler {
                 modifier = Modifier.fillMaxSize().testTag(TAG_WEB),
                 factory = { ctx ->
                     // #2359 a fleet web app lives in the SuperApp's own `webapps` profile (bound before anything loads).
-                    val profile = NamedProfiles.WEBAPPS.takeIf { WebAppPolicy.isWebApp(url) }
+                    val profile = WebAppPolicy.profileFor(url)
                     CloudWeb.create(ctx, WebProfile.APP_PAGE, prepare = { NamedProfiles.bind(it, profile) }).apply {
                         ServiceWorkers.configure(profile)
                         WebDownloads.attach(this, profile)
+                        // #2457 a web app's Notification API (Cloud Chat), for the page's own https origin
+                        val page = android.net.Uri.parse(url)
+                        if (page.scheme == "https") WebNotifications.attach(this, setOf("https://${page.authority}")) { activity }
                         // MATCH_PARENT, not the WRAP_CONTENT AndroidView hands its child: a WebView whose height is WRAP_CONTENT
                         // forces a ZERO layout height in the renderer (so content can size the view). The page then sees
                         // 100%/100vh/100dvh = 0 px; cloud-mobile's shell is height:100dvh;overflow:hidden, so Cloud ▸ WebApps
@@ -222,6 +226,8 @@ class WebPageFragment : KitComposeFragment(), BackHandler {
                             override fun onPageFinished(view: WebView?, url: String?) {
                                 backToPreviousPage.isEnabled = view?.canGoBack() == true
                                 refreshing = false
+                                // #2454 a web app just loaded: measure what it holds now
+                                view?.let { WebAppsRuntime.pageLoaded(it.context, url) }
                                 if (offlineSince > 0 && view != null && url?.startsWith("http") == true) {
                                     if (view.settings.cacheMode == WebSettings.LOAD_CACHE_ELSE_NETWORK) {
                                         // The cached copy is on screen: say so, and retry the network in the background.

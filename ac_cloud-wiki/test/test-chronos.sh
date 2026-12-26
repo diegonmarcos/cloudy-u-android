@@ -57,7 +57,9 @@ for dp, _, fs in os.walk(os.path.join(app, "app/src/main/assets/chronos", pin_sr
 
 pin = json.loads(read(os.path.join(app, "tools/chronos-pin.json")))
 kt = os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudwiki")
-page, model, decl, pages = (code(os.path.join(kt, f)) for f in ("ui/ChronosPage.kt", "Chronos.kt", "Decl.kt", "ui/WikiPages.kt"))
+shared = os.path.join(app, "app/src/commonMain/kotlin/com/diegonmarcos/cloudwiki")
+page, decl, pages = (code(os.path.join(kt, f)) for f in ("ui/ChronosPage.kt", "Decl.kt", "ui/WikiPages.kt"))
+model = code(os.path.join(shared, "Chronos.kt"))
 
 # C5
 if "CloudWeb.create(" not in page or "WebProfile.APP_PAGE" not in page: bad.append("C5 the Chronos page is not the fleet web view (CloudWeb.create, WebProfile.APP_PAGE)")
@@ -145,7 +147,7 @@ mutant "the header is dropped"      "echo '# hand-made' > $A/GENERATED.md"      
 mutant "the web view is hand-built" "sed -i 's/CloudWeb.create(/Foo(/' $KT/ui/ChronosPage.kt"                                               "C5 the Chronos page is not the fleet web view"
 mutant "off-origin requests pass"   "sed -i 's/if (!onOrigin(u)) return blocked()/if (false) return blocked()/' $KT/ui/ChronosPage.kt"     "C5 an off-origin request is not answered 403"
 mutant "a JavaScript bridge"        "echo 'fun b(w: android.webkit.WebView) = w.addJavascriptInterface(Any(), \"X\")' >> $KT/ui/ChronosPage.kt" "C5 ChronosPage.kt gives the Chronos pages a JavaScript bridge"
-mutant "the served path moves"      "sed -i 's|SERVE_PATH = \"/chronos/\"|SERVE_PATH = \"/sims/\"|' $KT/Chronos.kt"                        "C5 Chronos.SERVE_PATH is not"
+mutant "the served path moves"      "sed -i 's|SERVE_PATH = \"/chronos/\"|SERVE_PATH = \"/sims/\"|' app/src/commonMain/kotlin/com/diegonmarcos/cloudwiki/Chronos.kt"                        "C5 Chronos.SERVE_PATH is not"
 mutant "chronos waits for the data" "sed -i 's/Decl.chronos.page(/Decl.chronosX(/' $KT/ui/WikiPages.kt"                                     "C5 WikiPage does not show a Chronos page"
 mutant "web-core is unlinked"       "sed -i \"s/implementation project(':libs:web-core')//\" $SCRIPT"                                       "C6 the app's build script does not link libs:web-core"
 mutant "the usage is undeclared"    "python3 -c \"import json;p='../1_cicd/src/data/webview-guard.json';d=json.load(open(p));d['usages']=[u for u in d['usages'] if 'cloudwiki' not in u['file']];json.dump(d,open(p,'w'))\"" "C6 webview-guard.json declares no APP_PAGE usage"

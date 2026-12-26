@@ -88,7 +88,7 @@ if [ "$(grep -c 'read(pkg)' <<<"$ENGINE")" -ge 5 ] && grep -q 'could not read th
 else bad "T8 an action does not verify by reading back"; fi
 
 # T9
-if grep -nE '(cmd appops|am set-standby|am force-stop|pm (en|dis)able|deviceidle|settings (put|get|delete)|svc )' "$BG/BatteryHunger.kt" "$BG/BgUi.kt" "$BG/BgHost.kt" "$BG/BgReplacedReceiver.kt" "$BG/SuperSaving.kt" "$BG/SuperSavingRuntime.kt" "$BG/BgDialogs.kt"; then bad "T9 a shell command is written outside BgCmd (lines above)"
+if grep -nE '(cmd appops|am set-standby|am force-stop|pm (en|dis)able|deviceidle|settings (put|get|delete)|svc )' "$BG/BatteryHunger.kt" "$BG/BgUi.kt" "$BG/BgHost.kt" "$BG/BgReplacedReceiver.kt" "$BG/SuperSaving.kt" "$BG/SuperSavingRuntime.kt" "$BGC/BgDialogs.kt"; then bad "T9 a shell command is written outside BgCmd (lines above)"
 elif grep -q 'safePkg' <<<"$CMD" && grep -q 'safeComp' <<<"$CMD"; then ok "T9 shell commands are built in BgCmd, which validates names"
 else bad "T9 BgCmd does not validate names"; fi
 

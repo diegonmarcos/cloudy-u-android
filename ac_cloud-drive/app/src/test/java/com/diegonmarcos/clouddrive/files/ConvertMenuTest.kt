@@ -99,7 +99,8 @@ class ConvertMenuTest {
     }
 
     @Test fun dropdownRowsAreDense() {
-        val chrome = File(root, "app/src/main/java/com/diegonmarcos/clouddrive/ui/Chrome.kt").readText()
+        // #2355 the density declaration both hosts read
+        val chrome = File(root, "app/src/commonMain/kotlin/com/diegonmarcos/clouddrive/ui/DriveMetrics.kt").readText()
         fun dp(name: String) = Regex("val $name = (\\d+)\\.dp").find(chrome)!!.groupValues[1].toInt()
         assertTrue("menu rows are denser than Material's 48dp and the table rows", dp("menuRow") <= 32 && dp("menuRow") < dp("rowHeight"))
         assertTrue(dp("menuRowTwoLine") <= dp("rowHeight"))
