@@ -5426,6 +5426,13 @@
     "shared": true,
     "partial": true,
     "screens_on_web": [],
+    "docs": {
+      "ui.sections": "build.json::ui.sections",
+      "ui.bottom_nav": "build.json::ui.bottom_nav",
+      "ui.default_section": "build.json::ui.default_section",
+      "ui.tile_columns": "build.json::ui.tile_columns",
+      "ui.modes": "build.json::ui.modes"
+    },
     "artifact": "Cloud-Calc.wasm.zip",
     "gh_asset": "Cloud-Calc.wasm.zip",
     "portal_slug": "cloud-calc",

@@ -301,6 +301,7 @@ dependencies {
     implementation project(':libs:tile-grid')
     implementation project(':libs:ui-kit')
     implementation project(':tools')   // #1377 the Tools maths: calendars, date facts, finance, sound calculators
+    implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'   // #2350 the shared Declarations (app/src/commonMain) parse with it
     implementation 'org.jetbrains.kotlinx:kotlinx-datetime:0.7.1'   // #2350 :tools and :sheet take kotlinx dates
     implementation 'com.ionspin.kotlin:bignum:0.3.10'   // #2350 Bases.Value holds multiplatform BigIntegers
     // #772 the Decisions client (Http, Decision) the Jev and Sound screens hold; shared with the image engine.

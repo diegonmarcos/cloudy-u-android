@@ -2,7 +2,6 @@
   "_doc": "#2343 files that still publish with `gh release upload --clobber` (delete first, then upload). Shrink-only (test/release-swap.test.sh): a file not listed here fails, and a listed file that no longer clobbers must be removed. Each entry is replaced by cloud-android-release-swap.sh when its app is next touched: editing it starts that app's ship, and the fan-out budget allows 5 per push.",
   "files": [
     "1_cicd/src/cicd/ship-cloud-drive-wasm.yml",
-    "1_cicd/src/cicd/ship-cloud-superapp-wasm.yml",
     "1_cicd/src/cicd/ship-cloud-wiki-wasm.yml",
     "1_cicd/src/scripts/cloud-chat-fork-engine.sh",
     "1_cicd/src/scripts/cloud-code-engine.sh",

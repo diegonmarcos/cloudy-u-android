@@ -14,7 +14,8 @@ kotlin {
 
     sourceSets {
         // the app's own shared files: common sources (@Volatile is only allowed there)
-        commonMain { kotlin.srcDir("../app/src/commonMain/kotlin") }
+        // Declarations.kt needs the app's libs (libs:bottomnav's NavDecl, Compose): the wasm job of ship-cloud-calc.yml compiles it, with them.
+        commonMain { kotlin.srcDir("../app/src/commonMain/kotlin"); kotlin.exclude("**/cloudcalc/Declarations.kt") }
         wasmJsMain {
             listOf("num", "jev", "sheet", "sound", "tools", "measure").forEach { m ->
                 kotlin.srcDir("../$m/src/commonMain/kotlin")
