@@ -993,7 +993,7 @@ public final class TerminalEmulator {
                                     responseValue = "xterm";
                                     break;
                                 default:
-                                    responseValue = KeyHandler.getCodeFromTermcap(trans, isDecsetInternalBitSet(DECSET_BIT_APPLICATION_CURSOR_KEYS),
+                                    responseValue = KeyHandler.INSTANCE.getCodeFromTermcap(trans, isDecsetInternalBitSet(DECSET_BIT_APPLICATION_CURSOR_KEYS),
                                         isDecsetInternalBitSet(DECSET_BIT_APPLICATION_KEYPAD));
                                     break;
                             }
@@ -2084,7 +2084,7 @@ public final class TerminalEmulator {
                             String colorSpec = textParameter.substring(lastSemiIndex, charIndex);
                             if ("?".equals(colorSpec)) {
                                 // Report current color in the same format xterm and gnome-terminal does.
-                                int rgb = mColors.mCurrentColors[specialIndex];
+                                int rgb = mColors.getMCurrentColors()[specialIndex];
                                 int r = (65535 * ((rgb & 0x00FF0000) >> 16)) / 255;
                                 int g = (65535 * ((rgb & 0x0000FF00) >> 8)) / 255;
                                 int b = (65535 * ((rgb & 0x000000FF))) / 255;

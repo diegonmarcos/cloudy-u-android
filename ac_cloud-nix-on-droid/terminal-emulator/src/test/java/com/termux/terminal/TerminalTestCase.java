@@ -310,7 +310,7 @@ public abstract class TerminalTestCase extends TestCase {
 	}
 
 	public TerminalTestCase assertColor(int colorIndex, int expected) {
-		int actual = mTerminal.mColors.mCurrentColors[colorIndex];
+		int actual = mTerminal.mColors.getMCurrentColors()[colorIndex];
 		if (expected != actual) {
 			fail("Color index=" + colorIndex + ", expected=" + Integer.toHexString(expected) + ", was=" + Integer.toHexString(actual));
 		}
