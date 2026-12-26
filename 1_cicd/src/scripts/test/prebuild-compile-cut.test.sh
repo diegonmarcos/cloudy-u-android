@@ -19,9 +19,9 @@ cut_run() {  # $1 = age of the checkout; prints the script's output after a TERM
     p=$!; sleep 2; kill -TERM "$p"; sleep 1; kill -TERM -- "-$p" 2>/dev/null; wait "$p" 2>/dev/null
     cat "$W/out"
 }
-cut_run '9 minutes ago' | grep -q '::error.*timed out at 8 min in task :libs:core:compileReleaseKotlin'
+grep -q '::error.*timed out at 8 min in task :libs:core:compileReleaseKotlin' <<<"$(cut_run '9 minutes ago')"
 ok $? "a timeout cut names the task"
-cut_run 'now' | grep -q '::error'; [ $? != 0 ]; ok $? "a cancel early in the job is not called a timeout"
+grep -q '::error' <<<"$(cut_run 'now')"; [ $? != 0 ]; ok $? "a cancel early in the job is not called a timeout"
 printf '#!/bin/sh\nexit 1\n' > "$W/bin/gradle"
 PATH="$W/bin:$PATH" RUNNER_TEMP="$W" sh "$W/r/1_cicd/src/scripts/c.sh" app >/dev/null 2>&1; [ $? != 0 ]; ok $? "a failing compile still fails"
 printf '#!/bin/sh\nexit 0\n' > "$W/bin/gradle"
