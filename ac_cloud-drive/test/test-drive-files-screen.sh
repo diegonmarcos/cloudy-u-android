@@ -37,6 +37,8 @@ OPS="$SRC/files/FileOps.kt"
 ARCH="$SRC/files/ArchiveFs.kt"
 PLACES="$SRC/files/Places.kt"
 CHROME="$SRC/ui/Chrome.kt"
+# #2355 the test tags live beside the metrics in commonMain
+TAGS="$APP/app/src/commonMain/kotlin/com/diegonmarcos/clouddrive/ui/DriveMetrics.kt"
 TESTS="$APP/app/src/test/java/com/diegonmarcos/clouddrive"
 
 FAILURES=0
@@ -85,7 +87,7 @@ PYTHON
 echo "── F1 the pane's layout tree ──"
 f1 "$SCREEN" && pass "Pane composes TabStrip → Breadcrumbs → PaneToolbar → StorageBar → list states, every element tagged" || fail "the pane's tree is not the declared one"
 for t in FILES_PANE_A FILES_TAB_STRIP FILES_BREADCRUMBS FILES_TOOLBAR FILES_STORAGE_BAR FILES_LIST FILES_ROW FILES_SELECTION_BAR FILES_PLACES_SHEET FILES_SEARCH_BAR; do
-    grep -qE "const val $t = \"files_[a-z_]+\"" "$CHROME" && pass "DriveTags.$t declared" || fail "DriveTags.$t not declared"
+    grep -qE "const val $t = \"files_[a-z_]+\"" "$TAGS" && pass "DriveTags.$t declared" || fail "DriveTags.$t not declared"
 done
 
 echo "── F2 two real panes ──"

@@ -1,0 +1,52 @@
+name: "Test → Cloud Tools Small LLMs' logic on Kotlin/Wasm (#2353), never published"
+
+# #2353 the app's logic (tools-core) is src/commonMain: the APK compiles it on the JVM (ship-cloud-tools-small-llms runs its tests). Until the app is
+# a shared wasm app, this is what compiles it for wasm and runs checks on it.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "ac_cloud-tools-small-llms/wasm-logic/**"
+      - "ac_cloud-tools-small-llms/tools-core/src/commonMain/**"
+      - "ac_cloud-tools-small-llms/tools-core/src/wasmJsMain/**"
+      - "ab_cloud-libs-shared/libs/decisions/src/commonMain/**"
+      - "ab_cloud-libs-shared/web/android-shim/src/wasmJsMain/kotlin/org/**"
+      - "1_cicd/src/cicd/tools-logic-wasm.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tools-logic-wasm-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  wasm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: true
+      # ── MANAGED-GRADLE-CACHE-HYGIENE: injected by cloud-android-gradle-cache-hygiene.py ──
+      # Edit 1_cicd/src/actions/gradle-cache-hygiene, never this block.
+      - name: Gradle cache hygiene (retry failed resolution, never cache a failed lookup)
+        uses: ./.github/actions/gradle-cache-hygiene
+      # ── end MANAGED-GRADLE-CACHE-HYGIENE ──
+      - name: The logic compiles for wasm and answers as on the JVM
+        env:
+          YARN_IGNORE_PATH: "1"
+        run: cd ac_cloud-tools-small-llms/wasm-logic && ../../ab_cloud-libs-shared/web/gradlew wasmJsNodeTest --no-daemon --console=plain

@@ -2,8 +2,8 @@ import groovy.json.JsonOutput
 import groovy.json.JsonSlurper
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 
-// Cloud Drive, web edition: the app's shell (the fleet island and tab strips from build.json::ui)
-// over a working Standard keypad, drawn with the shared ui-kit and compiled to Kotlin/Wasm.
+// Cloud Drive, web edition: the app's own shell (app/src/commonMain: theme, top row, side menu, island)
+// over build.json::ui and the app's res/values, compiled to Kotlin/Wasm.
 // `./gradlew wasmJsBrowserDistribution` writes build/dist/wasmJs/productionExecutable (what
 // ship-cloud-drive-wasm zips and releases).
 plugins {
@@ -27,12 +27,16 @@ val genNav by tasks.registering {
             "sections" to ui["sections"],
             "bottom_nav" to ui["bottom_nav"],
             "default_section" to ui["default_section"],
+            "top_bar" to ui["top_bar"],
+            "display_name" to (JsonSlurper().parse(source) as Map<*, *>)["display_name"],
         )
         navJson.get().asFile.apply { parentFile.mkdirs() }.writeText(JsonOutput.toJson(out))
     }
 }
 val copyNav by tasks.registering(Copy::class) {
     from(genNav)
+    // the palette and captions the APK reads from its resources, the same files
+    from(rootProject.file("../app/src/main/res/values")) { include("colors.xml", "strings.xml") }
     into(navResources.map { it.dir("files") })
 }
 
@@ -52,8 +56,9 @@ kotlin {
     }
 
     sourceSets {
-        // #2355 (#2351) the app's own wasm-pure Kotlin, the same files the APK compiles; the purity guard holds the directory
-        commonMain { kotlin.srcDir("../app/src/commonMain/kotlin") }
+        // #2355 (#2351) the app's own wasm-pure Kotlin, the same files the APK compiles; the purity guard holds the directory.
+        // In wasmJsMain because the shared libs it draws with are platform code of fleet-ui (see its build file).
+        wasmJsMain { kotlin.srcDir("../app/src/commonMain/kotlin") }
         commonMain.dependencies {
             implementation("com.diegonmarcos.fleet:fleet-ui")
             implementation(libs.compose.runtime)
