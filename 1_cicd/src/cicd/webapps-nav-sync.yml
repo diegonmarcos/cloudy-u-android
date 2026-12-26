@@ -37,6 +37,7 @@ on:
       - "Ship → Cloud Me APK (build + push to GHCR via ORAS + attach to GH Release)"
       - "Ship → Cloud Search APK (build + push to GHCR via ORAS + attach to GH Release)"
       - "Ship → Cloud Shopping APK (build + push to GHCR via ORAS + attach to GH Release)"
+      - "Ship → Cloud Tasks APK (build + push to GHCR via ORAS + attach to GH Release)"
       - "Ship → Cloud Tools Small LLMs APK (build + push to GHCR via ORAS + attach to GH Release)"
       - "Ship → Cloud Vault APK (build + push to GHCR via ORAS + attach to GH Release)"
       - "Ship → Cloud Wiki APK (build + push to GHCR via ORAS + attach to GH Release)"

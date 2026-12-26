@@ -82,6 +82,24 @@
     "FLEET_APPS_B64": {"from": "constant", "value": "e30="},
     "FLEET_ENDPOINTS_B64": {"from": "constant", "value": "e30="},
     "TOOLS_CONFIG_B64": {"from": "build_json", "path": "tools", "encode": "json_b64"},
-    "UI_ML_PAGES_B64": {"from": "build_json", "path": "ui.ml_pages", "encode": "json_b64"}
+    "UI_ML_PAGES_B64": {"from": "build_json", "path": "ui.ml_pages", "encode": "json_b64"},
+    "UI_PROFILE_NAME": {"from": "constant", "value": ""},
+    "UI_PROFILE_EMAIL": {"from": "constant", "value": ""},
+    "UI_PROFILE_INITIALS": {"from": "constant", "value": ""},
+    "UI_PROFILE_COMPANY": {"from": "constant", "value": ""},
+    "UI_PROFILE_LOCATION": {"from": "constant", "value": ""},
+    "UI_PROFILE_WEBSITE": {"from": "constant", "value": ""},
+    "UI_PROFILE_TITLES": {"from": "constant", "value": ""},
+    "UI_CONSOLIDATED_CONFIG": {"from": "constant", "value": ""},
+    "CALENDARS_B64": {"from": "constant", "value": "e30="},
+    "UI_CALENDAR_VIEWS": {"from": "constant", "value": ""},
+    "ACCOUNT_PACKAGE": {"from": "constant", "value": ""},
+    "DRIVE_PACKAGE": {"from": "constant", "value": ""},
+    "STACK_BUILD_AVG_SECS": {"from": "constant", "value": -1},
+    "STACK_BUILD_LAST_SECS": {"from": "constant", "value": -1},
+    "STACK_BUILD_SAMPLE": {"from": "constant", "value": 0},
+    "CAL_ENGINE_PACKAGE": {"from": "constant", "value": ""},
+    "CAL_ENGINE_ACTION": {"from": "constant", "value": ""},
+    "CAL_ENGINE_MIN_CONTRACT": {"from": "constant", "value": 1}
   }
 }
