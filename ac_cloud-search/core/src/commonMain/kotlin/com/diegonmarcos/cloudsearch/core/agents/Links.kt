@@ -22,7 +22,7 @@ object Links {
         val seen = LinkedHashMap<String, ListingLink>()
         for (candidate in raw) {
             val link = canonical(candidate, rules) ?: continue
-            seen.putIfAbsent(link.id, link)
+            seen.getOrPut(link.id) { link }
         }
         return seen.values.toList()
     }

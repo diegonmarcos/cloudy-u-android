@@ -2,13 +2,6 @@ package com.diegonmarcos.cloudsearch.core
 
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.ByteArrayInputStream
-import java.time.LocalDate
-import java.time.ZoneOffset
-import java.time.ZonedDateTime
-import java.time.format.DateTimeFormatter
-import java.util.Locale
-import javax.xml.parsers.DocumentBuilderFactory
 
 /** One result card, whatever source it came from. [price] is in [currency]; [unit] qualifies it ("h" = per hour). */
 data class Listing(
@@ -75,7 +68,7 @@ object Parsers {
     private fun strings(a: JSONArray?): List<String> = if (a == null) emptyList() else (0 until a.length()).map { a.optString(it) }.filter { it.isNotBlank() }
 
     /** Midnight UTC of an ISO date (2026-09-24), or of an ISO date-time's date part. */
-    fun isoDay(s: String?): Long? = runCatching { LocalDate.parse(s!!.take(10)).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli() }.getOrNull()
+    fun isoDay(s: String?): Long? = isoDayMillis(s)
 
     /** Bundesagentur für Arbeit, Jobsuche v6: ergebnisliste[]. The detail page is item_url with the reference number. */
     fun ba(body: String, s: SearchConfig.Source): List<Listing> = objects(JSONObject(body).optJSONArray("ergebnisliste")).map { j ->
@@ -119,7 +112,7 @@ object Parsers {
         Listing(
             id = p.get("id").toString(), source = s.id, title = name,
             subtitle = listOfNotNull(product?.optStr("quantity"), shop?.optStr("osm_name"), shop?.optStr("osm_address_city")).joinToString(" • "),
-            price = p.optNum("price"), currency = p.optStr("currency"), unit = p.optStr("price_per")?.lowercase(Locale.ROOT),
+            price = p.optNum("price"), currency = p.optStr("currency"), unit = p.optStr("price_per")?.lowercase(),
             url = p.optStr("product_code")?.let { s.itemUrl.replace("{id}", it) }?.takeIf { it.isNotBlank() },
             image = product?.optStr("image_url"), date = isoDay(p.optStr("date")),
             // A price is verified when a proof (receipt or price-tag photo) backs it.
@@ -138,14 +131,14 @@ object Parsers {
             subtitle = listOfNotNull(strings(h.optJSONArray("brands")).joinToString(", ").takeIf { it.isNotBlank() }, h.optStr("quantity")).joinToString(" • "),
             price = null, currency = null, unit = null, url = s.itemUrl.replace("{id}", code).takeIf { it.isNotBlank() },
             image = h.optStr("image_url"), date = null, verified = s.verified, location = null, remote = null,
-            tags = listOfNotNull(grade?.let { "Nutri-Score ${it.uppercase(Locale.ROOT)}" }),
+            tags = listOfNotNull(grade?.let { "Nutri-Score ${it.uppercase()}" }),
         )
     }
 
     /** Openverse (Creative Commons images): results[], each with its licence and the page it came from. */
     fun openverse(body: String, s: SearchConfig.Source): List<Listing> = objects(JSONObject(body).optJSONArray("results")).map { j ->
         val id = j.getString("id")
-        val licence = listOfNotNull(j.optStr("license")?.uppercase(Locale.ROOT)?.let { l -> "CC $l" + (j.optStr("license_version")?.let { v -> " $v" } ?: "") })
+        val licence = listOfNotNull(j.optStr("license")?.uppercase()?.let { l -> "CC $l" + (j.optStr("license_version")?.let { v -> " $v" } ?: "") })
         Listing(
             id = id, source = s.id, title = j.optStr("title") ?: id,
             subtitle = listOfNotNull(j.optStr("creator"), j.optStr("provider")).joinToString(" • "),
@@ -195,52 +188,14 @@ object Parsers {
     }
 
     /** RSS 2.0 <item>s: title, description (tags stripped), link, pubDate (RFC 1123). */
-    fun rss(xml: String, feed: String): List<FeedItem> {
-        val doc = secureXml().newDocumentBuilder().parse(ByteArrayInputStream(xml.toByteArray(Charsets.UTF_8)))
-        val items = doc.getElementsByTagName("item")
-        return (0 until items.length).map { i ->
-            val e = items.item(i) as org.w3c.dom.Element
-            fun child(tag: String): String? = e.getElementsByTagName(tag).item(0)?.textContent?.trim()?.takeIf { it.isNotEmpty() }
-            FeedItem(
-                title = child("title") ?: "",
-                text = strip(child("description") ?: ""),
-                url = child("link"),
-                date = child("pubDate")?.let { d -> runCatching { ZonedDateTime.parse(d, DateTimeFormatter.RFC_1123_DATE_TIME).toInstant().toEpochMilli() }.getOrNull() },
-                feed = feed,
-            )
-        }
-    }
+    fun rss(xml: String, feed: String): List<FeedItem> = rssItems(xml, feed)
 
     /** The declared feed syntax ([SearchConfig.FORMAT_RSS] or [SearchConfig.FORMAT_ATOM]) to its items. */
     fun feed(format: String, xml: String, feed: String): List<FeedItem> =
         if (format == SearchConfig.FORMAT_ATOM) atom(xml, feed) else rss(xml, feed)
 
     /** Atom <entry>s (YouTube's channel feeds): title, the alternate link, the video description (media:description), published. */
-    fun atom(xml: String, feed: String): List<FeedItem> {
-        val doc = secureXml().newDocumentBuilder().parse(ByteArrayInputStream(xml.toByteArray(Charsets.UTF_8)))
-        val entries = doc.getElementsByTagName("entry")
-        return (0 until entries.length).map { i ->
-            val e = entries.item(i) as org.w3c.dom.Element
-            fun child(tag: String): String? = e.getElementsByTagName(tag).item(0)?.textContent?.trim()?.takeIf { it.isNotEmpty() }
-            val links = e.getElementsByTagName("link")
-            val href = (0 until links.length).map { links.item(it) as org.w3c.dom.Element }
-                .firstOrNull { it.getAttribute("rel").let { r -> r.isEmpty() || r == "alternate" } }?.getAttribute("href")?.takeIf { it.isNotEmpty() }
-            FeedItem(
-                title = child("title") ?: "",
-                text = strip(child("media:description") ?: child("summary") ?: ""),
-                url = href,
-                date = (child("published") ?: child("updated"))?.let { d -> runCatching { ZonedDateTime.parse(d).toInstant().toEpochMilli() }.getOrNull() },
-                feed = feed,
-            )
-        }
-    }
-
-    /** A feed is remote input: no DTDs, no external entities. */
-    private fun secureXml(): DocumentBuilderFactory = DocumentBuilderFactory.newInstance().apply {
-        isNamespaceAware = false
-        runCatching { setFeature("http://apache.org/xml/features/disallow-doctype-decl", true) }
-        isExpandEntityReferences = false
-    }
+    fun atom(xml: String, feed: String): List<FeedItem> = atomEntries(xml, feed)
 
     fun strip(html: String): String = html.replace(Regex("<[^>]*>"), " ").replace("&nbsp;", " ").replace(Regex("\\s+"), " ").trim()
 }

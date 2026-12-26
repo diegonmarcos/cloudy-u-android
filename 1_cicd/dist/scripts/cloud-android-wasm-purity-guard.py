@@ -285,7 +285,9 @@ def main(root):
             fail("W2", "%s: %d module commonMain lines, baseline %d -- raise baseline.modules.%s to %d in %s (progress is written down in the commit that makes it)" % (mod, n, want, mod, n, DATA))
         app, name = mod.split("/", 1)
         bj = os.path.join(root, app, "build.json")
-        if not os.path.isfile(bj) or name not in (json.load(open(bj)).get("modules") or {}):
+        # a module's directory is its `dir`, or its Gradle path (cloud-android-web-root.py::module_dirs): Cloud Search's :search-core is core/
+        dirs = [(s or {}).get("dir") or k.replace(":", "/") for k, s in ((json.load(open(bj)).get("modules") or {}) if os.path.isfile(bj) else {}).items() if not k.startswith("_")]
+        if name not in dirs:
             fail("W3", "%s is not in %s/build.json::modules -- the wasm build would never compile it" % (mod, app))
         g = os.path.join(root, mod, "build.gradle")
         if not os.path.isfile(g) or not GRADLE_LINE.search(open(g, encoding="utf-8").read()):

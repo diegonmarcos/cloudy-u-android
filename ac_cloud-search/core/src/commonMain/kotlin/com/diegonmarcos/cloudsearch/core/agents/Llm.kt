@@ -26,7 +26,7 @@ class OpenRouterLlm(private val ai: SearchConfig.Ai, private val http: Http, pri
     override fun complete(req: LlmRequest): LlmReply {
         val t = token() ?: return LlmReply(null, "no ${ai.accountProvider} token in the fleet Account")
         val res = runCatching { http.post(ai.chatUrl, Chat.headers(ai, t), body(req), ai.timeoutMs) }
-        val r = res.getOrNull() ?: return LlmReply(null, "request failed: ${res.exceptionOrNull()?.javaClass?.simpleName ?: "unknown"}")
+        val r = res.getOrNull() ?: return LlmReply(null, "request failed: ${res.exceptionOrNull()?.let { it::class.simpleName } ?: "unknown"}")
         return parse(r.code, r.body).let { it.copy(error = it.error?.replace(t, "***")) }
     }
 
@@ -65,7 +65,7 @@ class RelayLlm(private val relay: (String) -> Relayed) : Llm {
     data class Relayed(val code: Int, val body: String, val refused: String? = null)
 
     override fun complete(req: LlmRequest): LlmReply {
-        val r = runCatching { relay(OpenRouterLlm.body(req)) }.getOrElse { return LlmReply(null, "request failed: ${it.javaClass.simpleName}") }
+        val r = runCatching { relay(OpenRouterLlm.body(req)) }.getOrElse { return LlmReply(null, "request failed: ${it::class.simpleName}") }
         r.refused?.let { return LlmReply(null, it) }
         return OpenRouterLlm.parse(r.code, r.body)
     }

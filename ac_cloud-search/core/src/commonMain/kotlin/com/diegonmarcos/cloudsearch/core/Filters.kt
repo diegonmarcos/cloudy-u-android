@@ -1,6 +1,5 @@
 package com.diegonmarcos.cloudsearch.core
 
-import java.util.Locale
 
 /**
  * What the user narrowed a listing to: the two basic chips (Recent, Verified), the vertical's
@@ -54,15 +53,15 @@ data class Filters(
 
         /** Local text filter for sources whose API cannot search: every word of [q] in the card's text. */
         fun textMatch(l: Listing, q: String): Boolean {
-            val hay = (l.title + " " + l.subtitle + " " + l.tags.joinToString(" ") + " " + (l.location ?: "")).lowercase(Locale.ROOT)
-            return q.lowercase(Locale.ROOT).split(Regex("\\s+")).filter { it.isNotBlank() }.all { it in hay }
+            val hay = (l.title + " " + l.subtitle + " " + l.tags.joinToString(" ") + " " + (l.location ?: "")).lowercase()
+            return q.lowercase().split(Regex("\\s+")).filter { it.isNotBlank() }.all { it in hay }
         }
 
         /** Local city filter: the listing's place is the city (or one of its aliases), or the job is remote. */
         fun cityMatch(l: Listing, city: SearchConfig.City): Boolean {
             if (l.remote == true) return true
-            val where = (l.location ?: return false).lowercase(Locale.ROOT)
-            return (listOf(city.label) + city.aliases).any { where.contains(it.lowercase(Locale.ROOT)) }
+            val where = (l.location ?: return false).lowercase()
+            return (listOf(city.label) + city.aliases).any { where.contains(it.lowercase()) }
         }
     }
 }

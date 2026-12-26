@@ -2,8 +2,6 @@ package com.diegonmarcos.cloudsearch.core
 
 import org.json.JSONArray
 import org.json.JSONObject
-import java.time.Instant
-import java.time.ZoneId
 
 /**
  * The AI chat's protocol with OpenRouter (OpenAI-compatible chat completions) and its sessions.
@@ -102,20 +100,17 @@ object Chat {
         return if (t.length <= chars) t else t.take(chars).trimEnd() + "…"
     }
 
-    fun bucket(updated: Long, now: Long, zone: ZoneId): Bucket {
-        val day = Instant.ofEpochMilli(updated).atZone(zone).toLocalDate()
-        val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
-        return when {
-            !day.isBefore(today) -> Bucket.TODAY
-            !day.isBefore(today.minusDays(7)) -> Bucket.PREVIOUS_7_DAYS
-            else -> Bucket.OLDER
-        }
+    /** The group of a session last touched on epoch day [day], seen on epoch day [today]; the platform's zone turns an instant into a day. */
+    fun bucketOfDays(day: Long, today: Long): Bucket = when {
+        day >= today -> Bucket.TODAY
+        day >= today - 7 -> Bucket.PREVIOUS_7_DAYS
+        else -> Bucket.OLDER
     }
 
     /** Sessions grouped Today / Previous 7 Days / Older, each newest first; empty groups dropped. */
-    fun group(sessions: List<Session>, now: Long, zone: ZoneId): List<Pair<Bucket, List<Session>>> =
-        sessions.sortedByDescending { it.updated }.groupBy { bucket(it.updated, now, zone) }
-            .toSortedMap().map { (k, v) -> k to v }
+    fun groupByDay(sessions: List<Session>, today: Long, dayOf: (Long) -> Long): List<Pair<Bucket, List<Session>>> =
+        sessions.sortedByDescending { it.updated }.groupBy { bucketOfDays(dayOf(it.updated), today) }
+            .entries.sortedBy { it.key }.map { (k, v) -> k to v }
 
     fun sessionFromJson(o: JSONObject): Session = Session(
         id = o.getString("id"), title = o.optString("title"), model = o.optString("model"), updated = o.optLong("updated"),

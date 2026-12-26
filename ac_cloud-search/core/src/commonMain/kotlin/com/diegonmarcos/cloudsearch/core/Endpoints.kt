@@ -36,7 +36,7 @@ data class FleetEndpoint(val id: String, val meshUrl: String, val publicUrl: Str
         val (routes, skipped) = plan(bearer)
         val reasons = ArrayList(skipped)
         for (r in routes) {
-            try { return Outcome.Ok(call(r), r.label) } catch (e: Exception) { reasons.add(r.label + ": " + (e.message ?: e.javaClass.simpleName)) }
+            try { return Outcome.Ok(call(r), r.label) } catch (e: Exception) { reasons.add(r.label + ": " + (e.message ?: e::class.simpleName)) }
         }
         return Outcome.Down(reasons)
     }

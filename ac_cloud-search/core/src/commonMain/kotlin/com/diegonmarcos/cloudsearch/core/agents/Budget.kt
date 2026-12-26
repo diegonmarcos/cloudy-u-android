@@ -1,8 +1,8 @@
 package com.diegonmarcos.cloudsearch.core.agents
 
+import com.diegonmarcos.cloudsearch.core.fixedDecimals
+import kotlin.math.ceil
 import org.json.JSONObject
-import java.time.Instant
-import java.time.ZoneId
 
 /** What a model costs per token, in US dollars (OpenRouter publishes both as decimal strings per token). */
 data class Pricing(val promptPerToken: Double, val completionPerToken: Double) {
@@ -66,15 +66,12 @@ class BudgetLedger(private val caps: Caps, private val spentTodayUsd: Double, pr
 
         /** The worst case of one call: [promptChars] of input and the whole [maxTokens] of output. */
         fun estimate(promptChars: Int, maxTokens: Int, price: Pricing): Double =
-            Math.ceil(promptChars / CHARS_PER_TOKEN) * price.promptPerToken + maxTokens * price.completionPerToken
+            ceil(promptChars / CHARS_PER_TOKEN) * price.promptPerToken + maxTokens * price.completionPerToken
 
         /** What a finished call cost: the provider's own figure when it sent one, else tokens times the price. */
         fun actual(promptTokens: Int, completionTokens: Int, providerCostUsd: Double?, price: Pricing): Double =
             providerCostUsd?.takeIf { it >= 0 } ?: (promptTokens * price.promptPerToken + completionTokens * price.completionPerToken)
 
-        /** The calendar day [nowMs] falls on in [zone], as `2026-10-08` (what the day's spend is filed under). */
-        fun dayKey(nowMs: Long, zone: ZoneId): String = Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate().toString()
-
-        fun usd(v: Double): String = "$" + String.format(java.util.Locale.ROOT, "%.4f", v)
+        fun usd(v: Double): String = "$" + fixedDecimals(v, 4)
     }
 }

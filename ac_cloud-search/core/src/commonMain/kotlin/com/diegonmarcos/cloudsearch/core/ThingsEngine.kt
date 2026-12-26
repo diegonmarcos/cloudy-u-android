@@ -39,7 +39,7 @@ class ThingsEngine(
             return Fetched(r.body, State.OK, "", now)
         }
         val why = when (r?.code) {
-            null -> res.exceptionOrNull()?.let { it.message ?: it.javaClass.simpleName } ?: "no answer"
+            null -> res.exceptionOrNull()?.let { it.message ?: it::class.simpleName } ?: "no answer"
             401, 403 -> "HTTP ${r.code}: not authorised"
             else -> "HTTP ${r.code}"
         }
@@ -136,7 +136,7 @@ class ThingsEngine(
         .put("q", r.q).put("area", JSONObject().put("lat", r.area.lat).put("lon", r.area.lon).put("radius_km", r.area.radiusKm).put("label", r.area.label))
         .put("category", r.category.id).put("category_matched", r.matched).put("stores_found", r.storesFound)
         .put("rows", JSONArray(r.rows.map { row ->
-            JSONObject().put("store", row.store.name).put("osm", row.store.osm).put("km", Math.round(row.store.km * 10) / 10.0)
+            JSONObject().put("store", row.store.name).put("osm", row.store.osm).put("km", roundHalfUp(row.store.km * 10) / 10.0)
                 .put("price", row.price ?: JSONObject.NULL).put("currency", row.currency ?: JSONObject.NULL).put("title", row.title ?: JSONObject.NULL)
                 .put("source", row.source.name.lowercase()).put("url", row.url ?: JSONObject.NULL).put("at", row.at ?: JSONObject.NULL).put("note", row.note)
         }))

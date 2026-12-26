@@ -2,7 +2,6 @@ package com.diegonmarcos.cloudsearch.core
 
 import org.json.JSONArray
 import org.json.JSONObject
-import java.util.Locale
 import kotlin.math.asin
 import kotlin.math.cos
 import kotlin.math.pow
@@ -34,14 +33,14 @@ object Things {
     /** Where the search is centred: a fix, a typed city resolved by the geocoder, or a declared city. */
     data class Area(val lat: Double, val lon: Double, val radiusKm: Int, val label: String) {
         /** The cache key: one per ~1 km cell and radius, so the same place reuses its stores. */
-        val key: String get() = String.format(Locale.ROOT, "%.2f,%.2f,%d", lat, lon, radiusKm)
+        val key: String get() = "${fixedDecimals(lat, 2)},${fixedDecimals(lon, 2)},$radiusKm"
 
         /**
          * The area as it leaves the phone: the centre rounded to ~1 km, so a coarse fix is never sent
          * finer than it is, and the radius held to the declared range.
          */
         fun coarse(minKm: Int, maxKm: Int): Area =
-            copy(lat = Math.round(lat * 100) / 100.0, lon = Math.round(lon * 100) / 100.0, radiusKm = radiusKm.coerceIn(minKm, maxKm))
+            copy(lat = roundHalfUp(lat * 100) / 100.0, lon = roundHalfUp(lon * 100) / 100.0, radiusKm = radiusKm.coerceIn(minKm, maxKm))
     }
 
     data class Store(
@@ -72,7 +71,7 @@ object Things {
 
     // ── declaration ──────────────────────────────────────────────────────────────────────────────
     fun config(o: JSONObject): Config {
-        fun cat(c: JSONObject) = Category(c.getString("id"), c.getString("label"), strings(c.getJSONArray("shops")), strings(c.optJSONArray("words")).map { it.lowercase(Locale.ROOT) })
+        fun cat(c: JSONObject) = Category(c.getString("id"), c.getString("label"), strings(c.getJSONArray("shops")), strings(c.optJSONArray("words")).map { it.lowercase() })
         val shelf = o.getJSONObject("shelf_prices")
         val backend = o.getJSONObject("price_service")
         return Config(
@@ -105,7 +104,7 @@ object Things {
 
     // ── what is being asked ──────────────────────────────────────────────────────────────────────
     /** The words of an item search, lowercase, letters and digits only. */
-    fun tokens(q: String): List<String> = q.lowercase(Locale.ROOT).split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }
+    fun tokens(q: String): List<String> = q.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }
 
     /**
      * The declared category whose words the item names, most letters matched first. A word matches a
@@ -126,9 +125,9 @@ object Things {
     private const val MIN_SUFFIX = 5
 
     fun haversineKm(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
-        val dLat = Math.toRadians(lat2 - lat1)
-        val dLon = Math.toRadians(lon2 - lon1)
-        val a = sin(dLat / 2).pow(2) + cos(Math.toRadians(lat1)) * cos(Math.toRadians(lat2)) * sin(dLon / 2).pow(2)
+        val dLat = radians(lat2 - lat1)
+        val dLon = radians(lon2 - lon1)
+        val a = sin(dLat / 2).pow(2) + cos(radians(lat1)) * cos(radians(lat2)) * sin(dLon / 2).pow(2)
         return 2 * 6371.0088 * asin(sqrt(a))
     }
 
@@ -136,7 +135,7 @@ object Things {
     /** The Overpass QL for every shop of the category's types within the area. */
     fun overpassQuery(area: Area, cat: Category, limit: Int): String {
         val shops = cat.shops.joinToString("|") { it.replace(Regex("[^a-z_]"), "") }
-        return String.format(Locale.ROOT, "[out:json][timeout:25];nwr[\"shop\"~\"^(%s)$\"](around:%d,%.5f,%.5f);out center %d;", shops, area.radiusKm * 1000, area.lat, area.lon, limit)
+        return "[out:json][timeout:25];nwr[\"shop\"~\"^(" + shops + ")$\"](around:${area.radiusKm * 1000},${fixedDecimals(area.lat, 5)},${fixedDecimals(area.lon, 5)});out center $limit;"
     }
 
     /** Overpass `elements[]` as stores nearest first; an element with no name, no place or outside the radius is dropped. */
@@ -187,10 +186,10 @@ object Things {
             if (perUnit != null && perUnit != "UNIT") return@mapNotNull null
             val product = p.optJSONObject("product")
             val name = product?.optStr("product_name") ?: p.optStr("product_name") ?: return@mapNotNull null
-            val hay = (name + " " + (product?.optStr("brands") ?: "")).lowercase(Locale.ROOT)
+            val hay = (name + " " + (product?.optStr("brands") ?: "")).lowercase()
             if (words.isEmpty() || !words.all { hay.contains(it) }) return@mapNotNull null
             val price = p.optNum("price") ?: return@mapNotNull null
-            val type = p.optStr("location_osm_type")?.lowercase(Locale.ROOT) ?: return@mapNotNull null
+            val type = p.optStr("location_osm_type")?.lowercase() ?: return@mapNotNull null
             val id = p.optNum("location_osm_id")?.toLong() ?: return@mapNotNull null
             val date = Parsers.isoDay(p.optStr("date"))
             if (date != null && now - date > maxAgeDays * 86_400_000L) return@mapNotNull null
@@ -219,7 +218,7 @@ object Things {
             adapters = (0 until (adapters?.length() ?: 0)).mapNotNull { adapters?.optJSONObject(it) }.map { a ->
                 Adapter(
                     a.getString("adapter"), a.optString("label"), a.optBoolean("enabled"),
-                    (a.optJSONArray("brands")?.let { b -> (0 until b.length()).map { b.getString(it).lowercase(Locale.ROOT) } } ?: emptyList()), a.optString("why"),
+                    (a.optJSONArray("brands")?.let { b -> (0 until b.length()).map { b.getString(it).lowercase() } } ?: emptyList()), a.optString("why"),
                 )
             },
         )
@@ -227,12 +226,12 @@ object Things {
 
     /** True when the store's brand (or, with no brand tag, its name) is one of the adapter's chains, as whole words. */
     fun chainOf(store: Store, adapter: Adapter): Boolean {
-        val who = (store.brand ?: store.name).lowercase(Locale.ROOT)
+        val who = (store.brand ?: store.name).lowercase()
         return adapter.brands.any { b -> Regex("(^|[^\\p{L}\\p{N}])" + Regex.escape(b) + "([^\\p{L}\\p{N}]|$)").containsMatchIn(who) }
     }
 
     /** The brands to ask the price service about: the distinct brand (or name) of the stores found. */
-    fun brandsOf(stores: List<Store>): List<String> = stores.map { (it.brand ?: it.name).lowercase(Locale.ROOT) }.distinct().sorted()
+    fun brandsOf(stores: List<Store>): List<String> = stores.map { (it.brand ?: it.name).lowercase() }.distinct().sorted()
 
     // ── the comparison ───────────────────────────────────────────────────────────────────────────
     /**

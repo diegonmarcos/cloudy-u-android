@@ -69,9 +69,11 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 APP="$(cd "$HERE/.." && pwd)"
 LIB="$(cd "$APP/../ab_cloud-libs-shared/libs/ai" && pwd)"
 K='app/src/main/java/com/diegonmarcos/cloudsearch'
-C='core/src/main/kotlin/com/diegonmarcos/cloudsearch/core'
+# #2353 the core is split: src/commonMain (compiled by the APK and for the browser), src/main (what only the JVM has), src/wasmJsMain.
+C='core/src/commonMain/kotlin/com/diegonmarcos/cloudsearch/core'
+M='core/src/main/kotlin/com/diegonmarcos/cloudsearch/core'
 for f in build.json app/src/main/AndroidManifest.xml core/pap/Lohnsteuer2026.xml core/tools/pap2kt.py \
-         "$C/tax/Lohnsteuer2026.kt" "$C/Listing.kt" "$C/Calculators.kt" "$C/Engine.kt" "$C/Market.kt" \
+         "$M/tax/Lohnsteuer2026.kt" "$C/Listing.kt" "$M/Calculators.kt" "$M/Engine.kt" "$C/Market.kt" \
          "$K/ui/SearchShell.kt" "$K/ui/IconCatalog.kt" "$K/data/Account.kt" "$K/debugapi/SearchDebugApi.kt"; do
     [ -f "$APP/$f" ] || { echo "ERROR missing source: $APP/$f — this tester is unrun, not passing"; exit 1; }
 done
@@ -95,7 +97,13 @@ def code(p):
                      if not re.match(r"\s*(\*|//|/\*)", l))
 
 kts = sorted(glob.glob(os.path.join(src, "**", "*.kt"), recursive=True))
-cks = sorted(glob.glob(os.path.join(core, "**", "*.kt"), recursive=True))
+common, browser = [os.path.join(app, "core", "src", s, "kotlin", "com", "diegonmarcos", "cloudsearch", "core") for s in ("commonMain", "wasmJsMain")]
+cks = sorted(p for d in (core, common, browser) for p in glob.glob(os.path.join(d, "**", "*.kt"), recursive=True))
+
+def cf(rel):
+    """A core file by name, in whichever of the two source sets holds it."""
+    p = os.path.join(common, rel)
+    return p if os.path.isfile(p) else os.path.join(core, rel)
 bj = json.load(open(os.path.join(app, "build.json"), encoding="utf-8"))
 S = bj["search"]
 
@@ -156,7 +164,7 @@ def branches(path, fn):
     t = code(path)
     m = re.search(r"fun %s\(.*?when \((\w+)\) \{(.*?)\n        else ->" % fn, t, re.S)
     return set(re.findall(r'^\s*"([\w-]+)" ->', m.group(2), re.M)) if m else set()
-parsers = branches(os.path.join(core, "Listing.kt"), "parse")
+parsers = branches(cf("Listing.kt"), "parse")
 used = {s["parser"] for s in S["sources"].values() if s.get("kind") == "api" and s.get("enabled") and s.get("parser")}
 if not parsers:
     bad.append("S4 Parsers.parse has no dispatch this tester can read")
@@ -170,7 +178,7 @@ for c in sorted(declared_calcs - calcs):
     bad.append("S4 calculator %s is declared but Calculators.run does not compute it" % c)
 for c in sorted(calcs - declared_calcs):
     bad.append("S4 Calculators.run computes %s, which no calculator declares — dead branch" % c)
-sparsers = branches(os.path.join(core, "Market.kt"), "parse")
+sparsers = branches(cf("Market.kt"), "parse")
 sused = {x["parser"] for k, x in S.get("series", {}).items() if not k.startswith("_")}
 if not sparsers:
     bad.append("S4 Series.parse has no dispatch this tester can read")
@@ -416,7 +424,7 @@ if not mine or not {"cgc-pub-mcp", "cgc-pvt-mcp"} == set(mine[0]["services"]):
 if "android:networkSecurityConfig=\"@xml/network_security_config\"" not in open(os.path.join(app, "app/src/main/AndroidManifest.xml"), encoding="utf-8").read():
     bad.append("S14 the manifest does not point at the generated network security config")
 for rel in ("core/Cgc.kt", "core/Endpoints.kt", "app/data/FleetCalls.kt", "app/ui/CgcPages.kt"):
-    path = os.path.join(core, rel[5:]) if rel.startswith("core/") else os.path.join(src, rel[4:])
+    path = cf(rel[5:]) if rel.startswith("core/") else os.path.join(src, rel[4:])
     t = code(path) if os.path.isfile(path) else ""
     if not t:
         bad.append("S14 %s is missing" % rel)
@@ -578,14 +586,14 @@ PY
     fi
 }
 J="$K"
-mutate pap-hand-edited "$C/tax/Lohnsteuer2026.kt" 's.replace("GFB = bd(12348)", "GFB = bd(12000)")' "S1 tax/Lohnsteuer2026.kt differs"
+mutate pap-hand-edited "$M/tax/Lohnsteuer2026.kt" 's.replace("GFB = bd(12348)", "GFB = bd(12000)")' "S1 tax/Lohnsteuer2026.kt differs"
 mutate pap-xml-changed core/pap/Lohnsteuer2026.xml 's.replace("BigDecimal.valueOf(20350)", "BigDecimal.valueOf(20000)")' "S1 tax/Lohnsteuer2026.kt differs"
 mutate subpage-undeclared build.json 's.replace("\"listing\",\n          \"analysis\",", "\"listing\",\n          \"analysiz\",")' "names subpage analysiz"
 mutate calc-icon-misspelt build.json 's.replace("\"icon\": \"wallet\"", "\"icon\": \"walet\"")' "S3 calculator max_rent icon"
 mutate chart-colour-missing app/src/main/res/values/colors.xml 's.replace("<color name=\"chart_jobs\">", "<color name=\"chart_job\">")' "S3 vertical jobs colour"
 mutate series-parser-missing "$C/Market.kt" 's.replace("\"jsonstat\" -> jsonStat(body)", "")' "S4 a series uses parser jsonstat"
 mutate dead-series-parser "$C/Market.kt" 's.replace("\"sdmx_json\" -> sdmxJson(body)", "\"sdmx_json\" -> sdmxJson(body)\n        \"csv\" -> sdmxJson(body)")' "S4 Series.parse has parser csv"
-mutate calc-missing "$C/Calculators.kt" 's.replace("\"max_rent\" -> Result(", "\"max_rentx\" -> Result(")' "S4 calculator max_rent is declared"
+mutate calc-missing "$M/Calculators.kt" 's.replace("\"max_rent\" -> Result(", "\"max_rentx\" -> Result(")' "S4 calculator max_rent is declared"
 mutate kind-without-page "$J/ui/SearchShell.kt" 's.replace("\"listing\" -> ListingPage(v)", "")' "S2 subpage kind listing is declared"
 mutate dead-page "$J/ui/SearchShell.kt" 's.replace("\"assistant\" -> AssistantPage(v)", "\"assistant\" -> AssistantPage(v)\n            \"atlas\" -> AssistantPage(v)")' "S2 SearchShell draws kind atlas"
 mutate icon-misspelt build.json 's.replace("\"icon\": \"globe\"", "\"icon\": \"globz\"")' "S3 vertical image icon"

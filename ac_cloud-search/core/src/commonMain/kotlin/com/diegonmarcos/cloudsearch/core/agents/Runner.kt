@@ -57,11 +57,11 @@ class DraftRunner(
             val got = try {
                 mail.messages(src.mailFrom, src.mailSubject, since, s.maxMails)
             } catch (e: Exception) {
-                audit.add(clock(), AuditEvent.MAIL_FAILED, "query", e.javaClass.simpleName + ": " + (e.message ?: ""))
-                return finish(runId, input, audit, started, RunRecord.FAILED, "Cloud Mail could not be read: ${e.message ?: e.javaClass.simpleName}", 0, 0, 0, emptyList(), 0)
+                audit.add(clock(), AuditEvent.MAIL_FAILED, "query", e::class.simpleName + ": " + (e.message ?: ""))
+                return finish(runId, input, audit, started, RunRecord.FAILED, "Cloud Mail could not be read: ${e.message ?: e::class.simpleName}", 0, 0, 0, emptyList(), 0)
             }
             audit.add(clock(), AuditEvent.MAIL_QUERY, "from=${src.mailFrom} subject=${src.mailSubject} since=$since", "messages=${got.size}")
-            for (h in got) headers.putIfAbsent(h.accountId + "/" + h.id, src to h)
+            for (h in got) headers.getOrPut(h.accountId + "/" + h.id) { src to h }
         }
 
         for ((src, h) in headers.values.take(s.maxMails)) {
@@ -87,7 +87,7 @@ class DraftRunner(
 
         val drafts = ArrayList<Draft>()
         for (l in todo) {
-            val page = try { pages.text(l.url, s.pageChars) } catch (e: Exception) { PageText(false, l.url, "", "", false, e.javaClass.simpleName) }
+            val page = try { pages.text(l.url, s.pageChars) } catch (e: Exception) { PageText(false, l.url, "", "", false, e::class.simpleName.orEmpty()) }
             if (page.ok) pagesRead++
             if (page.ok) audit.add(clock(), AuditEvent.PAGE_READ, l.url, "chars=${page.text.length} title=${page.title}")
             else { failures++; audit.add(clock(), AuditEvent.PAGE_FAILED, l.url, page.error) }
