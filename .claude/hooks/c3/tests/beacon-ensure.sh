@@ -20,19 +20,21 @@ ok() { n=$((n+1)); [ "$1" = 1 ] || { echo "FAIL beacon-ensure: $2"; fail=$((fail
 up() { local i=0; while [ $i -lt 60 ]; do [ -f "$W/cli" ] && kill -0 "$(cat "$W/st/loop.pid" 2>/dev/null)" 2>/dev/null && return 0; sleep 0.25; i=$((i+1)); done; return 1; }
 starts() { wc -l < "$W/starts" 2>/dev/null || echo 0; }
 ms() { echo $(( $(date +%s%N) / 1000000 )); }
+# fastest of 5 runs: the limit is on the script's own cost, one sample on a loaded runner measures the scheduler
+best() { local i t0 d m=999999; for i in 1 2 3 4 5; do t0=$(ms); "$@" </dev/null; d=$(($(ms)-t0)); [ $d -lt $m ] && m=$d; done; echo $m; }
 # 1 dead -> restarted (loop + CLI)
 "$B" ensure force </dev/null; rc=$?; ok $([ $rc = 0 ] && echo 1 || echo 0) "ensure exits 0"
 up; ok $([ $? = 0 ] && echo 1 || echo 0) "dead beacon not restarted by ensure"
 S1="$(starts)"; P1="$(cat "$W/st/loop.pid")"
 # 2 alive -> no-op and fast
-t0=$(ms); "$B" ensure force </dev/null; t1=$(ms)
+d=$(best "$B" ensure force)
 ok $([ "$(starts)" = "$S1" ] && [ "$(cat "$W/st/loop.pid")" = "$P1" ] && echo 1 || echo 0) "alive beacon was touched"
-ok $([ $((t1-t0)) -lt 50 ] && echo 1 || echo 0) "alive ensure took $((t1-t0)) ms (>= 50)"
+ok $([ $d -lt 50 ] && echo 1 || echo 0) "alive ensure took $d ms (>= 50)"
 # 3 throttle: kill the loop; a non-forced ensure inside the window must not restart it, after the window it must
 kill "$P1"; sleep 0.3; rm -f "$W/cli"
 "$B" ensure </dev/null; sleep 1
 ok $([ ! -f "$W/cli" ] && echo 1 || echo 0) "throttle ignored: restarted inside 60 s"
-t0=$(ms); "$B" ensure </dev/null; t1=$(ms); ok $([ $((t1-t0)) -lt 50 ] && echo 1 || echo 0) "throttled ensure took $((t1-t0)) ms"
+d=$(best "$B" ensure); ok $([ $d -lt 50 ] && echo 1 || echo 0) "throttled ensure took $d ms (>= 50)"
 echo 1 > "$W/st/ensure.stamp"; "$B" ensure </dev/null; up
 ok $([ $? = 0 ] && echo 1 || echo 0) "expired throttle did not restart"
 # 4 stale pidfile pointing at an unrelated live process (pid reuse after a container restart)

@@ -28,16 +28,18 @@ on:
     branches: [main]
     workflows:
       - "Ship → C3-Morpheus APK (build + push to GHCR via ORAS + attach to GH Release)"
-      - "Ship → C3-Watchdog APK (build + push to GHCR via ORAS + attach to GH Release)"
       - "Ship → C3-WatchTower APK (build + push to GHCR via ORAS + attach to GH Release)"
-      - "Ship → cloud-drive web (Kotlin/Wasm build + attach to GH Release + portal refresh)"
+      - "Ship → C3-Watchdog APK (build + push to GHCR via ORAS + attach to GH Release)"
+      - "Ship → Capital-Stack-FinTerminal APK (build + push to GHCR via ORAS + attach to GH Release)"
+      - "Ship → Cloud Calc APK (build + push to GHCR via ORAS + attach to GH Release)"
       - "Ship → Cloud Shopping APK (build + push to GHCR via ORAS + attach to GH Release)"
-      - "Ship → cloud-superapp web (Kotlin/Wasm build + attach to GH Release + portal refresh)"
       - "Ship → Cloud Vault APK (build + push to GHCR via ORAS + attach to GH Release)"
-      - "Ship → cloud-wiki web (Kotlin/Wasm build + attach to GH Release + portal refresh)"
       - "Ship → Hardtech-BioMed APK (build + push to GHCR via ORAS + attach to GH Release)"
-      - "Ship → the web build of an app whose UI is already web (#2352)"
+      - "Ship → cloud-drive web (Kotlin/Wasm build + attach to GH Release + portal refresh)"
+      - "Ship → cloud-superapp web (Kotlin/Wasm build + attach to GH Release + portal refresh)"
+      - "Ship → cloud-wiki web (Kotlin/Wasm build + attach to GH Release + portal refresh)"
       - "Ship → the default web build of every app without its own wasm (#2275), and the compile errors of each"
+      - "Ship → the web build of an app whose UI is already web (#2352)"
 
 permissions:
   contents: read

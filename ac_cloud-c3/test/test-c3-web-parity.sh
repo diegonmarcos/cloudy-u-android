@@ -30,7 +30,7 @@ for s in ui["sections"]:
                 if p.get("pages"): yield from kinds(p["pages"])
                 else: yield p["id"], p.get("kind", "")
         for i, k in kinds(s.get("pages", [])):
-            if (s["id"] == "containers" and i.endswith("_table")) or (s["id"] == "projects" and '"%s" -> ' % k in main and k in ("repos", "project_table", "svc_table")):
+            if (s["id"] == "projects" and k == "link" and "LinkPageScreen(" in main) or (s["id"] == "containers" and i.endswith("_table")) or (s["id"] == "projects" and '"%s" -> ' % k in main and k in ("repos", "project_table", "svc_table")):
                 tables.add(i)
     alone = [i for i in ids if i in single or i in tables]
     tot += n; ok = s["id"] in rendered; done += n if ok else len(alone)

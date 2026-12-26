@@ -43,7 +43,7 @@ case "$command" in
     # ── CONFIG ──
     config)            sh "$SCRIPTS/cloud-android-ship-repo-config-gen.sh" ;;
     # #2378 the Setup C3 > AGI folder is generated from Cloud C3's nav declaration, then the workflows
-    workflow)          python3 "$SCRIPTS/cloud-android-c3-agi-folder.py" write && sh "$SCRIPTS/cloud-android-ship-repo-workflow-gen.sh" ;;
+    workflow)          python3 "$SCRIPTS/cloud-android-c3-agi-folder.py" write && bash "$SCRIPTS/test/webapps-wasm-trigger.test.sh" --write && sh "$SCRIPTS/cloud-android-ship-repo-workflow-gen.sh" ;;
     # The ONE derived artefact whose inputs are every app's test directory
     # rather than 1_cicd/src, so the commit that adds a tester is the commit
     # that must refresh it. `workflow` refreshes it too, but it purges and
