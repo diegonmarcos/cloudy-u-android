@@ -7,8 +7,11 @@ cloud-android-ship-reconcile -- #2304: ship the apps whose published APK misses 
 STALE, per app, mirrors the publish gate so a dispatch never meets a gate that skips: the release's <asset>.source sidecar
 names the identity (line 1) and the commit (line 2) the bytes were built from. An app is stale when the identity at HEAD
 differs, a file changed since that commit is BOTH watched by its ship workflow and hashed by the gate, and the lib usage
-decision (#2181) does not say skip. A stale app is dispatched unless a run is already active (busy), a run containing the
-change failed (failed: a re-run of the same source fails again) or a dispatched run already succeeded (attempted).
+decision (#2181) does not say skip. A stale app is dispatched unless a run is already active (busy) or its VERDICT run says
+otherwise. VERDICT RUN: the newest run containing the change, not counting a cancelled run, a green push run (a held wave is
+green and shipped nothing) or a dispatch with publishing turned off (red by construction). Red = failed (a re-run of the
+same source fails again); a green repository_dispatch = attempted; a green manual dispatch publishes but never stamps, so
+the app is dispatched.
 
 WAVES: a push that would start more app ships than the budget (fanout-budget.json) starts none of them (`hold`, the `wave`
 job of every app ship); `apps` queues every stale app and dispatches one wave, waits for it to be green, then the next. The
@@ -33,6 +36,7 @@ import cloud_android_ci_fanout as fan  # noqa: E402
 VERIFY_DATA = "1_cicd/src/data/verify-rerun.json"
 BUDGET_DATA = "1_cicd/src/data/fanout-budget.json"
 RED = ("failure", "timed_out", "startup_failure")
+OFF = "Dispatched with publishing turned off"  # the annotation title of cloud-android-publish-guard.sh
 CALL = re.compile(r'publish-gate\.sh check "?\$\{?WORK_DIR\}?"?(?![^\n]*--asset)')
 EVENT = re.compile(r"^    types: \[(fleet-refresh-[^\]]+)\]$", re.M)
 
@@ -96,14 +100,26 @@ def stale(root, app, patterns, sidecars, identity, paths, decide):
     return ("stale", worst) if worst else ("current", None)
 
 
-def verdict(runs, contains):
-    """What to do about a stale app, from its ship workflow's runs on main; contains(sha) = that head holds the change."""
+def judged(runs, contains, off):
+    """The verdict run (module doc) or None; contains(sha) = that head holds the change, off(id) = publishing was off."""
+    for r in sorted(runs, key=lambda r: r["id"], reverse=True):
+        if not contains(r["head_sha"]):
+            continue
+        if r["conclusion"] == "success" and r["event"] != "push":
+            return r
+        if r["conclusion"] in RED and not (r["event"] == "workflow_dispatch" and off(r["id"])):
+            return r
+    return None
+
+
+def verdict(runs, contains, off=lambda run_id: False):
+    """What to do about a stale app, from its ship workflow's runs on main."""
     if any(r["status"] != "completed" for r in runs):
         return "busy"
-    covering = [r for r in runs if contains(r["head_sha"])]
-    if any(r["conclusion"] in RED for r in covering):
+    run = judged(runs, contains, off)
+    if run and run["conclusion"] in RED:
         return "failed"
-    if any(r["conclusion"] == "success" and r["event"] == "repository_dispatch" for r in covering):
+    if run and run["event"] == "repository_dispatch":
         return "attempted"
     return "dispatch"
 
@@ -153,6 +169,17 @@ def notes_of(repo, run_id):
     return out
 
 
+def publishing_off(repo, run_id):
+    """Did this dispatch turn publishing off? An unreadable answer is no: the run stays a red verdict."""
+    body = api(f"repos/{repo}/actions/runs/{run_id}/jobs?per_page=100")
+    for job in json.loads(body)["jobs"] if body else []:
+        if job["conclusion"] == "failure":
+            notes = api(f"repos/{repo}/check-runs/{job['id']}/annotations")
+            if any(n.get("title") == OFF for n in json.loads(notes or "[]")):
+                return True
+    return False
+
+
 def report(rows):
     text = "\n".join(rows)
     print(text)
@@ -189,7 +216,7 @@ def survey(root, repo):
             if runs is None:
                 state, bad = "unread", bad + 1
             else:
-                state = verdict(runs, lambda sha: ancestor(root, latest, sha))
+                state = verdict(runs, lambda sha: ancestor(root, latest, sha), lambda i: publishing_off(repo, i))
         rows.append((app, wf, event, state, latest))
     return rows, bad
 
@@ -255,18 +282,17 @@ def ship_wave(repo, wave, limit=5400, step=60):
     return done
 
 
-def raise_once(repo, failed, rows):
+def raise_once(root, repo, failed, rows):
     """ONE error per failing run, however many passes see the halted queue: a commit status on its head marks it raised."""
     queued = sorted(r[0] for r in rows if r[3] in ("dispatch", "busy"))
     fresh, where = [], []
     for app, wf, _, state, latest in rows:
         if app not in failed:
             continue
-        red = [x for x in runs_of(repo, wf) or [] if x["conclusion"] in RED]
-        if not red:
+        run = judged(runs_of(repo, wf) or [], lambda sha: ancestor(root, latest, sha), lambda i: publishing_off(repo, i))
+        if not run or run["conclusion"] not in RED:
             fresh.append(app)
             continue
-        run = max(red, key=lambda x: x["id"])
         context = f"ship-wave/halt/{run['id']}"
         old = api(f"repos/{repo}/commits/{run['head_sha']}/statuses?per_page=100")
         if old is not None and any(s["context"] == context for s in json.loads(old)):
@@ -302,7 +328,7 @@ def reconcile_apps(root, repo, size, dry):
     waves, failed = drive(look, lambda wave: ship_wave(repo, wave), size, lambda: time.sleep(60))
     report([f"wave {i + 1}: {' '.join(w)}" for i, w in enumerate(waves)] + [f"-- {len(waves)} wave(s) of at most {size} --"])
     if failed:
-        return raise_once(repo, failed, state["rows"])
+        return raise_once(root, repo, failed, state["rows"])
     return 1 if state["bad"] else 0
 
 
