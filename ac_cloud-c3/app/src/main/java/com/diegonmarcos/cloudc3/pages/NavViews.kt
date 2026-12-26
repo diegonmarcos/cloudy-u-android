@@ -1,11 +1,7 @@
 package com.diegonmarcos.cloudc3.pages
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -13,7 +9,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import android.os.Bundle
 import androidx.fragment.app.Fragment
 import com.diegonmarcos.cloudc3.Declarations
@@ -24,7 +19,6 @@ import com.diegonmarcos.superapp.bottomnav.NavPage
 import com.diegonmarcos.superapp.navbartop2.NavBarTopSecondRow
 import com.diegonmarcos.superapp.uikit.KitComposeFragment
 import com.diegonmarcos.superapp.uikit.KitPalette
-import com.diegonmarcos.superapp.uikit.LocalKitPalette
 
 /** The in-page sections of one merged page (Ops Network: Mesh WG WS CF1 and Security): a strip over real pages, each hosted as a child. */
 class SubTabsFragment : KitComposeFragment() {
@@ -68,14 +62,7 @@ class LinkPageFragment : KitComposeFragment() {
     @Composable
     override fun Content() {
         val target = remember { arguments?.getString(ARG_TARGET).orEmpty() }
-        val p = LocalKitPalette.current
-        Text(
-            "Open ${target.removePrefix("page:").replace('/', ' ')}  >",
-            color = p.accent,
-            modifier = Modifier.fillMaxWidth()
-                .clickable(enabled = target.isNotBlank()) { (activity as? C3StackFragment.TargetListener)?.onTargetClicked(target) }
-                .padding(16.dp),
-        )
+        LinkPageScreen(target) { (activity as? C3StackFragment.TargetListener)?.onTargetClicked(it) }
     }
 
     companion object {
