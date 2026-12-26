@@ -39,7 +39,8 @@ command -v node >/dev/null 2>&1 || { echo "ERROR node required (the library is r
 
 # The files a copy needs for the checks (relative to the app).
 J='app/src/main/java/com/diegonmarcos/cloudcalc'
-FILES="build.json NOTICE.md app/build.gradle app/src/main/res/xml/file_paths.xml app/src/main/res/values/strings.xml test/test-plots.mjs $J/Latex.kt $J/LatexPlot.kt $J/PlotExpr.kt $J/ui/ModeScreens.kt $J/ui/LatexScreens.kt $J/ui/CalcState.kt $J/ui/IconCatalog.kt"
+CM='app/src/commonMain/kotlin/com/diegonmarcos/cloudcalc'   # #2350 the files the APK and Kotlin/Wasm both compile
+FILES="build.json NOTICE.md app/build.gradle app/src/main/res/xml/file_paths.xml app/src/main/res/values/strings.xml test/test-plots.mjs $J/Latex.kt $J/LatexPlot.kt $CM/PlotExpr.kt $J/ui/ModeScreens.kt $J/ui/LatexScreens.kt $J/ui/CalcState.kt $J/ui/IconCatalog.kt"
 
 # check <app-copy> <licences.json copy>: prints one FAIL line per broken property.
 CHECK="$(mktemp)"
@@ -237,7 +238,8 @@ if "cfg.graph.viewer" not in ls:
 if not re.search(r"own code, no third-party\s+library", notice):
     bad.append("T9 NOTICE.md does not say the plots are own code with no third-party library")
 for f in ("PlotExpr.kt", "LatexPlot.kt"):
-    code = re.sub(r"//.*", "", read(os.path.join(J, f)))
+    d = os.path.join(app, "app/src/commonMain/kotlin/com/diegonmarcos/cloudcalc") if f == "PlotExpr.kt" else J
+    code = re.sub(r"//.*", "", read(os.path.join(d, f)))
     if re.search(r"https?://|java\.net\.|URL\(|Class\.forName|ScriptEngine|\.invoke\(", code):
         bad.append("T9 %s spells an address, reflection or a script engine" % f)
 
@@ -342,7 +344,7 @@ mutate plot-online "$L/plot/graph.html" 's.replace("<script src=\"graph.js\"></s
 mutate plot-uses-eval "$L/plot/expr.js" 's + "\nvar leak = eval(\"1\");"' "T9 plot asset expr.js reaches for eval"
 mutate plot-view-online "$J/ui/LatexScreens.kt" 's.replace("blockNetworkLoads = true", "blockNetworkLoads = false", 1)' "T9 LatexScreens.kt must block network loads in BOTH WebViews"
 mutate plots-not-own-code NOTICE.md 's.replace("own code, no third-party\nlibrary", "built on a library")' "T9 NOTICE.md does not say the plots are own code"
-mutate kotlin-parser-reflects "$J/PlotExpr.kt" 's + "\nprivate val k = Class.forName(\"x\")\n"' "T9 PlotExpr.kt spells an address, reflection"
+mutate kotlin-parser-reflects "$CM/PlotExpr.kt" 's + "\nprivate val k = Class.forName(\"x\")\n"' "T9 PlotExpr.kt spells an address, reflection"
 mutate parser-takes-any-identifier "$L/plot/expr.js" 's.replace("throw new ExprError(\"unknown identifier \" + name);", "return function () { return 0; };")' "test-plots.mjs failed"
 mutate viewer-loses-probe "$L/plot/graph.js" 's.replace("report(\"probe\", \"2d\", text);", "")' "test-plots.mjs failed"
 mutate sampler-breaks "$L/plot/model.js" 's.replace("var xs = lin(xr[0], xr[1], n)", "var xs = lin(xr[0], NaN, n)").replace("xs = lin(xr[0], xr[1], n);", "xs = lin(xr[0], NaN, n);")' "T10 gen-formulas.mjs --plots failed"
