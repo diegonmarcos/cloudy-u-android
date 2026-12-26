@@ -53,7 +53,8 @@ def sources(*dirs):
                 if f.endswith((".kt", ".java")): yield os.path.join(dp, f)
 bj = json.loads(read(os.path.join(app, "build.json")))
 kt = os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudtoolssmallllms")
-main = list(sources("app/src/main", "tools-core/src/main", "tools-core/src/commonMain", "tools-core/src/wasmJsMain"))
+shared_kt = os.path.join(app, "app/src/commonMain/kotlin/com/diegonmarcos/cloudtoolssmallllms")   # #2353 the screens the web page draws too
+main = list(sources("app/src/main", "app/src/commonMain", "tools-core/src/main", "tools-core/src/commonMain", "tools-core/src/wasmJsMain"))
 
 # A1
 cat = code(os.path.join(kt, "ui/IconCatalog.kt"))
@@ -126,7 +127,7 @@ for dp, dn, fn in os.walk(app):
 
 # A7
 sections = {s["id"] for s in bj["ui"]["sections"]}
-for f in sources("app/src/main"):
+for f in sources("app/src/main", "app/src/commonMain"):
     for lit in re.findall(r'section\s*=\s*"([a-z_-]+)"', code(f)) + re.findall(r'^\s*"([a-z_-]+)"\s*->\s*\w+Page\(', code(f), re.M):
         if lit not in sections: bad.append("A7 %s names section %r, which build.json does not declare" % (os.path.relpath(f, app), lit))
 
@@ -215,7 +216,7 @@ for need in ("it.install(", "it.uninstall(", "it.load(", "it.unload(", "store_fi
 if re.search(r"getSharedPreferences|mutableStateOf\(\s*listOf", store): bad.append("A9 StorePage keeps model state of its own: it must come from the runtimes")
 if bj["ui"]["bottom_nav"] != ["models", "mls", "apps", "store", "sensors"]: bad.append("A9 bottom_nav is %r" % bj["ui"]["bottom_nav"])
 if "costs" in {s["id"] for s in bj["ui"]["sections"]}: bad.append("A9 a Costs section is still declared")
-for f in sources("app/src/main", "tools-core/src/main", "tools-core/src/commonMain", "tools-core/src/wasmJsMain"):
+for f in sources("app/src/main", "app/src/commonMain", "tools-core/src/main", "tools-core/src/commonMain", "tools-core/src/wasmJsMain"):
     if re.search(r"CostsPage|SECTION_COSTS|Ledger\b|saveLedger", code(f)): bad.append("A9 %s still names the Costs page or its ledger" % os.path.relpath(f, app))
 if os.path.exists(os.path.join(kt, "ui/CostsPage.kt")): bad.append("A9 ui/CostsPage.kt still exists")
 if "libs:ui-kit" not in bj["modules"] or "project(':libs:ui-kit')" not in code(os.path.join(app, "app/build." + "gradle")): bad.append("A9 libs:ui-kit (KitStoreRow) is not linked")
@@ -228,7 +229,7 @@ for need in ("appRamQ4(", "appDiskFp16(", "appModels(", "phoneCapable(", "AppsLi
 for need in ("OutlinedTextField(", "model.runApp(", "stepStatus(", "app_info_show", "APP_RESULT"):
     if need not in apg: bad.append("A9 the app page lacks %s (own UI: input, run, per-step status, result, collapsible header)" % need)
 if len(re.findall(r"app_totals, gb\(data\.appRamQ4\(a\)\), gb\(data\.appDiskFp16\(a\)\)", apg)) < 1 or len(re.findall(r"totalsCompact\(data, a\)", apg)) < 2: bad.append("A9 the grid, the list and the detail do not all show the computed totals")
-pages = code(os.path.join(kt, "ui/ModelsPages.kt"))
+pages = code(os.path.join(shared_kt, "ui/ModelsPages.kt"))
 for v in ("TABLE", "GRID", "DETAIL", "MACRO"):
     if not re.search(r"ModelsView\.%s\s*->\s*Models%s\(" % (v, v.title()), pages): bad.append("A9 the %s view is not drawn" % v)
 if "AiChatPage(" not in shell or re.search(r"\b(BasicTextField|OutlinedTextField)\b", shell): bad.append("A9 the AI page is not libs:ai's alone")
@@ -263,7 +264,7 @@ for need in ("fun runApp(", "private fun place(", "status = \"running\"", "call(
 for need in ("fun chooseBackend(", "OPENROUTER -> if (cloud) OPENROUTER else null", "if (loaded) LOCAL", "LocalChatBackend("):
     if need not in tm: bad.append("A9 ToolsModel lacks %s" % need)
 if "BACKEND_LOCAL" not in shell or "BACKEND_OPENROUTER" not in shell or "header = {" not in shell: bad.append("A9 the AI page has no OpenRouter | Local toggle in its header")
-mls = code(os.path.join(kt, "ui/MlsPage.kt"))
+mls = code(os.path.join(shared_kt, "ui/MlsPage.kt"))
 for need in ("KitStoreRowLine", "KitStoreName(", "KitStoreCaption(", "KitStoreDot(", "group.libs", "group.blurb"):
     if need not in mls: bad.append("A9 MlsPage lacks %s (the Cloud Store's dense row over the derived groups)" % need)
 if re.search(r"\d\s*\.\s*sp\b", mls + apg): bad.append("A9 MlsPage / AppsPage hold an sp literal: the type ramp is KitStoreRow's")
@@ -331,6 +332,7 @@ mutate() {   # mutate <name> <python statement on M (scratch module dir)>
 import re, sys
 M = sys.argv[1]
 K = M + "/app/src/main/java/com/diegonmarcos/cloudtoolssmallllms"
+C = M + "/app/src/commonMain/kotlin/com/diegonmarcos/cloudtoolssmallllms"
 def sub(p, a, b):
     s = open(p).read(); assert a in s, (p, a); open(p, "w").write(s.replace(a, b, 1))
 $2
@@ -359,7 +361,7 @@ mutate "app page loses its input" 'sub(K + "/ui/AppsPage.kt", "OutlinedTextField
 mutate "app loses its category" 'sub(M + "/../data/fleet/app/com.diegonmarcos.cloudtoolssmallllms/tools-models.json", "\"category\": \"search\"", "\"category\": \"nowhere\"")'
 mutate "apps list page dropped" 'sub(M + "/build.json", "\"id\": \"apps_list\"", "\"id\": \"apps_listz\"")'
 mutate "shell loses the apps page" 'sub(K + "/ui/ToolsShell.kt", "AppsPage(model, pageId ?: Decl.PAGE_APPS_GRID)", "Unit")'
-mutate "macro view undrawn" 'sub(K + "/ui/ModelsPages.kt", "ModelsView.MACRO -> ModelsMacro", "ModelsView.MACRO -> ModelsGrid")'
+mutate "macro view undrawn" 'sub(C + "/ui/ModelsPages.kt", "ModelsView.MACRO -> ModelsMacro", "ModelsView.MACRO -> ModelsGrid")'
 mutate "openrouter id not sent" 'sub(K + "/ui/ToolsModel.kt", "row?.wireId ?: req.model", "req.model")'
 mutate "engine loses unload" 'sub(K + "/data/ModelRuntime.kt", "    fun unload(loaded: LoadedModel): String?\n", "")'
 mutate "store keeps its own state" 'sub(K + "/ui/StorePage.kt", "val data = model.models", "val data = model.models; val own = context.getSharedPreferences(\"x\", 0)")'

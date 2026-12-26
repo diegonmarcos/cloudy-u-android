@@ -20,6 +20,12 @@
     "PACA_URL": {"from": "build_json", "path": "surfaces.paca_url", "encode": "string"},
     "PACA_DIRECT": {"from": "build_json", "path": "surfaces.paca_direct", "encode": "string"},
     "AUTH_HOST": {"from": "fleet_endpoint", "service": "authelia", "field": "public_domain"},
-    "SUPERAPP_PACKAGE": {"from": "build_json", "path": "surfaces.superapp_package", "encode": "string"}
+    "SUPERAPP_PACKAGE": {"from": "build_json", "path": "surfaces.superapp_package", "encode": "string"},
+    "AI_GATEWAY_URL": {"from": "constant", "value": ""},
+    "FLEET_OLLAMA_URL": {"from": "constant", "value": ""},
+    "EMBED_API_URL": {"from": "constant", "value": ""},
+    "ML_ROUTING_URL": {"from": "constant", "value": ""},
+    "TOOLS_CONFIG_B64": {"from": "build_json", "path": "tools", "encode": "json_b64"},
+    "UI_ML_PAGES_B64": {"from": "build_json", "path": "ui.ml_pages", "encode": "json_b64"}
   }
 }
