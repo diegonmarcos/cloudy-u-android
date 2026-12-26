@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import com.diegonmarcos.cloudtoolssmallllms.R
 import com.diegonmarcos.cloudtoolssmallllms.data.ModelRow
 import com.diegonmarcos.cloudtoolssmallllms.data.ModelsData
+import com.diegonmarcos.fleet.platform.FleetFmt
 import com.diegonmarcos.superapp.uiicons.UiIcons
 
 /** The four views of the Models section, picked by the view switcher. */
@@ -51,7 +52,7 @@ enum class ModelsView(val icon: String, val label: Int, val tag: String) {
     MACRO("account_tree", R.string.view_macro, "macro"),
 }
 
-private fun gb(v: Double): String = java.lang.String.format(java.util.Locale.US, "%.1f", v)
+private fun gb(v: Double): String = FleetFmt.fixed(v, 1)
 
 /** The line every view starts with: the count and the ~20% overhead assumption of the RAM figures. */
 @Composable
