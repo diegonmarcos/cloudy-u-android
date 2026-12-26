@@ -178,7 +178,7 @@ fun BioViewer(
     LaunchedEffect(path) {
         controller.shown = false
         file = runCatching { engine.fetchModel(platformDataUrl(BuildConfig.MODELS_BASE), path, sha256) }
-            .onFailure { state = ViewState.Failed(it.message ?: it.javaClass.simpleName) }.getOrNull()
+            .onFailure { state = ViewState.Failed(it.message ?: it::class.simpleName.orEmpty()) }.getOrNull()
         if (file != null) state = ViewState.Loading
     }
     LaunchedEffect(ready, file) {
