@@ -3,9 +3,9 @@ name: "WebApps sync — a SuperApp declaration change regenerates the WebApps na
 # Cloud WebApps (cloudy-h-webapps-mob, published on Pages) draws its nav and entries from generated data that reads this repo's
 # main (aa_cloud-superapp/build.json ui, the nav data). Its regenerate step used to run only by hand, so a nav change on main
 # (e.g. #2209) stayed invisible there. Two jobs:
-#   refresh  on every push that touches the SuperApp declaration: dispatches mob's regenerate.yml, which regenerates the data and
-#            then dispatches its bump-pages (the Pages publish). Same cross-repo credential the wasm ships use
-#            (PORTAL_DISPATCH_TOKEN); there is no new secret. No token, or a token that cannot reach mob, is a warning here
+#   refresh  on every push that touches the SuperApp declaration, and after every web-build publish (workflow_run): dispatches mob's
+#            regenerate.yml, which regenerates the data and publishes it (test.yml, bump-pages, the Pages mirror). Cross-repo
+#            credential: GH_TOKEN_REPO (#2302). No token, or a token that cannot reach mob, is a warning here
 #            (the guard job below is what goes red when the nav stays stale).
 #   guard    every 30 minutes: the last commit on main that touched the declaration must be followed by a successful mob
 #            regenerate run and then a successful Pages deploy (diegonmarcos.github.io ship.yml) within the grace window
@@ -21,6 +21,23 @@ on:
   schedule:
     - cron: "7,37 * * * *"
   workflow_dispatch: {}
+  # #2441 a published web build reaches the live WebApps pages within the hour: mob's regenerate is dispatched when a workflow that
+  # publishes a <slug>.wasm.zip ends (GitHub runs mob's own schedule hours apart). The list is held by webapps-wasm-trigger.test.sh.
+  workflow_run:
+    types: [completed]
+    branches: [main]
+    workflows:
+      - "Ship → C3-Morpheus APK (build + push to GHCR via ORAS + attach to GH Release)"
+      - "Ship → C3-Watchdog APK (build + push to GHCR via ORAS + attach to GH Release)"
+      - "Ship → C3-WatchTower APK (build + push to GHCR via ORAS + attach to GH Release)"
+      - "Ship → cloud-drive web (Kotlin/Wasm build + attach to GH Release + portal refresh)"
+      - "Ship → Cloud Shopping APK (build + push to GHCR via ORAS + attach to GH Release)"
+      - "Ship → cloud-superapp web (Kotlin/Wasm build + attach to GH Release + portal refresh)"
+      - "Ship → Cloud Vault APK (build + push to GHCR via ORAS + attach to GH Release)"
+      - "Ship → cloud-wiki web (Kotlin/Wasm build + attach to GH Release + portal refresh)"
+      - "Ship → Hardtech-BioMed APK (build + push to GHCR via ORAS + attach to GH Release)"
+      - "Ship → the web build of an app whose UI is already web (#2352)"
+      - "Ship → the default web build of every app without its own wasm (#2275), and the compile errors of each"
 
 permissions:
   contents: read
@@ -36,21 +53,25 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - uses: actions/checkout@v4
+      - name: Every workflow that publishes a web build is in the trigger list (+ mutant)
+        if: github.event_name != 'workflow_run'
+        run: bash 1_cicd/src/scripts/test/webapps-wasm-trigger.test.sh
       - name: Dispatch regenerate.yml in cloudy-h-webapps-mob
         env:
-          PORTAL_DISPATCH_TOKEN: ${{ secrets.PORTAL_DISPATCH_TOKEN }}
+          GH_TOKEN_REPO: ${{ secrets.GH_TOKEN_REPO }}
         run: |
           set -eu
-          [ -n "$PORTAL_DISPATCH_TOKEN" ] || { echo "::warning::PORTAL_DISPATCH_TOKEN is not set in this repo: the WebApps nav cannot be refreshed from here; the guard job goes red when it is stale"; exit 0; }
+          [ -n "$GH_TOKEN_REPO" ] || { echo "::warning::GH_TOKEN_REPO is not set in this repo: the WebApps nav cannot be refreshed from here; the guard job goes red when it is stale"; exit 0; }
           code="$(curl -sS -o /dev/null -w '%{http_code}' -X POST \
-            -H "Authorization: Bearer $PORTAL_DISPATCH_TOKEN" -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer $GH_TOKEN_REPO" -H "Accept: application/vnd.github+json" \
             https://api.github.com/repos/diegonmarcos/cloudy-h-webapps-mob/actions/workflows/regenerate.yml/dispatches \
             -d '{"ref":"main"}')"
           [ "$code" = 204 ] || { echo "::warning::regenerate.yml dispatch answered HTTP $code (the credential cannot reach cloudy-h-webapps-mob); the guard job goes red when the nav is stale"; exit 0; }
           echo "regenerate dispatched for ${GITHUB_SHA}"
 
   guard:
-    if: github.event_name != 'push'
+    if: github.event_name != 'push' && github.event_name != 'workflow_run'
     name: "WebApps nav is not older than SuperApp main"
     runs-on: ubuntu-latest
     timeout-minutes: 5
