@@ -3613,7 +3613,7 @@
      "children": [
       {
        "id": "stores_deployments",
-       "label": "Deploys",
+       "label": "Declared",
        "api": [
         "/stores",
         "/stores/*",
@@ -3627,7 +3627,7 @@
       },
       {
        "id": "stores_drift",
-       "label": "Drift",
+       "label": "Deployed",
        "api": [],
        "mcp": []
       }

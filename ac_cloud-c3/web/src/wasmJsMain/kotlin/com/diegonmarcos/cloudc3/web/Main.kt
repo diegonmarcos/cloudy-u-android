@@ -21,6 +21,13 @@ import com.diegonmarcos.cloudc3.C3Nav
 import com.diegonmarcos.cloudc3.Declarations
 import com.diegonmarcos.cloudc3.NavHierarchy
 import com.diegonmarcos.cloudc3.cloud.WasmFleetLive
+import com.diegonmarcos.cloudc3.cloud.C3Clock
+import com.diegonmarcos.cloudc3.pages.DeploysHost
+import com.diegonmarcos.cloudc3.pages.DeploysModel
+import com.diegonmarcos.cloudc3.pages.DeploysPage
+import com.diegonmarcos.cloudc3.pages.DeploysPlatform
+import com.diegonmarcos.cloudc3.pages.FleetLive
+import com.diegonmarcos.cloudc3.pages.StoresBoard
 import com.diegonmarcos.cloudc3.pages.C3NestedRows
 import com.diegonmarcos.cloudc3.pages.C3PageState
 import com.diegonmarcos.cloudc3.pages.C3PagedRows
@@ -52,6 +59,7 @@ import com.diegonmarcos.superapp.themebg.themeBackground
 import com.diegonmarcos.superapp.uikit.KitEmptyState
 import com.diegonmarcos.superapp.uikit.KitPalette
 import kotlinx.browser.document
+import kotlinx.browser.window
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -154,6 +162,7 @@ private val RENDERED_PAGES = setOf(
     "topo_net_all", "topo_rt_all", "topo_infra_all", "topo_proj_all", "topo_host_all", "topo_svc_all", "topo_psvc_all",
     "topo_infra_service", "topo_infra_infrastructure", "topo_infra_orchestration", "topo_infra_flow", "topo_svc_mail_map",
     "obs_logs", "plugins", "general", "perms", "about",
+    "stores_deployments", "stores_drift",   // #2459 Declared and Deployed
 )
 
 /** The declared page: the screen the app draws where it is in commonMain, otherwise the reason it is not here. */
@@ -179,6 +188,8 @@ private fun SinglePage(pageId: String, onOpen: (String) -> Unit) {
         "topo_svc_mail_map" -> OpsMapPage("mail", WasmFleetLive)
         "plugins" -> OpsMapPage("hier_plugins", WasmFleetLive)
         "obs_logs" -> OpsLogsPage(WasmFleetLive)
+        "stores_deployments" -> DeploysWeb(DeploysModel.Page.DECLARED)
+        "stores_drift" -> DeploysWeb(DeploysModel.Page.DEPLOYED)
         "general", "perms", "about" -> FleetConfigsPageBody(pageId, onAppConfigs = { onOpen("build") })
         "prj-table" -> InfraPage(InfraSections.PROJECTS)   // #2250 the table moved from Infra to Projects > Docs > Table
         "mail_tables" -> MailStackPage("tables", WasmFleetLive)
@@ -190,6 +201,36 @@ private fun SinglePage(pageId: String, onOpen: (String) -> Unit) {
             NetTlsScreen(decl, pub, priv, emptyMap(), emptyMap(), running = false, onRun = {}, notOnWeb = "a browser cannot read a server's TLS certificate; the days left are probed by the Android app")
         }
     }
+}
+
+@JsFun("(name, mime, text) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: mime })); a.download = name; a.click(); URL.revokeObjectURL(a.href); }")
+private external fun download(name: String, mime: String, text: String)
+
+/** #2459 Declared and Deployed: the shared pages over reads kept for this visit, the view mode in localStorage, exports as downloads. The gated container actions are the app's. */
+@Composable
+private fun DeploysWeb(page: DeploysModel.Page) {
+    var reads by remember { mutableStateOf<Map<String, StoresBoard.Read>>(emptyMap()) }
+    var busy by remember { mutableStateOf(false) }
+    val platform = remember {
+        DeploysPlatform(
+            WasmFleetLive,
+            loadView = { window.localStorage.getItem("c3_deploys_${it.id}") },
+            saveView = { p, v -> window.localStorage.setItem("c3_deploys_${p.id}", v) },
+            export = { download(it.fileName, it.mime, it.text) },
+            openUrl = { window.open(it, "_blank") },
+        )
+    }
+    DeploysHost(page, reads, busy, visible = true, platform, refresh = { keys, _ ->
+        busy = true
+        for (key in keys) {
+            val (body, error) = if (key == StoresBoard.PHONES) DeploysPage.phones(WasmFleetLive) else when (val r = WasmFleetLive.get(key.removePrefix("api:"))) {
+                is FleetLive.Result.Body -> r.text to null
+                is FleetLive.Result.Failed -> null to r.why
+            }
+            reads = reads + (key to StoresBoard.keep(reads[key], body, error, C3Clock.nowMs()))
+        }
+        busy = false
+    })
 }
 
 /** The release workflow's recent runs from GitHub, unauthenticated; a failure is a note, never an empty list that reads as "no runs". */

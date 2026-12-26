@@ -1,6 +1,5 @@
 package com.diegonmarcos.cloudc3.pages
 
-import com.diegonmarcos.cloudc3.cloud.FleetDownLoad
 import android.content.Intent
 import android.os.Bundle
 import android.widget.Toast
@@ -43,7 +42,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * #2168 Stores > Workflows | Commits | Queues | Builds | Containers, Releases | Images, Deployments | History: ONE fragment, the declared page picks which board it
+ * #2168 Stores > Workflows | Commits | Queues | Builds | Containers, Releases | Images: ONE fragment, the declared page picks which board it
  * draws ([StoresBoard]). Every page is cache first: [StoresStore.prime] paints the kept answers with "as of", [StoresStore.refresh] then asks again and a failed refresh
  * keeps the copy and prints its real error. Navigation between the pages is the shared navbar's (they are declared pages, groups in build.json).
  */
@@ -95,8 +94,6 @@ class StoresBoardFragment : KitComposeFragment() {
             "releases" -> loadedRepos.map { StoresBoard.releases(it) } + StoresBoard.PHONES
             "bin" -> loadedRepos.map { StoresBoard.releasesAll(it) }
             "images" -> listOf(shipKey) + vms.map { StoresBoard.installed(it) } + opened
-            "deployments" -> StoresBoard.deploymentSources(vmHosts, shipKey).map { it.second } + vms.map { StoresBoard.storeState(it) } + StoresBoard.DEPLOYS
-            "drift" -> StoresBoard.deploymentSources(vmHosts, shipKey).map { it.second } + vms.map { StoresBoard.storeState(it) }
             // #2219 the manifest first, the shards it names after it; #2274 the text shards while searching, then the files of the opened tickets
             "tickets_open", "tickets_all", "tickets_owner", "tickets_phone", "tickets_done" -> StoresTickets.keys(reads[StoresTickets.MANIFEST]?.body, page.removePrefix("tickets_"), query.isNotBlank()) + opened
             "agents_active", "agents_idle", "agents_history" -> listOf(StoresAgents.SOURCE)
@@ -106,7 +103,7 @@ class StoresBoardFragment : KitComposeFragment() {
         LaunchedEffect(page, keys, isVisible) {
             StoresStore.prime(ctx, keys)
             if (!isVisible) return@LaunchedEffect
-            if (page in setOf("deployments", "drift", "images", "workflows", "actions", "builds")) runCatching { ContainersSource.refresh(ApiFleetLive(ctx)) }
+            if (page in setOf("images", "workflows", "actions", "builds")) runCatching { ContainersSource.refresh(ApiFleetLive(ctx)) }
             if (live) {
                 if (page == "builds") StoresStore.refresh(ctx, keys, force = false)
                 while (true) {
@@ -147,8 +144,6 @@ class StoresBoardFragment : KitComposeFragment() {
                     val inst = vms.mapNotNull { id -> StoresHostApi.parseInstalled(reads[StoresBoard.installed(id)]?.body ?: "")?.let { id to it } }.toMap()
                     StoresBoard.imagesBoard(StoresPipeline.imageBinaries(StoresLive.decls(), feed, inst), packages(), reads, listOf("/ship/progress" to shipKey) + vms.map { "$it installed" to StoresBoard.installed(it) }, now)
                 }
-                "deployments" -> StoresBoard.deploysBoard(vmHosts, StoresLive.decls(), feed, reads, phones, shipKey, now, FleetDownLoad.lifecycle(), flow.deployRepos)
-                "drift" -> StoresBoard.driftBoard(vmHosts, StoresLive.decls(), feed, reads, phones, shipKey, now, FleetDownLoad.lifecycle())
                 "tickets_open", "tickets_all", "tickets_owner", "tickets_phone", "tickets_done" -> StoresTickets.board(page.removePrefix("tickets_"), reads, now)
                 "agents_active", "agents_idle", "agents_history" -> StoresAgents.board(page.removePrefix("agents_"), reads, now)
                 else -> StoresBoard.Board(page, "Unknown Stores page $page", emptyList(), emptyList(), StoresBoard.Stamp(0L, emptyList(), false))
@@ -243,7 +238,7 @@ class StoresBoardFragment : KitComposeFragment() {
     companion object {
         private const val ARG_PAGE = "stores_page"
         private const val CLONE_POLL_MS = 5_000L
-        /** [page] is one of workflows, commits, queues, builds, containers, releases, images, deployments, drift, tickets_open, tickets_all, tickets_owner, tickets_phone, tickets_done, agents_active, agents_idle, agents_history. */
+        /** [page] is one of workflows, commits, queues, builds, containers, releases, images, tickets_open, tickets_all, tickets_owner, tickets_phone, tickets_done, agents_active, agents_idle, agents_history. */
         fun newInstance(page: String) = StoresBoardFragment().apply { arguments = Bundle().apply { putString(ARG_PAGE, page) } }
     }
 }
