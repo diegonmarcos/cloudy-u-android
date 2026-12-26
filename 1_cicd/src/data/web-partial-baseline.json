@@ -1,0 +1,6 @@
+{
+  "_doc": "#2351 partial mode (build.json::web.partial + screens_on_web; cloud-android-web-parity-guard.py M3): per partial app, the pages of build.json::ui that are not on the web yet (the generated page lists them as \"on the APK only\"). The list only shrinks: remove a page in the commit that adds it to screens_on_web; an app with none left drops partial and its entry. Never add one.",
+  "apps": {
+    "ac_cloud-vault": ["vault", "send", "generator", "settings"]
+  }
+}
