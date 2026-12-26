@@ -14,7 +14,7 @@ kotlin {
 
     sourceSets {
         wasmJsMain {
-            listOf("num", "jev", "sheet", "sound", "tools", "measure").forEach { m ->
+            listOf("num", "jev", "sheet", "sound", "tools", "measure", "app").forEach { m ->
                 kotlin.srcDir("../$m/src/commonMain/kotlin")
                 if (file("../$m/src/wasmJsMain/kotlin").isDirectory) kotlin.srcDir("../$m/src/wasmJsMain/kotlin")
             }

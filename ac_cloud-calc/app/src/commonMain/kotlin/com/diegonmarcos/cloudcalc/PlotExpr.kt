@@ -1,18 +1,30 @@
 package com.diegonmarcos.cloudcalc
 
+import kotlin.concurrent.Volatile
+import kotlin.math.E
+import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.acos
+import kotlin.math.asin
+import kotlin.math.atan
 import kotlin.math.atan2
+import kotlin.math.cbrt
 import kotlin.math.ceil
 import kotlin.math.cos
+import kotlin.math.cosh
 import kotlin.math.exp
 import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.ln
+import kotlin.math.log10
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.sin
+import kotlin.math.sinh
 import kotlin.math.sqrt
+import kotlin.math.tan
+import kotlin.math.tanh
 
 /**
  * #1336 the safe expression language of the plots, Kotlin side. The WebView evaluates plots with assets/latex/plot/expr.js; this
@@ -26,7 +38,7 @@ import kotlin.math.sqrt
 object PlotExpr {
     class ExprException(message: String) : Exception(message)
 
-    val constants = mapOf("pi" to Math.PI, "e" to Math.E, "tau" to 2 * Math.PI)
+    val constants = mapOf("pi" to PI, "e" to E, "tau" to 2 * PI)
     const val STEP_BUDGET = 200000
     private const val MAX_TERMS = 100000
 
@@ -47,16 +59,16 @@ object PlotExpr {
         return x
     }
     private fun gamma(z0: Double): Double {
-        if (z0 < 0.5) return Math.PI / (sin(Math.PI * z0) * gamma(1 - z0))
+        if (z0 < 0.5) return PI / (sin(PI * z0) * gamma(1 - z0))
         val z = z0 - 1
         val t = z + 7.5
-        return sqrt(2 * Math.PI) * t.pow(z + 0.5) * exp(-t) * lanczos(z)
+        return sqrt(2 * PI) * t.pow(z + 0.5) * exp(-t) * lanczos(z)
     }
     private fun lgamma(z0: Double): Double {
-        if (z0 < 0.5) return ln(Math.PI / abs(sin(Math.PI * z0))) - lgamma(1 - z0)
+        if (z0 < 0.5) return ln(PI / abs(sin(PI * z0))) - lgamma(1 - z0)
         val z = z0 - 1
         val t = z + 7.5
-        return 0.5 * ln(2 * Math.PI) + (z + 0.5) * ln(t) - t + ln(lanczos(z))
+        return 0.5 * ln(2 * PI) + (z + 0.5) * ln(t) - t + ln(lanczos(z))
     }
     private fun fact(n: Double): Double {
         if (n >= 0 && n <= 170 && n == floor(n)) { var r = 1.0; var i = 2; while (i <= n) { r *= i; i++ }; return r }
@@ -67,7 +79,7 @@ object PlotExpr {
         if (a >= 4) return if (x < 0) -1.0 else 1.0
         var term = a; var sum = a
         for (n in 1 until 120) { term *= -a * a / n; sum += term / (2 * n + 1); if (abs(term) < 1e-17) break }
-        val r = 2 / sqrt(Math.PI) * sum
+        val r = 2 / sqrt(PI) * sum
         return if (x < 0) -r else r
     }
     private fun comb(n: Double, k0: Double): Double {
@@ -76,7 +88,7 @@ object PlotExpr {
         var r = 1.0
         var i = 1
         while (i <= k) { r = r * (n - k + i) / i; i++ }
-        return if (Math.round(r).toDouble() == r || r > 1e15) r else Math.round(r).toDouble()
+        return if (r > 1e15 || floor(r + 0.5) == r) r else floor(r + 0.5)
     }
     @Volatile private var sieve: IntArray = intArrayOf(0, 0)
     private fun primepi(x: Double): Double {
@@ -118,13 +130,13 @@ object PlotExpr {
     }
 
     private val f1: Map<String, (Double) -> Double> = mapOf(
-        "sin" to { x: Double -> sin(x) }, "cos" to { x: Double -> cos(x) }, "tan" to { x: Double -> Math.tan(x) },
-        "asin" to { x: Double -> Math.asin(x) }, "acos" to { x: Double -> Math.acos(x) }, "atan" to { x: Double -> Math.atan(x) },
-        "sinh" to { x: Double -> Math.sinh(x) }, "cosh" to { x: Double -> Math.cosh(x) }, "tanh" to { x: Double -> Math.tanh(x) },
+        "sin" to { x: Double -> sin(x) }, "cos" to { x: Double -> cos(x) }, "tan" to { x: Double -> tan(x) },
+        "asin" to { x: Double -> asin(x) }, "acos" to { x: Double -> acos(x) }, "atan" to { x: Double -> atan(x) },
+        "sinh" to { x: Double -> sinh(x) }, "cosh" to { x: Double -> cosh(x) }, "tanh" to { x: Double -> tanh(x) },
         "asinh" to { x: Double -> ln(x + sqrt(x * x + 1)) }, "acosh" to { x: Double -> ln(x + sqrt(x * x - 1)) },
         "atanh" to { x: Double -> 0.5 * ln((1 + x) / (1 - x)) },
-        "exp" to { x: Double -> exp(x) }, "ln" to { x: Double -> ln(x) }, "log10" to { x: Double -> Math.log10(x) },
-        "log2" to { x: Double -> ln(x) / ln(2.0) }, "sqrt" to { x: Double -> sqrt(x) }, "cbrt" to { x: Double -> Math.cbrt(x) },
+        "exp" to { x: Double -> exp(x) }, "ln" to { x: Double -> ln(x) }, "log10" to { x: Double -> log10(x) },
+        "log2" to { x: Double -> ln(x) / ln(2.0) }, "sqrt" to { x: Double -> sqrt(x) }, "cbrt" to { x: Double -> cbrt(x) },
         "abs" to { x: Double -> abs(x) }, "sign" to { x: Double -> if (x > 0) 1.0 else if (x < 0) -1.0 else 0.0 },
         "floor" to { x: Double -> floor(x) }, "ceil" to { x: Double -> ceil(x) }, "round" to { x: Double -> floor(x + 0.5) },
         "trunc" to { x: Double -> if (x < 0) ceil(x) else floor(x) }, "frac" to { x: Double -> x - floor(x) },
@@ -134,12 +146,12 @@ object PlotExpr {
     )
     private val f2: Map<String, (Double, Double) -> Double> = mapOf(
         "atan2" to { a: Double, b: Double -> atan2(a, b) }, "pow" to { a: Double, b: Double -> a.pow(b) },
-        "hypot" to { a: Double, b: Double -> hypot(a, b) }, "min" to { a: Double, b: Double -> Math.min(a, b) },
-        "max" to { a: Double, b: Double -> Math.max(a, b) }, "mod" to { a: Double, b: Double -> a - b * floor(a / b) },
+        "hypot" to { a: Double, b: Double -> hypot(a, b) }, "min" to { a: Double, b: Double -> min(a, b) },
+        "max" to { a: Double, b: Double -> max(a, b) }, "mod" to { a: Double, b: Double -> a - b * floor(a / b) },
         "comb" to { a: Double, b: Double -> comb(a, b) }, "cfan" to { a: Double, b: Double -> cfan(a, b) },
     )
     private val f3: Map<String, (Double, Double, Double) -> Double> = mapOf(
-        "clamp" to { x: Double, lo: Double, hi: Double -> Math.min(hi, Math.max(lo, x)) },
+        "clamp" to { x: Double, lo: Double, hi: Double -> min(hi, max(lo, x)) },
         "agma" to { a: Double, b: Double, n: Double -> agm(a, b, n, false) }, "agmb" to { a: Double, b: Double, n: Double -> agm(a, b, n, true) },
         "logistic" to { r: Double, x: Double, n: Double -> logistic(r, x, n) },
     )
