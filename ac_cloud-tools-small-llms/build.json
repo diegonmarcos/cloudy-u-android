@@ -126,10 +126,10 @@
       ]
     },
     "tools-core": {
-      "_doc": "Everything the app decides or computes, as a plain-JVM Kotlin module (core/): the build.json::tools parser, the task registry priced by the catalogue, the Jev and chat router requests and the parsing of their decisions (valid / invalid / low confidence -> clarify), the worker request and reply, the cost of a call from OpenRouter's usage and the day / month ledger, the token vault's rules. Its suite runs against recorded OpenRouter JSON (core/src/test/resources/fixtures) and the shared catalogue.json, never the network; PIT mutation-tests it on every `gradle test`.",
+      "_doc": "Everything the app decides or computes, as a plain-JVM Kotlin module (tools-core/): the build.json::tools parser, the task registry priced by the catalogue, the Jev and chat router requests and the parsing of their decisions (valid / invalid / low confidence -> clarify), the worker request and reply, the cost of a call from OpenRouter's usage and the day / month ledger, the token vault's rules. Its suite runs against recorded OpenRouter JSON (tools-core/src/test/resources/fixtures) and the shared catalogue.json, never the network; PIT mutation-tests it on every `gradle test`.",
       "type": "library",
-      "dir": "core",
-      "_doc_dir": "Gradle path :tools-core, not :core, so it can never be confused with :libs:core."
+      "dir": "tools-core",
+      "_doc_dir": "Gradle path :tools-core, not :core, so it can never be confused with :libs:core. #2353 the directory has the module's name; its logic is src/commonMain."
     },
     "libs:core": {
       "dir": "../ab_cloud-libs-shared/libs/core",
@@ -240,7 +240,7 @@
     }
   },
   "tools": {
-    "_doc": "THE declaration of this app (core/ToolsConfig.kt parses and validates it; app/build.gradle bakes it into BuildConfig.TOOLS_CONFIG_B64; the JVM suite reads this file). No task, prompt, worker model, router model, URL or parameter is spelled in Kotlin. Every worker and the fallback routers are rows of libs:model-catalogue's catalogue.json, so their prices come from that lib (its live OpenRouter pricing, cached, the snapshot offline) and the Tasks page shows the same 'Prices as of' date Cloud Search does.",
+    "_doc": "THE declaration of this app (tools-core ToolsConfig.kt parses and validates it; app/build.gradle bakes it into BuildConfig.TOOLS_CONFIG_B64; the JVM suite reads this file). No task, prompt, worker model, router model, URL or parameter is spelled in Kotlin. Every worker and the fallback routers are rows of libs:model-catalogue's catalogue.json, so their prices come from that lib (its live OpenRouter pricing, cached, the snapshot offline) and the Tasks page shows the same 'Prices as of' date Cloud Search does.",
     "openrouter": {
       "_doc": "OpenRouter direct, paid with the token the user pastes in Settings (EncryptedSharedPreferences, Keystore). chat_url answers the workers and the chat routers; decisions_url is the Decisions API Jev answers on; decision_models_url lists the decision models (Jev is used automatically while it is listed there); key_url is Settings' Test button (GET, spends nothing).",
       "chat_url": "https://openrouter.ai/api/v1/chat/completions",

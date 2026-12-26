@@ -36,7 +36,7 @@ class GatewayFirstHttp(
     val usable: Boolean get() = base.isNotBlank()
 
     /** Where the last call on this thread was answered ([GATEWAY] or [OPENROUTER]); null before any call. */
-    private val last = ThreadLocal<String?>()
+    private val last = PerThread<String>()
     val lastRoute: String? get() = last.get()
 
     /** The gateway URL for [url], or null when the gateway does not serve that door (or no address is declared). */

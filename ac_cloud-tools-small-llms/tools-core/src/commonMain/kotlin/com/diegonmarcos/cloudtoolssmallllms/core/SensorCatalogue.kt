@@ -2,7 +2,7 @@ package com.diegonmarcos.cloudtoolssmallllms.core
 
 import org.json.JSONArray
 import org.json.JSONObject
-import java.math.BigDecimal
+import kotlin.math.roundToLong
 
 /** One sensor exactly as the platform reports it (android.hardware.Sensor), without the Android type so the model runs on a plain JVM. */
 data class SensorRaw(
@@ -101,6 +101,6 @@ data class GnssDecl(val constellations: Map<Int, String>, val bands: List<Triple
 object Num {
     fun short(f: Float): String {
         if (f.isNaN() || f.isInfinite()) return "-"
-        return BigDecimal.valueOf(Math.round(f * 10000.0) / 10000.0).stripTrailingZeros().toPlainString()
+        return plainDecimal((f * 10000.0).roundToLong() / 10000.0)
     }
 }

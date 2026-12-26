@@ -2,6 +2,7 @@ package com.diegonmarcos.cloudtoolssmallllms.core
 
 import com.diegonmarcos.superapp.decisions.Decisions
 import com.diegonmarcos.superapp.decisions.Http
+import kotlin.math.roundToLong
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -56,7 +57,7 @@ object OpenRouterChat {
     fun post(http: Http, url: String, token: String?, body: String, timeoutMs: Int): Reply {
         if (token.isNullOrBlank() && needsToken(http)) return Reply(null, null, null, NO_TOKEN)
         val res = runCatching { http.send(url, token, body, timeoutMs) }
-            .getOrElse { return Reply(null, null, null, scrub("network: ${it.javaClass.simpleName}${it.message?.let { m -> ": $m" }.orEmpty()}", token)) }
+            .getOrElse { return Reply(null, null, null, scrub("network: ${it::class.simpleName}${it.message?.let { m -> ": $m" }.orEmpty()}", token)) }
         if (res.code !in 200..299) return Reply(null, null, null, scrub("HTTP ${res.code}: ${Decisions.apiError(res.body)}", token))
         return reply(res.body).let { r -> r.copy(error = r.error?.let { scrub(it, token) }) }
     }
@@ -70,7 +71,7 @@ object OpenRouterChat {
     fun keyInfo(http: Http, url: String, token: String?, timeoutMs: Int): KeyInfo {
         if (token.isNullOrBlank() && needsToken(http)) return KeyInfo(false, null, null, null, NO_TOKEN)
         val res = runCatching { http.send(url, token, null, timeoutMs) }
-            .getOrElse { return KeyInfo(false, null, null, null, scrub("network: ${it.javaClass.simpleName}", token)) }
+            .getOrElse { return KeyInfo(false, null, null, null, scrub("network: ${it::class.simpleName}", token)) }
         if (res.code !in 200..299) return KeyInfo(false, null, null, null, scrub("HTTP ${res.code}: ${Decisions.apiError(res.body)}", token))
         val d = runCatching { JSONObject(res.body).getJSONObject("data") }.getOrNull()
             ?: return KeyInfo(false, null, null, null, "the answer carries no key data")
@@ -89,7 +90,7 @@ object OpenRouterChat {
         val a = runCatching { JSONObject(json ?: return null).getJSONArray("data") }.getOrNull() ?: return null
         val m = (0 until a.length()).mapNotNull { a.optJSONObject(it) }.firstOrNull { it.optString("id") == model } ?: return null
         val v = m.optJSONObject("pricing")?.optString("prompt")?.toDoubleOrNull() ?: return null
-        return if (v < 0) null else Math.round(v * 1e12) / 1e6
+        return if (v < 0) null else if (v.isNaN()) 0.0 else (v * 1e12).roundToLong() / 1e6
     }
 
     /** [s] with every occurrence of [token] masked: an error that echoes the request never carries the key. */

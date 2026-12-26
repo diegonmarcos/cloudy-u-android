@@ -1,5 +1,6 @@
 package com.diegonmarcos.cloudtoolssmallllms.core
 
+import kotlin.math.sqrt
 import org.json.JSONObject
 
 /**
@@ -51,7 +52,7 @@ object CameraRoles {
         for (c in cams) {
             if (c.depth) out += "depth"
             if (c.front) { out += "front"; continue }
-            val diag = Math.sqrt((c.sensorWidthMm * c.sensorWidthMm + c.sensorHeightMm * c.sensorHeightMm).toDouble()).toFloat()
+            val diag = sqrt((c.sensorWidthMm * c.sensorWidthMm + c.sensorHeightMm * c.sensorHeightMm).toDouble()).toFloat()
             if (diag <= 0f || c.focalMm <= 0f) { if (!c.depth) out += "wide"; continue }
             val eq = c.focalMm * FULL_FRAME_DIAGONAL_MM / diag
             out += when { eq <= ultraMax -> "ultrawide"; eq <= wideMax -> "wide"; else -> "tele" }
