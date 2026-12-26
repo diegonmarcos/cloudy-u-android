@@ -90,8 +90,8 @@ regen_constellation() {
     # two lookups keyed differently would be two rules again.
     # `asset` is left untouched: it is the fallback and the dedup key.
     #
-    # #876: `wasm` is NOT an ABI. An app whose build.json declares a `web` block
-    # also ships its Kotlin/Wasm page, and `assets.wasm` names that release asset
+    # #876: `wasm` is NOT an ABI. An app whose wasm is generated from its own
+    # sources (build.json::web.shared, #2456) also ships that page, and `assets.wasm` names that release asset
     # (web.gh_asset). The updater matches Build.SUPPORTED_ABIS against these keys,
     # so a key that is no ABI is never picked for an install; the cloud-web portal
     # (diegonmarcos.github.io Pages deploy; sources: cloudy-h-webapps-desk a_Portals/cloud-web) lists exactly the rows that
@@ -104,7 +104,7 @@ regen_constellation() {
           | select(type == "string" and . != "")
           | { key: ., value: ($v.gh_asset // "") } ]
         | map(select(.value != "")) | from_entries
-        | . + (if (($bj.web // {}).gh_asset // "") != "" then { wasm: $bj.web.gh_asset } else {} end))'
+        | . + (if ($bj.web // {}).shared == true and ($bj.web.gh_asset // "") != "" then { wasm: $bj.web.gh_asset } else {} end))'
 
     # ── OUR declared version, one jq expression for all three emitters (#631) ──
     # The store's identity line must show the FLEET's version, and the only
@@ -464,12 +464,6 @@ regen_constellation() {
     apps="$(jq -n --argjson apps "$apps" '
         $apps | reduce .[] as $e ([];
             if any(.[]; .asset == $e.asset) then . else . + [$e] end)')"
-
-    # #2275 an app without its own wasm ships the DEFAULT web build (ab_cloud-libs-shared/web-default/apps.json): same assets.wasm key,
-    # so the portal serves it and the WebApps tile can open it. The row label is the asset's slug (the workflow's lint enforces that).
-    apps="$(jq -n --argjson apps "$apps" --slurpfile d "$UNIX/ab_cloud-libs-shared/web-default/apps.json" '
-        ($d[0].apps | map({ key: (.asset | ascii_downcase | rtrimstr(".wasm.zip")), value: .asset }) | from_entries) as $w
-        | $apps | map(if $w[.label] != null and .kind != "lib" then .assets = ((.assets // {}) + { wasm: $w[.label] }) else . end)')"
 
     # ── Groups: which Constellation tab each entry is drawn in (#343, #405) ──
     # build.json::constellation.groups lists the tabs in render order.

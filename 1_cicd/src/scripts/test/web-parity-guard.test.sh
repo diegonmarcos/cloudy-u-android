@@ -37,8 +37,12 @@ stage2() {
   printf 'class MainActivity : ComponentActivity() {\n  override fun onCreate(b: Bundle?) { super.onCreate(b); setContent { AppRoot(AndroidAppPlatform(this, docs), null) } }\n}\n' > "$S/app/src/main/java/MainActivity.kt"
   printf 'package android.util\nobject Log { fun i(t: String, m: String): Int = 0 }\n' > "$T/ab_cloud-libs-shared/web/android-shim/src/wasmJsMain/kotlin/android/util/Log.kt"
   echo '{"shim_allowed":["android.util.Log"]}' > "$T/1_cicd/src/data/wasm-migration.json"
-  echo '{"shells":["ac_cloud-fix"],"count":1,"unshared":["ac_cloud-fix"],"unshared_count":1}' > "$T/1_cicd/src/data/web-shell-remaining.json"
+  echo '{"shells":["ac_cloud-fix"],"count":1,"unshared":[],"unshared_count":0}' > "$T/1_cicd/src/data/web-shell-remaining.json"
   printf 'pluginManagement {}\n' > "$A/web/settings.gradle.kts"
+  # #2456 a remaining web root compiles its app's own commonMain and publishes nothing
+  sed -i 's/"kind":"wasm"/"kind":"none"/' "$A/build.json"
+  echo 'wasmJsMain { kotlin.srcDir("../app/src/commonMain/kotlin") }' >> "$A/web/build.gradle.kts"
+  mkdir -p "$A/app/src/commonMain/kotlin"; printf 'package com.fix\nval own = 1\n' > "$A/app/src/commonMain/kotlin/Own.kt"
 }
 S="$T/ac_cloud-sh"
 stage2; out="$(python3 "$GUARD" "$T")"; [ $? -eq 0 ] && ok "a conforming shared app and freeze pass" || bad "shared app is red: $out"
@@ -53,10 +57,17 @@ stage2; sed -i 's/"page":"radio"/"page":"nope"/' "$S/build.json"; expect "U " "U
 stage2; sed -i 's/"seam":"BLUETOOTH"/"seam":"TELEPORT"/' "$S/build.json"; expect "U " "U unavailable names an unknown seam"
 stage2; sed -i 's/"shared":true,/"shared":true,"dir":"web",/' "$S/build.json"; expect "E1 " "E1 a shared app that still declares a web dir"
 stage2; mkdir -p "$T/ac_cloud-new/web"; printf 'x\n' > "$T/ac_cloud-new/web/settings.gradle.kts"; expect "F1 " "F1 a new hand-written web shell"
+stage2; sed -i '/srcDir/d' "$A/web/build.gradle.kts"; expect "F4 " "F4 a web folder that does not compile the app's own sources"
+stage2; sed -i 's|^wasmJsMain|// wasmJsMain|' "$A/web/build.gradle.kts"; expect "F4 " "F4 a commented-out srcDir does not count"
+stage2; rm -rf "$A/app"; expect "F4 " "F4 a web folder of an app with no commonMain"
+stage2; sed -i 's/"unshared":\[\],"unshared_count":0/"unshared":["ac_cloud-mock"],"unshared_count":1/' "$T/1_cicd/src/data/web-shell-remaining.json"; mkdir -p "$T/ac_cloud-mock"; echo '{"name":"cloud-mock","web":{"kind":"wasm","dir":"web"}}' > "$T/ac_cloud-mock/build.json"; expect "F2 " "F2 listing a mock wasm page does not excuse it"
+manifest() { mkdir -p "$T/aa_cloud-superapp/data"; echo "{\"apps\":[{\"id\":\"x\",\"assets\":{\"wasm\":\"$1\"}}]}" > "$T/aa_cloud-superapp/data/constellation-fleet.json"; }
+stage2; manifest Cloud-Sh.wasm.zip; out="$(python3 "$GUARD" "$T")"; [ $? -eq 0 ] && ok "F5 a manifest row of a generated wasm passes" || bad "F5 generated row is red: $out"
+stage2; manifest Cloud-Mock.wasm.zip; expect "F5 " "F5 a manifest row without a generated wasm"
 stage2; mkdir -p "$T/ac_cloud-mock"; echo '{"name":"cloud-mock","web":{"kind":"wasm","dir":"web"}}' > "$T/ac_cloud-mock/build.json"; expect "F2 " "F2 a new mock wasm page"
 stage2; mkdir -p "$T/ac_cloud-c3/data"; echo '{"files":["a","b","c"]}' > "$T/ac_cloud-c3/data/web_shared.json"; expect "F3 " "F3 the hand-kept shared list comes back"
 stage2; printf 'package android.util\nobject Log { fun i(t: String, m: String): Int = 0 }\nobject Slog\n' > "$T/ab_cloud-libs-shared/web/android-shim/src/wasmJsMain/kotlin/android/util/Log.kt"; expect "S1 " "S1 a shim name outside shim_allowed"
-stage2; echo '{"shells":["ac_cloud-fix"],"count":2,"unshared":["ac_cloud-fix"],"unshared_count":1}' > "$T/1_cicd/src/data/web-shell-remaining.json"; expect "F1 " "F1 a count raised above its list"
+stage2; echo '{"shells":["ac_cloud-fix"],"count":2,"unshared":[],"unshared_count":0}' > "$T/1_cicd/src/data/web-shell-remaining.json"; expect "F1 " "F1 a count raised above its list"
 
 # ── #2351 partial mode ──
 B() { echo "{\"apps\":{\"ac_cloud-pt\":$1}}" > "$T/1_cicd/src/data/web-partial-baseline.json"; }
