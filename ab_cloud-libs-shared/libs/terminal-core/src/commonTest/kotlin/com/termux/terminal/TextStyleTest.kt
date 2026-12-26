@@ -66,7 +66,7 @@ class TextStyleTest {
 				TextStyle.CHARACTER_ATTRIBUTE_STRIKETHROUGH)
 		assertEquals(0, (TextStyle.decodeEffect(encoded) and TextStyle.CHARACTER_ATTRIBUTE_PROTECTED))
 		encoded = TextStyle.encode(TextStyle.COLOR_INDEX_FOREGROUND, TextStyle.COLOR_INDEX_BACKGROUND,
-				TextStyle.CHARACTER_ATTRIBUTE_STRIKETHROUGH | TextStyle.CHARACTER_ATTRIBUTE_PROTECTED)
+				TextStyle.CHARACTER_ATTRIBUTE_STRIKETHROUGH or TextStyle.CHARACTER_ATTRIBUTE_PROTECTED)
 		assertTrue((TextStyle.decodeEffect(encoded) and TextStyle.CHARACTER_ATTRIBUTE_PROTECTED) != 0)
 	}
 
