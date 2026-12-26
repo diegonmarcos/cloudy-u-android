@@ -48,7 +48,7 @@ object ContainersModel {
         val names: List<String> get() = entries.map { it.name }
     }
 
-    val OPS_FIELDS = listOf("run_class", "idle_after_min", "mem_limit", "volumes", "depends_on", "backup")
+    val OPS_FIELDS = listOf("run_class", "run_class_source", "idle_after_min", "mem_limit", "volumes", "depends_on", "backup")
 
     val EMPTY = Catalog(emptyList(), emptyList())
 

@@ -195,7 +195,9 @@ object DeploysModel {
                 } else {
                     val w = i.wakers[e.name]
                     val unhealthy = box != null && (box.status.contains("unhealthy", true) || box.status.startsWith("Restarting", true))
-                    val idleClass = cls.startsWith("IDLE")
+                    // a class only _shared/run-classes.json names is not rolled out: nothing stops that container, so a stopped one is not "idle ok"
+                    val rolledOut = fact(e, "run_class_source") != "run-classes.json"
+                    val idleClass = rolledOut && cls.startsWith("IDLE")
                     val imageThere = e.image.isNotBlank() && inst?.images.orEmpty().any { it == e.image || it == "${e.image}:latest" }
                     cells["state"] = when {
                         !read -> Cell(na(why))
@@ -219,7 +221,7 @@ object DeploysModel {
                         running && idleClass && w?.lastRequestAt == null -> na(NO_REQUESTS) to Tone.NONE
                         running && idleClass && nowS - w!!.lastRequestAt!! > idleMin * 60 -> "DRIFT: idle class running" to Tone.BAD
                         running -> MATCHES to Tone.OK
-                        cls == "IDLE\u00B7PULL" && imageThere -> "DRIFT: image present, should be absent" to Tone.BAD
+                        idleClass && cls == "IDLE\u00B7PULL" && imageThere -> "DRIFT: image present, should be absent" to Tone.BAD
                         idleClass -> MATCHES to Tone.OK
                         lc != null -> "$MATCHES (held: ${lc.kind.replace('_', ' ')})" to Tone.NONE
                         cls == "ALWAYS" -> "DRIFT: always-on stopped" to Tone.BAD
@@ -232,7 +234,8 @@ object DeploysModel {
                     if (cells["uptodate"]!!.text.startsWith("OUTDATED")) flags += "outdated"
                 }
                 val facts = listOfNotNull(
-                    Fact("Service", svc), Fact("VM", label), Fact("Image", e.image.ifBlank { na("no image declared") }),
+                    Fact("Service", svc), Fact("VM", label),
+                    cls.takeIf { it.isNotEmpty() }?.let { Fact("Run class", it + if (fact(e, "run_class_source") == "run-classes.json") " (declared in run-classes.json, not rolled out)" else "") }, Fact("Image", e.image.ifBlank { na("no image declared") }),
                     Fact("Volumes", fact(e, "volumes").ifBlank { "none declared" }),
                     Fact("Mesh route", if (e.dns.isBlank()) "none declared" else e.dns + (e.port?.let { ":$it" } ?: "")),
                     Fact("Public route", e.publicUrl.ifBlank { "none declared" }),

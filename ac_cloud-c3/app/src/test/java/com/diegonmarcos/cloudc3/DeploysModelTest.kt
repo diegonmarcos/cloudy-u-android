@@ -116,6 +116,16 @@ class DeploysModelTest {
     }
 
     @Test
+    fun `a class only the class table names is shown but does not excuse a stopped container`() {
+        val table = catalog.copy(entries = catalog.entries.map { e -> if (e.name == "beta") e.copy(extra = e.extra + ("run_class_source" to "run-classes.json")) else e })
+        val i = input().copy(catalog = table)
+        assertEquals("IDLE\u00B7DISK", DeploysModel.items(Page.DECLARED, i).named("beta").text("class"))
+        val live = DeploysModel.items(Page.DEPLOYED, i).named("beta")
+        assertEquals("stopped", live.text("state"))
+        assertEquals("DRIFT: declared, not running", live.text("drift"))
+    }
+
+    @Test
     fun `each VM has a Terraform and a Flakes row on both pages, under Infra and in its VM group`() {
         val i = input()
         for (page in Page.entries) {
