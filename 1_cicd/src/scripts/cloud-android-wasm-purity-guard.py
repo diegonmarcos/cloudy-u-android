@@ -53,6 +53,7 @@ SHARED_BUILD = "ab_cloud-libs-shared/web/web.json"
 FOUNDATION = "ab_cloud-libs-shared/web/ai-libs/build.gradle.kts"
 GRADLE_LINE = re.compile(r"sourceSets\.main\.kotlin\.srcDirs\s*\+=\s*['\"]src/commonMain/kotlin['\"]")
 KTS_LINE = re.compile(r"""^\s*sourceSets\["main"\]\.kotlin\.directories\.add\("src/commonMain/kotlin"\)""", re.M)
+KTS_SRCDIR_LINE = re.compile(r"""^\s*sourceSets(?:\.main\s*\{\s*kotlin|\.getByName\("main"\)\.kotlin)\.srcDir\("src/commonMain/kotlin"\)""", re.M)
 COMMENT = re.compile(r"//[^\n]*|/\*.*?\*/", re.S)
 STRING = re.compile(r'"""(?:.|\n)*?"""|"(?:\\.|[^"\\\n])*"')
 
@@ -288,8 +289,10 @@ def main(root):
         dirs = [(s or {}).get("dir") or k.replace(":", "/") for k, s in ((json.load(open(bj)).get("modules") or {}) if os.path.isfile(bj) else {}).items() if not k.startswith("_")]
         if name not in dirs:
             fail("W3", "%s is not in %s/build.json::modules -- the wasm build would never compile it" % (mod, app))
-        g = os.path.join(root, mod, "build.gradle")
-        if not os.path.isfile(g) or not GRADLE_LINE.search(open(g, encoding="utf-8").read()):
+        g, line_rx = os.path.join(root, mod, "build.gradle"), GRADLE_LINE
+        if os.path.isfile(g + ".kts"):  # #2355 a Kotlin DSL module (Cloud Mail's app and core modules)
+            g, line_rx = g + ".kts", KTS_SRCDIR_LINE
+        if not os.path.isfile(g) or not line_rx.search(open(g, encoding="utf-8").read()):
             fail("W4", "%s/build.gradle does not add src/commonMain/kotlin to sourceSets.main.kotlin.srcDirs" % mod)
         for f in files:
             for i, line in enumerate(code(open(f, encoding="utf-8", errors="replace").read()).split("\n"), 1):
