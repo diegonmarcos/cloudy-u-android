@@ -159,6 +159,12 @@
       "why": "Upstream Mattermost: inline-reply update of a chat message notification."
     },
     {
+      "path": "ab_cloud-libs-shared/libs/webengine/src/main/java/com/diegonmarcos/cloudlib/webengine/WebNotifications.kt",
+      "kind": "domain_messages",
+      "notify_calls": 1,
+      "why": "#2457 the web page's own Notification API (Cloud Chat messages in the chat shell and the SuperApp web pages): the notification a page asks for on its own origin, with the user's permission. The user's messages, not an alert about the fleet."
+    },
+    {
       "path": "ac_cloud-chat/shell/app/src/main/java/com/mattermost/rnbeta/Push.kt",
       "kind": "domain_messages",
       "notify_calls": 2,
