@@ -33,7 +33,7 @@ set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 APP="$(cd "$HERE/.." && pwd)"
 FAILURES=0
-for f in build.json core/src/main/kotlin/com/diegonmarcos/cloudsearch/core/agents/Runner.kt core/src/main/kotlin/com/diegonmarcos/cloudsearch/core/agents/Llm.kt \
+for f in build.json core/src/commonMain/kotlin/com/diegonmarcos/cloudsearch/core/agents/Runner.kt core/src/commonMain/kotlin/com/diegonmarcos/cloudsearch/core/agents/Llm.kt \
          app/src/main/java/com/diegonmarcos/cloudsearch/ui/AgentsPages.kt app/src/main/java/com/diegonmarcos/cloudsearch/data/AgentData.kt; do
     [ -f "$APP/$f" ] || { echo "ERROR missing source: $APP/$f - this tester is unrun, not passing"; exit 1; }
 done
@@ -45,7 +45,7 @@ import glob, json, os, re, sys
 app = sys.argv[1]
 bad = []
 K = os.path.join(app, "app", "src", "main", "java", "com", "diegonmarcos", "cloudsearch")
-C = os.path.join(app, "core", "src", "main", "kotlin", "com", "diegonmarcos", "cloudsearch", "core")
+C, CJVM, CWEB = [os.path.join(app, "core", "src", s, "kotlin", "com", "diegonmarcos", "cloudsearch", "core") for s in ("commonMain", "main", "wasmJsMain")]
 
 def code(p):
     return "\n".join(l for l in open(p, encoding="utf-8").read().split("\n") if not re.match(r"\s*(\*|//|/\*)", l))
@@ -73,11 +73,11 @@ for p in agent_all:
 
 # D2
 posts = []
-for p in sorted(glob.glob(os.path.join(K, "**", "*.kt"), recursive=True)) + sorted(glob.glob(os.path.join(C, "**", "*.kt"), recursive=True)):
+for p in sorted(glob.glob(os.path.join(K, "**", "*.kt"), recursive=True)) + sorted(p for d in (C, CJVM, CWEB) for p in glob.glob(os.path.join(d, "**", "*.kt"), recursive=True)):
     for m in re.finditer(r'\.post\(([^,]*),', code(p)):
         posts.append((os.path.relpath(p, app), m.group(1).strip()))
-want = [("app/src/main/java/com/diegonmarcos/cloudsearch/data/SearchAi.kt", "url"), ("core/src/main/kotlin/com/diegonmarcos/cloudsearch/core/agents/Llm.kt", "ai.chatUrl"),
-        ("core/src/main/kotlin/com/diegonmarcos/cloudsearch/core/Cgc.kt", "url")]
+want = [("app/src/main/java/com/diegonmarcos/cloudsearch/data/SearchAi.kt", "url"), ("core/src/commonMain/kotlin/com/diegonmarcos/cloudsearch/core/agents/Llm.kt", "ai.chatUrl"),
+        ("core/src/commonMain/kotlin/com/diegonmarcos/cloudsearch/core/Cgc.kt", "url")]
 if sorted(posts) != sorted(want):
     bad.append("D2 the POSTs in the app are %s; only the agents' model call to ai.chatUrl, the chat's one Http door (libs:ai's backends) and the code indexes' MCP client are allowed" % posts)
 cgc_ = code(os.path.join(C, "Cgc.kt")) if os.path.isfile(os.path.join(C, "Cgc.kt")) else ""
@@ -200,7 +200,7 @@ if python3 "$CHECK" "$APP"; then echo "  PASS  D1-D8"; else FAILURES=$((FAILURES
 
 WORK="$(mktemp -d)"
 J='app/src/main/java/com/diegonmarcos/cloudsearch'
-C='core/src/main/kotlin/com/diegonmarcos/cloudsearch/core'
+C='core/src/commonMain/kotlin/com/diegonmarcos/cloudsearch/core'
 mutate() {  # name, file, python expression over s, expected fragment
     local name="$1" rel="$2" expr="$3" want="$4" copy="$WORK/$1"
     mkdir -p "$copy"

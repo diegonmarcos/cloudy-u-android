@@ -232,6 +232,11 @@ def audit(root, app):
     except Refused as e:
         bad.append(str(e))
     try:
+        for name, src in copy_assets(root, app, cfg).items():
+            check_public(root, src, "asset", privs)
+    except Refused as e:
+        bad.append(str(e))
+    try:
         buildconfig(root, app, cfg)
     except Refused as e:
         bad.append(str(e))
@@ -564,6 +569,14 @@ def buildconfig(root, app, cfg, module_dir=None):
                 app_file = None
             v = fleet_configs.b64(app_file, os.path.join(root, "ab_cloud-libs-shared/libs"), os.environ.get("GITHUB_SHA") or short_sha(root),
                                   source_time(root), public_only=True)
+        elif src == "lnktree_targets" and cfg is not None:
+            v = base64.b64encode(json.dumps(lnktree_targets(root, cfg), separators=(",", ":")).encode()).decode()
+        elif src == "lnktree_data_url" and cfg is not None:
+            ui = cfg.get("ui") or {}
+            base = app_urls(root).get("repo_base")
+            if not (ui.get("model_repo") and ui.get("data_dir") and base):
+                raise Refused("BuildConfig.%s: build.json::ui.model_repo, ui.data_dir and ui.app_urls.repo_base are required" % name)
+            v = "%s%s/raw/main/%s/" % (base, ui["model_repo"], ui["data_dir"])
         elif src == "build_json" and cfg is not None:
             v = dig(cfg, spec["path"])
             if v is None and "default_path" in spec:
@@ -585,6 +598,56 @@ def buildconfig(root, app, cfg, module_dir=None):
         lit = kotlin_str(str(v)) if kt == "String" else (str(v).lower() if kt == "Boolean" else str(v) + ("L" if kt == "Long" else ""))
         fields.append((kt, name, lit))
     return ns, fields
+
+
+def app_urls(root):
+    return (load(os.path.join(root, "aa_cloud-superapp/build.json")).get("ui") or {}).get("app_urls") or {}
+
+
+def lnktree_targets(root, cfg):
+    """The targets a Lnktree app's ui.stacks entries name, resolved from the SuperApp's declarations exactly as its app/build.gradle does."""
+    urls = app_urls(root)
+    found = {}
+
+    def walk(node):
+        if isinstance(node, dict):
+            u = node.get("url")
+            if isinstance(node.get("label"), str) and isinstance(u, str) and u.startswith(("https://", "http://")):
+                found.setdefault(node["label"], set()).add(u)
+            node = list(node.values())
+        if isinstance(node, list):
+            for x in node:
+                walk(x)
+    walk(load(os.path.join(root, "aa_cloud-superapp/data/linktree.json")))
+    sites, registry = {}, {}
+    for section, entries in ((cfg.get("ui") or {}).get("stacks") or {}).items():
+        for e in entries:
+            if e.get("planned"):
+                continue
+            if e.get("site"):
+                u = found.get(e["site"]) or set()
+                if len(u) != 1:
+                    raise Refused("build.json::ui.stacks.%s: site %r is not exactly one link of linktree.json" % (section, e["site"]))
+                sites[e["site"]] = next(iter(u))
+            if e.get("registry"):
+                u = (urls.get("registry_sites") or {}).get(e["registry"])
+                if not u:
+                    raise Refused("build.json::ui.stacks.%s: registry code %r is not in ui.app_urls.registry_sites" % (section, e["registry"]))
+                registry[e["registry"]] = u
+    return {"sites": dict(sorted(sites.items())), "registry_sites": dict(sorted(registry.items())), "repo_base": urls.get("repo_base") or ""}
+
+
+def copy_assets(root, app, cfg):
+    """build.json::web.copy_assets: asset path -> a file of the repo the APK build copies into its assets (path relative to the app)."""
+    out = {}
+    for name, src in (web_of(cfg).get("copy_assets") or {}).items():
+        if name.startswith("_"):
+            continue
+        p = os.path.normpath(os.path.join(app, src))
+        if p.startswith("..") or not os.path.isfile(os.path.join(root, p)):
+            raise Refused("web.copy_assets.%s names %s, which is not a file of this repo" % (name, p))
+        out[name] = p
+    return out
 
 
 def lib_buildconfigs(root, dirs, app=None, cfg=None):
@@ -808,6 +871,16 @@ object GeneratedResources : ResourceTable {
     bundle = {"docs": {n: v for n, (_, v) in docs_of(root, app, cfg).items()}, "assets": {}}
     for src, rel in bundle_files(root, app):
         bundle["assets"][rel] = base64.b64encode(open(os.path.join(root, src), "rb").read()).decode()
+    for rel, src in copy_assets(root, app, cfg).items():
+        bundle["assets"][rel] = base64.b64encode(open(os.path.join(root, src), "rb").read()).decode()
+    # web.static_assets: asset path prefixes served as files next to the page (assets/<path>), not bundled: a web page inside the app
+    # (an iframe) loads them by URL, its relative imports resolving as they do under the APK's asset loader
+    static = tuple(web.get("static_assets") or ())
+    for rel in [r for r in bundle["assets"] if static and r.startswith(static)]:
+        dst = os.path.join(out, "src/wasmJsMain/resources/assets", rel)
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        with open(dst, "wb") as f:
+            f.write(base64.b64decode(bundle["assets"].pop(rel)))
     # web.fetch_assets: assets the APK build downloads rather than commits, the same public file into the page (name -> https url)
     for name, url in (web.get("fetch_assets") or {}).items():
         if name.startswith("_") or name in bundle["assets"]:
@@ -895,6 +968,12 @@ def inputs(root, app):
                     out.add(os.path.join(d, g))
     for n, (src, _) in docs_of(root, app, cfg).items():
         out.add(src)
+    out.update(copy_assets(root, app, cfg).values())
+    fields = re.findall(r"""buildConfigField\s*\(?\s*['"]\w+['"]\s*,\s*['"](\w+)['"]""",
+                        "".join(open(p, encoding="utf-8").read() for p in glob.glob(os.path.join(root, app, "app/build.gradle*"))))
+    catalogue = load(os.path.join(root, TEMPLATE, "buildconfig.json"))["fields"]
+    if any((catalogue.get(f) or {}).get("from", "").startswith("lnktree_") for f in fields):
+        out.update({"aa_cloud-superapp/build.json", "aa_cloud-superapp/data/linktree.json"})
     tests = ((cfg.get("tests") or {}).get("shell") or {}).get("dir")
     if tests and os.path.isdir(os.path.join(root, app, tests)):
         out.add(os.path.join(app, tests))

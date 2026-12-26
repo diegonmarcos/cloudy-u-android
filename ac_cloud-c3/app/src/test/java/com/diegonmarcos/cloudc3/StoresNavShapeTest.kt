@@ -53,7 +53,7 @@ class StoresNavShapeTest {
         assertEquals(listOf("stores_deployments", "stores_drift"), gp(groups[4]))
         val flat = stores["pages"]!!.jsonArray.map { it.jsonObject }
         assertEquals(groups.flatMap { gp(it) }, flat.map { it["id"]!!.jsonPrimitive.content })
-        assertEquals(listOf("Open", "All", "Owner-pending", "Awaiting phone check", "Completed", "Active", "Idle", "History", "Commits", "Actions", "Queue", "Builds", "All", "Images", "Bin", "Deploys", "Drift"), flat.map { it["label"]!!.jsonPrimitive.content })
+        assertEquals(listOf("Open", "All", "Owner-pending", "Awaiting phone check", "Completed", "Active", "Idle", "History", "Commits", "Actions", "Queue", "Builds", "All", "Images", "Bin", "Declared", "Deployed"), flat.map { it["label"]!!.jsonPrimitive.content })
         assertTrue("no page nests pages: the groups are the rows", flat.all { it["pages"] == null })
         val dispatch = File(pagesDir, "TabFragments.kt").src().readText().substringAfter("class StoresFragment").substringBefore("\n}\n")
         for (leaf in flat.map { it["id"]!!.jsonPrimitive.content }) assertTrue("$leaf is dispatched", dispatch.contains("\"$leaf\""))

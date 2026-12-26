@@ -25,9 +25,19 @@ object StoresHostApi {
         val name: String, val service: String, val declared: Boolean, val state: String, val status: String, val image: String,
         val memBytes: Long?, val memLimitBytes: Long?, val memPct: Double?, val cpuPct: Double?,
         val runningDigest: String, val latestDigest: String, val storeState: String, val note: String,
+        /** #2459 measured by the probe: the image layers and the named volumes (null = docker did not say); why the registry digest is absent. */
+        val imageBytes: Long? = null, val volumeBytes: Long? = null, val latestNote: String = "",
+    )
+    /** #2459 what the VM itself is, from the probe. */
+    data class Os(val release: String, val uname: String, val hmGeneration: Long?, val hmActivatedAt: Long?, val uptimeS: Long?)
+    /** #2459 the VM's home-manager: the revision its last successful Ship deployed against main's commits to its paths. */
+    data class Hm(
+        val flake: String, val image: String, val deployedSha: String, val runNumber: Long?, val runAt: Long?, val url: String, val latestSha: String,
+        val behindCommits: Long?, val behindSince: Long?, val note: String,
     )
     data class Installed(
         val host: String, val read: Boolean, val error: String, val hostMemUsed: Long?, val hostMemTotal: Long?, val containersMem: Long?, val items: List<Item>,
+        val diskUsed: Long? = null, val diskTotal: Long? = null, val os: Os? = null, val hm: Hm? = null, val images: List<String> = emptyList(),
     )
 
     /** One row of GET /hosts/:host/history: a deploy (the deploy log) or a store state change / phone stage outcome, newest first. [ok] null = no verdict. */
@@ -48,9 +58,12 @@ object StoresHostApi {
         val o = json.parseToJsonElement(text) as JsonObject
         val items = (o["items"] as? JsonArray ?: return null).mapNotNull { it as? JsonObject }.map { i ->
             Item(i.s("name"), i.s("service"), i.b("declared") ?: false, i.s("state"), i.s("status"), i.s("image"), i.l("mem_bytes"), i.l("mem_limit_bytes"), i.d("mem_pct"), i.d("cpu_pct"),
-                i.s("running_digest"), i.s("latest_digest"), i.s("store_state"), i.s("note"))
+                i.s("running_digest"), i.s("latest_digest"), i.s("store_state"), i.s("note"), i.l("image_bytes"), i.l("volume_bytes"), i.s("latest_note"))
         }
-        Installed(o.s("host"), o.b("read") ?: false, o.s("error"), o.l("host_mem_used_bytes"), o.l("host_mem_total_bytes"), o.l("containers_mem_bytes"), items)
+        val os = (o["os"] as? JsonObject)?.let { Os(it.s("os_release"), it.s("uname"), it.l("hm_generation"), it.l("hm_activated_at"), o.l("host_uptime_s")) }
+        val hm = (o["hm"] as? JsonObject)?.let { Hm(it.s("flake"), it.s("image"), it.s("deployed_sha"), it.l("run_number"), it.l("run_at"), it.s("url"), it.s("latest_sha"), it.l("behind_commits"), it.l("behind_since"), it.s("note")) }
+        Installed(o.s("host"), o.b("read") ?: false, o.s("error"), o.l("host_mem_used_bytes"), o.l("host_mem_total_bytes"), o.l("containers_mem_bytes"), items,
+            o.l("host_disk_used_bytes"), o.l("host_disk_total_bytes"), os, hm, (o["images"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull })
     }.getOrNull()
 
     /** Null when [text] is not a `history` answer. */

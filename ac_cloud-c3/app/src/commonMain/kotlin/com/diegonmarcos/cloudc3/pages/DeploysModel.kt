@@ -1,0 +1,555 @@
+package com.diegonmarcos.cloudc3.pages
+
+import com.diegonmarcos.cloudc3.cloud.FleetDown
+import com.diegonmarcos.cloudc3.pages.StoresBoard.Fact
+import com.diegonmarcos.cloudc3.pages.StoresBoard.Line
+import com.diegonmarcos.cloudc3.pages.StoresBoard.Section
+import com.diegonmarcos.cloudc3.pages.StoresBoard.Tone
+import com.diegonmarcos.superapp.updater.report.PhoneStoreReport as PR
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+
+/**
+ * #2459 Cloud C3 > Stores > Deploys, the pure half: the pages Declared and Deployed. Both list the same [Item]s in the same order: every declared
+ * container per host, each VM's OS ("Terraform") and home-manager ("Flakes"), the phones and their apps, and (Deployed) whatever runs undeclared.
+ *
+ * They replace the former Deploys and Drift pages: every item's detail carries the facts and sections of the row those pages showed for it
+ * ([StoresBoard.deploysBoard]), and Declared lists every deploy event, so nothing those pages showed is lost (DeploysModelTest holds it).
+ * A value no source gave reads "not available: <why>"; nothing is estimated.
+ */
+object DeploysModel {
+    enum class Page(val id: String, val title: String) { DECLARED("declared", "Declared"), DEPLOYED("deployed", "Deployed") }
+    enum class Kind { CONTAINER, UNDECLARED, TERRAFORM, FLAKES, PHONE, APP, EVENT }
+
+    val VIEWS = listOf("category" to "Per Category", "host" to "Per Host")
+
+    data class Cell(val text: String, val tone: Tone = Tone.NONE)
+    data class Col(val id: String, val label: String, val width: Int)
+
+    val DECLARED_COLS = listOf(
+        Col("class", "Class", 78), Col("host", "Host", 84), Col("ram", "RAM limit", 62), Col("image", "Image", 62), Col("data", "Data", 62),
+        Col("idle", "Idle after", 62), Col("deploy", "Last deploy", 100), Col("deployed", "Deployed?", 110),
+    )
+    val DEPLOYED_COLS = listOf(
+        Col("class", "Class", 78), Col("state", "State \u00B7 health", 120), Col("host", "Host", 84), Col("ram", "RAM", 56), Col("cpu", "CPU", 46),
+        Col("up", "Up / idle", 84), Col("uptodate", "Up to date", 150), Col("drift", "Drift", 180),
+    )
+    fun columns(page: Page) = if (page == Page.DECLARED) DECLARED_COLS else DEPLOYED_COLS
+
+    const val NOT_DEPLOYED = "NOT DEPLOYED"
+    const val NOT_DECLARED = "DRIFT: not declared"
+    const val MATCHES = "matches"
+    private fun na(why: String) = "not available: $why"
+    private const val NO_CLASS = "no run_class declared (#2460)"
+    private const val NO_REQUESTS = "no last-request time from the waker (#2460)"
+
+    /** run_class (#2460) -> the Class column. */
+    fun classLabel(runClass: String): String = when (runClass) { "always" -> "ALWAYS"; "idle_disk" -> "IDLE\u00B7DISK"; "idle_pull" -> "IDLE\u00B7PULL"; else -> "" }
+    private val CLASS_GROUPS = listOf("ALWAYS" to "Always on", "IDLE\u00B7DISK" to "Idle on disk", "IDLE\u00B7PULL" to "Idle to download", "" to "Class not declared")
+
+    /** What the waker (#2460) says of one container, when the API answer carries it: state and the last request (epoch seconds). */
+    data class Waker(val state: String, val lastRequestAt: Long?)
+
+    fun wakers(installedBody: String?): Map<String, Waker> = StoresBoard.obj(installedBody)?.let { o ->
+        (o["items"] as? kotlinx.serialization.json.JsonArray).orEmpty().mapNotNull { it as? JsonObject }.mapNotNull { i ->
+            val name = (i["name"] as? JsonPrimitive)?.content ?: return@mapNotNull null
+            val st = (i["waker_state"] as? JsonPrimitive)?.takeIf { it.isString }?.content.orEmpty()
+            val at = (i["last_request_at"] as? JsonPrimitive)?.content?.toLongOrNull()
+            if (st.isBlank() && at == null) null else name to Waker(st, at)
+        }.toMap()
+    }.orEmpty()
+
+    data class Input(
+        val catalog: ContainersModel.Catalog,
+        val hosts: List<StoresPipeline.Host>,
+        /** The declared VMs of the fleet slice, what the Terraform rows declare. */
+        val vms: List<FleetModel.Vm>,
+        val installed: Map<String, StoresHostApi.Installed>,
+        /** VM id -> why its /installed read failed. */
+        val errors: Map<String, String>,
+        val wakers: Map<String, Waker>,
+        /** The board the former Deploys page drew, built from the same reads. */
+        val old: StoresBoard.Board,
+        val feed: ShipProgress.Feed?,
+        val phones: Map<String, PR.Report>,
+        val lifecycle: Map<String, FleetDown.Lifecycle>,
+        val projectOf: (ContainersModel.Entry) -> String,
+        /** The project the VM rows sit under. */
+        val infraProject: String,
+        val now: Long,
+    )
+
+    data class Item(
+        val key: String, val name: String, val kind: Kind, val host: String, val runClass: String,
+        /** Project, Cat1, Cat2, Cat3: the Per Category path ("" levels are left out). */
+        val path: List<String>,
+        val cells: Map<String, Cell>, val flags: Set<String>, val tone: Tone, val detail: StoresBoard.Row, val search: String,
+    ) {
+        fun text(col: String): String = cells[col]?.text.orEmpty()
+    }
+
+    // ── text ─────────────────────────────────────────────────────────────────
+
+    /** 7K, 223M, 1.05G. */
+    fun bytes(b: Long?): String = when {
+        b == null -> "-"
+        b <= 0 -> "0"
+        b < 1_000_000 -> "${(b + 500) / 1000}K"
+        b < 1_000_000_000 -> "${(b + 500_000) / 1_000_000}M"
+        else -> { val h = (b + 5_000_000) / 10_000_000; "${h / 100}.${(h % 100).toString().padStart(2, '0')}G" }
+    }
+
+    /** "512M", "2G" -> bytes; null when it is not a size. */
+    fun limitBytes(s: String): Long? {
+        val m = Regex("^\\s*([0-9.]+)\\s*([kKmMgG])i?[bB]?\\s*$").find(s) ?: return null
+        val v = m.groupValues[1].toDoubleOrNull() ?: return null
+        return (v * when (m.groupValues[2].lowercase()) { "k" -> 1e3; "m" -> 1e6; else -> 1e9 }).toLong()
+    }
+
+    fun age(nowS: Long, atS: Long?): String {
+        if (atS == null || atS <= 0) return ""
+        val d = (nowS - atS).coerceAtLeast(0)
+        return when { d < 3600 -> "${d / 60} m"; d < 48 * 3600 -> "${d / 3600} h"; else -> "${d / 86_400} d" }
+    }
+
+    /** Seconds in a docker status ("Up 3 days (healthy)", "Exited (0) 42 minutes ago"); null when it names no span. */
+    fun statusSpan(status: String): Long? {
+        val m = Regex("(\\d+|About an?|Less than a) (second|minute|hour|day|week|month|year)").find(status) ?: return null
+        val n = m.groupValues[1].toLongOrNull() ?: 1
+        return n * when (m.groupValues[2]) { "second" -> 1L; "minute" -> 60L; "hour" -> 3600L; "day" -> 86_400L; "week" -> 604_800L; "month" -> 2_592_000L; else -> 31_536_000L }
+    }
+
+    private fun span(s: Long?): String = when { s == null -> "-"; s < 3600 -> "${s / 60} m"; s < 48 * 3600 -> "${s / 3600} h"; else -> "${s / 86_400} d" }
+
+    private fun short(sha: String) = sha.take(7)
+
+    /** Category "Ops-Observability" -> Cat2 "Ops", Cat3 "Observability". */
+    private fun cats(group: String, category: String): List<String> {
+        val at = category.indexOf('-')
+        return listOf(group, if (at > 0 && !category.startsWith("Net-Routing")) category.take(at) else category, if (at > 0 && !category.startsWith("Net-Routing")) category.substring(at + 1) else "")
+    }
+
+    private fun path(vararg p: String) = p.filter { it.isNotBlank() }
+
+    // ── items ────────────────────────────────────────────────────────────────
+
+    fun items(page: Page, i: Input): List<Item> {
+        val nowS = i.now / 1000
+        val oldRows = i.old.rows.associateBy { it.id }
+        val events = i.old.rows.filter { it.state.startsWith("event") }
+        val vmHosts = i.hosts.filter { it.kind == StoresPipeline.HostKind.VM }
+        val containers = i.catalog.entries.filter { it.role != "repo" }
+        val imageUsers = containers.filter { it.image.isNotBlank() }.groupingBy { it.image }.eachCount()
+        val consumers = containers.flatMap { e -> fact(e, "depends_on").split(", ").filter { it.isNotBlank() }.map { d -> (e.service to d) to e.name } }.groupBy({ it.first }, { it.second })
+        val used = mutableSetOf<String>()
+        val out = mutableListOf<Item>()
+
+        fun item(
+            key: String, name: String, kind: Kind, host: String, runClass: String, path: List<String>, cells: Map<String, Cell>, flags: Set<String>,
+            facts: List<Fact>, sections: List<Section> = emptyList(), url: String = "", meta: Map<String, String> = emptyMap(), extraSearch: String = "",
+        ) {
+            val old = oldRows[key]?.also { used.add(key) }
+            val tone = cells.values.map { it.tone }.let { t -> if (Tone.BAD in t) Tone.BAD else if (Tone.WARN in t) Tone.WARN else if (Tone.OK in t) Tone.OK else Tone.NONE }
+            // the former Deploys / Drift row's facts stay, after this page's own; a key both carry keeps both values
+            val detail = StoresBoard.Row(
+                key, host, cells[if (page == Page.DECLARED) "deployed" else "drift"]?.text.orEmpty(), tone, name, old?.reason ?: facts.firstOrNull()?.value.orEmpty(), old?.metric.orEmpty(),
+                facts = (facts + old?.facts.orEmpty()).distinct(), sections = sections + old?.sections.orEmpty(), url = url.ifBlank { old?.url.orEmpty() }, meta = old?.meta.orEmpty() + meta,
+            )
+            out += Item(key, name, kind, host, runClass, path, cells, flags, tone, detail, (listOf(name, host, extraSearch) + path + cells.values.map { it.text }).joinToString(" ").lowercase())
+        }
+
+        fun eventsOf(host: String, names: Set<String>?) = events.filter { it.meta["host"].let { h -> h == host || h == "deploy log" } && (names == null || it.title.substringBefore("  ").trim() in names) }
+            .take(if (names == null) 100 else 10).map { Line(it.tone, "${StoresBoard.dateTime(it.atS)}  ${it.title}  ${it.reason.take(90)}") }
+
+        // ── containers, per targeted host
+        for (e in containers) {
+            val targets = vmHosts.filter { StoresPipeline.targets(StoresPipeline.Decl(e.name, e.image, e.host, e.role), it) }.map { it to it.label }.ifEmpty { listOf(null to e.host.ifBlank { "no host" }) }
+            for ((h, label) in targets) {
+                val hid = h?.id ?: label
+                val inst = h?.let { i.installed[it.id] }
+                val read = inst?.read == true
+                val why = if (h == null) "$label is not a probed VM" else i.errors[h.id] ?: inst?.error?.takeIf { it.isNotBlank() } ?: "host not read"
+                val box = inst?.items?.firstOrNull { it.name == e.name }
+                val present = read && box != null && !box.state.contains("not present")
+                val runClass = fact(e, "run_class")
+                val cls = classLabel(runClass)
+                val idleMin = fact(e, "idle_after_min").toLongOrNull() ?: 30L
+                val running = box?.state == "running"
+                val lc = i.lifecycle[e.name]
+                val svc = e.service.ifBlank { e.name }
+                val deploy = lastDeploy(i, h, svc, e.name, oldRows["svc:$hid:${e.name}"])
+                val cells = linkedMapOf<String, Cell>()
+                cells["class"] = if (cls.isNotEmpty()) Cell(cls) else Cell(na(NO_CLASS))
+                cells["host"] = Cell(label)
+                val flags = mutableSetOf<String>()
+                when (cls) { "ALWAYS" -> flags += "always"; "IDLE\u00B7DISK" -> flags += "idle_disk"; "IDLE\u00B7PULL" -> flags += "idle_pull"; else -> flags += "noclass" }
+                if (e.category == "Dev-Builders") flags += "ci"
+                if (page == Page.DECLARED) {
+                    val img = box?.imageBytes ?: i.installed.values.firstNotNullOfOrNull { n -> n.items.firstOrNull { it.image == e.image && it.imageBytes != null }?.imageBytes }
+                    cells["ram"] = Cell(fact(e, "mem_limit").ifBlank { na("no mem_limit declared") })
+                    cells["image"] = Cell(if (img != null) bytes(img) + (if ((imageUsers[e.image] ?: 0) > 1) "*" else "") else na(if (read) "image not on the host" else why))
+                    cells["data"] = Cell(if (box?.volumeBytes != null) bytes(box.volumeBytes) else na(if (present) "docker gave no volume size" else if (read) "no container on the host" else why))
+                    cells["idle"] = Cell(if (cls == "ALWAYS") "\u2014" else if (cls.isEmpty()) na(NO_CLASS) else "$idleMin min")
+                    cells["deploy"] = Cell(deploy)
+                    cells["deployed"] = when { present -> Cell("deployed", Tone.OK); read -> { flags += "not_deployed"; Cell(NOT_DEPLOYED, Tone.WARN) }; else -> Cell(na(why)) }
+                } else {
+                    val w = i.wakers[e.name]
+                    val unhealthy = box != null && (box.status.contains("unhealthy", true) || box.status.startsWith("Restarting", true))
+                    val idleClass = cls.startsWith("IDLE")
+                    val imageThere = e.image.isNotBlank() && inst?.images.orEmpty().any { it == e.image || it == "${e.image}:latest" }
+                    cells["state"] = when {
+                        !read -> Cell(na(why))
+                        !present -> { flags += "absent"; Cell(if (idleClass) "absent (idle)" else "absent", if (idleClass || lc != null) Tone.NONE else Tone.BAD) }
+                        unhealthy -> { flags += "unhealthy"; Cell(box!!.status.lowercase(), Tone.BAD) }
+                        running -> { flags += "running"; Cell(if (box!!.status.contains("(healthy)")) "healthy" else if (box.status.contains("starting")) "starting" else "running", Tone.OK) }
+                        else -> { flags += "idle"; Cell(if (idleClass) "idle ok" else if (lc != null) "held" else "stopped", if (idleClass || lc != null) Tone.NONE else Tone.BAD) }
+                    }
+                    cells["ram"] = Cell(if (!read) "-" else if (running) bytes(box?.memBytes) else "0")
+                    cells["cpu"] = Cell(box?.cpuPct?.let { "$it%" } ?: "\u2014")
+                    val since = box?.let { statusSpan(it.status) }
+                    cells["up"] = Cell(when {
+                        running && w?.lastRequestAt != null && idleClass -> "req ${age(nowS, w.lastRequestAt)} ago"
+                        running -> span(since)
+                        present -> "idle ${span(since)}"
+                        else -> "\u2014"
+                    })
+                    val drift: Pair<String, Tone> = when {
+                        !read -> na(why) to Tone.NONE
+                        running && unhealthy -> "DRIFT: unhealthy" to Tone.BAD
+                        running && idleClass && w?.lastRequestAt == null -> na(NO_REQUESTS) to Tone.NONE
+                        running && idleClass && nowS - w!!.lastRequestAt!! > idleMin * 60 -> "DRIFT: idle class running" to Tone.BAD
+                        running -> MATCHES to Tone.OK
+                        cls == "IDLE\u00B7PULL" && imageThere -> "DRIFT: image present, should be absent" to Tone.BAD
+                        idleClass -> MATCHES to Tone.OK
+                        lc != null -> "$MATCHES (held: ${lc.kind.replace('_', ' ')})" to Tone.NONE
+                        cls == "ALWAYS" -> "DRIFT: always-on stopped" to Tone.BAD
+                        present -> "DRIFT: declared, not running" to Tone.BAD
+                        else -> "DRIFT: declared, no container" to Tone.BAD
+                    }
+                    if (drift.first.startsWith("DRIFT")) flags += "drift"
+                    cells["drift"] = Cell(drift.first, drift.second)
+                    cells["uptodate"] = upToDate(i, e, box, svc, why, read, oldRows["svc:$hid:${e.name}"], nowS)
+                    if (cells["uptodate"]!!.text.startsWith("OUTDATED")) flags += "outdated"
+                }
+                val facts = listOfNotNull(
+                    Fact("Service", svc), Fact("VM", label), Fact("Image", e.image.ifBlank { na("no image declared") }),
+                    Fact("Volumes", fact(e, "volumes").ifBlank { "none declared" }),
+                    Fact("Mesh route", if (e.dns.isBlank()) "none declared" else e.dns + (e.port?.let { ":$it" } ?: "")),
+                    Fact("Public route", e.publicUrl.ifBlank { "none declared" }),
+                    Fact("Backup", fact(e, "backup").ifBlank { "none declared" }),
+                    Fact("Depends on", fact(e, "depends_on").ifBlank { "none declared" }),
+                    Fact("Used by", (consumers[svc to e.name].orEmpty() + consumers[svc to e.role].orEmpty()).distinct().joinToString(", ").ifBlank { "no declared consumer" }),
+                    lc?.let { Fact("Lifecycle", "${it.kind.replace('_', ' ')}: ${it.reason}") },
+                    Fact("Waker", i.wakers[e.name]?.let { w -> "${w.state.ifBlank { "-" }}, last request ${w.lastRequestAt?.let { StoresBoard.dateTime(it) } ?: "-"}" } ?: na("the waker (#2460) reports no state")),
+                    Fact("Last deploy", deploy),
+                    box?.let { Fact("Docker", "${it.state} ${it.status}".trim()) },
+                    box?.runningDigest?.takeIf { it.isNotBlank() }?.let { Fact("Running digest", it) },
+                    box?.latestDigest?.takeIf { it.isNotBlank() }?.let { Fact("Registry digest", it) },
+                    box?.latestNote?.takeIf { it.isNotBlank() }?.let { Fact("Registry note", it) },
+                )
+                val history = eventsOf(label, setOf(svc, e.name))
+                item(
+                    "svc:$hid:${e.name}", e.name, Kind.CONTAINER, label, cls, path(i.projectOf(e), *cats(e.group, e.category).toTypedArray()), cells, flags, facts,
+                    listOf(Section("Deploy history", history.ifEmpty { listOf(Line(Tone.NONE, na("no deploy of this service in the deploy log or the host history"))) })),
+                    url = if (e.folder.isBlank()) "" else "https://github.com/${StoresBoard.OWNER}/cloudy-u-containers/blob/main/${e.folder}/build.json",
+                    meta = mapOf("hostId" to hid, "hostLabel" to label, "hostKind" to StoresPipeline.HostKind.VM.name, "item" to svc, "kind" to "container", "container" to e.name),
+                    extraSearch = "${e.image} ${fact(e, "volumes")} ${e.category}",
+                )
+            }
+        }
+
+        // ── running and not declared (Deployed only; Declared keeps their former rows in the detail of the Flakes row)
+        for (h in vmHosts) {
+            val inst = i.installed[h.id] ?: continue
+            val declaredHere = containers.filter { StoresPipeline.targets(StoresPipeline.Decl(it.name, it.image, it.host, it.role), h) }.map { it.name }.toSet()
+            for (b in inst.items.filter { it.name !in declaredHere && !it.state.contains("not present") }) {
+                if (page == Page.DECLARED) continue
+                val running = b.state == "running"
+                item(
+                    "svc:${h.id}:${b.name}", b.name, Kind.UNDECLARED, h.label, "NONE", path("Not declared"),
+                    linkedMapOf(
+                        "class" to Cell("NONE", Tone.BAD), "state" to Cell(b.state, Tone.BAD), "host" to Cell(h.label), "ram" to Cell(bytes(b.memBytes)),
+                        "cpu" to Cell(b.cpuPct?.let { "$it%" } ?: "\u2014"), "up" to Cell(span(statusSpan(b.status))),
+                        "uptodate" to Cell(na("not declared: nothing to compare with")), "drift" to Cell(NOT_DECLARED, Tone.BAD),
+                    ),
+                    setOfNotNull("drift", "not_declared", if (running) "running" else "idle"),
+                    listOf(Fact("Image", b.image), Fact("Docker", "${b.state} ${b.status}".trim())),
+                    meta = mapOf("hostId" to h.id, "hostLabel" to h.label, "hostKind" to h.kind.name, "item" to b.name, "kind" to "container", "container" to b.name),
+                    extraSearch = b.image,
+                )
+            }
+        }
+
+        // ── each VM's OS (Terraform) and home-manager (Flakes)
+        for (h in vmHosts) {
+            val inst = i.installed[h.id]
+            val read = inst?.read == true
+            val why = i.errors[h.id] ?: inst?.error?.takeIf { it.isNotBlank() } ?: "host not read"
+            val vm = i.vms.firstOrNull { it.alias in h.ids || it.id in h.ids }
+            val os = inst?.os
+            val hm = inst?.hm
+            val vmPath = path(i.infraProject, "Infra Apps", "VM")
+            val meta = mapOf("hostId" to h.id, "hostLabel" to h.label)
+            val noOs = na(if (read) "the API did not report it" else why)
+
+            val tf = linkedMapOf("class" to Cell("VM"), "host" to Cell(h.label))
+            val tfFlags = mutableSetOf("vm")
+            val archDrift = vm?.arch != null && os != null && os.uname.isNotBlank() && !os.uname.endsWith(vm.arch) && !(vm.arch == "arm64" && os.uname.endsWith("aarch64"))
+            if (page == Page.DECLARED) {
+                tf["ram"] = Cell(vm?.ramGb?.let { "${it}G" } ?: na("no VM declaration"))
+                tf["image"] = Cell(vm?.size ?: na("no shape declared"))
+                tf["data"] = Cell(vm?.diskGb?.takeIf { it > 0 }?.let { "${it}G" } ?: na("no disk size declared"))
+                tf["idle"] = Cell("\u2014")
+                tf["deploy"] = Cell(na("no per-VM terraform apply is recorded"))
+                tf["deployed"] = if (read) Cell("deployed", Tone.OK) else Cell(na(why))
+            } else {
+                tf["state"] = if (os != null && os.release.isNotBlank()) Cell("${os.release} \u00B7 ${os.uname}", Tone.OK) else Cell(noOs)
+                tf["ram"] = Cell(bytes(inst?.hostMemUsed))
+                tf["cpu"] = Cell("\u2014")
+                tf["up"] = Cell(span(os?.uptimeS))
+                tf["uptodate"] = Cell(na("a VM has no built artifact"))
+                tf["drift"] = when { !read -> Cell(na(why)); archDrift -> { tfFlags += "drift"; Cell("DRIFT: arch is not ${vm?.arch}", Tone.BAD) }; os == null || vm?.arch == null -> Cell(noOs); else -> Cell(MATCHES, Tone.OK) }
+                if (read) tfFlags += "running"
+            }
+            item(
+                "tf:${h.id}", "Terraform \u00B7 ${h.label}", Kind.TERRAFORM, h.label, "VM", vmPath, tf, tfFlags,
+                listOf(
+                    Fact("Provider", vm?.provider ?: na("no VM declaration")), Fact("Region", vm?.region ?: "-"), Fact("Shape", vm?.size ?: "-"),
+                    Fact("vCPU", vm?.cpu?.toString() ?: "-"), Fact("RAM", vm?.ramGb?.let { "$it GB" } ?: "-"), Fact("Disk", vm?.diskGb?.takeIf { it > 0 }?.let { "$it GB" } ?: "-"), Fact("Arch", vm?.arch ?: "-"),
+                    Fact("OS release", os?.release?.ifBlank { null } ?: noOs), Fact("Kernel", os?.uname?.ifBlank { null } ?: noOs),
+                ),
+                meta = meta, extraSearch = vm?.desc.orEmpty(),
+            )
+
+            val fl = linkedMapOf("class" to Cell("VM"), "host" to Cell(h.label))
+            val flFlags = mutableSetOf("vm")
+            val noHm = na(hm?.note?.takeIf { it.isNotBlank() } ?: if (read) "the API did not report it" else why)
+            val sha = hm?.deployedSha.orEmpty()
+            val gen = os?.hmGeneration
+            if (page == Page.DECLARED) {
+                fl["ram"] = Cell("\u2014")
+                fl["image"] = Cell(hm?.flake?.ifBlank { null } ?: "b_infra/nixhm-sudo-${h.label}")
+                fl["data"] = Cell("\u2014")
+                fl["idle"] = Cell("\u2014")
+                fl["deploy"] = Cell(hm?.runNumber?.let { "${age(nowS, hm?.runAt)} \u00B7 $it" } ?: noHm)
+                fl["deployed"] = when { !read -> Cell(na(why)); gen != null -> Cell("deployed", Tone.OK); else -> { flFlags += "not_deployed"; Cell(NOT_DEPLOYED, Tone.WARN) } }
+            } else {
+                fl["state"] = Cell(if (gen != null) "gen $gen" + (if (sha.isNotBlank()) " \u00B7 ${short(sha)}" else "") else if (read) "no active generation" else na(why), if (gen != null) Tone.OK else Tone.NONE)
+                fl["ram"] = Cell("\u2014")
+                fl["cpu"] = Cell("\u2014")
+                fl["up"] = Cell(os?.hmActivatedAt?.let { age(nowS, it) } ?: "-")
+                fl["uptodate"] = when {
+                    hm?.behindCommits == null -> Cell(noHm)
+                    hm?.behindCommits == 0L -> Cell("up to date \u00B7 ${short(sha)}", Tone.OK)
+                    else -> { flFlags += "outdated"; Cell("OUTDATED \u00B7 ${age(nowS, hm?.behindSince)} \u00B7 ${short(hm?.latestSha.orEmpty())}", Tone.WARN) }
+                }
+                fl["drift"] = when { !read -> Cell(na(why)); gen == null -> { flFlags += "drift"; Cell("DRIFT: no active generation", Tone.BAD) }; else -> Cell(MATCHES, Tone.OK) }
+                if (gen != null) flFlags += "running"
+            }
+            val hostRow = oldRows["host:${h.id}"]?.also { used.add("host:${h.id}") }
+            // former rows of this host that no item above carries (a container running undeclared, on Declared)
+            val rest = if (page == Page.DECLARED) i.old.rows.filter { it.id.startsWith("svc:${h.id}:") && it.id.removePrefix("svc:${h.id}:").let { n -> containers.none { c -> c.name == n } } } else emptyList()
+            item(
+                "hm:${h.id}", "Flakes \u00B7 ${h.label}", Kind.FLAKES, h.label, "VM", vmPath, fl, flFlags,
+                listOf(
+                    Fact("Flake", hm?.flake?.ifBlank { null } ?: "b_infra/nixhm-sudo-${h.label}"), Fact("Image", hm?.image?.ifBlank { null } ?: "-"),
+                    Fact("Generation", gen?.let { "$it, activated ${StoresBoard.dateTime(os?.hmActivatedAt)}" } ?: noOs),
+                    Fact("Deployed commit", sha.ifBlank { noHm }), Fact("Latest commit", hm?.latestSha?.ifBlank { null } ?: noHm),
+                    Fact("Commits behind", hm?.behindCommits?.toString() ?: noHm),
+                ) + hostRow?.facts.orEmpty(),
+                hostRow?.sections.orEmpty() + listOfNotNull(
+                    Section("Deploy events of the host", eventsOf(h.label, null)).takeIf { it.lines.isNotEmpty() },
+                    Section("Former rows with no container declared", rest.map { r -> Line(r.tone, "${r.title}  ${r.state}  " + r.facts.joinToString("; ") { "${it.key}: ${it.value}" }) }).takeIf { it.lines.isNotEmpty() },
+                ),
+                url = hm?.url.orEmpty().ifBlank { hostRow?.url.orEmpty() }, meta = meta,
+            )
+        }
+
+        // ── phones and their apps
+        for (h in i.hosts.filter { it.kind == StoresPipeline.HostKind.PHONE }) {
+            val rep = i.phones.entries.firstOrNull { it.key in h.ids }?.value
+            val rows = i.old.rows.filter { it.id == "host:${h.id}" || it.id.startsWith("svc:${h.id}:") }
+            for (r in rows) {
+                val isHost = r.id.startsWith("host:")
+                val name = if (isHost) h.label else r.title
+                val app = rep?.apps?.firstOrNull { it.id == name }
+                val missing = app != null && app.installedVersionCode == null
+                val cells = linkedMapOf("class" to Cell(if (isHost) "PHONE" else "APP"), "host" to Cell(h.label))
+                val flags = mutableSetOf("phone")
+                if (page == Page.DECLARED) {
+                    cells["ram"] = Cell("\u2014"); cells["image"] = Cell(app?.builtSizeBytes?.let { bytes(it) } ?: "\u2014"); cells["data"] = Cell("\u2014"); cells["idle"] = Cell("\u2014")
+                    cells["deploy"] = Cell(app?.install?.at?.let { age(nowS, it) } ?: na("the phone reported no install time"))
+                    cells["deployed"] = when { rep == null -> Cell(na("Cloud Store has not reported")); isHost -> Cell("reported", Tone.OK); missing -> { flags += "not_deployed"; Cell(NOT_DEPLOYED, Tone.WARN) }; else -> Cell("deployed", Tone.OK) }
+                } else {
+                    val version = app?.installedVersionName ?: app?.installedVersionCode?.toString()
+                    cells["state"] = Cell(if (isHost) r.reason else version?.let { "installed $it" } ?: "not installed", r.tone)
+                    cells["ram"] = Cell("\u2014"); cells["cpu"] = Cell("\u2014"); cells["up"] = Cell(app?.install?.at?.let { age(nowS, it) } ?: "-")
+                    cells["uptodate"] = when (r.state) { "up to date" -> Cell("up to date", Tone.OK); "outdated" -> { flags += "outdated"; Cell("OUTDATED \u00B7 built ${app?.builtVersionName ?: app?.builtSha12 ?: "-"}", Tone.WARN) }; else -> Cell(na(if (isHost) "see its apps" else r.state)) }
+                    val bad = r.state in setOf("failed", "missing")
+                    if (bad) flags += "drift"
+                    cells["drift"] = if (bad) Cell("DRIFT: ${r.state}", Tone.BAD) else if (rep == null) Cell(na("Cloud Store has not reported")) else Cell(MATCHES, Tone.OK)
+                }
+                item(r.id, name, if (isHost) Kind.PHONE else Kind.APP, h.label, if (isHost) "PHONE" else "APP", path("Phone apps", h.label), cells, flags, emptyList(), extraSearch = app?.pkg.orEmpty())
+            }
+        }
+
+        // ── every deploy event (the former Deploys page listed them all)
+        if (page == Page.DECLARED) events.forEach { r ->
+            val host = r.meta["host"].orEmpty()
+            item(
+                r.id, r.title, Kind.EVENT, host, "EVENT", path("Deploy events"),
+                linkedMapOf(
+                    "class" to Cell("EVENT"), "host" to Cell(host), "ram" to Cell("\u2014"), "image" to Cell("\u2014"), "data" to Cell("\u2014"), "idle" to Cell("\u2014"),
+                    "deploy" to Cell("${age(nowS, r.atS)} \u00B7 ${r.metric}".trimEnd(' ', '\u00B7'), r.tone), "deployed" to Cell(if (r.state == "event failed") "event failed" else "event", r.tone),
+                ),
+                setOf("event"), emptyList(), url = r.url,
+            )
+            used.add(r.id)
+        }
+        return out
+    }
+
+    private fun fact(e: ContainersModel.Entry, k: String) = e.extra.firstOrNull { it.first == k }?.second.orEmpty()
+
+    /** "14 h · 51898": the newest Ship run whose deploy job names the service, else the host history's newest row for it. */
+    private fun lastDeploy(i: Input, h: StoresPipeline.Host?, service: String, name: String, old: StoresBoard.Row?): String {
+        val nowS = i.now / 1000
+        if (h == null) return na("not deployed by Ship to a VM")
+        val fromFeed = i.feed?.runs.orEmpty().sortedByDescending { it.number }.firstNotNullOfOrNull { r ->
+            r.jobs.filter { it.kind == "deploy" && it.vm in h.ids }.firstNotNullOfOrNull { j -> j.log?.services?.firstOrNull { it.name == service }?.let { s -> r.number to (s.endedAt ?: j.completedAt) } }
+        }
+        if (fromFeed != null) return "${age(nowS, fromFeed.second).ifBlank { "-" }} \u00B7 ${fromFeed.first}"
+        val at = old?.atS?.takeIf { it > 0 } ?: return na("no deploy of $name in the recent Ship runs or the deploy log")
+        return age(nowS, at)
+    }
+
+    /** ghcr images: the running digest against the registry's; a third-party image: the running reference against the declared one; else what the former drift row knew. */
+    private fun upToDate(i: Input, e: ContainersModel.Entry, box: StoresHostApi.Item?, service: String, why: String, read: Boolean, old: StoresBoard.Row?, nowS: Long): Cell {
+        if (!read) return Cell(na(why))
+        if (box == null || box.state.contains("not present")) return Cell("\u2014")
+        val built = i.feed?.lastBuilds?.get(service)
+        val lag = listOfNotNull(built?.at?.takeIf { it > 0 }?.let { age(nowS, it) }, built?.sha?.takeIf { it.isNotBlank() }?.let { short(it) }).joinToString(" \u00B7 ")
+        fun outdated() = Cell("OUTDATED" + if (lag.isBlank()) "" else " \u00B7 $lag", Tone.WARN)
+        if (box.runningDigest.isNotBlank() && box.latestDigest.isNotBlank()) return if (box.runningDigest == box.latestDigest) Cell("up to date", Tone.OK) else outdated()
+        if (e.image.isNotBlank() && !e.image.startsWith("ghcr.io/${StoresBoard.OWNER}/") && box.image.isNotBlank()) {
+            return if (box.image == e.image || box.image == "${e.image}:latest") Cell("up to date", Tone.OK) else Cell("OUTDATED \u00B7 declared ${e.image.substringAfterLast('/')}", Tone.WARN)
+        }
+        return when (old?.state) { "outdated" -> outdated(); "up to date" -> Cell("up to date", Tone.OK); else -> Cell(na(box.latestNote.ifBlank { "no registry digest and no deployed-sha comparison" })) }
+    }
+
+    // ── filters ──────────────────────────────────────────────────────────────
+
+    /** The state chips of a page: flag id to word; "" = All. Only Not deployed / Drift / Not declared read as warnings. */
+    fun chips(page: Page): List<Pair<String, String>> = if (page == Page.DECLARED) listOf(
+        "" to "All", "always" to "Always on", "idle_disk" to "Idle on disk", "idle_pull" to "Idle to download", "noclass" to "Class not declared", "ci" to "CI",
+        "not_deployed" to "Not deployed", "vm" to "VM", "phone" to "Phone", "event" to "Events",
+    ) else listOf(
+        "" to "All", "running" to "Running", "idle" to "Idle", "absent" to "Image absent", "drift" to "Drift", "not_declared" to "Not declared",
+        "unhealthy" to "Unhealthy", "outdated" to "Outdated", "vm" to "VM", "phone" to "Phone",
+    )
+
+    fun filter(items: List<Item>, chip: String, host: String, query: String): List<Item> {
+        val words = query.trim().lowercase().split(Regex("\\s+")).filter { it.isNotBlank() }
+        return items.filter { (chip.isEmpty() || chip in it.flags) && (host.isEmpty() || it.host == host) && words.all { w -> w in it.search } }
+    }
+
+    // ── the two views ────────────────────────────────────────────────────────
+
+    sealed class Line2 {
+        data class Head(val level: Int, val id: String, val label: String, val note: String) : Line2()
+        data class Of(val item: Item) : Line2()
+    }
+
+    private fun counts(items: List<Item>): String {
+        val always = items.count { it.runClass == "ALWAYS" }
+        val idle = items.count { it.runClass.startsWith("IDLE") }
+        return "${items.size}" + (if (always + idle > 0) " \u00B7 $always always \u00B7 $idle idle" else "")
+    }
+
+    /** Per Category: Project > Cat1 > Cat2 > Cat3. */
+    private fun byCategory(items: List<Item>, level: Int, prefix: String): List<Line2> {
+        val (here, below) = items.partition { it.path.size <= level }
+        return here.sortedBy { it.name.lowercase() }.map { Line2.Of(it) } + below.groupBy { it.path[level] }.entries
+            .sortedWith(compareBy({ rank(it.key) }, { it.key }))
+            .flatMap { (label, of) -> listOf(Line2.Head(level, "$prefix/$label", label, counts(of))) + byCategory(of, level + 1, "$prefix/$label") }
+    }
+
+    private fun rank(label: String) = when (label) { "Not declared" -> 0; "Phone apps" -> 2; "Deploy events" -> 3; else -> 1 }
+
+    /** Per Host: VM (free disk, RAM) > class. */
+    private fun byHost(items: List<Item>, note: (String) -> String): List<Line2> = items.groupBy { it.host }.flatMap { (host, of) ->
+        val head = Line2.Head(0, host, host, listOf("${of.size}", note(host)).filter { it.isNotBlank() }.joinToString(" \u00B7 "))
+        val groups = listOf("NONE" to "Not declared", "VM" to "VM") + CLASS_GROUPS + listOf("PHONE" to "Phone", "APP" to "Apps", "EVENT" to "Deploy events")
+        listOf<Line2>(head) + groups.flatMap { (cls, label) ->
+            val rows = of.filter { it.runClass == cls }
+            if (rows.isEmpty()) emptyList() else listOf<Line2>(Line2.Head(1, "$host/$label", label, "${rows.size}")) + rows.map { Line2.Of(it) }
+        }
+    }
+
+    fun hostNote(installed: Map<String, StoresHostApi.Installed>, hosts: List<StoresPipeline.Host>, label: String): String {
+        val h = hosts.firstOrNull { it.label == label } ?: return ""
+        if (h.kind == StoresPipeline.HostKind.PHONE) return ""
+        val n = installed[h.id] ?: return "not read"
+        val free = if (n.diskTotal != null && n.diskUsed != null) "${bytes(n.diskTotal - n.diskUsed)} free" else "disk not read"
+        val ram = if (n.hostMemUsed != null && n.hostMemTotal != null) "RAM ${bytes(n.hostMemUsed)}/${bytes(n.hostMemTotal)}" else "RAM not read"
+        return "$free \u00B7 $ram"
+    }
+
+    fun lines(items: List<Item>, view: String, note: (String) -> String): List<Line2> = if (view == "host") byHost(items, note) else byCategory(items, 0, "")
+
+    // ── summary cards ────────────────────────────────────────────────────────
+
+    fun summary(page: Page, items: List<Item>, i: Input): List<Pair<String, String>> {
+        val containers = items.filter { it.kind == Kind.CONTAINER }
+        val byName = i.catalog.entries.associateBy { it.name }
+        val boxes = i.installed.values.flatMap { it.items }
+        fun sum(l: List<Long>) = if (l.isEmpty()) "not available" else bytes(l.sum())
+        if (page == Page.DECLARED) {
+            val limits = containers.mapNotNull { c -> byName[c.name]?.let { limitBytes(fact(it, "mem_limit")) } }
+            val idle = containers.filter { it.runClass.startsWith("IDLE") }
+            val idleRam = idle.mapNotNull { c -> byName[c.name]?.let { limitBytes(fact(it, "mem_limit")) } }
+            val pull = idle.filter { it.runClass == "IDLE\u00B7PULL" }.mapNotNull { byName[it.name]?.image }.distinct()
+            val pullBytes = pull.mapNotNull { img -> boxes.firstOrNull { it.image == img && it.imageBytes != null }?.imageBytes }
+            return listOf(
+                "RAM declared" to sum(limits),
+                "Images" to sum(boxes.filter { it.imageBytes != null }.distinctBy { it.image }.map { it.imageBytes!! }),
+                "Data" to sum(boxes.mapNotNull { it.volumeBytes }),
+                "Freed if idle" to if (idle.isEmpty()) "not available" else "${bytes(idleRam.sum())} RAM \u00B7 ${bytes(pullBytes.sum())} disk",
+            )
+        }
+        val free = i.installed.values.mapNotNull { n -> if (n.diskTotal != null && n.diskUsed != null) n.diskTotal - n.diskUsed else null }
+        val last = boxes.filter { it.state == "running" }.mapNotNull { statusSpan(it.status) }.minOrNull()
+        return listOf(
+            "RAM in use" to sum(boxes.mapNotNull { it.memBytes }),
+            "Disk free" to sum(free),
+            "Images on disk" to if (i.installed.values.none { it.read }) "not available" else i.installed.values.sumOf { it.images.size }.toString(),
+            "Last change" to (last?.let { span(it) + " ago" } ?: "not available"),
+        )
+    }
+
+    // ── export ───────────────────────────────────────────────────────────────
+
+    /** Header then one row per item: the path levels, the name, then the page's columns, exactly the table's cells. */
+    fun grid(page: Page, items: List<Item>): List<List<String>> {
+        val cols = columns(page)
+        return listOf(listOf("Project", "Cat1", "Cat2", "Cat3", "Container") + cols.map { it.label }) +
+            items.map { it -> (0..3).map { n -> it.path.getOrElse(n) { "" } } + it.name + cols.map { c -> it.text(c.id) } }
+    }
+
+    /** The rows of [lines] in the order the screen draws them. */
+    fun ordered(lines: List<Line2>): List<Item> = lines.filterIsInstance<Line2.Of>().map { it.item }
+
+    fun markdown(page: Page, items: List<Item>, asOf: String, commit: String): String =
+        "# ${page.title}\n\nas of $asOf \u00B7 source commit ${commit.ifBlank { "not available" }}\n\n" + RoutesExport.markdown(grid(page, items)) + "\n"
+
+    fun csv(page: Page, items: List<Item>, asOf: String, commit: String): String =
+        RoutesExport.csv(listOf(listOf("As of", asOf), listOf("Source commit", commit.ifBlank { "not available" })) + grid(page, items))
+
+    fun json(page: Page, items: List<Item>, asOf: String, commit: String): String {
+        val g = grid(page, items)
+        return JsonObject(mapOf(
+            "page" to JsonPrimitive(page.id), "as_of" to JsonPrimitive(asOf), "source_commit" to JsonPrimitive(commit),
+            "rows" to kotlinx.serialization.json.JsonArray(g.drop(1).map { r -> JsonObject(g.first().zip(r).associate { (k, v) -> k to JsonPrimitive(v) }) }),
+        )).toString()
+    }
+}

@@ -42,11 +42,13 @@ object ContainersModel {
     data class Category(val label: String, val names: List<String>)
     data class Group(val id: String, val label: String, val categories: List<Category>)
 
-    data class Catalog(val groups: List<Group>, val entries: List<Entry>) {
+    data class Catalog(val groups: List<Group>, val entries: List<Entry>, /** #2459 the containers-repo commit the document was derived from ("" = it does not say). */ val sourceCommit: String = "") {
         private val byName: Map<String, Entry> by lazy { entries.associateBy { it.name } }
         fun entry(name: String): Entry? = byName[name]
         val names: List<String> get() = entries.map { it.name }
     }
+
+    val OPS_FIELDS = listOf("run_class", "idle_after_min", "mem_limit", "volumes", "depends_on", "backup")
 
     val EMPTY = Catalog(emptyList(), emptyList())
 
@@ -63,6 +65,8 @@ object ContainersModel {
                 o.s("name"), o.s("service"), o.s("role"), o.s("group"), o.s("category"), o.s("description"), o.s("image"),
                 o.s("host"), o.s("dns"), (o["port"] as? JsonPrimitive)?.intOrNull, o.s("public") == "true", o.s("protocol"),
                 o.s("db_engine"), o.s("legacy_category"), o.s("dir"), o.s("public_url"), o.s("auth"), o.s("auth_type"),
+                // #2459 the declared operating facts, only those the build.json declares
+                OPS_FIELDS.mapNotNull { k -> o.s(k).takeIf { it.isNotBlank() }?.let { k to it } },
             )
         }
         val groups = gs.mapNotNull { g ->
@@ -72,7 +76,7 @@ object ContainersModel {
                 Category(co.s("label"), (co["containers"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull })
             })
         }
-        return if (entries.isEmpty() || groups.isEmpty()) null else Catalog(groups, entries)
+        return if (entries.isEmpty() || groups.isEmpty()) null else Catalog(groups, entries, root.s("source_commit"))
     }
 
     /** The Infra Apps categories in the owner's order; the document must list them exactly so. */

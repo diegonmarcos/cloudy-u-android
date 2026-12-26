@@ -20,6 +20,10 @@ kotlin {
     }
 }
 
+// #2353 the logic that compiles for wasm is src/commonMain (the APK on the JVM, the browser through wasm-logic); src/main and src/wasmJsMain hold the
+// platform halves, and src/main what is not on the web yet (the payslip and the calculators: java.math).
+sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
+
 dependencies {
     // Android's own org.json at runtime; the real library for the JVM suite and PIT.
     compileOnly 'org.json:json:20240303'
