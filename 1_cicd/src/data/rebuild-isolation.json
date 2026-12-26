@@ -229,14 +229,6 @@
       "1_cicd/src/cicd/ship-cloud-kg-store-wasm.yml",
       "1_cicd/src/templates/ship-wasm.yml.in"
     ],
-    "aa_cloud-superapp/web": [
-      "ab_cloud-libs-shared/web/**",
-      "ab_cloud-libs-shared/libs/ui-kit/src/commonMain/**",
-      "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/**",
-      "aa_cloud-superapp/test/test-superapp-web.sh",
-      "1_cicd/src/cicd/ship-cloud-superapp-wasm.yml",
-      "1_cicd/src/templates/ship-wasm.yml.in"
-    ],
     "ac_cloud-myterminal/web": [
       "ab_cloud-libs-shared/web/**",
       "ab_cloud-libs-shared/libs/ui-kit/src/commonMain/**",
