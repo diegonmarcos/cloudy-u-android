@@ -144,7 +144,8 @@ android {
     }
 
     sourceSets {
-        getByName("main").java.srcDirs("src/main/kotlin")
+        // #2354 the wasm-pure Kotlin lives in src/commonMain; the APK compiles the same files
+        getByName("main").java.srcDirs("src/main/kotlin", "src/commonMain/kotlin")
         // #2445 the one screenshot helper of every JVM suite (ab_cloud-libs-shared/test-shots)
         getByName("test").java.srcDirs("src/test/kotlin", "../../ab_cloud-libs-shared/test-shots")
     }

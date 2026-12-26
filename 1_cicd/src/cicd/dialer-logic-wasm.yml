@@ -1,0 +1,49 @@
+name: "Test → Cloud Dialer's commonMain on Kotlin/Wasm (#2354), never published"
+
+# #2354 the app's src/commonMain is compiled by the APK (ship-cloud-dialer runs its tests). Until the app is a shared wasm app, this is
+# what compiles the same files for wasm.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "ac_cloud-dialer/wasm-logic/**"
+      - "ac_cloud-dialer/app/src/commonMain/**"
+      - "1_cicd/src/cicd/dialer-logic-wasm.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dialer-logic-wasm-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  wasm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: true
+      # ── MANAGED-GRADLE-CACHE-HYGIENE: injected by cloud-android-gradle-cache-hygiene.py ──
+      # Edit 1_cicd/src/actions/gradle-cache-hygiene, never this block.
+      - name: Gradle cache hygiene (retry failed resolution, never cache a failed lookup)
+        uses: ./.github/actions/gradle-cache-hygiene
+      # ── end MANAGED-GRADLE-CACHE-HYGIENE ──
+      - name: The shared Cloud Dialer sources compile for wasm
+        env:
+          YARN_IGNORE_PATH: "1"
+        run: cd ac_cloud-dialer/wasm-logic && ../../ab_cloud-libs-shared/web/gradlew compileKotlinWasmJs --no-daemon --console=plain

@@ -197,6 +197,9 @@ def buildSampleSize = buildHistorySecs.size()
 
 android {
     namespace 'com.diegonmarcos.cloudnav'
+
+    // #2354 the wasm-pure Kotlin lives in src/commonMain; the APK compiles the same files
+    sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
     compileSdk 35
 
     // #855 FleetMigrationTest reads the fleet manifest out of the installed Cloud-Lib-Fleetconfig
