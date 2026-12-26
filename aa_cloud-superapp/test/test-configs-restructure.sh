@@ -34,7 +34,7 @@ DEV="$KT/devcontrol/DevControlFragment.kt"
 LOG="$KT/devcontrol/LogcatFragment.kt"
 FLEET="$KT/devcontrol/FleetLogcatHost.kt"
 LIBSCREEN="$APP/../ab_cloud-libs-shared/libs/fleetconfigs-logcat/src/main/java/com/diegonmarcos/superapp/fleetlogcat/FleetLogcatScreen.kt"   # #2209 MOVE: the fleet logcat screen is libs:fleetconfigs-logcat's; the SuperApp hosts it
-for f in "$BJ" "$PAGES" "$DEV" "$LOG" "$FLEET" "$LIBSCREEN" "$KT/devcontrol/LogcatModel.kt"; do
+for f in "$BJ" "$PAGES" "$DEV" "$LOG" "$FLEET" "$LIBSCREEN" "$APP/app/src/commonMain/kotlin/com/diegonmarcos/superapp/devcontrol/LogcatModel.kt"; do
   [ -f "$f" ] || { echo "  ABORT: no such file: $f"; exit 2; }; done
 
 echo "== R1: Launcher = Quick Actions, UI, Folders, One-Hand | Notify; Perms kept its id, icon and route =="
@@ -72,7 +72,7 @@ for need in ('logcat:act:clear', 'logcat:act:pause', 'logcat:act:copy', 'logcat:
 for bad in ('logcat:act:',): assert bad not in filters, 'an action sits in the filters block'
 for bad in ('logcat:filter:', 'KitFilterChips', 'OutlinedTextField'): assert bad not in actions.split('LogPane(')[0], 'a filter sits in the actions block'
 PY
-grep -q 'LogcatModel.filter(' "$LOG" && grep -q 'fun filter(' "$KT/devcontrol/LogcatModel.kt" && ok "the Filters run through LogcatModel.filter (unit-tested in LogcatPagesTest)" || bad "no LogcatModel.filter"
+grep -q 'LogcatModel.filter(' "$LOG" && grep -q 'fun filter(' "$APP/app/src/commonMain/kotlin/com/diegonmarcos/superapp/devcontrol/LogcatModel.kt" && ok "the Filters run through LogcatModel.filter (unit-tested in LogcatPagesTest)" || bad "no LogcatModel.filter"
 
 echo "== R3: X-Ray App is app-scoped =="
 python3 - "$DEV" "$PAGES" <<'PY' && ok "APP_XRAY_MACROS names app groups only (App & Build, Repo & Releases, app Resources sections, SuperApp agents); xray-app routes to it; About keeps ABOUT_MACROS" || bad "X-Ray App is not app-scoped"

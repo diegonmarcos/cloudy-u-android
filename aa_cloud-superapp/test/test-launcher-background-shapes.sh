@@ -26,7 +26,7 @@ set -u
 APP="$(cd "$(dirname "$0")/.." && pwd)"
 KT="$APP/app/src/main/java/com/diegonmarcos/superapp"
 BJ="$APP/build.json"
-POLY="$KT/launcher/themes/cloud/PolytopeMath.kt"
+POLY="$APP/app/src/commonMain/kotlin/com/diegonmarcos/superapp/launcher/themes/cloud/PolytopeMath.kt"
 HOME3D="$KT/launcher/themes/cloud/Home3DFragment.kt"
 PREFS="$KT/settings/LauncherSettingsPrefs.kt"
 CFG="$KT/settings/LauncherConfigFragment.kt"
