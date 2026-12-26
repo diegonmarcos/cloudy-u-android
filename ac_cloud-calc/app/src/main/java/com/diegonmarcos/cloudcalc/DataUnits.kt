@@ -5,6 +5,9 @@ import java.math.BigInteger
 import java.math.MathContext
 import java.math.RoundingMode
 
+/** The exact factor of a declared unit (the declaration is shared with the web, so it holds the text). */
+val Declarations.DataUnit.factor: BigDecimal get() = BigDecimal(factorText)
+
 /**
  * Convert ▸ Network / Data: data rates, data sizes and transfer time, in exact decimal arithmetic.
  * Every declared factor is a power of two times a power of ten, so a conversion between two of them

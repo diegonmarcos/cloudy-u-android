@@ -27,7 +27,8 @@ APP="$(cd "$HERE/.." && pwd)"
 command -v python3 >/dev/null 2>&1 || { echo "ERROR python3 required"; exit 2; }
 
 J='app/src/main/java/com/diegonmarcos/cloudcalc'
-FILES="build.json NOTICE.md app/build.gradle $J/WorkingDays.kt $J/DateForms.kt $J/Declarations.kt $J/ui/ModeScreens.kt $J/ui/DateFields.kt app/src/test/java/com/diegonmarcos/cloudcalc/WorkingDaysTest.kt"
+C='app/src/commonMain/kotlin/com/diegonmarcos/cloudcalc'   # #2350 the declaration the APK and the web page share
+FILES="build.json NOTICE.md app/build.gradle $J/WorkingDays.kt $J/DateForms.kt $C/Declarations.kt $J/ui/ModeScreens.kt $J/ui/DateFields.kt app/src/test/java/com/diegonmarcos/cloudcalc/WorkingDaysTest.kt"
 
 CHECK="$(mktemp)"
 cat > "$CHECK" <<'PY'
@@ -97,7 +98,7 @@ for t in ('"date" ->', '"toggle" ->', '"choice" ->'):
         bad.append("D2 ModeScreens.kt does not dispatch the field type %s" % t.split('"')[1])
 if "DateForms.result(" not in ms:
     bad.append("D2 ModeScreens.kt does not count the calc outputs with DateForms")
-dc = code(read(os.path.join(J, "Declarations.kt")))
+dc = code(read(os.path.join(app, "app/src/commonMain/kotlin/com/diegonmarcos/cloudcalc", "Declarations.kt")))
 for k in ('"range_end"', '"default_from"', '"options_from"', '"label_on"', '"calc"'):
     if k not in dc:
         bad.append("D2 Declarations.kt does not parse %s" % k)
@@ -194,7 +195,7 @@ mutate bind-dangling build.json 's.replace("\"region\": \"region\"", "\"region\"
 mutate spec-asset-moved build.json 's.replace("datetime/holidays.json", "datetime/gone.json")' "D1 the datetime spec must name a holiday asset"
 mutate date-type-undispatched $J/ui/ModeScreens.kt 's.replace("\"date\" ->", "\"dat\" ->")' "D2 ModeScreens.kt does not dispatch the field type date"
 mutate calc-not-counted $J/ui/ModeScreens.kt 's.replace("DateForms.result(", "Logic.result(")' "D2 ModeScreens.kt does not count the calc outputs"
-mutate range-end-unparsed $J/Declarations.kt 's.replace("\"range_end\"", "\"range\"")' "D2 Declarations.kt does not parse \"range_end\""
+mutate range-end-unparsed $C/Declarations.kt 's.replace("\"range_end\"", "\"range\"")' "D2 Declarations.kt does not parse \"range_end\""
 mutate assets-not-wired app/build.gradle 's.replace("assets.srcDirs += [\x27../data/assets\x27]", "")' "D2 app/build.gradle does not add the data/assets srcDir"
 mutate regions-collapsed $H 's.replace("\"id\": \"GB\"", "\"id\": \"IT\"").replace("\"id\": \"US\"", "\"id\": \"IT\"").replace("\"id\": \"DE\"", "\"id\": \"IT\"").replace("\"id\": \"FR\"", "\"id\": \"IT\"")' "D3 the holiday data declares 9 regions"
 mutate spain-loses-a-day $H '__import__("re").sub(r"\{\s*\"name\": \"Todos los Santos\",[^}]*\},", "", s, count=1)' "D3 Spain (national) must declare its ten national days"
