@@ -1,6 +1,5 @@
 package com.diegonmarcos.cloudcalc
 
-import kotlin.concurrent.Volatile
 import kotlin.math.E
 import kotlin.math.PI
 import kotlin.math.abs
@@ -90,14 +89,17 @@ object PlotExpr {
         while (i <= k) { r = r * (n - k + i) / i; i++ }
         return if (r > 1e15 || floor(r + 0.5) == r) r else floor(r + 0.5)
     }
-    @Volatile private var sieve: IntArray = intArrayOf(0, 0)
+    /** The prime-counting table. Held in a final field so a reader on another thread sees the filled array (the generated web root compiles this file as
+     *  target sources, where kotlin.concurrent.Volatile is refused); a stale reference only recomputes. */
+    private class Sieve(val counts: IntArray)
+    private var sieve = Sieve(intArrayOf(0, 0))
     private fun primepi(x: Double): Double {
         val n = floor(x)
         if (n.isNaN() || n < 0) return Double.NaN
         if (n < 2) return 0.0
         if (n > 2000000) return Double.NaN
         val ni = n.toInt()
-        var counts = sieve
+        var counts = sieve.counts
         if (ni >= counts.size) {
             val lim = min(2000000, max(ni, (counts.size - 1) * 2))
             val comp = BooleanArray(lim + 1)
@@ -107,7 +109,7 @@ object PlotExpr {
                 if (!comp[i]) { c++; var j = i.toLong() * i; while (j <= lim) { comp[j.toInt()] = true; j += i } }
                 fresh[i] = c
             }
-            sieve = fresh; counts = fresh
+            sieve = Sieve(fresh); counts = fresh
         }
         return counts[ni].toDouble()
     }

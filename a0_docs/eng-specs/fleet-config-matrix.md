@@ -52,12 +52,12 @@ provider stores with no handler registered in the app's own code, and declared f
 | cloud-wiki | `com.diegonmarcos.cloudwiki` | 6 | 1 | 85% |
 | cloud-superintel | `com.diegonmarcos.cloudsuperintel` | 17 | 0 | 100% |
 | cloud-kg-store | `com.diegonmarcos.cloudkgstore` | 10 | 1 | 90% |
-| cloud-tools-small-llms | `com.diegonmarcos.cloudtoolssmallllms` | 14 | 0 | 100% |
+| cloud-tools-small-llms | `com.diegonmarcos.cloudtoolssmallllms` | 15 | 0 | 100% |
 | cg-omniverse | `com.diegonmarcos.cgomniverse` | 8 | 0 | 100% |
 | capital-stack-finterminal | `com.diegonmarcos.capitalfinterm` | 6 | 0 | 100% |
 | hardtech-cad | `com.diegonmarcos.hardtechcad` | 5 | 0 | 100% |
 | hardtech-biomed | `com.diegonmarcos.hardtechbiomed` | 5 | 0 | 100% |
-| **fleet** | | **507** | **30** | **94%** |
+| **fleet** | | **508** | **30** | **94%** |
 
 ## cloud-superapp — `com.diegonmarcos.superapp`
 
@@ -540,6 +540,7 @@ Module `ac_cloud-c3`; libs: lib-ai, lib-analytics, lib-bottomnav, lib-core, lib-
 | `app_profile_sync` | prefs | device | no | Settings > Profile: the time and result of the last Sync now run on this phone (#2264, libs:bottomnav AppProfileSync). Sync state of this device; it holds no credential and never migrates. |
 | `auto_update` | prefs | config (keys: last_check_at→device, last_remote_bytes→device, last_remote_digest→device, unattended_pass→device) | yes | Auto-update toggles (enabled, require_silent/unmetered) are settings; last_check/remote digest/bytes/unattended_pass are state. |
 | `c3_alerts_read` | prefs | device | no | #2119 Cloud C3 Obsv > Alerts: this phone's last read of each alert channel (channel id to epoch seconds), which draws the unread marks; per phone. |
+| `c3_deploys` | prefs | device | no | #2459 Cloud C3 Stores > Declared and Deployed: the view mode (Per Category or Per Host) last chosen on each page; how this screen is looked at, chosen again on a new phone. |
 | `c3_health_report` | prefs | device | no | #2152 Cloud C3 Obsv > Health report: the last good answer of each c3 API source with the time it was read (keys b:<path>, t:<path>), each check's last 20 results (h:<check id>) and this phone's own probe runs (phone_runs); shown stale beside the real error when a read fails. Re-read on every refresh, so it does not migrate. |
 | `c3_net_viewer` | prefs | config | yes | #1955 Cloud C3 Network pages (NetViewerFragment NetViewerPrefs): the Table or Graph viewer mode chosen on each of the six Network pages, one key per page id. A viewing preference the owner set, so it migrates. |
 | `c3_private` | encrypted | secret | yes | #1454 Cloud C3's private-data source: the GitHub token (github_token) used to read the private identities file, in EncryptedSharedPreferences via libs:crash SafeEncryptedPrefs. A credential: shown masked, migrates through the vault. |
@@ -1907,7 +1908,7 @@ Coverage: 10 covered, 1 gaps — file:filesDir/git-sync/repos.json.
 
 ## cloud-tools-small-llms — `com.diegonmarcos.cloudtoolssmallllms`
 
-Module `ac_cloud-tools-small-llms`; libs: lib-ai, lib-bottomnav, lib-core, lib-crash, lib-decisions, lib-devtools, lib-fleet-data-client, lib-fleet-endpoints, lib-fleet-endpoints-android, lib-fleetconfig-model, lib-fleetconfigs-agents, lib-fleetconfigs-logcat, lib-fleetconfigs-xray, lib-model-catalogue, lib-perms, lib-text-tools, lib-theme-background, lib-ui-icons, lib-ui-kit, lib-ui-nav-bars.
+Module `ac_cloud-tools-small-llms`; libs: lib-ai, lib-bottomnav, lib-core, lib-crash, lib-decisions, lib-devtools, lib-fleet-data-client, lib-fleet-endpoints, lib-fleet-endpoints-android, lib-fleetconfig-model, lib-fleetconfigs-agents, lib-fleetconfigs-logcat, lib-fleetconfigs-xray, lib-location-client, lib-model-catalogue, lib-perms, lib-platform, lib-text-tools, lib-theme-background, lib-ui-icons, lib-ui-kit, lib-ui-nav-bars, lib-web-core.
 
 | store | kind | class | migrates | doc |
 |---|---|---|---|---|
@@ -1931,6 +1932,7 @@ Module `ac_cloud-tools-small-llms`; libs: lib-ai, lib-bottomnav, lib-core, lib-c
 | `perm_ask_tracker` | prefs | device | no | Set of permissions already asked on this install; permission-asked tracker. #1274 libs:perms PermAskLog shares it with the app's PermAskTracker (one record of what was asked). |
 | `safe_encrypted_prefs_reset` | prefs | device | no | #1106 which encrypted prefs files SafeEncryptedPrefs had to reset (a Keystore master key that no longer matches the file, after a shared-uid migration or a restored backup), so the app can tell the user to sign in again until they acknowledge it. Describes this phone's Keystore, never configuration. |
 | `screen_control` | prefs | device | no | #2300 the app's own switch for remote screenshot, screen description and self-actions (Configs > Remote Control). Consent is per device. |
+| `site_mirror` | prefs | config | yes | #1523 Offline site mirror: the user's pinned-site list (the declared pins until the user changes it); a user setting that follows the user to a new phone, while the cached pages themselves are device-local. |
 | `store_alert_card` | prefs | device | no | #2125 libs:core StoreAlertCard: the lines of Cloud Store's install / update alerts (pass summary, install results) that the Store keeps instead of posting an Android notification; the SuperApp's Cloud Store card shows them as State lines. Per install: the current alerts only, replaced or removed as they are raised or withdrawn. |
 | `store_notify` | prefs | config | yes | Cloud Store > Configs > Notifications: which Store messages (update available, install done, failures) are posted on which channel (system notification, in-app feed); the owner's switches, everything on until turned off, so it moves with the phone. |
 
@@ -1946,7 +1948,7 @@ Module `ac_cloud-tools-small-llms`; libs: lib-ai, lib-bottomnav, lib-core, lib-c
 | `filesDir/ai-sessions.json` | config | AI tab chat history (libs:ai's file session store; never carries a token); carried to a new phone through the ai_sessions store |
 | `filesDir/xray-perf.tsv` | device | #1728 X-Ray App > Performance: the bounded ring buffer of recorded operation runs (wall, thread CPU, items, bytes, GC), persisted so a report survives the process; timings only, never migrated. |
 
-Coverage: 14 covered, 0 gaps.
+Coverage: 15 covered, 0 gaps.
 
 ## cg-omniverse — `com.diegonmarcos.cgomniverse`
 
@@ -2050,7 +2052,7 @@ Coverage: 5 covered, 0 gaps.
 
 ## hardtech-biomed — `com.diegonmarcos.hardtechbiomed`
 
-Module `ad_Hardtech-BioMed`; libs: lib-bottomnav, lib-cad-core, lib-cad-mesh, lib-cgc-3d, lib-core, lib-crash, lib-devtools, lib-fleet-data-client, lib-fleet-endpoints, lib-fleet-endpoints-android, lib-fleetconfig-model, lib-fleetconfigs-agents, lib-fleetconfigs-logcat, lib-fleetconfigs-xray, lib-perms, lib-theme-background, lib-ui-icons, lib-ui-kit, lib-ui-nav-bars, lib-web-core.
+Module `ad_Hardtech-BioMed`; libs: lib-bottomnav, lib-cad-core, lib-cad-mesh, lib-cgc-3d, lib-core, lib-crash, lib-devtools, lib-fleet-data-client, lib-fleet-endpoints, lib-fleet-endpoints-android, lib-fleetconfig-model, lib-fleetconfigs-agents, lib-fleetconfigs-logcat, lib-fleetconfigs-xray, lib-location-client, lib-perms, lib-platform, lib-theme-background, lib-ui-icons, lib-ui-kit, lib-ui-nav-bars, lib-web-core.
 
 | store | kind | class | migrates | doc |
 |---|---|---|---|---|

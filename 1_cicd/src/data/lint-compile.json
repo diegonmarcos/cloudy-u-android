@@ -363,31 +363,6 @@
  "compile_not_applicable": {
   "_reason": "the Kotlin/Wasm page ships: their build job's wasmJsBrowserDistribution is itself the Kotlin compile and they have no Android sources for a compileDebugKotlin stage",
   "android": [
-   "ship-cloud-browser-wasm.yml",
-   "ship-cloud-camera-wasm.yml",
-   "ship-cloud-code-wasm.yml",
-   "ship-cloud-dialer-wasm.yml",
-   "ship-cloud-drive-wasm.yml",
-   "ship-cloud-me-wasm.yml",
-   "ship-cloud-myterminal-wasm.yml",
-   "ship-cloud-nav-wasm.yml",
-   "ship-cloud-news-wasm.yml",
-   "ship-cloud-notes-wasm.yml",
-   "ship-cloud-office-wasm.yml",
-   "ship-cloud-search-wasm.yml",
-   "ship-cloud-store-wasm.yml",
-   "ship-cloud-superapp-wasm.yml",
-   "ship-cloud-tools-small-llms-wasm.yml",
-   "ship-cloud-vault-wasm.yml",
-   "ship-cloud-wallet-wasm.yml",
-   "ship-hardtech-cad-wasm.yml",
-   "ship-hardtech-biomed-wasm.yml",
-   "ship-cg-omniverse-wasm.yml",
-   "ship-cloud-wiki-wasm.yml",
-   "ship-cloud-keyboard-wasm.yml",
-   "ship-cloud-superintel-wasm.yml",
-   "ship-cloud-canvas-wasm.yml",
-   "ship-cloud-kg-store-wasm.yml"
   ]
  },
  "compile_timeout_review": {

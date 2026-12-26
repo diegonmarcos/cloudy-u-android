@@ -83,7 +83,7 @@ object EnginesModel {
             "no workflow runs it, so there is no GitHub Actions run to read: it is run by hand on a box that can ssh to oci-apps (mesh only surfaces)", origin = "ops", tag = "shell"),
         gha("vm-pilotd", "vm-pilotd-test.yml", "Go host daemon vm-pilotd: vet, tests with parity harnesses against the real shell daemons (each mutation-checked), static cross-compile for both fleet architectures", true),
         Engine("crowdsec", "infra-sec_crowdsec (decisions, alerts)", "cloud_crowdsec", null, false, "CrowdSec decisions and alerts, read only",
-            "container crowdsecurity/crowdsec: a DORMANT placeholder (empty acquisition, CAPI off, no bouncers), so it records no decisions or alerts today; no route reads them yet (#1977) and nothing here can change them",
+            "container crowdsecurity/crowdsec: DORMANT, a stub deployment (empty acquisition, CAPI off, no bouncers), so it records no decisions or alerts today; no route reads them yet (#1977) and nothing here can change them",
             origin = "sec", tag = "container"),
         gha("lint-pipeline", "lint-pipeline.yml", "build-pipeline hygiene on every PR and push (symlinks and generated files)", false),
         gha("licence-inventory", "licence-inventory-guard.yml", "licenses/inventory.json lists every directory, binary, dependency, flake input, base image and provider with its licence", false),

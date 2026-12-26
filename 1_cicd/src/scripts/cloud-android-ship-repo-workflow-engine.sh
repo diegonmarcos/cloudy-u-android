@@ -70,6 +70,8 @@ trap _failsafe_restore EXIT
 rm -rf "$CICD_DIST/scripts" "$CICD_DIST/cicd" "$CICD_DIST/actions" "$CICD_DIST/data"
 mkdir -p "$CICD_DIST/scripts" "$CICD_DIST/cicd" "$CICD_DIST/actions" "$CICD_DIST/data" \
          "$GIT_DIST/hooks" "$GIT_DIST/modules"
+# #2441 the WebApps publisher list of webapps-nav-sync.yml, rewritten from src/cicd: a write to a protected tree, so it runs after the snapshot
+bash "$CICD_SRC/scripts/test/webapps-wasm-trigger.test.sh" --write || exit 1
 # test hook (taxonomy of failures the fail-safe test injects): fail right after the purge
 [ "${CLOUD_ANDROID_ENGINE_FAULT:-}" != "after-purge" ] || { echo "injected fault after the dist purge" >&2; exit 1; }
 

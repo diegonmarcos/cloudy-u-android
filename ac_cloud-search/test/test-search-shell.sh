@@ -96,7 +96,8 @@ def code(p):
     return "\n".join(l for l in open(p, encoding="utf-8").read().split("\n")
                      if not re.match(r"\s*(\*|//|/\*)", l))
 
-kts = sorted(glob.glob(os.path.join(src, "**", "*.kt"), recursive=True))
+shared = os.path.join(app, "app", "src", "commonMain", "kotlin", "com", "diegonmarcos", "cloudsearch")
+kts = sorted(p for d in (src, shared) for p in glob.glob(os.path.join(d, "**", "*.kt"), recursive=True))
 common, browser = [os.path.join(app, "core", "src", s, "kotlin", "com", "diegonmarcos", "cloudsearch", "core") for s in ("commonMain", "wasmJsMain")]
 cks = sorted(p for d in (core, common, browser) for p in glob.glob(os.path.join(d, "**", "*.kt"), recursive=True))
 

@@ -2,11 +2,10 @@ package com.diegonmarcos.cloudc3
 
 import android.content.ComponentName
 import androidx.activity.ComponentActivity
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -18,6 +17,8 @@ import com.diegonmarcos.cloudc3.pages.DeploysScreen
 import com.diegonmarcos.cloudc3.pages.DeploysTags
 import com.diegonmarcos.cloudc3.pages.DeploysUi
 import com.diegonmarcos.cloudc3.pages.StoresBoard
+import com.diegonmarcos.superapp.uikit.CloudKitTheme
+import com.diegonmarcos.superapp.uikit.KitPalette
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -50,6 +51,8 @@ class DeploysScreenComposeTest {
         }
     }).around(compose)
 
+    private val palette = KitPalette(Color.Black, Color.DarkGray, Color.White, Color.LightGray, Color.Cyan, Color.Gray, Color.Black)
+
     private fun item(name: String, flags: Set<String>) = DeploysModel.Item(
         name, name, DeploysModel.Kind.CONTAINER, "oci-apps", "ALWAYS", listOf("Cloudy-C3", "Infra Apps"), mapOf("host" to DeploysModel.Cell("oci-apps")), flags, StoresBoard.Tone.OK,
         StoresBoard.Row(name, "oci-apps", "matches", StoresBoard.Tone.OK, name, "detail of $name"), name,
@@ -61,7 +64,7 @@ class DeploysScreenComposeTest {
         var view by mutableStateOf("category")
         val ui = DeploysUi(DeploysModel.Page.DEPLOYED, listOf(item("alpha", setOf("running")), item("beta", setOf("drift"))), emptyList(), "06:41", "docker", "abc")
         compose.setContent {
-            MaterialTheme(colorScheme = darkColorScheme()) {
+            CloudKitTheme(palette) {
                 DeploysScreen(ui, view, { view = it }, {}, { "" }, { exports += it }, detailHost = { _, content -> content() })
             }
         }

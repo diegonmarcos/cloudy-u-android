@@ -15110,15 +15110,9 @@
     }
   },
   "web": {
-    "_doc": "#876 Cloud SuperApp as a Kotlin/Wasm page (web/ is its own gradle root; the shared libs' pure-Compose sources arrive through the ab_cloud-libs-shared/web composite). Rendered into 1_cicd/src/cicd/ship-cloud-superapp-wasm.yml by the workflow generator: `./gradlew wasmJsBrowserDistribution` in `dir`, tested by test/test-superapp-web.sh, `build/dist/wasmJs/productionExecutable` zipped to `artifact` and attached to the rolling release as `gh_asset`. A mocked page: the island and tab strips are ui.bottom_nav / ui.sections as the Android shell reads them, the first section shows mock data and the rest say they live in the Android app. The APK's own ship ignores this directory.",
+    "kind": "none",
     "dir": "web",
-    "host": "ubuntu-latest",
-    "artifact": "Cloud-SuperApp.wasm.zip",
-    "gh_asset": "Cloud-SuperApp.wasm.zip",
-    "portal_slug": "cloud-superapp",
-    "entry": "index.html",
-    "tester": "test-superapp-web.sh",
-    "size_budget_mb": 20
+    "reason": "#2456: the hand-made page is deleted and nothing is published (owner order: only wasm generated from the app's own source). web/ holds no source; it only compiles this app's app/src/commonMain for Kotlin/Wasm (app-commonmain-wasm-compile.yml)."
   },
   "deploy": {
     "host": "local",

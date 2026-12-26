@@ -1,0 +1,402 @@
+package com.diegonmarcos.cloudc3
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.diegonmarcos.cloudc3.cloud.C3Clock
+import com.diegonmarcos.cloudc3.cloud.C3Data
+import com.diegonmarcos.cloudc3.cloud.C3Doc
+import com.diegonmarcos.cloudc3.cloud.C3Http
+import com.diegonmarcos.cloudc3.cloud.GitHubFeed
+import com.diegonmarcos.cloudc3.cloud.Services
+import com.diegonmarcos.cloudc3.pages.ContainerProjects
+import com.diegonmarcos.cloudc3.pages.ContainersSource
+import com.diegonmarcos.cloudc3.pages.DeploysHost
+import com.diegonmarcos.cloudc3.pages.DeploysModel
+import com.diegonmarcos.cloudc3.pages.DeploysPage
+import com.diegonmarcos.cloudc3.pages.DeploysPlatform
+import com.diegonmarcos.cloudc3.pages.FleetLive
+import com.diegonmarcos.cloudc3.pages.FleetLiveState
+import com.diegonmarcos.cloudc3.pages.HomePage
+import com.diegonmarcos.cloudc3.pages.InfraSectionScreen
+import com.diegonmarcos.cloudc3.pages.InfraSections
+import com.diegonmarcos.cloudc3.pages.LinkPageScreen
+import com.diegonmarcos.cloudc3.pages.MailStackPage
+import com.diegonmarcos.cloudc3.pages.NavViews
+import com.diegonmarcos.cloudc3.pages.NetDeclPage
+import com.diegonmarcos.cloudc3.pages.NetTlsScreen
+import com.diegonmarcos.cloudc3.pages.OpsLogsPage
+import com.diegonmarcos.cloudc3.pages.OpsMapPage
+import com.diegonmarcos.cloudc3.pages.ProjectsNav
+import com.diegonmarcos.cloudc3.pages.RoutesStateStore
+import com.diegonmarcos.cloudc3.pages.RoutesTableModel
+import com.diegonmarcos.cloudc3.pages.RoutesTablePage
+import com.diegonmarcos.cloudc3.pages.RoutingReport
+import com.diegonmarcos.cloudc3.pages.StoresBoard
+import com.diegonmarcos.cloudc3.pages.TopologyModel
+import com.diegonmarcos.cloudc3.pages.TopologyOverviewScreen
+import com.diegonmarcos.cloudc3.pages.TopologyViewPage
+import com.diegonmarcos.cloudc3.pages.platformConfigsPage
+import com.diegonmarcos.cloudc3.pages.platformRoutesTableIo
+import com.diegonmarcos.cloudc3.pages.releaseRunsOf
+import com.diegonmarcos.fleet.platform.AppPlatform
+import com.diegonmarcos.fleet.platform.FleetPlatform
+import com.diegonmarcos.fleet.platform.FleetRoute
+import com.diegonmarcos.fleet.platform.LocalAppPlatform
+import com.diegonmarcos.fleet.platform.fleetColor
+import com.diegonmarcos.fleet.platform.fleetPage
+import com.diegonmarcos.superapp.themebg.themeBackground
+import com.diegonmarcos.superapp.uikit.CloudKitTheme
+import com.diegonmarcos.superapp.uikit.KitDensity
+import com.diegonmarcos.superapp.uikit.KitEmptyState
+import com.diegonmarcos.superapp.uikit.KitPalette
+import com.diegonmarcos.superapp.uikit.LocalKitPalette
+
+/** #2358 the pages this root draws (build.json::web.screens_on_web names them), each as the page mark the parity run reads. */
+private val PAGE_MARKS: Map<String, Modifier> = mapOf(
+    "home" to Modifier.fleetPage("home"),
+    "providers" to Modifier.fleetPage("providers"),
+    "machines" to Modifier.fleetPage("machines"),
+    "serverless" to Modifier.fleetPage("serverless"),
+    "node_python" to Modifier.fleetPage("node_python"),
+    "storage" to Modifier.fleetPage("storage"),
+    "desktop" to Modifier.fleetPage("desktop"),
+    "mobile" to Modifier.fleetPage("mobile"),
+    "gadgets" to Modifier.fleetPage("gadgets"),
+    "api_ai" to Modifier.fleetPage("api_ai"),
+    "api_scraper" to Modifier.fleetPage("api_scraper"),
+    "api_endpoints" to Modifier.fleetPage("api_endpoints"),
+    "domains" to Modifier.fleetPage("domains"),
+    "domains_public" to Modifier.fleetPage("domains_public"),
+    "rt_tls" to Modifier.fleetPage("rt_tls"),
+    "dns_public" to Modifier.fleetPage("dns_public"),
+    "dns_private" to Modifier.fleetPage("dns_private"),
+    "sso_protocols" to Modifier.fleetPage("sso_protocols"),
+    "sso_factors" to Modifier.fleetPage("sso_factors"),
+    "sso_tools" to Modifier.fleetPage("sso_tools"),
+    "sso_products" to Modifier.fleetPage("sso_products"),
+    "sso_redis" to Modifier.fleetPage("sso_redis"),
+    "prj-repos" to Modifier.fleetPage("prj-repos"),
+    "prj-table" to Modifier.fleetPage("prj-table"),
+    "prj-unix-webapps_docs_table" to Modifier.fleetPage("prj-unix-webapps_docs_table"),
+    "prj-unix-superapp_docs_table" to Modifier.fleetPage("prj-unix-superapp_docs_table"),
+    "prj-unix-superapp_apks_link" to Modifier.fleetPage("prj-unix-superapp_apks_link"),
+    "prj-unix-superapp_svc_infra-api-cloud-superapp-mcp_containers_table" to Modifier.fleetPage("prj-unix-superapp_svc_infra-api-cloud-superapp-mcp_containers_table"),
+    "prj-unix-linux_docs_table" to Modifier.fleetPage("prj-unix-linux_docs_table"),
+    "prj-unix-cloudy_docs_table" to Modifier.fleetPage("prj-unix-cloudy_docs_table"),
+    "svc_drive_containers_table" to Modifier.fleetPage("svc_drive_containers_table"),
+    "svc_mail_containers_table" to Modifier.fleetPage("svc_mail_containers_table"),
+    "mail_tables" to Modifier.fleetPage("mail_tables"),
+    "mail_topology_inbound" to Modifier.fleetPage("mail_topology_inbound"),
+    "mail_topology_outbound" to Modifier.fleetPage("mail_topology_outbound"),
+    "svc_chat_containers_table" to Modifier.fleetPage("svc_chat_containers_table"),
+    "svc_analytics_containers_table" to Modifier.fleetPage("svc_analytics_containers_table"),
+    "svc_others_containers_table" to Modifier.fleetPage("svc_others_containers_table"),
+    "svc_dns_containers_table" to Modifier.fleetPage("svc_dns_containers_table"),
+    "svc_c3_containers_table" to Modifier.fleetPage("svc_c3_containers_table"),
+    "svc_network_containers_table" to Modifier.fleetPage("svc_network_containers_table"),
+    "svc_network_link" to Modifier.fleetPage("svc_network_link"),
+    "svc_agi_containers_table" to Modifier.fleetPage("svc_agi_containers_table"),
+    "svc_stores_link" to Modifier.fleetPage("svc_stores_link"),
+    "svc_obsv_link" to Modifier.fleetPage("svc_obsv_link"),
+    "prj-capital-finterm_svc_infra-obs-ntfy_containers_table" to Modifier.fleetPage("prj-capital-finterm_svc_infra-obs-ntfy_containers_table"),
+    "prj-unix-cloudme_docs_table" to Modifier.fleetPage("prj-unix-cloudme_docs_table"),
+    "prj-unix-cloudme_apks_link" to Modifier.fleetPage("prj-unix-cloudme_apks_link"),
+    "prj-unix-cloudme_svc_infra-api-cloud-me-api_containers_table" to Modifier.fleetPage("prj-unix-cloudme_svc_infra-api-cloud-me-api_containers_table"),
+    "prj-cg-omniverse_docs_table" to Modifier.fleetPage("prj-cg-omniverse_docs_table"),
+    "prj-cg-zirkusverse_docs_table" to Modifier.fleetPage("prj-cg-zirkusverse_docs_table"),
+    "prj-capital-cb_docs_table" to Modifier.fleetPage("prj-capital-cb_docs_table"),
+    "prj-capital-pm_docs_table" to Modifier.fleetPage("prj-capital-pm_docs_table"),
+    "prj-capital-finterm_docs_table" to Modifier.fleetPage("prj-capital-finterm_docs_table"),
+    "prj-capital-finterm_svc_user-fin-fin-api_containers_table" to Modifier.fleetPage("prj-capital-finterm_svc_user-fin-fin-api_containers_table"),
+    "prj-capital-finterm_svc_user-news-news-gdelt_containers_table" to Modifier.fleetPage("prj-capital-finterm_svc_user-news-news-gdelt_containers_table"),
+    "prj-hardtech-biomed_docs_table" to Modifier.fleetPage("prj-hardtech-biomed_docs_table"),
+    "prj-hardtech-cad_docs_table" to Modifier.fleetPage("prj-hardtech-cad_docs_table"),
+    "prj-hardtech-deepxtech_docs_table" to Modifier.fleetPage("prj-hardtech-deepxtech_docs_table"),
+    "prj-wiki-modernsc_docs_table" to Modifier.fleetPage("prj-wiki-modernsc_docs_table"),
+    "prj-wiki-arcanum_docs_table" to Modifier.fleetPage("prj-wiki-arcanum_docs_table"),
+    "prj-wiki-projects_docs_table" to Modifier.fleetPage("prj-wiki-projects_docs_table"),
+    "prj-projects-endeavours_docs_table" to Modifier.fleetPage("prj-projects-endeavours_docs_table"),
+    "prj-projects-duckpeng_docs_table" to Modifier.fleetPage("prj-projects-duckpeng_docs_table"),
+    "prj-lecole42-algo_docs_table" to Modifier.fleetPage("prj-lecole42-algo_docs_table"),
+    "prj-lecole42-graphic_docs_table" to Modifier.fleetPage("prj-lecole42-graphic_docs_table"),
+    "prj-lecole42-system_docs_table" to Modifier.fleetPage("prj-lecole42-system_docs_table"),
+    "prj-lecole42-mylibs_docs_table" to Modifier.fleetPage("prj-lecole42-mylibs_docs_table"),
+    "prj-lecole42-curriculum_docs_table" to Modifier.fleetPage("prj-lecole42-curriculum_docs_table"),
+    "prj-lecole42-agentic_docs_table" to Modifier.fleetPage("prj-lecole42-agentic_docs_table"),
+    "prj-lecole42-datascience_docs_table" to Modifier.fleetPage("prj-lecole42-datascience_docs_table"),
+    "prj-lecole42-machinelearning_docs_table" to Modifier.fleetPage("prj-lecole42-machinelearning_docs_table"),
+    "prj-lecole42-cyberwarfare_docs_table" to Modifier.fleetPage("prj-lecole42-cyberwarfare_docs_table"),
+    "prj-lecole42-dev_docs_table" to Modifier.fleetPage("prj-lecole42-dev_docs_table"),
+    "all_table" to Modifier.fleetPage("all_table"),
+    "cat-unix_all_table" to Modifier.fleetPage("cat-unix_all_table"),
+    "pj-unix-webapps_table" to Modifier.fleetPage("pj-unix-webapps_table"),
+    "pj-unix-superapp_table" to Modifier.fleetPage("pj-unix-superapp_table"),
+    "pj-unix-linux_table" to Modifier.fleetPage("pj-unix-linux_table"),
+    "pj-unix-cloudy_table" to Modifier.fleetPage("pj-unix-cloudy_table"),
+    "pj-unix-cloudme_table" to Modifier.fleetPage("pj-unix-cloudme_table"),
+    "cat-cg_all_table" to Modifier.fleetPage("cat-cg_all_table"),
+    "pj-cg-omniverse_table" to Modifier.fleetPage("pj-cg-omniverse_table"),
+    "pj-cg-zirkusverse_table" to Modifier.fleetPage("pj-cg-zirkusverse_table"),
+    "cat-capital_all_table" to Modifier.fleetPage("cat-capital_all_table"),
+    "pj-capital-cb_table" to Modifier.fleetPage("pj-capital-cb_table"),
+    "pj-capital-pm_table" to Modifier.fleetPage("pj-capital-pm_table"),
+    "pj-capital-finterm_table" to Modifier.fleetPage("pj-capital-finterm_table"),
+    "cat-hardtech_all_table" to Modifier.fleetPage("cat-hardtech_all_table"),
+    "pj-hardtech-biomed_table" to Modifier.fleetPage("pj-hardtech-biomed_table"),
+    "pj-hardtech-cad_table" to Modifier.fleetPage("pj-hardtech-cad_table"),
+    "pj-hardtech-deepxtech_table" to Modifier.fleetPage("pj-hardtech-deepxtech_table"),
+    "cat-wiki_all_table" to Modifier.fleetPage("cat-wiki_all_table"),
+    "pj-wiki-modernsc_table" to Modifier.fleetPage("pj-wiki-modernsc_table"),
+    "pj-wiki-arcanum_table" to Modifier.fleetPage("pj-wiki-arcanum_table"),
+    "pj-wiki-projects_table" to Modifier.fleetPage("pj-wiki-projects_table"),
+    "cat-projects_all_table" to Modifier.fleetPage("cat-projects_all_table"),
+    "pj-projects-endeavours_table" to Modifier.fleetPage("pj-projects-endeavours_table"),
+    "pj-projects-duckpeng_table" to Modifier.fleetPage("pj-projects-duckpeng_table"),
+    "cat-42_all_table" to Modifier.fleetPage("cat-42_all_table"),
+    "pj-lecole42-algo_table" to Modifier.fleetPage("pj-lecole42-algo_table"),
+    "pj-lecole42-graphic_table" to Modifier.fleetPage("pj-lecole42-graphic_table"),
+    "pj-lecole42-system_table" to Modifier.fleetPage("pj-lecole42-system_table"),
+    "pj-lecole42-mylibs_table" to Modifier.fleetPage("pj-lecole42-mylibs_table"),
+    "pj-lecole42-curriculum_table" to Modifier.fleetPage("pj-lecole42-curriculum_table"),
+    "pj-lecole42-agentic_table" to Modifier.fleetPage("pj-lecole42-agentic_table"),
+    "pj-lecole42-datascience_table" to Modifier.fleetPage("pj-lecole42-datascience_table"),
+    "pj-lecole42-machinelearning_table" to Modifier.fleetPage("pj-lecole42-machinelearning_table"),
+    "pj-lecole42-cyberwarfare_table" to Modifier.fleetPage("pj-lecole42-cyberwarfare_table"),
+    "pj-lecole42-dev_table" to Modifier.fleetPage("pj-lecole42-dev_table"),
+    "vm-all_table" to Modifier.fleetPage("vm-all_table"),
+    "vm-oci-apps_table" to Modifier.fleetPage("vm-oci-apps_table"),
+    "vm-oci-analytics_table" to Modifier.fleetPage("vm-oci-analytics_table"),
+    "vm-oci-mail_table" to Modifier.fleetPage("vm-oci-mail_table"),
+    "vm-gcp-proxy_table" to Modifier.fleetPage("vm-gcp-proxy_table"),
+    "vm-surface-8-pro_table" to Modifier.fleetPage("vm-surface-8-pro_table"),
+    "vm-samsung-a37_table" to Modifier.fleetPage("vm-samsung-a37_table"),
+    "vm-samsung-s21plus_table" to Modifier.fleetPage("vm-samsung-s21plus_table"),
+    "vm-unknown_table" to Modifier.fleetPage("vm-unknown_table"),
+    "topo_net_all" to Modifier.fleetPage("topo_net_all"),
+    "topo_rt_all" to Modifier.fleetPage("topo_rt_all"),
+    "topo_infra_all" to Modifier.fleetPage("topo_infra_all"),
+    "topo_infra_service" to Modifier.fleetPage("topo_infra_service"),
+    "topo_infra_infrastructure" to Modifier.fleetPage("topo_infra_infrastructure"),
+    "topo_infra_orchestration" to Modifier.fleetPage("topo_infra_orchestration"),
+    "topo_infra_flow" to Modifier.fleetPage("topo_infra_flow"),
+    "topo_proj_all" to Modifier.fleetPage("topo_proj_all"),
+    "topo_host_all" to Modifier.fleetPage("topo_host_all"),
+    "topo_svc_all" to Modifier.fleetPage("topo_svc_all"),
+    "topo_svc_mail_in" to Modifier.fleetPage("topo_svc_mail_in"),
+    "topo_svc_mail_out" to Modifier.fleetPage("topo_svc_mail_out"),
+    "topo_svc_mail_map" to Modifier.fleetPage("topo_svc_mail_map"),
+    "topo_psvc_all" to Modifier.fleetPage("topo_psvc_all"),
+    "stores_deployments" to Modifier.fleetPage("stores_deployments"),
+    "stores_drift" to Modifier.fleetPage("stores_drift"),
+    "obs_logs" to Modifier.fleetPage("obs_logs"),
+    "plugins" to Modifier.fleetPage("plugins"),
+    "general" to Modifier.fleetPage("general"),
+    "perms" to Modifier.fleetPage("perms"),
+    "about" to Modifier.fleetPage("about"),
+)
+
+/**
+ * #2358 web.entry: one declared page of build.json::ui drawn by the APK's own shared screens (partial mode #2351: the generated host draws the
+ * navigation and lists every page not in web.screens_on_web as on the APK only). A link inside a page moves here; [start] moving resets it.
+ */
+@Composable
+fun AppRoot(platform: AppPlatform, start: String?) {
+    if (!FleetPlatform.isInstalled) FleetPlatform.install(platform)
+    var page by remember(start) { mutableStateOf(start ?: "home") }
+    CompositionLocalProvider(LocalAppPlatform provides platform) {
+        CloudKitTheme(palette()) {
+            Box(Modifier.fillMaxSize().themeBackground(dark = true).then(PAGE_MARKS[page] ?: Modifier)) {
+                val open: (String) -> Unit = { target -> C3Nav.resolvePath(Declarations.nav, Declarations.aliases, target)?.let { page = it.page ?: it.section } }
+                if (page in PAGE_MARKS) Body(page, platform, open) else ApkOnly(page, platform)
+            }
+        }
+    }
+}
+
+/** The app's palette from values/colors.xml, mapped as the APK's c3KitPalette maps it. */
+@Composable
+private fun palette(): KitPalette = KitPalette(
+    surface = fleetColor("c3_surface"),
+    surfaceSelected = fleetColor("c3_surface_raised"),
+    textPrimary = fleetColor("c3_text"),
+    textSecondary = fleetColor("c3_text_secondary"),
+    accent = fleetColor("c3_accent_on_card"),
+    hairline = fleetColor("c3_outline"),
+    tileInk = fleetColor("c3_background"),
+)
+
+private fun sectionOf(page: String): String = Declarations.nav.sections.firstOrNull { s -> s.id == page || s.allPages().any { it.id == page } }?.id.orEmpty()
+
+/** A page reached by a link that the web does not draw yet, with the deep link that opens it on the phone. */
+@Composable
+private fun ApkOnly(page: String, platform: AppPlatform) {
+    val link = "c3://${sectionOf(page)}/$page"
+    Column(Modifier.fillMaxSize().padding(16.dp)) {
+        KitEmptyState(null, "$page: on the APK only for now")
+        TextButton(onClick = { platform.actions.openUrl(link) }) { Text("Open $link") }
+    }
+}
+
+/**
+ * The browser's [FleetLive]: c3-infra-api over the declared legs of build.json::ui.c3_ops, mesh first, then the public route with the session
+ * cookie. Every leg says why it failed. No app-data volume to report.
+ */
+private class RouteFleetLive(private val platform: AppPlatform) : FleetLive {
+    private val route = FleetRoute(C3Data.document(C3Doc.C3_OPS_MESH_URLS).split(','), C3Data.document(C3Doc.C3_OPS_BASE_URL))
+    override suspend fun get(path: String): FleetLive.Result = when (val r = route.get(platform.http, path)) {
+        is FleetRoute.Result.Body -> FleetLive.Result.Body(r.text)
+        is FleetRoute.Result.Failed -> FleetLive.Result.Failed(r.why)
+    }
+
+    override fun thisPhoneStorage(): String? = null
+}
+
+/** The Containers Table pages by their declared kind (Projects) or id (`<scope>_table`, the Containers section); null = not a table page. */
+private fun tableScope(section: String, page: String): Pair<String?, Set<String>?>? {
+    val decl = Declarations.containerProjects
+    if (section == "containers") {
+        if (!page.endsWith("_table")) return null
+        val base = page.removeSuffix("_table")
+        val category = Declarations.appsCategoryLabels[base.removeSuffix("_all")]
+        return (if (decl.project(base) != null) base else category?.let { ContainerProjects.CAT + it }) to null
+    }
+    if (section != "projects") return null
+    val a = ProjectsNav.attrs(page) ?: return null
+    return when (ProjectsNav.str(a, "kind")) {
+        "repos" -> null to ContainersSource.current().entries.filter { it.role == "repo" }.map { it.name }.toSet()
+        "project_table" -> ProjectsNav.str(a, "project") to null
+        "svc_table" -> null to (ProjectsNav.str(a, "nav_view").takeIf { it.isNotBlank() }
+            ?.let { NavViews.names(Declarations.opsMaps, it, Services.publicServices().map { s -> s.name to s.auth }, Declarations.routes.map { r -> r.container }) }
+            ?: ProjectsNav.strs(a, "names").toSet())
+        else -> null
+    }
+}
+
+/** The declared page: the screen the app draws where it is in commonMain. */
+@Composable
+private fun Body(page: String, platform: AppPlatform, onOpen: (String) -> Unit) {
+    if (page == "home") {
+        HomePage { onOpen("c3/$it") }
+        return
+    }
+    val section = remember(page) { sectionOf(page) }
+    val live = remember(platform) { RouteFleetLive(platform) }
+    Box(Modifier.fillMaxSize().padding(12.dp)) {
+        val table = remember(page) { tableScope(section, page) }
+        val link = ProjectsNav.attrs(page)?.takeIf { section == "projects" && ProjectsNav.str(it, "kind") == "link" }
+        when {
+            link != null -> LinkPageScreen(ProjectsNav.str(link, "link")) { onOpen("c3/" + it.substringAfterLast('/')) }
+            section == "infra" -> InfraPage(page, live)
+            table != null -> TablePage(table.first, table.second, platform, onOpen)
+            else -> SinglePage(page, platform, live, onOpen)
+        }
+    }
+}
+
+/** The shared table; the lights are not probed in a browser, and a container's own sheet is not shared yet: both are said on the page. */
+@Composable
+private fun TablePage(project: String?, only: Set<String>?, platform: AppPlatform, onOpen: (String) -> Unit) {
+    var note by remember { mutableStateOf("Status lights need the device: a browser cannot resolve DNS or read another server's reply") }
+    val store = remember(platform) {
+        object : RoutesStateStore {
+            override fun load() = RoutesTableModel.decode(platform.kv("c3_routes").getString("table"))
+            override fun save(state: RoutesTableModel.State) = platform.kv("c3_routes").putString("table", RoutesTableModel.encode(state))
+        }
+    }
+    Column(Modifier.fillMaxSize()) {
+        Text(note, color = LocalKitPalette.current.textSecondary, fontSize = KitDensity.caption)
+        RoutesTablePage(project, only, remember(platform) { RouteFleetLive(platform) }, store, prober = null, io = platformRoutesTableIo(),
+            onOpenUrl = { platform.actions.openUrl(it) },
+            onContainer = { note = "The container sheet of $it is on the APK only for now" }, onMachines = { onOpen("c3/" + InfraSections.MACHINES) })
+    }
+}
+
+@Composable
+private fun SinglePage(pageId: String, platform: AppPlatform, live: FleetLive, onOpen: (String) -> Unit) {
+    val go: (String) -> Unit = { onOpen("c3/$it") }
+    when (pageId) {
+        "topo_net_all", "topo_rt_all", "topo_infra_all", "topo_proj_all", "topo_host_all", "topo_svc_all", "topo_psvc_all" -> TopologyOverviewScreen(pageId, go)
+        "topo_infra_service" -> TopologyViewPage(TopologyModel.SERVICE, live, ::releaseRuns, go)
+        "topo_infra_infrastructure" -> TopologyViewPage(TopologyModel.INFRASTRUCTURE, live, ::releaseRuns, go)
+        "topo_infra_orchestration" -> TopologyViewPage(TopologyModel.ORCHESTRATION, live, ::releaseRuns, go)
+        "topo_infra_flow" -> OpsMapPage("flow", live)
+        "topo_svc_mail_map" -> OpsMapPage("mail", live)
+        "plugins" -> OpsMapPage("hier_plugins", live)
+        "obs_logs" -> OpsLogsPage(live)
+        "stores_deployments" -> Deploys(DeploysModel.Page.DECLARED, platform, live)
+        "stores_drift" -> Deploys(DeploysModel.Page.DEPLOYED, platform, live)
+        "general", "perms", "about" -> platformConfigsPage(pageId) { go("build") }
+        "prj-table" -> InfraPage(InfraSections.PROJECTS, live)   // #2250 the table moved from Infra to Projects > Docs > Table
+        "mail_tables" -> MailStackPage("tables", live)
+        "mail_topology_inbound", "topo_svc_mail_in" -> MailStackPage("inbound", live)
+        "mail_topology_outbound", "topo_svc_mail_out" -> MailStackPage("outbound", live)
+        else -> NetDeclPage(if (pageId == "rt_tls") "tls" else pageId, live) { decl ->
+            val pub = remember { RoutingReport.publicRows() }
+            val priv = remember { RoutingReport.privateRows() }
+            NetTlsScreen(decl, pub, priv, emptyMap(), emptyMap(), running = false, onRun = {}, notOnWeb = "a browser cannot read a server's TLS certificate; the days left are probed by the Android app")
+        }
+    }
+}
+
+/** #2459 Declared and Deployed: the shared pages over reads kept for this visit. The gated container actions are the app's. */
+@Composable
+private fun Deploys(page: DeploysModel.Page, platform: AppPlatform, live: FleetLive) {
+    var reads by remember { mutableStateOf<Map<String, StoresBoard.Read>>(emptyMap()) }
+    var busy by remember { mutableStateOf(false) }
+    val io = platformRoutesTableIo()
+    val host = DeploysPlatform(
+        live,
+        loadView = { platform.kv("c3_deploys").getString(it.id) },
+        saveView = { p, v -> platform.kv("c3_deploys").putString(p.id, v) },
+        export = { io.saveCsv(it.fileName, it.text) },
+        openUrl = { platform.actions.openUrl(it) },
+    )
+    DeploysHost(page, reads, busy, visible = true, host, refresh = { keys, _ ->
+        busy = true
+        for (key in keys) {
+            val (body, error) = if (key == StoresBoard.PHONES) DeploysPage.phones(live) else when (val r = live.get(key.removePrefix("api:"))) {
+                is FleetLive.Result.Body -> r.text to null
+                is FleetLive.Result.Failed -> null to r.why
+            }
+            reads = reads + (key to StoresBoard.keep(reads[key], body, error, C3Clock.nowMs()))
+        }
+        busy = false
+    })
+}
+
+/** The release workflow's recent runs from GitHub, unauthenticated; a failure is a note, never an empty list that reads as "no runs". */
+private suspend fun releaseRuns(src: TopologyModel.ReleaseSource?): Pair<List<TopologyModel.Run>, String?> {
+    if (src == null) return emptyList<TopologyModel.Run>() to "ui.topology.release is not declared"
+    val reply = C3Http.get("https://api.github.com/repos/${src.owner}/${src.repo}/actions/runs?per_page=30", accept = "application/vnd.github+json")
+    val items = if (reply.code == 200) GitHubFeed.parseRuns(reply.body) else emptyList()
+    val status = when (reply.code) {
+        200 -> GitHubFeed.Status.OK
+        403, 429 -> GitHubFeed.Status.RATE_LIMITED
+        else -> GitHubFeed.Status.UNREACHABLE
+    }
+    return releaseRunsOf(GitHubFeed.Feed(items, status), src)
+}
+
+/** An Infra page: the very screen the Android app draws (InfraSectionScreen), over the declared fleet slice and the live reads of c3-infra-api. */
+@Composable
+private fun InfraPage(pageId: String, source: FleetLive) {
+    val live = remember { FleetLiveState() }
+    val slice = remember { Declarations.fleet }
+    LaunchedEffect(pageId) {
+        try { live.refresh(slice, source) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { live.notes = live.notes + ("dns" to (e.message ?: "unreachable")) }
+    }
+    InfraSectionScreen(pageId, slice, live)
+}

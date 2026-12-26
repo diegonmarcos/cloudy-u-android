@@ -79,7 +79,6 @@ on:
       - "1_cicd/src/data/version-floor.json"  # wasm-managed
       - "1_cicd/src/scripts/cloud-android-web-root.py"  # wasm-managed
       - "aa_cloud-superapp/build.json"  # wasm-managed
-      - "aa_cloud-superapp/data/linktree.json"  # wasm-managed
       - "ab_cloud-libs-shared/web/**"  # wasm-managed
       - "ac_cloud-nav/app/src/main/assets/space/OrbitControls.js"  # wasm-managed
       - "ac_cloud-nav/app/src/main/assets/space/three.core.min.js"  # wasm-managed

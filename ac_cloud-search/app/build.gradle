@@ -213,6 +213,9 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = '17' }
+
+    // #2353 what the web build compiles too (web.shared): the APK and the generated web host read the same files
+    sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
 }
 
 dependencies {

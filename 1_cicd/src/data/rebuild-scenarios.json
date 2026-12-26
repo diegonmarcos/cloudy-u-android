@@ -452,23 +452,10 @@
         "ac_cloud-store/web/src/wasmJsMain/kotlin/com/diegonmarcos/cloudstore/web/Main.kt"
       ],
       "expect": {
-        "apps": 1,
-        "libs": 0,
-        "rootfs": 0,
-        "ship": 1,
-        "refresh": 0
-      }
-    },
-    {
-      "id": "ac_cloud-calc/web (#876: the page ships alone)",
-      "files": [
-        "ac_cloud-calc/web/src/wasmJsMain/kotlin/com/diegonmarcos/cloudcalc/web/Main.kt"
-      ],
-      "expect": {
         "apps": 0,
         "libs": 0,
         "rootfs": 0,
-        "ship": 0,
+        "ship": 1,
         "refresh": 0
       }
     },
@@ -478,7 +465,7 @@
         "ac_cloud-nav/web/src/wasmJsMain/kotlin/com/diegonmarcos/cloudnav/web/Main.kt"
       ],
       "expect": {
-        "apps": 1,
+        "apps": 0,
         "libs": 0,
         "rootfs": 0,
         "ship": 1,
@@ -491,7 +478,7 @@
         "ac_cloud-browser/web/src/wasmJsMain/kotlin/com/diegonmarcos/cloudbrowser/web/Main.kt"
       ],
       "expect": {
-        "apps": 1,
+        "apps": 0,
         "libs": 0,
         "rootfs": 0,
         "ship": 1,
@@ -517,7 +504,7 @@
         "ac_cloud-camera/web/src/wasmJsMain/kotlin/com/diegonmarcos/cloudcamera/web/Main.kt"
       ],
       "expect": {
-        "apps": 1,
+        "apps": 0,
         "libs": 0,
         "rootfs": 0,
         "ship": 1,
@@ -530,7 +517,7 @@
         "ac_cloud-code/web/src/wasmJsMain/kotlin/com/diegonmarcos/cloudcode/web/Main.kt"
       ],
       "expect": {
-        "apps": 1,
+        "apps": 0,
         "libs": 0,
         "rootfs": 0,
         "ship": 1,
@@ -543,7 +530,7 @@
         "ac_cloud-dialer/web/src/wasmJsMain/kotlin/com/diegonmarcos/clouddialer/web/Main.kt"
       ],
       "expect": {
-        "apps": 1,
+        "apps": 0,
         "libs": 0,
         "rootfs": 0,
         "ship": 1,
@@ -556,7 +543,7 @@
         "ac_cloud-drive/web/src/wasmJsMain/kotlin/com/diegonmarcos/clouddrive/web/Main.kt"
       ],
       "expect": {
-        "apps": 1,
+        "apps": 0,
         "libs": 0,
         "rootfs": 0,
         "ship": 1,
@@ -569,7 +556,7 @@
         "ac_cloud-me/web/src/wasmJsMain/kotlin/com/diegonmarcos/cloudme/web/Main.kt"
       ],
       "expect": {
-        "apps": 1,
+        "apps": 0,
         "libs": 0,
         "rootfs": 0,
         "ship": 1,
@@ -582,7 +569,7 @@
         "ac_cloud-notes/web/src/wasmJsMain/kotlin/com/diegonmarcos/cloudnotes/web/Main.kt"
       ],
       "expect": {
-        "apps": 1,
+        "apps": 0,
         "libs": 0,
         "rootfs": 0,
         "ship": 1,
@@ -595,7 +582,7 @@
         "ac_cloud-search/web/src/wasmJsMain/kotlin/com/diegonmarcos/cloudsearch/web/Main.kt"
       ],
       "expect": {
-        "apps": 1,
+        "apps": 0,
         "libs": 0,
         "rootfs": 0,
         "ship": 1,
@@ -608,7 +595,7 @@
         "ac_cloud-tools-small-llms/web/src/wasmJsMain/kotlin/com/diegonmarcos/cloudtoolssmallllms/web/Main.kt"
       ],
       "expect": {
-        "apps": 1,
+        "apps": 0,
         "libs": 0,
         "rootfs": 0,
         "ship": 1,
@@ -621,7 +608,7 @@
         "ac_cloud-vault/web/src/wasmJsMain/kotlin/com/diegonmarcos/cloudvault/web/Main.kt"
       ],
       "expect": {
-        "apps": 1,
+        "apps": 0,
         "libs": 0,
         "rootfs": 0,
         "ship": 1,
@@ -634,7 +621,7 @@
         "ac_cloud-wallet/web/src/wasmJsMain/kotlin/com/diegonmarcos/cloudwallet/web/Main.kt"
       ],
       "expect": {
-        "apps": 1,
+        "apps": 0,
         "libs": 0,
         "rootfs": 0,
         "ship": 1,
@@ -647,7 +634,7 @@
         "ac_cloud-myterminal/web/src/wasmJsMain/kotlin/com/diegonmarcos/cloudmyterminal/web/Main.kt"
       ],
       "expect": {
-        "apps": 1,
+        "apps": 0,
         "libs": 0,
         "rootfs": 0,
         "ship": 1,
@@ -660,7 +647,7 @@
         "ac_cloud-news/web/src/wasmJsMain/kotlin/com/diegonmarcos/cloudnews/web/Main.kt"
       ],
       "expect": {
-        "apps": 1,
+        "apps": 0,
         "libs": 0,
         "rootfs": 0,
         "ship": 1,
@@ -673,7 +660,7 @@
         "ac_cloud-office/web/src/wasmJsMain/kotlin/com/diegonmarcos/cloudoffice/web/Main.kt"
       ],
       "expect": {
-        "apps": 1,
+        "apps": 0,
         "libs": 0,
         "rootfs": 0,
         "ship": 1,
@@ -687,7 +674,7 @@
         "ab_cloud-libs-shared/libs/ui-kit/src/commonMain/kotlin/com/diegonmarcos/superapp/uikit/CloudKit.kt"
       ],
       "expect": {
-        "apps": 55,
+        "apps": 30,
         "libs": 0,
         "rootfs": 0,
         "ship": 56,

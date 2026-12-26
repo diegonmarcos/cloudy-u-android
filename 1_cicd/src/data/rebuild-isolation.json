@@ -19,136 +19,43 @@
   "explicit_inputs": {
     "aa_cloud-superapp": ["ab_cloud-libs-shared/build.json"],
     "ab_cloud-libs-shared/keyboard-engines": ["ab_cloud-keyboard-libs/**"],
-    "ac_cloud-nav/web": [
+    "ac_cloud-c3": [
       "ab_cloud-libs-shared/web/**",
+      "ab_cloud-libs-shared/libs/platform/src/commonMain/**",
+      "ab_cloud-libs-shared/libs/platform/src/wasmJsMain/**",
       "ab_cloud-libs-shared/libs/ui-kit/src/commonMain/**",
-      "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/**",
-      "ac_cloud-nav/test/test-nav-web.sh",
-      "1_cicd/src/cicd/ship-cloud-nav-wasm.yml",
-      "1_cicd/src/templates/ship-wasm.yml.in"
+      "1_cicd/src/cicd/_ship-wasm.yml",
+      "1_cicd/src/data/version-floor.json",
+      "1_cicd/src/scripts/cloud-android-web-root.py"
     ],
-    "ac_cloud-browser/web": [
+    "ac_cloud-search": [
       "ab_cloud-libs-shared/web/**",
+      "ab_cloud-libs-shared/libs/platform/src/commonMain/**",
+      "ab_cloud-libs-shared/libs/platform/src/wasmJsMain/**",
       "ab_cloud-libs-shared/libs/ui-kit/src/commonMain/**",
-      "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/**",
-      "ac_cloud-browser/test/test-browser-web.sh",
-      "1_cicd/src/cicd/ship-cloud-browser-wasm.yml",
-      "1_cicd/src/templates/ship-wasm.yml.in"
+      "aa_cloud-superapp/build.json",
+      "aa_cloud-superapp/data/linktree.json",
+      "1_cicd/src/cicd/_ship-wasm.yml",
+      "1_cicd/src/data/version-floor.json",
+      "1_cicd/src/scripts/cloud-android-web-root.py"
     ],
-    "ac_cloud-c3/web": [
+    "ac_cloud-tools-small-llms": [
       "ab_cloud-libs-shared/web/**",
-      "ab_cloud-libs-shared/libs/ui-kit/src/commonMain/**",
-      "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/**",
-      "ac_cloud-c3/test/test-c3-web.sh",
-      "1_cicd/src/cicd/ship-cloud-c3-wasm.yml",
-      "1_cicd/src/templates/ship-wasm.yml.in"
-    ],
-    "ac_cloud-camera/web": [
-      "ab_cloud-libs-shared/web/**",
-      "ab_cloud-libs-shared/libs/ui-kit/src/commonMain/**",
-      "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/**",
-      "ac_cloud-camera/test/test-camera-web.sh",
-      "1_cicd/src/cicd/ship-cloud-camera-wasm.yml",
-      "1_cicd/src/templates/ship-wasm.yml.in"
-    ],
-    "ac_cloud-code/web": [
-      "ab_cloud-libs-shared/web/**",
-      "ab_cloud-libs-shared/libs/ui-kit/src/commonMain/**",
-      "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/**",
-      "ac_cloud-code/test/test-code-web.sh",
-      "1_cicd/src/cicd/ship-cloud-code-wasm.yml",
-      "1_cicd/src/templates/ship-wasm.yml.in"
-    ],
-    "ac_cloud-dialer/web": [
-      "ab_cloud-libs-shared/web/**",
-      "ab_cloud-libs-shared/libs/ui-kit/src/commonMain/**",
-      "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/**",
-      "ac_cloud-dialer/test/test-dialer-web.sh",
-      "1_cicd/src/cicd/ship-cloud-dialer-wasm.yml",
-      "1_cicd/src/templates/ship-wasm.yml.in"
-    ],
-    "ac_cloud-drive/web": [
-      "ab_cloud-libs-shared/web/**",
-      "ab_cloud-libs-shared/libs/ui-kit/src/commonMain/**",
-      "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/**",
-      "ac_cloud-drive/test/test-drive-web.sh",
-      "1_cicd/src/cicd/ship-cloud-drive-wasm.yml",
-      "1_cicd/src/templates/ship-wasm.yml.in"
-    ],
-    "ac_cloud-me/web": [
-      "ab_cloud-libs-shared/web/**",
-      "ab_cloud-libs-shared/libs/ui-kit/src/commonMain/**",
-      "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/**",
-      "ac_cloud-me/build.json",
-      "ac_cloud-me/test/test-me-web.sh",
-      "1_cicd/src/cicd/ship-cloud-me-wasm.yml",
-      "1_cicd/src/templates/ship-wasm.yml.in"
-    ],
-    "ac_cloud-notes/web": [
-      "ab_cloud-libs-shared/web/**",
-      "ab_cloud-libs-shared/libs/ui-kit/src/commonMain/**",
-      "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/**",
-      "ac_cloud-notes/test/test-notes-web.sh",
-      "1_cicd/src/cicd/ship-cloud-notes-wasm.yml",
-      "1_cicd/src/templates/ship-wasm.yml.in"
-    ],
-    "ac_cloud-search/web": [
-      "ab_cloud-libs-shared/web/**",
-      "ab_cloud-libs-shared/libs/ui-kit/src/commonMain/**",
-      "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/**",
-      "ac_cloud-search/test/test-search-web.sh",
-      "1_cicd/src/cicd/ship-cloud-search-wasm.yml",
-      "1_cicd/src/templates/ship-wasm.yml.in"
-    ],
-    "ac_cloud-tools-small-llms/web": [
-      "ab_cloud-libs-shared/web/**",
-      "ab_cloud-libs-shared/libs/ui-kit/src/commonMain/**",
-      "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/**",
-      "ac_cloud-tools-small-llms/test/test-tools-small-llms-web.sh",
-      "1_cicd/src/cicd/ship-cloud-tools-small-llms-wasm.yml",
-      "1_cicd/src/templates/ship-wasm.yml.in"
-    ],
-    "ac_cloud-wallet/web": [
-      "ab_cloud-libs-shared/web/**",
-      "ab_cloud-libs-shared/libs/ui-kit/src/commonMain/**",
-      "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/**",
-      "ac_cloud-wallet/test/test-wallet-web.sh",
-      "1_cicd/src/cicd/ship-cloud-wallet-wasm.yml",
-      "1_cicd/src/templates/ship-wasm.yml.in"
-    ],
-    "ad_Hardtech-CAD/web": [
-      "ab_cloud-libs-shared/web/**",
-      "ab_cloud-libs-shared/libs/ui-kit/src/commonMain/**",
-      "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/**",
-      "ad_Hardtech-CAD/test/test-hardtech-cad-web.sh",
-      "1_cicd/src/cicd/ship-hardtech-cad-wasm.yml",
-      "1_cicd/src/templates/ship-wasm.yml.in"
-    ],
-    "ad_Hardtech-BioMed/web": [
-      "ab_cloud-libs-shared/web/**",
-      "ab_cloud-libs-shared/libs/ui-kit/src/commonMain/**",
-      "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/**",
-      "ad_Hardtech-BioMed/test/test-hardtech-biomed-web.sh",
-      "1_cicd/src/cicd/ship-hardtech-biomed-wasm.yml",
-      "1_cicd/src/templates/ship-wasm.yml.in"
-    ],
-    "ad_CG-Omniverse/web": [
-      "ab_cloud-libs-shared/web/**",
-      "ab_cloud-libs-shared/libs/ui-kit/src/commonMain/**",
-      "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/**",
-      "ad_CG-Omniverse/test/test-cg-omniverse-web.sh",
-      "1_cicd/src/cicd/ship-cg-omniverse-wasm.yml",
-      "1_cicd/src/templates/ship-wasm.yml.in"
-    ],
-    "ac_cloud-wiki/web": [
-      "ab_cloud-libs-shared/web/**",
-      "ab_cloud-libs-shared/libs/ui-kit/src/commonMain/**",
-      "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/**",
-      "ac_cloud-wiki/test/test-cloud-wiki-web.sh",
-      "1_cicd/src/cicd/ship-cloud-wiki-wasm.yml",
-      "1_cicd/src/templates/ship-wasm.yml.in"
+      "aa_cloud-superapp/build.json",
+      "aa_cloud-superapp/data/linktree.json",
+      "1_cicd/src/cicd/_ship-wasm.yml",
+      "1_cicd/src/data/version-floor.json",
+      "1_cicd/src/scripts/cloud-android-web-root.py"
     ],
     "ad_Capital-Stack-FinTerminal": [
+      "ab_cloud-libs-shared/web/**",
+      "aa_cloud-superapp/build.json",
+      "aa_cloud-superapp/data/linktree.json",
+      "1_cicd/src/cicd/_ship-wasm.yml",
+      "1_cicd/src/data/version-floor.json",
+      "1_cicd/src/scripts/cloud-android-web-root.py"
+    ],
+    "ac_cloud-calc": [
       "ab_cloud-libs-shared/web/**",
       "aa_cloud-superapp/build.json",
       "aa_cloud-superapp/data/linktree.json",
@@ -188,86 +95,6 @@
       "1_cicd/src/cicd/_ship-wasm.yml",
       "1_cicd/src/data/version-floor.json",
       "1_cicd/src/scripts/cloud-android-web-root.py"
-    ],
-    "ac_cloud-keyboard/web": [
-      "ab_cloud-libs-shared/web/**",
-      "ab_cloud-libs-shared/libs/ui-kit/src/commonMain/**",
-      "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/**",
-      "ac_cloud-keyboard/test/test-cloud-keyboard-web.sh",
-      "1_cicd/src/cicd/ship-cloud-keyboard-wasm.yml",
-      "1_cicd/src/templates/ship-wasm.yml.in"
-    ],
-    "ac_cloud-superintel/web": [
-      "ab_cloud-libs-shared/web/**",
-      "ab_cloud-libs-shared/libs/ui-kit/src/commonMain/**",
-      "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/**",
-      "ac_cloud-superintel/test/test-cloud-superintel-web.sh",
-      "1_cicd/src/cicd/ship-cloud-superintel-wasm.yml",
-      "1_cicd/src/templates/ship-wasm.yml.in"
-    ],
-    "ac_cloud-canvas/web": [
-      "ab_cloud-libs-shared/web/**",
-      "ab_cloud-libs-shared/libs/ui-kit/src/commonMain/**",
-      "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/**",
-      "ac_cloud-canvas/test/test-cloud-canvas-web.sh",
-      "1_cicd/src/cicd/ship-cloud-canvas-wasm.yml",
-      "1_cicd/src/templates/ship-wasm.yml.in"
-    ],
-    "ac_cloud-kg-store/web": [
-      "ab_cloud-libs-shared/web/**",
-      "ab_cloud-libs-shared/libs/ui-kit/src/commonMain/**",
-      "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/**",
-      "ac_cloud-kg-store/test/test-cloud-kg-store-web.sh",
-      "1_cicd/src/cicd/ship-cloud-kg-store-wasm.yml",
-      "1_cicd/src/templates/ship-wasm.yml.in"
-    ],
-    "aa_cloud-superapp/web": [
-      "ab_cloud-libs-shared/web/**",
-      "ab_cloud-libs-shared/libs/ui-kit/src/commonMain/**",
-      "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/**",
-      "aa_cloud-superapp/test/test-superapp-web.sh",
-      "1_cicd/src/cicd/ship-cloud-superapp-wasm.yml",
-      "1_cicd/src/templates/ship-wasm.yml.in"
-    ],
-    "ac_cloud-myterminal/web": [
-      "ab_cloud-libs-shared/web/**",
-      "ab_cloud-libs-shared/libs/ui-kit/src/commonMain/**",
-      "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/**",
-      "ac_cloud-myterminal/test/test-myterminal-web.sh",
-      "1_cicd/src/cicd/ship-cloud-myterminal-wasm.yml",
-      "1_cicd/src/templates/ship-wasm.yml.in"
-    ],
-    "ac_cloud-news/web": [
-      "ab_cloud-libs-shared/web/**",
-      "ab_cloud-libs-shared/libs/ui-kit/src/commonMain/**",
-      "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/**",
-      "ac_cloud-news/test/test-news-web.sh",
-      "1_cicd/src/cicd/ship-cloud-news-wasm.yml",
-      "1_cicd/src/templates/ship-wasm.yml.in"
-    ],
-    "ac_cloud-office/web": [
-      "ab_cloud-libs-shared/web/**",
-      "ab_cloud-libs-shared/libs/ui-kit/src/commonMain/**",
-      "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/**",
-      "ac_cloud-office/tests/test-office-web.sh",
-      "1_cicd/src/cicd/ship-cloud-office-wasm.yml",
-      "1_cicd/src/templates/ship-wasm.yml.in"
-    ],
-    "ac_cloud-calc/web": [
-      "ab_cloud-libs-shared/web/**",
-      "ab_cloud-libs-shared/libs/ui-kit/src/commonMain/**",
-      "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/**",
-      "ac_cloud-calc/test/test-calc-web.sh",
-      "1_cicd/src/cicd/ship-cloud-calc-wasm.yml",
-      "1_cicd/src/templates/ship-wasm.yml.in"
-    ],
-    "ac_cloud-store/web": [
-      "ab_cloud-libs-shared/web/**",
-      "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/**",
-      "ab_cloud-libs-shared/libs/ui-kit/src/commonMain/**",
-      "ac_cloud-store/test/test-store-web.sh",
-      "1_cicd/src/cicd/ship-cloud-store-wasm.yml",
-      "1_cicd/src/templates/ship-wasm.yml.in"
     ]
   },
   "_doc_explicit_inputs": "Non-lib inputs an app watches on purpose. #876: the wasm pages (ac_cloud-store/web, workflow ship-cloud-store-wasm.yml) ship alone and watch the shared web root, the src/commonMain of each lib in ab_cloud-libs-shared/web/web.json::libs, their tester and their own workflow + template; the APK workflow excludes the web dir. ab_cloud-libs-shared/build.json carries firestack.artifact (the prebuilt netstack aar pin SuperApp links): advancing the pin IS a change to what ships and touches no app dir.",

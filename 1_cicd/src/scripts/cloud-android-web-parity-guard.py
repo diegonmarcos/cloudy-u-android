@@ -18,7 +18,8 @@ wasm render the real screens; until then the page is not claimed to be the app a
   U   build.json::web.unavailable names declared pages, a DeviceFeature or device seam, and a reason (the only difference the wasm may have)
   E1  the web block declares entry (the fully qualified AppRoot), gh_asset, portal_slug, size_budget_mb, and no dir (the web host is generated)
 #2351 partial mode (web.partial true + web.screens_on_web; G2 does not apply, the screens still in src/main are what is missing):
-  M1  screens_on_web is a list of distinct page ids of build.json::ui; it exists only with partial: true, on a shared wasm app
+  M1  screens_on_web is a list of distinct page ids of build.json::ui; it exists only with partial: true, on a shared wasm app (as does the
+      optional apk_link, a scheme:// template with {section} and {page}, which web.docs.apk_link "build.json::web.apk_link" bundles for the page)
   M2  every listed screen is in commonMain: app/src/commonMain marks it fleetPage("<id>") and, with any screen listed, defines web.entry
   M3  data/web-partial-baseline.json lists exactly the app's screens that are not on the web yet (the list only shrinks: a screen taken off the
       web, or a new page that is not in commonMain, is red), and no app that is not partial
@@ -27,6 +28,8 @@ and for the fleet (no --app; the Phase 0 freeze of #2216, data 1_cicd/src/data/w
   F1  the hand-written web shells (<app>/web/settings.gradle.kts) are exactly the listed ones, count == the list: a new shell fails, a deleted one
       must leave the list in the same commit (the list only shrinks)
   F2  every app of kind wasm without shared true is listed (unshared), count == the list; the list only shrinks
+  F4  #2456 a web/ gradle root compiles the app's own app/src/commonMain
+  F5  #2456 every assets.wasm row of the fleet manifest (the WebApps lists read it) is a shared app's own gh_asset
   F3  the hand-kept shared-file list (ac_cloud-c3/data/web_shared.json) is gone (#2216 step 6) and never comes back: a file joins the wasm by moving to app/src/commonMain
   S1  the android-shim declares exactly the names of 1_cicd/src/data/wasm-migration.json::shim_allowed (a name outside it is a device API: a seam)
 USAGE  cloud-android-web-parity-guard.py [ROOT] [--app APP_DIR]      EXIT 0 pass - 1 fail
@@ -153,6 +156,10 @@ def check_partial(root, app, cfg, bad):
     if not isinstance(on, list) or not all(isinstance(s, str) for s in on) or len(on) != len(set(on)):
         bad.append("M1 %s: web.partial needs web.screens_on_web, a list of distinct page ids (empty while no screen is in commonMain)" % app)
         return
+    if "apk_link" in web and not re.match(r"^[a-z][a-z0-9+.-]*://\S+$", str(web["apk_link"])):
+        bad.append("M1 %s: web.apk_link must be a link template, e.g. \"c3://{section}/{page}\", got %r" % (app, web["apk_link"]))
+    if "apk_link" in web and (web.get("docs") or {}).get("apk_link") != "build.json::web.apk_link":
+        bad.append("M1 %s: web.apk_link reaches the page as a document: declare web.docs.apk_link \"build.json::web.apk_link\" too, or no link is drawn" % app)
     declared = web_screens.screen_ids(cfg.get("ui") or {})
     common = "\n".join(no_comments(open(f, encoding="utf-8").read()) for f in kt(os.path.join(root, app, "app", "src", "commonMain")))
     for s in on:
@@ -185,8 +192,8 @@ def check_shared(root, app, bad):
     partial = web_screens.is_partial(web)
     if partial:
         check_partial(root, app, cfg, bad)
-    elif "screens_on_web" in web or "partial" in web:
-        bad.append("M1 %s: web.screens_on_web and web.partial exist only as partial: true with its list" % app)
+    elif "screens_on_web" in web or "partial" in web or "apk_link" in web:
+        bad.append("M1 %s: web.screens_on_web, web.partial and web.apk_link exist only as partial: true with its list" % app)
     for k in ("entry", "gh_asset", "portal_slug", "size_budget_mb"):
         if k == "entry" and partial and not web.get("screens_on_web"):
             continue
@@ -285,15 +292,24 @@ def fleet_checks(root, bad):
         web = json.load(open(bj)).get("web")
         if isinstance(web, dict) and (web.get("kind") or ("wasm" if web.get("dir") else None)) == "wasm" and web.get("shared") is not True:
             unshared.append(os.path.basename(os.path.dirname(bj)))
-    ulist = data.get("unshared") or []
     for a in unshared:
-        if a not in ulist:
-            bad.append("F2 %s: kind wasm without web.shared, not in %s::unshared (a new mock page is not built; the wasm is the app's own source)" % (a, FREEZE))
-    for a in ulist:
-        if a not in unshared:
-            bad.append("F2 %s: listed as unshared but it is not (any more): remove it and lower unshared_count" % a)
-    if data.get("unshared_count") != len(ulist):
-        bad.append("F2 %s: unshared_count %s != %d (it only goes down)" % (FREEZE, data.get("unshared_count"), len(ulist)))
+        bad.append("F2 %s: kind wasm without web.shared: only wasm generated from the app's own src/commonMain is published (#2456)" % a)
+    if data.get("unshared") or data.get("unshared_count"):
+        bad.append("F2 %s: unshared is empty since #2456 and stays empty" % FREEZE)
+    for d in shells:
+        gradle = os.path.join(root, d, "web", "build.gradle.kts")
+        text = no_comments(open(gradle, encoding="utf-8").read()) if os.path.isfile(gradle) else ""
+        if 'kotlin.srcDir("../app/src/commonMain/kotlin")' not in text or not list(kt(os.path.join(root, d, "app", "src", "commonMain"))):
+            bad.append("F4 %s/web: does not compile the app's own app/src/commonMain: a hand-made web app (#2456)" % d)
+    fleet = os.path.join(root, "aa_cloud-superapp/data/constellation-fleet.json")
+    if os.path.isfile(fleet):
+        own = set()
+        for a in shared_apps(root):
+            own.add(json.load(open(os.path.join(root, a, "build.json")))["web"].get("gh_asset"))
+        for row in json.load(open(fleet)).get("apps") or []:
+            asset = (row.get("assets") or {}).get("wasm")
+            if asset and asset not in own:
+                bad.append("F5 %s: the fleet manifest lists %s as its web app, and no app generates it from its own source (#2456)" % (row.get("id"), asset))
     ws = os.path.join(root, "ac_cloud-c3/data/web_shared.json")
     if os.path.exists(ws):
         bad.append("F3 ac_cloud-c3/data/web_shared.json is back: a file joins the wasm by moving to app/src/commonMain, never by a list")

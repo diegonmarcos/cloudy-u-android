@@ -97,6 +97,6 @@ private fun page(id: String) = runSkikoComposeUiTest(size = Size(@WIDTH_PX@f, @H
     post("$id.rgba", "${px.width} ${px.height} " + Base64.encode(rgba))
 }
 
-class FleetParityTest {
+@APK_ONLY@class FleetParityTest {
 @TESTS@
 }

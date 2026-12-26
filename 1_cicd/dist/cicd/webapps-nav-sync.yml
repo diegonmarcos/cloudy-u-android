@@ -28,16 +28,16 @@ on:
     branches: [main]
     workflows:
       - "Ship → C3-Morpheus APK (build + push to GHCR via ORAS + attach to GH Release)"
-      - "Ship → C3-Watchdog APK (build + push to GHCR via ORAS + attach to GH Release)"
       - "Ship → C3-WatchTower APK (build + push to GHCR via ORAS + attach to GH Release)"
-      - "Ship → cloud-drive web (Kotlin/Wasm build + attach to GH Release + portal refresh)"
+      - "Ship → C3-Watchdog APK (build + push to GHCR via ORAS + attach to GH Release)"
+      - "Ship → Capital-Stack-FinTerminal APK (build + push to GHCR via ORAS + attach to GH Release)"
+      - "Ship → Cloud Calc APK (build + push to GHCR via ORAS + attach to GH Release)"
+      - "Ship → Cloud Search APK (build + push to GHCR via ORAS + attach to GH Release)"
       - "Ship → Cloud Shopping APK (build + push to GHCR via ORAS + attach to GH Release)"
-      - "Ship → cloud-superapp web (Kotlin/Wasm build + attach to GH Release + portal refresh)"
+      - "Ship → Cloud Tools Small LLMs APK (build + push to GHCR via ORAS + attach to GH Release)"
       - "Ship → Cloud Vault APK (build + push to GHCR via ORAS + attach to GH Release)"
-      - "Ship → cloud-wiki web (Kotlin/Wasm build + attach to GH Release + portal refresh)"
       - "Ship → Hardtech-BioMed APK (build + push to GHCR via ORAS + attach to GH Release)"
       - "Ship → the web build of an app whose UI is already web (#2352)"
-      - "Ship → the default web build of every app without its own wasm (#2275), and the compile errors of each"
 
 permissions:
   contents: read
@@ -54,6 +54,10 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
       - name: Every workflow that publishes a web build is in the trigger list (+ mutant)
         if: github.event_name != 'workflow_run'
         run: bash 1_cicd/src/scripts/test/webapps-wasm-trigger.test.sh
