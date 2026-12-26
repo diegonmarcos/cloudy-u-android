@@ -98,21 +98,9 @@ fun MountsSyncScreen(
     }
 }
 
-/**
- * #604 ONE declared connection as a row. Extracted so Volumes ▸ Cloud-Machines draws the
- * host-level connections in the SAME language as Configs ▸ Mounts draws the container ones.
- */
+/** A declared connection as the shared row draws it. */
 @Composable
-fun ConnectionRow(c: Declarations.ConnectionDecl) {
-    Row(Modifier.fillMaxWidth().testTag(DriveTags.SYNC_CONNECTION_ROW).padding(horizontal = DriveMetrics.sectionInset, vertical = DriveMetrics.pad), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(c.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text("${c.kind} · ${c.endpoint}", style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            val note = if (c.status == "unreachable") c.reason.ifBlank { c.notes } else c.notes
-            if (note.isNotBlank()) Text(note, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        }
-        // The declared status is the fleet's word about the fleet, not a look from this phone: honest grey.
-        StatusLightRow(if (c.status == "ok") StatusLight.State.UNVERIFIABLE else StatusLight.State.OFF, c.name)
-    }
-    Hairline(Modifier.padding(horizontal = DriveMetrics.gutter))
-}
+fun ConnectionRow(c: Declarations.ConnectionDecl) = ConnectionRow(c.line())
+
+/** The fields of a declared connection the row prints (#2355: the row is commonMain). */
+fun Declarations.ConnectionDecl.line() = ConnectionLine(name, kind, endpoint, status, reason, notes)
