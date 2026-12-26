@@ -1,17 +1,5 @@
 package com.diegonmarcos.hardtechbiomed.ui
 
-import android.annotation.SuppressLint
-import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.graphics.Rect
-import android.os.Handler
-import android.os.Looper
-import android.view.PixelCopy
-import android.webkit.JavascriptInterface
-import android.webkit.WebView
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -41,7 +29,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.ContentScale
@@ -49,30 +36,23 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.webkit.WebViewAssetLoader
-import com.diegonmarcos.cloudlib.web.CloudWeb
-import com.diegonmarcos.cloudlib.web.CloudWebClient
-import com.diegonmarcos.cloudlib.web.WebProfile
+import com.diegonmarcos.fleet.platform.HostedWebView
+import com.diegonmarcos.fleet.platform.LocalAppPlatform
+import com.diegonmarcos.fleet.platform.WebHost
+import com.diegonmarcos.fleet.platform.FleetClock
 import com.diegonmarcos.hardtechbiomed.BioParse
 import com.diegonmarcos.hardtechbiomed.BuildConfig
 import com.diegonmarcos.hardtechbiomed.ViewerHealth
-import com.diegonmarcos.superapp.cad.ModelCache
 import com.diegonmarcos.superapp.uikit.LocalKitPalette
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.coroutines.withContext
+import kotlin.io.encoding.Base64
+import kotlin.io.encoding.ExperimentalEncodingApi
 import org.json.JSONObject
-import java.io.File
-import kotlin.coroutines.resume
+import org.json.JSONTokener
 
-private val VIEWER_URL = CloudWeb.assetUrl("cad/viewer.html")
-private const val MODELS_PATH = "/models/"
 /** The viewer's fixed height: the WebView fills it, so its surface is never a collapsed (zero-height) one. */
 private const val VIEWER_HEIGHT_DP = 340
-private const val SCREEN_STRIP_DP = 28
-private const val SCREEN_INSET_DP = 4
 private const val LOAD_TIMEOUT_S = 40
+/** The name of the viewer's store (its presentation fallback). */
 private const val PREFS = "biomed_viewer"
 private const val PREF_PRESENT = "present"
 private const val PREF_BUILD = "present_build"
@@ -83,12 +63,12 @@ private data class Paint(val pct: Double, val w: Int, val h: Int, val gl: String
 data class Picked(val name: String, val label: String, val system: String)
 
 /**
- * The handle of one viewer: the scene drives it (highlight, focus, layers, camera) once [shown]; the viewer fills [web] and flips [shown].
+ * The handle of one viewer: the scene drives it (highlight, focus, layers, camera) once [shown]; the viewer sets [engine] and flips [shown].
  * Every call is a page function of libs:cad-core's viewer (assets/cad/viewer.js), run on the main thread.
  */
 @Stable
 class BioViewerController {
-    internal var web: WebView? = null
+    internal var engine: BioEngine? = null
     var shown by mutableStateOf(false)
         internal set
     /** The last state line of the viewer, for the screen under it. */
@@ -97,7 +77,7 @@ class BioViewerController {
     /** Bumped by every highlight: the viewer then writes a canvas snapshot of the new state (the emulator proof pulls it). */
     var snapKey by mutableStateOf(0)
         private set
-    private fun run(js: String) { web?.post { web?.evaluateJavascript(js, null) } }
+    private fun run(js: String) { engine?.evaluate(js) }
     fun highlight(spec: List<String>, isolate: Boolean = false) { snapKey++; run(BioParse.highlightJs(spec, isolate)) }
     fun focus(spec: List<String>) = run(BioParse.focusJs(spec))
     fun show(spec: List<String>, on: Boolean) = run(BioParse.showJs(spec, on))
@@ -107,32 +87,33 @@ class BioViewerController {
     fun wire(on: Boolean) = run("window.cadWireframe&&window.cadWireframe($on)")
 }
 
-private fun activityOf(c: Context): Activity? {
-    var x = c
-    while (x is ContextWrapper) { if (x is Activity) return x; x = x.baseContext }
-    return null
-}
+/**
+ * What the viewer needs from its host: the web view that runs libs:cad-core's page, the model file it opens and, on the phone, the measurement of
+ * what reaches the screen. Twin: platformBioEngine() in src/main (the WebView) and src/wasmJsMain (an iframe of the same page).
+ */
+interface BioEngine : WebHost {
+    /** The page's events, one JSON object each. */
+    var onEvent: (String) -> Unit
 
-/** The share of the viewer's rectangle ON THE SCREEN that is not background (a PixelCopy of the window); -1 when it cannot be measured. */
-private suspend fun screenPct(wv: WebView): Double {
-    val window = activityOf(wv.context)?.window ?: return -1.0
-    val vis = Rect()
-    if (!wv.isShown || !ViewerHealth.sized(wv.width, wv.height) || !wv.getGlobalVisibleRect(vis) || vis.width() != wv.width || vis.height() != wv.height) return -1.0
-    val loc = IntArray(2).also { wv.getLocationInWindow(it) }
-    val d = wv.resources.displayMetrics.density
-    val inset = (SCREEN_INSET_DP * d).toInt()
-    val src = Rect(loc[0] + inset, loc[1] + inset, loc[0] + wv.width - inset, loc[1] + wv.height - (SCREEN_STRIP_DP * d).toInt())
-    if (!ViewerHealth.sized(src.width() / 4, src.height() / 4)) return -1.0
-    val bmp = Bitmap.createBitmap(src.width() / 4, src.height() / 4, Bitmap.Config.ARGB_8888)
-    return suspendCancellableCoroutine { k ->
-        runCatching {
-            PixelCopy.request(window, src, bmp, { r ->
-                val pct = if (r == PixelCopy.SUCCESS) ViewerHealth.coverage(IntArray(bmp.width * bmp.height).also { bmp.getPixels(it, 0, bmp.width, 0, 0, bmp.width, bmp.height) }) else -1.0
-                bmp.recycle()
-                if (k.isActive) k.resume(Math.round(pct * 10) / 10.0)
-            }, Handler(Looper.getMainLooper()))
-        }.onFailure { if (k.isActive) k.resume(-1.0) }
-    }
+    /** The web view was replaced (a dead renderer): the page starts over. */
+    var onRecovered: () -> Unit
+
+    /** Runs [js] in the page; [done] gets the result JSON-encoded, as a WebView's evaluateJavascript hands it back. */
+    fun evaluate(js: String, done: ((String?) -> Unit)? = null)
+
+    /** The model at [base] + [path], fetched once and verified by [sha256]: the address the page opens. */
+    suspend fun fetchModel(base: String, path: String, sha256: String): String
+
+    /** The share of the viewer ON THE SCREEN that is not background; -1 when it cannot be measured. */
+    suspend fun screenPct(): Double
+
+    /** Keeps a canvas snapshot (a data URL) as a file the emulator proof pulls; nothing on the web. */
+    fun writeSnapshot(name: String, dataUrl: String)
+
+    /** The bytes of a frame the page drew, as an image (the 'host' presentation). */
+    fun decodeFrame(bytes: ByteArray): ImageBitmap?
+
+    fun dispose()
 }
 
 private sealed class ViewState {
@@ -143,31 +124,31 @@ private sealed class ViewState {
 }
 
 /**
- * The 3D stage of one model: libs:cad-core's viewer page (three.js) in a WebView, the model fetched ONCE at run time into [dir] from [BuildConfig.MODELS_BASE]
+ * The 3D stage of one model: libs:cad-core's viewer page (three.js) in the platform's [BioEngine], the model fetched ONCE at run time from [BuildConfig.MODELS_BASE]
  * (verified by its sha256; never baked into the APK) and drawn by libs:cad-mesh. The WebView presentation fallback of Hardtech-CAD (#1658/#1664) is the
  * same here: a model painted but not on the screen steps to the 2D canvas, then to an app-drawn frame. [onPick] gets the part under a tap.
  */
-@SuppressLint("SetJavaScriptEnabled")
+@OptIn(ExperimentalEncodingApi::class)
 @Composable
 fun BioViewer(
-    controller: BioViewerController, name: String, path: String, sha256: String, dir: File, modifier: Modifier = Modifier,
+    controller: BioViewerController, name: String, path: String, sha256: String, modifier: Modifier = Modifier,
     onPick: (Picked?) -> Unit = {}, onShown: () -> Unit = {},
 ) {
     val p = LocalKitPalette.current
-    val ctx = androidx.compose.ui.platform.LocalContext.current
-    val prefs = remember { ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
+    val platform = LocalAppPlatform.current
+    val prefs = remember(platform) { platform.kv(PREFS) }
+    val engine = remember { platformBioEngine() }
     val build = BuildConfig.VERSION_CODE.toString() + "-" + BuildConfig.GIT_SHORT_SHA
     var state by remember(path) { mutableStateOf<ViewState>(ViewState.Fetching) }
     var ready by remember { mutableStateOf(false) }
-    var web by remember { mutableStateOf<WebView?>(null) }
-    var file by remember(path) { mutableStateOf<File?>(null) }
+    var file by remember(path) { mutableStateOf<String?>(null) }
     var triangles by remember(path) { mutableStateOf(-1L) }
     var paint by remember(path) { mutableStateOf<Paint?>(null) }
     var screen by remember(path) { mutableStateOf(-1.0) }
     var stage by remember(path) { mutableStateOf("") }
     var progress by remember(path) { mutableStateOf("") }
     var lastProgress by remember(path) { mutableStateOf(0L) }
-    var present by remember { mutableStateOf(ViewerHealth.start(prefs.getString(PREF_PRESENT, null), prefs.getString(PREF_BUILD, null), build)) }
+    var present by remember { mutableStateOf(ViewerHealth.start(prefs.getString(PREF_PRESENT), prefs.getString(PREF_BUILD), build)) }
     var lastGesture by remember { mutableStateOf(0L) }
     var hostFrame by remember { mutableStateOf<ImageBitmap?>(null) }
     val onEvent by rememberUpdatedState { e: JSONObject, _: String ->
@@ -175,52 +156,41 @@ fun BioViewer(
             "ready" -> {
                 ready = true
                 val pr = present
-                if (pr != ViewerHealth.Present.WEBGL) web?.let { w -> w.post { w.evaluateJavascript("window.cadPresent&&window.cadPresent('${pr.js}')", null) } }
+                if (pr != ViewerHealth.Present.WEBGL) engine.evaluate("window.cadPresent&&window.cadPresent('${pr.js}')")
                 Unit
             }
             "shown" -> { state = ViewState.Shown; triangles = e.optLong("triangles", -1); controller.shown = true; onShown() }
             "painted" -> paint = Paint(e.optDouble("pct", -1.0), e.optInt("w"), e.optInt("h"), e.optString("gl"))
-            "progress" -> { progress = e.optString("text"); lastProgress = System.currentTimeMillis() }
+            "progress" -> { progress = e.optString("text"); lastProgress = FleetClock.nowMs() }
             "error" -> state = ViewState.Failed(e.optString("message"))
             else -> Unit
         }
         Unit
     }
-    val bridge = remember {
-        object {
-            @JavascriptInterface
-            fun post(json: String) {
-                android.util.Log.i("BioHost", json)
-                val e = runCatching { JSONObject(json) }.getOrNull() ?: return
-                onEvent(e, json)
-            }
-        }
+    androidx.compose.runtime.SideEffect {
+        engine.onEvent = { json -> runCatching { JSONObject(json) }.getOrNull()?.let { onEvent(it, json) } }
+        engine.onRecovered = { ready = false; present = ViewerHealth.Present.WEBGL }
+        controller.engine = engine
     }
     fun pollStage() {
-        val w = web ?: return
-        w.evaluateJavascript("JSON.stringify(window.cadDiag&&window.cadDiag())") { v -> decodeJs(v)?.let { stage = runCatching { JSONObject(it).optString("stage") }.getOrDefault("") } }
+        engine.evaluate("JSON.stringify(window.cadDiag&&window.cadDiag())") { v -> decodeJs(v)?.let { stage = runCatching { JSONObject(it).optString("stage") }.getOrDefault("") } }
     }
     LaunchedEffect(path) {
         controller.shown = false
-        file = runCatching { withContext(Dispatchers.IO) { ModelCache.fetch(BuildConfig.MODELS_BASE, dir, path, "glb", sha256) } }
+        file = runCatching { engine.fetchModel(platformDataUrl(BuildConfig.MODELS_BASE), path, sha256) }
             .onFailure { state = ViewState.Failed(it.message ?: it.javaClass.simpleName) }.getOrNull()
         if (file != null) state = ViewState.Loading
     }
     LaunchedEffect(ready, file) {
         val f = file ?: return@LaunchedEffect
         if (!ready) return@LaunchedEffect
-        val arg = JSONObject().put("lib", "mesh").put("url", MODELS_PATH + f.name).put("format", "glb")
-        web?.evaluateJavascript("window.cadOpen&&window.cadOpen($arg)", null)
+        val arg = JSONObject().put("lib", "mesh").put("url", f).put("format", "glb")
+        engine.evaluate("window.cadOpen&&window.cadOpen($arg)")
         kotlinx.coroutines.delay(20000)
         // The proof pulls this PNG (cache/cad-snapshot-<id>.png) with run-as: a WebView screenshot does not capture WebGL on an emulator.
-        web?.evaluateJavascript("window.cadSnapshot&&window.cadSnapshot()") { v ->
-            runCatching {
-                val b64 = v.orEmpty().trim('"').substringAfter("base64,", "")
-                if (b64.isNotEmpty()) File(dir.parentFile, "cad-snapshot-" + name + ".png").writeBytes(android.util.Base64.decode(b64, android.util.Base64.DEFAULT))
-            }
-        }
+        engine.evaluate("window.cadSnapshot&&window.cadSnapshot()") { v -> engine.writeSnapshot("cad-snapshot-$name.png", v.orEmpty().trim('"')) }
         kotlinx.coroutines.delay((LOAD_TIMEOUT_S - 20) * 1000L)
-        while (state == ViewState.Loading && System.currentTimeMillis() - lastProgress < LOAD_TIMEOUT_S * 1000L) kotlinx.coroutines.delay(1000)
+        while (state == ViewState.Loading && FleetClock.nowMs() - lastProgress < LOAD_TIMEOUT_S * 1000L) kotlinx.coroutines.delay(1000)
         if (state == ViewState.Loading) state = ViewState.Failed("still loading after $LOAD_TIMEOUT_S s" + if (stage.isNotBlank()) " (viewer stage: $stage)" else "")
     }
     LaunchedEffect(path, state) { while (state == ViewState.Loading) { kotlinx.coroutines.delay(1000); pollStage() } }
@@ -228,12 +198,7 @@ fun BioViewer(
     LaunchedEffect(controller.snapKey) {
         if (controller.snapKey == 0 || !controller.shown) return@LaunchedEffect
         kotlinx.coroutines.delay(3000)
-        web?.evaluateJavascript("window.cadSnapshot&&window.cadSnapshot()") { v ->
-            runCatching {
-                val b64 = v.orEmpty().trim('"').substringAfter("base64,", "")
-                if (b64.isNotEmpty()) File(dir.parentFile, "cad-snapshot-" + name + "-topic.png").writeBytes(android.util.Base64.decode(b64, android.util.Base64.DEFAULT))
-            }
-        }
+        engine.evaluate("window.cadSnapshot&&window.cadSnapshot()") { v -> engine.writeSnapshot("cad-snapshot-$name-topic.png", v.orEmpty().trim('"')) }
     }
     // the page painted the model into its framebuffer: now measure what the SCREEN shows of it, and step to the next presentation when it shows none
     LaunchedEffect(path, paint) {
@@ -241,9 +206,8 @@ fun BioViewer(
         var cur = present
         while (true) {
             kotlinx.coroutines.delay(450)
-            val w = web ?: return@LaunchedEffect
-            var s = screenPct(w)
-            if (ViewerHealth.lost(pt.pct, s)) { kotlinx.coroutines.delay(700); s = screenPct(w) }
+            var s = engine.screenPct()
+            if (ViewerHealth.lost(pt.pct, s)) { kotlinx.coroutines.delay(700); s = engine.screenPct() }
             screen = s
             val n = ViewerHealth.next(cur, pt.pct, s)
             if (n == null) {
@@ -251,29 +215,28 @@ fun BioViewer(
                 break
             }
             cur = n; present = n
-            prefs.edit().putString(PREF_PRESENT, n.js).putString(PREF_BUILD, build).apply()
-            w.evaluateJavascript("window.cadPresent&&window.cadPresent('${n.js}')", null)
+            prefs.putString(PREF_PRESENT, n.js); prefs.putString(PREF_BUILD, build)
+            engine.evaluate("window.cadPresent&&window.cadPresent('${n.js}')")
         }
     }
-    LaunchedEffect(present, web) {
+    LaunchedEffect(present) {
         if (present != ViewerHealth.Present.HOST) { hostFrame = null; return@LaunchedEffect }
         var last = -1
         while (true) {
-            web?.evaluateJavascript("window.cadFrameShot&&window.cadFrameShot($last)") { v ->
-                val shot = decodeJs(v) ?: return@evaluateJavascript
+            engine.evaluate("window.cadFrameShot&&window.cadFrameShot($last)") { v ->
+                val shot = decodeJs(v) ?: return@evaluate
                 runCatching {
-                    val bytes = android.util.Base64.decode(shot.substringAfter("base64,"), android.util.Base64.DEFAULT)
-                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.let { hostFrame = it.asImageBitmap(); last = shot.substringBefore('|').toInt() }
+                    engine.decodeFrame(Base64.decode(shot.substringAfter("base64,")))?.let { hostFrame = it; last = shot.substringBefore('|').toInt() }
                 }
             }
-            kotlinx.coroutines.delay(ViewerHealth.pullDelayMs(System.currentTimeMillis() - lastGesture))
+            kotlinx.coroutines.delay(ViewerHealth.pullDelayMs(FleetClock.nowMs() - lastGesture))
         }
     }
     LaunchedEffect(path) {
         kotlinx.coroutines.delay(10000)
         if (!ready && state !is ViewState.Shown) state = ViewState.Failed("the viewer page did not become ready in 10 s")
     }
-    DisposableEffect(Unit) { onDispose { controller.web = null; controller.shown = false; web?.destroy(); web = null } }
+    DisposableEffect(Unit) { onDispose { controller.engine = null; controller.shown = false; engine.dispose() } }
     val line = when (val s = state) {
         ViewState.Shown -> ViewerHealth.line("shown", stage, present, triangles, paint?.w ?: 0, paint?.h ?: 0, paint?.pct ?: -1.0, screen, paint?.gl.orEmpty())
         is ViewState.Failed -> ViewerHealth.line("failed", stage, present, triangles, 0, 0, -1.0, screen, "", s.why)
@@ -282,35 +245,17 @@ fun BioViewer(
     androidx.compose.runtime.SideEffect { controller.status = line }
 
     Box(modifier.fillMaxWidth().height(VIEWER_HEIGHT_DP.dp).background(Color(0xFF0E1116)).border(1.dp, p.hairline, RoundedCornerShape(14.dp)).testTag("viewer")) {
-        AndroidView(
-            factory = { c ->
-                val loader = WebViewAssetLoader.Builder()
-                    .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(c))
-                    .addPathHandler(MODELS_PATH, WebViewAssetLoader.InternalStoragePathHandler(c, dir.apply { mkdirs() }))
-                    .build()
-                CloudWeb.create(c, WebProfile.WEB_WORLD).also { wv ->
-                    wv.addJavascriptInterface(bridge, "CadHost")
-                    wv.webViewClient = object : CloudWebClient(WebProfile.WEB_WORLD, loader) {
-                        override fun onRecovered(dead: WebView, fresh: WebView?) {
-                            fresh?.addJavascriptInterface(bridge, "CadHost"); web = fresh; controller.web = fresh; ready = false; present = ViewerHealth.Present.WEBGL
-                        }
-                    }
-                    wv.loadUrl(VIEWER_URL)
-                    web = wv; controller.web = wv
-                }
-            },
-            modifier = Modifier.fillMaxSize(),
-        )
+        HostedWebView(engine, Modifier.fillMaxSize())
         hostFrame?.let { Image(it, contentDescription = null, contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize().testTag("viewer_host_frame")) }
         // THE touch surface (as Hardtech-CAD's): Compose takes every gesture and forwards it to the page's camera. One finger orbits, a pinch
         // zooms, two fingers pan, a double tap fits, a single tap picks the part under the finger.
         Box(Modifier.fillMaxSize().testTag("viewer_touch")
             .pointerInput(Unit) {
                 detectTapGestures(
-                    onDoubleTap = { web?.evaluateJavascript("window.cadFit&&window.cadFit()", null) },
+                    onDoubleTap = { engine.evaluate("window.cadFit&&window.cadFit()") },
                     onTap = { o ->
                         val w = size.width.coerceAtLeast(1); val h = size.height.coerceAtLeast(1)
-                        web?.evaluateJavascript("window.cadPick&&window.cadPick(${o.x / w},${o.y / h})") { v ->
+                        engine.evaluate("window.cadPick&&window.cadPick(${o.x / w},${o.y / h})") { v ->
                             val j = decodeJs(v)?.let { runCatching { JSONObject(it) }.getOrNull() }
                             onPick(j?.let { Picked(it.optString("name"), it.optString("label"), it.optString("system")) })
                         }
@@ -333,7 +278,7 @@ fun BioViewer(
                             val delta = if (c == 1) down[0].positionChange() else if (last != null && lastCount == c) centroid - last!! else Offset.Zero
                             val zoom = if (c >= 2) ev.calculateZoom() else 1f
                             val calls = ViewerHealth.gesture(c, delta.x / d, delta.y / d, zoom)
-                            if (calls.isNotEmpty()) { web?.evaluateJavascript(calls.joinToString(";"), null); lastGesture = System.currentTimeMillis() }
+                            if (calls.isNotEmpty()) { engine.evaluate(calls.joinToString(";")); lastGesture = FleetClock.nowMs() }
                             ev.changes.forEach { if (it.positionChange() != Offset.Zero) it.consume() }
                         }
                         last = if (c > 0) ev.calculateCentroid(useCurrent = true) else null
@@ -355,7 +300,7 @@ fun BioViewer(
 /** The string a WebView's evaluateJavascript hands back for a JS string result: a JSON string literal; null for "null" / blank. */
 internal fun decodeJs(v: String?): String? {
     if (v.isNullOrBlank() || v == "null") return null
-    return runCatching { org.json.JSONTokener(v).nextValue() as? String }.getOrNull()?.takeIf { it.isNotBlank() && it != "null" }
+    return runCatching { JSONTokener(v).nextValue() as? String }.getOrNull()?.takeIf { it.isNotBlank() && it != "null" }
 }
 
 @Composable

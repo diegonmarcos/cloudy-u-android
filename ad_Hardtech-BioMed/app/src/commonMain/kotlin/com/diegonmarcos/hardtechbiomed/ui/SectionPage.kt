@@ -1,8 +1,5 @@
 package com.diegonmarcos.hardtechbiomed.ui
 
-import android.content.Context
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,10 +11,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.diegonmarcos.fleet.platform.LocalAppPlatform
 import com.diegonmarcos.hardtechbiomed.BuildConfig
 import com.diegonmarcos.hardtechbiomed.Decl
 import com.diegonmarcos.hardtechbiomed.Entry
@@ -32,7 +29,7 @@ import com.diegonmarcos.superapp.uikit.LocalKitPalette
 /** A section's page: its declared entries (ui.stacks[section]) drawn by kind. Nothing here is typed text: the words are build.json's. */
 @Composable
 fun SectionPage(sectionId: String) {
-    val ctx = LocalContext.current
+    val actions = LocalAppPlatform.current.actions
     val entries = remember(sectionId) { Pages.entries(Decl.stacks, sectionId) }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp).testTag(Tags.PAGE),
@@ -44,7 +41,7 @@ fun SectionPage(sectionId: String) {
                 Pages.KIND_HOLDINGS -> HoldingsPanel()
                 Pages.KIND_ABOUT -> AboutPanel()
                 Pages.KIND_SCENE -> SceneScreen(e)
-                else -> EntryRow(e, Pages.resolve(e, Decl.targets)) { url -> openUrl(ctx, url) }
+                else -> EntryRow(e, Pages.resolve(e, Decl.targets)) { url -> actions.openUrl(url) }
             }
         }
     }
@@ -77,8 +74,4 @@ private fun AboutPanel() {
     KitCard {
         KitSectionHeader(stringResource(R.string.app_name), stringResource(R.string.about_body, BuildConfig.VERSION_NAME, BuildConfig.GIT_SHORT_SHA))
     }
-}
-
-private fun openUrl(ctx: Context, url: String) {
-    runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }

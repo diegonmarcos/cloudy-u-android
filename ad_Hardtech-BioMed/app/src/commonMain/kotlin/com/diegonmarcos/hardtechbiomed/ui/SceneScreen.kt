@@ -23,10 +23,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.diegonmarcos.fleet.platform.LocalAppPlatform
 import com.diegonmarcos.hardtechbiomed.BioContent
 import com.diegonmarcos.hardtechbiomed.BioParse
 import com.diegonmarcos.hardtechbiomed.BioStore
@@ -38,9 +38,6 @@ import com.diegonmarcos.superapp.uikit.GroupTitle
 import com.diegonmarcos.superapp.uikit.KitCard
 import com.diegonmarcos.superapp.uikit.KitDensity
 import com.diegonmarcos.superapp.uikit.LocalKitPalette
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import java.io.File
 
 /** The type scale of the scene pages: the kit ramp at its readable step (as Hardtech-CAD's CadType), colour only from the kit palette. */
 object BioType {
@@ -65,15 +62,11 @@ private sealed class Load {
  */
 @Composable
 fun SceneScreen(entry: Entry) {
-    val ctx = LocalContext.current
-    val dir = remember { File(ctx.cacheDir, "biomed-models") }
+    val platform = LocalAppPlatform.current
     var load by remember { mutableStateOf<Load>(Load.Reading) }
     LaunchedEffect(Unit) {
-        load = withContext(Dispatchers.IO) {
-            val text = BioStore.contentText(BuildConfig.MODELS_BASE, dir)
-            val c = text?.let { BioParse.parse(it) }
-            if (c == null) Load.Unavailable else Load.Ready(c)
-        }
+        val c = BioStore.contentText(platform, platformDataUrl(BuildConfig.MODELS_BASE))?.let { BioParse.parse(it) }
+        load = if (c == null) Load.Unavailable else Load.Ready(c)
     }
     val p = LocalKitPalette.current
     when (val l = load) {
@@ -83,14 +76,14 @@ fun SceneScreen(entry: Entry) {
             val tab = l.content.tabs[entry.scene]
             val model = tab?.let { l.content.models[it.model] }
             if (tab == null || model == null) Text("This tab has no content in the served data.", color = p.warn, fontSize = BioType.body, modifier = Modifier.padding(BioType.gap).testTag("scene_missing"))
-            else SceneBody(tab, model.file, model.sha256, model.id, model.licence, model.credit, l.content.notice, dir)
+            else SceneBody(tab, model.file, model.sha256, model.id, model.licence, model.credit, l.content.notice)
         }
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun SceneBody(tab: SceneTab, file: String, sha: String, modelId: String, licence: String, credit: String, notice: String, dir: File) {
+private fun SceneBody(tab: SceneTab, file: String, sha: String, modelId: String, licence: String, credit: String, notice: String) {
     val p = LocalKitPalette.current
     val ctl = remember(tab.id) { BioViewerController() }
     var topicId by rememberSaveable(tab.id) { mutableStateOf<String?>(null) }
@@ -115,7 +108,7 @@ private fun SceneBody(tab: SceneTab, file: String, sha: String, modelId: String,
     Column(Modifier.fillMaxWidth().testTag("scene:" + tab.id), verticalArrangement = Arrangement.spacedBy(BioType.gap)) {
         Text(tab.title, color = p.textPrimary, fontSize = BioType.title, fontWeight = FontWeight.SemiBold, modifier = Modifier.testTag("scene_title"))
         if (tab.intro.isNotBlank()) Text(tab.intro, color = p.textSecondary, fontSize = BioType.body, modifier = Modifier.testTag("scene_intro"))
-        BioViewer(ctl, modelId, file, sha, dir, onPick = { pk -> picked = pk; if (pk != null) topicId = null })
+        BioViewer(ctl, modelId, file, sha, onPick = { pk -> picked = pk; if (pk != null) topicId = null })
         BioRenderLine(ctl)
         Controls(ctl)
         picked?.let { pk ->

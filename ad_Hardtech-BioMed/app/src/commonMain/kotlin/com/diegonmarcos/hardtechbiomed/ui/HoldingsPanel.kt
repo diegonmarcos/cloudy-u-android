@@ -1,6 +1,5 @@
 package com.diegonmarcos.hardtechbiomed.ui
 
-import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,11 +14,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.diegonmarcos.fleet.platform.FleetFmt
+import com.diegonmarcos.fleet.platform.LocalAppPlatform
 import com.diegonmarcos.hardtechbiomed.Holding
 import com.diegonmarcos.hardtechbiomed.Holdings
 import com.diegonmarcos.hardtechbiomed.R
@@ -28,21 +28,20 @@ import com.diegonmarcos.superapp.uikit.KitCard
 import com.diegonmarcos.superapp.uikit.KitSectionHeader
 import com.diegonmarcos.superapp.uikit.KitSettingsRow
 import com.diegonmarcos.superapp.uikit.KitTextButton
-import java.util.Locale
 
 /** The `holdings` kind: a simple local list (ticker, quantity, unit cost) kept in this app's private preferences; nothing is fetched or priced. */
 @Composable
 fun HoldingsPanel() {
-    val ctx = LocalContext.current
-    val prefs = remember { ctx.getSharedPreferences("holdings", Context.MODE_PRIVATE) }
-    var rows by remember { mutableStateOf(Holdings.parse(prefs.getString("rows", "[]").orEmpty())) }
+    val platform = LocalAppPlatform.current
+    val store = remember(platform) { platform.kv("holdings") }
+    var rows by remember { mutableStateOf(Holdings.parse(store.getString("rows") ?: "[]")) }
     var ticker by rememberSaveable { mutableStateOf("") }
     var quantity by rememberSaveable { mutableStateOf("") }
     var cost by rememberSaveable { mutableStateOf("") }
     var rejected by remember { mutableStateOf(false) }
     fun save(list: List<Holding>) {
         rows = list
-        prefs.edit().putString("rows", Holdings.toJson(list)).apply()
+        store.putString("rows", Holdings.toJson(list))
     }
     KitCard {
         KitSectionHeader(stringResource(R.string.holdings_title), stringResource(R.string.holdings_sub))
@@ -95,4 +94,4 @@ fun HoldingsPanel() {
     }
 }
 
-private fun fmt(x: Double): String = String.format(Locale.ROOT, "%,.2f", x)
+private fun fmt(x: Double): String = FleetFmt.number(x, 2)
