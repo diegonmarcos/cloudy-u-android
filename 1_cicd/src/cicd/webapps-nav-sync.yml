@@ -35,10 +35,6 @@ on:
       - "Ship → Cloud Shopping APK (build + push to GHCR via ORAS + attach to GH Release)"
       - "Ship → Cloud Vault APK (build + push to GHCR via ORAS + attach to GH Release)"
       - "Ship → Hardtech-BioMed APK (build + push to GHCR via ORAS + attach to GH Release)"
-      - "Ship → cloud-drive web (Kotlin/Wasm build + attach to GH Release + portal refresh)"
-      - "Ship → cloud-superapp web (Kotlin/Wasm build + attach to GH Release + portal refresh)"
-      - "Ship → cloud-wiki web (Kotlin/Wasm build + attach to GH Release + portal refresh)"
-      - "Ship → the default web build of every app without its own wasm (#2275), and the compile errors of each"
       - "Ship → the web build of an app whose UI is already web (#2352)"
 
 permissions:

@@ -1577,16 +1577,11 @@
     "_doc_engine_flag": "#579 `engine: true` marks a module as one of the FOUR ENGINE LIBRARIES (the host contract: one @Composable <X>Screen(target, onOpenFile, onClose), a title string, the module boundary). Until #579 every Compose library this app linked WAS an engine, so test-drive-engine-modules.sh discovered engines as 'Compose library'; libs:bottomnav (the fleet's nav island, chrome not tooling) is the first Compose library here that is not one, so the role is now declared, not inferred."
   },
   "web": {
-    "_doc": "#876 Cloud Drive as a Kotlin/Wasm page (web/ is its own gradle root; the shared libs' pure-Compose sources arrive through the ab_cloud-libs-shared/web composite). Rendered into 1_cicd/src/cicd/ship-cloud-drive-wasm.yml by the workflow generator: `./gradlew wasmJsBrowserDistribution` in `dir`, tested by test/test-drive-web.sh, `build/dist/wasmJs/productionExecutable` zipped to `artifact` and attached to the rolling release as `gh_asset`. A mocked page: the island and tab strips are ui.bottom_nav / ui.sections as the Android shell reads them, the first section shows mock data and the rest say they live in the Android app. The APK's own ship ignores this directory.",
+    "kind": "none",
     "dir": "web",
-    "host": "ubuntu-latest",
-    "artifact": "Cloud-Drive.wasm.zip",
-    "gh_asset": "Cloud-Drive.wasm.zip",
-    "portal_slug": "cloud-drive",
-    "entry": "index.html",
+    "reason": "#2456: nothing is published from web/ (owner order: only wasm generated from the app's own source). web/ compiles this app's app/src/commonMain (app-commonmain-wasm-compile.yml) until web.shared replaces it.",
     "tester": "test-drive-web.sh",
-    "size_budget_mb": 20,
-    "gradle_extra": " --refresh-dependencies"
+    "size_budget_mb": 20
   },
   "native_core": {
     "_doc": "#1729 THE SWITCH of Cloud Drive's Rust engines (libs:drive-core-rs). One entry per engine: `rust` (the default) runs the Rust core, `kotlin` runs the identical Kotlin reference path. A core that did not load, an error or a panic in it (caught at the JNI boundary) and every content:// path fall back to Kotlin on their own, with the reason in logcat (tag DriveCore); this block only sets which one answers FIRST. The X-Ray App benchmark flips it at run time (DriveCore.withImpl) to report Rust and Kotlin side by side. Baked as BuildConfig.DRIVE_CORE_DEFAULTS and applied by DriveCore.configure at startup.",

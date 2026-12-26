@@ -543,7 +543,7 @@
         "ac_cloud-drive/web/src/wasmJsMain/kotlin/com/diegonmarcos/clouddrive/web/Main.kt"
       ],
       "expect": {
-        "apps": 1,
+        "apps": 0,
         "libs": 0,
         "rootfs": 0,
         "ship": 1,
@@ -674,7 +674,7 @@
         "ab_cloud-libs-shared/libs/ui-kit/src/commonMain/kotlin/com/diegonmarcos/superapp/uikit/CloudKit.kt"
       ],
       "expect": {
-        "apps": 32,
+        "apps": 30,
         "libs": 0,
         "rootfs": 0,
         "ship": 56,

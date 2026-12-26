@@ -50,13 +50,9 @@
     "log_sink_stream": "cloud-wiki"
   },
   "web": {
-    "_doc": "#876 Cloud Wiki as a Kotlin/Wasm page (web/ is its own gradle root; the shared libs' pure-Compose sources arrive through the ab_cloud-libs-shared/web composite). Rendered into 1_cicd/src/cicd/ship-cloud-wiki-wasm.yml by the workflow generator: `./gradlew wasmJsBrowserDistribution` in `dir`, tested by test/test-cloud-wiki-web.sh, `build/dist/wasmJs/productionExecutable` zipped to `artifact` and attached to the rolling release as `gh_asset`. A mocked page: the island and tab strips are ui.bottom_nav / ui.sections as the Android shell reads them, the first section shows mock data and the rest say they live in the Android app. The APK's own ship ignores this directory.",
+    "kind": "none",
     "dir": "web",
-    "host": "ubuntu-latest",
-    "artifact": "Cloud-Wiki.wasm.zip",
-    "gh_asset": "Cloud-Wiki.wasm.zip",
-    "portal_slug": "cloud-wiki",
-    "entry": "index.html",
+    "reason": "#2456: nothing is published from web/ (owner order: only wasm generated from the app's own source). web/ compiles this app's app/src/commonMain (app-commonmain-wasm-compile.yml) until web.shared replaces it.",
     "tester": "test-cloud-wiki-web.sh",
     "size_budget_mb": 20
   },
