@@ -110,7 +110,6 @@ on:
       - "ab_cloud-libs-shared/libs/ui-nav-bars/**/res/**"
       - "ab_cloud-libs-shared/libs/web-core/**/assets/**"
       - "ab_cloud-libs-shared/libs/web-core/**/res/**"
-      - "!ad_CG-Omniverse/web/**"
       - "!ad_CG-Omniverse/.claude/**"  # claude-excl
       - "!ab_cloud-libs-shared/libs/fleetconfig-model/src/main/assets/fleet-config.json"
 permissions:

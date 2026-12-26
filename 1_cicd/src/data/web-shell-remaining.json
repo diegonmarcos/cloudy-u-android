@@ -5,20 +5,14 @@
     "ac_cloud-c3",
     "ac_cloud-drive",
     "ac_cloud-vault",
-    "ac_cloud-wiki",
-    "ad_CG-Omniverse",
-    "ad_Hardtech-BioMed",
-    "ad_Hardtech-CAD"
+    "ac_cloud-wiki"
   ],
-  "count": 8,
+  "count": 5,
   "unshared": [
     "aa_cloud-superapp",
     "ac_cloud-drive",
     "ac_cloud-vault",
-    "ac_cloud-wiki",
-    "ad_CG-Omniverse",
-    "ad_Hardtech-BioMed",
-    "ad_Hardtech-CAD"
+    "ac_cloud-wiki"
   ],
-  "unshared_count": 7
+  "unshared_count": 4
 }
