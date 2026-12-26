@@ -298,15 +298,8 @@
     "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA"
   },
   "web": {
-    "_doc": "#876 Cloud Office as a Kotlin/Wasm page (web/ is its own gradle root; the shared libs' pure-Compose sources arrive through the ab_cloud-libs-shared/web composite). Rendered into 1_cicd/src/cicd/ship-cloud-office-wasm.yml by the workflow generator: `./gradlew wasmJsBrowserDistribution` in `dir`, tested by tests/test-office-web.sh, `build/dist/wasmJs/productionExecutable` zipped to `artifact` and attached to the rolling release as `gh_asset`. A mocked page: this app declares no bottom-nav island, so the page is one dense list of mock data. The APK's own ship ignores this directory.",
-    "dir": "web",
-    "host": "ubuntu-latest",
-    "artifact": "Cloud-Office.wasm.zip",
-    "gh_asset": "Cloud-Office.wasm.zip",
-    "portal_slug": "cloud-office",
-    "entry": "index.html",
-    "tester": "test-office-web.sh",
-    "size_budget_mb": 20
+    "kind": "none",
+    "reason": "#2456: the hand-made web page is deleted (owner order); this app is listed in WebApps again when its wasm is generated from its own src/commonMain (web.shared)."
   },
   "tests": {
     "_doc": "WITHOUT THIS BLOCK NONE OF THIS APP'S TESTERS HAD EVER RUN, and nothing said so. cloud-android-test-engine.sh resolves .tests.shell.dir and DEFAULTS TO \"test\"; this app's directory is \"tests\", so the engine looked at ac_cloud-sheets/test, found nothing, printed one COVERAGE-GAP line and exited 0. The second half of the same defect is the glob: the engine runs only \"$dir\"/test-*.sh, and both testers here were named without that prefix, so even with the directory right they would have been skipped. Two files that call themselves 'the assertion the whole clone structure rests on' and the evidence behind the #241 verdict were decoration. Fixed by declaring the directory and by renaming the artefact tester to test-engine-artefacts-in-apk.sh.",

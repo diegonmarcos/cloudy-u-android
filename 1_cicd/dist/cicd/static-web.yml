@@ -1,0 +1,137 @@
+name: "Ship → the web build of an app whose UI is already web (#2352)"
+
+# An app whose APK screens are a static web tree (build.json::web.static_dir) publishes that same tree, unchanged, as
+# web.gh_asset on the rolling release: the WebApps portal serves it at web.portal_slug like any other web build. No
+# build step and no second source. It publishes only when the tree moved (the fleet's publish gate, <asset>.source).
+
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths:
+      - "1_cicd/src/cicd/static-web.yml"
+      - "ac_cloud-media-center/build.json"
+      - "ac_cloud-media-center/web/**"
+
+permissions:
+  contents: write   # the release assets
+
+concurrency:
+  group: static-web-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  lint:
+    name: "Lint: every declared static web tree has an index and a slug"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      apps: ${{ steps.list.outputs.apps }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+      - name: The apps that declare web.static_dir
+        id: list
+        run: |
+          set -euo pipefail
+          apps='[]'
+          for bj in */build.json; do
+            app="${bj%/build.json}"
+            dir="$(jq -r '.web.static_dir // empty' "$bj")"
+            [ -n "$dir" ] || continue
+            test -f "$app/$dir/index.html" || { echo "::error::$app/$dir/index.html missing"; exit 1; }
+            asset="$(jq -r '.web.gh_asset' "$bj")"; slug="$(jq -r '.web.portal_slug' "$bj")"
+            [ "$(printf '%s' "$asset" | tr 'A-Z' 'a-z')" = "$slug.wasm.zip" ] || { echo "::error::$app: gh_asset must be <portal_slug>.wasm.zip"; exit 1; }
+            apps="$(jq -c --arg a "$app" --arg d "$dir" --arg z "$asset" --arg s "$slug" '. + [{app:$a,dir:$d,asset:$z,slug:$s}]' <<<"$apps")"
+          done
+          echo "apps=$apps" >> "$GITHUB_OUTPUT"
+
+  publish:
+    name: "Publish ${{ matrix.web.slug }}"
+    needs: [lint]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        web: ${{ fromJSON(needs.lint.outputs.apps) }}
+    env:
+      APP_DIR: ${{ matrix.web.app }}
+      WEB_DIR: ${{ matrix.web.dir }}
+      ASSET: ${{ matrix.web.asset }}
+      SLUG: ${{ matrix.web.slug }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+      - name: Publish gate (skip when source unchanged)
+        id: gate
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          printf '%s\n' 1_cicd/src/cicd/static-web.yml "$APP_DIR/build.json" "$APP_DIR/$WEB_DIR" > "$RUNNER_TEMP/web-inputs.txt"
+          sh 1_cicd/dist/scripts/cloud-android-publish-gate.sh check "$APP_DIR" "" --asset "$ASSET" --paths-from "$RUNNER_TEMP/web-inputs.txt"
+
+      - name: Package, attach to the rolling release, stamp the source
+        if: steps.gate.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          zip_path="$RUNNER_TEMP/$ASSET"
+          (cd "$APP_DIR/$WEB_DIR" && zip -qr "$zip_path" .)
+          sha256sum "$zip_path" | cut -d' ' -f1 > "$zip_path.sha256"
+          tag="$(jq -r '.release.gh_release.rolling_tag // "latest"' "$APP_DIR/build.json")"
+          sh 1_cicd/dist/scripts/cloud-android-release-swap.sh "$tag" "$zip_path" "$zip_path.sha256"
+          gh release view "$tag" --json assets --jq '.assets[].name' | grep -qxF "$ASSET" \
+            || { echo "::error::$ASSET missing on $tag after upload"; exit 1; }
+          sh 1_cicd/dist/scripts/cloud-android-publish-gate.sh stamp "$APP_DIR" "" --asset "$ASSET" --paths-from "$RUNNER_TEMP/web-inputs.txt"
+
+      - name: The fleet-signal action of cloudy-t-infra
+        if: steps.gate.outputs.skip != 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: diegonmarcos/cloudy-t-infra
+          ref: main
+          path: .fleet-t-infra
+          sparse-checkout: |
+            .github/actions/fleet-signal
+            1_cicd/dist/scripts
+
+      - name: Tell the portal (cloud-web-refresh)
+        if: steps.gate.outputs.skip != 'true'
+        uses: ./.fleet-t-infra/.github/actions/fleet-signal
+        with:
+          target: diegonmarcos/diegonmarcos.github.io
+          event: cloud-web-refresh
+          payload: '{"slug":"${{ matrix.web.slug }}","asset":"${{ matrix.web.asset }}"}'
+          legacy: repository_dispatch
+          legacy_token: ${{ secrets.PORTAL_DISPATCH_TOKEN }}
+          legacy_token_name: PORTAL_DISPATCH_TOKEN
+          missing_note: "${{ matrix.web.slug }} is on the release; the portal takes it at its next build"
+          fleet_ssh_key: ${{ secrets.FLEET_SSH_KEY }}
+          fleet_signals: ${{ secrets.FLEET_SIGNALS }}
+
+      - name: Redeploy WebApps (bump-pages in cloudy-h-webapps-mob)
+        if: steps.gate.outputs.skip != 'true'
+        uses: ./.fleet-t-infra/.github/actions/fleet-signal
+        with:
+          target: diegonmarcos/cloudy-h-webapps-mob
+          event: bump-pages
+          signal_event: webapps-bump
+          payload: '{"slug":"${{ matrix.web.slug }}"}'
+          legacy: workflow_dispatch:bump-pages.yml
+          legacy_body: '{"ref":"main"}'
+          legacy_token: ${{ secrets.PORTAL_DISPATCH_TOKEN }}
+          legacy_token_name: PORTAL_DISPATCH_TOKEN
+          missing_note: "WebApps redeploys at its next push or the daily Pages sync"
+          ok_note: "WebApps bump-pages dispatched for ${{ matrix.web.slug }} (${{ github.sha }})"
+          failed_note: "WebApps redeploy was not dispatched (HTTP {code}); ${{ matrix.web.slug }} is on the release and WebApps takes it at its next deploy"
+          fleet_ssh_key: ${{ secrets.FLEET_SSH_KEY }}
+          fleet_signals: ${{ secrets.FLEET_SIGNALS }}

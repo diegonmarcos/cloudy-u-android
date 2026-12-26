@@ -39,7 +39,7 @@ WANT_GROUPS = [
     ("agents", "Agents", [("stores_agents_active", "Active"), ("stores_agents_idle", "Idle"), ("stores_agents_history", "History")]),   # #2219
     ("workflows", "Pipeline", [("stores_commits", "Commits"), ("stores_workflows", "Actions"), ("stores_queues", "Queue"), ("stores_builds", "Builds")]),
     ("releases", "Releases", [("stores_releases", "All"), ("stores_images", "Images"), ("stores_bin", "Bin")]),
-    ("deployments", "Deploys", [("stores_deployments", "Deploys"), ("stores_drift", "Drift")]),
+    ("deployments", "Deploys", [("stores_deployments", "Declared"), ("stores_drift", "Deployed")]),
 ]
 BOARD_FILES = ["StoresBoard.kt", "StoresBoardScreen.kt", "StoresBoardFragment.kt", "StoresStore.kt", "StoresFeeds.kt"]
 STRIP_WORDS = ("NavBarTopSecondRow", "NavBarTopSecondRows", "PageTabs", "TabRow", "ScrollableTabRow", "FilterChips(", "ViewerSwitch(", "TabLayout")

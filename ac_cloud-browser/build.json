@@ -2700,15 +2700,8 @@
     "_doc_debug_api": "#802 Routes on the fleet debug API (libs:devtools AppDebugServer, loopback + fleet token): /api/browser/settings, settings/catalogue, settings/set?key=&value=, tabs, tabs/open|close|pin?url=, history?n=, history/clear?confirm=1, menu, menu/act?id=&q=&value=, page/find?q=, page/text?n=, page/reader, bookmarks, bookmarks/add?url=&title=&folder=, bookmarks/remove?url=, bookmarks/folders, bookmarks/folder/rename?from=&to=, bookmarks/folder/delete?folder=, downloads, downloads/enqueue?url=, downloads/clear, sites?host=, sites/set?host=&perm=&value=, privacy/clear?history=1&cookies=1&cache=1&storage=1&previews=1&downloads=1&url=&confirm=1, profile (masked), profile/import (POST body, format=csv|firefox|bitwarden|vault|native), profile/clear?confirm=1, profile/fill (dry: the fields the live page offers and which profile key each would get, never a value), addons, addons/set?id=&on=, scraper/run?css=&attr=&pages=&next=, scraper/last, scraper/remote?url=&css=. The full list is served by /api/docs. No op is named `state` (update-ack-guard owns GET /api/state)."
   },
   "web": {
-    "_doc": "#876 Cloud Browser as a Kotlin/Wasm page (web/ is its own gradle root; the shared libs' pure-Compose sources arrive through the ab_cloud-libs-shared/web composite). Rendered into 1_cicd/src/cicd/ship-cloud-browser-wasm.yml by the workflow generator: `./gradlew wasmJsBrowserDistribution` in `dir`, tested by test/test-browser-web.sh, `build/dist/wasmJs/productionExecutable` zipped to `artifact` and attached to the rolling release as `gh_asset`. A mocked page: the island and tab strips are ui.bottom_nav / ui.sections as the Android shell reads them, the first section shows mock data and the rest say they live in the Android app. The APK's own ship ignores this directory.",
-    "dir": "web",
-    "host": "ubuntu-latest",
-    "artifact": "Cloud-Browser.wasm.zip",
-    "gh_asset": "Cloud-Browser.wasm.zip",
-    "portal_slug": "cloud-browser",
-    "entry": "index.html",
-    "tester": "test-browser-web.sh",
-    "size_budget_mb": 20
+    "kind": "none",
+    "reason": "#2456: the hand-made web page is deleted (owner order); this app is listed in WebApps again when its wasm is generated from its own src/commonMain (web.shared)."
   },
   "tests": {
     "_doc": "What CI runs to prove this app works. Read by 1_cicd/src/scripts/cloud-android-test-engine.sh. Before this block existed the browser had NO tests at all and its ship workflow asserted only that Gradle exited 0.",

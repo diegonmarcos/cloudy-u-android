@@ -152,7 +152,6 @@ on:
       - "ab_cloud-libs-shared/libs/web-core/**/res/**"
       - "ab_cloud-libs-shared/libs/webengine/**/assets/**"
       - "ab_cloud-libs-shared/libs/webengine/**/res/**"
-      - "!ac_cloud-browser/web/**"
       - "!ac_cloud-browser/.claude/**"  # claude-excl
       - "!ab_cloud-libs-shared/libs/fleetconfig-model/src/main/assets/fleet-config.json"
 permissions:

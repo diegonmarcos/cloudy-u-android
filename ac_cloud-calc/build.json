@@ -5422,17 +5422,7 @@
   },
   "web": {
     "kind": "none",
-    "reason": "#1320: the SvelteKit mimic in cloudy-h-webapps-mob serves Cloud Calc; pending shared-UI rollout (#2203)",
-    "_doc_retired": "#1320 retired: the web edition of this app is now the SvelteKit mimic in diegonmarcos/cloudy-h-webapps-mob (https://diegonmarcos.github.io/cloud-webapps/cloud-calc/), so ship-cloud-calc-wasm.yml is no longer rendered (the workflow engine renders kind wasm only). The last Kotlin/Wasm zip stays on the rolling release until the /cloud-web/ cut-over.",
-    "_doc": "#876 the calculator as a Kotlin/Wasm page (web/ is its own gradle root; the shared libs' pure-Compose sources arrive through the ab_cloud-libs-shared/web composite). Rendered into 1_cicd/src/cicd/ship-cloud-calc-wasm.yml by the workflow generator: `./gradlew wasmJsBrowserDistribution` in `dir`, tested by test/test-calc-web.sh, `build/dist/wasmJs/productionExecutable` zipped to `artifact` and attached to the rolling release as `gh_asset`, then diegonmarcos.github.io is told (repository_dispatch cloud-web-refresh). The page is a mocked shell: the island and tab strips are ui.bottom_nav / ui.sections as the Android shell reads them, Calculator > Calc is a working keypad, every other page says it lives in the Android app (no libqalculate engine on the web). The APK's own ship ignores this directory.",
-    "dir": "web",
-    "host": "ubuntu-latest",
-    "artifact": "Cloud-Calc.wasm.zip",
-    "gh_asset": "Cloud-Calc.wasm.zip",
-    "portal_slug": "cloud-calc",
-    "entry": "index.html",
-    "tester": "test-calc-web.sh",
-    "size_budget_mb": 20
+    "reason": "#2456: the hand-made web page is deleted (owner order); this app is listed in WebApps again when its wasm is generated from its own src/commonMain (web.shared)."
   },
   "tests": {
     "_doc": "Read by 1_cicd/dist/scripts/cloud-android-test-engine.sh, which the ship workflow runs before it builds.",

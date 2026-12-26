@@ -53,6 +53,8 @@ import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsActivity
 import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsPage
 import com.diegonmarcos.superapp.fleetendpoints.android.AccountClient
 import com.diegonmarcos.superapp.perms.PermsGate
+import com.diegonmarcos.superapp.perms.PermsLink
+import com.diegonmarcos.superapp.perms.PermsNeeds
 import org.json.JSONArray
 import org.json.JSONObject
 import java.text.SimpleDateFormat
@@ -99,7 +101,9 @@ class MainActivity : Activity() {
         WebDownloads.attach(web)
         // #2457 dark from the first frame, and a Notification API so the page does not say the browser has none
         web.setBackgroundColor(Color.parseColor("#191B1F"))
-        WebNotifications.attach(web, Api.servers(this).flatMap { it.urls() }.toSet()) { this }
+        WebNotifications.attach(web, Api.servers(this).flatMap { it.urls() }.toSet()) {
+            PermsLink.open(this, "notifications", PermsNeeds.idsFor(this, listOf(Manifest.permission.POST_NOTIFICATIONS)))
+        }
         bridge()
         banner = TextView(this).apply {
             setBackgroundColor(Color.parseColor("#2D2540"))

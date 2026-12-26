@@ -133,7 +133,6 @@ on:
       - "ab_cloud-libs-shared/libs/updater/**/res/**"
       - "ab_cloud-libs-shared/libs/usb-drive/**/assets/**"
       - "ab_cloud-libs-shared/libs/usb-drive/**/res/**"
-      - "!ac_cloud-superintel/web/**"
       - "!ac_cloud-superintel/.claude/**"  # claude-excl
       - "!ab_cloud-libs-shared/libs/fleetconfig-model/src/main/assets/fleet-config.json"
 permissions:

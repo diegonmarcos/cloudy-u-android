@@ -12,6 +12,8 @@ import com.diegonmarcos.cloudlib.webengine.WebAppPolicy
 import com.diegonmarcos.cloudlib.webengine.WebAppsRuntime
 import com.diegonmarcos.cloudlib.webengine.WebDownloads
 import com.diegonmarcos.cloudlib.webengine.WebNotifications
+import com.diegonmarcos.superapp.perms.PermsNeeds
+import com.diegonmarcos.superapp.perms.PermsLink
 import android.os.Bundle
 import android.view.View
 import android.webkit.WebSettings
@@ -192,7 +194,9 @@ class WebPageFragment : KitComposeFragment(), BackHandler {
                         WebDownloads.attach(this, profile)
                         // #2457 a web app's Notification API (Cloud Chat), for the page's own https origin
                         val page = android.net.Uri.parse(url)
-                        if (page.scheme == "https") WebNotifications.attach(this, setOf("https://${page.authority}")) { activity }
+                        if (page.scheme == "https") WebNotifications.attach(this, setOf("https://${page.authority}")) {
+                            activity?.let { PermsLink.open(it, "notifications", PermsNeeds.idsFor(it, listOf(android.Manifest.permission.POST_NOTIFICATIONS))) }
+                        }
                         // MATCH_PARENT, not the WRAP_CONTENT AndroidView hands its child: a WebView whose height is WRAP_CONTENT
                         // forces a ZERO layout height in the renderer (so content can size the view). The page then sees
                         // 100%/100vh/100dvh = 0 px; cloud-mobile's shell is height:100dvh;overflow:hidden, so Cloud ▸ WebApps

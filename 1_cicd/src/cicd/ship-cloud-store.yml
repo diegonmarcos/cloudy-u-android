@@ -142,7 +142,6 @@ on:
       - "ab_cloud-libs-shared/libs/usb-drive/**/res/**"
       - "ab_cloud-libs-shared/libs/web-core/**/assets/**"
       - "ab_cloud-libs-shared/libs/web-core/**/res/**"
-      - "!ac_cloud-store/web/**"
       - "!ac_cloud-store/.claude/**"  # claude-excl
       - "!ab_cloud-libs-shared/libs/fleetconfig-model/src/main/assets/fleet-config.json"
 permissions:

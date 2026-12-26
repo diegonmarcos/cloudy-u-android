@@ -35,15 +35,8 @@
     "log_sink_stream": "hardtech-cad"
   },
   "web": {
-    "_doc": "#876 Hardtech-CAD as a Kotlin/Wasm page (web/ is its own gradle root; the shared libs' pure-Compose sources arrive through the ab_cloud-libs-shared/web composite). Rendered into 1_cicd/src/cicd/ship-hardtech-cad-wasm.yml by the workflow generator: `./gradlew wasmJsBrowserDistribution` in `dir`, tested by test/test-hardtech-cad-web.sh, `build/dist/wasmJs/productionExecutable` zipped to `artifact` and attached to the rolling release as `gh_asset`. A mocked page: the island and tab strips are ui.bottom_nav / ui.sections as the Android shell reads them, the first section shows mock data and the rest say they live in the Android app. The APK's own ship ignores this directory.",
-    "dir": "web",
-    "host": "ubuntu-latest",
-    "artifact": "Hardtech-CAD.wasm.zip",
-    "gh_asset": "Hardtech-CAD.wasm.zip",
-    "portal_slug": "hardtech-cad",
-    "entry": "index.html",
-    "tester": "test-hardtech-cad-web.sh",
-    "size_budget_mb": 20
+    "kind": "none",
+    "reason": "#2456: the hand-made web page is deleted (owner order); this app is listed in WebApps again when its wasm is generated from its own src/commonMain (web.shared)."
   },
   "release": {
     "artifact": {

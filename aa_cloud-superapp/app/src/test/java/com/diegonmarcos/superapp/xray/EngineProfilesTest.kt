@@ -68,7 +68,9 @@ class EngineProfilesTest {
 
     @Test
     fun `E1 every app package and every linked lib is owned by exactly one engine`() {
-        val dirs = src.listFiles { f -> f.isDirectory }!!.map { it.name }.sorted()
+        // #2355 an app package may live in src/main, src/commonMain or both
+        val dirs = listOf(src, File("src/commonMain/kotlin/com/diegonmarcos/superapp"))
+            .flatMap { root -> root.listFiles { f -> f.isDirectory }!!.map { it.name } }.distinct().sorted()
         assertTrue("the app's source packages were not found from ${File(".").absolutePath}", dirs.size > 15)
         for (d in dirs) assertEquals("app package '$d' must be owned by exactly one engine", 1, EngineProfiles.ENGINES.count { d in it.appDirs })
         val owned = EngineProfiles.ENGINES.flatMap { it.appDirs }
