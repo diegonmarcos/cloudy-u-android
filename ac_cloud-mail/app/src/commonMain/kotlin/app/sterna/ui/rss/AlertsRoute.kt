@@ -11,7 +11,6 @@ import androidx.compose.ui.Modifier
 import app.sterna.core.data.rss.RssParseFailure
 import app.sterna.core.data.rss.RssParseResult
 import com.diegonmarcos.fleet.platform.AppPlatform
-import com.diegonmarcos.fleet.platform.FleetRequest
 import com.diegonmarcos.fleet.platform.fleetString
 
 /**
@@ -25,12 +24,13 @@ internal fun AlertsRoute(platform: AppPlatform, modifier: Modifier) {
     var channels by remember { mutableStateOf(emptyList<String>()) }
     var feeds by remember { mutableStateOf(emptyList<RssFeedUi>()) }
     var rejected by remember { mutableStateOf(false) }
-    val subscriptions = channels.ifEmpty { listOf(AlertRssRegistry.ALL_FEED) }.toSet() + added
+    val base = platformRssBase()
+    val subscriptions = channels.ifEmpty { listOf(AlertRssRegistry.allFeed(base)) }.toSet() + added
     val invalid = fleetString("rss_invalid_url")
 
     LaunchedEffect(added) {
-        val registry = platform.http.send(FleetRequest(AlertRssRegistry.CHANNELS_URL, accept = "application/json", anonymous = true))
-        channels = AlertRssRegistry.channels(registry.body.takeIf { registry.ok }).map { it.url }
+        val registry = platformFeedGet(platform, AlertRssRegistry.channelsUrl(base), "application/json")
+        channels = AlertRssRegistry.channels(base, registry.body.takeIf { registry.ok }).map { it.url }
         feeds = (channels.toSet() + added).sorted().map { load(platform, it) }
     }
 
@@ -59,10 +59,11 @@ internal fun AlertsRoute(platform: AppPlatform, modifier: Modifier) {
 
 /** One subscribed feed for display: its articles, or the honest reason there are none. */
 private suspend fun load(platform: AppPlatform, url: String): RssFeedUi {
-    val reply = platform.http.send(
-        FleetRequest(url, accept = "application/rss+xml, application/atom+xml, application/xml, text/xml", anonymous = true),
-    )
+    val reply = platformFeedGet(platform, url, "application/rss+xml, application/atom+xml, application/xml, text/xml")
+    // #2458 the fleet's feed host is mesh only: off the mesh it refuses (403, which a browser may only report as no answer)
+    val fleet = url.startsWith(platformRssBase() + "/")
     return when {
+        fleet && (reply.code < 0 || reply.code == 403) -> RssFeedUi.Unavailable(url, RssMessage.NEEDS_MESH)
         reply.code < 0 -> RssFeedUi.Unavailable(url, RssMessage.HOST_UNREACHABLE)
         !reply.ok -> RssFeedUi.Unavailable(url, RssMessage.FETCH_FAILED)
         else -> when (val parsed = platformParseFeed(reply.body)) {

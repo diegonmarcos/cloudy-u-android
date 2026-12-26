@@ -1279,6 +1279,7 @@
     <string name="rss_host_unreachable">Nie udało się połączyć z tym kanałem</string>
     <string name="rss_not_a_feed">Ten adres nie jest kanałem RSS ani Atom</string>
     <string name="rss_empty">Ten kanał nie ma jeszcze artykułów</string>
+    <string name="rss_needs_mesh">Wymagana sieć mesh: kanały floty są dostępne tylko w niej</string>
     <string name="rss_open_failed">Nie udało się otworzyć tego artykułu</string>
     <string name="rss_invalid_url">To nie wygląda jak adres internetowy</string>
     <string name="nav_bar_mail">Poczta</string>

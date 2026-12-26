@@ -13,10 +13,10 @@ import kotlinx.coroutines.withContext
  * channel list is SYNCED from the fleet at runtime, the same shape as Cloud-chat's fleet-provided
  * account: the account is declared in code (its endpoints), its channels come from the server.
  *
- * The source is the rss-gateway's anonymous channel registry ([AlertRssRegistry.CHANNELS_URL]); each channel is read
+ * The source is the rss-gateway's anonymous channel registry ([AlertRssRegistry.channelsUrl]); each channel is read
  * through its anonymous per-channel Atom route, reachable from any device without
  * the mesh. When the registry cannot be reached, the account degrades to the single "all" fan-out feed
- * ([AlertRssRegistry.ALL_FEED], every channel merged) so the Alerts view is never empty — never a silent stub.
+ * ([AlertRssRegistry.allFeed], every channel merged) so the Alerts view is never empty — never a silent stub.
  */
 object DefaultAlertRssAccount {
 
@@ -32,7 +32,7 @@ object DefaultAlertRssAccount {
     /** The feed addresses the default account contributes, as last synced; the "all" feed before a
      *  first successful sync so the Alerts view has the fleet's alerts out of the box. */
     fun feedUrls(): List<String> =
-        (cached?.map { it.url }).orEmpty().ifEmpty { listOf(AlertRssRegistry.ALL_FEED) }
+        (cached?.map { it.url }).orEmpty().ifEmpty { listOf(AlertRssRegistry.allFeed(platformRssBase())) }
 
     /**
      * Fetch the channel registry and build one feed per channel, off the main thread. Falls back to
@@ -40,7 +40,10 @@ object DefaultAlertRssAccount {
      * so [account] and [feedUrls] can answer synchronously afterwards.
      */
     suspend fun syncChannels(): List<AlertRssChannel> = withContext(Dispatchers.IO) {
-        val channels = AlertRssRegistry.channels(runCatching { fetch(AlertRssRegistry.CHANNELS_URL) }.getOrNull())
+        val channels = AlertRssRegistry.channels(
+            platformRssBase(),
+            runCatching { fetch(AlertRssRegistry.channelsUrl(platformRssBase())) }.getOrNull(),
+        )
         cached = channels
         channels
     }

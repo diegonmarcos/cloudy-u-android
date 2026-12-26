@@ -44,6 +44,7 @@
     "DAGU_URL": {"from": "build_json", "path": "surfaces.dagu_url", "encode": "string"},
     "PACA_URL": {"from": "build_json", "path": "surfaces.paca_url", "encode": "string"},
     "PACA_DIRECT": {"from": "build_json", "path": "surfaces.paca_direct", "encode": "string"},
+    "RSS_HOST": {"from": "fleet_endpoint", "service": "rss", "field": "public_domain"},
     "AUTH_HOST": {"from": "fleet_endpoint", "service": "authelia", "field": "public_domain"},
     "UI_MODES_B64": {"from": "constant", "value": "W10="},
     "UI_TILE_COLUMNS": {"from": "build_json", "path": "ui.tile_columns", "encode": "string", "default": "9"},

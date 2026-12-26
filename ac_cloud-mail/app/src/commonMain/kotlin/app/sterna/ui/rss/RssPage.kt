@@ -127,6 +127,7 @@ internal fun RssPage(
                                 RssMessage.HOST_UNREACHABLE -> fleetString("rss_host_unreachable")
                                 RssMessage.NOT_A_FEED -> fleetString("rss_not_a_feed")
                                 RssMessage.EMPTY -> fleetString("rss_empty")
+                                RssMessage.NEEDS_MESH -> fleetString("rss_needs_mesh")
                             },
                             onRemove = { onUnsubscribe(ui.url) },
                         )

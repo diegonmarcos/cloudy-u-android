@@ -14,7 +14,7 @@ sealed interface RssFeedUi {
 }
 
 /** The user-facing reason a feed could not be shown; each maps to one string on screen. */
-enum class RssMessage { FETCH_FAILED, HOST_UNREACHABLE, NOT_A_FEED, EMPTY }
+enum class RssMessage { FETCH_FAILED, HOST_UNREACHABLE, NOT_A_FEED, EMPTY, NEEDS_MESH }
 
 /** Whether a subscribe request dropped a usable address. */
 enum class RssSubscribeOutcome { ADDED, INVALID }
