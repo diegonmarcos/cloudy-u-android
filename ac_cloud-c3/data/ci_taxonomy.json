@@ -128,6 +128,7 @@
    "c3-web-compile.yml": "PIPELINE/Build",
    "calc-logic-wasm.yml": "PIPELINE/Build",
    "mail-logic-wasm.yml": "PIPELINE/Build",
+   "finterm-logic-wasm.yml": "PIPELINE/Build",
    "tools-logic-wasm.yml": "PIPELINE/Build",
    "calc-lib-wasm.yml": "PIPELINE/Build",
    "wasm-platform-compile.yml": "PIPELINE/Build",
@@ -691,6 +692,10 @@
    "category": "OPS/Dagu jobs",
    "group": "ops"
   },
+  "ops_gh-token-repo.yaml": {
+   "category": "OPS/Dagu jobs",
+   "group": "ops"
+  },
   "ops_git-drive-backup.yaml": {
    "category": "OPS/Dagu jobs",
    "group": "ops"
@@ -790,6 +795,7 @@
    "calc-lfrfid-mutation.yml": "ac_cloud-calc",
    "calc-logic-wasm.yml": "ac_cloud-calc",
    "mail-logic-wasm.yml": "ac_cloud-mail",
+   "finterm-logic-wasm.yml": "ad_Capital-Stack-FinTerminal",
    "tools-logic-wasm.yml": "ac_cloud-tools-small-llms",
    "calc-lib-wasm.yml": "ac_cloud-calc",
    "camera-scene-emulator.yml": "ac_cloud-camera",

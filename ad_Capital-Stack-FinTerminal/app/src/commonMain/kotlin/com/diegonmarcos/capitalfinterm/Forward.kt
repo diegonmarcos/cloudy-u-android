@@ -1,5 +1,7 @@
 package com.diegonmarcos.capitalfinterm
 
+import kotlin.math.pow
+
 /**
  * Forward rates derived from a yield curve. The curve is a list of (maturity in years, yield in percent) sorted by maturity; yields are
  * treated as annually compounded spot rates, linearly interpolated between maturities and flat outside them. The forward rate from
@@ -23,9 +25,9 @@ object Forward {
     fun rate(curve: List<Pair<Double, Double>>, start: Double, length: Double): Double {
         if (curve.isEmpty() || length <= 0.0 || start < 0.0) return Double.NaN
         val end = start + length
-        val grownEnd = Math.pow(1.0 + yieldAt(curve, end) / 100.0, end)
-        val grownStart = if (start == 0.0) 1.0 else Math.pow(1.0 + yieldAt(curve, start) / 100.0, start)
-        return (Math.pow(grownEnd / grownStart, 1.0 / length) - 1.0) * 100.0
+        val grownEnd = (1.0 + yieldAt(curve, end) / 100.0).pow(end)
+        val grownStart = if (start == 0.0) 1.0 else (1.0 + yieldAt(curve, start) / 100.0).pow(start)
+        return ((grownEnd / grownStart).pow(1.0 / length) - 1.0) * 100.0
     }
 
     /** Spec 9 forward table: per curve tenor, (tenor, spot, the forward starting in [start] years over the same tenor). */

@@ -52,6 +52,8 @@ tasks.withType(Test) {
 }
 
 dependencies {
+    // #2357 WcWidth and TextStyle: the shared Kotlin commonMain copy (terminal-view reaches it through this module)
+    api project(':libs:terminal-core')
     implementation "androidx.annotation:annotation:1.3.0"
     testImplementation "junit:junit:4.13.2"
 }

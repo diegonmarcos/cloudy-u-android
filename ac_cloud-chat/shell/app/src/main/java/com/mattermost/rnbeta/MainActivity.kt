@@ -47,6 +47,7 @@ import com.diegonmarcos.cloudlib.web.CloudWeb
 import com.diegonmarcos.cloudlib.web.WebProfile
 import com.diegonmarcos.cloudlib.webengine.OfflineFallback
 import com.diegonmarcos.cloudlib.webengine.WebDownloads
+import com.diegonmarcos.cloudlib.webengine.WebNotifications
 import com.diegonmarcos.superapp.devtools.PageLink
 import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsActivity
 import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsPage
@@ -96,6 +97,9 @@ class MainActivity : Activity() {
         web.webViewClient = client
         web.webChromeClient = chrome
         WebDownloads.attach(web)
+        // #2457 dark from the first frame, and a Notification API so the page does not say the browser has none
+        web.setBackgroundColor(Color.parseColor("#191B1F"))
+        WebNotifications.attach(web, Api.servers(this).flatMap { it.urls() }.toSet()) { this }
         bridge()
         banner = TextView(this).apply {
             setBackgroundColor(Color.parseColor("#2D2540"))
@@ -137,6 +141,7 @@ class MainActivity : Activity() {
         super.onNewIntent(intent)
         setIntent(intent)
         take(intent)
+        WebNotifications.clicked(web, intent)
     }
 
     /** #2405 mesh first, public fallback: loads the route that answers, on [path] of it. */

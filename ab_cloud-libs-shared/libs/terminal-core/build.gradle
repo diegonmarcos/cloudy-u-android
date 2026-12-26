@@ -1,0 +1,31 @@
+// libs:terminal-core (#2357): the pure Kotlin of the terminal emulator, one copy for Cloud Termux, Cloud Nix-on-Droid and wasm. It replaces the two
+// identical Java copies each app's terminal-emulator carried; same package and names, so the Java callers are unchanged. commonTest runs in headless
+// Chrome (ab_cloud-libs-shared/web/ai-libs, wasm-platform-compile.yml).
+plugins {
+    id 'com.android.library'
+}
+if (project.extensions.findByName('kotlin') == null) {
+    apply plugin: 'org.jetbrains.kotlin.android'
+}
+
+android {
+    namespace 'com.diegonmarcos.fleet.terminalcore'
+    compileSdk 36
+
+    defaultConfig {
+        minSdk 26
+    }
+
+    sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
+}

@@ -202,6 +202,7 @@ android {
     // #1329 the LaTeX page's offline renderer (KaTeX, its fonts, the viewer) and the generated formula catalog live in data/assets/latex.
     sourceSets {
         main { assets.srcDirs += ['../data/assets'] }
+        main.kotlin.srcDirs += 'src/commonMain/kotlin'   // #2350 the files the APK and Kotlin/Wasm both compile (calc-logic-wasm)
     }
 
     buildFeatures {

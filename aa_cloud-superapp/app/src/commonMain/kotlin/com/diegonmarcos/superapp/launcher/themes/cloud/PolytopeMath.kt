@@ -1,5 +1,9 @@
 package com.diegonmarcos.superapp.launcher.themes.cloud
 
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.roundToInt
+import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
@@ -141,8 +145,8 @@ object PolytopeMath {
     const val PERIOD_X_MS = 23_500.0
     const val PERIOD_4A_MS = 19_000.0
     const val PERIOD_4B_MS = 31_000.0
-    val ROT_Y0 = (-Math.PI / 5.5).toFloat()
-    val ROT_X0 = (Math.PI / 7.0).toFloat()
+    val ROT_Y0 = (-PI / 5.5).toFloat()
+    val ROT_X0 = (PI / 7.0).toFloat()
 
     // ── Projection constants (match the historical cube so the default is pixel-identical). ──
     private const val SCALE_DENOM = 4.6f     // min(w,h) / this = world→screen scale
@@ -197,7 +201,7 @@ object PolytopeMath {
         var maxR = 1e-4f
         val samples = 12
         for (s in 0 until samples) {
-            val a = (2.0 * Math.PI * s / samples)
+            val a = (2.0 * PI * s / samples)
             val b = a * 0.7 + 0.3
             for (v in verts) {
                 val p = project4to3(v, a, b)
@@ -254,10 +258,10 @@ object PolytopeMath {
         val rY = rotYOverride ?: angleY(elapsedMs); val rX = rotXOverride ?: angleX(elapsedMs)
         // #1685 the 4D planes take an override too, so the home model's accumulated
         // orientation (ModelSpin) drives them and auto-rotate can stop them.
-        val a4 = a4Override ?: (ROT_Y0 + (elapsedMs / PERIOD_4A_MS) * (2.0 * Math.PI))
-        val b4 = b4Override ?: (ROT_X0 + (elapsedMs / PERIOD_4B_MS) * (2.0 * Math.PI))
-        val cyR = Math.cos(rY.toDouble()).toFloat(); val syR = Math.sin(rY.toDouble()).toFloat()
-        val cxR = Math.cos(rX.toDouble()).toFloat(); val sxR = Math.sin(rX.toDouble()).toFloat()
+        val a4 = a4Override ?: (ROT_Y0 + (elapsedMs / PERIOD_4A_MS) * (2.0 * PI))
+        val b4 = b4Override ?: (ROT_X0 + (elapsedMs / PERIOD_4B_MS) * (2.0 * PI))
+        val cyR = cos(rY.toDouble()).toFloat(); val syR = sin(rY.toDouble()).toFloat()
+        val cxR = cos(rX.toDouble()).toFloat(); val sxR = sin(rX.toDouble()).toFloat()
 
         val n = mesh.verts.size
         val px = FloatArray(n); val py = FloatArray(n); val pz = FloatArray(n)
@@ -281,8 +285,8 @@ object PolytopeMath {
 
     /** Rotate a 4-vector in the (x,w) and (y,z) planes, then perspective-project to 3D. */
     private fun project4to3(v: FloatArray, aXW: Double, bYZ: Double): FloatArray {
-        val ca = Math.cos(aXW); val sa = Math.sin(aXW)
-        val cb = Math.cos(bYZ); val sb = Math.sin(bYZ)
+        val ca = cos(aXW); val sa = sin(aXW)
+        val cb = cos(bYZ); val sb = sin(bYZ)
         var x = v[0].toDouble(); var y = v[1].toDouble(); var z = v[2].toDouble(); var w = v[3].toDouble()
         // (x,w) plane
         val x1 = x * ca - w * sa
@@ -296,8 +300,8 @@ object PolytopeMath {
 
     class Result(val x: FloatArray, val y: FloatArray, val depth: FloatArray, val edges: Array<IntArray>)
 
-    fun angleY(elapsedMs: Double): Float = (ROT_Y0 + (elapsedMs / PERIOD_Y_MS) * (2.0 * Math.PI)).toFloat()
-    fun angleX(elapsedMs: Double): Float = (ROT_X0 + (elapsedMs / PERIOD_X_MS) * (2.0 * Math.PI)).toFloat()
+    fun angleY(elapsedMs: Double): Float = (ROT_Y0 + (elapsedMs / PERIOD_Y_MS) * (2.0 * PI)).toFloat()
+    fun angleX(elapsedMs: Double): Float = (ROT_X0 + (elapsedMs / PERIOD_X_MS) * (2.0 * PI)).toFloat()
 
     /** Edges in the back fade: alpha 255 at the front down to 135 (the cube's rule). */
     fun edgeAlpha(avgDepth: Float): Float = (255 - (avgDepth * 80f).coerceIn(0f, 120f)) / 255f
@@ -330,12 +334,12 @@ object PolytopeMath {
         HEXAGONAL_PRISM -> {
             val list = ArrayList<FloatArray>()
             for (k in 0 until 6) for (z in floatArrayOf(0.75f, -0.75f))
-                list.add(f3(Math.cos(k * Math.PI / 3).toFloat(), Math.sin(k * Math.PI / 3).toFloat(), z))
+                list.add(f3(cos(k * PI / 3).toFloat(), sin(k * PI / 3).toFloat(), z))
             3 to list.toTypedArray()
         }
         HEXAGONAL_PYRAMID -> {
             val list = ArrayList<FloatArray>()
-            for (k in 0 until 6) list.add(f3(Math.cos(k * Math.PI / 3).toFloat(), Math.sin(k * Math.PI / 3).toFloat(), 0f))
+            for (k in 0 until 6) list.add(f3(cos(k * PI / 3).toFloat(), sin(k * PI / 3).toFloat(), 0f))
             list.add(f3(0f, 0f, 1.2f))
             3 to list.toTypedArray()
         }
@@ -343,7 +347,7 @@ object PolytopeMath {
             // permutations of (3,1,1) with an even number of minus signs
             val list = ArrayList<FloatArray>()
             for (big in 0..2) for (mask in 0 until 8) {
-                if (Integer.bitCount(mask) % 2 != 0) continue
+                if (mask.countOneBits() % 2 != 0) continue
                 val p = FloatArray(4)
                 for (k in 0..2) p[k] = (if (k == big) 3f else 1f) * (if ((mask shr k) and 1 == 1) -1f else 1f)
                 list.add(p)
@@ -586,7 +590,7 @@ object PolytopeMath {
         val out = ArrayList<FloatArray>()
         for (p in list) {
             val key = buildString {
-                for (k in 0..3) { append(Math.round(p[k] * 100000f)); append(',') }
+                for (k in 0..3) { append((p[k] * 100000f).roundToInt()); append(',') }
             }
             if (seen.add(key)) out.add(p)
         }
