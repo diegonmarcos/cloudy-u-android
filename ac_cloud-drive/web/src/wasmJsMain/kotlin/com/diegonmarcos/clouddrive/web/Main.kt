@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.ComposeViewport
+import com.diegonmarcos.clouddrive.sync.ProjectsPage
 import com.diegonmarcos.clouddrive.ui.DriveColors
 import com.diegonmarcos.clouddrive.ui.DriveShellFrame
 import com.diegonmarcos.clouddrive.ui.DriveThemeFrame
@@ -133,7 +134,9 @@ private fun Shell(d: Declared) {
         ) { tabId, _ ->
             val section = d.nav.section(tabId)
             var page by remember(tabId) { mutableStateOf(section?.pages?.firstOrNull()?.id) }
-            Column(Modifier.fillMaxSize()) {
+            if (tabId == "projects") {
+                ProjectsPage(d.string("projects_sample_header"))
+            } else Column(Modifier.fillMaxSize()) {
                 if (section != null && section.pages.size > 1) {
                     PageTabs(section.pages, page ?: section.pages.first().id, onSelect = { page = it.id })
                 }

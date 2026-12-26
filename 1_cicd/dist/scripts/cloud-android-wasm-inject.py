@@ -88,7 +88,9 @@ def render(root, wr, name, lines):
     if not wr.is_shared(cfg) or name != "ship-%s.yml" % cfg.get("name"):
         return base
     web = cfg["web"]
-    missing = [k for k in ("gh_asset", "portal_slug", "size_budget_mb", "entry") if not web.get(k)]
+    missing = [k for k in ("gh_asset", "portal_slug", "size_budget_mb", "entry") if not web.get(k)
+               # #2351 a partial app with no screen on the web yet has no root composable to call
+               and not (k == "entry" and web.get("partial") is True and not web.get("screens_on_web"))]
     if missing:
         raise SystemExit("cloud-android-wasm-inject: %s/build.json::web (shared) needs %s" % (app, ", ".join(missing)))
     # the paths: every wasm input no positive entry watches yet

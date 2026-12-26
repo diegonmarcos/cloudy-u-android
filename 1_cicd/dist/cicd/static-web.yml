@@ -89,7 +89,8 @@ jobs:
           sha256sum "$zip_path" | cut -d' ' -f1 > "$zip_path.sha256"
           tag="$(jq -r '.release.gh_release.rolling_tag // "latest"' "$APP_DIR/build.json")"
           sh 1_cicd/dist/scripts/cloud-android-release-swap.sh "$tag" "$zip_path" "$zip_path.sha256"
-          gh release view "$tag" --json assets --jq '.assets[].name' | grep -qxF "$ASSET" \
+          names="$(gh release view "$tag" --json assets --jq '.assets[].name')"   # captured first: grep -q on a pipe SIGPIPEs gh under pipefail
+          grep -qxF "$ASSET" <<<"$names" \
             || { echo "::error::$ASSET missing on $tag after upload"; exit 1; }
           sh 1_cicd/dist/scripts/cloud-android-publish-gate.sh stamp "$APP_DIR" "" --asset "$ASSET" --paths-from "$RUNNER_TEMP/web-inputs.txt"
 

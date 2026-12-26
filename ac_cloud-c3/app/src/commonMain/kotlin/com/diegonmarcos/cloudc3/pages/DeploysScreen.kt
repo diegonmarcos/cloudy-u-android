@@ -75,7 +75,7 @@ private fun ink(t: StoresBoard.Tone): Color {
 }
 
 @Composable
-private fun Chip(label: String, on: Boolean, tag: String, onClick: () -> Unit) {
+private fun DeployChip(label: String, on: Boolean, tag: String, onClick: () -> Unit) {
     val p = LocalKitPalette.current
     val shape = RoundedCornerShape(KitStoreRow.gap)
     Text(
@@ -160,7 +160,7 @@ fun DeploysScreen(
     Column(Modifier.fillMaxSize().testTag(DeploysTags.ROOT)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = KitStoreRow.padH, vertical = KitStoreRow.tight), verticalAlignment = Alignment.CenterVertically) {
             Text("${ui.page.title} $containers containers \u00B7 $vms VMs", color = p.textPrimary, fontSize = KitStoreRow.title, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).testTag(DeploysTags.TITLE))
-            Chip(if (ui.busy) "reading..." else if (ui.page == DeploysModel.Page.DEPLOYED) "Check now" else "Refresh", !ui.busy, DeploysTags.REFRESH, onRefresh)
+            DeployChip(if (ui.busy) "reading..." else if (ui.page == DeploysModel.Page.DEPLOYED) "Check now" else "Refresh", !ui.busy, DeploysTags.REFRESH, onRefresh)
         }
         Text("${ui.source} \u00B7 as of ${ui.asOf}" + (if (ui.commit.isBlank()) "" else " \u00B7 commit ${ui.commit}"), color = p.textSecondary, fontSize = KitStoreRow.caption,
             modifier = Modifier.padding(horizontal = KitStoreRow.padH).testTag(DeploysTags.ASOF))
@@ -174,15 +174,15 @@ fun DeploysScreen(
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = KitStoreRow.padH)) {
             DeploysModel.chips(ui.page).forEach { (id, word) ->
                 val n = if (id.isEmpty()) ui.items.size else ui.items.count { id in it.flags }
-                Chip("$word $n", chip == id, DeploysTags.chip(id)) { chip = if (chip == id) "" else id }
+                DeployChip("$word $n", chip == id, DeploysTags.chip(id)) { chip = if (chip == id) "" else id }
             }
         }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = KitStoreRow.padH)) {
-            Chip("All VMs", host.isEmpty(), DeploysTags.host("")) { host = "" }
-            hosts.forEach { h -> Chip(h, host == h, DeploysTags.host(h)) { host = if (host == h) "" else h } }
+            DeployChip("All VMs", host.isEmpty(), DeploysTags.host("")) { host = "" }
+            hosts.forEach { h -> DeployChip(h, host == h, DeploysTags.host(h)) { host = if (host == h) "" else h } }
         }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = KitStoreRow.padH)) {
-            listOf("md" to "Markdown", "csv" to "CSV", "json" to "JSON", "all" to "Copy all", "view" to "Copy view").forEach { (id, word) -> Chip(word, false, DeploysTags.export(id)) { export(id) } }
+            listOf("md" to "Markdown", "csv" to "CSV", "json" to "JSON", "all" to "Copy all", "view" to "Copy view").forEach { (id, word) -> DeployChip(word, false, DeploysTags.export(id)) { export(id) } }
             if (copied.isNotBlank()) Text(copied, color = p.ok, fontSize = KitStoreRow.caption, modifier = Modifier.padding(vertical = KitStoreRow.tight))
         }
         BasicTextField(

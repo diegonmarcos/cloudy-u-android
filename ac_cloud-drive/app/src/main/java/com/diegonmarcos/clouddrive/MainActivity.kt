@@ -327,7 +327,7 @@ class MainActivity : ComponentActivity(), DriveActions {
             DriveShell(select = jumpTab, onSelected = { jumpTab = null }) { tabId, _ ->
                 when (tabId) {
                     "explorer" -> ExplorerScreen(jumpPage, onPageConsumed = { jumpPage = null }, local = { FilesScreen(files, this, hasAccess) }, cloud = { VolumesScreen(rclone, prefs, this, openPath) }, openDrive = { filesController?.reveal(it) })
-                    "projects" -> ProjectsPage()
+                    "projects" -> ProjectsPage(stringResource(R.string.projects_sample_header))
                     "editor" -> EditorScreen(this, openPath)
                     "ai" -> AiScreen()
                     "manage" -> ManageScreen(this, prefs, storage, onShowInExplorer = openPath, onRoute = jump, page = jumpPage, onPageConsumed = { jumpPage = null })
