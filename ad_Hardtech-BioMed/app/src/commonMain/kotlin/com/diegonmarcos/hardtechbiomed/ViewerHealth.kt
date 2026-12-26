@@ -1,10 +1,11 @@
 package com.diegonmarcos.hardtechbiomed
 
+import com.diegonmarcos.fleet.platform.FleetFmt
 import kotlin.math.abs
 
 /**
  * #1658 what the viewer does with the two real measurements of a shown model: the share of the WebGL framebuffer the page painted (its own
- * read-back) and the share of the viewer's rectangle ON THE SCREEN that is not background (a PixelCopy of the window, taken by ui/BioViewer.kt).
+ * read-back) and the share of the viewer's rectangle ON THE SCREEN that is not background (a PixelCopy of the window, taken by the Android engine of ui/BioViewer.kt).
  * A model that is in the framebuffer and not on the screen is a presentation failure of the WebView, invisible to the page: the viewer then steps
  * to the next presentation. Pure JVM (no Android class), so every rule is unit-tested.
  */
@@ -58,19 +59,19 @@ object ViewerHealth {
      * Returns the page calls to run, in order; an empty list for a move that changes nothing.
      */
     fun gesture(pointers: Int, dx: Float, dy: Float, zoom: Float): List<String> {
-        val f = { v: Float -> "%.2f".format(java.util.Locale.ROOT, v) }
+        val f = { v: Float -> FleetFmt.fixed(v.toDouble(), 2) }
         if (pointers <= 0) return emptyList()
         if (pointers == 1) return if (dx == 0f && dy == 0f) emptyList() else listOf("window.cadOrbit&&window.cadOrbit(${f(dx)},${f(dy)})")
         return buildList {
             if (dx != 0f || dy != 0f) add("window.cadPan&&window.cadPan(${f(dx)},${f(dy)})")
-            if (zoom > 0f && zoom != 1f && zoom.isFinite()) add("window.cadZoom&&window.cadZoom(${"%.4f".format(java.util.Locale.ROOT, zoom)})")
+            if (zoom > 0f && zoom != 1f && zoom.isFinite()) add("window.cadZoom&&window.cadZoom(${FleetFmt.fixed(zoom.toDouble(), 4)})")
         }
     }
 
     /** #1664 how often the app pulls the page's frame in the 'host' presentation: fast while a gesture moves the model, slow when it is still. */
     fun pullDelayMs(msSinceGesture: Long): Long = if (msSinceGesture in 0 until 1200) 40L else 200L
 
-    private fun pct(v: Double): String = if (v < 0) "not measured" else "%.1f%%".format(java.util.Locale.ROOT, v)
+    private fun pct(v: Double): String = if (v < 0) "not measured" else FleetFmt.fixed(v, 1) + "%"
 
     /** The one-line state under the viewer: what was rendered, how it is presented and what the screen really shows, or where it stopped. */
     fun line(state: String, stage: String, present: Present, triangles: Long, w: Int, h: Int, paintedPct: Double, screenPct: Double, gl: String, error: String = ""): String = when (state) {

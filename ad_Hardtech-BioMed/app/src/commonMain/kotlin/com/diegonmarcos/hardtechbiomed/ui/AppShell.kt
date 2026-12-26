@@ -22,6 +22,7 @@ import com.diegonmarcos.hardtechbiomed.Decl
 import com.diegonmarcos.hardtechbiomed.R
 import com.diegonmarcos.superapp.bottomnav.islandEntries
 import com.diegonmarcos.superapp.bottomnav.rememberAccountLauncher
+import com.diegonmarcos.fleet.platform.fleetPage
 import com.diegonmarcos.superapp.navbarbottom.NavBarBottomHost
 import com.diegonmarcos.superapp.navbartop1.NavBarTopFirstRowScaffold
 import com.diegonmarcos.superapp.navbartop1.titleHierarchy
@@ -43,9 +44,9 @@ object Tags {
  * build.json::ui, read through [Decl.nav]; what a section's page shows is ui.stacks, drawn by [SectionPage].
  */
 @Composable
-fun AppShell() {
+fun AppShell(start: String? = null) {
     val nav = Decl.nav
-    var section by rememberSaveable { mutableStateOf(nav.default()?.id ?: Decl.SECTION_ABOUT) }
+    var section by rememberSaveable { mutableStateOf(start?.takeIf { nav.section(it) != null } ?: nav.default()?.id ?: Decl.SECTION_ABOUT) }
     val sec = nav.section(section)
     // #1697 the gear opens the fleet Configs strip: {own pages} | Agents, Perms, Logcat, X-Ray App, About (FleetConfigsScreen draws the tail
     // through FleetConfigsExtensions.stripOrder). The app's former Configs target stays one tap away: General > App.
@@ -72,7 +73,7 @@ fun AppShell() {
                 onSelect = { section = it.id },
                 modifier = Modifier.testTag(Tags.SHELL),
             ) {
-                SectionPage(section)
+                Box(Modifier.fillMaxSize().fleetPage(section)) { SectionPage(section) }
             }
         }
     }

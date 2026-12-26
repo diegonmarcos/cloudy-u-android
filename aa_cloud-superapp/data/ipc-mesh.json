@@ -1731,7 +1731,10 @@
      "name": "WebAppsProvider",
      "authority": "<pkg>.webapps",
      "callers": [
+      "browser",
+      "chat",
       "me",
+      "search",
       "store",
       "superintel"
      ]

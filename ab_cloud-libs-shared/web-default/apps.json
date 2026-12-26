@@ -7,7 +7,6 @@
     {"dir": "ac_cloud-contacts", "asset": "Cloud-Contacts.wasm.zip"},
     {"dir": "ac_cloud-gallery", "asset": "Cloud-Gallery.wasm.zip"},
     {"dir": "ac_cloud-tasks", "asset": "Cloud-Tasks.wasm.zip"},
-    {"dir": "ac_cloud-media-center", "asset": "Cloud-Media-Center.wasm.zip"},
     {"dir": "ac_cloud-c3-webserver", "asset": "Cloud-C3-Webserver.wasm.zip"},
     {"dir": "ac_cloud-nix-on-droid", "asset": "Cloud-Terminal-Nix.wasm.zip"},
     {"dir": "ac_cloud-termux", "asset": "Cloud-Terminal-Termux.wasm.zip"},
