@@ -24,8 +24,8 @@
       "ac_cloud-drive": 909,
       "aa_cloud-superapp": 2377},
     "modules": {
-      "ac_cloud-mail/app": 948,
-      "ac_cloud-mail/core/data": 490,
+      "ac_cloud-mail/app": 1806,
+      "ac_cloud-mail/core/data": 506,
       "ac_cloud-mail/core/imap": 91,
       "ac_cloud-mail/core/jmap": 406,
       "ac_cloud-calc/jev": 455,

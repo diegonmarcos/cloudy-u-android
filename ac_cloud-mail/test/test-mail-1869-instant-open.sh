@@ -141,7 +141,9 @@ elif which == "I7":
 elif which == "P":
     fz = json.load(open(sys.argv[3], encoding="utf-8"))
     ss = code(read(os.path.join(K, "ui/settings/SettingsScreen.kt")))
-    now = {"settings_rows": set(re.findall(r"R\.string\.(settings_[a-z0-9_]+)", ss))}
+    now = {"settings_rows": set(re.findall(r"R\.string\.(settings_[a-z0-9_]+)", ss))
+           # #2355 DetailScaffold (the Back button's row) lives in src/commonMain and names its strings for fleetString
+           | set(re.findall(r'fleetString\("(settings_[a-z0-9_]+)"', open(os.path.join(app, "app/src/commonMain/kotlin/app/sterna/ui/settings/DetailScaffold.kt"), encoding="utf-8").read()))}
     scr = set()
     for d, _, fs in os.walk(K):
         for f in fs:
@@ -194,7 +196,7 @@ WORK="$(mktemp -d "${TMPDIR:-/tmp}/mail-1869.XXXXXX")"
 trap 'rm -rf -- "$WORK"' EXIT
 copy_tree() {
   rm -rf -- "$WORK/app"; mkdir -p "$WORK/app"
-  for d in app/src/main/kotlin core/data/src/main/kotlin; do
+  for d in app/src/main/kotlin core/data/src/main/kotlin app/src/commonMain/kotlin; do
     mkdir -p "$WORK/app/$d"; cp -R "$APP/$d/." "$WORK/app/$d/"
   done
   cp "$APP/build.json" "$WORK/app/build.json"

@@ -26,3 +26,21 @@ data class RssItem(
     /** A summary or full body, as the feed carries it. */
     val summary: String,
 )
+
+/**
+ * What a subscription could not be read as. Each names the reason so the screen shows the exact
+ * sentence rather than one catch-all — an RSS reader whose failures all look the same teaches the
+ * user that every feed is broken.
+ */
+enum class RssParseFailure {
+    /** The address fetched, but the body was not an RSS 2.0 or Atom document. */
+    NOT_A_FEED,
+    /** A valid feed, but it contained no articles. */
+    EMPTY,
+}
+
+/** A feed was parsed, or the specific reason it was not. */
+sealed interface RssParseResult {
+    data class Ok(val feed: RssFeed) : RssParseResult
+    data class Failed(val reason: RssParseFailure) : RssParseResult
+}
