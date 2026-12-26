@@ -37,7 +37,7 @@ class ForceLayout(val ids: List<String>, edges: List<GEdge>, seed: Long = 7L, gr
         ea = IntArray(kept.size) { idx.getValue(kept[it].a) }
         eb = IntArray(kept.size) { idx.getValue(kept[it].b) }
         ew = FloatArray(kept.size) { if (kept[it].kind == GEdge.Kind.LINK) 1f else TAG_WEIGHT }
-        val rnd = java.util.Random(seed)
+        val rnd = SeededFloats(seed)
         for (i in 0 until n) {
             val ang = 2.0 * PI * i / max(n, 1)
             val rad = rest + 2f * rest * rnd.nextFloat()
@@ -110,5 +110,19 @@ class ForceLayout(val ids: List<String>, edges: List<GEdge>, seed: Long = 7L, gr
         private const val DAMP = 0.82f
         private const val COOL = 0.985f
         private const val MAX_V = 40f
+    }
+}
+
+/** java.util.Random's generator and nextFloat, which wasm has not: the same seed lays out the same graph on both targets. */
+private class SeededFloats(seed: Long) {
+    private var state = (seed xor 0x5DEECE66DL) and MASK
+
+    fun nextFloat(): Float {
+        state = (state * 0x5DEECE66DL + 0xBL) and MASK
+        return (state ushr 24).toInt() / (1 shl 24).toFloat()
+    }
+
+    private companion object {
+        const val MASK = (1L shl 48) - 1
     }
 }

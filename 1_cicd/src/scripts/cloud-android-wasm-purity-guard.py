@@ -84,7 +84,7 @@ def app_forbidden(namespace):
     own_r = re.escape(namespace) + r"\.R$|" if namespace else ""
     return re.compile(
         r"^import (android\.|androidx\.(?!compose)|java\.|javax\.|org\.json|dalvik|" + own_r +
-        r"com\.diegonmarcos\.(?!" + own + r")(?!fleet\.platform\.)(?!superapp\.(?:uikit|bottomnav|updater\.report|fleetxray|navbartop[12]|themebg|uiicons)))"
+        r"com\.diegonmarcos\.(?!" + own + r")(?!fleet\.platform\.)(?!superapp\.(?:uikit|bottomnav|updater\.report|fleetxray|navbartop[12]|themebg|uiicons|graphview)))"
         r"|androidx\.compose\.ui\.res|\bjava\.[a-z]|\bjavax\.[a-z]|\.java\b|\bMath\.|\bBuildConfig\b|\bR\.(?:string|drawable|id|color|raw|plurals|array)\b|\bContext\b|\bLog\.|\bSystem\.|\.format\(|\bLocale\b|@Volatile|\bVolatile\b|@JvmStatic|@JvmField|@JvmOverloads|@Throws", re.M)
 
 

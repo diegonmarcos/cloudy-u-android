@@ -2,7 +2,7 @@ name: "Test → app commonMain compiles for Kotlin/Wasm (web/ roots, never publi
 
 # #2456 nothing is published from these web/ folders. They are the Kotlin/Wasm compile of each app's own app/src/commonMain (wasm purity W3, web
 # parity F4), and this job runs it. An app that flips to web.shared deletes its web/ folder and leaves this matrix. SuperApp's folder holds no page
-# source any more, so it is compiled only; Drive's and Wiki's are built whole and their testers read the dist.
+# source any more, so it is compiled only; Drive's is built whole and its tester reads the dist.
 
 on:
   workflow_dispatch: {}
@@ -13,8 +13,6 @@ on:
       - "aa_cloud-superapp/app/src/commonMain/**"
       - "ac_cloud-drive/web/**"
       - "ac_cloud-drive/app/src/commonMain/**"
-      - "ac_cloud-wiki/web/**"
-      - "ac_cloud-wiki/app/src/commonMain/**"
       - "ab_cloud-libs-shared/web/**"
       - "1_cicd/src/cicd/app-commonmain-wasm-compile.yml"
 
@@ -33,7 +31,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [aa_cloud-superapp, ac_cloud-drive, ac_cloud-wiki]
+        app: [aa_cloud-superapp, ac_cloud-drive]
     steps:
       - uses: actions/checkout@v4
       - name: Checkout private fleet data

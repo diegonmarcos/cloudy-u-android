@@ -32,7 +32,10 @@ object GraphBuilder {
         val shared = LinkedHashMap<Pair<String, String>, Int>()
         for ((_, members) in byTag) {
             if (members.size > maxFanout) continue
-            for (i in members.indices) for (j in i + 1 until members.size) shared.merge(key(members[i], members[j]), 1, Int::plus)
+            for (i in members.indices) for (j in i + 1 until members.size) {
+                val k = key(members[i], members[j])
+                shared[k] = (shared[k] ?: 0) + 1
+            }
         }
         for ((k, n) in shared) if (n >= minShared && k !in out) out[k] = GEdge(k.first, k.second, GEdge.Kind.TAG, n)
         return out.values.toList()
@@ -41,7 +44,7 @@ object GraphBuilder {
     /** The number of edges touching each node id (nodes with none are present with 0). */
     fun degrees(nodes: List<GNode>, edges: List<GEdge>): Map<String, Int> {
         val d = nodes.associate { it.id to 0 }.toMutableMap()
-        for (e in edges) { d.merge(e.a, 1, Int::plus); d.merge(e.b, 1, Int::plus) }
+        for (e in edges) { d[e.a] = (d[e.a] ?: 0) + 1; d[e.b] = (d[e.b] ?: 0) + 1 }
         return d
     }
 }

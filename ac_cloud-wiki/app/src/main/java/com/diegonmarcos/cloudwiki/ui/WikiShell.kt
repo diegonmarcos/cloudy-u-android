@@ -45,34 +45,6 @@ import com.diegonmarcos.superapp.navbartop1.titleHierarchy
 import com.diegonmarcos.superapp.navbartop2.NavSectionLayout
 import com.diegonmarcos.superapp.themebg.themeBackground
 
-/** The test tags the shell is driven by. */
-object Tags {
-    const val SHELL = "wiki_shell"
-    const val MENU = "wiki_menu"
-    const val PAGE = "wiki_page"
-    const val TABS = "wiki_tabs"
-    const val CHIPS = "wiki_chips"
-    const val ARTICLE = "wiki_article"
-    const val RESULTS = "wiki_results"
-    const val GRAPH = "wiki_graph"
-    const val LOADING = "wiki_loading"
-    /** #1789 a Chronos page: the column, its child-page tabs and the web view. */
-    const val CHRONOS = "wiki_chronos"
-    const val CHRONOS_TABS = "wiki_chronos_tabs"
-    const val CHRONOS_WEB = "wiki_chronos_web"
-    /** #1830 the source bar: the clone's commit and time, the refresh mode, Refresh. */
-    const val CHRONOS_SOURCE = "wiki_chronos_source"
-    const val CHRONOS_MODE = "wiki_chronos_mode"
-    const val CHRONOS_REFRESH = "wiki_chronos_refresh"
-    /** #1857 a project page (Sacred Geometry): the column and the link from its Markdown to its web explorer. */
-    const val PROJECT = "wiki_project"
-    const val PROJECT_OPEN = "wiki_project_open"
-    /** #1867 a hub page (Sciences, A. Architecture of Sacred Sciences, ...): its intro and its topics. */
-    const val HUB = "wiki_hub"
-    fun chip(tag: String): String = "wiki_chip:$tag"
-    fun result(id: String): String = "wiki_result:$id"
-}
-
 /**
  * The shell: the shared first row (Profile opens Cloud Account, the gear opens the fleet's Configs General | Perms | About) over ONE collapsed left
  * side menu for every page (libs:ui-nav-bars NavSectionLayout over the `wiki` section, vertical_side_menu). #1867 three groups, the content repo's
