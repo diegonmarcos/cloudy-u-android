@@ -1,6 +1,5 @@
 package com.diegonmarcos.cloudwiki
 
-import kotlinx.serialization.json.JsonObject
 
 /**
  * One page: Markdown [md] with a short explanation, the [tags] its chips show, filed under [topic]. #1891 [path] (its folder in the library

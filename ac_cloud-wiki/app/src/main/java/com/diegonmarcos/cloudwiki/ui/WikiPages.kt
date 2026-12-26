@@ -42,6 +42,8 @@ import androidx.compose.ui.unit.dp
 import com.diegonmarcos.cloudwiki.Md
 import com.diegonmarcos.cloudwiki.R
 import com.diegonmarcos.cloudwiki.Wiki
+import com.diegonmarcos.cloudwiki.edges
+import com.diegonmarcos.cloudwiki.nodes
 import com.diegonmarcos.cloudwiki.WikiData
 import com.diegonmarcos.cloudwiki.WikiPage as Page
 import com.diegonmarcos.superapp.bottomnav.NavPage
