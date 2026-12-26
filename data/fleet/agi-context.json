@@ -59,12 +59,12 @@
    "counts": {
     "agents": 0,
     "skills": 1,
-    "rules": 76,
+    "rules": 77,
     "hooks": 15,
     "mcps": 1
    },
    "source": "0_claude-sot/cloud-marketplace/c3-infra",
-   "last_deploy": "2026-12-25T19:33:03Z"
+   "last_deploy": "2026-12-26T05:51:58Z"
   },
   {
    "name": "c3-infra",
@@ -79,7 +79,7 @@
     "mcps": 0
    },
    "source": "0_claude-sot/cloud-marketplace/c3-infra",
-   "last_deploy": "2026-12-25T19:33:03Z"
+   "last_deploy": "2026-12-26T05:51:58Z"
   },
   {
    "name": "c3-infra",
@@ -94,7 +94,7 @@
     "mcps": 0
    },
    "source": "0_claude-sot/cloud-marketplace/c3-infra",
-   "last_deploy": "2026-12-25T19:33:03Z"
+   "last_deploy": "2026-12-26T05:51:58Z"
   },
   {
    "name": "c3-infra",
@@ -109,7 +109,7 @@
     "mcps": 0
    },
    "source": "0_claude-sot/cloud-marketplace/c3-infra",
-   "last_deploy": "2026-12-25T19:33:03Z"
+   "last_deploy": "2026-12-26T05:51:58Z"
   },
   {
    "name": "ponytail",
@@ -3205,7 +3205,7 @@
    "guard": "hooks no-branch-create, main-only-push. Every agent works in its own detached worktree and pushes HEAD:main; staging is by explicit path only (rules/agents.md; hook no-git-add-all)",
    "description": "Hard rule 1",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:51:55Z",
+   "last_deploy": "2026-12-26T05:51:58Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3223,7 +3223,7 @@
    "guard": "hook no-secrets-commit",
    "description": "Hard rule 2",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:51:55Z",
+   "last_deploy": "2026-12-26T05:51:58Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3241,7 +3241,7 @@
    "guard": "none",
    "description": "Hard rule 3",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:51:55Z",
+   "last_deploy": "2026-12-26T05:51:58Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3259,7 +3259,7 @@
    "guard": "hook owner-auto-answer",
    "description": "Hard rule 4",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:51:55Z",
+   "last_deploy": "2026-12-26T05:51:58Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3277,7 +3277,7 @@
    "guard": "none",
    "description": "Hard rule 5",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:51:55Z",
+   "last_deploy": "2026-12-26T05:51:58Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3295,7 +3295,7 @@
    "guard": "none",
    "description": "Hard rule 6",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:51:55Z",
+   "last_deploy": "2026-12-26T05:51:58Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3313,7 +3313,7 @@
    "guard": "test-backlog-metadata.sh, hooks ticket-guard, backlog-session-start, backlog-stop-push",
    "description": "Hard rule 7",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:51:55Z",
+   "last_deploy": "2026-12-26T05:51:58Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3331,7 +3331,7 @@
    "guard": "hook no-local-gradle",
    "description": "Hard rule 8",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:51:55Z",
+   "last_deploy": "2026-12-26T05:51:58Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3349,7 +3349,7 @@
    "guard": "hook ticket-guard, test-backlog-metadata.sh",
    "description": "Hard rule 9",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:51:55Z",
+   "last_deploy": "2026-12-26T05:51:58Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3367,7 +3367,7 @@
    "guard": "none",
    "description": "Hard rule 10",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:51:55Z",
+   "last_deploy": "2026-12-26T05:51:58Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3385,7 +3385,7 @@
    "guard": "hooks no-pkill-pgrep-f, no-glob-rm-tmp",
    "description": "Hard rule 11",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:51:55Z",
+   "last_deploy": "2026-12-26T05:51:58Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3403,7 +3403,7 @@
    "guard": "per-repo byte-equal guards",
    "description": "Hard rule 12",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:51:55Z",
+   "last_deploy": "2026-12-26T05:51:58Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3421,7 +3421,7 @@
    "guard": "guard.sh lean-agent check",
    "description": "Hard rule 13",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:51:55Z",
+   "last_deploy": "2026-12-26T05:51:58Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3439,7 +3439,7 @@
    "guard": "fleet-addressing guard in cloudy-u-containers CI",
    "description": "Hard rule 13",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:51:55Z",
+   "last_deploy": "2026-12-26T05:51:58Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3457,7 +3457,7 @@
    "guard": "settings.json deniedMcpServers",
    "description": "Hard rule 14",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:51:55Z",
+   "last_deploy": "2026-12-26T05:51:58Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3475,7 +3475,7 @@
    "guard": "none",
    "description": "Hard rule 15",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:51:55Z",
+   "last_deploy": "2026-12-26T05:51:58Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3493,7 +3493,25 @@
    "guard": "none",
    "description": "Hard rule 16",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:51:55Z",
+   "last_deploy": "2026-12-26T05:51:58Z",
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/skills/c3-infra/SKILL.md",
+   "plugin": "c3-infra",
+   "hard": true,
+   "id": "hard-17",
+   "name": "Every app is multiplatform, never Android-only. A new app, and every app being changed, keeps its UI and logic in `app/src/commonMain` (Compose Multiplatform); Android-only code is limited to expect/actual seams for platform APIs. Its web (wasm) build is generated from that same source by the same commit (`build.json` `web.shared`) and published with the APK. No hand-written web project, no mock web page, no Android-only app.",
+   "why": "owner order (#2351, #2456): the APK and the web build are one app.",
+   "guard": "the #2456 hand-made-web guard and wasm-purity-guard",
+   "description": "Hard rule 17",
+   "version": "2.0.0",
+   "last_deploy": "2026-12-26T05:51:58Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3514,7 +3532,7 @@
     "Delivery"
    ],
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:51:55Z",
+   "last_deploy": "2026-12-26T05:51:58Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3558,7 +3576,7 @@
     "Report"
    ],
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-25T20:22:10Z",
    "loaded_by": [
     "agent"
    ]
@@ -3576,7 +3594,7 @@
     "c3-android"
    ],
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-26T05:51:58Z",
    "loaded_by": [
     "on demand"
    ]
@@ -4456,6 +4474,6 @@
   "in_sync": 49,
   "total": 63,
   "drifted": [],
-  "checked_at": "2026-12-25T20:07:03Z"
+  "checked_at": "2026-12-26T06:34:30Z"
  }
 }
