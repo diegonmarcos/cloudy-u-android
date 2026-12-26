@@ -4,11 +4,6 @@
     "aa_cloud-superapp",
     "ac_cloud-c3",
     "ac_cloud-drive",
-    "ac_cloud-nav",
-    "ac_cloud-news",
-    "ac_cloud-notes",
-    "ac_cloud-office",
-    "ac_cloud-search",
     "ac_cloud-store",
     "ac_cloud-superintel",
     "ac_cloud-tools-small-llms",
@@ -19,15 +14,10 @@
     "ad_Hardtech-BioMed",
     "ad_Hardtech-CAD"
   ],
-  "count": 17,
+  "count": 12,
   "unshared": [
     "aa_cloud-superapp",
     "ac_cloud-drive",
-    "ac_cloud-nav",
-    "ac_cloud-news",
-    "ac_cloud-notes",
-    "ac_cloud-office",
-    "ac_cloud-search",
     "ac_cloud-store",
     "ac_cloud-superintel",
     "ac_cloud-tools-small-llms",
@@ -38,5 +28,5 @@
     "ad_Hardtech-BioMed",
     "ad_Hardtech-CAD"
   ],
-  "unshared_count": 16
+  "unshared_count": 11
 }
