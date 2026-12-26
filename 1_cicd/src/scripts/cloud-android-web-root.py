@@ -556,6 +556,8 @@ def buildconfig(root, app, cfg, module_dir=None):
             v = vname
         elif src == "version_code" and is_app:
             v = code
+        elif src == "constant":
+            v = spec["value"]
         elif src == "fleet_endpoint":
             services = load(os.path.join(root, ENDPOINTS))["fleet_endpoints"]["services"]
             v = next((s.get(spec["field"]) for s in services if s["id"] == spec["service"]), None)
