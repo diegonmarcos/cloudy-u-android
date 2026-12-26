@@ -67,6 +67,7 @@ jobs:
     timeout-minutes: 10
     outputs:
       skip: ${{ steps.gate.outputs.skip }}
+      screens: ${{ steps.gate.outputs.screens }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -81,6 +82,8 @@ jobs:
           PATCH_PATH: ${{ inputs.patch_path }}
         run: |
           set -euo pipefail
+          # #2351 partial mode: how many screens the page draws; with 0 (every page "on the APK only") there is nothing to compare
+          jq -r '"screens=" + (if .web.partial then (.web.screens_on_web | length | tostring) else "all" end)' "$APP_DIR/build.json" >> "$GITHUB_OUTPUT"
           if [ -n "$PATCH_PATH" ]; then echo "probe ($PATCH_PATH): never skipped"; echo "skip=false" >> "$GITHUB_OUTPUT"; exit 0; fi
           python3 1_cicd/src/scripts/cloud-android-web-root.py inputs "$APP_DIR" > "$RUNNER_TEMP/web-inputs.txt"
           cat "$RUNNER_TEMP/web-inputs.txt"
@@ -200,7 +203,7 @@ jobs:
   parity_android:
     name: "Parity, Android half: every page under Robolectric (${{ inputs.app_name }})"
     needs: [gate, lint_parity]
-    if: needs.gate.outputs.skip != 'true'
+    if: needs.gate.outputs.skip != 'true' && needs.gate.outputs.screens != '0'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -255,7 +258,7 @@ jobs:
   parity_wasm:
     name: "Parity, browser half: every page in headless Chrome (${{ inputs.app_name }})"
     needs: [gate, lint_parity]
-    if: needs.gate.outputs.skip != 'true'
+    if: needs.gate.outputs.skip != 'true' && needs.gate.outputs.screens != '0'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -351,7 +354,10 @@ jobs:
   publish:
     name: "Publish the wasm (${{ inputs.app_name }})"
     needs: [gate, build, lint_parity, parity]
-    if: needs.gate.outputs.skip != 'true' && inputs.publish
+    if: >-
+      !cancelled() && inputs.publish && needs.gate.result == 'success' && needs.gate.outputs.skip != 'true' &&
+      needs.lint_parity.result == 'success' && needs.build.result == 'success' &&
+      (needs.parity.result == 'success' || (needs.gate.outputs.screens == '0' && needs.parity.result == 'skipped'))
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

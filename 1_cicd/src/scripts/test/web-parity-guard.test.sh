@@ -57,4 +57,31 @@ stage2; mkdir -p "$T/ac_cloud-mock"; echo '{"name":"cloud-mock","web":{"kind":"w
 stage2; mkdir -p "$T/ac_cloud-c3/data"; echo '{"files":["a","b","c"]}' > "$T/ac_cloud-c3/data/web_shared.json"; expect "F3 " "F3 the hand-kept shared list comes back"
 stage2; printf 'package android.util\nobject Log { fun i(t: String, m: String): Int = 0 }\nobject Slog\n' > "$T/ab_cloud-libs-shared/web/android-shim/src/wasmJsMain/kotlin/android/util/Log.kt"; expect "S1 " "S1 a shim name outside shim_allowed"
 stage2; echo '{"shells":["ac_cloud-fix"],"count":2,"unshared":["ac_cloud-fix"],"unshared_count":1}' > "$T/1_cicd/src/data/web-shell-remaining.json"; expect "F1 " "F1 a count raised above its list"
+
+# ── #2351 partial mode ──
+B() { echo "{\"apps\":{\"ac_cloud-pt\":$1}}" > "$T/1_cicd/src/data/web-partial-baseline.json"; }
+stage3() {
+  stage2; local Q="$T/ac_cloud-pt"
+  mkdir -p "$Q/app/src/commonMain/kotlin" "$Q/app/src/main/java"
+  echo '{"name":"cloud-pt","ui":{"sections":[{"id":"gen","label":"Gen"},{"id":"send","label":"Send"}]},"web":{"kind":"wasm","shared":true,"partial":true,"screens_on_web":["gen"],"entry":"com.p.AppRoot","gh_asset":"P.wasm.zip","portal_slug":"cloud-pt","size_budget_mb":20},"modules":{"app":{"type":"application"}}}' > "$Q/build.json"
+  printf 'package com.p\n@Composable fun AppRoot(p: AppPlatform, start: String?) { Box(Modifier.fleetPage("gen")) }\n' > "$Q/app/src/commonMain/kotlin/AppRoot.kt"
+  printf '@Composable fun SendScreen() {}\nclass A { fun f() { setContent { Legacy() } } }\n' > "$Q/app/src/main/java/Send.kt"
+  B '["send"]'
+}
+Q="$T/ac_cloud-pt"
+stage3; out="$(python3 "$GUARD" "$T")"; [ $? -eq 0 ] && ok "a conforming partial app passes (screens still in src/main)" || bad "partial app is red: $out"
+stage3; python3 "$GUARD" "$T" --app ac_cloud-pt >/dev/null && ok "--app passes the conforming partial app" || bad "--app partial red"
+stage3; sed -i 's/"screens_on_web":\["gen"\]/"screens_on_web":["gen","nope"]/' "$Q/build.json"; expect "M1 " "M1 a listed screen that is no page of build.json::ui"
+stage3; sed -i 's/"partial":true,/"partial":false,/' "$Q/build.json"; expect "M1 " "M1 a screen list without partial true"
+stage3; sed -i 's/"shared":true,"partial"/"shared":false,"partial"/' "$Q/build.json"; expect "M1 " "M1 partial on an app whose wasm is not shared source"
+stage3; sed -i 's/fleetPage("gen")/fleetPage("other")/' "$Q/app/src/commonMain/kotlin/AppRoot.kt"; expect "M2 " "M2 a listed screen that is not in commonMain"
+stage3; mv "$Q/app/src/commonMain/kotlin/AppRoot.kt" "$Q/app/src/main/java/AppRoot.kt"; expect "M2 " "M2 the listed screen moved back to src/main"
+stage3; sed -i 's/fun AppRoot/fun Other/' "$Q/app/src/commonMain/kotlin/AppRoot.kt"; expect "M2 " "M2 web.entry not a function of commonMain"
+stage3; sed -i 's/"screens_on_web":\["gen"\]/"screens_on_web":[]/' "$Q/build.json"; expect "M3 " "M3 a screen taken off the web"
+stage3; sed -i 's/{"id":"send","label":"Send"}/{"id":"send","label":"Send"},{"id":"new","label":"New"}/' "$Q/build.json"; expect "M3 " "M3 a new page that is not on the web"
+stage3; B '["send","gen"]'; expect "M3 " "M3 a baseline still listing a migrated screen"
+stage3; rm "$T/1_cicd/src/data/web-partial-baseline.json"; expect "M3 " "M3 a partial app with no baseline"
+stage3; sed -i 's/"partial":true,"screens_on_web":\["gen"\],//' "$Q/build.json"; expect "M3 " "M3 a baseline entry for an app that is not partial"
+stage3; mkdir -p "$Q/web"; expect "M4 " "M4 a partial app with a hand-made web project"
+
 [ "$F" -eq 0 ] && { echo "all ok"; exit 0; } || exit 1
