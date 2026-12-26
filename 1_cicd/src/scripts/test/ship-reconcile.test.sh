@@ -9,7 +9,7 @@ export PYTHONDONTWRITEBYTECODE=1
 WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
 
 cat > "$WORK/cases.py" <<'PY'
-import importlib.util, os, subprocess, sys
+import contextlib, importlib.util, io, os, subprocess, sys
 src, tmp, scripts = sys.argv[1:4]
 sys.path.insert(0, scripts)
 spec = importlib.util.spec_from_file_location("r", src)
@@ -51,6 +51,39 @@ eq("old failure", r.verdict([run(1, "failure", "old")], has), "dispatch")
 eq("already built", r.verdict([run(1, "success", ev="repository_dispatch")], has), "attempted")
 eq("manual run never stamps", r.verdict([run(1, "success", ev="workflow_dispatch")], has), "dispatch")
 eq("a held push run shipped nothing", r.verdict([run(1, "success", ev="push")], has), "dispatch")
+man = "workflow_dispatch"
+eq("a later published manual green supersedes a red", r.verdict([run(2, "success", ev=man), run(1, "failure")], has), "dispatch")
+eq("a later dispatched green supersedes a red", r.verdict([run(1, "failure"), run(2, "success", ev="repository_dispatch")], has), "attempted")
+eq("a later held push does not clear a red", r.verdict([run(2, "success"), run(1, "failure")], has), "failed")
+eq("a later cancel does not clear a red", r.verdict([run(2, "cancelled"), run(1, "failure")], has), "failed")
+eq("a later red beats an older green", r.verdict([run(1, "success", ev=man), run(2, "failure")], has), "failed")
+eq("a green without the change clears nothing", r.verdict([run(2, "success", "old", man), run(1, "failure")], has), "failed")
+off = lambda i: i == 2
+eq("publishing off is no verdict", r.verdict([run(2, "failure", ev=man)], has, off), "dispatch")
+eq("publishing off hides no older red", r.verdict([run(2, "failure", ev=man), run(1, "failure")], has, off), "failed")
+eq("publishing off keeps an older green", r.verdict([run(2, "failure", ev=man), run(1, "success", ev="repository_dispatch")], has, off), "attempted")
+eq("a manual red with publishing on halts", r.verdict([run(3, "failure", ev=man)], has, off), "failed")
+eq("only a dispatch can turn publishing off", r.verdict([run(2, "failure")], has, off), "failed")
+def fake(title):
+    return lambda *a: '{"jobs":[{"id":7,"conclusion":"failure"}]}' if "/jobs" in a[0] else '[{"title":"%s"}]' % title
+real_api = r.api
+for name, answer, want in (("off annotation", fake("Dispatched with publishing turned off"), True),
+                           ("other annotation", fake("Nothing was published"), False), ("unreadable", lambda *a: None, False)):
+    r.api = answer
+    eq(name, r.publishing_off("o/r", 1), want)
+r.api = real_api
+guard = open(os.path.join(scripts, "cloud-android-publish-guard.sh")).read()
+eq("the guard still writes that title", '_red "%s"' % r.OFF in guard, True)
+# the halt names the verdict run, never the publishing-off one
+posted, real_runs, real_off = [], r.runs_of, r.publishing_off
+r.runs_of = lambda repo, wf: [dict(run(2, "failure", lib, man), html_url="off"), dict(run(1, "failure", lib), html_url="real")]
+r.publishing_off = lambda repo, i: i == 2
+r.api = lambda *a: posted.append(a) or "[]"
+with contextlib.redirect_stdout(io.StringIO()):  # its ::error:: line would annotate the CI run
+    raised = r.raise_once(repo, "o/r", ["a"], [("a", "w", "e", "failed", lib)])
+eq("halt raised", raised, 1)
+eq("on the verdict run", [x for c in posted for x in c if x.startswith("context=")], ["context=ship-wave/halt/1"])
+r.api, r.runs_of, r.publishing_off = real_api, real_runs, real_off
 cap = "Pre-build compile: g: The job has exceeded the maximum execution time of 8m0s"
 named = "Pre-build compile: g: timed out at 8 min in task :libs:core:compileReleaseKotlin"
 eq("a run cut by its timeout failed, naming the task", r.outcome("cancelled", [cap, named]), ("timed_out", named))
@@ -138,9 +171,21 @@ mutant "unhashed files counted"      ' and fan.under([f], paths)'           ''
 mutant "busy ignored"                'return "busy"'                        'pass'
 mutant "failed build re-dispatched"  'return "failed"'                      'pass'
 mutant "attempted re-dispatched"     'return "attempted"'                   'pass'
+mutant "green never supersedes"      'if r["conclusion"] == "success" and r["event"] != "push":' 'if False:'
+mutant "held push clears a red"      ' and r["event"] != "push"'             ''
+mutant "oldest run is the verdict"   'reverse=True):
+        if not contains'          'reverse=False):
+        if not contains'
+mutant "run without the change counts" 'if not contains(r["head_sha"]):'    'if False:'
+mutant "publishing off is a verdict" ' and not (r["event"] == "workflow_dispatch" and off(r["id"]))' ''
+mutant "a push can be publishing off" 'r["event"] == "workflow_dispatch" and off' 'off'
+mutant "any red read as publishing off" 'if any(n.get("title") == OFF'       'if any(True'
+mutant "halt names any red run"      'lambda i: publishing_off(repo, i))
+        if not run'  'lambda i: False)
+        if not run'
 mutant "red on head re-run"          'if done[0]["head_sha"] == head:'      'if False:'
 mutant "second re-run allowed"       'if r["event"] == "workflow_dispatch":' 'if False:'
-mutant "held push run counts as tried" 'r["event"] == "repository_dispatch" for r in covering' 'r["event"] == "push" for r in covering'
+mutant "attempted keyed on a manual run" 'run["event"] == "repository_dispatch"' 'run["event"] == "workflow_dispatch"'
 mutant "failure does not halt"       'return waves, failed'                 'pass'
 mutant "red wave goes on"            'return waves, red'                    'pass'
 mutant "no waiting on a busy wave"   'if any(r[3] == "busy" for r in rows):' 'if False:'
