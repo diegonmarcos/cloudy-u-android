@@ -1,8 +1,7 @@
 package com.diegonmarcos.cloudagenda.data
 
 import com.diegonmarcos.superapp.uikit.KitFileTree
-import java.time.LocalDate
-import java.time.ZoneOffset
+import com.diegonmarcos.cloudagenda.time.LocalDate
 
 /**
  * #1461 One tab's tree for the shared KitFileTree: every node of the REAL structure (Structure.paths) is a folder, even when it has no
@@ -21,7 +20,7 @@ object TaskTree {
         return paths.flatMap { path ->
             val rows = byNode[key(path)].orEmpty().sortedWith(compareBy({ it.startDay == null }, { it.startDay }, { it.title }))
             val leaves = rows.map { t ->
-                KitFileTree.Entry<MockTask?>(path, t.title, 0L, t.start(today)?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli() ?: 0L, t.status.label, t)
+                KitFileTree.Entry<MockTask?>(path, t.title, 0L, t.start(today)?.toEpochDay()?.times(86_400_000L) ?: 0L, t.status.label, t)
             }
             // A folder with sub-folders needs no placeholder: its children are its content (and each of those has its own).
             if (leaves.isEmpty() && key(path) !in parents) listOf(KitFileTree.Entry<MockTask?>(path, EMPTY_NAME, 0L, 0L, KitFileTree.EMPTY_TYPE, null)) else leaves
