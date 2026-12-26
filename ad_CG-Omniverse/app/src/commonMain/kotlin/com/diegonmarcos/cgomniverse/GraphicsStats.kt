@@ -1,6 +1,9 @@
 package com.diegonmarcos.cgomniverse
 
 import org.json.JSONObject
+import kotlin.math.abs
+import kotlin.math.floor
+import kotlin.math.pow
 
 /**
  * The graphics stats HUD's data, for both screens. Avatar: cgc.js stats() (three.js renderer.info, exact). Galaxy: [PAGE_SCRIPT] injected
@@ -66,8 +69,8 @@ if(now-t>=1000){s.fps=Math.round(n*10000/(now-t))/10;n=0;t=now}requestAnimationF
         )
     }
 
-    private fun n(v: Long?) = v?.let { "%,d".format(java.util.Locale.US, it) } ?: NA
-    private fun d(v: Double?, suffix: String) = v?.let { "%.1f".format(java.util.Locale.US, it) + suffix } ?: NA
+    private fun n(v: Long?) = v?.let { grouped(it) } ?: NA
+    private fun d(v: Double?, suffix: String) = v?.let { fixed(it, 1) + suffix } ?: NA
 
     /** The HUD's monospace lines, in order. */
     fun lines(s: Stats?): List<String> {
@@ -77,4 +80,18 @@ if(now-t>=1000){s.fps=Math.round(n*10000/(now-t))/10;n=0;t=now}requestAnimationF
             "VERTS      ${n(s.vertices)}", "GEOM       ${n(s.geometries)}", "TEX        ${n(s.textures)}", "GPU        ${s.gpu ?: NA}",
         ) + listOfNotNull(s.note?.let { "           $it" })
     }
+}
+
+/** `%,d` in the US locale. */
+private fun grouped(v: Long): String {
+    val s = v.toString().removePrefix("-")
+    return (if (v < 0) "-" else "") + s.reversed().chunked(3).joinToString(",").reversed()
+}
+
+/** `String.format(Locale.US/ROOT, "%.[places]f", v)` (HALF_UP) without java, so the shared source compiles everywhere. */
+private fun fixed(v: Double, places: Int): String {
+    if (!v.isFinite()) return v.toString()
+    val scale = 10.0.pow(places)
+    val digits = floor(abs(v) * scale + 0.5).toLong().toString().padStart(places + 1, '0')
+    return (if (v < 0) "-" else "") + digits.dropLast(places) + "." + digits.takeLast(places)
 }
