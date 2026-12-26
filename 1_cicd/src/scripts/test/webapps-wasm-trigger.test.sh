@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # webapps-wasm-trigger.test.sh (#2441) — every workflow that publishes a <slug>.wasm.zip is in webapps-nav-sync.yml's workflow_run list,
 # so its publish reaches the live WebApps pages. Offline; the mutant (one workflow dropped from the list) must go red.
-# `--write` (sh build.sh workflow) rewrites the list from 1_cicd/src/cicd, so a Ship that gains a wasm job is added by the regeneration.
+# `--write` (run by the workflow engine, sh build.sh workflow) rewrites the list from 1_cicd/src/cicd, so a Ship that gains a wasm job is added by the regeneration.
 set -euo pipefail
 cd "$(dirname "$0")/../../../.."
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
