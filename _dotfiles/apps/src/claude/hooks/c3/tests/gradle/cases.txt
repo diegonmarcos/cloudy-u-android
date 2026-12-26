@@ -1,0 +1,98 @@
+=== 0
+cat > ci.yml <<EOF
+      run: |
+        ./gradlew assembleDebug
+EOF
+=== 0
+cat <<-'END' >> .github/workflows/ci.yml
+	gradle build
+	./gradlew test
+	END
+git add -- ci.yml
+=== 0
+echo 'run: ./gradlew' >> ci.yml
+=== 0
+grep gradlew ci.yml
+=== 0
+git commit -m "ci: run ./gradlew in Actions; gradle build" -- ci.yml
+=== 0
+command -v gradle
+=== 0
+timeout 60 grep -rn gradle .
+=== 0
+sh -c "grep gradlew ci.yml"
+=== 0
+bash clean.sh
+=== 0
+./clean.sh
+=== 0
+python3 -c 'print("gradlew")'
+=== 2
+sh -c "./gradlew b"
+=== 2
+bash -c './gradlew b'
+=== 2
+bash -lc "cd app && gradle test"
+=== 2
+ls | xargs ./gradlew
+=== 2
+ls | xargs -n 1 gradle
+=== 2
+env X=1 ./gradlew b
+=== 2
+env -u X gradle b
+=== 2
+JAVA_HOME=/opt/jdk ./gradlew b
+=== 2
+bash ./gradlew b
+=== 2
+sh gradlew b
+=== 2
+timeout 60 ./gradlew b
+=== 2
+timeout -s KILL 10m gradle b
+=== 2
+sudo -u bob gradle b
+=== 2
+exec ./gradlew b
+=== 2
+nohup ./gradlew b &
+=== 2
+time ./gradlew b
+=== 2
+if true; then ./gradlew b; fi
+=== 2
+for i in 1; do gradle b; done
+=== 2
+if false; then :; else gradle b; fi
+=== 2
+flock /tmp/l ./gradlew b
+=== 2
+echo "$(gradle -q v)"
+=== 2
+bash <<EOF
+./gradlew b
+EOF
+=== 2
+cat <<'EOF' | sh
+gradle b
+EOF
+=== 2
+sh build-app.sh
+=== 2
+bash build-app.sh --release
+=== 2
+source build-app.sh
+=== 2
+. ./build-app.sh
+=== 2
+./build-app.sh
+=== 2
+bash wrapper.sh
+=== 2
+cd .. && sh gradle/build-app.sh
+=== 2
+cat > later.sh <<'EOF'
+./gradlew b
+EOF
+sh later.sh
