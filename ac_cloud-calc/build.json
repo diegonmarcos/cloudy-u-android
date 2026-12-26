@@ -5421,8 +5421,15 @@
     }
   },
   "web": {
-    "kind": "none",
-    "reason": "#2456: the hand-made web page is deleted (owner order); this app is listed in WebApps again when its wasm is generated from its own src/commonMain (web.shared)."
+    "_doc": "#2350 Cloud Calc's web build IS the app, in partial mode (#2351): compiled from the APK's own app/src/commonMain by the WASM-MANAGED job of ship-cloud-calc.yml, from the same commit as the APK. screens_on_web lists the pages of build.json::ui whose screens are in commonMain; the generated navigation lists every other one as \"on the APK only\" (cloud-android-web-parity-guard.py M1-M4, baseline 1_cicd/src/data/web-partial-baseline.json). No per-app web project.",
+    "kind": "wasm",
+    "shared": true,
+    "partial": true,
+    "screens_on_web": [],
+    "artifact": "Cloud-Calc.wasm.zip",
+    "gh_asset": "Cloud-Calc.wasm.zip",
+    "portal_slug": "cloud-calc",
+    "size_budget_mb": 20
   },
   "tests": {
     "_doc": "Read by 1_cicd/dist/scripts/cloud-android-test-engine.sh, which the ship workflow runs before it builds.",

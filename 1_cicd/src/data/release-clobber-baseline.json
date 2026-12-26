@@ -3,7 +3,6 @@
   "files": [
     "1_cicd/src/cicd/ship-cloud-drive-wasm.yml",
     "1_cicd/src/cicd/ship-cloud-superapp-wasm.yml",
-    "1_cicd/src/cicd/ship-cloud-vault-wasm.yml",
     "1_cicd/src/cicd/ship-cloud-wiki-wasm.yml",
     "1_cicd/src/scripts/cloud-chat-fork-engine.sh",
     "1_cicd/src/scripts/cloud-code-engine.sh",

@@ -164,6 +164,14 @@
       "1_cicd/src/data/version-floor.json",
       "1_cicd/src/scripts/cloud-android-web-root.py"
     ],
+    "ac_cloud-calc": [
+      "ab_cloud-libs-shared/web/**",
+      "aa_cloud-superapp/build.json",
+      "aa_cloud-superapp/data/linktree.json",
+      "1_cicd/src/cicd/_ship-wasm.yml",
+      "1_cicd/src/data/version-floor.json",
+      "1_cicd/src/scripts/cloud-android-web-root.py"
+    ],
     "ac_cloud-vault": [
       "ab_cloud-libs-shared/web/**",
       "ab_cloud-libs-shared/libs/platform/src/commonMain/**",
