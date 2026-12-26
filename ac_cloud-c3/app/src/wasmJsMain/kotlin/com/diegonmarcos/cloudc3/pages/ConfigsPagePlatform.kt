@@ -1,0 +1,10 @@
+package com.diegonmarcos.cloudc3.pages
+
+import androidx.compose.runtime.Composable
+import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsPageBody
+
+/** #2358 the fleet Configs pages of libs:ui-nav-bars for [AppRoot]: a seam, since the app's commonMain names that lib only through one. */
+@Composable
+fun platformConfigsPage(id: String, onAppConfigs: () -> Unit) {
+    FleetConfigsPageBody(id, onAppConfigs = onAppConfigs)
+}

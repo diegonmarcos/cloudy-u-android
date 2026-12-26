@@ -19,7 +19,8 @@ wasm render the real screens; until then the page is not claimed to be the app a
   U   build.json::web.unavailable names declared pages, a DeviceFeature or device seam, and a reason (the only difference the wasm may have)
   E1  the web block declares entry (the fully qualified AppRoot), gh_asset, portal_slug, size_budget_mb, and no dir (the web host is generated)
 #2351 partial mode (web.partial true + web.screens_on_web; G2 does not apply, the screens still in src/main are what is missing):
-  M1  screens_on_web is a list of distinct page ids of build.json::ui; it exists only with partial: true, on a shared wasm app
+  M1  screens_on_web is a list of distinct page ids of build.json::ui; it exists only with partial: true, on a shared wasm app (as does the
+      optional apk_link, a scheme:// template with {section} and {page}, which web.docs.apk_link "build.json::web.apk_link" bundles for the page)
   M2  every listed screen is in commonMain: app/src/commonMain marks it fleetPage("<id>") and, with any screen listed, defines web.entry
   M3  data/web-partial-baseline.json lists exactly the app's screens that are not on the web yet (the list only shrinks: a screen taken off the
       web, or a new page that is not in commonMain, is red), and no app that is not partial
@@ -156,6 +157,10 @@ def check_partial(root, app, cfg, bad):
     if not isinstance(on, list) or not all(isinstance(s, str) for s in on) or len(on) != len(set(on)):
         bad.append("M1 %s: web.partial needs web.screens_on_web, a list of distinct page ids (empty while no screen is in commonMain)" % app)
         return
+    if "apk_link" in web and not re.match(r"^[a-z][a-z0-9+.-]*://\S+$", str(web["apk_link"])):
+        bad.append("M1 %s: web.apk_link must be a link template, e.g. \"c3://{section}/{page}\", got %r" % (app, web["apk_link"]))
+    if "apk_link" in web and (web.get("docs") or {}).get("apk_link") != "build.json::web.apk_link":
+        bad.append("M1 %s: web.apk_link reaches the page as a document: declare web.docs.apk_link \"build.json::web.apk_link\" too, or no link is drawn" % app)
     declared = web_screens.screen_ids(cfg.get("ui") or {})
     common = "\n".join(no_comments(open(f, encoding="utf-8").read()) for f in kt(os.path.join(root, app, "app", "src", "commonMain")))
     for s in on:
@@ -188,8 +193,8 @@ def check_shared(root, app, bad):
     partial = web_screens.is_partial(web)
     if partial:
         check_partial(root, app, cfg, bad)
-    elif "screens_on_web" in web or "partial" in web:
-        bad.append("M1 %s: web.screens_on_web and web.partial exist only as partial: true with its list" % app)
+    elif "screens_on_web" in web or "partial" in web or "apk_link" in web:
+        bad.append("M1 %s: web.screens_on_web, web.partial and web.apk_link exist only as partial: true with its list" % app)
     for k in ("entry", "gh_asset", "portal_slug", "size_budget_mb"):
         if k == "entry" and partial and not web.get("screens_on_web"):
             continue

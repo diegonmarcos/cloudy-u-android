@@ -93,6 +93,10 @@ stage3; sed -i 's/{"id":"send","label":"Send"}/{"id":"send","label":"Send"},{"id
 stage3; B '["send","gen"]'; expect "M3 " "M3 a baseline still listing a migrated screen"
 stage3; rm "$T/1_cicd/src/data/web-partial-baseline.json"; expect "M3 " "M3 a partial app with no baseline"
 stage3; sed -i 's/"partial":true,"screens_on_web":\["gen"\],//' "$Q/build.json"; expect "M3 " "M3 a baseline entry for an app that is not partial"
+stage3; sed -i 's/"partial":true,/"partial":true,"apk_link":"c3:\/\/{section}\/{page}","docs":{"apk_link":"build.json::web.apk_link"},/' "$Q/build.json"; python3 "$GUARD" "$T" >/dev/null && ok "a partial app with a link into the APK passes" || bad "apk_link is red"
+stage3; sed -i 's/"partial":true,/"partial":true,"apk_link":"nowhere","docs":{"apk_link":"build.json::web.apk_link"},/' "$Q/build.json"; expect "M1 " "M1 apk_link that is no link template"
+stage3; sed -i 's/"partial":true,/"partial":true,"apk_link":"c3:\/\/{page}",/' "$Q/build.json"; expect "or no link is drawn" "M1 apk_link that is not bundled for the page (the link is missing)"
+stage3; sed -i 's/"shared":true,"entry"/"shared":true,"apk_link":"c3:\/\/x","entry"/' "$S/build.json"; expect "M1 " "M1 apk_link on an app that is not partial"
 stage3; mkdir -p "$Q/web"; expect "M4 " "M4 a partial app with a hand-made web project"
 
 [ "$F" -eq 0 ] && { echo "all ok"; exit 0; } || exit 1

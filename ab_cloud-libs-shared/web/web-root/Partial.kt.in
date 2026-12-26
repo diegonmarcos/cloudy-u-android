@@ -80,7 +80,15 @@ internal fun PartialApp(start: String?, screen: @Composable (String) -> Unit) {
                     screen(current)
                 } else {
                     Box(Modifier.fillMaxSize().testTag("web_apk_only"), contentAlignment = Alignment.Center) {
-                        Text("${section.pages.first { it.id == current }.label}: $ON_APK_ONLY")
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("${section.pages.first { it.id == current }.label}: $ON_APK_ONLY")
+                            // build.json::web.apk_link, bundled as the document web.docs.apk_link: a link into the app at this page
+                            com.diegonmarcos.fleet.platform.LocalAppPlatform.current.docs.document("apk_link")?.let { template ->
+                                val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
+                                val link = template.replace("{section}", section.id).replace("{page}", current)
+                                TextButton(onClick = { uriHandler.openUri(link) }, modifier = Modifier.testTag("web_apk_link")) { Text("open in the app") }
+                            }
+                        }
                     }
                 }
             }

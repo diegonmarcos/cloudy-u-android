@@ -168,7 +168,12 @@ APK_ONLY_TAG = "web_apk_only"   # ab_cloud-libs-shared/web/web-root/Partial.kt.i
 APK_ONLY_TEST = """private fun apkOnly(id: String) = runSkikoComposeUiTest(size = Size(@WIDTH_PX@f, @HEIGHT_PX@f), density = Density(@DENSITY@f)) {
     installHost()
     val font = Base64.decode(get("fallback-font.b64"))
-    setContent { FleetFonts({ font }) { Box(Modifier.fillMaxSize()) { com.diegonmarcos.fleet.webroot.PartialApp(id) { } } } }
+    val platform = ParityFixture.parse(get("fixture")).platform()
+    setContent {
+        CompositionLocalProvider(LocalAppPlatform provides platform) {
+            FleetFonts({ font }) { Box(Modifier.fillMaxSize()) { com.diegonmarcos.fleet.webroot.PartialApp(id) { } } }
+        }
+    }
     var dump = ""
     var tries = 0
     while ("web_nav_" !in dump) {   // the fonts gate opens, then the navigation draws; compare() judges what it drew
@@ -410,6 +415,8 @@ def compare(root, app, adir, wdir, report):
         sw = read(os.path.join(wdir, p + ".sem"))
         if sw is None or not apk_only_state(sw, names.get(p, p)):
             bad.append("G1 %s/%s: a page not on the web, and the browser run shows no \"on the APK only\" state for it: it vanished from the page" % (app, p))
+        elif web.get("apk_link") and "tag=web_apk_link" not in sw:
+            bad.append("G1 %s/%s: web.apk_link is declared, and the \"on the APK only\" state draws no link" % (app, p))
         rows.append({"page": p, "declared": "on the APK only"})
     for p in pages:
         row = {"page": p}

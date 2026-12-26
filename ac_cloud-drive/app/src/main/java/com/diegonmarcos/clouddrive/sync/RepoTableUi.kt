@@ -59,7 +59,7 @@ internal fun RepoTableHeader(column: RepoColumn, ascending: Boolean, scroll: Scr
 @Composable
 internal fun RepoStatusCell(icons: RepoStatus.Icons, name: String, onOpen: () -> Unit, caption: String = "") {
     val decl = Declarations.sync.git.status.icons
-    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val labels = com.diegonmarcos.clouddrive.ui.platformDriveLabels()
     com.diegonmarcos.cloudlib.gitui.RepoStatusCell(onOpen, caption, dots = {
         @Composable
         fun light(l: StatusLight.State, what: String, word: String) {
@@ -69,7 +69,7 @@ internal fun RepoStatusCell(icons: RepoStatus.Icons, name: String, onOpen: () ->
                 StatusLight.State.UNVERIFIABLE -> "\u25CC" to null
                 StatusLight.State.UNKNOWN -> "\u00B7" to null
             }
-            val description = StatusLight.description(ctx, "$name $what ${word.lowercase()}", l)
+            val description = labels.describe("$name $what ${word.lowercase()}", l)
             KitStoreDot(glyph, ink ?: androidx.compose.material3.LocalContentColor.current.copy(alpha = 0.6f),
                 Modifier.testTag(DriveTags.STATUS_LIGHT).semantics { contentDescription = description }, endPad = KitStoreRow.tight)
         }

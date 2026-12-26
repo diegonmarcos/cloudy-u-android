@@ -19,13 +19,14 @@
   "explicit_inputs": {
     "aa_cloud-superapp": ["ab_cloud-libs-shared/build.json"],
     "ab_cloud-libs-shared/keyboard-engines": ["ab_cloud-keyboard-libs/**"],
-    "ac_cloud-c3/web": [
+    "ac_cloud-c3": [
       "ab_cloud-libs-shared/web/**",
+      "ab_cloud-libs-shared/libs/platform/src/commonMain/**",
+      "ab_cloud-libs-shared/libs/platform/src/wasmJsMain/**",
       "ab_cloud-libs-shared/libs/ui-kit/src/commonMain/**",
-      "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/**",
-      "ac_cloud-c3/test/test-c3-web.sh",
-      "1_cicd/src/cicd/ship-cloud-c3-wasm.yml",
-      "1_cicd/src/templates/ship-wasm.yml.in"
+      "1_cicd/src/cicd/_ship-wasm.yml",
+      "1_cicd/src/data/version-floor.json",
+      "1_cicd/src/scripts/cloud-android-web-root.py"
     ],
     "ac_cloud-search": [
       "ab_cloud-libs-shared/web/**",
