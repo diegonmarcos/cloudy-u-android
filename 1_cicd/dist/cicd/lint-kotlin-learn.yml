@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       workflows:
-        description: "Comma-separated ship workflow files, e.g. ship-cloud-news-wasm.yml,ship-cloud-store-wasm.yml"
+        description: "Comma-separated ship workflow files, e.g. ship-cloud-news.yml,ship-cloud-store.yml"
         required: true
 
 permissions:
