@@ -1,6 +1,8 @@
 package com.diegonmarcos.hardtechcad
 
 import kotlin.math.abs
+import kotlin.math.floor
+import kotlin.math.pow
 
 /**
  * #1658 what the viewer does with the two real measurements of a shown model: the share of the WebGL framebuffer the page painted (its own
@@ -58,19 +60,19 @@ object ViewerHealth {
      * Returns the page calls to run, in order; an empty list for a move that changes nothing.
      */
     fun gesture(pointers: Int, dx: Float, dy: Float, zoom: Float): List<String> {
-        val f = { v: Float -> "%.2f".format(java.util.Locale.ROOT, v) }
+        val f = { v: Float -> fixed(v.toDouble(), 2) }
         if (pointers <= 0) return emptyList()
         if (pointers == 1) return if (dx == 0f && dy == 0f) emptyList() else listOf("window.cadOrbit&&window.cadOrbit(${f(dx)},${f(dy)})")
         return buildList {
             if (dx != 0f || dy != 0f) add("window.cadPan&&window.cadPan(${f(dx)},${f(dy)})")
-            if (zoom > 0f && zoom != 1f && zoom.isFinite()) add("window.cadZoom&&window.cadZoom(${"%.4f".format(java.util.Locale.ROOT, zoom)})")
+            if (zoom > 0f && zoom != 1f && zoom.isFinite()) add("window.cadZoom&&window.cadZoom(${fixed(zoom.toDouble(), 4)})")
         }
     }
 
     /** #1664 how often the app pulls the page's frame in the 'host' presentation: fast while a gesture moves the model, slow when it is still. */
     fun pullDelayMs(msSinceGesture: Long): Long = if (msSinceGesture in 0 until 1200) 40L else 200L
 
-    private fun pct(v: Double): String = if (v < 0) "not measured" else "%.1f%%".format(java.util.Locale.ROOT, v)
+    private fun pct(v: Double): String = if (v < 0) "not measured" else fixed(v, 1) + "%"
 
     /** The one-line state under the viewer: what was rendered, how it is presented and what the screen really shows, or where it stopped. */
     fun line(state: String, stage: String, present: Present, triangles: Long, w: Int, h: Int, paintedPct: Double, screenPct: Double, gl: String, error: String = ""): String = when (state) {
@@ -86,4 +88,12 @@ object ViewerHealth {
         "store-only" -> "No render: this format is store-only"
         else -> "Loading" + (if (stage.isNotBlank()) ": $stage" else "…")
     }
+}
+
+/** `String.format(Locale.US/ROOT, "%.[places]f", v)` (HALF_UP) without java, so the shared source compiles everywhere. */
+private fun fixed(v: Double, places: Int): String {
+    if (!v.isFinite()) return v.toString()
+    val scale = 10.0.pow(places)
+    val digits = floor(abs(v) * scale + 0.5).toLong().toString().padStart(places + 1, '0')
+    return (if (v < 0) "-" else "") + digits.dropLast(places) + "." + digits.takeLast(places)
 }

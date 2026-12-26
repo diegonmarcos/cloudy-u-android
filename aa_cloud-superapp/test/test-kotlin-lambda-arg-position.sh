@@ -150,6 +150,7 @@ def scan(roots):
             files += [os.path.join(dirpath, f) for f in filenames if f.endswith('.kt')]
 
     cache, traps, private_traps = {}, {}, {}
+    own = {}     # path -> names this file declares with a lambda LAST: an unqualified call there binds to its own function
     for path in files:
         try: src = open(path, encoding='utf-8', errors='replace').read()
         except OSError: continue
@@ -167,6 +168,8 @@ def scan(roots):
             else:
                 continue
             params = split_top(code[m.end():i])
+            if params and is_functional(params[-1]):
+                own.setdefault(path, set()).add(name)
             if len(params) < 2 or is_functional(params[-1]):
                 continue                          # the lambda lands where meant
             if any(is_functional(p) for p in params[:-1]):
@@ -205,6 +208,8 @@ def scan(roots):
             if not m: continue
             name = m.group(1)
             if 'fun ' + name in line: continue    # the declaration itself
+            # a local or member fun of this file shadows a same-named one elsewhere; a qualified call (x.name) does not
+            if not line[:m.start()].endswith('.') and name in own.get(path, ()): continue
             hits.append((path, lineno, name, traps[name], stripped))
     return traps, hits
 
@@ -283,6 +288,31 @@ if grep -q '|rewrite|' <<<"$(python3 "$SCANNER" dir "$FIXTURE" 2>/dev/null)"; th
     echo "ok     self-check: the scanner still catches the shape it was written for"
 else
     echo "FAIL   self-check: the scanner no longer catches its own fixture"
+    fail=1
+fi
+
+# The false match of Cloud Notes' VaultPlugin (a local `add` with a lambda last, matched by name to a lib's `add`), and
+# the real catch that must survive beside it: a QUALIFIED call in the same file still reaches the other declaration.
+mkdir "$FIXTURE/shadow"
+cat > "$FIXTURE/shadow/Lib.kt" <<'KT'
+object Routes {
+    fun add(launcher: () -> Unit, route: Route) {}
+}
+KT
+cat > "$FIXTURE/shadow/Plugin.kt" <<'KT'
+class Plugin {
+    fun list() {
+        fun add(id: String, body: () -> String) {}
+        add("x") { "y" }
+        Routes.add("q") { report() }
+    }
+}
+KT
+shadow=$(python3 "$SCANNER" dir "$FIXTURE/shadow" 2>/dev/null)
+if ! grep -q 'add("x")' <<<"$shadow" && grep -q 'Routes.add("q")' <<<"$shadow"; then
+    echo "ok     self-check: a file's own lambda fun shadows the name, a qualified call is still caught"
+else
+    echo "FAIL   self-check: shadowing is wrong: $shadow"
     fail=1
 fi
 

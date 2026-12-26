@@ -40,7 +40,7 @@ class DeploysModelTest {
         """{"host":"oci-apps","read":true,"host_disk_used_bytes":10000000000,"host_disk_total_bytes":23200000000,"host_mem_used_bytes":1,"host_mem_total_bytes":2,
         "os":{"os_release":"Ubuntu 24.04","uname":"Linux 6.8 aarch64","hm_generation":42,"hm_activated_at":${nowS - 7200}},"host_uptime_s":90000,
         "hm":{"flake":"b_infra/nixhm-sudo-oci-apps","image":"ghcr.io/diegonmarcos/nixhm-sudo-oci-apps","deployed_sha":"${"1".repeat(40)}","run_number":90,"run_at":${nowS - 7200},"latest_sha":"${"2".repeat(40)}","behind_commits":1,"behind_since":${nowS - 3600}},
-        "images":["ghcr.io/diegonmarcos/zap:latest"],
+        "images":["ghcr.io/diegonmarcos/zap:latest"],"tf":{"provider":"oci","image":null,"applied_at":${nowS - 7200},"url":"u"},
         "items":[$alpha,${box("beta", "exited", "Exited (0) 42 minutes ago")},${box("zap", "declared, not present", "")},${box("gone", "declared, not present", "")},${box("held-one", "declared, not present", "")},
         {"name":"old-runner","declared":false,"state":"running","status":"Up 6 days","image":"runner:1"}]}"""
 
@@ -137,13 +137,39 @@ class DeploysModelTest {
             assertTrue("$heads", "VM" in heads && "oci-apps" in heads && "Idle on disk" in heads)
         }
         val declared = DeploysModel.items(Page.DECLARED, i)
-        assertEquals("A1.Flex", declared.named("Terraform \u00B7 oci-apps").text("image"))
+        assertEquals("not declared \u00B7 A1.Flex", declared.named("Terraform \u00B7 oci-apps").text("image"))
+        assertEquals("2 h \u00B7 apply", declared.named("Terraform \u00B7 oci-apps").text("deploy"))
+        // mutant: a declared image is named
+        val imaged = input(installed().replace("\"image\":null,\"applied_at\"", "\"image\":\"projects/x/global/images/family/fedora-42\",\"applied_at\""))
+        assertEquals("fedora-42 \u00B7 A1.Flex", DeploysModel.items(Page.DECLARED, imaged).named("Terraform \u00B7 oci-apps").text("image"))
         assertEquals("2 h \u00B7 90", declared.named("Flakes \u00B7 oci-apps").text("deploy"))
         val live = DeploysModel.items(Page.DEPLOYED, i)
         assertEquals("Ubuntu 24.04 \u00B7 Linux 6.8 aarch64", live.named("Terraform \u00B7 oci-apps").text("state"))
         assertEquals("gen 42 \u00B7 1111111", live.named("Flakes \u00B7 oci-apps").text("state"))
         assertEquals("OUTDATED \u00B7 1 h \u00B7 2222222", live.named("Flakes \u00B7 oci-apps").text("uptodate"))
         assertEquals("matches", live.named("Terraform \u00B7 oci-apps").text("drift"))
+    }
+
+    @Test
+    fun `Per Category nests four levels, a missing one reads unassigned and no container is dropped`() {
+        val i = input().let { it.copy(catalog = it.catalog.copy(entries = it.catalog.entries + entry("loose", category = "Inboxes"))) }
+        val items = DeploysModel.items(Page.DECLARED, i).filter { it.kind == DeploysModel.Kind.CONTAINER }
+        assertEquals(i.catalog.entries.size, items.size)
+        assertEquals(listOf("Cloudy-C3", "Infra Apps", "Ops", "Observability"), items.named("alpha").path)
+        assertEquals(listOf("Cloudy-C3", "Infra Apps", "Inboxes", "(unassigned)"), items.named("loose").path)
+        val heads = DeploysModel.lines(items, "category") { "" }.filterIsInstance<DeploysModel.Line2.Head>()
+        assertEquals(listOf(0, 1, 2, 3, 2, 3), heads.map { it.level })
+        assertEquals(items.size.toString(), heads.first().note.substringBefore(' '))
+        // mutants: no group gives (unassigned) at Cat1, and a declared group of the Projects page replaces the document's
+        assertEquals("(unassigned)", DeploysModel.items(Page.DECLARED, i.copy(groupOf = { "" })).named("alpha").path[1])
+        assertEquals("Terminal", DeploysModel.items(Page.DECLARED, i.copy(groupOf = { "Terminal" })).named("alpha").path[1])
+    }
+
+    @Test
+    fun `waker state and last request come from the installed answer`() {
+        val body = installed(box("alpha", "running", "Up 3 hours", ""","waker_state":"running","last_request_at":$nowS"""))
+        assertEquals(mapOf("alpha" to DeploysModel.Waker("running", nowS)), DeploysModel.wakers(body))
+        assertTrue(DeploysModel.wakers(installed()).isEmpty())
     }
 
     @Test

@@ -23,7 +23,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.colorResource
 import com.diegonmarcos.superapp.themebg.themeBackground
@@ -41,9 +40,6 @@ import com.diegonmarcos.superapp.uikit.KitFragmentHostState
 import com.diegonmarcos.superapp.uikit.KitPalette
 import com.diegonmarcos.superapp.updater.UpdateProgress
 import com.diegonmarcos.superapp.updater.Updater
-
-/** Resolves a tile/link target the way [MainActivity.onTarget] does; provided by the shell to every page. */
-val LocalMeTarget = staticCompositionLocalOf<(String) -> Unit> { {} }
 
 /**
  * Single-activity shell: a top bar with the Profile and Configs entries, a

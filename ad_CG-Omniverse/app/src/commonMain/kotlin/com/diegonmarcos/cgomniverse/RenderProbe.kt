@@ -138,7 +138,7 @@ object RenderProbe {
     /** The pixels the screen really shows in the world's area: how many colours, and the one that dominates. */
     data class Screen(val colours: Int, val dominant: Int, val share: Float) {
         val flat: Boolean get() = share >= FLAT_SHARE
-        fun hex(): String = "#%06x".format(dominant and 0xFFFFFF)
+        fun hex(): String = "#" + (dominant and 0xFFFFFF).toString(16).padStart(6, '0')
         fun text(): String = if (flat) "one flat colour ${hex()} (${(share * 100).toInt()}% of the sample)" else "$colours colours"
     }
 

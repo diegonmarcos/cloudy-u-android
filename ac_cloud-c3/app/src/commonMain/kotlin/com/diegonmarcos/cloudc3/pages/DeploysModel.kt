@@ -36,6 +36,8 @@ object DeploysModel {
     )
     fun columns(page: Page) = if (page == Page.DECLARED) DECLARED_COLS else DEPLOYED_COLS
 
+    const val UNASSIGNED = "(unassigned)"
+    const val NOT_DECLARED_OS = "not declared"
     const val NOT_DEPLOYED = "NOT DEPLOYED"
     const val NOT_DECLARED = "DRIFT: not declared"
     const val MATCHES = "matches"
@@ -77,11 +79,13 @@ object DeploysModel {
         /** The project the VM rows sit under. */
         val infraProject: String,
         val now: Long,
+        /** The group the Projects page draws a container in (Cat1). */
+        val groupOf: (ContainersModel.Entry) -> String = { it.group },
     )
 
     data class Item(
         val key: String, val name: String, val kind: Kind, val host: String, val runClass: String,
-        /** Project, Cat1, Cat2, Cat3: the Per Category path ("" levels are left out). */
+        /** Project, Cat1, Cat2, Cat3: the Per Category path (a container's missing level reads [UNASSIGNED]). */
         val path: List<String>,
         val cells: Map<String, Cell>, val flags: Set<String>, val tone: Tone, val detail: StoresBoard.Row, val search: String,
     ) {
@@ -124,9 +128,9 @@ object DeploysModel {
     private fun short(sha: String) = sha.take(7)
 
     /** Category "Ops-Observability" -> Cat2 "Ops", Cat3 "Observability". */
-    private fun cats(group: String, category: String): List<String> {
-        val at = category.indexOf('-')
-        return listOf(group, if (at > 0 && !category.startsWith("Net-Routing")) category.take(at) else category, if (at > 0 && !category.startsWith("Net-Routing")) category.substring(at + 1) else "")
+    private fun cats(project: String, group: String, category: String): List<String> {
+        val at = if (category.startsWith("Net-Routing")) -1 else category.indexOf('-')
+        return listOf(project, group, if (at > 0) category.take(at) else category, if (at > 0) category.substring(at + 1) else "").map { it.ifBlank { UNASSIGNED } }
     }
 
     private fun path(vararg p: String) = p.filter { it.isNotBlank() }
@@ -252,7 +256,7 @@ object DeploysModel {
                 )
                 val history = eventsOf(label, setOf(svc, e.name))
                 item(
-                    "svc:$hid:${e.name}", e.name, Kind.CONTAINER, label, cls, path(i.projectOf(e), *cats(e.group, e.category).toTypedArray()), cells, flags, facts,
+                    "svc:$hid:${e.name}", e.name, Kind.CONTAINER, label, cls, cats(i.projectOf(e), i.groupOf(e), e.category), cells, flags, facts,
                     listOf(Section("Deploy history", history.ifEmpty { listOf(Line(Tone.NONE, na("no deploy of this service in the deploy log or the host history"))) })),
                     url = if (e.folder.isBlank()) "" else "https://github.com/${StoresBoard.OWNER}/cloudy-u-containers/blob/main/${e.folder}/build.json",
                     meta = mapOf("hostId" to hid, "hostLabel" to label, "hostKind" to StoresPipeline.HostKind.VM.name, "item" to svc, "kind" to "container", "container" to e.name),
@@ -290,20 +294,24 @@ object DeploysModel {
             val why = i.errors[h.id] ?: inst?.error?.takeIf { it.isNotBlank() } ?: "host not read"
             val vm = i.vms.firstOrNull { it.alias in h.ids || it.id in h.ids }
             val os = inst?.os
+            val tfd = inst?.tf
             val hm = inst?.hm
             val vmPath = path(i.infraProject, "Infra Apps", "VM")
             val meta = mapOf("hostId" to h.id, "hostLabel" to h.label)
             val noOs = na(if (read) "the API did not report it" else why)
 
+            // the image family / name, not its whole resource path
+            val declaredOs = tfd?.let { it.image.substringAfterLast('/').ifBlank { NOT_DECLARED_OS } } ?: noOs
+            val applied = tfd?.appliedAt?.let { "${age(nowS, it)} \u00B7 apply" } ?: tfd?.let { it.note.takeIf { n -> n.startsWith("last apply not read") }?.let(::na) ?: NOT_DECLARED_OS } ?: noOs
             val tf = linkedMapOf("class" to Cell("VM"), "host" to Cell(h.label))
             val tfFlags = mutableSetOf("vm")
             val archDrift = vm?.arch != null && os != null && os.uname.isNotBlank() && !os.uname.endsWith(vm.arch) && !(vm.arch == "arm64" && os.uname.endsWith("aarch64"))
             if (page == Page.DECLARED) {
                 tf["ram"] = Cell(vm?.ramGb?.let { "${it}G" } ?: na("no VM declaration"))
-                tf["image"] = Cell(vm?.size ?: na("no shape declared"))
+                tf["image"] = Cell(declaredOs + (vm?.size?.let { " \u00B7 $it" } ?: ""))
                 tf["data"] = Cell(vm?.diskGb?.takeIf { it > 0 }?.let { "${it}G" } ?: na("no disk size declared"))
                 tf["idle"] = Cell("\u2014")
-                tf["deploy"] = Cell(na("no per-VM terraform apply is recorded"))
+                tf["deploy"] = Cell(applied)
                 tf["deployed"] = if (read) Cell("deployed", Tone.OK) else Cell(na(why))
             } else {
                 tf["state"] = if (os != null && os.release.isNotBlank()) Cell("${os.release} \u00B7 ${os.uname}", Tone.OK) else Cell(noOs)
@@ -319,9 +327,10 @@ object DeploysModel {
                 listOf(
                     Fact("Provider", vm?.provider ?: na("no VM declaration")), Fact("Region", vm?.region ?: "-"), Fact("Shape", vm?.size ?: "-"),
                     Fact("vCPU", vm?.cpu?.toString() ?: "-"), Fact("RAM", vm?.ramGb?.let { "$it GB" } ?: "-"), Fact("Disk", vm?.diskGb?.takeIf { it > 0 }?.let { "$it GB" } ?: "-"), Fact("Arch", vm?.arch ?: "-"),
+                    Fact("Declared OS image", tfd?.image?.ifBlank { NOT_DECLARED_OS } ?: noOs), Fact("Last Terraform apply", tfd?.appliedAt?.let { StoresBoard.dateTime(it) } ?: applied),
                     Fact("OS release", os?.release?.ifBlank { null } ?: noOs), Fact("Kernel", os?.uname?.ifBlank { null } ?: noOs),
                 ),
-                meta = meta, extraSearch = vm?.desc.orEmpty(),
+                url = tfd?.url.orEmpty(), meta = meta, extraSearch = vm?.desc.orEmpty(),
             )
 
             val fl = linkedMapOf("class" to Cell("VM"), "host" to Cell(h.label))
@@ -477,7 +486,7 @@ object DeploysModel {
             .flatMap { (label, of) -> listOf(Line2.Head(level, "$prefix/$label", label, counts(of))) + byCategory(of, level + 1, "$prefix/$label") }
     }
 
-    private fun rank(label: String) = when (label) { "Not declared" -> 0; "Phone apps" -> 2; "Deploy events" -> 3; else -> 1 }
+    private fun rank(label: String) = when (label) { "Not declared" -> 0; UNASSIGNED -> 2; "Phone apps" -> 3; "Deploy events" -> 4; else -> 1 }
 
     /** Per Host: VM (free disk, RAM) > class. */
     private fun byHost(items: List<Item>, note: (String) -> String): List<Line2> = items.groupBy { it.host }.flatMap { (host, of) ->

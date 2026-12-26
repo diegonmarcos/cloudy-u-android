@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -20,12 +21,16 @@ import com.diegonmarcos.superapp.launcher.InboxesDashView
 import com.diegonmarcos.superapp.launcher.NotifRow
 import com.diegonmarcos.superapp.launcher.NtfyResult
 import com.diegonmarcos.superapp.ui.KitPageHarness
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -46,7 +51,7 @@ import java.io.File
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class, qualifiers = "w412dp-h3600dp-xhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-class InboxesReport2093Test : KitPageHarness() {
+class InboxesReport2093Test : KitPageHarness(StandardTestDispatcher()) {
     private val real = Boards.source
     private val realPoller = AggregatorModel.ntfyPoller
     private val opened = mutableListOf<String>()
@@ -147,6 +152,14 @@ class InboxesReport2093Test : KitPageHarness() {
         assertTrue(shadeViolations(body.replace("unread/report", "unread/report") + "mailWindow(200)").isNotEmpty())
         assertTrue(body.contains("\"unread/report\""))
         render()  // the fake source throws if the board reads the shade or a window
+    }
+
+    /** The board reads on IO; what follows the read must be back on this thread, or it composes beside the test's own measure pass. */
+    @Test fun `an IO read resumes the composition on the test thread`() {
+        var resumed: Thread? = null
+        showKit { LaunchedEffect(Unit) { withContext(Dispatchers.IO) { Thread.sleep(50) }; resumed = Thread.currentThread() } }
+        compose.waitUntil(10_000) { resumed != null }
+        assertSame(Thread.currentThread(), resumed)
     }
 
     // ── H4 ──

@@ -17,7 +17,7 @@ def rd(p):
 HOME = "main/java/com/diegonmarcos/cloudwebserver/ui/HomePage.kt"
 STATUS = "main/java/com/diegonmarcos/cloudwebserver/ui/StatusPage.kt"
 CONFIGS = "main/java/com/diegonmarcos/cloudwebserver/ui/ConfigsPages.kt"
-DENSE = "main/java/com/diegonmarcos/cloudwebserver/ui/Dense.kt"
+DENSE = "main/java/com/diegonmarcos/cloudwebserver/commonMain/ui/Dense.kt"
 MODEL = "owner/java/com/diegonmarcos/cloudwebserver/owner/AdbHomeStatus.kt"
 SIDE = "owner/java/com/diegonmarcos/cloudwebserver/owner/AdbOwnerSide.kt"
 DORM = "dormant/java/com/diegonmarcos/cloudwebserver/owner/AdbOwnerSide.kt"
