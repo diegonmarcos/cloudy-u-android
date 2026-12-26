@@ -124,6 +124,7 @@
     "com.diegonmarcos.cloudwiki": 38246,
     "com.diegonmarcos.cloudcanvas": 38247,
     "com.diegonmarcos.cloudlib.accountui": 38090,
-    "com.diegonmarcos.cloudlib.jsoncanvas": 38248
+    "com.diegonmarcos.cloudlib.jsoncanvas": 38248,
+    "com.diegonmarcos.cloudlib.terminalcore": 38249
   }
 }

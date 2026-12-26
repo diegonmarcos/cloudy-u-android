@@ -1,16 +1,7 @@
 package com.diegonmarcos.clouddrive.ui
 
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.LocalMinimumInteractiveComponentSize
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Typography
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.res.colorResource
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.isSpecified
 import com.diegonmarcos.clouddrive.R
 
 /**
@@ -40,29 +31,6 @@ import com.diegonmarcos.clouddrive.R
  * multiplied ONCE by DriveMetrics.textScale, so `MaterialTheme.typography.*` is already
  * dense everywhere and re-tuning the app's type is one number in DriveMetrics.
  */
-/**
- * One style, scaled, with NO fixed line or tracking: Material's roles carry a fixed lineHeight (bodyLarge 24.sp) and
- * letterSpacing that a dense Text inherits, so a small row grows ~2.5x. The font's own line height leaves leading
- * proportional to the glyph (what a View TextView did).
- */
-private fun TextStyle.dense(scale: Float = DriveMetrics.textScale) = copy(
-    fontSize = if (fontSize.isSpecified) fontSize * scale else fontSize,
-    lineHeight = TextUnit.Unspecified,
-    letterSpacing = TextUnit.Unspecified,
-    lineHeightStyle = null,
-)
-
-/** The whole Material scale at DriveMetrics.textScale — the app's ONE type declaration. */
-internal fun denseTypography(): Typography = Typography().denseScale()
-
-private fun Typography.denseScale(): Typography = copy(
-    displayLarge = displayLarge.dense(), displayMedium = displayMedium.dense(), displaySmall = displaySmall.dense(),
-    headlineLarge = headlineLarge.dense(), headlineMedium = headlineMedium.dense(), headlineSmall = headlineSmall.dense(),
-    titleLarge = titleLarge.dense(), titleMedium = titleMedium.dense(), titleSmall = titleSmall.dense(),
-    bodyLarge = bodyLarge.dense(), bodyMedium = bodyMedium.dense(), bodySmall = bodySmall.dense(),
-    labelLarge = labelLarge.dense(), labelMedium = labelMedium.dense(), labelSmall = labelSmall.dense(),
-)
-
 @Composable
 fun DriveTheme(content: @Composable () -> Unit) {
     val background = colorResource(R.color.drive_background)
@@ -75,41 +43,5 @@ fun DriveTheme(content: @Composable () -> Unit) {
     val textSecondary = colorResource(R.color.drive_text_secondary)
     val outline = colorResource(R.color.drive_outline)
     val off = colorResource(R.color.status_light_off)
-    val scheme = darkColorScheme(
-        primary = accent,
-        onPrimary = onAccent,
-        primaryContainer = raised,
-        onPrimaryContainer = accentOnCard,
-        secondary = accentOnCard,
-        onSecondary = onAccent,
-        secondaryContainer = raised,
-        onSecondaryContainer = text,
-        tertiary = accentOnCard,
-        background = background,
-        onBackground = text,
-        surface = surface,
-        onSurface = text,
-        surfaceVariant = raised,
-        onSurfaceVariant = textSecondary,
-        surfaceContainer = surface,
-        surfaceContainerHigh = raised,
-        surfaceContainerHighest = raised,
-        surfaceContainerLow = surface,
-        surfaceContainerLowest = background,
-        inverseSurface = accent,
-        inverseOnSurface = onAccent,
-        outline = outline,
-        outlineVariant = outline,
-        error = off,
-        onError = onAccent,
-        errorContainer = raised,
-        onErrorContainer = off,
-    )
-    MaterialTheme(colorScheme = scheme, typography = denseTypography()) {
-        CompositionLocalProvider(
-            LocalContentColor provides text,
-            LocalMinimumInteractiveComponentSize provides DriveMetrics.tap,
-            content = content,
-        )
-    }
+    DriveThemeFrame(DriveColors(background = background, surface = surface, raised = raised, accent = accent, accentOnCard = accentOnCard, onAccent = onAccent, text = text, textSecondary = textSecondary, outline = outline, off = off), content)
 }

@@ -43,4 +43,29 @@ class WebAppsModelTest {
         assertEquals("ccc", app.getJSONObject("published").getString("commit"))
         assertEquals(WebAppsModel.NOT_CACHED, app.getString("state"))
     }
+
+    /** #2454 an opened app reports its bytes only when the measurement reads the profile the app ran in. */
+    @Test fun `the measurement reads the profile the web app is shown in`() {
+        val app = WebAppPolicy.APPS_BASE + "cloud-calc/"
+        assertEquals(WebAppPolicy.profileFor(app), WebAppsRuntime.PROFILE)
+        assertEquals(WebAppPolicy.profileFor(WebAppPolicy.LISTING_BASE + "cloud/webapps/?embed=1"), WebAppsRuntime.PROFILE)
+        assertEquals(null, WebAppPolicy.profileFor("https://example.org/"))
+        val calc = WebAppsModel.status(fixture("webapps-raw-fixture.json"), null, 5L).getJSONArray("apps")
+            .let { a -> (0 until a.length()).map { a.getJSONObject(it) }.first { it.getString("id") == "cloud-calc" } }
+        assertEquals(1050L, calc.getLong("total_bytes"))
+    }
+
+    @Test fun `loading a web app page starts a measurement, another page does not`() {
+        val ctx = org.robolectric.RuntimeEnvironment.getApplication()
+        val before = WebAppsRuntime.busy
+        WebAppsRuntime.pageLoaded(ctx, WebAppPolicy.LISTING_BASE + "cloud/webapps/")
+        assertEquals(before, WebAppsRuntime.busy)
+        WebAppsRuntime.pageLoaded(ctx, WebAppPolicy.APPS_BASE + "cloud-calc/")
+        assertEquals("measure *", WebAppsRuntime.busy)
+    }
+
+    @Test fun `an unreadable value reaches the Store with its reason`() {
+        val raw = JSONObject("""{"apps":[{"id":"cloud-wiki","manifest":null,"caches":[],"data":0,"cache_error":"SecurityError"}]}""")
+        assertEquals("SecurityError", WebAppsModel.status(raw, null, 1L).getJSONArray("apps").getJSONObject(0).getString("cache_error"))
+    }
 }

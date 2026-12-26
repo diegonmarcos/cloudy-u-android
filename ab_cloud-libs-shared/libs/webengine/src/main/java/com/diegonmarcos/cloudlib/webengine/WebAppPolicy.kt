@@ -16,6 +16,9 @@ object WebAppPolicy {
 
     enum class Route { HOST, CLOUD_BROWSER }
 
+    /** The ONE profile rule: the view that shows a web app and the view that measures it ([WebAppsRuntime.PROFILE]) must agree. */
+    fun profileFor(url: String?): String? = NamedProfiles.WEBAPPS.takeIf { isWebApp(url) }
+
     fun isWebApp(url: String?): Boolean = url != null && (url.startsWith(APPS_BASE) || url.startsWith(LISTING_BASE))
 
     fun slugOf(url: String): String? =

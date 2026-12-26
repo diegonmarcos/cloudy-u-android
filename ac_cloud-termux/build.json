@@ -69,6 +69,7 @@
       "type": "library",
       "dir": "../ab_cloud-libs-shared/libs/core"
     },
+    "libs:terminal-core": {"_doc": "#2357 the terminal emulator's pure Kotlin (commonMain), linked by terminal-emulator.", "dir": "../ab_cloud-libs-shared/libs/terminal-core", "type": "library"},
     "libs:devtools": {
       "_doc_dir": "Pulled in by core's `api project(':libs:devtools')` (FleetTokenProvider, FleetMemberReceiver, MESH_MEMBER <queries>, the debug API); not linked directly.",
       "type": "library",

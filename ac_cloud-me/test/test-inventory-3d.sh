@@ -61,7 +61,7 @@ for coll, names in PHYS.items():
         s = next((r for r in led.get("seed", []) if r.get("name") == n), None)
         if not s or not all(s.get(k) for k in ("width_cm", "depth_cm", "height_cm", "weight_kg")): bad("sizes", f"{coll} mock item {n} has no size")
 
-lay = rd(os.path.join(MAIN, "InventoryLayout.kt")); lc = code(lay)
+lay = rd(os.path.join(app, "app/src/commonMain/kotlin/com/diegonmarcos/cloudme/InventoryLayout.kt")); lc = code(lay)
 for need, why in [(r'"inv_electronics" -> Zone\.DESK', "Electronics is not on the desk"), (r'"inv_clothing" -> Zone\.RACK', "Clothing is not on the garment racks"),
                   (r'"inv_transport" -> Zone\.FLOOR', "Transport is not in the floor bays"), (r'else -> Zone\.OTHERS', "no Others fallback zone"),
                   (r'in SHELF_LEDGERS -> Zone\.SHELF', "the rest is not on the shelves"), (r'RoomId\.LEFT.*RoomId\.LIVING.*RoomId\.RIGHT.*RoomId\.ENTRY', "the apartment is not left, living, right, entry"),
@@ -126,14 +126,15 @@ mutant fields "a seeded size is not a number" "sed -i 's/\"width_cm\": \"31\"/\"
 mutant sizes "the laptop loses its size" "sed -i '/\"width_cm\": \"31\",/d' data/ui/inventory/electronics.json"
 mutant fields "the laptop has a partial size" "sed -i '/\"depth_cm\": \"22\",/d' data/ui/inventory/electronics.json"
 L=app/src/main/java/com/diegonmarcos/cloudme
-mutant layout "Electronics leaves the desk" "sed -i 's/\"inv_electronics\" -> Zone.DESK/\"inv_electronics\" -> Zone.SHELF/' $L/InventoryLayout.kt"
-mutant layout "Clothing leaves the racks" "sed -i 's/\"inv_clothing\" -> Zone.RACK/\"inv_clothing\" -> Zone.FLOOR/' $L/InventoryLayout.kt"
-mutant layout "the Others fallback is gone" "sed -i 's/else -> Zone.OTHERS/else -> Zone.SHELF/' $L/InventoryLayout.kt"
-mutant layout "the door leaves the bottom wall" "sed -i 's/Door(450, 100, APARTMENT_D)/Door(450, 100, 0)/' $L/InventoryLayout.kt"
-mutant layout "the living room moves off-centre" "sed -i 's/Room(RoomId.LIVING, 300, 0, 400, 500)/Room(RoomId.LIVING, 0, 0, 400, 500)/' $L/InventoryLayout.kt"
-mutant layout "wide items are no longer turned" "sed -i 's/turn \&\& i.wCm > w/false \&\& i.wCm > w/' $L/InventoryLayout.kt"
-mutant layout "tap picking is removed" "sed -i 's/fun pick(/fun pickX(/' $L/InventoryLayout.kt"
-mutant pure "the layout imports Compose" "sed -i '2i import androidx.compose.ui.graphics.Color' $L/InventoryLayout.kt"
+C=app/src/commonMain/kotlin/com/diegonmarcos/cloudme
+mutant layout "Electronics leaves the desk" "sed -i 's/\"inv_electronics\" -> Zone.DESK/\"inv_electronics\" -> Zone.SHELF/' $C/InventoryLayout.kt"
+mutant layout "Clothing leaves the racks" "sed -i 's/\"inv_clothing\" -> Zone.RACK/\"inv_clothing\" -> Zone.FLOOR/' $C/InventoryLayout.kt"
+mutant layout "the Others fallback is gone" "sed -i 's/else -> Zone.OTHERS/else -> Zone.SHELF/' $C/InventoryLayout.kt"
+mutant layout "the door leaves the bottom wall" "sed -i 's/Door(450, 100, APARTMENT_D)/Door(450, 100, 0)/' $C/InventoryLayout.kt"
+mutant layout "the living room moves off-centre" "sed -i 's/Room(RoomId.LIVING, 300, 0, 400, 500)/Room(RoomId.LIVING, 0, 0, 400, 500)/' $C/InventoryLayout.kt"
+mutant layout "wide items are no longer turned" "sed -i 's/turn \&\& i.wCm > w/false \&\& i.wCm > w/' $C/InventoryLayout.kt"
+mutant layout "tap picking is removed" "sed -i 's/fun pick(/fun pickX(/' $C/InventoryLayout.kt"
+mutant pure "the layout imports Compose" "sed -i '2i import androidx.compose.ui.graphics.Color' $C/InventoryLayout.kt"
 mutant jvm-test "the placed-once test is dropped" "sed -i 's/placed exactly once/placed/' app/src/test/java/com/diegonmarcos/cloudme/InventoryLayoutTest.kt"
 mutant jvm-test "the parity test is dropped" "sed -i 's/rule 16/rule/' app/src/test/java/com/diegonmarcos/cloudme/InventoryLayoutTest.kt"
 mutant ui "rows lose their image" "sed -i 's/ItemThumb(def.collection, r)/Unit/' $L/LedgerScreen.kt"

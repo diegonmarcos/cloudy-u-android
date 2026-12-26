@@ -3,17 +3,34 @@ package com.diegonmarcos.superapp.appstore
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.database.ContentObserver
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -51,11 +68,25 @@ internal object StoreWebAppsPage {
     ) {
         var status by remember { mutableStateOf<StoreWebApps.Status?>(null) }
         var failure by remember { mutableStateOf<String?>(null) }
-        var request by remember { mutableStateOf("measure" to (null as String?)) }
+        var request by remember { mutableStateOf("report" to (null as String?)) }
         var tick by remember { mutableIntStateOf(0) }
         var filter by remember { mutableIntStateOf(0) }
         var open by remember { mutableStateOf<String?>(null) }
         fun ask(method: String, app: String?) { request = method to app; tick++ }
+        // #2454 every return to the page measures again (the web apps are opened elsewhere), and the SuperApp's own measurements
+        // (one after each web app page load) are read as they arrive.
+        LifecycleResumeEffect(Unit) { ask("measure", null); onPauseOrDispose {} }
+        var changes by remember { mutableIntStateOf(0) }
+        DisposableEffect(Unit) {
+            val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+                override fun onChange(selfChange: Boolean) { changes++ }
+            }
+            runCatching { ctx.contentResolver.registerContentObserver(Uri.parse("content://${StoreWebApps.AUTHORITY}"), false, observer) }
+            onDispose { ctx.contentResolver.unregisterContentObserver(observer) }
+        }
+        LaunchedEffect(changes) {
+            if (changes > 0) withContext(Dispatchers.IO) { call(ctx, "report") }.onSuccess { status = it; failure = null }
+        }
         LaunchedEffect(tick) {
             var method = request.first
             var app = request.second
@@ -69,7 +100,8 @@ internal object StoreWebAppsPage {
         }
         failure?.let { StoreCaption("The SuperApp's web apps cannot be read ($it). It needs Cloud SuperApp with #2359 installed.", color = RED, tag = "store-webapps:failure") }
         val s = status ?: run { if (failure == null) StoreCaption("Measuring in the SuperApp…"); return }
-        StoreRow.Summary(StoreWebApps.totals(s.rows, com.diegonmarcos.superapp.updater.FleetIdentity::human), tag = "store-webapps:totals")
+        StoreCaption(StoreWebApps.measured(s.at, System.currentTimeMillis(), { StoreStale.clockText(it) }, { now, at -> GhActions.ago(now, at) }), tag = "store-webapps:measured")
+        StoreRow.Summary(StoreWebApps.totals(s.rows, ::human), tag = "store-webapps:totals")
         if (s.busy.isNotEmpty()) StoreCaption("Working: ${s.busy}", tag = "store-webapps:busy")
         if (s.error.isNotEmpty()) StoreCaption(s.error, color = RED, tag = "store-webapps:error")
         StoreRow.Actions(listOf(
@@ -81,29 +113,72 @@ internal object StoreWebAppsPage {
             .sortedWith(compareBy({ shelf(it.id)?.first ?: "999" }, { it.id }))
         if (rows.isEmpty()) StoreCaption("Nothing here.")
         rows.groupBy { shelf(it.id)?.second ?: "Other" }.forEach { (title, members) ->
-            group("webapps:$title", title, members.size) { members.forEach { r -> Row(ctx, r, open == r.id, { open = if (open == r.id) null else r.id }, s.busy.isEmpty(), ::ask) } }
+            group("webapps:$title", title, members.size) { Header(); members.forEach { r -> AppRow(ctx, r, open == r.id, { open = if (open == r.id) null else r.id }, s.busy.isEmpty(), ::ask) } }
+        }
+    }
+
+    private fun human(n: Long) = com.diegonmarcos.superapp.updater.FleetIdentity.human(n)
+
+    private fun time(at: Long) = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US).format(java.util.Date(at))
+
+    /** #2454 the column titles over a group's rows. */
+    @Composable
+    private fun Header() {
+        Line(Modifier) { col ->
+            Text(col.head.uppercase(), color = Ink.DIM.ink(), fontSize = StoreDensity.T_MICRO.sp, maxLines = 1,
+                overflow = TextOverflow.Ellipsis, textAlign = if (col.numeric) TextAlign.End else TextAlign.Start,
+                modifier = Modifier.fillMaxWidth())
+        }
+    }
+
+    /** One line over [StoreWebApps.Col]'s widths, so the titles and every row align. */
+    @Composable
+    private fun Line(modifier: Modifier, cell: @Composable (StoreWebApps.Col) -> Unit) {
+        Row(modifier.fillMaxWidth().padding(horizontal = sdp(StoreDensity.S4)), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(sdp(StoreDensity.S2))) {
+            StoreWebApps.Col.entries.forEach { col -> Box(Modifier.weight(StoreDensity.WEB_COLUMNS[col.ordinal])) { cell(col) } }
         }
     }
 
     @Composable
-    private fun Row(ctx: Context, r: StoreWebApps.Row, isOpen: Boolean, toggle: () -> Unit, idle: Boolean, ask: (String, String?) -> Unit) {
-        val colour = when (r.state) { "current" -> UP; "outdated" -> UPD; "not_cached" -> MISS; else -> Ink.DIM }
-        val published = if (r.commit.isEmpty()) "not published" else "published ${r.version} ${r.publishedAt.take(10)}"
-        val cached = if (!r.cached) "not cached" else "cached ${r.cachedCommit.take(8)} " +
-            java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US).format(java.util.Date(r.updatedAt))
-        StoreRow.Item(r.id, isOpen, toggle, tag = "store-webapps:${r.id}", dot = if (r.cached) "●" else "◯", dotColor = colour,
-            meta = "${r.stateLabel} · $published · $cached", metaColor = colour,
-            quick = StoreQuick("Update", UPD) { ask("update", r.id) }.takeIf { r.outdated && idle },
-            below = {
-                Text("wasm+assets ${com.diegonmarcos.superapp.updater.FleetIdentity.human(r.codeBytes)} · data ${com.diegonmarcos.superapp.updater.FleetIdentity.human(r.dataBytes)} · total ${com.diegonmarcos.superapp.updater.FleetIdentity.human(r.totalBytes)}",
-                    color = Ink.DIM.ink(), fontSize = StoreDensity.T_CAPTION.sp, fontFamily = FontFamily.Monospace)
-            }) {
-            StoreRow.Actions(listOf(
-                StoreVerb("Update", UPD, { ask("update", r.id) }, "store-webapps-update:${r.id}", live = idle && r.commit.isNotEmpty()),
-                StoreVerb("Clear cache", Ink.GREY_FILL, { ask("clear_cache", r.id) }, "store-webapps-clear-cache:${r.id}", live = idle),
-                StoreVerb("Clear data", RED, { ask("clear_data", r.id) }, "store-webapps-clear-data:${r.id}", live = idle),
-                StoreVerb("Open in WebApps", MISS, { open(ctx, r.id) }, "store-webapps-open:${r.id}"),
-            ))
+    private fun AppRow(ctx: Context, r: StoreWebApps.Row, isOpen: Boolean, toggle: () -> Unit, idle: Boolean, ask: (String, String?) -> Unit) {
+        val colour = when {
+            r.cacheError.isNotEmpty() -> RED
+            r.state == "current" -> UP
+            r.state == "outdated" -> UPD
+            r.state == "not_cached" -> MISS
+            else -> Ink.DIM
+        }
+        val cells = StoreWebApps.cells(r, isOpen, ::human)
+        StoreRow.Card(tag = "store-webapps:${r.id}") {
+            Line(Modifier.tap(toggle).padding(vertical = sdp(StoreDensity.S8))) { col ->
+                // an outdated app keeps its one-tap Update: the state word is the button
+                val update = col == StoreWebApps.Col.STATE && r.outdated && idle
+                Text(if (update) "⬆ " + cells.getValue(col) else cells.getValue(col),
+                    color = when (col) {
+                        StoreWebApps.Col.DOT, StoreWebApps.Col.STATE -> colour.ink()
+                        StoreWebApps.Col.APP, StoreWebApps.Col.WASM, StoreWebApps.Col.DATA, StoreWebApps.Col.TOTAL -> Ink.WHITE.ink()
+                        else -> Ink.DIM.ink()
+                    },
+                    fontSize = (if (col == StoreWebApps.Col.APP) StoreDensity.T_CAPTION else StoreDensity.T_MICRO).sp,
+                    fontWeight = if (col == StoreWebApps.Col.APP) FontWeight.Bold else null,
+                    fontFamily = if (col.numeric) FontFamily.Monospace else null,
+                    textAlign = if (col.numeric) TextAlign.End else TextAlign.Start,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.fillMaxWidth().then(
+                        if (update) Modifier.testTag("store-webapps-quick:${r.id}").tap { ask("update", r.id) } else Modifier))
+            }
+            if (isOpen) Column(Modifier.padding(start = sdp(StoreDensity.S12), end = sdp(StoreDensity.S12), bottom = sdp(StoreDensity.S8))) {
+                StoreWebApps.details(r, ::human, ::time).forEach {
+                    Text(it, color = Ink.DIM.ink(), fontSize = StoreDensity.T_CAPTION.sp, fontFamily = FontFamily.Monospace)
+                }
+                StoreRow.Actions(listOf(
+                    StoreVerb("Update", UPD, { ask("update", r.id) }, "store-webapps-update:${r.id}", live = idle && r.commit.isNotEmpty()),
+                    StoreVerb("Clear cache", Ink.GREY_FILL, { ask("clear_cache", r.id) }, "store-webapps-clear-cache:${r.id}", live = idle),
+                    StoreVerb("Clear data", RED, { ask("clear_data", r.id) }, "store-webapps-clear-data:${r.id}", live = idle),
+                    StoreVerb("Open in WebApps", MISS, { open(ctx, r.id) }, "store-webapps-open:${r.id}"),
+                ))
+            }
         }
     }
 }

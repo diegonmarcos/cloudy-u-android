@@ -140,9 +140,13 @@ class LostRoleClaimBordersTest {
         val MAIN_SOURCES: List<File> by lazy {
             listOf(
                 "app/src/main/kotlin",
+                "app/src/commonMain/kotlin",
                 "core/jmap/src/main/kotlin",
+                "core/jmap/src/commonMain/kotlin",
                 "core/imap/src/main/kotlin",
+                "core/imap/src/commonMain/kotlin",
                 "core/data/src/main/kotlin",
+                "core/data/src/commonMain/kotlin",
                 "libs/openpgp-api/src/main",
                 // The test-app and bench source sets too: they are compiled into a real APK,
                 // and "one reader" has to mean one reader there as well.

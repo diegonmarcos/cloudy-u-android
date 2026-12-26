@@ -35,4 +35,46 @@ class StoreWebAppsTest {
         assertEquals(before, after.filter { it.kind != StoreStrip.KIND_WEBAPPS })
         assertTrue(after[2].kind == StoreStrip.KIND_WEBAPPS && after[1].label == "Libs")
     }
+
+    private fun human(n: Long) = "$n KB"
+
+    /** What today's two-line row showed, per app: the baseline of #2454's one-line row. */
+    private fun oldFields(r: StoreWebApps.Row): List<String> = listOfNotNull(
+        if (r.cached) "●" else "◯", r.id, r.stateLabel,
+        if (r.commit.isEmpty()) "not published" else "published ${r.version} ${r.publishedAt.take(10)}",
+        if (!r.cached) "not cached" else "cached ${r.cachedCommit.take(8)} T${r.updatedAt}",
+        "wasm+assets ${human(r.codeBytes)}", "data ${human(r.dataBytes)}", "total ${human(r.totalBytes)}", "›",
+    )
+
+    private fun lost(r: StoreWebApps.Row, shown: String) = oldFields(r).filterNot { it in shown }
+
+    @Test fun `the one-line row and its details keep every field of the two-line row`() {
+        status.rows.forEach { r ->
+            val cells = StoreWebApps.cells(r, false, ::human)
+            assertEquals("every column is filled", StoreWebApps.Col.entries.toList(), StoreWebApps.Col.entries.filter { !cells[it].isNullOrEmpty() })
+            val shown = (cells.values + StoreWebApps.details(r, ::human) { "T$it" }).joinToString("\n")
+            assertEquals(r.id, emptyList<String>(), lost(r, shown))
+            // mutant: a row without its details has lost fields
+            assertTrue(lost(r, cells.values.joinToString("\n")).isNotEmpty())
+        }
+        val calc = StoreWebApps.cells(status.rows.first { it.id == "cloud-calc" }, true, ::human)
+        assertEquals("1.0", calc[StoreWebApps.Col.PUB]); assertEquals("12-24", calc[StoreWebApps.Col.DATE])
+        assertEquals("bbb", calc[StoreWebApps.Col.CACHED]); assertEquals("1050K", calc[StoreWebApps.Col.TOTAL])
+    }
+
+    @Test fun `a value that cannot be read says so, never 0`() {
+        val r = StoreWebApps.parse("""{"apps":[{"id":"x","cache_error":"SecurityError","data_error":"","state":"not_cached"}]}""").rows.single()
+        val cells = StoreWebApps.cells(r, false, ::human)
+        assertEquals("not available", cells[StoreWebApps.Col.STATE])
+        assertEquals("n/a", cells[StoreWebApps.Col.WASM]); assertEquals("n/a", cells[StoreWebApps.Col.TOTAL])
+        assertTrue(StoreWebApps.details(r, ::human) { "" }.joinToString().contains("not available (SecurityError)"))
+        assertTrue(StoreWebApps.totals(listOf(r), ::human).endsWith("1 not available"))
+        assertTrue(!StoreWebApps.inFilter(r, 2))
+    }
+
+    @Test fun `the header time is the last measurement`() {
+        val line = StoreWebApps.measured(7_000_000L, 9_000_000L, { "clock$it" }) { now, at -> "${now - at}s ago" }
+        assertEquals("measured clock7000 (2000s ago) · after every web app open", line)
+        assertEquals("not measured yet", StoreWebApps.measured(0L, 9L, { "" }) { _, _ -> "" })
+    }
 }
