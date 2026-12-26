@@ -260,7 +260,7 @@
       "ship_has_published_nothing_guard": true,
       "ship_runs_testers": true,
       "unit_task_declared": false,
-      "unit_test_sources": 23,
+      "unit_test_sources": 22,
       "workflow": "ship-cloud-nix-on-droid.yml"
     },
     "ac_cloud-notes": {
@@ -332,7 +332,7 @@
       "ship_has_published_nothing_guard": true,
       "ship_runs_testers": true,
       "unit_task_declared": false,
-      "unit_test_sources": 23,
+      "unit_test_sources": 22,
       "workflow": "ship-cloud-termux.yml"
     },
     "ac_cloud-tools-small-llms": {
