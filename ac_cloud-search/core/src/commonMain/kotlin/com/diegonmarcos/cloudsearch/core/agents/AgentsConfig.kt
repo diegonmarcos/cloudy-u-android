@@ -138,7 +138,8 @@ data class AgentsConfig(
             if (a.sources.none { it.mailFrom.isNotBlank() }) bad += "agent ${a.id} has no source with alert mails: it could never draft"
             for (s in a.sources.filter { it.mailFrom.isNotBlank() }) {
                 if (s.links.hosts.isEmpty()) bad += "agent ${a.id} source ${s.id} allows no link host"
-                if (s.links.idRegex.toPattern().matcher("").groupCount() < 1) bad += "agent ${a.id} source ${s.id} link id_regex has no capture group"
+                // the pattern, made to match the empty string, has as many groups as the pattern declares
+                if (Regex(s.links.idRegex.pattern + "|").find("")!!.groups.size < 2) bad += "agent ${a.id} source ${s.id} link id_regex has no capture group"
             }
             if (sides.isNotEmpty() && sides.none { it.id == a.side }) bad += "agent ${a.id} is on side ${a.side.ifBlank { "(none)" }}, which is not declared"
             if (a.category.isNotEmpty()) {

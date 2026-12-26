@@ -4,15 +4,13 @@
     "aa_cloud-superapp",
     "ac_cloud-c3",
     "ac_cloud-drive",
-    "ac_cloud-vault",
     "ac_cloud-wiki"
   ],
-  "count": 5,
+  "count": 4,
   "unshared": [
     "aa_cloud-superapp",
     "ac_cloud-drive",
-    "ac_cloud-vault",
     "ac_cloud-wiki"
   ],
-  "unshared_count": 4
+  "unshared_count": 3
 }

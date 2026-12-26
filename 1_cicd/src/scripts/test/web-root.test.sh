@@ -94,5 +94,15 @@ refused "the host preloads a fallback font the template does not carry" "fallbac
 stage; echo '// FALLBACK_FONT' >> "$T/t/$WR/Main.kt.in"; mkdir -p "$T/t/$WR/fonts"; rm -f "$T/t/$WR/fonts/"*.ttf; printf 'ttf' > "$T/t/$WR/fonts/Fallback.ttf"
 render && [ -f "$T/out/src/generated/composeResources/files/fleet-fallback-symbols.ttf" ] && ok "the fallback font is bundled into the page's files" || { no "fallback font not bundled"; cat "$T/log"; }
 
+# #2351 partial mode: the generated navigation lists every screen from build.json::ui and draws only the ones in screens_on_web through web.entry
+stage; edit_json 'd["web"].update(partial=True, screens_on_web=[]); d["web"].pop("entry")'
+render && grep -q 'PartialApp(startRoute()) { }' "$T/out/src/generated/kotlin/Main.kt" && grep -q 'setOf<String>()' "$T/out/src/generated/kotlin/Partial.kt" \
+    && grep -q 'on the APK only' "$T/out/src/generated/kotlin/Partial.kt" && ok "partial with no screen on the web: navigation only, no entry call" || { no "partial, empty"; cat "$T/log"; }
+stage; edit_json 'd["web"].update(partial=True, screens_on_web=["main"]); d["ui"]["sections"] = [{"id": "main", "label": "Main"}, {"id": "later", "label": "Later"}]'
+render && grep -q 'PartialApp(startRoute()) { page -> com.diegonmarcos.webrootfixture.AppRoot(platform, page) }' "$T/out/src/generated/kotlin/Main.kt" \
+    && grep -q 'WebSection("later", "Later"' "$T/out/src/generated/kotlin/Partial.kt" && grep -q 'setOf<String>("main")' "$T/out/src/generated/kotlin/Partial.kt" \
+    && ok "partial: the migrated screen through web.entry, the other listed from the declaration" || { no "partial, one screen"; cat "$T/log"; }
+stage; render && [ ! -f "$T/out/src/generated/kotlin/Partial.kt" ] && ok "a full app gets no partial navigation" || no "Partial.kt in a full app"
+
 echo "web-root generator: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

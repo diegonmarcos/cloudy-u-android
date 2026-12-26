@@ -166,6 +166,8 @@ def values_of(root, app):
     if not re.match(r"^[a-z][\w.]*\.[A-Z]\w*$", entry):
         sys.exit("%s/build.json: web.entry must be the fully qualified root composable, got %r" % (app, entry))
     pages = leaf_pages(cfg)
+    if web.get("partial") is True:   # #2351 partial mode: the screens that are in commonMain, the only ones the page draws
+        pages = [p for p in pages if p in (web.get("screens_on_web") or [])]
     if not pages:
         sys.exit("%s/build.json::ui declares no page" % app)
     return cfg, pages, {"APP_DIR": app, "ENTRY": entry}

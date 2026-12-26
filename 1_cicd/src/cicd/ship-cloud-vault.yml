@@ -73,6 +73,13 @@ on:
       - "ab_cloud-libs-shared/libs/ui-icons/**"
       - "ab_cloud-libs-shared/libs/ui-nav-bars/**"
       - "ac_cloud-vault/**"
+      - "1_cicd/src/cicd/_ship-wasm.yml"  # wasm-managed
+      - "1_cicd/src/data/version-floor.json"  # wasm-managed
+      - "1_cicd/src/scripts/cloud-android-web-root.py"  # wasm-managed
+      - "ab_cloud-libs-shared/libs/platform/src/commonMain/**"  # wasm-managed
+      - "ab_cloud-libs-shared/libs/platform/src/wasmJsMain/**"  # wasm-managed
+      - "ab_cloud-libs-shared/libs/ui-kit/src/commonMain/**"  # wasm-managed
+      - "ab_cloud-libs-shared/web/**"  # wasm-managed
       - "!ab_cloud-libs-shared/libs/**/*.md"
       - "ab_cloud-libs-shared/libs/bottomnav/**/assets/**"
       - "ab_cloud-libs-shared/libs/bottomnav/**/res/**"
@@ -104,7 +111,6 @@ on:
       - "ab_cloud-libs-shared/libs/ui-icons/**/res/**"
       - "ab_cloud-libs-shared/libs/ui-nav-bars/**/assets/**"
       - "ab_cloud-libs-shared/libs/ui-nav-bars/**/res/**"
-      - "!ac_cloud-vault/web/**"
       - "!ac_cloud-vault/.claude/**"  # claude-excl
       - "!ab_cloud-libs-shared/libs/fleetconfig-model/src/main/assets/fleet-config.json"
 permissions:
@@ -740,3 +746,16 @@ jobs:
     secrets: inherit   # the called job checks out the private fleet data with ANDROID_SIGNING_VAULT_TOKEN
     with:
       new_run_id: ${{ github.run_id }}
+  # ── WASM-MANAGED: injected by cloud-android-wasm-inject.py from ac_cloud-vault/build.json::web (#2216); edit that, never this block ──
+  # The Kotlin/Wasm of the same commit, compiled from the app's own source; it publishes only when its parity job is green and never holds the APK back.
+  wasm:
+    name: "Kotlin/Wasm of the same commit (cloud-vault)"
+    uses: ./.github/workflows/_ship-wasm.yml
+    with:
+      app_dir: ac_cloud-vault
+      app_name: cloud-vault
+      asset: Cloud-Vault.wasm.zip
+      portal_slug: cloud-vault
+      size_budget_mb: 20
+    secrets: inherit
+  # ── end WASM-MANAGED ──

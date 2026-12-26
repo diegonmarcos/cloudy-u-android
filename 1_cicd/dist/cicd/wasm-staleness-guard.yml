@@ -25,6 +25,8 @@ on:
       - "ac_cloud-c3/app/src/main/**"
       - "ac_cloud-c3/app/src/commonMain/**"
       - "1_cicd/src/data/web-shell-remaining.json"
+      - "1_cicd/src/data/web-partial-baseline.json"
+      - "*/app/src/commonMain/**"
       - "1_cicd/src/data/wasm-migration.json"
       - "ab_cloud-libs-shared/web/android-shim/**"
       - "1_cicd/src/scripts/cloud-android-web-root.py"
