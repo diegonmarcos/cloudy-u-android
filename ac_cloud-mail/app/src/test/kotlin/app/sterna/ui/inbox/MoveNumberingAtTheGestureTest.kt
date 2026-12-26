@@ -263,7 +263,7 @@ class MoveNumberingAtTheGestureTest {
     /** Every Kotlin source of the app module — what a closed list of CALLERS has to be read over:
      *  a rule that looks only at the files it already knows about cannot see a new caller. */
     private fun appSources(): List<File> =
-        File(root, APP_SOURCES).walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
+        (File(root, APP_SOURCES).walkTopDown() + File(root, "app/src/commonMain/kotlin").walkTopDown()).filter { it.isFile && it.extension == "kt" }.toList()
 
     /** The lines of [file] that are code, with comments taken off. */
     private fun codeLines(file: File): List<String> = file.readLines().mapNotNull { line ->

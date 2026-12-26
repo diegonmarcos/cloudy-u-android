@@ -99,7 +99,7 @@ if git.get("title_row") is not False: bad.append("ui.sections[git].title_row is 
 if not body: bad.append("GitPageScreen not found")
 if "ToolbarIsland(" in body or "TerminalIslandAction(" in body: bad.append("GitPageScreen still draws a title row / terminal icon")
 if h != 40: bad.append("search_height_dp is %r, want 40" % h)
-chrome = open(os.path.join(os.path.dirname(sys.argv[1]), "app/src/main/java/com/diegonmarcos/clouddrive/ui/Chrome.kt")).read()
+chrome = open(os.path.join(os.path.dirname(sys.argv[1]), "app/src/commonMain/kotlin/com/diegonmarcos/clouddrive/ui/DriveMetrics.kt")).read()
 if "val height = DriveMetrics.rowHeight" not in bar or not re.search(r'val rowHeight = %s\.dp' % h, chrome): bad.append("GitSearchMetrics.height is not DriveMetrics.rowHeight = search_height_dp")
 # #1452 the Git page has NO search field (owner order); GitSearchField stays as the shared compact bar (Files' search uses it)
 row = re.search(r'fun GitSearchRow\((.*?)\n}\n', bar, re.S)

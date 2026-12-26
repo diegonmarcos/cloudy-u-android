@@ -120,7 +120,7 @@ class ConversationScopeWiringTest {
             "$SENT_RESOLUTION must be observed from exactly one place in the app module: one " +
                 "resolution, read once, handed to both sides.",
             1,
-            File(root, APP_SOURCES).walkTopDown()
+            (File(root, APP_SOURCES).walkTopDown() + File(root, "app/src/commonMain/kotlin").walkTopDown())
                 .filter { it.isFile && it.extension == "kt" }
                 .sumOf { f -> codeLines(f).count { SENT_RESOLUTION in it } },
         )

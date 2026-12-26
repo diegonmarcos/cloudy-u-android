@@ -193,7 +193,7 @@ d5 "$SRC" && pass "no screen imports Material's Icon/IconButton; the wrappers ap
 echo "── D6 the touch reservation is lowered, not removed ──"
 d6 "$M" "$TH" && pass "LocalMinimumInteractiveComponentSize = MailMetrics.tap (36dp), provided by the theme" || fail "the 48dp touch reservation is back"
 echo "── D7 no global scale hack ──"
-d7 "$SRC" && d7res "$APP/app/src/main/res" && pass "no Density/fontScale override, no configuration rewrite, no root scale; animation scales cannot grow" || fail "a global scale hack is in the mail app"
+d7 "$SRC" && d7 "$APP/app/src/commonMain/kotlin" && d7res "$APP/app/src/main/res" && pass "no Density/fontScale override, no configuration rewrite, no root scale; animation scales cannot grow" || fail "a global scale hack is in the mail app"
 
 echo "── M mutation-proof ──"
 T="$(mktemp -d)"; trap 'rm -rf "${T:?}"' EXIT

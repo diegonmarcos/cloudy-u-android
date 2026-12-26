@@ -422,7 +422,7 @@ class QuickReplyWiringTest {
                 "written with a direct import (`import …Notifications.notifySendFailed`) names no " +
                 "`Notifications.` at all, and a count would never have seen it",
             listOf("NotificationActionReceiver.kt", "Notifications.kt", "ScheduledSendWorker.kt"),
-            File(root, "app/src/main/kotlin").walkTopDown()
+            (File(root, "app/src/main/kotlin").walkTopDown() + File(root, "app/src/commonMain/kotlin").walkTopDown())
                 .filter { it.isFile && it.extension == "kt" }
                 .filter { codeLinesNaming(it.readText(), "notifySendFailed").isNotEmpty() }
                 .map { it.name }.toList().sorted(),

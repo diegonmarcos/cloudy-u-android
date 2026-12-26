@@ -1,19 +1,8 @@
 package com.diegonmarcos.cloudc3.pages
 
 import android.os.Bundle
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.unit.dp
 import androidx.fragment.app.Fragment
 import com.diegonmarcos.cloudc3.Declarations
 import com.diegonmarcos.cloudc3.cloud.C3StackFragment
@@ -21,8 +10,6 @@ import com.diegonmarcos.superapp.bottomnav.NavPage
 import com.diegonmarcos.superapp.bottomnav.NavSection
 import com.diegonmarcos.superapp.uikit.KitComposeFragment
 import com.diegonmarcos.superapp.uikit.KitPalette
-import com.diegonmarcos.superapp.uikit.KitStoreRow
-import com.diegonmarcos.superapp.uikit.LocalKitPalette
 
 /**
  * TOPOLOGY (#2171) - every topology or map view of Cloud C3 gathered as subs, ONE ROW PER CATEGORY (build.json ui.sections[topology] nav_mode +
@@ -74,30 +61,16 @@ object TopologyPages {
             }
         }
     }
-
-    /** The pages of the row that holds the overview page [allId] (the row's maps, All excluded). */
-    fun rowOf(allId: String): List<NavPage> =
-        Declarations.nav.section("topology")?.groups?.firstOrNull { g -> g.pages.any { it.id == allId } }?.pages.orEmpty().filterNot { it.id == allId }
 }
 
-/** The All page of a Topology row: the row's maps as tappable entries (label and what it is); a tap opens that map's page. */
+/** The All page of a Topology row ([TopologyOverviewScreen]). */
 class TopologyOverviewFragment : KitComposeFragment() {
     override fun palette(): KitPalette = c3KitPalette(requireContext())
 
     @Composable
     override fun Content() {
-        val p = LocalKitPalette.current
         val all = remember { arguments?.getString(ARG_ALL).orEmpty() }
-        val maps = remember(all) { TopologyPages.rowOf(all) }
-        val doc = remember(all) { Declarations.topologyDocs }
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).testTag("c3:topology:overview:$all")) {
-            maps.forEach { m ->
-                Column(Modifier.fillMaxWidth().clickable { (parentFragment as? PagedFragment)?.openPage(m.id) }.padding(horizontal = KitStoreRow.padH, vertical = 8.dp).testTag("c3:topology:map:${m.id}")) {
-                    Text(m.label, color = p.accent, fontSize = KitStoreRow.title)
-                    doc[m.id]?.let { Text(it, color = p.textSecondary, fontSize = KitStoreRow.caption) }
-                }
-            }
-        }
+        TopologyOverviewScreen(all) { (parentFragment as? PagedFragment)?.openPage(it) }
     }
 
     companion object {

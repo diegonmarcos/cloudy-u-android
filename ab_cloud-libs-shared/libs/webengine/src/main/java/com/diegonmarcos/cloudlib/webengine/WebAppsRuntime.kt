@@ -29,6 +29,11 @@ object WebAppsRuntime {
     private const val TIMEOUT_MS = 10 * 60_000L
     private const val MIGRATED = "profile_migrated"
     private const val MIGRATE_TIMEOUT_MS = 20_000L
+    /** #2454 the profile the measurement reads: the one [WebAppPolicy.profileFor] gives a web app. */
+    const val PROFILE = NamedProfiles.WEBAPPS
+    /** A web app's service worker fills its cache after the page has loaded, so it is measured again after these delays. */
+    private val SETTLE_MS = longArrayOf(15_000L, 90_000L)
+    private val LOADED = Any()
 
     private val main by lazy { Handler(Looper.getMainLooper()) }
     private var web: WebView? = null
@@ -49,9 +54,25 @@ object WebAppsRuntime {
         val c = ctx.applicationContext
         busy = "$op $app"   // set before the post, so the caller's next status read sees it
         main.post {
+            // a measurement already waiting reads the same state as this one would
+            if (op == "measure" && queue.drop(1).any { it.getString("op") == "measure" }) return@post
             queue.addLast(JSONObject().put("op", op).put("app", app))
             if (queue.size == 1) next(c)
         }
+    }
+
+    /** #2454 a page finished loading in the host: a web app is measured now and again once its cache has filled. */
+    fun pageLoaded(context: Context, url: String?) {
+        if (url == null || WebAppPolicy.slugOf(url) == null) return
+        val c = context.applicationContext
+        run(c, "measure")
+        main.removeCallbacksAndMessages(LOADED)
+        SETTLE_MS.forEach { main.postAtTime({ run(c, "measure") }, LOADED, android.os.SystemClock.uptimeMillis() + it) }
+    }
+
+    /** #2454 tells Cloud Store (its observer on the provider) that the status changed. */
+    private fun changed(ctx: Context) {
+        runCatching { ctx.contentResolver.notifyChange(Uri.parse("content://${ctx.packageName}.webapps"), null) }
     }
 
     private fun next(ctx: Context) {
@@ -69,13 +90,14 @@ object WebAppsRuntime {
         error = why
         queue.removeFirstOrNull()
         next(ctx)
+        changed(ctx)
     }
 
     private val TOKEN = Any()
     private const val READY = "ready"
 
     private fun open(ctx: Context): WebView? =
-        hidden(ctx, NamedProfiles.WEBAPPS, { onReply(ctx, it) }) { view ->
+        hidden(ctx, PROFILE, { onReply(ctx, it) }) { view ->
             view.tag = READY
             queue.firstOrNull()?.let { view.evaluateJavascript("c3run($it)", null) }
         }?.also { web = it }
@@ -128,13 +150,14 @@ object WebAppsRuntime {
             val previous = prefs(ctx).getString("status", null)?.let { runCatching { JSONObject(it) }.getOrNull() }
             val status = WebAppsModel.status(raw, previous, System.currentTimeMillis())
             // the origin-level figure the platform itself keeps for this profile
-            val origins = if (NamedProfiles.supported()) ProfileStore.getInstance().getOrCreateProfile(NamedProfiles.WEBAPPS).webStorage else WebStorage.getInstance()
+            val origins = if (NamedProfiles.supported()) ProfileStore.getInstance().getOrCreateProfile(PROFILE).webStorage else WebStorage.getInstance()
             origins.getOrigins { map ->
                 val usage = map?.values?.filterIsInstance<WebStorage.Origin>()?.firstOrNull { it.origin.startsWith(WebAppPolicy.ORIGIN) }?.usage ?: 0L
                 prefs(ctx).edit().putString("status", status.put("origin_bytes", usage).toString()).apply()
                 main.removeCallbacksAndMessages(TOKEN)
                 queue.removeFirstOrNull()
                 next(ctx)
+                changed(ctx)
             }
         } ?: fail(ctx, error.ifBlank { "empty answer" })
     }

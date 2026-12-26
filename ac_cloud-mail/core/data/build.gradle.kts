@@ -7,6 +7,7 @@ plugins {
 
 android {
     namespace = "app.sterna.core.data"
+    sourceSets.getByName("main").kotlin.srcDir("src/commonMain/kotlin") // #2355
     compileSdk = 36
 
     defaultConfig {

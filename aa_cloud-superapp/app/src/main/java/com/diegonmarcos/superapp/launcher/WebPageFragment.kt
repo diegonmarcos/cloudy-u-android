@@ -185,7 +185,7 @@ class WebPageFragment : KitComposeFragment(), BackHandler {
                 modifier = Modifier.fillMaxSize().testTag(TAG_WEB),
                 factory = { ctx ->
                     // #2359 a fleet web app lives in the SuperApp's own `webapps` profile (bound before anything loads).
-                    val profile = NamedProfiles.WEBAPPS.takeIf { WebAppPolicy.isWebApp(url) }
+                    val profile = WebAppPolicy.profileFor(url)
                     CloudWeb.create(ctx, WebProfile.APP_PAGE, prepare = { NamedProfiles.bind(it, profile) }).apply {
                         ServiceWorkers.configure(profile)
                         WebDownloads.attach(this, profile)
@@ -222,6 +222,8 @@ class WebPageFragment : KitComposeFragment(), BackHandler {
                             override fun onPageFinished(view: WebView?, url: String?) {
                                 backToPreviousPage.isEnabled = view?.canGoBack() == true
                                 refreshing = false
+                                // #2454 a web app just loaded: measure what it holds now
+                                view?.let { WebAppsRuntime.pageLoaded(it.context, url) }
                                 if (offlineSince > 0 && view != null && url?.startsWith("http") == true) {
                                     if (view.settings.cacheMode == WebSettings.LOAD_CACHE_ELSE_NETWORK) {
                                         // The cached copy is on screen: say so, and retry the network in the background.

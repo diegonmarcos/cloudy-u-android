@@ -52,6 +52,8 @@ kotlin {
     }
 
     sourceSets {
+        // #2352 the app's own model (app/src/commonMain): the same files the APK compiles
+        commonMain { kotlin.srcDir("../app/src/commonMain/kotlin") }
         commonMain.dependencies {
             implementation("com.diegonmarcos.fleet:fleet-ui")
             implementation(libs.compose.runtime)

@@ -9,7 +9,8 @@
 #     dependency is a megabyte count before it is a complaint);
 #  3. it carries the fleet's nav (#876): composeResources/ holds drive-nav.json, the build.json::ui the Android shell
 #     bakes (island ids, every section's child page ids), and the app's wasm module holds the strings of the shared
-#     island and tab strip (bottomnav_island, bottomnav_item_, pagetabs_strip) and the mock page ("sample data");
+#     island and tab strip (bottomnav_island, bottomnav_item_, pagetabs_strip) and the test tags of the app's own shell
+#     from app/src/commonMain (drive_content, drive_tab_): the page draws the APK's shell, not a copy (#2355);
 #  4. it names no Android: the app's own JS glue carries no `android.` platform name and no
 #     androidx.(activity|fragment|core|lifecycle|navigation|appcompat) (a shared lib that
 #     leaked an Android type into commonMain shows up here even if the purity guard missed
@@ -60,7 +61,7 @@ check() {
     [ "$want" = "$have" ] || { echo "FAIL  drive-nav.json is not build.json::ui (island, sections or child pages differ)"; n=$((n + 1)); }
   fi
   # Kotlin/Wasm keeps string literals in the module's data, not in the JS glue: look in both.
-  for t in bottomnav_island bottomnav_item_ pagetabs_strip sample data; do
+  for t in bottomnav_island bottomnav_item_ pagetabs_strip drive_content drive_tab_; do
     grep -qa -e "$t" "$dist"/*.wasm "$dist"/cloud-drive.js 2>/dev/null \
       || { echo "FAIL  the island string '$t' is in neither the wasm modules nor the glue"; n=$((n + 1)); }
   done
@@ -94,7 +95,7 @@ stage() {
   rm -rf "$W/d"; mkdir -p "$W/d/composeResources/com.diegonmarcos.clouddrive.web.generated/files"
   printf '<html><script src="cloud-drive.js"></script></html>' > "$W/d/index.html"
   printf 'var app = "androidx.compose.ui.window";' > "$W/d/cloud-drive.js"
-  printf '\0asm\1\0\0\0' > "$W/d/aaaa1111.wasm"; printf '\0asm\1\0\0\0bottomnav_island bottomnav_item_ pagetabs_strip sample data' > "$W/d/bbbb2222.wasm"
+  printf '\0asm\1\0\0\0' > "$W/d/aaaa1111.wasm"; printf '\0asm\1\0\0\0bottomnav_island bottomnav_item_ pagetabs_strip drive_content drive_tab_' > "$W/d/bbbb2222.wasm"
   jq -c '{sections: .ui.sections, bottom_nav: .ui.bottom_nav, default_section: .ui.default_section}' "$APPD/build.json" > "$W/d/composeResources/com.diegonmarcos.clouddrive.web.generated/files/drive-nav.json"
 }
 mutant() {  # mutant <label> <shell-edit-of-$W/d> <expected-substring>
@@ -118,6 +119,7 @@ mutant "a stale nav declaration (an island that is not build.json::ui)" 'jq -c "
 mutant "a nav declaration without Explorer's child pages" 'jq -c "(.sections[] | select(.id == \"explorer\") | .pages) = []" "$W/d/composeResources/com.diegonmarcos.clouddrive.web.generated/files/drive-nav.json" > "$W/n" && mv "$W/n" "$W/d/composeResources/com.diegonmarcos.clouddrive.web.generated/files/drive-nav.json"' "drive-nav.json is not build.json::ui"
 mutant "no island in the page"          'printf "\0asm\1\0\0\0" > "$W/d/bbbb2222.wasm"'                  "the island string 'bottomnav_island'"
 mutant "no page-tab strip in the page"  'printf "\0asm\1\0\0\0bottomnav_island bottomnav_item_" > "$W/d/bbbb2222.wasm"' "the island string 'pagetabs_strip'"
+mutant "not the app's shell"              'printf "\0asm\1\0\0\0bottomnav_island bottomnav_item_ pagetabs_strip" > "$W/d/bbbb2222.wasm"' "the island string 'drive_content'"
 mutant "over the size budget"           'head -c $(( (BUDGET_MB + 1) * 1048576 )) /dev/zero > "$W/d/cloud-drive.js.map"' "over the ${BUDGET_MB} MB budget"
 mutant "android.* in the glue"          'printf "var c = \"android.content.Context\";" > "$W/d/cloud-drive.js"' "cloud-drive.js names android"
 mutant "androidx.fragment in the glue"  'printf "var c = \"androidx.fragment.app.Fragment\";" > "$W/d/cloud-drive.js"' "cloud-drive.js names android"

@@ -46,6 +46,9 @@ object StoreDensity {
     fun dp(ctx: Context, step: Int): Int =
         (step * SCALE * ctx.resources.displayMetrics.density).roundToInt().coerceAtLeast(1)
 
+    /** #2454 the WebApps row's column widths, as shares of the line (the approved mock's widths), left to right. */
+    val WEB_COLUMNS = floatArrayOf(9f, 92f, 48f, 36f, 33f, 38f, 34f, 32f, 36f, 7f)
+
     /** A control's outline width, in dp (unscaled: a hairline stays a hairline). */
     const val STROKE = 1f
 
