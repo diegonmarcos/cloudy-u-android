@@ -19,6 +19,9 @@ kotlin {
     }
 }
 
+// #2353 the logic is src/commonMain (the APK on the JVM, the browser through wasm-logic); src/main and src/wasmJsMain hold the platform twins.
+sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
+
 // The registry suite prices every task against the fleet's ONE catalogue: libs:model-catalogue's
 // logic package (ModelCatalogue.parse, no UI import in it) and its catalogue.json, compiled into
 // the TEST source set by reference (Cloud Code compiles the same directory into its app), never a copy.

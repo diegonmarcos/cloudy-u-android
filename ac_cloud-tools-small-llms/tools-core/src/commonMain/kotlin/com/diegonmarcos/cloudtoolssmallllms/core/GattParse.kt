@@ -1,5 +1,7 @@
 package com.diegonmarcos.cloudtoolssmallllms.core
 
+import kotlin.math.pow
+
 /** Decoded values of the standard GATT characteristics (Bluetooth SIG formats). A parser id is declared per read in assets/sensors.json. */
 object GattParse {
     /** One decoded value; [key] is an id of assets/sensors.json::gatt_keys, which names it and gives its unit. */
@@ -62,7 +64,7 @@ object GattParse {
         when (m) { 0x7FF, 0x800, 0x801 -> return Double.NaN; 0x7FE -> return Double.POSITIVE_INFINITY; 0x802 -> return Double.NEGATIVE_INFINITY }
         val mant = if (m >= 0x800) m - 0x1000 else m
         val e = raw shr 12
-        return mant * Math.pow(10.0, (if (e >= 8) e - 16 else e).toDouble())
+        return mant * 10.0.pow((if (e >= 8) e - 16 else e).toDouble())
     }
 
     /** IEEE-11073 32-bit FLOAT: 8-bit signed exponent, 24-bit signed mantissa. */
@@ -71,6 +73,6 @@ object GattParse {
         val m = (raw and 0xFFFFFF).toInt()
         when (m) { 0x7FFFFF, 0x800000, 0x800001 -> return Double.NaN; 0x7FFFFE -> return Double.POSITIVE_INFINITY; 0x800002 -> return Double.NEGATIVE_INFINITY }
         val mant = if (m >= 0x800000) m - 0x1000000 else m
-        return mant * Math.pow(10.0, (raw shr 24).toByte().toDouble())
+        return mant * 10.0.pow((raw shr 24).toByte().toDouble())
     }
 }

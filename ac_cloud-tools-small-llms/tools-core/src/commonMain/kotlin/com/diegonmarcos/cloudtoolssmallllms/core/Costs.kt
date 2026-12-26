@@ -48,8 +48,8 @@ object Costs {
     fun usd(x: Double?): String {
         if (x == null || x.isNaN() || x < 0) return "—"
         if (x == 0.0) return "$0"
-        if (x >= 0.01) return "$" + String.format(java.util.Locale.ROOT, "%.4f", x).trimEnd('0').let { if (it.endsWith('.')) it + "00" else it }
-        return "$" + java.math.BigDecimal(x).round(java.math.MathContext(3)).stripTrailingZeros().toPlainString()
+        if (x >= 0.01) return "$" + fixed4(x).trimEnd('0').let { if (it.endsWith('.')) it + "00" else it }
+        return "$" + threeFigures(x)
     }
 
     private fun num(o: JSONObject, k: String): Double? = o.opt(k)?.takeIf { it is Number }?.let { (it as Number).toDouble() }
