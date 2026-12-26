@@ -1,6 +1,7 @@
 package com.diegonmarcos.capitalfinterm
 
-import java.util.Locale
+import com.diegonmarcos.fleet.platform.fleetFormat
+import kotlin.math.round
 import org.json.JSONObject
 
 /** One allocation of a portfolio: its name, its weight in percent and the price-history proxy symbol (null = no free history). */
@@ -69,7 +70,7 @@ object PmPortfolios {
     /** The [n] largest allocations (weight > 0), the declared order breaking ties. */
     fun top(legs: List<PmLeg>, n: Int): List<PmLeg> = legs.filter { it.weight > 0.0 }.withIndex().sortedWith(compareBy({ -it.value.weight }, { it.index })).take(n).map { it.value }
 
-    fun weight(w: Double): String = if (w == Math.rint(w)) String.format(Locale.ROOT, "%.0f", w) else String.format(Locale.ROOT, "%.1f", w)
+    fun weight(w: Double): String = if (w == round(w)) "%.0f".fleetFormat(w) else "%.1f".fleetFormat(w)
 
     fun topText(legs: List<PmLeg>, n: Int): String = top(legs, n).joinToString(" · ") { it.name + " " + weight(it.weight) }
 }
