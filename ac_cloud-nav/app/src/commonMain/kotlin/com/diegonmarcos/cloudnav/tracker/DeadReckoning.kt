@@ -1,5 +1,6 @@
 package com.diegonmarcos.cloudnav.tracker
 
+import kotlin.math.PI
 import kotlin.math.asin
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -32,20 +33,24 @@ object DeadReckoning {
     /** Uncertainty added per metre walked: heading noise plus step-length error. */
     const val ERROR_PER_METRE = 0.15
 
+    // java.lang.Math.toRadians / toDegrees, which wasm does not have
+    private fun radians(deg: Double): Double = deg * (PI / 180.0)
+    private fun degrees(rad: Double): Double = rad * (180.0 / PI)
+
     fun haversineM(a: LatLon, b: LatLon): Double {
-        val p1 = Math.toRadians(a.lat); val p2 = Math.toRadians(b.lat)
-        val dp = p2 - p1; val dl = Math.toRadians(b.lon - a.lon)
+        val p1 = radians(a.lat); val p2 = radians(b.lat)
+        val dp = p2 - p1; val dl = radians(b.lon - a.lon)
         val h = sin(dp / 2) * sin(dp / 2) + cos(p1) * cos(p2) * sin(dl / 2) * sin(dl / 2)
         return 2 * EARTH_M * asin(min(1.0, sqrt(h)))
     }
 
     /** The point [distM] metres from [from] along [headingDeg]. */
     fun displace(from: LatLon, headingDeg: Double, distM: Double): LatLon {
-        val d = distM / EARTH_M; val th = Math.toRadians(headingDeg)
-        val p1 = Math.toRadians(from.lat); val l1 = Math.toRadians(from.lon)
+        val d = distM / EARTH_M; val th = radians(headingDeg)
+        val p1 = radians(from.lat); val l1 = radians(from.lon)
         val p2 = asin(sin(p1) * cos(d) + cos(p1) * sin(d) * cos(th))
         val l2 = l1 + atan2(sin(th) * sin(d) * cos(p1), cos(d) - sin(p1) * sin(p2))
-        return LatLon(Math.toDegrees(p2), ((Math.toDegrees(l2) + 540.0) % 360.0) - 180.0)
+        return LatLon(degrees(p2), ((degrees(l2) + 540.0) % 360.0) - 180.0)
     }
 
     /**
