@@ -100,5 +100,3 @@ fun BitwardenMediumTopAppBar(
         actions = actions,
     )
 }
-
-@OptIn(ExperimentalMaterial3Api::class)

@@ -38,6 +38,7 @@ import com.bitwarden.ui.platform.components.button.BitwardenStandardIconButton
 import com.bitwarden.ui.platform.components.util.rememberVectorPainter
 import com.bitwarden.ui.platform.theme.BitwardenTheme
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Preview
 @Composable
 private fun BitwardenTopAppBar_preview() {

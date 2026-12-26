@@ -11,6 +11,7 @@ object FleetClock {
     private val start = TimeSource.Monotonic.markNow()
 
     /** Wall-clock epoch millis. */
+    @OptIn(kotlin.time.ExperimentalTime::class)
     fun nowMs(): Long = ClockSystem.now().toEpochMilliseconds()
 
     /** Monotonic millis since the first call (what SystemClock.uptimeMillis was used for: gaps between taps). */
