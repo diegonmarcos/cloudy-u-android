@@ -60,7 +60,7 @@ check(bar == ["inboxes", "files", "home", "tasks", "clock"], "#1974 the island i
 check([p["id"] for p in sections["home"]["pages"]] == ["overview"], "#1974 Home is the Overview (Projects and Library are owner-named removals)")
 check([p["id"] for p in sections["files"]["pages"]] == ["roadmap", "assets"], "#1974 Files has the pages RoadMap | Assets")
 check([c["id"] for c in ui.get("calendar_styles", [])] == ["circles", "linear", "gantt"] and next(c for c in ui["calendar_styles"] if c.get("default"))["id"] == "circles", "#1757 the calendar styles are Circles Day (default), Linear Bars, Gantt Calendar")
-cal_kt = strip(read(SRC, "data/CalendarBars.kt"))
+cal_kt = strip(read(APP, "app/src/commonMain/kotlin/com/diegonmarcos/cloudagenda/data/CalendarBars.kt"))
 check(all(('"%s"' % c["id"]) in cal_kt and ('"%s"' % c["label"]) in cal_kt for c in ui["calendar_styles"]), "#1757 CalendarStyles (Kotlin) holds the declared style ids and labels")
 check(re.search(r"home_projects", strip(read(SRC, "data/TasksPrefs.kt"))) and ".commit()" in strip(read(SRC, "data/TasksPrefs.kt")), "#1757 the Home selection is written to the prefs with commit()")
 check("ProjectScopes.filter(" in strip(read(SRC, "ui/TasksApp.kt")) and "env.projectScope" in strip(read(SRC, "ui/TasksApp.kt")), "#1757 Inbox, Backlog, Tasks and Library read the Home selection")

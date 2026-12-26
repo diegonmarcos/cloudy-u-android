@@ -119,6 +119,7 @@ import com.diegonmarcos.capitalfinterm.ui.fin.FinWatchEmpty
 import com.diegonmarcos.capitalfinterm.ui.fin.FinWatchRow
 import com.diegonmarcos.capitalfinterm.ui.fin.Fresh
 import com.diegonmarcos.capitalfinterm.ui.fin.LocalFinPalette
+import com.diegonmarcos.fleet.platform.FleetDate
 import com.diegonmarcos.superapp.uikit.KitState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -582,10 +583,10 @@ private fun PanelBody(
                 "calendar" -> {
                     var chip by rememberSaveable(panel.id) { mutableStateOf(0) }
                     val today = LocalDate.now(ZoneOffset.UTC)
-                    val evs = eventsOf(data, panel.title).filter { FinLogic.inCalWindow(it.ts, chip, today) }
+                    val evs = eventsOf(data, panel.title).filter { FinLogic.inCalWindow(it.ts, chip, FleetDate.parse(today.toString())) }
                     Column {
                         if (panel.raw.optBoolean("next_tiles")) {
-                            val next = FinLogic.nextDecisions(eventsOf(data, panel.title).map { it.ts to it.country }, today)
+                            val next = FinLogic.nextDecisions(eventsOf(data, panel.title).map { it.ts to it.country }, FleetDate.parse(today.toString()))
                             val tiles = next.map { n -> @Composable { m: Modifier ->
                                 val q = FinQuote(n.country, last = FinLogic.dayHeader(n.date.toString()), chg = "", pct = "", date = if (n.days == 0L) "today" else "in ${n.days} d")
                                 FinKpiTile(q, q.symbol, "", stale, m)

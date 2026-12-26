@@ -128,7 +128,8 @@ for fn in ("CbData.kt", "CbTables.kt", "CbSources.kt", "CbRefresh.kt", "CbStore.
         if '"%s"' % n in src: bad.append("C5 %s names the declared %r" % (fn, n))
     if re.search(r"\b\d+(\.\d+)?\.sp\b", src): bad.append("C5 %s has an sp literal" % fn)
     if re.search(r"fontSize\s*=|TextStyle\(", src): bad.append("C5 %s sets a type size" % fn)
-if "FinMatrix(" not in open(os.path.join(kt, "ui/CbPage.kt"), encoding="utf-8").read(): bad.append("C5 CbPage does not draw FinMatrix")
+page = os.path.join(app, "app/src/commonMain/kotlin/com/diegonmarcos/capitalfinterm/ui/CbPage.kt")  # #2354
+if "FinMatrix(" not in open(page if os.path.isfile(page) else os.path.join(kt, "ui/CbPage.kt"), encoding="utf-8").read(): bad.append("C5 CbPage does not draw FinMatrix")
 for b in bad: print("FAIL " + b)
 sys.exit(1 if bad else 0)
 PY
@@ -164,8 +165,8 @@ KT="app/src/main/java/com/diegonmarcos/capitalfinterm"
 CM="app/src/commonMain/kotlin/com/diegonmarcos/capitalfinterm"
 APPEND="a=lambda f,t:open(f,'a').write(t)"
 mutant "Kotlin names a country"           "$APPEND;a('$CM/CbTables.kt','\nval x = \"Brazil\"\n')" "C5 CbTables.kt names the declared 'Brazil'"
-mutant "Kotlin names an indicator"        "$APPEND;a('$KT/ui/CbPage.kt','\nval x = \"Output Gap\"\n')" "C5 ui/CbPage.kt names the declared 'Output Gap'"
-mutant "Kotlin types an sp literal"       "$APPEND;a('$KT/ui/CbPage.kt','\nval y = 12.sp\n')" "C5 ui/CbPage.kt has an sp literal"
+mutant "Kotlin names an indicator"        "$APPEND;a('$CM/ui/CbPage.kt','\nval x = \"Output Gap\"\n')" "C5 ui/CbPage.kt names the declared 'Output Gap'"
+mutant "Kotlin types an sp literal"       "$APPEND;a('$CM/ui/CbPage.kt','\nval y = 12.sp\n')" "C5 ui/CbPage.kt has an sp literal"
 mutant "Kotlin overrides the type size"   "$APPEND;a('$CM/CbTables.kt','\nval y = TextStyle(fontSize = 3)\n')" "C5 CbTables.kt sets a type size"
 mutant "a weight option is dropped"       "$J;d=L('data/cb-countries.json');d['weights']['options'].pop();D('data/cb-countries.json',d)" "weight options"
 if [ -f "$APP/data/cb-snapshot.json" ]; then

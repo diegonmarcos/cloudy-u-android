@@ -1,0 +1,41 @@
+name: "ci(regen)"
+
+# Commits the derived files back to main when they are the only drift (1_cicd/src/data/derived-files.json).
+# Judges nothing: generated-up-to-date.yml is the gate and is unchanged; this run dispatches it on the new
+# main because a GITHUB_TOKEN push triggers no workflow (which is also why the bot cannot loop).
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write   # dispatch generated-up-to-date.yml after a push
+
+concurrency:
+  group: regen-bot
+  cancel-in-progress: false
+
+jobs:
+  regen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+      - name: The bot commits declared drift only (+ mutants)
+        run: bash 1_cicd/src/scripts/test/regen-bot.test.sh
+      - name: Regenerate and commit the declared derived files
+        id: bot
+        run: bash 1_cicd/src/scripts/cloud-android-regen-bot.sh
+      - name: Run the up-to-date check on the refreshed main
+        if: steps.bot.outputs.pushed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${GITHUB_REPOSITORY}/actions/workflows/generated-up-to-date.yml/dispatches" -f ref=main

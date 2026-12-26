@@ -11,7 +11,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.diegonmarcos.capitalfinterm.ui.fin.FinDim
+import com.diegonmarcos.capitalfinterm.ui.fin.FinTheme
+import com.diegonmarcos.capitalfinterm.ui.fin.FinUi
 import com.diegonmarcos.fleet.platform.AppPlatform
 import com.diegonmarcos.fleet.platform.FleetTheme
 import com.diegonmarcos.fleet.platform.LocalAppPlatform
@@ -26,12 +30,22 @@ import com.diegonmarcos.fleet.platform.fleetPage
 fun AppRoot(platform: AppPlatform, start: String?) {
     CompositionLocalProvider(LocalAppPlatform provides platform) {
         FleetTheme {
-            Box(Modifier.fillMaxSize().background(fleetColor("app_background"))) {
-                // the only page on the web so far: any other id (the PartialApp never asks for one) draws it too
-                Column(
-                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp).fleetPage("holdings"),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) { HoldingsPanel() }
+            val ctx = LocalContext.current
+            FinUi.load(ctx)
+            FinTheme(cvd = FinUi.cvd, reduceMotion = false) {
+                Box(Modifier.fillMaxSize().background(fleetColor("app_background"))) {
+                    val entry = Modifier.fillMaxSize().padding(horizontal = FinDim.screenPad, vertical = FinDim.gap)
+                    // every page listed in build.json::web.screens_on_web; the PartialApp never asks for another one
+                    when (start) {
+                        "cb-countries" -> Box(entry.fleetPage("cb-countries")) { CbPage("countries") }
+                        "cb-groups" -> Box(entry.fleetPage("cb-groups")) { CbPage("groups") }
+                        "cb-predictions" -> Box(entry.fleetPage("cb-predictions")) { CbPage("predictions") }
+                        else -> Column(
+                            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp).fleetPage("holdings"),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) { HoldingsPanel() }
+                    }
+                }
             }
         }
     }

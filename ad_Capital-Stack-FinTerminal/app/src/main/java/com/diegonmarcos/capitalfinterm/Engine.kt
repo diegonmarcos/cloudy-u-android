@@ -8,9 +8,6 @@ import java.util.Locale
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
 
-/** A point of a chart: [label] names it, [x] is its position on a line chart, [y] its value. */
-data class ChartPoint(val label: String, val x: Double, val y: Double)
-
 /** What a panel shows: a table (columns, rows, optional link per row), a chart, the date of the data and a note. */
 data class PanelData(
     val columns: List<String>,

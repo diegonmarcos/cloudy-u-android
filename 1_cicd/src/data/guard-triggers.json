@@ -29,6 +29,7 @@
     "fleet-agents-guard.yml": "reads every app's build.json fleet_agents to consolidate the Agents page; the commit it must catch can be any app's build.json",
     "lib-usage-guard.yml": "#2181: the map is derived from every app's sources and every lib's sources; the commit that makes it stale (or breaks the decider) can be any app's or lib's Kotlin, a module map or a workflow path list",
     "lib-consumers-guard.yml": "reads every app's build.json module map and every manifest to name who calls each lib; the commit it must catch can be any app's module list",
+    "regen-bot.yml": "same inputs as generated-up-to-date.yml: every source the generator reads",
     "generated-up-to-date.yml": "its inputs are every source the generator reads, including every build.json and app directory; see the NO PATH FILTER note in the workflow",
     "i18n-guard.yml": "reads the resources of every app and lib",
     "mesh-membership-guard.yml": "#753: the edit that drops an app from the mesh can be anywhere on its route to libs:core; see the workflow",

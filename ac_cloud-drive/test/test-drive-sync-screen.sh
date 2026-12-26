@@ -42,6 +42,8 @@ GITUI="$APP/../ab_cloud-libs-shared/libs/git-ui/src/main/java/com/diegonmarcos/c
 COORD="$SRC/sync/GitSyncCoordinator.kt"
 HIST="$APP/../ab_cloud-libs-shared/libs/git-repos/src/main/java/com/diegonmarcos/cloudlib/gitrepos/SyncHistory.kt"
 RC="$SRC/sync/RcloneMountsScreens.kt"
+# #2355 the connection row is commonMain
+CONN_ROW="$APP/app/src/commonMain/kotlin/com/diegonmarcos/clouddrive/sync/ConnectionRow.kt"
 RCC="$SRC/sync/RcloneCoordinator.kt"
 # #1173 the Mounts and Fsync pages are their own files, over StorageCoordinator's real state
 RM="$SRC/sync/MountsPage.kt"
@@ -136,9 +138,9 @@ g8() {
     local rm="$1" fsp="$2" stc="$3" bad=0
     pass_() { echo "  PASS  $*"; }
     fail_() { echo "  FAIL  $*"; bad=1; }
-    if grep -qE 'tag = DriveTags\.SYNC_REMOTE_CARD' "$rm" && grep -qE 'tag = DriveTags\.SYNC_MOUNT_CARD' "$rm" && grep -qE 'tag = DriveTags\.SYNC_MOUNT_CARD' "$RC" && grep -qE 'testTag\(DriveTags\.SYNC_CONNECTION_ROW\)' "$RC"; then pass_ "remote cards, FUSE mount cards and the Volumes connection rows are tagged (#1216: the Backup job cards left with the Backup page)"; else fail_ "rclone/mounts tree not tagged"; fi
+    if grep -qE 'tag = DriveTags\.SYNC_REMOTE_CARD' "$rm" && grep -qE 'tag = DriveTags\.SYNC_MOUNT_CARD' "$rm" && grep -qE 'tag = DriveTags\.SYNC_MOUNT_CARD' "$RC" && grep -qE 'testTag\(DriveTags\.SYNC_CONNECTION_ROW\)' "$CONN_ROW"; then pass_ "remote cards, FUSE mount cards and the Volumes connection rows are tagged (#1216: the Backup job cards left with the Backup page)"; else fail_ "rclone/mounts tree not tagged"; fi
     if grep -qE 'light = StatusLight\.of\(last\)' "$rm" && grep -qE 'light = if \(mounted \|\| isServing\) StatusLight\.State\.ON else StatusLight\.State\.OFF' "$rm" && grep -qE 'light = StatusLight\.of\(last\)' "$RC"; then pass_ "a remote's light is its last Test, a FUSE mount's light is the guest's own mount table: never a declared status"; else fail_ "rclone/mounts lights not honest"; fi
-    if grep -qE 'StatusLightRow\(if \(c\.status == "ok"\) StatusLight\.State\.UNVERIFIABLE else StatusLight\.State\.OFF, c\.name\)' "$RC"; then pass_ "fleet connections (Volumes): ok → UNVERIFIABLE (the fleet's word), unreachable → OFF with its reason"; else fail_ "fleet connection lights wrong"; fi
+    if grep -qE 'StatusLightRow\(if \(c\.status == "ok"\) StatusLight\.State\.UNVERIFIABLE else StatusLight\.State\.OFF, c\.name\)' "$CONN_ROW"; then pass_ "fleet connections (Volumes): ok → UNVERIFIABLE (the fleet's word), unreachable → OFF with its reason"; else fail_ "fleet connection lights wrong"; fi
     if grep -qE 'val backupRunning = MutableStateFlow<Set<String>>' "$stc" && grep -qE 'exec\.job\(BackupJobs\.script\(job\)' "$stc" && grep -qE 'val fuseBusy = MutableStateFlow<Set<String>>' "$stc" && grep -qE 'if \(working\) LinearProgressIndicator' "$rm"; then pass_ "a run's state is held by the coordinator across tab changes and drawn as a progress row (backup jobs and mount operations)"; else fail_ "run state not wired"; fi
     if grep -qE 'prefs\.setLastTest\("remote:\$name", r\.isSuccess\)' "$stc" && grep -qE 'prefs\.setLastTest\("mount:" \+ m\.id, ok\)' "$RCC"; then pass_ "the last Test per remote/mount is remembered"; else fail_ "test results not remembered"; fi
     if grep -qE '"\(declared\)"' "$rm" "$fsp" "$RC" "$CARDS"; then fail_ "a '(declared)' literal badge — use the string resource"; else pass_ "no '(declared)' literal badge"; fi

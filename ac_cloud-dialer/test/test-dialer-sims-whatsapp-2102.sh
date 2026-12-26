@@ -13,6 +13,7 @@ import os, shutil, sys, tempfile
 APP = sys.argv[1]
 K = "app/src/main/kotlin/org/fossify/phone/"
 T = "app/src/test/kotlin/org/fossify/phone/"
+C = "app/src/commonMain/kotlin/org/fossify/phone/"  # #2354
 REQ = [
     # P1: per-SIM pages in the shared top nav, built from the declared sims page
     ("the SIMs page draws libs:bottomnav's PageTabsView", K + "sim/SimConsolePage.kt", "PageTabsView(ctx)"),
@@ -74,8 +75,8 @@ REQ = [
     ("test: prefix handling", T + "nav/WhatsAppLinkTest.kt", "fun prefixIsAppliedToANationalNumberAndTheTrunkZeroDropped"),
     ("test: url-encoded text", T + "nav/WhatsAppLinkTest.kt", "caf%C3%A9%20%26"),
     # P3: contact QR
-    ("vCard 3.0", K + "sim/SimVCard.kt", '"VERSION:3.0"'),
-    ("vCard TEL;TYPE=CELL", K + "sim/SimVCard.kt", '"TEL;TYPE=CELL:$tel"'),
+    ("vCard 3.0", C + "sim/SimVCard.kt", '"VERSION:3.0"'),
+    ("vCard TEL;TYPE=CELL", C + "sim/SimVCard.kt", '"TEL;TYPE=CELL:$tel"'),
     ("zxing core", "app/build.gradle.kts", "com.google.zxing:core"),
     ("QR writer", K + "sim/SimQr.kt", "QRCodeWriter().encode("),
     ("share as image", K + "sim/SimQr.kt", "fun share(ctx: Context"),
@@ -91,7 +92,7 @@ REQ = [
     # #2102 perms: every ask is Dialer's own, the QR is always drawn, the round-button language
     ("the QR is always drawn (placeholder slot)", K + "sim/SimQrCard.kt", "private fun QrSlot("),
     ("the card asks for the number grants", K + "sim/SimQrCard.kt", "rememberRawPermAsk"),
-    ("the number chain: getPhoneNumber then line1 then the SubscriptionInfo", K + "sim/SimNumbers.kt", "viaManager"),
+    ("the number chain: getPhoneNumber then line1 then the SubscriptionInfo", C + "sim/SimNumbers.kt", "viaManager"),
     ("the SIM reader uses the chain", K + "sim/SimReader.kt", "SimNumbers.resolve("),
     ("the vault grant is asked in the background", K + "sim/SimSecretVault.kt", 'METHOD_SELF = "grant_self"'),
     ("Account serves the grant without a screen", "../ab_cloud-libs-shared/libs/account/src/main/java/com/diegonmarcos/superapp/profile/AccountData.kt", "METHOD_GRANT_SELF"),
@@ -100,7 +101,7 @@ REQ = [
     ("the request flow: first start", K + "activities/MainActivity.kt", "DialerAsk.maybeShow(this)"),
     ("the request flow screen", K + "perms/DialerAskActivity.kt", "Grant everything"),
     ("the request flow: open app settings", K + "perms/DialerAskActivity.kt", "Open app settings"),
-    ("the request flow: default phone role", K + "perms/DialerAskPlan.kt", "android.app.role.DIALER"),
+    ("the request flow: default phone role", C + "perms/DialerAskPlan.kt", "android.app.role.DIALER"),
     ("the shared round button", K + "ui/DialerRoundButton.kt", "fun DialerRoundButton("),
     ("the country chip", K + "nav/WhatsAppBlock.kt", "fun WaCountryChip("),
     ("the digits display", K + "nav/KeypadPage.kt", "TAG_DISPLAY"),

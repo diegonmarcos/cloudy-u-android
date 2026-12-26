@@ -17,6 +17,7 @@ def rd(p):
     try: return open(os.path.join(APP, p), encoding="utf-8").read()
     except OSError: return ""
 UI = "src-tauri/gen/android/app/src/main/java/com/diegonmarcos/cloudwebserver/ui/"
+SHARED = UI[:-len("ui/")] + "commonMain/ui/"   # #2353 the platform-free models
 TEST = "src-tauri/gen/android/app/src/test/java/com/diegonmarcos/cloudwebserver/HomeModelTest.kt"
 TAGS = ["c3_adb_keep_alive", "c3_adb_probe", "c3_adb_toggle", "c3_all_probe", "c3_all_startstop", "c3_api_keep_alive", "c3_api_probe", "c3_api_toggle", "c3_home", "c3_home_goto_api", "c3_home_goto_device", "c3_home_goto_pages", "c3_home_goto_sshd", "c3_home_pages", "c3_home_refresh", "c3_home_sshd", "c3_master_keep_alive", "c3_mode_edit", "c3_mode_view", "c3_pages_depends", "c3_pages_probe", "c3_power", "c3_power_keep_alive", "c3_power_server", "c3_power_ssh_door", "c3_power_ssh_follow", "c3_sshd_keep_alive", "c3_status_api", "c3_status_goto_api", "c3_status_goto_pages", "c3_status_summary", "c3_sum_adb", "c3_sum_api", "c3_sum_pages", "c3_sum_sshd"]
 LABELS = ["ADB SHELL", "ADB Shell", "API", "API ›", "Active sites", "App status", "DEVICE", "DNS", "Depends on", "Device ›", "Endpoint", "Follow Keep alive", "Health", "IPs", "Keep alive", "Loopback server", "MCP", "MCP tools", "Mesh", "Mode", "Opens", "PAGES", "Page status", "Pages", "Pages ›", "Ports", "Probe", "Probe All", "Probe health", "Re-check", "Refresh", "Restart", "SSH door", "SSHD", "SSHd ›", "Served list", "Server", "Serving status", "Start", "State", "Stop", "Summary", "Topology", "Undeclared ports", "Uptime", "Version", "ssh command"]
@@ -65,7 +66,7 @@ def check(home, status, model, power, lib, app, mesh, door, ktest):
         if lit not in power: bad.append("R6 Rust test %s missing" % lit)
     if "stopping API leaves the Pages and SSHD lights on" not in ktest: bad.append("R7 Kotlin gating test missing")
     return bad
-files = (rd(UI + "HomePage.kt"), rd(UI + "StatusPage.kt"), rd(UI + "HomeModel.kt"), rd("server/src/power.rs"), rd("server/src/lib.rs"), rd("server/src/app.rs"), rd("server/src/meshlogs.rs"), rd("server/src/door.rs"), rd(TEST))
+files = (rd(UI + "HomePage.kt"), rd(UI + "StatusPage.kt"), rd(SHARED + "HomeModel.kt"), rd("server/src/power.rs"), rd("server/src/lib.rs"), rd("server/src/app.rs"), rd("server/src/meshlogs.rs"), rd("server/src/door.rs"), rd(TEST))
 bad = check(*files)
 for b in bad: print("  FAIL:", b)
 if bad or not files[1]: sys.exit(1)

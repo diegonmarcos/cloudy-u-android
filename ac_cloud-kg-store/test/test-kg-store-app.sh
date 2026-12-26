@@ -77,7 +77,7 @@ if ui.get("scrapped", {}).get("source") != "../ac_cloud-browser/build.json" or u
 if "HEADLESS_B64" in script or "ME_REPO_B64" in script: bad.append("B8 the build script bakes the headless declaration or the Me repo declaration as base64 data (#1547)")
 for f, src in (("ME_OWNER", "meDecl.owner"), ("ME_REPO", "meDecl.repo"), ("ME_REF", "meDecl.ref"), ("ME_ENTRY", "meDecl.entry")):
     if not re.search(r'buildConfigField\s+"String",\s*"%s",[^\n]*%s' % (f, re.escape(src)), script): bad.append("B8 the build script does not give the Me tab %s from build.json::ui.me (#1656: it must work without served data)" % f)
-scr = code(os.path.join(kt, "ScrappedDecl.kt"))
+scr = code(os.path.join(app, "app/src/commonMain/kotlin/com/diegonmarcos/cloudkgstore/ScrappedDecl.kt"))   # #2352 shared
 if not all("BuildConfig.%s" % f in scr for f in ("ME_OWNER", "ME_REPO", "ME_REF", "ME_ENTRY")): bad.append("B8 MeRepo.declared does not read the build's Me configuration")
 try:
     shared = json.loads(read(os.environ.get("BROWSER_JSON") or os.path.join(app, ui["scrapped"]["source"])))
@@ -131,7 +131,9 @@ if "android.intent.action.SEND" not in manifest or "ACTION_SEND" not in main: ba
 if bj["android"]["application_id"] != "com.diegonmarcos.cloudkgstore": bad.append("B5 application_id drifted")
 
 # B6
-for dp, dn, fn in os.walk(os.path.join(app, "app/src/main/java")):
+# #2352 the app's Kotlin lives in src/main and, once shared, src/commonMain: both are held to the same rules
+roots = [os.path.join(app, "app/src/main/java"), os.path.join(app, "app/src/commonMain/kotlin")]
+for dp, dn, fn in [w for r in roots for w in os.walk(r)]:
     for f in fn:
         if f.endswith(".kt"):
             t = code(os.path.join(dp, f))
@@ -148,7 +150,7 @@ if mods.get("search-core", {}).get("dir") != "../ac_cloud-search/core": bad.appe
 if "search-core" not in mods["app"]["depends_on"] or "project(':search-core')" not in script: bad.append("B7 the app does not link search-core")
 if "ac_cloud-search/build.json" not in script or "SEARCH_CONFIG_B64" not in script: bad.append("B7 the build script does not bake Cloud Search's build.json::search")
 if "aa_cloud-superapp/data/fleet-endpoints.json" not in script or "FLEET_SERVICES_B64" not in script: bad.append("B7 the build script does not bake the fleet services from ac_cloud-account")
-own = "\n".join(code(os.path.join(dp, f)) for dp, dn, fn in os.walk(os.path.join(app, "app/src/main/java")) for f in fn if f.endswith(".kt"))
+own = "\n".join(code(os.path.join(dp, f)) for r in roots for dp, dn, fn in os.walk(r) for f in fn if f.endswith(".kt"))
 for pat in (r"object\s+Parsers\b", r"class\s+SearchEngine\b", r"class\s+SearchConfig\b", r"object\s+Cgc\b", r"class\s+McpClient\b", r"class\s+FleetEndpoint\b", r"fun\s+parse\(\s*parser"):
     if re.search(pat, own): bad.append("B7 this app defines its own %s: the lib has it" % pat)
 for need in ("SearchEngine(", "SearchConfig.parse(", "FleetEndpoint("):

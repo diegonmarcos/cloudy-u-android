@@ -33,11 +33,9 @@
  },
  "workflows": {
   "cloudy-h-webapps-mob": {
-   "bump-desk.yml": "PIPELINE/Release",
    "bump-pages.yml": "PIPELINE/Release",
    "live-shots.yml": "TESTS/Emulator & walk",
    "meta-lint.yml": "PIPELINE/Lint",
-   "mutation.yml": "TESTS/Mutation",
    "readme-check.yml": "GUARDS/Repo rules",
    "regenerate.yml": "DATA/Generated & regen",
    "sync-fallback-services.yml": "DATA/Generated & regen",
@@ -188,6 +186,7 @@
    "gallery-data-2039-mutation.yml": "TESTS/Mutation",
    "gallery-mutation.yml": "TESTS/Mutation",
    "agi-context.yml": "DATA/Generated & regen",
+   "regen-bot.yml": "DATA/Generated & regen",
    "generated-up-to-date.yml": "DATA/Generated & regen",
    "geo-1981-collections-site.yml": "DATA/Datasets",
    "ghcr-delete-package.yml": "OPS/Scheduled maintenance",

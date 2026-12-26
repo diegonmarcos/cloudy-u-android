@@ -1,0 +1,45 @@
+package com.diegonmarcos.capitalfinterm
+
+import android.content.Context
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import com.diegonmarcos.capitalfinterm.ui.EncryptedSecretBox
+import com.diegonmarcos.capitalfinterm.ui.fin.FinFontSet
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
+
+/* The Android twins of what app/src/commonMain calls; the browser's are in app/src/wasmJsMain. */
+
+private const val CB_CACHE = "cb-refresh.json"
+
+fun platformAssetText(ctx: Context, name: String): String = AssetData.read(ctx, name)
+
+fun platformCbCached(ctx: Context): String? = File(ctx.applicationContext.filesDir, CB_CACHE).let { if (it.isFile) runCatching { it.readText() }.getOrNull() else null }
+
+fun platformCbRefresh(ctx: Context, decl: CbDecl): CbSnapshot {
+    val now = Date()
+    val today = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(now)
+    val year = Calendar.getInstance().get(Calendar.YEAR)
+    val json = CbRefresh(UrlHttp(maxBytes = 16_000_000), decl, today, year).run()
+    val snap = CbSnapshot.parse(json)
+    if (snap.series.values.sumOf { it.size } == 0) throw java.io.IOException("no source answered")
+    File(ctx.applicationContext.filesDir, CB_CACHE).writeText(json)
+    return snap
+}
+
+fun platformCbFailNote(decl: CbDecl): String = decl.word("na_long")
+
+fun platformSecretBox(ctx: Context): SecretBox = EncryptedSecretBox(ctx)
+
+fun platformFinFonts(): FinFontSet = FinFontSet(
+    condensed = FontFamily(
+        Font(R.font.ibm_plex_sans_condensed_regular, FontWeight.Normal), Font(R.font.ibm_plex_sans_condensed_medium, FontWeight.Medium),
+        Font(R.font.ibm_plex_sans_condensed_semibold, FontWeight.SemiBold), Font(R.font.ibm_plex_sans_condensed_semibold, FontWeight.Bold),
+    ),
+    plain = FontFamily(Font(R.font.roboto_regular, FontWeight.Normal), Font(R.font.roboto_medium, FontWeight.Medium), Font(R.font.roboto_medium, FontWeight.SemiBold)),
+    mono = FontFamily(Font(R.font.noto_sans_mono_regular, FontWeight.Normal), Font(R.font.noto_sans_mono_medium, FontWeight.Medium), Font(R.font.noto_sans_mono_medium, FontWeight.SemiBold)),
+)

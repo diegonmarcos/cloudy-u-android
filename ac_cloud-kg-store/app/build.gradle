@@ -188,6 +188,9 @@ android {
         }
     }
 
+    // #2352 logic that no longer names Android, for the APK now and the web build when the app's screens follow
+    sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
