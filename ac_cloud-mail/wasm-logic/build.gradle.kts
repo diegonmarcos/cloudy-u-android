@@ -17,7 +17,8 @@ kotlin {
         wasmJsMain {
             listOf("app", "core/data", "core/imap", "core/jmap").forEach { m -> kotlin.srcDir("../$m/src/commonMain/kotlin") }
             // the screens (Compose, libs:platform) are compiled for wasm by the generated web root (ship-cloud-mail.yml)
-            kotlin.exclude { !it.isDirectory && Regex("(?m)^import (androidx\\.compose|com\\.diegonmarcos)\\.").containsMatchIn(it.file.readText()) }
+            kotlin.exclude { it.file.isFile && (it.file.parentFile.name == "theme" ||
+                Regex("(?m)^import (androidx\\.compose|com\\.diegonmarcos)\\.").containsMatchIn(it.file.readText())) }
             dependencies {
                 implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
                 implementation(libs.kotlinx.serialization.json)
