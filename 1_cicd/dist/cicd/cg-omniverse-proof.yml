@@ -62,7 +62,7 @@ jobs:
           P = "ab_cloud-libs-shared/libs/web-core/src/main/java/com/diegonmarcos/cloudlib/web/PinPolicy.kt"
           S = "ab_cloud-libs-shared/libs/web-core/src/main/java/com/diegonmarcos/cloudlib/web/SiteCache.kt"
           G = "ad_CG-Omniverse/app/src/main/java/com/diegonmarcos/cgomniverse/ui/Pinned.kt"
-          R = "ad_CG-Omniverse/app/src/main/java/com/diegonmarcos/cgomniverse/RenderProbe.kt"
+          R = "ad_CG-Omniverse/app/src/commonMain/kotlin/com/diegonmarcos/cgomniverse/RenderProbe.kt"
           M = {
             "baseline":    None,
             "type-map":    ('"Others" -> setOf(OTHERS)', '"Others" -> setOf(WEBSITES)'),
