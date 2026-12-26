@@ -467,6 +467,8 @@ dependencies {
     // Shared BY REFERENCE from ab_cloud-libs-shared/libs — Cloud Me owns no
     // library source, it is an assembly of the constellation's modules.
     implementation project(':libs:web-core')   // #1371 the fleet's one web view (CloudWeb, WebProfile)
+    implementation project(':libs:platform')   // #2354 AppRoot (commonMain): AppPlatform and fleetPage, shared with the web page
+    implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'   // #2354 the commonMain screens read their documents with it
     implementation project(':libs:core')
     implementation project(':libs:databackend')   // #825 DataBackendClient: this app binds an engine
     implementation project(':libs:updater')

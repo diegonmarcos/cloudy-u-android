@@ -1,6 +1,6 @@
 package com.diegonmarcos.cloudme
 
-import org.json.JSONObject
+import kotlinx.serialization.json.JsonObject
 
 /** One folder of the notes vault; [children] are folders too (the tree never holds files). */
 data class Folder(val name: String, val path: String, val children: List<Folder>)
@@ -23,13 +23,13 @@ object FolderTree {
 
     /** A wrong schema or malformed text is no sections, never a crash. */
     fun parse(text: String): List<FolderSection> = runCatching {
-        val o = JSONObject(text)
-        if (o.optString("_schema") != SCHEMA) return emptyList()
-        o.optJSONArray("sections").objects().map { s -> FolderSection(s.optString("title"), s.optJSONArray("folders").objects().map(::folder)) }
+        val o = parseJson(text) as JsonObject
+        if (o.str("_schema") != SCHEMA) return emptyList()
+        o.objs("sections").map { s -> FolderSection(s.str("title"), s.objs("folders").map(::folder)) }
     }.getOrDefault(emptyList())
 
-    private fun folder(o: JSONObject): Folder =
-        Folder(o.optString("name"), o.optString("path"), o.optJSONArray("children").objects().map(::folder))
+    private fun folder(o: JsonObject): Folder =
+        Folder(o.str("name"), o.str("path"), o.objs("children").map(::folder))
 
     /** Every section title, then its folders depth-first; a folder's children show only when its path is in [open]. */
     fun rows(sections: List<FolderSection>, open: Set<String>): List<FolderRow> = buildList {

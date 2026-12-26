@@ -1,7 +1,6 @@
 package com.diegonmarcos.cloudme
 
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.json.JsonObject
 
 /** One vault folder as a Tasks chip (#1398): its cleaned [label], its [notes] (note names, never content) and, on a `sub` row (Library), its own sub-folders. */
 data class VaultFolder(val page: String, val num: String, val label: String, val path: String, val notes: List<String>, val children: List<VaultFolder>)
@@ -18,15 +17,13 @@ object VaultRows {
 
     /** A wrong schema or malformed text is no rows, never a crash. */
     fun parse(text: String): List<VaultRow> = runCatching {
-        val o = JSONObject(text)
-        if (o.optString("_schema") != SCHEMA) return emptyList()
-        o.optJSONArray("rows").objs().map { r -> VaultRow(r.optString("id"), r.optString("label"), r.optJSONArray("chips").objs().map(::folder)) }
+        val o = parseJson(text) as JsonObject
+        if (o.str("_schema") != SCHEMA) return emptyList()
+        o.objs("rows").map { r -> VaultRow(r.str("id"), r.str("label"), r.objs("chips").map(::folder)) }
     }.getOrDefault(emptyList())
 
-    private fun folder(o: JSONObject): VaultFolder = VaultFolder(o.optString("page"), o.optString("num"), o.optString("label"), o.optString("path"),
-        o.optJSONArray("notes").let { a -> (0 until (a?.length() ?: 0)).map { a!!.optString(it) } }, o.optJSONArray("children").objs().map(::folder))
-
-    private fun JSONArray?.objs(): List<JSONObject> = if (this == null) emptyList() else (0 until length()).mapNotNull { optJSONObject(it) }
+    private fun folder(o: JsonObject): VaultFolder = VaultFolder(o.str("page"), o.str("num"), o.str("label"), o.str("path"),
+        o.list("notes").map { it.text }, o.objs("children").map(::folder))
 
     /** The chip (or a chip's sub-folder) whose vault path is [path]; null when the vault no longer has it. */
     fun find(rows: List<VaultRow>, path: String): VaultFolder? {

@@ -222,9 +222,9 @@ internal fun StackBody(stack: org.json.JSONArray, key: String, page: Page, modif
             // #1298 Lnktree > Proj > <area>: that registry area's tree (repos.outline.json, libs:repos).
             "repo_tree" -> RepoTreeScreen(single.optString("area"), modifier)
             // #1350 RoadMap > Folders: the notes vault's folder tree (data/repos/roadmap-tree.json).
-            "folder_tree" -> FolderTreeScreen(single.optString("asset"), modifier)
+            "folder_tree" -> FolderTreeScreen(assetText(single.optString("asset")), modifier)
             // #1398 Tasks > Inboxes | Backlogs | RoadMaps | Library > <chip>: one vault folder's notes (data/repos/vault-rows.json).
-            "vault_folder" -> VaultFolderScreen(single.optString("asset"), single.optString("path"), modifier)
+            "vault_folder" -> VaultFolderScreen(assetText(single.optString("asset")), single.optString("path"), modifier)
             // #1439 Configs > General | About: the shared Configs v2 pages of libs:ui-nav-bars, from build.json::configs_pages.
             "fleet_general" -> Box(modifier) {
                 val target = LocalMeTarget.current
@@ -264,6 +264,13 @@ internal fun StackBody(stack: org.json.JSONArray, key: String, page: Page, modif
     } else {
         StackScreen(stack, modifier)
     }
+}
+
+/** A bundled or API document as text, "" when it cannot be read; what the commonMain screens take. */
+@Composable
+private fun assetText(asset: String): String {
+    val ctx = LocalContext.current
+    return remember(asset) { runCatching { CloudMeApiData.text(ctx, asset) }.getOrDefault("") }
 }
 
 @Suppress("DiscouragedApi")

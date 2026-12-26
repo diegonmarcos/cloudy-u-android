@@ -39,7 +39,7 @@ S = T("app/src/main/java/com/diegonmarcos/cloudme/SectionScreen.kt")
 if "WebPage(single, modifier, pageId = page.id)" not in S or "RepoViewerScreen(" not in S: print("V2\tSectionScreen lost the bare WebPage or does not host the viewer")
 V = T("app/src/main/java/com/diegonmarcos/cloudme/RepoViewerScreen.kt")
 if "RepoViews.GH -> if (RepoViewerDecl.ownsGh(block)) WebPage(block, body, pageId = pageId)" not in V: print("V2\tthe GH view is not the entry's WebPage")
-K = T("app/src/main/java/com/diegonmarcos/cloudme/RepoViews.kt")
+K = T("app/src/commonMain/kotlin/com/diegonmarcos/cloudme/RepoViews.kt")
 for need in ('https://raw.githubusercontent.com/$owner/$repo/$branch/', '"README.md"', '"README.html"', '"README.canvas"', 'View(GH, null)'):  # #1961 order is asserted by test-proj-tabs-1961.sh
     if need not in K: print("V3\tRepoViews lacks %s" % need)
 if re.search(r"diegonmarcos/(?!\$)", K.replace("diegonmarcos/_", "")) and "github.com/diegonmarcos" in K: print("V3\tRepoViews hard-codes a repo")
@@ -67,7 +67,7 @@ PY
 out=$(check "$APP" x); if [ -z "$out" ]; then ok "V1-V6 views declared, GH page kept, derived, wired, translated"; else bad "$out"; fi
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 mut() { rm -rf "$T/r"; mkdir -p "$T/r/ac_cloud-me/app/src/main" "$T/r/ab_cloud-libs-shared/libs/json-canvas" "$T/r/.github"
-  cp -r "$APP/app/src/main/java" "$T/r/ac_cloud-me/app/src/main/java"; cp -r "$APP/app/src/main/res" "$T/r/ac_cloud-me/app/src/main/res"
+  cp -r "$APP/app/src/main/java" "$T/r/ac_cloud-me/app/src/main/java"; cp -r "$APP/app/src/commonMain" "$T/r/ac_cloud-me/app/src/commonMain"; cp -r "$APP/app/src/main/res" "$T/r/ac_cloud-me/app/src/main/res"
   cp "$APP/build.json" "$T/r/ac_cloud-me/"; cp "$APP/app/build.gradle" "$T/r/ac_cloud-me/app/build.gradle"
   cp -r "$APP/data" "$T/r/ac_cloud-me/data" ; mkdir -p "$T/r/ac_cloud-me/test"; cp -r "$APP/test/fixtures" "$T/r/ac_cloud-me/test/fixtures"
   cp "$APP/../ab_cloud-libs-shared/libs/json-canvas/build.gradle" "$T/r/ab_cloud-libs-shared/libs/json-canvas/"; cp -r "$APP/../.github/workflows" "$T/r/.github/workflows"
@@ -79,7 +79,7 @@ mut "an entry url is dropped" 'import json,sys;p=sys.argv[1]+"/data/ui/lnktree/p
 mut "a Proj page file is deleted" 'import os,sys;os.remove(sys.argv[1]+"/data/ui/lnktree/pj-wiki/pj-wiki-arcanum.json")'
 mut "the GH view stops being the WebPage" 'import sys;p=sys.argv[1]+"/app/src/main/java/com/diegonmarcos/cloudme/RepoViewerScreen.kt";s=open(p,encoding="utf-8").read().replace("RepoViews.GH -> if (RepoViewerDecl.ownsGh(block)) WebPage(block, body, pageId = pageId)","RepoViews.GH -> Unit");open(p,"w",encoding="utf-8").write(s)'
 mut "SectionScreen drops the bare WebPage" 'import sys;p=sys.argv[1]+"/app/src/main/java/com/diegonmarcos/cloudme/SectionScreen.kt";s=open(p,encoding="utf-8").read().replace("WebPage(single, modifier, pageId = page.id)","Unit");open(p,"w",encoding="utf-8").write(s)'
-mut "the canvas view is hard-coded to a repo" 'import sys;p=sys.argv[1]+"/app/src/main/java/com/diegonmarcos/cloudme/RepoViews.kt";s=open(p,encoding="utf-8").read().replace("\"README.canvas\"","\"canvas.json\"");open(p,"w",encoding="utf-8").write(s)'
+mut "the canvas view is hard-coded to a repo" 'import sys;p=sys.argv[1]+"/app/src/commonMain/kotlin/com/diegonmarcos/cloudme/RepoViews.kt";s=open(p,encoding="utf-8").read().replace("\"README.canvas\"","\"canvas.json\"");open(p,"w",encoding="utf-8").write(s)'
 mut "the choice is not remembered" 'import sys;p=sys.argv[1]+"/app/src/main/java/com/diegonmarcos/cloudme/RepoViewerScreen.kt";s=open(p,encoding="utf-8").read().replace("RepoViewMemory.put(ctx, ref, v)","Unit");open(p,"w",encoding="utf-8").write(s)'
 mut "the failure view loses Retry" 'import sys;p=sys.argv[1]+"/app/src/main/java/com/diegonmarcos/cloudme/RepoViewerScreen.kt";s=open(p,encoding="utf-8").read().replace("repo_view_retry","repo_view_x");open(p,"w",encoding="utf-8").write(s)'
 mut "the lib module is unlinked" 'import sys;p=sys.argv[1]+"/build.json";s=open(p,encoding="utf-8").read().replace("\"libs:json-canvas\"","\"libs:other\"");open(p,"w",encoding="utf-8").write(s)'

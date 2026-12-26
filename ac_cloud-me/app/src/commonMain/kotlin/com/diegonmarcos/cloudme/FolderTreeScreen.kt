@@ -9,9 +9,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,14 +24,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.diegonmarcos.cloudme.health.Pill
-import com.diegonmarcos.cloudme.health.accent
 
 object FolderTreeTags {
     const val LIST = "me:foldertree:list"
@@ -39,11 +39,8 @@ object FolderTreeTags {
 
 /** Tasks > RoadMaps (#1367; was RoadMap > Folders): the vault's folders as an expandable tree, section titles for the separators. Its own one scroller. */
 @Composable
-fun FolderTreeScreen(asset: String, modifier: Modifier = Modifier) {
-    val ctx = LocalContext.current
-    val sections = remember(asset) {
-        runCatching { FolderTree.parse(CloudMeApiData.text(ctx, asset)) }.getOrDefault(emptyList())
-    }
+fun FolderTreeScreen(text: String, modifier: Modifier = Modifier) {
+    val sections = remember(text) { FolderTree.parse(text) }
     var open by rememberSaveable { mutableStateOf(listOf<String>()) }
     val rows = remember(sections, open) { FolderTree.rows(sections, open.toSet()) }
     val ink = MaterialTheme.colorScheme.onSurface
@@ -51,7 +48,7 @@ fun FolderTreeScreen(asset: String, modifier: Modifier = Modifier) {
 
     Column(modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Pill("Expand all", true, accent()) { open = FolderTree.containers(sections).toList() }
+            Pill("Expand all", true, MeColors.primary) { open = FolderTree.containers(sections).toList() }
             Pill("Collapse all", false) { open = emptyList() }
         }
         if (rows.isEmpty()) {
@@ -73,9 +70,10 @@ fun FolderTreeScreen(asset: String, modifier: Modifier = Modifier) {
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Box(Modifier.width(18.dp), contentAlignment = Alignment.Center) {
-                            if (row.folder.children.isNotEmpty()) Text(if (row.open) "▾" else "▸", color = dim)
+                            if (row.folder.children.isNotEmpty()) Icon(if (row.open) MeGlyphs.Open else MeGlyphs.Closed, null, Modifier.size(14.dp), tint = dim)
                         }
-                        Text("📁 " + row.folder.name, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        Icon(MeGlyphs.Folder, null, Modifier.padding(start = 6.dp).size(16.dp), tint = MeColors.primary)
+                        Text(row.folder.name, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(start = 6.dp))
                     }
                 }

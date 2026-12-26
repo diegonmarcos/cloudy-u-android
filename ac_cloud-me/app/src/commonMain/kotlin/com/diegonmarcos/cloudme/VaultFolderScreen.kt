@@ -10,10 +10,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,7 +26,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -40,11 +41,8 @@ object VaultFolderTags {
 
 /** Tasks > <row> > <chip> (#1398): one vault folder's notes; on a Library topic its sub-folders lead as chips and a tap shows that sub-folder's notes. */
 @Composable
-fun VaultFolderScreen(asset: String, path: String, modifier: Modifier = Modifier) {
-    val ctx = LocalContext.current
-    val folder = remember(asset, path) {
-        runCatching { VaultRows.find(VaultRows.parse(CloudMeApiData.text(ctx, asset)), path) }.getOrNull()
-    }
+fun VaultFolderScreen(text: String, path: String, modifier: Modifier = Modifier) {
+    val folder = remember(text, path) { VaultRows.find(VaultRows.parse(text), path) }
     var sub by rememberSaveable(path) { mutableStateOf("") }
     val ink = MaterialTheme.colorScheme.onSurface
     val dim = MaterialTheme.colorScheme.onSurfaceVariant
@@ -74,8 +72,10 @@ fun VaultFolderScreen(asset: String, path: String, modifier: Modifier = Modifier
         }
         LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag(VaultFolderTags.LIST), contentPadding = PaddingValues(bottom = 96.dp)) {
             items(shown.notes) { n ->
-                Text("📝 $n", Modifier.fillMaxWidth().testTag(VaultFolderTags.note(n)).padding(horizontal = 16.dp, vertical = 10.dp),
-                    color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Row(Modifier.fillMaxWidth().testTag(VaultFolderTags.note(n)).padding(horizontal = 16.dp, vertical = 10.dp)) {
+                    Icon(MeGlyphs.Note, null, Modifier.padding(end = 6.dp).size(16.dp), tint = dim)
+                    Text(n, color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             }
         }
     }
