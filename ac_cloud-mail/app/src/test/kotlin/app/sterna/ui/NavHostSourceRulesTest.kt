@@ -216,7 +216,7 @@ class NavHostSourceRulesTest {
 
         fun source(relative: String): File = File(root, "app/src/main/kotlin/$relative")
 
-        fun mainSources(): List<File> = File(root, "app/src/main/kotlin")
-            .walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
+        fun mainSources(): List<File> = listOf("app/src/main/kotlin", "app/src/commonMain/kotlin")
+            .flatMap { File(root, it).walkTopDown() }.filter { it.isFile && it.extension == "kt" }.toList()
     }
 }

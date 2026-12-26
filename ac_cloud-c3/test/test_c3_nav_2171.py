@@ -32,10 +32,10 @@ TOPO_ROWS = [
 HOSTED = {
     "NetGraphHost": "networkTopoLeaf", "NetGraphScreen": "networkTopoLeaf",
     "TopologyMap": "networkTopoLeaf",   # #2248 drawn by VpnTopoFragment (Topology > Network > Hub)
-    "OpsMapBody": "OpsMapFragment", "OpsMapScreen": "OpsMapFragment",
+    "OpsMapBody": "OpsMapFragment", "OpsMapScreen": "OpsMapFragment", "OpsMapPage": "OpsMapFragment",   # #2358 OpsMapBody calls the shared OpsMapPage
     "TopoDiagram": "RoutingFragment", "RoutingTopoOnly": "RoutingFragment",
     "MailTopologyCanvas": "MailStackFragment", "MailTopologyScreen": "MailStackFragment", "PlanCanvas": "MailStackFragment",
-    "TopologyScreen": "TopologyViewFragment", "TopologyViewBody": "TopologyViewFragment",
+    "TopologyScreen": "TopologyViewFragment", "TopologyViewBody": "TopologyViewFragment", "TopologyViewPage": "TopologyViewFragment",
     "TopologyFilters": "C3StackFragment", "TopologyBandHeader": "C3StackFragment", "TopologyBandEmpty": "C3StackFragment", "TopologySectionBody": "C3StackFragment",
 }
 # fragments reached through a named function of TopologyPages.kt (the function must hold the fragment in its body)

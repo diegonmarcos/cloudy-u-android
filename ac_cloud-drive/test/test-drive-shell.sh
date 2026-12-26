@@ -69,13 +69,15 @@ BJ="$APP/build.json"
 GRADLE="$APP/app/build.gradle"
 SRC="$APP/app/src/main/java/com/diegonmarcos/clouddrive"
 MAIN="$SRC/MainActivity.kt"
-SHELL_KT="$SRC/ui/DriveShell.kt"
+# #2355 (#2351) the shell and the theme are one composition in two files: the frame both hosts draw (commonMain) and the APK's wiring of it
+COMMON_UI="$APP/app/src/commonMain/kotlin/com/diegonmarcos/clouddrive/ui"
+SHELL_KT="$(mktemp)"; cat "$COMMON_UI/DriveShellFrame.kt" "$SRC/ui/DriveShell.kt" > "$SHELL_KT"
 CONFIGS="$SRC/configs/ConfigsScreen.kt"
 SYNC_KT="$SRC/sync/SyncScreen.kt"
 CATALOG="$SRC/ui/IconCatalog.kt"
 DECL="$SRC/Declarations.kt"
 LIGHT="$SRC/ui/StatusLight.kt"
-THEME="$SRC/ui/DriveTheme.kt"
+THEME="$(mktemp)"; cat "$COMMON_UI/DriveThemeFrame.kt" "$SRC/ui/DriveTheme.kt" > "$THEME"
 COLORS="$APP/app/src/main/res/values/colors.xml"
 STRINGS="$APP/app/src/main/res/values/strings.xml"
 THEMES="$APP/app/src/main/res/values/themes.xml"
@@ -218,12 +220,13 @@ for gone in "$APP/app/src/main/assets/reader.html" "$APP/app/src/main/assets/ven
 
 echo "── D7 no colour or caption literal; strings alive ──"
 COLOUR="$(grep -rnE 'Color\(0x[0-9A-Fa-f]{6,8}\)|parseColor\(|#[0-9A-Fa-f]{6}' "$SRC" --include='*.kt' | grep -vE '^\S+:\s*(//|\*|/\*)' || true)"
+COLOUR="$COLOUR$(grep -rnE 'Color\(0x[0-9A-Fa-f]{6,8}\)|parseColor\(|#[0-9A-Fa-f]{6}' "$COMMON_UI" --include='*.kt' | grep -vE '^\S+:\s*(//|\*|/\*)' || true)"
 # The ONE place a hex colour is data rather than chrome: the CSS of the standalone .html the Markdown
 # converter WRITES for the owner's document (files/convert/Markdown.kt STYLE). Exempted only as a CSS
 # declaration in that file; a Color(0x..) or parseColor( there, or any hex elsewhere, still fails.
 COLOUR="$(printf '%s\n' "$COLOUR" | grep -vE 'convert/Markdown\.kt:[0-9]+:.*(color|background|border[a-z-]*):[^;}"]*#[0-9A-Fa-f]{3,6}' | grep -v '^$' || true)"
 if [ -z "$COLOUR" ]; then pass "no colour literal in the chrome's Kotlin (colors.xml → DriveTheme)"; else fail "colour literal in Kotlin:"; printf '%s\n' "$COLOUR" | sed 's/^/        /'; fi
-CAPTION="$(grep -rnE '(^|[^A-Za-z])(Text|CapsuleBadge|Pill|SectionHeader|DriveCard|EmptyState)\(\s*"[A-Za-z][^"]*"' "$SRC" --include='*.kt' || true)"
+CAPTION="$(grep -rnE '(^|[^A-Za-z])(Text|CapsuleBadge|Pill|SectionHeader|DriveCard|EmptyState)\(\s*"[A-Za-z][^"]*"' "$SRC" "$COMMON_UI" --include='*.kt' || true)"
 if [ -z "$CAPTION" ]; then pass "no caption literal in a screen (every caption is a string resource or a declaration)"; else fail "caption typed into Kotlin:"; printf '%s\n' "$CAPTION" | sed 's/^/        /'; fi
 python3 - "$SRC" "$STRINGS" "$APP/app/src/main/AndroidManifest.xml" <<'PYTHON' && pass "every R.string named in Kotlin exists; no string is dead" || fail "string table and Kotlin disagree (see above)"
 import os, re, sys

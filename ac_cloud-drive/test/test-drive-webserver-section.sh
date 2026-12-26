@@ -31,7 +31,8 @@ ROOT="${CLOUD_ANDROID_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && while [ "$P
 APP="$ROOT/ac_cloud-drive"
 SRC="$APP/app/src/main/java/com/diegonmarcos/clouddrive"
 BJ="$APP/build.json"
-SHELL_KT="$SRC/ui/DriveShell.kt"
+# #2355 the shell: the frame both hosts draw (commonMain) plus the APK's wiring of it
+SHELL_KT="$(mktemp)"; cat "$APP/app/src/commonMain/kotlin/com/diegonmarcos/clouddrive/ui/DriveShellFrame.kt" "$SRC/ui/DriveShell.kt" > "$SHELL_KT"
 CONFIGS_KT="$SRC/configs/ConfigsScreen.kt"
 PAGE_KT="$SRC/configs/WebserverPage.kt"
 SHOT="$APP/app/src/test/java/com/diegonmarcos/clouddrive/ui/DriveScreenshotTest.kt"

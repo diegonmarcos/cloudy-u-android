@@ -244,7 +244,7 @@ class SignedOutAccountLosesItsBannersTest {
         private const val MAIN_SOURCES = "app/src/main/kotlin"
 
         /** Every source set that ships in an APK — `test` is the only one that does not. */
-        private val SHIPPED_SOURCES = listOf(MAIN_SOURCES, "app/src/testApp/kotlin", "app/src/benchShared/kotlin")
+        private val SHIPPED_SOURCES = listOf(MAIN_SOURCES, "app/src/commonMain/kotlin", "app/src/testApp/kotlin", "app/src/benchShared/kotlin")
         private const val NOTIFICATIONS_PATH = "$MAIN_SOURCES/app/sterna/push/Notifications.kt"
         private const val ACCOUNTS_VM_PATH = "$MAIN_SOURCES/app/sterna/ui/settings/AccountsViewModel.kt"
 

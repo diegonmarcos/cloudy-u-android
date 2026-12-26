@@ -19,6 +19,8 @@ kotlin {
     }
 }
 
+sourceSets.main { kotlin.srcDir("src/commonMain/kotlin") } // #2355
+
 dependencies {
     // #1093 the fleet endpoint fallback, ONE component shared with Cloud Account (libs:account); in public signatures, so `api`.
     api(project(":libs:fleet-endpoints"))

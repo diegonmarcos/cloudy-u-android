@@ -39,12 +39,15 @@ ROOT="${CLOUD_ANDROID_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && while [ "$P
 APP="$ROOT/ac_cloud-drive"
 SRC="$APP/app/src/main/java/com/diegonmarcos/clouddrive"
 CHROME="$SRC/ui/Chrome.kt"
-THEME="$SRC/ui/DriveTheme.kt"
+# #2355 (#2351) the declaration and the theme frame live in commonMain: both hosts read the one DriveMetrics
+COMMON="$APP/app/src/commonMain/kotlin/com/diegonmarcos/clouddrive/ui"
+METRICS="$COMMON/DriveMetrics.kt"
+THEME="$(mktemp)"; cat "$COMMON/DriveThemeFrame.kt" "$SRC/ui/DriveTheme.kt" > "$THEME"
 
 FAILURES=0
 pass() { echo "  PASS  $*"; }
 fail() { echo "  FAIL  $*"; FAILURES=$((FAILURES + 1)); }
-for required in "$CHROME" "$THEME" "$SRC/files/FilesScreen.kt" "$SRC/volumes/VolumesScreen.kt" "$SRC/manage/OverviewPage.kt" "$SRC/sync/SyncScreen.kt" "$SRC/configs/ConfigsScreen.kt" "$SRC/sync/GitReposScreen.kt"; do
+for required in "$CHROME" "$METRICS" "$THEME" "$SRC/files/FilesScreen.kt" "$SRC/volumes/VolumesScreen.kt" "$SRC/manage/OverviewPage.kt" "$SRC/sync/SyncScreen.kt" "$SRC/configs/ConfigsScreen.kt" "$SRC/sync/GitReposScreen.kt"; do
     [ -f "$required" ] || { echo "ERROR missing source: $required — this tester is unrun, not passing"; exit 1; }
 done
 
@@ -147,16 +150,16 @@ t6() {
 }
 
 echo "── T1 the density declaration exists and is dense ──"
-t1 "$CHROME" && pass "DriveMetrics is the declaration: ordered spacing steps, 40dp rows, 8dp card padding, a 36dp touch floor" || fail "DriveMetrics is missing, incomplete or still launcher-sized"
+t1 "$METRICS" && pass "DriveMetrics is the declaration: ordered spacing steps, 40dp rows, 8dp card padding, a 36dp touch floor" || fail "DriveMetrics is missing, incomplete or still launcher-sized"
 
 echo "── T2 ONE source: no screen sizes itself ──"
-t2 "$SRC" "ui/Chrome.kt" && pass "no dp or sp literal outside the declaration" || fail "a screen holds its own size"
+t2 "$SRC" "ui/Chrome.kt" && t2 "$COMMON" "DriveMetrics.kt" && pass "no dp or sp literal outside the declaration" || fail "a screen holds its own size"
 
 echo "── T3 every screen reads the declaration ──"
 t3 "$SRC" && pass "all five tabs, the Git page, the Volumes sections, the dialogs and the grid read DriveMetrics" || fail "a surface does not follow the density"
 
 echo "── T4 the type scale is scaled once, in the theme ──"
-t4 "$THEME" "$CHROME" && pass "the whole Material type scale is multiplied by DriveMetrics.textScale in DriveTheme" || fail "the type density is not one declaration"
+t4 "$THEME" "$METRICS" && pass "the whole Material type scale is multiplied by DriveMetrics.textScale in DriveTheme" || fail "the type density is not one declaration"
 
 echo "── T5 touch targets are declared, not Material's 48dp ──"
 python3 - "$SRC" <<'PYTHON' && pass "every IconButton is sized from the declaration" || fail "an IconButton keeps the 48dp Material box"
@@ -184,14 +187,16 @@ t2 "$TMP" "ui/Chrome.kt" >/dev/null && fail "M: a magic dp put back into a scree
 grep -v 'DriveMetrics\.' "$SRC/sync/GitReposScreen.kt" > "$TMP/sync/GitReposScreen.kt"
 t3 "$TMP" >/dev/null && fail "M: a screen that reads no DriveMetrics passed T3" || pass "M: #608's Git page cut loose from the declaration → T3 RED"
 cp -r "$SRC"/. "$TMP"/
-python3 -c 'import sys; p=sys.argv[1]; s=open(p).read(); open(p,"w").write(s.replace("val rowHeight = 40.dp","val rowHeight = 56.dp"))' "$TMP/ui/Chrome.kt"
-grep -q 'val rowHeight = 56.dp' "$TMP/ui/Chrome.kt" || fail "M: the rowHeight mutation did not change the file (tester is stale)"
-t1 "$TMP/ui/Chrome.kt" >/dev/null && fail "M: a 56dp launcher row passed T1" || pass "M: the ONE knob turned back up → T1 RED (and every screen would follow it)"
-python3 -c 'import sys; p=sys.argv[1]; s=open(p).read(); open(p,"w").write(s.replace("typography = denseTypography(), ","").replace(", typography = denseTypography()",""))' "$TMP/ui/DriveTheme.kt"
-t4 "$TMP/ui/DriveTheme.kt" "$CHROME" >/dev/null && fail "M: a theme without the dense typography passed T4" || pass "M: dropped dense typography → T4 RED"
-grep -v 'LocalContentColor provides' "$SRC/ui/DriveTheme.kt" > "$TMP/ui/DriveTheme.kt"
-t6 "$TMP/ui/DriveTheme.kt" && fail "M: a theme without LocalContentColor passed T6" || pass "M: dropped LocalContentColor → T6 RED"
-t1 "$CHROME" >/dev/null && t2 "$SRC" "ui/Chrome.kt" >/dev/null && t3 "$SRC" >/dev/null && pass "M: the unmutated tree is still green" || fail "M: the unmutated tree is red"
+cp "$METRICS" "$TMP/DriveMetrics.kt"
+python3 -c 'import sys; p=sys.argv[1]; s=open(p).read(); open(p,"w").write(s.replace("val rowHeight = 40.dp","val rowHeight = 56.dp"))' "$TMP/DriveMetrics.kt"
+grep -q 'val rowHeight = 56.dp' "$TMP/DriveMetrics.kt" || fail "M: the rowHeight mutation did not change the file (tester is stale)"
+t1 "$TMP/DriveMetrics.kt" >/dev/null && fail "M: a 56dp launcher row passed T1" || pass "M: the ONE knob turned back up → T1 RED (and every screen would follow it)"
+cp "$THEME" "$TMP/theme.kt"
+python3 -c 'import sys; p=sys.argv[1]; s=open(p).read(); open(p,"w").write(s.replace("typography = denseTypography(), ","").replace(", typography = denseTypography()",""))' "$TMP/theme.kt"
+t4 "$TMP/theme.kt" "$METRICS" >/dev/null && fail "M: a theme without the dense typography passed T4" || pass "M: dropped dense typography → T4 RED"
+grep -v 'LocalContentColor provides' "$THEME" > "$TMP/theme.kt"
+t6 "$TMP/theme.kt" && fail "M: a theme without LocalContentColor passed T6" || pass "M: dropped LocalContentColor → T6 RED"
+t1 "$METRICS" >/dev/null && t2 "$SRC" "ui/Chrome.kt" >/dev/null && t3 "$SRC" >/dev/null && pass "M: the unmutated tree is still green" || fail "M: the unmutated tree is red"
 
 echo
 if [ "$FAILURES" -eq 0 ]; then echo "test-drive-density: all checks passed"; else echo "test-drive-density: $FAILURES check(s) FAILED"; fi
