@@ -1,10 +1,6 @@
 package com.diegonmarcos.cloudwiki
 
-import com.diegonmarcos.superapp.graphview.GEdge
-import com.diegonmarcos.superapp.graphview.GNode
-import com.diegonmarcos.superapp.graphview.GraphBuilder
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.json.JsonObject
 
 /**
  * One page: Markdown [md] with a short explanation, the [tags] its chips show, filed under [topic]. #1891 [path] (its folder in the library
@@ -32,31 +28,28 @@ data class WikiData(val topics: List<WikiTopic>, val hubs: List<WikiHub> = empty
     fun hub(id: String?): WikiHub? = hubs.firstOrNull { it.id == id }
 }
 
-/** The dataset and what is done with it: parse, tags, the tag filter, the graph. Pure, so the JVM suite covers it. */
+/** The dataset and what is done with it: parse, tags, the tag filter (the graph is WikiGraph.kt). Pure, so the JVM suite covers it. */
 object Wiki {
     /** The runtime dataset name (data/fleet/app/<package>/wiki.json). */
     const val DATASET = "wiki"
 
-    private val LINK = Regex("""\[\[([^\]\s]+)]]""")
+    private val LINK = Regex("""\[\[([^\]\s]+)\]\]""")
 
     fun parse(json: String): WikiData {
-        val root = runCatching { JSONObject(json) }.getOrNull() ?: return WikiData(emptyList())
-        val topics = objects(root.optJSONArray("topics")).map { t ->
-            val tid = t.getString("id")
-            WikiTopic(tid, t.optString("label", tid), t.optString("intro"), objects(t.optJSONArray("pages")).map { p ->
-                WikiPage(p.getString("id"), tid, p.optString("title"), strings(p.optJSONArray("tags")), p.optString("md"), p.optString("path"), p.optString("updated"))
-            }, t.optString("path"))
+        val root = jsonObject(json) ?: return WikiData(emptyList())
+        val topics = root.objects("topics").map { t ->
+            val tid = t.need("id")
+            WikiTopic(tid, t.text("label", tid), t.text("intro"), t.objects("pages").map { p ->
+                WikiPage(p.need("id"), tid, p.text("title"), p.strings("tags"), p.text("md"), p.text("path"), p.text("updated"))
+            }, t.text("path"))
         }
         // #1867 schema 2 (the repo's generated wiki.json) adds the parents and hubs with their intros; schema 1 has none
-        val hubs = objects(root.optJSONArray("hubs")).map { h ->
-            val hid = h.getString("id")
-            WikiHub(hid, h.optString("label", hid), h.optString("intro"), strings(h.optJSONArray("children")))
+        val hubs = root.objects("hubs").map { h ->
+            val hid = h.need("id")
+            WikiHub(hid, h.text("label", hid), h.text("intro"), h.strings("children"))
         }
         return WikiData(topics, hubs)
     }
-
-    private fun objects(a: JSONArray?): List<JSONObject> = (0 until (a?.length() ?: 0)).mapNotNull { a?.optJSONObject(it) }
-    private fun strings(a: JSONArray?): List<String> = (0 until (a?.length() ?: 0)).map { a!!.getString(it) }
 
     /** The page ids a Markdown text links to with `[[id]]`, in order, each once. */
     fun links(md: String): List<String> = LINK.findAll(md).map { it.groupValues[1] }.distinct().toList()
@@ -75,13 +68,6 @@ object Wiki {
 
     /** Adds [tag] to [selected] when absent, removes it when present. */
     fun toggle(selected: List<String>, tag: String): List<String> = if (tag in selected) selected - tag else selected + tag
-
-    /** One graph node per page, grouped by topic, carrying its tags. */
-    fun nodes(data: WikiData): List<GNode> = data.pages.map { GNode(it.id, it.title, it.topic, it.tags) }
-
-    /** The graph's edges: a LINK edge per `[[link]]` between two pages, a TAG edge per pair sharing a tag (not already linked). */
-    fun edges(data: WikiData, minShared: Int = 1): List<GEdge> =
-        GraphBuilder.build(nodes(data), data.pages.associate { it.id to it.links }, minShared)
 }
 
 /** The Markdown a page is written in: headings, paragraphs and bullets, with `**bold**`, `*italic*` and `[[page-id]]` links inline. */
@@ -97,7 +83,7 @@ object Md {
         data class Link(val id: String) : Span()
     }
 
-    private val INLINE = Regex("""\[\[([^\]\s]+)]]|\*\*(.+?)\*\*|\*(.+?)\*""")
+    private val INLINE = Regex("""\[\[([^\]\s]+)\]\]|\*\*(.+?)\*\*|\*(.+?)\*""")
 
     fun spans(text: String): List<Span> {
         val out = ArrayList<Span>()

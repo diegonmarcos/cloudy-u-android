@@ -148,9 +148,13 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = '17' }
+    // #2352 the Android-free model (dataset, Chronos tree, library tree, menu state) lives in src/commonMain
+    sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
 }
 
 dependencies {
+    // #2352 the parsers of src/commonMain (org.json does not exist on wasm)
+    implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'
     implementation project(':libs:core')
     // The fleet's navigation: NavDecl and the top-bar scaffold's drawer (libs:bottomnav), the first row with
     // Profile at the top right, the second row with icons, the bottom nav, the page gradient (#1154).

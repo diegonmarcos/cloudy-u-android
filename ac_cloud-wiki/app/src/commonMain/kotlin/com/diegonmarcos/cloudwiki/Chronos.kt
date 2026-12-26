@@ -1,7 +1,6 @@
 package com.diegonmarcos.cloudwiki
 
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.json.JsonObject
 
 /**
  * One Chronos page (#1789): an interactive HTML/JS simulator of diegonmarcos/lib-chronos, baked into the APK at a pinned commit
@@ -60,24 +59,22 @@ object Chronos {
 
     /** The Chronos pages of a ui.sections JSON array (build.json::ui.sections, as BuildConfig bakes it). */
     fun parse(sectionsJson: String): ChronosTree {
-        val sections = runCatching { JSONArray(sectionsJson) }.getOrNull() ?: return ChronosTree(emptyList())
-        val wiki = objects(sections).firstOrNull { it.optString("id") == SECTION } ?: return ChronosTree(emptyList())
-        val parent = objects(wiki.optJSONArray("pages")).firstOrNull { it.optString("id") == PARENT } ?: return ChronosTree(emptyList())
+        val sections = jsonObjects(sectionsJson) ?: return ChronosTree(emptyList())
+        val wiki = sections.firstOrNull { it.text("id") == SECTION } ?: return ChronosTree(emptyList())
+        val parent = wiki.objects("pages").firstOrNull { it.text("id") == PARENT } ?: return ChronosTree(emptyList())
         val out = ArrayList<ChronosPage>()
-        fun walk(a: JSONArray?, up: String?) {
-            for (o in objects(a)) {
-                val asset = o.optString("asset")
+        fun walk(pages: List<JsonObject>, up: String?) {
+            for (o in pages) {
+                val asset = o.text("asset")
                 if (asset.isBlank()) continue
-                val kids = objects(o.optJSONArray("pages")).filter { it.optString("asset").isNotBlank() }.map { it.getString("id") }
-                out += ChronosPage(o.getString("id"), o.optString("label", o.getString("id")), o.optString("icon"), asset, up, kids)
-                walk(o.optJSONArray("pages"), o.getString("id"))
+                val kids = o.objects("pages").filter { it.text("asset").isNotBlank() }.map { it.need("id") }
+                out += ChronosPage(o.need("id"), o.text("label", o.need("id")), o.text("icon"), asset, up, kids)
+                walk(o.objects("pages"), o.need("id"))
             }
         }
-        walk(parent.optJSONArray("pages"), null)
+        walk(parent.objects("pages"), null)
         return ChronosTree(out)
     }
-
-    private fun objects(a: JSONArray?): List<JSONObject> = (0 until (a?.length() ?: 0)).mapNotNull { a?.optJSONObject(it) }
 }
 
 /**
