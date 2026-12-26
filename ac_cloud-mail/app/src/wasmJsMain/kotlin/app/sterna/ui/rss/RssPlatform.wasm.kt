@@ -1,9 +1,13 @@
 package app.sterna.ui.rss
 
+import app.sterna.BuildConfig
 import app.sterna.core.data.rss.RssFeed
 import app.sterna.core.data.rss.RssItem
 import app.sterna.core.data.rss.RssParseFailure
 import app.sterna.core.data.rss.RssParseResult
+import com.diegonmarcos.fleet.platform.AppPlatform
+import com.diegonmarcos.fleet.platform.FleetReply
+import com.diegonmarcos.fleet.platform.FleetRequest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -52,3 +56,8 @@ internal fun platformIsFeedAddress(raw: String): Boolean =
         resolved(raw.trim(), "").isNotEmpty()
 
 internal fun platformResolveArticleUrl(feedUrl: String, link: String): String? = resolved(feedUrl, link).ifEmpty { null }
+
+internal fun platformRssBase(): String = "https://${BuildConfig.RSS_HOST}"
+
+internal suspend fun platformFeedGet(platform: AppPlatform, url: String, accept: String): FleetReply =
+    platform.http.send(FleetRequest(url, accept = accept, anonymous = true))

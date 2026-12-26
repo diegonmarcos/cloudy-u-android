@@ -7,19 +7,18 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
-/** The fleet's channel registry behind the default Alert (RSS) Account (#1624): its addresses and how its answer reads. */
+/** The fleet's channel registry behind the default Alert (RSS) Account (#1624): its paths and how its answer reads. The host is the fleet declaration's (service "rss"), passed in. */
 internal object AlertRssRegistry {
-    private const val BASE = "https://rss.diegonmarcos.com"
-    const val CHANNELS_URL = "$BASE/feed/channels.json"
-    private const val CHANNEL_TEMPLATE = "$BASE/feed/c/{topic}.atom"
+    fun channelsUrl(base: String) = "$base/feed/channels.json"
+
     /** The fan-out of every channel — the honest fallback when the registry cannot be listed. */
-    const val ALL_FEED = "$BASE/feed/c/all.atom"
+    fun allFeed(base: String) = "$base/feed/c/all.atom"
 
     /** One feed per channel of the registry [body]; the "all" fan-out when it is absent or lists nothing. */
-    fun channels(body: String?): List<AlertRssChannel> =
+    fun channels(base: String, body: String?): List<AlertRssChannel> =
         runCatching { topicsFrom(body.orEmpty()) }.getOrDefault(emptyList())
-            .map { AlertRssChannel(it, CHANNEL_TEMPLATE.replace("{topic}", it)) }
-            .ifEmpty { listOf(AlertRssChannel("Everything", ALL_FEED)) }
+            .map { AlertRssChannel(it, "$base/feed/c/$it.atom") }
+            .ifEmpty { listOf(AlertRssChannel("Everything", allFeed(base))) }
 
     /** Pull channel topics out of the registry body, defensively: the gateway may answer a bare
      *  array of topic strings, or an object keyed "topics"/"channels" over strings or objects that

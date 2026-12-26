@@ -1260,6 +1260,7 @@
     <string name="rss_host_unreachable">Kon deze feed niet bereiken</string>
     <string name="rss_not_a_feed">Dit adres is geen RSS- of Atom-feed</string>
     <string name="rss_empty">Deze feed heeft nog geen artikelen</string>
+    <string name="rss_needs_mesh">Mesh vereist: de vlootfeeds zijn alleen daar bereikbaar</string>
     <string name="rss_open_failed">Kon dit artikel niet openen</string>
     <string name="rss_invalid_url">Dat ziet er niet uit als een webadres</string>
     <string name="nav_bar_mail">Mail</string>

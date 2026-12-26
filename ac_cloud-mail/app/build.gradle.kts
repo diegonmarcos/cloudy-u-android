@@ -168,6 +168,12 @@ val mailWebmailUrl: String = run {
     "https://$domain"
 }
 
+// #2355 the alert feeds' public host, from the fleet declaration (service "rss"); the generated web root derives the same field.
+@Suppress("UNCHECKED_CAST")
+val mailRssHost: String = (((groovy.json.JsonSlurper().parse(rootDir.resolve("../aa_cloud-superapp/data/fleet-endpoints.json")) as Map<String, Any>)["fleet_endpoints"] as Map<String, Any>)["services"] as List<Map<String, Any>>)
+    .firstOrNull { it["id"] == "rss" }?.get("public_domain") as String?
+    ?: error("fleet-endpoints.json declares no public_domain for the service 'rss'.")
+
 val mailAiRoutingB64: String = groovy.json.JsonOutput.toJson(mailAiRouting)
     .toByteArray(Charsets.UTF_8)
     // Base64, NOT java.util.Base64 — imported above and referred to by its simple
@@ -268,6 +274,7 @@ android {
         buildConfigField("String", "UI_BOTTOM_NAV", "\"$mailUiBottomNav\"")
         buildConfigField("String", "UI_SECTIONS_B64", "\"$mailUiSectionsB64\"")
         buildConfigField("String", "UI_DEFAULT_SECTION", "\"$mailUiDefaultSection\"")
+        buildConfigField("String", "RSS_HOST", "\"$mailRssHost\"")
         buildConfigField("String", "WEBMAIL_URL", "\"$mailWebmailUrl\"")
         buildConfigField("String", "LIST_DEFAULT_GROUP", "\"${mailListDefaults["group"]}\"")
         buildConfigField("String", "LIST_DEFAULT_RANK", "\"${mailListDefaults["rank"]}\"")

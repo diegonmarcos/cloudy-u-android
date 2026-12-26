@@ -1360,6 +1360,7 @@
     <string name="rss_host_unreachable">Could not reach this feed</string>
     <string name="rss_not_a_feed">This address is not an RSS or Atom feed</string>
     <string name="rss_empty">This feed has no articles yet</string>
+    <string name="rss_needs_mesh">Needs the mesh: fleet feeds are reachable only on it</string>
     <string name="rss_open_failed">Could not open this article</string>
     <string name="rss_invalid_url">That does not look like a web address</string>
 
