@@ -35,15 +35,24 @@
     "log_sink_stream": "hardtech-biomed"
   },
   "web": {
-    "_doc": "#876 Hardtech-BioMed as a Kotlin/Wasm page (web/ is its own gradle root; the shared libs' pure-Compose sources arrive through the ab_cloud-libs-shared/web composite). Rendered into 1_cicd/src/cicd/ship-hardtech-biomed-wasm.yml by the workflow generator: `./gradlew wasmJsBrowserDistribution` in `dir`, tested by test/test-hardtech-biomed-web.sh, `build/dist/wasmJs/productionExecutable` zipped to `artifact` and attached to the rolling release as `gh_asset`. A mocked page: the island and tab strips are ui.bottom_nav / ui.sections as the Android shell reads them, the first section shows mock data and the rest say they live in the Android app. The APK's own ship ignores this directory.",
-    "dir": "web",
-    "host": "ubuntu-latest",
+    "_doc": "#2352 the web build IS the app: compiled from app/src/commonMain (AppRoot, which MainActivity and the generated web host both call), no web project. The 3D viewer is libs:cad-core's page in an iframe: static_assets serves it and its loaders as files, copy_assets is the three.js the APK build copies from Cloud Nav.",
+    "kind": "wasm",
+    "shared": true,
+    "entry": "com.diegonmarcos.hardtechbiomed.AppRoot",
     "artifact": "Hardtech-BioMed.wasm.zip",
     "gh_asset": "Hardtech-BioMed.wasm.zip",
     "portal_slug": "hardtech-biomed",
-    "entry": "index.html",
-    "tester": "test-hardtech-biomed-web.sh",
-    "size_budget_mb": 20
+    "size_budget_mb": 20,
+    "copy_assets": {
+      "space/three.module.min.js": "../ac_cloud-nav/app/src/main/assets/space/three.module.min.js",
+      "space/three.core.min.js": "../ac_cloud-nav/app/src/main/assets/space/three.core.min.js",
+      "space/OrbitControls.js": "../ac_cloud-nav/app/src/main/assets/space/OrbitControls.js"
+    },
+    "static_assets": [
+      "cad/",
+      "cgc/",
+      "space/"
+    ]
   },
   "release": {
     "artifact": {
@@ -134,7 +143,8 @@
         "libs:web-core",
         "libs:cgc-3d",
         "libs:cad-core",
-        "libs:cad-mesh"
+        "libs:cad-mesh",
+        "libs:platform"
       ]
     },
     "libs:core": {
@@ -156,8 +166,16 @@
       "dir": "../ab_cloud-libs-shared/libs/fleetconfig-model",
       "type": "library"
     },
-    "libs:fleet-endpoints": {"dir": "../ab_cloud-libs-shared/libs/fleet-endpoints", "type": "library", "comment": "#2140 the contracts libs:bottomnav's shared Profile page reads (plain JVM)."},
-    "libs:fleet-endpoints-android": {"dir": "../ab_cloud-libs-shared/libs/fleet-endpoints-android", "type": "library", "comment": "#2140 AccountClient: libs:bottomnav's shared Profile page reads Cloud Account over the existing provider."},
+    "libs:fleet-endpoints": {
+      "dir": "../ab_cloud-libs-shared/libs/fleet-endpoints",
+      "type": "library",
+      "comment": "#2140 the contracts libs:bottomnav's shared Profile page reads (plain JVM)."
+    },
+    "libs:fleet-endpoints-android": {
+      "dir": "../ab_cloud-libs-shared/libs/fleet-endpoints-android",
+      "type": "library",
+      "comment": "#2140 AccountClient: libs:bottomnav's shared Profile page reads Cloud Account over the existing provider."
+    },
     "libs:bottomnav": {
       "_doc": "#868 the fleet's NavDecl (ui.bottom_nav/ui.sections baked into BuildConfig), the top-bar scaffold's drawer and the scroll collapse, shared BY REFERENCE.",
       "dir": "../ab_cloud-libs-shared/libs/bottomnav",
@@ -223,6 +241,16 @@
       "dir": "../ab_cloud-libs-shared/libs/cad-mesh",
       "type": "library",
       "_doc": "#1777 the glTF/GLB reader of the viewer."
+    },
+    "libs:platform": {
+      "dir": "../ab_cloud-libs-shared/libs/platform",
+      "type": "library",
+      "_doc": "#2352 the seams AppRoot receives (AndroidAppPlatform / WasmAppPlatform), HostedWebView and FleetFmt."
+    },
+    "libs:location-client": {
+      "dir": "../ab_cloud-libs-shared/libs/location-client",
+      "type": "library",
+      "_doc": "#2352 libs:platform's Geo; listed so settings.gradle resolves the path."
     }
   },
   "tests": {

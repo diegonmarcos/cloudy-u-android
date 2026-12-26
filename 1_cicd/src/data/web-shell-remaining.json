@@ -4,39 +4,15 @@
     "aa_cloud-superapp",
     "ac_cloud-c3",
     "ac_cloud-drive",
-    "ac_cloud-nav",
-    "ac_cloud-news",
-    "ac_cloud-notes",
-    "ac_cloud-office",
-    "ac_cloud-search",
-    "ac_cloud-store",
-    "ac_cloud-superintel",
-    "ac_cloud-tools-small-llms",
     "ac_cloud-vault",
-    "ac_cloud-wallet",
-    "ac_cloud-wiki",
-    "ad_CG-Omniverse",
-    "ad_Hardtech-BioMed",
-    "ad_Hardtech-CAD"
+    "ac_cloud-wiki"
   ],
-  "count": 17,
+  "count": 5,
   "unshared": [
     "aa_cloud-superapp",
     "ac_cloud-drive",
-    "ac_cloud-nav",
-    "ac_cloud-news",
-    "ac_cloud-notes",
-    "ac_cloud-office",
-    "ac_cloud-search",
-    "ac_cloud-store",
-    "ac_cloud-superintel",
-    "ac_cloud-tools-small-llms",
     "ac_cloud-vault",
-    "ac_cloud-wallet",
-    "ac_cloud-wiki",
-    "ad_CG-Omniverse",
-    "ad_Hardtech-BioMed",
-    "ad_Hardtech-CAD"
+    "ac_cloud-wiki"
   ],
-  "unshared_count": 16
+  "unshared_count": 4
 }

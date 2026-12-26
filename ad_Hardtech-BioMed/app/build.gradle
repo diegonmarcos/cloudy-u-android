@@ -181,6 +181,9 @@ android {
         }
     }
 
+    // #2352 the app's UI and logic live in src/commonMain: the APK and the generated web host compile the same files
+    sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
@@ -215,6 +218,8 @@ androidComponents {
 dependencies {
     // #1777 the 3D scenes: the fleet's web view, the CAD viewer engine (viewer page, ModelCache), its glTF reader and libs:cgc-3d for the three.js loaders it reuses.
     implementation project(':libs:web-core')
+    // #2352 the seams of the shared UI (AppRoot): HTTP, files, stores, actions, HostedWebView.
+    implementation project(':libs:platform')
     implementation project(':libs:cgc-3d')
     implementation project(':libs:cad-core')
     implementation project(':libs:cad-mesh')

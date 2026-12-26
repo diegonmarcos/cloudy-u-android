@@ -45,12 +45,13 @@ for lib in ("libs:web-core", "libs:cgc-3d", "libs:cad-core", "libs:cad-mesh"):
     if lib not in deps or lib not in mods: bad.append("B3 build.json does not declare %s" % lib)
     if "project(':%s')" % lib not in script: bad.append("B3 app/build.gradle does not link %s" % lib)
 kt = os.path.join(app, "app/src/main/java/com/diegonmarcos/hardtechbiomed")
-viewer = open(os.path.join(kt, "ui/BioViewer.kt")).read()
+ktc = os.path.join(app, "app/src/commonMain/kotlin/com/diegonmarcos/hardtechbiomed")   # #2352 the shared screens
+viewer = open(os.path.join(ktc, "ui/BioViewer.kt")).read() + open(os.path.join(kt, "ui/BioViewerAndroid.kt")).read()
 if 'assetUrl("cad/viewer.html")' not in viewer: bad.append("B3 BioViewer does not load the cad-core viewer page")
 vjs = open(os.path.join(root, "ab_cloud-libs-shared/libs/cad-core/src/main/assets/cad/viewer.js")).read()
 for fn in ("cadHighlight", "cadFocus", "cadShow", "cadPick", "cadOpen"):
     if "window.%s =" % fn not in vjs: bad.append("B3 the cad-core viewer has no window.%s" % fn)
-parse = open(os.path.join(kt, "BioContent.kt")).read() + viewer
+parse = open(os.path.join(ktc, "BioContent.kt")).read() + viewer
 for fn in ("cadHighlight", "cadFocus", "cadShow", "cadPick"):
     if fn not in parse: bad.append("B3 the app never calls %s" % fn)
 for dp, _, fs in os.walk(os.path.join(app, "app/src/main")):
@@ -91,13 +92,13 @@ out="$(check "$APP" "$DATA")" && ok "B1-B6 hold on the real tree" || { bad "the 
 W="$(mktemp -d)"; trap 'rm -rf "$W"' EXIT
 mutant() {   # mutant <name> <python edit of d, build.json> <needle>
   rm -rf "${W:?}/app" "${W:?}/data"; mkdir -p "$W/app/app/src/main/java/com/diegonmarcos" "$W/data"; cp "$APP/build.json" "$W/app/"; cp "$APP/app/build.gradle" "$W/app/app/"
-  cp -r "$APP/app/src/main/java/com/diegonmarcos/hardtechbiomed" "$W/app/app/src/main/java/com/diegonmarcos/"; cp "$DATA/content.json" "$W/data/"
+  cp -r "$APP/app/src/main/java/com/diegonmarcos/hardtechbiomed" "$W/app/app/src/main/java/com/diegonmarcos/"; mkdir -p "$W/app/app/src/commonMain/kotlin/com/diegonmarcos"; cp -r "$APP/app/src/commonMain/kotlin/com/diegonmarcos/hardtechbiomed" "$W/app/app/src/commonMain/kotlin/com/diegonmarcos/"; cp "$DATA/content.json" "$W/data/"
   ( cd "$W/app" && python3 -c "import json;p='build.json';d=json.load(open(p));u=d['ui'];$2;json.dump(d,open(p,'w'),indent=2)" ) || { bad "mutant '$1' could not be planted"; return; }
   if o="$(check "$W/app" "$W/data" 2>&1)"; then bad "mutant '$1' stayed green"; elif grep -q -- "$3" <<<"$o"; then ok "mutant '$1' is red ($3)"; else bad "mutant '$1' is red for the wrong reason: $o"; fi
 }
 mutant_data() {   # mutant_data <name> <python edit of c, content.json> <needle>
   rm -rf "${W:?}/app" "${W:?}/data"; mkdir -p "$W/app/app/src/main/java/com/diegonmarcos" "$W/data"; cp "$APP/build.json" "$W/app/"; cp "$APP/app/build.gradle" "$W/app/app/"
-  cp -r "$APP/app/src/main/java/com/diegonmarcos/hardtechbiomed" "$W/app/app/src/main/java/com/diegonmarcos/"
+  cp -r "$APP/app/src/main/java/com/diegonmarcos/hardtechbiomed" "$W/app/app/src/main/java/com/diegonmarcos/"; mkdir -p "$W/app/app/src/commonMain/kotlin/com/diegonmarcos"; cp -r "$APP/app/src/commonMain/kotlin/com/diegonmarcos/hardtechbiomed" "$W/app/app/src/commonMain/kotlin/com/diegonmarcos/"
   python3 -c "import json;c=json.load(open('$DATA/content.json'));$2;json.dump(c,open('$W/data/content.json','w'))" || { bad "mutant '$1' could not be planted"; return; }
   if o="$(check "$W/app" "$W/data" 2>&1)"; then bad "mutant '$1' stayed green"; elif grep -q -- "$3" <<<"$o"; then ok "mutant '$1' is red ($3)"; else bad "mutant '$1' is red for the wrong reason: $o"; fi
 }
@@ -115,6 +116,6 @@ mutant_data "an Anatomy layer is gone"   "c['tabs']['anatomy']['layers']=[l for 
 mutant_data "a brain region is unnamed"  "c['tabs']['neuro']['groups'][0]['topics']=[t for t in c['tabs']['neuro']['groups'][0]['topics'] if t['id']!='occipital']; c['tabs']['neuro']['layers'][0]['match']=[m for m in c['tabs']['neuro']['layers'][0]['match'] if m!='occipital_lobe']" "B6 the Neuro tab does not name the region occipital_lobe"
 # a model baked into the APK
 rm -rf "${W:?}/app" "${W:?}/data"; mkdir -p "$W/app/app/src/main/java/com/diegonmarcos" "$W/app/app/src/main/assets" "$W/data"; cp "$APP/build.json" "$W/app/"; cp "$APP/app/build.gradle" "$W/app/app/"
-cp -r "$APP/app/src/main/java/com/diegonmarcos/hardtechbiomed" "$W/app/app/src/main/java/com/diegonmarcos/"; cp "$DATA/content.json" "$W/data/"; : > "$W/app/app/src/main/assets/body.glb"
+cp -r "$APP/app/src/main/java/com/diegonmarcos/hardtechbiomed" "$W/app/app/src/main/java/com/diegonmarcos/"; mkdir -p "$W/app/app/src/commonMain/kotlin/com/diegonmarcos"; cp -r "$APP/app/src/commonMain/kotlin/com/diegonmarcos/hardtechbiomed" "$W/app/app/src/commonMain/kotlin/com/diegonmarcos/"; cp "$DATA/content.json" "$W/data/"; : > "$W/app/app/src/main/assets/body.glb"
 if o="$(check "$W/app" "$W/data" 2>&1)"; then bad "mutant 'a model baked into the APK' stayed green"; elif grep -q "B4 .* is baked into the APK" <<<"$o"; then ok "mutant 'a model baked into the APK' is red (B4)"; else bad "wrong reason: $o"; fi
 [ "$FAILS" -eq 0 ] && echo "ALL GREEN" || { echo "$FAILS FAILED"; exit 1; }

@@ -117,11 +117,13 @@ script = code(read(os.path.join(app, script_name)))
 manifest = read(os.path.join(app, "app/src/main/AndroidManifest.xml"))
 pkgdir = exp["pkg"].replace(".", "/")
 kt = os.path.join(app, "app/src/main/java", pkgdir)
-def ktfiles():
-    for base, _, files in os.walk(kt):
+# #2352 a migrated app keeps its screens in src/commonMain and only the platform glue in src/main: one file set, keyed by package-relative path
+ktc = os.path.join(app, "app/src/commonMain/kotlin", pkgdir)
+sources = {}
+for d in (kt, ktc):
+    for base, _, files in os.walk(d):
         for f in sorted(files):
-            if f.endswith(".kt"): yield os.path.join(base, f)
-sources = {os.path.relpath(p, kt): code(read(p)) for p in ktfiles()}
+            if f.endswith(".kt"): sources[os.path.relpath(os.path.join(base, f), d)] = code(read(os.path.join(base, f)))
 pages_kt, decl_kt, shell_kt, page_kt = (sources.get(n, "") for n in ("Pages.kt", "Decl.kt", "ui/AppShell.kt", "ui/SectionPage.kt"))
 
 # P1
@@ -253,7 +255,9 @@ for pat, what in ((r"\bTextView\(", "TextView("), (r"\bandroid\.widget\.", "andr
                   (r"\bsetContentView\(", "setContentView("), (r"\bBottomNavigationView\b", "BottomNavigationView"), (r"\bNavigationBar\s*[({]", "NavigationBar(")):
     if re.search(pat, joined): bad.append("P7 the sources use the View/hand-rolled widget %s" % what)
 if "ComponentActivity" not in sources.get("MainActivity.kt", ""): bad.append("P7 MainActivity is not a ComponentActivity")
-if "AppTheme {" not in sources.get("MainActivity.kt", ""): bad.append("P7 MainActivity does not draw under AppTheme")
+# #2352 an app whose root is AppRoot (both targets) draws under AppTheme there
+main_kt = sources.get("MainActivity.kt", "")
+if "AppTheme {" not in main_kt and not ("AppRoot(" in main_kt and "AppTheme {" in sources.get("AppRoot.kt", "")): bad.append("P7 MainActivity does not draw under AppTheme")
 if 'android:name=".MainActivity"' not in manifest or "android.intent.category.LAUNCHER" not in manifest: bad.append("P7 the manifest does not launch MainActivity")
 
 for b in bad: print("FAIL " + b)
@@ -281,6 +285,7 @@ jedit() {   # jedit <python statements editing d>: edit build.json in the curren
 }
 PKGDIR="$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['android']['application_id'].replace('.','/'))" "$APP/build.json")"
 KT="app/src/main/java/$PKGDIR"
+[ -d "$APP/app/src/commonMain/kotlin/$PKGDIR" ] && KT="app/src/commonMain/kotlin/$PKGDIR"
 mutant "name leaves the family pattern"   "jedit \"d['name']='cloud-x'\""                                                                      "P1 name 'cloud-x'"
 mutant "application id drifts"            "sed -i \"s/applicationId 'com\\./applicationId 'x./\" $SCRIPT"                                      "P1 $SCRIPT applicationId"
 mutant "a page is renamed"                "jedit \"d['ui']['sections'][0]['label']='Nope'\""                                                    "P2 section"

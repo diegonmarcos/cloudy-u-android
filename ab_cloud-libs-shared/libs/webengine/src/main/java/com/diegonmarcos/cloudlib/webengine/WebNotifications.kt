@@ -1,14 +1,11 @@
 package com.diegonmarcos.cloudlib.webengine
 
-import android.Manifest
-import android.app.Activity
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import android.webkit.WebView
 import androidx.webkit.JavaScriptReplyProxy
 import androidx.webkit.WebViewCompat
@@ -17,7 +14,8 @@ import org.json.JSONObject
 
 /**
  * #2457 a WebView has no `Notification` API, so a web app (Cloud Chat) says the browser does not support notifications. The page
- * gets one whose notifications are Android's, on the given origins only; permission is the app's notification permission.
+ * gets one whose notifications are Android's, on the given origins only; permission is the app's notification permission. This lib
+ * asks for nothing (#1274): the host passes [ask], which opens its Permissions page (PermsNeeds + PermsLink).
  */
 object WebNotifications {
     const val BRIDGE = "c3Notify"
@@ -25,12 +23,12 @@ object WebNotifications {
     private const val CHANNEL = "web"
     private const val ASKED = "c3_web_notifications_asked"
 
-    fun attach(web: WebView, origins: Set<String>, activity: () -> Activity?) {
+    fun attach(web: WebView, origins: Set<String>, ask: () -> Unit) {
         if (origins.isEmpty() || !WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER) ||
             !WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) return
         val ctx = web.context.applicationContext
         WebViewCompat.addWebMessageListener(web, BRIDGE, origins) { view, message, _, isMainFrame, reply ->
-            if (isMainFrame) onMessage(ctx, view, message.data.orEmpty(), reply, activity)
+            if (isMainFrame) onMessage(ctx, view, message.data.orEmpty(), reply, ask)
         }
         WebViewCompat.addDocumentStartJavaScript(web, script(permission(ctx)), origins)
     }
@@ -47,21 +45,20 @@ object WebNotifications {
         else -> "default"
     }
 
-    internal fun onMessage(ctx: Context, view: WebView, data: String, reply: JavaScriptReplyProxy?, activity: () -> Activity?) {
+    internal fun onMessage(ctx: Context, view: WebView, data: String, reply: JavaScriptReplyProxy?, ask: () -> Unit) {
         val m = runCatching { JSONObject(data) }.getOrNull() ?: return
         val answer = { reply?.postMessage(JSONObject().put("permission", permission(ctx)).toString()) }
         when (m.optString("type")) {
             "query" -> answer()
             "request" -> {
-                val host = activity()
-                if (permission(ctx) == "granted" || host == null || Build.VERSION.SDK_INT < 33) {
+                if (permission(ctx) == "granted") {
                     answer()
                 } else {
-                    host.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 2457)
+                    ask()
                     ctx.getSharedPreferences(ASKED, Context.MODE_PRIVATE).edit().putBoolean(ASKED, true).apply()
-                    // answered when the system dialog is gone: the window has its focus back
+                    // answered once it is granted on the Permissions page, else after two minutes with what holds then
                     fun poll(left: Int) {
-                        view.postDelayed({ if (left > 0 && !host.hasWindowFocus()) poll(left - 1) else answer() }, 500)
+                        view.postDelayed({ if (left > 0 && permission(ctx) != "granted") poll(left - 1) else answer() }, 1000)
                     }
                     poll(120)
                 }

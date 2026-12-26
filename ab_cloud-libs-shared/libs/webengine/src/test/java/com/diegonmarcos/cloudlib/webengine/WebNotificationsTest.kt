@@ -20,11 +20,11 @@ class WebNotificationsTest {
 
     @Test fun `a shown notification is posted and closed by its tag`() {
         val web = WebView(ctx)
-        WebNotifications.onMessage(ctx, web, """{"type":"show","id":1,"title":"c3-bot","body":"hello","tag":"ch1"}""", null) { null }
+        WebNotifications.onMessage(ctx, web, """{"type":"show","id":1,"title":"c3-bot","body":"hello","tag":"ch1"}""", null) {}
         val posted = shadowOf(manager).getNotification("ch1", 0)
         assertEquals("c3-bot", posted.extras.getString("android.title"))
         assertEquals("hello", posted.extras.getCharSequence("android.text").toString())
-        WebNotifications.onMessage(ctx, web, """{"type":"close","id":1,"tag":"ch1"}""", null) { null }
+        WebNotifications.onMessage(ctx, web, """{"type":"close","id":1,"tag":"ch1"}""", null) {}
         assertEquals(0, shadowOf(manager).allNotifications.size)
     }
 
