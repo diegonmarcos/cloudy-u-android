@@ -33,11 +33,9 @@
  },
  "workflows": {
   "cloudy-h-webapps-mob": {
-   "bump-desk.yml": "PIPELINE/Release",
    "bump-pages.yml": "PIPELINE/Release",
    "live-shots.yml": "TESTS/Emulator & walk",
    "meta-lint.yml": "PIPELINE/Lint",
-   "mutation.yml": "TESTS/Mutation",
    "readme-check.yml": "GUARDS/Repo rules",
    "regenerate.yml": "DATA/Generated & regen",
    "sync-fallback-services.yml": "DATA/Generated & regen",
