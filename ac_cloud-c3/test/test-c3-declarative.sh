@@ -468,8 +468,8 @@ import json, sys
 p = sys.argv[1]; d = json.load(open(p)); d["group_remap"] = {}; json.dump(d, open(p, "w"))
 PY
 }
-m_filters_row()  { sed -i 's/ChipRow("Status")/ChipRow("Light")/' "$1/$KT/pages/RoutesTable.kt"; }
-m_kindbar_back() { append "$1/$KT/pages/RoutesTable.kt" 'fun KindBar() {}'; }
+m_filters_row()  { sed -i 's/ChipRow("Status")/ChipRow("Light")/' "$(at "$1/$KT/pages/RoutesTable.kt")"; }
+m_kindbar_back() { append "$(at "$1/$KT/pages/RoutesTable.kt")" 'fun KindBar() {}'; }
 m_rows_swap()    { sed -i 's/ContainersTags.ROW_FILTERS)/ContainersTags.ROW_ZZZ)/; s/ContainersTags.ROW_CATEGORY)/ContainersTags.ROW_FILTERS)/' "$(at "$1/$KT/pages/ContainersPage.kt")"; }
 m_empty_tab()    { python3 - "$1/data/repos_declared.json" <<'PY'
 import json, sys

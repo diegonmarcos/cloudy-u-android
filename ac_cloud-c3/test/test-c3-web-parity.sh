@@ -22,7 +22,17 @@ for s in ui["sections"]:
     ids = list(leaves(s.get("pages", [])))
     n = len(ids)
     if s["id"] == "home": continue
-    alone = [i for i in ids if i in single]
+    # #2358 the Containers Table pages are drawn by their declared kind / id (Main.kt tableScope), not listed one by one
+    tables = set()
+    if "fun tableScope(" in main:
+        def kinds(ps):
+            for p in ps:
+                if p.get("pages"): yield from kinds(p["pages"])
+                else: yield p["id"], p.get("kind", "")
+        for i, k in kinds(s.get("pages", [])):
+            if (s["id"] == "containers" and i.endswith("_table")) or (s["id"] == "projects" and '"%s" -> ' % k in main and k in ("repos", "project_table", "svc_table")):
+                tables.add(i)
+    alone = [i for i in ids if i in single or i in tables]
     tot += n; ok = s["id"] in rendered; done += n if ok else len(alone)
     rows.append("  %-9s %3d pages  %s" % (s["id"], n, "renders" if ok else "NOT on wasm" + (" (renders alone: %s)" % ", ".join(alone) if alone else "")))
 print("\n".join(rows)); print("web parity: %d of %d declared pages render on wasm" % (done, tot))
