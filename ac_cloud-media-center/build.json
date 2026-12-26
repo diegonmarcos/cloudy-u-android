@@ -129,9 +129,12 @@
     "vault_secrets": "Shared/Providers/D_TOOLS-DEVICES/d2-android/signing.secrets.yaml"
   },
   "web": {
-    "_doc": "#2212 web.kind none: this app has no Kotlin/Wasm page; the reason is declared, the WebApps tile stays visible and grey.",
+    "_doc": "#2352 the web build IS the APK's own UI: static_dir (tauri.conf.json::build.frontendDist) zipped as gh_asset by 1_cicd/src/cicd/static-web.yml and served at portal_slug.",
     "kind": "none",
-    "reason": "a Tauri 2 shell whose one webview already shows its seven static web pages (music, videos, gallery, books, feed, movies, documentaries); there is no Compose UI to compile to Kotlin/Wasm"
+    "reason": "no Kotlin/Wasm page: a Tauri 2 shell whose one webview shows static web pages; that same web/ is published as the web build (static_dir)",
+    "static_dir": "web",
+    "gh_asset": "Cloud-Media-Center.wasm.zip",
+    "portal_slug": "cloud-media-center"
   },
   "release": {
     "_doc": "Per-APK distribution, same data-driven block as every app here; build.sh oras-push and gh-release read it.",

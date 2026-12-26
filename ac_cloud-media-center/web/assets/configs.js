@@ -212,6 +212,7 @@
   function openAccount(msg) {
     var t = root.__TAURI__;
     var fail = function () { if (msg) msg.textContent = 'Could not open cloud-account. Is it installed? Open it from the launcher.'; };
+    if (notOnWeb()) { if (msg) msg.textContent = NOT_ON_WEB; return; }
     if (t && t.opener && t.opener.openUrl) t.opener.openUrl(ACCOUNT_INTENT).catch(fail); else root.location.href = ACCOUNT_INTENT;
   }
   function wireMenu(doc, prefix) {
@@ -228,8 +229,17 @@
       return (t.sep ? '<span class="chipsep" aria-hidden="true"></span>' : '') + '<button class="chip" data-chip="' + t.id + '"' + (t.native ? ' data-native' : '') + ' aria-pressed="' + (t.id === tab) + '">' + t.icon + ' ' + esc(t.label) + '</button>';
     }).join('');
   }
+  // #2352 the published web build of this same page: an intent: link only resolves on an Android phone, so elsewhere say so where it was tapped.
+  function notOnWeb() { return !root.__TAURI__ && !/Android/i.test(root.navigator.userAgent); }
+  var NOT_ON_WEB = 'Not on web: this opens an app installed on the Android phone.';
   function openNative(id) {
     var t = root.__TAURI__, url = nativeIntent(id);
+    if (notOnWeb()) {
+      var doc = root.document, chips = doc.querySelector('.chips'), n = doc.querySelector('[data-native-msg]');
+      if (!n) { n = doc.createElement('div'); n.className = 'cfg__umsg'; n.setAttribute('data-native-msg', ''); n.setAttribute('role', 'status'); chips.parentNode.appendChild(n); }
+      n.textContent = NOT_ON_WEB;
+      return;
+    }
     if (t && t.opener && t.opener.openUrl) t.opener.openUrl(url).catch(function () { root.location.href = url; }); else root.location.href = url;
   }
   function bootConfigs(doc) {
