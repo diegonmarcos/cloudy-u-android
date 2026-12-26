@@ -108,6 +108,8 @@ android {
             abiFilters nativeAbi
         }
     }
+    // #2353 the screens' theme and the nav declaration: platform-free, shared with the web build when Notes gets one
+    sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
     buildFeatures {
         compose = true
         buildConfig = true

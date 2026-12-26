@@ -2212,6 +2212,8 @@ open class ShellActivity : AppCompatActivity(),
             com.diegonmarcos.superapp.perms.PermsLink.open(this, "Apps from unverified developers", listOf(row))
             return
         }
+        // #2457 a tapped web notification (Cloud Chat): that channel
+        com.diegonmarcos.cloudlib.webengine.WebNotifications.tappedUrl(this, intent)?.let { launchUri(it); return }
         // #2159 the OPEN door of the account (Cloud Browser's and Matrix's link): the Setup > Apps > Account page
         // (by the action the clients send, or by the alias component Cloud Me's explicit extapp launch starts)
         if ((intent?.action == com.diegonmarcos.superapp.fleetendpoints.AccountDoors.NEW_ACTION_OPEN || intent?.component?.className?.endsWith(".AccountOpenActivity") == true) && intent.getStringExtra("shortcut_action") == null) {

@@ -35,7 +35,7 @@ WF="$STALE; echo new > .github/workflows/webapps-nav-sync.yml"
   && ok "declared drift is committed, that file only" || { fail "declared drift"; cat "$WORK/log"; }
 REGEN_ROOT="$WORK/r" bash "$BOT" >/dev/null 2>&1
 [ "$(git -C "$WORK/o" rev-list --count main)" = 2 ] && ok "a run on the bot's own commit commits nothing (no loop)" || fail "the bot looped"
-git -C "$WORK/o" log -1 --format=%s | grep -q '^ci(regen): .*\[skip ci\]$' && ok "the bot commit is marked [skip ci]" || fail "commit message"
+grep -q '^ci(regen): .*\[skip ci\]$' <<<"$(git -C "$WORK/o" log -1 --format=%s)" && ok "the bot commit is marked [skip ci]" || fail "commit message"
 [ "$(run "$BOT" "$OTHER")" = 0 ] && ok "an undeclared change: nothing committed" || fail "undeclared change was committed"
 [ "$(run "$BOT" "$BROKEN")" = 0 ] && ok "a generator failure: nothing committed" || fail "committed after a generator failure"
 [ "$(run "$BOT" "$WF")" = 0 ] && ok "a workflow file in the drift: nothing committed" || fail "tried to commit a workflow file"

@@ -11,6 +11,10 @@ kotlin {
     wasmJs { browser() }
 
     sourceSets {
-        wasmJsMain { kotlin.srcDir("../app/src/commonMain/kotlin") }
+        wasmJsMain {
+            kotlin.srcDir("../app/src/commonMain/kotlin")
+            // the APK's app/build.gradle.kts declares the same library for these files
+            dependencies { implementation(libs.kotlinx.serialization.json) }
+        }
     }
 }

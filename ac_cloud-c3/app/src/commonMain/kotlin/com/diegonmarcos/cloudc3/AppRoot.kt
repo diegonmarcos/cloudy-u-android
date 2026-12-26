@@ -318,7 +318,7 @@ private fun TablePage(project: String?, only: Set<String>?, platform: AppPlatfor
     }
     Column(Modifier.fillMaxSize()) {
         Text(note, color = LocalKitPalette.current.textSecondary, fontSize = KitDensity.caption)
-        RoutesTablePage(project, only, remember(platform) { RouteFleetLive(platform) }, store, prober = null, io = platformRoutesTableIo(),
+        RoutesTablePage(project, only, remember(platform) { RouteFleetLive(platform) }, store, prober = null,
             onOpenUrl = { platform.actions.openUrl(it) },
             onContainer = { note = "The container sheet of $it is on the APK only for now" }, onMachines = { onOpen("c3/" + InfraSections.MACHINES) })
     }
