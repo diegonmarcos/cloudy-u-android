@@ -12,15 +12,20 @@ import org.junit.rules.TestRule
 import org.junit.runners.model.Statement
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 
 /**
  * #773 — the host every migrated-page test stands on: a FragmentActivity, a page added the way
  * the shell adds pages, and the compose rule that reads the semantics tree it draws. Pages are
  * KitComposeFragments, so this exercises the production ComposeView, lifecycle and palette read.
+ *
+ * A page that reads on Dispatchers.IO passes a StandardTestDispatcher as [effectContext]: with the rule's default (unconfined) one the
+ * read resumes, recomposes and measures on the IO worker while the test thread measures the same tree.
  */
-abstract class KitPageHarness {
+abstract class KitPageHarness(effectContext: CoroutineContext = EmptyCoroutineContext) {
 
-    protected val compose = createAndroidComposeRule<FragmentActivity>()
+    protected val compose = createAndroidComposeRule<FragmentActivity>(effectContext)
 
     // The app manifest declares no bare FragmentActivity; register it with Robolectric's package
     // manager rather than shipping a test activity in the APK (ShellIslandHarness does the same).

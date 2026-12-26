@@ -480,6 +480,7 @@
     "ab_cloud-libs-shared/libs/model-catalogue",
     "ab_cloud-libs-shared/libs/nfc",
     "ab_cloud-libs-shared/libs/perms",
+    "ab_cloud-libs-shared/libs/platform",
     "ab_cloud-libs-shared/libs/theme-background",
     "ab_cloud-libs-shared/libs/tile-grid",
     "ab_cloud-libs-shared/libs/ui-icons",
@@ -835,9 +836,11 @@
     "ab_cloud-libs-shared/libs/health",
     "ab_cloud-libs-shared/libs/json-canvas",
     "ab_cloud-libs-shared/libs/json-viewer",
+    "ab_cloud-libs-shared/libs/location-client",
     "ab_cloud-libs-shared/libs/mail",
     "ab_cloud-libs-shared/libs/net",
     "ab_cloud-libs-shared/libs/perms",
+    "ab_cloud-libs-shared/libs/platform",
     "ab_cloud-libs-shared/libs/proj-home",
     "ab_cloud-libs-shared/libs/repo-workspace",
     "ab_cloud-libs-shared/libs/shared-store",
@@ -972,7 +975,8 @@
     "ab_cloud-libs-shared/libs/ui-kit",
     "ab_cloud-libs-shared/libs/ui-nav-bars",
     "ab_cloud-libs-shared/libs/web-core",
-    "ab_cloud-libs-shared/libs/wysiwyg"
+    "ab_cloud-libs-shared/libs/wysiwyg",
+    "ac_cloud-notes/packages/frontend/apps/android/App/app"
    ]
   },
   "ac_cloud-search": {
@@ -11787,6 +11791,7 @@
   "maven:org.jetbrains.kotlinx:kotlinx-coroutines-test": {
    "kind": "maven",
    "declared_in": [
+    "aa_cloud-superapp/app/build.gradle",
     "ab_cloud-libs-shared/libs/health/build.gradle",
     "ab_cloud-libs-shared/libs/platform/build.gradle",
     "ab_cloud-libs-shared/web/gradle/libs.versions.toml",
@@ -11843,6 +11848,7 @@
     "ac_cloud-gallery/gradle/libs.versions.toml",
     "ac_cloud-mail/gradle/libs.versions.toml",
     "ac_cloud-matrix/gradle/libs.versions.toml",
+    "ac_cloud-me/app/build.gradle",
     "ac_cloud-notes/packages/frontend/apps/android/App/gradle/libs.versions.toml",
     "ac_cloud-vault/gradle/libs.versions.toml",
     "ac_cloud-wiki/app/build.gradle",
