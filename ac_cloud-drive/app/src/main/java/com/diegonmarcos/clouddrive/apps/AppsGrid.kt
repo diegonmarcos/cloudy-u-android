@@ -24,7 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import com.diegonmarcos.clouddrive.Declarations
@@ -90,7 +89,7 @@ fun AppsGrid(actions: DriveActions, onRoute: (tab: String, page: String) -> Unit
                         ) {
                             Box(Modifier.size(DriveMetrics.appGlyph).clip(bottomNavPillShape).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
                                 Text(app.icon, fontSize = DriveMetrics.tileGlyphText)
-                                if (!present) Text(StatusLight.glyph(StatusLight.State.OFF), Modifier.align(Alignment.BottomEnd).padding(DriveMetrics.gap), color = colorResource(StatusLight.colourRes(StatusLight.State.OFF)), fontSize = DriveMetrics.statusGlyphText)
+                                if (!present) Text(StatusLight.glyph(StatusLight.State.OFF), Modifier.align(Alignment.BottomEnd).padding(DriveMetrics.gap), color = MaterialTheme.colorScheme.error, fontSize = DriveMetrics.statusGlyphText)
                             }
                             Spacer(Modifier.height(DriveMetrics.pad))
                             Text(app.label, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = DriveMetrics.gapWide))

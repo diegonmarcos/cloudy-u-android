@@ -1,20 +1,15 @@
 package com.diegonmarcos.clouddrive.ui
 
-import android.content.Context
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.colorResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import com.diegonmarcos.clouddrive.R
 
 /**
  * #579 the fleet's StatusLight idiom, in Compose. This is the superapp's
@@ -31,6 +26,7 @@ import com.diegonmarcos.clouddrive.R
  * ring, question mark) and a word from the string table, so the light reads with
  * no colour at all. The colours are resources with the superapp's names and values
  * (colors.xml); test-drive-shell.sh compares them against the superapp's.
+ * #2355 in commonMain: the words and colours come from the host's twins ([platformDriveLabels], [platformStatusColor]).
  */
 object StatusLight {
 
@@ -57,29 +53,6 @@ object StatusLight {
         State.UNKNOWN -> "?"
         State.UNVERIFIABLE -> "?"
     }
-
-    fun labelRes(state: State): Int = when (state) {
-        State.ON -> R.string.status_light_on
-        State.OFF -> R.string.status_light_off
-        State.UNKNOWN -> R.string.status_light_unknown
-        State.UNVERIFIABLE -> R.string.status_light_unverifiable
-    }
-
-    fun colourRes(state: State): Int = when (state) {
-        State.ON -> R.color.status_light_on
-        State.OFF -> R.color.status_light_off
-        State.UNKNOWN -> R.color.status_light_unknown
-        State.UNVERIFIABLE -> R.color.status_light_unknown
-    }
-
-    fun label(ctx: Context, state: State): String = ctx.getString(labelRes(state))
-
-    /** Glyph and word together — what a row actually prints. */
-    fun text(ctx: Context, state: State): String = glyph(state) + " " + label(ctx, state)
-
-    /** What a screen reader says: the row's own name and the word, never the glyph ("black circle"). */
-    fun description(ctx: Context, rowLabel: String, state: State): String =
-        ctx.getString(R.string.status_light_description, rowLabel, label(ctx, state))
 }
 
 /**
@@ -90,12 +63,11 @@ object StatusLight {
  */
 @Composable
 fun StatusDot(state: StatusLight.State, rowLabel: String, modifier: Modifier = Modifier, glyph: String = StatusLight.glyph(state)) {
-    val ctx = LocalContext.current
-    val description = StatusLight.description(ctx, rowLabel, state)
+    val description = platformDriveLabels().describe(rowLabel, state)
     Text(
         glyph,
         modifier.testTag(DriveTags.STATUS_LIGHT).semantics { contentDescription = description },
-        color = colorResource(StatusLight.colourRes(state)),
+        color = platformStatusColor(state),
         style = MaterialTheme.typography.labelLarge,
         fontWeight = FontWeight.Bold,
         maxLines = 1,
@@ -105,15 +77,15 @@ fun StatusDot(state: StatusLight.State, rowLabel: String, modifier: Modifier = M
 /** The light as a card prints it: glyph + word in the state's colour, described for TalkBack. */
 @Composable
 fun StatusLightRow(state: StatusLight.State, rowLabel: String, modifier: Modifier = Modifier) {
-    val ctx = LocalContext.current
-    val colour = colorResource(StatusLight.colourRes(state))
-    val description = StatusLight.description(ctx, rowLabel, state)
+    val labels = platformDriveLabels()
+    val colour = platformStatusColor(state)
+    val description = labels.describe(rowLabel, state)
     Row(
         modifier.testTag(DriveTags.STATUS_LIGHT).semantics { contentDescription = description },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            StatusLight.glyph(state) + " " + stringResource(StatusLight.labelRes(state)),
+            StatusLight.glyph(state) + " " + labels.word(state),
             color = colour,
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.SemiBold,

@@ -23,6 +23,8 @@ import com.diegonmarcos.clouddrive.sync.ProjectsPage
 import com.diegonmarcos.clouddrive.ui.DriveColors
 import com.diegonmarcos.clouddrive.ui.DriveShellFrame
 import com.diegonmarcos.clouddrive.ui.DriveThemeFrame
+import com.diegonmarcos.clouddrive.ui.webColor
+import com.diegonmarcos.clouddrive.ui.webString
 import com.diegonmarcos.clouddrive.ui.DriveTopRow
 import com.diegonmarcos.clouddrive.web.generated.Res
 import com.diegonmarcos.superapp.bottomnav.NavDecl
@@ -82,6 +84,8 @@ private fun WebRoot() {
     var decl by remember { mutableStateOf<Declared?>(null) }
     LaunchedEffect(Unit) { decl = declared() }
     val d = decl ?: return
+    webString = d::string
+    webColor = d::color
     DriveThemeFrame(
         DriveColors(
             background = d.color("drive_background"),

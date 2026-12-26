@@ -32,12 +32,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.colorResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import com.diegonmarcos.clouddrive.R
 import com.diegonmarcos.superapp.bottomnav.bottomNavPillShape
 
 /**
@@ -134,7 +131,7 @@ fun DriveCard(
 
 /** A card with a linear indicator (determinate when a fraction is known) and a monospace detail line. */
 @Composable
-fun ProgressCard(title: String, detail: String, fraction: Float? = null, onCancel: (() -> Unit)? = null, cancelLabel: String = stringResource(R.string.chrome_cancel)) {
+fun ProgressCard(title: String, detail: String, fraction: Float? = null, onCancel: (() -> Unit)? = null, cancelLabel: String = platformDriveLabels().cancel) {
     val shape = RoundedCornerShape(DriveMetrics.cardRadius)
     Column(
         Modifier.fillMaxWidth().padding(horizontal = DriveMetrics.gutter, vertical = DriveMetrics.gapWide).testTag(DriveTags.PROGRESS)
@@ -170,8 +167,8 @@ fun StorageBar(usage: Pair<Long, Long>, label: String, modifier: Modifier = Modi
 @Composable
 fun ErrorState(message: String, modifier: Modifier = Modifier, onRetry: (() -> Unit)? = null) {
     Column(modifier.fillMaxWidth().padding(DriveMetrics.padWide).testTag(DriveTags.ERROR), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(message, color = colorResource(R.color.status_light_off), style = MaterialTheme.typography.bodyMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-        if (onRetry != null) { Spacer(Modifier.height(DriveMetrics.padWide)); Pill(stringResource(R.string.chrome_retry), onRetry) }
+        Text(message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        if (onRetry != null) { Spacer(Modifier.height(DriveMetrics.padWide)); Pill(platformDriveLabels().retry, onRetry) }
     }
 }
 
