@@ -56,8 +56,8 @@ jobs:
         run: |
           python3 - <<'PY'
           import os, sys
-          p = "ad_CG-Omniverse/app/src/main/java/com/diegonmarcos/cgomniverse/Store.kt"
-          T = "ad_CG-Omniverse/app/src/main/java/com/diegonmarcos/cgomniverse/Tabs.kt"
+          p = "ad_CG-Omniverse/app/src/commonMain/kotlin/com/diegonmarcos/cgomniverse/Store.kt"
+          T = "ad_CG-Omniverse/app/src/commonMain/kotlin/com/diegonmarcos/cgomniverse/Tabs.kt"
           C = "ad_CG-Omniverse/data/store.json"
           P = "ab_cloud-libs-shared/libs/web-core/src/main/java/com/diegonmarcos/cloudlib/web/PinPolicy.kt"
           S = "ab_cloud-libs-shared/libs/web-core/src/main/java/com/diegonmarcos/cloudlib/web/SiteCache.kt"
