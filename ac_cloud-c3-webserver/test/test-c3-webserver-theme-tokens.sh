@@ -36,7 +36,7 @@ for p in kt:
         if re.search(pat, s): e.append('C1 %s: colour literal (%s)' % (rel, pat))
     for pat in LIGHT:
         if re.search(pat, s): e.append('C2 %s: %s (the kit owns the colour scheme)' % (rel, pat))
-kit = open(os.path.join(app, 'src-tauri/gen/android/app/src/main/java/com/diegonmarcos/cloudwebserver/ui/Kit.kt')).read()
+kit = open(os.path.join(app, 'src-tauri/gen/android/app/src/main/java/com/diegonmarcos/cloudwebserver/commonMain/ui/Theme.kt')).read()
 m = re.search(r'fun WebserverTheme\(.*?\n}\n', kit, re.S)
 if not m or 'CloudKitTheme(' not in m.group(0): e.append('C3 WebserverTheme must wrap CloudKitTheme')
 m = re.search(r'fun webserverPalette\(\).*?\n}\n', kit, re.S)
@@ -61,9 +61,9 @@ if [ "${MUTATE:-}" = 1 ]; then
   t=$(mktemp -d); trap 'rm -rf "$t"' EXIT
   K=src-tauri/gen/android/app/src/main/java/com/diegonmarcos/cloudwebserver/ui
   mut() { rm -rf "$t/m"; mkdir -p "$t/m"; cp -r . "$t/m/"; sed -i "$3" "$t/m/$2"; check "$t/m" >/dev/null && { echo "mutation not red: $1"; exit 1; }; echo "mutation proven red: $1"; }
-  mut "hex literal in Tone" $K/Kit.kt 's/val Up = KitPalette.DEFAULT_OK/val Up = Color(0xFF3FB950)/'
+  mut "hex literal in Tone" $K/../commonMain/ui/Theme.kt 's/val Up = KitPalette.DEFAULT_OK/val Up = Color(0xFF3FB950)/'
   mut "a white card" $K/ConfigsPages.kt 's/PageColumn("c3_cfg_server") {/PageColumn("c3_cfg_server") { androidx.compose.ui.graphics.Color.White/'
   mut "light scheme" $K/HomePage.kt 's/^package .*/&\nval x = lightColorScheme()/'
-  mut "bare MaterialTheme" $K/Kit.kt 's/CloudKitTheme(palette, content)/MaterialTheme(colorScheme = x) { content() }/'
-  mut "Tone off the tokens" $K/Kit.kt 's/val Down = c.inkDim/val Down = other()/'
+  mut "bare MaterialTheme" $K/../commonMain/ui/Theme.kt 's/CloudKitTheme(palette, content)/MaterialTheme(colorScheme = x) { content() }/'
+  mut "Tone off the tokens" $K/../commonMain/ui/Theme.kt 's/val Down = c.inkDim/val Down = other()/'
 fi

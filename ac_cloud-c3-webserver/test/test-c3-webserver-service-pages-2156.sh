@@ -57,7 +57,7 @@ for n in ("Server", "Pages", "API", "SSHD", "ADB Shell"):
     if 'SumService("%s"' % n not in status: bad.append("S1 the Summary list lacks %s" % n)
 for need in ("ServiceRow(", "h.open(svc.section, svc.page)", "onToggle"):
     if need not in sm: bad.append("S1 the Summary lacks %s" % need)
-dn = open(K + "ui/Dense.kt").read()
+dn = open(K + "commonMain/ui/Dense.kt").read()
 for need in ("fun BigToggle", "fun StatusPill", "toggleable("):
     if need not in dn: bad.append("S1 Dense.kt lacks %s" % need)
 if re.search(r'^\s*(PagesTable|ApiTable|SshdTable|AdbTable|ServerTable)\(data\)', home, re.M): bad.append("S1 Home still draws a per-service table")
