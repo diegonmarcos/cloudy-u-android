@@ -4,29 +4,21 @@
     "aa_cloud-superapp",
     "ac_cloud-c3",
     "ac_cloud-drive",
-    "ac_cloud-store",
-    "ac_cloud-superintel",
-    "ac_cloud-tools-small-llms",
     "ac_cloud-vault",
-    "ac_cloud-wallet",
     "ac_cloud-wiki",
     "ad_CG-Omniverse",
     "ad_Hardtech-BioMed",
     "ad_Hardtech-CAD"
   ],
-  "count": 12,
+  "count": 8,
   "unshared": [
     "aa_cloud-superapp",
     "ac_cloud-drive",
-    "ac_cloud-store",
-    "ac_cloud-superintel",
-    "ac_cloud-tools-small-llms",
     "ac_cloud-vault",
-    "ac_cloud-wallet",
     "ac_cloud-wiki",
     "ad_CG-Omniverse",
     "ad_Hardtech-BioMed",
     "ad_Hardtech-CAD"
   ],
-  "unshared_count": 11
+  "unshared_count": 7
 }

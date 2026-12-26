@@ -213,15 +213,8 @@
     }
   },
   "web": {
-    "_doc": "#876 Cloud Tools Small LLMs as a Kotlin/Wasm page (web/ is its own gradle root; the shared libs' pure-Compose sources arrive through the ab_cloud-libs-shared/web composite). Rendered into 1_cicd/src/cicd/ship-cloud-tools-small-llms-wasm.yml by the workflow generator: `./gradlew wasmJsBrowserDistribution` in `dir`, tested by test/test-tools-small-llms-web.sh, `build/dist/wasmJs/productionExecutable` zipped to `artifact` and attached to the rolling release as `gh_asset`. A mocked page: the island and tab strips are ui.bottom_nav / ui.sections as the Android shell reads them, the first section shows mock data and the rest say they live in the Android app. The APK's own ship ignores this directory.",
-    "dir": "web",
-    "host": "ubuntu-latest",
-    "artifact": "Cloud-Tools-Small-LLMs.wasm.zip",
-    "gh_asset": "Cloud-Tools-Small-LLMs.wasm.zip",
-    "portal_slug": "cloud-tools-small-llms",
-    "entry": "index.html",
-    "tester": "test-tools-small-llms-web.sh",
-    "size_budget_mb": 20
+    "kind": "none",
+    "reason": "#2456: the hand-made web page is deleted (owner order); this app is listed in WebApps again when its wasm is generated from its own src/commonMain (web.shared)."
   },
   "tests": {
     "_doc": "Read by 1_cicd/dist/scripts/cloud-android-test-engine.sh, which the ship workflow runs before it builds.",
