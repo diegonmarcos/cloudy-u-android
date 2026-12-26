@@ -237,6 +237,9 @@ jobs:
       - name: Set up Android SDK (app flows)
         if: ${{ matrix.flows_gradle != null }}
         uses: android-actions/setup-android@v3
+        with:
+          # the list ship-cloud-nav.yml installs; the action's default asks for the removed 'tools' package and fails
+          packages: "platforms;android-35 platforms;android-34 platforms;android-26 build-tools;35.0.0 build-tools;34.0.0 platform-tools"
 
       - name: Set up Gradle (app flows)
         if: ${{ matrix.flows_gradle != null }}
