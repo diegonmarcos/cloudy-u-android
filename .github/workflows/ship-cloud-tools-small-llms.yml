@@ -75,9 +75,7 @@ on:
       - "1_cicd/src/cicd/_ship-wasm.yml"  # wasm-managed
       - "1_cicd/src/data/version-floor.json"  # wasm-managed
       - "1_cicd/src/scripts/cloud-android-web-root.py"  # wasm-managed
-      - "aa_cloud-superapp/data/constellation-fleet.json"  # wasm-managed
       - "ab_cloud-libs-shared/web/**"  # wasm-managed
-      - "data/fleet/app/com.diegonmarcos.cloudtoolssmallllms/tools-models.json"  # wasm-managed
       - "!ab_cloud-libs-shared/libs/**/*.md"
       - "ab_cloud-libs-shared/libs/ai/**/assets/**"
       - "ab_cloud-libs-shared/libs/ai/**/res/**"
