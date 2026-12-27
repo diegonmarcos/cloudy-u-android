@@ -748,7 +748,7 @@
         "catalog_url": "https://openrouter.ai/api/v1/models",
         "needs_token": true,
         "default_model": "google/gemini-3.5-flash-lite",
-        "pricing_as_of": "2026-12-26",
+        "pricing_as_of": "2026-12-27",
         "_doc_retired": "#1477 ids this table shipped that the provider no longer serves, each with the successor a stored pick resolves to, so a phone that stored one keeps a working model the registry chose instead of sending a dead id.",
         "retired": {
           "moonshotai/kimi-k2-0905": {"successor": "moonshotai/kimi-k2.6", "why": "OpenRouter stopped listing it (registry monitor, 2026-12-09); Kimi K2.6 is Moonshot's current open-weight K2 (live on OpenRouter 2026-12-09)"},
@@ -814,7 +814,7 @@
             ],
             "trained_for": [],
             "prompt": 0.08,
-            "completion": 0.16,
+            "completion": 0.45,
             "note": "Ranked for marketing/SEO only; light and predictable on short rewrites."
           },
           {
@@ -891,11 +891,11 @@
             ],
             "trained_for": [
               "academia",
-              "finance",
               "health",
               "marketing",
               "marketing/seo",
-              "roleplay"
+              "roleplay",
+              "translation"
             ],
             "prompt": 0.06,
             "completion": 0.18,
@@ -910,7 +910,7 @@
               "fp8"
             ],
             "trained_for": [
-              "marketing/seo",
+              "academia",
               "roleplay"
             ],
             "prompt": 0.62,
@@ -938,7 +938,6 @@
               "roleplay",
               "science",
               "technology",
-              "translation",
               "trivia"
             ],
             "prompt": 0.075,
@@ -973,7 +972,7 @@
           {
             "id": "google/gemini-3.5-flash-lite",
             "name": "Gemini 3.5 Flash Lite",
-            "trained_for": [],
+            "trained_for": ["finance"],
             "prompt": 0.3,
             "completion": 2.5,
             "note": "The default, and cheap; #1477 successor of Gemini 2.5 Flash (OpenRouter stopped listing it) at the same price."

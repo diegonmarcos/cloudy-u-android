@@ -157,7 +157,7 @@
         "catalog_url": "https://openrouter.ai/api/v1/models",
         "needs_token": true,
         "default_model": "z-ai/glm-5.3-flash",
-        "pricing_as_of": "2026-12-26",
+        "pricing_as_of": "2026-12-27",
         "_doc_retired": "#1477 ids this table shipped that the provider no longer serves, each with the successor a stored pick resolves to (AiRouter / WriterRegistry Provider.resolve), so a phone that stored one keeps a working model the registry chose instead of sending a dead id.",
         "retired": {
           "moonshotai/kimi-k2-0905": {"successor": "moonshotai/kimi-k2.5", "why": "OpenRouter stopped listing it (registry monitor, 2026-12-09); Moonshot's open-weight Kimi K2.5 is the closest successor in price (0.50/2.50 against 0.60/2.50) and role"},
@@ -223,7 +223,7 @@
             ],
             "trained_for": [],
             "prompt": 0.08,
-            "completion": 0.16,
+            "completion": 0.45,
             "note": "Ranked for marketing/SEO only; light and predictable on short rewrites."
           },
           {
@@ -300,11 +300,11 @@
             ],
             "trained_for": [
               "academia",
-              "finance",
               "health",
               "marketing",
               "marketing/seo",
-              "roleplay"
+              "roleplay",
+              "translation"
             ],
             "prompt": 0.06,
             "completion": 0.18,
@@ -319,7 +319,7 @@
               "fp8"
             ],
             "trained_for": [
-              "marketing/seo",
+              "academia",
               "roleplay"
             ],
             "prompt": 0.62,
@@ -347,7 +347,6 @@
               "roleplay",
               "science",
               "technology",
-              "translation",
               "trivia"
             ],
             "prompt": 0.075,
@@ -382,7 +381,7 @@
           {
             "id": "google/gemini-3.5-flash-lite",
             "name": "Gemini 3.5 Flash Lite",
-            "trained_for": [],
+            "trained_for": ["finance"],
             "prompt": 0.3,
             "completion": 2.5,
             "note": "Succeeds 2.5 Flash at its price. Selectable, but no longer any tool's default — see _doc_tool_models."
