@@ -5,7 +5,7 @@
   "note": "peer/secret NAMES only - no key or password value is ever carried",
   "upstream": {
    "cloudy-t-infra": "f7e0f39a59e14fb3cc655996ae53f8cc90af767c",
-   "cloudy-u-containers": "c157ee72ca00ca3f77da5c85ee4e506a069af8da"
+   "cloudy-u-containers": "057a82abc485dac4e6d0cd2c71c97971b371d3b9"
   }
  },
  "tools": {
