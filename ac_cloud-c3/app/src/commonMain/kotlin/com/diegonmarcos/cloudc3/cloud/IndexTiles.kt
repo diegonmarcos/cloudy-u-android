@@ -17,8 +17,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -29,8 +29,8 @@ import com.diegonmarcos.superapp.uikit.LocalKitPalette
  *  with the stack pages (#648).
  *
  *  Extracted (there) out of AggregatorStackFragment.renderTileRow so the identical
- *  look is reachable from a page that is NOT a stack. Icons come either as a drawable
- *  res or as a short glyph; neither is invented here: a tile with no icon of either
+ *  look is reachable from a page that is NOT a stack. Icons come either as a painter
+ *  the caller loads (#2267: a drawable res id is Android's) or as a short glyph; neither is invented here: a tile with no icon of either
  *  kind draws its label alone rather than borrowing a picture that means something
  *  else.
  *
@@ -44,9 +44,9 @@ object IndexTiles {
 
     data class Cell(
         val label: String,
-        /** Drawable resource, or 0 when there is none. */
-        val iconRes: Int = 0,
-        /** Glyph shown when [iconRes] is 0 — an emoji is a perfectly good icon. */
+        /** Loads the picture, or null when there is none. */
+        val icon: (@Composable () -> Painter)? = null,
+        /** Glyph shown when [icon] is null — an emoji is a perfectly good icon. */
         val glyph: String = "",
         val onClick: () -> Unit,
     )
@@ -79,7 +79,7 @@ object IndexTiles {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             when {
-                cell.iconRes != 0 -> Image(painterResource(cell.iconRes), contentDescription = null, Modifier.size(28.dp))
+                cell.icon != null -> Image(cell.icon.invoke(), contentDescription = null, Modifier.size(28.dp))
                 cell.glyph.isNotBlank() -> Text(cell.glyph, fontSize = 20.sp, textAlign = TextAlign.Center)
             }
             Text(cell.label, color = p.textPrimary, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
