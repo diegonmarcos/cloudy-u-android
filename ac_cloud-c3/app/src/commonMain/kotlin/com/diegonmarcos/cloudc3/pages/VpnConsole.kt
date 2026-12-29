@@ -60,7 +60,7 @@ object VpnConsoleTags {
     fun node(id: String) = "vpn_node_$id"
     fun telemetry(tier: String) = "vpn_tel_$tier"
     fun telemetryPeer(mesh: String, name: String) = "vpn_tel_peer_${mesh}_$name"
-    fun dns(part: String) = "vpn_dns_$part"
+    fun dnsTag(part: String) = "vpn_dns_$part"
 }
 
 /**
@@ -526,7 +526,7 @@ private fun VpnMagicDns(c: VpnConsole) {
     val d = c.decl; val p = LocalKitPalette.current
     @Composable
     fun part(id: String, title: String, lines: List<String>) {
-        Column(Modifier.fillMaxWidth().testTag(VpnConsoleTags.dns(id)).semantics(mergeDescendants = true) {}) {
+        Column(Modifier.fillMaxWidth().testTag(VpnConsoleTags.dnsTag(id)).semantics(mergeDescendants = true) {}) {
             Head(title)
             lines.ifEmpty { listOf("none declared") }.forEach { Line(it) }
         }
@@ -539,7 +539,7 @@ private fun VpnMagicDns(c: VpnConsole) {
         "${x.label}: IPv4 ${VpnDns.exitNodes(x, v6 = false).joinToString(", ").ifBlank { "split, no exit node" }} · IPv6 ${VpnDns.exitNodes(x, v6 = true).joinToString(", ").ifBlank { "split, no exit node" }}"
     })
     part("subnet", "Subnet routers", d.profiles.flatMap { x -> VpnDns.subnetRoutes(d, x).map { "${x.label}: ${it.first} routes ${it.second}" } })
-    Column(Modifier.fillMaxWidth().testTag(VpnConsoleTags.dns("routes"))) {
+    Column(Modifier.fillMaxWidth().testTag(VpnConsoleTags.dnsTag("routes"))) {
         Head("Routes per profile")
         d.profiles.forEach { x -> x.peers.forEach { q ->
             Line("${x.label} · ${q.name} (${q.mesh}) ${q.endpoint}: ${q.routes.size} routes", color = p.textPrimary)

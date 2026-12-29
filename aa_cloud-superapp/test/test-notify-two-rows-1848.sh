@@ -171,7 +171,8 @@ has $KT/launcher/SectionRowStrips.kt 'for (g in rows) {' "one PageTabs per row"
 has $KT/launcher/SectionRowStrips.kt 'Modifier.width(labelWidth)' "every row label takes the widest label's width (#2033)"
 has $KT/launcher/SectionRowStrips.kt 'stripShiftPx(strip.size.width, span, insetPx)' "a strip narrower than its viewport is shifted to the shared line (#2033)"
 echo "== N7: Resources removed, its cards redistributed; a page on the wrong strip goes red =="
-check "$(python3 - "$BJ" <<'PY'
+boards_probs() {
+python3 - "$1" <<'PY'
 import json, sys
 b = json.load(open(sys.argv[1]))
 bd = next(s for s in b['ui']['sections'] if s['id'] == 'boards')
@@ -198,19 +199,21 @@ for pid, dd in (('battery', 'right_battery'), ('network', 'left_network'), ('dev
     if dd not in dds or not any(c.get('kind') == 'board_status_dropdown' and c.get('resource') == dd for c in bd.get('stack_' + pid, [])): probs.append('%s does not draw the dropdown %s' % (pid, dd))
 # every app group of the System dropdown is a card on a board (the dropdown's table and the boards' are one)
 if not dev_is_table: probs.append('the Device board does not draw the System dropdown table')
-# Mobility: every mode is declared with NO source (none is approved), and the open-in template names both places
+# Mobility: a mode names no source or exactly an approved one with an attribution (#2093), and the open-in template names both places
 mob = bd.get('stack_mobility', [])
 # #2107 the Trip planner first, then the five transit cards (test-mobility-transit-2107.sh pins them)
 if [c['kind'] for c in mob] != ['board_mobility'] + ['board_transit'] * 5: probs.append('Mobility is not the trip planner card then the five transit cards')
 else:
     if [r['label'] for r in mob[0].get('rows', [])] != ['Bus', 'Train', 'Airplane']: probs.append('Mobility modes %r' % mob[0].get('rows'))
-    if any(r.get('value') for r in mob[0].get('rows', [])): probs.append('a Mobility mode names a source nobody approved')
+    approved = [e.get('value') for e in b.get('approved_timetable_sources', []) if str(e.get('attribution', '')).strip()]
+    if any(r.get('value') and r['value'] not in approved for r in mob[0].get('rows', [])): probs.append('a Mobility mode names a source nobody approved')
     if '{from}' not in mob[0].get('url', '') or '{to}' not in mob[0].get('url', ''): probs.append('Mobility open-in template')
 rpt = bd['stack_msgs'][0]
 if rpt.get('kind') != 'board_unread_report' or not rpt.get('limit', 0) > 0: probs.append('the unread report declares no mail window (limit)')
 print('; '.join(probs) or 'OK')
 PY
-)" "Resources removed; every section is on a board; Markets and AI draw their declared badge; Battery, Network and Device draw their status bar dropdown table; Mobility declares its modes with no unapproved source"
+}
+check "$(boards_probs "$BJ")" "Resources removed; every section is on a board; Markets and AI draw their declared badge; Battery, Network and Device draw their status bar dropdown table; Mobility declares its modes with no unapproved source"
 MUT=$(mktemp)
 python3 - "$BJ" "$MUT" <<'PY'
 import json, sys
@@ -221,4 +224,17 @@ json.dump(b, open(sys.argv[2], 'w'))
 PY
 if [ "$(n2 "$MUT")" = OK ]; then bad "mutation: a page moved to the wrong strip stayed green"; else ok "mutation: a page moved to the wrong strip turns N2 red"; fi
 rm -f "$MUT"
+# #2093 mutants of the Mobility source rule: each must turn the board check red
+src_mut() { # <label> <python on b, with rows = the trip planner's rows>
+  local m; m=$(mktemp)
+  python3 -c 'import json,sys
+b=json.load(open(sys.argv[1])); rows=[p for s in b["ui"]["sections"] for p in s.get("stack_mobility",[])][0]["rows"]
+exec(sys.argv[3]); json.dump(b,open(sys.argv[2],"w"))' "$BJ" "$m" "$2"
+  case "$(boards_probs "$m")" in *"names a source nobody approved"*) ok "mutation: $1 turns N7 red" ;; *) bad "mutation: $1 stayed green" ;; esac
+  rm -f "$m"
+}
+src_mut "an approved source with an extra digit" 'rows[0]["value"] += " 2"'
+src_mut "another licence version" 'rows[0]["value"] = rows[0]["value"].replace("CC BY 4.0", "CC BY 3.0")'
+src_mut "an undeclared source" 'rows[1]["value"] = "Transitous"'
+src_mut "a blank attribution" 'b["approved_timetable_sources"][0]["attribution"] = " "'
 echo "passed=$PASS failed=$FAIL"; [ "$FAIL" = 0 ]

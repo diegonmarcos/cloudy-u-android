@@ -117,7 +117,8 @@ class BoardsReport2017ComposeTest : com.diegonmarcos.superapp.ui.KitPageHarness(
         for (t in listOf(MobilityTags.FROM, MobilityTags.TO, MobilityTags.SWAP, MobilityTags.HERE, MobilityTags.OPEN)) compose.onNodeWithTag(t).assertExists()
         for (m in listOf("Bus", "Train", "Airplane")) compose.onNodeWithTag(row(MobilityTags.mode(m))).assertExists()
         assertEquals(2, count("No timetable source is declared for this mode yet: no departures are shown."))
-        assertEquals(1, count("Timetables from Fleet MOTIS (open GTFS)"))
+        assertEquals(1, count("Timetables from Fleet MOTIS (open GTFS: Lanka Metro Transit, CC BY 4.0)"))
+        assertEquals(1, count("From and To are sent to the fleet's own server only when tapped."))
         compose.onNodeWithTag(MobilityTags.TIMES).assertIsNotEnabled()
         // nothing is sent while a place is missing
         compose.onNodeWithTag(MobilityTags.OPEN).assertIsNotEnabled()

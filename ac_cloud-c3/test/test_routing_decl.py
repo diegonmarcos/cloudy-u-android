@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """#2167 Network > Routing > DNS and Caddy: the declarations the viewers show are the fleet's own source files, entry for entry.
 
-Runs data/gen_routing_decl.py over test/fixtures/routing (the REAL source files of cloudy-u-containers and cloudy-t-infra, copied whole for DNS and
+Runs data/gen_routing_decl.py over test/fixtures/routing (the Cloudflare terraform.json is SYNTHETIC: never copy a live infra file into this public
+repository; the other fixtures follow cloudy-u-containers and cloudy-t-infra, DNS and
 Caddy's gate declarations; build-caddy.json reduced to its five route arrays; the Caddyfile and the service declarations reduced to eight hosts) and proves:
 
   R1 every hickory record, resolver setting and Cloudflare entry of the fixtures is in the declaration, with its source line span, and the lines at that span

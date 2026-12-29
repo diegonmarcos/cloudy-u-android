@@ -741,6 +741,7 @@
     <string name="board_mobility_open">Open this trip on %1$s</string>
     <string name="board_mobility_open_note">From and To are sent to %1$s only when this is tapped.</string>
     <string name="board_mobility_times">Show bus timetables</string>
+    <string name="board_mobility_times_sent">From and To are sent to the fleet\'s own server only when tapped.</string>
     <string name="board_mobility_times_need">Pick both places on the map (or use your location) to see bus timetables.</string>
     <string name="board_mobility_times_failed">Timetable service unavailable: %1$s</string>
     <string name="board_mobility_times_none">No bus connection in the timetables between these places.</string>

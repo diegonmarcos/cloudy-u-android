@@ -18,7 +18,11 @@ error @not_wg "Forbidden" 403
 import security
 import request_limits
       request_header -X-WEBAUTH-USER
-
+@ea_offmesh {
+      not remote_ip 10.0.0.0/24 fd0c:1d00::/64
+      not path /.well-known/acme-challenge/*
+    }
+    redir @ea_offmesh https://diegonmarcos.com/ 302
 
 @not_wg not remote_ip 10.0.0.0/24 fd0c:1d00::/64
 error @not_wg "Forbidden" 403
@@ -221,7 +225,12 @@ error @not_wg "Forbidden" 403
   bind 0.0.0.0 10.0.0.6
 import security
 import request_limits
-import edge_auth_ws /.well-known/acme-challenge/*
+@ea_offmesh {
+      not remote_ip 10.0.0.0/24 fd0c:1d00::/64
+      not path /.well-known/acme-challenge/*
+      not header Upgrade websocket
+    }
+    redir @ea_offmesh https://diegonmarcos.com/ 302
 
 
 

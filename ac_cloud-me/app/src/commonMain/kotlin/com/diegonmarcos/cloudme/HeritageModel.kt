@@ -30,7 +30,7 @@ data class HeritagePerson(val id: String, val json: JsonObject) {
     val deathCity get() = json.str("deathCity").trim()
     val deathCountry get() = json.str("deathCountry")
     val citizenships get() = json.list("citizenships").map { it.text }
-    val placeholder get() = json.str("isPlaceholder") == "true"
+    val unknownAncestor get() = json.str("isUnknownAncestor") == "true"
     val notes get() = json.str("notes")
     val label get() = name.ifEmpty { firstName }.ifEmpty { id }
     val short get() = firstName.ifEmpty { name }
@@ -67,7 +67,7 @@ private fun newId(prefix: String) = prefix + Random.nextLong(1L shl 40).toString
 private fun newPerson(id: String, first: String, name: String, female: Boolean) = obj(
     "id" to s(id), "firstName" to s(first), "name" to s(name), "gender" to s(if (female) "F" else "M"), "alive" to JsonPrimitive(true),
     "birthYear" to s(""), "deathYear" to s(""), "birthCity" to s(""), "birthCountry" to s(""), "deathCity" to s(""), "deathCountry" to s(""),
-    "citizenships" to JsonArray(emptyList()), "isPlaceholder" to JsonPrimitive(false), "notes" to s(""),
+    "citizenships" to JsonArray(emptyList()), "isUnknownAncestor" to JsonPrimitive(false), "notes" to s(""),
 )
 
 private fun familyJson(id: String, father: String?, mother: String?, children: List<String>) = obj(
@@ -167,7 +167,7 @@ class HeritageDoc private constructor(val root: JsonObject) {
                 "birthCity" to s(e.birthCity.trim()), "birthCountry" to s(e.birthCountry.trim().uppercase()),
                 "deathCity" to s(if (e.alive) "" else e.deathCity.trim()), "deathCountry" to s(if (e.alive) "" else e.deathCountry.trim().uppercase()),
                 "citizenships" to strings(e.citizenships.split(',').map { it.trim().uppercase() }.filter { it.isNotEmpty() }),
-                "isPlaceholder" to JsonPrimitive(false), "notes" to s(e.notes.trim()),
+                "isUnknownAncestor" to JsonPrimitive(false), "notes" to s(e.notes.trim()),
             ),
         )
     }
