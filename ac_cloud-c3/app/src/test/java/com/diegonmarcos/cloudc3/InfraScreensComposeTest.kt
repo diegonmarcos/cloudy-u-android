@@ -71,17 +71,24 @@ class InfraScreensComposeTest {
 
     @Test
     fun `providers - every declared provider is a row with its account, plan, cost and links`() {
-        show(InfraSections.PROVIDERS)
-        compose.onNodeWithText("${slice.providers.size} providers", substring = true).assertExists()
-        slice.providers.forEach { p ->
-            val r = row(InfraSections.PROVIDERS, p.id)
-            r.assertTextContains(p.label)
-            r.assertTextContains("Account: ${p.account ?: "not declared"}")
-            r.assertTextContains(p.plan ?: "plan not declared")
-            r.assertTextContains("Monthly cost:", substring = true)
-            // a link is clickable, so it is its own node in the merged tree rather than a line of the row
-            p.links.forEach { l -> compose.onNodeWithText("${l.label}: ${l.url}").assertExists() }
-            p.vms.forEach { id -> r.assertTextContains(slice.vms.first { it.id == id }.alias, substring = true) }
+        var current by mutableStateOf(InfraSections.PROVIDERS)
+        compose.setContent { CloudKitTheme(palette) { InfraSectionScreen(current, slice, FleetLiveState(), today) } }
+        // #2469 Services lists the vendors, Self-hosted the self_hosted ones: together every declared provider, once
+        for ((page, self) in listOf(InfraSections.PROVIDERS to false, InfraSections.PROVIDERS_SELF to true)) {
+            compose.runOnIdle { current = page }
+            val mine = slice.providers.filter { it.selfHosted == self }
+            assertTrue("$page lists no provider", mine.isNotEmpty())
+            compose.onNodeWithText("${mine.size} providers", substring = true).assertExists()
+            mine.forEach { p ->
+                val r = row(page, p.id)
+                r.assertTextContains(p.label)
+                r.assertTextContains("Account: ${p.account ?: "not declared"}")
+                r.assertTextContains(p.plan ?: "plan not declared")
+                r.assertTextContains("Monthly cost:", substring = true)
+                // a link is clickable, so it is its own node in the merged tree rather than a line of the row
+                p.links.forEach { l -> compose.onNodeWithText("${l.label}: ${l.url}").assertExists() }
+                p.vms.forEach { id -> r.assertTextContains(slice.vms.first { it.id == id }.alias, substring = true) }
+            }
         }
     }
 
@@ -149,23 +156,40 @@ class InfraScreensComposeTest {
 
     @Test
     fun `storage - buckets, drives, disks and device storage are rows, and no database container is`() {
-        show(InfraSections.STORAGE)
+        var current by mutableStateOf(InfraSections.STORAGE)
+        compose.setContent { CloudKitTheme(palette) { InfraSectionScreen(current, slice, FleetLiveState(), today) } }
+        val storage = com.diegonmarcos.cloudc3.Declarations.storageDecl
+        val noDb = { FleetFixtures.dbContainerNames().forEach { name -> compose.onAllNodesWithText(name, substring = true, ignoreCase = true).assertCountEquals(0) } }
+        assertTrue("the Databases subgroup must still be declared under Containers", FleetFixtures.dbContainerNames().isNotEmpty())
         slice.buckets.forEach { b ->
             row(InfraSections.STORAGE, "S3 bucket/${b.name}").assertTextContains(b.name)
             row(InfraSections.STORAGE, "S3 bucket/${b.name}").assertTextContains(b.dns!!, substring = true)
         }
-        slice.backends.forEach { row(InfraSections.STORAGE, "Cloud drive/${it.label}").assertTextContains(it.label) }
+        noDb()
+        compose.runOnIdle { current = InfraSections.ST_DRIVES }
+        slice.backends.forEach { row(InfraSections.ST_DRIVES, "Cloud drive/${it.label}").assertTextContains(it.label) }
+        compose.runOnIdle { current = InfraSections.ST_KERNEL }
         slice.vms.forEach { v ->
-            val r = row(InfraSections.STORAGE, "VM disk/${v.alias.ifBlank { v.id }}")
+            val r = row(InfraSections.ST_KERNEL, "VM disk/${v.alias.ifBlank { v.id }}")
             r.assertTextContains(v.id, substring = true)
             r.assertTextContains("declared", substring = true)
         }
-        slice.devices.forEach { row(InfraSections.STORAGE, "Device storage/${it.model}").assertTextContains(it.model) }
-        val dbs = FleetFixtures.dbContainerNames()
-        assertTrue("the Databases subgroup must still be declared under Containers", dbs.isNotEmpty())
-        dbs.forEach { name ->
-            compose.onAllNodesWithText(name, substring = true, ignoreCase = true).assertCountEquals(0)
+        noDb()
+        compose.runOnIdle { current = InfraSections.ST_ENDPOINTS }
+        slice.devices.forEach { row(InfraSections.ST_ENDPOINTS, "Device storage/${it.model}").assertTextContains(it.model) }
+        // rows == units (#2473): a unit is a row of its own, or drawn inside the slice row it names
+        for ((page, group) in com.diegonmarcos.cloudc3.pages.StorageDecl.PAGE_GROUP) {
+            compose.runOnIdle { current = page }
+            val units = storage.units.filter { it.group == group }
+            assertTrue("$page declares no unit", units.isNotEmpty())
+            units.forEach { u ->
+                val drawn = compose.onAllNodes(androidx.compose.ui.test.hasTestTag(InfraTags.row(page, "unit/${u.id}")) or androidx.compose.ui.test.hasText("Unit ${u.name} (${u.status})", substring = true))
+                assertTrue("${u.id} is not on $page", drawn.fetchSemanticsNodes().isNotEmpty())
+            }
         }
+        compose.runOnIdle { current = InfraSections.ST_VOLUMES }
+        assertTrue("no container mount is declared", storage.volumes.isNotEmpty())
+        storage.volumes.forEach { v -> row(InfraSections.ST_VOLUMES, "${v.host}/${v.container}").assertTextContains("-> ${v.target}", substring = true) }
     }
 
     @Test
@@ -175,9 +199,11 @@ class InfraScreensComposeTest {
             disks = mapOf(vm.id to FleetModel.DiskUsage("45G", "34G", "77%"))
             phone = "1.0 GB free of 2.0 GB"
         }
-        show(InfraSections.STORAGE, live)
-        row(InfraSections.STORAGE, "VM disk/${vm.alias.ifBlank { vm.id }}").assertTextContains("34G / 45G (77%)")
-        row(InfraSections.STORAGE, "Device storage/This phone (live)").assertTextContains("1.0 GB free of 2.0 GB")
+        var current by mutableStateOf(InfraSections.ST_KERNEL)
+        compose.setContent { CloudKitTheme(palette) { InfraSectionScreen(current, slice, live, today) } }
+        row(InfraSections.ST_KERNEL, "VM disk/${vm.alias.ifBlank { vm.id }}").assertTextContains("34G / 45G (77%)")
+        compose.runOnIdle { current = InfraSections.ST_ENDPOINTS }
+        row(InfraSections.ST_ENDPOINTS, "Device storage/This phone (live)").assertTextContains("1.0 GB free of 2.0 GB")
     }
 
     @Test

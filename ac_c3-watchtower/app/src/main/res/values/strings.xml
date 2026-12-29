@@ -27,6 +27,7 @@
     <string name="stat_runs">%1$d runs</string>
     <string name="stat_success_rate">%1$d%% green</string>
     <string name="stat_failures">%1$d failed</string>
+    <string name="stat_superseded">%1$d superseded</string>
     <string name="stat_last_green">last green %1$s</string>
     <string name="stat_no_green">no green run in this window</string>
 

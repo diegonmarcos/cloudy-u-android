@@ -72,7 +72,7 @@ bento = open(os.path.join(kd, "HealthBento.kt"), encoding="utf-8").read()
 plans = open(os.path.join(kd, "HealthPlanPages.kt"), encoding="utf-8").read()
 rows = bento[bento.find("internal val HEALTH_ROWS"):bento.find("private val TILE_LOOK")]
 placed = re.findall(r'"([\w-]+)" to \d', rows)
-if sorted(placed) != sorted(d["id"] for d in hd if d["id"] != "health-profile"): bad("bento", f"HEALTH_ROWS places {placed}, not every section but the ID card once")
+if sorted(placed) != sorted(d["id"] for d in hd): bad("bento", f"HEALTH_ROWS places {placed}, not every section once")
 for need in ("HealthHero(summary, metrics)", "read(ctx) }", "Tile(", "HealthBody(block.optString(\"page\"), env) else"):
     if need not in hp: bad("bento", f"the page lost {need}")
 for need in ('testTag("me:health:section:$id")', 'testTag("me:health:open:$id")', "clickable(onClick = onOpen)", "trackedDays(it, listOf(m), zone)", "ProfileRecordBlock(", "{ ::readHealthSummary }"):
@@ -266,7 +266,7 @@ mutant renamed "the retired Trackers page id has no alias" "$J \"$BJ;U['renamed'
 mutant renamed "the old Geo Timeline id has no alias" "$J \"$BJ;U['renamed']['pages'].pop('pers/geo-timeline');$W_\""
 mutant renamed "the Timeline alias names a page that does not exist" "$J \"$BJ;U['renamed']['pages']['pers/geo-timeline']='pers/trk-nope';$W_\""
 mutant renamed "another app's Health link (health/home) loses its alias" "$J \"$BJ;U['renamed']['pages'].pop('health/home');U['renamed']['sections'].pop('health');$W_\""
-mutant renamed "the Personal portfolio Health tile points at a missing page" "sed -i 's#page:pers/health#page:pers/healthy#' data/web/personal-portfolio.json"
+mutant renamed "the Personal portfolio Health tile points at a missing page" "sed -i 's#page:pers/trk-health#page:pers/healthy#' data/web/personal-portfolio.json"
 # K5 money
 mutant money "the mock label is dropped from the asset" "sed -i 's/\"label\": \"Mock data\"/\"label\": \"Money\"/' $MK"
 mutant money "the mock asset does not parse" "echo '{' > $MK"

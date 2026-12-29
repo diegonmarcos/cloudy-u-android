@@ -80,7 +80,7 @@ def app_forbidden(namespace):
     own_r = re.escape(namespace) + r"\.R$|" if namespace else ""
     return re.compile(
         r"^import (android\.|androidx\.(?!compose)|java\.|javax\.|org\.json|dalvik|" + own_r +
-        r"com\.diegonmarcos\.(?!" + own + r")(?!fleet\.platform\.)(?!superapp\.(?:uikit|bottomnav|updater\.report|fleetxray|navbartop[12]|themebg|uiicons|graphview)))"
+        r"com\.diegonmarcos\.(?!" + own + r")(?!fleet\.platform\.)(?!superapp\.(?:uikit|bottomnav|updater\.report|fleetxray|navbartop[12]|themebg|uiicons|graphview|homegrid)))"
         r"|androidx\.compose\.ui\.res|\bjava\.[a-z]|\bjavax\.[a-z]|\.java\b|\bMath\.|\bBuildConfig\b|\bR\.(?:string|drawable|id|color|raw|plurals|array)\b|\bContext\b|\bLog\.|\bSystem\.|\.format\(|\bLocale\b|@Volatile|\bVolatile\b|@JvmStatic|@JvmField|@JvmOverloads|@Throws", re.M)
 
 
@@ -89,8 +89,6 @@ def app_forbidden(namespace):
 APP_EXEMPT = {
     # FALSE POSITIVE: the lib is genuinely commonMain (libs/ui-nav-bars/src/commonMain/.../navbarbottom/NavBarBottom.kt)
     ("ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/C3BottomNav.kt", "import com.diegonmarcos.superapp.navbarbottom.NavBarBottom"),
-    # REAL DEBT, ticket #2267: compiles on wasm only through the android-shim Resources.kt and takes an Int iconRes
-    ("ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/cloud/IndexTiles.kt", "import androidx.compose.ui.res.painterResource"),
 }
 # #2463 the libs whose commonMain still imports their OWN BuildConfig (a generated AppConfig replaces it in their Kotlin Multiplatform module); only shrinks
 BUILDCONFIG_DEBT = {"ui-nav-bars"}
@@ -200,7 +198,7 @@ def main(root):
     exempt = [(e["file"], e["line"]) for e in plan.get("app_exempt", [])]
     for e in exempt:
         if e not in APP_EXEMPT:
-            fail("W1", "app_exempt entry (%s: %s) is not one of the approved two -- the list only shrinks" % e)
+            fail("W1", "app_exempt entry (%s: %s) is not an approved line -- the list only shrinks" % e)
     for app, want in sorted(app_baseline.items()):
         n = sum(lines_of(f) for f in kotlin_files(apps[app]))
         if n < want:

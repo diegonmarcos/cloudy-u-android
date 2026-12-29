@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "_doc": "#2472 Cloud C3 > Configs > Source: the declaration of the html-js source, read at run time (libs:fleet-data-client, app dataset ui-source, served by Cloud Store). version and page_sha256 describe the dashboard.html the APK bundles (from `from`); UiSourceTest pins them. routes maps a native section id to the page hash shown for it; aliases maps a page hash head with no route of its own to a section.",
+  "version": 1,
+  "from": "cloud-me-pvt-tasks 4___ASSETS___/2472/cloud-c3-dashboard.html",
+  "page_sha256": "b5c625be3d9e48ff8c75bbfa805dc1acd2e435695ae678770bebb86cf2095381",
+  "wasm": {
+    "built": false,
+    "why": "The C3 Kotlin/Wasm build is not produced yet (#2463), so this APK bundles no wasm page."
+  },
+  "aliases": {
+    "ai": "agi"
+  },
+  "routes": {
+    "home": "home",
+    "infra": "infra/bare/infra-cloud/providers",
+    "network": "network/home/readme",
+    "projects": "projects/docs/home",
+    "agi": "agi/models/c3-ml-router",
+    "stores": "stores/tickets/open",
+    "ops": "obsv/alerts/alerts",
+    "configs": "settings"
+  }
+}

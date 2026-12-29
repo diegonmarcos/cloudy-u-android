@@ -19,10 +19,9 @@ enum class UiSource(val id: String, val label: String) {
     }
 }
 
-/** The declaration assets/c3src/source.json. */
+/** The declaration of the html-js source: the app dataset [UiSourceDecl.DATASET], read at run time. */
 data class UiSourceDecl(
     val version: Int,
-    val file: String,
     val sha256: String,
     val wasmBuilt: Boolean,
     val wasmWhy: String,
@@ -39,12 +38,17 @@ data class UiSourceDecl(
     }
 
     companion object {
+        const val DATASET = "ui-source"
+
+        /** Nothing fetched yet (no Cloud Store, or not synced): the page opens at its own start and no section is mapped. */
+        val NONE = UiSourceDecl(0, "", false, "No declaration has been fetched from Cloud Store yet.", emptyMap(), emptyMap())
+
         fun parse(json: String): UiSourceDecl {
             val o = Json.parseToJsonElement(json).jsonObject
             fun JsonObject.text(k: String) = getValue(k).jsonPrimitive.content
             val wasm = o.getValue("wasm").jsonObject
             return UiSourceDecl(
-                o.getValue("version").jsonPrimitive.int, o.text("file"), o.text("sha256"),
+                o.getValue("version").jsonPrimitive.int, o.text("page_sha256"),
                 wasm.getValue("built").jsonPrimitive.boolean, wasm.text("why"),
                 o.getValue("routes").jsonObject.mapValues { it.value.jsonPrimitive.content },
                 o.getValue("aliases").jsonObject.mapValues { it.value.jsonPrimitive.content },

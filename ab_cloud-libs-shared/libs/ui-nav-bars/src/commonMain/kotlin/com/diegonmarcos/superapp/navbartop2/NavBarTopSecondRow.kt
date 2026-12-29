@@ -222,6 +222,8 @@ public fun NavBarTopSecondRow(
     val tab = RoundedCornerShape(SecondRowSpec.TAB_RADIUS)
     val tabHeight by animateDpAsState(if (compact) SecondRowSpec.COMPACT_TAB_HEIGHT else SecondRowSpec.TAB_HEIGHT, label = "secondrow_tab_height")
     val rows = secondRowLines(shown)
+    // #2461 a strip with named rows (every Configs) starts each row's pages at the left, the app's unnamed row included
+    val fromStart = rows.any { it.first().rowLabel.isNotEmpty() }
     // #2406 named rows: the label column is as wide as the widest name, so every row's "|" sits at the same x.
     val measurer = rememberTextMeasurer()
     val labels = rows.map { it.first().rowLabel }.filter { it.isNotEmpty() }
@@ -237,12 +239,12 @@ public fun NavBarTopSecondRow(
         val own = if (rows.size > 1) Modifier else Modifier.testTag(SecondRowTags.STRIP)
         rows.forEach { row ->
             val name = row.first().rowLabel
-            if (name.isEmpty()) SecondRowLine(row, own, selectedId, onSelect, onReselect, compact, palette, tabHeight, tab, iconFor)
+            if (name.isEmpty()) SecondRowLine(row, own, selectedId, onSelect, onReselect, compact, palette, tabHeight, tab, iconFor, fromStart)
             else Row(Modifier.fillMaxWidth().testTag(SecondRowGroupTags.row(name)), verticalAlignment = Alignment.CenterVertically) {
                 GroupIndex(NavGroup(name, name, row), selectedId, onSelect, palette.island, palette.onIsland, palette.accentOnIsland, tabHeight, labelWidth)
                 Text("|", color = palette.inkDim)
                 androidx.compose.foundation.layout.Box(Modifier.weight(1f)) {
-                    SecondRowLine(row, own, selectedId, onSelect, onReselect, compact, palette, tabHeight, tab, iconFor)
+                    SecondRowLine(row, own, selectedId, onSelect, onReselect, compact, palette, tabHeight, tab, iconFor, fromStart)
                 }
             }
         }
@@ -261,7 +263,7 @@ internal fun secondRowLines(shown: List<NavPage>): List<List<NavPage>> {
     return unnamed + shown.filter { it.rowLabel.isNotEmpty() }.groupBy { it.rowLabel }.values.sortedBy { it.first().rowRank }
 }
 
-/** One row of the strip: SpaceEvenly when roomy, scrolling (and bringing its selected tab on screen) when crowded. */
+/** One row of the strip: SpaceEvenly when roomy ([fromStart]: from the left), scrolling (and bringing its selected tab on screen) when crowded. */
 @Composable
 private fun SecondRowLine(
     shown: List<NavPage>,
@@ -274,6 +276,7 @@ private fun SecondRowLine(
     tabHeight: Dp,
     tab: androidx.compose.ui.graphics.Shape,
     iconFor: @Composable (NavPage) -> Painter?,
+    fromStart: Boolean,
 ) {
     val scroll = rememberScrollState()
     // #1831 the selected tab is brought on screen: a crowded row scrolled, and a tab picked elsewhere (a deep link, a page reached inside
@@ -293,7 +296,7 @@ private fun SecondRowLine(
             .widthIn(min = maxWidth)
             .selectableGroup()
             .semantics { collectionInfo = CollectionInfo(rowCount = 1, columnCount = shown.size) },
-        horizontalArrangement = Arrangement.SpaceEvenly,
+        horizontalArrangement = if (fromStart) Arrangement.Start else Arrangement.SpaceEvenly,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         shown.forEachIndexed { i, page ->

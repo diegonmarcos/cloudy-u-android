@@ -29,11 +29,12 @@ class Rename1832ParityTest {
     @Test fun myPmIsMarkzAtTheSamePlace() {
         assertEquals("1832", renamed.getString("ticket"))
         assertEquals("markz", newId)
-        assertEquals("MARKZ", sec.getString("label"))
+        // #2465 MARKZ is shown as MK
+        assertEquals(renamed.getJSONObject("labels").getString("MARKZ"), sec.getString("label"))
         assertEquals("MARKZ", renamed.getJSONObject("labels").getString(oldSec.getString("label")))
         val was = strs(base.getJSONArray("bottom_nav"))
-        assertEquals(was.map { renamed.getJSONObject("sections").optString(it).ifEmpty { it } }, strs(ui.getJSONArray("bottom_nav")))
-        assertEquals(was.indexOf("my-pm"), strs(ui.getJSONArray("bottom_nav")).indexOf("markz"))
+        val (then, now) = DataFiles.barThen(was.map { renamed.getJSONObject("sections").optString(it).ifEmpty { it } })
+        assertEquals(then, now)
         assertEquals(oldSec.getString("icon"), sec.getString("icon"))
         assertEquals(oldSec.getString("nav_mode"), sec.getString("nav_mode"))
         // the old id is gone from the declarations: one name only
@@ -87,7 +88,9 @@ class Rename1832ParityTest {
         val word = base.getString("command_word")
         assertNull(Pages.function(functions, word))
         assertEquals("markz", Pages.redirected(redirects, word)?.section)
-        assertEquals("markz", Pages.function(functions, "MARKZ")?.section)
+        // #2465 MARKZ is shown as MK: MK is the word now, MARKZ still opens it through ui.redirects
+        assertEquals("markz", Pages.function(functions, "MK")?.section)
+        assertEquals("markz", Pages.redirected(redirects, "MARKZ")?.section)
         for (b in arr(base.getJSONArray("entries"))) if (b.optString("fn").isNotEmpty()) assertEquals(b.optString("page"), Pages.function(functions, b.getString("fn"))?.page)
         // a non-dashboard page is opened in its section and highlighted in the one-row nav
         assertEquals("holdings", FinNavStack.selectedPage(FinNavStack.openPage("holdings"), newId))
@@ -97,7 +100,7 @@ class Rename1832ParityTest {
         val about = JSONObject(DataFiles.buildJson).getJSONObject("configs_pages").getJSONObject("about")
         val screens = arr(about.getJSONArray("screens"))
         val was = base.getJSONObject("about_screen")
-        val s = screens.firstOrNull { it.getString("name") == "MARKZ" }
+        val s = screens.firstOrNull { it.getString("name") == "MK" }
         assertNotNull(s)
         assertTrue(s!!.getString("what").startsWith(was.getString("what").removeSuffix(".")))
         assertTrue(strs(about.getJSONArray("features")).any { it.startsWith(base.getString("about_feature").replace("MY-PM", "MARKZ")) })

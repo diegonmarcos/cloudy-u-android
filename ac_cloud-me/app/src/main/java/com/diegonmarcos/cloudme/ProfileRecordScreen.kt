@@ -39,11 +39,13 @@ import java.time.LocalDate
 object ProfileStore {
     const val HEALTH = "profile_health_user"
     const val DD = "profile_dd_user"
+    const val HERITAGE = "profile_heritage_user"
     private const val KEY = "data"
 
     private fun prefs(ctx: Context, store: String) = when (store) {
         HEALTH -> ctx.getSharedPreferences("profile_health_user", Context.MODE_PRIVATE)
         DD -> ctx.getSharedPreferences("profile_dd_user", Context.MODE_PRIVATE)
+        HERITAGE -> ctx.getSharedPreferences("profile_heritage_user", Context.MODE_PRIVATE)
         else -> throw IllegalArgumentException("not a profile store: $store")
     }
 

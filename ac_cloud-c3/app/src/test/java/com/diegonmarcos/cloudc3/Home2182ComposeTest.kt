@@ -10,7 +10,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import com.diegonmarcos.cloudc3.pages.HomeGrid
-import com.diegonmarcos.cloudc3.pages.HomeGridScreen
+import com.diegonmarcos.superapp.homegrid.HomeGridScreen
 import com.diegonmarcos.cloudc3.pages.HomeGridTags
 import com.diegonmarcos.cloudc3.pages.ProjectsHome
 import com.diegonmarcos.cloudc3.pages.ProjectsHomeScreen
@@ -91,7 +91,7 @@ class Home2182ComposeTest {
     fun `every tile of the Home grid draws its icon with the name to the right, under its section and group titles`() {
         val grid = HomeGrid.live()
         var opened = ""
-        compose.setContent { CloudKitTheme(palette) { HomeGridScreen(grid) { opened = it } } }
+        compose.setContent { CloudKitTheme(palette) { HomeGridScreen(grid, HomeGridTags) { opened = it } } }
         compose.waitForIdle()
         var n = 0
         for (s in grid) {
@@ -119,7 +119,7 @@ class Home2182ComposeTest {
     @Test
     fun `every group of the Home grid is one single horizontally scrolling row`() {
         val grid = HomeGrid.live()
-        compose.setContent { CloudKitTheme(palette) { HomeGridScreen(grid) { } } }
+        compose.setContent { CloudKitTheme(palette) { HomeGridScreen(grid, HomeGridTags) { } } }
         compose.waitForIdle()
         var wide = 0
         for (s in grid) for (g in s.groups) {
