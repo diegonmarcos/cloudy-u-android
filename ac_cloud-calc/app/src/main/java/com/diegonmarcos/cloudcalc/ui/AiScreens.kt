@@ -28,7 +28,6 @@ import com.diegonmarcos.superapp.ai.AiTool
 import com.diegonmarcos.superapp.ai.materialAiTheme
 import com.diegonmarcos.superapp.ai.toOrgJson
 import kotlinx.serialization.json.JsonObject
-import org.json.JSONObject
 import java.io.File
 
 // #1893 the AI page itself (AiMode) is deleted on the owner's order and Home takes its slot; the chat state below stays, as does Ask Jev.
