@@ -13,22 +13,23 @@
   ./data/regen-roadmap-tree.py --check-live     exit 1 if the vault has moved past the snapshot, 0 if current,
                                                 3 if the vault cannot be read (CI has no token for a private repo)
 
-Rules, declared here: folders only, never files. A top-level folder named <digits> followed only by underscores is a
-SEPARATOR: it becomes a section title and owns the top-level folders whose name starts with "<digits>.". #1367 a
-top-level folder named <digits>___<Name> (the vault's parents, 0___Inbox and 1___Workflows) is a PARENT: it becomes a
-section titled <Name> that owns its own child folders; it is never drawn as a folder itself. Tooling
-folders are hidden with everything under them: HIDDEN names at the top level and any folder whose name starts with a dot.
-Ordering is natural (1.9 before 1.10).
+Rules, declared here: folders only, never files. The vault is FLAT: every note folder sits at its root, numbered. A folder whose
+name ends in "___" is a SEPARATOR. A separator with a one-part number (0, 1, 2) is a section, titled by its name without the
+number and the "___"; it is never drawn as a folder. Every other top-level folder sits under the separator whose number is its
+longest strict dotted prefix (2.1.5 under 2.1_Wisdom___, itself a node under 2___Library___), unless the vault's
+a_docs/layout.json::sections names another owner for it (snapshot: repos/roadmap-tree.sections.json). A folder with no owner is
+listed under Other. Tooling folders are hidden with everything under them: HIDDEN names at the top level and any folder whose name
+starts with a dot. Ordering is natural (1.9 before 1.10).
 """
 import json, os, re, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = "diegonmarcos/cloud-me-pvt-notes"
 SNAP = os.path.join(HERE, "repos", "roadmap-tree.dirs.txt")
+SECTIONS = os.path.join(HERE, "repos", "roadmap-tree.sections.json")
 OUT = os.path.join(HERE, "repos", "roadmap-tree.json")
-HIDDEN = ("0_docs", "0_hub", "1_workflows", "_dotfiles")
-SEP = re.compile(r"^(\d+)_+$")
-PARENT = re.compile(r"^(\d+)_{2,}([^_].*)$")
+HIDDEN = ("0_docs", "0_hub", "1_workflows", "_dotfiles", "a_docs")
+NUMBER = re.compile(r"^(\d+(?:\.\d+)*)_")
 
 
 def nat(s):
@@ -40,36 +41,52 @@ def visible(path):
     return parts[0] not in HIDDEN and not any(p.startswith(".") for p in parts)
 
 
-def render(dirs):
+def number(name):
+    m = NUMBER.match(name)
+    return m.group(1) if m else ""
+
+
+def title(name):
+    n = number(name)
+    return name[len(n):].strip("_").replace("-", " ").replace("_", " ") or f"Section {n}"
+
+
+def render(dirs, declared):
     dirs = [d for d in dirs if d and visible(d)]
-    kids = {}
+    top = sorted((d for d in dirs if "/" not in d), key=nat)
+    separators = {number(t): t for t in top if t.endswith("___") and number(t)}
+    heads = sorted((t for n, t in separators.items() if "." not in n), key=nat)
+    named = {child: owner for owner, children in declared.items() for child in children}
+
+    def owner(name):
+        if named.get(name) in top:
+            return named[name]
+        parts = number(name).split(".")
+        return next((separators[p] for p in (".".join(parts[:k]) for k in range(len(parts) - 1, 0, -1)) if p in separators), None)
+
+    kids, rest = {}, []
     for d in dirs:
-        parent = d.rsplit("/", 1)[0] if "/" in d else ""
-        kids.setdefault(parent, []).append(d)
+        if d in heads:
+            continue
+        parent = d.rsplit("/", 1)[0] if "/" in d else owner(d)
+        if parent is None:
+            rest.append(d)
+        else:
+            kids.setdefault(parent, []).append(d)
 
     def node(path):
-        return {"name": path.rsplit("/", 1)[-1], "path": path,
-                "children": [node(c) for c in sorted(kids.get(path, []), key=nat)]}
+        return {"name": path.rsplit("/", 1)[-1], "path": path, "children": nodes(kids.get(path, []))}
 
-    top = sorted(kids.get("", []), key=nat)
-    seps = [t for t in top if SEP.match(t)]
-    sections, owned = [], set()
-    for pa in (t for t in top if PARENT.match(t)):
-        owned.add(pa)
-        sections.append({"title": PARENT.match(pa).group(2).replace("-", " ").replace("_", " "), "separator": pa,
-                         "folders": [node(c) for c in sorted(kids.get(pa, []), key=nat)]})
-    for sp in seps:
-        n = SEP.match(sp).group(1)
-        mine = [t for t in top if not SEP.match(t) and t.startswith(n + ".")]
-        owned.update(mine)
-        sections.append({"title": f"Section {n}", "separator": sp, "folders": [node(t) for t in mine]})
-    rest = [t for t in top if not SEP.match(t) and t not in owned]
+    def nodes(paths):
+        return [node(p) for p in sorted(paths, key=lambda p: nat(p.rsplit("/", 1)[-1]))]
+
+    sections = [{"title": title(h), "separator": h, "folders": nodes(kids.get(h, []))} for h in heads]
     if rest:
-        sections.append({"title": "Other", "separator": "", "folders": [node(t) for t in rest]})
+        sections.append({"title": "Other", "separator": "", "folders": nodes(rest)})
     return {"_generated": "GENERATED by data/regen-roadmap-tree.py from data/repos/roadmap-tree.dirs.txt — DO NOT EDIT. "
                           "Refresh: ./data/regen-roadmap-tree.py --refresh",
             "_schema": "cloud-me-roadmap-tree/v1", "source": REPO,
-            "folder_count": sum(1 for d in dirs if not ("/" not in d and (SEP.match(d) or PARENT.match(d)))), "sections": sections}
+            "folder_count": len(dirs) - len(heads), "sections": sections}
 
 
 def text(tree):
@@ -80,16 +97,29 @@ def read_snap():
     return [l.rstrip("\n") for l in open(SNAP, encoding="utf-8") if l.strip()]
 
 
+def read_sections():
+    return json.load(open(SECTIONS, encoding="utf-8"))
+
+
+def declared_sections(layout_text):
+    return {k: v for k, v in json.loads(layout_text).get("sections", {}).items() if not k.startswith("_")}
+
+
 def live(argv):
+    """(folders, declared sections) of the vault, or None when it cannot be read."""
     if "--from-clone" in argv:
         d = argv[argv.index("--from-clone") + 1]
-        out = subprocess.run(["git", "-C", d, "ls-tree", "-d", "-r", "--name-only", "HEAD"], capture_output=True, text=True, check=True).stdout
-        return sorted(l for l in out.splitlines() if l and visible(l))
-    r = subprocess.run(["gh", "api", f"repos/{REPO}/git/trees/main?recursive=1",
-                        "--jq", '.tree[] | select(.type=="tree") | .path'], capture_output=True, text=True)
-    if r.returncode != 0:
-        return None
-    return sorted(l for l in r.stdout.splitlines() if l and visible(l))
+        git = lambda *a: subprocess.run(["git", "-C", d, *a], capture_output=True, text=True, check=True).stdout
+        out, layout = git("ls-tree", "-d", "-r", "--name-only", "HEAD"), git("show", "HEAD:a_docs/layout.json")
+    else:
+        def gh(*a):
+            return subprocess.run(["gh", "api", *a], capture_output=True, text=True)
+        tree = gh(f"repos/{REPO}/git/trees/main?recursive=1", "--jq", '.tree[] | select(.type=="tree") | .path')
+        decl = gh(f"repos/{REPO}/contents/a_docs/layout.json", "-H", "Accept: application/vnd.github.raw")
+        if tree.returncode != 0 or decl.returncode != 0:
+            return None
+        out, layout = tree.stdout, decl.stdout
+    return sorted(l for l in out.splitlines() if l and visible(l)), declared_sections(layout)
 
 
 def main(argv):
@@ -99,7 +129,7 @@ def main(argv):
             print(f"SKIP: {REPO} cannot be read here (private repo, no token); the snapshot stays the source. "
                   "Refresh where it can be read: ./data/regen-roadmap-tree.py --refresh")
             return 3
-        if now != read_snap():
+        if now != (read_snap(), read_sections()):
             print("DRIFT: the vault's folders moved past data/repos/roadmap-tree.dirs.txt — run ./data/regen-roadmap-tree.py --refresh")
             return 1
         print("current: the snapshot matches the vault")
@@ -109,8 +139,9 @@ def main(argv):
         if now is None:
             print(f"cannot read {REPO} through gh api", file=sys.stderr)
             return 2
-        open(SNAP, "w", encoding="utf-8").write("\n".join(now) + "\n")
-    want = text(render(read_snap()))
+        open(SNAP, "w", encoding="utf-8").write("\n".join(now[0]) + "\n")
+        open(SECTIONS, "w", encoding="utf-8").write(text(now[1]))
+    want = text(render(read_snap(), read_sections()))
     have = open(OUT, encoding="utf-8").read() if os.path.exists(OUT) else None
     if "--check" in argv:
         if have != want:
