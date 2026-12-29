@@ -128,7 +128,7 @@ object SoundFlow {
 
     /** A decision in the fleet's one result shape: the class probabilities as labels, the extra questions as answers. */
     fun recognition(d: Decision): Recognition {
-        val answers = d.answers?.keys()?.asSequence()?.filter { it != JevConfig.IDENTIFY_CLASS }
+        val answers = d.answers?.keys?.asSequence()?.filter { it != JevConfig.IDENTIFY_CLASS }
             ?.associateWith { q -> d.options(q).map { Recognition.Label(it.key, it.p) } }.orEmpty()
         return Recognition(
             ok = d.ok, route = SoundConfig.OPENROUTER, requested = SoundConfig.OPENROUTER, fellBack = false, reason = "",
@@ -181,7 +181,7 @@ object SoundFlow {
     /** The decision's class and extra answers as JSON (every option's probability), for the debug route. */
     fun decisionJson(d: Decision): JSONObject {
         val answers = JSONObject()
-        d.answers?.keys()?.forEach { q ->
+        d.answers?.keys?.forEach { q ->
             answers.put(q, JSONArray().apply { d.options(q).forEach { put(JSONObject().put("key", it.key).put("label", it.label).put("p", it.p)) } })
         }
         return JSONObject().put("ok", d.ok).put("model", d.model).put("error", d.error).put("latency_ms", d.latencyMs)

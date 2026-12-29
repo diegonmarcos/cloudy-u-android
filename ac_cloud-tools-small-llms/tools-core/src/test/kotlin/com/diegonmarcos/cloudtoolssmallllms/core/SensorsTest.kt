@@ -215,7 +215,7 @@ class SensorsTest {
     }
 
     @Test fun `a profile with no UUID and no USB class, a bad UUID or a bad class is an error`() {
-        fun one(extra: String, transport: String = ""","transport":["ble"]""") = JSONObject("""{"scan_timeout_ms":1,"categories":[{"id":"C","label":"C"}],"profiles":[{"id":"x","label":"X","category":"C","connection":"BLE","typical_use":"u"$transport$extra}]}""")
+        fun one(extra: String, transport: String = ""","transport":["ble"]""") = parseObject("""{"scan_timeout_ms":1,"categories":[{"id":"C","label":"C"}],"profiles":[{"id":"x","label":"X","category":"C","connection":"BLE","typical_use":"u"$transport$extra}]}""")
         assertEquals(1, ConnectedCatalogue.parse(one(""","uuid":"180D"""")).profiles.size)
         assertEquals(1, ConnectedCatalogue.parse(one(""","usb_class":0""")).profiles.size)
         assertEquals(1, ConnectedCatalogue.parse(one(""","usb_class":255""")).profiles.size)
@@ -226,9 +226,9 @@ class SensorsTest {
             try { ConnectedCatalogue.parse(one(bad)); org.junit.Assert.fail("accepted: $bad") } catch (_: IllegalArgumentException) { }
         }
         try { ConnectedCatalogue.parse(one(""","uuid":"180D"""", transport = "")); org.junit.Assert.fail("a profile without a transport accepted") } catch (_: IllegalArgumentException) { }
-        val undeclared = JSONObject("""{"scan_timeout_ms":1,"categories":[{"id":"C","label":"C"}],"profiles":[{"id":"x","label":"X","category":"Z","connection":"BLE","transport":["ble"],"typical_use":"u","uuid":"180D"}]}""")
+        val undeclared = parseObject("""{"scan_timeout_ms":1,"categories":[{"id":"C","label":"C"}],"profiles":[{"id":"x","label":"X","category":"Z","connection":"BLE","transport":["ble"],"typical_use":"u","uuid":"180D"}]}""")
         try { ConnectedCatalogue.parse(undeclared); org.junit.Assert.fail("an undeclared category accepted") } catch (_: IllegalArgumentException) { }
-        val dup = JSONObject("""{"scan_timeout_ms":1,"categories":[{"id":"C","label":"C"}],"profiles":[{"id":"x","label":"X","category":"C","connection":"BLE","transport":["ble"],"typical_use":"u","uuid":"180D"},{"id":"x","label":"Y","category":"C","connection":"BLE","transport":["ble"],"typical_use":"u","uuid":"180F"}]}""")
+        val dup = parseObject("""{"scan_timeout_ms":1,"categories":[{"id":"C","label":"C"}],"profiles":[{"id":"x","label":"X","category":"C","connection":"BLE","transport":["ble"],"typical_use":"u","uuid":"180D"},{"id":"x","label":"Y","category":"C","connection":"BLE","transport":["ble"],"typical_use":"u","uuid":"180F"}]}""")
         try { ConnectedCatalogue.parse(dup); org.junit.Assert.fail("duplicate id accepted") } catch (_: IllegalArgumentException) { }
     }
 

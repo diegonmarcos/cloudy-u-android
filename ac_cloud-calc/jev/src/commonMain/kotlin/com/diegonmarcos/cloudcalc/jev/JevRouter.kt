@@ -4,6 +4,7 @@ import com.diegonmarcos.superapp.decisions.Decision
 import com.diegonmarcos.superapp.decisions.Decisions
 import com.diegonmarcos.superapp.decisions.Http
 import com.diegonmarcos.superapp.decisions.Option
+import kotlinx.serialization.json.JsonObject
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -48,11 +49,11 @@ object JevRouter {
         fun toJson(): JSONObject = JSONObject()
             .put("request", request).put("kind", kind.name.lowercase())
             .put("tool", tool?.id ?: JSONObject.NULL)
-            .put("options", Decisions.optionsJson(options))
+            .put("options", Decisions.optionsJson(options).org())
             .put("candidates", JSONArray(candidates.map { it.id }))
-            .put("extras", JSONObject().apply { extras.forEach { (k, v) -> put(k, Decisions.optionsJson(v)) } })
+            .put("extras", JSONObject().apply { extras.forEach { (k, v) -> put(k, Decisions.optionsJson(v).org()) } })
             .put("reason", reason)
-            .put("decision", decision.toJson())
+            .put("decision", decision.toJson().org())
     }
 
     const val ROUTE = "route"
@@ -79,7 +80,7 @@ object JevRouter {
     fun interpret(cfg: JevConfig, request: String, d: Decision): Outcome {
         val r = cfg.route
         val ids = r.tools.map { it.id }.toSet() + JevConfig.NONE
-        val pick = Decisions.pick(d.answers?.optJSONObject(ROUTE), ids)
+        val pick = Decisions.pick(d.answers?.get(ROUTE) as? JsonObject, ids)
         val options = d.options(ROUTE)
         val extras = r.extra.associate { it.id to d.options(it.id) }
         fun outcome(kind: Kind, tool: JevConfig.Tool? = null, cands: List<JevConfig.Tool> = emptyList(), fb: Plan? = null, why: String = "") =
@@ -138,7 +139,7 @@ object JevRouter {
         val d = Decisions.call(cfg, http, token, model, state(request), qs)
         if (!d.ok) return positional(defaults, nums) to d
         val values = fields.associate { (id, _, def) ->
-            val pick = Decisions.pick(d.answers?.optJSONObject(id), criteria.keys)
+            val pick = Decisions.pick(d.answers?.get(id) as? JsonObject, criteria.keys)
             val n = pick?.takeIf { it.p >= cfg.route.slotThreshold && it.key != JevConfig.NONE }?.key?.removePrefix("n")?.toIntOrNull()
             id to (n?.let { nums[it - 1] } ?: def)
         }

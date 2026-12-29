@@ -2,14 +2,15 @@ package com.diegonmarcos.superapp.decisions
 
 import com.diegonmarcos.fleet.platform.FleetHttpEngine
 import com.diegonmarcos.fleet.platform.FleetRequest
-import org.json.JSONObject
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 /**
  * #2367 [Decisions.post] for the browser, over the FleetHttp seam (UrlHttp blocks, a browser cannot): the request is sent first,
  * then read by the very same [Decisions.post], so the failure reasons and the parsing are the phone's.
  */
 suspend fun Decisions.postWeb(
-    web: FleetHttpEngine, endpoint: String, timeoutMs: Int, token: String?, model: String, state: Any, questions: JSONObject,
+    web: FleetHttpEngine, endpoint: String, timeoutMs: Int, token: String?, model: String, state: JsonElement, questions: JsonObject,
 ): Decision {
     var sent: String? = null
     val probe = object : Http {

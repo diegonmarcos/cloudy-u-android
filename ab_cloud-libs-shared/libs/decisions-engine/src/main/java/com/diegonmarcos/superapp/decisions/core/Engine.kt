@@ -3,6 +3,8 @@ package com.diegonmarcos.superapp.decisions.core
 import com.diegonmarcos.superapp.decisions.Decisions
 import com.diegonmarcos.superapp.decisions.Http
 import org.json.JSONArray
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 import org.json.JSONObject
 import java.security.MessageDigest
 
@@ -81,14 +83,16 @@ class Engine(
         if (gw == null && key0.isNullOrBlank()) return refuse(app, name, use, "no_key")
         ledger.admit(app, name, use.maxCallsPerHour)?.let { return refuse(app, name, use, it.wire) }
         val t0 = clock()
-        val state = cleaned.state ?: JSONObject.NULL
+        // #2463 libs:decisions speaks kotlinx JSON; the engine's own records stay org.json
+        val state = Json.parseToJsonElement(JSONObject().put("s", cleaned.state ?: JSONObject.NULL).toString()).jsonObject.getValue("s")
+        val asked = Json.parseToJsonElement(questions!!.toString()).jsonObject
         var provider = policy.provider
         var tried: String? = null
         var viaGateway: com.diegonmarcos.superapp.decisions.Decision? = null
         var gatewayVerdict: String? = null
         if (gw != null) {
             val gh = GatewayHttp(http, gw.service, name)
-            val dg = Decisions.post(gw.endpoint, policy.timeoutMs, gh, null, policy.model, state, questions!!, clock)
+            val dg = Decisions.post(gw.endpoint, policy.timeoutMs, gh, null, policy.model, state, asked, clock)
             val et = gh.errorType
             when {
                 gh.transportFailed -> tried = "c3ml:network"
@@ -97,7 +101,7 @@ class Engine(
             }
             if (viaGateway == null && key0.isNullOrBlank()) return refuse(app, name, use, "no_key")
         }
-        val d = viaGateway ?: Decisions.post(policy.endpoint, policy.timeoutMs, http, key0, policy.model, state, questions!!, clock)
+        val d = viaGateway ?: Decisions.post(policy.endpoint, policy.timeoutMs, http, key0, policy.model, state, asked, clock)
         val latency = clock() - t0
         if (!d.ok) {
             // A gateway's typed refusal (blocked_pii, a bad request) is its verdict, not a broken upstream.
@@ -105,7 +109,7 @@ class Engine(
             return refuse(app, name, use, if (d.status == 0) "network" else "http", latency)
         }
         ledger.charge(d.cost)
-        val results = Verdicts.read(d.answers!!, questions, use.threshold)
+        val results = Verdicts.read(JSONObject(d.answers!!.toString()), questions, use.threshold)
         if (results == null) {
             breaker.failure()
             return refuse(app, name, use, "malformed", latency)

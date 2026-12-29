@@ -1,6 +1,6 @@
 package com.diegonmarcos.cloudtoolssmallllms.core
 
-import org.json.JSONObject
+import kotlinx.serialization.json.JsonObject
 
 /** One standard characteristic to read on a standard GATT profile: [parser] is a GattParse parser id, [mode] "notify" or "read". */
 data class GattRead(val char: String, val parser: String, val mode: String)
@@ -34,7 +34,7 @@ class ConnectedCatalogue(val scanTimeoutMs: Long, val profiles: List<ConnectedPr
     fun usbMatches(classes: Collection<Int>): List<ConnectedProfile> = profiles.filter { it.usbClass != null && it.usbClass in classes }
 
     companion object {
-        fun parse(o: JSONObject): ConnectedCatalogue {
+        fun parse(o: JsonObject): ConnectedCatalogue {
             val ps = SensorCatalogue.objs(o.getJSONArray("profiles")).map { p ->
                 val id = p.getString("id")
                 val uuid = if (p.has("uuid")) requireNotNull(Uuid.normalize(p.getString("uuid"))) { "profile $id has an invalid UUID" } else null

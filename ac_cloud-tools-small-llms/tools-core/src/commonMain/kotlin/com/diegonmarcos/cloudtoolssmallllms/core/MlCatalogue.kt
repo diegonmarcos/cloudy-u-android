@@ -1,6 +1,6 @@
 package com.diegonmarcos.cloudtoolssmallllms.core
 
-import org.json.JSONObject
+import kotlinx.serialization.json.JsonObject
 
 /** One ML lib as the Cloud Store lists it: its fleet [id], its [label], the one-line [description] (reference rows only) and its [application] (voice, text, image, sensor, tabular), read off the id. */
 data class MlLib(val id: String, val label: String, val description: String?, val application: String?)
@@ -18,13 +18,14 @@ object MlCatalogue {
     private val application = Regex("^lib-ml-[tl]-([a-z0-9]+)-")
 
     /** build.json::ui.ml_pages: page id -> group id (the "_doc" key is not a page). */
-    fun pages(o: JSONObject): Map<String, String> {
+    fun pages(json: String): Map<String, String> {
+        val o = parseObject(json)
         return o.keys().asSequence().filter { !it.startsWith("_") }.associateWith { o.getString(it) }
     }
 
     fun parse(fleetJson: String, pages: Map<String, String>): List<MlGroup> {
-        val fleet = JSONObject(fleetJson)
-        val rows = HashMap<String, JSONObject>()
+        val fleet = parseObject(fleetJson)
+        val rows = HashMap<String, JsonObject>()
         for (key in listOf("catalogue", "apps")) {
             val a = fleet.getJSONArray(key)
             for (i in 0 until a.length()) a.getJSONObject(i).let { rows[it.getString("id")] = it }

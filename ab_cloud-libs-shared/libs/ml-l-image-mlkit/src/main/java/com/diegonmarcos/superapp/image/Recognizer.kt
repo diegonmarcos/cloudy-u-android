@@ -4,6 +4,8 @@ import android.graphics.Bitmap
 import android.util.Base64
 import com.diegonmarcos.superapp.decisions.Decisions
 import com.diegonmarcos.superapp.decisions.Http
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
@@ -95,10 +97,11 @@ internal class Recognizer(
         // fleet's AI-key owner adds the key, and [accountToken] answers null.
         val token = runCatching { accountToken(o.optString("account_provider", "openrouter")) }.getOrNull()
         val model = req.optString("model").ifBlank { o.optString("default_model") }
-        val d = Decisions.post(endpoint, o.optInt("timeout_ms", 15000), http, token, model, state(bmp, req, o), questions(o), clock)
+        val d = Decisions.post(endpoint, o.optInt("timeout_ms", 15000), http, token, model,
+            Json.parseToJsonElement(state(bmp, req, o).toString()), Json.parseToJsonElement(questions(o).toString()).jsonObject, clock)
         if (!d.ok) return failure(OPENROUTER, d.error).put("model", model).put("latency_ms", d.latencyMs)
         val answers = JSONObject()
-        d.answers?.keys()?.forEach { q -> if (q != CATEGORY) answers.put(q, JSONArray().apply { d.options(q).forEach { put(label(it.label, it.p)) } }) }
+        d.answers?.keys?.forEach { q -> if (q != CATEGORY) answers.put(q, JSONArray().apply { d.options(q).forEach { put(label(it.label, it.p)) } }) }
         return result(OPENROUTER, OPENROUTER, bmp, req)
             .put("labels", JSONArray().apply { d.options(CATEGORY).forEach { put(label(it.key, it.p)) } })
             .put("answers", answers)
