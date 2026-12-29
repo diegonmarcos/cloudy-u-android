@@ -43,6 +43,8 @@ internal fun JsonObject.getDouble(name: String): Double = getString(name).toDoub
 
 internal fun JsonObject.getLong(name: String): Long = getString(name).let { it.toLongOrNull() ?: it.toDouble().toLong() }
 
+internal fun JsonObject.getInt(name: String): Int = getLong(name).toInt()
+
 internal fun JsonObject.optLong(name: String): Long =
     (this[name] as? JsonPrimitive)?.content?.let { it.toLongOrNull() ?: it.toDoubleOrNull()?.toLong() } ?: 0L
 
