@@ -93,6 +93,27 @@
               "name": "00.3_Queue-Three",
               "path": "00.3_Queue-Three",
               "children": []
+            },
+            {
+              "name": "1.2_Area-Red",
+              "path": "1.2_Area-Red",
+              "children": [
+                {
+                  "name": "inner",
+                  "path": "1.2_Area-Red/inner",
+                  "children": []
+                }
+              ]
+            },
+            {
+              "name": "1.9_Area-Green",
+              "path": "1.9_Area-Green",
+              "children": []
+            },
+            {
+              "name": "1.10_Area-Blue",
+              "path": "1.10_Area-Blue",
+              "children": []
             }
           ]
         },
@@ -111,27 +132,6 @@
               "children": []
             }
           ]
-        },
-        {
-          "name": "1.2_Area-Red",
-          "path": "1.2_Area-Red",
-          "children": [
-            {
-              "name": "inner",
-              "path": "1.2_Area-Red/inner",
-              "children": []
-            }
-          ]
-        },
-        {
-          "name": "1.9_Area-Green",
-          "path": "1.9_Area-Green",
-          "children": []
-        },
-        {
-          "name": "1.10_Area-Blue",
-          "path": "1.10_Area-Blue",
-          "children": []
         }
       ]
     },
