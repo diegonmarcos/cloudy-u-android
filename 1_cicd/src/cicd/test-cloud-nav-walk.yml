@@ -79,6 +79,28 @@ jobs:
         with:
           tools: sops
 
+      # A booted AVD snapshot, cached: the walk step then resumes it instead of creating and cold-booting a device.
+      - name: AVD snapshot cache
+        id: avd
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.android/avd/*
+            ~/.android/adb*
+          key: avd-api34-google_apis-x86_64-swiftshader-v1
+
+      - name: Create the AVD snapshot (cache miss only)
+        if: steps.avd.outputs.cache-hit != 'true'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          force-avd-creation: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          disable-animations: false
+          script: echo "AVD snapshot created"
+
       - name: Boot emulator + run instrumented suite (engine)
         uses: reactivecircus/android-emulator-runner@v2
         env:
@@ -95,7 +117,8 @@ jobs:
           # Explored now draws pins with a plain-View Canvas OVERLAY (not
           # MapLibre GeoJSON), which the test captures via View.draw() — works
           # under the fast headless indirect GPU regardless of GL tiling.
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          force-avd-creation: false
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot-save -noaudio -no-boot-anim
           disable-animations: true
           working-directory: ac_cloud-nav
           # #855 FleetMigrationTest drives the fleet-config provider, whose policy runs in
@@ -103,7 +126,8 @@ jobs:
           # skip. Installed from the published release (same signing key, so the
           # CONSTELLATION_DATA signature grant holds); a failed download or install fails
           # the job rather than quietly skipping the migration test again.
-          script: bash test/emulator-walk-run.sh
+          # not named emulator-walk-*.sh: the nav runtime walk runs every such file as a 25 min app flow, and this walk takes ~65 min
+          script: bash test/timeline-walk-run.sh
 
       - name: Upload walk evidence (injector log + logcat + reports)
         if: always()
