@@ -428,6 +428,18 @@
      }
     ],
     "callers": []
+   },
+   {
+    "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA",
+    "level": "signature",
+    "source": "libs:decisions-engine/src/main/AndroidManifest.xml",
+    "component": "com.diegonmarcos.superapp.decisions.engine.ConsentActivity",
+    "id": "intent:com.diegonmarcos.superapp.decisions.engine.ConsentActivity",
+    "kind": "intent",
+    "name": "ConsentActivity",
+    "actions": [],
+    "uris": [],
+    "callers": []
    }
   ],
   "devtools": [
