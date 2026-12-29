@@ -3,6 +3,7 @@ package com.diegonmarcos.capitalfinterm
 import android.util.Base64
 import com.diegonmarcos.superapp.bottomnav.NavDecl
 import com.diegonmarcos.superapp.bottomnav.NavSection
+import org.json.JSONArray
 
 /**
  * The declarations app/build.gradle bakes from build.json::ui, decoded once. [nav] is libs:bottomnav's NavDecl (bottom_nav,
@@ -23,8 +24,11 @@ object Decl {
     /** #1399 the declared sub-pages of [sectionId] (ui.sections[].pages: Home first) as (id, label, icon). */
     fun pages(sectionId: String): List<Triple<String, String, String>> = nav.section(sectionId)?.pages.orEmpty().map { Triple(it.id, it.label, it.icon) }
 
-    /** #2465 ui.rows: PM's rows (the former FI, EQ, HG and PM sections). */
-    val rows: NavRows by lazy { NavRows.parse(decode(BuildConfig.UI_ROWS_B64)) }
+    /** #2465 ui.rows: PM's rows (the former FI, EQ, HG and PM sections), baked on the section it names (app/build.gradle). */
+    val rows: NavRows by lazy {
+        val sections = JSONArray(decode(BuildConfig.UI_SECTIONS_B64))
+        NavRows.parse((0 until sections.length()).firstNotNullOfOrNull { sections.getJSONObject(it).optJSONObject("section_rows") }?.toString().orEmpty())
+    }
 
     /**
      * The sections as the shell draws them: the rows' host takes its rows' pages, one labelled group per row (horizontal_two_rows); a row section
