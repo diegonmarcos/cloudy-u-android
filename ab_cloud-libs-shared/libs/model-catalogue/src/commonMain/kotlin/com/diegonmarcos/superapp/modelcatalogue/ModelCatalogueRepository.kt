@@ -4,8 +4,11 @@ import com.diegonmarcos.superapp.modelcatalogue.ModelCatalogue.Catalogue
 import com.diegonmarcos.superapp.modelcatalogue.ModelCatalogue.Price
 import com.diegonmarcos.superapp.modelcatalogue.ModelCatalogue.PriceUnit
 import com.diegonmarcos.superapp.modelcatalogue.ModelCatalogue.Source
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonObject
 
 /**
  * The catalogue's prices: read live from OpenRouter at most once every [Catalogue.refreshHours],
@@ -120,23 +123,27 @@ class ModelCatalogueRepository(
             base.trim().trimEnd('/').takeIf { it.isNotEmpty() }?.let { it + GATEWAY_PATH }
 
         fun encode(p: Priced): String {
-            val prices = JSONObject()
-            p.prices.orEmpty().forEach { (id, v) ->
-                prices.put(id, JSONObject().put("u", v.unit.name).putOpt("i", v.input).putOpt("o", v.output).putOpt("fi", v.floorInput).putOpt("fo", v.floorOutput))
-            }
-            return JSONObject().put("prices", prices).put("missing", JSONArray(p.missing.sorted())).toString()
+            return buildJsonObject {
+                putJsonObject("prices") {
+                    p.prices.orEmpty().forEach { (id, v) ->
+                        putJsonObject(id) {
+                            put("u", v.unit.name)
+                            for ((k, x) in listOf("i" to v.input, "o" to v.output, "fi" to v.floorInput, "fo" to v.floorOutput)) if (x != null) put(k, x)
+                        }
+                    }
+                }
+                put("missing", JsonArray(p.missing.sorted().map(::JsonPrimitive)))
+            }.toString()
         }
 
         fun decode(s: String): Priced {
-            val o = JSONObject(s)
-            val pr = o.getJSONObject("prices")
-            val prices = pr.keys().asSequence().associateWith { id ->
-                val v = pr.getJSONObject(id)
-                fun n(k: String): Double? = if (v.has(k) && !v.isNull(k)) v.getDouble(k) else null
-                Price(PriceUnit.valueOf(v.getString("u")), n("i"), n("o"), n("fi"), n("fo"))
+            val o = jsonObjectOf(s)
+            val pr = o.getObject("prices")
+            val prices = pr.keys.associateWith { id ->
+                val v = pr.getObject(id)
+                Price(PriceUnit.valueOf(v.getString("u")), v.num("i"), v.num("o"), v.num("fi"), v.num("fo"))
             }
-            val m = o.optJSONArray("missing") ?: JSONArray()
-            return Priced(prices, (0 until m.length()).map { m.getString(it) }.toSet(), null, Origin.LIVE)
+            return Priced(prices, o.optArray("missing")?.map { it.asText() }.orEmpty().toSet(), null, Origin.LIVE)
         }
     }
 }

@@ -452,7 +452,7 @@ class ModelCatalogueTest {
         val code = cat.only(setOf("A0"))
         val live = OpenRouterPrices.list(fx("models.json"))
         val priced = ModelCatalogueRepository.Priced(live, emptySet(), now, Origin.LIVE)
-        val o = CatalogueJson.shown(code, priced, "2026-10-10")
+        val o = JSONObject(CatalogueJson.shown(code, priced, "2026-10-10").toString())
         assertEquals("2026-10-10", o.getString("as_of"))
         assertEquals("live", o.getString("origin"))
         val groups = o.getJSONArray("groups")
@@ -468,7 +468,29 @@ class ModelCatalogueTest {
             assertEquals(ModelCatalogue.outputCell(code.sections.single(), r.price), j.getString("output"))
             assertEquals(r.selectable, j.getBoolean("selectable"))
         }
-        assertEquals("nothing fetched yet = the snapshot", "snapshot", CatalogueJson.shown(code, null, cat.pricingAsOf).getString("origin"))
+        assertEquals("nothing fetched yet = the snapshot", "snapshot", JSONObject(CatalogueJson.shown(code, null, cat.pricingAsOf).toString()).getString("origin"))
+    }
+
+    /** #2463 field parity: the web export and the price cache keep every key the org.json versions wrote. */
+    @Test fun theExportAndThePriceCacheKeepEveryField() {
+        fun keys(o: JSONObject) = o.keys().asSequence().toSet()
+        val o = JSONObject(CatalogueJson.shown(cat, null, cat.pricingAsOf).toString())
+        assertEquals(setOf("as_of", "origin", "groups"), keys(o))
+        val g = o.getJSONArray("groups").getJSONObject(0)
+        assertEquals(setOf("id", "label", "sections"), keys(g))
+        val s = g.getJSONArray("sections").getJSONObject(0)
+        assertEquals(setOf("id", "label", "note", "chat", "reference_row", "rows"), keys(s))
+        assertEquals(
+            setOf("provider", "name", "id", "params", "license", "input", "output", "anthropic", "listed", "selectable"),
+            keys(s.getJSONArray("rows").getJSONObject(0)),
+        )
+        val old = """{"prices":{"a/b":{"u":"TOKENS","i":1.5,"o":2.0,"fi":1.0,"fo":2.0},"c/d":{"u":"SECOND","o":0.1,"fo":0.1}},"missing":["x/y"]}"""
+        val read = ModelCatalogueRepository.decode(old)
+        assertEquals(setOf("x/y"), read.missing)
+        assertEquals(null, read.prices!!.getValue("c/d").input)
+        val written = JSONObject(ModelCatalogueRepository.encode(read))
+        assertEquals(setOf("u", "o", "fo"), keys(written.getJSONObject("prices").getJSONObject("c/d")))
+        assertEquals(read, ModelCatalogueRepository.decode(written.toString()))
     }
 
     private fun small(rows: String) = ModelCatalogue.parse(

@@ -59,6 +59,7 @@ dependencies {
     // The page reads the cached prices and refreshes them off the main thread (Dispatchers.IO).
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3'
 
+    api 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3' // #2463 the JSON commonMain reads and writes on both targets; CatalogueJson answers it
     // Android's own org.json at runtime; the real library for the JVM suite.
     testImplementation 'org.json:json:20240303'
     testImplementation 'junit:junit:4.13.2'

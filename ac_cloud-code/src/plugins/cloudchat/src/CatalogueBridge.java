@@ -51,7 +51,7 @@ final class CatalogueBridge {
         ModelCatalogueRepository repo = new ModelCatalogueRepository(
             cat, http::get, new FileCatalogueStore(new File(app.getFilesDir(), "model-catalogue")), System::currentTimeMillis);
         ModelCatalogueRepository.Priced p = refresh ? repo.load() : repo.stored();
-        return CatalogueJson.INSTANCE.shown(cat, p, repo.asOf(p));
+        return new JSONObject(CatalogueJson.INSTANCE.shown(cat, p, repo.asOf(p)).toString());
     }
 
     private String asset(String path) throws Exception {
