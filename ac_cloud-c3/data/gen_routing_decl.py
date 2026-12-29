@@ -524,9 +524,17 @@ def build(cont, infra):
     }
 
 
+def same_declarations(a, b):
+    """Two generated documents that differ only in the commits they were read at (`sources`)."""
+    x, y = json.loads(a), json.loads(b)
+    x.pop("sources", None)
+    y.pop("sources", None)
+    return x == y
+
+
 def main(argv):
     check = "--check" in argv
-    args = [a for a in argv if a != "--check"]
+    args = [a for a in argv if a not in ("--check", "--if-changed")]
     cont = infra = None
     for n, a in enumerate(args):
         if a == "--containers":
@@ -544,9 +552,12 @@ def main(argv):
     doc = build(cont, infra)
     text = json.dumps(doc, ensure_ascii=False, separators=(",", ":")) + "\n"
     if check:
-        if not os.path.exists(OUT) or open(OUT, encoding="utf-8").read() != text:
+        if not os.path.exists(OUT) or not same_declarations(open(OUT, encoding="utf-8").read(), text):
             print("data/routing_decl.json differs from the sources")
             return 1
+        return 0
+    if "--if-changed" in argv and os.path.exists(OUT) and same_declarations(open(OUT, encoding="utf-8").read(), text):
+        print("declarations unchanged: %s kept" % OUT)
         return 0
     with open(OUT, "w", encoding="utf-8") as f:
         f.write(text)

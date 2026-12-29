@@ -15,10 +15,13 @@ on:
       - "ac_cloud-c3/data/gen_webapps_decl.py"
       - "ac_cloud-c3/data/deploy_engines.json"
       - "ac_cloud-c3/data/webapps_declared.json"
+      - "ac_cloud-c3/data/gen_routing_decl.py"
+      - "ac_cloud-c3/data/routing_decl.json"
       - "1_cicd/src/cicd/deploys-data-regen.yml"
 
 permissions:
   contents: write
+  actions: write   # a new routing_decl.json is baked into the APK: ship-cloud-c3 is dispatched, publishing on
 
 concurrency:
   group: deploys-data-regen-${{ github.ref }}
@@ -51,23 +54,31 @@ jobs:
           python3 ac_cloud-c3/data/gen_deploy_engines.py "${engines[@]}"
           python3 ac_cloud-c3/data/gen_webapps_decl.py --pages "$deps/_front-html___/repos-pages.json" \
             --builds "$deps/cloudy-h-webapps-mob/WebApps-Wasm/wasm-builds.json" --web "$deps/cloudy-h-webapps-mob" "$deps/cloudy-h-webapps-desk"
+          # #2167 the DNS and Caddy declarations the app commits against: rewritten only when a declaration moved, not on every HEAD
+          python3 ac_cloud-c3/data/gen_routing_decl.py --containers "$deps/cloudy-u-containers" --infra "$deps/cloudy-t-infra" --if-changed
       - name: A push carries what the generator emits
         if: github.event_name == 'push'
         run: |
           set -euo pipefail
-          git diff --exit-code -- ac_cloud-c3/data/deploy_engines.json ac_cloud-c3/data/webapps_declared.json || {
-            echo "::error::deploy_engines.json or webapps_declared.json is stale or hand-edited: dispatch this workflow, or run the two data/gen_*.py"
+          git diff --exit-code -- ac_cloud-c3/data/deploy_engines.json ac_cloud-c3/data/webapps_declared.json ac_cloud-c3/data/routing_decl.json || {
+            echo "::error::deploy_engines.json, webapps_declared.json or routing_decl.json is stale or hand-edited: dispatch this workflow, or run the data/gen_*.py"
             exit 1
           }
       - name: Commit what moved
         if: github.event_name != 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          f="ac_cloud-c3/data/deploy_engines.json ac_cloud-c3/data/webapps_declared.json"
+          f="ac_cloud-c3/data/deploy_engines.json ac_cloud-c3/data/webapps_declared.json ac_cloud-c3/data/routing_decl.json"
           if git diff --quiet -- $f; then echo "declarations unchanged"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add $f
           git commit -m "c3: Deploys pages declarations refreshed from the repos (#2464)"
+          routing=0; git diff --quiet HEAD~1 HEAD -- ac_cloud-c3/data/routing_decl.json || routing=1
           git pull --rebase --autostash origin main
           git push origin HEAD:main
+          if [ "$routing" = 1 ]; then
+            gh api -X POST "repos/${GITHUB_REPOSITORY}/actions/workflows/ship-cloud-c3.yml/dispatches" -f ref=main -f 'inputs[create_release]=true' -f 'inputs[push_oras]=true'
+          fi
