@@ -143,7 +143,7 @@ class MeTabsTest {
     @Test
     fun `#1901 Proj opens on Lnktree, Prof is Profiles | the company sites (More removed, #1937), and Tasks is off the bar but still declared`() {
         assertEquals("\uD83C\uDFE0 Home", Sections.byId("lnktree")!!.page("pj-home")!!.label)   // #1918 the Linktree emoji prefix; #2048 Proj is Lnktree > Projects
-        assertEquals(listOf("Professional", "LinkedIn", "Portfolio", "Developer", "CV", "Leaf.y", "Nexus.z", "Stark.x", "VCard Professional", "Websites"), Sections.byId("prof")!!.pages.map { it.label })   // #2022 the Profiles container's five tabs are direct tabs of the Profiles row; #1937 More removed by owner order
+        assertEquals(listOf("Professional", "LinkedIn", "Portfolio", "Developer", "CV", "Leaf.y", "Nexus.z", "Stark.x", "TerrariumSai", "VCard Professional", "Websites"), Sections.byId("prof")!!.pages.map { it.label })   // #2022 the Profiles container's five tabs are direct tabs of the Profiles row; #1937 More removed by owner order
         assertEquals(listOf("Profiles", "LLCs", "Contact"), Sections.byId("prof")!!.nav.rowGroups().map { it.label })   // #2022 two rows
         assertEquals(listOf("Personal", "Story", "ig0", "ig1", "ig2", "face0", "Pinterest", "YouTube", "Tidal", "LinkedIn", "Orkut", "ICQ", "DMs"), Sections.byId("pers")!!.page("pers-profiles")!!.pages.map { it.label })   // #1976 Pers > Media is one flat strip
         assertTrue("Tasks left the bar", Sections.bottom().none { it.id == "tasks" })
