@@ -525,11 +525,14 @@ def build(cont, infra):
 
 
 def same_declarations(a, b):
-    """Two generated documents that differ only in the commits they were read at (`sources`)."""
-    x, y = json.loads(a), json.loads(b)
-    x.pop("sources", None)
-    y.pop("sources", None)
-    return x == y
+    """Two generated documents that differ only in the commits they were read at: `sources`, and the `sha` of each entry of a
+    `files` map (the repo HEAD, the base of a Commit; a base whose declaration files did not move stays good)."""
+    def strip(node):
+        if isinstance(node, dict):
+            return {k: ({n: {f: v for f, v in e.items() if f != "sha"} for n, e in val.items()} if k == "files" else strip(val))
+                    for k, val in node.items() if k != "sources"}
+        return [strip(v) for v in node] if isinstance(node, list) else node
+    return strip(json.loads(a)) == strip(json.loads(b))
 
 
 def main(argv):
