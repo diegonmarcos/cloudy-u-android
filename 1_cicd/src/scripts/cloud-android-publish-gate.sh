@@ -106,6 +106,12 @@ compile_seconds() {
     return 0
 }
 
+# True only for a workflow_dispatch whose create_release input was false (read from the event payload).
+publishing_off() {
+    [ "${GITHUB_EVENT_NAME:-}" = "workflow_dispatch" ] || return 1
+    [ "$(jq -r '.inputs.create_release' "${GITHUB_EVENT_PATH:-/dev/null}" 2>/dev/null)" = "false" ]
+}
+
 # Emit a step output AND echo it, so the same script is readable in a local
 # shell and consumable by `if: steps.gate.outputs.skip != 'true'`.
 out() {
@@ -214,14 +220,10 @@ check)
 
 stamp)
     if [ -z "$ASSET" ]; then log "no gh_release asset name for $APP — nothing to stamp"; exit 0; fi
-    # A manual dispatch can build WITHOUT publishing (create_release=false).
-    # Stamping there would claim the release carries bytes built from this
-    # identity when it still holds the old ones, and every later push would
-    # then skip against a lie. Only the push path — which always publishes —
-    # stamps by default.
-    if [ "${GITHUB_EVENT_NAME:-}" = "workflow_dispatch" ] && [ "${PUBLISH_GATE_STAMP:-0}" != "1" ]; then
-        log "workflow_dispatch: not stamping (set PUBLISH_GATE_STAMP=1 to force)"; exit 0
-    fi
+    # A manual dispatch that turned publishing off must not stamp: the release still holds the old bytes, and every later
+    # push would skip against a lie. Every other run that reaches this step replaced them, a dispatch included: skipping all
+    # dispatches left Cloud-Tasks' sidecars naming an older commit than the published APKs (run 52594351909).
+    if publishing_off; then log "workflow_dispatch with create_release=false: nothing published, not stamping"; exit 0; fi
     tmp="$(mktemp -d)"
     # The SAME value the APK baked (#826): every app's build.gradle derives
     # versionName "(sha-…)" + BuildConfig.GIT_SHORT_SHA from GITHUB_SHA first,

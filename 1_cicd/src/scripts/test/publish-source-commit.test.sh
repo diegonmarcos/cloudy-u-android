@@ -96,6 +96,23 @@ verify "$GATE" "$(mk three "$IDENT" "$HEAD_SHA" "compile_seconds=754")" && ok "a
 mut_c() { local copy="$TMP/gate-c.sh"; sed -E 's/compile_seconds=%s/x=%s/' "$GATE" > "$copy"; cmp -s "$GATE" "$copy" && { bad "MUT compile: did not apply"; return; }; s_compile "$copy" && bad "MUT compile: still green" || ok "MUT compile line renamed: red"; }
 mut_c
 
+echo "── D dispatch stamping: every dispatch that published stamps; only publishing turned off does not ──"
+# d_all <gate>: runs the gate's own publishing_off on real event payloads, and checks stamp is gated on nothing else
+d_all() {
+    local g="$1"
+    sed -n '/^publishing_off()/,/^}/p' "$g" > "$TMP/po.sh"
+    po() { printf '%s' "$2" > "$TMP/ev.json"; GITHUB_EVENT_NAME="$1" GITHUB_EVENT_PATH="$TMP/ev.json" sh -c ". $TMP/po.sh; publishing_off" 2>/dev/null; }
+    po workflow_dispatch '{"inputs":{"create_release":"true"}}' && return 1
+    po workflow_dispatch '{"inputs":null}' && return 1
+    po repository_dispatch '{}' && return 1
+    po push '{}' && return 1
+    po workflow_dispatch '{"inputs":{"create_release":"false"}}' || return 1
+    po workflow_dispatch '{"inputs":{"create_release":false}}' || return 1
+    [ "$(_code "$g" | sed -n '/^stamp)/,$p' | grep -c 'workflow_dispatch.*exit 0')" -eq 1 ] &&
+    [ "$(_code "$g" | grep -cF 'if publishing_off; then')" -eq 1 ]
+}
+d_all "$GATE" && ok "a published dispatch stamps; create_release=false does not" || bad "dispatch stamping is wrong"
+
 echo "── M mutation proof ──"
 # mut <label> <check-fn> <sed-expr>
 mut() {
@@ -111,6 +128,8 @@ mut "reads line 1 as the sha"   v_all   's/sha="\$\(sed -n 2p/sha="$(sed -n 1p/'
 mut "stamp writes identity only" s_stamp "s/printf '%s\\\\n%s\\\\n' \"\\\$IDENTITY\" \"\\\$COMMIT\"/printf '%s\\\\n' \"\$IDENTITY\"/"
 mut "stamp ignores GITHUB_SHA" s_stamp 's/COMMIT="\$\{GITHUB_SHA:-\$\(git -C "\$ROOT" rev-parse HEAD\)\}"/COMMIT="$(git -C "$ROOT" rev-parse HEAD)"/'
 mut "stamp skips the verify"    s_stamp 's/if ! _verify_source "\$tmp\/\$ASSET\.source"; then/if false; then/'
+mut "published dispatch skips the stamp" d_all 's/\[ "\$\(jq -r .*= "false" \]/true/'
+mut "publishing-off dispatch stamps" d_all 's/if publishing_off; then/if false; then/'
 mut "check reads whole file"    s_check 's/prev="\$\(head -n 1 "\$tmp\/\$ASSET\.source" \| tr -d/prev="$(cat "$tmp\/$ASSET.source" | tr -d/'
 
 echo
