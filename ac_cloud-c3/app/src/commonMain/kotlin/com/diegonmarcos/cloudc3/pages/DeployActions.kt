@@ -15,7 +15,31 @@ object DeployActions {
     data class Engine(
         val name: String, val repo: String, val file: String, val group: String, val type: String, val kind: String, val build: Boolean,
         val deploy: Boolean, val trigger: String, val cron: List<String>, val hosts: String, val changes: String, val source: String,
+        /** The workflow can be run by hand, with [inputs]: its publish inputs, every one "true" (data/gen_deploy_engines.py). */
+        val dispatch: Boolean = false, val inputs: Map<String, String> = emptyMap(),
     )
+
+    /** GET: whether the c3 API can dispatch at all. */
+    const val DISPATCH_STATE = "api:/workflows/dispatch"
+    /** The repos the c3 API dispatches into (routes/workflows.ts DISPATCH_REPOS). */
+    val DISPATCH_REPOS = setOf("cloudy-t-infra", "cloudy-u-containers", "cloudy-u-android")
+    private val PUBLISH_INPUTS = setOf("create_release", "push_oras", "publish", "push")
+
+    fun runnable(e: Engine): Boolean = e.dispatch && e.file.endsWith(".yml") && e.repo in DISPATCH_REPOS
+
+    /** The body of POST /workflows/dispatch. A publish input is sent "true" whatever the declaration says: publishing off is never dispatched. */
+    fun runBody(e: Engine): String = JsonObject(buildMap<String, kotlinx.serialization.json.JsonElement> {
+        put("repo", JsonPrimitive("${StoresBoard.OWNER}/${e.repo}"))
+        put("workflow", JsonPrimitive(e.file))
+        put("ref", JsonPrimitive("main"))
+        val inputs = e.inputs.mapValues { (k, v) -> if (k in PUBLISH_INPUTS) "true" else v }
+        if (inputs.isNotEmpty()) put("inputs", JsonObject(inputs.mapValues { JsonPrimitive(it.value) }))
+    }).toString()
+
+    /** null = not read yet; false = the API answers 501 to every dispatch. */
+    fun dispatchConfigured(body: String?): Boolean? = body?.let { t ->
+        (runCatching { Json.parseToJsonElement(t) as? JsonObject }.getOrNull()?.get("dispatchConfigured") as? JsonPrimitive)?.contentOrNull?.toBooleanStrictOrNull()
+    }
 
     fun parse(text: String): List<Engine> {
         val root = runCatching { Json.parseToJsonElement(text) as? JsonObject }.getOrNull() ?: return emptyList()
@@ -23,7 +47,8 @@ object DeployActions {
             val o = e as? JsonObject ?: return@mapNotNull null
             fun s(k: String) = (o[k] as? JsonPrimitive)?.contentOrNull.orEmpty()
             Engine(s("name"), s("repo"), s("file"), s("group"), s("type"), s("kind"), s("build") == "true", s("deploy") == "true", s("trigger"),
-                (o["cron"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull }, s("hosts"), s("changes"), s("source"))
+                (o["cron"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull }, s("hosts"), s("changes"), s("source"),
+                s("dispatch") == "true", (o["inputs"] as? JsonObject).orEmpty().mapNotNull { (k, v) -> (v as? JsonPrimitive)?.contentOrNull?.let { k to it } }.toMap())
         }
     }
 

@@ -39,6 +39,25 @@ def triggers(path):
     return " \u00b7 ".join(words.get(k, k) for k in on), crons
 
 
+PUBLISH = ("create_release", "push_oras", "publish", "push")
+
+
+def dispatch_inputs(path):
+    """None when the workflow cannot be run by hand (no workflow_dispatch, or a required input without a default); else its publish
+    inputs, every one "true": a Run now never dispatches with publishing off."""
+    if not os.path.exists(path):
+        return None
+    with open(path, encoding="utf-8") as f:
+        doc = yaml.safe_load(f)
+    on = doc.get("on", doc.get(True))
+    if not (isinstance(on, (dict, list, str)) and "workflow_dispatch" in on):
+        return None
+    inputs = ((on["workflow_dispatch"] or {}).get("inputs") or {}) if isinstance(on, dict) else {}
+    if any(v.get("required") and v.get("default") in (None, "") for v in inputs.values()):
+        return None
+    return {k: "true" for k in PUBLISH if k in inputs}
+
+
 def engine_type(name, category):
     if re.search(r"notif|updater", name):
         return "alerts"
@@ -63,6 +82,10 @@ def workflow_engines(taxonomy, checkouts):
                         "kind": "web" if repo in WEB_REPOS else "vm", "build": build, "deploy": stage != "Build",
                         "trigger": words, "cron": crons, "hosts": "Releases \u00b7 GitHub Pages" if repo in WEB_REPOS else "VMs",
                         "changes": category, "source": "%s/.github/workflows/%s" % (repo, file)})
+            run = dispatch_inputs(os.path.join(checkouts.get(repo, "/nonexistent"), ".github", "workflows", file))
+            # an Android Ship with no publish input cannot be told to publish: no Run now for it
+            if run is not None and not (repo == "cloudy-u-android" and file.startswith("ship") and not run):
+                out[-1].update(dispatch=True, inputs=run)
     return out
 
 

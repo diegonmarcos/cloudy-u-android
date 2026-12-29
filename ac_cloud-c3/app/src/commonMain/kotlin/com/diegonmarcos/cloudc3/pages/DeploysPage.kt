@@ -36,6 +36,8 @@ data class DeploysPlatform(
     val openUrl: (String) -> Unit,
     /** #2464 one HTTP check of a webapp page, the deployed half of the Webapps pages. */
     val probe: suspend (url: String) -> DeployWebapps.Probe = { DeployWebapps.Probe(null, "no HTTP check on this platform") },
+    /** #2464 Run now: POST /workflows/dispatch with [body], answering what happened; null on a platform that holds no credential to send. */
+    val runWorkflow: (suspend (body: String, what: String) -> String)? = null,
 )
 
 /** The sources of the two pages and the page they make of the answers. */

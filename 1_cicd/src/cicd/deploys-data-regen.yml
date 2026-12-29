@@ -1,0 +1,69 @@
+name: "Data -> Cloud C3 Deploys pages declarations"
+
+# #2464 data/deploy_engines.json (Stores > Deploys > Actions, the run watcher) and data/webapps_declared.json (Webapps-Wasm, Webapps-JS)
+# are derived from this and the sibling public repos. Every six hours and on dispatch the job regenerates them and commits what moved.
+# STALENESS GUARD: a push that touches a generator or one of the two files must carry exactly what the generator emits, else red.
+
+on:
+  schedule:
+    - cron: '23 */6 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "ac_cloud-c3/data/gen_deploy_engines.py"
+      - "ac_cloud-c3/data/gen_webapps_decl.py"
+      - "ac_cloud-c3/data/deploy_engines.json"
+      - "ac_cloud-c3/data/webapps_declared.json"
+      - "1_cicd/src/cicd/deploys-data-regen.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploys-data-regen
+  cancel-in-progress: false
+
+jobs:
+  regen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Regenerate from the declarations
+        run: |
+          set -euo pipefail
+          deps="$RUNNER_TEMP/repos"; mkdir -p "$deps"
+          for repo in cloudy-t-infra cloudy-u-containers cloudy-h-webapps-mob cloudy-h-webapps-desk cloudy-u-desktop _front-html___; do
+            git clone -q --depth 1 "https://github.com/diegonmarcos/$repo.git" "$deps/$repo"
+          done
+          python3 -c 'import yaml' 2>/dev/null || pip install --quiet pyyaml
+          engines=(--repo "cloudy-u-android=$GITHUB_WORKSPACE")
+          for repo in cloudy-t-infra cloudy-u-containers cloudy-h-webapps-mob cloudy-h-webapps-desk cloudy-u-desktop; do
+            engines+=(--repo "$repo=$deps/$repo")
+          done
+          python3 ac_cloud-c3/data/gen_deploy_engines.py "${engines[@]}"
+          python3 ac_cloud-c3/data/gen_webapps_decl.py --pages "$deps/_front-html___/repos-pages.json" \
+            --builds "$deps/cloudy-h-webapps-mob/WebApps-Wasm/wasm-builds.json" --web "$deps/cloudy-h-webapps-mob" "$deps/cloudy-h-webapps-desk"
+      - name: A push carries what the generator emits
+        if: github.event_name == 'push'
+        run: |
+          set -euo pipefail
+          git diff --exit-code -- ac_cloud-c3/data/deploy_engines.json ac_cloud-c3/data/webapps_declared.json || {
+            echo "::error::deploy_engines.json or webapps_declared.json is stale or hand-edited: dispatch this workflow, or run the two data/gen_*.py"
+            exit 1
+          }
+      - name: Commit what moved
+        if: github.event_name != 'push'
+        run: |
+          set -euo pipefail
+          f="ac_cloud-c3/data/deploy_engines.json ac_cloud-c3/data/webapps_declared.json"
+          if git diff --quiet -- $f; then echo "declarations unchanged"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add $f
+          git commit -m "c3: Deploys pages declarations refreshed from the repos (#2464)"
+          git pull --rebase origin main
+          git push origin HEAD:main

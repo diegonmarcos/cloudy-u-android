@@ -14,7 +14,9 @@
    "cron": [],
    "hosts": "Releases · GitHub Pages",
    "changes": "PIPELINE/Release",
-   "source": "cloudy-h-webapps-mob/.github/workflows/bump-pages.yml"
+   "source": "cloudy-h-webapps-mob/.github/workflows/bump-pages.yml",
+   "dispatch": true,
+   "inputs": {}
   },
   {
    "name": "regenerate",
@@ -31,7 +33,9 @@
    ],
    "hosts": "Releases · GitHub Pages",
    "changes": "DATA/Generated & regen",
-   "source": "cloudy-h-webapps-mob/.github/workflows/regenerate.yml"
+   "source": "cloudy-h-webapps-mob/.github/workflows/regenerate.yml",
+   "dispatch": true,
+   "inputs": {}
   },
   {
    "name": "mail_reconcile_run",
@@ -46,7 +50,9 @@
    "cron": [],
    "hosts": "VMs",
    "changes": "DATA/Datasets",
-   "source": "cloudy-t-infra/.github/workflows/mail_reconcile_run.yml"
+   "source": "cloudy-t-infra/.github/workflows/mail_reconcile_run.yml",
+   "dispatch": true,
+   "inputs": {}
   },
   {
    "name": "ship-cgc-db-seed",
@@ -61,7 +67,9 @@
    "cron": [],
    "hosts": "VMs",
    "changes": "PIPELINE/Deploy",
-   "source": "cloudy-t-infra/.github/workflows/ship-cgc-db-seed.yml"
+   "source": "cloudy-t-infra/.github/workflows/ship-cgc-db-seed.yml",
+   "dispatch": true,
+   "inputs": {}
   },
   {
    "name": "ship-home-manager",
@@ -76,7 +84,9 @@
    "cron": [],
    "hosts": "VMs",
    "changes": "PIPELINE/Deploy",
-   "source": "cloudy-t-infra/.github/workflows/ship-home-manager.yml"
+   "source": "cloudy-t-infra/.github/workflows/ship-home-manager.yml",
+   "dispatch": true,
+   "inputs": {}
   },
   {
    "name": "ship-reconcile",
@@ -93,7 +103,9 @@
    ],
    "hosts": "VMs",
    "changes": "PIPELINE/Deploy",
-   "source": "cloudy-t-infra/.github/workflows/ship-reconcile.yml"
+   "source": "cloudy-t-infra/.github/workflows/ship-reconcile.yml",
+   "dispatch": true,
+   "inputs": {}
   },
   {
    "name": "ship-reports",
@@ -108,7 +120,9 @@
    "cron": [],
    "hosts": "VMs",
    "changes": "PIPELINE/Ship",
-   "source": "cloudy-t-infra/.github/workflows/ship-reports.yml"
+   "source": "cloudy-t-infra/.github/workflows/ship-reports.yml",
+   "dispatch": true,
+   "inputs": {}
   },
   {
    "name": "ship-terraform",
@@ -123,7 +137,9 @@
    "cron": [],
    "hosts": "VMs",
    "changes": "PIPELINE/Deploy",
-   "source": "cloudy-t-infra/.github/workflows/ship-terraform.yml"
+   "source": "cloudy-t-infra/.github/workflows/ship-terraform.yml",
+   "dispatch": true,
+   "inputs": {}
   },
   {
    "name": "ship-wrangler",
@@ -138,7 +154,9 @@
    "cron": [],
    "hosts": "VMs",
    "changes": "PIPELINE/Deploy",
-   "source": "cloudy-t-infra/.github/workflows/ship-wrangler.yml"
+   "source": "cloudy-t-infra/.github/workflows/ship-wrangler.yml",
+   "dispatch": true,
+   "inputs": {}
   },
   {
    "name": "ship",
@@ -153,7 +171,9 @@
    "cron": [],
    "hosts": "VMs",
    "changes": "PIPELINE/Deploy",
-   "source": "cloudy-t-infra/.github/workflows/ship.yml"
+   "source": "cloudy-t-infra/.github/workflows/ship.yml",
+   "dispatch": true,
+   "inputs": {}
   },
   {
    "name": "build-engines-16k",
@@ -168,7 +188,9 @@
    "cron": [],
    "hosts": "Releases · GitHub Pages",
    "changes": "PIPELINE/Build",
-   "source": "cloudy-u-android/.github/workflows/build-engines-16k.yml"
+   "source": "cloudy-u-android/.github/workflows/build-engines-16k.yml",
+   "dispatch": true,
+   "inputs": {}
   },
   {
    "name": "build-nixdroid-bootstrap",
@@ -183,7 +205,9 @@
    "cron": [],
    "hosts": "Releases · GitHub Pages",
    "changes": "PIPELINE/Build",
-   "source": "cloudy-u-android/.github/workflows/build-nixdroid-bootstrap.yml"
+   "source": "cloudy-u-android/.github/workflows/build-nixdroid-bootstrap.yml",
+   "dispatch": true,
+   "inputs": {}
   },
   {
    "name": "build-unison-static",
@@ -198,7 +222,9 @@
    "cron": [],
    "hosts": "Releases · GitHub Pages",
    "changes": "PIPELINE/Build",
-   "source": "cloudy-u-android/.github/workflows/build-unison-static.yml"
+   "source": "cloudy-u-android/.github/workflows/build-unison-static.yml",
+   "dispatch": true,
+   "inputs": {}
   },
   {
    "name": "calc-lib-wasm",
@@ -213,7 +239,9 @@
    "cron": [],
    "hosts": "Releases · GitHub Pages",
    "changes": "PIPELINE/Build",
-   "source": "cloudy-u-android/.github/workflows/calc-lib-wasm.yml"
+   "source": "cloudy-u-android/.github/workflows/calc-lib-wasm.yml",
+   "dispatch": true,
+   "inputs": {}
   },
   {
    "name": "calc-logic-wasm",
@@ -228,7 +256,9 @@
    "cron": [],
    "hosts": "Releases · GitHub Pages",
    "changes": "PIPELINE/Build",
-   "source": "cloudy-u-android/.github/workflows/calc-logic-wasm.yml"
+   "source": "cloudy-u-android/.github/workflows/calc-logic-wasm.yml",
+   "dispatch": true,
+   "inputs": {}
   },
   {
    "name": "canvas-soundfont-render",
@@ -243,7 +273,28 @@
    "cron": [],
    "hosts": "Releases · GitHub Pages",
    "changes": "DATA/Generated & regen",
-   "source": "cloudy-u-android/.github/workflows/canvas-soundfont-render.yml"
+   "source": "cloudy-u-android/.github/workflows/canvas-soundfont-render.yml",
+   "dispatch": true,
+   "inputs": {}
+  },
+  {
+   "name": "deploys-data-regen",
+   "repo": "cloudy-u-android",
+   "file": "deploys-data-regen.yml",
+   "group": "Render and regen bots",
+   "type": "deploys",
+   "kind": "web",
+   "build": false,
+   "deploy": true,
+   "trigger": "schedule · manual · push",
+   "cron": [
+    "23 */6 * * *"
+   ],
+   "hosts": "Releases · GitHub Pages",
+   "changes": "DATA/Generated & regen",
+   "source": "cloudy-u-android/.github/workflows/deploys-data-regen.yml",
+   "dispatch": true,
+   "inputs": {}
   },
   {
    "name": "dialer-logic-wasm",
@@ -258,7 +309,9 @@
    "cron": [],
    "hosts": "Releases · GitHub Pages",
    "changes": "PIPELINE/Build",
-   "source": "cloudy-u-android/.github/workflows/dialer-logic-wasm.yml"
+   "source": "cloudy-u-android/.github/workflows/dialer-logic-wasm.yml",
+   "dispatch": true,
+   "inputs": {}
   },
   {
    "name": "finterm-logic-wasm",
@@ -273,7 +326,9 @@
    "cron": [],
    "hosts": "Releases · GitHub Pages",
    "changes": "PIPELINE/Build",
-   "source": "cloudy-u-android/.github/workflows/finterm-logic-wasm.yml"
+   "source": "cloudy-u-android/.github/workflows/finterm-logic-wasm.yml",
+   "dispatch": true,
+   "inputs": {}
   },
   {
    "name": "gradle-cache-seed",
@@ -290,7 +345,9 @@
    ],
    "hosts": "Releases · GitHub Pages",
    "changes": "PIPELINE/Build",
-   "source": "cloudy-u-android/.github/workflows/gradle-cache-seed.yml"
+   "source": "cloudy-u-android/.github/workflows/gradle-cache-seed.yml",
+   "dispatch": true,
+   "inputs": {}
   },
   {
    "name": "mail-logic-wasm",
@@ -305,7 +362,9 @@
    "cron": [],
    "hosts": "Releases · GitHub Pages",
    "changes": "PIPELINE/Build",
-   "source": "cloudy-u-android/.github/workflows/mail-logic-wasm.yml"
+   "source": "cloudy-u-android/.github/workflows/mail-logic-wasm.yml",
+   "dispatch": true,
+   "inputs": {}
   },
   {
    "name": "nav-logic-wasm",
@@ -320,7 +379,9 @@
    "cron": [],
    "hosts": "Releases · GitHub Pages",
    "changes": "PIPELINE/Build",
-   "source": "cloudy-u-android/.github/workflows/nav-logic-wasm.yml"
+   "source": "cloudy-u-android/.github/workflows/nav-logic-wasm.yml",
+   "dispatch": true,
+   "inputs": {}
   },
   {
    "name": "reconcile-ships",
@@ -337,7 +398,9 @@
    ],
    "hosts": "Releases · GitHub Pages",
    "changes": "PIPELINE/Ship",
-   "source": "cloudy-u-android/.github/workflows/reconcile-ships.yml"
+   "source": "cloudy-u-android/.github/workflows/reconcile-ships.yml",
+   "dispatch": true,
+   "inputs": {}
   },
   {
    "name": "regen-bot",
@@ -352,7 +415,9 @@
    "cron": [],
    "hosts": "Releases · GitHub Pages",
    "changes": "DATA/Generated & regen",
-   "source": "cloudy-u-android/.github/workflows/regen-bot.yml"
+   "source": "cloudy-u-android/.github/workflows/regen-bot.yml",
+   "dispatch": true,
+   "inputs": {}
   },
   {
    "name": "search-logic-wasm",
@@ -367,7 +432,9 @@
    "cron": [],
    "hosts": "Releases · GitHub Pages",
    "changes": "PIPELINE/Build",
-   "source": "cloudy-u-android/.github/workflows/search-logic-wasm.yml"
+   "source": "cloudy-u-android/.github/workflows/search-logic-wasm.yml",
+   "dispatch": true,
+   "inputs": {}
   },
   {
    "name": "ship-c3-morpheus",
@@ -382,7 +449,12 @@
    "cron": [],
    "hosts": "Releases · GitHub Pages",
    "changes": "PIPELINE/Ship",
-   "source": "cloudy-u-android/.github/workflows/ship-c3-morpheus.yml"
+   "source": "cloudy-u-android/.github/workflows/ship-c3-morpheus.yml",
+   "dispatch": true,
+   "inputs": {
+    "create_release": "true",
+    "push_oras": "true"
+   }
   },
   {
    "name": "ship-c3-watchdog",
@@ -397,7 +469,12 @@
    "cron": [],
    "hosts": "Releases · GitHub Pages",
    "changes": "PIPELINE/Ship",
-   "source": "cloudy-u-android/.github/workflows/ship-c3-watchdog.yml"
+   "source": "cloudy-u-android/.github/workflows/ship-c3-watchdog.yml",
+   "dispatch": true,
+   "inputs": {
+    "create_release": "true",
+    "push_oras": "true"
+   }
   },
   {
    "name": "ship-c3-watchtower",
@@ -412,7 +489,12 @@
    "cron": [],
    "hosts": "Releases · GitHub Pages",
    "changes": "PIPELINE/Ship",
-   "source": "cloudy-u-android/.github/workflows/ship-c3-watchtower.yml"
+   "source": "cloudy-u-android/.github/workflows/ship-c3-watchtower.yml",
+   "dispatch": true,
+   "inputs": {
+    "create_release": "true",
+    "push_oras": "true"
+   }
   },
   {
    "name": "ship-capital-stack-finterminal",
@@ -427,7 +509,12 @@
    "cron": [],
    "hosts": "Releases · GitHub Pages",
    "changes": "PIPELINE/Ship",
-   "source": "cloudy-u-android/.github/workflows/ship-capital-stack-finterminal.yml"
+   "source": "cloudy-u-android/.github/workflows/ship-capital-stack-finterminal.yml",
+   "dispatch": true,
+   "inputs": {
+    "create_release": "true",
+    "push_oras": "true"
+   }
   },
   {
    "name": "ship-cg-omniverse",
@@ -442,7 +529,12 @@
    "cron": [],
    "hosts": "Releases · GitHub Pages",
    "changes": "PIPELINE/Ship",
-   "source": "cloudy-u-android/.github/workflows/ship-cg-omniverse.yml"
+   "source": "cloudy-u-android/.github/workflows/ship-cg-omniverse.yml",
+   "dispatch": true,
+   "inputs": {
+    "create_release": "true",
+    "push_oras": "true"
+   }
   },
   {
    "name": "ship-cloud-browser",
@@ -457,7 +549,12 @@
    "cron": [],
    "hosts": "Releases · GitHub Pages",
    "changes": "PIPELINE/Ship",
-   "source": "cloudy-u-android/.github/workflows/ship-cloud-browser.yml"
+   "source": "cloudy-u-android/.github/workflows/ship-cloud-browser.yml",
+   "dispatch": true,
+   "inputs": {
+    "create_release": "true",
+    "push_oras": "true"
+   }
   },
   {
    "name": "ship-cloud-c3-webserver",
@@ -472,7 +569,12 @@
    "cron": [],
    "hosts": "Releases · GitHub Pages",
    "changes": "PIPELINE/Ship",
-   "source": "cloudy-u-android/.github/workflows/ship-cloud-c3-webserver.yml"
+   "source": "cloudy-u-android/.github/workflows/ship-cloud-c3-webserver.yml",
+   "dispatch": true,
+   "inputs": {
+    "create_release": "true",
+    "push_oras": "true"
+   }
   },
   {
    "name": "ship-cloud-c3",
@@ -487,7 +589,12 @@
    "cron": [],
    "hosts": "Releases · GitHub Pages",
    "changes": "PIPELINE/Ship",
-   "source": "cloudy-u-android/.github/workflows/ship-cloud-c3.yml"
+   "source": "cloudy-u-android/.github/workflows/ship-cloud-c3.yml",
+   "dispatch": true,
+   "inputs": {
+    "create_release": "true",
+    "push_oras": "true"
+   }
   },
   {
    "name": "ship-cloud-calc",
@@ -502,7 +609,12 @@
    "cron": [],
    "hosts": "Releases · GitHub Pages",
    "changes": "PIPELINE/Ship",
-   "source": "cloudy-u-android/.github/workflows/ship-cloud-calc.yml"
+   "source": "cloudy-u-android/.github/workflows/ship-cloud-calc.yml",
+   "dispatch": true,
+   "inputs": {
+    "create_release": "true",
+    "push_oras": "true"
+   }
   },
   {
    "name": "ship-cloud-camera",
@@ -517,7 +629,12 @@
    "cron": [],
    "hosts": "Releases · GitHub Pages",
    "changes": "PIPELINE/Ship",
-   "source": "cloudy-u-android/.github/workflows/ship-cloud-camera.yml"
+   "source": "cloudy-u-android/.github/workflows/ship-cloud-camera.yml",
+   "dispatch": true,
+   "inputs": {
+    "create_release": "true",
+    "push_oras": "true"
+   }
   },
   {
    "name": "ship-cloud-canvas",
@@ -532,7 +649,12 @@
    "cron": [],
    "hosts": "Releases · GitHub Pages",
    "changes": "PIPELINE/Ship",
-   "source": "cloudy-u-android/.github/workflows/ship-cloud-canvas.yml"
+   "source": "cloudy-u-android/.github/workflows/ship-cloud-canvas.yml",
+   "dispatch": true,
+   "inputs": {
+    "create_release": "true",
+    "push_oras": "true"
+   }
   },
   {
    "name": "ship-cloud-chat",
@@ -577,7 +699,12 @@
    "cron": [],
    "hosts": "Releases · GitHub Pages",
    "changes": "PIPELINE/Ship",
-   "source": "cloudy-u-android/.github/workflows/ship-cloud-contacts.yml"
+   "source": "cloudy-u-android/.github/workflows/ship-cloud-contacts.yml",
+   "dispatch": true,
+   "inputs": {
+    "create_release": "true",
+    "push_oras": "true"
+   }
   },
   {
    "name": "ship-cloud-dialer",
@@ -607,7 +734,12 @@
    "cron": [],
    "hosts": "Releases · GitHub Pages",
    "changes": "PIPELINE/Ship",
-   "source": "cloudy-u-android/.github/workflows/ship-cloud-drive.yml"
+   "source": "cloudy-u-android/.github/workflows/ship-cloud-drive.yml",
+   "dispatch": true,
+   "inputs": {
+    "create_release": "true",
+    "push_oras": "true"
+   }
   },
   {
    "name": "ship-cloud-gallery",
@@ -622,7 +754,12 @@
    "cron": [],
    "hosts": "Releases · GitHub Pages",
    "changes": "PIPELINE/Ship",
-   "source": "cloudy-u-android/.github/workflows/ship-cloud-gallery.yml"
+   "source": "cloudy-u-android/.github/workflows/ship-cloud-gallery.yml",
+   "dispatch": true,
+   "inputs": {
+    "create_release": "true",
+    "push_oras": "true"
+   }
   },
   {
    "name": "ship-cloud-keyboard-libs",
@@ -637,7 +774,12 @@
    "cron": [],
    "hosts": "Releases · GitHub Pages",
    "changes": "PIPELINE/Ship",
-   "source": "cloudy-u-android/.github/workflows/ship-cloud-keyboard-libs.yml"
+   "source": "cloudy-u-android/.github/workflows/ship-cloud-keyboard-libs.yml",
+   "dispatch": true,
+   "inputs": {
+    "create_release": "true",
+    "push_oras": "true"
+   }
   },
   {
    "name": "ship-cloud-keyboard",
@@ -652,7 +794,12 @@
    "cron": [],
    "hosts": "Releases · GitHub Pages",
    "changes": "PIPELINE/Ship",
-   "source": "cloudy-u-android/.github/workflows/ship-cloud-keyboard.yml"
+   "source": "cloudy-u-android/.github/workflows/ship-cloud-keyboard.yml",
+   "dispatch": true,
+   "inputs": {
+    "create_release": "true",
+    "push_oras": "true"
+   }
   },
   {
    "name": "ship-cloud-kg-store",
@@ -667,7 +814,12 @@
    "cron": [],
    "hosts": "Releases · GitHub Pages",
    "changes": "PIPELINE/Ship",
-   "source": "cloudy-u-android/.github/workflows/ship-cloud-kg-store.yml"
+   "source": "cloudy-u-android/.github/workflows/ship-cloud-kg-store.yml",
+   "dispatch": true,
+   "inputs": {
+    "create_release": "true",
+    "push_oras": "true"
+   }
   },
   {
    "name": "ship-cloud-libs",
@@ -682,7 +834,11 @@
    "cron": [],
    "hosts": "Releases · GitHub Pages",
    "changes": "PIPELINE/Ship",
-   "source": "cloudy-u-android/.github/workflows/ship-cloud-libs.yml"
+   "source": "cloudy-u-android/.github/workflows/ship-cloud-libs.yml",
+   "dispatch": true,
+   "inputs": {
+    "push_oras": "true"
+   }
   },
   {
    "name": "ship-cloud-mail",
@@ -727,7 +883,12 @@
    "cron": [],
    "hosts": "Releases · GitHub Pages",
    "changes": "PIPELINE/Ship",
-   "source": "cloudy-u-android/.github/workflows/ship-cloud-me.yml"
+   "source": "cloudy-u-android/.github/workflows/ship-cloud-me.yml",
+   "dispatch": true,
+   "inputs": {
+    "create_release": "true",
+    "push_oras": "true"
+   }
   },
   {
    "name": "ship-cloud-media-center",
@@ -742,7 +903,12 @@
    "cron": [],
    "hosts": "Releases · GitHub Pages",
    "changes": "PIPELINE/Ship",
-   "source": "cloudy-u-android/.github/workflows/ship-cloud-media-center.yml"
+   "source": "cloudy-u-android/.github/workflows/ship-cloud-media-center.yml",
+   "dispatch": true,
+   "inputs": {
+    "create_release": "true",
+    "push_oras": "true"
+   }
   },
   {
    "name": "ship-cloud-myterminal",
@@ -757,7 +923,12 @@
    "cron": [],
    "hosts": "Releases · GitHub Pages",
    "changes": "PIPELINE/Ship",
-   "source": "cloudy-u-android/.github/workflows/ship-cloud-myterminal.yml"
+   "source": "cloudy-u-android/.github/workflows/ship-cloud-myterminal.yml",
+   "dispatch": true,
+   "inputs": {
+    "create_release": "true",
+    "push_oras": "true"
+   }
   },
   {
    "name": "ship-cloud-nav",
@@ -772,7 +943,12 @@
    "cron": [],
    "hosts": "Releases · GitHub Pages",
    "changes": "PIPELINE/Ship",
-   "source": "cloudy-u-android/.github/workflows/ship-cloud-nav.yml"
+   "source": "cloudy-u-android/.github/workflows/ship-cloud-nav.yml",
+   "dispatch": true,
+   "inputs": {
+    "create_release": "true",
+    "push_oras": "true"
+   }
   },
   {
    "name": "ship-cloud-news",
@@ -787,7 +963,12 @@
    "cron": [],
    "hosts": "Releases · GitHub Pages",
    "changes": "PIPELINE/Ship",
-   "source": "cloudy-u-android/.github/workflows/ship-cloud-news.yml"
+   "source": "cloudy-u-android/.github/workflows/ship-cloud-news.yml",
+   "dispatch": true,
+   "inputs": {
+    "create_release": "true",
+    "push_oras": "true"
+   }
   },
   {
    "name": "ship-cloud-nix-on-droid",
@@ -847,7 +1028,12 @@
    "cron": [],
    "hosts": "Releases · GitHub Pages",
    "changes": "PIPELINE/Ship",
-   "source": "cloudy-u-android/.github/workflows/ship-cloud-search.yml"
+   "source": "cloudy-u-android/.github/workflows/ship-cloud-search.yml",
+   "dispatch": true,
+   "inputs": {
+    "create_release": "true",
+    "push_oras": "true"
+   }
   },
   {
    "name": "ship-cloud-shopping",
@@ -862,7 +1048,12 @@
    "cron": [],
    "hosts": "Releases · GitHub Pages",
    "changes": "PIPELINE/Ship",
-   "source": "cloudy-u-android/.github/workflows/ship-cloud-shopping.yml"
+   "source": "cloudy-u-android/.github/workflows/ship-cloud-shopping.yml",
+   "dispatch": true,
+   "inputs": {
+    "create_release": "true",
+    "push_oras": "true"
+   }
   },
   {
    "name": "ship-cloud-store",
@@ -877,7 +1068,12 @@
    "cron": [],
    "hosts": "Releases · GitHub Pages",
    "changes": "PIPELINE/Ship",
-   "source": "cloudy-u-android/.github/workflows/ship-cloud-store.yml"
+   "source": "cloudy-u-android/.github/workflows/ship-cloud-store.yml",
+   "dispatch": true,
+   "inputs": {
+    "create_release": "true",
+    "push_oras": "true"
+   }
   },
   {
    "name": "ship-cloud-superapp",
@@ -892,7 +1088,12 @@
    "cron": [],
    "hosts": "Releases · GitHub Pages",
    "changes": "PIPELINE/Ship",
-   "source": "cloudy-u-android/.github/workflows/ship-cloud-superapp.yml"
+   "source": "cloudy-u-android/.github/workflows/ship-cloud-superapp.yml",
+   "dispatch": true,
+   "inputs": {
+    "create_release": "true",
+    "push_oras": "true"
+   }
   },
   {
    "name": "ship-cloud-superintel",
@@ -907,7 +1108,12 @@
    "cron": [],
    "hosts": "Releases · GitHub Pages",
    "changes": "PIPELINE/Ship",
-   "source": "cloudy-u-android/.github/workflows/ship-cloud-superintel.yml"
+   "source": "cloudy-u-android/.github/workflows/ship-cloud-superintel.yml",
+   "dispatch": true,
+   "inputs": {
+    "create_release": "true",
+    "push_oras": "true"
+   }
   },
   {
    "name": "ship-cloud-tasks",
@@ -922,7 +1128,12 @@
    "cron": [],
    "hosts": "Releases · GitHub Pages",
    "changes": "PIPELINE/Ship",
-   "source": "cloudy-u-android/.github/workflows/ship-cloud-tasks.yml"
+   "source": "cloudy-u-android/.github/workflows/ship-cloud-tasks.yml",
+   "dispatch": true,
+   "inputs": {
+    "create_release": "true",
+    "push_oras": "true"
+   }
   },
   {
    "name": "ship-cloud-termux",
@@ -952,7 +1163,12 @@
    "cron": [],
    "hosts": "Releases · GitHub Pages",
    "changes": "PIPELINE/Ship",
-   "source": "cloudy-u-android/.github/workflows/ship-cloud-tools-small-llms.yml"
+   "source": "cloudy-u-android/.github/workflows/ship-cloud-tools-small-llms.yml",
+   "dispatch": true,
+   "inputs": {
+    "create_release": "true",
+    "push_oras": "true"
+   }
   },
   {
    "name": "ship-cloud-vault",
@@ -967,7 +1183,12 @@
    "cron": [],
    "hosts": "Releases · GitHub Pages",
    "changes": "PIPELINE/Ship",
-   "source": "cloudy-u-android/.github/workflows/ship-cloud-vault.yml"
+   "source": "cloudy-u-android/.github/workflows/ship-cloud-vault.yml",
+   "dispatch": true,
+   "inputs": {
+    "create_release": "true",
+    "push_oras": "true"
+   }
   },
   {
    "name": "ship-cloud-wallet",
@@ -982,7 +1203,12 @@
    "cron": [],
    "hosts": "Releases · GitHub Pages",
    "changes": "PIPELINE/Ship",
-   "source": "cloudy-u-android/.github/workflows/ship-cloud-wallet.yml"
+   "source": "cloudy-u-android/.github/workflows/ship-cloud-wallet.yml",
+   "dispatch": true,
+   "inputs": {
+    "create_release": "true",
+    "push_oras": "true"
+   }
   },
   {
    "name": "ship-cloud-wiki",
@@ -997,7 +1223,12 @@
    "cron": [],
    "hosts": "Releases · GitHub Pages",
    "changes": "PIPELINE/Ship",
-   "source": "cloudy-u-android/.github/workflows/ship-cloud-wiki.yml"
+   "source": "cloudy-u-android/.github/workflows/ship-cloud-wiki.yml",
+   "dispatch": true,
+   "inputs": {
+    "create_release": "true",
+    "push_oras": "true"
+   }
   },
   {
    "name": "ship-firestack-aar",
@@ -1012,7 +1243,11 @@
    "cron": [],
    "hosts": "Releases · GitHub Pages",
    "changes": "PIPELINE/Build",
-   "source": "cloudy-u-android/.github/workflows/ship-firestack-aar.yml"
+   "source": "cloudy-u-android/.github/workflows/ship-firestack-aar.yml",
+   "dispatch": true,
+   "inputs": {
+    "publish": "true"
+   }
   },
   {
    "name": "ship-garmin-watchface",
@@ -1027,7 +1262,12 @@
    "cron": [],
    "hosts": "Releases · GitHub Pages",
    "changes": "PIPELINE/Ship",
-   "source": "cloudy-u-android/.github/workflows/ship-garmin-watchface.yml"
+   "source": "cloudy-u-android/.github/workflows/ship-garmin-watchface.yml",
+   "dispatch": true,
+   "inputs": {
+    "create_release": "true",
+    "push_oras": "true"
+   }
   },
   {
    "name": "ship-hardtech-biomed",
@@ -1042,7 +1282,12 @@
    "cron": [],
    "hosts": "Releases · GitHub Pages",
    "changes": "PIPELINE/Ship",
-   "source": "cloudy-u-android/.github/workflows/ship-hardtech-biomed.yml"
+   "source": "cloudy-u-android/.github/workflows/ship-hardtech-biomed.yml",
+   "dispatch": true,
+   "inputs": {
+    "create_release": "true",
+    "push_oras": "true"
+   }
   },
   {
    "name": "ship-hardtech-cad",
@@ -1057,7 +1302,12 @@
    "cron": [],
    "hosts": "Releases · GitHub Pages",
    "changes": "PIPELINE/Ship",
-   "source": "cloudy-u-android/.github/workflows/ship-hardtech-cad.yml"
+   "source": "cloudy-u-android/.github/workflows/ship-hardtech-cad.yml",
+   "dispatch": true,
+   "inputs": {
+    "create_release": "true",
+    "push_oras": "true"
+   }
   },
   {
    "name": "ship-lib-calc-native",
@@ -1072,7 +1322,11 @@
    "cron": [],
    "hosts": "Releases · GitHub Pages",
    "changes": "PIPELINE/Build",
-   "source": "cloudy-u-android/.github/workflows/ship-lib-calc-native.yml"
+   "source": "cloudy-u-android/.github/workflows/ship-lib-calc-native.yml",
+   "dispatch": true,
+   "inputs": {
+    "publish": "true"
+   }
   },
   {
    "name": "ship-superapp-data-regen",
@@ -1104,7 +1358,11 @@
    "cron": [],
    "hosts": "Releases · GitHub Pages",
    "changes": "PIPELINE/Ship",
-   "source": "cloudy-u-android/.github/workflows/ship-termux-boot.yml"
+   "source": "cloudy-u-android/.github/workflows/ship-termux-boot.yml",
+   "dispatch": true,
+   "inputs": {
+    "create_release": "true"
+   }
   },
   {
    "name": "ship",
@@ -1134,7 +1392,9 @@
    "cron": [],
    "hosts": "Releases · GitHub Pages",
    "changes": "PIPELINE/Ship",
-   "source": "cloudy-u-android/.github/workflows/static-web.yml"
+   "source": "cloudy-u-android/.github/workflows/static-web.yml",
+   "dispatch": true,
+   "inputs": {}
   },
   {
    "name": "tools-logic-wasm",
@@ -1149,7 +1409,9 @@
    "cron": [],
    "hosts": "Releases · GitHub Pages",
    "changes": "PIPELINE/Build",
-   "source": "cloudy-u-android/.github/workflows/tools-logic-wasm.yml"
+   "source": "cloudy-u-android/.github/workflows/tools-logic-wasm.yml",
+   "dispatch": true,
+   "inputs": {}
   },
   {
    "name": "wasm-platform-compile",
@@ -1164,7 +1426,9 @@
    "cron": [],
    "hosts": "Releases · GitHub Pages",
    "changes": "PIPELINE/Build",
-   "source": "cloudy-u-android/.github/workflows/wasm-platform-compile.yml"
+   "source": "cloudy-u-android/.github/workflows/wasm-platform-compile.yml",
+   "dispatch": true,
+   "inputs": {}
   },
   {
    "name": "cloud-run-images",
@@ -1179,7 +1443,11 @@
    "cron": [],
    "hosts": "VMs",
    "changes": "PIPELINE/Deploy",
-   "source": "cloudy-u-containers/.github/workflows/cloud-run-images.yml"
+   "source": "cloudy-u-containers/.github/workflows/cloud-run-images.yml",
+   "dispatch": true,
+   "inputs": {
+    "push": "true"
+   }
   },
   {
    "name": "introspect-proxy-rerender-1100",
@@ -1194,7 +1462,9 @@
    "cron": [],
    "hosts": "VMs",
    "changes": "DATA/Generated & regen",
-   "source": "cloudy-u-containers/.github/workflows/introspect-proxy-rerender-1100.yml"
+   "source": "cloudy-u-containers/.github/workflows/introspect-proxy-rerender-1100.yml",
+   "dispatch": true,
+   "inputs": {}
   },
   {
    "name": "render-dist",
@@ -1224,7 +1494,9 @@
    "cron": [],
    "hosts": "VMs",
    "changes": "DATA/Generated & regen",
-   "source": "cloudy-u-containers/.github/workflows/tokens-api-render.yml"
+   "source": "cloudy-u-containers/.github/workflows/tokens-api-render.yml",
+   "dispatch": true,
+   "inputs": {}
   },
   {
    "name": "c3-store",
@@ -1239,7 +1511,9 @@
    "cron": [],
    "hosts": "Releases · GitHub Pages",
    "changes": "PIPELINE/Ship",
-   "source": "cloudy-u-desktop/.github/workflows/c3-store.yml"
+   "source": "cloudy-u-desktop/.github/workflows/c3-store.yml",
+   "dispatch": true,
+   "inputs": {}
   },
   {
    "name": "ship-builders",
@@ -1254,7 +1528,9 @@
    "cron": [],
    "hosts": "Releases · GitHub Pages",
    "changes": "PIPELINE/Build",
-   "source": "cloudy-u-desktop/.github/workflows/ship-builders.yml"
+   "source": "cloudy-u-desktop/.github/workflows/ship-builders.yml",
+   "dispatch": true,
+   "inputs": {}
   },
   {
    "name": "ship-cloud-terminal",
@@ -1269,7 +1545,9 @@
    "cron": [],
    "hosts": "Releases · GitHub Pages",
    "changes": "PIPELINE/Ship",
-   "source": "cloudy-u-desktop/.github/workflows/ship-cloud-terminal.yml"
+   "source": "cloudy-u-desktop/.github/workflows/ship-cloud-terminal.yml",
+   "dispatch": true,
+   "inputs": {}
   },
   {
    "name": "ship-containers",
@@ -1284,7 +1562,9 @@
    "cron": [],
    "hosts": "Releases · GitHub Pages",
    "changes": "PIPELINE/Ship",
-   "source": "cloudy-u-desktop/.github/workflows/ship-containers.yml"
+   "source": "cloudy-u-desktop/.github/workflows/ship-containers.yml",
+   "dispatch": true,
+   "inputs": {}
   },
   {
    "name": "health_ntfy-mattermost-sync",
@@ -1302,6 +1582,23 @@
    "hosts": "VMs",
    "changes": "",
    "source": "cloudy-u-containers/infra-obs_dagu/src/dags/health_ntfy-mattermost-sync.yaml"
+  },
+  {
+   "name": "ops_configs-sync",
+   "repo": "cloudy-u-containers",
+   "file": "dagu:ops_configs-sync",
+   "group": "Dagu jobs",
+   "type": "applies",
+   "kind": "vm",
+   "build": false,
+   "deploy": true,
+   "trigger": "schedule",
+   "cron": [
+    "*/15 * * * *"
+   ],
+   "hosts": "VMs",
+   "changes": "",
+   "source": "cloudy-u-containers/infra-obs_dagu/src/dags/ops_configs-sync.yaml"
   },
   {
    "name": "ops_deploy-digest",

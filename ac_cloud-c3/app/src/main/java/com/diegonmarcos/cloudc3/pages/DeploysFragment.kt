@@ -1,5 +1,8 @@
 package com.diegonmarcos.cloudc3.pages
 
+import com.diegonmarcos.cloudc3.cloud.C3Bearer
+import com.diegonmarcos.cloudc3.cloud.OpsClient
+import com.diegonmarcos.cloudc3.cloud.OpsOutcome
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -41,6 +44,14 @@ class DeploysFragment : KitComposeFragment() {
                 export = { share(it) },
                 openUrl = { (activity as? C3HealthFragment.UrlClickListener)?.onUrlClicked(it) },
                 probe = { httpProbe(it) },
+                runWorkflow = { body, what ->
+                    withContext(Dispatchers.IO) {
+                        when (val o = OpsClient.dispatchShip(body, what, C3Bearer.token(ctx))) {
+                            is OpsOutcome.Ok -> o.message
+                            is OpsOutcome.Failed -> o.message
+                        }
+                    }
+                },
             )
         }
         val client = remember(ctx) { StoresActionClient(ctx) }

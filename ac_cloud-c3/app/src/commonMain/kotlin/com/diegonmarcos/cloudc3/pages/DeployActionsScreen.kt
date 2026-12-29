@@ -44,6 +44,7 @@ object DeployActionTags {
     const val REFRESH = "deploy_actions_refresh"
     const val SEARCH = "deploy_actions_search"
     const val WATCH = "deploy_watch"
+    fun run(id: String) = "deploy_run_now_$id"
     fun type(id: String) = "deploy_type_${id.ifEmpty { "all" }}"
     fun result(id: String) = "deploy_result_${id.ifEmpty { "all" }}"
     fun export(id: String) = "deploy_export_$id"
@@ -91,7 +92,8 @@ fun RunWatcher(runs: List<DeployActions.Running>, onOpenUrl: (String) -> Unit, w
 /** The page: summary, export, search, Type and Result chips, the engines grouped (a group folds), then the deploy watcher. */
 @Composable
 fun DeployActionsScreen(rows: List<DeployActions.Row>, running: List<DeployActions.Running>, now: Long, note: String, busy: Boolean,
-    onRefresh: () -> Unit, onExport: (DeploysExport) -> Unit, onOpenUrl: (String) -> Unit) {
+    onRefresh: () -> Unit, onExport: (DeploysExport) -> Unit, onOpenUrl: (String) -> Unit,
+    canDispatch: Boolean? = null, onRun: ((DeployActions.Engine) -> Unit)? = null, outcome: String = "") {
     val p = LocalKitPalette.current
     val clipboard = LocalClipboardManager.current
     var type by remember { mutableStateOf("") }
@@ -100,6 +102,7 @@ fun DeployActionsScreen(rows: List<DeployActions.Row>, running: List<DeployActio
     var folded by remember { mutableStateOf(setOf<String>()) }
     var open by remember { mutableStateOf<String?>(null) }
     var copied by remember { mutableStateOf("") }
+    var confirm by remember { mutableStateOf<String?>(null) }
     val shown = DeployActions.filter(rows, type, result, query)
     fun export(id: String) {
         val view = id == "view"
@@ -113,6 +116,7 @@ fun DeployActionsScreen(rows: List<DeployActions.Row>, running: List<DeployActio
             DeployChip(if (busy) "reading..." else "Check now", !busy, DeployActionTags.REFRESH, onRefresh)
         }
         if (note.isNotBlank()) Text(note, color = p.warn, fontSize = KitStoreRow.caption, modifier = Modifier.padding(horizontal = KitStoreRow.padH))
+        if (outcome.isNotBlank()) Text(outcome, color = p.accent, fontSize = KitStoreRow.caption, modifier = Modifier.padding(horizontal = KitStoreRow.padH))
         Text("In progress ${running.count { it.status == "in progress" }} \u00B7 Queued ${running.count { it.status == "queued" }} \u00B7 Waiting consent ${running.count { it.status == "waiting consent" }} \u00B7 Failed last run ${rows.count { it.result == DeployActions.FAILED }}",
             color = p.textSecondary, fontSize = KitStoreRow.caption, modifier = Modifier.padding(horizontal = KitStoreRow.padH))
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = KitStoreRow.padH)) {
@@ -148,6 +152,18 @@ fun DeployActionsScreen(rows: List<DeployActions.Row>, running: List<DeployActio
                         Text("${cells[2]} \u00B7 ${cells[3]} \u00B7 last ${cells[5]}", color = p.textSecondary, fontSize = KitStoreRow.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         if (open == key) {
                             DeployActions.COLUMNS.forEachIndexed { i, c -> Text("$c: ${cells[i]}", color = p.textPrimary, fontSize = KitStoreRow.caption) }
+                            if (DeployActions.runnable(r.engine)) {
+                                val tag = DeployActionTags.run(key)
+                                when {
+                                    canDispatch == false -> Text("Run now is off: the c3 API holds no GitHub token to dispatch with", color = p.warn, fontSize = KitStoreRow.caption, modifier = Modifier.testTag(tag))
+                                    onRun == null -> Text("Run now: from the phone app", color = p.textSecondary, fontSize = KitStoreRow.caption, modifier = Modifier.testTag(tag))
+                                    confirm != key -> DeployChip("Run now", false, tag) { confirm = key }
+                                    else -> Row {
+                                        DeployChip("Confirm: run ${r.engine.file} on main" + r.engine.inputs.entries.joinToString("") { " ${it.key}=${it.value}" }, true, "${tag}_confirm") { confirm = null; onRun(r.engine) }
+                                        DeployChip("Cancel", false, "${tag}_cancel") { confirm = null }
+                                    }
+                                }
+                            }
                             Row {
                                 if (r.url.isNotBlank()) DeployChip("Open log", false, "${DeployActionTags.engine(key)}_log") { onOpenUrl(r.url) }
                                 DeployChip("Open source", false, "${DeployActionTags.engine(key)}_source") { onOpenUrl("https://github.com/${StoresBoard.OWNER}/" + r.engine.source.substringBefore('/') + "/blob/main/" + r.engine.source.substringAfter('/')) }
@@ -167,7 +183,8 @@ fun DeployActionsHost(reads: Map<String, StoresBoard.Read>, busy: Boolean, visib
     val scope = rememberCoroutineScope()
     var tick by remember { mutableStateOf(0) }
     val engines = remember { DeployActions.parse(C3Data.document(C3Doc.DEPLOY_ENGINES)) }
-    val keys = DeployActions.sources(engines)
+    var outcome by remember { mutableStateOf("") }
+    val keys = DeployActions.sources(engines) + DeployActions.DISPATCH_STATE
     LaunchedEffect(visible) {
         if (!visible) return@LaunchedEffect
         refresh(keys, false)
@@ -177,7 +194,10 @@ fun DeployActionsHost(reads: Map<String, StoresBoard.Read>, busy: Boolean, visib
     val rows = remember(reads, now) { DeployActions.rows(engines, reads, now) }
     val running = remember(reads, now) { DeployActions.watch(engines, reads, now, DeployActions.Watch.DEPLOYS) }
     DeployActionsScreen(rows, running, now, keys.mapNotNull { reads[it]?.error }.distinct().joinToString("; "), busy,
-        onRefresh = { scope.launch { refresh(keys, true); tick++ } }, onExport = platform.export, onOpenUrl = platform.openUrl)
+        onRefresh = { scope.launch { refresh(keys, true); tick++ } }, onExport = platform.export, onOpenUrl = platform.openUrl,
+        canDispatch = DeployActions.dispatchConfigured(reads[DeployActions.DISPATCH_STATE]?.body),
+        onRun = platform.runWorkflow?.let { run -> { e: DeployActions.Engine -> outcome = "${e.name}: sending..."; scope.launch { outcome = run(DeployActions.runBody(e), "run ${e.name}"); refresh(keys, true); tick++ }; Unit } },
+        outcome = outcome)
 }
 
 /** #2464 Pipeline > Actions: the same watcher over the build runs. */

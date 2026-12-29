@@ -188,4 +188,27 @@ class Deploys2464Test {
             assertEquals(path, Target("stores", page), C3Nav.resolvePath(nav, aliases, path))
         }
     }
+
+    @Test
+    fun `Run now sends every publish input on and is offered only for what the c3 API can dispatch`() {
+        val e = DeployActions.parse(""" {"engines":[{"name":"ship-x","repo":"cloudy-u-android","file":"ship-x.yml","dispatch":true,"inputs":{"create_release":"false","push_oras":"true"}},
+            {"name":"web","repo":"cloudy-h-webapps-mob","file":"a.yml","dispatch":true},{"name":"dag","repo":"cloudy-u-containers","file":"dagu:x","dispatch":true}]} """)
+        assertEquals(listOf("ship-x"), e.filter { DeployActions.runnable(it) }.map { it.name })
+        assertEquals("""{"repo":"diegonmarcos/cloudy-u-android","workflow":"ship-x.yml","ref":"main","inputs":{"create_release":"true","push_oras":"true"}}""", DeployActions.runBody(e.first()))
+        assertEquals(false, DeployActions.dispatchConfigured("""{"repos":[],"dispatchConfigured":false}"""))
+        assertNull(DeployActions.dispatchConfigured(null))
+    }
+
+    @Test
+    fun `the declared Android Ships all publish when run from the page`() {
+        val ships = DeployActions.parse(java.io.File(appDir(), "data/deploy_engines.json").readText()).filter { DeployActions.runnable(it) && it.repo == "cloudy-u-android" && it.file.startsWith("ship") }
+        assertTrue(ships.size > 30)
+        assertTrue(ships.filter { it.inputs.isEmpty() || it.inputs.values.any { v -> v != "true" } }.joinToString { it.file }, ships.all { it.inputs.isNotEmpty() && it.inputs.values.all { v -> v == "true" } })
+    }
+
+    private fun appDir(): java.io.File {
+        var dir = java.io.File("").absoluteFile
+        while (dir.parentFile != null && !java.io.File(dir, "build.json").isFile) dir = dir.parentFile
+        return dir
+    }
 }
