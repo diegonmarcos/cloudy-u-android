@@ -567,6 +567,10 @@
   }
  },
  "dagu": {
+  "dev_commits-feed.yaml": {
+   "category": "OPS/Dagu jobs",
+   "group": "dev"
+  },
   "dev_gha-status.yaml": {
    "category": "OPS/Dagu jobs",
    "group": "dev"
