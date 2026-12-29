@@ -2,6 +2,8 @@ package com.diegonmarcos.cloudc3.pages
 
 import android.content.Intent
 import android.os.Bundle
+import com.diegonmarcos.cloudc3.cloud.C3Doc
+import com.diegonmarcos.cloudc3.cloud.C3Data
 import android.widget.Toast
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
@@ -87,7 +89,7 @@ class StoresBoardFragment : KitComposeFragment() {
 
         val keys: List<String> = when (page) {
             "workflows" -> StoresBoard.workflowSources(wfIn).map { it.second }
-            "actions" -> StoresBoard.actionSources(wfIn).map { it.second }
+            "actions" -> StoresBoard.actionSources(wfIn).map { it.second } + DeployActions.sources(DeployActions.parse(C3Data.document(C3Doc.DEPLOY_ENGINES)))   // #2464 the build watcher's run lists
             "commits" -> commitRepos.flatMap { r -> (1..commitPages).map { StoresBoard.commits(r, it, flow.commitPageSize) } } + shipKey + opened
             "queues" -> listOf(shipKey, StoresBoard.CI_QUEUES)
             "builds" -> StoresBoard.workflowSources(wfIn).map { it.second } + shipKey + (if (older) listOf(StoresBoard.SHIP_RUNS) else emptyList())   // #2208 the per-repo history moved here, then the per-service builds
@@ -180,6 +182,7 @@ class StoresBoardFragment : KitComposeFragment() {
             },
             onOpenUrl = { openUrl(it) },
             onQuery = { query = it },
+            top = { if (page == "actions") BuildWatcher(reads) { openUrl(it) } },
             extra = { r ->
                 val paths = r.meta["assets"].orEmpty().split('\n').filter { StoresTickets.isImage(it) || StoresTickets.isHtml(it) }
                 if (paths.isNotEmpty()) TicketThumbs(paths, reads) { keys -> keys.forEach { if (it !in opened) opened.add(it) }; refreshNow(keys) }

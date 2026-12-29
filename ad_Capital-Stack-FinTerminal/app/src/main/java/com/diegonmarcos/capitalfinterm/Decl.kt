@@ -2,6 +2,7 @@ package com.diegonmarcos.capitalfinterm
 
 import android.util.Base64
 import com.diegonmarcos.superapp.bottomnav.NavDecl
+import com.diegonmarcos.superapp.bottomnav.NavSection
 
 /**
  * The declarations app/build.gradle bakes from build.json::ui, decoded once. [nav] is libs:bottomnav's NavDecl (bottom_nav,
@@ -22,6 +23,20 @@ object Decl {
     /** #1399 the declared sub-pages of [sectionId] (ui.sections[].pages: Home first) as (id, label, icon). */
     fun pages(sectionId: String): List<Triple<String, String, String>> = nav.section(sectionId)?.pages.orEmpty().map { Triple(it.id, it.label, it.icon) }
 
+    /** #2465 ui.rows: PM's rows (the former FI, EQ, HG and PM sections). */
+    val rows: NavRows by lazy { NavRows.parse(decode(BuildConfig.UI_ROWS_B64)) }
+
+    /**
+     * The sections as the shell draws them: the rows' host takes its rows' pages, one labelled group per row (horizontal_two_rows); a row section
+     * other than the host is not drawn by itself.
+     */
+    val barNav: NavDecl by lazy { NavDecl(nav.bottomNav, BarSections.shown(nav, rows), nav.defaultSection, nav.style, nav.paging) }
+
+    fun shownSection(id: String): NavSection? = barNav.section(id)
+
+    /** The declared section of [pageId] asked of [section] (a row of PM answers its own id). */
+    fun owner(section: String, pageId: String): String = rows.owner(section, pageId) { id -> pages(id).map { it.first } }
+
     /** The private mesh's base addresses (fleet endpoint id to address), baked by app/build.gradle from the fleet declaration: nothing is typed here. */
     val fleetMesh: Map<String, String> by lazy { Mesh.parse(decode(BuildConfig.FLEET_MESH_B64)) }
 
@@ -30,6 +45,9 @@ object Decl {
 
     /** The hidden Config section the gear on the first row opens: Sources (the catalog and the user's keys) and About. */
     const val SECTION_CONFIG = "config"
+
+    /** #2465 the Home section: the icon grid of every menu ([ui.StartPage]). */
+    const val SECTION_START = "start"
 
     private fun decode(b64: String): String = String(Base64.decode(b64, Base64.NO_WRAP), Charsets.UTF_8)
 }

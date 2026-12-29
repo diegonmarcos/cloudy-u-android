@@ -1,0 +1,19 @@
+{
+  "_doc": "#2472 the html-js source of Configs > Source. dashboard.html is a byte copy of `from`; test UiSourceTest fails when its sha256 is not `sha256`: a new version of the page raises `version` and `sha256` in the same commit. routes maps a native section id to the page hash shown for it; aliases maps a page hash head with no route of its own to a section.",
+  "version": 1,
+  "from": "cloud-me-pvt-tasks 4___ASSETS___/2472/cloud-c3-dashboard.html",
+  "file": "dashboard.html",
+  "sha256": "b5c625be3d9e48ff8c75bbfa805dc1acd2e435695ae678770bebb86cf2095381",
+  "wasm": {"built": false, "why": "The C3 Kotlin/Wasm build is not produced yet (#2463), so this APK bundles no wasm page."},
+  "aliases": {"ai": "agi"},
+  "routes": {
+    "home": "home",
+    "infra": "infra/bare/infra-cloud/providers",
+    "network": "network/home/readme",
+    "projects": "projects/docs/home",
+    "agi": "agi/models/c3-ml-router",
+    "stores": "stores/tickets/open",
+    "ops": "obsv/alerts/alerts",
+    "configs": "settings"
+  }
+}

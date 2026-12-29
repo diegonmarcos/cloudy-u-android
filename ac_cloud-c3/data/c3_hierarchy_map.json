@@ -265,6 +265,18 @@
    "api": [],
    "mcp": []
   },
+  "stores/deployments/stores_wasm": {
+   "api": [],
+   "mcp": []
+  },
+  "stores/deployments/stores_js": {
+   "api": [],
+   "mcp": []
+  },
+  "stores/deployments/stores_deploy_actions": {
+   "api": [],
+   "mcp": []
+  },
   "ops/ops_health/summary": {
    "api": [
     "/health",

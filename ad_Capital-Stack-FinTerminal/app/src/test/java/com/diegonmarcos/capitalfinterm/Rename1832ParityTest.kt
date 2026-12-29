@@ -29,11 +29,12 @@ class Rename1832ParityTest {
     @Test fun myPmIsMarkzAtTheSamePlace() {
         assertEquals("1832", renamed.getString("ticket"))
         assertEquals("markz", newId)
-        assertEquals("MARKZ", sec.getString("label"))
+        // #2465 MARKZ is shown as MK
+        assertEquals(renamed.getJSONObject("labels").getString("MARKZ"), sec.getString("label"))
         assertEquals("MARKZ", renamed.getJSONObject("labels").getString(oldSec.getString("label")))
         val was = strs(base.getJSONArray("bottom_nav"))
-        assertEquals(was.map { renamed.getJSONObject("sections").optString(it).ifEmpty { it } }, strs(ui.getJSONArray("bottom_nav")))
-        assertEquals(was.indexOf("my-pm"), strs(ui.getJSONArray("bottom_nav")).indexOf("markz"))
+        val (then, now) = DataFiles.barThen(was.map { renamed.getJSONObject("sections").optString(it).ifEmpty { it } })
+        assertEquals(then, now)
         assertEquals(oldSec.getString("icon"), sec.getString("icon"))
         assertEquals(oldSec.getString("nav_mode"), sec.getString("nav_mode"))
         // the old id is gone from the declarations: one name only
@@ -97,7 +98,7 @@ class Rename1832ParityTest {
         val about = JSONObject(DataFiles.buildJson).getJSONObject("configs_pages").getJSONObject("about")
         val screens = arr(about.getJSONArray("screens"))
         val was = base.getJSONObject("about_screen")
-        val s = screens.firstOrNull { it.getString("name") == "MARKZ" }
+        val s = screens.firstOrNull { it.getString("name") == "MK" }
         assertNotNull(s)
         assertTrue(s!!.getString("what").startsWith(was.getString("what").removeSuffix(".")))
         assertTrue(strs(about.getJSONArray("features")).any { it.startsWith(base.getString("about_feature").replace("MY-PM", "MARKZ")) })

@@ -134,6 +134,8 @@ uiStacks.each { sectionId, entries ->
 def uiStacksB64  = b64(uiStacks)
 // #1399 ui.redirects: removed dashboards whose deep links open a section's Homepage instead.
 def uiRedirectsB64 = b64(buildJson.ui.redirects ?: [])
+// #2465 ui.rows: the sections PM draws as rows of its second top row.
+def uiRowsB64 = b64(buildJson.ui.rows ?: [:])
 def uiTargetsB64 = b64([sites: targetSites, registry_sites: targetRegistry, repo_base: (appUrls.repo_base ?: '')])
 
 android {
@@ -168,6 +170,7 @@ android {
         buildConfigField "String", "UI_STACKS_B64",      "\"${uiStacksB64}\""
         buildConfigField "String", "UI_REDIRECTS_B64",   "\"${uiRedirectsB64}\""
         buildConfigField "String", "UI_TARGETS_B64",     "\"${uiTargetsB64}\""
+        buildConfigField "String", "UI_ROWS_B64",        "\"${uiRowsB64}\""
         buildConfigField "String", "FLEET_MESH_B64",     "\"${fleetMeshB64}\""
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
@@ -237,6 +240,8 @@ dependencies {
     implementation project(':libs:fleet-data-client')
     // The fleet's tokens and kit: CloudKitTheme, KitPalette, KitCard, KitSettingsRow, KitButton (libs:ui-kit).
     implementation project(':libs:ui-kit')
+    // #2465 the icon-grid Home, the component Cloud C3 Home draws
+    implementation project(':libs:home-grid')
 
     implementation platform('androidx.compose:compose-bom:2025.11.01')
     implementation 'androidx.compose.ui:ui'

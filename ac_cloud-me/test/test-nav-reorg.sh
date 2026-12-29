@@ -99,8 +99,8 @@ if [(p["id"], p["label"]) for p in secs.get("pers", {}).get("pages", []) if p["i
 if "health" in [p["id"] for p in secs.get("pers", {}).get("pages", [])] or "geo-timeline" in [p["id"] for p in sub("pers", "geo").get("pages", [])]:
     bad("tree", "#2089 Health or Geo > Timeline is still under its old parent (a move, not a copy)")
 _det = secs.get("pers", {}).get("details", [])
-if list(dict.fromkeys(d["group"] for d in _det if d["tab"] == "trk-health")) != ["Trackers", "Plan", "Record"]:
-    bad("tree", "Pers > Trackers > Health is not Trackers, Plan, Record")
+if list(dict.fromkeys(d["group"] for d in _det if d["tab"] == "trk-health")) != ["Trackers", "Plan", "Performance"]:
+    bad("tree", "Pers > Trackers > Health is not Trackers, Plan, Performance")
 if [d["id"] for d in _det if d["group"] == "Trackers"] != ["tracked", "activities", "bodycomp", "hr", "sleep"] or \
    [d["id"] for d in _det if d["group"] == "Plan"] != ["home", "bio", "circadian", "biomarkers", "timeline", "objectives", "matrix", "culinary", "clash", "thermal", "hemo", "shop", "dossier", "workout"]:
     bad("tree", "Pers > Trackers > Health does not hold the 5 Trackers and 14 Plan pages in their old order")

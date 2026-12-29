@@ -210,6 +210,7 @@ class HealthBento2408Test {
             "dossier" to listOf("Include", "Notes for the physician", "Save notes", "Export PDF"),
             "workout" to listOf("This week", "Load (kg)", "Recorded by your devices") + c.workout.flatMap { d -> listOf(d.label) + d.exercises.map { it.name } },
             "health-profile" to listOf("Import data", "Export PDF") + record,
+            "gym" to listOf("me:health:gym:bodyweight", "me:health:gym:sample", "me:health:gym:clear", "me:health:gym:rating", "me:health:gym:gauge", "me:health:gym:weight", "me:health:gym:exercise", "me:health:gym:save", "me:health:gym:matrix", "Standard Working Set Tiers", "Muscles Logged", "Top Performance"),
         )
     }
 

@@ -12,6 +12,10 @@ import androidx.compose.ui.platform.LocalContext
 import com.diegonmarcos.cloudc3.cloud.C3HealthFragment
 import com.diegonmarcos.superapp.uikit.KitComposeFragment
 import com.diegonmarcos.superapp.uikit.KitPalette
+import java.net.HttpURLConnection
+import java.net.URL
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * #2459 Stores > Deploys > Declared | Deployed: the shared [DeploysHost] over the kept reads of [StoresStore] (cache first, like every Stores page), with
@@ -25,7 +29,8 @@ class DeploysFragment : KitComposeFragment() {
 
     @Composable
     override fun Content() {
-        val page = remember { DeploysModel.Page.entries.first { it.id == arguments?.getString(ARG_PAGE) } }
+        val id = arguments?.getString(ARG_PAGE).orEmpty()
+        val shelf = remember { DeployWebapps.Shelf.entries.firstOrNull { it.id == id } }
         val ctx = LocalContext.current.applicationContext
         val platform = remember {
             val prefs = ctx.getSharedPreferences("c3_deploys", Context.MODE_PRIVATE)
@@ -35,13 +40,17 @@ class DeploysFragment : KitComposeFragment() {
                 saveView = { p, v -> prefs.edit().putString("view_${p.id}", v).apply() },
                 export = { share(it) },
                 openUrl = { (activity as? C3HealthFragment.UrlClickListener)?.onUrlClicked(it) },
+                probe = { httpProbe(it) },
             )
         }
         val client = remember(ctx) { StoresActionClient(ctx) }
         DriftUi.shared.runAction = { r, dry -> client.run(r, dry) }
+        val refresh: suspend (List<String>, Boolean) -> Unit = { keys, force -> StoresStore.prime(ctx, keys); StoresStore.refresh(ctx, keys, force = force) }
+        if (shelf != null) return DeployWebappsHost(shelf, visible, platform)
+        if (id == ACTIONS) return DeployActionsHost(StoresStore.reads, StoresStore.busy, visible, platform, refresh)
         DeploysHost(
-            page, StoresStore.reads, StoresStore.busy, visible, platform,
-            refresh = { keys, force -> StoresStore.prime(ctx, keys); StoresStore.refresh(ctx, keys, force = force) },
+            DeploysModel.Page.entries.first { it.id == id }, StoresStore.reads, StoresStore.busy, visible, platform,
+            refresh = refresh,
             actions = { r ->
                 val kind = r.meta["kind"]
                 val host = r.meta["hostId"]
@@ -51,6 +60,15 @@ class DeploysFragment : KitComposeFragment() {
         DriftUi.shared.action?.let { ActionDialog(it, DriftUi.shared) }
     }
 
+    /** A HEAD of one published page; a failure says why, never a zero. */
+    private suspend fun httpProbe(url: String): DeployWebapps.Probe = withContext(Dispatchers.IO) {
+        runCatching {
+            val c = URL("https://$url").openConnection() as HttpURLConnection
+            c.requestMethod = "HEAD"; c.connectTimeout = 8_000; c.readTimeout = 8_000
+            try { DeployWebapps.Probe(c.responseCode) } finally { c.disconnect() }
+        }.getOrElse { DeployWebapps.Probe(null, it.message ?: it.javaClass.simpleName) }
+    }
+
     private fun share(e: DeploysExport) {
         val send = Intent(Intent.ACTION_SEND).setType(e.mime).putExtra(Intent.EXTRA_TEXT, e.text).putExtra(Intent.EXTRA_SUBJECT, e.fileName).putExtra(Intent.EXTRA_TITLE, e.fileName)
         startActivity(Intent.createChooser(send, e.fileName))
@@ -58,6 +76,9 @@ class DeploysFragment : KitComposeFragment() {
 
     companion object {
         private const val ARG_PAGE = "deploys_page"
-        fun newInstance(page: DeploysModel.Page) = DeploysFragment().apply { arguments = Bundle().apply { putString(ARG_PAGE, page.id) } }
+        const val ACTIONS = "actions"
+        fun newInstance(page: DeploysModel.Page) = of(page.id)
+        /** #2464 [id] = a [DeploysModel.Page] id, a webapps shelf id or [ACTIONS]. */
+        fun of(id: String) = DeploysFragment().apply { arguments = Bundle().apply { putString(ARG_PAGE, id) } }
     }
 }

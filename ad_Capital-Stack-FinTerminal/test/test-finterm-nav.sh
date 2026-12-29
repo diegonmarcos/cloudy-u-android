@@ -34,20 +34,23 @@ kt = os.path.join(app, "app/src/main/java/com/diegonmarcos/capitalfinterm")
 shell, page, stack, pages_kt = (read(os.path.join(kt, f)) for f in ("ui/AppShell.kt", "ui/SectionPage.kt", "FinNavStack.kt", "Pages.kt"))
 slug = lambda i: i.lower().replace("_", "-")
 secs = {s["id"]: s for s in ui["sections"]}
+# #2465 the sections reached from the bar: PM's rows (ui.rows) spelled out
+rows = ui.get("rows", {})
+BAR = [s for i in ui["bottom_nav"] for s in ([r["section"] for r in rows.get("rows", [])] if i == rows.get("into") else [i])]
 # N1
 if ui.get("nav_ui", {}).get("mode") != "classic": bad.append("N1 nav_ui.mode is %r: only classic draws the second row" % ui.get("nav_ui", {}).get("mode"))
-for sid in ui["bottom_nav"]:
+for sid in BAR:
     s = secs[sid]
     if s.get("nav_mode") != "horizontal_one_row": bad.append("N1 section %s nav_mode is %r, not horizontal_one_row" % (sid, s.get("nav_mode")))
     if s.get("groups"): bad.append("N1 section %s declares groups (more than one row)" % sid)
 # N2
-for sid in ui["bottom_nav"]:
+for sid in BAR:
     p = secs[sid].get("pages") or [{}]
     if (p[0].get("id"), p[0].get("label"), p[0].get("icon")) != (sid + "-home", "Home", "home"): bad.append("N2 section %s does not open on Home: first page %s" % (sid, p[0]))
 if not re.search(r"fun initial\(\): List<String> = LIST_ONLY", stack): bad.append("N2 FinNavStack.initial() does not open the Homepage")
 if "NavBarTopSecondRows(" not in shell: bad.append("N2 AppShell does not draw the one-row sub-page nav")
 # N3
-for sid in ui["bottom_nav"]:
+for sid in BAR:
     want = []
     for e in ui["stacks"].get(sid, []):
         pid = e.get("page") or (slug(e["dashboard"]) if e.get("kind") == "dashboard" and e.get("dashboard") and not e.get("detail") else "")
@@ -67,8 +70,9 @@ if "Market Monitor" in json.dumps(srcs): bad.append("N4 a source still feeds Mar
 if not any(r.get("from") == "market_monitor" and r.get("tab") == "fi" and r.get("to") == "home" for r in ui.get("redirects", [])): bad.append("N4 the market_monitor deep link does not redirect to the FI Homepage")
 if "Pages.redirect(" not in shell: bad.append("N4 AppShell ignores ui.redirects")
 # N5
-if ui["bottom_nav"] != ["cb", "fi", "eq", "nw", "pm", "hg", "markz"]: bad.append("N5 the bottom nav is %s, not CB | FI | EQ | NW | PM | HG | MARKZ" % ui["bottom_nav"])
-if [secs[s]["label"] for s in ui["bottom_nav"] if s in secs] != ["CB", "FI", "EQ", "NW", "PM", "HG", "MARKZ"]: bad.append("N5 the bottom nav labels are %s" % [secs[s]["label"] for s in ui["bottom_nav"] if s in secs])
+if ui["bottom_nav"] != ["cb", "pm", "nw", "start", "markz"]: bad.append("N5 the bottom nav is %s, not CB | PM | News | Home | MK" % ui["bottom_nav"])
+if [secs[s]["label"] for s in ui["bottom_nav"] if s in secs] != ["CB", "PM", "News", "Home", "MK"]: bad.append("N5 the bottom nav labels are %s" % [secs[s]["label"] for s in ui["bottom_nav"] if s in secs])
+if rows.get("into") != "pm" or [(r["section"], r["label"]) for r in rows.get("rows", [])] != [("fi", "Fixed Income"), ("eq", "Equity"), ("hg", "Hedge"), ("pm", "Portfolios")]: bad.append("N5 PM does not hold the four rows: %s" % rows)
 if "ex" in secs or "cm" in secs or "ex" in ui["stacks"]: bad.append("N5 the old EX / CM sections are still declared")
 if ui.get("default_section") != ui["bottom_nav"][0]: bad.append("N5 the app does not open on the first section")
 for old in ("ex", "ex-home"):

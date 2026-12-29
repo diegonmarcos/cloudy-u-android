@@ -15,7 +15,7 @@ import org.junit.Test
 class SectionHomeTest {
     private val ui = JSONObject(DataFiles.buildJson).getJSONObject("ui")
     private val stacks = ui.getJSONObject("stacks").toString()
-    private val bottom = ui.getJSONArray("bottom_nav").let { a -> (0 until a.length()).map { a.getString(it) } }
+    private val bottom = DataFiles.barSections()
     private fun section(id: String): JSONObject = ui.getJSONArray("sections").let { a -> (0 until a.length()).map { a.getJSONObject(it) }.first { it.getString("id") == id } }
     private fun pages(id: String): List<Triple<String, String, String>> = section(id).getJSONArray("pages").let { a ->
         (0 until a.length()).map { a.getJSONObject(it) }.map { Triple(it.getString("id"), it.getString("label"), it.getString("icon")) }

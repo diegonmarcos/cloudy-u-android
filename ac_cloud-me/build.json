@@ -1464,7 +1464,8 @@
           {"id": "shop", "label": "Supermarket", "icon": "health_shop", "tab": "trk-health", "group": "Plan", "file": "trackers-top/trk-health/plan/shop"},
           {"id": "dossier", "label": "Dossier", "icon": "health_dossier", "tab": "trk-health", "group": "Plan", "file": "trackers-top/trk-health/plan/dossier"},
           {"id": "workout", "label": "Workout plan", "icon": "ic_gym", "tab": "trk-health", "group": "Plan", "file": "trackers-top/trk-health/plan/workout"},
-          {"id": "health-profile", "label": "Record", "icon": "ic_nav_health", "tab": "trk-health", "group": "Record", "file": "trackers-top/trk-health/health-profile"},
+          {"id": "gym", "label": "Gym", "icon": "ic_gym", "tab": "trk-health", "group": "Performance", "file": "trackers-top/trk-health/performance/gym"},
+          {"id": "health-profile", "label": "Record", "icon": "ic_nav_health", "tab": "trk-health", "group": "Performance", "file": "trackers-top/trk-health/health-profile"},
           {"id": "trk-money-analytics", "label": "Analytics", "icon": "bar_chart", "tab": "trk-money", "group": "", "file": "trackers-top/trk-money/trk-money-analytics"},
           {"id": "trk-money-statements", "label": "Statements", "icon": "description", "tab": "trk-money", "group": "", "file": "trackers-top/trk-money/trk-money-statements"},
           {"id": "trk-money-portfolio", "label": "Portfolio", "icon": "payments", "tab": "trk-money", "group": "", "file": "trackers-top/trk-money/trk-money-portfolio"}

@@ -2,6 +2,7 @@ package com.diegonmarcos.cloudc3
 
 import com.diegonmarcos.cloudc3.C3Nav.Target
 import com.diegonmarcos.cloudc3.pages.HomeGrid
+import com.diegonmarcos.superapp.homegrid.HomeSection
 import com.diegonmarcos.cloudc3.pages.ProjectsNav
 import com.diegonmarcos.superapp.bottomnav.NavDecl
 import java.io.File
@@ -65,7 +66,7 @@ class Hierarchy2250Test {
         }
     }
 
-    private fun home(grid: List<HomeGrid.Section>) = grid.flatMap { s -> s.groups.map { g -> "${s.title} / ${g.parent} / ${g.title}: " + g.tiles.map { it.page } } }
+    private fun home(grid: List<HomeSection>) = grid.flatMap { s -> s.groups.map { g -> "${s.title} / ${g.parent} / ${g.title}: " + g.tiles.map { it.page } } }
 
     private fun mutate(section: String, f: (JsonObject) -> JsonObject): JsonElement = JsonArray(sectionsJson.jsonArray.map { if (it.s("id") == section) f(it.jsonObject) else it })
 
@@ -127,7 +128,7 @@ class Hierarchy2250Test {
             assertEquals("$key icon", Notify2436.icon(id, old.s("icon")), now.icon)
             val was = if (key in moved) "📋 Table" else Notify2436.label(id, Unix2276.label(id, old.s("label")))
             // #2459 the Deploys and Drift pages are Declared and Deployed, under the same ids (every link to them still resolves)
-            assertEquals("$key label", mapOf("stores_deployments" to "Declared", "stores_drift" to "Deployed")[id] ?: was, now.label)
+            assertEquals("$key label", mapOf("stores_deployments" to "Cont-Declared", "stores_drift" to "Cont-Deployed")[id] ?: was, now.label)
             if (sec == "projects" && key !in moved) {
                 assertEquals("$key kind", old.s("kind"), ProjectsNav.str(index[id], "kind"))
                 assertEquals("$key project", Notify2436.project(id, old.s("project")), ProjectsNav.str(index[id], "project"))

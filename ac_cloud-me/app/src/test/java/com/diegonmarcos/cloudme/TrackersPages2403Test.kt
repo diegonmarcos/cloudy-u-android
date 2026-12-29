@@ -1,5 +1,7 @@
 package com.diegonmarcos.cloudme
 
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performClick
 import android.app.Application
 import android.content.ComponentName
 import androidx.activity.ComponentActivity
@@ -69,8 +71,8 @@ class TrackersPages2403Test {
 
     // #2408 the sections are tiles of the page itself (opening and parity: HealthBento2408Test); no index of chips
     @Test fun `Health is one page with every former subpage as a section, grouped in order, and no strip of them`() {
-        assertEquals(20, sections.size)
-        assertEquals(listOf("Trackers", "Plan", "Record"), sections.map { it.group }.distinct())
+        assertEquals(21, sections.size)
+        assertEquals(listOf("Trackers", "Plan", "Performance"), sections.map { it.group }.distinct())
         show("trk-health")
         for (d in sections) {
             compose.onNodeWithTag("me:health:section:${d.id}", useUnmergedTree = true).assertExists()
@@ -79,6 +81,25 @@ class TrackersPages2403Test {
         val groups = sections.groupBy { it.group }.values.map { g -> g.map { top("me:health:section:${it.id}") } }
         groups.zipWithNext { above, below -> assertTrue("the chapters are not drawn in the declared order", above.max() < below.min()) }
         compose.onNodeWithTag(SecondRowTags.tab("tracked")).assertDoesNotExist()
+    }
+
+    // #2471 the top menu: Pers > Trackers > Health, the chapters and every section; the old Record id opens inside Performance
+    @Test fun `the top menu lists every page of the declared tree and a leaf opens its section`() {
+        show("trk-health")
+        compose.onNodeWithTag("me:health:menu").performClick()
+        compose.waitForIdle()
+        for (id in listOf("pers", "trackers", "trk-health", "group:Trackers", "group:Plan", "group:Performance") + sections.map { it.id }) {
+            compose.onNodeWithTag("me:health:menu:$id").assertExists()
+        }
+        compose.onNodeWithTag("me:health:menu:gym").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("me:health:open:gym", useUnmergedTree = true).assertExists()
+    }
+
+    @Test fun `an old Record link opens the record inside Performance`() {
+        show("health-profile")
+        compose.onNodeWithTag("me:health:open:health-profile", useUnmergedTree = true).assertExists()
+        assertEquals("Performance", sections.first { it.id == "health-profile" }.group)
     }
 
     @Test fun `a deep link to an old subpage id opens the Health page with that tile open`() {
