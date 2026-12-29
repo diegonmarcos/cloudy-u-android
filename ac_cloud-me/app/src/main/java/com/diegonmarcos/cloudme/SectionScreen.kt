@@ -224,7 +224,7 @@ internal fun StackBody(stack: org.json.JSONArray, key: String, page: Page, modif
             // #1298 Lnktree > Proj > <area>: that registry area's tree (repos.outline.json, libs:repos).
             "repo_tree" -> RepoTreeScreen(single.optString("area"), modifier)
             // #1350 RoadMap > Folders: the notes vault's folder tree (data/repos/roadmap-tree.json).
-            "folder_tree" -> assetText(single.optString("asset")).let { if (it.isBlank()) VaultMissing(modifier) else FolderTreeScreen(it, modifier) }
+            "folder_tree" -> FolderTreeScreen(assetText(single.optString("asset")), modifier, missing = { VaultMissing(it) })
             // #2475 a row with no vault folders to draw: loading, empty or unreachable, with a retry.
             "vault_state" -> VaultMissing(modifier)
             // #1398 Tasks > Inboxes | Backlogs | RoadMaps | Library > <chip>: one vault folder's notes (data/repos/vault-rows.json).

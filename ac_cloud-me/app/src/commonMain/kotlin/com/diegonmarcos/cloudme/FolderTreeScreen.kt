@@ -39,7 +39,8 @@ object FolderTreeTags {
 
 /** Tasks > RoadMaps (#1367; was RoadMap > Folders): the vault's folders as an expandable tree, section titles for the separators. Its own one scroller. */
 @Composable
-fun FolderTreeScreen(text: String, modifier: Modifier = Modifier) {
+fun FolderTreeScreen(text: String, modifier: Modifier = Modifier, missing: (@Composable (Modifier) -> Unit)? = null) {
+    if (text.isBlank() && missing != null) return missing(modifier) // #2475 no document yet: its real state, not an empty tree
     val sections = remember(text) { FolderTree.parse(text) }
     var open by rememberSaveable { mutableStateOf(listOf<String>()) }
     val rows = remember(sections, open) { FolderTree.rows(sections, open.toSet()) }
@@ -52,7 +53,7 @@ fun FolderTreeScreen(text: String, modifier: Modifier = Modifier) {
             Pill("Collapse all", false) { open = emptyList() }
         }
         if (rows.isEmpty()) {
-            Text("No folder tree shipped with this build.", Modifier.padding(16.dp).testTag(FolderTreeTags.EMPTY), color = dim)
+            Text("No folders in this tree.", Modifier.padding(16.dp).testTag(FolderTreeTags.EMPTY), color = dim)
             return@Column
         }
         LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag(FolderTreeTags.LIST), contentPadding = PaddingValues(bottom = 96.dp)) {
