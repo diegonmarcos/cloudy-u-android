@@ -44,7 +44,7 @@ class ApiProvidersTest {
             .map { it.jsonObject }.first { it["id"]!!.jsonPrimitive.content == "infra" }
         val pages = infra["pages"]!!.jsonArray.map { it.jsonObject["id"]!!.jsonPrimitive.content }
         val rows = infra["groups"]!!.jsonArray.map { it.jsonObject }
-        assertEquals(listOf("Services", "Services Domains", "Self-hosted", "Users Hosts", "Kernel Hosts", "Container Hosts", "Shared / Network", "Host Storage"), rows.map { it["label"]!!.jsonPrimitive.content })
+        assertEquals(listOf("Services Providers", "Services Domains", "Self-hosted", "Users Hosts", "Kernel Hosts", "Container Hosts", "Shared / Network", "Host Storage"), rows.map { it["label"]!!.jsonPrimitive.content })
         // #2469 the API pages sit in the Providers rows (Services and Self-hosted)
         assertEquals(decl.groups.map { it.page }.distinct(), rows.filter { it["id"]!!.jsonPrimitive.content.startsWith("prov_") }.flatMap { r -> r["pages"]!!.jsonArray.map { it.jsonPrimitive.content } }.filter { it.startsWith("api_") })
         decl.groups.forEach { g ->
