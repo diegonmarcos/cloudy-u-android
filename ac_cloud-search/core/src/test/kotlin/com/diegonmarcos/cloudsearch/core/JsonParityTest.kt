@@ -83,6 +83,12 @@ class JsonParityTest {
         same("""{"model":"m","messages":[{"role":"system","content":"s"},{"role":"user","content":"u"}],"max_tokens":3,"usage":{"include":true}}""", OpenRouterLlm.body(LlmRequest("m", "s", "u", 3)))
     }
 
+    @Test fun modelAnswersReadAsBefore() {
+        val answer = """{"choices":[{"message":{"content":"hi"}}],"usage":{"prompt_tokens":3,"completion_tokens":"4","cost":null}}"""
+        val r = OpenRouterLlm.parse(200, answer)
+        assertEquals(listOf("hi", 3, 4, null), listOf(r.text, r.promptTokens, r.completionTokens, r.costUsd))
+    }
+
     @Test fun mcpAndCodeGraphRequests() {
         val sent = mutableListOf<String>()
         val http = object : Http {

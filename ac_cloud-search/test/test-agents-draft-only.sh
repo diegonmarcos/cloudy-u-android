@@ -180,7 +180,7 @@ for p in agent_all:
     if os.path.basename(p) not in ("Llm.kt", "AgentService.kt") and re.search(r"\btoken\b|apiKey|Bearer", t) and os.path.basename(p) not in ("AgentsPages.kt", "SearchDebugApi.kt"):
         bad.append("D7 %s handles the key — only Llm.kt (header) and AgentService.kt (the read) may" % os.path.basename(p))
 llm = code(os.path.join(C, "agents", "Llm.kt"))
-if "Chat.headers(ai, t)" not in llm or re.search(r"put\([^)]*\bt\b", llm.replace("put(\"usage\"", "")):
+if "Chat.headers(ai, t)" not in llm or re.search(r"put\([^)]*\bt\b|\bto\s+t\b", llm.replace("put(\"usage\"", "")):
     bad.append("D7 the key goes anywhere but Chat.headers (the Authorization header)")
 if re.search(r"putString\([^)]*(token|key)", data + svc, re.I):
     bad.append("D7 the key is stored")
@@ -232,7 +232,7 @@ mutate second-post "$J/data/AgentService.kt" 's.replace("val out = runner.run(",
 mutate post-elsewhere "$J/data/SearchAi.kt" 's.replace("s.http.post(url,", "s.http.post(cfg.modelsUrl,")' "D2 the POSTs in the app are"
 mutate gateway-anywhere "$J/data/SearchAi.kt" 's.replace("AiGatewayBackend(cfg, BuildConfig.AGENT_GATEWAY_URL, http)", "AiGatewayBackend(cfg, \"http://x.example\", http)")' "D2 the chat's POSTs do not go through libs:ai's two backends"
 mutate mcp-index-tool "$C/Cgc.kt" 's.replace("const val GRAPH_TOOL = \"cgc.octocode.graphrag\"", "const val GRAPH_TOOL = \"cgc.octocode.index\"")' "D2 the code indexes' MCP client calls a tool other than"
-mutate tools-in-llm "$C/agents/Llm.kt" 's.replace(".put(\"max_tokens\", req.maxTokens)", ".put(\"max_tokens\", req.maxTokens).put(\"tools\", JSONArray())")' "D2 the agents' model call carries tools"
+mutate tools-in-llm "$C/agents/Llm.kt" 's.replace("\"max_tokens\" to req.maxTokens,", "\"max_tokens\" to req.maxTokens, \"tools\" to emptyList<String>(),")' "D2 the agents' model call carries tools"
 mutate auto-send-agent build.json 's.replace("\"mode\": \"draft_only\"", "\"mode\": \"auto_send\"")' "D3 agent rs_house_purchase is mode 'auto_send'"
 mutate auto-submit-key build.json 's.replace("\"mode\": \"draft_only\",", "\"mode\": \"draft_only\",\n        \"auto_submit\": true,", 1)' "D3 agent rs_house_purchase declares auto_submit"
 mutate source-send-key build.json 's.replace("\"mail_subject\": \"kaufen\",", "\"mail_subject\": \"kaufen\",\n            \"send_to\": \"x\",", 1)' "D3 agent rs_house_purchase source immoscout24 declares send_to"
@@ -256,7 +256,7 @@ mutate draft-not-audited "$C/agents/Runner.kt" 's.replace("AuditEvent.DRAFT", "A
 mutate second-key-door "$J/ui/AgentsPages.kt" 's + "\nprivate fun k(c: com.diegonmarcos.superapp.texttools.TextToolsClient) = c.revealAiKey(\"openrouter\")\n"' "D7 revealAiKey must be called by nothing in this app"
 mutate agents-key-door "$J/data/AgentService.kt" 's.replace("Account.relay(s.app, body)", "Account.token(s.app, \"openrouter\").let { com.diegonmarcos.cloudsearch.data.Account.relay(s.app, body) }").replace("RelayLlm", "OpenRouterLlm")' "D7 AgentService does not relay"
 mutate key-logged "$J/data/AgentService.kt" 's.replace("val out = runner.run(", "android.util.Log.d(\"k\", \"x\"); val out = runner.run(")' "D7 AgentService.kt logs"
-mutate key-in-body "$C/agents/Llm.kt" 's.replace(".put(\"max_tokens\", req.maxTokens)", ".put(\"max_tokens\", req.maxTokens).put(\"key\", t)")' "D7 the key goes anywhere but Chat.headers"
+mutate key-in-body "$C/agents/Llm.kt" 's.replace("\"max_tokens\" to req.maxTokens,", "\"max_tokens\" to req.maxTokens, \"key\" to t,")' "D7 the key goes anywhere but Chat.headers"
 mutate key-stored "$J/data/AgentData.kt" 's.replace("fun resetTemplate(id: String)", "fun keep(token: String) = p.edit().putString(\"token\", token).apply()\n    fun resetTemplate(id: String)")' "D7 the key is stored"
 mutate key-in-runner "$C/agents/Runner.kt" 's.replace("fun run(input: Input): Outcome {", "private val token = \"\"\n\n    fun run(input: Input): Outcome {")' "D7 Runner.kt handles the key"
 mutate tall-agents-page "$J/ui/AgentsPages.kt" 's + "\nprivate val tall = androidx.compose.ui.Modifier.heightIn(min = 200.dp)\n"' "D8 AgentsPages.kt inflates a minimum height"
