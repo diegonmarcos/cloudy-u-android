@@ -523,6 +523,7 @@
    "fleet-addressing-guard.yml": "GUARDS/Repo rules",
    "fleet-token-distribute.yml": "SEC/Access",
    "fleetauth-tests.yml": "TESTS/Unit & contract",
+   "c3-hierarchy-sync.yml": "DATA/Generated & regen",
    "gcp-proxy-memory-guard.yml": "GUARDS/Repo rules",
    "geo-fence-guard.yml": "GUARDS/Repo rules",
    "geo-fence-refresh.yml": "DATA/Generated & regen",

@@ -1,6 +1,10 @@
 package com.diegonmarcos.superapp.ai
 
 import android.content.Context
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
 import com.diegonmarcos.superapp.fleetdata.FleetData
 import com.diegonmarcos.superapp.modelcatalogue.CatalogueStore
 import com.diegonmarcos.superapp.modelcatalogue.FileCatalogueStore
@@ -23,6 +27,7 @@ import java.util.concurrent.CopyOnWriteArrayList
  * #2367 the Android twins of what src/commonMain names (same package and signature in src/wasmJsMain/kotlin): the JVM's own types and
  * the phone's own calls, the very code the lib ran before it moved. The typealiases keep every public signature the apps compile against.
  */
+typealias AiCtx = android.content.Context
 typealias AiFile = java.io.File
 typealias AiZone = java.time.ZoneId
 typealias AiDay = java.time.LocalDate
@@ -80,3 +85,22 @@ internal fun aiObserveComposer(ctx: Context): Flow<AiComposerDecl?> {
 }
 
 internal fun aiFilesFile(ctx: Context, name: String): AiFile = File(ctx.filesDir, name)
+
+@Composable
+internal fun aiContext(): AiCtx = LocalContext.current
+
+@Composable
+internal fun AiBackHandler(onBack: () -> Unit) = BackHandler { onBack() }
+
+internal fun aiToast(ctx: AiCtx, text: String) = Toast.makeText(ctx, text, Toast.LENGTH_SHORT).show()
+
+private fun prefs(ctx: AiCtx, file: String) = ctx.getSharedPreferences(file, Context.MODE_PRIVATE)
+internal fun aiPrefBoolean(ctx: AiCtx, file: String, key: String, default: Boolean): Boolean = prefs(ctx, file).getBoolean(key, default)
+internal fun aiPutPrefBoolean(ctx: AiCtx, file: String, key: String, value: Boolean) = prefs(ctx, file).edit().putBoolean(key, value).apply()
+internal fun aiPrefString(ctx: AiCtx, file: String, key: String): String = prefs(ctx, file).getString(key, "").orEmpty()
+internal fun aiPutPrefString(ctx: AiCtx, file: String, key: String, value: String) = prefs(ctx, file).edit().putString(key, value).apply()
+
+internal fun aiUuid(): String = java.util.UUID.randomUUID().toString()
+
+/** A number printed the same on every phone (Locale.ROOT). */
+internal fun aiFormat(pattern: String, vararg args: Any?): String = java.lang.String.format(Locale.ROOT, pattern, *args)

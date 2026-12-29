@@ -1,7 +1,5 @@
 package com.diegonmarcos.superapp.ai
 
-import android.content.Context
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -31,7 +29,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -56,7 +53,7 @@ fun AiModelCatalogue(
     /** #1854 A host's block drawn under a tab's heading, above its rows (SI: the full OpenRouter metadata table of the Core's models); null = none. */
     tabExtra: (@Composable (tab: String, label: String, entries: List<AiModelEntry>) -> Unit)? = null,
 ) {
-    val ctx = LocalContext.current
+    val ctx = aiContext()
     // Close, Back and a pick end the page: the chat's own page flag, or the host's own way out when it shows the catalogue outside the chat.
     val done = { chat.page = ""; onClose?.invoke(); Unit }
     val liveTabs by AiServed.rememberLive(ctx, { runCatching { AiModelTabs.load(ctx) }.getOrNull() }) { AiModelTabs.load(ctx) }
@@ -67,7 +64,7 @@ fun AiModelCatalogue(
     val s = theme.strings
     var tab by remember { mutableStateOf(data?.order?.firstOrNull().orEmpty()) }
     var query by remember { mutableStateOf("") }
-    BackHandler { done() }
+    AiBackHandler { done() }
     fun pick(e: AiModelEntry) {
         AiKnownModels.remember(e)
         if (chat.models.none { it.id == e.id }) chat.models = chat.models + e.model()
@@ -131,7 +128,7 @@ fun AiModelCatalogue(
 /** The live search: debounced, one fetch of OpenRouter's public list per TTL (never polled), filtered by name, id, provider and modality. */
 @Composable
 private fun SearchResults(chat: AiChatState, theme: AiTheme, data: AiModelTabs, query: String, fetch: CatalogueFetch, onPick: (AiModelEntry) -> Unit, modifier: Modifier) {
-    val ctx = LocalContext.current
+    val ctx = aiContext()
     val c = theme.colors
     val t = theme.type
     val m = theme.metrics
@@ -158,7 +155,7 @@ private object LiveList {
 }
 
 /** The process's one live list per door and URL, so the TTL holds across visits to the page. */
-private fun liveList(ctx: Context, data: AiModelTabs, fetch: CatalogueFetch): AiModelListCache {
+private fun liveList(ctx: AiCtx, data: AiModelTabs, fetch: CatalogueFetch): AiModelListCache {
     LiveList.held?.let { (f, u, cache) -> if (f === fetch && u == data.search.url) return cache }
     // #2217 A5 the C3 ML Routing gateway's list on the mesh first, the declared public list when it leaves nothing.
     val cache = AiModelListCache(
@@ -198,13 +195,13 @@ private const val DIM = 0.45f
  */
 @Composable
 fun AiTaskCatalogue(chat: AiChatState, theme: AiTheme, decl: AiComposerDecl, modifier: Modifier = Modifier) {
-    val ctx = LocalContext.current
+    val ctx = aiContext()
     val cat by AiServed.rememberLive(ctx, { runCatching { AiCatalogue.load(ctx) }.getOrNull() }) { AiCatalogue.load(ctx) }
     val c = theme.colors
     val t = theme.type
     val m = theme.metrics
     val s = theme.strings
-    BackHandler { chat.page = "" }
+    AiBackHandler { chat.page = "" }
     Column(modifier.fillMaxSize().testTag(AiTags.TASK_PAGE)) {
         Header(theme, s.taskCatalogue, AiTags.TASK_CLOSE, { chat.page = "" }) {
             if (!decl.taskRequired) Text(AiDesign.load(ctx).noTask, color = if (chat.task.isEmpty()) c.accent else c.text, style = t.style(t.chatInput, FontWeight.SemiBold),

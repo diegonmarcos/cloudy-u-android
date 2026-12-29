@@ -1,6 +1,5 @@
 package com.diegonmarcos.superapp.ai
 
-import java.util.Locale
 
 /** Context-window usage, from what the backend REPORTED (no estimate): the last answer's prompt + completion is what the next request starts from. */
 object AiContext {
@@ -8,7 +7,7 @@ object AiContext {
     fun used(session: AiSession): Long = session.messages.lastOrNull { it.role == "assistant" && it.prompt + it.completion > 0 }?.let { it.prompt + it.completion } ?: 0
 
     /** Percent of [limit] used, one decimal; null when the limit is unknown. */
-    fun percent(used: Long, limit: Long): String? = if (limit <= 0) null else "%.1f".format(Locale.ROOT, used * 100.0 / limit)
+    fun percent(used: Long, limit: Long): String? = if (limit <= 0) null else aiFormat("%.1f", used * 100.0 / limit)
 
     /** "Context 1,234 / 128,000 tokens (1.0%)", the same without a limit when the model list reports none, null before any reported usage. */
     fun line(session: AiSession, limit: Long, s: AiStrings): String? {
@@ -45,5 +44,5 @@ object AiContext {
     fun files(session: AiSession, pending: List<AiAttachment> = emptyList()): List<AiAttachment> =
         (session.messages.flatMap { it.attachments } + pending).distinctBy { it.id }
 
-    private fun n(v: Long) = "%,d".format(Locale.ROOT, v)
+    private fun n(v: Long) = aiFormat("%,d", v)
 }

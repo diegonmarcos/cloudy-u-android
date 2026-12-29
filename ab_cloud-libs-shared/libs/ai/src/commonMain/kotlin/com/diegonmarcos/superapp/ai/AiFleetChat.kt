@@ -1,11 +1,9 @@
 package com.diegonmarcos.superapp.ai
 
-import android.content.Context
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 
 /**
  * The fleet's standard hosted chat, so an app that only wants "the AI chat, over the fleet gateway, with
@@ -18,10 +16,10 @@ import androidx.compose.ui.platform.LocalContext
 object AiFleetChat {
     @Volatile private var chat: AiChatState? = null
 
-    fun chat(ctx: Context, gatewayUrl: String): AiChatState =
+    fun chat(ctx: AiCtx, gatewayUrl: String): AiChatState =
         chat ?: synchronized(this) { chat ?: build(ctx.applicationContext, gatewayUrl).also { chat = it } }
 
-    private fun build(ctx: Context, gatewayUrl: String): AiChatState {
+    private fun build(ctx: AiCtx, gatewayUrl: String): AiChatState {
         val cfg = AiConfig.load(ctx)
         return AiChatState(AiStandardHost(
             cfg, AiFileSessions(aiFilesFile(ctx, "ai-sessions.json")), AiMemoryPrefs(cfg.defaultModel),
@@ -36,7 +34,7 @@ object AiFleetChat {
  */
 @Composable
 fun AiFleetChatPanel(gatewayUrl: String, modifier: Modifier = Modifier) {
-    val ctx = LocalContext.current
+    val ctx = aiContext()
     val chat = remember(gatewayUrl) { AiFleetChat.chat(ctx, gatewayUrl) }
     AiChatPage(chat, materialAiTheme(), modifier.imePadding(), sessionsList = true)
 }

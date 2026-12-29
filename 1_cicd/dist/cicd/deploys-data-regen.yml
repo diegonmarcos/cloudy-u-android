@@ -21,8 +21,8 @@ permissions:
   contents: write
 
 concurrency:
-  group: deploys-data-regen
-  cancel-in-progress: false
+  group: deploys-data-regen-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   regen:
@@ -32,6 +32,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
       - name: Regenerate from the declarations
         run: |
           set -euo pipefail
@@ -65,5 +69,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add $f
           git commit -m "c3: Deploys pages declarations refreshed from the repos (#2464)"
-          git pull --rebase origin main
+          git pull --rebase --autostash origin main
           git push origin HEAD:main

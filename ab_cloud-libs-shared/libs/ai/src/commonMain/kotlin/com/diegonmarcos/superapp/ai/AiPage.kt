@@ -55,7 +55,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -281,7 +280,7 @@ fun AiChatPage(
     /** The app's own chips on the top line (Cloud Search's Sessions). */
     header: @Composable RowScope.() -> Unit = {},
 ) {
-    val ctx = LocalContext.current
+    val ctx = aiContext()
     val design by AiServed.rememberLive(ctx, { AiDesign.load(ctx) }) { AiDesign.load(ctx) }
     // #1547 the app's composer declaration is a served dataset: the default (Agent, Model) shows while it loads and whenever it is not served.
     val decl by produceState(composer ?: AiComposerDecl("", listOf("agent", "model")), composer, ctx) {
@@ -328,7 +327,7 @@ fun AiChatPage(
  */
 @Composable
 fun AiSettingsPickers(chat: AiChatState, theme: AiTheme, modifier: Modifier = Modifier) {
-    val ctx = LocalContext.current
+    val ctx = aiContext()
     val design by AiServed.rememberLive(ctx, { AiDesign.load(ctx) }) { AiDesign.load(ctx) }
     AiComposerBar(chat, theme, design, AiComposerDecl("settings", listOf("agent", "model")), modifier)
 }
