@@ -1,5 +1,6 @@
 package fleet
 
+import groovy.json.JsonOutput
 import groovy.json.JsonSlurper
 import org.gradle.api.GradleException
 import org.gradle.api.Plugin
@@ -44,7 +45,9 @@ class KmpAppPlugin implements Plugin<Project> {
 
     private static String literal(Object value) {
         if (value instanceof Boolean || value instanceof Integer) return value.toString()
-        def text = value instanceof List ? value.join(',') : value.toString()
+        // an object, or a list of objects, is baked as its JSON text; a list of plain values stays comma-separated
+        def json = value instanceof Map || (value instanceof List && value.any { it instanceof Map })
+        def text = json ? JsonOutput.toJson(value) : value instanceof List ? value.join(',') : value.toString()
         return '"' + text.replace('\\', '\\\\').replace('"', '\\"').replace('$', '\\$').replace('\n', '\\n') + '"'
     }
 }

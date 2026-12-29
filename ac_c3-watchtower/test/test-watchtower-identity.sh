@@ -47,7 +47,7 @@ APP="$(cd "$(dirname "$0")/.." && pwd)"          # -> ac_c3-watchtower
 BJ="$APP/build.json"
 GRADLE="$APP/app/build.gradle"
 MANIFEST="$APP/app/src/main/AndroidManifest.xml"
-KT="$APP/app/src/main/java/com/diegonmarcos/watchtower/MainActivity.kt"
+KT="$APP/app/src/androidMain/kotlin/com/diegonmarcos/watchtower/MainActivity.kt"
 STRINGS="$APP/app/src/main/res/values/strings.xml"
 STRINGS_ES="$APP/app/src/main/res/values-es/strings.xml"
 
@@ -135,14 +135,15 @@ TTL="$(jq -r '.analytics.cache_minutes // 0' "$BJ")"
   || bad "cache_minutes unset — every screen open would spend the 60/hour quota again"
 
 echo "== T4: the app READS that declaration, rather than carrying its own copy =="
-# Comments stripped: the KDoc above the client names BuildConfig, the endpoint
+# Comments stripped: the KDoc above the client names AppConfig, the endpoint
 # and the repo list in prose, and a grep over the raw file would match its own
 # explanation.
 CODE="$(mktemp)"; trap 'rm -f "$CODE"' EXIT
 # #2294 the screen lives in src/commonMain (AppRoot, compiled by the APK and the web build); MainActivity only hosts it.
 cat "$KT" "$APP"/app/src/commonMain/kotlin/com/diegonmarcos/watchtower/*.kt | sed -e 's://[^"]*$::' | grep -vE '^[[:space:]]*(//|/\*|\*)' > "$CODE"
 codehas() { grep -qF "$1" "$CODE" && ok "$2" || bad "$2 (not in the app sources, comments stripped)"; }
-codehas 'BuildConfig.ANALYTICS_JSON_B64' "the repo list comes from build.json via BuildConfig"
+codehas 'AppConfig.ANALYTICS_JSON' "the repo list comes from build.json via AppConfig"
+eq "build.json::app_config bakes the analytics block" "$(jq -r '.app_config.ANALYTICS_JSON // empty' "$BJ")" "analytics"
 codehas '/actions/runs?per_page=' "it calls the Actions runs endpoint"
 # The denominator. Counting in-progress runs as 'not green' makes the rate sag
 # whenever the fleet is mid-build, which is precisely when this screen is read.
@@ -166,10 +167,12 @@ fi
 
 echo "== T6: every string it draws exists, in both declared locales =="
 MISSING=0
-for name in $(grep -oE 'R\.string\.[A-Za-z0-9_]+' "$CODE" | sed 's/R\.string\.//' | sort -u); do
-    grep -qF "name=\"$name\"" "$STRINGS" || { bad "R.string.$name has no entry in values/strings.xml"; MISSING=1; }
+DRAWN="$(grep -oE '(\.text|fleetString)\("[a-z0-9_]+"[,)]' "$CODE" | sed 's/.*("//;s/".*//' | sort -u)"
+[ -n "$DRAWN" ] || bad "no string name found in the app sources"
+for name in $DRAWN; do
+    grep -qF "name=\"$name\"" "$STRINGS" || { bad "string $name has no entry in values/strings.xml"; MISSING=1; }
 done
-[ "$MISSING" -eq 0 ] && ok "every R.string the code draws is declared in values/strings.xml"
+[ "$MISSING" -eq 0 ] && ok "every string the code draws is declared in values/strings.xml"
 # Spanish parity, minus app_name: WatchTower is a product name and is
 # deliberately not translated, exactly as Watchdog and Morpheus are not.
 UNTRANSLATED=""

@@ -1,6 +1,8 @@
-apply plugin: 'com.android.application'
-apply plugin: 'org.jetbrains.kotlin.android'
-apply plugin: 'org.jetbrains.kotlin.plugin.compose'
+plugins {
+    id 'com.android.application'
+    id 'fleet.kmp.app'   // #2463 Kotlin Multiplatform: androidTarget, src/commonMain, AppConfig from build.json
+    id 'org.jetbrains.kotlin.plugin.compose'
+}
 
 def buildJson = new groovy.json.JsonSlurper().parse(file("${rootDir}/build.json"))
 def a = buildJson.android
@@ -47,17 +49,6 @@ def fleetVersionName = { declared ->
     return "${m.group(1)}.${m.group(2) ?: '0'}.${codeFinal - 3000000}"
 }
 
-// The whole analytics block travels to the app as ONE base64 blob, not as a
-// field per knob. The repo LIST is the part that matters and a list cannot be a
-// buildConfigField String without being re-encoded anyway, so encoding the
-// object entire means adding a repo — or a window, or a second source — is an
-// edit to build.json and nothing else. Same shape aa_cloud-superapp uses for
-// EXTERNAL_APPS_B64 / CONSTELLATION_FLEET_B64.
-//
-// _doc keys ride along. They are a few hundred bytes in an APK and stripping
-// them would mean the string the app parses is not the string the file holds.
-def analyticsB64 = groovy.json.JsonOutput.toJson(buildJson.analytics).bytes.encodeBase64().toString()
-
 // #826 the build commit, baked into versionName "(sha-xxxxxxxx)" + BuildConfig.GIT_SHORT_SHA so
 // Store Details (libs/appstore BuiltFrom) and About can name the installed build. Same
 // derivation as the rest of the fleet: GITHUB_SHA first, `git rev-parse` locally. versionCode
@@ -99,8 +90,6 @@ android {
         // cloud-termux, cloud-nix-on-droid) read build.sh's CLOUDNAV_ABIS
         // export, because only they have something for it to filter.
         ndk { abiFilters a.abi_filters as String[] }
-
-        buildConfigField "String", "ANALYTICS_JSON_B64", "\"${analyticsB64}\""
     }
 
     buildFeatures {
@@ -111,11 +100,6 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = '17' }
-
-    // #2294 the screen (AppRoot) lives in src/commonMain: the APK and the generated web host compile the same files
-    sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
-
     buildTypes {
         release {
             minifyEnabled false
@@ -124,13 +108,15 @@ android {
 }
 
 dependencies {
+    commonMainImplementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'
+    commonMainImplementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.8.1'
     // #743 fleet mesh membership: core defines + requests CONSTELLATION_DATA and
     // carries libs:devtools (fleet provider, MESH_MEMBER receiver and query).
     implementation project(':libs:core')
     // #2294 the platform seams AppRoot receives (AndroidAppPlatform)
     implementation project(':libs:platform')
     // No feature lib module, and no HTTP library. One JSON GET against
-    // api.github.com is HttpURLConnection + org.json, both in the platform —
+    // api.github.com is libs:platform's HTTP seam + kotlinx.serialization —
     // exactly what aa_cloud-superapp's GitHubFeed.kt uses for the same call.
     // Adding OkHttp/Retrofit here would be a dependency for one request.
     // 2026-10-15 owner decision: all apps must be Compose. The screen is a Compose host under
@@ -146,4 +132,7 @@ dependencies {
     implementation 'androidx.core:core-ktx:1.13.1'
     implementation 'androidx.appcompat:appcompat:1.7.0'
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1'
+
+    // #2463 the parity suite (build.json::tests.unit)
+    testImplementation 'junit:junit:4.13.2'
 }
