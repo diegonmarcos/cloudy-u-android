@@ -3613,7 +3613,7 @@
      "children": [
       {
        "id": "stores_deployments",
-       "label": "Declared",
+       "label": "Cont-Declared",
        "api": [
         "/stores",
         "/stores/*",
@@ -3627,7 +3627,25 @@
       },
       {
        "id": "stores_drift",
-       "label": "Deployed",
+       "label": "Cont-Deployed",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "stores_wasm",
+       "label": "Webapps-Wasm",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "stores_js",
+       "label": "Webapps-JS",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "stores_deploy_actions",
+       "label": "Actions",
        "api": [],
        "mcp": []
       }

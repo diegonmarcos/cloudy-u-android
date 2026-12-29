@@ -1,5 +1,12 @@
 package com.diegonmarcos.cloudc3.pages
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Modifier
+import com.diegonmarcos.superapp.uikit.KitStoreRow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -27,6 +34,8 @@ data class DeploysPlatform(
     val saveView: (DeploysModel.Page, String) -> Unit,
     val export: (DeploysExport) -> Unit,
     val openUrl: (String) -> Unit,
+    /** #2464 one HTTP check of a webapp page, the deployed half of the Webapps pages. */
+    val probe: suspend (url: String) -> DeployWebapps.Probe = { DeployWebapps.Probe(null, "no HTTP check on this platform") },
 )
 
 /** The sources of the two pages and the page they make of the answers. */
@@ -163,4 +172,41 @@ fun DeploysHost(
         // Stop now / Start and the other gated actions of a container: the same paths Deploys offered
         detailExtra = actions,
     )
+}
+
+/**
+ * #2464 Webapps-Wasm / Webapps-JS: the Declared | Deployed switch over [DeploysScreen]. Declared rows come from the declaration, the
+ * live column from one HTTP check per page, again every [DeploysPage.EVERY_MS] on Deployed and on Check now.
+ */
+@Composable
+fun DeployWebappsHost(shelf: DeployWebapps.Shelf, visible: Boolean, platform: DeploysPlatform) {
+    val scope = rememberCoroutineScope()
+    var page by remember(shelf) { mutableStateOf(DeploysModel.Page.DECLARED) }
+    var view by remember(shelf, page) { mutableStateOf(platform.loadView(page)?.substringBefore('|') ?: DeploysModel.VIEWS.first().first) }
+    var probes by remember(shelf) { mutableStateOf<Map<String, DeployWebapps.Probe>>(emptyMap()) }
+    var checked by remember(shelf) { mutableStateOf(0L) }
+    var busy by remember(shelf) { mutableStateOf(false) }
+    val doc = remember { DeployWebapps.parse(C3Data.document(C3Doc.WEBAPPS_DECLARED)) }
+    suspend fun check() {
+        busy = true
+        DeployWebapps.probeUrls(doc.of(shelf)).forEach { u -> probes = probes + (u to platform.probe(u)) }
+        checked = C3Clock.nowMs()
+        busy = false
+    }
+    LaunchedEffect(shelf, page, visible) {
+        if (!visible) return@LaunchedEffect
+        if (checked == 0L) check()
+        while (page == DeploysModel.Page.DEPLOYED) { delay(DeploysPage.EVERY_MS); check() }
+    }
+    val items = DeployWebapps.items(page, shelf, doc, probes)
+    val ui = DeploysUi(
+        page, items, DeployWebapps.summary(page, items), if (checked > 0) StoresBoard.clock(checked) else "checking...",
+        "from the web declarations \u00B7 HTTP check per page", "", busy, shelf = shelf,
+    )
+    Column(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = KitStoreRow.padH)) {
+            DeploysModel.Page.entries.forEach { p -> DeployChip(if (p == DeploysModel.Page.DECLARED) "Declared" else "Deployed", page == p, DeploysTags.mode(p.id)) { page = p } }
+        }
+        DeploysScreen(ui, view, onView = { view = it }, onRefresh = { scope.launch { check() } }, hostNote = { "" }, onExport = platform.export, onOpenUrl = platform.openUrl)
+    }
 }

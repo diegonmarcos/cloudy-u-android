@@ -123,6 +123,9 @@ class StoresFragment : PagedFragment() {
         "stores_bin" -> StoresBoardFragment.newInstance("bin")
         "stores_deployments" -> DeploysFragment.newInstance(DeploysModel.Page.DECLARED)   // #2459 the ids stay: aliases and links
         "stores_drift" -> DeploysFragment.newInstance(DeploysModel.Page.DEPLOYED)
+        "stores_wasm" -> DeploysFragment.of(DeployWebapps.Shelf.WASM.id)   // #2464
+        "stores_js" -> DeploysFragment.of(DeployWebapps.Shelf.JS.id)
+        "stores_deploy_actions" -> DeploysFragment.of(DeploysFragment.ACTIONS)
         else -> null
     }
 }

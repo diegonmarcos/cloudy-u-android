@@ -1,0 +1,124 @@
+#!/usr/bin/env python3
+"""#2464 Derive data/deploy_engines.json (Stores > Deploys > Actions and the run watcher) from the declarations; nothing here is typed.
+
+Engines: every workflow data/ci_taxonomy.json files under PIPELINE/Ship, Deploy or Build, every reconcile / render / regen workflow, the
+Dagu jobs that sync, deploy, stop or notify, the waker and configs-sync containers, and every app that declares libs:updater (its update
+notifier). Trigger and schedule are read from the workflow or DAG file.
+
+  python3 data/gen_deploy_engines.py --repo cloudy-u-android=<dir> --repo cloudy-t-infra=<dir> --repo cloudy-u-containers=<dir> ...
+"""
+import argparse, glob, json, os, re
+
+import yaml
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+APPS = os.path.join(HERE, "..", "..")
+WEB_REPOS = ("cloudy-u-android", "cloudy-u-desktop", "cloudy-h-webapps-mob", "cloudy-h-webapps-desk")
+BOT = re.compile(r"reconcile|render|regen|configs-sync|bump-pages")
+DAGU = re.compile(r"idle|deploy|sync|notif")
+
+
+def load(p):
+    with open(p, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def triggers(path):
+    """(trigger words, cron list) of one workflow file; ("", []) when it cannot be read."""
+    if not os.path.exists(path):
+        return "", []
+    with open(path, encoding="utf-8") as f:
+        doc = yaml.safe_load(f)
+    on = doc.get("on", doc.get(True)) or {}
+    if isinstance(on, str):
+        on = {on: None}
+    if isinstance(on, list):
+        on = {k: None for k in on}
+    words = {"push": "push", "schedule": "schedule", "workflow_dispatch": "manual", "workflow_run": "after a run", "repository_dispatch": "dispatch"}
+    crons = [s["cron"] for s in (on.get("schedule") or []) if isinstance(s, dict) and "cron" in s]
+    return " \u00b7 ".join(words.get(k, k) for k in on), crons
+
+
+def engine_type(name, category):
+    if re.search(r"notif|updater", name):
+        return "alerts"
+    if re.search(r"reconcile|configs-sync|waker|idle", name):
+        return "applies"
+    return "deploys"
+
+
+def workflow_engines(taxonomy, checkouts):
+    out = []
+    for repo, files in sorted(taxonomy["workflows"].items()):
+        for file, category in sorted(files.items()):
+            stage = category.split("/", 1)[1]
+            ship = category in ("PIPELINE/Ship", "PIPELINE/Deploy", "PIPELINE/Build")
+            if not ship and not (category.split("/")[0] in ("PIPELINE", "DATA") and BOT.search(file)):
+                continue
+            words, crons = triggers(os.path.join(checkouts.get(repo, "/nonexistent"), ".github", "workflows", file))
+            build = stage == "Build" or (stage == "Ship" and repo in WEB_REPOS)
+            group = ("Reconcile" if "reconcile" in file else "Render and regen bots" if BOT.search(file)
+                     else "Build workflows \u00b7 " + repo if stage == "Build" else "Ship workflows \u00b7 " + repo)
+            out.append({"name": file[:-4], "repo": repo, "file": file, "group": group, "type": engine_type(file, category),
+                        "kind": "web" if repo in WEB_REPOS else "vm", "build": build, "deploy": stage != "Build",
+                        "trigger": words, "cron": crons, "hosts": "Releases \u00b7 GitHub Pages" if repo in WEB_REPOS else "VMs",
+                        "changes": category, "source": "%s/.github/workflows/%s" % (repo, file)})
+    return out
+
+
+def dagu_engines(taxonomy, checkouts):
+    out = []
+    root = checkouts.get("cloudy-u-containers", "/nonexistent")
+    for file, meta in sorted(taxonomy.get("dagu", {}).items()):
+        if not DAGU.search(file):
+            continue
+        path = os.path.join(root, "infra-obs_dagu", "src", "dags", file)
+        dag = {}
+        if os.path.exists(path):
+            with open(path, encoding="utf-8") as f:
+                dag = yaml.safe_load(f) or {}
+        sched = dag.get("schedule")
+        crons = [s for s in (sched if isinstance(sched, list) else [sched]) if isinstance(s, str)]
+        name = file[:-5]
+        kind = engine_type(name, "")
+        group = "Update notifiers" if kind == "alerts" else "Waker and stopper" if "idle" in name else "Dagu jobs"
+        out.append({"name": name, "repo": "cloudy-u-containers", "file": "dagu:" + name, "group": group, "type": kind, "kind": "vm",
+                    "build": False, "deploy": True, "trigger": "schedule" if crons else "manual", "cron": crons, "hosts": "VMs",
+                    "changes": str(dag.get("description", "")).split("\n")[0][:120], "source": "cloudy-u-containers/infra-obs_dagu/src/dags/" + file})
+    return out
+
+
+def container_engines(containers):
+    return [{"name": c["name"], "repo": "cloudy-u-containers", "file": "container:" + c["name"],
+             "group": "Waker and stopper" if "waker" in c["name"] else "Reconcile", "type": "applies", "kind": "vm", "build": False, "deploy": True,
+             "trigger": "request" if "waker" in c["name"] else "declaration change", "cron": [], "hosts": c.get("host", ""),
+             "changes": c.get("description", "")[:120], "source": "cloudy-u-containers/" + c.get("dir", "")}
+            for c in containers if re.search(r"waker|configs-sync", c["name"])]
+
+
+def notifier_engines(apps):
+    return [{"name": (b.get("name") or folder) + " update notice", "repo": "cloudy-u-android", "file": "app:" + folder, "group": "Update notifiers",
+             "type": "alerts", "kind": "web", "build": False, "deploy": False, "trigger": "new release", "cron": [], "hosts": "phones",
+             "changes": "nothing: offers the update", "source": "cloudy-u-android/%s/build.json" % folder}
+            for folder, b in sorted(apps.items()) if '"libs:updater"' in json.dumps(b)]
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--repo", action="append", default=[], help="name=checkout")
+    ap.add_argument("--out", default=os.path.join(HERE, "deploy_engines.json"))
+    a = ap.parse_args()
+    checkouts = dict(r.split("=", 1) for r in a.repo)
+    tax = load(os.path.join(HERE, "ci_taxonomy.json"))
+    apps = {os.path.basename(os.path.dirname(f)): load(f) for f in glob.glob(os.path.join(APPS, "a*_*", "build.json"))}
+    containers = load(os.path.join(HERE, "containers_declared.json"))["containers"]
+    doc = {"_warning": "DO NOT EDIT - generated by data/gen_deploy_engines.py",
+           "engines": workflow_engines(tax, checkouts) + dagu_engines(tax, checkouts) + container_engines(containers) + notifier_engines(apps)}
+    with open(a.out, "w", encoding="utf-8") as f:
+        json.dump(doc, f, indent=1, ensure_ascii=False)
+        f.write("\n")
+    print("engines: %d" % len(doc["engines"]))
+
+
+if __name__ == "__main__":
+    main()
