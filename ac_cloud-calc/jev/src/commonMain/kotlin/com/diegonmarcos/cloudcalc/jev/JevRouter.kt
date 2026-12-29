@@ -49,9 +49,9 @@ object JevRouter {
         fun toJson(): JSONObject = JSONObject()
             .put("request", request).put("kind", kind.name.lowercase())
             .put("tool", tool?.id ?: JSONObject.NULL)
-            .put("options", Decisions.optionsJson(options).org())
+            .put("options", Decisions.optionsJson(options))
             .put("candidates", JSONArray(candidates.map { it.id }))
-            .put("extras", JSONObject().apply { extras.forEach { (k, v) -> put(k, Decisions.optionsJson(v).org()) } })
+            .put("extras", JSONObject().apply { extras.forEach { (k, v) -> put(k, Decisions.optionsJson(v)) } })
             .put("reason", reason)
             .put("decision", decision.toJson().org())
     }

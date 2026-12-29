@@ -2,14 +2,12 @@ package com.diegonmarcos.superapp.decisions
 
 import com.sun.net.httpserver.HttpServer
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.double
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
@@ -92,10 +90,7 @@ class DecisionsTest {
         // #2463 field parity with the org.json record: every key, in the same order, and the request is what was sent
         assertEquals(listOf("model", "ok", "status", "latency_ms", "id", "cost", "input_tokens", "error", "request", "answers"), j.keys.toList())
         assertEquals(sent, j.sub("request"))
-        assertEquals(sent, parsed(d.shownRequest(url).substringAfter("\n\n")))
         assertFalse(j.toString().contains("abc-123456789"))
-        assertTrue(d.shownRequest(url).contains("Bearer ${Decision.REDACTED}"))
-        assertFalse(d.shownRequest(url).contains("abc-123456789"))
     }
 
     @Test fun `no usage means no cost, and a non-number cost is ignored`() {
@@ -168,20 +163,12 @@ class DecisionsTest {
         assertNull(Decisions.pick(JsonObject(a + ("probabilities" to obj("y" to 1.0))), setOf("x", "y")))
     }
 
-    @Test fun `mask, cost estimate, api error and the options record`() {
+    @Test fun `mask and api error`() {
         assertEquals("—", Decisions.mask(null))
         assertEquals("—", Decisions.mask(" "))
         assertEquals("…••••", Decisions.mask("12345678"))
         assertEquals("sk-or-…6789", Decisions.mask(key("v1-0123456789")))
-        assertNull(Decisions.estimateCost(none, null))
-        assertEquals(1.0, Decisions.estimateCost(none, 1.0)!!, 0.0) // "{}" = 2 chars = 1 token
-        assertEquals(3.0, Decisions.estimateCost(obj("ab" to "c"), 1.0)!!, 0.0) // {"ab":"c"} = 10 chars = 3 tokens
         assertEquals("nope", Decisions.apiError("""{"error":{"message":"nope"}}"""))
         assertEquals("x".repeat(200), Decisions.apiError("x".repeat(500)))
-        val rec: JsonArray = Decisions.optionsJson(listOf(Option("a", "A", 0.5)))
-        assertEquals(1, rec.size)
-        assertEquals("A", rec[0].jsonObject.str("label"))
-        assertEquals(0.5, rec[0].jsonObject.getValue("p").jsonPrimitive.double, 0.0)
-        assertEquals("[]", Decisions.optionsJson(emptyList()).toString())
     }
 }

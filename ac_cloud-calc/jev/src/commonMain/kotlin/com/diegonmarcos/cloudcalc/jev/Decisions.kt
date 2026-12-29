@@ -3,8 +3,9 @@ package com.diegonmarcos.cloudcalc.jev
 import com.diegonmarcos.superapp.decisions.Decision
 import com.diegonmarcos.superapp.decisions.Decisions
 import com.diegonmarcos.superapp.decisions.Http
+import com.diegonmarcos.superapp.decisions.Option
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -33,4 +34,17 @@ fun JSONObject.kx(): JsonObject = Json.parseToJsonElement(toString()).jsonObject
 
 fun JsonObject.org(): JSONObject = JSONObject(toString())
 
-fun JsonArray.org(): JSONArray = JSONArray(toString())
+@OptIn(ExperimentalSerializationApi::class)
+private val PRETTY = Json { prettyPrint = true; prettyPrintIndent = "  " }
+
+/** The request as sent, for display: method, URL, the header with the token masked, the body. */
+fun Decision.shownRequest(endpoint: String): String =
+    "POST $endpoint\nAuthorization: Bearer ${Decision.REDACTED}\nContent-Type: application/json\n\n" + PRETTY.encodeToString(JsonObject.serializer(), request)
+
+/** USD per token × an estimate of the prompt's tokens (4 characters each, the usual rule of thumb). */
+fun Decisions.estimateCost(request: JsonObject, pricePerToken: Double?): Double? =
+    pricePerToken?.let { ((request.toString().length + 3) / 4) * it }
+
+/** A Decisions request's `questions` map serialised for history, from its options. */
+fun Decisions.optionsJson(opts: List<Option>): JSONArray =
+    JSONArray().apply { opts.forEach { put(JSONObject().put("key", it.key).put("label", it.label).put("p", it.p)) } }

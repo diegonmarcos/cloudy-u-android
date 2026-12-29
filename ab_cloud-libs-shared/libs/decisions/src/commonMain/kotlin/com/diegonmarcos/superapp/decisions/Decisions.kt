@@ -1,13 +1,10 @@
 package com.diegonmarcos.superapp.decisions
 
-import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.put
@@ -63,10 +60,6 @@ data class Decision(
 ) {
     val ok: Boolean get() = answers != null
 
-    /** The request as sent, for display: method, URL, the header with the token masked, the body. */
-    fun shownRequest(endpoint: String): String =
-        "POST $endpoint\nAuthorization: Bearer $REDACTED\nContent-Type: application/json\n\n" + PRETTY.encodeToString(JsonObject.serializer(), request)
-
     /** Every option of answer [q] with its probability (noul: yes/no; score: its levels). */
     fun options(q: String): List<Option> = Decisions.options(answers?.get(q) as? JsonObject)
 
@@ -78,9 +71,6 @@ data class Decision(
 
     companion object {
         const val REDACTED = "[REDACTED]"
-
-        @OptIn(ExperimentalSerializationApi::class)
-        private val PRETTY = Json { prettyPrint = true; prettyPrintIndent = "  " }
     }
 }
 
@@ -163,18 +153,10 @@ object Decisions {
         return opts.firstOrNull { it.key == choice }
     }
 
-    /** USD per token × an estimate of the prompt's tokens (4 characters each, the usual rule of thumb). */
-    fun estimateCost(request: JsonObject, pricePerToken: Double?): Double? =
-        pricePerToken?.let { ((request.toString().length + 3) / 4) * it }
-
     /** `sk-or-…abcd`: enough to tell two keys apart, never enough to use one. */
     fun mask(token: String?): String = when {
         token.isNullOrBlank() -> "—"
         token.length <= 8 -> "…" + "•".repeat(4)
         else -> token.take(6) + "…" + token.takeLast(4)
     }
-
-    /** A Decisions request's `questions` map serialised for history, from its options. */
-    fun optionsJson(opts: List<Option>): JsonArray =
-        buildJsonArray { opts.forEach { o -> add(buildJsonObject { put("key", o.key); put("label", o.label); put("p", o.p) }) } }
 }
