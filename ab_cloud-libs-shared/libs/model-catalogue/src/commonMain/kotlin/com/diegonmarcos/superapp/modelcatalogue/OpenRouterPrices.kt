@@ -2,8 +2,9 @@ package com.diegonmarcos.superapp.modelcatalogue
 
 import com.diegonmarcos.superapp.modelcatalogue.ModelCatalogue.Price
 import com.diegonmarcos.superapp.modelcatalogue.ModelCatalogue.PriceUnit
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * OpenRouter's public catalogues, read: /models and /embeddings/models publish DOLLARS PER TOKEN as
@@ -18,6 +19,7 @@ object OpenRouterPrices {
         val v = when (perToken) {
             is Number -> perToken.toDouble()
             is String -> perToken.trim().toDoubleOrNull()
+            is JsonPrimitive -> perToken.content.trim().toDoubleOrNull()
             else -> null
         } ?: return null
         if (v < 0 || v.isNaN() || v.isInfinite()) return null
@@ -26,8 +28,8 @@ object OpenRouterPrices {
 
     /** /models or /embeddings/models: every listed id with its list price per 1M tokens (floor = list until an endpoints read says otherwise). */
     fun list(json: String): Map<String, Price> = data(json).associate { m ->
-        val p = m.optJSONObject("pricing")
-        m.getString("id") to Price(PriceUnit.TOKENS, perMillion(p?.opt("prompt")), perMillion(p?.opt("completion")))
+        val p = m.optObject("pricing")
+        m.getString("id") to Price(PriceUnit.TOKENS, perMillion(p?.get("prompt")), perMillion(p?.get("completion")))
     }
 
     /**
@@ -35,10 +37,8 @@ object OpenRouterPrices {
      * which it lists next to its copy of the public chat list). Entries without an id are dropped too; the rest is unchanged.
      */
     fun withoutLocal(json: String, prefix: String): String {
-        val o = JSONObject(json)
-        val kept = JSONArray()
-        data(json).filter { it.optString("id").let { id -> id.isNotBlank() && !id.startsWith(prefix) } }.forEach { kept.put(it) }
-        return o.put("data", kept).toString()
+        val kept = data(json).filter { it.optString("id").let { id -> id.isNotBlank() && !id.startsWith(prefix) } }
+        return JsonObject(jsonObjectOf(json) + ("data" to JsonArray(kept))).toString()
     }
 
     /** The ids a catalogue lists (any of the four). */
@@ -46,9 +46,9 @@ object OpenRouterPrices {
 
     /** /models/{id}/endpoints: the cheapest input and output any provider charges, per 1M tokens. */
     fun floor(json: String): Pair<Double?, Double?> {
-        val eps = JSONObject(json).optJSONObject("data")?.optJSONArray("endpoints") ?: return null to null
-        val pricing = objects(eps).mapNotNull { it.optJSONObject("pricing") }
-        return pricing.mapNotNull { perMillion(it.opt("prompt")) }.minOrNull() to pricing.mapNotNull { perMillion(it.opt("completion")) }.minOrNull()
+        val eps = jsonObjectOf(json).optObject("data")?.optArray("endpoints") ?: return null to null
+        val pricing = objects(eps).mapNotNull { it.optObject("pricing") }
+        return pricing.mapNotNull { perMillion(it["prompt"]) }.minOrNull() to pricing.mapNotNull { perMillion(it["completion"]) }.minOrNull()
     }
 
     /** A list price with its floor: a floor above the list price (or none) is the list price. */
@@ -68,13 +68,13 @@ object OpenRouterPrices {
      * cheapest variant, floor = the cheapest across providers.
      */
     fun image(json: String): Price? {
-        val eps = JSONObject(json).optJSONArray("endpoints") ?: return null
-        val bills = objects(eps).map { e -> e.optJSONArray("pricing")?.let(::objects).orEmpty() }
+        val eps = jsonObjectOf(json).optArray("endpoints") ?: return null
+        val bills = objects(eps).map { e -> e.optArray("pricing")?.let(::objects).orEmpty() }
         val unitName = bills.flatten().firstOrNull { it.optString("billable") == OUT_IMAGE }?.optString("unit") ?: return null
         val unit = imageUnit(unitName) ?: return null
-        fun cost(o: JSONObject): Double? = o.optDouble("cost_usd").takeIf { !it.isNaN() && it >= 0 }
+        fun cost(o: JsonObject): Double? = o.optString("cost_usd").toDoubleOrNull()?.takeIf { !it.isNaN() && it >= 0 }
             ?.let { if (unit == PriceUnit.TOKENS) halfUp(it * MILLION * MILLION) / MILLION else it }
-        fun pick(list: List<JSONObject>, billable: String) = list.filter { it.optString("billable") == billable && it.optString("unit") == unitName }.mapNotNull(::cost).minOrNull()
+        fun pick(list: List<JsonObject>, billable: String) = list.filter { it.optString("billable") == billable && it.optString("unit") == unitName }.mapNotNull(::cost).minOrNull()
         val first = bills.first { b -> b.any { it.optString("billable") == OUT_IMAGE } }
         return Price(
             unit, pick(first, IN_IMAGE), pick(first, OUT_IMAGE),
@@ -94,17 +94,17 @@ object OpenRouterPrices {
      * `…duration_seconds…` in dollars. The cheapest second (lowest resolution) is the price.
      */
     fun videos(json: String): Map<String, Price> = data(json).mapNotNull { m ->
-        val skus = m.optJSONObject("pricing_skus") ?: return@mapNotNull null
-        val perSecond = skus.keys().asSequence().filter { "second" in it }.mapNotNull { k ->
+        val skus = m.optObject("pricing_skus") ?: return@mapNotNull null
+        val perSecond = skus.keys.asSequence().filter { "second" in it }.mapNotNull { k ->
             skus.optString(k).toDoubleOrNull()?.takeIf { it >= 0 }?.let { if (k.startsWith("cents_")) it / CENTS else it }
         }.toList()
         val low = perSecond.minOrNull() ?: return@mapNotNull null
         m.getString("id") to Price(PriceUnit.SECOND, null, low)
     }.toMap()
 
-    private fun data(json: String): List<JSONObject> = JSONObject(json).optJSONArray("data")?.let(::objects).orEmpty()
+    private fun data(json: String): List<JsonObject> = jsonObjectOf(json).optArray("data")?.let(::objects).orEmpty()
 
-    private fun objects(a: JSONArray): List<JSONObject> = (0 until a.length()).mapNotNull { a.optJSONObject(it) }
+    private fun objects(a: JsonArray): List<JsonObject> = a.mapNotNull { it as? JsonObject }
 
     /** java.lang.Math.round (half up), which kotlin.math.round (half even) is not. */
     private fun halfUp(v: Double): Long = kotlin.math.floor(v + 0.5).toLong()

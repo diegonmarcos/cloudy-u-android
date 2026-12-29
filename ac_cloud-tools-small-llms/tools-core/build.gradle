@@ -40,6 +40,7 @@ dependencies {
     // Android's own org.json at runtime; the real library for the JVM suite and PIT.
     compileOnly 'org.json:json:20240303'
     testImplementation 'org.json:json:20240303'
+    testImplementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'   // #2463 the model catalogue compiled into the tests above
     testImplementation 'junit:junit:4.13.2'
 }
 

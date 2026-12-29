@@ -1,6 +1,6 @@
 package com.diegonmarcos.superapp.modelcatalogue
 
-import org.json.JSONObject
+import kotlinx.serialization.json.jsonObject
 
 /**
  * The fleet gateway's agents as the shared descriptor (assets/agents/agents.json) declares them: the
@@ -26,22 +26,20 @@ object AgentCatalogue {
     }
 
     fun parse(text: String): Catalogue {
-        val root = JSONObject(text)
-        val g = root.getJSONObject("gateway")
+        val root = jsonObjectOf(text)
+        val g = root.getObject("gateway")
         val gw = Gateway(g.getString("service"), g.getString("chat_path"), g.optString("health_path", "/health"),
             g.optString("mode_header", "X-Agent-Mode"), g.optBoolean("mesh_only", true))
-        val arr = root.getJSONArray("agents")
-        val agents = (0 until arr.length()).map { i ->
-            val a = arr.getJSONObject(i)
-            val m = a.getJSONObject("model")
-            val c = a.getJSONObject("capabilities")
-            val prov = m.optJSONArray("providers")
+        val agents = root.getArray("agents").map { it.jsonObject }.map { a ->
+            val m = a.getObject("model")
+            val c = a.getObject("capabilities")
+            val prov = m.optArray("providers")
             Agent(
                 id = a.getString("id"), label = a.getString("label"), mode = a.getString("mode"),
                 fleet = if (a.isNull("fleet")) null else a.optString("fleet").ifBlank { null },
                 backend = a.optString("backend"),
                 modelKind = m.getString("kind"),
-                providers = prov?.let { p -> (0 until p.length()).map { p.getString(it) } }.orEmpty(),
+                providers = prov?.map { it.asText() }.orEmpty(),
                 prefix = m.optString("prefix").ifBlank { null },
                 defaultModel = m.optString("default").ifBlank { null },
                 caps = Capabilities(c.optBoolean("tools"), c.optBoolean("mcp"), c.optBoolean("images"), c.optBoolean("reasoning"), c.optBoolean("web")),

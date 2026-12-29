@@ -1,7 +1,8 @@
 package com.diegonmarcos.superapp.modelcatalogue
 
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
 
 /**
  * The fleet's model catalogue (libs:model-catalogue, shared by Cloud Search's Chat › Search and Cloud
@@ -85,8 +86,8 @@ object ModelCatalogue {
 
     /** [json] is assets/[ASSET]. Throws on a selection that would draw a wrong table. */
     fun parse(json: String): Catalogue {
-        val o = JSONObject(json)
-        val u = o.getJSONObject("urls")
+        val o = jsonObjectOf(json)
+        val u = o.getObject("urls")
         val urls = Urls(
             u.getString("chat"), u.getString("embeddings"), u.getString("images"), u.getString("videos"),
             u.getString("model_endpoints"), u.getString("image_endpoints"),
@@ -99,8 +100,8 @@ object ModelCatalogue {
         require(refresh >= 1) { "refresh_hours $refresh: at most hourly" }
         val asOf = o.getString("pricing_as_of")
         require(DATE.matches(asOf)) { "pricing_as_of $asOf is not YYYY-MM-DD" }
-        val groups = objects(o.getJSONArray("groups")).map { g ->
-            Group(g.getString("id"), g.getString("label"), objects(g.getJSONArray("sections")).map(::section))
+        val groups = objects(o.getArray("groups")).map { g ->
+            Group(g.getString("id"), g.getString("label"), objects(g.getArray("sections")).map(::section))
         }
         require(groups.isNotEmpty()) { "no groups" }
         val ids = groups.flatMap { g -> g.sections.map { it.id } }
@@ -108,11 +109,11 @@ object ModelCatalogue {
         return Catalogue(o.getInt("version"), asOf, refresh, urls, groups)
     }
 
-    private fun section(s: JSONObject): Section {
+    private fun section(s: JsonObject): Section {
         val id = s.getString("id")
         val kind = enumOf<Kind>(s.getString("kind"), id)
         val source = enumOf<Source>(s.getString("catalog"), id)
-        val rows = objects(s.getJSONArray("rows")).map { row(it, id) }
+        val rows = objects(s.getArray("rows")).map { row(it, id) }
         // Anthropic is the benchmark and may bring several; every other provider brings its one best model.
         val providers = rows.filterNot { it.anthropic }.map { it.provider.lowercase() }
         require(providers.size == providers.toSet().size) { "$id: one row per provider, but ${providers.groupBy { it }.filter { it.value.size > 1 }.keys} repeat" }
@@ -124,7 +125,7 @@ object ModelCatalogue {
         return Section(id, s.getString("label"), kind, source, enumOf(s.getString("rank_by"), id), s.optString("note"), rows)
     }
 
-    private fun row(r: JSONObject, section: String): Row {
+    private fun row(r: JsonObject, section: String): Row {
         val id = r.getString("id").trim()
         require(id.isNotEmpty() && '/' in id) { "$section: model id '$id' is not provider/model" }
         val provider = r.getString("provider").trim()
@@ -133,11 +134,11 @@ object ModelCatalogue {
         return Row(
             provider, id, r.getString("name"), r.getString("params"), r.getBoolean("params_est"),
             r.getString("license"), r.getBoolean("license_est"), r.optString("note").ifBlank { null },
-            r.optJSONObject("snapshot")?.let(::snapshot),
+            r.optObject("snapshot")?.let(::snapshot),
         )
     }
 
-    private fun snapshot(o: JSONObject): Price = Price(
+    private fun snapshot(o: JsonObject): Price = Price(
         enumOf(o.getString("unit"), "snapshot"), o.num("in"), o.num("out"), o.num("floor_in"), o.num("floor_out"),
     )
 
@@ -209,7 +210,5 @@ object ModelCatalogue {
     private inline fun <reified E : Enum<E>> enumOf(s: String, where: String): E =
         enumValues<E>().firstOrNull { it.name.equals(s, ignoreCase = true) } ?: throw IllegalArgumentException("$where: unknown ${E::class.simpleName} '$s'")
 
-    private fun objects(a: JSONArray): List<JSONObject> = (0 until a.length()).map { a.getJSONObject(it) }
-
-    private fun JSONObject.num(k: String): Double? = if (has(k) && !isNull(k)) getDouble(k) else null
+    private fun objects(a: JsonArray): List<JsonObject> = a.map { it.jsonObject }
 }
