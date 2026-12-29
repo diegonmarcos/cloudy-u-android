@@ -526,8 +526,8 @@ class BottomNavIslandTest {
 
     @Test
     fun `the nav is a Compose port and not a wrapped View`() {
-        // #876: the drawing code lives in src/commonMain/kotlin (shared with the wasm page), the View hosts in src/main.
-        val files = listOf("src/main/kotlin", "src/commonMain/kotlin").flatMap { dir -> File(dir).walk().filter { it.isFile && it.extension == "kt" }.toList() }
+        // #876: the drawing code lives in src/commonMain/kotlin (shared with the wasm page), the View hosts in src/androidMain.
+        val files = listOf("src/androidMain/kotlin", "src/commonMain/kotlin").flatMap { dir -> File(dir).walk().filter { it.isFile && it.extension == "kt" }.toList() }
         val src = files.joinToString("\n") { it.readText() }
         assertTrue("sources not found from ${File(".").absolutePath}", src.contains("fun BottomNavIsland("))
         val wrap = Regex("""AndroidView\s*\(|import androidx\.compose\.ui\.viewinterop|import android\.view\.|import android\.widget\.(?!Toast\b)""")
@@ -544,7 +544,7 @@ class BottomNavIslandTest {
         }
         assertEquals("a declared View-interop file is gone; drop it from INTEROP",
             INTEROP, files.map { it.name }.filter { it in INTEROP }.toSet())
-        assertTrue("the nav ships a drawable again", File("src/main/res/drawable").list().isNullOrEmpty())
+        assertTrue("the nav ships a drawable again", File("src/androidMain/res/drawable").list().isNullOrEmpty())
     }
 
     private companion object {
