@@ -21,7 +21,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: deploys-data-regen
+  group: deploys-data-regen-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
