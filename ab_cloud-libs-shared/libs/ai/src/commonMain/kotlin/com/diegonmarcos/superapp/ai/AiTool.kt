@@ -1,6 +1,6 @@
 package com.diegonmarcos.superapp.ai
 
-import org.json.JSONObject
+import kotlinx.serialization.json.JsonObject
 
 /**
  * The tool-plugin interface: an app hands [AiStandardHost] tools and the model may call them. This lib
@@ -17,7 +17,7 @@ interface AiTool {
     /** True for anything that changes state: it needs the user's consent each time. */
     val mutating: Boolean get() = false
     /** The exact action in words, for the consent card ("Click the Buy button on example.com"). */
-    fun sentence(args: JSONObject): String = name
+    fun sentence(args: JsonObject): String = name
     /** Runs the tool; the result goes back to the model as text. Blocking. */
-    fun run(args: JSONObject): String
+    fun run(args: JsonObject): String
 }

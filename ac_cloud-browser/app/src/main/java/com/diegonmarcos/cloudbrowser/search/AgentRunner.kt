@@ -3,11 +3,13 @@ package com.diegonmarcos.cloudbrowser.search
 import android.content.Context
 import com.diegonmarcos.superapp.ai.AiRequest
 import com.diegonmarcos.superapp.ai.AiTool
+import com.diegonmarcos.superapp.ai.toAiJson
 import com.diegonmarcos.superapp.browser.AgentLoop
 import com.diegonmarcos.superapp.browser.BrowserAddon
 import com.diegonmarcos.superapp.browser.BrowserAgentHost
 import com.diegonmarcos.superapp.browser.BrowserBus
 import com.diegonmarcos.superapp.browser.PageSummary
+import kotlinx.serialization.json.JsonObject
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -30,7 +32,7 @@ class AgentRunner(private val app: Context, private val search: SearchAddon, add
             override val name = t.id
             override val description = t.description
             override val schema = t.schema().toString()
-            override fun run(args: JSONObject): String = "executed by the agent loop"
+            override fun run(args: JsonObject): String = "executed by the agent loop"
         }
     }
     private val backend = search.backend(SearchAddon.relay(app))
@@ -93,7 +95,7 @@ class AgentRunner(private val app: Context, private val search: SearchAddon, add
     }
 
     private fun callModel(messages: JSONArray): AgentLoop.ModelTurn {
-        val r = backend.chat(AiRequest(model, emptyList(), tools = specs, wire = messages, stream = false)) {}
+        val r = backend.chat(AiRequest(model, emptyList(), tools = specs, wire = messages.toAiJson(), stream = false)) {}
         if (r.error != null) return AgentLoop.ModelTurn(null, emptyList(), r.error)
         return AgentLoop.ModelTurn(r.text, r.toolCalls.map { AgentLoop.Call(it.id, it.name, AgentLoop.args(it.arguments)) })
     }

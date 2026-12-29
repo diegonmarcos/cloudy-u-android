@@ -1,7 +1,5 @@
 package com.diegonmarcos.superapp.ai
 
-import org.json.JSONObject
-
 /**
  * #2217 A5 the C3 ML Routing gateway as a chat backend: OpenRouter's OpenAI-compatible chat, but sent to the fleet's
  * gateway on the mesh, which holds the key, the budgets, the redaction and the ledger. NO key on this side: the request
@@ -69,6 +67,6 @@ class AiC3mlBackend(
         val FALL_THROUGH = setOf("switched_off", "over_budget", "lane_busy", "no_key", "auth_unavailable", "no_kek")
 
         /** The gateway's error type ({"error":{"type":...}}), or null. */
-        fun errorType(body: String): String? = runCatching { JSONObject(body).optJSONObject("error")?.optString("type")?.ifEmpty { null } }.getOrNull()
+        fun errorType(body: String): String? = runCatching { aiObject(body).optObject("error")?.optString("type")?.ifEmpty { null } }.getOrNull()
     }
 }

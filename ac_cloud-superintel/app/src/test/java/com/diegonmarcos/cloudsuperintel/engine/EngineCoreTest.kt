@@ -41,7 +41,7 @@ class EngineCoreTest {
         assertEquals("m/x", ai.model)
         assertEquals("high", ai.effort)
         assertEquals(mapOf("x-opt" to "1"), ai.headers)
-        assertEquals(1, ai.wire?.length())
+        assertEquals(1, ai.wire?.size)
         assertEquals("m/x", ai.agent?.modelFor?.invoke("m/x"))
     }
 

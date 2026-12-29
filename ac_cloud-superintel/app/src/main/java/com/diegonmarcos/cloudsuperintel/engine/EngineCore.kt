@@ -5,6 +5,7 @@ import com.diegonmarcos.superapp.ai.AiAgent
 import com.diegonmarcos.superapp.ai.AiBackend
 import com.diegonmarcos.superapp.ai.AiModel
 import com.diegonmarcos.superapp.ai.AiRequest
+import com.diegonmarcos.superapp.ai.toAiJson
 import com.diegonmarcos.superapp.aiengine.AiEngine
 import com.diegonmarcos.superapp.modelcatalogue.AgentCatalogue
 import org.json.JSONArray
@@ -56,7 +57,7 @@ object EngineRequest {
     fun toAi(p: Parsed, claudeMode: String = EngineProviders.CLAUDE_MODE_DEFAULT): AiRequest {
         val mode = if (p.provider == EngineProviders.CLAUDE_CLI) claudeMode else p.mode
         val agent = if (p.provider == EngineProviders.OPENROUTER || p.provider == EngineProviders.C3ML || mode.isEmpty()) null else AiAgent(mode, mode, "", mode) { it }
-        return AiRequest(p.model, emptyList(), agent = agent, wire = p.wire, stream = true, effort = p.effort, headers = p.headers)
+        return AiRequest(p.model, emptyList(), agent = agent, wire = p.wire.toAiJson(), stream = true, effort = p.effort, headers = p.headers)
     }
 }
 

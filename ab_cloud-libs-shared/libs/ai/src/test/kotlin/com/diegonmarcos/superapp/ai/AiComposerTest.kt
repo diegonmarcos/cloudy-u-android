@@ -259,7 +259,7 @@ class AiComposerTest {
         host.pickMcps(setOf("fleet"))
         val out = host.send(host.newSession("m", 1), "hello", "m", false, 2, AiSink.None)
         assertEquals(null, out.error)
-        val system = seen!!.wire!!.getJSONObject(0)
+        val system = seen!!.wire!!.toOrgJson().getJSONObject(0)
         assertEquals("system", system.getString("role"))
         val text = system.getString("content")
         assertTrue(text.startsWith("You are a persona."))
