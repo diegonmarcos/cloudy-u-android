@@ -15,6 +15,9 @@ class KmpAppPlugin implements Plugin<Project> {
             throw new GradleException('fleet.kmp.app goes after com.android.application in the plugins block')
         def kotlin = Kmp.apply(project)
         Kmp.jvm17(kotlin.androidTarget())
+        // Kotlin's source set layout moves the main manifest to src/androidMain; a module that keeps AGP's src/main keeps its manifest there.
+        if (!project.file('src/androidMain/AndroidManifest.xml').exists())
+            project.extensions.getByName('android').sourceSets.main.manifest.srcFile('src/main/AndroidManifest.xml')
 
         // The Compose Multiplatform pin (1.11 raised Jetpack Compose and failed the shared-lib lint).
         project.pluginManager.withPlugin('org.jetbrains.kotlin.plugin.compose') {
