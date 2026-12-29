@@ -57,12 +57,12 @@
       "workflow": "ship-c3-watchdog.yml"
     },
     "ac_c3-watchtower": {
-      "first_test": "Has 1 shell tester (test/test-watchtower-identity.sh): it reads the package id out of this app's own build.json, app/build.gradle, AndroidManifest.xml and MainActivity.kt and asserts all four agree \u2014 a typo in any one of them compiles, ships, installs, and leaves the SuperApp's C3 tab opening nothing. It also pins the two ABI variants to distinct asset names, asserts the repo list is read from build.json rather than hardcoded in Kotlin, and forbids /pub/analytics (ingest-only: it would render an empty screen that looks like a network fault). NOT COVERED: nothing executes the app \u2014 there is no JVM unit test and no instrumentation, so the arithmetic in Stats (the finished-vs-total denominator) is asserted only as source text, never run. The cheapest next test is a JVM unit test over that reduction with a canned workflow_runs payload; it needs no device and no network, and tests.unit.task is currently undeclared.",
+      "first_test": "Has 1 shell tester (test/test-watchtower-identity.sh): it reads the package id out of this app's own build.json, app/build.gradle, AndroidManifest.xml and MainActivity.kt and asserts all four agree \u2014 a typo in any one of them compiles, ships, installs, and leaves the SuperApp's C3 tab opening nothing. It also pins the two ABI variants to distinct asset names, asserts the repo list is read from build.json rather than hardcoded in Kotlin, and forbids /pub/analytics (ingest-only: it would render an empty screen that looks like a network fault). #2463 app/src/test/WatchtowerParityTest (build.json::tests.unit) runs the reduction and the rendered blocks over a canned workflow_runs payload against res/values, and holds AppConfig.ANALYTICS_JSON equal to build.json::analytics. NOT COVERED: nothing draws the composable or reaches GitHub (no instrumentation).",
       "shell_testers": 3,
       "ship_has_published_nothing_guard": true,
       "ship_runs_testers": true,
-      "unit_task_declared": false,
-      "unit_test_sources": 0,
+      "unit_task_declared": true,
+      "unit_test_sources": 1,
       "workflow": "ship-c3-watchtower.yml"
     },
     "ac_cloud-browser": {
