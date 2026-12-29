@@ -94,13 +94,14 @@ class SearchAddon(val cfg: SearchConfig, val ai: AiConfig = fromBuild()) {
         const val AGENT_USE = "browser_web_agent"
 
         /** Tests replace the engine call. */
-        @Volatile var relayer: (Context, String) -> AiRelayed = { ctx, body -> send(ctx, USE, body) }
-
-        private fun send(ctx: Context, use: String, body: String): AiRelayed =
-            DecisionsLink.relay(ctx, use, ENDPOINT, body).let { r -> if (r.ok) AiRelayed(r.code, r.body) else AiRelayed(0, "", r.why) }
+        @Volatile var relayer: (Context, String) -> AiRelayed = { ctx, body ->
+            DecisionsLink.relay(ctx, USE, ENDPOINT, body).let { r -> if (r.ok) AiRelayed(r.code, r.body) else AiRelayed(0, "", r.why) }
+        }
 
         /** The WebView agents' relay: the same engine and endpoint under [AGENT_USE]. */
-        fun agentRelay(ctx: Context): AiRelay = AiRelay { body -> send(ctx.applicationContext, AGENT_USE, body) }
+        fun agentRelay(ctx: Context): AiRelay = AiRelay { body ->
+            DecisionsLink.relay(ctx.applicationContext, AGENT_USE, ENDPOINT, body).let { r -> if (r.ok) AiRelayed(r.code, r.body) else AiRelayed(0, "", r.why) }
+        }
 
         /** The relay every chat of this add-on goes through: the engine adds the key, this app never sees it. */
         fun relay(ctx: Context): AiRelay = AiRelay { body -> relayer(ctx.applicationContext, body) }
