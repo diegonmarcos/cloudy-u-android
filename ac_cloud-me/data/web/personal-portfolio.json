@@ -26,13 +26,6 @@
       "target": "page:pers/social"
     },
     {
-      "id": "health",
-      "group": "profiles",
-      "label": "Health",
-      "visibility": "device",
-      "target": "page:pers/health"
-    },
-    {
       "id": "astro",
       "group": "profiles",
       "label": "Astro",
@@ -45,6 +38,13 @@
       "label": "Prakriti",
       "visibility": "external",
       "target": "page:pers/prakriti"
+    },
+    {
+      "id": "heritage",
+      "group": "profiles",
+      "label": "Heritage",
+      "visibility": "device",
+      "target": "page:pers/heritage"
     },
     {
       "id": "dd",
@@ -101,6 +101,34 @@
       "label": "By 50",
       "visibility": "device",
       "target": "page:pers/by50"
+    },
+    {
+      "id": "trk-nav",
+      "group": "trackers",
+      "label": "Nav",
+      "visibility": "device",
+      "target": "page:pers/trk-nav"
+    },
+    {
+      "id": "trk-health",
+      "group": "trackers",
+      "label": "Health",
+      "visibility": "device",
+      "target": "page:pers/trk-health"
+    },
+    {
+      "id": "trk-money",
+      "group": "trackers",
+      "label": "Money",
+      "visibility": "device",
+      "target": "page:pers/trk-money"
+    },
+    {
+      "id": "trk-media",
+      "group": "trackers",
+      "label": "Media",
+      "visibility": "device",
+      "target": "page:pers/trk-media"
     },
     {
       "id": "shelf",

@@ -1083,7 +1083,7 @@
         "icon": "ic_nav_health",
         "nav_mode": "horizontal_two_rows",
         "groups": [
-          {"id": "profiles", "label": "Profiles", "icon": "ic_p_identities", "pages": ["personal-hub", "pers-profiles", "social", "astro", "prakriti"]},
+          {"id": "profiles", "label": "Profiles", "icon": "ic_p_identities", "pages": ["personal-hub", "pers-profiles", "social", "astro", "prakriti", "heritage"]},
           {"id": "achieves", "label": "Achieves", "icon": "ic_nav_achieves", "pages": ["geo", "endurance", "growth", "community", "by30", "by40", "by50"]},
           {"id": "trackers", "label": "Trackers", "icon": "monitor_heart", "pages": ["trk-nav", "trk-health", "trk-money", "trk-media"]},
           {"id": "refs", "label": "Refs", "icon": "ic_p_identities", "pages": ["shelf", "vinyl", "bar", "menu", "theater", "articles"]},
@@ -1309,6 +1309,11 @@
           {
             "id": "prakriti",
             "label": "Prakriti",
+            "icon": "ic_world"
+          },
+          {
+            "id": "heritage",
+            "label": "Heritage",
             "icon": "ic_world"
           },
           {

@@ -49,7 +49,7 @@ row = {p: g["id"] for g in pers.get("groups", []) for p in g["pages"]}
 for i, e in ent.items():
     if i in row and e.get("group") != row[i]: E("P2", "the entry %s is under %s, the nav has it under %s" % (i, e.get("group"), row[i]))
 ach = [g for g in pers.get("groups", []) if g["id"] == "achieves"]
-private = ["health", "dd"] + (ach[0]["pages"] if ach else [])
+private = ["trk-health", "dd", "heritage"] + (ach[0]["pages"] if ach else [])
 if not ach: E("P3", "the Achieves row is gone")
 for i in private:
     if i in ent and ent[i].get("visibility") != "device": E("P3", "the private page %s is %s on the public portfolio" % (i, ent[i].get("visibility")))
@@ -93,7 +93,7 @@ mut P2 "an entry opens another section" "${SN}X['shelf']['target']='page:buro/sh
 mut P2 "an entry sits under another row than the nav's" "${SN}X['dms-top']['group']='profiles';$WP"
 mut P2 "the moved DD loses its alias to Buro (#2050)" "${BJ}d['ui']['renamed']['pages'].pop('pers/dd');$WP"
 mut P2 "the moved DD aliases to a page that is gone (#2050)" "${BJ}d['ui']['renamed']['pages']['pers/dd']='buro/gone';$WP"
-mut P3 "Health is published" "${SN}X['health']['visibility']='public';$WP"
+mut P3 "Health is published" "${SN}X['trk-health']['visibility']='public';$WP"
 mut P3 "an Achieves ledger is published" "${SN}X['by40']['visibility']='public';$WP"
 mut P1 "the hub is the four-tile grid again" "${HB}d=[{'kind':'link_grid','title':'Personal','links':[]}];$WP"
 mut P1 "the hub embeds another page" "${HB}d[0]['url']=d[0]['link']='https://diegonmarcos.github.io/mySocials/index.html';$WP"
