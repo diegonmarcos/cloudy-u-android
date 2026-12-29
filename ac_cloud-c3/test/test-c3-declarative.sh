@@ -207,9 +207,10 @@ ap = json.load(open(app + "/data/api_providers.json", encoding="utf-8"))
 infra = next(s for s in bj["ui"]["sections"] if s["id"] == "infra")
 rows = [g["label"] for g in infra["groups"]]
 bad = []
-if rows != ["Infra Cloud", "Infra Bare", "Services API", "Services Domains"]: bad.append("the Infra rows read %s, not Infra Cloud | Infra Bare | Services API | Services Domains (#1972)" % rows)
-if [(p["label"], p.get("groups") or p.get("hosts")) for p in infra.get("parents", [])] != [("Bare", ["bare", "personal"]), ("Services", ["apis", "domains_row"]), ("Diagrams", "topology")]: bad.append("the Infra parents are not Bare | Services | Diagrams over their rows (#2250)")
-row = next((g for g in infra["groups"] if g["id"] == "apis"), {})
+if rows != ["Services", "Services Domains", "Self-hosted", "Users Hosts", "Kernel Hosts", "Container Hosts", "Shared / Network", "Host Storage"]: bad.append("the Infra rows read %s, not the Providers, Hosts and Storage rows (#2469)" % rows)
+if [(p["label"], p.get("groups") or p.get("hosts")) for p in infra.get("parents", [])] != [("Providers", ["prov_services", "prov_domains", "prov_self"]), ("Hosts", ["hosts_users", "hosts_kernel", "hosts_container"]), ("Storage", ["st_shared", "st_host"]), ("Diagrams", "topology")]: bad.append("the Infra parents are not Providers | Hosts | Storage | Diagrams over their rows (#2469)")
+# #2469 the API pages sit in the Providers rows (Services, Self-hosted)
+row = {"pages": [p for g in infra["groups"] if g["id"].startswith("prov_") for p in g["pages"] if p.startswith("api_")]}
 pages = {p["id"] for p in infra["pages"]}
 gids = [g["id"] for g in ap["groups"]]
 if gids[:2] != ["ai", "scraper"]: bad.append("the API groups read %s, not AI then Scraper" % gids)
@@ -453,7 +454,7 @@ m_email_data()   { pyjson "$1/data/public_identities.json" 'd["emails"].append({
 m_email_other()  { printf '{"x":"diegonmarcos%s"}\n' '@live.com' > "$1/data/zz_other.json"; }
 m_kt_provider()  { append "$(at "$1/$KT/pages/InfraPages.kt")" 'val providerTyped = listOf("OpenRouter")'; }
 m_kt_group()     { append "$1/$KT/pages/TabFragments.kt" 'val groupPageTyped = "api_scraper"'; }
-m_api_row_gone() { pyjson "$1/build.json" 'i=next(s for s in d["ui"]["sections"] if s["id"]=="infra"); i["groups"]=[g for g in i["groups"] if g["id"]!="apis"]'; }
+m_api_row_gone() { pyjson "$1/build.json" 'i=next(s for s in d["ui"]["sections"] if s["id"]=="infra"); i["groups"]=[g for g in i["groups"] if g["id"]!="prov_self"]'; }
 m_api_order()    { pyjson "$1/build.json" 'i=next(s for s in d["ui"]["sections"] if s["id"]=="infra"); g=i["groups"]; g[1],g[2]=g[2],g[1]'; }
 m_api_value()    { pyjson "$1/data/api_providers.json" 'd["providers"][0]["secrets"][0]["value"]="x1"'; }
 m_api_key_name() { pyjson "$1/data/api_providers.json" 'd["providers"][0]["secrets"][0]["name"]="sk-or-v1-"+"a"*24'; }

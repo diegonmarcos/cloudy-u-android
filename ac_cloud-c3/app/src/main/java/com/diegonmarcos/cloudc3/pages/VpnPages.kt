@@ -88,6 +88,8 @@ class VpnLiveState {
     var prevTransfers by mutableStateOf<Map<String, String>?>(null)
     var lastTransfers: Map<String, String>? = null
     var notice by mutableStateOf("")
+    /** #2468 the carrying-tier changes this app observed (kept across restarts). */
+    var events by mutableStateOf("")
     /** #2167 the reconciler report of the c3 API (GET /security/wireguard/reconcile) and why there is none. */
     var recon by mutableStateOf<VpnPeers.Recon?>(null)
     var reconWhy by mutableStateOf("not read yet")
@@ -314,6 +316,8 @@ class VpnFragment : KitComposeFragment() {
         val transfers = VpnFramework.transfers(VpnFramework.peers(decl, Declarations.meshJson, readings))
         if (st.wg != null) { st.prevTransfers = st.lastTransfers; st.lastTransfers = transfers }
         val cells = VpnFramework.evaluate(decl, readings)
+        val tier = VpnStatus.activeTier(decl, readings, VpnFramework.peers(decl, Declarations.meshJson, readings))
+        VpnStatus.record(st.events, tier, st.nowMs).let { if (it != st.events) { st.events = it; ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_EVENTS, it).apply() } }
         if (VpnFramework.allGreen(decl, cells)) {
             st.baseline = VpnFramework.encodeBaseline(VpnFramework.facts(decl, cells, readings), st.nowMs)
             ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_BASELINE, st.baseline).apply()
@@ -352,6 +356,7 @@ class VpnFragment : KitComposeFragment() {
         val scope = rememberCoroutineScope()
         LaunchedEffect(resumes) {
             if (st.baseline.isBlank()) st.baseline = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_BASELINE, "").orEmpty()
+            if (st.events.isBlank()) st.events = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_EVENTS, "").orEmpty()
             refresh(app, st)
         }
         fun runProbes(ids: List<String>) {
@@ -367,7 +372,7 @@ class VpnFragment : KitComposeFragment() {
         val console = VpnConsole(decl, st.readings(), st.sel, st.baseline, st.prevTransfers, st.notice, st.running,
             onSelect = { st.sel = it },
             onReportRun = { scope.launch { askReport(app, st, explicit = true) } },
-            peerDecl = Declarations.meshPeers, recon = st.recon, reconWhy = st.reconWhy,
+            peerDecl = Declarations.meshPeers, recon = st.recon, reconWhy = st.reconWhy, events = st.events, dnsLayers = Declarations.netDecl.privateLayers,
             onAction = { a, arg ->
                 val b = a.backing
                 st.notice = when {
@@ -405,6 +410,7 @@ class VpnFragment : KitComposeFragment() {
         private const val ARG_VIEW = "vpn_view"
         private const val PREFS = "vpn_console"
         private const val KEY_BASELINE = "baseline"
+        private const val KEY_EVENTS = "tier_events"
         fun newInstance(view: String) = VpnFragment().apply { arguments = Bundle().apply { putString(ARG_VIEW, view) } }
     }
 }

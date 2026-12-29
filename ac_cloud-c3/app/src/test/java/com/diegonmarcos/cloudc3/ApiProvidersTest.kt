@@ -39,13 +39,14 @@ class ApiProvidersTest {
     }
 
     @Test
-    fun `every group page is a page the Infra section declares, and the Services API row lists exactly those pages (the C3 MCP group draws on the merged C3 API page)`() {
+    fun `every group page is a page the Infra section declares, and the Providers rows list exactly those pages (the C3 MCP group draws on the merged C3 API page)`() {
         val infra = Json.parseToJsonElement(File(FleetFixtures.moduleDir(), "build.json").readText()).jsonObject["ui"]!!.jsonObject["sections"]!!.jsonArray
             .map { it.jsonObject }.first { it["id"]!!.jsonPrimitive.content == "infra" }
         val pages = infra["pages"]!!.jsonArray.map { it.jsonObject["id"]!!.jsonPrimitive.content }
         val rows = infra["groups"]!!.jsonArray.map { it.jsonObject }
-        assertEquals(listOf("Infra Cloud", "Infra Bare", "Services API", "Services Domains"), rows.map { it["label"]!!.jsonPrimitive.content })
-        assertEquals(decl.groups.map { it.page }.distinct(), rows[2]["pages"]!!.jsonArray.map { it.jsonPrimitive.content })
+        assertEquals(listOf("Services", "Services Domains", "Self-hosted", "Users Hosts", "Kernel Hosts", "Container Hosts", "Shared / Network", "Host Storage"), rows.map { it["label"]!!.jsonPrimitive.content })
+        // #2469 the API pages sit in the Providers rows (Services and Self-hosted)
+        assertEquals(decl.groups.map { it.page }.distinct(), rows.filter { it["id"]!!.jsonPrimitive.content.startsWith("prov_") }.flatMap { r -> r["pages"]!!.jsonArray.map { it.jsonPrimitive.content } }.filter { it.startsWith("api_") })
         decl.groups.forEach { g ->
             assertTrue("${g.page} is declared", g.page in pages)
             assertTrue(decl.groupOfPage(g.page)!!.id == g.id || g.id == "c3_mcp")

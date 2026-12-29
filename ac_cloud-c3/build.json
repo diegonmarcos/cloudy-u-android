@@ -295,6 +295,12 @@
         "net_wg": "network/net_wgmesh",
         "net_auth": "network/net_security",
         "vpn": "network/vpn_health",
+      "infra_services": "infra/api_ai",
+      "infra_bare": "infra/providers",
+      "domains_row": "infra/domains",
+      "apis": "infra/api_ai",
+      "personal": "infra/desktop",
+      "bare": "infra/providers",
         "vpn_tiers": "network/vpn_tiers",
         "vpn_health": "network/vpn_health",
         "vpn_peers": "network/vpn_peers",
@@ -607,54 +613,22 @@
         "id": "infra",
         "label": "Infra",
         "icon": "ic_p_sol_cloud",
-        "_doc": "The fleet's hardware and accounts (owner request, 2026-10-20): declared rows (#1437, #1471) under the horizontal `parents` of #2250 (Bare = Infra Cloud + Infra Bare, Services = API + Domains, Diagrams = the Topology section, drawn whole), each page a page of data/fleet_slice.json - the slice data/gen_fleet_slice.py DERIVES from the fleet's own declarations in cloud-infra (VMs, IPs, buckets, devices, zone records) plus the one new input 1_cloud-configs/src/inputs/fleet-assets.json. Nothing fleet-shaped is typed in this file or in Kotlin (test-c3-infra.sh T3). Containers - the DBs, APIs and MCPs among them - are NOT here: they live in Containers (Topology and Table). The APIs row (#1471) is NOT the fleet's own API containers (those are Containers): it lists the THIRD-PARTY API providers the fleet calls (data/api_providers.json: AI, Scraper), with secret NAMES only.",
-        "nav_mode": "horizontal_two_rows",
+        "_doc": "The fleet's hardware and accounts (owner request, 2026-10-20): declared rows (#1437, #1471) under the horizontal `parents` of #2250, reorganised by #2469 (Providers = Services + Self-hosted, Hosts = Users + Kernel + Container, Storage = Shared + Host, Diagrams = the Topology section, drawn whole), each with its pages in the left side menu, each page a page of data/fleet_slice.json - the slice data/gen_fleet_slice.py DERIVES from the fleet's own declarations in cloud-infra (VMs, IPs, buckets, devices, zone records) plus the one new input 1_cloud-configs/src/inputs/fleet-assets.json. Nothing fleet-shaped is typed in this file or in Kotlin (test-c3-infra.sh T3). Containers - the DBs, APIs and MCPs among them - are NOT here: they live in Containers (Topology and Table). The APIs row (#1471) is NOT the fleet's own API containers (those are Containers): it lists the THIRD-PARTY API providers the fleet calls (data/api_providers.json: AI, Scraper), with secret NAMES only.",
+        "nav_mode": "vertical_side_menu",
         "groups": [
-          {
-            "id": "bare",
-            "label": "Infra Cloud",
-            "icon": "ic_p_sol_cloud",
-            "pages": [
-              "providers",
-              "machines",
-              "serverless",
-              "node_python",
-              "storage"
-            ]
-          },
-          {
-            "id": "personal",
-            "label": "Infra Bare",
-            "icon": "ic_wg",
-            "pages": [
-              "desktop",
-              "mobile",
-              "gadgets"
-            ]
-          },
-          {
-            "id": "apis",
-            "label": "Services API",
-            "icon": "ic_robot",
-            "pages": [
-              "api_ai",
-              "api_scraper",
-              "api_endpoints"
-            ]
-          },
-          {
-            "id": "domains_row",
-            "label": "Services Domains",
-            "icon": "ic_link_tile",
-            "pages": [
-              "domains",
-              "domains_public"
-            ]
-          }
+          {"id": "prov_services", "label": "Services", "icon": "ic_robot", "pages": ["providers", "api_ai", "api_scraper"]},
+          {"id": "prov_domains", "label": "Services Domains", "icon": "ic_link_tile", "pages": ["domains", "domains_public"]},
+          {"id": "prov_self", "label": "Self-hosted", "icon": "ic_p_sol_cloud", "pages": ["providers_self", "api_endpoints"]},
+          {"id": "hosts_users", "label": "Users Hosts", "icon": "ic_wg", "pages": ["desktop", "mobile", "gadgets"]},
+          {"id": "hosts_kernel", "label": "Kernel Hosts", "icon": "ic_p_c3_vms", "pages": ["machines"]},
+          {"id": "hosts_container", "label": "Container Hosts", "icon": "ic_p_c3_vms", "pages": ["serverless", "node_python"]},
+          {"id": "st_shared", "label": "Shared / Network", "icon": "ic_p_c3_stack", "pages": ["storage", "st_nas", "st_drives"]},
+          {"id": "st_host", "label": "Host Storage", "icon": "ic_p_c3_stack", "pages": ["st_kernel", "st_volumes", "st_endpoints"]}
         ],
         "parents": [
-          {"id": "infra_bare", "label": "Bare", "icon": "ic_p_c3_vms", "groups": ["bare", "personal"]},
-          {"id": "infra_services", "label": "Services", "icon": "ic_robot", "groups": ["apis", "domains_row"]},
+          {"id": "infra_providers", "label": "Providers", "icon": "ic_p_sol_cloud", "groups": ["prov_services", "prov_domains", "prov_self"]},
+          {"id": "infra_hosts", "label": "Hosts", "icon": "ic_p_c3_vms", "groups": ["hosts_users", "hosts_kernel", "hosts_container"]},
+          {"id": "infra_storage", "label": "Storage", "icon": "ic_p_c3_stack", "groups": ["st_shared", "st_host"]},
           {"id": "infra_diagrams", "label": "Diagrams", "icon": "ic_p_c3_stack", "hosts": "topology"}
         ],
         "pages": [
@@ -663,6 +637,55 @@
             "label": "Providers",
             "icon": "ic_p_sol_cloud",
             "_doc": "InfraSectionFragment: each provider with account, plan, monthly cost (live from c3-infra-api /cloud/{oci,gcp}/costs, else the declared one) and its console links."
+          },
+          {
+            "id": "api_ai",
+            "label": "AI",
+            "icon": "ic_robot",
+            "_doc": "InfraSectionFragment (APIs row, #1471): the AI API providers (OpenRouter, Claude) of data/api_providers.json group `ai` - category, console and docs links, the apps and containers that use each, the auth method and the secret NAME only. The group declares this page id; Kotlin spells no provider."
+          },
+          {
+            "id": "api_scraper",
+            "label": "Scraper",
+            "icon": "ic_robot",
+            "_doc": "InfraSectionFragment (APIs row, #1471): the scraper API providers (Apify, and the self-hosted Cloudy Crawlee as its alternative backend, the shared Apify setting of News, Media and Browser) of data/api_providers.json group `scraper`; secret NAMES only."
+          },
+          {
+            "id": "domains",
+            "label": "Private",
+            "icon": "ic_link_tile",
+            "_doc": "InfraSectionFragment (Domains row, #1437): the domains the owner bought - diegonmarcos.com registration (Cloudflare registrar and admin, renewal, expiry) and its DNS: web, MX, SPF, DKIM, DMARC, MTA-STS, TLS-RPT, CAA/SRV, plus the live zone view from /cloud-data/cloudflare-dns."
+          },
+          {
+            "id": "domains_public",
+            "label": "Public",
+            "icon": "ic_link_tile",
+            "_doc": "InfraSectionFragment (Domains row, #1437): the public mailbox domains the owner uses (for example gmail, proton), READ from fleet-assets.json public_domains[], plus (#1454) the owner's email identities, PRIVATE: loaded at run time from the owner's private repo declared in ui.private_sources.identities (never in this repo)."
+          },
+          {"id": "providers_self", "label": "Cloud", "icon": "ic_p_sol_cloud", "_doc": "InfraSectionFragment (#2469): Providers > Self-hosted, the providers the slice declares self_hosted, the same rows as Providers."},
+          {
+            "id": "api_endpoints",
+            "label": "C3 API",
+            "icon": "ic_p_c3_stack",
+            "_doc": "InfraSectionFragment (APIs row, #1718): the fleet services of the C3 environment (the other machines) with their public URL and their mesh URL, of data/api_providers.json group `c3_endpoints` (its `fleet_endpoints` block, GENERATED by data/gen_fleet_endpoints.py from ac_cloud-account/build.json::fleet_endpoints.services). Moved here from Cloud C3 Webserver > API (Public Endpoints, and the fleet group of Mesh Endpoints), which shows only the phone now; test/test-c3-fleet-endpoints.sh proves every row it listed is here. #1972 this page is the merge of the former C3 Endpoints and C3 MCP pages: the c3_mcp group draws the MCP servers and tools below the endpoints, and the id api_mcp is an alias of this page (test-c3-1972.sh proves nothing of either page is lost)."
+          },
+          {
+            "id": "desktop",
+            "label": "Desktop",
+            "icon": "ic_wg",
+            "_doc": "InfraSectionFragment (Personal row, #1437): the declared PCs (device kinds notebook, desktop) - model, OS, WireGuard IP, role."
+          },
+          {
+            "id": "mobile",
+            "label": "Mobile",
+            "icon": "ic_wg",
+            "_doc": "InfraSectionFragment (Personal row, #1437): the declared phones and tablets - model, OS, WireGuard IP, role."
+          },
+          {
+            "id": "gadgets",
+            "label": "Gadgets",
+            "icon": "ic_wg",
+            "_doc": "InfraSectionFragment (Personal row, #1437): every other declared device (smartwatch and any new kind)."
           },
           {
             "id": "machines",
@@ -684,58 +707,15 @@
           },
           {
             "id": "storage",
-            "label": "Storage",
+            "label": "Object Buckets",
             "icon": "ic_p_c3_stack",
             "_doc": "InfraSectionFragment: storage HARDWARE and backends only - S3 buckets, Google Drive, each VM's disk (declared size, live usage from /health/tier3/{vm}) and the devices' storage. No DB container (test-c3-infra.sh T2)."
           },
-          {
-            "id": "desktop",
-            "label": "Desktop",
-            "icon": "ic_wg",
-            "_doc": "InfraSectionFragment (Personal row, #1437): the declared PCs (device kinds notebook, desktop) - model, OS, WireGuard IP, role."
-          },
-          {
-            "id": "mobile",
-            "label": "Mobile",
-            "icon": "ic_wg",
-            "_doc": "InfraSectionFragment (Personal row, #1437): the declared phones and tablets - model, OS, WireGuard IP, role."
-          },
-          {
-            "id": "gadgets",
-            "label": "Gadgets",
-            "icon": "ic_wg",
-            "_doc": "InfraSectionFragment (Personal row, #1437): every other declared device (smartwatch and any new kind)."
-          },
-          {
-            "id": "api_ai",
-            "label": "AI",
-            "icon": "ic_robot",
-            "_doc": "InfraSectionFragment (APIs row, #1471): the AI API providers (OpenRouter, Claude) of data/api_providers.json group `ai` - category, console and docs links, the apps and containers that use each, the auth method and the secret NAME only. The group declares this page id; Kotlin spells no provider."
-          },
-          {
-            "id": "api_scraper",
-            "label": "Scraper",
-            "icon": "ic_robot",
-            "_doc": "InfraSectionFragment (APIs row, #1471): the scraper API providers (Apify, and the self-hosted Cloudy Crawlee as its alternative backend, the shared Apify setting of News, Media and Browser) of data/api_providers.json group `scraper`; secret NAMES only."
-          },
-          {
-            "id": "api_endpoints",
-            "label": "C3 API",
-            "icon": "ic_p_c3_stack",
-            "_doc": "InfraSectionFragment (APIs row, #1718): the fleet services of the C3 environment (the other machines) with their public URL and their mesh URL, of data/api_providers.json group `c3_endpoints` (its `fleet_endpoints` block, GENERATED by data/gen_fleet_endpoints.py from ac_cloud-account/build.json::fleet_endpoints.services). Moved here from Cloud C3 Webserver > API (Public Endpoints, and the fleet group of Mesh Endpoints), which shows only the phone now; test/test-c3-fleet-endpoints.sh proves every row it listed is here. #1972 this page is the merge of the former C3 Endpoints and C3 MCP pages: the c3_mcp group draws the MCP servers and tools below the endpoints, and the id api_mcp is an alias of this page (test-c3-1972.sh proves nothing of either page is lost)."
-          },
-          {
-            "id": "domains",
-            "label": "Private",
-            "icon": "ic_link_tile",
-            "_doc": "InfraSectionFragment (Domains row, #1437): the domains the owner bought - diegonmarcos.com registration (Cloudflare registrar and admin, renewal, expiry) and its DNS: web, MX, SPF, DKIM, DMARC, MTA-STS, TLS-RPT, CAA/SRV, plus the live zone view from /cloud-data/cloudflare-dns."
-          },
-          {
-            "id": "domains_public",
-            "label": "Public",
-            "icon": "ic_link_tile",
-            "_doc": "InfraSectionFragment (Domains row, #1437): the public mailbox domains the owner uses (for example gmail, proton), READ from fleet-assets.json public_domains[], plus (#1454) the owner's email identities, PRIVATE: loaded at run time from the owner's private repo declared in ui.private_sources.identities (never in this repo)."
-          }
+          {"id": "st_nas", "label": "NAS Shares", "icon": "ic_p_c3_stack", "_doc": "#2469 the NAS shares declared as planned (data/storage_decl.json)."},
+          {"id": "st_drives", "label": "Cloud Drives", "icon": "ic_p_c3_stack", "_doc": "#2469 the cloud drive backends of the slice."},
+          {"id": "st_kernel", "label": "Kernel Host Disks", "icon": "ic_p_c3_vms", "_doc": "#2469 the disk of every declared VM (live usage when the API answers), then the planned raw NAS pools."},
+          {"id": "st_volumes", "label": "Container Volumes", "icon": "ic_p_c3_stack", "_doc": "#2469 the declared mounts of every container (data/storage_decl.json)."},
+          {"id": "st_endpoints", "label": "Endpoint Internal", "icon": "ic_wg", "_doc": "#2469 the storage inside each declared device, and this phone's live volume."}
         ]
       },
       {
@@ -746,7 +726,7 @@
         "_doc": "#2167 Network is TWO ROWS drawn by libs:ui-nav-bars NavBarTopSecondRows from `nav_mode: horizontal_two_rows` + `groups` (the way Infra declares its rows; no custom tab or chip row): VPN = Health | Topo | Tiers | Peers | Keys (Probes is a section INSIDE Health, with its Run and Clear), Routing = Public | Private | DNS | Caddy. Routing > Public is Public Auth + Public Open merged into ONE table that pings every public endpoint (data/services_public.json plus the c3 endpoints, data/api_providers.json fleet_endpoints); Routing > Private is the same table for the mesh-only endpoints; Routing > DNS and Routing > Caddy are the declarative viewers and editors over data/routing_decl.json (data/gen_routing_decl.py); each Routing page draws its own topology section, and the former DNS & Caddy graph and table (net_dns) is kept on both. Network > C3 and DNS & Caddy are gone as pages: every old id is in ui.aliases.pages (vpn, vpn_probes -> Health; net_public_auth, net_public_open -> Public; net_c3 -> Private; net_dns -> DNS). #2047 Topo (Ops > Network RENAMED and MOVED here): Hub | Mesh WG WS CF1 | Routes | Security, a third strip drawn by NestedPagesFragment. Guard: test/test-c3-network-2167.sh and NetworkRows2167Test.",
         "groups": [
           {"id": "home", "label": "Home", "icon": "ic_p_c3_health", "pages": ["net_readme", "net", "net_health"]},
-          {"id": "vpn", "label": "VPN", "icon": "ic_wg", "pages": ["vpn_t0", "vpn_t1", "vpn_t2", "vpn_t3", "vpn_peers", "vpn_keys"]},
+          {"id": "vpn", "label": "VPN", "icon": "ic_wg", "pages": ["vpn_status", "vpn_tunnels", "vpn_peers", "vpn_keys", "vpn_magicdns"]},
           {"id": "routing", "label": "Reverse Proxy", "icon": "ic_link_tile", "pages": ["rt_public", "rt_private", "rt_tls", "rt_caddy"]},
           {"id": "dns", "label": "DNS", "icon": "ic_link_tile", "pages": ["dns_public", "dns_private", "rt_dns"]},
           {"id": "sso", "label": "SSO", "icon": "security", "pages": ["sso_protocols", "sso_factors", "sso_tools", "sso_products", "sso_redis"]}
@@ -795,12 +775,18 @@
               {"id": "net_health_private", "label": "Private Routes", "icon": "ic_wg", "_doc": "#2218 Home > Health > Private Routes: the mesh-only endpoint uptime table, the probe store of Reverse Proxy > Private Routes."}
             ]
           },
-          {"id": "vpn_t0", "label": "T0 Underlay", "icon": "ic_wg", "_doc": "#2218 VPN > T0 Underlay: the network the phone is on before any tunnel and how the hub address is found (bootstrap): its tier card and every T0 row by layer (data/vpn_framework_decl.json pages.vpn_t0)."},
-          {"id": "vpn_t1", "label": "T1 Direct UDP", "icon": "ic_wg", "_doc": "#2218 VPN > T1 Direct UDP: WireGuard over UDP straight to each mesh hub, the default path: its tier card and every T1 row by layer."},
-          {"id": "vpn_t2", "label": "T2 wstunnel", "icon": "ic_wg", "_doc": "#2218 VPN > T2 wstunnel: WireGuard inside a WebSocket on TCP 443 behind Caddy layer 4, for networks that block UDP: its tier card and every T2 row by layer."},
-          {"id": "vpn_t3", "label": "T3 CF Zero Trust", "icon": "ic_wg", "_doc": "#2218 VPN > T3 CF Zero Trust: the Cloudflare One / Zero Trust Gateway tier: its tier card and every T3 row by layer."},
+          {"id": "vpn_status", "label": "Status", "icon": "ic_p_c3_health", "_doc": "#2468 VPN > Status: the path diagram coloured by the readings, telemetry per tier and peer, fallback events this app observed."},
+          {"id": "vpn_tunnels", "label": "VPN Tunnels", "icon": "ic_wg", "_doc": "#2468 the tiers, one sub-page each, under the Summary.", "pages": [
+            {"id": "vpn_summary", "label": "Summary", "icon": "ic_wg", "_doc": "#2468 VPN Tunnels > Summary: the tier table, fallback order and notes, from data/vpn_framework_decl.json tiers."},
+            {"id": "vpn_t0", "label": "T0 Underlay", "icon": "ic_wg", "_doc": "#2218 VPN > T0 Underlay: the network the phone is on before any tunnel and how the hub address is found (bootstrap): its tier card and every T0 row by layer (data/vpn_framework_decl.json pages.vpn_t0)."},
+            {"id": "vpn_t1", "label": "T1 Direct UDP", "icon": "ic_wg", "_doc": "#2218 VPN > T1 Direct UDP: WireGuard over UDP straight to each mesh hub, the default path: its tier card and every T1 row by layer."},
+            {"id": "vpn_t2", "label": "T2 wstunnel", "icon": "ic_wg", "_doc": "#2218 VPN > T2 wstunnel: WireGuard inside a WebSocket on TCP 443 behind Caddy layer 4, for networks that block UDP: its tier card and every T2 row by layer."},
+            {"id": "vpn_t3", "label": "T3 CF Zero Trust", "icon": "ic_wg", "_doc": "#2218 VPN > T3 CF Zero Trust: the Cloudflare One / Zero Trust Gateway tier: its tier card and every T3 row by layer."},
+            {"id": "vpn_t4", "label": "T4 Break-Glass", "icon": "security", "_doc": "#2468 VPN Tunnels > T4 Out-of-Band / Break-Glass: its tier card and rows; declared not provisioned."}
+          ]},
           {"id": "vpn_peers", "label": "Peers", "icon": "ic_wg", "_doc": "Peers Watch: live peer list with handshake age, endpoint, allowed-IPs, last-seen (GET /security/wireguard), grouped Hub | VMs | Devices | Undeclared | Retired, a row and a detail sheet each."},
           {"id": "vpn_keys", "label": "Keys", "icon": "security", "_doc": "Auth / Keys Management: WG key fingerprints per peer, TLS-443 relay key status, Cloudflare One enrollment state. Status and fingerprints only."},
+          {"id": "vpn_magicdns", "label": "Magic DNS", "icon": "ic_link_tile", "_doc": "#2468 VPN > Magic DNS: presets, resolvers, split DNS, search domains, exit nodes, subnet routers and routes of the declared profiles, and the live device DNS rows."},
           {"id": "rt_public", "label": "Public Routes", "icon": "security", "_doc": "#2167 Public Auth and Public Open merged: ONE table of every public endpoint with an auth/open column, pinged from the phone (HTTP status, latency, TLS days left, gated or open as declared vs as observed, checked at, Run). Carries the public half of the former C3 page (the c3 endpoints with a public URL) and its own topology: internet, edge, Caddy, service, with the gates."},
           {"id": "rt_private", "label": "Private Routes", "icon": "ic_wg", "_doc": "#2167 the same table for every private / mesh-only endpoint (the mesh names, mesh_only and mesh_first services, the c3 endpoints with a mesh URL: the mesh half of the former C3 page), probed over the mesh with no token. Own topology: device, mesh hub, VM, service."},
           {"id": "rt_tls", "label": "HTTPS/TLS", "icon": "security", "_doc": "#2218 Reverse Proxy > HTTPS/TLS: the issuer of each scope (ACME DNS-01 on Cloudflare for the public names, the mesh CA for the private ones), the Cloudflare edge TLS settings and one row per route with its certificate days left (the route probes; public vs private). Declaration: data/net_decl.json tls, generated by data/gen_net_decl.py from the Caddyfile and the Cloudflare terraform."},

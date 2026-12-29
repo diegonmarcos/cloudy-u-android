@@ -8,6 +8,7 @@ import com.diegonmarcos.cloudc3.Declarations
 import com.diegonmarcos.cloudc3.cloud.C3StackFragment
 import com.diegonmarcos.superapp.bottomnav.NavPage
 import com.diegonmarcos.superapp.bottomnav.NavSection
+import com.diegonmarcos.superapp.bottomnav.SecondRowMode
 import com.diegonmarcos.superapp.uikit.KitComposeFragment
 import com.diegonmarcos.superapp.uikit.KitPalette
 
@@ -19,8 +20,11 @@ import com.diegonmarcos.superapp.uikit.KitPalette
  */
 class TopologyFragment : PagedFragment() {
     override fun pages(): List<NavPage> = Declarations.topologyPages
-    override fun section(): NavSection? = Declarations.nav.section("topology")
+    // #2469 hosted under Infra > Diagrams its rows are the left side menu, as every Infra parent's
+    override fun section(): NavSection? = Declarations.nav.section("topology")?.let { if (arguments?.getBoolean(ARG_SIDE) == true) it.copy(rows = SecondRowMode.SideMenu) else it }
     override fun pageFragment(pageId: String): Fragment? = TopologyPages.fragment(pageId)
+
+    companion object { const val ARG_SIDE = "topology_side" }
 }
 
 /** Which component each Topology page draws (the table test/test-c3-topology-2171.sh reads: every map component of the app must be named here or in the guard's hosted list). */

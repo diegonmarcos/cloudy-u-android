@@ -37,10 +37,9 @@ import com.diegonmarcos.superapp.uikit.LocalKitPalette
  */
 
 /**
- * INFRA - the fleet's hardware and accounts (#1437, #1471) under three declared horizontal parents (#2250, build.json ui.sections[infra].parents):
- * Bare = the rows Infra Cloud (Providers, VMs, Containers-as-Service, Containers-Node-Python, Storage) and Infra Bare (Desktop, Mobile, Gadgets);
- * Services = the rows API (one page per group of data/api_providers.json) and Domains (Private, Public); Diagrams = the Topology section, drawn
- * whole by [TopologyFragment]. Each Infra page is [InfraSectionFragment] over data/fleet_slice.json (derived from the fleet's own declarations,
+ * INFRA - the fleet's hardware and accounts (#1437, #1471) under four declared horizontal parents (#2250, #2469, build.json ui.sections[infra].parents):
+ * Providers (Services, Self-hosted), Hosts (Users, Kernel, Container), Storage (Shared, Host), each with its pages in the left side menu
+ * (nav_mode vertical_side_menu); Diagrams = the Topology section, drawn whole by [TopologyFragment] with the same side menu. Each Infra page is [InfraSectionFragment] over data/fleet_slice.json (derived from the fleet's own declarations,
  * never typed here), refreshed live from c3-infra-api where it can say more. The projects table is Projects > Docs > Table.
  */
 class InfraFragment : PagedFragment() {
@@ -71,12 +70,18 @@ class InfraFragment : PagedFragment() {
     override fun OwnBody(modifier: Modifier) {
         val hosted = parents.hosts
         C3FragmentHost(fm = childFragmentManager, containerId = R.id.page_container, key = "hosted|$hosted", modifier = modifier) {
-            TopologyFragment().apply { arguments = PagedFragment.args(hosted, parents.hostedPage.ifBlank { null }) }
+            TopologyFragment().apply { arguments = PagedFragment.args(hosted, parents.hostedPage.ifBlank { null }).apply { putBoolean(TopologyFragment.ARG_SIDE, true) } }
         }
     }
 
     override fun pageFragment(pageId: String): Fragment? = when (pageId) {
         "providers" -> InfraSectionFragment.newInstance(InfraSections.PROVIDERS)
+        "providers_self" -> InfraSectionFragment.newInstance(InfraSections.PROVIDERS_SELF)
+        "st_nas" -> InfraSectionFragment.newInstance(InfraSections.ST_NAS)
+        "st_drives" -> InfraSectionFragment.newInstance(InfraSections.ST_DRIVES)
+        "st_kernel" -> InfraSectionFragment.newInstance(InfraSections.ST_KERNEL)
+        "st_volumes" -> InfraSectionFragment.newInstance(InfraSections.ST_VOLUMES)
+        "st_endpoints" -> InfraSectionFragment.newInstance(InfraSections.ST_ENDPOINTS)
         "machines" -> InfraSectionFragment.newInstance(InfraSections.MACHINES)
         "serverless" -> InfraSectionFragment.newInstance(InfraSections.SERVERLESS)
         "storage" -> InfraSectionFragment.newInstance(InfraSections.STORAGE)
@@ -182,7 +187,7 @@ class OpsFragment : PagedFragment() {
 /**
  * NETWORK (#2167) - the Network bottom tab, TWO ROWS declared in build.json (`nav_mode: horizontal_two_rows` + `groups`) and drawn by the fleet's
  * shared [com.diegonmarcos.superapp.navbartop2.NavBarTopSecondRows] (see [PagedFragment]), never a row of this app's own:
- * VPN = Health (the Probes are a section of it) | Topo | Tiers | Peers | Keys; Routing = Public | Private | DNS | Caddy.
+ * VPN = Status | VPN Tunnels (Summary, the tiers) | Peers | Keys | Magic DNS (#2468); Routing = Public | Private | DNS | Caddy.
  * Topo (#2047, the former Ops > Network) nests Hub | Mesh WG WS CF1 | Routes | Security. Public and Private are one probed table each
  * ([RoutingFragment]), DNS and Caddy the declarative viewers and editors; each draws its own topology section. The pages this replaces
  * (vpn, vpn_probes, net_public_auth, net_public_open, net_c3, net_dns) are ui.aliases.pages.
@@ -191,7 +196,7 @@ class NetworkFragment : PagedFragment() {
     override fun pages(): List<NavPage> = Declarations.networkPages
     override fun section() = Declarations.nav.section("network")
     override fun pageFragment(pageId: String): Fragment? = when (pageId) {
-        "vpn_t0", "vpn_t1", "vpn_t2", "vpn_t3", "vpn_peers", "vpn_keys" -> VpnFragment.newInstance(pageId.removePrefix("vpn_"))
+        "vpn_status", "vpn_peers", "vpn_keys", "vpn_magicdns" -> VpnFragment.newInstance(pageId.removePrefix("vpn_"))
         "net_readme" -> ReadmeFragment.newInstance("prj-unix-cloudy_readme")
         // #2218 HTTPS/TLS, the DNS layers and SSO read data/net_decl.json (NetFragment)
         "rt_tls" -> NetFragment.newInstance("tls")
@@ -206,6 +211,7 @@ class NetworkFragment : PagedFragment() {
     override fun leafFragment(parentId: String, leafId: String): Fragment? = when (parentId) {
         "net" -> networkTopoLeaf(leafId)
         "net_health" -> networkHealthLeaf(leafId)
+        "vpn_tunnels" -> VpnFragment.newInstance(leafId.removePrefix("vpn_"))   // #2468 Summary and one page per tier
         else -> null
     }
 }
