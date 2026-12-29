@@ -111,12 +111,15 @@ class BoardsReport2017ComposeTest : com.diegonmarcos.superapp.ui.KitPageHarness(
         BoardMobilityBody(Sections.byId("boards")!!.stackByPage["mobility"]!!.first { it.kind == "board_mobility" }) { opened += it }
     }
 
-    @Test fun `Mobility shows From, To, swap, use my location, and every mode says it has no source`() {
+    @Test fun `Mobility shows From, To, swap, use my location, and a mode without a source says so`() {
         val opened = ArrayList<String>()
         planner(opened)
         for (t in listOf(MobilityTags.FROM, MobilityTags.TO, MobilityTags.SWAP, MobilityTags.HERE, MobilityTags.OPEN)) compose.onNodeWithTag(t).assertExists()
         for (m in listOf("Bus", "Train", "Airplane")) compose.onNodeWithTag(row(MobilityTags.mode(m))).assertExists()
-        assertEquals(3, count("No timetable source is declared for this mode yet: no departures are shown."))
+        assertEquals(2, count("No timetable source is declared for this mode yet: no departures are shown."))
+        assertEquals(1, count("Timetables from Fleet MOTIS (open GTFS: Lanka Metro Transit, CC BY 4.0)"))
+        assertEquals(1, count("From and To are sent to the fleet's own server only when tapped."))
+        compose.onNodeWithTag(MobilityTags.TIMES).assertIsNotEnabled()
         // nothing is sent while a place is missing
         compose.onNodeWithTag(MobilityTags.OPEN).assertIsNotEnabled()
         compose.onNodeWithTag(MobilityTags.OPEN).performClick()

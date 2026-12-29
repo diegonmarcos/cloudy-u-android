@@ -2,7 +2,7 @@
 # Tester (#2107, owner order): Notify > Boards > Mobility, the five transit cards after the Trip planner. Static contract over build.json and
 # the sources (the selection, windows and parsing are pinned by TransitModel2107Test on recorded answers, the render and the Trip planner
 # parity by TransitBoard2107Test, the colours by TransitStyleGuardTest); each check is proven red by a mutation of a copy.
-#   T1 stack_mobility is the Trip planner (unchanged: kind, title, subtitle, url, note, rows Bus / Train / Airplane with no source) and then
+#   T1 stack_mobility is the Trip planner (unchanged: kind, title, subtitle, url, note, rows Bus (approved source, #2093) / Train / Airplane with no source) and then
 #      board_transit cards city_bus, city_tram, bus, train, airplane in that order, titled City Bus, City Tram, Bus, Train, Airplane
 #   T2 each card's declared limit (1 h, 1 h, 3 h, 3 h, 6 h), search_m, departure_radius_m, refresh_s (60 s city, 300 s others) and modes
 #      equal Transit.Mode; the Overpass query holds each declared OSM filter
@@ -31,7 +31,7 @@ bj = json.load(open(os.path.join(app, "build.json")))
 mob = [p for s in bj["ui"]["sections"] if isinstance(s, dict) for p in s.get("stack_mobility", [])]
 # T1
 planner = {"kind": "board_mobility", "title": "Trip planner", "subtitle": "From, To, bus / train / airplane", "url": "https://www.rome2rio.com/map/{from}/{to}",
-           "note": "Rome2Rio", "rows": [{"label": "Bus", "value": ""}, {"label": "Train", "value": ""}, {"label": "Airplane", "value": ""}]}
+           "note": "Rome2Rio", "rows": [{"label": "Bus", "value": "Fleet MOTIS (open GTFS: Lanka Metro Transit, CC BY 4.0)"}, {"label": "Train", "value": ""}, {"label": "Airplane", "value": ""}]}
 if not mob or mob[0] != planner: print("T1 the Trip planner changed: %r" % (mob[0] if mob else None))
 cards = mob[1:]
 want = [("city_bus", "City Bus"), ("city_tram", "City Tram"), ("bus", "Bus"), ("train", "Train"), ("airplane", "Airplane")]

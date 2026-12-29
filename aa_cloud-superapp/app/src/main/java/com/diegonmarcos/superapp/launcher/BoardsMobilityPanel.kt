@@ -190,6 +190,7 @@ private fun TripTimetable(from: Pair<Double, Double>?, to: Pair<Double, Double>?
     }, Modifier.testTag(MobilityTags.TIMES), enabled = from != null && to != null && !busy) {
         Text(stringResource(R.string.board_mobility_times))
     }
+    AggCaption(stringResource(R.string.board_mobility_times_sent))
     if (from == null || to == null) AggCaption(stringResource(R.string.board_mobility_times_need))
     val a = answer ?: return
     val trips = a.first

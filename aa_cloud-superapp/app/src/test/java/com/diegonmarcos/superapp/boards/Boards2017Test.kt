@@ -130,7 +130,7 @@ class Boards2017Test {
         assertEquals("the Inboxes board is the report alone", 1, boards.stackByPage["msgs"]!!.size)
     }
 
-    @Test fun `Mobility declares its three modes with no source and an open-in template`() {
+    @Test fun `Mobility declares its three modes, only approved sources and an open-in template`() {
         // #2107 the Trip planner stays the first card; the five transit cards follow it (TransitBoard2107Test)
         val cards = boards.stackByPage["mobility"]!!
         val card = cards.first()
@@ -138,8 +138,26 @@ class Boards2017Test {
         assertEquals(listOf("city_bus", "city_tram", "bus", "train", "airplane"), cards.drop(1).map { it.resource })
         assertTrue(cards.drop(1).all { it.kind == "board_transit" })
         assertEquals(listOf("Bus", "Train", "Airplane"), card.rows.map { it.label })
-        assertTrue("no mode names a source nobody approved", card.rows.all { it.value.isBlank() })
+        assertEquals("no mode names a source nobody approved", emptyList<String>(), unapproved(card.rows.map { it.value }, approvedSources()))
         assertTrue(card.url.contains("{from}") && card.url.contains("{to}")); assertTrue(card.note.isNotBlank())
+    }
+
+    private fun approvedSources(): org.json.JSONArray = org.json.JSONObject((File("build.json").takeIf { it.isFile } ?: File("../build.json")).readText())
+        .getJSONArray("approved_timetable_sources")
+
+    /** #2093 the non-blank source values that no declared entry with an attribution covers (blank = no source, always allowed). */
+    private fun unapproved(values: List<String>, approved: org.json.JSONArray): List<String> {
+        val ok = (0 until approved.length()).map { approved.getJSONObject(it) }.filter { it.optString("attribution").isNotBlank() }.map { it.optString("value") }
+        return values.filter { it.isNotBlank() && it !in ok }
+    }
+
+    @Test fun `an undeclared source value or a missing attribution is refused (mutation)`() {
+        val approved = approvedSources()
+        assertEquals(listOf("Transitous"), unapproved(listOf("", "Transitous"), approved))
+        val value = approved.getJSONObject(0).getString("value")
+        assertEquals(emptyList<String>(), unapproved(listOf(value), approved))
+        approved.getJSONObject(0).put("attribution", " ")
+        assertEquals(listOf(value), unapproved(listOf(value), approved))
     }
 
     // ── one source of truth ──

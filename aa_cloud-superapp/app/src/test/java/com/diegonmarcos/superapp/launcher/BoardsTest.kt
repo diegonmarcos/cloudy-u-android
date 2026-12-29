@@ -121,7 +121,10 @@ class BoardsTest : KitPageHarness() {
         assertTrue(panels.none { it.kind == "stats" })
         // #2017 the Mobility planner declares its trip MODES as rows (label = the mode, value = its timetable source, empty while none is approved): names, never a figure
         assertTrue(panels.filter { it.kind != "board_mobility" }.all { it.rows.isEmpty() })
-        assertTrue(panels.filter { it.kind == "board_mobility" }.flatMap { it.rows }.none { r -> (r.label + r.value).any(Char::isDigit) })
+        // #2093 an approved source's exact name may carry its licence version (CC BY 4.0): that is not a figure; any other value may not
+        val approved = org.json.JSONObject((java.io.File("build.json").takeIf { it.isFile } ?: java.io.File("../build.json")).readText())
+            .getJSONArray("approved_timetable_sources").let { a -> (0 until a.length()).map { a.getJSONObject(it).getString("value") } }
+        assertTrue(panels.filter { it.kind == "board_mobility" }.flatMap { it.rows }.none { r -> (r.label + r.value.takeUnless { it in approved }.orEmpty()).any(Char::isDigit) })
         val myPm = boards.stackByPage["my-pm"].orEmpty().map { it.kind }
         // #2090 (owner order 2026-12-11) Me is the four Cloud Me > Trackers tables alone (MeBoard2090Test)
         assertEquals(listOf("board_me_trackers"), myPm)

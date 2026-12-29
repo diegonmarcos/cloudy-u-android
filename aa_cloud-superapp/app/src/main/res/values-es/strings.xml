@@ -636,6 +636,7 @@
     <string name="board_mobility_open">Abrir este viaje en %1$s</string>
     <string name="board_mobility_open_note">Desde y Hasta se envían a %1$s solo al tocar aquí.</string>
     <string name="board_mobility_times">Ver horarios de autobús</string>
+    <string name="board_mobility_times_sent">Desde y Hasta se envían al servidor propio de la flota solo al tocar.</string>
     <string name="board_mobility_times_need">Elige los dos lugares en el mapa (o usa tu ubicación) para ver horarios de autobús.</string>
     <string name="board_mobility_times_failed">Servicio de horarios no disponible: %1$s</string>
     <string name="board_mobility_times_none">Los horarios no tienen conexión en autobús entre estos lugares.</string>
