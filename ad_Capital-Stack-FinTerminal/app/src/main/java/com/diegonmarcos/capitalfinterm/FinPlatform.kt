@@ -6,6 +6,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import com.diegonmarcos.capitalfinterm.ui.EncryptedSecretBox
 import com.diegonmarcos.capitalfinterm.ui.fin.FinFontSet
+import com.diegonmarcos.fleet.platform.FleetContext
 import com.diegonmarcos.fleet.platform.KvStore
 import com.diegonmarcos.fleet.platform.SharedPreferencesStore
 import java.io.File
@@ -18,11 +19,11 @@ import java.util.Locale
 
 private const val CB_CACHE = "cb-refresh.json"
 
-fun platformAssetText(ctx: Context, name: String): String = AssetData.read(ctx, name)
+fun platformAssetText(ctx: FleetContext, name: String): String = AssetData.read(ctx, name)
 
-fun platformCbCached(ctx: Context): String? = File(ctx.applicationContext.filesDir, CB_CACHE).let { if (it.isFile) runCatching { it.readText() }.getOrNull() else null }
+fun platformCbCached(ctx: FleetContext): String? = File(ctx.applicationContext.filesDir, CB_CACHE).let { if (it.isFile) runCatching { it.readText() }.getOrNull() else null }
 
-fun platformCbRefresh(ctx: Context, decl: CbDecl): CbSnapshot {
+fun platformCbRefresh(ctx: FleetContext, decl: CbDecl): CbSnapshot {
     val now = Date()
     val today = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(now)
     val year = Calendar.getInstance().get(Calendar.YEAR)
@@ -35,10 +36,10 @@ fun platformCbRefresh(ctx: Context, decl: CbDecl): CbSnapshot {
 
 fun platformCbFailNote(decl: CbDecl): String = decl.word("na_long")
 
-fun platformSecretBox(ctx: Context): SecretBox = EncryptedSecretBox(ctx)
+fun platformSecretBox(ctx: FleetContext): SecretBox = EncryptedSecretBox(ctx)
 
 /** The holdings list: the app's one plain preference file, the name and keys it has always had. */
-fun platformHoldings(ctx: Context): KvStore = SharedPreferencesStore(ctx.getSharedPreferences("holdings", Context.MODE_PRIVATE))
+fun platformHoldings(ctx: FleetContext): KvStore = SharedPreferencesStore(ctx.getSharedPreferences("holdings", Context.MODE_PRIVATE))
 
 fun platformFinFonts(): FinFontSet = FinFontSet(
     condensed = FontFamily(
