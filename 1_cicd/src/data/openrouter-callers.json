@@ -16,7 +16,7 @@
   "EngineKeyedHttp",
   "AiTokenSource"
  ],
- "exclude_re": "(^|/)(dist|build|node_modules)/|^z_archive/|^walk-out[^/]*/",
+ "exclude_re": "(^|/)(dist|build|node_modules)/|^z_archive/|^walk-out[^/]*/|^data/fleet/.*\\.[0-9a-f]{64}\\.json$",
  "test_path_re": "(/src/test/|(^|/)test/|^\\.github/|^1_cicd/src/cicd/|^1_cicd/src/scripts/|\\.md$|(^|/)\\.claude/|^_dotfiles/|^a0_docs/|/fixtures/|/tools/|NOTICE)",
  "main_code_re": "/src/main/.*\\.(kt|java)$",
  "ratchet": {
