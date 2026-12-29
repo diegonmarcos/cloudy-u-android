@@ -29,12 +29,13 @@ def split_sections(ui):
     The routes and tools stay exactly where they were; the category pages are views of the app only and own none."""
     # #2248 a page flagged `views_only` (Obsv > Health > Infra | Network) has second-row pages that are views of that one page's data: they are no nodes of the
     # tree, the page stays the leaf that owns the routes and tools
+    # #2472 a page flagged `app_only` (Configs > Source, a device setting) has no API route or MCP tool: no node of the tree
     def flat(p):
         if p.get("views_only"):
             return {k: v for k, v in p.items() if k != "pages"}
         return dict(p, pages=[flat(q) for q in p["pages"]]) if p.get("pages") else p
 
-    ui = dict(ui, sections=[dict(s, pages=[flat(p) for p in s["pages"]]) if s.get("pages") else s for s in ui["sections"]])
+    ui = dict(ui, sections=[dict(s, pages=[flat(p) for p in s["pages"] if not p.get("app_only")]) if s.get("pages") else s for s in ui["sections"]])
     out = []
     for s in ui["sections"]:
         sp = s.get("hierarchy_split")
