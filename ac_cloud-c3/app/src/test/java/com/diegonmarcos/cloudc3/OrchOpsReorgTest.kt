@@ -97,7 +97,7 @@ class OrchOpsReorgTest {
         assertFalse("orch_infrastructure is back in Stores", nav.section("stores")!!.pages.any { it.id == "orch_infrastructure" })
         assertEquals(Target("containers", "all_table"), C3Nav.resolve(nav, aliases, "orch_infrastructure"))
         assertEquals(Target("containers", "all_table"), C3Nav.resolve(nav, aliases, "infrastructure"))
-        assertEquals("Stores has the nine #2208 pages plus the five of Tickets and Agents (#2219) and three more Tickets pages (#2274)", 17, nav.section("stores")!!.pages.size)
+        assertEquals("Stores has the nine #2208 pages plus the five of Tickets and Agents (#2219) and three more Tickets pages (#2274), plus Webapps-Wasm, Webapps-JS and Actions (#2464)", 20, nav.section("stores")!!.pages.size)
     }
 
     private fun orchSection() = ui()["sections"]!!.jsonArray.map { it.jsonObject }.first { it["id"]!!.jsonPrimitive.content == "stores" }
@@ -153,7 +153,7 @@ class OrchOpsReorgTest {
 
     @Test
     fun `#1972 the Infra groups are Infra Cloud, Infra Bare, Services API and Services Domains in the declared order`() {
-        assertEquals(listOf("Services", "Services Domains", "Self-hosted", "Users Hosts", "Kernel Hosts", "Container Hosts", "Shared / Network", "Host Storage"), infraGroups().map { it["label"]!!.jsonPrimitive.content })
+        assertEquals(listOf("Services Providers", "Services Domains", "Self-hosted", "Users Hosts", "Kernel Hosts", "Container Hosts", "Shared / Network", "Host Storage"), infraGroups().map { it["label"]!!.jsonPrimitive.content })
         assertEquals(listOf("prov_services", "prov_domains", "prov_self", "hosts_users", "hosts_kernel", "hosts_container", "st_shared", "st_host"), infraGroups().map { it["id"]!!.jsonPrimitive.content })
         // #2469 the old row ids still open
         listOf("bare", "personal", "apis", "domains_row").forEach { assertEquals(it, "infra", C3Nav.resolve(nav, aliases, it)?.section) }

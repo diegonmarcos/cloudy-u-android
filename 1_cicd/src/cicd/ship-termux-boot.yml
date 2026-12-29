@@ -28,7 +28,7 @@ on:
         description: "Attach the APK to a GitHub Release"
         required: false
         type: boolean
-        default: false
+        default: true
   push:
     branches: [main]
     tags:
