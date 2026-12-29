@@ -249,6 +249,21 @@ class StoresBoardTest {
     }
 
     @Test
+    fun `an asset says the commit it was built from once its source sidecar is read, and says so when none is published`() {
+        val rel = """[{"tag_name":"latest","name":"latest","body":"","prerelease":false,"draft":false,"published_at":"2026-12-17T10:00:00Z","html_url":"https://x","assets":[
+            {"name":"Cloud-Mail-arm64-v8a.apk","size":100,"updated_at":"2026-12-17T10:00:00Z","browser_download_url":"https://x/a"},
+            {"name":"Cloud-Mail-arm64-v8a.apk.source","size":1,"updated_at":"2026-12-17T10:00:00Z","browser_download_url":"https://x/a.source"},
+            {"name":"Cloud-Calc.wasm.zip","size":5,"updated_at":"2026-12-17T10:00:00Z","browser_download_url":"https://x/d"}]}]"""
+        val sha = "0123456789abcdef0123456789abcdef01234567"
+        fun board(reads: Map<String, Read>) = StoresBoard.binBoard(listOf("r"), mapOf(StoresBoard.releasesAll("r") to Read(rel, now)) + reads, now)
+        fun line(b: StoresBoard.Board, t: String) = b.rows.first { it.title == t }.sections.single().lines.single().text
+        assertEquals("https://x/a.source", board(emptyMap()).rows.first { it.title == "Cloud-Mail" }.meta["sources"])
+        assertTrue(line(board(emptyMap()), "Cloud-Mail").endsWith("build sha: open the line"))
+        assertTrue(line(board(mapOf(StoresBoard.sidecar("https://x/a.source") to Read("identity\n$sha\n", now))), "Cloud-Mail").endsWith("built from 0123456789"))
+        assertTrue(line(board(emptyMap()), "Cloud-Calc").endsWith("no build sha published"))
+    }
+
+    @Test
     fun `Bin lists every asset of every release - more than 100 releases and more than 100 assets, every kind has a chip with its true count`() {
         val kinds = listOf("apk", "aab", "aar", "so", "appimage", "deb", "iso", "zip")
         // 130 releases (two pages of the API), the rolling one carrying 160 assets: 40 apps x (apk arm64, apk x86_64, wasm.zip, sha256 sidecar) and one of each other kind

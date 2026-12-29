@@ -115,6 +115,7 @@ object StoresStore {
         key.startsWith("ghall:") -> StoresNet.allReleasesText(key.removePrefix("ghall:"), force).let { (b, why) -> b to why.ifBlank { null } }
         key.startsWith("gh:") -> StoresNet.githubText(key.removePrefix("gh:"), force).let { (b, why) -> b to why.ifBlank { null } }
         key.startsWith("ghcr:") -> StoresBoard.encodeTags(StoresNet.ghcrTags(key.removePrefix("ghcr:"))) to null
+        key.startsWith("src:") -> C3Http.get(key.removePrefix("src:"), null, null).let { r -> if (r.code in 200..299) r.body to null else null to StoresNet.whyFailed(r) }
         key == StoresBoard.DAGU -> fetchDagu(ctx)
         key == StoresBoard.PHONES -> fetchPhones(ctx)
         else -> null to "unknown source $key"
