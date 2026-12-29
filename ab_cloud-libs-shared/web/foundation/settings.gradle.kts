@@ -49,7 +49,8 @@ dependencyResolutionManagement {
 
 rootProject.name = "libs-shared-web-foundation"
 include(":android-shim")
-include(":platform")
+include(":libs:platform")
+project(":libs:platform").projectDir = file("../../libs/platform")
 include(":ai-libs")
 include(":dist-probe")
 include(":libs:ui-kit")   // #2463 a multiplatform lib: its own build file, both targets
@@ -57,5 +58,4 @@ project(":libs:ui-kit").projectDir = file("../../libs/ui-kit")
 include(":libs:ui-icons")
 project(":libs:ui-icons").projectDir = file("../../libs/ui-icons")
 project(":android-shim").projectDir = file("../android-shim")
-project(":platform").projectDir = file("../platform")
 project(":ai-libs").projectDir = file("../ai-libs")

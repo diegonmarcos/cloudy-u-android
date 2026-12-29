@@ -27,10 +27,10 @@ kotlin {
     }
 
     sourceSets {
-        wasmJsMain {
-            kotlin.srcDir("../../libs/platform/src/commonMain/kotlin")
-            kotlin.srcDir("../../libs/platform/src/wasmJsMain/kotlin")
-            kotlin.srcDir("../../libs/ui-kit/src/commonMain/kotlin")
+        // #2463 libs:platform and libs:ui-kit are multiplatform modules (expect/actual): depended on, never compiled in as sources
+        wasmJsMain.dependencies {
+            api(project(":libs:platform"))
+            api(project(":libs:ui-kit"))
         }
         commonMain.dependencies {
             api(libs.compose.runtime)

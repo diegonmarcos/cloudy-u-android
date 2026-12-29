@@ -16,11 +16,11 @@ import kotlinx.coroutines.Dispatchers
  *   @Composable internal fun platformHostedWeb(host: WebHost, modifier: Modifier)
  */
 
-internal fun platformIoDispatcher(): CoroutineDispatcher = Dispatchers.IO
+internal actual fun platformIoDispatcher(): CoroutineDispatcher = Dispatchers.IO
 
 /** libs:web-core's one WebView factory, WEB_WORLD profile (a third-party page: JavaScript and storage on, links stay in the pane). */
 @Composable
-internal fun platformWebPane(url: String, modifier: Modifier) {
+internal actual fun platformWebPane(url: String, modifier: Modifier) {
     AndroidView(
         modifier = modifier,
         factory = { ctx -> CloudWeb.create(ctx, WebProfile.WEB_WORLD).apply { loadUrl(url) } },
@@ -30,6 +30,6 @@ internal fun platformWebPane(url: String, modifier: Modifier) {
 
 /** The app's own WebView ([WebHost.create] builds it through CloudWeb). */
 @Composable
-internal fun platformHostedWeb(host: WebHost, modifier: Modifier) {
+internal actual fun platformHostedWeb(host: WebHost, modifier: Modifier) {
     AndroidView(modifier = modifier, factory = { ctx -> host.create(ctx) as View }, update = { host.update(it) })
 }

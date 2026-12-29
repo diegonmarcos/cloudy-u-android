@@ -38,3 +38,6 @@ fun FleetTheme(content: @Composable () -> Unit) {
     )
     CloudKitTheme(palette, content)
 }
+
+@Composable
+internal expect fun platformFleetResources(): FleetResources
