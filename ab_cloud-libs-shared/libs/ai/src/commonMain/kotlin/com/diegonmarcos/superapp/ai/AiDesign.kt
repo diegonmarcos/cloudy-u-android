@@ -1,6 +1,5 @@
 package com.diegonmarcos.superapp.ai
 
-import android.content.Context
 import kotlinx.coroutines.flow.Flow
 import org.json.JSONArray
 import org.json.JSONObject
@@ -165,7 +164,7 @@ class AiDesign private constructor(private val root: JSONObject) {
         @Volatile private var cached: AiDesign? = null
 
         /** The served design (#1562; the lib's seed asset until Cloud Store serves it), parsed once per process and again after [invalidate]. */
-        fun load(ctx: Context): AiDesign = cached ?: synchronized(this) {
+        fun load(ctx: AiCtx): AiDesign = cached ?: synchronized(this) {
             cached ?: AiServed.value(ctx, AiServed.DESIGN) { parse(it) }.also { cached = it; AiServed.watch(ctx) }
         }
 
@@ -177,7 +176,7 @@ class AiDesign private constructor(private val root: JSONObject) {
             AiTask(it.getString("id"), it.getString("label"), it.getString("agent"), it.getString("model"), it.optString("icon"), it.optString("note").ifBlank { null })
         }
 
-        fun loadTasks(ctx: Context): List<AiTask> = runCatching {
+        fun loadTasks(ctx: AiCtx): List<AiTask> = runCatching {
             AiServed.value(ctx, AiServed.TASKS) { parseTasks(it) }
         }.getOrDefault(emptyList())
 
@@ -210,7 +209,7 @@ data class AiComposerDecl(val app: String, val controls: List<String>, val defau
          * The served declaration, now and after every update Cloud Store announces. null while nothing is served (first run, provider absent,
          * nothing synced yet) or the served text is refused: the caller shows its fallback declaration meanwhile and never crashes.
          */
-        fun observe(ctx: Context): Flow<AiComposerDecl?> = aiObserveComposer(ctx)
+        fun observe(ctx: AiCtx): Flow<AiComposerDecl?> = aiObserveComposer(ctx)
     }
 }
 

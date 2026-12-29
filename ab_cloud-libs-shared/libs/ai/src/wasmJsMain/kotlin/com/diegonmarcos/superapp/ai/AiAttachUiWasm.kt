@@ -1,6 +1,5 @@
 package com.diegonmarcos.superapp.ai
 
-import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -41,7 +40,7 @@ internal fun rememberAttachActions(chat: AiChatState, theme: AiTheme, attach: Ai
     }
 }
 
-internal fun aiScreenWidth(@Suppress("UNUSED_PARAMETER") ctx: Context): Int = 1080
+internal fun aiScreenWidth(@Suppress("UNUSED_PARAMETER") ctx: AiCtx): Int = 1080
 
 internal fun aiDecodeImage(path: String, @Suppress("UNUSED_PARAMETER") target: Int): ImageBitmap? = runCatching {
     Image.makeFromEncoded(AiFile(path).readBytes()).toComposeImageBitmap()
@@ -54,6 +53,6 @@ private fun export(a: AiAttachment): Boolean {
     return true
 }
 
-internal fun aiSaveImage(@Suppress("UNUSED_PARAMETER") ctx: Context, a: AiAttachment): String? = if (export(a)) "Downloads" else null
+internal fun aiSaveImage(@Suppress("UNUSED_PARAMETER") ctx: AiCtx, a: AiAttachment): String? = if (export(a)) "Downloads" else null
 
-internal fun aiShareImage(@Suppress("UNUSED_PARAMETER") ctx: Context, a: AiAttachment): Boolean = export(a)
+internal fun aiShareImage(@Suppress("UNUSED_PARAMETER") ctx: AiCtx, a: AiAttachment): Boolean = export(a)

@@ -2,7 +2,6 @@ package com.diegonmarcos.superapp.ai
 
 import com.diegonmarcos.fleet.platform.FleetClock
 import com.diegonmarcos.fleet.platform.FleetFmt
-import java.util.Locale
 import kotlin.reflect.KClass
 
 /*
@@ -35,6 +34,3 @@ internal inline fun <R> synchronized(@Suppress("UNUSED_PARAMETER") lock: Any, bl
 internal val <T : Any> T.javaClass: KClass<out T> get() = this::class
 
 internal fun String.format(vararg args: Any?): String = FleetFmt.format(this, *args)
-
-/** The fleet's screens print numbers in the US locale on both targets. */
-internal fun String.format(@Suppress("UNUSED_PARAMETER") locale: Locale, vararg args: Any?): String = FleetFmt.format(this, *args)

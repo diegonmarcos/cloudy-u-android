@@ -1,10 +1,8 @@
 package com.diegonmarcos.superapp.ai
 
-import android.content.Context
 import com.diegonmarcos.superapp.modelcatalogue.AgentCatalogue
 import org.json.JSONArray
 import org.json.JSONObject
-import java.util.UUID
 
 /**
  * What the AI page needs from the app it runs in. The page knows no network, no store and no token: the
@@ -80,7 +78,7 @@ object AiAgents {
     }
 
     /** The shared descriptor from the app's merged assets; empty when the app does not carry it. */
-    fun load(ctx: Context): List<AiAgent> = runCatching {
+    fun load(ctx: AiCtx): List<AiAgent> = runCatching {
         val shared = from(AgentCatalogue.parse(aiAsset(ctx, AgentCatalogue.ASSET)))
         // The gateway modes the descriptor lacks (openrouter: any model; the task mapping runs on it), from the shared design.
         shared + AiDesign.load(ctx).extraAgents.filter { x -> shared.none { it.id == x.id } }
@@ -133,7 +131,7 @@ class AiStandardHost(
         get() = prefs.web
         set(v) { prefs.web = v }
 
-    override fun newSession(model: String, now: Long) = AiSession(UUID.randomUUID().toString(), "", model, now, emptyList())
+    override fun newSession(model: String, now: Long) = AiSession(aiUuid(), "", model, now, emptyList())
 
     override fun models(): List<AiModel> = modelSource?.invoke() ?: (direct ?: gateway)?.models().orEmpty()
 
@@ -157,7 +155,7 @@ class AiStandardHost(
         if (used.isEmpty()) return emptyList()
         fun line(label: String, us: List<AiUsage>): AiUsageLine {
             val cost = us.mapNotNull { it.cost }.takeIf { it.isNotEmpty() }?.sum()
-            return AiUsageLine(label, "${us.sumOf { it.prompt }} in · ${us.sumOf { it.completion }} out" + (cost?.let { " · \$" + "%.4f".format(java.util.Locale.ROOT, it) } ?: ""))
+            return AiUsageLine(label, "${us.sumOf { it.prompt }} in · ${us.sumOf { it.completion }} out" + (cost?.let { " · \$" + aiFormat("%.4f", it) } ?: ""))
         }
         val day = aiDay(System.currentTimeMillis(), aiSystemZone())
         val today = used.filter { aiDay(it.at, aiSystemZone()) == day }

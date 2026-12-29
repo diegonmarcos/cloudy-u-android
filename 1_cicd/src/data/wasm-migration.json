@@ -54,11 +54,11 @@
       "platform": 971,
       "fleetconfig-model": 65,
       "decisions": 133,
-      "ai": 4916,
+      "ai": 4926,
       "model-catalogue": 716,
       "text-tools": 88, "home-grid": 92
     },
-    "total": 19407
+    "total": 19417
   },
   "_shim_doc": "#2463: the android-shim is deleted; shim_allowed is what a lib's commonMain may still import until that lib is a Kotlin Multiplatform module. It only shrinks (cloud-android-web-parity-guard.py S1).",
   "shim_allowed": [

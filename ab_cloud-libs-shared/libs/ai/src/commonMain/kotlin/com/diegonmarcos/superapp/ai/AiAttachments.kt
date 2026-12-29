@@ -2,7 +2,6 @@ package com.diegonmarcos.superapp.ai
 
 import org.json.JSONArray
 import org.json.JSONObject
-import java.util.UUID
 
 /** One attachment of a message: a file on the phone (copied under the app's cache or files dir, never the picked URI). */
 data class AiAttachment(val id: String, val name: String, val mime: String, val path: String, val bytes: Long) {
@@ -108,7 +107,7 @@ class AiImageStore(private val dir: AiFile, private val download: (String) -> By
             ?: return null
         val (mime, bytes) = decoded
         dir.mkdirs()
-        val id = UUID.randomUUID().toString()
+        val id = aiUuid()
         val f = AiFile(dir, "ai-image-" + id.take(8) + "." + AiImages.extension(mime))
         f.writeBytes(bytes)
         return AiAttachment(id, f.name, mime, f.path, bytes.size.toLong())

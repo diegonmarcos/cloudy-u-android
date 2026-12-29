@@ -1,6 +1,5 @@
 package com.diegonmarcos.superapp.ai
 
-import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -25,7 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -95,7 +93,7 @@ internal fun AttachmentList(chat: AiChatState, theme: AiTheme, atts: List<AiAtta
 
 @Composable
 private fun InlineImage(chat: AiChatState, theme: AiTheme, a: AiAttachment, actions: Boolean) {
-    val ctx = LocalContext.current
+    val ctx = aiContext()
     val scope = rememberCoroutineScope()
     val m = theme.metrics
     val c = theme.colors
@@ -116,7 +114,7 @@ private fun InlineImage(chat: AiChatState, theme: AiTheme, a: AiAttachment, acti
             action(s.saveImage, AiTags.imageAction(a.id, "save")) {
                 scope.launch {
                     val where = aiIo { aiSaveImage(ctx, a) }
-                    Toast.makeText(ctx, if (where != null) s.savedTo.format(where) else s.saveFailed, Toast.LENGTH_SHORT).show()
+                    aiToast(ctx, if (where != null) s.savedTo.format(where) else s.saveFailed)
                 }
             }
             action(s.shareImage, AiTags.imageAction(a.id, "share")) { aiShareImage(ctx, a) }
