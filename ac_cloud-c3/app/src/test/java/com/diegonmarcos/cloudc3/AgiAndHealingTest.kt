@@ -74,7 +74,7 @@ class AgiAndHealingTest {
             listOf(
                 "Models" to listOf("C3 ML Router", "Claude", "Gemini", "Lite", "Tiny"),
                 "Apps" to listOf("C3 ML Router App", "Self Healing System"),
-                "Context" to listOf("Plugins", "Agents", "Skills", "Rules", "MCPs", "Hooks"),
+                "Context" to listOf("Plugins", "Agents", "Skills", "Rules", "MCPs", "Hooks", "Memory"),
                 "Agents" to listOf("Active", "Idle", "History"),
             ), rows,
         )
