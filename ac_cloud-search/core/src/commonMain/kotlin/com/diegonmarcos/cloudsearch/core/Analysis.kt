@@ -1,7 +1,7 @@
 package com.diegonmarcos.cloudsearch.core
 
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.json.JsonObject
+
 
 /**
  * Market statistics computed from what the live sources returned — nothing estimated, nothing
@@ -26,11 +26,13 @@ object Analysis {
         /** Top occupational fields (BA facet berufsfeld), largest first. */
         val fields: List<Bar>,
     ) {
-        fun toJson(): JSONObject = JSONObject().put("city", city).put("total", total ?: JSONObject.NULL).put("sample", sample)
-            .put("remote_share", remoteShare ?: JSONObject.NULL).put("remote_sample", remoteSample)
-            .put("median_hourly", medianHourly ?: JSONObject.NULL).put("hourly_sample", hourlySample)
-            .put("median_yearly", medianYearly ?: JSONObject.NULL).put("yearly_sample", yearlySample)
-            .put("fields", JSONArray(fields.map { JSONObject().put("label", it.label).put("value", it.value) }))
+        fun toJson(): JsonObject = jsonOf(
+            "city" to city, "total" to total, "sample" to sample,
+            "remote_share" to remoteShare, "remote_sample" to remoteSample,
+            "median_hourly" to medianHourly, "hourly_sample" to hourlySample,
+            "median_yearly" to medianYearly, "yearly_sample" to yearlySample,
+            "fields" to fields.map { jsonOf("label" to it.label, "value" to it.value) },
+        )
     }
 
     const val TOP_FIELDS = 6
@@ -43,7 +45,7 @@ object Analysis {
     }
 
     fun jobs(r: SearchEngine.QueryResult, baBody: String?): Result {
-        val ba = baBody?.let { runCatching { JSONObject(it) }.getOrNull() }
+        val ba = baBody?.let { runCatching { parseObject(it) }.getOrNull() }
         val withRemote = r.listings.filter { it.remote != null }
         val hourly = r.listings.filter { it.unit == "h" }.mapNotNull { it.price }
         val yearly = r.listings.filter { it.unit == "yr" }.mapNotNull { it.price }

@@ -109,7 +109,7 @@ class KgFleetTest {
     }
 
     @Test fun thePrivateIndexWaitsForTheAccountSignIn() {
-        val cgc = CgcConfig.parse(JSONObject(Data.searchJson.getJSONObject("cgc").toString()))
+        val cgc = CgcConfig.parse(Data.searchJson.getJSONObject("cgc").toString())
         val pvt = svc("cgc-pvt-mcp", "http://pvt.mesh:3107", "", "mesh_only")
         val r = calls(Net { _, _, _ -> error("must not call") }, null, pvt, cgc = cgc).tools("cgc-pvt-mcp")
         assertEquals(KgCalls.Kind.UNAVAILABLE, r.kind)
@@ -123,7 +123,7 @@ class KgFleetTest {
 
     // ── CGC and rerank ────────────────────────────────────────────────────────────────────────
 
-    private val cgcCfg get() = CgcConfig.parse(JSONObject(Data.searchJson.getJSONObject("cgc").toString()))
+    private val cgcCfg get() = CgcConfig.parse(Data.searchJson.getJSONObject("cgc").toString())
 
     @Test fun aSemanticSearchReadsTheRealCodeIndexAnswer() {
         val pub = svc("cgc-pub-mcp", "http://cgc.mesh:3105", "", "mesh_only")

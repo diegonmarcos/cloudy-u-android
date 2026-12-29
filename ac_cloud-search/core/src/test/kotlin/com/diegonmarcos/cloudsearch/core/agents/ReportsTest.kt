@@ -1,5 +1,6 @@
 package com.diegonmarcos.cloudsearch.core.agents
 
+import com.diegonmarcos.cloudsearch.core.parseObject
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -57,14 +58,14 @@ class ReportsTest {
     }
 
     @Test fun itemDefaultsWhenFieldsAreMissing() {
-        val i = ReportItem.fromJson(JSONObject("""{"id":"x"}"""))
+        val i = ReportItem.fromJson(parseObject("""{"id":"x"}"""))
         assertEquals(ReportItem.DRAFT, i.status)
         assertEquals("", i.url)
     }
 
     @Test fun runRecordsRoundTripAndTolerateGarbage() {
         val r = RunRecord("r1", "house_search", 10, 20, RunRecord.OK, "s", 2, 3, 3, 3, 2, 0.01, listOf(AuditEvent(10, AuditEvent.DRAFT, "u", "d")))
-        val again = RunRecord.listFromJson(org.json.JSONArray(listOf(r.toJson())).toString())
+        val again = RunRecord.listFromJson(kotlinx.serialization.json.JsonArray(listOf(r.toJson())).toString())
         assertEquals(listOf(r), again)
         assertTrue(RunRecord.listFromJson("oops").isEmpty())
     }

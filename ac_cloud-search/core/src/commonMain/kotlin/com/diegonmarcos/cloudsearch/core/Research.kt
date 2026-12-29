@@ -1,6 +1,7 @@
 package com.diegonmarcos.cloudsearch.core
 
-import org.json.JSONObject
+import kotlinx.serialization.json.JsonObject
+
 
 /**
  * build.json::search.research: the Research section's news feed. The backend is the fleet's news service (news-gdelt),
@@ -14,7 +15,7 @@ data class ResearchConfig(val service: String, val articlesPath: String, val lim
     fun path(t: Topic): String = articlesPath + "?q=" + Templates.enc(t.query) + "&limit=" + limit
 
     companion object {
-        fun parse(o: JSONObject): ResearchConfig {
+        fun parse(o: JsonObject): ResearchConfig {
             val n = o.getJSONObject("news")
             val t = n.getJSONArray("topics")
             val topics = (0 until t.length()).map { t.getJSONObject(it) }.map { Topic(it.getString("id"), it.getString("label"), it.getString("query")) }
@@ -27,7 +28,7 @@ data class ResearchConfig(val service: String, val articlesPath: String, val lim
 
         /** The service's `{query,count,articles:[{url,title,seendate,domain,...}]}`; an entry with no http(s) url or no title is dropped, never filled in. */
         fun articles(body: String): List<Article> {
-            val a = JSONObject(body).optJSONArray("articles") ?: return emptyList()
+            val a = parseObject(body).optJSONArray("articles") ?: return emptyList()
             return (0 until a.length()).map { a.getJSONObject(it) }.mapNotNull { o ->
                 val url = o.optString("url").trim()
                 val title = o.optString("title").trim()

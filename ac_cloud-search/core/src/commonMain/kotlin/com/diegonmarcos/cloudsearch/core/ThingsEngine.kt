@@ -1,9 +1,8 @@
 package com.diegonmarcos.cloudsearch.core
 
+import kotlinx.serialization.json.JsonObject
 import com.diegonmarcos.cloudsearch.core.SearchEngine.SourceStatus
 import com.diegonmarcos.cloudsearch.core.SearchEngine.State
-import org.json.JSONArray
-import org.json.JSONObject
 
 /**
  * #903 The Things comparison: the stores of the item's kind in the area (OpenStreetMap, cached per
@@ -132,14 +131,17 @@ class ThingsEngine(
         return Result(query, area, cat, matched != null, storeList.size, rows, statuses)
     }
 
-    fun json(r: Result): JSONObject = JSONObject()
-        .put("q", r.q).put("area", JSONObject().put("lat", r.area.lat).put("lon", r.area.lon).put("radius_km", r.area.radiusKm).put("label", r.area.label))
-        .put("category", r.category.id).put("category_matched", r.matched).put("stores_found", r.storesFound)
-        .put("rows", JSONArray(r.rows.map { row ->
-            JSONObject().put("store", row.store.name).put("osm", row.store.osm).put("km", roundHalfUp(row.store.km * 10) / 10.0)
-                .put("price", row.price ?: JSONObject.NULL).put("currency", row.currency ?: JSONObject.NULL).put("title", row.title ?: JSONObject.NULL)
-                .put("source", row.source.name.lowercase()).put("url", row.url ?: JSONObject.NULL).put("at", row.at ?: JSONObject.NULL).put("note", row.note)
-        }))
+    fun json(r: Result): JsonObject = jsonOf(
+        "q" to r.q, "area" to jsonOf("lat" to r.area.lat, "lon" to r.area.lon, "radius_km" to r.area.radiusKm, "label" to r.area.label),
+        "category" to r.category.id, "category_matched" to r.matched, "stores_found" to r.storesFound,
+        "rows" to r.rows.map { row ->
+            jsonOf(
+                "store" to row.store.name, "osm" to row.store.osm, "km" to roundHalfUp(row.store.km * 10) / 10.0,
+                "price" to row.price, "currency" to row.currency, "title" to row.title,
+                "source" to row.source.name.lowercase(), "url" to row.url, "at" to row.at, "note" to row.note,
+            )
+        },
+    )
 
     companion object {
         const val ID_STORES = "osm-stores"

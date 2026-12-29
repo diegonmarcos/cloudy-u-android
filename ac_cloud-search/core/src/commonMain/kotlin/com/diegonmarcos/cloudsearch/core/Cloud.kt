@@ -1,7 +1,7 @@
 package com.diegonmarcos.cloudsearch.core
 
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.json.JsonObject
+
 
 /**
  * #913 the Cloud Search section (build.json::search.cloud): Apps, Messages and Code. Apps searches the fleet's own
@@ -28,7 +28,7 @@ data class CloudConfig(val messagesLimit: Int, val messagesLookbackDays: Int, va
     fun messagesSince(nowMs: Long): Long = nowMs - messagesLookbackDays * 86_400_000L
 
     companion object {
-        fun parse(o: JSONObject): CloudConfig {
+        fun parse(o: JsonObject): CloudConfig {
             val m = o.getJSONObject("messages")
             val c = o.getJSONObject("code")
             val cfg = CloudConfig(m.getInt("limit"), m.getInt("lookback_days"), c.getString("open_fleet"), c.getString("owner"), c.getString("search_url"))
@@ -40,7 +40,7 @@ data class CloudConfig(val messagesLimit: Int, val messagesLookbackDays: Int, va
 
         /** The baked fleet rows (id, label, package), in the order given. */
         fun fleetApps(json: String): List<FleetApp> = runCatching {
-            val a = JSONArray(json)
+            val a = parseArray(json)
             (0 until a.length()).map { a.getJSONObject(it) }.map { FleetApp(it.getString("id"), it.getString("label"), it.getString("package")) }
         }.getOrDefault(emptyList())
 

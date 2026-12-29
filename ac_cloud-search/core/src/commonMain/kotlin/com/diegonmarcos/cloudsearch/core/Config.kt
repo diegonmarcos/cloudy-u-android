@@ -1,7 +1,8 @@
 package com.diegonmarcos.cloudsearch.core
 
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+
 
 /**
  * build.json::search, read once. It is the app's ONE declaration of what it shows and where the
@@ -129,22 +130,23 @@ data class SearchConfig(
         val TONES = setOf("", "total", "minus", "result", "detail")
 
         /** [json] is build.json::search. Throws on a declaration that would draw a broken app. */
-        fun parse(json: String): SearchConfig = parse(JSONObject(json))
+        fun parse(json: String): SearchConfig = parse(parseObject(json))
 
         /**
          * #913b build.json::search with build.json::agents (the agents catalogue: definitions and templates) put back
          * under search.agents, where the parser reads them. The two are baked apart (a Java string constant holds at
          * most 65535 bytes); [catalog] null or without a search.agents block changes nothing. [search] is not modified.
          */
-        fun withAgents(search: JSONObject, catalog: JSONObject?): JSONObject {
-            val out = JSONObject(search.toString())
-            val a = out.optJSONObject("agents") ?: return out
-            if (catalog == null) return out
-            for (k in listOf("agents", "templates")) catalog.optJSONArray(k)?.let { a.put(k, JSONArray(it.toString())) }
-            return out
+        fun withAgents(search: String, catalog: String?): String {
+            val out = parseObject(search)
+            val a = out.optJSONObject("agents") ?: return out.toString()
+            if (catalog == null) return out.toString()
+            val c = parseObject(catalog)
+            val added = listOf("agents", "templates").mapNotNull { k -> c.optJSONArray(k)?.let { k to it } }
+            return JsonObject(out + ("agents" to JsonObject(a + added))).toString()
         }
 
-        fun parse(o: JSONObject): SearchConfig {
+        fun parse(o: JsonObject): SearchConfig {
             val cfg = SearchConfig(
                 userAgent = o.getString("user_agent"),
                 timeoutMs = o.getInt("timeout_ms"),
@@ -237,11 +239,11 @@ data class SearchConfig(
             return cfg
         }
 
-        private fun objects(a: JSONArray?): List<JSONObject> = if (a == null) emptyList() else (0 until a.length()).map { a.getJSONObject(it) }
-        private fun strings(a: JSONArray?): List<String> = if (a == null) emptyList() else (0 until a.length()).map { a.getString(it) }
-        private fun members(o: JSONObject): List<Pair<String, JSONObject>> =
+        private fun objects(a: JsonArray?): List<JsonObject> = if (a == null) emptyList() else (0 until a.length()).map { a.getJSONObject(it) }
+        private fun strings(a: JsonArray?): List<String> = if (a == null) emptyList() else (0 until a.length()).map { a.getString(it) }
+        private fun members(o: JsonObject): List<Pair<String, JsonObject>> =
             o.keys().asSequence().filterNot { it.startsWith("_") }.sorted().map { it to o.getJSONObject(it) }.toList()
-        private fun stringMap(o: JSONObject?): Map<String, String> =
+        private fun stringMap(o: JsonObject?): Map<String, String> =
             if (o == null) emptyMap() else o.keys().asSequence().associateWith { o.getString(it) }
     }
 

@@ -1,7 +1,9 @@
 package com.diegonmarcos.cloudsearch.core
 
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+
 
 /**
  * The AI chat's protocol with OpenRouter (OpenAI-compatible chat completions) and its sessions.
@@ -15,26 +17,27 @@ object Chat {
                      val toolCalls: List<ToolCall> = emptyList())
 
     /** #802 I9 a tool the model may call (OpenAI-compatible `tools`); [parameters] is a JSON-Schema object. Names are data. */
-    data class ToolSpec(val name: String, val description: String, val parameters: JSONObject)
+    data class ToolSpec(val name: String, val description: String, val parameters: JsonObject)
 
     /** One call the model asked for: [arguments] is its JSON text, unparsed. */
     data class ToolCall(val id: String, val name: String, val arguments: String)
     data class Session(val id: String, val title: String, val model: String, val updated: Long, val messages: List<Msg>) {
-        fun toJson(): JSONObject = JSONObject().put("id", id).put("title", title).put("model", model).put("updated", updated)
-            .put("messages", JSONArray(messages.map { JSONObject().put("role", it.role).put("content", it.content) }))
+        fun toJson(): JsonObject = jsonOf("id" to id, "title" to title, "model" to model, "updated" to updated,
+            "messages" to messages.map { jsonOf("role" to it.role, "content" to it.content) })
     }
 
     enum class Bucket { TODAY, PREVIOUS_7_DAYS, OLDER }
 
     /** The request body: the last [SearchConfig.Ai.historyTurns] messages; web search natively when the model has it, else by the web plugin. */
     fun body(ai: SearchConfig.Ai, model: String, history: List<Msg>, web: Boolean, nativeWeb: Boolean): String {
-        val o = JSONObject().put("model", model)
-            .put("messages", JSONArray(history.takeLast(ai.historyTurns).map { JSONObject().put("role", it.role).put("content", it.content) }))
+        val o = LinkedHashMap<String, JsonElement>()
+        o["model"] = jsonValue(model)
+        o["messages"] = jsonValue(history.takeLast(ai.historyTurns).map { jsonOf("role" to it.role, "content" to it.content) })
         if (web) {
-            if (nativeWeb) o.put(ai.nativeWebParam, JSONObject())
-            else o.put("plugins", JSONArray().put(JSONObject().put("id", ai.webPlugin)))
+            if (nativeWeb) o[ai.nativeWebParam] = jsonOf()
+            else o["plugins"] = jsonValue(listOf(jsonOf("id" to ai.webPlugin)))
         }
-        return o.toString()
+        return JsonObject(o).toString()
     }
 
     /**
@@ -42,16 +45,17 @@ object Chat {
      * `tool_calls`, a `tool` turn its `tool_call_id`), so a multi-step turn round-trips unchanged.
      * No tools → no `tools`/`tool_choice` keys at all.
      */
-    fun toolsBody(model: String, messages: JSONArray, tools: List<ToolSpec>): String {
-        val o = JSONObject().put("model", model).put("messages", messages)
+    fun toolsBody(model: String, messages: JsonArray, tools: List<ToolSpec>): String {
+        val o = LinkedHashMap<String, JsonElement>()
+        o["model"] = jsonValue(model)
+        o["messages"] = messages
         if (tools.isNotEmpty()) {
-            o.put("tools", JSONArray(tools.map { t ->
-                JSONObject().put("type", "function").put("function",
-                    JSONObject().put("name", t.name).put("description", t.description).put("parameters", t.parameters))
-            }))
-            o.put("tool_choice", "auto")
+            o["tools"] = jsonValue(tools.map { t ->
+                jsonOf("type" to "function", "function" to jsonOf("name" to t.name, "description" to t.description, "parameters" to t.parameters))
+            })
+            o["tool_choice"] = jsonValue("auto")
         }
-        return o.toString()
+        return JsonObject(o).toString()
     }
 
     fun headers(ai: SearchConfig.Ai, token: String): Map<String, String> =
@@ -59,7 +63,7 @@ object Chat {
 
     /** choices[0].message.content plus any url_citation annotations; an `error` object becomes [Reply.error]. */
     fun reply(json: String): Reply {
-        val o = runCatching { JSONObject(json) }.getOrElse { return Reply(null, emptyList(), null, "unreadable answer") }
+        val o = runCatching { parseObject(json) }.getOrElse { return Reply(null, emptyList(), null, "unreadable answer") }
         o.optJSONObject("error")?.let { return Reply(null, emptyList(), null, it.optString("message", "error")) }
         val msg = o.optJSONArray("choices")?.optJSONObject(0)?.optJSONObject("message")
             ?: return Reply(null, emptyList(), o.optStr("model"), "no choices in the answer")
@@ -79,7 +83,7 @@ object Chat {
 
     /** The live catalogue: text-output models, the natively web-searching ones flagged, free ones flagged. */
     fun models(json: String, nativeWebParam: String): List<Model> {
-        val a = JSONObject(json).optJSONArray("data") ?: return emptyList()
+        val a = parseObject(json).optJSONArray("data") ?: return emptyList()
         return (0 until a.length()).mapNotNull { a.optJSONObject(it) }.filter { m ->
             val out = m.optJSONObject("architecture")?.optJSONArray("output_modalities")
             out == null || (0 until out.length()).any { out.optString(it) == "text" }
@@ -112,7 +116,7 @@ object Chat {
         sessions.sortedByDescending { it.updated }.groupBy { bucketOfDays(dayOf(it.updated), today) }
             .entries.sortedBy { it.key }.map { (k, v) -> k to v }
 
-    fun sessionFromJson(o: JSONObject): Session = Session(
+    fun sessionFromJson(o: JsonObject): Session = Session(
         id = o.getString("id"), title = o.optString("title"), model = o.optString("model"), updated = o.optLong("updated"),
         messages = o.optJSONArray("messages")?.let { a ->
             (0 until a.length()).map { a.getJSONObject(it) }.map { Msg(it.getString("role"), it.getString("content")) }

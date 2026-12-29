@@ -9,7 +9,6 @@ import com.diegonmarcos.cloudsearch.core.FleetEndpoint
 import com.diegonmarcos.cloudsearch.core.Http
 import com.diegonmarcos.cloudsearch.core.McpClient
 import com.diegonmarcos.cloudsearch.core.Outcome
-import org.json.JSONObject
 
 /**
  * #1184 The calls to the fleet services Cloud-CGC and Me-CGC use. Every address comes from the fleet declaration
@@ -30,7 +29,7 @@ class FleetCalls(private val http: Http, val endpoints: Map<String, FleetEndpoin
     fun related(cfg: CgcConfig, ix: CgcConfig.Index, repo: String, node: String): Result<CgcEdge> =
         ask(cfg, ix, Cgc.GRAPH_TOOL, Cgc.relationshipsArgs(repo, node)) { Cgc.edges(it) }
 
-    private fun <T> ask(cfg: CgcConfig, ix: CgcConfig.Index, tool: String, args: JSONObject, read: (String) -> com.diegonmarcos.cloudsearch.core.CgcAnswer<T>): Result<T> {
+    private fun <T> ask(cfg: CgcConfig, ix: CgcConfig.Index, tool: String, args: kotlinx.serialization.json.JsonObject, read: (String) -> com.diegonmarcos.cloudsearch.core.CgcAnswer<T>): Result<T> {
         val ep = endpoints[ix.service] ?: return Result(kind = Kind.UNAVAILABLE, detail = "${ix.service} is not in the fleet endpoints")
         val token = bearer()
         if (ix.needsAccount && token == null) return Result(kind = Kind.UNAVAILABLE, detail = "Cloud Account has no fleet sign-in")

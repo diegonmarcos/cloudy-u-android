@@ -1,7 +1,21 @@
 package com.diegonmarcos.cloudsearch.core.agents
 
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import com.diegonmarcos.cloudsearch.core.getString
+import com.diegonmarcos.cloudsearch.core.getDouble
+import com.diegonmarcos.cloudsearch.core.getInt
+import com.diegonmarcos.cloudsearch.core.getJSONObject
+import com.diegonmarcos.cloudsearch.core.getJSONArray
+import com.diegonmarcos.cloudsearch.core.keys
+import com.diegonmarcos.cloudsearch.core.length
+import com.diegonmarcos.cloudsearch.core.optString
+import com.diegonmarcos.cloudsearch.core.optBoolean
+import com.diegonmarcos.cloudsearch.core.optJSONObject
+import com.diegonmarcos.cloudsearch.core.optJSONArray
+import com.diegonmarcos.cloudsearch.core.parseArray
+import com.diegonmarcos.cloudsearch.core.jsonValue
+
 
 /**
  * build.json::search.agents, read once: the two engine contracts, the defaults for a run, the owner's profile
@@ -179,8 +193,8 @@ data class AgentsConfig(
         val PER_AGENT_PREFIXES = listOf(SEEN_PREFIX, "agents_filter_", "agents_source_")
 
         private fun mergeIds(a: String, b: String): String = runCatching {
-            val x = JSONArray(a); val y = JSONArray(b)
-            JSONArray(((0 until y.length()).map { y.getString(it) } + (0 until x.length()).map { x.getString(it) }).distinct()).toString()
+            val x = parseArray(a); val y = parseArray(b)
+            jsonValue(((0 until y.length()).map { y.getString(it) } + (0 until x.length()).map { x.getString(it) }).distinct()).toString()
         }.getOrDefault(a)
 
         /** Every key an agent definition may carry; anything else is refused, so no new switch can slip in. */
@@ -190,7 +204,7 @@ data class AgentsConfig(
         )
         val SOURCE_KEYS = setOf("id", "label", "search", "mail_from", "mail_subject", "links")
 
-        private fun refuseActions(o: JSONObject, allowed: Set<String>, what: String) {
+        private fun refuseActions(o: JsonObject, allowed: Set<String>, what: String) {
             for (k in o.keys()) {
                 if (k.startsWith("_")) continue // a _doc note
                 val key = k.lowercase()
@@ -201,7 +215,7 @@ data class AgentsConfig(
             }
         }
 
-        fun parse(o: JSONObject): AgentsConfig {
+        fun parse(o: JsonObject): AgentsConfig {
             val e = o.getJSONObject("engines")
             val m = e.getJSONObject("mail")
             val b = e.getJSONObject("browser")
@@ -256,7 +270,7 @@ data class AgentsConfig(
             return cfg
         }
 
-        private fun objects(a: JSONArray?): List<JSONObject> = if (a == null) emptyList() else (0 until a.length()).map { a.getJSONObject(it) }
-        private fun strings(a: JSONArray?): List<String> = if (a == null) emptyList() else (0 until a.length()).map { a.getString(it) }
+        private fun objects(a: JsonArray?): List<JsonObject> = if (a == null) emptyList() else (0 until a.length()).map { a.getJSONObject(it) }
+        private fun strings(a: JsonArray?): List<String> = if (a == null) emptyList() else (0 until a.length()).map { a.getString(it) }
     }
 }

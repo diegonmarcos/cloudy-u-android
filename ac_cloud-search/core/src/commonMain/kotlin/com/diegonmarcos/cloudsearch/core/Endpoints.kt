@@ -1,6 +1,5 @@
 package com.diegonmarcos.cloudsearch.core
 
-import org.json.JSONArray
 
 /** What a call to a fleet service came to: the first route that answered, or every route's reason for not answering. */
 sealed interface Outcome<out T> {
@@ -47,7 +46,7 @@ data class FleetEndpoint(val id: String, val meshUrl: String, val publicUrl: Str
 
         /** The baked array [{id, mesh_url, public_url, policy}]; unreadable = none. */
         fun parse(json: String): Map<String, FleetEndpoint> = runCatching {
-            val a = JSONArray(json)
+            val a = parseArray(json)
             (0 until a.length()).map { a.getJSONObject(it) }.associate { o ->
                 o.getString("id") to FleetEndpoint(o.getString("id"), o.optString("mesh_url"), o.optString("public_url"), o.optString("policy", "mesh_first"))
             }

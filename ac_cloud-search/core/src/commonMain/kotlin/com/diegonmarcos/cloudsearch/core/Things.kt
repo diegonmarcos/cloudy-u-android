@@ -1,7 +1,7 @@
 package com.diegonmarcos.cloudsearch.core
 
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 import kotlin.math.asin
 import kotlin.math.cos
 import kotlin.math.pow
@@ -70,8 +70,8 @@ object Things {
     )
 
     // ── declaration ──────────────────────────────────────────────────────────────────────────────
-    fun config(o: JSONObject): Config {
-        fun cat(c: JSONObject) = Category(c.getString("id"), c.getString("label"), strings(c.getJSONArray("shops")), strings(c.optJSONArray("words")).map { it.lowercase() })
+    fun config(o: JsonObject): Config {
+        fun cat(c: JsonObject) = Category(c.getString("id"), c.getString("label"), strings(c.getJSONArray("shops")), strings(c.optJSONArray("words")).map { it.lowercase() })
         val shelf = o.getJSONObject("shelf_prices")
         val backend = o.getJSONObject("price_service")
         return Config(
@@ -140,7 +140,7 @@ object Things {
 
     /** Overpass `elements[]` as stores nearest first; an element with no name, no place or outside the radius is dropped. */
     fun parseStores(body: String, area: Area, max: Int): List<Store> {
-        val els = JSONObject(body).optJSONArray("elements") ?: return emptyList()
+        val els = parseObject(body).optJSONArray("elements") ?: return emptyList()
         return (0 until els.length()).mapNotNull { els.optJSONObject(it) }.mapNotNull { e ->
             val tags = e.optJSONObject("tags") ?: return@mapNotNull null
             val center = e.optJSONObject("center")
@@ -163,7 +163,7 @@ object Things {
 
     /** The first hit of a Nominatim search as an area of [radiusKm]; null when it found nothing. */
     fun parseGeocode(body: String, radiusKm: Int): Area? {
-        val a = JSONArray(body)
+        val a = parseArray(body)
         val h = a.optJSONObject(0) ?: return null
         val lat = h.optString("lat").toDoubleOrNull() ?: return null
         val lon = h.optString("lon").toDoubleOrNull() ?: return null
@@ -180,7 +180,7 @@ object Things {
      */
     fun parseShelf(body: String, q: String, now: Long, maxAgeDays: Int): List<Shelf> {
         val words = tokens(q)
-        val items = JSONObject(body).optJSONArray("items") ?: return emptyList()
+        val items = parseObject(body).optJSONArray("items") ?: return emptyList()
         return (0 until items.length()).mapNotNull { items.optJSONObject(it) }.mapNotNull { p ->
             val perUnit = p.optStr("price_per")
             if (perUnit != null && perUnit != "UNIT") return@mapNotNull null
@@ -203,7 +203,7 @@ object Things {
 
     // ── the price service (scrappers-api GET /prices) ───────────────────────────────────────────
     fun parseBackend(body: String): Backend {
-        val o = JSONObject(body)
+        val o = parseObject(body)
         val results = o.optJSONArray("results")
         val adapters = o.optJSONArray("adapters")
         return Backend(
@@ -266,5 +266,5 @@ object Things {
         }
     }
 
-    private fun strings(a: JSONArray?): List<String> = if (a == null) emptyList() else (0 until a.length()).map { a.getString(it) }
+    private fun strings(a: JsonArray?): List<String> = if (a == null) emptyList() else (0 until a.length()).map { a.getString(it) }
 }

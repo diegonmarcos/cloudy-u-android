@@ -1,7 +1,7 @@
 package com.diegonmarcos.cloudsearch.core
 
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.json.JsonArray
+
 
 /** The one network door. [UrlHttp] is the real one; the JVM suite hands in a local server or a fake. */
 interface Http {
@@ -155,8 +155,8 @@ class SearchEngine(val cfg: SearchConfig, private val http: Http, private val ca
     }
 
     /** Statuses as JSON, for the debug API and the offline view's banner. */
-    fun statusJson(s: List<SourceStatus>): JSONArray = JSONArray(s.map {
-        JSONObject().put("id", it.id).put("label", it.label).put("state", it.state.name.lowercase())
-            .put("count", it.count).put("detail", it.detail).put("at", it.at ?: JSONObject.NULL).put("link", it.link ?: JSONObject.NULL)
+    fun statusJson(s: List<SourceStatus>): JsonArray = JsonArray(s.map {
+        jsonOf("id" to it.id, "label" to it.label, "state" to it.state.name.lowercase(),
+            "count" to it.count, "detail" to it.detail, "at" to it.at, "link" to it.link)
     })
 }

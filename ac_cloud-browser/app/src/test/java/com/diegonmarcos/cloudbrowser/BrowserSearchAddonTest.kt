@@ -17,7 +17,7 @@ import java.io.File
 class BrowserSearchAddonTest {
 
     private val search = JSONObject(File("../../ac_cloud-search/build.json").readText()).getJSONObject("search")
-    private val addon = SearchAddon(SearchConfig.parse(search))
+    private val addon = SearchAddon(SearchConfig.parse(search.toString()))
 
     /** What app/build.gradle does: cloud-search's engines join the add-on's block. */
     private fun browserCfg(): BrowserConfig {

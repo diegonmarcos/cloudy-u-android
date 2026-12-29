@@ -2,7 +2,6 @@
 
 package com.diegonmarcos.cloudsearch.core
 
-import org.json.JSONObject
 
 // #2353 the browser halves of PlatformJvm.kt and Engine.kt's Cache; wasm-logic holds the pure ones to the JVM's answers. The browser's Http is the
 // web host's to hand in (SearchEngine takes the interface).
@@ -77,10 +76,10 @@ class Cache(private val name: String) {
     private val memory = HashMap<String, Entry>()
 
     fun put(key: String, body: String, at: Long) {
-        if (!jsStorePut("$name|$key", JSONObject().put("at", at).put("body", body).toString())) memory[key] = Entry(body, at)
+        if (!jsStorePut("$name|$key", jsonOf("at" to at, "body" to body).toString())) memory[key] = Entry(body, at)
     }
 
     fun get(key: String): Entry? = memory[key] ?: jsStoreGet("$name|$key")?.let { text ->
-        runCatching { JSONObject(text).let { Entry(it.getString("body"), it.getLong("at")) } }.getOrNull()
+        runCatching { parseObject(text).let { Entry(it.getString("body"), it.getLong("at")) } }.getOrNull()
     }
 }

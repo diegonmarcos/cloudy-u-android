@@ -1,14 +1,21 @@
 package com.diegonmarcos.cloudsearch.core.agents
 
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import com.diegonmarcos.cloudsearch.core.getString
+import com.diegonmarcos.cloudsearch.core.getLong
+import com.diegonmarcos.cloudsearch.core.getJSONObject
+import com.diegonmarcos.cloudsearch.core.length
+import com.diegonmarcos.cloudsearch.core.optString
+import com.diegonmarcos.cloudsearch.core.jsonOf
+
 
 /**
  * What an agent read and drafted, one line each. It records WHAT was touched (message ids and subjects, URLs, counts,
  * models, costs): never a message body, never page text, never a token.
  */
 data class AuditEvent(val at: Long, val kind: String, val subject: String, val detail: String = "") {
-    fun toJson(): JSONObject = JSONObject().put("at", at).put("kind", kind).put("subject", subject).put("detail", detail)
+    fun toJson(): JsonObject = jsonOf("at" to at, "kind" to kind, "subject" to subject, "detail" to detail)
 
     companion object {
         const val RUN_START = "run_start"
@@ -25,7 +32,7 @@ data class AuditEvent(val at: Long, val kind: String, val subject: String, val d
         const val DRAFT = "draft"
         const val RUN_END = "run_end"
 
-        fun fromJson(o: JSONObject) = AuditEvent(o.getLong("at"), o.getString("kind"), o.getString("subject"), o.optString("detail"))
+        fun fromJson(o: JsonObject) = AuditEvent(o.getLong("at"), o.getString("kind"), o.getString("subject"), o.optString("detail"))
     }
 }
 
@@ -41,7 +48,7 @@ class AuditLog(private val cap: Int = MAX_EVENTS) {
 
     fun events(): List<AuditEvent> = events.toList()
 
-    fun toJson(): JSONArray = JSONArray(events.map { it.toJson() })
+    fun toJson(): JsonArray = JsonArray(events.map { it.toJson() })
 
     private fun String.oneLine(n: Int): String = replace(Regex("\\s+"), " ").trim().let { if (it.length > n) it.take(n - 1) + "…" else it }
 
@@ -49,7 +56,7 @@ class AuditLog(private val cap: Int = MAX_EVENTS) {
         const val MAX_EVENTS = 600
         const val MAX_FIELD = 160
 
-        fun eventsFromJson(a: JSONArray?): List<AuditEvent> =
+        fun eventsFromJson(a: JsonArray?): List<AuditEvent> =
             if (a == null) emptyList() else (0 until a.length()).map { AuditEvent.fromJson(a.getJSONObject(it)) }
     }
 }

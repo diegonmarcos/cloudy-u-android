@@ -69,8 +69,8 @@ object SearchDebugApi {
         if (v !in shown) return JSONObject().put("ok", false).put("error", "v must be one of $shown")
         val r = s.engine.query(v, q["q"].orEmpty(), q["city"] ?: s.prefs.city)
         return JSONObject().put("ok", true).put("vertical", r.vertical).put("q", r.q).put("city", r.city)
-            .put("count", r.listings.size).put("sources", s.engine.statusJson(r.statuses))
-            .put("listings", JSONArray(r.listings.map { it.toJson() }))
+            .put("count", r.listings.size).put("sources", JSONArray(s.engine.statusJson(r.statuses).toString()))
+            .put("listings", JSONArray(r.listings.map { JSONObject(it.toJson().toString()) }))
     }
 
     private fun noAgents() = JSONObject().put("ok", false).put("error", "build.json::search.agents is not declared")
@@ -93,7 +93,7 @@ object SearchDebugApi {
     fun runs(s: Services, q: Map<String, String>): JSONObject {
         val svc = s.agents ?: return noAgents()
         val n = (q["n"]?.toIntOrNull() ?: 10).coerceIn(1, 100)
-        return JSONObject().put("ok", true).put("runs", JSONArray(svc.runs.all().take(n).map { it.toJson() }))
+        return JSONObject().put("ok", true).put("runs", JSONArray(svc.runs.all().take(n).map { JSONObject(it.toJson().toString()) }))
     }
 
     fun reports(s: Services): JSONObject {
@@ -107,7 +107,7 @@ object SearchDebugApi {
     fun report(s: Services, q: Map<String, String>): JSONObject {
         val svc = s.agents ?: return noAgents()
         val r = svc.reports.get(q["id"].orEmpty()) ?: return JSONObject().put("ok", false).put("error", "no report with that id")
-        return JSONObject().put("ok", true).put("report", r.toJson())
+        return JSONObject().put("ok", true).put("report", JSONObject(r.toJson().toString()))
     }
 
     fun cloud(s: Services, q: Map<String, String>): JSONObject {

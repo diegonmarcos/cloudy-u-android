@@ -1,4 +1,5 @@
 import com.diegonmarcos.cloudsearch.core.Chat
+import com.diegonmarcos.cloudsearch.core.Listing
 import com.diegonmarcos.cloudsearch.core.Parsers
 import com.diegonmarcos.cloudsearch.core.Templates
 import com.diegonmarcos.cloudsearch.core.agents.BudgetLedger
@@ -26,5 +27,11 @@ class LogicOnWasmTest {
         assertEquals(Chat.Bucket.TODAY, Chat.bucketOfDays(10, 10))
         assertEquals(Chat.Bucket.PREVIOUS_7_DAYS, Chat.bucketOfDays(3, 10))
         assertEquals(Chat.Bucket.OLDER, Chat.bucketOfDays(2, 10))
+    }
+
+    // #2463 the kotlinx JSON keeps every field of a saved listing, on this platform too.
+    @Test fun aSavedListingKeepsEveryField() {
+        val l = Listing("1", "s", "t", "u • v", 12.5, "EUR", "h", "https://x/1", null, 1_791_417_600_000L, true, "Bonn", false, listOf("a", "b"))
+        assertEquals(l, Listing.fromJson(l.toJson().toString()))
     }
 }

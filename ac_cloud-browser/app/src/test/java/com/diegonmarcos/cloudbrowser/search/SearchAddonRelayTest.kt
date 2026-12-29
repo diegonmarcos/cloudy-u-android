@@ -19,7 +19,7 @@ import java.io.File
 class SearchAddonRelayTest {
 
     private fun searchCfg(): SearchConfig = SearchConfig.parse(
-        JSONObject(File("../../ac_cloud-search/build.json").readText()).getJSONObject("search"))
+        JSONObject(File("../../ac_cloud-search/build.json").readText()).getJSONObject("search").toString())
 
     private val addon by lazy { SearchAddon(searchCfg()) }
 

@@ -1,7 +1,8 @@
 package com.diegonmarcos.cloudsearch.core
 
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+
 
 /** One result card, whatever source it came from. [price] is in [currency]; [unit] qualifies it ("h" = per hour). */
 data class Listing(
@@ -23,15 +24,18 @@ data class Listing(
     /** The key a saved item and a de-duplication use: unique across sources. */
     val key: String get() = "$source:$id"
 
-    fun toJson(): JSONObject = JSONObject()
-        .put("id", id).put("source", source).put("title", title).put("subtitle", subtitle)
-        .put("price", price ?: JSONObject.NULL).put("currency", currency ?: JSONObject.NULL).put("unit", unit ?: JSONObject.NULL)
-        .put("url", url ?: JSONObject.NULL).put("image", image ?: JSONObject.NULL).put("date", date ?: JSONObject.NULL)
-        .put("verified", verified).put("location", location ?: JSONObject.NULL).put("remote", remote ?: JSONObject.NULL)
-        .put("tags", JSONArray(tags))
+    fun toJson(): JsonObject = jsonOf(
+        "id" to id, "source" to source, "title" to title, "subtitle" to subtitle,
+        "price" to price, "currency" to currency, "unit" to unit,
+        "url" to url, "image" to image, "date" to date,
+        "verified" to verified, "location" to location, "remote" to remote,
+        "tags" to tags,
+    )
 
     companion object {
-        fun fromJson(o: JSONObject): Listing = Listing(
+        fun fromJson(text: String): Listing = fromJson(parseObject(text))
+
+        fun fromJson(o: JsonObject): Listing = Listing(
             id = o.getString("id"), source = o.getString("source"), title = o.getString("title"), subtitle = o.optString("subtitle"),
             price = o.optNum("price"), currency = o.optStr("currency"), unit = o.optStr("unit"), url = o.optStr("url"),
             image = o.optStr("image"), date = o.optNum("date")?.toLong(), verified = o.optBoolean("verified"),
@@ -43,8 +47,8 @@ data class Listing(
 
 data class FeedItem(val title: String, val text: String, val url: String?, val date: Long?, val feed: String)
 
-internal fun JSONObject.optStr(k: String): String? = if (!has(k) || isNull(k)) null else optString(k).takeIf { it.isNotBlank() }
-internal fun JSONObject.optNum(k: String): Double? = if (!has(k) || isNull(k)) null else optDouble(k).takeUnless { it.isNaN() }
+internal fun JsonObject.optStr(k: String): String? = if (!has(k) || isNull(k)) null else optString(k).takeIf { it.isNotBlank() }
+internal fun JsonObject.optNum(k: String): Double? = if (!has(k) || isNull(k)) null else optDouble(k).takeUnless { it.isNaN() }
 
 /**
  * The parsers, one per source format, each held to a saved real response in the JVM suite.
@@ -64,14 +68,14 @@ object Parsers {
         else -> throw IllegalArgumentException("no parser '$parser' for source ${source.id}")
     }
 
-    private fun objects(a: JSONArray?): List<JSONObject> = if (a == null) emptyList() else (0 until a.length()).mapNotNull { a.optJSONObject(it) }
-    private fun strings(a: JSONArray?): List<String> = if (a == null) emptyList() else (0 until a.length()).map { a.optString(it) }.filter { it.isNotBlank() }
+    private fun objects(a: JsonArray?): List<JsonObject> = if (a == null) emptyList() else (0 until a.length()).mapNotNull { a.optJSONObject(it) }
+    private fun strings(a: JsonArray?): List<String> = if (a == null) emptyList() else (0 until a.length()).map { a.optString(it) }.filter { it.isNotBlank() }
 
     /** Midnight UTC of an ISO date (2026-09-24), or of an ISO date-time's date part. */
     fun isoDay(s: String?): Long? = isoDayMillis(s)
 
     /** Bundesagentur für Arbeit, Jobsuche v6: ergebnisliste[]. The detail page is item_url with the reference number. */
-    fun ba(body: String, s: SearchConfig.Source): List<Listing> = objects(JSONObject(body).optJSONArray("ergebnisliste")).map { j ->
+    fun ba(body: String, s: SearchConfig.Source): List<Listing> = objects(parseObject(body).optJSONArray("ergebnisliste")).map { j ->
         val ref = j.getString("referenznummer")
         val place = objects(j.optJSONArray("stellenlokationen")).firstOrNull()?.optJSONObject("adresse")
         val city = place?.optStr("ort")
@@ -92,7 +96,7 @@ object Parsers {
     }
 
     /** Arbeitnow's free job-board API: data[] with created_at in epoch seconds. */
-    fun arbeitnow(body: String, s: SearchConfig.Source): List<Listing> = objects(JSONObject(body).optJSONArray("data")).map { j ->
+    fun arbeitnow(body: String, s: SearchConfig.Source): List<Listing> = objects(parseObject(body).optJSONArray("data")).map { j ->
         val types = strings(j.optJSONArray("job_types"))
         Listing(
             id = j.getString("slug"), source = s.id, title = j.getString("title"),
@@ -105,12 +109,12 @@ object Parsers {
     }
 
     /** Open Prices (Open Food Facts): items[], each a price with its product, shop and proof. */
-    fun openPrices(body: String, s: SearchConfig.Source): List<Listing> = objects(JSONObject(body).optJSONArray("items")).map { p ->
+    fun openPrices(body: String, s: SearchConfig.Source): List<Listing> = objects(parseObject(body).optJSONArray("items")).map { p ->
         val product = p.optJSONObject("product")
         val shop = p.optJSONObject("location")
         val name = product?.optStr("product_name")?.trim()?.takeIf { it.isNotBlank() } ?: p.optStr("product_name") ?: p.optStr("product_code") ?: "?"
         Listing(
-            id = p.get("id").toString(), source = s.id, title = name,
+            id = p.getString("id"), source = s.id, title = name,
             subtitle = listOfNotNull(product?.optStr("quantity"), shop?.optStr("osm_name"), shop?.optStr("osm_address_city")).joinToString(" • "),
             price = p.optNum("price"), currency = p.optStr("currency"), unit = p.optStr("price_per")?.lowercase(),
             url = p.optStr("product_code")?.let { s.itemUrl.replace("{id}", it) }?.takeIf { it.isNotBlank() },
@@ -123,7 +127,7 @@ object Parsers {
     }
 
     /** Open Food Facts search-a-licious: hits[] of products, no price. */
-    fun offSearch(body: String, s: SearchConfig.Source): List<Listing> = objects(JSONObject(body).optJSONArray("hits")).map { h ->
+    fun offSearch(body: String, s: SearchConfig.Source): List<Listing> = objects(parseObject(body).optJSONArray("hits")).map { h ->
         val code = h.getString("code")
         val grade = h.optStr("nutriscore_grade")?.takeIf { it.length == 1 }
         Listing(
@@ -136,7 +140,7 @@ object Parsers {
     }
 
     /** Openverse (Creative Commons images): results[], each with its licence and the page it came from. */
-    fun openverse(body: String, s: SearchConfig.Source): List<Listing> = objects(JSONObject(body).optJSONArray("results")).map { j ->
+    fun openverse(body: String, s: SearchConfig.Source): List<Listing> = objects(parseObject(body).optJSONArray("results")).map { j ->
         val id = j.getString("id")
         val licence = listOfNotNull(j.optStr("license")?.uppercase()?.let { l -> "CC $l" + (j.optStr("license_version")?.let { v -> " $v" } ?: "") })
         Listing(
@@ -150,7 +154,7 @@ object Parsers {
 
     /** Internet Archive advancedsearch: response.docs[] of items (identifier, title, year, creator). */
     fun archiveOrg(body: String, s: SearchConfig.Source): List<Listing> =
-        objects(JSONObject(body).optJSONObject("response")?.optJSONArray("docs")).map { j ->
+        objects(parseObject(body).optJSONObject("response")?.optJSONArray("docs")).map { j ->
             val id = j.getString("identifier")
             Listing(
                 id = id, source = s.id, title = j.optStr("title") ?: id,
@@ -162,8 +166,8 @@ object Parsers {
         }
 
     /** TVMaze show search: an array of {score, show}. */
-    fun tvmaze(body: String, s: SearchConfig.Source): List<Listing> = objects(JSONArray(body)).mapNotNull { it.optJSONObject("show") }.map { j ->
-        val id = j.get("id").toString()
+    fun tvmaze(body: String, s: SearchConfig.Source): List<Listing> = objects(parseArray(body)).mapNotNull { it.optJSONObject("show") }.map { j ->
+        val id = j.getString("id")
         val premiered = j.optStr("premiered")
         Listing(
             id = id, source = s.id, title = j.getString("name"),
@@ -175,7 +179,7 @@ object Parsers {
     }
 
     /** Open Library search: docs[] of works; the key is the work's path, the cover an id for [SearchConfig.Source.imageUrl]. */
-    fun openLibrary(body: String, s: SearchConfig.Source): List<Listing> = objects(JSONObject(body).optJSONArray("docs")).map { j ->
+    fun openLibrary(body: String, s: SearchConfig.Source): List<Listing> = objects(parseObject(body).optJSONArray("docs")).map { j ->
         val key = j.getString("key")
         val cover = j.optNum("cover_i")?.toLong()?.toString()
         Listing(

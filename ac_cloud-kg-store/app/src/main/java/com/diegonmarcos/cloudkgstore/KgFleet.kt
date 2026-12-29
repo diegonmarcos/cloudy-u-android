@@ -132,7 +132,7 @@ class KgCalls(
         val sid = init.headers["mcp-session-id"]
         val h2 = if (sid.isNullOrBlank()) h else h + ("Mcp-Session-Id" to sid)
         post(url, h2, JSONObject().put("jsonrpc", "2.0").put("method", "notifications/initialized").toString())
-        val list = McpClient.result(post(url, h2, rpc(2, "tools/list", JSONObject())).body, 2).optJSONArray("tools") ?: JSONArray()
+        val list = JSONObject(McpClient.result(post(url, h2, rpc(2, "tools/list", JSONObject())).body, 2).toString()).optJSONArray("tools") ?: JSONArray()
         return (0 until list.length()).map { list.getJSONObject(it) }.map { t ->
             val props = t.optJSONObject("inputSchema")?.optJSONObject("properties")
             Tool(service, t.getString("name"), t.optString("description").trim(), props?.keys()?.asSequence()?.toList().orEmpty())
@@ -169,7 +169,7 @@ class KgCalls(
     fun related(ix: CgcConfig.Index, repo: String, node: String): Result<CgcEdge> =
         ask(ix, Cgc.GRAPH_TOOL, Cgc.relationshipsArgs(repo, node)) { Cgc.edges(it) }
 
-    private fun <T> ask(ix: CgcConfig.Index, tool: String, args: JSONObject, read: (String) -> CgcAnswer<T>): Result<T> {
+    private fun <T> ask(ix: CgcConfig.Index, tool: String, args: kotlinx.serialization.json.JsonObject, read: (String) -> CgcAnswer<T>): Result<T> {
         val s = services[ix.service] ?: return unknown(ix.service)
         val token = bearer()
         if (ix.needsAccount && token == null) return Result(kind = Kind.UNAVAILABLE, detail = "Cloud Account has no fleet sign-in")

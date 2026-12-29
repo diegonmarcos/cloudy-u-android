@@ -1,17 +1,28 @@
 package com.diegonmarcos.cloudsearch.core.agents
 
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import com.diegonmarcos.cloudsearch.core.getString
+import com.diegonmarcos.cloudsearch.core.getLong
+import com.diegonmarcos.cloudsearch.core.getJSONObject
+import com.diegonmarcos.cloudsearch.core.length
+import com.diegonmarcos.cloudsearch.core.optString
+import com.diegonmarcos.cloudsearch.core.optInt
+import com.diegonmarcos.cloudsearch.core.optDouble
+import com.diegonmarcos.cloudsearch.core.optJSONArray
+import com.diegonmarcos.cloudsearch.core.parseArray
+import com.diegonmarcos.cloudsearch.core.jsonOf
+
 
 /** One thing a report lists: a draft, with the page it answers and the human's own status on it. */
 data class ReportItem(val id: String, val title: String, val url: String, val body: String, val status: String, val note: String = "") {
-    fun toJson(): JSONObject = JSONObject().put("id", id).put("title", title).put("url", url).put("body", body).put("status", status).put("note", note)
+    fun toJson(): JsonObject = jsonOf("id" to id, "title" to title, "url" to url, "body" to body, "status" to status, "note" to note)
 
     companion object {
         const val DRAFT = "draft"
         const val SENT_BY_ME = "sent_by_me"
         const val DISMISSED = "dismissed"
-        fun fromJson(o: JSONObject) = ReportItem(o.getString("id"), o.optString("title"), o.optString("url"), o.optString("body"), o.optString("status", DRAFT), o.optString("note"))
+        fun fromJson(o: JsonObject) = ReportItem(o.getString("id"), o.optString("title"), o.optString("url"), o.optString("body"), o.optString("status", DRAFT), o.optString("note"))
     }
 }
 
@@ -20,11 +31,11 @@ data class Report(
     val id: String, val agentId: String, val runId: String, val kind: String, val title: String, val createdAt: Long,
     val summary: String, val items: List<ReportItem>,
 ) {
-    fun toJson(): JSONObject = JSONObject().put("id", id).put("agent", agentId).put("run", runId).put("kind", kind).put("title", title)
-        .put("created_at", createdAt).put("summary", summary).put("items", JSONArray(items.map { it.toJson() }))
+    fun toJson(): JsonObject = jsonOf("id" to id, "agent" to agentId, "run" to runId, "kind" to kind, "title" to title,
+        "created_at" to createdAt, "summary" to summary, "items" to items.map { it.toJson() })
 
     companion object {
-        fun fromJson(o: JSONObject) = Report(
+        fun fromJson(o: JsonObject) = Report(
             o.getString("id"), o.optString("agent"), o.optString("run"), o.optString("kind"), o.optString("title"),
             o.getLong("created_at"), o.optString("summary"),
             o.optJSONArray("items")?.let { a -> (0 until a.length()).map { ReportItem.fromJson(a.getJSONObject(it)) } }.orEmpty(),
@@ -53,12 +64,12 @@ class ReportBook(initial: List<Report> = emptyList(), private val cap: Int = MAX
         all = all.map { r -> if (r.id != reportId) r else r.copy(items = r.items.map { if (it.id == itemId) it.copy(status = status) else it }) }
     }
 
-    fun toJson(): JSONArray = JSONArray(all.map { it.toJson() })
+    fun toJson(): JsonArray = JsonArray(all.map { it.toJson() })
 
     companion object {
         const val MAX_REPORTS = 200
         fun fromJson(text: String): ReportBook = runCatching {
-            val a = JSONArray(text)
+            val a = parseArray(text)
             ReportBook((0 until a.length()).map { Report.fromJson(a.getJSONObject(it)) })
         }.getOrDefault(ReportBook())
     }
@@ -69,9 +80,9 @@ data class RunRecord(
     val id: String, val agentId: String, val startedAt: Long, val endedAt: Long, val status: String, val summary: String,
     val mails: Int, val links: Int, val pages: Int, val drafts: Int, val llmCalls: Int, val costUsd: Double, val audit: List<AuditEvent>,
 ) {
-    fun toJson(): JSONObject = JSONObject().put("id", id).put("agent", agentId).put("started_at", startedAt).put("ended_at", endedAt)
-        .put("status", status).put("summary", summary).put("mails", mails).put("links", links).put("pages", pages).put("drafts", drafts)
-        .put("llm_calls", llmCalls).put("cost_usd", costUsd).put("audit", JSONArray(audit.map { it.toJson() }))
+    fun toJson(): JsonObject = jsonOf("id" to id, "agent" to agentId, "started_at" to startedAt, "ended_at" to endedAt,
+        "status" to status, "summary" to summary, "mails" to mails, "links" to links, "pages" to pages, "drafts" to drafts,
+        "llm_calls" to llmCalls, "cost_usd" to costUsd, "audit" to audit.map { it.toJson() })
 
     companion object {
         const val OK = "ok"
@@ -79,7 +90,7 @@ data class RunRecord(
         const val FAILED = "failed"
         const val STOPPED = "stopped"
 
-        fun fromJson(o: JSONObject) = RunRecord(
+        fun fromJson(o: JsonObject) = RunRecord(
             o.getString("id"), o.optString("agent"), o.getLong("started_at"), o.getLong("ended_at"), o.optString("status"), o.optString("summary"),
             o.optInt("mails"), o.optInt("links"), o.optInt("pages"), o.optInt("drafts"), o.optInt("llm_calls"), o.optDouble("cost_usd"),
             AuditLog.eventsFromJson(o.optJSONArray("audit")),
@@ -87,7 +98,7 @@ data class RunRecord(
 
         const val MAX_RUNS = 100
         fun listFromJson(text: String): List<RunRecord> = runCatching {
-            val a = JSONArray(text); (0 until a.length()).map { fromJson(a.getJSONObject(it)) }
+            val a = parseArray(text); (0 until a.length()).map { fromJson(a.getJSONObject(it)) }
         }.getOrDefault(emptyList())
     }
 }

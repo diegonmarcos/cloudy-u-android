@@ -1,15 +1,19 @@
 package com.diegonmarcos.cloudsearch.core.agents
 
+import com.diegonmarcos.cloudsearch.core.length
+import com.diegonmarcos.cloudsearch.core.optString
+import com.diegonmarcos.cloudsearch.core.optJSONObject
+import com.diegonmarcos.cloudsearch.core.optJSONArray
+import com.diegonmarcos.cloudsearch.core.parseObject
 import com.diegonmarcos.cloudsearch.core.fixedDecimals
 import kotlin.math.ceil
-import org.json.JSONObject
 
 /** What a model costs per token, in US dollars (OpenRouter publishes both as decimal strings per token). */
 data class Pricing(val promptPerToken: Double, val completionPerToken: Double) {
     companion object {
         /** The catalogue's price for [model], or null when it is not listed or the price is not a plain number (e.g. `-1` for a router). */
         fun fromCatalog(json: String, model: String): Pricing? {
-            val data = runCatching { JSONObject(json).optJSONArray("data") }.getOrNull() ?: return null
+            val data = runCatching { parseObject(json).optJSONArray("data") }.getOrNull() ?: return null
             for (i in 0 until data.length()) {
                 val m = data.optJSONObject(i) ?: continue
                 if (m.optString("id") != model) continue

@@ -10,7 +10,7 @@ import org.junit.Test
 
 /** #802 I9 the tool-calling shape of the chat protocol (Cloud Browser's agent uses it). */
 class ChatToolsTest {
-    private val read = Chat.ToolSpec("read_page", "Read the page", JSONObject().put("type", "object").put("properties", JSONObject()))
+    private val read = Chat.ToolSpec("read_page", "Read the page", parseObject("""{"type":"object","properties":{}}"""))
 
     @Test fun bodyDeclaresToolsAsFunctions() {
         val msgs = JSONArray().put(JSONObject().put("role", "user").put("content", "hi"))

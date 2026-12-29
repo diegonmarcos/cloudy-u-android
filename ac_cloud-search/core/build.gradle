@@ -6,6 +6,7 @@
 // mutation-tests it on every `gradle test` (the ac_cloud-calc :jev shape).
 plugins {
     id 'org.jetbrains.kotlin.jvm'
+    id 'java-library'
     id 'info.solidsoft.pitest'
 }
 
@@ -25,7 +26,9 @@ kotlin {
 sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
 
 dependencies {
-    // Android's own org.json at runtime; the real library for the JVM suite and PIT.
+    // #2463 the logic's JSON (commonMain compiles on every target); `api` because parse and toJson speak it.
+    api 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'
+    // org.json only in the suite (and, at runtime in the APK, src/main's own use of Android's).
     compileOnly 'org.json:json:20240303'
     testImplementation 'org.json:json:20240303'
     testImplementation 'junit:junit:4.13.2'

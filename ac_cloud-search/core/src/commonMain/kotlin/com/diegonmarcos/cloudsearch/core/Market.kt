@@ -1,7 +1,8 @@
 package com.diegonmarcos.cloudsearch.core
 
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+
 
 /**
  * Official time series (build.json::search.series) and what a `market` analysis makes of them:
@@ -24,19 +25,19 @@ object Series {
      * index is its time index. Periods without a value (not yet published) are dropped.
      */
     fun jsonStat(body: String): List<Point> {
-        val d = JSONObject(body)
+        val d = parseObject(body)
         val ids = d.getJSONArray("id")
         val size = d.getJSONArray("size")
         for (i in 0 until ids.length()) {
             require(ids.getString(i) == "time" || size.getInt(i) == 1) { "more than one series: dimension ${ids.getString(i)} has ${size.getInt(i)} values" }
         }
         val index = d.getJSONObject("dimension").getJSONObject("time").getJSONObject("category").getJSONObject("index")
-        val values = d.get("value")
+        val values = d["value"]
         return index.keys().asSequence().mapNotNull { period ->
             val i = index.getInt(period)
             val v = when (values) {
-                is JSONObject -> values.optNum(i.toString())
-                is JSONArray -> if (i < values.length() && !values.isNull(i)) values.getDouble(i) else null
+                is JsonObject -> values.optNum(i.toString())
+                is JsonArray -> if (i < values.length() && !values.isNull(i)) values.getDouble(i) else null
                 else -> null
             }
             v?.let { Point(period, it) }
@@ -48,7 +49,7 @@ object Series {
      * not. Observation values come as numbers (ECB) or strings (Bundesbank).
      */
     fun sdmxJson(body: String): List<Point> {
-        val o = JSONObject(body)
+        val o = parseObject(body)
         val root = o.optJSONObject("data") ?: o
         val dims = root.getJSONObject("structure").getJSONObject("dimensions").getJSONArray("observation")
         val time = (0 until dims.length()).map { dims.getJSONObject(it) }.firstOrNull { it.getString("id") == "TIME_PERIOD" }
@@ -86,16 +87,17 @@ object Market {
     }
 
     data class Result(val stats: List<Stat>, val chart: Stat?, val chartPoints: List<Series.Point>, val statuses: List<SearchEngine.SourceStatus>) {
-        fun toJson(): JSONObject = JSONObject()
-            .put("stats", JSONArray(stats.map { statJson(it) }))
-            .put("chart", chart?.id ?: JSONObject.NULL)
-            .put("chart_points", JSONArray(chartPoints.map { JSONObject().put("period", it.period).put("value", it.value) }))
+        fun toJson(): JsonObject = jsonOf(
+            "stats" to stats.map { statJson(it) },
+            "chart" to chart?.id,
+            "chart_points" to chartPoints.map { jsonOf("period" to it.period, "value" to it.value) },
+        )
     }
 
-    private fun statJson(s: Stat): JSONObject = JSONObject().put("id", s.id).put("label", s.label).put("source", s.source)
-        .put("unit", s.unit).put("change", s.change)
-        .put("period", s.latest?.period ?: JSONObject.NULL).put("value", s.latest?.value ?: JSONObject.NULL)
-        .put("year_ago_period", s.yearAgo?.period ?: JSONObject.NULL).put("delta", s.delta ?: JSONObject.NULL)
+    private fun statJson(s: Stat): JsonObject = jsonOf(
+        "id" to s.id, "label" to s.label, "source" to s.source, "unit" to s.unit, "change" to s.change,
+        "period" to s.latest?.period, "value" to s.latest?.value, "year_ago_period" to s.yearAgo?.period, "delta" to s.delta,
+    )
 
     fun stat(s: SearchConfig.Series, points: List<Series.Point>): Stat {
         val latest = points.lastOrNull()

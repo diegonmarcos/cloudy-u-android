@@ -731,7 +731,7 @@ class SearchShellTest {
         val runs = java.io.File(app.filesDir, "agents/runs.json")
         runs.parentFile!!.mkdirs()
         val old = com.diegonmarcos.cloudsearch.core.agents.RunRecord("old-run", "house_search", 10, 20, "ok", "1 alert mail(s)", 1, 1, 1, 1, 0, 0.0, emptyList())
-        runs.writeText(org.json.JSONArray(listOf(old.toJson())).toString())
+        runs.writeText(kotlinx.serialization.json.JsonArray(listOf(old.toJson())).toString())
         val a = installAgents()
         assertEquals(setOf("11223344"), a.prefs.seen("rs_house_rental"))
         assertEquals("Mein Text {{name}}", a.prefs.templateBody("wg_gesucht_room"))

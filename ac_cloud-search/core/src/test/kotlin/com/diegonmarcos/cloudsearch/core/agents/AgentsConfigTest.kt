@@ -1,5 +1,6 @@
 package com.diegonmarcos.cloudsearch.core.agents
 
+import com.diegonmarcos.cloudsearch.core.parse
 import com.diegonmarcos.cloudsearch.core.CloudConfig
 import com.diegonmarcos.cloudsearch.core.Fixtures
 import com.diegonmarcos.cloudsearch.core.SearchConfig

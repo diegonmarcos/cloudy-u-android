@@ -1,7 +1,8 @@
 package com.diegonmarcos.cloudsearch.core
 
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+
 
 /**
  * build.json::search.cgc: the two code indexes (Cloud-CGC over the public index, Me-CGC over the private one). Both are the
@@ -31,7 +32,9 @@ data class CgcConfig(val timeoutMs: Int, val limit: Int, val threshold: Double, 
         indexes.firstOrNull { page == it.semanticPage || page == it.graphPage }?.let { it to (page == it.graphPage) }
 
     companion object {
-        fun parse(o: JSONObject): CgcConfig {
+        fun parse(json: String): CgcConfig = parse(parseObject(json))
+
+        fun parse(o: JsonObject): CgcConfig {
             val a = o.getJSONArray("indexes")
             val ix = (0 until a.length()).map { a.getJSONObject(it) }.map { x ->
                 Index(
@@ -68,16 +71,16 @@ data class McpReply(val text: String, val isError: Boolean)
 
 /** The MCP streamable-HTTP client for one POST endpoint: initialize, initialized, tools/call (the session id the server hands out is echoed). */
 class McpClient(private val http: Http, private val url: String, private val headers: Map<String, String>, private val timeoutMs: Int) {
-    fun call(tool: String, args: JSONObject): McpReply {
+    fun call(tool: String, args: JsonObject): McpReply {
         val h = headers + mapOf("Accept" to "application/json, text/event-stream")
-        val init = post(h, rpc(1, "initialize", JSONObject().put("protocolVersion", "2025-03-26").put("capabilities", JSONObject())
-            .put("clientInfo", JSONObject().put("name", "cloud-search").put("version", "1"))))
+        val init = post(h, rpc(1, "initialize", jsonOf("protocolVersion" to "2025-03-26", "capabilities" to jsonOf(),
+            "clientInfo" to jsonOf("name" to "cloud-search", "version" to "1"))))
         result(init.body, 1)
         val sid = init.headers["mcp-session-id"]
         val h2 = if (sid.isNullOrBlank()) h else h + ("Mcp-Session-Id" to sid)
-        post(h2, JSONObject().put("jsonrpc", "2.0").put("method", "notifications/initialized").toString())
-        val r = result(post(h2, rpc(2, "tools/call", JSONObject().put("name", tool).put("arguments", args))).body, 2)
-        val c = r.optJSONArray("content") ?: JSONArray()
+        post(h2, jsonOf("jsonrpc" to "2.0", "method" to "notifications/initialized").toString())
+        val r = result(post(h2, rpc(2, "tools/call", jsonOf("name" to tool, "arguments" to args))).body, 2)
+        val c = r.optJSONArray("content") ?: JsonArray(emptyList())
         val text = (0 until c.length()).map { c.getJSONObject(it) }.filter { it.optString("type") == "text" }.joinToString("\n") { it.optString("text") }
         return McpReply(text, r.optBoolean("isError"))
     }
@@ -88,15 +91,15 @@ class McpClient(private val http: Http, private val url: String, private val hea
         return r
     }
 
-    private fun rpc(id: Int, method: String, params: JSONObject) = JSONObject().put("jsonrpc", "2.0").put("id", id).put("method", method).put("params", params).toString()
+    private fun rpc(id: Int, method: String, params: JsonObject) = jsonOf("jsonrpc" to "2.0", "id" to id, "method" to method, "params" to params).toString()
 
     companion object {
         /** The JSON-RPC `result` of reply [id] from a plain JSON body or an SSE stream (`data:` lines); an `error` member throws its message. */
-        fun result(body: String, id: Int): JSONObject {
+        fun result(body: String, id: Int): JsonObject {
             val frames = if (body.trimStart().startsWith("{")) listOf(body)
             else body.lines().filter { it.startsWith("data:") }.map { it.removePrefix("data:").trim() }
             for (f in frames) {
-                val o = runCatching { JSONObject(f) }.getOrNull() ?: continue
+                val o = runCatching { parseObject(f) }.getOrNull() ?: continue
                 if (o.optInt("id", -1) != id) continue
                 o.optJSONObject("error")?.let { throw IllegalStateException(it.optString("message", "MCP error")) }
                 return o.optJSONObject("result") ?: throw IllegalStateException("MCP reply without result")
@@ -111,14 +114,14 @@ object Cgc {
     const val SEARCH_TOOL = "cgc.octocode.search"
     const val GRAPH_TOOL = "cgc.octocode.graphrag"
 
-    fun semanticArgs(repo: String, query: String, threshold: Double): JSONObject =
-        JSONObject().put("query", query).put("repo", repo).put("mode", "all").put("format", "json").put("threshold", threshold)
+    fun semanticArgs(repo: String, query: String, threshold: Double): JsonObject =
+        jsonOf("query" to query, "repo" to repo, "mode" to "all", "format" to "json", "threshold" to threshold)
 
-    fun graphSearchArgs(repo: String, query: String): JSONObject =
-        JSONObject().put("operation", "search").put("repo", repo).put("query", query).put("format", "json")
+    fun graphSearchArgs(repo: String, query: String): JsonObject =
+        jsonOf("operation" to "search", "repo" to repo, "query" to query, "format" to "json")
 
-    fun relationshipsArgs(repo: String, nodeId: String): JSONObject =
-        JSONObject().put("operation", "get-relationships").put("repo", repo).put("node_id", nodeId).put("format", "json")
+    fun relationshipsArgs(repo: String, nodeId: String): JsonObject =
+        jsonOf("operation" to "get-relationships", "repo" to repo, "node_id" to nodeId, "format" to "json")
 
     /** Octocode's search JSON: blocks under code_blocks / doc_blocks / text_blocks (or one array); a block with no path is dropped. */
     fun hits(repo: String, text: String, limit: Int): CgcAnswer<CgcHit> = answer(text) { root ->
@@ -152,7 +155,7 @@ object Cgc {
 
     /** The service's /health JSON as one honest line: its status and every failing check. */
     fun health(body: String): String = runCatching {
-        val o = JSONObject(body)
+        val o = parseObject(body)
         val c = o.optJSONObject("checks")
         val bad = ArrayList<String>()
         if (c != null) {
@@ -164,20 +167,20 @@ object Cgc {
     }.getOrDefault("service health unreadable")
 
     private fun <T> answer(text: String, read: (Any) -> List<T>): CgcAnswer<T> {
-        val root: Any = runCatching { JSONObject(text) }.getOrNull() ?: runCatching { JSONArray(text) }.getOrNull()
+        val root: Any = runCatching { parseObject(text) }.getOrNull() ?: runCatching { parseArray(text) }.getOrNull()
             ?: return CgcAnswer(emptyList(), text.trim().take(300))
         return CgcAnswer(read(root))
     }
 
-    private fun rows(root: Any, vararg keys: String): List<JSONObject> {
-        val arrays = if (root is JSONArray) listOf(root) else keys.mapNotNull { (root as JSONObject).optJSONArray(it) }
+    private fun rows(root: Any, vararg keys: String): List<JsonObject> {
+        val arrays = if (root is JsonArray) listOf(root) else keys.mapNotNull { (root as JsonObject).optJSONArray(it) }
         return arrays.flatMap { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it) } }
     }
 
-    private fun first(o: JSONObject, vararg keys: String): String = keys.map { o.optString(it, "") }.firstOrNull { it.isNotEmpty() && it != "null" } ?: ""
-    private fun intOf(o: JSONObject, vararg keys: String): Int? = keys.firstOrNull { o.has(it) && !o.isNull(it) }?.let { o.optInt(it, -1) }?.takeIf { it >= 0 }
-    private fun strings(a: JSONArray?): List<String> = if (a == null) emptyList() else (0 until a.length()).map { a.optString(it) }.filter { it.isNotEmpty() }
-    private fun score(o: JSONObject): Double? = when {
+    private fun first(o: JsonObject, vararg keys: String): String = keys.map { o.optString(it, "") }.firstOrNull { it.isNotEmpty() && it != "null" } ?: ""
+    private fun intOf(o: JsonObject, vararg keys: String): Int? = keys.firstOrNull { o.has(it) && !o.isNull(it) }?.let { o.optInt(it, -1) }?.takeIf { it >= 0 }
+    private fun strings(a: JsonArray?): List<String> = if (a == null) emptyList() else (0 until a.length()).map { a.optString(it) }.filter { it.isNotEmpty() }
+    private fun score(o: JsonObject): Double? = when {
         o.has("similarity") -> o.optDouble("similarity")
         o.has("relevance") -> o.optDouble("relevance")
         o.has("score") -> o.optDouble("score")

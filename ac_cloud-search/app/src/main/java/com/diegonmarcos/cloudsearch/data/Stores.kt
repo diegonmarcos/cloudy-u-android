@@ -6,6 +6,7 @@ import com.diegonmarcos.cloudsearch.core.Chat
 import com.diegonmarcos.cloudsearch.core.Http
 import com.diegonmarcos.cloudsearch.core.Listing
 import com.diegonmarcos.cloudsearch.core.SearchConfig
+import kotlinx.serialization.json.JsonArray
 import org.json.JSONArray
 import java.io.File
 
@@ -13,7 +14,7 @@ import java.io.File
 class SavedStore(private val prefs: SharedPreferences) {
     fun all(): List<Listing> = runCatching {
         val a = JSONArray(prefs.getString(KEY, "[]"))
-        (0 until a.length()).map { Listing.fromJson(a.getJSONObject(it)) }
+        (0 until a.length()).map { Listing.fromJson(a.getJSONObject(it).toString()) }
     }.getOrDefault(emptyList())
 
     fun isSaved(key: String): Boolean = all().any { it.key == key }
@@ -23,7 +24,7 @@ class SavedStore(private val prefs: SharedPreferences) {
         val now = all()
         val on = now.none { it.key == l.key }
         val next = if (on) listOf(l) + now else now.filterNot { it.key == l.key }
-        prefs.edit().putString(KEY, JSONArray(next.map { it.toJson() }).toString()).apply()
+        prefs.edit().putString(KEY, JsonArray(next.map { it.toJson() }).toString()).apply()
         return on
     }
 

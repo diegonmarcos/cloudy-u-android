@@ -1,5 +1,7 @@
 package com.diegonmarcos.cloudsearch.core.agents
 
+import com.diegonmarcos.cloudsearch.core.parse
+import com.diegonmarcos.cloudsearch.core.withAgents
 import com.diegonmarcos.cloudsearch.core.Fixtures
 import com.diegonmarcos.cloudsearch.core.SearchConfig
 import org.json.JSONArray
@@ -230,7 +232,7 @@ class AgentCatalogTest {
     @Test fun runsAndReportsSavedUnderTheOldIdStillBelongToTheAgent() {
         val old = RunRecord("r1", "house_search", 1, 2, RunRecord.OK, "s", 1, 1, 1, 1, 0, 0.0, emptyList())
         val other = RunRecord("r2", "rs_house_purchase", 3, 4, RunRecord.OK, "s", 1, 1, 1, 1, 0, 0.0, emptyList())
-        val runs = RunRecord.listFromJson(JSONArray(listOf(old, other).map { it.toJson() }).toString())
+        val runs = RunRecord.listFromJson(kotlinx.serialization.json.JsonArray(listOf(old, other).map { it.toJson() }).toString())
         val rental = a.agent("rs_house_rental")!!
         assertEquals(listOf("r1"), runs.filter { rental.owns(it.agentId) }.map { it.id })
         assertEquals("RS_House-Rental", a.agent(runs[0].agentId)!!.label)

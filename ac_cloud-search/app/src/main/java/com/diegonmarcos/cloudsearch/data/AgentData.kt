@@ -125,7 +125,7 @@ class RunStore(private val f: JsonFile) {
     @Synchronized fun all(): List<RunRecord> = RunRecord.listFromJson(f.read())
     @Synchronized fun add(r: RunRecord) {
         val next = (listOf(r) + all().filterNot { it.id == r.id }).sortedByDescending { it.startedAt }.take(RunRecord.MAX_RUNS)
-        f.write(JSONArray(next.map { it.toJson() }).toString())
+        f.write(kotlinx.serialization.json.JsonArray(next.map { it.toJson() }).toString())
     }
 }
 

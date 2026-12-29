@@ -1,10 +1,15 @@
 package com.diegonmarcos.cloudsearch.core.agents
 
+import com.diegonmarcos.cloudsearch.core.has
+import com.diegonmarcos.cloudsearch.core.isNull
+import com.diegonmarcos.cloudsearch.core.optInt
+import com.diegonmarcos.cloudsearch.core.optDouble
+import com.diegonmarcos.cloudsearch.core.optJSONObject
+import com.diegonmarcos.cloudsearch.core.parseObject
+import com.diegonmarcos.cloudsearch.core.jsonOf
 import com.diegonmarcos.cloudsearch.core.Chat
 import com.diegonmarcos.cloudsearch.core.Http
 import com.diegonmarcos.cloudsearch.core.SearchConfig
-import org.json.JSONArray
-import org.json.JSONObject
 
 /** One completion with no tools: a system prompt, one user message, a hard cap on the answer. */
 data class LlmRequest(val model: String, val system: String, val user: String, val maxTokens: Int)
@@ -32,18 +37,18 @@ class OpenRouterLlm(private val ai: SearchConfig.Ai, private val http: Http, pri
 
     companion object {
         /** The chat-completions body of [req]: no tools, the answer capped, the run's cost asked for. */
-        fun body(req: LlmRequest): String = JSONObject().put("model", req.model)
-            .put("messages", JSONArray().put(JSONObject().put("role", "system").put("content", req.system))
-                .put(JSONObject().put("role", "user").put("content", req.user)))
-            .put("max_tokens", req.maxTokens)
-            .put("usage", JSONObject().put("include", true))
-            .toString()
+        fun body(req: LlmRequest): String = jsonOf(
+            "model" to req.model,
+            "messages" to listOf(jsonOf("role" to "system", "content" to req.system), jsonOf("role" to "user", "content" to req.user)),
+            "max_tokens" to req.maxTokens,
+            "usage" to jsonOf("include" to true),
+        ).toString()
 
         /** One answer as the agents read it: the text and the usage, or the provider's error (else the HTTP code). */
         fun parse(code: Int, body: String): LlmReply {
             val reply = Chat.reply(body)
             val text = reply.text ?: return LlmReply(null, reply.error ?: "HTTP $code")
-            val usage = runCatching { JSONObject(body).optJSONObject("usage") }.getOrNull()
+            val usage = runCatching { parseObject(body).optJSONObject("usage") }.getOrNull()
             return LlmReply(
                 text = text, error = null,
                 promptTokens = usage?.optInt("prompt_tokens") ?: 0,

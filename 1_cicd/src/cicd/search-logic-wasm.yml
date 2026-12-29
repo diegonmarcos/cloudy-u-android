@@ -11,7 +11,6 @@ on:
       - "ac_cloud-search/wasm-logic/**"
       - "ac_cloud-search/core/src/commonMain/**"
       - "ac_cloud-search/core/src/wasmJsMain/**"
-      - "ab_cloud-libs-shared/web/android-shim/src/wasmJsMain/kotlin/org/**"
       - "1_cicd/src/cicd/search-logic-wasm.yml"
 
 permissions:
