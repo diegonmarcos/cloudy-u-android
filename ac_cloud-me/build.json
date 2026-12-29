@@ -1472,7 +1472,7 @@
         ]
       },
       {
-        "_doc": "#1901 Prof: the section called Experiences became Prof. Two groups on one strip, Profiles | Leaf.y, Nexus.z, Stark.x. Profiles holds Professional (diegonmarcos.com), LinkedIn, Portfolio (cv_web), Developer (the GitHub profile github.com/diegonmarcos, #1962) and CV (the cv_pdf PDF.js viewer page) (prof-web; #1948); Leaf.y, Nexus.z and Stark.x are their published sites embedded by https URL (data/ui/prof/<id>.json). #1937 owner-ordered removal: the page More (prof-profiles) with its subpages Professional, Work and Study (CV, Roadmap) is gone; every old id (page:prof/prof-profiles, professional, work, study, cv, roadmap and the experiences/* ones) resolves to Prof > Profiles (prof-web) through ui.renamed. Personal Archives moved to Pers. Old page:experiences/* and page:lnktree/<prof page> routes resolve through ui.renamed. #2022: Prof is two rows (horizontal_two_rows): Profiles = Professional, LinkedIn, Portfolio, Developer, CV as direct tabs (the former prof-web container is gone; prof/prof-web resolves to prof-professional, files data/ui/prof/prof-<x>.json) over LLCs (group id companies) = Leaf.y, Nexus.z, Stark.x. #2035: a third row Contact (group id contact) after LLCs = VCard Professional (contact-vcard-professional: the same page as Lnktree > Contact > VCard Professional, its address taken from that me-links entry) | Websites (contact-websites: a qr_links page, one QR card per site: the Linktree site, the landpage and LinkedIn, each named by its me-links entry id and drawn with its address, Open, Copy and Download; the codes are generated in the app). The page ids do not start with prof- because that prefix names the tabs of the Profiles row.",
+        "_doc": "#1901 Prof: the section called Experiences became Prof. Two groups on one strip, Profiles | Leaf.y, Nexus.z, Stark.x, TerrariumSai (#2470). Profiles holds Professional (diegonmarcos.com), LinkedIn, Portfolio (cv_web), Developer (the GitHub profile github.com/diegonmarcos, #1962) and CV (the cv_pdf PDF.js viewer page) (prof-web; #1948); Leaf.y, Nexus.z and Stark.x are their published sites embedded by https URL (data/ui/prof/<id>.json). #1937 owner-ordered removal: the page More (prof-profiles) with its subpages Professional, Work and Study (CV, Roadmap) is gone; every old id (page:prof/prof-profiles, professional, work, study, cv, roadmap and the experiences/* ones) resolves to Prof > Profiles (prof-web) through ui.renamed. Personal Archives moved to Pers. Old page:experiences/* and page:lnktree/<prof page> routes resolve through ui.renamed. #2022: Prof is two rows (horizontal_two_rows): Profiles = Professional, LinkedIn, Portfolio, Developer, CV as direct tabs (the former prof-web container is gone; prof/prof-web resolves to prof-professional, files data/ui/prof/prof-<x>.json) over LLCs (group id companies) = Leaf.y, Nexus.z, Stark.x. #2035: a third row Contact (group id contact) after LLCs = VCard Professional (contact-vcard-professional: the same page as Lnktree > Contact > VCard Professional, its address taken from that me-links entry) | Websites (contact-websites: a qr_links page, one QR card per site: the Linktree site, the landpage and LinkedIn, each named by its me-links entry id and drawn with its address, Open, Copy and Download; the codes are generated in the app). The page ids do not start with prof- because that prefix names the tabs of the Profiles row.",
         "id": "prof",
         "nav_mode": "horizontal_two_rows",
         "label": "Prof",
@@ -1497,7 +1497,8 @@
             "pages": [
               "leafy",
               "nexus",
-              "stark"
+              "stark",
+              "terrariumsai"
             ]
           },
           {
@@ -1549,6 +1550,11 @@
           {
             "id": "stark",
             "label": "Stark.x",
+            "icon": "ic_world"
+          },
+          {
+            "id": "terrariumsai",
+            "label": "TerrariumSai",
             "icon": "ic_world"
           },
           {
