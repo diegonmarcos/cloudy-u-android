@@ -7,6 +7,8 @@ import com.diegonmarcos.cloudcalc.R
 import com.diegonmarcos.cloudcalc.decide.JevStore
 import com.diegonmarcos.superapp.decisions.Decision
 import com.diegonmarcos.cloudcalc.jev.JevConfig
+import com.diegonmarcos.cloudcalc.decide.kx
+import com.diegonmarcos.cloudcalc.decide.org
 import com.diegonmarcos.cloudcalc.jev.JevRouter
 import com.diegonmarcos.cloudcalc.sound.Air
 import com.diegonmarcos.cloudcalc.sound.Analysis
@@ -74,7 +76,7 @@ object SoundFlow {
 
     /** What a screen and the debug route report for a buffer: the model's summary plus wavelength. */
     fun summary(r: Analysis.Result, knobs: SoundStore.Knobs): JSONObject {
-        val d = Session.describe(r, knobs.calibrationDb, knobs.a4Hz)
+        val d = Session.describe(r, knobs.calibrationDb, knobs.a4Hz).org()
         val f = r.f0 ?: r.peakHz
         val note = r.f0?.let { Notes.of(it, knobs.a4Hz) }
         return d.put("frequency_hz", Math.round(f * 10) / 10.0)
@@ -156,7 +158,7 @@ object SoundFlow {
      */
     fun identify(ctx: Context, pcm: ShortArray, sampleRate: Int, r: Analysis.Result, knobs: SoundStore.Knobs): Decision {
         val image = if (modelTakesImages(ctx)) Spectrogram.dataUrl(spectrogramImage(ctx, pcm, sampleRate)) else null
-        return JevRouter.identify(JevStore.config(ctx), JevStore.http, null, model(ctx), SOUND_USE, summary(r, knobs), image)
+        return JevRouter.identify(JevStore.config(ctx), JevStore.http, null, model(ctx), SOUND_USE, summary(r, knobs).kx(), image)
     }
 
     /** A spectrogram of [pcm] (time across, log frequency up) at the declared image size. */

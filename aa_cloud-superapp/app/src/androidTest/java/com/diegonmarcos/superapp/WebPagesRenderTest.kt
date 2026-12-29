@@ -40,7 +40,13 @@ class WebPagesRenderTest {
     private fun sh(cmd: String): String =
         android.os.ParcelFileDescriptor.AutoCloseInputStream(ua.executeShellCommand(cmd)).bufferedReader().readText()
 
-    @After fun tearDown() { WebPageFragment.probe = null; WebPageFragment.interceptor = null }
+    // The screensaver's default 10 s idle timer is shorter than a page check: its opaque cover landed over the page mid-read
+    // (run 52627984958: the Cloud strip walk saw 2 of 3 tabs, then only the cover's date). Off for the test, restored after.
+    private val prefs by lazy { com.diegonmarcos.superapp.settings.LauncherSettingsPrefs(inst.targetContext) }
+    private var savedScreensaver = 0
+    @org.junit.Before fun noScreensaver() { savedScreensaver = prefs.screensaverTimeout; prefs.screensaverTimeout = 0 }
+
+    @After fun tearDown() { WebPageFragment.probe = null; WebPageFragment.interceptor = null; prefs.screensaverTimeout = savedScreensaver }
 
     // a, b, d, e are GATING and load FIXTURE pages (same URLs, same link structure, served through WebPageFragment.interceptor), so a
     // github.io or linktree outage cannot fail the build. c loads the LIVE linktree and stays non-gating: it is the live smoke test.

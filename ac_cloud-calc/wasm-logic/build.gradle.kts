@@ -1,7 +1,7 @@
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 
 // #2350 the same sources the APK's modules compile (src/commonMain, plus their browser twins in src/wasmJsMain), as one wasm compilation,
-// the way the generated web root compiles them: libs:decisions' protocol and the android-shim's org.json with them.
+// libs:decisions' protocol with them. Their JSON is kotlinx.serialization (#2463): no android-shim.
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
 }
@@ -22,11 +22,10 @@ kotlin {
                 if (file("../$m/src/wasmJsMain/kotlin").isDirectory) kotlin.srcDir("../$m/src/wasmJsMain/kotlin")
             }
             kotlin.srcDir("../../ab_cloud-libs-shared/libs/decisions/src/commonMain/kotlin")
-            kotlin.srcDir("../../ab_cloud-libs-shared/web/android-shim/src/wasmJsMain/kotlin/org")
             dependencies {
                 implementation("org.jetbrains.kotlinx:kotlinx-datetime:0.7.1")
                 implementation("com.ionspin.kotlin:bignum:0.3.10")
-                implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3")   // #2463 libs:decisions' public types
+                implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3")   // #2463 the JSON the modules read and write
             }
         }
         wasmJsTest.dependencies { implementation(kotlin("test")) }

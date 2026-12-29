@@ -1,8 +1,18 @@
 package com.diegonmarcos.cloudcalc.measure
 
 import com.diegonmarcos.cloudcalc.num.fmt
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.add
+import kotlinx.serialization.json.addJsonObject
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.json.putJsonObject
 
 // #1407 Measure > LF-RFID-Tags: the 125/134 kHz maths, no Android. A phone's NFC radio is 13.56 MHz only, so the tab drives an
 // external USB reader (Proxmark3, Flipper Zero, RDM6300-style EM4100 serial readers); this file decodes what they print and
@@ -199,18 +209,21 @@ object LfParse {
 }
 
 object LfLibrary {
-    fun toJson(tags: List<LfTag>): String = JSONArray().apply {
-        tags.forEach { t -> put(JSONObject().put("name", t.name).put("type", t.type.name).put("id", t.id).put("fields", JSONObject(t.fields)).put("blocks", JSONArray(t.blocks))) }
-    }.toString(2)
-
-    fun fromJson(s: String): List<LfTag> {
-        val a = JSONArray(s)
-        return (0 until a.length()).map { i ->
-            val o = a.getJSONObject(i)
-            val f = o.optJSONObject("fields") ?: JSONObject()
-            val b = o.optJSONArray("blocks") ?: JSONArray()
-            LfTag(LfType.valueOf(o.getString("type")), o.getString("id"), f.keys().asSequence().associateWith { f.getString(it) }, (0 until b.length()).map { b.getString(it) }, o.optString("name"))
+    fun toJson(tags: List<LfTag>): String = buildJsonArray {
+        tags.forEach { t ->
+            addJsonObject {
+                put("name", t.name); put("type", t.type.name); put("id", t.id)
+                putJsonObject("fields") { t.fields.forEach { (k, v) -> put(k, v) } }
+                putJsonArray("blocks") { t.blocks.forEach { add(it) } }
+            }
         }
+    }.toString()
+
+    fun fromJson(s: String): List<LfTag> = Json.parseToJsonElement(s).jsonArray.map { e ->
+        val o = e.jsonObject
+        val f = (o["fields"] as? JsonObject)?.mapValues { it.value.jsonPrimitive.content }.orEmpty()
+        val b = (o["blocks"] as? JsonArray)?.map { it.jsonPrimitive.content }.orEmpty()
+        LfTag(LfType.valueOf(o.getValue("type").jsonPrimitive.content), o.getValue("id").jsonPrimitive.content, f, b, o["name"]?.jsonPrimitive?.content.orEmpty())
     }
 
     private fun q(s: String) = if (s.any { it == ',' || it == '"' || it == '\n' }) "\"" + s.replace("\"", "\"\"") + "\"" else s

@@ -3,8 +3,14 @@ package com.diegonmarcos.cloudcalc.sound
 import kotlin.math.exp
 import kotlin.math.pow
 import kotlin.math.roundToLong
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.add
+import kotlinx.serialization.json.addJsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
 import kotlin.math.ln
 import kotlin.math.max
 import kotlin.math.min
@@ -55,38 +61,43 @@ object Session {
      * the dominant frequency, every event's shape and features, onsets and periodicity. Numbers
      * are rounded — the model reads text, and six decimals of a Hz say nothing more.
      */
-    fun describe(r: Analysis.Result, calibrationDb: Double, a4: Double): JSONObject {
+    fun describe(r: Analysis.Result, calibrationDb: Double, a4: Double): JsonObject {
         val note = r.f0?.let { Notes.of(it, a4) }
-        val events = JSONArray()
-        r.events.forEach { e ->
-            events.put(JSONObject()
-                .put("kind", e.kind)
-                .put("start_s", rd(e.start, 3))
-                .put("duration_s", rd(e.duration, 3))
-                .put("level_db", rd(e.levelDb + calibrationDb, 1))
-                .put("fundamental_hz", e.f0?.let { rd(it, 1) } ?: JSONObject.NULL)
-                .put("dominant_hz", rd(e.peakHz, 1))
-                .put("sweep_hz_per_s", rd(e.sweepHzPerS, 1))
-                .put("bandwidth_hz", rd(e.bandwidth, 1))
-                .put("centroid_hz", rd(e.centroid, 1))
-                .put("noisiness", rd(e.flatness, 3))
-                .put("harmonics_db", JSONArray(e.harmonicsDb.map { rd(it, 1) }))
-                .put("attack_ms", rd(e.attackMs, 0))
-                .put("decay_ms", rd(e.decayMs, 0)))
+        return buildJsonObject {
+            put("duration_s", num(r.duration, 3))
+            put("level_db", num(r.levelDb + calibrationDb, 1))
+            put("peak_db", num(r.peakDb, 1))
+            put("calibrated", calibrationDb != 0.0)
+            put("fundamental_hz", r.f0?.let { num(it, 1) } ?: JsonNull)
+            put("note", note?.label)
+            put("dominant_hz", num(r.peakHz, 1))
+            putJsonArray("events") {
+                r.events.forEach { e ->
+                    addJsonObject {
+                        put("kind", e.kind)
+                        put("start_s", num(e.start, 3))
+                        put("duration_s", num(e.duration, 3))
+                        put("level_db", num(e.levelDb + calibrationDb, 1))
+                        put("fundamental_hz", e.f0?.let { num(it, 1) } ?: JsonNull)
+                        put("dominant_hz", num(e.peakHz, 1))
+                        put("sweep_hz_per_s", num(e.sweepHzPerS, 1))
+                        put("bandwidth_hz", num(e.bandwidth, 1))
+                        put("centroid_hz", num(e.centroid, 1))
+                        put("noisiness", num(e.flatness, 3))
+                        putJsonArray("harmonics_db") { e.harmonicsDb.forEach { add(num(it, 1)) } }
+                        put("attack_ms", num(e.attackMs, 0))
+                        put("decay_ms", num(e.decayMs, 0))
+                    }
+                }
+            }
+            put("onsets", r.onsets.size)
+            put("periodic", r.periodicity.regular)
+            put("period_s", r.periodicity.periodS?.let { num(it, 3) } ?: JsonNull)
         }
-        return JSONObject()
-            .put("duration_s", rd(r.duration, 3))
-            .put("level_db", rd(r.levelDb + calibrationDb, 1))
-            .put("peak_db", rd(r.peakDb, 1))
-            .put("calibrated", calibrationDb != 0.0)
-            .put("fundamental_hz", r.f0?.let { rd(it, 1) } ?: JSONObject.NULL)
-            .put("note", note?.label ?: JSONObject.NULL)
-            .put("dominant_hz", rd(r.peakHz, 1))
-            .put("events", events)
-            .put("onsets", r.onsets.size)
-            .put("periodic", r.periodicity.regular)
-            .put("period_s", r.periodicity.periodS?.let { rd(it, 3) } ?: JSONObject.NULL)
     }
+
+    /** [rd] as written: a whole number carries no ".0", as org.json wrote it on the phone (#2463). */
+    private fun num(v: Double, places: Int): JsonPrimitive = rd(v, places).let { if (it == it.toLong().toDouble()) JsonPrimitive(it.toLong()) else JsonPrimitive(it) }
 
     private fun rd(v: Double, places: Int): Double {
         if (v.isNaN() || v.isInfinite()) return 0.0

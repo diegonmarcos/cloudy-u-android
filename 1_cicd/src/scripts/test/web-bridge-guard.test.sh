@@ -17,7 +17,7 @@ stage; : > "$T/1_cicd/src/scripts/cloud-android-web-root.py"; expect "B1 " "B1 t
 stage; mkdir -p "$T/ab_cloud-libs-shared/web/web-root"; expect "B2 " "B2 the templates come back"
 stage; mkdir -p "$T/ac_cloud-fix/android-shim"; expect "B3 " "B3 a shim comes back elsewhere"
 W3="$T/ab_cloud-libs-shared/web/android-shim/src/wasmJsMain/kotlin"
-stage; mkdir -p "$W3/org/json"; : > "$W3/org/json/Json.kt"; python3 "$GUARD" "$T" >/dev/null && ok "a kept shim file is clean" || bad "a kept shim file is red"
+stage; mkdir -p "$W3/android/util"; : > "$W3/android/util/Base64.kt"; python3 "$GUARD" "$T" >/dev/null && ok "a kept shim file is clean" || bad "a kept shim file is red"
 stage; mkdir -p "$W3/android/util"; : > "$W3/android/util/Log.kt"; expect "B3 " "B3 a deleted shim file comes back"
 stage; echo '{"web":{"kind":"wasm","shared":true}}' > "$T/ac_cloud-fix/build.json"; expect "B4 " "B4 web.shared comes back"
 [ "$F" -eq 0 ] && { echo "all ok"; exit 0; } || exit 1

@@ -25,7 +25,7 @@ object Attachments {
 
     /** The request as the Decisions API takes it: the plain `{"request"}` object with nothing attached, else content parts. */
     fun state(request: String, atts: List<Attachment>): Any {
-        if (atts.isEmpty()) return JevRouter.state(request)
+        if (atts.isEmpty()) return JSONObject(JevRouter.state(request).toString())
         val text = StringBuilder(request)
         for (a in atts) when (a.kind) {
             Attachment.Kind.TEXT -> text.append("\n\n[attached file ").append(a.name).append("]\n").append(a.data)

@@ -3,8 +3,16 @@ package com.diegonmarcos.cloudcalc.sheet
 import kotlin.time.Clock
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.addJsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.json.putJsonObject
 
 data class Cell(val raw: String, val fmt: Format = Format.GENERAL)
 
@@ -431,23 +439,22 @@ class Workbook(private val clock: () -> Double = { nowSerial() }) : Source {
 
     // ── the file format ─────────────────────────────────────────────────────────────────────
 
-    fun toJson(): String {
-        val root = JSONObject().put("format", "cloud-calc-workbook").put("v", 1).put("active", active)
-        val arr = JSONArray()
-        for (sh in sheets) {
-            val o = JSONObject().put("name", sh.name)
-            o.put("cols", JSONObject().also { j -> sh.colWidths.forEach { (k, v) -> j.put(k.toString(), v) } })
-            o.put("rows", JSONObject().also { j -> sh.rowHeights.forEach { (k, v) -> j.put(k.toString(), v) } })
-            val cells = JSONArray()
-            for ((k, c) in sh.cells.entries.sortedBy { it.key }) {
-                val j = JSONObject().put("c", Sheet.colOf(k)).put("r", Sheet.rowOf(k)).put("v", c.raw)
-                if (c.fmt != Format.GENERAL) j.put("k", c.fmt.kind.name).put("d", c.fmt.decimals).put("u", c.fmt.currency)
-                cells.put(j)
+    fun toJson(): String = buildJsonObject {
+        put("format", "cloud-calc-workbook"); put("v", 1); put("active", active)
+        putJsonArray("sheets") {
+            for (sh in sheets) addJsonObject {
+                put("name", sh.name)
+                putJsonObject("cols") { sh.colWidths.forEach { (k, v) -> put(k.toString(), v) } }
+                putJsonObject("rows") { sh.rowHeights.forEach { (k, v) -> put(k.toString(), v) } }
+                putJsonArray("cells") {
+                    for ((k, c) in sh.cells.entries.sortedBy { it.key }) addJsonObject {
+                        put("c", Sheet.colOf(k)); put("r", Sheet.rowOf(k)); put("v", c.raw)
+                        if (c.fmt != Format.GENERAL) { put("k", c.fmt.kind.name); put("d", c.fmt.decimals); put("u", c.fmt.currency) }
+                    }
+                }
             }
-            arr.put(o.put("cells", cells))
         }
-        return root.put("sheets", arr).toString()
-    }
+    }.toString()
 
     /** Replace everything with the workbook in [json]; false (nothing changed) when it is not one. */
     fun load(json: String): Boolean {
@@ -461,26 +468,24 @@ class Workbook(private val clock: () -> Double = { nowSerial() }) : Source {
     }
 
     private fun read(json: String): Pair<List<Sheet>, Int>? {
-        val root = JSONObject(json)
-        if (root.optString("format") != "cloud-calc-workbook") return null
-        val arr = root.getJSONArray("sheets")
+        val root = Json.parseToJsonElement(json).jsonObject
+        if (root.text("format") != "cloud-calc-workbook") return null
         val out = ArrayList<Sheet>()
-        for (i in 0 until arr.length()) {
-            val o = arr.getJSONObject(i)
-            val sh = Sheet(o.getString("name"))
-            o.optJSONObject("cols")?.let { j -> j.keys().forEach { sh.colWidths[it.toInt()] = j.getInt(it) } }
-            o.optJSONObject("rows")?.let { j -> j.keys().forEach { sh.rowHeights[it.toInt()] = j.getInt(it) } }
-            val cells = o.getJSONArray("cells")
-            for (n in 0 until cells.length()) {
-                val j = cells.getJSONObject(n)
-                val fmt = if (j.has("k")) Format(Format.Kind.valueOf(j.getString("k")), j.optInt("d", 2), j.optString("u", "$")) else Format.GENERAL
-                sh.cells[Sheet.key(j.getInt("c"), j.getInt("r"))] = Cell(j.getString("v"), fmt)
+        for (o in root.getValue("sheets").jsonArray.map { it.jsonObject }) {
+            val sh = Sheet(o.text("name")!!)
+            (o["cols"] as? JsonObject)?.forEach { (k, v) -> sh.colWidths[k.toInt()] = v.jsonPrimitive.content.toInt() }
+            (o["rows"] as? JsonObject)?.forEach { (k, v) -> sh.rowHeights[k.toInt()] = v.jsonPrimitive.content.toInt() }
+            for (j in o.getValue("cells").jsonArray.map { it.jsonObject }) {
+                val fmt = if ("k" in j) Format(Format.Kind.valueOf(j.text("k")!!), j.text("d")?.toIntOrNull() ?: 2, j.text("u") ?: "$") else Format.GENERAL
+                sh.cells[Sheet.key(j.text("c")!!.toInt(), j.text("r")!!.toInt())] = Cell(j.text("v")!!, fmt)
             }
             out.add(sh)
         }
         if (out.isEmpty()) return null
-        return out to root.optInt("active", 0)
+        return out to (root.text("active")?.toIntOrNull() ?: 0)
     }
+
+    private fun JsonObject.text(k: String): String? = get(k)?.jsonPrimitive?.content
 
     companion object {
         const val MAX_UNDO = 100

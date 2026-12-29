@@ -1,5 +1,6 @@
 package com.diegonmarcos.cloudcalc.sound
 
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -481,9 +482,24 @@ class SoundTest {
         assertTrue(Session.logBands(DoubleArray(2048) { Dsp.FLOOR_DB }, sr, 8, 20.0).all { it == Dsp.FLOOR_DB })
     }
 
+    private fun described(r: Analysis.Result, calibrationDb: Double, a4: Double) = JSONObject(Session.describe(r, calibrationDb, a4).toString())
+
+    // #2463 every field of the pre-port document, written as org.json wrote it
+    @Test fun `describe writes every field and whole numbers without a fraction`() {
+        val r = Analysis.analyze(pad(tone("sine", 440.0, 500)), sr, p)
+        val d = described(r, 0.0, 440.0)
+        assertEquals(setOf("duration_s", "level_db", "peak_db", "calibrated", "fundamental_hz", "note", "dominant_hz", "events", "onsets", "periodic", "period_s"), d.keySet())
+        assertEquals(
+            setOf("kind", "start_s", "duration_s", "level_db", "fundamental_hz", "dominant_hz", "sweep_hz_per_s", "bandwidth_hz", "centroid_hz", "noisiness", "harmonics_db", "attack_ms", "decay_ms"),
+            d.getJSONArray("events").getJSONObject(0).keySet(),
+        )
+        val text = Session.describe(r, 0.0, 440.0).toString()
+        assertFalse(text, Regex("""\.0[,}\]]""").containsMatchIn(text))
+    }
+
     @Test fun `describe tells the model what was measured, calibrated and rounded`() {
         val r = Analysis.analyze(pad(tone("sine", 440.0, 500)), sr, p)
-        val d = Session.describe(r, 94.0 - 6.0, 440.0)
+        val d = described(r, 94.0 - 6.0, 440.0)
         assertEquals("A4", d.getString("note"))
         assertEquals(440.0, d.getDouble("fundamental_hz"), 0.5)
         assertTrue(d.getBoolean("calibrated"))
@@ -496,12 +512,12 @@ class SoundTest {
         assertFalse(d.getBoolean("periodic"))
         assertTrue(d.isNull("period_s"))
         assertEquals(1, d.getInt("onsets"))
-        val s = Session.describe(Analysis.analyze(silence(100), sr, p), 0.0, 440.0)
+        val s = described(Analysis.analyze(silence(100), sr, p), 0.0, 440.0)
         assertTrue(s.isNull("note"))
         assertTrue(s.isNull("fundamental_hz"))
         assertFalse(s.getBoolean("calibrated"))
         assertEquals(0, s.getJSONArray("events").length())
-        val clicks = Session.describe(Analysis.analyze(clicks((0 until 5).map { 4410 + it * 8820 }), sr, p), 0.0, 440.0)
+        val clicks = described(Analysis.analyze(clicks((0 until 5).map { 4410 + it * 8820 }), sr, p), 0.0, 440.0)
         assertTrue(clicks.getBoolean("periodic"))
         assertEquals(0.2, clicks.getDouble("period_s"), 0.005)
         assertTrue(clicks.getJSONArray("events").getJSONObject(0).isNull("fundamental_hz"))

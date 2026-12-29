@@ -5,7 +5,7 @@ package com.diegonmarcos.cloudcalc.ui
 import com.diegonmarcos.cloudcalc.jev.call
 import com.diegonmarcos.cloudcalc.jev.estimateCost
 import com.diegonmarcos.cloudcalc.jev.shownRequest
-import com.diegonmarcos.cloudcalc.jev.org
+import com.diegonmarcos.cloudcalc.decide.org
 import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult

@@ -307,6 +307,19 @@ class WorkbookTest {
         assertFalse(v.canUndo)
     }
 
+    // #2463 the stored file, byte for byte as org.json wrote it on the phone
+    @Test fun workbookJsonKeepsEveryField() {
+        val w = Workbook { 0.0 }
+        val name = w.sheetNames().first()
+        w.set(name, 1, 2, "x")
+        w.setFormat(name, Area(1, 2, 1, 2), Format.currency("€", 1))
+        w.setColWidth(name, 1, 99)
+        w.setRowHeight(name, 2, 33)
+        val json = """{"format":"cloud-calc-workbook","v":1,"active":0,"sheets":[{"name":"$name","cols":{"1":99},"rows":{"2":33},"cells":[{"c":1,"r":2,"v":"x","k":"CURRENCY","d":1,"u":"€"}]}]}"""
+        assertEquals(json, w.toJson())
+        assertEquals(json, Workbook.fromJson(json)!!.toJson())
+    }
+
     @Test fun loadingGarbageChangesNothing() {
         val w = small()
         assertFalse(w.load("not json"))

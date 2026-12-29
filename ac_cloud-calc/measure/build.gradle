@@ -25,9 +25,8 @@ sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
 
 dependencies {
     implementation project(':num')
-    // Android's own org.json at runtime (the sensor catalog parse); the real library for the JVM suite and PIT.
-    compileOnly 'org.json:json:20240303'
-    testImplementation 'org.json:json:20240303'
+    implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3' // #2463 the JSON commonMain reads and writes on both targets
+    testImplementation 'org.json:json:20240303' // the suite reads the written documents back with it
     testImplementation 'junit:junit:4.13.2'
 }
 

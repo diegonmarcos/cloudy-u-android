@@ -13,7 +13,6 @@ import com.diegonmarcos.cloudcalc.jev.JevConfig
 import com.diegonmarcos.cloudcalc.jev.JevRouter
 import com.diegonmarcos.cloudcalc.jev.call
 import com.diegonmarcos.cloudcalc.jev.optionsJson
-import com.diegonmarcos.cloudcalc.jev.org
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -41,7 +40,7 @@ object JevFlow {
 
     data class Answer(val outcome: JevRouter.Outcome, val model: String, val tokenSource: String, val run: Run?) {
         fun toJson(): JSONObject = JSONObject().put("model", model).put("token_source", tokenSource)
-            .put("outcome", outcome.toJson()).put("run", run?.toJson() ?: JSONObject.NULL)
+            .put("outcome", outcome.toJson().org()).put("run", run?.toJson() ?: JSONObject.NULL)
     }
 
     /** Route [request]; run the confident pick, or the offline fallback when routing failed. */
@@ -51,7 +50,7 @@ object JevFlow {
         val model = JevStore.model(ctx, ROUTE_USE)
         // Attachments ride along as content parts of the routing question; with none it is the unchanged route().
         val o = if (attachments.isEmpty()) JevRouter.route(cfg, JevStore.http, null, model, request)
-        else JevRouter.interpret(cfg, request, Decisions.call(cfg, JevStore.http, null, model, Attachments.state(request, attachments), JevRouter.questions(cfg)))
+        else JevRouter.interpret(cfg, request, Decisions.call(cfg, JevStore.http, null, model, kxState(Attachments.state(request, attachments)), JevRouter.questions(cfg)))
         val run = when {
             o.tool != null -> pick(ctx, api, cfg, null, o.tool!!, request, startTimer)
             o.fallback != null -> execute(ctx, api, o.fallback!!, startTimer)
@@ -112,7 +111,7 @@ object JevFlow {
     /** The JSON a history entry keeps for a follow-up question: the question, the model, every option. */
     fun decisionRecord(q: JevConfig.Question, d: Decision): String = JSONObject()
         .put("question", q.label).put("type", q.type).put("model", d.model)
-        .put("options", Decisions.optionsJson(d.options(q.id))).put("error", d.error).toString()
+        .put("options", Decisions.optionsJson(d.options(q.id)).org()).put("error", d.error).toString()
 
     /** "yes 82% · no 18%" from a [decisionRecord]. */
     fun summary(record: String): String = runCatching {

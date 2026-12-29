@@ -4,9 +4,16 @@ import com.diegonmarcos.superapp.decisions.Decision
 import com.diegonmarcos.superapp.decisions.Decisions
 import com.diegonmarcos.superapp.decisions.Http
 import com.diegonmarcos.superapp.decisions.Option
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.json.add
+import kotlinx.serialization.json.addJsonObject
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.json.putJsonObject
 
 /**
  * Jev mode's router. A decision model cannot compute: it only scores options. So the router asks
@@ -46,14 +53,16 @@ object JevRouter {
         /** FAILED: why, in words; "" otherwise. */
         val reason: String,
     ) {
-        fun toJson(): JSONObject = JSONObject()
-            .put("request", request).put("kind", kind.name.lowercase())
-            .put("tool", tool?.id ?: JSONObject.NULL)
-            .put("options", Decisions.optionsJson(options))
-            .put("candidates", JSONArray(candidates.map { it.id }))
-            .put("extras", JSONObject().apply { extras.forEach { (k, v) -> put(k, Decisions.optionsJson(v)) } })
-            .put("reason", reason)
-            .put("decision", decision.toJson().org())
+        fun toJson(): JsonObject = buildJsonObject {
+            put("request", request)
+            put("kind", kind.name.lowercase())
+            put("tool", tool?.id)
+            put("options", Decisions.optionsJson(options))
+            putJsonArray("candidates") { candidates.forEach { add(it.id) } }
+            putJsonObject("extras") { extras.forEach { (k, v) -> put(k, Decisions.optionsJson(v)) } }
+            put("reason", reason)
+            put("decision", decision.toJson())
+        }
     }
 
     const val ROUTE = "route"
@@ -67,11 +76,14 @@ object JevRouter {
     }
 
     /** The state a request is sent as: `{"request": …}`, or content parts when an image rides along. */
-    fun state(request: String, imageDataUrl: String? = null): Any =
-        if (imageDataUrl == null) JSONObject().put("request", request)
-        else JSONArray()
-            .put(JSONObject().put("type", "text").put("text", request))
-            .put(JSONObject().put("type", "image_url").put("image_url", JSONObject().put("url", imageDataUrl)))
+    fun state(request: String, imageDataUrl: String? = null): JsonElement =
+        if (imageDataUrl == null) buildJsonObject { put("request", request) }
+        else parts(request, imageDataUrl)
+
+    private fun parts(text: String, imageDataUrl: String): JsonArray = buildJsonArray {
+        addJsonObject { put("type", "text"); put("text", text) }
+        addJsonObject { put("type", "image_url"); putJsonObject("image_url") { put("url", imageDataUrl) } }
+    }
 
     fun route(cfg: JevConfig, http: Http, token: String?, model: String, request: String): Outcome =
         interpret(cfg, request, Decisions.call(cfg, http, token, model, state(request), questions(cfg)))
@@ -161,10 +173,12 @@ object JevRouter {
     // ── a question about a result (Addendum A) ──────────────────────────────────────────────
 
     /** The state a follow-up question scores: the mode, what was computed and what came out. */
-    fun resultState(mode: String, calculation: String, result: String, context: String): JSONObject =
-        JSONObject().put("mode", mode).put("calculation", calculation).put("result", result).apply {
-            if (context.isNotBlank()) put("context", context)
-        }
+    fun resultState(mode: String, calculation: String, result: String, context: String): JsonObject = buildJsonObject {
+        put("mode", mode)
+        put("calculation", calculation)
+        put("result", result)
+        if (context.isNotBlank()) put("context", context)
+    }
 
     /**
      * The user's own question: noul (yes/no) unless options are given — "a | b | c" is a choice,
@@ -179,7 +193,7 @@ object JevRouter {
         }
     }
 
-    fun ask(cfg: JevConfig, http: Http, token: String?, model: String, q: JevConfig.Question, state: JSONObject): Decision =
+    fun ask(cfg: JevConfig, http: Http, token: String?, model: String, q: JevConfig.Question, state: JsonObject): Decision =
         Decisions.call(cfg, http, token, model, state, mapOf(q.id to q))
 
     // ── what is this? (#772) ─────────────────────────────────────────────────────────────────
@@ -195,12 +209,10 @@ object JevRouter {
      * What the model is told: `{"measured": …}`; with an image (a spectrogram, a photo) the same
      * text and the image as content parts, for a model whose catalogue entry takes images.
      */
-    fun identifyState(measured: JSONObject, imageDataUrl: String?): Any =
-        if (imageDataUrl == null) JSONObject().put("measured", measured)
-        else JSONArray()
-            .put(JSONObject().put("type", "text").put("text", "measured: $measured"))
-            .put(JSONObject().put("type", "image_url").put("image_url", JSONObject().put("url", imageDataUrl)))
+    fun identifyState(measured: JsonObject, imageDataUrl: String?): JsonElement =
+        if (imageDataUrl == null) buildJsonObject { put("measured", measured) }
+        else parts("measured: $measured", imageDataUrl)
 
-    fun identify(cfg: JevConfig, http: Http, token: String?, model: String, kind: String, measured: JSONObject, imageDataUrl: String? = null): Decision =
+    fun identify(cfg: JevConfig, http: Http, token: String?, model: String, kind: String, measured: JsonObject, imageDataUrl: String? = null): Decision =
         Decisions.call(cfg, http, token, model, identifyState(measured, imageDataUrl), identifyQuestions(cfg, kind))
 }

@@ -1,4 +1,6 @@
+import com.diegonmarcos.cloudcalc.measure.LfLibrary
 import com.diegonmarcos.cloudcalc.num.fmt
+import com.diegonmarcos.cloudcalc.sheet.Workbook
 import com.diegonmarcos.cloudcalc.sheet.Fmt
 import com.diegonmarcos.cloudcalc.tools.Bases
 import com.diegonmarcos.cloudcalc.tools.Calendars
@@ -22,6 +24,13 @@ class LogicOnWasmTest {
         assertEquals("1446-9-1", "${u.year}-${u.month}-${u.day}")
         assertEquals("11111111", Bases.format(Bases.parse("ff", 16)!!, 2))
         assertEquals("123456789012345678901234567890", Bases.format(Bases.parse("123456789012345678901234567890", 10)!!, 10))
+    }
+
+    @Test fun storedDocumentsReadAndWriteOnWasm() {
+        val book = """{"format":"cloud-calc-workbook","v":1,"active":0,"sheets":[{"name":"A","cols":{"1":99},"rows":{},"cells":[{"c":1,"r":2,"v":"x"}]}]}"""
+        assertEquals(book, Workbook.fromJson(book)!!.toJson())
+        val tags = """[{"name":"Gym","type":"EM4100","id":"0F0368568B","fields":{"a":"1"},"blocks":["00148040"]}]"""
+        assertEquals(tags, LfLibrary.toJson(LfLibrary.fromJson(tags)))
     }
 
     @Test fun accentsFold() {
