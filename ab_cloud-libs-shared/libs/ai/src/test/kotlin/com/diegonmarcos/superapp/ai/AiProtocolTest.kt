@@ -1,5 +1,6 @@
 package com.diegonmarcos.superapp.ai
 
+import kotlinx.serialization.json.JsonObject
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -197,8 +198,8 @@ class AiProtocolTest {
         override val description = "echoes"
         override val schema = """{"type":"object","properties":{"t":{"type":"string"}}}"""
         var ran = 0
-        override fun sentence(args: JSONObject) = "Echo " + args.optString("t")
-        override fun run(args: JSONObject): String { ran++; return "echoed " + args.optString("t") }
+        override fun sentence(args: JsonObject) = "Echo " + args.toOrgJson().optString("t")
+        override fun run(args: JsonObject): String { ran++; return "echoed " + args.toOrgJson().optString("t") }
     }
 
     private fun toolRound() = AiReply("", toolCalls = listOf(AiToolCall("c1", "echo", """{"t":"x"}""")))
@@ -213,7 +214,7 @@ class AiProtocolTest {
         assertNull(out.error)
         assertEquals(0, tool.ran)
         assertEquals("Echo x", asked.single().sentence)
-        val wire = b.asked.last().wire!!
+        val wire = b.asked.last().wire!!.toOrgJson()
         assertTrue(wire.getJSONObject(wire.length() - 1).getString("content").startsWith("denied"))
     }
 
@@ -224,7 +225,7 @@ class AiProtocolTest {
         val out = h.send(h.newSession("m", 1L), "go", "m", false, 2L, object : AiSink { override fun consent(request: AiConsentRequest) = true })
         assertEquals("done", out.session.messages.last().content)
         assertEquals(1, tool.ran)
-        val wire = b.asked.last().wire!!
+        val wire = b.asked.last().wire!!.toOrgJson()
         assertEquals("echoed x", wire.getJSONObject(wire.length() - 1).getString("content"))
     }
 

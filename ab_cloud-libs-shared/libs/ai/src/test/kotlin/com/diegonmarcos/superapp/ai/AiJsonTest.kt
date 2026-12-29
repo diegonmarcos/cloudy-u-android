@@ -29,4 +29,12 @@ class AiJsonTest {
         groups.toggle("g1"); groups.toggle("g1")
         assertEquals(JSONObject(old).toString(), JSONObject(disk).toString())
     }
+
+    @Test fun aSessionWrittenByOrgJsonReadsAndKeepsEveryField() {
+        val old = """{"id":"s","title":"a\/b","model":"m","updated":1758292200000,"messages":[{"role":"user","content":"q","attachments":[{"id":"1","name":"a.png","mime":"image\/png","path":"\/x\/a.png","bytes":10}],"at":5},{"role":"assistant","content":"r","meta":"Hermes","prompt":7,"completion":3}]}"""
+        val session = AiFileSessions.fromJson(aiObject(old))
+        assertEquals(listOf(AiAttachment("1", "a.png", "image/png", "/x/a.png", 10)), session.messages[0].attachments)
+        assertEquals("Hermes", session.messages[1].meta)
+        assertEquals(JSONObject(old).toString(), JSONObject(AiFileSessions.toJson(session).toString()).toString())
+    }
 }

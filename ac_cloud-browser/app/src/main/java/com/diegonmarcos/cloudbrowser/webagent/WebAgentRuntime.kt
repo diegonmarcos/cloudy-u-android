@@ -8,10 +8,12 @@ import com.diegonmarcos.cloudbrowser.search.SearchAddon
 import com.diegonmarcos.cloudbrowser.sites.SitesDecl
 import com.diegonmarcos.superapp.ai.AiRequest
 import com.diegonmarcos.superapp.ai.AiTool
+import com.diegonmarcos.superapp.ai.toAiJson
 import com.diegonmarcos.superapp.browser.AgentLoop
 import com.diegonmarcos.superapp.browser.DevTools
 import com.diegonmarcos.superapp.headless.HeadlessBrowserService
 import com.diegonmarcos.superapp.headless.HeadlessRuntime
+import kotlinx.serialization.json.JsonObject
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.ConcurrentHashMap
@@ -167,14 +169,14 @@ class WebAgentRuntime private constructor(private val app: Context, val decl: We
                 override val name = t.id
                 override val description = t.description
                 override val schema = t.schema().toString()
-                override fun run(args: JSONObject) = "executed by the agent loop"
+                override fun run(args: JsonObject) = "executed by the agent loop"
             }
         }
         val backend = SearchAddon.get(BuildConfig.SEARCH_CONFIG_B64).backend(SearchAddon.agentRelay(app))
         return { messages ->
             // touching the tab between model turns keeps the idle sweep off a long goal
             headless.dispatcher.handle(selected[job.engine].orEmpty())
-            val r = backend.chat(AiRequest(decl.model, emptyList(), tools = specs, wire = messages, stream = false)) {}
+            val r = backend.chat(AiRequest(decl.model, emptyList(), tools = specs, wire = messages.toAiJson(), stream = false)) {}
             if (r.error != null) AgentLoop.ModelTurn(null, emptyList(), r.error)
             else AgentLoop.ModelTurn(r.text, r.toolCalls.map { AgentLoop.Call(it.id, it.name, AgentLoop.args(it.arguments)) })
         }

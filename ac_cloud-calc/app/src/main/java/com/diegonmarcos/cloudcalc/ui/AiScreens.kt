@@ -26,6 +26,8 @@ import com.diegonmarcos.superapp.ai.AiMemoryPrefs
 import com.diegonmarcos.superapp.ai.AiStandardHost
 import com.diegonmarcos.superapp.ai.AiTool
 import com.diegonmarcos.superapp.ai.materialAiTheme
+import com.diegonmarcos.superapp.ai.toOrgJson
+import kotlinx.serialization.json.JsonObject
 import org.json.JSONObject
 import java.io.File
 
@@ -61,7 +63,8 @@ object SheetTools {
         override val name = "sheet_read"
         override val description = "Read the Cloud Calc spreadsheet: the user's current selection, or the range given. Returns the values as shown and the formulas, tab-separated."
         override val schema = """{"type":"object","properties":{"range":{"type":"string","description":"A1-style range such as A1:C5; default is the current selection"},"sheet":{"type":"string","description":"sheet name; default is the open sheet"}}}"""
-        override fun run(args: JSONObject): String {
+        override fun run(args: JsonObject): String {
+            val args = args.toOrgJson()
             val st = SheetHub.get(ctx)
             return st.onMain {
                 val sheet = args.optString("sheet").ifBlank { st.sheet }
@@ -79,12 +82,14 @@ object SheetTools {
         override val description = "Write cells into the Cloud Calc spreadsheet from a start cell. Each value is typed as a user would: =formula, number, or text."
         override val schema = """{"type":"object","properties":{"start":{"type":"string","description":"top-left cell such as B2; default is the selection's top-left"},"sheet":{"type":"string"},"rows":{"type":"array","items":{"type":"array","items":{"type":"string"}},"description":"rows of cell inputs"}},"required":["rows"]}"""
         override val mutating = true
-        override fun sentence(args: JSONObject): String {
+        override fun sentence(args: JsonObject): String {
+            val args = args.toOrgJson()
             val rows = args.optJSONArray("rows")
             val n = (0 until (rows?.length() ?: 0)).sumOf { rows!!.optJSONArray(it)?.length() ?: 0 }
             return "Write $n cell(s) into the spreadsheet starting at ${args.optString("start").ifBlank { "the selected cell" }}"
         }
-        override fun run(args: JSONObject): String {
+        override fun run(args: JsonObject): String {
+            val args = args.toOrgJson()
             val st = SheetHub.get(ctx)
             return st.onMain {
                 val sheet = args.optString("sheet").ifBlank { st.sheet }

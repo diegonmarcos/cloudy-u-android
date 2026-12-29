@@ -1,7 +1,10 @@
 package com.diegonmarcos.superapp.ai
 
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonObject
 
 /** One attachment of a message: a file on the phone (copied under the app's cache or files dir, never the picked URI). */
 data class AiAttachment(val id: String, val name: String, val mime: String, val path: String, val bytes: Long) {
@@ -9,11 +12,11 @@ data class AiAttachment(val id: String, val name: String, val mime: String, val 
     val text: Boolean get() = mime.startsWith("text/") || mime in AiMime.TEXT_MIMES
     val file: AiFile get() = AiFile(path)
 
-    fun toJson(): JSONObject = JSONObject().put("id", id).put("name", name).put("mime", mime).put("path", path).put("bytes", bytes)
+    fun toJson(): JsonObject = buildJsonObject { put("id", id); put("name", name); put("mime", mime); put("path", path); put("bytes", bytes) }
 
     companion object {
-        fun fromJson(o: JSONObject) = AiAttachment(o.getString("id"), o.optString("name"), o.optString("mime"), o.getString("path"), o.optLong("bytes"))
-        fun list(a: JSONArray?): List<AiAttachment> = if (a == null) emptyList() else (0 until a.length()).mapNotNull { a.optJSONObject(it) }.map(::fromJson)
+        fun fromJson(o: JsonObject) = AiAttachment(o.getString("id"), o.optString("name"), o.optString("mime"), o.getString("path"), o.optLong("bytes"))
+        fun list(a: JsonArray?): List<AiAttachment> = a?.mapNotNull { it as? JsonObject }?.map(::fromJson).orEmpty()
     }
 }
 
@@ -23,25 +26,23 @@ object AiAttachWire {
 
     fun dataUrl(mime: String, bytes: ByteArray): String = "data:$mime;base64," + aiBase64(bytes)
 
-    /** [text] with its [atts]: a string when no part is needed, else the content array. [read] gives a file's bytes (null = unreadable). */
+    /** [text] with its [atts]: a string when no part is needed, else the content array. [read] gives a file's bytes (null = unreadable): a String or a JsonArray. */
     fun content(text: String, atts: List<AiAttachment>, read: (AiAttachment) -> ByteArray?): Any {
         if (atts.isEmpty()) return text
         val inline = StringBuilder(text)
-        val parts = JSONArray()
+        val parts = ArrayList<JsonObject>()
         for (a in atts) {
             val b = read(a)
             when {
                 b == null -> inline.append("\n[attached: ").append(a.name).append(" (unreadable)]")
-                a.image -> parts.put(JSONObject().put("type", "image_url").put("image_url", JSONObject().put("url", dataUrl(a.mime, b))))
-                a.mime == "application/pdf" -> parts.put(JSONObject().put("type", "file").put("file", JSONObject().put("filename", a.name).put("file_data", dataUrl(a.mime, b))))
+                a.image -> parts.add(buildJsonObject { put("type", "image_url"); putJsonObject("image_url") { put("url", dataUrl(a.mime, b)) } })
+                a.mime == "application/pdf" -> parts.add(buildJsonObject { put("type", "file"); putJsonObject("file") { put("filename", a.name); put("file_data", dataUrl(a.mime, b)) } })
                 a.text -> inline.append("\n\n[file ").append(a.name).append("]\n").append(b.decodeToString().take(MAX_TEXT))
                 else -> inline.append("\n[attached: ").append(a.name).append(" (").append(a.mime).append(", ").append(b.size).append(" bytes)]")
             }
         }
-        if (parts.length() == 0) return inline.toString()
-        val all = JSONArray().put(JSONObject().put("type", "text").put("text", inline.toString()))
-        for (i in 0 until parts.length()) all.put(parts.get(i))
-        return all
+        if (parts.isEmpty()) return inline.toString()
+        return JsonArray(listOf(buildJsonObject { put("type", "text"); put("text", inline.toString()) }) + parts)
     }
 }
 
@@ -77,20 +78,20 @@ object AiImages {
     }
 
     /** The images of a chat-completions message: `images[].image_url.url` (OpenRouter), or `images[].url`; and `content` parts of type image_url. */
-    fun urls(message: JSONObject?): List<String> {
+    fun urls(message: JsonObject?): List<String> {
         if (message == null) return emptyList()
         val out = ArrayList<String>()
-        message.optJSONArray("images")?.let { a ->
-            for (i in 0 until a.length()) {
-                val o = a.optJSONObject(i) ?: continue
-                val u = o.optJSONObject("image_url")?.optString("url").orEmpty().ifEmpty { o.optString("url") }
+        message.arrayOrNull("images")?.let { a ->
+            for (e in a) {
+                val o = e as? JsonObject ?: continue
+                val u = o.optObject("image_url")?.optString("url").orEmpty().ifEmpty { o.optString("url") }
                 if (u.isNotBlank()) out.add(u)
             }
         }
-        (message.opt("content") as? JSONArray)?.let { a ->
-            for (i in 0 until a.length()) {
-                val o = a.optJSONObject(i) ?: continue
-                if (o.optString("type") == "image_url") o.optJSONObject("image_url")?.optString("url")?.takeIf { it.isNotBlank() }?.let(out::add)
+        message.arrayOrNull("content")?.let { a ->
+            for (e in a) {
+                val o = e as? JsonObject ?: continue
+                if (o.optString("type") == "image_url") o.optObject("image_url")?.optString("url")?.takeIf { it.isNotBlank() }?.let(out::add)
             }
         }
         return out.distinct()

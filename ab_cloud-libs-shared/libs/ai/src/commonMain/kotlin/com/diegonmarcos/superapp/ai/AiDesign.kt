@@ -1,8 +1,7 @@
 package com.diegonmarcos.superapp.ai
 
 import kotlinx.coroutines.flow.Flow
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.json.JsonObject
 
 /** One composer control of the shared row (Task, Agent, Model, Mode, MCPs): [icon] is a Material symbol name. */
 data class AiControl(val id: String, val label: String, val icon: String, val row: Int = 1, val dividerBefore: Boolean = false)
@@ -48,39 +47,39 @@ data class AiTask(val id: String, val label: String, val agent: String, val mode
  * (Cloud Code's AI page, px = dp = sp), the composer's controls, the
  * Permission Modes and the MCP sentence. Cloud Code (HTML) reads the same file through its resolver.
  */
-class AiDesign private constructor(private val root: JSONObject) {
-    private val metrics = root.getJSONObject("metrics")
+class AiDesign private constructor(private val root: JsonObject) {
+    private val metrics = root.getObject("metrics")
 
     /** A size from `metrics`; throws on a missing key so a typo fails the first test, not the phone. */
     fun metric(key: String): Float = metrics.getDouble(key).toFloat()
 
-    val metricKeys: Set<String> get() = metrics.keys().asSequence().toSet()
+    val metricKeys: Set<String> get() = metrics.keys
 
-    val controls: List<AiControl> = root.getJSONObject("composer").getJSONArray("controls").objs().map {
+    val controls: List<AiControl> = root.getObject("composer").getArray("controls").objs().map {
         AiControl(it.getString("id"), it.getString("label"), it.getString("icon"), it.optInt("row", 1), it.optBoolean("divider_before"))
     }
-    val noTask: String = root.getJSONObject("composer").getString("no_task")
-    private val composerObj = root.getJSONObject("composer")
-    val collapsedByDefault: Boolean = composerObj.getJSONObject("collapse").getString("default") == "collapsed"
-    val collapsePrefKey: String = composerObj.getJSONObject("collapse").getString("pref_key")
-    val attachKinds: List<Pair<String, String>> = composerObj.getJSONObject("plus").getJSONArray("attach").objs().map { it.getString("id") to it.getString("label") }
+    val noTask: String = root.getObject("composer").getString("no_task")
+    private val composerObj = root.getObject("composer")
+    val collapsedByDefault: Boolean = composerObj.getObject("collapse").getString("default") == "collapsed"
+    val collapsePrefKey: String = composerObj.getObject("collapse").getString("pref_key")
+    val attachKinds: List<Pair<String, String>> = composerObj.getObject("plus").getArray("attach").objs().map { it.getString("id") to it.getString("label") }
 
     /** The two-row layout (composer.layout): the same controls plus Specialist, Repos, the plugin and MCP pickers, each with its row (0 input row, 1 and 2 toolbar rows). */
-    val layout: List<AiControl> = composerObj.optJSONObject("layout")?.getJSONArray("controls")?.objs().orEmpty().map { o ->
+    val layout: List<AiControl> = composerObj.optObject("layout")?.getArray("controls")?.objs().orEmpty().map { o ->
         val base = controls.firstOrNull { it.id == o.getString("id") }
         AiControl(o.getString("id"), o.optString("label", base?.label.orEmpty()), o.optString("icon", base?.icon.orEmpty()), o.optInt("row", 1), o.optBoolean("divider_before"))
     }
 
     /** The libs:perms row ids each Attach item needs (`perms`), and the items that cannot run without them (`requires`: Camera). */
-    val attachPerms: Map<String, List<String>> = composerObj.getJSONObject("plus").getJSONArray("attach").objs().associate { o ->
-        o.getString("id") to (o.optJSONArray("perms")?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList())
+    val attachPerms: Map<String, List<String>> = composerObj.getObject("plus").getArray("attach").objs().associate { o ->
+        o.getString("id") to (o.arrayOrNull("perms")?.strings() ?: emptyList())
     }
-    val attachRequires: Set<String> = composerObj.getJSONObject("plus").getJSONArray("attach").objs().filter { it.optBoolean("requires") }.map { it.getString("id") }.toSet()
-    val newChatLabel: String = composerObj.getJSONObject("plus").getString("new_chat")
-    val defaultEffort: String = root.getJSONObject("effort").getString("default")
-    val efforts: List<AiEffort> = root.getJSONObject("effort").getJSONArray("levels").objs().map { AiEffort(it.getString("id"), it.getString("label"), it.getString("value")) }
-    val moreGroups: List<AiMoreGroup> = root.getJSONObject("more").getJSONArray("groups").objs().map { g ->
-        AiMoreGroup(g.getString("id"), g.getString("label"), g.getJSONArray("items").objs().map {
+    val attachRequires: Set<String> = composerObj.getObject("plus").getArray("attach").objs().filter { it.optBoolean("requires") }.map { it.getString("id") }.toSet()
+    val newChatLabel: String = composerObj.getObject("plus").getString("new_chat")
+    val defaultEffort: String = root.getObject("effort").getString("default")
+    val efforts: List<AiEffort> = root.getObject("effort").getArray("levels").objs().map { AiEffort(it.getString("id"), it.getString("label"), it.getString("value")) }
+    val moreGroups: List<AiMoreGroup> = root.getObject("more").getArray("groups").objs().map { g ->
+        AiMoreGroup(g.getString("id"), g.getString("label"), g.getArray("items").objs().map {
             AiMoreItem(it.getString("id"), it.getString("label"), it.getString("kind"), it.optString("header"), it.optString("plugin"), it.optString("prompt"), it.optString("text"), it.optString("class"))
         })
     }
@@ -90,17 +89,17 @@ class AiDesign private constructor(private val root: JSONObject) {
 
     fun effort(id: String): AiEffort? = efforts.firstOrNull { it.id == id }
 
-    private val perm = root.getJSONObject("permission")
+    private val perm = root.getObject("permission")
     val permissionVia: String = perm.getString("via")
     val defaultMode: String = perm.getString("default")
-    val modes: List<AiPermissionMode> = perm.getJSONArray("modes").objs().map {
+    val modes: List<AiPermissionMode> = perm.getArray("modes").objs().map {
         AiPermissionMode(it.getString("id"), it.getString("label"), it.getString("short"), it.getString("icon"), it.getString("instruction"))
     }
-    val mcpBuckets: List<AiMcpBucket> = root.getJSONObject("mcp").optJSONArray("buckets")?.objs().orEmpty().map { b ->
-        val m = b.getJSONObject("match")
+    val mcpBuckets: List<AiMcpBucket> = root.getObject("mcp").arrayOrNull("buckets")?.objs().orEmpty().map { b ->
+        val m = b.getObject("match")
         AiMcpBucket(
-            b.getString("id"), b.getString("control"), b.getString("label"), b.optJSONArray("known")?.strings().orEmpty(),
-            m.optJSONArray("exact")?.strings().orEmpty().toSet(), m.optJSONArray("contains")?.strings().orEmpty(), m.optJSONArray("prefix")?.strings().orEmpty(), m.optBoolean("default"),
+            b.getString("id"), b.getString("control"), b.getString("label"), b.arrayOrNull("known")?.strings().orEmpty(),
+            m.arrayOrNull("exact")?.strings().orEmpty().toSet(), m.arrayOrNull("contains")?.strings().orEmpty(), m.arrayOrNull("prefix")?.strings().orEmpty(), m.optBoolean("default"),
         )
     }
 
@@ -110,25 +109,25 @@ class AiDesign private constructor(private val root: JSONObject) {
         return mcpBuckets.firstOrNull { b -> n in b.exact || b.contains.any { it in n } || b.prefix.any { n.startsWith(it) } } ?: mcpBuckets.firstOrNull { it.default }
     }
     /** #1854 Weby Apps (ai-design.json weby_apps): the default list of well-known public MCP tools; each is a switch of the MCPs selection. */
-    val webyApps: List<AiListItem> = root.optJSONObject("weby_apps")?.getJSONArray("items")?.objs().orEmpty().map { AiListItem(it.getString("id"), it.getString("label"), it.optString("detail")) }
+    val webyApps: List<AiListItem> = root.optObject("weby_apps")?.getArray("items")?.objs().orEmpty().map { AiListItem(it.getString("id"), it.getString("label"), it.optString("detail")) }
 
     /** #1854 Hooks (ai-design.json hooks): the guard hooks the fleet's sessions run, read-only. */
-    val hooks: List<AiListItem> = root.optJSONObject("hooks")?.getJSONArray("items")?.objs().orEmpty().map { AiListItem(it.getString("id"), it.getString("label"), it.optString("detail")) }
+    val hooks: List<AiListItem> = root.optObject("hooks")?.getArray("items")?.objs().orEmpty().map { AiListItem(it.getString("id"), it.getString("label"), it.optString("detail")) }
 
-    val kgStoreTabs: List<AiKgTab> = root.optJSONObject("kg_store")?.optJSONArray("tabs")?.objs().orEmpty().map { t ->
+    val kgStoreTabs: List<AiKgTab> = root.optObject("kg_store")?.arrayOrNull("tabs")?.objs().orEmpty().map { t ->
         AiKgTab(
             t.getString("id"), t.getString("label"),
-            t.getJSONArray("items").objs().map { AiKgItem(it.getString("id"), it.getString("label"), it.optString("detail"), it.getString("kind")) },
+            t.getArray("items").objs().map { AiKgItem(it.getString("id"), it.getString("label"), it.optString("detail"), it.getString("kind")) },
             t.optBoolean("dynamic"),
         )
     }
-    private val sourcesInstruction: String = root.optJSONObject("kg_store")?.optString("instruction").orEmpty()
+    private val sourcesInstruction: String = root.optObject("kg_store")?.optString("instruction").orEmpty()
 
     /** The standing sentence for the chosen public [sources] ("" for none). */
     fun sourcesSentence(sources: Collection<String>): String =
         if (sources.isEmpty() || sourcesInstruction.isEmpty()) "" else sourcesInstruction.replace("{sources}", sources.sorted().joinToString(", "))
 
-    private val reposObj = root.optJSONObject("repos")
+    private val reposObj = root.optObject("repos")
     private val reposInstruction: String = reposObj?.optString("instruction").orEmpty()
 
     /** The standing sentence for the exposed [repos] ("" for none). */
@@ -138,8 +137,8 @@ class AiDesign private constructor(private val root: JSONObject) {
     /** The composer control that shows the plugins of a More item class ("skill", "performance"). */
     val pluginClassControl: Map<String, String> = mapOf("skill" to "skills", "performance" to "perf")
 
-    val mcpInstruction: String = root.getJSONObject("mcp").getString("instruction")
-    val extraAgents: List<AiAgent> = root.getJSONObject("agents_extra").getJSONArray("agents").objs().map {
+    val mcpInstruction: String = root.getObject("mcp").getString("instruction")
+    val extraAgents: List<AiAgent> = root.getObject("agents_extra").getArray("agents").objs().map {
         AiAgent(it.getString("id"), it.getString("label"), it.getString("sub"), it.getString("mode"))
     }
 
@@ -159,7 +158,7 @@ class AiDesign private constructor(private val root: JSONObject) {
         const val ASSET = "ai/ai-design.json"
         const val TASKS_ASSET = "ai/ai-tasks.json"
 
-        fun parse(text: String) = AiDesign(JSONObject(text))
+        fun parse(text: String) = AiDesign(aiObject(text))
 
         @Volatile private var cached: AiDesign? = null
 
@@ -172,7 +171,7 @@ class AiDesign private constructor(private val root: JSONObject) {
         fun invalidate() { cached = null }
 
         /** The shared task mapping (assets/ai/ai-tasks.json). */
-        fun parseTasks(text: String): List<AiTask> = JSONObject(text).getJSONArray("tasks").objs().map {
+        fun parseTasks(text: String): List<AiTask> = aiObject(text).getArray("tasks").objs().map {
             AiTask(it.getString("id"), it.getString("label"), it.getString("agent"), it.getString("model"), it.optString("icon"), it.optString("note").ifBlank { null })
         }
 
@@ -180,8 +179,6 @@ class AiDesign private constructor(private val root: JSONObject) {
             AiServed.value(ctx, AiServed.TASKS) { parseTasks(it) }
         }.getOrDefault(emptyList())
 
-        private fun JSONArray.objs() = (0 until length()).map { getJSONObject(it) }
-        private fun JSONArray.strings() = (0 until length()).map { getString(it) }
     }
 }
 
@@ -196,13 +193,13 @@ data class AiComposerDecl(val app: String, val controls: List<String>, val defau
 
         /** Throws on an id the design does not have, so a typo in an app's file fails its test. */
         fun parse(text: String, design: AiDesign): AiComposerDecl {
-            val o = JSONObject(text)
-            val ids = o.getJSONArray("controls").let { a -> (0 until a.length()).map { a.getString(it) } }
+            val o = aiObject(text)
+            val ids = o.getArray("controls").strings()
             val known = design.controls.map { it.id } + design.layout.map { it.id }
             require(ids.all { it in known }) { "composer.json names a control the design lacks: ${ids.filter { it !in known }}" }
             require(ids.toSet().size == ids.size) { "composer.json lists a control twice" }
             return AiComposerDecl(o.getString("app"), ids, o.optString("default_task"), o.optBoolean("task_required"),
-                o.optJSONArray("repos")?.let { a -> (0 until a.length()).map { a.getString(it) } }.orEmpty())
+                o.arrayOrNull("repos")?.strings().orEmpty())
         }
 
         /**

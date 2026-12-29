@@ -33,3 +33,21 @@ internal fun JsonObject.optBoolean(name: String, fallback: Boolean = false): Boo
 internal fun JsonObject.optObject(name: String): JsonObject? = this[name] as? JsonObject
 
 internal fun JsonObject.optArray(name: String): JsonArray = this[name] as? JsonArray ?: JsonArray(emptyList())
+
+/** An array that may be absent (org.json's optJSONArray). */
+internal fun JsonObject.arrayOrNull(name: String): JsonArray? = this[name] as? JsonArray
+
+internal fun JsonObject.getArray(name: String): JsonArray = requireNotNull(arrayOrNull(name)) { "No array for $name" }
+
+internal fun JsonObject.getDouble(name: String): Double = getString(name).toDouble()
+
+internal fun JsonObject.getLong(name: String): Long = getString(name).let { it.toLongOrNull() ?: it.toDouble().toLong() }
+
+internal fun JsonObject.optLong(name: String): Long =
+    (this[name] as? JsonPrimitive)?.content?.let { it.toLongOrNull() ?: it.toDoubleOrNull()?.toLong() } ?: 0L
+
+internal fun JsonObject.isNull(name: String): Boolean = this[name].let { it == null || it is JsonNull }
+
+internal fun JsonArray.objs(): List<JsonObject> = map { it.jsonObject }
+
+internal fun JsonArray.strings(): List<String> = map(::asText)

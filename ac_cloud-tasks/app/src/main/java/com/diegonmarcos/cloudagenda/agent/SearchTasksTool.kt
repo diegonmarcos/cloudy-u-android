@@ -4,7 +4,8 @@ import com.diegonmarcos.cloudagenda.data.Snapshot
 import com.diegonmarcos.cloudagenda.data.Task
 import com.diegonmarcos.cloudagenda.data.TasksRepository
 import com.diegonmarcos.superapp.ai.AiTool
-import org.json.JSONObject
+import com.diegonmarcos.superapp.ai.toOrgJson
+import kotlinx.serialization.json.JsonObject
 
 /** Searching the tasks: pure over a snapshot, so the one AI box can answer "what is due this week" from real data. */
 object TaskSearch {
@@ -38,9 +39,9 @@ class SearchTasksTool(private val repo: TasksRepository) : AiTool {
     override val description = "Search the user's tasks and subtasks by words in the name, details, location, status, tags or dates (yyyy-MM-dd). Read only."
     override val schema = """{"type":"object","properties":{"query":{"type":"string","description":"words to look for"}},"required":["query"]}"""
 
-    override fun run(args: JSONObject): String {
+    override fun run(args: JsonObject): String {
         val snapshot = repo.snapshot()
-        val found = TaskSearch.search(snapshot, args.optString("query"))
+        val found = TaskSearch.search(snapshot, args.toOrgJson().optString("query"))
         return if (found.isEmpty()) "no task matches" else found.joinToString("\n") { TaskSearch.describe(snapshot, it) }
     }
 }

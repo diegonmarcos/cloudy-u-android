@@ -1,7 +1,13 @@
 package com.diegonmarcos.superapp.ai
 
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.addJsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
 
 /** Where chat sessions live. The token is never part of a session. */
 interface AiSessionStore {
@@ -30,24 +36,36 @@ class AiFileSessions(private val file: AiFile) : AiSessionStore {
     @Synchronized override fun delete(id: String) = write(read().filterNot { it.id == id })
 
     private fun read(): List<AiSession> = runCatching {
-        val a = JSONArray(file.readText())
-        (0 until a.length()).map { fromJson(a.getJSONObject(it)) }
+        Json.parseToJsonElement(file.readText()).jsonArray.objs().map { fromJson(it) }
     }.getOrDefault(emptyList())
 
     private fun write(list: List<AiSession>) {
         file.parentFile?.mkdirs()
-        file.writeText(JSONArray(list.map { toJson(it) }).toString())
+        file.writeText(JsonArray(list.map { toJson(it) }).toString())
     }
 
     companion object {
-        fun toJson(s: AiSession): JSONObject = JSONObject().put("id", s.id).put("title", s.title).put("model", s.model).put("updated", s.updated)
-            .put("messages", JSONArray(s.messages.map { JSONObject().put("role", it.role).put("content", it.content).also { o -> if (it.meta.isNotBlank()) o.put("meta", it.meta); if (it.prompt > 0) o.put("prompt", it.prompt); if (it.completion > 0) o.put("completion", it.completion); if (it.attachments.isNotEmpty()) o.put("attachments", JSONArray(it.attachments.map { a -> a.toJson() })); if (it.at > 0) o.put("at", it.at) } }))
+        fun toJson(s: AiSession): JsonObject = buildJsonObject {
+            put("id", s.id); put("title", s.title); put("model", s.model); put("updated", s.updated)
+            putJsonArray("messages") {
+                s.messages.forEach { m ->
+                    addJsonObject {
+                        put("role", m.role); put("content", m.content)
+                        if (m.meta.isNotBlank()) put("meta", m.meta)
+                        if (m.prompt > 0) put("prompt", m.prompt)
+                        if (m.completion > 0) put("completion", m.completion)
+                        if (m.attachments.isNotEmpty()) put("attachments", JsonArray(m.attachments.map { it.toJson() }))
+                        if (m.at > 0) put("at", m.at)
+                    }
+                }
+            }
+        }
 
-        fun fromJson(o: JSONObject): AiSession = AiSession(
+        fun fromJson(o: JsonObject): AiSession = AiSession(
             id = o.getString("id"), title = o.optString("title"), model = o.optString("model"), updated = o.optLong("updated"),
-            messages = o.optJSONArray("messages")?.let { a ->
-                (0 until a.length()).map { a.getJSONObject(it) }.map { AiMsg(it.getString("role"), it.getString("content"), it.optString("meta"), it.optLong("prompt"), it.optLong("completion"), AiAttachment.list(it.optJSONArray("attachments")), it.optLong("at")) }
-            } ?: emptyList(),
+            messages = o.arrayOrNull("messages")?.objs()
+                ?.map { AiMsg(it.getString("role"), it.getString("content"), it.optString("meta"), it.optLong("prompt"), it.optLong("completion"), AiAttachment.list(it.arrayOrNull("attachments")), it.optLong("at")) }
+                ?: emptyList(),
         )
     }
 }

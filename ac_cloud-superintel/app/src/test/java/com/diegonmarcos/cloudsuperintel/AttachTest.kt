@@ -13,7 +13,9 @@ import com.diegonmarcos.superapp.ai.AiFileSessions
 import com.diegonmarcos.superapp.ai.AiMsg
 import com.diegonmarcos.superapp.ai.AiSession
 import com.diegonmarcos.superapp.ai.AiSink
+import com.diegonmarcos.superapp.ai.toOrgJson
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonArray
 import org.json.JSONArray
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -95,7 +97,7 @@ class AttachTest {
 
     @Test fun theWireCarriesAnImageAsAPartATextFileInlineAndAnUnreadableOneByName() {
         val read = { a: AiAttachment -> if (a.name == "gone.bin") null else a.name.toByteArray() }
-        val image = AiAttachWire.content("look", listOf(att("1", "p.png", "image/png")), read) as JSONArray
+        val image = (AiAttachWire.content("look", listOf(att("1", "p.png", "image/png")), read) as JsonArray).toOrgJson()
         assertEquals(2, image.length())
         assertEquals("text", image.getJSONObject(0).getString("type"))
         assertEquals("image_url", image.getJSONObject(1).getString("type"))
@@ -105,7 +107,7 @@ class AttachTest {
         val gone = AiAttachWire.content("q", listOf(att("3", "gone.bin", "application/octet-stream")), read) as String
         assertTrue("gone.bin" in gone && "unreadable" in gone)
         assertEquals("plain text with nothing attached", "hi", AiAttachWire.content("hi", emptyList(), read))
-        val pdf = AiAttachWire.content("p", listOf(att("4", "d.pdf", "application/pdf")), read) as JSONArray
+        val pdf = (AiAttachWire.content("p", listOf(att("4", "d.pdf", "application/pdf")), read) as JsonArray).toOrgJson()
         assertEquals("file", pdf.getJSONObject(1).getString("type"))
     }
 
@@ -114,10 +116,10 @@ class AttachTest {
             AiMsg("user", "one", attachments = listOf(att("1", "a.png", "image/png"))), AiMsg("assistant", "r"),
             AiMsg("user", "two", attachments = listOf(att("2", "b.png", "image/png"))),
         )
-        val wire = AiProtocol.messages(hist, 10) { it.name.toByteArray() }
+        val wire = AiProtocol.messages(hist, 10) { it.name.toByteArray() }.toOrgJson()
         assertTrue("an earlier turn stays text", wire.getJSONObject(0).get("content") is String)
         assertTrue(wire.getJSONObject(2).get("content") is JSONArray)
-        assertTrue("with no reader nothing is attached", AiProtocol.messages(hist, 10).getJSONObject(2).get("content") is String)
+        assertTrue("with no reader nothing is attached", AiProtocol.messages(hist, 10).toOrgJson().getJSONObject(2).get("content") is String)
     }
 
     @Test fun attachmentsSurviveTheSessionFile() {

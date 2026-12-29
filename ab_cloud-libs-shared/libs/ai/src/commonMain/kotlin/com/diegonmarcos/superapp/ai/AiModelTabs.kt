@@ -2,8 +2,8 @@ package com.diegonmarcos.superapp.ai
 
 import com.diegonmarcos.superapp.modelcatalogue.CatalogueFetch
 import com.diegonmarcos.superapp.modelcatalogue.CatalogueStore
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
 
 /** A price as the snapshot and OpenRouter's list carry it: [unit] tokens ($ per 1M), image, megapixel or second; null = not billed. */
 data class AiModelPrice(val unit: String, val input: Double?, val output: Double?)
@@ -41,20 +41,20 @@ class AiImageFlowConfig(
  * entries tools/gen-model-snapshot.py wrote from OpenRouter's metadata). Kotlin names no tab and no model: the layout, the labels and
  * the entries are the files'. A tab is shown in the order of [layout]; [entries] is its baked list.
  */
-class AiModelTabs(tabs: JSONObject, snapshot: JSONObject) {
-    val layout: List<AiTabBlock> = tabs.getJSONArray("layout").objs().map { b ->
-        AiTabBlock(b.optString("header"), b.getJSONArray("rows").let { r -> (0 until r.length()).map { i -> r.getJSONArray(i).strings() } })
+class AiModelTabs(tabs: JsonObject, snapshot: JsonObject) {
+    val layout: List<AiTabBlock> = tabs.getArray("layout").objs().map { b ->
+        AiTabBlock(b.optString("header"), b.getArray("rows").let { r -> r.map { it.jsonArray.strings() } })
     }
 
     /** Every tab id in layout order (rows left to right, top to bottom). */
     val order: List<String> = layout.flatMap { it.rows.flatten() }
 
-    val labels: Map<String, String> = tabs.getJSONObject("tabs").let { t -> t.keys().asSequence().associateWith { t.getJSONObject(it).getString("label") } }
+    val labels: Map<String, String> = tabs.getObject("tabs").let { t -> t.keys.associateWith { t.getObject(it).getString("label") } }
 
-    private val baked: Map<String, List<AiModelEntry>> = snapshot.getJSONObject("tabs").let { t -> t.keys().asSequence().associateWith { k -> t.getJSONArray(k).objs().map { entry(it) } } }
+    private val baked: Map<String, List<AiModelEntry>> = snapshot.getObject("tabs").let { t -> t.keys.associateWith { k -> t.getArray(k).objs().map { entry(it) } } }
 
     /** How a provider id prefix is named on a row (model-tabs.json providers.labels): the live search names its results the same way. */
-    val providerLabels: Map<String, String> = tabs.getJSONObject("providers").getJSONObject("labels").let { l -> l.keys().asSequence().associateWith { l.getString(it) } }
+    val providerLabels: Map<String, String> = tabs.getObject("providers").getObject("labels").let { l -> l.keys.associateWith { l.getString(it) } }
 
     /** The date the snapshot was generated. */
     val generated: String = snapshot.optString("generated")
@@ -64,56 +64,53 @@ class AiModelTabs(tabs: JSONObject, snapshot: JSONObject) {
     /** Every baked entry once, by id (the lookup the image flow and a pick use). */
     val all: Map<String, AiModelEntry> = baked.values.flatten().associateBy { it.id }
 
-    val search: AiSearchConfig = tabs.getJSONObject("search").let {
+    val search: AiSearchConfig = tabs.getObject("search").let {
         AiSearchConfig(it.getString("url"), it.getLong("ttl_minutes") * 60_000L, it.getLong("debounce_ms"), it.getInt("min_chars"), it.getInt("max_results"))
     }
 
-    val imageFlow: AiImageFlowConfig = tabs.getJSONObject("image_flow").let {
+    val imageFlow: AiImageFlowConfig = tabs.getObject("image_flow").let {
         AiImageFlowConfig(
-            it.getString("image_tab"), it.getString("text_tab"), it.getJSONArray("modalities").strings(), Regex(it.getString("intent_text")), Regex(it.getString("intent_edit")), Regex(it.getString("question")),
+            it.getString("image_tab"), it.getString("text_tab"), it.getArray("modalities").strings(), Regex(it.getString("intent_text")), Regex(it.getString("intent_edit")), Regex(it.getString("question")),
             it.getLong("max_attach_bytes"),
         )
     }
 
-    private val capabilities: JSONObject = tabs.getJSONObject("capabilities")
+    private val capabilities: JsonObject = tabs.getObject("capabilities")
 
     /** Whether [e] has the declared capability (vision, image_out, audio_in, audio_out). */
     fun can(e: AiModelEntry, capability: String): Boolean {
-        val c = capabilities.getJSONObject(capability)
-        val i = c.optJSONArray("in_has")?.strings().orEmpty()
-        val o = c.optJSONArray("out_has")?.strings().orEmpty()
+        val c = capabilities.getObject(capability)
+        val i = c.arrayOrNull("in_has")?.strings().orEmpty()
+        val o = c.arrayOrNull("out_has")?.strings().orEmpty()
         return i.all { it in e.modalitiesIn } && o.all { it in e.modalitiesOut }
     }
 
     companion object {
         const val TABS_ASSET = "ai/model-tabs.json"
 
-        fun parse(tabs: String, snapshot: String) = AiModelTabs(JSONObject(tabs), JSONObject(snapshot))
+        fun parse(tabs: String, snapshot: String) = AiModelTabs(aiObject(tabs), aiObject(snapshot))
 
         /** #1562 the served tabs and snapshot (each the lib's seed asset until Cloud Store serves it; a served copy that does not parse keeps the seed). */
         fun load(ctx: AiCtx): AiModelTabs {
-            val tabs = AiServed.value(ctx, AiServed.TABS) { JSONObject(it) }
-            val snapshot = AiServed.value(ctx, AiServed.SNAPSHOT) { JSONObject(it) }
+            val tabs = AiServed.value(ctx, AiServed.TABS) { aiObject(it) }
+            val snapshot = AiServed.value(ctx, AiServed.SNAPSHOT) { aiObject(it) }
             return AiModelTabs(tabs, snapshot)
         }
 
         /** One entry of the snapshot (`tabs.<id>[]`). */
-        fun entry(o: JSONObject): AiModelEntry {
-            val m = o.getJSONObject("modalities")
-            val p = o.getJSONObject("price")
+        fun entry(o: JsonObject): AiModelEntry {
+            val m = o.getObject("modalities")
+            val p = o.getObject("price")
             return AiModelEntry(
-                o.getString("id"), o.getString("name"), o.getString("provider"), m.getJSONArray("in").strings(), m.getJSONArray("out").strings(),
+                o.getString("id"), o.getString("name"), o.getString("provider"), m.getArray("in").strings(), m.getArray("out").strings(),
                 o.getLong("context"), AiModelPrice(p.getString("unit"), p.num("in"), p.num("out")), o.getString("link"), o.getString("api"),
                 o.optString("note"), o.optString("domain"),
             )
         }
 
-        private fun JSONObject.num(k: String): Double? = if (has(k) && !isNull(k)) getDouble(k) else null
+        private fun JsonObject.num(k: String): Double? = if (isNull(k)) null else getDouble(k)
     }
 }
-
-private fun JSONArray.objs(): List<JSONObject> = (0 until length()).map { getJSONObject(it) }
-private fun JSONArray.strings(): List<String> = (0 until length()).map { getString(it) }
 
 /** The live OpenRouter model search: the list parsed to entries, and the filter by name, id, provider and modality. */
 object AiModelSearch {
@@ -129,11 +126,11 @@ object AiModelSearch {
 
     /** OpenRouter's GET /api/v1/models as entries; a router (negative price), an entry with no id or the gateway's own `local/` experts are skipped. */
     fun parseLive(json: String, labels: Map<String, String> = emptyMap()): List<AiModelEntry> {
-        val data = JSONObject(json).optJSONArray("data") ?: return emptyList()
-        return (0 until data.length()).mapNotNull { data.optJSONObject(it) }.mapNotNull { m ->
+        val data = aiObject(json).arrayOrNull("data") ?: return emptyList()
+        return data.mapNotNull { it as? JsonObject }.mapNotNull { m ->
             val id = m.optString("id").takeIf { it.isNotBlank() && !it.startsWith(GATEWAY_LOCAL_PREFIX) } ?: return@mapNotNull null
-            val a = m.optJSONObject("architecture")
-            val p = m.optJSONObject("pricing")
+            val a = m.optObject("architecture")
+            val p = m.optObject("pricing")
             fun perMillion(k: String): Double? = p?.optString(k)?.toDoubleOrNull()?.takeIf { it >= 0 }?.let { Math.round(it * 1e12) / 1e6 }
             val pin = perMillion("prompt")
             val pout = perMillion("completion")
@@ -142,7 +139,7 @@ object AiModelSearch {
             val prefix = id.substringBefore('/')
             AiModelEntry(
                 id, if (':' in raw) raw.substringAfter(':').trim() else raw, labels[prefix] ?: if (':' in raw) raw.substringBefore(':').trim() else prefix,
-                a?.optJSONArray("input_modalities")?.strings() ?: listOf("text"), a?.optJSONArray("output_modalities")?.strings() ?: listOf("text"),
+                a?.arrayOrNull("input_modalities")?.strings() ?: listOf("text"), a?.arrayOrNull("output_modalities")?.strings() ?: listOf("text"),
                 m.optLong("context_length"), AiModelPrice("tokens", pin, pout), "https://openrouter.ai/$id", "chat",
             )
         }

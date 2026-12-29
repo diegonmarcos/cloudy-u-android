@@ -14,6 +14,7 @@ import com.diegonmarcos.superapp.ai.AiReply
 import com.diegonmarcos.superapp.ai.AiRequest
 import com.diegonmarcos.superapp.ai.AiSink
 import com.diegonmarcos.superapp.ai.AiStandardHost
+import com.diegonmarcos.superapp.ai.toOrgJson
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -126,7 +127,8 @@ class ImageFlowTest {
         assertEquals(flow.plan("make it look like a watercolour", true, texter).model, seen.model)
         assertEquals(listOf("image", "text"), seen.modalities)
         assertEquals(false, seen.stream)
-        val last = seen.wire!!.getJSONObject(seen.wire!!.length() - 1).getJSONArray("content")
+        val sent = seen.wire!!.toOrgJson()
+        val last = sent.getJSONObject(sent.length() - 1).getJSONArray("content")
         assertEquals("image_url", last.getJSONObject(1).getString("type"))
         val answer = out.session.messages.last()
         assertEquals("done", answer.content)
@@ -135,7 +137,8 @@ class ImageFlowTest {
         // The next turn re-attaches the returned image: it is a file like any other.
         val again = host.sendWith(out.session, "now add a moon", listOf(answer.attachments.single()), texter, false, 3, AiSink.None)
         assertNull(again.error)
-        assertEquals("image_url", rec.seen!!.wire!!.getJSONObject(rec.seen!!.wire!!.length() - 1).getJSONArray("content").getJSONObject(1).getString("type"))
+        val resent = rec.seen!!.wire!!.toOrgJson()
+        assertEquals("image_url", resent.getJSONObject(resent.length() - 1).getJSONArray("content").getJSONObject(1).getString("type"))
     }
 
     @Test fun aPlainMessageStaysOnTheGateway() {
