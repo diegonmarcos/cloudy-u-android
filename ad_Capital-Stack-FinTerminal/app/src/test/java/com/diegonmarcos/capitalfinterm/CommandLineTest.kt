@@ -25,7 +25,8 @@ class CommandLineTest {
         assertEquals(DataFiles.barSections().toSet(), withPages.map { it.first }.toSet())
         for ((id, label) in withPages) {
             val home = functions.first { it.section == id && it.dashboard.isEmpty() && it.page.isEmpty() }
-            assertEquals(label.uppercase(), home.fn)
+            // #2465 the word of News stays NW: NEWS is the News page's mnemonic
+            assertEquals(if (id == "nw") "NW" else label.uppercase(), home.fn)
             // every sub-page of the one-row nav (after Home) is opened by exactly one function
             val pages = sections.first { it.getString("id") == id }.getJSONArray("pages").let { a -> (0 until a.length()).map { a.getJSONObject(it).getString("id") } }.drop(1)
             val opened = functions.filter { it.section == id }.mapNotNull { f -> if (f.dashboard.isNotEmpty()) Pages.slugOf(f.dashboard) else f.page.ifEmpty { null } }
@@ -53,7 +54,10 @@ class CommandLineTest {
         assertEquals("Data", Pages.function(functions, "WL")!!.group)
         assertEquals("fi", Pages.function(functions, "fi")!!.section)
         assertTrue(Pages.function(functions, "FI")!!.let { it.page.isEmpty() && it.dashboard.isEmpty() })
-        assertEquals("markz", Pages.function(functions, "markz")!!.section)
+        assertEquals("markz", Pages.function(functions, "mk")!!.section)
+        // #2465 MARKZ is shown as MK: the old word still opens it
+        assertEquals("markz", Pages.redirected(ui.getJSONArray("redirects").toString(), "markz")!!.section)
+        assertEquals("news", Pages.function(functions, "news")!!.dashboard)
         // #1832 MY-PM was renamed MARKZ: the old word is no function, ui.redirects sends it to the MARKZ Homepage; MYPM still opens the holdings
         assertNull(Pages.function(functions, "my-pm"))
         val redirects = ui.getJSONArray("redirects").toString()

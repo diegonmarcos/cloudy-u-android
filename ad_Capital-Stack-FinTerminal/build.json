@@ -249,6 +249,7 @@
       "nav_ui"
     ],
     "redirects": [
+      {"from": "markz", "tab": "markz", "to": "home", "note": "#2465 MARKZ is shown as MK: the command word MARKZ still opens its Homepage"},
       {
         "from": "pm_a2_low",
         "tab": "pm",
