@@ -113,6 +113,7 @@ object OrchFlow {
         r.conclusion == "success" -> TopologyModel.Health.OK
         r.conclusion == "failure" || r.conclusion == "timed_out" || r.conclusion == "startup_failure" -> TopologyModel.Health.BAD
         r.conclusion.isBlank() -> TopologyModel.Health.UNKNOWN
+        r.conclusion == "superseded" -> TopologyModel.Health.NONE // #2307 not a failure
         else -> TopologyModel.Health.WARN
     }
 

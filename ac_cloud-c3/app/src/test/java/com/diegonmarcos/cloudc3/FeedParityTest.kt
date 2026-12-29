@@ -21,6 +21,14 @@ class FeedParityTest {
     }
 
     @Test
+    fun `a red push run on a commit main has moved past reads superseded`() {
+        fun run(id: Int, sha: String, event: String) =
+            """{"id":$id,"status":"completed","conclusion":"failure","event":"$event","head_sha":"$sha","head_branch":"main","html_url":"u$id"}"""
+        val r = GitHubFeed.parseRuns("""{"workflow_runs":[${run(3, "new", "push")},${run(2, "old", "push")},${run(1, "old", "schedule")}]}""")
+        assertEquals(listOf("failure", "superseded", "failure"), r.map { it.conclusion })
+    }
+
+    @Test
     fun `a GitHub commit keeps sha message author link and time`() {
         val body = """[{"sha":"0123456789abcdef","html_url":"https://x/c/1","commit":{"message":"subject\n\nbody","author":{"name":"Ann","date":"2026-12-19T10:11:12Z"}}},
           {"sha":"ab","html_url":"","commit":{"message":"m"}}]"""
