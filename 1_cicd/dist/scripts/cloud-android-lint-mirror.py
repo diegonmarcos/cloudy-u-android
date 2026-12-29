@@ -10,7 +10,7 @@
 The slice carries the shared declaration keys (guard SHARED_KEYS) plus that repo's lint_pending, ceiling and actionlint baseline.
 Never edit a mirrored copy: edit the source here and sync.
 """
-import json, os, sys
+import json, os, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, "cloud-android-lint-coverage-guard.py")
@@ -42,6 +42,11 @@ def main(a):
     if not a or a[0] not in ("sync", "check"):
         print(__doc__); return 2
     clones = a[a.index("--clones") + 1] if "--clones" in a else "/home/user"
+    if a[0] == "sync":
+        # the taxonomy also has a copy inside this repo (Cloud C3's bundled asset): every taxonomy edit ends in this command, so write
+        # it here too; a commit without it is red in "generated files are up to date"
+        subprocess.run(["sh", os.path.join(HERE, "cloud-android-taxonomy-c3-copy.sh")], check=True)
+        print("commit ac_cloud-c3/data/ci_taxonomy.json together with ci-taxonomy.json")
     cfg = json.load(open(DATA))
     bad = 0
     for repo, m in sorted(cfg["mirror"].items()):
