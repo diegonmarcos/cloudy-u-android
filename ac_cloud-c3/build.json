@@ -1537,7 +1537,7 @@
         "groups": [
           {"id": "models", "label": "Models", "icon": "psychology", "pages": ["agi_ml_router", "agi_claude", "agi_gemini", "agi_lite", "agi_tiny"]},
           {"id": "apps", "label": "Apps", "icon": "smart_toy", "pages": ["agi_app_router", "agi_self_healing"]},
-          {"id": "context", "label": "Context", "icon": "hub", "pages": ["agi_plugins", "agi_ctx_agents", "agi_skills", "agi_rules", "agi_mcps", "agi_hooks"]},
+          {"id": "context", "label": "Context", "icon": "hub", "pages": ["agi_plugins", "agi_ctx_agents", "agi_skills", "agi_rules", "agi_mcps", "agi_hooks", "agi_memory"]},
           {"id": "agents", "label": "Agents", "icon": "ic_p_c3_stack", "pages": ["agi_agents_active", "agi_agents_idle", "agi_agents_history"]}
         ],
         "agi_data": {"models": [{"id": "lang-detect", "label": "Language detection", "tier": "tiny", "task": "nlp/lang-detect", "runtime": "builtin", "bytes": 0}, {"id": "pii-redact", "label": "PII redaction (patterns with validators)", "tier": "tiny", "task": "nlp/pii-redact", "runtime": "builtin", "bytes": 0}, {"id": "prompt-guard", "label": "Prompt injection guard (declared rules)", "tier": "tiny", "task": "nlp/prompt-guard", "runtime": "builtin", "bytes": 0}, {"id": "linear-classify", "label": "Linear classifier (trained in the gateway)", "tier": "tiny", "task": "tabular/linear-classify", "runtime": "trained", "bytes": 0}, {"id": "meta-gate", "label": "Escalation gate (declared thresholds)", "tier": "tiny", "task": "tabular/meta-gate", "runtime": "builtin", "bytes": 0}, {"id": "e5-small", "label": "Multilingual E5 small embedder (INT8)", "tier": "lite", "task": "nlp/embed", "runtime": "onnx", "bytes": 135390915}, {"id": "bge-m3", "label": "BGE-M3 embedder (fleet embeddings service)", "tier": "lite", "task": "nlp/embed", "runtime": "proxy", "bytes": 0}, {"id": "bge-reranker", "label": "BGE reranker v2 m3 (fleet embeddings service)", "tier": "lite", "task": "nlp/rerank", "runtime": "proxy", "bytes": 0}]},
@@ -1555,6 +1555,7 @@
           {"id": "agi_rules", "label": "Rules", "icon": "ic_code", "kind": "agi_ctx_rules"},
           {"id": "agi_mcps", "label": "MCPs", "icon": "hub", "kind": "agi_ctx_mcps", "links": [{"label": "Infra > APIs > C3 MCP (every tool and route)", "target": "page:infra/api_endpoints"}]},
           {"id": "agi_hooks", "label": "Hooks", "icon": "hub", "kind": "agi_ctx_hooks"},
+          {"id": "agi_memory", "label": "Memory", "icon": "ic_p_c3_stack", "_doc": "#2219 AGI > Context > Memory: the Agents Memory entries from am-api, metadata only (Fable, rule 18); bodies are read in Cloud Me."},
           {"id": "agi_agents_active", "label": "Active", "icon": "ic_p_c3_stack", "datasets": ["agents_active"], "_doc": "#2328 AGI > Agents > Active: the same board and data as Stores > Agents > Active."},
           {"id": "agi_agents_idle", "label": "Idle", "icon": "ic_p_c3_stack", "datasets": ["agents_idle"], "_doc": "#2328 AGI > Agents > Idle: the same board and data as Stores > Agents > Idle."},
           {"id": "agi_agents_history", "label": "History", "icon": "ic_p_c3_stack", "datasets": ["agents_history"], "_doc": "#2328 AGI > Agents > History: the same board and data as Stores > Agents > History."}

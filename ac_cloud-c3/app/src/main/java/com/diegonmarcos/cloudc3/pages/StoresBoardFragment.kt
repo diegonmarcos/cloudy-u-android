@@ -99,6 +99,7 @@ class StoresBoardFragment : KitComposeFragment() {
             // #2219 the manifest first, the shards it names after it; #2274 the text shards while searching, then the files of the opened tickets
             "tickets_open", "tickets_all", "tickets_owner", "tickets_phone", "tickets_done" -> StoresTickets.keys(reads[StoresTickets.MANIFEST]?.body, page.removePrefix("tickets_"), query.isNotBlank()) + opened
             "agents_active", "agents_idle", "agents_history" -> listOf(StoresAgents.SOURCE)
+            "memory" -> listOf(StoresMemory.SCHEMA, StoresMemory.ENTRIES)
             else -> emptyList()
         }
         val live = page in setOf("queues", "builds")
@@ -148,6 +149,7 @@ class StoresBoardFragment : KitComposeFragment() {
                 }
                 "tickets_open", "tickets_all", "tickets_owner", "tickets_phone", "tickets_done" -> StoresTickets.board(page.removePrefix("tickets_"), reads, now)
                 "agents_active", "agents_idle", "agents_history" -> StoresAgents.board(page.removePrefix("agents_"), reads, now)
+                "memory" -> StoresMemory.board(reads, now)
                 else -> StoresBoard.Board(page, "Unknown Stores page $page", emptyList(), emptyList(), StoresBoard.Stamp(0L, emptyList(), false))
             }
         }
@@ -230,6 +232,11 @@ class StoresBoardFragment : KitComposeFragment() {
                 refresh()
             }
             r.id.startsWith("dagu:") -> signIn()
+            r.id.startsWith("mem:") -> {
+                val intent = Intent().setClassName(r.meta["pkg"].orEmpty(), r.meta["pkg"].orEmpty() + ".MainActivity")
+                    .putExtra("shortcut_action", r.meta["target"].orEmpty()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                runCatching { startActivity(intent) }.onFailure { Toast.makeText(ctx, "Cloud Me is not installed", Toast.LENGTH_SHORT).show() }
+            }
             r.id.startsWith("agent:") -> {
                 val intent = runCatching { ctx.packageManager.getLaunchIntentForPackage(r.meta["pkg"].orEmpty()) }.getOrNull()
                 if (intent == null) Toast.makeText(ctx, "Cannot open ${r.title}", Toast.LENGTH_SHORT).show()
