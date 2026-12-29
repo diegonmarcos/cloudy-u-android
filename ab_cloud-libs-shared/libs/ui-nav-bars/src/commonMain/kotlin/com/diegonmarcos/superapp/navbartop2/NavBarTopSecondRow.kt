@@ -311,7 +311,13 @@ internal fun secondRowLines(shown: List<NavPage>): List<List<NavPage>> {
     val plain = shown.filter { it.rowLabel.isEmpty() }
     val starts = listOf(0) + (1 until plain.size).filter { plain[it].rowBreakBefore }
     val unnamed = if (plain.isEmpty()) emptyList() else starts.mapIndexed { n, from -> plain.subList(from, starts.getOrElse(n + 1) { plain.size }) }
-    return unnamed + shown.filter { it.rowLabel.isNotEmpty() }.groupBy { it.rowLabel }.values.sortedBy { it.first().rowRank }
+    return unnamed + shown.filter { it.rowLabel.isNotEmpty() }.groupBy { it.rowLabel }.values.sortedBy { it.first().rowRank }.map(::declaredOrder)
+}
+
+/** #2461 A row named after a [com.diegonmarcos.superapp.fleetconfigs.FleetConfigsExtensions.GROUPS] group reads in that group's order; any other row is unchanged. */
+private fun declaredOrder(row: List<NavPage>): List<NavPage> {
+    val ids = com.diegonmarcos.superapp.fleetconfigs.FleetConfigsExtensions.GROUPS.firstOrNull { it.first == row.first().rowLabel }?.second ?: return row
+    return row.sortedBy { p -> ids.indexOf(p.id).let { if (it < 0) ids.size else it } }
 }
 
 /** One row of the strip: SpaceEvenly when roomy ([fromStart]: from the left), scrolling (and bringing its selected tab on screen) when crowded. */

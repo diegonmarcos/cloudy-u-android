@@ -67,9 +67,9 @@ public object FleetConfigsExtensions {
      */
     public val PAGE_IDS: List<String> = listOf("privacy", "update", "health", "storage", "backup", "export")
 
-    /** The strip's order: [TAIL_IDS] with [PAGE_IDS] placed so that each [GROUPS] row reads in its declared order. */
+    /** The strip's flat order: [TAIL_IDS] with [PAGE_IDS] after `cache`, which keeps its place; a drawn row reads in [GROUPS] order. */
     private val ORDER: List<String> = listOf(
-        "general", "notifications", "agents", "storage", "cache", "backup", "export", "perms", "logcat", "xray", "remote",
+        "general", "notifications", "agents", "cache", "storage", "backup", "export", "perms", "logcat", "xray", "remote",
         "privacy", "update", "health", "about",
     )
 
