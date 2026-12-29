@@ -187,7 +187,7 @@ class Home2182Test {
         }
         assertTrue("every tile keeps icon and name", drawn.flatMap { it.tiles }.all { it.label.isNotBlank() && (it.icon.isNotBlank() || it.emoji.isNotBlank()) })
         val infra = g.first { it.id == "infra" }.groups.map { it.title }
-        assertTrue("Infra Cloud and Infra Bare stay", infra.containsAll(listOf("Infra Cloud", "Infra Bare")))
+        assertTrue("#2469 the Infra rows", infra.containsAll(listOf("Services", "Services Domains", "Self-hosted", "Users Hosts", "Kernel Hosts", "Container Hosts", "Shared / Network", "Host Storage")))
         assertEquals(nav.sections.filter { it.id != "home" }.flatMap { it.allPages().map { p -> p.id } }.toSet(), HomeGrid.reachable(nav, g))
     }
 

@@ -95,6 +95,14 @@ object TransitStore {
         }
     }
 
+    /** #2093 the connections From → To from the fleet MOTIS (blocking). (trips, "") or (null, why); nothing is stored. */
+    fun trips(ctx: Context, from: Pair<Double, Double>, to: Pair<Double, Double>): Pair<List<Transit.Trip>?, String> {
+        val (body, why) = runCatching { fleetGet(ctx, Transit.planUrl(MOTIS_PUBLIC, from.first, from.second, to.first, to.second), true) }
+            .getOrElse { null to (it.message?.take(120) ?: it.javaClass.simpleName) }
+        val trips = Transit.parsePlan(body)
+        return trips to if (trips == null) why.ifEmpty { "no readable answer" } else ""
+    }
+
     /** The stops must be read again: never read, the phone moved, or they are older than a day. */
     fun stopsStale(stopsMs: Long, lat: Double?, lon: Double?, hereLat: Double, hereLon: Double, nowMs: Long): Boolean =
         stopsMs <= 0L || lat == null || lon == null || nowMs - stopsMs > STOPS_TTL_MS || Transit.distanceM(lat, lon, hereLat, hereLon) > MOVE_M

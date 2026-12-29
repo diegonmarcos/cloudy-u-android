@@ -15,8 +15,7 @@ import kotlinx.serialization.json.intOrNull
  *
  * Editing means editing the DECLARATION, never the live server: a change is staged as the exact unified diff of the source-of-truth file (the repo,
  * the path and the line span are carried by every entry, with the lines around it), validated first, shown, and committed only by the fleet's
- * declarative path. No credential exists in the app, and the fleet has no server-side commit route for declarations (git-proxy-api is read only, the
- * c3 API dispatches workflows but none applies a patch), so the staged patch is copyable and the write path is a recorded follow-up.
+ * declarative path (#2468: [DeclCommit] sends the change list to CI, which re-plans it). No credential exists in the app.
  */
 object DeclEdit {
 

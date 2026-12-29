@@ -3,6 +3,7 @@
 
   N1 NAV SHAPE   ui.sections[network] declares `nav_mode: horizontal_two_rows` and its groups, in order (#2218): Home = ReadMe | Topo | Health, VPN = T0 | T1 | T2 | T3 | Peers | Keys,
                  Reverse Proxy = Public Routes | Private Routes | HTTPS/TLS | Caddy, DNS = Public Layers | Private Layers | Hickory, SSO = Protocols | Factors | Tools | Products | Redis; the page list is exactly those pages (Topo nests Repos | Containers | Hub | VPN Tiers | Mesh | Routes | Security, Health nests VPN | Containers | Public Routes | Private Routes);
+                 #2468 VPN = Status | VPN Tunnels (Summary, T0-T4) | Peers | Keys | Magic DNS.
                  there is no Probes, C3, DNS & Caddy, Public Auth or Public Open page and no Routing Topo page
   N2 NO CUSTOM ROWS  the Kotlin of the new pages draws no tab or page strip of its own (no NavBarTopSecondRow(s), PageTabs or TabRow outside PagedFragment)
   N3 ALIASES     every id of the baseline (test/fixtures/network-2167-before.json) is declared or resolves through ui.aliases.pages to a declared page; the six
@@ -34,13 +35,14 @@ def text(p):
 
 WANT_GROUPS = [
     ("home", "Home", [("net_readme", "ReadMe"), ("net", "Topo"), ("net_health", "Health")]),
-    ("vpn", "VPN", [("vpn_t0", "T0 Underlay"), ("vpn_t1", "T1 Direct UDP"), ("vpn_t2", "T2 wstunnel"), ("vpn_t3", "T3 CF Zero Trust"), ("vpn_peers", "Peers"), ("vpn_keys", "Keys")]),
+    ("vpn", "VPN", [("vpn_status", "Status"), ("vpn_tunnels", "VPN Tunnels"), ("vpn_peers", "Peers"), ("vpn_keys", "Keys"), ("vpn_magicdns", "Magic DNS")]),
     ("routing", "Reverse Proxy", [("rt_public", "Public Routes"), ("rt_private", "Private Routes"), ("rt_tls", "HTTPS/TLS"), ("rt_caddy", "Caddy")]),
     ("dns", "DNS", [("dns_public", "Public Layers"), ("dns_private", "Private Layers"), ("rt_dns", "Hickory")]),
     ("sso", "SSO", [("sso_protocols", "Protocols"), ("sso_factors", "Factors"), ("sso_tools", "Tools"), ("sso_products", "Products"), ("sso_redis", "Redis")]),
 ]
 # #2218 the nested pages: Home > Topo and Home > Health (the former VPN > Health, VPN > Tiers and Topo pages keep their ids)
-WANT_NESTED = {"net": ["net_repos", "net_containers", "net_hub", "vpn_tiers", "net_wgmesh", "net_network", "net_security"],
+WANT_NESTED = {"vpn_tunnels": ["vpn_summary", "vpn_t0", "vpn_t1", "vpn_t2", "vpn_t3", "vpn_t4"],   # #2468
+               "net": ["net_repos", "net_containers", "net_hub", "vpn_tiers", "net_wgmesh", "net_network", "net_security"],
                "net_health": ["vpn_health", "net_health_containers", "net_health_public", "net_health_private"]}
 WANT_ALIAS = {"vpn": "network/vpn_health", "vpn_probes": "network/vpn_health", "net_public_auth": "network/rt_public", "net_public_open": "network/rt_public",
               "net_c3": "network/rt_private", "net_dns": "network/rt_dns"}
@@ -62,7 +64,7 @@ def nav_problems(bj):
         bad.append("N1 nav_mode is %r, not horizontal_two_rows" % net.get("nav_mode"))
     groups = net.get("groups", [])
     if [(g["id"], g["label"], g["pages"]) for g in groups] != [(i, l, [p for p, _ in ps]) for i, l, ps in WANT_GROUPS]:
-        bad.append("N1 the groups are not Home (ReadMe Topo Health), VPN (T0 T1 T2 T3 Peers Keys), Reverse Proxy (Public Routes Private Routes HTTPS/TLS Caddy), DNS (Public Layers Private Layers Hickory), SSO (Protocols Factors Tools Products Redis)")
+        bad.append("N1 the groups are not Home (ReadMe Topo Health), VPN (Status, VPN Tunnels, Peers, Keys, Magic DNS), Reverse Proxy (Public Routes Private Routes HTTPS/TLS Caddy), DNS (Public Layers Private Layers Hickory), SSO (Protocols Factors Tools Products Redis)")
     top = {p["id"]: p for p in net["pages"]}
     if list(top) != [p for _, _, ps in WANT_GROUPS for p, _ in ps]:
         bad.append("N1 the flat page list is %s" % list(top))
@@ -72,7 +74,7 @@ def nav_problems(bj):
                 bad.append("N1 page %s is labelled %r, not %r" % (pid, top[pid]["label"], label))
     for pid, p in top.items():
         if pid not in WANT_NESTED and p.get("pages"):
-            bad.append("N1 page %s nests pages: only Topo and Health do" % pid)
+            bad.append("N1 page %s nests pages: only Topo, Health and VPN Tunnels do" % pid)
     for pid, want in WANT_NESTED.items():
         got = [p["id"] for p in top.get(pid, {}).get("pages", [])]
         if got != want:

@@ -740,6 +740,11 @@
     <string name="board_mobility_source">Timetables from %1$s</string>
     <string name="board_mobility_open">Open this trip on %1$s</string>
     <string name="board_mobility_open_note">From and To are sent to %1$s only when this is tapped.</string>
+    <string name="board_mobility_times">Show bus timetables</string>
+    <string name="board_mobility_times_need">Pick both places on the map (or use your location) to see bus timetables.</string>
+    <string name="board_mobility_times_failed">Timetable service unavailable: %1$s</string>
+    <string name="board_mobility_times_none">No bus connection in the timetables between these places.</string>
+    <string name="board_mobility_times_row">%1$s to %2$s · %3$d min · changes: %4$d</string>
     <!-- #2018 Phone > Smart Folders: a ranked folder whose source cannot be read says why -->
     <string name="smart_folder_needs_usage_access">Needs Usage Access (Configs > Perms). Nothing is listed until it is granted.</string>
     <string name="smart_folder_needs_android_10">Android gives this figure from Android 10 on. Nothing is listed on this phone.</string>

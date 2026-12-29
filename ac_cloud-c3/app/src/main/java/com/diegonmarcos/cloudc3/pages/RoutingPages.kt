@@ -64,6 +64,8 @@ object RoutingTags {
     const val DIFF = "routing_diff"
     const val CONFIRM = "routing_confirm"
     const val COPY_PATCH = "routing_copy_patch"
+    const val COMMIT = "routing_commit"
+    const val COMMIT_STATE = "routing_commit_state"
     const val CLEAR_STAGED = "routing_clear_staged"
     const val ISSUES = "routing_issues"
     const val PIPELINE = "routing_pipeline"
@@ -77,8 +79,8 @@ object RoutingTags {
     fun zone(id: String) = "routing_zone_$id"
 }
 
-/** The follow-up the staged patch stands in for: said on the page, never hidden. */
-const val WRITE_PATH_NOTE = "Edits change the DECLARATION only, never the live server. The fleet has no server-side route that commits a declaration (git-proxy-api is read only, the c3 API only dispatches workflows, and the app holds no credential), so the staged change is the exact diff of the source file: copy the patch, `git apply` it in the repo, commit, and the pipeline below regenerates and deploys it. The committing write path is a recorded follow-up of #2167."
+/** Where a change goes: said on the page, never hidden. */
+const val WRITE_PATH_NOTE = "Edits change the DECLARATION only, never the live server. Commit sends the change list (never a patch) to the c3 API, which starts a CI workflow that re-plans it on the declaration this build was made from and refuses it if those files moved; the app holds no GitHub credential. A delete is not committed (Copy patch). DNS is commit only: applying it is a separate confirmed step outside this app. Caddy deploys only through Ship, behind its validate gate."
 
 /** What the Routing tab shows for each of its four pages. */
 class RoutingFragment : KitComposeFragment() {
@@ -271,6 +273,40 @@ object RoutingStaged {
     val caddy = mutableStateListOf<DeclEdit.Change>()
 }
 
+/** #2468 The commits sent from these pages (kept for the process): each dispatched batch and the last pipeline read of it. */
+object RoutingCommits {
+    val sent = mutableStateListOf<DeclCommit.Sent>()
+    val state = mutableStateMapOf<String, DeclCommit.Pipeline>()
+    var last by mutableStateOf<List<DeclEdit.Change>>(emptyList())
+    var busy by mutableStateOf(false)
+
+    /** One dispatch per target; the server holds the GitHub token. A failed dispatch is shown with the API's own first line. */
+    suspend fun commit(ctx: Context, decl: DeclEdit.Decl, changes: List<DeclEdit.Change>) {
+        busy = true
+        var ok = true
+        DeclCommit.batches(decl, changes).forEach { b ->
+            val id = "c3-${com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs()}-${b.target}"
+            val s = DeclCommit.Sent(b.target, b.repo, b.workflow, id)
+            val out = withContext(Dispatchers.IO) {
+                com.diegonmarcos.cloudc3.cloud.OpsClient.dispatchShip(DeclCommit.body(b, id), "commit ${b.target}", com.diegonmarcos.cloudc3.cloud.C3Bearer.token(ctx.applicationContext))
+            }
+            sent.add(s)
+            state[id] = if (out is com.diegonmarcos.cloudc3.cloud.OpsOutcome.Failed) {
+                ok = false
+                DeclCommit.Pipeline(false, false, "${b.target}: not sent (${out.kind.name}): ${out.message.lineSequence().first().take(160)}")
+            } else DeclCommit.Pipeline(null, null, "${b.target}: dispatched, read the pipeline for its state")
+        }
+        if (ok) last = changes
+        busy = false
+    }
+
+    suspend fun read() {
+        sent.toList().filter { state[it.requestId]?.committed != false }.forEach { s ->
+            state[s.requestId] = DeclCommit.read(s) { com.diegonmarcos.cloudc3.cloud.C3Http.get(it, accept = "application/vnd.github+json") }
+        }
+    }
+}
+
 /** The latest Ship run, read from the c3 API (the pipeline a committed declaration goes through), or why it could not be read. */
 class PipelineState {
     var line by mutableStateOf("not read")
@@ -306,6 +342,7 @@ internal fun StagedPanel(decl: DeclEdit.Decl, staged: androidx.compose.runtime.s
         Text("${changes.size} staged change(s) to the declaration" + (if (plan.issues.any { it.error }) ", ${plan.issues.count { it.error }} refused" else ", valid"), color = if (plan.issues.any { it.error }) KitStoreRow.BAD else KitStoreRow.UP,
             fontSize = KitStoreRow.title, fontWeight = FontWeight.Bold)
         plan.summary.forEach { RCap("+ $it", mono = true, pad = false) }
+        RoutingCommits.sent.takeLast(4).forEach { s -> RCap(RoutingCommits.state[s.requestId]?.line.orEmpty(), mono = true, pad = false, tag = RoutingTags.COMMIT_STATE + "_" + s.target) }
         Row {
             RButton("Review diff", RoutingTags.REVIEW) { review = true; confirmed = false }
             RButton("Clear", RoutingTags.CLEAR_STAGED) { staged.clear() }
@@ -320,18 +357,27 @@ internal fun StagedPanel(decl: DeclEdit.Decl, staged: androidx.compose.runtime.s
         if (plan.ok) {
             Text(plan.patchText(), color = p.textPrimary, fontSize = KitStoreRow.caption, fontFamily = FontFamily.Monospace, modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = KitStoreRow.padH, vertical = KitStoreRow.gap).testTag(RoutingTags.DIFF + "_text"))
             RPill(if (confirmed) "\u2611 I confirm: this edits the declaration files above, not the live server" else "\u2610 I confirm: this edits the declaration files above, not the live server", confirmed, RoutingTags.CONFIRM) { confirmed = !confirmed }
+            val refusal = DeclCommit.refusal(decl, changes)
             Row(Modifier.padding(horizontal = KitStoreRow.padH)) {
+                RButton(if (RoutingCommits.busy) "sending" else "Commit", RoutingTags.COMMIT, enabled = confirmed && refusal == null && !RoutingCommits.busy && RoutingCommits.last != changes) {
+                    scope.launch { RoutingCommits.commit(ctx, decl, changes) }
+                }
                 RButton("Copy patch", RoutingTags.COPY_PATCH, enabled = confirmed) { RKAndroid.copy(ctx, "patch", plan.patchText()) }
             }
+            refusal?.let { RCap("no Commit: $it", color = KitStoreRow.UPDATE) }
         } else RCap("no patch while a change is refused or nothing differs", color = KitStoreRow.BAD)
         RHead("Where it goes")
         RCap(WRITE_PATH_NOTE, tag = RoutingTags.WRITE_PATH)
+        RoutingCommits.sent.takeLast(4).forEach { s ->
+            val st = RoutingCommits.state[s.requestId]
+            RCap((st?.line ?: s.target) + st?.url?.takeIf { it.isNotBlank() }?.let { " | $it" }.orEmpty(), mono = true, tag = "routing_commit_line_${s.target}")
+        }
         RHead("Pipeline after the commit", RoutingTags.PIPELINE)
         chain.forEachIndexed { n, c -> RCap("${n + 1}. ${c.step}: ${c.what} (${c.file})", mono = false) }
         val pipe = PipelineState.shared
         RCap("latest Ship run: ${pipe.line}" + if (pipe.atMs > 0) ", read ${RK.at(pipe.atMs)}" else "")
         Row(Modifier.padding(horizontal = KitStoreRow.padH)) {
-            RButton(if (pipe.busy) "reading" else "Read pipeline", "routing_read_pipeline", enabled = !pipe.busy) { scope.launch { pipe.read(ctx) } }
+            RButton(if (pipe.busy) "reading" else "Read pipeline", "routing_read_pipeline", enabled = !pipe.busy) { scope.launch { RoutingCommits.read(); pipe.read(ctx) } }
             RButton("Refresh live answers", "routing_refresh_live") { onLiveRefresh() }
         }
     }

@@ -127,8 +127,8 @@ class DeclarationsTest {
         // ui.carried_c3.stack_*), carried whole per the owner's escalation; dagu and the
         // WG mesh arrived with them. The SuperApp's sample-stub page ids stay undeclared,
         // which is what keeps "no placeholder in a shipped tab" assertable.
-        assertEquals("Infra = Providers | VMs | Storage | Electronics | Domains (2026-10-20); no Stack, Dbs or API page",
-            listOf("providers", "machines", "serverless", "node_python", "storage", "desktop", "mobile", "gadgets", "api_ai", "api_scraper", "api_endpoints", "domains", "domains_public"), pageIds("infra"))
+        assertEquals("Infra = Providers | Hosts | Storage pages (#2469); no Stack, Dbs or API page",
+            listOf("providers", "api_ai", "api_scraper", "domains", "domains_public", "providers_self", "api_endpoints", "desktop", "mobile", "gadgets", "machines", "serverless", "node_python", "storage", "st_nas", "st_drives", "st_kernel", "st_volumes", "st_endpoints"), pageIds("infra"))
         assertEquals("#1941 All, then one page per Cloud Me Proj project (Lib is Wiki, #1968), in the declared order", listOf("all") + Declarations.containerProjects.projects.map { it.id } + Declarations.containersPages.map { it.id }.filter { it.startsWith(Declarations.containerProjects.vm.prefix) }, Declarations.containersPages.map { it.id })
         Declarations.containerProjects.vm.prefix.let { vp -> Declarations.containersPages.map { it.id }.filter { it.startsWith(vp) }.let { vm -> assertEquals("#1971 the VM pages run from All to the unknown host", listOf("${vp}all", "${vp}unknown"), listOf(vm.first(), vm.last())) } }
         assertEquals("#1454 every project page keeps the Topology | Table switch",
@@ -198,11 +198,11 @@ class DeclarationsTest {
         assertEquals("#2047 Network is Network > VPN > Topo now; #2206 Alerts first, Logs last", listOf("alerts", "ops_health", "self_healing", "analytics", "obs"), pageIds("ops"))
         assertEquals("#2218 Network rows: Home, VPN, Reverse Proxy, DNS", listOf("home", "vpn", "routing", "dns", "sso"), nav().section("network")!!.groups.map { it.id })
         assertEquals("#2218 the Home row", listOf("net_readme", "net", "net_health"), nav().section("network")!!.groups[0].pages.map { it.id })
-        assertEquals("#2218 the VPN row", listOf("vpn_t0", "vpn_t1", "vpn_t2", "vpn_t3", "vpn_peers", "vpn_keys"), nav().section("network")!!.groups[1].pages.map { it.id })
+        assertEquals("#2218 the VPN row", listOf("vpn_status", "vpn_tunnels", "vpn_peers", "vpn_keys", "vpn_magicdns"), nav().section("network")!!.groups[1].pages.map { it.id })
         assertEquals("#2218 the Reverse Proxy row", listOf("rt_public", "rt_private", "rt_tls", "rt_caddy"), nav().section("network")!!.groups[2].pages.map { it.id })
         assertEquals("#2218 the DNS row", listOf("dns_public", "dns_private", "rt_dns"), nav().section("network")!!.groups[3].pages.map { it.id })
         assertEquals("#2218 the SSO row", listOf("sso_protocols", "sso_factors", "sso_tools", "sso_products", "sso_redis"), nav().section("network")!!.groups[4].pages.map { it.id })
-        assertEquals("#2218 the flat page list", listOf("net_readme", "net", "net_health", "vpn_t0", "vpn_t1", "vpn_t2", "vpn_t3", "vpn_peers", "vpn_keys", "rt_public", "rt_private", "rt_tls", "rt_caddy", "dns_public", "dns_private", "rt_dns", "sso_protocols", "sso_factors", "sso_tools", "sso_products", "sso_redis"), pageIds("network"))
+        assertEquals("#2218 the flat page list", listOf("net_readme", "net", "net_health", "vpn_status", "vpn_tunnels", "vpn_peers", "vpn_keys", "vpn_magicdns", "rt_public", "rt_private", "rt_tls", "rt_caddy", "dns_public", "dns_private", "rt_dns", "sso_protocols", "sso_factors", "sso_tools", "sso_products", "sso_redis"), pageIds("network"))
         // #2047 the Services tab is Projects > Unix > Cloudy > Services (same ids, the User | Infra boundary is the separator before DNS & Caddy)
         val cloudy = nav().section("projects")!!.allPages().first { it.id == "prj-unix-cloudy_docs_services" }.pages
         assertEquals(listOf("svc_drive", "svc_mail", "svc_chat", "svc_analytics", "svc_others", "svc_dns", "svc_c3", "svc_network_docs", "svc_agi_docs"), cloudy.map { it.id })

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -32,6 +33,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.diegonmarcos.superapp.fleetconfigs.FleetRemoteTools
 import com.diegonmarcos.superapp.fleetxray.export.XrayBundle
 import com.diegonmarcos.superapp.fleetxray.export.XrayCollect
 import com.diegonmarcos.superapp.fleetxray.export.XrayEntry
@@ -58,6 +60,8 @@ import kotlinx.coroutines.withContext
 public object XrayToolsTags {
     public const val EXPORT: String = "fleetxray_export_section"
     public const val TESTS: String = "fleetxray_tests_section"
+    public const val SCREEN: String = "fleetxray_screen_section"
+    public fun screen(label: String): String = "fleetxray_screen_" + label.lowercase().replace(' ', '_')
     public const val RUN: String = "fleetxray_tests_run"
     public const val SUMMARY: String = "fleetxray_tests_summary"
     public fun save(p: XrayPart): String = "fleetxray_export_save_" + p.id
@@ -70,6 +74,7 @@ public object XrayToolsTags {
 public fun XrayToolsSection(dark: Boolean) {
     val c = ThemeBackground.colors(dark)
     Column {
+        ScreenCard(c)
         ExportCard(c)
         TestsCard(c)
     }
@@ -92,6 +97,33 @@ private fun fileName(ctx: Context, part: XrayPart): String =
     "xray-" + ctx.packageName.substringAfterLast('.') + "-" + part.id + "-" + SimpleDateFormat("yyyyMMdd-HHmmss", Locale.ROOT).format(Date()) + ".zip"
 
 private fun report(n: Pair<Int, Int>): String = "${n.first} files" + if (n.second > 0) ", ${n.second} unreadable (listed in ${XrayBundle.INDEX})" else ""
+
+/** #2300 this app's own screen capture, description and self-actions, beside Export and Run Tests: the Remote Control registry's own tool. */
+@Composable
+private fun ScreenCard(c: ThemeColors) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val tool = remember { FleetRemoteTools.all().first { it.id == FleetRemoteTools.SELF } }
+    var status by remember { mutableStateOf("Reading...") }
+    var answer by remember { mutableStateOf("") }
+    LaunchedEffect(Unit) {
+        status = withContext(Dispatchers.IO) { runCatching { tool.state(ctx).status }.getOrElse { "not available: ${it.message}" } }
+    }
+    ToolCard("Screen", c, XrayToolsTags.SCREEN) {
+        Text("Remote view of this app's own window: $status", color = c.ink, fontSize = 12.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            tool.tests.forEach { (label, run) ->
+                ToolButton(label, c, XrayToolsTags.screen(label)) {
+                    scope.launch {
+                        answer = "Running..."
+                        answer = withContext(Dispatchers.IO) { runCatching { run(ctx).text }.getOrElse { "failed: ${it.message}" } }
+                    }
+                }
+            }
+        }
+        if (answer.isNotEmpty()) Text(answer, color = c.inkDim, fontSize = 10.sp, fontFamily = FontFamily.Monospace)
+    }
+}
 
 @Composable
 private fun ExportCard(c: ThemeColors) {

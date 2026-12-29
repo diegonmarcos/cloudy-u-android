@@ -1,4 +1,9 @@
 {
+  "resources": {
+    "_doc_budget": "#2340 oci-analytics memory budget (_shared/memory-budget.json): sized over the measured anonymous+swap working set of 2026-12-25.",
+    "mem_limit": "24M",
+    "mem_reservation": "16M"
+  },
   "name": "hickory-dns",
   "taxonomy": {"group": "Infra Apps", "category": "Net-Mesh"},
   "description": "Internal DNS server for WireGuard mesh (per-service mesh zone)",
@@ -13,6 +18,18 @@
       "1.1.1.1",
       "8.8.8.8"
     ],
+    "_public_hosts_doc": "#1979 public pages (GitHub Pages behind the public edge) never go through the hub: each public_hosts name is its own forward zone to the forwarders, so it answers exactly what public DNS answers (A and AAAA; no literal, no inherited wildcard). The apex cannot be forwarded without the whole zone, so it gets public_apex_a (the public edge, the public A record of diegonmarcos.com) and no AAAA. Guard: _shared/test-hickory-public-hosts.mjs.",
+    "public_hosts": [
+      "linktree.diegonmarcos.com",
+      "www.diegonmarcos.com",
+      "nexus.diegonmarcos.com",
+      "suite.diegonmarcos.com",
+      "maps.diegonmarcos.com"
+    ],
+    "public_apex": {
+      "zone": "diegonmarcos.com",
+      "a": "129.151.228.66"
+    },
     "listen_ipv4": "10.0.0.1",
     "listen_ipv6": "fd0c:1d00::1",
     "_listen_doc": "#2124: where the resolver listens, declared apart from the wildcard target. The mesh DNS address is the wg0 hub address (config.json native.wireguard.hub_address 10.0.0.1 / hub_address_v6 fd0c:1d00::1, carried by the hub's wg0), which every VM (native.dns.primary), phone profile and unbound's forward-zone dial; the zones' wildcard answers the Caddy host (.services.caddy.ip). Both used to be gcp-proxy. On oci-analytics unbound-dns64 already serves port 53 on 10.0.0.4, 10.1.0.1 and IPv6, so hickory binds exactly these two addresses (unbound lists its v6 interfaces explicitly instead of ::0 so the two never share a socket address). Absent fields = the old behaviour (v4 = caddy IP, v6 = ::).",
@@ -137,6 +154,16 @@
         },
         {
           "name": "am-api",
+          "type": "A",
+          "value": "10.0.0.6"
+        },
+        {
+          "name": "c3-ml-routing-api",
+          "type": "A",
+          "value": "10.0.0.6"
+        },
+        {
+          "name": "cloud-mail-intel-api",
           "type": "A",
           "value": "10.0.0.6"
         },

@@ -36,6 +36,8 @@ cloudy-ai-api  IN A  10.0.0.6
 cloudy-ai-embeddings-api  IN A  10.0.0.6
 c3bot-relay  IN A  10.0.0.6
 am-api  IN A  10.0.0.6
+c3-ml-routing-api  IN A  10.0.0.6
+cloud-mail-intel-api  IN A  10.0.0.6
 c3-public-api  IN A  10.0.0.6
 ntfy  IN A  10.0.0.6
 motis-api  IN A  10.0.0.6
@@ -70,6 +72,8 @@ cloudy-ai-api  IN AAAA  fd0c:1d00::6
 cloudy-ai-embeddings-api  IN AAAA  fd0c:1d00::6
 c3bot-relay  IN AAAA  fd0c:1d00::6
 am-api  IN AAAA  fd0c:1d00::6
+c3-ml-routing-api  IN AAAA  fd0c:1d00::6
+cloud-mail-intel-api  IN AAAA  fd0c:1d00::6
 c3-public-api  IN AAAA  fd0c:1d00::6
 ntfy  IN AAAA  fd0c:1d00::6
 motis-api  IN AAAA  fd0c:1d00::6
