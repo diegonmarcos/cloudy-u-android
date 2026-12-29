@@ -13,8 +13,7 @@ class CatalogTest {
     /** (tab id, entry title) of every dashboard entry build.json declares, section titles aside. */
     private fun finTermEntries(): List<Pair<String, String>> {
         val stacks = JSONObject(DataFiles.buildJson).getJSONObject("ui").getJSONObject("stacks")
-        val nav = JSONObject(DataFiles.buildJson).getJSONObject("ui").getJSONArray("bottom_nav")
-        return (0 until nav.length()).map { nav.getString(it) }.flatMap { tab ->
+        return DataFiles.barSections().flatMap { tab ->
             val arr = stacks.getJSONArray(tab)
             (0 until arr.length()).map { arr.getJSONObject(it) }.filter { it.optString("kind", "entry") == Pages.KIND_DASHBOARD }.map { tab to it.getString("title") }
         }

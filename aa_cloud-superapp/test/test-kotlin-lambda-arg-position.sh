@@ -140,6 +140,11 @@ def is_functional(param):
 FUN = re.compile(r'\bfun\s+(?:<[^>]*>\s*)?(?:[\w.]+\.)?(\w+)\s*\(')
 
 
+def call_of(rx, line):
+    """First match that is a CALL. `class X(...) {` (enum, data, any modifier) is a header: its brace opens a body, not a lambda."""
+    return next((m for m in rx.finditer(line) if not re.search(r'\bclass\s+$', line[:m.start()])), None)
+
+
 def scan(roots):
     files = []
     for root in roots:
@@ -192,7 +197,7 @@ def scan(roots):
                 for lineno, line in enumerate(src.split('\n'), 1):
                     stripped = line.lstrip()
                     if stripped.startswith(('//', '*', '/*')) or 'fun ' + name in line: continue
-                    if re.search(r'(?<![\w"])' + re.escape(name) + r'\s*\([^()]*\)\s*\{', line):
+                    if call_of(re.compile(r'(?<![\w"])' + re.escape(name) + r'\s*\([^()]*\)\s*\{'), line):
                         hits.append((path, lineno, name, (dpath, dline), stripped))
     if not traps:
         return traps, hits
@@ -204,7 +209,7 @@ def scan(roots):
         for lineno, line in enumerate(src.split('\n'), 1):
             stripped = line.lstrip()
             if stripped.startswith(('//', '*', '/*')): continue
-            m = rx.search(line)
+            m = call_of(rx, line)
             if not m: continue
             name = m.group(1)
             if 'fun ' + name in line: continue    # the declaration itself
@@ -313,6 +318,25 @@ if ! grep -q 'add("x")' <<<"$shadow" && grep -q 'Routes.add("q")' <<<"$shadow"; 
     echo "ok     self-check: a file's own lambda fun shadows the name, a qualified call is still caught"
 else
     echo "FAIL   self-check: shadowing is wrong: $shadow"
+    fail=1
+fi
+
+# A class header sharing the trap's name is not a call (#2464 DeploysModel `enum class Page(..) {` beside a composable Page());
+# the same name CALLED with a trailing lambda, in the same file or on the same line as a header, stays red.
+mkdir "$FIXTURE/header"
+cat > "$FIXTURE/header/Header.kt" <<'KT'
+fun Page(onUrl: (String) -> Unit, modifier: Modifier) {}
+enum class Page(val id: String) { ONE("one") }
+data class Page(val id: String) {
+    fun caller() { Page("x") { report(it) } }
+}
+class Holder { val a = 1; class Page(val id: String) { val b = Page("y") { report(it) } } }
+KT
+header=$(python3 "$SCANNER" dir "$FIXTURE/header" 2>/dev/null)
+if [ "$(grep -c . <<<"$header")" -eq 2 ] && grep -q 'Page("x")' <<<"$header" && grep -q 'Page("y")' <<<"$header"; then
+    echo "ok     self-check: a class header is not a call, a real trailing-lambda call beside it is still caught"
+else
+    echo "FAIL   self-check: class headers are wrong: $header"
     fail=1
 fi
 

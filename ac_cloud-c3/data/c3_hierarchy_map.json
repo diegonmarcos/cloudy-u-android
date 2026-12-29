@@ -24,7 +24,17 @@
     "obs.finops.all"
    ]
   },
-  "infra/bare/providers": {
+"infra/prov_self/providers_self": {"api": [], "mcp": []},
+"infra/st_shared/st_nas": {"api": [], "mcp": []},
+"infra/st_shared/st_drives": {"api": [], "mcp": []},
+"infra/st_host/st_kernel": {"api": [], "mcp": []},
+"infra/st_host/st_volumes": {"api": [], "mcp": []},
+"infra/st_host/st_endpoints": {"api": [], "mcp": []},
+"network/vpn/vpn_status": {"api": [], "mcp": []},
+"network/vpn/vpn_tunnels/vpn_summary": {"api": [], "mcp": []},
+"network/vpn/vpn_tunnels/vpn_t4": {"api": [], "mcp": []},
+"network/vpn/vpn_magicdns": {"api": [], "mcp": []},
+  "infra/prov_services/providers": {
    "api": [
     "/cloud/oci/*",
     "/cloud/gcp/*"
@@ -33,7 +43,7 @@
     "obs.finops.*"
    ]
   },
-  "infra/bare/machines": {
+  "infra/hosts_kernel/machines": {
    "api": [
     "/vms/:/start",
     "/vms/:/stop",
@@ -47,18 +57,18 @@
     "obs.debug.vm_*"
    ]
   },
-  "infra/bare/serverless": {
+  "infra/hosts_container/serverless": {
    "api": [],
    "mcp": []
   },
-  "infra/bare/node_python": {
+  "infra/hosts_container/node_python": {
    "api": [],
    "mcp": [
     "devops.cf.wrangler_write",
     "devops.front.*"
    ]
   },
-  "infra/bare/storage": {
+  "infra/st_shared/storage": {
    "api": [],
    "mcp": [
     "devops.docker.system_df",
@@ -66,7 +76,7 @@
     "devops.docker.image_prune"
    ]
   },
-  "infra/apis/api_ai": {
+  "infra/prov_services/api_ai": {
    "api": [
     "/ai/usage",
     "/ai/usage/*",
@@ -74,32 +84,32 @@
    ],
    "mcp": []
   },
-  "infra/apis/api_scraper": {
+  "infra/prov_services/api_scraper": {
    "api": [],
    "mcp": [
     "browser.*"
    ]
   },
-  "infra/apis/api_endpoints": {
+  "infra/prov_self/api_endpoints": {
    "api": [],
    "mcp": []
   },
-  "infra/personal/desktop": {
+  "infra/hosts_users/desktop": {
    "api": [],
    "mcp": []
   },
-  "infra/personal/mobile": {
+  "infra/hosts_users/mobile": {
    "api": [],
    "mcp": []
   },
-  "infra/personal/gadgets": {
+  "infra/hosts_users/gadgets": {
    "api": [],
    "mcp": [
     "peers.*",
     "obs.debug.phone_*"
    ]
   },
-  "infra/domains_row/domains": {
+  "infra/prov_domains/domains": {
    "api": [
     "/cloud-data/cloudflare-dns"
    ],
@@ -112,7 +122,7 @@
     "obs.debug.cf_cloudflared"
    ]
   },
-  "infra/domains_row/domains_public": {
+  "infra/prov_domains/domains_public": {
    "api": [],
    "mcp": []
   },
@@ -433,10 +443,10 @@
   "network/home/net_health/containers": {"api": [], "mcp": []},
   "network/home/net_health/public": {"api": [], "mcp": []},
   "network/home/net_health/private": {"api": [], "mcp": []},
-  "network/vpn/vpn_t0": {"api": [], "mcp": []},
-  "network/vpn/vpn_t1": {"api": [], "mcp": []},
-  "network/vpn/vpn_t2": {"api": [], "mcp": []},
-  "network/vpn/vpn_t3": {"api": [], "mcp": []},
+  "network/vpn/vpn_tunnels/vpn_t0": {"api": [], "mcp": []},
+  "network/vpn/vpn_tunnels/vpn_t1": {"api": [], "mcp": []},
+  "network/vpn/vpn_tunnels/vpn_t2": {"api": [], "mcp": []},
+  "network/vpn/vpn_tunnels/vpn_t3": {"api": [], "mcp": []},
   "network/routing/rt_tls": {"api": [], "mcp": []},
   "network/dns/dns_public": {"api": [], "mcp": []},
   "network/dns/dns_private": {"api": [], "mcp": []},

@@ -118,6 +118,7 @@
         "libs:theme-background",
         "libs:fleet-data-client",
         "libs:ui-kit",
+        "libs:home-grid",
         "libs:platform"
       ]
     },
@@ -191,6 +192,11 @@
       "type": "library",
       "_doc": "#1154 shared navigation and theme design, shared BY REFERENCE."
     },
+    "libs:home-grid": {
+      "_doc": "#2465 the icon-grid Homepage Cloud C3 Home draws, shared BY REFERENCE.",
+      "dir": "../ab_cloud-libs-shared/libs/home-grid",
+      "type": "library"
+    },
     "libs:ui-kit": {
       "_doc": "2026-10-16 owner decision: all apps are Compose. The fleet's Compose kit (CloudKitTheme, KitPalette, KitCard, KitSettingsRow, KitButton), shared BY REFERENCE.",
       "dir": "../ab_cloud-libs-shared/libs/ui-kit",
@@ -219,14 +225,22 @@
     "_doc": "#868 THE nav declaration (libs:bottomnav NavDecl) of Capital-Stack-FinTerminal: the sections on the bottom bar in order, a hidden Config (the gear of the first row: Sources, About) and a hidden About. #1335 ui.stacks[<section>] is the page of that section: a list of entries drawn by declared KIND (Pages.kt: entry, section_title, holdings, about, dashboard, sources). A `dashboard` entry (every FinTerm entry) has a title, a one-line subtitle and `dashboard`, the id of its dashboard in data/dashboards.json; the dashboard names its declared source(s) in data/sources.json (the catalog, with endpoints, auth, coverage and the tabs/entries each source feeds), so no address is typed in this file or in Kotlin. The `sources` kind is Config > Sources: the catalog by category and the user's own API keys, stored encrypted on the phone. An `entry` (still drawn for the other Lnktree apps' shape) has ONE declared source for its target: `site` (the label of a link of aa_cloud-superapp/data/linktree.json), `registry` (a code of aa_cloud-superapp/build.json ui.app_urls.registry_sites) or `repo` + `path`; app/build.gradle resolves them at BUILD time from the SuperApp's own declarations and bakes UI_TARGETS_B64. A `planned` entry has a note and no source and is drawn greyed. Market figures are never declared here: a dashboard shows what its source returns, with its date and attribution. #1722 every sub-page and detail page carries `fn`, its function mnemonic: the command line (amber field + GO) opens a page by it. `perf_portfolio` is a performance portfolio (data/portfolios.json group `view`): its constituents and weights are the runtime dataset perf-portfolios, its figures the quote source's; FI is the bond groups (All | Gov Bonds DM | Gov Bonds EM | AAA | AA-A | BBB | Junk), the rates, macro and credit pages that were under FI are under CB, EQ is Performance (the factor portfolios) and Data.",
     "bottom_nav": [
       "cb",
-      "fi",
-      "eq",
-      "nw",
       "pm",
-      "hg",
+      "nw",
+      "start",
       "markz"
     ],
     "default_section": "cb",
+    "rows": {
+      "_doc": "#2465 PM holds the former FI, EQ, HG and PM bottom pages as labelled rows of the second top row (NavRows.kt). The row sections stay declared with their pages and stacks, so every id, deep link and mnemonic is unchanged.",
+      "into": "pm",
+      "rows": [
+        {"section": "fi", "label": "Fixed Income"},
+        {"section": "eq", "label": "Equity"},
+        {"section": "hg", "label": "Hedge"},
+        {"section": "pm", "label": "Portfolios"}
+      ]
+    },
     "nav_ui": {
       "mode": "classic",
       "scroll_hide": true
@@ -235,6 +249,7 @@
       "nav_ui"
     ],
     "redirects": [
+      {"from": "markz", "tab": "markz", "to": "home", "note": "#2465 MARKZ is shown as MK: the command word MARKZ still opens its Homepage"},
       {
         "from": "pm_a2_low",
         "tab": "pm",
@@ -383,7 +398,7 @@
       },
       {
         "id": "nw",
-        "label": "NW",
+        "label": "News",
         "icon": "rss_feed",
         "nav_mode": "horizontal_one_row",
         "pages": [
@@ -431,7 +446,7 @@
       },
       {
         "id": "markz",
-        "label": "MARKZ",
+        "label": "MK",
         "icon": "wallet",
         "nav_mode": "horizontal_one_row",
         "pages": [
@@ -449,6 +464,15 @@
         ]
       },
       {
+        "id": "start",
+        "label": "Home",
+        "icon": "home",
+        "nav_mode": "horizontal_one_row",
+        "pages": [
+          {"id": "start-home", "label": "Home", "icon": "home"}
+        ]
+      },
+      {
         "id": "about",
         "label": "About",
         "icon": "info",
@@ -462,6 +486,7 @@
       }
     ],
     "stacks": {
+      "start": [],
       "cb": [
         {
           "kind": "section_title",
@@ -1139,7 +1164,7 @@
       "_doc": "#1832 the renames of the navigation (rule 16: nothing removed): MY-PM is MARKZ, its Homepage page id follows (`<section>-home`). Every other id, label, icon and entry of the section is kept; the frozen baselines (nav-parity-baseline-1722.json, -1786.json, -1832.json) are read through this map by MovedPagesTest, Reorg1786ParityTest and Rename1832ParityTest. ui.redirects sends the old deep links and the command word MY-PM to the MARKZ Homepage.",
       "ticket": "1832",
       "sections": {"my-pm": "markz"},
-      "labels": {"MY-PM": "MARKZ"},
+      "labels": {"MY-PM": "MARKZ", "MARKZ": "MK", "NW": "News"},
       "pages": {"my-pm-home": "markz-home"}
     },
     "moved": {
@@ -1267,7 +1292,7 @@
     },
     "about": {
       "tagline": "A capital-markets terminal from declared sources",
-      "description": "Capital-Stack-FinTerminal is the Capital area's capital-markets terminal on the phone. Six tabs — fixed income, equities, FX, news, portfolio management and the owner's portfolio — each draw dashboards from a declared source: the Fincept / fin_api service on the private mesh first (with Start, Stop and Restart for its container), and key-free public sources such as FRED, DBnomics, the IMF, the World Bank and GDELT as fallback. It exists so market data the owner follows is read from sources that are declared and checkable, with a visible placeholder where a source is missing.",
+      "description": "Capital-Stack-FinTerminal is the Capital area's capital-markets terminal on the phone. Its tabs — central banks, portfolio management (fixed income, equity, hedge, portfolios), news, Home and the owner's portfolio — draw dashboards from a declared source: the Fincept / fin_api service on the private mesh first (with Start, Stop and Restart for its container), and key-free public sources such as FRED, DBnomics, the IMF, the World Bank and GDELT as fallback. It exists so market data the owner follows is read from sources that are declared and checkable, with a visible placeholder where a source is missing.",
       "features": [
         "FI, EQ and EX market dashboards",
         "NW: market news",
@@ -1298,7 +1323,7 @@
           "what": "Portfolio management."
         },
         {
-          "name": "MARKZ",
+          "name": "MK",
           "what": "The owner's portfolio (formerly MY-PM): portfolio returns after inflation and taxes, the Markovitz analysis and the personal holdings."
         },
         {

@@ -1,6 +1,6 @@
 {
   "_doc": "#2015 THE DECLARATION of the 3-tier VPN framework that Network > VPN renders and manages (source; data/gen_vpn_framework.py merges the fleet facts into data/vpn_framework.json, which the app bakes). Tiers T0-T3, layers L0-L6 + POSTURE, the row states, every row of the tier x layer model with the source that fills it, the verdict ladder, the root causes with their one-line action, the management actions with their effect boundary, the key rows and what each VPN page shows. Nothing here is a status: a status is always a live reading, and a row whose source does not exist or did not answer is UNTESTED or NOT-PROVISIONED, never green. No secret value here: hosts, CIDRs and row ids only. Add-only (rule 16): the #2011 pillar views and the six legacy probes stay, each legacy probe is the `legacy` of exactly one row.",
-  "version": 3,
+  "version": 4,
   "declared_at": "2026-12-04",
   "mesh_zone": "mesh.diegonmarcos.com",
   "fleet_sources": {
@@ -65,6 +65,7 @@
     "decl": {"label": "declaration (data/vpn_framework.json, data/mesh.json)", "provisioned": true},
     "tunnel_report": {"label": "tunnel app mesh report (fleet IPC net/mesh/report)", "provisioned": true, "missing": "nothing on a current tunnel app: the route exists since #2014; an older tunnel app does not know it and the rows then say so"},
     "probe_2014": {"label": "probes v2 follow-up row (#2014)", "provisioned": false, "missing": "the probe is not built yet (#2014 follow-up) and the tunnel app exposes no row report to bind by id"},
+    "oob_path": {"label": "Out-of-band break-glass path", "provisioned": false, "missing": "a declared break-glass bastion or alternate-provider path, independent of the hub, and a probe of it"},
     "t3_signal": {"label": "Cloudflare One carry signal", "provisioned": false, "missing": "the tier 3 declaration (hostname, enrolment, template) and its real carry signal (loopback endpoint whose wstunnel remote is the Cloudflare hostname, with a ray id), #2009 / phase 6"},
     "hub_fingerprints": {"label": "hub key fingerprints", "provisioned": true, "missing": "the hub's wg read (c3 API GET /security/wireguard) did not answer, or a c3-infra-api older than its fingerprint fields answered without them", "read": "c3 API GET /security/wireguard (the same read as hub_wg): public_key_fp of every peer and interface_keys[].public_key_fp of every VM, both in the fleet's short form (first 5, an ellipsis, last 4), since cloudy-u-containers f1208e49; only that form is kept, anything else reads as not given", "was": "a hub fingerprint read endpoint on c3-infra-api (phase 5)"},
     "hub_read": {"label": "hub resolver, forwarders, Caddy route and certificate", "provisioned": false, "missing": "a hub read endpoint on c3-infra-api (phase 5)"},
@@ -102,9 +103,22 @@
     {"id": "T2", "label": "wstunnel / WSS TLS-443 relay", "legacy": "relay", "enabled": true, "provisioned": true, "priority": 2, "endpoints": "relay", "prereq": ["t0.l0.underlay", "t2.l1.relay_reach", "t2.l1.relay_key"], "mtu": "undeclared",
       "what": "WireGuard inside a WebSocket on TCP 443 behind Caddy layer 4, for networks that block UDP. Needs the relay key."},
     {"id": "T3", "label": "Cloudflare One / Zero Trust Gateway", "legacy": "cloudflare", "enabled": false, "provisioned": false, "priority": 3, "endpoints": "none", "prereq": ["t3.l1.cf_edge", "t3.l1.credentials"], "mtu": "undeclared",
-      "what": "The mesh carried through Cloudflare One (#2009). Not provisioned: no hostname, enrolment or template is declared yet."}
+      "what": "The mesh carried through Cloudflare One (#2009). Not provisioned: no hostname, enrolment or template is declared yet."},
+    {"id": "T4", "label": "Out-of-Band / Break-Glass", "legacy": "", "enabled": false, "provisioned": false, "priority": 4, "endpoints": "none", "prereq": ["t4.l1.oob_path"], "mtu": "none",
+      "what": "An administrative path that depends on neither the mesh nor its hub. Not provisioned: no break-glass bastion is declared yet."}
   ],
-  "fallback_order": ["T1", "T2", "T3"],
+  "fallback_order": ["T1", "T2", "T3", "T4"],
+  "tier_summary": [
+    {"tier": "T0", "name": "Underlay Public Endpoint", "transport": "Carrier / Wi-Fi + Bootstrap (DNS, Pinned IP, DoH)", "carries": "The raw physical or carrier network before any tunnel exists, used to locate and bootstrap the hub endpoint."},
+    {"tier": "T1", "name": "Direct WG UDP", "transport": "WireGuard over UDP (51820 / 51821)", "carries": "Standard peer-to-peer WireGuard directly to the mesh hub. Default primary path."},
+    {"tier": "T2", "name": "DERP Relay HTTPS (TCP/443)", "transport": "WireGuard inside WebSocket / TLS (wstunnel via Caddy L4)", "carries": "Encrypted TCP/443 fallback relay for restrictive networks that block UDP. Requires the relay key."},
+    {"tier": "T3", "name": "Cloudflare One", "transport": "Zero Trust Gateway / Cloudflare Edge (#2009)", "carries": "Mesh traffic routed through Cloudflare's edge when both direct UDP and the primary relay path are unavailable."},
+    {"tier": "T4", "name": "Out-of-Band / Break-Glass", "transport": "Independent Path (Alternate Provider / SSH Bastion)", "carries": "Emergency administrative path for when T1-T3 and the primary hub are unreachable."}
+  ],
+  "summary_notes": [
+    {"title": "T2 Protocol Clarification", "text": "DERP / HTTPS relay traffic runs over TCP port 443 (TLS/WebSocket), not UDP: that is what allows it to bypass firewalls that block T1 (Direct WG UDP)."},
+    {"title": "Config Alignment", "text": "Matches the t0.*, t1.*, t2.*, t3.* and t4.* row prefixes in the Cloud C3 VPN report (data/vpn_framework_decl.json)."}
+  ],
   "handshake": {"_doc": "A session is live when the hub saw this phone's peer handshake within `fresh_s` (data/ops_maps.json vpn.fresh_s is the same threshold of the legacy views).", "fresh_from": "ops_maps.vpn.fresh_s"},
   "posture": {
     "_doc": "The expected posture. lockdown with a split profile is a FAIL (the phone would lose everything outside the mesh subnets).",
@@ -138,6 +152,8 @@
     {"id": "t3.l2.session.{mesh}", "tier": "T3", "layer": "L2", "mesh": "each", "label": "This phone's session, through Cloudflare One", "eval": "none", "source": "t3_signal"},
     {"id": "t3.posture.no_cidr_advert", "tier": "T3", "layer": "POSTURE", "mesh": "none", "label": "No mesh CIDR advertised to Cloudflare", "eval": "none", "source": "t3_signal"},
     {"id": "t3.l5.e2e", "tier": "T3", "layer": "L5", "mesh": "none", "label": "End to end through tier 3 (deep probe)", "eval": "none", "source": "t3_signal"},
+    {"id": "t4.l1.oob_path", "tier": "T4", "layer": "L1", "mesh": "none", "label": "Independent path to the hub (alternate provider / SSH bastion)", "eval": "none", "source": "oob_path"},
+    {"id": "t4.l5.admin", "tier": "T4", "layer": "L5", "mesh": "none", "label": "Administrative login over the break-glass path", "eval": "none", "source": "oob_path"},
 
     {"id": "l3.addr.{mesh}", "tier": "ACTIVE", "layer": "L3", "mesh": "each", "label": "This phone holds a mesh address", "eval": "link_addr", "source": "device_link", "cause": "NO_MESH_ADDRESS"},
     {"id": "l3.route.{mesh}", "tier": "ACTIVE", "layer": "L3", "mesh": "each", "label": "Route to the mesh subnet in the VPN network", "eval": "link_route", "source": "device_link", "deps": ["l3.addr.{mesh}"], "cause": "ROUTING"},
@@ -219,8 +235,8 @@
     {"id": "CERT_TRUST", "label": "certificate trust", "action": "open_dns_caddy", "fix": "The mesh certificate is DNS & Caddy's row."}
   ],
   "actions": [
-    {"id": "run_all", "label": "Run all", "effect": "DEV", "backing": "run:all", "pages": ["vpn_probes", "vpn_tiers", "vpn_health", "vpn_t0", "vpn_t1", "vpn_t2", "vpn_t3"], "what": "Re-read the hub, the tunnel app report and this phone's links, and run the on-device probe suite."},
-    {"id": "run_tier", "label": "Run tier", "effect": "DEV", "backing": "run:tier", "pages": ["vpn_probes", "vpn_t0", "vpn_t1", "vpn_t2", "vpn_t3"], "what": "Run the on-device probes of one tier."},
+    {"id": "run_all", "label": "Run all", "effect": "DEV", "backing": "run:all", "pages": ["vpn_probes", "vpn_tiers", "vpn_health", "vpn_t0", "vpn_t1", "vpn_t2", "vpn_t3", "vpn_t4", "vpn_status", "vpn_magicdns"], "what": "Re-read the hub, the tunnel app report and this phone's links, and run the on-device probe suite."},
+    {"id": "run_tier", "label": "Run tier", "effect": "DEV", "backing": "run:tier", "pages": ["vpn_probes", "vpn_t0", "vpn_t1", "vpn_t2", "vpn_t3", "vpn_t4"], "what": "Run the on-device probes of one tier."},
     {"id": "run_layer", "label": "Run layer", "effect": "DEV", "backing": "run:layer", "pages": ["vpn_probes"], "what": "Run the on-device probes of one layer."},
     {"id": "clear", "label": "Clear", "effect": "DEV", "backing": "run:clear", "pages": ["vpn_probes"], "what": "Forget the on-device probe results; every probe row reads UNTESTED again."},
     {"id": "export_redacted", "label": "Export (redacted)", "effect": "RO", "backing": "copy:report", "pages": ["vpn_probes", "vpn_health"], "what": "Copy the report as text with public addresses masked."},
@@ -284,6 +300,10 @@
     "vpn_t1": {"blocks": ["strip", "selector", "tier_cards", "tier_rows", "actions"], "layers": [], "tier": "T1"},
     "vpn_t2": {"blocks": ["strip", "selector", "tier_cards", "tier_rows", "actions"], "layers": [], "tier": "T2"},
     "vpn_t3": {"blocks": ["strip", "selector", "tier_cards", "tier_rows", "actions"], "layers": [], "tier": "T3"},
+    "vpn_t4": {"blocks": ["strip", "selector", "tier_cards", "tier_rows", "actions"], "layers": [], "tier": "T4"},
+    "vpn_status": {"blocks": ["strip", "selector", "status", "actions"], "layers": []},
+    "vpn_summary": {"blocks": ["summary"], "layers": []},
+    "vpn_magicdns": {"blocks": ["strip", "selector", "magic_dns", "rows", "actions"], "layers": ["L4"]},
     "vpn_health": {"blocks": ["strip", "selector", "verdict", "causes", "actions", "diff", "rows", "legacy"], "layers": ["POSTURE", "L4"], "include": ["vpn_probes"]},
     "vpn_peers": {"blocks": ["strip", "selector", "peers", "actions", "legacy"], "layers": []},
     "vpn_probes": {"blocks": ["strip", "selector", "actions", "diff", "matrix", "rows", "legacy"], "layers": ["L0", "L1", "L2", "L3", "L4", "L5", "L6", "POSTURE"]},

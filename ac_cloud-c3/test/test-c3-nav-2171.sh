@@ -32,7 +32,7 @@ BJ='import os,json;p=os.environ["D"]+"/build.json";d=json.load(open(p));S=lambda
 SV='open(p,"w").write(json.dumps(d))'
 mutant "the bottom nav keeps Containers" "$BJ"'d["ui"]["bottom_nav"][4]="containers";'"$SV"
 mutant "Topology is a bar tab again" "$BJ"'d["ui"]["bottom_nav"].insert(4,"topology");'"$SV"
-mutant "Diagrams draws no Topology" "$BJ"'S("infra")["parents"][2]["hosts"]="";'"$SV"
+mutant "Diagrams draws no Topology" "$BJ"'S("infra")["parents"][3]["hosts"]="";'"$SV"
 mutant "Apps by Proj is called Projects again" "$BJ"'S("containers")["groups"][0]["label"]="Projects";'"$SV"
 mutant "the Docs row loses a page" "$BJ"'S("projects")["groups"][0]["pages"].pop();'"$SV"
 mutant "the Docs row is reordered" "$BJ"'g=S("projects")["groups"][0]["pages"];g[0],g[1]=g[1],g[0];'"$SV"

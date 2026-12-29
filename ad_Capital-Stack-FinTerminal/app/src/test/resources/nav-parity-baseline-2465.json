@@ -1,0 +1,1172 @@
+{
+ "_doc": "#2465 the declarations before the PM merge: bottom nav, sections with their pages, stacks, redirects",
+ "bottom_nav": [
+  "cb",
+  "fi",
+  "eq",
+  "nw",
+  "pm",
+  "hg",
+  "markz"
+ ],
+ "sections": [
+  {
+   "id": "cb",
+   "pages": [
+    {
+     "id": "cb-home",
+     "label": "Home",
+     "icon": "home"
+    },
+    {
+     "id": "cb-countries",
+     "label": "Countries",
+     "icon": "public"
+    },
+    {
+     "id": "cb-groups",
+     "label": "DM / EM / World",
+     "icon": "table_chart"
+    },
+    {
+     "id": "cb-predictions",
+     "label": "Predictions",
+     "icon": "insights"
+    },
+    {
+     "id": "yield-curves",
+     "label": "Yield Curves",
+     "icon": "timeline"
+    },
+    {
+     "id": "yields-matrix",
+     "label": "Yields Matrix",
+     "icon": "table_chart"
+    },
+    {
+     "id": "forward-rates",
+     "label": "Forward Rates",
+     "icon": "insights"
+    },
+    {
+     "id": "rate-probabilities",
+     "label": "World Interest Rate Probabilities",
+     "icon": "speed"
+    },
+    {
+     "id": "world-bonds",
+     "label": "World Bonds",
+     "icon": "public"
+    },
+    {
+     "id": "bonds-market",
+     "label": "Bonds Market",
+     "icon": "bar_chart"
+    },
+    {
+     "id": "macro",
+     "label": "Macro",
+     "icon": "language"
+    },
+    {
+     "id": "credit",
+     "label": "Credit",
+     "icon": "assessment"
+    }
+   ]
+  },
+  {
+   "id": "fi",
+   "pages": [
+    {
+     "id": "fi-home",
+     "label": "Home",
+     "icon": "home"
+    },
+    {
+     "id": "fi-all",
+     "label": "All",
+     "icon": "dataset"
+    },
+    {
+     "id": "fi-gov-dm",
+     "label": "Gov Bonds DM",
+     "icon": "public"
+    },
+    {
+     "id": "fi-gov-em",
+     "label": "Gov Bonds EM",
+     "icon": "language"
+    },
+    {
+     "id": "fi-aaa",
+     "label": "AAA Bonds",
+     "icon": "verified_user"
+    },
+    {
+     "id": "fi-aa-a",
+     "label": "AA-A Bonds",
+     "icon": "security"
+    },
+    {
+     "id": "fi-bbb",
+     "label": "BBB Bonds",
+     "icon": "assessment"
+    },
+    {
+     "id": "fi-junk",
+     "label": "Junk",
+     "icon": "bolt"
+    }
+   ]
+  },
+  {
+   "id": "eq",
+   "pages": [
+    {
+     "id": "eq-home",
+     "label": "Home",
+     "icon": "home"
+    },
+    {
+     "id": "eq-growth",
+     "label": "Growth",
+     "icon": "trending_up"
+    },
+    {
+     "id": "eq-value",
+     "label": "Value",
+     "icon": "payments"
+    },
+    {
+     "id": "eq-quality",
+     "label": "Quality",
+     "icon": "star"
+    },
+    {
+     "id": "eq-vol",
+     "label": "Vol",
+     "icon": "speed"
+    },
+    {
+     "id": "eq-top",
+     "label": "Top",
+     "icon": "emoji_events"
+    },
+    {
+     "id": "eq-cyclical",
+     "label": "Cyclical",
+     "icon": "cached"
+    },
+    {
+     "id": "eq-defensive",
+     "label": "Defensive",
+     "icon": "security"
+    },
+    {
+     "id": "eq-dividend",
+     "label": "Dividend",
+     "icon": "account_balance_wallet"
+    },
+    {
+     "id": "eq-momentum",
+     "label": "Momentum",
+     "icon": "rocket_launch"
+    },
+    {
+     "id": "eq-small",
+     "label": "Small",
+     "icon": "apps"
+    },
+    {
+     "id": "world-equity-indices",
+     "label": "World Indices Equity",
+     "icon": "public"
+    },
+    {
+     "id": "equity-fundamentals",
+     "label": "Fundamentals",
+     "icon": "description"
+    },
+    {
+     "id": "earnings-calendar",
+     "label": "Earnings Calendar",
+     "icon": "calendar_month"
+    },
+    {
+     "id": "equity-quote",
+     "label": "Quotes",
+     "icon": "chart"
+    },
+    {
+     "id": "watchlist",
+     "label": "Watchlist",
+     "icon": "bookmark"
+    }
+   ]
+  },
+  {
+   "id": "nw",
+   "pages": [
+    {
+     "id": "nw-home",
+     "label": "Home",
+     "icon": "home"
+    },
+    {
+     "id": "economic-calendar",
+     "label": "Economic Calendar",
+     "icon": "event"
+    },
+    {
+     "id": "news",
+     "label": "News",
+     "icon": "rss_feed"
+    },
+    {
+     "id": "central-bank-calendar",
+     "label": "Central Bank Calendar",
+     "icon": "account_balance"
+    }
+   ]
+  },
+  {
+   "id": "pm",
+   "pages": [
+    {
+     "id": "pm-home",
+     "label": "Home",
+     "icon": "home"
+    },
+    {
+     "id": "pm-portfolios",
+     "label": "Portfolios",
+     "icon": "table_chart"
+    },
+    {
+     "id": "pm-performance",
+     "label": "Performance",
+     "icon": "bar_chart"
+    },
+    {
+     "id": "pm-index",
+     "label": "Index",
+     "icon": "apps"
+    }
+   ]
+  },
+  {
+   "id": "hg",
+   "pages": [
+    {
+     "id": "hg-home",
+     "label": "Home",
+     "icon": "home"
+    },
+    {
+     "id": "hg-rates",
+     "label": "Rates Futures",
+     "icon": "account_balance"
+    },
+    {
+     "id": "hg-equity",
+     "label": "Equity Index Futures",
+     "icon": "trending_up"
+    },
+    {
+     "id": "hg-fx",
+     "label": "FX Futures",
+     "icon": "swap_horiz"
+    },
+    {
+     "id": "hg-energy",
+     "label": "Energy Futures",
+     "icon": "speed"
+    },
+    {
+     "id": "hg-metals",
+     "label": "Metals Futures",
+     "icon": "inventory_2"
+    },
+    {
+     "id": "hg-agriculture",
+     "label": "Agriculture Futures",
+     "icon": "explore"
+    },
+    {
+     "id": "hg-crypto",
+     "label": "Crypto Futures",
+     "icon": "token"
+    },
+    {
+     "id": "hg-volatility",
+     "label": "Volatility Futures",
+     "icon": "insights"
+    },
+    {
+     "id": "hedge-calculator",
+     "label": "Hedge Calculator",
+     "icon": "compare_arrows"
+    },
+    {
+     "id": "fx",
+     "label": "FX",
+     "icon": "swap_horiz"
+    },
+    {
+     "id": "onshore-usd-rates",
+     "label": "Onshore USD Rates",
+     "icon": "account_balance"
+    },
+    {
+     "id": "crypto",
+     "label": "Crypto",
+     "icon": "token"
+    },
+    {
+     "id": "commodities",
+     "label": "Commodities",
+     "icon": "inventory_2"
+    },
+    {
+     "id": "commodity-prices",
+     "label": "Commodity Prices",
+     "icon": "inventory_2"
+    },
+    {
+     "id": "fx-rates",
+     "label": "Exchange Rates",
+     "icon": "swap_horiz"
+    }
+   ]
+  },
+  {
+   "id": "markz",
+   "pages": [
+    {
+     "id": "markz-home",
+     "label": "Home",
+     "icon": "home"
+    },
+    {
+     "id": "markz-overview",
+     "label": "Overview",
+     "icon": "dataset"
+    },
+    {
+     "id": "markz-markovitz",
+     "label": "Markovitz",
+     "icon": "timeline"
+    },
+    {
+     "id": "markz-sensy",
+     "label": "Sensy Matrix",
+     "icon": "table_chart"
+    },
+    {
+     "id": "markz-volatility",
+     "label": "Volatility",
+     "icon": "speed"
+    },
+    {
+     "id": "markz-beta",
+     "label": "Beta",
+     "icon": "trending_up"
+    },
+    {
+     "id": "markz-capm",
+     "label": "CAPM Calculator",
+     "icon": "payments"
+    },
+    {
+     "id": "markz-correlation",
+     "label": "Correlation",
+     "icon": "apps"
+    },
+    {
+     "id": "markz-optimization",
+     "label": "Optimization",
+     "icon": "rocket_launch"
+    },
+    {
+     "id": "holdings",
+     "label": "Personal portfolio",
+     "icon": "wallet"
+    },
+    {
+     "id": "markz-index",
+     "label": "Index",
+     "icon": "bar_chart"
+    }
+   ]
+  },
+  {
+   "id": "about",
+   "pages": []
+  },
+  {
+   "id": "config",
+   "pages": []
+  }
+ ],
+ "stacks": {
+  "cb": [
+   {
+    "kind": "section_title",
+    "title": "Central banks"
+   },
+   {
+    "kind": "cb_table",
+    "page": "cb-countries",
+    "view": "countries",
+    "title": "Countries",
+    "subtitle": "Central-bank macro by country: DM, euro area, BRICS EM; DM / EM / World rows pinned, simple or full indicators, forecast year",
+    "fn": "CTRY"
+   },
+   {
+    "kind": "cb_table",
+    "page": "cb-groups",
+    "view": "groups",
+    "title": "DM / EM / World",
+    "subtitle": "GDP-weighted aggregates of the countries, weighted by IMF PPP or market-FX GDP",
+    "fn": "GRPS"
+   },
+   {
+    "kind": "cb_table",
+    "page": "cb-predictions",
+    "view": "predictions",
+    "title": "Predictions",
+    "subtitle": "IMF and OECD forecasts for the current year, +1 and +2, the banks' own projections and a Taylor-rule policy-rate path",
+    "fn": "PRED"
+   },
+   {
+    "kind": "section_title",
+    "title": "Rates"
+   },
+   {
+    "kind": "dashboard",
+    "title": "Yield Curves",
+    "subtitle": "Spot, forward and zero curves, US and major sovereigns",
+    "dashboard": "yield_curves",
+    "fn": "YCRV"
+   },
+   {
+    "kind": "dashboard",
+    "title": "Yields Matrix",
+    "subtitle": "Government yields, country x tenor (3M-30Y), spot or 1y forward; GDP-weighted World / DM / EM averages",
+    "dashboard": "yields_matrix",
+    "fn": "YMAT"
+   },
+   {
+    "kind": "dashboard",
+    "title": "Forward Rates",
+    "subtitle": "Forward rate curves and the paths they imply",
+    "dashboard": "forward_rates",
+    "fn": "FWCV"
+   },
+   {
+    "kind": "dashboard",
+    "title": "World Interest Rate Probabilities",
+    "subtitle": "Market-implied central bank rate paths",
+    "dashboard": "rate_probabilities",
+    "fn": "WIRP"
+   },
+   {
+    "kind": "dashboard",
+    "title": "World Bonds",
+    "subtitle": "Sovereign bond yields and spreads by country",
+    "dashboard": "world_bonds",
+    "fn": "WB"
+   },
+   {
+    "kind": "dashboard",
+    "title": "Bonds Market",
+    "subtitle": "US bond market: Treasuries by maturity, TIPS, aggregate, MBS, IG, HY, munis (WTD to 10Y)",
+    "dashboard": "bonds_market",
+    "fn": "BMKT"
+   },
+   {
+    "kind": "section_title",
+    "title": "Macro & Credit"
+   },
+   {
+    "kind": "dashboard",
+    "title": "Macro",
+    "subtitle": "Latest official prints: US (BLS), euro area (Eurostat), G7 inflation (OECD)",
+    "dashboard": "macro",
+    "fn": "ECO"
+   },
+   {
+    "kind": "dashboard",
+    "title": "Credit",
+    "subtitle": "Corporate spreads (ICE BofA OAS), corporate yields and curve slopes",
+    "dashboard": "credit",
+    "fn": "CRDT"
+   }
+  ],
+  "fi": [
+   {
+    "kind": "perf_portfolio",
+    "page": "fi-all",
+    "view": "fi-all",
+    "title": "All",
+    "subtitle": "Every bond group side by side: government DM and EM, AAA, AA-A, BBB and junk, each group at the same weight",
+    "fn": "FIA"
+   },
+   {
+    "kind": "perf_portfolio",
+    "page": "fi-gov-dm",
+    "view": "fi-gov-dm",
+    "title": "Gov Bonds DM",
+    "subtitle": "Developed-market government bonds by country: GDP-weighted, USD index or liquidity weights; table and heat map",
+    "fn": "GDM"
+   },
+   {
+    "kind": "perf_portfolio",
+    "page": "fi-gov-em",
+    "view": "fi-gov-em",
+    "title": "Gov Bonds EM",
+    "subtitle": "Emerging-market government bonds by country at the weights of the main EM government bond funds (EMB, EBND)",
+    "fn": "GEM"
+   },
+   {
+    "kind": "perf_portfolio",
+    "page": "fi-aaa",
+    "view": "fi-aaa",
+    "title": "AAA Bonds",
+    "subtitle": "AAA-rated bonds: the listed AAA funds, performance table and graphics",
+    "fn": "AAA"
+   },
+   {
+    "kind": "perf_portfolio",
+    "page": "fi-aa-a",
+    "view": "fi-aa-a",
+    "title": "AA-A Bonds",
+    "subtitle": "AA to A rated bonds: high-grade corporates, agencies, agency MBS and municipals",
+    "fn": "AA"
+   },
+   {
+    "kind": "perf_portfolio",
+    "page": "fi-bbb",
+    "view": "fi-bbb",
+    "title": "BBB Bonds",
+    "subtitle": "BBB-rated corporate bonds by maturity",
+    "fn": "BBB"
+   },
+   {
+    "kind": "perf_portfolio",
+    "page": "fi-junk",
+    "view": "fi-junk",
+    "title": "Junk",
+    "subtitle": "High-yield bonds: broad, short, by rating (BB, B, CCC) and fallen angels",
+    "fn": "JUNK"
+   }
+  ],
+  "eq": [
+   {
+    "kind": "section_title",
+    "title": "Performance"
+   },
+   {
+    "kind": "perf_portfolio",
+    "page": "eq-growth",
+    "view": "eq-growth",
+    "title": "Growth",
+    "subtitle": "S&P 500 Growth: top constituents and returns; table and heat map",
+    "fn": "GRW"
+   },
+   {
+    "kind": "perf_portfolio",
+    "page": "eq-value",
+    "view": "eq-value",
+    "title": "Value",
+    "subtitle": "S&P 500 Value: top constituents and returns; table and heat map",
+    "fn": "VAL"
+   },
+   {
+    "kind": "perf_portfolio",
+    "page": "eq-quality",
+    "view": "eq-quality",
+    "title": "Quality",
+    "subtitle": "Quality-tilted US large caps (MSCI USA Factor Mix): top constituents and returns",
+    "fn": "QLTY"
+   },
+   {
+    "kind": "perf_portfolio",
+    "page": "eq-vol",
+    "view": "eq-vol",
+    "title": "Vol",
+    "subtitle": "Low-volatility US large caps: top constituents and returns",
+    "fn": "VOL"
+   },
+   {
+    "kind": "perf_portfolio",
+    "page": "eq-top",
+    "view": "eq-top",
+    "title": "Top",
+    "subtitle": "The 20 largest companies of the S&P 500 and their returns",
+    "fn": "TOP"
+   },
+   {
+    "kind": "perf_portfolio",
+    "page": "eq-cyclical",
+    "view": "eq-cyclical",
+    "title": "Cyclical",
+    "subtitle": "Cyclicals: the consumer discretionary sector, constituents and returns",
+    "fn": "CYC"
+   },
+   {
+    "kind": "perf_portfolio",
+    "page": "eq-defensive",
+    "view": "eq-defensive",
+    "title": "Defensive",
+    "subtitle": "Defensives: the consumer staples sector, constituents and returns",
+    "fn": "DEF"
+   },
+   {
+    "kind": "perf_portfolio",
+    "page": "eq-dividend",
+    "view": "eq-dividend",
+    "title": "Dividend",
+    "subtitle": "Dividend aristocrats weighted by yield: constituents and returns",
+    "fn": "DVD"
+   },
+   {
+    "kind": "perf_portfolio",
+    "page": "eq-momentum",
+    "view": "eq-momentum",
+    "title": "Momentum",
+    "subtitle": "Momentum tilt of the S&P 1500: top constituents and returns",
+    "fn": "MOM"
+   },
+   {
+    "kind": "perf_portfolio",
+    "page": "eq-small",
+    "view": "eq-small",
+    "title": "Small",
+    "subtitle": "US small caps (S&P 600): top constituents and returns",
+    "fn": "SML"
+   },
+   {
+    "kind": "dashboard",
+    "title": "World Indices Equity",
+    "subtitle": "Major equity index levels and moves worldwide, with DM (US sectors, strategies, mega-caps) and EM (sectors, USD sovereigns) below; tap S&P 500, Nikkei 225 or FTSE 100 for its holdings table and treemap",
+    "dashboard": "world_equity_indices",
+    "fn": "WEI"
+   },
+   {
+    "kind": "section_title",
+    "title": "Data"
+   },
+   {
+    "kind": "dashboard",
+    "title": "Fundamentals",
+    "subtitle": "SEC EDGAR company profile, reported financials and filings",
+    "dashboard": "equity_fundamentals",
+    "fn": "FA"
+   },
+   {
+    "kind": "dashboard",
+    "title": "Earnings Calendar",
+    "subtitle": "Earnings this week with EPS consensus and last year's EPS",
+    "dashboard": "earnings_calendar",
+    "fn": "EVTS"
+   },
+   {
+    "kind": "dashboard",
+    "title": "Quotes",
+    "subtitle": "Delayed quotes and daily charts for stocks, ETFs and indices",
+    "dashboard": "equity_quote",
+    "fn": "QUOT"
+   },
+   {
+    "kind": "dashboard",
+    "title": "Watchlist",
+    "subtitle": "Your symbols, price alerts and event alerts, kept on this device",
+    "dashboard": "watchlist",
+    "fn": "WL"
+   }
+  ],
+  "nw": [
+   {
+    "kind": "dashboard",
+    "title": "Economic Calendar",
+    "subtitle": "Economic events by day: time, country, importance, consensus, actual, previous",
+    "dashboard": "economic_calendar",
+    "fn": "ECAL"
+   },
+   {
+    "kind": "dashboard",
+    "title": "News",
+    "subtitle": "Global news from the GDELT feed",
+    "dashboard": "news",
+    "fn": "NEWS"
+   },
+   {
+    "kind": "dashboard",
+    "title": "Central Bank Calendar",
+    "subtitle": "Next policy decisions, current policy rates and market-implied odds",
+    "dashboard": "central_bank_calendar",
+    "fn": "CBCL"
+   }
+  ],
+  "pm": [
+   {
+    "kind": "home_page",
+    "home": "pm-performance",
+    "title": "Home",
+    "subtitle": "#1786 the PM Homepage is the Performance page; the former Homepage (every PM page as a card) is the sub-page Index",
+    "fn": "PMHM"
+   },
+   {
+    "kind": "pm_table",
+    "page": "pm-portfolios",
+    "table": "portfolios",
+    "title": "Portfolios",
+    "subtitle": "Portfolios DM vs EM and Portfolios US Cyclicals: Vol, the Top 3 allocations and the full allocation list",
+    "fn": "PORT"
+   },
+   {
+    "kind": "pm_table",
+    "page": "pm-performance",
+    "table": "performance",
+    "title": "Performance",
+    "subtitle": "Every portfolio: Today, Last 7d, Last 30d, MTD, YTD, Last 1y and the Last 3y CAGR, from real delayed prices of its legs",
+    "fn": "PERF"
+   },
+   {
+    "kind": "home_grid",
+    "page": "pm-index",
+    "title": "Index",
+    "subtitle": "The former PM Homepage: every PM page as a card (Portfolios, Performance)",
+    "fn": "PMIX"
+   },
+   {
+    "kind": "dashboard",
+    "detail": true,
+    "title": "Portfolio & Risk Analytics",
+    "subtitle": "Comprehensive portfolio tracking, attribution analysis, factor exposures and scenario stress testing for well-known portfolios",
+    "dashboard": "portfolio_risk",
+    "fn": "RISK"
+   },
+   {
+    "kind": "dashboard",
+    "detail": true,
+    "title": "DM Cash B100",
+    "subtitle": "100% short-term sovereign bonds, each currency at its USD Dollar Index weight (the index only tracks FX; the bonds are held)",
+    "dashboard": "pm_a1_cash",
+    "fn": "PA1"
+   },
+   {
+    "kind": "dashboard",
+    "detail": true,
+    "title": "DM E30B70",
+    "subtitle": "70% bonds, 30% equity",
+    "dashboard": "mp_70_30",
+    "fn": "P3070"
+   },
+   {
+    "kind": "dashboard",
+    "detail": true,
+    "title": "DM E40B60",
+    "subtitle": "60% bonds, 40% equity",
+    "dashboard": "mp_60_40",
+    "fn": "P4060"
+   },
+   {
+    "kind": "dashboard",
+    "detail": true,
+    "title": "DM E60B40",
+    "subtitle": "40% bonds, 60% equity",
+    "dashboard": "mp_40_60",
+    "fn": "P6040"
+   },
+   {
+    "kind": "dashboard",
+    "detail": true,
+    "title": "DM E70B30",
+    "subtitle": "30% bonds, 70% equity",
+    "dashboard": "mp_30_70",
+    "fn": "P7030"
+   },
+   {
+    "kind": "dashboard",
+    "detail": true,
+    "title": "DM E40B40 · EM E10B10",
+    "subtitle": "Placeholder tier: DM equity 40 / bonds 40, EM equity 10 / bonds 10",
+    "dashboard": "pm_b1_mid",
+    "fn": "PB1"
+   },
+   {
+    "kind": "dashboard",
+    "detail": true,
+    "title": "EM B100",
+    "subtitle": "DM 0, EM equity 0 / bonds 100: the EM Bonds calculator, return after inflation and taxes",
+    "dashboard": "pm_d1_em_bonds",
+    "fn": "PD1"
+   },
+   {
+    "kind": "dashboard",
+    "detail": true,
+    "title": "DM E50B10 · EM E30B10",
+    "subtitle": "Placeholder tier: DM equity 50 / bonds 10, EM equity 30 / bonds 10",
+    "dashboard": "pm_c1_risky",
+    "fn": "PC1"
+   },
+   {
+    "kind": "dashboard",
+    "detail": true,
+    "title": "DM E70 · EM E30",
+    "subtitle": "70% Developed Markets, 30% Emerging Markets",
+    "dashboard": "mp_70_30_DM_EM",
+    "fn": "E7030"
+   },
+   {
+    "kind": "dashboard",
+    "detail": true,
+    "title": "DM E60 · EM E40",
+    "subtitle": "60% Developed Markets, 40% Emerging Markets",
+    "dashboard": "mp_60_40_DM_EM",
+    "fn": "E6040"
+   },
+   {
+    "kind": "dashboard",
+    "detail": true,
+    "title": "DM E40 · EM E60",
+    "subtitle": "40% Developed Markets, 60% Emerging Markets",
+    "dashboard": "mp_40_60_DM_EM",
+    "fn": "E4060"
+   },
+   {
+    "kind": "dashboard",
+    "detail": true,
+    "title": "DM E30 · EM E70",
+    "subtitle": "30% Developed Markets, 70% Emerging Markets",
+    "dashboard": "mp_30_70_DM_EM",
+    "fn": "E3070"
+   },
+   {
+    "kind": "dashboard",
+    "detail": true,
+    "title": "EM Carry EUR→BRL",
+    "subtitle": "EM carry trade: funding currency against the EM high-yielder, breakeven and net return",
+    "dashboard": "pm_d0_carry",
+    "fn": "CARY"
+   }
+  ],
+  "hg": [
+   {
+    "kind": "section_title",
+    "title": "Futures"
+   },
+   {
+    "kind": "futures_board",
+    "page": "hg-rates",
+    "view": "rates",
+    "title": "Rates Futures",
+    "subtitle": "SOFR, Fed Funds, Euribor, EUR STR, SONIA, TONA and the 2y, 5y, 10y, 30y bond futures (Treasury, Bund, BTP, OAT, Gilt, JGB): delayed quotes, term structure, implied rate",
+    "fn": "FRAT"
+   },
+   {
+    "kind": "futures_board",
+    "page": "hg-equity",
+    "view": "equity",
+    "title": "Equity Index Futures",
+    "subtitle": "ES, NQ, YM, RTY, Euro Stoxx 50, DAX, FTSE, Nikkei, Hang Seng, KOSPI, Nifty, Ibovespa, ASX: delayed quotes and term structure",
+    "fn": "FEQ"
+   },
+   {
+    "kind": "futures_board",
+    "page": "hg-fx",
+    "view": "fx",
+    "title": "FX Futures",
+    "subtitle": "6E, 6J, 6B, 6A, 6C, 6S, 6M, BRL, INR, CNH and the dollar index: delayed quotes and term structure",
+    "fn": "FFX"
+   },
+   {
+    "kind": "futures_board",
+    "page": "hg-energy",
+    "view": "energy",
+    "title": "Energy Futures",
+    "subtitle": "WTI, Brent, natural gas (HH, TTF), RBOB, heating oil, gasoil, coal: delayed quotes and term structure",
+    "fn": "FNRG"
+   },
+   {
+    "kind": "futures_board",
+    "page": "hg-metals",
+    "view": "metals",
+    "title": "Metals Futures",
+    "subtitle": "Gold, silver, copper, platinum, palladium, aluminium, nickel, zinc, iron ore: delayed quotes and term structure",
+    "fn": "FMET"
+   },
+   {
+    "kind": "futures_board",
+    "page": "hg-agriculture",
+    "view": "agriculture",
+    "title": "Agriculture Futures",
+    "subtitle": "Corn, wheat, the soy complex, coffee, sugar, cocoa, cotton, cattle, hogs: delayed quotes and term structure",
+    "fn": "FAGR"
+   },
+   {
+    "kind": "futures_board",
+    "page": "hg-crypto",
+    "view": "crypto",
+    "title": "Crypto Futures",
+    "subtitle": "Bitcoin and Ether futures on CME: delayed quotes and term structure",
+    "fn": "FCRY"
+   },
+   {
+    "kind": "futures_board",
+    "page": "hg-volatility",
+    "view": "volatility",
+    "title": "Volatility Futures",
+    "subtitle": "VIX and VSTOXX: delayed quotes (the VIX index is the cash level)",
+    "fn": "FVOL"
+   },
+   {
+    "kind": "hedge_calc",
+    "page": "hedge-calculator",
+    "view": "hedge",
+    "title": "Hedge Calculator",
+    "subtitle": "Hedge ratio and notional: contracts needed from a future's declared multiplier and its delayed price",
+    "fn": "HDGE"
+   },
+   {
+    "kind": "section_title",
+    "title": "Markets"
+   },
+   {
+    "kind": "dashboard",
+    "title": "FX",
+    "subtitle": "Comprehensive real-time currency pricing, matrix crosses, spot rates, and forwards",
+    "dashboard": "fx",
+    "fn": "FXC"
+   },
+   {
+    "kind": "dashboard",
+    "title": "Onshore USD Rates",
+    "subtitle": "Onshore USD rate benchmarks and curves",
+    "dashboard": "onshore_usd_rates",
+    "fn": "USDR"
+   },
+   {
+    "kind": "dashboard",
+    "title": "Crypto",
+    "subtitle": "Crypto spot, 24h change and daily candles",
+    "dashboard": "crypto",
+    "fn": "CRYP"
+   },
+   {
+    "kind": "dashboard",
+    "title": "Commodities",
+    "subtitle": "Energy, precious metals, industrial metals and minerals, agriculture, Bitcoin and Ether (WTD to 10Y)",
+    "dashboard": "commodities",
+    "fn": "CMDT"
+   },
+   {
+    "kind": "quote_board",
+    "page": "commodity-prices",
+    "view": "commodities",
+    "title": "Commodity Prices",
+    "subtitle": "Energy, metals and agriculture front-month prices: last, change, 1W, 1M, YTD, unit and currency",
+    "fn": "CPX"
+   },
+   {
+    "kind": "quote_board",
+    "page": "fx-rates",
+    "view": "fx_rates",
+    "title": "Exchange Rates",
+    "subtitle": "Cross-rate table of the major and EM currencies: spot, change, 1W, 1M and YTD, and the base x quote matrix",
+    "fn": "FXR"
+   }
+  ],
+  "markz": [
+   {
+    "kind": "home_page",
+    "home": "markz-sensy",
+    "title": "Home",
+    "subtitle": "#1832 the MARKZ Homepage is the Sensy Matrix (the owner's page opens on it); the former MY-PM Homepage (every page as a card) is the sub-page Index",
+    "fn": "MKHM"
+   },
+   {
+    "kind": "markz",
+    "page": "markz-overview",
+    "view": "home",
+    "title": "Overview",
+    "subtitle": "Portfolio overview: AuM in USD, EUR and BRL with the net monthly flow, the annual return waterfall and the active FX cross rates",
+    "fn": "MKOV"
+   },
+   {
+    "kind": "markz",
+    "page": "markz-markovitz",
+    "view": "markovitz",
+    "title": "Markovitz",
+    "subtitle": "How a Markovitz analysis is done: the five steps, the efficient frontier curve and the frontier portfolios that set the matrix's target",
+    "fn": "MKVZ"
+   },
+   {
+    "kind": "markz",
+    "page": "markz-sensy",
+    "view": "sensy",
+    "title": "Sensy Matrix",
+    "subtitle": "Portfolio returns after inflation and taxes in euro a month: the 7 x 7 matrix of return targets by BRL FX shocks, the KPIs, the inspector and every parameter",
+    "fn": "SENS"
+   },
+   {
+    "kind": "markz",
+    "page": "markz-volatility",
+    "view": "volatility",
+    "title": "Volatility",
+    "subtitle": "Markovitz substep 1: historical SD, EWMA, GARCH(1,1) and implied volatility of each asset from its daily closes",
+    "fn": "MKVL"
+   },
+   {
+    "kind": "markz",
+    "page": "markz-beta",
+    "view": "beta",
+    "title": "Beta",
+    "subtitle": "Markovitz substep 2: each asset's beta to the market with the selected volatility framework",
+    "fn": "BETA"
+   },
+   {
+    "kind": "markz",
+    "page": "markz-capm",
+    "view": "capm",
+    "title": "CAPM Calculator",
+    "subtitle": "Markovitz substep 3: the expected return of each asset from the risk-free rate, its beta and the market's return",
+    "fn": "CAPM"
+   },
+   {
+    "kind": "markz",
+    "page": "markz-correlation",
+    "view": "correlation",
+    "title": "Correlation",
+    "subtitle": "Markovitz substep 4: the correlation and the variance-covariance matrices of the assets and the market",
+    "fn": "CORR"
+   },
+   {
+    "kind": "markz",
+    "page": "markz-optimization",
+    "view": "optimization",
+    "title": "Optimization",
+    "subtitle": "Markovitz substep 5: the minimum-variance and maximum-Sharpe portfolios and the efficient frontier, each return sent to the Sensy Matrix",
+    "fn": "OPTM"
+   },
+   {
+    "kind": "holdings",
+    "page": "holdings",
+    "title": "Personal portfolio",
+    "subtitle": "Your holdings: ticker, quantity, cost, kept on this phone",
+    "fn": "MYPM"
+   },
+   {
+    "kind": "home_grid",
+    "page": "markz-index",
+    "title": "Index",
+    "subtitle": "The former MY-PM Homepage: every MARKZ page as a card (Personal portfolio and the portfolio-returns pages)",
+    "fn": "MKIX"
+   }
+  ],
+  "about": [
+   {
+    "kind": "about"
+   }
+  ],
+  "config": [
+   {
+    "kind": "sources",
+    "title": "Sources",
+    "subtitle": "The data sources behind every dashboard, and your own API keys (kept encrypted on this phone)"
+   },
+   {
+    "kind": "about"
+   }
+  ]
+ },
+ "redirects": [
+  {
+   "from": "pm_a2_low",
+   "tab": "pm",
+   "to": "home",
+   "note": "#1478 A2 Low Risk dropped (identical to DM E30B70): its deep links open the PM Homepage"
+  },
+  {
+   "from": "market_monitor",
+   "tab": "fi",
+   "to": "home",
+   "note": "#1399 FI Market Monitor removed: its deep links open the FI Homepage"
+  },
+  {
+   "from": "ex",
+   "tab": "hg",
+   "to": "home",
+   "note": "The EX tab became HG (Hedging): the old EX section deep link opens the HG Homepage"
+  },
+  {
+   "from": "ex-home",
+   "tab": "hg",
+   "to": "home",
+   "note": "The EX Homepage became the HG Homepage"
+  },
+  {
+   "from": "cm",
+   "tab": "hg",
+   "to": "commodity-prices",
+   "note": "The CM section was folded into Commodity Prices (EQ, under HG > Markets since #1786): its deep links open that page"
+  },
+  {
+   "from": "ex-commodities",
+   "tab": "hg",
+   "to": "commodity-prices",
+   "note": "The old EX Commodities page moved to EQ: Commodity Prices (under HG > Markets since #1786)"
+  },
+  {
+   "from": "pm-commodities",
+   "tab": "hg",
+   "to": "commodity-prices",
+   "note": "The PM Commodities page was removed: commodity prices live in Commodity Prices (HG > Markets since #1786)"
+  },
+  {
+   "from": "pm_commodities",
+   "tab": "hg",
+   "to": "commodity-prices",
+   "note": "The PM Commodities page was removed: commodity prices live in Commodity Prices (HG > Markets since #1786)"
+  },
+  {
+   "from": "pm-vol",
+   "tab": "pm",
+   "to": "pm-portfolios",
+   "note": "PM Vol became Portfolios"
+  },
+  {
+   "from": "pm-profiles",
+   "tab": "pm",
+   "to": "pm-portfolios",
+   "note": "PM Profiles became Portfolios (US Cyclicals)"
+  },
+  {
+   "from": "eq_dm_us",
+   "tab": "eq",
+   "to": "world-equity-indices",
+   "note": "#1612 DM Equity (US) merged into World Indices Equity: its deep links open that page"
+  },
+  {
+   "from": "eq_em",
+   "tab": "eq",
+   "to": "world-equity-indices",
+   "note": "#1612 EM Equity merged into World Indices Equity: its deep links open that page"
+  },
+  {
+   "from": "my-pm",
+   "tab": "markz",
+   "to": "home",
+   "note": "#1832 MY-PM was renamed MARKZ: the old section deep link and the command word MY-PM open the MARKZ Homepage"
+  },
+  {
+   "from": "my-pm-home",
+   "tab": "markz",
+   "to": "home",
+   "note": "#1832 the MY-PM Homepage became the MARKZ Homepage"
+  }
+ ]
+}

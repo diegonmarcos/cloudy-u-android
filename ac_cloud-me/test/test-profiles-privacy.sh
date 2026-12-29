@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Guard: Profile > Health and Profile > DD hold special-category data. This repo is PUBLIC, so it may carry their
+# Guard: Profile > Health, Profile > DD and Pers > Heritage (#2467) hold special-category and family data. This repo is PUBLIC, so it may carry their
 # SCHEMAS (labels only) and nothing else. Fails if a values file (`*.data.json`, or anything named health/dd with
 # data/values/record in a json name) appears anywhere in the repo, if a schema carries a value, status or expiry,
 # or if a Health/DD page file carries anything but a profile_record block, a web fragment (url + inject only) and links,
@@ -15,7 +15,7 @@ check() { python3 - "$1" "$2" <<'PY'
 import json, os, re, sys
 root, app = sys.argv[1], sys.argv[2]
 bad = []
-NAME = re.compile(r"(^|[-_.])(health|dd|medical|kyc)([-_.].*)?(data|values|record|dossier)[^/]*\.json$", re.I)
+NAME = re.compile(r"(^|[-_.])(health|dd|heritage|family-tree|medical|kyc)([-_.].*)?(data|values|record|dossier)[^/]*\.json$", re.I)
 for d, dirs, names in os.walk(root):
     dirs[:] = [x for x in dirs if x not in (".git", "build", ".gradle", "node_modules")]
     for n in names:
@@ -42,7 +42,7 @@ for n in sorted(os.listdir(sd)) if os.path.isdir(sd) else []:
 # found wherever the tree puts it, so a further move cannot take it out of this guard
 _ddf = sorted(os.path.relpath(os.path.join(d, n), os.path.join(app, "data/ui"))[:-5] for d, _, ns in os.walk(os.path.join(app, "data/ui")) for n in ns if n == "dd-shareholder.json")
 if not _ddf: bad.append("the DD page file (data/ui/**/dd-shareholder.json) is missing")
-for pid, rel in [("health", "pers/trackers-top/trk-health/health-profile"), ("dd", "pers/dd")] + [("dd", r) for r in _ddf]:
+for pid, rel in [("heritage", "pers/heritage"), ("health", "pers/trackers-top/trk-health/health-profile"), ("dd", "pers/dd")] + [("dd", r) for r in _ddf]:
     f = os.path.join(app, f"data/ui/{rel}.json")
     if os.path.exists(f):
         for b in json.load(open(f)):
@@ -80,6 +80,8 @@ plant() { # name, shell snippet run inside a scratch copy of the app dir
 }
 plant "a health values file" 'echo "{}" > data/health.data.json'
 plant "a dd values file" 'mkdir -p data/profiles && echo "{}" > data/profiles/dd.data.json'
+plant "a heritage values file" 'mkdir -p data/profiles && echo "{}" > data/profiles/heritage.data.json'
+plant "a heritage page carrying data" 'echo "[{\"kind\":\"fragment\",\"id\":\"heritage\",\"trees\":{}}]" > data/ui/pers/heritage.json'
 plant "a value inside a schema" 'sed -i "0,/\"label\"/s//\"value\": \"x\", \"label\"/" data/profiles/profiles/health.schema.json'
 plant "a non-schema file next to the schemas" 'echo "{}" > data/profiles/profiles/health.json'
 plant "a value inside the bundled web schema" 'sed -i "0,/\"label\"/s//\"value\": \"x\", \"label\"/" data/web/mysocials/data-profile-dd.json.js'

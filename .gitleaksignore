@@ -7,3 +7,5 @@ ceee2ae8be5f89ef42e97d833c8e15f428480892:ac_cloud-mail/app/src/test/kotlin/app/s
 ceee2ae8be5f89ef42e97d833c8e15f428480892:ac_cloud-mail/app/src/test/kotlin/app/sterna/ui/settings/AccountEndpointsSectionTest.kt:generic-api-key:62
 ceee2ae8be5f89ef42e97d833c8e15f428480892:ac_cloud-mail/core/data/src/test/kotlin/app/sterna/core/data/account/FleetEndpointWiringTest.kt:generic-api-key:22
 8e6e3598ad55a031879010a5ac405ec1a7cd8810:ac_cloud-me/build.json:generic-api-key:3
+# a83f95ba (#2468): the "key" fields of the Caddy routes in Cloud C3's routing declaration are route identifiers (host, path or port), not secrets.
+a83f95ba4a9936d5e2fcfb6de18aa1a60ceb57e2:ac_cloud-c3/data/routing_decl.json:generic-api-key:1

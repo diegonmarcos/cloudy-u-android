@@ -35,13 +35,20 @@ fun InfraSectionScreen(
     apis: ApiProviders.Decl = Declarations.apiProviders,
     fleet: FleetEndpoints.Decl = Declarations.fleetEndpoints,
     mcp: C3Mcp.Decl = Declarations.c3Mcp,
+    storage: StorageDecl.Decl = Declarations.storageDecl,
     down: com.diegonmarcos.cloudc3.cloud.FleetDown.Report? = null, measured: Set<String> = emptySet(), onOpen: (String) -> Unit = {},
 ) {
     when (section) {
         InfraSections.PROVIDERS -> ProvidersScreen(slice, live)
+        InfraSections.PROVIDERS_SELF -> ProvidersScreen(slice, live, selfHosted = true)
         InfraSections.MACHINES -> MachinesScreen(slice)
         InfraSections.SERVERLESS -> ServerlessScreen(slice)
-        InfraSections.STORAGE -> StorageScreen(slice, live)
+        InfraSections.STORAGE -> StorageScreen(section, "S3 bucket", slice, live, storage)
+        InfraSections.ST_NAS -> StorageScreen(section, null, slice, live, storage)
+        InfraSections.ST_DRIVES -> StorageScreen(section, "Cloud drive", slice, live, storage)
+        InfraSections.ST_KERNEL -> StorageScreen(section, "VM disk", slice, live, storage)
+        InfraSections.ST_VOLUMES -> VolumesScreen(storage)
+        InfraSections.ST_ENDPOINTS -> StorageScreen(section, "Device storage", slice, live, storage)
         InfraSections.NODE_PYTHON -> NodePythonScreen(slice)
         InfraSections.DESKTOP -> DevicesScreen(InfraSections.DESKTOP, slice)
         InfraSections.MOBILE -> DevicesScreen(InfraSections.MOBILE, slice)
@@ -132,12 +139,15 @@ private fun C3McpRows(section: String, group: ApiProviders.Group, mcp: C3Mcp.Dec
 // ── Providers ───────────────────────────────────────────────────────────────
 
 @Composable
-fun ProvidersScreen(slice: FleetModel.Slice, live: FleetLiveState) {
-    Page(InfraSections.PROVIDERS, "${slice.providers.size} providers - ${slice.vms.size} VMs") {
-        slice.providers.forEach { p ->
+fun ProvidersScreen(slice: FleetModel.Slice, live: FleetLiveState, selfHosted: Boolean = false) {
+    // #2469 Services lists the vendors, Self-hosted the providers the slice declares self_hosted; the rows are the same
+    val section = if (selfHosted) InfraSections.PROVIDERS_SELF else InfraSections.PROVIDERS
+    val rows = slice.providers.filter { it.selfHosted == selfHosted }
+    Page(section, "${rows.size} providers - ${slice.vms.size} VMs") {
+        rows.forEach { p ->
             val vmNames = p.vms.mapNotNull { id -> slice.vms.firstOrNull { it.id == id } }.joinToString(", ") { it.alias.ifBlank { it.id } }
             DenseRow(
-                InfraTags.row(InfraSections.PROVIDERS, p.id), p.label, p.plan ?: "plan not declared",
+                InfraTags.row(section, p.id), p.label, p.plan ?: "plan not declared",
                 listOf(
                     "Account: ${p.account ?: "not declared"}",
                     p.use?.let { "Use: $it" }.orEmpty(),
@@ -189,22 +199,54 @@ fun ServerlessScreen(slice: FleetModel.Slice) {
 
 // ── Storage: hardware and backends only ─────────────────────────────────────
 
+/**
+ * #2469 one Storage page: the slice's rows of one [kind] (null = none of the slice's) and the declared units of the page's group (#2473). A unit that
+ * names a slice row (a bucket or drive by name, a VM or device by host id) is drawn inside that row, every other unit as a row of its own: each once.
+ */
 @Composable
-fun StorageScreen(slice: FleetModel.Slice, live: FleetLiveState) {
-    val rows = FleetModel.storageRows(slice, live.disks, live.phone)
-    Page(InfraSections.STORAGE, "${rows.size} storage entries - buckets, drives, disks, devices") {
-        FleetModel.STORAGE_KINDS.forEach { kind ->
-            val ofKind = rows.filter { it.kind == kind }
-            if (ofKind.isNotEmpty()) {
-                GroupHeader(InfraTags.head(InfraSections.STORAGE, kind), kind)
-                ofKind.forEach { r ->
-                    val vmId = slice.vms.firstOrNull { it.alias.ifBlank { it.id } == r.name }?.id
-                    val note = vmId?.let { live.notes["disks:$it"] }
-                    DenseRow(
-                        InfraTags.row(InfraSections.STORAGE, "$kind/${r.name}"), r.name, r.usage ?: if (kind == "VM disk") "declared" else "",
-                        listOf(r.detail, note?.let { "live unavailable: $it" }.orEmpty()),
-                    )
-                }
+fun StorageScreen(section: String, kind: String?, slice: FleetModel.Slice, live: FleetLiveState, storage: StorageDecl.Decl = StorageDecl.Decl()) {
+    val rows = FleetModel.storageRows(slice, live.disks, live.phone).filter { it.kind == kind }
+    val units = storage.units.filter { it.group == StorageDecl.PAGE_GROUP[section] }
+    fun unitsOf(r: FleetModel.StorageRow): List<StorageDecl.StorageUnit> {
+        val host = slice.vms.firstOrNull { it.alias.ifBlank { it.id } == r.name }?.id ?: slice.devices.firstOrNull { it.model == r.name }?.id
+        return units.filter { it.name == r.name || it.host == host }
+    }
+    val merged = rows.associateWith(::unitsOf)
+    val own = units - merged.values.flatten().toSet()
+    Page(section, "${rows.size + own.size} storage entries - ${units.size} declared units") {
+        rows.forEach { r ->
+            val vmId = slice.vms.firstOrNull { it.alias.ifBlank { it.id } == r.name }?.id
+            val note = vmId?.let { live.notes["disks:$it"] }
+            val mine = merged.getValue(r)
+            DenseRow(
+                InfraTags.row(section, "${r.kind}/${r.name}"), r.name,
+                r.usage ?: mine.firstOrNull { it.status != "live" }?.status ?: if (r.kind == "VM disk") "declared" else "",
+                listOf(r.detail, note?.let { "live unavailable: $it" }.orEmpty()) + mine.flatMap { u -> listOf("Unit ${u.name} (${u.status})") + u.facts },
+            )
+        }
+        own.forEach { DenseRow(InfraTags.row(section, "unit/${it.id}"), it.name, it.status, it.facts) }
+        if (section == InfraSections.ST_NAS) {
+            listOf("apps" to storage.apps, "options" to storage.options).forEach { (part, items) ->
+                if (items.isNotEmpty()) GroupHeader(InfraTags.head(section, part), if (part == "apps") "NAS apps" else "NAS cost options")
+                items.forEach { DenseRow(InfraTags.row(section, "$part/${it.id}"), it.title, "", it.facts) }
+            }
+        }
+    }
+}
+
+/** #2469 the declared volume stores, then the declared mounts of every container, by host. */
+@Composable
+fun VolumesScreen(storage: StorageDecl.Decl) {
+    val section = InfraSections.ST_VOLUMES
+    val units = storage.units.filter { it.group == StorageDecl.PAGE_GROUP[section] }
+    Page(section, "${units.size} declared units - ${storage.volumes.size} declared mounts of ${storage.volumes.map { it.container }.distinct().size} containers") {
+        units.forEach { DenseRow(InfraTags.row(section, "unit/${it.id}"), it.name, it.status, it.facts) }
+        if (storage.volumes.isEmpty()) DenseRow(InfraTags.row(section, "none"), "None declared", "", listOf("No container mount is declared in the fleet"))
+        storage.volumes.groupBy { it.host }.forEach { (host, ofHost) ->
+            GroupHeader(InfraTags.head(section, host), host.ifBlank { "host not declared" })
+            ofHost.groupBy { it.container }.forEach { (container, mounts) ->
+                DenseRow(InfraTags.row(section, "$host/$container"), container, mounts.first().service,
+                    mounts.map { "${it.kind}: ${it.source.ifBlank { "anonymous" }} -> ${it.target}" + if (it.readOnly) " (read-only)" else "" })
             }
         }
     }

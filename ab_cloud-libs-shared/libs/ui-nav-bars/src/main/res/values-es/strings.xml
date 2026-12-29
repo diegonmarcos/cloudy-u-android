@@ -50,6 +50,7 @@
     <!-- #2039 Cache & Data: Data use (BackgroundNet ledger), last refresh and Clear per store -->
     <string name="fleetcfg_cache_data_use">Uso de datos (tareas en segundo plano)</string>
     <string name="fleetcfg_cache_data_use_note">Bytes que movió cada tarea en segundo plano declarada, contados por BackgroundNet (se guardan 35 días). Sin medir = Wi-Fi; medida = datos móviles o un punto de acceso medido.</string>
+    <string name="fleetcfg_cache_data_use_uid">Esta app, todo el tráfico desde que arrancó el teléfono (Android): %1$s recibido / %2$s enviado</string>
     <string name="fleetcfg_cache_data_use_none">Ninguna tarea de red en segundo plano declarada y nada contado.</string>
     <string name="fleetcfg_cache_data_use_all">Todas las tareas</string>
     <string name="fleetcfg_cache_data_use_today">hoy %1$s</string>

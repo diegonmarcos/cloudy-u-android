@@ -1,0 +1,7 @@
+[
+  {
+    "kind": "fragment",
+    "id": "heritage",
+    "_doc": "#2467 Pers > Profiles > Heritage (HeritageScreen.kt): the family tree as Tree, Fan and JSON. The values are private and never ship: they are imported on the phone from cloud-me-pvt-data profiles/heritage.data.json, like Health and DD."
+  }
+]

@@ -4,7 +4,7 @@ description: Orchestrator (main session) workflow for the c3 repos - the ticket 
 ---
 # c3-orchestrate: the main session
 
-The orchestrator writes every ticket with the full design; agents never create tickets. Any UI starts with a mock: Fable reviews it, it is then built, and the owner is informed. Questions go to Fable (c3-infra rule 18). Ships go out in waves of 5. BUILT, ON DEVICE and ACCEPTED need their evidence. Ask the owner for screenshots on UI work. Reports are short.
+The orchestrator writes every ticket with the full design; agents never create tickets. Any UI starts with a mock: Fable reviews it, it is then built, and the owner is informed. Questions go to Fable (c3-infra rule 18). Ships go out in waves of 5. BUILT, ON DEVICE and ACCEPTED need their evidence. A screenshot needed from the owner on UI work is recorded in the ticket (metadata.owner_manual_steps), never asked for. Reports are short.
 
 ## Ticket template
 File `1___BACKLOG___/1.1.Product-Backlog/tasks/<session-id>/<max+1>.json` in cloud-me-pvt-tasks (schema and tooling: c3-infra rules/backlog.md).
@@ -26,4 +26,4 @@ Pick the lean agent type (explore, build, review, general-purpose); ops or infra
 - Every affected CI run is green (`gh api` REST, run ids recorded).
 - A reorganisation ships its field-parity test against the previous version.
 - State matches evidence: BUILT needs commit and run_id; ON DEVICE needs installed_version; ACCEPTED needs screenshot, design_ref and checked_items.
-- UI work: ask the owner for screenshots of every changed page.
+- UI work: record the owner screenshots of every changed page as an owner manual step (metadata.owner_manual_steps); never ask the owner.

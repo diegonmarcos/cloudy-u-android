@@ -170,6 +170,25 @@ class VpnConsoleComposeTest {
         }
     }
 
+    @Test fun `#2468 status page - every node of the path, telemetry per tier and peer, and the events`() {
+        show("status", true)
+        (listOf("device", "underlay", "tier") + d.meshes.map { "hub_${it.id}" }).forEach { compose.onNodeWithTag(VpnConsoleTags.node(it)).assertExists() }
+        d.tiers.forEach { compose.onNodeWithTag(VpnConsoleTags.telemetry(it.id)).assertExists() }
+        VpnFramework.peers(d, mesh, readings).forEach { compose.onNodeWithTag(VpnConsoleTags.telemetryPeer(it.mesh, it.name)).assertExists() }
+        compose.onNodeWithTag(VpnConsoleTags.EVENTS).assertExists()
+    }
+
+    @Test fun `#2468 summary page - one card per tier of the declaration`() {
+        show("summary", true)
+        d.tierSummary.forEach { compose.onNodeWithTag(VpnConsoleTags.summary(it.tier)).assertTextContains(it.name, substring = true) }
+    }
+
+    @Test fun `#2468 magic DNS page - every part, and the live DNS rows`() {
+        show("magicdns", true)
+        listOf("presets", "resolvers", "split", "search", "exit", "subnet", "routes").forEach { compose.onNodeWithTag(VpnConsoleTags.dnsTag(it)).assertExists() }
+        VpnFramework.evaluate(d, readings).filter { it.layer in d.page("magicdns")!!.layers }.forEach { compose.onNodeWithTag(VpnConsoleTags.item(it.id)).assertExists() }
+    }
+
     @Test fun `tiers page - strip, selector, tier cards, one matrix per mesh, and every legacy row`() {
         show("tiers", true)
         compose.onNodeWithTag(VpnConsoleTags.STRIP).assertExists()

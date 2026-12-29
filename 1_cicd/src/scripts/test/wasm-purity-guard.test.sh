@@ -26,6 +26,8 @@ export PYTHONDONTWRITEBYTECODE=1
 MOD=ac_cloud-calc/num
 MKT=$MOD/src/commonMain/kotlin/com/diegonmarcos/cloudcalc/num/Dec.kt
 APP=ac_cloud-c3
+KAPP=ac_cloud-calc   # #2463 the app and module on the fleet convention plugins
+BL=ab_cloud-libs-shared/build-logic
 AKT=$APP/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/Declarations.kt
 
 FAILURES=0
@@ -49,13 +51,14 @@ import json, sys
 p = sys.argv[1]; d = json.load(open(p))
 d["baseline"]["libs"] = {k: v for k, v in d["baseline"]["libs"].items() if k in ("ui-kit", "bottomnav")}
 d["baseline"]["total"] = sum(d["baseline"]["libs"].values())
-d["baseline"]["apps"] = {k: v for k, v in d["baseline"]["apps"].items() if k == "ac_cloud-c3"}   # the only app the fleet holds; the real tree holds the rest
+d["baseline"]["apps"] = {k: v for k, v in d["baseline"]["apps"].items() if k in ("ac_cloud-c3", "ac_cloud-calc")}   # the only apps the fleet holds; the real tree holds the rest
 d["baseline"]["modules"] = {k: v for k, v in d["baseline"]["modules"].items() if k == "ac_cloud-calc/num"}   # #2350 the one module the fleet holds
 json.dump(d, open(p, "w"), indent=2)
 PY
     mkdir -p "$T/$MOD/src"; cp -r "$ROOT/$MOD/src/commonMain" "$T/$MOD/src/"; cp "$ROOT/$MOD/build.gradle" "$T/$MOD/"; cp "$ROOT/ac_cloud-calc/build.json" "$T/ac_cloud-calc/"
     cp -r "$ROOT/$LIB/src" "$ROOT/$LIB/build.gradle" "$T/$LIB/"
     mkdir -p "$T/$LIB2/src/main"; cp -r "$ROOT/$LIB2/src/commonMain" "$T/$LIB2/src/"; cp -r "$ROOT/$LIB2/src/main/res" "$T/$LIB2/src/main/"; cp "$ROOT/$LIB2/build.gradle" "$T/$LIB2/"   # #2216 its res: the generated R its commonMain names
+    mkdir -p "$T/$KAPP/app/src"; cp -r "$ROOT/$KAPP/app/src/commonMain" "$T/$KAPP/app/src/"; cp "$ROOT/$KAPP/app/build.gradle" "$T/$KAPP/app/"; cp -r "$ROOT/$BL" "$T/$BL"
     printf '{"libs": ["ui-kit", "bottomnav"]}\n' > "$T/ab_cloud-libs-shared/web/web.json"
     mkdir -p "$T/$APP/app/src" "$T/$APP/web"; cp -r "$ROOT/$APP/app/src/commonMain" "$T/$APP/app/src/"; cp "$ROOT/$APP/app/build.gradle" "$T/$APP/app/"; mkdir -p "$T/$APP/app/src/main/java"; echo "class MainActivity" > "$T/$APP/app/src/main/java/MainActivity.kt"; printf 'wasmJsMain { kotlin.srcDir("../app/src/commonMain/kotlin") }\n' > "$T/$APP/web/build.gradle.kts"   # #2216 step 6: the app held by baseline.apps; a synthetic web/ project (W3, W5), #2358 removed the real one
     touch "$T/ab_cloud-libs-shared/web/settings.gradle.kts" "$T/ac_cloud-fix/web/settings.gradle.kts"
@@ -134,7 +137,15 @@ mutate "the app's commonMain lines go DOWN"       "$AKT" "s='\n'.join(l for l in
 mutate "the app's commonMain lines go UP unrecorded" "$AKT" "s+='\nval extra = 1\n'" "raise baseline.apps.ac_cloud-c3"
 mutate "a module's commonMain lines go UP unrecorded"  "$MKT" "s+='\nval extra = 1\n'" "raise baseline.modules.ac_cloud-calc/num"
 mutate "a module's commonMain names java.*"            "$MKT" "s+='\nval extra = java.util.Random()\n'" "is not wasm-pure"
-mutate "a module stops adding commonMain to the build" "$MOD/build.gradle" "s=s.replace('sourceSets.main.kotlin.srcDirs','sourceSets.main.kotlin.dirs')" "W4 ac_cloud-calc/num"
+mutate "a module drops fleet.kmp.lib"                  "$MOD/build.gradle" "s=s.replace(\"id 'fleet.kmp.lib'\",'')" "W4 ac_cloud-calc/num"
+mutate "a module declares fleet.kmp.lib apply false"   "$MOD/build.gradle" "s=s.replace(\"id 'fleet.kmp.lib'\",\"id 'fleet.kmp.lib' apply false\")" "W4 ac_cloud-calc/num"
+mutate "the app drops fleet.kmp.app"                   "$KAPP/app/build.gradle" "s=s.replace(\"id 'fleet.kmp.app'\",'')" "W4 ac_cloud-calc"
+mutate "the app takes fleet.kmp.lib (no androidTarget)" "$KAPP/app/build.gradle" "s=s.replace(\"id 'fleet.kmp.app'\",\"id 'fleet.kmp.lib'\")" "W4 ac_cloud-calc"
+mutate "the app declares fleet.kmp.app apply false"    "$KAPP/app/build.gradle" "s=s.replace(\"id 'fleet.kmp.app'\",\"id 'fleet.kmp.app' apply false\")" "W4 ac_cloud-calc"
+mutate "build-logic unmaps fleet.kmp.app"              "$BL/build.gradle" "s=s.replace(\"'fleet.KmpAppPlugin'\",\"'fleet.KmpLibPlugin'\")" "no longer maps fleet.kmp.app"
+mutate "build-logic unmaps fleet.kmp.lib"              "$BL/build.gradle" "s=s.replace(\"'fleet.KmpLibPlugin'\",\"'fleet.KmpAppPlugin'\")" "no longer maps fleet.kmp.lib"
+mutate "Kmp.groovy stops applying multiplatform"       "$BL/src/main/groovy/fleet/Kmp.groovy" "s=s.replace('org.jetbrains.kotlin.multiplatform','org.jetbrains.kotlin.jvm')" "no longer applies org.jetbrains.kotlin.multiplatform"
+mutate "KmpAppPlugin stops calling androidTarget()"    "$BL/src/main/groovy/fleet/KmpAppPlugin.groovy" "s=s.replace('kotlin.androidTarget()','kotlin.jvm()')" "no longer calls androidTarget()"
 mutate "the app's Android build stops adding commonMain" "$APP/app/build.gradle" "s=s.replace(\"srcDirs += 'src/commonMain/kotlin'\",'')" "W4 ac_cloud-c3"
 mutate "the app's web build stops compiling commonMain" "$APP/web/build.gradle.kts" "s=s.replace('\"../app/src/commonMain/kotlin\"','\"nowhere\"')" "W3 ac_cloud-c3"
 mutate "String.format in the app's commonMain"    "$AKT" "s+='\nval f = \"%d\".format(1)\n'" "is not wasm-pure: .format("
@@ -144,15 +155,16 @@ mutate "compose resources in the app's commonMain" "$AKT" "s='import androidx.co
 mutate "System in the app's commonMain"            "$AKT" "s+='\nval t = System.currentTimeMillis()\n'" "is not wasm-pure: System."
 mutate "the web build takes a file of app/src/main" "$APP/web/build.gradle.kts" "s+='\nval extra = \"MainActivity.kt\"\n'" "W5 ac_cloud-c3"
 mutate "the web build compiles app/src/main"       "$APP/web/build.gradle.kts" "s+='\nval extra = \"../app/src/main/java\"\n'" "W5 ac_cloud-c3"
-# the two approved lines (Fable-delegated): exactly those, each once; a stale or a third entry is red
+# the approved line (Fable-delegated; #2267 removed the other): exactly it, once; a stale or a further entry is red
 ANAV=$APP/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/C3BottomNav.kt
 ATILES=$APP/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/cloud/IndexTiles.kt
 mutate "a second forbidden hit in C3BottomNav"   "$ANAV" "s='import com.diegonmarcos.superapp.perms.PermsPlan\n'+s" "C3BottomNav.kt is not wasm-pure"
 mutate "the exempt line twice in C3BottomNav"     "$ANAV" "s+='\nimport com.diegonmarcos.superapp.navbarbottom.NavBarBottom\n'" "C3BottomNav.kt is not wasm-pure"
-mutate "a second forbidden hit in IndexTiles"     "$ATILES" "s+='\nval t = System.currentTimeMillis()\n'" "IndexTiles.kt is not wasm-pure"
+mutate "a forbidden hit in IndexTiles"            "$ATILES" "s+='\nval t = System.currentTimeMillis()\n'" "IndexTiles.kt is not wasm-pure"
 mutate "another compose resource in IndexTiles"   "$ATILES" "s+='\nimport androidx.compose.ui.res.stringResource\n'" "IndexTiles.kt is not wasm-pure"
-mutate "a stale exemption (the debt is gone, the entry stays)" "$ATILES" "s=s.replace('import androidx.compose.ui.res.painterResource\n','')" "stale app_exempt entry"
-mutate "a third exemption entry"                  "$DATA" "d=json.loads(s); d['app_exempt'].append({'file':'$AKT','line':'import java.util.UUID','why':'x'}); s=json.dumps(d,indent=2)" "not one of the approved two"
+mutate "painterResource back in IndexTiles (#2267)" "$ATILES" "s='import androidx.compose.ui.res.painterResource\n'+s" "IndexTiles.kt is not wasm-pure"
+mutate "a stale exemption (the line is gone, the entry stays)" "$ANAV" "s=s.replace('import com.diegonmarcos.superapp.navbarbottom.NavBarBottom\n','')" "stale app_exempt entry"
+mutate "a second exemption entry"                 "$DATA" "d=json.loads(s); d['app_exempt'].append({'file':'$AKT','line':'import java.util.UUID','why':'x'}); s=json.dumps(d,indent=2)" "is not an approved line"
 stage; rm -rf "$T/$APP/app/src/commonMain"
 out="$(python3 "$GUARD" "$T")"; rc=$?
 if [ "$rc" -eq 1 ] && grep -qF "W2 ac_cloud-c3: 0 app commonMain lines" <<<"$out"; then ok "the app's commonMain gone goes red (W2)"

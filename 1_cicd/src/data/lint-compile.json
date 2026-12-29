@@ -12,7 +12,7 @@
     "task": ":app:compileDebugKotlin"
    },
    "ac_cloud-calc": {
-    "task": ":app:compileDebugKotlin"
+    "task": ":app:compileDebugKotlinAndroid"
    },
    "ac_cloud-store": {
     "task": ":app:compileDebugKotlin"
@@ -575,7 +575,8 @@
      "fleet-data-ui",
      "health",
      "json-canvas",
-     "proj-home"
+     "proj-home",
+     "home-grid"
     ]
    },
    "cad": {

@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -18,6 +19,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import com.diegonmarcos.superapp.R
+import com.diegonmarcos.superapp.boards.mobility.Transit
+import com.diegonmarcos.superapp.boards.mobility.TransitStore
 import com.diegonmarcos.superapp.location.NavLocation
 import com.diegonmarcos.superapp.notificationcenter.PlaceName
 import com.diegonmarcos.superapp.uikit.KitDensity
@@ -27,6 +30,9 @@ import com.diegonmarcos.superapp.uikit.KitTextButton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /** #2017 (amendment 2) The pure part of the Mobility trip planner. */
@@ -75,6 +81,8 @@ internal object MobilityTags {
     const val HERE = "mobility:here"
     const val HERE_WHY = "mobility:here-why"
     const val OPEN = "mobility:open"
+    const val TIMES = "mobility:times"
+    fun trip(i: Int) = "mobility:trip:$i"
     /** #2046 "Pick on map" of each field, and the line that says From was filled from the current location. */
     const val PICK_FROM = "mobility:pick-from"
     const val PICK_TO = "mobility:pick-to"
@@ -151,6 +159,7 @@ internal fun BoardMobilityBody(panel: Sections.StackPanel, onOpen: (String) -> U
         for (m in panel.rows) KitListRow(m.label,
             secondary = if (m.value.isBlank()) stringResource(R.string.board_mobility_no_source) else stringResource(R.string.board_mobility_source, m.value),
             tag = MobilityTags.mode(m.label))
+        if (panel.rows.any { it.value.isNotBlank() }) TripTimetable(MobilityModel.coordsOf(from), MobilityModel.coordsOf(to))
         val url = MobilityModel.tripUrl(panel.url, from, to)
         if (panel.url.isNotBlank()) {
             KitTextButton({ url?.let(onOpen) }, Modifier.testTag(MobilityTags.OPEN), enabled = url != null) {
@@ -160,3 +169,38 @@ internal fun BoardMobilityBody(panel: Sections.StackPanel, onOpen: (String) -> U
         }
     }
 }
+
+/**
+ * #2093 bus trip timetables From → To from the fleet's own MOTIS: departure, arrival, duration, line and operator, changes.
+ * The two positions are sent only on the tap, and only to the fleet server.
+ */
+@Composable
+private fun TripTimetable(from: Pair<Double, Double>?, to: Pair<Double, Double>?) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    // an answer belongs to the places it was asked for
+    var answer by remember(from, to) { mutableStateOf<Pair<List<Transit.Trip>?, String>?>(null) }
+    var busy by remember(from, to) { mutableStateOf(false) }
+    KitTextButton({
+        if (from != null && to != null) scope.launch {
+            busy = true
+            answer = withContext(Dispatchers.IO) { TransitStore.trips(ctx, from, to) }
+            busy = false
+        }
+    }, Modifier.testTag(MobilityTags.TIMES), enabled = from != null && to != null && !busy) {
+        Text(stringResource(R.string.board_mobility_times))
+    }
+    if (from == null || to == null) AggCaption(stringResource(R.string.board_mobility_times_need))
+    val a = answer ?: return
+    val trips = a.first
+    when {
+        trips == null -> AggCaption(stringResource(R.string.board_mobility_times_failed, a.second))
+        trips.isEmpty() -> AggCaption(stringResource(R.string.board_mobility_times_none))
+        else -> trips.forEachIndexed { i, t ->
+            KitListRow(stringResource(R.string.board_mobility_times_row, clock(t.depMs), clock(t.arrMs), t.durationMin, t.changes),
+                secondary = t.lines.joinToString(" → "), tag = MobilityTags.trip(i))
+        }
+    }
+}
+
+private fun clock(ms: Long): String = DateTimeFormatter.ofPattern("EEE HH:mm").withZone(ZoneId.systemDefault()).format(Instant.ofEpochMilli(ms))

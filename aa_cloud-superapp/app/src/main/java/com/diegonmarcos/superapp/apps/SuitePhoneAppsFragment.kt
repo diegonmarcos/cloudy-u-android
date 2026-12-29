@@ -174,6 +174,8 @@ class SuitePhoneAppsFragment : KitComposeFragment(), BackHandler {
         /** #2148 Phone ▸ WebApps (web mode): this tile opens [url] in the embedded browser; a null [url] = no web version (drawn dimmed, says so). */
         val web: Boolean = false,
         val url: String? = null,
+        /** #2173 small lines under the label (Cloud > Apps > Last Apps: Cloud or Phone, and when it was last opened). */
+        val caption: List<String> = emptyList(),
     )
 
     @Composable
@@ -686,6 +688,8 @@ internal fun AppTile(app: AppInfo) {
         else Icon(painterResource(R.drawable.ic_app_not_installed), contentDescription = null, tint = p.textSecondary, modifier = Modifier.size(sz))
         Text(app.label, color = if (app.installed) p.textPrimary else p.textSecondary, fontSize = 11.sp, maxLines = 1,
             overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
+        for (line in app.caption) Text(line, color = p.textSecondary, fontSize = 9.sp, maxLines = 1,
+            overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         if (app.web && app.url == null) {
             Text("No web version", color = p.textSecondary, fontSize = 9.sp, maxLines = 1,
                 overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().testTag(SuitePhoneAppsFragment.urlTag(app.pkg)))

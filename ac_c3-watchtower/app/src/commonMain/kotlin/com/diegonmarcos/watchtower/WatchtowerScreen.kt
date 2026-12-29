@@ -156,6 +156,8 @@ private data class Run(
     val conclusion: String,
     val status: String,
     val tsMillis: Long,
+    /** #2307 a red push run on a commit main has since moved past: not a failure. */
+    val superseded: Boolean = false,
 )
 
 /** Why a fetch looks the way it does. OK means GitHub answered, so an
@@ -187,6 +189,7 @@ private data class Stats(
     val green: Int,
     val failed: Int,
     val lastGreenMs: Long,
+    val superseded: Int = 0,
 ) {
     /** Integer percent of FINISHED runs that concluded success. Zero
      *  finished runs is reported by the caller as "no data", never as 0%
@@ -294,10 +297,11 @@ private fun workflowItems(ctx: Context, runs: List<Run>): List<WtItem> {
 }
 
 private fun stats(runs: List<Run>): Stats {
-    val finished = runs.filter { it.conclusion.isNotBlank() }
+    val finished = runs.filter { it.conclusion.isNotBlank() && !it.superseded }
     val green = finished.filter { it.conclusion == "success" }
     return Stats(
         total       = runs.size,
+        superseded  = runs.count { it.superseded },
         finished    = finished.size,
         green       = green.size,
         // cancelled is NOT a failure. A cancel-in-progress concurrency
@@ -322,7 +326,8 @@ private fun statRow(ctx: Context, label: String?, s: Stats, now: Long): WtItem {
     return WtItem.StatRow(
         label,
         ctx.getString(R.string.stat_runs, s.total) + "  ·  " + green +
-            "  ·  " + ctx.getString(R.string.stat_failures, s.failed) + "  ·  " + last,
+            "  ·  " + ctx.getString(R.string.stat_failures, s.failed) + "  ·  " + last +
+            (if (s.superseded > 0) "  ·  " + ctx.getString(R.string.stat_superseded, s.superseded) else ""),
     )
 }
 
@@ -369,9 +374,14 @@ private suspend fun fetchRuns(platform: AppPlatform, cfg: Config, ref: RepoRef):
 
 private fun parseRuns(body: String): List<Run> = runCatching {
     val arr = JSONObject(body).optJSONArray("workflow_runs") ?: return emptyList()
-    (0 until arr.length()).map { i ->
-        val o = arr.getJSONObject(i)
+    val all = (0 until arr.length()).map { arr.getJSONObject(it) }
+    // #2307 the head of main is the commit of the newest push run (run ids only grow).
+    val head = all.filter { it.optString("event") == "push" && it.optString("head_branch", "") in setOf("", "main") }
+        .maxByOrNull { it.optLong("id") }?.optString("head_sha").orEmpty()
+    all.map { o ->
         Run(
+            superseded = head.isNotBlank() && o.optString("event") == "push" && o.optString("head_sha") != head &&
+                o.optString("conclusion") in setOf("failure", "timed_out", "startup_failure"),
             workflow   = o.optString("name", ""),
             conclusion = o.optString("conclusion", ""),
             status     = o.optString("status", ""),

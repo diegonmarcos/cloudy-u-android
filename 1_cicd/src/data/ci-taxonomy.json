@@ -81,6 +81,7 @@
    "ship-home-manager.yml": "PIPELINE/Deploy",
    "ship-reconcile.yml": "PIPELINE/Deploy",
    "ship-reports.yml": "PIPELINE/Ship",
+   "decl-apply-dns.yml": "DATA/Generated & regen",
    "ship-terraform.yml": "PIPELINE/Deploy",
    "ship-wrangler.yml": "PIPELINE/Deploy",
    "ship.yml": "PIPELINE/Deploy",
@@ -543,6 +544,7 @@
    "per-service-tests-one.yml": "TESTS/Unit & contract",
    "per-service-tests.yml": "TESTS/Unit & contract",
    "readme-check.yml": "GUARDS/Repo rules",
+   "decl-apply.yml": "DATA/Generated & regen",
    "render-dist.yml": "DATA/Generated & regen",
    "repo-map-sync-guard.yml": "GUARDS/Repo rules",
    "sec-data-scan-tests.yml": "TESTS/Unit & contract",
@@ -642,6 +644,10 @@
   "ops_backup-gitea.yaml": {
    "category": "OPS/Dagu jobs",
    "group": "ops"
+  },
+  "ops_backup-mail.yaml": {
+    "category": "OPS/Dagu jobs",
+    "group": "ops"
   },
   "ops_backup-media.yaml": {
    "category": "OPS/Dagu jobs",

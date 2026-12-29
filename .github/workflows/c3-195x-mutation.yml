@@ -94,7 +94,7 @@ jobs:
             # #1971 the mesh-client devices are no longer derived as hosts
             vm-devices-dropped) sed -i 's/slice.devices.filter { !it.wgIp.isNullOrBlank() }/slice.devices.filter { false }/' $K/pages/ContainerHosts.kt ;;
             # #1972 the Control page is back under Infra Bare
-            control-back)      pyj ac_cloud-c3/build.json 'i = next(s for s in d["ui"]["sections"] if s["id"] == "infra"); i["pages"].append({"id": "control", "label": "Control", "icon": "ic_robot"}); next(g for g in i["groups"] if g["id"] == "personal")["pages"].append("control")' ;;
+            control-back)      pyj ac_cloud-c3/build.json 'i = next(s for s in d["ui"]["sections"] if s["id"] == "infra"); i["pages"].append({"id": "control", "label": "Control", "icon": "ic_robot"}); next(g for g in i["groups"] if g["id"] == "hosts_users")["pages"].append("control")' ;;
             # #1972 the merged C3 API page loses a field of the former C3 MCP tool row
             c3mcp-field-lost)  sed -i '/"tree [$]{t.tree/d' $K/pages/C3Mcp.kt ;;
             # #1972 the API group is back before Personal

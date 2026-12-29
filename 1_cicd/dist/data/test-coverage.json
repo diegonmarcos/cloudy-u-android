@@ -17,7 +17,7 @@
       "ship_has_published_nothing_guard": true,
       "ship_runs_testers": true,
       "unit_task_declared": true,
-      "unit_test_sources": 422,
+      "unit_test_sources": 423,
       "workflow": "ship-cloud-superapp.yml"
     },
     "ab_cloud-libs-shared/keyboard-engines": {
@@ -80,7 +80,7 @@
       "ship_has_published_nothing_guard": true,
       "ship_runs_testers": true,
       "unit_task_declared": true,
-      "unit_test_sources": 117,
+      "unit_test_sources": 121,
       "workflow": "ship-cloud-c3.yml"
     },
     "ac_cloud-c3-webserver": {
@@ -215,7 +215,7 @@
       "ship_has_published_nothing_guard": true,
       "ship_runs_testers": true,
       "unit_task_declared": true,
-      "unit_test_sources": 162,
+      "unit_test_sources": 163,
       "workflow": "ship-cloud-me.yml"
     },
     "ac_cloud-media-center": {
@@ -386,7 +386,7 @@
       "ship_has_published_nothing_guard": true,
       "ship_runs_testers": true,
       "unit_task_declared": true,
-      "unit_test_sources": 50,
+      "unit_test_sources": 51,
       "workflow": "ship-capital-stack-finterminal.yml"
     },
     "ad_Hardtech-BioMed": {

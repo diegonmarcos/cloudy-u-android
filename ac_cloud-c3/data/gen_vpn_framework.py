@@ -45,7 +45,9 @@ def build():
         # full = the profile routes more than the mesh subnets (a default route, or the split default the handshake needs)
         full = any(is_default(a) or a.endswith("/1") or a.endswith("/2") or a.endswith("/3") for a in allowed)
         profiles.append({"id": p["id"], "label": p["label"], "dns": csv(p.get("dns")), "routing": "full" if full else "split",
-                         "meshes": [peer["mesh"] for peer in p["peers"]]})
+                         "meshes": [peer["mesh"] for peer in p["peers"]],
+                         # #2468 Magic DNS: what each peer of the profile routes (the declared AllowedIPs); no key is carried
+                         "peers": [{"name": peer["name"], "mesh": peer["mesh"], "endpoint": peer.get("endpoint", ""), "routes": csv(peer.get("allowed_ips"))} for peer in p["peers"]]})
         for peer in p["peers"]:
             eps = endpoints.setdefault(peer["mesh"], [])
             if peer.get("endpoint") and peer["endpoint"] not in eps:

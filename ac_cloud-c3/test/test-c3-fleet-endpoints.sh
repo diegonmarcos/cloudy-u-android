@@ -76,7 +76,7 @@ grp = next((g for g in ap["groups"] if g["id"] == fe.get("group")), None)
 if grp is None: bad.append("F3 fleet_endpoints names group %r, which is not declared" % fe.get("group"))
 else:
     if grp["page"] not in [p["id"] for p in infra["pages"]]: bad.append("F3 build.json declares no page %s" % grp["page"])
-    if grp["page"] not in next(g for g in infra["groups"] if g["id"] == "apis")["pages"]: bad.append("F3 the APIs row does not list %s" % grp["page"])
+    if grp["page"] not in [q for g in infra["groups"] if g["id"].startswith("prov_") for q in g["pages"]]: bad.append("F3 the APIs row does not list %s" % grp["page"])
 kdir = c3 + "/app/src/main/java/com/diegonmarcos/cloudc3/"
 ip = open(at(kdir + "pages/InfraPages.kt"), encoding="utf-8").read()
 fk = open(at(kdir + "pages/FleetEndpoints.kt"), encoding="utf-8").read()
@@ -132,8 +132,7 @@ mutate "a new fleet service not regenerated"       aa_cloud-superapp/data/fleet-
 mutate "the health path lost"                      ac_cloud-c3/data/api_providers.json '"health": "/api/healthz"' '"health": ""'
 mutate "the group no longer drawn"                 ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/InfraPages.kt 'if (it.id == fleet.group) C3ApiScreen(section, it, fleet, apis.groups.firstOrNull { g -> g.id == mcp.group } ?: it.copy(id = mcp.group), mcp) else ' ''
 mutate "a field dropped from the row"              ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/FleetEndpoints.kt '        "Health: ${s.health.ifBlank { "not declared" }}",' ''
-mutate "the page left the APIs row"                ac_cloud-c3/build.json '              "api_scraper",
-              "api_endpoints"' '              "api_scraper"'
+mutate "the page left the APIs row"                ac_cloud-c3/build.json '"providers_self", "api_endpoints"' '"providers_self"'
 mutate "Kotlin spells a service"                   ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages/FleetEndpoints.kt 'object FleetEndpoints {' 'object FleetEndpoints {
     val first = "gitea"'
 mutate "the webserver shows Public Endpoints again" ac_cloud-c3-webserver/build.json '{ "tab": "api", "id": "mesh", "label": "Mesh Endpoints"' '{ "tab": "api", "id": "public", "label": "Public Endpoints", "route": "/x" }, { "tab": "api", "id": "mesh", "label": "Mesh Endpoints"'

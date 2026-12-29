@@ -1,0 +1,3 @@
+// The fleet's Gradle convention plugins (#2463): fleet.kmp.app and fleet.kmp.lib. A consuming root adds this build with
+// pluginManagement { includeBuild(...) } and declares the Kotlin and Android plugin versions itself.
+rootProject.name = 'fleet-build-logic'

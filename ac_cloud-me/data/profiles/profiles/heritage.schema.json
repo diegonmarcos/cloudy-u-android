@@ -1,0 +1,123 @@
+{
+ "id": "heritage",
+ "title": "Family tree",
+ "version": 1,
+ "_doc": "Schema only: structure and labels, no values. The owner's family tree lives in the private repo (cloud-me-pvt-data, profiles/heritage.data.json) and on the device. Never put a data file in this repo.",
+ "document": [
+  "schema",
+  "activeFamilyId",
+  "trees"
+ ],
+ "sections": [
+  {
+   "id": "tree",
+   "title": "Family (trees.<id>)",
+   "fields": [
+    {
+     "id": "id",
+     "label": "Id"
+    },
+    {
+     "id": "name",
+     "label": "Name"
+    },
+    {
+     "id": "focusId",
+     "label": "Focus person"
+    },
+    {
+     "id": "people",
+     "label": "People"
+    },
+    {
+     "id": "families",
+     "label": "Families"
+    }
+   ]
+  },
+  {
+   "id": "person",
+   "title": "Person (people.<id>)",
+   "fields": [
+    {
+     "id": "id",
+     "label": "Id"
+    },
+    {
+     "id": "firstName",
+     "label": "First Name"
+    },
+    {
+     "id": "name",
+     "label": "Full Name"
+    },
+    {
+     "id": "gender",
+     "label": "Gender (M, F)"
+    },
+    {
+     "id": "alive",
+     "label": "Living"
+    },
+    {
+     "id": "birthYear",
+     "label": "Birth Year"
+    },
+    {
+     "id": "deathYear",
+     "label": "Death Year"
+    },
+    {
+     "id": "birthCity",
+     "label": "Birth City"
+    },
+    {
+     "id": "birthCountry",
+     "label": "Birth Country (ISO2)"
+    },
+    {
+     "id": "deathCity",
+     "label": "Death City"
+    },
+    {
+     "id": "deathCountry",
+     "label": "Death Country (ISO2)"
+    },
+    {
+     "id": "citizenships",
+     "label": "Citizenships (ISO2)"
+    },
+    {
+     "id": "isUnknownAncestor",
+     "label": "Unknown ancestor"
+    },
+    {
+     "id": "notes",
+     "label": "Notes"
+    }
+   ]
+  },
+  {
+   "id": "family",
+   "title": "Union (families.<id>)",
+   "fields": [
+    {
+     "id": "id",
+     "label": "Id"
+    },
+    {
+     "id": "father",
+     "label": "Father"
+    },
+    {
+     "id": "mother",
+     "label": "Mother"
+    },
+    {
+     "id": "children",
+     "label": "Children"
+    }
+   ]
+  }
+ ]
+}
