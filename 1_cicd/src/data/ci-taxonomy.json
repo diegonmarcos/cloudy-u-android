@@ -82,6 +82,7 @@
    "ship-reconcile.yml": "PIPELINE/Deploy",
    "ship-reports.yml": "PIPELINE/Ship",
    "decl-apply-dns.yml": "DATA/Generated & regen",
+   "decl-derive.yml": "DATA/Generated & regen",
    "ship-terraform.yml": "PIPELINE/Deploy",
    "ship-wrangler.yml": "PIPELINE/Deploy",
    "ship.yml": "PIPELINE/Deploy",
