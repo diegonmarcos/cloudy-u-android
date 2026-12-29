@@ -595,7 +595,7 @@
     },
     {
       "app": "ac_cloud-c3",
-      "shards": 12,
+      "shards": 20,
       "ship": "ship-cloud-c3.yml",
       "artifact": "Cloud-C3-",
       "asset": "Cloud-C3"
