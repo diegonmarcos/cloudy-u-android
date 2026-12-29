@@ -88,4 +88,39 @@ mutant "no run is pending"            'return False, "no ship run holds %s"'    
 mutant "any head counts"              'sha, r["head_sha"]).returncode == 0]'     'sha, r["head_sha"]).returncode >= 0]'
 mutant "oldest run decides"           'run = max(runs'                           'run = min(runs'
 mutant "unreadable runs are pending"  'return False, "the ship runs cannot'      'return True, "the ship runs cannot'
+# #2463 web.module: the page is a job of the app's own Ship, stale on its gate inputs, not on the APK's other triggers
+M="$W/m2"; MS="$W/ms"; mkdir -p "$M/ac_cloud-mod/app/src/main" "$M/ac_cloud-mod/app/src/test" "$M/ac_cloud-mod/test" "$M/1_cicd/src/cicd" "$MS"
+echo '{"name":"cloud-mod","web":{"kind":"wasm","module":":app","gh_asset":"Cloud-Mod.wasm.zip"}}' > "$M/ac_cloud-mod/build.json"
+cat > "$M/1_cicd/src/cicd/ship-cloud-mod.yml" <<'Y'
+on:
+  push:
+    branches: [main]
+    paths:
+      - "ac_cloud-mod/app/**"
+      - "ac_cloud-mod/test/**"
+jobs:
+  wasm:
+    steps:
+      - run: |
+          cat > "$inputs" <<'INPUTS'
+          aa_cloud-superapp/data/constellation-fleet.json
+          ac_cloud-mod/app
+          INPUTS
+Y
+echo a > "$M/ac_cloud-mod/app/src/main/a.kt"; echo a > "$M/ac_cloud-mod/app/src/test/t.kt"; echo a > "$M/ac_cloud-mod/test/x.sh"
+git -C "$M" init -q . && git -C "$M" add -A && GIT_COMMITTER_DATE="2020-01-01T00:00:00" git -C "$M" commit -qm one --date="2020-01-01T00:00:00"
+printf 'identity\n%s\n' "$(git -C "$M" rev-parse HEAD)" > "$MS/Cloud-Mod.wasm.zip.source"
+mrun() { python3 "${G:-$GUARD}" --root "$M" --sidecars "$MS" --grace-minutes 0; }
+change() { echo "$RANDOM$2" >> "$M/$1"; git -C "$M" commit -qam "$2" --date="2020-01-02T00:00:00"; }
+mrun >/dev/null && ok "module page: fresh passes" || fail "module page: fresh is red"
+change ac_cloud-mod/test/x.sh tester; change ac_cloud-mod/app/src/test/t.kt unit
+mrun >/dev/null && ok "module page: a tester or unit-test edit does not make it stale" || fail "module page: a test edit made it stale"
+change ac_cloud-mod/app/src/main/a.kt app
+out="$(mrun)"; [[ $? -ne 0 && "$out" == *"S3 ac_cloud-mod"* ]] && ok "module page: an app edit after the published commit is red" || fail "module page: S3 not caught: $out"
+python3 - "$GUARD" "$W/m3.py" <<'PY'
+import sys
+s = open(sys.argv[1]).read(); o = 'web.get("module") else "-wasm"'; assert o in s
+open(sys.argv[2], "w").write(s.replace(o, 'False else "-wasm"'))
+PY
+out="$(G="$W/m3.py" mrun 2>&1)"; [[ "$out" == *"no trigger paths"* ]] && ok "red: module page read from a wasm workflow" || fail "mutant: module page read from a wasm workflow stayed green"
 [ "$FAILURES" -eq 0 ] && { echo "all ok"; exit 0; } || exit 1

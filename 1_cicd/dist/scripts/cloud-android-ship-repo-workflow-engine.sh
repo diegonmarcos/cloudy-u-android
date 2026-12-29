@@ -279,6 +279,20 @@ for build_json in sorted(glob.glob(os.path.join(root, "*", "build.json"))):
         continue
     if kind != "wasm":
         continue
+    # #2463 web.module: the app's own Kotlin Multiplatform module builds the page, as the WASM-MANAGED job of the app's own Ship
+    # (cloud-android-wasm-inject.py below). No ship-<name>-wasm.yml: one left behind is deleted.
+    if web.get("module"):
+        if web.get("dir"):
+            bad.append("%s/build.json: web.dir and web.module together: a page is built by one of them" % app)
+            continue
+        missing = [k for k in ("module", "host", "artifact", "gh_asset", "portal_slug", "entry") if not web.get(k)]
+        if missing or not config.get("name"):
+            bad.append("%s/build.json: web.module block needs %s" % (app, ", ".join(missing) or "name"))
+            continue
+        stale = os.path.join(root, "1_cicd/src/cicd/ship-%s-wasm.yml" % config["name"])
+        if os.path.isfile(stale):
+            os.remove(stale)
+        continue
     if not os.path.isfile(template):
         bad.append("%s/build.json declares web but 1_cicd/src/templates/ship-wasm.yml.in is missing" % app)
         continue
@@ -900,6 +914,11 @@ PYTHONDONTWRITEBYTECODE=1 python3 "$CICD_SRC/scripts/cloud-android-robolectric-c
 # dropped from the publish identity, so this republishes nothing. Last, so it sees every other injection.
 log_step "inject the pre-build lint"
 PYTHONDONTWRITEBYTECODE=1 python3 "$CICD_SRC/scripts/cloud-android-lint-inject.py" inject "$CLOUD_ANDROID_ROOT" || exit 1
+
+# ── #2463 the wasm job of an app whose own module builds its page ──
+# After the lint: the job needs the lint jobs by name. The WASM-MANAGED fence is dropped from the publish identity.
+log_step "inject the wasm jobs (build.json::web.module)"
+PYTHONDONTWRITEBYTECODE=1 python3 "$CICD_SRC/scripts/cloud-android-wasm-inject.py" inject "$CLOUD_ANDROID_ROOT" || exit 1
 
 # ── the test-coverage inventory, as data ──────────────────────────
 #

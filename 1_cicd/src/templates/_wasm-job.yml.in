@@ -1,0 +1,138 @@
+  # ── WASM-MANAGED: injected by cloud-android-wasm-inject.py from 1_cicd/src/templates/_wasm-job.yml.in and @APP_DIR@/build.json::web; edit those, never this block ──
+  # #2463 the Kotlin/Wasm of the same commit, built by the app's own module (@MODULE@) and published beside the APK. It has its own publish gate
+  # (the sidecar of @WASM_ASSET@), never waits for the APK's, and does not run on a dispatch that turned publishing off. Not part of the APK
+  # publish identity (cloud-android-source-identity.sh drops this block).
+  wasm:
+    name: "Kotlin/Wasm of the same commit (@APP_NAME@)"
+@NEEDS@
+    if: @GO@(github.event_name != 'workflow_dispatch' || inputs.create_release)
+    runs-on: @BUILD_HOST@
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+
+      - name: Publish gate of the page (skip when its source is unchanged)
+        id: wasm_gate
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          inputs="$RUNNER_TEMP/web-inputs.txt"
+          cat > "$inputs" <<'INPUTS'
+@WEB_INPUT_PATHS@
+          INPUTS
+          sh 1_cicd/dist/scripts/cloud-android-publish-gate.sh check "@APP_DIR@" "" --asset "@WASM_ASSET@" --paths-from "$inputs"
+
+      - name: Android build environment (JDK, SDK, Gradle with cache; throwaway keystore, nothing is signed)
+        if: steps.wasm_gate.outputs.skip != 'true'
+        uses: ./.github/actions/android-compile-env
+        with:
+          app: @APP_DIR@
+
+      - name: Build (@MODULE@:wasmJsBrowserDistribution)
+        if: steps.wasm_gate.outputs.skip != 'true'
+        working-directory: @APP_DIR@
+        env:
+          YARN_IGNORE_PATH: "1"
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.BITWARDEN_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
+          GITHUB_ACTOR: ${{ github.actor }}
+        run: gradle -Pfleet.wasm=true @MODULE@:wasmJsBrowserDistribution --no-daemon --no-configuration-cache --console=plain
+
+      - name: Install Playwright Chromium (only when a tester of this app drives it)
+        if: steps.wasm_gate.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
+          grep -rqi playwright "@APP_DIR@/test" 2>/dev/null || { echo "no tester of @APP_DIR@ uses Playwright"; exit 0; }
+          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
+          npm init -y >/dev/null
+          npm install playwright@1.48.2
+          npx playwright install --with-deps chromium
+          echo "PLAYWRIGHT_PATH=$RUNNER_TEMP/pw/node_modules/playwright" >> "$GITHUB_ENV"
+
+      - name: "Test → the page's dist (entry file, size budget, the app's testers)"
+        if: steps.wasm_gate.outputs.skip != 'true'
+        env:
+          CLOUD_WEB_REQUIRE_DIST: "1"
+          CLOUD_WEB_DIST: ${{ github.workspace }}/@DIST@
+        run: |
+          set -euo pipefail
+          test -f "$CLOUD_WEB_DIST/@ENTRY@" || { echo "::error::$CLOUD_WEB_DIST/@ENTRY@ missing — the build produced no page"; exit 1; }
+          test -f "$CLOUD_WEB_DIST/app.js" || { echo "::error::$CLOUD_WEB_DIST/app.js missing — the page would load nothing"; exit 1; }
+          size=$(du -sm "$CLOUD_WEB_DIST" | cut -f1)
+          echo "dist is ${size} MB (budget @BUDGET@ MB)"
+          [ "$size" -le "@BUDGET@" ] || { echo "::error::the wasm dist is ${size} MB, over build.json::web.size_budget_mb @BUDGET@"; exit 1; }
+          sh 1_cicd/dist/scripts/cloud-android-test-engine.sh shell "@APP_DIR@"
+
+      - name: Package @WASM_ASSET@
+        id: wasm_pack
+        if: steps.wasm_gate.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/wasm"
+          asset="$RUNNER_TEMP/wasm/@WASM_ASSET@"
+          (cd "@DIST@" && zip -qr "$asset" .)
+          sha256sum "$asset" | cut -d' ' -f1 > "$asset.sha256"
+          ls -l "$asset"
+          echo "asset=$asset" >> "$GITHUB_OUTPUT"
+
+      - name: Attach to rolling GH Release (atomic swap) and verify it is there
+        if: steps.wasm_gate.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="$(jq -r '.release.gh_release.rolling_tag' "@APP_DIR@/build.json")"
+          ASSET="${{ steps.wasm_pack.outputs.asset }}"
+          sh 1_cicd/dist/scripts/cloud-android-release-swap.sh "$TAG" "$ASSET" "$ASSET.sha256"
+          names="$(gh release view "$TAG" --json assets --jq '.assets[].name')"
+          echo "$names" | grep -qxF "$(basename "$ASSET")" \
+            || { echo "::error::gh-release: $(basename "$ASSET") missing on $TAG after upload"; exit 1; }
+
+      - name: Stamp source identity on the published page
+        if: steps.wasm_gate.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          sh 1_cicd/dist/scripts/cloud-android-publish-gate.sh stamp "@APP_DIR@" "" --asset "@WASM_ASSET@" --paths-from "$RUNNER_TEMP/web-inputs.txt"
+
+      - name: Tell the portal (repository_dispatch cloud-web-refresh)
+        if: steps.wasm_gate.outputs.skip != 'true'
+        env:
+          PORTAL_DISPATCH_TOKEN: ${{ secrets.PORTAL_DISPATCH_TOKEN }}
+        run: |
+          if [ -z "$PORTAL_DISPATCH_TOKEN" ]; then
+            echo "::warning::PORTAL_DISPATCH_TOKEN is not set: @PORTAL_SLUG@ is on the release; the portal takes it at its next build"
+            exit 0
+          fi
+          curl -fsS -X POST \
+            -H "Authorization: Bearer $PORTAL_DISPATCH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/diegonmarcos/diegonmarcos.github.io/dispatches \
+            -d '{"event_type":"cloud-web-refresh","client_payload":{"slug":"@PORTAL_SLUG@","asset":"@WASM_ASSET@"}}'
+
+      - name: Redeploy WebApps (workflow_dispatch bump-pages in cloudy-h-webapps-mob)
+        if: steps.wasm_gate.outputs.skip != 'true'
+        env:
+          PORTAL_DISPATCH_TOKEN: ${{ secrets.PORTAL_DISPATCH_TOKEN }}
+        run: |
+          if [ -z "$PORTAL_DISPATCH_TOKEN" ]; then
+            echo "::warning::PORTAL_DISPATCH_TOKEN is not set: WebApps redeploys at its next push or the daily Pages sync"
+            exit 0
+          fi
+          code="$(curl -sS -o /dev/null -w '%{http_code}' -X POST \
+            -H "Authorization: Bearer $PORTAL_DISPATCH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/diegonmarcos/cloudy-h-webapps-mob/actions/workflows/bump-pages.yml/dispatches \
+            -d '{"ref":"main"}' || true)"
+          case "$code" in
+            204) echo "WebApps bump-pages dispatched for @APP_NAME@ (${GITHUB_SHA})" ;;
+            *) echo "::warning::WebApps redeploy was not dispatched (HTTP $code); @APP_NAME@ is on the release and WebApps takes it at its next deploy" ;;
+          esac
+  # ── end WASM-MANAGED ──

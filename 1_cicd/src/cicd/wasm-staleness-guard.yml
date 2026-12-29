@@ -19,6 +19,10 @@ on:
       - "1_cicd/src/scripts/test/wasm-staleness-guard.test.sh"
       - "1_cicd/src/scripts/cloud-android-web-parity-guard.py"
       - "1_cicd/src/scripts/test/web-parity-guard.test.sh"
+      - "1_cicd/src/scripts/cloud-android-wasm-inject.py"
+      - "1_cicd/src/scripts/cloud-android-ship-repo-workflow-engine.sh"
+      - "1_cicd/src/scripts/test/wasm-inject.test.sh"
+      - "1_cicd/src/templates/_wasm-job.yml.in"
       - "*/build.json"
       - "*/web/**"
       - "*/ui/**"
@@ -50,6 +54,8 @@ jobs:
           token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
       - name: The guard still fails on each way a page can trail its sources
         run: bash 1_cicd/src/scripts/test/wasm-staleness-guard.test.sh
+      - name: "#2463 the wasm job of a module-built page: own gate, fence, refused with publishing off (with mutants)"
+        run: bash 1_cicd/src/scripts/test/wasm-inject.test.sh
       - name: The wasm pages that claim parity are the Android app (nav, screens, no sample data, declared routes); #2216 the freeze (no new shell, no new mock page, no growing hand list), the shim cap, and every shared app (G2 G5 G7)
         run: |
           bash 1_cicd/src/scripts/test/web-parity-guard.test.sh

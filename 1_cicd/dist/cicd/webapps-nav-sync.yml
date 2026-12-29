@@ -27,6 +27,7 @@ on:
     types: [completed]
     branches: [main]
     workflows:
+      - "Ship → Cloud Calc APK (build + push to GHCR via ORAS + attach to GH Release)"
       - "Ship → the web build of an app whose UI is already web (#2352)"
 
 permissions:

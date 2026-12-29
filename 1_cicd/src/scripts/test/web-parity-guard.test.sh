@@ -61,6 +61,11 @@ stage2; sed -i 's/"unshared":\[\],"unshared_count":0/"unshared":["ac_cloud-mock"
 manifest() { mkdir -p "$T/aa_cloud-superapp/data"; echo "{\"apps\":[{\"id\":\"x\",\"assets\":{\"wasm\":\"$1\"}}]}" > "$T/aa_cloud-superapp/data/constellation-fleet.json"; }
 stage2; manifest Cloud-Mock.wasm.zip; expect "F5 " "F5 a manifest row without a generated wasm"
 stage2; mkdir -p "$T/ac_cloud-mock"; echo '{"name":"cloud-mock","web":{"kind":"wasm","dir":"web"}}' > "$T/ac_cloud-mock/build.json"; expect "F2 " "F2 a new mock wasm page"
+# #2463 web.module: a page built by the app's own module (commonMain and wasmJsMain) passes; a module without either does not
+own() { mkdir -p "$T/ac_cloud-own/app/src/commonMain" "$T/ac_cloud-own/app/src/wasmJsMain"; echo '{"name":"cloud-own","web":{"kind":"wasm","module":":app"}}' > "$T/ac_cloud-own/build.json"; echo 'val a = 1' > "$T/ac_cloud-own/app/src/commonMain/A.kt"; echo 'fun main() {}' > "$T/ac_cloud-own/app/src/wasmJsMain/Main.kt"; }
+stage2; own; out="$(python3 "$GUARD" "$T")"; [ $? -eq 0 ] && ok "F2 a page built by the app's own module passes" || bad "own module page is red: $out"
+stage2; own; rm "$T/ac_cloud-own/app/src/commonMain/A.kt"; expect "F2 " "F2 a module page with no commonMain"
+stage2; own; rm "$T/ac_cloud-own/app/src/wasmJsMain/Main.kt"; expect "F2 " "F2 a module page with no web entry"
 stage2; mkdir -p "$T/ac_cloud-c3/data"; echo '{"files":["a","b","c"]}' > "$T/ac_cloud-c3/data/web_shared.json"; expect "F3 " "F3 the hand-kept shared list comes back"
 stage2; echo '{"shim_allowed":["android.util.Log","android.os.PowerManager"]}' > "$T/1_cicd/src/data/wasm-migration.json"; expect "S1 " "S1 a name added to shim_allowed"
 stage2; sed -i 's/"count":1,/"count":2,/' "$F"; expect "F1 " "F1 a count raised above its list"

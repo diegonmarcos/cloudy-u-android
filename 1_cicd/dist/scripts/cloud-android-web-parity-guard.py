@@ -185,13 +185,18 @@ def fleet_checks(root, bad):
             bad.append("F1 %s: listed in %s but %s/web is gone: remove it and lower count in the same commit" % (d, FREEZE, d))
     if data.get("count") != len(listed):
         bad.append("F1 %s: count %s != %d shells (a removed entry lowers it; it is never raised)" % (FREEZE, data.get("count"), len(listed)))
-    unshared = []
+    unshared, built = [], []
     for bj in sorted(glob.glob(os.path.join(root, "*", "build.json"))):
         web = json.load(open(bj)).get("web")
         if isinstance(web, dict) and (web.get("kind") or ("wasm" if web.get("dir") else None)) == "wasm":
-            unshared.append(os.path.basename(os.path.dirname(bj)))
+            # #2463 web.module: the page is the app's own Kotlin Multiplatform module (commonMain + wasmJsMain), nothing hand-made
+            mod = os.path.join(os.path.dirname(bj), str(web.get("module", "")).strip(":").replace(":", "/"), "src")
+            if web.get("module") and all(list(kt(os.path.join(mod, s))) for s in ("commonMain", "wasmJsMain")):
+                built.append(os.path.basename(os.path.dirname(bj)))
+            else:
+                unshared.append(os.path.basename(os.path.dirname(bj)))
     for a in unshared:
-        bad.append("F2 %s: kind wasm: only wasm built from the app's own source is published (#2456), and no app builds one yet (#2463)" % a)
+        bad.append("F2 %s: kind wasm: only wasm built from the app's own source is published (#2456): declare web.module, a module with src/commonMain and src/wasmJsMain (#2463)" % a)
     if data.get("unshared") or data.get("unshared_count"):
         bad.append("F2 %s: unshared is empty since #2456 and stays empty" % FREEZE)
     for d in shells:
@@ -201,7 +206,7 @@ def fleet_checks(root, bad):
             bad.append("F4 %s/web: does not compile the app's own app/src/commonMain: a hand-made web app (#2456)" % d)
     fleet = os.path.join(root, "aa_cloud-superapp/data/constellation-fleet.json")
     if os.path.isfile(fleet):
-        own = {json.load(open(os.path.join(root, a, "build.json")))["web"].get("gh_asset") for a in unshared}
+        own = {json.load(open(os.path.join(root, a, "build.json")))["web"].get("gh_asset") for a in unshared + built}
         for row in json.load(open(fleet)).get("apps") or []:
             asset = (row.get("assets") or {}).get("wasm")
             if asset and asset not in own:

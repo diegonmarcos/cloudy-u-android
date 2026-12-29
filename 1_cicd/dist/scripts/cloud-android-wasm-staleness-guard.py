@@ -33,6 +33,22 @@ def trigger_paths(text):
     return [re.sub(r'^\s*-\s*"?(.*?)"?\s*$', r"\1", l) for l in m.group(1).splitlines()] if m else []
 
 
+def module_paths(root, text, triggers):
+    """#2463 what the page's job is built from AND the Ship watches: its gate's input list (the heredoc in the WASM-MANAGED job), within the
+    trigger paths, minus test source sets. The Ship's other triggers (APK testers, engine libs) move no byte of the page."""
+    m = re.search(r"cat > \"\$inputs\" <<'INPUTS'\n(.*?)\n *INPUTS\n", text, re.S)
+    roots = [t[:-3] for t in triggers if t.endswith("/**")] + [t for t in triggers if "*" not in t]
+    watched = []
+    for p in (l.strip() for l in (m.group(1).splitlines() if m else [])):
+        if any(p == r or p.startswith(r + "/") for r in roots):
+            watched.append(p)
+        else:   # an input wider than the trigger (the app's root of one module): watch what is triggered inside it
+            watched += [r for r in roots if r.startswith(p + "/")]
+    if not watched:
+        return []
+    return [":(glob)" + p + ("/**" if os.path.isdir(os.path.join(root, p)) else "") for p in watched] + [":(exclude,glob)**/src/test/**", ":(exclude,glob)**/src/androidTest/**"]
+
+
 def ship_runs(wf, runs_dir):
     """The ship workflow's runs on main, or None when they cannot be read."""
     try:
@@ -94,8 +110,12 @@ def main():
     bad, n, pending = [], 0, 0
     for bj, cfg, web in pages:
         app, name = os.path.basename(os.path.dirname(bj)), cfg["name"]
-        wf = os.path.join(root, "1_cicd/src/cicd/ship-%s-wasm.yml" % name)
-        paths = trigger_paths(open(wf).read()) if os.path.isfile(wf) else []
+        # #2463 web.module: the page is a job of the app's own Ship
+        wf = os.path.join(root, "1_cicd/src/cicd/ship-%s%s.yml" % (name, "" if web.get("module") else "-wasm"))
+        text = open(wf).read() if os.path.isfile(wf) else ""
+        paths = trigger_paths(text)
+        if web.get("module"):
+            paths = module_paths(root, text, paths)
         if not paths:
             bad.append("S3 %s: no trigger paths in %s" % (app, os.path.relpath(wf, root))); continue
         n += 1
@@ -110,7 +130,7 @@ def main():
         built = lines[1].strip() if len(lines) > 1 else ""
         if not re.fullmatch(r"[0-9a-f]{40}", built) or git(root, "cat-file", "-e", built + "^{commit}").returncode:
             bad.append("S2 %s: sidecar line 2 %r is not a commit of this repository" % (app, built)); continue
-        last = git(root, "log", "-1", "--format=%H %ct", "--", *[":(glob)" + p for p in paths]).stdout.split()
+        last = git(root, "log", "-1", "--format=%H %ct", "--", *[p if p.startswith(":(") else ":(glob)" + p for p in paths]).stdout.split()
         if not last:
             continue
         sha, ct = last[0], int(last[1])
