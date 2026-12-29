@@ -2,6 +2,7 @@ package com.diegonmarcos.cloudc3
 
 import com.diegonmarcos.cloudc3.C3Nav.Target
 import com.diegonmarcos.cloudc3.pages.HomeGrid
+import com.diegonmarcos.superapp.homegrid.HomeSection
 import com.diegonmarcos.cloudc3.pages.ProjectsNav
 import com.diegonmarcos.superapp.bottomnav.NavDecl
 import java.io.File
@@ -65,7 +66,7 @@ class Hierarchy2250Test {
         }
     }
 
-    private fun home(grid: List<HomeGrid.Section>) = grid.flatMap { s -> s.groups.map { g -> "${s.title} / ${g.parent} / ${g.title}: " + g.tiles.map { it.page } } }
+    private fun home(grid: List<HomeSection>) = grid.flatMap { s -> s.groups.map { g -> "${s.title} / ${g.parent} / ${g.title}: " + g.tiles.map { it.page } } }
 
     private fun mutate(section: String, f: (JsonObject) -> JsonObject): JsonElement = JsonArray(sectionsJson.jsonArray.map { if (it.s("id") == section) f(it.jsonObject) else it })
 

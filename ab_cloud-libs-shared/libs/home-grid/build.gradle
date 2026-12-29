@@ -1,0 +1,47 @@
+// libs:home-grid (#2465): the icon-grid Homepage (#2182) moved out of Cloud C3 so Capital FinTerminal draws the very same component. It draws
+// the sections it is given (HomeSection / HomeGroup / HomeTile) and holds no declaration and no navigation of its own. Sources in
+// src/commonMain (rule 17, #2463), compiled into each app that hosts the page.
+
+plugins {
+    id 'com.android.library'
+}
+if (project.extensions.findByName('kotlin') == null) {
+    apply plugin: 'org.jetbrains.kotlin.android'
+}
+apply plugin: 'org.jetbrains.kotlin.plugin.compose'
+
+android {
+    namespace 'com.diegonmarcos.cloudlib.homegrid'
+    compileSdk 36
+
+    defaultConfig {
+        minSdk 26
+    }
+
+    sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
+
+    buildFeatures {
+        compose = true
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
+}
+
+dependencies {
+    api platform('androidx.compose:compose-bom:2025.11.01')
+    api 'androidx.compose.ui:ui'
+    api 'androidx.compose.foundation:foundation'
+    api 'androidx.compose.material3:material3'
+    // the fleet palette and the nav icon painter the strip chips use
+    implementation project(':libs:ui-kit')
+    implementation project(':libs:ui-nav-bars')
+}

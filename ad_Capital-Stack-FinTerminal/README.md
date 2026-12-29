@@ -73,3 +73,7 @@ Lnktree family, declared in `1_cicd/src/data/app-families.json`; the Cloud famil
   PM > Index (`home_grid`). The US Cyclicals group adds the S&P 500 and the Nasdaq. Rule 16: `Reorg1786ParityTest` holds every page, entry field,
   redirect, dashboard panel, column and instrument to the frozen baseline `app/src/test/resources/nav-parity-baseline-1786.json`; `CagrTest`,
   `HomeBoxesTest` cover the math and the boxes.
+
+* Navigation (#2465): the bar is CB | PM | News | Home | MK (MARKZ is shown as MK; ids, deep links and command words are unchanged). PM draws four labelled rows of the second top row
+  (`build.json::ui.rows`: Fixed Income, Equity, Hedge, Portfolios), which are the declared sections `fi`, `eq`, `hg`, `pm` with their pages and stacks as before. Home is the
+  icon grid of every page, the component of Cloud C3 Home (`libs:home-grid`). `Nav2465Test` holds it to `nav-parity-baseline-2465.json`.
