@@ -5,6 +5,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.net.TrafficStats
 import android.os.Handler
 import android.os.Looper
 import android.os.Process
@@ -72,6 +73,7 @@ public object FleetCacheTags {
     public const val STORES_NONE: String = "fleetcfg_cache_stores_none"
     /** #2039 the Data use card, one job's line, a store's last refresh line and its Clear / Confirm. */
     public const val DATA_USE: String = "fleetcfg_cache_data_use"
+    public const val DATA_USE_UID: String = "fleetcfg_cache_data_use_uid"
     public fun dataUseJob(id: String): String = "fleetcfg_cache_data_use_$id"
     public fun storeLast(id: String): String = "fleetcfg_cache_store_last_$id"
     public fun storeClear(id: String): String = "fleetcfg_cache_store_clear_$id"
@@ -606,6 +608,11 @@ private fun DataUseCard(use: FleetCacheAndroid.DataUseReading, c: ThemeColors) {
         stringResource(R.string.fleetcfg_cache_data_use_month, FleetCacheReport.human(month.total))
     SectionCard(stringResource(R.string.fleetcfg_cache_data_use), Icons.Filled.Storage, c, Modifier.testTag(FleetCacheTags.DATA_USE), state = state) {
         Text(stringResource(R.string.fleetcfg_cache_data_use_note), color = c.inkDim, fontSize = 10.sp)
+        // #2030 the app's own uid as Android counts it: every request, not only the declared background jobs
+        val rx = remember(use.at) { TrafficStats.getUidRxBytes(Process.myUid()) }
+        val tx = remember(use.at) { TrafficStats.getUidTxBytes(Process.myUid()) }
+        if (rx >= 0 && tx >= 0) Text(stringResource(R.string.fleetcfg_cache_data_use_uid, FleetCacheReport.human(rx), FleetCacheReport.human(tx)),
+            Modifier.testTag(FleetCacheTags.DATA_USE_UID), color = c.ink, fontSize = 11.sp)
         if (use.at == 0L) { Text(stringResource(R.string.fleetcfg_cache_reading), color = c.inkDim, fontSize = 11.sp); return@SectionCard }
         if (use.jobs.isEmpty()) { Text(stringResource(R.string.fleetcfg_cache_data_use_none), color = c.inkDim, fontSize = 11.sp); return@SectionCard }
         Line(stringResource(R.string.fleetcfg_cache_data_use_all), stringResource(R.string.fleetcfg_cache_data_use_today, split(today)) + "  ·  " +
