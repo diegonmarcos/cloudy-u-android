@@ -56,6 +56,16 @@ kt = os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudtoolssmallllms")
 shared_kt = os.path.join(app, "app/src/commonMain/kotlin/com/diegonmarcos/cloudtoolssmallllms")   # #2353 the screens the web page draws too
 main = list(sources("app/src/main", "app/src/commonMain", "tools-core/src/main", "tools-core/src/commonMain", "tools-core/src/wasmJsMain"))
 
+# A9 #2463 the shared screens read res by NAME (libs:platform fleetString / fleetColor): every name is declared, and no Android R is named
+res = "".join(read(os.path.join(app, "app/src/main/res/values", f)) for f in ("strings.xml", "colors.xml"))
+declared = {"string": set(re.findall(r'<string name="(\w+)"', res)), "color": set(re.findall(r'<color name="(\w+)"', res))}
+for f in sources("app/src/commonMain"):
+    t = code(f)
+    used = [("string", n) for n in re.findall(r'fleetString\("(\w+)"', t) + re.findall(r'"((?:view|col)_\w+)"', t)] + [("color", n) for n in re.findall(r'fleetColor\("(\w+)"', t)]
+    for kind, n in used:
+        if n not in declared[kind]: bad.append("A9 %s names the %s %r, which res/values does not declare" % (os.path.basename(f), kind, n))
+    if re.search(r"\bR\.\w+\.|colorResource|stringResource", t): bad.append("A9 %s names an Android resource id" % os.path.basename(f))
+
 # A1
 cat = code(os.path.join(kt, "ui/IconCatalog.kt"))
 branches = set(re.findall(r'"([a-z_]+)"\s*->', cat))
@@ -346,6 +356,8 @@ mutate "Account key read" 'sub(K + "/data/AccountStatus.kt", "client.aiRoutingSn
 mutate "vault prints the token" 'D = chr(36); sub(M + "/tools-core/src/commonMain/kotlin/com/diegonmarcos/cloudtoolssmallllms/core/TokenVault.kt", "TokenVault(" + D + "{masked()})", "TokenVault(" + D + "{token()})")'
 mutate "test goes online" 'sub(M + "/tools-core/src/test/kotlin/com/diegonmarcos/cloudtoolssmallllms/core/ToolsCoreTest.kt", "import java.io.IOException", "import java.io.IOException\nimport com.diegonmarcos.superapp.decisions.UrlHttp")'
 mutate "missing fixture" 'sub(M + "/tools-core/src/test/kotlin/com/diegonmarcos/cloudtoolssmallllms/core/ToolsCoreTest.kt", "fixture(\"jev-route.json\")", "fixture(\"jev-gone.json\")")'
+mutate "shared screen names a missing string" 'sub(C + "/ui/MlsPage.kt", "fleetString(\"mls_count\")", "fleetString(\"mls_gone\")")'
+mutate "shared screen names a missing column" 'sub(C + "/ui/ModelsPages.kt", "\"col_disk\"", "\"col_gone\"")'
 mutate "undeclared section" 'sub(K + "/ui/ToolsShell.kt", "Decl.SECTION_STORE -> StorePage(model, pageId ?: Decl.PAGE_INSTALLED)", "\"storez\" -> StorePage(model, \"\")")'
 mutate "section dropped from Decl" 'sub(K + "/Decl.kt", "    const val SECTION_STORE = \"store\"\n", "")'
 mutate "model data loses its guidance" 'sub(M + "/../data/fleet/app/com.diegonmarcos.cloudtoolssmallllms/tools-models.json", "\"medium\": \"Q4 is", "\"mediumz\": \"Q4 is")'

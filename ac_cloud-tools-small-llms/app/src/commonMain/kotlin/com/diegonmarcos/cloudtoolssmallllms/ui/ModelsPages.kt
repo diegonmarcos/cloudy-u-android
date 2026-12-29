@@ -35,21 +35,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.diegonmarcos.cloudtoolssmallllms.R
 import com.diegonmarcos.cloudtoolssmallllms.data.ModelRow
 import com.diegonmarcos.cloudtoolssmallllms.data.ModelsData
 import com.diegonmarcos.fleet.platform.FleetFmt
+import com.diegonmarcos.fleet.platform.fleetFormat
+import com.diegonmarcos.fleet.platform.fleetString
 import com.diegonmarcos.superapp.uiicons.UiIcons
 
 /** The four views of the Models section, picked by the view switcher. */
-enum class ModelsView(val icon: String, val label: Int, val tag: String) {
-    TABLE("table_chart", R.string.view_table, "table"),
-    GRID("apps", R.string.view_grid, "grid"),
-    DETAIL("description", R.string.view_detail, "detail"),
-    MACRO("account_tree", R.string.view_macro, "macro"),
+enum class ModelsView(val icon: String, val label: String, val tag: String) {
+    TABLE("table_chart", "view_table", "table"),
+    GRID("apps", "view_grid", "grid"),
+    DETAIL("description", "view_detail", "detail"),
+    MACRO("account_tree", "view_macro", "macro"),
 }
 
 private fun gb(v: Double): String = FleetFmt.fixed(v, 1)
@@ -58,8 +58,8 @@ private fun gb(v: Double): String = FleetFmt.fixed(v, 1)
 @Composable
 private fun Assumption(data: ModelsData, count: Int) {
     Column(verticalArrangement = Arrangement.spacedBy(ToolsMetrics.tiny)) {
-        Text(stringResource(R.string.models_count, count), style = MaterialTheme.typography.titleMedium)
-        Text(stringResource(R.string.models_overhead, data.overheadPct), style = MaterialTheme.typography.labelSmall,
+        Text(fleetString("models_count").fleetFormat(count), style = MaterialTheme.typography.titleMedium)
+        Text(fleetString("models_overhead").fleetFormat(data.overheadPct), style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag(Tags.OVERHEAD))
     }
 }
@@ -78,7 +78,7 @@ private fun ViewSwitcher(view: ModelsView, onPick: (ModelsView) -> Unit) {
             ) {
                 Icon(UiIcons.vector(v.icon), contentDescription = null, tint = fg, modifier = Modifier.size(ToolsMetrics.icon))
                 Spacer(Modifier.width(ToolsMetrics.small))
-                Text(stringResource(v.label), style = MaterialTheme.typography.labelMedium, color = fg, maxLines = 1)
+                Text(fleetString(v.label), style = MaterialTheme.typography.labelMedium, color = fg, maxLines = 1)
             }
         }
     }
@@ -101,16 +101,16 @@ fun ModelsPage(data: ModelsData, page: String, view: ModelsView, onView: (Models
     }
 }
 
-private enum class Col(val label: Int, val width: Int, val key: (ModelRow) -> Comparable<*>) {
-    ROLE(R.string.col_role, 150, { it.role }),
-    MACRO(R.string.col_macro, 110, { it.macro }),
-    MODEL(R.string.col_model, 210, { it.model }),
-    TASK(R.string.col_task, 260, { it.task.orEmpty() }),
-    PARAMS(R.string.col_params, 64, { it.paramsB }),
-    DISK(R.string.col_disk, 72, { it.diskFp16 }),
-    RAM16(R.string.col_ram16, 72, { it.ramFp16 }),
-    RAM8(R.string.col_ram8, 72, { it.ramQ8 }),
-    RAM4(R.string.col_ram4, 72, { it.ramQ4 }),
+private enum class Col(val label: String, val width: Int, val key: (ModelRow) -> Comparable<*>) {
+    ROLE("col_role", 150, { it.role }),
+    MACRO("col_macro", 110, { it.macro }),
+    MODEL("col_model", 210, { it.model }),
+    TASK("col_task", 260, { it.task.orEmpty() }),
+    PARAMS("col_params", 64, { it.paramsB }),
+    DISK("col_disk", 72, { it.diskFp16 }),
+    RAM16("col_ram16", 72, { it.ramFp16 }),
+    RAM8("col_ram8", 72, { it.ramQ8 }),
+    RAM4("col_ram4", 72, { it.ramQ4 }),
 }
 
 private fun Col.cell(r: ModelRow): String = when (this) {
@@ -140,7 +140,7 @@ private fun ModelsTable(data: ModelsData, page: String, rows: List<ModelRow>) {
             Row(Modifier.horizontalScroll(h)) {
                 Col.values().forEach { c ->
                     val arrow = if (c == col) (if (desc) " v" else " ^") else ""
-                    Text(stringResource(c.label) + arrow, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold,
+                    Text(fleetString(c.label) + arrow, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold,
                         color = if (c == col) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.width(c.width.dp).clickable { if (c == col) desc = !desc else { sort = c.name; desc = false } }
                             .testTag(Tags.header(c.name.lowercase())).padding(vertical = ToolsMetrics.gap))
@@ -166,7 +166,7 @@ private fun GridCard(data: ModelsData, r: ModelRow) {
         Icon(UiIcons.vector(data.role(r.role).icon), contentDescription = r.role, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
         Text(r.model, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
         Text(r.role, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(stringResource(R.string.card_params_ram, r.params, gb(r.ramQ4)), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary)
+        Text(fleetString("card_params_ram").fleetFormat(r.params, gb(r.ramQ4)), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.secondary)
     }
 }
 
@@ -201,8 +201,8 @@ private fun DetailCard(data: ModelsData, r: ModelRow) {
         }
         Text(r.task ?: role.purpose, style = MaterialTheme.typography.bodySmall)
         if (r.task != null) Text(role.purpose, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(stringResource(R.string.detail_memory, gb(r.diskFp16), gb(r.ramFp16), gb(r.ramQ8), gb(r.ramQ4)), style = MaterialTheme.typography.labelMedium)
-        Text(stringResource(R.string.detail_quant, gb(r.ramQ4), gb(r.ramQ8)) + " " + data.guidance(r.tier),
+        Text(fleetString("detail_memory").fleetFormat(gb(r.diskFp16), gb(r.ramFp16), gb(r.ramQ8), gb(r.ramQ4)), style = MaterialTheme.typography.labelMedium)
+        Text(fleetString("detail_quant").fleetFormat(gb(r.ramQ4), gb(r.ramQ8)) + " " + data.guidance(r.tier),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
