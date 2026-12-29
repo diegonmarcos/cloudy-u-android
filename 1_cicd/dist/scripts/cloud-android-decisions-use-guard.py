@@ -165,8 +165,12 @@ def check(root):
             bad.append("%s: consent must be required or implicit" % w)
         if consent == "implicit" and u.get("content") in cfg["sensitive_content"]:
             bad.append("%s: content %s always needs consent: required (off until the user grants it)" % (w, u["content"]))
+    # #2476 a relay use spends the same consent: an implicit one of sensitive content is as wrong as an implicit image use
+    for name, u in sorted(((decl.get("relay") or {}).get("uses") or {}).items()):
+        if not name.startswith("_") and isinstance(u, dict) and u.get("consent", "required") == "implicit" and u.get("content") in cfg["sensitive_content"]:
+            bad.append("D2 relay use %s: content %s always needs consent: required (off until the user grants it)" % (name, u["content"]))
     if sorted(decl.get("sensitive_content") or []) != sorted(cfg["sensitive_content"]):
-        bad.append("D2 the declaration's sensitive_content %r must be %r (the guard's own list): mail and git content are off by default"
+        bad.append("D2 the declaration's sensitive_content %r must be %r (the guard's own list): mail, git and image content are off by default"
                    % (decl.get("sensitive_content"), cfg["sensitive_content"]))
 
     # D3 call sites
