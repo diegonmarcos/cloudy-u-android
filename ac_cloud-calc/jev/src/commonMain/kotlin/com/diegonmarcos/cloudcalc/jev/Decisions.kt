@@ -6,12 +6,12 @@ import com.diegonmarcos.superapp.decisions.Http
 import com.diegonmarcos.superapp.decisions.Option
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.jsonObject
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.json.addJsonObject
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.put
 
 /**
  * The Jev section's side of the Decisions API. The protocol itself — the POST, its failure
@@ -19,20 +19,9 @@ import org.json.JSONObject
  * module so the image engine speaks the same client); this file only binds it to
  * build.json::jev: the endpoint and timeout come from the declaration, the questions from its
  * [JevConfig.Question]s. No URL is spelled here (test/test-calc-shell.sh C6).
- *
- * #2463 libs:decisions speaks kotlinx JSON; this app still builds org.json, so the two meet here.
  */
-fun Decisions.call(cfg: JevConfig, http: Http, token: String?, model: String, state: Any, questions: Map<String, JevConfig.Question>, clock: () -> Long = { kotlin.time.Clock.System.now().toEpochMilliseconds() }): Decision =
-    post(cfg.endpoint, cfg.timeoutMs, http, token, model, element(state), JsonObject(questions.mapValues { it.value.wire().kx() }), clock)
-
-private fun element(v: Any): JsonElement = when (v) {
-    is String -> JsonPrimitive(v)
-    else -> Json.parseToJsonElement(v.toString())
-}
-
-fun JSONObject.kx(): JsonObject = Json.parseToJsonElement(toString()).jsonObject
-
-fun JsonObject.org(): JSONObject = JSONObject(toString())
+fun Decisions.call(cfg: JevConfig, http: Http, token: String?, model: String, state: JsonElement, questions: Map<String, JevConfig.Question>, clock: () -> Long = { kotlin.time.Clock.System.now().toEpochMilliseconds() }): Decision =
+    post(cfg.endpoint, cfg.timeoutMs, http, token, model, state, JsonObject(questions.mapValues { it.value.wire() }), clock)
 
 @OptIn(ExperimentalSerializationApi::class)
 private val PRETTY = Json { prettyPrint = true; prettyPrintIndent = "  " }
@@ -46,5 +35,5 @@ fun Decisions.estimateCost(request: JsonObject, pricePerToken: Double?): Double?
     pricePerToken?.let { ((request.toString().length + 3) / 4) * it }
 
 /** A Decisions request's `questions` map serialised for history, from its options. */
-fun Decisions.optionsJson(opts: List<Option>): JSONArray =
-    JSONArray().apply { opts.forEach { put(JSONObject().put("key", it.key).put("label", it.label).put("p", it.p)) } }
+fun Decisions.optionsJson(opts: List<Option>): JsonArray =
+    buildJsonArray { opts.forEach { addJsonObject { put("key", it.key); put("label", it.label); put("p", it.p) } } }

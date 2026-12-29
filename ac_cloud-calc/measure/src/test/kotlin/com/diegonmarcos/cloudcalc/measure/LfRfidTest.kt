@@ -129,6 +129,9 @@ class LfRfidTest {
         val tags = listOf(LfParse.em("0F0368568B").copy(name = "Office, \"main\""), LfParse.hid(118, 1603).copy(name = "Gym"),
             LfParse.fdx(999, 112233).copy(name = "Cat"), LfParse.t5577(listOf("00148040", "FF8C65B0")).copy(name = "Blank"))
         assertEquals(tags, LfLibrary.fromJson(LfLibrary.toJson(tags)))
+        // #2463 the stored library, byte for byte as org.json wrote it on the phone
+        assertEquals("""[{"name":"Gym","type":"HID26","id":"118:01603","fields":{"FC":"118","CN":"1603","Raw":"${tags[1].fields.getValue("Raw")}"},"blocks":[]}]""", LfLibrary.toJson(listOf(tags[1])))
+        assertEquals(listOf(LfTag(LfType.EM4100, "0F0368568B")), LfLibrary.fromJson("""[{"type":"EM4100","id":"0F0368568B"}]"""))
         assertEquals(tags, LfLibrary.fromCsv(LfLibrary.toCsv(tags)))
         assertEquals("name,type,id,blocks\nGym,HID26,118:01603,", LfLibrary.toCsv(listOf(tags[1])))
         assertEquals("\"Office, \"\"main\"\"\",EM4100,0F0368568B,", LfLibrary.toCsv(listOf(tags[0])).lines()[1])

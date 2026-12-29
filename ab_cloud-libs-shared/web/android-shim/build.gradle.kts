@@ -2,7 +2,7 @@ import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 
 // #2216 S3 the fleet's Android compatibility layer for Kotlin/Wasm: the platform names first-party screen files use (android.content.Context,
 // SharedPreferences, Intent, Uri, Log, Base64, Toast, Bundle / Handler / Build / SystemClock, the androidx.compose.ui.res resource functions,
-// LocalContext / LocalConfiguration, BackHandler, org.json, java.util / java.net / java.io), under their ORIGINAL package names, so a file that names
+// LocalContext / LocalConfiguration, BackHandler, java.util / java.net / java.io), under their ORIGINAL package names, so a file that names
 // only those compiles unchanged for the browser. Capped by data (1_cicd/src/data/wasm-migration.json::shim_allowed): a name outside it is a device API
 // (T3) and goes behind a libs:platform seam. The generated web root compiles these sources into the app's own compilation; this project compiles them
 // alone and runs their tests in headless Chrome (`wasmJsBrowserTest`, in the foundation root ab_cloud-libs-shared/web/foundation).

@@ -12,7 +12,6 @@ on:
       - "ac_cloud-calc/*/src/commonMain/**"
       - "ac_cloud-calc/*/src/wasmJsMain/**"
       - "ab_cloud-libs-shared/libs/decisions/src/commonMain/**"
-      - "ab_cloud-libs-shared/web/android-shim/src/wasmJsMain/kotlin/org/**"
       - "1_cicd/src/cicd/calc-logic-wasm.yml"
 
 permissions:

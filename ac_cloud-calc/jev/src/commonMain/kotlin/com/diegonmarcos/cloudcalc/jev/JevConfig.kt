@@ -1,8 +1,18 @@
 package com.diegonmarcos.cloudcalc.jev
 
-import org.json.JSONArray
-import org.json.JSONException
-import org.json.JSONObject
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.add
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.json.putJsonObject
 
 /**
  * build.json::jev — THE ONE declaration of how Cloud Calc talks to OpenRouter's Decisions API:
@@ -43,12 +53,12 @@ data class JevConfig(
         val choices: Map<String, String> = emptyMap(),
         val levels: List<String> = emptyList(),
     ) {
-        fun wire(): JSONObject {
-            val o = JSONObject().put("type", type).put("instructions", instructions)
+        fun wire(): JsonObject = buildJsonObject {
+            put("type", type)
+            put("instructions", instructions)
             // A noul may carry {true, false} criteria too; a choice always carries its options.
-            if (type == SCORE) o.put("criteria", JSONArray(levels))
-            else if (type == CHOICE || choices.isNotEmpty()) o.put("criteria", JSONObject(choices))
-            return o
+            if (type == SCORE) putJsonArray("criteria") { levels.forEach { add(it) } }
+            else if (type == CHOICE || choices.isNotEmpty()) putJsonObject("criteria") { choices.forEach { (k, v) -> put(k, v) } }
         }
     }
 
@@ -98,63 +108,46 @@ data class JevConfig(
         val ON_ERROR = setOf("expression", NONE)
 
         /** The declaration, or IllegalArgumentException naming what is wrong — never half a config. */
-        fun parse(json: String): JevConfig =
-            try {
-                read(json).also { validate(it) }
-            } catch (e: JSONException) {
-                throw IllegalArgumentException(e.message ?: "malformed declaration")
-            }
+        fun parse(json: String): JevConfig = read(json).also { validate(it) }
 
         private fun read(json: String): JevConfig {
-            val o = runCatching { JSONObject(json) }.getOrElse { throw IllegalArgumentException("not a JSON object: ${it.message}") }
+            val o = runCatching { Json.parseToJsonElement(json).jsonObject }.getOrElse { throw IllegalArgumentException("not a JSON object: ${it.message}") }
             val r = o.req("route")
             val cfg = JevConfig(
                 endpoint = o.reqString("endpoint"),
                 modelsUrl = o.reqString("models_url"),
                 keyUrl = o.reqString("key_url"),
                 accountProvider = o.reqString("account_provider"),
-                timeoutMs = o.optInt("timeout_ms", 8000),
-                catalogTtlHours = o.optInt("catalog_ttl_hours", 24),
-                uses = o.req("uses").let { u -> u.keys().asSequence().filterNot { it.startsWith("_") }.associateWith { u.getString(it) } },
+                timeoutMs = o.int("timeout_ms", 8000),
+                catalogTtlHours = o.int("catalog_ttl_hours", 24),
+                uses = o.req("uses").strings(),
                 fallbackModel = o.reqString("fallback_model"),
-                useLabels = (o.optJSONObject("use_labels") ?: JSONObject()).let { u -> u.keys().asSequence().filterNot { it.startsWith("_") }.associateWith { u.getString(it) } },
+                useLabels = o.obj("use_labels")?.strings().orEmpty(),
                 route = Route(
                     instructions = r.reqString("instructions"),
                     noneCriterion = r.reqString("none_criterion"),
-                    threshold = r.getDouble("threshold"),
-                    candidates = r.optInt("candidates", 3),
-                    candidateMinP = r.optDouble("candidate_min_p", 0.05),
-                    onError = r.optString("on_error", "expression"),
-                    fallbackMode = r.optString("fallback_mode"),
-                    slotThreshold = r.optDouble("slot_threshold", 0.6),
+                    threshold = requireNotNull(r.str("threshold").toDoubleOrNull()) { "threshold is missing" },
+                    candidates = r.int("candidates", 3),
+                    candidateMinP = r.dbl("candidate_min_p", 0.05),
+                    onError = r.str("on_error", "expression"),
+                    fallbackMode = r.str("fallback_mode"),
+                    slotThreshold = r.dbl("slot_threshold", 0.6),
                     slotInstructions = r.reqString("slot_instructions"),
-                    strip = (r.optJSONArray("strip") ?: JSONArray()).let { a -> (0 until a.length()).map { a.getString(it) } },
-                    durationUnits = (r.optJSONObject("duration_units") ?: JSONObject()).let { d -> d.keys().asSequence().associateWith { d.getInt(it) } },
-                    tools = r.req("tools").let { t ->
-                        t.keys().asSequence().filterNot { it.startsWith("_") }.map { id ->
-                            val x = t.getJSONObject(id)
-                            Tool(id, x.reqString("criterion"), x.reqString("action"), x.optString("mode"), x.optString("form"))
-                        }.toList()
+                    strip = (r["strip"] as? JsonArray)?.map { it.value() }.orEmpty(),
+                    durationUnits = r.obj("duration_units")?.mapValues { (k, v) -> requireNotNull(v.text()?.toIntOrNull()) { "duration_units.$k is not a number" } }.orEmpty(),
+                    tools = r.req("tools").filterKeys { !it.startsWith("_") }.map { (id, v) ->
+                        val x = v.jsonObject
+                        Tool(id, x.reqString("criterion"), x.reqString("action"), x.str("mode"), x.str("form"))
                     },
-                    extra = questions(r.optJSONObject("questions")),
+                    extra = questions(r.obj("questions")),
                 ),
-                ask = (o.optJSONObject("ask") ?: JSONObject()).let { a ->
-                    a.keys().asSequence().filterNot { it.startsWith("_") }.associateWith { m ->
-                        val list = a.getJSONArray(m)
-                        (0 until list.length()).map { question(list.getJSONObject(it).optString("id", "q$it"), list.getJSONObject(it)) }
-                    }
-                },
-                identify = (o.optJSONObject("identify") ?: JSONObject()).let { i ->
-                    i.keys().asSequence().filterNot { it.startsWith("_") }.associateWith { k ->
-                        val x = i.getJSONObject(k)
-                        val c = x.req("classes")
-                        Identify(
-                            x.reqString("instructions"),
-                            c.keys().asSequence().filterNot { it.startsWith("_") }.associateWith { c.getString(it) },
-                            questions(x.optJSONObject("questions")),
-                        )
-                    }
-                },
+                ask = o.obj("ask")?.filterKeys { !it.startsWith("_") }?.mapValues { (_, v) ->
+                    v.jsonArray.mapIndexed { i, q -> question(q.jsonObject.str("id", "q$i"), q.jsonObject) }
+                }.orEmpty(),
+                identify = o.obj("identify")?.filterKeys { !it.startsWith("_") }?.mapValues { (_, v) ->
+                    val x = v.jsonObject
+                    Identify(x.reqString("instructions"), x.req("classes").strings(), questions(x.obj("questions")))
+                }.orEmpty(),
             )
             return cfg
         }
@@ -193,24 +186,34 @@ data class JevConfig(
 
         private fun Route.action(a: String) = tools.firstOrNull { it.action == a }
 
-        private fun questions(o: JSONObject?): List<Question> =
-            (o ?: JSONObject()).let { q -> q.keys().asSequence().filterNot { it.startsWith("_") }.map { question(it, q.getJSONObject(it)) }.toList() }
+        private fun questions(o: JsonObject?): List<Question> =
+            o?.filterKeys { !it.startsWith("_") }?.map { (id, q) -> question(id, q.jsonObject) }.orEmpty()
 
-        fun question(id: String, q: JSONObject): Question {
+        fun question(id: String, q: JsonObject): Question {
             val type = q.reqString("type")
-            val crit = q.opt("criteria")
+            val crit = q["criteria"]
             return Question(
                 id = id,
-                label = q.optString("label", id),
+                label = q.str("label", id),
                 type = type,
                 instructions = q.reqString("instructions"),
-                choices = (crit as? JSONObject)?.let { c -> c.keys().asSequence().associateWith { c.getString(it) } } ?: emptyMap(),
-                levels = (crit as? JSONArray)?.let { a -> (0 until a.length()).map { a.getString(it) } } ?: emptyList(),
+                choices = (crit as? JsonObject)?.mapValues { it.value.value() }.orEmpty(),
+                levels = (crit as? JsonArray)?.map { it.value() }.orEmpty(),
             )
         }
 
-        private fun JSONObject.req(k: String): JSONObject = optJSONObject(k) ?: throw IllegalArgumentException("$k is missing")
-        private fun JSONObject.reqString(k: String): String =
-            optString(k).takeIf { it.isNotBlank() } ?: throw IllegalArgumentException("$k is missing")
+        private fun JsonObject.req(k: String): JsonObject = obj(k) ?: throw IllegalArgumentException("$k is missing")
+        private fun JsonObject.reqString(k: String): String =
+            str(k).takeIf { it.isNotBlank() } ?: throw IllegalArgumentException("$k is missing")
+        /** The object's entries as text, `_doc` keys aside. */
+        private fun JsonObject.strings(): Map<String, String> = filterKeys { !it.startsWith("_") }.mapValues { it.value.value() }
+        private fun JsonElement.value(): String = requireNotNull(text()) { "a text was expected, got $this" }
     }
 }
+
+// #2463 the declaration's readers: a number or a boolean reads as its text, as it did under org.json.
+internal fun JsonElement?.text(): String? = (this as? JsonPrimitive)?.takeIf { it !is JsonNull }?.content
+internal fun JsonObject.obj(k: String): JsonObject? = get(k) as? JsonObject
+internal fun JsonObject.str(k: String, default: String = ""): String = get(k).text() ?: default
+internal fun JsonObject.int(k: String, default: Int): Int = get(k).text()?.toDoubleOrNull()?.toInt() ?: default
+internal fun JsonObject.dbl(k: String, default: Double): Double = get(k).text()?.toDoubleOrNull() ?: default

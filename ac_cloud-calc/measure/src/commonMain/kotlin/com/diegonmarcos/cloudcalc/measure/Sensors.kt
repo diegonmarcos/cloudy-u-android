@@ -1,8 +1,13 @@
 package com.diegonmarcos.cloudcalc.measure
 
 import com.diegonmarcos.cloudcalc.num.fmt
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlin.math.max
 
 /**
@@ -76,33 +81,33 @@ object Sensors {
 
     /** Parse and validate; a catalog that names an unknown formula, band, unit or source never reaches the screen. */
     fun parse(json: String): Catalog {
-        val o = JSONObject(json)
-        val conversions = o.getJSONArray("conversions").objects().map {
-            Conversion(it.getString("from"), it.getString("to"), it.getDouble("factor"), it.optDouble("offset", 0.0))
+        val o = Json.parseToJsonElement(json).jsonObject
+        val conversions = o.objects("conversions").map {
+            Conversion(it.req("from"), it.req("to"), it.req("factor").toDouble(), it.str("offset")?.toDoubleOrNull() ?: 0.0)
         }
-        val bands = o.getJSONObject("bands").let { b ->
-            b.keys().asSequence().associateWith { k ->
-                b.getJSONArray(k).objects().map { Band(if (it.isNull("max")) Double.MAX_VALUE else it.getDouble("max"), it.getString("label")) }
+        val bands = o.getValue("bands").jsonObject.let { b ->
+            b.keys.associateWith { k ->
+                b.objects(k).map { Band(if (it["max"] == null || it["max"] is JsonNull) Double.MAX_VALUE else it.req("max").toDouble(), it.req("label")) }
             }
         }
-        val sensors = o.getJSONArray("sensors").objects().map { s ->
+        val sensors = o.objects("sensors").map { s ->
             Decl(
-                id = s.getString("id"), label = s.getString("label"), group = s.getString("group"),
-                source = s.getString("source"), androidType = s.optInt("android_type", 0), unit = s.optString("unit"),
-                display = s.getString("display"), axes = s.optJSONArray("axes").strings(), axisUnits = s.optJSONArray("axis_units").strings(),
-                axisDecimals = (s.optJSONArray("axis_decimals") ?: JSONArray()).let { a -> (0 until a.length()).map { a.getInt(it) } },
-                decimals = s.optInt("decimals", 2), permission = s.optString("permission"), rawScale = s.optDouble("raw_scale", 1.0),
-                units = s.optJSONArray("units").strings(),
-                derived = (s.optJSONArray("derived") ?: JSONArray()).objects().map { d ->
+                id = s.req("id"), label = s.req("label"), group = s.req("group"),
+                source = s.req("source"), androidType = s.int("android_type", 0), unit = s.str("unit").orEmpty(),
+                display = s.req("display"), axes = s.strings("axes"), axisUnits = s.strings("axis_units"),
+                axisDecimals = s.strings("axis_decimals").map { it.toInt() },
+                decimals = s.int("decimals", 2), permission = s.str("permission").orEmpty(), rawScale = s.str("raw_scale")?.toDoubleOrNull() ?: 1.0,
+                units = s.strings("units"),
+                derived = (s["derived"] as? JsonArray)?.map { it.jsonObject }.orEmpty().map { d ->
                     Derived(
-                        d.getString("id"), d.getString("label"), d.getString("fn"), d.optString("unit"), d.optInt("decimals", 2),
-                        (d.optJSONArray("inputs") ?: JSONArray()).let { a -> (0 until a.length()).map { a.getInt(it) } },
-                        d.optJSONArray("needs").strings(),
-                        (d.optJSONObject("args") ?: JSONObject()).let { a -> a.keys().asSequence().associateWith { k -> a.getDouble(k) } },
-                        d.optString("band"),
+                        d.req("id"), d.req("label"), d.req("fn"), d.str("unit").orEmpty(), d.int("decimals", 2),
+                        d.strings("inputs").map { it.toInt() },
+                        d.strings("needs"),
+                        (d["args"] as? JsonObject)?.let { a -> a.keys.associateWith { k -> a.req(k).toDouble() } }.orEmpty(),
+                        d.str("band").orEmpty(),
                     )
                 },
-                doc = s.optString("_doc"),
+                doc = s.str("_doc").orEmpty(),
             )
         }
         val catalog = Catalog(sensors, conversions, bands)
@@ -150,6 +155,10 @@ object Sensors {
         return Value(n, d.band.takeIf { it.isNotEmpty() }?.let { Bands.label(c.bands[it].orEmpty(), n) })
     }
 
-    private fun JSONArray.objects(): List<JSONObject> = (0 until length()).map { getJSONObject(it) }
-    private fun JSONArray?.strings(): List<String> = if (this == null) emptyList() else (0 until length()).map { getString(it) }
+    // #2463 a missing or mistyped field is an IllegalArgumentException / NoSuchElementException, never a default.
+    private fun JsonObject.str(k: String): String? = get(k)?.takeIf { it !is JsonNull }?.jsonPrimitive?.content
+    private fun JsonObject.req(k: String): String = requireNotNull(str(k)) { "build.json::sensors: \"$k\" is missing" }
+    private fun JsonObject.int(k: String, default: Int): Int = str(k)?.toDoubleOrNull()?.toInt() ?: default
+    private fun JsonObject.objects(k: String): List<JsonObject> = getValue(k).jsonArray.map { it.jsonObject }
+    private fun JsonObject.strings(k: String): List<String> = (get(k) as? JsonArray)?.map { it.jsonPrimitive.content }.orEmpty()
 }

@@ -5,6 +5,9 @@ import com.diegonmarcos.superapp.decisions.Http
 import com.diegonmarcos.superapp.decisions.UrlHttp
 import com.diegonmarcos.superapp.decisions.Option
 import com.sun.net.httpserver.HttpServer
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
@@ -25,6 +28,10 @@ import java.util.concurrent.Executors
  * threshold boundary and every failure path (HTTP error, malformed body, bad probability, a pick
  * outside the set, timeout, no token) are exercised over the same UrlHttp the phone uses.
  */
+// #2463 the suite reads the kotlinx documents back with org.json
+private fun JSONObject.kx(): JsonObject = Json.parseToJsonElement(toString()).jsonObject
+private fun JsonObject.org(): JSONObject = JSONObject(toString())
+
 class JevTest {
     private class Mock {
         val server: HttpServer = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
@@ -230,7 +237,7 @@ class JevTest {
             .put("class", JSONObject().put("type", "choice").put("choice", "alarm").put("probabilities", JSONObject().put("alarm", 0.9).put("speech", 0.06).put("other", 0.04)))
             .put("natural", JSONObject().put("type", "noul").put("noul", 0.1))).toString())
         val measured = JSONObject().put("dominant_hz", 3150.0).put("periodic", true)
-        val d = JevRouter.identify(cfg(), UrlHttp, testKey, "typesafe/jev-1.13", "sound", measured)
+        val d = JevRouter.identify(cfg(), UrlHttp, testKey, "typesafe/jev-1.13", "sound", measured.kx())
         val sent = mock.bodies.single()
         assertEquals("typesafe/jev-1.13", sent.getString("model"))
         assertEquals(3150.0, sent.getJSONObject("state").getJSONObject("measured").getDouble("dominant_hz"), 0.0)
@@ -251,11 +258,11 @@ class JevTest {
     }
 
     @Test fun `identify fails soft - no token makes no call, an HTTP error is a reason, an unknown kind is refused`() {
-        val none = JevRouter.identify(cfg(), UrlHttp, null, "m", "sound", JSONObject())
+        val none = JevRouter.identify(cfg(), UrlHttp, null, "m", "sound", JSONObject().kx())
         assertFalse(none.ok)
         assertTrue(mock.bodies.isEmpty())
         mock.reply(503, """{"error":{"message":"overloaded"}}""")
-        val err = JevRouter.identify(cfg(), UrlHttp, testKey, "m", "sound", JSONObject())
+        val err = JevRouter.identify(cfg(), UrlHttp, testKey, "m", "sound", JSONObject().kx())
         assertFalse(err.ok)
         assertEquals("HTTP 503: overloaded", err.error)
         assertTrue(err.options(JevConfig.IDENTIFY_CLASS).isEmpty())
@@ -264,8 +271,8 @@ class JevTest {
 
     @Test fun `identify with an image sends the measurements as text and the image as content parts`() {
         val m = JSONObject().put("note", "A4")
-        assertEquals("""{"measured":{"note":"A4"}}""", JevRouter.identifyState(m, null).toString())
-        val parts = JevRouter.identifyState(m, "data:image/png;base64,AAAA") as JSONArray
+        assertEquals("""{"measured":{"note":"A4"}}""", JevRouter.identifyState(m.kx(), null).toString())
+        val parts = JSONArray(JevRouter.identifyState(m.kx(), "data:image/png;base64,AAAA").toString())
         assertEquals("text", parts.getJSONObject(0).getString("type"))
         assertEquals("""measured: {"note":"A4"}""", parts.getJSONObject(0).getString("text"))
         assertEquals("image_url", parts.getJSONObject(1).getString("type"))
@@ -284,15 +291,15 @@ class JevTest {
     @Test fun `question wire shapes are what the Decisions API takes`() {
         val noul = JevConfig.Question("a", "A", "noul", "Is it?")
         // Compared field by field: the JVM's org.json orders keys by hash, not insertion.
-        assertEquals(setOf("type", "instructions"), noul.wire().keySet())
-        assertEquals("noul", noul.wire().getString("type"))
-        assertEquals("Is it?", noul.wire().getString("instructions"))
+        assertEquals(setOf("type", "instructions"), noul.wire().org().keySet())
+        assertEquals("noul", noul.wire().org().getString("type"))
+        assertEquals("Is it?", noul.wire().org().getString("instructions"))
         val noulCrit = JevConfig.Question("a", "A", "noul", "Is it?", mapOf("true" to "y"))
-        assertEquals("y", noulCrit.wire().getJSONObject("criteria").getString("true"))
+        assertEquals("y", noulCrit.wire().org().getJSONObject("criteria").getString("true"))
         val choice = JevConfig.Question("b", "B", "choice", "Which?", mapOf("x" to "X", "y" to "Y"))
-        assertEquals("X", choice.wire().getJSONObject("criteria").getString("x"))
+        assertEquals("X", choice.wire().org().getJSONObject("criteria").getString("x"))
         val score = JevConfig.Question("c", "C", "score", "How?", levels = listOf("lo", "hi"))
-        assertEquals(JSONArray(listOf("lo", "hi")).toString(), score.wire().getJSONArray("criteria").toString())
+        assertEquals(JSONArray(listOf("lo", "hi")).toString(), score.wire().org().getJSONArray("criteria").toString())
     }
 
     // ── routing against the mock server ─────────────────────────────────────────────────────
@@ -429,8 +436,9 @@ class JevTest {
 
     @Test fun `the outcome serialises without the token`() {
         mock.reply(200, routeAnswer("units", mapOf("units" to 0.9)))
-        val j = route("convert 3 ft to cm", token = secretKey).toJson()
+        val j = route("convert 3 ft to cm", token = secretKey).toJson().org()
         assertFalse(j.toString().contains("SECRET"))
+        assertEquals(setOf("request", "kind", "tool", "options", "candidates", "extras", "reason", "decision"), j.keySet())
         assertEquals("routed", j.getString("kind"))
         assertEquals("units", j.getString("tool"))
         assertEquals("units", j.getJSONArray("options").getJSONObject(0).getString("key"))
@@ -444,12 +452,12 @@ class JevTest {
         // #2463 the shown body is the request itself, and the history record keeps every option field
         val d = route("x").decision
         assertEquals(d.request, JSONObject(d.shownRequest("https://e").substringAfter("\n\n")).kx())
-        val rec = Decisions.optionsJson(listOf(Option("a", "A", 0.5)))
+        val rec = JSONArray(Decisions.optionsJson(listOf(Option("a", "A", 0.5))).toString())
         assertEquals(1, rec.length())
         assertEquals("a", rec.getJSONObject(0).getString("key"))
         assertEquals("A", rec.getJSONObject(0).getString("label"))
         assertEquals(0.5, rec.getJSONObject(0).getDouble("p"), 0.0)
-        assertEquals(0, Decisions.optionsJson(emptyList()).length())
+        assertEquals(0, Decisions.optionsJson(emptyList()).size)
     }
 
     // ── reading the request ─────────────────────────────────────────────────────────────────
@@ -546,7 +554,7 @@ class JevTest {
 
     @Test fun `an image rides as content parts`() {
         assertEquals("""{"request":"hi"}""", JevRouter.state("hi").toString())
-        val parts = JevRouter.state("hi", "data:image/png;base64,AAAA") as JSONArray
+        val parts = JSONArray(JevRouter.state("hi", "data:image/png;base64,AAAA").toString())
         assertEquals("hi", parts.getJSONObject(0).getString("text"))
         assertEquals("data:image/png;base64,AAAA", parts.getJSONObject(1).getJSONObject("image_url").getString("url"))
     }
@@ -575,7 +583,7 @@ class JevTest {
         assertFalse(sent.getJSONObject("state").has("context"))
         assertEquals("score", sent.getJSONObject("questions").getJSONObject("plausible").getString("type"))
         assertEquals(listOf("yes" to 0.8, "maybe" to 0.15, "no" to 0.05), d.options("plausible").map { it.label to it.p })
-        assertEquals("ctx", JevRouter.resultState("m", "c", "r", "ctx").getString("context"))
+        assertEquals("ctx", JevRouter.resultState("m", "c", "r", "ctx").org().getString("context"))
     }
 
     // ── answers, cost, masking ──────────────────────────────────────────────────────────────

@@ -27,9 +27,8 @@ dependencies {
     implementation 'com.ionspin.kotlin:bignum:0.3.10'
     // Notes (frequency to note) and Air (speed of sound) are :sound's.
     implementation project(':sound')
-    // #1423 Android's own org.json at runtime (the World Clock catalogue); the real library for the JVM suite and PIT.
-    compileOnly 'org.json:json:20240303'
-    testImplementation 'org.json:json:20240303'
+    implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3' // #2463 the JSON commonMain reads and writes on both targets
+    testImplementation 'org.json:json:20240303' // the suite reads the written documents back with it
     testImplementation 'junit:junit:4.13.2'
 }
 

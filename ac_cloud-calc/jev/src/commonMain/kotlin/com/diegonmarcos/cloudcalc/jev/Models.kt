@@ -1,7 +1,10 @@
 package com.diegonmarcos.cloudcalc.jev
 
 import com.diegonmarcos.cloudcalc.num.fmt
-import org.json.JSONObject
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
 
 /**
  * OpenRouter's live catalogue of DECISION models (build.json::jev.models_url, i.e.
@@ -25,23 +28,23 @@ object Models {
 
     /** The catalogue body, decision models only; a body that is not the catalogue is no models. */
     fun parse(json: String?): List<Info> = runCatching {
-        val data = JSONObject(json ?: return emptyList()).getJSONArray("data")
-        (0 until data.length()).map { data.getJSONObject(it) }.filter { m ->
-            val outs = m.optJSONObject("architecture")?.optJSONArray("output_modalities")
-            outs != null && (0 until outs.length()).any { outs.getString(it) == "decisions" }
+        val data = Json.parseToJsonElement(json ?: return emptyList()).jsonObject.getValue("data").jsonArray
+        data.map { it.jsonObject }.filter { m ->
+            val outs = m.obj("architecture")?.get("output_modalities") as? JsonArray
+            outs != null && outs.any { it.text() == "decisions" }
         }.map { m ->
-            val slug = m.getString("id")
-            val pricing = m.optJSONObject("pricing")
-            val prompt = pricing?.optString("prompt")?.toDoubleOrNull()?.takeIf { it >= 0 }
-            val completion = pricing?.optString("completion")?.toDoubleOrNull()
-            val ins = m.optJSONObject("architecture")?.optJSONArray("input_modalities")
+            val slug = requireNotNull(m["id"].text())
+            val pricing = m.obj("pricing")
+            val prompt = pricing?.str("prompt")?.toDoubleOrNull()?.takeIf { it >= 0 }
+            val completion = pricing?.str("completion")?.toDoubleOrNull()
+            val ins = m.obj("architecture")?.get("input_modalities") as? JsonArray
             Info(
                 slug = slug,
-                name = m.optString("name", slug),
+                name = m.str("name", slug),
                 provider = slug.trimStart('~').substringBefore('/'),
                 promptPrice = prompt,
-                context = m.optInt("context_length", 0),
-                inputs = if (ins == null) emptyList() else (0 until ins.length()).map { ins.getString(it) },
+                context = m.int("context_length", 0),
+                inputs = ins?.map { requireNotNull(it.text()) }.orEmpty(),
                 free = slug.endsWith(":free") || (prompt == 0.0 && (completion ?: 0.0) == 0.0),
             )
         }

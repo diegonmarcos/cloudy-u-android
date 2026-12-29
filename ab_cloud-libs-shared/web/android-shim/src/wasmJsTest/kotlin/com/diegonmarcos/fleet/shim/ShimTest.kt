@@ -3,64 +3,17 @@ package com.diegonmarcos.fleet.shim
 import android.content.Context
 import android.net.Uri
 import android.util.Base64
-import org.json.JSONArray
-import org.json.JSONException
-import org.json.JSONObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * #2216 S3 the android-shim against what Android itself answers. Every expected value is the answer of the Android API for the same call (libcore org.json,
- * android.net.Uri, android.util.Base64), so a screen file that moves to commonMain behaves the same on both targets.
+ * #2216 S3 the android-shim against what Android itself answers. Every expected value is the answer of the Android API for the same call (android.net.Uri,
+ * android.util.Base64), so a screen file that moves to commonMain behaves the same on both targets.
  */
 class ShimTest {
-    @Test fun jsonParsesAndCoercesLikeAndroid() {
-        val o = JSONObject("""{"a":1,"b":"12","c":1.9,"d":null,"e":[1,"x",{"f":true}],"g":"true","h":2.0}""")
-        assertEquals(1, o.getInt("a"))
-        assertEquals(12, o.optInt("b"))
-        assertEquals(1, o.getInt("c"))
-        assertEquals("null", o.optString("d"))
-        assertTrue(o.isNull("d"))
-        assertTrue(o.has("d"))
-        assertEquals("", o.optString("missing"))
-        assertEquals("fb", o.optString("missing", "fb"))
-        assertEquals(0, o.optInt("missing"))
-        assertTrue(o.optDouble("missing").isNaN())
-        assertTrue(o.getBoolean("g"))
-        assertTrue(o.getJSONArray("e").getJSONObject(2).getBoolean("f"))
-        assertEquals("x", o.getJSONArray("e").getString(1))
-        assertNull(o.optJSONObject("a"))
-        assertEquals(listOf("a", "b", "c", "d", "e", "g", "h"), o.keys().asSequence().toList())
-        assertFailsWith<JSONException> { o.getString("missing") }
-        assertFailsWith<JSONException> { o.getInt("e") }
-        assertFailsWith<JSONException> { JSONObject("[1]") }
-        assertFailsWith<JSONException> { JSONObject("{\"a\":") }
-    }
-
-    @Test fun jsonPrintsLikeAndroid() {
-        val o = JSONObject().put("url", "https://x/y").put("n", 2.0).put("d", 2.5).put("i", 3).put("s", "q\"\n").put("arr", JSONArray().put(1).put(JSONObject.NULL))
-        assertEquals("""{"url":"https:\/\/x\/y","n":2,"d":2.5,"i":3,"s":"q\"\n","arr":[1,null]}""", o.toString())
-        assertEquals("{\n  \"a\": [\n    1\n  ]\n}", JSONObject().put("a", JSONArray().put(1)).toString(2))
-        assertEquals("{}", JSONObject().toString())
-        assertEquals("[]", JSONArray().toString())
-        o.put("url", null)
-        assertFalse(o.has("url"))
-        assertFailsWith<JSONException> { JSONObject().put("x", Double.NaN) }
-    }
-
-    @Test fun jsonTokenerLeniencyLikeAndroid() {
-        assertEquals(2, JSONArray("[1,2,]").length() - 1)
-        assertEquals("v", JSONObject("{'k': 'v'}").getString("k"))
-        assertEquals("v", JSONObject("{k: v}").getString("k"))
-        assertEquals(255, JSONObject("{\"h\": 0xFF}").getInt("h"))
-        assertEquals(5000000000L, JSONObject("{\"l\": 5000000000}").getLong("l"))
-        assertFailsWith<JSONException> { JSONObject("{\"a\":1,}") }
-    }
-
     @Test fun uriLikeAndroid() {
         val u = Uri.parse("https://user@host.example:8443/a%20b/c?q=1+2&x=%C3%A9#frag")
         assertEquals("https", u.scheme)

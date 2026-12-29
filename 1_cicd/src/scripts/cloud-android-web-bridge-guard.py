@@ -13,7 +13,7 @@ USAGE  cloud-android-web-bridge-guard.py [ROOT]      EXIT 0 gone - 1 back
 import json, os, sys
 
 SKIP = {".git", "build", "dist", "node_modules", ".gradle", "z_archive"}
-# B3: what is left of the shim, only until the ai libs and the four logic-wasm jobs no longer compile over it (the KMP libs work retires it,
+# B3: what is left of the shim, only until the ai libs and the logic-wasm jobs no longer compile over it (the KMP libs work retires it,
 # file by file). The list only shrinks: a file outside it, or a directory named android-shim anywhere else, is the bridge coming back.
 SHIM = "ab_cloud-libs-shared/web/android-shim/"
 SHIM_KEPT = {
@@ -35,7 +35,6 @@ SHIM_KEPT = {
     "src/wasmJsMain/kotlin/java/io/IOException.kt",
     "src/wasmJsMain/kotlin/java/net/UrlCodec.kt",
     "src/wasmJsMain/kotlin/java/util/JavaUtil.kt",
-    "src/wasmJsMain/kotlin/org/json/Json.kt",
     "src/wasmJsTest/kotlin/com/diegonmarcos/fleet/shim/ShimTest.kt",
 }
 

@@ -1,6 +1,10 @@
 package com.diegonmarcos.cloudcalc.tools
 
-import org.json.JSONObject
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.asin
@@ -25,19 +29,20 @@ object WorldClockData {
     )
 
     fun parse(text: String): Catalogue {
-        val o = JSONObject(text)
-        val cs = o.getJSONArray("countries")
-        val ci = o.getJSONArray("cities")
-        fun strings(k: String) = o.getJSONArray(k).let { a -> (0 until a.length()).map { a.getString(it) } }
+        val o = Json.parseToJsonElement(text).jsonObject
+        fun objects(k: String) = o.getValue(k).jsonArray.map { it.jsonObject }
+        fun strings(k: String) = o.getValue(k).jsonArray.map { it.jsonPrimitive.content }
         return Catalogue(
-            countries = (0 until cs.length()).associate { cs.getJSONObject(it).let { c -> c.getString("code") to c.getString("name") } },
-            noCapital = strings("no_capital").toSet(), big = strings("big_countries"), minBig = o.getInt("min_big_cities"),
-            cities = (0 until ci.length()).map { ci.getJSONObject(it).let { c ->
-                City(c.getString("name"), c.getString("country"), c.getString("zone"), c.getDouble("lat"), c.getDouble("lon"), c.optBoolean("capital"))
-            } },
+            countries = objects("countries").associate { it.text("code") to it.text("name") },
+            noCapital = strings("no_capital").toSet(), big = strings("big_countries"), minBig = o.text("min_big_cities").toInt(),
+            cities = objects("cities").map { c ->
+                City(c.text("name"), c.text("country"), c.text("zone"), c.text("lat").toDouble(), c.text("lon").toDouble(), c["capital"]?.jsonPrimitive?.content.toBoolean())
+            },
             zones = strings("zones"),
         )
     }
+
+    private fun JsonObject.text(k: String): String = getValue(k).jsonPrimitive.content
 
     /**
      * Every rule the catalogue must keep, as readable failures (empty = whole): each country of [iso] not declared
@@ -98,8 +103,9 @@ object WorldClockData {
 
     /** Natural Earth land (the runtime dataset worldmap/land): each polygon a flat lon,lat array. */
     fun parseLand(text: String): List<DoubleArray> {
-        val a = JSONObject(text).getJSONArray("polygons")
-        return (0 until a.length()).map { i -> a.getJSONArray(i).let { p -> DoubleArray(p.length()) { p.getDouble(it) } } }
+        return Json.parseToJsonElement(text).jsonObject.getValue("polygons").jsonArray.map { p ->
+            p.jsonArray.let { a -> DoubleArray(a.size) { a[it].jsonPrimitive.content.toDouble() } }
+        }
     }
 
     // ── time-zone bands ─────────────────────────────────────────────────────────────────────
