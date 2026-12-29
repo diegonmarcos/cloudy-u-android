@@ -12,6 +12,7 @@
     <string name="stat_runs">%1$d ejecuciones</string>
     <string name="stat_success_rate">%1$d%% en verde</string>
     <string name="stat_failures">%1$d fallidas</string>
+    <string name="stat_superseded">%1$d superadas</string>
     <string name="stat_last_green">último verde %1$s</string>
     <string name="stat_no_green">ninguna ejecución en verde en esta ventana</string>
 
