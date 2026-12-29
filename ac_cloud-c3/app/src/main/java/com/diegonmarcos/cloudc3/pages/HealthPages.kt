@@ -482,7 +482,7 @@ class HealthPageFragment : KitComposeFragment() {
                 PathsScreen(vms, netPaths, phone, Declarations.meshPeers.peers.filter { it.cls == "device" }.map { it.id }, header)
             }
             "layers" -> LayersScreen(
-                HealthHeadroom.layers(body(HealthBoard.WIREGUARD)?.let { NetLive.parseWireguard(it) }, netHosts, netPaths, body(HealthHeadroom.TLS), body(HealthBoard.SVC_UPTIME)), HealthStore.problemsOnly, header)
+                HealthHeadroom.layers(body(HealthBoard.WIREGUARD)?.let { NetLive.parseWireguard(it) }, netHosts, netPaths, body(HealthHeadroom.TLS), body(HealthBoard.SVC_UPTIME), body(HealthHeadroom.EDGE)), HealthStore.problemsOnly, header)
             else -> {
                 val targets = remember { com.diegonmarcos.cloudc3.cloud.Services.publicServices().map { it.publicUrl.substringBefore('/') }.filter { it.isNotBlank() }.distinct() }
                 val target = HealthStore.target
