@@ -7,29 +7,28 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.diegonmarcos.cloudtoolssmallllms.R
+import com.diegonmarcos.fleet.platform.fleetColor
 
 /** Dark by default (#336), from res/values/colors.xml: no Kotlin file names a colour literal. */
 @Composable
 fun ToolsTheme(content: @Composable () -> Unit) {
     val scheme = darkColorScheme(
-        primary = colorResource(R.color.tools_accent),
-        onPrimary = colorResource(R.color.tools_on_accent),
-        secondary = colorResource(R.color.tools_ok),
-        background = colorResource(R.color.tools_background),
-        onBackground = colorResource(R.color.tools_text),
-        surface = colorResource(R.color.tools_surface),
-        onSurface = colorResource(R.color.tools_text),
-        surfaceVariant = colorResource(R.color.tools_surface_raised),
-        onSurfaceVariant = colorResource(R.color.tools_text_secondary),
-        primaryContainer = colorResource(R.color.tools_user_bubble),
-        outline = colorResource(R.color.tools_outline),
-        error = colorResource(R.color.tools_error),
+        primary = fleetColor("tools_accent"),
+        onPrimary = fleetColor("tools_on_accent"),
+        secondary = fleetColor("tools_ok"),
+        background = fleetColor("tools_background"),
+        onBackground = fleetColor("tools_text"),
+        surface = fleetColor("tools_surface"),
+        onSurface = fleetColor("tools_text"),
+        surfaceVariant = fleetColor("tools_surface_raised"),
+        onSurfaceVariant = fleetColor("tools_text_secondary"),
+        primaryContainer = fleetColor("tools_user_bubble"),
+        outline = fleetColor("tools_outline"),
+        error = fleetColor("tools_error"),
     )
     // Dense, like the fleet's kit: MaterialTheme's default bodyLarge forces a fixed 24.sp line + 0.5.sp tracking on
     // every Text and Material controls get a 48dp floor; the stock scale keeps its sizes and weights only.

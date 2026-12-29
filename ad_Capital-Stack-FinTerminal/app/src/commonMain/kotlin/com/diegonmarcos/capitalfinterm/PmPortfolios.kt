@@ -2,7 +2,7 @@ package com.diegonmarcos.capitalfinterm
 
 import com.diegonmarcos.fleet.platform.fleetFormat
 import kotlin.math.round
-import org.json.JSONObject
+import kotlinx.serialization.json.JsonArray
 
 /** One allocation of a portfolio: its name, its weight in percent and the price-history proxy symbol (null = no free history). */
 data class PmLeg(val name: String, val weight: Double, val symbol: String?, val detail: String = "")
@@ -24,47 +24,45 @@ data class PmPortfoliosDecl(val weightUnit: String, val columns: List<String>, v
 
 /** #1539 the portfolios of the PM Portfolios and Performance pages, read from data/pm.json (vol, profiles, portfolios, performance): Kotlin names no portfolio, company, proxy or column. */
 object PmPortfolios {
-    private fun strs(a: org.json.JSONArray?): List<String> = if (a == null) emptyList() else (0 until a.length()).map { a.optString(it) }
+    private fun strs(a: JsonArray?): List<String> = a?.strings.orEmpty()
 
     fun perf(json: String): PmPerfDecl {
-        val p = JSONObject(json).getJSONObject("performance")
-        val w = p.getJSONArray("windows"); val h = p.getJSONObject("history"); val ui = p.getJSONObject("ui")
+        val p = Js.obj(json).getObj("performance")
+        val w = p.getArr("windows"); val h = p.getObj("history"); val ui = p.getObj("ui")
         return PmPerfDecl(
-            p.getDouble("heat_pct"), (0 until w.length()).map { w.getJSONObject(it) }.map { PmWindow(it.getString("id"), it.getString("label"), it.optInt("days"), it.optInt("years"), it.optBoolean("cagr")) },
-            strs(p.getJSONArray("columns")), strs(p.getJSONArray("label_fracs")).map { it.toFloat() }, p.getString("rebalance"), h.getString("url"), h.getString("user_agent"), h.getString("source"), h.getLong("ttl_s"),
-            ui.keys().asSequence().associateWith { ui.getString(it) } + ("rebalance_rule" to p.getJSONObject("rebalance_rules").getString(p.getString("rebalance"))),
+            p.getDouble("heat_pct"), w.objects.map { PmWindow(it.getString("id"), it.getString("label"), it.optInt("days", 0), it.optInt("years", 0), it.optBoolean("cagr", false)) },
+            strs(p.getArr("columns")), strs(p.getArr("label_fracs")).map { it.toFloat() }, p.getString("rebalance"), h.getString("url"), h.getString("user_agent"), h.getString("source"), h.getDouble("ttl_s").toLong(),
+            ui.keys.associateWith { ui.getString(it) } + ("rebalance_rule" to p.getObj("rebalance_rules").getString(p.getString("rebalance"))),
         )
     }
 
     /** The portfolios of both tables: the DM vs EM rows (legs from their allocation cells, named by their dashboard) and the US cyclical profiles (equal weights). */
     fun parse(json: String, nameOf: (String) -> String): PmPortfoliosDecl {
-        val root = JSONObject(json)
-        val d = root.getJSONObject("portfolios"); val perf = root.getJSONObject("performance")
-        val proxies = perf.getJSONObject("proxies"); val none = perf.getJSONObject("no_history")
+        val root = Js.obj(json)
+        val d = root.getObj("portfolios"); val perf = root.getObj("performance")
+        val proxies = perf.getObj("proxies"); val none = perf.getObj("no_history")
         val out = ArrayList<PmPortfolio>(); val tables = ArrayList<PmTableDecl>()
-        val ts = d.getJSONArray("tables")
-        for (i in 0 until ts.length()) {
-            val t = ts.getJSONObject(i); val src = root.getJSONObject(t.getString("table"))
+        for (t in d.getArr("tables").objects) {
+            val src = root.getObj(t.getString("table"))
             tables += PmTableDecl(t.getString("id"), t.getString("title"))
-            if (t.has("weighting")) {   // equal-weight profiles: one portfolio per tab, its rows the companies (ticker, company, sector)
-                val tabs = src.getJSONArray("tabs")
-                for (k in 0 until tabs.length()) {
-                    val tab = tabs.getJSONObject(k); val rows = tab.getJSONArray("rows"); val n = rows.length()
-                    out += PmPortfolio(tab.getString("id"), t.getString("id"), tab.getString("label"), (0 until n).map { rows.getJSONArray(it) }.map { PmLeg(it.getString(0), 100.0 / n, it.getString(0), it.optString(1)) }, null, null, t.optString("vol_basis") == "history")
+            if ("weighting" in t) {   // equal-weight profiles: one portfolio per tab, its rows the companies (ticker, company, sector)
+                for (tab in src.getArr("tabs").objects) {
+                    val rows = tab.getArr("rows"); val n = rows.size
+                    out += PmPortfolio(tab.getString("id"), t.getString("id"), tab.getString("label"), rows.map { strs(it as JsonArray) }.map { PmLeg(it[0], 100.0 / n, it[0], it.getOrElse(1) { "" }) }, null, null, t.optString("vol_basis") == "history")
                 }
             } else {
-                val rows = src.getJSONArray("rows"); val legs = t.getJSONArray("legs"); val noLegs = strs(t.optJSONArray("no_legs"))
-                for (r in 0 until rows.length()) {
-                    val row = rows.getJSONObject(r); val id = row.getString("dashboard"); val cells = row.getJSONArray("cells")
-                    val ls = if (id in noLegs) emptyList() else (0 until legs.length()).map { legs.getJSONObject(it) }.mapNotNull { l ->
-                        val w = cells.optString(l.getInt("cell")).toDoubleOrNull() ?: return@mapNotNull null
+                val legs = t.getArr("legs").objects; val noLegs = strs(t.optArr("no_legs"))
+                for (row in src.getArr("rows").objects) {
+                    val id = row.getString("dashboard"); val cells = strs(row.getArr("cells"))
+                    val ls = if (id in noLegs) emptyList() else legs.mapNotNull { l ->
+                        val w = cells.getOrNull(l.getInt("cell"))?.toDoubleOrNull() ?: return@mapNotNull null
                         if (w > 0.0) PmLeg(l.getString("name"), w, proxies.optString(l.getString("name")).ifEmpty { null }) else null
                     }
-                    out += PmPortfolio(id, t.getString("id"), nameOf(id), ls, cells.optString(t.getInt("vol_cell")).ifEmpty { null }, if (none.has(id)) none.getString(id) else null, false)
+                    out += PmPortfolio(id, t.getString("id"), nameOf(id), ls, cells.getOrNull(t.getInt("vol_cell"))?.ifEmpty { null }, if (id in none) none.getString(id) else null, false)
                 }
             }
         }
-        return PmPortfoliosDecl(d.getString("weight_unit"), strs(d.getJSONArray("columns")), strs(d.getJSONArray("label_fracs")).map { it.toFloat() }, d.getInt("top"), d.getString("see_all"), d.getString("all_title"), d.getString("note"), tables, out)
+        return PmPortfoliosDecl(d.getString("weight_unit"), strs(d.getArr("columns")), strs(d.getArr("label_fracs")).map { it.toFloat() }, d.getInt("top"), d.getString("see_all"), d.getString("all_title"), d.getString("note"), tables, out)
     }
 
     /** The [n] largest allocations (weight > 0), the declared order breaking ties. */

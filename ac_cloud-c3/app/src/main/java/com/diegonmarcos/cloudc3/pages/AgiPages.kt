@@ -207,6 +207,7 @@ class AgiFragment : PagedFragment() {
     override fun pageFragment(pageId: String): androidx.fragment.app.Fragment? = when (pageId) {
         "agi_ml_router", "agi_claude", "agi_gemini", "agi_lite", "agi_tiny", "agi_app_router", "agi_plugins", "agi_ctx_agents", "agi_skills", "agi_rules", "agi_mcps", "agi_hooks" -> AgiPageFragment.newInstance(pageId)
         // #2328 the Agents row: the board Stores > Agents draws, on the same data
+        "agi_memory" -> StoresBoardFragment.newInstance("memory")   // #2219
         "agi_agents_active" -> StoresBoardFragment.newInstance("agents_active")
         "agi_agents_idle" -> StoresBoardFragment.newInstance("agents_idle")
         "agi_agents_history" -> StoresBoardFragment.newInstance("agents_history")

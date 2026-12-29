@@ -42,10 +42,10 @@ internal fun aiToast(@Suppress("UNUSED_PARAMETER") ctx: AiCtx, @Suppress("UNUSED
 
 private val memoryStores = HashMap<String, MemoryKvStore>()
 private fun prefs(file: String): KvStore = if (FleetPlatform.isInstalled) FleetPlatform.current.kv(file) else memoryStores.getOrPut(file) { MemoryKvStore() }
-internal fun aiPrefBoolean(@Suppress("UNUSED_PARAMETER") ctx: AiCtx, file: String, key: String, default: Boolean): Boolean = prefs(file).getBoolean(key, default)
-internal fun aiPutPrefBoolean(@Suppress("UNUSED_PARAMETER") ctx: AiCtx, file: String, key: String, value: Boolean) = prefs(file).putBoolean(key, value)
-internal fun aiPrefString(@Suppress("UNUSED_PARAMETER") ctx: AiCtx, file: String, key: String): String = prefs(file).getString(key).orEmpty()
-internal fun aiPutPrefString(@Suppress("UNUSED_PARAMETER") ctx: AiCtx, file: String, key: String, value: String) = prefs(file).putString(key, value)
+internal fun aiBarBoolean(@Suppress("UNUSED_PARAMETER") ctx: AiCtx, key: String, default: Boolean): Boolean = prefs(BAR_PREFS).getBoolean(key, default)
+internal fun aiPutBarBoolean(@Suppress("UNUSED_PARAMETER") ctx: AiCtx, key: String, value: Boolean) = prefs(BAR_PREFS).putBoolean(key, value)
+internal fun aiGroupsString(@Suppress("UNUSED_PARAMETER") ctx: AiCtx, key: String): String = prefs(GROUPS_PREFS).getString(key).orEmpty()
+internal fun aiPutGroupsString(@Suppress("UNUSED_PARAMETER") ctx: AiCtx, key: String, value: String) = prefs(GROUPS_PREFS).putString(key, value)
 
 private fun jsUuid(): String = js("crypto.randomUUID()")
 internal fun aiUuid(): String = jsUuid()

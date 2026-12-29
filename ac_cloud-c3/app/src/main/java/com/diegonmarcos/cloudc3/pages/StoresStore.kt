@@ -116,9 +116,35 @@ object StoresStore {
         key.startsWith("gh:") -> StoresNet.githubText(key.removePrefix("gh:"), force).let { (b, why) -> b to why.ifBlank { null } }
         key.startsWith("ghcr:") -> StoresBoard.encodeTags(StoresNet.ghcrTags(key.removePrefix("ghcr:"))) to null
         key.startsWith("src:") -> C3Http.get(key.removePrefix("src:"), null, null).let { r -> if (r.code in 200..299) r.body to null else null to StoresNet.whyFailed(r) }
+        key.startsWith("am:") -> fetchMemory(ctx, key.removePrefix("am:"))
         key == StoresBoard.DAGU -> fetchDagu(ctx)
         key == StoresBoard.PHONES -> fetchPhones(ctx)
         else -> null to "unknown source $key"
+    }
+
+    /** #2219 am-api, GET only: mesh without a credential, then the public route with the fleet bearer. Entries are sanitised before anything keeps them. */
+    private suspend fun fetchMemory(ctx: Context, path: String): Pair<String?, String?> = withContext(Dispatchers.IO) {
+        if (path !in StoresMemory.PATHS) return@withContext null to "not a read path: $path"
+        val api = Declarations.fleetEndpoints.services.firstOrNull { it.id == StoresMemory.SERVICE } ?: return@withContext null to "am-api is not declared"
+        val bearer = com.diegonmarcos.cloudc3.cloud.C3Bearer.token(ctx)
+        val tried = mutableListOf<String>()
+        for ((base, token) in StoresMemory.legs(api.meshUrl, api.publicUrl, bearer)) {
+            val got = runCatching {
+                val c = java.net.URL(base + path).openConnection() as java.net.HttpURLConnection
+                c.connectTimeout = 10_000
+                c.readTimeout = 30_000
+                c.instanceFollowRedirects = false
+                c.setRequestProperty(StoresMemory.CLIENT_HEADER, StoresMemory.CLIENT)
+                c.setRequestProperty("Accept", "application/json")
+                if (token != null) c.setRequestProperty("Authorization", "Bearer $token")
+                val code = c.responseCode
+                (if (code in 200..299) c.inputStream.bufferedReader().use { it.readText() } else null) to code
+            }.getOrNull()
+            val body = got?.first?.let { if (path == "/entries") StoresMemory.sanitize(it) else it }
+            if (body != null) return@withContext body to null
+            tried += "${if (token == null) "mesh" else "public"}: ${got?.let { "HTTP ${it.second}" } ?: "unreachable"}"
+        }
+        null to tried.joinToString("; ").ifBlank { "no route to am-api" }
     }
 
     /** The phones that report, then each one's Cloud Store state, as one JSON object (host to the raw state text). */
