@@ -27,11 +27,11 @@ Every input is 1_cicd/src/data/wasm-migration.json (forbidden patterns, baseline
 
 #2216 step 6: an APP whose web build compiles part of its own sources (wasm-migration.json::baseline.apps) is held the same way over
 <app>/app/src/commonMain: W1 with no allowance (no shim, no R, no BuildConfig; #2361 the package of the app's own namespace and libs:platform
-pass), W2 its own only-goes-up line count, W3 a web root it declares compiles the directory, W4 app/build.gradle adds it to the APK's sources, W5 the web build names no file of app/src/main. It succeeds the hand-kept list of data/web_shared.json.
+pass), W2 its own only-goes-up line count, W3 a web root it declares compiles the directory, W4 app/build.gradle adds it to the APK's sources (or applies fleet.kmp.app, #2463), W5 the web build names no file of app/src/main. It succeeds the hand-kept list of data/web_shared.json.
 
 #2350: an app's plain-JVM MODULE that holds shared logic (wasm-migration.json::baseline.modules, "<app>/<module>") is held the same way over its
 src/commonMain: W1 (the forbidden patterns, java.* and Math. too; only a shim_allowed import passes), W2 its own only-goes-up line count, W3 the
-app's build.json::modules declares it , W4 its build.gradle adds the directory.
+app's build.json::modules declares it , W4 its build.gradle adds the directory (or applies fleet.kmp.lib, #2463; build-logic itself is then held too).
 
 USAGE  cloud-android-wasm-purity-guard.py [ROOT]      (default: the repository root)
 EXIT   0 pure and ratcheted - 1 failure(s)
@@ -51,6 +51,20 @@ KMP_LINE = re.compile(r"""^apply plugin: ['"]org\.jetbrains\.kotlin\.multiplatfo
 KTS_LINE = re.compile(r"""^\s*sourceSets\["main"\]\.kotlin\.directories\.add\("src/commonMain/kotlin"\)""", re.M)
 KTS_SRCDIR_LINE = re.compile(r"""^\s*sourceSets(?:\.main\s*\{\s*kotlin|\.getByName\("main"\)\.kotlin)\.srcDir\("src/commonMain/kotlin"\)""", re.M)
 COMMENT = re.compile(r"//[^\n]*|/\*.*?\*/", re.S)
+# #2463 a module on a fleet convention plugin has commonMain as its own source set; only as good as the plugin, so build-logic is verified too (below)
+BUILD_LOGIC = "ab_cloud-libs-shared/build-logic"
+BUILD_LOGIC_HOLDS = (
+    ("build.gradle", r"""\bid\s*=\s*['"]fleet\.kmp\.app['"]\s*;\s*implementationClass\s*=\s*['"]fleet\.KmpAppPlugin['"]""", "no longer maps fleet.kmp.app to fleet.KmpAppPlugin"),
+    ("build.gradle", r"""\bid\s*=\s*['"]fleet\.kmp\.lib['"]\s*;\s*implementationClass\s*=\s*['"]fleet\.KmpLibPlugin['"]""", "no longer maps fleet.kmp.lib to fleet.KmpLibPlugin"),
+    ("src/main/groovy/fleet/Kmp.groovy", r"""pluginManager\.apply\(['"]org\.jetbrains\.kotlin\.multiplatform['"]\)""", "no longer applies org.jetbrains.kotlin.multiplatform"),
+    ("src/main/groovy/fleet/KmpAppPlugin.groovy", r"\bandroidTarget\(\)", "no longer calls androidTarget()"),
+)
+
+
+def fleet_plugin(text, plugin):
+    """Does this gradle file apply the fleet convention plugin (an `id` line of its plugins block, not `apply false`)?"""
+    text = COMMENT.sub(lambda m: re.sub(r"[^\n]", " ", m.group(0)), text)
+    return any(re.match(r"""^\s*id ['"]%s['"]""" % re.escape(plugin), l) and "apply false" not in l for l in text.split("\n"))
 STRING = re.compile(r'"""(?:.|\n)*?"""|"(?:\\.|[^"\\\n])*"')
 
 
@@ -89,8 +103,6 @@ def app_forbidden(namespace):
 APP_EXEMPT = {
     # FALSE POSITIVE: the lib is genuinely commonMain (libs/ui-nav-bars/src/commonMain/.../navbarbottom/NavBarBottom.kt)
     ("ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/C3BottomNav.kt", "import com.diegonmarcos.superapp.navbarbottom.NavBarBottom"),
-    # REAL DEBT, ticket #2267: compiles on wasm only through the android-shim Resources.kt and takes an Int iconRes
-    ("ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/cloud/IndexTiles.kt", "import androidx.compose.ui.res.painterResource"),
 }
 # #2463 the libs whose commonMain still imports their OWN BuildConfig (a generated AppConfig replaces it in their Kotlin Multiplatform module); only shrinks
 BUILDCONFIG_DEBT = {"ui-nav-bars"}
@@ -200,7 +212,8 @@ def main(root):
     exempt = [(e["file"], e["line"]) for e in plan.get("app_exempt", [])]
     for e in exempt:
         if e not in APP_EXEMPT:
-            fail("W1", "app_exempt entry (%s: %s) is not one of the approved two -- the list only shrinks" % e)
+            fail("W1", "app_exempt entry (%s: %s) is not an approved line -- the list only shrinks" % e)
+    fleet_used = False
     for app, want in sorted(app_baseline.items()):
         n = sum(lines_of(f) for f in kotlin_files(apps[app]))
         if n < want:
@@ -212,7 +225,10 @@ def main(root):
             g, line = g + ".kts", KTS_LINE
         else:
             line = GRADLE_LINE
-        if not os.path.isfile(g) or not line.search(open(g, encoding="utf-8").read()):
+        text = open(g, encoding="utf-8").read() if os.path.isfile(g) else ""
+        kmp = fleet_plugin(text, "fleet.kmp.app")   # fleet.kmp.lib adds no androidTarget(): commonMain would not reach the APK
+        fleet_used = fleet_used or kmp
+        if not kmp and not line.search(text):
             fail("W4", "%s/app/build.gradle does not add src/commonMain/kotlin to android.sourceSets.main.kotlin.srcDirs" % app)
         w = os.path.join(root, app, "web/build.gradle.kts")
         web_gradle = open(w, encoding="utf-8").read() if os.path.isfile(w) else ""
@@ -263,7 +279,9 @@ def main(root):
         if os.path.isfile(g + ".kts"):  # #2355 a Kotlin DSL module (Cloud Mail's app and core modules)
             g, line_rx = g + ".kts", KTS_SRCDIR_LINE
         text = open(g, encoding="utf-8").read() if os.path.isfile(g) else ""
-        if not line_rx.search(text) and not (g.endswith(".kts") and KTS_LINE.search(text)):  # an Android .kts module uses the apps' AGP 9 line
+        kmp = fleet_plugin(text, "fleet.kmp.lib")
+        fleet_used = fleet_used or kmp
+        if not kmp and not line_rx.search(text) and not (g.endswith(".kts") and KTS_LINE.search(text)):  # an Android .kts module uses the apps' AGP 9 line
             fail("W4", "%s/build.gradle does not add src/commonMain/kotlin to sourceSets.main.kotlin.srcDirs" % mod)
         for f in files:
             for i, line in enumerate(code(open(f, encoding="utf-8", errors="replace").read()).split("\n"), 1):
@@ -272,6 +290,12 @@ def main(root):
                     continue
                 if jvm_only.search(line) or any(rx.search(line) for _, rx in forbidden):
                     fail("W1", "%s:%d is not wasm-pure: %s" % (os.path.relpath(f, root), i, line.strip()[:50]))
+
+    for rel, rx, why in BUILD_LOGIC_HOLDS if fleet_used else ():
+        f = os.path.join(root, BUILD_LOGIC, rel)
+        text = COMMENT.sub(" ", open(f, encoding="utf-8").read()) if os.path.isfile(f) else ""
+        if not re.search(rx, text):
+            fail("W4", "%s/%s %s -- a module on the fleet plugin would silently stop compiling its commonMain" % (BUILD_LOGIC, rel, why))
 
     # #2463 W3 for libs holds where a shared web root is declared (web.json); without one there is no web build for a lib to be missing from
     if os.path.isfile(os.path.join(root, SHARED_BUILD)):

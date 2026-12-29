@@ -26,7 +26,14 @@
     "remote_path": "/opt/containers/dagu",
     "excludes": [
       "data"
-    ]
+    ],
+    "run_hold": {
+      "_doc": "#2365 a redeploy waits up to max_wait_seconds for the DAG runs in flight, then stops the rest and records them as interrupted by deploy (not failures); DAGs labelled idempotent are started once more. script runs inside container; engine: cloudy-t-infra cloud-ship-container-step-deploy-run-hold.sh.",
+      "container": "dagu",
+      "script": "/var/lib/dagu/dags/lib/deploy-hold.sh",
+      "max_wait_seconds": 1800,
+      "poll_seconds": 30
+    }
   },
   "compose": {
     "custom": true
@@ -100,12 +107,65 @@
       "google_compute_engine.pub"
     ]
   },
+  "secrets_from": [
+    {
+      "service": "user-comm_tools-maddy",
+      "keys": {"NOREPLY_PASSWORD": "MADDY_NOREPLY_PASSWORD"},
+      "_doc": "#2258 the SMTP login of base.yaml (maddy :587, no-reply account) uses maddy's own password, the value maddy's init.sh writes into its credentials db. One source: no second copy in Dagu's own file. base.yaml declares it under secrets: (provider env), the only way Dagu expands it in smtp. Guard: src/dags/test_smtp-submission.py."
+    },
+    {
+      "service": "infra-api_cloudy-apps-drive-mcp",
+      "keys": {"GITEA_TOKEN": "GITEA_TOKEN"},
+      "_doc": "#2227 read-only Gitea token (vault-provision): the mirror freshness check of sync_gitea-mirrors."
+    },
+    {
+      "service": "user-media_photoprism",
+      "keys": {"OCI_S3_ACCESS_KEY": "BACKUP_S3_ACCESS_KEY", "OCI_S3_SECRET_KEY": "BACKUP_S3_SECRET_KEY"},
+      "_doc": "#2235 the S3 pair of the offsite backups (it lists cloud-backups-db). Imported under its own names: the dagu fragment holds an OCI_S3_ACCESS_KEY without its secret."
+    },
+    {
+      "shared": "bc-obs_dagu-secrets.yaml",
+      "keys": {"RESTIC_PASSWORD": "RUSTIC_PASSWORD"},
+      "_doc": "#2235 the rustic repository password, in the legacy shared vault file."
+    }
+  ],
   "tests": {
+    "errors-only-routing": {"cmd": "python3 src/dags/test_errors_only_routing.py", "_doc": "only error posts reach alert topics; alert_resolve takes from- tagged recoveries and reports and is no channel; mutants red."},
+    "ops_private-repo-jobs": {"cmd": "python3 src/dags/test_ops_private-repo-jobs.py", "_doc": "#2437 the private-repo jobs off GitHub Actions: backlog build, test, commit and push as the former workflow did; nothing pushed on red; mutants red."},
+    "ops_configs-sync": {"cmd": "python3 src/dags/test_ops_configs-sync.py", "_doc": "#2462 the configs-sync workflow is started every 15 min from the fleet; a refused start or a failed run is red; mutants red."},
+    "ops_idle-stopper": {"cmd": "python3 src/dags/test_ops_idle-stopper.py", "_doc": "#2460 idle stopper clock; containers stopped by design are not reported down; mutant red."},
+    "ops_gh-token-repo": {"cmd": "python3 src/dags/test_ops_gh-token-repo.py", "_doc": "#2455 GH_TOKEN_REPO from the vault to the listed repos: value on stdin only, dry run, one ops_reports error when a repo lacks it; mutants red."},
+    "deploy-hold": {"cmd": "python3 src/dags/test_deploy-hold.py", "_doc": "#2365 lib/deploy-hold.sh against the pinned Dagu server: a redeploy waits for runs in flight, past the bound records them interrupted by deploy with no ci_dagu post, re-runs an idempotent one once, a real failure still posts; #2381 runs killed with an earlier container are recorded interrupted at start; mutants red."},
+    "dagu-engine": {"cmd": "python3 src/dags/test_dagu-engine.py", "_doc": "#2259 downloads the Dockerfile's pinned Dagu release: validates every DAG, runs a failing fixture (one ntfy post, one mail, no native mail, same step behaviour as 2.5.0) and the server's Host allow-list; mutants red."},
+    "health_mail-suppression": {"cmd": "python3 src/dags/test_health_mail-suppression.py", "_doc": "#2315 OCI suppression list watch: one priority-5 alert while a fleet-domain address is suppressed, an unreadable list fails; each rule red by a mutant."},
+    "ops_maddy-tls-sync": {"cmd": "python3 src/dags/test_ops_maddy-tls-sync.py", "_doc": "#2331 mail certificate sync: fingerprint gated, hot reload only, rollback, served expiry alert; each rule red by a mutant."},
     "health_mail-reconcile": {
       "cmd": "python3 src/dags/test_health_mail-reconcile.py"
     },
+    "health_service-endpoints": {"cmd": "python3 src/dags/test_health_service-endpoints.py"},
+    "alert-message-format": {"cmd": "python3 src/dags/test_alert-message-format.py"},
+    "ops_backup-offsite": {"cmd": "python3 src/dags/test_ops_backup-offsite.py"},
+    "ops_git-drive-backup": {"cmd": "python3 src/dags/test_ops_git-drive-backup.py"},
+    "ops_backup-mail": {"cmd": "python3 src/dags/test_ops_backup-mail.py", "_doc": "#2235 #2473 mail-store backup to Drive; mutants red."},
+    "health_ntfy-mattermost-sync": {"cmd": "python3 src/dags/test_health_ntfy-mattermost-sync.py"},
+    "report-routing": {"cmd": "python3 src/dags/test_report-routing.py", "_doc": "#2348 ops reports and the deploy digest go to info_digest, never an alert topic; declared VMs, no placeholder; retired proof DAGs stay gone; mutants red."},
+    "sync_gitea-mirrors": {"cmd": "python3 src/dags/test_sync_gitea-mirrors.py"},
+    "git-remote-creds": {"cmd": "python3 src/dags/test_git-remote-creds.py"},
+    "ops_backup-gitea": {"cmd": "python3 src/dags/test_ops_backup-gitea.py"},
+    "ops_backup-retention": {"cmd": "python3 src/dags/test_ops_backup-retention.py", "_doc": "#2452 local dumps removed only after a verified bucket copy, one day kept; mutants red."},
+    "smtp-submission": {"cmd": "python3 src/dags/test_smtp-submission.py"},
+    "mail-failure": {"cmd": "python3 src/dags/test_mail-failure.py", "_doc": "#2258 the failure mail sent RFC-correct by lib/mail-failure.sh from the base failure handler (Dagu 2.5.0 writes unwrapped base64); each rule red by a mutant."},
+    "dag-persistence": {
+      "cmd": "python3 src/dags/test_dag-persistence.py"
+    },
     "health_mail-ingest": {
       "cmd": "python3 src/dags/test_health_mail-ingest.py"
+    },
+    "dag-secret-text": {
+      "cmd": "python3 src/dags/test_dag-secret-text.py"
+    },
+    "security_tls-expiry": {
+      "cmd": "python3 src/dags/test_security_tls-expiry.py"
     },
     "dag-keys": {
       "cmd": "python3 src/dags/test_dag-keys.py"
@@ -119,17 +179,68 @@
     "health_disk-guard": {
       "cmd": "python3 src/dags/test_health_disk-guard.py"
     },
+    "health_disk-budget": {
+      "cmd": "python3 src/dags/test_health_disk-budget.py"
+    },
     "ops_backup-databases": {
       "cmd": "python3 src/dags/test_ops_backup-databases.py"
     },
     "ops_memory-lifecycle": {
       "cmd": "python3 src/dags/test_ops_memory-lifecycle.py"
     },
+    "security_data_scan": {
+      "cmd": "python3 src/dags/test_security_data_scan.py",
+      "_doc": "#2382 the scan alert digest: one post per unresolved finding class, never per line, nothing resolved after an incomplete scan; mutants red."
+    },
     "alert-senders": {
       "cmd": "python3 src/dags/test_alert-senders.py"
     },
     "alert-channels-routing": {
       "cmd": "python3 src/dags/test_alert-channels-routing.py"
+    },
+    "mesh-change-only": {
+      "cmd": "python3 src/dags/test_mesh_change_only.py",
+      "_doc": "#2184 mesh DAG posts only when the unreachable set changes, posts one recovered, and skips retired VMs."
+    },
+    "sync-secrets": {
+      "cmd": "python3 src/dags/test_sync_secrets.py",
+      "_doc": "#2202 the encrypted secrets mirror into cloud-me-pvt-vault: clear engine-path error, commit only on change, verification, never shrink, nothing printed, DAG wiring; each rule proven red by a planted mutant."
+    },
+    "held-vms": {
+      "cmd": "python3 src/dags/test_held_vms.py",
+      "_doc": "#2184 a VM stopped on purpose (gcp-proxy) is HELD: skipped by the mesh and disk-guard DAGs, one held post, reversible."
+    },
+    "git-partial-plan": {
+      "cmd": "python3 src/dags/test_git-partial-plan.py",
+      "_doc": "#2239 the one-shot conversion plan refuses fail-closed (private repos, security_data_scan history walkers derived from repo_scan + registry renames, unreadable sources, origin off Gitea) and names the gitea promisor; each rule proven red."
+    },
+    "git-partial-sync": {
+      "cmd": "python3 src/dags/test_git-partial-sync.py",
+      "_doc": "#2239 ops_git-sync: new clones are blobless with the gitea promisor (full clone for private repos, history walkers, gitea down), and the weekly resolve check backfills or alerts; real git fixtures, each guard proven red by a mutant."
+    },
+    "git-sync-failures": {
+      "cmd": "python3 src/dags/test_ops_git-sync.py",
+      "_doc": "#2261 ops_git-sync fails (and alerts, naming the repos) when a repo does not sync; a tree with LFS pointers whose objects do not exist syncs when .lfsconfig excludes that path."
+    },
+    "git-partial-convert": {
+      "cmd": "python3 src/dags/test_git-partial-convert.py",
+      "_doc": "#2239 D2-alt in-place blob:none conversion with the gitea promisor: real git fixtures (clean, unpushed commit, stash, dirty tree, gitea stopped, rewrite + prune, dry run, keep-set hole, post-repack faults restored), each guard proven red by a mutant."
+    },
+    "gha-status-repos": {
+      "cmd": "python3 src/dags/test_gha_status_repos.py",
+      "_doc": "#2199 dev_gha-status polls current repo names only and fails loudly on a repo that returns no run."
+    },
+    "ssh-mux-and-df-bounds": {
+      "cmd": "python3 src/dags/test_ssh-mux-and-df-bounds.py",
+      "_doc": "DAG ssh shares one connection per user@host (sshd MaxStartups), and every `docker system df` a DAG or the health report runs is time-bounded (unbounded copies starved the nightly prune on oci-analytics); each rule proven red by a mutant."
+    },
+    "gha-zero-steps": {
+      "cmd": "python3 src/dags/test_gha_zero_steps.py",
+      "_doc": "#2384 dev_gha-zero-steps posts one alert per GitHub reason for runs refused before any step (billing, quota), resolves it on a later success; stub API with the recorded refusal; mutants red."
+    },
+    "gha-status-feed": {
+      "cmd": "python3 src/dags/test_gha_status_feed.py",
+      "_doc": "#2243 dev_gha-status posts every failed run of the last 24 h once, resolves it on a later success, and reports the newest run; the step runs under sh with a stub GitHub API."
     }
   }
 }

@@ -185,7 +185,7 @@ class VpnConsoleComposeTest {
 
     @Test fun `#2468 magic DNS page - every part, and the live DNS rows`() {
         show("magicdns", true)
-        listOf("presets", "resolvers", "split", "search", "exit", "subnet", "routes").forEach { compose.onNodeWithTag(VpnConsoleTags.dns(it)).assertExists() }
+        listOf("presets", "resolvers", "split", "search", "exit", "subnet", "routes").forEach { compose.onNodeWithTag(VpnConsoleTags.dnsTag(it)).assertExists() }
         VpnFramework.evaluate(d, readings).filter { it.layer in d.page("magicdns")!!.layers }.forEach { compose.onNodeWithTag(VpnConsoleTags.item(it.id)).assertExists() }
     }
 

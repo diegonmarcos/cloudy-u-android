@@ -23,7 +23,8 @@
       { "name": "*",                 "proxied": false, "ttl": 1,   "comment": "Wildcard → oci-analytics (public edge) ONLY. Internal wg0 mesh resolution is split-horizon via Hickory (10.0.0.1:53), NOT a public CF record — keeps RFC1918 mesh IPs off public DNS." },
       { "name": "c3-pub",            "proxied": true,  "ttl": 1,   "comment": "Routing tier pub (#1104): the ONLY Cloudflare-proxied (orange) name. Unauthenticated explicit allowlist, served by the hub site c3-pub; geo-fence at the Cloudflare edge." },
       { "name": "api",               "proxied": false, "ttl": 300, "comment": "api.* → public edge (oci-analytics). Public /pub/* routes here; internal wg-cloud routes resolve via Hickory split-horizon, not a public mesh record." },
-      { "name": "mail",              "proxied": false, "ttl": 300, "comment": "Explicit A — CF wildcard doesn't catch bare 'mail' label when MX exists at same name" }
+      { "name": "mail",              "proxied": false, "ttl": 300, "comment": "Explicit A — CF wildcard doesn't catch bare 'mail' label when MX exists at same name" },
+      { "name": "search",            "proxied": false, "ttl": 300, "comment": "Cloud Search (#2371): public edge, proxied there to GitHub Pages /cloud-search/" }
     ],
 
     "cname_records": [
@@ -181,6 +182,37 @@
     "catchall_service": "http_status:404"
   },
 
+  "email_routing": {
+    "backup_email": "diegonmarcos@live.com",
+    "catch_all": {
+      "name": "Catch-all to mail worker",
+      "enabled": true,
+      "action_type": "worker",
+      "action_value": ["email-forwarder"]
+    },
+    "rules": [
+      {
+        "name": "Forward to Worker (Gmail + Stalwart)",
+        "enabled": true,
+        "priority": 0,
+        "match_type": "literal",
+        "match_field": "to",
+        "match_value": "me@diegonmarcos.com",
+        "action_type": "worker",
+        "action_value": ["email-forwarder"]
+      },
+      {
+        "name": "Forward postmaster (DMARC/TLS-RPT reports)",
+        "enabled": true,
+        "priority": 1,
+        "match_type": "literal",
+        "match_field": "to",
+        "match_value": "postmaster@diegonmarcos.com",
+        "action_type": "worker",
+        "action_value": ["email-forwarder"]
+      }
+    ]
+  },
 
   "ssl_settings": {
     "ssl": "full",
@@ -279,6 +311,17 @@
         "_doc": "Machine bearer for API/MCP/CI clients: send CF-Access-Client-Id + CF-Access-Client-Secret headers. Secret leaves terraform only sops-encrypted (src/secrets.zt-service-token.yaml)."
       }
     ],
+    "device_mesh": {
+      "_doc": "#2009 Cloudflare One as a mesh transport for the owner's devices (Fable decision 2026-12-14): a dedicated WARP device profile in include mode, matched to the owner identity only, carrying only the meshes; local-domain fallback for the three fleet zones to the mesh resolver; warp-routing on tunnel fleet-edge with tunnel routes for the same networks; device enrolment limited to the owner (the Cloudflare-managed WARP enrolment app is adopted by import and given the owner policy). The default profile and its excludes (adopted) are NOT touched. Free plan only. Rendered by zero-trust-device-mesh.tf.",
+      "_enabled_doc": "false = nothing of this block exists in the plan. A plan can preview it without enabling it: cf-zero-trust workflow_dispatch mode=plan device_mesh=true (TF_VAR_zt_device_mesh). The pilot refuses mode=apply with device_mesh=true while enabled is false, so the preview can never be applied by accident; ship-terraform always runs with the default (off).",
+      "enabled": true,
+      "profile": { "name": "Fleet mesh (owner)", "description": "#2009 include mode: only the fleet meshes go through Cloudflare One", "precedence": 100 },
+      "include": ["10.0.0.0/24|wg0 mesh", "10.1.0.0/24|wg-public mesh", "fd0c:1d00::/64|wg0 mesh ULA"],
+      "fallback_domains": ["mesh.diegonmarcos.com", "db", "diegonmarcos.com"],
+      "fallback_dns": ["10.0.0.1", "fd0c:1d00::1"],
+      "_enrolment_app_doc": "The Cloudflare-managed WARP enrolment app (domain <auth_domain>/warp, created by Cloudflare). Its id was read by the cf-zero-trust probe (run 51166691525, 2026-12-22) and is pinned. The v4 provider cannot import a warp app, so this rule is kept by the zero-trust pilot through the Access API (cloud-cf-zt-warp-enrol.sh): plan reports, drift asserts policies == [zt_owner] once enabled, apply sets it once.",
+      "enrolment_app": { "id": "2ef652c0-87d0-4395-a9a1-f404748b4572", "name": "Warp Login App", "policies": ["zt_owner"] }
+    },
     "private_dns": {
       "_doc": "Gateway DNS location 'fleet' + DNS override policies = private names resolved by Cloudflare. Names live under fleet.internal (ICANN-reserved .internal: never collides with the public zone or its '*' wildcard, and never leaks to public DNS). Hickory (10.0.0.1) stays the fleet resolver and fallback; phase 2 points Hickory's forwarder at this location (DoT/DoH).",
       "location_name": "fleet",

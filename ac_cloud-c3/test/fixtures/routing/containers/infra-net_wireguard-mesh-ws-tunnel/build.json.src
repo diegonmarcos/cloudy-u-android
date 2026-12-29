@@ -64,7 +64,8 @@
       "env_file": true,
       "depends_on": [],
       "resources": {
-        "mem_limit": "64M"
+        "mem_limit": "24M",
+        "mem_reservation": "8M"
       },
       "healthcheck": null,
       "monitoring": {
