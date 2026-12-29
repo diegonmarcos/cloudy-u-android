@@ -29,11 +29,13 @@ kotlin {
             }
             kotlin.srcDir("../android-shim/src/wasmJsMain/kotlin")
         }
-        // #2463 libs:platform and libs:ui-kit are multiplatform modules (expect/actual): depended on, never compiled in as sources
-        wasmJsMain.dependencies {
-            api(project(":libs:platform"))
-            api(project(":libs:ui-kit"))
+        // #2463 libs:platform has expect declarations: its commonMain must sit in commonMain, apart from the actuals. Sources, not a project
+        // dependency: the logic-wasm roots that include this project hold no Android module.
+        commonMain {
+            kotlin.srcDir("../../libs/platform/src/commonMain/kotlin")
+            kotlin.srcDir("../../libs/ui-kit/src/commonMain/kotlin")
         }
+        wasmJsMain { kotlin.srcDir("../../libs/platform/src/wasmJsMain/kotlin") }
         commonMain.dependencies {
             api(libs.compose.runtime)
             api(libs.compose.foundation)

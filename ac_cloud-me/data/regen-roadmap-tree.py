@@ -29,6 +29,7 @@ SNAP = os.path.join(HERE, "repos", "roadmap-tree.dirs.txt")
 SECTIONS = os.path.join(HERE, "repos", "roadmap-tree.sections.json")
 OUT = os.path.join(HERE, "repos", "roadmap-tree.json")
 HIDDEN = ("0_docs", "0_hub", "1_workflows", "_dotfiles", "a_docs")
+FETCH = os.path.join(HERE, "..", "..", "1_cicd", "src", "scripts", "cloud_ci_fetch.py")
 NUMBER = re.compile(r"^(\d+(?:\.\d+)*)_")
 
 
@@ -112,11 +113,14 @@ def live(argv):
         git = lambda *a: subprocess.run(["git", "-C", d, *a], capture_output=True, text=True, check=True).stdout
         out, layout = git("ls-tree", "-d", "-r", "--name-only", "HEAD"), git("show", "HEAD:a_docs/layout.json")
     else:
-        def gh(*a):
-            return subprocess.run(["gh", "api", *a], capture_output=True, text=True)
-        tree = gh(f"repos/{REPO}/git/trees/main?recursive=1", "--jq", '.tree[] | select(.type=="tree") | .path')
-        decl = gh(f"repos/{REPO}/contents/a_docs/layout.json", "-H", "Accept: application/vnd.github.raw")
-        if tree.returncode != 0 or decl.returncode != 0:
+        tree = subprocess.run(["gh", "api", f"repos/{REPO}/git/trees/main?recursive=1", "--jq", '.tree[] | select(.type=="tree") | .path'],
+                              capture_output=True, text=True)
+        if tree.returncode != 0:
+            return None
+        # #2443 a file is read through the one fetcher
+        decl = subprocess.run([sys.executable, FETCH, f"https://api.github.com/repos/{REPO}/contents/a_docs/layout.json",
+                               "-H", "Accept: application/vnd.github.raw"], capture_output=True, text=True)
+        if decl.returncode != 0:
             return None
         out, layout = tree.stdout, decl.stdout
     return sorted(l for l in out.splitlines() if l and visible(l)), declared_sections(layout)
