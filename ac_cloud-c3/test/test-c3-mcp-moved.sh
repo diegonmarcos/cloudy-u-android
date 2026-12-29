@@ -94,7 +94,7 @@ grp = next((g for g in ap["groups"] if g["id"] == blk.get("group")), None)
 if grp is None: bad.append("P4 mcp_catalogue names group %r, which is not declared" % blk.get("group"))
 else:
     if grp["page"] not in [p["id"] for p in infra["pages"]]: bad.append("P4 build.json declares no page %s" % grp["page"])
-    if grp["page"] not in next(g for g in infra["groups"] if g["id"] == "apis")["pages"]: bad.append("P4 the APIs row does not list %s" % grp["page"])
+    if grp["page"] not in [q for g in infra["groups"] if g["id"].startswith("prov_") for q in g["pages"]]: bad.append("P4 the APIs row does not list %s" % grp["page"])
 kdir = c3 + "/app/src/main/java/com/diegonmarcos/cloudc3/"
 ip = open(at(kdir + "pages/InfraPages.kt"), encoding="utf-8").read()
 mk = open(at(kdir + "pages/C3Mcp.kt"), encoding="utf-8").read()

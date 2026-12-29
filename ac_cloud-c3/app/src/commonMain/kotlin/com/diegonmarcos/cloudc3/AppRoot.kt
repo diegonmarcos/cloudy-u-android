@@ -69,6 +69,12 @@ private val PAGE_MARKS: Map<String, Modifier> by lazy {
     mapOf(
     "home" to Modifier.fleetPage("home"),
     "providers" to Modifier.fleetPage("providers"),
+    "providers_self" to Modifier.fleetPage("providers_self"),
+    "st_nas" to Modifier.fleetPage("st_nas"),
+    "st_drives" to Modifier.fleetPage("st_drives"),
+    "st_kernel" to Modifier.fleetPage("st_kernel"),
+    "st_volumes" to Modifier.fleetPage("st_volumes"),
+    "st_endpoints" to Modifier.fleetPage("st_endpoints"),
     "machines" to Modifier.fleetPage("machines"),
     "serverless" to Modifier.fleetPage("serverless"),
     "node_python" to Modifier.fleetPage("node_python"),

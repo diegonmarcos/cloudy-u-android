@@ -102,6 +102,9 @@ object VpnPeers {
             "Seen by" to "the hub of ${row.mesh}: " + (row.ageS?.let { "handshake ${it}s ago" } ?: "no handshake") + ", endpoint ${row.endpoint.ifBlank { "-" }}, arriving via ${row.via.ifBlank { "-" }}",
             "Counters" to row.transfer.ifBlank { "-" }, "Keepalive" to row.keepalive.ifBlank { "-" }, "Allowed IPs" to row.allowedIps.joinToString(", ").ifBlank { "-" },
             "Verdict" to row.evidence,
+            // #2468 no source declares a key's age; the only rotation state declared is a retiring CI identity
+            "Key age" to "not declared",
+            "Key rotation" to if (p?.legacyCi == true) "retiring" + (p.retireStep?.let { " (step $it)" } ?: "") else "none declared",
         )
     }
 

@@ -46,6 +46,8 @@ object VpnFramework {
         val id: String, val label: String, val legacy: String, val enabled: Boolean, val provisioned: Boolean, val priority: Int,
         val endpoints: String, val prereq: List<String>, val mtu: String, val what: String,
     )
+    /** #2468 one line of the table of VPN Tunnels > Summary. */
+    data class TierSummary(val tier: String, val name: String, val transport: String, val carries: String)
     data class DeclPeer(val name: String, val wgIp: String, val role: String)
     data class Mesh(
         val id: String, val label: String, val cidr: String, val cidr6: String, val hub: String, val hub6: String, val resolver: String,
@@ -53,7 +55,9 @@ object VpnFramework {
         /** Members the mesh declares standby: not peers, no tunnel expected. */
         val standby: List<DeclPeer> = emptyList(),
     )
-    data class Profile(val id: String, val label: String, val dns: List<String>, val routing: String)
+    data class Profile(val id: String, val label: String, val dns: List<String>, val routing: String, val peers: List<ProfilePeer> = emptyList())
+    /** #2468 one peer of a declared profile: the mesh, the endpoint and the AllowedIPs it routes. */
+    data class ProfilePeer(val name: String, val mesh: String, val endpoint: String, val routes: List<String>)
     data class Row(
         val id: String, val tier: String, val layer: String, val mesh: String, val label: String, val eval: String, val probe: String,
         val carried: String, val source: String, val deps: List<String>, val cause: String, val legacy: String,
@@ -109,6 +113,9 @@ object VpnFramework {
         val privateDnsModes: List<String> = emptyList(), val privateDnsOnMismatch: String = "WARN",
         val strips: List<StripDecl> = emptyList(),
         val report: ReportDecl = ReportDecl(),
+        /** #2468 title to text, the notes under the Summary's table. */
+        val summaryNotes: List<Pair<String, String>> = emptyList(),
+        val tierSummary: List<TierSummary> = emptyList(),
     ) {
         fun state(s: St): StateDecl = states.firstOrNull { it.id == s.name } ?: StateDecl(s.name, s.name, s.name, "neutral", "")
         fun word(s: St, dep: String = ""): String = state(s).word + if (s == St.BLOCKED && dep.isNotBlank()) "($dep)" else ""
@@ -159,7 +166,8 @@ object VpnFramework {
                     m.strs("endpoints"), m.objs("peers").map { DeclPeer(it.s("name"), it.s("wg_ip"), it.s("role")) },
                     m.objs("standby").map { DeclPeer(it.s("name"), it.s("wg_ip"), STANDBY_ROLE) })
             },
-            profiles = fleet.objs("profiles").map { Profile(it.s("id"), it.s("label"), it.strs("dns"), it.s("routing")) },
+            profiles = fleet.objs("profiles").map { Profile(it.s("id"), it.s("label"), it.strs("dns"), it.s("routing"),
+                it.objs("peers").map { q -> ProfilePeer(q.s("name"), q.s("mesh"), q.s("endpoint"), q.strs("routes")) }) },
             resolvers = fleet.strs("resolvers"), interfaceMtu = fleet.s("interface_mtu"), relayHost = fleet.s("relay_host"),
             freshS = ((fleet["fresh_s"] as? JsonPrimitive)?.longOrNull ?: 180L),
             privateDnsModes = posture.strs("private_dns_modes"), privateDnsOnMismatch = posture.s("private_dns_on_mismatch").ifBlank { "WARN" },
@@ -176,6 +184,8 @@ object VpnFramework {
                 },
                 facts = rep.objs("facts").map { ReportFact(it.s("label"), it.s("field")) },
             ),
+            tierSummary = root.objs("tier_summary").map { TierSummary(it.s("tier"), it.s("name"), it.s("transport"), it.s("carries")) },
+            summaryNotes = root.objs("summary_notes").map { it.s("title") to it.s("text") },
         )
     }
 

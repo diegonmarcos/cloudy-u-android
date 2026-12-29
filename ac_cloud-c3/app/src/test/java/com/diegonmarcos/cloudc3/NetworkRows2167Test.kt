@@ -35,15 +35,16 @@ class NetworkRows2167Test {
         assertEquals(listOf("Home", "VPN", "Reverse Proxy", "DNS", "SSO"), net.groups.map { it.label })
         assertEquals(listOf("ReadMe", "Topo", "Health"), net.groups[0].pages.map { it.label })
         assertEquals(listOf("net_readme", "net", "net_health"), net.groups[0].pages.map { it.id })
-        assertEquals(listOf("T0 Underlay", "T1 Direct UDP", "T2 wstunnel", "T3 CF Zero Trust", "Peers", "Keys"), net.groups[1].pages.map { it.label })
-        assertEquals(listOf("vpn_t0", "vpn_t1", "vpn_t2", "vpn_t3", "vpn_peers", "vpn_keys"), net.groups[1].pages.map { it.id })
+        assertEquals(listOf("Status", "VPN Tunnels", "Peers", "Keys", "Magic DNS"), net.groups[1].pages.map { it.label })
+        assertEquals(listOf("vpn_status", "vpn_tunnels", "vpn_peers", "vpn_keys", "vpn_magicdns"), net.groups[1].pages.map { it.id })
         assertEquals(listOf("Public Routes", "Private Routes", "HTTPS/TLS", "Caddy"), net.groups[2].pages.map { it.label })
         assertEquals(listOf("rt_public", "rt_private", "rt_tls", "rt_caddy"), net.groups[2].pages.map { it.id })
         assertEquals(listOf("Public Layers", "Private Layers", "Hickory"), net.groups[3].pages.map { it.label })
         assertEquals(listOf("Protocols", "Factors", "Tools", "Products", "Redis"), net.groups[4].pages.map { it.label })
         assertEquals("every page is in a row", net.pages.map { it.id }, net.rowGroups().flatMap { g -> g.pages.map { it.id } })
         assertEquals("one row per group", 5, net.rowGroups().size)
-        net.pages.filter { it.id != "net" && it.id != "net_health" }.forEach { assertEquals("${it.id} nests no row of its own", emptyList<String>(), it.pages.map { p -> p.id }) }
+        assertEquals("#2468 the tunnels nest the summary and one page per tier", listOf("vpn_summary", "vpn_t0", "vpn_t1", "vpn_t2", "vpn_t3", "vpn_t4"), net.pages.first { it.id == "vpn_tunnels" }.pages.map { it.id })
+        net.pages.filter { it.id != "net" && it.id != "net_health" && it.id != "vpn_tunnels" }.forEach { assertEquals("${it.id} nests no row of its own", emptyList<String>(), it.pages.map { p -> p.id }) }
         assertEquals(listOf("net_repos", "net_containers", "net_hub", "vpn_tiers", "net_wgmesh", "net_network", "net_security"), net.pages.first { it.id == "net" }.pages.map { it.id })
         assertEquals(listOf("vpn_health", "net_health_containers", "net_health_public", "net_health_private"), net.pages.first { it.id == "net_health" }.pages.map { it.id })
         listOf("vpn_probes", "net_c3", "net_dns", "net_public_auth", "net_public_open", "vpn").forEach { assertFalse("$it is gone", net.allPages().any { p -> p.id == it }) }

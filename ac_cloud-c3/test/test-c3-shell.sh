@@ -574,10 +574,10 @@ for _p in _apps:
     if [q["id"] for q in _p.get("pages") or []] != [_p["id"] + "_topology", _p["id"] + "_table"]:
         bad.append("Apps page %r lost its Topology | Table switch (nested pages %s)" % (_p["id"], [q["id"] for q in _p.get("pages") or []]))
 if pids("ops") != ["alerts", "ops_health", "self_healing", "analytics", "obs"]: bad.append("Ops (Obsv) pages are %s, not Health | Logs | Analytics | Alerts (#2119 Alerts: Channels Apps | Channels Websites | Channels Infra; Mail-Topo is under Projects > Unix > Cloudy > Services > Mail, #1480, #1942; VPN and DNS & Caddy moved to the Network tab, #2012; Network is Network > VPN > Topo, #2047)" % pids("ops"))
-# #2218 Network is rows on the shared navbar (Home: ReadMe | Topo | Health, VPN: T0 | T1 | T2 | T3 | Peers | Keys, Reverse Proxy: Public Routes | Private Routes | HTTPS/TLS | Caddy, DNS: Public Layers | Private Layers | Hickory, SSO: Protocols | Factors | Tools | Products | Redis); Topo nests Repos | Containers | Hub | VPN Tiers | Mesh | Routes | Security, Health nests VPN | Containers | Public Routes | Private Routes. The full shape guard is test-c3-network-2167.sh.
+# #2218 Network is rows on the shared navbar (Home: ReadMe | Topo | Health, VPN: Status | VPN Tunnels | Peers | Keys | Magic DNS (#2468), Reverse Proxy: Public Routes | Private Routes | HTTPS/TLS | Caddy, DNS: Public Layers | Private Layers | Hickory, SSO: Protocols | Factors | Tools | Products | Redis); Topo nests Repos | Containers | Hub | VPN Tiers | Mesh | Routes | Security, Health nests VPN | Containers | Public Routes | Private Routes. The full shape guard is test-c3-network-2167.sh.
 _net = secs.get("network") or {}
 if [q["id"] for q in next((q for q in _net.get("pages") or [] if q["id"] == "net"), {}).get("pages") or []] != ["net_repos", "net_containers", "net_hub", "vpn_tiers", "net_wgmesh", "net_network", "net_security"] or pids("network")[:3] != ["net_readme", "net", "net_health"]: bad.append("#2218 Home is not ReadMe | Topo (Repos, Containers, Hub, VPN Tiers, Mesh, Routes, Security) | Health")
-if pids("network") != ["net_readme", "net", "net_health", "vpn_t0", "vpn_t1", "vpn_t2", "vpn_t3", "vpn_peers", "vpn_keys", "rt_public", "rt_private", "rt_tls", "rt_caddy", "dns_public", "dns_private", "rt_dns", "sso_protocols", "sso_factors", "sso_tools", "sso_products", "sso_redis"]: bad.append("Network pages are %s (#2218)" % pids("network"))
+if pids("network") != ["net_readme", "net", "net_health", "vpn_status", "vpn_tunnels", "vpn_peers", "vpn_keys", "vpn_magicdns", "rt_public", "rt_private", "rt_tls", "rt_caddy", "dns_public", "dns_private", "rt_dns", "sso_protocols", "sso_factors", "sso_tools", "sso_products", "sso_redis"]: bad.append("Network pages are %s (#2218)" % pids("network"))
 def _kids(pages, i):
     for p in pages or []:
         if p["id"] == i: return [q["id"] for q in p.get("pages") or []]
@@ -601,7 +601,7 @@ _ops = (secs.get("ops") or {}).get("pages") or []
 if [p["id"] for p in _ops if p.get("separator_before")] != ["ops_health"]: bad.append("Ops sub-group divider is not before Health")
 # #2105 Obsv > Analytics nests no pages: it is one console whose views (and data sources) are declared on the page itself
 if not all(p.get("pages") or p.get("views") for p in _ops): bad.append("an Ops page nests no views")
-if pids("infra") != ["providers", "machines", "serverless", "node_python", "storage", "desktop", "mobile", "gadgets", "api_ai", "api_scraper", "api_endpoints", "domains", "domains_public"]: bad.append("Infra pages are %s, not the four declared rows (Bare, APIs, Personal, Domains; #2250 the Projects table is Projects > Docs > Table)" % pids("infra"))
+if pids("infra") != ["providers", "api_ai", "api_scraper", "domains", "domains_public", "providers_self", "api_endpoints", "desktop", "mobile", "gadgets", "machines", "serverless", "node_python", "storage", "st_nas", "st_drives", "st_kernel", "st_volumes", "st_endpoints"]: bad.append("Infra pages are %s, not Providers, Hosts and Storage (#2469; #2250 the Projects table is Projects > Docs > Table)" % pids("infra"))
 if "prj-table" not in pids("projects"): bad.append("#2250 Projects > Docs > Table is gone")
 c3 = ui["carried_c3"]
 topo, infra = c3.get("stack_topology") or [], []

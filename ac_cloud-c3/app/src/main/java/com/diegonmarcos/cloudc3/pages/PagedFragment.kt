@@ -113,8 +113,9 @@ abstract class PagedFragment : KitComposeFragment() {
         Column(Modifier.fillMaxSize()) {
             AboveStrip()
             val grouped = remember(sectionKey()) { section().asRows()?.let { rowsSection(it) } }
+            val side = remember(sectionKey()) { section().asSide() }
             C3PagedRows(
-                declared = declared, state = state, grouped = grouped, ownBody = ownBody(),
+                declared = declared, state = state, grouped = grouped, side = side, ownBody = ownBody(),
                 groupSelectedIds = if (grouped != null) groupSelectedIds() else emptySet(),
                 onGroupPick = ::onGroupPick,
                 own = { OwnBody(it) },
