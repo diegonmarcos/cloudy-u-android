@@ -3,6 +3,7 @@ package com.diegonmarcos.cloudshopping
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import com.diegonmarcos.fleet.platform.FleetContext
+import com.diegonmarcos.superapp.bottomnav.NavDecl
 import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsEntries
 import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsPage
 
@@ -14,3 +15,6 @@ internal actual fun platformOpenFleetConfigs(ctx: FleetContext): Boolean {
 
 @Composable
 internal actual fun ShopBackHandler(enabled: Boolean, onBack: () -> Unit) = BackHandler(enabled, onBack)
+
+internal actual fun platformNavDecl(): NavDecl =
+    NavDecl.fromBuildConfig(BuildConfig.UI_SECTIONS_B64, BuildConfig.UI_BOTTOM_NAV, BuildConfig.UI_DEFAULT_SECTION)
