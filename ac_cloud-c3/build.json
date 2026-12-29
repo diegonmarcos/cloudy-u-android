@@ -1730,6 +1730,13 @@
             "icon": "ic_code"
           },
           {
+            "id": "source",
+            "label": "Source",
+            "icon": "ic_code",
+            "app_only": true,
+            "_doc": "#2472 APK | html-wasm | html-js, who draws the whole UI (assets/c3src/source.json). app_only: a device setting with no API route or MCP tool, so it is no node of data/c3_hierarchy.json."
+          },
+          {
             "id": "plugins",
             "label": "Plugins",
             "icon": "ic_code",

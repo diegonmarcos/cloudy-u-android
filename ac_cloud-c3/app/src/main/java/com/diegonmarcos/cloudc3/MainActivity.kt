@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -43,6 +44,11 @@ import com.diegonmarcos.cloudc3.pages.NetworkFragment
 import com.diegonmarcos.cloudc3.pages.OpsFragment
 import com.diegonmarcos.cloudc3.pages.AppsFragment
 import com.diegonmarcos.cloudc3.pages.ProjectsFragment
+import com.diegonmarcos.cloudc3.pages.UiSourceHost
+import com.diegonmarcos.cloudc3.pages.UiSourceNoWasm
+import com.diegonmarcos.cloudc3.pages.UiSourceStore
+import com.diegonmarcos.cloudc3.pages.UiSourceStrip
+import com.diegonmarcos.cloudc3.pages.UiSourceWeb
 import com.diegonmarcos.cloudc3.pages.PagedFragment
 import com.diegonmarcos.cloudc3.pages.c3KitPalette
 import com.diegonmarcos.superapp.ai.AiFleetChatPanel
@@ -78,13 +84,29 @@ import com.diegonmarcos.superapp.uikit.KitFragmentHostState
 class MainActivity : AppCompatActivity(),
     C3HealthFragment.UrlClickListener,
     C3StackFragment.TargetListener,
-    PagedFragment.PageListener {
+    PagedFragment.PageListener,
+    UiSourceHost {
 
     /** Where the shell is: the tab on the island (or Configs, off it), the page inside it, and a serial that re-keys the host. */
     private var currentTab by mutableStateOf<String?>(null)
     private var currentPage by mutableStateOf<String?>(null)
     private var hostSerial by mutableIntStateOf(0)
     private var cameFrom: String? = null
+
+    // #2472 Configs > Source: who draws the whole UI, and where the html page is.
+    private lateinit var sources: UiSourceState
+    private val sourceDecl by lazy { UiSourceWeb.decl(this) }
+    private var sourceUrl: String? = null
+    /** A link that arrived over the html source: opened once the native shell is composed again. */
+    private var pendingLink by mutableStateOf<String?>(null)
+
+    override val uiSource: UiSource get() = sources.source
+
+    override fun chooseSource(source: UiSource) {
+        sourceUrl = null
+        sources.choose(source)
+        UiSourceStore.save(this, source)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         com.diegonmarcos.cloudc3.cloud.C3Clock.offsetMs = { at -> java.util.TimeZone.getDefault().getOffset(at).toLong() }   // #2207 the pure clock texts read the device zone through this
@@ -98,15 +120,20 @@ class MainActivity : AppCompatActivity(),
         }
         com.diegonmarcos.superapp.ops.OpsCredentials.open = { c -> com.diegonmarcos.superapp.fleetendpoints.android.AccountClient.openCredentials(c) }
 
+        sources = UiSourceState(UiSourceStore.load(this))
         // The app opens on ui.default_section (Home); a saved tab (or an old id) is resolved through ui.aliases.
         C3Nav.start(Declarations.nav, Declarations.aliases, savedInstanceState?.getString(STATE_TAB))
             ?.let { openPlace(it) }
-        setContent { CloudKitTheme(c3KitPalette(this)) { Shell() } }
+        // after the first openPlace, which closes a source asked for over Configs
+        sources.opened = savedInstanceState?.getBoolean(STATE_SOURCE_OPENED) == true
+        sources.apkForLink = savedInstanceState?.getBoolean(STATE_SOURCE_LINK) == true
+        setContent { CloudKitTheme(c3KitPalette(this)) { if (sources.shown(currentTab)) SourceShell() else Shell() } }
         if (savedInstanceState == null) handleDeepLink(intent)
     }
 
     @Composable
     private fun Shell() {
+        LaunchedEffect(pendingLink) { pendingLink?.let { pendingLink = null; onTargetClicked(it) } }
         Column(
             Modifier.fillMaxSize().themeBackground(dark = true)
                 // READ, never consume (#477): top and sides only; the island takes the bottom.
@@ -142,6 +169,37 @@ class MainActivity : AppCompatActivity(),
         }
     }
 
+    /** #2472 the html source in place of the whole UI, under the native strip. System Back and "< Configs" return to Configs > Source. */
+    @Composable
+    private fun SourceShell() {
+        BackHandler { leaveToConfigs() }
+        Column(
+            Modifier.fillMaxSize().themeBackground(dark = true)
+                .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout)),
+        ) {
+            UiSourceStrip(sources.source, onConfigs = ::leaveToConfigs, onSelect = ::switchFromStrip)
+            if (sources.source == UiSource.WASM) UiSourceNoWasm(sourceDecl.wasmWhy)
+            else UiSourceWeb.Page(sourceDecl, sourceDecl.route(currentTab), { sourceUrl = it }, Modifier.fillMaxSize())
+        }
+    }
+
+    /** The native shell moves to the section the html page is on. */
+    private fun followSource() {
+        sourceDecl.section(sourceUrl)?.let { openPlace(C3Nav.Target(it)) }
+    }
+
+    private fun leaveToConfigs() {
+        followSource()
+        openPlace(C3Nav.Target(TopBarSettings.CONFIGS, "source"))
+        sources.opened = false
+    }
+
+    private fun switchFromStrip(to: UiSource) {
+        if (to == sources.source) return
+        followSource()
+        chooseSource(to)
+    }
+
     private var requestedPage: String? = null
 
     private fun cameFromTarget(): C3Nav.Target =
@@ -165,12 +223,16 @@ class MainActivity : AppCompatActivity(),
         val target = uri?.let { "page:${it.host.orEmpty()}${it.path.orEmpty()}" } ?: intent?.getStringExtra(EXTRA_TARGET)?.takeIf { it.startsWith("page:") } ?: return
         intent?.data = null
         intent?.removeExtra(EXTRA_TARGET)
-        onTargetClicked(target)
+        val overSource = sources.shown(currentTab)
+        sources.apkForLink = true
+        if (overSource) pendingLink = target else onTargetClicked(target)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putString(STATE_TAB, currentTab)
+        outState.putBoolean(STATE_SOURCE_OPENED, sources.opened)
+        outState.putBoolean(STATE_SOURCE_LINK, sources.apkForLink)
     }
 
     /**
@@ -180,6 +242,7 @@ class MainActivity : AppCompatActivity(),
      */
     private fun openPlace(to: C3Nav.Target) {
         val target = NavHierarchy.place(Declarations.hierarchy, to)   // #2250 Topology opens under Infra > Diagrams
+        sources.opened = false
         if (target.section == currentTab && (target.page == null || target.page == currentPage)) return
         if (Declarations.nav.section(target.section) == null) return
         if (currentTab != null && currentTab in Declarations.nav.bottomNav) cameFrom = currentTab
@@ -291,6 +354,8 @@ class MainActivity : AppCompatActivity(),
 
     private companion object {
         const val STATE_TAB = "c3_selected_tab"
+        const val STATE_SOURCE_OPENED = "c3_source_opened"
+        const val STATE_SOURCE_LINK = "c3_source_link"
         const val EXTRA_TARGET = "shortcut_action"
     }
 }
