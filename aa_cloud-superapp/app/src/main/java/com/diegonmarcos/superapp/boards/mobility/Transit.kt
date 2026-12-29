@@ -282,6 +282,38 @@ object Transit {
         return deps.filter { d -> val t = if (d.cancelled) d.schedMs else d.timeMs; t >= nowMs - 60_000L && t <= end }
     }
 
+    // ── #2093 trip timetables From → To ──────────────────────────────
+
+    /** The MOTIS 2.11 plan route. */
+    const val MOTIS_PLAN = "/api/v6/plan"
+    /** The planner modes with a declared source (the Bus row of build.json stack_mobility). */
+    val TRIP_MODES = listOf("BUS", "COACH")
+
+    /** `radius` matches stops around both points: the fleet MOTIS holds timetables only, no street data. */
+    fun planUrl(base: String, fromLat: Double, fromLon: Double, toLat: Double, toLon: Double): String = String.format(Locale.US,
+        "%s%s?fromPlace=%.6f,%.6f&toPlace=%.6f,%.6f&radius=1000&numItineraries=5&transitModes=%s",
+        base.trimEnd('/'), MOTIS_PLAN, fromLat, fromLon, toLat, toLon, TRIP_MODES.joinToString(","))
+
+    /** One connection. [lines] is "line · operator" of each ride, in order. */
+    data class Trip(val depMs: Long, val arrMs: Long, val durationMin: Int, val changes: Int, val lines: List<String>)
+
+    /** A MOTIS plan answer: the connections that ride [TRIP_MODES] only (walking legs aside), by departure. Null on a contract break. */
+    fun parsePlan(body: String?): List<Trip>? = runCatching {
+        val a = JSONObject(body ?: return null).getJSONArray("itineraries")
+        (0 until a.length()).mapNotNull { i ->
+            val it = a.getJSONObject(i)
+            val legs = it.getJSONArray("legs")
+            val rides = (0 until legs.length()).map { n -> legs.getJSONObject(n) }.filter { l -> l.str("mode") != "WALK" }
+            if (rides.isEmpty() || rides.any { l -> l.str("mode") !in TRIP_MODES }) return@mapNotNull null
+            val lines = rides.map { l ->
+                val line = listOf(l.str("displayName"), l.str("routeShortName"), l.str("headsign")).firstOrNull { s -> s.isNotEmpty() }.orEmpty()
+                listOf(line, l.str("agencyName")).filter { s -> s.isNotEmpty() }.joinToString(" · ")
+            }
+            Trip(ms(it.str("startTime")) ?: return@mapNotNull null, ms(it.str("endTime")) ?: return@mapNotNull null,
+                it.getInt("duration") / 60, it.getInt("transfers"), lines)
+        }.sortedBy { it.depMs }
+    }.getOrNull()
+
     // ── the stored form (prefs) ──────────────────────────────────────
 
     fun encodeStop(s: Stop): JSONObject = JSONObject().put("mode", s.mode.id).put("name", s.name).put("lat", s.lat).put("lon", s.lon)
