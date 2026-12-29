@@ -2,7 +2,7 @@
 # Tester (#2089): Cloud Me > Pers > Trackers (Nav | Health | Money | Media), after Achieves and before Refs. Health and Geo > Timeline MOVED (not copied).
 #   K1 order    Pers' rows are Profiles, Achieves, Trackers, Refs, Connect; the Trackers row is Nav | Health | Money | Media (#2403: pages of the row, no page above them)
 #   K2 children #2403 Health and Money are ONE page each (no strip below): Health's page declares health_full and holds every former subpage as a section (details: Trackers,
-#               then Plan, then Record), Money's declares the money page and holds Analytics, Statements and Portfolio (details, #2409: the three words of its hero, no tab strip); SectionScreen dispatches both and the two composables exist
+#               then Plan, then Performance), Money's declares the money page and holds Analytics, Statements and Portfolio (details, #2409: the three words of its hero, no tab strip); SectionScreen dispatches both and the two composables exist
 #   K3 parity   field parity against test/fixtures/trackers-before-2089.json (origin/main 37b6ada61c): every page of Health (id, label, icon, group, order) is a section with its
 #               page file (sha256) unchanged, Geo > Timeline's file is Trackers > Nav's; nothing is left behind in the old folders
 #   K4 renamed  pers/health, pers/geo-timeline and the retired ids (trackers-top, trackers, plan) resolve to a live page or section; every other app's Cloud Me link still resolves
@@ -72,7 +72,7 @@ bento = open(os.path.join(kd, "HealthBento.kt"), encoding="utf-8").read()
 plans = open(os.path.join(kd, "HealthPlanPages.kt"), encoding="utf-8").read()
 rows = bento[bento.find("internal val HEALTH_ROWS"):bento.find("private val TILE_LOOK")]
 placed = re.findall(r'"([\w-]+)" to \d', rows)
-if sorted(placed) != sorted(d["id"] for d in hd if d["group"] != "Record"): bad("bento", f"HEALTH_ROWS places {placed}, not every Trackers and Plan section once")
+if sorted(placed) != sorted(d["id"] for d in hd if d["id"] != "health-profile"): bad("bento", f"HEALTH_ROWS places {placed}, not every section but the ID card once")
 for need in ("HealthHero(summary, metrics)", "read(ctx) }", "Tile(", "HealthBody(block.optString(\"page\"), env) else"):
     if need not in hp: bad("bento", f"the page lost {need}")
 for need in ('testTag("me:health:section:$id")', 'testTag("me:health:open:$id")', "clickable(onClick = onOpen)", "trackedDays(it, listOf(m), zone)", "ProfileRecordBlock(", "{ ::readHealthSummary }"):
@@ -92,7 +92,9 @@ def flat(n, group=""):
     for c in n.get("pages", []):
         if c.get("pages"): yield from flat(c, c["label"])
         else: yield (c["id"], c["label"], c["icon"], group or c["label"])
-if [(d["id"], d["label"], d["icon"], d["group"]) for d in hd] != list(flat(fx["health_node"])): bad("parity", "Health's sections (ids, labels, icons, groups, order) differ from the pages before the move")
+# #2471 the chapter Record is now Performance, and Gym is the one section added to it
+want = [(i, l, ic, "Performance" if g == "Record" else g) for i, l, ic, g in flat(fx["health_node"])]
+if [(d["id"], d["label"], d["icon"], d["group"]) for d in hd if d["id"] != "gym"] != want: bad("parity", "Health's sections (ids, labels, icons, groups, order) differ from the pages before the move")
 _nav = next((p for p in pers["pages"] if p["id"] == "trk-nav"), {}); _bn = fx["timeline_node"]
 if {k: v for k, v in _nav.items() if k not in ("id", "label")} != {k: v for k, v in _bn.items() if k not in ("id", "label")}: bad("parity", "the Timeline node changed beyond its id and the owner's label Nav")
 files = {d["file"]: d for d in hd}
