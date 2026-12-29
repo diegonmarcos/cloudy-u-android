@@ -671,10 +671,6 @@
    "category": "OPS/Dagu jobs",
    "group": "ops"
   },
-  "ops_configs-sync.yaml": {
-   "category": "OPS/Dagu jobs",
-   "group": "ops"
-  },
   "ops_gh-token-repo.yaml": {
    "category": "OPS/Dagu jobs",
    "group": "ops"
