@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+# ─── GENERATED: do not edit — edit 1_cicd/src/scripts/cloud-android-configs-tabs-guard.py ───
 #!/usr/bin/env python3
 """
 cloud-android-configs-tabs-guard — every app's Configs strip is {own tabs} | General, Agents, Cache & Data, Perms, Logcat, X-Ray App, About (#1439, #1852, #2031).
