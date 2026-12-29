@@ -8,7 +8,7 @@ ok()   { printf 'ok     %s\n' "$1"; }
 fail() { printf 'FAIL   %s\n' "$1"; FAILURES=$((FAILURES + 1)); }
 WORK="$(mktemp -d)"
 trap 'rm -rf "${WORK:?}"' EXIT
-BRIDGE="ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/ChromeWebScroll.kt"
+BRIDGE="ab_cloud-libs-shared/libs/bottomnav/src/androidMain/kotlin/com/diegonmarcos/superapp/bottomnav/ChromeWebScroll.kt"
 APP="ac_cloud-demo/app/src/main/java/demo"
 
 fixture() {  # $1 = dir

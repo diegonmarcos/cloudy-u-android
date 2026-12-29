@@ -16,7 +16,7 @@ import json, os, re, sys
 
 root = sys.argv[1] if len(sys.argv) > 1 else "."
 LIB = "ab_cloud-libs-shared/libs"
-BN = f"{LIB}/bottomnav/src/main"
+BN = f"{LIB}/bottomnav/src/androidMain"
 SERVED = "data/fleet/data-sources.json"
 SECRET = r"gh[pousr]_|github_pat_|AKIA|BEGIN [A-Z ]*KEY|(?i:password|token|secret)\s*[=:]|[A-Fa-f0-9]{32}"
 ROLES = {"reads", "manages", "publishes-from"}

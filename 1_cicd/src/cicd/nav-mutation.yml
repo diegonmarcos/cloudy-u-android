@@ -36,7 +36,7 @@ jobs:
             top-underlay)  sed -i 's/^public fun topChromeUnderlay(dark: Boolean): Color = ThemeBackground.colors(dark).island$/public fun topChromeUnderlay(dark: Boolean): Color = Color(0xFFFEF7FF)/' ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarTopFirstRow.kt
                            echo "WORK_DIR=ac_cloud-calc" >> "$GITHUB_ENV" ;;
             # NavUiPrefs reads its SharedPreferences in the constructor again (on the main thread): NavUiPrefsOffMainTest must go red
-            prefs-eager)   sed -i 's/private val prefs by lazy { app.getSharedPreferences(NAME, Context.MODE_PRIVATE) }/private val prefs = app.getSharedPreferences(NAME, Context.MODE_PRIVATE)/' ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavUiPrefs.kt ;;
+            prefs-eager)   sed -i 's/private val prefs by lazy { platformNavStore(app, NAME) }/private val prefs = platformNavStore(app, NAME)/' ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavUiPrefs.kt ;;
             *) echo "unknown mutation"; exit 2 ;;
           esac
           git diff --stat

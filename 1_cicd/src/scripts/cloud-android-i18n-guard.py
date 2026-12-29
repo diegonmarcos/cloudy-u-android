@@ -119,7 +119,7 @@ def discover(repo):
         # src/debug and src/release are build-type overlays that never ship to
         # the owner's phone in a form she reads.
         parts = rel.split(os.sep)
-        if len(parts) < 5 or parts[-4:] != ["src", "main", "res", "values"]:
+        if len(parts) < 5 or parts[-4:] not in (["src", "main", "res", "values"], ["src", "androidMain", "res", "values"]):   # #2463 a KMP lib
             continue
         found.add(os.sep.join(parts[:-4]))
     return found
@@ -185,6 +185,8 @@ def check_base_language(repo, module, policy, fail):
 
 def check_module(repo, module, locales, policy, fail):
     res = os.path.join(repo, module, "src", "main", "res")
+    if not os.path.isdir(res):
+        res = os.path.join(repo, module, "src", "androidMain", "res")
     quantities = set(policy["locale"]["plural_quantities"])
 
     for filename in translatable_files(res, policy):

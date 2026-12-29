@@ -32,17 +32,17 @@
       "why": "ChromeBarVisibility defaults to the shared hide state"
     },
     {
-      "file": "ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavIslandView.kt",
+      "file": "ab_cloud-libs-shared/libs/bottomnav/src/androidMain/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavIslandView.kt",
       "needle": "releaseContentRoom(away)",
       "why": "a View shell's island releases the room the bars reserve around the content"
     },
     {
-      "file": "ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavIslandView.kt",
+      "file": "ab_cloud-libs-shared/libs/bottomnav/src/androidMain/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavIslandView.kt",
       "needle": "chromeHideState().hidden = away",
       "why": "the island publishes the window's hide state"
     },
     {
-      "file": "ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavIslandView.kt",
+      "file": "ab_cloud-libs-shared/libs/bottomnav/src/androidMain/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavIslandView.kt",
       "needle": "fun slideChromeBar(",
       "why": "the one top-bar motion"
     },
@@ -67,7 +67,7 @@
       "why": "the stacked second rows default to the shared hide state"
     },
     {
-      "file": "ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/ChromeAppBar.kt",
+      "file": "ab_cloud-libs-shared/libs/bottomnav/src/androidMain/kotlin/com/diegonmarcos/superapp/bottomnav/ChromeAppBar.kt",
       "needle": "if (policy == ChromeScrollPolicy.Hide) SCROLL or ENTER_ALWAYS else 0",
       "why": "an XML toolbar hides on scroll only under the Hide policy and stays put when the owner turns scroll-hide off"
     },
@@ -87,17 +87,17 @@
       "why": "#2099 the Compose chrome watches the finger through the shared watcher"
     },
     {
-      "file": "ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavIslandView.kt",
+      "file": "ab_cloud-libs-shared/libs/bottomnav/src/androidMain/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavIslandView.kt",
       "needle": "hideStep { gestures.onScrollDelta(delta) }",
       "why": "#2099 the View island's measured scroll goes through the lib's gesture machine under Hide (no stateless reveal)"
     },
     {
-      "file": "ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavIslandView.kt",
+      "file": "ab_cloud-libs-shared/libs/bottomnav/src/androidMain/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavIslandView.kt",
       "needle": "hideStep { gestures.onPreScroll(available, source) }",
       "why": "#2099 the View island's Compose-page scroll goes through the lib's gesture machine under Hide (no stateless reveal)"
     },
     {
-      "file": "ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavIslandView.kt",
+      "file": "ab_cloud-libs-shared/libs/bottomnav/src/androidMain/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavIslandView.kt",
       "needle": "android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> hideStep { touch.onUp() }",
       "why": "#2099 the island ends a gesture on the finger's lift or cancel, through the shared watcher"
     }

@@ -8,6 +8,8 @@
 //
 // Deliberately sparse (text-tools / core precedent): it builds under whichever AGP the consuming app uses.
 // Kotlin Multiplatform (#2463): commonMain is the catalogue (also compiled to Kotlin/Wasm), androidMain and wasmJsMain the Material glyphs.
+def lib_namespace = 'com.diegonmarcos.superapp.uiicons'
+// BEGIN fleet-kmp-android (#2463: byte-equal in every lib that carries it, cloud-android-kmp-lib-block-guard.py; set lib_namespace above it)
 // The consumer picks the AGP: AGP 9 only allows com.android.kotlin.multiplatform.library, AGP 8 only com.android.library.
 def agp9 = com.android.Version.ANDROID_GRADLE_PLUGIN_VERSION.tokenize('.')[0].toInteger() >= 9
 apply plugin: 'org.jetbrains.kotlin.multiplatform'
@@ -15,13 +17,10 @@ apply plugin: agp9 ? 'com.android.kotlin.multiplatform.library' : 'com.android.l
 apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 
 kotlin {
-    // the web side only for a build that asks (libs:ui-kit says why)
-    if (findProperty('fleet.wasm') == 'true') wasmJs { browser() }
-
     def jvm17 = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
     if (agp9) {
         androidLibrary {
-            namespace = 'com.diegonmarcos.superapp.uiicons'
+            namespace = lib_namespace
             compileSdk = 36
             minSdk = 26
             compilerOptions { jvmTarget.set(jvm17) }
@@ -32,20 +31,28 @@ kotlin {
 }
 
 if (!agp9) android {
-    namespace 'com.diegonmarcos.superapp.uiicons'
+    namespace lib_namespace
     compileSdk 36
-
-    defaultConfig {
-        minSdk 26
+    defaultConfig { minSdk 26 }
+    buildFeatures { compose = true }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
     }
+}
+// END fleet-kmp-android
 
-    buildFeatures {
-        compose = true
-    }
+// the web side only for a build that asks (libs:ui-kit says why)
+kotlin {
+    if (findProperty('fleet.wasm') == 'true') wasmJs { browser() }
+}
 
+if (!agp9) android {
+    // Robolectric reads this module's own resources
     testOptions {
         unitTests {
             includeAndroidResources = true
+            // the assertion MESSAGE in the CI log, not only the exception class and line
             all {
                 testLogging {
                     events 'failed', 'standardOut'
@@ -53,11 +60,6 @@ if (!agp9) android {
                 }
             }
         }
-    }
-
-    compileOptions {
-        sourceCompatibility JavaVersion.VERSION_17
-        targetCompatibility JavaVersion.VERSION_17
     }
 }
 

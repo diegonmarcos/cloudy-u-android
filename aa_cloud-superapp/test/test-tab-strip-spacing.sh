@@ -23,7 +23,7 @@ PASS=0; FAIL=0
 ok()  { PASS=$((PASS+1)); echo "  ok: $1"; }
 bad() { FAIL=$((FAIL+1)); echo "  FAIL: $1"; }
 
-LIB="$APP/../ab_cloud-libs-shared/libs/bottomnav/src/main"
+LIB="$APP/../ab_cloud-libs-shared/libs/bottomnav/src/androidMain"
 RES="$APP/app/src/main/res"
 SRC="$APP/app/src/main/java"
 # #876: the strip's GEOMETRY is in commonMain (it also compiles to Kotlin/Wasm, where there is

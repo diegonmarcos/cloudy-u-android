@@ -15,6 +15,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import kotlinx.browser.window
 
 /**
  * #2216 the browser side of the Profile twin: the credential Profile is what Cloud Account shares with the INSTALLED app over its provider on the
@@ -22,18 +23,26 @@ import androidx.compose.ui.window.DialogProperties
  * (Not connected, with the reason), with the same Cloud Account action and test tags; #2326 a page of the app, the dialog form keeping Close.
  */
 @Composable
-internal fun platformAppProfileDialog(onClose: () -> Unit, onOpenAccount: () -> Unit) {
+internal actual fun platformAppProfileDialog(onClose: () -> Unit, onOpenAccount: () -> Unit) {
     Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false)) { NotConnected(onClose, onOpenAccount) }
 }
 
 @Composable
-internal fun platformAppProfilePage(onClose: () -> Unit, onOpenAccount: () -> Unit) {
+internal actual fun platformAppProfilePage(onClose: () -> Unit, onOpenAccount: () -> Unit) {
     NotConnected(null, onOpenAccount)
 }
 
+/** Cloud Account is an installed app: a page cannot open it. */
+internal actual fun platformOpenAccount(ctx: NavContext): Boolean = false
+
+@Composable
+internal actual fun platformAccountMissing(): String = "Cloud Account is not installed"
+
+internal actual fun platformNavToast(ctx: NavContext, text: String) { window.alert(text) }
+
 /** A browser page has no launcher icon. */
 @Composable
-public fun ProfileAppIcon(modifier: Modifier = Modifier) {}
+public actual fun ProfileAppIcon(modifier: Modifier) {}
 
 @Composable
 private fun NotConnected(onClose: (() -> Unit)?, onOpenAccount: () -> Unit) {

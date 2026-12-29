@@ -22,7 +22,7 @@ import json, os, re, sys
 
 CODE = (".kt", ".java")
 CHROME = ("bridge", "view-shell", "none")
-BRIDGE_FILE = "ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/ChromeWebScroll.kt"
+BRIDGE_FILE = "ab_cloud-libs-shared/libs/bottomnav/src/androidMain/kotlin/com/diegonmarcos/superapp/bottomnav/ChromeWebScroll.kt"
 ATTACH = re.compile(r"\bChromeWebScroll\.attach\(")
 OVERRIDE = re.compile(r"\bset(OnTouchListener|OnScrollChangeListener)\s*[({]")
 

@@ -135,7 +135,7 @@ class ChromeScrollGuardTest {
     @Test fun `ChromeWebScroll ends in the collapse connection`() {
         var dir: File? = File("").absoluteFile
         var f: File? = null
-        while (dir != null && f == null) { File(dir, "ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/ChromeWebScroll.kt").takeIf { it.isFile }?.let { f = it }; dir = dir.parentFile }
+        while (dir != null && f == null) { File(dir, "ab_cloud-libs-shared/libs/bottomnav/src/androidMain/kotlin/com/diegonmarcos/superapp/bottomnav/ChromeWebScroll.kt").takeIf { it.isFile }?.let { f = it }; dir = dir.parentFile }
         val text = (f ?: throw AssertionError("ChromeWebScroll.kt not found")).readText()
         assertTrue("ChromeWebScroll no longer feeds onScrollDelta", "setOnScrollChangeListener" in text && "onScrollDelta(" in text && "addJavascriptInterface" in text)
     }

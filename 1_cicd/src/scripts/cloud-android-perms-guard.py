@@ -535,7 +535,7 @@ def main():
         if not os.path.isdir(g):
             continue
         caps = {}
-        for lm in glob.glob(os.path.join(g, "**/src/main/AndroidManifest.xml"), recursive=True):
+        for lm in [m for ss in ("main", "androidMain") for m in glob.glob(os.path.join(g, "**/src", ss, "AndroidManifest.xml"), recursive=True)]:
             if set(os.path.relpath(lm, g).split(os.sep)) & SKIP_DIRS:
                 continue
             for k, v in capped_perms(read(lm)).items():
@@ -551,7 +551,7 @@ def main():
         waived = perms.get("waived", {})
         mperms, mservices, mqueries = manifest_perms(read(man))
         merged_p, merged_s = set(mperms), set(mservices)
-        others = [os.path.join(md, "src/main/AndroidManifest.xml") for md in module_dirs(app_dir, bj)]
+        others = [os.path.join(md, "src", ss, "AndroidManifest.xml") for md in module_dirs(app_dir, bj) for ss in ("main", "androidMain")]   # #2463 a KMP lib
         others += [m for m in glob.glob(os.path.join(app_dir, "**/src/main/AndroidManifest.xml"), recursive=True)
                    if not set(os.path.relpath(m, app_dir).split(os.sep)) & SKIP_DIRS]
         for om in others:

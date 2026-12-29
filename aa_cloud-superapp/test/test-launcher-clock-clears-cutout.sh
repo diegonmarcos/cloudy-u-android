@@ -35,7 +35,7 @@ BUILD="$APP/build.json"
 STRIP="$KT/launcher/LauncherStatusStrip.kt"
 SHELL_ACT="$KT/ShellActivity.kt"
 # The window (SHORT_EDGES included) is libs:bottomnav's FleetChrome since the fleet shares SuperApp's chrome.
-FLEET_CHROME="$APP/../ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/FleetChrome.kt"
+FLEET_CHROME="$APP/../ab_cloud-libs-shared/libs/bottomnav/src/androidMain/kotlin/com/diegonmarcos/superapp/bottomnav/FleetChrome.kt"
 DISPLAY="$KT/system/SystemDisplay.kt"
 LAYOUT="$APP/app/src/main/res/layout/activity_main.xml"
 PASS=0; FAIL=0

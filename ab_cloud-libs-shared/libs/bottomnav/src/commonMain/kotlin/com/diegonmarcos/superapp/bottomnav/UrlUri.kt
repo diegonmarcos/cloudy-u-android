@@ -1,7 +1,5 @@
 package com.diegonmarcos.superapp.bottomnav
 
-import android.content.Context
-
 /**
  * #1842 THE Url-Uri dropdown of every app's top bar: the far-left control of the first row, automatic (an app that declares
  * nothing still has it), listing with icons
@@ -96,16 +94,16 @@ public fun urlUriModel(sections: List<NavSection>, currentSectionId: String?, de
 /** The platform actions of the Tools group (#2216: each one is a platform twin, UrlUriAndroid.kt / UrlUriWasm.kt). */
 public object UrlUriSystem {
     /** What the system Back does now (the host's BackHandlers run first). */
-    public fun back(ctx: Context): Unit = platformUrlUriBack(ctx)
+    public fun back(ctx: NavContext): Unit = platformUrlUriBack(ctx)
 
     /** Send the app to the background (the task stays, the launcher shows). */
-    public fun toBackground(ctx: Context): Unit = platformUrlUriToBackground(ctx)
+    public fun toBackground(ctx: NavContext): Unit = platformUrlUriToBackground(ctx)
 
     /** Remove the task and end the process: the next launch is cold. */
-    public fun forceClose(ctx: Context): Unit = platformUrlUriForceClose(ctx)
+    public fun forceClose(ctx: NavContext): Unit = platformUrlUriForceClose(ctx)
 
     /** Close the process and launch the app again (an alarm a moment later: the new task starts after this process is gone). */
-    public fun restart(ctx: Context): Unit = platformUrlUriRestart(ctx)
+    public fun restart(ctx: NavContext): Unit = platformUrlUriRestart(ctx)
 }
 
 /**
@@ -115,15 +113,15 @@ public object UrlUriSystem {
  */
 public object UrlUriBuildConfig {
     /** The string constant [name] of the host's BuildConfig; blank when absent. */
-    public fun field(ctx: Context, name: String): String = platformHostBuildConfigField(ctx, name)
+    public fun field(ctx: NavContext, name: String): String = platformHostBuildConfigField(ctx, name)
 
     /** `build.json::ui.url_uri` as plain JSON text in the field UI_URL_URI (an app that passes the declaration itself does not need it). */
-    public fun decl(ctx: Context): UrlUriDecl = UrlUriDecl.parse(field(ctx, "UI_URL_URI"))
+    public fun decl(ctx: NavContext): UrlUriDecl = UrlUriDecl.parse(field(ctx, "UI_URL_URI"))
 
     /** `build.json::ui.default_section`, what Home opens. */
-    public fun defaultSection(ctx: Context): String = field(ctx, "UI_DEFAULT_SECTION")
+    public fun defaultSection(ctx: NavContext): String = field(ctx, "UI_DEFAULT_SECTION")
 
     /** The bottom-nav parent pages (`ui.bottom_nav` over `ui.sections`); empty when the app bakes none. */
-    public fun bottomPages(ctx: Context): List<NavSection> =
+    public fun bottomPages(ctx: NavContext): List<NavSection> =
         runCatching { NavDecl.fromBuildConfig(field(ctx, "UI_SECTIONS_B64"), field(ctx, "UI_BOTTOM_NAV"), field(ctx, "UI_DEFAULT_SECTION")).bottomSections() }.getOrDefault(emptyList())
 }

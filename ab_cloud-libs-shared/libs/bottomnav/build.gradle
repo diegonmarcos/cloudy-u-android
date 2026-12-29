@@ -22,49 +22,73 @@
 // build.json::ui.top_bar) lives beside the island because the page tabs and the island are the rest of the same
 // chrome; its AI panel is a slot, so this module does not link libs:ai (the host fills it).
 //
+// Kotlin Multiplatform (#2463): commonMain is the drawing (also compiled to Kotlin/Wasm), androidMain and wasmJsMain the platform twins.
+//
 // TESTED where it builds: src/test/ (Robolectric, JVM, no emulator) runs as
 // :libs:bottomnav:testReleaseUnitTest inside the consuming app's own `testReleaseUnitTest`
 // (ac_cloud-mail/build.json::tests.unit). The consuming app's ship workflow watches this
 // directory, so a change here re-runs that test.
 
-plugins {
-    id 'com.android.library'
-}
-// Conditional: an AGP 9 consumer (cloud-camera) self-registers the 'kotlin' extension and
-// hard-errors on a second apply ("Cannot add extension with name 'kotlin'"); AGP 8 consumers still
-// need it. Same pattern as libs/core/build.gradle and libs/analytics/build.gradle.
-if (project.extensions.findByName('kotlin') == null) {
-    apply plugin: 'org.jetbrains.kotlin.android'
-}
-// @Composable source needs the compose compiler. Resolved from the consuming app's root build
-// (cloud-mail declares it `apply false` in its root, so the bare id works here; cloud-camera puts
-// it on its buildscript classpath).
+def lib_namespace = 'com.diegonmarcos.superapp.bottomnav'
+// BEGIN fleet-kmp-android (#2463: byte-equal in every lib that carries it, cloud-android-kmp-lib-block-guard.py; set lib_namespace above it)
+// The consumer picks the AGP: AGP 9 only allows com.android.kotlin.multiplatform.library, AGP 8 only com.android.library.
+def agp9 = com.android.Version.ANDROID_GRADLE_PLUGIN_VERSION.tokenize('.')[0].toInteger() >= 9
+apply plugin: 'org.jetbrains.kotlin.multiplatform'
+apply plugin: agp9 ? 'com.android.kotlin.multiplatform.library' : 'com.android.library'
 apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 
-android {
-    namespace 'com.diegonmarcos.superapp.bottomnav'
+kotlin {
+    def jvm17 = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+    if (agp9) {
+        androidLibrary {
+            namespace = lib_namespace
+            compileSdk = 36
+            minSdk = 26
+            compilerOptions { jvmTarget.set(jvm17) }
+        }
+    } else {
+        androidTarget { compilerOptions { jvmTarget.set(jvm17) } }
+    }
+}
+
+if (!agp9) android {
+    namespace lib_namespace
     compileSdk 36
-
-    defaultConfig {
-        minSdk 26
-        consumerProguardFiles 'consumer-rules.pro'
+    defaultConfig { minSdk 26 }
+    buildFeatures { compose = true }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
     }
+}
+// END fleet-kmp-android
 
-    buildFeatures {
-        compose = true
+// the web side only for a build that asks (libs:ui-kit says why)
+kotlin {
+    if (findProperty('fleet.wasm') == 'true') wasmJs { browser() }
+}
+
+if (agp9) kotlin {
+    androidLibrary {
+        androidResources { enable = true }
+        optimization {
+            consumerKeepRules.publish = true
+            consumerKeepRules.files.add(file('consumer-rules.pro'))
+        }
     }
+} else {
+    android.defaultConfig { consumerProguardFiles 'consumer-rules.pro' }
+    // The Robolectric suite stays where every guard and ship filter knows unit tests: src/test.
+    kotlin.sourceSets.androidUnitTest.kotlin.srcDir('src/test/kotlin')
+}
 
-    // #876: the pure-Compose sources live in src/commonMain/kotlin so the wasm web root
-    // (ab_cloud-libs-shared/web) compiles the very same files; the Android build adds them here.
-    sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
-
-    // Robolectric resolves this module's own R.dimen / R.color / R.fraction, which is how the
-    // geometry test reads the tokens back instead of restating them.
+if (!agp9) android {
+    // Robolectric reads this module's own resources:
+    // the geometry test reads the R.dimen / R.color / R.fraction tokens back instead of restating them.
     testOptions {
         unitTests {
             includeAndroidResources = true
-            // Print the assertion MESSAGE in the CI log. Gradle's default prints only the
-            // exception class and line, and the measured numbers are the whole point of the test.
+            // the assertion MESSAGE in the CI log, not only the exception class and line
             all {
                 testLogging {
                     events 'failed', 'standardOut'
@@ -73,47 +97,48 @@ android {
             }
         }
     }
-
-    compileOptions {
-        sourceCompatibility JavaVersion.VERSION_17
-        targetCompatibility JavaVersion.VERSION_17
-    }
-}
-
-kotlin {
-    compilerOptions {
-        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
-    }
 }
 
 dependencies {
     // #1160 the nav icon catalog: navEntry() / catalogEntries() draw every nav glyph from it.
-    api project(':libs:ui-icons')
-    // #2140 the Profile page every app shows reads Cloud Account over AccountClient (the provider the apps already use); no new transport.
-    api project(':libs:fleet-endpoints-android')
-    // #2264 the Profile page's data_sources are a runtime fleet dataset (data/fleet/data-sources.json), never baked into the APK.
-    implementation project(':libs:fleet-data-client')
+    commonMainApi project(':libs:ui-icons')
+    // Compose Multiplatform versions: the ones of ab_cloud-libs-shared/web/gradle/libs.versions.toml.
+    commonMainImplementation 'org.jetbrains.compose.runtime:runtime:1.9.3'
+    commonMainImplementation 'org.jetbrains.compose.runtime:runtime-saveable:1.9.3'
+    commonMainImplementation 'org.jetbrains.compose.ui:ui:1.9.3'
+    commonMainImplementation 'org.jetbrains.compose.foundation:foundation:1.9.3'
+    commonMainImplementation 'org.jetbrains.compose.material3:material3:1.9.0'
+
+    // The Android side. The wasm foundation root (web/foundation) holds no Android lib graph and compiles only the web side of this lib.
+    if (findProject(':libs:fleet-endpoints-android') != null) {
+        // #2140 the Profile page every app shows reads Cloud Account over AccountClient (the provider the apps already use); no new transport.
+        androidMainApi project(':libs:fleet-endpoints-android')
+        // #2264 the Profile page's data_sources are a runtime fleet dataset (data/fleet/data-sources.json), never baked into the APK.
+        androidMainImplementation project(':libs:fleet-data-client')
+    }
     // Compose UI + Material3 + the extended icon set the island draws, and the
     // navigation-compose NavController that drives destination moves. Pinned to
     // the same BOM and versions cloud-mail's app module links, so this lib
     // composes against the app's own compose/AGP toolchain.
-    implementation platform('androidx.compose:compose-bom:2025.11.01')
-    implementation 'androidx.compose.ui:ui'
-    implementation 'androidx.compose.foundation:foundation'
-    implementation 'androidx.compose.material3:material3'
-    implementation 'androidx.compose.material:material-icons-extended'
-    implementation 'androidx.navigation:navigation-compose:2.8.5'
+    androidMainImplementation project.dependencies.platform('androidx.compose:compose-bom:2025.11.01')
+    androidMainImplementation 'androidx.compose.ui:ui'
+    androidMainImplementation 'androidx.compose.foundation:foundation'
+    androidMainImplementation 'androidx.compose.material3:material3'
+    androidMainImplementation 'androidx.compose.material:material-icons-extended'
+    androidMainImplementation 'androidx.navigation:navigation-compose:2.8.5'
     // AppTopBar's drawer closes on Back (BackHandler); navigation-compose already carries it, named here so it is not by accident.
-    implementation 'androidx.activity:activity-compose:1.9.3'
-    implementation 'androidx.lifecycle:lifecycle-runtime-compose:2.8.7'
-    implementation 'androidx.core:core-ktx:1.15.0'
+    androidMainImplementation 'androidx.activity:activity-compose:1.9.3'
+    androidMainImplementation 'androidx.lifecycle:lifecycle-runtime-compose:2.8.7'
+    androidMainImplementation 'androidx.core:core-ktx:1.15.0'
 
     // The geometry test (BottomNavIslandTest): renders the real island under Robolectric and
     // measures it. NATIVE graphics lets it read pixels back.
-    testImplementation 'junit:junit:4.13.2'
-    testImplementation 'org.robolectric:robolectric:4.16.1'
-    testImplementation platform('androidx.compose:compose-bom:2025.11.01')
-    testImplementation 'androidx.compose.ui:ui-test-junit4'
+    if (!agp9) {
+        testImplementation 'junit:junit:4.13.2'
+        testImplementation 'org.robolectric:robolectric:4.16.1'
+        testImplementation platform('androidx.compose:compose-bom:2025.11.01')
+        testImplementation 'androidx.compose.ui:ui-test-junit4'
+    }
 }
 
 // #2050 Robolectric downloads android-all itself at test time (MavenArtifactFetcher), outside Gradle's

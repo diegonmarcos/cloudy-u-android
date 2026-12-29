@@ -39,8 +39,8 @@ jobs:
           L=ab_cloud-libs-shared/libs
           BN=$L/bottomnav/src
           BAR=$BN/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/AppTopBar.kt
-          VIEW=$BN/main/kotlin/com/diegonmarcos/superapp/bottomnav/AppProfileView.kt
-          SRC=$BN/main/kotlin/com/diegonmarcos/superapp/bottomnav/DataSources.kt
+          VIEW=$BN/androidMain/kotlin/com/diegonmarcos/superapp/bottomnav/AppProfileView.kt
+          SRC=$BN/androidMain/kotlin/com/diegonmarcos/superapp/bottomnav/DataSources.kt
           NAV=$L/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt
           mut() { f=$1; a=$2; b=$3; A="$a" B="$b" python3 -I -c 'import os,sys; p=sys.argv[1]; s=open(p).read(); a=os.environ["A"]; assert a in s, "mutation target missing: "+a; open(p,"w").write(s.replace(a,os.environ["B"]))' "$f"; }
           case "$M" in

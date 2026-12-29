@@ -40,7 +40,7 @@ SHARED_LIBS = "ab_cloud-libs-shared/libs"
 SKIP = {".git", "build", ".gradle", "node_modules", ".cxx", "test", "tests"}
 # implementation / api / debugImplementation / "${flavor}Implementation" … — a
 # DEPENDENCY, never settings' `project(':libs:x').projectDir = …`
-DEP = re.compile(r"""(?:\bapi|[iI]mplementation)\b["')\s]*,?\s*\(?\s*project\(\s*['"]:libs:([\w-]+)['"]""")
+DEP = re.compile(r"""(?:\bapi|Api|[iI]mplementation)\b["')\s]*,?\s*\(?\s*project\(\s*['"]:libs:([\w-]+)['"]""")
 INCLUDE = re.compile(r"""include\b[^\n]*""")
 # `for (n in listOf("a", "b")) { include(":libs:$n") }` -- a settings loop includes each listed lib (Gallery's nav bars)
 INCLUDE_LOOP = re.compile(r"""for\s*\(\s*(\w+)\s+in\s+listOf\(([^)]*)\)\s*\)\s*\{?\s*include\(\s*["']:libs:\$\{?\1\}?["']""")
