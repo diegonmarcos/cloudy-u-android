@@ -224,9 +224,11 @@ internal fun StackBody(stack: org.json.JSONArray, key: String, page: Page, modif
             // #1298 Lnktree > Proj > <area>: that registry area's tree (repos.outline.json, libs:repos).
             "repo_tree" -> RepoTreeScreen(single.optString("area"), modifier)
             // #1350 RoadMap > Folders: the notes vault's folder tree (data/repos/roadmap-tree.json).
-            "folder_tree" -> FolderTreeScreen(assetText(single.optString("asset")), modifier)
+            "folder_tree" -> assetText(single.optString("asset")).let { if (it.isBlank()) VaultMissing(modifier) else FolderTreeScreen(it, modifier) }
+            // #2475 a row with no vault folders to draw: loading, empty or unreachable, with a retry.
+            "vault_state" -> VaultMissing(modifier)
             // #1398 Tasks > Inboxes | Backlogs | RoadMaps | Library > <chip>: one vault folder's notes (data/repos/vault-rows.json).
-            "vault_folder" -> VaultFolderScreen(assetText(single.optString("asset")), single.optString("path"), modifier)
+            "vault_folder" -> assetText(single.optString("asset")).let { if (it.isBlank()) VaultMissing(modifier) else VaultFolderScreen(it, single.optString("path"), modifier) }
             // #1439 Configs > General | About: the shared Configs v2 pages of libs:ui-nav-bars, from build.json::configs_pages.
             "fleet_general" -> Box(modifier) {
                 val target = LocalMeTarget.current
@@ -272,7 +274,13 @@ internal fun StackBody(stack: org.json.JSONArray, key: String, page: Page, modif
 @Composable
 private fun assetText(asset: String): String {
     val ctx = LocalContext.current
-    return remember(asset) { runCatching { CloudMeApiData.text(ctx, asset) }.getOrDefault("") }
+    return remember(asset, CloudMeApiData.version) { runCatching { CloudMeApiData.text(ctx, asset) }.getOrDefault("") }
+}
+
+@Composable
+private fun VaultMissing(modifier: Modifier) {
+    val ctx = LocalContext.current.applicationContext
+    VaultStateScreen(CloudMeApiData.vaultState, { CloudMeApiData.sync(ctx, force = true, done = { Sections.reload(ctx) }) }, modifier)
 }
 
 @Suppress("DiscouragedApi")

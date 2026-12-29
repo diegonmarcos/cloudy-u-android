@@ -17,6 +17,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.runtime.collectAsState
@@ -86,6 +87,8 @@ interface TasksEnv {
     val projectScope: ProjectScope
     /** Cloud Me's own structure for the Inboxes, Backlogs, Library and Projects tabs (data/Structure.kt); the mock items hang under its nodes. */
     val structure: Structure
+    /** #2475 fetch the vault folders again. */
+    fun refreshStructure() {}
     /** Inboxes > Notes: the card notes (data/Notes.kt), persisted in the prefs file declared by data/notes/notes.json. */
     val notes: NotesModel
     /** #1974 Backlog tickets, RoadMap and Assets: the clone of cloud-me-pvt-tasks (data/BacklogData.kt). */
@@ -161,6 +164,7 @@ fun TasksShell(env: TasksEnv, nav: NavDecl, themeMode: ThemeMode, onThemeMode: (
     // #1974 the Product Backlog (tickets, RoadMap, Assets) read off the main thread; its scope names join the selector's chips.
     var backlog by remember { mutableStateOf(BacklogSnapshot(reason = "Reading the backlog...")) }
     LaunchedEffect(env) { backlog = withContext(Dispatchers.IO) { runCatching { env.backlog.load() }.getOrElse { BacklogSnapshot(reason = "The backlog could not be read: " + it.message) } } }
+    LaunchedEffect(env) { env.refreshStructure() } // #2475 the vault folders from cloud-me-api
     val ctxTrip = LocalContext.current
     val backlogNames = remember(backlog) { Backlog.projectNames(backlog.tickets) }
     val known = ProjectScopes.names(env.mock, env.controller.snapshot, backlogNames)
@@ -179,7 +183,7 @@ fun TasksShell(env: TasksEnv, nav: NavDecl, themeMode: ThemeMode, onThemeMode: (
         com.diegonmarcos.clocktools.ClockLink.pending.value = null
     }
 
-    val content: @Composable () -> Unit = {
+    val page0: @Composable () -> Unit = {
         Column(Modifier.fillMaxSize()) {
             if (pages.size > 1) {
                 // #2054 the Clock's subpages too (World clock, Alarms, ...): over a dark Clock page the strip takes the dark palette
@@ -253,6 +257,7 @@ fun TasksShell(env: TasksEnv, nav: NavDecl, themeMode: ThemeMode, onThemeMode: (
             }
         }
     }
+    val content: @Composable () -> Unit = { CompositionLocalProvider(LocalVaultRetry provides { env.refreshStructure() }) { page0() } }
 
     // #1766 events handed over by another app: the New event sheet, then the saved events on the Calendar.
     ImportSheet(env.controller)

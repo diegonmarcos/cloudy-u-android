@@ -24,6 +24,8 @@ import com.diegonmarcos.cloudagenda.data.NotesModel
 import com.diegonmarcos.cloudagenda.data.PrefsNotesStore
 import com.diegonmarcos.cloudagenda.data.SampleProjects
 import com.diegonmarcos.cloudagenda.data.Structure
+import com.diegonmarcos.cloudagenda.data.VaultState
+import com.diegonmarcos.cloudagenda.data.VaultSync
 import com.diegonmarcos.cloudagenda.data.ThemeMode
 import com.diegonmarcos.cloudagenda.data.TasksDb
 import com.diegonmarcos.cloudagenda.data.TripRoadmap
@@ -76,7 +78,13 @@ class AppEnv(private val activity: ComponentActivity, private val launchPicker: 
 
     override val mock: List<MockTask> by lazy { MockTasks.load(app) }
     override val projectScope: ProjectScope by lazy { ProjectScope(prefs.projectSelection, SampleProjects.loadConfigs(app)) { prefs.projectSelection = it } }
-    override val structure: Structure by lazy { Structure.load(app) }
+    /** #2475 the vault folders come from cloud-me-api: the cached copy first, a fetch behind it. */
+    override var structure: Structure by mutableStateOf(Structure.load(app))
+        private set
+    override fun refreshStructure() {
+        structure = Structure.load(app, VaultState.LOADING)
+        VaultSync.refresh(app) { structure = Structure.load(app, it) }
+    }
     override val trip: TripRoadmap by lazy { TripRoadmap.load(app) }
     override val backlog: BacklogSource by lazy { DriveBacklogSource(app) }
     override val notes: NotesModel by lazy { NotesDecl.load(app).let { NotesModel(PrefsNotesStore(app, it), it) } }

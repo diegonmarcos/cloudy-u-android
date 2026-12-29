@@ -371,6 +371,15 @@
         "1_cicd/src/data/fleet-private-paths.json",
         "1_cicd/src/scripts/cloud-android-fleet-private-materialise.sh",
         "1_cicd/src/scripts/test/fleet-private-materialise.test.sh",
+        "1_cicd/**",
+        "a_solutions/**",
+        "aa_*/**",
+        "ab_*/**",
+        "ac_*/**",
+        "ad_*/**",
+        "a0_docs/**",
+        "1_cicd/src/scripts/cloud-android-vault-names-guard.py",
+        ".gitignore",
         "1_cicd/src/templates/**"
       ]
     },

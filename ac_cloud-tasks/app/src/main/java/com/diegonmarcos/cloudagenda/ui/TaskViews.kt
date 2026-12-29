@@ -69,6 +69,7 @@ import com.diegonmarcos.cloudagenda.data.MockStatus
 import com.diegonmarcos.cloudagenda.data.MockTask
 import com.diegonmarcos.cloudagenda.data.MockTasks
 import com.diegonmarcos.cloudagenda.data.Structure
+import com.diegonmarcos.cloudagenda.data.VaultState
 import com.diegonmarcos.cloudagenda.data.TaskTree
 import com.diegonmarcos.superapp.uikit.KitDensity
 import com.diegonmarcos.superapp.uikit.KitEmptyState
@@ -94,6 +95,7 @@ object MockTags {
     const val NOTICE = "mock_notice"
     const val DIAL = "mock_dial"
     fun page(id: String) = "mock_page_$id"
+    fun vault(kind: String) = "mock_vault_$kind"
     fun expand(kind: String) = "mock_expand_$kind"
     fun collapse(kind: String) = "mock_collapse_$kind"
     fun tree(kind: String) = "tree:$kind"
@@ -153,6 +155,9 @@ private fun dateOf(ms: Long): String = if (ms <= 0L) "" else Instant.ofEpochMill
  * One tab = Cloud Me's own tree for it (Structure), drawn with the shared KitFileTree: every node is a folder even when empty (it then
  * says "Nothing here yet"), the mock items hang under their node, Expand all / Collapse all on top.
  */
+/** #2475 the vault-folder retry, provided by the shell. */
+val LocalVaultRetry = androidx.compose.runtime.staticCompositionLocalOf<() -> Unit> { {} }
+
 @Composable
 fun CollectionPage(kind: String, structure: Structure, items: List<MockTask>, today: LocalDate, modifier: Modifier = Modifier) {
     val p = LocalKitPalette.current
@@ -162,6 +167,13 @@ fun CollectionPage(kind: String, structure: Structure, items: List<MockTask>, to
     val ink = KitFileTreeInk(p.textPrimary, p.textSecondary, p.accent)
     Column(modifier.fillMaxSize().testTag(MockTags.page(kind))) {
         Box(Modifier.padding(horizontal = KitStoreRow.padH, vertical = KitStoreRow.tight)) { MockNotice() }
+        // #2475 the vault folders are fetched at runtime: say where they stand instead of drawing an unexplained gap
+        if (structure.vault != VaultState.READY && kind != "projects") {
+            Row(Modifier.fillMaxWidth().padding(horizontal = KitStoreRow.padH).testTag(MockTags.vault(kind))) {
+                Text(structure.vault.note, Modifier.weight(1f), color = p.textSecondary)
+                if (structure.vault != VaultState.LOADING) KitTextButton(LocalVaultRetry.current) { Text("Retry", color = p.accent) }
+            }
+        }
         if (entries.isEmpty()) {
             KitEmptyState("Nothing declared", "Cloud Me's declaration for this tab did not load.")
         } else {

@@ -1,16 +1,15 @@
 #!/usr/bin/env bash
 # test-roadmap-tree.sh — #1350 RoadMap drift guard.
-#   T1 data/repos/roadmap-tree.json is exactly the render of the committed snapshot data/repos/roadmap-tree.dirs.txt
-#      (data/regen-roadmap-tree.py --check).
-#   T2 the rules hold on the shipped tree: separators are section titles (never folders), each section owns its
+#   #2475 the vault's folder names are private: every check here runs on the SYNTHETIC vault test/fixtures/vault.
+#   T1 repos-roadmap-tree.json is exactly the render of its snapshot roadmap-tree.dirs.txt (--check).
+#   T2 the rules hold on the rendered tree: separators are section titles (never folders), each section owns its
 #      "<n>." folders, tooling and dot folders are hidden at every depth, the snapshot holds no hidden folder.
-#   T3 the snapshot is current with the private vault when this runner can read it (--check-live); CI's token cannot
-#      read a private repo, so there it SKIPS and T1 is the guard. Refresh where gh can read the vault:
-#        ./data/regen-roadmap-tree.py --refresh      (then commit roadmap-tree.dirs.txt and roadmap-tree.json)
+#   T3 --check-live skips where the private snapshot is absent (public CI); no vault document is in data/repos.
 #   T4 a synthetic flat vault (test/fixtures/roadmap-flat) renders to its committed golden tree.
 #   Mutations: each check must go red on its own break, on a scratch copy; one that changes nothing is itself a failure.
 set -uo pipefail
 APP="$(cd "$(dirname "$0")/.." && pwd)"
+FIX="$APP/test/fixtures/vault"
 PASS=0; FAIL=0
 ok() { echo "  PASS: $1"; PASS=$((PASS+1)); }
 bad() { echo "  FAIL: $1"; FAIL=$((FAIL+1)); }
@@ -19,8 +18,8 @@ rules() { # <app dir>: prints one line per violation
   python3 - "$1" <<'PY'
 import json, os, re, sys
 app = sys.argv[1]
-rd = lambda n: open(os.path.join(app, "data/repos", n), encoding="utf-8")
-t = json.load(rd("roadmap-tree.json"))
+rd = lambda n: open(os.path.join(app, "data", n), encoding="utf-8")
+t = json.load(rd("repos-roadmap-tree.json"))
 snap = [l.strip() for l in rd("roadmap-tree.dirs.txt") if l.strip()]
 declared = json.load(rd("roadmap-tree.sections.json"))
 HIDDEN = {"0_docs", "0_hub", "1_workflows", "_dotfiles", "a_docs"}
@@ -55,10 +54,10 @@ if sorted(drawn) != sorted(d for d in snap if d not in heads): print("the tree d
 if any(p.split("/")[0] in HIDDEN or any(q.startswith(".") for q in p.split("/")) for p in snap): print("the snapshot holds a hidden folder")
 if any(c not in top for cs in declared.values() for c in cs): print("a declared folder is not in the vault")
 if t.get("folder_count") != len(drawn): print(f"folder_count {t.get('folder_count')} vs {len(drawn)} drawn")
-if app == os.environ.get("APP_REAL") and len(drawn) < 50: print(f"only {len(drawn)} folders drawn")
+if app == os.environ.get("APP_REAL") and len(drawn) < 20: print(f"only {len(drawn)} folders drawn")
 PY
 }
-export APP_REAL="$APP"
+export APP_REAL="$APP/test/fixtures/scratch-real"
 
 # the synthetic flat vault and its golden render: every ownership rule, independent of what the real vault holds today
 golden() { # <app dir>
@@ -72,37 +71,40 @@ sys.exit(0 if got == open(d + "/tree.json").read() else 1)
 PY
 }
 
-echo "== T1 roadmap-tree.json is the render of its snapshot =="
-if (cd "$APP" && python3 data/regen-roadmap-tree.py --check >/dev/null); then ok "roadmap-tree.json is current with roadmap-tree.dirs.txt"; else bad "roadmap-tree.json drifted from its snapshot — run ./data/regen-roadmap-tree.py"; fi
+W="$(mktemp -d)"; trap 'rm -rf "$W"' EXIT
+mk() { rm -rf "$W/a"; mkdir -p "$W/a/data"; cp "$APP/data/regen-roadmap-tree.py" "$W/a/data/"; cp "$FIX"/*roadmap-tree* "$W/a/data/"; }
+regen() { python3 -B data/regen-roadmap-tree.py --data data "$@"; }
+
+echo "== T1 repos-roadmap-tree.json is the render of its snapshot =="
+mk; if (cd "$W/a" && regen --check >/dev/null); then ok "the fixture tree is current with its snapshot"; else bad "the fixture tree drifted — ./data/regen-roadmap-tree.py --data test/fixtures/vault"; fi
 echo "== T2 the tree follows the rules =="
-r="$(rules "$APP")"; if [ -z "$r" ]; then ok "separators are titles, tooling folders hidden, folders only"; else bad "rules"; echo "$r" | sed 's/^/        /'; fi
-echo "== T3 the snapshot is current with the vault (when readable) =="
-(cd "$APP" && python3 data/regen-roadmap-tree.py --check-live); rc=$?
-case $rc in 0) ok "the snapshot matches the vault";; 3) ok "vault not readable here: skipped, T1 guards the committed snapshot";; *) bad "the vault moved past the snapshot — ./data/regen-roadmap-tree.py --refresh";; esac
+export APP_REAL="$W/a"
+r="$(rules "$W/a")"; if [ -z "$r" ]; then ok "separators are titles, tooling folders hidden, folders only"; else bad "rules"; echo "$r" | sed 's/^/        /'; fi
+echo "== T3 nothing private here =="
+(cd "$APP" && python3 -B data/regen-roadmap-tree.py --data /nonexistent --check-live >/dev/null); [ $? -eq 3 ] && ok "--check-live skips without the private snapshot" || bad "--check-live did not skip"
+if ls "$APP"/data/repos/roadmap-tree* "$APP"/data/repos/vault-rows* >/dev/null 2>&1; then bad "a vault document is in data/repos"; else ok "no vault document in data/repos"; fi
 
 echo "== T4 the synthetic flat vault renders to its golden tree =="
 if golden "$APP"; then ok "fixture render equals test/fixtures/roadmap-flat/tree.json"; else bad "the flat-layout fixture renders differently"; fi
 
 echo "== mutations =="
-W="$(mktemp -d)"; trap 'rm -rf "$W"' EXIT
-mk() { rm -rf "$W/a"; mkdir -p "$W/a/data/repos"; cp "$APP/data/regen-roadmap-tree.py" "$W/a/data/"; cp "$APP"/data/repos/roadmap-tree.* "$W/a/data/repos/"; }
-sum_tree() { cat data/regen-roadmap-tree.py data/repos/roadmap-tree.* | cksum; }
+sum_tree() { cat data/* | cksum; }
 apply() { local before; before="$(sum_tree)"; eval "$1" >/dev/null 2>&1; [ "$(sum_tree)" != "$before" ]; }
-red_check() { mk; if ! (cd "$W/a" && apply "$2"); then bad "mutation changed nothing: $1"; elif (cd "$W/a" && python3 data/regen-roadmap-tree.py --check >/dev/null 2>&1); then bad "NOT red: $1"; else ok "red: $1"; fi; }
+red_check() { mk; if ! (cd "$W/a" && apply "$2"); then bad "mutation changed nothing: $1"; elif (cd "$W/a" && regen --check >/dev/null 2>&1); then bad "NOT red: $1"; else ok "red: $1"; fi; }
 red_rules() { mk; if ! (cd "$W/a" && apply "$2"); then bad "mutation changed nothing: $1"; elif [ -z "$(rules "$W/a")" ]; then bad "NOT red: $1"; else ok "red: $1"; fi; }
 red_golden() { mk; if ! (cd "$W/a" && apply "$2"); then bad "mutation changed nothing: $1"; elif golden "$W/a" 2>/dev/null; then bad "NOT red: $1"; else ok "red: $1"; fi; }
 # targets are picked by role from the tree (d), never by a folder's name
-edit() { printf '%s' "python3 -c \"import json;p='data/repos/roadmap-tree.json';d=json.load(open(p));s=d['sections'];$1;json.dump(d,open(p,'w'))\""; }
-red_check "a folder added to the snapshot without a re-render" "echo '2.9___New' >> data/repos/roadmap-tree.dirs.txt"
+edit() { printf '%s' "python3 -c \"import json;p='data/repos-roadmap-tree.json';d=json.load(open(p));s=d['sections'];$1;json.dump(d,open(p,'w'))\""; }
+red_check "a folder added to the snapshot without a re-render" "echo '2.9___New' >> data/roadmap-tree.dirs.txt"
 red_check "the generated tree edited by hand" "$(edit "s[0]['folders'][0]['name']+='-renamed'")"
-red_check "the generator stops hiding _dotfiles" "sed -i 's/\"_dotfiles\", /\"_none\", /' data/regen-roadmap-tree.py; echo '_dotfiles' >> data/repos/roadmap-tree.dirs.txt"
+red_check "the generator stops hiding _dotfiles" "sed -i 's/\"_dotfiles\", /\"_none\", /' data/regen-roadmap-tree.py; echo '_dotfiles' >> data/roadmap-tree.dirs.txt"
 red_rules "a dot folder leaks into the tree" "$(edit "f=s[0]['folders'][0];f['children'].append({'name':'.obsidian','path':f['path']+'/.obsidian','children':[]});d['folder_count']+=1")"
 red_rules "a section separator drawn as a folder" "$(edit "s[1]['folders'].insert(0,{'name':s[1]['separator'],'path':s[1]['separator'],'children':[]});d['folder_count']+=1")"
 red_rules "a folder in the wrong section" "$(edit "s[0]['folders'].append(s[1]['folders'].pop())")"
 red_rules "a section title keeps its suffix" "$(edit "s[0]['title']+='___'")"
 red_rules "a section dropped" "$(edit "s.pop()")"
-red_rules "the snapshot keeps a tooling folder" "echo '0_hub' >> data/repos/roadmap-tree.dirs.txt"
-red_check "the declared owners are ignored" "echo '{}' > data/repos/roadmap-tree.sections.json"
+red_rules "the snapshot keeps a tooling folder" "echo '0_hub' >> data/roadmap-tree.dirs.txt"
+red_check "the declared owners are ignored" "echo '{}' > data/roadmap-tree.sections.json"
 red_check "the generator stops treating ___ names as separators" "sed -i 's/endswith(\"___\")/endswith(\"_________\")/' data/regen-roadmap-tree.py"
 red_golden "the generator takes the shortest prefix" "sed -i 's/range(len(parts) - 1, 0, -1)/range(1, len(parts))/' data/regen-roadmap-tree.py"
 red_golden "the generator ignores the declared owners" "sed -i 's/if named.get(name) in top:/if False:/' data/regen-roadmap-tree.py"

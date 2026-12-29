@@ -11,15 +11,15 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** #1350 RoadMap: the shipped vault folder tree and the rows the screen draws from it. */
+/** #1350 RoadMap: a SYNTHETIC vault folder tree (#2475: the real one is private) and the rows the screen draws from it. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class)
 class FolderTreeTest {
-    private val sections = FolderTree.parse(BuroLlcTestData.text("data/repos/roadmap-tree.json"))
+    private val sections = FolderTree.parse(BuroLlcTestData.text("test/fixtures/vault/repos-roadmap-tree.json"))
     private fun all(f: Folder): List<Folder> = listOf(f) + f.children.flatMap(::all)
     private val folders = sections.flatMap { s -> s.folders.flatMap(::all) }
 
-    @Test fun `Tasks is a bar section whose RoadMaps page draws the shipped tree`() {
+    @Test fun `Tasks is a bar section whose RoadMaps page draws the vault tree`() {
         val s = JSONObject(BuroLlcTestData.text("build.json")).getJSONObject("ui").getJSONArray("sections")
             .let { a -> (0 until a.length()).map { a.getJSONObject(it) } }.single { it.getString("id") == "tasks" }
         assertEquals("Tasks", s.getString("label"))
@@ -29,19 +29,19 @@ class FolderTreeTest {
     }
 
     @Test fun `the vault's top separators are section titles, never folders, and own their folders`() {
-        assertEquals(listOf("Inbox", "Workflows", "Library"), sections.map { it.title })
+        assertEquals(listOf("Tray", "Work Flows", "Shelves", "Other"), sections.map { it.title })
         assertTrue(folders.none { Regex("""^\d+___.*___$""").matches(it.name) })
         assertTrue(sections[0].folders.isNotEmpty() && sections[0].folders.all { it.path.startsWith("0.") })
-        assertEquals(listOf("1.0_Backlogs___", "1.1_RoadMaps___"), sections[1].folders.map { it.name })
+        assertEquals(listOf("1.0_Queues___", "1.1_Plans___"), sections[1].folders.map { it.name })
         val backlogs = sections[1].folders.first().children.map { it.name }
-        assertEquals("1.9 sorts before 1.10", listOf("1.9_HT_CAD-Simulators", "1.10___42___"), backlogs.filter { it.startsWith("1.9_") || it.startsWith("1.10_") })
+        assertEquals("1.9 sorts before 1.10", listOf("1.9_Area-Green", "1.10_Area-Blue"), backlogs.filter { it.startsWith("1.9_") || it.startsWith("1.10_") })
         assertTrue("a sub-separator stays a nested node", sections[2].folders.any { it.name.endsWith("___") && it.children.isNotEmpty() })
     }
 
     @Test fun `tooling folders and dot folders are hidden at every depth`() {
         val hidden = setOf("0_docs", "0_hub", "1_workflows", "_dotfiles", "a_docs")
         assertTrue(folders.none { it.name in hidden || it.path.split('/').any { p -> p.startsWith(".") } })
-        assertTrue(folders.size > 50)
+        assertTrue(folders.size > 20)
     }
 
     @Test fun `rows start collapsed, open one folder, and Expand all opens every container`() {

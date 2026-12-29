@@ -14,14 +14,14 @@ import java.io.File
 import java.time.LocalDate
 
 /**
- * #1461 the tabs hang on Cloud Me's own structure (its vault-rows.json, repos.outline.json and build.json::ui.sections[tasks]), read
- * from those files, never retyped. The owner's exact node names are asserted here; the mock items may only sit inside that structure.
+ * #1461 the tabs hang on Cloud Me's own structure (#2475: a SYNTHETIC vault-rows document, repos.outline.json and build.json::ui.sections[tasks]), read
+ * from those files, never retyped. The fixture's node names are asserted here; the mock items may only sit inside that structure.
  */
 @RunWith(RobolectricTestRunner::class)
 class StructureTest {
     private val me = File("../../ac_cloud-me")
     private val structure = Structure.parse(
-        File(me, "data/repos/vault-rows.json").readText(), File(me, "data/repos/repos.outline.json").readText(), File(me, "build.json").readText(),
+        File("../test/data/vault-rows.synthetic.json").readText(), File(me, "data/repos/repos.outline.json").readText(), File(me, "build.json").readText(),
     )
     private val today = LocalDate.of(2026, 11, 4)
 
@@ -29,26 +29,26 @@ class StructureTest {
     private fun preorder(kind: String) = structure.paths(kind).map { it.last() }
 
     @Test fun `Inboxes lists Cloud Me's inboxes, all of them`() {
-        assertEquals(listOf("Mental-Models", "Core-Theses", "Raw-Captures", "Reading-Clippings"), top("inboxes").take(4))
+        assertEquals(listOf("Sample-01", "Sample-02", "Sample-03", "Sample-04"), top("inboxes").take(4))
         assertEquals(11, top("inboxes").size)
     }
 
     @Test fun `Backlogs is Due, the backlog folders, then RoadMaps with Tree and its folders`() {
-        assertEquals(listOf("Due", "Project-Proposals", "Content-Ideas", "Learning-Queue"), top("backlogs").take(4))
+        assertEquals(listOf("Due", "Sample-12", "Sample-13", "Sample-14"), top("backlogs").take(4))
         val names = preorder("backlogs")
         var at = -1
-        for (n in listOf("Due", "Project-Proposals", "Content-Ideas", "Learning-Queue", "RoadMaps", "Tree", "Backlog-General", "U Cloudy", "U Cloud-me")) {
+        for (n in listOf("Due", "Sample-12", "Sample-13", "Sample-14", "RoadMaps", "Tree", "Sample-29", "Sample-15", "Sample-16")) {
             val i = names.drop(at + 1).indexOf(n)
             assertTrue("$n is missing or out of order in $names", i >= 0)
             at += i + 1
         }
         val roadmaps = structure.tree("backlogs").first { it.label == "RoadMaps" }
-        assertEquals(listOf("Tree", "Backlog-General"), roadmaps.children.map { it.label }.take(2))
+        assertEquals(listOf("Tree", "Sample-29"), roadmaps.children.map { it.label }.take(2))
     }
 
     @Test fun `Library lists the vault's Library folders with their sub-folders`() {
-        assertEquals(listOf("Research-Dossiers", "Code-Snippets", "Templates-Patterns"), top("library").take(3))
-        assertTrue(structure.paths("library").any { it == listOf("Wisdom", "Spirituality") })
+        assertEquals(listOf("Sample-31", "Sample-32", "Sample-33"), top("library").take(3))
+        assertTrue(structure.paths("library").any { it == listOf("Sample-35", "Sample-37") })
     }
 
     @Test fun `Projects lists the registry areas Cloud Me shows, with their projects and families`() {
@@ -73,6 +73,6 @@ class StructureTest {
         assertTrue(empty.all { it.name == TaskTree.EMPTY_NAME })
         val rows = KitFileTree.rows(entries, emptySet(), TaskTree.rootOrder(structure, "inboxes"), declaredOrder = true)
         assertEquals(top("inboxes"), rows.map { (it as KitFileTree.Row.Dir).name })
-        assertEquals(0, (rows.first { (it as KitFileTree.Row.Dir).name == "Core-Theses" } as KitFileTree.Row.Dir).files)
+        assertEquals(0, (rows.first { (it as KitFileTree.Row.Dir).name == "Sample-02" } as KitFileTree.Row.Dir).files)
     }
 }

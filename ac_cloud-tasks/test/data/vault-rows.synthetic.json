@@ -1,0 +1,820 @@
+{
+ "_schema": "cloud-me-vault-rows/v1",
+ "_doc": "#2475 SYNTHETIC vault rows: the shape of the private ones, no real name.",
+ "rows": [
+  {
+   "id": "inboxes",
+   "label": "Inboxes",
+   "root": "0",
+   "chips": [
+    {
+     "page": "v0-1",
+     "num": "0.1",
+     "label": "Sample-01",
+     "path": "0.1_Sample-01",
+     "notes": []
+    },
+    {
+     "page": "v0-2",
+     "num": "0.2",
+     "label": "Sample-02",
+     "path": "0.2_Sample-02",
+     "notes": []
+    },
+    {
+     "page": "v0-3",
+     "num": "0.3",
+     "label": "Sample-03",
+     "path": "0.3_Sample-03",
+     "notes": []
+    },
+    {
+     "page": "v0-4",
+     "num": "0.4",
+     "label": "Sample-04",
+     "path": "0.4_Sample-04",
+     "notes": []
+    },
+    {
+     "page": "v0-5",
+     "num": "0.5",
+     "label": "Sample-05",
+     "path": "0.5_Sample-05",
+     "notes": []
+    },
+    {
+     "page": "v0-6",
+     "num": "0.6",
+     "label": "Sample-06",
+     "path": "0.6_Sample-06",
+     "notes": []
+    },
+    {
+     "page": "v0-7",
+     "num": "0.7",
+     "label": "Sample-07",
+     "path": "0.7_Sample-07",
+     "notes": []
+    },
+    {
+     "page": "v0-8",
+     "num": "0.8",
+     "label": "Sample-08",
+     "path": "0.8_Sample-08",
+     "notes": []
+    },
+    {
+     "page": "v0-9",
+     "num": "0.9",
+     "label": "Sample-09",
+     "path": "0.9_Sample-09",
+     "notes": []
+    },
+    {
+     "page": "v0-10",
+     "num": "0.10",
+     "label": "Sample-10",
+     "path": "0.10_Sample-10",
+     "notes": []
+    },
+    {
+     "page": "v0-11",
+     "num": "0.11",
+     "label": "Sample-11",
+     "path": "0.11_Sample-11",
+     "notes": []
+    }
+   ]
+  },
+  {
+   "id": "backlogs",
+   "label": "Backlogs",
+   "root": "1.0",
+   "chips": [
+    {
+     "page": "v00-1",
+     "num": "00.1",
+     "label": "Sample-12",
+     "path": "00.1_Sample-12",
+     "notes": []
+    },
+    {
+     "page": "v00-2",
+     "num": "00.2",
+     "label": "Sample-13",
+     "path": "00.2_Sample-13",
+     "notes": []
+    },
+    {
+     "page": "v00-3",
+     "num": "00.3",
+     "label": "Sample-14",
+     "path": "00.3_Sample-14",
+     "notes": []
+    },
+    {
+     "page": "v1-0",
+     "num": "1.0",
+     "label": "Sample-15",
+     "path": "1.0_Sample-15",
+     "notes": []
+    },
+    {
+     "page": "v1-1",
+     "num": "1.1",
+     "label": "Sample-16",
+     "path": "1.1_Sample-16",
+     "notes": []
+    },
+    {
+     "page": "v1-2",
+     "num": "1.2",
+     "label": "Sample-17",
+     "path": "1.2_Sample-17",
+     "notes": []
+    },
+    {
+     "page": "v1-3",
+     "num": "1.3",
+     "label": "Sample-18",
+     "path": "1.3_Sample-18",
+     "notes": []
+    },
+    {
+     "page": "v1-4",
+     "num": "1.4",
+     "label": "Sample-19",
+     "path": "1.4_Sample-19",
+     "notes": []
+    },
+    {
+     "page": "v1-5",
+     "num": "1.5",
+     "label": "Sample-20",
+     "path": "1.5_Sample-20",
+     "notes": []
+    },
+    {
+     "page": "v1-6",
+     "num": "1.6",
+     "label": "Sample-21",
+     "path": "1.6_Sample-21",
+     "notes": []
+    },
+    {
+     "page": "v1-7",
+     "num": "1.7",
+     "label": "Sample-22",
+     "path": "1.7_Sample-22",
+     "notes": []
+    },
+    {
+     "page": "v1-8",
+     "num": "1.8",
+     "label": "Sample-23",
+     "path": "1.8_Sample-23",
+     "notes": []
+    },
+    {
+     "page": "v1-9",
+     "num": "1.9",
+     "label": "Sample-24",
+     "path": "1.9_Sample-24",
+     "notes": []
+    },
+    {
+     "page": "v1-10",
+     "num": "1.10",
+     "label": "Sample-25",
+     "path": "1.10_Sample-25",
+     "notes": []
+    },
+    {
+     "page": "v1-11",
+     "num": "1.11",
+     "label": "Sample-26",
+     "path": "1.11_Sample-26",
+     "notes": []
+    },
+    {
+     "page": "v1-12",
+     "num": "1.12",
+     "label": "Sample-27",
+     "path": "1.12_Sample-27",
+     "notes": []
+    },
+    {
+     "page": "v1-13",
+     "num": "1.13",
+     "label": "Sample-28",
+     "path": "1.13_Sample-28",
+     "notes": []
+    }
+   ]
+  },
+  {
+   "id": "roadmaps",
+   "label": "RoadMaps",
+   "root": "1.1",
+   "chips": [
+    {
+     "page": "v1-1-00",
+     "num": "1.1.00",
+     "label": "Sample-29",
+     "path": "1.1.00_Sample-29",
+     "notes": []
+    },
+    {
+     "page": "v1-1-0",
+     "num": "1.1.0",
+     "label": "Sample-15",
+     "path": "1.1.0_Sample-15",
+     "notes": []
+    },
+    {
+     "page": "v1-1-1",
+     "num": "1.1.1",
+     "label": "Sample-16",
+     "path": "1.1.1_Sample-16",
+     "notes": []
+    },
+    {
+     "page": "v1-1-2",
+     "num": "1.1.2",
+     "label": "Sample-17",
+     "path": "1.1.2_Sample-17",
+     "notes": []
+    },
+    {
+     "page": "v1-1-3",
+     "num": "1.1.3",
+     "label": "Sample-18",
+     "path": "1.1.3_Sample-18",
+     "notes": []
+    },
+    {
+     "page": "v1-1-4",
+     "num": "1.1.4",
+     "label": "Sample-19",
+     "path": "1.1.4_Sample-19",
+     "notes": []
+    },
+    {
+     "page": "v1-1-5",
+     "num": "1.1.5",
+     "label": "Sample-20",
+     "path": "1.1.5_Sample-20",
+     "notes": []
+    },
+    {
+     "page": "v1-1-6",
+     "num": "1.1.6",
+     "label": "Sample-21",
+     "path": "1.1.6_Sample-21",
+     "notes": []
+    },
+    {
+     "page": "v1-1-7",
+     "num": "1.1.7",
+     "label": "Sample-22",
+     "path": "1.1.7_Sample-22",
+     "notes": []
+    },
+    {
+     "page": "v1-1-8",
+     "num": "1.1.8",
+     "label": "Sample-23",
+     "path": "1.1.8_Sample-23",
+     "notes": []
+    },
+    {
+     "page": "v1-1-9",
+     "num": "1.1.9",
+     "label": "Sample-24",
+     "path": "1.1.9_Sample-24",
+     "notes": []
+    },
+    {
+     "page": "v1-1-10-1",
+     "num": "1.1.10.1",
+     "label": "Sample-30",
+     "path": "1.1.10.1_Sample-30",
+     "notes": []
+    },
+    {
+     "page": "v1-1-11",
+     "num": "1.1.11",
+     "label": "Sample-26",
+     "path": "1.1.11_Sample-26",
+     "notes": []
+    },
+    {
+     "page": "v1-1-12",
+     "num": "1.1.12",
+     "label": "Sample-27",
+     "path": "1.1.12_Sample-27",
+     "notes": []
+    },
+    {
+     "page": "v1-1-13",
+     "num": "1.1.13",
+     "label": "Sample-28",
+     "path": "1.1.13_Sample-28",
+     "notes": []
+    }
+   ]
+  },
+  {
+   "id": "library",
+   "label": "Library",
+   "root": "2",
+   "chips": [
+    {
+     "page": "v2-0-1",
+     "num": "2.0.1",
+     "label": "Sample-31",
+     "path": "2.0.1_Sample-31",
+     "notes": [],
+     "children": []
+    },
+    {
+     "page": "v2-0-2",
+     "num": "2.0.2",
+     "label": "Sample-32",
+     "path": "2.0.2_Sample-32",
+     "notes": [],
+     "children": []
+    },
+    {
+     "page": "v2-0-3",
+     "num": "2.0.3",
+     "label": "Sample-33",
+     "path": "2.0.3_Sample-33",
+     "notes": [],
+     "children": []
+    },
+    {
+     "page": "v2-0-4",
+     "num": "2.0.4",
+     "label": "Sample-34",
+     "path": "2.0.4_Sample-34",
+     "notes": [],
+     "children": []
+    },
+    {
+     "page": "v2-1",
+     "num": "2.1",
+     "label": "Sample-35",
+     "path": "2.1_Sample-35",
+     "notes": [],
+     "children": [
+      {
+       "page": "v2-1-1",
+       "num": "2.1.1",
+       "label": "Sample-36",
+       "path": "2.1.1_Sample-36",
+       "notes": []
+      },
+      {
+       "page": "v2-1-2",
+       "num": "2.1.2",
+       "label": "Sample-37",
+       "path": "2.1.2_Sample-37",
+       "notes": []
+      },
+      {
+       "page": "v2-1-3",
+       "num": "2.1.3",
+       "label": "Sample-38",
+       "path": "2.1.3_Sample-38",
+       "notes": []
+      },
+      {
+       "page": "v2-1-4",
+       "num": "2.1.4",
+       "label": "Sample-39",
+       "path": "2.1.4_Sample-39",
+       "notes": []
+      },
+      {
+       "page": "v2-1-5",
+       "num": "2.1.5",
+       "label": "Sample-40",
+       "path": "2.1.5_Sample-40",
+       "notes": []
+      },
+      {
+       "page": "v2-1-6",
+       "num": "2.1.6",
+       "label": "Sample-41",
+       "path": "2.1.6_Sample-41",
+       "notes": []
+      },
+      {
+       "page": "v2-1-7",
+       "num": "2.1.7",
+       "label": "Sample-42",
+       "path": "2.1.7_Sample-42",
+       "notes": []
+      },
+      {
+       "page": "v2-1-8",
+       "num": "2.1.8",
+       "label": "Sample-43",
+       "path": "2.1.8_Sample-43",
+       "notes": []
+      },
+      {
+       "page": "v2-1-9",
+       "num": "2.1.9",
+       "label": "Sample-44",
+       "path": "2.1.9_Sample-44",
+       "notes": []
+      },
+      {
+       "page": "v2-1-10",
+       "num": "2.1.10",
+       "label": "Sample-45",
+       "path": "2.1.10_Sample-45",
+       "notes": []
+      },
+      {
+       "page": "v2-1-11",
+       "num": "2.1.11",
+       "label": "Sample-46",
+       "path": "2.1.11_Sample-46",
+       "notes": []
+      },
+      {
+       "page": "v2-1-12",
+       "num": "2.1.12",
+       "label": "Sample-47",
+       "path": "2.1.12_Sample-47",
+       "notes": []
+      }
+     ]
+    },
+    {
+     "page": "v2-2",
+     "num": "2.2",
+     "label": "Sample-48",
+     "path": "2.2_Sample-48",
+     "notes": [],
+     "children": [
+      {
+       "page": "v2-2-1",
+       "num": "2.2.1",
+       "label": "Sample-49",
+       "path": "2.2.1_Sample-49",
+       "notes": []
+      },
+      {
+       "page": "v2-2-2",
+       "num": "2.2.2",
+       "label": "Sample-50",
+       "path": "2.2.2_Sample-50",
+       "notes": []
+      },
+      {
+       "page": "v2-2-3",
+       "num": "2.2.3",
+       "label": "Sample-51",
+       "path": "2.2.3_Sample-51",
+       "notes": []
+      },
+      {
+       "page": "v2-2-4",
+       "num": "2.2.4",
+       "label": "Sample-52",
+       "path": "2.2.4_Sample-52",
+       "notes": []
+      },
+      {
+       "page": "v2-2-5",
+       "num": "2.2.5",
+       "label": "Sample-53",
+       "path": "2.2.5_Sample-53",
+       "notes": []
+      },
+      {
+       "page": "v2-2-6",
+       "num": "2.2.6",
+       "label": "Sample-54",
+       "path": "2.2.6_Sample-54",
+       "notes": []
+      },
+      {
+       "page": "v2-2-7",
+       "num": "2.2.7",
+       "label": "Sample-55",
+       "path": "2.2.7_Sample-55",
+       "notes": []
+      },
+      {
+       "page": "v2-2-8",
+       "num": "2.2.8",
+       "label": "Sample-56",
+       "path": "2.2.8_Sample-56",
+       "notes": []
+      },
+      {
+       "page": "v2-2-9",
+       "num": "2.2.9",
+       "label": "Sample-57",
+       "path": "2.2.9_Sample-57",
+       "notes": []
+      },
+      {
+       "page": "v2-2-10",
+       "num": "2.2.10",
+       "label": "Sample-58",
+       "path": "2.2.10_Sample-58",
+       "notes": []
+      }
+     ]
+    },
+    {
+     "page": "v2-3",
+     "num": "2.3",
+     "label": "Sample-59",
+     "path": "2.3_Sample-59",
+     "notes": [],
+     "children": [
+      {
+       "page": "v2-3-1",
+       "num": "2.3.1",
+       "label": "Sample-60",
+       "path": "2.3.1_Sample-60",
+       "notes": []
+      },
+      {
+       "page": "v2-3-2",
+       "num": "2.3.2",
+       "label": "Sample-61",
+       "path": "2.3.2_Sample-61",
+       "notes": []
+      },
+      {
+       "page": "v2-3-3",
+       "num": "2.3.3",
+       "label": "Sample-62",
+       "path": "2.3.3_Sample-62",
+       "notes": []
+      },
+      {
+       "page": "v2-3-4",
+       "num": "2.3.4",
+       "label": "Sample-63",
+       "path": "2.3.4_Sample-63",
+       "notes": []
+      },
+      {
+       "page": "v2-3-5",
+       "num": "2.3.5",
+       "label": "Sample-64",
+       "path": "2.3.5_Sample-64",
+       "notes": []
+      }
+     ]
+    },
+    {
+     "page": "v2-4",
+     "num": "2.4",
+     "label": "Sample-65",
+     "path": "2.4_Sample-65",
+     "notes": [],
+     "children": [
+      {
+       "page": "v2-4-1",
+       "num": "2.4.1",
+       "label": "Sample-66",
+       "path": "2.4.1_Sample-66",
+       "notes": []
+      },
+      {
+       "page": "v2-4-2",
+       "num": "2.4.2",
+       "label": "Sample-67",
+       "path": "2.4.2_Sample-67",
+       "notes": []
+      },
+      {
+       "page": "v2-4-3",
+       "num": "2.4.3",
+       "label": "Sample-68",
+       "path": "2.4.3_Sample-68",
+       "notes": []
+      },
+      {
+       "page": "v2-4-4",
+       "num": "2.4.4",
+       "label": "Sample-69",
+       "path": "2.4.4_Sample-69",
+       "notes": []
+      },
+      {
+       "page": "v2-4-5",
+       "num": "2.4.5",
+       "label": "Sample-70",
+       "path": "2.4.5_Sample-70",
+       "notes": []
+      },
+      {
+       "page": "v2-4-6",
+       "num": "2.4.6",
+       "label": "Sample-71",
+       "path": "2.4.6_Sample-71",
+       "notes": []
+      },
+      {
+       "page": "v2-4-7",
+       "num": "2.4.7",
+       "label": "Sample-72",
+       "path": "2.4.7_Sample-72",
+       "notes": []
+      },
+      {
+       "page": "v2-4-8",
+       "num": "2.4.8",
+       "label": "Sample-73",
+       "path": "2.4.8_Sample-73",
+       "notes": []
+      },
+      {
+       "page": "v2-4-9",
+       "num": "2.4.9",
+       "label": "Sample-74",
+       "path": "2.4.9_Sample-74",
+       "notes": []
+      },
+      {
+       "page": "v2-4-10",
+       "num": "2.4.10",
+       "label": "Sample-75",
+       "path": "2.4.10_Sample-75",
+       "notes": []
+      },
+      {
+       "page": "v2-4-11",
+       "num": "2.4.11",
+       "label": "Sample-76",
+       "path": "2.4.11_Sample-76",
+       "notes": []
+      },
+      {
+       "page": "v2-4-12",
+       "num": "2.4.12",
+       "label": "Sample-77",
+       "path": "2.4.12_Sample-77",
+       "notes": []
+      },
+      {
+       "page": "v2-4-13",
+       "num": "2.4.13",
+       "label": "Sample-78",
+       "path": "2.4.13_Sample-78",
+       "notes": []
+      },
+      {
+       "page": "v2-4-14",
+       "num": "2.4.14",
+       "label": "Sample-79",
+       "path": "2.4.14_Sample-79",
+       "notes": []
+      }
+     ]
+    },
+    {
+     "page": "v2-5",
+     "num": "2.5",
+     "label": "Sample-80",
+     "path": "2.5_Sample-80",
+     "notes": [],
+     "children": [
+      {
+       "page": "v2-5-1",
+       "num": "2.5.1",
+       "label": "Sample-81",
+       "path": "2.5.1_Sample-81",
+       "notes": []
+      },
+      {
+       "page": "v2-5-2",
+       "num": "2.5.2",
+       "label": "Sample-82",
+       "path": "2.5.2_Sample-82",
+       "notes": []
+      },
+      {
+       "page": "v2-5-3",
+       "num": "2.5.3",
+       "label": "Sample-83",
+       "path": "2.5.3_Sample-83",
+       "notes": []
+      },
+      {
+       "page": "v2-5-4",
+       "num": "2.5.4",
+       "label": "Sample-84",
+       "path": "2.5.4_Sample-84",
+       "notes": []
+      },
+      {
+       "page": "v2-5-5",
+       "num": "2.5.5",
+       "label": "Sample-85",
+       "path": "2.5.5_Sample-85",
+       "notes": []
+      },
+      {
+       "page": "v2-5-6",
+       "num": "2.5.6",
+       "label": "Sample-86",
+       "path": "2.5.6_Sample-86",
+       "notes": []
+      },
+      {
+       "page": "v2-5-7",
+       "num": "2.5.7",
+       "label": "Sample-87",
+       "path": "2.5.7_Sample-87",
+       "notes": []
+      },
+      {
+       "page": "v2-5-8",
+       "num": "2.5.8",
+       "label": "Sample-88",
+       "path": "2.5.8_Sample-88",
+       "notes": []
+      },
+      {
+       "page": "v2-5-9",
+       "num": "2.5.9",
+       "label": "Sample-89",
+       "path": "2.5.9_Sample-89",
+       "notes": []
+      },
+      {
+       "page": "v2-5-10",
+       "num": "2.5.10",
+       "label": "Sample-90",
+       "path": "2.5.10_Sample-90",
+       "notes": []
+      },
+      {
+       "page": "v2-5-11",
+       "num": "2.5.11",
+       "label": "Sample-91",
+       "path": "2.5.11_Sample-91",
+       "notes": []
+      },
+      {
+       "page": "v2-5-12",
+       "num": "2.5.12",
+       "label": "Sample-92",
+       "path": "2.5.12_Sample-92",
+       "notes": []
+      },
+      {
+       "page": "v2-5-13",
+       "num": "2.5.13",
+       "label": "Sample-93",
+       "path": "2.5.13_Sample-93",
+       "notes": []
+      }
+     ]
+    },
+    {
+     "page": "v2-6",
+     "num": "2.6",
+     "label": "Sample-94",
+     "path": "2.6_Sample-94",
+     "notes": [],
+     "children": [
+      {
+       "page": "v2-6-1",
+       "num": "2.6.1",
+       "label": "Sample-95",
+       "path": "2.6.1_Sample-95",
+       "notes": []
+      },
+      {
+       "page": "v2-6-2",
+       "num": "2.6.2",
+       "label": "Sample-96",
+       "path": "2.6.2_Sample-96",
+       "notes": []
+      },
+      {
+       "page": "v2-6-3",
+       "num": "2.6.3",
+       "label": "Sample-97",
+       "path": "2.6.3_Sample-97",
+       "notes": []
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
