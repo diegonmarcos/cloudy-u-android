@@ -11,9 +11,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -52,7 +55,9 @@ import java.io.OutputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -78,6 +83,12 @@ public fun XrayToolsSection(dark: Boolean) {
         ExportCard(c)
         TestsCard(c)
     }
+}
+
+/** #2461 Default configs > Data export: the Export card of X-Ray App as its own page. */
+@Composable
+internal fun XrayExportPage(dark: Boolean) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).testTag("fleetcfg_default_export").padding(10.dp)) { ExportCard(ThemeBackground.colors(dark)) }
 }
 
 private fun profileEntries(ctx: Context): List<XrayEntry> {
@@ -172,13 +183,21 @@ private fun ExportCard(c: ThemeColors) {
     }
 }
 
+/** The last Run Tests of this process: it survives leaving and reopening the page. */
+private object XrayRun {
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    val results = mutableStateListOf<XrayResult>()
+    val running = mutableStateOf(false)
+    val summary = mutableStateOf("")
+}
+
 @Composable
 private fun TestsCard(c: ThemeColors) {
     val ctx = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val results = remember { mutableStateListOf<XrayResult>().apply { XrayTests.last?.let { addAll(it.results) } } }
-    var running by remember { mutableStateOf(false) }
-    var summary by remember { mutableStateOf(XrayTests.last?.line().orEmpty()) }
+    // #2300 the page walk leaves this screen: the run lives in the process, not in this composition
+    val results = remember { XrayRun.results }
+    var running by XrayRun.running
+    var summary by XrayRun.summary
     val total = remember { XraySelfTests.all().size }
     ToolCard("Run Tests", c, XrayToolsTags.TESTS) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -186,7 +205,7 @@ private fun TestsCard(c: ThemeColors) {
                 if (!running) {
                     running = true
                     results.clear()
-                    scope.launch {
+                    XrayRun.scope.launch {
                         summary = XrayTests.run(ctx.applicationContext, XraySelfTests.all()) { results.add(it) }.line()
                         running = false
                     }

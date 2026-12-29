@@ -323,7 +323,7 @@ public fun FleetNotificationsSection(dark: Boolean) {
 
 /** Update: what is installed, Check for updates against the app's Cloud Store release, the latest build, Update, release notes. */
 @Composable
-private fun UpdateSection(decl: FleetConfigsDecl, c: ThemeColors) {
+internal fun UpdateSection(decl: FleetConfigsDecl, c: ThemeColors) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var state by remember { mutableStateOf(FleetReleases.cached()) }

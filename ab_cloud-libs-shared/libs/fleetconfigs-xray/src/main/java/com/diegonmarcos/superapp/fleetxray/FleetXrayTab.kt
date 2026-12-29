@@ -17,6 +17,8 @@ public object FleetXrayTab {
 
     public fun register() {
         FleetConfigsExtensions.register(FleetConfigsTab(ID, "X-Ray App", "insights") { dark -> FleetXrayPage(dark) })
+        // #2461 Default configs > Data export: the zip export this lib already writes
+        FleetConfigsExtensions.register(FleetConfigsTab("export", "Data export", "cloud") { dark -> XrayExportPage(dark) })
     }
 }
 

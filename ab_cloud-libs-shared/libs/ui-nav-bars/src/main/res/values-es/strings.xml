@@ -83,4 +83,7 @@
     <string name="navbar_bottom_show_pages">Mostrar todas las páginas</string>
     <string name="navbar_bottom_show_one_page">Mostrar una página</string>
     <string name="navbar_bottom_page_n">Página %1$d</string>
+    <string name="fleetcfg_cache_store_refresh">Actualizar</string>
+    <string name="fleetcfg_cache_store_refreshing">Actualizando %1$s…</string>
+    <string name="fleetcfg_cache_store_refresh_none">Sin actualización: la app no registra ninguna para este almacén</string>
 </resources>

@@ -49,6 +49,7 @@ public object FleetConfigsExtensions {
     public fun byId(id: String): FleetConfigsTab? =
         tabs.firstOrNull { it.id == id } ?: when {
             id == NOTIFICATIONS_ID -> genericNotifications
+            id !in hostPages && id in genericPages -> genericPages[id]
             id == CACHE_ID && !hostDrawsCache() -> genericCache
             else -> null
         }
@@ -58,6 +59,31 @@ public object FleetConfigsExtensions {
      * Logcat, X-Ray App, Remote Control, About (configs-pages.json::tabs.tail.ids; the app's own tabs come first, on their own row).
      */
     public val TAIL_IDS: List<String> = listOf("general", "notifications", "agents", "cache", "perms", "logcat", "xray", "remote", "about")
+
+    /**
+     * #2461 the rest of the Default set: drawn by this lib for every app ([FleetDefaultPage]); an app's richer page keeps the id (a host
+     * page of that id, or a registered [FleetConfigsTab]). Not in [TAIL_IDS]: that list also decides which sections General leaves to
+     * their own tab, and General keeps its Update and Storage sections (rule 16).
+     */
+    public val PAGE_IDS: List<String> = listOf("privacy", "update", "health", "storage", "backup", "export")
+
+    /** The strip's order: [TAIL_IDS] with [PAGE_IDS] placed so that each [GROUPS] row reads in its declared order. */
+    private val ORDER: List<String> = listOf(
+        "general", "notifications", "agents", "storage", "cache", "backup", "export", "perms", "logcat", "xray", "remote",
+        "privacy", "update", "health", "about",
+    )
+
+    private val pageMeta: Map<String, Pair<String, String>> = mapOf(
+        "privacy" to ("Privacy & security" to "lock"), "update" to ("Update" to "download"), "health" to ("Health" to "monitor_heart"),
+        "storage" to ("Storage" to "storage"), "backup" to ("Backup & restore" to "backup"), "export" to ("Data export" to "cloud"),
+    )
+
+    private val genericPages: Map<String, FleetConfigsTab> = pageMeta.mapValues { (id, m) ->
+        FleetConfigsTab(id, m.first, m.second) { dark -> FleetDefaultPage(id, dark) }
+    }
+
+    /** The [PAGE_IDS] a host declared in its own strip: it draws them. */
+    @PlatformVolatile private var hostPages: Set<String> = emptySet()
 
     public const val AGENTS_ID: String = "agents"
 
@@ -153,9 +179,10 @@ public object FleetConfigsExtensions {
      */
     public fun stripOrder(extras: List<FleetConfigsTab> = all()): List<com.diegonmarcos.superapp.bottomnav.NavPage> {
         fun page(id: String, label: String, icon: String) = com.diegonmarcos.superapp.bottomnav.NavPage(id, label, icon)
-        val own = extras.filter { it.id !in TAIL_IDS }.map { page(it.id, it.label, it.icon) }
-        val tail = TAIL_IDS.mapNotNull { id ->
+        val own = extras.filter { it.id !in ORDER }.map { page(it.id, it.label, it.icon) }
+        val tail = ORDER.mapNotNull { id ->
             when (id) {
+                in PAGE_IDS -> (extras.firstOrNull { it.id == id } ?: genericPages.getValue(id)).let { page(it.id, it.label, it.icon) }
                 "general" -> page(FleetConfigsPage.General.id, FleetConfigsPage.General.label, FleetConfigsPage.General.icon)
                 "perms" -> page(FleetConfigsPage.Perms.id, FleetConfigsPage.Perms.label, FleetConfigsPage.Perms.icon)
                 "about" -> page(FleetConfigsPage.About.id, FleetConfigsPage.About.label, FleetConfigsPage.About.icon)
@@ -182,8 +209,15 @@ public object FleetConfigsExtensions {
     ): List<com.diegonmarcos.superapp.bottomnav.NavPage> {
         fun page(id: String, label: String, icon: String) = com.diegonmarcos.superapp.bottomnav.NavPage(id, label, icon)
         if (!hostCacheFlag && host.any { it.id == CACHE_ID }) setHostDrawsCache(true)
+        val declared = host.map { it.id }.filter { it in PAGE_IDS }
+        if (declared.isNotEmpty()) platformLocked(this) { hostPages = hostPages + declared }
         val own = host.filter { it.id !in TAIL_IDS }.map { it.copy(separatorBefore = false) }
-        val tail = TAIL_IDS.mapNotNull { id ->
+        val tail = ORDER.mapNotNull { id ->
+            // a host's own page of a PAGE_IDS id stays where the host put it; the generic one is not added beside it
+            if (id in PAGE_IDS) {
+                return@mapNotNull if (host.any { it.id == id }) null
+                else (extras.firstOrNull { it.id == id } ?: genericPages.getValue(id)).let { page(it.id, it.label, it.icon) }
+            }
             host.firstOrNull { it.id == id }?.copy(separatorBefore = false) ?: when (id) {
                 "general" -> page(FleetConfigsPage.General.id, FleetConfigsPage.General.label, FleetConfigsPage.General.icon)
                 "perms" -> page(FleetConfigsPage.Perms.id, FleetConfigsPage.Perms.label, FleetConfigsPage.Perms.icon)
@@ -200,12 +234,13 @@ public object FleetConfigsExtensions {
      * #1630 True for a tail tab a host never declares (Agents, Logcat, X-Ray App) that is registered: the host keeps it as the selected id and draws [FleetConfigsPageBody].
      * #2031 Cache & Data counts too (it needs no registration), unless the host declares its own `cache` page.
      */
-    public fun isOptInTail(id: String?): Boolean = id != null && id in TAIL_IDS && FleetConfigsPage.entries.none { it.id == id } && byId(id) != null
+    public fun isOptInTail(id: String?): Boolean = id != null && (id in TAIL_IDS || id in PAGE_IDS) && FleetConfigsPage.entries.none { it.id == id } && byId(id) != null
 
     /** Test seam only: drop every registration. */
     public fun clearForTest() {
         platformLocked(this) { tabs = emptyList() }
         customXray = null
+        hostPages = emptySet()
         setHostDrawsCache(false)
     }
 }

@@ -243,6 +243,23 @@ internal fun platformStorageSizes(cleared: Int): Pair<Long, Long> {
     return sizes
 }
 
+/** #2461 Each declared store's size on disk, read off the main thread; an id is absent while it is read. */
+@Composable
+internal fun platformStoreSizes(stores: List<CacheStoreDecl>): Map<String, String> {
+    val ctx = LocalContext.current
+    val sizes by produceState(emptyMap<String, String>(), stores) {
+        value = withContext(Dispatchers.IO) {
+            val data = File(ctx.applicationInfo.dataDir)
+            stores.associate { st ->
+                st.id to runCatching {
+                    human(FleetCacheStores.read(FleetCacheStores.resolve(st.path, data, { ctx.externalCacheDir }, { ctx.getExternalFilesDir(null) })).bytes)
+                }.getOrElse { "not available: ${it.javaClass.simpleName}" }
+            }
+        }
+    }
+    return sizes
+}
+
 /** (granted, applicable) of the grants this app declares (libs:perms), for General's Perms state. */
 @Composable
 internal fun platformPermsCounts(tick: Int): Pair<Int, Int> {

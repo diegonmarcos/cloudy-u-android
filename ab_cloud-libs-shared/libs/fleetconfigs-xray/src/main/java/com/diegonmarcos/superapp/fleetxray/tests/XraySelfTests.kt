@@ -16,7 +16,7 @@ import java.io.File
 public object XraySelfTests {
     public fun all(): List<XrayTest> = base + XrayTests.declared() + XrayBenchmarks.declared().map { b ->
         XrayTest("bench." + b.op, b.title, b.maxMs) { ctx -> b.run(ctx)?.let { throw XraySkip(it) } }
-    }
+    } + PageWalk.test   // #2300 last: it moves through the app
 
     private val base: List<XrayTest> = listOf(
         XrayTest("fleet.declaration", "Fleet declaration is loaded") { _ ->

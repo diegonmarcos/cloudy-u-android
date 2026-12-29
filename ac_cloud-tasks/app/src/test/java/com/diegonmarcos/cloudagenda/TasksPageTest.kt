@@ -382,10 +382,16 @@ class TasksPageTest {
         compose.onNodeWithTag(TopBarTags.CONFIGS).performClick()
         compose.waitForIdle()
         // The fleet Configs pattern (#1852): the app's own pages first, then General | Agents | Perms | Logcat | X-Ray App | About.
-        for (id in listOf("appearance", "agent", "inbox", "feeds", "general", "perms", "about")) compose.onNodeWithTag(PageTabsTags.tab(id)).assertExists()
+        // #2461 the app's own pages are under App configs, the fleet's under Default configs
+        for (id in listOf("appearance", "agent", "inbox", "feeds")) compose.onNodeWithTag(PageTabsTags.tab(id)).assertExists()
+        compose.onNodeWithTag("cfgparent_default").performClick()
+        compose.waitForIdle()
+        for (id in listOf("general", "perms", "about")) compose.onNodeWithTag(PageTabsTags.tab(id)).assertExists()
         compose.onNodeWithTag(PageTabsTags.tab("general")).performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("tasks:configs:page:general").assertIsDisplayed()
+        compose.onNodeWithTag("cfgparent_app").performClick()
+        compose.waitForIdle()
         compose.onNodeWithTag(PageTabsTags.tab("appearance")).performClick()
         compose.waitForIdle()
         compose.onNodeWithTag(SettingsTags.APPEARANCE).assertIsDisplayed()

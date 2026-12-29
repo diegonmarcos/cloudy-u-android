@@ -1,6 +1,7 @@
 package com.diegonmarcos.superapp.navbartop1
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.semantics
@@ -24,4 +25,16 @@ internal fun Modifier.platformTestTagsAsResourceId(): Modifier = this.semantics 
 internal fun platformWindowHeightPx(): () -> Int {
     val root = LocalView.current.rootView
     return { root.height }
+}
+
+@Composable
+internal fun platformConfigsMemory(): ConfigsMemory {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    return remember(ctx) {
+        val prefs = ctx.getSharedPreferences("fleetcfg_strip", android.content.Context.MODE_PRIVATE)
+        object : ConfigsMemory {
+            override fun get(key: String): String? = prefs.getString(key, null)
+            override fun put(key: String, value: String) { prefs.edit().putString(key, value).apply() }
+        }
+    }
 }
