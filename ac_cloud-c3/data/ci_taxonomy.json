@@ -651,6 +651,10 @@
    "category": "OPS/Dagu jobs",
    "group": "ops"
   },
+  "ops_configs-sync.yaml": {
+   "category": "OPS/Dagu jobs",
+   "group": "ops"
+  },
   "ops_cron-status.yaml": {
    "category": "OPS/Dagu jobs",
    "group": "ops"
@@ -664,6 +668,10 @@
    "group": "ops"
   },
   "ops_docker-prune.yaml": {
+   "category": "OPS/Dagu jobs",
+   "group": "ops"
+  },
+  "ops_configs-sync.yaml": {
    "category": "OPS/Dagu jobs",
    "group": "ops"
   },
