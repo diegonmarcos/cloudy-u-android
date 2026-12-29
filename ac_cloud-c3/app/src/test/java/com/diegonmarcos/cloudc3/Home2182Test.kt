@@ -1,6 +1,7 @@
 package com.diegonmarcos.cloudc3
 
 import com.diegonmarcos.cloudc3.pages.HomeGrid
+import com.diegonmarcos.superapp.homegrid.HomeSection
 import com.diegonmarcos.cloudc3.pages.HomeLive
 import com.diegonmarcos.cloudc3.pages.ProjectIcons
 import com.diegonmarcos.cloudc3.pages.ProjectsHome
@@ -45,7 +46,7 @@ class Home2182Test {
     private fun chipOf(p: NavPage) = ProjectIcons.chip(p, docs, projectOf)
     private fun grid() = HomeGrid.sections(nav, NavHierarchy.parse(ui["sections"]!!.toString())) { sec, p -> if (sec == "projects" || sec == "containers") chipOf(p) else p }
     /** The tiles of a section's pages, wherever Home draws them (#2250 Topology under Infra, the Apps rows under Obsv). */
-    private fun List<HomeGrid.Section>.tilesOf(section: String) = flatMap { s -> s.groups.flatMap { it.tiles } }.filter { it.section == section }
+    private fun List<HomeSection>.tilesOf(section: String) = flatMap { s -> s.groups.flatMap { it.tiles } }.filter { it.section == section }
 
     // ── P1 ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
     @Test
@@ -186,15 +187,15 @@ class Home2182Test {
         }
         assertTrue("every tile keeps icon and name", drawn.flatMap { it.tiles }.all { it.label.isNotBlank() && (it.icon.isNotBlank() || it.emoji.isNotBlank()) })
         val infra = g.first { it.id == "infra" }.groups.map { it.title }
-        assertTrue("Infra Cloud and Infra Bare stay", infra.containsAll(listOf("Infra Cloud", "Infra Bare")))
+        assertTrue("#2469 the Infra rows", infra.containsAll(listOf("Services", "Services Domains", "Self-hosted", "Users Hosts", "Kernel Hosts", "Container Hosts", "Shared / Network", "Host Storage")))
         assertEquals(nav.sections.filter { it.id != "home" }.flatMap { it.allPages().map { p -> p.id } }.toSet(), HomeGrid.reachable(nav, g))
     }
 
     @Test
     fun `the Home grid source draws each group as one horizontalScroll Row and never wraps`() {
-        val src = File(dir, "app/src/main/java/com/diegonmarcos/cloudc3/pages/HomeGrid.kt").src().readText()
+        val src = File(dir, "../ab_cloud-libs-shared/libs/home-grid/src/commonMain/kotlin/com/diegonmarcos/superapp/homegrid/HomeGrid.kt").readText()
         assertTrue(src.contains("horizontalScroll(rememberScrollState())"))
-        assertTrue(src.contains("HomeGridTags.row(s.id, g.title)"))
+        assertTrue(src.contains("tags.row(s.id, g.title)"))
         assertTrue("no FlowRow", !src.contains("FlowRow("))
     }
 }

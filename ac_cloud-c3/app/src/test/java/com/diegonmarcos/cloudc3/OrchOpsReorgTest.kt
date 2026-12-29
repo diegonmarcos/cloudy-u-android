@@ -153,13 +153,15 @@ class OrchOpsReorgTest {
 
     @Test
     fun `#1972 the Infra groups are Infra Cloud, Infra Bare, Services API and Services Domains in the declared order`() {
-        assertEquals(listOf("Infra Cloud", "Infra Bare", "Services API", "Services Domains"), infraGroups().map { it["label"]!!.jsonPrimitive.content })
-        assertEquals(listOf("bare", "personal", "apis", "domains_row"), infraGroups().map { it["id"]!!.jsonPrimitive.content })
+        assertEquals(listOf("Services", "Services Domains", "Self-hosted", "Users Hosts", "Kernel Hosts", "Container Hosts", "Shared / Network", "Host Storage"), infraGroups().map { it["label"]!!.jsonPrimitive.content })
+        assertEquals(listOf("prov_services", "prov_domains", "prov_self", "hosts_users", "hosts_kernel", "hosts_container", "st_shared", "st_host"), infraGroups().map { it["id"]!!.jsonPrimitive.content })
+        // #2469 the old row ids still open
+        listOf("bare", "personal", "apis", "domains_row").forEach { assertEquals(it, "infra", C3Nav.resolve(nav, aliases, it)?.section) }
     }
 
     @Test
     fun `#1972 Infra Bare has no Control page, the old id resolves to Gadgets and every other page is still there`() {
-        val bare = infraGroups().first { it["id"]!!.jsonPrimitive.content == "personal" }["pages"]!!.jsonArray.map { it.jsonPrimitive.content }
+        val bare = infraGroups().first { it["id"]!!.jsonPrimitive.content == "hosts_users" }["pages"]!!.jsonArray.map { it.jsonPrimitive.content }
         assertEquals(listOf("desktop", "mobile", "gadgets"), bare)
         assertNull("control is a page again", nav.section("infra")!!.pages.firstOrNull { it.id == "control" })
         assertEquals(Target("infra", "gadgets"), C3Nav.resolve(nav, aliases, "control"))

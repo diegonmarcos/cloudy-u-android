@@ -67,7 +67,7 @@ def declaration(d, bj, ops, devtools_manifest):
         bad.append("duplicate row ids")
     if sorted(meshes) != ["wg-public", "wg0"]:
         bad.append(f"the two meshes are not declared: {meshes}")
-    if tiers != ["T0", "T1", "T2", "T3"] or layers != ["L0", "L1", "L2", "L3", "L4", "L5", "L6", "POSTURE"]:
+    if tiers != ["T0", "T1", "T2", "T3", "T4"] or layers != ["L0", "L1", "L2", "L3", "L4", "L5", "L6", "POSTURE"]:
         bad.append("tiers or layers are not the framework's")
     if [s["id"] for s in d["states"]] != ["PASS", "FAIL", "WARN", "NA", "BLOCKED", "PROBE_ERROR", "UNTESTED", "NOT_PROVISIONED", "STANDBY"]:
         bad.append("the nine row states are not declared in order")
@@ -125,12 +125,13 @@ def declaration(d, bj, ops, devtools_manifest):
     net = next(s for s in bj["ui"]["sections"] if s["id"] == "network")
     # #2047 Topo (the former Ops > Network, a group of its own pages) opens VPN; the framework pages are the VPN pillars
     # #2167 the pillar pages are flat pages of the VPN row; Probes is a section INCLUDED in Health (it keeps its own binding)
-    vpn = [p["id"] for p in flat_pages(net["pages"]) if p["id"].startswith("vpn_")] + [i for q in pages.values() for i in q.get("include", [])]
+    vpn = [p["id"] for p in flat_pages(net["pages"]) if p["id"].startswith("vpn_") and not p.get("pages")] + [i for q in pages.values() for i in q.get("include", [])]
     if sorted(pages) != sorted(vpn):
         bad.append(f"pages {sorted(pages)} are not the Network > VPN pages {sorted(vpn)}")
-    blocks = {"strip", "selector", "tier_cards", "matrix", "rows", "verdict", "causes", "diff", "actions", "peers", "keys", "legacy", "tier_rows"}
+    blocks = {"strip", "selector", "tier_cards", "matrix", "rows", "verdict", "causes", "diff", "actions", "peers", "keys", "legacy", "tier_rows", "status", "summary", "magic_dns"}
     for k, p in pages.items():
-        if "legacy" not in p["blocks"] and not p.get("tier"):
+        # #2468 Status, Summary and Magic DNS are new pages: they never had a legacy view
+        if "legacy" not in p["blocks"] and not p.get("tier") and k not in ("vpn_status", "vpn_summary", "vpn_magicdns"):
             bad.append(f"page {k} dropped the legacy view")
         if not set(p["blocks"]) <= blocks or not set(p["layers"]) <= set(layers):
             bad.append(f"page {k} binds an unknown block or layer")

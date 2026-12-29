@@ -556,7 +556,9 @@ class C3StackFragment : KitComposeFragment() {
     /** One aggregate line. [url] is blank for the per-repo rows — only the fleet row is a
      *  handoff, so a tap anywhere in the card has exactly one meaning. */
     private fun runStatsRow(label: String, runs: List<GitHubFeed.Run>, now: Long, url: String): FeedItem.Row {
-        val finished = runs.filter { it.conclusion.isNotBlank() }
+        // #2307 a superseded red is neither a verdict nor a failure; it is counted on its own.
+        val superseded = runs.count { it.conclusion == "superseded" }
+        val finished = runs.filter { it.conclusion.isNotBlank() && it.conclusion != "superseded" }
         val green    = finished.filter { it.conclusion == "success" }
         val failed   = finished.count { it.conclusion == "failure" || it.conclusion == "timed_out" }
         val lastGreen = green.maxOfOrNull { it.tsMillis } ?: 0L
@@ -568,7 +570,7 @@ class C3StackFragment : KitComposeFragment() {
             val last = if (lastGreen > 0L) "last green ${GitHubFeed.ago(now - lastGreen)}"
                        else "no green run in this window"
             "${runs.size} runs · $pct% green · $failed failed · $last"
-        }
+        } + if (superseded > 0) " · $superseded superseded" else ""
         return FeedItem.Row(
             title    = label,
             meta     = verdict,
@@ -1203,7 +1205,7 @@ class C3StackFragment : KitComposeFragment() {
             tiles.map { tile ->
                 IndexTiles.Cell(
                     label   = tile.label,
-                    iconRes = Stacks.iconResFor(ctx, tile.iconName),
+                    icon = Stacks.iconResFor(ctx, tile.iconName).takeIf { it != 0 }?.let { res -> @Composable { painterResource(res) } },
                     onClick = { openUrlOrTarget(tile.target) },
                 )
             },

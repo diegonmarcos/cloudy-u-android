@@ -5,17 +5,23 @@ package com.diegonmarcos.cloudc3.pages
 /** The Infra screen ids: build.json::ui.sections[infra].pages, plus [PROJECTS], which Projects > Docs > Table draws (#2250). */
 object InfraSections {
     const val PROVIDERS = "providers"
+    const val PROVIDERS_SELF = "providers_self"
     const val MACHINES = "machines"
     const val SERVERLESS = "serverless"
     const val NODE_PYTHON = "node_python"
     const val STORAGE = "storage"
+    const val ST_NAS = "st_nas"
+    const val ST_DRIVES = "st_drives"
+    const val ST_KERNEL = "st_kernel"
+    const val ST_VOLUMES = "st_volumes"
+    const val ST_ENDPOINTS = "st_endpoints"
     const val DESKTOP = "desktop"
     const val MOBILE = "mobile"
     const val GADGETS = "gadgets"
     const val DOMAINS = "domains"
     const val DOMAINS_PUBLIC = "domains_public"
     const val PROJECTS = "projects"
-    val ALL = listOf(PROVIDERS, MACHINES, SERVERLESS, NODE_PYTHON, STORAGE, DESKTOP, MOBILE, GADGETS, DOMAINS, DOMAINS_PUBLIC, PROJECTS)
+    val ALL = listOf(PROVIDERS, DOMAINS, DOMAINS_PUBLIC, PROVIDERS_SELF, DESKTOP, MOBILE, GADGETS, MACHINES, SERVERLESS, NODE_PYTHON, STORAGE, ST_NAS, ST_DRIVES, ST_KERNEL, ST_VOLUMES, ST_ENDPOINTS, PROJECTS)
 }
 
 /** Test tags of the Infra pages, for the declaration-to-screen suite. */

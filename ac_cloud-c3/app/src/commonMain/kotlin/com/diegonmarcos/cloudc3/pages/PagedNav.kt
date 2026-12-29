@@ -2,6 +2,8 @@ package com.diegonmarcos.cloudc3.pages
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -14,8 +16,10 @@ import com.diegonmarcos.cloudc3.Declarations
 import com.diegonmarcos.superapp.bottomnav.NavPage
 import com.diegonmarcos.superapp.bottomnav.NavSection
 import com.diegonmarcos.superapp.bottomnav.SecondRowMode
+import com.diegonmarcos.superapp.bottomnav.SideMenuPresence
 import com.diegonmarcos.superapp.navbartop2.NavBarTopSecondRow
 import com.diegonmarcos.superapp.navbartop2.NavBarTopSecondRows
+import com.diegonmarcos.superapp.navbartop2.NavSideMenu
 
 /*
  * #2358 the paged navigation of a tab, shared by the APK (PagedFragment hosts a Fragment per page) and the web page (a composable per page): the selection
@@ -78,6 +82,9 @@ class C3PageState(private val pages: () -> List<NavPage>, private val onSelected
 /** The section when it draws grouped rows (`nav_mode: horizontal_two_rows` + `groups`, #1437), else null. */
 fun NavSection?.asRows(): NavSection? = this?.takeIf { it.rows == SecondRowMode.ManyRows && it.groups.isNotEmpty() }
 
+/** #2469 the section when its groups are a left side menu (`nav_mode: vertical_side_menu`), else null. */
+fun NavSection?.asSide(): NavSection? = this?.takeIf { it.rows == SecondRowMode.SideMenu && it.groups.isNotEmpty() }
+
 /**
  * The strips of a paged tab and, under them, its page. [page] draws the selected (top, nested, nested page, deeper) page; [own] replaces it for a tab that
  * draws a body of its own (#2171).
@@ -87,6 +94,7 @@ fun ColumnScope.C3PagedRows(
     declared: List<NavPage>,
     state: C3PageState,
     grouped: NavSection?,
+    side: NavSection? = null,
     ownBody: Boolean = false,
     groupSelectedIds: Set<String> = emptySet(),
     onGroupPick: (NavPage) -> Boolean = { false },
@@ -96,6 +104,16 @@ fun ColumnScope.C3PagedRows(
     // A single declared page needs no strip: the tab IS that page, and a one-item
     // picker is chrome that cannot be used. #868 the strip is libs:bottomnav's; the
     // section sits under the shell's own inset padding, so the strip adds none.
+    if (side != null && !ownBody) {
+        // #2469 the groups and their pages down the left, the page beside them; drawn by libs:ui-nav-bars, the menu folds to its rail
+        var expanded by rememberSaveable { mutableStateOf(true) }
+        val shown = state.selected
+        Row(Modifier.weight(1f)) {
+            NavSideMenu(side, shown, { state.select(it.id) }, if (expanded) SideMenuPresence.Expanded else SideMenuPresence.Rail, { expanded = !expanded })
+            if (shown != null) page(shown, state.sub, null, state.deep, Modifier.weight(1f).fillMaxHeight())
+        }
+        return
+    }
     if (grouped != null) {
         // One row per declared group (Bare | Personal | Domains), drawn by libs:ui-nav-bars, never a fork.
         NavBarTopSecondRows(

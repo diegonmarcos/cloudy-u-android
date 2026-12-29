@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -19,6 +20,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -48,6 +51,16 @@ object VpnConsoleTags {
     fun key(id: String) = "vpn_key_$id"
     fun cause(id: String) = "vpn_cause_$id"
     fun input(mesh: String, id: String) = "vpn_input_${mesh}_$id"
+    const val PEER_SUMMARY = "vpn_peer_summary"
+    const val PEER_SEARCH = "vpn_peer_search"
+    const val KEY_SUMMARY = "vpn_key_summary"
+    const val KEY_SEARCH = "vpn_key_search"
+    const val EVENTS = "vpn_events"
+    fun summary(tier: String) = "vpn_summary_$tier"
+    fun node(id: String) = "vpn_node_$id"
+    fun telemetry(tier: String) = "vpn_tel_$tier"
+    fun telemetryPeer(mesh: String, name: String) = "vpn_tel_peer_${mesh}_$name"
+    fun dns(part: String) = "vpn_dns_$part"
 }
 
 /**
@@ -71,6 +84,10 @@ class VpnConsole(
     val peerDecl: VpnPeers.Decl = VpnPeers.Decl(),
     val recon: VpnPeers.Recon? = null,
     val reconWhy: String = "",
+    /** #2468 Status: the carrying-tier changes this app observed ([VpnStatus.record]). */
+    val events: String = "",
+    /** #2468 Magic DNS: the private DNS layers of data/net_decl.json. */
+    val dnsLayers: List<com.diegonmarcos.cloudc3.cloud.NetDecl.Layer> = emptyList(),
 )
 
 @Composable
@@ -121,6 +138,9 @@ fun VpnConsoleBlock(block: String, view: String, c: VpnConsole, mesh: JsonObject
         "actions" -> Actions(c, "vpn_$view", skipActions)
         "peers" -> Peers(c, mesh)
         "keys" -> Keys(c, cells, mesh)
+        "summary" -> VpnSummary(c.decl)
+        "status" -> VpnStatusBlock(c, cells, mesh)
+        "magic_dns" -> VpnMagicDns(c)
     }
 }
 
@@ -338,6 +358,9 @@ private fun Peers(c: VpnConsole, mesh: JsonObject) {
     val d = c.decl; val p = LocalKitPalette.current
     val pd = c.peerDecl
     var sheet by remember { mutableStateOf<VpnFramework.PeerRow?>(null) }
+    var query by remember { mutableStateOf("") }
+    var group by remember { mutableStateOf<VpnPeers.Group?>(null) }
+    var only1 by remember { mutableStateOf<VpnFramework.St?>(null) }
     val rows = VpnFramework.peers(d, mesh, c.readings, c.sel, c.prevTransfers)
     // the header: what declares the peers (the mesh SoT, with its sha) and what the reconciler found live
     Head(if (pd.declared) "Declared by the mesh SoT ${pd.sotFile} (${pd.schema}, sha ${pd.sotSha.take(12)}): ${pd.peers.size} peers, hub ${pd.peers.count { it.cls == "hub" }}, VMs ${pd.peers.count { it.cls == "vm" }}, devices ${pd.peers.count { it.cls == "device" && it.status != "retired" }}, retired ${pd.peers.count { it.status == "retired" }}"
@@ -347,12 +370,18 @@ private fun Peers(c: VpnConsole, mesh: JsonObject) {
     val recon = c.recon
     if (recon == null) Line("Reconciler: not read: ${c.reconWhy.ifBlank { "not read yet" }}", modifier = Modifier.testTag("vpn_peers_recon"))
     else VpnPeers.reconLines(recon).forEach { Line("Reconciler $it", color = if (it.contains("Not read")) KitStoreRow.UPDATE else p.textSecondary, modifier = Modifier.testTag("vpn_peers_recon")) }
+    Line("${rows.size} peers · ${d.states.mapNotNull { s -> rows.count { it.state.name == s.id }.takeIf { it > 0 }?.let { "$it ${s.word}" } }.joinToString(" · ")}", modifier = Modifier.testTag(VpnConsoleTags.PEER_SUMMARY))
+    VpnSearch(query, VpnConsoleTags.PEER_SEARCH) { query = it }
+    VpnFilter(VpnPeers.Group.values().map { it.name to it.label }, group?.name, "vpn_peer_filter") { pick -> group = VpnPeers.Group.values().firstOrNull { it.name == pick } }
+    VpnFilter(rows.map { it.state }.distinct().map { it.name to d.word(it) }, only1?.name, "vpn_peer_state") { pick -> only1 = VpnFramework.St.values().firstOrNull { it.name == pick } }
     d.selected(c.sel).forEach { m ->
         val mine = rows.filter { it.mesh == m.id }
         Head("Peers of ${m.id} (${mine.size}): ${m.cidr}, ${m.cidr6}, hub ${m.hubAlias} ${m.hub} / ${m.hub6}, port ${m.port}; verdict = handshake and counters only")
         VpnPeers.Group.values().forEach { g ->
-            val inG = mine.filter { VpnPeers.groupOf(it, pd) == g }
-            val only = VpnPeers.declaredOnly(mine, pd, g).filter { it.meshes.containsKey(m.id) }
+            if (group != null && g != group) return@forEach
+            val inG = mine.filter { VpnPeers.groupOf(it, pd) == g }.filter { (only1 == null || it.state == only1) && vpnMatches(query, it.name, it.wgIp, it.role, it.endpoint, it.fingerprint, it.allowedIps.joinToString(" ")) }
+            // a declared peer no hub holds has no state: a state filter hides it
+            val only = VpnPeers.declaredOnly(mine, pd, g).filter { it.meshes.containsKey(m.id) && only1 == null && vpnMatches(query, it.id, it.cls, it.status, it.note, it.meshes[m.id]?.ip4.orEmpty()) }
             if (inG.isEmpty() && only.isEmpty()) return@forEach
             Text("${g.label} (${inG.size + only.size})", color = p.accent, fontSize = KitStoreRow.meta, fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(horizontal = KitStoreRow.padH, vertical = KitStoreRow.tight).testTag("vpn_peer_group_${m.id}_${g.name}"))
@@ -396,8 +425,15 @@ private fun Peers(c: VpnConsole, mesh: JsonObject) {
 private fun Keys(c: VpnConsole, cells: List<VpnFramework.Cell>, mesh: JsonObject) {
     val d = c.decl; val p = LocalKitPalette.current
     val rows = VpnFramework.keys(d, mesh, cells, c.readings)
+    var query by remember { mutableStateOf("") }
+    var only by remember { mutableStateOf<VpnFramework.St?>(null) }
+    val shown = rows.filter { k -> (only == null || k.state == only) && vpnMatches(query, k.label, k.fingerprint, k.fields.joinToString(" ") { it.second }) }
     Head("Keys and credentials (${rows.size}): fingerprint and status only, never a value; screenshots of this page are blocked")
-    rows.forEach { k ->
+    Line(d.states.mapNotNull { s -> rows.count { it.state.name == s.id }.takeIf { it > 0 }?.let { "$it ${s.word}" } }.joinToString(" · "), modifier = Modifier.testTag(VpnConsoleTags.KEY_SUMMARY))
+    Line("Key age is not declared by any source; rotation is the declared field of a key, where it has one.")
+    VpnSearch(query, VpnConsoleTags.KEY_SEARCH) { query = it }
+    VpnFilter(rows.map { it.state }.distinct().map { it.name to d.word(it) }, only?.name, "vpn_key_state") { pick -> only = VpnFramework.St.values().firstOrNull { it.name == pick } }
+    shown.forEach { k ->
         val color = ink(d.state(k.state).ink)
         Column(Modifier.fillMaxWidth().padding(horizontal = KitStoreRow.padH, vertical = KitStoreRow.tight).testTag(VpnConsoleTags.key(k.id))) {
             Row(Modifier.fillMaxWidth()) {
@@ -409,4 +445,106 @@ private fun Keys(c: VpnConsole, cells: List<VpnFramework.Cell>, mesh: JsonObject
             Text("source: ${k.source}", color = p.textSecondary, fontSize = KitStoreRow.caption)
         }
     }
+}
+
+// ── #2468 search and filter chips, Summary, Status, Magic DNS ──
+
+@Composable
+private fun VpnSearch(query: String, tag: String, onQuery: (String) -> Unit) {
+    OutlinedTextField(query, onQuery, Modifier.fillMaxWidth().padding(horizontal = KitStoreRow.padH).testTag(tag), label = { Text("Search") }, singleLine = true)
+}
+
+@Composable
+private fun VpnFilter(options: List<Pair<String, String>>, on: String?, tag: String, onPick: (String?) -> Unit) {
+    Row(Modifier.padding(horizontal = KitStoreRow.padH, vertical = KitStoreRow.tight).horizontalScroll(rememberScrollState())) {
+        VpnChip("All", on == null, "${tag}_all") { onPick(null) }
+        options.forEach { (id, label) -> VpnChip(label, on == id, "${tag}_$id") { onPick(if (on == id) null else id) } }
+    }
+}
+
+@Composable
+private fun VpnSummary(d: VpnFramework.Decl) {
+    val p = LocalKitPalette.current
+    Head("Fallback order: ${d.fallbackOrder.joinToString(" > ")} (over ${d.tiers.filter { it.id !in d.fallbackOrder }.joinToString(", ") { it.id }})")
+    d.tierSummary.forEach { t ->
+        Column(Modifier.fillMaxWidth().padding(horizontal = KitStoreRow.padH, vertical = KitStoreRow.tight).testTag(VpnConsoleTags.summary(t.tier)).semantics(mergeDescendants = true) {}) {
+            C3Card {
+                Text("${t.tier}  ${t.name}", color = p.textPrimary, fontSize = KitStoreRow.title, fontWeight = FontWeight.Bold)
+                Text("Transport / protocol: ${t.transport}", color = p.accent, fontSize = KitStoreRow.caption)
+                Text("Carries: ${t.carries}", color = p.textSecondary, fontSize = KitStoreRow.caption)
+            }
+        }
+    }
+    Head("Notes")
+    d.summaryNotes.forEach { (title, text) -> Line("$title: $text") }
+}
+
+@Composable
+private fun VpnStatusBlock(c: VpnConsole, cells: List<VpnFramework.Cell>, mesh: JsonObject) {
+    val d = c.decl; val r = c.readings; val p = LocalKitPalette.current
+    val peers = VpnFramework.peers(d, mesh, r, c.sel, c.prevTransfers)
+    Head("Path")
+    VpnStatus.diagram(d, r, cells, peers, c.sel).forEachIndexed { i, n ->
+        Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            if (i > 0) Text("|", color = p.textSecondary, fontSize = KitStoreRow.caption)
+            Column(Modifier.fillMaxWidth().border(2.dp, ink(n.ink), RoundedCornerShape(8.dp)).padding(6.dp).testTag(VpnConsoleTags.node(n.id)).semantics(mergeDescendants = true) {},
+                horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(n.label, color = p.textPrimary, fontSize = KitStoreRow.body, fontWeight = FontWeight.Bold)
+                Text(n.sub, color = ink(n.ink), fontSize = KitStoreRow.caption)
+            }
+        }
+    }
+    Head("Telemetry per tier")
+    VpnFramework.tierCards(d, cells, r, c.sel).forEach { k ->
+        val carried = peers.filter { it.via == k.tier.id && it.state == VpnFramework.St.PASS }
+        Column(Modifier.fillMaxWidth().padding(horizontal = KitStoreRow.padH, vertical = KitStoreRow.tight).testTag(VpnConsoleTags.telemetry(k.tier.id)).semantics(mergeDescendants = true) {}) {
+            Text("${k.tier.id} ${k.tier.label}: ${k.state}", color = ink(k.ink), fontSize = KitStoreRow.body, fontWeight = FontWeight.Bold)
+            Text("peers carried ${carried.size} · newest handshake ${carried.mapNotNull { it.ageS }.minOrNull()?.let { "${it}s ago" } ?: "none"} · latency " +
+                VpnStatus.latency(d, r, k.tier.id).joinToString(", ") { "${it.first} ${it.second} ms" }.ifBlank { "not probed" }, color = p.textSecondary, fontSize = KitStoreRow.caption)
+            carried.forEach { Text("rx/tx ${it.name} (${it.mesh}): ${it.transfer.ifBlank { "-" }}", color = p.textSecondary, fontSize = KitStoreRow.caption, fontFamily = FontFamily.Monospace) }
+        }
+    }
+    Head("Telemetry per peer (${peers.size})")
+    peers.forEach { x ->
+        Column(Modifier.fillMaxWidth().padding(horizontal = KitStoreRow.padH, vertical = 1.dp).testTag(VpnConsoleTags.telemetryPeer(x.mesh, x.name)).semantics(mergeDescendants = true) {}) {
+            Text("${x.name} (${x.mesh}): ${d.word(x.state)}", color = ink(d.state(x.state).ink), fontSize = KitStoreRow.meta)
+            Text("tier ${x.via.ifBlank { "-" }} · handshake ${x.ageS?.let { "${it}s ago" } ?: "none"} · rx/tx ${x.transfer.ifBlank { "-" }} · endpoint ${x.endpoint.ifBlank { "-" }} · latency " +
+                VpnStatus.latency(d, r, x.via).joinToString(", ") { "${it.first} ${it.second} ms (probe of the tier, not of this peer)" }.ifBlank { "not measured" },
+                color = p.textSecondary, fontSize = KitStoreRow.caption, fontFamily = FontFamily.Monospace)
+        }
+    }
+    val events = VpnStatus.events(c.events)
+    Head("Fallback events (${events.size}), observed on this device")
+    Column(Modifier.testTag(VpnConsoleTags.EVENTS)) {
+        if (events.isEmpty()) Line("No change of carrying tier observed")
+        events.forEach { Line("${VpnFramework.age(it.atMs, r.nowMs)}: ${it.from} to ${it.to}", mono = true) }
+    }
+}
+
+@Composable
+private fun VpnMagicDns(c: VpnConsole) {
+    val d = c.decl; val p = LocalKitPalette.current
+    @Composable
+    fun part(id: String, title: String, lines: List<String>) {
+        Column(Modifier.fillMaxWidth().testTag(VpnConsoleTags.dns(id)).semantics(mergeDescendants = true) {}) {
+            Head(title)
+            lines.ifEmpty { listOf("none declared") }.forEach { Line(it) }
+        }
+    }
+    part("presets", "DNS presets (declared tunnel profiles)", d.profiles.map { "${it.label}: resolvers ${it.dns.joinToString(", ")} · ${it.routing} tunnel" })
+    part("resolvers", "Resolvers", d.meshes.map { "${it.id}: ${it.resolver} (hub ${it.hubAlias})" } + "All declared resolvers: ${d.resolvers.joinToString(", ")}")
+    part("split", "Split DNS", c.dnsLayers.flatMap { l -> listOf("${l.label}: ${l.what}") + l.facts.map { "  ${it.label}: ${it.value}" } })
+    part("search", "Search domains", d.profiles.map { "${it.label}: ${VpnDns.searchDomains(it).joinToString(", ").ifBlank { "none declared" }}" } + "Mesh zone (not a search domain): ${d.meshZone}")
+    part("exit", "Exit nodes, full vs split", d.profiles.map { x ->
+        "${x.label}: IPv4 ${VpnDns.exitNodes(x, v6 = false).joinToString(", ").ifBlank { "split, no exit node" }} · IPv6 ${VpnDns.exitNodes(x, v6 = true).joinToString(", ").ifBlank { "split, no exit node" }}"
+    })
+    part("subnet", "Subnet routers", d.profiles.flatMap { x -> VpnDns.subnetRoutes(d, x).map { "${x.label}: ${it.first} routes ${it.second}" } })
+    Column(Modifier.fillMaxWidth().testTag(VpnConsoleTags.dns("routes"))) {
+        Head("Routes per profile")
+        d.profiles.forEach { x -> x.peers.forEach { q ->
+            Line("${x.label} · ${q.name} (${q.mesh}) ${q.endpoint}: ${q.routes.size} routes", color = p.textPrimary)
+            Line(q.routes.joinToString(", "), mono = true)
+        } }
+    }
+    Head("Live device DNS")
 }

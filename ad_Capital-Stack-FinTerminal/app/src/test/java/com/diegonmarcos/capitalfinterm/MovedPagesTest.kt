@@ -42,7 +42,7 @@ class MovedPagesTest {
 
     @Test fun theBottomNavIsUnchanged() {
         val was = baseline.getJSONArray("bottom_nav").let { a -> (0 until a.length()).map { secNow(a.getString(it)) } }
-        assertEquals(was, ui.getJSONArray("bottom_nav").let { a -> (0 until a.length()).map { a.getString(it) } })
+        DataFiles.barThen(was).let { (then, now) -> assertEquals(then, now) }
     }
 
     @Test fun everyOldPageIsReachableAtItsDeclaredPlace() {

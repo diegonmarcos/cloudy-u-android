@@ -71,7 +71,7 @@ class Hierarchy(unittest.TestCase):
 
     def test_ops_and_infra_rows_of_the_owner(self):
         by = {s["id"]: s for s in self.h["sections"]}
-        self.assertEqual([g["id"] for g in by["infra"]["children"]], ["bare", "personal", "apis", "domains_row"])
+        self.assertEqual([g["id"] for g in by["infra"]["children"]], ["prov_services", "prov_domains", "prov_self", "hosts_users", "hosts_kernel", "hosts_container", "st_shared", "st_host"])  # #2469
         self.assertEqual([g["id"] for g in by["ops"]["children"]], ["alerts", "ops_health", "self_healing", "analytics", "obs"])  # #2206 Alerts first, Logs last
         self.assertEqual([g["id"] for g in by["ops"]["children"][0]["children"]], ["apps", "websites", "infra", "network", "stores", "obsv"])  # #2206 Alerts is only the six channel pages
         self.assertEqual([g["id"] for g in by["network"]["children"][0]["children"]][:2], ["net_readme", "net"])  # #2218 Home row: ReadMe | Topo | Health

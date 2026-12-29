@@ -394,6 +394,7 @@ object TopologyModel {
             val h = when (r.conclusion) {
                 "success" -> Health.OK
                 "failure", "timed_out" -> Health.BAD
+                "superseded" -> Health.NONE
                 "" -> if (r.status == "completed") Health.UNKNOWN else Health.WARN
                 else -> Health.WARN
             }

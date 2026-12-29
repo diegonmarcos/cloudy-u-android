@@ -2,6 +2,7 @@ package com.diegonmarcos.cloudc3
 
 import com.diegonmarcos.cloudc3.C3Nav.Target
 import com.diegonmarcos.cloudc3.pages.HomeGrid
+import com.diegonmarcos.superapp.homegrid.HomeSection
 import com.diegonmarcos.cloudc3.pages.ProjectsNav
 import com.diegonmarcos.superapp.bottomnav.NavDecl
 import java.io.File
@@ -65,7 +66,7 @@ class Hierarchy2250Test {
         }
     }
 
-    private fun home(grid: List<HomeGrid.Section>) = grid.flatMap { s -> s.groups.map { g -> "${s.title} / ${g.parent} / ${g.title}: " + g.tiles.map { it.page } } }
+    private fun home(grid: List<HomeSection>) = grid.flatMap { s -> s.groups.map { g -> "${s.title} / ${g.parent} / ${g.title}: " + g.tiles.map { it.page } } }
 
     private fun mutate(section: String, f: (JsonObject) -> JsonObject): JsonElement = JsonArray(sectionsJson.jsonArray.map { if (it.s("id") == section) f(it.jsonObject) else it })
 
@@ -81,9 +82,10 @@ class Hierarchy2250Test {
         assertEquals(listOf("INFRA", "NETWORK", "PROJECTS", "AGI", "STORES", "OBSV", "CONFIGS"), g.map { it.title })
         assertEquals(listOf("Alerts", "Health", "Health > Apps by Proj", "Health > Apps by Host", "Self Healing System", "Analytics", "Logs"), g.first { it.id == "ops" }.groups.map { it.title })
         val infra = g.first { it.id == "infra" }.groups
-        assertEquals(listOf("Bare", "Services", "Diagrams"), infra.map { it.parent }.distinct())
-        assertEquals(listOf("Infra Cloud", "Infra Bare"), infra.filter { it.parent == "Bare" }.map { it.title })
-        assertEquals(listOf("Services API", "Services Domains"), infra.filter { it.parent == "Services" }.map { it.title })
+        assertEquals(listOf("Providers", "Hosts", "Storage", "Diagrams"), infra.map { it.parent }.distinct())
+        assertEquals(listOf("Services", "Services Domains", "Self-hosted"), infra.filter { it.parent == "Providers" }.map { it.title })
+        assertEquals(listOf("Users Hosts", "Kernel Hosts", "Container Hosts"), infra.filter { it.parent == "Hosts" }.map { it.title })
+        assertEquals(listOf("Shared / Network", "Host Storage"), infra.filter { it.parent == "Storage" }.map { it.title })
         assertEquals(nav.section("topology")!!.groups.map { it.label }, infra.filter { it.parent == "Diagrams" }.map { it.title })
     }
 
@@ -106,7 +108,7 @@ class Hierarchy2250Test {
         val orphan = mutate("infra") { s -> JsonObject(s + ("parents" to JsonArray(s["parents"]!!.jsonArray.drop(1)))) }
         assertFalse(declared(orphan) == home(gridOf(orphan)))
         // Diagrams no longer drawing Topology puts it back as a parent of its own
-        val unhosted = mutate("infra") { s -> JsonObject(s + ("parents" to JsonArray(s["parents"]!!.jsonArray.take(2)))) }
+        val unhosted = mutate("infra") { s -> JsonObject(s + ("parents" to JsonArray(s["parents"]!!.jsonArray.take(3)))) }
         assertTrue("TOPOLOGY" in gridOf(unhosted).map { it.title })
     }
 
@@ -125,7 +127,8 @@ class Hierarchy2250Test {
             val (sec, id) = moved[key] ?: key
             val now = nav.section(sec)!!.allPages().firstOrNull { it.id == id } ?: error("$key is gone")
             assertEquals("$key icon", Notify2436.icon(id, old.s("icon")), now.icon)
-            val was = if (key in moved) "📋 Table" else Notify2436.label(id, Unix2276.label(id, old.s("label")))
+            // #2469 the Storage page is one page per storage kind: its id now lists the Object Buckets
+            val was = if (key in moved) "📋 Table" else if (key == ("infra" to "storage")) "Object Buckets" else Notify2436.label(id, Unix2276.label(id, old.s("label")))
             // #2459 the Deploys and Drift pages are Declared and Deployed, under the same ids (every link to them still resolves)
             assertEquals("$key label", mapOf("stores_deployments" to "Cont-Declared", "stores_drift" to "Cont-Deployed")[id] ?: was, now.label)
             if (sec == "projects" && key !in moved) {
@@ -140,11 +143,19 @@ class Hierarchy2250Test {
     fun `every row of the previous layout is still a row holding its pages`() {
         for (row in before["rows"]!!.jsonArray) {
             val id = row.s("id")
+            // #2469 the four Infra rows are regrouped under Providers, Hosts and Storage: every page of each stays in one of the new rows
+            if (row.s("section") == "infra") {
+                val held = nav.section("infra")!!.groups.flatMap { g -> g.pages.map { it.id } }
+                for (page in row.jsonObject["pages"]!!.jsonArray.map { it.jsonPrimitive.content }) if (("infra" to page) !in moved) assertTrue("row $id lost $page", page in held)
+                continue
+            }
             if (id == "projects_row") continue   // its one page is Projects > Docs > Table now (checked above)
             val now = nav.section(row.s("section"))!!.groups.firstOrNull { it.id == id } ?: error("row $id is gone")
             assertEquals("row $id label", if (row.s("section") == "projects" && id == "home") "Docs" else row.s("label"), now.label)
             val want = row.jsonObject["pages"]!!.jsonArray.map { it.jsonPrimitive.content }
-            assertEquals("row $id pages", Notify2436.arrange(Unix2276.arrange(want)), now.pages.map { it.id }.filter { it in want })
+            // #2468 the VPN row holds the tier pages under VPN Tunnels, in their order; nothing left the row
+            val held = now.pages.flatMap { listOf(it.id) + it.pages.map { c -> c.id } }
+            assertEquals("row $id pages", Notify2436.arrange(Unix2276.arrange(want)), held.filter { it in want })
         }
         val parented = hierarchy.parentsOf("infra").flatMap { it.groups }
         assertEquals("every Infra row sits under one parent", nav.section("infra")!!.groups.map { it.id }, parented)

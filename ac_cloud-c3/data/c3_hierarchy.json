@@ -16,8 +16,8 @@
    "label": "Infra",
    "children": [
     {
-     "id": "bare",
-     "label": "Infra Cloud",
+     "id": "prov_services",
+     "label": "Services",
      "children": [
       {
        "id": "providers",
@@ -31,51 +31,73 @@
        ]
       },
       {
-       "id": "machines",
-       "label": "VMs",
+       "id": "api_ai",
+       "label": "AI",
        "api": [
-        "/vms/:/start",
-        "/vms/:/stop",
-        "/vms/:/reset",
-        "/vms/:/backup",
-        "/files/status/:"
+        "/ai/usage",
+        "/ai/usage/*",
+        "/agents/sessions"
        ],
-       "mcp": [
-        "devops.vm.*",
-        "devops.ssh.*",
-        "obs.debug.vm_*"
-       ]
-      },
-      {
-       "id": "serverless",
-       "label": "Containers-as-Service",
-       "api": [],
        "mcp": []
       },
       {
-       "id": "node_python",
-       "label": "Containers-Node-Python",
+       "id": "api_scraper",
+       "label": "Scraper",
        "api": [],
        "mcp": [
-        "devops.cf.wrangler_write",
-        "devops.front.*"
-       ]
-      },
-      {
-       "id": "storage",
-       "label": "Storage",
-       "api": [],
-       "mcp": [
-        "devops.docker.system_df",
-        "devops.docker.volume_*",
-        "devops.docker.image_prune"
+        "browser.*"
        ]
       }
      ]
     },
     {
-     "id": "personal",
-     "label": "Infra Bare",
+     "id": "prov_domains",
+     "label": "Services Domains",
+     "children": [
+      {
+       "id": "domains",
+       "label": "Private",
+       "api": [
+        "/cloud-data/cloudflare-dns"
+       ],
+       "mcp": [
+        "devops.cf.api_write",
+        "devops.cf.tunnel_route_dns",
+        "devops.cf.tunnel_route_ip",
+        "devops.cf.cloudflared_write",
+        "obs.debug.cf_api",
+        "obs.debug.cf_cloudflared"
+       ]
+      },
+      {
+       "id": "domains_public",
+       "label": "Public",
+       "api": [],
+       "mcp": []
+      }
+     ]
+    },
+    {
+     "id": "prov_self",
+     "label": "Self-hosted",
+     "children": [
+      {
+       "id": "providers_self",
+       "label": "Cloud",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "api_endpoints",
+       "label": "C3 API",
+       "api": [],
+       "mcp": []
+      }
+     ]
+    },
+    {
+     "id": "hosts_users",
+     "label": "Users Hosts",
      "children": [
       {
        "id": "desktop",
@@ -101,57 +123,95 @@
      ]
     },
     {
-     "id": "apis",
-     "label": "Services API",
+     "id": "hosts_kernel",
+     "label": "Kernel Hosts",
      "children": [
       {
-       "id": "api_ai",
-       "label": "AI",
+       "id": "machines",
+       "label": "VMs",
        "api": [
-        "/ai/usage",
-        "/ai/usage/*",
-        "/agents/sessions"
+        "/vms/:/start",
+        "/vms/:/stop",
+        "/vms/:/reset",
+        "/vms/:/backup",
+        "/files/status/:"
        ],
+       "mcp": [
+        "devops.vm.*",
+        "devops.ssh.*",
+        "obs.debug.vm_*"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "hosts_container",
+     "label": "Container Hosts",
+     "children": [
+      {
+       "id": "serverless",
+       "label": "Containers-as-Service",
+       "api": [],
        "mcp": []
       },
       {
-       "id": "api_scraper",
-       "label": "Scraper",
+       "id": "node_python",
+       "label": "Containers-Node-Python",
        "api": [],
        "mcp": [
-        "browser.*"
+        "devops.cf.wrangler_write",
+        "devops.front.*"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "st_shared",
+     "label": "Shared / Network",
+     "children": [
+      {
+       "id": "storage",
+       "label": "Object Buckets",
+       "api": [],
+       "mcp": [
+        "devops.docker.system_df",
+        "devops.docker.volume_*",
+        "devops.docker.image_prune"
        ]
       },
       {
-       "id": "api_endpoints",
-       "label": "C3 API",
+       "id": "st_nas",
+       "label": "NAS Shares",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "st_drives",
+       "label": "Cloud Drives",
        "api": [],
        "mcp": []
       }
      ]
     },
     {
-     "id": "domains_row",
-     "label": "Services Domains",
+     "id": "st_host",
+     "label": "Host Storage",
      "children": [
       {
-       "id": "domains",
-       "label": "Private",
-       "api": [
-        "/cloud-data/cloudflare-dns"
-       ],
-       "mcp": [
-        "devops.cf.api_write",
-        "devops.cf.tunnel_route_dns",
-        "devops.cf.tunnel_route_ip",
-        "devops.cf.cloudflared_write",
-        "obs.debug.cf_api",
-        "obs.debug.cf_cloudflared"
-       ]
+       "id": "st_kernel",
+       "label": "Kernel Host Disks",
+       "api": [],
+       "mcp": []
       },
       {
-       "id": "domains_public",
-       "label": "Public",
+       "id": "st_volumes",
+       "label": "Container Volumes",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "st_endpoints",
+       "label": "Endpoint Internal",
        "api": [],
        "mcp": []
       }
@@ -275,28 +335,52 @@
      "label": "VPN",
      "children": [
       {
-       "id": "vpn_t0",
-       "label": "T0 Underlay",
+       "id": "vpn_status",
+       "label": "Status",
        "api": [],
        "mcp": []
       },
       {
-       "id": "vpn_t1",
-       "label": "T1 Direct UDP",
-       "api": [],
-       "mcp": []
-      },
-      {
-       "id": "vpn_t2",
-       "label": "T2 wstunnel",
-       "api": [],
-       "mcp": []
-      },
-      {
-       "id": "vpn_t3",
-       "label": "T3 CF Zero Trust",
-       "api": [],
-       "mcp": []
+       "id": "vpn_tunnels",
+       "label": "VPN Tunnels",
+       "children": [
+        {
+         "id": "vpn_summary",
+         "label": "Summary",
+         "api": [],
+         "mcp": []
+        },
+        {
+         "id": "vpn_t0",
+         "label": "T0 Underlay",
+         "api": [],
+         "mcp": []
+        },
+        {
+         "id": "vpn_t1",
+         "label": "T1 Direct UDP",
+         "api": [],
+         "mcp": []
+        },
+        {
+         "id": "vpn_t2",
+         "label": "T2 wstunnel",
+         "api": [],
+         "mcp": []
+        },
+        {
+         "id": "vpn_t3",
+         "label": "T3 CF Zero Trust",
+         "api": [],
+         "mcp": []
+        },
+        {
+         "id": "vpn_t4",
+         "label": "T4 Break-Glass",
+         "api": [],
+         "mcp": []
+        }
+       ]
       },
       {
        "id": "vpn_peers",
@@ -307,6 +391,12 @@
       {
        "id": "vpn_keys",
        "label": "Keys",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "vpn_magicdns",
+       "label": "Magic DNS",
        "api": [],
        "mcp": []
       }

@@ -89,11 +89,17 @@ fun AppShell(startDashboard: String? = null) {
     fun setStack(sec: String, s: List<String>) { stacks = stacks + (sec to s) }
     val stack = stackOf(section)
     val top = stack.last()
-    val sec = nav.section(section)
+    val sec = Decl.shownSection(section)
+    // #2465 the declared section whose page is shown: in PM, the row the page or dashboard belongs to
+    fun sourceOf(s: String, st: List<String>): String {
+        FinNavStack.pageOf(st)?.let { return Decl.owner(s, it) }
+        val dash = FinNavStack.dashboardOf(st) ?: return s
+        return dashboards.firstOrNull { it.id == dash }?.tab?.takeIf { Decl.rows.host(it) == s } ?: s
+    }
     val finNav = remember(section, stacks) {
         object : FinNav {
             override fun openDashboard(id: String) {
-                val owner = dashboards.firstOrNull { it.id == id }?.tab?.takeIf { nav.section(it) != null } ?: section
+                val owner = dashboards.firstOrNull { it.id == id }?.tab?.takeIf { nav.section(it) != null }?.let { Decl.rows.host(it) } ?: section
                 section = owner
                 setStack(owner, FinNavStack.open(stackOf(owner), id))
             }
@@ -104,11 +110,16 @@ fun AppShell(startDashboard: String? = null) {
         }
     }
     /** A sub-page of the one-row nav (or a Homepage card): Home, a dashboard (by its slug) or a non-dashboard page. */
-    fun openPage(sec: String, id: String) {
-        val e = Pages.entryOf(Pages.entries(Decl.stacks, sec), id)
-        setStack(sec, when {
-            Pages.isHome(sec, id) || e == null -> FinNavStack.LIST_ONLY
-            e.kind == Pages.KIND_DASHBOARD -> FinNavStack.open(stackOf(sec), e.dashboard)
+    fun openPage(asked: String, id: String) {
+        val src = Decl.owner(asked, if (id == Pages.PAGE_HOME) Pages.homeId(asked) else id)
+        val host = Decl.rows.host(src)
+        val e = Pages.entryOf(Pages.entries(Decl.stacks, src), id)
+        section = host
+        setStack(host, when {
+            // a row's Homepage (e.g. PM > Equity > Home) is a page of its host; the host's own Homepage is the stack's list
+            Pages.isHome(src, id) && src != host -> FinNavStack.openPage(Pages.homeId(src))
+            Pages.isHome(src, id) || e == null -> FinNavStack.LIST_ONLY
+            e.kind == Pages.KIND_DASHBOARD -> FinNavStack.open(stackOf(host), e.dashboard)
             else -> FinNavStack.openPage(id)
         })
     }
@@ -116,11 +127,12 @@ fun AppShell(startDashboard: String? = null) {
     val functions = remember { Pages.functions(Decl.stacks, nav.sections.filter { it.pages.isNotEmpty() }.map { it.id to it.label }) }
     fun go(f: FinFunction) {
         if (nav.section(f.section) == null) return
-        section = f.section
+        val host = Decl.rows.host(f.section)
+        section = host
         when {
-            f.dashboard.isNotEmpty() -> setStack(f.section, FinNavStack.open(stackOf(f.section), f.dashboard))
+            f.dashboard.isNotEmpty() -> setStack(host, FinNavStack.open(stackOf(host), f.dashboard))
             f.page.isNotEmpty() -> openPage(f.section, f.page)
-            else -> setStack(f.section, FinNavStack.LIST_ONLY)
+            else -> openPage(f.section, Pages.PAGE_HOME)
         }
     }
     val terminalDecl = remember { runCatching { Terminal.parse(AssetData.read(ctx, Terminal.FILE)) }.getOrNull() }
@@ -154,10 +166,10 @@ fun AppShell(startDashboard: String? = null) {
         if (startDashboard == null) return@LaunchedEffect
         // #1399 a removed dashboard's deep link (ui.redirects, e.g. FI Market Monitor) opens its section's Homepage.
         val moved = Pages.redirect(Decl.redirects, startDashboard)
-        if (moved != null && nav.section(moved.first) != null) { section = moved.first; openPage(moved.first, moved.second) }
+        if (moved != null && nav.section(moved.first) != null) openPage(moved.first, moved.second)
         else if (dashboards.any { it.id == startDashboard }) finNav.openDashboard(startDashboard)
         // a section id (`--es dashboard fi`) opens that section on its Homepage (the CI emulator nav walk)
-        else if (nav.section(startDashboard) != null) { section = startDashboard; setStack(startDashboard, FinNavStack.LIST_ONLY) }
+        else if (nav.section(startDashboard) != null) openPage(startDashboard, Pages.PAGE_HOME)
         // #1722 a sub-page id (`--es dashboard fi-gov-dm`) or a function mnemonic (`--es dashboard GDM`) opens that page
         else (functions.firstOrNull { it.page.isNotEmpty() && it.page == startDashboard } ?: Pages.function(functions, startDashboard))?.let { go(it) }
     }
@@ -190,12 +202,12 @@ fun AppShell(startDashboard: String? = null) {
                     if (e.depth == 0) {
                         // The breadcrumb's tab word: the tab's dashboard list (UI spec 3); another tab: switch to it.
                         if (e.sectionId == section) setStack(section, FinNavStack.LIST_ONLY) else section = e.sectionId
-                    } else { section = e.sectionId; openPage(e.sectionId, e.id) }
+                    } else openPage(e.sectionId, e.id)
                 },
                 onAccount = rememberAccountLauncher(),
                 onConfigs = { fleetConfigsOpen = true },
                 dark = true,
-                sections = nav.sections,
+                sections = Decl.barNav.sections,
                 leaf = FinNavStack.symbolOf(top) ?: FinNavStack.indexOf(top)?.let { k -> dashboards.flatMap { it.breakdown }.firstOrNull { it.key == k }?.label ?: k },
             ) {
                 NavBarBottomHost(
@@ -246,8 +258,15 @@ fun AppShell(startDashboard: String? = null) {
                         label = "screen",
                         modifier = Modifier.weight(1f),
                     ) { (s, _) ->
-                        SectionPage(s, stackOf(s), finNav, onSelectList = { id -> setStack(s, FinNavStack.open(stackOf(s), id)) }, onOpenConfig = { section = Decl.SECTION_CONFIG },
-                            onOpenPage = { id -> openPage(s, id) })
+                        if (s == Decl.SECTION_START) StartPage { id ->
+                            if (id == Decl.SECTION_ABOUT || id == Decl.SECTION_CONFIG) section = id
+                            else Decl.nav.sections.firstOrNull { n -> n.pages.any { it.id == id } }?.let { openPage(it.id, id) }
+                        } else {
+                            val st = stackOf(s)
+                            val src = sourceOf(s, st)
+                            SectionPage(src, st, finNav, onSelectList = { id -> setStack(s, FinNavStack.open(stackOf(s), id)) }, onOpenConfig = { section = Decl.SECTION_CONFIG },
+                                onOpenPage = { id -> openPage(src, id) })
+                        }
                     }
                     }
                 }
