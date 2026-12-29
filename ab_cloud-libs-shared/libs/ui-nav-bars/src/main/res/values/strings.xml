@@ -50,6 +50,7 @@
     <!-- #2039 Cache & Data: Data use (BackgroundNet ledger), last refresh and Clear per store -->
     <string name="fleetcfg_cache_data_use">Data use (background jobs)</string>
     <string name="fleetcfg_cache_data_use_note">Bytes each declared background job moved, counted by BackgroundNet (kept 35 days). Unmetered = Wi-Fi; metered = mobile data or a metered hotspot.</string>
+    <string name="fleetcfg_cache_data_use_uid">This app, all traffic since the phone started (Android): %1$s received / %2$s sent</string>
     <string name="fleetcfg_cache_data_use_none">No background network job declared and nothing counted.</string>
     <string name="fleetcfg_cache_data_use_all">All jobs</string>
     <string name="fleetcfg_cache_data_use_today">today %1$s</string>
