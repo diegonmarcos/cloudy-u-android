@@ -1,6 +1,5 @@
 package com.diegonmarcos.capitalfinterm.ui.fin
 
-import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
@@ -17,6 +16,7 @@ import com.diegonmarcos.capitalfinterm.FinFormat
 import com.diegonmarcos.capitalfinterm.SecretBox
 import com.diegonmarcos.capitalfinterm.platformFinFonts
 import com.diegonmarcos.capitalfinterm.platformSecretBox
+import com.diegonmarcos.fleet.platform.FleetContext
 import com.diegonmarcos.fleet.platform.fleetColor
 
 /**
@@ -144,8 +144,8 @@ object FinUi {
     var cvd by androidx.compose.runtime.mutableStateOf(false)
         private set
     private var loaded = false
-    fun load(ctx: Context) { if (!loaded) { cvd = FinPrefs.cvd(ctx); loaded = true } }
-    fun setCvd(ctx: Context, on: Boolean) { cvd = on; FinPrefs.setCvd(ctx, on) }
+    fun load(ctx: FleetContext) { if (!loaded) { cvd = FinPrefs.cvd(ctx); loaded = true } }
+    fun setCvd(ctx: FleetContext, on: Boolean) { cvd = on; FinPrefs.setCvd(ctx, on) }
 }
 
 /**
@@ -154,17 +154,17 @@ object FinUi {
  */
 object FinPrefs {
     const val CVD = "_fin_cvd"
-    private fun box(ctx: Context): SecretBox = platformSecretBox(ctx)
-    fun cvd(ctx: Context): Boolean = box(ctx).get(CVD) == "1"
-    fun setCvd(ctx: Context, on: Boolean) { box(ctx).put(CVD, if (on) "1" else "0") }
-    fun range(ctx: Context, panel: String, fallback: String): String = box(ctx).get("_fin_range:$panel") ?: fallback
-    fun setRange(ctx: Context, panel: String, r: String) { box(ctx).put("_fin_range:$panel", r) }
-    fun recent(ctx: Context): List<String> = box(ctx).get("_fin_recent").orEmpty().split('|').filter { it.isNotBlank() }
-    fun addRecent(ctx: Context, s: String) {
+    private fun box(ctx: FleetContext): SecretBox = platformSecretBox(ctx)
+    fun cvd(ctx: FleetContext): Boolean = box(ctx).get(CVD) == "1"
+    fun setCvd(ctx: FleetContext, on: Boolean) { box(ctx).put(CVD, if (on) "1" else "0") }
+    fun range(ctx: FleetContext, panel: String, fallback: String): String = box(ctx).get("_fin_range:$panel") ?: fallback
+    fun setRange(ctx: FleetContext, panel: String, r: String) { box(ctx).put("_fin_range:$panel", r) }
+    fun recent(ctx: FleetContext): List<String> = box(ctx).get("_fin_recent").orEmpty().split('|').filter { it.isNotBlank() }
+    fun addRecent(ctx: FleetContext, s: String) {
         val next = (listOf(s) + recent(ctx).filter { it != s }).take(8)
         box(ctx).put("_fin_recent", next.joinToString("|"))
     }
-    fun clearRecent(ctx: Context) { box(ctx).remove("_fin_recent") }
+    fun clearRecent(ctx: FleetContext) { box(ctx).remove("_fin_recent") }
 }
 
 @Composable

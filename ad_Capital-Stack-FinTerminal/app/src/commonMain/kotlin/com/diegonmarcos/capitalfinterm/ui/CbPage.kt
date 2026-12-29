@@ -26,7 +26,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.diegonmarcos.capitalfinterm.CbAggregate
@@ -42,6 +41,7 @@ import com.diegonmarcos.capitalfinterm.ui.fin.FinMatrix
 import com.diegonmarcos.capitalfinterm.ui.fin.FinType
 import com.diegonmarcos.capitalfinterm.ui.fin.LocalFinPalette
 import com.diegonmarcos.fleet.platform.FleetDispatchers
+import com.diegonmarcos.fleet.platform.fleetContext
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -57,7 +57,7 @@ const val CB_DETAIL = "cb_detail:"
  */
 @Composable
 fun CbPage(view: String) {
-    val ctx = LocalContext.current
+    val ctx = fleetContext()
     val decl = remember { CbStore.decl(ctx) }
     var snap by remember { mutableStateOf(CbStore.snapshot(ctx)) }
     var full by rememberSaveable { mutableStateOf(false) }

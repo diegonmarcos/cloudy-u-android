@@ -115,7 +115,9 @@ st = fc.get("stores", {}).get(store)
 if not st or st.get("kind") != "encrypted" or st.get("class") != "secret" or "ad_Capital-Stack-FinTerminal" not in st.get("used_by", []) and "ad_Capital-Stack-FinTerminal" not in st.get("used_by", []):
     bad.append("S4 the key store %r is not declared encrypted + secret for this app in fleet-config.json" % store)
 for k, t in kt.items():
-    if re.search(r"\bgetSharedPreferences\(|EncryptedSharedPreferences\.create|\bMasterKey", t) and not k.endswith("HoldingsPanel.kt"):
+    # the one plain file is the holdings list, opened by the Android twin of HoldingsPanel
+    u = t.replace('getSharedPreferences("holdings", Context.MODE_PRIVATE)', "") if k.endswith("FinPlatform.kt") else t
+    if re.search(r"\bgetSharedPreferences\(|EncryptedSharedPreferences\.create|\bMasterKey", u):
         bad.append("S4 %s keeps state in plain/own preferences: keys go only through SafeEncryptedPrefs" % k)
     if re.search(r"\bLog\.[a-z]\(|\bprintln\(|\bprintStackTrace\(|\bTimber\.", t): bad.append("S4 %s logs or prints (a key must never reach a log)" % k)
 if "SourceKeys(EncryptedSecretBox(" not in ktf("SourcesPanel.kt"): bad.append("S4 Config > Sources does not store keys through SourceKeys(EncryptedSecretBox")

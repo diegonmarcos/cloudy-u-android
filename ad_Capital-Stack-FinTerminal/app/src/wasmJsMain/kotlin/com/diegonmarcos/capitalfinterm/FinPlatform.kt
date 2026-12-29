@@ -1,35 +1,43 @@
 package com.diegonmarcos.capitalfinterm
 
-import android.content.Context
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.platform.Font
 import com.diegonmarcos.capitalfinterm.ui.fin.FinFontSet
+import com.diegonmarcos.fleet.platform.FleetContext
 import com.diegonmarcos.fleet.platform.FleetPlatform
+import com.diegonmarcos.fleet.platform.KvStore
 
 /* The browser twins of what app/src/commonMain calls; Android's are in app/src/main. */
 
-/** The data files the APK packs as assets (build.json::web.copy_assets). */
-fun platformAssetText(ctx: Context, name: String): String = ctx.assets.read(name).decodeToString()
+/** The data files the APK packs as assets: on the web they are the page's documents. */
+fun platformAssetText(ctx: FleetContext, name: String): String = FleetPlatform.current.docs.require(name)
 
 /** The in-app refresh is not on web yet (CbRefresh runs on JVM threads): nothing is cached, the baked snapshot shows. */
-fun platformCbCached(ctx: Context): String? = null
+fun platformCbCached(ctx: FleetContext): String? = null
 
-fun platformCbRefresh(ctx: Context, decl: CbDecl): CbSnapshot = throw UnsupportedOperationException("the refresh is not on web yet")
+fun platformCbRefresh(ctx: FleetContext, decl: CbDecl): CbSnapshot = throw UnsupportedOperationException("the refresh is not on web yet")
 
 fun platformCbFailNote(decl: CbDecl): String = "Refresh is not on web yet: the numbers are the ones built into this page."
 
 /** The keys' store: the browser never puts them in localStorage (libs:platform SecureStore). */
-fun platformSecretBox(ctx: Context): SecretBox = object : SecretBox {
+fun platformSecretBox(ctx: FleetContext): SecretBox = object : SecretBox {
     private val store = FleetPlatform.current.secure("capital_finterm_source_keys")
     override fun get(id: String): String? = store.getString(id)
     override fun put(id: String, value: String) = store.putString(id, value)
     override fun remove(id: String) = store.remove(id)
 }
 
-/** The same font files as the APK's res/font, packed by build.json::web.copy_assets. */
+fun platformHoldings(ctx: FleetContext): KvStore = FleetPlatform.current.kv("holdings")
+
+/** The bytes of the APK's res/font files by name, filled by the web host before the first frame. */
+object FinWebFonts {
+    var files: Map<String, ByteArray> = emptyMap()
+}
+
+/** The same font files as the APK's res/font. */
 fun platformFinFonts(): FinFontSet {
-    fun face(name: String, weight: FontWeight) = Font("$name-${weight.weight}", Context.app.assets.read("font/$name.ttf"), weight)
+    fun face(name: String, weight: FontWeight) = Font("$name-${weight.weight}", FinWebFonts.files.getValue(name), weight)
     return FinFontSet(
         condensed = FontFamily(
             face("ibm_plex_sans_condensed_regular", FontWeight.Normal), face("ibm_plex_sans_condensed_medium", FontWeight.Medium),

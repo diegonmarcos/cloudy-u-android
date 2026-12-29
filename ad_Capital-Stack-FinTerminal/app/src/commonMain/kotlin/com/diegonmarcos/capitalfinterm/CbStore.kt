@@ -1,6 +1,6 @@
 package com.diegonmarcos.capitalfinterm
 
-import android.content.Context
+import com.diegonmarcos.fleet.platform.FleetContext
 
 /**
  * #1539 where the CB page reads its declarations and its numbers: the baked assets (cb-countries.json, cb-indicators.json, cb-snapshot.json) and, when the user refreshed
@@ -11,14 +11,14 @@ object CbStore {
     const val INDICATORS = "cb-indicators.json"
     const val SNAPSHOT = "cb-snapshot.json"
 
-    fun decl(ctx: Context): CbDecl = CbDecl.parse(platformAssetText(ctx, COUNTRIES), platformAssetText(ctx, INDICATORS))
+    fun decl(ctx: FleetContext): CbDecl = CbDecl.parse(platformAssetText(ctx, COUNTRIES), platformAssetText(ctx, INDICATORS))
 
-    fun snapshot(ctx: Context): CbSnapshot {
+    fun snapshot(ctx: FleetContext): CbSnapshot {
         val baked = CbSnapshot.parse(platformAssetText(ctx, SNAPSHOT))
         val cached = platformCbCached(ctx)?.let { runCatching { CbSnapshot.parse(it) }.getOrNull() }
         return if (cached != null && cached.generated >= baked.generated) cached else baked
     }
 
     /** Fetches every declared source now (blocking: call off the main thread), caches the answer and returns it. */
-    fun refresh(ctx: Context, decl: CbDecl): CbSnapshot = platformCbRefresh(ctx, decl)
+    fun refresh(ctx: FleetContext, decl: CbDecl): CbSnapshot = platformCbRefresh(ctx, decl)
 }

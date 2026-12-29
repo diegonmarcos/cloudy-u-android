@@ -1,7 +1,7 @@
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 
-// #2354 the app's src/commonMain (the very files the APK compiles) as one wasm compilation over the android-shim and libs:platform,
-// the way the generated web root compiles it. The browser tests run in headless Chrome.
+// #2354 the app's src/commonMain (the very files the APK compiles) as common code over libs:platform and libs:ui-kit, compiled for wasm
+// with the app's and the platform's browser twins (#2463: no android-shim). The browser tests run in headless Chrome.
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.kotlin.compose)
@@ -19,10 +19,27 @@ kotlin {
     }
 
     sourceSets {
-        wasmJsMain {
+        // #2463 libs:platform has expect declarations: its commonMain sits in commonMain, apart from the actuals. Sources, not a project
+        // dependency: this root holds no Android module.
+        commonMain {
             kotlin.srcDir("../app/src/commonMain/kotlin")
+            kotlin.srcDir("../../ab_cloud-libs-shared/libs/platform/src/commonMain/kotlin")
+            kotlin.srcDir("../../ab_cloud-libs-shared/libs/ui-kit/src/commonMain/kotlin")
+        }
+        commonMain.dependencies {
+            implementation(libs.compose.runtime)
+            implementation(libs.compose.foundation)
+            implementation(compose.material3)
+            implementation(libs.compose.ui)
+            implementation(libs.kotlinx.serialization.json)
+            // #2361 libs:platform: FleetCalendar (+ the browser zone database) and FleetBig
+            implementation(libs.kotlinx.datetime)
+            implementation(libs.bignum)
+        }
+        wasmJsMain {
             kotlin.srcDir("../app/src/wasmJsMain/kotlin")
-            dependencies { implementation(project(":android-shim")) }
+            kotlin.srcDir("../../ab_cloud-libs-shared/libs/platform/src/wasmJsMain/kotlin")
+            dependencies { implementation(npm("@js-joda/timezone", "2.22.0")) }
         }
         wasmJsTest.dependencies { implementation(kotlin("test")) }
     }

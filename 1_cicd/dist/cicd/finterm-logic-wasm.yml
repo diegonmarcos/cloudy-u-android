@@ -11,7 +11,9 @@ on:
       - "ad_Capital-Stack-FinTerminal/wasm-logic/**"
       - "ad_Capital-Stack-FinTerminal/app/src/commonMain/**"
       - "ad_Capital-Stack-FinTerminal/app/src/wasmJsMain/**"
-      - "ab_cloud-libs-shared/web/android-shim/**"
+      - "ab_cloud-libs-shared/libs/platform/src/commonMain/**"
+      - "ab_cloud-libs-shared/libs/platform/src/wasmJsMain/**"
+      - "ab_cloud-libs-shared/libs/ui-kit/src/commonMain/**"
       - "1_cicd/src/cicd/finterm-logic-wasm.yml"
 
 permissions:

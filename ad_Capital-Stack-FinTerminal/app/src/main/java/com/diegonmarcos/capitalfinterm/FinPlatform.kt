@@ -6,6 +6,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import com.diegonmarcos.capitalfinterm.ui.EncryptedSecretBox
 import com.diegonmarcos.capitalfinterm.ui.fin.FinFontSet
+import com.diegonmarcos.fleet.platform.KvStore
+import com.diegonmarcos.fleet.platform.SharedPreferencesStore
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -34,6 +36,9 @@ fun platformCbRefresh(ctx: Context, decl: CbDecl): CbSnapshot {
 fun platformCbFailNote(decl: CbDecl): String = decl.word("na_long")
 
 fun platformSecretBox(ctx: Context): SecretBox = EncryptedSecretBox(ctx)
+
+/** The holdings list: the app's one plain preference file, the name and keys it has always had. */
+fun platformHoldings(ctx: Context): KvStore = SharedPreferencesStore(ctx.getSharedPreferences("holdings", Context.MODE_PRIVATE))
 
 fun platformFinFonts(): FinFontSet = FinFontSet(
     condensed = FontFamily(

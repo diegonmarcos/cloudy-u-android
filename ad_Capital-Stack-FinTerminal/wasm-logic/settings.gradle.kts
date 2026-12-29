@@ -46,5 +46,3 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "finterm-wasm-logic"
-include(":android-shim")
-project(":android-shim").projectDir = file("../../ab_cloud-libs-shared/web/android-shim")

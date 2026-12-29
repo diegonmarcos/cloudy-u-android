@@ -1,8 +1,7 @@
 package com.diegonmarcos.capitalfinterm
 
-import kotlinx.serialization.json.JsonArray
+import com.diegonmarcos.fleet.platform.FleetIOException
 import kotlinx.serialization.json.JsonObject
-import java.io.IOException
 
 enum class CState { RUNNING, STOPPED, UNHEALTHY, UNKNOWN }
 
@@ -80,7 +79,7 @@ object Control {
 
     fun readState(d: ControlDecl, base: String, http: Http): CState = try {
         state(d, http.get(statusUrl(d, base)))
-    } catch (e: IOException) {
+    } catch (e: FleetIOException) {
         CState.UNKNOWN
     }
 
@@ -89,7 +88,7 @@ object Control {
         val ok = try {
             http.post(actionUrl(d, base, actionId))
             true
-        } catch (e: IOException) {
+        } catch (e: FleetIOException) {
             false
         }
         return ok to readState(d, base, http)

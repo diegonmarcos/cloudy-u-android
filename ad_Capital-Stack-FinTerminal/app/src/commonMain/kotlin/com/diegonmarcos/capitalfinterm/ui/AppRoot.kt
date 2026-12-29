@@ -11,7 +11,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.diegonmarcos.capitalfinterm.ui.fin.FinDim
 import com.diegonmarcos.capitalfinterm.ui.fin.FinTheme
@@ -20,6 +19,7 @@ import com.diegonmarcos.fleet.platform.AppPlatform
 import com.diegonmarcos.fleet.platform.FleetTheme
 import com.diegonmarcos.fleet.platform.LocalAppPlatform
 import com.diegonmarcos.fleet.platform.fleetColor
+import com.diegonmarcos.fleet.platform.fleetContext
 import com.diegonmarcos.fleet.platform.fleetPage
 
 /**
@@ -30,7 +30,7 @@ import com.diegonmarcos.fleet.platform.fleetPage
 fun AppRoot(platform: AppPlatform, start: String?) {
     CompositionLocalProvider(LocalAppPlatform provides platform) {
         FleetTheme {
-            val ctx = LocalContext.current
+            val ctx = fleetContext()
             FinUi.load(ctx)
             FinTheme(cvd = FinUi.cvd, reduceMotion = false) {
                 Box(Modifier.fillMaxSize().background(fleetColor("app_background"))) {

@@ -1,6 +1,5 @@
 package com.diegonmarcos.capitalfinterm.ui
 
-import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,12 +18,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.diegonmarcos.capitalfinterm.Holding
 import com.diegonmarcos.capitalfinterm.Holdings
+import com.diegonmarcos.capitalfinterm.platformHoldings
+import com.diegonmarcos.fleet.platform.fleetContext
 import com.diegonmarcos.fleet.platform.fleetFormat
 import com.diegonmarcos.fleet.platform.fleetString
 import com.diegonmarcos.superapp.uikit.KitButton
@@ -38,9 +38,9 @@ import com.diegonmarcos.superapp.uikit.KitTextButton
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HoldingsPanel() {
-    val ctx = LocalContext.current
-    val prefs = remember { ctx.getSharedPreferences("holdings", Context.MODE_PRIVATE) }
-    var rows by remember { mutableStateOf(Holdings.parse(prefs.getString("rows", "[]").orEmpty())) }
+    val ctx = fleetContext()
+    val prefs = remember { platformHoldings(ctx) }
+    var rows by remember { mutableStateOf(Holdings.parse(prefs.getString("rows") ?: "[]")) }
     var ticker by rememberSaveable { mutableStateOf("") }
     var quantity by rememberSaveable { mutableStateOf("") }
     var cost by rememberSaveable { mutableStateOf("") }
@@ -48,7 +48,7 @@ fun HoldingsPanel() {
     var adding by rememberSaveable { mutableStateOf(false) }
     fun save(list: List<Holding>) {
         rows = list
-        prefs.edit().putString("rows", Holdings.toJson(list)).apply()
+        prefs.putString("rows", Holdings.toJson(list))
     }
     KitCard {
         KitSectionHeader(fleetString("holdings_title"), fleetString("holdings_sub"))
