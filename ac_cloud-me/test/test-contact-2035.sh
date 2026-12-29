@@ -30,7 +30,7 @@ def page(sec, pid):
     try: return J("data/ui/%s/%s.json" % (sec, pid))
     except (OSError, ValueError): return []
 prof = secs["prof"]
-if [(g["id"], g["label"], g["pages"]) for g in prof.get("groups", [])][1:] != [("companies", "LLCs", ["leafy", "nexus", "stark"]), ("contact", "Contact", ["contact-vcard-professional", "contact-websites"])] or len(prof.get("groups", [])) != 3:
+if [(g["id"], g["label"], g["pages"]) for g in prof.get("groups", [])][1:] != [("companies", "LLCs", ["leafy", "nexus", "stark", "terrariumsai"]), ("contact", "Contact", ["contact-vcard-professional", "contact-websites"])] or len(prof.get("groups", [])) != 3:
     E("K1", "the Prof rows are not Profiles, LLCs, Contact (VCard Professional | Websites)")
 lab = {p["id"]: p.get("label") for p in prof["pages"]}
 if (lab.get("contact-vcard-professional"), lab.get("contact-websites")) != ("VCard Professional", "Websites"): E("K1", "the Contact pages are not labelled VCard Professional and Websites")

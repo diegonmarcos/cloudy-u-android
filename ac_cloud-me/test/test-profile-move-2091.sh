@@ -87,7 +87,8 @@ def check(n, T):
             # #2467 Heritage follows Prakriti
             ids = [y for x in ids for y in (['prakriti', 'heritage'] if (i, x) == ('pers', 'prakriti') else [x])]
             # #2172 the repo viewer pages (repo_folders) are appended to Vault ID, Buro and Data Text
-            if not s or [p['id'] for p in s['pages'] if p['id'] not in ('vault-repo', 'buro-repo', 'data-repo')] != ids: f.append('section %s changed' % i)
+            # #2470 TerrariumSai is appended to Prof's LLCs
+            if not s or [p['id'] for p in s['pages'] if p['id'] not in ('vault-repo', 'buro-repo', 'data-repo', 'terrariumsai')] != ids: f.append('section %s changed' % i)
     elif n == 'M5':
         ren = ui['renamed']['pages']
         for k, p in flat(fx['profile_page']['pages']):

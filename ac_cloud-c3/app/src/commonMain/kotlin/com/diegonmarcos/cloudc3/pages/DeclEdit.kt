@@ -96,7 +96,7 @@ object DeclEdit {
                 val g = r.o("generated")
                 val src = r.o("source")
                 Route(
-                    r.s("id"), r.s("kind"), r.s("host"), r.s("key"), r.s("upstream"), r.sn("auth"), r.b("wg_only") ?: false, r.b("public_open") ?: false, r.s("comment"), r.b("strip_authorization") ?: false,
+                    r.s("id"), r.s("kind"), r.s("host"), r.s("target"), r.s("upstream"), r.sn("auth"), r.b("wg_only") ?: false, r.b("public_open") ?: false, r.s("comment"), r.b("strip_authorization") ?: false,
                     r.o("caddyfile")?.i("line") ?: 0,
                     g?.let { Generated(it.strs("upstreams"), it.strs("forward_auth"), it.strs("header_strips"), it.strs("gates"), it.strs("snippet"), it.i("snippet_total") ?: 0) },
                     src?.let { RouteSource(it.s("container"), it.s("file"), it.o("edit")?.entries.orEmpty().associate { (k, v) -> k to block(v.obj()) }, block(it.o("anchor"))) },

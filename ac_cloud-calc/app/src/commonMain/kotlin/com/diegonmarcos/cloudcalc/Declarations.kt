@@ -25,6 +25,8 @@ data class DeclSource(val sections: String, val bottomNav: String, val defaultSe
 @OptIn(ExperimentalEncodingApi::class)
 internal fun declText(b64: String): String = Base64.decode(b64).decodeToString()
 
+internal expect fun platformDeclSource(): DeclSource
+
 object Declarations {
     private val source: DeclSource by lazy { platformDeclSource() }
 

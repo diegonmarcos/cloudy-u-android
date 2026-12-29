@@ -59,7 +59,7 @@ dependencies {
     implementation 'org.jetbrains.kotlinx:kotlinx-datetime:0.7.1'
     api 'com.ionspin.kotlin:bignum:0.3.10'
 
-    testImplementation 'org.jetbrains.kotlin:kotlin-test-junit:2.3.20'
+    testImplementation 'org.jetbrains.kotlin:kotlin-test-junit'   // the consumer's Kotlin: a pinned newer one is unreadable to an older compiler (Mail)
     testImplementation 'org.jetbrains.kotlinx:kotlinx-coroutines-test:1.7.3'
 
     // #2279 AndroidFleetDbTest (Robolectric), run by wasm-platform-compile.yml
