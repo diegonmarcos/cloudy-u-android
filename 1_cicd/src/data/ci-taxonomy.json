@@ -643,6 +643,10 @@
    "category": "OPS/Dagu jobs",
    "group": "ops"
   },
+  "ops_backup-mail.yaml": {
+    "category": "OPS/Dagu jobs",
+    "group": "ops"
+  },
   "ops_backup-media.yaml": {
    "category": "OPS/Dagu jobs",
    "group": "ops"
