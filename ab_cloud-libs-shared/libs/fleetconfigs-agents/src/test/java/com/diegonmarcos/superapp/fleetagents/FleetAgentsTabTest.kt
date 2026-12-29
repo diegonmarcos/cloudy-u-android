@@ -18,7 +18,7 @@ class FleetAgentsTabTest {
         FleetAgentsTab.register()
         assertEquals("Agents", FleetConfigsExtensions.byId("agents")?.label)
         val strip = FleetConfigsExtensions.stripOrder()
-        assertEquals(listOf("general", "notifications", "agents", "cache", "perms", "about"), strip.map { it.id })   // #2031 Cache & Data sits right before Perms
+        assertEquals(listOf("general", "notifications", "agents", "cache", "perms", "about"), strip.map { it.id } - FleetConfigsExtensions.PAGE_IDS.toSet())   // #2031 Cache & Data sits right before Perms
         assertEquals(false, strip.any { it.separatorBefore })
     }
 

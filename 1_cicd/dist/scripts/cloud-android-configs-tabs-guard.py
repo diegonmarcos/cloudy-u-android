@@ -1,4 +1,4 @@
-# ─── GENERATED: do not edit — edit 1_cicd/src/scripts/cloud-android-configs-tabs-guard.py ───
+#!/usr/bin/env python3
 #!/usr/bin/env python3
 """
 cloud-android-configs-tabs-guard — every app's Configs strip is {own tabs} | General, Agents, Cache & Data, Perms, Logcat, X-Ray App, About (#1439, #1852, #2031).
@@ -251,6 +251,26 @@ def main(argv):
             for n in tail.get("needles", []):
                 if n not in ext:
                     bad.append("T7 the shared strip no longer builds the tail (%r missing)" % n)
+            # T10 (#2461) the whole Default set and the App configs | Default configs switcher, and no host id list that drops one
+            pages = tail.get("pages", [])
+            if pages:
+                pm = re.search(r"PAGE_IDS: List<String> = listOf\(([^)]*)\)", ext)
+                if re.findall(r'"([a-z_]+)"', pm.group(1) if pm else "") != pages:
+                    bad.append("T10 FleetConfigsExtensions.PAGE_IDS is not %s" % "|".join(pages))
+                sw = tail["switcher"]
+                try:
+                    strip = open(os.path.join(root, sw["file"])).read()
+                except OSError:
+                    strip = ""
+                for n in sw["needles"]:
+                    if n not in strip:
+                        bad.append("T10 the shared strip has no App configs | Default configs switcher (%r missing)" % n)
+                for app in sorted(apps):
+                    for line in app_sources(root, app).splitlines():
+                        if '"agents", "cache"' in line:
+                            gone = [p for p in pages if '"%s"' % p not in line]
+                            if gone:
+                                bad.append("T10 %s draws the shared pages by id and leaves out %s" % (app, "|".join(gone)))
         tpend = {k: v for k, v in tail.get("pending", {}).items() if not k.startswith("_")}
         host_needles = tail.get("host_tail", [])
         draw_needles = tail.get("host_draws", [])

@@ -343,6 +343,18 @@
     "tail": {
       "_doc": "#1852 THE shared tabs of every app's Configs strip: {the app's own tabs} | General, Agents, Cache & Data, Perms, Logcat, X-Ray App, About. The lib draws the order (FleetConfigsExtensions.stripOrder / withTail) over whatever the app registers; Agents, Logcat and X-Ray App come from the opt-in libs `libs`, which an app links in build.json::modules and app/build.gradle (they register themselves, no Kotlin); General, Perms and About are always drawn. An app may draw its OWN X-Ray App page (render diagnostics etc.) with FleetConfigsExtensions.registerXrayPage { dark -> ... } (the tab keeps its place in the tail). `pending` is the roll-out ledger: an app not yet wired, each with a reason; delete the entry in the commit that wires it (the guard fails a stale one). `divider` = the lib draws the `|` before the first tail tab when the app has tabs of its own (needle `separatorBefore = true` and the `own.isNotEmpty()` condition); `own_first` = the lib puts the own tabs before the tail (needle `return own + tail`).",
       "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsExtensions.kt",
+      "pages": [
+        "privacy",
+        "update",
+        "health",
+        "storage",
+        "backup",
+        "export"
+      ],
+      "switcher": {
+        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop2/NavBarTopSecondRow.kt",
+        "needles": ["ConfigsParentSwitch(", "cfgparent_app", "cfgparent_default"]
+      },
       "ids": [
         "general",
         "notifications",

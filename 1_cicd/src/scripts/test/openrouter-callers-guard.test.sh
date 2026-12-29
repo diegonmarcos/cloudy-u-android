@@ -45,6 +45,14 @@ fixture; edit 'del d["callers"][0]["key_source"]'; expect_red "a direct caller w
 fixture; edit 'd["callers"].append(dict(d["callers"][1]))'; expect_red "a path listed twice" "R7"
 fixture; edit 'd["callers"].reverse()'; expect_red "an unsorted list" "R7"
 fixture; mkdir -p "$T/f/build"; echo 'openrouter.ai' > "$T/f/build/gen.kt"; if run; then ok "excluded build output is not a caller"; else bad "exclude_re ignored: $(head -1 "$T/out")"; fi
+# #2306 the generated hash-named copies of data/fleet are not callers; the dataset they copy still is, and so is any other data file
+real_re="$(python3 -I -c 'import json,sys; print(json.dumps(json.load(open(sys.argv[1]))["exclude_re"]))' "$ROOT/1_cicd/src/data/openrouter-callers.json")"
+sha="$(printf 'a%.0s' $(seq 64))"
+fixture; edit "d['exclude_re'] = $real_re"; mkdir -p "$T/f/data/fleet"; echo '"openrouter.ai"' > "$T/f/data/fleet/x.$sha.json"
+if run; then ok "a hashed dataset copy is not a caller"; else bad "hashed copy counted: $(head -1 "$T/out")"; fi
+echo '"openrouter.ai"' > "$T/f/data/fleet/x.json"; expect_red "the dataset itself is still a caller" "R1"
+fixture; edit "d['exclude_re'] = $real_re"; mkdir -p "$T/f/data/fleet"; echo '"openrouter.ai"' > "$T/f/data/fleet/x.abc123.json"; expect_red "a short-suffixed data file is still a caller" "R1"
+
 if python3 -I "$G" "$ROOT" > "$T/out" 2>&1; then ok "the real tree passes ($(tail -1 "$T/out"))"; else bad "the real tree: $(cat "$T/out")"; fi
 echo "$pass passed, $fail failed"
 [ "$fail" -eq 0 ]

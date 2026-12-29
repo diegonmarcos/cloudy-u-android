@@ -179,6 +179,10 @@ internal suspend fun platformReleaseCommit(url: String): String? = runCatching {
     if (!r.ok) null else BuiltFrom.commitFromSidecar(r.body)
 }.getOrNull()
 
+@Composable
+internal fun platformStoreSizes(stores: List<CacheStoreDecl>): Map<String, String> =
+    stores.associate { it.id to "not available: a browser does not report per-store sizes" }
+
 /** A GitHub REST read over fetch. */
 internal suspend fun platformHttpGet(url: String): String {
     val r = FleetPlatform.current.http.get(url, accept = "application/vnd.github+json")
