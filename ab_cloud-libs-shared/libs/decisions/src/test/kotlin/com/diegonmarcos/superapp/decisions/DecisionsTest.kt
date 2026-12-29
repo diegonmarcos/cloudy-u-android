@@ -109,9 +109,9 @@ class DecisionsTest {
     }
 
     @Test fun `every failure is a reason, never an exception`() {
-        val none = Decisions.post(url, 2000, UrlHttp, " ", "m", none, qs)
-        assertFalse(none.ok); assertTrue(none.error.startsWith("no OpenRouter token")); assertTrue(bodies.isEmpty())
-        assertEquals(0, none.status)
+        val noToken = Decisions.post(url, 2000, UrlHttp, " ", "m", none, qs)
+        assertFalse(noToken.ok); assertTrue(noToken.error.startsWith("no OpenRouter token")); assertTrue(bodies.isEmpty())
+        assertEquals(0, noToken.status)
         reply = 401 to """{"error":{"message":"No auth credentials found"}}"""
         assertEquals("HTTP 401: No auth credentials found", Decisions.post(url, 2000, UrlHttp, "k", "m", none, qs).error)
         reply = 502 to "<html>bad gateway</html>"
