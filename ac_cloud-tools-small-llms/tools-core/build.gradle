@@ -37,10 +37,10 @@ sourceSets {
 dependencies {
     // The fleet's Decisions API client and its Http door (shared with Cloud Calc and the image engine).
     implementation project(':libs:decisions')
-    // Android's own org.json at runtime; the real library for the JVM suite and PIT.
-    compileOnly 'org.json:json:20240303'
+    // #2463 the logic's JSON (commonMain compiles on every target).
+    implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'
+    // org.json only in the suite: it builds and edits the declarations the code parses.
     testImplementation 'org.json:json:20240303'
-    testImplementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'   // #2463 the model catalogue compiled into the tests above
     testImplementation 'junit:junit:4.13.2'
 }
 

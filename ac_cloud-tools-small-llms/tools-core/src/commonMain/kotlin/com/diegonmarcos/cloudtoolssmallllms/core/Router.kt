@@ -1,8 +1,12 @@
 package com.diegonmarcos.cloudtoolssmallllms.core
 
+import kotlinx.serialization.json.putJsonObject
+import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.addJsonObject
 import com.diegonmarcos.superapp.decisions.Decisions
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.json.JsonObject
 
 /** What the router decided about one request. Every outcome carries what the routing call cost. */
 sealed interface RouterDecision {
@@ -39,23 +43,28 @@ object Router {
     // ── Jev ──────────────────────────────────────────────────────────────────────────────────
 
     /** The Decisions `questions` map: `task` over every task + none, then `param_<id>` per declared parameter. */
-    fun jevQuestions(cfg: ToolsConfig): JSONObject {
-        val criteria = JSONObject()
-        cfg.tasks.forEach { criteria.put(it.id, it.criterion) }
-        criteria.put(ToolsConfig.NONE, cfg.router.noneCriterion)
-        val q = JSONObject().put(TASK, JSONObject().put("type", Decisions.CHOICE).put("instructions", cfg.router.instructions).put("criteria", criteria))
-        for (p in cfg.params.values) {
-            val c = JSONObject()
-            p.options.forEach { (k, v) -> c.put(k, v) }
-            q.put(PARAM_PREFIX + p.id, JSONObject().put("type", Decisions.CHOICE).put("instructions", p.instructions).put("criteria", c))
+    fun jevQuestions(cfg: ToolsConfig): JsonObject = buildJsonObject {
+        putJsonObject(TASK) {
+            put("type", Decisions.CHOICE)
+            put("instructions", cfg.router.instructions)
+            putJsonObject("criteria") {
+                cfg.tasks.forEach { put(it.id, it.criterion) }
+                put(ToolsConfig.NONE, cfg.router.noneCriterion)
+            }
         }
-        return q
+        for (p in cfg.params.values) {
+            putJsonObject(PARAM_PREFIX + p.id) {
+                put("type", Decisions.CHOICE)
+                put("instructions", p.instructions)
+                putJsonObject("criteria") { p.options.forEach { (k, v) -> put(k, v) } }
+            }
+        }
     }
 
-    fun jevState(request: String): JSONObject = JSONObject().put("request", request)
+    fun jevState(request: String): JsonObject = buildJsonObject { put("request", request) }
 
     /** A Decisions [answers] object (null = the call failed with [error]) read into a decision. */
-    fun fromJev(cfg: ToolsConfig, registry: TaskRegistry, answers: JSONObject?, error: String, cost: Double, model: String): RouterDecision {
+    fun fromJev(cfg: ToolsConfig, registry: TaskRegistry, answers: JsonObject?, error: String, cost: Double, model: String): RouterDecision {
         if (answers == null) return RouterDecision.Invalid(error.ifBlank { "no answer" }, model, cost)
         val a = answers.optJSONObject(TASK)
         val allowed = cfg.taskIds + ToolsConfig.NONE
@@ -85,16 +94,17 @@ object Router {
     }
 
     /** One chat-completions request to router [model]: JSON mode, deterministic, short. */
-    fun chatBody(cfg: ToolsConfig, model: String, request: String): String = JSONObject()
-        .put("model", model)
-        .put("messages", JSONArray()
-            .put(JSONObject().put("role", "system").put("content", chatSystem(cfg)))
-            .put(JSONObject().put("role", "user").put("content", request)))
-        .put("response_format", JSONObject().put("type", "json_object"))
-        .put("temperature", 0)
-        .put("max_tokens", cfg.router.maxTokens)
-        .put("usage", JSONObject().put("include", true))
-        .toString()
+    fun chatBody(cfg: ToolsConfig, model: String, request: String): String = buildJsonObject {
+        put("model", model)
+        putJsonArray("messages") {
+            addJsonObject { put("role", "system"); put("content", chatSystem(cfg)) }
+            addJsonObject { put("role", "user"); put("content", request) }
+        }
+        putJsonObject("response_format") { put("type", "json_object") }
+        put("temperature", 0)
+        put("max_tokens", cfg.router.maxTokens)
+        putJsonObject("usage") { put("include", true) }
+    }.toString()
 
     /** A chat router's reply [content] read into a decision. */
     fun fromChat(cfg: ToolsConfig, registry: TaskRegistry, content: String?, cost: Double, model: String): RouterDecision {
@@ -117,12 +127,12 @@ object Router {
     }
 
     /** The first JSON object in [s]: a bare object, or one inside a ```json fence or prose. */
-    fun json(s: String?): JSONObject? {
+    fun json(s: String?): JsonObject? {
         if (s.isNullOrBlank()) return null
         val start = s.indexOf('{')
         val end = s.lastIndexOf('}')
         if (start < 0 || end <= start) return null
-        return runCatching { JSONObject(s.substring(start, end + 1)) }.getOrNull()
+        return runCatching { parseObject(s.substring(start, end + 1)) }.getOrNull()
     }
 
     // ── shared ───────────────────────────────────────────────────────────────────────────────

@@ -20,7 +20,6 @@ import com.diegonmarcos.cloudtoolssmallllms.ui.ToolsTheme
 import com.diegonmarcos.fleet.platform.AppPlatform
 import com.diegonmarcos.fleet.platform.LocalAppPlatform
 import com.diegonmarcos.fleet.platform.fleetPage
-import org.json.JSONObject
 
 /**
  * #2353 the screens of this app that are in commonMain, one page of build.json::ui at a time (web.entry, partial mode #2351): the generated web
@@ -53,7 +52,7 @@ private fun Models(platform: AppPlatform, page: String) {
 @Composable
 private fun Mls(platform: AppPlatform, page: String) {
     val groups = remember(platform) {
-        MlCatalogue.parse(platform.docs.require("constellation-fleet"), MlCatalogue.pages(JSONObject(platform.docs.require("ml-pages"))))
+        MlCatalogue.parse(platform.docs.require("constellation-fleet"), MlCatalogue.pages(platform.docs.require("ml-pages")))
     }
     MlsPage(groups, page)
 }

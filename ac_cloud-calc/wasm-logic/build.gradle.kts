@@ -26,6 +26,7 @@ kotlin {
             dependencies {
                 implementation("org.jetbrains.kotlinx:kotlinx-datetime:0.7.1")
                 implementation("com.ionspin.kotlin:bignum:0.3.10")
+                implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3")   // #2463 libs:decisions' public types
             }
         }
         wasmJsTest.dependencies { implementation(kotlin("test")) }

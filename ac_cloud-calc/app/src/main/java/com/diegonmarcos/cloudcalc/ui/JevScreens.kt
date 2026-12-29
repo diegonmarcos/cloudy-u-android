@@ -3,6 +3,7 @@
 package com.diegonmarcos.cloudcalc.ui
 
 import com.diegonmarcos.cloudcalc.jev.call
+import com.diegonmarcos.cloudcalc.jev.org
 import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -485,7 +486,7 @@ fun JevTestMode(mode: Declarations.Mode) {
         SelectionContainer { Text(results.first().shownRequest(cfg.endpoint), style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace)) }
         Text(stringResource(R.string.jev_raw_responses), style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = CalcMetrics.gap))
         results.forEach { d ->
-            SelectionContainer { Text(d.model + "\n" + (d.answers?.toString(2) ?: d.error), style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace)) }
+            SelectionContainer { Text(d.model + "\n" + (d.answers?.org()?.toString(2) ?: d.error), style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace)) }
         }
     }
 }

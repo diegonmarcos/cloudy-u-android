@@ -1,10 +1,13 @@
 package com.diegonmarcos.cloudtoolssmallllms.core
 
+import kotlinx.serialization.json.putJsonObject
+import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.addJsonObject
 import com.diegonmarcos.superapp.decisions.Decisions
 import com.diegonmarcos.superapp.decisions.Http
 import kotlin.math.roundToLong
-import org.json.JSONArray
-import org.json.JSONObject
 
 /**
  * OpenRouter's chat completions as this app speaks them: the worker request (the task's fixed
@@ -24,19 +27,20 @@ object OpenRouterChat {
             s.replace("{$id}", p.options[opt] ?: p.options.getValue(p.default))
         }
 
-    fun workerBody(cfg: ToolsConfig, task: ToolsConfig.Task, model: String, params: Map<String, String>, text: String): String = JSONObject()
-        .put("model", model)
-        .put("messages", JSONArray()
-            .put(JSONObject().put("role", "system").put("content", render(cfg, task.system, params)))
-            .put(JSONObject().put("role", "user").put("content", text)))
-        .put("temperature", 0.2)
-        .put("max_tokens", task.maxTokens)
-        .put("usage", JSONObject().put("include", true))
-        .toString()
+    fun workerBody(cfg: ToolsConfig, task: ToolsConfig.Task, model: String, params: Map<String, String>, text: String): String = buildJsonObject {
+        put("model", model)
+        putJsonArray("messages") {
+            addJsonObject { put("role", "system"); put("content", render(cfg, task.system, params)) }
+            addJsonObject { put("role", "user"); put("content", text) }
+        }
+        put("temperature", 0.2)
+        put("max_tokens", task.maxTokens)
+        putJsonObject("usage") { put("include", true) }
+    }.toString()
 
     /** A chat-completions answer body. Never throws. */
     fun reply(json: String): Reply {
-        val o = runCatching { JSONObject(json) }.getOrElse { return Reply(null, null, null, "the answer is not JSON") }
+        val o = runCatching { parseObject(json) }.getOrElse { return Reply(null, null, null, "the answer is not JSON") }
         o.optJSONObject("error")?.let { return Reply(null, o.optString("model").ifBlank { null }, null, it.optString("message", "error")) }
         val usage = Costs.usage(o.optJSONObject("usage"))
         val model = o.optString("model").ifBlank { null }
@@ -73,7 +77,7 @@ object OpenRouterChat {
         val res = runCatching { http.send(url, token, null, timeoutMs) }
             .getOrElse { return KeyInfo(false, null, null, null, scrub("network: ${it::class.simpleName}", token)) }
         if (res.code !in 200..299) return KeyInfo(false, null, null, null, scrub("HTTP ${res.code}: ${Decisions.apiError(res.body)}", token))
-        val d = runCatching { JSONObject(res.body).getJSONObject("data") }.getOrNull()
+        val d = runCatching { parseObject(res.body).getJSONObject("data") }.getOrNull()
             ?: return KeyInfo(false, null, null, null, "the answer carries no key data")
         fun n(k: String) = d.opt(k)?.takeIf { it is Number }?.let { (it as Number).toDouble() }
         return KeyInfo(true, d.optString("label").ifBlank { null }?.let { scrub(it, token) }, n("usage"), n("limit"), null)
@@ -81,13 +85,13 @@ object OpenRouterChat {
 
     /** Whether the decision-model catalogue (decision_models_url) lists [model]; null when [json] is unreadable. */
     fun listsModel(json: String?, model: String): Boolean? {
-        val a = runCatching { JSONObject(json ?: return null).getJSONArray("data") }.getOrNull() ?: return null
+        val a = runCatching { parseObject(json ?: return null).getJSONArray("data") }.getOrNull() ?: return null
         return (0 until a.length()).any { a.optJSONObject(it)?.optString("id") == model }
     }
 
     /** The $/1M input price the decision catalogue lists for [model] (decisions bill no output); null when not listed. */
     fun decisionPrice(json: String?, model: String): Double? {
-        val a = runCatching { JSONObject(json ?: return null).getJSONArray("data") }.getOrNull() ?: return null
+        val a = runCatching { parseObject(json ?: return null).getJSONArray("data") }.getOrNull() ?: return null
         val m = (0 until a.length()).mapNotNull { a.optJSONObject(it) }.firstOrNull { it.optString("id") == model } ?: return null
         val v = m.optJSONObject("pricing")?.optString("prompt")?.toDoubleOrNull() ?: return null
         return if (v < 0) null else if (v.isNaN()) 0.0 else (v * 1e12).roundToLong() / 1e6

@@ -18,7 +18,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
-import org.json.JSONObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonObject
 
 /** #2367 the shared AI libs do on the web what they do on the phone. */
 class AiLibsWebTest {
@@ -77,8 +80,8 @@ class AiLibsWebTest {
     @Test
     fun aDecisionIsReadFromTheFetchedReply() = runTest {
         val gw = Gateway { FleetReply(200, """{"answers":{"q":{"type":"noul","noul":0.75}}}""") }
-        val questions = JSONObject().put("q", JSONObject().put("type", "noul"))
-        val d = Decisions.postWeb(gw, "https://d.example/decide", 1000, "tok", "m", "state", questions)
+        val questions = buildJsonObject { putJsonObject("q") { put("type", "noul") } }
+        val d = Decisions.postWeb(gw, "https://d.example/decide", 1000, "tok", "m", JsonPrimitive("state"), questions)
         assertTrue(d.ok, d.error)
         assertEquals("yes", d.options("q").first().label)
         assertEquals("tok", gw.sent.single().bearer)

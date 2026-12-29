@@ -1,7 +1,7 @@
 package com.diegonmarcos.cloudtoolssmallllms.core
 
 import kotlin.math.sqrt
-import org.json.JSONObject
+import kotlinx.serialization.json.JsonObject
 
 /**
  * One member of the sensor catalogue (tools/sensors dataset, `catalogue`): [kind] hardware | derived (a virtual sensor computed from others) | feature
@@ -115,7 +115,7 @@ class SensorTree(
     fun vendors(rows: List<SensorRow>): List<String> = rows.map { it.raw.vendor }.filter { it.isNotBlank() }.distinct().sorted()
 
     companion object {
-        fun parse(root: JSONObject, vendorBase: Int): SensorTree {
+        fun parse(root: JsonObject, vendorBase: Int): SensorTree {
             val cat = root.getJSONObject("catalogue")
             val cats = SensorCatalogue.objs(cat.getJSONArray("categories")).map { c ->
                 CatalogueCategory(c.getString("id"), c.getString("label"), SensorCatalogue.objs(c.getJSONArray("entries")).map { e ->

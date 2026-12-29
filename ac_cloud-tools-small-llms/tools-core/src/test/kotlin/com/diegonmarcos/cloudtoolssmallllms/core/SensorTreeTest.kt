@@ -133,9 +133,9 @@ class SensorTreeTest {
     }
 
     @Test fun `a catalogue member that cannot be found, a duplicate id or an unknown kind is an error`() {
-        fun parse(entry: String) = SensorTree.parse(JSONObject(json).also {
+        fun parse(entry: String) = SensorTree.parse(parseObject(JSONObject(json).also {
             it.put("catalogue", JSONObject("""{"categories":[{"id":"c","label":"C","entries":[$entry]}],"other":{"id":"o","label":"O"},"camera_roles":{"ultrawide_max_mm":20,"wide_max_mm":45}}"""))
-        }, 65536)
+        }.toString()), 65536)
         assertEquals(1, parse("""{"id":"a","label":"A","kind":"hardware","type":1}""").categories.single().entries.size)
         for (bad in listOf("""{"id":"a","label":"A","kind":"hardware"}""", """{"id":"a","label":"A","kind":"magic","type":1}""",
             """{"id":"a","label":"A","kind":"hardware","type":1},{"id":"a","label":"B","kind":"hardware","type":2}""")) {

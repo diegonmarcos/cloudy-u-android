@@ -497,7 +497,7 @@ internal fun DecisionBars(d: Decision) {
         return
     }
     Column(Modifier.fillMaxWidth().testTag(SoundTags.VERDICT)) {
-        val ids = (d.answers?.keys()?.asSequence()?.toList().orEmpty()).sortedBy { if (it == JevConfig.IDENTIFY_CLASS) 0 else 1 }
+        val ids = (d.answers?.keys.orEmpty()).sortedBy { if (it == JevConfig.IDENTIFY_CLASS) 0 else 1 }
         ids.forEach { q ->
             Text(if (q == JevConfig.IDENTIFY_CLASS) stringResource(R.string.sound_class) else q, style = MaterialTheme.typography.titleSmall)
             d.options(q).take(6).forEach { o ->

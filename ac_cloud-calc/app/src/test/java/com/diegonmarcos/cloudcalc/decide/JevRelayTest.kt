@@ -3,6 +3,10 @@ package com.diegonmarcos.cloudcalc.decide
 import com.diegonmarcos.superapp.decisions.Decisions
 import com.diegonmarcos.superapp.decisions.EngineKeyedHttp
 import com.diegonmarcos.superapp.decisions.Http
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonObject
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -33,21 +37,21 @@ class JevRelayTest {
                 return Http.Response(200, """{"answers":{"q":{"type":"noul","noul":0.9}}}""")
             }
         }
-        val q = JSONObject().put("q", JSONObject().put("type", "noul").put("instructions", "x"))
-        val d = Decisions.post("https://openrouter.ai/api/alpha/decisions", 1000, ok, null, "m/x", JSONObject(), q)
+        val q = buildJsonObject { putJsonObject("q") { put("type", "noul"); put("instructions", "x") } }
+        val d = Decisions.post("https://openrouter.ai/api/alpha/decisions", 1000, ok, null, "m/x", JsonObject(emptyMap()), q)
         assertNull(d.error.ifBlank { null })
         assertEquals(listOf<String?>(null), tokens)
         val refused = object : EngineKeyedHttp {
             override fun send(url: String, token: String?, body: String?, timeoutMs: Int): Http.Response =
                 throw java.io.IOException("No OpenRouter key in the AI keys engine")
         }
-        val f = Decisions.post("https://openrouter.ai/api/alpha/decisions", 1000, refused, null, "m/x", JSONObject(), q)
+        val f = Decisions.post("https://openrouter.ai/api/alpha/decisions", 1000, refused, null, "m/x", JsonObject(emptyMap()), q)
         assertTrue(f.error, f.error.contains("No OpenRouter key"))
         val plain = object : Http {
             override fun send(url: String, token: String?, body: String?, timeoutMs: Int): Http.Response = throw AssertionError("not sent")
         }
         assertFalse("a plain transport still refuses to send without a token",
-            Decisions.post("https://x.test", 1000, plain, null, "m/x", JSONObject(), q).error.isBlank())
+            Decisions.post("https://x.test", 1000, plain, null, "m/x", JsonObject(emptyMap()), q).error.isBlank())
     }
 
     @Test

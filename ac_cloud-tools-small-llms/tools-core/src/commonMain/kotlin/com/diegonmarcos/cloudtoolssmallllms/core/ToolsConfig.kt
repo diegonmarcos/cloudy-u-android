@@ -1,7 +1,7 @@
 package com.diegonmarcos.cloudtoolssmallllms.core
 
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 
 /**
  * build.json::tools, parsed and validated: the OpenRouter doors, the C3 ML Routing gateway in front of them, the router, the typical call the
@@ -66,7 +66,7 @@ data class ToolsConfig(
         private val PLACEHOLDER = Regex("\\{([a-z0-9_]+)\\}")
 
         fun parse(json: String): ToolsConfig {
-            val o = JSONObject(json)
+            val o = parseObject(json)
             val or = o.getJSONObject("openrouter")
             val open = OpenRouter(
                 https(or, "chat_url"), https(or, "decisions_url"), https(or, "decision_models_url"), https(or, "key_url"), or.getInt("timeout_ms"),
@@ -106,7 +106,7 @@ data class ToolsConfig(
             return ToolsConfig(open, gateway, router, typicalIn, typicalOut, params, tasks)
         }
 
-        private fun param(id: String, p: JSONObject): Param {
+        private fun param(id: String, p: JsonObject): Param {
             require(ID.matches(id)) { "param id '$id'" }
             val oo = p.getJSONObject("options")
             val options = LinkedHashMap<String, String>()
@@ -117,7 +117,7 @@ data class ToolsConfig(
             return Param(id, p.getString("label"), p.getString("instructions"), def, options)
         }
 
-        private fun task(t: JSONObject, params: Map<String, Param>): Task {
+        private fun task(t: JsonObject, params: Map<String, Param>): Task {
             val id = t.getString("id")
             require(ID.matches(id) && id != NONE) { "task id '$id'" }
             val task = Task(
@@ -133,10 +133,10 @@ data class ToolsConfig(
             return task
         }
 
-        private fun path(o: JSONObject, k: String): String = o.getString(k).also { require(it.startsWith("/v1/")) { "c3ml.$k is not a gateway /v1/ path" } }
+        private fun path(o: JsonObject, k: String): String = o.getString(k).also { require(it.startsWith("/v1/")) { "c3ml.$k is not a gateway /v1/ path" } }
 
-        private fun https(o: JSONObject, k: String): String = o.getString(k).also { require(it.startsWith("https://")) { "openrouter.$k is not https" } }
+        private fun https(o: JsonObject, k: String): String = o.getString(k).also { require(it.startsWith("https://")) { "openrouter.$k is not https" } }
 
-        private fun strings(a: JSONArray): List<String> = (0 until a.length()).map { a.getString(it) }
+        private fun strings(a: JsonArray): List<String> = (0 until a.length()).map { a.getString(it) }
     }
 }

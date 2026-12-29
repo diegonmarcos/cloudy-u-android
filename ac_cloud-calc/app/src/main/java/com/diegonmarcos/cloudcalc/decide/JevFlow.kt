@@ -12,6 +12,7 @@ import com.diegonmarcos.superapp.decisions.Decisions
 import com.diegonmarcos.cloudcalc.jev.JevConfig
 import com.diegonmarcos.cloudcalc.jev.JevRouter
 import com.diegonmarcos.cloudcalc.jev.call
+import com.diegonmarcos.cloudcalc.jev.org
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -34,7 +35,7 @@ object JevFlow {
 
         fun toJson(): JSONObject = JSONObject().put("mode", mode).put("calculation", calculation).put("result", result)
             .put("lines", JSONArray().apply { lines.forEach { (l, v) -> put(JSONObject().put("label", l).put("value", v)) } })
-            .put("error", error).put("slots", slots?.toJson() ?: JSONObject.NULL)
+            .put("error", error).put("slots", slots?.toJson()?.org() ?: JSONObject.NULL)
     }
 
     data class Answer(val outcome: JevRouter.Outcome, val model: String, val tokenSource: String, val run: Run?) {
@@ -110,7 +111,7 @@ object JevFlow {
     /** The JSON a history entry keeps for a follow-up question: the question, the model, every option. */
     fun decisionRecord(q: JevConfig.Question, d: Decision): String = JSONObject()
         .put("question", q.label).put("type", q.type).put("model", d.model)
-        .put("options", Decisions.optionsJson(d.options(q.id))).put("error", d.error).toString()
+        .put("options", Decisions.optionsJson(d.options(q.id)).org()).put("error", d.error).toString()
 
     /** "yes 82% · no 18%" from a [decisionRecord]. */
     fun summary(record: String): String = runCatching {

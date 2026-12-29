@@ -118,7 +118,7 @@ class ToolsCoreTest {
 
     // ── the router: Jev ──────────────────────────────────────────────────────────────────────
 
-    private fun jev(name: String) = JSONObject(fixture(name)).optJSONObject("answers")
+    private fun jev(name: String) = parseObject(fixture(name)).optJSONObject("answers")
 
     @Test fun `a confident Jev answer routes to the task with its worker, params and confidence`() {
         val d = Router.fromJev(cfg, registry, jev("jev-route.json"), "", 0.00005, cfg.router.jevModel) as RouterDecision.Route
@@ -147,7 +147,7 @@ class ToolsCoreTest {
         val failed = Router.fromJev(cfg, registry, null, "HTTP 401: nope", 0.0, "m") as RouterDecision.Invalid
         assertEquals("HTTP 401: nope", failed.reason)
         assertEquals("no answer", (Router.fromJev(cfg, registry, null, "", 0.0, "m") as RouterDecision.Invalid).reason)
-        assertTrue(Router.fromJev(cfg, registry, JSONObject(), "", 0.0, "m") is RouterDecision.Invalid)
+        assertTrue(Router.fromJev(cfg, registry, parseObject("{}"), "", 0.0, "m") is RouterDecision.Invalid)
     }
 
     @Test fun `the Jev request asks one task question over every task plus none, and one per param`() {
@@ -221,8 +221,8 @@ class ToolsCoreTest {
         assertNull(Costs.actual(noCost.usage, null))
         assertNull(Costs.actual(null, Price(1.0, 1.0)))
         assertNull(Costs.usage(null))
-        assertNull(Costs.usage(JSONObject()))
-        assertEquals(Usage(1180, 0, 0.0000496), Costs.usage(JSONObject(fixture("jev-route.json")).getJSONObject("usage")))
+        assertNull(Costs.usage(parseObject("{}")))
+        assertEquals(Usage(1180, 0, 0.0000496), Costs.usage(parseObject(fixture("jev-route.json")).getJSONObject("usage")))
         assertEquals(0.00012, Costs.estimate(Price(0.2, 0.3), 300, 200), 1e-15)
     }
 
