@@ -921,7 +921,7 @@
       },
       {
        "provider": "NVIDIA",
-       "id": "nvidia/nemotron-3.5-embed-1b:free",
+       "id": "nvidia/nemotron-3.5-embed-1b",
        "name": "Nemotron 3.5 Embed 1B",
        "params": "Dense 1B",
        "params_est": false,
@@ -929,9 +929,9 @@
        "license_est": true,
        "snapshot": {
         "unit": "tokens",
-        "in": 0.0,
+        "in": 0.015,
         "out": 0.0,
-        "floor_in": 0.0,
+        "floor_in": 0.015,
         "floor_out": 0.0
        }
       }
