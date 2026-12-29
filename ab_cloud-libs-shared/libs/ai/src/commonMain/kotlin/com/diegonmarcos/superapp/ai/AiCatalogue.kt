@@ -1,7 +1,6 @@
 package com.diegonmarcos.superapp.ai
 
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.json.JsonObject
 
 /** One subpage of the Model Catalogue (Frontier, Core, Specialist, Medium, Small). */
 data class AiCatalogueTab(val id: String, val label: String)
@@ -36,25 +35,25 @@ data class AiTaskGroup(val id: String, val label: String, val categories: List<A
  * Cloud Code (HTML) reads the same file through its resolver. [sharedTasks] is ai-tasks.json: a Medium & Small item
  * takes its agent and model from there by id; a Big LLM item declares its own.
  */
-class AiCatalogue private constructor(root: JSONObject, sharedTasks: List<AiTask>) {
-    val tabs: List<AiCatalogueTab> = root.getJSONArray("tabs").objs().map { AiCatalogueTab(it.getString("id"), it.getString("label")) }
+class AiCatalogue private constructor(root: JsonObject, sharedTasks: List<AiTask>) {
+    val tabs: List<AiCatalogueTab> = root.getArray("tabs").objs().map { AiCatalogueTab(it.getString("id"), it.getString("label")) }
 
-    val frontier: List<AiCatalogueGroup> = root.getJSONObject("frontier").getJSONArray("companies").objs().map(::group)
-    val specialist: List<AiCatalogueGroup> = root.getJSONObject("specialist").getJSONArray("domains").objs().map(::group)
+    val frontier: List<AiCatalogueGroup> = root.getObject("frontier").getArray("companies").objs().map(::group)
+    val specialist: List<AiCatalogueGroup> = root.getObject("specialist").getArray("domains").objs().map(::group)
 
-    private val sizeCfg = root.getJSONObject("sizes")
-    val sizeLabels = sizeCfg.getJSONObject("labels").let { AiSizeLabels(it.getString("params"), it.getString("disk_q8"), it.getString("ram")) }
+    private val sizeCfg = root.getObject("sizes")
+    val sizeLabels = sizeCfg.getObject("labels").let { AiSizeLabels(it.getString("params"), it.getString("disk_q8"), it.getString("ram")) }
 
     /** The size columns of [m] from its declared params; null when it declares none or they do not parse. */
     fun sizes(m: AiCatalogueModel): AiSizes? {
         val b = Regex("""^\s*([0-9]*\.?[0-9]+)\s*[Bb]\s*$""").find(m.params)?.groupValues?.get(1)?.toDoubleOrNull() ?: return null
-        val bpw = sizeCfg.getJSONObject("bits_per_weight")
+        val bpw = sizeCfg.getObject("bits_per_weight")
         val over = sizeCfg.getDouble("ram_overhead_gb")
         fun disk(q: String) = b * bpw.getDouble(q) / 8
         return AiSizes(m.params, disk("q8"), disk("q8") + over, disk("q6") + over, disk("q4") + over)
     }
 
-    private val toolsRows = root.getJSONObject("tools_models").getJSONArray("models").objs()
+    private val toolsRows = root.getObject("tools_models").getArray("models").objs()
 
     /** Cloud Tools' chat models of one tier ("medium" = 7B to 32B, "small" = at most 4B), as one list. */
     fun tier(tier: String): List<AiCatalogueModel> = toolsRows.filter { it.getString("tier") == tier }.map {
@@ -62,12 +61,12 @@ class AiCatalogue private constructor(root: JSONObject, sharedTasks: List<AiTask
         AiCatalogueModel(or.ifEmpty { it.getString("id") }, it.getString("name"), it.getString("params") + " · " + it.getString("role"), local = or.isEmpty(), params = it.getString("params"))
     }
 
-    val groups: List<AiTaskGroup> = root.getJSONObject("tasks").getJSONArray("groups").objs().map { g ->
-        AiTaskGroup(g.getString("id"), g.getString("label"), g.getJSONArray("categories").objs().map { c ->
-            AiTaskCategory(c.getString("id"), c.getString("label"), c.getJSONArray("items").objs().map { i ->
+    val groups: List<AiTaskGroup> = root.getObject("tasks").getArray("groups").objs().map { g ->
+        AiTaskGroup(g.getString("id"), g.getString("label"), g.getArray("categories").objs().map { c ->
+            AiTaskCategory(c.getString("id"), c.getString("label"), c.getArray("items").objs().map { i ->
                 val id = i.getString("id")
                 val label = i.getString("label")
-                val own = if (i.has("model")) AiTask(id, label, i.getString("agent"), i.getString("model"), note = i.optString("note").ifBlank { null }) else null
+                val own = if ("model" in i) AiTask(id, label, i.getString("agent"), i.getString("model"), note = i.optString("note").ifBlank { null }) else null
                 AiCatalogueItem(id, label, own ?: sharedTasks.firstOrNull { it.id == id }?.copy(label = label), i.optString("note").ifBlank { null })
             })
         })
@@ -76,17 +75,15 @@ class AiCatalogue private constructor(root: JSONObject, sharedTasks: List<AiTask
     /** Every task the catalogue can select: what ai-tasks.json declares plus the Big LLM items' own, each id once. */
     val tasks: List<AiTask> = (sharedTasks + groups.flatMap { g -> g.categories.flatMap { c -> c.items.mapNotNull { it.task } } }).distinctBy { it.id }
 
-    private fun group(o: JSONObject) = AiCatalogueGroup(o.getString("id"), o.getString("label"), o.getJSONArray("models").objs().map {
+    private fun group(o: JsonObject) = AiCatalogueGroup(o.getString("id"), o.getString("label"), o.getArray("models").objs().map {
         AiCatalogueModel(it.getString("id"), it.getString("name"), it.optString("note"), params = it.optString("params"))
     })
 
     companion object {
         const val ASSET = "ai/ai-catalogue.json"
 
-        fun parse(text: String, sharedTasks: List<AiTask>) = AiCatalogue(JSONObject(text), sharedTasks)
+        fun parse(text: String, sharedTasks: List<AiTask>) = AiCatalogue(aiObject(text), sharedTasks)
 
         fun load(ctx: AiCtx): AiCatalogue = AiDesign.loadTasks(ctx).let { tasks -> AiServed.value(ctx, AiServed.CATALOGUE) { parse(it, tasks) } }
-
-        private fun JSONArray.objs() = (0 until length()).map { getJSONObject(it) }
     }
 }

@@ -16,6 +16,7 @@ import com.diegonmarcos.superapp.ai.AiGatewayBackend
 import com.diegonmarcos.superapp.ai.AiMemoryPrefs
 import com.diegonmarcos.superapp.ai.AiRequest
 import com.diegonmarcos.superapp.ai.AiStandardHost
+import com.diegonmarcos.superapp.ai.toAiJson
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -110,7 +111,7 @@ object SiAi {
         val agents = Agents.composer(app)
         val agent = agents.firstOrNull { it.id == chat.agent } ?: agents.firstOrNull()
         val wire = JSONArray().put(JSONObject().put("role", "system").put("content", system)).put(JSONObject().put("role", "user").put("content", user))
-        val reply = AiGatewayBackend(cfg, BuildConfig.AI_GATEWAY_URL).chat(AiRequest(chat.model, emptyList(), agent = agent, wire = wire, stream = false)) {}
+        val reply = AiGatewayBackend(cfg, BuildConfig.AI_GATEWAY_URL).chat(AiRequest(chat.model, emptyList(), agent = agent, wire = wire.toAiJson(), stream = false)) {}
         return reply.text?.takeIf { it.isNotBlank() }?.let { Result.success(it) } ?: Result.failure(IllegalStateException(reply.error ?: "no answer"))
     }
 }

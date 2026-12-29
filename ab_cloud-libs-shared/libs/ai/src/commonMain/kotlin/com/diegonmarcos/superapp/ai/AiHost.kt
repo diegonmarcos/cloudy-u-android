@@ -1,8 +1,15 @@
 package com.diegonmarcos.superapp.ai
 
 import com.diegonmarcos.superapp.modelcatalogue.AgentCatalogue
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.add
+import kotlinx.serialization.json.addJsonObject
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.json.putJsonObject
 
 /**
  * What the AI page needs from the app it runs in. The page knows no network, no store and no token: the
@@ -189,10 +196,9 @@ class AiStandardHost(
         val via = agent?.let { "${it.label} ($gatewayNote)" }
         val nativeWeb = agent == null && route == null && web && runCatching { models().firstOrNull { it.id == model }?.nativeWeb }.getOrNull() == true
         val standing = standing()
-        val wire = if (standing.isBlank() && attachments.isEmpty()) null else JSONArray().also { a ->
-            if (standing.isNotBlank()) a.put(JSONObject().put("role", "system").put("content", standing))
-            val h = AiProtocol.messages(asked.messages, cfg.historyTurns, files)
-            for (i in 0 until h.length()) a.put(h.get(i))
+        val wire = if (standing.isBlank() && attachments.isEmpty()) null else buildJsonArray {
+            if (standing.isNotBlank()) addJsonObject { put("role", "system"); put("content", standing) }
+            AiProtocol.messages(asked.messages, cfg.historyTurns, files).forEach { add(it) }
         }
         val request = AiRequest(
             sendModel, asked.messages, web && route == null, nativeWeb, agent, if (route == null) tools else emptyList(), wire, stream = !drawing,
@@ -218,22 +224,28 @@ class AiStandardHost(
     /** One model call, or the bounded tool loop when tools are offered. */
     private fun converse(backend: AiBackend, req: AiRequest, sink: AiSink, withTools: Boolean = true): AiReply {
         if (tools.isEmpty() || !withTools) return backend.chat(req, sink::delta)
-        val wire = req.wire ?: AiProtocol.messages(req.messages, cfg.historyTurns)
+        val wire = (req.wire ?: AiProtocol.messages(req.messages, cfg.historyTurns)).toMutableList()
         var last = AiReply(null, error = "no answer")
         repeat(cfg.maxToolRounds) {
-            last = backend.chat(AiRequest(req.model, req.messages, req.web, req.nativeWeb, req.agent, tools, wire, false, req.effort, req.headers), sink::delta)
+            last = backend.chat(AiRequest(req.model, req.messages, req.web, req.nativeWeb, req.agent, tools, JsonArray(wire.toList()), false, req.effort, req.headers), sink::delta)
             if (last.error != null || last.toolCalls.isEmpty()) return last
-            wire.put(JSONObject().put("role", "assistant").put("content", last.text ?: "").put("tool_calls", JSONArray(last.toolCalls.map { c ->
-                JSONObject().put("id", c.id).put("type", "function").put("function", JSONObject().put("name", c.name).put("arguments", c.arguments))
-            })))
-            for (c in last.toolCalls) wire.put(JSONObject().put("role", "tool").put("tool_call_id", c.id).put("content", runTool(c, sink)))
+            wire.add(buildJsonObject {
+                put("role", "assistant"); put("content", last.text ?: "")
+                putJsonArray("tool_calls") {
+                    last.toolCalls.forEach { c -> addJsonObject { put("id", c.id); put("type", "function"); putJsonObject("function") { put("name", c.name); put("arguments", c.arguments) } } }
+                }
+            })
+            for (c in last.toolCalls) {
+                val result = runTool(c, sink)
+                wire.add(buildJsonObject { put("role", "tool"); put("tool_call_id", c.id); put("content", result) })
+            }
         }
         return AiReply(null, error = "the tool loop did not finish in ${cfg.maxToolRounds} rounds")
     }
 
     private fun runTool(c: AiToolCall, sink: AiSink): String {
         val tool = tools.firstOrNull { it.name == c.name } ?: return "unknown tool: ${c.name}"
-        val args = runCatching { JSONObject(c.arguments) }.getOrDefault(JSONObject())
+        val args = runCatching { aiObject(c.arguments) }.getOrDefault(JsonObject(emptyMap()))
         if (tool.mutating && !sink.consent(AiConsentRequest(c.id, tool.name, tool.sentence(args)))) return "denied: the user did not allow ${tool.name}"
         return runCatching { tool.run(args) }.getOrElse { "error: ${it.message ?: it.javaClass.simpleName}" }
     }
