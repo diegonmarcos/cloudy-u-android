@@ -16,19 +16,19 @@ private fun activity(ctx: Context): Activity? {
     return null
 }
 
-internal fun platformUrlUriBack(ctx: Context) {
+internal actual fun platformUrlUriBack(ctx: NavContext) {
     val a = activity(ctx) ?: return
     if (a is ComponentActivity) a.onBackPressedDispatcher.onBackPressed() else a.finish()
 }
 
-internal fun platformUrlUriToBackground(ctx: Context) { activity(ctx)?.moveTaskToBack(true) }
+internal actual fun platformUrlUriToBackground(ctx: NavContext) { activity(ctx)?.moveTaskToBack(true) }
 
-internal fun platformUrlUriForceClose(ctx: Context) {
+internal actual fun platformUrlUriForceClose(ctx: NavContext) {
     activity(ctx)?.finishAndRemoveTask()
     android.os.Process.killProcess(android.os.Process.myPid())
 }
 
-internal fun platformUrlUriRestart(ctx: Context) {
+internal actual fun platformUrlUriRestart(ctx: NavContext) {
     val launch = ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK) ?: return
     val pi = PendingIntent.getActivity(ctx, RESTART_REQUEST, launch, PendingIntent.FLAG_CANCEL_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     (ctx.getSystemService(Context.ALARM_SERVICE) as? AlarmManager)?.set(AlarmManager.RTC, System.currentTimeMillis() + RESTART_DELAY_MS, pi)
@@ -46,5 +46,5 @@ private fun hostBuildConfig(ctx: Context): Class<*>? {
     return names.firstNotNullOfOrNull { runCatching { Class.forName("$it.BuildConfig") }.getOrNull() }
 }
 
-internal fun platformHostBuildConfigField(ctx: Context, name: String): String =
+internal actual fun platformHostBuildConfigField(ctx: NavContext, name: String): String =
     runCatching { hostBuildConfig(ctx)?.getField(name)?.get(null) as? String }.getOrNull().orEmpty()

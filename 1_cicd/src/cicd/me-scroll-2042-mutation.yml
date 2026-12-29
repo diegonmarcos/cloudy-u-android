@@ -30,7 +30,7 @@ jobs:
           python3 -I - "$M" <<'PY'
           import sys
           W = "ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/WebPage.kt"
-          B = "ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/ChromeWebScroll.kt"
+          B = "ab_cloud-libs-shared/libs/bottomnav/src/androidMain/kotlin/com/diegonmarcos/superapp/bottomnav/ChromeWebScroll.kt"
           def sub(path, old, new):
               s = open(path).read()
               if old not in s: sys.exit("mutation target missing in %s: %r" % (path, old))

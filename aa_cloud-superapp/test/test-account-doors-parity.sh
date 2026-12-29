@@ -102,9 +102,8 @@ LIBS="$ROOT/ab_cloud-libs-shared/libs"
 d6() {   # file, fixed string that must be there (new listed before old)
   grep -qF -- "$2" "$1" || { echo "$(basename "$1") does not list the new door before the old one"; return 1; }
 }
-# #2216 the launcher moved to src/commonMain (shared with the wasm page); read it wherever it is
-ACCOUNT_LAUNCH="$LIBS/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/AccountLaunch.kt"
-[ -f "$ACCOUNT_LAUNCH" ] || ACCOUNT_LAUNCH="$LIBS/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/AccountLaunch.kt"
+# #2463 the launch object is in src/androidMain
+ACCOUNT_LAUNCH="$LIBS/bottomnav/src/androidMain/kotlin/com/diegonmarcos/superapp/bottomnav/AccountLaunchAndroid.kt"   # #2463 the Intent launch is Android's
 CHK=(
   "$LIBS/fleet-endpoints/src/main/kotlin/com/diegonmarcos/superapp/fleetendpoints/AccountDoors.kt|listOf(NEW_AUTHORITY, OLD_AUTHORITY)"
   "$LIBS/fleet-endpoints/src/main/kotlin/com/diegonmarcos/superapp/fleetendpoints/AccountDoors.kt|listOf(NEW_PACKAGE, OLD_PACKAGE)"

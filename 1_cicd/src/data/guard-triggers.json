@@ -316,6 +316,10 @@
     "wasm-purity-guard.yml": {
       "_doc": "#876: reads every lib's src/commonMain and every web root's Kotlin (and a web.json lib list, when one is declared), each commonMain lib's build.gradle, and its own data file; #1335: the ad_ app families (app-families.json) decide which folders count as app web roots. #2216: W3 reads the generated web root's ALWAYS libs and every shared app's module map (cloud-android-web-root.py, */build.json).",
       "paths": [
+        "a*_*/app/build.gradle*",
+        "1_cicd/src/scripts/cloud-android-kmp-lib-block-guard.py",
+        "1_cicd/src/scripts/cloud_android_lib_closure.py",
+        "1_cicd/src/scripts/test/kmp-lib-block-guard.test.sh",
         "*/build.json",
         "**/android-shim/**",
         "1_cicd/src/scripts/cloud-android-web-bridge-guard.py",

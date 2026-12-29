@@ -263,7 +263,7 @@ echo "== T12: #477 nav geometry — one dimen each, read from a real declaration
 # BottomNavGeometryTest M4 since #531. The tab-strip base dimen stays declared here.
 # #876: dimens and the R.* reader stay in src/main (NavPlatformAndroid.kt); the strip's geometry
 # is in commonMain (PageTabs.kt), which also compiles to Kotlin/Wasm and so names no R.*.
-PAGETABS_DIR="$APP/../ab_cloud-libs-shared/libs/bottomnav/src/main"
+PAGETABS_DIR="$APP/../ab_cloud-libs-shared/libs/bottomnav/src/androidMain"
 PAGETABS_KT="$APP/../ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/PageTabs.kt"
 NAVPLAT_KT="$PAGETABS_DIR/kotlin/com/diegonmarcos/superapp/bottomnav/NavPlatformAndroid.kt"
 _STRIP_BASE_VIOLATION=$(python3 - "$PAGETABS_DIR/res/values/dimens.xml" <<'PY'

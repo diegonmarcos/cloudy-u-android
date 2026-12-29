@@ -30,7 +30,7 @@ PAGES_KT = open(R + '/aa_cloud-superapp/app/src/main/java/com/diegonmarcos/super
 SRC = R + '/aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp/'
 CODE = {n: open(SRC + p).read() for n, p in (('grid', 'launcher/GroupedTilesFragment.kt'), ('profile', 'accountpage/AccountPageFragment.kt'))}
 BAR = R + '/ab_cloud-libs-shared/libs/bottomnav/src/'
-CODE['strings'] = open(BAR + 'main/res/values/strings.xml').read()
+CODE['strings'] = open(BAR + 'androidMain/res/values/strings.xml').read()
 CODE['wasm'] = open(BAR + 'wasmJsMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavPlatformWasm.kt').read()
 sec = lambda bj, i: [s for s in bj['ui']['sections'] if s['id'] == i][0]
 grp = lambda bj, t: [g for g in sec(bj, 'cloud')['tile_groups'] if g['title'] == t]

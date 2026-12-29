@@ -57,7 +57,7 @@ json.dump(d, open(p, "w"), indent=2)
 PY
     mkdir -p "$T/$MOD/src"; cp -r "$ROOT/$MOD/src/commonMain" "$T/$MOD/src/"; cp "$ROOT/$MOD/build.gradle" "$T/$MOD/"; cp "$ROOT/ac_cloud-calc/build.json" "$T/ac_cloud-calc/"
     cp -r "$ROOT/$LIB/src" "$ROOT/$LIB/build.gradle" "$T/$LIB/"
-    mkdir -p "$T/$LIB2/src/main"; cp -r "$ROOT/$LIB2/src/commonMain" "$T/$LIB2/src/"; cp -r "$ROOT/$LIB2/src/main/res" "$T/$LIB2/src/main/"; cp "$ROOT/$LIB2/build.gradle" "$T/$LIB2/"   # #2216 its res: the generated R its commonMain names
+    mkdir -p "$T/$LIB2/src/androidMain"; cp -r "$ROOT/$LIB2/src/commonMain" "$T/$LIB2/src/"; cp -r "$ROOT/$LIB2/src/androidMain/res" "$T/$LIB2/src/androidMain/"; cp "$ROOT/$LIB2/build.gradle" "$T/$LIB2/"   # #2216 its res: the generated R
     mkdir -p "$T/$KAPP/app/src"; cp -r "$ROOT/$KAPP/app/src/commonMain" "$T/$KAPP/app/src/"; cp "$ROOT/$KAPP/app/build.gradle" "$T/$KAPP/app/"; cp -r "$ROOT/$BL" "$T/$BL"
     printf '{"libs": ["ui-kit", "bottomnav"]}\n' > "$T/ab_cloud-libs-shared/web/web.json"
     mkdir -p "$T/$APP/app/src" "$T/$APP/web"; cp -r "$ROOT/$APP/app/src/commonMain" "$T/$APP/app/src/"; cp "$ROOT/$APP/app/build.gradle" "$T/$APP/app/"; mkdir -p "$T/$APP/app/src/main/java"; echo "class MainActivity" > "$T/$APP/app/src/main/java/MainActivity.kt"; printf 'wasmJsMain { kotlin.srcDir("../app/src/commonMain/kotlin") }\n' > "$T/$APP/web/build.gradle.kts"   # #2216 step 6: the app held by baseline.apps; a synthetic web/ project (W3, W5), #2358 removed the real one
@@ -126,7 +126,7 @@ out="$(python3 "$GUARD" "$T")"; rc=$?
 if [ "$rc" -eq 1 ] && grep -qF "W3 other has src/commonMain but is not in" <<<"$out" && grep -qF "W4 other" <<<"$out"; then ok "a lib with commonMain, not in web.libs and without the gradle line goes red (W3, W4)"
 else fail "an unlisted commonMain lib stayed green (rc=$rc)"; printf '%s\n' "$out" | tail -4; fi
 mutate "the web root forgets the lib"             "ab_cloud-libs-shared/web/web.json" "s=s.replace('\"ui-kit\"','\"nope\"')" "W3 ab_cloud-libs-shared/web/web.json::libs names nope"
-mutate "bottomnav's Android build stops adding commonMain" "$LIB2/build.gradle" "s=s.replace(\"srcDirs += 'src/commonMain/kotlin'\",'')" "W4 bottomnav"
+mutate "bottomnav stops being multiplatform, so nothing compiles its commonMain" "$LIB2/build.gradle" "s=s.replace(\"apply plugin: 'org.jetbrains.kotlin.multiplatform'\",'')" "W4 bottomnav"
 mutate "ui-kit stops being multiplatform, so nothing compiles its commonMain" "$LIB/build.gradle" "s=s.replace(\"apply plugin: 'org.jetbrains.kotlin.multiplatform'\",'')" "W4 ui-kit"
 
 # #2216 step 6: the app's commonMain (no allowance at all), its ratchet, its web build and its APK sources

@@ -27,11 +27,15 @@ on:
       - "1_cicd/src/cicd/wasm-purity-guard.yml"
       - "1_cicd/src/data/app-families.json"
       - "1_cicd/src/data/wasm-migration.json"
+      - "1_cicd/src/scripts/cloud-android-kmp-lib-block-guard.py"
       - "1_cicd/src/scripts/cloud-android-wasm-purity-guard.py"
       - "1_cicd/src/scripts/cloud-android-web-bridge-guard.py"
       - "1_cicd/src/scripts/cloud_android_app_families.py"
+      - "1_cicd/src/scripts/cloud_android_lib_closure.py"
+      - "1_cicd/src/scripts/test/kmp-lib-block-guard.test.sh"
       - "1_cicd/src/scripts/test/wasm-purity-guard.test.sh"
       - "1_cicd/src/scripts/test/web-bridge-guard.test.sh"
+      - "a*_*/app/build.gradle*"
       - "ab_cloud-libs-shared/libs/*/build.gradle"
       - "ab_cloud-libs-shared/libs/*/src/commonMain/**"
       - "ab_cloud-libs-shared/libs/ui-kit/src/androidMain/**"
@@ -69,3 +73,7 @@ jobs:
         run: bash 1_cicd/src/scripts/test/wasm-purity-guard.test.sh
       - name: "#2463 the web bridge stays deleted (generator, templates, android-shim, web.shared), with mutants"
         run: bash 1_cicd/src/scripts/test/web-bridge-guard.test.sh
+      - name: "#2463 the KMP libs' Android block is byte-equal, and goes once every consumer is on fleet.kmp.app, with mutants"
+        run: |
+          python3 1_cicd/src/scripts/cloud-android-kmp-lib-block-guard.py
+          bash 1_cicd/src/scripts/test/kmp-lib-block-guard.test.sh

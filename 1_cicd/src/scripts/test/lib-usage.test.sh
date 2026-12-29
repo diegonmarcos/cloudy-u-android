@@ -28,7 +28,7 @@ R="$W/repo"; mkdir -p "$R"; cd "$R"
 git init -q -b main . && git config user.email t@t && git config user.name t && git config commit.gpgsign false
 L=ab_cloud-libs-shared/libs
 mkdir -p $L/account/src/main/java/com/fx/account $L/account/src/main/res/values $L/account/src/test/kotlin \
-         $L/bottomnav/src/main/kotlin/com/fx/bottomnav $L/core/src/main/java/com/fx/core $L/core/src/main/assets ac_fx/src/main/java/com/fx/app ac_fx/src/main/res/layout
+         $L/bottomnav/src/androidMain/kotlin/com/fx/bottomnav $L/core/src/main/java/com/fx/core $L/core/src/main/assets ac_fx/src/main/java/com/fx/app ac_fx/src/main/res/layout
 cat > $L/account/build.gradle <<'EOF'
 android { namespace 'com.fx.account' }
 EOF
@@ -57,21 +57,21 @@ EOF
 cat > $L/bottomnav/build.gradle <<'EOF'
 android { namespace 'com.fx.bottomnav' }
 EOF
-cat > $L/bottomnav/src/main/kotlin/com/fx/bottomnav/Nav.kt <<'EOF'
+cat > $L/bottomnav/src/androidMain/kotlin/com/fx/bottomnav/Nav.kt <<'EOF'
 package com.fx.bottomnav
 
 class Nav {
     fun show(): String = Helper.label() + com.fx.core.Qualified.id()
 }
 EOF
-cat > $L/bottomnav/src/main/kotlin/com/fx/bottomnav/Helper.kt <<'EOF'
+cat > $L/bottomnav/src/androidMain/kotlin/com/fx/bottomnav/Helper.kt <<'EOF'
 package com.fx.bottomnav
 
 object Helper {
     fun label(): String { return "nav" }
 }
 EOF
-cat > $L/bottomnav/src/main/kotlin/com/fx/bottomnav/Unused.kt <<'EOF'
+cat > $L/bottomnav/src/androidMain/kotlin/com/fx/bottomnav/Unused.kt <<'EOF'
 package com.fx.bottomnav
 
 class Unused {
@@ -149,18 +149,18 @@ expect "an unmapped file of a linked lib" rebuild "unmapped lib file"
 echo 'interface IDoor {}' > $L/account/src/main/IDoor.aidl
 expect "an .aidl of a linked lib" rebuild "unmapped lib file"
 # 4 reached files rebuild
-sed -i 's/return "nav"/return "navigation"/' $L/bottomnav/src/main/kotlin/com/fx/bottomnav/Helper.kt
+sed -i 's/return "nav"/return "navigation"/' $L/bottomnav/src/androidMain/kotlin/com/fx/bottomnav/Helper.kt
 expect "a file only a used file reaches (same package, no import)" rebuild "used by the app"
 sed -i 's/return "w"/return "ww"/' $L/core/src/main/java/com/fx/core/Wild.kt
 expect "a file reached through a wildcard import" rebuild "used by the app"
 sed -i 's/return "q"/return "qq"/' $L/core/src/main/java/com/fx/core/Qualified.kt
 expect "a file reached through a fully-qualified name" rebuild "used by the app"
-sed -i 's/fun show(): String/fun show(): CharSequence/' $L/bottomnav/src/main/kotlin/com/fx/bottomnav/Nav.kt
+sed -i 's/fun show(): String/fun show(): CharSequence/' $L/bottomnav/src/androidMain/kotlin/com/fx/bottomnav/Nav.kt
 expect "a used file" rebuild "used by the app"
 # an unused file of a lib the app links: body only skips, signature rebuilds
-sed -i 's/return 1/return 2/' $L/bottomnav/src/main/kotlin/com/fx/bottomnav/Unused.kt
+sed -i 's/return 1/return 2/' $L/bottomnav/src/androidMain/kotlin/com/fx/bottomnav/Unused.kt
 expect "a body edit of an unused file in a linked lib" skip
-sed -i 's/fun spare(): Int/fun spare(): Long/' $L/bottomnav/src/main/kotlin/com/fx/bottomnav/Unused.kt
+sed -i 's/fun spare(): Int/fun spare(): Long/' $L/bottomnav/src/androidMain/kotlin/com/fx/bottomnav/Unused.kt
 expect "a return type change of an unused file in a linked lib" rebuild "public API signature"
 # 5 the safe fallbacks
 echo "// x" >> $L/account/build.gradle
@@ -191,7 +191,7 @@ echo "class DoorTest { fun t2() {} }" > $L/account/src/test/kotlin/DoorTest.kt
 expect "a test source set of a lib" skip "test source set"
 # a mix: one skippable file does not hide a used one
 sed -i 's/val tries = 3/val tries = 5/' $L/account/src/main/java/com/fx/account/DoorCode.kt
-sed -i 's/return "nav"/return "n2"/' $L/bottomnav/src/main/kotlin/com/fx/bottomnav/Helper.kt
+sed -i 's/return "nav"/return "n2"/' $L/bottomnav/src/androidMain/kotlin/com/fx/bottomnav/Helper.kt
 expect "door code plus a used file in one change" rebuild "used by the app"
 
 # 7 merge commits are judged by their real diff against the last built commit
@@ -199,14 +199,14 @@ git checkout -q -b side "$BASE"
 sed -i 's/val tries = 3/val tries = 6/' $L/account/src/main/java/com/fx/account/DoorCode.kt
 git commit -q -am "side: door code"
 git checkout -q main
-echo "// m" >> $L/bottomnav/src/main/kotlin/com/fx/bottomnav/Unused.kt
+echo "// m" >> $L/bottomnav/src/androidMain/kotlin/com/fx/bottomnav/Unused.kt
 git commit -q -am "main: unused file"
 git merge -q --no-ff -m "merge side" side
 got="$(verdict x "$BASE")"
 if [ "${got%%:*}" = "skip" ]; then ok "a merge commit of two unused edits is judged by its real diff -> skip"; else fail "merge of unused edits: $got"; fi
 MERGE_OK="$(git rev-parse HEAD)"
 git checkout -q -b side2 "$BASE"
-sed -i 's/return "nav"/return "n3"/' $L/bottomnav/src/main/kotlin/com/fx/bottomnav/Helper.kt
+sed -i 's/return "nav"/return "n3"/' $L/bottomnav/src/androidMain/kotlin/com/fx/bottomnav/Helper.kt
 git commit -q -am "side2: used file"
 git checkout -q main
 git merge -q --no-ff -m "merge side2" side2
@@ -230,7 +230,7 @@ root = sys.argv[2]
 paths = [l.strip() for l in open(root + "/paths.txt") if l.strip()]
 d = lu.generate(root, "HEAD", {"ac_fx": ["ship-fx.yml"]}, lambda a: paths)["apps"]["ac_fx"]
 used = {l: set(v["used"]) for l, v in d["libs"].items() if v["used"] != "all"}
-want = {"bottomnav": {"src/main/kotlin/com/fx/bottomnav/Nav.kt", "src/main/kotlin/com/fx/bottomnav/Helper.kt"},
+want = {"bottomnav": {"src/androidMain/kotlin/com/fx/bottomnav/Nav.kt", "src/androidMain/kotlin/com/fx/bottomnav/Helper.kt"},
         "core": {"src/main/java/com/fx/core/Wild.kt", "src/main/java/com/fx/core/Qualified.kt"}, "account": set()}
 assert used == want, (used, want)
 assert lu.generate(root, "HEAD", {"ac_fx": ["ship-fx.yml"]}, lambda a: paths) == lu.generate(root, "HEAD", {"ac_fx": ["ship-fx.yml"]}, lambda a: paths), "not deterministic"

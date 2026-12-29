@@ -14,7 +14,7 @@ ok()   { printf 'ok     %s\n' "$1"; }
 fail() { printf 'FAIL   %s\n' "$1"; FAILURES=$((FAILURES + 1)); }
 WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
 T="$WORK/t"
-BN=ab_cloud-libs-shared/libs/bottomnav/src/main
+BN=ab_cloud-libs-shared/libs/bottomnav/src/androidMain
 DECL=data/fleet/data-sources.json
 VIEW=$BN/kotlin/com/diegonmarcos/superapp/bottomnav/AppProfileView.kt
 ME=ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/ProfileTabs.kt

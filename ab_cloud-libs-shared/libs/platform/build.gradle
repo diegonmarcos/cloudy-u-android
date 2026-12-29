@@ -3,11 +3,40 @@
 // DeviceOnly, plus AppPlatform (what AppRoot receives) and the parity fixture. Promoted from Cloud C3's C3Http / C3Reply / PureCodec / C3Clock / C3Date /
 // C3Fmt / C3DataSource (#2207). Kotlin Multiplatform (#2463): the interfaces and the pure code live in commonMain, the
 // Android implementation in androidMain, the browser one in wasmJsMain.
+def lib_namespace = 'com.diegonmarcos.fleet.platform'
+// BEGIN fleet-kmp-android (#2463: byte-equal in every lib that carries it, cloud-android-kmp-lib-block-guard.py; set lib_namespace above it)
 // The consumer picks the AGP: AGP 9 only allows com.android.kotlin.multiplatform.library, AGP 8 only com.android.library.
 def agp9 = com.android.Version.ANDROID_GRADLE_PLUGIN_VERSION.tokenize('.')[0].toInteger() >= 9
 apply plugin: 'org.jetbrains.kotlin.multiplatform'
 apply plugin: agp9 ? 'com.android.kotlin.multiplatform.library' : 'com.android.library'
 apply plugin: 'org.jetbrains.kotlin.plugin.compose'
+
+kotlin {
+    def jvm17 = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+    if (agp9) {
+        androidLibrary {
+            namespace = lib_namespace
+            compileSdk = 36
+            minSdk = 26
+            compilerOptions { jvmTarget.set(jvm17) }
+        }
+    } else {
+        androidTarget { compilerOptions { jvmTarget.set(jvm17) } }
+    }
+}
+
+if (!agp9) android {
+    namespace lib_namespace
+    compileSdk 36
+    defaultConfig { minSdk 26 }
+    buildFeatures { compose = true }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+// END fleet-kmp-android
+
 // the web side only for a build that asks (libs:ui-kit says why)
 def web = findProperty('fleet.wasm') == 'true'
 // The Compose Multiplatform plugin puts skiko.mjs beside the browser tests; only the web build needs it (the root declares its version).
@@ -19,41 +48,11 @@ kotlin {
         browser { testTask { useKarma { useChromeHeadless() } } }
     }
 
-    def jvm17 = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
-    if (agp9) {
-        androidLibrary {
-            namespace = 'com.diegonmarcos.fleet.platform'
-            compileSdk = 36
-            minSdk = 26
-            compilerOptions { jvmTarget.set(jvm17) }
-        }
-    } else {
-        androidTarget { compilerOptions { jvmTarget.set(jvm17) } }
-    }
-
     if (web) sourceSets {
         wasmJsMain.dependencies {
             implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.10.0'
             implementation npm('@js-joda/timezone', '2.22.0')
         }
-    }
-}
-
-if (!agp9) android {
-    namespace 'com.diegonmarcos.fleet.platform'
-    compileSdk 36
-
-    defaultConfig {
-        minSdk 26
-    }
-
-    buildFeatures {
-        compose = true
-    }
-
-    compileOptions {
-        sourceCompatibility JavaVersion.VERSION_17
-        targetCompatibility JavaVersion.VERSION_17
     }
 }
 

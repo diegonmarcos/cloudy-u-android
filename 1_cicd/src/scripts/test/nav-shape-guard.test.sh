@@ -139,7 +139,7 @@ out="$(python3 "$GUARD" "$T")"; rc=$?
 if [ "$rc" -eq 0 ]; then ok "the unbroken synthetic fleet passes ($(tail -1 <<<"$out"))"
 else fail "the unbroken synthetic fleet is red (rc=$rc)"; printf '%s\n' "$out" | grep FAIL; fi
 
-mutate "the lib loses PageTabsView.kt's class"  "$LIB/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/PageTabsView.kt" \
+mutate "the lib loses PageTabsView.kt's class"  "$LIB/src/androidMain/kotlin/com/diegonmarcos/superapp/bottomnav/PageTabsView.kt" \
     "s=s.replace('class PageTabsView','class Gone')" "N0 $LIB: PageTabsView.kt no longer declares"
 mutate "the lib loses PageTabs.kt's function (#876: it lives in commonMain)" "$LIB/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/PageTabs.kt" \
     "s=s.replace('fun PageTabs(','fun Gone(')" "N0 $LIB: PageTabs.kt no longer declares"

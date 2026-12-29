@@ -59,7 +59,7 @@
       "id": "libs/bottomnav (39 consumers via libs:ui-nav-bars, #1360)",
       "_doc": "#1630 40 -> 42 apps (ship ceiling 41 -> 43): Cloud Chat and Cloud Office link libs:ui-nav-bars for the fleet Configs tail (24e8e5a92, 1bb3090a8), and libs:ui-nav-bars compiles libs:bottomnav, so a bottom-nav edit now rebuilds those two as well. A static lib edit starts every app that compiles it: the count follows the consumers, it is not a widened trigger. #1780 +1 app (ship ceiling +1): the new Cloud Canvas app compiles this lib, a real consumer.",
       "files": [
-        "ab_cloud-libs-shared/libs/bottomnav/src/main/java/com/diegonmarcos/superapp/bottomnav/BottomNav.kt"
+        "ab_cloud-libs-shared/libs/bottomnav/src/androidMain/java/com/diegonmarcos/superapp/bottomnav/BottomNav.kt"
       ],
       "expect": {
         "apps": 42,

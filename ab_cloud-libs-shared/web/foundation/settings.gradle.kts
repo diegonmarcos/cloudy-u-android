@@ -57,5 +57,7 @@ include(":libs:ui-kit")   // #2463 a multiplatform lib: its own build file, both
 project(":libs:ui-kit").projectDir = file("../../libs/ui-kit")
 include(":libs:ui-icons")
 project(":libs:ui-icons").projectDir = file("../../libs/ui-icons")
+include(":libs:bottomnav")
+project(":libs:bottomnav").projectDir = file("../../libs/bottomnav")
 project(":android-shim").projectDir = file("../android-shim")
 project(":ai-libs").projectDir = file("../ai-libs")

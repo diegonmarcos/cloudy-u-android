@@ -110,12 +110,12 @@ internal fun buildNavTokens(ctx: Context, density: Density): NavTokens {
 }
 
 @Composable
-internal fun platformNavTokens(): NavTokens = rememberNavTokens()
+internal actual fun platformNavTokens(): NavTokens = rememberNavTokens()
 
 /** #532: re-reads Power Saving and the animator scale at every collapse transition ([key]), so a
  *  battery saver switched on while the shell is open holds the very next collapse still. */
 @Composable
-internal fun platformBarMotion(key: Any?): Boolean {
+internal actual fun platformBarMotion(key: Any?): Boolean {
     val context = LocalContext.current
     return remember(key) {
         barMotionEnabled(
@@ -129,7 +129,7 @@ internal fun platformBarMotion(key: Any?): Boolean {
 
 /** SuperApp's section-change rhythm ([FleetHaptics.geminiPattern]) on the view the island sits in. */
 @Composable
-internal fun platformNavHaptics(): NavHaptics {
+internal actual fun platformNavHaptics(): NavHaptics {
     val view = LocalView.current
     return remember(view) {
         object : NavHaptics {
@@ -140,7 +140,7 @@ internal fun platformNavHaptics(): NavHaptics {
 
 /** A TextView keeps the font's ascent/descent padding; the strip matches it. */
 @Suppress("DEPRECATION")
-internal fun TextStyle.withPlatformFontPadding(): TextStyle =
+internal actual fun TextStyle.withPlatformFontPadding(): TextStyle =
     copy(platformStyle = PlatformTextStyle(includeFontPadding = true))
 
 /**
@@ -149,11 +149,11 @@ internal fun TextStyle.withPlatformFontPadding(): TextStyle =
  * insets (a test host, a fresh composition) would hide the bar for nothing.
  */
 @Composable
-internal fun platformImeVisible(): Boolean = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+internal actual fun platformImeVisible(): Boolean = WindowInsets.ime.getBottom(LocalDensity.current) > 0
 
 /** #2099 the window's shared hide state (the root View's [ChromeHideState]), the one a View shell's island writes. */
 @Composable
-internal fun platformChromeHidden(): Boolean = androidx.compose.ui.platform.LocalView.current.chromeHideState().hidden
+internal actual fun platformChromeHidden(): Boolean = androidx.compose.ui.platform.LocalView.current.chromeHideState().hidden
 
 /** The window's [ChromeHideState], created on first ask and kept on the root View under [CHROME_HIDE_TAG]. */
 public fun android.view.View.chromeHideState(): ChromeHideState {
@@ -166,7 +166,7 @@ public const val CHROME_HIDE_TAG: Int = 0x7e001158
 
 /** #2207 the top bar's labels from the string resources (localised). */
 @Composable
-internal fun platformTopBarLabels(): AppTopBarLabels = AppTopBarLabels(
+internal actual fun platformTopBarLabels(): AppTopBarLabels = AppTopBarLabels(
     menu = stringResource(R.string.app_top_bar_menu),
     closeMenu = stringResource(R.string.app_top_bar_menu_close),
     drawer = stringResource(R.string.app_top_bar_drawer),
@@ -181,18 +181,18 @@ private val ANDROID_TOP_BAR_ICONS by lazy { TopBarIcons(Icons.Filled.Menu, Icons
 
 /** #2207 the top bar's glyphs: the material icon set. */
 @Composable
-internal fun platformTopBarIcons(): TopBarIcons = ANDROID_TOP_BAR_ICONS
+internal actual fun platformTopBarIcons(): TopBarIcons = ANDROID_TOP_BAR_ICONS
 
 /** #2207 Back closes the open drawer. */
 @Composable
-internal fun platformBackHandler(onBack: () -> Unit) = BackHandler(onBack = onBack)
+internal actual fun platformBackHandler(onBack: () -> Unit) = BackHandler(onBack = onBack)
 
 /**
  * #2216 the window's root View carries the chrome's collapse connection under CHROME_SINK_TAG (NavChromeScroll): a Fragment's ComposeView is
  * its own composition, and ui-kit's KitPage (which cannot depend on this lib) reads the connection from there.
  */
 @Composable
-internal fun platformPublishChromeSink(own: BottomNavCollapse) {
+internal actual fun platformPublishChromeSink(own: BottomNavCollapse) {
     val root = androidx.compose.ui.platform.LocalView.current.rootView
     androidx.compose.runtime.DisposableEffect(root, own) {
         root.setTag(CHROME_SINK_TAG, own)
@@ -202,4 +202,4 @@ internal fun platformPublishChromeSink(own: BottomNavCollapse) {
 
 /** #2099 the hide state published on the window (its root View), shared by every composition of the window. */
 @Composable
-internal fun platformWindowChromeHideState(): ChromeHideState = androidx.compose.ui.platform.LocalView.current.chromeHideState()
+internal actual fun platformWindowChromeHideState(): ChromeHideState = androidx.compose.ui.platform.LocalView.current.chromeHideState()

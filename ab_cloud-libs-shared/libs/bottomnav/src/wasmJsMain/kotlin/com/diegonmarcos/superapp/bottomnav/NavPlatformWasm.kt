@@ -18,31 +18,31 @@ import androidx.compose.ui.text.TextStyle
 private val SUPERAPP = NavTokens()
 
 @Composable
-internal fun platformNavTokens(): NavTokens = SUPERAPP
+internal actual fun platformNavTokens(): NavTokens = SUPERAPP
 
 @Composable
-internal fun platformBarMotion(key: Any?): Boolean = true
+internal actual fun platformBarMotion(key: Any?): Boolean = true
 
 private object NoHaptics : NavHaptics {
     override fun sectionChange() {}
 }
 
 @Composable
-internal fun platformNavHaptics(): NavHaptics = NoHaptics
+internal actual fun platformNavHaptics(): NavHaptics = NoHaptics
 
-internal fun TextStyle.withPlatformFontPadding(): TextStyle = this
+internal actual fun TextStyle.withPlatformFontPadding(): TextStyle = this
 
 /** #1160 a browser page has no soft keyboard to make way for. */
 @Composable
-internal fun platformImeVisible(): Boolean = false
+internal actual fun platformImeVisible(): Boolean = false
 
 /** #2099 no View shell on the web: the page's one window hide state (written by PublishChromeHide, as the window's on Android). */
 @Composable
-internal fun platformChromeHidden(): Boolean = PAGE_CHROME_HIDE.hidden
+internal actual fun platformChromeHidden(): Boolean = PAGE_CHROME_HIDE.hidden
 
 /** #2207 the top bar's labels: the English words of the Android string resources. */
 @Composable
-internal fun platformTopBarLabels(): AppTopBarLabels = AppTopBarLabels(
+internal actual fun platformTopBarLabels(): AppTopBarLabels = AppTopBarLabels(
     menu = "Menu", closeMenu = "Close menu", drawer = "Navigation drawer", ai = "AI", aiPanel = "AI assistant",
     settings = "Settings", account = "Profile", configs = "Configs",
 )
@@ -62,18 +62,18 @@ private val WASM_TOP_BAR_ICONS = TopBarIcons(
 
 /** #2207 the top bar's glyphs. */
 @Composable
-internal fun platformTopBarIcons(): TopBarIcons = WASM_TOP_BAR_ICONS
+internal actual fun platformTopBarIcons(): TopBarIcons = WASM_TOP_BAR_ICONS
 
 /** #2207 a browser page has no system Back to hand the drawer: the scrim and the menu button close it. */
 @Composable
-internal fun platformBackHandler(onBack: () -> Unit) {}
+internal actual fun platformBackHandler(onBack: () -> Unit) {}
 
 /** #2216 a page is one composition: no View to carry the collapse connection to another one (LocalNavChromeCollapse already reaches every page). */
 @Composable
-internal fun platformPublishChromeSink(own: BottomNavCollapse) {}
+internal actual fun platformPublishChromeSink(own: BottomNavCollapse) {}
 
 private val PAGE_CHROME_HIDE = ChromeHideState()
 
 /** #2099 the page's one hide state (a page is one window with one composition). */
 @Composable
-internal fun platformWindowChromeHideState(): ChromeHideState = PAGE_CHROME_HIDE
+internal actual fun platformWindowChromeHideState(): ChromeHideState = PAGE_CHROME_HIDE

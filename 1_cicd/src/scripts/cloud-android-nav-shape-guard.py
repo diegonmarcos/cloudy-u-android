@@ -82,7 +82,7 @@ import glob, json, os, re, sys
 
 DATA = "1_cicd/src/data/nav-shape.json"
 SKIP = {".git", "build", ".gradle", "node_modules", ".cxx", "test", "tests", "androidTest"}
-DEP = re.compile(r"""(?:\bapi|[iI]mplementation)\b["')\s]*,?\s*\(?\s*project\(\s*['"]:libs:bottomnav['"]""")
+DEP = re.compile(r"""(?:\bapi|Api|[iI]mplementation)\b["')\s]*,?\s*\(?\s*project\(\s*['"]:libs:bottomnav['"]""")
 
 
 def read(p):

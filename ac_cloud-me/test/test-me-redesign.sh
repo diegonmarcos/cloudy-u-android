@@ -201,7 +201,7 @@ for r, _, fs in os.walk(os.path.join(MAIN, "res")):
             bad("no-drawer", f"resource {f} is a drawer leftover")
 
 # the lib's side menu opens by tap: no drag / swipe API in the top bar that draws it
-lib_bar = os.path.join(libs, "bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/AppTopBar.kt")
+lib_bar = os.path.join(libs, "bottomnav/src/androidMain/kotlin/com/diegonmarcos/superapp/bottomnav/AppTopBar.kt")
 lib_row = os.path.join(libs, "ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarTopFirstRow.kt")  # #2216 moved to src/commonMain
 if not os.path.exists(lib_row): lib_row = lib_row.replace("/src/commonMain/", "/src/main/")
 for lib_bar in (lib_bar, lib_row):
@@ -526,7 +526,7 @@ cp -r "$APP/../ab_cloud-libs-shared/libs/ui-icons/src/androidMain" "$APP/../ab_c
 cp "$APP/../fleet-private-data/fleet-config.json" "$W/base/fleet-private-data/"   # #1566 fleet-private: CI materialises it
 cp -r "$APP/build.json" "$APP/app" "$APP/data" "$W/base/ac_cloud-me/" 2>/dev/null
 rm -rf "$W/base/ac_cloud-me/app/build"
-cp -r "$APP/../ab_cloud-libs-shared/libs/bottomnav/src/commonMain" "$APP/../ab_cloud-libs-shared/libs/bottomnav/src/main" "$W/base/ab_cloud-libs-shared/libs/bottomnav/src/"
+cp -r "$APP/../ab_cloud-libs-shared/libs/bottomnav/src/commonMain" "$APP/../ab_cloud-libs-shared/libs/bottomnav/src/androidMain" "$W/base/ab_cloud-libs-shared/libs/bottomnav/src/"
 mutant() { # id description sh-command-run-in-copy
   local id="$1" desc="$2" cmd="$3" d="$W/m"
   rm -rf "$d"; cp -r "$W/base" "$d"
@@ -539,7 +539,7 @@ mutant tab-style "name drawn on every tab even when compact" "sed -i 's/named = 
 mutant tab-style "SectionScreen back to text pills" "sed -i 's/iconFor = /xxx = /' app/src/main/java/com/diegonmarcos/cloudme/SectionScreen.kt"
 mutant settings "Settings entries reduced to one" "python3 -c \"import json;d=json.load(open('build.json'));d['ui']['settings']=['configs'];json.dump(d,open('build.json','w'))\""
 mutant settings "a dropdown comes back" "echo 'val x = DropdownMenu' >> app/src/main/java/com/diegonmarcos/cloudme/MeTopBar.kt"
-mutant no-drawer "a drag handler is back in the lib top bar" "echo 'val d = detectHorizontalDragGestures' >> ../ab_cloud-libs-shared/libs/bottomnav/src/main/kotlin/com/diegonmarcos/superapp/bottomnav/AppTopBar.kt"
+mutant no-drawer "a drag handler is back in the lib top bar" "echo 'val d = detectHorizontalDragGestures' >> ../ab_cloud-libs-shared/libs/bottomnav/src/androidMain/kotlin/com/diegonmarcos/superapp/bottomnav/AppTopBar.kt"
 mutant settings "the top bar loses its inline actions" "sed -i 's/inlineActions = true/inlineActions = false/' app/src/main/java/com/diegonmarcos/cloudme/MeTopBar.kt"
 mutant pages "the Home section is back" "python3 -c \"import json;d=json.load(open('build.json'));d['ui']['sections'].append({'id':'home','label':'Home','pages':[]});json.dump(d,open('build.json','w'))\""
 mutant pages "Backlogs dropped from Tasks" "python3 -c \"import json;d=json.load(open('build.json'));[s['pages'].pop() for s in d['ui']['sections'] if s['id']=='tasks'];json.dump(d,open('build.json','w'))\""
