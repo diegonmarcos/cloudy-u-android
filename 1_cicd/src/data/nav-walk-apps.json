@@ -781,7 +781,7 @@
       "app": "ac_cloud-gallery",
       "ship": "ship-cloud-gallery.yml",
       "artifact": "Cloud-Gallery-",
-      "asset": "Cloud-Gallery"
+      "asset": "cloud-gallery"
     },
     {
       "app": "ad_Capital-Stack-FinTerminal",
