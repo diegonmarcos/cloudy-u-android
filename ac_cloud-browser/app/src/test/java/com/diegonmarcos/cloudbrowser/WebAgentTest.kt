@@ -23,7 +23,7 @@ import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
 
-/** #2261 the WebView engines: the declaration, the guards, the primitives, the goal loop, text-only to the model, the DevTools client. */
+/** #2261 the WebView engines: the declaration, the guards, the primitives, the goal loop, a text transcript and one page picture to the model, the DevTools client. */
 class WebAgentTest {
     private val ui = JSONObject(File("../build.json").readText()).getJSONObject("ui")
     private val decl = WebAgentDecl(ui.getJSONObject("domains").getJSONObject("webview"))
@@ -51,7 +51,7 @@ class WebAgentTest {
     @Test fun twoEnginesOneInProcessOneOverDevTools() {
         assertEquals(listOf("opendive" to "in_process", "webbrain" to "cdp"), decl.engines.map { it.id to it.transport })
         assertEquals(listOf("read", "click", "fill", "navigate", "tabs", "scroll", "screenshot", "run_goal", "status", "stop"), decl.methods)
-        assertFalse(ui.getJSONObject("domains").getJSONObject("webview").getBoolean("vision"))
+        assertTrue(decl.vision)
         assertTrue(decl.model.endsWith("/free"))
         assertEquals(listOf("wa_read", "wa_click", "wa_fill", "wa_navigate", "wa_scroll"), decl.tools.map { it.id })
     }
@@ -101,10 +101,17 @@ class WebAgentTest {
         assertEquals(listOf("fill 1"), job.steps())
         assertEquals(listOf("tap", "type kotlin"), t.done)
         assertTrue("the first turn carries the page text", "hello" in sent.first())
-        assertTrue("page pictures never reach the model", sent.none { picture.take(12) in it.replace("\\/", "/") })
+        assertEquals("each turn carries exactly one page picture, never the earlier ones", listOf(1, 1), sent.map { it.replace("\\/", "/").split("data:image/jpeg;base64,").size - 1 })
     }
 
-    /** The mutant: a turn that attaches the picture, as an image part or as text, must go red at the model door. */
+    @Test fun withVisionOffNoPictureReachesTheModel() {
+        val off = WebAgentDecl(JSONObject(decl.root.toString()).put("vision", false))
+        val (sent, model) = turns(AgentLoop.ModelTurn("done", emptyList()))
+        WebGoal(off, WebPrimitives(FakeTransport(picture = picture), guards)).run(WebJob("j", "opendive", "g"), "p", 3, model)
+        assertTrue(sent.single().let { picture.take(12) !in it.replace("\\/", "/") })
+    }
+
+    /** The mutant: a transcript that stores the picture, as an image part or as text, must go red at the transcript door. */
     @Test fun aPictureAttachedToTheTranscriptIsRefused() {
         val part = JSONArray().put(JSONObject().put("role", "user").put("content",
             JSONArray().put(JSONObject().put("type", "image_url").put("image_url", JSONObject().put("url", "data:image/jpeg;base64,$picture")))))

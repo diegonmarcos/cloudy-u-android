@@ -15,6 +15,7 @@ import com.diegonmarcos.cloudc3.UiSourceDecl
 import com.diegonmarcos.cloudlib.web.CloudWeb
 import com.diegonmarcos.cloudlib.web.CloudWebClient
 import com.diegonmarcos.cloudlib.web.WebProfile
+import com.diegonmarcos.superapp.fleetdata.FleetData
 import java.io.ByteArrayInputStream
 import java.security.MessageDigest
 
@@ -28,28 +29,29 @@ object UiSourceStore {
 
 /**
  * #2472 the asset loader of the html-js page. The page gets JavaScript and nothing else: no file, content or storage access, one
- * asset served (the declared file), every other request refused, no navigation away, no bridge into the app.
+ * asset served (the bundled page), every other request refused, no navigation away, no bridge into the app.
  */
 object UiSourceWeb {
     const val TAG = "source:web"
     private const val DIR = "c3src"
+    const val FILE = "dashboard.html"
 
     /** No remote code and no connection: the page's own inline script and style, nothing fetched. */
     const val CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'"
 
-    fun decl(ctx: Context): UiSourceDecl = UiSourceDecl.parse(ctx.assets.open("$DIR/source.json").bufferedReader().use { it.readText() })
+    fun decl(ctx: Context): UiSourceDecl = FleetData.get(ctx, UiSourceDecl.DATASET, own = true, parse = UiSourceDecl::parse) ?: UiSourceDecl.NONE
 
-    fun assetSha(ctx: Context, decl: UiSourceDecl): String? = runCatching {
-        ctx.assets.open("$DIR/${decl.file}").use { MessageDigest.getInstance("SHA-256").digest(it.readBytes()) }.joinToString("") { "%02x".format(it) }
+    fun assetSha(ctx: Context): String? = runCatching {
+        ctx.assets.open("$DIR/$FILE").use { MessageDigest.getInstance("SHA-256").digest(it.readBytes()) }.joinToString("") { "%02x".format(it) }
     }.getOrNull()
 
-    fun pageUrl(decl: UiSourceDecl, route: String): String = CloudWeb.assetUrl("$DIR/${decl.file}") + "#/" + route
+    fun pageUrl(route: String): String = CloudWeb.assetUrl("$DIR/$FILE") + "#/" + route
 
-    class Client(ctx: Context, private val decl: UiSourceDecl, private val onUrl: (String) -> Unit) :
+    class Client(ctx: Context, private val onUrl: (String) -> Unit) :
         CloudWebClient(WebProfile.UNTRUSTED_HTML) {
         private val app = ctx.applicationContext
         private val loader = WebViewAssetLoader.Builder().addPathHandler("/assets/$DIR/") { path ->
-            if (path != decl.file) null
+            if (path != FILE) null
             else WebResourceResponse("text/html", "utf-8", app.assets.open("$DIR/$path")).apply { responseHeaders = mapOf("Content-Security-Policy" to CSP) }
         }.build()
 
@@ -61,7 +63,7 @@ object UiSourceWeb {
         }
 
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
-            !(onOrigin(request.url) && request.url.path == "/assets/$DIR/${decl.file}")
+            !(onOrigin(request.url) && request.url.path == "/assets/$DIR/$FILE")
 
         override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) { url?.let(onUrl) }
 
@@ -70,16 +72,16 @@ object UiSourceWeb {
         private fun refused(code: Int, why: String) = WebResourceResponse("text/plain", "utf-8", code, why, emptyMap(), ByteArrayInputStream(ByteArray(0)))
     }
 
-    fun webView(ctx: Context, decl: UiSourceDecl, route: String, onUrl: (String) -> Unit): WebView {
+    fun webView(ctx: Context, route: String, onUrl: (String) -> Unit): WebView {
         val wv = CloudWeb.create(ctx, WebProfile.UNTRUSTED_HTML)
         CloudWeb.sandboxedJs(wv, true)
-        wv.webViewClient = Client(ctx, decl, onUrl)
-        wv.loadUrl(pageUrl(decl, route))
+        wv.webViewClient = Client(ctx, onUrl)
+        wv.loadUrl(pageUrl(route))
         return wv
     }
 
     @Composable
-    fun Page(decl: UiSourceDecl, route: String, onUrl: (String) -> Unit, modifier: Modifier) {
-        AndroidView(factory = { webView(it, decl, route, onUrl) }, onRelease = { it.destroy() }, modifier = modifier.testTag(TAG))
+    fun Page(route: String, onUrl: (String) -> Unit, modifier: Modifier) {
+        AndroidView(factory = { webView(it, route, onUrl) }, onRelease = { it.destroy() }, modifier = modifier.testTag(TAG))
     }
 }

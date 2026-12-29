@@ -56,11 +56,13 @@ fun UiSourcePage(decl: UiSourceDecl, source: UiSource, assetSha: String?, onSele
         KitCard {
             line(UiSource.APK.label, "native screens")
             line(UiSource.WASM.label, if (decl.wasmBuilt) "bundled" else "no wasm build")
+            line("Declaration", if (decl.version > 0) "fetched, version ${decl.version}" else "not fetched")
             line(
                 UiSource.JS.label,
-                when (assetSha) {
-                    decl.sha256 -> "bundled, version ${decl.version}"
-                    null -> "page missing from this APK"
+                when {
+                    assetSha == null -> "page missing from this APK"
+                    decl.version == 0 -> "bundled"
+                    assetSha == decl.sha256 -> "bundled, matches its declaration"
                     else -> "page differs from its declaration"
                 },
             )
