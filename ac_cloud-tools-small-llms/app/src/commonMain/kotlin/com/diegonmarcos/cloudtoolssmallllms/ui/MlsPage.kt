@@ -15,13 +15,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.TextUnit
-import com.diegonmarcos.cloudtoolssmallllms.R
 import com.diegonmarcos.cloudtoolssmallllms.core.MlGroup
 import com.diegonmarcos.cloudtoolssmallllms.core.MlLib
+import com.diegonmarcos.fleet.platform.fleetFormat
+import com.diegonmarcos.fleet.platform.fleetString
 import com.diegonmarcos.superapp.uikit.KitStoreCaption
 import com.diegonmarcos.superapp.uikit.KitStoreDot
 import com.diegonmarcos.superapp.uikit.KitStoreName
@@ -38,7 +38,7 @@ fun MlsPage(groups: List<MlGroup>, page: String, note: String? = null) {
     LazyColumn(Modifier.fillMaxSize().testTag(Tags.MLS)) {
         if (group == null) {
             if (note != null) item(key = "note") {
-                Text(stringResource(R.string.mls_unavailable, note), fontSize = KitStoreRow.meta, color = MaterialTheme.colorScheme.error,
+                Text(fleetString("mls_unavailable").fleetFormat(note), fontSize = KitStoreRow.meta, color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.padding(horizontal = KitStoreRow.padH, vertical = KitStoreRow.padV))
             }
             return@LazyColumn
@@ -57,7 +57,7 @@ fun MlsPage(groups: List<MlGroup>, page: String, note: String? = null) {
             items(libs, key = { it.id }) { MlRow(it) }
         }
         item(key = "count") {
-            KitStoreCaption(stringResource(R.string.mls_count, group.libs.size), color = MaterialTheme.colorScheme.onSurfaceVariant,
+            KitStoreCaption(fleetString("mls_count").fleetFormat(group.libs.size), color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.fillMaxWidth().padding(KitStoreRow.padH))
         }
     }
@@ -69,7 +69,7 @@ private fun MlRow(lib: MlLib) {
     val scheme = MaterialTheme.colorScheme
     Column(Modifier.testTag(Tags.mlRow(lib.id))) {
         KitStoreRowLine {
-            Line(DOT_LINE) { KitStoreDot(stringResource(R.string.mls_dot), scheme.onSurfaceVariant) }
+            Line(DOT_LINE) { KitStoreDot(fleetString("mls_dot"), scheme.onSurfaceVariant) }
             Column(Modifier.weight(1f)) {
                 Line(NAME_LINE) { KitStoreName(lib.label, color = scheme.onSurface) }
                 lib.description?.let { Line(CAPTION_LINE) { KitStoreCaption(it, color = scheme.onSurfaceVariant) } }
