@@ -82,6 +82,7 @@ on:
       - "ab_cloud-libs-shared/libs/ui-nav-bars/**"
       - "ab_cloud-libs-shared/libs/web-core/**"
       - "ab_cloud-libs-shared/libs/wifi/**"
+      - "ab_cloud-libs-shared/build-logic/**"
       - "ac_cloud-calc/**"
       - "!ab_cloud-libs-shared/libs/**/*.md"
       - "ab_cloud-libs-shared/libs/ai/**/assets/**"

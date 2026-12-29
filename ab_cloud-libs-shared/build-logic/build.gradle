@@ -1,0 +1,12 @@
+// Gradle API and Groovy only: the Kotlin and Android plugins are the consuming root's, reached by id, so no version is pinned twice.
+plugins {
+    id 'java-gradle-plugin'
+    id 'groovy'
+}
+
+gradlePlugin {
+    plugins {
+        kmpApp { id = 'fleet.kmp.app'; implementationClass = 'fleet.KmpAppPlugin' }
+        kmpLib { id = 'fleet.kmp.lib'; implementationClass = 'fleet.KmpLibPlugin' }
+    }
+}
