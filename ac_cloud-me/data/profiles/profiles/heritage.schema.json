@@ -88,8 +88,8 @@
      "label": "Citizenships (ISO2)"
     },
     {
-     "id": "isPlaceholder",
-     "label": "Placeholder"
+     "id": "isUnknownAncestor",
+     "label": "Unknown ancestor"
     },
     {
      "id": "notes",
