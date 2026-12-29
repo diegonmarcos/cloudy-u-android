@@ -28,8 +28,10 @@ def git(root, *a):
 
 
 def trigger_paths(text):
-    m = re.search(r"^  push:\n(?:.*\n)*?    paths:\n((?:      - .*\n)+)", text, re.M)
-    return [re.sub(r'^\s*-\s*"?(.*?)"?\s*$', r"\1", l) for l in m.group(1).splitlines()] if m else []
+    # a generated APK Ship carries comment lines inside its list (managed fences); `!` exclusions are not paths it builds from
+    m = re.search(r"^  push:\n(?:.*\n)*?    paths:\n((?:      [-#].*\n)+)", text, re.M)
+    entries = [re.sub(r'^\s*-\s*"?(.*?)"?\s*(?:#.*)?$', r"\1", l) for l in m.group(1).splitlines() if l.lstrip().startswith("- ")] if m else []
+    return [e for e in entries if not e.startswith("!")]
 
 
 def module_paths(root, text, triggers):

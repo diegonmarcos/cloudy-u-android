@@ -96,8 +96,11 @@ on:
   push:
     branches: [main]
     paths:
+      # ── MANAGED-PATHS-HEADER: comment lines sit inside a generated APK Ship's list ──
+      #   input: "1_cicd/src/cicd/ship-cloud-mod.yml"
       - "ac_cloud-mod/app/**"
       - "ac_cloud-mod/test/**"
+      - "!ac_cloud-mod/.claude/**"
 jobs:
   wasm:
     steps:
