@@ -118,12 +118,16 @@ object GitHubFeed {
     /** The runs of GitHub's `actions/runs` answer (`{"workflow_runs":[...]}`); an answer without the array is no runs. */
     fun parseRuns(body: String): List<Run> {
         val arr = ((json.parseToJsonElement(body) as JsonObject)["workflow_runs"] as? JsonArray) ?: return emptyList()
+        // #2307 a red push run on a commit main has moved past reads "superseded" (the Workflows board's rule).
+        val gh = com.diegonmarcos.cloudc3.pages.StoresBoard.parseGhRuns(body).orEmpty()
+        val head = com.diegonmarcos.cloudc3.pages.StoresBoard.headSha(gh)
+        val old = gh.filter { com.diegonmarcos.cloudc3.pages.StoresBoard.superseded(it, head) && it.conclusion != "cancelled" }.map { it.url }.toSet()
         return arr.map { it as JsonObject }.map { o ->
             Run(
                 name          = o.str("name"),
                 displayTitle  = o.str("display_title").lineSequence().firstOrNull().orEmpty(),
                 status        = o.str("status"),
-                conclusion    = o.str("conclusion"),
+                conclusion    = if (o.str("html_url") in old) "superseded" else o.str("conclusion"),
                 htmlUrl       = o.str("html_url"),
                 tsMillis      = parseIso8601(o.str("created_at")),
                 workflowFile  = o.str("path").substringAfterLast('/'),

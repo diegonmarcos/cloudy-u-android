@@ -35,7 +35,7 @@ provider stores with no handler registered in the app's own code, and declared f
 | cloud-keyboard | `com.diegonmarcos.cloudkeyboard` | 11 | 0 | 100% |
 | cloud-mail | `com.diegonmarcos.comms.mail` | 15 | 0 | 100% |
 | cloud-matrix | `com.diegonmarcos.comms.matrix` | 10 | 3 | 76% |
-| cloud-me | `com.diegonmarcos.cloudme` | 31 | 1 | 96% |
+| cloud-me | `com.diegonmarcos.cloudme` | 32 | 1 | 96% |
 | cloud-gallery | `com.diegonmarcos.mediacenter` | 8 | 0 | 100% |
 | cloud-myterminal | `com.diegonmarcos.ide` | 10 | 0 | 100% |
 | cloud-nav | `com.diegonmarcos.cloudnav` | 15 | 0 | 100% |
@@ -57,7 +57,7 @@ provider stores with no handler registered in the app's own code, and declared f
 | capital-stack-finterminal | `com.diegonmarcos.capitalfinterm` | 6 | 0 | 100% |
 | hardtech-cad | `com.diegonmarcos.hardtechcad` | 5 | 0 | 100% |
 | hardtech-biomed | `com.diegonmarcos.hardtechbiomed` | 5 | 0 | 100% |
-| **fleet** | | **509** | **30** | **94%** |
+| **fleet** | | **510** | **30** | **94%** |
 
 ## cloud-superapp — `com.diegonmarcos.superapp`
 
@@ -1159,6 +1159,7 @@ Module `ac_cloud-me`; libs: lib-account, lib-account-ui, lib-analytics, lib-apps
 | `personal_info_secure` | encrypted | secret | yes | #1439 Cloud Account / Cloud Me > Personal Info: the owner's IDs, Pay Cards and Others entries (PersonalStore), one JSON array per kind. EncryptedSharedPreferences (key names AES256-SIV, values AES256-GCM) under an Android Keystore master key; the number fields are masked on screen. Personal documents and card numbers: they migrate through the vault, never in the clear. |
 | `profile_dd_user` | prefs | config | yes | Cloud Me > Profile > DD (due diligence) dossier values, one JSON string under 'data' (field id to value, status, expiry), imported from the private store. Special-category data: it stays on the device and in the encrypted backup, never in a public repo; the schema (labels only) is the public asset. |
 | `profile_health_user` | prefs | config | yes | Cloud Me > Profile > Health record values, one JSON string under 'data' (field id to value, status, expiry), imported from the private store. Special-category data: it stays on the device and in the encrypted backup, never in a public repo; the schema (labels only) is the public asset. |
+| `profile_heritage_user` | prefs | config | yes | Cloud Me > Profile > Heritage document values, one JSON string under 'data', imported from the private store. Personal data: it stays on the device and in the encrypted backup, never in a public repo. |
 | `profile_prefs` | prefs | config (keys: banner_uri→device, install_id→device, install_secret→device, picture_uri→device, schema_version→device) | yes | Owner profile card fields (name, email, phone, birth, company, location, website, titles) plus install identity. |
 | `profile_scan` | prefs | device | no | #2153 Cloud Me ProfileScan: the last provider scan (provider rows with asOf, key cache) for the cache-first routes. Rebuilt by the next scan, so it does not migrate. |
 | `repo_tree` | prefs | config | yes | Cloud Me > Lnktree > Proj (#1298): which nodes of the repository tree are expanded, one string set under 'expanded' (registry node codes such as 1.2 or 1.2.1). A view preference of the owner: it migrates so the tree reopens as it was left. |
@@ -1202,7 +1203,7 @@ Module `ac_cloud-me`; libs: lib-account, lib-account-ui, lib-analytics, lib-apps
 | `filesDir/git-sync/repos.json` | config | Registered repos to sync |
 | `filesDir/git-sync/known_hosts` | device | Pinned git SSH host keys |
 
-Coverage: 31 covered, 1 gaps — file:filesDir/git-sync/repos.json.
+Coverage: 32 covered, 1 gaps — file:filesDir/git-sync/repos.json.
 
 ## cloud-gallery — `com.diegonmarcos.mediacenter`
 
