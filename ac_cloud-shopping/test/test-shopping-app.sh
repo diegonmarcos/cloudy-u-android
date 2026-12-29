@@ -89,7 +89,7 @@ for p, name in ((os.path.join(app, "build.json"), "build.json"),):
 # S4
 for sym in ("KitStoreRowLine(", "KitStoreName(", "KitStoreCaption(", "KitStoreDot("):
     if sym not in pages_kt: bad.append("S4 ShopPages does not draw the row with %s" % sym)
-for dpth, dn, fn in (w for ss in ("main", "commonMain", "wasmJsMain") for w in os.walk(os.path.join(app, "app/src", ss))):   # #2216 every source set the app compiles
+for dpth, dn, fn in (w for ss in ("main", "androidMain", "commonMain", "wasmJsMain") for w in os.walk(os.path.join(app, "app/src", ss))):   # #2216 every source set the app compiles
     for f in fn:
         if not f.endswith(".kt"): continue
         t = code(os.path.join(dpth, f))
@@ -102,14 +102,15 @@ for dpth, dn, fn in (w for ss in ("main", "commonMain", "wasmJsMain") for w in o
 # S5
 if "android.permission.INTERNET" in manifest: bad.append("S5 the manifest asks for INTERNET: the data is mock data")
 # #2216 the gear goes through the platform twin: the APK opens the fleet's Configs activity on General, the page draws the same Configs screen in place
-twin_a = code(os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudshopping/ShoppingPlatformAndroid.kt"))
+twin_a = code(os.path.join(app, "app/src/androidMain/kotlin/com/diegonmarcos/cloudshopping/ShoppingPlatformAndroid.kt"))
 if "platformOpenFleetConfigs(" not in shell or "FleetConfigsEntries.open(" not in twin_a or "FleetConfigsPage.General" not in twin_a \
         or "FleetConfigsScreen(FleetConfigsPage.General" not in shell:
     bad.append("S5 the gear does not open the fleet's Configs (General | Perms | About)")
 if "ASSET" not in store or "shop/shop.json" not in store: bad.append("S5 ShopStore does not read assets/shop/shop.json")
-act = code(os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudshopping/MainActivity.kt"))
+act = code(os.path.join(app, "app/src/androidMain/kotlin/com/diegonmarcos/cloudshopping/MainActivity.kt"))
 if "assets.open(ShopStore.ASSET)" not in act or "AppRoot(" not in act: bad.append("S5 the APK's documents are not its assets/shop/shop.json, or MainActivity does not host AppRoot")
-if (bj.get("web") or {}).get("docs", {}).get("shop") != "app/src/debug/assets/shop/shop.json": bad.append("S5 the page's shop document is not the same assets/shop/shop.json")
+docs = (bj.get("web") or {}).get("docs")   # #2463 checked when a web build is declared
+if docs is not None and docs.get("shop") != "app/src/debug/assets/shop/shop.json": bad.append("S5 the page's shop document is not the same assets/shop/shop.json")
 
 for b in bad: print("FAIL " + b)
 sys.exit(1 if bad else 0)
@@ -151,8 +152,8 @@ mutant "a font size number"         "echo 'val y = Foo(fontSize = 13)' >> $KT/ui
 mutant "a colour literal"           "echo 'val c = Color(0xFF112233)' >> $KT/ui/ShopPages.kt"                "S4 ShopPages.kt spells a colour literal"
 mutant "a URL in Kotlin"            "echo 'val u = \"https://shop.example/\"' >> $KT/Shop.kt"                "S4 Shop.kt spells a URL"
 mutant "network permission added"   "sed -i 's|<queries>|<uses-permission android:name=\"android.permission.INTERNET\" /><queries>|' app/src/main/AndroidManifest.xml" "S5 the manifest asks for INTERNET"
-mutant "gear no longer opens Configs" "sed -i 's/FleetConfigsEntries.open(/Foo(/' app/src/main/java/com/diegonmarcos/cloudshopping/ShoppingPlatformAndroid.kt"       "S5 the gear does not open the fleet's Configs"
+mutant "gear no longer opens Configs" "sed -i 's/FleetConfigsEntries.open(/Foo(/' app/src/androidMain/kotlin/com/diegonmarcos/cloudshopping/ShoppingPlatformAndroid.kt"       "S5 the gear does not open the fleet's Configs"
 mutant "the page's gear draws nothing" "sed -i 's/FleetConfigsScreen(FleetConfigsPage.General/Foo(FleetConfigsPage.General/' $KT/ui/ShopShell.kt" "S5 the gear does not open the fleet's Configs"
-mutant "the APK reads another file"   "sed -i 's/assets.open(ShopStore.ASSET)/assets.open(\"x.json\")/' app/src/main/java/com/diegonmarcos/cloudshopping/MainActivity.kt" "S5 the APK's documents are not its assets"
+mutant "the APK reads another file"   "sed -i 's/assets.open(ShopStore.ASSET)/assets.open(\"x.json\")/' app/src/androidMain/kotlin/com/diegonmarcos/cloudshopping/MainActivity.kt" "S5 the APK's documents are not its assets"
 
 [ "$FAILS" -eq 0 ] && echo "ALL GREEN" || { echo "$FAILS FAILED"; exit 1; }

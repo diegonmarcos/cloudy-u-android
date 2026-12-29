@@ -21,7 +21,7 @@
     "task": ":app:compileDebugKotlin"
    },
    "ac_cloud-shopping": {
-    "task": ":app:compileDebugKotlin"
+    "task": ":app:compileDebugKotlinAndroid"
    },
    "ad_Capital-Stack-FinTerminal": {
     "task": ":app:compileDebugKotlin"
