@@ -601,6 +601,12 @@
    "switch": "A2"
   },
   {
+   "path": "ac_cloud-search/core/src/test/kotlin/com/diegonmarcos/cloudsearch/core/JsonParityTest.kt",
+   "class": "reference",
+   "app": "ac_cloud-search",
+   "transport": "tests, docs, CI, generators or settings: no runtime call"
+  },
+  {
    "path": "ac_cloud-search/core/src/test/kotlin/com/diegonmarcos/cloudsearch/core/agents/LlmTest.kt",
    "class": "reference",
    "app": "ac_cloud-search",

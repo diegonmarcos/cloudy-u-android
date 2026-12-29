@@ -119,6 +119,13 @@ class JsonParityTest {
         assertEquals(listOf(run), RunRecord.listFromJson("[$runJson]"))
     }
 
+    /** A stored document with only its required keys reads with the defaults the org.json readers gave. */
+    @Test fun missingOptionalKeysReadAsBefore() {
+        assertEquals(Listing("3", "s", "t", "", null, null, null, null, null, null, false, null, null, emptyList()), Listing.fromJson("""{"id":"3","source":"s","title":"t"}"""))
+        assertEquals(listOf(RunRecord("r", "", 1L, 2L, "", "", 0, 0, 0, 0, 0, Double.NaN, emptyList())), RunRecord.listFromJson("""[{"id":"r","started_at":1,"ended_at":2}]"""))
+        assertEquals(Report("r", "", "", "", "", 2L, "", emptyList()), ReportBook.fromJson("""[{"id":"r","created_at":2}]""").get("r"))
+    }
+
     @Test fun agentsCatalogueJoinsTheSearchBlock() {
         same("""{"k":1,"agents":{"x":2,"agents":[{"id":"a"}],"templates":[]}}""", SearchConfig.withAgents("""{"k":1,"agents":{"x":2}}""", """{"agents":[{"id":"a"}],"templates":[],"other":3}"""))
         same("""{"k":1}""", SearchConfig.withAgents("""{"k":1}""", """{"agents":[]}"""))
