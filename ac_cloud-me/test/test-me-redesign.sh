@@ -236,8 +236,8 @@ _pr = {p["id"]: p for p in _sub.get("pers-profiles", {}).get("pages", [])}
 if list(_pr) != ["personal", "story", "ig0", "ig1", "ig2", "face0", "pinterest", "youtube", "tidal", "linkedin", "orkut", "icq", "dms"] or any(p.get("pages") for p in _pr.values()):
     bad("pages", "Pers > Media is not ONE flat strip every mySocials page in the site order (#1913, #1976)")
 _hl = [d for d in _exp.get("details", []) if d["tab"] == "trk-health"]   # #2403 Health is ONE page, Pers > Trackers > Health; its former subpages are its sections
-if "trk-health" not in _sub or list(dict.fromkeys(d["group"] for d in _hl)) != ["Trackers", "Plan", "Record"] or len(_hl) != 20:
-    bad("pages", "Pers > Trackers > Health is not Trackers, Plan, Record with every former page as a section")
+if "trk-health" not in _sub or list(dict.fromkeys(d["group"] for d in _hl)) != ["Trackers", "Plan", "Performance"] or len(_hl) != 21:
+    bad("pages", "Pers > Trackers > Health is not Trackers, Plan, Performance with every former page as a section")
 for _pid, _u, _rel in (("leafy", "https://diegonmarcos.github.io/leafy/", "prof/leafy"), ("nexus", "https://diegonmarcos.github.io/nexus/", "prof/nexus"), ("stark", "https://diegonmarcos.github.io/stark/", "prof/stark"), ("astro", "https://diegonmarcos.github.io/myAstro/", "pers/astro"), ("prakriti", "https://diegonmarcos.github.io/pakriti/", "pers/prakriti"), ("personal", "https://diegonmarcos.github.io/mySocials/", "pers/pers-profiles/personal"), ("lt-lnktree-site", "https://linktree.diegonmarcos.com/", "lnktree/lt-lnktree-site")):
     _f = os.path.join(app, f"data/ui/{_rel}.json")
     _b = json.load(open(_f, encoding="utf-8")) if os.path.exists(_f) else []

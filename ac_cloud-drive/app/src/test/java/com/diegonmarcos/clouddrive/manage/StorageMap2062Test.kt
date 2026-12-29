@@ -1,5 +1,7 @@
 package com.diegonmarcos.clouddrive.manage
 
+import com.diegonmarcos.superapp.uikit.Squarify
+import com.diegonmarcos.superapp.uikit.MapRect
 import com.diegonmarcos.clouddrive.Declarations
 import java.io.File
 import kotlin.math.abs

@@ -79,4 +79,30 @@ class DeploysScreenComposeTest {
         compose.onNodeWithTag(DeploysTags.row("beta")).performClick()
         compose.onNodeWithText("detail of beta").assertIsDisplayed()
     }
+
+    @Test
+    fun `#2466 the Map view shows blocks and legend, zooms, goes back and exports the legend rows`() {
+        val exports = mutableListOf<DeploysExport>()
+        var view by mutableStateOf("category")
+        fun sized(name: String, disk: Double) = item(name, emptySet()).copy(metrics = mapOf("disk" to disk))
+        val ui = DeploysUi(DeploysModel.Page.DECLARED, listOf(sized("alpha", 3000.0), sized("beta", 1000.0)), emptyList(), "06:41", "docker", "abc")
+        compose.setContent {
+            CloudKitTheme(palette) {
+                DeploysScreen(ui, view, { view = it }, {}, { "" }, { exports += it }, detailHost = { _, content -> content() })
+            }
+        }
+        compose.onNodeWithTag(DeploysTags.present("map")).performClick()
+        assertEquals("category|map", view)
+        compose.onNodeWithTag(DeploysTags.MAP).assertIsDisplayed()
+        compose.onNodeWithTag(DeploysTags.block("Cloudy-C3")).assertIsDisplayed()
+        compose.onNodeWithTag(DeploysTags.export("csv")).performClick()
+        assertEquals("c3-declared-map-disk.csv", exports.single().fileName)
+        assertTrue(exports.single().text.contains("Share") && exports.single().text.contains("Cloudy-C3"))
+        compose.onNodeWithTag(DeploysTags.legend("Cloudy-C3")).performClick()
+        compose.onNodeWithTag(DeploysTags.crumb(1)).assertIsDisplayed()
+        compose.onNodeWithTag(DeploysTags.MAP_UP).performClick()
+        compose.onNodeWithTag(DeploysTags.crumb(1)).assertDoesNotExist()
+        compose.onNodeWithTag(DeploysTags.present("table")).performClick()
+        compose.onNodeWithTag(DeploysTags.row("alpha")).assertIsDisplayed()
+    }
 }

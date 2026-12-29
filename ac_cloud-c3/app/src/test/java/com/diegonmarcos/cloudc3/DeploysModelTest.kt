@@ -2,6 +2,7 @@ package com.diegonmarcos.cloudc3
 
 import com.diegonmarcos.cloudc3.cloud.FleetDown
 import com.diegonmarcos.cloudc3.pages.ContainersModel
+import com.diegonmarcos.cloudc3.pages.DeployMapModel
 import com.diegonmarcos.cloudc3.pages.DeploysModel
 import com.diegonmarcos.cloudc3.pages.DeploysModel.Page
 import com.diegonmarcos.cloudc3.pages.FleetModel
@@ -179,8 +180,9 @@ class DeploysModelTest {
             val rows = DeploysModel.ordered(DeploysModel.lines(DeploysModel.items(page, i), view) { "" })
             assertEquals(DeploysModel.items(page, i).size, rows.size)
             val g = DeploysModel.grid(page, rows)
-            assertEquals(DeploysModel.columns(page).map { it.label }, g.first().drop(5))
-            rows.forEachIndexed { n, r -> assertEquals(listOf(r.name) + DeploysModel.columns(page).map { r.text(it.id) }, g[n + 1].drop(4)) }
+            val cols = DeploysModel.columns(page, DeploysModel.urlCount(rows))
+            assertEquals(cols.map { it.label }, g.first().drop(5))
+            rows.forEachIndexed { n, r -> assertEquals(listOf(r.name) + cols.map { r.text(it.id) }, g[n + 1].drop(4)) }
             val md = DeploysModel.markdown(page, rows, "06:41", "abc1234")
             assertTrue(md.contains("as of 06:41") && md.contains("source commit abc1234") && md.contains(RoutesExport.markdown(g)))
             assertTrue(DeploysModel.csv(page, rows, "06:41", "abc1234").endsWith(RoutesExport.csv(g)))
@@ -189,5 +191,26 @@ class DeploysModelTest {
         val drift = DeploysModel.filter(DeploysModel.items(Page.DEPLOYED, i), "drift", "", "")
         assertNotEquals(DeploysModel.items(Page.DEPLOYED, i).size, drift.size)
         assertTrue(drift.all { it.text("drift").startsWith("DRIFT") })
+    }
+
+    @Test
+    fun `#2464 parity - every #2459 column is still there, the shared ones are added and the Disk map equals the table total`() {
+        val i = input()
+        for (page in Page.entries) {
+            val items = DeploysModel.items(page, i)
+            val ids = DeploysModel.columns(page, DeploysModel.urlCount(items)).map { it.id }
+            assertTrue("$ids", ids.containsAll((if (page == Page.DECLARED) DeploysModel.DECLARED_COLS else DeploysModel.DEPLOYED_COLS).map { it.id } + DeploysModel.SHARED_COLS.map { it.id }))
+            assertTrue(items.all { item -> ids.all { item.text(it).isNotEmpty() } })
+            val containers = DeployMapModel.rows(items)
+            val summary = DeploysModel.summary(page, items, i).first { it.first == "Disk total" }.second
+            assertEquals(summary, DeploysModel.bytes(DeployMapModel.tree(items, "category", DeployMapModel.Metric.DISK).value.toLong()))
+            assertEquals("alpha", containers.first { it.name == "alpha" }.name)
+            assertEquals("cloudy-u-containers / dir_alpha", items.named("alpha").text("repo"))
+        }
+        val live = DeploysModel.items(Page.DEPLOYED, i)
+        assertEquals("always on", live.named("alpha").text("dstate"))
+        assertEquals("running", live.named("alpha").text("live"))
+        assertEquals("DRIFT: not declared", live.named("old-runner").text("drift"))
+        assertEquals("not declared", live.named("old-runner").text("dstate"))
     }
 }

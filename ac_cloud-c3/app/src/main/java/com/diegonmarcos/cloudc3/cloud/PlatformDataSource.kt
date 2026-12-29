@@ -40,5 +40,7 @@ fun platformDataSource(): C3DataSource = object : C3DataSource {
         C3Doc.SERVICES_PUBLIC -> Declarations.decode(BuildConfig.SERVICES_PUBLIC_B64).ifBlank { "[]" }
         C3Doc.SERVICES_PRIVATE -> Declarations.decode(BuildConfig.SERVICES_PRIVATE_B64).ifBlank { "[]" }
         C3Doc.REPOS_DECLARED -> Declarations.decode(BuildConfig.REPOS_DECLARED_B64)
+        C3Doc.WEBAPPS_DECLARED -> Declarations.decodeChunks(BuildConfig.WEBAPPS_DECLARED_B64)
+        C3Doc.DEPLOY_ENGINES -> Declarations.decodeChunks(BuildConfig.DEPLOY_ENGINES_B64)
     }
 }

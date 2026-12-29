@@ -275,7 +275,7 @@
         "services": "projects"
       },
       "pages": {
-        "agi/context/plugins": "agi/agi_plugins", "agi/context/agents": "agi/agi_ctx_agents", "agi/context/skills": "agi/agi_skills", "agi/context/rules": "agi/agi_rules", "agi/context/mcps": "agi/agi_mcps", "agi/context/hooks": "agi/agi_hooks", "agi/apps/agents": "agi/agi_ctx_agents", "agi/agi_agents": "agi/agi_ctx_agents", "agi_agents": "agi/agi_ctx_agents", "agi/agents": "agi/agi_agents_active", "agi/agents/active": "agi/agi_agents_active", "agi/agents/idle": "agi/agi_agents_idle", "agi/agents/history": "agi/agi_agents_history", "stores_factory": "stores/stores_deployments",
+        "agi/context/plugins": "agi/agi_plugins", "agi/context/agents": "agi/agi_ctx_agents", "agi/context/skills": "agi/agi_skills", "agi/context/rules": "agi/agi_rules", "agi/context/mcps": "agi/agi_mcps", "agi/context/hooks": "agi/agi_hooks", "agi/apps/agents": "agi/agi_ctx_agents", "agi/agi_agents": "agi/agi_ctx_agents", "agi_agents": "agi/agi_ctx_agents", "agi/agents": "agi/agi_agents_active", "agi/agents/active": "agi/agi_agents_active", "agi/agents/idle": "agi/agi_agents_idle", "agi/agents/history": "agi/agi_agents_history", "stores_factory": "stores/stores_deployments", "stores/declared": "stores/stores_deployments", "stores/deployed": "stores/stores_drift", "stores/cont-declared": "stores/stores_deployments", "stores/cont-deployed": "stores/stores_drift",
         "stores_registry": "stores/stores_releases",
         "stores_matrix": "stores/stores_deployments",
         "stores_artifact": "ops/ops_health_containers",
@@ -1585,7 +1585,7 @@
           {"id": "agents", "label": "Agents", "icon": "ic_p_c3_stack", "pages": ["stores_agents_active", "stores_agents_idle", "stores_agents_history"]},
           {"id": "workflows", "label": "Pipeline", "icon": "ic_p_c3_workflows", "pages": ["stores_commits", "stores_workflows", "stores_queues", "stores_builds"]},
           {"id": "releases", "label": "Releases", "icon": "ic_code", "pages": ["stores_releases", "stores_images", "stores_bin"]},
-          {"id": "deployments", "label": "Deploys", "icon": "ic_p_c3_reports", "pages": ["stores_deployments", "stores_drift"]}
+          {"id": "deployments", "label": "Deploys", "icon": "ic_p_c3_reports", "pages": ["stores_deployments", "stores_drift", "stores_wasm", "stores_js", "stores_deploy_actions"]}
         ],
         "pages": [
           {"id": "stores_tickets_open", "label": "Open", "icon": "ic_p_c3_reports", "datasets": ["tickets_open"], "_doc": "#2219 Tickets > Open: the fleet's ticket system, the open tickets of the Product Backlog (cloud-me-pvt-tasks), read as contents (#2327: git-proxy-api on the mesh, then its public bearer route, then GitHub with Cloud Store's GH_TOKEN_REPO) from the generated index dist/tickets-index.json and its shards: id, subject, status, scope names, repos and the last progress entry of every ticket. The state chips are the status, the second row the project, By repo regroups, the search box filters over every field."},
@@ -1603,8 +1603,11 @@
           {"id": "stores_releases", "label": "All", "icon": "ic_code", "datasets": ["releases_table", "binaries_assets"], "_doc": "#2168 one row per app release (tag, sha, date, size, ABI, channel) of the Android, desktop, infra and containers repos and every declared repo (loaded on open); a row opens the changelog and every asset (size, sha256 digest, downloads, the phones that run it)."},
           {"id": "stores_images", "label": "Images", "icon": "ic_p_c3_stack", "datasets": ["binaries_images", "ghcr_packages"], "_doc": "#2168 every GHCR container image of the fleet (tag, digest, last build, source sha, hosts running it) and every GHCR package (tags, visibility, updated); a row opens all tags with digest, size and created date."},
           {"id": "stores_bin", "label": "Bin", "icon": "ic_code", "datasets": ["binaries_by_name"], "_doc": "#2208 the binaries by name: one row per artifact (Cloud-Calc, Cloud-Mail, ...), every artifact kind (apk, wasm, aar, ...) and architecture (x86_64, arm64, universal) on its lines, from the GitHub Releases assets of the release repos (sidecars .sha256 and .source are not artifacts). The release topology graph left Releases; it stays at Topology > Infra > Release."},
-          {"id": "stores_deployments", "label": "Declared", "icon": "ic_p_c3_stack", "datasets": ["host_drift", "ship_installs", "deploy_history"], "_doc": "#2459 Declared (replaces #2210 Deploys): one row per declared container per host, plus each VM's OS (Terraform) and home-manager (Flakes), the phones' apps and every deploy event. Columns: class (run_class #2460), host, RAM limit, image size, own data, idle after, last deploy (age and Ship run), Deployed?. Views Per Category | Per Host; export Markdown, CSV, JSON, Copy all, Copy view. A value without a source reads 'not available' with the reason."},
-          {"id": "stores_drift", "label": "Deployed", "icon": "ic_p_c3_stack", "datasets": ["drift_rows"], "_doc": "#2459 Deployed (replaces #2210 Drift): the same rows read live on every VM over the mesh every 60 s: class, state and health, host, live RAM and CPU, up or idle time, Up to date (running digest or deployed home-manager revision against main) and Drift (matches, not declared, idle class running, always-on stopped, image present that should be absent)."}
+          {"id": "stores_deployments", "label": "Cont-Declared", "icon": "ic_p_c3_stack", "datasets": ["host_drift", "ship_installs", "deploy_history"], "_doc": "#2459 Declared (replaces #2210 Deploys): one row per declared container per host, plus each VM's OS (Terraform) and home-manager (Flakes), the phones' apps and every deploy event. Columns: class (run_class #2460), host, RAM limit, image size, own data, idle after, last deploy (age and Ship run), Deployed?. Views Per Category | Per Host; export Markdown, CSV, JSON, Copy all, Copy view. A value without a source reads 'not available' with the reason."},
+          {"id": "stores_drift", "label": "Cont-Deployed", "icon": "ic_p_c3_stack", "datasets": ["drift_rows"], "_doc": "#2459 Deployed (replaces #2210 Drift): the same rows read live on every VM over the mesh every 60 s: class, state and health, host, live RAM and CPU, up or idle time, Up to date (running digest or deployed home-manager revision against main) and Drift (matches, not declared, idle class running, always-on stopped, image present that should be absent)."},
+          {"id": "stores_wasm", "label": "Webapps-Wasm", "icon": "ic_p_c3_stack", "datasets": ["wasm"], "_doc": "#2464 every app's web declaration and published wasm build, Declared | Deployed, the same rows and columns as the containers."},
+          {"id": "stores_js", "label": "Webapps-JS", "icon": "ic_code", "datasets": ["js"], "_doc": "#2464 every declared HTML, JS, CSS and Svelte page, by repo, Declared | Deployed."},
+          {"id": "stores_deploy_actions", "label": "Actions", "icon": "ic_p_c3_workflows", "datasets": ["deploy_actions"], "_doc": "#2464 every deploy engine and script with its last run, and the GHA watcher of the web and VM deploys."}
         ]
       },
       {
@@ -1734,6 +1737,13 @@
             "id": "build",
             "label": "Build",
             "icon": "ic_code"
+          },
+          {
+            "id": "source",
+            "label": "Source",
+            "icon": "ic_code",
+            "app_only": true,
+            "_doc": "#2472 APK | html-wasm | html-js, who draws the whole UI (assets/c3src/source.json). app_only: a device setting with no API route or MCP tool, so it is no node of data/c3_hierarchy.json."
           },
           {
             "id": "plugins",

@@ -279,6 +279,8 @@ fun StoresBoardScreen(
     extra: @Composable (StoresBoard.Row) -> Unit = {},
     detailHost: StoresDetailHost = { onDismiss, content -> StoresSheet(onDismiss, content) },
     onQuery: (String) -> Unit = {},
+    /** #2464 drawn above the page (Pipeline > Actions: the build watcher). */
+    top: @Composable () -> Unit = {},
 ) {
     val b = ui.board
     var filter by remember(b.page) { mutableStateOf<String?>(null) }
@@ -303,6 +305,7 @@ fun StoresBoardScreen(
     Column(Modifier.fillMaxSize().testTag(StoresBoardTags.ROOT)) {
         BoardHeader(ui, filter, { filter = it }, onRefresh, { onLine("button") }, chip, { chip = it }, view, { view = it }, query, { query = it; onQuery(it) }, flag, { flag = it })
         LazyColumn(Modifier.fillMaxWidth().weight(1f).testTag(StoresBoardTags.LIST)) {
+            item { top() }
             shown.forEach { (group, rows) ->
                 if (group.isNotBlank()) item { GroupHeader(group, rows, b.states, b.foldable, group in folded) { folded = if (group in folded) folded - group else folded + group } }
                 val hidden = b.foldable && group in folded

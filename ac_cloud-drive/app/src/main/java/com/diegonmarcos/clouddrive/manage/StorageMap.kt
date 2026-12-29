@@ -1,8 +1,8 @@
 package com.diegonmarcos.clouddrive.manage
 
 import com.diegonmarcos.clouddrive.Declarations
-import kotlin.math.max
-import kotlin.math.min
+import com.diegonmarcos.superapp.uikit.MapRect
+import com.diegonmarcos.superapp.uikit.Squarify
 
 /**
  * #2062 Manage > Overview > STORAGE MAP, the pure half: a squarified treemap of the phone's internal storage. The outer
@@ -101,76 +101,23 @@ object StorageMap {
     fun percent(part: Long, whole: Long): String = String.format(java.util.Locale.ROOT, "%.1f%%", if (whole <= 0) 0.0 else part * 100.0 / whole)
 }
 
-/** One rectangle, in any unit (the view uses dp). */
-data class MapRect(val x: Double, val y: Double, val w: Double, val h: Double) {
-    val area: Double get() = w * h
-}
-
 /** One drawn rectangle: [depth] 0 = a child of the shown node, 1 = a grandchild drawn inside it. */
 data class MapCell(val node: MapNode, val rect: MapRect, val depth: Int)
 
-object Squarify {
-    /**
-     * Bruls, Huizing and van Wijk's squarified layout of [values] (positive, best sorted largest first) in [bounds]: each
-     * rectangle's area is its value's share of the bounds' area, rows are added while the worst aspect ratio improves.
-     * Returns one rectangle per value, in the same order.
-     */
-    fun layout(values: List<Double>, bounds: MapRect): List<MapRect> {
-        val total = values.sum()
-        if (values.isEmpty() || total <= 0.0 || bounds.area <= 0.0) return values.map { MapRect(bounds.x, bounds.y, 0.0, 0.0) }
-        val scale = bounds.area / total
-        val areas = values.map { it * scale }
-        val out = ArrayList<MapRect>(values.size)
-        var r = bounds
-        var i = 0
-        while (i < areas.size) {
-            val side = min(r.w, r.h)
-            var j = i + 1
-            while (j < areas.size && worst(areas.subList(i, j + 1), side) <= worst(areas.subList(i, j), side)) j++
-            val row = areas.subList(i, j)
-            val sum = row.sum()
-            if (j == areas.size) {
-                // the last row takes what is left exactly, so rounding never leaves a sliver or spills out
-                if (r.w >= r.h) { var y = r.y; row.forEachIndexed { k, a -> val h = if (k == row.size - 1) r.y + r.h - y else a / sum * r.h; out += MapRect(r.x, y, r.w, h.coerceAtLeast(0.0)); y += h } }
-                else { var x = r.x; row.forEachIndexed { k, a -> val w = if (k == row.size - 1) r.x + r.w - x else a / sum * r.w; out += MapRect(x, r.y, w.coerceAtLeast(0.0), r.h); x += w } }
-            } else if (r.w >= r.h) {
-                val colW = sum / r.h
-                var y = r.y
-                row.forEach { a -> val h = a / colW; out += MapRect(r.x, y, colW, h); y += h }
-                r = MapRect(r.x + colW, r.y, max(0.0, r.w - colW), r.h)
-            } else {
-                val rowH = sum / r.w
-                var x = r.x
-                row.forEach { a -> val w = a / rowH; out += MapRect(x, r.y, w, rowH); x += w }
-                r = MapRect(r.x, r.y + rowH, r.w, max(0.0, r.h - rowH))
-            }
-            i = j
-        }
-        return out
+/**
+ * The cells of [node] drawn in [bounds]: its children, and inside each child that has children of its own (and room
+ * for them below a [header] strip and an [inset] border) those grandchildren.
+ */
+fun Squarify.cells(node: MapNode, bounds: MapRect, header: Double, inset: Double): List<MapCell> {
+    val kids = node.drawn
+    val out = ArrayList<MapCell>()
+    layout(kids.map { it.bytes.toDouble() }, bounds).zip(kids).forEach { (r, c) ->
+        out += MapCell(c, r, 0)
+        val inner = MapRect(r.x + inset, r.y + header, r.w - 2 * inset, r.h - header - inset)
+        val grand = c.drawn
+        if (grand.isNotEmpty() && inner.w > 0 && inner.h > 0) layout(grand.map { it.bytes.toDouble() }, inner).zip(grand).forEach { (gr, g) -> out += MapCell(g, gr, 1) }
     }
-
-    /** The worst aspect ratio of [row] laid along a side of length [side]. */
-    fun worst(row: List<Double>, side: Double): Double {
-        val s = row.sum(); if (s <= 0.0 || side <= 0.0) return Double.MAX_VALUE
-        val hi = row.max(); val lo = row.min(); if (lo <= 0.0) return Double.MAX_VALUE
-        return max(side * side * hi / (s * s), s * s / (side * side * lo))
-    }
-
-    /**
-     * The cells of [node] drawn in [bounds]: its children, and inside each child that has children of its own (and room
-     * for them below a [header] strip and an [inset] border) those grandchildren.
-     */
-    fun cells(node: MapNode, bounds: MapRect, header: Double, inset: Double): List<MapCell> {
-        val kids = node.drawn
-        val out = ArrayList<MapCell>()
-        layout(kids.map { it.bytes.toDouble() }, bounds).zip(kids).forEach { (r, c) ->
-            out += MapCell(c, r, 0)
-            val inner = MapRect(r.x + inset, r.y + header, r.w - 2 * inset, r.h - header - inset)
-            val grand = c.drawn
-            if (grand.isNotEmpty() && inner.w > 0 && inner.h > 0) layout(grand.map { it.bytes.toDouble() }, inner).zip(grand).forEach { (gr, g) -> out += MapCell(g, gr, 1) }
-        }
-        return out
-    }
+    return out
 }
 
 /** What a tap did: went one level in, asks to open a Manage subpage (with Local Data's filter), or nothing. */

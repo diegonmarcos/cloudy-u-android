@@ -3,6 +3,7 @@
   "files": [
     "aa_cloud-superapp/data/constellation-fleet.json",
     "aa_cloud-superapp/data/lib-consumers.json",
+    "ac_cloud-c3/data/ci_taxonomy.json",
     "data/fleet/ml-catalog.json",
     "1_cicd/dist/data/test-coverage.json",
     "1_cicd/dist/scripts/",

@@ -63,6 +63,9 @@ fun HealthPage(pageId: String, modifier: Modifier = Modifier) {
     }
 }
 
+/** The Health tab's own label. */
+private fun healthTab(tab: String) = Sections.byId("pers")?.nav?.path(tab)?.lastOrNull()?.label ?: "Health"
+
 /** The label of a Health page: since #2403 the pages are details of the one Health tab (ui.sections[pers].details), not tabs. */
 private fun healthLabel(ctx: android.content.Context, id: String) = Sections.detail(ctx, "pers", id)?.label ?: id
 
@@ -94,8 +97,15 @@ fun HealthFullPage(tab: String, modifier: Modifier = Modifier) {
     // read again when a tile opens or closes: what was granted or logged inside it shows outside
     val summary by produceState<HealthSummary?>(null, read, opened) { value = read(ctx) }
     val metrics = remember { runCatching { Tracked.load(ctx) }.getOrDefault(emptyList()) }
+    // #2471 the top menu: Pers > Trackers > Health, then the declared chapters and their sections
+    val tree = remember(sections) {
+        val chapters = sections.groupBy { it.group }.map { (g, pages) -> PageNode("group:$g", g, pages.map { PageNode(it.id, it.label) }) }
+        PageNode("pers", Sections.byId("pers")?.label ?: "Pers", listOf(PageNode("trackers", "Trackers", listOf(PageNode(tab, healthTab(tab), chapters)))))
+    }
+    Column(modifier.fillMaxSize().background(PageBg)) {
+    HealthMenu(tree, opened ?: tab, { metric = null; opened = it; anchor = it })
     Column(
-        modifier.fillMaxSize().background(PageBg).testTag("me:health:page").onGloballyPositioned { viewport = it.positionInRoot().y }
+        Modifier.fillMaxWidth().weight(1f).testTag("me:health:page").onGloballyPositioned { viewport = it.positionInRoot().y }
             .verticalScroll(scroll).padding(bottom = 28.dp),
     ) {
         val c = content.getOrNull()
@@ -114,7 +124,7 @@ fun HealthFullPage(tab: String, modifier: Modifier = Modifier) {
         fun placed(id: String) = Modifier.onGloballyPositioned { tops[id] = (it.positionInRoot().y - viewport + scroll.value).roundToInt() }
         HealthHero(summary, metrics)
         sections.groupBy { it.group }.entries.forEachIndexed { number, (group, pages) ->
-            Chapter(number + 1, group, when (group) { "Trackers" -> "tap a tile, it opens here"; "Plan" -> "all ${pages.size} pages · tap opens in place"; else -> "your health ID" })
+            Chapter(number + 1, group, when (group) { "Trackers" -> "tap a tile, it opens here"; "Plan" -> "all ${pages.size} pages · tap opens in place"; else -> "gym benchmarks · your health ID" })
             val byId = pages.associateBy { it.id }
             val declared = HEALTH_ROWS[group].orEmpty()
             val listed = declared.flatten().map { it.first }.toSet()
@@ -130,7 +140,7 @@ fun HealthFullPage(tab: String, modifier: Modifier = Modifier) {
                     val inject = block?.optString("inject").orEmpty()
                     if (inject.isNotBlank()) HealthIdCard(inject, open, { if (open) close() else show(id) }, modifier.then(placed(id)))
                     else {
-                        val face = if (group == "Trackers") trackerFace(id, summary, user) else planFace(id, c, user, pages.size)
+                        val face = when (group) { "Trackers" -> trackerFace(id, summary, user); "Plan" -> planFace(id, c, user, pages.size); else -> gymFace(user) }
                         Tile(
                             id, d.label, face, span, open, summary, modifier.then(placed(id)), { show(id) }, close,
                             detail = { if (id == "tracked") TrackedLine(summary, metrics) { metric = "water" } },
@@ -148,6 +158,7 @@ fun HealthFullPage(tab: String, modifier: Modifier = Modifier) {
                 }
             }
         }
+    }
     }
 }
 
@@ -168,6 +179,7 @@ private fun HealthBody(pageId: String, env: HealthEnv) {
         "shop" -> ShopPage(env)
         "dossier" -> DossierPage(env)
         "workout" -> WorkoutPage(env)
+        "gym" -> GymPage(env)
         "tracked" -> TrackedPage(env)
         "activities" -> ActivitiesPage(env)
         "bodycomp" -> BodyCompPage(env)

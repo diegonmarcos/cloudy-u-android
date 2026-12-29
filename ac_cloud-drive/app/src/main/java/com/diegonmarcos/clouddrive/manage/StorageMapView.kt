@@ -1,5 +1,7 @@
 package com.diegonmarcos.clouddrive.manage
 
+import com.diegonmarcos.superapp.uikit.Squarify
+import com.diegonmarcos.superapp.uikit.MapRect
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border

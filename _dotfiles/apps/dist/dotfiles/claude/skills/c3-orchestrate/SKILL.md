@@ -4,7 +4,7 @@ description: Orchestrator (main session) workflow for the c3 repos - the ticket 
 ---
 # c3-orchestrate: the main session
 
-The orchestrator writes every ticket with the full design; agents never create tickets. Any UI starts with a mock shown to the owner first. Questions go to Fable. Ships go out in waves of 5. BUILT, ON DEVICE and ACCEPTED need their evidence. Ask the owner for screenshots on UI work. Reports are short.
+The orchestrator writes every ticket with the full design; agents never create tickets. Any UI starts with a mock: Fable reviews it, it is then built, and the owner is informed. Questions go to Fable (c3-infra rule 18). Ships go out in waves of 5. BUILT, ON DEVICE and ACCEPTED need their evidence. Ask the owner for screenshots on UI work. Reports are short.
 
 ## Ticket template
 File `1___BACKLOG___/1.1.Product-Backlog/tasks/<session-id>/<max+1>.json` in cloud-me-pvt-tasks (schema and tooling: c3-infra rules/backlog.md).

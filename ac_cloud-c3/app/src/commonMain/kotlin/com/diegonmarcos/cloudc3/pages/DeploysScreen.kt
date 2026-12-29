@@ -41,7 +41,7 @@ import androidx.compose.ui.unit.dp
 import com.diegonmarcos.superapp.uikit.KitStoreRow
 import com.diegonmarcos.superapp.uikit.LocalKitPalette
 
-/** Test tags of Stores > Declared and Deployed (#2459). */
+/** Test tags of Stores > Deploys (#2459, #2464, #2466). */
 object DeploysTags {
     const val ROOT = "deploys_page"
     const val TITLE = "deploys_title"
@@ -57,6 +57,15 @@ object DeploysTags {
     fun row(key: String) = "deploys_row_$key"
     fun head(id: String) = "deploys_head_$id"
     fun cell(key: String, col: String) = "deploys_cell_${key}_$col"
+    fun mode(id: String) = "deploys_mode_$id"
+    fun present(id: String) = "deploys_present_$id"
+    fun metric(id: String) = "deploys_metric_$id"
+    const val MAP = "deploys_map"
+    const val MAP_UP = "deploys_map_up"
+    const val MAP_TOTAL = "deploys_map_total"
+    fun crumb(i: Int) = "deploys_crumb_$i"
+    fun block(path: String) = "deploys_block_$path"
+    fun legend(path: String) = "deploys_legend_$path"
 }
 
 /** An export the platform hands on: a share sheet on the phone, a download on the web. */
@@ -66,6 +75,8 @@ data class DeploysExport(val fileName: String, val mime: String, val text: Strin
 data class DeploysUi(
     val page: DeploysModel.Page, val items: List<DeploysModel.Item>, val summary: List<Pair<String, String>>, val asOf: String, val source: String, val commit: String,
     val busy: Boolean = false, val note: String = "",
+    /** #2464 null = the containers page; else the webapps shelf the page draws. */
+    val shelf: DeployWebapps.Shelf? = null,
 )
 
 @Composable
@@ -75,7 +86,7 @@ private fun ink(t: StoresBoard.Tone): Color {
 }
 
 @Composable
-private fun DeployChip(label: String, on: Boolean, tag: String, onClick: () -> Unit) {
+fun DeployChip(label: String, on: Boolean, tag: String, onClick: () -> Unit) {
     val p = LocalKitPalette.current
     val shape = RoundedCornerShape(KitStoreRow.gap)
     Text(
@@ -130,21 +141,44 @@ fun DeploysScreen(
     val p = LocalKitPalette.current
     val clipboard = LocalClipboardManager.current
     var chip by remember(ui.page) { mutableStateOf("") }
+    // #2466 Table | Map is remembered with the view ("category|map"), per page
+    val grouping = view.substringBefore('|')
+    val isMap = ui.shelf == null && view.substringAfter('|', "table") == "map"
+    var metric by remember(ui.page) { mutableStateOf(DeployMapModel.Metric.DISK) }
+    var zoom by remember(ui.page, grouping) { mutableStateOf(listOf<String>()) }
     var host by remember(ui.page) { mutableStateOf("") }
     var query by remember(ui.page) { mutableStateOf("") }
     var open by remember(ui.page) { mutableStateOf<String?>(null) }
     var copied by remember(ui.page) { mutableStateOf("") }
     val side = rememberScrollState()
     val shown = DeploysModel.filter(ui.items, chip, host, query)
-    val lines = DeploysModel.lines(shown, view, hostNote)
-    val cols = DeploysModel.columns(ui.page)
+    val lines = DeploysModel.lines(shown, grouping, hostNote)
+    val cols = DeploysModel.columns(ui.page, DeploysModel.urlCount(ui.items))
+    val chips = if (ui.shelf == null) DeploysModel.chips(ui.page) else DeployWebapps.chips(ui.page)
+    val root = if (isMap) DeployMapModel.tree(shown, grouping, metric) else null
     val hosts = ui.items.map { it.host }.filter { it.isNotBlank() }.distinct()
     val containers = ui.items.count { it.kind == DeploysModel.Kind.CONTAINER }
     val vms = ui.items.count { it.kind == DeploysModel.Kind.FLAKES }
 
     fun export(id: String) {
-        val all = DeploysModel.ordered(DeploysModel.lines(ui.items, view, hostNote))
-        val name = "c3-${ui.page.id}"
+        val all = DeploysModel.ordered(DeploysModel.lines(ui.items, grouping, hostNote))
+        val name = "c3-${ui.page.id}" + (ui.shelf?.let { "-${it.id}" } ?: "")
+        if (root != null) {
+            // #2466 the Map exports its legend rows: of the whole set for the files and Copy all, of the block on screen for Copy view
+            val whole = listOf(DeployMapModel.tree(ui.items, grouping, metric))
+            val path = DeployMapModel.walk(root, zoom)
+            when (id) {
+                "md" -> onExport(DeploysExport("$name-map-${metric.id}.md", "text/markdown", DeployMapModel.markdown(metric, ui.page, path, ui.asOf)))
+                "csv" -> onExport(DeploysExport("$name-map-${metric.id}.csv", "text/csv", DeployMapModel.csv(metric, ui.page, path, ui.asOf)))
+                "json" -> onExport(DeploysExport("$name-map-${metric.id}.json", "application/json", DeployMapModel.json(metric, ui.page, path, ui.asOf)))
+                else -> {
+                    val of = if (id == "view") path else whole
+                    clipboard.setText(AnnotatedString(DeployMapModel.markdown(metric, ui.page, of, ui.asOf)))
+                    copied = "Copied ${DeployMapModel.legend(of.last()).size} rows"
+                }
+            }
+            return
+        }
         when (id) {
             "md" -> onExport(DeploysExport("$name.md", "text/markdown", DeploysModel.markdown(ui.page, all, ui.asOf, ui.commit)))
             "csv" -> onExport(DeploysExport("$name.csv", "text/csv", DeploysModel.csv(ui.page, all, ui.asOf, ui.commit)))
@@ -159,7 +193,7 @@ fun DeploysScreen(
 
     Column(Modifier.fillMaxSize().testTag(DeploysTags.ROOT)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = KitStoreRow.padH, vertical = KitStoreRow.tight), verticalAlignment = Alignment.CenterVertically) {
-            Text("${ui.page.title} $containers containers \u00B7 $vms VMs", color = p.textPrimary, fontSize = KitStoreRow.title, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).testTag(DeploysTags.TITLE))
+            Text(if (ui.shelf == null) "${ui.page.title} $containers containers \u00B7 $vms VMs" else "${ui.shelf.title} ${if (ui.page == DeploysModel.Page.DECLARED) "Declared" else "Deployed"} ${ui.items.size}", color = p.textPrimary, fontSize = KitStoreRow.title, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).testTag(DeploysTags.TITLE))
             DeployChip(if (ui.busy) "reading..." else if (ui.page == DeploysModel.Page.DEPLOYED) "Check now" else "Refresh", !ui.busy, DeploysTags.REFRESH, onRefresh)
         }
         Text("${ui.source} \u00B7 as of ${ui.asOf}" + (if (ui.commit.isBlank()) "" else " \u00B7 commit ${ui.commit}"), color = p.textSecondary, fontSize = KitStoreRow.caption,
@@ -167,12 +201,16 @@ fun DeploysScreen(
         if (ui.note.isNotBlank()) Text(ui.note, color = p.warn, fontSize = KitStoreRow.caption, modifier = Modifier.padding(horizontal = KitStoreRow.padH).testTag(DeploysTags.NOTE))
         Row(Modifier.fillMaxWidth().padding(horizontal = KitStoreRow.padH, vertical = KitStoreRow.tight)) {
             DeploysModel.VIEWS.forEach { (id, label) ->
-                Text(label, color = if (view == id) p.tileInk else p.textSecondary, fontSize = KitStoreRow.body, fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1f).background(if (view == id) p.accent else p.surface).clickable { onView(id) }.padding(horizontal = KitStoreRow.gap, vertical = KitStoreRow.tight).testTag(DeploysTags.view(id)))
+                Text(label, color = if (grouping == id) p.tileInk else p.textSecondary, fontSize = KitStoreRow.body, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f).background(if (grouping == id) p.accent else p.surface).clickable { onView(if (isMap) "$id|map" else id) }.padding(horizontal = KitStoreRow.gap, vertical = KitStoreRow.tight).testTag(DeploysTags.view(id)))
             }
         }
+        if (ui.shelf == null) Row(Modifier.fillMaxWidth().padding(horizontal = KitStoreRow.padH)) {
+            listOf("table" to "Table", "map" to "Map").forEach { (id, word) -> DeployChip(word, isMap == (id == "map"), DeploysTags.present(id)) { onView(if (id == "map") "$grouping|map" else grouping) } }
+            if (isMap) DeployMapModel.Metric.entries.forEach { m -> DeployChip(m.label, metric == m, DeploysTags.metric(m.id)) { metric = m } }
+        }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = KitStoreRow.padH)) {
-            DeploysModel.chips(ui.page).forEach { (id, word) ->
+            chips.forEach { (id, word) ->
                 val n = if (id.isEmpty()) ui.items.size else ui.items.count { id in it.flags }
                 DeployChip("$word $n", chip == id, DeploysTags.chip(id)) { chip = if (chip == id) "" else id }
             }
@@ -198,8 +236,17 @@ fun DeploysScreen(
                 }
             }
         }
+        if (root != null) {
+            LazyColumn(Modifier.fillMaxWidth().weight(1f).testTag(DeploysTags.LIST)) {
+                item { DeployTreemap(root, metric, ui.page, zoom, { zoom = it }, { open = it }) }
+                val path = DeployMapModel.walk(root, zoom)
+                items(DeployMapModel.legend(path.last())) { l ->
+                    DeployTreemapLegend(l, root, DeployMapModel.valueText(metric, ui.page, l.value)) { if (l.node.kids.isNotEmpty()) zoom = path.drop(1).map { it.name } + l.path else open = l.node.key }
+                }
+            }
+        } else {
         Row(Modifier.fillMaxWidth().padding(horizontal = KitStoreRow.padH, vertical = KitStoreRow.tight)) {
-            Text("Container", color = p.textSecondary, fontSize = KitStoreRow.caption, modifier = Modifier.padding(start = 7.dp + KitStoreRow.tight).width(NAME_WIDTH))
+            Text(if (ui.shelf == null) "Container" else "Name", color = p.textSecondary, fontSize = KitStoreRow.caption, modifier = Modifier.padding(start = 7.dp + KitStoreRow.tight).width(NAME_WIDTH))
             Row(Modifier.weight(1f).horizontalScroll(side)) {
                 cols.forEach { c -> Text(c.label, color = p.textSecondary, fontSize = KitStoreRow.caption, maxLines = 1, modifier = Modifier.width(c.width.dp).padding(end = KitStoreRow.tight)) }
             }
@@ -215,6 +262,7 @@ fun DeploysScreen(
                 }
             }
             if (lines.isEmpty()) item { Text(if (ui.items.isEmpty()) "Nothing to list yet." else "No row matches.", color = p.textSecondary, fontSize = KitStoreRow.body, modifier = Modifier.padding(KitStoreRow.padH)) }
+        }
         }
     }
     val item = open?.let { k -> ui.items.firstOrNull { it.key == k } }
