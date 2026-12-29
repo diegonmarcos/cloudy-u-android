@@ -19,13 +19,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.diegonmarcos.cloudshopping.R
 import com.diegonmarcos.cloudshopping.Row
 import com.diegonmarcos.cloudshopping.Shop
 import com.diegonmarcos.cloudshopping.ShopData
+import com.diegonmarcos.fleet.platform.fleetFormat
+import com.diegonmarcos.fleet.platform.fleetString
 import com.diegonmarcos.superapp.bottomnav.NavPage
 import com.diegonmarcos.superapp.bottomnav.NavSection
 import com.diegonmarcos.superapp.navbartop2.NavBarTopSecondRow
@@ -56,7 +56,7 @@ fun ShopPage(data: ShopData, groupOf: Map<String, String>, shop: NavSection, pag
     Column(Modifier.fillMaxSize().testTag(Tags.PAGE)) {
         if (pageId == null) {
             Box(Modifier.padding(horizontal = KitStoreRow.padH, vertical = KitStoreRow.tight)) {
-                KitSearchBar(query, { query = it }, onSubmit = {}, modifier = Modifier.testTag(Tags.SEARCH), placeholder = stringResource(R.string.search_hint))
+                KitSearchBar(query, { query = it }, onSubmit = {}, modifier = Modifier.testTag(Tags.SEARCH), placeholder = fleetString("search_hint"))
             }
         }
         NavBarTopSecondRow(
@@ -67,7 +67,7 @@ fun ShopPage(data: ShopData, groupOf: Map<String, String>, shop: NavSection, pag
             underTopChrome = false,
         )
         if (rows.isEmpty()) {
-            KitStoreCaption(stringResource(R.string.empty), Modifier.fillMaxWidth().padding(KitStoreRow.padH).testTag(Tags.EMPTY), color = LocalKitPalette.current.textSecondary, align = TextAlign.Center)
+            KitStoreCaption(fleetString("empty"), Modifier.fillMaxWidth().padding(KitStoreRow.padH).testTag(Tags.EMPTY), color = LocalKitPalette.current.textSecondary, align = TextAlign.Center)
         } else {
             LazyColumn(Modifier.fillMaxSize().testTag(Tags.ROWS)) {
                 items(rows, key = { it.item.id }) { r -> ShopRow(r, data.currency, showPage = pageId == null || page?.kind == Shop.KIND_FEED, label = labels[r.pageId].orEmpty()) }
@@ -89,7 +89,7 @@ private fun ShopRow(r: Row, currency: String, showPage: Boolean, label: String) 
         }
         Column(horizontalAlignment = Alignment.End) {
             KitStoreCaption(Shop.price(item, currency), color = p.textPrimary, mono = true)
-            if (item.isDeal) KitStoreCaption(stringResource(R.string.saving, item.discount), color = KitStoreRow.UP, mono = true)
+            if (item.isDeal) KitStoreCaption(fleetString("saving").fleetFormat(item.discount), color = KitStoreRow.UP, mono = true)
         }
     }
     Box(Modifier.fillMaxWidth().height(1.dp).background(KitStoreRow.RULE))

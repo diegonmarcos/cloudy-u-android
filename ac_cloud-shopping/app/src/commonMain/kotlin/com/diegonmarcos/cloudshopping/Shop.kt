@@ -1,9 +1,14 @@
 package com.diegonmarcos.cloudshopping
 
 import com.diegonmarcos.fleet.platform.FleetFmt
-import org.json.JSONArray
-import org.json.JSONObject
 import kotlin.math.roundToInt
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
 
 /** One filter tab of a page (assets/shop/shop.json): which items it keeps. A tab naming no filter keeps everything. */
 data class Tab(
@@ -36,32 +41,38 @@ object Shop {
     const val KIND_LIST = "list"
 
     fun parse(json: String): ShopData {
-        val root = JSONObject(json)
-        val chrome = root.optJSONObject("chrome") ?: JSONObject()
+        val root = Json.parseToJsonElement(json).jsonObject
+        val chrome = root.obj("chrome") ?: JsonObject(emptyMap())
         val pages = LinkedHashMap<String, PageData>()
-        val ps = root.optJSONObject("pages") ?: JSONObject()
-        for (id in ps.keys()) {
-            val p = ps.getJSONObject(id)
-            pages[id] = PageData(p.optString("kind", KIND_LIST), tabs(p.optJSONArray("tabs")), items(p.optJSONArray("items")))
+        for ((id, e) in root.obj("pages").orEmpty()) {
+            val p = e.jsonObject
+            pages[id] = PageData(p.str("kind") ?: KIND_LIST, tabs(p["tabs"]), items(p["items"]))
         }
         return ShopData(
-            chrome.optBoolean("bottom_labels", true), chrome.optString("currency"),
-            tabs(root.optJSONObject("search")?.optJSONArray("tabs")), pages,
+            chrome.bool("bottom_labels", true), chrome.str("currency").orEmpty(),
+            tabs(root.obj("search")?.get("tabs")), pages,
         )
     }
 
-    private fun objects(a: JSONArray?): List<JSONObject> = (0 until (a?.length() ?: 0)).mapNotNull { a?.optJSONObject(it) }
+    private fun JsonObject.obj(key: String): JsonObject? = this[key] as? JsonObject
+    private fun JsonObject.str(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull
+    private fun JsonObject.bool(key: String, default: Boolean): Boolean = str(key)?.lowercase()?.toBooleanStrictOrNull() ?: default
+    private fun JsonObject.id(): String = requireNotNull(str("id")) { "shop.json: no id in $this" }
+    private fun JsonObject.number(key: String): Double = requireNotNull(str(key)?.toDoubleOrNull()) { "shop.json: $key is not a number in $this" }
+    private fun objects(a: JsonElement?): List<JsonObject> = (a as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
 
-    private fun tabs(a: JSONArray?): List<Tab> = objects(a).map { o ->
-        Tab(o.getString("id"), o.optString("label"), o.optString("icon"), o.optString("tag"), o.optString("group"), o.optBoolean("deal"), o.optInt("min_discount"))
+    private fun tabs(a: JsonElement?): List<Tab> = objects(a).map { o ->
+        Tab(
+            o.id(), o.str("label").orEmpty(), o.str("icon").orEmpty(), o.str("tag").orEmpty(), o.str("group").orEmpty(),
+            o.bool("deal", false), o.str("min_discount")?.toDoubleOrNull()?.toInt() ?: 0,
+        )
     }
 
-    private fun items(a: JSONArray?): List<Item> = objects(a).map { o ->
-        val tags = o.optJSONArray("tags")
+    private fun items(a: JsonElement?): List<Item> = objects(a).map { o ->
         Item(
-            o.getString("id"), o.optString("title"), o.optString("subtitle"), o.getDouble("price"), o.optString("unit"),
-            if (o.has("old_price")) o.getDouble("old_price") else null,
-            (0 until (tags?.length() ?: 0)).map { tags!!.getString(it) },
+            o.id(), o.str("title").orEmpty(), o.str("subtitle").orEmpty(), o.number("price"), o.str("unit").orEmpty(),
+            if ("old_price" in o) o.number("old_price") else null,
+            (o["tags"] as? JsonArray).orEmpty().map { (it as JsonPrimitive).content },
         )
     }
 

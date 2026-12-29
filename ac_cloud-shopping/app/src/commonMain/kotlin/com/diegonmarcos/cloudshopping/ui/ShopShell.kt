@@ -1,6 +1,5 @@
 package com.diegonmarcos.cloudshopping.ui
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
@@ -15,17 +14,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import com.diegonmarcos.cloudshopping.Decl
-import com.diegonmarcos.cloudshopping.R
+import com.diegonmarcos.cloudshopping.ShopBackHandler
 import com.diegonmarcos.cloudshopping.ShopStore
 import com.diegonmarcos.cloudshopping.platformOpenFleetConfigs
 import com.diegonmarcos.superapp.bottomnav.islandEntries
 import com.diegonmarcos.superapp.bottomnav.rememberAccountLauncher
 import com.diegonmarcos.fleet.platform.LocalAppPlatform
+import com.diegonmarcos.fleet.platform.fleetContext
 import com.diegonmarcos.fleet.platform.fleetPage
+import com.diegonmarcos.fleet.platform.fleetString
 import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsScreen
 import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsPage
 import com.diegonmarcos.superapp.navbarbottom.NavBarBottomHost
@@ -54,7 +53,7 @@ object Tags {
  */
 @Composable
 fun ShopShell(start: String? = null) {
-    val ctx = LocalContext.current
+    val ctx = fleetContext()
     val docs = LocalAppPlatform.current.docs
     val data = remember { ShopStore.load(docs) }
     val nav = Decl.nav
@@ -68,14 +67,14 @@ fun ShopShell(start: String? = null) {
     val searching = section == Decl.SECTION_SEARCH
     val pageId = page?.takeIf { p -> shop.allPages().any { it.id == p } } ?: shop.pages.first().id
     val entries = nav.islandEntries().map { if (data.bottomLabels) it else it.copy(label = "") }
-    BackHandler(enabled = searching) { section = Decl.SECTION_SHOP }
+    ShopBackHandler(enabled = searching) { section = Decl.SECTION_SHOP }
     // #2216 the fleet's Configs: the APK opens its Configs activity (platformOpenFleetConfigs); a page has no activity and draws the same screen here
     var inlineConfigs by remember { mutableStateOf(false) }
     if (inlineConfigs) FleetConfigsScreen(FleetConfigsPage.General, dark = true, onDismiss = { inlineConfigs = false }, onAppConfigs = {})
 
     Box(Modifier.fillMaxSize().themeBackground(dark = true).windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout))) {
         NavBarTopFirstRowScaffold(
-            title = (if (searching) nav.section(Decl.SECTION_SEARCH)?.label else shop.pages.firstOrNull { it.id == pageId }?.label) ?: stringResource(R.string.app_name),
+            title = (if (searching) nav.section(Decl.SECTION_SEARCH)?.label else shop.pages.firstOrNull { it.id == pageId }?.label) ?: fleetString("app_name"),
             hierarchy = titleHierarchy(shop, if (searching) null else pageId),
             // #1483 every declared section (bar and off-bar) is a peer in the title dropdown: a user reaches every page from it
             sections = nav.sections,

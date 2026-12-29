@@ -10,8 +10,9 @@
   },
   "_doc": "THE SAME SUBJECT THE OBSERVABILITY CARD SHOWS, ONE LEVEL DEEPER. aa_cloud-superapp's C3 ▸ Observability page grew an `Analytics` card (kind=feed, source=github_run_stats) that shows one aggregate line per repo. This app is that card's detail view: the same numbers, plus the per-WORKFLOW breakdown the card has no room for. Card and app read the SAME endpoint with the SAME anonymous client, so the two cannot disagree about a number — if they ever do, one of them is stale, not wrong.",
   "_doc_why_not_pub_analytics": "WHY THIS DOES NOT READ /pub/analytics/*, WHICH IS THE OBVIOUS PLACE TO LOOK. That path is the fleet's only unauthenticated analytics surface (the Caddy edge allowlists /pub/health, /pub/ready and /pub/analytics/* without a Bearer — see aa_cloud-superapp/build.json::_doc_log_ingest), and it was the first candidate for this app. It cannot serve it. c3-public-api's routes/analytics.ts mounts @fastify/http-proxy per backend with `rewritePrefix: \"\"` onto an upstream that ALREADY INCLUDES a fixed ingest path: matomo -> /matomo.php, umami -> /api/send (POST only), openobserve -> /api/default/default/_json. Every mount is pinned to ONE write endpoint. There is no query route behind any of them, so /pub/analytics/* accepts telemetry and answers no questions. Measured 2026-09-11, all three additionally answer 500 ECONNREFUSED from the public edge (umami 10.0.0.4:3006, matomo 10.0.0.6:8080, openobserve 10.0.0.6:5080) — the backends are down, so the path serves nothing in EITHER direction today. c3-infra-api is not an alternative either: its build.json declares /c3-infra-api/public/events/* public, but events.ts mounts the route at /events, so the declared public path matches nothing and the live endpoint 302s to Authelia (measured the same day). Writing a client for any of these would have been a screen of zeroes with an architecture diagram behind it.",
+  "app_config": {"ANALYTICS_JSON": "analytics"},
   "analytics": {
-    "_doc": "WHAT THE APP READS, AS DATA. app/build.gradle base64s this whole object into BuildConfig.ANALYTICS_JSON_B64 and MainActivity parses it — nothing here is a Kotlin constant, the same rule ac_c3-morpheus follows for its surfaces and libs/ops follows for DAGU_DEFAULT_SERVER. Adding a repo is an edit to this file; there is no second list.",
+    "_doc": "WHAT THE APP READS, AS DATA. fleet.kmp.app writes this whole object into AppConfig.ANALYTICS_JSON (build.json::app_config) and WatchtowerScreen parses it — nothing here is a Kotlin constant, the same rule ac_c3-morpheus follows for its surfaces and libs/ops follows for DAGU_DEFAULT_SERVER. Adding a repo is an edit to this file; there is no second list.",
     "source": "github_actions",
     "_doc_source": "api.github.com/repos/<owner>/<repo>/actions/runs, ANONYMOUS. Chosen because it is the one analytics-grade source this app can reach with no credential that actually answers: aa_cloud-superapp has read it in production for months (cloud/GitHubFeed.kt), so the reachability is proven rather than hoped for, and an APK that embeds no token is an APK whose publication leaks nothing.",
     "window_runs": 30,
@@ -186,6 +187,7 @@
   },
   "tests": {
     "_doc": "The test engine defaults .tests.shell.dir to \"test\" and only runs files matching test-*.sh; a directory that is not declared AND a file without the prefix are both reported as a COVERAGE-GAP with exit 0, which is a green run that checked nothing. Declared explicitly so neither can happen silently.",
+    "unit": {"_doc": "#2463 app/src/test: the pre-port field parity of the delivery screen.", "task": ":app:testDebugUnitTest", "enabled": true},
     "shell": {
       "dir": "test"
     }

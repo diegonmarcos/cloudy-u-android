@@ -1,7 +1,5 @@
 package com.diegonmarcos.watchtower
 
-import android.content.Context
-import android.util.Base64
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -20,15 +18,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.diegonmarcos.fleet.platform.AppPlatform
 import com.diegonmarcos.fleet.platform.FleetClock
 import com.diegonmarcos.fleet.platform.FleetRequest
+import com.diegonmarcos.fleet.platform.FleetResources
 import com.diegonmarcos.fleet.platform.LocalAppPlatform
+import com.diegonmarcos.fleet.platform.fleetFormat
 import com.diegonmarcos.fleet.platform.fleetPage
-import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsMenu
+import com.diegonmarcos.fleet.platform.fleetResources
+import com.diegonmarcos.fleet.platform.fleetString
 import com.diegonmarcos.superapp.uikit.LocalKitPalette
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
@@ -36,10 +35,17 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.longOrNull
 
-/** One rendered block of the screen, built by [MainActivity.load] and painted by [WtItemView]. */
+/** One rendered block of the screen, built by [load] and painted by [WtItemView]. */
 internal sealed interface WtItem {
     data class Caption(val text: String) : WtItem
     data class Header(val text: String) : WtItem
@@ -74,7 +80,7 @@ private fun WtItemView(item: WtItem, onRefresh: () -> Unit) {
             Text(item.right, color = p.textSecondary, style = t.bodySmall)
         }
         WtItem.Refresh -> Text(
-            stringResource(R.string.refresh), color = p.accent, style = t.labelLarge,
+            fleetString("refresh"), color = p.accent, style = t.labelLarge,
             modifier = Modifier.clickable(onClick = onRefresh).padding(10.dp, 18.dp, 10.dp, 10.dp),
         )
     }
@@ -110,13 +116,13 @@ private fun WtItemView(item: WtItem, onRefresh: () -> Unit) {
 @Composable
 internal fun WatchtowerScreen() {
     val platform = LocalAppPlatform.current
-    val ctx = LocalContext.current
+    val res = fleetResources()
     val cfg = remember { parseConfig() }
     var items by remember { mutableStateOf<List<WtItem>>(emptyList()) }
     var pass by remember { mutableIntStateOf(0) }
     LaunchedEffect(pass) {
-        items = listOf(WtItem.Caption(ctx.getString(R.string.loading)))
-        items = load(platform, ctx, cfg)
+        items = listOf(WtItem.Caption(res.text("loading")))
+        items = load(platform, res, cfg)
     }
     val p = LocalKitPalette.current
     Column(
@@ -125,33 +131,33 @@ internal fun WatchtowerScreen() {
             .padding(start = 16.dp, top = 20.dp, end = 16.dp, bottom = 28.dp),
     ) {
         androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            Text(stringResource(R.string.app_name), color = p.textPrimary,
+            Text(fleetString("app_name"), color = p.textPrimary,
                 style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
             // #1352 Configs ▸ General / ▸ About (libs:ui-nav-bars)
-            FleetConfigsMenu(tint = p.accent)
+            ConfigsMenu(tint = p.accent)
         }
-        Text(stringResource(R.string.screen_subtitle, cfg.windowRuns),
+        Text(fleetString("screen_subtitle").fleetFormat(cfg.windowRuns),
             color = p.textSecondary, style = MaterialTheme.typography.bodySmall)
         items.forEach { WtItemView(it, onRefresh = { pass++ }) }
     }
 }
 
 // ── the declaration, as data ───────────────────────────────────────
-// Everything below comes out of build.json via BuildConfig. Nothing about
+// Everything below comes out of build.json via AppConfig (build.json::app_config). Nothing about
 // which repos are counted, how wide the window is, or how long an answer is
 // cached is a constant in this file — the same rule ac_c3-morpheus follows
 // for its surfaces. Adding a repo is an edit to build.json.
 
-private data class RepoRef(val owner: String, val repo: String, val label: String)
+internal data class RepoRef(val owner: String, val repo: String, val label: String)
 
-private data class Config(
+internal data class Config(
     val repos: List<RepoRef>,
     val windowRuns: Int,
     val cacheMinutes: Int,
 )
 
 /** One finished-or-running workflow run, reduced to what gets counted. */
-private data class Run(
+internal data class Run(
     val workflow: String,
     val conclusion: String,
     val status: String,
@@ -162,12 +168,12 @@ private data class Run(
 
 /** Why a fetch looks the way it does. OK means GitHub answered, so an
  *  empty list genuinely means "nothing ran in this window". */
-private enum class Status { OK, RATE_LIMITED, UNREACHABLE }
+internal enum class Status { OK, RATE_LIMITED, UNREACHABLE }
 
 /** Runs plus the reason they are what they are. [stale] is true when these
  *  came from cache because the live call failed, so cached counts are never
  *  passed off as current. */
-private data class Fetched(
+internal data class Fetched(
     val runs: List<Run>,
     val status: Status,
     val stale: Boolean,
@@ -183,7 +189,7 @@ private data class Fetched(
  * somebody opens this app. Queued and running are neither green nor failed:
  * they are not yet anything.
  */
-private data class Stats(
+internal data class Stats(
     val total: Int,
     val finished: Int,
     val green: Int,
@@ -197,28 +203,36 @@ private data class Stats(
     val greenPct: Int get() = if (finished == 0) 0 else (green * 100) / finished
 }
 
-private fun parseConfig(): Config {
-    val json = Base64.decode(BuildConfig.ANALYTICS_JSON_B64, Base64.NO_WRAP).decodeToString()
-    val o = JSONObject(json)
-    val arr = o.optJSONArray("repos") ?: JSONArray()
-    val repos = (0 until arr.length()).map { i ->
-        val r = arr.getJSONObject(i)
+internal fun parseConfig(json: String = AppConfig.ANALYTICS_JSON): Config {
+    val o = Json.parseToJsonElement(json).jsonObject
+    val repos = (o["repos"] as? JsonArray).orEmpty().map { e ->
+        val r = e.jsonObject
+        val repo = requireNotNull(r.str("repo")) { "analytics.repos[].repo" }
         RepoRef(
-            owner = r.getString("owner"),
-            repo  = r.getString("repo"),
-            label = r.optString("label", r.getString("repo")),
+            owner = requireNotNull(r.str("owner")) { "analytics.repos[].owner" },
+            repo  = repo,
+            label = r.str("label") ?: repo,
         )
     }
     return Config(
         repos        = repos,
-        windowRuns   = o.optInt("window_runs", 30),
-        cacheMinutes = o.optInt("cache_minutes", 15),
+        windowRuns   = (o["window_runs"] as? JsonPrimitive)?.intOrNull ?: 30,
+        cacheMinutes = (o["cache_minutes"] as? JsonPrimitive)?.intOrNull ?: 15,
     )
+}
+
+/** The string at [key]; null when it is absent or JSON null (GitHub's `conclusion` of a run still in progress). */
+private fun JsonObject.str(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull
+
+/** The res/values string [name], its placeholders filled. */
+internal fun FleetResources.text(name: String, vararg args: Any?): String {
+    val s = requireNotNull(string(name)) { "res: no string $name" }
+    return if (args.isEmpty()) s else s.fleetFormat(*args)
 }
 
 // ── render ─────────────────────────────────────────────────────────
 
-private suspend fun load(platform: AppPlatform, ctx: Context, cfg: Config): List<WtItem> = coroutineScope {
+private suspend fun load(platform: AppPlatform, res: FleetResources, cfg: Config): List<WtItem> = coroutineScope {
     val now = FleetClock.nowMs()
     // Stagger the fan-out. Five repos hitting the anonymous API at once
     // spends five of the hour's sixty requests in one burst; the same
@@ -229,7 +243,10 @@ private suspend fun load(platform: AppPlatform, ctx: Context, cfg: Config): List
             ref to fetchRuns(platform, cfg, ref)
         }
     }.awaitAll()
+    render(res, results, now)
+}
 
+internal fun render(res: FleetResources, results: List<Pair<RepoRef, Fetched>>, now: Long): List<WtItem> {
     val out = mutableListOf<WtItem>()
     val everything = results.flatMap { it.second.runs }
     if (everything.isEmpty()) {
@@ -238,29 +255,29 @@ private suspend fun load(platform: AppPlatform, ctx: Context, cfg: Config): List
         // a healthy empty fleet when the other four were rate limited.
         val worst = results.map { it.second.status }
             .firstOrNull { it != Status.OK } ?: Status.OK
-        out += WtItem.Caption(errorText(ctx, worst))
+        out += WtItem.Caption(errorText(res, worst))
         out += WtItem.Refresh
-        return@coroutineScope out
+        return out
     }
     if (results.any { it.second.stale }) {
-        out += WtItem.Caption(ctx.getString(R.string.stale_notice))
+        out += WtItem.Caption(res.text("stale_notice"))
     }
 
-    out += WtItem.Header(ctx.getString(R.string.fleet_header))
-    out += statRow(ctx, null, stats(everything), now)
+    out += WtItem.Header(res.text("fleet_header"))
+    out += statRow(res, null, stats(everything), now)
 
     for ((ref, fetched) in results) {
         val label = "${ref.label}  ·  ${ref.owner}/${ref.repo}"
         if (fetched.runs.isEmpty()) {
-            out += WtItem.StatLine(label, errorText(ctx, fetched.status))
+            out += WtItem.StatLine(label, errorText(res, fetched.status))
             continue
         }
-        out += statRow(ctx, label, stats(fetched.runs), now)
+        out += statRow(res, label, stats(fetched.runs), now)
     }
 
-    out += workflowItems(ctx, everything)
+    out += workflowItems(res, everything)
     out += WtItem.Refresh
-    out
+    return out
 }
 
 /**
@@ -273,14 +290,14 @@ private suspend fun load(platform: AppPlatform, ctx: Context, cfg: Config): List
  * first: a workflow with no verdict is not the worst workflow, it is an
  * unknown one, and putting it at the top would bury the real answer.
  */
-private fun workflowItems(ctx: Context, runs: List<Run>): List<WtItem> {
+internal fun workflowItems(res: FleetResources, runs: List<Run>): List<WtItem> {
     val byWorkflow = runs
         .filter { it.workflow.isNotBlank() }
         .groupBy { it.workflow }
         .mapValues { (_, rs) -> stats(rs) }
     if (byWorkflow.isEmpty()) return emptyList()
 
-    return listOf<WtItem>(WtItem.Header(ctx.getString(R.string.workflows_header))) + byWorkflow.entries
+    return listOf<WtItem>(WtItem.Header(res.text("workflows_header"))) + byWorkflow.entries
         .sortedWith(
             compareBy<Map.Entry<String, Stats>> { it.value.finished == 0 }
                 .thenBy { it.value.greenPct }
@@ -288,15 +305,15 @@ private fun workflowItems(ctx: Context, runs: List<Run>): List<WtItem> {
         )
         .map { (name, s) ->
             val right = if (s.finished == 0) {
-                ctx.getString(R.string.stat_no_green)
+                res.text("stat_no_green")
             } else {
-                ctx.getString(R.string.workflow_row, s.green, s.finished)
+                res.text("workflow_row", s.green, s.finished)
             }
             WtItem.StatLine(name, right, bad = s.finished > 0 && s.green < s.finished)
         }
 }
 
-private fun stats(runs: List<Run>): Stats {
+internal fun stats(runs: List<Run>): Stats {
     val finished = runs.filter { it.conclusion.isNotBlank() && !it.superseded }
     val green = finished.filter { it.conclusion == "success" }
     return Stats(
@@ -312,29 +329,29 @@ private fun stats(runs: List<Run>): Stats {
     )
 }
 
-private fun statRow(ctx: Context, label: String?, s: Stats, now: Long): WtItem {
+private fun statRow(res: FleetResources, label: String?, s: Stats, now: Long): WtItem {
     val green = if (s.finished == 0) {
-        ctx.getString(R.string.stat_no_green)
+        res.text("stat_no_green")
     } else {
-        ctx.getString(R.string.stat_success_rate, s.greenPct)
+        res.text("stat_success_rate", s.greenPct)
     }
     val last = if (s.lastGreenMs > 0L) {
-        ctx.getString(R.string.stat_last_green, ago(now - s.lastGreenMs))
+        res.text("stat_last_green", ago(now - s.lastGreenMs))
     } else {
-        ctx.getString(R.string.stat_no_green)
+        res.text("stat_no_green")
     }
     return WtItem.StatRow(
         label,
-        ctx.getString(R.string.stat_runs, s.total) + "  ·  " + green +
-            "  ·  " + ctx.getString(R.string.stat_failures, s.failed) + "  ·  " + last +
-            (if (s.superseded > 0) "  ·  " + ctx.getString(R.string.stat_superseded, s.superseded) else ""),
+        res.text("stat_runs", s.total) + "  ·  " + green +
+            "  ·  " + res.text("stat_failures", s.failed) + "  ·  " + last +
+            (if (s.superseded > 0) "  ·  " + res.text("stat_superseded", s.superseded) else ""),
     )
 }
 
-private fun errorText(ctx: Context, s: Status): String = when (s) {
-    Status.RATE_LIMITED -> ctx.getString(R.string.err_rate_limited)
-    Status.UNREACHABLE  -> ctx.getString(R.string.err_unreachable)
-    Status.OK           -> ctx.getString(R.string.err_empty)
+private fun errorText(res: FleetResources, s: Status): String = when (s) {
+    Status.RATE_LIMITED -> res.text("err_rate_limited")
+    Status.UNREACHABLE  -> res.text("err_unreachable")
+    Status.OK           -> res.text("err_empty")
 }
 
 // ── the client ─────────────────────────────────────────────────────
@@ -372,20 +389,20 @@ private suspend fun fetchRuns(platform: AppPlatform, cfg: Config, ref: RepoRef):
     return Fetched(parseRuns(fresh.first!!), Status.OK, stale = false)
 }
 
-private fun parseRuns(body: String): List<Run> = runCatching {
-    val arr = JSONObject(body).optJSONArray("workflow_runs") ?: return emptyList()
-    val all = (0 until arr.length()).map { arr.getJSONObject(it) }
+internal fun parseRuns(body: String): List<Run> = runCatching {
+    val arr = Json.parseToJsonElement(body).jsonObject["workflow_runs"]?.jsonArray ?: return emptyList()
+    val all = arr.map { it.jsonObject }
     // #2307 the head of main is the commit of the newest push run (run ids only grow).
-    val head = all.filter { it.optString("event") == "push" && it.optString("head_branch", "") in setOf("", "main") }
-        .maxByOrNull { it.optLong("id") }?.optString("head_sha").orEmpty()
+    val head = all.filter { it.str("event") == "push" && (it.str("head_branch") ?: "") in setOf("", "main") }
+        .maxByOrNull { (it["id"] as? JsonPrimitive)?.longOrNull ?: 0L }?.str("head_sha").orEmpty()
     all.map { o ->
         Run(
-            superseded = head.isNotBlank() && o.optString("event") == "push" && o.optString("head_sha") != head &&
-                o.optString("conclusion") in setOf("failure", "timed_out", "startup_failure"),
-            workflow   = o.optString("name", ""),
-            conclusion = o.optString("conclusion", ""),
-            status     = o.optString("status", ""),
-            tsMillis   = parseIso8601(o.optString("created_at", "")),
+            superseded = head.isNotBlank() && o.str("event") == "push" && o.str("head_sha") != head &&
+                o.str("conclusion") in setOf("failure", "timed_out", "startup_failure"),
+            workflow   = o.str("name") ?: "",
+            conclusion = o.str("conclusion") ?: "",
+            status     = o.str("status") ?: "",
+            tsMillis   = parseIso8601(o.str("created_at") ?: ""),
         )
     }
 }.getOrDefault(emptyList())
