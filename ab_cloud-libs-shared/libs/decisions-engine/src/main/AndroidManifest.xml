@@ -45,6 +45,20 @@
             </intent-filter>
         </activity>
 
+        <!-- #2476 the consent screen: every app's first-use prompt and the setting to take it back ({package}.CONSENT).
+             Cloud-signed apps may open it; only the user's tap on it grants. -->
+        <activity
+            android:name="com.diegonmarcos.superapp.decisions.engine.ConsentActivity"
+            android:exported="true"
+            android:label="AI consent"
+            android:permission="com.diegonmarcos.cloud.permission.CONSTELLATION_DATA"
+            android:theme="@android:style/Theme.Material.NoActionBar">
+            <intent-filter>
+                <action android:name="${applicationId}.CONSENT" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
         <!-- Registers /api/decisions on the fleet's debug server (names and ✓/✗ only) before anything
              else runs in this process; not a real provider, not exported. -->
         <provider

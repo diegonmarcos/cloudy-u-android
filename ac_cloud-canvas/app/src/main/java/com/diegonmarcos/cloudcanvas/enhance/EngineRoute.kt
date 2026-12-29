@@ -1,6 +1,7 @@
 package com.diegonmarcos.cloudcanvas.enhance
 
 import android.content.Context
+import android.content.Intent
 import com.diegonmarcos.superapp.decisions.link.DecisionsLink
 import com.diegonmarcos.superapp.decisions.link.ImageReply
 import org.json.JSONObject
@@ -21,7 +22,16 @@ object EngineRoute {
         fun image(model: String, prompt: String, picture: ByteArray): ImageReply
     }
 
-    fun link(ctx: Context): Engine = Engine { model, prompt, picture -> DecisionsLink.image(ctx, "canvas_enhance", model, prompt, picture) }
+    fun link(ctx: Context): Engine = Engine { model, prompt, picture ->
+        // #2476 the first run without the user's grant is refused with nothing sent: ask on the engine's consent screen
+        DecisionsLink.image(ctx, "canvas_enhance", model, prompt, picture).also { if (it.reason == "no_consent") openConsent(ctx) }
+    }
+
+    /** #2476 the engine's AI consent screen with this app's image use first: the first-use prompt and the way to take it back. */
+    fun openConsent(ctx: Context): Boolean = runCatching {
+        val engine = com.diegonmarcos.superapp.decisions.link.BuildConfig.DECISIONS_ENGINE_PACKAGE
+        ctx.startActivity(Intent("$engine.CONSENT").setPackage(engine).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("use", USE).putExtra("app", ctx.packageName))
+    }.isSuccess
 
     /** One run. Blocking: call off the main thread. */
     fun run(engine: Engine, model: String, prompt: String, picture: ByteArray): EnhanceRequest.Result =
@@ -46,7 +56,7 @@ object EngineRoute {
         "no_image_policy", "unknown_use", "misconfigured" -> EnhanceRequest.Kind.SERVER to
             "The fleet's AI engine does not serve image runs yet ($reason). Update it from Store ▸ Cloud Constellation ▸ Libs."
         "app_not_allowed", "disabled" -> EnhanceRequest.Kind.AUTH to "The fleet's AI engine does not allow image runs for Cloud Canvas ($reason)."
-        "no_consent" -> EnhanceRequest.Kind.AUTH to "Image runs for Cloud Canvas are switched off. Turn them on in the SuperApp's AI consent settings."
+        "no_consent" -> EnhanceRequest.Kind.AUTH to "Image runs send your picture to the AI provider and wait for your consent. Allow them on the AI consent screen, then run again."
         "over_budget" -> EnhanceRequest.Kind.LIMIT to "Today's fleet image budget is spent. It resets at midnight UTC."
         "app_quota" -> EnhanceRequest.Kind.LIMIT to "Cloud Canvas has used today's image runs. They reset at midnight UTC."
         "rate_limited" -> EnhanceRequest.Kind.LIMIT to "Too many image runs this hour. Try again later."

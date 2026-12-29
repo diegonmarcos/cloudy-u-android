@@ -52,7 +52,7 @@ class AiSettings(private val ctx: Context) {
             }
             if (!s.optBoolean("token")) return Resolved(null, Source.NONE, "no openrouter key in the fleet Account")
             if (!use.optBoolean("enabled") || !use.optBoolean("allowed_for_app")) return Resolved(null, Source.NONE, "the fleet's AI engine does not allow image runs for this app")
-            if (!use.optBoolean("consent")) return Resolved(null, Source.NONE, "image runs are switched off in the SuperApp's AI consent settings")
+            if (!use.optBoolean("consent")) return Resolved(null, Source.NONE, "image runs wait for your consent: Configs > AI > Picture consent")
             return Resolved(null, Source.FLEET, "")
         }
     }

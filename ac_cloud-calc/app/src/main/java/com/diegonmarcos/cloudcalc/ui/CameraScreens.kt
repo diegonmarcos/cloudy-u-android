@@ -42,6 +42,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.runtime.Composable
@@ -295,10 +296,15 @@ fun CameraIdentifyMode(mode: Declarations.Mode) = CameraGate {
     var extra by remember { mutableIntStateOf(0) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(CalcMetrics.gutter)) {
         Text(stringResource(R.string.identify_route, RecognitionConfig.routes()[RecognitionPrefs.route(ctx)] ?: RecognitionPrefs.route(ctx)), style = MaterialTheme.typography.bodySmall)
+        TextButton(onClick = { openScanConsent(ctx) }) { Text(stringResource(R.string.identify_consent)) }
         OutlinedTextField(context, { context = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.jev_context)) }, singleLine = true)
         PhotoSource { b ->
             photo = b; result = null; extra = 0
-            scope.launch { busy = true; result = io { Vision.recognize(ctx, Vision.last(ctx), context = context) }; busy = false }
+            scope.launch {
+                busy = true; result = io { Vision.recognize(ctx, Vision.last(ctx), context = context) }; busy = false
+                // #2476 the OpenRouter route was refused with nothing sent: the first-use prompt is the engine's consent screen
+                if (result?.let { (it.reason + " " + it.error.orEmpty()).contains("no_consent") } == true) openScanConsent(ctx)
+            }
         }
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         val p = photo
@@ -311,6 +317,13 @@ fun CameraIdentifyMode(mode: Declarations.Mode) = CameraGate {
         }
     }
 }
+
+/** #2476 the engine's AI consent screen with the image scan first (the scan calls as the image engine's package). */
+private fun openScanConsent(ctx: android.content.Context): Boolean = runCatching {
+    val engine = com.diegonmarcos.superapp.decisions.link.BuildConfig.DECISIONS_ENGINE_PACKAGE
+    ctx.startActivity(android.content.Intent("$engine.CONSENT").setPackage(engine).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        .putExtra("use", "image_scan_recognize").putExtra("app", com.diegonmarcos.superapp.image.BuildConfig.IMAGE_ENGINE_PACKAGE))
+}.isSuccess
 
 /** The uniform result, whichever route answered: labels, count, colours, text, answers. */
 @Composable

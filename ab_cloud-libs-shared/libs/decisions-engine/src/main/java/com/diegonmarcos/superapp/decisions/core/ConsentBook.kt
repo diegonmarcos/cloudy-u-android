@@ -24,3 +24,12 @@ class ConsentBook(private val store: KvStore) {
 
     private fun key(app: String, use: String) = "$app|$use"
 }
+
+/** #2476 one switch of the consent screen: [app] may send [content] for [use] only when the user says so. */
+data class ConsentRow(val app: String, val use: UseDecl)
+
+/** Every app and use the declaration holds back until the user allows it, decisions, image and relay uses alike. */
+fun Policy.consentRows(): List<ConsentRow> =
+    (uses.values + image?.uses?.values.orEmpty().map { it.asUse() } + relay?.uses?.values.orEmpty().map { it.asUse() })
+        .filter { it.enabled && it.consentRequired }
+        .flatMap { u -> u.apps.map { ConsentRow(it, u) } }

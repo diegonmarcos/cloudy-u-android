@@ -17,5 +17,5 @@
     "libs": []
   },
   "classes": ["user_facing", "background", "gating"],
-  "sensitive_content": ["mail", "git"]
+  "sensitive_content": ["mail", "git", "image"]
 }

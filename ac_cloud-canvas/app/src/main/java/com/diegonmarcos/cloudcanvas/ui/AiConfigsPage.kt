@@ -81,6 +81,8 @@ fun AiConfigsPage() {
             TextButton(onClick = { settings.clearOwnKey(); tick++ }, enabled = settings.hasOwnKey()) { Text("Use the fleet key") }
         }
         Text("Stored encrypted on this phone, masked, never logged and never exported.", color = dim, fontSize = 11.sp)
+        // #2476 the setting behind the first-run prompt: allow or take back sending pictures through the fleet's engine
+        TextButton(onClick = { com.diegonmarcos.cloudcanvas.enhance.EngineRoute.openConsent(ctx) }) { Text("Picture consent") }
 
         Text("Model per task", color = ink, fontSize = 15.sp)
         if (models.isEmpty()) Text("The fleet model catalogue lists no image models.", color = dim, fontSize = 12.sp)

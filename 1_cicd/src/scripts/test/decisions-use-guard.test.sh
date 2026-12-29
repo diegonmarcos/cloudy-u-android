@@ -141,6 +141,14 @@ stage; plant "$CANVASSITE" 'package x
 fun f(ctx: Context) { DecisionsLink.image(ctx, "canvas_enhance", m, p, b) }'
 green "Canvas calling its declared image use passes (an image use has no class or threshold)"
 
+# #2476 pictures are sensitive: an image or relay use of them may not be on by default
+stage; js "$DECL" 'd["image"]["uses"]["canvas_enhance"]["consent"] = "implicit"'
+red "D2 an implicit image use" "D2 image use canvas_enhance: content image"
+stage; js "$DECL" 'd["relay"]["uses"]["browser_web_agent"]["consent"] = "implicit"'
+red "D2 an implicit relay use of pictures" "D2 relay use browser_web_agent: content image"
+stage; js "$DECL" 'd["sensitive_content"] = ["mail", "git"]'
+red "D2 the declaration drops image from the sensitive content" "D2 the declaration's sensitive_content"
+
 # D4 — a called use proves its fallback
 stage; js "$DECL" 'd["uses"]["probe"]["apps"].append("com.diegonmarcos.cloudcalc")'; plant "$CALCSITE" "$SITE_OK"
 red "D4 a called use with no fallback test" "D4 use 'probe' is called"

@@ -251,6 +251,42 @@ class RelayEngineTest {
     }
 
     @Test
+    fun `no body leaves before consent and a revoked grant stops the next call`() {
+        val r = RRig()
+        assertEquals("no_consent", reason(r.run(use = "priv")))
+        assertEquals(0, r.http.bodies.size)
+        r.consent.set(app, "priv", true)
+        assertTrue(r.run(use = "priv").answer.getBoolean("ok"))
+        r.consent.set(app, "priv", false)
+        assertEquals("no_consent", reason(r.run(use = "priv")))
+        assertEquals(1, r.http.bodies.size)
+    }
+
+    @Test
+    fun `the consent screen lists every held-back use of every app and no implicit one`() {
+        val rows = Policy.parse(block()).consentRows().filter { it.use.name in setOf("chat", "priv", "off") }
+        assertEquals(listOf(app to "priv"), rows.map { it.app to it.use.name })
+    }
+
+    @Test
+    fun `the shipped picture uses wait for the user and the switch host can record a relay grant`() {
+        val p = Policy.parse(Fixtures.realManifest())
+        val rows = p.consentRows().map { it.app to it.use.name }
+        for (want in listOf("com.diegonmarcos.cloudbrowser" to "browser_web_agent", "com.diegonmarcos.cloudcanvas" to "canvas_enhance",
+            "com.diegonmarcos.cloudlib.mllimagemlkit" to "image_scan_recognize")) assertTrue("$want is not held back", want in rows)
+        val none = ConsentBook(MemoryStore())
+        for (row in p.consentRows()) assertFalse(none.granted(row.app, row.use))
+        val clock = Clock()
+        val book = ConsentBook(MemoryStore())
+        val engine = Engine(p, FakeHttp(), { "t" }, FakeEnv(), Ledger(MemoryStore(), p.budget, clock), AnswerCache(MemoryStore(), p.cacheMax, clock),
+            CircuitBreaker(2, 1000, clock), book, Journal(MemorySink(), p.journalMax, clock), clock)
+        val setter = p.consentSetters.first()
+        val ok = engine.setConsent(setter, JSONObject().put("app", "com.diegonmarcos.cloudbrowser").put("use", "browser_web_agent").put("granted", true))
+        assertTrue(ok.toString(), ok.getBoolean("ok"))
+        assertTrue(book.granted("com.diegonmarcos.cloudbrowser", p.relay!!.uses.getValue("browser_web_agent").asUse()))
+    }
+
+    @Test
     fun `metered is honoured when the declaration asks`() {
         val r = RRig(block { it.getJSONObject("relay").getJSONObject("suppress").put("metered", true) }).apply { env.metered = true }
         assertEquals("metered", reason(r.run()))

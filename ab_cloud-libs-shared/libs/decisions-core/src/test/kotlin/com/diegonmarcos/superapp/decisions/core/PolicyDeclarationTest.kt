@@ -92,7 +92,7 @@ class PolicyDeclarationTest {
         assertEquals("typesafe/jev-1.13", p.model)
         assertEquals("openrouter", p.provider)
         assertTrue(p.budget.dailyUsdCap > 0 && p.budget.perAppDailyCalls > 0)
-        assertEquals(setOf("mail", "git"), p.sensitiveContent)
+        assertEquals(setOf("mail", "git", "image"), p.sensitiveContent)
         assertEquals(11, p.redact.patterns.size)
         assertNotNull(p.uses["probe"])
         assertEquals(UseClass.BACKGROUND, p.uses.getValue("probe").cls)

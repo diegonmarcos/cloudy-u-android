@@ -138,6 +138,7 @@
     <string name="identify_route">Route: %1$s (Jev ▸ Configs ▸ Image route)</string>
     <string name="identify_calc">What is in this photo</string>
     <string name="identify_count">Count: %1$s</string>
+    <string name="identify_consent">Picture consent (OpenRouter route)</string>
     <string name="identify_failed">Not recognised: %1$s</string>
     <string name="identify_fell_back">The OpenRouter route failed (%1$s); on-device recognition answered.</string>
     <string name="identify_answered_by">Answered by %1$s · %2$s · %3$s ms</string>

@@ -35,6 +35,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import com.diegonmarcos.cloudbrowser.webagent.WebAgentRuntime
+import com.diegonmarcos.cloudbrowser.webagent.WebAgentConsent
 import com.diegonmarcos.cloudbrowser.webagent.WebJob
 import com.diegonmarcos.superapp.uikit.KitDensity
 import com.diegonmarcos.superapp.uikit.KitPalette
@@ -155,6 +156,21 @@ private fun GoalConsole(engine: String, t: (String) -> String, p: KitPalette, ca
     var error by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     val running = job?.optString("state") == WebJob.RUNNING
+    // #2476 the agent sends a picture of its page to the model: only with the user's consent. The first refused goal opens the
+    // engine's consent screen (first-use prompt); the row below is the same screen as the setting, showing the real state.
+    val ctx = LocalContext.current
+    var consent by remember { mutableStateOf<Boolean?>(null) }
+    val focused = androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused // back from the consent screen: read again
+    LaunchedEffect(job?.optString("state"), focused) {
+        consent = withContext(Dispatchers.IO) { runCatching { WebAgentConsent.granted(ctx) }.getOrNull() }
+    }
+    LaunchedEffect(job?.optString("id"), job?.optString("state")) {
+        if (job?.optString("error").orEmpty().contains(WebAgentConsent.REFUSED)) { error = t("need_consent"); WebAgentConsent.open(ctx) }
+    }
+    KitStoreRowLine {
+        KitStoreCaption(t("consent_row") + " · " + t(when (consent) { true -> "consent_on"; false -> "consent_off"; null -> "consent_unknown" }), Modifier.weight(1f), p.textSecondary)
+        KitStoreQuick(t("consent_manage"), KitStoreRow.BLUE_FILL, Modifier.testTag("domains:webview:consent:$engine")) { WebAgentConsent.open(ctx) }
+    }
     LaunchedEffect(job?.optString("id"), running) {
         while (running) {
             delay(1_000)

@@ -125,9 +125,23 @@ class DispatcherTest {
     private val images = ImageEngine(policy.image, imageHttp, { "token" }, env,
         Ledger(MemoryStore(), policy.image!!.budget, clock), CircuitBreaker(3, 1000, clock), consent, journal, clock)
     private val di = Dispatcher({ engine }, { images })
+
+    /** #2476 the shipped canvas_enhance waits for the user: the tests below start from a granted phone. */
+    private fun grant(on: Boolean = true) = consent.set(canvas, "canvas_enhance", on)
     private val enhance = JSONObject().put("use", "canvas_enhance").put("model", "google/gemini-2.5-flash-image").put("prompt", "Make it a watercolour.")
 
+    @Test fun noPictureLeavesBeforeTheUserAllowsItAndRevokingStopsIt() {
+        assertEquals("no_consent", di.image(canvas, enhance.toString(), picture).answer.getString("reason"))
+        assertEquals(0, imagePosts)
+        grant()
+        assertTrue(di.image(canvas, enhance.toString(), picture).answer.getBoolean("ok"))
+        grant(false)
+        assertEquals("no_consent", di.image(canvas, enhance.toString(), picture).answer.getString("reason"))
+        assertEquals(1, imagePosts)
+    }
+
     @Test fun imageRunsTheCanvasEnhancerForCanvasOnlyWithTheTokenHeldHere() {
+        grant()
         val a = di.image(canvas, enhance.toString(), picture)
         assertTrue(a.answer.toString(), a.answer.getBoolean("ok"))
         assertArrayEquals(returned, a.image)
@@ -146,6 +160,7 @@ class DispatcherTest {
 
     /** #2217 A5 (Canvas) the token held here answers only after the gateway falls through (a 0 USD cap answers over_budget). */
     @Test fun theTokenHeldHereAnswersTheCanvasEnhancerAfterAGatewayFallThrough() {
+        grant()
         gatewayRefusal = "over_budget"
         val a = di.image(canvas, enhance.toString(), picture)
         assertTrue(a.answer.toString(), a.answer.getBoolean("ok"))
@@ -166,6 +181,7 @@ class DispatcherTest {
     }
 
     @Test fun statusCarriesTheImageUsesForTheCaller() {
+        grant()
         val s = JSONObject(di.status(canvas))
         val img = s.getJSONObject("image")
         assertTrue(img.getBoolean("served"))

@@ -3,6 +3,8 @@ package com.diegonmarcos.superapp.decisions.engine
 import android.content.Context
 import android.util.Log
 import com.diegonmarcos.superapp.decisions.UrlHttp
+import com.diegonmarcos.superapp.decisions.core.ConsentRow
+import com.diegonmarcos.superapp.decisions.core.consentRows
 import com.diegonmarcos.superapp.decisions.core.AnswerCache
 import com.diegonmarcos.superapp.decisions.core.CircuitBreaker
 import com.diegonmarcos.superapp.decisions.core.ConsentBook
@@ -29,7 +31,8 @@ object EngineHolder {
 
     @Volatile private var built: Holder? = null
 
-    class Holder(val engine: Engine, val images: ImageEngine, val relay: RelayEngine, val keys: KeyBook, val journal: Journal, val self: String)
+    class Holder(val engine: Engine, val images: ImageEngine, val relay: RelayEngine, val keys: KeyBook, val journal: Journal, val self: String,
+        val consent: ConsentBook, val rows: List<ConsentRow>)
 
     fun get(context: Context): Engine? = holder(context)?.engine
 
@@ -112,6 +115,6 @@ object EngineHolder {
             journal = journal,
             clock = clock,
         )
-        return Holder(engine, images, relay, keys, journal, ctx.packageName)
+        return Holder(engine, images, relay, keys, journal, ctx.packageName, consent, policy.consentRows())
     }
 }
