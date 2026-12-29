@@ -18,7 +18,7 @@ public class NavUiPrefs internal constructor(context: NavContext) : NavUiStore {
     private val app = platformAppContext(context)
     // The SharedPreferences file and the global pin are read OFF the main thread (StrictMode caught a 1.4-2.9 s disk read here at
     // CG-Omniverse launch): the chrome draws the app's declared default for that moment, then redraws with the stored choice.
-    private val prefs by lazy { platformNavStore(app, NAME) }
+    private val prefs by lazy { platformNavUiStore(app) }
     private var chosenMode: NavUiMode? by mutableStateOf(null)
     private var chosenScrollHide: Boolean? by mutableStateOf(null)
     @Volatile private var touched = false
@@ -58,7 +58,7 @@ public class NavUiPrefs internal constructor(context: NavContext) : NavUiStore {
     }
 
     public companion object {
-        public const val NAME: String = "nav_ui"
+        public const val NAME: String = NAV_UI_STORE
         public const val KEY_MODE: String = "nav_mode"
         public const val KEY_SCROLL_HIDE: String = "scroll_hide"
         public const val GLOBAL_PIN: String = "cloud_nav_ui_mode"

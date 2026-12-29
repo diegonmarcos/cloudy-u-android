@@ -28,16 +28,21 @@ class NavStoreParityTest {
     }
 
     @Test fun `values written before are read, values written now are stored as before`() {
-        raw("parity").edit().putString("mode.home", "x").putBoolean("side_expanded", false).commit()
-        val store = platformNavStore(app, "parity")
+        raw(NavModePrefs.NAME).edit().putString("mode.home", "x").putBoolean("side_expanded", false).commit()
+        val store = platformNavModeStore(app)
         assertEquals("x", store.getString("mode.home"))
         assertEquals(false, store.getBoolean("side_expanded"))
-        assertNull(store.getBoolean("scroll_hide"))
+        assertNull(store.getBoolean("absent"))
         assertEquals(mapOf("mode.home" to "x", "side_expanded" to false), store.all())
-        store.putString("nav_mode", "y")
-        store.putBoolean("scroll_hide", true)
+        store.putString("mode.work", "y")
         store.putString("mode.home", null)
         store.putBoolean("side_expanded", null)
-        assertEquals(mapOf("nav_mode" to "y", "scroll_hide" to true), raw("parity").all)
+        assertEquals(mapOf("mode.work" to "y"), raw(NavModePrefs.NAME).all)
+
+        raw(NavUiPrefs.NAME).edit().putString("nav_mode", "z").commit()
+        val ui = platformNavUiStore(app)
+        assertEquals("z", ui.getString("nav_mode"))
+        ui.putBoolean("scroll_hide", true)
+        assertEquals(mapOf("nav_mode" to "z", "scroll_hide" to true), raw(NavUiPrefs.NAME).all)
     }
 }

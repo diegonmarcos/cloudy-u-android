@@ -81,7 +81,14 @@ internal interface NavStore {
 
 internal expect fun platformAppContext(ctx: NavContext): NavContext
 
-internal expect fun platformNavStore(ctx: NavContext, name: String): NavStore
+/** The two preference files, each opened by its constant (the fleet config guard reads the name at the call). */
+internal const val NAV_UI_STORE: String = "nav_ui"
+
+internal const val NAV_MODES_STORE: String = "nav_modes"
+
+internal expect fun platformNavUiStore(ctx: NavContext): NavStore
+
+internal expect fun platformNavModeStore(ctx: NavContext): NavStore
 
 internal expect fun platformBackground(name: String, block: () -> Unit)
 

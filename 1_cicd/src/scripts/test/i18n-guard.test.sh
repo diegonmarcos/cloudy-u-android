@@ -60,7 +60,7 @@ for dirpath, dirnames, filenames in os.walk(root):
     rel = os.path.relpath(dirpath, root)
     parts = rel.split(os.sep)
     in_resources = (len(parts) >= 4
-                    and parts[-4:-1] == ["src", "main", "res"]
+                    and parts[-4:-1] in (["src", "main", "res"], ["src", "androidMain", "res"])
                     and parts[-1] in keep_dirs)
     for name in filenames:
         wanted = ((in_resources and name.endswith(".xml"))

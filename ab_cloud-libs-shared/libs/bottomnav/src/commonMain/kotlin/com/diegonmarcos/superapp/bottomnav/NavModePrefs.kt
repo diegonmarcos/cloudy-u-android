@@ -15,7 +15,7 @@ import kotlin.concurrent.Volatile
  * new phone and rides the app's backup with the rest of the settings. Reads are Compose state, so a change redraws the chrome.
  */
 public class NavModePrefs private constructor(context: NavContext) : NavModeStore {
-    private val prefs = platformNavStore(platformAppContext(context), NAME)
+    private val prefs = platformNavModeStore(platformAppContext(context))
     private val modes = mutableStateMapOf<String, SecondRowMode>().also { map ->
         for ((k, v) in prefs.all()) {
             if (k.startsWith(MODE_PREFIX) && v is String) SecondRowMode.of(v)?.let { map[k.removePrefix(MODE_PREFIX)] = it }
@@ -38,7 +38,7 @@ public class NavModePrefs private constructor(context: NavContext) : NavModeStor
     }
 
     public companion object {
-        public const val NAME: String = "nav_modes"
+        public const val NAME: String = NAV_MODES_STORE
         public const val KEY_EXPANDED: String = "side_expanded"
         public const val MODE_PREFIX: String = "mode."
 

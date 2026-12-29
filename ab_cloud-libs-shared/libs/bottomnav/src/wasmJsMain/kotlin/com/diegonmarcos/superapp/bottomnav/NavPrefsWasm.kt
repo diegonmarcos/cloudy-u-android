@@ -14,8 +14,12 @@ public actual fun navContext(): NavContext = PageNavContext
 
 internal actual fun platformAppContext(ctx: NavContext): NavContext = ctx
 
+internal actual fun platformNavUiStore(ctx: NavContext): NavStore = pageStore(NAV_UI_STORE)
+
+internal actual fun platformNavModeStore(ctx: NavContext): NavStore = pageStore(NAV_MODES_STORE)
+
 /** localStorage keys "<name>/<key>". */
-internal actual fun platformNavStore(ctx: NavContext, name: String): NavStore = object : NavStore {
+private fun pageStore(name: String): NavStore = object : NavStore {
     private val prefix = "$name/"
     override fun all(): Map<String, *> = (0 until localStorage.length).mapNotNull { localStorage.key(it) }
         .filter { it.startsWith(prefix) }.associate { it.removePrefix(prefix) to localStorage.getItem(it) }

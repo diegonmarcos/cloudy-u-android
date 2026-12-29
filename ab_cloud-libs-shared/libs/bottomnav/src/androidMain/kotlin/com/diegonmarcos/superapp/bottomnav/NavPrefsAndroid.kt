@@ -1,6 +1,7 @@
 package com.diegonmarcos.superapp.bottomnav
 
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import android.provider.Settings
@@ -25,14 +26,14 @@ public actual fun navContext(): NavContext = LocalContext.current
 
 internal actual fun platformAppContext(ctx: NavContext): NavContext = ctx.applicationContext
 
-/** SharedPreferences [name] of the app. */
-internal actual fun platformNavStore(ctx: NavContext, name: String): NavStore {
-    val p = ctx.getSharedPreferences(name, Context.MODE_PRIVATE)
-    return object : NavStore {
-        override fun all(): Map<String, *> = p.all
-        override fun getString(key: String): String? = p.getString(key, null)
-        override fun getBoolean(key: String): Boolean? = if (p.contains(key)) p.getBoolean(key, true) else null
-        override fun putString(key: String, value: String?) { p.edit().apply { if (value == null) remove(key) else putString(key, value) }.apply() }
-        override fun putBoolean(key: String, value: Boolean?) { p.edit().apply { if (value == null) remove(key) else putBoolean(key, value) }.apply() }
-    }
+internal actual fun platformNavUiStore(ctx: NavContext): NavStore = prefsStore(ctx.getSharedPreferences(NAV_UI_STORE, Context.MODE_PRIVATE))
+
+internal actual fun platformNavModeStore(ctx: NavContext): NavStore = prefsStore(ctx.getSharedPreferences(NAV_MODES_STORE, Context.MODE_PRIVATE))
+
+private fun prefsStore(p: SharedPreferences): NavStore = object : NavStore {
+    override fun all(): Map<String, *> = p.all
+    override fun getString(key: String): String? = p.getString(key, null)
+    override fun getBoolean(key: String): Boolean? = if (p.contains(key)) p.getBoolean(key, true) else null
+    override fun putString(key: String, value: String?) { p.edit().apply { if (value == null) remove(key) else putString(key, value) }.apply() }
+    override fun putBoolean(key: String, value: Boolean?) { p.edit().apply { if (value == null) remove(key) else putBoolean(key, value) }.apply() }
 }
