@@ -1,7 +1,6 @@
 package com.diegonmarcos.superapp.decisions.engine
 
 import android.os.Bundle
-import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -41,7 +40,7 @@ class ConsentActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.decorView.findViewById<View>(android.R.id.content).filterTouchesWhenObscured = true
+        window.decorView.filterTouchesWhenObscured = true
         val holder = EngineHolder.holder(this)
         val first = intent?.getStringExtra(EXTRA_USE) to intent?.getStringExtra(EXTRA_APP)
         val rows = holder?.rows.orEmpty().sortedBy { if (it.use.name == first.first && it.app == first.second) 0 else if (it.use.name == first.first) 1 else 2 }
