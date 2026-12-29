@@ -21,7 +21,7 @@ on:
         description: "Create GitHub Release"
         required: false
         type: boolean
-        default: false
+        default: true
       build_fork:
         description: "Build + publish the Bitwarden-fork (build.json::forks.vault) — the shipping Cloud-Vault.apk, ~14 min"
         required: false

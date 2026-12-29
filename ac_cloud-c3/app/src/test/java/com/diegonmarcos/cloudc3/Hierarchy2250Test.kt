@@ -83,7 +83,7 @@ class Hierarchy2250Test {
         assertEquals(listOf("Alerts", "Health", "Health > Apps by Proj", "Health > Apps by Host", "Self Healing System", "Analytics", "Logs"), g.first { it.id == "ops" }.groups.map { it.title })
         val infra = g.first { it.id == "infra" }.groups
         assertEquals(listOf("Providers", "Hosts", "Storage", "Diagrams"), infra.map { it.parent }.distinct())
-        assertEquals(listOf("Services", "Services Domains", "Self-hosted"), infra.filter { it.parent == "Providers" }.map { it.title })
+        assertEquals(listOf("Services Providers", "Services Domains", "Self-hosted"), infra.filter { it.parent == "Providers" }.map { it.title })
         assertEquals(listOf("Users Hosts", "Kernel Hosts", "Container Hosts"), infra.filter { it.parent == "Hosts" }.map { it.title })
         assertEquals(listOf("Shared / Network", "Host Storage"), infra.filter { it.parent == "Storage" }.map { it.title })
         assertEquals(nav.section("topology")!!.groups.map { it.label }, infra.filter { it.parent == "Diagrams" }.map { it.title })

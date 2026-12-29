@@ -123,7 +123,7 @@ class VpnFrameworkTest {
         assertEquals(St.UNTESTED, cell(cells, "t2.l1.relay_key").state)
         assertEquals(St.NOT_PROVISIONED, cell(cells, "t3.l1.credentials").state)
         val cards = VpnFramework.tierCards(d, cells, r)
-        assertEquals(listOf("ACTIVE", "ACTIVE", "UNTESTED", "NOT-PROVISIONED"), cards.map { it.state })
+        assertEquals(listOf("ACTIVE", "ACTIVE", "UNTESTED", "NOT-PROVISIONED", "NOT-PROVISIONED"), cards.map { it.state })
         assertEquals("1380", cards[1].mtuLive)
         assertTrue(cards.all { it.drift.isEmpty() })
         assertTrue(VpnFramework.allGreen(d, cells))

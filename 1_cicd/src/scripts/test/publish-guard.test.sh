@@ -31,6 +31,7 @@ pass=0; fail=0
 ok()  { pass=$((pass+1)); }
 bad() { fail=$((fail+1)); echo "  FAIL: $*"; }
 
+TMP_MUT="$(mktemp)"; trap 'rm -f "$TMP_MUT"' EXIT
 # ── 1. the engine, every polarity ─────────────────────────────────────────
 #   args: <app> <outcome> <gate-skip> <selected> <event>
 # `sh "$GUARD" ...` read directly and never through a pipe: this repository has
@@ -176,6 +177,34 @@ for wf in .github/workflows/ship-*.yml; do
     p=$(grep -n '^        id: publish$' "$wf" | head -1 | cut -d: -f1)
     g=$(grep -n '^        run: sh .*cloud-android-publish-guard\.sh ' "$wf" | head -1 | cut -d: -f1)
     [ "$g" -gt "$p" ] && ok || bad "$(basename "$wf"): the guard runs BEFORE the publish step it reads"
+done
+
+# ── 4. no dispatch defaults publishing off ───────────────────────────────
+# A dispatch with no inputs takes the defaults. With create_release defaulting to false it built, published nothing and
+# went red (Ship Cloud Tasks 52590305724). Every publish switch a ship workflow offers must default to true.
+defaults_on() {
+    python3 - "$@" <<'PY'
+import sys, yaml
+bad, seen = [], 0
+for wf in sys.argv[1:]:
+    y = yaml.safe_load(open(wf))
+    on = y.get(True, y.get("on")) or {}
+    inputs = (on.get("workflow_dispatch") or {}).get("inputs") or {}
+    for name in ("create_release", "push_oras", "publish"):
+        if name in inputs:
+            seen += 1
+            if inputs[name].get("default") is not True:
+                bad.append(f"{wf}: workflow_dispatch input {name} defaults publishing off")
+print("\n".join(bad))
+sys.exit(1 if bad or not seen else 0)
+PY
+}
+out=$(defaults_on .github/workflows/ship-*.yml) && ok || bad "$out"
+for name in create_release push_oras; do
+    awk -v k="      $name:" '$0==k{p=1} p && /^        default: true$/ {sub(/true/,"false"); p=0} 1' \
+        .github/workflows/ship-cloud-tasks.yml > "$TMP_MUT"
+    cmp -s .github/workflows/ship-cloud-tasks.yml "$TMP_MUT" && bad "MUT $name off: did not apply" || \
+        { defaults_on "$TMP_MUT" >/dev/null && bad "MUT $name defaults off: still green" || ok; }
 done
 
 echo "── publish guard: $pass passed, $fail failed ──"

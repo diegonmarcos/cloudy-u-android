@@ -17,7 +17,7 @@
    "children": [
     {
      "id": "prov_services",
-     "label": "Services",
+     "label": "Services Providers",
      "children": [
       {
        "id": "providers",

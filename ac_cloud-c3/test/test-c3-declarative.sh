@@ -207,7 +207,7 @@ ap = json.load(open(app + "/data/api_providers.json", encoding="utf-8"))
 infra = next(s for s in bj["ui"]["sections"] if s["id"] == "infra")
 rows = [g["label"] for g in infra["groups"]]
 bad = []
-if rows != ["Services", "Services Domains", "Self-hosted", "Users Hosts", "Kernel Hosts", "Container Hosts", "Shared / Network", "Host Storage"]: bad.append("the Infra rows read %s, not the Providers, Hosts and Storage rows (#2469)" % rows)
+if rows != ["Services Providers", "Services Domains", "Self-hosted", "Users Hosts", "Kernel Hosts", "Container Hosts", "Shared / Network", "Host Storage"]: bad.append("the Infra rows read %s, not the Providers, Hosts and Storage rows (#2469)" % rows)
 if [(p["label"], p.get("groups") or p.get("hosts")) for p in infra.get("parents", [])] != [("Providers", ["prov_services", "prov_domains", "prov_self"]), ("Hosts", ["hosts_users", "hosts_kernel", "hosts_container"]), ("Storage", ["st_shared", "st_host"]), ("Diagrams", "topology")]: bad.append("the Infra parents are not Providers | Hosts | Storage | Diagrams over their rows (#2469)")
 # #2469 the API pages sit in the Providers rows (Services, Self-hosted)
 row = {"pages": [p for g in infra["groups"] if g["id"].startswith("prov_") for p in g["pages"] if p.startswith("api_")]}

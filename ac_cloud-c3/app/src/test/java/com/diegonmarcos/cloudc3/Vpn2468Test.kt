@@ -18,7 +18,7 @@ class Vpn2468Test {
     private val d = VpnFramework.parse(read("data/vpn_framework.json"))
     private val mesh = read("data/mesh.json")
     private val now = 1_800_000_000_000L
-    private val link = VpnFramework.Link(true, true, listOf("10.0.0.9"), listOf("10.0.0.0/24"), 1380, now)
+    private val link = VpnFramework.Link(true, true, listOf("10.1.0.9"), listOf("10.1.0.0/24"), 1380, now)
 
     @Test
     fun `the VPN row is in order and the tier pages moved under VPN Tunnels keep their ids and labels`() {
@@ -56,7 +56,7 @@ class Vpn2468Test {
 
     @Test
     fun `the active tier is what the hub sees of this phone, and only its changes are events`() {
-        val r = VpnFramework.Readings(listOf(NetLive.WgVm("oci-analytics", listOf(NetLive.WgPeer("203.0.113.7:4", listOf("10.0.0.9/32"), "5 seconds ago", "1 KiB")))), "", now, link = link, nowMs = now)
+        val r = VpnFramework.Readings(listOf(NetLive.WgVm("oci-analytics", listOf(NetLive.WgPeer("203.0.113.7:4", listOf("10.1.0.9/32"), "5 seconds ago", "1 KiB")))), "", now, link = link, nowMs = now)
         assertEquals("T1", VpnStatus.activeTier(d, r, VpnFramework.peers(d, mesh, r)))
         var log = VpnStatus.record("", "T1", 1)
         assertTrue(VpnStatus.events(log).isEmpty())
