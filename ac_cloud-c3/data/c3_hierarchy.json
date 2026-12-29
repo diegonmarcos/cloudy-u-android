@@ -3528,6 +3528,12 @@
        "label": "Hooks",
        "api": [],
        "mcp": []
+      },
+      {
+       "id": "agi_memory",
+       "label": "Memory",
+       "api": [],
+       "mcp": []
       }
      ]
     },
