@@ -363,12 +363,13 @@ class RelayEngineTest {
         assertNull(p.relayProblem)
         val r = p.relay!!
         assertTrue(r.rejected.toString(), r.rejected.isEmpty())
-        assertEquals(setOf("search_ai_chat", "browser_search_ai", "calc_jev", "writer_routes", "image_scan_recognize", "keyboard_text_tools",
+        assertEquals(setOf("search_ai_chat", "browser_search_ai", "browser_web_agent", "calc_jev", "writer_routes", "image_scan_recognize", "keyboard_text_tools",
             "omniverse_avatar"), r.uses.keys)
         // #2217 every use tries the gateway first and today's direct call second, attributed to its own service id (the gateway's
         // build.json::runtime.gateway.services declares each; A5 Omniverse's was declared there as omniverse-avatar).
         assertTrue(r.uses.values.all { it.enabled && it.providers == listOf("c3ml", "openrouter") })
-        assertEquals(mapOf("search_ai_chat" to "relay-search-chat", "browser_search_ai" to "relay-browser-search", "calc_jev" to "relay-calc-jev",
+        assertEquals(mapOf("search_ai_chat" to "relay-search-chat", "browser_search_ai" to "relay-browser-search", "browser_web_agent" to "relay-browser-web-agent",
+            "calc_jev" to "relay-calc-jev",
             "writer_routes" to "relay-writer-routes", "image_scan_recognize" to "relay-image-scan", "keyboard_text_tools" to "relay-keyboard-text-tools",
             "omniverse_avatar" to "omniverse-avatar"), r.uses.mapValues { it.value.service })
         assertEquals(setOf("com.diegonmarcos.cgomniverse"), r.uses.getValue("omniverse_avatar").apps)

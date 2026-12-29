@@ -2,7 +2,7 @@
 # #2261 the WebView engines' walls, on the source:
 #   W1 both IPC doors are exported only behind the signature permission, and the code re-checks the caller
 #   W2 nothing in webagent/ listens or dials the network: DevTools is this process's own abstract socket
-#   W3 remote debugging goes back to what the person set; the model is reached only through TextOnly and the relay
+#   W3 remote debugging goes back to what the person set; the model is reached only through TextOnly and the relay, under its own image use
 # Each wall is then broken in a copy and must go red.
 set -uo pipefail
 APP_DIR="$(cd "$(dirname "$0")/.." && pwd)"
@@ -23,8 +23,8 @@ for f in glob.glob(os.path.join(root, src, "*.kt")):
     if re.search(r"ServerSocket|InetAddress|java\.net\.Socket\b|[^l]Socket\(", open(f).read()): bad.append("W2 %s opens a network socket" % os.path.basename(f))
 run = read(src + "WebAgentRuntime.kt")
 if "debugHolds > 0 || DevTools.remoteDebugging" not in run or "finally { debugging(false) }" not in run: bad.append("W3 remote debugging is not given back")
-if "model(TextOnly.check(m))" not in read(src + "WebAgent.kt"): bad.append("W3 the transcript reaches the model unchecked")
-if "SearchAddon.relay(app)" not in run: bad.append("W3 the model is not reached through the relay")
+if "model(seen(TextOnly.check(m)))" not in read(src + "WebAgent.kt"): bad.append("W3 the transcript reaches the model unchecked")
+if "SearchAddon.agentRelay(app)" not in run: bad.append("W3 the model is not reached through the agent's relay use")
 for b in bad: print("FAIL " + b)
 sys.exit(1 if bad else 0)
 PY
@@ -51,4 +51,5 @@ mutant "no caller re-check" $W/WebAgentProvider.kt 'if (!granted) return' 'if (f
 mutant "a TCP port for DevTools" $W/Transports.kt 'class CdpTransport(' 'val leak = java.net.ServerSocket(9222)
 class CdpTransport('
 mutant "debugging left on" $W/WebAgentRuntime.kt 'finally { debugging(false) }' 'finally { }'
-mutant "screenshot bytes attached to the model call" $W/WebAgent.kt 'model(TextOnly.check(m))' 'model(m.put(JSONObject().put("role", "user").put("content", job.screenshot)))'
+mutant "screenshot bytes attached to the model call" $W/WebAgent.kt 'model(seen(TextOnly.check(m)))' 'model(m.put(JSONObject().put("role", "user").put("content", job.screenshot)))'
+mutant "page pictures sent under the text-only use" $W/WebAgentRuntime.kt 'SearchAddon.agentRelay(app)' 'SearchAddon.relay(app)'

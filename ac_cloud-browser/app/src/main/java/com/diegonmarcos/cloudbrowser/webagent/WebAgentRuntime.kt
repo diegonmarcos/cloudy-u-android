@@ -170,7 +170,7 @@ class WebAgentRuntime private constructor(private val app: Context, val decl: We
                 override fun run(args: JSONObject) = "executed by the agent loop"
             }
         }
-        val backend = SearchAddon.get(BuildConfig.SEARCH_CONFIG_B64).backend(SearchAddon.relay(app))
+        val backend = SearchAddon.get(BuildConfig.SEARCH_CONFIG_B64).backend(SearchAddon.agentRelay(app))
         return { messages ->
             // touching the tab between model turns keeps the idle sweep off a long goal
             headless.dispatcher.handle(selected[job.engine].orEmpty())
