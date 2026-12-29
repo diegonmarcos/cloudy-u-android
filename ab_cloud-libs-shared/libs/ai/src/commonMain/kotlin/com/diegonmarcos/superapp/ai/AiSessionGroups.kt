@@ -13,6 +13,8 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 
+internal const val GROUPS_PREFS = "ai_session_groups"
+
 /** One named group of chat sessions; [collapsed] is its header's state in the all-chats drawer. */
 data class AiSessionGroup(val id: String, val name: String, val collapsed: Boolean = false)
 
@@ -76,13 +78,11 @@ class AiSessionGroups(private val load: () -> String = { "" }, private val save:
     }.getOrDefault(Snapshot(emptyList(), emptyMap()))
 
     companion object {
-        private const val FILE = "ai_session_groups"
-
         /** Groups kept in the app's SharedPreferences under [app]. */
         fun prefs(ctx: AiCtx, app: String): AiSessionGroups {
             val app0 = ctx.applicationContext
             val key = "groups." + app.ifBlank { "app" }
-            return AiSessionGroups({ aiPrefString(app0, FILE, key) }, { aiPutPrefString(app0, FILE, key, it) })
+            return AiSessionGroups({ aiGroupsString(app0, key) }, { aiPutGroupsString(app0, key, it) })
         }
     }
 }

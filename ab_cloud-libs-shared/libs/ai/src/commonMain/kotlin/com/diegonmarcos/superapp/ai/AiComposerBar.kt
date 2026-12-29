@@ -70,7 +70,7 @@ internal const val BAR_PREFS = "ai_composer"
 
 /** The bar's collapsed state of one app, from its own SharedPreferences. */
 internal fun loadCollapsed(ctx: AiCtx, design: AiDesign, app: String): Boolean =
-    aiPrefBoolean(ctx, BAR_PREFS, design.collapseKey(app), design.collapsedByDefault)
+    aiBarBoolean(ctx, design.collapseKey(app), design.collapsedByDefault)
 
 /**
  * The composer's config bar (Cloud Code's, shared): the controls [decl] enables, always in the design's order
@@ -108,7 +108,7 @@ fun AiComposerBar(
     }
     fun toggle() {
         chat.collapsed = !chat.collapsed
-        aiPutPrefBoolean(ctx, BAR_PREFS, design.collapseKey(decl.app), chat.collapsed)
+        aiPutBarBoolean(ctx, design.collapseKey(decl.app), chat.collapsed)
     }
     val gap = Arrangement.spacedBy(design.metric("ctl_gap").dp)
     @Composable
@@ -145,10 +145,10 @@ fun AiComposerBar(
                     val n = i + 1
                     // Each row collapses on its own (its chevron) and remembers it across sessions, per app and per row.
                     val key = design.collapseKey(decl.app) + ".row$n"
-                    var rowCollapsed by remember(key) { mutableStateOf(aiPrefBoolean(ctx, BAR_PREFS, key, false)) }
+                    var rowCollapsed by remember(key) { mutableStateOf(aiBarBoolean(ctx, key, false)) }
                     fun flip() {
                         rowCollapsed = !rowCollapsed
-                        aiPutPrefBoolean(ctx, BAR_PREFS, key, rowCollapsed)
+                        aiPutBarBoolean(ctx, key, rowCollapsed)
                     }
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.clickable { flip() }.padding(end = theme.metrics.small).testTag(AiTags.rowToggle(n)), contentAlignment = Alignment.Center) {

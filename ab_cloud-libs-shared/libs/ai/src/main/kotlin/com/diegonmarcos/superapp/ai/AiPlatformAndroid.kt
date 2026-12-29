@@ -94,11 +94,13 @@ internal fun AiBackHandler(onBack: () -> Unit) = BackHandler { onBack() }
 
 internal fun aiToast(ctx: AiCtx, text: String) = Toast.makeText(ctx, text, Toast.LENGTH_SHORT).show()
 
-private fun prefs(ctx: AiCtx, file: String) = ctx.getSharedPreferences(file, Context.MODE_PRIVATE)
-internal fun aiPrefBoolean(ctx: AiCtx, file: String, key: String, default: Boolean): Boolean = prefs(ctx, file).getBoolean(key, default)
-internal fun aiPutPrefBoolean(ctx: AiCtx, file: String, key: String, value: Boolean) = prefs(ctx, file).edit().putBoolean(key, value).apply()
-internal fun aiPrefString(ctx: AiCtx, file: String, key: String): String = prefs(ctx, file).getString(key, "").orEmpty()
-internal fun aiPutPrefString(ctx: AiCtx, file: String, key: String, value: String) = prefs(ctx, file).edit().putString(key, value).apply()
+// one function per store, so each name is a constant the fleet config guard reads
+private fun barPrefs(ctx: AiCtx) = ctx.getSharedPreferences(BAR_PREFS, Context.MODE_PRIVATE)
+private fun groupPrefs(ctx: AiCtx) = ctx.getSharedPreferences(GROUPS_PREFS, Context.MODE_PRIVATE)
+internal fun aiBarBoolean(ctx: AiCtx, key: String, default: Boolean): Boolean = barPrefs(ctx).getBoolean(key, default)
+internal fun aiPutBarBoolean(ctx: AiCtx, key: String, value: Boolean) = barPrefs(ctx).edit().putBoolean(key, value).apply()
+internal fun aiGroupsString(ctx: AiCtx, key: String): String = groupPrefs(ctx).getString(key, "").orEmpty()
+internal fun aiPutGroupsString(ctx: AiCtx, key: String, value: String) = groupPrefs(ctx).edit().putString(key, value).apply()
 
 internal fun aiUuid(): String = java.util.UUID.randomUUID().toString()
 
