@@ -3145,7 +3145,7 @@
         "catalog_url": "https://openrouter.ai/api/v1/models",
         "needs_token": true,
         "default_model": "google/gemini-3.5-flash-lite",
-        "pricing_as_of": "2026-12-28",
+        "pricing_as_of": "2026-12-29",
         "_doc_retired": "#1477 ids this table shipped that the provider no longer serves, each with the successor a stored pick resolves to (AiRouter / WriterRegistry Provider.resolve), so a phone that stored one keeps a working model the registry chose instead of sending a dead id.",
         "retired": {
           "moonshotai/kimi-k2-0905": {"successor": "moonshotai/kimi-k2.5", "why": "OpenRouter stopped listing it (registry monitor, 2026-12-09); Moonshot's open-weight Kimi K2.5 is the closest successor in price (0.50/2.50 against 0.60/2.50) and role"},
@@ -3198,7 +3198,7 @@
             "params_b": 31,
             "quant": ["fp4", "fp8", "nvfp4"],
             "trained_for": ["finance", "marketing/seo", "roleplay", "translation", "trivia"],
-            "prompt": 0.08, "completion": 0.133,
+            "prompt": 0.083, "completion": 0.139,
             "note": "Translation-ranked, served at four precisions; more headroom than the 26B."
           },
           {
@@ -3216,7 +3216,7 @@
             "open": true,
             "params_b": 235,
             "quant": ["fp8"],
-            "prompt": 0.14, "completion": 0.8,
+            "prompt": 0.09, "completion": 0.55,
             "note": "Largest parameter count here; served only at fp8."
           },
           {
@@ -3233,7 +3233,7 @@
             "name": "DeepSeek V4 Flash 0731",
             "open": true,
             "quant": ["fp32", "fp4", "fp8", "nvfp4"],
-            "trained_for": ["academia", "finance", "health", "marketing", "marketing/seo", "roleplay", "translation"],
+            "trained_for": ["academia", "health", "marketing", "marketing/seo", "roleplay", "translation"],
             "prompt": 0.06, "completion": 0.18,
             "note": "Ranked in all twelve categories at the second-lowest price here."
           },
@@ -3242,7 +3242,7 @@
             "name": "GLM 5.2",
             "open": true,
             "quant": ["fp4", "fp8"],
-            "trained_for": ["academia", "roleplay"],
+            "trained_for": ["roleplay"],
             "prompt": 0.62, "completion": 2.42,
             "note": "Ranked in ten categories including translation; the formal-register GLM."
           },
@@ -3251,7 +3251,7 @@
             "name": "GLM 5.3 Flash",
             "open": true,
             "quant": ["bf16", "fp4", "fp8", "nvfp4"],
-            "trained_for": ["academia", "finance", "health", "legal", "marketing", "marketing/seo", "programming", "roleplay", "science", "technology", "trivia"],
+            "trained_for": ["academia", "finance", "health", "legal", "marketing", "marketing/seo", "programming", "roleplay", "science", "technology", "translation", "trivia"],
             "prompt": 0.075, "completion": 0.25,
             "note": "Ranked in all twelve categories; the cheapest all-rounder after DeepSeek."
           },
@@ -3273,7 +3273,7 @@
           {
             "id": "openai/gpt-4.1-mini",
             "name": "GPT-4.1 mini",
-            "trained_for": ["translation"],
+            "trained_for": [],
             "prompt": 0.4, "completion": 1.6,
             "note": "Translation-ranked and closed-weight; steady, conservative English grammar fixes."
           },

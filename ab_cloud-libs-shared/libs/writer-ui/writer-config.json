@@ -157,7 +157,7 @@
         "catalog_url": "https://openrouter.ai/api/v1/models",
         "needs_token": true,
         "default_model": "z-ai/glm-5.3-flash",
-        "pricing_as_of": "2026-12-28",
+        "pricing_as_of": "2026-12-29",
         "_doc_retired": "#1477 ids this table shipped that the provider no longer serves, each with the successor a stored pick resolves to (AiRouter / WriterRegistry Provider.resolve), so a phone that stored one keeps a working model the registry chose instead of sending a dead id.",
         "retired": {
           "moonshotai/kimi-k2-0905": {"successor": "moonshotai/kimi-k2.5", "why": "OpenRouter stopped listing it (registry monitor, 2026-12-09); Moonshot's open-weight Kimi K2.5 is the closest successor in price (0.50/2.50 against 0.60/2.50) and role"},
@@ -244,8 +244,8 @@
               "translation",
               "trivia"
             ],
-            "prompt": 0.08,
-            "completion": 0.133,
+            "prompt": 0.083,
+            "completion": 0.139,
             "note": "Translation-ranked, served at four precisions; more headroom than the 26B."
           },
           {
@@ -269,8 +269,8 @@
             "quant": [
               "fp8"
             ],
-            "prompt": 0.14,
-            "completion": 0.8,
+            "prompt": 0.09,
+            "completion": 0.55,
             "note": "Largest parameter count here; served only at fp8."
           },
           {
@@ -300,7 +300,6 @@
             ],
             "trained_for": [
               "academia",
-              "finance",
               "health",
               "marketing",
               "marketing/seo",
@@ -320,7 +319,6 @@
               "fp8"
             ],
             "trained_for": [
-              "academia",
               "roleplay"
             ],
             "prompt": 0.62,
@@ -348,6 +346,7 @@
               "roleplay",
               "science",
               "technology",
+              "translation",
               "trivia"
             ],
             "prompt": 0.075,
@@ -374,7 +373,7 @@
           {
             "id": "openai/gpt-4.1-mini",
             "name": "GPT-4.1 mini",
-            "trained_for": ["translation"],
+            "trained_for": [],
             "prompt": 0.4,
             "completion": 1.6,
             "note": "Translation-ranked and closed-weight; steady, conservative English grammar fixes."
