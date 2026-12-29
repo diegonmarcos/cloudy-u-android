@@ -123,16 +123,18 @@ class BoardsTest : KitPageHarness() {
         assertTrue(panels.filter { it.kind != "board_mobility" }.all { it.rows.isEmpty() })
         // #2093 an approved source's exact name may carry its licence version (CC BY 4.0): that is not a figure; any other value may not
         val approved = org.json.JSONObject((java.io.File("build.json").takeIf { it.isFile } ?: java.io.File("../build.json")).readText())
-            .getJSONArray("approved_timetable_sources").let { a -> (0 until a.length()).map { a.getJSONObject(it).getString("value") } }
-        fun figure(label: String, value: String) = (label + value.takeUnless { it in approved }.orEmpty()).any(Char::isDigit)
+            .getJSONArray("approved_timetable_sources").let { a -> (0 until a.length()).map { a.getJSONObject(it) } }
+            .filter { it.optString("state") != "retired" }.map { it.getString("value") }
+        fun figure(label: String, value: String, ok: List<String> = approved) = (label + value.takeUnless { it in ok }.orEmpty()).any(Char::isDigit)
         assertTrue(panels.filter { it.kind == "board_mobility" }.flatMap { it.rows }.none { r -> figure(r.label, r.value) })
-        // #2093 mutants: only the exact approved name is exempt, never a near copy of it
-        val licensed = approved.single { it.contains("CC BY 4.0") }
-        assertFalse(figure("Bus", licensed))
-        assertTrue(figure("Bus", "$licensed 2"))
-        assertTrue(figure("Bus", licensed.replace("CC BY 4.0", "CC BY 4.01")))
-        assertTrue(figure("Bus", licensed.replace("CC BY 4.0", "CC BY 3.0")))
-        assertTrue(figure("Bus 2", licensed))
+        // #2093 mutants: only an exact approved name is exempt, never a near copy of it
+        val licensed = "Open timetables (CC BY 4.0)"
+        assertTrue("not approved, so its version is a figure", figure("Bus", licensed))
+        assertFalse(figure("Bus", licensed, listOf(licensed)))
+        assertTrue(figure("Bus", "$licensed 2", listOf(licensed)))
+        assertTrue(figure("Bus", licensed.replace("4.0", "4.01"), listOf(licensed)))
+        assertTrue(figure("Bus", licensed.replace("4.0", "3.0"), listOf(licensed)))
+        assertTrue(figure("Bus 2", licensed, listOf(licensed)))
         val myPm = boards.stackByPage["my-pm"].orEmpty().map { it.kind }
         // #2090 (owner order 2026-12-11) Me is the four Cloud Me > Trackers tables alone (MeBoard2090Test)
         assertEquals(listOf("board_me_trackers"), myPm)

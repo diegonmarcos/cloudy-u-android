@@ -205,7 +205,7 @@ mob = bd.get('stack_mobility', [])
 if [c['kind'] for c in mob] != ['board_mobility'] + ['board_transit'] * 5: probs.append('Mobility is not the trip planner card then the five transit cards')
 else:
     if [r['label'] for r in mob[0].get('rows', [])] != ['Bus', 'Train', 'Airplane']: probs.append('Mobility modes %r' % mob[0].get('rows'))
-    approved = [e.get('value') for e in b.get('approved_timetable_sources', []) if str(e.get('attribution', '')).strip()]
+    approved = [e.get('value') for e in b.get('approved_timetable_sources', []) if str(e.get('attribution', '')).strip() and e.get('state') != 'retired']
     if any(r.get('value') and r['value'] not in approved for r in mob[0].get('rows', [])): probs.append('a Mobility mode names a source nobody approved')
     if '{from}' not in mob[0].get('url', '') or '{to}' not in mob[0].get('url', ''): probs.append('Mobility open-in template')
 rpt = bd['stack_msgs'][0]
@@ -233,8 +233,11 @@ exec(sys.argv[3]); json.dump(b,open(sys.argv[2],"w"))' "$BJ" "$m" "$2"
   case "$(boards_probs "$m")" in *"names a source nobody approved"*) ok "mutation: $1 turns N7 red" ;; *) bad "mutation: $1 stayed green" ;; esac
   rm -f "$m"
 }
-src_mut "an approved source with an extra digit" 'rows[0]["value"] += " 2"'
-src_mut "another licence version" 'rows[0]["value"] = rows[0]["value"].replace("CC BY 4.0", "CC BY 3.0")'
+# the value mutants start from the declared entry planted as an active source
+ACTIVE='e = b["approved_timetable_sources"][0]; e.pop("state", None); rows[0]["value"] = e["value"]'
+src_mut "an approved source with an extra digit" "$ACTIVE; rows[0][\"value\"] += \" 2\""
+src_mut "another licence version" "$ACTIVE; rows[0][\"value\"] = rows[0][\"value\"].replace(\"CC BY 4.0\", \"CC BY 3.0\")"
 src_mut "an undeclared source" 'rows[1]["value"] = "Transitous"'
-src_mut "a blank attribution" 'b["approved_timetable_sources"][0]["attribution"] = " "'
+src_mut "a blank attribution" "$ACTIVE; e[\"attribution\"] = \" \""
+src_mut "a retired source" 'rows[0]["value"] = b["approved_timetable_sources"][0]["value"]'
 echo "passed=$PASS failed=$FAIL"; [ "$FAIL" = 0 ]

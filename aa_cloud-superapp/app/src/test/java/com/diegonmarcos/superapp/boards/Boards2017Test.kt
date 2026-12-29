@@ -147,17 +147,20 @@ class Boards2017Test {
 
     /** #2093 the non-blank source values that no declared entry with an attribution covers (blank = no source, always allowed). */
     private fun unapproved(values: List<String>, approved: org.json.JSONArray): List<String> {
-        val ok = (0 until approved.length()).map { approved.getJSONObject(it) }.filter { it.optString("attribution").isNotBlank() }.map { it.optString("value") }
+        val ok = (0 until approved.length()).map { approved.getJSONObject(it) }.filter { it.optString("attribution").isNotBlank() && it.optString("state") != "retired" }.map { it.optString("value") }
         return values.filter { it.isNotBlank() && it !in ok }
     }
 
-    @Test fun `an undeclared source value or a missing attribution is refused (mutation)`() {
+    @Test fun `an undeclared or retired source, or a missing attribution, is refused (mutation)`() {
         val approved = approvedSources()
         assertEquals(listOf("Transitous"), unapproved(listOf("", "Transitous"), approved))
-        val value = approved.getJSONObject(0).getString("value")
+        val entry = approved.getJSONObject(0)
+        val value = entry.getString("value")
+        assertEquals("a retired entry approves nothing", listOf(value), unapproved(listOf(value), org.json.JSONArray().put(entry.put("state", "retired"))))
+        entry.remove("state")
         assertEquals(emptyList<String>(), unapproved(listOf(value), approved))
         for (near in listOf("$value 2", value.replace("CC BY 4.0", "CC BY 3.0"))) assertEquals(listOf(near), unapproved(listOf(near), approved))
-        approved.getJSONObject(0).put("attribution", " ")
+        entry.put("attribution", " ")
         assertEquals(listOf(value), unapproved(listOf(value), approved))
     }
 
