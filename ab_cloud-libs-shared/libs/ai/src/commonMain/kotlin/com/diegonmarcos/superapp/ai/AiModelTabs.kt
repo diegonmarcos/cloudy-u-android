@@ -1,6 +1,5 @@
 package com.diegonmarcos.superapp.ai
 
-import android.content.Context
 import com.diegonmarcos.superapp.modelcatalogue.CatalogueFetch
 import com.diegonmarcos.superapp.modelcatalogue.CatalogueStore
 import org.json.JSONArray
@@ -92,7 +91,7 @@ class AiModelTabs(tabs: JSONObject, snapshot: JSONObject) {
         fun parse(tabs: String, snapshot: String) = AiModelTabs(JSONObject(tabs), JSONObject(snapshot))
 
         /** #1562 the served tabs and snapshot (each the lib's seed asset until Cloud Store serves it; a served copy that does not parse keeps the seed). */
-        fun load(ctx: Context): AiModelTabs {
+        fun load(ctx: AiCtx): AiModelTabs {
             val tabs = AiServed.value(ctx, AiServed.TABS) { JSONObject(it) }
             val snapshot = AiServed.value(ctx, AiServed.SNAPSHOT) { JSONObject(it) }
             return AiModelTabs(tabs, snapshot)
@@ -250,7 +249,7 @@ object AiModelText {
         else -> (n / 1000).toString() + "K"
     }
 
-    private fun trim(v: Double): String = "%.1f".format(java.util.Locale.ROOT, v).removeSuffix(".0")
+    private fun trim(v: Double): String = aiFormat("%.1f", v).removeSuffix(".0")
 
     fun price(p: AiModelPrice): String {
         val per = when (p.unit) { "image" -> "/img"; "megapixel" -> "/MP"; "second" -> "/s"; else -> "/1M" }

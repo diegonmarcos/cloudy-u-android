@@ -1,11 +1,17 @@
 package com.diegonmarcos.superapp.ai
 
-import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.addJsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.json.putJsonObject
 
 /** One named group of chat sessions; [collapsed] is its header's state in the all-chats drawer. */
 data class AiSessionGroup(val id: String, val name: String, val collapsed: Boolean = false)
@@ -53,18 +59,19 @@ class AiSessionGroups(private val load: () -> String = { "" }, private val save:
 
     private fun put(s: Snapshot) { state = s; save(encode(s)) }
 
-    private fun encode(s: Snapshot): String = JSONObject()
-        .put("groups", JSONArray(s.groups.map { JSONObject().put("id", it.id).put("name", it.name).put("collapsed", it.collapsed) }))
-        .put("members", JSONObject(s.members)).put("archived", JSONArray(s.archived.toList())).toString()
+    private fun encode(s: Snapshot): String = buildJsonObject {
+        putJsonArray("groups") { s.groups.forEach { addJsonObject { put("id", it.id); put("name", it.name); put("collapsed", it.collapsed) } } }
+        putJsonObject("members") { s.members.forEach { (session, group) -> put(session, group) } }
+        put("archived", JsonArray(s.archived.map { JsonPrimitive(it) }))
+    }.toString()
 
     private fun parse(text: String): Snapshot = runCatching {
-        val o = JSONObject(text)
-        val ga = o.optJSONArray("groups") ?: JSONArray()
-        val mo = o.optJSONObject("members") ?: JSONObject()
+        val o = aiObject(text)
+        val mo = o.optObject("members") ?: JsonObject(emptyMap())
         Snapshot(
-            (0 until ga.length()).map { ga.getJSONObject(it) }.map { AiSessionGroup(it.getString("id"), it.getString("name"), it.optBoolean("collapsed")) },
-            mo.keys().asSequence().associateWith { mo.getString(it) },
-            (o.optJSONArray("archived") ?: JSONArray()).let { a -> (0 until a.length()).map { a.getString(it) }.toSet() },
+            o.optArray("groups").map { it.jsonObject }.map { AiSessionGroup(it.getString("id"), it.getString("name"), it.optBoolean("collapsed")) },
+            mo.keys.associateWith { mo.getString(it) },
+            o.optArray("archived").map { (it as JsonPrimitive).content }.toSet(),
         )
     }.getOrDefault(Snapshot(emptyList(), emptyMap()))
 
@@ -72,10 +79,10 @@ class AiSessionGroups(private val load: () -> String = { "" }, private val save:
         private const val FILE = "ai_session_groups"
 
         /** Groups kept in the app's SharedPreferences under [app]. */
-        fun prefs(ctx: Context, app: String): AiSessionGroups {
-            val p = ctx.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+        fun prefs(ctx: AiCtx, app: String): AiSessionGroups {
+            val app0 = ctx.applicationContext
             val key = "groups." + app.ifBlank { "app" }
-            return AiSessionGroups({ p.getString(key, "").orEmpty() }, { p.edit().putString(key, it).apply() })
+            return AiSessionGroups({ aiPrefString(app0, FILE, key) }, { aiPutPrefString(app0, FILE, key, it) })
         }
     }
 }

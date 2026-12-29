@@ -1,8 +1,8 @@
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 
 // #2367 the shared AI libs on wasm (libs:ai, model-catalogue, text-tools, decisions): each lib's src/commonMain (the very files its Android
-// build compiles) with its browser twins (src/wasmJsMain), over libs:platform and the android-shim, exactly as a generated app web root
-// compiles them. `wasmJsBrowserTest` (foundation root, run by wasm-platform-compile.yml) runs their tests in headless Chrome.
+// build compiles) with its browser twins (src/wasmJsMain), over libs:platform and the org.json of the android-shim
+// (nothing of android.* or java.*). `wasmJsBrowserTest` (foundation root, run by wasm-platform-compile.yml) runs their tests in headless Chrome.
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.kotlin.compose)
@@ -27,7 +27,7 @@ kotlin {
                 kotlin.srcDir("../../libs/$lib/src/commonMain/kotlin")
                 if (file("../../libs/$lib/src/wasmJsMain/kotlin").isDirectory) kotlin.srcDir("../../libs/$lib/src/wasmJsMain/kotlin")
             }
-            kotlin.srcDir("../android-shim/src/wasmJsMain/kotlin")
+            kotlin.srcDir("../android-shim/src/wasmJsMain/kotlin/org")   // #2463 only org.json is left of the shim here
         }
         // #2463 libs:platform has expect declarations: its commonMain must sit in commonMain, apart from the actuals. Sources, not a project
         // dependency: the logic-wasm roots that include this project hold no Android module.

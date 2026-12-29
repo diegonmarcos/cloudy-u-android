@@ -1,6 +1,5 @@
 package com.diegonmarcos.superapp.ai
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -52,7 +51,7 @@ fun AiKgStorePage(chat: AiChatState, theme: AiTheme, design: AiDesign, modifier:
     val tabs = design.kgStoreTabs
     var tab by remember { mutableStateOf(tabs.firstOrNull()?.id.orEmpty()) }
     var query by remember { mutableStateOf("") }
-    BackHandler { done() }
+    AiBackHandler { done() }
     LaunchedEffect(Unit) {
         if (chat.mcpServers.isEmpty()) chat.mcpServers = aiIo { runCatching { chat.host().mcpServers() }.getOrDefault(emptyList()) }
     }

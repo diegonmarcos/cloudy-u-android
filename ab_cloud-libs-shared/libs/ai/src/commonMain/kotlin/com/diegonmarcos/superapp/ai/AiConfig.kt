@@ -1,7 +1,5 @@
 package com.diegonmarcos.superapp.ai
 
-import android.content.Context
-import org.json.JSONObject
 
 /**
  * The shared contract (the served fleet/ai dataset) as the lib reads it: the gateway's paths and mode header,
@@ -48,10 +46,10 @@ data class AiConfig(
         @Volatile private var lastServed: AiConfig? = null
 
         fun parse(text: String): AiConfig {
-            val root = JSONObject(text)
-            val g = root.getJSONObject("gateway")
-            val o = root.getJSONObject("openrouter")
-            val p = root.getJSONObject("protocol")
+            val root = aiObject(text)
+            val g = root.getObject("gateway")
+            val o = root.getObject("openrouter")
+            val p = root.getObject("protocol")
             return AiConfig(
                 gatewayService = g.getString("service"),
                 gatewayChatPath = g.getString("chat_path"),
@@ -77,12 +75,12 @@ data class AiConfig(
         }
 
         /** The served contract (last-known-good while the provider is away); null when nothing was ever served or the copy does not parse. */
-        fun loadOrNull(ctx: Context): AiConfig? {
+        fun loadOrNull(ctx: AiCtx): AiConfig? {
             lastServed?.let { return it }
             return runCatching { aiServedConfig(ctx) }.getOrNull()?.also { lastServed = it }
         }
 
         /** The contract, or [NOT_SERVED] (never null, so no call site crashes): a served copy is held for the process, not served is retried on every call. */
-        fun load(ctx: Context): AiConfig = loadOrNull(ctx) ?: NOT_SERVED
+        fun load(ctx: AiCtx): AiConfig = loadOrNull(ctx) ?: NOT_SERVED
     }
 }

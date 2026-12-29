@@ -1,6 +1,5 @@
 package com.diegonmarcos.superapp.ai
 
-import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -18,7 +17,7 @@ data class AiCatalogueModel(
 data class AiSizes(val params: String, val diskQ8: Double, val ramQ8: Double, val ramQ6: Double, val ramQ4: Double) {
     /** "Params 3B · Q8 disk 3.2 GB · RAM Q8 / Q6 / Q4 3.7 / 3.0 / 2.6 GB", with the labels the catalogue declares. */
     fun text(l: AiSizeLabels): String = "${l.params} $params · ${l.diskQ8} ${gb(diskQ8)} GB · ${l.ram} ${gb(ramQ8)} / ${gb(ramQ6)} / ${gb(ramQ4)} GB"
-    private fun gb(v: Double) = (if (v < 10) "%.2f" else "%.1f").format(java.util.Locale.ROOT, v)
+    private fun gb(v: Double) = aiFormat(if (v < 10) "%.2f" else "%.1f", v)
 }
 
 data class AiSizeLabels(val params: String, val diskQ8: String, val ram: String)
@@ -86,7 +85,7 @@ class AiCatalogue private constructor(root: JSONObject, sharedTasks: List<AiTask
 
         fun parse(text: String, sharedTasks: List<AiTask>) = AiCatalogue(JSONObject(text), sharedTasks)
 
-        fun load(ctx: Context): AiCatalogue = AiDesign.loadTasks(ctx).let { tasks -> AiServed.value(ctx, AiServed.CATALOGUE) { parse(it, tasks) } }
+        fun load(ctx: AiCtx): AiCatalogue = AiDesign.loadTasks(ctx).let { tasks -> AiServed.value(ctx, AiServed.CATALOGUE) { parse(it, tasks) } }
 
         private fun JSONArray.objs() = (0 until length()).map { getJSONObject(it) }
     }

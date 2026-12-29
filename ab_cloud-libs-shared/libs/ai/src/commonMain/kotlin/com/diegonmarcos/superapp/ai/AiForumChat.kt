@@ -60,7 +60,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.diegonmarcos.superapp.modelcatalogue.CatalogueFetch
 import kotlinx.coroutines.launch
-import androidx.compose.ui.platform.LocalContext
 
 /** One topic (= one conversation/thread): its [chat] is the live AI chat; [badge] is the short text in the rail avatar. */
 data class ForumTopic(
@@ -424,7 +423,7 @@ private fun Thread(
     backdrop: Boolean = true,
 ) {
     val chat = topic.chat
-    val ctx = LocalContext.current
+    val ctx = aiContext()
     val design = remember(tools != null) { if (tools != null) runCatching { AiDesign.load(ctx) }.getOrNull() else null }
     if (tools != null) LaunchedEffect(topic.id) {
         if (chat.models.isEmpty()) chat.models = aiIo { runCatching { chat.host().models() }.getOrDefault(emptyList()) }

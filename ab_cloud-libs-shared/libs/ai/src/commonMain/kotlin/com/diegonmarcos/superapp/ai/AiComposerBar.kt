@@ -1,6 +1,5 @@
 package com.diegonmarcos.superapp.ai
 
-import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -37,7 +36,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -71,8 +69,8 @@ internal fun controlGlyph(id: String): String = when (id) {
 internal const val BAR_PREFS = "ai_composer"
 
 /** The bar's collapsed state of one app, from its own SharedPreferences. */
-internal fun loadCollapsed(ctx: Context, design: AiDesign, app: String): Boolean =
-    ctx.getSharedPreferences(BAR_PREFS, Context.MODE_PRIVATE).getBoolean(design.collapseKey(app), design.collapsedByDefault)
+internal fun loadCollapsed(ctx: AiCtx, design: AiDesign, app: String): Boolean =
+    aiPrefBoolean(ctx, BAR_PREFS, design.collapseKey(app), design.collapsedByDefault)
 
 /**
  * The composer's config bar (Cloud Code's, shared): the controls [decl] enables, always in the design's order
@@ -103,14 +101,14 @@ fun AiComposerBar(
 ) {
     val shown = if (twoRows) design.orderedLayout(decl.controls) else design.ordered(decl.controls)
     if (shown.isEmpty()) return
-    val ctx = LocalContext.current
+    val ctx = aiContext()
     LaunchedEffect(decl.app) { chat.collapsed = loadCollapsed(ctx, design, decl.app) }
     LaunchedEffect(Unit) {
         if (chat.models.isEmpty() && shown.any { it.id == "model" }) chat.models = aiIo { runCatching { chat.host().models() }.getOrDefault(emptyList()) }
     }
     fun toggle() {
         chat.collapsed = !chat.collapsed
-        ctx.getSharedPreferences(BAR_PREFS, Context.MODE_PRIVATE).edit().putBoolean(design.collapseKey(decl.app), chat.collapsed).apply()
+        aiPutPrefBoolean(ctx, BAR_PREFS, design.collapseKey(decl.app), chat.collapsed)
     }
     val gap = Arrangement.spacedBy(design.metric("ctl_gap").dp)
     @Composable
@@ -147,10 +145,10 @@ fun AiComposerBar(
                     val n = i + 1
                     // Each row collapses on its own (its chevron) and remembers it across sessions, per app and per row.
                     val key = design.collapseKey(decl.app) + ".row$n"
-                    var rowCollapsed by remember(key) { mutableStateOf(ctx.getSharedPreferences(BAR_PREFS, Context.MODE_PRIVATE).getBoolean(key, false)) }
+                    var rowCollapsed by remember(key) { mutableStateOf(aiPrefBoolean(ctx, BAR_PREFS, key, false)) }
                     fun flip() {
                         rowCollapsed = !rowCollapsed
-                        ctx.getSharedPreferences(BAR_PREFS, Context.MODE_PRIVATE).edit().putBoolean(key, rowCollapsed).apply()
+                        aiPutPrefBoolean(ctx, BAR_PREFS, key, rowCollapsed)
                     }
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.clickable { flip() }.padding(end = theme.metrics.small).testTag(AiTags.rowToggle(n)), contentAlignment = Alignment.Center) {
