@@ -88,8 +88,17 @@ class FleetDataProviderTest {
     private class Web(val files: MutableMap<String, Pair<String, String>>, val calls: MutableList<String> = mutableListOf()) : Fetcher {
         override fun get(url: String, etag: String?, headers: Map<String, String>): Reply {
             calls += "$url|$etag"
-            val (body, tag) = files[url] ?: return Reply(404, null, null)
+            // the repository as served: the hash index follows the files, and a hashed name serves only the bytes with that hash
+            val hashed = Regex("(.*)\\.([0-9a-f]{64})\\.json").matchEntire(url)
+            val (body, tag) = files[url]
+                ?: (if (url.endsWith("data/fleet/hashes.json")) index() to "" else null)
+                ?: hashed?.let { m -> files[m.groupValues[1] + ".json"]?.takeIf { FleetDataSync.sha256(it.first.toByteArray()) == m.groupValues[2] } }
+                ?: return Reply(404, null, null)
             return if (etag == tag) Reply(304, null, tag) else Reply(200, body.toByteArray(), tag)
+        }
+        fun index(): String = files.filterKeys { "/data/fleet/" in it && !it.endsWith("manifest.json") && !it.endsWith("hashes.json") }.entries.joinToString(",", """{"schemaVersion":1,"files":{""", "}}") { (url, f) ->
+            val name = url.substringAfter("data/fleet/").removeSuffix(".json")
+            "\"${if (name.startsWith("app/")) name else "shared/$name"}\":{\"sha256\":\"${FleetDataSync.sha256(f.first.toByteArray())}\",\"size\":${f.first.length}}"
         }
     }
     private val BASE = "https://x/"
@@ -113,7 +122,8 @@ class FleetDataProviderTest {
         t = 31_000; w.calls.clear(); changed.clear()
         val r2 = s.run()
         assertTrue(r2.updated.isEmpty()); assertEquals(4, r2.notModified.size); assertTrue(changed.isEmpty())
-        assertTrue(w.calls.any { it == BASE + "data/fleet/constellation-fleet.json|c1" })
+        // the manifest is revalidated; a dataset whose copy already has the listed hash is not downloaded again
+        assertEquals(listOf(BASE + "data/fleet/manifest.json|m1", BASE + "data/fleet/hashes.json|null"), w.calls)
     }
 
     @Test fun aNewVersionReplacesAndKeepsThePreviousForTheDiff() {
@@ -143,6 +153,39 @@ class FleetDataProviderTest {
         assertTrue(String(store.read(r)!!).contains("\"v\":1")); assertEquals("c1", store.meta(r)?.etag)
     }
 
+    /** #2306 the served bytes do not hash to what the index lists: run the sync with [verify] and report what the copy holds. */
+    private fun tampered(verify: (ByteArray, String) -> Boolean): Pair<String, FleetDataSync.Report> {
+        val store = FleetDataStore(tmp.newFolder()); val w = web(); var t = 0L
+        val s = FleetDataSync(store, PublicRepoSource(BASE), w, now = { t }, verify = verify)
+        s.run()
+        val good = """{"schemaVersion":1,"v":2}"""
+        val sha = FleetDataSync.sha256(good.toByteArray())
+        w.files[BASE + "data/fleet/hashes.json"] = """{"schemaVersion":1,"files":{"shared/constellation-fleet":{"sha256":"$sha","size":${good.length}}}}""" to ""
+        w.files[BASE + "data/fleet/constellation-fleet.$sha.json"] = """{"schemaVersion":1,"v":666}""" to "x"
+        t = 60_000
+        val report = s.run()
+        return String(store.read(Route.Shared("constellation-fleet"))!!) to report
+    }
+
+    @Test fun aBodyThatDoesNotMatchItsHashKeepsTheLastVerifiedCopyAndShowsTheError() {
+        val (copy, report) = tampered { b, sha -> FleetDataSync.sha256(b) == sha }
+        assertTrue(copy.contains("\"v\":1"))
+        assertEquals("hash mismatch, last verified copy kept", report.failed["constellation-fleet"])
+        assertTrue(FleetDataSync.state(FleetDataStore(tmp.newFolder()), report.failed).error.contains("constellation-fleet: hash mismatch"))
+    }
+
+    /** Mutant: a sync that does not check the hash takes the tampered body, so the test above can fail. */
+    @Test fun withoutTheHashCheckTheTamperedBodyWouldReplaceTheCopy() {
+        assertTrue(tampered { _, _ -> true }.first.contains("666"))
+    }
+
+    @Test fun anIndexThatCannotBeReadKeepsEveryCopyAndSaysSo() {
+        val store = FleetDataStore(tmp.newFolder()); val w = web()
+        w.files[BASE + "data/fleet/hashes.json"] = "<html>" to ""
+        val r = sync(store, w, { 0 }).run()
+        assertEquals("not a hash index", r.failed["hashes"]); assertEquals(listOf("manifest"), r.updated)
+    }
+
     @Test fun aRunInsideTheRetryFloorIsRefused() {
         val store = FleetDataStore(tmp.newFolder()); val w = web(); var t = 1_000L
         val s = sync(store, w, { t })
@@ -163,6 +206,7 @@ class FleetDataProviderTest {
 
     @Test fun aFailingDatasetDoesNotStopTheOthers() {
         val store = FleetDataStore(tmp.newFolder()); val w = web()
+        w.files[BASE + "data/fleet/hashes.json"] = w.index() to ""   // listed, then gone
         w.files.remove(BASE + "data/fleet/keyboard-layouts.json")
         val r = sync(store, w, { 0 }).run()
         assertEquals("HTTP 404", r.failed["keyboard-layouts"]); assertEquals(3, r.updated.size)

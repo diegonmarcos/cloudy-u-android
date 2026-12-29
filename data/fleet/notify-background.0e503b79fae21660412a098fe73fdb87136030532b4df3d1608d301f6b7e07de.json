@@ -1,0 +1,49 @@
+{
+ "schemaVersion": 1,
+ "_doc": "#2088 the declared background cards of Notify > Cards > Background (one card per app, in order), generated from build.json::ui.notify_background by aa_cloud-superapp/data/gen-ui-datasets.py (never edit by hand). NotifyBackground.declared reads it: served by Cloud Store, the seed until then.",
+ "cards": [
+  {
+   "id": "cloud-mail",
+   "label": "Cloud Mail",
+   "ext_id": "cloud-mail",
+   "source": "shade",
+   "running": "posted",
+   "idle": "not_running"
+  },
+  {
+   "id": "cloud-c3-webserver",
+   "label": "Cloud C3 Webserver",
+   "ext_id": "cloud-c3-webserver",
+   "source": "shade",
+   "running": "posted",
+   "idle": "not_running"
+  },
+  {
+   "id": "cloud-tasks",
+   "label": "Cloud Tasks",
+   "ext_id": "cloud-tasks",
+   "source": "shade",
+   "running": "posted",
+   "idle": "no_daemon"
+  },
+  {
+   "id": "cloud-store",
+   "label": "Cloud Store",
+   "ext_id": "cloud-store",
+   "source": "shade",
+   "running": "posted",
+   "idle": "not_running"
+  },
+  {
+   "id": "superapp-media",
+   "label": "SuperApp Media",
+   "source": "media_hub",
+   "packages": [
+    "com.spotify.music",
+    "com.aspiro.tidal"
+   ],
+   "running": "media_playing",
+   "idle": "not_running"
+  }
+ ]
+}

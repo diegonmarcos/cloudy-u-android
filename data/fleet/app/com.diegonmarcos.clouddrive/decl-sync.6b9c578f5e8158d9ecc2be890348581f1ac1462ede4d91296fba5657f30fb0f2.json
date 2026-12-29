@@ -1,0 +1,1807 @@
+{
+  "schemaVersion": 1,
+  "cloud_list": {
+    "owner": "diegonmarcos",
+    "name_prefix": "cloud",
+    "path": "/users/{owner}/repos?type=owner&sort=full_name&per_page=100",
+    "max_pages": 4
+  },
+  "providers": {
+    "hosts": {
+      "github.com": "github",
+      "gitlab.com": "gitlab",
+      "git.diegonmarcos.com": "gitea",
+      "10.0.0.6": "gitea"
+    },
+    "labels": {
+      "github": "GitHub",
+      "gitlab": "GitLab",
+      "gitea": "Gitea",
+      "other": "Other"
+    }
+  },
+  "git_hosts": [
+    {
+      "id": "gitlab",
+      "label": "GitLab",
+      "icon": "code",
+      "kind": "gitlab",
+      "api_base": "https://gitlab.com/api/v4",
+      "repos_path": "/projects?membership=true&simple=true&order_by=path&sort=asc&per_page=100",
+      "token_url": "https://gitlab.com/-/user_settings/personal_access_tokens",
+      "needs_user": false,
+      "clone_user": "oauth2",
+      "max_pages": 4
+    },
+    {
+      "id": "bitbucket",
+      "label": "Bitbucket",
+      "icon": "cloud",
+      "kind": "bitbucket",
+      "api_base": "https://api.bitbucket.org/2.0",
+      "repos_path": "/repositories?role=member&pagelen=100",
+      "token_url": "https://bitbucket.org/account/settings/app-passwords/",
+      "needs_user": true,
+      "user_label": "Username",
+      "max_pages": 4
+    },
+    {
+      "id": "codeberg",
+      "label": "Codeberg",
+      "icon": "public",
+      "kind": "gitea",
+      "api_base": "https://codeberg.org/api/v1",
+      "repos_path": "/user/repos?limit=50",
+      "token_url": "https://codeberg.org/user/settings/applications",
+      "needs_user": true,
+      "user_label": "Username",
+      "max_pages": 4
+    },
+    {
+      "id": "azure",
+      "label": "Azure DevOps",
+      "icon": "dns",
+      "kind": "azure",
+      "api_base": "https://dev.azure.com/{user}",
+      "repos_path": "/_apis/git/repositories?api-version=7.1",
+      "token_url": "https://dev.azure.com/",
+      "needs_user": true,
+      "user_label": "Organisation",
+      "clone_user": "pat",
+      "max_pages": 1
+    }
+  ],
+  "mounts": {
+    "providers": [
+      {
+        "id": "r2",
+        "label": "Cloudflare R2",
+        "icon": "cloud",
+        "remote": "r2",
+        "rclone_type": "s3",
+        "rclone_provider": "Cloudflare",
+        "endpoint": "",
+        "path": "",
+        "read_only": false
+      },
+      {
+        "id": "cf-ia",
+        "label": "Cloudflare IA",
+        "icon": "cloud",
+        "remote": "r2_ia",
+        "rclone_type": "s3",
+        "rclone_provider": "Cloudflare",
+        "endpoint": "",
+        "path": "",
+        "read_only": false,
+        "storage_class": "STANDARD_IA"
+      },
+      {
+        "id": "oracle-s3",
+        "label": "Oracle S3",
+        "icon": "storage",
+        "remote": "oracle_s3",
+        "rclone_type": "s3",
+        "rclone_provider": "Other",
+        "endpoint": "objectstorage.eu-marseille-1.oraclecloud.com",
+        "path": "",
+        "read_only": false
+      },
+      {
+        "id": "hetzner-s3",
+        "label": "Hetzner S3",
+        "icon": "dns",
+        "remote": "hetzner_s3",
+        "rclone_type": "s3",
+        "rclone_provider": "Other",
+        "endpoint": "fsn1.your-objectstorage.com",
+        "path": "",
+        "read_only": false
+      },
+      {
+        "id": "gh-lfs",
+        "label": "GitHub LFS",
+        "icon": "commit",
+        "remote": "gh_lfs",
+        "rclone_type": "http",
+        "rclone_provider": "",
+        "endpoint": "https://media.githubusercontent.com/media/diegonmarcos/cloud-data-lfs/main/",
+        "path": "",
+        "read_only": true
+      },
+      {
+        "id": "others",
+        "label": "Others",
+        "icon": "lan",
+        "others": true
+      }
+    ]
+  },
+  "config_fsync": {
+    "connection_kinds": [
+      "ssh",
+      "borg",
+      "bup",
+      "http-api",
+      "webdav",
+      "s3"
+    ]
+  },
+  "git_periods_minutes": [
+    15,
+    30,
+    60,
+    180,
+    360
+  ],
+  "git": {
+    "dense": true,
+    "owner": "diegonmarcos",
+    "_doc_sections": "The two sections of the page, in render order. `login_required` says whether the section has anything to show before a sign-in: the public set is declared and always rendered, the personal section renders its login control and nothing else until one lands. GitReposScreen's `when (section.id)` is diffed against these ids in both directions by test/test-drive-git-page.sh.",
+    "sections": [
+      {
+        "id": "public",
+        "label": "Cloud & Front — Public",
+        "icon": "public",
+        "login_required": false
+      },
+      {
+        "id": "personal",
+        "label": "Personal",
+        "icon": "person",
+        "login_required": true
+      }
+    ],
+    "_doc_personal_groups": "How the authenticated listing is split, in render order. The group a repository falls into is the API's own `private` flag, never a guess and never a declaration: a repository that goes private between two builds moves group by itself.",
+    "personal_groups": [
+      {
+        "id": "public",
+        "label": "Public",
+        "icon": "public"
+      },
+      {
+        "id": "private",
+        "label": "Private",
+        "icon": "lock"
+      }
+    ],
+    "_doc_ways": "#684 THE TWO PARALLEL, ALWAYS-VISIBLE WAYS into the personal section, in render order — the owner rejected the one-chain-one-affordance shape where whichever rung answered took the section over. Each way is its own card: its own large sign-in button, its own status light and one-line state, its own repository listing below it, and rows that clone FROM the leg that listed them. `rung` names an auth.git_chain rung of ab_cloud-libs-shared/build.json; the rung's KIND is the only thing GitReposScreen dispatches on (fleet_proxy ⇒ Authelia session, listing and in-process clone on that session — f45bbbe31's engine; gh_on_device ⇒ gh itself (#689): gh's own `auth login`, `gh repo list` split public/private by gh's isPrivate, and an in-process clone on the credential gh holds; with gh signed out, the #629 vault credential still lists over REST with no tap). Neither card gates, hides or replaces the other: both can be signed in at once and both lists can show at once. The declared chain (auth.git_chain.order) STAYS as the automatic no-tap resolution order and for gh/gix credential resolution; what this changes is the PAGE. A way naming a rung the chain does not declare renders its card with the one line that says so, never a placeholder; a way with no rung is dropped at parse. The Cloud git sign-in rides the fleet's own browser (auth.browser_mission, which captures the session cookie) and says so when it falls back to the in-app dialog; the GitHub sign-in is gh's own device flow, whose code the card shows and copies.",
+    "ways": [
+      {
+        "id": "github",
+        "rung": "github",
+        "label": "GitHub",
+        "icon": "code"
+      },
+      {
+        "id": "cloud",
+        "rung": "gitea",
+        "label": "Cloud Gitea (Self-hosted)",
+        "icon": "cloud"
+      }
+    ],
+    "_doc_login_ways": "#641 THE ONE way into the personal section, plus the user's own key. The `webauth` way is GONE: it drove an OAuth 2.0 device grant against a GitHub APP client, and GitHub Apps ship with Device Flow OFF, so every press of Start ended in `device_flow_disabled`. The HTTPS credential is the one the vault config import delivers (auth.applies.git.credential_id, #629) and there is no browser login to fall back to - a browser one would need a GitHub OAuth App of the fleet's own, which #689 rules out for good (test-drive-git-gh-leg.sh): the GitHub card signs in with gh's own `auth login` instead. `ssh_key` is the user's EXISTING key: the path and passphrase libs:git-sync's ManagedRepo/GitCredentialStore already hold (sync_auth_key_path on the per-repo sheet), used as GitAuth.Ssh - no second key mechanism is built here, and SSH cannot list an account, so that way clones only.",
+    "login_ways": [
+      {
+        "id": "ssh",
+        "label": "SSH key",
+        "icon": "vpn_key",
+        "kind": "ssh_key",
+        "lists": false
+      }
+    ],
+    "_doc_api": "Where the authenticated listing comes from. `repos_path` is the affiliation=owner page of the REST list-your-repositories route, paged to `max_pages` × per_page so a large account is not silently truncated to its first page; `web_url` is the row's open-on-web link. `{owner}` and `{name}` are the only placeholders, substituted once by Declarations.",
+    "api": {
+      "base_url": "https://api.github.com",
+      "repos_path": "/user/repos?per_page=100&affiliation=owner&sort=full_name",
+      "max_pages": 4,
+      "web_url": "https://github.com/{owner}/{name}"
+    },
+    "_doc_terminal": "#642 GIT IS THE TERMINAL'S JOB, NOT THIS APP'S. cloud-drive holds no git credential and mints none: a clone is handed to cloud-terminal-nix, which already carries a real git CLI inside its proot rootfs and the credential that pushes all day. That is why `webauth` did not need replacing with a second login (#641 deleted an OAuth device grant against a GitHub App that could never work) -- the fleet already owns this operation, and the app that owns it is the one that should run it. THE PIPE IS NOT NEW: RunCommandService is ours (ac_cloud-nix-on-droid RunCommandService.java), its action and permission are declared in that app's manifest, and #198/#620 exist precisely to make it usable from another app (allow-external-apps=true, rewritten on every launch and boot). cloud-drive is its first in-app client. `fleet` is resolved to a package at BUILD time from the same constellation manifest the Apps grid and ui.volumes.personal_auth resolve against, and every {package} below is substituted from it once -- so the terminal's id is written down here exactly as often as it is written down anywhere else: once. `command` is bin/login rather than a store path: login execs the caller's argv inside the proot where git and its glibc loader exist (the argv branch #641 fixed and tests), so `login git clone <url> <dest>` is a real git in a real rootfs, while exec'ing a /nix/store binary straight from Android would die for want of an interpreter. background=false so the clone runs in a visible session the user can read, including git's own error text. #669/#689 THE TWO IN-PROCESS EXCEPTIONS, for one reason: the terminal's git can present neither credential. A row the fleet listed clones on the Authelia session (#669); a row gh listed clones on the credential gh holds, asked through gh's own git-credential helper (the terminals declare no git credential helper and carry no gh on their PATH).",
+    "terminal": {
+      "fleet": "nix-on-droid",
+      "action": "{package}.RUN_COMMAND",
+      "permission": "{package}.permission.RUN_COMMAND",
+      "command": "/data/data/{package}/files/usr/bin/login",
+      "extra_path": "{package}.RUN_COMMAND_PATH",
+      "extra_arguments": "{package}.RUN_COMMAND_ARGUMENTS",
+      "extra_workdir": "{package}.RUN_COMMAND_WORKDIR",
+      "extra_background": "{package}.RUN_COMMAND_BACKGROUND",
+      "background": false,
+      "_doc_ops": "The argv handed to bin/login, per operation. {url} and {dest} are the only placeholders and are substituted once, positionally, never concatenated into a shell string -- an argv array cannot be re-split by a space or a quote in a repository name.",
+      "ops": {
+        "clone": [
+          "git",
+          "clone",
+          "{url}",
+          "{dest}"
+        ]
+      }
+    },
+    "_doc_remote_modes": "What a row's Remote operation can switch `origin` to, in order. One URL shape each, declared, so the page never composes a remote by hand: HTTPS (what a token authenticates), SSH (what the user's key authenticates) and read-only, which is the same HTTPS URL with `read_only` set — the page then refuses push and force push on that repository rather than offering a button that always fails.",
+    "remote_modes": [
+      {
+        "id": "https",
+        "label": "HTTPS",
+        "icon": "cloud",
+        "url": "https://github.com/{owner}/{name}.git"
+      },
+      {
+        "id": "ssh",
+        "label": "SSH",
+        "icon": "vpn_key",
+        "url": "git@github.com:{owner}/{name}.git"
+      },
+      {
+        "id": "readonly",
+        "label": "Read-only",
+        "icon": "lock",
+        "url": "https://github.com/{owner}/{name}.git",
+        "read_only": true
+      }
+    ],
+    "_doc_ops": "THE OPERATIONS of one cloned repository, in the order the row's disclosure lays them out. Every id is a verb of libs:git-sync's GitEngine or a read of the clone on disk — fetch/pull/commit/push/force_push/force_pull/history/remote go through the engine (force_push and force_pull are #608's additions to it, each destructive on exactly ONE side, which is why both carry `destructive` and the row asks first), while metadata/stats/hooks/actions/size are reads of the working tree. GitReposScreen's `when (opId)` is diffed against these ids in both directions, so an operation declared without a handler — or a handler with no declared operation — fails test/test-drive-git-page.sh.",
+    "ops": [
+      {
+        "id": "fetch",
+        "label": "Fetch",
+        "icon": "sync"
+      },
+      {
+        "id": "pull",
+        "label": "Pull",
+        "icon": "download"
+      },
+      {
+        "id": "commit",
+        "label": "Stage & commit",
+        "icon": "commit"
+      },
+      {
+        "id": "push",
+        "label": "Push",
+        "icon": "cloud_upload"
+      },
+      {
+        "id": "force_push",
+        "label": "Force push",
+        "icon": "publish",
+        "destructive": true
+      },
+      {
+        "id": "force_pull",
+        "label": "Force pull",
+        "icon": "restore",
+        "destructive": true
+      },
+      {
+        "id": "metadata",
+        "label": "Metadata",
+        "icon": "info"
+      },
+      {
+        "id": "web",
+        "label": "Open on web",
+        "icon": "link"
+      },
+      {
+        "id": "stats",
+        "label": "Stats",
+        "icon": "bar_chart"
+      },
+      {
+        "id": "history",
+        "label": "History",
+        "icon": "history"
+      },
+      {
+        "id": "remote",
+        "label": "Remote",
+        "icon": "swap"
+      },
+      {
+        "id": "hooks",
+        "label": "Hooks",
+        "icon": "extension"
+      },
+      {
+        "id": "actions",
+        "label": "Actions",
+        "icon": "play_arrow"
+      },
+      {
+        "id": "size",
+        "label": "Size",
+        "icon": "storage"
+      }
+    ],
+    "_doc_depth_actions": "#1254 THE DEPTH COMMANDS of the Git page, as data: GitReposScreen draws every `scope: all` entry as a pill of the depth row under the bulk bar and every `scope: repo` entry as a chip of a row's detail, and dispatches on `kind` alone (test-drive-git-depth.sh diffs the kinds both ways). clone_mode = clone in the declared `mode` (see clone_modes; the old clone_missing / clone_bare / clone_bare_nohist kinds are gone), shallow at `depth` for the old clone_missing:, every registry repository (not pending, not z-archived) that has NO clone anywhere the page can see: the owner's rule is ONE CLONE PER REPOSITORY, so an existing clone is found by its origin URL with the registry's renamed_from chains folded in (a clone under an old name or in a differently named folder still counts), and is reported, never doubled. keep_depth = for a clone with nothing uncommitted and nothing unpushed (and an upstream, no conflict, no merge/rebase in progress), shrink it IN PLACE to `depth`: fetch --depth of the remote default branch, reset that branch to it, reflog expire, gc --prune=now; the same single clone, never re-cloned, the remote never written. A clone that fails the gate is SKIPPED and named with why in the depth report (the status window of the command) and in its own status window. At most `workers` repositories at once; Cancel stops what has not started; the status cache is re-read after. `confirm` asks first.",
+    "_doc_clone_modes": "#1491 THE CLONE MODES, as data: the per-repository Clone and Clone All offer exactly these, in this order (each depth_actions entry of kind clone_mode names one by `mode`; the Git page draws and dispatches on the declaration, nothing in Kotlin names a mode). depth = git --depth, bare = --bare, single_branch = --single-branch --branch <the remote default branch>, filter = a partial-clone --filter. Full = git clone; Full Depth 3 = git clone --depth 3; Bare Main Only = git clone --bare --single-branch --branch <default>; Bare Blobless = git clone --bare --filter=blob:none; Bare Treeless = git clone --bare --filter=tree:0. ENGINE: libs:git-core JGit runs every mode without a filter (CloneCommand setDepth / setBare / setBranchesToClone, the default branch from an ls-remote of HEAD); JGit has no partial-clone filter, so a filter mode runs the git binary in cld.termux (StoreGit.cloneModeScript), as does any mode when the store needs cld.termux. A filter mode without cld.termux fails with a plain message and changes nothing. A bare clone is `<store git>/<repo>.git` and is just a repo folder of the ONE list (RepoDetect in libs:git-repos): bare is an attribute, there is no bare table. ONE clone per repository: a repository any folder already holds (working tree or bare) is skipped and reported.",
+    "clone_modes": [
+      {
+        "id": "full",
+        "label": "Full"
+      },
+      {
+        "id": "depth3",
+        "label": "Full Depth 3",
+        "depth": 3
+      },
+      {
+        "id": "bare_main",
+        "label": "Bare Main Only",
+        "bare": true,
+        "single_branch": true
+      },
+      {
+        "id": "bare_blobless",
+        "label": "Bare Blobless",
+        "bare": true,
+        "filter": "blob:none"
+      },
+      {
+        "id": "bare_treeless",
+        "label": "Bare Treeless",
+        "bare": true,
+        "filter": "tree:0"
+      }
+    ],
+    "depth_actions": [
+      {
+        "id": "keep_depth1_all",
+        "label": "Keep depth 1 (all)",
+        "icon": "storage",
+        "kind": "keep_depth",
+        "scope": "all",
+        "depth": 1,
+        "workers": 2,
+        "confirm": true
+      },
+      {
+        "id": "keep_repo_depth1",
+        "label": "Keep depth 1",
+        "icon": "storage",
+        "kind": "keep_depth",
+        "scope": "repo",
+        "depth": 1,
+        "workers": 1,
+        "confirm": true
+      },
+      {
+        "id": "clone_all_full",
+        "label": "Clone all: Full",
+        "icon": "download",
+        "kind": "clone_mode",
+        "mode": "full",
+        "scope": "all",
+        "workers": 2,
+        "confirm": true
+      },
+      {
+        "id": "clone_all_depth3",
+        "label": "Clone all: Full Depth 3",
+        "icon": "download",
+        "kind": "clone_mode",
+        "mode": "depth3",
+        "scope": "all",
+        "workers": 2,
+        "confirm": true
+      },
+      {
+        "id": "clone_all_bare_main",
+        "label": "Clone all: Bare Main Only",
+        "icon": "archive",
+        "kind": "clone_mode",
+        "mode": "bare_main",
+        "scope": "all",
+        "workers": 2,
+        "confirm": true
+      },
+      {
+        "id": "clone_all_bare_blobless",
+        "label": "Clone all: Bare Blobless",
+        "icon": "archive",
+        "kind": "clone_mode",
+        "mode": "bare_blobless",
+        "scope": "all",
+        "workers": 2,
+        "confirm": true
+      },
+      {
+        "id": "clone_all_bare_treeless",
+        "label": "Clone all: Bare Treeless",
+        "icon": "archive",
+        "kind": "clone_mode",
+        "mode": "bare_treeless",
+        "scope": "all",
+        "workers": 2,
+        "confirm": true
+      },
+      {
+        "id": "clone_repo_full",
+        "label": "Full",
+        "icon": "download",
+        "kind": "clone_mode",
+        "mode": "full",
+        "scope": "repo",
+        "workers": 1,
+        "confirm": false
+      },
+      {
+        "id": "clone_repo_depth3",
+        "label": "Full Depth 3",
+        "icon": "download",
+        "kind": "clone_mode",
+        "mode": "depth3",
+        "scope": "repo",
+        "workers": 1,
+        "confirm": false
+      },
+      {
+        "id": "clone_repo_bare_main",
+        "label": "Bare Main Only",
+        "icon": "archive",
+        "kind": "clone_mode",
+        "mode": "bare_main",
+        "scope": "repo",
+        "workers": 1,
+        "confirm": false
+      },
+      {
+        "id": "clone_repo_bare_blobless",
+        "label": "Bare Blobless",
+        "icon": "archive",
+        "kind": "clone_mode",
+        "mode": "bare_blobless",
+        "scope": "repo",
+        "workers": 1,
+        "confirm": false
+      },
+      {
+        "id": "clone_repo_bare_treeless",
+        "label": "Bare Treeless",
+        "icon": "archive",
+        "kind": "clone_mode",
+        "mode": "bare_treeless",
+        "scope": "repo",
+        "workers": 1,
+        "confirm": false
+      }
+    ],
+    "bare_root": "_bare",
+    "_doc_stale_pack_cleanup": "#1313 STALE TEMP PACKS: an interrupted clone or fetch leaks its temp pack into objects/pack (JGit incoming_<digits>.pack/.idx, C git tmp_pack_*, tmp_idx_*, tmp_rev_*), hundreds of MB each. sync/StalePackCleaner deletes a file only when its name matches `patterns`, it never matches pack-* (a real pack, .idx, .rev, .keep is never touched whatever the patterns say), it is a regular file and not a symlink, it is older than min_age_hours, and NO git job is running (clone, fetch, pull, push, depth or bare command: the whole pass is skipped). It only looks in objects/pack of every working clone (<git>/<clone>/.git) and every bare mirror (<git>/<bare_root>/<owner>/<repo>.git). It runs at app start and before each bulk pull / scheduled sync cycle, off the UI thread, and says one line in Activity Logs (\"Cleaned 4 stale pack files (1.2 GB)\") only when it deleted something.",
+    "stale_pack_cleanup": {
+      "enabled": true,
+      "min_age_hours": 6,
+      "patterns": [
+        "incoming_*.pack",
+        "incoming_*.idx",
+        "tmp_pack_*",
+        "tmp_idx_*",
+        "tmp_rev_*"
+      ]
+    },
+    "_doc_folder_actions": "#1288 THE PER-FOLDER COMMANDS of the Local Repos Parentless and Unlisted git folders tables, as data: each entry is a chip on a row and the page dispatches on `kind` alone (test-drive-git-folder-actions.sh diffs the kinds both ways). rename_to_repo = rename the folder to its origin's repository name; when a folder of that name exists the source becomes <name>___CONFLICT (then ___CONFLICT2, ___CONFLICT3 ...), nothing is overwritten or merged. archive = move the folder into <store git>/<archive_root>/; a name taken there gets __<yyyyMMdd-HHmmss> (then -2, -3 ...). repoint_origin = Fix origin: set the clone's origin URL to the current repository name (#1317). delete_local = delete the LOCAL folder only (the remote is never touched); uncommitted changes or unpushed commits (or no upstream to compare with) are listed and the owner types the folder name to confirm. Every run goes through the same bounded, cancel-safe runner as depth_actions (cld.termux when the store needs it); each outcome lands in the depth report and Activity Logs.",
+    "folder_actions": [
+      {
+        "id": "folder_rename",
+        "label": "Rename",
+        "icon": "folder",
+        "kind": "rename_to_repo",
+        "workers": 1,
+        "confirm": true
+      },
+      {
+        "id": "folder_archive",
+        "label": "Archive",
+        "icon": "archive",
+        "kind": "archive",
+        "workers": 1,
+        "confirm": true
+      },
+      {
+        "id": "folder_delete",
+        "label": "Delete",
+        "icon": "folder",
+        "kind": "delete_local",
+        "workers": 1,
+        "confirm": true
+      },
+      {
+        "id": "folder_repoint",
+        "label": "Fix origin",
+        "icon": "folder",
+        "kind": "repoint_origin",
+        "workers": 1,
+        "confirm": true
+      }
+    ],
+    "_doc_stale_origin": "#1317 STALE ORIGINS. A clone made before a GitHub rename keeps the OLD repository name in its origin URL (GitHub redirects it). Every name read from an origin is folded through the registry's renamed_from chains (case-insensitive) to the CURRENT registry name before any matching, so such a clone is NOT Parentless or Unlisted, and Rename never targets a retired name (a folder that already carries its registry name, e.g. _git-repos-master, is skipped). repoint_origin (Fix origin / Fix all origins) runs `git remote set-url origin <same scheme, host and owner, current name>` (cld.termux when the store needs it). auto_fix true = the same fix runs on its own when the folders are scanned, never while a git job runs on that repository, never for a name that is not a renamed_from; one Activity Logs line per fix (`origin old -> new`). The row shows `origin (old name of <current>)` until fixed.",
+    "stale_origin": {
+      "auto_fix": true
+    },
+    "archive_root": "z-archived",
+    "_doc_repo_menu": "#1289 THE PER-REPOSITORY MENU of the Git page, as data: `groups` in render order, each with its `items` (an id the page dispatches on: a declared op, a RepoActions id, a scope-repo depth_actions id, a folder_actions id, or a Workflow / AutoSync id), label and i18n (language code -> text; the label is the fallback). layout chips = wrapping chips, lines = one item per line. A subgroup with danger true is drawn red under its own title and every item asks first. Configs-Auth holds only the auth controls; the clone and depth settings live in Clone. autosync: the per-repository Configs-AutoSync defaults (default_minutes, never under min_minutes = WorkManager's floor); the choice is stored on the repository (ManagedRepo.autoSync / syncIntervalMinutes) and GitSyncWorker ticks at the smallest period an opted-in repository asks for. RepoMenuTest holds: every action previously drawn sits in exactly one group, group order, no clone/depth item in Configs-Auth.",
+    "repo_menu": {
+      "groups": [
+        {
+          "id": "goto",
+          "label": "Goto",
+          "i18n": {
+            "es": "Ir a"
+          },
+          "layout": "chips",
+          "items": [
+            {
+              "id": "web",
+              "label": "Web",
+              "i18n": {
+                "es": "Web"
+              }
+            },
+            {
+              "id": "open_folder",
+              "label": "Folder",
+              "i18n": {
+                "es": "Carpeta"
+              }
+            },
+            {
+              "id": "branches",
+              "label": "Branches: List",
+              "i18n": {
+                "es": "Ramas: listar"
+              }
+            },
+            {
+              "id": "checkout_main",
+              "label": "Branches: Check out main",
+              "i18n": {
+                "es": "Ramas: cambiar a main"
+              }
+            }
+          ]
+        },
+        {
+          "id": "clone",
+          "label": "Clone",
+          "i18n": {
+            "es": "Clonar"
+          },
+          "layout": "chips",
+          "items": [
+            {
+              "id": "clone_repo_full",
+              "label": "Full",
+              "i18n": {
+                "es": "Clonar completo"
+              }
+            },
+            {
+              "id": "clone_repo_depth3",
+              "label": "Full Depth 3",
+              "i18n": {
+                "es": "Clonar profundidad 3"
+              }
+            },
+            {
+              "id": "clone_repo_bare_main",
+              "label": "Bare Main Only",
+              "i18n": {
+                "es": "Clonar bare solo rama principal"
+              }
+            },
+            {
+              "id": "clone_repo_bare_blobless",
+              "label": "Bare Blobless",
+              "i18n": {
+                "es": "Clonar bare sin blobs"
+              }
+            },
+            {
+              "id": "clone_repo_bare_treeless",
+              "label": "Bare Treeless",
+              "i18n": {
+                "es": "Clonar bare sin árboles"
+              }
+            },
+            {
+              "id": "keep_repo_depth1",
+              "label": "Keep depth 1",
+              "i18n": {
+                "es": "Mantener profundidad 1"
+              }
+            }
+          ]
+        },
+        {
+          "id": "sync",
+          "label": "Sync",
+          "i18n": {
+            "es": "Sincronizar"
+          },
+          "layout": "chips",
+          "items": [
+            {
+              "id": "sync_no_winner",
+              "label": "Sync: no winner",
+              "i18n": {
+                "es": "Sync: sin ganador"
+              }
+            },
+            {
+              "id": "sync_remote_wins",
+              "label": "Sync: remote wins",
+              "i18n": {
+                "es": "Sync: gana remoto"
+              }
+            },
+            {
+              "id": "sync_local_wins",
+              "label": "Sync: local wins",
+              "i18n": {
+                "es": "Sync: gana local"
+              }
+            },
+            {
+              "id": "sync_now",
+              "label": "Sync now",
+              "i18n": {
+                "es": "Sincronizar ahora"
+              }
+            }
+          ]
+        },
+        {
+          "id": "manual_sync",
+          "label": "Manual Sync",
+          "i18n": {
+            "es": "Sync manual"
+          },
+          "layout": "row",
+          "items": [
+            {
+              "id": "stash",
+              "label": "Stash",
+              "i18n": {
+                "es": "Stash"
+              },
+              "icon": "archive"
+            },
+            {
+              "id": "pull_rebase",
+              "label": "Pull (Rebase)",
+              "i18n": {
+                "es": "Pull (rebase)"
+              },
+              "icon": "download"
+            },
+            {
+              "id": "stash_pop",
+              "label": "Stash Pop",
+              "i18n": {
+                "es": "Stash pop"
+              },
+              "icon": "swap"
+            },
+            {
+              "id": "auto_commit",
+              "label": "Auto Commit",
+              "i18n": {
+                "es": "Auto commit"
+              },
+              "icon": "commit"
+            },
+            {
+              "id": "solve_conflicts",
+              "label": "Conflict Solver",
+              "i18n": {
+                "es": "Resolver conflictos"
+              },
+              "icon": "info"
+            }
+          ],
+          "subgroups": [
+            {
+              "id": "dangerous",
+              "label": "Dangerous",
+              "i18n": {
+                "es": "Peligroso"
+              },
+              "danger": true,
+              "layout": "row",
+              "items": [
+                {
+                  "id": "force_pull",
+                  "label": "Force pull",
+                  "i18n": {
+                    "es": "Pull forzado"
+                  },
+                  "icon": "restore"
+                },
+                {
+                  "id": "force_push",
+                  "label": "Force push",
+                  "i18n": {
+                    "es": "Push forzado"
+                  },
+                  "icon": "publish"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "workflow",
+          "label": "Workflow",
+          "i18n": {
+            "es": "Flujo"
+          },
+          "layout": "chips",
+          "items": [
+            {
+              "id": "unpushed",
+              "label": "Commits Unpushed",
+              "i18n": {
+                "es": "Commits sin push"
+              }
+            },
+            {
+              "id": "fetch",
+              "label": "Fetch",
+              "i18n": {
+                "es": "Fetch"
+              }
+            },
+            {
+              "id": "pull",
+              "label": "Pull",
+              "i18n": {
+                "es": "Pull"
+              }
+            },
+            {
+              "id": "commit",
+              "label": "Stage & commit",
+              "i18n": {
+                "es": "Preparar y commit"
+              }
+            },
+            {
+              "id": "push",
+              "label": "Push",
+              "i18n": {
+                "es": "Push"
+              }
+            },
+            {
+              "id": "stats",
+              "label": "Status",
+              "i18n": {
+                "es": "Estado"
+              }
+            },
+            {
+              "id": "list_dirty",
+              "label": "List Dirty",
+              "i18n": {
+                "es": "Listar sin commit"
+              }
+            },
+            {
+              "id": "list_conflicts",
+              "label": "List Conflicts",
+              "i18n": {
+                "es": "Listar conflictos"
+              }
+            },
+            {
+              "id": "history",
+              "label": "Commit history",
+              "i18n": {
+                "es": "Historial"
+              }
+            },
+            {
+              "id": "runs",
+              "label": "CI/CD runs",
+              "i18n": {
+                "es": "Ejecuciones CI/CD"
+              }
+            },
+            {
+              "id": "actions",
+              "label": "Actions",
+              "i18n": {
+                "es": "Actions"
+              }
+            },
+            {
+              "id": "prs",
+              "label": "PRs",
+              "i18n": {
+                "es": "PRs"
+              }
+            }
+          ]
+        },
+        {
+          "id": "repo_clean",
+          "label": "Repo Clean (local history)",
+          "i18n": {
+            "es": "Limpiar repo (historial local)"
+          },
+          "layout": "chips",
+          "items": [
+            {
+              "id": "clean_1",
+              "label": "Keep depth 1",
+              "i18n": {
+                "es": "Mantener profundidad 1"
+              }
+            },
+            {
+              "id": "clean_5",
+              "label": "Keep depth 5",
+              "i18n": {
+                "es": "Mantener profundidad 5"
+              }
+            },
+            {
+              "id": "clean_10",
+              "label": "Keep depth 10",
+              "i18n": {
+                "es": "Mantener profundidad 10"
+              }
+            }
+          ]
+        },
+        {
+          "id": "others",
+          "label": "Others",
+          "i18n": {
+            "es": "Otros"
+          },
+          "layout": "chips",
+          "items": [
+            {
+              "id": "metadata",
+              "label": "Remote URL",
+              "i18n": {
+                "es": "URL remota"
+              }
+            },
+            {
+              "id": "meta_branch",
+              "label": "Default branch",
+              "i18n": {
+                "es": "Rama por defecto"
+              }
+            },
+            {
+              "id": "meta_sync",
+              "label": "Last sync",
+              "i18n": {
+                "es": "Último sync"
+              }
+            },
+            {
+              "id": "hooks",
+              "label": "Hooks",
+              "i18n": {
+                "es": "Hooks"
+              }
+            },
+            {
+              "id": "size",
+              "label": "Size",
+              "i18n": {
+                "es": "Tamaño"
+              }
+            },
+            {
+              "id": "settings",
+              "label": "Settings",
+              "i18n": {
+                "es": "Ajustes"
+              }
+            },
+            {
+              "id": "folder_rename",
+              "label": "Rename",
+              "i18n": {
+                "es": "Renombrar"
+              }
+            },
+            {
+              "id": "folder_archive",
+              "label": "Archive",
+              "i18n": {
+                "es": "Archivar"
+              }
+            },
+            {
+              "id": "folder_delete",
+              "label": "Delete",
+              "i18n": {
+                "es": "Borrar"
+              }
+            },
+            {
+              "id": "folder_repoint",
+              "label": "Fix origin",
+              "i18n": {
+                "es": "Corregir origen"
+              }
+            }
+          ]
+        },
+        {
+          "id": "configs_auth",
+          "label": "Configs-Auth",
+          "i18n": {
+            "es": "Config: autenticación"
+          },
+          "layout": "chips",
+          "items": [
+            {
+              "id": "remote",
+              "label": "Auth",
+              "i18n": {
+                "es": "Autenticación"
+              }
+            },
+            {
+              "id": "clone_oauth",
+              "label": "Via Web OAuth",
+              "i18n": {
+                "es": "Vía OAuth web"
+              }
+            },
+            {
+              "id": "clone_ssh",
+              "label": "Via SSH",
+              "i18n": {
+                "es": "Vía SSH"
+              }
+            }
+          ]
+        },
+        {
+          "id": "configs_autosync",
+          "label": "Configs-AutoSync",
+          "i18n": {
+            "es": "Config: auto sync"
+          },
+          "layout": "chips",
+          "items": [
+            {
+              "id": "autosync_toggle",
+              "label": "Auto sync",
+              "i18n": {
+                "es": "Auto sync"
+              }
+            },
+            {
+              "id": "autosync_every",
+              "label": "Every %d mins",
+              "i18n": {
+                "es": "Cada %d min"
+              }
+            }
+          ]
+        }
+      ],
+      "autosync": {
+        "default_on": false,
+        "default_minutes": 15,
+        "min_minutes": 15,
+        "options_minutes": [
+          15,
+          30,
+          60,
+          180,
+          360
+        ]
+      }
+    },
+    "_doc_unlisted": "#1255 UNLISTED GIT FOLDERS, the section after Local Repos Parentless: every folder under `roots` holding a .git whose origin names NO registry repository (renamed_from chains folded in), or that has no remote at all. Placeholders: {store_git} = the store's git folder, {repo_parents} = the folders the registered clones sit in, {external} = shared storage, {files} = this app's files dir. The walk is bounded by max_depth, max_dirs and timeout_seconds, never enters a repository, a hidden folder or Android/, and runs only on pull-to-refresh and Light / Full check all; the found list is persisted and each folder's status is read by the ONE status reader, so it lands in StatusCache like every row.",
+    "unlisted": {
+      "label": "Unlisted git folders",
+      "roots": [
+        "{store_git}",
+        "{repo_parents}",
+        "{external}"
+      ],
+      "max_depth": 3,
+      "max_dirs": 4000,
+      "timeout_seconds": 30
+    },
+    "_doc_inventory": "#1315 THE ONE INVENTORY. One discovery pass (sync/inventory/InventoryScript: ONE script in cld.termux over the `unlisted.roots` inside the store, a java.io walk of the same shape for the roots outside it) lists every git working tree, bare repository and leftover folder with its origin, branch, upstream, HEAD time and shallow flag; sync/inventory/RepoInventory resolves each folder against the registry (renamed_from chains and the `self` entry folded by RegistryNames) and classifies it EXACTLY ONCE: registered, stale_origin, misnamed, duplicate (one clone per repository: the managed one, else the one carrying the registry name, else the newest, keeps the row), unlisted, debris, plus one not_cloned (#1491 a bare repository is a repo folder classified like any other, `bare` is an attribute of its row, not a class) row per registry repository no folder holds. Every table and count of the Git page reads this list. `debris` = folder-name globs that are leftovers (an interrupted replace copy leaves <name>.incoming), never entered and never a repository; `auto_register` = a clone the pass finds under a registry name that the managed list lacks is registered (so the table says cloned and the scheduler syncs it), never the other way round. `cleanup` = a debris folder older than min_age_hours is deleted by the cleanup job (one job through the executor, every deletion in Activity Logs; auto = run after every pass), a younger one stays listed (a copy may still be writing it).",
+    "_doc_jobs": "#1315 THE ONE EXECUTOR (sync/jobs/GitJobs): every bulk and per-repository command of the Git page (pull all, sync all, fetch all, stash & push all, clone missing, keep depth, clone bare, rename, archive, delete, fix origin, one op on one clone) is one job: bounded (a bulk verb runs on at most `workers` clones at once; the depth and folder commands keep their own declared workers), one job per folder (a folder a job holds is skipped by another, never worked on twice), exclusive (a command that writes clones refuses to start while another runs; reads run alongside), cancellable (nothing new starts, a git process in flight ends on its own) and accounted (every outcome in the report, the status window and Activity Logs).",
+    "jobs": {
+      "workers": 2
+    },
+    "_doc_copy_timeout": "#1315 how long one store copy may take (a replace copy of a clone through cld.termux: ExecCopier, used by the legacy import and the rclone staging); past it the copy is abandoned and its <name>.incoming is cleared. Bounded by CLOUD_EXEC's 120 s cap.",
+    "copy_timeout_seconds": 110,
+    "inventory": {
+      "debris": [
+        "*.incoming"
+      ],
+      "auto_register": true,
+      "cleanup": {
+        "min_age_hours": 6,
+        "auto": true
+      },
+      "labels": {
+        "duplicates": "Duplicate clones",
+        "duplicates_hint": "A second clone of a repository another folder already holds; the primary keeps the row above. Archive or delete the copy.",
+        "duplicate_of": "copy of",
+        "archive_all": "Archive all",
+        "debris": "Leftover folders",
+        "debris_hint": "Folders an interrupted copy or fetch left behind (declared debris patterns); not repositories.",
+        "no_origin": "no origin",
+        "copies_badge": "× clones"
+      }
+    },
+    "_doc_filters": "#1256/#1315 THE FILTERS as data. Each option's MEANING is declared (kinds = RepoStatus.Kind names, cloned / lfs / private / hub / archived = true|false, level = full); every predicate given must hold; filters combine (AND); `default` is what an empty selection means (archived = hidden); `quick` options are drawn on the quick-filter rail with live counts; the sheet shows every filter with counts. Nothing in Kotlin names a Kind for a filter (RepoFilters evaluates the declared predicates; test-drive-git-top-bar.sh F1 diffs it). The selection and the sort persist (cloud-drive-prefs git.filters / git.sort).",
+    "filters": [
+      {
+        "id": "cloned",
+        "label": "Clone",
+        "layout": "segmented",
+        "options": [
+          {
+            "id": "all",
+            "label": "All",
+            "quick": true
+          },
+          {
+            "id": "cloned",
+            "label": "Cloned",
+            "cloned": true,
+            "quick": true
+          },
+          {
+            "id": "not_cloned",
+            "label": "Not cloned",
+            "cloned": false,
+            "quick": true
+          }
+        ]
+      },
+      {
+        "id": "status",
+        "label": "Status",
+        "layout": "chips",
+        "options": [
+          {
+            "id": "all",
+            "label": "All"
+          },
+          {
+            "id": "in_sync",
+            "label": "In sync",
+            "kinds": [
+              "clean"
+            ],
+            "level": "full"
+          },
+          {
+            "id": "ahead",
+            "label": "Ahead",
+            "kinds": [
+              "ahead",
+              "diverged"
+            ]
+          },
+          {
+            "id": "behind",
+            "label": "Behind",
+            "kinds": [
+              "behind",
+              "diverged"
+            ]
+          },
+          {
+            "id": "needs_you",
+            "label": "Needs you",
+            "kinds": [
+              "dirty",
+              "conflict",
+              "diverged",
+              "no_upstream",
+              "error",
+              "missing"
+            ],
+            "quick": true
+          },
+          {
+            "id": "not_checked",
+            "label": "Not checked",
+            "kinds": [
+              "not_checked",
+              "reading",
+              "large"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "lfs",
+        "label": "LFS",
+        "layout": "segmented",
+        "options": [
+          {
+            "id": "all",
+            "label": "All"
+          },
+          {
+            "id": "lfs",
+            "label": "LFS",
+            "lfs": true
+          },
+          {
+            "id": "normal",
+            "label": "Normal",
+            "lfs": false
+          }
+        ]
+      },
+      {
+        "id": "visibility",
+        "label": "Visibility",
+        "layout": "segmented",
+        "options": [
+          {
+            "id": "all",
+            "label": "All"
+          },
+          {
+            "id": "public",
+            "label": "Public",
+            "private": false
+          },
+          {
+            "id": "private",
+            "label": "Private",
+            "private": true
+          }
+        ]
+      },
+      {
+        "id": "hub",
+        "label": "Hub",
+        "layout": "segmented",
+        "options": [
+          {
+            "id": "all",
+            "label": "All"
+          },
+          {
+            "id": "hub",
+            "label": "Hub",
+            "hub": true
+          },
+          {
+            "id": "non_hub",
+            "label": "Not a hub",
+            "hub": false
+          }
+        ]
+      },
+      {
+        "id": "archived",
+        "label": "Archived",
+        "layout": "segmented",
+        "default": "hidden",
+        "options": [
+          {
+            "id": "hidden",
+            "label": "Hidden",
+            "archived": false
+          },
+          {
+            "id": "shown",
+            "label": "Shown",
+            "quick": true
+          }
+        ]
+      }
+    ],
+    "_doc_top_bar": "#1315 THE TOP BAR as data: groups in order, each one split-menu button (Check / Sync / Clone / the overflow); an item is dispatched on `kind` alone: check_light (refs only, no network, no size walk), check_full, check_remote (forge REST), check_sizes, scan_inventory, cancel_checks, op (`op` on every clone in scope), compound (`op` = a RepoActions compound id), pull (`force`), depth (`action` = a scope-all depth_actions id), open_activity, open_report, toggle_filter (`filter` + `option`), legend. scope filtered = the rows the filters and the search leave; confirm = ask first naming the target count; danger = red, always confirms; exclusive = refused while another writing job runs (the menu item says why). `counters` = the summary line, in order: total, cloned, not_cloned, needs_you, ahead, behind, checked_age. The toolbar, the job line, the search + Filters button, the quick-filter rail, the summary and the column header are ONE sticky block.",
+    "top_bar": {
+      "search": true,
+      "search_placeholder": "Search repositories",
+      "search_height_dp": 40,
+      "counters": [
+        "cloned",
+        "not_cloned",
+        "needs_you",
+        "ahead",
+        "behind",
+        "checked_age"
+      ],
+      "labels": {
+        "filters": "Filters",
+        "clear": "All",
+        "job_cancel": "Cancel",
+        "job_dismiss": "×",
+        "confirm_targets": "Targets: %d repositories in scope",
+        "failed": "failed",
+        "legend_title": "Status icons",
+        "done": "Done",
+        "clear_all": "Clear all",
+        "settings": "Settings",
+        "report": "Report",
+        "cancelled": "cancelled",
+        "busy_with": "waits for",
+        "nothing_in_scope": "no cloned repository in scope",
+        "c_total": "repos",
+        "c_cloned": "cloned",
+        "c_not_cloned": "not cloned",
+        "c_needs_you": "need you",
+        "c_checked": "checked",
+        "legend_local": "Local (working copy)",
+        "legend_server": "Server (against the remote)",
+        "legend_sync": "Sync (last job)"
+      },
+      "groups": [
+        {
+          "id": "check",
+          "label": "Refresh",
+          "icon": "sync",
+          "items": [
+            {
+              "id": "refresh_list",
+              "kind": "refresh_list",
+              "label": "Refresh repo list",
+              "hint": "re-read the GitHub / fleet listing and the local clones; no git operation",
+              "icon": "sync",
+              "exclusive": false
+            },
+            {
+              "id": "fetch_status",
+              "kind": "fetch_status",
+              "label": "Fetch status",
+              "hint": "read-only: git fetch --dry-run and git remote show origin",
+              "icon": "info",
+              "exclusive": false
+            },
+            {
+              "id": "fetch_now",
+              "kind": "op",
+              "op": "fetch",
+              "label": "Fetch",
+              "hint": "git fetch: really download the remote refs",
+              "icon": "download",
+              "scope": "filtered"
+            },
+            {
+              "id": "check_lite",
+              "kind": "check_light",
+              "label": "Check lite",
+              "hint": "quick: local refs plus the cached remote state",
+              "icon": "sync",
+              "exclusive": false
+            },
+            {
+              "id": "check_full",
+              "kind": "check_full",
+              "label": "Check full",
+              "hint": "working tree, fetches the remote, depth and LFS",
+              "icon": "search",
+              "exclusive": false
+            }
+          ],
+          "_doc_1679": "#1679 Check is now Refresh: Refresh repo list (the listings and the local clones only, no git), Fetch status (read-only git fetch --dry-run + git remote show origin per clone), Fetch (a real git fetch), then Check lite and Check full as before (rule 16: nothing lost). Each runs on every shown repository with the job line's progress; the repo sheet runs the same items on one repository."
+        },
+        {
+          "id": "sync",
+          "label": "Sync",
+          "icon": "cloud_sync",
+          "items": [
+            {
+              "id": "sync_server_wins",
+              "kind": "compound",
+              "op": "sync_remote_wins",
+              "section": "Sync All",
+              "label": "Server Wins",
+              "hint": "local changes stashed, reset to the remote",
+              "icon": "cloud",
+              "scope": "filtered",
+              "confirm": true,
+              "danger": true
+            },
+            {
+              "id": "sync_local_wins",
+              "kind": "compound",
+              "op": "sync_local_wins",
+              "section": "Sync All",
+              "label": "Local Wins",
+              "hint": "commit, push with lease",
+              "icon": "cloud_upload",
+              "scope": "filtered",
+              "confirm": true,
+              "danger": true
+            },
+            {
+              "id": "sync_all",
+              "kind": "compound",
+              "op": "sync_no_winner",
+              "section": "Sync All",
+              "label": "No Winner",
+              "hint": "stops at conflicts, opens the solver",
+              "icon": "cloud_sync",
+              "scope": "filtered",
+              "confirm": true
+            },
+            {
+              "id": "stash_all",
+              "kind": "compound",
+              "op": "stash",
+              "section": "Manual Sync",
+              "label": "Stash All",
+              "hint": "stash -u every dirty clone",
+              "icon": "archive",
+              "scope": "filtered",
+              "confirm": true
+            },
+            {
+              "id": "pull_rebase_all",
+              "kind": "compound",
+              "op": "pull_rebase",
+              "section": "Manual Sync",
+              "label": "Pull (Rebase)",
+              "hint": "pull --rebase",
+              "icon": "download",
+              "scope": "filtered",
+              "confirm": true
+            },
+            {
+              "id": "stash_pop_all",
+              "kind": "compound",
+              "op": "stash_pop",
+              "section": "Manual Sync",
+              "label": "Stash Pop All",
+              "hint": "newest stash back",
+              "icon": "swap",
+              "scope": "filtered",
+              "confirm": true
+            },
+            {
+              "id": "auto_commit_all",
+              "kind": "compound",
+              "op": "auto_commit",
+              "section": "Manual Sync",
+              "label": "Auto Commit All",
+              "hint": "stage and commit every dirty clone, generated message",
+              "icon": "commit",
+              "scope": "filtered",
+              "confirm": true
+            },
+            {
+              "id": "conflicts_all",
+              "kind": "open_conflicts",
+              "section": "Manual Sync",
+              "label": "Conflicts All",
+              "hint": "every repository with conflicts",
+              "icon": "info",
+              "exclusive": false
+            }
+          ]
+        },
+        {
+          "id": "clone",
+          "label": "Clone",
+          "icon": "download",
+          "items": [
+            {
+              "id": "clone_all_full",
+              "kind": "depth",
+              "action": "clone_all_full",
+              "label": "Full",
+              "hint": "git clone",
+              "icon": "download"
+            },
+            {
+              "id": "clone_all_depth3",
+              "kind": "depth",
+              "action": "clone_all_depth3",
+              "label": "Full Depth 3",
+              "hint": "git clone --depth 3",
+              "icon": "download"
+            },
+            {
+              "id": "clone_all_bare_main",
+              "kind": "depth",
+              "action": "clone_all_bare_main",
+              "label": "Bare Main Only",
+              "hint": "git clone --bare --single-branch --branch <default>",
+              "icon": "archive"
+            },
+            {
+              "id": "clone_all_bare_blobless",
+              "kind": "depth",
+              "action": "clone_all_bare_blobless",
+              "label": "Bare Blobless",
+              "hint": "git clone --bare --filter=blob:none",
+              "icon": "archive"
+            },
+            {
+              "id": "clone_all_bare_treeless",
+              "kind": "depth",
+              "action": "clone_all_bare_treeless",
+              "label": "Bare Treeless",
+              "hint": "git clone --bare --filter=tree:0",
+              "icon": "archive"
+            }
+          ]
+        },
+        {
+          "id": "logs",
+          "label": "Logs",
+          "icon": "history",
+          "items": [
+            {
+              "id": "logs",
+              "kind": "open_logs",
+              "label": "Logs",
+              "hint": "Repos and App logs",
+              "icon": "history",
+              "exclusive": false
+            }
+          ]
+        },
+        {
+          "id": "more",
+          "label": "More",
+          "icon": "list",
+          "items": [
+            {
+              "id": "check_light",
+              "kind": "check_light",
+              "label": "Light check",
+              "hint": "refs only",
+              "icon": "sync",
+              "exclusive": false
+            },
+            {
+              "id": "check_remote",
+              "kind": "check_remote",
+              "label": "Remote facts",
+              "hint": "forge REST",
+              "icon": "cloud",
+              "exclusive": false
+            },
+            {
+              "id": "check_sizes",
+              "kind": "check_sizes",
+              "label": "Sizes on disk",
+              "hint": "walks the clones",
+              "icon": "sd_card",
+              "exclusive": false
+            },
+            {
+              "id": "scan_inventory",
+              "kind": "scan_inventory",
+              "label": "Rescan folders",
+              "hint": "the inventory pass",
+              "icon": "folder",
+              "exclusive": false
+            },
+            {
+              "id": "cancel_checks",
+              "kind": "cancel_checks",
+              "label": "Cancel checks",
+              "hint": "stop the status reads",
+              "icon": "restore",
+              "exclusive": false
+            },
+            {
+              "id": "pull_all",
+              "kind": "pull",
+              "force": false,
+              "label": "Pull all",
+              "icon": "download",
+              "scope": "filtered",
+              "confirm": true
+            },
+            {
+              "id": "force_pull_all",
+              "kind": "pull",
+              "force": true,
+              "label": "Force pull all",
+              "hint": "reset to the remote",
+              "icon": "restore",
+              "scope": "filtered",
+              "confirm": true,
+              "danger": true
+            },
+            {
+              "id": "stash_push_all",
+              "kind": "compound",
+              "op": "stash_push",
+              "label": "Stash & push all",
+              "icon": "publish",
+              "scope": "filtered",
+              "confirm": true,
+              "danger": true
+            },
+            {
+              "id": "fetch_all",
+              "kind": "op",
+              "op": "fetch",
+              "label": "Fetch all",
+              "icon": "sync",
+              "scope": "filtered"
+            },
+            {
+              "id": "shrink_all",
+              "kind": "depth",
+              "action": "keep_depth1_all",
+              "label": "Shrink all to depth 1",
+              "hint": "clean, pushed clones only",
+              "icon": "storage",
+              "danger": true,
+              "confirm": true
+            },
+            {
+              "id": "last_report",
+              "kind": "open_report",
+              "label": "Last job report",
+              "icon": "description",
+              "exclusive": false
+            },
+            {
+              "id": "show_archived",
+              "kind": "toggle_filter",
+              "filter": "archived",
+              "option": "shown",
+              "label": "Show archived",
+              "icon": "archive",
+              "exclusive": false
+            },
+            {
+              "id": "legend",
+              "kind": "legend",
+              "label": "Legend",
+              "icon": "help_outline",
+              "exclusive": false
+            },
+            {
+              "id": "advanced",
+              "kind": "open_advanced",
+              "label": "Advanced",
+              "hint": "parentless and unlisted folders",
+              "icon": "folder",
+              "exclusive": false
+            },
+            {
+              "id": "control_sheet_all",
+              "kind": "open_control_sheet",
+              "label": "All repos sheet",
+              "hint": "#1934 the five-tab control sheet applied to the filtered repositories",
+              "icon": "list",
+              "exclusive": false
+            },
+            {
+              "id": "remove_auto_cloned",
+              "kind": "remove_auto_cloned",
+              "label": "Remove auto-cloned copies",
+              "hint": "folders an older Cloud Drive cloned by itself: dirty / unpushed checked first, clean ones removed on one confirm",
+              "icon": "delete",
+              "exclusive": false
+            }
+          ]
+        }
+      ]
+    },
+    "auto_cloned_cleanup": {
+      "_doc": "#1679 the folders the retired first-run seed (storage.seed, now off) cloned into the store's git folder WITHOUT a user tap. Never deleted silently: More > Remove auto-cloned copies lists the ones still present, reads each for uncommitted changes and unpushed commits first, and on one confirm deletes the clean ones through the folder Delete (delete_local); a dirty or unpushed one is kept with its reasons. names = the seed's former manifest.",
+      "label": "Remove auto-cloned copies",
+      "hint": "These folders were cloned automatically by an older Cloud Drive. Clean copies are removed; any with uncommitted changes or unpushed commits are kept.",
+      "names": [
+        "cloudy-___",
+        "cloudy-t-infra",
+        "cloudy-u-desktop",
+        "cloudy-u-android",
+        "cloudy-u-containers",
+        "cloudy-u-linux",
+        "diegonmarcos.github.io",
+        "Projects-___",
+        "cloudy_db_assets-cdn",
+        "z-archived_front-data"
+      ],
+      "labels": {
+        "none": "No auto-cloned copy is left in the store.",
+        "reading": "Reading each folder for uncommitted changes and unpushed commits...",
+        "will_remove": "Removed (clean, nothing unpushed):",
+        "will_keep": "Kept (would lose work):",
+        "confirm": "Remove",
+        "cancel": "Cancel",
+        "no_delete": "No folder Delete action is declared."
+      }
+    },
+    "_doc_logs": "#1356 THE TOP NAV is Check | Sync | Clone | Logs | More, a spacer, then Settings. A group with ONE item runs it on tap (Check = full status check, Sync = sync all, Clone = clone missing, Logs = open_logs); More is the overflow and holds every other top-bar action, so none is lost. Logs is a full-screen page with the declared tabs: repos = per repository its commits (the engine log, history_max), its sync history (Activity Logs entries for it) and its CI runs (forge REST, read on demand); app = the Git activity / jobs log (Activity Logs, moved here from More). test-drive-git-top-bar.sh T4 pins it.",
+    "logs": {
+      "title": "Logs",
+      "tabs": [
+        {
+          "id": "repos",
+          "label": "Repos"
+        },
+        {
+          "id": "app",
+          "label": "App"
+        }
+      ],
+      "labels": {
+        "commits": "Commits",
+        "history": "History",
+        "ci": "CI runs",
+        "ci_load": "Load CI runs",
+        "no_repos": "No cloned repository yet",
+        "empty": "nothing yet",
+        "loading": "reading…"
+      }
+    },
+    "_doc_activity_logs": "#1258 ACTIVITY LOGS (formerly History): the one sync / operation history, opened from a top button placed before the table (the depth row's last pill), as its own full-screen view; max_entries bounds the view.",
+    "activity_logs": {
+      "max_entries": 50
+    },
+    "history_max": 30,
+    "_doc_status": "#850 THE ONE STATUS READER (sync/GitStatusReader.kt). Every repository's status is read on its own thread, awaited for at most timeout_seconds (then the row says error(timeout) instead of 'reading…' for ever), at most concurrency at once so a large clone never holds the others back, and cached for ttl_seconds so re-entering the page does not re-walk every tree.",
+    "status": {
+      "timeout_seconds": 20,
+      "concurrency": 1,
+      "ttl_seconds": 600,
+      "max_auto_files": 3000,
+      "max_scan_ms": 1500,
+      "_doc_icons": "THE THREE STATUS ICONS of a Git table row, each derived on its own (RepoStatus.localKind / serverKind / syncKind) so one failing part never leaves the others on '?'. LOCAL = the working copy (light check: cloned / missing; full check adds dirty), SERVER = the clone against its remote from refs (in sync / ahead / behind / diverged / no upstream / unreachable / not fetched), SYNC = the last sync / fetch / push / pull job record (ok / error / never / running). Each kind maps to a light: on | off | unknown | unverifiable.",
+      "icons": {
+        "local": {
+          "not_cloned": "unknown",
+          "not_checked": "unverifiable",
+          "reading": "unknown",
+          "missing": "unverifiable",
+          "cloned": "unverifiable",
+          "clean": "on",
+          "dirty": "off",
+          "conflict": "off",
+          "large": "unverifiable",
+          "error": "off"
+        },
+        "server": {
+          "not_cloned": "unknown",
+          "not_checked": "unverifiable",
+          "reading": "unknown",
+          "unknown": "unknown",
+          "not_fetched": "unverifiable",
+          "in_sync": "on",
+          "ahead": "on",
+          "behind": "on",
+          "diverged": "off",
+          "no_upstream": "off",
+          "unreachable": "off"
+        },
+        "sync": {
+          "never": "unverifiable",
+          "running": "unverifiable",
+          "ok": "on",
+          "error": "off"
+        }
+      },
+      "_doc_modes": "THE TWO CHECK LEVELS of the Git table, both bounded, cancellable (page close or Cancel checks) and cached with a timestamp; the status icon's caption says which level the cached result came from (L light / F full) and its age. LIGHT (default, runs on open, button 'Light check all'): reads only cloned (stat .git), branch and upstream (HEAD and .git/config), and ahead/behind from refs (the two branch tips and a log window of log_window_commits); NEVER walks the working tree, so dirty is unknown. FULL (manual only, button 'Full check all'): adds the dirty / worktree scan, one repository at a time, each bounded by timeout_seconds; the size guard (max_auto_files entries or max_scan_ms, or an lfs repository of the registry) marks a huge repository LARGE instead of scanning it, and that repository is scanned only when confirmed individually (Check working tree in its status window).",
+      "modes": {
+        "light": {
+          "auto_on_open": true,
+          "workers": 1,
+          "worktree": false,
+          "reads": [
+            "cloned",
+            "branch",
+            "upstream",
+            "ahead_behind_from_refs"
+          ],
+          "log_window_commits": 100
+        },
+        "full": {
+          "auto_on_open": false,
+          "workers": 1,
+          "worktree": true,
+          "reads": [
+            "cloned",
+            "branch",
+            "upstream",
+            "ahead_behind",
+            "dirty",
+            "worktree"
+          ],
+          "per_repo_timeout_seconds": 20,
+          "size_guard": {
+            "max_files": 3000,
+            "max_ms": 1500,
+            "lfs_needs_confirm": true
+          },
+          "confirm_large": "individually"
+        }
+      }
+    },
+    "_doc_auto_pull": "#850 'Auto pull on open': when on, opening Sync ▸ Git pulls every cloned repository (a plain pull, never the destructive force pull) on the ONE declared credential path (#818). default_on is the setting before the owner touches the toggle (then persisted per device); require_unmetered_network = Wi-Fi only, like git_sync and the seed.",
+    "auto_pull": {
+      "default_on": false,
+      "require_unmetered_network": true
+    },
+    "_doc_public_repos": "#608 THE DECLARED PUBLIC SET of the `public` section, alphabetical by name. DERIVED, not hand-picked: every repository of `owner` whose name begins with one of `name_families` AND whose GitHub `private` flag is false, enumerated once over the REST list route and verified one by one (an unauthenticated GET of /repos/<owner>/<name> answering 200 IS the proof of public). cloud-u-android — this repository — is in the set; it was missing from data/drive-git-repos.json's curated family's intent and is named here explicitly for that reason. front-data is HERE and PUBLIC: drive-git-repos.json marked it private, which the live API contradicts, and that file is corrected in the same change. There is no repository called `front`: the front-end tree of this fleet is `ffront`, carried as its OWN name family (the `front` family does not match it) and seeded like the cloud set, so it is present here explicitly rather than silently renamed. #616 CORRECTED THE SET: the seed set is what cloud/repos.json and ffront/repos.json DECLARE public, not a name prefix, so it grew diegonmarcos.github.io and front-diegonmarcos — both are HERE now, `diegonmarcos` joining the name families for the first of them, because a repository that seeds into the store and is missing from the page is a store the page cannot show (P2 refuses that disagreement). NOT in the set, on purpose: _git-repos-master (public, but outside the name families) and every cloud*/front* repository whose flag is private (cloud-data, cloud-data-lfs, cloud-me-pvt-my-ai, cloud-me, cloud-me-pvt-configs, cloud-me-pvt-data-private, cloud-me-pvt-vault, cloud-notes, front-galaxy-gaia, front-unity) — those reach the page through the personal section's authenticated listing, which is where a private repository belongs. THE FIELDS ARE `repo` AND `caption`, NOT `name`/`label`, and that is not cosmetic: the fleet's app-names guard (aa_cloud-superapp/test/test-app-names-pattern.sh T5) sweeps every `name`, `label` and `title` in every build.json and refuses a value that normalises onto an application's name — `cloud-me_data-pub` normalises onto the cloud-me application — and it is RIGHT to refuse an application name written that way. A git repository name is a different kind of fact from an application name, so it is carried under a key that says which one it is, instead of dropping a repository out of a set whose whole point is to be complete.",
+    "name_families": [
+      "Projects",
+      "cloud",
+      "diegonmarcos",
+      "front",
+      "z-archived"
+    ],
+    "public_repos": [
+      {
+        "repo": "Projects-___",
+        "caption": "Projects-___"
+      },
+      {
+        "repo": "cloudy-___",
+        "caption": "cloudy-___"
+      },
+      {
+        "repo": "cloudy-t-infra",
+        "caption": "cloudy-t-infra"
+      },
+      {
+        "repo": "cloudy-u-android",
+        "caption": "cloudy-u-android"
+      },
+      {
+        "repo": "cloudy-u-containers",
+        "caption": "cloudy-u-containers"
+      },
+      {
+        "repo": "cloudy-u-desktop",
+        "caption": "cloudy-u-desktop"
+      },
+      {
+        "repo": "cloudy-u-linux",
+        "caption": "cloudy-u-linux"
+      },
+      {
+        "repo": "cloudy_db_assets-cdn",
+        "caption": "cloudy_db_assets-cdn"
+      },
+      {
+        "repo": "diegonmarcos.github.io",
+        "caption": "diegonmarcos.github.io"
+      },
+      {
+        "repo": "z-archived_front-data",
+        "caption": "z-archived_front-data"
+      }
+    ]
+  }
+}

@@ -159,14 +159,18 @@ jobs:
           python3 1_cicd/src/scripts/cloud-android-ml-catalog.py .
           bash 1_cicd/src/scripts/test/ml-catalog.test.sh
 
+      # #2306 last, over every dataset the two steps above derived.
+      - name: Derive the hashed dataset copies and their index
+        run: python3 1_cicd/src/scripts/cloud-android-fleet-hashes.py write .
+
       - name: Committed output matches what the sources produce
         run: |
           set -euo pipefail
 
           derived="1_cicd/dist/data/test-coverage.json"
           fleet="aa_cloud-superapp/data/constellation-fleet.json"
-          derived_re='^.. (1_cicd/dist/data/test-coverage\.json|1_cicd/dist/scripts/|1_cicd/dist/cicd/|aa_cloud-superapp/data/constellation-fleet\.json|data/fleet/ml-catalog\.json)'
-          derived_paths="$derived 1_cicd/dist/scripts 1_cicd/dist/cicd $fleet data/fleet/ml-catalog.json"
+          derived_re='^.. (1_cicd/dist/data/test-coverage\.json|1_cicd/dist/scripts/|1_cicd/dist/cicd/|aa_cloud-superapp/data/constellation-fleet\.json|data/fleet/ml-catalog\.json|data/fleet/hashes\.json|data/fleet/.*\.[0-9a-f]{64}\.json)'
+          derived_paths="$derived 1_cicd/dist/scripts 1_cicd/dist/cicd $fleet data/fleet"
 
           # --porcelain and NOT `git diff --exit-code`: a plain diff sees only
           # tracked files, and the largest single piece of drift found when this
@@ -224,11 +228,13 @@ jobs:
             if git push origin HEAD:main; then pushed=1; break; fi
             echo "push $try lost the race; re-applying the inventory on the new main"
             sleep $((try * 5))
-            git diff --name-only HEAD~1 HEAD > "$RUNNER_TEMP/derived.list"
+            git diff --name-only --diff-filter=d HEAD~1 HEAD > "$RUNNER_TEMP/derived.list"
+            git diff --name-only --diff-filter=D --no-renames HEAD~1 HEAD > "$RUNNER_TEMP/derived.gone"
             tar cf "$RUNNER_TEMP/derived.tar" -T "$RUNNER_TEMP/derived.list"
             git fetch --depth=1 origin main
             git reset -q --hard origin/main
             tar xf "$RUNNER_TEMP/derived.tar"
+            xargs -r rm -f < "$RUNNER_TEMP/derived.gone"
             if git diff --quiet -- $derived_paths && [ -z "$(git status --porcelain -- $derived_paths)" ]; then pushed=1; echo "main already carries these files"; break; fi
             git add -- $derived_paths
             git -c user.name="github-actions[bot]" -c user.email="noreply@anthropic.com" \

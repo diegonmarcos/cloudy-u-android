@@ -1,0 +1,255 @@
+{
+  "schemaVersion": 1,
+  "anchors": [
+    {
+      "id": "explorer",
+      "label": "Explorer",
+      "icon": "folder"
+    },
+    {
+      "id": "manage",
+      "label": "Manage",
+      "icon": "storage"
+    },
+    {
+      "id": "agents",
+      "label": "Agents",
+      "icon": "smart_toy"
+    },
+    {
+      "id": "perms",
+      "label": "Perms",
+      "icon": "lock"
+    },
+    {
+      "id": "device",
+      "label": "Device",
+      "icon": "smartphone"
+    }
+  ],
+  "perms": [
+    {
+      "id": "battery_opt",
+      "label": "Battery optimisation exemption",
+      "why": "Background sync: Git auto-sync and Fsync (WorkManager) and the mount keeper foreground service are throttled or killed by Doze and OEM battery managers unless the app is exempt.",
+      "permissions": [
+        "android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"
+      ],
+      "check": "battery_opt",
+      "grant": "settings",
+      "intents": [
+        {
+          "action": "android.settings.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS",
+          "package_uri": true
+        },
+        {
+          "action": "android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS"
+        },
+        {
+          "action": "android.settings.APPLICATION_DETAILS_SETTINGS",
+          "package_uri": true
+        }
+      ]
+    },
+    {
+      "id": "oem_samsung",
+      "label": "Samsung: Never sleeping apps",
+      "why": "Samsung's own battery manager kills background apps even when Android's exemption is granted (#1256 mounts). Add Cloud Drive to Never sleeping apps, then App info > Battery > Unrestricted. The OS cannot say whether it is done.",
+      "permissions": [],
+      "check": "oem",
+      "oem": "samsung",
+      "grant": "settings",
+      "intents": [
+        {
+          "component": "com.samsung.android.lool/com.samsung.android.sm.ui.battery.BatteryActivity"
+        },
+        {
+          "component": "com.samsung.android.lool/com.samsung.android.sm.battery.ui.BatteryActivity"
+        },
+        {
+          "action": "android.settings.IGNORE_BATTERY_OPTIMIZATION_SETTINGS"
+        },
+        {
+          "action": "android.settings.APPLICATION_DETAILS_SETTINGS",
+          "package_uri": true
+        }
+      ]
+    },
+    {
+      "id": "notifications",
+      "label": "Notifications",
+      "why": "Sync, mount keeper and transfer status (the foreground service notification; Git and rclone results).",
+      "permissions": [
+        "android.permission.POST_NOTIFICATIONS"
+      ],
+      "min_sdk": 33,
+      "check": "permission",
+      "grant": "runtime",
+      "intents": [
+        {
+          "action": "android.settings.APP_NOTIFICATION_SETTINGS",
+          "extra_package": true
+        },
+        {
+          "action": "android.settings.APPLICATION_DETAILS_SETTINGS",
+          "package_uri": true
+        }
+      ]
+    },
+    {
+      "id": "all_files",
+      "label": "All files access",
+      "why": "Files tab (a real file manager over shared storage), the shared store, Fsync folders and the rclone mounts read and write anywhere. Below Android 11 the legacy storage pair is asked instead.",
+      "permissions": [
+        "android.permission.MANAGE_EXTERNAL_STORAGE",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ],
+      "check": "all_files",
+      "grant": "settings",
+      "intents": [
+        {
+          "action": "android.settings.MANAGE_APP_ALL_FILES_ACCESS_PERMISSION",
+          "package_uri": true
+        },
+        {
+          "action": "android.settings.MANAGE_ALL_FILES_ACCESS_PERMISSION"
+        },
+        {
+          "action": "android.settings.APPLICATION_DETAILS_SETTINGS",
+          "package_uri": true
+        }
+      ]
+    },
+    {
+      "id": "termux_run_command",
+      "label": "Run commands in cld.termux",
+      "why": "Git sync store route: git runs inside the terminal app through its RunCommandService when the shared uid is not in effect (Sync > Git).",
+      "permissions": [
+        "{terminalPackage}.permission.RUN_COMMAND"
+      ],
+      "requires_package": "{terminalPackage}",
+      "check": "permission",
+      "grant": "runtime",
+      "intents": [
+        {
+          "action": "android.settings.APPLICATION_DETAILS_SETTINGS",
+          "package_uri": true
+        }
+      ]
+    },
+    {
+      "id": "fleet_auth",
+      "label": "Fleet sign-in (browser mission)",
+      "why": "Sign in rides the fleet browser; the signature permission is granted automatically to apps signed with the constellation key.",
+      "permissions": [
+        "{authMissionPermission}"
+      ],
+      "check": "permission",
+      "grant": "none",
+      "intents": []
+    },
+    {
+      "id": "install_unknown",
+      "label": "Install unknown apps",
+      "why": "Updating and installing fleet APKs (Apps tab and Store route) goes through the system installer; Android asks per app.",
+      "permissions": [
+        "android.permission.REQUEST_INSTALL_PACKAGES",
+        "android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION"
+      ],
+      "check": "install_unknown",
+      "grant": "settings",
+      "intents": [
+        {
+          "action": "android.settings.MANAGE_UNKNOWN_APP_SOURCES",
+          "package_uri": true
+        },
+        {
+          "action": "android.settings.APPLICATION_DETAILS_SETTINGS",
+          "package_uri": true
+        }
+      ]
+    },
+    {
+      "id": "usage_access",
+      "label": "Usage access",
+      "why": "Manage > Apps ranks every installed app by size and running state (StorageStatsManager).",
+      "permissions": [
+        "android.permission.PACKAGE_USAGE_STATS"
+      ],
+      "check": "appop",
+      "appop": "android:get_usage_stats",
+      "grant": "settings",
+      "intents": [
+        {
+          "action": "android.settings.USAGE_ACCESS_SETTINGS",
+          "package_uri": true
+        },
+        {
+          "action": "android.settings.USAGE_ACCESS_SETTINGS"
+        },
+        {
+          "action": "android.settings.APPLICATION_DETAILS_SETTINGS",
+          "package_uri": true
+        }
+      ]
+    },
+    {
+      "id": "query_all",
+      "label": "See all installed apps",
+      "why": "Manage > Apps and the Home app grid list every installed app. Granted at install.",
+      "permissions": [
+        "android.permission.QUERY_ALL_PACKAGES"
+      ],
+      "check": "permission",
+      "grant": "none",
+      "intents": []
+    },
+    {
+      "id": "fgs",
+      "label": "Foreground service (specialUse)",
+      "why": "The mount keeper keeps rclone and sshfs mounts alive past the UI as a foreground service of type specialUse. Info: declared in the manifest, nothing to grant.",
+      "permissions": [
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_SPECIAL_USE"
+      ],
+      "check": "declared",
+      "grant": "none",
+      "intents": []
+    },
+    {
+      "id": "boot",
+      "label": "Start after reboot",
+      "why": "Mounts are restored after a reboot and after an update. Granted at install.",
+      "permissions": [
+        "android.permission.RECEIVE_BOOT_COMPLETED"
+      ],
+      "check": "permission",
+      "grant": "none",
+      "intents": []
+    },
+    {
+      "id": "wake_lock",
+      "label": "Keep the CPU awake during transfers",
+      "why": "A partial wake lock is held only while a transfer or sync runs. Granted at install.",
+      "permissions": [
+        "android.permission.WAKE_LOCK"
+      ],
+      "check": "permission",
+      "grant": "none",
+      "intents": []
+    },
+    {
+      "id": "network",
+      "label": "Network and network state",
+      "why": "Git, rclone, sign-in and the unmetered-only sync condition (WorkManager) need the network and to read its state. Granted at install.",
+      "permissions": [
+        "android.permission.INTERNET",
+        "android.permission.ACCESS_NETWORK_STATE"
+      ],
+      "check": "permission",
+      "grant": "none",
+      "intents": []
+    }
+  ]
+}

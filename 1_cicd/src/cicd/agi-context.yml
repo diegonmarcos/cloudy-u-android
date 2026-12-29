@@ -14,6 +14,7 @@ on:
 
 permissions:
   contents: write
+  actions: write   # #2306 dispatch regen-bot after the push, which refreshes the hashed copy of this dataset
 
 concurrency:
   group: agi-context
@@ -41,6 +42,8 @@ jobs:
         run: bash .sources/master/0_claude-sot/mirror-sync.sh "$RUNNER_TEMP/mirror-sync.json"
 
       - name: Regenerate and commit when it changed
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           OUT=data/fleet/agi-context.json
@@ -54,7 +57,8 @@ jobs:
           git -c user.name="Claude" -c user.email="noreply@anthropic.com" commit -q -m "ci(agi-context): refresh the catalog via run ${GITHUB_RUN_ID} [skip ci]" -- "$OUT"
           cp "$OUT" "$RUNNER_TEMP/agi-context.json"
           for try in 1 2 3 4 5; do
-            git push origin HEAD:main && exit 0
+            # a [skip ci] push by GITHUB_TOKEN starts nothing, so the hash index is refreshed by dispatch (#2306)
+            git push origin HEAD:main && { gh api -X POST "repos/${GITHUB_REPOSITORY}/actions/workflows/regen-bot.yml/dispatches" -f ref=main; exit 0; }
             sleep $((try * 5))
             git fetch --depth=1 origin main
             git reset -q --hard origin/main   # this checkout holds only the one generated file, which is laid back on top

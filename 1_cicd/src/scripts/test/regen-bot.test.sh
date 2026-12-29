@@ -19,7 +19,7 @@ run() {
     mkdir -p 1_cicd/src/data 1_cicd/src/scripts aa_cloud-superapp/data .github/workflows
     cp "$ROOT/1_cicd/src/data/derived-files.json" 1_cicd/src/data/
     printf '#!/bin/sh\n%s\n' "$2" > build.sh; chmod +x build.sh
-    echo ':' > aa_cloud-superapp/data/regen.sh; : > 1_cicd/src/scripts/cloud-android-ml-catalog.py
+    echo ':' > aa_cloud-superapp/data/regen.sh; : > 1_cicd/src/scripts/cloud-android-ml-catalog.py; : > 1_cicd/src/scripts/cloud-android-fleet-hashes.py
     echo old > aa_cloud-superapp/data/lib-consumers.json; echo old > hand.kt; echo old > .github/workflows/webapps-nav-sync.yml
     git add -A && git -c user.name=t -c user.email=t@t commit -qm seed && git push -q origin HEAD:main
     REGEN_ROOT="$WORK/r" REGEN_BACKOFF=0 bash "$1" >"$WORK/log" 2>&1 || echo "bot exit $?" >> "$WORK/log"
@@ -49,7 +49,7 @@ mutant "no path list"          's/^  \[ -z "\$other" \] .*/  :/' "$OTHER"
 mutant "generator status lost" 's/generate || skip .*/generate || true/' "$BROKEN"
 mutant "workflow path allowed" 's/p.startswith(".github\/workflows\/") or //' "$WF"
 
-for c in './build.sh workflow' 'bash aa_cloud-superapp/data/regen.sh --constellation-only' 'python3 1_cicd/src/scripts/cloud-android-ml-catalog.py .'; do
+for c in './build.sh workflow' 'bash aa_cloud-superapp/data/regen.sh --constellation-only' 'python3 1_cicd/src/scripts/cloud-android-ml-catalog.py .' 'python3 1_cicd/src/scripts/cloud-android-fleet-hashes.py write .'; do
   grep -qF "$c" "$CHECK" && grep -qF "$c" "$BOT" || fail "the bot and the check run different generators: $c"
 done
 

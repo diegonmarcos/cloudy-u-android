@@ -172,6 +172,9 @@ def fleet(files):
         for n in names:
             check("data/fleet/app/%s/%s.json" % (pkg, n), "app/%s/%s" % (pkg, n), 3)
     for f in files:
+        # #2306 the hash index and the content-addressed copies are cloud-android-fleet-hashes.py check's (it reds a stray one)
+        if f == "data/fleet/hashes.json" or re.search(r"^data/fleet/.*\.[0-9a-f]{64}\.json$", f):
+            continue
         if f.startswith("data/fleet/") and f.endswith(".json") and f != mp and f not in served:
             bad.append("D5 %s is not listed in the manifest (an unserved dataset is dead data)" % f)
         if re.match(r"data/fleet/(personal|fleet|infra)/", f):

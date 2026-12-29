@@ -1,0 +1,361 @@
+{
+ "files": {
+  "app/cld.camera/vr-filters": {
+   "sha256": "5964bce3732a05d39c72925d4ed55692dfa4aa2e0623d211467d799fb87fc588",
+   "size": 6083
+  },
+  "app/cld.termux.nix/terminal-selftest": {
+   "sha256": "6e2ea2b1ef72e54649d7aea7b12260014a68addde685ddd71a2f782d5c80a7e4",
+   "size": 4958
+  },
+  "app/cld.termux/terminal-selftest": {
+   "sha256": "6e2ea2b1ef72e54649d7aea7b12260014a68addde685ddd71a2f782d5c80a7e4",
+   "size": 4958
+  },
+  "app/com.diegonmarcos.capitalfinterm/index-holdings": {
+   "sha256": "1416f94527206a6b18c1e3f3255359346cfff642ea60d5e10c9e50a66fec52bf",
+   "size": 117776
+  },
+  "app/com.diegonmarcos.capitalfinterm/perf-portfolios": {
+   "sha256": "97f6a92894c9e9e31bda728ef0a4c7c4f99dc5cd710bda5509e15917c4ce8e43",
+   "size": 136759
+  },
+  "app/com.diegonmarcos.capitalfinterm/pricing-market": {
+   "sha256": "6731cb9cbc31346bb7bee84ba5cc8353ed8c32427704e98c85fd0699e3ad16ea",
+   "size": 16447
+  },
+  "app/com.diegonmarcos.cloudc3/ui-source": {
+   "sha256": "68ed76ce2ee3f67a90025509cf2ddd11ebca029b273d9e108700fa8c2b031353",
+   "size": 1088
+  },
+  "app/com.diegonmarcos.cloudcalc/datetime/holidays": {
+   "sha256": "1dd5e47d8b37bfd624ff75d2c8295a231a9542f6a1c776c788da08720fef7959",
+   "size": 8861
+  },
+  "app/com.diegonmarcos.cloudcalc/worldmap/cities": {
+   "sha256": "fa0e0f1a8b31af4fe0f768d81e50406f742a50d5e599e3b1ea8707f15adb35d4",
+   "size": 51682
+  },
+  "app/com.diegonmarcos.cloudcalc/worldmap/land": {
+   "sha256": "fe523d023072d587b674c0b2df1ee62bf51a97c273b290e74491dc0981cdc410",
+   "size": 56383
+  },
+  "app/com.diegonmarcos.cloudcanvas/enhance-presets": {
+   "sha256": "dbf8a03f69758ba32a12112c562b800ee3b9f7e36151f85a23ebf8ceff7cb91a",
+   "size": 6670
+  },
+  "app/com.diegonmarcos.clouddrive/agents": {
+   "sha256": "2c916b9e026fb5b05f03652bac4da0465b6e2596501ecbca3d437fefaa816cac",
+   "size": 833
+  },
+  "app/com.diegonmarcos.clouddrive/decl-auth-applies": {
+   "sha256": "e7064d8759b6b8e86d81c5b24054a1dc54bfc5484adab496eae8453833ee23a5",
+   "size": 1358
+  },
+  "app/com.diegonmarcos.clouddrive/decl-files": {
+   "sha256": "27fdcdc0a21be25fdfe20e040b61c7c3457e426e8d079c6a84f315539c3680ea",
+   "size": 9763
+  },
+  "app/com.diegonmarcos.clouddrive/decl-general": {
+   "sha256": "24bb4d446ba130a669e2dd0972348c173a54653282eca7aa21d928eb499f4bc8",
+   "size": 7918
+  },
+  "app/com.diegonmarcos.clouddrive/decl-legacy-routes": {
+   "sha256": "6a6e29f7f256ea6dbe4e66f3a59661c6d3e015bc4f74ead507f080b6209761af",
+   "size": 688
+  },
+  "app/com.diegonmarcos.clouddrive/decl-manage": {
+   "sha256": "26d324fec1c25295778bc58b5374a56afbdf3f86730008b79aa2dbaf70fc9aef",
+   "size": 3299
+  },
+  "app/com.diegonmarcos.clouddrive/decl-mount-keeper": {
+   "sha256": "6a54c90ecf0b9bc5b31e51fe11db95e184262a044fcadf8578dfc37b5a6d4b0a",
+   "size": 738
+  },
+  "app/com.diegonmarcos.clouddrive/decl-sync": {
+   "sha256": "6b9c578f5e8158d9ecc2be890348581f1ac1462ede4d91296fba5657f30fb0f2",
+   "size": 70021
+  },
+  "app/com.diegonmarcos.cloudkgstore/composer": {
+   "sha256": "03658e35c88c984528970c9a38a824a2f66b913fbec879ec878826e9eb0357a7",
+   "size": 600
+  },
+  "app/com.diegonmarcos.cloudkgstore/kg": {
+   "sha256": "e52a221fc56323478d36de442b5071af1c5668af7023ea5039a1d05084509ad1",
+   "size": 7612
+  },
+  "app/com.diegonmarcos.cloudnav/celestial/constellations.lines": {
+   "sha256": "db4e87565cfd68a80fb1b33b0885142f730ded82f93de2665e2145885971d910",
+   "size": 27158
+  },
+  "app/com.diegonmarcos.cloudnav/celestial/mw": {
+   "sha256": "4d44e604c122ed5d3dd6c8f5cb4e60628f2b5d36cae377d5be1d6ba6960289ed",
+   "size": 534276
+  },
+  "app/com.diegonmarcos.cloudnav/celestial/planets": {
+   "sha256": "56d185ec41fb5d7127aa37e68c4c25a87801d5d6a9e1c308ff71bedad4f1d424",
+   "size": 8200
+  },
+  "app/com.diegonmarcos.cloudnav/celestial/stars.6": {
+   "sha256": "26a6574a639795a9d50e7caf8f3d8ef54be925de13cbf05ba87cded17ef221c2",
+   "size": 656743
+  },
+  "app/com.diegonmarcos.cloudnav/space/hyg_named": {
+   "sha256": "63a223c7ce07296a512880b2788d7fcde2dd0ca9568de63877cd05f3e4ff515a",
+   "size": 59944
+  },
+  "app/com.diegonmarcos.cloudsearch/composer": {
+   "sha256": "da8b8b42d90afa14dba5803bcbd52e9b9bd3641698970fda7edcfbccdfeeeb09",
+   "size": 462
+  },
+  "app/com.diegonmarcos.cloudsuperintel/agents": {
+   "sha256": "b0f230b0637ed23ac237358efaeaa3e0f8cdfabd9eaea7bd2bd6ba9038c5c19e",
+   "size": 7271
+  },
+  "app/com.diegonmarcos.cloudsuperintel/api-accounts": {
+   "sha256": "27829a5f0029f32f096570ec44b8d333d57020c0f28ec392293b4d355fddc268",
+   "size": 1983
+  },
+  "app/com.diegonmarcos.cloudsuperintel/composer": {
+   "sha256": "024c0a997494bf0f7f91f6cac4a306d16bf98e0bbeb64874b7360d423a5c88a4",
+   "size": 1297
+  },
+  "app/com.diegonmarcos.cloudsuperintel/mcp": {
+   "sha256": "3a81bade415943eda885108db19458a25a54fe1aabbc24794e9d5afc180795de",
+   "size": 4844
+  },
+  "app/com.diegonmarcos.cloudsuperintel/notebook": {
+   "sha256": "528feda61967d7fa354f65f82a5fa13be5891d6bf5632a1edc0b8992f8f9dcae",
+   "size": 3215
+  },
+  "app/com.diegonmarcos.cloudsuperintel/pages": {
+   "sha256": "537627a12fbddf86a36acaa99daac14cc4a81f2b61ac829e2b73b3fa97e8d090",
+   "size": 1995
+  },
+  "app/com.diegonmarcos.cloudsuperintel/personas": {
+   "sha256": "f94602dcc5dab870ba362c1f34774aa85c5dea3ed09fb735ac805a19f7edc07b",
+   "size": 15104
+  },
+  "app/com.diegonmarcos.cloudsuperintel/plugins": {
+   "sha256": "6513bf2cd3883297872943db41a6331295263eedaae52b4b98ac73dd3a5b8f11",
+   "size": 8652
+  },
+  "app/com.diegonmarcos.cloudtoolssmallllms/composer": {
+   "sha256": "1064f32359ce5aac1e9bd6c30265fea31d0d5c879b93f2f8fe4cae1570355569",
+   "size": 656
+  },
+  "app/com.diegonmarcos.cloudtoolssmallllms/tools-models": {
+   "sha256": "28025abd7fa89d38c8a39f47be310032477ef65516e40c4925efc3440fc17016",
+   "size": 46486
+  },
+  "app/com.diegonmarcos.cloudtoolssmallllms/tools/sensors": {
+   "sha256": "0694cbd606b85e3ea450762f1451f41a222a195206aa83d4cfbc9d82c001d096",
+   "size": 45234
+  },
+  "app/com.diegonmarcos.cloudwiki/wiki": {
+   "sha256": "b7b53be2ed37aadfd713aad4d7f8ce245ac2d396bc2a2b863d2ce046934b8b28",
+   "size": 114052
+  },
+  "app/com.diegonmarcos.comms.dialer/call_providers": {
+   "sha256": "787191f616b095a73493a570e7f917f3a74ea0b3e07b06874c7f892102539689",
+   "size": 2233
+  },
+  "app/com.diegonmarcos.comms.dialer/keypad": {
+   "sha256": "ff91a57aa1084fb5429098d3888fb5326634204ad5b622d6f6e16026b1a43ae4",
+   "size": 830
+  },
+  "app/com.diegonmarcos.comms.dialer/sim-fields": {
+   "sha256": "6fcc0decd2ee8096837bd63070d3e3e3da4328f724ce6db86324e6f1586db65c",
+   "size": 2563
+  },
+  "app/com.diegonmarcos.comms.dialer/spam_patterns": {
+   "sha256": "d1ae75c7036dd8586b02bee37558ea09fcae527f815a698e07cf9696c9e9aee3",
+   "size": 1685
+  },
+  "app/com.diegonmarcos.comms.dialer/voip_providers": {
+   "sha256": "bcf299d0deb7efd0f58bc4995f6bdef436721c8f31db300115d98ef7d09e6621",
+   "size": 574
+  },
+  "app/com.diegonmarcos.mediacenter/changelog": {
+   "sha256": "4aaf6487fac73c0d48aaab332a5a53a81c25c89916081aabc8f042535ab7444e",
+   "size": 18481
+  },
+  "shared/agi-context": {
+   "sha256": "176d8331e89df47e55703d2bc18ca2f01c676903b0678d2132169618492972b0",
+   "size": 186294
+  },
+  "shared/ai-catalogue": {
+   "sha256": "1840a9b6bc7c535688a8b946751f42366f8f83e6ed9be6fbc68b2ff7f641a81d",
+   "size": 20247
+  },
+  "shared/ai-design": {
+   "sha256": "4b2e5382159f11bb2e242259ded1fb05f48964744cc9130e981336e0e0ca2c37",
+   "size": 21000
+  },
+  "shared/ai-tasks": {
+   "sha256": "c833ad9a0ec53ca89e22264560f05979667aae664f2fc6811e6f5145138e33c0",
+   "size": 3227
+  },
+  "shared/app-perms": {
+   "sha256": "3938fe3e8d2a94aa77296ef11c5b2ce10989a8e6ab8ea14540d6e4d9164dc360",
+   "size": 19494
+  },
+  "shared/appstore-controls": {
+   "sha256": "d5a8e343379627f935dd75c970495c9a6d0bb67d27a3bc7f6153bbfadab17666",
+   "size": 12177
+  },
+  "shared/appstore-drive": {
+   "sha256": "56dc21e7032671bc8fc46a06a0b9e7b80799d7a1871c0832a63c9ec641dad79e",
+   "size": 1589
+  },
+  "shared/appstore-fleet-actions": {
+   "sha256": "2dcf71213982ef1dd7cb44e8a9a88f3546be38d576f7d96ec851df09bc6fd520",
+   "size": 4295
+  },
+  "shared/appstore-install-watch": {
+   "sha256": "217936eccfce30a5355c3ee9b1f89d7b8dbe692203636a4afdf9dbe1b55edde5",
+   "size": 816
+  },
+  "shared/appstore-priority": {
+   "sha256": "7b0680e6bc113539b11e5a4c8024e72d7343c4a6517b52431ff7a527252162cf",
+   "size": 1162
+  },
+  "shared/appstore-report": {
+   "sha256": "2556de628dc650c97f787b9c23a87fa393401f994b8b54b632e3566554c2e95e",
+   "size": 1353
+  },
+  "shared/background-apps": {
+   "sha256": "d20ea7defe92deef4de2bbbbf732645bc58cc86177b5760e2999fd2c220d58b8",
+   "size": 6538
+  },
+  "shared/biomed/assets": {
+   "sha256": "61c46a9037fee9cdfd20b1799a5704aa3eddea5d73a2579cb6ed1aa062a16151",
+   "size": 1663
+  },
+  "shared/biomed/content": {
+   "sha256": "3948862d17913ca926e0139622e5ac86e773eadab051164eb3a427f5adbba1be",
+   "size": 58251
+  },
+  "shared/channel-plans": {
+   "sha256": "be5c7935ff22a03ddcd4a490d6486fe39c04778f6f627510653ab678fc32e856",
+   "size": 12599
+  },
+  "shared/company-ids": {
+   "sha256": "bde4cc338c8db0d883c44c44e43d4a3cea58d23f55a20aed17f6bbee05b0b153",
+   "size": 2151
+  },
+  "shared/constellation-fleet": {
+   "sha256": "02afb9fb356388153cc5dd3528c0596b9d8b44db4a111579771aad226da96c37",
+   "size": 60074
+  },
+  "shared/data-sources": {
+   "sha256": "a9c41ff73ca006b5bc222624ea4d60aaaa240eb8324c71ed72db66cdd458a344",
+   "size": 17588
+  },
+  "shared/device-access": {
+   "sha256": "e7cd99837724ba4b66ed046deccaff899f80e05c6dd4d3e3c7bb0cb67716498c",
+   "size": 193284
+  },
+  "shared/file-editor-languages": {
+   "sha256": "8281ebd3e52a7ff0e63f9f54370345f65c20f3d51829c0b34204b8c0706d5d87",
+   "size": 5135
+  },
+  "shared/fleet-perms": {
+   "sha256": "a5d5979fdb02d4fec3d1d9c1b0a1dea275e19dc08f472ad51c9023c2aaaf2a38",
+   "size": 9916
+  },
+  "shared/games-catalogue": {
+   "sha256": "584603f76edfa07a590fa88cc3d05852fc931d84fe8dc0726d5cbbc230109d64",
+   "size": 50179
+  },
+  "shared/gatt-catalog": {
+   "sha256": "482eded6c315a53b84eb5c5924e1bf1baac9b68e48fc9949dccdaad56a2404f2",
+   "size": 7511
+  },
+  "shared/geo-capitals": {
+   "sha256": "0c5c3ec54eb46ec1ae2398090dc44de67e7918197adce212310f1a0744beeeba",
+   "size": 1051
+  },
+  "shared/geo-region-members": {
+   "sha256": "f41e2460b32194bb371a4f1581e7039710ef60d323af21dd42331c8bd3aeee46",
+   "size": 4814
+  },
+  "shared/launcher-folder-assignments/cloud": {
+   "sha256": "d92739b7cab63a129468b01ad764a6413fd6f3dfa3e261348c08035d7fc832d2",
+   "size": 4839
+  },
+  "shared/launcher-folder-assignments/phone": {
+   "sha256": "98850d46a646758fd8ed4ea696ee7d4115eb3219363688475184db04684d9908",
+   "size": 5196
+  },
+  "shared/launcher-folders/cloud": {
+   "sha256": "1719d1fb76ccae4a12f2f9388bc9c4ebb273b70e00f8ee3052dffd251f785f35",
+   "size": 6014
+  },
+  "shared/launcher-folders/phone": {
+   "sha256": "8b983007bfc56d2beff9b71023c74e80d3175585231e0830b434e164eb9a2ae9",
+   "size": 8959
+  },
+  "shared/me-board": {
+   "sha256": "b323ec3debedc1c5ba4cd11a9e4a0439f0bd9c3a4a607e17c7fd3a39a6e77104",
+   "size": 885
+  },
+  "shared/ml-catalog": {
+   "sha256": "7559a60f2176623d468642b58e7d2f169dcb2948f333ae396e2727198524a4bd",
+   "size": 16655
+  },
+  "shared/model-tabs": {
+   "sha256": "49c968fcb08087d8cdcdaca24821dabd600ad67c7f1e1ba3cb8fee7f0a72d8a9",
+   "size": 8802
+  },
+  "shared/models-snapshot": {
+   "sha256": "09c0224df3ab3923bcd0916abb34020084d5dcf91d50ba59c16e327076875ce2",
+   "size": 78829
+  },
+  "shared/nfc-catalog": {
+   "sha256": "bdc27e58053a973563a8b6a4c4a3523baf6b584355bee2c18db6c9a85f8eac23",
+   "size": 4450
+  },
+  "shared/notify-background": {
+   "sha256": "0e503b79fae21660412a098fe73fdb87136030532b4df3d1608d301f6b7e07de",
+   "size": 1214
+  },
+  "shared/packs/hyg-stars": {
+   "sha256": "750dc3eaaecd968e87cb95d3c1a564303d4e9eceb3a757229845ace1b9c38608",
+   "size": 728
+  },
+  "shared/packs/wifi-oui": {
+   "sha256": "b869e6f364c061ae8d048ae658419bc115024a38d6ba6430081d16397340bbe9",
+   "size": 629
+  },
+  "shared/phone-webapps": {
+   "sha256": "07e46bc5f3f7568424bb622803ba7940ba72c36aa62f66d8038d9796d6a495ff",
+   "size": 15288
+  },
+  "shared/quickmark-filing": {
+   "sha256": "93fc58f832b557ff95d9454b6a47af9ba677cd6f7dbce4ddbadecedd0038e52d",
+   "size": 1565
+  },
+  "shared/rclone-remote-types": {
+   "sha256": "e8fc024007a794f12e94aa05af8f464416d061eeb0ce2de8f09aa86ce7fe60d2",
+   "size": 3065
+  },
+  "shared/store-phone-recommendations": {
+   "sha256": "14dc1ee058f9b45025523a6962a635c6f237ae8c9a8bc19113c3c54c0ace1f4b",
+   "size": 6845
+  },
+  "shared/store-play-integrity": {
+   "sha256": "0d6f152db0357623cde31b2be4de834530d9d2d27118984d8b39266f76c691fb",
+   "size": 5563
+  },
+  "shared/torrent-catalogue": {
+   "sha256": "d23c0c2cbd8aa4a873718a0db76a949a0807e171504a9162281917b21a531840",
+   "size": 67089
+  },
+  "shared/wifi-config": {
+   "sha256": "575b74994b056b3ade9162e18e1082ff296c3e722534f6ac9a6e93d3fddeab7d",
+   "size": 2793
+  }
+ },
+ "schemaVersion": 1
+}
