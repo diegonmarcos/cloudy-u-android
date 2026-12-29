@@ -1442,7 +1442,7 @@
   {
    "name": "configs-sync",
    "repo": "cloudy-u-containers",
-   "file": "container:configs-sync",
+   "file": "service:infra-obs_configs-sync",
    "group": "Reconcile",
    "type": "applies",
    "kind": "vm",
@@ -1452,7 +1452,22 @@
    "cron": [],
    "hosts": "oci-apps",
    "changes": "configs-sync engine (#1148): the fleet's configs pipeline as its own container. On a schedule it checks out cloud-u-cont",
-   "source": "cloudy-u-containers/infra-obs_configs-sync"
+   "source": "cloudy-u-containers/infra-obs_configs-sync/build.json"
+  },
+  {
+   "name": "idle-waker",
+   "repo": "cloudy-u-containers",
+   "file": "service:infra-ops_idle-waker",
+   "group": "Waker and stopper",
+   "type": "applies",
+   "kind": "vm",
+   "build": false,
+   "deploy": true,
+   "trigger": "request",
+   "cron": [],
+   "hosts": "oci-apps",
+   "changes": "#2460 waker: per-port socket proxy that starts an idle-class service on its first request and stops it again (Dagu ops_i",
+   "source": "cloudy-u-containers/infra-ops_idle-waker/build.json"
   },
   {
    "name": "cloud-superapp update notice",
