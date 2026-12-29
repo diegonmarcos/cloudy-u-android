@@ -12,12 +12,12 @@ object DataFiles {
             .flatMap { id -> if (id == rows.into) rows.rows.map { it.section } else listOf(id) }
     }
 
-    /** #2465 the bar a frozen baseline's [was] (renames applied) reads as today: a row section is its host; Home, added since, aside. */
+    /** #2465 the bar a frozen baseline's [was] (renames applied) reads as today: a row section is its host; Home, PR and VL, added since, aside. */
     fun barThen(was: List<String>): Pair<List<String>, List<String>> {
         val ui = org.json.JSONObject(buildJson).getJSONObject("ui")
         val rows = NavRows.parse(ui.getJSONObject("rows").toString())
         val now = ui.getJSONArray("bottom_nav").let { a -> (0 until a.length()).map { a.getString(it) } }
-        return was.map { rows.host(it) }.distinct() to now.filter { it != "start" }
+        return was.map { rows.host(it) }.distinct() to now.filter { it !in listOf("start", "pr", "vl") }
     }
 
     private fun find(vararg candidates: String): File = candidates.map { File(it) }.first { it.isFile }
@@ -37,6 +37,8 @@ object DataFiles {
     val pmPerformanceJson: String get() = find("../data/pm-performance.json", "data/pm-performance.json").readText()
     fun pmFixture(name: String): String = find("src/test/resources/pm/$name", "app/src/test/resources/pm/$name").readText()
     val buildJson: String get() = find("../build.json", "build.json").readText()
+    /** #2465 the RUNTIME dataset of the PR and VL calculators. */
+    val pricingMarketJson: String get() = find("../../data/fleet/app/com.diegonmarcos.capitalfinterm/pricing-market.json", "../data/fleet/app/com.diegonmarcos.capitalfinterm/pricing-market.json").readText()
     val portfoliosJson: String get() = find("../data/portfolios.json", "data/portfolios.json").readText()
     val terminalJson: String get() = find("../data/terminal.json", "data/terminal.json").readText()
     /** #1832 MARKZ (formerly MY-PM): the owner's portfolio-returns page declaration. */

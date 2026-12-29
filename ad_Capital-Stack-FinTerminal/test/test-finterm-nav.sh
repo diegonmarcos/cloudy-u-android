@@ -41,6 +41,11 @@ BAR = [s for i in ui["bottom_nav"] for s in ([r["section"] for r in rows.get("ro
 if ui.get("nav_ui", {}).get("mode") != "classic": bad.append("N1 nav_ui.mode is %r: only classic draws the second row" % ui.get("nav_ui", {}).get("mode"))
 for sid in BAR:
     s = secs[sid]
+    # #2465 VL draws its pages as labelled rows (the mock): two rows, every page in exactly one
+    if sid == "vl":
+        named = [p for g in s.get("groups", []) for p in g["pages"]]
+        if s.get("nav_mode") != "horizontal_two_rows" or sorted(named) != sorted(p["id"] for p in s["pages"]) or [g["label"] for g in s.get("groups", [])] != ["Cashflow", "Capital Pricing", "Business", "Real Estate"]: bad.append("N1 section vl does not draw its four rows")
+        continue
     if s.get("nav_mode") != "horizontal_one_row": bad.append("N1 section %s nav_mode is %r, not horizontal_one_row" % (sid, s.get("nav_mode")))
     if s.get("groups"): bad.append("N1 section %s declares groups (more than one row)" % sid)
 # N2
@@ -70,8 +75,8 @@ if "Market Monitor" in json.dumps(srcs): bad.append("N4 a source still feeds Mar
 if not any(r.get("from") == "market_monitor" and r.get("tab") == "fi" and r.get("to") == "home" for r in ui.get("redirects", [])): bad.append("N4 the market_monitor deep link does not redirect to the FI Homepage")
 if "Pages.redirect(" not in shell: bad.append("N4 AppShell ignores ui.redirects")
 # N5
-if ui["bottom_nav"] != ["cb", "pm", "nw", "start", "markz"]: bad.append("N5 the bottom nav is %s, not CB | PM | News | Home | MK" % ui["bottom_nav"])
-if [secs[s]["label"] for s in ui["bottom_nav"] if s in secs] != ["CB", "PM", "News", "Home", "MK"]: bad.append("N5 the bottom nav labels are %s" % [secs[s]["label"] for s in ui["bottom_nav"] if s in secs])
+if ui["bottom_nav"] != ["cb", "pm", "nw", "start", "pr", "vl", "markz"]: bad.append("N5 the bottom nav is %s, not CB | PM | News | Home | PR | VL | MK" % ui["bottom_nav"])
+if [secs[s]["label"] for s in ui["bottom_nav"] if s in secs] != ["CB", "PM", "News", "Home", "PR", "VL", "MK"]: bad.append("N5 the bottom nav labels are %s" % [secs[s]["label"] for s in ui["bottom_nav"] if s in secs])
 if rows.get("into") != "pm" or [(r["section"], r["label"]) for r in rows.get("rows", [])] != [("fi", "Fixed Income"), ("eq", "Equity"), ("hg", "Hedge"), ("pm", "Portfolios")]: bad.append("N5 PM does not hold the four rows: %s" % rows)
 if "ex" in secs or "cm" in secs or "ex" in ui["stacks"]: bad.append("N5 the old EX / CM sections are still declared")
 if ui.get("default_section") != ui["bottom_nav"][0]: bad.append("N5 the app does not open on the first section")
@@ -127,6 +132,7 @@ SUB="S=lambda f,a,b:(lambda t:open(f,'w').write(t.replace(a,b)) if a in t else (
 KT="app/src/main/java/com/diegonmarcos/capitalfinterm"
 mutant "the nav goes back to clean"         "$JE;d=L('build.json');d['ui']['nav_ui']['mode']='clean';D('build.json',d)" "N1 nav_ui.mode"
 mutant "a section uses two rows"            "$JE;d=L('build.json');SEC(d,'eq')['nav_mode']='horizontal_two_rows';D('build.json',d)" "N1 section eq nav_mode"
+mutant "VL loses a row"                   "$JE;d=L('build.json');SEC(d,'vl')['groups'].pop();D('build.json',d)" "N1 section vl does not draw"
 mutant "a section loses its Home"           "$JE;d=L('build.json');SEC(d,'hg')['pages'].pop(0);D('build.json',d)" "N2 section hg does not open on Home"
 mutant "a section opens on a dashboard"     "$SUB;S('$KT/FinNavStack.kt','fun initial(): List<String> = LIST_ONLY','fun initial(): List<String> = listOf(LIST, \"dash:fx\")')" "N2 FinNavStack.initial()"
 mutant "the shell drops the one-row nav"    "$SUB;S('$KT/ui/AppShell.kt','NavBarTopSecondRows(','NavBarTopSecondRowz(')" "N2 AppShell does not draw"

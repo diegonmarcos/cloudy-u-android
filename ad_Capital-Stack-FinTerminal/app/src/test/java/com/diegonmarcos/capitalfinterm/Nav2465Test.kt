@@ -9,7 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * #2465 the bar is CB, PM, News, Home, MK; PM holds the former FI, EQ, HG and PM pages as four labelled rows; Home lists every page. Parity is
+ * #2465 the bar is CB, PM, News, Home, PR, VL, MK; PM holds the former FI, EQ, HG and PM pages as four labelled rows; Home lists every page. Parity is
  * held against src/test/resources/nav-parity-baseline-2465.json: no page, entry field or redirect is dropped.
  */
 class Nav2465Test {
@@ -22,8 +22,8 @@ class Nav2465Test {
     private val shown = BarSections.shown(nav, rows)
 
     @Test fun theBarIsInTheAskedOrderWithTheAskedNames() {
-        assertEquals(listOf("cb", "pm", "nw", "start", "markz"), nav.bottomNav)
-        assertEquals(listOf("CB", "PM", "News", "Home", "MK"), nav.bottomNav.map { nav.section(it)!!.label })
+        assertEquals(listOf("cb", "pm", "nw", "start", "pr", "vl", "markz"), nav.bottomNav)
+        assertEquals(listOf("CB", "PM", "News", "Home", "PR", "VL", "MK"), nav.bottomNav.map { nav.section(it)!!.label })
     }
 
     @Test fun pmHoldsTheFourRowsWithEveryOldPage() {

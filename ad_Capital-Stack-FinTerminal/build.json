@@ -228,6 +228,8 @@
       "pm",
       "nw",
       "start",
+      "pr",
+      "vl",
       "markz"
     ],
     "default_section": "cb",
@@ -470,6 +472,44 @@
         "nav_mode": "horizontal_one_row",
         "pages": [
           {"id": "start-home", "label": "Home", "icon": "home"}
+        ]
+      },
+      {
+        "id": "pr",
+        "label": "PR",
+        "icon": "calculate",
+        "nav_mode": "horizontal_one_row",
+        "pages": [
+          {"id": "pr-home", "label": "Home", "icon": "home"},
+          {"id": "pr-bonds", "label": "Bonds", "icon": "account_balance"},
+          {"id": "pr-equities", "label": "Equities", "icon": "trending_up"},
+          {"id": "pr-fx", "label": "FX", "icon": "swap_horiz"},
+          {"id": "pr-options", "label": "Options & Derivatives", "icon": "insights"},
+          {"id": "pr-structured", "label": "Structured", "icon": "account_tree"}
+        ]
+      },
+      {
+        "id": "vl",
+        "label": "VL",
+        "icon": "assessment",
+        "nav_mode": "horizontal_two_rows",
+        "pages": [
+          {"id": "vl-home", "label": "Home", "icon": "home"},
+          {"id": "vl-cf-sim", "label": "Cashflow Simulation", "icon": "timeline"},
+          {"id": "vl-cf-scen", "label": "Business Scenarios", "icon": "compare_arrows"},
+          {"id": "vl-cp-pricing", "label": "Capital Pricing", "icon": "calculate"},
+          {"id": "vl-cp-market", "label": "Market Values", "icon": "public"},
+          {"id": "vl-biz-cf", "label": "Cashflow", "icon": "payments"},
+          {"id": "vl-biz-stmt", "label": "Statements", "icon": "description"},
+          {"id": "vl-biz-wacc", "label": "WACC", "icon": "pie_chart"},
+          {"id": "vl-re-liveable", "label": "Liveable", "icon": "home"},
+          {"id": "vl-re-rent", "label": "Rent Ranges", "icon": "map"}
+        ],
+        "groups": [
+          {"id": "vl-cashflow", "label": "Cashflow", "icon": "assessment", "pages": ["vl-home", "vl-cf-sim", "vl-cf-scen"]},
+          {"id": "vl-capital", "label": "Capital Pricing", "icon": "assessment", "pages": ["vl-cp-pricing", "vl-cp-market"]},
+          {"id": "vl-business", "label": "Business", "icon": "assessment", "pages": ["vl-biz-cf", "vl-biz-stmt", "vl-biz-wacc"]},
+          {"id": "vl-estate", "label": "Real Estate", "icon": "assessment", "pages": ["vl-re-liveable", "vl-re-rent"]}
         ]
       },
       {
@@ -1095,7 +1135,7 @@
           "view": "volatility",
           "title": "Volatility",
           "subtitle": "Markovitz substep 1: historical SD, EWMA, GARCH(1,1) and implied volatility of each asset from its daily closes",
-          "fn": "MKVL"
+          "fn": "GOVC"
         },
         {
           "kind": "markz",
@@ -1143,6 +1183,24 @@
           "subtitle": "The former MY-PM Homepage: every MARKZ page as a card (Personal portfolio and the portfolio-returns pages)",
           "fn": "MKIX"
         }
+      ],
+      "pr": [
+        {"kind": "calc", "page": "pr-bonds", "view": "pr-bonds", "title": "Bonds", "subtitle": "Price from yield and back: accrued interest, dirty price, YTM, YTC, Z-spread, duration, convexity, DV01, zero and floating-rate variants", "fn": "BOND"},
+        {"kind": "calc", "page": "pr-equities", "view": "pr-equities", "title": "Equities", "subtitle": "CAPM cost of equity, Gordon and two-stage DDM, FCFE DCF, P/E and EV/EBITDA, growth x Ke sensitivity", "fn": "EQPR"},
+        {"kind": "calc", "page": "pr-fx", "view": "pr-fx", "title": "FX", "subtitle": "The multi-model FX pricing terminal: currencies, market, PPP, IRP, BEER/FEER, microstructure, technical", "fn": "FXPR"},
+        {"kind": "calc", "page": "pr-options", "view": "pr-options", "title": "Options & Derivatives", "subtitle": "Black-Scholes, Black-76, Garman-Kohlhagen, parity, binomial, implied vol, forwards, swap par rate, CDS", "fn": "OPTX"},
+        {"kind": "calc", "page": "pr-structured", "view": "pr-structured", "title": "Structured", "subtitle": "Capital-protected note, reverse convertible, CDO tranches, autocallable", "fn": "STRC"}
+      ],
+      "vl": [
+        {"kind": "calc", "page": "vl-cf-sim", "view": "vl-cf-sim", "title": "Cashflow Simulation", "subtitle": "Default against Simulation 1: advances, matrix, full schedule, CSV", "fn": "CFS"},
+        {"kind": "calc", "page": "vl-cf-scen", "view": "vl-cf-scen", "title": "Business Scenarios", "subtitle": "Leverage and buy-out scenarios: de-leveraging, IRR/MOIC matrix, schedule", "fn": "LBO"},
+        {"kind": "calc", "page": "vl-cp-pricing", "view": "vl-cp-pricing", "title": "Capital Pricing", "subtitle": "MARR, CAPM, Fisher, build-up, implied rate and APR to EAR, sent to the cashflow rates", "fn": "CPR"},
+        {"kind": "calc", "page": "vl-cp-market", "view": "vl-cp-market", "title": "Market Values", "subtitle": "Government curves, regional risk premia and credit spreads", "fn": "SOVC"},
+        {"kind": "calc", "page": "vl-biz-cf", "view": "vl-biz-cf", "title": "Cashflow", "subtitle": "Operating DCF: NPV, IRR, payback, charts and schedule", "fn": "BDCF"},
+        {"kind": "calc", "page": "vl-biz-stmt", "view": "vl-biz-stmt", "title": "Statements", "subtitle": "Vertical income statement with tax costs, tax gains and cashflow bridge", "fn": "FSTM"},
+        {"kind": "calc", "page": "vl-biz-wacc", "view": "vl-biz-wacc", "title": "WACC", "subtitle": "Weighted average cost of capital and the debt/equity sensitivity", "fn": "WACC"},
+        {"kind": "calc", "page": "vl-re-liveable", "view": "vl-re-liveable", "title": "Liveable", "subtitle": "Perpetual value of a home from local rent, gov bond against housing rate", "fn": "LIVB"},
+        {"kind": "calc", "page": "vl-re-rent", "view": "vl-re-rent", "title": "Rent Ranges", "subtitle": "Liveable rent ranges from area income, brackets and burden table", "fn": "RENT"}
       ],
       "about": [
         {

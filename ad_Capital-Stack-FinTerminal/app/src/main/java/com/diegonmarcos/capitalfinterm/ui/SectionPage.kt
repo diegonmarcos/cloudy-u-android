@@ -130,7 +130,7 @@ private fun TabList(sectionId: String, entries: List<Entry>, compact: Boolean, s
     val sources = remember { AssetData.sources(ctx) }
     val dashboards = remember { AssetData.dashboards(ctx) }
     val dashEntries = entries.filter { it.kind == Pages.KIND_DASHBOARD }
-    val others = entries.filter { it.kind != Pages.KIND_HOME_PAGE && it.kind != Pages.KIND_HOME_GRID && it.kind != Pages.KIND_DASHBOARD && it.kind != Pages.KIND_PM_TABLE && it.kind != Pages.KIND_CB_TABLE && it.kind != Pages.KIND_QUOTE_BOARD && it.kind != Pages.KIND_FUTURES_BOARD && it.kind != Pages.KIND_HEDGE_CALC && it.kind != Pages.KIND_PERF_PORTFOLIO && it.kind != Pages.KIND_MARKZ }
+    val others = entries.filter { it.kind != Pages.KIND_HOME_PAGE && it.kind != Pages.KIND_HOME_GRID && it.kind != Pages.KIND_DASHBOARD && it.kind != Pages.KIND_PM_TABLE && it.kind != Pages.KIND_CB_TABLE && it.kind != Pages.KIND_QUOTE_BOARD && it.kind != Pages.KIND_FUTURES_BOARD && it.kind != Pages.KIND_HEDGE_CALC && it.kind != Pages.KIND_PERF_PORTFOLIO && it.kind != Pages.KIND_MARKZ && it.kind != Pages.KIND_CALC }
     fun status(e: Entry): DashStatus? = dashboards.firstOrNull { it.id == e.dashboard }?.let { Dashboards.status(it, sources) }
     LazyColumn(
         Modifier.fillMaxSize(),
@@ -180,6 +180,7 @@ private fun EntryPage(e: Entry, nav: FinNav, onOpenPage: (String) -> Unit = {}) 
             Pages.KIND_PERF_PORTFOLIO -> PerfPortfolioPage(e.view, e.fn)
             // #1832 MARKZ: the owner's portfolio-returns page, one tab per sub-page (data/markz.json)
             Pages.KIND_MARKZ -> MarkzPage(e.view, onOpenPage)
+            Pages.KIND_CALC -> CalcHost(e.view, onOpenPage)
             else -> Text(e.title, color = LocalFinPalette.current.text, style = FinType.title)
         }
     }

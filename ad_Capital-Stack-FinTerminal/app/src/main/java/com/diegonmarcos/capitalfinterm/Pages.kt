@@ -61,6 +61,8 @@ object Pages {
     const val KIND_HOME_GRID = "home_grid"
     /** #1832 a page of MARKZ (formerly MY-PM), the owner's portfolio-returns page (data/markz.json): `view` names its tab (home, sensy, markovitz, ...). */
     const val KIND_MARKZ = "markz"
+    /** #2465 a PR or VL calculator page: `view` names it (calc/Calc.kt). */
+    const val KIND_CALC = "calc"
 
     /** The entries declared for [sectionId] in the stacks JSON (empty when the section declares none). */
     fun entries(stacks: String, sectionId: String): List<Entry> {

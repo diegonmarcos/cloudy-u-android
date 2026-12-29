@@ -336,7 +336,8 @@
     ],
     "com.diegonmarcos.capitalfinterm": [
       "index-holdings",
-      "perf-portfolios"
+      "perf-portfolios",
+      "pricing-market"
     ]
   }
 }
