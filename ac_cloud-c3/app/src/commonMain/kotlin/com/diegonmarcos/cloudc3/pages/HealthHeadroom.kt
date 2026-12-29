@@ -29,11 +29,12 @@ object HealthHeadroom {
     const val EVENTS = "/events?limit=300"
     const val PATHS = "/v2/health/paths"
     const val TLS = "/v2/health/tls"
+    const val EDGE = "/v2/health/edge"
     fun hosts(hours: Int) = "/v2/health/hosts?hours=$hours"
     fun svcEvents(hours: Int) = "/v2/health/services/history?hours=$hours"
 
     fun infraSources(hours: Int) = listOf(hosts(hours), RESOURCES, EVENTS, svcEvents(hours), HealthBoard.SVC_UPTIME)
-    fun networkSources() = listOf(PATHS, HealthBoard.WIREGUARD, TLS, hosts(RANGES[1].first), HealthBoard.SVC_UPTIME, EVENTS)
+    fun networkSources() = listOf(PATHS, EDGE, HealthBoard.WIREGUARD, TLS, hosts(RANGES[1].first), HealthBoard.SVC_UPTIME, EVENTS)
 
     /** The time ranges of the filter row, in hours. */
     val RANGES = listOf(1 to "1 h", 24 to "24 h", 168 to "7 d", 720 to "30 d")
@@ -328,7 +329,7 @@ object HealthHeadroom {
     fun events(timeline: String?, services: String?): List<Event> {
         val a = (parse(timeline) as? JsonObject)?.a("events").orEmpty().map { e ->
             val d = e.o("detail")
-            Event(iso(e.s("ts")), e.s("type"), "", d?.s("service").orEmpty().ifBlank { d?.s("target").orEmpty() }, e.s("summary"), "events")
+            Event(iso(e.s("ts")), e.s("type"), d?.s("vm").orEmpty(), d?.s("service").orEmpty().ifBlank { d?.s("target").orEmpty() }, e.s("summary"), "events")
         }
         val b = (parse(services) as? JsonObject)?.a("events").orEmpty().map { e ->
             val kind = if (e.b("oom_killed") == true) "oom" else e.s("kind")
@@ -419,7 +420,9 @@ object HealthHeadroom {
 
     data class Hit(val to: String, val family: String, val lossPct: Double?, val rttMs: Double?)
     data class Source(val vm: String, val reachable: Boolean, val hits: List<Hit>, val publicMs: Double?, val publicHttp: Int?, val dnsMs: Double?, val shim: Int?)
-    data class Paths(val at: String, val reason: String, val sources: List<Source>)
+    data class Paths(val at: String, val reason: String, val sources: List<Source>, val devices: List<Device> = emptyList())
+    /** A declared device as the hub probed it: a sleeping phone answers nothing, which is not a broken mesh path. */
+    data class Device(val id: String, val from: String, val lossPct: Double?, val rttMs: Double?)
 
     fun parsePaths(body: String?): Paths? {
         val o = parse(body) as? JsonObject ?: return null
@@ -427,7 +430,7 @@ object HealthHeadroom {
         return Paths(o.s("at"), o.s("reason"), o.a("sources").map { s ->
             Source(s.s("vm"), s.b("reachable") != false, s.a("peers").map { Hit(it.s("to"), it.s("family"), it.d("loss_pct"), it.d("rtt_ms")) },
                 s.d("public_ms"), s.d("public_http")?.toInt(), s.d("dns_ms"), s.d("shim_listeners")?.toInt())
-        })
+        }, o.a("devices").map { Device(it.s("id"), it.s("from"), it.d("loss_pct"), it.d("rtt_ms")) })
     }
 
     /** One cell of the path matrix: its figure and its state (loss is marked, an unread pair is "?"). */
@@ -453,12 +456,31 @@ object HealthHeadroom {
         else -> Cell(s.publicMs?.let { C3Fmt.fixed(it, 0) } ?: "?", Level.OK, s.publicMs)
     }
 
+    fun deviceText(d: Device): String = when {
+        d.lossPct == null -> "not read"
+        d.lossPct >= 100 -> "no answer"
+        else -> d.rttMs?.let { "${f1(it)} ms" + if (d.lossPct > 0) ", ${C3Fmt.fixed(d.lossPct, 0)} % lost" else "" } ?: "not read"
+    }
+
+    /** The edge's status codes of the last window (GET /v2/health/edge); [worst] is the host with the most 5xx, "" when none failed. */
+    data class Edge(val windowMin: Int, val total: Long, val s4xx: Long, val s5xx: Long, val worst: String, val worst5xx: Long) {
+        val pct5xx: Double get() = if (total > 0) 100.0 * s5xx / total else 0.0
+        fun line(): String = "$s5xx 5xx and $s4xx 4xx of $total requests in $windowMin min" + if (worst.isBlank()) "" else ", most 5xx $worst ($worst5xx)"
+    }
+
+    fun parseEdge(body: String?): Edge? {
+        val s = (parse(body) as? JsonObject)?.o("status") ?: return null
+        val total = s.d("total")?.toLong() ?: return null
+        val top = s.a("hosts").firstOrNull()?.takeIf { (it.d("s5xx") ?: 0.0) > 0 }
+        return Edge(((s.d("window_s") ?: 0.0) / 60).toInt(), total, s.d("s4xx")?.toLong() ?: 0, s.d("s5xx")?.toLong() ?: 0, top?.s("host").orEmpty(), top?.d("s5xx")?.toLong() ?: 0)
+    }
+
     // ── network: the layer stack ────────────────────────────────────────────
 
     data class Layer(val name: String, val detail: String, val value: String, val level: Level)
 
     /** Bottom-up like the OSI stack. A layer whose source did not answer says "not read". */
-    fun layers(wg: List<NetLive.WgVm>?, hosts: List<Host>?, paths: Paths?, tls: String?, uptime: String?): List<Layer> {
+    fun layers(wg: List<NetLive.WgVm>?, hosts: List<Host>?, paths: Paths?, tls: String?, uptime: String?, edge: String? = null): List<Layer> {
         fun unread(name: String, why: String) = Layer(name, why, NOT_READ, Level.UNREAD)
         val peers = wg.orEmpty().flatMap { it.peers }
         val fresh = peers.count { p -> NetLive.handshakeAgeS(p.latestHandshake).let { it != null && it <= HealthBoard.HANDSHAKE_FRESH_S } }
@@ -468,6 +490,8 @@ object HealthHeadroom {
         val shim = sources.mapNotNull { s -> s.shim?.let { s.vm to it } }
         val pub = sources.filter { it.publicHttp != null }
         val pubBad = pub.filter { it.publicHttp == 0 || (it.publicHttp ?: 0) >= 500 }
+        val codes = parseEdge(edge)
+        val codeLevel = when { codes == null -> Level.OK; codes.pct5xx >= 20 -> Level.CRIT; codes.pct5xx >= 5 -> Level.WARN; else -> Level.OK }
         val certs = (parse(tls) as? JsonObject)?.a("hosts")
         val soonest = certs.orEmpty().mapNotNull { r -> r.d("days_left")?.let { r.s("host") to it } }.minByOrNull { it.second }
         val auth = uptime?.let { HealthBoard.parseSvcUptime(it) }?.firstOrNull { it.name == "authelia" }
@@ -482,9 +506,10 @@ object HealthHeadroom {
             if (shim.isEmpty()) unread("Mesh v6 shim", "no source listed its v6 mesh listeners")
             else Layer("Mesh v6 shim", shim.joinToString(", ") { "${it.first} ${it.second}" } + " listeners on the v6 mesh", "${shim.sumOf { it.second }}",
                 if (shim.any { it.second == 0 }) Level.WARN else Level.OK),
-            if (pub.isEmpty()) unread("Edge \u00B7 Caddy / Cloudflare", "no source probed the public edge")
-            else Layer("Edge \u00B7 Caddy / Cloudflare", if (pubBad.isEmpty()) "${pub.size} sources answered" else "failing from ${pubBad.joinToString(", ") { "${it.vm} (${it.publicHttp})" }}",
-                "${pub.size - pubBad.size}/${pub.size}", if (pubBad.isEmpty()) Level.OK else Level.CRIT),
+            if (pub.isEmpty() && codes == null) unread("Edge \u00B7 Caddy / Cloudflare", "no source probed the public edge")
+            else if (pub.isEmpty()) Layer("Edge \u00B7 Caddy / Cloudflare", codes!!.line(), "${C3Fmt.fixed(codes.pct5xx, 1)} % 5xx", codeLevel)
+            else Layer("Edge \u00B7 Caddy / Cloudflare", (if (pubBad.isEmpty()) "${pub.size} sources answered" else "failing from ${pubBad.joinToString(", ") { "${it.vm} (${it.publicHttp})" }}") + codes?.let { "; ${it.line()}" }.orEmpty(),
+                "${pub.size - pubBad.size}/${pub.size}", if (pubBad.isEmpty()) codeLevel else Level.CRIT),
             if (soonest == null) unread("TLS", "certificate expiry was not read")
             else Layer("TLS", "next expiry: ${soonest.first}", "${C3Fmt.fixed(soonest.second, 0)} d",
                 if (soonest.second <= HealthBoard.TLS_WARN_DAYS) Level.CRIT else if (soonest.second <= 21) Level.WARN else Level.OK),

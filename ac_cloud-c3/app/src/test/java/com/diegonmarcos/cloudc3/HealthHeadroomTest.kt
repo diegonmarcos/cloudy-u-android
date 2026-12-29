@@ -82,6 +82,19 @@ class HealthHeadroomTest {
         assertTrue(layers.all { it.level == H.Level.UNREAD && it.value == H.NOT_READ })
     }
 
+    @Test fun `edge codes, probed devices and runner events are read, and nothing is invented without them`() {
+        val edge = """{"at":"x","status":{"window_s":900,"total":100,"s2xx":70,"s3xx":0,"s4xx":5,"s5xx":25,"hosts":[{"host":"a.example","s5xx":25}]}}"""
+        val layer = H.layers(null, null, null, null, null, edge).first { it.name.startsWith("Edge") }
+        assertEquals(H.Level.CRIT, layer.level)
+        assertEquals("25 5xx and 5 4xx of 100 requests in 15 min, most 5xx a.example (25)", layer.detail)
+        assertEquals(null, H.parseEdge("""{"at":null,"status":null}"""))
+        val paths = H.parsePaths("""{"at":"x","sources":[],"devices":[{"id":"phone","from":"hub","loss_pct":100,"rtt_ms":null},{"id":"pc","from":"hub","loss_pct":0,"rtt_ms":12.5}]}""")!!
+        assertEquals(listOf("no answer", "12.5 ms"), paths.devices.map { H.deviceText(it) })
+        assertTrue("a silent device is no broken path", H.brokenPaths(paths) { it }.isEmpty())
+        val run = H.events("""{"events":[{"type":"runner","ts":"2026-12-29T10:00:00Z","summary":"Deploy on r","detail":{"vm":"oci-apps"}}]}""", null).single()
+        assertEquals("oci-apps", run.vm)
+    }
+
     @Test fun `the limits and the remedies are build_json's, and no remedy is a host command`() {
         val sections = Json.parseToJsonElement(File(FleetFixtures.moduleDir(), "build.json").readText()).jsonObject["ui"]!!.jsonObject["sections"]
         assertEquals(H.Limits(1.5, 85.0, 90.0, 20.0), H.limits(sections))
