@@ -47,3 +47,5 @@ object FleetCalendar {
 
     private fun two(n: Int) = n.toString().padStart(2, '0')
 }
+
+internal expect fun platformZoneData()

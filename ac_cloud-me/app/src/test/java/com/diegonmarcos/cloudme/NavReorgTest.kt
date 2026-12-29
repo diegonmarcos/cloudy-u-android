@@ -79,7 +79,7 @@ class NavReorgTest {
 
     @Test fun `Prof is Profiles then Leaf y Nexus z Stark x and Proj is Lnktree then the areas, Lnktree first and default`() {
         val prof = Sections.byId("prof")!!
-        assertEquals(listOf("Professional", "LinkedIn", "Portfolio", "Developer", "CV", "Leaf.y", "Nexus.z", "Stark.x", "VCard Professional", "Websites"), prof.pages.map { it.label })   // #2022 the Profiles container is surfaced as direct tabs   // #1937 More (and Professional, Work, Study) removed by owner order
+        assertEquals(listOf("Professional", "LinkedIn", "Portfolio", "Developer", "CV", "Leaf.y", "Nexus.z", "Stark.x", "TerrariumSai", "VCard Professional", "Websites"), prof.pages.map { it.label })   // #2022 the Profiles container is surfaced as direct tabs   // #1937 More (and Professional, Work, Study) removed by owner order
         assertEquals(listOf("prof-professional", "prof-linkedin", "prof-portfolio", "prof-developer", "prof-cv") + listOf("leafy", "nexus", "stark", "terrariumsai") + listOf("contact-vcard-professional", "contact-websites"), ids(prof.pages))
         assertEquals(listOf(listOf("Profiles") + listOf("prof-professional", "prof-linkedin", "prof-portfolio", "prof-developer", "prof-cv"), listOf("LLCs", "leafy", "nexus", "stark", "terrariumsai"), listOf("Contact", "contact-vcard-professional", "contact-websites")), prof.nav.rowGroups().map { g -> listOf(g.label) + g.pages.map { it.id } })   // #2022
         assertEquals("prof-web still resolves (old container route)", "prof" to "prof-professional", LegacyRoutes.resolve("prof", "prof-web"))

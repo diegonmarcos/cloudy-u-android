@@ -226,7 +226,7 @@ object StoresPipeline {
             val mine = items.filter { (_, i) -> imageRepo(i.image) == repo }
             val lb = feed?.lastBuilds?.get(d.name)
             val digest = mine.map { it.second.latestDigest }.firstOrNull { it.isNotBlank() }.orEmpty()
-            Binary("image", repo, TopologyModel.imageTag(d.image), digest, null, lb?.runNumber ?: 0, feed?.runs?.firstOrNull { it.number == lb?.runNumber }?.url.orEmpty(), lb?.at?.takeIf { it > 0 },
+            Binary("image", repo, TopologyModel.imageTag(d.image), digest, mine.mapNotNull { it.second.imageBytes }.maxOrNull(), lb?.runNumber ?: 0, feed?.runs?.firstOrNull { it.number == lb?.runNumber }?.url.orEmpty(), lb?.at?.takeIf { it > 0 },
                 lb?.sha.orEmpty(), mine.filter { (_, i) -> i.state == "running" }.map { it.first }.distinct().sorted(), "ghcr.io/$repo", "https://github.com/users/diegonmarcos/packages/container/package/${repo.substringAfterLast('/')}")
         }.sortedBy { it.name }
     }

@@ -24,3 +24,6 @@ interface WebHost {
 fun HostedWebView(host: WebHost, modifier: Modifier = Modifier) {
     if (LocalAppPlatform.current.target == PlatformTarget.FIXTURE) Box(modifier) else platformHostedWeb(host, modifier)
 }
+
+@Composable
+internal expect fun platformHostedWeb(host: WebHost, modifier: Modifier)

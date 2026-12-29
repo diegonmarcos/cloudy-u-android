@@ -193,6 +193,23 @@ object StoresBoard {
     fun hostHistory(host: String) = "api:/hosts/${apiHostId(host)}/history"
     fun storeState(host: String) = "api:/stores/${apiHostId(host)}/state"
     fun ghcr(image: String) = "ghcr:$image"
+    /** #2149 the `<asset>.source` sidecar the publish gate stamps: line 2 is the commit that asset was built from. */
+    fun sidecar(url: String) = "src:$url"
+    private val FULL_SHA = Regex("^[0-9a-f]{40}$")
+    fun sourceOf(r: Rel, asset: String): String = r.assets.firstOrNull { it.name == "$asset.source" }?.url.orEmpty()
+    fun builtFrom(source: String, reads: Map<String, Read>): String {
+        if (source.isBlank()) return "no build sha published"
+        val rd = reads[sidecar(source)]
+        val sha = rd?.body?.lines()?.getOrNull(1)?.trim()?.takeIf { FULL_SHA.matches(it) }
+        return when {
+            sha != null -> "built from ${sha.take(10)}"
+            rd?.body != null -> "no build sha in the .source file"
+            rd?.error != null -> "build sha not read: ${rd.error}"
+            else -> "build sha: open the line"
+        }
+    }
+    /** A release of hundreds of assets reads no sidecar on open (one download each): its binaries carry the sha under Bin. */
+    private const val SIDECARS_PER_ROW = 16
 
     // ══ Workflows: GitHub Actions + Dagu, merged ══════════════════════════════
 
@@ -450,7 +467,7 @@ object StoresBoard {
     }
 
     /** One release asset read as an artifact: [name] without extension and architecture, its [kind] (the extension: apk, wasm, so, aar, ...) and [arch] (x86_64, arm64, ... or any). */
-    data class Artifact(val name: String, val kind: String, val arch: String, val repo: String, val tag: String, val size: Long, val updatedS: Long?, val file: String, val url: String)
+    data class Artifact(val name: String, val kind: String, val arch: String, val repo: String, val tag: String, val size: Long, val updatedS: Long?, val file: String, val url: String, val source: String = "")
 
     private val ARCHES = listOf(
         "x86_64" to listOf("x86_64", "x86-64", "amd64", "x64"), "arm64" to listOf("arm64-v8a", "arm64", "aarch64"),
@@ -487,7 +504,7 @@ object StoresBoard {
     fun artifacts(repo: String, rels: List<Rel>): List<Artifact> = rels.flatMap { r ->
         r.assets.mapNotNull { a ->
             val kind = artifactKind(a.name) ?: return@mapNotNull null
-            Artifact(artifactName(a.name), kind, artifactArch(a.name), repo, r.tag, a.size, a.updatedS, a.name, a.url)
+            Artifact(artifactName(a.name), kind, artifactArch(a.name), repo, r.tag, a.size, a.updatedS, a.name, a.url, sourceOf(r, a.name))
         }
     }
 
@@ -508,8 +525,8 @@ object StoresBoard {
             val at = newest.maxOf { it.updatedS ?: 0L }
             Row("bin:$name:$kind", name, kind, Tone.NONE, name, kindWord(kind) + "  " + newest.joinToString(" ") { it.arch }, agoS(nowS, at), at,
                 listOf(Fact("Name", name), Fact("Kind", kindWord(kind)), Fact("Repo", newest.map { it.repo }.distinct().joinToString(", ")), Fact("Architectures", newest.joinToString(", ") { it.arch })),
-                listOf(Section("Artifacts", newest.map { a -> Line(Tone.NONE, "${a.arch}  ${OrchRegistries.size(a.size)}  ${a.tag}  ${dateTime(a.updatedS)}  ${a.file}", a.url) })),
-                url = newest.first().url)
+                listOf(Section("Artifacts", newest.map { a -> Line(Tone.NONE, "${a.arch}  ${OrchRegistries.size(a.size)}  ${a.tag}  ${dateTime(a.updatedS)}  ${a.file}  ${builtFrom(a.source, reads)}", a.url) })),
+                url = newest.first().url, meta = mapOf("sources" to newest.map { it.source }.filter { it.isNotBlank() }.joinToString("\n")))
         }.sortedWith(compareBy({ it.group.lowercase() }, { it.state }))
         val unread = loaded.filter { reads[releasesAll(it)]?.body == null }
         val note = if (unread.isEmpty()) "" else "releases not read yet: ${unread.joinToString(", ")}"
@@ -858,6 +875,7 @@ object StoresBoard {
                 val size = r.assets.sumOf { it.size }
                 val ch = channel(r)
                 val abi = abis(r)
+                val sources = r.assets.map { sourceOf(r, it.name) }.filter { it.isNotBlank() }.takeIf { it.size <= SIDECARS_PER_ROW }.orEmpty()
                 Row(
                     "rel:$repo:${r.tag}", repo, ch, when (ch) { "stable" -> Tone.OK; "draft" -> Tone.NONE; else -> Tone.WARN },
                     "${r.name.ifBlank { r.tag }}".let { if (r.name.isNotBlank() && r.name != r.tag) "${r.tag}  ${r.name}" else r.tag },
@@ -871,10 +889,10 @@ object StoresBoard {
                         Section("Changelog", r.body.lineSequence().map { it.trimEnd() }.filter { it.isNotBlank() }.take(80).map { Line(Tone.NONE, it) }.toList().ifEmpty { listOf(Line(Tone.NONE, "no changelog text on this release")) }),
                         Section("Assets", r.assets.map { a ->
                             val running = StoresPipeline.phonesRunning(a.name, phones)
-                            Line(Tone.NONE, "${a.name}  ${OrchRegistries.size(a.size)}  ${a.digest.ifBlank { "no digest" }.take(30)}  ${a.downloads} downloads  ${dateTime(a.updatedS)}" + if (running.isNotEmpty()) "  runs on: ${running.joinToString(", ")}" else "", a.url)
+                            Line(Tone.NONE, "${a.name}  ${OrchRegistries.size(a.size)}  ${a.digest.ifBlank { "no digest" }.take(30)}  ${a.downloads} downloads  ${dateTime(a.updatedS)}" + (sourceOf(r, a.name).let { if (it in sources) "  ${builtFrom(it, reads)}" else "" }) + if (running.isNotEmpty()) "  runs on: ${running.joinToString(", ")}" else "", a.url)
                         }.ifEmpty { listOf(Line(Tone.NONE, "no asset on this release")) }),
                     ),
-                    url = r.url,
+                    url = r.url, meta = if (sources.isEmpty()) emptyMap() else mapOf("sources" to sources.joinToString("\n")),
                 )
             }
         }.sortedWith(compareBy<Row> { it.state == "not loaded" }.thenByDescending { it.atS })
@@ -911,18 +929,22 @@ object StoresBoard {
             }
             return Section("Tags", lines)
         }
+        // #2149 the size before the image is opened: what the hosts hold on disk, else the registry size kept from an earlier read
+        fun sizeOf(image: String, onDisk: Long?): String = onDisk?.let { "${OrchRegistries.size(it)} on disk" }
+            ?: decodeTags(reads[ghcr(image)]?.body)?.tags?.firstOrNull { it.sizeBytes != null }?.let { "${OrchRegistries.size(it.sizeBytes!!)} in the registry" }
+            ?: "size not read"
         val rows = binaries.map { b ->
             val running = b.hosts.isNotEmpty()
             Row(
                 "image:${b.name}", "Images", if (running) "running" else "not running", if (running) Tone.OK else Tone.NONE, "${b.name}:${b.tag}",
-                "digest ${b.digest.ifBlank { "-" }.take(19)}  ${if (b.runNumber > 0) "build #${b.runNumber}" else "no build seen"}  ${ShipProgress.short(b.sha).ifBlank { "-" }}", agoS(nowS, b.atS), b.atS ?: 0L,
-                listOf(Fact("Image", b.name), Fact("Tag", b.tag), Fact("Newest digest", b.digest.ifBlank { "-" }), Fact("Last successful build", if (b.runNumber > 0) "run #${b.runNumber}  ${dateTime(b.atS)}" else "-"),
+                "digest ${b.digest.ifBlank { "-" }.take(19)}  ${if (b.runNumber > 0) "build #${b.runNumber}" else "no build seen"}  ${ShipProgress.short(b.sha).ifBlank { "-" }}  ${sizeOf(b.name, b.sizeBytes)}", agoS(nowS, b.atS), b.atS ?: 0L,
+                listOf(Fact("Image", b.name), Fact("Tag", b.tag), Fact("Size", sizeOf(b.name, b.sizeBytes)), Fact("Newest digest", b.digest.ifBlank { "-" }), Fact("Last successful build", if (b.runNumber > 0) "run #${b.runNumber}  ${dateTime(b.atS)}" else "-"),
                     Fact("Source sha", b.sha.ifBlank { "-" }), Fact("Runs on", if (b.hosts.isEmpty()) "no host reported" else b.hosts.joinToString(", ")), Fact("Registry", b.source)),
                 listOf(tagsSection(b.name)), url = b.url, meta = mapOf("image" to b.name),
             )
         } + packages.filter { "${it.owner}/${it.name}" !in have }.map { p ->
             val image = "${p.owner}/${p.name}"
-            Row("pkg:$image", "GHCR packages", "not running", Tone.NONE, image, "package of ${p.repo.ifBlank { "the fleet" }}", facts = listOf(Fact("Package", image), Fact("Repo", p.repo.ifBlank { "-" }), Fact("Registry", "ghcr.io/$image")),
+            Row("pkg:$image", "GHCR packages", "not running", Tone.NONE, image, "package of ${p.repo.ifBlank { "the fleet" }}  ${sizeOf(image, null)}", facts = listOf(Fact("Package", image), Fact("Repo", p.repo.ifBlank { "-" }), Fact("Registry", "ghcr.io/$image")),
                 sections = listOf(tagsSection(image)), url = "https://github.com/users/${p.owner}/packages/container/package/${p.name}", meta = mapOf("image" to image))
         }
         return Board("images", "${rows.size} images and packages", IMAGE_STATES, rows, stamp(sources, reads))

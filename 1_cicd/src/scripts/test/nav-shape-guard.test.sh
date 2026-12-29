@@ -474,4 +474,26 @@ done
 sp_stage; echo '// the old Role.Tab row and TabRow(…) are gone' >> "$SP/$SPLIB/StoreStale.kt"; out="$(sp_run)"; rc=$?
 [ "$rc" -eq 0 ] && ok "N15 a comment naming Role.Tab stays green" || { fail "N15 a comment tripped the guard"; printf '%s\n' "$out" | tail -3; }
 
+# ── N16 (#2149): the Cloud C3 Stores sources draw no tab row of their own ──
+TF="$WORK/tf"; C3P=ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages
+tf_stage() { rm -rf "$TF"; mkdir -p "$TF"; (cd "$ROOT" && cp --parents -r ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages "$C3P" "$DATA" "$TF"); }
+tf_run() {
+    python3 - "$GUARD" "$TF" <<'PY'
+import json, os, sys
+g, root = sys.argv[1:3]
+src = open(g).read().split("if __name__")[0]
+ns = {"__name__": "guard"}; exec(compile(src, g, "exec"), ns)
+bad = []; ns["check_tab_free"](root, json.load(open(os.path.join(root, ns["DATA"]))), bad)
+print("\n".join("FAIL     " + b for b in bad)); sys.exit(1 if bad else 0)
+PY
+}
+tf_stage; out="$(tf_run)"; rc=$?
+[ "$rc" -eq 0 ] && ok "N16 the real Cloud C3 Stores sources draw no tab row" || { fail "N16 the real tree is red"; printf '%s\n' "$out" | tail -3; }
+for plant in 'val x = { TabRow(selectedTabIndex = 0) {} }|TabRow' 'val v = { ViewerSwitch("p", listOf("a"), "a") {} }|ViewerSwitch' 'val r = { VIEWS.forEach { v -> Chip(v) } }|view chips'; do
+    tf_stage; printf '\n%s\n' "${plant%|*}" >> "$TF/$C3P/StoresScreens.kt"; out="$(tf_run)"; rc=$?
+    if [ "$rc" -eq 1 ] && grep -qF -- "draws its own tab row (${plant#*|})" <<<"$out"; then ok "N16 a planted ${plant#*|} goes red"; else fail "N16 a planted ${plant#*|} stayed green (rc=$rc)"; fi
+done
+tf_stage; printf '\n// TabRow(selectedTabIndex = 0)\n' >> "$TF/$C3P/StoresScreens.kt"; out="$(tf_run)"; rc=$?
+[ "$rc" -eq 0 ] && ok "N16 a commented-out row stays green" || fail "N16 a comment tripped the guard"
+
 [ "$FAILURES" -eq 0 ] && echo "nav-shape-guard.test: OK" || { echo "nav-shape-guard.test: $FAILURES FAILED"; exit 1; }

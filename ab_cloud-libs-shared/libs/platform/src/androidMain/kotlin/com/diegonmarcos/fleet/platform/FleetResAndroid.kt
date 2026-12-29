@@ -8,7 +8,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 
 @Composable
-internal fun platformFleetResources(): FleetResources {
+internal actual fun platformFleetResources(): FleetResources {
     val context = LocalContext.current
     return remember(context) { AndroidFleetResources(context) }
 }
@@ -23,4 +23,4 @@ private class AndroidFleetResources(private val context: Context) : FleetResourc
 }
 
 /** java.time on Android carries the zone database. */
-internal fun platformZoneData() {}
+internal actual fun platformZoneData() {}

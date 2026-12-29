@@ -171,7 +171,7 @@ class StoresBoardFragment : KitComposeFragment() {
                     r.meta["repo"] != null && r.meta["sha"] != null -> listOf(StoresBoard.commit(r.meta["repo"]!!, r.meta["sha"]!!))
                     r.meta["image"] != null -> listOf(StoresBoard.ghcr(r.meta["image"]!!))
                     r.meta["ticket"] != null -> listOfNotNull(r.meta["file"]?.takeIf { it.isNotBlank() }?.let { StoresTickets.fileKey(it) }, StoresTickets.assetsKey(r.meta["ticket"]!!))
-                    else -> emptyList()
+                    else -> r.meta["sources"].orEmpty().split('\n').filter { it.isNotBlank() }.map { StoresBoard.sidecar(it) }
                 }
                 if (extra.isNotEmpty()) { extra.forEach { if (it !in opened) opened.add(it) }; refreshNow(extra) }
             },
