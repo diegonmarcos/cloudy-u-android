@@ -1135,7 +1135,7 @@
           "view": "volatility",
           "title": "Volatility",
           "subtitle": "Markovitz substep 1: historical SD, EWMA, GARCH(1,1) and implied volatility of each asset from its daily closes",
-          "fn": "GOVC"
+          "fn": "MKVL"
         },
         {
           "kind": "markz",

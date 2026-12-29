@@ -55,7 +55,12 @@ class SectionHomeTest {
     }
 
     @Test fun theNavIsOneScrollableRow() {
-        for (s in bottom) {
+        // #2465 VL draws its pages as four labelled rows (the mock), every page in exactly one of them
+        val groups = section("vl").getJSONArray("groups").let { g -> (0 until g.length()).map { g.getJSONObject(it) } }
+        assertEquals(SecondRowMode.ManyRows, SecondRowMode.of(section("vl").optString("nav_mode")))
+        assertEquals(listOf("Cashflow", "Capital Pricing", "Business", "Real Estate"), groups.map { it.getString("label") })
+        assertEquals(pages("vl").map { it.first }, groups.flatMap { g -> g.getJSONArray("pages").let { a -> (0 until a.length()).map { a.getString(it) } } })
+        for (s in bottom - "vl") {
             assertEquals(s, SecondRowMode.OneRow, SecondRowMode.of(section(s).optString("nav_mode")))
             assertTrue(s, section(s).optJSONArray("groups") == null)
         }
