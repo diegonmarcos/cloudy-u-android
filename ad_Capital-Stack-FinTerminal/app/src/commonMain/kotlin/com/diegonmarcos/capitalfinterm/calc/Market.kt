@@ -7,7 +7,6 @@ import com.diegonmarcos.capitalfinterm.objects
 import com.diegonmarcos.capitalfinterm.optArr
 import com.diegonmarcos.capitalfinterm.optDouble
 import com.diegonmarcos.capitalfinterm.optInt
-import com.diegonmarcos.capitalfinterm.optObj
 import com.diegonmarcos.capitalfinterm.optString
 import com.diegonmarcos.capitalfinterm.strings
 import kotlinx.serialization.json.JsonObject
