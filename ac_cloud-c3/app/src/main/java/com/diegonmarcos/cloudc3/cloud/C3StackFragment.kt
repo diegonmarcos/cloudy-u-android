@@ -1205,7 +1205,7 @@ class C3StackFragment : KitComposeFragment() {
             tiles.map { tile ->
                 IndexTiles.Cell(
                     label   = tile.label,
-                    iconRes = Stacks.iconResFor(ctx, tile.iconName),
+                    icon = Stacks.iconResFor(ctx, tile.iconName).takeIf { it != 0 }?.let { res -> @Composable { painterResource(res) } },
                     onClick = { openUrlOrTarget(tile.target) },
                 )
             },
