@@ -272,7 +272,7 @@ android {
     }
 
     // #1461 Inboxes, Backlogs, Library and Projects are NOT retyped here: they are Cloud Me's own declaration files
-    // (vault-rows.json = the notes vault's folder shape, repos.outline.json = the fleet registry, and the tasks section
+    // (repos.outline.json = the fleet registry and the tasks section
     // of ac_cloud-me/build.json baked below), shared as assets.
     sourceSets {
         main {
@@ -329,6 +329,7 @@ android {
 dependencies {
     implementation project(':libs:web-core')   // #1371 the fleet's one web view (CloudWeb, WebProfile)
     implementation project(':libs:fleet-endpoints-android')   // #1693 AccountClient: App credentials read from Cloud Account
+    implementation project(':libs:fleetconfig-model')   // #2475 FleetHttpSeam: VaultSync reads cloud-me-api
     implementation project(':libs:analytics')
     implementation project(':libs:core')
     implementation project(':libs:databackend')   // #825 DataBackendClient: this app binds an engine

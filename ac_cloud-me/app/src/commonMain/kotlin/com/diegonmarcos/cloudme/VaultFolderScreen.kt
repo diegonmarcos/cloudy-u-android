@@ -35,8 +35,23 @@ import androidx.compose.ui.unit.sp
 object VaultFolderTags {
     const val LIST = "me:vault:notes"
     const val EMPTY = "me:vault:empty"
+    const val STATE = "me:vault:state"
+    const val RETRY = "me:vault:retry"
     fun sub(path: String) = "me:vault:sub:$path"
     fun note(name: String) = "me:vault:note:$name"
+}
+
+/** #2475 what a vault page shows while it has no data: the real state and a retry, never stand-in folders. */
+@Composable
+fun VaultStateScreen(state: VaultData, onRetry: () -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxSize().padding(16.dp).testTag(VaultFolderTags.STATE)) {
+        Text(state.note, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (state != VaultData.LOADING) {
+            Text("Retry", Modifier.padding(top = 12.dp).clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.secondaryContainer)
+                .clickable(onClick = onRetry).testTag(VaultFolderTags.RETRY).padding(horizontal = 16.dp, vertical = 8.dp),
+                color = MaterialTheme.colorScheme.onSurface)
+        }
+    }
 }
 
 /** Tasks > <row> > <chip> (#1398): one vault folder's notes; on a Library topic its sub-folders lead as chips and a tap shows that sub-folder's notes. */
@@ -47,7 +62,7 @@ fun VaultFolderScreen(text: String, path: String, modifier: Modifier = Modifier)
     val ink = MaterialTheme.colorScheme.onSurface
     val dim = MaterialTheme.colorScheme.onSurfaceVariant
     if (folder == null) {
-        Text("This folder is not in the vault snapshot shipped with this build.", modifier.padding(16.dp).testTag(VaultFolderTags.EMPTY), color = dim)
+        Text("This folder is not in your vault.", modifier.padding(16.dp).testTag(VaultFolderTags.EMPTY), color = dim)
         return
     }
     val shown = folder.children.firstOrNull { it.path == sub } ?: folder

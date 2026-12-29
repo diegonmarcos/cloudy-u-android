@@ -195,8 +195,8 @@ class TasksPageTest {
         launch(list = false)
         // Each tab is Cloud Me's tree (a first node of it is a folder row); Expand all opens it down to the mock items.
         for ((id, node, item) in listOf(
-            Triple("inboxes", "Mental-Models", "Mock screenshot: sample booking"), Triple("backlogs", "Due", "Mock due item: sample renewal"),
-            Triple("library", "Research-Dossiers", "Mock reference: fake template pack"),
+            Triple("inboxes", "Sample-01", "Mock screenshot: sample booking"), Triple("backlogs", "Due", "Mock due item: sample renewal"),
+            Triple("library", "Sample-31", "Mock reference: fake template pack"),
         )) {
             // #1974 Backlog is Tasks' first page (its Structure view); Library is Files > Assets > Library; Home > Projects was removed (owner-named).
             compose.onNodeWithTag(BottomNavTags.item(when (id) { "backlogs" -> "tasks"; "library" -> "files"; else -> id })).performClick()
@@ -317,14 +317,14 @@ class TasksPageTest {
         compose.onNodeWithTag(EditorTags.NAME).performTextClearance()
         compose.onNodeWithTag(EditorTags.NAME).performTextInput("Renamed task")
         compose.onNodeWithTag(EditorTags.DETAILS).performTextInput("Some details")
-        compose.onNodeWithTag(EditorTags.LOCATION).performTextInput("Berlin")
+        compose.onNodeWithTag(EditorTags.LOCATION).performTextInput("Sample-86")
         compose.onNodeWithTag(EditorTags.status(TaskStatus.HOLD)).performScrollTo().performClick()
         compose.onNodeWithTag(EditorTags.SAVE).performClick()
         compose.waitForIdle()
         val saved = env.controller.snapshot.task(target.id)!!
         assertEquals("Renamed task", saved.name)
         assertEquals("Some details", saved.details)
-        assertEquals("Berlin", saved.location)
+        assertEquals("Sample-86", saved.location)
         assertEquals(TaskStatus.HOLD, saved.status)
     }
 

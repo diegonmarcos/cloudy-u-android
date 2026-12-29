@@ -48,7 +48,7 @@ test('toggle on: only the declared CDN hosts are added, connect-src stays closed
   assert.equal(decl.html.cdn.default, false);
 });
 
-const book = '/home/user/cloud-me-pvt-notes/2.1___Wisdom/2.1.1_Book-Suppressed-Sacred-Knowledge/Suppressed_Sacred_Knowledge_Explorer.html';
+const book = '/home/user/cloud-me-pvt-notes/2.1___Wisdom/2.1.1_Some-Book/Suppressed_Sacred_Knowledge_Explorer.html';
 test('the vault book opens (when the vault is checked out here)', { skip: !existsSync(book) }, () => {
   const f = hs.buildSandboxFrame(readFileSync(book, 'utf8'), decl.html, false);
   assert.ok(f.srcdoc.length > 60000);

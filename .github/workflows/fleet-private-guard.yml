@@ -10,13 +10,22 @@ on:
   push:
     # ── MANAGED-GUARD-TRIGGERS: injected by cloud-android-guard-triggers.py from 1_cicd/src/data/guard-triggers.json ──
     paths:
+      - ".gitignore"
+      - "1_cicd/**"
       - "1_cicd/src/actions/**"
       - "1_cicd/src/cicd/**"
       - "1_cicd/src/cicd/fleet-private-guard.yml"
       - "1_cicd/src/data/fleet-private-paths.json"
       - "1_cicd/src/scripts/cloud-android-fleet-private-materialise.sh"
+      - "1_cicd/src/scripts/cloud-android-vault-names-guard.py"
       - "1_cicd/src/scripts/test/fleet-private-materialise.test.sh"
       - "1_cicd/src/templates/**"
+      - "a0_docs/**"
+      - "a_solutions/**"
+      - "aa_*/**"
+      - "ab_*/**"
+      - "ac_*/**"
+      - "ad_*/**"
     # ── end MANAGED-GUARD-TRIGGERS ──
     branches: [main]
   pull_request:
@@ -42,3 +51,6 @@ jobs:
           token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
       - name: Fleet-private datasets are materialised, not public
         run: bash 1_cicd/src/scripts/test/fleet-private-materialise.test.sh
+      # #2475 the private vault's folder names (fleet-data/1/personal, checked out above) are nowhere in the public tree
+      - name: No private vault name in the public tree
+        run: bash 1_cicd/src/scripts/test/vault-names-guard.test.sh

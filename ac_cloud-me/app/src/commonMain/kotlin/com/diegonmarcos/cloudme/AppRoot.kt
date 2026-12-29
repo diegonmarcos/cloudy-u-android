@@ -33,7 +33,9 @@ fun AppRoot(platform: AppPlatform, start: String?) {
                 when (start) {
                     "nav-value" -> Notes(platform.docs.require("nav-value.json"), Modifier.fleetPage("nav-value"))
                     "performance" -> Notes(platform.docs.require("performance.json"), Modifier.fleetPage("performance"))
-                    else -> FolderTreeScreen(platform.docs.require("roadmap-tree.json"), Modifier.fleetPage("roadmaps"))
+                    else -> platform.docs.document("roadmap-tree.json").let { doc ->
+                        if (doc != null) FolderTreeScreen(doc, Modifier.fleetPage("roadmaps")) else VaultStateScreen(VaultData.EMPTY, {}, Modifier.fleetPage("roadmaps"))
+                    }
                 }
             }
         }

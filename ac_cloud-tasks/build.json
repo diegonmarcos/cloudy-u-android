@@ -600,6 +600,7 @@
       {"id": "mail-agent", "metered": "allowed", "why": "Settings > Agent: the periodic mail agent (user-set period, 15 min floor) sends new mail text to the fleet AI gateway and stores proposals; KB per run, so mobile data is allowed (#2029 B8)."}
     ],
     "stores": [
+      {"id": "vault-rows", "label": "Vault folders", "path": "files/cloud-me-api", "what": "#2475 the last copy of the vault folder rows fetched from cloud-me-api (private names; never in the APK).", "refetch_cost": "One small request at the next start with the fleet Account.", "invalidation": "Replaced by each successful fetch.", "survives_update": true},
       {
         "id": "webview",
         "label": "Calendar pages (WebView)",

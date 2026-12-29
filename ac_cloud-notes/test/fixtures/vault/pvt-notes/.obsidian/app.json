@@ -14,9 +14,9 @@
   ],
   "tabSize": 8,
   "newFileLocation": "folder",
-  "newFileFolderPath": "0.1_Inbox/11_Raw-Captures",
+  "newFileFolderPath": "0.1_Tray/11_Captures",
   "showInlineTitle": false,
-  "attachmentFolderPath": "0.1_Inbox/11_Raw-Captures/attachments",
+  "attachmentFolderPath": "0.1_Tray/11_Captures/attachments",
   "propertiesInDocument": "visible",
   "mobileToolbarCommands": [
     "editor:insert-codeblock",

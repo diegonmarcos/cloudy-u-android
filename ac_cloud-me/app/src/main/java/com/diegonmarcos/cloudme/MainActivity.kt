@@ -121,7 +121,8 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(KitFragmentHostState.withoutFragments(savedInstanceState))
         FleetChrome.apply(this)
         LegacyRoutes.load(this) // #1901 ui.renamed first: the saved section and every deep link below resolve through it
-        CloudMeApiData.sync(this) // cloud-me-api first (background); baked assets are the fallback
+        Sections.reload(this) // #2475 the vault rows of the last sync, before the first frame
+        CloudMeApiData.sync(this, done = { Sections.reload(applicationContext) }) // cloud-me-api first (background); baked assets are the fallback
         kotlin.concurrent.thread(name = "cloud-me-alert-drain", isDaemon = true) { SyncAlerts.drain(applicationContext) } // #2080 R3 the owner-alert outbox drains while the app is on screen (nothing is scheduled)
 
         if (savedInstanceState == null) {

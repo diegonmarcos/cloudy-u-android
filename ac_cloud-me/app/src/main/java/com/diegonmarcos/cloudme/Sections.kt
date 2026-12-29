@@ -3,6 +3,9 @@ package com.diegonmarcos.cloudme
 import android.content.Context
 import android.util.Log
 import android.util.Base64
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.diegonmarcos.superapp.bottomnav.NavDecl
 import com.diegonmarcos.superapp.bottomnav.NavPage
 import com.diegonmarcos.superapp.bottomnav.NavSection
@@ -53,14 +56,22 @@ data class Section(
 
 object Sections {
 
-    private val decl: NavDecl by lazy {
-        NavDecl.fromBuildConfig(
-            BuildConfig.UI_SECTIONS_B64, BuildConfig.UI_BOTTOM_NAV, BuildConfig.UI_DEFAULT_SECTION,
-            uiBottomNavPagingB64 = BuildConfig.UI_BOTTOM_NAV_PAGING_B64,
-        )
+    private class Graph(val decl: NavDecl, val entries: List<Section>, val chipPaths: Map<String, String>) {
+        val index: Map<String, Section> = entries.associateBy { it.id }
     }
-    private val entries: List<Section> by lazy { load() }
-    private val index: Map<String, Section> by lazy { entries.associateBy { it.id } }
+
+    /** #2475 a state, so whatever drew the placeholder chips redraws when [reload] brings the vault's rows. */
+    private var graph by mutableStateOf(load(emptyList(), VaultData.LOADING))
+    private val decl: NavDecl get() = graph.decl
+    private val entries: List<Section> get() = graph.entries
+    private val index: Map<String, Section> get() = graph.index
+
+    /** Rebuild the graph from the cloud-me-api copy of vault-rows.json (cached, so this reads no network). */
+    fun reload(ctx: Context) {
+        graph = load(VaultRows.parse(CloudMeApiData.text(ctx, VAULT_ROWS)), CloudMeApiData.vaultState)
+    }
+
+    private const val VAULT_ROWS = "vault-rows.json"
 
     fun all(): List<Section> = entries
 
@@ -110,6 +121,9 @@ object Sections {
         val section = byId(sectionId) ?: return JSONArray()
         val chain = section.path(pageId).map { it.id }.ifEmpty { listOf(pageId) }
         val path = (listOf(sectionId) + chain).joinToString("/") + ".json"
+        graph.chipPaths[pageId]?.let {
+            return JSONArray().put(JSONObject().put("kind", "fragment").put("id", "vault_folder").put("asset", VAULT_ROWS).put("path", it))
+        }
         return runCatching {
             JSONArray(CloudMeApiData.text(ctx, path))
         }.getOrElse {
@@ -145,13 +159,17 @@ object Sections {
         JSONArray(CloudMeApiData.text(ctx, "$sectionId/${d.file}.json"))
     }.getOrElse { Log.w("Sections", "no detail asset at $sectionId/${d.file}.json", it); JSONArray() }
 
-    private fun load(): List<Section> = runCatching {
-        val arr = JSONArray(String(Base64.decode(BuildConfig.UI_SECTIONS_B64, Base64.DEFAULT)))
+    private fun load(rows: List<VaultRow>, state: VaultData): Graph = runCatching {
+        val (arr, paths) = VaultNav.expand(JSONArray(String(Base64.decode(BuildConfig.UI_SECTIONS_B64, Base64.DEFAULT))), rows, state)
+        val decl = NavDecl.fromBuildConfig(
+            Base64.encodeToString(arr.toString().toByteArray(), Base64.NO_WRAP), BuildConfig.UI_BOTTOM_NAV, BuildConfig.UI_DEFAULT_SECTION,
+            uiBottomNavPagingB64 = BuildConfig.UI_BOTTOM_NAV_PAGING_B64,
+        )
         val extras = (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }.associateBy { it.optString("id") }
-        decl.sections.map {
+        Graph(decl, decl.sections.map {
             Section(it, extras[it.id]?.optBoolean("toolbar", false) ?: false, extras[it.id]?.optString("target").orEmpty(), extras[it.id]?.optBoolean("hosted", false) ?: false)
-        }
-    }.getOrDefault(emptyList())
+        }, paths)
+    }.getOrElse { Graph(NavDecl.fromBuildConfig("", "", ""), emptyList(), emptyMap()) }
 }
 
 /**

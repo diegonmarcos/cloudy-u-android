@@ -10,13 +10,13 @@ data class Node(val label: String, val children: List<Node> = emptyList())
 /**
  * #1461 THE structure of the Tasks tabs, read from Cloud Me's own declaration and never retyped here. Cloud Me > Tasks is
  * Inboxes | Backlogs (| RoadMaps) | Library | Projects; this reads the same three sources it does:
- *  - data/repos/vault-rows.json (the notes vault's numbered folders: each row's chips and their sub-folders),
+ *  - vault-rows.json (the notes vault's numbered folders: each row's chips and their sub-folders), #2475 private: VaultSync fetches it,
  *  - build.json::ui.sections[tasks] (the declared pages that lead a row: Due leads Backlogs, Tree leads RoadMaps; the group labels),
  *    baked into an asset by app/build.gradle from ac_cloud-me/build.json,
  *  - data/repos/repos.outline.json (the fleet registry: areas shown in lnktree > projects > families).
  * Pure parsing; no clock, no views.
  */
-class Structure(private val trees: Map<String, List<Node>>) {
+class Structure(private val trees: Map<String, List<Node>>, val vault: VaultState = VaultState.READY) {
     /** The top-level nodes of [kind] (inboxes, backlogs, library, projects), in declared order. */
     fun tree(kind: String): List<Node> = trees[kind].orEmpty()
 
@@ -29,7 +29,6 @@ class Structure(private val trees: Map<String, List<Node>>) {
     }
 
     companion object {
-        const val VAULT_ROWS = "vault-rows.json"
         const val OUTLINE = "repos.outline.json"
         const val DECL = "cloud-me-tasks.json"
         val EMPTY = Structure(emptyMap())
@@ -64,7 +63,7 @@ class Structure(private val trees: Map<String, List<Node>>) {
             return g.optString("label", groupId) to ids.mapNotNull { id -> pages.firstOrNull { it.optString("id") == id }?.let { Node(it.optString("label")) } }
         }
 
-        fun parse(vaultRows: String, outline: String, decl: String): Structure {
+        fun parse(vaultRows: String, outline: String, decl: String, vault: VaultState = VaultState.READY): Structure {
             val (_, backlogLead) = lead(decl, "backlogs")
             val (roadmapsLabel, roadmapLead) = lead(decl, "roadmaps")
             return Structure(mapOf(
@@ -73,12 +72,14 @@ class Structure(private val trees: Map<String, List<Node>>) {
                 "backlogs" to backlogLead + row(vaultRows, "backlogs") + Node(roadmapsLabel, roadmapLead + row(vaultRows, "roadmaps")),
                 "library" to row(vaultRows, "library"),
                 "projects" to projects(outline),
-            ))
+            ), vault)
         }
 
-        fun load(context: Context): Structure = runCatching {
+        /** The last synced vault rows with the shipped registry and declaration; with no rows, [state] says why. */
+        fun load(context: Context, state: VaultState = VaultState.LOADING): Structure = runCatching {
             fun read(n: String) = context.assets.open(n).bufferedReader().use { it.readText() }
-            parse(read(VAULT_ROWS), read(OUTLINE), read(DECL))
+            val rows = VaultSync.cached(context)
+            parse(rows.ifBlank { "{}" }, read(OUTLINE), read(DECL), if (rows.isBlank()) state else VaultState.READY)
         }.getOrDefault(EMPTY)
     }
 }
