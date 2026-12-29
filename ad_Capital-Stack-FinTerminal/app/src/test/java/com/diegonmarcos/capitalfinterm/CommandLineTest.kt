@@ -22,8 +22,7 @@ class CommandLineTest {
     }
 
     @Test fun everySectionAndEverySubPageHasAFunction() {
-        val bottom = ui.getJSONArray("bottom_nav").let { a -> (0 until a.length()).map { a.getString(it) } }
-        assertEquals(bottom, withPages.map { it.first })
+        assertEquals(DataFiles.barSections().toSet(), withPages.map { it.first }.toSet())
         for ((id, label) in withPages) {
             val home = functions.first { it.section == id && it.dashboard.isEmpty() && it.page.isEmpty() }
             assertEquals(label.uppercase(), home.fn)

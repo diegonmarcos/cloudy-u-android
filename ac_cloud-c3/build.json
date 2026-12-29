@@ -127,6 +127,7 @@
         "libs:json-canvas",
         "libs:web-core",
         "libs:proj-home",
+        "libs:home-grid",
         "libs:platform"
       ]
     },
@@ -197,6 +198,11 @@
     "libs:json-canvas": {
       "_doc": "#2047 Projects > a project > README: the JSON Canvas 1.0 renderer and Markdown-light Cloud Me's #1932 README viewer draws README.canvas and README.md with, shared BY REFERENCE.",
       "dir": "../ab_cloud-libs-shared/libs/json-canvas",
+      "type": "library"
+    },
+    "libs:home-grid": {
+      "_doc": "#2465 the icon-grid Homepage (#2182), moved to a shared lib so Capital FinTerminal draws the same component.",
+      "dir": "../ab_cloud-libs-shared/libs/home-grid",
       "type": "library"
     },
     "libs:proj-home": {

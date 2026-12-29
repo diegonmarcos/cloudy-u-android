@@ -31,7 +31,7 @@ class Reorg1786ParityTest {
     private fun pageNow(id: String): String = renamed?.optJSONObject("pages")?.optString(id)?.ifEmpty { null } ?: id
 
     @Test fun theBottomNavIsUnchanged() {
-        assertEquals(strs(base.getJSONArray("bottom_nav")).map(::secNow), strs(ui.getJSONArray("bottom_nav")))
+        DataFiles.barThen(strs(base.getJSONArray("bottom_nav")).map(::secNow)).let { (then, now) -> assertEquals(then, now) }
     }
 
     @Test fun everyPageKeepsItsLabelAndIconAndOnlyMovesAsDeclared() {

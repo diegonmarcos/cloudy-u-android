@@ -57,7 +57,7 @@ EXPECT = {
   },
   "ad_Capital-Stack-FinTerminal": {
     "name": "capital-stack-finterminal", "display": "Capital-Stack-FinTerminal", "pkg": "com.diegonmarcos.capitalfinterm",
-    "nav": [("cb", "CB"), ("fi", "FI"), ("eq", "EQ"), ("nw", "NW"), ("pm", "PM"), ("hg", "HG"), ("markz", "MARKZ")],
+    "nav": [("cb", "CB"), ("pm", "PM"), ("nw", "News"), ("start", "Home"), ("markz", "MK")],
     "pages": {
       "fi": [("perf_portfolio", "All"), ("perf_portfolio", "Gov Bonds DM"), ("perf_portfolio", "Gov Bonds EM"), ("perf_portfolio", "AAA Bonds"), ("perf_portfolio", "AA-A Bonds"), ("perf_portfolio", "BBB Bonds"), ("perf_portfolio", "Junk")],
       "eq": [("section_title", "Performance"), ("perf_portfolio", "Growth"), ("perf_portfolio", "Value"), ("perf_portfolio", "Quality"), ("perf_portfolio", "Vol"), ("perf_portfolio", "Top"), ("perf_portfolio", "Cyclical"),
@@ -78,8 +78,10 @@ EXPECT = {
       "markz": [("home_page", "Home"), ("markz", "Overview"), ("markz", "Markovitz"), ("markz", "Sensy Matrix"), ("markz", "Volatility"), ("markz", "Beta"),
                 ("markz", "CAPM Calculator"), ("markz", "Correlation"), ("markz", "Optimization"), ("holdings", "Personal portfolio"), ("home_grid", "Index")],
       "config": [("sources", "Sources"), ("about", None)],
+      "start": [],
     },
-    "hidden": ["config"],
+    # #2465 fi, eq and hg are declared off the bar: PM draws them as rows (build.json ui.rows)
+    "hidden": ["config", "fi", "eq", "hg"],
     "sources": {},
     "planned": [],
     "fx": "Comprehensive real-time currency pricing, matrix crosses, spot rates, and forwards",

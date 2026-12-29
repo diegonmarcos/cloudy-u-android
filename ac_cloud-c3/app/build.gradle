@@ -430,6 +430,7 @@ dependencies {
     implementation project(':libs:web-core')
     // #2182 Projects > Docs > Home: the page Cloud Me's Lnktree > Projects > Home draws (ProjHomeScreen), one component for both apps.
     implementation project(':libs:proj-home')
+    implementation project(':libs:home-grid')
     // 2026-10-15 owner decision: all apps must be Compose. The Agents and Catalog pages are
     // ComposeViews under the fleet's CloudKitTheme, shared BY REFERENCE like the modules above.
     implementation project(':libs:ui-kit')
