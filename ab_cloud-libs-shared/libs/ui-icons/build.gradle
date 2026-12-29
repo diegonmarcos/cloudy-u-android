@@ -15,7 +15,8 @@ apply plugin: agp9 ? 'com.android.kotlin.multiplatform.library' : 'com.android.l
 apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 
 kotlin {
-    wasmJs { browser() }
+    // the web side only for a build that asks (libs:ui-kit says why)
+    if (findProperty('fleet.wasm') == 'true') wasmJs { browser() }
 
     def jvm17 = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
     if (agp9) {
