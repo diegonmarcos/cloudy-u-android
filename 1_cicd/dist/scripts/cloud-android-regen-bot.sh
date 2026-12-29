@@ -13,7 +13,8 @@ LIST=1_cicd/src/data/derived-files.json
 generate() {
   CLAUDE_SOT_DIR=/nonexistent/claude-source-of-truth ./build.sh workflow &&
   bash aa_cloud-superapp/data/regen.sh --constellation-only &&
-  python3 1_cicd/src/scripts/cloud-android-ml-catalog.py .
+  python3 1_cicd/src/scripts/cloud-android-ml-catalog.py . &&
+  python3 1_cicd/src/scripts/cloud-android-fleet-hashes.py write .
 }
 skip() { echo "::warning::regen-bot committed nothing: $1"; exit 0; }
 
@@ -22,10 +23,10 @@ for try in 1 2 3 4 5; do
   changed=$(git status --porcelain --untracked-files=all | cut -c4-)
   [ -n "$changed" ] || { echo "nothing to regenerate"; exit 0; }
   other=$(printf '%s\n' "$changed" | python3 -c '
-import json, sys
+import json, re, sys
 d = json.load(open(sys.argv[1]))["files"]
 for p in sys.stdin.read().splitlines():
-    if p.startswith(".github/workflows/") or not any(p == e or (e.endswith("/") and p.startswith(e)) for e in d):
+    if p.startswith(".github/workflows/") or not any(p == e or (e.endswith("/") and p.startswith(e)) or (e.startswith("re:") and re.fullmatch(e[3:], p)) for e in d):
         print(p)
 ' "$LIST")
   [ -z "$other" ] || skip "undeclared or unpushable paths changed: $(echo $other)"

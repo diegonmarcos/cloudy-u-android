@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: write
+  actions: write   # #2306 dispatch regen-bot after the push, which refreshes the hashed copy of this dataset
 
 concurrency:
   group: finterm-perf-portfolios-refresh
@@ -35,6 +36,8 @@ jobs:
           python3 ad_Capital-Stack-FinTerminal/scripts/gen-perf-portfolios.py --check
 
       - name: Commit when changed
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
           f=data/fleet/app/com.diegonmarcos.capitalfinterm
@@ -45,3 +48,4 @@ jobs:
           git commit -m "finterm: perf-portfolios dataset refreshed from the publishers' files [skip ci]"
           git pull --rebase origin main
           git push origin HEAD:main
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/actions/workflows/regen-bot.yml/dispatches" -f ref=main

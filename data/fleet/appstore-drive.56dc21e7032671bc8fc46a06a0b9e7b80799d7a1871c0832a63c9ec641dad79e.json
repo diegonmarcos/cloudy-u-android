@@ -1,0 +1,39 @@
+{
+ "schemaVersion": 1,
+ "_doc": "#2141 Cloud > Drive > cloud side: where the Store reads the fleet's real CPU / memory / disk and per-container sizes (cloudy-c3-api GET /fleet/resources). Served at runtime (never baked in the APK). Legs in order: the mesh name, then oci-apps on wg-public 10.1.0.4 (the only mesh the old config-v4-split profile reaches), then oci-apps on wg0 10.0.0.6, all with NO Authorization (the API trusts the WireGuard source), then the public route with the fleet bearer. Each leg is tried with the connect timeout below and every leg's error is kept. When every direct leg fails, the user can ask a fleet terminal to fetch it (fallbacks, in order: a provider call on the member's fleet IPC door, op terminal/exec running curl with the same no-bearer URLs; never automatic, a terminal start costs battery, #1487). The last answer is kept on disk (RemoteCache) and shown, with its time and the leg that served it, when everything fails.",
+ "path": "/fleet/resources",
+ "connect_ms": 3000,
+ "read_ms": 30000,
+ "bases": [
+  {
+   "url": "http://c3-infra-api.mesh.diegonmarcos.com:8081",
+   "bearer": false
+  },
+  {
+   "url": "http://10.1.0.4:8081",
+   "bearer": false
+  },
+  {
+   "url": "http://10.0.0.6:8081",
+   "bearer": false
+  },
+  {
+   "url": "https://c3-pvt.diegonmarcos.com/c3-infra-api",
+   "bearer": true
+  }
+ ],
+ "fallbacks": [
+  {
+   "id": "cloud-terminal",
+   "pkg": "cld.termux",
+   "op": "terminal/exec",
+   "timeout_ms": 60000
+  },
+  {
+   "id": "cloud-terminal-nix",
+   "pkg": "cld.termux.nix",
+   "op": "terminal/exec",
+   "timeout_ms": 60000
+  }
+ ]
+}

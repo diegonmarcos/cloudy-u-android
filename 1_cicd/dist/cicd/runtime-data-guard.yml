@@ -39,6 +39,13 @@ jobs:
       - name: The guard still fails for each way data gets baked into an APK (mutation test)
         run: bash 1_cicd/src/scripts/test/runtime-data-guard.test.sh
 
+      # #2306 clients fetch each served dataset by its hash and verify it, so the hashed copies and data/fleet/hashes.json
+      # must match the datasets on every push. regen-bot.yml rewrites them; a mismatch left in the tree is red here.
+      - name: The hashed dataset copies and their index match the datasets (+ mutants)
+        run: |
+          bash 1_cicd/src/scripts/test/fleet-hashes.test.sh
+          python3 1_cicd/src/scripts/cloud-android-fleet-hashes.py check .
+
       - name: No new baked JSON, gradle asset injection or BuildConfig base64 data
         run: python3 1_cicd/src/scripts/cloud-android-runtime-data-guard.py .
 

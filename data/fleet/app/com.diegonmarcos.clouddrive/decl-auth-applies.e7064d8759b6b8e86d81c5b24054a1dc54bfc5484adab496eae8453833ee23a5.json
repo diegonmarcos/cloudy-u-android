@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "git": {
+    "key": "github_token",
+    "into": "git-sync credential store, every managed https repository AND the credential_id below",
+    "_doc_credential_id": "#629 THE VAULT IS THE PRIMARY GIT CREDENTIAL PATH, and this is the id it is held under. `into` above only ever reached repositories that were ALREADY cloned, so on a fresh phone a vault import wrote the token nowhere and Sync ▸ Git still demanded a browser login through a GitHub device flow the provider has switched OFF (`device_flow_disabled`) — a browser ceremony for a credential the vault had already delivered. The SAME keystore-backed GitCredentialStore (libs:git-sync; there is no second credential store anywhere) now also holds the token under this declared id, so the account listing and a clone of a repository that does not exist on the phone yet both work straight after the import. The export really does carry it: cloud-vault Shared/configs/git/sources.json declares git.github_token and the emitted profile-secrets.json holds a live token. The device grant stays as the FALLBACK for a phone with no vault import, and ab_cloud-libs-shared/build.json::auth.grant_remedies makes its provider-side failure say so.",
+    "credential_id": "vault-git-https"
+  },
+  "rclone": {
+    "key": "remotes",
+    "into": "rclone.conf (RcloneConfig.upsert)"
+  }
+}

@@ -1,0 +1,34 @@
+{
+ "schemaVersion": 1,
+ "_doc": "The licence register of every file served from data/fleet/biomed (#1777). Each file: its licence (an SPDX-style id), the source it comes from, the attribution it requires and its sha256. test-assets-licensed.sh holds the directory to this register.",
+ "files": {
+  "body.glb": {
+   "licence": "CC-BY-SA-2.1-JP",
+   "source": "https://dbarchive.biosciencedbc.jp/data/bodyparts3d/LATEST/ (BodyParts3D 4.0, isa_BP3D_4.0_obj_99.zip)",
+   "author": "The Database Center for Life Science (DBCLS)",
+   "derived": "tools/build_models.py (vertex-clustering decimation, regrouped into named nodes); shared under the same licence",
+   "sha256": "d682b2128f81a76a541b54064c2a6fc2700adb98107dbdcc1126eaec2946c5ba"
+  },
+  "brain.glb": {
+   "licence": "CC-BY-SA-2.1-JP",
+   "source": "https://dbarchive.biosciencedbc.jp/data/bodyparts3d/LATEST/ (BodyParts3D 4.0, isa_BP3D_4.0_obj_99.zip)",
+   "author": "The Database Center for Life Science (DBCLS)",
+   "derived": "tools/build_models.py (brain parts only); shared under the same licence",
+   "sha256": "3a424a45d7e5c856c5d6c145da4ef5273da013d91636464c85973806f9631bec"
+  },
+  "dna.glb": {
+   "licence": "CC0-1.0",
+   "source": "tools/build_models.py (generated, no third-party input)",
+   "author": "Hardtech-BioMed",
+   "derived": "",
+   "sha256": "31eb23ca5608f5e02cf1760ab1476a51a7596454a4a5e4539f63e60b6d87043c"
+  },
+  "content.json": {
+   "licence": "CC0-1.0",
+   "source": "tools/build_content.py (original educational text, no third-party input)",
+   "author": "Hardtech-BioMed",
+   "derived": "",
+   "sha256": "3948862d17913ca926e0139622e5ac86e773eadab051164eb3a427f5adbba1be"
+  }
+ }
+}
