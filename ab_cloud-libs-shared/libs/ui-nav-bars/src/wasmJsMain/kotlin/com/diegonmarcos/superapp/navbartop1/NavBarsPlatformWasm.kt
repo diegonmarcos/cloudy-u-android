@@ -28,3 +28,9 @@ internal fun platformWindowHeightPx(): () -> Int {
     val info = LocalWindowInfo.current
     return { info.containerSize.height }
 }
+
+@Composable
+internal fun platformConfigsMemory(): ConfigsMemory = object : ConfigsMemory {
+    override fun get(key: String): String? = kotlinx.browser.localStorage.getItem("fleetcfg_strip." + key)
+    override fun put(key: String, value: String) { kotlinx.browser.localStorage.setItem("fleetcfg_strip." + key, value) }
+}

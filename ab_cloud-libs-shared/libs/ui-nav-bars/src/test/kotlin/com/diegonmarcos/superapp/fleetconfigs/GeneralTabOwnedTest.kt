@@ -37,7 +37,8 @@ class GeneralTabOwnedTest {
     /** Every tab id of the Configs strip when all opt-in libs registered theirs. */
     private fun allTabIds(): Set<String> {
         listOf("agents", "logcat", "xray", "own").forEach { FleetConfigsExtensions.register(FleetConfigsTab(it, it, "x") { }) }
-        return FleetConfigsExtensions.stripOrder().map { it.id }.toSet()
+        // #2461 the generic PAGE_IDS do not take General's sections away: General keeps Update and Storage (rule 16)
+        return FleetConfigsExtensions.stripOrder().map { it.id }.toSet() - FleetConfigsExtensions.PAGE_IDS.toSet()
     }
 
     @Test fun general_section_ids_never_intersect_tab_ids_for_every_app() {

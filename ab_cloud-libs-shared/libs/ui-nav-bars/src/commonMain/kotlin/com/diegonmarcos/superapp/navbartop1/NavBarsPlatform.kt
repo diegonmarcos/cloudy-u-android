@@ -13,3 +13,9 @@ package com.diegonmarcos.superapp.navbartop1
  *   internal fun platformWindowHeightPx(): () -> Int                       @Composable  the window's height, read on each layout
  */
 internal object NavBarsPlatform
+
+/** #2461 Where a Configs strip remembers its last parent and each parent's last page: platformConfigsMemory(), one per platform. */
+internal interface ConfigsMemory {
+    fun get(key: String): String?
+    fun put(key: String, value: String)
+}

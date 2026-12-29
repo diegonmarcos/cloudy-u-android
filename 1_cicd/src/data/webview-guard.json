@@ -16,7 +16,7 @@
       "app": "libs:platform",
       "usage": "#2216 the WebPane seam of the shared UI (WebPane(url) in src/commonMain): a third-party page inside a screen (Cloud Me's Lnktree, News, Contacts once they flip); the same screen on the wasm draws an iframe of the same URL",
       "profile": "WEB_WORLD",
-      "file": "ab_cloud-libs-shared/libs/platform/src/main/kotlin/com/diegonmarcos/fleet/platform/FleetPlatformAndroid.kt",
+      "file": "ab_cloud-libs-shared/libs/platform/src/androidMain/kotlin/com/diegonmarcos/fleet/platform/FleetPlatformAndroid.kt",
       "chrome": "none"
     },
     {"app": "Cloud Wiki", "usage": "Chronos pages and the Sacred Geometry explorer: the simulators of the content repo Projects-Library-KG (#1867, 3.Projects/3.0.Chronos and 3.Projects/3.1.Sacred-geo; formerly lib-chronos) from the app's own read-only runtime clone of the repo (#1830, ChronosRepo), the copy baked at the pin (assets/chronos) until the first clone, served by WebViewAssetLoader on the asset origin only, CDN scripts answered from the vendored copies, every other request answered 403 (#1789)", "profile": "APP_PAGE", "file": "ac_cloud-wiki/app/src/main/java/com/diegonmarcos/cloudwiki/ui/ChronosPage.kt", "chrome": "bridge"},

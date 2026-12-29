@@ -76,6 +76,7 @@ public object FleetCacheTags {
     public const val DATA_USE_UID: String = "fleetcfg_cache_data_use_uid"
     public fun dataUseJob(id: String): String = "fleetcfg_cache_data_use_$id"
     public fun storeLast(id: String): String = "fleetcfg_cache_store_last_$id"
+    public fun storeRefresh(id: String): String = "fleetcfg_cache_store_refresh_$id"
     public fun storeClear(id: String): String = "fleetcfg_cache_store_clear_$id"
     public fun storeClearConfirm(id: String): String = "fleetcfg_cache_store_clear_confirm_$id"
 }
@@ -285,7 +286,14 @@ public fun FleetCacheSections(dark: Boolean, modifier: Modifier = Modifier, mode
                     if (mine.isEmpty()) Text(stringResource(R.string.fleetcfg_cache_stores_none), Modifier.testTag(FleetCacheTags.STORES_NONE), color = c.inkDim, fontSize = 11.sp)
                     mine.forEach { r ->
                         val st = FleetCacheStores.storeOf(r.spec.id, stores)
-                        StoreRow(r, st, c, use.stores[st?.id.orEmpty()], FleetDataUse.jobsOf(st?.id.orEmpty(), jobs)) { decl ->
+                        StoreRow(r, st, c, use.stores[st?.id.orEmpty()], FleetDataUse.jobsOf(st?.id.orEmpty(), jobs), onRefresh = { decl ->
+                            note = ctx.getString(R.string.fleetcfg_cache_store_refreshing, decl.label)
+                            FleetCacheAndroid.run {
+                                val said = FleetStoreRefresh.run(decl.id).orEmpty()
+                                Handler(Looper.getMainLooper()).post { note = decl.label + ": " + said; useTick++ }
+                                model.refresh(listOf(r.spec.id, FleetCacheFolders.ID_ANDROID))
+                            }
+                        }) { decl ->
                             FleetCacheAndroid.run {
                                 val n = FleetCacheAndroid.clearStore(ctx, decl)
                                 Handler(Looper.getMainLooper()).post { note = ctx.getString(R.string.fleetcfg_cache_store_cleared, decl.label, n); useTick++ }
@@ -472,6 +480,7 @@ private fun SiteRows(r: CacheRow, c: ThemeColors, onClear: (String, String) -> U
 @Composable
 private fun StoreRow(
     r: CacheRow, st: CacheStoreDecl?, c: ThemeColors, result: FleetDataUse.StoreResult? = null, fillers: List<BgNetJobDecl> = emptyList(),
+    onRefresh: (CacheStoreDecl) -> Unit = {},
     onClear: (CacheStoreDecl) -> Unit = {},
 ) {
     val last = r.state.last?.reading
@@ -500,6 +509,8 @@ private fun StoreRow(
                 ).joinToString("  ·  "),
                 color = c.inkDim, fontSize = 10.sp, fontFamily = FontFamily.Monospace,
             )
+            if (FleetStoreRefresh.has(st.id)) ActionButton(stringResource(R.string.fleetcfg_cache_store_refresh), c, FleetCacheTags.storeRefresh(st.id)) { onRefresh(st) }
+            else Text(stringResource(R.string.fleetcfg_cache_store_refresh_none), color = c.inkDim, fontSize = 10.sp)
             StoreLastAndClear(st, result, fillers, c, asking, { asking = it }, onClear)
         }
         last?.children.orEmpty().take(MAX_CHILDREN).forEach { k -> Line(k.name, figures(k.bytes, k.files, k.newest), c, indent = true) }

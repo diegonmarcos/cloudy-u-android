@@ -69,6 +69,7 @@ import com.diegonmarcos.superapp.bottomnav.NavUiDecl
 import com.diegonmarcos.superapp.bottomnav.PageTabsTags
 import com.diegonmarcos.superapp.bottomnav.TabSurface
 import com.diegonmarcos.superapp.navbartop1.platformChromeBarVisibility
+import com.diegonmarcos.superapp.navbartop1.platformConfigsMemory
 import com.diegonmarcos.superapp.navbartop1.platformCurrentNavUi
 import com.diegonmarcos.superapp.navbartop1.platformTestTagsAsResourceId
 import com.diegonmarcos.superapp.themebg.ThemeBackground
@@ -221,7 +222,20 @@ public fun NavBarTopSecondRow(
     val strip = RoundedCornerShape(SecondRowSpec.STRIP_RADIUS)
     val tab = RoundedCornerShape(SecondRowSpec.TAB_RADIUS)
     val tabHeight by animateDpAsState(if (compact) SecondRowSpec.COMPACT_TAB_HEIGHT else SecondRowSpec.TAB_HEIGHT, label = "secondrow_tab_height")
-    val rows = secondRowLines(shown)
+    // #2461 a Configs strip with pages of its own is two parents, App configs | Default configs, one shown at a time
+    val split = configsSplit(shown)
+    val memory = platformConfigsMemory()
+    val parent = split?.let { s ->
+        when {
+            s.second.any { it.isOn(selectedId) } -> ConfigsParent.DEFAULT
+            s.first.any { it.isOn(selectedId) } -> ConfigsParent.APP
+            else -> ConfigsParent.entries.firstOrNull { it.name == memory.get("parent") } ?: ConfigsParent.APP
+        }
+    }
+    LaunchedEffect(parent, selectedId) {
+        if (parent != null && selectedId != null) { memory.put("parent", parent.name); memory.put(parent.name, selectedId) }
+    }
+    val rows = secondRowLines(if (split == null) shown else if (parent == ConfigsParent.APP) appRows(split.first) else split.second)
     // #2461 a strip with named rows (every Configs) starts each row's pages at the left, the app's unnamed row included
     val fromStart = rows.any { it.first().rowLabel.isNotEmpty() }
     // #2406 named rows: the label column is as wide as the widest name, so every row's "|" sits at the same x.
@@ -237,6 +251,12 @@ public fun NavBarTopSecondRow(
         .clip(strip).background(palette.tabStrip, strip).border(1.dp, palette.islandBorder, strip)
         .padding(vertical = SecondRowSpec.STRIP_PAD_V)) {
         val own = if (rows.size > 1) Modifier else Modifier.testTag(SecondRowTags.STRIP)
+        if (split != null) ConfigsParentSwitch(parent!!, palette, tab) { to ->
+            if (to != parent) {
+                val pages = if (to == ConfigsParent.APP) split.first else split.second
+                onSelect(pages.firstOrNull { it.id == memory.get(to.name) } ?: pages.first())
+            }
+        }
         rows.forEach { row ->
             val name = row.first().rowLabel
             if (name.isEmpty()) SecondRowLine(row, own, selectedId, onSelect, onReselect, compact, palette, tabHeight, tab, iconFor, fromStart)
@@ -249,6 +269,37 @@ public fun NavBarTopSecondRow(
             }
         }
     }
+    }
+}
+
+/** #2461 The two parents of a Configs strip. */
+internal enum class ConfigsParent(val label: String, val tag: String) { APP("App configs", "cfgparent_app"), DEFAULT("Default configs", "cfgparent_default") }
+
+/** (the app's own pages, the fleet's Default pages) when [shown] holds both, else null (no switcher). Every page is in exactly one. */
+internal fun configsSplit(shown: List<NavPage>): Pair<List<NavPage>, List<NavPage>>? {
+    val (def, own) = shown.partition { p -> com.diegonmarcos.superapp.fleetconfigs.FleetConfigsExtensions.GROUPS.any { it.first == p.rowLabel && p.id in it.second } }
+    return if (own.isEmpty() || def.isEmpty()) null else own to def
+}
+
+/** The app's pages under a named row when they are one unnamed row; rows the app declared stay as they are. */
+private fun appRows(own: List<NavPage>): List<NavPage> =
+    if (own.drop(1).none { it.rowBreakBefore } && own.all { it.rowLabel.isEmpty() }) own.map { it.copy(rowLabel = "App", rowRank = 1) } else own
+
+@Composable
+private fun ConfigsParentSwitch(shown: ConfigsParent, palette: ThemeColors, shape: androidx.compose.ui.graphics.Shape, onPick: (ConfigsParent) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = SecondRowSpec.SIDE).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        ConfigsParent.entries.forEach { p ->
+            val on = p == shown
+            Text(
+                p.label,
+                Modifier.clip(shape).then(if (on) Modifier.background(SecondRowTone.selectedFill(palette), shape) else Modifier)
+                    .clickable(role = Role.Tab) { onPick(p) }
+                    .semantics { selected = on; contentDescription = p.label }
+                    .padding(horizontal = SecondRowSpec.SELECTED_PAD_H, vertical = 4.dp).testTag(p.tag),
+                color = if (on) SecondRowTone.selectedInk(palette) else palette.inkDim,
+                fontSize = 11.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, maxLines = 1,
+            )
+        }
     }
 }
 
