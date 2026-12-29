@@ -266,7 +266,7 @@ mutant renamed "the retired Trackers page id has no alias" "$J \"$BJ;U['renamed'
 mutant renamed "the old Geo Timeline id has no alias" "$J \"$BJ;U['renamed']['pages'].pop('pers/geo-timeline');$W_\""
 mutant renamed "the Timeline alias names a page that does not exist" "$J \"$BJ;U['renamed']['pages']['pers/geo-timeline']='pers/trk-nope';$W_\""
 mutant renamed "another app's Health link (health/home) loses its alias" "$J \"$BJ;U['renamed']['pages'].pop('health/home');U['renamed']['sections'].pop('health');$W_\""
-mutant renamed "the Personal portfolio Health tile points at a missing page" "sed -i 's#page:pers/health#page:pers/healthy#' data/web/personal-portfolio.json"
+mutant renamed "the Personal portfolio Health tile points at a missing page" "sed -i 's#page:pers/trk-health#page:pers/healthy#' data/web/personal-portfolio.json"
 # K5 money
 mutant money "the mock label is dropped from the asset" "sed -i 's/\"label\": \"Mock data\"/\"label\": \"Money\"/' $MK"
 mutant money "the mock asset does not parse" "echo '{' > $MK"

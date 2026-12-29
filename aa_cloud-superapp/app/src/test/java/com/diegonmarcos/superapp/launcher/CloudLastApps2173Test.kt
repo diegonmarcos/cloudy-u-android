@@ -14,6 +14,7 @@ import java.io.File
  *   L1 newest first and the 28 cap, L2 non-launchable excluded, L3 Phone's component and data function
  *   L4 the usage events are the source: only MOVE_TO_FOREGROUND counts, per package the last time, system packages out
  *   L5 nav order Projects < Last Apps < Actions (declared groups end at Projects; the page draws Last Apps then Actions)
+ *   L7 every tile carries its Cloud or Phone mark and last-opened time
  *   L6 no custom tab or chip row: the rows are plain list rows, the page keeps every group it had
  */
 class CloudLastApps2173Test {
@@ -55,8 +56,18 @@ class CloudLastApps2173Test {
         assertTrue(src("launcher/CloudLastApps.kt").contains("loadLastOpened(ctx, emptySet())"))
         // the old text-row path is gone
         val own = src("launcher/CloudLastApps.kt")
-        for (gone in listOf("CloudLastAppsRows", "fun stamp", "Kind.CLOUD", "rowTag", "LazyColumn", "Text(")) assertFalse("$gone", own.contains(gone))
+        for (gone in listOf("CloudLastAppsRows", "rowTag", "LazyColumn", "Text(")) assertFalse("$gone", own.contains(gone))
         assertFalse(cloud.contains("CloudLastAppsRows"))
+    }
+
+    @Test fun `L7 each tile is marked Cloud or Phone with its last-opened time`() {
+        val utc = java.util.TimeZone.getTimeZone("UTC")
+        val now = 1_797_604_320_000L   // Dec 18 2026, 14:32 UTC
+        assertEquals(listOf("Cloud", "Dec 18, 14:27", "5 min ago"), CloudLastApps.caption("com.diegonmarcos.cloudmail", now - 300_000L, fleet, now, utc))
+        assertEquals(listOf("Phone", "Dec 17, 14:32", "1 d ago"), CloudLastApps.caption("com.whatsapp", now - 86_400_000L, fleet, now, utc))
+        assertEquals(listOf("Phone"), CloudLastApps.caption("com.whatsapp", null, fleet, now, utc))
+        assertTrue(src("launcher/CloudLastApps.kt").contains("caption(it.pkg, at[it.pkg], fleet, now)"))
+        assertTrue(src("apps/SuitePhoneAppsFragment.kt").contains("for (line in app.caption) Text(line"))
     }
 
     @Test fun `L4 usage events feed the list`() {

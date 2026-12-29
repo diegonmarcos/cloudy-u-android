@@ -84,6 +84,8 @@ def check(n, T):
             s = sec(bj, i)
             # #2403 the page Trackers is gone: its four children are pages of the Trackers row in its place
             ids = [y for x in ids for y in (['trk-nav', 'trk-health', 'trk-money', 'trk-media'] if (i, x) == ('pers', 'trackers-top') else [x])]
+            # #2467 Heritage follows Prakriti
+            ids = [y for x in ids for y in (['prakriti', 'heritage'] if (i, x) == ('pers', 'prakriti') else [x])]
             # #2172 the repo viewer pages (repo_folders) are appended to Vault ID, Buro and Data Text
             if not s or [p['id'] for p in s['pages'] if p['id'] not in ('vault-repo', 'buro-repo', 'data-repo')] != ids: f.append('section %s changed' % i)
     elif n == 'M5':

@@ -1,0 +1,1721 @@
+{
+ "schema": "heritage",
+ "activeFamilyId": "fam_sample",
+ "trees": {
+  "fam_sample": {
+   "id": "fam_sample",
+   "name": "Sample Family (fictional)",
+   "focusId": "p_focus",
+   "people": {
+    "p_focus": {
+     "id": "p_focus",
+     "firstName": "Alex",
+     "name": "Alex Testa",
+     "gender": "F",
+     "alive": true,
+     "birthYear": "1995",
+     "deathYear": "",
+     "birthCity": "",
+     "birthCountry": "BR",
+     "deathCity": "",
+     "deathCountry": "",
+     "citizenships": [
+      "BR",
+      "ES"
+     ],
+     "isPlaceholder": false,
+     "notes": "Focus person"
+    },
+    "p_sib1": {
+     "id": "p_sib1",
+     "firstName": "Arlo",
+     "name": "Arlo Testa",
+     "gender": "M",
+     "alive": true,
+     "birthYear": "1995",
+     "deathYear": "",
+     "birthCity": "",
+     "birthCountry": "BR",
+     "deathCity": "",
+     "deathCountry": "",
+     "citizenships": [
+      "BR",
+      "ES"
+     ],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "p_sib2": {
+     "id": "p_sib2",
+     "firstName": "Bice",
+     "name": "Bice Testa",
+     "gender": "F",
+     "alive": true,
+     "birthYear": "1996",
+     "deathYear": "",
+     "birthCity": "Villa Muestra",
+     "birthCountry": "ES",
+     "deathCity": "",
+     "deathCountry": "",
+     "citizenships": [
+      "ES"
+     ],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "a2": {
+     "id": "a2",
+     "firstName": "Bram",
+     "name": "Bram Mockwell",
+     "gender": "M",
+     "alive": true,
+     "birthYear": "1968",
+     "deathYear": "",
+     "birthCity": "Aldeia Prova",
+     "birthCountry": "PT",
+     "deathCity": "",
+     "deathCountry": "",
+     "citizenships": [
+      "PT"
+     ],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "a3": {
+     "id": "a3",
+     "firstName": "Cora",
+     "name": "Cora Fixturini",
+     "gender": "F",
+     "alive": true,
+     "birthYear": "1969",
+     "deathYear": "",
+     "birthCity": "Borgo Finto",
+     "birthCountry": "IT",
+     "deathCity": "",
+     "deathCountry": "",
+     "citizenships": [
+      "IT"
+     ],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "a4": {
+     "id": "a4",
+     "firstName": "Cosmo",
+     "name": "Cosmo Fixturini",
+     "gender": "M",
+     "alive": false,
+     "birthYear": "1941",
+     "deathYear": "2014",
+     "birthCity": "Musterdorf",
+     "birthCountry": "DE",
+     "deathCity": "",
+     "deathCountry": "IT",
+     "citizenships": [
+      "DE"
+     ],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "a5": {
+     "id": "a5",
+     "firstName": "Dalia",
+     "name": "Dalia Sampleton",
+     "gender": "F",
+     "alive": false,
+     "birthYear": "1942",
+     "deathYear": "2016",
+     "birthCity": "",
+     "birthCountry": "FR",
+     "deathCity": "",
+     "deathCountry": "DE",
+     "citizenships": [
+      "FR"
+     ],
+     "isPlaceholder": false,
+     "notes": "Sample note: emigrated twice."
+    },
+    "a6": {
+     "id": "a6",
+     "firstName": "Dario",
+     "name": "Dario Sampleton",
+     "gender": "M",
+     "alive": false,
+     "birthYear": "1942",
+     "deathYear": "2016",
+     "birthCity": "",
+     "birthCountry": "FR",
+     "deathCity": "",
+     "deathCountry": "DE",
+     "citizenships": [
+      "FR"
+     ],
+     "isPlaceholder": false,
+     "notes": "Sample note: emigrated twice."
+    },
+    "a7": {
+     "id": "a7",
+     "firstName": "Elin",
+     "name": "Elin Demarco-Exemplo",
+     "gender": "F",
+     "alive": false,
+     "birthYear": "1943",
+     "deathYear": "2018",
+     "birthCity": "Vila Exemplo",
+     "birthCountry": "BR",
+     "deathCity": "Essaiville",
+     "deathCountry": "FR",
+     "citizenships": [
+      "BR",
+      "ES"
+     ],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "a8": {
+     "id": "a8",
+     "firstName": "Edvin",
+     "name": "Edvin Demarco-Exemplo",
+     "gender": "M",
+     "alive": false,
+     "birthYear": "1915",
+     "deathYear": "1990",
+     "birthCity": "Villa Muestra",
+     "birthCountry": "ES",
+     "deathCity": "Essaiville",
+     "deathCountry": "FR",
+     "citizenships": [
+      "ES",
+      "PT"
+     ],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "a9": {
+     "id": "a9",
+     "firstName": "Fiona",
+     "name": "Fiona Placeholm",
+     "gender": "F",
+     "alive": false,
+     "birthYear": "1911",
+     "deathYear": "1987",
+     "birthCity": "Aldeia Prova",
+     "birthCountry": "PT",
+     "deathCity": "",
+     "deathCountry": "BR",
+     "citizenships": [
+      "PT"
+     ],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "a10": {
+     "id": "a10",
+     "firstName": "Fabio",
+     "name": "Fabio Placeholm",
+     "gender": "M",
+     "alive": false,
+     "birthYear": "1911",
+     "deathYear": "1987",
+     "birthCity": "Aldeia Prova",
+     "birthCountry": "PT",
+     "deathCity": "",
+     "deathCountry": "BR",
+     "citizenships": [
+      "PT"
+     ],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "a11": {
+     "id": "a11",
+     "firstName": "Greta",
+     "name": "Greta Ficticio",
+     "gender": "F",
+     "alive": false,
+     "birthYear": "1912",
+     "deathYear": "1989",
+     "birthCity": "",
+     "birthCountry": "IT",
+     "deathCity": "",
+     "deathCountry": "ES",
+     "citizenships": [
+      "IT"
+     ],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "a12": {
+     "id": "a12",
+     "firstName": "Gustav",
+     "name": "Gustav Ficticio",
+     "gender": "M",
+     "alive": false,
+     "birthYear": "1912",
+     "deathYear": "1989",
+     "birthCity": "",
+     "birthCountry": "IT",
+     "deathCity": "",
+     "deathCountry": "ES",
+     "citizenships": [
+      "IT"
+     ],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "a13": {
+     "id": "a13",
+     "firstName": "Hedda",
+     "name": "Hedda Inventado",
+     "gender": "F",
+     "alive": false,
+     "birthYear": "1913",
+     "deathYear": "1991",
+     "birthCity": "Musterdorf",
+     "birthCountry": "DE",
+     "deathCity": "",
+     "deathCountry": "PT",
+     "citizenships": [
+      "DE"
+     ],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "a14": {
+     "id": "a14",
+     "firstName": "Henk",
+     "name": "Henk Inventado",
+     "gender": "M",
+     "alive": false,
+     "birthYear": "1913",
+     "deathYear": "1991",
+     "birthCity": "Musterdorf",
+     "birthCountry": "DE",
+     "deathCity": "",
+     "deathCountry": "PT",
+     "citizenships": [
+      "DE"
+     ],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "a15": {
+     "id": "a15",
+     "firstName": "Ines",
+     "name": "Ines Testa",
+     "gender": "F",
+     "alive": false,
+     "birthYear": "1914",
+     "deathYear": "1993",
+     "birthCity": "Essaiville",
+     "birthCountry": "FR",
+     "deathCity": "Borgo Finto",
+     "deathCountry": "IT",
+     "citizenships": [
+      "FR",
+      "BR"
+     ],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "a16": {
+     "id": "a16",
+     "firstName": "Ivo",
+     "name": "Ivo Testa",
+     "gender": "M",
+     "alive": false,
+     "birthYear": "1886",
+     "deathYear": "1965",
+     "birthCity": "Vila Exemplo",
+     "birthCountry": "BR",
+     "deathCity": "Borgo Finto",
+     "deathCountry": "IT",
+     "citizenships": [
+      "BR",
+      "ES"
+     ],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "a17": {
+     "id": "a17",
+     "firstName": "Juna",
+     "name": "Juna Mockwell",
+     "gender": "F",
+     "alive": false,
+     "birthYear": "1887",
+     "deathYear": "1958",
+     "birthCity": "",
+     "birthCountry": "ES",
+     "deathCity": "",
+     "deathCountry": "DE",
+     "citizenships": [
+      "ES"
+     ],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "a18": {
+     "id": "a18",
+     "firstName": "Jonas",
+     "name": "Jonas Mockwell",
+     "gender": "M",
+     "alive": false,
+     "birthYear": "1887",
+     "deathYear": "1958",
+     "birthCity": "",
+     "birthCountry": "ES",
+     "deathCity": "",
+     "deathCountry": "DE",
+     "citizenships": [
+      "ES"
+     ],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "a19": {
+     "id": "a19",
+     "firstName": "Kaia",
+     "name": "Kaia Fixturini",
+     "gender": "F",
+     "alive": false,
+     "birthYear": "1883",
+     "deathYear": "1955",
+     "birthCity": "Aldeia Prova",
+     "birthCountry": "PT",
+     "deathCity": "",
+     "deathCountry": "FR",
+     "citizenships": [
+      "PT"
+     ],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "a20": {
+     "id": "a20",
+     "firstName": "Kasper",
+     "name": "Kasper Fixturini",
+     "gender": "M",
+     "alive": false,
+     "birthYear": "1883",
+     "deathYear": "1955",
+     "birthCity": "Aldeia Prova",
+     "birthCountry": "PT",
+     "deathCity": "",
+     "deathCountry": "FR",
+     "citizenships": [
+      "PT"
+     ],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "a21": {
+     "id": "a21",
+     "firstName": "Lotte",
+     "name": "Lotte Sampleton",
+     "gender": "F",
+     "alive": false,
+     "birthYear": "1884",
+     "deathYear": "1957",
+     "birthCity": "Borgo Finto",
+     "birthCountry": "IT",
+     "deathCity": "",
+     "deathCountry": "BR",
+     "citizenships": [
+      "IT"
+     ],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "a22": {
+     "id": "a22",
+     "firstName": "Lino",
+     "name": "Lino Sampleton",
+     "gender": "M",
+     "alive": false,
+     "birthYear": "1884",
+     "deathYear": "1957",
+     "birthCity": "Borgo Finto",
+     "birthCountry": "IT",
+     "deathCity": "",
+     "deathCountry": "BR",
+     "citizenships": [
+      "IT"
+     ],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "a23": {
+     "id": "a23",
+     "firstName": "Mira",
+     "name": "Mira Demarco-Exemplo",
+     "gender": "F",
+     "alive": false,
+     "birthYear": "1885",
+     "deathYear": "1959",
+     "birthCity": "",
+     "birthCountry": "DE",
+     "deathCity": "Villa Muestra",
+     "deathCountry": "ES",
+     "citizenships": [
+      "DE",
+      "FR"
+     ],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "a24": {
+     "id": "a24",
+     "firstName": "Milo",
+     "name": "Milo Demarco-Exemplo",
+     "gender": "M",
+     "alive": false,
+     "birthYear": "1885",
+     "deathYear": "1959",
+     "birthCity": "",
+     "birthCountry": "DE",
+     "deathCity": "Villa Muestra",
+     "deathCountry": "ES",
+     "citizenships": [
+      "DE",
+      "FR"
+     ],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "a25": {
+     "id": "a25",
+     "firstName": "Nora",
+     "name": "Nora Placeholm",
+     "gender": "F",
+     "alive": false,
+     "birthYear": "1886",
+     "deathYear": "1961",
+     "birthCity": "Essaiville",
+     "birthCountry": "FR",
+     "deathCity": "",
+     "deathCountry": "PT",
+     "citizenships": [
+      "FR"
+     ],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "a26": {
+     "id": "a26",
+     "firstName": "Nils",
+     "name": "Nils Placeholm",
+     "gender": "M",
+     "alive": false,
+     "birthYear": "1886",
+     "deathYear": "1961",
+     "birthCity": "Essaiville",
+     "birthCountry": "FR",
+     "deathCity": "",
+     "deathCountry": "PT",
+     "citizenships": [
+      "FR"
+     ],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "a27": {
+     "id": "a27",
+     "firstName": "Orla",
+     "name": "Orla Ficticio",
+     "gender": "F",
+     "alive": false,
+     "birthYear": "1887",
+     "deathYear": "1963",
+     "birthCity": "Vila Exemplo",
+     "birthCountry": "BR",
+     "deathCity": "",
+     "deathCountry": "IT",
+     "citizenships": [
+      "BR"
+     ],
+     "isPlaceholder": false,
+     "notes": "Sample note: emigrated twice."
+    },
+    "a28": {
+     "id": "a28",
+     "firstName": "Otto",
+     "name": "Otto Ficticio",
+     "gender": "M",
+     "alive": false,
+     "birthYear": "1887",
+     "deathYear": "1963",
+     "birthCity": "Vila Exemplo",
+     "birthCountry": "BR",
+     "deathCity": "",
+     "deathCountry": "IT",
+     "citizenships": [
+      "BR"
+     ],
+     "isPlaceholder": false,
+     "notes": "Sample note: emigrated twice."
+    },
+    "a29": {
+     "id": "a29",
+     "firstName": "Pia",
+     "name": "Pia Inventado",
+     "gender": "F",
+     "alive": false,
+     "birthYear": "1883",
+     "deathYear": "1960",
+     "birthCity": "",
+     "birthCountry": "ES",
+     "deathCity": "",
+     "deathCountry": "DE",
+     "citizenships": [
+      "ES"
+     ],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "a30": {
+     "id": "a30",
+     "firstName": "Piet",
+     "name": "Piet Inventado",
+     "gender": "M",
+     "alive": false,
+     "birthYear": "1883",
+     "deathYear": "1960",
+     "birthCity": "",
+     "birthCountry": "ES",
+     "deathCity": "",
+     "deathCountry": "DE",
+     "citizenships": [
+      "ES"
+     ],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "a31": {
+     "id": "a31",
+     "firstName": "Runa",
+     "name": "Runa Testa",
+     "gender": "F",
+     "alive": false,
+     "birthYear": "1884",
+     "deathYear": "1962",
+     "birthCity": "Aldeia Prova",
+     "birthCountry": "PT",
+     "deathCity": "Essaiville",
+     "deathCountry": "FR",
+     "citizenships": [
+      "PT",
+      "IT"
+     ],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "a32": {
+     "id": "a32",
+     "firstName": "Quim",
+     "name": "Quim Testa",
+     "gender": "M",
+     "alive": false,
+     "birthYear": "",
+     "deathYear": "",
+     "birthCity": "Borgo Finto",
+     "birthCountry": "IT",
+     "deathCity": "Essaiville",
+     "deathCountry": "FR",
+     "citizenships": [
+      "IT",
+      "DE"
+     ],
+     "isPlaceholder": true,
+     "notes": "Placeholder"
+    },
+    "a33": {
+     "id": "a33",
+     "firstName": "Selma",
+     "name": "Selma Mockwell",
+     "gender": "F",
+     "alive": false,
+     "birthYear": "",
+     "deathYear": "",
+     "birthCity": "Musterdorf",
+     "birthCountry": "DE",
+     "deathCity": "",
+     "deathCountry": "BR",
+     "citizenships": [
+      "DE"
+     ],
+     "isPlaceholder": true,
+     "notes": "Placeholder"
+    },
+    "a34": {
+     "id": "a34",
+     "firstName": "Rolf",
+     "name": "Rolf Mockwell",
+     "gender": "M",
+     "alive": false,
+     "birthYear": "",
+     "deathYear": "",
+     "birthCity": "Musterdorf",
+     "birthCountry": "DE",
+     "deathCity": "",
+     "deathCountry": "BR",
+     "citizenships": [
+      "DE"
+     ],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "a35": {
+     "id": "a35",
+     "firstName": "Tilda",
+     "name": "Tilda Fixturini",
+     "gender": "F",
+     "alive": false,
+     "birthYear": "",
+     "deathYear": "",
+     "birthCity": "",
+     "birthCountry": "FR",
+     "deathCity": "",
+     "deathCountry": "ES",
+     "citizenships": [
+      "FR"
+     ],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "a36": {
+     "id": "a36",
+     "firstName": "Sandro",
+     "name": "Sandro Fixturini",
+     "gender": "M",
+     "alive": false,
+     "birthYear": "",
+     "deathYear": "",
+     "birthCity": "",
+     "birthCountry": "FR",
+     "deathCity": "",
+     "deathCountry": "ES",
+     "citizenships": [
+      "FR"
+     ],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "a37": {
+     "id": "a37",
+     "firstName": "Vera",
+     "name": "Vera Sampleton",
+     "gender": "F",
+     "alive": false,
+     "birthYear": "",
+     "deathYear": "",
+     "birthCity": "Vila Exemplo",
+     "birthCountry": "BR",
+     "deathCity": "",
+     "deathCountry": "PT",
+     "citizenships": [
+      "BR"
+     ],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "a38": {
+     "id": "a38",
+     "firstName": "Timo",
+     "name": "Timo Sampleton",
+     "gender": "M",
+     "alive": false,
+     "birthYear": "",
+     "deathYear": "",
+     "birthCity": "Vila Exemplo",
+     "birthCountry": "BR",
+     "deathCity": "",
+     "deathCountry": "PT",
+     "citizenships": [
+      "BR"
+     ],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "a39": {
+     "id": "a39",
+     "firstName": "Alba",
+     "name": "Alba Demarco-Exemplo",
+     "gender": "F",
+     "alive": false,
+     "birthYear": "",
+     "deathYear": "",
+     "birthCity": "Villa Muestra",
+     "birthCountry": "ES",
+     "deathCity": "Borgo Finto",
+     "deathCountry": "IT",
+     "citizenships": [
+      "ES",
+      "PT"
+     ],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "a40": {
+     "id": "a40",
+     "firstName": "Unknown",
+     "name": "Unknown",
+     "gender": "M",
+     "alive": false,
+     "birthYear": "",
+     "deathYear": "",
+     "birthCity": "",
+     "birthCountry": "",
+     "deathCity": "",
+     "deathCountry": "",
+     "citizenships": [],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "a41": {
+     "id": "a41",
+     "firstName": "Unknown",
+     "name": "Unknown",
+     "gender": "F",
+     "alive": false,
+     "birthYear": "",
+     "deathYear": "",
+     "birthCity": "",
+     "birthCountry": "",
+     "deathCity": "",
+     "deathCountry": "",
+     "citizenships": [],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "a42": {
+     "id": "a42",
+     "firstName": "Bram",
+     "name": "Bram Placeholm",
+     "gender": "M",
+     "alive": false,
+     "birthYear": "",
+     "deathYear": "",
+     "birthCity": "",
+     "birthCountry": "PT",
+     "deathCity": "",
+     "deathCountry": "DE",
+     "citizenships": [
+      "PT"
+     ],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "a43": {
+     "id": "a43",
+     "firstName": "Cora",
+     "name": "Cora Ficticio",
+     "gender": "F",
+     "alive": false,
+     "birthYear": "",
+     "deathYear": "",
+     "birthCity": "Borgo Finto",
+     "birthCountry": "IT",
+     "deathCity": "",
+     "deathCountry": "FR",
+     "citizenships": [
+      "IT"
+     ],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "a44": {
+     "id": "a44",
+     "firstName": "Cosmo",
+     "name": "Cosmo Ficticio",
+     "gender": "M",
+     "alive": false,
+     "birthYear": "",
+     "deathYear": "",
+     "birthCity": "Borgo Finto",
+     "birthCountry": "IT",
+     "deathCity": "",
+     "deathCountry": "FR",
+     "citizenships": [
+      "IT"
+     ],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "a45": {
+     "id": "a45",
+     "firstName": "Dalia",
+     "name": "Dalia Inventado",
+     "gender": "F",
+     "alive": false,
+     "birthYear": "",
+     "deathYear": "",
+     "birthCity": "Musterdorf",
+     "birthCountry": "DE",
+     "deathCity": "",
+     "deathCountry": "BR",
+     "citizenships": [
+      "DE"
+     ],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "a46": {
+     "id": "a46",
+     "firstName": "Unknown",
+     "name": "Unknown",
+     "gender": "M",
+     "alive": false,
+     "birthYear": "",
+     "deathYear": "",
+     "birthCity": "",
+     "birthCountry": "",
+     "deathCity": "",
+     "deathCountry": "",
+     "citizenships": [],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "a47": {
+     "id": "a47",
+     "firstName": "Elin",
+     "name": "Elin Testa",
+     "gender": "F",
+     "alive": false,
+     "birthYear": "",
+     "deathYear": "",
+     "birthCity": "",
+     "birthCountry": "FR",
+     "deathCity": "Villa Muestra",
+     "deathCountry": "ES",
+     "citizenships": [
+      "FR",
+      "BR"
+     ],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "u1": {
+     "id": "u1",
+     "firstName": "Edvin",
+     "name": "Edvin Testa",
+     "gender": "M",
+     "alive": true,
+     "birthYear": "1971",
+     "deathYear": "",
+     "birthCity": "",
+     "birthCountry": "ES",
+     "deathCity": "",
+     "deathCountry": "",
+     "citizenships": [
+      "ES",
+      "PT"
+     ],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "f_u1_sp": {
+     "id": "f_u1_sp",
+     "firstName": "<Private>",
+     "name": "<Private> Mockwell",
+     "gender": "F",
+     "alive": true,
+     "birthYear": "1967",
+     "deathYear": "",
+     "birthCity": "Aldeia Prova",
+     "birthCountry": "PT",
+     "deathCity": "",
+     "deathCountry": "",
+     "citizenships": [
+      "PT"
+     ],
+     "isPlaceholder": false,
+     "notes": "Sample note: emigrated twice."
+    },
+    "f_u1_c0": {
+     "id": "f_u1_c0",
+     "firstName": "<Private>",
+     "name": "<Private> Mockwell",
+     "gender": "M",
+     "alive": true,
+     "birthYear": "1995",
+     "deathYear": "",
+     "birthCity": "Villa Muestra",
+     "birthCountry": "ES",
+     "deathCity": "",
+     "deathCountry": "",
+     "citizenships": [
+      "ES"
+     ],
+     "isPlaceholder": false,
+     "notes": "Sample note: emigrated twice."
+    },
+    "f_u1_c1": {
+     "id": "f_u1_c1",
+     "firstName": "Greta",
+     "name": "Greta Fixturini",
+     "gender": "F",
+     "alive": true,
+     "birthYear": "1996",
+     "deathYear": "",
+     "birthCity": "Aldeia Prova",
+     "birthCountry": "PT",
+     "deathCity": "",
+     "deathCountry": "",
+     "citizenships": [
+      "PT"
+     ],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "f_u1_c2": {
+     "id": "f_u1_c2",
+     "firstName": "Gustav",
+     "name": "Gustav Fixturini",
+     "gender": "M",
+     "alive": true,
+     "birthYear": "1996",
+     "deathYear": "",
+     "birthCity": "Aldeia Prova",
+     "birthCountry": "PT",
+     "deathCity": "",
+     "deathCountry": "",
+     "citizenships": [
+      "PT"
+     ],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "u2": {
+     "id": "u2",
+     "firstName": "Hedda",
+     "name": "Hedda Sampleton",
+     "gender": "F",
+     "alive": true,
+     "birthYear": "1969",
+     "deathYear": "",
+     "birthCity": "",
+     "birthCountry": "DE",
+     "deathCity": "",
+     "deathCountry": "",
+     "citizenships": [
+      "DE"
+     ],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "f_u2_sp": {
+     "id": "f_u2_sp",
+     "firstName": "Henk",
+     "name": "Henk Sampleton",
+     "gender": "M",
+     "alive": true,
+     "birthYear": "1969",
+     "deathYear": "",
+     "birthCity": "",
+     "birthCountry": "DE",
+     "deathCity": "",
+     "deathCountry": "",
+     "citizenships": [
+      "DE"
+     ],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "f_u2_c0": {
+     "id": "f_u2_c0",
+     "firstName": "Ivo",
+     "name": "Ivo Demarco-Exemplo",
+     "gender": "M",
+     "alive": true,
+     "birthYear": "1998",
+     "deathYear": "",
+     "birthCity": "Musterdorf",
+     "birthCountry": "DE",
+     "deathCity": "",
+     "deathCountry": "",
+     "citizenships": [
+      "DE",
+      "FR"
+     ],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "f_u2_c1": {
+     "id": "f_u2_c1",
+     "firstName": "Ines",
+     "name": "Ines Demarco-Exemplo",
+     "gender": "F",
+     "alive": true,
+     "birthYear": "1998",
+     "deathYear": "",
+     "birthCity": "Musterdorf",
+     "birthCountry": "DE",
+     "deathCity": "",
+     "deathCountry": "",
+     "citizenships": [
+      "DE",
+      "FR"
+     ],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "u3": {
+     "id": "u3",
+     "firstName": "Juna",
+     "name": "Juna Placeholm",
+     "gender": "F",
+     "alive": true,
+     "birthYear": "1971",
+     "deathYear": "",
+     "birthCity": "Vila Exemplo",
+     "birthCountry": "BR",
+     "deathCity": "",
+     "deathCountry": "",
+     "citizenships": [
+      "BR"
+     ],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "f_u3_sp": {
+     "id": "f_u3_sp",
+     "firstName": "Jonas",
+     "name": "Jonas Placeholm",
+     "gender": "M",
+     "alive": true,
+     "birthYear": "1971",
+     "deathYear": "",
+     "birthCity": "Vila Exemplo",
+     "birthCountry": "BR",
+     "deathCity": "",
+     "deathCountry": "",
+     "citizenships": [
+      "BR"
+     ],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "g1": {
+     "id": "g1",
+     "firstName": "Kasper",
+     "name": "Kasper Ficticio",
+     "gender": "M",
+     "alive": false,
+     "birthYear": "1939",
+     "deathYear": "2013",
+     "birthCity": "",
+     "birthCountry": "PT",
+     "deathCity": "",
+     "deathCountry": "ES",
+     "citizenships": [
+      "PT"
+     ],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "f_g1_sp": {
+     "id": "f_g1_sp",
+     "firstName": "Kaia",
+     "name": "Kaia Ficticio",
+     "gender": "F",
+     "alive": false,
+     "birthYear": "1939",
+     "deathYear": "2013",
+     "birthCity": "",
+     "birthCountry": "PT",
+     "deathCity": "",
+     "deathCountry": "ES",
+     "citizenships": [
+      "PT"
+     ],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "f_g1_c0": {
+     "id": "f_g1_c0",
+     "firstName": "Lino",
+     "name": "Lino Inventado",
+     "gender": "M",
+     "alive": true,
+     "birthYear": "1968",
+     "deathYear": "",
+     "birthCity": "Aldeia Prova",
+     "birthCountry": "PT",
+     "deathCity": "",
+     "deathCountry": "",
+     "citizenships": [
+      "PT"
+     ],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "f_g1_c1": {
+     "id": "f_g1_c1",
+     "firstName": "Lotte",
+     "name": "Lotte Inventado",
+     "gender": "F",
+     "alive": true,
+     "birthYear": "1968",
+     "deathYear": "",
+     "birthCity": "Aldeia Prova",
+     "birthCountry": "PT",
+     "deathCity": "",
+     "deathCountry": "",
+     "citizenships": [
+      "PT"
+     ],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "g2": {
+     "id": "g2",
+     "firstName": "Mira",
+     "name": "Mira Testa",
+     "gender": "F",
+     "alive": false,
+     "birthYear": "1941",
+     "deathYear": "2017",
+     "birthCity": "Musterdorf",
+     "birthCountry": "DE",
+     "deathCity": "Borgo Finto",
+     "deathCountry": "IT",
+     "citizenships": [
+      "DE",
+      "FR"
+     ],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "f_g2_sp": {
+     "id": "f_g2_sp",
+     "firstName": "Milo",
+     "name": "Milo Testa",
+     "gender": "M",
+     "alive": false,
+     "birthYear": "1941",
+     "deathYear": "2017",
+     "birthCity": "Musterdorf",
+     "birthCountry": "DE",
+     "deathCity": "Borgo Finto",
+     "deathCountry": "IT",
+     "citizenships": [
+      "DE",
+      "FR"
+     ],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "f_k1_sp": {
+     "id": "f_k1_sp",
+     "firstName": "Nora",
+     "name": "Nora Mockwell",
+     "gender": "F",
+     "alive": true,
+     "birthYear": "1998",
+     "deathYear": "",
+     "birthCity": "",
+     "birthCountry": "IT",
+     "deathCity": "",
+     "deathCountry": "",
+     "citizenships": [
+      "IT"
+     ],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "f_k1_c0": {
+     "id": "f_k1_c0",
+     "firstName": "Nils",
+     "name": "Nils Mockwell",
+     "gender": "M",
+     "alive": true,
+     "birthYear": "1998",
+     "deathYear": "",
+     "birthCity": "",
+     "birthCountry": "IT",
+     "deathCity": "",
+     "deathCountry": "",
+     "citizenships": [
+      "IT"
+     ],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "f_k1_c1": {
+     "id": "f_k1_c1",
+     "firstName": "Orla",
+     "name": "Orla Fixturini",
+     "gender": "F",
+     "alive": true,
+     "birthYear": "1999",
+     "deathYear": "",
+     "birthCity": "Musterdorf",
+     "birthCountry": "DE",
+     "deathCity": "",
+     "deathCountry": "",
+     "citizenships": [
+      "DE"
+     ],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "f_k2_sp": {
+     "id": "f_k2_sp",
+     "firstName": "Otto",
+     "name": "Otto Fixturini",
+     "gender": "M",
+     "alive": true,
+     "birthYear": "1999",
+     "deathYear": "",
+     "birthCity": "Musterdorf",
+     "birthCountry": "DE",
+     "deathCity": "",
+     "deathCountry": "",
+     "citizenships": [
+      "DE"
+     ],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "f_k3_sp": {
+     "id": "f_k3_sp",
+     "firstName": "Pia",
+     "name": "Pia Sampleton",
+     "gender": "F",
+     "alive": true,
+     "birthYear": "1967",
+     "deathYear": "",
+     "birthCity": "Vila Exemplo",
+     "birthCountry": "BR",
+     "deathCity": "",
+     "deathCountry": "",
+     "citizenships": [
+      "BR"
+     ],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "f_k3_c0": {
+     "id": "f_k3_c0",
+     "firstName": "Piet",
+     "name": "Piet Sampleton",
+     "gender": "M",
+     "alive": true,
+     "birthYear": "1995",
+     "deathYear": "",
+     "birthCity": "Essaiville",
+     "birthCountry": "FR",
+     "deathCity": "",
+     "deathCountry": "",
+     "citizenships": [
+      "FR"
+     ],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "solo_f": {
+     "id": "solo_f",
+     "firstName": "Runa",
+     "name": "Runa Demarco-Exemplo",
+     "gender": "F",
+     "alive": true,
+     "birthYear": "1996",
+     "deathYear": "",
+     "birthCity": "",
+     "birthCountry": "BR",
+     "deathCity": "",
+     "deathCountry": "",
+     "citizenships": [
+      "BR",
+      "ES"
+     ],
+     "isPlaceholder": false,
+     "notes": "Sample note: emigrated twice."
+    },
+    "solo_m": {
+     "id": "solo_m",
+     "firstName": "Quim",
+     "name": "Quim Demarco-Exemplo",
+     "gender": "M",
+     "alive": true,
+     "birthYear": "1968",
+     "deathYear": "",
+     "birthCity": "",
+     "birthCountry": "ES",
+     "deathCity": "",
+     "deathCountry": "",
+     "citizenships": [
+      "ES",
+      "PT"
+     ],
+     "isPlaceholder": false,
+     "notes": "Sample note: emigrated twice."
+    },
+    "sib1_sp": {
+     "id": "sib1_sp",
+     "firstName": "Selma",
+     "name": "Selma Placeholm",
+     "gender": "F",
+     "alive": true,
+     "birthYear": "1997",
+     "deathYear": "",
+     "birthCity": "Villa Muestra",
+     "birthCountry": "ES",
+     "deathCity": "",
+     "deathCountry": "",
+     "citizenships": [
+      "ES"
+     ],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "sib2_sp": {
+     "id": "sib2_sp",
+     "firstName": "<Private>",
+     "name": "<Private> Placeholm",
+     "gender": "M",
+     "alive": true,
+     "birthYear": "1997",
+     "deathYear": "",
+     "birthCity": "Villa Muestra",
+     "birthCountry": "ES",
+     "deathCity": "",
+     "deathCountry": "",
+     "citizenships": [
+      "ES"
+     ],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "g3": {
+     "id": "g3",
+     "firstName": "Sandro",
+     "name": "Sandro Ficticio",
+     "gender": "M",
+     "alive": false,
+     "birthYear": "1942",
+     "deathYear": "2015",
+     "birthCity": "Musterdorf",
+     "birthCountry": "DE",
+     "deathCity": "",
+     "deathCountry": "IT",
+     "citizenships": [
+      "DE"
+     ],
+     "isPlaceholder": false,
+     "notes": ""
+    },
+    "f_g3_sp": {
+     "id": "f_g3_sp",
+     "firstName": "Tilda",
+     "name": "Tilda Ficticio",
+     "gender": "F",
+     "alive": false,
+     "birthYear": "1942",
+     "deathYear": "2015",
+     "birthCity": "Musterdorf",
+     "birthCountry": "DE",
+     "deathCity": "",
+     "deathCountry": "IT",
+     "citizenships": [
+      "DE"
+     ],
+     "isPlaceholder": false,
+     "notes": ""
+    }
+   },
+   "families": {
+    "f_a1": {
+     "id": "f_a1",
+     "father": "a2",
+     "mother": "a3",
+     "children": [
+      "p_focus",
+      "p_sib1",
+      "p_sib2"
+     ]
+    },
+    "f_a2": {
+     "id": "f_a2",
+     "father": "a4",
+     "mother": "a5",
+     "children": [
+      "a2",
+      "u1",
+      "u2"
+     ]
+    },
+    "f_a3": {
+     "id": "f_a3",
+     "father": "a6",
+     "mother": "a7",
+     "children": [
+      "a3",
+      "u3"
+     ]
+    },
+    "f_a4": {
+     "id": "f_a4",
+     "father": "a8",
+     "mother": "a9",
+     "children": [
+      "a4",
+      "g1"
+     ]
+    },
+    "f_a5": {
+     "id": "f_a5",
+     "father": "a10",
+     "mother": "a11",
+     "children": [
+      "a5",
+      "g3"
+     ]
+    },
+    "f_a6": {
+     "id": "f_a6",
+     "father": "a12",
+     "mother": "a13",
+     "children": [
+      "a6",
+      "g2"
+     ]
+    },
+    "f_a7": {
+     "id": "f_a7",
+     "father": "a14",
+     "mother": "a15",
+     "children": [
+      "a7"
+     ]
+    },
+    "f_a8": {
+     "id": "f_a8",
+     "father": "a16",
+     "mother": "a17",
+     "children": [
+      "a8"
+     ]
+    },
+    "f_a9": {
+     "id": "f_a9",
+     "father": "a18",
+     "mother": "a19",
+     "children": [
+      "a9"
+     ]
+    },
+    "f_a10": {
+     "id": "f_a10",
+     "father": "a20",
+     "mother": "a21",
+     "children": [
+      "a10"
+     ]
+    },
+    "f_a11": {
+     "id": "f_a11",
+     "father": "a22",
+     "mother": "a23",
+     "children": [
+      "a11"
+     ]
+    },
+    "f_a12": {
+     "id": "f_a12",
+     "father": "a24",
+     "mother": "a25",
+     "children": [
+      "a12"
+     ]
+    },
+    "f_a13": {
+     "id": "f_a13",
+     "father": "a26",
+     "mother": "a27",
+     "children": [
+      "a13"
+     ]
+    },
+    "f_a14": {
+     "id": "f_a14",
+     "father": "a28",
+     "mother": "a29",
+     "children": [
+      "a14"
+     ]
+    },
+    "f_a15": {
+     "id": "f_a15",
+     "father": "a30",
+     "mother": "a31",
+     "children": [
+      "a15"
+     ]
+    },
+    "f_a16": {
+     "id": "f_a16",
+     "father": "a32",
+     "mother": "a33",
+     "children": [
+      "a16"
+     ]
+    },
+    "f_a17": {
+     "id": "f_a17",
+     "father": "a34",
+     "mother": "a35",
+     "children": [
+      "a17"
+     ]
+    },
+    "f_a18": {
+     "id": "f_a18",
+     "father": "a36",
+     "mother": "a37",
+     "children": [
+      "a18"
+     ]
+    },
+    "f_a19": {
+     "id": "f_a19",
+     "father": "a38",
+     "mother": "a39",
+     "children": [
+      "a19"
+     ]
+    },
+    "f_a20": {
+     "id": "f_a20",
+     "father": "a40",
+     "mother": "a41",
+     "children": [
+      "a20"
+     ]
+    },
+    "f_a21": {
+     "id": "f_a21",
+     "father": "a42",
+     "mother": "a43",
+     "children": [
+      "a21"
+     ]
+    },
+    "f_a22": {
+     "id": "f_a22",
+     "father": "a44",
+     "mother": "a45",
+     "children": [
+      "a22"
+     ]
+    },
+    "f_a23": {
+     "id": "f_a23",
+     "father": "a46",
+     "mother": "a47",
+     "children": [
+      "a23"
+     ]
+    },
+    "f_u1": {
+     "id": "f_u1",
+     "father": "u1",
+     "mother": "f_u1_sp",
+     "children": [
+      "f_u1_c0",
+      "f_u1_c1",
+      "f_u1_c2"
+     ]
+    },
+    "f_u2": {
+     "id": "f_u2",
+     "father": "f_u2_sp",
+     "mother": "u2",
+     "children": [
+      "f_u2_c0",
+      "f_u2_c1"
+     ]
+    },
+    "f_u3": {
+     "id": "f_u3",
+     "father": "f_u3_sp",
+     "mother": "u3",
+     "children": []
+    },
+    "f_g1": {
+     "id": "f_g1",
+     "father": "g1",
+     "mother": "f_g1_sp",
+     "children": [
+      "f_g1_c0",
+      "f_g1_c1"
+     ]
+    },
+    "f_g2": {
+     "id": "f_g2",
+     "father": "f_g2_sp",
+     "mother": "g2",
+     "children": []
+    },
+    "f_k1": {
+     "id": "f_k1",
+     "father": "f_u1_c0",
+     "mother": "f_k1_sp",
+     "children": [
+      "f_k1_c0",
+      "f_k1_c1"
+     ]
+    },
+    "f_k2": {
+     "id": "f_k2",
+     "father": "f_k2_sp",
+     "mother": "f_u1_c1",
+     "children": []
+    },
+    "f_k3": {
+     "id": "f_k3",
+     "father": "f_g1_c0",
+     "mother": "f_k3_sp",
+     "children": [
+      "f_k3_c0"
+     ]
+    },
+    "f_solo_f": {
+     "id": "f_solo_f",
+     "father": "f_u1_c2",
+     "mother": null,
+     "children": [
+      "solo_f"
+     ]
+    },
+    "f_solo_m": {
+     "id": "f_solo_m",
+     "father": null,
+     "mother": "f_g1_c1",
+     "children": [
+      "solo_m"
+     ]
+    },
+    "f_sib1": {
+     "id": "f_sib1",
+     "father": "p_sib1",
+     "mother": "sib1_sp",
+     "children": []
+    },
+    "f_sib2": {
+     "id": "f_sib2",
+     "father": "sib2_sp",
+     "mother": "p_sib2",
+     "children": []
+    },
+    "f_g3": {
+     "id": "f_g3",
+     "father": "g3",
+     "mother": "f_g3_sp",
+     "children": []
+    }
+   }
+  }
+ }
+}
