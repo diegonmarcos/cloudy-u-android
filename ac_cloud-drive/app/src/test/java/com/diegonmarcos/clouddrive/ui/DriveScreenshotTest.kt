@@ -18,6 +18,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
 import com.diegonmarcos.clouddrive.Declarations
 import com.diegonmarcos.clouddrive.DriveActions
 import com.diegonmarcos.clouddrive.DrivePrefs
@@ -123,18 +124,17 @@ class DriveScreenshotTest {
         assertTrue("the strip sits under the bar: $strip vs $bar", strip.top >= bar.bottom)
         val order = Declarations.configs.pages.map { it.id }
         assertEquals(listOf("drive", "git", "fsync", "mounts", "webserver", "general", "perms", "about"), order)
-        // #2271 / #2406 Drive's own pages on their row, then the fleet's named rows (General, Perms, About) under them, each read left to right in the
-        // declared order. A label is not always in the Compose tree: the rows are held when they are all there (the declaration is asserted above).
-        val at = Declarations.configs.pages.mapNotNull { p ->
+        // #2461 Drive's own pages under App configs, read left to right; the fleet's are one tap away under Default configs.
+        val own = order.takeWhile { it != "general" }
+        val at = Declarations.configs.pages.filter { it.id in own }.mapNotNull { p ->
             compose.onAllNodesWithText(p.label, useUnmergedTree = true).fetchSemanticsNodes().map { it.boundsInRoot }
                 .firstOrNull { it.top >= strip.top - 1 && it.bottom <= strip.bottom + 1 }?.let { p.id to it }
         }
-        if (at.size == order.size) {
-            val rows = at.groupBy { it.second.top.toInt() }.toSortedMap().values.toList()
-            assertEquals("the app's row, then the default rows", listOf(listOf("drive", "git", "fsync", "mounts", "webserver"), listOf("general"), listOf("perms"), listOf("about")),
-                rows.map { row -> row.map { it.first } })
-            for (row in rows) assertTrue("a row reads left to right: $row", row.map { it.second.left }.zipWithNext().all { (a, b) -> a < b })
-        }
+        assertEquals(listOf("drive", "git", "fsync", "mounts", "webserver"), own)
+        if (at.size == own.size) assertTrue("the row reads left to right: $at", at.map { it.second.left }.zipWithNext().all { (a, b) -> a < b })
+        compose.onNodeWithTag("cfgparent_default").performClick()
+        compose.waitForIdle()
+        for (id in order - own.toSet()) compose.onNodeWithTag(com.diegonmarcos.superapp.navbartop2.SecondRowTags.tab(id)).assertExists()
         assertTrue("the capture is the A37 window: ${bmp.width}x${bmp.height}", bmp.width == 1080 && bmp.height in 1800..2400)
     }
 

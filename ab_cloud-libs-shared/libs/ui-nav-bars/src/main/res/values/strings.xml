@@ -83,4 +83,7 @@
     <string name="navbar_bottom_show_pages">Show all pages</string>
     <string name="navbar_bottom_show_one_page">Show one page</string>
     <string name="navbar_bottom_page_n">Page %1$d</string>
+    <string name="fleetcfg_cache_store_refresh">Refresh</string>
+    <string name="fleetcfg_cache_store_refreshing">Refreshing %1$s…</string>
+    <string name="fleetcfg_cache_store_refresh_none">No refresh: the app registers none for this store</string>
 </resources>

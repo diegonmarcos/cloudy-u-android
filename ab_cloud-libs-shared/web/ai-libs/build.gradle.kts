@@ -23,11 +23,16 @@ kotlin {
 
     sourceSets {
         wasmJsMain {
-            listOf("platform", "ui-kit", "decisions", "text-tools", "model-catalogue", "ai", "terminal-core").forEach { lib ->
+            listOf("decisions", "text-tools", "model-catalogue", "ai", "terminal-core").forEach { lib ->
                 kotlin.srcDir("../../libs/$lib/src/commonMain/kotlin")
                 if (file("../../libs/$lib/src/wasmJsMain/kotlin").isDirectory) kotlin.srcDir("../../libs/$lib/src/wasmJsMain/kotlin")
             }
             kotlin.srcDir("../android-shim/src/wasmJsMain/kotlin")
+        }
+        // #2463 libs:platform and libs:ui-kit are multiplatform modules (expect/actual): depended on, never compiled in as sources
+        wasmJsMain.dependencies {
+            api(project(":libs:platform"))
+            api(project(":libs:ui-kit"))
         }
         commonMain.dependencies {
             api(libs.compose.runtime)

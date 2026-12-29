@@ -97,4 +97,4 @@ jobs:
           YARN_IGNORE_PATH: "1"
         run: |
           set -euo pipefail
-          (cd ab_cloud-libs-shared/web/foundation && ../gradlew :android-shim:wasmJsBrowserTest :platform:wasmJsBrowserTest --no-daemon --console=plain)
+          (cd ab_cloud-libs-shared/web/foundation && ../gradlew :android-shim:wasmJsBrowserTest :libs:platform:wasmJsBrowserTest --no-daemon --console=plain)

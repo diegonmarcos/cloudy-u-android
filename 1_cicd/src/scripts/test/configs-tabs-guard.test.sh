@@ -8,6 +8,7 @@ GUARD="$ROOT/1_cicd/src/scripts/cloud-android-configs-tabs-guard.py"
 DATA=1_cicd/src/data/configs-pages.json
 LIB=ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPages.kt
 EXT=ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsExtensions.kt
+STRIP=ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop2/NavBarTopSecondRow.kt
 for f in "$GUARD" "$ROOT/$DATA" "$ROOT/$LIB" "$ROOT/$EXT"; do
     [ -f "$f" ] || { echo "ERROR missing source: $f — this test is unrun, not passing"; exit 1; }
 done
@@ -22,7 +23,7 @@ out="$(cd "$ROOT" && python3 "$GUARD" .)"; rc=$?
 if [ "$rc" -eq 0 ]; then ok "the real tree passes ($(tail -1 <<<"$out"))"; else fail "the real tree is red"; printf '%s\n' "$out"; fi
 
 mkdir -p "$BASE"
-( cd "$ROOT" && for f in $(for d in a[acd]_*/; do [ -L "${d%/}" ] || [ ! -f "${d}build.json" ] || echo "${d}build.json"; done) $(find a[acd]_* \( -name "build.gradle" -o -name "build.gradle.kts" -o -name "build-extras.gradle" -o -name "settings.gradle" -o -name "settings.gradle.kts" -o -name "*.patch" \) -not -path "*/node_modules/*" -not -path "*/build/*" -not -path "*/src/*") "$DATA" "$LIB" "$EXT" ac_cloud-media-center/web/assets/configs.js ac_cloud-code/src/cloud/profile.js $(grep -rlE 'FleetConfigsPageBody\(|FleetGeneralPage\(|FleetConfigsScreen\(|withTail\(|ConfigsTail|FleetConfigsActivity|FleetConfigsEntries|FleetConfigsMenu\(|FleetConfigsButtons\(' --include=*.kt --include=*.java a[acd]_* ab_cloud-libs-shared/libs/writer-ui 2>/dev/null | grep -vE '/(test|androidTest)/'); do mkdir -p "$BASE/$(dirname "$f")"; cp "$f" "$BASE/$f"; done )
+( cd "$ROOT" && for f in $(for d in a[acd]_*/; do [ -L "${d%/}" ] || [ ! -f "${d}build.json" ] || echo "${d}build.json"; done) $(find a[acd]_* \( -name "build.gradle" -o -name "build.gradle.kts" -o -name "build-extras.gradle" -o -name "settings.gradle" -o -name "settings.gradle.kts" -o -name "*.patch" \) -not -path "*/node_modules/*" -not -path "*/build/*" -not -path "*/src/*") "$DATA" "$LIB" "$EXT" "$STRIP" ac_cloud-media-center/web/assets/configs.js ac_cloud-code/src/cloud/profile.js $(grep -rlE 'FleetConfigsPageBody\(|FleetGeneralPage\(|FleetConfigsScreen\(|withTail\(|ConfigsTail|FleetConfigsActivity|FleetConfigsEntries|FleetConfigsMenu\(|FleetConfigsButtons\(' --include=*.kt --include=*.java a[acd]_* ab_cloud-libs-shared/libs/writer-ui 2>/dev/null | grep -vE '/(test|androidTest)/'); do mkdir -p "$BASE/$(dirname "$f")"; cp "$f" "$BASE/$f"; done )
 python3 "$GUARD" "$BASE" >/dev/null || fail "the fixture is red before any mutation"
 
 # mutant NAME RULE PYTHON — PYTHON edits the fixture (cwd = fixture) and must change a file; the guard must go red naming RULE.
@@ -69,6 +70,12 @@ mutant "the shared screen puts About before Perms" T0 "
 p = '$LIB'; s = open(p).read()
 a = '    Perms(\"perms\", \"Perms\", \"security\"),\n'; b = '    About(\"about\", \"About\", \"info\"),\n'
 assert a in s and b in s; open(p, 'w').write(s.replace(a + b, b + a))"
+mutant "the Default set loses Health" T10 "
+p = '$EXT'; s = open(p).read(); n = '\"update\", \"health\", \"storage\"'
+assert n in s; open(p, 'w').write(s.replace(n, '\"update\", \"storage\"', 1))"
+mutant "the strip drops the App | Default switcher" T10 "
+p = '$STRIP'; s = open(p).read(); n = 'cfgparent_default'
+assert n in s; open(p, 'w').write(s.replace(n, 'cfgparent_gone'))"
 mutant "the shared screen drops its tab strip" T0 "
 p = '$LIB'; s = open(p).read(); n = 'FleetConfigsTabs(shown, dark)'
 assert n in s; open(p, 'w').write(s.replace(n, 'Unit // tabs gone'))"

@@ -3,7 +3,7 @@
 The fleet's one catalogue of platform seams. An app's screens live in `app/src/commonMain/kotlin` and are compiled twice: into the APK and into the
 app's wasm. Device APIs are reached only through this lib.
 
-| Seam | Android (`src/main`) | Browser (`src/wasmJsMain`) |
+| Seam | Android (`src/androidMain`) | Browser (`src/wasmJsMain`) |
 |---|---|---|
 | `FleetHttpEngine`, `FleetRoute` | HttpURLConnection (Cloud C3's client) | `fetch` with the session |
 | `KvStore`, `SecureStore` | SharedPreferences | localStorage, sessionStorage for secrets |
@@ -22,7 +22,7 @@ app's wasm. Device APIs are reached only through this lib.
 
 `PlatformActions` is the clipboard, share and open-URL seam. `SecureStore` on the web is WebCrypto over IndexedDB (`WebSecrets`). `FleetRoute` sends the
 bearer to the public leg only, and `FleetRequest` never prints it. Tests: `src/commonTest` runs on the JVM and on wasm; browser-only ones are in
-`ab_cloud-libs-shared/web/platform/src/wasmJsTest`.
+`src/wasmJsTest`.
 
-A twin (`platform*` function) is defined once per target with the same signature; the parity guard's G7 check holds them equal.
+A twin (`platform*` function) is an `expect` in commonMain with one `actual` per target; the parity guard's G7 check holds them equal.
 `FixtureAppPlatform` is the parity platform: both sides render every page over the same recorded replies.

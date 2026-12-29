@@ -17,11 +17,11 @@ import org.w3c.dom.HTMLIFrameElement
  */
 
 /** A browser has one thread and no blocking I/O: every call that would block is a suspend seam, so Default is IO's equal here. */
-internal fun platformIoDispatcher(): CoroutineDispatcher = Dispatchers.Default
+internal actual fun platformIoDispatcher(): CoroutineDispatcher = Dispatchers.Default
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-internal fun platformWebPane(url: String, modifier: Modifier) {
+internal actual fun platformWebPane(url: String, modifier: Modifier) {
     WebElementView(
         factory = {
             (document.createElement("iframe") as HTMLIFrameElement).apply {
@@ -38,7 +38,7 @@ internal fun platformWebPane(url: String, modifier: Modifier) {
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-internal fun platformHostedWeb(host: WebHost, modifier: Modifier) {
+internal actual fun platformHostedWeb(host: WebHost, modifier: Modifier) {
     val html = host.html
     val url = host.url
     WebElementView(

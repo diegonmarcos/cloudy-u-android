@@ -53,6 +53,8 @@ FIXED_ENTRY = "urluri_entry_"
 ITEM, LABEL = "bottomnav_item_", "bottomnav_label_"
 ISLAND = "bottomnav_island"
 TAB = "pagetabs_tab_"
+# #2461 a Configs strip shows one of its two parents (App configs | Default configs); the other's tabs appear after a tap on its switch
+PARENTS = ("cfgparent_app", "cfgparent_default")
 STRIP = "pagetabs_strip"
 # Configs > General / Configs > About (libs:ui-nav-bars fleetconfigs, rule 1_cicd/src/data/configs-pages.json)
 DROPDOWN = "navtop1_dropdown"
@@ -650,6 +652,17 @@ class Walk:
                 break
             swipe(self.w // 2, int(self.h * 0.35), int(self.h * 0.8), 250)
             settle(0.6)
+        nodes = dump() or []
+        if find(nodes, TAB + pid) is None:
+            for parent in PARENTS:
+                switch = find(nodes, parent)
+                if switch is None or switch.selected:
+                    continue
+                tap(switch)
+                settle(1.6)
+                nodes = dump() or []
+                if find(nodes, TAB + pid) is not None:
+                    break
         for direction in (1, -1):
             for _ in range(6):
                 nodes = dump() or []

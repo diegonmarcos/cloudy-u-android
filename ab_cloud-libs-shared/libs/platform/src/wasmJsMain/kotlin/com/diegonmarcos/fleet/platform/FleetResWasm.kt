@@ -12,7 +12,7 @@ object WasmFleetResources : FleetResources {
 }
 
 @Composable
-internal fun platformFleetResources(): FleetResources = WasmFleetResources
+internal actual fun platformFleetResources(): FleetResources = WasmFleetResources
 
 @JsModule("@js-joda/timezone")
 private external object JsJodaTimeZones
@@ -20,4 +20,4 @@ private external object JsJodaTimeZones
 private var zones: Any? = null
 
 /** kotlinx-datetime on the web knows only UTC and the system zone until the IANA database is loaded. */
-internal fun platformZoneData() { if (zones == null) zones = JsJodaTimeZones }
+internal actual fun platformZoneData() { if (zones == null) zones = JsJodaTimeZones }

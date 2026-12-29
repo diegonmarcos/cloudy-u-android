@@ -614,7 +614,10 @@ fun PathsScreen(vms: List<FleetModel.Vm>, paths: H.Paths?, phone: H.Source?, dev
                 }
             }
         }
-        if (devices.isNotEmpty()) item { HrNote("No data for ${devices.joinToString(", ")}: devices are not probed.", HeadroomTags.DEVICES) }
+        val probed = paths?.devices.orEmpty()
+        if (probed.isNotEmpty()) item { HrNote("Devices, from ${alias(probed.first().from)}: " + probed.joinToString("  \u00B7  ") { "${it.id} ${H.deviceText(it)}" }, HeadroomTags.DEVICES) }
+        val unprobed = devices.filter { d -> probed.none { it.id == d } }
+        if (unprobed.isNotEmpty()) item { HrNote("No data for ${unprobed.joinToString(", ")}: not probed.", HeadroomTags.DEVICES + "_none") }
         item { HrNote("This phone measures a TCP connect to each VM's mesh address and to the public edge; the VMs ping each other.") }
     }
 }

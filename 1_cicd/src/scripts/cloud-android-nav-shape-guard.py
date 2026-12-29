@@ -56,6 +56,9 @@ DECLARATION  1_cicd/src/data/nav-shape.json (the rules, the forbidden widgets, a
   N15 (#2141) a Cloud Store page draws no tab row of its own: Cloud's sub-pages (Releases | Workflow: Repos, Commits, Actions | Drive: Overview, Processes)
       are declared in ac_cloud-store/build.json and drawn by the shared top navigation; libs:appstore builds no tab (Role.Tab, TabRow, ...) outside StoreTabs
 
+  N16 (#2149) a page family whose sub-pages are declared (nav-shape.json::tab_free_sources: Cloud C3 Stores) draws no tab row of its own in any source
+      set, commonMain included: no tab widget, view switch, local Tab composable or row of view chips. It holds exempt apps too.
+
   N12 (#1199) a page id names ONE page in the whole app: no two pages of ui.sections[].pages[] (at any depth) share an id,
       or the breadcrumb/title path resolves to the first owner (House's Listing showed "Jobs"). Holds for every app, exempt
       or not; nav-shape.json::duplicate_page_ids is the ledger of apps that still have duplicates (each with its reason and
@@ -897,6 +900,23 @@ def check_store_pages(root, spec, bad):
                            f"and let the shared top navigation draw them (StoreTabs, in {sorted(sp['allowed_files'])}, is the lib's own builder)")
 
 
+def check_tab_free(root, spec, bad):
+    """N16 (#2149): the source families nav-shape.json::tab_free_sources names draw no tab row of their own (comments blanked)."""
+    for fam in spec.get("tab_free_sources") or []:
+        if not os.path.isdir(os.path.join(root, fam["app"])):
+            continue   # a synthetic fleet without the app
+        name = re.compile(fam["files"])
+        files = [p for d in fam["dirs"] for p in walk(os.path.join(root, fam["app"], d), (".kt",)) if name.search(os.path.basename(p))]
+        if len(files) < fam["min_files"]:
+            bad.append(f"N16 {fam['app']}: only {len(files)} source(s) match {fam['files']!r}, expected at least {fam['min_files']} — the pages moved; point the entry at them")
+        for p in files:
+            code = blank_comments(read(p))
+            for f in fam["forbidden"]:
+                m = re.search(f["re"], code)
+                if m:
+                    bad.append(f"N16 {os.path.relpath(p, root)}:{line_of(code, m.start())}: draws its own tab row ({f['id']}) — declare the pages in build.json ui.sections and let the shared navigation draw them")
+
+
 def main(argv):
     root = os.path.abspath(argv[0] if argv else ".")
     spec = json.load(open(os.path.join(root, DATA)))
@@ -983,6 +1003,8 @@ def main(argv):
             bad.append(f"N6 {app}: exempt in {DATA} but there is no such app (a[acd]_*/build.json)")
         if not isinstance(why, str) or len(why.strip()) < spec["min_reason_chars"]:
             bad.append(f"N6 {app}: exemption needs a reason of at least {spec['min_reason_chars']} characters")
+
+    check_tab_free(root, spec, bad)
 
     # N12
     known = {k: v for k, v in (spec.get("duplicate_page_ids") or {}).items() if not k.startswith("_")}
