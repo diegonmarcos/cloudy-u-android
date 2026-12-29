@@ -105,6 +105,14 @@ jobs:
             diff <(echo "$want") <(echo "$have") || true
             exit 1
           fi
+      # #2449 the walk falls back to the rolling release by asset name: "Cloud-Gallery" matched no asset of the lowercase release
+      - name: Every walked app names an APK its build.json publishes
+        run: |
+          set -eu
+          jq -r '.apps[] | "\(.app) \(.asset)"' 1_cicd/src/data/nav-walk-apps.json | sort -u | while read -r app asset; do
+            jq -e --arg a "$asset.apk" '.release | [.gh_release.asset_name, .variants[]?.gh_asset] | index($a)' "$app/build.json" >/dev/null \
+              || { echo "::error::$app: the walk asks the release for $asset.apk, which $app/build.json does not publish"; exit 1; }
+          done
       - name: Matrix
         id: m
         env:
