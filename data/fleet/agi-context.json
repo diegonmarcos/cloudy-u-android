@@ -59,12 +59,12 @@
    "counts": {
     "agents": 0,
     "skills": 1,
-    "rules": 77,
+    "rules": 78,
     "hooks": 15,
     "mcps": 1
    },
    "source": "0_claude-sot/cloud-marketplace/c3-infra",
-   "last_deploy": "2026-12-26T11:24:35Z"
+   "last_deploy": "2026-12-29T17:59:32Z"
   },
   {
    "name": "c3-infra",
@@ -79,7 +79,7 @@
     "mcps": 0
    },
    "source": "0_claude-sot/cloud-marketplace/c3-infra",
-   "last_deploy": "2026-12-26T11:24:35Z"
+   "last_deploy": "2026-12-29T17:59:32Z"
   },
   {
    "name": "c3-infra",
@@ -94,7 +94,7 @@
     "mcps": 0
    },
    "source": "0_claude-sot/cloud-marketplace/c3-infra",
-   "last_deploy": "2026-12-26T11:24:35Z"
+   "last_deploy": "2026-12-29T17:59:32Z"
   },
   {
    "name": "c3-infra",
@@ -109,7 +109,7 @@
     "mcps": 0
    },
    "source": "0_claude-sot/cloud-marketplace/c3-infra",
-   "last_deploy": "2026-12-26T11:24:35Z"
+   "last_deploy": "2026-12-29T17:59:32Z"
   },
   {
    "name": "ponytail",
@@ -1947,7 +1947,7 @@
    "guard": "hooks no-branch-create and main-only-push",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-29T17:48:00Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -1964,7 +1964,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-29T17:48:00Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -1981,7 +1981,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-29T17:48:00Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -1998,7 +1998,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-29T17:48:00Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2010,12 +2010,12 @@
    "plugin": "c3-infra",
    "hard": false,
    "id": "rules-owner-5",
-   "name": "Number every question so the owner can answer by number.",
+   "name": "The owner is never asked a question (rule 18); items only the owner can do go in the ticket's metadata.owner_manual_steps, numbered.",
    "why": "fast replies from a phone.",
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-29T17:48:00Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2032,7 +2032,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-29T17:48:00Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2049,7 +2049,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-29T17:48:00Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2066,7 +2066,7 @@
    "guard": "CI test suites",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-29T17:48:00Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2083,7 +2083,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-29T17:48:00Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2100,7 +2100,7 @@
    "guard": "backlog phone-check line (rules/backlog.md)",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-29T17:48:00Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2117,7 +2117,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-29T17:48:00Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2134,7 +2134,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-29T17:48:00Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2151,7 +2151,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-29T17:48:00Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2168,7 +2168,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-29T17:48:00Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2185,7 +2185,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-29T17:48:00Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2202,7 +2202,7 @@
    "guard": "test-claude-sot.sh tier checks",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-29T17:48:00Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2219,7 +2219,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-29T17:48:00Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2236,7 +2236,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-29T17:48:00Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2253,7 +2253,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-29T17:48:00Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2270,7 +2270,7 @@
    "guard": "hook owner-auto-answer",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-29T17:48:00Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2287,7 +2287,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-29T17:48:00Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2304,7 +2304,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-29T17:48:00Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2321,7 +2321,7 @@
    "guard": "hook owner-auto-answer",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-29T17:48:00Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2338,7 +2338,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-29T17:48:00Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2355,7 +2355,7 @@
    "guard": "gen-permissions.mjs --check (test-claude-sot.sh)",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-29T17:48:00Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2372,7 +2372,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-29T17:48:00Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2389,7 +2389,7 @@
    "guard": "none",
    "description": "Agents and budget",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-29T17:48:00Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2406,7 +2406,7 @@
    "guard": "scripts/guard.sh checks the agent frontmatter",
    "description": "Agents and budget",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-29T17:48:00Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2423,7 +2423,7 @@
    "guard": "hook no-git-add-all",
    "description": "Agents and budget",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-29T17:48:00Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2440,7 +2440,7 @@
    "guard": "hooks apply to agents too",
    "description": "Agents and budget",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-29T17:48:00Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2457,7 +2457,7 @@
    "guard": "none",
    "description": "Agents and budget",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-29T17:48:00Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2474,7 +2474,7 @@
    "guard": "guard.sh fails on any other mcp__ tool in an agent definition",
    "description": "Agents and budget",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-29T17:48:00Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2491,7 +2491,7 @@
    "guard": "guard.sh, test-claude-sot.sh (router-only .mcp.json, deny list)",
    "description": "Agents and budget",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-29T17:48:00Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2508,7 +2508,7 @@
    "guard": "cloudy-u-containers test-mcp-catalogue.mjs (both example searches must top-rank), facade.test.ts",
    "description": "Agents and budget",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-29T17:48:00Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2525,7 +2525,7 @@
    "guard": "none",
    "description": "Agents and budget",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-29T17:48:00Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2537,12 +2537,12 @@
    "plugin": "c3-infra",
    "hard": false,
    "id": "rules-agents-10",
-   "name": "Follow every build to green with no wait cap: a queued or cancelled run is not an end state; the agent keeps following the next run and fixes any red on the way. Decisions go to Fable, never to the owner, unless they need something only the owner holds (a secret value, a private key, a GitHub setting the platform blocks).",
+   "name": "Follow every build to green with no wait cap: a queued or cancelled run is not an end state; the agent keeps following the next run and fixes any red on the way. Decisions go to Fable, never to the owner; what needs something only the owner holds (a secret value, a private key, a GitHub setting the platform blocks) is recorded as metadata.owner_manual_steps in the ticket.",
    "why": "hand-backs on pending runs stalled tickets.",
    "guard": "none",
    "description": "Agents and budget",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-29T17:48:00Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2559,7 +2559,7 @@
    "guard": "none",
    "description": "Agents and budget",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-29T17:48:00Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2576,7 +2576,7 @@
    "guard": "none",
    "description": "Agents and budget",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-29T17:48:00Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2593,7 +2593,7 @@
    "guard": "none",
    "description": "Agents and budget",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-29T17:48:00Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2610,7 +2610,7 @@
    "guard": "none",
    "description": "Agents and budget",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-29T17:48:00Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2627,7 +2627,7 @@
    "guard": "none",
    "description": "Agents and budget",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-29T17:48:00Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2644,7 +2644,7 @@
    "guard": "hook no-git-add-all (explicit paths)",
    "description": "Agents and budget",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-29T17:48:00Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -3205,7 +3205,7 @@
    "guard": "hooks no-branch-create, main-only-push. Every agent works in its own detached worktree and pushes HEAD:main; staging is by explicit path only (rules/agents.md; hook no-git-add-all)",
    "description": "Hard rule 1",
    "version": "2.0.0",
-   "last_deploy": "2026-12-26T05:51:58Z",
+   "last_deploy": "2026-12-29T17:48:00Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3223,7 +3223,7 @@
    "guard": "hook no-secrets-commit",
    "description": "Hard rule 2",
    "version": "2.0.0",
-   "last_deploy": "2026-12-26T05:51:58Z",
+   "last_deploy": "2026-12-29T17:48:00Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3241,7 +3241,7 @@
    "guard": "none",
    "description": "Hard rule 3",
    "version": "2.0.0",
-   "last_deploy": "2026-12-26T05:51:58Z",
+   "last_deploy": "2026-12-29T17:48:00Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3259,7 +3259,7 @@
    "guard": "hook owner-auto-answer",
    "description": "Hard rule 4",
    "version": "2.0.0",
-   "last_deploy": "2026-12-26T05:51:58Z",
+   "last_deploy": "2026-12-29T17:48:00Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3277,7 +3277,7 @@
    "guard": "none",
    "description": "Hard rule 5",
    "version": "2.0.0",
-   "last_deploy": "2026-12-26T05:51:58Z",
+   "last_deploy": "2026-12-29T17:48:00Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3295,7 +3295,7 @@
    "guard": "none",
    "description": "Hard rule 6",
    "version": "2.0.0",
-   "last_deploy": "2026-12-26T05:51:58Z",
+   "last_deploy": "2026-12-29T17:48:00Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3313,7 +3313,7 @@
    "guard": "test-backlog-metadata.sh, hooks ticket-guard, backlog-session-start, backlog-stop-push",
    "description": "Hard rule 7",
    "version": "2.0.0",
-   "last_deploy": "2026-12-26T05:51:58Z",
+   "last_deploy": "2026-12-29T17:48:00Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3331,7 +3331,7 @@
    "guard": "hook no-local-gradle",
    "description": "Hard rule 8",
    "version": "2.0.0",
-   "last_deploy": "2026-12-26T05:51:58Z",
+   "last_deploy": "2026-12-29T17:48:00Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3349,7 +3349,7 @@
    "guard": "hook ticket-guard, test-backlog-metadata.sh",
    "description": "Hard rule 9",
    "version": "2.0.0",
-   "last_deploy": "2026-12-26T05:51:58Z",
+   "last_deploy": "2026-12-29T17:48:00Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3367,7 +3367,7 @@
    "guard": "none",
    "description": "Hard rule 10",
    "version": "2.0.0",
-   "last_deploy": "2026-12-26T05:51:58Z",
+   "last_deploy": "2026-12-29T17:48:00Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3385,7 +3385,7 @@
    "guard": "hooks no-pkill-pgrep-f, no-glob-rm-tmp",
    "description": "Hard rule 11",
    "version": "2.0.0",
-   "last_deploy": "2026-12-26T05:51:58Z",
+   "last_deploy": "2026-12-29T17:48:00Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3403,7 +3403,7 @@
    "guard": "per-repo byte-equal guards",
    "description": "Hard rule 12",
    "version": "2.0.0",
-   "last_deploy": "2026-12-26T05:51:58Z",
+   "last_deploy": "2026-12-29T17:48:00Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3421,7 +3421,7 @@
    "guard": "guard.sh lean-agent check",
    "description": "Hard rule 13",
    "version": "2.0.0",
-   "last_deploy": "2026-12-26T05:51:58Z",
+   "last_deploy": "2026-12-29T17:48:00Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3439,7 +3439,7 @@
    "guard": "fleet-addressing guard in cloudy-u-containers CI",
    "description": "Hard rule 13",
    "version": "2.0.0",
-   "last_deploy": "2026-12-26T05:51:58Z",
+   "last_deploy": "2026-12-29T17:48:00Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3457,7 +3457,7 @@
    "guard": "settings.json deniedMcpServers",
    "description": "Hard rule 14",
    "version": "2.0.0",
-   "last_deploy": "2026-12-26T05:51:58Z",
+   "last_deploy": "2026-12-29T17:48:00Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3475,7 +3475,7 @@
    "guard": "none",
    "description": "Hard rule 15",
    "version": "2.0.0",
-   "last_deploy": "2026-12-26T05:51:58Z",
+   "last_deploy": "2026-12-29T17:48:00Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3493,7 +3493,7 @@
    "guard": "none",
    "description": "Hard rule 16",
    "version": "2.0.0",
-   "last_deploy": "2026-12-26T05:51:58Z",
+   "last_deploy": "2026-12-29T17:48:00Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3511,7 +3511,25 @@
    "guard": "the #2456 hand-made-web guard and wasm-purity-guard",
    "description": "Hard rule 17",
    "version": "2.0.0",
-   "last_deploy": "2026-12-26T05:51:58Z",
+   "last_deploy": "2026-12-29T17:48:00Z",
+   "loaded_by": [
+    "orchestration",
+    "agent"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "shared",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/skills/c3-infra/SKILL.md",
+   "plugin": "c3-infra",
+   "hard": true,
+   "id": "hard-18",
+   "name": "Fable decides; the owner is informed. Any question for the owner — a design choice, an option between approaches, a mock review, a 'should I' — goes to Fable (Agent, model fable, read-only, a decision under 150 words). The session follows Fable's decision, does the work, and tells the owner the decision taken and why, in one or two lines. The owner is never asked a question. Items only the owner can do (refused permissions, device checks and screenshots, spending) are also decided by Fable and recorded as metadata.owner_manual_steps in the ticket, never asked.",
+   "why": "owner order 2026-12-29.",
+   "guard": "none",
+   "description": "Hard rule 18",
+   "version": "2.0.0",
+   "last_deploy": "2026-12-29T17:48:00Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3532,7 +3550,7 @@
     "Delivery"
    ],
    "version": "2.0.0",
-   "last_deploy": "2026-12-26T05:51:58Z",
+   "last_deploy": "2026-12-29T17:48:00Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3553,7 +3571,7 @@
     "Verification checklist (before accepting a report)"
    ],
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-29T17:59:32Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -4474,6 +4492,6 @@
   "in_sync": 49,
   "total": 63,
   "drifted": [],
-  "checked_at": "2026-12-26T13:40:48Z"
+  "checked_at": "2026-12-29T19:06:02Z"
  }
 }
