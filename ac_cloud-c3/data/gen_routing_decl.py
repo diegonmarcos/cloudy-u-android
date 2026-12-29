@@ -429,7 +429,8 @@ def caddy_section(cont, infra):
 
     def add(kind, key, host, up, auth, wg, comment, extra=None):
         blk = blocks.get(host)
-        r = {"id": "%s:%s" % (kind, key), "kind": kind, "host": host, "key": key, "upstream": up, "auth": auth, "wg_only": bool(wg),
+        # "target", not "key": gitleaks generic-api-key reads a long hyphenated host after a "key" field as a credential
+        r = {"id": "%s:%s" % (kind, key), "kind": kind, "host": host, "target": key, "upstream": up, "auth": auth, "wg_only": bool(wg),
              "public_open": host in po, "comment": (comment or "")[:300], "strip_authorization": bool((extra or {}).get("strip_authorization"))}
         if blk:
             r["caddyfile"] = {"file": "%s/%s" % (REPO_NAME["containers"], CADDYFILE), "line": blk[0], "end": blk[1]}
