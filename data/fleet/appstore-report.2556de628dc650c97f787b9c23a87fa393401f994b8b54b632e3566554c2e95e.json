@@ -1,0 +1,21 @@
+{
+ "schemaVersion": 1,
+ "_doc": "#2149 P4 Cloud Store > the c3 API: where Cloud Store REPORTS its per-app install state (Fetch = its update check, Download with progress and size, Install with the real PackageInstaller result, Verify = installed versionCode == built) so Cloud C3's Stores factory floor shows real phone stages. Served at runtime (never baked in the APK). Mesh first, no bearer (the API trusts the mesh source ranges itself; the mesh name is the one declared in fleet_endpoints, so the cleartext allowlist already covers it); the public c3-pvt base is the fallback and the only leg that gets the fleet bearer. `path` holds {host}: the declared host this phone is, chosen by the first `hosts` entry whose model prefix the phone's Build.MODEL starts with (a phone with no match reports under its model as a slug). Changes are coalesced into one report (5 s); an unchanged report is re-sent only as the 10-minute heartbeat. Nothing is reported while this dataset is not served on the device.",
+ "path": "/stores/phone/{host}/state",
+ "connect_ms": 3000,
+ "read_ms": 15000,
+ "bases": [
+  {
+   "url": "http://c3-infra-api.mesh.diegonmarcos.com:8081",
+   "bearer": false
+  },
+  {
+   "url": "https://c3-pvt.diegonmarcos.com/c3-infra-api",
+   "bearer": true
+  }
+ ],
+ "hosts": {
+  "samsung-s21plus": ["SM-G996"],
+  "samsung-a37": ["SM-A37"]
+ }
+}

@@ -10,8 +10,11 @@ import com.diegonmarcos.superapp.fleetdata.FleetDataRouting
 class PublicRepoSource(private val base: String = RAW) : RemoteSource {
     override val tiers = setOf(3, 4)
     override fun manifest() = Req(base + "data/fleet/manifest.json")
-    override fun dataset(dataset: String, pkg: String?, entry: ManifestEntry?): Req? {
-        val src = entry?.source ?: if (pkg == null) "data/fleet/$dataset.json" else "data/fleet/app/$pkg/$dataset.json"
+    override fun index() = Req(base + "data/fleet/hashes.json")
+    override fun dataset(dataset: String, pkg: String?, entry: ManifestEntry?, sha: String?): Req? {
+        // #2306 with a hash the content-addressed copy `data/fleet/<name>.<sha256>.json` is read; the plain names keep resolving for older builds
+        val name = if (pkg == null) dataset else "app/$pkg/$dataset"
+        val src = if (sha != null) "data/fleet/$name.$sha.json" else entry?.source ?: "data/fleet/$name.json"
         if (!SAFE.matches(src) || ".." in src) return null
         return Req(base + src)
     }
@@ -35,7 +38,7 @@ class FleetApiSource(private val apiBase: () -> String?, private val bearer: () 
         return Req("$b/fleet-data/$path", if (t == null) emptyMap() else mapOf("Authorization" to "Bearer $t"))
     }
     override fun manifest() = req("manifest")
-    override fun dataset(dataset: String, pkg: String?, entry: ManifestEntry?): Req? =
+    override fun dataset(dataset: String, pkg: String?, entry: ManifestEntry?, sha: String?): Req? =
         req("${entry?.tier ?: 2}/${if (pkg == null) dataset else "app/$pkg/$dataset"}")
 }
 

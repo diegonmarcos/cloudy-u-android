@@ -1,0 +1,248 @@
+{
+ "schemaVersion": 1,
+ "_doc": "#2055 the apps that keep a card in the shade on purpose and what each card is, gathered from every app's build.json::background_cards by aa_cloud-superapp/data/gen-background-apps.py (never edit by hand). The SuperApp's Notify > Cards > Background page reads it (BackgroundSection.declared): served by Cloud Store, the seed until then.",
+ "apps": [
+  {
+   "dir": "aa_cloud-superapp",
+   "package": "com.diegonmarcos.superapp",
+   "label": "Cloud SuperApp",
+   "cards": [
+    {
+     "id": "next-alarm",
+     "label": "Next alarm",
+     "channel": "clock_next",
+     "what": "While any alarm or Do Not Disturb entry is on: the next one (title, day and time, mode or DND action) with the time left counting down; silent, low importance.",
+     "controls": [
+      "Skip next",
+      "Open alarms"
+     ]
+    },
+    {
+     "id": "clock-running",
+     "label": "Clock running",
+     "channel": "clock_running",
+     "what": "The Clock's foreground service while a timer, the stopwatch, an interval session, a Pomodoro phase or the sleep timer runs.",
+     "controls": [
+      "Pause / Resume",
+      "+1 min",
+      "Reset",
+      "Lap",
+      "Skip",
+      "Stop",
+      "Cancel"
+     ]
+    },
+    {
+     "id": "ringing",
+     "label": "Alarm ringing",
+     "channel": "clock_alarm_v2",
+     "what": "An alarm or timer ringing now (full screen over the lock screen).",
+     "controls": [
+      "Stop",
+      "Snooze",
+      "+5 min",
+      "+10 min",
+      "Dismiss"
+     ]
+    },
+    {
+     "id": "snoozed",
+     "label": "Snoozed alarm",
+     "channel": "clock_snoozed",
+     "what": "An alarm waiting on its snooze.",
+     "controls": [
+      "Dismiss",
+      "Ring now"
+     ]
+    },
+    {
+     "id": "mesh-vpn",
+     "label": "Cloud Mesh VPN",
+     "channel": "network_mesh",
+     "what": "The mesh VPN's foreground service: tunnel state, peers, handshakes and uptime (the Mesh badge).",
+     "controls": []
+    },
+    {
+     "id": "firewall",
+     "label": "Firewall",
+     "channel": "firewall",
+     "what": "The firewall's VPN tunnel while it filters traffic.",
+     "controls": []
+    },
+    {
+     "id": "background-apps",
+     "label": "Background Apps hub",
+     "channel": "fleet_background_apps",
+     "what": "The one Background Apps group: a card per fleet app running in the background, with its buttons (#1965).",
+     "controls": []
+    },
+    {
+     "id": "updater",
+     "label": "Store updater",
+     "channel": "store_batch",
+     "what": "A batch of fleet updates downloading and installing.",
+     "controls": []
+    },
+    {
+     "id": "kde-status",
+     "label": "KDE Connect status",
+     "channel": "kde_status",
+     "what": "KDE Connect's link to the paired devices.",
+     "controls": []
+    },
+    {
+     "id": "floating-nav",
+     "label": "Floating nav",
+     "channel": "floating_nav",
+     "what": "The floating navigation bubble's service.",
+     "controls": []
+    },
+    {
+     "id": "screensaver",
+     "label": "Screensaver",
+     "channel": "screensaver",
+     "what": "The screensaver's service while it is on.",
+     "controls": []
+    },
+    {
+     "id": "light",
+     "label": "Light",
+     "channel": "light",
+     "what": "The torch / screen light while it is on.",
+     "controls": []
+    },
+    {
+     "id": "adb-keeper",
+     "label": "Wireless debugging keeper",
+     "channel": "wd_keeper_channel",
+     "what": "Keeps Wireless debugging on for the embedded ADB.",
+     "controls": []
+    },
+    {
+     "id": "adb-pairing",
+     "label": "ADB pairing",
+     "channel": "adb_pairing",
+     "what": "Pairing the embedded ADB with the phone (enter the code).",
+     "controls": []
+    },
+    {
+     "id": "gh-login",
+     "label": "GitHub sign-in",
+     "channel": "gh-login",
+     "what": "A GitHub device sign-in waiting for its code.",
+     "controls": []
+    }
+   ]
+  },
+  {
+   "dir": "ac_cloud-calc",
+   "package": "com.diegonmarcos.cloudcalc",
+   "label": "Cloud Calc",
+   "cards": [
+    {
+     "id": "next-alarm",
+     "label": "Next alarm",
+     "channel": "clock_next",
+     "what": "While any alarm or Do Not Disturb entry is on: the next one (title, day and time, mode or DND action) with the time left counting down; silent, low importance.",
+     "controls": [
+      "Skip next",
+      "Open alarms"
+     ]
+    },
+    {
+     "id": "clock-running",
+     "label": "Clock running",
+     "channel": "clock_running",
+     "what": "The Clock's foreground service while a timer, the stopwatch, an interval session, a Pomodoro phase or the sleep timer runs.",
+     "controls": [
+      "Pause / Resume",
+      "+1 min",
+      "Reset",
+      "Lap",
+      "Skip",
+      "Stop",
+      "Cancel"
+     ]
+    },
+    {
+     "id": "ringing",
+     "label": "Alarm ringing",
+     "channel": "clock_alarm_v2",
+     "what": "An alarm or timer ringing now (full screen over the lock screen).",
+     "controls": [
+      "Stop",
+      "Snooze",
+      "+5 min",
+      "+10 min",
+      "Dismiss"
+     ]
+    },
+    {
+     "id": "snoozed",
+     "label": "Snoozed alarm",
+     "channel": "clock_snoozed",
+     "what": "An alarm waiting on its snooze.",
+     "controls": [
+      "Dismiss",
+      "Ring now"
+     ]
+    }
+   ]
+  },
+  {
+   "dir": "ac_cloud-tasks",
+   "package": "com.diegonmarcos.cloudagenda",
+   "label": "Cloud Tasks",
+   "cards": [
+    {
+     "id": "next-alarm",
+     "label": "Next alarm",
+     "channel": "clock_next",
+     "what": "While any alarm or Do Not Disturb entry is on: the next one (title, day and time, mode or DND action) with the time left counting down; silent, low importance.",
+     "controls": [
+      "Skip next",
+      "Open alarms"
+     ]
+    },
+    {
+     "id": "clock-running",
+     "label": "Clock running",
+     "channel": "clock_running",
+     "what": "The Clock's foreground service while a timer, the stopwatch, an interval session, a Pomodoro phase or the sleep timer runs.",
+     "controls": [
+      "Pause / Resume",
+      "+1 min",
+      "Reset",
+      "Lap",
+      "Skip",
+      "Stop",
+      "Cancel"
+     ]
+    },
+    {
+     "id": "ringing",
+     "label": "Alarm ringing",
+     "channel": "clock_alarm_v2",
+     "what": "An alarm or timer ringing now (full screen over the lock screen).",
+     "controls": [
+      "Stop",
+      "Snooze",
+      "+5 min",
+      "+10 min",
+      "Dismiss"
+     ]
+    },
+    {
+     "id": "snoozed",
+     "label": "Snoozed alarm",
+     "channel": "clock_snoozed",
+     "what": "An alarm waiting on its snooze.",
+     "controls": [
+      "Dismiss",
+      "Ring now"
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,486 @@
+{
+  "schemaVersion": 1,
+  "sections": [
+    {
+      "id": "emulated",
+      "label": "Emulated",
+      "icon": "smartphone"
+    },
+    {
+      "id": "cloud-drive-storage",
+      "label": "Drive store",
+      "icon": "cloud"
+    },
+    {
+      "id": "terminal",
+      "label": "Terminal",
+      "icon": "terminal"
+    }
+  ],
+  "places": [
+    {
+      "id": "store",
+      "label": "Shared store",
+      "icon": "cloud",
+      "kind": "shared_root",
+      "section": "cloud-drive-storage",
+      "hero": true
+    },
+    {
+      "id": "termux-home",
+      "label": "Terminal home",
+      "icon": "terminal",
+      "kind": "terminal_home",
+      "section": "terminal"
+    },
+    {
+      "id": "termux-git",
+      "label": "Terminal clones",
+      "icon": "terminal",
+      "kind": "store_path",
+      "path": "git",
+      "section": "terminal"
+    },
+    {
+      "id": "internal",
+      "label": "Internal storage",
+      "icon": "smartphone",
+      "kind": "external_root",
+      "section": "emulated"
+    },
+    {
+      "id": "downloads",
+      "label": "Downloads",
+      "icon": "download",
+      "kind": "public_dir",
+      "section": "emulated",
+      "dir": "DOWNLOADS"
+    },
+    {
+      "id": "documents",
+      "label": "Documents",
+      "icon": "description",
+      "kind": "public_dir",
+      "section": "emulated",
+      "dir": "DOCUMENTS"
+    },
+    {
+      "id": "pictures",
+      "label": "Pictures",
+      "icon": "image",
+      "kind": "public_dir",
+      "section": "emulated",
+      "dir": "PICTURES"
+    },
+    {
+      "id": "camera",
+      "label": "Camera",
+      "icon": "photo_camera",
+      "kind": "external_path",
+      "section": "emulated",
+      "path": "DCIM/Camera"
+    },
+    {
+      "id": "movies",
+      "label": "Movies",
+      "icon": "movie",
+      "kind": "public_dir",
+      "section": "emulated",
+      "dir": "MOVIES"
+    },
+    {
+      "id": "music",
+      "label": "Music",
+      "icon": "music_note",
+      "kind": "public_dir",
+      "section": "emulated",
+      "dir": "MUSIC"
+    }
+  ],
+  "sort_keys": [
+    "name",
+    "size",
+    "modified",
+    "type"
+  ],
+  "default_sort": "name",
+  "filters": [
+    {
+      "id": "all",
+      "label": "All",
+      "icon": "list"
+    },
+    {
+      "id": "folders",
+      "label": "Folders",
+      "icon": "folder",
+      "mime": "inode/directory"
+    },
+    {
+      "id": "images",
+      "label": "Images",
+      "icon": "image",
+      "mime_prefix": "image/"
+    },
+    {
+      "id": "video",
+      "label": "Video",
+      "icon": "movie",
+      "mime_prefix": "video/"
+    },
+    {
+      "id": "audio",
+      "label": "Audio",
+      "icon": "music_note",
+      "mime_prefix": "audio/"
+    },
+    {
+      "id": "documents",
+      "label": "Docs",
+      "icon": "description",
+      "extensions": [
+        "pdf",
+        "txt",
+        "md",
+        "doc",
+        "docx",
+        "xls",
+        "xlsx",
+        "odt",
+        "ods",
+        "odp",
+        "csv",
+        "json",
+        "xml",
+        "yaml",
+        "yml",
+        "rtf",
+        "epub"
+      ]
+    },
+    {
+      "id": "archives",
+      "label": "Archives",
+      "icon": "archive",
+      "extensions": [
+        "zip"
+      ]
+    }
+  ],
+  "archive_extensions": [
+    "zip"
+  ],
+  "text_extensions": [
+    "txt",
+    "md",
+    "json",
+    "xml",
+    "yaml",
+    "yml",
+    "sh",
+    "kt",
+    "java",
+    "py",
+    "js",
+    "ts",
+    "css",
+    "html",
+    "htm",
+    "csv",
+    "ini",
+    "conf",
+    "cfg",
+    "toml",
+    "gradle",
+    "properties",
+    "nix",
+    "log",
+    "gitignore",
+    "env"
+  ],
+  "row_actions": [
+    {
+      "id": "copy_path",
+      "label": "Copy path",
+      "icon": "content_copy",
+      "snack": "Path copied"
+    }
+  ],
+  "menus": {
+    "item": [
+      {
+        "id": "open",
+        "label": "Open",
+        "items": [
+          {
+            "id": "editor",
+            "label": "Open in Editor"
+          },
+          {
+            "id": "edit",
+            "label": "Edit as text"
+          },
+          {
+            "id": "open_with",
+            "label": "Open with app…"
+          },
+          {
+            "id": "open_other_pane",
+            "label": "Open in other pane"
+          }
+        ]
+      },
+      {
+        "id": "convert",
+        "label": "Convert",
+        "items": [
+          {
+            "id": "unzip",
+            "label": "Unzip…"
+          },
+          {
+            "id": "compress",
+            "label": "Zip / Compress (.zip / .tar.gz)…"
+          },
+          {
+            "id": "convert",
+            "label": "Convert…"
+          },
+          {
+            "id": "to_pdf",
+            "label": "Convert to PDF…"
+          },
+          {
+            "id": "convert_pdf",
+            "label": "Convert from PDF (text, MD, HTML, OCR)…"
+          }
+        ]
+      },
+      {
+        "id": "share",
+        "label": "Share",
+        "items": [
+          {
+            "id": "copy_path",
+            "label": "Copy path"
+          },
+          {
+            "id": "copy_to_downloads",
+            "label": "Copy to Downloads"
+          },
+          {
+            "id": "copy_to_clipboard",
+            "label": "Copy to clipboard"
+          },
+          {
+            "id": "share",
+            "label": "Share…"
+          }
+        ]
+      },
+      {
+        "id": "meta",
+        "label": "Meta",
+        "items": [
+          {
+            "id": "rename",
+            "label": "Rename"
+          },
+          {
+            "id": "delete",
+            "label": "Delete"
+          },
+          {
+            "id": "properties",
+            "label": "Properties"
+          },
+          {
+            "id": "bookmark",
+            "label": "Bookmark folder"
+          }
+        ]
+      },
+      {
+        "id": "git",
+        "label": "Git",
+        "git_only": true,
+        "items": [
+          {
+            "id": "git_rename",
+            "label": "Git rename (git mv)"
+          },
+          {
+            "id": "git_move",
+            "label": "Git move (git mv)…"
+          },
+          {
+            "id": "git_versions",
+            "label": "Versions / history"
+          }
+        ]
+      }
+    ],
+    "selection": [
+      {
+        "id": "actions",
+        "label": "Actions",
+        "items": [
+          {
+            "id": "delete_all",
+            "label": "Delete all"
+          },
+          {
+            "id": "move_all",
+            "label": "Move all…"
+          },
+          {
+            "id": "copy_all",
+            "label": "Copy all…"
+          },
+          {
+            "id": "copy_to_other_pane",
+            "label": "Copy → other pane"
+          },
+          {
+            "id": "move_to_other_pane",
+            "label": "Move → other pane"
+          },
+          {
+            "id": "zip_all",
+            "label": "Zip all (.zip)"
+          },
+          {
+            "id": "tar_all",
+            "label": "Compress all (.tar.gz)"
+          },
+          {
+            "id": "clear_selection",
+            "label": "Clear selection"
+          },
+          {
+            "id": "invert_selection",
+            "label": "Invert selection"
+          },
+          {
+            "id": "select_all",
+            "label": "Select all"
+          }
+        ]
+      },
+      {
+        "id": "convert",
+        "label": "Convert",
+        "items": [
+          {
+            "id": "unzip",
+            "label": "Unzip…"
+          },
+          {
+            "id": "compress",
+            "label": "Zip / Compress (.zip / .tar.gz)…"
+          },
+          {
+            "id": "convert",
+            "label": "Convert…"
+          },
+          {
+            "id": "to_pdf",
+            "label": "Convert to PDF…"
+          },
+          {
+            "id": "convert_pdf",
+            "label": "Convert from PDF (text, MD, HTML, OCR)…"
+          }
+        ]
+      },
+      {
+        "id": "share",
+        "label": "Share",
+        "items": [
+          {
+            "id": "copy_paths",
+            "label": "Copy paths"
+          },
+          {
+            "id": "copy_to_downloads",
+            "label": "Copy to Downloads"
+          },
+          {
+            "id": "share",
+            "label": "Share…"
+          }
+        ]
+      },
+      {
+        "id": "meta",
+        "label": "Meta",
+        "items": [
+          {
+            "id": "properties",
+            "label": "Properties (size / count)"
+          },
+          {
+            "id": "rename",
+            "label": "Rename"
+          }
+        ]
+      },
+      {
+        "id": "git",
+        "label": "Git",
+        "git_only": true,
+        "items": [
+          {
+            "id": "git_move_all",
+            "label": "Move all (git mv)…"
+          },
+          {
+            "id": "git_rename",
+            "label": "Rename (git mv)"
+          }
+        ]
+      }
+    ]
+  },
+  "default_dual_pane": true,
+  "tabs_per_pane_max": 6,
+  "search": {
+    "search_height_dp": 40,
+    "default_scope": "folders_here",
+    "debounce_ms": 250,
+    "result_ceiling": 300,
+    "scan_ceiling": 50000,
+    "depth_ceiling": 24,
+    "placeholder": "Search",
+    "scopes": [
+      {
+        "id": "folders_here",
+        "label": "Only Folders Here",
+        "recursive": false,
+        "from": "here",
+        "folders_only": true
+      },
+      {
+        "id": "folders_root",
+        "label": "Only Folders Root",
+        "recursive": true,
+        "from": "root",
+        "folders_only": true
+      },
+      {
+        "id": "all_here",
+        "label": "All From Here",
+        "recursive": true,
+        "from": "here",
+        "folders_only": false
+      },
+      {
+        "id": "all_root",
+        "label": "All From Root",
+        "recursive": true,
+        "from": "root",
+        "folders_only": false
+      }
+    ]
+  }
+}

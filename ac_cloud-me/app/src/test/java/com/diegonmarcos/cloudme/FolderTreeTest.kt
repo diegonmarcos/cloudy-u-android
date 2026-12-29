@@ -28,17 +28,18 @@ class FolderTreeTest {
         assertEquals("folder_tree", page.getString("id")); assertEquals("roadmap-tree.json", page.getString("asset"))
     }
 
-    @Test fun `#1367 the vault's two parents are section titles, never folders, and own their children`() {
-        assertEquals(listOf("Inbox", "Workflows"), sections.map { it.title })
-        assertTrue(folders.none { Regex("""^\d+_+$""").matches(it.name) || (Regex("""^\d+_{2,}[^_]""").containsMatchIn(it.name) && '/' !in it.path) })
-        assertTrue(sections[0].folders.isNotEmpty() && sections[0].folders.all { it.path.startsWith("0___Inbox/") })
-        assertEquals(listOf("1.1_Backlogs", "1.2_Library"), sections[1].folders.map { it.name })
+    @Test fun `the vault's top separators are section titles, never folders, and own their folders`() {
+        assertEquals(listOf("Inbox", "Workflows", "Library"), sections.map { it.title })
+        assertTrue(folders.none { Regex("""^\d+___.*___$""").matches(it.name) })
+        assertTrue(sections[0].folders.isNotEmpty() && sections[0].folders.all { it.path.startsWith("0.") })
+        assertEquals(listOf("1.0_Backlogs___", "1.1_RoadMaps___"), sections[1].folders.map { it.name })
         val backlogs = sections[1].folders.first().children.map { it.name }
-        assertEquals("1.9 sorts before 1.10", listOf("1.9_HT_CAD-Simulators", "1.10___42"), backlogs.filter { it.startsWith("1.9") || it.startsWith("1.10") })
+        assertEquals("1.9 sorts before 1.10", listOf("1.9_HT_CAD-Simulators", "1.10___42___"), backlogs.filter { it.startsWith("1.9_") || it.startsWith("1.10_") })
+        assertTrue("a sub-separator stays a nested node", sections[2].folders.any { it.name.endsWith("___") && it.children.isNotEmpty() })
     }
 
     @Test fun `tooling folders and dot folders are hidden at every depth`() {
-        val hidden = setOf("0_docs", "0_hub", "1_workflows", "_dotfiles")
+        val hidden = setOf("0_docs", "0_hub", "1_workflows", "_dotfiles", "a_docs")
         assertTrue(folders.none { it.name in hidden || it.path.split('/').any { p -> p.startsWith(".") } })
         assertTrue(folders.size > 50)
     }

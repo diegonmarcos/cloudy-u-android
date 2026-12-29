@@ -68,11 +68,13 @@ class DataSourcesServedTest {
         var served: String? = """{"schemaVersion":1,"shared":{}}"""
         var tag = "old"
         val sent = mutableListOf<String?>()
+        val dataset = """{"schemaVersion":1,"owner":"o","apps":{}}"""
         val fetch = Fetcher { url, etag, _ ->
             val body = served
             when {
                 url.endsWith("manifest.json") -> { sent += etag; if (body == null) Reply(503, null, null) else if (etag == tag) Reply(304, null, tag) else Reply(200, body.toByteArray(), tag) }
-                else -> Reply(200, """{"schemaVersion":1,"owner":"o","apps":{}}""".toByteArray(), "d")
+                url.endsWith("hashes.json") -> Reply(200, """{"schemaVersion":1,"files":{"shared/data-sources":{"sha256":"${FleetDataSync.sha256(dataset.toByteArray())}","size":${dataset.length}}}}""".toByteArray(), null)
+                else -> Reply(200, dataset.toByteArray(), "d")
             }
         }
         val store = FleetDataStore(tmp.newFolder())
