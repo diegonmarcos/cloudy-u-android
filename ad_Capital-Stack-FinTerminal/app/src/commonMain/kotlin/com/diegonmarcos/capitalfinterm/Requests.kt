@@ -1,6 +1,6 @@
 package com.diegonmarcos.capitalfinterm
 
-import java.net.URLEncoder
+import com.diegonmarcos.fleet.platform.PureCodec
 
 /** Builds a request address from a declared source's endpoint, a declared path and declared parameters. No address is spelled here. */
 object Requests {
@@ -12,5 +12,5 @@ object Requests {
         return endpoint.trimEnd('/') + p + (if (q.isEmpty()) "" else (if (p.contains('?')) "&" else "?") + q)
     }
 
-    fun enc(s: String): String = URLEncoder.encode(s, "UTF-8").replace("+", "%20")
+    fun enc(s: String): String = PureCodec.encode(s).replace("+", "%20")
 }

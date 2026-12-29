@@ -1,7 +1,7 @@
 package com.diegonmarcos.capitalfinterm
 
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 import java.io.IOException
 
 enum class CState { RUNNING, STOPPED, UNHEALTHY, UNKNOWN }
@@ -27,31 +27,31 @@ data class ControlDecl(
 /** Start / Stop / Restart of a container through c3-infra-api over the private mesh only. Pure apart from the [Http] it is given. */
 object Control {
     fun parse(json: String): ControlDecl? {
-        val o = runCatching { JSONObject(json) }.getOrNull() ?: return null
-        val c = o.optJSONObject("container") ?: return null
-        val api = o.optJSONObject("api") ?: return null
-        val st = o.optJSONObject("states") ?: return null
-        val acts = o.optJSONArray("actions") ?: JSONArray()
+        val o = runCatching { Js.obj(json) }.getOrNull() ?: return null
+        val c = o.optObj("container") ?: return null
+        val api = o.optObj("api") ?: return null
+        val st = o.optObj("states") ?: return null
+        val acts = o.optArr("actions").orEmpty()
         return ControlDecl(
             vm = Catalog.str(c, "vm"), name = Catalog.str(c, "name"), label = Catalog.str(c, "label"), source = Catalog.str(c, "source"),
             fleetEndpoint = Catalog.str(api, "fleet_endpoint"), healthPath = Catalog.str(api, "health_path"),
             statusPath = Catalog.str(api, "status_path"), actionPath = Catalog.str(api, "action_path"),
             runningPrefix = Catalog.str(st, "running_prefix"), unhealthyMarker = Catalog.str(st, "unhealthy_marker"),
-            actions = (0 until acts.length()).mapNotNull { acts.optJSONObject(it) }.map { a ->
-                val w = a.optJSONArray("enabled_when")
+            actions = acts.filterIsInstance<JsonObject>().map { a ->
+                val w = a.optArr("enabled_when")
                 ControlAction(Catalog.str(a, "id"), Catalog.str(a, "label"), a.optBoolean("confirm", true),
-                    if (w == null) emptySet() else (0 until w.length()).map { w.optString(it) }.toSet())
+                    w?.strings.orEmpty().toSet())
             },
         )
     }
 
     /** The container's state from one status body: [{vm, containers:[{name, status}], error?}] (docker ps's status text). */
     fun state(d: ControlDecl, body: String): CState {
-        val arr = runCatching { JSONArray(body) }.getOrNull() ?: return CState.UNKNOWN
-        val entry = (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }.firstOrNull { Catalog.str(it, "vm") == d.vm } ?: return CState.UNKNOWN
+        val arr = runCatching { Js.arr(body) }.getOrNull() ?: return CState.UNKNOWN
+        val entry = arr.filterIsInstance<JsonObject>().firstOrNull { Catalog.str(it, "vm") == d.vm } ?: return CState.UNKNOWN
         if (Catalog.str(entry, "error").isNotBlank()) return CState.UNKNOWN
-        val cs = entry.optJSONArray("containers") ?: return CState.UNKNOWN
-        val me = (0 until cs.length()).mapNotNull { cs.optJSONObject(it) }.firstOrNull { Catalog.str(it, "name") == d.name } ?: return CState.UNKNOWN
+        val cs = entry.optArr("containers") ?: return CState.UNKNOWN
+        val me = cs.filterIsInstance<JsonObject>().firstOrNull { Catalog.str(it, "name") == d.name } ?: return CState.UNKNOWN
         val text = Catalog.str(me, "status")
         return when {
             text.startsWith(d.runningPrefix) -> if (d.unhealthyMarker.isNotEmpty() && d.unhealthyMarker in text) CState.UNHEALTHY else CState.RUNNING
