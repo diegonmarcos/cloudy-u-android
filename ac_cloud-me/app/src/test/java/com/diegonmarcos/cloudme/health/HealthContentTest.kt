@@ -23,11 +23,11 @@ class HealthContentTest {
         return pers
     }
 
-    /** #2403 the sections of the one Health page (ui.sections[pers].details of trk-health), by group, the record apart. */
+    /** #2403 the sections of the one Health page (ui.sections[pers].details of trk-health), by group, the record and the gym apart. */
     private fun healthDetails(): List<JSONObject> = healthSection().getJSONArray("details").let { a -> (0 until a.length()).map { a.getJSONObject(it) } }.filter { it.getString("tab") == "trk-health" }
 
     private fun groupPages(): Map<String, List<String>> =
-        healthDetails().filter { it.getString("group") != "Record" }.groupBy({ it.getString("group").lowercase() }, { it.getString("id") })
+        healthDetails().filter { it.getString("group") != "Performance" }.groupBy({ it.getString("group").lowercase() }, { it.getString("id") })
 
     @Test fun `the four data files parse into a plan with its windows`() {
         assertEquals(listOf("lunch", "prelift", "train", "dinner", "bed"), c.plan.timeline.map { it.id })
