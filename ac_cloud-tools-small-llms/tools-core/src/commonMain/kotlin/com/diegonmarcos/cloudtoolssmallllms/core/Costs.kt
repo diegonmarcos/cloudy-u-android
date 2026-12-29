@@ -1,6 +1,6 @@
 package com.diegonmarcos.cloudtoolssmallllms.core
 
-import org.json.JSONObject
+import kotlinx.serialization.json.JsonObject
 
 /** A model's price in dollars per 1M tokens, as the shared catalogue publishes it. */
 data class Price(val inPerM: Double, val outPerM: Double)
@@ -27,7 +27,7 @@ object Costs {
      * A chat completion's `usage`: prompt_tokens, completion_tokens and OpenRouter's `cost` (USD).
      * Decisions answers name them input_tokens / output_tokens. null when there is no usage at all.
      */
-    fun usage(o: JSONObject?): Usage? {
+    fun usage(o: JsonObject?): Usage? {
         if (o == null) return null
         val pin = num(o, "prompt_tokens") ?: num(o, "input_tokens")
         val pout = num(o, "completion_tokens") ?: num(o, "output_tokens")
@@ -52,5 +52,5 @@ object Costs {
         return "$" + threeFigures(x)
     }
 
-    private fun num(o: JSONObject, k: String): Double? = o.opt(k)?.takeIf { it is Number }?.let { (it as Number).toDouble() }
+    private fun num(o: JsonObject, k: String): Double? = o.opt(k)?.takeIf { it is Number }?.let { (it as Number).toDouble() }
 }

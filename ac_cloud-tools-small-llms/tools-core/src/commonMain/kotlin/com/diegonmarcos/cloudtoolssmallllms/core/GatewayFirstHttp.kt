@@ -2,7 +2,6 @@ package com.diegonmarcos.cloudtoolssmallllms.core
 
 import com.diegonmarcos.superapp.decisions.EngineKeyedHttp
 import com.diegonmarcos.superapp.decisions.Http
-import org.json.JSONObject
 
 /**
  * #2217 A5 (Tools) the C3 ML Routing gateway in front of this app's OpenRouter doors (build.json::tools.c3ml). A call
@@ -76,6 +75,6 @@ class GatewayFirstHttp(
 
         /** The gateway's error type ({"error":{"type":...}}), or null. */
         fun errorType(body: String): String? =
-            runCatching { JSONObject(body).optJSONObject("error")?.optString("type")?.ifEmpty { null } }.getOrNull()
+            runCatching { parseObject(body).optJSONObject("error")?.optString("type")?.ifEmpty { null } }.getOrNull()
     }
 }

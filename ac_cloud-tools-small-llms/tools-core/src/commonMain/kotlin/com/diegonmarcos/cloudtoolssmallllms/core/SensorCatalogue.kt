@@ -1,7 +1,6 @@
 package com.diegonmarcos.cloudtoolssmallllms.core
 
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.json.JsonArray
 import kotlin.math.roundToLong
 
 /** One sensor exactly as the platform reports it (android.hardware.Sensor), without the Android type so the model runs on a plain JVM. */
@@ -63,7 +62,7 @@ class SensorCatalogue private constructor(
 
     companion object {
         fun parse(json: String): SensorCatalogue {
-            val o = JSONObject(json)
+            val o = parseObject(json)
             val types = objs(o.getJSONArray("types")).associate { it.getInt("id") to (it.getString("const") to it.getString("label")) }
             val modes = objs(o.getJSONArray("reporting_modes")).associate { it.getInt("id") to it.getString("label") }
             val fb = o.getJSONObject("fallback")
@@ -87,8 +86,8 @@ class SensorCatalogue private constructor(
                 SensorTree.parse(o, fb.getInt("vendor_base")), gnss)
         }
 
-        internal fun objs(a: JSONArray) = (0 until a.length()).map { a.getJSONObject(it) }
-        internal fun strs(a: JSONArray?) = if (a == null) emptyList() else (0 until a.length()).map { a.getString(it) }
+        internal fun objs(a: JsonArray) = (0 until a.length()).map { a.getJSONObject(it) }
+        internal fun strs(a: JsonArray?) = if (a == null) emptyList() else (0 until a.length()).map { a.getString(it) }
     }
 }
 

@@ -43,7 +43,7 @@ class NavAndMlsTest {
 
     @Test fun `MLs has the sub-pages Lite MLs and Tiny MLs, each bound to a Cloud Store group`() {
         assertEquals(listOf("ml_lite" to "Lite MLs", "ml_tiny" to "Tiny MLs"), pagesOf("mls").map { it.getString("id") to it.getString("label") })
-        val pages = MlCatalogue.pages(ui.getJSONObject("ml_pages"))
+        val pages = MlCatalogue.pages(ui.getJSONObject("ml_pages").toString())
         assertEquals(setOf("ml_lite", "ml_tiny"), pages.keys)
         assertEquals(pagesOf("mls").map { it.getString("id") }.toSet(), pages.keys)
         assertEquals(setOf("libs-l-ml", "libs-t-ml"), pages.values.toSet())
@@ -59,13 +59,13 @@ class NavAndMlsTest {
     }
 
     @Test fun `the MLs page derives from the runtime fleet dataset with no asset present, and a missing dataset is an empty list not a crash`() {
-        assertEquals(2, MlCatalogue.parse(fleet, MlCatalogue.pages(ui.getJSONObject("ml_pages"))).size)
+        assertEquals(2, MlCatalogue.parse(fleet, MlCatalogue.pages(ui.getJSONObject("ml_pages").toString())).size)
         val missing = try { MlCatalogue.parse(error("not served yet"), emptyMap()); null } catch (e: Exception) { e.message }
         assertEquals("not served yet", missing)
     }
 
     @Test fun `the MLs groups, categories and lib names are the Cloud Store's own`() {
-        val groups = MlCatalogue.parse(fleet, MlCatalogue.pages(ui.getJSONObject("ml_pages")))
+        val groups = MlCatalogue.parse(fleet, MlCatalogue.pages(ui.getJSONObject("ml_pages").toString()))
         val src = JSONObject(fleet)
         val declared = src.getJSONArray("groups").let { a -> (0 until a.length()).map { a.getJSONObject(it) } }.associateBy { it.getString("id") }
         assertEquals(2, groups.size)

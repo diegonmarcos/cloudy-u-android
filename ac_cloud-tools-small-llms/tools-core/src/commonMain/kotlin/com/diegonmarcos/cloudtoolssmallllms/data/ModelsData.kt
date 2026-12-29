@@ -1,7 +1,21 @@
 package com.diegonmarcos.cloudtoolssmallllms.data
 
-import org.json.JSONArray
-import org.json.JSONObject
+import com.diegonmarcos.cloudtoolssmallllms.core.parseObject
+import com.diegonmarcos.cloudtoolssmallllms.core.optString
+import com.diegonmarcos.cloudtoolssmallllms.core.optJSONObject
+import com.diegonmarcos.cloudtoolssmallllms.core.optJSONArray
+import com.diegonmarcos.cloudtoolssmallllms.core.optBoolean
+import com.diegonmarcos.cloudtoolssmallllms.core.length
+import com.diegonmarcos.cloudtoolssmallllms.core.keys
+import com.diegonmarcos.cloudtoolssmallllms.core.getString
+import com.diegonmarcos.cloudtoolssmallllms.core.getLong
+import com.diegonmarcos.cloudtoolssmallllms.core.getJSONObject
+import com.diegonmarcos.cloudtoolssmallllms.core.getJSONArray
+import com.diegonmarcos.cloudtoolssmallllms.core.getInt
+import com.diegonmarcos.cloudtoolssmallllms.core.getDouble
+import com.diegonmarcos.cloudtoolssmallllms.core.getBoolean
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 
 /** One row of the tools-models dataset: a model, its role, macro task and memory figures (GB, approximate). */
 data class ModelRow(
@@ -72,7 +86,7 @@ data class UiTemplate(val id: String, val label: String, val flow: String)
  * picker, the Apps section and the overhead assumption all read it. No model, role, macro or app is spelled in Kotlin.
  */
 class ModelsData(json: String) {
-    private val root = JSONObject(json)
+    private val root = parseObject(json)
     val overheadPct: Int = root.getInt("overhead_pct")
     val overheadNote: String = root.getString("overhead_note")
     val phoneBudgetQ4: Double = root.getDouble("phone_budget_gb_q4")
@@ -99,7 +113,7 @@ class ModelsData(json: String) {
     val gateModel: String = root.getJSONObject("chat_gate").getString("model")
     val judgeModel: String = root.getJSONObject("chat_escalation").getString("small_judge")
     val judgeMinScore: Int = root.getJSONObject("chat_escalation").getInt("min_score")
-    private val prompts: JSONObject = root.getJSONObject("step_prompts")
+    private val prompts: JsonObject = root.getJSONObject("step_prompts")
     val apps: List<AppDef> = list(root.getJSONArray("apps")) { a ->
         AppDef(a.getString("id"), a.getString("category"), a.getString("class"), a.getString("name"), a.getString("icon"), a.getString("description"),
             list(a.getJSONArray("pipeline")) { s -> Step(s.getString("macro"), strings(s.getJSONArray("models")), s.optString("backend").ifBlank { null }, s.optBoolean("alternatives"), s.optBoolean("escalation"), s.optString("note").ifBlank { null }) }, a.getJSONObject("ui").let { u -> val pr = u.getJSONObject("params"); AppUi(u.getString("template"), pr.optString("input_hint"), pr.optJSONArray("inputs")?.let { strings(it) } ?: emptyList(), pr.optString("output").ifBlank { null }) })
@@ -146,8 +160,8 @@ class ModelsData(json: String) {
     /** True when the pipeline fits the phone at 4-bit: the total within the budget and no model above the per-model limit. */
     fun phoneCapable(a: AppDef): Boolean = appRamQ4(a) <= phoneBudgetQ4 && a.pipeline.flatMap { it.models }.mapNotNull { row(it) }.all { it.ramQ4 <= phoneEachQ4 }
 
-    private fun <T> list(a: JSONArray, f: (JSONObject) -> T): List<T> = List(a.length()) { f(a.getJSONObject(it)) }
-    private fun strings(a: JSONArray): List<String> = List(a.length()) { a.getString(it) }
+    private fun <T> list(a: JsonArray, f: (JsonObject) -> T): List<T> = List(a.length()) { f(a.getJSONObject(it)) }
+    private fun strings(a: JsonArray): List<String> = List(a.length()) { a.getString(it) }
 
     companion object {
         /** The runtime dataset (app/<package>/tools-models); never an asset. */

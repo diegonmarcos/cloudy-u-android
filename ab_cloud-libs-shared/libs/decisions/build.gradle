@@ -7,6 +7,7 @@
 // of a remote engine (1_cicd/src/data/lib-classes.json).
 plugins {
     id 'org.jetbrains.kotlin.jvm'
+    id 'java-library'
     id 'info.solidsoft.pitest'
 }
 
@@ -25,9 +26,7 @@ kotlin {
 sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
 
 dependencies {
-    // Android's own org.json at runtime; the real library for the JVM suite and PIT.
-    compileOnly 'org.json:json:20240303'
-    testImplementation 'org.json:json:20240303'
+    api 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3' // #2463 the public types; the fleet's pin
     testImplementation 'junit:junit:4.13.2'
 }
 

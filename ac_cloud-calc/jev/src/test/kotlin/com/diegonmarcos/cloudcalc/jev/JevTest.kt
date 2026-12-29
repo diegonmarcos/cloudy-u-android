@@ -246,7 +246,7 @@ class JevTest {
         assertEquals("Bearer $testKey", mock.auth.single())
         assertTrue(d.ok)
         assertEquals(listOf("alarm", "speech", "other"), d.options(JevConfig.IDENTIFY_CLASS).map { it.key })
-        assertEquals(0.9, Decisions.pick(d.answers?.optJSONObject(JevConfig.IDENTIFY_CLASS), setOf("speech", "alarm", "other"))!!.p, 0.0)
+        assertEquals(0.9, Decisions.pick(d.answers?.get(JevConfig.IDENTIFY_CLASS) as? kotlinx.serialization.json.JsonObject, setOf("speech", "alarm", "other"))!!.p, 0.0)
         assertEquals(listOf("no", "yes"), d.options("natural").map { it.label })
     }
 
@@ -572,16 +572,16 @@ class JevTest {
     // ── answers, cost, masking ──────────────────────────────────────────────────────────────
 
     @Test fun `options read noul, choice and score and reject bad probabilities`() {
-        val noul = Decisions.options(JSONObject().put("type", "noul").put("noul", 0.3))
+        val noul = Decisions.options(JSONObject().put("type", "noul").put("noul", 0.3).kx())
         assertEquals(listOf("no" to 0.7, "yes" to 0.3), noul.map { it.label to it.p }.map { it.first to Math.round(it.second * 10) / 10.0 })
-        assertTrue(Decisions.options(JSONObject().put("type", "noul").put("noul", 1.3)).isEmpty())
-        assertTrue(Decisions.options(JSONObject().put("type", "noul").put("noul", true)).isEmpty())
-        assertTrue(Decisions.options(JSONObject().put("type", "noul")).isEmpty())
+        assertTrue(Decisions.options(JSONObject().put("type", "noul").put("noul", 1.3).kx()).isEmpty())
+        assertTrue(Decisions.options(JSONObject().put("type", "noul").put("noul", true).kx()).isEmpty())
+        assertTrue(Decisions.options(JSONObject().put("type", "noul").kx()).isEmpty())
         assertTrue(Decisions.options(null).isEmpty())
-        assertTrue(Decisions.options(JSONObject().put("type", "choice")).isEmpty())
-        assertTrue(Decisions.options(JSONObject().put("type", "choice").put("probabilities", JSONObject())).isEmpty())
-        assertTrue(Decisions.options(JSONObject().put("type", "choice").put("probabilities", JSONObject().put("a", 0.5).put("b", "x"))).isEmpty())
-        val score = Decisions.options(JSONObject().put("type", "score").put("probabilities", JSONObject().put("0", 0.2).put("1", 0.8)))
+        assertTrue(Decisions.options(JSONObject().put("type", "choice").kx()).isEmpty())
+        assertTrue(Decisions.options(JSONObject().put("type", "choice").put("probabilities", JSONObject()).kx()).isEmpty())
+        assertTrue(Decisions.options(JSONObject().put("type", "choice").put("probabilities", JSONObject().put("a", 0.5).put("b", "x")).kx()).isEmpty())
+        val score = Decisions.options(JSONObject().put("type", "score").put("probabilities", JSONObject().put("0", 0.2).put("1", 0.8)).kx())
         assertEquals(listOf("1", "0"), score.map { it.label })
         assertTrue(Decisions.isP(0)); assertTrue(Decisions.isP(1.0)); assertFalse(Decisions.isP(Double.NaN))
         assertFalse(Decisions.isP(-0.0001)); assertFalse(Decisions.isP(1.0001)); assertFalse(Decisions.isP("0.5"))
@@ -589,18 +589,18 @@ class JevTest {
 
     @Test fun `pick only trusts a choice inside the set`() {
         val a = JSONObject().put("type", "choice").put("choice", "a").put("probabilities", JSONObject().put("a", 0.6).put("b", 0.4))
-        assertEquals(Option("a", "a", 0.6), Decisions.pick(a, setOf("a", "b")))
-        assertNull(Decisions.pick(a, setOf("b")))
-        assertNull(Decisions.pick(JSONObject().put("choice", 3), setOf("3")))
+        assertEquals(Option("a", "a", 0.6), Decisions.pick(a.kx(), setOf("a", "b")))
+        assertNull(Decisions.pick(a.kx(), setOf("b")))
+        assertNull(Decisions.pick(JSONObject().put("choice", 3).kx(), setOf("3")))
         assertNull(Decisions.pick(null, setOf("a")))
-        assertNull(Decisions.pick(JSONObject().put("type", "choice").put("choice", "a").put("probabilities", JSONObject().put("b", 1)), setOf("a", "b")))
+        assertNull(Decisions.pick(JSONObject().put("type", "choice").put("choice", "a").put("probabilities", JSONObject().put("b", 1)).kx(), setOf("a", "b")))
     }
 
     @Test fun `cost estimate, mask and api error`() {
         val req = JSONObject().put("k", "1234567")
         assertEquals(req.toString().length, 15)
-        assertEquals(4 * 0.5, Decisions.estimateCost(req, 0.5)!!, 1e-12)
-        assertNull(Decisions.estimateCost(req, null))
+        assertEquals(4 * 0.5, Decisions.estimateCost(req.kx(), 0.5)!!, 1e-12)
+        assertNull(Decisions.estimateCost(req.kx(), null))
         assertEquals("sk-or-…cdef", Decisions.mask(fakeKey("v1-0123456789abcdef")))
         assertEquals("—", Decisions.mask(null))
         assertEquals("—", Decisions.mask(""))
@@ -694,13 +694,13 @@ class JevTest {
 
     @Test fun `the decision json carries the request and the answers`() {
         mock.reply(200, routeAnswer("units", mapOf("units" to 0.9)))
-        val j = route("x").decision.toJson()
+        val j = route("x").decision.toJson().org()
         assertNotNull(j.getJSONObject("request").getJSONObject("questions"))
         assertEquals(0.0000126, j.getDouble("cost"), 1e-12)
         assertEquals(300, j.getInt("input_tokens"))
         assertTrue(j.getJSONObject("answers").has("route"))
         assertEquals("", j.getString("error"))
-        val failed = route("x", token = null).decision.toJson()
+        val failed = route("x", token = null).decision.toJson().org()
         assertTrue(failed.isNull("answers"))
         assertTrue(failed.isNull("cost"))
         assertFalse(failed.getBoolean("ok"))

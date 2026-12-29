@@ -1,7 +1,16 @@
 package com.diegonmarcos.superapp.decisions
 
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.put
 import kotlin.time.Clock
 
 /**
@@ -43,8 +52,8 @@ data class Option(val key: String, val label: String, val p: Double)
  */
 data class Decision(
     val model: String,
-    val request: JSONObject,
-    val answers: JSONObject?,
+    val request: JsonObject,
+    val answers: JsonObject?,
     val status: Int,
     val latencyMs: Long,
     val id: String,
@@ -56,18 +65,22 @@ data class Decision(
 
     /** The request as sent, for display: method, URL, the header with the token masked, the body. */
     fun shownRequest(endpoint: String): String =
-        "POST $endpoint\nAuthorization: Bearer $REDACTED\nContent-Type: application/json\n\n" + request.toString(2)
+        "POST $endpoint\nAuthorization: Bearer $REDACTED\nContent-Type: application/json\n\n" + PRETTY.encodeToString(JsonObject.serializer(), request)
 
     /** Every option of answer [q] with its probability (noul: yes/no; score: its levels). */
-    fun options(q: String): List<Option> = Decisions.options(answers?.optJSONObject(q))
+    fun options(q: String): List<Option> = Decisions.options(answers?.get(q) as? JsonObject)
 
-    fun toJson(): JSONObject = JSONObject()
-        .put("model", model).put("ok", ok).put("status", status).put("latency_ms", latencyMs)
-        .put("id", id).put("cost", cost ?: JSONObject.NULL).put("input_tokens", inputTokens ?: JSONObject.NULL)
-        .put("error", error).put("request", request).put("answers", answers ?: JSONObject.NULL)
+    fun toJson(): JsonObject = buildJsonObject {
+        put("model", model); put("ok", ok); put("status", status); put("latency_ms", latencyMs)
+        put("id", id); put("cost", cost); put("input_tokens", inputTokens)
+        put("error", error); put("request", request); put("answers", answers ?: JsonNull)
+    }
 
     companion object {
         const val REDACTED = "[REDACTED]"
+
+        @OptIn(ExperimentalSerializationApi::class)
+        private val PRETTY = Json { prettyPrint = true; prettyPrintIndent = "  " }
     }
 }
 
@@ -78,15 +91,31 @@ object Decisions {
     const val SCORE = "score"
 
     /** A probability the screens may trust: a real number in [0, 1], never a boolean or NaN. */
-    fun isP(x: Any?): Boolean = x is Number && x !is Boolean && x.toDouble() in 0.0..1.0
+    fun isP(x: Any?): Boolean = number(x)?.let { it in 0.0..1.0 } == true
+
+    /** A real number, from Kotlin or from JSON; a string or a boolean is none. */
+    private fun number(x: Any?): Double? = when (x) {
+        is Number -> x.toDouble()
+        is JsonPrimitive -> if (x.isString) null else x.doubleOrNull
+        else -> null
+    }
+
+    /** A value read as org.json's optString did: missing = "", anything else as its text. */
+    private fun text(v: JsonElement?): String = when (v) {
+        null -> ""
+        is JsonPrimitive -> v.content
+        else -> v.toString()
+    }
+
+    private fun parse(body: String): JsonObject? = runCatching { Json.parseToJsonElement(body) as JsonObject }.getOrNull()
 
     /**
      * POST one request to [endpoint]. Never throws: no token, a transport failure, a non-2xx, a
      * body that is not JSON or carries no `answers` object all come back as a failed [Decision]
      * with the reason. [questions] is the wire map, question id → {type, instructions, criteria?}.
      */
-    fun post(endpoint: String, timeoutMs: Int, http: Http, token: String?, model: String, state: Any, questions: JSONObject, clock: () -> Long = { Clock.System.now().toEpochMilliseconds() }): Decision {
-        val req = JSONObject().put("model", model).put("state", state).put("questions", questions)
+    fun post(endpoint: String, timeoutMs: Int, http: Http, token: String?, model: String, state: JsonElement, questions: JsonObject, clock: () -> Long = { Clock.System.now().toEpochMilliseconds() }): Decision {
+        val req = buildJsonObject { put("model", model); put("state", state); put("questions", questions) }
         fun failed(status: Int, ms: Long, why: String) = Decision(model, req, null, status, ms, "", null, null, why)
         if (token.isNullOrBlank() && http !is EngineKeyedHttp) return failed(0, 0, "no OpenRouter token — set one in Configs › Token")
         val t0 = clock()
@@ -94,51 +123,48 @@ object Decisions {
             .getOrElse { return failed(0, clock() - t0, "network: ${it::class.simpleName}${it.message?.let { m -> ": $m" }.orEmpty()}") }
         val ms = clock() - t0
         if (res.code !in 200..299) return failed(res.code, ms, "HTTP ${res.code}: ${apiError(res.body)}")
-        val o = runCatching { JSONObject(res.body) }.getOrNull() ?: return failed(res.code, ms, "the answer is not JSON")
-        val answers = o.optJSONObject("answers") ?: return failed(res.code, ms, "the answer carries no answers object")
-        val usage = o.optJSONObject("usage")
+        val o = parse(res.body) ?: return failed(res.code, ms, "the answer is not JSON")
+        val answers = o["answers"] as? JsonObject ?: return failed(res.code, ms, "the answer carries no answers object")
+        val usage = o["usage"] as? JsonObject
         return Decision(
-            model, req, answers, res.code, ms, o.optString("id"),
-            usage?.opt("cost")?.takeIf { it is Number }?.let { (it as Number).toDouble() },
-            usage?.opt("input_tokens")?.takeIf { it is Number }?.let { (it as Number).toInt() },
+            model, req, answers, res.code, ms, text(o["id"]),
+            number(usage?.get("cost")),
+            number(usage?.get("input_tokens"))?.toInt(),
             "",
         )
     }
 
     /** OpenRouter's {"error":{"message"}} shape, else the body's head. */
     fun apiError(body: String): String =
-        runCatching { JSONObject(body).getJSONObject("error").getString("message") }.getOrElse { body.take(200) }
+        (parse(body)?.get("error") as? JsonObject)?.get("message")?.let(::text) ?: body.take(200)
 
     /** The answer's options most probable first; an answer with a bad probability yields none. */
-    fun options(a: JSONObject?): List<Option> {
+    fun options(a: JsonObject?): List<Option> {
         if (a == null) return emptyList()
-        return when (a.optString("type")) {
-            NOUL -> a.opt("noul").let { p ->
-                if (!isP(p)) emptyList()
-                else (p as Number).toDouble().let { listOf(Option("true", "yes", it), Option("false", "no", 1 - it)) }
-            }
-            SCORE -> probabilities(a) { k -> a.optJSONObject("legend")?.optString(k).orEmpty().ifBlank { k } }
+        return when (text(a["type"])) {
+            NOUL -> number(a["noul"])?.takeIf { isP(it) }
+                ?.let { listOf(Option("true", "yes", it), Option("false", "no", 1 - it)) } ?: emptyList()
+            SCORE -> probabilities(a) { k -> text((a["legend"] as? JsonObject)?.get(k)).ifBlank { k } }
             else -> probabilities(a) { it }
         }.sortedByDescending { it.p }
     }
 
-    private fun probabilities(a: JSONObject, label: (String) -> String): List<Option> {
-        val p = a.optJSONObject("probabilities") ?: return emptyList()
-        val all = p.keys().asSequence().map { k -> k to p.opt(k) }.toList()
-        if (all.isEmpty() || !all.all { isP(it.second) }) return emptyList()
-        return all.map { (k, v) -> Option(k, label(k), (v as Number).toDouble()) }
+    private fun probabilities(a: JsonObject, label: (String) -> String): List<Option> {
+        val p = a["probabilities"] as? JsonObject ?: return emptyList()
+        if (p.isEmpty() || !p.values.all { isP(it) }) return emptyList()
+        return p.map { (k, v) -> Option(k, label(k), number(v)!!) }
     }
 
     /** The picked option of a choice answer and its probability, or null when the answer is unusable. */
-    fun pick(a: JSONObject?, allowed: Set<String>): Option? {
-        val choice = a?.opt("choice") as? String ?: return null
+    fun pick(a: JsonObject?, allowed: Set<String>): Option? {
+        val choice = (a?.get("choice") as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return null
         if (choice !in allowed) return null
         val opts = options(a)
         return opts.firstOrNull { it.key == choice }
     }
 
     /** USD per token × an estimate of the prompt's tokens (4 characters each, the usual rule of thumb). */
-    fun estimateCost(request: JSONObject, pricePerToken: Double?): Double? =
+    fun estimateCost(request: JsonObject, pricePerToken: Double?): Double? =
         pricePerToken?.let { ((request.toString().length + 3) / 4) * it }
 
     /** `sk-or-…abcd`: enough to tell two keys apart, never enough to use one. */
@@ -149,6 +175,6 @@ object Decisions {
     }
 
     /** A Decisions request's `questions` map serialised for history, from its options. */
-    fun optionsJson(opts: List<Option>): JSONArray =
-        JSONArray().apply { opts.forEach { put(JSONObject().put("key", it.key).put("label", it.label).put("p", it.p)) } }
+    fun optionsJson(opts: List<Option>): JsonArray =
+        buildJsonArray { opts.forEach { o -> add(buildJsonObject { put("key", o.key); put("label", o.label); put("p", o.p) }) } }
 }
