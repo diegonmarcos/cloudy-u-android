@@ -64,7 +64,10 @@ for s in S:
     if s.get("connector") and a.get("type") != "none": bad.append("S1 source %s is live but keyed" % s["id"])
 
 # S2
-tabs = bj["ui"]["bottom_nav"]; stacks = bj["ui"]["stacks"]
+# #2465 PM's rows (ui.rows) spelled out: the sections that hold the pages reached from the bar
+rows = bj["ui"].get("rows", {})
+tabs = [s for i in bj["ui"]["bottom_nav"] for s in ([r["section"] for r in rows.get("rows", [])] if i == rows.get("into") else [i])]
+stacks = bj["ui"]["stacks"]
 entries = [(t, e["title"], e.get("dashboard")) for t in tabs for e in stacks.get(t, []) if e.get("kind") == "dashboard"]
 dbyid = {d["id"]: d for d in dash["dashboards"]}
 def feeds(s, tab, entry): return any(f["tab"] == tab and ("*" in f["entries"] or entry in f["entries"]) for f in s["feeds"])

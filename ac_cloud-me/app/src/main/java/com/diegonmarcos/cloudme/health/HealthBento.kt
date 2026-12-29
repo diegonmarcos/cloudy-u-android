@@ -213,7 +213,7 @@ internal val HEALTH_ROWS: Map<String, List<List<Pair<String, Int>>>> = mapOf(
         listOf("home" to 6), listOf("bio" to 3, "circadian" to 3), listOf("biomarkers" to 4, "timeline" to 2), listOf("objectives" to 2, "matrix" to 4),
         listOf("culinary" to 3, "clash" to 3), listOf("thermal" to 2, "hemo" to 2, "shop" to 2), listOf("dossier" to 3, "workout" to 3),
     ),
-    "Performance" to listOf(listOf("gym" to 6)),
+    "Performance" to listOf(listOf("gym" to 6), listOf("health-profile" to 6)),
 )
 
 /** Gradient and ornament icon of each tile, from the mock. */

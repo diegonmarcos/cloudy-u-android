@@ -23,6 +23,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.colorResource
@@ -95,7 +96,7 @@ class MainActivity : AppCompatActivity(),
 
     // #2472 Configs > Source: who draws the whole UI, and where the html page is.
     private lateinit var sources: UiSourceState
-    private val sourceDecl by lazy { UiSourceWeb.decl(this) }
+    private var sourceDecl = UiSourceDecl.NONE
     private var sourceUrl: String? = null
     /** A link that arrived over the html source: opened once the native shell is composed again. */
     private var pendingLink by mutableStateOf<String?>(null)
@@ -173,13 +174,14 @@ class MainActivity : AppCompatActivity(),
     @Composable
     private fun SourceShell() {
         BackHandler { leaveToConfigs() }
+        sourceDecl = remember(sources.source) { UiSourceWeb.decl(this) }
         Column(
             Modifier.fillMaxSize().themeBackground(dark = true)
                 .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout)),
         ) {
             UiSourceStrip(sources.source, onConfigs = ::leaveToConfigs, onSelect = ::switchFromStrip)
             if (sources.source == UiSource.WASM) UiSourceNoWasm(sourceDecl.wasmWhy)
-            else UiSourceWeb.Page(sourceDecl, sourceDecl.route(currentTab), { sourceUrl = it }, Modifier.fillMaxSize())
+            else UiSourceWeb.Page(sourceDecl.route(currentTab), { sourceUrl = it }, Modifier.fillMaxSize())
         }
     }
 

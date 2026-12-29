@@ -6,6 +6,29 @@
   "category": "sec",
   "domain": "proxy.diegonmarcos.com",
   "deploy": {
+    "hitless": {
+      "_doc": "#2420 the edge is never taken down to redeploy: config only -> reload in place; new image, compose or secrets -> the new container is ready before the old one stops accepting. Engine: cloud-ship-container-step-deploy-hitless.sh.",
+      "container": "caddy",
+      "service": "caddy",
+      "reload": "caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile --address unix//run/caddy-admin.sock || caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile --address localhost:2019",
+      "drain": "echo '{\"admin\":{\"listen\":\"unix//run/caddy-admin.sock\"}}' > /tmp/caddy-drain.json && { caddy reload --config /tmp/caddy-drain.json --address unix//run/caddy-admin.sock || caddy reload --config /tmp/caddy-drain.json --address localhost:2019; }",
+      "require": {"file": "configs/Caddyfile", "contains": "admin unix//run/caddy-admin.sock"},
+      "ready_log": "serving initial configuration",
+      "ready_timeout_seconds": 240,
+      "drain_seconds": 20,
+      "max_memory_pressure": 30,
+      "pressure_wait_seconds": 600,
+      "sysctls": [
+        "net.ipv4.tcp_migrate_req=1"
+      ],
+      "mounted": {
+        "configs/Caddyfile": "/etc/caddy/Caddyfile",
+        "configs/error.html": "/srv/error.html",
+        "configs/dashboard.html": "/srv/dashboard.html",
+        "configs/liveness.sh": "/etc/caddy/liveness.sh",
+        "configs/ntfy-setup.html": "/srv/ntfy-setup.html"
+      }
+    },
     "host": "oci-apps",
     "remote_path": "/opt/containers/caddy",
     "excludes": [
@@ -21,6 +44,8 @@
     "custom": true
   },
   "build": {
+    "dist_volatile": true,
+    "_dist_volatile_doc": "#2201 the Caddyfile is generated from EVERY service declaration and every APK web target (1_cloud-configs/dist/build-caddy*.json): an upstream declaration change (cloud-kg-store became a web target) leaves the committed dist behind between a render and a Ship, and Ship went red on the drift guard four times on 2026-12-19. Ship re-renders this dist on every run and ships the fresh render, so the committed copy is informational and not drift-checked (same as infra-obs_cloud-spec, infra-obs_ntfy).",
     "headers_enforced": true
   },
   "secrets": {
@@ -53,7 +78,9 @@
     },
     "global": {
       "debug": true,
-      "admin_bind": "localhost:2019",
+      "admin_bind": "unix//run/caddy-admin.sock",
+      "_doc_admin_bind": "#2420 a socket inside the container, not a host port: during a redeploy two caddy instances run on the host network and each must be addressable alone.",
+      "grace_period": "30s",
       "order": "respond before handle",
       "auto_https": "disable_redirects",
       "_doc_wg_bind_ip": "Caddy's wg0 IP on its host: oci-apps (10.0.0.6) since #2124 (2026-12-15), gcp-proxy (10.0.0.1) before it was lost with its suspended GCP project. Every public *.diegonmarcos.com site block dual-binds to (0.0.0.0, wg_bind_ip). Public clients reach this Caddy through the front edge caddy-public on oci-analytics (raw-TLS passthrough with PROXY v2 over wg-public to this host's wg-public address, trusted via front_edge); mesh clients dial it directly (hickory answers the Caddy host for every mesh name). Reverse-proxy upstreams traverse the meshes; resolveVmIpForCaddy() still prefers wg-public IPs (10.1.0.x) when both endpoints are wg-public peers (oci-apps is 10.1.0.4).",
@@ -269,20 +296,8 @@
         {
           "host": "matrix.diegonmarcos.com",
           "scope": "paths",
-          "paths": ["/_matrix/federation/*", "/_matrix/key/*", "/.well-known/matrix/*", "/_matrix/client/*"],
-          "reason": "Owner decision 2026-10-16: other homeservers federate and discover this one without credentials. Owner decision 22: the Matrix client API (/_matrix/client/*) is open for Element web and token-less clients -- the homeserver does its own auth. Media and everything else stays protected."
-        },
-        {
-          "host": "chat.diegonmarcos.com",
-          "scope": "paths",
-          "paths": ["/api/v4/*"],
-          "reason": "Owner decision 22: Mattermost mobile login and API -- Mattermost does its own authentication on /api/v4/*. The web UI stays gated."
-        },
-        {
-          "host": "git.diegonmarcos.com",
-          "scope": "paths",
-          "paths": ["/*/*/info/refs", "/*/*/git-upload-pack", "/*/*/git-receive-pack", "/api/v1/*"],
-          "reason": "Owner decision 22: git-over-HTTPS (smart HTTP) with Basic auth and the Gitea API -- Gitea does its own authentication; git clients cannot do a cookie/bearer handshake. The web UI stays gated."
+          "paths": ["/_matrix/federation/*", "/_matrix/key/*", "/.well-known/matrix/*"],
+          "reason": "Owner decision 2026-10-16: other homeservers federate and discover this one without credentials. #2458: the client API is no longer public (its users can join the mesh); everything else on this host is mesh only."
         },
         {
           "host": "diegonmarcos.com",
@@ -310,6 +325,11 @@
           "reason": "Owner ruling 2026-10-22 (#1104): GitHub Pages custom domain, explicit public HTML host without auth; the content is public on github.io anyway."
         },
         {
+          "host": "search.diegonmarcos.com",
+          "scope": "host",
+          "reason": "Owner task 2026-12-25 (#2371): Cloud Search is a public site, a GitHub Pages static page without auth; the content is public on github.io anyway."
+        },
+        {
           "host": "*.diegonmarcos.com",
           "scope": "host",
           "reason": "Routing tier (#1104, owner ruling 2026-10-22): there is NO public wildcard route. This catch-all serves nothing: an undeclared subdomain is redirected to the apex and reaches no upstream. Guard: _shared/test-fleet-addressing.mjs."
@@ -325,6 +345,119 @@
           "reason": "Owner decision 2026-10-16: the wstunnel client opens a WebSocket upgrade to a secret path prefix and cannot do a cookie/bearer handshake. The exemption is `Upgrade: websocket` only; wstunnel itself rejects every upgrade whose path is not its secret --http-upgrade-path-prefix, and every non-upgrade request to vpn. is gated."
         }
       ],
+      "essential": {
+        "_doc": "#2458 (owner 2026-12-26): a door with bearer-or-cookie stays public only for a client that cannot join the mesh. Every gated host not listed here and every c3-pvt container not listed here is mesh only: off-mesh requests get a redirect to redirect_to (the name keeps resolving). Declared tier c paths (public_open) stay anonymous. APK web hosts that serve GitHub Pages keep the gate (derived from the routes, their source is public). These lists only shrink: 1_cloud-configs/src/derive/url-exposure.py in cloudy-t-infra pins the ceiling.",
+        "redirect_to": "https://diegonmarcos.com/",
+        "redirect_hosts": ["git.diegonmarcos.com"],
+        "gated_hosts": [
+          {
+            "host": "c3-pvt.diegonmarcos.com",
+            "consumer": "path router; restricted per container below"
+          },
+          {
+            "host": "mcp.diegonmarcos.com",
+            "consumer": "claude.ai connectors and Claude cloud sessions (MCP over streamable HTTP with the fleet bearer); OAuth sign-in"
+          },
+          {
+            "host": "mail.diegonmarcos.com",
+            "consumer": "redirect-only host kept behind sign-in by the #1292 ruling (test-fleet-addressing.mjs)"
+          },
+          {
+            "host": "fin-api.diegonmarcos.com",
+            "consumer": "redirect-only host kept behind sign-in by the #1292 ruling (test-fleet-addressing.mjs)"
+          },
+          {
+            "host": "api.diegonmarcos.com",
+            "consumer": "Cloudflare email worker posts inbound mail to /pub/mail/http-to-smtp; its other paths are already mesh only"
+          },
+          {
+            "host": "jmap.diegonmarcos.com",
+            "consumer": "off-mesh mail clients; target of the apex JMAP autoconfig"
+          },
+          {
+            "host": "mails.diegonmarcos.com",
+            "consumer": "same JMAP surface as jmap."
+          },
+          {
+            "host": "app.diegonmarcos.com",
+            "consumer": "GitHub Pages landing page; its service paths are already mesh only"
+          },
+          {
+            "host": "cloud.diegonmarcos.com",
+            "consumer": "GitHub Pages landing page; its service paths are already mesh only"
+          }
+        ],
+        "c3pvt": [
+          {
+            "container": "am-api",
+            "consumer": "Claude cloud sessions"
+          },
+          {
+            "container": "cloudy-c3-api",
+            "consumer": "Claude cloud sessions (also the c3-infra-api alias)"
+          },
+          {
+            "container": "c3bot-relay",
+            "consumer": "agent tracker and owner relay calls from Claude cloud sessions"
+          },
+          {
+            "container": "ntfy",
+            "consumer": "GitHub Actions runners post alerts (secret NTFY_URL)"
+          },
+          {
+            "container": "mcp-oauth",
+            "consumer": "claude.ai connector sign-in (/authorize)"
+          },
+          {
+            "container": "cloud-cgc-pub-mcp",
+            "consumer": "claude.ai connectors and Claude cloud sessions (MCP over streamable HTTP with the fleet bearer)"
+          },
+          {
+            "container": "cloud-drive-mcp",
+            "consumer": "claude.ai connectors and Claude cloud sessions (MCP over streamable HTTP with the fleet bearer)"
+          },
+          {
+            "container": "cloud-infra-mcp",
+            "consumer": "claude.ai connectors and Claude cloud sessions (MCP over streamable HTTP with the fleet bearer)"
+          },
+          {
+            "container": "cloud-mail-mcp",
+            "consumer": "claude.ai connectors and Claude cloud sessions (MCP over streamable HTTP with the fleet bearer)"
+          },
+          {
+            "container": "cloud-mattermost-mcp",
+            "consumer": "claude.ai connectors and Claude cloud sessions (MCP over streamable HTTP with the fleet bearer)"
+          },
+          {
+            "container": "cloud-services-mcp",
+            "consumer": "claude.ai connectors and Claude cloud sessions (MCP over streamable HTTP with the fleet bearer)"
+          },
+          {
+            "container": "cloud-superapp-mcp",
+            "consumer": "claude.ai connectors and Claude cloud sessions (MCP over streamable HTTP with the fleet bearer)"
+          },
+          {
+            "container": "cloudy-all-mcp",
+            "consumer": "claude.ai connectors and Claude cloud sessions (MCP over streamable HTTP with the fleet bearer)"
+          },
+          {
+            "container": "cloudy-apps-communication-mcp",
+            "consumer": "claude.ai connectors and Claude cloud sessions (MCP over streamable HTTP with the fleet bearer)"
+          },
+          {
+            "container": "cloudy-apps-drive-mcp",
+            "consumer": "claude.ai connectors and Claude cloud sessions (MCP over streamable HTTP with the fleet bearer)"
+          },
+          {
+            "container": "google-personal-mcp",
+            "consumer": "claude.ai connectors and Claude cloud sessions (MCP over streamable HTTP with the fleet bearer)"
+          },
+          {
+            "container": "google-workspace-mcp",
+            "consumer": "claude.ai connectors and Claude cloud sessions (MCP over streamable HTTP with the fleet bearer)"
+          }
+        ]
+      },
       "bearer_passthrough": [
         {
           "host": "jmap.diegonmarcos.com",
@@ -466,7 +599,8 @@
             "linktree.diegonmarcos.com",
             "nexus.diegonmarcos.com",
             "suite.diegonmarcos.com",
-            "maps.diegonmarcos.com"
+            "maps.diegonmarcos.com",
+            "search.diegonmarcos.com"
           ],
           "comment": "Authelia must be open (wg_only:false); the rest are GitHub Pages."
         },

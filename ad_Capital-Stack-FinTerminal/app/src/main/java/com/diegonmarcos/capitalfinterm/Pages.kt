@@ -158,8 +158,11 @@ object Pages {
      */
     fun functions(stacks: String, sections: List<Pair<String, String>>): List<FinFunction> {
         val out = ArrayList<FinFunction>()
+        // #2465 a section's word is its label, unless a page already has that mnemonic (News: NEWS is the News page), then its id (NW)
+        val taken = sections.flatMap { entries(stacks, it.first) }.map { it.fn.uppercase(java.util.Locale.ROOT) }.toSet()
         for ((id, label) in sections) {
-            out += FinFunction(label.uppercase(java.util.Locale.ROOT), id, label, "", "")
+            val word = label.uppercase(java.util.Locale.ROOT).let { if (it in taken) id.uppercase(java.util.Locale.ROOT) else it }
+            out += FinFunction(word, id, label, "", "")
             var group = ""
             for (e in entries(stacks, id)) {
                 if (e.kind == KIND_SECTION_TITLE) { group = e.title; continue }

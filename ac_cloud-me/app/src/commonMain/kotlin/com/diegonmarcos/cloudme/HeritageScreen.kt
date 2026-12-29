@@ -564,7 +564,7 @@ private fun Card(p: HeritagePerson, focus: Boolean, inPed: Boolean, shade: Color
                 if (shade != null) drawRect(shade, size = Size(size.width, 3.dp.toPx()))
                 drawRoundRect(
                     edge, cornerRadius = CornerRadius(10.dp.toPx()),
-                    style = Stroke(width.dp.toPx() * 2, pathEffect = if (p.placeholder) PathEffect.dashPathEffect(floatArrayOf(12f, 8f)) else null),
+                    style = Stroke(width.dp.toPx() * 2, pathEffect = if (p.unknownAncestor) PathEffect.dashPathEffect(floatArrayOf(12f, 8f)) else null),
                 )
             }
             .clickable(onClick = onClick).padding(horizontal = 7.dp).padding(top = 6.dp),
@@ -635,7 +635,7 @@ private fun DrawScope.drawFan(
                 close()
             }
             drawPath(wedge, if (p == null) Color(0xFF0F1522) else if (colorMode) shade.fill() else CardBg)
-            drawPath(wedge, if (p != null && p.id == hit) Amber else Color(0xFF263248), style = Stroke(if (p != null && p.id == hit) 2.5f else 1f, pathEffect = if (p?.placeholder == true) PathEffect.dashPathEffect(floatArrayOf(4f, 3f)) else null))
+            drawPath(wedge, if (p != null && p.id == hit) Amber else Color(0xFF263248), style = Stroke(if (p != null && p.id == hit) 2.5f else 1f, pathEffect = if (p?.unknownAncestor == true) PathEffect.dashPathEffect(floatArrayOf(4f, 3f)) else null))
             if (p == null) continue
             drawArc(shade.color(), a0 + 0.15f, span - 0.3f, false, Offset(c - outer + 1.5f, c - outer + 1.5f), Size((outer - 1.5f) * 2, (outer - 1.5f) * 2), style = Stroke(2.8f))
             val mid = a0 + span / 2

@@ -88,7 +88,9 @@ class Rename1832ParityTest {
         val word = base.getString("command_word")
         assertNull(Pages.function(functions, word))
         assertEquals("markz", Pages.redirected(redirects, word)?.section)
-        assertEquals("markz", Pages.function(functions, "MARKZ")?.section)
+        // #2465 MARKZ is shown as MK: MK is the word now, MARKZ still opens it through ui.redirects
+        assertEquals("markz", Pages.function(functions, "MK")?.section)
+        assertEquals("markz", Pages.redirected(redirects, "MARKZ")?.section)
         for (b in arr(base.getJSONArray("entries"))) if (b.optString("fn").isNotEmpty()) assertEquals(b.optString("page"), Pages.function(functions, b.getString("fn"))?.page)
         // a non-dashboard page is opened in its section and highlighted in the one-row nav
         assertEquals("holdings", FinNavStack.selectedPage(FinNavStack.openPage("holdings"), newId))

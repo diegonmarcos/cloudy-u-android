@@ -39,10 +39,11 @@ class Nav2465Test {
         assertEquals("eq", rows.owner("pm", "eq-growth") { s -> nav.section(s)?.pages.orEmpty().map { it.id } })
     }
 
-    @Test fun everyStackEntryAndRedirectIsUnchanged() {
+    @Test fun everyStackEntryIsUnchangedAndNoRedirectIsDropped() {
         val was = base.getJSONObject("stacks")
         for (k in was.keys()) assertEquals(k, arr(was.getJSONArray(k)).map { it.toString() }, arr(ui.getJSONObject("stacks").getJSONArray(k)).map { it.toString() })
-        assertEquals(arr(base.getJSONArray("redirects")).map { it.toString() }, arr(ui.getJSONArray("redirects")).map { it.toString() })
+        val now = arr(ui.getJSONArray("redirects")).map { it.toString() }.toSet()
+        for (r in arr(base.getJSONArray("redirects"))) assertTrue(r.toString(), r.toString() in now)
     }
 
     @Test fun homeListsEveryPageAndTheAppPages() {

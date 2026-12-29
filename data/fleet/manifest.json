@@ -331,6 +331,9 @@
     "com.diegonmarcos.mediacenter": [
       "changelog"
     ],
+    "com.diegonmarcos.cloudc3": [
+      "ui-source"
+    ],
     "com.diegonmarcos.capitalfinterm": [
       "index-holdings",
       "perf-portfolios"

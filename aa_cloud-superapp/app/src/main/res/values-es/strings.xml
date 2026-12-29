@@ -635,6 +635,11 @@
     <string name="board_mobility_source">Horarios de %1$s</string>
     <string name="board_mobility_open">Abrir este viaje en %1$s</string>
     <string name="board_mobility_open_note">Desde y Hasta se envían a %1$s solo al tocar aquí.</string>
+    <string name="board_mobility_times">Ver horarios de autobús</string>
+    <string name="board_mobility_times_need">Elige los dos lugares en el mapa (o usa tu ubicación) para ver horarios de autobús.</string>
+    <string name="board_mobility_times_failed">Servicio de horarios no disponible: %1$s</string>
+    <string name="board_mobility_times_none">Los horarios no tienen conexión en autobús entre estos lugares.</string>
+    <string name="board_mobility_times_row">%1$s a %2$s · %3$d min · transbordos: %4$d</string>
     <!-- #2018 Phone > Smart Folders: a ranked folder whose source cannot be read says why -->
     <string name="smart_folder_needs_usage_access">Necesita Acceso de uso (Configs > Perms). No se lista nada hasta concederlo.</string>
     <string name="smart_folder_needs_android_10">Android da este dato a partir de Android 10. En este teléfono no se lista nada.</string>
