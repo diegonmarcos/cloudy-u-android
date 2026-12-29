@@ -64,7 +64,7 @@ class NavReorgTest {
         val health = Sections.details(app, "pers").filter { it.tab == "trk-health" }
         assertEquals(listOf("tracked", "activities", "bodycomp", "hr", "sleep"), health.filter { it.group == "Trackers" }.map { it.id })
         assertEquals(14, health.count { it.group == "Plan" })
-        assertEquals(listOf("health-profile"), health.filter { it.group == "Record" }.map { it.id })
+        assertEquals(listOf("gym", "health-profile"), health.filter { it.group == "Performance" }.map { it.id })   // #2471 Record is now Performance
         assertEquals(listOf("geo"), pers.path("geo").map { it.id })
         assertEquals(listOf("pers-profiles", "ig0"), pers.path("ig0").map { it.id })
         // each container opens its first leaf; Pers opens on DMs (#1999, first of the Profiles row), Health on Tracked

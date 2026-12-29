@@ -26,6 +26,9 @@ data class HealthUserData(
     val sleepTargetH: Double? = null,
     val dossierNotes: String = "",
     val dossierSections: Set<String>? = null,
+    /** #2471 Performance > Gym: the bodyweight typed there (null = the declared default) and every saved working set. */
+    val gymBodyweight: Double? = null,
+    val gymLogs: List<GymLog> = emptyList(),
 ) {
     fun latestMeasure(): Measurement? = measurements.maxByOrNull { it.t }
 
@@ -51,6 +54,10 @@ data class HealthUserData(
         putOpt("sleep_target_h", sleepTargetH)
         put("dossier_notes", dossierNotes)
         if (dossierSections != null) put("dossier_sections", JSONArray(dossierSections.toList()))
+        putOpt("gym_bodyweight", gymBodyweight)
+        put("gym_logs", JSONArray().apply {
+            gymLogs.forEach { put(JSONObject().put("date", it.date).put("muscle", it.muscle).put("weight", it.weight).put("reps", it.reps).put("exercise", it.exercise).put("t", it.t)) }
+        })
     }.toString()
 
     companion object {
@@ -74,6 +81,8 @@ data class HealthUserData(
                     sleepTargetH = o.dbl("sleep_target_h"),
                     dossierNotes = o.optString("dossier_notes"),
                     dossierSections = o.optJSONArray("dossier_sections")?.strs()?.toSet(),
+                    gymBodyweight = o.dbl("gym_bodyweight"),
+                    gymLogs = o.optJSONArray("gym_logs").objs().map { GymLog(it.getString("date"), it.getString("muscle"), it.getDouble("weight"), it.getInt("reps"), it.optString("exercise"), it.optLong("t")) },
                 )
             }.getOrDefault(HealthUserData())
         }

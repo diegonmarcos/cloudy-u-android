@@ -251,7 +251,7 @@
    "ktlint:no-unused-imports": 2
   },
   "ac_cloud-calc": {
-   "ktlint:no-unused-imports": 22
+   "ktlint:no-unused-imports": 19
   },
   "ac_cloud-camera": {
    "detekt:InstanceOfCheckForException": 3,
@@ -363,7 +363,7 @@
    "ktlint:no-unused-imports": 3
   },
   "ad_Capital-Stack-FinTerminal": {
-   "ktlint:no-unused-imports": 3
+   "ktlint:no-unused-imports": 2
   },
   "ad_Hardtech-BioMed": {},
   "ad_Hardtech-CAD": {

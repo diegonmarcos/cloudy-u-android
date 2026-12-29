@@ -12,6 +12,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.Fragment
+import com.diegonmarcos.cloudc3.UiSource
 import com.diegonmarcos.cloudc3.Declarations
 import com.diegonmarcos.cloudc3.R
 import com.diegonmarcos.cloudc3.cloud.C3HealthFragment
@@ -128,6 +129,9 @@ class StoresFragment : PagedFragment() {
         "stores_bin" -> StoresBoardFragment.newInstance("bin")
         "stores_deployments" -> DeploysFragment.newInstance(DeploysModel.Page.DECLARED)   // #2459 the ids stay: aliases and links
         "stores_drift" -> DeploysFragment.newInstance(DeploysModel.Page.DEPLOYED)
+        "stores_wasm" -> DeploysFragment.of(DeployWebapps.Shelf.WASM.id)   // #2464
+        "stores_js" -> DeploysFragment.of(DeployWebapps.Shelf.JS.id)
+        "stores_deploy_actions" -> DeploysFragment.of(DeploysFragment.ACTIONS)
         else -> null
     }
 }
@@ -253,9 +257,29 @@ class ConfigsFragment : PagedFragment() {
         "perms" -> FleetConfigsPageFragment.newInstance(pageId)
         "about" -> FleetConfigsPageFragment.newInstance(pageId)
         "build" -> AboutFragment()
+        "source" -> UiSourceFragment()
         "plugins" -> OpsMapFragment.newInstance("hier_plugins")
         // #1630 Agents / Logcat / X-Ray App are the opt-in libs' tail tabs (withTail above), not declared pages
         else -> if (com.diegonmarcos.superapp.fleetconfigs.FleetConfigsExtensions.isOptInTail(pageId)) FleetConfigsPageFragment.newInstance(pageId) else null
+    }
+}
+
+/** #2472 the shell that draws the chosen UI source. */
+interface UiSourceHost {
+    val uiSource: UiSource
+    fun chooseSource(source: UiSource)
+}
+
+/** #2472 Configs > Source: the switch APK | html-wasm | html-js. */
+class UiSourceFragment : KitComposeFragment() {
+    override fun palette(): KitPalette = c3KitPalette(requireContext())
+
+    @Composable
+    override fun Content() {
+        val host = activity as? UiSourceHost ?: return
+        val context = requireContext()
+        val decl = remember { UiSourceWeb.decl(context) }
+        UiSourcePage(decl, host.uiSource, remember { UiSourceWeb.assetSha(context, decl) }, host::chooseSource)
     }
 }
 

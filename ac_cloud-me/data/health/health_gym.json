@@ -1,0 +1,856 @@
+{
+ "_doc": "#2471 Health > Performance > Gym: the strength standards of the Gym page of 4___ASSETS___/2471 (working sets of 8-10 reps, multiples of bodyweight). Today's logs and the bodyweight are the user's and live in the health_user store, never here.",
+ "title": "IRONLEVEL",
+ "badge": "8-10 REPS",
+ "eyebrow": "Performance 01 // Gym Benchmarks",
+ "subtitle": "Target Working Weight Benchmarks",
+ "default_bodyweight": 80,
+ "bodyweight_min": 30,
+ "bodyweight_max": 250,
+ "weight_step": 2.5,
+ "default_reps": 10,
+ "legend": [
+  {
+   "tier": "Tier 1",
+   "name": "Beginner",
+   "range": "0.15 - 0.5× BW"
+  },
+  {
+   "tier": "Tier 2",
+   "name": "Good",
+   "range": "0.28 - 0.8× BW"
+  },
+  {
+   "tier": "Tier 3",
+   "name": "Advanced",
+   "range": "0.40 - 1.1× BW"
+  },
+  {
+   "tier": "Tier 4",
+   "name": "Adv Max",
+   "range": "0.53 - 1.4× BW"
+  },
+  {
+   "tier": "Tier 5",
+   "name": "Elite",
+   "range": "0.63 - 1.6×+ BW"
+  }
+ ],
+ "ratings": [
+  {
+   "below": 0.25,
+   "tier": "Tier 1",
+   "name": "Beginner Base"
+  },
+  {
+   "below": 0.45,
+   "tier": "Tier 2",
+   "name": "Good / Novice"
+  },
+  {
+   "below": 0.7,
+   "tier": "Tier 3",
+   "name": "Advanced Athlete"
+  },
+  {
+   "below": 1.0,
+   "tier": "Tier 4",
+   "name": "Advanced Max"
+  },
+  {
+   "below": 1000,
+   "tier": "Tier 5",
+   "name": "Elite Bodybuilder"
+  }
+ ],
+ "filters": [
+  {
+   "id": "all",
+   "label": "All",
+   "equipment": ""
+  },
+  {
+   "id": "free-weights",
+   "label": "Free Weights",
+   "equipment": "Free Weights"
+  },
+  {
+   "id": "benches",
+   "label": "Benches",
+   "equipment": "Benches"
+  },
+  {
+   "id": "machines",
+   "label": "Machines",
+   "equipment": "Machines"
+  }
+ ],
+ "sample": [
+  {
+   "muscle": "chest",
+   "weight": 32,
+   "reps": 10,
+   "exercise": "db-bench-press"
+  },
+  {
+   "muscle": "back",
+   "weight": 34,
+   "reps": 9,
+   "exercise": "one-arm-db-row"
+  },
+  {
+   "muscle": "shoulders",
+   "weight": 24,
+   "reps": 8,
+   "exercise": "seated-db-press"
+  },
+  {
+   "muscle": "biceps",
+   "weight": 18,
+   "reps": 10,
+   "exercise": "standing-db-curl"
+  },
+  {
+   "muscle": "triceps",
+   "weight": 50,
+   "reps": 10,
+   "exercise": "cable-tricep-pushdown"
+  }
+ ],
+ "muscles": [
+  {
+   "id": "chest",
+   "name": "Chest",
+   "standard": "per-hand",
+   "standardNote": "Dumbbell: Per Hand",
+   "benchmarkExercise": "Dumbbell Bench Press",
+   "tiers": [
+    {
+     "name": "Beginner",
+     "mult": 0.15,
+     "label": "0.15×"
+    },
+    {
+     "name": "Good",
+     "mult": 0.275,
+     "label": "0.28×"
+    },
+    {
+     "name": "Advanced",
+     "mult": 0.4,
+     "label": "0.4×"
+    },
+    {
+     "name": "Adv Max",
+     "mult": 0.525,
+     "label": "0.53×"
+    },
+    {
+     "name": "Elite",
+     "mult": 0.625,
+     "label": "0.63×+"
+    }
+   ],
+   "exercises": [
+    {
+     "id": "db-bench-press",
+     "name": "Flat Dumbbell Bench Press",
+     "category": "benches",
+     "equipment": [
+      "Free Weights",
+      "Benches"
+     ],
+     "standardType": "per-hand",
+     "unitText": "per dumbbell",
+     "tips": "Retract scapulae, touch 90° elbow depth, drive up without clanking bells.",
+     "art": "bench"
+    },
+    {
+     "id": "bb-bench-press",
+     "name": "Barbell Bench Press",
+     "category": "benches",
+     "equipment": [
+      "Free Weights",
+      "Benches"
+     ],
+     "standardType": "total",
+     "unitText": "total with bar",
+     "tips": "Keep feet rooted, slight arch, touch mid-sternum, press in a slight arc.",
+     "art": "barbell-bench"
+    },
+    {
+     "id": "incline-db-press",
+     "name": "Incline Dumbbell Press (30°)",
+     "category": "benches",
+     "equipment": [
+      "Free Weights",
+      "Benches"
+     ],
+     "standardType": "per-hand",
+     "unitText": "per dumbbell",
+     "tips": "Target clavicular head. Keep bench at 30° to prevent excessive front delt load.",
+     "art": "bench"
+    },
+    {
+     "id": "pec-deck-machine",
+     "name": "Pec Deck / Machine Flye",
+     "category": "machines",
+     "equipment": [
+      "Machines"
+     ],
+     "standardType": "total",
+     "unitText": "stack weight",
+     "tips": "Constant tension at peak squeeze. Don’t let shoulders roll forward.",
+     "art": "pec-deck"
+    },
+    {
+     "id": "cable-crossover",
+     "name": "Standing Cable Flye / Crossover",
+     "category": "machines",
+     "equipment": [
+      "Machines"
+     ],
+     "standardType": "per-hand",
+     "unitText": "per stack side",
+     "tips": "Lean slightly forward with staggered stance; bring hands together in arc.",
+     "art": "cable"
+    },
+    {
+     "id": "hammer-chest-press",
+     "name": "Hammer Strength Plate-Loaded Press",
+     "category": "machines",
+     "equipment": [
+      "Machines"
+     ],
+     "standardType": "per-hand",
+     "unitText": "plates per side",
+     "tips": "Great for safe heavy loading without wrist balance fatigue.",
+     "art": "machine-press"
+    }
+   ]
+  },
+  {
+   "id": "back",
+   "name": "Back & Lats",
+   "standard": "per-hand",
+   "standardNote": "One-Arm DB Row: Per Hand",
+   "benchmarkExercise": "One-Arm DB Row",
+   "tiers": [
+    {
+     "name": "Beginner",
+     "mult": 0.175,
+     "label": "0.175×"
+    },
+    {
+     "name": "Good",
+     "mult": 0.3,
+     "label": "0.3×"
+    },
+    {
+     "name": "Advanced",
+     "mult": 0.425,
+     "label": "0.425×"
+    },
+    {
+     "name": "Adv Max",
+     "mult": 0.55,
+     "label": "0.55×"
+    },
+    {
+     "name": "Elite",
+     "mult": 0.65,
+     "label": "0.65×+"
+    }
+   ],
+   "exercises": [
+    {
+     "id": "one-arm-db-row",
+     "name": "One-Arm Dumbbell Row (On Bench)",
+     "category": "benches",
+     "equipment": [
+      "Free Weights",
+      "Benches"
+     ],
+     "standardType": "per-hand",
+     "unitText": "per dumbbell",
+     "tips": "Pull elbow toward hip pocket, keep back flat, avoid jerking torso.",
+     "art": "db-row"
+    },
+    {
+     "id": "lat-pulldown",
+     "name": "Wide-Grip Lat Pulldown",
+     "category": "machines",
+     "equipment": [
+      "Machines"
+     ],
+     "standardType": "total",
+     "unitText": "stack weight",
+     "tips": "Lead with elbows downwards, pull to upper clavicle, full stretch at top.",
+     "art": "lat-pulldown"
+    },
+    {
+     "id": "seated-cable-row",
+     "name": "Seated Cable Row (Close Grip)",
+     "category": "machines",
+     "equipment": [
+      "Machines",
+      "Benches"
+     ],
+     "standardType": "total",
+     "unitText": "stack weight",
+     "tips": "Chest upright, squeeze shoulder blades together without excessive leaning.",
+     "art": "cable-row"
+    },
+    {
+     "id": "bb-bent-row",
+     "name": "Barbell Bent-Over Row",
+     "category": "free-weights",
+     "equipment": [
+      "Free Weights"
+     ],
+     "standardType": "total",
+     "unitText": "total weight",
+     "tips": "Torso hinged at ~45°, brace core tightly, pull bar to navel.",
+     "art": "barbell"
+    },
+    {
+     "id": "chest-supported-tbar",
+     "name": "Chest-Supported Incline T-Bar Row",
+     "category": "benches",
+     "equipment": [
+      "Machines",
+      "Benches"
+     ],
+     "standardType": "total",
+     "unitText": "plate load",
+     "tips": "Removes lower back strain completely for pure lat/rhomboid overload.",
+     "art": "machine-press"
+    }
+   ]
+  },
+  {
+   "id": "shoulders",
+   "name": "Shoulders",
+   "standard": "per-hand",
+   "standardNote": "Seated DB Press: Per Hand",
+   "benchmarkExercise": "Seated DB Overhead Press",
+   "tiers": [
+    {
+     "name": "Beginner",
+     "mult": 0.125,
+     "label": "0.125×"
+    },
+    {
+     "name": "Good",
+     "mult": 0.225,
+     "label": "0.225×"
+    },
+    {
+     "name": "Advanced",
+     "mult": 0.325,
+     "label": "0.325×"
+    },
+    {
+     "name": "Adv Max",
+     "mult": 0.425,
+     "label": "0.425×"
+    },
+    {
+     "name": "Elite",
+     "mult": 0.5,
+     "label": "0.5×+"
+    }
+   ],
+   "exercises": [
+    {
+     "id": "seated-db-press",
+     "name": "Seated Dumbbell Shoulder Press",
+     "category": "benches",
+     "equipment": [
+      "Free Weights",
+      "Benches"
+     ],
+     "standardType": "per-hand",
+     "unitText": "per dumbbell",
+     "tips": "Press elbows at ~30° scapular plane, not flared 90° straight out.",
+     "art": "press"
+    },
+    {
+     "id": "standing-lateral-raise",
+     "name": "Dumbbell Side Lateral Raise",
+     "category": "free-weights",
+     "equipment": [
+      "Free Weights"
+     ],
+     "standardType": "per-hand",
+     "unitText": "per dumbbell",
+     "tips": "Lead with elbows, slight forward lean, control the 3-second descent.",
+     "art": "lateral"
+    },
+    {
+     "id": "cable-lateral-raise",
+     "name": "Behind-the-Back Cable Lateral Raise",
+     "category": "machines",
+     "equipment": [
+      "Machines"
+     ],
+     "standardType": "per-hand",
+     "unitText": "per side",
+     "tips": "Provides continuous tension throughout bottom portion of the curve.",
+     "art": "cable"
+    },
+    {
+     "id": "machine-shoulder-press",
+     "name": "Plate-Loaded Shoulder Press",
+     "category": "machines",
+     "equipment": [
+      "Machines"
+     ],
+     "standardType": "total",
+     "unitText": "total load",
+     "tips": "Keep head neutral against pad, press smoothly through full lockout.",
+     "art": "machine-press"
+    },
+    {
+     "id": "rear-delt-reverse-flye",
+     "name": "Rear Delt Machine Reverse Flye",
+     "category": "machines",
+     "equipment": [
+      "Machines"
+     ],
+     "standardType": "total",
+     "unitText": "stack weight",
+     "tips": "Isolate posterior deltoids by maintaining slight bend in elbows.",
+     "art": "pec-deck"
+    }
+   ]
+  },
+  {
+   "id": "quads",
+   "name": "Quads & Glutes",
+   "standard": "total",
+   "standardNote": "Barbell Back Squat: Total Load",
+   "benchmarkExercise": "Barbell Back Squat",
+   "tiers": [
+    {
+     "name": "Beginner",
+     "mult": 0.625,
+     "label": "0.63×"
+    },
+    {
+     "name": "Good",
+     "mult": 1.0,
+     "label": "1.0×"
+    },
+    {
+     "name": "Advanced",
+     "mult": 1.44,
+     "label": "1.44×"
+    },
+    {
+     "name": "Adv Max",
+     "mult": 1.75,
+     "label": "1.75×"
+    },
+    {
+     "name": "Elite",
+     "mult": 2.06,
+     "label": "2.06×+"
+    }
+   ],
+   "exercises": [
+    {
+     "id": "bb-squat",
+     "name": "Barbell Back Squat",
+     "category": "free-weights",
+     "equipment": [
+      "Free Weights"
+     ],
+     "standardType": "total",
+     "unitText": "total with bar",
+     "tips": "Break at hips and knees, break parallel with hip crease, brace abdominal wall.",
+     "art": "squat"
+    },
+    {
+     "id": "leg-press",
+     "name": "45° Leg Press Machine",
+     "category": "machines",
+     "equipment": [
+      "Machines"
+     ],
+     "standardType": "total",
+     "unitText": "total plate weight",
+     "tips": "Do not lock out knees violently at top; keep lower back firmly on backpad.",
+     "art": "machine-press"
+    },
+    {
+     "id": "bulgarian-split-squat",
+     "name": "Bulgarian Split Squat (Rear Foot on Bench)",
+     "category": "benches",
+     "equipment": [
+      "Free Weights",
+      "Benches"
+     ],
+     "standardType": "per-hand",
+     "unitText": "per dumbbell",
+     "tips": "Torso angled forward places load on front quad and glute; knee tracks over toes.",
+     "art": "db-row"
+    },
+    {
+     "id": "leg-extension",
+     "name": "Seated Leg Extension Machine",
+     "category": "machines",
+     "equipment": [
+      "Machines"
+     ],
+     "standardType": "total",
+     "unitText": "stack weight",
+     "tips": "Strict 1-second pause at top contraction to fry rectus femoris.",
+     "art": "pec-deck"
+    },
+    {
+     "id": "db-goblet-squat",
+     "name": "Dumbbell Goblet Squat",
+     "category": "free-weights",
+     "equipment": [
+      "Free Weights"
+     ],
+     "standardType": "total",
+     "unitText": "single dumbbell",
+     "tips": "Hold dumbbell vertically against chest; excellent for squat depth mobility.",
+     "art": "squat"
+    }
+   ]
+  },
+  {
+   "id": "hamstrings",
+   "name": "Hamstrings & Posterior",
+   "standard": "total",
+   "standardNote": "Barbell Deadlift: Total Load",
+   "benchmarkExercise": "Barbell Deadlift / RDL",
+   "tiers": [
+    {
+     "name": "Beginner",
+     "mult": 0.75,
+     "label": "0.75×"
+    },
+    {
+     "name": "Good",
+     "mult": 1.19,
+     "label": "1.19×"
+    },
+    {
+     "name": "Advanced",
+     "mult": 1.69,
+     "label": "1.69×"
+    },
+    {
+     "name": "Adv Max",
+     "mult": 2.06,
+     "label": "2.06×"
+    },
+    {
+     "name": "Elite",
+     "mult": 2.375,
+     "label": "2.38×+"
+    }
+   ],
+   "exercises": [
+    {
+     "id": "bb-rdl",
+     "name": "Romanian Deadlift (RDL)",
+     "category": "free-weights",
+     "equipment": [
+      "Free Weights"
+     ],
+     "standardType": "total",
+     "unitText": "total with bar",
+     "tips": "Push hips back like closing a car door with glutes, keep bar grazing shins.",
+     "art": "barbell"
+    },
+    {
+     "id": "lying-leg-curl",
+     "name": "Lying Leg Curl Machine",
+     "category": "machines",
+     "equipment": [
+      "Machines",
+      "Benches"
+     ],
+     "standardType": "total",
+     "unitText": "stack weight",
+     "tips": "Keep hips pinned to bench so lower back does not arch during curl.",
+     "art": "pec-deck"
+    },
+    {
+     "id": "seated-leg-curl",
+     "name": "Seated Hamstring Curl Machine",
+     "category": "machines",
+     "equipment": [
+      "Machines"
+     ],
+     "standardType": "total",
+     "unitText": "stack weight",
+     "tips": "High hip flexion on seated version places hamstrings under superior stretch.",
+     "art": "pec-deck"
+    },
+    {
+     "id": "db-rdl",
+     "name": "Dumbbell Romanian Deadlift",
+     "category": "free-weights",
+     "equipment": [
+      "Free Weights"
+     ],
+     "standardType": "per-hand",
+     "unitText": "per dumbbell",
+     "tips": "Keep dumbbells aligned with sides of legs, soft knee bend, deep stretch.",
+     "art": "db-row"
+    }
+   ]
+  },
+  {
+   "id": "biceps",
+   "name": "Biceps",
+   "standard": "per-hand",
+   "standardNote": "Standing DB Curl: Per Hand",
+   "benchmarkExercise": "Standing DB Curl",
+   "tiers": [
+    {
+     "name": "Beginner",
+     "mult": 0.1,
+     "label": "0.1×"
+    },
+    {
+     "name": "Good",
+     "mult": 0.175,
+     "label": "0.175×"
+    },
+    {
+     "name": "Advanced",
+     "mult": 0.225,
+     "label": "0.225×"
+    },
+    {
+     "name": "Adv Max",
+     "mult": 0.275,
+     "label": "0.275×"
+    },
+    {
+     "name": "Elite",
+     "mult": 0.325,
+     "label": "0.325×+"
+    }
+   ],
+   "exercises": [
+    {
+     "id": "standing-db-curl",
+     "name": "Standing Supinating DB Curl",
+     "category": "free-weights",
+     "equipment": [
+      "Free Weights"
+     ],
+     "standardType": "per-hand",
+     "unitText": "per dumbbell",
+     "tips": "Supinate pinky outward at top; keep upper arm stationary by ribs.",
+     "art": "curl"
+    },
+    {
+     "id": "incline-db-curl",
+     "name": "Incline Bench DB Curl (45°)",
+     "category": "benches",
+     "equipment": [
+      "Free Weights",
+      "Benches"
+     ],
+     "standardType": "per-hand",
+     "unitText": "per dumbbell",
+     "tips": "Places long head of biceps under maximal stretch; avoid swinging.",
+     "art": "curl"
+    },
+    {
+     "id": "preacher-curl",
+     "name": "Preacher Bench EZ-Bar Curl",
+     "category": "benches",
+     "equipment": [
+      "Free Weights",
+      "Benches"
+     ],
+     "standardType": "total",
+     "unitText": "total with EZ-bar",
+     "tips": "Armpits flush with top of pad. Do not hyperextend elbows at bottom.",
+     "art": "curl"
+    },
+    {
+     "id": "cable-bayesian-curl",
+     "name": "Bayesian Cable Curl (Behind Body)",
+     "category": "machines",
+     "equipment": [
+      "Machines"
+     ],
+     "standardType": "per-hand",
+     "unitText": "per stack",
+     "tips": "Step forward away from cable stack for constant stretch throughout arc.",
+     "art": "cable"
+    }
+   ]
+  },
+  {
+   "id": "triceps",
+   "name": "Triceps",
+   "standard": "total",
+   "standardNote": "Cable Rope Pushdown: Total",
+   "benchmarkExercise": "Cable Pushdown",
+   "tiers": [
+    {
+     "name": "Beginner",
+     "mult": 0.25,
+     "label": "0.25×"
+    },
+    {
+     "name": "Good",
+     "mult": 0.44,
+     "label": "0.44×"
+    },
+    {
+     "name": "Advanced",
+     "mult": 0.625,
+     "label": "0.625×"
+    },
+    {
+     "name": "Adv Max",
+     "mult": 0.775,
+     "label": "0.775×"
+    },
+    {
+     "name": "Elite",
+     "mult": 0.94,
+     "label": "0.94×+"
+    }
+   ],
+   "exercises": [
+    {
+     "id": "cable-tricep-pushdown",
+     "name": "Cable Tricep Pushdown (Rope/V-Bar)",
+     "category": "machines",
+     "equipment": [
+      "Machines"
+     ],
+     "standardType": "total",
+     "unitText": "stack weight",
+     "tips": "Pin elbows to torso; spread rope handles apart at bottom lockout.",
+     "art": "lat-pulldown"
+    },
+    {
+     "id": "skull-crushers",
+     "name": "Lying EZ-Bar Skull Crushers (On Bench)",
+     "category": "benches",
+     "equipment": [
+      "Free Weights",
+      "Benches"
+     ],
+     "standardType": "total",
+     "unitText": "total with bar",
+     "tips": "Angle upper arms back ~15° past vertical to maintain constant triceps tension.",
+     "art": "bench"
+    },
+    {
+     "id": "overhead-cable-extension",
+     "name": "Overhead Cable Rope Extension",
+     "category": "machines",
+     "equipment": [
+      "Machines"
+     ],
+     "standardType": "total",
+     "unitText": "stack weight",
+     "tips": "Directly hits the long head of the triceps in its lengthened position.",
+     "art": "cable"
+    },
+    {
+     "id": "close-grip-bench",
+     "name": "Close-Grip Barbell Bench Press",
+     "category": "benches",
+     "equipment": [
+      "Free Weights",
+      "Benches"
+     ],
+     "standardType": "total",
+     "unitText": "total with bar",
+     "tips": "Hands shoulder-width apart (not touching); tuck elbows tightly to sides.",
+     "art": "barbell-bench"
+    }
+   ]
+  },
+  {
+   "id": "calves",
+   "name": "Calves",
+   "standard": "total",
+   "standardNote": "Standing Calf Raise: Total",
+   "benchmarkExercise": "Calf Raise Machine",
+   "tiers": [
+    {
+     "name": "Beginner",
+     "mult": 0.5,
+     "label": "0.5×"
+    },
+    {
+     "name": "Good",
+     "mult": 0.875,
+     "label": "0.875×"
+    },
+    {
+     "name": "Advanced",
+     "mult": 1.25,
+     "label": "1.25×"
+    },
+    {
+     "name": "Adv Max",
+     "mult": 1.56,
+     "label": "1.56×"
+    },
+    {
+     "name": "Elite",
+     "mult": 1.875,
+     "label": "1.875×+"
+    }
+   ],
+   "exercises": [
+    {
+     "id": "standing-calf-machine",
+     "name": "Standing Calf Raise Machine",
+     "category": "machines",
+     "equipment": [
+      "Machines"
+     ],
+     "standardType": "total",
+     "unitText": "machine load",
+     "tips": "2-second dead pause at bottom stretch to eliminate Achilles bounce tendon spring.",
+     "art": "machine-press"
+    },
+    {
+     "id": "seated-calf-raise",
+     "name": "Seated Calf Raise (Soleus)",
+     "category": "machines",
+     "equipment": [
+      "Machines",
+      "Benches"
+     ],
+     "standardType": "total",
+     "unitText": "plate load",
+     "tips": "With knees bent 90°, the soleus takes over 80% of the movement load.",
+     "art": "machine-press"
+    },
+    {
+     "id": "single-leg-db-calf",
+     "name": "Single-Leg Dumbbell Calf Raise",
+     "category": "free-weights",
+     "equipment": [
+      "Free Weights"
+     ],
+     "standardType": "per-hand",
+     "unitText": "dumbbell held",
+     "tips": "Hold DB in working leg side; elevate ball of foot on a block.",
+     "art": "db-row"
+    }
+   ]
+  }
+ ]
+}

@@ -213,6 +213,7 @@ internal val HEALTH_ROWS: Map<String, List<List<Pair<String, Int>>>> = mapOf(
         listOf("home" to 6), listOf("bio" to 3, "circadian" to 3), listOf("biomarkers" to 4, "timeline" to 2), listOf("objectives" to 2, "matrix" to 4),
         listOf("culinary" to 3, "clash" to 3), listOf("thermal" to 2, "hemo" to 2, "shop" to 2), listOf("dossier" to 3, "workout" to 3),
     ),
+    "Performance" to listOf(listOf("gym" to 6)),
 )
 
 /** Gradient and ornament icon of each tile, from the mock. */
@@ -224,6 +225,7 @@ private val TILE_LOOK: Map<String, Triple<Long, Long, String>> = mapOf(
     "matrix" to Triple(0xFF0C8599, 0xFF06272D, "▦"), "culinary" to Triple(0xFFD6336C, 0xFF3D0A1D, "🍲"), "clash" to Triple(0xFFF08C00, 0xFF3D2400, "⚡"),
     "thermal" to Triple(0xFFFA5252, 0xFF3D0B0B, "♨"), "hemo" to Triple(0xFF4C6EF5, 0xFF101A45, "♡"), "shop" to Triple(0xFF37B24D, 0xFF0C2E14, "🛒"),
     "dossier" to Triple(0xFF868E96, 0xFF1C1F23, "▣"), "workout" to Triple(0xFF1C7ED6, 0xFF07233F, "🏋"),
+    "gym" to Triple(0xFFB45309, 0xFF3A1C04, "🏋"),
 )
 
 /** A tile's headline: the big figure, its unit and one line under it. */
@@ -258,6 +260,9 @@ internal fun trackerFace(id: String, s: HealthSummary?, user: HealthUserData): F
     }
     else -> Face(NONE, sub = "no figure for this section")
 }
+
+/** The Performance tile's headline: how many muscles have a working set logged today. */
+internal fun gymFace(u: HealthUserData): Face = GymMath.day(u.gymLogs, LocalDate.now().toString()).size.let { Face("$it", "muscles", if (it == 0) "no set logged today" else "logged today") }
 
 /** The Plan tiles' headlines, from the plan files and the user's own store. [pages] is how many sections the chapter holds. */
 internal fun planFace(id: String, c: HealthContent, u: HealthUserData, pages: Int): Face {

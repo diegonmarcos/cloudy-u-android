@@ -4,7 +4,7 @@ Each rule: statement, Why, Guard.
 - Carry a task to the deployed, verified end; ask only when truly blocked and never what notes or tickets already answer. Why: hand-backs waste the owner's time. Guard: none.
 - An ordered tool or flow brings its required steps (build, guards, push); do them unasked, but deploy only what is in scope. Why: owner standing order 2026-10-21. Guard: none.
 - Do only what was asked; questions starting explain, how, what-is are read-only. Why: unrequested changes erode trust. Guard: none.
-- Number every question so the owner can answer by number. Why: fast replies from a phone. Guard: none.
+- Number every question so the owner can answer by number; ask only after Fable could not decide (rule 18). Why: fast replies from a phone. Guard: none.
 - Reports are short: result, files touched, verification, blockers; no recaps. Why: token saving. Guard: none.
 - No cost-affecting change (machine types, paid instances) without explicit approval. Why: the fleet runs on free tiers. Guard: none.
 - Fix root causes at once; never bypass the architecture, never weaken or skip tests to get green. Why: shortcuts compound. Guard: CI test suites.

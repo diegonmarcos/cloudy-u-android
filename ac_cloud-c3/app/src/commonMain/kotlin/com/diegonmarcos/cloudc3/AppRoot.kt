@@ -23,7 +23,11 @@ import com.diegonmarcos.cloudc3.cloud.GitHubFeed
 import com.diegonmarcos.cloudc3.cloud.Services
 import com.diegonmarcos.cloudc3.pages.ContainerProjects
 import com.diegonmarcos.cloudc3.pages.ContainersSource
+import com.diegonmarcos.cloudc3.pages.DeployActionsHost
+import com.diegonmarcos.cloudc3.pages.DeployWebapps
+import com.diegonmarcos.cloudc3.pages.DeployWebappsHost
 import com.diegonmarcos.cloudc3.pages.DeploysHost
+import com.diegonmarcos.fleet.platform.FleetRequest
 import com.diegonmarcos.cloudc3.pages.DeploysModel
 import com.diegonmarcos.cloudc3.pages.DeploysPage
 import com.diegonmarcos.cloudc3.pages.DeploysPlatform
@@ -205,6 +209,9 @@ private val PAGE_MARKS: Map<String, Modifier> by lazy {
     "topo_psvc_all" to Modifier.fleetPage("topo_psvc_all"),
     "stores_deployments" to Modifier.fleetPage("stores_deployments"),
     "stores_drift" to Modifier.fleetPage("stores_drift"),
+    "stores_wasm" to Modifier.fleetPage("stores_wasm"),
+    "stores_js" to Modifier.fleetPage("stores_js"),
+    "stores_deploy_actions" to Modifier.fleetPage("stores_deploy_actions"),
     "obs_logs" to Modifier.fleetPage("obs_logs"),
     "plugins" to Modifier.fleetPage("plugins"),
     "general" to Modifier.fleetPage("general"),
@@ -345,6 +352,9 @@ private fun SinglePage(pageId: String, platform: AppPlatform, live: FleetLive, o
         "obs_logs" -> OpsLogsPage(live)
         "stores_deployments" -> Deploys(DeploysModel.Page.DECLARED, platform, live)
         "stores_drift" -> Deploys(DeploysModel.Page.DEPLOYED, platform, live)
+        "stores_wasm" -> DeployWebappsHost(DeployWebapps.Shelf.WASM, true, deploysPlatform(platform, live))
+        "stores_js" -> DeployWebappsHost(DeployWebapps.Shelf.JS, true, deploysPlatform(platform, live))
+        "stores_deploy_actions" -> Deploys(null, platform, live)
         "general", "perms", "about" -> platformConfigsPage(pageId) { go("build") }
         "prj-table" -> InfraPage(InfraSections.PROJECTS, live)   // #2250 the table moved from Infra to Projects > Docs > Table
         "mail_tables" -> MailStackPage("tables", live)
@@ -360,18 +370,11 @@ private fun SinglePage(pageId: String, platform: AppPlatform, live: FleetLive, o
 
 /** #2459 Declared and Deployed: the shared pages over reads kept for this visit. The gated container actions are the app's. */
 @Composable
-private fun Deploys(page: DeploysModel.Page, platform: AppPlatform, live: FleetLive) {
+private fun Deploys(page: DeploysModel.Page?, platform: AppPlatform, live: FleetLive) {
     var reads by remember { mutableStateOf<Map<String, StoresBoard.Read>>(emptyMap()) }
     var busy by remember { mutableStateOf(false) }
-    val io = platformRoutesTableIo()
-    val host = DeploysPlatform(
-        live,
-        loadView = { platform.kv("c3_deploys").getString(it.id) },
-        saveView = { p, v -> platform.kv("c3_deploys").putString(p.id, v) },
-        export = { io.saveCsv(it.fileName, it.text) },
-        openUrl = { platform.actions.openUrl(it) },
-    )
-    DeploysHost(page, reads, busy, visible = true, host, refresh = { keys, _ ->
+    val host = deploysPlatform(platform, live)
+    val refresh: suspend (List<String>, Boolean) -> Unit = { keys, _ ->
         busy = true
         for (key in keys) {
             val (body, error) = if (key == StoresBoard.PHONES) DeploysPage.phones(live) else when (val r = live.get(key.removePrefix("api:"))) {
@@ -381,7 +384,25 @@ private fun Deploys(page: DeploysModel.Page, platform: AppPlatform, live: FleetL
             reads = reads + (key to StoresBoard.keep(reads[key], body, error, C3Clock.nowMs()))
         }
         busy = false
-    })
+    }
+    if (page == null) DeployActionsHost(reads, busy, true, host, refresh) else DeploysHost(page, reads, busy, visible = true, host, refresh = refresh)
+}
+
+/** What the Deploys pages need of the browser: a probe the page's own origin rules may refuse, and says so. */
+@Composable
+private fun deploysPlatform(platform: AppPlatform, live: FleetLive): DeploysPlatform {
+    val io = platformRoutesTableIo()
+    return DeploysPlatform(
+        live,
+        loadView = { platform.kv("c3_deploys").getString(it.id) },
+        saveView = { p, v -> platform.kv("c3_deploys").putString(p.id, v) },
+        export = { io.saveCsv(it.fileName, it.text) },
+        openUrl = { platform.actions.openUrl(it) },
+        probe = { u ->
+            runCatching { DeployWebapps.Probe(platform.http.send(FleetRequest("https://$u", method = "HEAD")).code) }
+                .getOrElse { DeployWebapps.Probe(null, it.message ?: "the browser cannot read this origin") }
+        },
+    )
 }
 
 /** The release workflow's recent runs from GitHub, unauthenticated; a failure is a note, never an empty list that reads as "no runs". */

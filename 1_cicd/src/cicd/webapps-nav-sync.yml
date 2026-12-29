@@ -80,8 +80,8 @@ jobs:
           dsec="$(date -u +%s -d "$decl")"
           now="$(date +%s)"
           [ $((now - dsec)) -gt $((GRACE_MIN * 60)) ] || { echo "declaration changed $decl, inside the ${GRACE_MIN}-minute grace window"; exit 0; }
-          reg="$(gh api "repos/diegonmarcos/cloudy-h-webapps-mob/actions/workflows/regenerate.yml/runs?status=success&per_page=1" --jq '.workflow_runs[0].updated_at // empty')"
+          reg="$(gh api "repos/diegonmarcos/cloudy-h-webapps-mob/actions/workflows/regenerate.yml/runs?status=success&per_page=100" --jq "[.workflow_runs[].updated_at | select(fromdateiso8601 >= $dsec)] | min // empty")"
           pages="$(gh api "repos/diegonmarcos/diegonmarcos.github.io/actions/workflows/ship.yml/runs?status=success&per_page=1" --jq '.workflow_runs[0].updated_at // empty')"
-          echo "declaration $decl; last regenerate ${reg:-none}; last Pages deploy ${pages:-none}"
+          echo "declaration $decl; first regenerate since ${reg:-none}; last Pages deploy ${pages:-none}"
           [ -n "$reg" ] && [ "$(date -u +%s -d "$reg")" -ge "$dsec" ] || { echo "::error::WebApps nav is stale: no successful regenerate after the SuperApp declaration change of $decl"; exit 1; }
-          [ -n "$pages" ] && [ "$(date -u +%s -d "$pages")" -ge "$(date -u +%s -d "$reg")" ] || { echo "::error::WebApps nav is stale: regenerated at $reg but no Pages deploy after it"; exit 1; }
+          [ -n "$pages" ] && [ "$(date -u +%s -d "$pages")" -ge "$(date -u +%s -d "$reg")" ] || { echo "::error::WebApps nav is stale: first regenerated at $reg but no Pages deploy after it"; exit 1; }

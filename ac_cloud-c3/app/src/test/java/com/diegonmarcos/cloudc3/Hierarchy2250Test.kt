@@ -129,7 +129,7 @@ class Hierarchy2250Test {
             // #2469 the Storage page is one page per storage kind: its id now lists the Object Buckets
             val was = if (key in moved) "📋 Table" else if (key == ("infra" to "storage")) "Object Buckets" else Notify2436.label(id, Unix2276.label(id, old.s("label")))
             // #2459 the Deploys and Drift pages are Declared and Deployed, under the same ids (every link to them still resolves)
-            assertEquals("$key label", mapOf("stores_deployments" to "Declared", "stores_drift" to "Deployed")[id] ?: was, now.label)
+            assertEquals("$key label", mapOf("stores_deployments" to "Cont-Declared", "stores_drift" to "Cont-Deployed")[id] ?: was, now.label)
             if (sec == "projects" && key !in moved) {
                 assertEquals("$key kind", old.s("kind"), ProjectsNav.str(index[id], "kind"))
                 assertEquals("$key project", Notify2436.project(id, old.s("project")), ProjectsNav.str(index[id], "project"))

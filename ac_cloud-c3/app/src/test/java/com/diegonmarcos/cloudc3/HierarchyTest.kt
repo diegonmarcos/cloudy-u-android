@@ -83,7 +83,10 @@ class HierarchyTest {
         val nav = nav()
         hierarchy["sections"]!!.jsonArray.map { it.jsonObject }.forEach { s ->
             val id = s["id"]!!.jsonPrimitive.content
-            val app = leaves(appPagesOf(nav, id))
+            // #2472 an app_only page (Configs > Source) is a device setting with no API route or MCP tool: no node of the hierarchy
+            val appOnly = ui["sections"]!!.jsonArray.map { it.jsonObject }.first { it["id"]!!.jsonPrimitive.content == id }["pages"]?.jsonArray.orEmpty()
+                .map { it.jsonObject }.filter { it["app_only"] != null }.map { it["id"]!!.jsonPrimitive.content }.toSet()
+            val app = leaves(appPagesOf(nav, id).filterNot { it.id in appOnly })
             val hier = s["children"]?.jsonArray?.let { hierLeaves(it) } ?: emptyList()
             assertEquals("section $id: app leaf pages vs hierarchy leaves", app.sorted(), hier.sorted())
         }
