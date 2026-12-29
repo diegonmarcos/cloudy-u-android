@@ -21,6 +21,8 @@ on:
       - "aa_cloud-superapp/app/src/**"
       - "aa_cloud-superapp/build.json"
       - "ab_cloud-libs-shared/libs/ui-kit/**"
+      - "ab_cloud-libs-shared/libs/bottomnav/**"
+      - "ab_cloud-libs-shared/libs/ui-nav-bars/**"
       - "ab_cloud-libs-shared/libs/shizuku-adb-debug-tools/**"
       - "ac_cloud-store/app/src/**"
 

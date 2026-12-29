@@ -1,7 +1,7 @@
 package com.diegonmarcos.superapp.fleetconfigs
 
-import android.content.Context
-import org.json.JSONArray
+import kotlin.concurrent.Volatile
+import com.diegonmarcos.superapp.bottomnav.NavContext
 
 /** One entry of the release notes: a commit that changed this app's folder. */
 public data class ReleaseNote(val sha: String, val date: String, val title: String)
@@ -21,7 +21,7 @@ public data class ReleaseState(val latestSha: String, val latestDate: String, va
  * fetch); one fetch per process unless the user asks again.
  */
 public object FleetReleases {
-    @PlatformVolatile private var cached: ReleaseState? = null
+    @Volatile private var cached: ReleaseState? = null
 
     public fun cached(): ReleaseState? = cached
 
@@ -45,8 +45,8 @@ public object FleetReleases {
     }
 
     public fun parseNotes(json: String): List<ReleaseNote> {
-        val a = JSONArray(json)
-        return (0 until a.length()).mapNotNull { i ->
+        val a = jsonArray(json)
+        return a.indices.mapNotNull { i ->
             val o = a.optJSONObject(i) ?: return@mapNotNull null
             val c = o.optJSONObject("commit") ?: return@mapNotNull null
             val title = c.optString("message").lineSequence().firstOrNull().orEmpty().trim()
@@ -56,5 +56,5 @@ public object FleetReleases {
     }
 
     /** Update: Cloud Store's Phone page (installed apps and their updates); its release page when the Store is not installed. */
-    public fun openStore(ctx: Context, decl: FleetConfigsDecl): Boolean = platformOpenStore(ctx, decl)
+    public fun openStore(ctx: NavContext, decl: FleetConfigsDecl): Boolean = platformOpenStore(ctx, decl)
 }

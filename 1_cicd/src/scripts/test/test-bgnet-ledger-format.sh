@@ -6,7 +6,7 @@ set -u
 ROOT="${1:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)}"
 W="$ROOT/ab_cloud-libs-shared/libs/core/src/main/java/com/diegonmarcos/superapp/core/BackgroundNetLedger.kt"
 B="$ROOT/ab_cloud-libs-shared/libs/core/src/main/java/com/diegonmarcos/superapp/core/BackgroundNet.kt"
-R="$ROOT/ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetDataUse.kt"
+R="$ROOT/ab_cloud-libs-shared/libs/ui-nav-bars/src/androidMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetDataUse.kt"
 check() { # writer reader -> prints mismatches
   python3 - "$1" "$2" "$3" <<'PY'
 import re, sys

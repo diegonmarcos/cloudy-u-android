@@ -29,7 +29,7 @@ class GeneralTabOwnedTest {
     }
 
     private fun twinSrc(): String =
-        File(root(), "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPlatformAndroid.kt").readText()
+        File(root(), "ab_cloud-libs-shared/libs/ui-nav-bars/src/androidMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPlatformAndroid.kt").readText()
 
     private fun pagesSrc(): String =
         File(root(), "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPages.kt").readText()
@@ -73,7 +73,7 @@ class GeneralTabOwnedTest {
         val src = pagesSrc()
         // the one composable General's Perms section was: libs:perms AppPermsSection (every grant row + Grant all) and the App info action
         // #2216 the section's body is the Android twin of platformPermsSection (FleetConfigsPlatformAndroid.kt; the browser twin draws KitUnavailable)
-        val section = twinSrc().substringAfter("internal fun platformPermsSection(").substringBefore("@Composable")
+        val section = twinSrc().substringAfter("internal actual fun platformPermsSection(").substringBefore("@Composable")
         assertTrue(section.contains("AppPermsSection(tick,"))
         assertTrue(section.contains("ActionButton(\"App info\", c, \"fleetcfg_open_perms\""))
         // the Perms tab draws that very composable

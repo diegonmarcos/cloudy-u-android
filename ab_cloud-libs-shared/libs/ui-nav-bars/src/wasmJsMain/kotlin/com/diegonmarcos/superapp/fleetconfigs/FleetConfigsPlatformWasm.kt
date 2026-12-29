@@ -2,7 +2,7 @@
 
 package com.diegonmarcos.superapp.fleetconfigs
 
-import android.content.Context
+import com.diegonmarcos.superapp.bottomnav.NavContext
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -18,6 +18,7 @@ import com.diegonmarcos.fleet.platform.get
 import com.diegonmarcos.superapp.fleetconfig.BuiltFrom
 import com.diegonmarcos.superapp.themebg.ThemeColors
 import kotlinx.browser.document
+import kotlinx.browser.window
 import kotlinx.coroutines.await
 import kotlinx.coroutines.launch
 import kotlin.io.encoding.Base64
@@ -26,7 +27,7 @@ import kotlin.js.JsString
 import kotlin.js.Promise
 
 /*
- * #2216 the browser side of the Configs platform twins (the Android side: src/main/.../FleetConfigsPlatformAndroid.kt; G7 holds the signatures equal).
+ * #2216 the browser side of the Configs platform twins (declared in FleetConfigsPlatform.kt; the Android side: src/androidMain/.../FleetConfigsPlatformAndroid.kt).
  * What a browser really has is read from the browser (the language, the notification permission, the site's storage use, the release over fetch);
  * what exists only on the phone (Android's permission grants, battery optimisation, the app's data folders and backup flag, its Cache & Data
  * figures, the system App info screen) draws the ONE shared KitUnavailable with the reason declared in [FleetConfigsWebUnavailable].
@@ -41,32 +42,32 @@ internal object FleetConfigsWebUnavailable {
 }
 
 /** The full-screen Configs dialog: platform width off (a browser window has no system bars to fit). */
-internal fun platformFullScreenDialog(): androidx.compose.ui.window.DialogProperties =
+internal actual fun platformFullScreenDialog(): androidx.compose.ui.window.DialogProperties =
     androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
 
 /** One thread in a browser page: the write needs no monitor. */
-internal fun <T> platformLocked(lock: Any, block: () -> T): T = block()
+internal actual fun <T> platformLocked(lock: Any, block: () -> T): T = block()
 
 /** The baked blobs: kotlin.io.encoding.Base64 (the standard alphabet java.util.Base64.getDecoder reads). */
-internal fun platformBase64Decode(b64: String): ByteArray = Base64.decode(b64)
+internal actual fun platformBase64Decode(b64: String): ByteArray = Base64.decode(b64)
 
 /** "%.1f" in the root locale: libs:platform's FleetFmt.fixed (half up, as String.format). */
-internal fun platformFixed1(v: Double): String = FleetFmt.fixed(v, 1)
+internal actual fun platformFixed1(v: Double): String = FleetFmt.fixed(v, 1)
 
 /** The declared version: a browser page has no installed package to ask (a fork's page shows "?"). */
-internal fun platformInstalledVersion(ctx: Context, decl: FleetConfigsDecl): String {
+internal actual fun platformInstalledVersion(ctx: NavContext, decl: FleetConfigsDecl): String {
     val name = decl.version.ifBlank { "?" }
     val code = decl.versionCode.toLong()
     return if (code > 0) "$name ($code)" else name
 }
 
 /** A fleet app is not installed in a browser: the fleet's release page, where the APK's own fallback goes too. */
-internal fun platformLaunchApp(ctx: Context, pkg: String) {
+internal actual fun platformLaunchApp(ctx: NavContext, pkg: String) {
     open(ctx, "https://github.com/diegonmarcos/cloudy-u-android/releases/latest")
 }
 
 /** No battery policy in a browser: no state word (the section draws its KitUnavailable). */
-internal fun platformBatteryState(ctx: Context): String = ""
+internal actual fun platformBatteryState(ctx: NavContext): String = ""
 
 @JsFun("() => (typeof Notification === 'undefined') ? 'unsupported' : Notification.permission")
 private external fun jsNotificationPermission(): String
@@ -81,13 +82,13 @@ private external fun jsLanguage(): String
 private external fun jsStorageUsage(): Promise<JsString>
 
 /** The browser's notification permission for this page, in GeneralState's words (no channels on the web). */
-internal fun platformNotificationsState(ctx: Context): String = GeneralState.notifications(jsNotificationPermission() == "granted", 0, 0)
+internal actual fun platformNotificationsState(ctx: NavContext): String = GeneralState.notifications(jsNotificationPermission() == "granted", 0, 0)
 
 /** The page's language: the browser's. */
-internal fun platformLanguageTag(ctx: Context): String = jsLanguage()
+internal actual fun platformLanguageTag(ctx: NavContext): String = jsLanguage()
 
 /** Update: Cloud Store is the phone's app store; the page opens the release page the Store installs from (the APK's own fallback). */
-internal fun platformOpenStore(ctx: Context, decl: FleetConfigsDecl): Boolean {
+internal actual fun platformOpenStore(ctx: NavContext, decl: FleetConfigsDecl): Boolean {
     open(ctx, "https://github.com/${decl.update.repo}/releases/tag/${decl.update.tag}")
     return true
 }
@@ -95,23 +96,23 @@ internal fun platformOpenStore(ctx: Context, decl: FleetConfigsDecl): Boolean {
 // ── the sections of Configs > General ──────────────────────────────────────────────────────────────────────────
 
 @Composable
-internal fun platformPermsSection(c: ThemeColors, tick: Int) {
+internal actual fun platformPermsSection(c: ThemeColors, tick: Int) {
     KitUnavailable(null, FleetConfigsWebUnavailable.PERMS)
 }
 
 @Composable
-internal fun platformBatterySection(c: ThemeColors, tick: Int) {
+internal actual fun platformBatterySection(c: ThemeColors, tick: Int) {
     KitUnavailable(null, FleetConfigsWebUnavailable.BATTERY)
 }
 
 @Composable
-internal fun platformStorageSection(c: ThemeColors, tick: Int, sizes: Pair<Long, Long>, onCleared: () -> Unit) {
+internal actual fun platformStorageSection(c: ThemeColors, tick: Int, sizes: Pair<Long, Long>, onCleared: () -> Unit) {
     KeyValue("Site storage", if (sizes.first < 0) "…" else human(sizes.first), c)
     KitUnavailable(null, FleetConfigsWebUnavailable.STORAGE)
 }
 
 @Composable
-internal fun platformNotificationsSection(c: ThemeColors, tick: Int) {
+internal actual fun platformNotificationsSection(c: ThemeColors, tick: Int) {
     val scope = rememberCoroutineScope()
     var asked by remember { mutableIntStateOf(0) }
     val perm = remember(tick, asked) { jsNotificationPermission() }
@@ -125,7 +126,7 @@ internal fun platformNotificationsSection(c: ThemeColors, tick: Int) {
 }
 
 @Composable
-internal fun platformLanguageSection(c: ThemeColors, tick: Int) {
+internal actual fun platformLanguageSection(c: ThemeColors, tick: Int) {
     KeyValue("App language", "Browser default (" + jsLanguage().ifBlank { "unknown" } + ")", c)
     Body("The page follows the browser's language settings.", c)
 }
@@ -134,24 +135,26 @@ internal fun platformLanguageSection(c: ThemeColors, tick: Int) {
 
 /** The launcher icon is the installed app's: a page draws its header without it. */
 @Composable
-internal fun platformAppIcon(): ImageBitmap? = null
+internal actual fun platformAppIcon(): ImageBitmap? = null
 
 /** The page's own title (the generated host's index.html names the app). */
-// #2216 the APK's own label (manifest application android:label), which the generated host installs; the page title only without one
-internal fun platformAppLabel(ctx: Context): String = com.diegonmarcos.fleet.shim.ShimHost.appLabel.ifEmpty { document.title }
+internal actual fun platformAppLabel(ctx: NavContext): String = document.title
+
+/** A page is no installed package: the declared application id. */
+internal actual fun platformPackageName(ctx: NavContext): String = FleetConfigs.current.applicationId
 
 /** A page is not installed: no install time. */
-internal fun platformInstalledAt(ctx: Context): String? = null
+internal actual fun platformInstalledAt(ctx: NavContext): String? = null
 
 /** No system App info screen in a browser: nothing to open. */
 @Composable
-internal fun platformAppInfoAction(c: ThemeColors, tag: String) {}
+internal actual fun platformAppInfoAction(c: ThemeColors, tag: String) {}
 
 // ── General ─────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** This site's storage use (navigator.storage.estimate), and no separate cache figure (-1: not measured). */
 @Composable
-internal fun platformStorageSizes(cleared: Int): Pair<Long, Long> {
+internal actual fun platformStorageSizes(cleared: Int): Pair<Long, Long> {
     val sizes by produceState(Pair(-1L, -1L), cleared) {
         value = Pair(runCatching { jsStorageUsage().await<JsString>().toString().toLong() }.getOrDefault(-1L), -1L)
     }
@@ -160,35 +163,39 @@ internal fun platformStorageSizes(cleared: Int): Pair<Long, Long> {
 
 /** No Android grants on a page: none declared here (the Perms tab draws its KitUnavailable). */
 @Composable
-internal fun platformPermsCounts(tick: Int): Pair<Int, Int> = 0 to 0
+internal actual fun platformPermsCounts(tick: Int): Pair<Int, Int> = 0 to 0
 
 /** Configs > Cache & Data: Android's storage figures of the installed app. */
 @Composable
-internal fun platformCachePage(dark: Boolean) {
+internal actual fun platformCachePage(dark: Boolean) {
     KitUnavailable("Cache & Data", FleetConfigsWebUnavailable.CACHE)
 }
 
 // ── Update ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** The phone build the fleet publishes first (arm64-v8a): the release asset whose commit the page compares. */
-internal fun platformSupportedAbis(): List<String> = listOf("arm64-v8a")
+internal actual fun platformSupportedAbis(): List<String> = listOf("arm64-v8a")
 
 /** The `.source` sidecar of the release asset over fetch, read by BuiltFrom (the one reader: its URL and its line 2). Null on any failure. */
-internal suspend fun platformReleaseCommit(url: String): String? = runCatching {
+internal actual suspend fun platformReleaseCommit(url: String): String? = runCatching {
     val r = FleetPlatform.current.http.get(BuiltFrom.sidecarUrl(url))
     if (!r.ok) null else BuiltFrom.commitFromSidecar(r.body)
 }.getOrNull()
 
 @Composable
-internal fun platformStoreSizes(stores: List<CacheStoreDecl>): Map<String, String> =
+internal actual fun platformStoreSizes(stores: List<CacheStoreDecl>): Map<String, String> =
     stores.associate { it.id to "not available: a browser does not report per-store sizes" }
 
 /** A GitHub REST read over fetch. */
-internal suspend fun platformHttpGet(url: String): String {
+internal actual suspend fun platformHttpGet(url: String): String {
     val r = FleetPlatform.current.http.get(url, accept = "application/vnd.github+json")
     if (!r.ok) error("HTTP ${r.code}")
     return r.body
 }
 
 /** FleetConfigsMenu: a page has no Configs activity; false = the menu draws the same Configs screen in place. */
-internal fun platformOpenFleetConfigsPage(ctx: Context, page: FleetConfigsPage): Boolean = false
+internal actual fun platformOpenFleetConfigsPage(ctx: NavContext, page: FleetConfigsPage): Boolean = false
+
+internal actual fun open(ctx: NavContext, url: String) {
+    if (url.isNotBlank()) window.open(url, "_blank")
+}

@@ -1,5 +1,6 @@
 package com.diegonmarcos.superapp.navbartop1
 
+import com.diegonmarcos.superapp.bottomnav.navContext
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,7 +28,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -149,7 +149,7 @@ internal fun rememberUrlUriContent(
     onConfigs: () -> Unit,
     onAction: (String) -> Unit,
 ): UrlUriContent {
-    val ctx = LocalContext.current
+    val ctx = navContext()
     val here = hierarchy.firstOrNull { it.depth == 0 }
     val currentDepth = hierarchy.filter { it.selected }.maxOfOrNull { it.depth } ?: 0
     val model = remember(sections, here?.sectionId, decl, currentDepth) { urlUriModel(sections, here?.sectionId, decl, canUp = currentDepth > 0 || sections.size > 1) }

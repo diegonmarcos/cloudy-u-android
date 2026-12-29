@@ -1,5 +1,6 @@
 package com.diegonmarcos.superapp.navbartop1
 
+import com.diegonmarcos.superapp.bottomnav.navContext
 import com.diegonmarcos.superapp.fleetconfigs.FleetReleases
 import com.diegonmarcos.superapp.fleetconfigs.FleetConfigs
 import com.diegonmarcos.superapp.bottomnav.ProfileRoutes
@@ -62,7 +63,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -433,7 +433,7 @@ public fun NavBarTopFirstRow(
 /** The installed app's label: the first segment of the path unless the host names it. */
 @Composable
 public fun defaultAppName(): String {
-    val ctx = LocalContext.current
+    val ctx = navContext()
     return remember(ctx) { com.diegonmarcos.superapp.fleetconfigs.platformAppLabel(ctx) }
 }
 
@@ -549,7 +549,7 @@ public fun NavBarTopFirstRowScaffold(
     val bottom = sections.ifEmpty { listOfNotNull(here?.let { NavSection(it.sectionId, it.label, "") }) }
     val current = sections.firstOrNull { it.id == here?.sectionId }
     val cleanModel = cleanDrawerModel(bottom, current, followed.lastOrNull { it.depth > 0 && it.selected }?.id, actionsInDrawer = ui.actionsInDrawer)
-    val hostCtx = LocalContext.current
+    val hostCtx = navContext()
     val urlUriDecl = urlUri ?: remember(hostCtx) { UrlUriBuildConfig.decl(hostCtx) }
     val urlUriHome = defaultSection ?: remember(hostCtx) { UrlUriBuildConfig.defaultSection(hostCtx) }
     val urlUriPages = bottomPages ?: remember(hostCtx, bottom) { UrlUriBuildConfig.bottomPages(hostCtx).ifEmpty { bottom } }

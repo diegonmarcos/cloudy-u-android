@@ -64,9 +64,9 @@ class ChromeScrollGuardTest {
             assertEquals("$app draws or wires a hamburger (the first row has none; drawer content goes through TopBarDrawer into the title dropdown)", emptyList<String>(), hits)
         }
         var dir: File? = File("").absoluteFile
-        while (dir != null && !File(dir, "ab_cloud-libs-shared/libs/ui-nav-bars/src/main").isDirectory) dir = dir.parentFile
-        // #2216 the first row is drawn from src/commonMain (shared with the wasm page) and src/main: both are the lib's sources
-        val row = listOf("src/main", "src/commonMain").flatMap { File(dir ?: throw AssertionError("first-row lib not found"), "ab_cloud-libs-shared/libs/ui-nav-bars/$it").walkTopDown().toList() }
+        while (dir != null && !File(dir, "ab_cloud-libs-shared/libs/ui-nav-bars/src/androidMain").isDirectory) dir = dir.parentFile
+        // #2216 the first row is drawn from src/commonMain (shared with the wasm page) and src/androidMain: both are the lib's sources
+        val row = listOf("src/androidMain", "src/commonMain").flatMap { File(dir ?: throw AssertionError("first-row lib not found"), "ab_cloud-libs-shared/libs/ui-nav-bars/$it").walkTopDown().toList() }
             // Clean mode (NavUiMode) brings the hamburger back ON PURPOSE, in ONE file: NavBarTopCleanRow.kt. Everywhere else the first row has none.
             .filter { it.isFile && it.extension == "kt" && it.name != "NavBarTopCleanRow.kt" }.joinToString("\n") { it.readText() }
         assertTrue("the first row draws a Menu icon again", !Regex("""Icons\.\w+\.Menu\b|UiIcons\.filled\("Menu"\)""").containsMatchIn(row))

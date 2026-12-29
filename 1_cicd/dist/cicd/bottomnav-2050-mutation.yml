@@ -63,7 +63,7 @@ jobs:
             # a bar without names expands too (it no longer looks as before)
             expand-without-names) sed -i 's/val expandable = names.any { it.isNotBlank() }/val expandable = true/' $B ;;
             # the expanded rows lose their subtitles
-            no-subtitle)   sed -i 's/names\[p\].ifBlank { stringResource(R.string.navbar_bottom_page_n, p + 1) }/""/' $B ;;
+            no-subtitle)   sed -i 's/names\[p\].ifBlank { platformPageLabel(p + 1) }/""/' $B ;;
             # Cloud Me hands the bar no names
             me-no-names)   sed -i 's/fun bottomPageNames(): List<String> = decl.bottomPageNames()/fun bottomPageNames(): List<String> = emptyList()/' $S ;;
             # Cloud Me's bar does not wrap

@@ -43,7 +43,7 @@ jobs:
           python3 - <<'PY'
           import os
           C = "ab_cloud-libs-shared/libs/core/src/main/java/com/diegonmarcos/superapp/core/"
-          U = "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/"
+          U = "ab_cloud-libs-shared/libs/ui-nav-bars/src/androidMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/"
           m = {
               "never-metered": (C + "BackgroundNet.kt", 'Metered.NEVER -> Admit(false, "metered network: unmetered Wi-Fi only", net)', 'Metered.NEVER -> Admit(true, "x", net)'),
               "user-only-unattended": (C + "BackgroundNet.kt", 'else Admit(false, "metered network: only when started by the user", net)', 'else Admit(true, "x", net)'),

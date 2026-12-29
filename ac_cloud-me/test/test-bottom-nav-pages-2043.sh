@@ -60,7 +60,7 @@ L = "ab_cloud-libs-shared/libs/"
 m = R(L + "bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavBarPages.kt")
 for need in ("TURN_FRACTION: Float = 0.18f", "RUBBER_BAND: Float = 3f", "return (current + step).coerceIn(0, count - 1)", "if (pages.size < 2 || pages.any { it.isEmpty() }) return null"):
     if need not in m: E("P4", "NavBarPages lost %r" % need)
-n = R(L + "ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt") or R(L + "ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt")  # #2216 moved to src/commonMain
+n = R(L + "ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt") or R(L + "ui-nav-bars/src/androidMain/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt")  # #2216 moved to src/commonMain
 if "pages: List<List<String>> = emptyList()," not in n: E("P4", "NavBarBottom does not take the pages (default none)")
 gate = n.find("val groups = NavBarPages.group(entries.map { it.id }, pages)"); row = n.find("val cell = BottomSpec.cellWidth(maxWidth, entries.size)")
 if gate < 0 or row < 0 or gate > row: E("P4", "NavBarBottom does not choose the paged bar before today's one row")
@@ -94,7 +94,7 @@ mut() { # name, expected key, python edit (argv[1] = the copied app dir; its par
   cp "$APP/app/src/main/java/com/diegonmarcos/cloudme/Sections.kt" "$APP/app/src/main/java/com/diegonmarcos/cloudme/MeBottomNav.kt" "$T/r/ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/"
   for f in ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/NavBarPages.kt \
            ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt \
- ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt \
+ ab_cloud-libs-shared/libs/ui-nav-bars/src/androidMain/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt \
            ab_cloud-libs-shared/libs/bottomnav/src/test/kotlin/com/diegonmarcos/superapp/bottomnav/NavBarPages2043Test.kt \
            ab_cloud-libs-shared/libs/ui-nav-bars/src/test/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottomPages2043Test.kt \
            ac_cloud-me/app/src/test/java/com/diegonmarcos/cloudme/MeBottomNavPages2043Test.kt \
@@ -105,7 +105,7 @@ mut() { # name, expected key, python edit (argv[1] = the copied app dir; its par
 BJ='import json,sys;p=sys.argv[1]+"/build.json";d=json.load(open(p,encoding="utf-8"));U=d["ui"];P=U["bottom_nav_paging"]["pages"];'
 WB='json.dump(d,open(p,"w",encoding="utf-8"),ensure_ascii=False)'
 ED='import sys,os;p=os.path.join(sys.argv[1],"%s");s=open(p,encoding="utf-8").read();'
-NBB=../ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt; [ -f "$ROOT/ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt" ] || NBB=../ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt   # #2216 NavBarBottom.kt moved to src/commonMain
+NBB=../ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt; [ -f "$ROOT/ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt" ] || NBB=../ab_cloud-libs-shared/libs/ui-nav-bars/src/androidMain/kotlin/com/diegonmarcos/superapp/navbarbottom/NavBarBottom.kt   # #2216 NavBarBottom.kt moved to src/commonMain
 WS=';open(p,"w",encoding="utf-8").write(s)'
 mut "a section on two pages" P1 "${BJ}P[0].append('llc');$WB"
 mut "a section on no page" P1 "${BJ}P[1].remove('llc');$WB"

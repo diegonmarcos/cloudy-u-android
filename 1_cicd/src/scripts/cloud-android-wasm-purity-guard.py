@@ -103,8 +103,8 @@ APP_EXEMPT = {
     # FALSE POSITIVE: the lib is genuinely commonMain (libs/ui-nav-bars/src/commonMain/.../navbarbottom/NavBarBottom.kt)
     ("ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/C3BottomNav.kt", "import com.diegonmarcos.superapp.navbarbottom.NavBarBottom"),
 }
-# #2463 the libs whose commonMain still imports their OWN BuildConfig (a generated AppConfig replaces it in their Kotlin Multiplatform module); only shrinks
-BUILDCONFIG_DEBT = {"ui-nav-bars"}
+# #2463 the libs whose commonMain still imports their OWN BuildConfig (a generated source replaces it in their Kotlin Multiplatform module); only shrinks, now empty
+BUILDCONFIG_DEBT = set()
 # what is left of the android-shim DEFINES android.* / java.* / org.json names for the wasm tests that still need it (#2463): W1 does not read it
 W1_EXEMPT = ("ab_cloud-libs-shared/web/android-shim",)
 NAMESPACE = re.compile(r"""^\s*namespace\s*(?:=\s*)?['"]([\w.]+)['"]""", re.M)

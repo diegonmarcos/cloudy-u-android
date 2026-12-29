@@ -62,9 +62,9 @@ expect() {  # expect <rule> <label>
 
 fixture; python3 "$GUARD" "$WORK/f" >"$WORK/out" 2>&1 && ok "the fixture passes" || { bad "the fixture fails"; cat "$WORK/out"; }
 
-fixture; sed -i 's/public object FleetCacheStores/object FleetCacheStoresGone/' "$WORK/f/ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetCacheData.kt"
+fixture; sed -i 's/public object FleetCacheStores/object FleetCacheStoresGone/' "$WORK/f/ab_cloud-libs-shared/libs/ui-nav-bars/src/androidMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetCacheData.kt"
 expect S0 "the lib loses the declared-stores model"
-fixture; sed -i 's/1L shl 20/1L shl 30/' "$WORK/f/ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetCacheData.kt"
+fixture; sed -i 's/1L shl 20/1L shl 30/' "$WORK/f/ab_cloud-libs-shared/libs/ui-nav-bars/src/androidMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetCacheData.kt"
 expect S0 "the undeclared threshold is no longer 1 MB"
 fixture; sed -i 's/cache_stores  :/stores_gone   :/' "$WORK/f/ab_cloud-libs-shared/libs/ui-nav-bars/fleet-configs.gradle"
 expect S0 "the build no longer bakes the stores"

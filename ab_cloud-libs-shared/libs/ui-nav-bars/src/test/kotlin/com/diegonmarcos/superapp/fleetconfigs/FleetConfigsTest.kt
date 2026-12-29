@@ -32,6 +32,18 @@ class FleetConfigsTest {
         assertTrue(FleetConfigs.parse("""{"app":"x"}""").agents.isEmpty())
     }
 
+    @Test fun `the kotlinx readers answer what org json answered`() {   // #2463
+        val text = """{"s":"x","n":7,"ns":"7","d":2.5,"b":false,"bs":"TRUE","big":"9000000000","o":{"k":1}}"""
+        val was = org.json.JSONObject(text)
+        val now = jsonObject(text)
+        for (k in listOf("s", "n", "ns", "d", "b", "bs", "big", "o", "missing")) {
+            assertEquals(k, was.optString(k), now.optString(k))
+            assertEquals(k, was.optInt(k), now.optInt(k))
+            assertEquals(k, was.optLong(k), now.optLong(k))
+            assertEquals(k, was.optBoolean(k, true), now.optBoolean(k, true))
+        }
+    }
+
     @Test fun `a declaration decodes field by field`() {
         val d = FleetConfigs.decode(java.util.Base64.getEncoder().encodeToString(json.toByteArray()))
         assertEquals("Cloud X", d.name)

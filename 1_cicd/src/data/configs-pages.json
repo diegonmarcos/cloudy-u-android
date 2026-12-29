@@ -150,17 +150,17 @@
         "why": "About's Open Cloud SuperApp button"
       },
       {
-        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetCachePage.kt",
+        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/androidMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetCachePage.kt",
         "needle": "public fun FleetCachePage(",
         "why": "#2031 the Cache & Data page every app shows right before Perms"
       },
       {
-        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetCacheData.kt",
+        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/androidMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetCacheData.kt",
         "needle": "specs.forEach { states[it.id] = CacheRowState.Reading(null) }",
         "why": "#2031 Cache & Data is static first: every row exists before anything is read"
       },
       {
-        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetCachePage.kt",
+        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/androidMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetCachePage.kt",
         "needle": "FleetCacheReport.markdown(",
         "why": "#2031 Cache & Data exports its report (Copy as Markdown)"
       },
@@ -175,7 +175,7 @@
         "why": "About's Cloud SuperApp section"
       },
       {
-        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsActivity.kt",
+        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/androidMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsActivity.kt",
         "needle": "public fun intent(context: Context, page: FleetConfigsPage",
         "why": "the Views / WebView equivalent"
       },
@@ -245,13 +245,13 @@
         "why": "Check for updates reads the Cloud Store release (its .source sidecar; #2216 through the platform twin, below on Android)"
       },
       {
-        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPlatformAndroid.kt",
+        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/androidMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPlatformAndroid.kt",
         "needle": "BuiltFrom.fetchReleaseCommit(url)",
         "why": "#2216 the Android twin reads the .source sidecar through the one reader BuiltFrom.fetchReleaseCommit"
       },
       {
-        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPlatformAndroid.kt",
-        "needle": "internal fun platformCachePage(dark: Boolean) {\n    FleetCachePage(dark)\n}",
+        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/androidMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPlatformAndroid.kt",
+        "needle": "internal actual fun platformCachePage(dark: Boolean) {\n    FleetCachePage(dark)\n}",
         "why": "#2031 / #2216 the generic Cache & Data page (FleetCachePage) is behind the tab's platform twin on Android"
       },
       {
@@ -300,12 +300,12 @@
         "why": "Grant all walks every missing grant"
       },
       {
-        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/AndroidManifest.xml",
+        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/androidMain/AndroidManifest.xml",
         "needle": "com.diegonmarcos.superapp.fleetconfigs.FleetConfigsInitProvider",
         "why": "the launcher shortcuts are published for every app that links the lib"
       },
       {
-        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsShortcuts.kt",
+        "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/androidMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsShortcuts.kt",
         "needle": "ShortcutManagerCompat.addDynamicShortcuts(ctx, list)",
         "why": "Configs ▸ General / ▸ About as launcher shortcuts (the reach of shortcut_reach apps)"
       }

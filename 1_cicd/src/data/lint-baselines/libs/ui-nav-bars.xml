@@ -70,10 +70,10 @@
     <issue
         id="ComposableNaming"
         message="Composable functions that return Unit should start with an uppercase letter"
-        errorLine1="internal fun platformPermsSection(c: ThemeColors, tick: Int) {"
+        errorLine1="internal actual fun platformPermsSection(c: ThemeColors, tick: Int) {"
         errorLine2="             ~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPlatformAndroid.kt"
+            file="src/androidMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPlatformAndroid.kt"
             line="131"
             column="14"/>
     </issue>
@@ -81,10 +81,10 @@
     <issue
         id="ComposableNaming"
         message="Composable functions that return Unit should start with an uppercase letter"
-        errorLine1="internal fun platformBatterySection(c: ThemeColors, tick: Int) {"
+        errorLine1="internal actual fun platformBatterySection(c: ThemeColors, tick: Int) {"
         errorLine2="             ~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPlatformAndroid.kt"
+            file="src/androidMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPlatformAndroid.kt"
             line="141"
             column="14"/>
     </issue>
@@ -92,10 +92,10 @@
     <issue
         id="ComposableNaming"
         message="Composable functions that return Unit should start with an uppercase letter"
-        errorLine1="internal fun platformStorageSection(c: ThemeColors, tick: Int, sizes: Pair&lt;Long, Long>, onCleared: () -> Unit) {"
+        errorLine1="internal actual fun platformStorageSection(c: ThemeColors, tick: Int, sizes: Pair&lt;Long, Long>, onCleared: () -> Unit) {"
         errorLine2="             ~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPlatformAndroid.kt"
+            file="src/androidMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPlatformAndroid.kt"
             line="158"
             column="14"/>
     </issue>
@@ -103,10 +103,10 @@
     <issue
         id="ComposableNaming"
         message="Composable functions that return Unit should start with an uppercase letter"
-        errorLine1="internal fun platformNotificationsSection(c: ThemeColors, tick: Int) {"
+        errorLine1="internal actual fun platformNotificationsSection(c: ThemeColors, tick: Int) {"
         errorLine2="             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPlatformAndroid.kt"
+            file="src/androidMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPlatformAndroid.kt"
             line="184"
             column="14"/>
     </issue>
@@ -114,10 +114,10 @@
     <issue
         id="ComposableNaming"
         message="Composable functions that return Unit should start with an uppercase letter"
-        errorLine1="internal fun platformLanguageSection(c: ThemeColors, tick: Int) {"
+        errorLine1="internal actual fun platformLanguageSection(c: ThemeColors, tick: Int) {"
         errorLine2="             ~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPlatformAndroid.kt"
+            file="src/androidMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPlatformAndroid.kt"
             line="197"
             column="14"/>
     </issue>
@@ -125,10 +125,10 @@
     <issue
         id="ComposableNaming"
         message="Composable functions that return Unit should start with an uppercase letter"
-        errorLine1="internal fun platformAppInfoAction(c: ThemeColors, tag: String) {"
+        errorLine1="internal actual fun platformAppInfoAction(c: ThemeColors, tag: String) {"
         errorLine2="             ~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPlatformAndroid.kt"
+            file="src/androidMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPlatformAndroid.kt"
             line="228"
             column="14"/>
     </issue>
@@ -136,10 +136,10 @@
     <issue
         id="ComposableNaming"
         message="Composable functions that return Unit should start with an uppercase letter"
-        errorLine1="internal fun platformCachePage(dark: Boolean) {"
+        errorLine1="internal actual fun platformCachePage(dark: Boolean) {"
         errorLine2="             ~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPlatformAndroid.kt"
+            file="src/androidMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPlatformAndroid.kt"
             line="256"
             column="14"/>
     </issue>
@@ -147,10 +147,10 @@
     <issue
         id="ComposableNaming"
         message="Composable functions that return Unit should start with an uppercase letter"
-        errorLine1="internal fun platformChromeBarVisibility(hidden: Boolean, content: @Composable () -> Unit) {"
+        errorLine1="internal actual fun platformChromeBarVisibility(hidden: Boolean, content: @Composable () -> Unit) {"
         errorLine2="             ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarsPlatformAndroid.kt"
+            file="src/androidMain/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarsPlatformAndroid.kt"
             line="17"
             column="14"/>
     </issue>
@@ -161,7 +161,7 @@
         errorLine1="        if (app.isNotBlank()) app else &quot;System default (&quot; + ctx.resources.configuration.locales[0].displayName + &quot;)&quot;"
         errorLine2="                                                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPlatformAndroid.kt"
+            file="src/androidMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPlatformAndroid.kt"
             line="201"
             column="61"/>
     </issue>
@@ -172,7 +172,7 @@
         errorLine1="    modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier,"
         errorLine2="    ~~~~~~~~">
         <location
-            file="src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsActivity.kt"
+            file="src/androidMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsActivity.kt"
             line="99"
             column="5"/>
     </issue>
@@ -183,7 +183,7 @@
         errorLine1="public fun FleetConfigsButtons(modifier: androidx.compose.ui.Modifier = androidx.compose.ui.Modifier) {"
         errorLine2="                               ~~~~~~~~">
         <location
-            file="src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsActivity.kt"
+            file="src/androidMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsActivity.kt"
             line="138"
             column="32"/>
     </issue>
@@ -205,7 +205,7 @@
         errorLine1="private fun TableLine(cells: List&lt;String>, c: ThemeColors, head: Boolean, mark: String? = null, modifier: Modifier = Modifier) {"
         errorLine2="                                                                                                ~~~~~~~~">
         <location
-            file="src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsRows.kt"
+            file="src/androidMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsRows.kt"
             line="138"
             column="97"/>
     </issue>
@@ -216,7 +216,7 @@
         errorLine1="    &lt;string name=&quot;fleetcfg_cache_store_result_ok&quot;>ok&lt;/string>"
         errorLine2="                                                  ^">
         <location
-            file="src/main/res/values/strings.xml"
+            file="src/androidMain/res/values/strings.xml"
             line="70"
             column="51"/>
     </issue>
@@ -227,7 +227,7 @@
         errorLine1="    &lt;string name=&quot;fleetcfg_cache_files&quot;>%1$d files&lt;/string>"
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/res/values/strings.xml"
+            file="src/androidMain/res/values/strings.xml"
             line="20"
             column="5"/>
     </issue>
@@ -238,7 +238,7 @@
         errorLine1="    &lt;string name=&quot;fleetcfg_cache_more&quot;>%1$d more folders (all are in the export)&lt;/string>"
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/res/values/strings.xml"
+            file="src/androidMain/res/values/strings.xml"
             line="23"
             column="5"/>
     </issue>
@@ -249,7 +249,7 @@
         errorLine1="    &lt;string name=&quot;fleetcfg_cache_entries&quot;>%1$d entries&lt;/string>"
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/res/values/strings.xml"
+            file="src/androidMain/res/values/strings.xml"
             line="42"
             column="5"/>
     </issue>
@@ -260,7 +260,7 @@
         errorLine1="    &lt;string name=&quot;fleetcfg_cache_data_use_runs&quot;>%1$d runs, %2$d refused this month&lt;/string>"
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/res/values/strings.xml"
+            file="src/androidMain/res/values/strings.xml"
             line="58"
             column="5"/>
     </issue>
@@ -271,7 +271,7 @@
         errorLine1="    &lt;string name=&quot;fleetcfg_cache_rule_attempts&quot;>%1$d attempts&lt;/string>"
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/res/values/strings.xml"
+            file="src/androidMain/res/values/strings.xml"
             line="66"
             column="5"/>
     </issue>
@@ -282,7 +282,7 @@
         errorLine1="    &lt;string name=&quot;fleetcfg_cache_store_cleared&quot;>%1$s cleared (%2$d entries removed).&lt;/string>"
         errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/res/values/strings.xml"
+            file="src/androidMain/res/values/strings.xml"
             line="77"
             column="5"/>
     </issue>
@@ -315,7 +315,7 @@
         errorLine1="    &lt;string name=&quot;fleetcfg_cache_store_result_ok&quot;>ok&lt;/string>"
         errorLine2="                                                  ~~">
         <location
-            file="src/main/res/values/strings.xml"
+            file="src/androidMain/res/values/strings.xml"
             line="70"
             column="51"/>
     </issue>
@@ -326,7 +326,7 @@
         errorLine1="            prefs().edit().putString(id, JSONObject().put(&quot;at&quot;, value.at).put(&quot;reading&quot;, value.reading.toJson()).toString()).apply()"
         errorLine2="            ~~~~~~~~~~~~~~">
         <location
-            file="src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetCachePage.kt"
+            file="src/androidMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetCachePage.kt"
             line="214"
             column="13"/>
     </issue>
@@ -337,7 +337,7 @@
         errorLine1="        ctx.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(&quot;https://github.com/${decl.update.repo}/releases/tag/${decl.update.tag}&quot;))"
         errorLine2="                                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPlatformAndroid.kt"
+            file="src/androidMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsPlatformAndroid.kt"
             line="111"
             column="54"/>
     </issue>

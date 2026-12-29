@@ -1,13 +1,12 @@
 package com.diegonmarcos.superapp.fleetconfigs
 
-import com.diegonmarcos.superapp.uinavbars.BuildConfig
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 
 /**
  * THE Configs > General and Configs > About declaration of the app this library is compiled into. Every app (Cloud SuperApp excepted,
  * it keeps its own Configs) declares `build.json::configs_pages`; fleet-configs.gradle resolves it (backend mesh URLs, the Store and
- * SuperApp packages, version, build sha) and bakes it as [BuildConfig.FLEET_CONFIGS_B64]. The rule it is held to is
+ * SuperApp packages, version, build sha) and bakes it as FLEET_CONFIGS_B64 (the generated FleetConfigsBaked.kt). The rule it is held to is
  * 1_cicd/src/data/configs-pages.json, checked by cloud-android-configs-pages-guard.py. No app writes these pages in Kotlin.
  */
 public data class GeneralSection(val id: String, val label: String, val note: String)
@@ -181,20 +180,20 @@ public object FleetConfigs {
     )
 
     /** This app's declaration (empty when the build found none: the pages still draw the device's own state). */
-    public val current: FleetConfigsDecl by lazy { decode(BuildConfig.FLEET_CONFIGS_B64) }
+    public val current: FleetConfigsDecl by lazy { decode(FLEET_CONFIGS_B64) }
 
     public fun decode(b64: String): FleetConfigsDecl =
         if (b64.isBlank()) EMPTY else runCatching { parse(platformBase64Decode(b64).decodeToString()) }.getOrDefault(EMPTY)
 
     public fun parse(json: String): FleetConfigsDecl {
-        val o = JSONObject(json)
-        val g = o.optJSONObject("general") ?: JSONObject()
-        val a = o.optJSONObject("about") ?: JSONObject()
+        val o = jsonObject(json)
+        val g = o.optJSONObject("general") ?: JsonObject(emptyMap())
+        val a = o.optJSONObject("about") ?: JsonObject(emptyMap())
         val declared = g.optJSONArray("sections").objects().map {
             val id = it.optString("id")
             GeneralSection(id, it.optString("label").ifBlank { defaultLabel(id) }, it.optString("note"))
         }.filter { it.id.isNotBlank() }
-        val u = o.optJSONObject("update") ?: JSONObject()
+        val u = o.optJSONObject("update") ?: JsonObject(emptyMap())
         return FleetConfigsDecl(
             app = o.optString("app"),
             name = o.optString("name"),
@@ -237,7 +236,7 @@ public object FleetConfigs {
             update = UpdateDecl(
                 repo = u.optString("repo").ifBlank { RELEASES_REPO },
                 tag = u.optString("tag").ifBlank { "latest" },
-                assets = u.optJSONObject("assets")?.let { j -> j.keys().asSequence().associateWith { j.optString(it) } }.orEmpty(),
+                assets = u.optJSONObject("assets")?.let { j -> j.keys.associateWith { j.optString(it) } }.orEmpty(),
                 appDir = o.optString("app"),
             ),
             agents = o.optJSONArray("agents").objects().map {
@@ -268,9 +267,9 @@ public object FleetConfigs {
         else -> spdx
     }
 
-    private fun JSONArray?.objects(): List<JSONObject> =
-        if (this == null) emptyList() else (0 until length()).mapNotNull { optJSONObject(it) }
+    private fun JsonArray?.objects(): List<JsonObject> =
+        if (this == null) emptyList() else indices.mapNotNull { optJSONObject(it) }
 
-    private fun JSONArray?.strings(): List<String> =
-        if (this == null) emptyList() else (0 until length()).map { optString(it) }.filter { it.isNotBlank() }
+    private fun JsonArray?.strings(): List<String> =
+        if (this == null) emptyList() else indices.map { optString(it) }.filter { it.isNotBlank() }
 }

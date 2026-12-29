@@ -313,7 +313,6 @@
   "ab_cloud-libs-shared/libs/news/build.gradle": 4,
   "ab_cloud-libs-shared/libs/search/build.gradle": 1,
   "ab_cloud-libs-shared/libs/shizuku-adb-debug-tools/build.gradle": 4,
-  "ab_cloud-libs-shared/libs/ui-nav-bars/build.gradle": 1,
   "ab_cloud-libs-shared/libs/updater/build.gradle": 1,
   "ab_cloud-libs-shared/libs/voice/build.gradle": 1,
   "ab_cloud-libs-shared/libs/wallet/build.gradle": 1,

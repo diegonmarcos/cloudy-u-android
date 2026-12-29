@@ -1,18 +1,18 @@
 package com.diegonmarcos.superapp.navbarbottom
 
+import com.diegonmarcos.superapp.bottomnav.NavContext
+import com.diegonmarcos.superapp.bottomnav.navContext
 import com.diegonmarcos.superapp.bottomnav.ProfileRoutes
 import com.diegonmarcos.superapp.bottomnav.LocalProfileRoute
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.runtime.DisposableEffect
 import com.diegonmarcos.superapp.navbartop1.platformTestTagsAsResourceId
-import android.content.Context
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.animateContentSize
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.foundation.gestures.Orientation
@@ -26,7 +26,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.SemanticsPropertyReceiver
@@ -110,7 +109,6 @@ import com.diegonmarcos.superapp.themebg.themeBackground
 import com.diegonmarcos.superapp.themebg.ThemeBackground
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.layout.requiredSize
-import com.diegonmarcos.superapp.uinavbars.R
 
 /**
  * The bottom nav's numbers and colours (#1154): Cloud Search's look (glass pill, hairline, accent-coloured selection
@@ -238,12 +236,18 @@ public val LocalNavBarPageStore: androidx.compose.runtime.ProvidableCompositionL
 /** #2043 the SharedPreferences file a paged bar remembers its page in. */
 public const val PAGE_PREFS: String = "navbar_bottom_pages"
 
-private class PrefsPageStore(ctx: Context) : NavBarPageStore {
-    private val prefs = ctx.getSharedPreferences(PAGE_PREFS, Context.MODE_PRIVATE)
-    override fun read(key: String): Int? = if (prefs.contains(key)) prefs.getInt(key, 0) else null
-    override fun write(key: String, page: Int) { prefs.edit().putInt(key, page).apply() }
-}
+/** #2043 the app's own page memory: SharedPreferences [PAGE_PREFS] on Android, localStorage in a browser. */
+internal expect fun platformNavBarPageStore(ctx: NavContext): NavBarPageStore
 
+/** The page handle's TalkBack words (Android: values, values-es). */
+@Composable
+internal expect fun platformShowPagesLabel(): String
+
+@Composable
+internal expect fun platformShowOnePageLabel(): String
+
+@Composable
+internal expect fun platformPageLabel(number: Int): String
 
 /**
  * THE bottom nav of every app (#1154). Selection is Cloud Search's: the selected item's icon and label take the
@@ -422,8 +426,8 @@ private fun PagedBar(
     )
     val cellHeight = if (clean) tokens.cleanCellHeight else if (collapsed) BottomSpec.COLLAPSED_CELL else BottomSpec.CELL
 
-    val ctx = LocalContext.current
-    val store = LocalNavBarPageStore.current ?: remember(ctx) { PrefsPageStore(ctx.applicationContext) }
+    val ctx = navContext()
+    val store = LocalNavBarPageStore.current ?: remember(ctx) { platformNavBarPageStore(ctx) }
     val key = NavBarPages.key(pages)
     var page by rememberSaveable(key) { mutableIntStateOf(NavBarPages.initial(pages, store.read(key), selectedId)) }
     // where the row is, in pages (animated between them), and the finger's travel of the drag in progress, in px
@@ -457,8 +461,8 @@ private fun PagedBar(
 
     val dragState = rememberDraggableState { delta -> drag += delta }
     val vdragState = rememberDraggableState { delta -> vdrag += delta }
-    val showAll = stringResource(R.string.navbar_bottom_show_pages)
-    val showOne = stringResource(R.string.navbar_bottom_show_one_page)
+    val showAll = platformShowPagesLabel()
+    val showOne = platformShowOnePageLabel()
     // #2050 the swipe-up cue: a grabber centred at the top of a bar with page names (the bottom-sheet handle); a tap toggles the bar too.
     // TalkBack reads it as a button "Show all pages" / "Show one page" (values, values-es). Bars without names draw none (same pixels).
     val handleRoom = if (expandable) BottomSpec.HANDLE_ROOM else 0.dp
@@ -516,7 +520,7 @@ private fun PagedBar(
                 groups.forEachIndexed { p, g ->
                     val current = selectedId != null && selectedId in pages[p]
                     Text(
-                        names[p].ifBlank { stringResource(R.string.navbar_bottom_page_n, p + 1) },
+                        names[p].ifBlank { platformPageLabel(p + 1) },
                         color = BottomSpec.nameInk(dark, current), fontSize = BottomSpec.EXPANDED_NAME, fontWeight = FontWeight.Medium, maxLines = 1,
                         modifier = Modifier.padding(horizontal = BottomSpec.INNER_PAD * 2).height(BottomSpec.EXPANDED_NAME_ROOM).testTag(BottomTags.pageName(p)),
                     )

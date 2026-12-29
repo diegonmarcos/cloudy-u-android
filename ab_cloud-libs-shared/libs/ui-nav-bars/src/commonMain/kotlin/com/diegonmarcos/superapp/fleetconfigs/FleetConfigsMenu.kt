@@ -1,5 +1,6 @@
 package com.diegonmarcos.superapp.fleetconfigs
 
+import com.diegonmarcos.superapp.bottomnav.navContext
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.DropdownMenu
@@ -15,7 +16,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import com.diegonmarcos.superapp.navbartop1.platformTestTagsAsResourceId
 import com.diegonmarcos.superapp.uiicons.UiIcons
@@ -28,7 +28,7 @@ import com.diegonmarcos.superapp.uiicons.UiIcons
  */
 @Composable
 public fun FleetConfigsMenu(modifier: Modifier = Modifier, tint: Color = Color.Unspecified) {
-    val ctx = LocalContext.current
+    val ctx = navContext()
     var open by remember { mutableStateOf(false) }
     var inline by remember { mutableStateOf<FleetConfigsPage?>(null) }
     val dark = isSystemInDarkTheme()

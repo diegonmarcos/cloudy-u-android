@@ -1,6 +1,7 @@
 package com.diegonmarcos.superapp.fleetconfigs
 
-import android.content.Context
+import com.diegonmarcos.superapp.bottomnav.NavContext
+
 
 /**
  * #1852 The LIVE state each Configs > General entry shows next to its name (in the index chip and in the card header): perms granted/total,
@@ -32,7 +33,7 @@ internal object GeneralState {
     }
 
     /** Section id -> its live state text. A section with no live state of its own is simply absent. */
-    fun all(ctx: Context, decl: FleetConfigsDecl, dark: Boolean, granted: Int, total: Int, dataBytes: Long): Map<String, String> {
+    fun all(ctx: NavContext, decl: FleetConfigsDecl, dark: Boolean, granted: Int, total: Int, dataBytes: Long): Map<String, String> {
         val out = LinkedHashMap<String, String>()
         out["perms"] = perms(granted, total)
         out[FleetConfigs.UPDATE_SECTION] = update(platformInstalledVersion(ctx, decl), FleetReleases.cached(), decl.sha)
@@ -47,5 +48,5 @@ internal object GeneralState {
 
 
     /** The language tag the app runs in, or the system default's name. */
-    fun language(ctx: Context): String = platformLanguageTag(ctx)
+    fun language(ctx: NavContext): String = platformLanguageTag(ctx)
 }

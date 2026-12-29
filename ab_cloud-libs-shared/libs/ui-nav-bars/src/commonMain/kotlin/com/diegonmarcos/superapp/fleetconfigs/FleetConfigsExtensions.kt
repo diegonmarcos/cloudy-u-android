@@ -1,5 +1,6 @@
 package com.diegonmarcos.superapp.fleetconfigs
 
+import kotlin.concurrent.Volatile
 import androidx.compose.runtime.Composable
 
 /**
@@ -30,7 +31,7 @@ public data class FleetConfigsTab(
 public object FleetConfigsExtensions {
     // #2216 copy-on-write as CopyOnWriteArrayList was (a reader always sees one whole immutable list), with the write under the platform lock
     // (platformLocked: synchronized on Android, where libs register from their init providers off the main thread; the browser has one thread)
-    @PlatformVolatile private var tabs: List<FleetConfigsTab> = emptyList()
+    @Volatile private var tabs: List<FleetConfigsTab> = emptyList()
 
     /** Register [tab], or replace a tab already registered under the same id (idempotent across repeated process inits). */
     public fun register(tab: FleetConfigsTab) {
@@ -83,7 +84,7 @@ public object FleetConfigsExtensions {
     }
 
     /** The [PAGE_IDS] a host declared in its own strip: it draws them. */
-    @PlatformVolatile private var hostPages: Set<String> = emptySet()
+    @Volatile private var hostPages: Set<String> = emptySet()
 
     public const val AGENTS_ID: String = "agents"
 
@@ -133,7 +134,7 @@ public object FleetConfigsExtensions {
      * composition that asked [isOptInTail] before the host built its strip recomposes; the plain flag is the truth where no
      * snapshot system runs (a JVM test).
      */
-    @PlatformVolatile private var hostCacheFlag = false
+    @Volatile private var hostCacheFlag = false
     private val hostCacheState: androidx.compose.runtime.MutableState<Boolean>? by lazy {
         runCatching { androidx.compose.runtime.mutableStateOf(false) }.getOrNull()
     }
@@ -152,7 +153,7 @@ public object FleetConfigsExtensions {
     private fun cacheTab(extras: List<FleetConfigsTab>): FleetConfigsTab = extras.firstOrNull { it.id == CACHE_ID } ?: genericCache
     public const val XRAY_ID: String = "xray"
 
-    @PlatformVolatile private var customXray: (@Composable (dark: Boolean) -> Unit)? = null
+    @Volatile private var customXray: (@Composable (dark: Boolean) -> Unit)? = null
 
     /**
      * #1630 CUSTOM X-RAY HOOK: an app supplies its OWN page for the "X-Ray App" tab instead of the generic profiler (e.g. Hardtech CAD

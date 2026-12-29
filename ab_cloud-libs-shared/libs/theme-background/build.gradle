@@ -2,29 +2,56 @@
 // Part of the shared navigation + theme design (#1154). Built like libs:bottomnav (same toolchain, same
 // compose BOM) so it compiles under whichever AGP the consuming app uses. TESTED through the consumer:
 // the unit task of an app that links it (cloud-mail's testReleaseUnitTest) runs src/test/ here.
-plugins {
-    id 'com.android.library'
-}
-if (project.extensions.findByName('kotlin') == null) {
-    apply plugin: 'org.jetbrains.kotlin.android'
-}
+//
+// Kotlin Multiplatform (#2463): commonMain is the palette and background (also compiled to Kotlin/Wasm); there is nothing platform-specific.
+def lib_namespace = 'com.diegonmarcos.superapp.themebg'
+// BEGIN fleet-kmp-android (#2463: byte-equal in every lib that carries it, cloud-android-kmp-lib-block-guard.py; set lib_namespace above it)
+// The consumer picks the AGP: AGP 9 only allows com.android.kotlin.multiplatform.library, AGP 8 only com.android.library.
+def agp9 = com.android.Version.ANDROID_GRADLE_PLUGIN_VERSION.tokenize('.')[0].toInteger() >= 9
+apply plugin: 'org.jetbrains.kotlin.multiplatform'
+apply plugin: agp9 ? 'com.android.kotlin.multiplatform.library' : 'com.android.library'
 apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 
-android {
-    namespace 'com.diegonmarcos.superapp.themebg'
+kotlin {
+    def jvm17 = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+    if (agp9) {
+        androidLibrary {
+            namespace = lib_namespace
+            compileSdk = 36
+            minSdk = 26
+            compilerOptions { jvmTarget.set(jvm17) }
+        }
+    } else {
+        androidTarget { compilerOptions { jvmTarget.set(jvm17) } }
+    }
+}
+
+if (!agp9) android {
+    namespace lib_namespace
     compileSdk 36
-
-    defaultConfig {
-        minSdk 26
+    defaultConfig { minSdk 26 }
+    buildFeatures { compose = true }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
     }
+}
+// END fleet-kmp-android
 
-    // #2207 the pure-Compose sources (the second row, its dropdown fit, the theme colours, the icon catalog) live in src/commonMain/kotlin so the wasm web root compiles the very same files
-    sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
+// the web side only for a build that asks (libs:ui-kit says why)
+def web = findProperty('fleet.wasm') == 'true'
+kotlin {
+    if (web) wasmJs { browser() }
+}
 
-    buildFeatures {
-        compose = true
-    }
+if (agp9) kotlin {
+    androidLibrary { androidResources { enable = true } }
+} else {
+    // The Robolectric suite stays where every guard and ship filter knows unit tests: src/test.
+    kotlin.sourceSets.androidUnitTest.kotlin.srcDir('src/test/kotlin')
+}
 
+if (!agp9) android {
     testOptions {
         unitTests {
             includeAndroidResources = true
@@ -36,33 +63,29 @@ android {
             }
         }
     }
-
-    compileOptions {
-        sourceCompatibility JavaVersion.VERSION_17
-        targetCompatibility JavaVersion.VERSION_17
-    }
-}
-
-kotlin {
-    compilerOptions {
-        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
-    }
 }
 
 dependencies {
+    // Compose Multiplatform versions: the ones of ab_cloud-libs-shared/web/gradle/libs.versions.toml.
+    commonMainImplementation 'org.jetbrains.compose.runtime:runtime:1.9.3'
+    commonMainImplementation 'org.jetbrains.compose.ui:ui:1.9.3'
+    commonMainImplementation 'org.jetbrains.compose.foundation:foundation:1.9.3'
+    commonMainImplementation 'org.jetbrains.compose.material3:material3:1.9.0'
 
-    implementation platform('androidx.compose:compose-bom:2025.11.01')
-    implementation 'androidx.compose.ui:ui'
-    implementation 'androidx.compose.foundation:foundation'
-    implementation 'androidx.compose.material3:material3'
-    implementation 'androidx.compose.material:material-icons-extended'
-    implementation 'androidx.core:core-ktx:1.15.0'
+    androidMainImplementation project.dependencies.platform('androidx.compose:compose-bom:2025.11.01')
+    androidMainImplementation 'androidx.compose.ui:ui'
+    androidMainImplementation 'androidx.compose.foundation:foundation'
+    androidMainImplementation 'androidx.compose.material3:material3'
+    androidMainImplementation 'androidx.compose.material:material-icons-extended'
+    androidMainImplementation 'androidx.core:core-ktx:1.15.0'
 
-    testImplementation 'junit:junit:4.13.2'
-    testImplementation 'androidx.activity:activity-compose:1.9.3'
-    testImplementation 'org.robolectric:robolectric:4.16.1'
-    testImplementation platform('androidx.compose:compose-bom:2025.11.01')
-    testImplementation 'androidx.compose.ui:ui-test-junit4'
+    if (!agp9) {
+        testImplementation 'junit:junit:4.13.2'
+        testImplementation 'androidx.activity:activity-compose:1.9.3'
+        testImplementation 'org.robolectric:robolectric:4.16.1'
+        testImplementation platform('androidx.compose:compose-bom:2025.11.01')
+        testImplementation 'androidx.compose.ui:ui-test-junit4'
+    }
 }
 
 // #2050 Robolectric downloads android-all itself at test time (MavenArtifactFetcher), outside Gradle's

@@ -1,5 +1,6 @@
 package com.diegonmarcos.superapp.fleetconfigs
 
+import com.diegonmarcos.superapp.bottomnav.NavContext
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
@@ -33,23 +34,23 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /*
- * #2216 the Android side of the Configs platform twins (the browser side: src/wasmJsMain/.../FleetConfigsPlatformWasm.kt). Every body here is the
+ * #2216 the Android side of the Configs platform twins (declared in FleetConfigsPlatform.kt; the browser side: src/wasmJsMain/.../FleetConfigsPlatformWasm.kt). Every body here is the
  * code the Configs pages ran before they moved to src/commonMain, moved verbatim: the APK reads the same device state and opens the same
  * settings screens. G7 (cloud-android-web-parity-guard.py) holds the two files to the same signatures.
  */
 
 /** The full-screen Configs dialog: platform width off, edge to edge (the page clears the system bars itself). */
-internal fun platformFullScreenDialog(): androidx.compose.ui.window.DialogProperties =
+internal actual fun platformFullScreenDialog(): androidx.compose.ui.window.DialogProperties =
     androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
 
 /** A write the Configs registries make from any thread: under the JVM monitor of [lock]. */
-internal fun <T> platformLocked(lock: Any, block: () -> T): T = synchronized(lock, block)
+internal actual fun <T> platformLocked(lock: Any, block: () -> T): T = synchronized(lock, block)
 
 /** FLEET_CONFIGS_B64 and the other baked blobs: java.util.Base64, as before. */
-internal fun platformBase64Decode(b64: String): ByteArray = java.util.Base64.getDecoder().decode(b64)
+internal actual fun platformBase64Decode(b64: String): ByteArray = java.util.Base64.getDecoder().decode(b64)
 
 /** "1.5" of human(): String.format with Locale.ROOT, as before. */
-internal fun platformFixed1(v: Double): String = String.format(java.util.Locale.ROOT, "%.1f", v)
+internal actual fun platformFixed1(v: Double): String = String.format(java.util.Locale.ROOT, "%.1f", v)
 
 internal fun packageInfo(ctx: Context): PackageInfo? =
     runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, PackageManager.GET_PERMISSIONS) }.getOrNull()
@@ -57,7 +58,7 @@ internal fun packageInfo(ctx: Context): PackageInfo? =
 internal fun requested(ctx: Context): List<String> = packageInfo(ctx)?.requestedPermissions?.toList().orEmpty()
 
 /** "1.4.0 (12)": the declared version, or for a fork without android.* the installed package's. */
-internal fun platformInstalledVersion(ctx: Context, decl: FleetConfigsDecl): String {
+internal actual fun platformInstalledVersion(ctx: NavContext, decl: FleetConfigsDecl): String {
     val pi = runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0) }.getOrNull()
     val name = decl.version.ifBlank { pi?.versionName.orEmpty() }.ifBlank { "?" }
     @Suppress("DEPRECATION") val code = if (decl.versionCode > 0) decl.versionCode.toLong()
@@ -67,7 +68,7 @@ internal fun platformInstalledVersion(ctx: Context, decl: FleetConfigsDecl): Str
 
 
 /** Opens a fleet app; when it is not installed, the fleet's release page (where Cloud Store itself installs from). */
-internal fun platformLaunchApp(ctx: Context, pkg: String) {
+internal actual fun platformLaunchApp(ctx: NavContext, pkg: String) {
     val launch = if (pkg.isBlank()) null else ctx.packageManager.getLaunchIntentForPackage(pkg)
     if (launch != null) open(ctx, launch) else open(ctx, "https://github.com/diegonmarcos/cloudy-u-android/releases/latest")
 }
@@ -86,25 +87,25 @@ internal fun dirSize(f: File?): Long {
 
 
 /** GeneralState's battery word for this app (General > Battery); blank when the getter fails. */
-internal fun platformBatteryState(ctx: Context): String =
+internal actual fun platformBatteryState(ctx: NavContext): String =
     runCatching {
             GeneralState.battery((ctx.getSystemService(Context.POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(ctx.packageName))
         }.getOrDefault("")
 
 /** GeneralState's notifications words (General > Notifications); blank when the getter fails. */
-internal fun platformNotificationsState(ctx: Context): String =
+internal actual fun platformNotificationsState(ctx: NavContext): String =
     runCatching {
             val ch = (ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).notificationChannels
             GeneralState.notifications(NotificationManagerCompat.from(ctx).areNotificationsEnabled(), ch.size, ch.count { it.importance != NotificationManager.IMPORTANCE_NONE })
         }.getOrDefault("")
 
 /** The language tag the app runs in, or the system default's tag (GeneralState.language). */
-internal fun platformLanguageTag(ctx: Context): String {
+internal actual fun platformLanguageTag(ctx: NavContext): String {
     val app = if (android.os.Build.VERSION.SDK_INT >= 33) ctx.getSystemService(android.app.LocaleManager::class.java)?.applicationLocales?.toLanguageTags().orEmpty() else ""
     return if (app.isNotBlank()) app else ctx.resources.configuration.locales[0].toLanguageTag()
 }
 /** Update: Cloud Store's Phone page (installed apps and their updates); its release page when the Store is not installed. */
-internal fun platformOpenStore(ctx: Context, decl: FleetConfigsDecl): Boolean {
+internal actual fun platformOpenStore(ctx: NavContext, decl: FleetConfigsDecl): Boolean {
     val i = Intent("${decl.storePkg}.OPEN").setPackage(decl.storePkg).putExtra("tab", "phone").putExtra("package", ctx.packageName)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     if (decl.storePkg.isNotBlank() && runCatching { ctx.startActivity(i) }.isSuccess) return true
@@ -129,7 +130,7 @@ private fun releasesGet(url: String): String {
 // ── the sections of Configs > General that read and open the phone's own settings (moved verbatim from FleetConfigsPages.kt) ──
 
 @Composable
-internal fun platformPermsSection(c: ThemeColors, tick: Int) {
+internal actual fun platformPermsSection(c: ThemeColors, tick: Int) {
     val ctx = LocalContext.current
     // #1360 the ONE shared section (libs:perms): every grant this app declares in build.json::perms (its own and its
     // helper apps'), live state, Grant / Open per row and Grant all. Never a second list here.
@@ -139,7 +140,7 @@ internal fun platformPermsSection(c: ThemeColors, tick: Int) {
 }
 
 @Composable
-internal fun platformBatterySection(c: ThemeColors, tick: Int) {
+internal actual fun platformBatterySection(c: ThemeColors, tick: Int) {
     val ctx = LocalContext.current
     val pm = ctx.getSystemService(Context.POWER_SERVICE) as PowerManager
     val unrestricted = remember(tick) { pm.isIgnoringBatteryOptimizations(ctx.packageName) }
@@ -156,7 +157,7 @@ internal fun platformBatterySection(c: ThemeColors, tick: Int) {
 }
 
 @Composable
-internal fun platformStorageSection(c: ThemeColors, tick: Int, sizes: Pair<Long, Long>, onCleared: () -> Unit) {
+internal actual fun platformStorageSection(c: ThemeColors, tick: Int, sizes: Pair<Long, Long>, onCleared: () -> Unit) {
     val ctx = LocalContext.current
     KeyValue("App data", if (sizes.first < 0) "…" else human(sizes.first), c)
     KeyValue("Cache", if (sizes.second < 0) "…" else human(sizes.second), c)
@@ -182,7 +183,7 @@ internal fun platformStorageSection(c: ThemeColors, tick: Int, sizes: Pair<Long,
 }
 
 @Composable
-internal fun platformNotificationsSection(c: ThemeColors, tick: Int) {
+internal actual fun platformNotificationsSection(c: ThemeColors, tick: Int) {
     val ctx = LocalContext.current
     val on = remember(tick) { NotificationManagerCompat.from(ctx).areNotificationsEnabled() }
     val channels = remember(tick) { (ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).notificationChannels }
@@ -195,7 +196,7 @@ internal fun platformNotificationsSection(c: ThemeColors, tick: Int) {
 }
 
 @Composable
-internal fun platformLanguageSection(c: ThemeColors, tick: Int) {
+internal actual fun platformLanguageSection(c: ThemeColors, tick: Int) {
     val ctx = LocalContext.current
     val current = remember(tick) {
         val app = if (Build.VERSION.SDK_INT >= 33) ctx.getSystemService(android.app.LocaleManager::class.java)?.applicationLocales?.toLanguageTags().orEmpty() else ""
@@ -211,22 +212,25 @@ internal fun platformLanguageSection(c: ThemeColors, tick: Int) {
 
 /** The launcher icon of this app, as the About header draws it. */
 @Composable
-internal fun platformAppIcon(): ImageBitmap? {
+internal actual fun platformAppIcon(): ImageBitmap? {
     val ctx = LocalContext.current
     return remember(ctx) { runCatching { ctx.packageManager.getApplicationIcon(ctx.packageName).toBitmap(192, 192).asImageBitmap() }.getOrNull() }
 }
 
 /** The app's label when its declaration names none (a fork). */
-internal fun platformAppLabel(ctx: Context): String = ctx.applicationInfo.loadLabel(ctx.packageManager).toString()
+internal actual fun platformAppLabel(ctx: NavContext): String = ctx.applicationInfo.loadLabel(ctx.packageManager).toString()
+
+/** The installed package (About > Build). */
+internal actual fun platformPackageName(ctx: NavContext): String = ctx.packageName
 
 /** When this package was last installed or updated ("yyyy-MM-dd HH:mm"), or null. */
-internal fun platformInstalledAt(ctx: Context): String? =
+internal actual fun platformInstalledAt(ctx: NavContext): String? =
     runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0) }.getOrNull()
         ?.let { pi -> java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.ROOT).format(java.util.Date(pi.lastUpdateTime)) }
 
 /** About > Support and debug: the system App info screen of this app (libs:perms builds the intent). */
 @Composable
-internal fun platformAppInfoAction(c: ThemeColors, tag: String) {
+internal actual fun platformAppInfoAction(c: ThemeColors, tag: String) {
     val ctx = LocalContext.current
     ActionButton("App info", c, tag) { com.diegonmarcos.superapp.perms.PermsPages.openAppInfo(ctx, ctx.packageName) }
 }
@@ -235,7 +239,7 @@ internal fun platformAppInfoAction(c: ThemeColors, tag: String) {
 
 /** App data and cache sizes for General > Storage, re-read after Clear cache ([cleared]); -1 while reading. */
 @Composable
-internal fun platformStorageSizes(cleared: Int): Pair<Long, Long> {
+internal actual fun platformStorageSizes(cleared: Int): Pair<Long, Long> {
     val ctx = LocalContext.current
     val sizes by produceState(Pair(-1L, -1L), cleared) {
         value = withContext(Dispatchers.IO) { Pair(dirSize(File(ctx.applicationInfo.dataDir)), dirSize(ctx.cacheDir) + dirSize(ctx.externalCacheDir)) }
@@ -245,7 +249,7 @@ internal fun platformStorageSizes(cleared: Int): Pair<Long, Long> {
 
 /** #2461 Each declared store's size on disk, read off the main thread; an id is absent while it is read. */
 @Composable
-internal fun platformStoreSizes(stores: List<CacheStoreDecl>): Map<String, String> {
+internal actual fun platformStoreSizes(stores: List<CacheStoreDecl>): Map<String, String> {
     val ctx = LocalContext.current
     val sizes by produceState(emptyMap<String, String>(), stores) {
         value = withContext(Dispatchers.IO) {
@@ -262,7 +266,7 @@ internal fun platformStoreSizes(stores: List<CacheStoreDecl>): Map<String, Strin
 
 /** (granted, applicable) of the grants this app declares (libs:perms), for General's Perms state. */
 @Composable
-internal fun platformPermsCounts(tick: Int): Pair<Int, Int> {
+internal actual fun platformPermsCounts(tick: Int): Pair<Int, Int> {
     val perms = com.diegonmarcos.superapp.perms.rememberAppPerms(tick)
     val granted = perms.items.count { it.state == com.diegonmarcos.superapp.perms.PermState.GRANTED }
     val total = perms.items.count { it.state != com.diegonmarcos.superapp.perms.PermState.NOT_APPLICABLE }
@@ -271,7 +275,7 @@ internal fun platformPermsCounts(tick: Int): Pair<Int, Int> {
 
 /** Configs > Cache & Data (#2031): Android's storage figures, the app's folders, its WebView site storage (FleetCachePage). */
 @Composable
-internal fun platformCachePage(dark: Boolean) {
+internal actual fun platformCachePage(dark: Boolean) {
     FleetCachePage(dark)
 }
 
@@ -279,17 +283,25 @@ internal fun platformCachePage(dark: Boolean) {
 // ── Update ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** The ABIs this phone runs, best first: which release asset is "this app" (decl.update.asset). */
-internal fun platformSupportedAbis(): List<String> = Build.SUPPORTED_ABIS.toList()
+internal actual fun platformSupportedAbis(): List<String> = Build.SUPPORTED_ABIS.toList()
 
 /** The build commit of the published APK (its .source sidecar, BuiltFrom the one reader), off the main thread. */
-internal suspend fun platformReleaseCommit(url: String): String? = withContext(Dispatchers.IO) { BuiltFrom.fetchReleaseCommit(url) }
+internal actual suspend fun platformReleaseCommit(url: String): String? = withContext(Dispatchers.IO) { BuiltFrom.fetchReleaseCommit(url) }
 
 /** A GitHub REST read (the release notes), off the main thread. */
-internal suspend fun platformHttpGet(url: String): String = withContext(Dispatchers.IO) { releasesGet(url) }
+internal actual suspend fun platformHttpGet(url: String): String = withContext(Dispatchers.IO) { releasesGet(url) }
 
 
 /** FleetConfigsMenu: the APK opens its Configs activity (true = handled, nothing to draw in place). */
-internal fun platformOpenFleetConfigsPage(ctx: Context, page: FleetConfigsPage): Boolean {
+internal actual fun platformOpenFleetConfigsPage(ctx: NavContext, page: FleetConfigsPage): Boolean {
     FleetConfigsEntries.open(ctx, page)
     return true
+}
+
+internal actual fun open(ctx: NavContext, url: String) {
+    if (url.isNotBlank()) open(ctx, Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)))
+}
+
+internal fun open(ctx: Context, intent: Intent) {
+    runCatching { ctx.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }

@@ -1,9 +1,6 @@
 package com.diegonmarcos.superapp.fleetconfigs
 
 import com.diegonmarcos.superapp.uiicons.UiIcons
-import android.content.Context
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -45,7 +42,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -123,7 +119,7 @@ internal fun ActionButton(label: String, c: ThemeColors, tag: String, onClick: (
     )
 }
 
-// ── shared helpers (#2216: the device reads are platform twins, FleetConfigsPlatformAndroid.kt / FleetConfigsPlatformWasm.kt) ────────────────────────────────────────────────────────────────────────────────────────────────
+// ── shared helpers (#2216: the device reads are platform twins, declared in FleetConfigsPlatform.kt) ────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** Release notes: date, short sha and the first line of each commit that changed the app. */
 @Composable
@@ -134,14 +130,6 @@ internal fun ReleaseNotes(notes: List<ReleaseNote>, c: ThemeColors) {
             Text("${n.date}  ·  ${n.sha.take(10)}", color = c.inkDim, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
         }
     }
-}
-
-internal fun open(ctx: Context, url: String) {
-    if (url.isNotBlank()) open(ctx, Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-}
-
-internal fun open(ctx: Context, intent: Intent) {
-    runCatching { ctx.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }
 
 internal fun human(bytes: Long): String {

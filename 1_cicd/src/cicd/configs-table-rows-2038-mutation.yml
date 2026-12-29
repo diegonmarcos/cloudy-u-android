@@ -30,7 +30,7 @@ jobs:
           M: ${{ matrix.leg }}
         run: |
           set -eu
-          T=ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsRows.kt
+          T=ab_cloud-libs-shared/libs/ui-nav-bars/src/androidMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetConfigsRows.kt
           S=ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/CacheManagerScreen.kt
           sub() { python3 -I -c 'import sys; p, a, b = sys.argv[1:]; s = open(p).read(); assert s.count(a) == 1, "anchor missing or repeated: " + a; open(p, "w").write(s.replace(a, b, 1))' "$1" "$2" "$3"; }
           case "$M" in

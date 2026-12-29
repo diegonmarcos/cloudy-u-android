@@ -1,8 +1,8 @@
 package com.diegonmarcos.superapp.fleetconfigs
 
+import com.diegonmarcos.superapp.bottomnav.navContext
 import com.diegonmarcos.superapp.navbartop1.platformTestTagsAsResourceId
 import com.diegonmarcos.superapp.uiicons.UiIcons
-import android.os.Build
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
@@ -46,7 +46,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -186,7 +185,7 @@ public fun FleetGeneralPage(
     decl: FleetConfigsDecl, dark: Boolean, c: ThemeColors, onAppConfigs: () -> Unit,
     scroll: ScrollState = rememberScrollState(),
 ) {
-    val ctx = LocalContext.current
+    val ctx = navContext()
     val scope = rememberCoroutineScope()
     val tops = remember { mutableStateMapOf<String, Int>() }
     // The system screens these sections open change state outside the app: re-read it while the page is up (cheap getters only).
@@ -324,7 +323,7 @@ public fun FleetNotificationsSection(dark: Boolean) {
 /** Update: what is installed, Check for updates against the app's Cloud Store release, the latest build, Update, release notes. */
 @Composable
 internal fun UpdateSection(decl: FleetConfigsDecl, c: ThemeColors) {
-    val ctx = LocalContext.current
+    val ctx = navContext()
     val scope = rememberCoroutineScope()
     var state by remember { mutableStateOf(FleetReleases.cached()) }
     var checking by remember { mutableStateOf(false) }
