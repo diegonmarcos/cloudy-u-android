@@ -441,6 +441,15 @@ class JevTest {
         assertFalse(shown.contains("SECRET"))
         assertTrue(shown.contains("Bearer [REDACTED]"))
         assertTrue(shown.startsWith("POST https://e\n"))
+        // #2463 the shown body is the request itself, and the history record keeps every option field
+        val d = route("x").decision
+        assertEquals(d.request, JSONObject(d.shownRequest("https://e").substringAfter("\n\n")).kx())
+        val rec = Decisions.optionsJson(listOf(Option("a", "A", 0.5)))
+        assertEquals(1, rec.length())
+        assertEquals("a", rec.getJSONObject(0).getString("key"))
+        assertEquals("A", rec.getJSONObject(0).getString("label"))
+        assertEquals(0.5, rec.getJSONObject(0).getDouble("p"), 0.0)
+        assertEquals(0, Decisions.optionsJson(emptyList()).length())
     }
 
     // ── reading the request ─────────────────────────────────────────────────────────────────
