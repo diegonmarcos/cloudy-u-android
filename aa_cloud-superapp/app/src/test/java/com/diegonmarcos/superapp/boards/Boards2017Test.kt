@@ -156,6 +156,7 @@ class Boards2017Test {
         assertEquals(listOf("Transitous"), unapproved(listOf("", "Transitous"), approved))
         val value = approved.getJSONObject(0).getString("value")
         assertEquals(emptyList<String>(), unapproved(listOf(value), approved))
+        for (near in listOf("$value 2", value.replace("CC BY 4.0", "CC BY 3.0"))) assertEquals(listOf(near), unapproved(listOf(near), approved))
         approved.getJSONObject(0).put("attribution", " ")
         assertEquals(listOf(value), unapproved(listOf(value), approved))
     }
