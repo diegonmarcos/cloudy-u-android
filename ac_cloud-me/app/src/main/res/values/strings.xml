@@ -127,4 +127,5 @@
     <string name="data_missing_gallery">Cloud Gallery: no fleet IPC route of its own (no albums, favourites or hidden items); its media are read from the MediaStore it reads itself (route needed: gallery/media).</string>
     <string name="data_missing_drive">Cloud Drive: no fleet IPC route lists its files (its debug routes are git, disk and log); the files are read through its documents provider after one choice in the system picker (route needed: drive/files).</string>
     <string name="data_missing_store_files">Cloud Store: store/cache lists the cached APKs, but the files stay in its private storage; a row opens Cloud Store, not the file.</string>
+    <string name="ledger_mock_badge">mock data</string>
 </resources>
