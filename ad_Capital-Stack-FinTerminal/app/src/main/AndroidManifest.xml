@@ -10,6 +10,7 @@
     </queries>
 
     <application
+        android:name=".FleetApp"
         android:allowBackup="false"
         android:enableOnBackInvokedCallback="true"
         android:networkSecurityConfig="@xml/network_security_config"

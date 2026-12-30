@@ -225,6 +225,7 @@ android {
 
 dependencies {
     implementation project(':libs:core')
+    implementation project(':libs:fleet-endpoints-android')   // FleetBoot: the bearer path of libs:core's log upload
     // The fleet's navigation: NavDecl and the top-bar scaffold's drawer (libs:bottomnav), the first row with
     // Profile at the top right, the second row with icons, the bottom nav, the page gradient (#1154).
     implementation project(':libs:bottomnav')
