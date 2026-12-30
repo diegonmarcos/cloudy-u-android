@@ -402,7 +402,9 @@ def check_n1(app, ui, spec, bad):
     if not sections:
         bad.append(f"N1 {app}: build.json ui.sections is missing or empty")
     # single_bottom: the one bar item is a verb (Search), the app opens on a page section that is not on the bar
-    if ui.get("default_section") not in (ids if single else bar):
+    # #2499 Home is off the bar (the first row carries it) and may still be the section the app opens on
+    home = {s.get("id") for s in sections if s.get("id") == "home" or str(s.get("label", "")).lower() == "home"}
+    if ui.get("default_section") not in (ids if single else set(bar) | home):
         bad.append(f"N1 {app}: ui.default_section {ui.get('default_section')!r} is not one of {'ui.sections' if single else 'ui.bottom_nav'}")
     # #2043 the bar in pages of icons: every bar id on exactly one page
     if "bottom_nav_paging" in ui:
@@ -956,10 +958,13 @@ def check_home(root, spec, bad):
         if app not in apps:
             bad.append(f"N18 {app}: named in {DATA}::home but the tree has no such app")
     for app, b in sorted(apps.items()):
+        entry = exempt.get(app)
         if app in exempt:
-            if len(str(exempt[app]).strip()) < home.get("min_reason_chars", 40):
+            reason = entry.get("reason", "") if isinstance(entry, dict) else entry
+            if len(str(reason).strip()) < home.get("min_reason_chars", 40):
                 bad.append(f"N18 {app}: its home exemption carries no reason")
-            continue
+            if not isinstance(entry, dict):
+                continue  # the whole app; an entry with `rules` waives only those
         try:
             ui = json.load(open(b)).get("ui") or {}
         except (OSError, ValueError):
@@ -979,7 +984,8 @@ def check_home(root, spec, bad):
         waived = (pending.get(app) or {}).get("rules") or []
         if app in pending and len(str(pending[app].get("reason", "")).strip()) < home.get("min_reason_chars", 40):
             bad.append(f"N18 {app}: its pending entry carries no reason")
-        bad.extend(f"N18 {app}: {why}" for rule, why in found.items() if rule not in waived)
+        kept = entry.get("rules") or [] if isinstance(entry, dict) else []
+        bad.extend(f"N18 {app}: {why}" for rule, why in found.items() if rule not in waived and rule not in kept)
         bad.extend(f"N18 {app}: pending rule {rule!r} already holds: delete it from {DATA}::home.pending" for rule in waived if rule not in found)
 
 
