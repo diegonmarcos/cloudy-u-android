@@ -169,13 +169,13 @@ private fun FinClock() {
  * the clock. A message (an unknown mnemonic) is shown in the down colour under the row.
  */
 @Composable
-fun FinCommandBar(value: String, placeholder: String, message: String, menu: List<Triple<String, String, String>>, onValue: (String) -> Unit, onGo: () -> Unit, onMenu: (String) -> Unit) {
+fun FinCommandBar(value: String, hint: String, message: String, menu: List<Triple<String, String, String>>, onValue: (String) -> Unit, onGo: () -> Unit, onMenu: (String) -> Unit) {
     val p = LocalFinPalette.current
     Column(Modifier.fillMaxWidth().background(p.canvas).testTag(FinTags.COMMAND)) {
         Row(Modifier.fillMaxWidth().height(FinDim.command).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.height(26.dp).border(1.dp, p.accent)) {
                 Box(Modifier.width(104.dp).fillMaxHeight().background(p.accent).padding(horizontal = 8.dp), contentAlignment = Alignment.CenterStart) {
-                    if (value.isEmpty()) Text(placeholder, color = p.canvas.copy(alpha = 0.55f), style = FinType.command, maxLines = 1, overflow = TextOverflow.Clip)
+                    if (value.isEmpty()) Text(hint, color = p.canvas.copy(alpha = 0.55f), style = FinType.command, maxLines = 1, overflow = TextOverflow.Clip)
                     BasicTextField(
                         value = value,
                         onValueChange = { onValue(it.uppercase().take(24)) },

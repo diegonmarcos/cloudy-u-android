@@ -90,10 +90,12 @@ class KmlImportExploredTest {
 
     private val imported: Imported by lazy {
         val bytes = res("kml/Synthetic.kml.xml"); val sql = MemSql()
-        val s = TakeoutImporter.run(FileSource("Synthetic.kml.xml", bytes.size.toLong()) { ByteArrayInputStream(bytes) }, sql, 1L, java.time.ZoneId.of(zone.id))
-        TakeoutRebuild.run(sql, java.time.ZoneId.of(zone.id), now, geo = gaz)
+        val kz = this@KmlImportExploredTest.zone
+        val zone = java.time.ZoneId.of(kz.id)   // the importer is libs:maps' Android side and takes java.time
+        val s = TakeoutImporter.run(FileSource("Synthetic.kml.xml", bytes.size.toLong()) { ByteArrayInputStream(bytes) }, sql, 1L, zone)
+        TakeoutRebuild.run(sql, zone, now, geo = gaz)
         val segs = sql.segments()
-        Imported(s, segs, AggregatesStore.explore(MemoryDigestBackend(), segs, first, today, now, zone, emptyList(), emptyList(), null))
+        Imported(s, segs, AggregatesStore.explore(MemoryDigestBackend(), segs, first, today, now, kz, emptyList(), emptyList(), null))
     }
 
     private fun sleepDay(city: String) = imported.explored.stats.first { it.sleepCity == city }

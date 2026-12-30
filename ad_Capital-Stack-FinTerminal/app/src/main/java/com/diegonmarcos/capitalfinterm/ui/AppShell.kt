@@ -224,7 +224,7 @@ fun AppShell(startDashboard: String? = null) {
                     // the market monitor and the status line
                     if (terminal) {
                         FinCommandBar(
-                            value = command, placeholder = terminalDecl?.commandWord("placeholder").orEmpty(), message = commandMsg,
+                            value = command, hint = terminalDecl?.commandWord("hint").orEmpty(), message = commandMsg,
                             menu = terminalDecl?.menu.orEmpty().map { Triple(it.id, it.number, it.label) },
                             onValue = { command = it; commandMsg = "" }, onGo = { runCommand() },
                             onMenu = { id ->

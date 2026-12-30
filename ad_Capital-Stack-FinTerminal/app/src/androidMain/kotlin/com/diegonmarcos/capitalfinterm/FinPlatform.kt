@@ -69,3 +69,17 @@ actual fun platformLocked(lock: Any, block: () -> Unit) = synchronized(lock, blo
 actual fun platformHttp(maxBytes: Int): Http = UrlHttp(maxBytes = maxBytes)
 
 actual fun platformZoneId(): String = java.time.ZoneId.systemDefault().id
+
+actual fun platformMeshHttp(connectMs: Int, readMs: Int, hosts: Set<String>): Http = UrlHttp(connectMs = connectMs, readMs = readMs, cleartextHosts = hosts)
+
+actual fun platformBaked(): FinBaked = FinBaked(
+    sectionsB64 = BuildConfig.UI_SECTIONS_B64,
+    bottomNav = BuildConfig.UI_BOTTOM_NAV,
+    defaultSection = BuildConfig.UI_DEFAULT_SECTION,
+    stacksB64 = BuildConfig.UI_STACKS_B64,
+    redirectsB64 = BuildConfig.UI_REDIRECTS_B64,
+    targetsB64 = BuildConfig.UI_TARGETS_B64,
+    navUiB64 = BuildConfig.UI_NAV_UI_B64,
+    fleetMeshB64 = BuildConfig.FLEET_MESH_B64,
+    gitShortSha = BuildConfig.GIT_SHORT_SHA,
+)
