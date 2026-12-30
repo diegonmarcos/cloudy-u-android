@@ -686,6 +686,7 @@ jobs:
           ab_cloud-libs-shared/libs/bottomnav/build.gradle
           ab_cloud-libs-shared/libs/bottomnav/src/commonMain
           ab_cloud-libs-shared/libs/bottomnav/src/wasmJsMain
+          ab_cloud-libs-shared/libs/fleet-data-client/src/main/java/com/diegonmarcos/superapp/fleetdata/MlCatalog.kt
           ab_cloud-libs-shared/libs/fleetconfig-model/build.gradle
           ab_cloud-libs-shared/libs/fleetconfig-model/src/commonMain
           ab_cloud-libs-shared/libs/fleetconfigs-xray/build.gradle
@@ -743,7 +744,7 @@ jobs:
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
           npm init -y >/dev/null
-          npm install playwright@1.48.2
+          npm install playwright@1.66.1
           npx playwright install --with-deps chromium
           echo "PLAYWRIGHT_PATH=$RUNNER_TEMP/pw/node_modules/playwright" >> "$GITHUB_ENV"
 

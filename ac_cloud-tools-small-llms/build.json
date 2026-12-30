@@ -217,7 +217,7 @@
     }
   },
   "web": {
-    "_doc": "#2490 the web build is this app's own Kotlin Multiplatform module: the WASM-MANAGED job of ship-cloud-tools-small-llms.yml runs :app:wasmJsBrowserDistribution from the same commit as the APK and publishes gh_asset. Models, MLs and Apps are the APK's commonMain pages; AI, Store, Sensors and Settings act on the phone and say so. docs: the public files the page reads.",
+    "_doc": "#2490 the web build is this app's own Kotlin Multiplatform module: the WASM-MANAGED job of ship-cloud-tools-small-llms.yml runs :app:wasmJsBrowserDistribution from the same commit as the APK and publishes gh_asset. Models, MLs and Apps are the APK's commonMain pages; AI is libs:ai's chat over the fleet agent gateway's public route (the browser_url of ai.gateway_service in the fleet declaration), signed with the fleet bearer the person types into the page; Store, Sensors and Settings act on the phone and say so. docs: the public files the page reads.",
     "kind": "wasm",
     "module": ":app",
     "host": "ubuntu-latest",
@@ -226,13 +226,28 @@
     "gh_asset": "Cloud-Tools-Small-LLMs.wasm.zip",
     "portal_slug": "cloud-tools-small-llms",
     "size_budget_mb": 20,
+  "inputs": [
+   "../ab_cloud-libs-shared/libs/ai/src/main/assets",
+   "../aa_cloud-superapp/data/fleet-endpoints.json"
+  ],
+  "ai": {
+   "_doc": "The browser chat's gateway: cloudy-ai-api's agents route (my-ai-api, OpenAI-shaped) on the shared c3-pvt tier. The page holds no key: the edge checks the fleet bearer and the gateway holds the provider keys.",
+   "gateway_service": "ai-gateway",
+   "chat_path": "/v1/chat/completions"
+  },
     "docs": {
       "tools-models": "../data/fleet/app/com.diegonmarcos.cloudtoolssmallllms/tools-models.json",
       "constellation-fleet": "../aa_cloud-superapp/data/constellation-fleet.json",
       "ml-pages": "build.json::ui.ml_pages",
       "ui.sections": "build.json::ui.sections",
       "ui.bottom_nav": "build.json::ui.bottom_nav",
-      "ui.default_section": "build.json::ui.default_section"
+      "ui.default_section": "build.json::ui.default_section",
+  "web_ai": "build.json::web.ai",
+  "asset:ai/ai-design.json": "../ab_cloud-libs-shared/libs/ai/src/main/assets/ai/ai-design.json",
+  "asset:ai/ai-tasks.json": "../ab_cloud-libs-shared/libs/ai/src/main/assets/ai/ai-tasks.json",
+  "asset:ai/ai-catalogue.json": "../ab_cloud-libs-shared/libs/ai/src/main/assets/ai/ai-catalogue.json",
+  "asset:ai/model-tabs.json": "../ab_cloud-libs-shared/libs/ai/src/main/assets/ai/model-tabs.json",
+  "asset:ai/models-snapshot.json": "../ab_cloud-libs-shared/libs/ai/src/main/assets/ai/models-snapshot.json"
     }
   },
   "tests": {

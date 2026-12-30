@@ -1,14 +1,16 @@
 name: "Test → Cloud Nav's commonMain on Kotlin/Wasm (#2354), never published"
 
-# #2354 the app's src/commonMain is compiled by the APK (ship-cloud-nav runs its tests). Until the app is a shared wasm app, this is
-# what compiles the same files for wasm.
+# #2354/#2490 the app's own module compiles its commonMain, wasmJsMain and commonTest for Kotlin/Wasm (-Pfleet.wasm=true); the APK's job
+# (ship-cloud-nav) runs the shared tests. Nothing is published until the module builds pages.
 
 on:
   workflow_dispatch:
   push:
     branches: [main]
     paths:
-      - "ac_cloud-nav/wasm-logic/**"
+      - "ac_cloud-nav/app/build.gradle"
+      - "ac_cloud-nav/build.gradle"
+      - "ac_cloud-nav/settings.gradle"
       - "ac_cloud-nav/app/src/commonMain/**"
       - "ac_cloud-nav/app/src/commonTest/**"
       - "ac_cloud-nav/app/src/wasmJsMain/**"
@@ -32,21 +34,15 @@ jobs:
         uses: ./.github/actions/fleet-private
         with:
           token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
+      - name: Android build environment (JDK, SDK, Gradle with cache; throwaway keystore, nothing is signed)
+        uses: ./.github/actions/android-compile-env
         with:
-          distribution: temurin
-          java-version: "17"
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v6
-        with:
-          cache-read-only: true
-      # ── MANAGED-GRADLE-CACHE-HYGIENE: injected by cloud-android-gradle-cache-hygiene.py ──
-      # Edit 1_cicd/src/actions/gradle-cache-hygiene, never this block.
-      - name: Gradle cache hygiene (retry failed resolution, never cache a failed lookup)
-        uses: ./.github/actions/gradle-cache-hygiene
-      # ── end MANAGED-GRADLE-CACHE-HYGIENE ──
-      - name: The shared Cloud Nav sources compile for wasm
+          app: ac_cloud-nav
+      - name: The app's shared and browser sources and the shared tests compile for wasm
+        working-directory: ac_cloud-nav
         env:
           YARN_IGNORE_PATH: "1"
-        run: cd ac_cloud-nav/wasm-logic && ../../ab_cloud-libs-shared/web/gradlew compileKotlinWasmJs compileTestKotlinWasmJs --no-daemon --console=plain
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.BITWARDEN_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
+          GITHUB_ACTOR: ${{ github.actor }}
+        run: gradle -Pfleet.wasm=true :app:compileKotlinWasmJs :app:compileTestKotlinWasmJs --no-daemon --no-configuration-cache --console=plain

@@ -38,6 +38,8 @@ dependencies {
     api 'androidx.compose.foundation:foundation'
     api 'androidx.compose.material3:material3'
     api project(':libs:ui-kit')
+    // #2490 the browser half of the storage seam awaits IndexedDB
+    commonMainImplementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0'
     implementation 'androidx.core:core-ktx:1.15.0'
     // #2490 the canvas libs read and write their JSON with kotlinx.serialization (json/JsonRead.kt)
     commonMainApi 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'

@@ -4,7 +4,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /** HttpURLConnection, streaming (so it goes through Android's resolver, the fleet DNS menu applies). */
-object AiUrlHttp : AiHttp {
+actual object AiUrlHttp : AiHttp {
     override val streams: Boolean get() = true
 
     override fun get(url: String, headers: Map<String, String>, timeoutMs: Int): AiHttp.Response {

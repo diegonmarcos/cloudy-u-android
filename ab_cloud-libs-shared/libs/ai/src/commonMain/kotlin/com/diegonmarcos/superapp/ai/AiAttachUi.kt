@@ -114,7 +114,7 @@ private fun InlineImage(chat: AiChatState, theme: AiTheme, a: AiAttachment, acti
             action(s.saveImage, AiTags.imageAction(a.id, "save")) {
                 scope.launch {
                     val where = aiIo { aiSaveImage(ctx, a) }
-                    aiToast(ctx, if (where != null) s.savedTo.format(where) else s.saveFailed)
+                    aiToast(ctx, if (where != null) aiFormat(s.savedTo, where) else s.saveFailed)
                 }
             }
             action(s.shareImage, AiTags.imageAction(a.id, "share")) { aiShareImage(ctx, a) }

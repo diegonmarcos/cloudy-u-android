@@ -36,7 +36,7 @@ object AiForum {
     /** The day pill's words: Today, Yesterday, or "Month day" (no year). [today]/[yesterday] are the app's localised words. */
     fun label(onDay: AiDay, now: AiDay, today: String, yesterday: String): String = when (onDay) {
         now -> today
-        now.minusDays(1) -> yesterday
+        aiDayMinus(now, 1) -> yesterday
         else -> aiMonthDay(onDay)
     }
 

@@ -35,7 +35,6 @@ import com.diegonmarcos.fleet.platform.fleetString
 import com.diegonmarcos.superapp.ai.AiAgents
 import com.diegonmarcos.superapp.ai.AiChatState
 import com.diegonmarcos.superapp.ai.AiConfig
-import com.diegonmarcos.superapp.ai.AiCtx
 import com.diegonmarcos.superapp.ai.AiDesign
 import com.diegonmarcos.superapp.ai.AiFile
 import com.diegonmarcos.superapp.ai.AiFileSessions
@@ -100,7 +99,7 @@ internal class KgHostWasm(private val platform: AppPlatform) : KgHost {
     private val chat: AiChatState by lazy {
         AiWeb.gatewayUrl = gatewayUrl.takeUnless { jsSecure() && it.startsWith("http:") }.orEmpty()
         AiWeb.assets = ASSETS.associateWith { doc("asset:$it").encodeToByteArray() }
-        val ctx = AiCtx()
+        val ctx = AiWeb.context
         val cfg = AiConfig.load(ctx)
         AiChatState(
             AiStandardHost(

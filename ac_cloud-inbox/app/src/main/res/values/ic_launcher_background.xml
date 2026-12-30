@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The terminal ground the whole panel sits on, so the icon reads as the
+         same product as the screen it opens. -->
+    <color name="ic_launcher_background">#DB2777</color>
+</resources>

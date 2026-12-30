@@ -206,7 +206,7 @@ mut "bottom nav reordered" T1 python3 -I -c 'import json;d=json.load(open("build
 mut "storage declared" T3 sed -i 's|<application|<uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"/><application|' app/src/main/AndroidManifest.xml
 mut "microphone undeclared" T3 sed -i 's|android.permission.RECORD_AUDIO|android.permission.VIBRATE|' app/src/main/AndroidManifest.xml
 mut "microphone not in perms" T3 python3 -I -c 'import json;d=json.load(open("build.json"));d["perms"]["needs"]=[];json.dump(d,open("build.json","w"))'
-mut "microphone never asked" T3 sed -i 's/PermsLink.open(/PermsLinkGone.open(/' ../ab_cloud-libs-shared/libs/canvas-play/src/main/java/com/diegonmarcos/cloudcanvas/ui/PlayScreen.kt
+mut "microphone never asked" T3 sed -i 's/PermsLink.open(/PermsLinkGone.open(/' ../ab_cloud-libs-shared/libs/canvas-play/src/main/java/com/diegonmarcos/cloudcanvas/ui/PlayAndroid.kt
 mut "webview used" T2 sh -c 'echo "val w: android.webkit.WebView? = null" > app/src/main/java/com/diegonmarcos/cloudcanvas/Zz.kt; sed -i "s/^/ /" app/src/main/java/com/diegonmarcos/cloudcanvas/Zz.kt'
 mut "internet missing" T4 sed -i 's|android.permission.INTERNET|android.permission.VIBRATE|' app/src/main/AndroidManifest.xml
 mut "key literal" T4 sh -c 'echo "val k = \"sk-or-v1-0000\"" > app/src/main/java/com/diegonmarcos/cloudcanvas/Zk.kt' 

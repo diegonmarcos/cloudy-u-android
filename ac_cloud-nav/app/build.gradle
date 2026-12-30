@@ -308,6 +308,8 @@ dependencies {
     commonMainImplementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.10.0'
     commonMainImplementation 'org.jetbrains.kotlinx:kotlinx-datetime:0.7.1'
     commonTestImplementation 'org.jetbrains.kotlin:kotlin-test'
+    commonMainImplementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0'
+    commonMainImplementation project(':libs:ui-kit')   // the shared pages draw with the fleet's kit
 
     implementation project(':libs:web-core')   // #1371 the fleet's one web view (CloudWeb, WebProfile)
     implementation project(':libs:analytics')
@@ -384,4 +386,10 @@ dependencies {
 tasks.withType(Test).configureEach {
     systemProperty 'robolectric.dependency.repo.url', 'https://maven-central.storage-download.googleapis.com/maven2/'
     systemProperty 'robolectric.dependency.repo.id', 'MavenCentralGoogleMirror'
+}
+
+// ── #2490 the web build (-Pfleet.wasm=true): the app's own module compiles for Kotlin/Wasm ──
+if (findProperty('fleet.wasm') == 'true') {
+    // libs:maps is an Android library: its shared place, routing and timeline files are compiled here for the browser
+    kotlin.sourceSets.commonMain.kotlin.srcDir('../../ab_cloud-libs-shared/libs/maps/src/commonMain/kotlin')
 }

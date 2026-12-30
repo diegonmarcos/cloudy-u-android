@@ -120,7 +120,7 @@ echo "── P3 structure ──"
 p3 "$BJ" && pass "five tabs, header row, Spanish labels, reasons, confirms" || fail "structure"
 echo "── P4 wiring ──"
 HOSTF="$SRC/sync/ControlSheetHost.kt"
-p4 "$LIB/GitControlSheet.kt" "$HOSTF" "$CORE/GitCommandPlan.kt" && pass "drawn from the declaration; one option model for preview and run" || fail "wiring"
+p4 "$LIB/GitControlSheet.kt" "$HOSTF" "${CORE/src\/main\/java/src\/commonMain\/kotlin}/GitCommandPlan.kt" && pass "drawn from the declaration; one option model for preview and run" || fail "wiring"
 grep -qF 'git_sheet_badge_destructive' "$ROOT/ab_cloud-libs-shared/libs/git-ui/src/main/res/values/strings.xml" && pass "chrome strings in values (labels carry the declared es)" || fail "strings"
 
 echo "── M mutation-proof ──"
@@ -133,8 +133,8 @@ mut "d['tabs'][3]['groups'][1]['controls'].pop(0)"; p2 "$TMP/b.json" >/dev/null 
 mut "d['tabs'].pop(3)"; p3 "$TMP/b.json" >/dev/null && fail "P3 passed a missing tab (vacuous)" || pass "a tab removed → P3 RED"
 mut "[c.update(danger=False) for g in d['tabs'][1]['groups'] for c in g['controls'] if c['id']=='sy.flag.forceRaw']"; p3 "$TMP/b.json" >/dev/null && fail "P3 passed Force Push not dangerous (vacuous)" || pass "Force Push not marked dangerous → P3 RED"
 mut "[c.update(confirm=False) for g in d['tabs'][4]['groups'] for c in g['controls'] if c['id']=='mg.life.delete_local']"; p3 "$TMP/b.json" >/dev/null && fail "P3 passed Delete Local without confirm (vacuous)" || pass "Delete Local without confirm → P3 RED"
-sed 's/GitStep.preview(s.steps())/"git hardcoded"/' "$LIB/GitControlSheet.kt" > "$TMP/l.kt"; p4 "$TMP/l.kt" "$HOSTF" "$CORE/GitCommandPlan.kt" >/dev/null && fail "P4 passed a hand-written preview (vacuous)" || pass "preview not from the model → P4 RED"
-sed 's/tabsFor(host.bulk)/listOf()/' "$LIB/GitControlSheet.kt" > "$TMP/l.kt"; p4 "$TMP/l.kt" "$HOSTF" "$CORE/GitCommandPlan.kt" >/dev/null && fail "P4 passed tabs not from the declaration (vacuous)" || pass "tabs not from the declaration → P4 RED"
+sed 's/GitStep.preview(s.steps())/"git hardcoded"/' "$LIB/GitControlSheet.kt" > "$TMP/l.kt"; p4 "$TMP/l.kt" "$HOSTF" "${CORE/src\/main\/java/src\/commonMain\/kotlin}/GitCommandPlan.kt" >/dev/null && fail "P4 passed a hand-written preview (vacuous)" || pass "preview not from the model → P4 RED"
+sed 's/tabsFor(host.bulk)/listOf()/' "$LIB/GitControlSheet.kt" > "$TMP/l.kt"; p4 "$TMP/l.kt" "$HOSTF" "${CORE/src\/main\/java/src\/commonMain\/kotlin}/GitCommandPlan.kt" >/dev/null && fail "P4 passed tabs not from the declaration (vacuous)" || pass "tabs not from the declaration → P4 RED"
 p1 "$BJ" >/dev/null && pass "unmutated tree is still green" || fail "the unmutated tree is red"
 
 echo
