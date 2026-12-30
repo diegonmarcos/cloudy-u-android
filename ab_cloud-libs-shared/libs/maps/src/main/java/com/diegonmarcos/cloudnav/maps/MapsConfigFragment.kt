@@ -300,7 +300,7 @@ class MapsConfigFragment : KitComposeFragment() {
 
     @Composable
     private fun ProviderRow(
-        provider: MapsProviders.Provider,
+        provider: MapsProvider,
         apiKeyPrefs: MapsApiKeyPrefs,
         selected: Boolean,
         onPick: () -> Unit,

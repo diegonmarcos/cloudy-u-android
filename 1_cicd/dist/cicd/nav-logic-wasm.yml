@@ -11,6 +11,7 @@ on:
       - "ac_cloud-nav/wasm-logic/**"
       - "ac_cloud-nav/app/src/commonMain/**"
       - "ac_cloud-nav/app/src/commonTest/**"
+      - "ac_cloud-nav/app/src/wasmJsMain/**"
       - "ab_cloud-libs-shared/libs/maps/src/commonMain/**"
       - "1_cicd/src/cicd/nav-logic-wasm.yml"
 

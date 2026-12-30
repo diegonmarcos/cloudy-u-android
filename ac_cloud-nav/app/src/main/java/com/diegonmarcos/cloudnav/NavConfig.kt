@@ -13,9 +13,6 @@ import org.json.JSONObject
 data class SearchIsland(val id: String, val label: String, val icon: String, val action: String)
 data class PlaceCategory(val id: String, val label: String, val icon: String, val query: String, val emoji: String)
 
-/** One row of the Places POI detail sheet. [tag]/[alt] are OSM tag keys tried in
- *  order; [kind] = text | url | phone | email (controls the tap action). */
-data class PoiField(val tag: String, val alt: List<String>, val label: String, val emoji: String, val kind: String)
 data class SearchScope(val id: String, val label: String, val emoji: String, val radiusKm: Double)
 
 /** Navigation-tab vehicle cockpit profile. Drives the instrument panel + map camera. */
