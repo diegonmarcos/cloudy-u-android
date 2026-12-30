@@ -34,6 +34,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.diegonmarcos.fleet.platform.FleetFile
+import com.diegonmarcos.fleet.platform.PlatformActions
 import com.diegonmarcos.superapp.bottomnav.NavPage
 import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsExtensions
 import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsPageBody
@@ -82,6 +83,7 @@ internal fun CapturePage(state: CameraState, camera: CameraBackend, options: Opt
     var torch by remember { mutableStateOf(false) }
     var zoom by remember { mutableStateOf(1f) }
     var exposure by remember { mutableStateOf(0f) }
+    var scanned by remember(mode) { mutableStateOf("") }
     val video = family == "video"
     val scanning = family == "qr_scan" || family == "scanner"
 
@@ -95,8 +97,11 @@ internal fun CapturePage(state: CameraState, camera: CameraBackend, options: Opt
         while (started && scanning) {
             val found = camera.scan()
             if (found != null) {
-                note = found.removePrefix("!")
-                if (found.startsWith("!")) break
+                if (found.startsWith("!")) {
+                    note = found.removePrefix("!")
+                    break
+                }
+                scanned = found
             }
             delay(600)
         }
@@ -141,6 +146,7 @@ internal fun CapturePage(state: CameraState, camera: CameraBackend, options: Opt
             if (failure.isNotEmpty()) Text(failure, color = LocalKitPalette.current.textPrimary, modifier = Modifier.testTag("camera_failure"))
             else camera.Preview(Modifier.fillMaxSize(), state.grid, state.front && state.mirror)
         }
+        if (scanned.isNotEmpty()) ScannedValue(state.actions, scanned) { scanned = "" }
         if (note.isNotEmpty()) Text(note, color = LocalKitPalette.current.textPrimary, fontSize = 13.sp, modifier = Modifier.padding(4.dp))
         ChipRow {
             if (caps.zoomMax > caps.zoomMin) for (z in options.zoomPresets.filter { it >= caps.zoomMin && it <= caps.zoomMax }) Chip("${z}x", selected = z == zoom) { zoom = z; camera.apply("zoom", z) }
@@ -160,6 +166,20 @@ internal fun CapturePage(state: CameraState, camera: CameraBackend, options: Opt
             Chip("Flip", tag = "flip") { state.flip() }
         }
     }
+}
+
+/** The scan result the phone shows in its dialog, here above the shutter: an address opens, any value copies and shares. */
+@Composable
+private fun ScannedValue(actions: PlatformActions, value: String, onClose: () -> Unit) {
+    val p = LocalKitPalette.current
+    val address = textLinks(value).singleOrNull()?.takeIf { it.start == 0 && it.end == value.length }
+    ScanResultCard(
+        title = "Scan Result", value = value, ink = p.textPrimary, field = p.surface,
+        copy = ScanAction("Copy to clipboard") { actions.copy("text", value) },
+        share = ScanAction("Share QR Text") { actions.share(value) },
+        open = address?.let { link -> ScanAction("Open with") { actions.openUrl(link.url) } },
+    )
+    Chip("Close", onClick = onClose)
 }
 
 @Composable

@@ -22,7 +22,6 @@ import android.os.Vibrator
 import android.provider.CalendarContract
 import android.provider.ContactsContract
 import android.provider.Settings
-import android.text.util.Linkify
 import android.util.Log
 import android.view.GestureDetector
 import android.view.KeyEvent
@@ -74,7 +73,6 @@ import cld.camera.capturer.VideoCapturer
 import cld.camera.capturer.getVideoThumbnail
 import cld.camera.shareCapturedItem
 import cld.camera.databinding.ActivityMainBinding
-import cld.camera.databinding.ScanResultDialogBinding
 import cld.camera.ktx.SystemSettingsObserver
 import cld.camera.ktx.applyPreviewRatio
 import cld.camera.notifier.SensorOrientationChangeNotifier
@@ -84,6 +82,8 @@ import cld.camera.objects.ObjectsController
 import cld.camera.ui.ModeNav
 import cld.camera.vr.VrController
 import cld.camera.scanner.ScannerActivity
+import cld.camera.shared.ScanButton
+import cld.camera.shared.scanResultView
 import cld.camera.ui.CameraOptions
 import cld.camera.ui.CameraOptionCategory
 import cld.camera.ui.CameraOptionsCatalog
@@ -104,6 +104,7 @@ import cld.camera.util.resolveActivity
 import cld.camera.util.setBlurBitmapCompat
 import cld.camera.voice.VoiceShutterController
 import com.google.android.material.color.DynamicColors
+import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.imageview.ShapeableImageView
 import com.google.android.material.snackbar.Snackbar
@@ -1242,33 +1243,27 @@ open class MainActivity : AppCompatActivity(),
 
         runOnUiThread {
             val builder = MaterialAlertDialogBuilder(this)
-            val dialogBinding = ScanResultDialogBinding.inflate(layoutInflater)
-            builder.setView(dialogBinding.root)
-
-            val textView = dialogBinding.scanResultText
-            val openButton = dialogBinding.openWith
-            val copyButton = dialogBinding.copyQrText
-            val shareButton = dialogBinding.shareQrText
+            val context = builder.context
+            // What the dialog shows, and what copy and share hand on.
+            val text: String
+            var open: ScanButton? = null
+            fun offer(label: Int, icon: Int, run: () -> Unit) {
+                open = ScanButton(getString(label), icon, run)
+            }
             // There is no Binary/UTF-8 switch: that was a raw-string dump, which is exactly what a
             // typed payload must not be. The value is presented via its action, and the raw text
             // stays copyable below.
 
             when (payload) {
                 is ScannedPayload.Url -> {
-                    openButton.visibility = View.VISIBLE
-                    openButton.contentDescription = getString(R.string.open_in_fleet_browser)
-                    openButton.setImageResource(R.drawable.ic_open_with)
-                    openButton.setOnClickListener {
+                    offer(R.string.open_in_fleet_browser, R.drawable.ic_open_with) {
                         openScannedUrl(payload.address)
                     }
-                    textView.text = getString(R.string.scanned_url_label_prefix) + payload.address
+                    text = getString(R.string.scanned_url_label_prefix) + payload.address
                 }
 
                 is ScannedPayload.Wifi -> {
-                    openButton.visibility = View.VISIBLE
-                    openButton.contentDescription = getString(R.string.join_wifi_network)
-                    openButton.setImageResource(R.drawable.location)
-                    openButton.setOnClickListener {
+                    offer(R.string.join_wifi_network, R.drawable.location) {
                         // Android cannot silently join a Wi-Fi network from an
                         // app; the honest action is to hand the user to the
                         // system's own join surface with the network in view.
@@ -1286,14 +1281,11 @@ open class MainActivity : AppCompatActivity(),
                             payload.ssid +
                             getString(R.string.wifi_credentials_prompt_open_suffix)
                     }
-                    textView.text = prompt
+                    text = prompt
                 }
 
                 is ScannedPayload.Contact -> {
-                    openButton.visibility = View.VISIBLE
-                    openButton.contentDescription = getString(R.string.add_contact)
-                    openButton.setImageResource(R.drawable.info)
-                    openButton.setOnClickListener {
+                    offer(R.string.add_contact, R.drawable.info) {
                         val contactIntent = Intent(Intent.ACTION_INSERT).apply {
                             type = ContactsContract.Contacts.CONTENT_TYPE
                             val displayName = payload.names.joinToString(" ")
@@ -1310,14 +1302,11 @@ open class MainActivity : AppCompatActivity(),
                         runCatching { startActivity(contactIntent) }
                             .onFailure { showMessage(getString(R.string.no_contact_intent_handler)) }
                     }
-                    textView.text = ScannedPayload.describeContact(payload)
+                    text = ScannedPayload.describeContact(payload)
                 }
 
                 is ScannedPayload.CalendarEvent -> {
-                    openButton.visibility = View.VISIBLE
-                    openButton.contentDescription = getString(R.string.add_calendar_event)
-                    openButton.setImageResource(R.drawable.exposure_plus)
-                    openButton.setOnClickListener {
+                    offer(R.string.add_calendar_event, R.drawable.exposure_plus) {
                         val eventIntent = Intent(Intent.ACTION_INSERT).apply {
                             data = CalendarContract.Events.CONTENT_URI
                             putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, payload.startMillis)
@@ -1335,32 +1324,29 @@ open class MainActivity : AppCompatActivity(),
                         runCatching { startActivity(eventIntent) }
                             .onFailure { showMessage(getString(R.string.no_calendar_intent_handler)) }
                     }
-                    textView.text = ScannedPayload.describeCalendar(payload)
+                    text = ScannedPayload.describeCalendar(payload)
                 }
 
                 is ScannedPayload.PlainText -> {
                     // Any other payload is still shown and copied — the value is
                     // never lost, it just has no richer action to offer.
-                    openButton.visibility = View.GONE
-                    textView.autoLinkMask = Linkify.WEB_URLS or Linkify.PHONE_NUMBERS or Linkify.EMAIL_ADDRESSES
-                    textView.setTextIsSelectable(true)
-                    textView.text = payload.text.ifBlank { rawText }
+                    text = payload.text.ifBlank { rawText }
                 }
             }
 
-            copyButton.setOnClickListener {
+            val copy = ScanButton(getString(R.string.copy_to_clipboard), R.drawable.copy_to_clipboard) {
                 val clipboardManager = getSystemService(
                     Context.CLIPBOARD_SERVICE
                 ) as ClipboardManager
-                val clipData = ClipData.newPlainText("text", textView.text)
+                val clipData = ClipData.newPlainText("text", text)
                 clipboardManager.setPrimaryClip(clipData)
                 showMessage(getString(R.string.copied_text_to_clipboard))
             }
 
-            shareButton.setOnClickListener {
+            val share = ScanButton(getString(R.string.share_qr_text), R.drawable.share) {
                 val sIntent = Intent(Intent.ACTION_SEND)
                 sIntent.type = "text/plain"
-                sIntent.putExtra(Intent.EXTRA_TEXT, textView.text.toString())
+                sIntent.putExtra(Intent.EXTRA_TEXT, text)
                 startActivity(
                     Intent.createChooser(
                         sIntent,
@@ -1368,6 +1354,10 @@ open class MainActivity : AppCompatActivity(),
                     )
                 )
             }
+
+            val ink = MaterialColors.getColor(context, android.R.attr.textColorPrimary, android.graphics.Color.WHITE)
+            val field = MaterialColors.getColor(context, com.google.android.material.R.attr.colorSurfaceContainer, android.graphics.Color.DKGRAY)
+            builder.setView(scanResultView(context, getString(R.string.scan_result), text, ink, field, copy, share, open))
 
             builder.setOnDismissListener {
                 isQRDialogShowing = false
