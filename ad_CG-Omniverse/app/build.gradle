@@ -229,6 +229,8 @@ kotlin.sourceSets.getByName('androidUnitTest').kotlin.srcDir('../../ab_cloud-lib
 
 dependencies {
     commonMainImplementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'
+    // #2490 the seams of the shared UI (AppRoot): HTTP, files, stores, actions, resources
+    implementation project(':libs:platform')
     implementation project(':libs:web-core')   // #1371 the fleet's one web view (CloudWeb, WebProfile)
     implementation project(':libs:core')
     implementation project(':libs:fleet-endpoints-android')   // FleetBoot: the bearer path of libs:core's log upload

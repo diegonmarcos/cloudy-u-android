@@ -119,6 +119,7 @@
       "type": "application",
       "depends_on": [
         "libs:web-core",
+    "libs:platform",
         "libs:core",
         "libs:bottomnav",
         "libs:ui-icons",
@@ -132,7 +133,9 @@
         "libs:fleetconfigs-xray"
       ]
     },
-    "libs:web-core": {
+    "libs:platform": {"dir": "../ab_cloud-libs-shared/libs/platform", "type": "library", "_doc": "#2352 the seams AppRoot receives (AndroidAppPlatform / WasmAppPlatform), HostedWebView and FleetFmt."},
+  "libs:location-client": {"dir": "../ab_cloud-libs-shared/libs/location-client", "type": "library", "_doc": "#2352 libs:platform's Geo; listed so settings.gradle resolves the path."},
+  "libs:web-core": {
       "_doc": "#1371 THE embedded web view: CloudWeb.create(ctx, WebProfile.X), profiles, GPU probe, render-process recovery, shared BY REFERENCE.",
       "dir": "../ab_cloud-libs-shared/libs/web-core",
       "type": "library"

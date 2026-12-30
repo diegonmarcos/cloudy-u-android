@@ -53,4 +53,18 @@ class KmpParityTest {
         assertEquals(expected, RenderProbe.parse(page))
         assertEquals(expected, RenderProbe.parse(JSONObject.quote(page)))
     }
+
+    /** The shared screens ask for strings and colours by name; a name the resources lack is an error only when the page is drawn. */
+    @Test fun everyResourceNameTheSharedScreensAskForIsDeclared() {
+        val shared = File("src/commonMain/kotlin").walk().filter { it.extension == "kt" }.joinToString("\n") { it.readText() }
+        fun declared(file: String, tag: String) = Regex("<$tag name=\"(\\w+)\"").findAll(File("src/main/res/values/$file").readText()).map { it.groupValues[1] }.toSet() + "app_name"
+        val strings = declared("strings.xml", "string")
+        val vox = Regex("val keys = listOf\\(([^)]*)\\)").find(shared)!!.groupValues[1].let { Regex("\"(\\w+)\"").findAll(it).map { m -> "vox_" + m.groupValues[1] }.toList() }
+        val asked = Regex("fleetString\\(\"(\\w+)\"\\)").findAll(shared).map { it.groupValues[1] }.toList() + vox +
+            Regex("\"((?:filter|badge)_\\w+)\"").findAll(shared).map { it.groupValues[1] }.toList()
+        assertTrue(asked.size > 20)
+        assertEquals(emptyList<String>(), asked.filter { it !in strings })
+        val colours = declared("colors.xml", "color")
+        assertEquals(emptyList<String>(), Regex("fleetColor\\(\"(\\w+)\"\\)").findAll(shared).map { it.groupValues[1] }.filter { it !in colours }.toList())
+    }
 }

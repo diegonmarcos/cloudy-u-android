@@ -1,5 +1,6 @@
 package com.diegonmarcos.cgomniverse.ui
 
+import com.diegonmarcos.cgomniverse.modelFacts
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.webkit.RenderProcessGoneDetail
@@ -67,13 +68,7 @@ object ModelWeb {
     fun config(w: World, m: ModelRef): String = JSONObject()
         .put("glb", m.glb).put("sha256", m.sha256).put("size", m.size).put("name", w.name).toString()
 
-    /** The facts line of the card and the viewer's header: format, parts and triangles (what the declaration knows). */
-    fun facts(m: ModelRef): String = buildList {
-        add(m.format)
-        if (m.parts > 0) add(m.parts.toString() + (if (m.parts == 1) " part" else " parts"))
-        if (m.triangles > 0) add("%,d triangles".format(java.util.Locale.US, m.triangles))
-        add("%.1f MB".format(java.util.Locale.US, m.size / 1048576.0))
-    }.joinToString(" - ")
+    fun facts(m: ModelRef): String = modelFacts(m)
 }
 
 /**

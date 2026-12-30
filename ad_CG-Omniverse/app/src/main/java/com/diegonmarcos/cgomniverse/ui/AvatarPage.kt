@@ -97,7 +97,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.diegonmarcos.cgomniverse.Avatar
 import com.diegonmarcos.cgomniverse.AvatarSpec
-import com.diegonmarcos.cgomniverse.Decl
 import com.diegonmarcos.cgomniverse.GraphicsStats
 import com.diegonmarcos.cgomniverse.OmniXray
 import com.diegonmarcos.cloudlib.web.CloudWeb
@@ -225,7 +224,7 @@ private class CgcBridge(private val ctx: Context, private val onEvent: (JSONObje
 fun AvatarPage() {
     val ctx = LocalContext.current
     val density = LocalDensity.current
-    val spec = Decl.avatar
+    val spec = Avatar.declared
     // #1373 launch freeze: nothing heavy on the main thread. The prefs file is read on IO (the defaults show meanwhile) and
     // the WebView is created only after the page's first frame is on screen, behind the loading state.
     var prefs by remember { mutableStateOf<SharedPreferences?>(null) }

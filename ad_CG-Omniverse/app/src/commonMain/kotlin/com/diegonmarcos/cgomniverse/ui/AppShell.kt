@@ -1,5 +1,7 @@
 package com.diegonmarcos.cgomniverse.ui
 
+import com.diegonmarcos.fleet.platform.LocalAppPlatform
+import com.diegonmarcos.fleet.platform.fleetString
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.verticalScroll
@@ -18,12 +20,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import com.diegonmarcos.cgomniverse.Decl
 import com.diegonmarcos.cgomniverse.Launch
-import com.diegonmarcos.cgomniverse.R
 import com.diegonmarcos.cgomniverse.Tabs
 import com.diegonmarcos.cgomniverse.World
 import com.diegonmarcos.superapp.bottomnav.islandEntries
@@ -41,6 +40,11 @@ class GalaxyTabs(
     val close: (String) -> Unit,
     val add: () -> Unit,
 )
+
+/** Galaxy's open tabs and the selected one ([Tabs.encode]); absent until the first save. */
+private const val TABS_KEY = "galaxy.tabs"
+/** #1711 the declared default tabs this device was already given ([Tabs.seed]); absent until the first save. */
+private const val TABS_SEEDED_KEY = "galaxy.tabs.seeded"
 
 /** The test tags the shell is driven by. */
 object Tags {
@@ -111,15 +115,16 @@ fun AppShell(startSection: String? = null, startWorld: String? = null, incoming:
     }
     var section by rememberSaveable { mutableStateOf(start.section) }
     val sec = nav.section(section)
-    val ctx = LocalContext.current
+    // the same "worlds" preference file the app has always kept its tabs in
+    val worldsStore = LocalAppPlatform.current.kv("worlds")
     var tabs by remember {
         // #1711 the first launch opens the declared default tabs; a device that already has tabs is given the declared ones it never had, once
-        val restored = Tabs.restore(Web.tabs(ctx), Web.tabsSeeded(ctx), Decl.galaxyTabs, Decl.worlds)
-        Web.setTabsSeeded(ctx, restored.seeded)
+        val restored = Tabs.restore(worldsStore.getString(TABS_KEY), worldsStore.getString(TABS_SEEDED_KEY), Decl.galaxyTabs, Decl.worlds)
+        worldsStore.putString(TABS_SEEDED_KEY, restored.seeded)
         val saved = restored.state
         mutableStateOf(start.worldId?.let { Tabs.open(saved, it) } ?: saved)
     }
-    LaunchedEffect(tabs) { Web.setTabs(ctx, Tabs.encode(tabs)) }
+    LaunchedEffect(tabs) { worldsStore.putString(TABS_KEY, Tabs.encode(tabs)) }
     val galaxy = GalaxyTabs(
         state = tabs,
         open = { w -> tabs = Tabs.open(tabs, w.id); section = Decl.SECTION_GALAXY },
@@ -140,7 +145,7 @@ fun AppShell(startSection: String? = null, startWorld: String? = null, incoming:
     if (fleetConfigsOpen) com.diegonmarcos.superapp.fleetconfigs.FleetConfigsScreen(com.diegonmarcos.superapp.fleetconfigs.FleetConfigsPage.General, dark = true, onDismiss = { fleetConfigsOpen = false }, onAppConfigs = { section = Decl.SECTION_ABOUT })
     Box(Modifier.fillMaxSize().themeBackground(dark = true).windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout))) {
         NavBarTopFirstRowScaffold(
-            title = sec?.label ?: stringResource(R.string.app_name),
+            title = sec?.label ?: fleetString("app_name"),
             hierarchy = sec?.let { titleHierarchy(it, null) }.orEmpty(),
             // #1483 every declared section (bar and off-bar) is a peer in the title dropdown: a user reaches every page from it
             sections = nav.sections,
