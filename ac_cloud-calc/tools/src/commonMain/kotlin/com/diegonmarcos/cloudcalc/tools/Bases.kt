@@ -40,7 +40,7 @@ object Bases {
     }
 
     /** [v] written in [base], at most [maxFrac] fraction digits ("…" when more would follow). */
-    fun format(v: Value, base: Int, maxFrac: Int = 24): String {
+    fun render(v: Value, base: Int, maxFrac: Int = 24): String {
         val b = BigInteger.fromInt(base)
         val a = v.num.abs()
         val ip = a / v.den

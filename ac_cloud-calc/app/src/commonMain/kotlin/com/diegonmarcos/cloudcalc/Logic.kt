@@ -18,14 +18,14 @@ object Logic {
     fun lastWord(text: String): String = text.takeLastWhile { it.isLetterOrDigit() || it == '_' }
         .let { if (it.firstOrNull()?.isLetter() == true) it else "" }
 
-    private val PLACEHOLDER = Regex("""\{(\w+)\}""")
+    private val TEMPLATE_FIELD = Regex("""\{(\w+)\}""")
 
     /** The field ids a form expression names, in order. */
-    fun placeholders(template: String): List<String> = PLACEHOLDER.findAll(template).map { it.groupValues[1] }.toList()
+    fun templateFields(template: String): List<String> = TEMPLATE_FIELD.findAll(template).map { it.groupValues[1] }.toList()
 
     /** A form expression with every {field} replaced by that field's trimmed value. */
     fun fill(template: String, values: Map<String, String>): String =
-        PLACEHOLDER.replace(template) { values[it.groupValues[1]]?.trim().orEmpty() }
+        TEMPLATE_FIELD.replace(template) { values[it.groupValues[1]]?.trim().orEmpty() }
 
     /**
      * What the engine parses: the pretty operator glyphs a keyboard, a paste or a reused entry may carry

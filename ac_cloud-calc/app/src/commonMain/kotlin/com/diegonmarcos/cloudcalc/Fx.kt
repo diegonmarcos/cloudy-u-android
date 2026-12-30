@@ -3,7 +3,7 @@ package com.diegonmarcos.cloudcalc
 import com.diegonmarcos.cloudcalc.engine.CalcApi
 import com.diegonmarcos.fleet.platform.FleetCalendar
 import com.diegonmarcos.fleet.platform.FleetDate
-import kotlin.concurrent.Volatile
+
 
 /** Exchange-rate freshness, the favourites' ordering and the cross-rate matrix: pure, so a JVM test holds them. */
 object Fx {
@@ -14,7 +14,7 @@ object Fx {
     /** A refresh that found nothing newer (a holiday) is not repeated on every open. */
     const val RETRY_MS = 60 * 60 * 1000L
 
-    @Volatile var lastAttemptMs = 0L
+    var lastAttemptMs = 0L
 
     /** The date of the latest ECB publication that has happened at [nowMs]. */
     fun expectedDate(nowMs: Long): FleetDate {
@@ -46,7 +46,7 @@ object Fx {
 
     /** Fetch now (the daily job, the button): the engine replaces its files only on success. */
     fun refresh(api: CalcApi, nowMs: Long): String {
-        lastAttemptMs = nowMs
+        calcLocked(this) { lastAttemptMs = nowMs }
         return api.fetchRates()
     }
 
