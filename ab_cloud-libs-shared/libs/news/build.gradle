@@ -74,9 +74,8 @@ android {
 dependencies {
     commonMainApi 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'
     commonMainImplementation 'org.jetbrains.kotlinx:kotlinx-datetime:0.7.1'
-    commonTestImplementation 'org.jetbrains.kotlin:kotlin-test:2.3.20'
+    commonTestImplementation 'org.jetbrains.kotlin:kotlin-test'
     testImplementation 'junit:junit:4.13.2'
-    testImplementation 'org.jetbrains.kotlin:kotlin-test-junit:2.3.20'
 
     // api: NewsBackendService extends core's DataBackendService.
     api project(':libs:core')
