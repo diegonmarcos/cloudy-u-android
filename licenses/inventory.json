@@ -5,7 +5,7 @@
    "CC-BY-3.0": 90,
    "MIT": 84,
    "Apache-2.0": 67,
-   "OFL-1.1": 51,
+   "OFL-1.1": 45,
    "NOASSERTION": 34,
    "CC-BY-4.0": 27,
    "GPL-3.0-only": 11,
@@ -26,7 +26,7 @@
    "(MIT OR Apache-2.0) AND Unicode-3.0": 1
   },
   "dir": {
-   "LicenseRef-NoLicenseGranted": 57,
+   "LicenseRef-NoLicenseGranted": 54,
    "GPL-3.0-only": 6,
    "MIT": 3,
    "Apache-2.0": 2,
@@ -83,11 +83,10 @@
    "0BSD": 1
   },
   "vendored": {
-   "MIT": 9,
+   "MIT": 8,
    "LicenseRef-NoLicenseGranted": 4,
    "MPL-2.0": 1,
    "LicenseRef-PublicDomain AND CC-BY-4.0": 1,
-   "OFL-1.1": 1,
    "CC-BY-4.0": 1,
    "CC-BY-3.0": 1,
    "LicenseRef-GeneralUser-GS-2.0": 1,
@@ -281,79 +280,6 @@
     "ab_cloud-libs-shared/libs/webengine",
     "ab_cloud-libs-shared/libs/webserver",
     "ab_cloud-libs-shared/libs/wifi"
-   ]
-  },
-  "ac_c3-morpheus": {
-   "app_licence": "LicenseRef-NoLicenseGranted",
-   "links_shared_modules": [
-    "ab_cloud-libs-shared/libs/bottomnav",
-    "ab_cloud-libs-shared/libs/core",
-    "ab_cloud-libs-shared/libs/crash",
-    "ab_cloud-libs-shared/libs/devtools",
-    "ab_cloud-libs-shared/libs/fleet-data-client",
-    "ab_cloud-libs-shared/libs/fleet-endpoints",
-    "ab_cloud-libs-shared/libs/fleet-endpoints-android",
-    "ab_cloud-libs-shared/libs/fleetconfig-model",
-    "ab_cloud-libs-shared/libs/fleetconfigs-agents",
-    "ab_cloud-libs-shared/libs/fleetconfigs-logcat",
-    "ab_cloud-libs-shared/libs/fleetconfigs-xray",
-    "ab_cloud-libs-shared/libs/location-client",
-    "ab_cloud-libs-shared/libs/perms",
-    "ab_cloud-libs-shared/libs/platform",
-    "ab_cloud-libs-shared/libs/theme-background",
-    "ab_cloud-libs-shared/libs/ui-icons",
-    "ab_cloud-libs-shared/libs/ui-kit",
-    "ab_cloud-libs-shared/libs/ui-nav-bars",
-    "ab_cloud-libs-shared/libs/web-core"
-   ]
-  },
-  "ac_c3-watchdog": {
-   "app_licence": "LicenseRef-NoLicenseGranted",
-   "links_shared_modules": [
-    "ab_cloud-libs-shared/libs/bottomnav",
-    "ab_cloud-libs-shared/libs/core",
-    "ab_cloud-libs-shared/libs/crash",
-    "ab_cloud-libs-shared/libs/devtools",
-    "ab_cloud-libs-shared/libs/fleet-data-client",
-    "ab_cloud-libs-shared/libs/fleet-endpoints",
-    "ab_cloud-libs-shared/libs/fleet-endpoints-android",
-    "ab_cloud-libs-shared/libs/fleetconfig-model",
-    "ab_cloud-libs-shared/libs/fleetconfigs-agents",
-    "ab_cloud-libs-shared/libs/fleetconfigs-logcat",
-    "ab_cloud-libs-shared/libs/fleetconfigs-xray",
-    "ab_cloud-libs-shared/libs/location-client",
-    "ab_cloud-libs-shared/libs/perms",
-    "ab_cloud-libs-shared/libs/platform",
-    "ab_cloud-libs-shared/libs/theme-background",
-    "ab_cloud-libs-shared/libs/ui-icons",
-    "ab_cloud-libs-shared/libs/ui-kit",
-    "ab_cloud-libs-shared/libs/ui-nav-bars",
-    "ab_cloud-libs-shared/libs/watchdog",
-    "ab_cloud-libs-shared/libs/web-core"
-   ]
-  },
-  "ac_c3-watchtower": {
-   "app_licence": "LicenseRef-NoLicenseGranted",
-   "links_shared_modules": [
-    "ab_cloud-libs-shared/libs/bottomnav",
-    "ab_cloud-libs-shared/libs/core",
-    "ab_cloud-libs-shared/libs/crash",
-    "ab_cloud-libs-shared/libs/devtools",
-    "ab_cloud-libs-shared/libs/fleet-data-client",
-    "ab_cloud-libs-shared/libs/fleet-endpoints",
-    "ab_cloud-libs-shared/libs/fleet-endpoints-android",
-    "ab_cloud-libs-shared/libs/fleetconfig-model",
-    "ab_cloud-libs-shared/libs/fleetconfigs-agents",
-    "ab_cloud-libs-shared/libs/fleetconfigs-logcat",
-    "ab_cloud-libs-shared/libs/fleetconfigs-xray",
-    "ab_cloud-libs-shared/libs/location-client",
-    "ab_cloud-libs-shared/libs/perms",
-    "ab_cloud-libs-shared/libs/platform",
-    "ab_cloud-libs-shared/libs/theme-background",
-    "ab_cloud-libs-shared/libs/ui-icons",
-    "ab_cloud-libs-shared/libs/ui-kit",
-    "ab_cloud-libs-shared/libs/ui-nav-bars",
-    "ab_cloud-libs-shared/libs/web-core"
    ]
   },
   "ac_cloud-browser": {
@@ -1164,8 +1090,10 @@
     "ab_cloud-libs-shared/libs/fleetconfigs-agents",
     "ab_cloud-libs-shared/libs/fleetconfigs-logcat",
     "ab_cloud-libs-shared/libs/fleetconfigs-xray",
+    "ab_cloud-libs-shared/libs/location-client",
     "ab_cloud-libs-shared/libs/model-catalogue",
     "ab_cloud-libs-shared/libs/perms",
+    "ab_cloud-libs-shared/libs/platform",
     "ab_cloud-libs-shared/libs/repo-workspace",
     "ab_cloud-libs-shared/libs/theme-background",
     "ab_cloud-libs-shared/libs/ui-icons",
@@ -1851,6 +1779,14 @@
    "licence_source": "vendored from codeberg.org/Helium314/aosp-dictionaries (libs/keyboard/README.md); that project's licence differs per dictionary source and is not recorded in this repo - record it per file",
    "within_upstream_module": "keyboard"
   },
+  "asset:ab_cloud-libs-shared/web-host/fonts/NotoEmoji.ttf": {
+   "kind": "asset",
+   "declared_in": [
+    "ab_cloud-libs-shared/web-host/fonts/NotoEmoji.ttf"
+   ],
+   "licence": "OFL-1.1",
+   "licence_source": "ab_cloud-libs-shared/web-host/fonts/OFL.txt (google/fonts ofl/notoemoji, unmodified). sha256 de6c18832938afc99caf132b39d6a30a19bac7f2e812e28db2535b4608d27551"
+  },
   "asset:ab_cloud-libs-shared/web/gradle/wrapper/gradle-wrapper.jar": {
    "kind": "asset",
    "declared_in": [
@@ -2041,66 +1977,6 @@
    "licence": "Apache-2.0",
    "licence_source": "Gradle wrapper (build tool, not packaged in an APK)",
    "within_upstream_module": "camera"
-  },
-  "asset:ac_cloud-canvas/app/src/main/assets/board/quickdraw/src/fonts/libre-baskerville-latin-500.woff2": {
-   "kind": "asset",
-   "declared_in": [
-    "ac_cloud-canvas/app/src/main/assets/board/quickdraw/src/fonts/libre-baskerville-latin-500.woff2"
-   ],
-   "licence": "OFL-1.1",
-   "licence_source": "Libre Baskerville is published under the SIL Open Font License 1.1 (board/quickdraw/src/fonts/OFL.txt); shipped by @quickdrawjs/core 0.3.0, pinned in board/PIN.json",
-   "source_url": "https://registry.npmjs.org/@quickdrawjs/core/-/core-0.3.0.tgz#package/src/fonts/libre-baskerville-latin-500.woff2",
-   "attribution": "Libre Baskerville (Pablo Impallari, Rodrigo Fuenzalida), SIL OFL 1.1"
-  },
-  "asset:ac_cloud-canvas/app/src/main/assets/board/quickdraw/src/fonts/libre-baskerville-latin-ext-500.woff2": {
-   "kind": "asset",
-   "declared_in": [
-    "ac_cloud-canvas/app/src/main/assets/board/quickdraw/src/fonts/libre-baskerville-latin-ext-500.woff2"
-   ],
-   "licence": "OFL-1.1",
-   "licence_source": "Libre Baskerville is published under the SIL Open Font License 1.1 (board/quickdraw/src/fonts/OFL.txt); shipped by @quickdrawjs/core 0.3.0, pinned in board/PIN.json",
-   "source_url": "https://registry.npmjs.org/@quickdrawjs/core/-/core-0.3.0.tgz#package/src/fonts/libre-baskerville-latin-ext-500.woff2",
-   "attribution": "Libre Baskerville (Pablo Impallari, Rodrigo Fuenzalida), SIL OFL 1.1"
-  },
-  "asset:ac_cloud-canvas/app/src/main/assets/painter/vendor/inter/inter-latin-400-normal.woff2": {
-   "kind": "asset",
-   "declared_in": [
-    "ac_cloud-canvas/app/src/main/assets/painter/vendor/inter/inter-latin-400-normal.woff2"
-   ],
-   "licence": "OFL-1.1",
-   "licence_source": "Inter is published under the SIL Open Font License 1.1 (painter/vendor/inter/LICENSE); from @fontsource/inter 5.3.0, pinned in painter/vendor/PIN.json",
-   "source_url": "https://registry.npmjs.org/@fontsource/inter/-/inter-5.3.0.tgz#package/files/inter-latin-400-normal.woff2",
-   "attribution": "Inter (The Inter Project Authors, https://github.com/rsms/inter), SIL OFL 1.1"
-  },
-  "asset:ac_cloud-canvas/app/src/main/assets/painter/vendor/inter/inter-latin-500-normal.woff2": {
-   "kind": "asset",
-   "declared_in": [
-    "ac_cloud-canvas/app/src/main/assets/painter/vendor/inter/inter-latin-500-normal.woff2"
-   ],
-   "licence": "OFL-1.1",
-   "licence_source": "Inter is published under the SIL Open Font License 1.1 (painter/vendor/inter/LICENSE); from @fontsource/inter 5.3.0, pinned in painter/vendor/PIN.json",
-   "source_url": "https://registry.npmjs.org/@fontsource/inter/-/inter-5.3.0.tgz#package/files/inter-latin-500-normal.woff2",
-   "attribution": "Inter (The Inter Project Authors, https://github.com/rsms/inter), SIL OFL 1.1"
-  },
-  "asset:ac_cloud-canvas/app/src/main/assets/painter/vendor/inter/inter-latin-600-normal.woff2": {
-   "kind": "asset",
-   "declared_in": [
-    "ac_cloud-canvas/app/src/main/assets/painter/vendor/inter/inter-latin-600-normal.woff2"
-   ],
-   "licence": "OFL-1.1",
-   "licence_source": "Inter is published under the SIL Open Font License 1.1 (painter/vendor/inter/LICENSE); from @fontsource/inter 5.3.0, pinned in painter/vendor/PIN.json",
-   "source_url": "https://registry.npmjs.org/@fontsource/inter/-/inter-5.3.0.tgz#package/files/inter-latin-600-normal.woff2",
-   "attribution": "Inter (The Inter Project Authors, https://github.com/rsms/inter), SIL OFL 1.1"
-  },
-  "asset:ac_cloud-canvas/app/src/main/assets/painter/vendor/inter/inter-latin-700-normal.woff2": {
-   "kind": "asset",
-   "declared_in": [
-    "ac_cloud-canvas/app/src/main/assets/painter/vendor/inter/inter-latin-700-normal.woff2"
-   ],
-   "licence": "OFL-1.1",
-   "licence_source": "Inter is published under the SIL Open Font License 1.1 (painter/vendor/inter/LICENSE); from @fontsource/inter 5.3.0, pinned in painter/vendor/PIN.json",
-   "source_url": "https://registry.npmjs.org/@fontsource/inter/-/inter-5.3.0.tgz#package/files/inter-latin-700-normal.woff2",
-   "attribution": "Inter (The Inter Project Authors, https://github.com/rsms/inter), SIL OFL 1.1"
   },
   "asset:ac_cloud-canvas/app/src/main/assets/samples/drums/crash_v1.ogg": {
    "kind": "asset",
@@ -4638,14 +4514,6 @@
    "licence_source": "inherits ac_cloud-vault",
    "within_upstream_module": "vault"
   },
-  "asset:ab_cloud-libs-shared/web-host/fonts/NotoEmoji.ttf": {
-   "kind": "asset",
-   "declared_in": [
-    "ab_cloud-libs-shared/web-host/fonts/NotoEmoji.ttf"
-   ],
-   "licence": "OFL-1.1",
-   "licence_source": "ab_cloud-libs-shared/web-host/fonts/OFL.txt (google/fonts ofl/notoemoji, unmodified). sha256 de6c18832938afc99caf132b39d6a30a19bac7f2e812e28db2535b4608d27551"
-  },
   "asset:ac_cloud-wiki/app/src/main/assets/chronos/vendor/font-awesome/6.4.0/webfonts/fa-brands-400.ttf": {
    "kind": "asset",
    "declared_in": [
@@ -6424,30 +6292,6 @@
    "licence": "LicenseRef-NoLicenseGranted",
    "licence_source": "licenses/curated.json"
   },
-  "dir:ac_c3-morpheus": {
-   "kind": "dir",
-   "declared_in": [
-    "(tree)"
-   ],
-   "licence": "LicenseRef-NoLicenseGranted",
-   "licence_source": "licenses/curated.json"
-  },
-  "dir:ac_c3-watchdog": {
-   "kind": "dir",
-   "declared_in": [
-    "(tree)"
-   ],
-   "licence": "LicenseRef-NoLicenseGranted",
-   "licence_source": "licenses/curated.json"
-  },
-  "dir:ac_c3-watchtower": {
-   "kind": "dir",
-   "declared_in": [
-    "(tree)"
-   ],
-   "licence": "LicenseRef-NoLicenseGranted",
-   "licence_source": "licenses/curated.json"
-  },
   "dir:ac_cloud-browser": {
    "kind": "dir",
    "declared_in": [
@@ -6900,9 +6744,6 @@
     "ab_cloud-libs-shared/libs/wifi/build.gradle",
     "ab_cloud-libs-shared/libs/writer-ui/build.gradle",
     "ab_cloud-libs-shared/ui-baseline/shots/build.gradle",
-    "ac_c3-morpheus/app/build.gradle",
-    "ac_c3-watchdog/app/build.gradle",
-    "ac_c3-watchtower/app/build.gradle",
     "ac_cloud-browser/app/build.gradle",
     "ac_cloud-c3-webserver/src-tauri/gen/android/app/build.gradle.kts",
     "ac_cloud-c3-webserver/src-tauri/gen/android/app/src/main/java/com/diegonmarcos/cloudwebserver/web/build.gradle",
@@ -7009,9 +6850,6 @@
     "ab_cloud-libs-shared/libs/launcher-apptabs/build.gradle",
     "ab_cloud-libs-shared/libs/maps/build.gradle",
     "ab_cloud-libs-shared/libs/writer-ui/build.gradle",
-    "ac_c3-morpheus/app/build.gradle",
-    "ac_c3-watchdog/app/build.gradle",
-    "ac_c3-watchtower/app/build.gradle",
     "ac_cloud-browser/app/build.gradle",
     "ac_cloud-c3-webserver/src-tauri/gen/android/app/build.gradle.kts",
     "ac_cloud-c3/app/build.gradle",
@@ -7259,7 +7097,6 @@
     "ab_cloud-libs-shared/libs/bluetooth/build.gradle",
     "ab_cloud-libs-shared/libs/canvas-core/build.gradle",
     "ab_cloud-libs-shared/libs/canvas-draw/build.gradle",
-    "ab_cloud-libs-shared/libs/canvas-painter/build.gradle",
     "ab_cloud-libs-shared/libs/canvas-play/build.gradle",
     "ab_cloud-libs-shared/libs/chat/build.gradle",
     "ab_cloud-libs-shared/libs/clock-tools/build.gradle",
@@ -7406,7 +7243,6 @@
     "ab_cloud-libs-shared/libs/bluetooth/build.gradle",
     "ab_cloud-libs-shared/libs/canvas-core/build.gradle",
     "ab_cloud-libs-shared/libs/canvas-draw/build.gradle",
-    "ab_cloud-libs-shared/libs/canvas-painter/build.gradle",
     "ab_cloud-libs-shared/libs/canvas-play/build.gradle",
     "ab_cloud-libs-shared/libs/chat/build.gradle",
     "ab_cloud-libs-shared/libs/clock-tools/build.gradle",
@@ -7616,7 +7452,6 @@
     "ab_cloud-libs-shared/libs/bluetooth/build.gradle",
     "ab_cloud-libs-shared/libs/canvas-core/build.gradle",
     "ab_cloud-libs-shared/libs/canvas-draw/build.gradle",
-    "ab_cloud-libs-shared/libs/canvas-painter/build.gradle",
     "ab_cloud-libs-shared/libs/canvas-play/build.gradle",
     "ab_cloud-libs-shared/libs/chat/build.gradle",
     "ab_cloud-libs-shared/libs/clock-tools/build.gradle",
@@ -7730,8 +7565,6 @@
     "ab_cloud-libs-shared/libs/ui-nav-bars/build.gradle",
     "ab_cloud-libs-shared/libs/wallet/build.gradle",
     "ab_cloud-libs-shared/ui-baseline/shots/build.gradle",
-    "ac_c3-morpheus/app/build.gradle",
-    "ac_c3-watchdog/app/build.gradle",
     "ac_cloud-browser/app/build.gradle",
     "ac_cloud-c3-webserver/src-tauri/gen/android/app/build.gradle.kts",
     "ac_cloud-c3/app/build.gradle",
@@ -7775,6 +7608,7 @@
     "ab_cloud-libs-shared/ui-baseline/shots/build.gradle",
     "ac_cloud-c3-webserver/src-tauri/gen/android/app/build.gradle.kts",
     "ac_cloud-gallery/gradle/libs.versions.toml",
+    "ac_cloud-inbox/app/build.gradle",
     "ac_cloud-kg-store/app/build.gradle",
     "ac_cloud-matrix/gradle/libs.versions.toml",
     "ac_cloud-nav/app/build.gradle",
@@ -7869,7 +7703,6 @@
     "ab_cloud-libs-shared/libs/bottomnav/build.gradle",
     "ab_cloud-libs-shared/libs/canvas-core/build.gradle",
     "ab_cloud-libs-shared/libs/canvas-draw/build.gradle",
-    "ab_cloud-libs-shared/libs/canvas-painter/build.gradle",
     "ab_cloud-libs-shared/libs/canvas-play/build.gradle",
     "ab_cloud-libs-shared/libs/chat/build.gradle",
     "ab_cloud-libs-shared/libs/clock-tools/build.gradle",
@@ -7923,8 +7756,6 @@
     "ab_cloud-libs-shared/libs/wifi/build.gradle",
     "ab_cloud-libs-shared/libs/writer-ui/build.gradle",
     "ab_cloud-libs-shared/ui-baseline/shots/build.gradle",
-    "ac_c3-morpheus/app/build.gradle",
-    "ac_c3-watchdog/app/build.gradle",
     "ac_cloud-browser/app/build.gradle",
     "ac_cloud-c3-webserver/src-tauri/gen/android/app/build.gradle.kts",
     "ac_cloud-c3-webserver/src-tauri/gen/android/app/src/main/java/com/diegonmarcos/cloudwebserver/web/build.gradle",
@@ -8041,7 +7872,6 @@
     "ab_cloud-libs-shared/libs/calc/build.gradle",
     "ab_cloud-libs-shared/libs/canvas-core/build.gradle",
     "ab_cloud-libs-shared/libs/canvas-draw/build.gradle",
-    "ab_cloud-libs-shared/libs/canvas-painter/build.gradle",
     "ab_cloud-libs-shared/libs/canvas-play/build.gradle",
     "ab_cloud-libs-shared/libs/chat/build.gradle",
     "ab_cloud-libs-shared/libs/clock-tools/build.gradle",
@@ -8099,14 +7929,12 @@
     "ab_cloud-libs-shared/libs/webserver/build.gradle",
     "ab_cloud-libs-shared/libs/wifi/build.gradle",
     "ab_cloud-libs-shared/libs/writer-ui/build.gradle",
-    "ac_c3-morpheus/app/build.gradle",
-    "ac_c3-watchdog/app/build.gradle",
-    "ac_c3-watchtower/app/build.gradle",
     "ac_cloud-browser/app/build.gradle",
     "ac_cloud-c3-webserver/src-tauri/gen/android/app/src/main/java/com/diegonmarcos/cloudwebserver/web/build.gradle",
     "ac_cloud-c3/app/build.gradle",
     "ac_cloud-calc/app/build.gradle",
     "ac_cloud-camera/gradle/libs.versions.toml",
+    "ac_cloud-camera/shared/build.gradle",
     "ac_cloud-canvas/app/build.gradle",
     "ac_cloud-chat/shell/app/build.gradle",
     "ac_cloud-contacts/app/build.gradle",
@@ -11876,7 +11704,6 @@
     "ab_cloud-libs-shared/libs/updater/build.gradle",
     "ab_cloud-libs-shared/libs/usb-drive/build.gradle",
     "ab_cloud-libs-shared/libs/wifi/build.gradle",
-    "ac_c3-watchtower/app/build.gradle",
     "ac_cloud-c3-webserver/src-tauri/gen/android/app/build.gradle.kts",
     "ac_cloud-c3/app/build.gradle",
     "ac_cloud-calc/app/build.gradle",
@@ -12095,7 +11922,6 @@
     "ab_cloud-libs-shared/libs/sound-tags/build.gradle",
     "ab_cloud-libs-shared/libs/torrent/build.gradle",
     "ab_cloud-libs-shared/libs/writer-core/build.gradle",
-    "ac_c3-morpheus/app/build.gradle",
     "ac_cloud-browser/app/build.gradle",
     "ac_cloud-c3-webserver/src-tauri/gen/android/app/build.gradle.kts",
     "ac_cloud-calc/app/build.gradle",
@@ -12342,8 +12168,6 @@
     "ab_cloud-libs-shared/libs/wallet/build.gradle",
     "ab_cloud-libs-shared/libs/webengine/build.gradle",
     "ab_cloud-libs-shared/ui-baseline/shots/build.gradle",
-    "ac_c3-morpheus/app/build.gradle",
-    "ac_c3-watchdog/app/build.gradle",
     "ac_cloud-browser/app/build.gradle",
     "ac_cloud-c3-webserver/src-tauri/gen/android/app/build.gradle.kts",
     "ac_cloud-c3/app/build.gradle",
@@ -20464,22 +20288,6 @@
    "declared_in": [
     "ac_cloud-canvas/app/src/main/assets/board/LICENSE",
     "ac_cloud-canvas/app/src/main/assets/board/NOTICE.md"
-   ],
-   "licence": "MIT",
-   "licence_source": "licenses/curated.json"
-  },
-  "vendored:ac_cloud-canvas/app/src/main/assets/painter/vendor/inter": {
-   "kind": "vendored",
-   "declared_in": [
-    "ac_cloud-canvas/app/src/main/assets/painter/vendor/inter/LICENSE"
-   ],
-   "licence": "OFL-1.1",
-   "licence_source": "licenses/curated.json"
-  },
-  "vendored:ac_cloud-canvas/app/src/main/assets/painter/vendor/three": {
-   "kind": "vendored",
-   "declared_in": [
-    "ac_cloud-canvas/app/src/main/assets/painter/vendor/three/LICENSE"
    ],
    "licence": "MIT",
    "licence_source": "licenses/curated.json"

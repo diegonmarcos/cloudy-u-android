@@ -1,5 +1,5 @@
 // libs:canvas-painter (#1865): the Painter section of Cloud Canvas, moved out of the app module unchanged: the cell-painter page
-// (ui/PainterScreen.kt, the vendored three.js page the app ships in assets/painter, built through libs:web-core) and its store
+// (ui/PainterScreen.kt on the Compose canvas, shared with the web build) and its store
 // (painter/PainterStore.kt: painted cells per shape, colour, mode, scale, layout; atomic save).
 
 // Kotlin Multiplatform (#2490): src/commonMain is shared with the web build, src/main/java stays Android.
@@ -33,10 +33,9 @@ android {
 dependencies {
     commonMainApi 'org.jetbrains.compose.runtime:runtime:1.9.3'
     commonMainApi project(':libs:canvas-core')
-    api platform('androidx.compose:compose-bom:2025.11.01')
-    api 'androidx.compose.ui:ui'
-    api 'androidx.compose.foundation:foundation'
-    api 'androidx.compose.material3:material3'
-    implementation project(':libs:web-core')
-    implementation 'androidx.core:core-ktx:1.15.0'
+    // #2490 the Painter page is shared code: the grid is drawn on the Compose canvas
+    commonMainImplementation 'org.jetbrains.compose.ui:ui:1.9.3'
+    commonMainImplementation 'org.jetbrains.compose.foundation:foundation:1.9.3'
+    commonMainImplementation 'org.jetbrains.compose.material3:material3:1.9.0'
+    commonMainImplementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0'
 }
