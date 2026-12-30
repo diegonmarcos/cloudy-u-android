@@ -158,6 +158,7 @@ def walk(o):
     elif isinstance(o, list):
         for x in o: walk(x)
 walk(d.get('ui') or {})
+walk((d.get('onehand') or {}).get('gesture_tiles') or [])   # #2503 AI is the edge menu's glyph only, no page tile
 print(n)
 " 2>/dev/null)"
 if [ "$AI_COUNT" = "1" ]; then

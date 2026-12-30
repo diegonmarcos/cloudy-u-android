@@ -257,9 +257,8 @@
     }
   },
   "ui": {
-    "_doc": "#868 THE nav declaration (libs:bottomnav NavDecl) of Cloud SuperIntel: five sections on the bottom nav, Notebook, Topics, SI, Models and Context (#2083: CGCs moved from the bar into Context, and Topics took its slot; #1854: Tools became Models, AIs became Context, and Cost left the bar: it is the top-right Cost window), and Settings behind the first row. Notebook (Notebooks, Sources, Chat, Studio) is a one-row section; SI is the router chat alone (one page, so no second row); Topics is the Telegram-style chat list (folder tabs, then a group's topic rail; data in `topics`); CGCs is the last child page of Context (after Skills), a container page that keeps the former section's two-row grouping: its `nav_mode` is `horizontal_two_rows` and its `groups` are the six rows (libs:ui-nav-bars NavSectionLayout over the page's own pages, the app builds that section from this page; the user may switch it to one row or the side menu in Configs), field for field the old section (test/fixtures/cgcs-parity.json, test-superintel-cgcs-parity.sh and CgcsParityTest hold it): one persona chat per entry of assets/si/personas.json that has a `group`, in six groups (Deep Science: Math, Physics, Chemistry; Engineers: Energy, Manufacturing, Robotics; Production: CTO; Medicine: Biology, Neuroscience; Business: Lawyer, Asset Manager; General: Wiki AI). The SI and CGCs page ids ARE the personas' ids and the CGC groups ARE personas.json's `group` values (test-superintel-app.sh and PersonasTest hold them in step, both ways). Settings has Models, Backend, About. Every icon is a libs:ui-icons name. The Profile icon at the top right of the first row opens extapp:cloud-account; the sessions drawer is the hamburger's. Models = Agents (the Agent and Model pickers; id tools_pickers), Models (the model catalogue by Core, each Core with the full OpenRouter metadata table; id tools_models), Tasks, API (the API accounts and keys, moved from AIs; id apis). Context = Plugins, MCP-KG (the KG MCP servers), MCP-Tools (the former MCP list, every server; id mcp), Hooks, Skills: the Context pages are data, their page ids are keys of assets/ai/pages.json (test-superintel-ais.sh and test-superintel-parity.sh hold them in step), each page selects groups of the derived assets (mcp, dotfiles, plugins from the cloudy-u-linux SOT by tools/derive-ai-data.py; mcp-kg is the composer's KG buckets), and every row of the former pages is shown on exactly one of them. The Cost window (top-right icon of the SI first row) draws the pages.json `cost` page, the usage table the Cloud SuperApp's Notify AI badge reads (Claude and OpenRouter side by side). The SI tab's left rail is the user's chat sessions and its composer carries the AI tooling ((+) attach, Task, Specialist, Agent, Model, Effort, Mode, Plugins | Cloudy Apps, Weby Apps | Repos, Skills | Hooks, More; image in and out inline).",
+    "_doc": "#868 THE nav declaration (libs:bottomnav NavDecl) of Cloud SuperIntel: four sections on the bottom nav, Topics, SI, Models and Context (#2503: Notebook is a Topics page, Local | Telegram | Notebook; the app's own Configs section is `configs`, drawn as Settings > Apps Configs; Models > Router shows the declared C3 ML Router, data in `api_providers`) (#2083: CGCs moved from the bar into Context, and Topics took its slot; #1854: Tools became Models, AIs became Context, and Cost left the bar: it is the top-right Cost window), and Configs behind the first row. Notebook (Notebooks, Sources, Chat, Studio) is the Topics page with its own one-row strip; SI is the router chat alone (one page, so no second row); Topics is the Telegram-style chat list (folder tabs, then a group's topic rail; data in `topics`); CGCs is the last child page of Context (after Skills), a container page that keeps the former section's two-row grouping: its `nav_mode` is `horizontal_two_rows` and its `groups` are the six rows (libs:ui-nav-bars NavSectionLayout over the page's own pages, the app builds that section from this page; the user may switch it to one row or the side menu in Configs), field for field the old section (test/fixtures/cgcs-parity.json, test-superintel-cgcs-parity.sh and CgcsParityTest hold it): one persona chat per entry of assets/si/personas.json that has a `group`, in six groups (Deep Science: Math, Physics, Chemistry; Engineers: Energy, Manufacturing, Robotics; Production: CTO; Medicine: Biology, Neuroscience; Business: Lawyer, Asset Manager; General: Wiki AI). The SI and CGCs page ids ARE the personas' ids and the CGC groups ARE personas.json's `group` values (test-superintel-app.sh and PersonasTest hold them in step, both ways). Configs has Models, Backend | General, Perms, About. Every icon is a libs:ui-icons name. The Profile icon at the top right of the first row opens extapp:cloud-account; the sessions drawer is the hamburger's. Models = Agents (the Agent and Model pickers; id tools_pickers), Models (the model catalogue by Core, each Core with the full OpenRouter metadata table; id tools_models), Tasks, API (the API accounts and keys, moved from AIs; id apis). Context = Plugins, MCP-KG (the KG MCP servers), MCP-Tools (the former MCP list, every server; id mcp), Hooks, Skills: the Context pages are data, their page ids are keys of assets/ai/pages.json (test-superintel-ais.sh and test-superintel-parity.sh hold them in step), each page selects groups of the derived assets (mcp, dotfiles, plugins from the cloudy-u-linux SOT by tools/derive-ai-data.py; mcp-kg is the composer's KG buckets), and every row of the former pages is shown on exactly one of them. The Cost window (top-right icon of the SI first row) draws the pages.json `cost` page, the usage table the Cloud SuperApp's Notify AI badge reads (Claude and OpenRouter side by side). The SI tab's left rail is the user's chat sessions and its composer carries the AI tooling ((+) attach, Task, Specialist, Agent, Model, Effort, Mode, Plugins | Cloudy Apps, Weby Apps | Repos, Skills | Hooks, More; image in and out inline).",
     "bottom_nav": [
-      "notebook",
       "topics",
       "si",
       "models",
@@ -270,37 +269,6 @@
       "nav_ui"
     ],
     "sections": [
-      {
-        "id": "notebook",
-        "label": "Notebook",
-        "icon": "menu_book",
-        "pages": [
-          {
-            "id": "nb_notebooks",
-            "label": "Notebooks",
-            "icon": "folder",
-            "pages": []
-          },
-          {
-            "id": "nb_sources",
-            "label": "Sources",
-            "icon": "description",
-            "pages": []
-          },
-          {
-            "id": "nb_chat",
-            "label": "Chat",
-            "icon": "chat",
-            "pages": []
-          },
-          {
-            "id": "nb_studio",
-            "label": "Studio",
-            "icon": "edit_note",
-            "pages": []
-          }
-        ]
-      },
       {
         "id": "si",
         "label": "SI",
@@ -354,6 +322,12 @@
             "label": "API",
             "icon": "api",
             "pages": []
+          },
+          {
+            "id": "router",
+            "label": "Router",
+            "icon": "route",
+            "pages": []
           }
         ],
         "groups": [
@@ -361,13 +335,22 @@
             "id": "agents_models_tasks",
             "label": "Agents, Models, Tasks, Specialists",
             "icon": "memory",
-            "pages": ["tools_pickers", "tools_models", "tools_tasks", "specialists_lite", "specialists_tiny"]
+            "pages": [
+              "tools_pickers",
+              "tools_models",
+              "tools_tasks",
+              "specialists_lite",
+              "specialists_tiny"
+            ]
           },
           {
             "id": "api",
             "label": "API",
             "icon": "api",
-            "pages": ["apis"]
+            "pages": [
+              "apis",
+              "router"
+            ]
           }
         ]
       },
@@ -378,9 +361,46 @@
         "pages": [
           {
             "id": "topics",
-            "label": "Topics",
+            "label": "Local",
             "icon": "forum",
             "pages": []
+          },
+          {
+            "id": "telegram",
+            "label": "Telegram",
+            "icon": "send",
+            "pages": []
+          },
+          {
+            "id": "notebook",
+            "label": "Notebook",
+            "icon": "menu_book",
+            "pages": [
+              {
+                "id": "nb_notebooks",
+                "label": "Notebooks",
+                "icon": "folder",
+                "pages": []
+              },
+              {
+                "id": "nb_sources",
+                "label": "Sources",
+                "icon": "description",
+                "pages": []
+              },
+              {
+                "id": "nb_chat",
+                "label": "Chat",
+                "icon": "chat",
+                "pages": []
+              },
+              {
+                "id": "nb_studio",
+                "label": "Studio",
+                "icon": "edit_note",
+                "pages": []
+              }
+            ]
           }
         ]
       },
@@ -418,8 +438,7 @@
             "label": "Skills",
             "icon": "description",
             "pages": []
-          }
-       ,
+          },
           {
             "id": "cgcs",
             "label": "CGCs",
@@ -562,24 +581,33 @@
             "id": "plugins",
             "label": "Plugins",
             "icon": "build",
-            "pages": ["plugins"]
+            "pages": [
+              "plugins"
+            ]
           },
           {
             "id": "mcp_kg_tools",
             "label": "MCP, Hooks, Skills",
             "icon": "hub",
-            "pages": ["mcp_kg", "mcp", "hooks", "skills"]
+            "pages": [
+              "mcp_kg",
+              "mcp",
+              "hooks",
+              "skills"
+            ]
           },
           {
             "id": "cgcs",
             "label": "CGCs",
             "icon": "hub",
-            "pages": ["cgcs"]
+            "pages": [
+              "cgcs"
+            ]
           }
         ]
       },
       {
-        "id": "settings",
+        "id": "configs",
         "label": "Settings",
         "icon": "settings",
         "pages": [
@@ -596,6 +624,18 @@
             "pages": []
           },
           {
+            "id": "general",
+            "label": "General",
+            "icon": "settings",
+            "pages": []
+          },
+          {
+            "id": "perms",
+            "label": "Perms",
+            "icon": "security",
+            "pages": []
+          },
+          {
             "id": "about",
             "label": "About",
             "icon": "info",
@@ -606,6 +646,7 @@
     ]
   },
   "topics": {
+    "telegram": {"_doc": "#2503 Topics > Telegram opens this group topic (the Telegram app when installed, else the browser).", "url": "https://t.me/c/4329192410/1"},
     "_doc": "#2083 the Topics section's data, declared ONCE here (Kotlin names no group, topic, icon or order; app/build.gradle adds it to the baked ui.sections blob as the Topics section's `data`, TopicsDecl.fromSections decodes it). `marker` is grammar v1 of the line ticket #2082 writes into the purpose of every c3-bot mirror channel in Cloud Chat (Mattermost): `cloud-chat-group:{\"v\":1,\"g\":\"c3-bot\",\"gn\":\"C3 Bot\",\"t\":\"running\",\"l\":\"Running\",\"o\":4,\"i\":\"\u26a1\",\"pin\":false,\"gen\":false,\"ca\":false}`; a group is all channels with the same g, topics ordered by o, pin = pinned, gen = the general topic, ca = the marker's #2082 field (kept, not drawn). `groups` is the default C3 Bot group, the SAME names, icons and order #2082 declares: it shows (empty, with a waiting-for-the-server note) until the server's channels exist, and the server's markers win once they do. The channel of a topic is `channel_pattern` ({g}, {t}). `dm` is the C3-bot direct chat: the DM with the Mattermost user `user`. `o` counts from 1 (owner order 2026-12-11: Summary 1, Questions 2, Approvals 3, Running 4, Waiting 5, Done 6; Running is 4 as in #2082's example). `i` is an emoji, `#` or empty (empty = the default bubble with the topic's initial). The folder tabs of the chat list are declared here too.",
     "marker": {
       "prefix": "cloud-chat-group:",
@@ -649,6 +690,64 @@
           {"t": "running", "l": "Running", "o": 4, "i": "\u26a1", "pin": false, "gen": false, "ca": false},
           {"t": "waiting", "l": "Waiting", "o": 5, "i": "\ud83c\udfd4", "pin": false, "gen": false, "ca": false},
           {"t": "done", "l": "Done", "o": 6, "i": "", "pin": false, "gen": false, "ca": false}
+        ]
+      }
+    ]
+  },
+  "api_providers": {
+    "_doc": "#2503 the model APIs this app calls, shown under Models > Router with live status. `service` is a fleet catalogue name (ac_cloud-account/build.json::fleet_endpoints): the build bakes its mesh and public addresses, no host is written here. `endpoints` are the gateway's own routes (infra-ai_c3-ml-routing-api).",
+    "providers": [
+      {
+        "id": "c3-ml-router",
+        "label": "C3 ML Router",
+        "service": "c3-ml-routing-api",
+        "auth": "Mesh: none. Public address: the fleet bearer, checked at the edge.",
+        "endpoints": [
+          {
+            "method": "GET",
+            "path": "/health",
+            "what": "liveness"
+          },
+          {
+            "method": "GET",
+            "path": "/v1/models",
+            "what": "chat models it routes"
+          },
+          {
+            "method": "GET",
+            "path": "/v1/experts",
+            "what": "self-hosted experts"
+          },
+          {
+            "method": "POST",
+            "path": "/v1/chat/completions",
+            "what": "SI and expert chat"
+          },
+          {
+            "method": "POST",
+            "path": "/v1/route",
+            "what": "typed tasks: language, PII, prompt guard, classify"
+          },
+          {
+            "method": "POST",
+            "path": "/v1/decisions",
+            "what": "decisions passthrough"
+          },
+          {
+            "method": "POST",
+            "path": "/v1/embeddings",
+            "what": "embeddings"
+          },
+          {
+            "method": "GET",
+            "path": "/v1/usage",
+            "what": "cost ledger"
+          }
+        ],
+        "routes": [
+          "SI router chat and the expert chats",
+          "Typed tasks of the on-device specialists (gateway first, then the phone)",
+          "External models through OpenRouter, behind the budget, redaction and prompt guard"
         ]
       }
     ]

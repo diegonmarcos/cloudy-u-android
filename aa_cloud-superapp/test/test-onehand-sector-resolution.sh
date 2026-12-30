@@ -105,6 +105,9 @@ def leaves(lst):
     return out
 
 tiles = {}
+# #2503 mirrors build.gradle: a sector destination that is no page tile is declared in onehand.gesture_tiles
+for t in oh.get('gesture_tiles', []):
+    tiles.setdefault(key(t['target']), (t['label'], t.get('icon') or ''))
 for s in d['ui']['sections']:
     lists = [v for k, v in s.items() if k.startswith('tiles_') and isinstance(v, list)]
     for g in (s.get('tile_groups') or []):
@@ -324,17 +327,16 @@ for f in "$STRINGS" "$STRINGS_ES"; do
   fi
 done
 
-echo "== T7: the edge target and the Cloud > Apps tile target stay byte-identical =="
+echo "== T7: the edge target and the Cloud > Apps tile target stay byte-identical (#2503: the target's tile is onehand.gesture_tiles) =="
 # Kept from the neighbouring tester deliberately. It does NOT prove the menu
 # works — that is T1/T2's job — but the two must not drift apart either.
 SAME2=$(q "
-tile = [t['target'] for s in d['ui']['sections'] for g in s.get('tile_groups', [])
-        for t in leaves(g.get('tiles', [])) if 'Cloud_agent_claude_bot' in (t.get('target') or '')]
+tile = [t['target'] for t in d['onehand'].get('gesture_tiles', []) if 'Cloud_agent_claude_bot' in t.get('target', '')]
 left = next(h for h in oh['handles'] if h['id']=='left')['gestures']['top_outer']
 print('yes' if len(tile) == 1 and left == 'action:' + tile[0] else 'no')")
 [ "$SAME2" = "yes" ] \
-  && ok "the edge gesture is 'action:' + the Cloud > Apps tile target, byte for byte" \
-  || bad "the edge gesture and the Cloud > Apps tile target have drifted apart"
+  && ok "the edge gesture is 'action:' + the onehand.gesture_tiles target, byte for byte" \
+  || bad "the edge gesture and its onehand.gesture_tiles target have drifted apart"
 
 echo "== RESULT: $PASS passed, $FAIL failed =="
 [ "$FAIL" -eq 0 ]

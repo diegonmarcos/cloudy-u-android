@@ -23,7 +23,7 @@ class PersonasTest {
         assertEquals(all.filter { it.group.isEmpty() }.map { it.id }, Data.pages("si"))
         val cgcs = Data.cgcsPage().getJSONArray("pages").let { a -> (0 until a.length()).map { a.getJSONObject(it).getString("id") } }
         assertEquals(all.filter { it.group.isNotEmpty() }.map { it.id }, cgcs)
-        assertEquals(listOf("notebook", "topics", "si", "models", "context"), Data.bottomNav())
+        assertEquals(listOf("topics", "si", "models", "context"), Data.bottomNav())
     }
 
     /** The owner's six CGC groups, in order, each with exactly its experts; the groups in build.json::ui are the personas' `group`s. */

@@ -7,7 +7,7 @@
 #       Services · City, Services · Leisure, AGI, Setup, Projects (#1916, was Primary, Communication, Data, Me, Projects, ... Setup); 'Tools Primary' and 'Data Apps' are gone.
 #   T2  #1627 field parity: every app the old 'Tools Primary' ∪ 'Data Apps' launched is still launched by the
 #       new Primary ∪ Data (nothing dropped; Drive moved Data->Primary, Vault moved Primary->Data, Me added).
-#   T3  #1627 Communication is byte-for-byte unchanged (the six tiles, same ids and targets, same order).
+#   T3  #1627 Communication is byte-for-byte unchanged (the seven tiles, same ids and targets, same order).
 #   T4  #1916 (MOVED from #1627): Primary = Navigation, Camera, Canvas, Keyboard, Calc and
 #       Data = Drive, Browser, Gallery, Notes | Me, Tasks, Vault, Wallet | Office, with single '|' (separator:true) and
 #       DOUBLE '||' (separator:true + double:true) tiles, neither carrying a target.
@@ -66,7 +66,7 @@ if missing:
 
 # T3 — Communication unchanged
 COMM = [
-    ("mail", "extapp:cloud-mail"), ("mattermost", "extapp:cloud-chat"), ("element", "extapp:cloud-matrix"),
+    ("mail", "extapp:cloud-mail"), ("mattermost", "extapp:cloud-chat"), ("inbox", "extapp:cloud-inbox"), ("element", "extapp:cloud-matrix"),
     ("dialer", "extapp:cloud-dialer"), ("c3-bot", None), ("contacts", "extapp:cloud-contacts"),
 ]
 if "Communication" in by:
@@ -156,7 +156,7 @@ for t in T1 T2 T3 T4 T5; do
     case "$t" in
       T1) ok "T1: #1927 group order Primary, Communication, Data, Me, Services · City, Services · Leisure, AGI, Setup, Projects (moved from #1756/#1902 order); old titles gone" ;;
       T2) ok "T2: #1627 field parity — every app the old Tools Primary ∪ Data Apps launched is still in Primary ∪ Data" ;;
-      T3) ok "T3: #1627 Communication is unchanged (six tiles, same ids and targets)" ;;
+      T3) ok "T3: #1627 Communication is unchanged (seven tiles, same ids and targets)" ;;
       T4) ok "T4: #1627 dividers — single '|' and DOUBLE '||' placed per owner order, separators only" ;;
       T5) ok "T5: #1628 Configs row reads per owner order; every tile a real id; the five #1611 tiles retained" ;;
     esac

@@ -174,7 +174,7 @@ class EnhanceEngineTest {
             "No image model is available. Open Configs > AI.", "The returned image could not be read.")) {
             assertTrue(field, ctl.contains(field))
         }
-        val phone = File(root(), "app/src/main/java/com/diegonmarcos/cloudcanvas/enhance/AndroidEnhanceHost.kt").readText()
+        val phone = File(root(), "app/src/main/java/com/diegonmarcos/cloudcanvas/configs/AndroidEnhanceHost.kt").readText()
         assertTrue(phone.contains("EnhanceClient.run(ctx, own,"))
     }
 }

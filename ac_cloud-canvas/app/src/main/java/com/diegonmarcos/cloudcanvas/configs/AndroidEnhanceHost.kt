@@ -1,4 +1,4 @@
-package com.diegonmarcos.cloudcanvas.enhance
+package com.diegonmarcos.cloudcanvas.configs
 
 import android.content.Context
 import android.graphics.BitmapFactory
@@ -15,13 +15,21 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
+import com.diegonmarcos.cloudcanvas.enhance.AiChoices
+import com.diegonmarcos.cloudcanvas.enhance.AiSettings
+import com.diegonmarcos.cloudcanvas.enhance.EngineRoute
+import com.diegonmarcos.cloudcanvas.enhance.EnhanceClient
+import com.diegonmarcos.cloudcanvas.enhance.EnhanceFiles
+import com.diegonmarcos.cloudcanvas.enhance.EnhanceHost
+import com.diegonmarcos.cloudcanvas.enhance.EnhanceRequest
+import com.diegonmarcos.cloudcanvas.enhance.PresetLibrary
 import com.diegonmarcos.cloudcanvas.ui.Folders
 import com.diegonmarcos.cloudlib.canvas.core.R
 import com.diegonmarcos.superapp.fleetdata.FleetData
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** The phone's Enhancers: encrypted own key else the fleet's decisions engine, the served presets, the system pickers. */
+/** The phone's side of Configs > AI and the Enhancers (a Configs source: settings parity #2484 reads its texts): encrypted own key else the fleet's decisions engine, the served presets, the system pickers. */
 class AndroidEnhanceHost(
     private val ctx: Context,
     /** #1799 the image call without an own key: the fleet's decisions engine. */

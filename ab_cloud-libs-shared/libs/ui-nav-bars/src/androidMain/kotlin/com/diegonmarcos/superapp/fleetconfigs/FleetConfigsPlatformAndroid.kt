@@ -346,3 +346,33 @@ internal actual fun platformWebShell(choice: FleetWebChoice) {
 internal actual fun platformBack(onBack: () -> Unit) {
     androidx.activity.compose.BackHandler(onBack = onBack)
 }
+
+// #2484 the window that hosts the shared scaffold and is the app's launcher: FleetConfigsActivity redirects there
+internal const val CONFIGS_HOST_STORE: String = "nav_ui"
+internal const val CONFIGS_HOST_KEY: String = "configs_host"
+
+private fun Context.isLauncher(activity: android.app.Activity): Boolean {
+    val component = packageManager.getLaunchIntentForPackage(packageName)?.component ?: return false
+    val target = runCatching { packageManager.getActivityInfo(component, 0).targetActivity }.getOrNull()
+    return (target ?: component.className) == activity.javaClass.name
+}
+
+private fun takeRequest(intent: Intent?) {
+    val asked = intent?.getStringExtra(FleetConfigsActivity.EXTRA_PAGE) ?: return
+    intent.removeExtra(FleetConfigsActivity.EXTRA_PAGE)
+    FleetSettingsRoute.pending = asked
+}
+
+@androidx.compose.runtime.Composable
+internal actual fun platformConfigsRequests(ctx: NavContext) {
+    val activity = ctx as? androidx.activity.ComponentActivity ?: return
+    androidx.compose.runtime.DisposableEffect(activity) {
+        val listener = androidx.core.util.Consumer<Intent> { takeRequest(it) }
+        if (activity.isLauncher(activity)) {
+            activity.getSharedPreferences(CONFIGS_HOST_STORE, Context.MODE_PRIVATE).edit().putString(CONFIGS_HOST_KEY, activity.javaClass.name).apply()
+            takeRequest(activity.intent)
+            activity.addOnNewIntentListener(listener)
+        }
+        onDispose { activity.removeOnNewIntentListener(listener) }
+    }
+}

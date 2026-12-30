@@ -6,7 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
-import com.diegonmarcos.cloudcanvas.enhance.AndroidEnhanceHost
+import com.diegonmarcos.cloudcanvas.configs.AndroidEnhanceHost
 import com.diegonmarcos.cloudcanvas.ui.AiConfigsPage
 import com.diegonmarcos.cloudcanvas.ui.AndroidCanvas
 import com.diegonmarcos.cloudcanvas.ui.AppTheme

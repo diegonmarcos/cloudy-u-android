@@ -75,6 +75,17 @@ public fun homeSections(sections: List<NavSection>): List<HomeSection> = section
     HomeSection(s.id, s.label, groups)
 }
 
+/**
+ * #2499 the generated grid as the top of an app's OWN Home page (its dashboard stays below): every declared section but Home itself.
+ * It does not scroll; the page that holds it does.
+ */
+@Composable
+public fun FleetHomeGrid(sections: List<NavSection>, dark: Boolean, modifier: Modifier = Modifier, onOpen: (HomeTile) -> Unit) {
+    val c = ThemeBackground.colors(dark)
+    val home = appHomeSection(sections)
+    Column(modifier.fillMaxWidth()) { HomeGridBody(homeSections(sections.filter { it.id != home?.id }), FleetHomeTags, c.accent, c.ink, onOpen) }
+}
+
 /** A full screen over the app with a Back row and [title]: the frame of Home and of Settings. */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
