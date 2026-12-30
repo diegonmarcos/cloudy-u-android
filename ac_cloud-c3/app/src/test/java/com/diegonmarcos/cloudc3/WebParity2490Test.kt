@@ -28,6 +28,13 @@ class WebParity2490Test {
     private fun drawn(pages: List<String>) = assertEquals("pages the APK draws and the web build does not", emptyList<String>(), pages.filterNot { webDraws(it) })
 
     @Test
+    fun `every AGI page is drawn in the browser`() {
+        val pages = Declarations.nav.section("agi")?.pages.orEmpty().flatMap { leaves(it) }
+        assertTrue("the declaration lost AGI pages: $pages", pages.containsAll(listOf("agi_claude", "agi_skills", "agi_memory", "agi_agents_active", "agi_agents_history")))
+        drawn(pages)
+    }
+
+    @Test
     fun `every Self Healing subpage is drawn in the browser`() {
         val pages = under("agi", "agi_self_healing")
         assertTrue("the declaration lost a Self Healing subpage: $pages", pages.containsAll(MorpheusTab.entries.map { it.page } + listOf("agi_healing_system", "agi_healing_watchdog", "agi_healing_watchtower")))

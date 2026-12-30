@@ -22,7 +22,7 @@ import kotlinx.coroutines.withContext
 /* #2367 the Android half of AiAttachUi: the system pickers and camera, the bitmap decode, the gallery and the share sheet. */
 
 @Composable
-internal fun rememberAttachActions(chat: AiChatState, theme: AiTheme, attach: AiAttachHost): AiAttachActions {
+internal actual fun rememberAttachActions(chat: AiChatState, theme: AiTheme, attach: AiAttachHost): AiAttachActions {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val s = theme.strings
@@ -53,14 +53,14 @@ internal fun rememberAttachActions(chat: AiChatState, theme: AiTheme, attach: Ai
     }
 }
 
-internal fun aiScreenWidth(ctx: Context): Int = ctx.resources.displayMetrics.widthPixels
+internal actual fun aiScreenWidth(ctx: Context): Int = ctx.resources.displayMetrics.widthPixels
 
-internal fun aiSaveImage(ctx: Context, a: AiAttachment): String? = AiAttachments.saveToGallery(ctx, a)
+internal actual fun aiSaveImage(ctx: Context, a: AiAttachment): String? = AiAttachments.saveToGallery(ctx, a)
 
-internal fun aiShareImage(ctx: Context, a: AiAttachment): Boolean = AiAttachments.share(ctx, a)
+internal actual fun aiShareImage(ctx: Context, a: AiAttachment): Boolean = AiAttachments.share(ctx, a)
 
 /** The picture at roughly the screen's width: a power-of-two subsample, never the full bitmap of a large answer. */
-internal fun aiDecodeImage(path: String, target: Int): ImageBitmap? = runCatching {
+internal actual fun aiDecodeImage(path: String, target: Int): ImageBitmap? = runCatching {
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeFile(path, bounds)
     var sample = 1

@@ -16,7 +16,7 @@ private val fallbackText = MemoryKvStore()
  * A file of the chat on the web. Text (the sessions file) is kept in the platform's key/value store, so the conversations survive a
  * reload; bytes (attachments, drawn images) are held for the life of the page.
  */
-class AiFile(val path: String) {
+actual class AiFile(val path: String) {
     constructor(dir: AiFile, name: String) : this(dir.path.trimEnd('/') + "/" + name)
 
     private val kv get() = if (FleetPlatform.isInstalled) FleetPlatform.current.kv("ai-files") else fallbackText
@@ -33,39 +33,65 @@ class AiFile(val path: String) {
 }
 
 /** The browser's zone: its UTC offset at an instant. A named zone is a JVM thing; [offsetMs] is what the chat's dates need. */
-class AiZone(val offsetMs: (Long) -> Long)
+actual abstract class AiZone(val offsetMs: (Long) -> Long)
 
-typealias AiDay = FleetDate
+fun aiWebZone(offsetMs: (Long) -> Long): AiZone = object : AiZone(offsetMs) {}
 
-internal fun aiSystemZone(): AiZone = AiZone { FleetClock.offsetMs(it) }
+actual typealias AiDay = FleetDate
 
-internal fun aiDay(atMs: Long, zone: AiZone): AiDay = FleetDate.ofEpochDay((atMs + zone.offsetMs(atMs)).floorDiv(86_400_000L))
+/** An answer someone gives later. A browser cannot block for it: asked before it is given, the answer is false. */
+internal actual class AiFuture<T> actual constructor() {
+    private var value: T? = null
+    actual fun complete(v: T): Boolean { if (value != null) return false; value = v; return true }
+    @Suppress("UNCHECKED_CAST")
+    actual fun get(): T = value ?: (false as T)
+}
 
-internal fun aiEpochDay(day: AiDay): Long = day.toEpochDay
+/** A browser has one thread: one value is one value per thread. */
+internal actual class AiThreadLocal<T> actual constructor() {
+    private var value: T? = null
+    actual fun get(): T? = value
+    actual fun set(v: T?) { value = v }
+}
+
+internal actual fun aiNow(): Long = FleetClock.nowMs()
+internal actual fun <R> aiLocked(lock: Any, block: () -> R): R = block()
+internal actual fun aiAppContext(ctx: AiCtx): AiCtx = ctx
+
+internal actual fun aiFile(path: String): AiFile = AiFile(path)
+internal actual fun aiFileIn(dir: AiFile, name: String): AiFile = AiFile(dir, name)
+internal actual fun aiFileName(file: AiFile): String = file.name
+internal actual fun aiFilePath(file: AiFile): String = file.path
+internal actual fun aiMakeDirs(file: AiFile) = Unit
+internal actual fun aiMakeParentDirs(file: AiFile) = Unit
+internal actual fun aiReadText(file: AiFile): String = file.readText()
+internal actual fun aiWriteText(file: AiFile, text: String) = file.writeText(text)
+internal actual fun aiReadBytes(file: AiFile): ByteArray = file.readBytes()
+internal actual fun aiWriteBytes(file: AiFile, bytes: ByteArray) = file.writeBytes(bytes)
+
+internal actual fun aiSystemZone(): AiZone = aiWebZone { FleetClock.offsetMs(it) }
+
+internal actual fun aiDay(atMs: Long, zone: AiZone): AiDay = FleetDate.ofEpochDay((atMs + zone.offsetMs(atMs)).floorDiv(86_400_000L))
+
+internal actual fun aiEpochDay(day: AiDay): Long = day.toEpochDay
+
+internal actual fun aiDayMinus(day: AiDay, days: Long): AiDay = FleetDate.ofEpochDay(day.toEpochDay - days)
 
 private val MONTHS = listOf("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
 
-internal fun aiMonthDay(day: AiDay): String = MONTHS[day.monthValue - 1] + " " + day.dayOfMonth
+internal actual fun aiMonthDay(day: AiDay): String = MONTHS[day.monthValue - 1] + " " + day.dayOfMonth
 
-internal fun aiClock(atMs: Long, zone: AiZone): String {
+internal actual fun aiClock(atMs: Long, zone: AiZone): String {
     val minutes = ((atMs + zone.offsetMs(atMs)).floorDiv(60_000L)).mod(1440L)
     return (minutes / 60).toString().padStart(2, '0') + ":" + (minutes % 60).toString().padStart(2, '0')
 }
 
-/** An answer someone gives later. A browser cannot block for it: asked before it is given, the answer is false. */
-internal class AiFuture<T> {
-    private var value: T? = null
-    fun complete(v: T): Boolean { if (value != null) return false; value = v; return true }
-    @Suppress("UNCHECKED_CAST")
-    fun get(): T = value ?: (false as T)
-}
+internal actual fun <K : Any, V : Any> aiSharedMap(): MutableMap<K, V> = LinkedHashMap<K, V>()
 
-internal fun <K : Any, V : Any> aiSharedMap(): MutableMap<K, V> = LinkedHashMap<K, V>()
-
-internal fun <T> aiSharedList(): MutableList<T> = ArrayList<T>()
+internal actual fun <T> aiSharedList(): MutableList<T> = ArrayList<T>()
 
 @OptIn(ExperimentalEncodingApi::class)
-internal fun aiBase64(bytes: ByteArray): String = Base64.encode(bytes)
+internal actual fun aiBase64(bytes: ByteArray): String = Base64.encode(bytes)
 
 @OptIn(ExperimentalEncodingApi::class)
-internal fun aiMimeDecode(text: String): ByteArray = Base64.decode(text.filterNot { it.isWhitespace() })
+internal actual fun aiMimeDecode(text: String): ByteArray = Base64.decode(text.filterNot { it.isWhitespace() })
