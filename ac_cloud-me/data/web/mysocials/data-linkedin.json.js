@@ -336,7 +336,8 @@
    "logo": "https://cdn.jsdelivr.net/gh/diegonmarcos/cloudy_db_assets-cdn@main/b_Media/mySocials/static/media/linkedin/edu-bandeirantes-logo.jpg",
    "media": {
     "thumb": "https://cdn.jsdelivr.net/gh/diegonmarcos/cloudy_db_assets-cdn@main/b_Media/mySocials/static/media/linkedin/edu-bandeirantes-media.jpg",
-    "title": "Colégio Bandeirantes"
+    "title": "Colégio Bandeirantes",
+    "url": "https://colband.net.br/"
    }
   },
   {
