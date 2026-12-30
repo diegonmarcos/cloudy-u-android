@@ -16,6 +16,7 @@
 # build) says that app directory ships. Nothing here names a package id.
 #
 #   T0  AGI is the tile group immediately after the Me row (#1092)
+#   (#2503: the AI tile, a bare link to Telegram, left the row; its target lives in Cloud SI > Topics > Telegram)
 #   T1  the group's tiles, in order, are the six the owner asked for, with these ids (#803:
 #       SuperApp moved out, so AGI starts with Search; 2026-10-14: AI, the Claude bot tile, moved in from Inboxes right after Search; 2026-10-13: no B-LLM, Tools for S-LLM)
 #   T2  Search/Tools/Terminal/MyTerminal/Code resolve to ac_cloud-search / ac_cloud-tools-small-llms /
@@ -78,12 +79,12 @@ C_, L_ = "Services \u00b7 City", "Services \u00b7 Leisure"
 check(all(x in titles for x in ("AGI", C_, L_, "Projects", "Me", "Setup Device", "Setup C3")) and titles.index("Setup C3") == titles.index("Setup Device") + 1 and titles.index("AGI") == titles.index(L_) + 1 and titles.index(L_) == titles.index(C_) + 1 and titles.index(C_) == titles.index("Me") + 1 and titles.index("Projects") == titles.index("Setup C3") + 1,
       "#1916 Services \u00b7 City sits right after Me, Services \u00b7 Leisure after City, AGI after Leisure, Projects right after Setup C3, which follows Setup Device (#2209: Setup became Setup Device + Setup C3) (%s)" % titles)
 
-print("== T1: the AGI row is SI AI | Code Tools | MyTerminal Terminal | Search KG Store (#1162, #1207, #1476, #1902), '|' being the group separators ==")
+print("== T1: the AGI row is SI | Code Tools | MyTerminal Terminal | Search KG Store (#1162, #1207, #1476, #1902), '|' being the group separators ==")
 got = [t.get("label") for t in tiles]
-want = ["SI", "AI", "|", "Code", "Tools", "|", "MyTerm.", "Terminal", "Termux", "|", "Search", "KG Store"]
+want = ["SI", "|", "Code", "Tools", "|", "MyTerm.", "Terminal", "Termux", "|", "Search", "KG Store"]
 check(got == want, "AGI captions are %s (want %s)" % (got, want))
 ids = [t.get("id") for t in tiles]
-check([i for i in ids if not str(i).startswith("agi-sep-")] == ["si", "ai-chat", "code", "tools-small-llms", "drive", "ai-tmx", "ai-termux", "search", "kg-store"], "AGI tile ids are %s" % ids)
+check([i for i in ids if not str(i).startswith("agi-sep-")] == ["si", "code", "tools-small-llms", "drive", "ai-tmx", "ai-termux", "search", "kg-store"], "AGI tile ids are %s" % ids)
 check([t.get("label") for t in tiles if t.get("separator")] == ["|", "|", "|"] and all(t.get("label") == "|" for t in tiles if t.get("separator")),
       "the three separators are declared separator:true tiles captioned '|' (GroupedTilesFragment draws a bare character)")
 check([t.get("label") for t in tiles[-2:]] == ["Search", "KG Store"] and tiles[-3].get("separator") is True, "Search and KG Store end AGI after a divider (#1902: they left Services)")
@@ -95,14 +96,11 @@ check((by_label := {t.get("label"): t for t in tiles}).get("Tools", {}).get("tar
 by = {t.get("label"): t for t in tiles}
 weby = [t for g in cloud["tile_groups"] if str(g.get("title")).startswith("Services") for t in g["tiles"]]
 by.update({t.get("label"): t for t in weby if not t.get("separator")})  # Services tiles; Search and KG Store end AGI since #1902 (they were Services since #1476)
-chat = by.get("AI", {})
-check(chat.get("id") == "ai-chat" and chat.get("icon") == "ic_ai_chat"
-      and chat.get("target", "").startswith("intent://resolve?domain=Cloud_agent_claude_bot#Intent;scheme=tg;"),
-      "AI keeps the Claude bot launch target and the ic_ai_chat glyph")
-check(os.path.isfile(os.path.join(app, "app/src/main/res/drawable/ic_ai_chat.xml")), "AI's icon is a drawable")
-check(bj["ui"].get("retired_tile_ids", {}).get("cloud/ai-tlg-claude") == "cloud/ai-chat",
-      "ui.retired_tile_ids maps the old id cloud/ai-tlg-claude to cloud/ai-chat")
-check('"cloud/ai-tlg-claude" to "cloud/ai-chat"' in read(os.path.join(app, "app/src/main/java/com/diegonmarcos/superapp/launcher/Sections.kt")),
+check("AI" not in by and not any(t.get("id") == "ai-chat" for g in cloud["tile_groups"] for t in g["tiles"]), "#2503 no Cloud tile is the bare Telegram AI link")
+check(os.path.isfile(os.path.join(app, "app/src/main/res/drawable/ic_ai_chat.xml")), "the edge menu's AI glyph is a drawable")
+check(all(bj["ui"].get("retired_tile_ids", {}).get(o) == "cloud/si" for o in ("cloud/ai-tlg-claude", "cloud/ai-chat")),
+      "ui.retired_tile_ids maps the retired AI ids to cloud/si")
+check('"cloud/ai-tlg-claude" to "cloud/si", "cloud/ai-chat" to "cloud/si"' in read(os.path.join(app, "app/src/main/java/com/diegonmarcos/superapp/launcher/Sections.kt")),
       "Sections.kt follows the same old -> new tile id")
 inbox = list(groups(bj["ui"]["sections"], "Communication"))
 check(inbox and not any(t.get("id") in ("ai-tlg-claude", "ai-chat") for t in inbox[0]["tiles"]),

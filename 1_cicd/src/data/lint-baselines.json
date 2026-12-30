@@ -253,9 +253,7 @@
    "ktlint:no-semi": 3,
    "ktlint:no-unused-imports": 8
   },
-  "ac_cloud-canvas": {
-   "ktlint:no-unused-imports": 6
-  },
+  "ac_cloud-canvas": {},
   "ac_cloud-chat": {
    "detekt:GlobalCoroutineUsage": 1,
    "detekt:PrintStackTrace": 58,

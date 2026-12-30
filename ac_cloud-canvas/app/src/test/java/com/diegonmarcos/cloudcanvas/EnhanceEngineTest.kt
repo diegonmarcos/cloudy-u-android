@@ -161,7 +161,7 @@ class EnhanceEngineTest {
 
     // ── rule 16: every Enhancer option is still there ──────────────────────
     @Test fun everyEnhancerOptionIsKept() {
-        val ui = File(root(), "app/src/main/java/com/diegonmarcos/cloudcanvas/ui")
+        val ui = File(root(), "app/src/commonMain/kotlin/com/diegonmarcos/cloudcanvas/ui")   // #2490 the pages are shared with the web build
         val configs = File(ui, "AiConfigsPage.kt").readText()
         for (label in listOf("OpenRouter key", "Own key (overrides the fleet key)", "Save key", "Use the fleet key", "Model per task",
             "Using this app's own key", "Using the fleet Account's OpenRouter key", "No key yet")) {
@@ -171,8 +171,10 @@ class EnhanceEngineTest {
         for (field in listOf("var input ", "var inputName ", "var presetId ", "var custom ", "var promptText ", "var promptEdited ",
             "var promptOpen ", "var running ", "var result ", "var error ", "var note ", "fun useDrawing(", "fun load(", "fun refreshPrompt(",
             "fun pick(", "fun task(", "fun estimate(", "fun run(", "fun saveTo(", "fun sendToDraw(", "EnhanceRequest.overCap(",
-            "No image model is available. Open Configs > AI.", "The returned image could not be read.", "EnhanceClient.run(ctx, own,")) {
+            "No image model is available. Open Configs > AI.", "The returned image could not be read.")) {
             assertTrue(field, ctl.contains(field))
         }
+        val phone = File(root(), "app/src/main/java/com/diegonmarcos/cloudcanvas/configs/AndroidEnhanceHost.kt").readText()
+        assertTrue(phone.contains("EnhanceClient.run(ctx, own,"))
     }
 }

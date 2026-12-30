@@ -1,10 +1,10 @@
 package com.diegonmarcos.capitalfinterm
 
+import com.diegonmarcos.fleet.platform.FleetDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.LocalDate
 import kotlin.math.exp
 import kotlin.math.sqrt
 
@@ -13,10 +13,10 @@ class GarchFitTest {
     private val decl = Markz.parse(DataFiles.markzJson)!!.stats
 
     /** Daily closes of a simulated GARCH(1,1) (log returns, seeded: the same series every run). */
-    private fun sim(n: Int, omega: Double, alpha: Double, beta: Double, seed: Long, start: LocalDate = LocalDate.of(2018, 1, 1)): List<Pair<LocalDate, Double>> {
+    private fun sim(n: Int, omega: Double, alpha: Double, beta: Double, seed: Long, start: FleetDate = FleetDate.of(2018, 1, 1)): List<Pair<FleetDate, Double>> {
         val rnd = java.util.Random(seed)
         var v = omega / (1 - alpha - beta); var p = 100.0
-        val out = ArrayList<Pair<LocalDate, Double>>()
+        val out = ArrayList<Pair<FleetDate, Double>>()
         out += start to p
         for (i in 1..n) {
             val e = rnd.nextGaussian() * sqrt(v)
@@ -35,7 +35,7 @@ class GarchFitTest {
         assertEquals(0.98, f.persistence, 0.03)
         assertEquals(2e-6 / (1 - 0.98), f.longRunVar, 2e-4 * 0.5)   // long-run daily variance 1e-4 within a loose band
         assertTrue(f.logLik.isFinite() && f.logLik > 0)
-        assertEquals(LocalDate.of(2018, 1, 1), f.from)
+        assertEquals(FleetDate.of(2018, 1, 1), f.from)
     }
 
     @Test fun theConstraintsHoldOnEverySeries() {
@@ -90,7 +90,7 @@ class GarchFitTest {
     }
 
     @Test fun theVolatilityTableUsesTheFittedParameters() {
-        val days = (0 until 700).map { LocalDate.of(2023, 1, 1).plusDays(it.toLong()) }
+        val days = (0 until 700).map { FleetDate.of(2023, 1, 1).plusDays(it.toLong()) }
         val s = sim(699, 2e-6, 0.08, 0.90, 9, days[0])
         val r = MarkzStats.compute(decl, listOf("a", "m"), listOf(s, s), listOf(null, null))!!
         val fit = r.vols[0].fit!!
@@ -115,16 +115,16 @@ class GarchFitTest {
     }
 
     /** A near-integrated GARCH(1,1) from a fixed LCG + Box-Muller (the same numbers in the python port the case was chosen with). */
-    private fun lcgSeries(seed: ULong, n: Int, omega: Double, alpha: Double, beta: Double, v0: Double): List<Pair<LocalDate, Double>> {
+    private fun lcgSeries(seed: ULong, n: Int, omega: Double, alpha: Double, beta: Double, v0: Double): List<Pair<FleetDate, Double>> {
         var st = seed
         fun u(): Double { st = st * 6364136223846793005uL + 1442695040888963407uL; return (st shr 11).toDouble() / 9007199254740992.0 }
         var v = v0; var p = 100.0
-        val out = arrayListOf(LocalDate.of(2018, 1, 1) to p)
+        val out = arrayListOf(FleetDate.of(2018, 1, 1) to p)
         for (i in 1..n) {
             val u1 = 1 - u(); val u2 = u()
             val e = sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2) * sqrt(v)
             p *= exp(e); v = omega + alpha * e * e + beta * v
-            out += LocalDate.of(2018, 1, 1).plusDays(i.toLong()) to p
+            out += FleetDate.of(2018, 1, 1).plusDays(i.toLong()) to p
         }
         return out
     }

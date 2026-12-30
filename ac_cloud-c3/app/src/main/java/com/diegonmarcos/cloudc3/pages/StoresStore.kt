@@ -196,7 +196,7 @@ object StoresStore {
         }
         when (out) {
             is OpsOutcome.Ok -> {
-                val body = StoresMemory.kept(path, out.body)
+                val body = if (path == "/entries") StoresMemory.sanitize(out.body) else out.body
                 if (body == null) Triple(null, "am-api: the answer is not an entries answer", out.via) else Triple(body, null, out.via)
             }
             is OpsOutcome.Failed -> Triple(null, out.kind.name + ": " + out.message, "")

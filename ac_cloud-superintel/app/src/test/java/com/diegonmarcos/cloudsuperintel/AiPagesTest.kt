@@ -8,14 +8,14 @@ import org.junit.Test
 class AiPagesTest {
     private val pages = AiData.pages(Data.ai("pages.json"))
 
-    @Test fun bottomNavOrderIsNotebookTopicsSiModelsContext() {
-        assertEquals(listOf("notebook", "topics", "si", "models", "context"), Data.bottomNav())
+    @Test fun bottomNavOrderIsTopicsSiModelsContext() {
+        assertEquals(listOf("topics", "si", "models", "context"), Data.bottomNav())
     }
 
     /** #1854 Tools became Models: Agents (the Agent and Model pickers), Models, Tasks | API (moved from AIs); the MCP page left for Context. */
     @Test fun modelsSectionHasAgentsModelsTasksApi() {
-        assertEquals(listOf("tools_pickers", "tools_models", "tools_tasks", "specialists_lite", "specialists_tiny", "apis"), Data.pages("models"))
-        assertEquals(listOf("Agents", "Models", "Tasks", "Specialists Lite", "Specialists Tiny", "API"), Data.labels("models"))   // #2217 the Specialists pages follow Tasks
+        assertEquals(listOf("tools_pickers", "tools_models", "tools_tasks", "specialists_lite", "specialists_tiny", "apis", "router"), Data.pages("models"))
+        assertEquals(listOf("Agents", "Models", "Tasks", "Specialists Lite", "Specialists Tiny", "API", "Router"), Data.labels("models"))   // #2217 the Specialists pages follow Tasks
         assertEquals("Models", Data.sectionLabel("models"))
     }
 

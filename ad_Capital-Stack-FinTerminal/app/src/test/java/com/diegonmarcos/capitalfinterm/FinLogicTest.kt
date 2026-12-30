@@ -1,12 +1,12 @@
 package com.diegonmarcos.capitalfinterm
 
 import com.diegonmarcos.capitalfinterm.FinLogic.Col
+import com.diegonmarcos.fleet.platform.FleetDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.LocalDate
 
 /** UI spec 2.x rules behind the components: typed columns, sort, importance, ranges, ticks, heat, spread, flags, day headers, A/F/P. */
 class FinLogicTest {
@@ -81,7 +81,7 @@ class FinLogicTest {
     }
 
     @Test fun rangesFollowTheSeriesLength() {
-        val start = LocalDate.parse("2025-01-01")
+        val start = FleetDate.parse("2025-01-01")
         val pts = (0 until 400).map { ChartPoint(start.plusDays(it.toLong()).toString(), it.toDouble(), it.toDouble()) }
         assertEquals(32, FinLogic.range(pts, "1M").size)
         assertEquals(pts, FinLogic.range(pts, "MAX"))

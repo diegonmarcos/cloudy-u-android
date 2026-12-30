@@ -222,3 +222,6 @@ internal actual fun platformWebShell(choice: FleetWebChoice) {}
 
 @Composable
 internal actual fun platformBack(onBack: () -> Unit) {}
+
+@androidx.compose.runtime.Composable
+internal actual fun platformConfigsRequests(ctx: NavContext) {}

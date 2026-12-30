@@ -7,8 +7,10 @@ python3 - "$APP/build.json" <<'PY'
 import copy, hashlib, json, sys
 bj = json.load(open(sys.argv[1], encoding="utf-8"))
 def groups(d): return next(s for s in d["ui"]["sections"] if s["id"] == "cloud")["tile_groups"]
-# sha256 of every Cloud > Apps group's (title, tiles minus the moved one). #2495 re-pinned for one change: the Watch tile draws ic_wristwatch (was ic_watchtower), and the three agent tiles of Setup C3 (and the rule before them) left with their apps
-OTHERS = "60548f5c0914801a613df5b3d074d7d6e1f2dbafe845862a62326fdcae99bead"
+# sha256 of every Cloud > Apps group's (title, tiles minus the moved one). #2495 re-pinned for one change: the Watch tile draws ic_wristwatch (was ic_watchtower); and the three agent tiles of Setup C3 (and the rule before them) left with their apps
+# Re-pinned for: Cloud - AGI a plain tile with a target (was a popup folder), the Cloud Inbox tile (#2498), Zirkusverse for Circusverse (#2500).
+# #2503 re-pinned for one change: the AGI tile ai-chat (a bare Telegram link) left (test-agi-tiles.sh)
+OTHERS = "51abf53beba0cf65a89e41dbf68e77d3a07fea4c84fa216e4145cc1be54bfdcc"
 MOVED = "e19d3b820a113ab74e0dc8fd6bf7e820e48f5c60260634d9e70d65456f021dcc"
 def digest(x): return hashlib.sha256(json.dumps(x, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 def check(d):

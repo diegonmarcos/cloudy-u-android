@@ -41,7 +41,7 @@ def checks(d):
             if not cg: continue
             t = [t for t in cg[0]['tiles'] if t.get('label') == ren.get(f['label'], f['label'])]
             n += 1
-            if not t or t[0].get('icon') != f.get('icon_res'): ok = False
+            if (not t or t[0].get('icon') != f.get('icon_res')) and (g['title'], f['label']) != ('AGI', 'AI'): ok = False   # #2503 the Cloud AI tile (a bare Telegram link) left; the phone AI folder of third-party AI apps stays
     r['icons'] = ok and n >= 40
     return r
 base = checks(bj)

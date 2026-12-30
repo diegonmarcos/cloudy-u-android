@@ -472,3 +472,211 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: sh 1_cicd/dist/scripts/cloud-android-publish-gate.sh stamp "$WORK_DIR" "${{ matrix.abi }}"
+  # ── WASM-MANAGED: injected by cloud-android-wasm-inject.py from 1_cicd/src/templates/_wasm-job.yml.in and ac_cloud-canvas/build.json::web; edit those, never this block ──
+  # #2463 the Kotlin/Wasm of the same commit, built by the app's own module (:app) and published beside the APK. It has its own publish gate
+  # (the sidecar of Cloud-Canvas.wasm.zip), never waits for the APK's, and does not run on a dispatch that turned publishing off. Not part of the APK
+  # publish identity (cloud-android-source-identity.sh drops this block).
+  wasm:
+    name: "Kotlin/Wasm of the same commit (cloud-canvas)"
+    needs: [wave, lint, lint_compile]
+    if: needs.wave.outputs.go == 'true' && (github.event_name != 'workflow_dispatch' || inputs.create_release)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+
+      - name: Publish gate of the page (skip when its source is unchanged)
+        id: wasm_gate
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          inputs="$RUNNER_TEMP/web-inputs.txt"
+          cat > "$inputs" <<'INPUTS'
+          aa_cloud-superapp/data/constellation-fleet.json
+          ab_cloud-libs-shared/build-logic
+          ab_cloud-libs-shared/libs/ai/build.gradle
+          ab_cloud-libs-shared/libs/ai/src/commonMain
+          ab_cloud-libs-shared/libs/ai/src/wasmJsMain
+          ab_cloud-libs-shared/libs/bottomnav/build.gradle
+          ab_cloud-libs-shared/libs/bottomnav/src/commonMain
+          ab_cloud-libs-shared/libs/bottomnav/src/wasmJsMain
+          ab_cloud-libs-shared/libs/canvas-core/build.gradle
+          ab_cloud-libs-shared/libs/canvas-core/src/commonMain
+          ab_cloud-libs-shared/libs/canvas-core/src/wasmJsMain
+          ab_cloud-libs-shared/libs/canvas-draw/build.gradle
+          ab_cloud-libs-shared/libs/canvas-draw/src/commonMain
+          ab_cloud-libs-shared/libs/canvas-draw/src/wasmJsMain
+          ab_cloud-libs-shared/libs/canvas-painter/build.gradle
+          ab_cloud-libs-shared/libs/canvas-painter/src/commonMain
+          ab_cloud-libs-shared/libs/canvas-play/build.gradle
+          ab_cloud-libs-shared/libs/canvas-play/src/commonMain
+          ab_cloud-libs-shared/libs/canvas-play/src/wasmJsMain
+          ab_cloud-libs-shared/libs/cymatics/build.gradle
+          ab_cloud-libs-shared/libs/cymatics/src/commonMain
+          ab_cloud-libs-shared/libs/fleetconfig-model/build.gradle
+          ab_cloud-libs-shared/libs/fleetconfig-model/src/commonMain
+          ab_cloud-libs-shared/libs/fleetconfigs-xray/build.gradle
+          ab_cloud-libs-shared/libs/fleetconfigs-xray/src/commonMain
+          ab_cloud-libs-shared/libs/model-catalogue/build.gradle
+          ab_cloud-libs-shared/libs/model-catalogue/src/commonMain
+          ab_cloud-libs-shared/libs/model-catalogue/src/main/assets/models/catalogue.json
+          ab_cloud-libs-shared/libs/model-catalogue/src/wasmJsMain
+          ab_cloud-libs-shared/libs/platform/build.gradle
+          ab_cloud-libs-shared/libs/platform/src/commonMain
+          ab_cloud-libs-shared/libs/platform/src/wasmJsMain
+          ab_cloud-libs-shared/libs/theme-background/build.gradle
+          ab_cloud-libs-shared/libs/theme-background/src/commonMain
+          ab_cloud-libs-shared/libs/ui-icons/build.gradle
+          ab_cloud-libs-shared/libs/ui-icons/src/commonMain
+          ab_cloud-libs-shared/libs/ui-icons/src/wasmJsMain
+          ab_cloud-libs-shared/libs/ui-kit/build.gradle
+          ab_cloud-libs-shared/libs/ui-kit/src/commonMain
+          ab_cloud-libs-shared/libs/ui-nav-bars/build.gradle
+          ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain
+          ab_cloud-libs-shared/libs/ui-nav-bars/src/wasmJsMain
+          ab_cloud-libs-shared/web-host
+          ac_cloud-calc/app/src/wasmJsMain/composeResources/font
+          ac_cloud-canvas/app
+          ac_cloud-canvas/build.gradle
+          ac_cloud-canvas/build.json
+          ac_cloud-canvas/gradle.properties
+          ac_cloud-canvas/settings.gradle
+          data/fleet/app/com.diegonmarcos.cloudcanvas/enhance-presets.json
+          INPUTS
+          sh 1_cicd/dist/scripts/cloud-android-publish-gate.sh check "ac_cloud-canvas" "" --asset "Cloud-Canvas.wasm.zip" --paths-from "$inputs"
+
+      - name: Android build environment (JDK, SDK, Gradle with cache; throwaway keystore, nothing is signed)
+        if: steps.wasm_gate.outputs.skip != 'true'
+        uses: ./.github/actions/android-compile-env
+        with:
+          app: ac_cloud-canvas
+
+      - name: Build (:app:wasmJsBrowserDistribution)
+        if: steps.wasm_gate.outputs.skip != 'true'
+        working-directory: ac_cloud-canvas
+        env:
+          YARN_IGNORE_PATH: "1"
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.BITWARDEN_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
+          GITHUB_ACTOR: ${{ github.actor }}
+        run: gradle -Pfleet.wasm=true :app:wasmJsBrowserDistribution --no-daemon --no-configuration-cache --console=plain
+
+      - name: Install Playwright Chromium (the testers and the page screenshot drive it)
+        if: steps.wasm_gate.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
+          npm init -y >/dev/null
+          npm install playwright@1.66.1
+          npx playwright install --with-deps chromium
+          echo "PLAYWRIGHT_PATH=$RUNNER_TEMP/pw/node_modules/playwright" >> "$GITHUB_ENV"
+
+      - name: "Test → the page's dist (entry file, size budget, the app's testers)"
+        if: steps.wasm_gate.outputs.skip != 'true'
+        env:
+          CLOUD_WEB_REQUIRE_DIST: "1"
+          CLOUD_WEB_DIST: ${{ github.workspace }}/ac_cloud-canvas/app/build/dist/wasmJs/productionExecutable
+        run: |
+          set -euo pipefail
+          test -f "$CLOUD_WEB_DIST/index.html" || { echo "::error::$CLOUD_WEB_DIST/index.html missing — the build produced no page"; exit 1; }
+          test -f "$CLOUD_WEB_DIST/app.js" || { echo "::error::$CLOUD_WEB_DIST/app.js missing — the page would load nothing"; exit 1; }
+          size=$(du -sm "$CLOUD_WEB_DIST" | cut -f1)
+          echo "dist is ${size} MB (budget 20 MB)"
+          [ "$size" -le "20" ] || { echo "::error::the wasm dist is ${size} MB, over build.json::web.size_budget_mb 20"; exit 1; }
+          bash "ac_cloud-canvas/test/test-canvas-web.sh"
+
+      - name: "Screenshot the rendered page (#2484: phone and desktop)"
+        if: steps.wasm_gate.outputs.skip != 'true'
+        env:
+          CLOUD_WEB_DIST: ${{ github.workspace }}/ac_cloud-canvas/app/build/dist/wasmJs/productionExecutable
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/web-shots"
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory "$CLOUD_WEB_DIST" >/dev/null 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          for size in 390,844 1280,800; do
+            "$RUNNER_TEMP/pw/node_modules/.bin/playwright" screenshot --wait-for-timeout 15000 --viewport-size "$size" http://127.0.0.1:8765/ "$RUNNER_TEMP/web-shots/render-${size/,/x}.png"
+          done
+
+      - name: Upload the page screenshots the testers wrote
+        if: always() && steps.wasm_gate.outputs.skip != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-pages-cloud-canvas
+          path: ${{ runner.temp }}/web-shots
+          if-no-files-found: ignore
+
+      - name: Package Cloud-Canvas.wasm.zip
+        id: wasm_pack
+        if: steps.wasm_gate.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/wasm"
+          asset="$RUNNER_TEMP/wasm/Cloud-Canvas.wasm.zip"
+          (cd "ac_cloud-canvas/app/build/dist/wasmJs/productionExecutable" && zip -qr "$asset" .)
+          sha256sum "$asset" | cut -d' ' -f1 > "$asset.sha256"
+          ls -l "$asset"
+          echo "asset=$asset" >> "$GITHUB_OUTPUT"
+
+      - name: Attach to rolling GH Release (atomic swap) and verify it is there
+        if: steps.wasm_gate.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="$(jq -r '.release.gh_release.rolling_tag' "ac_cloud-canvas/build.json")"
+          ASSET="${{ steps.wasm_pack.outputs.asset }}"
+          sh 1_cicd/dist/scripts/cloud-android-release-swap.sh "$TAG" "$ASSET" "$ASSET.sha256"
+          names="$(gh release view "$TAG" --json assets --jq '.assets[].name')"
+          echo "$names" | grep -qxF "$(basename "$ASSET")" \
+            || { echo "::error::gh-release: $(basename "$ASSET") missing on $TAG after upload"; exit 1; }
+
+      - name: Stamp source identity on the published page
+        if: steps.wasm_gate.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          sh 1_cicd/dist/scripts/cloud-android-publish-gate.sh stamp "ac_cloud-canvas" "" --asset "Cloud-Canvas.wasm.zip" --paths-from "$RUNNER_TEMP/web-inputs.txt"
+
+      - name: Tell the portal (repository_dispatch cloud-web-refresh)
+        if: steps.wasm_gate.outputs.skip != 'true'
+        env:
+          PORTAL_DISPATCH_TOKEN: ${{ secrets.PORTAL_DISPATCH_TOKEN }}
+        run: |
+          if [ -z "$PORTAL_DISPATCH_TOKEN" ]; then
+            echo "::warning::PORTAL_DISPATCH_TOKEN is not set: cloud-canvas is on the release; the portal takes it at its next build"
+            exit 0
+          fi
+          curl -fsS -X POST \
+            -H "Authorization: Bearer $PORTAL_DISPATCH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/diegonmarcos/diegonmarcos.github.io/dispatches \
+            -d '{"event_type":"cloud-web-refresh","client_payload":{"slug":"cloud-canvas","asset":"Cloud-Canvas.wasm.zip"}}'
+
+      - name: Redeploy WebApps (workflow_dispatch bump-pages in cloudy-h-webapps-mob)
+        if: steps.wasm_gate.outputs.skip != 'true'
+        env:
+          PORTAL_DISPATCH_TOKEN: ${{ secrets.PORTAL_DISPATCH_TOKEN }}
+        run: |
+          if [ -z "$PORTAL_DISPATCH_TOKEN" ]; then
+            echo "::warning::PORTAL_DISPATCH_TOKEN is not set: WebApps redeploys at its next push or the daily Pages sync"
+            exit 0
+          fi
+          code="$(curl -sS -o /dev/null -w '%{http_code}' -X POST \
+            -H "Authorization: Bearer $PORTAL_DISPATCH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/diegonmarcos/cloudy-h-webapps-mob/actions/workflows/bump-pages.yml/dispatches \
+            -d '{"ref":"main"}' || true)"
+          case "$code" in
+            204) echo "WebApps bump-pages dispatched for cloud-canvas (${GITHUB_SHA})" ;;
+            *) echo "::warning::WebApps redeploy was not dispatched (HTTP $code); cloud-canvas is on the release and WebApps takes it at its next deploy" ;;
+          esac
+  # ── end WASM-MANAGED ──

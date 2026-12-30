@@ -1,10 +1,9 @@
 package com.diegonmarcos.capitalfinterm
 
-import org.json.JSONArray
-import org.json.JSONObject
+import com.diegonmarcos.capitalfinterm.json.JSONArray
+import com.diegonmarcos.capitalfinterm.json.JSONObject
+import com.diegonmarcos.fleet.platform.FleetDate
 import java.io.IOException
-import java.time.LocalDate
-import java.util.Locale
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
 
@@ -45,7 +44,7 @@ data class ModelCtx(
  */
 object Engine {
     /** Fetches and derives [panel] from [source]. Throws IOException when nothing came back. */
-    fun load(panel: Panel, source: Source, http: Http, today: LocalDate, route: PrimaryRoute? = null, fallback: Source? = null, model: ModelCtx? = null): PanelData {
+    fun load(panel: Panel, source: Source, http: Http, today: FleetDate, route: PrimaryRoute? = null, fallback: Source? = null, model: ModelCtx? = null): PanelData {
         val f = panel.fetch ?: throw IOException("panel ${panel.id} has no fetch")
         val data = when (panel.derive) {
             in MODEL_DERIVES -> model(panel, source, f, http, today, model ?: ModelCtx(emptyList(), null))
@@ -75,7 +74,7 @@ object Engine {
      * A model panel: the container's /v1 answer first (fetch.primary.api, when the mesh answers); else the panel's own source, then each declared
      * fallback in order (a fallback must feed the entry). merge = every route that answers is combined (calendars); else the first that answers wins.
      */
-    private fun model(panel: Panel, source: Source, f: JSONObject, http: Http, today: LocalDate, c: ModelCtx): PanelData {
+    private fun model(panel: Panel, source: Source, f: JSONObject, http: Http, today: FleetDate, c: ModelCtx): PanelData {
         if (panel.derive in Tables.DERIVES) return Tables.load(panel, source, f, http, today, c)
         var got = Got()
         var by = ""
@@ -134,7 +133,7 @@ object Engine {
     }
 
     /** One route: one request, or one per item when the path or a parameter carries {each}; an item that fails is skipped, all failing is an error. */
-    private fun fetchRoute(s: Source, spec: JSONObject, http: Http, today: LocalDate, user: UserLists): Got {
+    private fun fetchRoute(s: Source, spec: JSONObject, http: Http, today: FleetDate, user: UserLists): Got {
         val items = eachOf(spec, today, user)
         val path = Catalog.str(spec, "path")
         val ps = params(spec)
@@ -156,7 +155,7 @@ object Engine {
     }
 
     /** The items of a per-item fetch: the user's list when the panel takes one (each_user) and it is set, else the next each_days dates, else each. */
-    fun eachOf(f: JSONObject, today: LocalDate, user: UserLists): List<String> {
+    fun eachOf(f: JSONObject, today: FleetDate, user: UserLists): List<String> {
         if (Catalog.str(f, "each_user") == "watchlist" && user.watchlist.isNotEmpty()) return user.watchlist
         val days = f.optInt("each_days", 0)
         if (days > 0) return (0 until days).map { today.plusDays(it.toLong()).toString() }
@@ -164,11 +163,11 @@ object Engine {
     }
 
     /** The slots a path or parameter may carry: {today} {from} (today - lookback_days, default 7) {yyyymm} {prev_yyyymm} {cik} {each_csv}. */
-    fun slots(f: JSONObject, today: LocalDate, items: List<String>): Map<String, String> = mapOf(
+    fun slots(f: JSONObject, today: FleetDate, items: List<String>): Map<String, String> = mapOf(
         "today" to today.toString(),
         "from" to today.minusDays(f.optInt("lookback_days", 7).toLong()).toString(),
-        "yyyymm" to String.format(Locale.ROOT, "%04d%02d", today.year, today.monthValue),
-        "prev_yyyymm" to today.minusMonths(1).let { String.format(Locale.ROOT, "%04d%02d", it.year, it.monthValue) },
+        "yyyymm" to finFmt("%04d%02d", today.year, today.monthValue),
+        "prev_yyyymm" to today.minusMonths(1).let { finFmt("%04d%02d", it.year, it.monthValue) },
         "cik" to Catalog.str(f, "cik"),
         "each_csv" to items.joinToString(","),
     )
@@ -176,7 +175,7 @@ object Engine {
     private fun fill(v: String, slots: Map<String, String>): String = slots.entries.fold(v) { s, (k, x) -> s.replace("{$k}", x) }
 
     /** The model rendered by the panel's derive and view. */
-    private fun render(panel: Panel, f: JSONObject, got: Got, today: LocalDate, c: ModelCtx): PanelData = when (panel.derive) {
+    private fun render(panel: Panel, f: JSONObject, got: Got, today: FleetDate, c: ModelCtx): PanelData = when (panel.derive) {
         "events" -> {
             val ev = events(got.events, f.optJSONObject("filter"), today)
             val rows = ev.map { listOf(it.ts.replace('T', ' ').removeSuffix("Z"), it.country, it.title, dots(it.importance), it.consensus, it.actual, it.previous) }
@@ -205,11 +204,11 @@ object Engine {
         val bp = panel.raw.optString("change_unit") == "bp"
         val pctUnit = panel.unit == "%"
         fun v(x: Double) = if (pctUnit) num(x, 2) else if (Math.abs(x) >= 1000.0) group(x) else sig(x)
-        fun plain(x: Double) = if (pctUnit) num(x, 2) else if (Math.abs(x) >= 10000.0) String.format(Locale.ROOT, "%,.0f", x)
-            else java.math.BigDecimal(String.format(Locale.ROOT, "%.4f", x)).stripTrailingZeros().toPlainString()
-        fun chg(p: Pt): String = p.prev?.let { if (bp) String.format(Locale.ROOT, "%+.1f", (p.value - it) * 100.0) else FinFormat.signed(p.value - it, decimals(p.value)) } ?: FinFormat.DASH
+        fun plain(x: Double) = if (pctUnit) num(x, 2) else if (Math.abs(x) >= 10000.0) finFmt("%,.0f", x)
+            else java.math.BigDecimal(finFmt("%.4f", x)).stripTrailingZeros().toPlainString()
+        fun chg(p: Pt): String = p.prev?.let { if (bp) finFmt("%+.1f", (p.value - it) * 100.0) else FinFormat.signed(p.value - it, decimals(p.value)) } ?: FinFormat.DASH
         fun pct(p: Pt): Double? = p.prev?.takeIf { it != 0.0 }?.let { (p.value / it - 1.0) * 100.0 }
-        fun pctText(p: Pt): String = pct(p)?.let { String.format(Locale.ROOT, "%+.2f", it) } ?: FinFormat.DASH
+        fun pctText(p: Pt): String = pct(p)?.let { finFmt("%+.2f", it) } ?: FinFormat.DASH
         // A quotes table whose feed carries no previous value (NY Fed latest) shows no change columns instead of a column of dashes.
         val noChange = panel.view == Dashboards.VIEW_QUOTES && pts.isNotEmpty() && pts.all { it.prev == null }
         val rows = pts.map { p ->
@@ -233,12 +232,12 @@ object Engine {
     }
 
     /** Events in the declared window (days_back before today to days_ahead after), at or above importance_min, once each, in time order. */
-    fun events(all: List<Ev>, filter: JSONObject?, today: LocalDate): List<Ev> {
+    fun events(all: List<Ev>, filter: JSONObject?, today: FleetDate): List<Ev> {
         val from = today.minusDays(filter?.optLong("days_back", 1) ?: 1).toString()
         val to = today.plusDays(filter?.optLong("days_ahead", 7) ?: 7).toString()
         val min = filter?.optInt("importance_min", 0) ?: 0
         return all.filter { it.ts.length >= 10 && it.ts.take(10) in from..to && it.importance >= min }
-            .distinctBy { it.ts.take(13) + "|" + it.country + "|" + it.title.lowercase(Locale.ROOT) }
+            .distinctBy { it.ts.take(13) + "|" + it.country + "|" + it.title.lowercase() }
             .sortedWith(compareBy({ it.ts.take(10) }, { if (it.ts.length == 10) "" else it.ts }, { -it.importance }))
     }
 
@@ -257,7 +256,7 @@ object Engine {
         val prev: Obs? get() = obs.getOrNull(obs.size - 2)
     }
 
-    private fun fredPanel(panel: Panel, source: Source, f: JSONObject, http: Http, today: LocalDate, route: PrimaryRoute?, fallback: Source?): PanelData {
+    private fun fredPanel(panel: Panel, source: Source, f: JSONObject, http: Http, today: FleetDate, route: PrimaryRoute?, fallback: Source?): PanelData {
         val series = fredSeries(source, f, http, today, route, fallback)
         val names = listOfNotNull(
             route?.source?.name?.takeIf { series.any { it.viaPrimary } },
@@ -296,7 +295,7 @@ object Engine {
         }
     }
 
-    private fun fredSeries(source: Source, f: JSONObject, http: Http, today: LocalDate, route: PrimaryRoute?, fallback: Source?): List<FredSeries> {
+    private fun fredSeries(source: Source, f: JSONObject, http: Http, today: FleetDate, route: PrimaryRoute?, fallback: Source?): List<FredSeries> {
         val specs = f.getJSONArray("series")
         val lookback = f.optInt("lookback_days", 30)
         val tasks = (0 until specs.length()).map { i ->
@@ -430,22 +429,22 @@ object Engine {
 
     private fun years(v: Double): String = if (v == Math.floor(v)) v.toInt().toString() else num(v, 1)
 
-    fun num(v: Double, digits: Int): String = if (v.isFinite()) String.format(Locale.ROOT, "%.${digits}f", v) else FinFormat.DASH
+    fun num(v: Double, digits: Int): String = if (v.isFinite()) finFmt("%.${digits}f", v) else FinFormat.DASH
 
-    fun group(v: Double): String = String.format(Locale.ROOT, "%,.2f", v)
+    fun group(v: Double): String = finFmt("%,.2f", v)
 
     /** Four significant-ish digits: 156.87, 1.1199, 0.00638. */
     fun sig(v: Double): String = when {
         !v.isFinite() -> FinFormat.DASH
-        Math.abs(v) >= 100.0 -> String.format(Locale.ROOT, "%.2f", v)
-        Math.abs(v) >= 1.0 -> String.format(Locale.ROOT, "%.4f", v)
-        else -> String.format(Locale.ROOT, "%.5f", v)
+        Math.abs(v) >= 100.0 -> finFmt("%.2f", v)
+        Math.abs(v) >= 1.0 -> finFmt("%.4f", v)
+        else -> finFmt("%.5f", v)
     }
 
     private fun change(last: Obs, prev: Obs?, scale: Double, digits: Int): String =
-        if (prev == null) FinFormat.DASH else String.format(Locale.ROOT, "%+.${digits}f", (last.value - prev.value) * scale)
+        if (prev == null) FinFormat.DASH else finFmt("%+.${digits}f", (last.value - prev.value) * scale)
 
     private fun pct(last: Obs, prev: Obs?): Double? = if (prev == null || prev.value == 0.0) null else (last.value / prev.value - 1.0) * 100.0
 
-    private fun pctChange(last: Obs, prev: Obs?): String = pct(last, prev)?.let { String.format(Locale.ROOT, "%+.2f", it) } ?: FinFormat.DASH
+    private fun pctChange(last: Obs, prev: Obs?): String = pct(last, prev)?.let { finFmt("%+.2f", it) } ?: FinFormat.DASH
 }

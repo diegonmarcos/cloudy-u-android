@@ -1,12 +1,13 @@
 package com.diegonmarcos.capitalfinterm
 
+import com.diegonmarcos.capitalfinterm.json.JSONObject
+import com.diegonmarcos.fleet.platform.FleetDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
-import java.time.LocalDate
 
 /**
  * #1832 CB > Yield Curves: the major emerging-market curves (India, Brazil, Indonesia, South Africa, Mexico), each read from its own publisher
@@ -17,7 +18,7 @@ class EmCurvesTest {
     private val sources = Catalog.parse(DataFiles.sourcesJson)
     private val dashboards = Dashboards.parse(DataFiles.dashboardsJson)
     private val dash = Dashboards.byId(dashboards, "yield_curves")!!
-    private val today = LocalDate.of(2026, 11, 20)
+    private val today = FleetDate.of(2026, 11, 20)
     private fun fx(name: String): String = DataFiles.resource("cb/em/$name")
     private fun panel(id: String) = dash.panels.first { it.id == id }
     private fun src(id: String) = Catalog.byId(sources, id)!!
@@ -169,12 +170,12 @@ class EmCurvesTest {
     }
 
     @Test fun theParsersReadNothingFromAnotherPage() {
-        assertTrue(Feeds.parse("ccil_yields", "<html>maintenance</html>", Feeds.Opt(org.json.JSONObject())).isEmpty)
-        assertTrue(Feeds.parse("anbima_ettj", "<html>sem dados</html>", Feeds.Opt(org.json.JSONObject())).isEmpty)
-        assertTrue(Feeds.parse("phei_igsyc", "<html></html>", Feeds.Opt(org.json.JSONObject())).isEmpty)
-        assertTrue(Feeds.parse("sarb_rates", "{\"error\":1}", Feeds.Opt(org.json.JSONObject())).isEmpty)
-        assertTrue(Feeds.parse("banxico_sie", "{\"valores\":[[\"2026-11-19\",-989898.0]]}", Feeds.Opt(org.json.JSONObject(), "SF43936")).isEmpty)
-        assertTrue(Feeds.parse("dbnomics_series", "{}", Feeds.Opt(org.json.JSONObject())).isEmpty)
+        assertTrue(Feeds.parse("ccil_yields", "<html>maintenance</html>", Feeds.Opt(JSONObject())).isEmpty)
+        assertTrue(Feeds.parse("anbima_ettj", "<html>sem dados</html>", Feeds.Opt(JSONObject())).isEmpty)
+        assertTrue(Feeds.parse("phei_igsyc", "<html></html>", Feeds.Opt(JSONObject())).isEmpty)
+        assertTrue(Feeds.parse("sarb_rates", "{\"error\":1}", Feeds.Opt(JSONObject())).isEmpty)
+        assertTrue(Feeds.parse("banxico_sie", "{\"valores\":[[\"2026-11-19\",-989898.0]]}", Feeds.Opt(JSONObject(), "SF43936")).isEmpty)
+        assertTrue(Feeds.parse("dbnomics_series", "{}", Feeds.Opt(JSONObject())).isEmpty)
         assertEquals(1008.0, Feeds.commaNum("1.008")!!, 0.0)
         assertEquals(13.6239, Feeds.commaNum("13,6239")!!, 1e-12)
         assertNotNull(Feeds.htmlText("<td>a&nbsp;b</td>").takeIf { it == "a b" })

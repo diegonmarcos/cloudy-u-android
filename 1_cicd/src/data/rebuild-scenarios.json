@@ -3,29 +3,29 @@
   "scenarios": [
     {
       "id": "libs/core (one source file)",
-      "_doc": "#2498 +1 app (ship ceiling +1): the new ac_cloud-inbox app compiles this lib, a real consumer; no trigger list widened.",
+      "_doc": "#2498 +1 app (ship ceiling +1): the new ac_cloud-inbox app compiles this lib, a real consumer; no trigger list widened. Then +1 more for the new ad_CG-Zirkusverse app, a real consumer too.",
       "files": [
         "ab_cloud-libs-shared/libs/core/src/main/java/com/diegonmarcos/superapp/core/FleetAlerts.kt"
       ],
       "expect": {
-        "apps": 41,
+        "apps": 42,
         "libs": 0,
         "rootfs": 0,
-        "ship": 42,
+        "ship": 43,
         "refresh": 0
       }
     },
     {
       "id": "libs/devtools (one source file)",
-      "_doc": "#2498 +1 app (ship ceiling +1): the new ac_cloud-inbox app compiles this lib, a real consumer; no trigger list widened.",
+      "_doc": "#2498 +1 app (ship ceiling +1): the new ac_cloud-inbox app compiles this lib, a real consumer; no trigger list widened. Then +1 more for the new ad_CG-Zirkusverse app, a real consumer too.",
       "files": [
         "ab_cloud-libs-shared/libs/devtools/src/main/java/com/diegonmarcos/superapp/devtools/AppDebugServer.kt"
       ],
       "expect": {
-        "apps": 41,
+        "apps": 42,
         "libs": 0,
         "rootfs": 0,
-        "ship": 42,
+        "ship": 43,
         "refresh": 0
       }
     },
@@ -59,15 +59,15 @@
     },
     {
       "id": "libs/bottomnav (39 consumers via libs:ui-nav-bars, #1360)",
-      "_doc": "#1630 40 -> 42 apps (ship ceiling 41 -> 43): Cloud Chat and Cloud Office link libs:ui-nav-bars for the fleet Configs tail (24e8e5a92, 1bb3090a8), and libs:ui-nav-bars compiles libs:bottomnav, so a bottom-nav edit now rebuilds those two as well. A static lib edit starts every app that compiles it: the count follows the consumers, it is not a widened trigger. #1780 +1 app (ship ceiling +1): the new Cloud Canvas app compiles this lib, a real consumer. #2498 +1 app (ship ceiling +1): the new ac_cloud-inbox app compiles this lib, a real consumer; no trigger list widened.",
+      "_doc": "#1630 40 -> 42 apps (ship ceiling 41 -> 43): Cloud Chat and Cloud Office link libs:ui-nav-bars for the fleet Configs tail (24e8e5a92, 1bb3090a8), and libs:ui-nav-bars compiles libs:bottomnav, so a bottom-nav edit now rebuilds those two as well. A static lib edit starts every app that compiles it: the count follows the consumers, it is not a widened trigger. #1780 +1 app (ship ceiling +1): the new Cloud Canvas app compiles this lib, a real consumer. #2498 +1 app (ship ceiling +1): the new ac_cloud-inbox app compiles this lib, a real consumer; no trigger list widened. Then +1 more for the new ad_CG-Zirkusverse app, a real consumer too.",
       "files": [
         "ab_cloud-libs-shared/libs/bottomnav/src/androidMain/java/com/diegonmarcos/superapp/bottomnav/BottomNav.kt"
       ],
       "expect": {
-        "apps": 40,
+        "apps": 41,
         "libs": 0,
         "rootfs": 0,
-        "ship": 41,
+        "ship": 42,
         "refresh": 0
       }
     },
@@ -76,6 +76,9 @@
       "files": [
         "1_cicd/src/scripts/cloud-android-ship-repo-workflow-engine.sh",
         "1_cicd/dist/scripts/cloud-android-ship-repo-workflow-engine.sh",
+        "1_cicd/src/cicd/ship-c3-morpheus.yml",
+        "1_cicd/src/cicd/ship-c3-watchdog.yml",
+        "1_cicd/src/cicd/ship-c3-watchtower.yml",
         "1_cicd/src/cicd/ship-cloud-tasks.yml",
         "1_cicd/src/cicd/ship-cloud-browser.yml",
         "1_cicd/src/cicd/ship-cloud-c3-webserver.yml",
@@ -107,6 +110,9 @@
         "1_cicd/src/cicd/ship-cloud-wallet.yml",
         "1_cicd/src/cicd/ship-garmin-watchface.yml",
         "1_cicd/src/cicd/ship-termux-boot.yml",
+        "1_cicd/dist/cicd/ship-c3-morpheus.yml",
+        "1_cicd/dist/cicd/ship-c3-watchdog.yml",
+        "1_cicd/dist/cicd/ship-c3-watchtower.yml",
         "1_cicd/dist/cicd/ship-cloud-tasks.yml",
         "1_cicd/dist/cicd/ship-cloud-browser.yml",
         "1_cicd/dist/cicd/ship-cloud-c3-webserver.yml",
@@ -138,6 +144,9 @@
         "1_cicd/dist/cicd/ship-cloud-wallet.yml",
         "1_cicd/dist/cicd/ship-garmin-watchface.yml",
         "1_cicd/dist/cicd/ship-termux-boot.yml",
+        ".github/workflows/ship-c3-morpheus.yml",
+        ".github/workflows/ship-c3-watchdog.yml",
+        ".github/workflows/ship-c3-watchtower.yml",
         ".github/workflows/ship-cloud-tasks.yml",
         ".github/workflows/ship-cloud-browser.yml",
         ".github/workflows/ship-cloud-c3-webserver.yml",
@@ -208,15 +217,15 @@
     },
     {
       "id": "fleet-config policy (libs/fleetconfig-model, one source file)",
-      "_doc": "#825 the manifest parsing + migration policy: the engine APK and its one in-app reader, the SuperApp (it plans the fleet with it). Was every app. #873 libs:core now `api`s this module (the setup provider every app serves), so the other 30 apps compile it too: a push still ships ONE app (the primary consumer, lib-primary-consumers.json) and the rest are picked up by the scheduled fleet refresh (refresh 31 at #873, 33 once bae72bf03 gave keyboard-engines and cloud-office the module too), never per push. #1780 +1 app (ship ceiling +1): the new Cloud Canvas app compiles this lib, a real consumer. #2498 +1 app (ship ceiling +1): the new ac_cloud-inbox app compiles this lib, a real consumer; no trigger list widened.",
+      "_doc": "#825 the manifest parsing + migration policy: the engine APK and its one in-app reader, the SuperApp (it plans the fleet with it). Was every app. #873 libs:core now `api`s this module (the setup provider every app serves), so the other 30 apps compile it too: a push still ships ONE app (the primary consumer, lib-primary-consumers.json) and the rest are picked up by the scheduled fleet refresh (refresh 31 at #873, 33 once bae72bf03 gave keyboard-engines and cloud-office the module too), never per push. #1780 +1 app (ship ceiling +1): the new Cloud Canvas app compiles this lib, a real consumer. #2498 +1 app (ship ceiling +1): the new ac_cloud-inbox app compiles this lib, a real consumer; no trigger list widened. Then +1 more for the new ad_CG-Zirkusverse app, a real consumer too.",
       "files": [
         "ab_cloud-libs-shared/libs/fleetconfig-model/src/main/java/com/diegonmarcos/superapp/fleetconfig/FleetPolicy.kt"
       ],
       "expect": {
-        "apps": 41,
+        "apps": 42,
         "libs": 0,
         "rootfs": 0,
-        "ship": 42,
+        "ship": 43,
         "refresh": 0
       }
     },

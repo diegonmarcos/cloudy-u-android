@@ -2,10 +2,16 @@
   "_doc": "#868 THE nav-shape ledger. Every app's navigation is ONE declaration in build.json::ui (bottom_nav ids min_bottom..max_bottom, 2..8, sections[].pages[] with optional pages[] one strip lower, default_section) drawn by libs:bottomnav (BottomNavIsland/BottomNavIslandView for the bar, PageTabs/PageTabsView for the pill strips) and read through NavDecl. Read by 1_cicd/src/scripts/cloud-android-nav-shape-guard.py (nav-shape-guard.yml). THE BASELINE IS ALL-EXEMPT: no app has migrated yet, so every app below is exempt WITH THE REASON it is, and the guard is green today. Each migration batch removes its apps' entries in the same commit it lands, and from then on the app is held to N1-N5. Removing an entry is the only way to opt an app IN; adding one needs a reason a reviewer can disagree with.",
   "first_row": {"file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarTopFirstRow.kt", "icons": ["HOME", "AI", "SETTINGS"], "settings": "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetSettings.kt"},
   "home": {
-    "_doc": "N18 (#2499). `generated` proves an app's Home section draws the fleet grid built from its declaration (file + needle). `exempt` is permanent, `pending` is work still owed: each names the rules (bar, grid) the app does not yet hold, and goes red once a named rule holds.",
+    "_doc": "N18 (#2499). `generated` proves an app's Home section draws the fleet grid built from its declaration (file + needle). `exempt` is permanent, `pending` is work still owed: each names the rules (bar, grid) the app does not yet hold, and goes red once a named rule holds. An exempt entry is a reason (the whole app) or {rules, reason} (only those rules).",
     "min_reason_chars": 40,
     "exempt": {
-      "aa_cloud-superapp": "the launcher: its Home is the launcher itself (app grid, widgets and docks), reached from its own bar"
+      "aa_cloud-superapp": "the launcher: its Home is the launcher itself (app grid, widgets and docks), reached from its own bar",
+      "ac_cloud-inbox": {
+        "rules": [
+          "bar"
+        ],
+        "reason": "its own declared bottom bar (#2498) names Home between Workspaces and Accounts; Home is still the generated grid"
+      }
     },
     "generated": {
       "ac_cloud-inbox": {

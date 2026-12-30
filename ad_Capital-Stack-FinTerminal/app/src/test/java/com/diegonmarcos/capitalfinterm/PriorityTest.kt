@@ -1,6 +1,7 @@
 package com.diegonmarcos.capitalfinterm
 
-import org.json.JSONObject
+import com.diegonmarcos.capitalfinterm.json.JSONObject
+import com.diegonmarcos.fleet.platform.FleetDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -8,14 +9,13 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
-import java.time.LocalDate
 
 /** The source priority: Cloud-Fincept (fin_api, the own-fleet primary) first when reachable, the public sources as fallback. */
 class PriorityTest {
     private val sources = Catalog.parse(DataFiles.sourcesJson)
     private val dashboards = Dashboards.parse(DataFiles.dashboardsJson)
     private val mesh = mapOf("capital-stack-finterm-api" to "http://fin.mesh.test:8340")
-    private val today = LocalDate.of(2026, 10, 30)
+    private val today = FleetDate.of(2026, 10, 30)
     private val ust = dashboards.first { it.id == "yield_curves" }
 
     private class Net(val answer: (String) -> String?) : Http {

@@ -56,6 +56,24 @@ for (const r of routes) {
   } catch (e) { bad.push(`${r} did not open`); }
 }
 
+// capture for real: the shutter takes a picture, then records and stops a video, and both reach the private file system
+const captured = () => page.evaluate(async () => {
+  const names = [];
+  const walk = async (dir) => { for await (const [name, handle] of dir.entries()) { if (handle.kind === "directory") await walk(handle); else names.push(name); } };
+  await walk(await navigator.storage.getDirectory());
+  return names;
+});
+const SHUTTER = { x: 221, y: 802 }; // the middle chip of the row above the island, at this viewport
+for (const [route, prefix, clicks] of [["camera", "IMG_", 1], ["video", "VID_", 2]]) {
+  at = `capture ${route}`;
+  await page.evaluate((h) => { location.hash = h; }, route);
+  await page.waitForFunction(() => window.__cam && window.__cam.stream && window.__cam.video.videoWidth > 0, null, { timeout: 20000 }).catch(() => {});
+  await page.waitForTimeout(1500);
+  for (let i = 0; i < clicks; i++) { await page.mouse.click(SHUTTER.x, SHUTTER.y); await page.waitForTimeout(2500); }
+  if (!(await captured()).some((n) => n.includes(prefix))) bad.push(`${route}: the shutter saved no ${prefix} file`);
+  await page.screenshot({ path: path.join(shots, `captured-${route}.png`) });
+}
+
 await browser.close();
 for (const b of bad) console.log("FAIL " + b);
 console.log(`web pages: ${opened}/${routes.length} page(s) opened, ${bad.length} failure(s); shots in ${shots}`);

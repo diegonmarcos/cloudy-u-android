@@ -1256,7 +1256,7 @@ object Sections {
 
     /** Renamed Cloud tile ids, old -> new, `<section>/<tile id>`. Mirrors
      *  ui.retired_tile_ids in build.json (test-agi-tiles.sh checks they agree). */
-    private val RETIRED_TILE_IDS = mapOf("cloud/ai-tlg-claude" to "cloud/ai-chat")
+    private val RETIRED_TILE_IDS = mapOf("cloud/ai-tlg-claude" to "cloud/si", "cloud/ai-chat" to "cloud/si")
 
     /**
      * The app row [page] declares — [Page.appsFromTileGroup]'s whole group in

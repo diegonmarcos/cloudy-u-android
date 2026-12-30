@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.gestures.detectTapGestures
 import com.diegonmarcos.superapp.bottomnav.navContext
+import com.diegonmarcos.superapp.fleetconfigs.platformConfigsRequests
+import com.diegonmarcos.superapp.fleetconfigs.FleetInlineConfigs
 import com.diegonmarcos.superapp.fleetconfigs.FleetReleases
 import com.diegonmarcos.superapp.fleetconfigs.FleetConfigs
 import com.diegonmarcos.superapp.bottomnav.ProfileRoutes
@@ -604,6 +606,17 @@ public fun NavBarTopFirstRowScaffold(
         }
     }
     val openSettings: () -> Unit = { pick(FleetSettingsPage.DefaultConfigs) }
+    // #2484 a launcher shortcut or a page's button asked for a shared Configs tab: it opens here, under Settings
+    platformConfigsRequests(hostCtx)
+    LaunchedEffect(FleetSettingsRoute.pending) {
+        val asked = FleetSettingsRoute.pending ?: return@LaunchedEffect
+        FleetSettingsRoute.pending = null
+        ProfileRoutes.closeAll()
+        homeOpen = false
+        settingsAt = null
+        val page = FleetConfigsPage.entries.firstOrNull { it.id == asked } ?: FleetConfigsPage.General
+        FleetSettingsRoute.inline = FleetInlineConfigs(page, asked, {}, { pick(FleetSettingsPage.AppsConfigs) })
+    }
     // what the parents bar marks; the app's own "configs" section and Profile are Settings subpages however they were reached
     val subpage = when {
         profileOpen -> FleetSettingsPage.Profile
