@@ -97,7 +97,7 @@ class TabsScrollHide2045Test {
     }
 
     @Test fun `the Morpheus screen never sets a listener over the bridge`() {
-        val src = File("src/main/java/com/diegonmarcos/morpheus/MainActivity.kt").readText()
+        val src = File("src/androidMain/kotlin/com/diegonmarcos/morpheus/MainActivity.kt").readText()
             .replace(Regex("\"(?:\\\\.|[^\"\\\\\\n])*\""), "\"\"")
             .replace(Regex("/\\*.*?\\*/", RegexOption.DOT_MATCHES_ALL), "")
             .replace(Regex("(^|[^:])//.*"), "$1")

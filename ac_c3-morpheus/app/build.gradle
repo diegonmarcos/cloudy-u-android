@@ -1,6 +1,8 @@
-apply plugin: 'com.android.application'
-apply plugin: 'org.jetbrains.kotlin.android'
-apply plugin: 'org.jetbrains.kotlin.plugin.compose'
+plugins {
+    id 'com.android.application'
+    id 'fleet.kmp.app'   // #2463 Kotlin Multiplatform: androidTarget, src/commonMain
+    id 'org.jetbrains.kotlin.plugin.compose'
+}
 
 def buildJson = new groovy.json.JsonSlurper().parse(file("${rootDir}/build.json"))
 def a = buildJson.android
@@ -97,10 +99,6 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = '17' }
-
-    // #2294 the screen (AppRoot) lives in src/commonMain: the APK and the generated web host compile the same files
-    sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
 
     buildTypes {
         release {
@@ -110,6 +108,7 @@ android {
 }
 
 dependencies {
+    commonMainImplementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'
     // No feature lib module: v1 draws four panels over surfaces that already
     // exist. When `run` gets wired, it takes the trigger client from libs/ops
     // rather than growing one here.
@@ -134,6 +133,7 @@ dependencies {
     implementation 'androidx.appcompat:appcompat:1.7.0'
 
     // #2045 the JVM suite (build.json::tests.unit): the dashboard's hide-on-scroll test, Robolectric + the Compose test rule
+    testImplementation 'org.json:json:20240303'   // the real reader: android.jar's is a stub in a plain JVM test
     testImplementation 'junit:junit:4.13.2'
     testImplementation 'org.robolectric:robolectric:4.16.1'
     testImplementation platform('androidx.compose:compose-bom:2025.11.01')

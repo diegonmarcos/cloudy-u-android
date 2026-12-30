@@ -90,6 +90,7 @@ on:
       # unrelated commit that regenerated this file. The real guard is
       # generated-up-to-date.yml, which fails the build when the emitted copy
       # does not match what the source produces.
+      - "ab_cloud-libs-shared/build-logic/**"
       - "ab_cloud-libs-shared/libs/bottomnav/**"
       - "ab_cloud-libs-shared/libs/core/**"
       - "ab_cloud-libs-shared/libs/crash/**"

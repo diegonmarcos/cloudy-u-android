@@ -22,19 +22,24 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.diegonmarcos.fleet.platform.HostedWebView
 import com.diegonmarcos.fleet.platform.LocalAppPlatform
 import com.diegonmarcos.fleet.platform.PlatformTarget
+import com.diegonmarcos.fleet.platform.fleetContext
 import com.diegonmarcos.fleet.platform.fleetPage
 import com.diegonmarcos.superapp.bottomnav.ChromeBarVisibility
 import com.diegonmarcos.superapp.bottomnav.NavChromeScroll
 import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsMenu
 import com.diegonmarcos.superapp.uikit.LocalKitPalette
-import org.json.JSONObject
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
 
 /** #2045 the test tag of the tab row (the screen's nav chrome), the part that hides on a downward scroll of a web tab. */
 internal const val TABS_TAG = "morpheus:tabs"
@@ -48,7 +53,7 @@ internal enum class Tab(val label: String) {
 internal data class WebLoad(val seq: Int, val url: String? = null, val html: String? = null)
 
 /** The screen's state: the chosen tab, the page of the web view, and the notice that replaces it (the web view is then hidden). */
-internal class MorpheusState(initial: Tab) {
+internal class MorpheusState(initial: Tab, val surfaces: Surfaces = platformSurfaces()) {
     var current by mutableStateOf(initial)
         private set
     var load by mutableStateOf(WebLoad(0))
@@ -71,14 +76,14 @@ internal class MorpheusState(initial: Tab) {
         val where = when (current) {
             Tab.BOARDS ->
                 "Paca is MESH-ONLY. There is no public edge certificate for " +
-                    "${BuildConfig.PACA_URL.substringAfter("://").substringBefore('/')} — it measures 000 from the public edge " +
-                    "while the service is perfectly healthy on ${BuildConfig.PACA_DIRECT}.\n\n" +
+                    "${surfaces.pacaUrl.substringAfter("://").substringBefore('/')} — it measures 000 from the public edge " +
+                    "while the service is perfectly healthy on ${surfaces.pacaDirect}.\n\n" +
                     "So this is almost certainly THIS PHONE being off the WireGuard " +
                     "mesh, and is NOT evidence that Paca is down. Connect the mesh " +
                     "and reopen the tab."
             Tab.WORKFLOWS ->
                 "Dagu sits behind Authelia forward_auth. An unauthenticated " +
-                    "request is answered with a redirect to ${BuildConfig.AUTH_HOST}, " +
+                    "request is answered with a redirect to ${surfaces.authHost}, " +
                     "which is the edge working. A hard failure like this one is " +
                     "usually no route rather than Dagu being down."
             else -> "The page did not load."
@@ -90,7 +95,7 @@ internal class MorpheusState(initial: Tab) {
 @Composable
 internal fun MorpheusScreen(start: String?) {
     val platform = LocalAppPlatform.current
-    val ctx = LocalContext.current
+    val ctx = fleetContext()
     val p = LocalKitPalette.current
     val state = remember { MorpheusState(Tab.entries.firstOrNull { it.name.equals(start, ignoreCase = true) } ?: Tab.WORKFLOWS) }
     val browser = platform.target == PlatformTarget.BROWSER
@@ -101,11 +106,11 @@ internal fun MorpheusScreen(start: String?) {
             // The Dagu web UI: the real workflow list, with the real Start
             // button. The SAME surface Cloud/C3/Observability already reads
             // through DaguClient — no second client, no second truth.
-            Tab.WORKFLOWS -> state.loadUrl(BuildConfig.DAGU_URL)
+            Tab.WORKFLOWS -> state.loadUrl(state.surfaces.daguUrl)
             Tab.HEALTH -> showHealthRegistry(state, platformProbeRegistry(ctx), browser)
             Tab.FLEET -> showFleet(state, browser) { platformOpenFleetPanel(ctx) }
             // Paca, rendered inline. It has no board API to wrap.
-            Tab.BOARDS -> state.loadUrl(BuildConfig.PACA_URL)
+            Tab.BOARDS -> state.loadUrl(state.surfaces.pacaUrl)
         }
     }
     LaunchedEffect(Unit) { select(state.current) }
@@ -187,53 +192,56 @@ private fun showHealthRegistry(state: MorpheusState, raw: String?, browser: Bool
         return
     }
 
-    val html = StringBuilder(HEAD)
-    html.append("<p class=b>DECLARATIONS ONLY. Nothing on this page was measured. ")
-    html.append("The probes run in Dagu and report to ntfy; this is the inventory of ")
-    html.append("what is declared, not a status board.</p>")
-    try {
-        val doc = JSONObject(raw)
-
-        html.append("<h2>Endpoint probes</h2>")
-        html.append("<p class=n>Measured by the <code>c3-morpheus</code> CLI ")
-        html.append("(<code>c3-morpheus probe</code>). Three results, never two: ")
-        html.append("up, down, and <b>unavailable</b> — could not measure. ")
-        html.append("A probe that cannot run is neither healthy nor failing.</p>")
-        val eps = doc.optJSONArray("endpoint_probes")
-        for (i in 0 until (eps?.length() ?: 0)) {
-            val p = eps!!.getJSONObject(i)
-            html.append("<div class=r><b>${esc(p.optString("name"))}</b> ")
-            html.append("<span class=t>${esc(p.optString("reach"))}</span><br>")
-            html.append("<code>${esc(p.optString("url"))}</code><br>")
-            html.append("<span class=n>${esc(p.optString("description"))}</span><br>")
-            html.append("<span class=n>ntfy: ${esc(p.optString("topic"))}</span></div>")
-        }
-
-        html.append("<h2>Script probes</h2>")
-        html.append("<p class=n>Owned by cloud-infra, scheduled by Dagu. ")
-        html.append("Morpheus declares and validates them; it does not reimplement ")
-        html.append("them, and v1 cannot trigger them — see below.</p>")
-        val sps = doc.optJSONArray("script_probes")
-        for (i in 0 until (sps?.length() ?: 0)) {
-            val p = sps!!.getJSONObject(i)
-            html.append("<div class=r><b>${esc(p.optString("name"))}</b><br>")
-            html.append("<span class=n>${esc(p.optString("description"))}</span><br>")
-            html.append("<span class=n>dag: ${esc(p.optString("dag"))} &middot; ")
-            html.append("ntfy: ${esc(p.optString("topic"))}</span>")
-            val defect = p.optString("known_defect")
-            if (defect.isNotBlank()) {
-                html.append("<div class=d>KNOWN DEFECT — ${esc(defect)}</div>")
-            }
-            html.append("</div>")
-        }
-    } catch (t: Throwable) {
+    val html = try {
+        registryHtml(raw)
+    } catch (t: IllegalArgumentException) {
         state.showNotice(
             "PROBE REGISTRY IS NOT VALID JSON\n\n${t.message}\n\n" +
                 "Showing nothing rather than a partial list that would look complete."
         )
         return
     }
+    state.showHtml(html)
+}
 
+/** The registry page of the dataset [raw]; throws IllegalArgumentException when it is not that JSON. */
+internal fun registryHtml(raw: String): String {
+    val html = StringBuilder(HEAD)
+    html.append("<p class=b>DECLARATIONS ONLY. Nothing on this page was measured. ")
+    html.append("The probes run in Dagu and report to ntfy; this is the inventory of ")
+    html.append("what is declared, not a status board.</p>")
+    val doc = Json.parseToJsonElement(raw).jsonObject
+
+    html.append("<h2>Endpoint probes</h2>")
+    html.append("<p class=n>Measured by the <code>c3-morpheus</code> CLI ")
+    html.append("(<code>c3-morpheus probe</code>). Three results, never two: ")
+    html.append("up, down, and <b>unavailable</b> — could not measure. ")
+    html.append("A probe that cannot run is neither healthy nor failing.</p>")
+    val eps = doc.objects("endpoint_probes")
+    for (p in eps) {
+        html.append("<div class=r><b>${esc(p.str("name"))}</b> ")
+        html.append("<span class=t>${esc(p.str("reach"))}</span><br>")
+        html.append("<code>${esc(p.str("url"))}</code><br>")
+        html.append("<span class=n>${esc(p.str("description"))}</span><br>")
+        html.append("<span class=n>ntfy: ${esc(p.str("topic"))}</span></div>")
+    }
+
+    html.append("<h2>Script probes</h2>")
+    html.append("<p class=n>Owned by cloud-infra, scheduled by Dagu. ")
+    html.append("Morpheus declares and validates them; it does not reimplement ")
+    html.append("them, and v1 cannot trigger them — see below.</p>")
+    val sps = doc.objects("script_probes")
+    for (p in sps) {
+        html.append("<div class=r><b>${esc(p.str("name"))}</b><br>")
+        html.append("<span class=n>${esc(p.str("description"))}</span><br>")
+        html.append("<span class=n>dag: ${esc(p.str("dag"))} &middot; ")
+        html.append("ntfy: ${esc(p.str("topic"))}</span>")
+        val defect = p.str("known_defect")
+        if (defect.isNotBlank()) {
+            html.append("<div class=d>KNOWN DEFECT — ${esc(defect)}</div>")
+        }
+        html.append("</div>")
+    }
     html.append("<h2>Not wired</h2>")
     html.append("<div class=r>This app cannot START a probe or a workflow. ")
     html.append("Triggering is a privileged capability and the authenticated path ")
@@ -244,8 +252,12 @@ private fun showHealthRegistry(state: MorpheusState, raw: String?, browser: Bool
     html.append("with Authelia. Until it lands, use the Start button in the ")
     html.append("Workflows tab, which is Dagu's own.</div>")
     html.append("</body></html>")
-    state.showHtml(html.toString())
+    return html.toString()
 }
+
+private fun JsonObject.objects(key: String): List<JsonObject> = (this[key] as? JsonArray).orEmpty().map { it.jsonObject }
+
+private fun JsonObject.str(key: String): String = (this[key] as? JsonPrimitive)?.contentOrNull.orEmpty()
 
 /**
  * The fleet control panel. The SuperApp already owns it — a Constellation
@@ -269,7 +281,7 @@ private fun showFleet(state: MorpheusState, browser: Boolean, open: () -> (() ->
         state.showNotice(
             "FLEET PANEL NOT AVAILABLE ON THIS DEVICE\n\n" +
                 "The fleet control panel is the SuperApp's Constellation page " +
-                "(${BuildConfig.SUPERAPP_PACKAGE}), which manages the whole app " +
+                "(${state.surfaces.superappPackage}), which manages the whole app " +
                 "fleet and its updates. It is not installed here, so there is " +
                 "nothing to open.\n\n" +
                 "Morpheus deliberately does not ship a second fleet updater: two " +

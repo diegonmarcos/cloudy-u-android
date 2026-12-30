@@ -15,6 +15,7 @@ import androidx.activity.compose.setContent
 import androidx.appcompat.app.AppCompatActivity
 import com.diegonmarcos.fleet.platform.AndroidAppPlatform
 import com.diegonmarcos.fleet.platform.AndroidStores
+import com.diegonmarcos.fleet.platform.FleetContext
 import com.diegonmarcos.fleet.platform.FleetPlatform
 import com.diegonmarcos.fleet.platform.MapDocs
 import com.diegonmarcos.fleet.platform.MemoryKvStore
@@ -81,12 +82,15 @@ class MainActivity : AppCompatActivity() {
     }
 }
 
-internal fun platformProbeRegistry(ctx: Context): String? = (ctx as? MainActivity)?.probeRegistry()
+internal actual fun platformSurfaces(): Surfaces =
+    Surfaces(BuildConfig.DAGU_URL, BuildConfig.PACA_URL, BuildConfig.PACA_DIRECT, BuildConfig.AUTH_HOST, BuildConfig.SUPERAPP_PACKAGE)
 
-internal fun platformOpenFleetPanel(ctx: Context): (() -> Unit)? = (ctx as? MainActivity)?.fleetPanel()
+internal actual fun platformProbeRegistry(ctx: FleetContext): String? = (ctx as? MainActivity)?.probeRegistry()
+
+internal actual fun platformOpenFleetPanel(ctx: FleetContext): (() -> Unit)? = (ctx as? MainActivity)?.fleetPanel()
 
 /** #2294 the Android twin: the app's own WebView for Dagu, Paca and the registry page, with the chrome's scroll hooks. */
-internal fun platformMorpheusHost(ctx: Context, state: MorpheusState, collapse: BottomNavCollapse, surfaceArgb: Int): WebHost = object : WebHost {
+internal actual fun platformMorpheusHost(ctx: FleetContext, state: MorpheusState, collapse: BottomNavCollapse, surfaceArgb: Int): WebHost = object : WebHost {
     private var loaded = 0
 
     override fun create(context: Any): Any = CloudWeb.create(context as Context, WebProfile.APP_PAGE).apply {   // Dagu and Paca: fleet SPAs

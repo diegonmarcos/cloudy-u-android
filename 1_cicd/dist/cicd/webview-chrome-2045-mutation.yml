@@ -37,7 +37,7 @@ jobs:
           MAIL = "ac_cloud-mail/app/src/main/kotlin/app/sterna/ui/message/MessageScreen.kt"
           WATCHDOG = "ac_c3-watchdog/app/src/androidMain/kotlin/com/diegonmarcos/watchdog/MainActivity.kt"
           WATCHDOG_SCREEN = "ac_c3-watchdog/app/src/commonMain/kotlin/com/diegonmarcos/watchdog/DashboardScreen.kt"
-          MORPHEUS = "ac_c3-morpheus/app/src/main/java/com/diegonmarcos/morpheus/MainActivity.kt"
+          MORPHEUS = "ac_c3-morpheus/app/src/androidMain/kotlin/com/diegonmarcos/morpheus/MainActivity.kt"
           MORPHEUS_SCREEN = "ac_c3-morpheus/app/src/commonMain/kotlin/com/diegonmarcos/morpheus/MorpheusScreen.kt"
           SERVED = "ab_cloud-libs-shared/libs/local-serve/src/main/java/com/diegonmarcos/cloudlib/localserve/ServedPage.kt"
           SUPERAPP = "aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp/ui/ShellBottomNav.kt"
