@@ -581,7 +581,7 @@ jobs:
   # (the sidecar of Cloud-C3.html.zip).
   html_js:
     name: "Html-Js of the same commit (cloud-c3)"
-    needs: [wave]
+    needs: [wave, lint, lint_compile]
     if: needs.wave.outputs.go == 'true' && (github.event_name != 'workflow_dispatch' || inputs.create_release)
     runs-on: ubuntu-latest
     timeout-minutes: 10
