@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- #2463 libs:platform's FleetResources resolves any host string or colour by name, and this lib's build names libs:platform (its web
+     side), so every shrinking host keeps them: cloud-android-shrink-keep-guard.py. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@string/*,@color/*" />
