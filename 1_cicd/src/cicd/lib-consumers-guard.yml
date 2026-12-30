@@ -43,3 +43,9 @@ jobs:
 
       - name: lib_consumers matches the build.json files
         run: python3 1_cicd/src/scripts/cloud-android-lib-consumers.py check .
+
+      # #2484 two libs compiling one facade class (p.FooKt) hide each other in every app that links both
+      - name: No two shared libs compile to the same JVM file-facade class
+        run: |
+          sh 1_cicd/src/scripts/test/facade-collision-guard.test.sh
+          python3 1_cicd/src/scripts/cloud-android-facade-collision-guard.py .
