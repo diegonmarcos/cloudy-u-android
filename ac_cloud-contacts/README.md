@@ -7,11 +7,13 @@ LinkedIn, Instagram — tap a channel, land in that conversation in that app.
 There is deliberately **no default call action**: calling is one channel among
 many, not the app's identity.
 
-## Architecture (cloud-news pattern)
+## Architecture (Kotlin Multiplatform)
 
-- `app/` — thin WebView shell: `MainActivity` (31-line class: WebView +
-  permission/SAF launchers) + `ContactsBridge` (Kotlin↔JS, JSON-string API) +
-  `assets/contacts.html` (the whole UI, HTML/Tailwind, offline, dark).
+- `app/src/commonMain` — every screen (Compose), the facets and the view data;
+  `app/src/main` — the phone's host (ContactsContract, imports, groups prefs,
+  launching a channel); `app/src/wasmJsMain` — the browser's host (CardDAV
+  reader, imports and groups in the browser). The web build is published from
+  the same commit as the APK.
 - `libs/contacts` — the domain: `DeviceContacts` (ContactsContract reader:
   local + synced accounts such as Gmail), `SocialImport` (LinkedIn
   `Connections.csv` + Instagram followers/following JSON, content-sniffed),
@@ -22,7 +24,7 @@ many, not the app's identity.
 - **`build.json::channels.registry`** — THE channel registry: kind
   (phone/email/url:domain/handle:key), brand color, glyph, action URI
   templates, optional constellation package hint. Baked into
-  `BuildConfig.CHANNELS_B64`; adding a channel is a JSON edit, never Kotlin.
+  `AppConfig.CHANNELS` (and `BuildConfig.CHANNELS_B64` for the engine); adding a channel is a JSON edit, never Kotlin.
 
 ## Sources merged into one identity
 

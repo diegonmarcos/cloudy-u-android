@@ -35,8 +35,44 @@
     "log_sink_stream": "hardtech-cad"
   },
   "web": {
-    "kind": "none",
-    "reason": "#2463: the web bridge is deleted (owner order); this app is listed in WebApps again when its Kotlin Multiplatform module builds its own wasm."
+   "_doc": "#2490 the web build is this app's own Kotlin Multiplatform module: the WASM-MANAGED job of its Ship runs <module>:wasmJsBrowserDistribution from the same commit as the APK and publishes gh_asset. docs: the parts of this file the page reads (public); ui.targets, ui.libraries and the version are computed by app/build.gradle. walk_scenes: page addresses the headless walk opens beside ui.sections, each of which must paint its 3D model.",
+   "kind": "wasm",
+   "module": ":app",
+   "host": "ubuntu-latest",
+   "entry": "index.html",
+   "artifact": "Hardtech-CAD.wasm.zip",
+   "gh_asset": "Hardtech-CAD.wasm.zip",
+   "portal_slug": "hardtech-cad",
+   "size_budget_mb": 60,
+   "docs": {
+    "ui.sections": "build.json::ui.sections",
+    "ui.bottom_nav": "build.json::ui.bottom_nav",
+    "ui.default_section": "build.json::ui.default_section",
+    "ui.stacks": "build.json::ui.stacks"
+   },
+   "walk_scenes": [
+    "model:drone",
+    "model:campidoglio"
+   ],
+   "static_assets": {
+    "assets/cad": [
+     "app/src/main/assets/cad",
+     "../ab_cloud-libs-shared/libs/cad-core/src/main/assets/cad",
+     "../ab_cloud-libs-shared/libs/cad-mesh/src/main/assets/cad",
+     "../ab_cloud-libs-shared/libs/cad-brep/src/main/assets/cad",
+     "../ab_cloud-libs-shared/libs/cad-dxf/src/main/assets/cad",
+     "../ab_cloud-libs-shared/libs/cad-3dm/src/main/assets/cad",
+     "../ab_cloud-libs-shared/libs/cad-ifc/src/main/assets/cad"
+    ],
+    "assets/cgc": [
+     "../ab_cloud-libs-shared/libs/cgc-3d/src/main/assets/cgc"
+    ],
+    "assets/space": [
+     "../ac_cloud-nav/app/src/main/assets/space/three.module.min.js",
+     "../ac_cloud-nav/app/src/main/assets/space/three.core.min.js",
+     "../ac_cloud-nav/app/src/main/assets/space/OrbitControls.js"
+    ]
+   }
   },
   "release": {
     "artifact": {
