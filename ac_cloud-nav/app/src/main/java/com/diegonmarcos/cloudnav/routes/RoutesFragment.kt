@@ -1,5 +1,6 @@
 package com.diegonmarcos.cloudnav.routes
 
+import com.diegonmarcos.cloudnav.maps.RouteMode
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -278,7 +279,7 @@ enum class StopAction(val label: String) {
 
 /** The all-modes comparison over the map. */
 @Composable
-private fun StatsSheet(modifier: Modifier, modes: List<MapsRouting.Mode>, stats: Map<String, String>, note: String?, onClose: () -> Unit) {
+private fun StatsSheet(modifier: Modifier, modes: List<RouteMode>, stats: Map<String, String>, note: String?, onClose: () -> Unit) {
     val p = LocalKitPalette.current
     Column(modifier.fillMaxWidth().testTag(RoutesTags.STATS).clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
         .background(p.surface).padding(horizontal = 16.dp, vertical = 8.dp)) {
