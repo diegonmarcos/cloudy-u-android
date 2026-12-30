@@ -97,7 +97,7 @@ class StoresBoardFragment : KitComposeFragment() {
             "bin" -> loadedRepos.map { StoresBoard.releasesAll(it) }
             "images" -> listOf(shipKey) + vms.map { StoresBoard.installed(it) } + opened
             // #2219 the manifest first, the shards it names after it; #2274 the text shards while searching, then the files of the opened tickets
-            "tickets_open", "tickets_all", "tickets_owner", "tickets_phone", "tickets_done" -> StoresTickets.keys(reads[StoresTickets.MANIFEST]?.body, page.removePrefix("tickets_"), query.isNotBlank()) + opened
+            "tickets_open", "tickets_all", "tickets_owner", "tickets_phone", "tickets_done" -> StoresTickets.keys(reads[StoresTickets.MANIFEST]?.body, page.removePrefix("tickets_"), query.isNotBlank()) + StoresTickets.RUN_KEYS + opened
             "agents_active", "agents_idle", "agents_history" -> listOf(StoresAgents.SOURCE)
             "memory" -> listOf(StoresMemory.SCHEMA, StoresMemory.ENTRIES)
             else -> emptyList()
