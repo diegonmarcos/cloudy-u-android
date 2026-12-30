@@ -1,8 +1,8 @@
 package com.diegonmarcos.cloudnav.routes
 
-import org.junit.Assert.assertArrayEquals
-import org.junit.Assert.assertEquals
-import org.junit.Test
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
+import kotlin.test.Test
 
 /** The Routes list's rules: moving a stop, what the router is handed, and the idle summary. */
 class RouteStopsTest {
@@ -22,8 +22,8 @@ class RouteStopsTest {
         assertEquals(1, RouteStops.coords(listOf(me, a), null).size)
         val c = RouteStops.coords(listOf(me, a, b), 9.0 to 8.0)
         assertEquals(3, c.size)
-        assertArrayEquals(doubleArrayOf(9.0, 8.0), c[0], 0.0)
-        assertArrayEquals(doubleArrayOf(3.0, 4.0), c[2], 0.0)
+        assertContentEquals(doubleArrayOf(9.0, 8.0), c[0])
+        assertContentEquals(doubleArrayOf(3.0, 4.0), c[2])
         // A stop the user renamed to something else with no place is not "Your location".
         assertEquals(0, RouteStops.coords(listOf(Stop("Somewhere", null)), 9.0 to 8.0).size)
     }
