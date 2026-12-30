@@ -75,6 +75,7 @@ stage() {
     python3 - "$ROOT/$DATA" "$T/$DATA" <<'PY'
 import json, sys
 d = json.load(open(sys.argv[1]))
+d.pop("home", None)  # N18 names real apps; it has its own fixtures below
 d["exempt"] = {"ac_cloud-old": "Batch Z (synthetic): this fixture app has not migrated yet."}
 d["variants"] = {"_doc": "synthetic: no app is a declared exception until a test makes it one"}
 d["duplicate_page_ids"] = {"_doc": "synthetic: the fixture fleet has no app with duplicate page ids (the real ledger names real apps, N12 rejects names the tree lacks)"}
@@ -522,6 +523,33 @@ done
 for edit in 's.replace("NavBarTopSecondRow(", "OwnChips(")' 's + "\nfun x() { Dialog(onDismissRequest = {}) {} }"'; do
     out="$(fr_run "$edit" settings)"; rc=$?
     if [ "$rc" -eq 1 ] && grep -qF N17 <<<"$out"; then ok "N17 Settings goes red: $edit"; else fail "N17 Settings stayed green: $edit (rc=$rc)"; fi
+done
+
+# ── N18 (#2499): Home only in the first row, and Home is the generated grid ──
+HG="$WORK/hg"
+hg_run() {
+    rm -rf "$HG"; mkdir -p "$HG/ac_cloud-fix"
+    printf 'fun f() { HomeGridBody(homeSections(x)) }\n' > "$HG/ac_cloud-fix/Home.kt"
+    python3 - "$HG" "$GUARD" "$1" <<'PY'
+import importlib.util, json, sys
+root, guard, edit = sys.argv[1:4]
+spec = importlib.util.spec_from_file_location("g", guard); g = importlib.util.module_from_spec(spec); spec.loader.exec_module(g)
+ui = {"bottom_nav": ["a", "b"], "sections": [{"id": "a", "label": "A"}, {"id": "b", "label": "B"}]}
+home = {"min_reason_chars": 10, "exempt": {}, "generated": {}, "pending": {}}
+exec(edit)
+json.dump({"ui": ui}, open(root + "/ac_cloud-fix/build.json", "w"))
+bad = []; g.check_home(root, {"home": home}, bad)
+print("\n".join("FAIL     " + b for b in bad)); sys.exit(1 if bad else 0)
+PY
+}
+H='ui["sections"].append({"id": "home", "label": "Home"})'
+PROOF='home["generated"]["ac_cloud-fix"] = {"file": "ac_cloud-fix/Home.kt", "needle": "HomeGridBody(homeSections("}'
+hg_run "pass" >/dev/null && ok "N18 an app with no Home section passes" || fail "N18 no Home section is red"
+hg_run "$H; $PROOF" >/dev/null && ok "N18 a generated Home off the bar passes" || fail "N18 a generated Home is red"
+for edit in "$H" "$H; $PROOF; ui['bottom_nav'].append('home')" "$H; $PROOF; home['generated']['ac_cloud-fix']['needle'] = 'LazyColumn'" \
+    'home["pending"]["ac_cloud-fix"] = {"rules": ["bar"], "reason": "long enough reason"}' 'home["exempt"]["ac_cloud-gone"] = "long enough reason"'; do
+    out="$(hg_run "$edit")"; rc=$?
+    if [ "$rc" -eq 1 ] && grep -qF N18 <<<"$out"; then ok "N18 goes red: $edit"; else fail "N18 stayed green: $edit (rc=$rc)"; fi
 done
 
 [ "$FAILURES" -eq 0 ] && echo "nav-shape-guard.test: OK" || { echo "nav-shape-guard.test: $FAILURES FAILED"; exit 1; }

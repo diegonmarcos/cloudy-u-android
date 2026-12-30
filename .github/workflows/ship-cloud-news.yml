@@ -46,8 +46,6 @@ on:
       # app compiles is watched above: any change in it ships every consumer.
       # fleet-refresh.yml (schedule only) ships the app for a moved cross-app dir.
       #   input: "1_cicd/src/cicd/ship-cloud-news.yml"
-      #   input: "ab_cloud-libs-shared/libs/news/**"
-      #   input: "ab_cloud-libs-shared/libs/news/src/commonMain/**"
       # ── end MANAGED-PATHS-HEADER ──
       - "ab_cloud-libs-shared/build-logic/**"
       - "ab_cloud-libs-shared/libs/analytics/**"
@@ -66,6 +64,7 @@ on:
       - "ab_cloud-libs-shared/libs/fleetconfigs-agents/**"
       - "ab_cloud-libs-shared/libs/fleetconfigs-logcat/**"
       - "ab_cloud-libs-shared/libs/fleetconfigs-xray/**"
+      - "ab_cloud-libs-shared/libs/news-core/**"
       - "ab_cloud-libs-shared/libs/perms/**"
       - "ab_cloud-libs-shared/libs/theme-background/**"
       - "ab_cloud-libs-shared/libs/ui-icons/**"
@@ -106,6 +105,8 @@ on:
       - "ab_cloud-libs-shared/libs/fleetconfigs-logcat/**/res/**"
       - "ab_cloud-libs-shared/libs/fleetconfigs-xray/**/assets/**"
       - "ab_cloud-libs-shared/libs/fleetconfigs-xray/**/res/**"
+      - "ab_cloud-libs-shared/libs/news-core/**/assets/**"
+      - "ab_cloud-libs-shared/libs/news-core/**/res/**"
       - "ab_cloud-libs-shared/libs/perms/**/assets/**"
       - "ab_cloud-libs-shared/libs/perms/**/res/**"
       - "ab_cloud-libs-shared/libs/theme-background/**/assets/**"

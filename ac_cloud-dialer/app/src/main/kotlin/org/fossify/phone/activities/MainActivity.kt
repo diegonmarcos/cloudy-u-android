@@ -22,6 +22,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import org.fossify.phone.configs.DialerConfigsScreen
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.foundation.background
@@ -89,6 +95,8 @@ import org.greenrobot.eventbus.ThreadMode
  * ([NavBarTopFirstRowScaffold] around [NavBarBottomHost]); the Fossify View pages (search menu, pager, dialpad button) are hosted
  * inside it and their scroll feeds the one collapse connection ([ChromeScrollHooks]).
  */
+private const val CONFIGS = "configs"
+
 class MainActivity : SimpleActivity() {
 
     // #1760 read only: the chrome hooks need to know the finger drags down the screen (ChromeScrollHooks.countsAsOffsetScroll)
@@ -101,6 +109,9 @@ class MainActivity : SimpleActivity() {
 
     /** The section the pager shows, and the sections whose page is on screen (Settings > Manage shown tabs). */
     private val selectedSection = mutableStateOf("")
+    /** #2484 the open page of Settings > Apps Configs ("" = its first), null while Configs is closed; [configsHighlight] is #2102's. */
+    private val configsPage = mutableStateOf<String?>(null)
+    private var configsHighlight = emptySet<String>()
     private val shownSections = mutableStateOf<List<String>>(emptyList())
 
     /** The shared chrome's collapse connection, set by the composition; the View pages' scroll ends in it. */
@@ -123,7 +134,8 @@ class MainActivity : SimpleActivity() {
         // #2102 the Dialer asks for every permission itself: first start and after an update that adds one
         if (savedInstanceState == null) org.fossify.phone.perms.DialerAsk.maybeShow(this)
         // #2032 the SuperApp's Data Usage page links Configs > Usage / > SIM: its launch carries the Configs page to open.
-        if (savedInstanceState == null) intent?.getStringExtra(DialerConfigsActivity.EXTRA_PAGE)?.takeIf { it in LINKED_PAGES }?.let { openConfigs(it) }
+        if (savedInstanceState == null) openLinkedConfigs(intent)
+        savedInstanceState?.getString(DialerConfigsActivity.EXTRA_PAGE)?.let { configsPage.value = it }
         if (savedInstanceState == null) openPageLink(PageLink.consume(intent))
         org.fossify.phone.updater.Updater.start(this)
         setupOptionsMenu()
@@ -234,6 +246,7 @@ class MainActivity : SimpleActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putBoolean(OPEN_DIAL_PAD_AT_LAUNCH, launchedDialer)
+        configsPage.value?.let { outState.putString(DialerConfigsActivity.EXTRA_PAGE, it) }
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -242,7 +255,10 @@ class MainActivity : SimpleActivity() {
     }
 
     override fun onBackPressedCompat(): Boolean {
-        return if (binding.mainMenu.isSearchOpen) {
+        return if (configsPage.value != null) {
+            configsPage.value = null
+            true
+        } else if (binding.mainMenu.isSearchOpen) {
             binding.mainMenu.closeSearch()
             true
         } else if (selectedSection.value == DialerNav.SIMS && SimsNavState.selected != null) {
@@ -449,21 +465,27 @@ class MainActivity : SimpleActivity() {
 
     @Composable
     private fun DialerShell() {
-        val sectionId = selectedSection.value
+        val configs = configsPage.value
+        val sectionId = if (configs != null) CONFIGS else selectedSection.value
         val shown = DialerNav.shown(shownSections.value)
         val dark = ColorUtils.calculateLuminance(getProperBackgroundColor()) < 0.5
         NavBarTopFirstRowScaffold(
-            title = DialerNav.decl.section(sectionId)?.label ?: getString(R.string.app_launcher_name),
+            title = if (configs != null) "Configs" else DialerNav.decl.section(sectionId)?.label ?: getString(R.string.app_launcher_name),
             // The title island lists the sections on screen (each a single page), so a pick shows that page.
             // #1415 the title follows the active tab: the scaffold reads the FIRST depth-0 entry as the section, so only
             // the selected one goes here and the island's sections are its peers (the dropdown still lists them all).
-            hierarchy = shown.filter { it.id == sectionId }.map { HierarchyEntry(it.id, it.label, 0, it.id, selected = true) },
+            hierarchy = if (configs != null) {
+                listOf(HierarchyEntry(CONFIGS, "Configs", 0, CONFIGS, selected = true))
+            } else {
+                shown.filter { it.id == sectionId }.map { HierarchyEntry(it.id, it.label, 0, it.id, selected = true) }
+            },
             // #1483 every declared section (bar and off-bar) is a peer in the title dropdown: a user reaches every page from it
             sections = DialerNav.decl.sections,
             onNavigate = { e -> selectSection(e.sectionId) },
             onAccount = rememberAccountLauncher(),
             onConfigs = { openConfigs() },
             // #1415 the dropdown's Configs ▸ General / About open the same one Configs, on that tab (no scaffold dialog).
+            // #2484 that Configs is Settings > Apps Configs, inside this screen.
             onConfigsPage = { p -> openConfigs(p.id) },
             onAi = rememberSuperAppAiLauncher(),
             modifier = Modifier.fillMaxSize().statusBarsPadding(),
@@ -507,21 +529,41 @@ class MainActivity : SimpleActivity() {
                         }
                     }
                 }
+                // #2484 Settings > Apps Configs, over the pager (which stays composed).
+                if (configs != null) {
+                    MaterialTheme(colorScheme = if (dark) darkColorScheme() else lightColorScheme()) {
+                        Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { } }) {
+                            DialerConfigsScreen(
+                                dark, configs, configsHighlight, onBack = { configsPage.value = null },
+                                onAppSettings = { startActivity(Intent(this@MainActivity, SettingsActivity::class.java)) },
+                            )
+                        }
+                    }
+                }
                 }
             }
         }
     }
 
-    /** #2032 the Configs pages another fleet app may open through this activity's launch intent. */
-    private val LINKED_PAGES = setOf("usage", "sim")
-
-    /** #1415 THE one way into Configs (DialerConfigsActivity), optionally on one of its top-nav tabs. */
+    /** #1415 THE one way into Configs, optionally on one of its top-nav tabs. */
     private fun openConfigs(page: String? = null) {
-        startActivity(DialerConfigsActivity.intent(this, page))
+        configsPage.value = page.orEmpty()
+    }
+
+    /** #2032 #2484 a launch intent that names a Configs page (another fleet app, or DialerConfigsActivity's redirect). */
+    private fun openLinkedConfigs(intent: Intent?) {
+        val page = intent?.getStringExtra(DialerConfigsActivity.EXTRA_PAGE) ?: return
+        configsHighlight = intent.getStringArrayExtra(DialerConfigsActivity.EXTRA_HIGHLIGHT)?.toSet().orEmpty()
+        openConfigs(page)
     }
 
     /** A tap on the bottom nav: show that section's page. */
     private fun selectSection(sectionId: String) {
+        if (sectionId == CONFIGS) {
+            openConfigs()
+            return
+        }
+        configsPage.value = null
         when (sectionId) {
             DialerNav.KEYPAD, DialerNav.VOIP, DialerNav.SIMS -> { selectedSection.value = sectionId; return }
         }
@@ -583,10 +625,12 @@ class MainActivity : SimpleActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        openLinkedConfigs(intent)
         openPageLink(PageLink.consume(intent))
     }
 
     fun openCallHistoryTab() {
+        configsPage.value = null
         val callHistoryIndex = visibleTabs().indexOfFirst { it.visibilityMask == TAB_CALL_HISTORY }
         if (callHistoryIndex >= 0) {
             binding.viewPager.currentItem = callHistoryIndex

@@ -79,6 +79,23 @@ object ColorWheel {
         return (h % 360f) to sat
     }
 
+    /** Hue (0..360), saturation and value (0..1) of the ARGB colour [c]. */
+    fun hsvOf(c: Int): FloatArray {
+        val r = ((c shr 16) and 0xFF) / 255f
+        val g = ((c shr 8) and 0xFF) / 255f
+        val b = (c and 0xFF) / 255f
+        val max = maxOf(r, g, b)
+        val d = max - minOf(r, g, b)
+        var h = when {
+            d == 0f -> 0f
+            max == r -> 60f * ((g - b) / d)
+            max == g -> 60f * ((b - r) / d + 2f)
+            else -> 60f * ((r - g) / d + 4f)
+        }
+        if (h < 0f) h += 360f
+        return floatArrayOf(h, if (max == 0f) 0f else d / max, max)
+    }
+
     /** The screen point of ([hue], [sat]) on that wheel: the inverse of [hueSat], used to draw the picker's thumb. */
     fun pointOf(hue: Float, sat: Float, cx: Float, cy: Float, radius: Float): Pair<Float, Float> {
         val a = hue.toDouble() * PI / 180.0

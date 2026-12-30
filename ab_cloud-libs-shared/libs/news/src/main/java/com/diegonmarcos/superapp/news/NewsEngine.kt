@@ -1,5 +1,16 @@
 package com.diegonmarcos.superapp.news
 
+import com.diegonmarcos.superapp.news.core.EventCalendars
+import com.diegonmarcos.superapp.news.core.GdeltArticle
+import com.diegonmarcos.superapp.news.core.MediaConfig
+import com.diegonmarcos.superapp.news.core.NewsApiConfig
+import com.diegonmarcos.superapp.news.core.NewsChannelConfig
+import com.diegonmarcos.superapp.news.core.NewsSourceConfig
+import com.diegonmarcos.superapp.news.core.NewsSourcesConfig
+import com.diegonmarcos.superapp.news.core.NewsTopicsConfig
+import com.diegonmarcos.superapp.news.core.SavedEvent
+import com.diegonmarcos.superapp.news.core.TimelinePoint
+import com.diegonmarcos.superapp.news.core.ToneEntry
 import android.content.Context
 import android.util.Base64
 import org.json.JSONArray

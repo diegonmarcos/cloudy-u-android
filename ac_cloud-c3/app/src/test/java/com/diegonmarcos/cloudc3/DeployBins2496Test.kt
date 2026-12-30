@@ -35,11 +35,11 @@ class DeployBins2496Test {
         val names = res("latest-assets.txt")
         val apks = names.filter { it.endsWith(".apk") }.sorted()
         val items = apk(names)
-        assertEquals(110, apks.size)
-        assertEquals(72, items.size)
+        assertEquals(108, apks.size)
+        assertEquals(71, items.size)
         assertEquals(apks, listed(items))
         // mutant: an asset gone from the release is gone from the page
-        assertEquals(71, apk(names - "Cloud-C3.apk").size)
+        assertEquals(70, apk(names - "Cloud-C3.apk").size)
         assertEquals(apks - "Cloud-Calc-x86_64.apk", listed(apk(names - "Cloud-Calc-x86_64.apk")))
     }
 

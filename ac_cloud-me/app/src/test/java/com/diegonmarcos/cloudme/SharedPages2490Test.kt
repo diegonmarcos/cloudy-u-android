@@ -94,4 +94,48 @@ class SharedPages2490Test {
             assertEquals("$n bytes", s, decoder.decode(QrCode.matrix(s)).text)
         }
     }
+
+    @Test fun `every declared ledger is read with all its fields and records`() {
+        var seen = 0
+        for ((path, blocks) in pages()) for (b in blocks.filter { it.str("kind") == "ledger" }) for (l in b.objs("ledgers")) {
+            seen++
+            val d = LedgerDef.parse(l)
+            assertEquals(path, l.str("collection"), d.collection)
+            assertEquals("$path fields", l.objs("fields").map { it.str("id") to it.list("options").map { o -> o.text } }, d.fields.map { it.id to it.options })
+            assertEquals("$path records", listOf("builtin", "suggestions", "seed").map { l.objs(it).map { r -> r.keys } }, listOf(d.builtin, d.suggestions, d.seed).map { rows -> rows.map { it.keys } })
+            assertEquals("$path buttons", listOf(l.str("move_to"), l.str("move_stamp")), listOf(d.moveTo, d.moveStamp))
+        }
+        assertTrue("no ledger is declared", seen > 30)
+    }
+
+    @Test fun `every Achieves tab draws its declared and seeded done items over an empty store`() {
+        val tabs = pages().flatMap { it.second }.filter { it.str("kind") == "ledger" && it.str("view") == "done_plan" }
+        assertTrue("no Achieves tab is declared", tabs.size >= 6)
+        val store = HashMap<String, LedgerData>()
+        val host = LedgerHost({ store[it] ?: LedgerData() }, { name, d -> store[name] = d })
+        compose.setContent { Column(Modifier.verticalScroll(rememberScrollState())) { tabs.forEach { ExperiencesView(it, host) } } }
+        compose.waitForIdle()
+        val titles = tabs.flatMap { tab ->
+            val defs = tab.objs("ledgers").map { LedgerDef.parse(it) }
+            val done = ExperiencesModel.doneDef(defs) ?: return@flatMap emptyList()
+            (done.builtin + done.seed).mapNotNull { it[done.fields.first().id] } + tab.str("title")
+        }
+        val missing = titles.filter { it.isNotBlank() }.distinct().filter { compose.onAllNodesWithText(it, substring = true).fetchSemanticsNodes().isEmpty() }
+        assertEquals("items a tab declares and the screen does not show", emptyList<String>(), missing)
+    }
+
+    @Test fun `the shared repository tree draws every project of every area page and opens its repositories`() {
+        val app = generateSequence(java.io.File("").absoluteFile) { it.parentFile }.first { java.io.File(it, "data/ui").isDirectory }
+        val outline = RepoOutline.parse(java.io.File(app, "data/repos/repos.outline.json").readText())
+        val ui = (parseJson(BuroLlcTestData.text("build.json")) as JsonObject)["ui"] as JsonObject
+        val config = RepoTreeConfig.parse(ui["repo_tree"] as JsonObject)
+        val roots = config.shown(outline)
+        assertTrue("no area is shown", roots.isNotEmpty())
+        var open: Set<String> = roots.flatMap { it.containerCodes() }.toSet()
+        val rows = RepoTreeModel(open).rows(roots)
+        assertEquals("every repository is a row once all is open", roots.flatMap { it.leaves() }.size, rows.count { it.node.repo != null })
+        compose.setContent { RepoTreeView(roots, { open }, { open = it }, {}) }
+        compose.waitForIdle()
+        assertTrue("the first area is not drawn", compose.onAllNodesWithText(roots.first().label, substring = true).fetchSemanticsNodes().isNotEmpty())
+    }
 }

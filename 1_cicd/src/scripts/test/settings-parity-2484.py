@@ -40,6 +40,13 @@ def missing(baseline, current):
     return [(f, s) for f, ss in baseline.items() for s in ss if s not in have]
 
 
+# texts whose page was removed on purpose, each with its ticket (never a way to hide a lost field)
+REMOVED = {
+    "home_configs": "#2499 Cloud Keyboard's Home tab left the bar: its rows are Apps Configs > Keyboard rows",
+    "kb.home": "#2499 the Home tab's host page id",
+}
+
+
 def main():
     path = os.path.join(ROOT, DATA)
     if sys.argv[1:2] == ["write"]:
@@ -55,7 +62,7 @@ def main():
     # the check must still fail when a field goes missing
     probe = {"probe.kt": ["a field no page draws 2484"]}
     assert missing(probe, now), "a missing field is not reported"
-    gone = missing(base, now)
+    gone = [(f, s) for f, s in missing(base, now) if s not in REMOVED]
     for f, s in gone:
         print(f"FAIL {f}: {s!r} is in no Profile or Configs source")
     print(f"settings parity: {total} texts of {len(base)} files, {len(gone)} missing")

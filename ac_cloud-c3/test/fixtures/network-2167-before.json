@@ -1392,7 +1392,7 @@
    "c3-services-api": "cloudy-c3-api",
    "http-to-smtp-proxy-api": "cloudy-mail-http-to-smtp-api",
    "scrappers-api": "cloudy-browser-scrapper-api",
-   "fin-api": "capital-stack-finterm-api"
+   "fin-api": "capital-stack-finterm-api","filebrowser_app":"Cloud_Data-Apps_FileBrowser","grist_app":"Cloud_Data-Apps_Grist"
   },
   "retired": [
    "paca-gateway"

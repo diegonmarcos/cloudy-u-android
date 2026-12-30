@@ -480,11 +480,11 @@ for p in _inv.get("pages", []):
             if (ty == "choice" and v not in fl[k]["options"]) or (ty == "number" and not re.fullmatch(r"\d+(\.\d+)?", v)) or (ty == "money" and not re.fullmatch(r"\d+\.\d{2}", v)) \
                or (ty == "date" and not re.fullmatch(r"20\d\d-[01]\d-[0-3]\d", v)):
                 bad("inventory", f"inventory/{p['id']} seed row {r['name']}: {k}={v!r} is not a valid {ty}")
-lm, ls = code(os.path.join(MAIN, "java/com/diegonmarcos/cloudme/LedgerModel.kt")), code(os.path.join(MAIN, "java/com/diegonmarcos/cloudme/LedgerScreen.kt"))
+lm, ls = code(os.path.join(MAIN, "../commonMain/kotlin/com/diegonmarcos/cloudme/LedgerJson.kt")), code(os.path.join(MAIN, "java/com/diegonmarcos/cloudme/LedgerScreen.kt"))
 lsd = code(os.path.join(MAIN, "../commonMain/kotlin/com/diegonmarcos/cloudme/LedgerSeed.kt"))
 if not re.search(r"LedgerSeed\.applied\(d, defs\)\.also \{ if \(it !== d\) LedgerStore\.save\(ctx, store, it\)", ls):
     bad("inventory", "LedgerBlock does not apply and save the declared seed on load")
-if 'recs(o.optJSONArray("seed"))' not in lm or "def.collection in done" not in lsd or "out.rows(def.collection).isEmpty()" not in lsd:
+if 'recs(o.objs("seed"))' not in lm or "def.collection in done" not in lsd or "out.rows(def.collection).isEmpty()" not in lsd:
     bad("inventory", "LedgerSeed is not seed-once (marker) and never-overwrite (only into an empty collection)")
 if "SummaryCard(LedgerReports.summary(" not in ls:
     bad("inventory", "LedgerBlock draws no summary header")

@@ -17,6 +17,7 @@ data class RawContact(
     val title: String = "",
     val urls: List<String> = emptyList(),
     val handles: Map<String, String> = emptyMap(),   // e.g. "telegram" -> "@user", "matrix" -> "@u:host"
+    val rawId: String = "",                          // the source's own id (ContactsContract CONTACT_ID, vCard UID) when it has one
 )
 
 /**

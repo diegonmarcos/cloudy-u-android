@@ -1,0 +1,55 @@
+# #2490 the Cloud Canvas libs' src/commonMain compiles for Kotlin/Wasm: the APK build only proves it for Android, so a JVM-only call in the
+# shared code would otherwise pass CI. Compile only, nothing is published.
+name: canvas-wasm-compile
+on:
+  push:
+    branches: [main]
+    paths:
+      - "ac_cloud-canvas/app/build.gradle"
+      - "ac_cloud-canvas/build.gradle"
+      - "ac_cloud-canvas/settings.gradle"
+      - "ac_cloud-canvas/build.json"
+      - "ab_cloud-libs-shared/build-logic/**"
+      - "ab_cloud-libs-shared/libs/canvas-core/src/commonMain/**"
+      - "ab_cloud-libs-shared/libs/canvas-core/build.gradle"
+      - "ab_cloud-libs-shared/libs/canvas-draw/src/commonMain/**"
+      - "ab_cloud-libs-shared/libs/canvas-draw/build.gradle"
+      - "ab_cloud-libs-shared/libs/canvas-play/src/commonMain/**"
+      - "ab_cloud-libs-shared/libs/canvas-play/build.gradle"
+      - "ab_cloud-libs-shared/libs/cymatics/src/commonMain/**"
+      - "ab_cloud-libs-shared/libs/cymatics/build.gradle"
+      - "ab_cloud-libs-shared/libs/canvas-draw/src/wasmJsMain/**"
+      - "ab_cloud-libs-shared/libs/platform/src/commonMain/**"
+      - "ab_cloud-libs-shared/libs/platform/src/wasmJsMain/**"
+      - "ab_cloud-libs-shared/libs/platform/build.gradle"
+      - "ab_cloud-libs-shared/libs/ui-kit/src/commonMain/**"
+      - "1_cicd/src/cicd/canvas-wasm-compile.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: canvas-wasm-compile-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+      - name: Android build environment (JDK, SDK, Gradle with cache; throwaway keystore, nothing is signed)
+        uses: ./.github/actions/android-compile-env
+        with:
+          app: ac_cloud-canvas
+      - name: Compile the shared code for Kotlin/Wasm (:libs:*:compileKotlinWasmJs)
+        working-directory: ac_cloud-canvas
+        env:
+          YARN_IGNORE_PATH: "1"
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.BITWARDEN_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
+          GITHUB_ACTOR: ${{ github.actor }}
+        run: gradle -Pfleet.wasm=true :libs:canvas-core:compileKotlinWasmJs :libs:canvas-draw:compileKotlinWasmJs :libs:canvas-play:compileKotlinWasmJs :libs:cymatics:compileKotlinWasmJs --continue --no-daemon --no-configuration-cache --console=plain

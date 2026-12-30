@@ -4,6 +4,8 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -51,7 +53,7 @@ class EnhanceController(
     fun modelFor(task: Task): ModelCatalogue.Row? =
         imageModels.firstOrNull { it.id == settings.choices.model(task) } ?: imageModels.firstOrNull()
 
-    fun useDrawing() { input = draw.flattenBitmap(); inputName = "the current drawing"; reset() }
+    fun useDrawing() { input = draw.flattenBitmap().asAndroidBitmap(); inputName = "the current drawing"; reset() }
 
     fun load(uri: Uri) {
         val bmp = runCatching {
@@ -124,7 +126,7 @@ class EnhanceController(
 
     fun sendToDraw() {
         val r = result ?: return
-        draw.addImageLayer("Enhanced", r)
+        draw.addImageLayer("Enhanced", r.asImageBitmap())
         note = "Sent to Draw as a new layer."
     }
 }

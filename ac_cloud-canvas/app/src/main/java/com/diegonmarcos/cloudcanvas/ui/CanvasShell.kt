@@ -65,7 +65,7 @@ fun CanvasShell(start: CanvasStart = CanvasStart()) {
     // the open page of each section with sibling pages (Draw: draw | board), kept across section switches
     var pages by rememberSaveable { mutableStateOf(mapOf<String, String>().let { m -> start.page?.let { m + (selected to it) } ?: m }) }
     val page = pages[selected]?.takeIf { p -> section.pages.any { it.id == p } } ?: section.pages.firstOrNull()?.id
-    val draw = remember { DrawController(ctx.applicationContext) }
+    val draw = rememberDrawController()
     val play = remember { PlayController(ctx.applicationContext, start.demo, com.diegonmarcos.cloudcanvas.BuildConfig.AUDIO_DEFAULT_ENGINE) }
     val enhance = remember { EnhanceController(ctx.applicationContext, draw) }
     val board = remember { BoardController(ctx.applicationContext).also { it.startTool = start.tool } }

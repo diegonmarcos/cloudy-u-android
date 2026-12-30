@@ -248,6 +248,16 @@
       "_doc": "#1865 the Play section (mixer, transport, loop model, voices, the SoundFont backend's Kotlin half, the output, WAV, the Play page and its controller), moved out of the app module unchanged. libcanvasaudio.so and the bundled samples and bank stay in the app module (their pins and licence records name app/src/main/cpp and app/src/main/assets).",
       "dir": "../ab_cloud-libs-shared/libs/canvas-play",
       "type": "library"
+    },
+    "libs:platform": {
+     "_doc": "#2490 the platform seams the canvas libs' shared code reaches the device through (settings store, files).",
+     "dir": "../ab_cloud-libs-shared/libs/platform",
+     "type": "library"
+    },
+    "libs:location-client": {
+     "_doc": "#2490 libs:platform's Android side depends on it where libs:core is present; the app uses no location.",
+     "dir": "../ab_cloud-libs-shared/libs/location-client",
+     "type": "library"
     }
   },
   "tests": {
