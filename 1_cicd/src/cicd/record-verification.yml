@@ -1,7 +1,7 @@
-name: "Record → Gradle verification checksums of an app's web build"
+name: "Record → Gradle verification checksums of an app's web and shared-screen builds"
 
 # On demand. An app with dependency verification (gradle/verification-metadata.xml) needs a checksum for every new artifact and the fleet
-# runs no local Gradle: this run resolves the web build and records them. Nothing is committed or published: the file is an artifact of the
+# runs no local Gradle: this run resolves the web build and the APK build and records them. Nothing is committed or published: the file is an artifact of the
 # run, reviewed and committed by hand, and the run fails if any recorded checksum was changed or removed (additions only).
 
 on:
@@ -24,7 +24,7 @@ jobs:
   record:
     name: "record: ${{ inputs.app }}"
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - name: Checkout private fleet data
@@ -44,6 +44,13 @@ jobs:
           set -euo pipefail
           cp "$APP/gradle/verification-metadata.xml" "$RUNNER_TEMP/before.xml"
           (cd "$APP" && ./gradlew -Pfleet.wasm=true --write-verification-metadata sha512 :shared:wasmJsBrowserDistribution --no-daemon --no-configuration-cache --console=plain)
+      - name: Resolve and build the APK with the shared screens, recording checksums
+        env:
+          APP: ${{ inputs.app }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          (cd "$APP" && ./gradlew -Pfleet.shared=true --write-verification-metadata sha512 :app:assembleDebug :app:assembleRelease :app:testDebugUnitTest --no-daemon --no-configuration-cache --console=plain)
       - name: Additions only
         if: always()
         env:
