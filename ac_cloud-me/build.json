@@ -3274,7 +3274,7 @@
     }
   },
   "web": {
-    "_doc": "#2490 the web build is this app's own Kotlin Multiplatform module: the WASM-MANAGED job of ship-cloud-me.yml runs <module>:wasmJsBrowserDistribution from the same commit as the APK and publishes gh_asset. docs: the parts of this file and the public declarations the page reads; no private data reaches the page (the family tree is imported in the browser).",
+    "_doc": "#2490 the web build is this app's own Kotlin Multiplatform module: the WASM-MANAGED job of ship-cloud-me.yml runs <module>:wasmJsBrowserDistribution from the same commit as the APK and publishes gh_asset. docs: the parts of this file and the public declarations the page reads; no private data is packed into the page (the public family tree is fetched at run time).",
     "kind": "wasm",
     "module": ":app",
     "host": "ubuntu-latest",
@@ -3286,7 +3286,8 @@
     "inputs": [
       "data/ui/buro/nav-value.json",
       "data/ui/buro/performance.json",
-      "data/health/health_gym.json"
+      "data/health/health_gym.json",
+      "data/ui/pers/heritage.json"
     ],
     "testers": [
       "test-me-web.sh"
@@ -3296,7 +3297,8 @@
       "bottom_nav.json": "build.json::ui.bottom_nav",
       "nav-value.json": "data/ui/buro/nav-value.json",
       "performance.json": "data/ui/buro/performance.json",
-      "health_gym.json": "data/health/health_gym.json"
+      "health_gym.json": "data/health/health_gym.json",
+      "heritage.json": "data/ui/pers/heritage.json"
     }
   },
   "tests": {

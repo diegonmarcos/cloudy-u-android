@@ -26,6 +26,7 @@ import com.diegonmarcos.cloudme.health.GymLog
 import com.diegonmarcos.fleet.platform.AppPlatform
 import com.diegonmarcos.fleet.platform.FleetClock
 import com.diegonmarcos.fleet.platform.FleetDate
+import com.diegonmarcos.fleet.platform.FleetRequest
 import com.diegonmarcos.fleet.platform.LocalAppPlatform
 import com.diegonmarcos.fleet.platform.fleetPage
 import com.diegonmarcos.superapp.bottomnav.NavDecl
@@ -81,23 +82,27 @@ fun AppRoot(platform: AppPlatform, start: String?) {
     }
 }
 
-/** Heritage in the browser: no private repo is read; a file is imported, and edits stay in this browser. */
+/** Heritage in the browser: the published tree is fetched with no credential; edits stay in this browser. */
 @Composable
 private fun WebHeritage(platform: AppPlatform) {
     val kv = remember { platform.kv("heritage") }
-    var incoming by remember { mutableStateOf<HeritageIncoming?>(null) }
-    Column(Modifier.fillMaxSize()) {
-        Text("In the browser nothing is read from your repo: import a file. Edits stay in this browser.",
-            Modifier.padding(horizontal = 12.dp, vertical = 4.dp), color = MeColors.textDim, fontSize = 12.sp)
-        HeritageScreen(
-            stored = { kv.getString("tree") },
-            save = { kv.putString("tree", it) },
-            pick = { toEditor -> webFiles?.pick?.invoke { text -> incoming = HeritageIncoming(text, toEditor) } },
-            export = { webFiles?.save?.invoke("family-tree.json", it) },
-            incoming = incoming,
-            modifier = Modifier.weight(1f),
+    val source = remember {
+        val url = ((parseJson(platform.docs.require("heritage.json")) as JsonArray).first() as JsonObject).str("url")
+        HeritageSource(
+            cached = { kv.getString("published") },
+            fetch = { heritageFetch(url, { platform.http.send(FleetRequest(it, anonymous = true)) }) },
+            keep = { kv.putString("published", it) },
         )
     }
+    var incoming by remember { mutableStateOf<HeritageIncoming?>(null) }
+    HeritageScreen(
+        stored = { kv.getString("tree") },
+        save = { kv.putString("tree", it) },
+        pick = { toEditor -> webFiles?.pick?.invoke { text -> incoming = HeritageIncoming(text, toEditor) } },
+        export = { webFiles?.save?.invoke("family-tree.json", it) },
+        incoming = incoming,
+        source = source,
+    )
 }
 
 /** Health > Gym, the one Health section whose code is shared; the rest of Health reads Health Connect on the phone. */
