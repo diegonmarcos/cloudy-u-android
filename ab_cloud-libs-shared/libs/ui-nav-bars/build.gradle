@@ -91,6 +91,10 @@ def webShell = findProject(':libs:web-core') != null
 kotlin.sourceSets.matching { it.name == 'androidMain' }.configureEach {
     kotlin.srcDir(webShell ? 'src/webShell/kotlin' : 'src/noWebShell/kotlin')
 }
+// the web shell's tests name what only src/webShell has
+if (webShell) kotlin.sourceSets.matching { it.name == 'androidUnitTest' }.configureEach {
+    kotlin.srcDir('src/testWebShell/kotlin')
+}
 
 if (web) kotlin.sourceSets {
     // #2216 the browser twin reads the release sidecar through BuiltFrom, the one reader: the very file libs:fleetconfig-model compiles

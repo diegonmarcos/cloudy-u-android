@@ -160,13 +160,13 @@
       "group": "Cloudy Public/Other"
     },
     {
-      "name": "cloud-notes-web",
-      "url": "https://notes.diegonmarcos.com",
+      "name": "cloud-superapp-mcp",
+      "url": "https://mcp.diegonmarcos.com/cloud-superapp-mcp",
       "group": "Cloudy Public/Other"
     },
     {
-      "name": "cloud-superapp-mcp",
-      "url": "https://mcp.diegonmarcos.com/cloud-superapp-mcp",
+      "name": "Cloud_Data-Apps_Cloud-Notes-Web",
+      "url": "https://notes.diegonmarcos.com",
       "group": "Cloudy Public/Other"
     },
     {
@@ -235,6 +235,16 @@
       "group": "Cloudy Public/Productivity"
     },
     {
+      "name": "Cloud_Data-Apps_FileBrowser",
+      "url": "https://app.diegonmarcos.com/filebrowser",
+      "group": "Cloudy Public/Productivity"
+    },
+    {
+      "name": "Cloud_Data-Apps_Grist",
+      "url": "https://sheets.diegonmarcos.com",
+      "group": "Cloudy Public/Productivity"
+    },
+    {
       "name": "code-server",
       "url": "https://ide.diegonmarcos.com",
       "group": "Cloudy Public/Productivity"
@@ -247,16 +257,6 @@
     {
       "name": "etherpad_app",
       "url": "https://app.diegonmarcos.com/etherpad",
-      "group": "Cloudy Public/Productivity"
-    },
-    {
-      "name": "filebrowser_app",
-      "url": "https://app.diegonmarcos.com/filebrowser",
-      "group": "Cloudy Public/Productivity"
-    },
-    {
-      "name": "grist_app",
-      "url": "https://sheets.diegonmarcos.com",
       "group": "Cloudy Public/Productivity"
     },
     {
@@ -278,16 +278,6 @@
       "name": "mautrix-whatsapp",
       "url": "http://matrix-mautrix-whatsapp.mesh.diegonmarcos.com:29318",
       "group": "Cloudy Private/Communications"
-    },
-    {
-      "name": "borg-server",
-      "url": "http://borg-server:2224",
-      "group": "Cloudy Private/Data"
-    },
-    {
-      "name": "bup-server",
-      "url": "http://bup-server:2223",
-      "group": "Cloudy Private/Data"
     },
     {
       "name": "wireguard-mesh",
