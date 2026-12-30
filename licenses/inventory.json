@@ -26,7 +26,7 @@
    "(MIT OR Apache-2.0) AND Unicode-3.0": 1
   },
   "dir": {
-   "LicenseRef-NoLicenseGranted": 55,
+   "LicenseRef-NoLicenseGranted": 56,
    "GPL-3.0-only": 6,
    "MIT": 3,
    "Apache-2.0": 2,
@@ -704,6 +704,29 @@
     "ab_cloud-libs-shared/libs/usb-drive",
     "ab_cloud-libs-shared/libs/web-core",
     "ab_cloud-libs-shared/libs/wysiwyg"
+   ]
+  },
+  "ac_cloud-inbox": {
+   "app_licence": "LicenseRef-NoLicenseGranted",
+   "links_shared_modules": [
+    "ab_cloud-libs-shared/libs/bottomnav",
+    "ab_cloud-libs-shared/libs/core",
+    "ab_cloud-libs-shared/libs/crash",
+    "ab_cloud-libs-shared/libs/devtools",
+    "ab_cloud-libs-shared/libs/fleet-data-client",
+    "ab_cloud-libs-shared/libs/fleet-endpoints",
+    "ab_cloud-libs-shared/libs/fleet-endpoints-android",
+    "ab_cloud-libs-shared/libs/fleetconfig-model",
+    "ab_cloud-libs-shared/libs/fleetconfigs-agents",
+    "ab_cloud-libs-shared/libs/fleetconfigs-logcat",
+    "ab_cloud-libs-shared/libs/fleetconfigs-xray",
+    "ab_cloud-libs-shared/libs/location-client",
+    "ab_cloud-libs-shared/libs/perms",
+    "ab_cloud-libs-shared/libs/platform",
+    "ab_cloud-libs-shared/libs/theme-background",
+    "ab_cloud-libs-shared/libs/ui-icons",
+    "ab_cloud-libs-shared/libs/ui-kit",
+    "ab_cloud-libs-shared/libs/ui-nav-bars"
    ]
   },
   "ac_cloud-keyboard": {
@@ -6485,6 +6508,14 @@
     "(tree)"
    ],
    "licence": "Apache-2.0",
+   "licence_source": "licenses/curated.json"
+  },
+  "dir:ac_cloud-inbox": {
+   "kind": "dir",
+   "declared_in": [
+    "(tree)"
+   ],
+   "licence": "LicenseRef-NoLicenseGranted",
    "licence_source": "licenses/curated.json"
   },
   "dir:ac_cloud-keyboard": {
