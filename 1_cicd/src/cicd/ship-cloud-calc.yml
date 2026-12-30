@@ -538,10 +538,6 @@ jobs:
           ab_cloud-libs-shared/libs/bottomnav/build.gradle
           ab_cloud-libs-shared/libs/bottomnav/src/commonMain
           ab_cloud-libs-shared/libs/bottomnav/src/wasmJsMain
-          ab_cloud-libs-shared/libs/clock-tools/build.gradle
-          ab_cloud-libs-shared/libs/clock-tools/core/build.gradle
-          ab_cloud-libs-shared/libs/clock-tools/core/src/commonMain
-          ab_cloud-libs-shared/libs/clock-tools/src/commonMain
           ab_cloud-libs-shared/libs/cymatics/build.gradle
           ab_cloud-libs-shared/libs/cymatics/src/commonMain
           ab_cloud-libs-shared/libs/decisions/build.gradle
