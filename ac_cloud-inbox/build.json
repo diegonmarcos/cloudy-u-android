@@ -500,6 +500,7 @@
         "One inbox with Inbox and Archive",
         "Filters: groups, DMs, unanswered, drafts, unread, all",
         "Matrix and Mattermost accounts",
+        "End-to-end encrypted Matrix rooms, with a key backup on the server",
         "Bridged networks signed in through their bridge bot",
         "Teams, spaces and threads"
       ],
@@ -526,7 +527,7 @@
         "Tap a bridged network to sign it in through its bot.",
         "Use the side buttons to filter or to jump to a space."
       ],
-      "privacy": "No ads and no third-party trackers. Push goes through the fleet's own ntfy, never Google. Messages stay on the owner's servers; the account tokens stay in this app's private storage. Encrypted Matrix messages are not decrypted here.",
+      "privacy": "No ads and no third-party trackers. Push goes through the fleet's own ntfy, never Google. Messages stay on the owner's servers; the account tokens stay in this app's private storage. End-to-end encrypted Matrix rooms are read and written on the phone by the Matrix Rust crypto library; their keys stay on the phone, with an encrypted backup on the account's server that only the recovery key opens. Devices are not verified against each other.",
       "backends": [],
       "related": [
         {
@@ -563,6 +564,15 @@
         "path": "shared_prefs/cloud_inbox_secure_accounts.xml",
         "what": "The Matrix and Mattermost server, user id and session tokens of each connected account.",
         "refetch_cost": "A sign-in again.",
+        "invalidation": "Removed on disconnect.",
+        "survives_update": true
+      },
+      {
+        "id": "matrix_crypto",
+        "label": "Encryption keys",
+        "path": "files/matrix_crypto",
+        "what": "The end-to-end keys of this phone's Matrix device, encrypted: its identity and the room keys it was given.",
+        "refetch_cost": "Room keys come back from the server's key backup with its recovery key; without it, older encrypted messages stay unreadable.",
         "invalidation": "Removed on disconnect.",
         "survives_update": true
       },
