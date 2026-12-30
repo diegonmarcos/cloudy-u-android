@@ -5,8 +5,6 @@ import app.sterna.core.jmap.model.JmapSession
 import app.sterna.core.jmap.model.Mailbox
 import com.diegonmarcos.fleet.platform.AppPlatform
 import com.diegonmarcos.fleet.platform.FleetRequest
-import kotlin.io.encoding.Base64
-import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -21,26 +19,16 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 
-/** #2490 the signed-in mail server. The secret lives only in the platform's secure store (the browser session). */
-internal data class MailSignIn(val server: String, val user: String, val secret: String) {
-    @OptIn(ExperimentalEncodingApi::class)
-    fun authorization(): String =
-        if (user.isBlank()) "Bearer $secret" else "Basic " + Base64.encode("$user:$secret".encodeToByteArray())
-
-    override fun toString(): String = "MailSignIn($server, <redacted>)"
-}
-
 internal data class WebMessage(val id: String, val from: String, val subject: String, val received: String, val preview: String, val unread: Boolean)
 
-/** The JMAP calls the web pages make (RFC 8620/8621), read only, over the platform's HTTP seam. */
-internal class WebJmap(private val platform: AppPlatform, private val signIn: MailSignIn) {
+/** The JMAP calls the web pages make (RFC 8620/8621), read only, over the platform's HTTP seam, with the fleet session. */
+internal class WebJmap(private val platform: AppPlatform, private val server: String) {
     private val json = Json { ignoreUnknownKeys = true }
     private var session: JmapSession? = null
 
     private suspend fun session(): JmapSession = session ?: run {
-        val reply = platform.http.send(
-            FleetRequest(Jmap.sessionUrlFor(signIn.server), headers = mapOf("Authorization" to signIn.authorization()), anonymous = true),
-        )
+        // no credential of its own: the browser sends the fleet session cookie
+        val reply = platform.http.send(FleetRequest(Jmap.sessionUrlFor(server)))
         check(reply.ok) { "the mail server answered ${if (reply.code < 0) "nothing (${reply.body})" else "HTTP ${reply.code}"}" }
         json.decodeFromString<JmapSession>(reply.body).also { session = it }
     }
@@ -55,12 +43,7 @@ internal class WebJmap(private val platform: AppPlatform, private val signIn: Ma
             put("using", buildJsonArray { add(JsonPrimitive(Jmap.CORE_CAPABILITY)); add(JsonPrimitive(Jmap.MAIL_CAPABILITY)) })
             put("methodCalls", JsonArray(calls))
         }
-        val reply = platform.http.send(
-            FleetRequest(
-                s.apiUrl, method = "POST", body = body.toString(), contentType = "application/json",
-                headers = mapOf("Authorization" to signIn.authorization()), anonymous = true,
-            ),
-        )
+        val reply = platform.http.send(FleetRequest(s.apiUrl, method = "POST", body = body.toString(), contentType = "application/json"))
         check(reply.ok) { "the mail server answered ${if (reply.code < 0) "nothing (${reply.body})" else "HTTP ${reply.code}"}" }
         return Json.parseToJsonElement(reply.body).jsonObject.getValue("methodResponses").jsonArray.map {
             val response = it.jsonArray

@@ -14,7 +14,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -26,7 +25,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import app.sterna.core.jmap.model.Mailbox
 import app.sterna.ui.tags.SenderFolder
@@ -50,43 +48,24 @@ internal sealed interface WebMailbox {
     }
 }
 
-/** The stored sign-in, or null. */
-internal fun storedSignIn(platform: AppPlatform): MailSignIn? {
-    val store = platform.secure("mail")
-    val server = store.getString("server") ?: return null
-    return MailSignIn(server, store.getString("user").orEmpty(), store.getString("secret") ?: return null)
-}
-
 @Composable
 internal fun WebMailPage(
     platform: AppPlatform,
     pageId: String,
     mailbox: WebMailbox,
-    defaultServer: String,
+    server: String,
     onFolders: (List<SenderFolder>) -> Unit,
 ) {
-    var signIn by remember { mutableStateOf(storedSignIn(platform)) }
-    val current = signIn
-    if (current == null) {
-        SignInForm(defaultServer, "This page shows ${mailbox.selects}.") { entered ->
-            val store = platform.secure("mail")
-            store.putString("server", entered.server)
-            store.putString("user", entered.user)
-            store.putString("secret", entered.secret)
-            signIn = entered
-        }
-        return
-    }
-    val client = remember(current) { WebJmap(platform, current) }
-    var folders by remember(current) { mutableStateOf(emptyList<Mailbox>()) }
-    var messages by remember(current, pageId) { mutableStateOf<List<WebMessage>?>(null) }
+    val client = remember(server) { WebJmap(platform, server) }
+    var folders by remember(client) { mutableStateOf(emptyList<Mailbox>()) }
+    var messages by remember(pageId) { mutableStateOf<List<WebMessage>?>(null) }
     var folder by remember(pageId) { mutableStateOf<String?>(null) }
     var opened by remember(pageId) { mutableStateOf<Pair<WebMessage, String>?>(null) }
-    var failure by remember(current, pageId) { mutableStateOf<String?>(null) }
+    var failure by remember(pageId) { mutableStateOf<String?>(null) }
     var reload by remember { mutableStateOf(0) }
     val scope = rememberCoroutineScope()
 
-    LaunchedEffect(current, pageId, mailbox, folder, reload) {
+    LaunchedEffect(client, pageId, mailbox, folder, reload) {
         try {
             failure = null
             folders = client.mailboxes()
@@ -104,14 +83,15 @@ internal fun WebMailPage(
     }
 
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = MailMetrics.s16), horizontalArrangement = Arrangement.spacedBy(MailMetrics.s8)) {
-            TextButton(onClick = { reload++ }) { Text("Refresh") }
-            TextButton(onClick = {
-                listOf("server", "user", "secret").forEach { platform.secure("mail").remove(it) }
-                signIn = null
-            }) { Text("Sign out") }
+        TextButton(onClick = { reload++ }, modifier = Modifier.padding(horizontal = MailMetrics.s16)) { Text("Refresh") }
+        failure?.let {
+            // #1693 only Cloud Me starts a sign-in: this page sends the reader there and reads with the fleet session
+            Column(Modifier.padding(MailMetrics.s16), verticalArrangement = Arrangement.spacedBy(MailMetrics.s8)) {
+                Text("This page shows ${mailbox.selects}. It reads mail with your fleet session.")
+                Text(it, color = MaterialTheme.colorScheme.error)
+                Button(onClick = { platform.actions.openFleetApp("cloud-me") }) { Text("Open Cloud Me to sign in") }
+            }
         }
-        failure?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(MailMetrics.s16)) }
         if (mailbox == WebMailbox.Inbox) {
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = MailMetrics.s16)) {
                 folders.sortedBy { it.sortOrder }.forEach { f ->
@@ -159,20 +139,5 @@ internal fun WebMailPage(
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
         }
-    }
-}
-
-@Composable
-private fun SignInForm(defaultServer: String, what: String, onSignIn: (MailSignIn) -> Unit) {
-    var server by remember { mutableStateOf(defaultServer) }
-    var user by remember { mutableStateOf("") }
-    var secret by remember { mutableStateOf("") }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(MailMetrics.s16), verticalArrangement = Arrangement.spacedBy(MailMetrics.s8)) {
-        Text(what)
-        Text("Sign in to read it from your mail server. Nothing is stored after this browser session.", style = MaterialTheme.typography.bodySmall)
-        OutlinedTextField(server, { server = it }, label = { Text("Server") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(user, { user = it }, label = { Text("User (empty for a bearer token)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(secret, { secret = it }, label = { Text("Password or token") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
-        Button(onClick = { onSignIn(MailSignIn(server.trim(), user.trim(), secret)) }, enabled = server.isNotBlank() && secret.isNotEmpty()) { Text("Sign in") }
     }
 }
