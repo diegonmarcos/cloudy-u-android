@@ -53,6 +53,9 @@ class MediaBridge(private val act: Activity, private val player: () -> MediaPlay
         return r
     }
 
+    /** #2490 the shared tab's door: the same policy as [fetchStart], answered in place (call it off the main thread). */
+    internal fun fetchNow(url: String, mode: String): JSONObject = fetcher.fetch(url, mode)
+
     /** Whether a YouTube Data API key is stored (it never crosses back). */
     @JavascriptInterface
     fun hasKey(): String = JSONObject().put("has", runCatching { !keys.get(MediaFetcher.KEY_ID).isNullOrBlank() }.getOrDefault(false)).toString()
