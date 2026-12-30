@@ -92,7 +92,7 @@ fun main() {
             val section = at.substringBefore('/').takeIf { nav.section(it) != null } ?: nav.default()?.id ?: nav.bottomNav.first()
             val pages = nav.section(section)?.pages.orEmpty()
             val page = pages.firstOrNull { it.id == at.substringAfter('/', "") }?.id ?: pages.firstOrNull()?.id
-            AppRoot(platform, nav, apps, section, page, onOpen = { s, p -> at = if (p == null) s else "$s/$p" }) { s ->
+            AppRoot(platform, nav, webStrings.getValue("app_name"), apps, section, page, onOpen = { s, p -> at = if (p == null) s else "$s/$p" }) { s ->
                 NeedsPhone(nav.section(s)?.label ?: s, s)
             }
             LaunchedEffect(section, page) { jsShown("$section/${page.orEmpty()}") }
