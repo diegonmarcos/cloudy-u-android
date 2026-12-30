@@ -17,7 +17,7 @@ def missing(text):
     block = text[text.index("private val WORKS"):text.index("private fun docOf")]
     listed = {k for args in re.findall(r'\bon\("(?:[^"\\]|\\.)*", ([^)]*)\)', block) for k in re.findall(r'"(\w+)"', args)}
     # a ported kind has its own branch drawing the shared screen instead of a line
-    listed |= {k for heads in re.findall(r'(?m)^\s*((?:"\w+"(?:, )?)+) -> Web\w+\(', text) for k in re.findall(r'\w+', heads)}
+    listed |= {k for heads in re.findall(r'(?m)^\s*((?:"\w+"(?:, )?)+) -> \w+\(', text) for k in re.findall(r'\w+', heads)}
     return sorted((kinds | apk) - listed)
 if not kinds or not apk or missing(web):
     sys.exit("FAIL the web says nothing about mode kind(s) %s" % missing(web))

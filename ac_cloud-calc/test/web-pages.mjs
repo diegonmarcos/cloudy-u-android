@@ -17,6 +17,14 @@ const CONTROLS = {
   sheet: ["sheet_root", "sheet_grid", "sheet_name_box", "sheet_edit_bar", "sheet_commit", "sheet_tabs", "sheet_add_tab", "sheet_undo", "sheet_redo", "sheet_extend",
     ...["file", "cut", "copy", "paste", "clear", "insrow", "delrow", "inscol", "delcol", "format", "tabmenu"].map((a) => `sheet_action_${a}`)],
   exchange: ["ex_source_card", "ex_source_code", "ex_amount", "ex_add", "ex_refresh", "ex_updated", "ex_clear", "ex_mid_market", "ex_info", "ex_target_USD", "ex_target_EUR", "ex_target_GBP", "ex_target_BRL"],
+  expression: ["calc_pad", "calc_input"],
+  converter: ["calc_input", "calc_convert_swap"],
+  catalog: ["calc_catalog"],
+  base_converter: ["calc_base"],
+  history: ["calc_history_list"],
+  home: ["calc_home"],
+  calc_rounding: ["calc_round_page"],
+  plot: ["calc_input"],
   // nothing a browser can do: the one "needs the phone" drawing, never the listing
   ...Object.fromEntries(["bluetooth", "nfc", "wifi", "fleet_perms", "fleet_notifications", "fleet_logcat", "fleet_xray", "fleet_remote"].map((k) => [k, ["platform_unavailable"]])),
 };

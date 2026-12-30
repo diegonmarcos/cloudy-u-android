@@ -1,7 +1,5 @@
 package com.diegonmarcos.cloudcalc
 
-import java.text.Normalizer
-
 /**
  * The Convert page's search box: one index over every convertible thing - each converter and its categories, the
  * units of the app's own tables (Network / Data), the foods and chapters of Nutrition, and the search terms
@@ -16,10 +14,12 @@ object ConvertSearch {
     /** Kinds that are converters (a mode of another kind is never a search target). */
     val KINDS = setOf("converter", "data_converter", "nutrition")
 
-    fun fold(s: String): String =
-        Normalizer.normalize(s, Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "").lowercase().trim()
+    fun fold(s: String): String = calcFold(s).trim()
 
-    fun index(modes: List<Declarations.Mode>, food: Nutrition.Data? = null): List<Entry> {
+    /** A food of the Nutrition table as the search reads it. */
+    data class Food(val id: String, val name: String, val aliases: List<String>)
+
+    fun index(modes: List<Declarations.Mode>, food: List<Food> = emptyList()): List<Entry> {
         val out = mutableListOf<Entry>()
         modes.filter { it.kind in KINDS && it.tab == "convert" }.forEach { m ->
             val first = m.defaults["category"] ?: m.categories.firstOrNull().orEmpty()
@@ -33,9 +33,9 @@ object ConvertSearch {
                 val cat = p.getOrNull(2)?.takeIf { it.isNotBlank() } ?: first
                 out += Entry(p[0], p[0], m.label + (if (cat != m.label) " · $cat" else ""), m.id, cat, p.getOrNull(1).orEmpty())
             }
-            if (m.kind == "nutrition" && food != null) {
+            if (m.kind == "nutrition") {
                 val chapter = m.categories.firstOrNull().orEmpty()
-                food.foods.forEach { f ->
+                food.forEach { f ->
                     out += Entry((listOf(f.name) + f.aliases).joinToString(" "), f.name, m.label + " · " + chapter, m.id, chapter, f.id)
                 }
             }
