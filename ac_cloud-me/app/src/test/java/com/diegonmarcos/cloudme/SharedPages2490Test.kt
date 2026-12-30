@@ -88,6 +88,17 @@ class SharedPages2490Test {
         assertTrue("no embedded page is declared", seen > 50)
     }
 
+    @Test fun `the photos the web page reads at run time are the ones the APK packs`() {
+        val web = JsonObject(parseJson(BuroLlcTestData.text("build.json")) as JsonObject)["web"] as JsonObject
+        val remote = web["remote_images"] as JsonObject
+        val folder = remote.str("folder")
+        assertTrue("the base does not end in the packed folder: ${remote.str("base")}", remote.str("base").endsWith("/ac_cloud-me/$folder/"))
+        val page = BuroLlcTestData.text("data/${remote.str("page")}")
+        assertTrue("the page no longer names its photo folder", page.contains("var P='${folder.substringAfterLast('/')}/'"))
+        val packed = (web["static_assets"] as JsonObject).values.flatMap { (it as JsonArray).map { e -> e.text } }
+        assertTrue("$folder is also packed into the web page", folder !in packed)
+    }
+
     @Test fun `the shared QR encoder's codes decode at every length`() {
         val decoder = com.google.zxing.qrcode.decoder.Decoder()
         for (n in listOf(1, 14, 15, 60, 120, 213, 214, 500, 1500)) {

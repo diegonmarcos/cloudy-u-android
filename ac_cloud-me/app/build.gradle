@@ -551,8 +551,9 @@ if (findProperty('fleet.wasm') == 'true') {
             dir.listFiles().collect { f -> ["page:${dir.name}/${f.name - '.json'}".toString(), f.getText('UTF-8')] }
         }.collectEntries()
     apply from: '../../ab_cloud-libs-shared/web-host/fleet-web.gradle'   // Main.kt, index.html, the declarations
-    // #2490 the page's size budget: no source map is published (1.7 MB of the dist), and the three Geo pages that embed one dataset
-    // carry it once, in web/geo-data.js, which puts the same element back before the page's own script. The APK's assets are untouched.
+    // #2490 the page's size budget: no source map is published (1.7 MB of the dist), the three Geo pages that embed one dataset
+    // carry it once, in web/geo-data.js, which puts the same element back before the page's own script, and the Collections photos are
+    // read at run time from build.json::web.remote_images. The APK's assets are untouched.
     tasks.matching { it.name == 'wasmJsBrowserDistribution' }.configureEach {
         doLast {
             def dist = layout.buildDirectory.dir('dist/wasmJs/productionExecutable').get().asFile
@@ -562,8 +563,16 @@ if (findProperty('fleet.wasm') == 'true') {
             fileTree(dist).matching { include '**/*.map' }.each { it.delete() }
         }
     }
+    def remoteImages = new groovy.json.JsonSlurper().parse(file('../build.json')).web.remote_images
     tasks.named('fleetWebSource').configure {
+        def ref = System.getenv('GITHUB_SHA') ?: 'main'
+        inputs.property('photoRef', ref)
         doLast {
+            def photoPage = new File(outputs.files.singleFile, "resources/${remoteImages.page}")
+            def local = "var P='geo-img/'"
+            def html = photoPage.getText('UTF-8')
+            if (!html.contains(local)) throw new GradleException("${photoPage.name} no longer names its photo folder: build.json::web.remote_images")
+            photoPage.setText(html.replace(local, "var P='" + remoteImages.base.replace('{ref}', ref) + "'"), 'UTF-8')
             def pages = ['geo-globe.html', 'geo-stats.html', 'geo-timeline.html'].collect { new File(outputs.files.singleFile, "resources/web/$it") }
             def tag = ~/(?s)<script id="d" type="application\/json">(.*?)<\/script>/
             def data = pages.collect { page ->
