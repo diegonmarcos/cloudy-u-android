@@ -35,6 +35,13 @@ class WebParity2490Test {
     }
 
     @Test
+    fun `every Stores page is drawn in the browser`() {
+        val pages = Declarations.nav.section("stores")?.pages.orEmpty().flatMap { leaves(it) }
+        assertTrue("the declaration lost Stores pages: $pages", pages.containsAll(listOf("stores_tickets_open", "stores_commits", "stores_releases", "stores_bin_apk")))
+        drawn(pages)
+    }
+
+    @Test
     fun `every Self Healing subpage is drawn in the browser`() {
         val pages = under("agi", "agi_self_healing")
         assertTrue("the declaration lost a Self Healing subpage: $pages", pages.containsAll(MorpheusTab.entries.map { it.page } + listOf("agi_healing_system", "agi_healing_watchdog", "agi_healing_watchtower")))

@@ -42,13 +42,13 @@ make -k -j"$(nproc)" CC="$BIN/clang $FLAGS" LD="$WORK/ld" AR="$BIN/llvm-ar" NM="
 find . -name '*.o' ! -name built-in.o ! -path './scripts/*' ! -path './applets/*' -print0 | xargs -0 "$BIN/llvm-ar" rcs "$WORK/all.a"
 if grep -qE ' error:|Error [0-9]' "$WORK/make.log"; then
     echo "files that did not compile (fine when the link needs none of them):"
-    grep -E ' error:' "$WORK/make.log" | sort | uniq -c | sort -rn | head -60
+    grep -E ' error:' "$WORK/make.log" | sort | uniq -c | sort -rn | head -60 || true
 fi
 # shellcheck disable=SC2086
 if ! "$BIN/clang" $FLAGS -Os "$HERE/compat.c" applets/applets.o "$WORK/all.a" \
         -lwasi-emulated-signal -lwasi-emulated-mman -lwasi-emulated-process-clocks -lwasi-emulated-getpid \
         -Wl,--gc-sections -Wl,-z,stack-size=1048576 -o "$OUT/busybox.wasm" >"$WORK/link.log" 2>&1; then
-    grep -E 'error|undefined' "$WORK/link.log" | head -80
+    grep -E 'error|undefined' "$WORK/link.log" | head -80 || true
     tail -30 "$WORK/make.log"
     rm -f "$OUT/busybox.wasm"
     exit 1

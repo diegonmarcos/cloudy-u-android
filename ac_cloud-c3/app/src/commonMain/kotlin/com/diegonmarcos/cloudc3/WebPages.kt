@@ -25,6 +25,22 @@ import com.diegonmarcos.cloudc3.pages.agiKind
 import com.diegonmarcos.fleet.platform.ActionResult
 import com.diegonmarcos.fleet.platform.AppPlatform
 import com.diegonmarcos.fleet.platform.FleetRequest
+import androidx.compose.runtime.mutableStateListOf
+import com.diegonmarcos.cloudc3.cloud.C3Http
+import com.diegonmarcos.cloudc3.pages.ActionDialog
+import com.diegonmarcos.cloudc3.pages.ActionRow
+import com.diegonmarcos.cloudc3.pages.BuildWatcher
+import com.diegonmarcos.cloudc3.pages.DriftUi
+import com.diegonmarcos.cloudc3.pages.GitProxy
+import com.diegonmarcos.cloudc3.pages.OpsMapPage
+import com.diegonmarcos.cloudc3.pages.ShipProgress
+import com.diegonmarcos.cloudc3.pages.StoresLive
+import com.diegonmarcos.cloudc3.pages.StoresNet
+import com.diegonmarcos.cloudc3.pages.StoresPages
+import com.diegonmarcos.cloudc3.pages.StoresPipeline
+import com.diegonmarcos.cloudc3.pages.StoresTickets
+import com.diegonmarcos.cloudc3.pages.TicketSources
+import kotlinx.coroutines.delay
 import kotlinx.serialization.json.JsonObject
 
 /*
@@ -32,52 +48,142 @@ import kotlinx.serialization.json.JsonObject
  * sources over the browser's routes.
  */
 
-/** One source of a board: (body, why not, the route that answered). */
-private suspend fun boardRead(key: String, platform: AppPlatform, live: FleetLive): Triple<String?, String?, String> = when {
+/** One source of a board read in the browser: (body, why not, the route that answered, its ETag). */
+private suspend fun boardRead(key: String, platform: AppPlatform, live: FleetLive, force: Boolean, kept: StoresBoard.Read?): Answer = when {
     key.startsWith("am:") -> {
         // #2496 am-api over its declared public route with the session; StoresMemory.kept is the one filter of what is kept
         val path = key.removePrefix("am:")
         val base = Declarations.fleetEndpoints.services.firstOrNull { it.id == StoresMemory.SERVICE }?.publicUrl?.trimEnd('/')
-        if (path !in StoresMemory.PATHS || base.isNullOrBlank()) Triple(null, "am-api: no public route is declared for $path", "")
+        if (path !in StoresMemory.PATHS || base.isNullOrBlank()) Answer(null, "am-api: no public route is declared for $path")
         else {
             val reply = platform.http.send(FleetRequest(base + path, accept = "application/json", headers = mapOf(StoresMemory.CLIENT_HEADER to StoresMemory.CLIENT)))
             val body = if (reply.ok) StoresMemory.kept(path, reply.body) else null
-            Triple(body, if (body != null) null else "am-api: " + (if (reply.ok) "the answer is not an entries answer" else if (reply.code < 0) "unreachable" else "HTTP ${reply.code}"), "public")
+            Answer(body, if (body != null) null else "am-api: " + (if (reply.ok) "the answer is not an entries answer" else if (reply.code < 0) "unreachable" else "HTTP ${reply.code}"), "public")
         }
     }
-    else -> when (val r = live.get(key.removePrefix("api:"))) {
-        is FleetLive.Result.Body -> Triple(r.text, null, r.via)
-        is FleetLive.Result.Failed -> Triple(null, r.why, "")
+    StoresTickets.isTicketKey(key) -> {
+        // the ticket chain of the APK; a browser holds no bearer, token or Drive clone, and C3Http asks the https leg of the mesh address
+        val got = TicketSources.read(TicketSources.Env(
+            meshBase = GitProxy.meshBase(Declarations.fleetEndpoints), publicBase = TicketSources.publicBase(Declarations.routes), bearer = { "" },
+            ghToken = { "" to "a browser holds no GitHub token" }, get = { url, token, accept, etag -> C3Http.get(url, token, accept, etag) },
+        ), key.removePrefix("gp:"), kept?.body, kept?.source.orEmpty(), kept?.etag.orEmpty())
+        Answer(got.body, if (got.body == null) got.tried.joinToString("; ") else null, got.source, got.etag, got.tried)
     }
+    key.startsWith("gp:") -> StoresNet.gitProxyText(key.removePrefix("gp:")).let { (body, why) -> Answer(body, why.ifBlank { null }) }
+    key == StoresBoard.DAGU -> Answer(null, "Dagu needs the Dagu sign-in, which this browser does not hold")
+    key.startsWith("api:") -> when (val r = live.get(key.removePrefix("api:"))) {
+        is FleetLive.Result.Body -> Answer(r.text, null, r.via)
+        is FleetLive.Result.Failed -> Answer(null, r.why)
+    }
+    else -> webRead(key, live, force).let { (body, why) -> Answer(body, why) }
 }
 
-/** AGI > Context > Memory and Agents: the board the APK draws, over this visit's reads. */
+private class Answer(val body: String?, val why: String?, val source: String = "", val etag: String = "", val tried: List<String> = emptyList())
+
+/** A kept answer is stored only up to this size: the search text and the asset files are megabytes (#2274). */
+private const val MAX_KEPT = 700_000
+
+/**
+ * The Stores boards and AGI's Memory and Agents: [StoresBoardScreen] over [StoresPages]' sources and builders, the very ones the APK's StoresBoardFragment
+ * reads and draws with. Cache first: the answers kept in this browser are shown with their time, then asked again.
+ */
 @Composable
-internal fun WebBoard(page: String, platform: AppPlatform, live: FleetLive) {
-    var reads by remember(page) { mutableStateOf<Map<String, StoresBoard.Read>>(emptyMap()) }
+internal fun WebStores(page: String, platform: AppPlatform, live: FleetLive) {
+    val cache = remember { platform.kv("c3_stores_cache") }
+    var reads by remember { mutableStateOf<Map<String, StoresBoard.Read>>(emptyMap()) }
     var busy by remember { mutableStateOf(false) }
-    var pass by remember { mutableStateOf(0) }
+    var limit by remember(page) { mutableStateOf(StoresBoard.SHIP_LIMITS.first()) }
+    var older by remember(page) { mutableStateOf(false) }
+    var commitPages by remember(page) { mutableStateOf(1) }
+    var query by remember(page) { mutableStateOf("") }
     var note by remember(page) { mutableStateOf("") }
-    val keys = if (page == "memory") listOf(StoresMemory.SCHEMA, StoresMemory.ENTRIES) else listOf(StoresAgents.SOURCE)
-    LaunchedEffect(page, pass) {
-        busy = true
-        for (key in keys) {
-            val (body, why, via) = boardRead(key, platform, live)
-            reads = reads + (key to StoresBoard.keep(reads[key], body, why, C3Clock.nowMs(), via))
-        }
-        busy = false
-    }
+    var pass by remember(page) { mutableStateOf(0) }
+    val extraRepos = remember(page) { mutableStateListOf<String>() }
+    val opened = remember(page) { mutableStateListOf<String>() }
+    val version = ContainersSource.version
     val now = remember(reads) { C3Clock.nowMs() }
-    val board = remember(page, reads) { if (page == "memory") StoresMemory.board(reads, now) else StoresAgents.board(page.removePrefix("agents_"), reads, now) }
+    StoresBoard.apiHostId = remember { { h: String -> Declarations.fleet.vms.firstOrNull { it.alias == h || it.id == h }?.id ?: h } }
+
+    val vms = remember(version, reads[StoresBoard.PHONES]?.body) { StoresLive.hosts(StoresBoard.parsePhones(reads[StoresBoard.PHONES]?.body).keys).filter { it.probed }.map { it.id } }
+    val flow = remember { Declarations.orchFlow }
+    val wfIn = remember {
+        val agents = Declarations.externalApps.map { StoresBoard.Agent(it.display, it.packageName, false) }
+        val repos = flow.pipelines.map { it.repo }.filter { it.isNotBlank() }.distinct()
+        StoresBoard.WorkflowsIn(repos, flow, agents, false, Declarations.containerProjects.repos.count { it.role == "repo" })
+    }
+    val shipKey = StoresBoard.ship(if (page == "builds") limit else 6)
+    val pageIn = StoresPages.In(page, wfIn, flow, flow.commitRepos.ifEmpty { StoresPipeline.COMMIT_REPOS }, commitPages, shipKey,
+        StoresNet.RELEASE_REPOS + extraRepos, vms, limit, older, query.isNotBlank(), opened.toList())
+    val keys = StoresPages.keys(pageIn, reads)
+
+    fun keep(key: String, r: Answer) {
+        val next = StoresBoard.keep(reads[key], r.body, r.why, C3Clock.nowMs(), r.source, r.etag, r.tried)
+        reads = reads + (key to next)
+        val body = r.body
+        if (body != null && r.why == null && body.length < MAX_KEPT && "tickets-text" !in key && StoresTickets.ASSETS !in key) runCatching {
+            cache.putString("b:$key", body); cache.putString("t:$key", next.at.toString())
+        }
+    }
+    LaunchedEffect(page, keys, pass) {
+        for (key in keys + StoresTickets.SWITCHED) {
+            if (key !in reads) cache.getString("b:$key")?.let { reads = reads + (key to StoresBoard.Read(it, cache.getString("t:$key")?.toLongOrNull() ?: 0L)) }
+        }
+        busy = true
+        if (page in setOf("images", "workflows", "actions", "builds")) runCatching { ContainersSource.refresh(live) }
+        for (key in keys) keep(key, boardRead(key, platform, live, pass > 0, reads[key]))
+        busy = false
+        // the two live pages ask again while they are shown, as the APK's do
+        while (page == "queues" || page == "builds") {
+            delay(30_000)
+            keep(shipKey, boardRead(shipKey, platform, live, true, reads[shipKey]))
+        }
+    }
+
+    val feedBody = (listOf(shipKey) + StoresBoard.SHIP_LIMITS.reversed().map { StoresBoard.ship(it) }).firstNotNullOfOrNull { reads[it]?.body }
+    val feed = remember(feedBody) { feedBody?.let { ShipProgress.parse(it) } }
+    val phones = remember(reads[StoresBoard.PHONES]?.body) { StoresBoard.parsePhones(reads[StoresBoard.PHONES]?.body) }
+    val board = remember(page, reads, version, limit, older, extraRepos.size, feed, commitPages, opened.size) { StoresPages.board(pageIn, reads, feed, phones, now) }
     StoresBoardScreen(
         ui = StoresUi(board, now, busy, note),
         onRefresh = { pass++ },
+        onMore = {
+            if (page == "commits") commitPages += 1
+            else StoresBoard.SHIP_LIMITS.firstOrNull { it > limit }.let { if (it != null) limit = it else older = true }
+        },
+        onOpenRow = { r ->
+            val extra = when {
+                r.meta["repo"] != null && r.meta["sha"] != null -> listOf(StoresBoard.commit(r.meta["repo"]!!, r.meta["sha"]!!))
+                r.meta["image"] != null -> listOf(StoresBoard.ghcr(r.meta["image"]!!))
+                r.meta["ticket"] != null -> listOfNotNull(r.meta["file"]?.takeIf { it.isNotBlank() }?.let { StoresTickets.fileKey(it) }, StoresTickets.assetsKey(r.meta["ticket"]!!))
+                else -> r.meta["sources"].orEmpty().split('\n').filter { it.isNotBlank() }.map { StoresBoard.sidecar(it) }
+            }
+            extra.forEach { if (it !in opened) opened.add(it) }
+        },
         onAction = { r ->
-            val app = if (r.id.startsWith("mem:")) "cloud-me" else r.meta["pkg"].orEmpty()
-            note = (platform.actions.openFleetApp(app, r.meta["target"]) as? ActionResult.Unavailable)?.reason.orEmpty()
+            // Dagu's own page starts a run; an app row opens that app
+            val result = if (r.id.startsWith("dagu:")) platform.actions.openUrl("https://" + flow.daguRoute)
+            else platform.actions.openFleetApp(if (r.id.startsWith("mem:")) "cloud-me" else r.meta["pkg"].orEmpty(), r.meta["target"])
+            note = (result as? ActionResult.Unavailable)?.reason.orEmpty()
+        },
+        onLine = { line ->
+            if (line.startsWith("load:")) line.removePrefix("load:").let { if (it !in extraRepos) extraRepos.add(it) }
         },
         onOpenUrl = { platform.actions.openUrl(it) },
+        onQuery = { query = it },
+        // #2480 the stage is written with a GitHub token, which only the phone holds
+        onChoose = { _, _ -> note = (platform.actions.openFleetApp("cloud-c3", "page:stores/stores_$page") as? ActionResult.Unavailable)?.reason.orEmpty() },
+        top = { if (page == "actions") BuildWatcher(reads) { platform.actions.openUrl(it) } },
+        extra = { r ->
+            if (r.extra == "flow_map") OpsMapPage("flow", live)
+            val kind = r.meta["kind"]
+            val hostId = r.meta["hostId"]
+            if (kind != null && hostId != null) {
+                val hk = runCatching { StoresPipeline.HostKind.valueOf(r.meta["hostKind"].orEmpty()) }.getOrDefault(StoresPipeline.HostKind.VM)
+                ActionRow(kind, StoresPipeline.Host(hostId, r.meta["hostLabel"].orEmpty().ifBlank { hostId }, hk), r.meta["item"].orEmpty(), r.meta["pkg"].orEmpty(), DriftUi.shared)
+            }
+        },
     )
+    DriftUi.shared.action?.let { ActionDialog(it, DriftUi.shared) }
 }
 
 /** The dataset the Models pages read (libs:fleet-data-client MlCatalog.DATASET). */
