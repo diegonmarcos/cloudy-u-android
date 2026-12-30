@@ -3174,7 +3174,7 @@
       },
       {
         "id": "cgc",
-        "label": "CGC Search",
+        "label": "Cloud CGC",
         "icon": "code",
         "background": "theme",
         "nav_mode": "horizontal_two_rows",
@@ -3195,6 +3195,14 @@
             "pages": [
               "me_semantic",
               "me_graph"
+            ]
+          },
+          {
+            "id": "repos",
+            "label": "Repos",
+            "icon": "hub",
+            "pages": [
+              "cgc_repos"
             ]
           }
         ],
@@ -3217,6 +3225,11 @@
           {
             "id": "me_graph",
             "label": "Graph RAG",
+            "icon": "hub"
+          },
+          {
+            "id": "cgc_repos",
+            "label": "Repos",
             "icon": "hub"
           }
         ]

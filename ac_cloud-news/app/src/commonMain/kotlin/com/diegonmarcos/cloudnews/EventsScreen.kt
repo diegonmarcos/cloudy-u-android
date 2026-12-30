@@ -184,7 +184,7 @@ fun EventsScreen(host: EventsHost, state: EventsState, dark: Boolean, images: Bo
     LaunchedEffect(host) {
         val prefs = eventsPrefs(cfg, host.stored(EventsKeys.PREFS))
         // Configs may have switched a source (or an actor) since the last search
-        val choices = prefs.sources.toString() + host.stored(EventsKeys.SOURCES)
+        val choices = prefs.sources.toString() + host.stored(EventsKeys.SOURCES) + host.demo()
         val stale = state.found == null || state.loading || choices != state.choices
         state.choices = choices
         state.prefs = prefs

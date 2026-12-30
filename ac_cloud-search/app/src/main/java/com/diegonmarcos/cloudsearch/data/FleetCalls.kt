@@ -5,6 +5,7 @@ import com.diegonmarcos.cloudsearch.core.CgcConfig
 import com.diegonmarcos.cloudsearch.core.CgcEdge
 import com.diegonmarcos.cloudsearch.core.CgcHit
 import com.diegonmarcos.cloudsearch.core.CgcNode
+import com.diegonmarcos.cloudsearch.core.CgcRepoStatus
 import com.diegonmarcos.cloudsearch.core.FleetEndpoint
 import com.diegonmarcos.cloudsearch.core.Http
 import com.diegonmarcos.cloudsearch.core.McpClient
@@ -28,6 +29,10 @@ class FleetCalls(private val http: Http, val endpoints: Map<String, FleetEndpoin
 
     fun related(cfg: CgcConfig, ix: CgcConfig.Index, repo: String, node: String): Result<CgcEdge> =
         ask(cfg, ix, Cgc.GRAPH_TOOL, Cgc.relationshipsArgs(repo, node)) { Cgc.edges(it) }
+
+    /** #2502 every repository [ix] serves with its index status; a private index is not asked without the sign-in. */
+    fun repos(cfg: CgcConfig, ix: CgcConfig.Index): Result<CgcRepoStatus> =
+        ask(cfg, ix, Cgc.STATUS_TOOL, kotlinx.serialization.json.JsonObject(emptyMap())) { Cgc.repoStatus(it) }
 
     /** #2502 what the service's health path answers right now: up, the status it refused with, or unreachable. */
     fun status(service: String, path: String): String {

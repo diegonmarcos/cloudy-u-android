@@ -165,6 +165,12 @@
     <string name="cgc_semantic_placeholder">Describe the code you are looking for</string>
     <string name="cgc_graph_placeholder">A file, module or symbol to start the graph from</string>
     <string name="cgc_search">Search</string>
+    <string name="cgc_repos_public">Public code</string>
+    <string name="cgc_repos_private">Private</string>
+    <string name="cgc_repos_count">%1$d repositories via %2$s</string>
+    <string name="cgc_repos_not_indexed">Not indexed</string>
+    <string name="cgc_repos_graph">Graph: %1$s nodes, %2$s edges, %3$s</string>
+    <string name="cgc_repos_semantic">Semantic: %1$s chunks, %2$s, %3$s</string>
     <string name="cgc_idle">Pick a repository and search.</string>
     <string name="cgc_busy">Searching the index…</string>
     <string name="cgc_hits">%1$d results via %2$s</string>
