@@ -4,7 +4,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -12,8 +11,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
@@ -21,20 +18,22 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
-import com.diegonmarcos.cloudcalc.tools.Bases
 import com.diegonmarcos.cloudcalc.tools.ToolCalcs
 import com.diegonmarcos.cloudcalc.ui.CalcMetrics
-import com.diegonmarcos.cloudcalc.ui.CalcNav
-import com.diegonmarcos.cloudcalc.ui.GraphScreen
-import com.diegonmarcos.cloudcalc.ui.IconCatalog
+import com.diegonmarcos.cloudcalc.ui.BaseConverterMode
+import com.diegonmarcos.cloudcalc.ui.CalcRoundingMode
+import com.diegonmarcos.cloudcalc.ui.CatalogMode
+import com.diegonmarcos.cloudcalc.ui.ConverterMode
+import com.diegonmarcos.cloudcalc.ui.ExpressionMode
+import com.diegonmarcos.cloudcalc.ui.HistoryMode
+import com.diegonmarcos.cloudcalc.ui.HomeMode
+import com.diegonmarcos.cloudcalc.ui.PlotMode
 import com.diegonmarcos.cloudcalc.ui.probed
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.Json
@@ -50,21 +49,12 @@ private external fun jsShown(at: String)
 @JsFun("() => new Date().toLocaleDateString('en-CA')")
 private external fun jsToday(): String
 
-/** What this session evaluated, newest first. */
-class WebHistory { val entries = mutableStateListOf<String>() }
-
 /** What works in the browser, per mode kind: every kind the APK's ModeScreen draws has a line (test/test-calc-web.sh). */
 private val WORKS: Map<String, String> = buildMap {
     fun on(why: String, vararg kinds: String) = kinds.forEach { put(it, why) }
-    on("arithmetic and functions, by the app's own evaluator. Units, currencies and symbolic maths need libqalculate, which is in the APK.", "expression")
-    on("plots by the app's own expression evaluator; the APK plots with libqalculate.", "plot")
-    on("the tools tree and every page it opens.", "home")
     on("every field, and the results the app computes itself or that are plain arithmetic; the others are libqalculate's (APK).", "form")
     on("the conversions, in double precision (the APK converts in exact decimals).", "data_converter")
-    on("base conversion, by the app's own converter.", "base_converter")
-    on("what this browser session evaluated. The APK keeps History on the phone.", "history")
-    on("this page's categories and settings are listed. The unit tables and values are libqalculate's, in the APK.", "catalog", "converter")
-    on("this page's controls and declarations are listed. Rates, saved items and food data are in the APK.", "nutrition", "calc_rounding", "worldclock", "tracker_link")
+    on("this page's controls and declarations are listed. Rates, saved items and food data are in the APK.", "nutrition", "worldclock", "tracker_link")
     on("this page's controls and declarations are listed. The LaTeX renderer is in the APK.", "latex_library", "latex_editor", "latex_graph")
     on("this page's controls and declarations are listed. The microphone tools are in the APK.", "meter", "sound_events", "sound_history", "sound_generator", "sound_identify", "recorder")
     on("this page's controls and declarations are listed. The camera and image engine are in the APK.", "camera_measure", "camera_level", "camera_identify", "camera_colour", "camera_text", "image_route", "ruler", "protractor")
@@ -74,7 +64,7 @@ private val WORKS: Map<String, String> = buildMap {
 }
 
 /** The kinds the web draws with its own stand-in controls; every other kind that reaches the last branch is a listing only. */
-private val LISTED_ONLY: Set<String> get() = WORKS.keys - setOf("expression", "plot", "home", "form", "data_converter", "base_converter", "history")
+private val LISTED_ONLY: Set<String> get() = WORKS.keys - setOf("form", "data_converter")
 
 /** build.json sections a kind's screen reads besides its own mode declaration. */
 private fun docOf(kind: String): String? = when {
@@ -106,17 +96,21 @@ private fun lines(e: JsonElement, name: String, depth: Int, out: MutableList<Pai
 private val FORMAT_ARG = Regex("%(\\d\\$)?\\.?\\d*[sdf]")
 
 @Composable
-fun WebScreen(nav: CalcNav, mode: Declarations.Mode, history: WebHistory) {
+fun WebScreen(mode: Declarations.Mode) {
     LaunchedEffect(mode.id) { jsShown("${mode.tab}/${mode.id}") }
     val note = "On the web: " + (WORKS[mode.kind] ?: "this page's declarations are listed; the rest is in the APK.")
     when (mode.kind) {
-        "plot" -> {
-            val plot = requireNotNull(mode.plot)
-            GraphScreen(mode.id, plot, webStrings.getValue("plot_hint"), note) { e, lo, hi -> sample(e, lo, hi, plot.steps) }
-        }
-        "home" -> WebHome(nav, note)
+        // the APK's own screens, over the web engine
+        "expression" -> ExpressionMode(mode)
+        "catalog" -> CatalogMode(mode)
+        "converter" -> ConverterMode(mode)
+        "plot" -> PlotMode(mode)
+        "history" -> HistoryMode(mode)
+        "base_converter" -> BaseConverterMode(mode)
+        "home" -> HomeMode()
+        "calc_rounding" -> CalcRoundingMode(mode)
         "sheet" -> WebSheet()
-        "exchange" -> WebExchange(mode, history)
+        "exchange" -> WebExchange(mode)
         "bluetooth", "nfc", "wifi", "fleet_perms", "fleet_notifications", "fleet_logcat", "fleet_xray", "fleet_remote" -> WebUnavailable(mode)
         else -> {
             val declared = remember(mode.id) {
@@ -132,11 +126,8 @@ fun WebScreen(nav: CalcNav, mode: Declarations.Mode, history: WebHistory) {
                 item { Text(note, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall) }
                 item {
                     when (mode.kind) {
-                        "expression" -> WebCalculator(mode, history)
                         "form" -> WebForms(mode)
                         "data_converter" -> WebDataConverter(mode)
-                        "base_converter" -> WebBases()
-                        "history" -> Column { history.entries.forEach { Text(it) }; if (history.entries.isEmpty()) Text(webStrings.getValue("history_empty")) }
                     }
                 }
                 if (labels.isNotEmpty()) item { Heading("Controls and texts of this page") }
@@ -170,39 +161,6 @@ private fun arithmetic(expr: String): String? = try {
     ToolCalcs.fmt(PlotExpr.compile(plain, emptyList()).eval(emptyMap()))
 } catch (x: PlotExpr.ExprException) {
     null
-}
-
-@Composable
-private fun WebCalculator(mode: Declarations.Mode, history: WebHistory) {
-    var text by remember(mode.id) { mutableStateOf("") }
-    val result = if (text.isBlank()) null else arithmetic(text)
-    Column(Modifier.fillMaxWidth()) {
-        Input(mode.label, text) { text = it }
-        Text(
-            if (text.isBlank()) "" else result ?: "needs libqalculate (APK)",
-            Modifier.fillMaxWidth(), style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.End,
-        )
-        mode.keys.forEach { row ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(CalcMetrics.small)) {
-                row.forEach { key ->
-                    FilledTonalButton(
-                        onClick = {
-                            when (key.action) {
-                                Declarations.Action.CLEAR -> text = ""
-                                Declarations.Action.DELETE -> text = text.dropLast(1)
-                                Declarations.Action.EVALUATE -> result?.let { history.entries.add(0, "$text = $it"); text = it }
-                                null -> text += key.insert
-                            }
-                            Unit
-                        },
-                        Modifier.weight(1f),
-                        contentPadding = androidx.compose.foundation.layout.PaddingValues(CalcMetrics.hairline),
-                    ) { Text(key.label, maxLines = 1) }
-                }
-            }
-        }
-        (mode.angleChoices + mode.baseChoices + mode.showBases).forEach { Text(it.label + " (APK)", style = MaterialTheme.typography.labelSmall) }
-    }
 }
 
 @Composable
@@ -258,52 +216,5 @@ private fun WebDataConverter(mode: Declarations.Mode) {
                 Text(if (base == null || factor == null) "" else ToolCalcs.fmt(base / factor), color = MaterialTheme.colorScheme.primary)
             }
         }
-    }
-}
-
-@Composable
-private fun WebBases() {
-    var text by remember { mutableStateOf("") }
-    var base by remember { mutableStateOf("10") }
-    val value = base.toIntOrNull()?.let { Bases.parse(text, it) }
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(CalcMetrics.small)) {
-        Chips(listOf("2", "8", "10", "16").map { it to "Base $it" }, base) { base = it }
-        Input("Number", text) { text = it }
-        if (value != null) listOf(2, 8, 10, 16).forEach { Text("Base $it: " + Bases.format(value, it)) }
-    }
-}
-
-@Composable
-private fun WebHome(nav: CalcNav, note: String) {
-    LazyColumn(Modifier.fillMaxSize().padding(horizontal = CalcMetrics.gutter)) {
-        item { Text(note, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall) }
-        Declarations.homeTree.forEach { g -> item { HomeGroup(nav, g) } }
-    }
-}
-
-@Composable
-private fun HomeGroup(nav: CalcNav, g: Declarations.HomeGroup) {
-    Column(Modifier.fillMaxWidth()) {
-        Heading(g.label)
-        // consecutive tiles share rows of ui.tile_columns; a sub-group sits below them
-        g.items.filterIsInstance<Declarations.HomeLeaf>().chunked(Declarations.tileColumns).forEach { row ->
-            Row(Modifier.fillMaxWidth().padding(vertical = CalcMetrics.small)) {
-                row.forEach { l ->
-                    Column(
-                        Modifier.weight(1f).clickable {
-                            nav.showSection(Declarations.sectionOf(l.page))
-                            nav.tab = l.page
-                            l.mode?.let { nav.modeByTab[l.page] = it }
-                        },
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Icon(IconCatalog.vector(l.icon), contentDescription = null)
-                        Text(l.label, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Center)
-                    }
-                }
-                repeat(Declarations.tileColumns - row.size) { Spacer(Modifier.weight(1f)) }
-            }
-        }
-        g.items.filterIsInstance<Declarations.HomeGroup>().forEach { HomeGroup(nav, it) }
     }
 }
