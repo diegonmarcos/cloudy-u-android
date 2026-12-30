@@ -72,10 +72,11 @@ class SheetShellTest {
     private val state = CalcState(null)
     private fun launch() = compose.setContent { CalcTheme { CalcShell(NoEngine, state) } }
 
-    @Test fun `the bar is Calc, Sheet, Home, Measure, Tools left to right`() {
+    @Test fun `the bar is Calc, Sheet, Measure, Tools left to right`() {
         launch()
-        val ids = listOf("calculator", "sheet", "home", "measure", "toolkit")
+        val ids = listOf("calculator", "sheet", "measure", "toolkit")
         assertEquals(ids, Declarations.sections.map { it.id })
+        assertTrue("Home is in the first row only", compose.onAllNodesWithTag(BottomNavTags.item("home")).fetchSemanticsNodes().isEmpty())
         val lefts = ids.map { compose.onNodeWithTag(BottomNavTags.item(it)).getBoundsInRoot().left }
         assertEquals("left to right", lefts.sorted(), lefts)
         assertTrue(lefts.toSet().size == ids.size)
@@ -155,7 +156,7 @@ class SheetShellTest {
         assertTrue(compose.onAllNodesWithTag(TopFirstRowTags.DROPDOWN).fetchSemanticsNodes().isEmpty())
     }
 
-    @Test fun `Ask Jev is a Calc page, Home replaced the AI page, and every section is reachable from the bar`() {
+    @Test fun `Ask Jev is a Calc page, Home replaced the AI page, and every section is reachable from the bar or the first row`() {
         launch()
         assertTrue("the old Jev section is gone from the bar", compose.onAllNodesWithTag(BottomNavTags.item("jev")).fetchSemanticsNodes().isEmpty())
         assertTrue("the AI section is gone from the bar", compose.onAllNodesWithTag(BottomNavTags.item("ai")).fetchSemanticsNodes().isEmpty())
@@ -171,7 +172,7 @@ class SheetShellTest {
         compose.onNodeWithTag(BottomNavTags.item("sheet")).performClick()
         compose.waitForIdle()
         compose.onNodeWithTag(SheetTags.ROOT).assertExists()
-        compose.onNodeWithTag(BottomNavTags.item("home")).performClick()
+        compose.onNodeWithTag(TopFirstRowTags.HOME).performClick()
         compose.waitForIdle()
         assertEquals("home", state.tab)
         compose.onNodeWithTag(CalcTags.HOME).assertExists()
@@ -184,13 +185,14 @@ class SheetShellTest {
     @Test fun `Home draws the SuperApp launcher tile, 9 per row, an icon with its label below, every tool once`() {
         launch()
         assertEquals(9, Declarations.tileColumns)
-        compose.onNodeWithTag(BottomNavTags.item("home")).performClick()
+        compose.onNodeWithTag(TopFirstRowTags.HOME).performClick()
         compose.waitForIdle()
         val tools = Declarations.homeTree.flatMap { it.leaves() }.map { it.id }
         for (id in tools) {
             compose.onAllNodesWithTag("tile:$id", useUnmergedTree = true).assertCountEquals(1)
             compose.onNodeWithTag("tileicon:$id", useUnmergedTree = true).assertExists()
             compose.onNodeWithTag("tilelabel:$id", useUnmergedTree = true).assertExists()
+            compose.onNodeWithTag("tilelabel:$id", useUnmergedTree = true).performScrollTo()
             val icon = compose.onNodeWithTag("tileicon:$id", useUnmergedTree = true).getBoundsInRoot()
             val label = compose.onNodeWithTag("tilelabel:$id", useUnmergedTree = true).getBoundsInRoot()
             assertTrue("the label of $id is below its icon", label.top >= icon.bottom)
@@ -198,6 +200,7 @@ class SheetShellTest {
         // #1909 Calc > Decimals > Calc: five mode tiles share one row, in distinct columns.
         val calc = Declarations.homeTree[0].leaves().filter { it.page == "calc" }.map { it.id }
         assertEquals(5, calc.size)
+        compose.onNodeWithTag("tile:${calc.first()}", useUnmergedTree = true).performScrollTo()
         val b = calc.map { compose.onNodeWithTag("tile:$it", useUnmergedTree = true).getBoundsInRoot() }
         assertEquals("the tiles share one row", 1, b.map { it.top }.toSet().size)
         assertEquals("distinct columns", 5, b.map { it.left }.toSet().size)
