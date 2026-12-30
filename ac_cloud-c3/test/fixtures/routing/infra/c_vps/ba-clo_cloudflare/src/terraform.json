@@ -76,6 +76,7 @@
       },
       {
         "key": "syn_11",
+        "_doc": "synthetic",
         "name": "syn11",
         "content": "target11.example.invalid",
         "ttl": 300,

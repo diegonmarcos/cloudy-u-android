@@ -158,7 +158,7 @@ private fun CollectionCard(def: LedgerDef, rows: List<Rec>, currency: String, on
                 if (def.fields.any { it.type == "image" }) ItemThumb(def.collection, r)
                 Column(Modifier.weight(1f)) {
                     RecLines(def, r, currency)
-                    if (LedgerSeed.isMock(r)) Text(fleetString("ledger_mock_badge"), color = MeColors.primary, fontSize = 11.sp, modifier = Modifier.testTag(LedgerSeed.tag(def.collection, id)))
+                    if (LedgerSeed.isMock(r)) Text(fleetString("ledger_preloaded_badge"), color = MeColors.primary, fontSize = 11.sp, modifier = Modifier.testTag(LedgerSeed.tag(def.collection, id)))
                 }
                 onMove?.let { mv -> Text(def.moveLabel, color = MeColors.primary, fontSize = 12.sp, modifier = Modifier.clickable { mv(id) }.padding(8.dp).testTag(LedgerTags.move(def.collection, id))) }
                 Text("Edit", color = MeColors.textDim, fontSize = 12.sp, modifier = Modifier.clickable { editing = id }.padding(8.dp).testTag(LedgerTags.edit(def.collection, id)))

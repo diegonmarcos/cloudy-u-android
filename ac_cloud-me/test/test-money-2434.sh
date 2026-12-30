@@ -25,7 +25,7 @@ need = [
     ("MoneyPortfolio", "priced?.takeIf { it.first == sample }"),
     ("MoneyPortfolio", "asked = false\n        priced = null"),
     ("MoneyPortfolio", 'testTag("me:money:showsample")'),
-    ("MoneyPage", 'if (sample) SampleBadge("sample data")'),
+    ("MoneyPage", 'if (sample) SampleBadge("SAMPLE \\u00b7 no statement imported")'),
     ("MoneyPage", "if (sample) SampleBadge()\n        BigAmount(currency, -latest"),
     ("MoneyPage", "Sample.rules(decl.rules, sample, "),
     ("MoneyData", ".let(declared::method)"),
@@ -42,7 +42,7 @@ wiring_mutant() { # description file sed-expression
   if python3 -I "$W/wiring.py" "$d" >/dev/null; then fail "NOT red: $1"; else pass "red: $1"; fi
 }
 wiring_mutant "the Portfolio sample figures lose their badge" MoneyPortfolio 's|if (sample) SampleBadge()|Unit|'
-wiring_mutant "the Analytics hero loses its badge"            MoneyPage      's|if (sample) SampleBadge("sample data")|Unit|'
+wiring_mutant "the Analytics hero loses its badge"            MoneyPage      's|if (sample) SampleBadge("SAMPLE .u00b7 no statement imported")|Unit|'
 wiring_mutant "the Statements hero loses its badge"           MoneyPage      's|        if (sample) SampleBadge()$|        Unit|'
 wiring_mutant "the notice is gone"                            MoneyPortfolio 's|import your positions to replace it|yours|'
 wiring_mutant "an empty portfolio shows no sample"            MoneyPortfolio 's|Sample.shown(positions.isNotEmpty(), asked)|asked|'

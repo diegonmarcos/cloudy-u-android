@@ -2,7 +2,7 @@ package com.diegonmarcos.cloudme
 
 /**
  * #1367 seed-once. A collection that declares a `seed` gets those records copied into the store the first time a load
- * meets it, stamped [MOCK] = "1" (the page marks them as mock data; an edit keeps only declared fields, so an edited
+ * meets it, stamped [MOCK] = "1" (the page marks them as preloaded; an edit keeps only declared fields, so an edited
  * record is the owner's). The store remembers every seeded collection in [MARK], so the seed is never applied again:
  * not after the owner deletes every record, not after an app update changes the declared seed. A collection that
  * already holds records when it is first met is only marked, never topped up: user records are never overwritten.
@@ -23,7 +23,7 @@ object LedgerSeed {
         return out
     }
 
-    /** A seeded, never-edited record: its row shows the badge (string `ledger_mock_badge`); the owner's own records do not. */
+    /** A seeded, never-edited record: its row shows the badge (string `ledger_preloaded_badge`); the owner's own records do not. */
     fun isMock(r: Map<String, String>): Boolean = r[MOCK] == "1"
 
     /** Test tag of that badge. */
