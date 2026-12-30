@@ -22,6 +22,9 @@ internal interface AvatarServices {
     suspend fun ask(spec: AvatarSpec, cfg: Map<String, String>, text: String): AiAnswer
 }
 
+/** Whether the controls can be drawn over the scene. A browser's frame covers what is drawn over it, so there they sit beside it. */
+internal expect val controlsOverScene: Boolean
+
 /** The scene, full size; [onScene] hands out the page once it can be scripted, [onEvent] receives cgc.js's events as JSON. */
 @Composable
 internal expect fun PlatformAvatarScene(spec: AvatarSpec, bottomCss: () -> Int, onScene: (AvatarScene?) -> Unit, onEvent: (String) -> Unit, modifier: Modifier)
