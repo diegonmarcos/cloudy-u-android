@@ -15,6 +15,19 @@ plugins {
 
 android {
     namespace = "io.element.android.libraries.pushproviders.unifiedpush"
+
+    buildFeatures {
+        buildConfig = true
+    }
+
+    // #2498 the embedded distributor's addresses, declared in build.json::push.
+    @Suppress("UNCHECKED_CAST")
+    val push = (groovy.json.JsonSlurper().parse(rootProject.file("build.json")) as Map<String, Any>)["push"] as Map<String, String>
+    defaultConfig {
+        buildConfigField("String", "FLEET_NTFY_BASE_URL", "\"${push.getValue("base_url")}\"")
+        buildConfigField("String", "FLEET_NTFY_STREAM_URL", "\"${push.getValue("stream_url")}\"")
+        buildConfigField("String", "FLEET_NTFY_GATEWAY_URL", "\"${push.getValue("gateway_url")}\"")
+    }
 }
 
 setupDependencyInjection()
