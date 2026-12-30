@@ -30,8 +30,12 @@ for name in $(jq -r '.applets[], .features[]' "$HERE/busybox.json"); do
 done
 (yes "" || true) | make oldconfig >/dev/null
 
+# Kbuild hands its partial links "-nostdlib", which wasm-ld does not take
+printf '#!/usr/bin/env bash\nargs=()\nfor a in "$@"; do [ "$a" = -nostdlib ] || args+=("$a"); done\nexec "%s" "${args[@]}"\n' "$BIN/wasm-ld" > "$WORK/ld"
+chmod +x "$WORK/ld"
+
 # every object first (-k: all the errors at once), then our own link: busybox's trylink probes GNU ld options wasm-ld has not got
-make -k -j"$(nproc)" CC="$BIN/clang $FLAGS" LD="$BIN/wasm-ld" AR="$BIN/llvm-ar" NM="$BIN/llvm-nm" STRIP="$BIN/llvm-strip" \
+make -k -j"$(nproc)" CC="$BIN/clang $FLAGS" LD="$WORK/ld" AR="$BIN/llvm-ar" NM="$BIN/llvm-nm" STRIP="$BIN/llvm-strip" \
     OBJCOPY=true HOSTCC=gcc SKIP_STRIP=y busybox_unstripped >"$WORK/make.log" 2>&1 || true
 # every object that compiled, as one archive: only what the applets reach is linked, so a libbb file that needs sockets or a
 # terminal and did not compile is missed only if something calls it (the link then names it)
@@ -49,5 +53,8 @@ if ! "$BIN/clang" $FLAGS -Os "$HERE/compat.c" applets/applets.o "$WORK/all.a" \
     rm -f "$OUT/busybox.wasm"
     exit 1
 fi
+# a call whose two sides disagree on the signature traps when reached: name them in the log
+grep -A2 'signature mismatch' "$WORK/link.log" | head -40 || true
 "$BIN/llvm-strip" "$OUT/busybox.wasm"
+[ "$(stat -c %s "$OUT/busybox.wasm")" -gt 100000 ] || { echo "::error::busybox.wasm holds no applets"; tail -30 "$WORK/make.log"; rm -f "$OUT/busybox.wasm"; exit 1; }
 ls -l "$OUT/busybox.wasm"
