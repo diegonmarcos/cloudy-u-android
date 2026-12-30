@@ -142,7 +142,7 @@ open(p, 'w').write(s.replace(a, '{ }'))"
 mutant "Cloud Calc stops declaring its Cache & Data mode" T7 "$J
 d = load('ac_cloud-calc/build.json'); d['ui']['modes'] = [m for m in d['ui']['modes'] if m.get('kind') != 'fleet_cache']; save('ac_cloud-calc/build.json', d)"
 mutant "Cloud Calc orders Cache & Data after Perms" T7 "
-p = 'ac_cloud-calc/app/src/main/java/com/diegonmarcos/cloudcalc/ui/CalcShell.kt'; s = open(p).read()
+p = 'ac_cloud-calc/app/src/commonMain/kotlin/com/diegonmarcos/cloudcalc/ui/CalcChrome.kt'; s = open(p).read()
 a = '\"fleet_cache\", \"fleet_perms\"'; assert a in s
 open(p, 'w').write(s.replace(a, '\"fleet_perms\", \"fleet_cache\"'))"
 mutant "Media Center's Configs tabs lose Cache & Data" T7 "$J
@@ -222,7 +222,7 @@ mutant "Cloud Dialer draws its own Configs strip without the tail" T7 "
 p = 'ac_cloud-dialer/app/src/main/kotlin/org/fossify/phone/configs/DialerConfigsActivity.kt'; s = open(p).read()
 a = 'FleetConfigsExtensions.withTail('; assert a in s; open(p, 'w').write(s.replace(a, 'listOf<Any>('))"
 mutant "Cloud Calc orders its Configs modes with Logcat before Perms" T7 "
-p = 'ac_cloud-calc/app/src/main/java/com/diegonmarcos/cloudcalc/ui/CalcShell.kt'; s = open(p).read()
+p = 'ac_cloud-calc/app/src/commonMain/kotlin/com/diegonmarcos/cloudcalc/ui/CalcChrome.kt'; s = open(p).read()
 a = '\"fleet_perms\", \"fleet_logcat\"'; assert a in s
 open(p, 'w').write(s.replace(a, '\"fleet_logcat\", \"fleet_perms\"'))"
 mutant "Cloud Calc stops declaring its X-Ray App mode" T7 "$J

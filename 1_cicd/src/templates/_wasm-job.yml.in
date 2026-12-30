@@ -69,6 +69,14 @@
           [ "$size" -le "@BUDGET@" ] || { echo "::error::the wasm dist is ${size} MB, over build.json::web.size_budget_mb @BUDGET@"; exit 1; }
           sh 1_cicd/dist/scripts/cloud-android-test-engine.sh shell "@APP_DIR@"
 
+      - name: Upload the page screenshots the testers wrote
+        if: always() && steps.wasm_gate.outputs.skip != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-pages-@PORTAL_SLUG@
+          path: ${{ runner.temp }}/web-shots
+          if-no-files-found: ignore
+
       - name: Package @WASM_ASSET@
         id: wasm_pack
         if: steps.wasm_gate.outputs.skip != 'true'

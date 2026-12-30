@@ -5441,7 +5441,12 @@
       "ui.bottom_nav": "build.json::ui.bottom_nav",
       "ui.default_section": "build.json::ui.default_section",
       "ui.tile_columns": "build.json::ui.tile_columns",
-      "ui.modes": "build.json::ui.modes"
+      "ui.modes": "build.json::ui.modes",
+      "jev": "build.json::jev",
+      "sound": "build.json::sound",
+      "camera": "build.json::camera",
+      "sensors": "build.json::sensors",
+      "latex": "build.json::latex"
     }
   },
   "tests": {

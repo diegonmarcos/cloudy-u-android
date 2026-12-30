@@ -1,0 +1,79 @@
+// #2463 headless walk of the built page (Playwright, run by test-calc-web.sh): every page and mode of build.json opens through its
+// address (#<page>/<mode>), the bottom bar reaches every section by clicking, no console error appears, and each page is screenshotted.
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
+
+const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH || "playwright");
+const app = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+const dist = process.env.CLOUD_WEB_DIST;
+const shots = path.join(process.env.RUNNER_TEMP || os.tmpdir(), "web-shots");
+fs.mkdirSync(shots, { recursive: true });
+const ui = JSON.parse(fs.readFileSync(path.join(app, "build.json"), "utf8")).ui;
+const pages = ui.sections.flatMap((s) => s.pages.map((p) => ({ tab: p.id, section: s.id, modes: ui.modes.filter((m) => m.tab === p.id).map((m) => m.id) })));
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".wasm": "application/wasm", ".ttf": "font/ttf", ".json": "application/json" };
+const BASE = "http://calc.test/";
+const bad = [];
+const requested = [];
+
+const browser = await chromium.launch({ args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader"] });
+const context = await browser.newContext({ viewport: { width: 412, height: 915 } });
+await context.route("**/*", (route) => {
+  const url = new URL(route.request().url());
+  if (!url.href.startsWith(BASE)) return route.abort();
+  if (url.pathname === "/favicon.ico") return route.fulfill({ status: 204 });
+  const file = path.join(dist, decodeURIComponent(url.pathname === "/" ? "/index.html" : url.pathname));
+  requested.push(url.pathname);
+  if (!fs.existsSync(file)) return route.fulfill({ status: 404, body: "not in the dist" });
+  return route.fulfill({ status: 200, contentType: TYPES[path.extname(file)] || "application/octet-stream", body: fs.readFileSync(file) });
+});
+const page = await context.newPage();
+let at = "load";
+page.on("console", (m) => { if (m.type() === "error") bad.push(`console error at ${at}: ${m.text()}`); });
+page.on("pageerror", (e) => bad.push(`page error at ${at}: ${e.message}`));
+
+const shown = () => page.evaluate(() => document.body.dataset.calcPage || "");
+const open = async (to) => {
+  at = to;
+  await page.evaluate((h) => { location.hash = h; }, to);
+  await page.waitForFunction((h) => document.body.dataset.calcPage === h, to, { timeout: 20000 });
+};
+
+await page.goto(BASE);
+await page.waitForFunction(() => document.body.dataset.calcPage, null, { timeout: 90000 });
+let opened = 0;
+for (const p of pages) {
+  if (!p.modes.length) { bad.push(`page ${p.tab} declares no mode`); continue; }
+  for (const mode of p.modes) {
+    try {
+      await open(`${p.tab}/${mode}`);
+      await page.waitForTimeout(150);
+      if (mode === p.modes[0]) { await page.waitForTimeout(600); await page.screenshot({ path: path.join(shots, `${p.section}-${p.tab}.png`) }); }
+      opened++;
+    } catch (e) { bad.push(`${p.tab}/${mode} did not open (shows ${await shown()})`); }
+  }
+}
+
+// the bottom bar: from a calculator page, click along the foot of the window until every section of ui.bottom_nav has been reached
+const home = pages.find((p) => p.section === ui.bottom_nav[0]);
+const start = `${home.tab}/${home.modes[0]}`;
+const reached = new Set([home.section]);
+for (const up of [36, 24, 48, 60]) {
+  for (let x = 16; x < 412 && reached.size < ui.bottom_nav.length; x += 20) {
+    await open(start);
+    await page.mouse.click(x, 915 - up);
+    await page.waitForTimeout(250);
+    const tab = (await shown()).split("/")[0];
+    const section = pages.find((p) => p.tab === tab)?.section;
+    if (ui.bottom_nav.includes(section)) reached.add(section);
+  }
+}
+for (const s of ui.bottom_nav) if (!reached.has(s)) bad.push(`the bottom bar never opened section ${s}`);
+if (!requested.some((r) => r.endsWith(".ttf"))) bad.push("the bundled math font was never loaded");
+
+await browser.close();
+for (const b of bad) console.log("FAIL " + b);
+console.log(`web pages: ${pages.length} page(s), ${opened} mode(s) opened, ${reached.size}/${ui.bottom_nav.length} sections by the bar, ${bad.length} failure(s); shots in ${shots}`);
+process.exit(bad.length ? 1 : 0);

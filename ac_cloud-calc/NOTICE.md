@@ -21,6 +21,11 @@ applied to libqalculate) plus the exact upstream tarballs pinned by sha256 in
 libqalculate's unit, constant and currency definitions (CODATA constants, ECB reference rates)
 are its own data, compiled in.
 
+## In the web build (Cloud-Calc.wasm.zip)
+
+DejaVu Sans (`app/src/wasmJsMain/composeResources/font/DejaVuSans.ttf`), under the Bitstream Vera Fonts licence and the Arev
+additions' terms; DejaVu changes are public domain (https://dejavu-fonts.github.io/License.html). Bundled for the math glyphs.
+
 ## In Cloud-Calc.apk
 
 | Component | Licence |

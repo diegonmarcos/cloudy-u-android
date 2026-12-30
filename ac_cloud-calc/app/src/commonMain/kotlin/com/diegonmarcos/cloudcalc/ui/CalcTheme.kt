@@ -8,6 +8,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -19,7 +20,7 @@ import com.diegonmarcos.fleet.platform.fleetColor
  * colour literal.
  */
 @Composable
-fun CalcTheme(content: @Composable () -> Unit) {
+fun CalcTheme(fontFamily: FontFamily? = null, content: @Composable () -> Unit) {
     val scheme = darkColorScheme(
         primary = fleetColor("calc_accent"),
         onPrimary = fleetColor("calc_on_accent"),
@@ -36,7 +37,7 @@ fun CalcTheme(content: @Composable () -> Unit) {
     )
     // Dense, like the fleet's kit: MaterialTheme's default bodyLarge forces a fixed 24.sp line + 0.5.sp tracking on
     // every Text and Material controls get a 48dp floor; the stock scale keeps its sizes and weights only.
-    MaterialTheme(colorScheme = scheme, typography = Typography().dense()) {
+    MaterialTheme(colorScheme = scheme, typography = Typography().dense().family(fontFamily)) {
         CompositionLocalProvider(
             LocalContentColor provides scheme.onBackground,
             LocalMinimumInteractiveComponentSize provides CalcMetrics.compactHeight,
@@ -84,6 +85,16 @@ object CalcMetrics {
 
 private fun TextStyle.noFixedLine(): TextStyle =
     copy(lineHeight = TextUnit.Unspecified, letterSpacing = TextUnit.Unspecified, lineHeightStyle = null)
+
+private fun TextStyle.family(f: FontFamily?): TextStyle = if (f == null) this else copy(fontFamily = f)
+
+private fun Typography.family(f: FontFamily?): Typography = copy(
+    displayLarge = displayLarge.family(f), displayMedium = displayMedium.family(f), displaySmall = displaySmall.family(f),
+    headlineLarge = headlineLarge.family(f), headlineMedium = headlineMedium.family(f), headlineSmall = headlineSmall.family(f),
+    titleLarge = titleLarge.family(f), titleMedium = titleMedium.family(f), titleSmall = titleSmall.family(f),
+    bodyLarge = bodyLarge.family(f), bodyMedium = bodyMedium.family(f), bodySmall = bodySmall.family(f),
+    labelLarge = labelLarge.family(f), labelMedium = labelMedium.family(f), labelSmall = labelSmall.family(f),
+)
 
 private fun Typography.dense(): Typography = copy(
     displayLarge = displayLarge.noFixedLine(), displayMedium = displayMedium.noFixedLine(), displaySmall = displaySmall.noFixedLine(),

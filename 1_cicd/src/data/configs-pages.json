@@ -393,7 +393,7 @@
       "mode_hosts": {
         "_doc": "T8 an app whose strip is its declared modes (Cloud Calc): `file` holds ConfigsTail.KINDS (the six fleet_<id> kinds in tail order), `needle` is the call that orders the strip, and build.json::ui.modes[tab=configs] declares all six kinds.",
         "ac_cloud-calc": {
-          "file": "ac_cloud-calc/app/src/main/java/com/diegonmarcos/cloudcalc/ui/CalcShell.kt",
+          "file": "ac_cloud-calc/app/src/commonMain/kotlin/com/diegonmarcos/cloudcalc/ui/CalcChrome.kt",
           "needle": "ConfigsTail.order("
         }
       },

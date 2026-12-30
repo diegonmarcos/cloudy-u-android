@@ -3,7 +3,6 @@ package com.diegonmarcos.cloudcalc.ui
 import android.content.SharedPreferences
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -14,47 +13,7 @@ import com.diegonmarcos.cloudcalc.Rounding
 import com.diegonmarcos.cloudcalc.engine.CalcApi
 
 /** What every tab shares: the selected tab and mode per tab, the history, and a pending insert. */
-class CalcState(private val prefs: SharedPreferences?, private val now: () -> Long = System::currentTimeMillis) {
-    private var shown by mutableStateOf(Declarations.defaultTab.takeIf { d -> Declarations.tabs.any { it.id == d } } ?: Declarations.tabs.first().id)
-    /** The shown page; an old page id (#1409 Tools) lands on the page that replaced it. */
-    var tab: String
-        get() = shown
-        set(v) { shown = Declarations.resolve(v) }
-    val modeByTab = mutableStateMapOf<String, String>()
-    /** #770 the tab last shown in each section, so switching sections comes back to it. */
-    val tabBySection = mutableStateMapOf<String, String>()
-
-    /** The section [tab] belongs to: the segmented row at the top shows it selected. */
-    val section: String get() = Declarations.sectionOf(tab)
-
-    /** Show section [id]: its last tab, else its first. An unknown or empty section changes nothing. */
-    fun showSection(id: String) {
-        val tabs = Declarations.tabsOf(id)
-        if (tabs.isEmpty()) return
-        tabBySection[section] = tab
-        tab = tabBySection[id]?.takeIf { t -> tabs.any { it.id == t } } ?: tabs.first().id
-    }
-    /** The page the round Configs button came from, so a second press goes back to it. */
-    private var configsFrom: String? = null
-    val onConfigs: Boolean get() = Declarations.configsTab?.id == tab
-
-    /** The top bar's Settings > Configs: open Configs, remembering the page to go back to; already there changes nothing. */
-    fun openConfigs() {
-        val c = Declarations.configsTab ?: return
-        if (tab != c.id) toggleConfigs()
-    }
-
-    /** Open Configs, or from Configs go back to the page it was opened from (Back does the latter). */
-    fun toggleConfigs() {
-        val c = Declarations.configsTab ?: return
-        if (tab == c.id) {
-            tab = configsFrom?.takeIf { t -> Declarations.tabs.any { it.id == t } } ?: Declarations.defaultTab
-            configsFrom = null
-        } else {
-            configsFrom = tab
-            tab = c.id
-        }
-    }
+class CalcState(private val prefs: SharedPreferences?, private val now: () -> Long = System::currentTimeMillis) : CalcNav() {
     /** #1329 the LaTeX modes' shared state: saved formulas, favourites, the Library -> Editor draft. */
     val latex = LatexModel(prefs, now)
 

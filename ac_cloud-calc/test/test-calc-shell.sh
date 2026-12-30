@@ -78,7 +78,7 @@ APP="$(cd "$HERE/.." && pwd)"
 export CALC_SHARED_LIBS="$APP/../ab_cloud-libs-shared/libs"
 for f in "$APP/build.json" "$APP/app/src/main/AndroidManifest.xml" \
          "$APP/app/src/main/java/com/diegonmarcos/cloudcalc/ui/ModeScreens.kt" \
-         "$APP/app/src/main/java/com/diegonmarcos/cloudcalc/ui/IconCatalog.kt" \
+         "$APP/app/src/commonMain/kotlin/com/diegonmarcos/cloudcalc/ui/IconCatalog.kt" \
          "$APP/app/src/main/java/com/diegonmarcos/cloudcalc/debugapi/CalcDebugApi.kt" \
          "$APP/jev/src/commonMain/kotlin/com/diegonmarcos/cloudcalc/jev/Decisions.kt"; do
     [ -f "$f" ] || { echo "ERROR missing source: $f — this tester is unrun, not passing"; exit 1; }
@@ -149,7 +149,7 @@ for k in sorted(dispatched - declared):
     bad.append("C2 ModeScreen renders kind %s, which no mode declares — dead renderer" % k)
 
 # C3
-ic = code(os.path.join(src, "ui", "IconCatalog.kt"))
+ic = code(os.path.join(app, "app/src/commonMain/kotlin/com/diegonmarcos/cloudcalc/ui/IconCatalog.kt"))
 icons = set(re.findall(r'^\s*"([\w-]+)" ->', ic, re.M))
 for t in tabs + sections:
     if t.get("icon") not in icons:
@@ -428,7 +428,7 @@ for x in sections:
 for mid, kind in (("sheet", "sheet"), ("home", "home")):
     if (modes_by_id.get(mid) or {}).get("kind") != kind:
         bad.append("C15 mode %s of kind %s is not declared" % (mid, kind))
-shell = code(os.path.join(src, "ui", "CalcShell.kt"))
+shell = code(os.path.join(src, "ui", "CalcShell.kt")) + code(os.path.join(app, "app/src/commonMain/kotlin/com/diegonmarcos/cloudcalc/ui/CalcChrome.kt"))
 drawer = code(os.path.join(src, "ui", "CalcDrawer.kt"))
 if "top_bar" in bj["ui"]:
     bad.append("C15 build.json::ui.top_bar is back: the first row is the shared NavBarTopFirstRow, which has no declaration of its own")
@@ -708,9 +708,9 @@ mutate radio-nfc-lib-undeclared app/build.gradle 's.replace(":libs:nfc\x27)", ":
 mutate radio-wifi-lib-undeclared app/build.gradle 's.replace(":libs:wifi\x27)", ":libs:wifix\x27)")' "C17 libs:wifi must be a declared module"
 mutate radio-own-panel "$J/ui/RadioScreens.kt" 's.replace("NfcPanel(controller", "MyNfc(controller")' "C17 ui/RadioScreens.kt must call NfcPanel("
 mutate radio-own-reader "$J/ui/RadioScreens.kt" 's + "\nprivate fun r(a: android.app.Activity) = android.nfc.NfcAdapter.getDefaultAdapter(a).enableReaderMode(a, null, 0, null)\n"' "C17 enableReaderMode in the app"
-mutate topbar-scaffold-gone "$J/ui/CalcShell.kt" 's.replace("NavBarTopFirstRowScaffold(", "NavBarTopFirstRowScaffoldx(")' "C15 ui/CalcShell.kt must draw the shared bars"
+mutate topbar-scaffold-gone app/src/commonMain/kotlin/com/diegonmarcos/cloudcalc/ui/CalcChrome.kt 's.replace("NavBarTopFirstRowScaffold(", "NavBarTopFirstRowScaffoldx(")' "C15 ui/CalcShell.kt must draw the shared bars"
 mutate topbar-own-configs-button "$J/ui/CalcShell.kt" 's + "\nprivate fun ConfigsButton() { CircleShape }\n"' "C15 ui/CalcShell.kt still draws its own chrome"
-mutate topbar-configs-unwired "$J/ui/CalcShell.kt" 's.replace("onConfigs = { state.openConfigs() }", "onConfigs = { }")' "C15 ui/CalcShell.kt must draw the shared bars"
+mutate topbar-configs-unwired app/src/commonMain/kotlin/com/diegonmarcos/cloudcalc/ui/CalcChrome.kt 's.replace("onConfigs = { state.openConfigs() }", "onConfigs = { }")' "C15 ui/CalcShell.kt must draw the shared bars"
 mutate topbar-old-scaffold "$J/ui/CalcShell.kt" 's + "\nprivate val old = AppTopBarScaffold\n"' "C15 ui/CalcShell.kt still draws its own chrome"
 mutate topbar-declared-again build.json 's.replace("\"bottom_nav\": [", "\"top_bar\": {}, \"bottom_nav\": [", 1)' "C15 build.json::ui.top_bar is back"
 mutate bars-lib-undeclared app/build.gradle 's.replace(":libs:ui-nav-bars\x27)", ":libs:ui-nav-barsx\x27)")' "C15 app/build.gradle must depend on the shared bar lib"
