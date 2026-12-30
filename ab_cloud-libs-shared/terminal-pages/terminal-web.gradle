@@ -60,8 +60,9 @@ def generate = tasks.register('terminalWebSource') {
 def shared = "$rootDir/../ab_cloud-libs-shared/terminal-pages/src"
 kotlin {
     wasmJs {
-        outputModuleName.set('app')   // index.html loads app.js
-        browser()
+        outputModuleName.set('app')
+        // index.html loads app.js; webpack names the bundle after the module (:web) unless told
+        browser { commonWebpackConfig { config -> config.outputFileName = 'app.js' } }
         binaries.executable()
     }
     sourceSets {
