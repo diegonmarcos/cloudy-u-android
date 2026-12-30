@@ -2,7 +2,7 @@
 # emulator-wiki-screens (#1778): runs INSIDE the android-emulator-runner script step of .github/workflows/wiki-screens-emulator.yml.
 # Installs the SuperApp and Cloud Wiki (x86_64), seeds Cloud Wiki's own last-known-good copy of its runtime dataset (the client's fallback when Cloud
 # Store has served nothing, libs:fleet-data-client FleetDataReader) from data/fleet, and photographs:
-#   projects-row        Cloud > Apps with the Projects row (Wiki | SuperApp, Omniverse | FinTerm, BioMed, CAD | Circusverse)
+#   projects-row        Cloud > Apps with the Projects row (Wiki | SuperApp, Omniverse | FinTerm, BioMed, CAD, Zirkusverse)
 #   wiki-coldstart      #1984 a cold start: Home, tabs 3D | List | Table | Graph, 3D selected
 #   wiki-topic-page     Engineering > Civil engineering: the Markdown explanation with its tag chips
 #   wiki-tag-filter     Math Overview filtered by two tag chips
@@ -71,13 +71,13 @@ wiki --es page sacred;                                shot wiki-sacred 12
 dump > "$OUT/wiki-sacred.xml"
 adb logcat -d | grep -E "chromium|CloudWeb|Console" | tail -200 > "$OUT/wiki-chronos-webview.txt" || true
 
-# the SuperApp's Cloud > Apps page; swipe up until the Projects row (its last tile, Circusverse) is on screen
+# the SuperApp's Cloud > Apps page; swipe up until the Projects row (its last tile, Zirkusverse) is on screen
 adb shell am start -n "$SACT" >/dev/null; sleep 8
 adb shell am start -n "$SACT" --es shortcut_action page:cloud/apps >/dev/null; awake; sleep 6
 sz=$(adb shell wm size | tr -d '\r' | sed -n 's/.*: \([0-9]*\)x\([0-9]*\)$/\1 \2/p' | tail -1); w=${sz% *}; h=${sz#* }
 for i in 1 2 3 4 5 6 7 8; do
   dump > "$OUT/cloud-apps.xml"
-  if grep -q 'Circusverse' "$OUT/cloud-apps.xml" && grep -q 'text="Wiki"' "$OUT/cloud-apps.xml"; then echo "Projects row on screen after $i look(s)"; break; fi
+  if grep -q 'Zirkusverse' "$OUT/cloud-apps.xml" && grep -q 'text="Wiki"' "$OUT/cloud-apps.xml"; then echo "Projects row on screen after $i look(s)"; break; fi
   adb shell input swipe $((w/2)) $((h*7/10)) $((w/2)) $((h*3/10)) 300; sleep 2
 done
 shot projects-row 3

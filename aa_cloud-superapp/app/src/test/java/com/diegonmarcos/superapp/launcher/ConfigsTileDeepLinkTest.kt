@@ -43,17 +43,22 @@ class ConfigsTileDeepLinkTest {
     }
 
     @Test
-    fun `C4 the Projects row reads Wiki, SuperApp Omniverse, FinTerm BioMed CAD, Circusverse and Circusverse is a disabled placeholder`() {
+    fun `C4 the Projects row reads Wiki, SuperApp Omniverse, FinTerm BioMed CAD Zirkusverse and no tile is disabled`() {
         val row = Sections.byId("cloud")!!.tileGroups.first { it.title == "Projects" }.tiles
         assertEquals(
-            "Wiki | SuperApp Omniverse | FinTerm BioMed CAD | Circusverse",
+            "Wiki | SuperApp Omniverse | FinTerm BioMed CAD Zirkusverse",
             row.joinToString(" ") { if (it.separator) "|" else it.label },
         )
-        val soon = row.first { it.label == "Circusverse" }
-        assertTrue("Circusverse is coming_soon", soon.comingSoon)
-        assertTrue("Circusverse has no target", soon.target.isBlank())
+        assertEquals("extapp:cg-zirkusverse", row.first { it.label == "Zirkusverse" }.target)
         assertEquals("extapp:cloud-wiki", row.first { it.label == "Wiki" }.target)
-        assertEquals(emptyList<String>(), row.filter { it.label != "Circusverse" && !it.separator && it.comingSoon }.map { it.id })
+        assertEquals(emptyList<String>(), row.filter { !it.separator && it.comingSoon }.map { it.id })
+    }
+
+    @Test
+    fun `C5 Zirkusverse declares a web page for the phone that has not installed it`() {
+        val app = Sections.externalApp("cg-zirkusverse")!!
+        assertEquals("com.diegonmarcos.zirkusverse", app.hubPackage)
+        assertTrue("web page declared", app.webUrl.endsWith("/cg-zirkusverse/"))
     }
 
     @Test

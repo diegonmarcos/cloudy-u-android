@@ -562,6 +562,7 @@
     "ac_c3-watchtower": "Single screen (#868 nav plan, Batch D): nothing to navigate between.",
     "ac_cloud-c3-webserver": "#1682 P1 native Compose app over the Rust core: it draws the fleet bars (NavBarTopFirstRowScaffold, NavBarBottomHost, NavSectionLayout, FleetChrome) from build.json::ui, but the sections reach it from the Rust core at runtime (Core.nativeUiSections) instead of a baked UI_SECTIONS_B64, because runtime-data D3 forbids a new BuildConfig base64 field (ceiling b64_max); test-c3-webserver-native.sh holds the native nav equal to build.json::ui and the web shell's tabs.",
     "ac_cloud-media-center": "Exempt by class: Tauri app with no native screens; its seven pages are static web/ pages that draw their own bottom tabs, like Cloud Code's web nav.",
+    "ad_CG-Zirkusverse": "Exempt by class: Tauri app with no native screens; its static web/ pages draw the fleet bars from build.json::web_nav, whose bottom bar holds Home as its centre tab by ticket #2500 (held by test/test-zirkusverse-pages.sh).",
     "ac_cloud-chat": "Exempt by class (#868 nav plan): fork of an upstream chat client; navigation is the upstream's.",
     "ac_cloud-matrix": "Exempt by class (#868 nav plan): fork of an upstream Matrix client; navigation is the upstream's.",
     "ac_cloud-myterminal": "Exempt by class (#868 nav plan): terminal emulator; its UI is the terminal.",

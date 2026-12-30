@@ -3929,7 +3929,7 @@
             ]
           },
           {
-            "_doc": "Lnktree (was 'Projects W'; owner 2026-10-30), reshaped by #1778 to Wiki | SuperApp, Omniverse | FinTerm, BioMed, CAD | Circusverse. Wiki (ac_cloud-wiki, com.diegonmarcos.cloudwiki, the encyclopedia with a graph) leads; then the SuperApp tile (app://com.diegonmarcos.superapp, moved here from Configs 2026-10-30) with Omniverse; then FinTerm, BioMed and CAD; Circusverse closes the row as a greyed-out coming_soon tile (no app yet). Each live tile LAUNCHES a real app (#1335, extapp:cg-omniverse, capital-stack-finterminal, hardtech-biomed, hardtech-cad, cloud-wiki; folders ad_* for the Lnktree family, 1_cicd/src/data/app-families.json, ac_* for Wiki). The pages live in the apps (their build.json::ui), no in-app page is left here. The three '|' rules group the row: Wiki | SuperApp, Omniverse | FinTerm, BioMed, CAD | Circusverse. The row id stays 'Lnktree' = the title; the old project tiles (Lf.y/Nx.z/St.x repos) are gone. Pinned by test-lnktree-row.sh and test-projects-row-1778.sh.",
+            "_doc": "Lnktree (was 'Projects W'; owner 2026-10-30), reshaped by #1778 to Wiki | SuperApp, Omniverse | FinTerm, BioMed, CAD, Zirkusverse. Wiki (ac_cloud-wiki, com.diegonmarcos.cloudwiki, the encyclopedia with a graph) leads; then the SuperApp tile (app://com.diegonmarcos.superapp, moved here from Configs 2026-10-30) with Omniverse; then FinTerm, BioMed, CAD and Zirkusverse (#2500). Each live tile LAUNCHES a real app (#1335, extapp:cg-omniverse, capital-stack-finterminal, hardtech-biomed, hardtech-cad, cloud-wiki; folders ad_* for the Lnktree family, 1_cicd/src/data/app-families.json, ac_* for Wiki). The pages live in the apps (their build.json::ui), no in-app page is left here. The three '|' rules group the row: Wiki | SuperApp, Omniverse | FinTerm, BioMed, CAD, Zirkusverse. The row id stays 'Lnktree' = the title; the old project tiles (Lf.y/Nx.z/St.x repos) are gone. Pinned by test-lnktree-row.sh and test-projects-row-1778.sh.",
             "title": "Projects",
             "tiles": [
               {
@@ -3940,7 +3940,7 @@
                 "target": "extapp:cloud-wiki"
               },
               {
-                "_doc": "Group divider (#1778: Wiki | SuperApp, Omniverse | FinTerm, BioMed, CAD | Circusverse): a bare character, not a control.",
+                "_doc": "Group divider (#1778: Wiki | SuperApp, Omniverse | FinTerm, BioMed, CAD, Zirkusverse): a bare character, not a control.",
                 "id": "lnktree-sep-0",
                 "label": "|",
                 "separator": true
@@ -3960,7 +3960,7 @@
                 "target": "extapp:cg-omniverse"
               },
               {
-                "_doc": "Group divider (#1778: Wiki | SuperApp, Omniverse | FinTerm, BioMed, CAD | Circusverse): a bare character, not a control.",
+                "_doc": "Group divider (#1778: Wiki | SuperApp, Omniverse | FinTerm, BioMed, CAD, Zirkusverse): a bare character, not a control.",
                 "id": "lnktree-sep-1",
                 "label": "|",
                 "separator": true
@@ -3987,17 +3987,12 @@
                 "target": "extapp:hardtech-cad"
               },
               {
-                "_doc": "Group divider (#1778: Wiki | SuperApp, Omniverse | FinTerm, BioMed, CAD | Circusverse): a bare character, not a control.",
-                "id": "lnktree-sep-2",
-                "label": "|",
-                "separator": true
-              },
-              {
-                "_doc": "#1778 declared placeholder (coming_soon): Circusverse is not an app yet. Drawn gray and disabled, no target, no tap, no fleet package or ui.external_apps entry; becomes a real extapp tile when the app exists. Its icon is its own (unique on the Cloud page; the Circus lab tile keeps ic_solutions).",
-                "id": "circusverse",
-                "label": "Circusverse",
+                "_doc": "#2500 Zirkusverse: CG-Zirkusverse (ad_CG-Zirkusverse, com.diegonmarcos.zirkusverse), in the same group as FinTerm, BioMed, CAD. The label is the project's name in the fleet project data (ac_cloud-c3/data/container_projects.json, project), held equal by test-lnktree-row.sh. Not installed: the tile opens the web page (ui.external_apps web_url). The icon is the one the tile had as the Circusverse placeholder.",
+                "id": "zirkusverse",
+                "label": "Zirkusverse",
+                "project": "pj-cg-zirkusverse",
                 "icon": "ic_p_sol_cloud",
-                "coming_soon": true
+                "target": "extapp:cg-zirkusverse"
               }
             ]
           }
@@ -12257,6 +12252,16 @@
         "hub_package": "com.diegonmarcos.clouddrive",
         "install_package": "com.diegonmarcos.clouddrive",
         "install_apk_url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/Cloud-Drive.apk",
+        "forks": {}
+      },
+      {
+        "_doc": "#2500 CG-Zirkusverse (ad_CG-Zirkusverse, published by ship-cg-zirkusverse.yml): the Zirkusverse app behind the Cloud > Apps > Projects tile. web_url is the published web page of the same HTML, opened while the APK is not installed.",
+        "id": "cg-zirkusverse",
+        "folder": "proj_omniverse",
+        "hub_package": "com.diegonmarcos.zirkusverse",
+        "install_package": "com.diegonmarcos.zirkusverse",
+        "install_apk_url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/CG-Zirkusverse.apk",
+        "web_url": "https://diegonmarcos.github.io/cloud-web/apps/cg-zirkusverse/",
         "forks": {}
       },
       {
