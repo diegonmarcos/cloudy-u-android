@@ -101,7 +101,7 @@ class SshBackend(private val ctx: Context) {
     // Keyed by backend key string (e.g. "termux").
     private val sessions = ConcurrentHashMap<String, Session>()
 
-    private fun session(target: TerminalTargets.Target): Session {
+    private fun session(target: TerminalTarget): Session {
         val existing = sessions[target.key]
         if (existing != null && existing.isConnected) return existing
         ensureKeyPair()
@@ -135,7 +135,7 @@ class SshBackend(private val ctx: Context) {
      * to the terminal as a red ANSI error line.
      */
     fun openShell(
-        target:  TerminalTargets.Target,
+        target:  TerminalTarget,
         id:      String,
         cols:    Int,
         rows:    Int,
@@ -207,7 +207,7 @@ class SshBackend(private val ctx: Context) {
      * pairs. Skips the synthetic "." and ".." entries. Leading `~` is expanded
      * by the remote shell.
      */
-    fun listDir(target: TerminalTargets.Target, path: String): List<Pair<String, Boolean>> {
+    fun listDir(target: TerminalTarget, path: String): List<Pair<String, Boolean>> {
         val safePath = path.replace("'", "'\\''")
         // One line per entry: name<TAB>0|1 (1 = directory).
         val cmd = "sh -lc 'cd \"$safePath\" && for e in .* *; do " +
@@ -232,7 +232,7 @@ class SshBackend(private val ctx: Context) {
      * Large files will be loaded entirely into memory — the frontend is
      * expected to call this only for code files of reasonable size.
      */
-    fun readFile(target: TerminalTargets.Target, path: String): String {
+    fun readFile(target: TerminalTarget, path: String): String {
         val safePath = path.replace("'", "'\\''")
         return execReadAll(target, "cat -- '$safePath'")
     }
@@ -241,14 +241,14 @@ class SshBackend(private val ctx: Context) {
      * Writes [content] to [path] on the remote via `cat > '<path>'`.
      * Simple and robust for text content of reasonable size.
      */
-    fun writeFile(target: TerminalTargets.Target, path: String, content: String) {
+    fun writeFile(target: TerminalTarget, path: String, content: String) {
         val safePath = path.replace("'", "'\\''")
         execWithInput(target, "cat > '$safePath'", content)
     }
 
     // ── Exec helpers ──────────────────────────────────────────────────────────
 
-    private fun execReadAll(target: TerminalTargets.Target, cmd: String): String {
+    private fun execReadAll(target: TerminalTarget, cmd: String): String {
         val sess = session(target)
         val ch   = sess.openChannel("exec") as ChannelExec
         ch.setCommand(cmd)
@@ -259,7 +259,7 @@ class SshBackend(private val ctx: Context) {
         return String(bytes, Charsets.UTF_8)
     }
 
-    private fun execWithInput(target: TerminalTargets.Target, cmd: String, input: String) {
+    private fun execWithInput(target: TerminalTarget, cmd: String, input: String) {
         val sess = session(target)
         val ch   = sess.openChannel("exec") as ChannelExec
         ch.setCommand(cmd)
@@ -275,7 +275,7 @@ class SshBackend(private val ctx: Context) {
     }
 
     /** #2363 Runs [script] under `sh -s` with the script on stdin (nothing of it in any argv); throws on a non-zero exit. */
-    fun runScript(target: TerminalTargets.Target, script: String) {
+    fun runScript(target: TerminalTarget, script: String) {
         val ch = session(target).openChannel("exec") as ChannelExec
         ch.setCommand("sh -s")
         val stdin = ch.outputStream
@@ -298,7 +298,7 @@ class SshBackend(private val ctx: Context) {
      * Blocking — MUST be called off the UI thread.
      * Does not touch any cached live sessions.
      */
-    fun testConnection(target: TerminalTargets.Target): String? {
+    fun testConnection(target: TerminalTarget): String? {
         return try {
             ensureKeyPair()
             val testJsch = JSch()

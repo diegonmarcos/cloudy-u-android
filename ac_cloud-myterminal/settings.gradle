@@ -4,6 +4,8 @@
 // tracker clones (ac_upstreams-sources/{files-amaze,files-amaze-utils,editor-acode}) —
 // built via `./build.sh build-fork <key>`, NEVER included here.
 pluginManagement {
+    // #2490 the web build (-Pfleet.wasm=true) only: fleet.kmp.app for hub/web.gradle
+    if (gradle.startParameter.projectProperties.get('fleet.wasm') == 'true') includeBuild('../ab_cloud-libs-shared/build-logic')
     repositories {
         google()
         maven { name = "MavenCentralGoogleMirror"; url = "https://maven-central.storage-download.googleapis.com/maven2/" }
@@ -21,6 +23,8 @@ dependencyResolutionManagement {
     }
 }
 
+apply from: '../ab_cloud-libs-shared/web-host/web-repos.settings.gradle'   // #2490 -Pfleet.wasm=true
+
 rootProject.name = "cloud-myterminal"
 
 def buildJson = new groovy.json.JsonSlurper().parse(file('build.json'))
@@ -35,3 +39,6 @@ buildJson.modules.each { name, _spec ->
     def path = _spec?.dir ?: name.replace(':', '/')
     project(":${name}").projectDir = file(path)
 }
+
+// #2490 the web build compiles :hub from web.gradle, its own script beside the APK's
+if (providers.gradleProperty('fleet.wasm').getOrNull() == 'true') project(':hub').buildFileName = 'web.gradle'
