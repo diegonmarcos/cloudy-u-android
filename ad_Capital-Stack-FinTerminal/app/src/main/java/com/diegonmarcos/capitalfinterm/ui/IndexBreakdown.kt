@@ -1,6 +1,5 @@
 package com.diegonmarcos.capitalfinterm.ui
 
-import android.content.Context
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -55,7 +54,6 @@ import com.diegonmarcos.capitalfinterm.Quote
 import com.diegonmarcos.capitalfinterm.QuotesDecl
 import com.diegonmarcos.capitalfinterm.QuotesStore
 import com.diegonmarcos.capitalfinterm.finFmt
-import com.diegonmarcos.capitalfinterm.json.JSONObject
 import com.diegonmarcos.capitalfinterm.ui.fin.FinCard
 import com.diegonmarcos.capitalfinterm.ui.fin.FinChip
 import com.diegonmarcos.capitalfinterm.ui.fin.FinDim
@@ -63,16 +61,9 @@ import com.diegonmarcos.capitalfinterm.ui.fin.FinTable
 import com.diegonmarcos.capitalfinterm.ui.fin.FinTitleRow
 import com.diegonmarcos.capitalfinterm.ui.fin.FinType
 import com.diegonmarcos.capitalfinterm.ui.fin.LocalFinPalette
-import com.diegonmarcos.superapp.fleetdata.DataSource
-import com.diegonmarcos.superapp.fleetdata.FleetData
-import com.diegonmarcos.superapp.fleetdata.FleetDataReader
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
-import java.io.File
-import java.io.InputStream
-import java.net.HttpURLConnection
-import java.net.URL
 
 /** #1663 test tags: the card of tappable indices on World Indices Equity, an index's breakdown page (+ key), its treemap, its state line. */
 const val INDEX_LINKS = "index_links"
@@ -80,40 +71,6 @@ const val INDEX_LINK = "index_link:"
 const val INDEX_PAGE = "index_page:"
 const val INDEX_TREEMAP = "index_treemap"
 const val INDEX_STATE = "index_state"
-
-/**
- * #1663 / #1702 the index holdings as the app reads them: the RUNTIME dataset `index-holdings` (repo data/fleet/app/<package>/index-holdings.json), never an
- * asset of the APK. Two routes through libs:fleet-data-client: (1) Cloud Store's provider, when it is installed and has synced; (2) ON DEMAND, the
- * client's own reader over the dataset's published file (the manifest's raw.githubusercontent.com source), schema-checked and kept as its last-known-good
- * copy in the app's files, so the first open needs no Cloud Store sync and an offline open answers from the cache. Null only when both are empty (first run,
- * offline): never throws, a null is never remembered, so the next call asks again.
- */
-object IndexHoldingsStore {
-    @Volatile private var served: Map<String, IndexBasket>? = null
-
-    /** The published file of an own dataset route (`app/<package>/<dataset>`), the one the fleet manifest syncs from; the address is declared in data/quotes.json `index_holdings`, none in the code. */
-    internal fun publishedUrl(quotesJson: String, path: String): String? =
-        runCatching { JSONObject(quotesJson).getJSONObject("index_holdings").getString("url_template").replace("{path}", path) }.getOrNull()?.takeIf { it.startsWith("https://") }
-
-    private class WebSource(private val quotesJson: String) : DataSource {
-        override fun open(authority: String, path: String): InputStream? = runCatching {
-            val c = URL(publishedUrl(quotesJson, path) ?: return@runCatching null).openConnection() as HttpURLConnection
-            c.connectTimeout = 12_000; c.readTimeout = 30_000
-            if (c.responseCode == 200) c.inputStream else null
-        }.getOrNull()
-    }
-
-    fun load(ctx: Context): Map<String, IndexBasket>? {
-        served?.let { return it }
-        val app = ctx.applicationContext
-        val parse = { t: String -> IndexHoldings.parse(t) }
-        val viaStore = runCatching { FleetData.get(app, IndexHoldings.DATASET, own = true, parse = parse) }.getOrNull()?.takeIf { it.isNotEmpty() }
-        val got = viaStore ?: runCatching {
-            FleetDataReader(WebSource(AssetData.read(app, QuotesStore.DECL)), FleetData.FileLkg(File(app.filesDir, "fleetdata-lkg-web"))).get(IndexHoldings.DATASET, app.packageName, parse)
-        }.getOrNull()?.takeIf { it.isNotEmpty() }
-        return got?.also { served = it }
-    }
-}
 
 /** World Indices Equity: the indices that open their holdings breakdown, as one row of chips (the same indices are tappable in the panels below). */
 @Composable
