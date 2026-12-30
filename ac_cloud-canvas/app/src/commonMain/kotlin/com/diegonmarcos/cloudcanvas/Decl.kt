@@ -3,17 +3,15 @@ package com.diegonmarcos.cloudcanvas
 import com.diegonmarcos.superapp.bottomnav.NavDecl
 
 /**
- * The navigation declaration app/build.gradle bakes from build.json::ui (bottom_nav Draw | Painter | Board | Play | Enhancers, sections, default_section), decoded once through
- * libs:bottomnav's NavDecl. The four section ids and the two Draw page ids below are the only ids Kotlin dispatches on; test-canvas-app.sh diffs
+ * The ids of the navigation declaration build.json::ui (bottom_nav Draw | Painter | Board | Play | Enhancers, sections, default_section), decoded by
+ * libs:bottomnav's NavDecl (the APK: DeclNav.kt from BuildConfig; the page: DeclNavWeb.kt from the same declaration). The four section ids and the two Draw page ids below are the only ids Kotlin dispatches on; test-canvas-app.sh diffs
  * them against build.json::ui. #1787 the Draw section holds two sibling pages, Draw (the paint canvas) and Board (the Quickdraw whiteboard),
  * drawn as the shared second row. #1808 Painter (the cell painter, a WebView page) is a section of its own, right after Draw.
  * #1808 nav: Board is ALSO a section of its own right after Painter (the Draw > Board page stays), and Enhancers (section id enhance) holds
  * the pages Draw Enhancer and Music Enhancer on one shared second row. [LEGACY_SECTIONS] keeps the old `section music` deep link working.
  */
 object Decl {
-    val nav: NavDecl by lazy {
-        NavDecl.fromBuildConfig(BuildConfig.UI_SECTIONS_B64, BuildConfig.UI_BOTTOM_NAV, BuildConfig.UI_DEFAULT_SECTION)
-    }
+    val nav: NavDecl by lazy { declaredNav() }
 
     const val SECTION_DRAW = "draw"
     const val SECTION_PAINTER = "painter"
@@ -36,3 +34,6 @@ object Decl {
     fun resolve(section: String?, page: String?): Pair<String?, String?> =
         section?.let { LEGACY_SECTIONS[it] }?.let { (s, p) -> s to p } ?: (section to page)
 }
+
+/** build.json::ui as the host carries it. */
+internal expect fun declaredNav(): NavDecl
