@@ -34,6 +34,14 @@ for action in ("startUpdateCheck", "toggleWakeLock", "copySshKey", "EngineDelive
         sys.exit("FAIL ConfigsActivity no longer performs %s" % action)
 if "ConfigsScreen(" not in apk:
     sys.exit("FAIL the APK does not draw the shared ConfigsScreen")
+# #2484 the APK and the web page both draw the shared first row (HubShell), and the old Configs screen only redirects to it
+web = open(src + "/wasmJsMain/kotlin/com/diegonmarcos/ide/AppRoot.kt").read()
+main = open(src + "/main/java/com/diegonmarcos/ide/MainActivity.kt").read()
+shell = open(src + "/commonMain/kotlin/com/diegonmarcos/ide/HubShell.kt").read()
+if "NavBarTopFirstRowScaffold(" not in shell or "HubShell(" not in web or "HubShell(" not in main:
+    sys.exit("FAIL #2484 the APK or the web page does not draw the shared first row")
+if "setContent" in apk[apk.index("class ConfigsActivity"):apk.index("abstract class ConfigsHostActivity")]:
+    sys.exit("FAIL #2484 ConfigsActivity draws a screen of its own again")
 print("ok  %d page parts of Configs kept, in order (mutant red)" % len(BEFORE))
 PY
 if [ -z "${CLOUD_WEB_DIST:-}" ]; then

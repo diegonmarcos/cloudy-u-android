@@ -10,6 +10,8 @@ import android.os.Bundle
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -19,10 +21,25 @@ import com.diegonmarcos.ide.update.UpdateProgress
 import com.diegonmarcos.ide.update.Updater
 
 /**
- * Configs on the phone: the page is [ConfigsScreen] (src/commonMain, shared with the web build);
- * this Activity reads the device's state for it and performs its taps.
+ * #2484 the old Configs screen's address: Configs is Settings > Apps Configs inside [MainActivity], so this only lands there.
  */
 class ConfigsActivity : AppCompatActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        startActivity(
+            android.content.Intent(this, MainActivity::class.java)
+                .putExtra(MainActivity.EXTRA_SECTION, HUB_CONFIGS)
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP or android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        )
+        finish()
+    }
+}
+
+/**
+ * Configs on the phone: the page is [ConfigsScreen] (src/commonMain, shared with the web build);
+ * this Activity half reads the device's state for it and performs its taps.
+ */
+abstract class ConfigsHostActivity : AppCompatActivity() {
 
     private var overlayShown = false
 
@@ -39,10 +56,14 @@ class ConfigsActivity : AppCompatActivity() {
     /** The backend whose connection override is being edited (null = dialog closed). */
     private var editingConn by mutableStateOf<String?>(null)
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        title = getString(R.string.configs_title)
+    /** Bumped after a choice is saved: the page reads the stored values again (the terminal keeps its session). */
+    private var revision by mutableIntStateOf(0)
 
+    private fun refresh() {
+        revision++
+    }
+
+    private fun loadConfigs() {
         // ── Terminal status, probed on open ───────────────────────────────
         // Zero setup is the normal case: the selected terminal is probed through its
         // session service (TerminalSessions.probe), and turns green on its own. The
@@ -52,6 +73,8 @@ class ConfigsActivity : AppCompatActivity() {
         val currentBackend = TerminalSessions.activeBackend(this)
         val probeTarget = TerminalTargets.effectiveTarget(this, currentBackend)
         statusSub = getString(R.string.cfg_terminal_status_checking, probeTarget.label)
+        statusColor = null
+        setupSteps = false
         Thread {
             val p = TerminalSessions.probe(this, SshBackend(this), probeTarget)
             runOnUiThread {
@@ -70,12 +93,12 @@ class ConfigsActivity : AppCompatActivity() {
 
         engineSub = EngineDelivery.state
         engine { EngineDelivery.deliver(it) + "\n" + EngineDelivery.check(it) }
-
-        setContent { Page(currentBackend) }
     }
 
     @Composable
-    private fun Page(currentBackend: String) {
+    protected fun ConfigsPage() {
+        LaunchedEffect(revision) { loadConfigs() }
+        val currentBackend = revision.let { TerminalSessions.activeBackend(this) }
         ConfigsScreen(
             ConfigsState(
                 autoUpdate = if (BuildConfig.AUTO_UPDATE_ENABLED) "on" else "off",
@@ -100,7 +123,7 @@ class ConfigsActivity : AppCompatActivity() {
             ),
             ConfigsActions(
                 checkUpdates = { startUpdateCheck() },
-                selectBackend = { IdePrefs.setTerminalBackend(applicationContext, it); recreate() },
+                selectBackend = { IdePrefs.setTerminalBackend(applicationContext, it); refresh() },
                 editConnection = { editingConn = currentBackend },
                 toggleWakeLock = { toggleWakeLock(it) },
                 engineToken = { engine { EngineDelivery.deliver(it) + "\n" + EngineDelivery.check(it) } },
@@ -126,7 +149,7 @@ class ConfigsActivity : AppCompatActivity() {
     private fun toggleWakeLock(wakeWanted: Boolean) {
         IdePrefs.setWakeLockWanted(this, !wakeWanted)
         TerminalWakeLock.sync(this)
-        recreate()
+        refresh()
     }
 
     private fun copySshKey() {
@@ -168,7 +191,7 @@ class ConfigsActivity : AppCompatActivity() {
                 IdePrefs.setTerminalConn(this, backend, h, pt, u)
                 Toast.makeText(this, getString(R.string.term_conn_saved), Toast.LENGTH_SHORT).show()
                 onClose()
-                recreate()
+                refresh()
             },
             invalid = { Toast.makeText(this, "Invalid host, port or user — not saved", Toast.LENGTH_LONG).show() },
             onClose = onClose,
