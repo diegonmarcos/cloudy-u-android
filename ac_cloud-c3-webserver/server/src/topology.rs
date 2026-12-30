@@ -263,7 +263,7 @@ mod tests {
             }
         }
         // a full chain exists: tool -> webserver api -> ipc
-        assert!(rows.iter().any(|x| x["mcp_tool"] == "obs.debug.phone_logs" && x["api_route"] == "/logs/<app>" && x["ipc_route"] == "ipc:logexport"), "phone_logs -> /logs/<app> -> logexport");
+        assert!(rows.iter().any(|x| x["mcp_tool"] == "obs.debug.phone_logs" && x["api_route"] == "/ipc/<app>/logs" && x["ipc_route"] == "ipc:logexport"), "phone_logs -> /ipc/<app>/logs -> logexport");
     }
 
     #[test]

@@ -398,14 +398,14 @@
    "via": "meshlogs::route index: bearer checked against the fleet token (fleet provider); lists apps, no logexport call"
   },
   {
-   "path": "/logs/<app>",
+   "path": "/ipc/<app>/logs",
    "surface": "mesh",
    "method": "GET",
    "ipc": [
     "fleet",
     "logexport"
    ],
-   "via": "meshlogs::route -> LogSource(<package>.logexport, meta|logs|crashes|export)",
+   "via": "meshlogs::route -> ipc::gateway -> LogSource(<package>.logexport, meta|logs|crashes|export)",
    "mcp_tools": [
     "obs.debug.phone_logs"
    ]
@@ -496,7 +496,7 @@
     "route": "logs",
     "app_class": "fleet",
     "mcp_tool": "obs.debug.phone_logs",
-    "legacy_route": "/logs/<app>",
+    "legacy_route": null,
     "acl": "logs.read",
     "status": "active",
     "what": "the app's recent logcat and crash ring, as JSON",

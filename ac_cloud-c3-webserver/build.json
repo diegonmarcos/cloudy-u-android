@@ -423,7 +423,7 @@
     "rotation": "rotate in the vault (SUPERAPP_FLEET_TOKEN) and re-file it in Cloud Account; a phone-side Rotate takes effect at once but stays 'not in vault' until the vault holds the same value"
   },
   "mesh": {
-    "_doc": "#1490 THE MESH LISTENER: the fleet's log exports, routed onto the mesh. It binds the phone's own mesh address ONLY (never 0.0.0.0, never loopback, never a public address): `bind` is resolved at build time by server/build.rs from `profile_from` (the first IPv4 of that WireGuard profile's address, declared once in the SuperApp), and the listener refuses to start unless it lies inside `cidrs`; it answers only peers from those subnets and asks for NO bearer (owner decision 2026-12-16: the private mesh is trusted; an Authorization header, even a stale fleet token, is ignored and no token set is not an error). While the tunnel is down the address does not exist, the bind fails and is retried every `retry_s` seconds. `/logs/<app>` calls that app's <package>.logexport provider (libs:log-export) and relays its JSON; `/logs` lists the apps. Nothing here names an app: the list is the fleet manifest.",
+    "_doc": "#1490 THE MESH LISTENER: the fleet's log exports, routed onto the mesh. It binds the phone's own mesh address ONLY (never 0.0.0.0, never loopback, never a public address): `bind` is resolved at build time by server/build.rs from `profile_from` (the first IPv4 of that WireGuard profile's address, declared once in the SuperApp), and the listener refuses to start unless it lies inside `cidrs`; it answers only peers from those subnets and asks for NO bearer (owner decision 2026-12-16: the private mesh is trusted; an Authorization header, even a stale fleet token, is ignored and no token set is not an error). While the tunnel is down the address does not exist, the bind fails and is retried every `retry_s` seconds. `/ipc/<app>/logs` calls that app's <package>.logexport provider (libs:log-export) and relays its JSON; `/logs` lists the apps. Nothing here names an app: the list is the fleet manifest.",
     "profile_from": {
       "owner": "aa_cloud-superapp",
       "path": "ui.wireguard_profiles.profiles",
@@ -437,9 +437,9 @@
     "retry_s": 20,
     "logs_route": "/logs",
     "ipc_route": "/ipc",
-    "_doc_ipc_route": "#1495/#1580 the UNIFIED holder prefix: /ipc/<app>/<route> fronts every fleet app's on-device IPC through one gateway with centralized per-peer, per-route ACL read from data/api-ipc-map.json (acl_scopes, peers, ipc_registry). #1580 removed the per-app /browser and /shell mesh endpoints in favour of it; the per-app /logs route below is still served too (kept until its mesh_page row moves to the gateway).",
+    "_doc_ipc_route": "#1495/#1580 the UNIFIED holder prefix: /ipc/<app>/<route> fronts every fleet app's on-device IPC through one gateway with centralized per-peer, per-route ACL read from data/api-ipc-map.json (acl_scopes, peers, ipc_registry). #1580 removed the per-app /browser and /shell mesh endpoints in favour of it; the per-app /logs/<app> route is retired too, the /logs app index below stays.",
     "no_wake": ["com.diegonmarcos.cloudaccount", "com.diegonmarcos.cloudstore"],
-    "_doc_no_wake": "#1502 a /logs/<app> call starts that app (ContentResolver.call on its provider). Cloud Account must never be woken in the background and Cloud Store only with auto-update on over Wi-Fi, so these two answer 403 here instead.",
+    "_doc_no_wake": "#1502 a /ipc/<app>/logs call starts that app (ContentResolver.call on its provider). Cloud Account must never be woken in the background and Cloud Store only with auto-update on over Wi-Fi, so these two answer 403 here instead.",
     "endpoints_route": "/endpoints",
     "token_authority_suffix": "fleettoken",
     "ipc": {
@@ -482,7 +482,7 @@
         "authority": "{package}.logexport",
         "methods": "meta | logs | crashes | export",
         "guard": "signature permission CONSTELLATION_DATA, caller re-checked",
-        "what": "the app's recent logcat and crash ring as JSON (libs:log-export); Cloud-Webserver serves it on the mesh as /logs/<app>"
+        "what": "the app's recent logcat and crash ring as JSON (libs:log-export); Cloud-Webserver serves it on the mesh as /ipc/<app>/logs"
       },
       {
         "id": "fleet",

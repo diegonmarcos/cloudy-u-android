@@ -49,8 +49,8 @@ The mesh MCP (`/mcp`) also serves the 15 `peers.*` phone tools the fleet router 
 (`CardProbe`), refreshed by its own pump thread (fast at first, then every 10 s with a red dot and 30 s all green).
 
 **Mesh log route.** Every fleet app exports its recent logcat and crash ring through its `<package>.logexport` provider
-(`libs:log-export`, signature permission). The mesh listener (`server/src/meshlogs.rs`, `runtime.mesh.port`) serves `/logs` and
-`/logs/<app>` by calling it. It binds the phone's mesh address only (resolved from the SuperApp's WireGuard profile, refused unless it
+(`libs:log-export`, signature permission). The mesh listener (`server/src/meshlogs.rs`, `runtime.mesh.port`) lists the apps at `/logs` and serves
+`/ipc/<app>/logs` by calling it. It binds the phone's mesh address only (resolved from the SuperApp's WireGuard profile, refused unless it
 lies in `mesh.cidrs`), answers mesh peers only, and needs no bearer (owner decision 2026-12-16: the private mesh is trusted; any Authorization header is ignored, no token set is not an error).
 
 **Repos.** `build.json::repos` plus a JSON store: each entry (source, repo, start folder or entry file) is served on its own port by the

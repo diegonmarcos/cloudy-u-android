@@ -366,7 +366,7 @@
     "door": "mesh",
     "routes": [
      {
-      "path": "/logs/<app>",
+      "path": "/ipc/<app>/logs",
       "surface": "mesh",
       "method": "GET"
      },
@@ -421,7 +421,7 @@
    "authority": "{package}.logexport",
    "methods": "meta | logs | crashes | export",
    "guard": "signature permission CONSTELLATION_DATA, caller re-checked",
-   "what": "the app's recent logcat and crash ring as JSON (libs:log-export); Cloud-Webserver serves it on the mesh as /logs/<app>"
+   "what": "the app's recent logcat and crash ring as JSON (libs:log-export); Cloud-Webserver serves it on the mesh as /ipc/<app>/logs"
   },
   {
    "id": "fleet",
@@ -540,7 +540,7 @@
      "acl": "logs.read",
      "status": "active",
      "mcp_tool": "obs.debug.phone_logs",
-     "legacy_route": "/logs/<app>",
+     "legacy_route": null,
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
     },
@@ -705,7 +705,7 @@
      "acl": "logs.read",
      "status": "active",
      "mcp_tool": "obs.debug.phone_logs",
-     "legacy_route": "/logs/<app>",
+     "legacy_route": null,
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
     },
@@ -804,7 +804,7 @@
      "acl": "logs.read",
      "status": "active",
      "mcp_tool": "obs.debug.phone_logs",
-     "legacy_route": "/logs/<app>",
+     "legacy_route": null,
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
     },
@@ -903,7 +903,7 @@
      "acl": "logs.read",
      "status": "active",
      "mcp_tool": "obs.debug.phone_logs",
-     "legacy_route": "/logs/<app>",
+     "legacy_route": null,
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
     },
@@ -1002,7 +1002,7 @@
      "acl": "logs.read",
      "status": "active",
      "mcp_tool": "obs.debug.phone_logs",
-     "legacy_route": "/logs/<app>",
+     "legacy_route": null,
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
     },
@@ -1802,14 +1802,14 @@
      "via": "meshlogs::route index: bearer checked against the fleet token (fleet provider); lists apps, no logexport call"
     },
     {
-     "path": "/logs/<app>",
+     "path": "/ipc/<app>/logs",
      "surface": "mesh",
      "method": "GET",
      "ipc": [
       "fleet",
       "logexport"
      ],
-     "via": "meshlogs::route -> LogSource(<package>.logexport, meta|logs|crashes|export)",
+     "via": "meshlogs::route -> ipc::gateway -> LogSource(<package>.logexport, meta|logs|crashes|export)",
      "mcp_tools": [
       "obs.debug.phone_logs"
      ]
@@ -1889,7 +1889,7 @@
      "acl": "logs.read",
      "status": "active",
      "mcp_tool": "obs.debug.phone_logs",
-     "legacy_route": "/logs/<app>",
+     "legacy_route": null,
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
     },
@@ -2036,7 +2036,7 @@
      "acl": "logs.read",
      "status": "active",
      "mcp_tool": "obs.debug.phone_logs",
-     "legacy_route": "/logs/<app>",
+     "legacy_route": null,
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
     },
@@ -2157,7 +2157,7 @@
      "acl": "logs.read",
      "status": "active",
      "mcp_tool": "obs.debug.phone_logs",
-     "legacy_route": "/logs/<app>",
+     "legacy_route": null,
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
     },
@@ -2261,7 +2261,7 @@
      "acl": "logs.read",
      "status": "active",
      "mcp_tool": "obs.debug.phone_logs",
-     "legacy_route": "/logs/<app>",
+     "legacy_route": null,
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
     },
@@ -2360,7 +2360,7 @@
      "acl": "logs.read",
      "status": "active",
      "mcp_tool": "obs.debug.phone_logs",
-     "legacy_route": "/logs/<app>",
+     "legacy_route": null,
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
     },
@@ -2459,7 +2459,7 @@
      "acl": "logs.read",
      "status": "active",
      "mcp_tool": "obs.debug.phone_logs",
-     "legacy_route": "/logs/<app>",
+     "legacy_route": null,
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
     },
@@ -2558,7 +2558,7 @@
      "acl": "logs.read",
      "status": "active",
      "mcp_tool": "obs.debug.phone_logs",
-     "legacy_route": "/logs/<app>",
+     "legacy_route": null,
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
     },
@@ -2657,7 +2657,7 @@
      "acl": "logs.read",
      "status": "active",
      "mcp_tool": "obs.debug.phone_logs",
-     "legacy_route": "/logs/<app>",
+     "legacy_route": null,
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
     },
@@ -2758,7 +2758,7 @@
      "acl": "logs.read",
      "status": "active",
      "mcp_tool": "obs.debug.phone_logs",
-     "legacy_route": "/logs/<app>",
+     "legacy_route": null,
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
     },
@@ -2880,7 +2880,7 @@
      "acl": "logs.read",
      "status": "active",
      "mcp_tool": "obs.debug.phone_logs",
-     "legacy_route": "/logs/<app>",
+     "legacy_route": null,
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
     },
@@ -2979,7 +2979,7 @@
      "acl": "logs.read",
      "status": "active",
      "mcp_tool": "obs.debug.phone_logs",
-     "legacy_route": "/logs/<app>",
+     "legacy_route": null,
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
     },
@@ -3082,7 +3082,7 @@
      "acl": "logs.read",
      "status": "active",
      "mcp_tool": "obs.debug.phone_logs",
-     "legacy_route": "/logs/<app>",
+     "legacy_route": null,
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
     },
@@ -3181,7 +3181,7 @@
      "acl": "logs.read",
      "status": "active",
      "mcp_tool": "obs.debug.phone_logs",
-     "legacy_route": "/logs/<app>",
+     "legacy_route": null,
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
     },
@@ -3282,7 +3282,7 @@
      "acl": "logs.read",
      "status": "active",
      "mcp_tool": "obs.debug.phone_logs",
-     "legacy_route": "/logs/<app>",
+     "legacy_route": null,
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
     },
@@ -3381,7 +3381,7 @@
      "acl": "logs.read",
      "status": "active",
      "mcp_tool": "obs.debug.phone_logs",
-     "legacy_route": "/logs/<app>",
+     "legacy_route": null,
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
     },
@@ -3499,7 +3499,7 @@
      "acl": "logs.read",
      "status": "active",
      "mcp_tool": "obs.debug.phone_logs",
-     "legacy_route": "/logs/<app>",
+     "legacy_route": null,
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
     },
@@ -3598,7 +3598,7 @@
      "acl": "logs.read",
      "status": "active",
      "mcp_tool": "obs.debug.phone_logs",
-     "legacy_route": "/logs/<app>",
+     "legacy_route": null,
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
     },
@@ -3699,7 +3699,7 @@
      "acl": "logs.read",
      "status": "active",
      "mcp_tool": "obs.debug.phone_logs",
-     "legacy_route": "/logs/<app>",
+     "legacy_route": null,
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
     },
@@ -3805,7 +3805,7 @@
      "acl": "logs.read",
      "status": "active",
      "mcp_tool": "obs.debug.phone_logs",
-     "legacy_route": "/logs/<app>",
+     "legacy_route": null,
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
     },
@@ -3906,7 +3906,7 @@
      "acl": "logs.read",
      "status": "active",
      "mcp_tool": "obs.debug.phone_logs",
-     "legacy_route": "/logs/<app>",
+     "legacy_route": null,
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
     },
@@ -4009,7 +4009,7 @@
      "acl": "logs.read",
      "status": "active",
      "mcp_tool": "obs.debug.phone_logs",
-     "legacy_route": "/logs/<app>",
+     "legacy_route": null,
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
     },
@@ -4108,7 +4108,7 @@
      "acl": "logs.read",
      "status": "active",
      "mcp_tool": "obs.debug.phone_logs",
-     "legacy_route": "/logs/<app>",
+     "legacy_route": null,
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
     },
@@ -4207,7 +4207,7 @@
      "acl": "logs.read",
      "status": "active",
      "mcp_tool": "obs.debug.phone_logs",
-     "legacy_route": "/logs/<app>",
+     "legacy_route": null,
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
     },
@@ -4313,7 +4313,7 @@
      "acl": "logs.read",
      "status": "active",
      "mcp_tool": "obs.debug.phone_logs",
-     "legacy_route": "/logs/<app>",
+     "legacy_route": null,
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
     },
@@ -4412,7 +4412,7 @@
      "acl": "logs.read",
      "status": "active",
      "mcp_tool": "obs.debug.phone_logs",
-     "legacy_route": "/logs/<app>",
+     "legacy_route": null,
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
     },
@@ -4527,7 +4527,7 @@
      "acl": "logs.read",
      "status": "active",
      "mcp_tool": "obs.debug.phone_logs",
-     "legacy_route": "/logs/<app>",
+     "legacy_route": null,
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
     },
@@ -4642,7 +4642,7 @@
      "acl": "logs.read",
      "status": "active",
      "mcp_tool": "obs.debug.phone_logs",
-     "legacy_route": "/logs/<app>",
+     "legacy_route": null,
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
     },
@@ -4744,7 +4744,7 @@
      "acl": "logs.read",
      "status": "active",
      "mcp_tool": "obs.debug.phone_logs",
-     "legacy_route": "/logs/<app>",
+     "legacy_route": null,
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
     },
@@ -4847,7 +4847,7 @@
      "acl": "logs.read",
      "status": "active",
      "mcp_tool": "obs.debug.phone_logs",
-     "legacy_route": "/logs/<app>",
+     "legacy_route": null,
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
     },
@@ -4946,7 +4946,7 @@
      "acl": "logs.read",
      "status": "active",
      "mcp_tool": "obs.debug.phone_logs",
-     "legacy_route": "/logs/<app>",
+     "legacy_route": null,
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
     },
@@ -5045,7 +5045,7 @@
      "acl": "logs.read",
      "status": "active",
      "mcp_tool": "obs.debug.phone_logs",
-     "legacy_route": "/logs/<app>",
+     "legacy_route": null,
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
     },
@@ -5144,7 +5144,7 @@
      "acl": "logs.read",
      "status": "active",
      "mcp_tool": "obs.debug.phone_logs",
-     "legacy_route": "/logs/<app>",
+     "legacy_route": null,
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
     },
@@ -5243,7 +5243,7 @@
      "acl": "logs.read",
      "status": "active",
      "mcp_tool": "obs.debug.phone_logs",
-     "legacy_route": "/logs/<app>",
+     "legacy_route": null,
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
     },
@@ -5342,7 +5342,7 @@
      "acl": "logs.read",
      "status": "active",
      "mcp_tool": "obs.debug.phone_logs",
-     "legacy_route": "/logs/<app>",
+     "legacy_route": null,
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
     },
@@ -5441,7 +5441,7 @@
      "acl": "logs.read",
      "status": "active",
      "mcp_tool": "obs.debug.phone_logs",
-     "legacy_route": "/logs/<app>",
+     "legacy_route": null,
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
     },
@@ -5540,7 +5540,7 @@
      "acl": "logs.read",
      "status": "active",
      "mcp_tool": "obs.debug.phone_logs",
-     "legacy_route": "/logs/<app>",
+     "legacy_route": null,
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
     },
@@ -5639,7 +5639,7 @@
      "acl": "logs.read",
      "status": "active",
      "mcp_tool": "obs.debug.phone_logs",
-     "legacy_route": "/logs/<app>",
+     "legacy_route": null,
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
     },
@@ -5720,7 +5720,7 @@
      "acl": "logs.read",
      "status": "active",
      "mcp_tool": "obs.debug.phone_logs",
-     "legacy_route": "/logs/<app>",
+     "legacy_route": null,
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
     },
@@ -5819,7 +5819,7 @@
      "acl": "logs.read",
      "status": "active",
      "mcp_tool": "obs.debug.phone_logs",
-     "legacy_route": "/logs/<app>",
+     "legacy_route": null,
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
     },
@@ -5918,7 +5918,7 @@
      "acl": "logs.read",
      "status": "active",
      "mcp_tool": "obs.debug.phone_logs",
-     "legacy_route": "/logs/<app>",
+     "legacy_route": null,
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
     },
@@ -6017,7 +6017,7 @@
      "acl": "logs.read",
      "status": "active",
      "mcp_tool": "obs.debug.phone_logs",
-     "legacy_route": "/logs/<app>",
+     "legacy_route": null,
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
     },
@@ -6116,7 +6116,7 @@
      "acl": "logs.read",
      "status": "active",
      "mcp_tool": "obs.debug.phone_logs",
-     "legacy_route": "/logs/<app>",
+     "legacy_route": null,
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
     },
@@ -6218,7 +6218,7 @@
      "acl": "logs.read",
      "status": "active",
      "mcp_tool": "obs.debug.phone_logs",
-     "legacy_route": "/logs/<app>",
+     "legacy_route": null,
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
     },
@@ -6317,7 +6317,7 @@
      "acl": "logs.read",
      "status": "active",
      "mcp_tool": "obs.debug.phone_logs",
-     "legacy_route": "/logs/<app>",
+     "legacy_route": null,
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
     },
@@ -6416,7 +6416,7 @@
      "acl": "logs.read",
      "status": "active",
      "mcp_tool": "obs.debug.phone_logs",
-     "legacy_route": "/logs/<app>",
+     "legacy_route": null,
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
     },
@@ -6515,7 +6515,7 @@
      "acl": "logs.read",
      "status": "active",
      "mcp_tool": "obs.debug.phone_logs",
-     "legacy_route": "/logs/<app>",
+     "legacy_route": null,
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
     },
@@ -6614,7 +6614,7 @@
      "acl": "logs.read",
      "status": "active",
      "mcp_tool": "obs.debug.phone_logs",
-     "legacy_route": "/logs/<app>",
+     "legacy_route": null,
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
     },
@@ -6713,7 +6713,7 @@
      "acl": "logs.read",
      "status": "active",
      "mcp_tool": "obs.debug.phone_logs",
-     "legacy_route": "/logs/<app>",
+     "legacy_route": null,
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
     },
@@ -6812,7 +6812,7 @@
      "acl": "logs.read",
      "status": "active",
      "mcp_tool": "obs.debug.phone_logs",
-     "legacy_route": "/logs/<app>",
+     "legacy_route": null,
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
     },
@@ -6911,7 +6911,7 @@
      "acl": "logs.read",
      "status": "active",
      "mcp_tool": "obs.debug.phone_logs",
-     "legacy_route": "/logs/<app>",
+     "legacy_route": null,
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
     },
@@ -7010,7 +7010,7 @@
      "acl": "logs.read",
      "status": "active",
      "mcp_tool": "obs.debug.phone_logs",
-     "legacy_route": "/logs/<app>",
+     "legacy_route": null,
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
     },
@@ -7109,7 +7109,7 @@
      "acl": "logs.read",
      "status": "active",
      "mcp_tool": "obs.debug.phone_logs",
-     "legacy_route": "/logs/<app>",
+     "legacy_route": null,
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
     },
@@ -7208,7 +7208,7 @@
      "acl": "logs.read",
      "status": "active",
      "mcp_tool": "obs.debug.phone_logs",
-     "legacy_route": "/logs/<app>",
+     "legacy_route": null,
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
     },
@@ -7311,7 +7311,7 @@
      "acl": "logs.read",
      "status": "active",
      "mcp_tool": "obs.debug.phone_logs",
-     "legacy_route": "/logs/<app>",
+     "legacy_route": null,
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
     },
@@ -7414,7 +7414,7 @@
      "acl": "logs.read",
      "status": "active",
      "mcp_tool": "obs.debug.phone_logs",
-     "legacy_route": "/logs/<app>",
+     "legacy_route": null,
      "class": "fleet",
      "what": "the app's recent logcat and crash ring, as JSON"
     },
