@@ -452,6 +452,11 @@
    "upstream_module": "vault",
    "what": "Bitwarden Android fork"
   },
+  "ab_cloud-libs-shared/libs/wallet/src/main/assets/wallet": {
+   "licence": "LicenseRef-NoLicenseGranted",
+   "kind": "vendored-data",
+   "what": "#2489 Cloud Wallet images. Public domain specimens from Wikimedia Commons (commons.wikimedia.org/wiki/File:...): Spanish_ID_card_(front_side).webp, Spanish_ID_card_(back_side).webp, Permiso_de_conducir_plastificado.jpg, Pasaporte_español_2023_data_page.jpg, Novo-modelo-Carteira-Identidade-RG-Brasil-2023-modelo-papel-moeda.png, Passport_of_Brazil_(2019).png. card_*.webp: card art from the owner's screenshots (issuer's and networks' rights, no licence granted). plain_*.webp: own work. Per file: NOTICE.md there."
+  },
   "ac_cloud-wallet": {
    "licence": "LicenseRef-NoLicenseGranted",
    "kind": "own",

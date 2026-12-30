@@ -48,12 +48,10 @@ enum class WalletTab(val label: String, val section: String) {
     /** Payment cards — the tab is called Pay because that is what you open it
      *  to do; the deck it holds is still the banking cards. */
     Pay("Pay", "pay"),
-    /** Vcards sits between the documents you carry and the events you go to:
-     *  it is the public half of the same wallet — one personal card per social,
-     *  mirroring the pages of front-diegonmarcos/b-Media/mySocials. Declared,
-     *  not stored: it holds no WalletStore cards, so it is the one tab whose
-     *  content the user cannot add to from the app. */
-    Vcards("Vcards", "vcards"),
+    /** The #2484 icon grid of every page. */
+    Home("Home", "home"),
+    /** Same UI as IDs: the business and imported VCards and the Lnktree > Connect ones (#2489). */
+    Vcards("VCards", "vcards"),
     Tickets("Events", "events"),
     /** Still a destination, no longer a pill: it is the gear at the right end
      *  of the strip. Kept in the enum because it is where [WalletFragment]
@@ -72,15 +70,14 @@ enum class TicketsSubTab(val label: String, val page: String) {
 // ─── Tab strips ───────────────────────────────────────────────────────────────
 
 /**
- * The wallet's bottom-nav items are build.json::ui.bottom_nav (#868): IDs · Pay · Me · Vcards ·
- * Events (#533), read through [NavDecl] ([WalletHost.nav]), never listed here.
+ * The wallet's bottom-nav items are build.json::ui.bottom_nav (#868): IDs · Pay · Home · VCards ·
+ * Events (#2489), read through [NavDecl] ([WalletHost.nav]), never listed here.
  *
  * The strip that used to sit at the TOP is gone (#531): the wallet's top-level navigation is
  * the fleet's one bottom nav, libs:bottomnav's island, at the bottom like every other app.
- * [walletTabOf] maps an item to its destination; Me has none, because it LEAVES this app for
- * cloud-me, the app that owns the personal-administration surface the wallet deliberately does
- * not. Config has an item in ui.sections but none in ui.bottom_nav: it is [WalletConfigGear],
- * floating in the content's corner.
+ * [walletTabOf] maps an item to its destination; "me" has none, because it LEAVES this app for
+ * cloud-me (a Home grid tile). Config has an item in ui.sections but none in ui.bottom_nav: it is
+ * [WalletConfigGear], floating in the content's corner.
  */
 internal fun walletTabOf(sectionId: String): WalletTab? = WalletTab.entries.firstOrNull { it.section == sectionId }
 
@@ -89,15 +86,13 @@ internal fun walletSubTabOf(pageId: String): TicketsSubTab =
     TicketsSubTab.entries.firstOrNull { it.page == pageId } ?: TicketsSubTab.Events
 
 /**
- * [nav]'s bar on the shared island. A destination tap moves the pill; Me launches cloud-me
- * and the pill stays on the tab you are still on. Config lights no item.
+ * [nav]'s bar on the shared island. A destination tap moves the pill. Config lights no item.
  */
 @Composable
 internal fun WalletBottomNav(
     nav: NavDecl,
     selected: WalletTab,
     onSelect: (WalletTab) -> Unit,
-    onOpenMe: () -> Unit,
     modifier: Modifier = Modifier,
     collapsed: Boolean = false,
 ) {
@@ -108,7 +103,7 @@ internal fun WalletBottomNav(
         BottomNavIsland(
             entries = entries,
             selectedId = nav.bottomSections().firstOrNull { walletTabOf(it.id) == selected }?.id,
-            onSelect = { entry -> walletTabOf(entry.id)?.let(onSelect) ?: onOpenMe() },
+            onSelect = { entry -> walletTabOf(entry.id)?.let(onSelect) },
             collapsed = collapsed,
         )
     }
