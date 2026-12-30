@@ -16,7 +16,7 @@ FILES = {
     "nav": "ac_cloud-tasks/app/src/main/java/com/diegonmarcos/cloudagenda/ui/Nav.kt",
     "app": "ac_cloud-tasks/app/src/main/java/com/diegonmarcos/cloudagenda/ui/TasksApp.kt",
     "calc": "ac_cloud-calc/build.json",
-    "subpages": "ab_cloud-libs-shared/libs/clock-tools/core/src/main/kotlin/com/diegonmarcos/clocktools/ClockSubpages.kt",
+    "subpages": "ab_cloud-libs-shared/libs/clock-tools/core/src/commonMain/kotlin/com/diegonmarcos/clocktools/ClockSubpages.kt",
     "full": "ab_cloud-libs-shared/libs/clock-tools/src/main/java/com/diegonmarcos/clocktools/ui/WorldClock.kt",
     "icons": "ab_cloud-libs-shared/libs/ui-icons/src/commonMain/kotlin/com/diegonmarcos/superapp/uiicons/UiIcons.kt",
 }

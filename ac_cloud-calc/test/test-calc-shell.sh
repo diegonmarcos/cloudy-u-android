@@ -274,8 +274,8 @@ if not bj["ui"].get("debug_api", {}).get("clock_group"):
     bad.append("C10 build.json::ui.debug_api.clock_group is missing")
 
 # C11
-_sp = open(os.path.join(clib, "core", "src", "main", "kotlin", "com", "diegonmarcos", "clocktools", "ClockSubpages.kt"), encoding="utf-8").read() \
-    if os.path.isfile(os.path.join(clib, "core", "src", "main", "kotlin", "com", "diegonmarcos", "clocktools", "ClockSubpages.kt")) else ""
+_sp = open(os.path.join(clib, "core", "src", "commonMain", "kotlin", "com", "diegonmarcos", "clocktools", "ClockSubpages.kt"), encoding="utf-8").read() \
+    if os.path.isfile(os.path.join(clib, "core", "src", "commonMain", "kotlin", "com", "diegonmarcos", "clocktools", "ClockSubpages.kt")) else ""
 _ids = re.findall(r'"(\w+)"', (re.search(r"IDS[^=]*=\s*listOf\(([^)]*)\)", _sp) or re.search("()", "")).group(1))
 _calc = re.findall(r'"(\w+)"', (re.search(r"CALC[^=]*=\s*listOf\(([^)]*)\)", _sp) or re.search("()", "")).group(1))
 handed_over = [i for i in _ids if i not in _calc]

@@ -29,7 +29,7 @@ from xml.sax.saxutils import quoteattr
 ROOT, JUNIT = os.environ["ROOT"], os.environ.get("JUNIT_OUT", "")
 LIB = "ab_cloud-libs-shared/libs/clock-tools/"
 K = LIB + "src/main/java/com/diegonmarcos/clocktools/"
-C = LIB + "core/src/main/kotlin/com/diegonmarcos/clocktools/"
+C = LIB + "core/src/commonMain/kotlin/com/diegonmarcos/clocktools/"
 FILES = {
     "service": K + "ClockService.kt", "reports": K + "ClockRingReports.kt", "alerts": K + "ClockAlerts.kt", "engine": K + "ClockEngine.kt",
     "screens": K + "ui/ClockScreens.kt", "ring": K + "RingActivity.kt", "manifest": LIB + "src/main/AndroidManifest.xml",
@@ -37,7 +37,7 @@ FILES = {
     "strings": LIB + "src/main/res/values/strings.xml", "strings_es": LIB + "src/main/res/values-es/strings.xml",
     "tasks_json": "ac_cloud-tasks/build.json", "calc_json": "ac_cloud-calc/build.json", "superapp_json": "aa_cloud-superapp/build.json",
     "robo": "ac_cloud-tasks/app/src/test/java/com/diegonmarcos/cloudagenda/ClockCard2056Test.kt",
-    "jvm": LIB + "core/src/test/kotlin/com/diegonmarcos/clocktools/Clock2056Test.kt",
+    "jvm": LIB + "core/src/commonTest/kotlin/com/diegonmarcos/clocktools/Clock2056Test.kt",
     "jvm_job": ".github/workflows/test-clock-1970.yml",
     "walk": LIB + "test/clock-2056-walk.sh",
 }

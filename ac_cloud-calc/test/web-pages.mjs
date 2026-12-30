@@ -34,6 +34,8 @@ const CONTROLS = {
   sound_events: ["sound_listen"],
   sound_history: ["sound_run"],
   sound_generator: ["sound_play"],
+  // #2490 the shared World clock page (libs:clock-tools) with its map and globe
+  worldclock: ["calc_world_clock"],
   // nothing a browser can do: the one "needs the phone" drawing, never the listing
   ...Object.fromEntries(["bluetooth", "nfc", "wifi", "fleet_perms", "fleet_notifications", "fleet_logcat", "fleet_xray", "fleet_remote"].map((k) => [k, ["platform_unavailable"]])),
 };
@@ -111,6 +113,7 @@ for (const up of [36, 24, 48, 60]) {
 for (const s of ui.bottom_nav) if (!reached.has(s)) bad.push(`the bottom bar never opened section ${s}`);
 for (const kind of Object.keys(CONTROLS)) if (!checked.has(kind)) bad.push(`no mode of the ported kind ${kind} was checked`);
 if (!requested.some((r) => r.endsWith(".ttf"))) bad.push("the bundled math font was never loaded");
+for (const asset of ["earth-day.jpg", "earth-night.jpg", "zone-coords.tsv"]) if (!requested.some((r) => r.endsWith(asset))) bad.push(`the World clock never loaded ${asset}`);
 
 await browser.close();
 for (const b of bad) console.log("FAIL " + b);

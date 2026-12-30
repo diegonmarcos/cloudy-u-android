@@ -5,6 +5,8 @@
 //   core/            libs:clock-tools-core, plain JVM: alarms with repeat days and DST, timers, stopwatch laps, interval
 //                    phases, what each wakeup does, the stored JSON, the declaration, and #1667's converter, default
 //                    city table and day bars with sunrise / sunset computed on device (Sun). PIT mutation-tested.
+//   src/commonMain/  #2490 the World clock page, its map and globe and its settings store: no Android, so the web builds
+//                    compile these files too (their hosts give the store, the data and the pixels).
 //   src/main/        the Android half: ClockEngine (the one way the clock changes: store, AlarmManager plan, service),
 //                    ClockService (foreground service + notifications), ClockReceiver / ClockBootReceiver, RingActivity,
 //                    and the Compose screens (World clock, Alarms, Timers, Stopwatch, Interval, Bedtime, FullClock).
@@ -34,6 +36,8 @@ android {
     }
 
     buildFeatures { compose = true }
+    // #2490 the World clock page and its store compile for the phone and, from the same files, for the web hosts
+    sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
@@ -46,6 +50,7 @@ android {
 dependencies {
     // The rules (plain JVM, its own module so PIT can mutate them): `api`, the screens' types are the model's.
     api project(':libs:clock-tools-core')
+    implementation 'org.jetbrains.kotlinx:kotlinx-datetime:0.7.1'   // the core's TimeZone / DayOfWeek at this half's call sites
     // #1515 the permission contract (PermsFixChip): notifications and exact alarms are granted in Configs > Perms only.
     implementation project(':libs:perms')
     // #2088 NotifyCardModel: every Clock notification's text rows (1 collapsed, 13 expanded, custom layouts capped at 13).

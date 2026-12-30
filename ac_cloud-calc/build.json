@@ -5068,6 +5068,11 @@
         "tab": "clock",
         "kind": "worldclock",
         "_doc": "#1987 Cloud Calc's Tools > Clock keeps only the World clock (libs:clock-tools ClockSubpages.CALC). Alarms, Timers, Stopwatch, Interval, Bedtime and Pomodoro are owner-named removals from Calc: their declarations moved to Cloud Tasks' build.json ui.clock_modes, and a Calc link to one of them (a notification, a JEV tool, an old intent) opens the same page in Cloud Tasks' Clock (ClockLink.handOff), or this World clock when Cloud Tasks is not installed.",
+        "spec": {
+          "_doc_web": "#2490 the web build reads the same served worldmap datasets the APK reads through Cloud Store, from their web addresses.",
+          "web_cities_url": "https://raw.githubusercontent.com/diegonmarcos/cloudy-u-android/main/data/fleet/app/com.diegonmarcos.cloudcalc/worldmap/cities.json",
+          "web_land_url": "https://raw.githubusercontent.com/diegonmarcos/cloudy-u-android/main/data/fleet/app/com.diegonmarcos.cloudcalc/worldmap/land.json"
+        },
         "clock": {
           "zones": [
             "Europe/Madrid",

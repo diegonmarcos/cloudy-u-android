@@ -13,10 +13,11 @@ from xml.sax.saxutils import quoteattr
 ROOT, JUNIT = os.environ["ROOT"], os.environ.get("JUNIT_OUT", "")
 LIB = "ab_cloud-libs-shared/libs/clock-tools/"
 K = LIB + "src/main/java/com/diegonmarcos/clocktools/"
-C = LIB + "core/src/main/kotlin/com/diegonmarcos/clocktools/"
-T = LIB + "core/src/test/kotlin/com/diegonmarcos/clocktools/"
+M = LIB + "src/commonMain/kotlin/com/diegonmarcos/clocktools/"   # #2490 the World clock page both targets draw
+C = LIB + "core/src/commonMain/kotlin/com/diegonmarcos/clocktools/"
+T = LIB + "core/src/commonTest/kotlin/com/diegonmarcos/clocktools/"
 FILES = {
-    "screens": K + "ui/ClockScreens.kt", "world": K + "ui/WorldClock.kt", "widgets": K + "ui/ClockWidgets.kt",
+    "screens": (K + "ui/ClockScreens.kt", M + "ui/ClockShared.kt"), "world": (M + "ui/WorldPage.kt", K + "ui/WorldClock.kt"), "widgets": K + "ui/ClockWidgets.kt",
     "engine": K + "ClockEngine.kt", "service": K + "ClockService.kt", "ring": K + "RingActivity.kt", "manifest": LIB + "src/main/AndroidManifest.xml",
     "model": C + "ClockModel.kt", "logic": C + "ClockLogic.kt", "subpages": C + "ClockSubpages.kt", "pit": LIB + "core/build.gradle",
     "t_wheel": T + "WheelPresetsTest.kt", "t_pomo": T + "PomodoroTest.kt", "t_cal": T + "ClockCalendarTest.kt",
@@ -26,7 +27,7 @@ FILES = {
 def load(root):
     out = {}
     for k, p in FILES.items():
-        with open(os.path.join(root, p), encoding="utf-8") as h: out[k] = h.read()
+        out[k] = "\n".join(open(os.path.join(root, q), encoding="utf-8").read() for q in (p if isinstance(p, tuple) else (p,)))
     return out
 
 def code(t): return re.sub(r"//[^\n]*|/\*.*?\*/", "", t, flags=re.S)
@@ -68,7 +69,7 @@ OLD = {
 OLD_TAGS = ["WORLD", "ALARMS", "ADD_ALARM", "SAVE", "TIMERS", "START_TIMER", "STOPWATCH", "INTERVAL", "BEDTIME", "REF_NOW", "REF_DATE", "REF_TIME", "TABLE",
             "ADD_CITY", "EDIT_DEFAULT", "FULL", "fun row(", "fun bar(", "fun setDefault(", "fun tab("]
 OLD_WORLD = ["ClockTags.REF_NOW", "ClockTags.REF_DATE", "ClockTags.REF_TIME", "ClockTags.ADD_CITY", "ClockTags.EDIT_DEFAULT", "host.WorldMap(", "ClockEngine.setZones(",
-             "ClockEngine.setHome(", "WorldTable.rows(", "R.string.clock_reference", "HHMMSS.format(t)", "DAY.format(t)"]
+             "ClockEngine.setHome(", "WorldTable.rows(", "R.string.clock_reference", "hhmmssText(t)", "dayText(t)"]
 OLD_KEYS = ['"minute"', '"days"', '"enabled"', '"label"', '"vibrate"', '"sound"', '"snooze"', '"quiet"', '"snoozed_until"', '"duration"', '"state"', '"ends_at"',
             '"remaining"', '"started_at"', '"accumulated"', '"laps"', '"work"', '"rest"', '"rounds"', '"long_rest"', '"long_every"', '"sleep_until"', '"zones"',
             '"home"', '"ringing"', '"seq"']
@@ -86,7 +87,10 @@ def p2_tags(f):
     s = code(f["screens"]); i = s.find("object ClockTags")
     return need("ClockTags", s[i:] if i >= 0 else "", OLD_TAGS, "a tag")
 
-def p3_world(f): return need("WorldClockScreen", body(code(f["world"]), "WorldClockScreen"), OLD_WORLD, "a control")
+def p3_world(f):
+    # #2490 the screen is the shared page plus the phone half that hands it the store, the words and the map
+    w = code(f["world"]); phone = w[w.find("fun WorldClockScreen("):w.find("fun FullClock(")]
+    return need("WorldClockScreen", body(w, "WorldClockPage") + phone, OLD_WORLD, "a control")
 
 def p4_store(f):
     """Each old key is still written (encode) and still read (decode)."""
