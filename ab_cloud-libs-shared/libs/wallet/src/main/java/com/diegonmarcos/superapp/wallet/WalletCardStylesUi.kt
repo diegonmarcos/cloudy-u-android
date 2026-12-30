@@ -155,7 +155,7 @@ private fun ArtCard(card: WalletStore.Card, modifier: Modifier) {
         Box(Modifier.aspectRatio(CARD_RATIO).clip(RoundedCornerShape(16.dp))) {
             AssetImage(card.image, Modifier.fillMaxSize())
             Column(
-                modifier = Modifier.align(Alignment.BottomStart).padding(10.dp)
+                modifier = Modifier.align(Alignment.TopStart).padding(start = 10.dp, top = 46.dp)
                     .clip(RoundedCornerShape(8.dp)).background(Color(0x99000000)).padding(horizontal = 8.dp, vertical = 4.dp),
             ) {
                 Text(card.brand, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
