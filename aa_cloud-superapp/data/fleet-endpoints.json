@@ -415,6 +415,17 @@
     "health": "/health"
    },
    {
+     "id": "steel-browser",
+     "kind": "tools",
+     "source": "cloud-u-containers/infra-sec_steel-browser/build.json",
+     "_doc": "#2502 the fleet's security-testing headless browser, mesh only, bearer behind its sidecar. Cloud Search's SelfHosted page shows its health.",
+     "mesh_dns": "steel-browser.mesh.diegonmarcos.com",
+     "mesh_port": 3000,
+     "mesh_scheme": "http",
+     "policy": "mesh_only",
+     "health": "/health"
+   },
+   {
     "id": "scrapper-api",
     "kind": "tools",
     "source": "cloud-u-containers/user-data_cloudy-browser-scrapper-api/build.json",

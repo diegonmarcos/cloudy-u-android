@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.window.ComposeViewport
+import com.diegonmarcos.fleet.emoji.EmojiFallback
 import com.diegonmarcos.fleet.platform.FleetPlatform
 import com.diegonmarcos.fleet.platform.LocalAppPlatform
 import com.diegonmarcos.fleet.platform.MapDocs
@@ -38,8 +39,10 @@ fun main() {
         CompositionLocalProvider(LocalAppPlatform provides platform) {
             var route by remember { mutableStateOf(jsHash()) }
             LaunchedEffect(Unit) { jsOnHash { route = jsHash() } }
-            CameraApp(platform, camera, webDocs.getValue("app_name"), route) { jsSetHash(it) }
-            LaunchedEffect(route) { jsShown(route) }
+            EmojiFallback {
+                CameraApp(platform, camera, webDocs.getValue("app_name"), route) { jsSetHash(it) }
+                LaunchedEffect(route) { jsShown(route) }
+            }
         }
     }
 }

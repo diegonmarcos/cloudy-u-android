@@ -129,6 +129,21 @@ for (const id of pages) {
   await page.close();
 }
 
+// the fleet's emoji font is fetched, not in the dist: EmojiFallback's two probe addresses draw an emoji and a code point no font has, and
+// the two must differ (equal = the emoji is the missing-glyph box)
+try {
+  const glyph = {};
+  for (const id of ["__emoji", "__box"]) {
+    const page = await context.newPage();
+    await page.goto(`${BASE}#${id}`);
+    await page.waitForFunction((h) => document.body.dataset.fleetReady === h, id, { timeout: 90000 });
+    await page.waitForTimeout(2500);
+    glyph[id] = await page.screenshot({ path: path.join(shots, `${path.basename(app)}-${id}.png`) });
+    await page.close();
+  }
+  if (glyph.__emoji.equals(glyph.__box)) bad.push("an emoji draws as a missing-glyph box: the fleet's emoji font did not load");
+} catch (e) { bad.push(`the emoji probe did not open: ${e.message.split("\n")[0]}`); }
+
 await browser.close();
 for (const b of bad) console.log("FAIL " + b);
 for (const id of Object.keys(controls)) if (!pages.includes(id)) bad.push(`web.walk_controls names ${id}, which is no page`);
