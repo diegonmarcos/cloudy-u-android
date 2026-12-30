@@ -251,6 +251,9 @@ android {
     }
 }
 
+// #2502 libs:ai's page is drawn by one directory that joins each target's sources (the web build's block adds it to wasmJsMain)
+kotlin.sourceSets.androidMain.kotlin.srcDir('src/assistant/kotlin')
+
 dependencies {
     implementation project(':libs:core')
     implementation project(':libs:fleet-endpoints-android')   // FleetBoot: the bearer path of libs:core's log upload

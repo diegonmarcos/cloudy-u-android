@@ -39,18 +39,12 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import com.diegonmarcos.cloudsearch.BuildConfig
-import com.diegonmarcos.cloudsearch.R
 import com.diegonmarcos.cloudsearch.core.Filters
 import com.diegonmarcos.cloudsearch.core.SearchConfig
-import com.diegonmarcos.cloudsearch.data.Account
-import com.diegonmarcos.cloudsearch.data.Services
 import com.diegonmarcos.superapp.bottomnav.NavDecl
 import com.diegonmarcos.superapp.bottomnav.PageTabsTags
 import com.diegonmarcos.superapp.bottomnav.TopBarDrawerWithActions
@@ -64,20 +58,20 @@ import com.diegonmarcos.superapp.navbartop1.TopFirstRowTags
 import com.diegonmarcos.superapp.navbartop1.titleHierarchy
 import com.diegonmarcos.superapp.navbartop2.NavBarTopSecondRow
 import com.diegonmarcos.superapp.navbartop2.NavSectionLayout
-import com.diegonmarcos.superapp.ai.AiChatState
-import com.diegonmarcos.superapp.ai.AiTags
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import com.diegonmarcos.cloudsearch.Assistant
+import com.diegonmarcos.cloudsearch.SearchServices
+import com.diegonmarcos.cloudsearch.GIT_SHORT_SHA
+
+/** build.json::ui (#868): the island's items and each vertical's sub-page strip, from the platform's baked declaration. */
+expect val NAV: NavDecl
+
+/** #2400 the ui.sections id of the Search tab: the live search front end. */
+const val WEB_SEARCH = "websearch"
 
 /** Which of the mockup's menus is open over the shell (one at a time, like its closeAllMenus()). */
-/** build.json::ui as baked into BuildConfig (#868): the island's items and each vertical's sub-page strip. */
-val NAV: NavDecl by lazy {
-    NavDecl.fromBuildConfig(BuildConfig.UI_SECTIONS_B64, BuildConfig.UI_BOTTOM_NAV, BuildConfig.UI_DEFAULT_SECTION, BuildConfig.UI_STYLE)
-}
-
 /** #1472 the verticals this app shows: the assistant and every page of a section; build.json::ui.not_shown's stay declared for Cloud KG Store only. */
 fun appVerticals(cfg: SearchConfig): List<SearchConfig.Vertical> =
     cfg.verticals.filter { v -> v.subpages.any { cfg.subpage(it)?.kind == "assistant" } || NAV.sections.any { s -> s.pages.any { it.id == v.id } } }
@@ -85,14 +79,14 @@ fun appVerticals(cfg: SearchConfig): List<SearchConfig.Vertical> =
 enum class Menu { CATEGORIES, FILTERS, SESSIONS, PROFILE }
 
 /** Everything the shell remembers while it is up; the durable half lives in [Services.prefs]. */
-class SearchState(val services: Services) {
+class SearchState(val services: SearchServices) {
     val cfg: SearchConfig = services.cfg
     /** The vertical whose page is the assistant (Search › AI Chat); every other vertical is a page of Image, Videos or Media. */
     val chatVertical: String = cfg.verticals.first { v -> v.subpages.any { cfg.subpage(it)?.kind == "assistant" } }.id
     /** #1197 the island's selection: a ui.sections id (the six tabs, or the parked chat and media). */
     var section by mutableStateOf(NAV.default()?.id ?: "chat")
     /** #2400 the Search tab's browser (one WebView, kept so a tab switch keeps its scroll and history) and the section it was opened from. */
-    val webSearch = WebSearchModel()
+    val webPane: Any? = services.newWebPane()
     var beforeWebSearch = NAV.default()?.id ?: "chat"
     var agentsPage by mutableStateOf(NAV.section("research")?.page("agenthub")?.pages?.firstOrNull()?.id ?: "agents")
     /** #1197 Research's second row (Reports, Models, Agents). */
@@ -121,7 +115,7 @@ class SearchState(val services: Services) {
     private val subpages = mutableStateMapOf<String, String>()
     val filters = mutableStateMapOf<String, Filters>()
     val listings = mutableMapOf<String, ListingModel>()
-    val chat = AiChatState(services.ai)
+    val assistant: Assistant = services.newAssistant()
 
     fun v(): SearchConfig.Vertical = cfg.vertical(vertical) ?: cfg.verticals.first()
     fun subpageOf(v: SearchConfig.Vertical): String = subpages[v.id]?.takeIf { it in v.subpages } ?: v.subpages.first()
@@ -184,12 +178,12 @@ class SearchState(val services: Services) {
     fun ask(q: String, scope: CoroutineScope) {
         openSection("chat")
         chatPage = chatVertical
-        if (chat.sending) {
-            scope.launch { snapshotFlow { chat.sending }.first { !it }; ask(q, scope) }
+        if (assistant.sending) {
+            scope.launch { snapshotFlow { assistant.sending }.first { !it }; ask(q, scope) }
             return
         }
-        chat.fresh()
-        scope.launch { chat.send(q) }
+        assistant.fresh()
+        scope.launch { assistant.send(q) }
     }
     fun toggle(m: Menu) { menu = if (menu == m) null else m }
     fun toggleDark() { dark = !dark; services.prefs.dark = dark }
@@ -223,12 +217,7 @@ object Tags {
     const val MORE_FILTERS = "search_more_filters"
     const val APPLY_FILTERS = "search_apply_filters"
     const val SORT = "search_sort"
-    const val CHAT_INPUT = AiTags.CHAT_INPUT
-    const val CHAT_SEND = AiTags.CHAT_SEND
-    const val DRAWER_NEW = AiTags.DRAWER_NEW
     const val SESSIONS = "search_sessions"
-    const val MODEL = AiTags.MODEL
-    const val WEB = AiTags.WEB
     const val SAVED = "search_saved"
     /** libs:ui-nav-bars's item tag. */
     fun nav(id: String) = BottomTags.item(id)
@@ -238,7 +227,6 @@ object Tags {
     fun card(key: String) = "search_card_$key"
     fun output(calc: String, id: String) = "search_out_${calc}_$id"
     fun field(calc: String, id: String) = "search_field_${calc}_$id"
-    fun engine(id: String) = AiTags.engine(id)
     fun source(id: String) = "search_source_$id"
     fun drawer(id: String) = "search_drawer_$id"
     fun chip(id: String) = "search_chip_$id"
@@ -279,10 +267,10 @@ private fun Chrome(state: SearchState, v: SearchConfig.Vertical) {
     val g = LocalGlass.current
     val section = NAV.section(state.section)
     val text = when {
-        state.busy > 0 || state.chat.sending || state.agentsModel.running != null -> stringResource(R.string.island_busy)
-        state.saved -> stringResource(R.string.saved_items)
+        state.busy > 0 || state.assistant.sending || state.agentsModel.running != null -> str("island_busy")
+        state.saved -> str("saved_items")
         state.section == WEB_SEARCH -> section?.label.orEmpty()
-        state.section == "chat" && state.chatPage != state.chatVertical -> stringResource(R.string.cloud_title)
+        state.section == "chat" && state.chatPage != state.chatVertical -> str("cloud_title")
         state.section == "chat" || state.section in state.verticalSections -> v.title
         else -> section?.label ?: v.title
     }
@@ -326,7 +314,7 @@ private fun Chrome(state: SearchState, v: SearchConfig.Vertical) {
         if (state.saved) SavedPage()
         else when (state.section) {
             // #2400 the live search page with its own Back, Reload and Open row; #2449 under the shared first row like every page
-            WEB_SEARCH -> WebSearchPage(state)
+            WEB_SEARCH -> state.services.WebSearch(state)
             "chat" -> ChatSection(state, v)
             "research" -> ResearchSection(state)
             "cgc" -> CgcSection(state)
@@ -407,14 +395,21 @@ private fun ChatSection(state: SearchState, v: SearchConfig.Vertical) {
     }
 }
 
-/** The one dispatch from a subpage's declared `kind` to its page. */
+/** Chat Sessions: libs:ai's drawer body (New chat, Today / Previous 7 days / Older, rename, delete), the one every app uses. */
+@Composable
+private fun SessionsMenu(state: SearchState) {
+    MenuTitle(str("chat_sessions"), { state.menu = null }, str("close"))
+    state.assistant.Sessions { state.menu = null }
+}
+
+/** The one dispatch from a subpage's declared `kind` to its page.*/
 @Composable
 private fun Page(v: SearchConfig.Vertical, kind: String) {
     Box(Modifier.fillMaxSize().testTag(Tags.page(kind))) {
         when (kind) {
             "listing" -> ListingPage(v)
             "assistant" -> AssistantPage(v)
-            else -> Text(stringResource(R.string.no_renderer, kind), Modifier.padding(Metrics.gutter))
+            else -> Text(str("no_renderer", kind), Modifier.padding(Metrics.gutter))
         }
     }
 }
@@ -423,12 +418,12 @@ private fun Page(v: SearchConfig.Vertical, kind: String) {
 @Composable
 private fun Categories(state: SearchState, close: () -> Unit) {
     val g = LocalGlass.current
-    MenuTitle(stringResource(R.string.drawer_title))
+    MenuTitle(str("drawer_title"))
     state.shownVerticals.forEach { v ->
         MenuItem(v.title, Tags.drawer(v.id), icon = { DeclaredIcon(v.icon, Metrics.icon, g.text) }) { state.open(v.id); close() }
     }
     Hairline(Modifier.padding(vertical = Metrics.gutter))
-    MenuItem(stringResource(R.string.saved_items), Tags.drawer("saved"), icon = { Ph(R.drawable.ph_star, Metrics.icon, g.text) }) {
+    MenuItem(str("saved_items"), Tags.drawer("saved"), icon = { Ph("ph_star", Metrics.icon, g.text) }) {
         state.saved = true
         state.menu = null
         close()
@@ -445,18 +440,18 @@ private fun FiltersMenu(state: SearchState) {
     var min by remember(v.id) { mutableStateOf(f0.min?.let { plain(it) } ?: "") }
     var max by remember(v.id) { mutableStateOf(f0.max?.let { plain(it) } ?: "") }
     var chips by remember(v.id) { mutableStateOf(f0.chips) }
-    MenuTitle(stringResource(R.string.extensive_filters), { state.menu = null }, stringResource(R.string.close))
-    FieldLabel(stringResource(R.string.sort_by))
-    Select(stringResource(sortLabel(sort)), Filters.Sort.entries.map { it to stringResource(sortLabel(it)) }, Tags.SORT) { sort = it }
-    FieldLabel(stringResource(R.string.price_range))
+    MenuTitle(str("extensive_filters"), { state.menu = null }, str("close"))
+    FieldLabel(str("sort_by"))
+    Select(str(sortLabel(sort)), Filters.Sort.entries.map { it to str(sortLabel(it)) }, Tags.SORT) { sort = it }
+    FieldLabel(str("price_range"))
     Row(horizontalArrangement = Arrangement.spacedBy(Metrics.gap)) {
-        GlassField(min, { min = it }, stringResource(R.string.min), Tags.option("min"), Modifier.weight(1f), icon = null, number = true)
-        GlassField(max, { max = it }, stringResource(R.string.max), Tags.option("max"), Modifier.weight(1f), icon = null, number = true)
+        GlassField(min, { min = it }, str("min"), Tags.option("min"), Modifier.weight(1f), icon = null, number = true)
+        GlassField(max, { max = it }, str("max"), Tags.option("max"), Modifier.weight(1f), icon = null, number = true)
     }
     Hairline(Modifier.padding(vertical = Metrics.small))
-    if (v.chips.isEmpty()) Text(stringResource(R.string.no_advanced_filters), color = g.text2, style = Type.style(Type.small))
+    if (v.chips.isEmpty()) Text(str("no_advanced_filters"), color = g.text2, style = Type.style(Type.small))
     else {
-        FieldLabel(stringResource(R.string.more_options))
+        FieldLabel(str("more_options"))
         v.chips.chunked(2).forEach { pair ->
             Row(horizontalArrangement = Arrangement.spacedBy(Metrics.chipGap)) {
                 pair.forEach { c ->
@@ -476,7 +471,7 @@ private fun FiltersMenu(state: SearchState) {
         }
     }
     Text(
-        stringResource(R.string.apply_filters), color = g.onBadge, style = Type.style(Type.menuItem, FontWeight.Bold),
+        str("apply_filters"), color = g.onBadge, style = Type.style(Type.menuItem, FontWeight.Bold),
         modifier = Modifier.fillMaxWidth().padding(top = Metrics.gap).clip(RoundedCornerShape(Metrics.tileRadius)).background(g.accent)
             .clickable {
                 state.filters[v.id] = f0.copy(sort = sort, min = num(min), max = num(max), chips = chips)
@@ -501,7 +496,7 @@ fun <T> Select(current: String, options: List<Pair<T, String>>, tag: String, mod
             horizontalArrangement = Arrangement.spacedBy(Metrics.small),
         ) {
             Text(current, color = g.text, style = Type.style(Type.small), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-            Ph(R.drawable.ph_caret_down, Metrics.iconXs, g.text2)
+            Ph("ph_caret_down", Metrics.iconXs, g.text2)
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             options.forEach { (value, label) ->
@@ -515,17 +510,16 @@ fun <T> Select(current: String, options: List<Pair<T, String>>, tag: String, mod
 @Composable
 private fun ProfileMenu(state: SearchState) {
     val g = LocalGlass.current
-    val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var token by remember { mutableStateOf<String?>(null) }
     Column(Modifier.testTag(Tags.PROFILE_MENU), verticalArrangement = Arrangement.spacedBy(Metrics.small)) {
         Row(Modifier.padding(Metrics.gap), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Metrics.cardPad)) {
             Box(Modifier.size(Metrics.profileAvatar).clip(CircleShape).background(g.field), contentAlignment = Alignment.Center) {
-                Ph(R.drawable.ph_user, Metrics.icon, g.accent)
+                Ph("ph_user", Metrics.icon, g.accent)
             }
             Column {
-                Text(stringResource(R.string.fleet_account), color = g.text, style = Type.style(Type.menuItem, FontWeight.SemiBold))
-                Text(stringResource(R.string.version, BuildConfig.GIT_SHORT_SHA), color = g.text2, style = Type.style(Type.label))
+                Text(str("fleet_account"), color = g.text, style = Type.style(Type.menuItem, FontWeight.SemiBold))
+                Text(str("version", GIT_SHORT_SHA), color = g.text2, style = Type.style(Type.label))
             }
         }
         Hairline()
@@ -534,29 +528,29 @@ private fun ProfileMenu(state: SearchState) {
             Modifier.fillMaxWidth().clip(box).background(g.field).border(Metrics.hairline, g.glassBorder, box).padding(Metrics.cardPad),
             verticalArrangement = Arrangement.spacedBy(Metrics.small),
         ) {
-            Text(stringResource(R.string.token_title), color = g.text2, style = Type.style(Type.label, FontWeight.Bold))
+            Text(str("token_title"), color = g.text2, style = Type.style(Type.label, FontWeight.Bold))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Metrics.gap)) {
-                Chip(stringResource(R.string.token_check), Tags.TOKEN_CHECK, icon = R.drawable.ph_key) {
-                    token = ctx.getString(R.string.token_checking)
+                Chip(str("token_check"), Tags.TOKEN_CHECK, icon = "ph_key") {
+                    token = state.services.text("token_checking")
                     scope.launch {
-                        val t = withContext(Dispatchers.IO) { Account.token(ctx, state.cfg.ai.accountProvider) }
-                        token = if (t.present) ctx.getString(R.string.token_present) else ctx.getString(R.string.token_missing, t.why)
+                        val t = state.services.io { state.services.keyStatus(state.cfg.ai.accountProvider) }
+                        token = if (t.present) state.services.text("token_present") else state.services.text("token_missing", t.why)
                     }
                 }
                 // #1801 the key is entered in the fleet's AI-key owner engine, not here: this opens its AI keys screen.
-                Chip(stringResource(R.string.token_set), Tags.TOKEN_SET, icon = R.drawable.ph_key) {
-                    if (!Account.openSettings(ctx, state.cfg.ai.accountProvider)) token = ctx.getString(R.string.token_no_engine)
+                Chip(str("token_set"), Tags.TOKEN_SET, icon = "ph_key") {
+                    if (!state.services.openKeySettings(state.cfg.ai.accountProvider)) token = state.services.text("token_no_engine")
                 }
                 Text(token ?: "", color = g.text, style = Type.style(Type.label), modifier = Modifier.weight(1f).testTag(Tags.TOKEN))
             }
-            Text(stringResource(R.string.token_blurb), color = g.text2, style = Type.style(Type.tiny))
+            Text(str("token_blurb"), color = g.text2, style = Type.style(Type.tiny))
         }
-        MenuItem(stringResource(R.string.toggle_theme), Tags.THEME, icon = { Ph(if (state.dark) R.drawable.ph_moon else R.drawable.ph_sun, Metrics.icon, g.text) }) {
+        MenuItem(str("toggle_theme"), Tags.THEME, icon = { Ph(if (state.dark) "ph_moon" else "ph_sun", Metrics.icon, g.text) }) {
             state.toggleDark()
         }
         Row(Modifier.padding(horizontal = Metrics.menuItemPad), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Metrics.cardPad)) {
-            Ph(R.drawable.ph_map_pin, Metrics.icon, g.text)
-            Text(stringResource(R.string.city), color = g.text, style = Type.style(Type.menuItem))
+            Ph("ph_map_pin", Metrics.icon, g.text)
+            Text(str("city"), color = g.text, style = Type.style(Type.menuItem))
         }
         ChipRow {
             state.cfg.cities.forEach { c -> Chip(c.label, Tags.city(c.id), selected = c.id == state.city) { state.pickCity(c.id) } }
@@ -564,11 +558,11 @@ private fun ProfileMenu(state: SearchState) {
     }
 }
 
-fun sortLabel(s: Filters.Sort): Int = when (s) {
-    Filters.Sort.RELEVANCE -> R.string.sort_relevance
-    Filters.Sort.NEWEST -> R.string.sort_newest
-    Filters.Sort.PRICE_ASC -> R.string.sort_price_asc
-    Filters.Sort.PRICE_DESC -> R.string.sort_price_desc
+fun sortLabel(s: Filters.Sort): String = when (s) {
+    Filters.Sort.RELEVANCE -> "sort_relevance"
+    Filters.Sort.NEWEST -> "sort_newest"
+    Filters.Sort.PRICE_ASC -> "sort_price_asc"
+    Filters.Sort.PRICE_DESC -> "sort_price_desc"
 }
 
 /** A typed number, comma or point; blank or unreadable = no bound. */

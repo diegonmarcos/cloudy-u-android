@@ -1,5 +1,8 @@
 package com.diegonmarcos.cloudsearch
 
+import com.diegonmarcos.cloudsearch.ui.chat
+import com.diegonmarcos.cloudsearch.ui.CHAT_INPUT
+import com.diegonmarcos.cloudsearch.ui.MODEL
 import android.content.ComponentName
 import android.content.Context
 import androidx.activity.ComponentActivity

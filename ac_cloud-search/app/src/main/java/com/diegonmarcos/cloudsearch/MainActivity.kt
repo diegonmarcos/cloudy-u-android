@@ -9,6 +9,7 @@ import com.diegonmarcos.superapp.fleetconfig.CloudSearchQuery
 import com.diegonmarcos.cloudsearch.data.Services
 import com.diegonmarcos.cloudsearch.ui.SearchShell
 import com.diegonmarcos.cloudsearch.ui.SearchState
+import com.diegonmarcos.cloudsearch.ui.webSearch
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 

@@ -82,7 +82,7 @@ private fun VerticalsPage(page: KgPage, host: KgHost) {
     Column(Modifier.fillMaxSize()) {
         KgChips(verticals.map { it.id to it.label }, v.id) { vid = it; result = null }
         if (usesCity) KgChips(cfg.cities.map { it.id to it.label }, city) { city = it }
-        KgQueryBar(q, { q = it }, v.placeholder.ifBlank { v.title }, busy, ::go)
+        KgQueryBar(q, { q = it }, v.hint.ifBlank { v.title }, busy, ::go)
         KgNote(if (busy) str("status_busy") else result?.let { str("web_count", it.listings.size) }.orEmpty())
         LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
             items(result?.listings.orEmpty(), key = { it.key }) { l ->

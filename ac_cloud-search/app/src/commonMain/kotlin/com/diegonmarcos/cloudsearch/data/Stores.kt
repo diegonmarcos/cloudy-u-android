@@ -1,20 +1,17 @@
 package com.diegonmarcos.cloudsearch.data
 
-import android.content.SharedPreferences
 import com.diegonmarcos.cloudsearch.core.Cache
 import com.diegonmarcos.cloudsearch.core.Chat
 import com.diegonmarcos.cloudsearch.core.Http
 import com.diegonmarcos.cloudsearch.core.Listing
 import com.diegonmarcos.cloudsearch.core.SearchConfig
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
-import org.json.JSONArray
-import java.io.File
 
 /** Saved items: listings the user starred, kept whole so they open offline. */
-class SavedStore(private val prefs: SharedPreferences) {
+class SavedStore(private val prefs: Kv) {
     fun all(): List<Listing> = runCatching {
-        val a = JSONArray(prefs.getString(KEY, "[]"))
-        (0 until a.length()).map { Listing.fromJson(a.getJSONObject(it).toString()) }
+        (Json.parseToJsonElement(prefs.getString(KEY, "[]")!!) as JsonArray).map { Listing.fromJson(it.toString()) }
     }.getOrDefault(emptyList())
 
     fun isSaved(key: String): Boolean = all().any { it.key == key }
@@ -24,7 +21,7 @@ class SavedStore(private val prefs: SharedPreferences) {
         val now = all()
         val on = now.none { it.key == l.key }
         val next = if (on) listOf(l) + now else now.filterNot { it.key == l.key }
-        prefs.edit().putString(KEY, JsonArray(next.map { it.toJson() }).toString()).apply()
+        prefs.put(KEY, JsonArray(next.map { it.toJson() }).toString())
         return on
     }
 
@@ -32,26 +29,26 @@ class SavedStore(private val prefs: SharedPreferences) {
 }
 
 /** The small choices the app remembers: theme, city, last query per vertical, model, web toggle. */
-class Prefs(private val prefs: SharedPreferences, private val cfg: SearchConfig) {
+class Prefs(private val prefs: Kv, private val cfg: SearchConfig, private val darkDefault: Boolean) {
     var dark: Boolean
-        get() = prefs.getBoolean("dark", com.diegonmarcos.cloudsearch.BuildConfig.DARK_DEFAULT)
-        set(v) = prefs.edit().putBoolean("dark", v).apply()
+        get() = prefs.getBoolean("dark", darkDefault)
+        set(v) = prefs.put("dark", v)
     var city: String
         get() = prefs.getString("city", cfg.defaultCity) ?: cfg.defaultCity
-        set(v) = prefs.edit().putString("city", v).apply()
+        set(v) = prefs.put("city", v)
     var model: String
         get() = prefs.getString("model", cfg.ai.defaultModel) ?: cfg.ai.defaultModel
-        set(v) = prefs.edit().putString("model", v).apply()
+        set(v) = prefs.put("model", v)
     var web: Boolean
         get() = prefs.getBoolean("web", true)
-        set(v) = prefs.edit().putBoolean("web", v).apply()
+        set(v) = prefs.put("web", v)
     /** The chat's Agent field: a shared-descriptor agent id, "" = the model directly (OpenRouter). */
     var agent: String
         get() = prefs.getString("agent", "") ?: ""
-        set(v) = prefs.edit().putString("agent", v).apply()
+        set(v) = prefs.put("agent", v)
 
     fun lastQuery(vertical: String): String = prefs.getString("q:$vertical", "") ?: ""
-    fun setLastQuery(vertical: String, q: String) = prefs.edit().putString("q:$vertical", q).apply()
+    fun setLastQuery(vertical: String, q: String) = prefs.put("q:$vertical", q)
 }
 
 /** OpenRouter's live model catalogue, cached for search.ai.catalog_ttl_hours. */

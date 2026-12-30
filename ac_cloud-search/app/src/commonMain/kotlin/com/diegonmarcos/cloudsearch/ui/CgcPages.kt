@@ -22,13 +22,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import com.diegonmarcos.cloudsearch.BuildConfig
-import com.diegonmarcos.cloudsearch.R
 import com.diegonmarcos.cloudsearch.core.CgcConfig
 import com.diegonmarcos.cloudsearch.core.CgcEdge
 import com.diegonmarcos.cloudsearch.core.CgcHit
@@ -36,14 +32,11 @@ import com.diegonmarcos.cloudsearch.core.CgcNode
 import com.diegonmarcos.cloudsearch.core.CgcRepoStatus
 import com.diegonmarcos.cloudsearch.core.Cgc
 import com.diegonmarcos.cloudsearch.core.CloudConfig
-import com.diegonmarcos.cloudsearch.data.Browser
 import com.diegonmarcos.cloudsearch.data.FleetCalls
-import com.diegonmarcos.cloudsearch.data.Launch
 import com.diegonmarcos.superapp.navbartop2.NavSectionLayout
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import com.diegonmarcos.cloudsearch.fleetAppsDocument
 
 object CgcTags {
     const val STRIP = "cgc_strip"
@@ -93,7 +86,7 @@ fun CgcSection(state: SearchState) {
     ) {
         Box(Modifier.fillMaxSize().testTag(Tags.page("cgc_$page"))) {
             if (cfg != null && page == CgcTags.REPOS_PAGE) CgcRepos(state, cfg)
-            else if (cfg == null || hit == null) Text(stringResource(R.string.cgc_none), Modifier.padding(Metrics.gutter), color = LocalGlass.current.text2)
+            else if (cfg == null || hit == null) Text(str("cgc_none"), Modifier.padding(Metrics.gutter), color = LocalGlass.current.text2)
             else CgcPage(state, cfg, hit.first, state.cgc(hit.first.id), hit.second)
         }
     }
@@ -110,7 +103,7 @@ private fun CgcRepos(state: SearchState, cfg: CgcConfig) {
     val fleet = state.services.fleet
     val shown = remember { mutableStateMapOf<String, FleetCalls.Result<CgcRepoStatus>>() }
     LaunchedEffect(Unit) {
-        cfg.indexes.forEach { ix -> launch { shown[ix.id] = withContext(Dispatchers.IO) { fleet.repos(cfg, ix) } } }
+        cfg.indexes.forEach { ix -> launch { shown[ix.id] = state.services.io { fleet.repos(cfg, ix) } } }
     }
     LazyColumn(
         Modifier.fillMaxSize(),
@@ -120,11 +113,11 @@ private fun CgcRepos(state: SearchState, cfg: CgcConfig) {
         cfg.indexes.forEach { ix ->
             val r = shown[ix.id]
             item(key = "group_" + ix.id) {
-                val title = stringResource(if (ix.needsAccount) R.string.cgc_repos_private else R.string.cgc_repos_public)
+                val title = str(if (ix.needsAccount) "cgc_repos_private" else "cgc_repos_public")
                 val note = when {
-                    r == null -> stringResource(R.string.cgc_busy)
-                    r.kind == FleetCalls.Kind.OK -> stringResource(R.string.cgc_repos_count, r.items.size, r.via)
-                    else -> stringResource(R.string.cgc_unavailable, r.detail)
+                    r == null -> str("cgc_busy")
+                    r.kind == FleetCalls.Kind.OK -> str("cgc_repos_count", r.items.size, r.via)
+                    else -> str("cgc_unavailable", r.detail)
                 }
                 Text("$title · $note", Modifier.testTag(CgcTags.group(ix.id)), color = g.text, style = Type.style(Type.small, FontWeight.SemiBold))
             }
@@ -136,10 +129,10 @@ private fun CgcRepos(state: SearchState, cfg: CgcConfig) {
                     },
                 ) {
                     Text(s.repo, color = g.text, style = Type.style(Type.body, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (!s.indexed) Text(stringResource(R.string.cgc_repos_not_indexed), color = g.text2, style = Type.style(Type.tiny))
+                    if (!s.indexed) Text(str("cgc_repos_not_indexed"), color = g.text2, style = Type.style(Type.tiny))
                     else {
-                        Text(stringResource(R.string.cgc_repos_graph, count(s.nodes), count(s.edges), s.graphAt.ifEmpty { "-" }), color = g.text2, style = Type.style(Type.tiny))
-                        Text(stringResource(R.string.cgc_repos_semantic, count(s.chunks), s.model.ifEmpty { "-" }, s.semanticAt.ifEmpty { "-" }), color = g.text2, style = Type.style(Type.tiny))
+                        Text(str("cgc_repos_graph", count(s.nodes), count(s.edges), s.graphAt.ifEmpty { "-" }), color = g.text2, style = Type.style(Type.tiny))
+                        Text(str("cgc_repos_semantic", count(s.chunks), s.model.ifEmpty { "-" }, s.semanticAt.ifEmpty { "-" }), color = g.text2, style = Type.style(Type.tiny))
                     }
                 }
             }
@@ -152,21 +145,20 @@ private fun count(n: Long?): String = n?.toString() ?: "-"
 @Composable
 private fun CgcPage(state: SearchState, cfg: CgcConfig, ix: CgcConfig.Index, m: CgcModel, graph: Boolean) {
     val g = LocalGlass.current
-    val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
-    val drivePkg = remember { CloudConfig.fleetApps(String(android.util.Base64.decode(BuildConfig.FLEET_APPS_B64, android.util.Base64.DEFAULT), Charsets.UTF_8)).firstOrNull { it.id == ix.driveFleet }?.pkg }
+    val drivePkg = remember { CloudConfig.fleetApps(fleetAppsDocument()).firstOrNull { it.id == ix.driveFleet }?.pkg }
     val fleet = state.services.fleet
     fun run() {
         val q = m.query.trim()
         if (q.isEmpty() || m.busy) return
         m.busy = true; m.open = null; m.edges = null
         scope.launch {
-            if (graph) m.nodes = withContext(Dispatchers.IO) { fleet.graph(cfg, ix, m.repo, q) }
-            else m.hits = withContext(Dispatchers.IO) { fleet.semantic(cfg, ix, m.repo, q) }
+            if (graph) m.nodes = state.services.io { fleet.graph(cfg, ix, m.repo, q) }
+            else m.hits = state.services.io { fleet.semantic(cfg, ix, m.repo, q) }
             m.busy = false
         }
     }
-    fun openNode(n: CgcNode) { relations(scope, m, fleet, cfg, ix, n) }
+    fun openNode(n: CgcNode) { relations(state, scope, m, fleet, cfg, ix, n) }
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = Metrics.gutter, end = Metrics.gutter, top = Metrics.small, bottom = Metrics.contentBottom),
@@ -177,16 +169,16 @@ private fun CgcPage(state: SearchState, cfg: CgcConfig, ix: CgcConfig.Index, m: 
                 Row(horizontalArrangement = Arrangement.spacedBy(Metrics.gap), verticalAlignment = Alignment.CenterVertically) {
                     GlassField(
                         m.query, { m.query = it },
-                        stringResource(if (graph) R.string.cgc_graph_placeholder else R.string.cgc_semantic_placeholder), CgcTags.QUERY,
+                        str(if (graph) "cgc_graph_hint" else "cgc_semantic_hint"), CgcTags.QUERY,
                         Modifier.weight(1f), onSearch = { run() },
                     )
-                    Chip(stringResource(R.string.cgc_search), CgcTags.SEARCH, accent = true) { run() }
+                    Chip(str("cgc_search"), CgcTags.SEARCH, accent = true) { run() }
                 }
                 ChipRow { (ix.repos + m.repo).distinct().forEach { r -> Chip(r, CgcTags.repo(r), selected = r == m.repo) { m.repo = r } } }
                 // Read here, in the item, from the state itself: an item that only captured the answer would not follow it.
                 val shown: FleetCalls.Result<*>? = if (graph) m.nodes else m.hits
                 Text(statusLine(ix, shown, m.busy, graph), Modifier.testTag(CgcTags.STATUS), color = g.text2, style = Type.style(Type.tiny))
-                if (ix.needsAccount && shown == null) Text(stringResource(R.string.cgc_account_hint), color = g.text2, style = Type.style(Type.tiny))
+                if (ix.needsAccount && shown == null) Text(str("cgc_account_hint"), color = g.text2, style = Type.style(Type.tiny))
             }
         }
         if (graph) {
@@ -196,12 +188,12 @@ private fun CgcPage(state: SearchState, cfg: CgcConfig, ix: CgcConfig.Index, m: 
                     GlassCard {
                         Text(n.id, color = g.text, style = Type.style(Type.body, FontWeight.Bold))
                         if (n.description.isNotBlank()) Text(n.description, color = g.text2, style = Type.style(Type.small), maxLines = 3, overflow = TextOverflow.Ellipsis)
-                        Text(stringResource(R.string.cgc_relations), color = g.text2, style = Type.style(Type.label, FontWeight.Bold))
+                        Text(str("cgc_relations"), color = g.text2, style = Type.style(Type.label, FontWeight.Bold))
                         val rel = m.edges
                         if (rel != null && rel.kind != FleetCalls.Kind.OK) Text(relationsNote(rel), color = g.text2, style = Type.style(Type.small))
-                        Text(stringResource(R.string.cgc_callers, callers.size), color = g.text, style = Type.style(Type.small, FontWeight.SemiBold))
+                        Text(str("cgc_callers", callers.size), color = g.text, style = Type.style(Type.small, FontWeight.SemiBold))
                         callers.forEachIndexed { i, e -> EdgeRow(i, e.source, e.type) { openNode(CgcNode(e.source, m.repo, e.source, "", "")) } }
-                        Text(stringResource(R.string.cgc_callees, callees.size), color = g.text, style = Type.style(Type.small, FontWeight.SemiBold))
+                        Text(str("cgc_callees", callees.size), color = g.text, style = Type.style(Type.small, FontWeight.SemiBold))
                         callees.forEachIndexed { i, e -> EdgeRow(100 + i, e.target, e.type) { openNode(CgcNode(e.target, m.repo, e.target, "", "")) } }
                     }
                 }
@@ -211,7 +203,7 @@ private fun CgcPage(state: SearchState, cfg: CgcConfig, ix: CgcConfig.Index, m: 
                 GlassCard(Modifier.testTag(CgcTags.node(i)), onClick = { openNode(n) }) {
                     Text(n.path, color = g.text, style = Type.style(Type.body, FontWeight.SemiBold), maxLines = 2, overflow = TextOverflow.Ellipsis)
                     if (n.kind.isNotBlank() || n.description.isNotBlank()) Text(listOf(n.kind, n.description).filter { it.isNotBlank() }.joinToString(" · "), color = g.text2, style = Type.style(Type.tiny), maxLines = 3, overflow = TextOverflow.Ellipsis)
-                    OpenChips("n$i", ix, m.repo, n.path, null, drivePkg)
+                    OpenChips(state, "n$i", ix, m.repo, n.path, null, drivePkg)
                 }
             }
         } else {
@@ -221,16 +213,16 @@ private fun CgcPage(state: SearchState, cfg: CgcConfig, ix: CgcConfig.Index, m: 
                     Text(h.repo + "/" + h.path + (h.line?.let { ":$it" } ?: ""), color = g.text, style = Type.style(Type.body, FontWeight.SemiBold), maxLines = 2, overflow = TextOverflow.Ellipsis)
                     if (h.symbols.isNotEmpty()) Text(h.symbols.take(6).joinToString(", "), color = g.accent, style = Type.style(Type.tiny), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (h.snippet.isNotBlank()) Text(h.snippet, color = g.text2, style = Type.style(Type.small), maxLines = 6, overflow = TextOverflow.Ellipsis)
-                    OpenChips("h$i", ix, h.repo, h.path, h.line, drivePkg)
+                    OpenChips(state, "h$i", ix, h.repo, h.path, h.line, drivePkg)
                 }
             }
         }
     }
 }
 
-private fun relations(scope: CoroutineScope, m: CgcModel, fleet: FleetCalls, cfg: CgcConfig, ix: CgcConfig.Index, n: CgcNode) {
+private fun relations(state: SearchState, scope: CoroutineScope, m: CgcModel, fleet: FleetCalls, cfg: CgcConfig, ix: CgcConfig.Index, n: CgcNode) {
     m.open = n; m.edges = null
-    scope.launch { m.edges = withContext(Dispatchers.IO) { fleet.related(cfg, ix, m.repo, n.id) } }
+    scope.launch { m.edges = state.services.io { fleet.related(cfg, ix, m.repo, n.id) } }
 }
 
 @Composable
@@ -244,32 +236,31 @@ private fun EdgeRow(i: Int, other: String, type: String, onClick: () -> Unit) {
 
 /** Open a result in the web (Cloud Browser, else the system browser) or hand over to Cloud Drive. */
 @Composable
-private fun OpenChips(key: String, ix: CgcConfig.Index, repo: String, path: String, line: Int?, drivePkg: String?) {
-    val ctx = LocalContext.current
+private fun OpenChips(state: SearchState, key: String, ix: CgcConfig.Index, repo: String, path: String, line: Int?, drivePkg: String?) {
     Row(horizontalArrangement = Arrangement.spacedBy(Metrics.gap)) {
-        Chip(stringResource(R.string.cgc_open_web), CgcTags.web(key), icon = R.drawable.ph_arrow_square_out) { Browser.open(ctx, ix.web(repo, path, line)) }
-        if (drivePkg != null) Chip(stringResource(R.string.cgc_open_drive), CgcTags.drive(key)) { Launch.app(ctx, drivePkg) }
+        Chip(str("cgc_open_web"), CgcTags.web(key), icon = "ph_arrow_square_out") { state.services.open(ix.web(repo, path, line)) }
+        if (drivePkg != null) Chip(str("cgc_open_drive"), CgcTags.drive(key)) { state.services.launch(drivePkg) }
     }
 }
 
 @Composable
 private fun relationsNote(r: FleetCalls.Result<CgcEdge>): String = when (r.kind) {
-    FleetCalls.Kind.EMPTY -> stringResource(R.string.cgc_related_none)
-    FleetCalls.Kind.UNAVAILABLE -> stringResource(R.string.cgc_unavailable, r.detail)
-    FleetCalls.Kind.REFUSED -> stringResource(R.string.cgc_refused, r.detail)
-    else -> stringResource(R.string.cgc_note, r.detail)
+    FleetCalls.Kind.EMPTY -> str("cgc_related_none")
+    FleetCalls.Kind.UNAVAILABLE -> str("cgc_unavailable", r.detail)
+    FleetCalls.Kind.REFUSED -> str("cgc_refused", r.detail)
+    else -> str("cgc_note", r.detail)
 }
 
 /** The one line under the field: what the last query came to, in the service's own words where it gave any. */
 @Composable
 private fun statusLine(ix: CgcConfig.Index, r: FleetCalls.Result<*>?, busy: Boolean, graph: Boolean): String = when {
-    busy -> stringResource(R.string.cgc_busy)
-    r == null -> stringResource(R.string.cgc_idle)
+    busy -> str("cgc_busy")
+    r == null -> str("cgc_idle")
     else -> when (r.kind) {
-        FleetCalls.Kind.OK -> stringResource(if (graph) R.string.cgc_nodes else R.string.cgc_hits, r.items.size, r.via)
-        FleetCalls.Kind.EMPTY -> if (ix.needsAccount) stringResource(R.string.cgc_private_empty, r.detail.ifBlank { stringResource(R.string.cgc_no_health) }) else stringResource(R.string.cgc_empty, ix.label)
-        FleetCalls.Kind.UNAVAILABLE -> stringResource(R.string.cgc_unavailable, r.detail)
-        FleetCalls.Kind.REFUSED -> if (ix.needsAccount) stringResource(R.string.cgc_private_not_built, r.detail) else stringResource(R.string.cgc_refused, r.detail)
-        FleetCalls.Kind.NOTE -> if (ix.needsAccount) stringResource(R.string.cgc_private_not_built, r.detail) else stringResource(R.string.cgc_note, r.detail)
+        FleetCalls.Kind.OK -> str(if (graph) "cgc_nodes" else "cgc_hits", r.items.size, r.via)
+        FleetCalls.Kind.EMPTY -> if (ix.needsAccount) str("cgc_private_empty", r.detail.ifBlank { str("cgc_no_health") }) else str("cgc_empty", ix.label)
+        FleetCalls.Kind.UNAVAILABLE -> str("cgc_unavailable", r.detail)
+        FleetCalls.Kind.REFUSED -> if (ix.needsAccount) str("cgc_private_not_built", r.detail) else str("cgc_refused", r.detail)
+        FleetCalls.Kind.NOTE -> if (ix.needsAccount) str("cgc_private_not_built", r.detail) else str("cgc_note", r.detail)
     }
 }

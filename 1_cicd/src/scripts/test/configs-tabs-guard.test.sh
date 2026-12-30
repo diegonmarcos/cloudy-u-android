@@ -245,7 +245,7 @@ mutant "Hardtech CAD's gear opens its About page again (no strip)" T9 "
 p = 'ad_Hardtech-CAD/app/src/commonMain/kotlin/com/diegonmarcos/hardtechcad/ui/AppShell.kt'; s = open(p).read()
 assert 'FleetConfigsScreen(' in s; open(p, 'w').write(s.replace('FleetConfigsScreen(', 'AboutOnly('))"
 mutant "Cloud Search's Configs opens only the Profile popover again" T9 "
-p = 'ac_cloud-search/app/src/main/java/com/diegonmarcos/cloudsearch/ui/SearchShell.kt'; s = open(p).read()
+p = 'ac_cloud-search/app/src/commonMain/kotlin/com/diegonmarcos/cloudsearch/ui/SearchShell.kt'; s = open(p).read()
 assert 'FleetConfigsScreen(' in s; open(p, 'w').write(s.replace('FleetConfigsScreen(', 'ProfileOnly('))"
 mutant "Cloud Office leaves shortcut_reach (no in-app entry left)" T9 "$J
 d = load('$DATA'); del d['shortcut_reach']['ac_cloud-office']; save('$DATA', d)"
@@ -258,7 +258,7 @@ parity ad_CG-Omniverse/app/src/commonMain/kotlin/com/diegonmarcos/cgomniverse/ui
 parity ad_Hardtech-CAD/app/src/commonMain/kotlin/com/diegonmarcos/hardtechcad/ui/AppShell.kt 'onAppConfigs = { section = Decl.SECTION_ABOUT }'
 parity ad_Hardtech-BioMed/app/src/commonMain/kotlin/com/diegonmarcos/hardtechbiomed/ui/AppShell.kt 'onAppConfigs = { section = Decl.SECTION_ABOUT }'
 parity ad_Capital-Stack-FinTerminal/app/src/main/java/com/diegonmarcos/capitalfinterm/ui/AppShell.kt 'onAppConfigs = { section = Decl.SECTION_CONFIG }'
-parity ac_cloud-search/app/src/main/java/com/diegonmarcos/cloudsearch/ui/SearchShell.kt 'onAppConfigs = { state.toggle(Menu.PROFILE) }'
+parity ac_cloud-search/app/src/commonMain/kotlin/com/diegonmarcos/cloudsearch/ui/SearchShell.kt 'onAppConfigs = { state.toggle(Menu.PROFILE) }'
 parity ac_cloud-gallery/app/src/main/kotlin/com/diegonmarcos/mediacenter/shell/GalleryChrome.kt 'onAppConfigs = onConfigs'
 # #1814 Cloud Mail's Configs is one vertical tree (the "settings" route) holding the shared pages under App: the Configs button opens it directly
 parity ac_cloud-mail/app/src/main/kotlin/app/sterna/ui/MailBottomNav.kt 'onConfigs = { if (currentRoute != "settings") nav.currentBackStackEntry?.navigateOnce { nav.navigate("settings") } }'

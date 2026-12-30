@@ -57,7 +57,6 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -65,7 +64,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import com.diegonmarcos.cloudsearch.R
 
 /*
  * #797 the mockup's components, one Composable each: .icon-btn, .dynamic-island, .card (with its
@@ -83,16 +81,16 @@ fun imeOpen(): Boolean = WindowInsets.ime.getBottom(LocalDensity.current) > 0
 
 /** A Phosphor icon (res/drawable/ph_*), tinted. */
 @Composable
-fun Ph(res: Int, size: Dp = Metrics.icon, tint: Color = LocalGlass.current.text, description: String? = null, modifier: Modifier = Modifier) {
-    Icon(painterResource(res), contentDescription = description, tint = tint, modifier = modifier.size(size))
+fun Ph(res: String, size: Dp = Metrics.icon, tint: Color = LocalGlass.current.text, description: String? = null, modifier: Modifier = Modifier) {
+    Icon(LocalState.current.services.painter(res), contentDescription = description, tint = tint, modifier = modifier.size(size))
 }
 
 /** .ai-nav-icon: the icon filled with the three-stop gradient. */
 @Composable
-fun AiIcon(res: Int, size: Dp = Metrics.icon, modifier: Modifier = Modifier) {
+fun AiIcon(res: String, size: Dp = Metrics.icon, modifier: Modifier = Modifier) {
     val brush = LocalGlass.current.aiIcon
     Icon(
-        painterResource(res), contentDescription = null, tint = LocalGlass.current.onIsland,
+        LocalState.current.services.painter(res), contentDescription = null, tint = LocalGlass.current.onIsland,
         modifier = modifier.size(size)
             .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
             .drawWithContent { drawContent(); drawRect(brush, blendMode = BlendMode.SrcAtop) },
@@ -107,7 +105,7 @@ fun DeclaredIcon(name: String, size: Dp = Metrics.icon, tint: Color = LocalGlass
 
 /** .icon-btn: a 34 dp glass circle. */
 @Composable
-fun IconBtn(res: Int, description: String, tag: String, onClick: () -> Unit) {
+fun IconBtn(res: String, description: String, tag: String, onClick: () -> Unit) {
     val g = LocalGlass.current
     Box(
         Modifier.size(Metrics.iconBtn).clip(CircleShape).background(g.glass)
@@ -153,7 +151,7 @@ fun GlassCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, cont
 
 /** .filter-chip; [accent] is the filled "More Filters" one, [selected] an applied filter. */
 @Composable
-fun Chip(text: String, tag: String, selected: Boolean = false, accent: Boolean = false, icon: Int? = null, onClick: () -> Unit) {
+fun Chip(text: String, tag: String, selected: Boolean = false, accent: Boolean = false, icon: String? = null, onClick: () -> Unit) {
     val g = LocalGlass.current
     val fill = accent || selected
     val shape = RoundedCornerShape(Metrics.chipRadius)
@@ -185,8 +183,8 @@ fun ChipRow(content: @Composable RowScope.() -> Unit) {
 /** .search-input: a glass field with a leading icon; [onSearch] fires on the keyboard's search key. */
 @Composable
 fun GlassField(
-    value: String, onValue: (String) -> Unit, placeholder: String, tag: String,
-    modifier: Modifier = Modifier, icon: Int? = R.drawable.ph_magnifying_glass, iconTint: Color = LocalGlass.current.text2,
+    value: String, onValue: (String) -> Unit, hint: String, tag: String,
+    modifier: Modifier = Modifier, icon: String? = "ph_magnifying_glass", iconTint: Color = LocalGlass.current.text2,
     number: Boolean = false, onSearch: (() -> Unit)? = null, size: androidx.compose.ui.unit.TextUnit = Type.input,
     radius: Dp = Metrics.inputRadius, fill: Color = LocalGlass.current.input, bordered: Boolean = true,
 ) {
@@ -211,7 +209,7 @@ fun GlassField(
             ) {
                 if (icon != null) Ph(icon, Metrics.iconSm, iconTint)
                 Box(Modifier.weight(1f)) {
-                    if (value.isEmpty()) Text(placeholder, color = g.text2, style = TextStyle(fontSize = size), maxLines = 1)
+                    if (value.isEmpty()) Text(hint, color = g.text2, style = TextStyle(fontSize = size), maxLines = 1)
                     inner()
                 }
             }
@@ -287,7 +285,7 @@ fun BoxScope.ProfilePopover(visible: Boolean, content: @Composable ColumnScope.(
 fun MenuTitle(text: String, onClose: (() -> Unit)? = null, closeDescription: String = "") {
     Row(Modifier.fillMaxWidth().padding(bottom = Metrics.gap), verticalAlignment = Alignment.CenterVertically) {
         Text(text, Modifier.weight(1f), color = LocalGlass.current.text, style = Type.style(Type.menuTitle, FontWeight.Bold))
-        if (onClose != null) IconBtn(R.drawable.ph_x, closeDescription, Tags.CLOSE_MENU, onClose)
+        if (onClose != null) IconBtn("ph_x", closeDescription, Tags.CLOSE_MENU, onClose)
     }
 }
 
@@ -324,3 +322,7 @@ fun Badge(text: String, color: Color) {
         modifier = Modifier.clip(RoundedCornerShape(Metrics.chipGap)).background(color).padding(horizontal = Metrics.chipGap, vertical = Metrics.tiny),
     )
 }
+
+/** res/values/strings.xml by name, in this app's words. */
+@Composable
+fun str(name: String, vararg args: Any): String = LocalState.current.services.text(name, *args)

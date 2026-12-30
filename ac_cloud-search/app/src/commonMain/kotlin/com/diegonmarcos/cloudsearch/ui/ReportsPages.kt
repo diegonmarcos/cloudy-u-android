@@ -13,9 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import com.diegonmarcos.cloudsearch.R
 import com.diegonmarcos.cloudsearch.core.agents.ReportItem
 
 /**
@@ -29,7 +27,7 @@ fun ReportsSection(state: SearchState) {
     val g = LocalGlass.current
     val m = state.agentsModel
     if (svc == null) {
-        Text(stringResource(R.string.agents_none), Modifier.padding(top = Metrics.stripTop, start = Metrics.gutter), color = g.text2)
+        Text(str("agents_none"), Modifier.padding(top = Metrics.stripTop, start = Metrics.gutter), color = g.text2)
         return
     }
     val reports = remember(m.rev, state.reportOpen) { svc.reports.newestFirst() }
@@ -43,27 +41,27 @@ fun ReportsSection(state: SearchState) {
             item {
                 GlassCard {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Metrics.gap)) {
-                        Chip(stringResource(R.string.reports_back), AgentTags.report("back"), icon = R.drawable.ph_caret_down) { state.reportOpen = null }
-                        Chip(stringResource(R.string.reports_delete), AgentTags.report("delete")) { svc.reports.delete(open.id); state.reportOpen = null; m.rev++ }
+                        Chip(str("reports_back"), AgentTags.report("back"), icon = "ph_caret_down") { state.reportOpen = null }
+                        Chip(str("reports_delete"), AgentTags.report("delete")) { svc.reports.delete(open.id); state.reportOpen = null; m.rev++ }
                     }
                     Text(open.title, color = g.text, style = Type.style(Type.cardTitle, FontWeight.Bold))
-                    Text(stampFull(open.createdAt), color = g.text2, style = Type.style(Type.tiny))
+                    Text(state.services.stamp(open.createdAt), color = g.text2, style = Type.style(Type.tiny))
                     Text(open.summary, color = g.text2, style = Type.style(Type.small))
-                    if (open.items.isEmpty()) Text(stringResource(R.string.reports_no_items), color = g.text2, style = Type.style(Type.small))
+                    if (open.items.isEmpty()) Text(str("reports_no_items"), color = g.text2, style = Type.style(Type.small))
                 }
             }
             items(open.items, key = { it.id }) { DraftRow(state, open, it) }
         } else {
-            if (reports.isEmpty()) item { Text(stringResource(R.string.reports_empty), color = g.text2, style = Type.style(Type.small)) }
+            if (reports.isEmpty()) item { Text(str("reports_empty"), color = g.text2, style = Type.style(Type.small)) }
             items(reports, key = { it.id }) { r ->
                 GlassCard(Modifier.testTag(AgentTags.report("row_" + r.id)), onClick = { state.reportOpen = r.id }) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Metrics.gap)) {
                         Text(r.title, Modifier.weight(1f), color = g.text, style = Type.style(Type.cardTitle, FontWeight.Bold))
-                        Text(stampFull(r.createdAt), color = g.text2, style = Type.style(Type.tiny))
+                        Text(state.services.stamp(r.createdAt), color = g.text2, style = Type.style(Type.tiny))
                     }
                     Text(r.summary, color = g.text2, style = Type.style(Type.small), maxLines = 2)
                     val waiting = r.items.count { it.status == ReportItem.DRAFT }
-                    Text(stringResource(R.string.reports_counts, r.items.size, waiting), color = g.text2, style = Type.style(Type.tiny))
+                    Text(str("reports_counts", r.items.size, waiting), color = g.text2, style = Type.style(Type.tiny))
                 }
             }
         }

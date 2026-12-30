@@ -1,5 +1,11 @@
 package com.diegonmarcos.cloudsearch
 
+import com.diegonmarcos.cloudsearch.ui.chat
+import com.diegonmarcos.cloudsearch.ui.CHAT_INPUT
+import com.diegonmarcos.cloudsearch.ui.CHAT_SEND
+import com.diegonmarcos.cloudsearch.ui.DRAWER_NEW
+import com.diegonmarcos.cloudsearch.ui.MODEL
+import com.diegonmarcos.cloudsearch.ui.engine
 import android.content.ComponentName
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.getOrNull
@@ -31,6 +37,7 @@ import com.diegonmarcos.cloudsearch.debugapi.SearchDebugApi
 import com.diegonmarcos.cloudsearch.ui.SearchShell
 import com.diegonmarcos.cloudsearch.ui.SearchState
 import com.diegonmarcos.cloudsearch.ui.Tags
+import com.diegonmarcos.cloudsearch.ui.webSearch
 import com.diegonmarcos.cloudsearch.ui.AgentTags as AT
 import org.junit.After
 import org.junit.Assert.assertEquals

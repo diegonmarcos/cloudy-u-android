@@ -14,20 +14,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import com.diegonmarcos.cloudsearch.R
-import com.diegonmarcos.cloudsearch.data.Browser
 import com.diegonmarcos.cloudsearch.data.FleetCalls
-import com.diegonmarcos.superapp.ai.AiModelCatalogue
-import com.diegonmarcos.superapp.modelcatalogue.CatalogueFetch
 import com.diegonmarcos.superapp.navbartop2.NavBarTopSecondRow
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 object ResearchTags {
     const val STRIP = "research_strip"
@@ -52,12 +44,8 @@ fun ResearchSection(state: SearchState) {
         }
         Box(Modifier.weight(1f).fillMaxWidth().testTag(Tags.page("research_" + state.researchPage))) {
             when (state.researchPage) {
-                "models" -> AiModelCatalogue(
-                    state.chat, aiTheme(),
-                    CatalogueFetch { url -> state.services.http.get(url, emptyMap(), state.services.cfg.timeoutMs).takeIf { it.code in 200..299 }?.body },
-                    Modifier.padding(top = Metrics.contentTop, bottom = Metrics.contentBottom),
-                    onClose = { state.researchPage = "reports" }, // here the catalogue is a Research page, not the chat's: Close goes back to Reports
-                )
+                // here the catalogue is a Research page, not the chat's: Close goes back to Reports
+                "models" -> state.assistant.Catalogue(Modifier.padding(top = Metrics.contentTop, bottom = Metrics.contentBottom)) { state.researchPage = "reports" }
                 "agenthub" -> AgentsSection(state)
                 else -> ReportsSection(state)
             }

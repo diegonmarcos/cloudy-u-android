@@ -129,15 +129,15 @@
     <string name="reports_counts">%1$d item(s) · %2$d waiting for you</string>
     <string name="cloud_title">Fleet search</string>
     <string name="cloud_none">The fleet search is not declared in this build.</string>
-    <string name="cloud_apps_placeholder">Search the fleet\'s apps</string>
+    <string name="cloud_apps_hint">Search the fleet\'s apps</string>
     <string name="cloud_installed">Installed</string>
     <string name="cloud_missing">Not installed</string>
     <string name="cloud_not_installed">%1$s is not installed.</string>
-    <string name="cloud_messages_placeholder">Subject contains…</string>
+    <string name="cloud_messages_hint">Subject contains…</string>
     <string name="cloud_search">Search</string>
     <string name="cloud_messages_count">%1$d message(s)</string>
     <string name="cloud_code_blurb">The fleet has no code search yet. This searches %1$s\'s repositories on GitHub in Cloud Browser, or opens Cloud Code.</string>
-    <string name="cloud_code_placeholder">Code to find</string>
+    <string name="cloud_code_hint">Code to find</string>
     <string name="cloud_code_search">Search on GitHub</string>
     <string name="cloud_code_open">Open Cloud Code</string>
     <!-- #913b Buy-Side and Sell-Side agents; -->
@@ -156,14 +156,14 @@
     <!-- #1197 the Search > Engines page. -->
     <string name="engines_title">Search engines</string>
     <string name="engines_blurb">Opens the engine\'s own results in Cloud Browser with your query.</string>
-    <string name="engines_placeholder">What to search for</string>
+    <string name="engines_hint">What to search for</string>
     <string name="engines_kind_web">Web search</string>
     <string name="engines_kind_ai">AI answers</string>
     <string name="engines_in">Search in</string>
     <!-- #1184 Cloud-CGC and Me-CGC. -->
     <string name="cgc_none">The code indexes are not declared in this build.</string>
-    <string name="cgc_semantic_placeholder">Describe the code you are looking for</string>
-    <string name="cgc_graph_placeholder">A file, module or symbol to start the graph from</string>
+    <string name="cgc_semantic_hint">Describe the code you are looking for</string>
+    <string name="cgc_graph_hint">A file, module or symbol to start the graph from</string>
     <string name="cgc_search">Search</string>
     <string name="cgc_repos_public">Public code</string>
     <string name="cgc_repos_private">Private</string>

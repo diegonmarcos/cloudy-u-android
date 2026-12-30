@@ -56,9 +56,6 @@ import com.diegonmarcos.superapp.bottomnav.BottomNavCollapse
 import com.diegonmarcos.superapp.bottomnav.ChromeWebScroll
 import com.diegonmarcos.superapp.bottomnav.LocalNavChromeCollapse
 
-/** #2400 the ui.sections id of the Search tab: the live search front end in an embedded browser. */
-const val WEB_SEARCH = "websearch"
-
 /** The page and profile build.json::web_search declares. */
 object WebSearchDecl {
     val url: String = BuildConfig.WEB_SEARCH_URL
@@ -71,6 +68,9 @@ object WebSearchDecl {
         return (u.scheme == "http" || u.scheme == "https") && !u.host.equals(host, ignoreCase = true)
     }
 }
+
+/** The Search tab's browser the shell's state keeps (SearchServices.newWebPane). */
+val SearchState.webSearch: WebSearchModel get() = webPane as WebSearchModel
 
 /**
  * The Search tab's one WebView, held by the shell's state so scroll and history survive a tab switch. Network failures follow

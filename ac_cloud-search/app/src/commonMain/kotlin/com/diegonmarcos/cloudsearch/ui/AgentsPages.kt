@@ -29,30 +29,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
-import com.diegonmarcos.cloudsearch.R
 import com.diegonmarcos.cloudsearch.core.Chat
 import com.diegonmarcos.cloudsearch.core.agents.BudgetLedger
 import com.diegonmarcos.cloudsearch.core.agents.Report
 import com.diegonmarcos.cloudsearch.core.agents.ReportItem
 import com.diegonmarcos.cloudsearch.core.agents.RunRecord
 import com.diegonmarcos.cloudsearch.core.agents.Template
-import com.diegonmarcos.cloudsearch.data.Account
 import com.diegonmarcos.superapp.navbartop2.NavBarTopSecondRow
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.text.DateFormat
-import java.util.Date
-import java.util.Locale
 
 /**
  * #913 the Agents tab: Agents, Runs, Templates, Settings. DRAFT-ONLY: an agent reads and drafts; every draft
@@ -90,8 +81,6 @@ object AgentTags {
     fun runRow(id: String) = "agents_run_row_$id"
 }
 
-fun stampFull(ms: Long): String = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, Locale.UK).format(Date(ms))
-
 private val listPadding = PaddingValues(start = Metrics.gutter, end = Metrics.gutter, top = Metrics.small, bottom = Metrics.contentBottom)
 
 /** The Agents section: a strip of its four pages over the selected one (Agents opens the list, or the agent tapped). */
@@ -108,7 +97,7 @@ fun AgentsSection(state: SearchState) {
         )
         Box(Modifier.fillMaxWidth().weight(1f).testTag(Tags.page("agents_" + state.agentsPage))) {
             val svc = state.services.agents
-            if (svc == null) Text(stringResource(R.string.agents_none), Modifier.padding(Metrics.gutter), color = LocalGlass.current.text2)
+            if (svc == null) Text(str("agents_none"), Modifier.padding(Metrics.gutter), color = LocalGlass.current.text2)
             else when (state.agentsPage) {
                 "runs" -> RunsPage(state)
                 "templates" -> TemplatesPage(state)
@@ -140,7 +129,7 @@ fun AgentsPage(state: SearchState) {
     val m = state.agentsModel
     val runs = remember(m.rev) { svc.runs.all() }
     LazyColumn(Modifier.testTag(AgentTags.LIST), contentPadding = listPadding, verticalArrangement = Arrangement.spacedBy(Metrics.tiny)) {
-        item(key = "draft_only") { Text(stringResource(R.string.agents_draft_only_notice), color = g.text2, style = Type.style(Type.tiny)) }
+        item(key = "draft_only") { Text(str("agents_draft_only_notice"), color = g.text2, style = Type.style(Type.tiny)) }
         for (grp in svc.agents.groups()) {
             item(key = "h_" + grp.key) {
                 Text(
@@ -163,8 +152,8 @@ fun AgentsPage(state: SearchState) {
                         Text(a.sources.joinToString(" · ") { it.label }, color = g.text2, style = Type.style(Type.tiny), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     Text(
-                        if (m.running == a.id) stringResource(R.string.agents_running)
-                        else last?.let { stampFull(it.endedAt) + " · " + it.drafts } ?: stringResource(R.string.agents_never_run),
+                        if (m.running == a.id) str("agents_running")
+                        else last?.let { state.services.stamp(it.endedAt) + " · " + it.drafts } ?: str("agents_never_run"),
                         color = g.text2, style = Type.style(Type.tiny), maxLines = 1,
                     )
                 }
@@ -190,7 +179,7 @@ private fun AgentScreen(state: SearchState, a: com.diegonmarcos.cloudsearch.core
     LazyColumn(Modifier.testTag(AgentTags.screen(a.id)), contentPadding = listPadding, verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
         item(key = "head") {
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Metrics.gap)) {
-                Chip(stringResource(R.string.agents_all), AgentTags.BACK) { state.agentOpen = null }
+                Chip(str("agents_all"), AgentTags.BACK) { state.agentOpen = null }
                 Text(side + (category?.let { " › $it" } ?: ""), Modifier.weight(1f), color = g.text2, style = Type.style(Type.tiny), maxLines = 1)
             }
         }
@@ -198,19 +187,19 @@ private fun AgentScreen(state: SearchState, a: com.diegonmarcos.cloudsearch.core
             GlassCard {
                 Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Metrics.gap)) {
                     Text(a.label, Modifier.weight(1f), color = g.text, style = Type.style(Type.cardTitle, FontWeight.Bold))
-                    Badge(stringResource(R.string.agents_draft_only), g.accent)
+                    Badge(str("agents_draft_only"), g.accent)
                 }
                 Text(a.blurb, color = g.text2, style = Type.style(Type.small))
-                Text(stringResource(R.string.agents_draft_only_notice), Modifier.testTag(AgentTags.notice(a.id)), color = g.text, style = Type.style(Type.tiny, FontWeight.SemiBold))
-                FieldLabel(stringResource(R.string.agents_goal))
+                Text(str("agents_draft_only_notice"), Modifier.testTag(AgentTags.notice(a.id)), color = g.text, style = Type.style(Type.tiny, FontWeight.SemiBold))
+                FieldLabel(str("agents_goal"))
                 Text(com.diegonmarcos.cloudsearch.core.agents.Plan.goal(a, filters), Modifier.testTag(AgentTags.goal(a.id)), color = g.text, style = Type.style(Type.small))
                 Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Metrics.gap)) {
-                    Chip(if (m.running == a.id) stringResource(R.string.agents_running) else stringResource(R.string.agents_run), AgentTags.run(a.id), accent = true) {
+                    Chip(if (m.running == a.id) str("agents_running") else str("agents_run"), AgentTags.run(a.id), accent = true) {
                         if (m.running == null) m.run(a.id, scope)
                     }
                     Mini(
                         m.status.takeIf { m.statusOf == a.id }.orEmpty().ifBlank {
-                            last.firstOrNull()?.let { stampFull(it.endedAt) + " · " + it.status + " · " + it.drafts + " draft(s)" } ?: stringResource(R.string.agents_never_run)
+                            last.firstOrNull()?.let { state.services.stamp(it.endedAt) + " · " + it.status + " · " + it.drafts + " draft(s)" } ?: str("agents_never_run")
                         },
                         AgentTags.STATUS, Modifier.weight(1f),
                     )
@@ -219,7 +208,7 @@ private fun AgentScreen(state: SearchState, a: com.diegonmarcos.cloudsearch.core
         }
         item(key = "filters") {
             GlassCard {
-                FieldLabel(stringResource(R.string.agents_filters))
+                FieldLabel(str("agents_filters"))
                 a.filters.mapNotNull { svc.agents.filter(it) }.chunked(2).forEach { pair ->
                     Row(horizontalArrangement = Arrangement.spacedBy(Metrics.gap)) {
                         pair.forEach { f ->
@@ -235,7 +224,7 @@ private fun AgentScreen(state: SearchState, a: com.diegonmarcos.cloudsearch.core
         }
         item(key = "sources") {
             GlassCard {
-                FieldLabel(stringResource(R.string.agents_sources))
+                FieldLabel(str("agents_sources"))
                 key(sourceRev) {
                     a.sources.forEach { src ->
                         val on = p.sourceOn(a.id, src.id)
@@ -243,17 +232,17 @@ private fun AgentScreen(state: SearchState, a: com.diegonmarcos.cloudsearch.core
                         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Metrics.small)) {
                             Chip(src.label, AgentTags.source(a.id, src.id), selected = on) { p.setSourceOn(a.id, src.id, !on); sourceRev++ }
                             Text(
-                                if (src.mailFrom.isBlank()) stringResource(R.string.agents_source_search_only) else stringResource(R.string.agents_source_alerts, src.mailFrom),
+                                if (src.mailFrom.isBlank()) str("agents_source_search_only") else str("agents_source_alerts", src.mailFrom),
                                 Modifier.weight(1f), color = g.text2, style = Type.style(Type.tiny), maxLines = 1, overflow = TextOverflow.Ellipsis,
                             )
                             com.diegonmarcos.cloudsearch.core.agents.Plan.searchUrl(src, state.cfg.sources, filters, a.query, state.cfg.city(state.city).label)?.let { url ->
-                                Chip(stringResource(R.string.agents_source_open), AgentTags.source(a.id, src.id + "_open"), icon = R.drawable.ph_arrow_square_out) {
+                                Chip(str("agents_source_open"), AgentTags.source(a.id, src.id + "_open"), icon = "ph_arrow_square_out") {
                                     svc.browser.open(url, a.group)
                                 }
                             }
                         }
                         if (src.mailFrom.isNotBlank() && on) GlassField(
-                            subject, { v -> subject = v; p.setSourceSubject(a.id, src.id, v) }, stringResource(R.string.agents_source_subject),
+                            subject, { v -> subject = v; p.setSourceSubject(a.id, src.id, v) }, str("agents_source_subject"),
                             AgentTags.source(a.id, src.id + "_subject"), icon = null,
                         )
                     }
@@ -263,15 +252,15 @@ private fun AgentScreen(state: SearchState, a: com.diegonmarcos.cloudsearch.core
         if (report != null && report.items.isNotEmpty()) {
             item(key = "results") {
                 GlassCard {
-                    FieldLabel(stringResource(R.string.agents_results, report.items.size, stampFull(report.createdAt)))
+                    FieldLabel(str("agents_results", report.items.size, state.services.stamp(report.createdAt)))
                     report.items.forEach { it -> ResultRow(it) }
                 }
             }
-            item(key = "drafts") { FieldLabel(stringResource(R.string.agents_review, report.items.size, stampFull(report.createdAt))) }
+            item(key = "drafts") { FieldLabel(str("agents_review", report.items.size, state.services.stamp(report.createdAt))) }
             items(report.items, key = { "d_" + it.id }) { DraftRow(state, report, it) }
         }
         if (last.isNotEmpty()) {
-            item(key = "runs") { FieldLabel(stringResource(R.string.agents_runs_of, last.size)) }
+            item(key = "runs") { FieldLabel(str("agents_runs_of", last.size)) }
             items(last.take(5), key = { "r_" + it.id }) { r -> RunRow(a.label, r, false) { state.agentsPage = "runs" } }
         }
     }
@@ -285,8 +274,8 @@ private fun ResultRow(item: ReportItem) {
         Text(item.title, Modifier.weight(1f), color = g.text, style = Type.style(Type.small), maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(item.url.substringAfter("://").substringBefore('/').removePrefix("www."), color = g.text2, style = Type.style(Type.tiny), maxLines = 1)
         Text(
-            stringResource(
-                when (item.status) { ReportItem.SENT_BY_ME -> R.string.agents_sent_by_me; ReportItem.DISMISSED -> R.string.agents_dismissed; else -> R.string.agents_draft }
+            str(
+                when (item.status) { ReportItem.SENT_BY_ME -> "agents_sent_by_me"; ReportItem.DISMISSED -> "agents_dismissed"; else -> "agents_draft" }
             ),
             color = if (item.note.isNotBlank()) g.negative else g.text2, style = Type.style(Type.tiny), maxLines = 1,
         )
@@ -310,7 +299,7 @@ fun DraftRow(state: SearchState, report: Report, item: ReportItem) {
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(Metrics.gap), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             Text(item.title, Modifier.weight(1f), color = g.text, style = Type.style(Type.body, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (item.status != ReportItem.DRAFT) Badge(stringResource(if (item.status == ReportItem.SENT_BY_ME) R.string.agents_sent_by_me else R.string.agents_dismissed), g.text2)
+            if (item.status != ReportItem.DRAFT) Badge(str(if (item.status == ReportItem.SENT_BY_ME) "agents_sent_by_me" else "agents_dismissed"), g.text2)
         }
         Mini(item.url, AgentTags.report(item.id + "_url"))
         if (item.note.isNotBlank()) Mini(item.note, AgentTags.report(item.id + "_note"), color = g.negative)
@@ -319,15 +308,15 @@ fun DraftRow(state: SearchState, report: Report, item: ReportItem) {
             style = Type.style(Type.small), maxLines = if (open) Int.MAX_VALUE else 3, overflow = TextOverflow.Ellipsis,
         )
         ChipRow {
-            Chip(if (copied) stringResource(R.string.agents_copied) else stringResource(R.string.agents_copy), AgentTags.copy(item.id), icon = R.drawable.ph_arrow_up) {
+            Chip(if (copied) str("agents_copied") else str("agents_copy"), AgentTags.copy(item.id), icon = "ph_arrow_up") {
                 clip.setText(AnnotatedString(item.body)); copied = true
             }
-            Chip(stringResource(R.string.agents_open_listing), AgentTags.open(item.id), icon = R.drawable.ph_arrow_square_out) {
+            Chip(str("agents_open_listing"), AgentTags.open(item.id), icon = "ph_arrow_square_out") {
                 svc.browser.open(item.url, group)
             }
             if (item.status == ReportItem.DRAFT) {
-                Chip(stringResource(R.string.agents_mark_sent), AgentTags.sent(item.id)) { svc.reports.setItemStatus(report.id, item.id, ReportItem.SENT_BY_ME); m.rev++ }
-                Chip(stringResource(R.string.agents_dismiss), AgentTags.dismiss(item.id)) { svc.reports.setItemStatus(report.id, item.id, ReportItem.DISMISSED); m.rev++ }
+                Chip(str("agents_mark_sent"), AgentTags.sent(item.id)) { svc.reports.setItemStatus(report.id, item.id, ReportItem.SENT_BY_ME); m.rev++ }
+                Chip(str("agents_dismiss"), AgentTags.dismiss(item.id)) { svc.reports.setItemStatus(report.id, item.id, ReportItem.DISMISSED); m.rev++ }
             }
         }
     }
@@ -343,7 +332,7 @@ fun RunsPage(state: SearchState) {
     val runs = remember(m.rev) { svc.runs.all() }
     var open by remember { mutableStateOf<String?>(null) }
     LazyColumn(Modifier.testTag(AgentTags.RUNS), contentPadding = listPadding, verticalArrangement = Arrangement.spacedBy(Metrics.small)) {
-        if (runs.isEmpty()) item { Text(stringResource(R.string.agents_no_runs), color = g.text2, style = Type.style(Type.small)) }
+        if (runs.isEmpty()) item { Text(str("agents_no_runs"), color = g.text2, style = Type.style(Type.small)) }
         items(runs, key = { it.id }) { r -> RunRow(svc.agents.agent(r.agentId)?.label ?: r.agentId, r, open == r.id) { open = if (open == r.id) null else r.id } }
     }
 }
@@ -351,15 +340,16 @@ fun RunsPage(state: SearchState) {
 @Composable
 private fun RunRow(label: String, r: RunRecord, expanded: Boolean, toggle: () -> Unit) {
     val g = LocalGlass.current
+    val state = LocalState.current
     GlassCard(Modifier.testTag(AgentTags.runRow(r.id)), onClick = toggle) {
         Row(horizontalArrangement = Arrangement.spacedBy(Metrics.gap), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             Text(label, color = g.text, style = Type.style(Type.body, FontWeight.Bold))
             Badge(r.status, if (r.status == RunRecord.OK) g.positive else if (r.status == RunRecord.FAILED) g.negative else g.accent)
-            Text(stampFull(r.startedAt), Modifier.weight(1f), color = g.text2, style = Type.style(Type.tiny), maxLines = 1)
+            Text(state.services.stamp(r.startedAt), Modifier.weight(1f), color = g.text2, style = Type.style(Type.tiny), maxLines = 1)
             Text(BudgetLedger.usd(r.costUsd), color = g.text2, style = Type.style(Type.tiny))
         }
         Text(r.summary, color = g.text2, style = Type.style(Type.small))
-        Text(stringResource(R.string.agents_run_counts, r.mails, r.links, r.pages, r.drafts, r.llmCalls), color = g.text2, style = Type.style(Type.tiny))
+        Text(str("agents_run_counts", r.mails, r.links, r.pages, r.drafts, r.llmCalls), color = g.text2, style = Type.style(Type.tiny))
         if (expanded) {
             Hairline(Modifier.padding(vertical = Metrics.tiny))
             r.audit.forEach { e ->
@@ -397,8 +387,8 @@ fun TemplatesPage(state: SearchState) {
     LazyColumn(contentPadding = listPadding, verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
         item {
             GlassCard {
-                FieldLabel(stringResource(R.string.agents_vars_title))
-                Text(stringResource(R.string.agents_vars_blurb), color = g.text2, style = Type.style(Type.tiny))
+                FieldLabel(str("agents_vars_title"))
+                Text(str("agents_vars_blurb"), color = g.text2, style = Type.style(Type.tiny))
                 svc.agents.profileFields.forEach { f ->
                     FieldLabel(f.label + if (f.hint.isNotBlank()) " · " + f.hint else "")
                     GlassField(
@@ -413,25 +403,25 @@ fun TemplatesPage(state: SearchState) {
             var custom by remember(t.id) { mutableStateOf(svc.prefs.isCustomised(t.id)) }
             val owner = svc.agents.agent(t.agent)
             val sample = owner?.let { svc.prefs.filters(it) }.orEmpty() + svc.prefs.profile() + mapOf(
-                "listing_title" to stringResource(R.string.agents_sample_title), "listing_url" to "https://example.org/…",
-                "listing_id" to "12345678", "personal" to stringResource(R.string.agents_sample_personal),
+                "listing_title" to str("agents_sample_title"), "listing_url" to "https://example.org/…",
+                "listing_id" to "12345678", "personal" to str("agents_sample_personal"),
             )
             val preview = Template.render(body, sample)
             GlassCard {
                 Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Metrics.gap)) {
                     Text(t.label, Modifier.weight(1f), color = g.text, style = Type.style(Type.cardTitle, FontWeight.Bold))
                     owner?.let { Text(it.label, color = g.text2, style = Type.style(Type.tiny), maxLines = 1) }
-                    if (custom) Badge(stringResource(R.string.agents_yours), g.accent)
+                    if (custom) Badge(str("agents_yours"), g.accent)
                 }
                 NoteField(body, { body = it; svc.prefs.setTemplate(t.id, it); custom = true }, AgentTags.template(t.id))
                 Text(
-                    stringResource(R.string.agents_vars_available, (svc.agents.profileFields.map { it.id } + (owner?.filters ?: emptyList()) + svc.agents.builtinVars).joinToString { "{{$it}}" }),
+                    str("agents_vars_available", (svc.agents.profileFields.map { it.id } + (owner?.filters ?: emptyList()) + svc.agents.builtinVars).joinToString { "{{$it}}" }),
                     color = g.text2, style = Type.style(Type.tiny),
                 )
-                if (preview.missing.isNotEmpty()) Text(stringResource(R.string.agents_vars_missing, preview.missing.joinToString()), color = g.negative, style = Type.style(Type.tiny))
-                FieldLabel(stringResource(R.string.agents_preview))
+                if (preview.missing.isNotEmpty()) Text(str("agents_vars_missing", preview.missing.joinToString()), color = g.negative, style = Type.style(Type.tiny))
+                FieldLabel(str("agents_preview"))
                 Text(preview.text, Modifier.testTag(AgentTags.template(t.id + "_preview")), color = g.text, style = Type.style(Type.small))
-                if (custom) Chip(stringResource(R.string.agents_reset), AgentTags.template(t.id + "_reset")) {
+                if (custom) Chip(str("agents_reset"), AgentTags.template(t.id + "_reset")) {
                     svc.prefs.resetTemplate(t.id); body = svc.prefs.templateBody(t.id); custom = false
                 }
             }
@@ -445,7 +435,6 @@ fun TemplatesPage(state: SearchState) {
 fun AgentSettingsPage(state: SearchState) {
     val svc = state.services.agents!!
     val g = LocalGlass.current
-    val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val p = svc.prefs
     var model by remember { mutableStateOf(p.model) }
@@ -456,46 +445,46 @@ fun AgentSettingsPage(state: SearchState) {
     var catalogue by remember { mutableStateOf<List<Chat.Model>>(emptyList()) }
     var token by remember { mutableStateOf("") }
     var saved by remember { mutableStateOf("") }
-    LaunchedEffect(Unit) { catalogue = withContext(Dispatchers.IO) { svc.models.models() } }
+    LaunchedEffect(Unit) { catalogue = state.services.io { svc.models.models() } }
     val price = svc.pricing(model)
     LazyColumn(contentPadding = listPadding, verticalArrangement = Arrangement.spacedBy(Metrics.gap)) {
         item {
             GlassCard {
-                FieldLabel(stringResource(R.string.agents_model))
+                FieldLabel(str("agents_model"))
                 GlassField(model, { model = it }, svc.agents.defaults.model, AgentTags.MODEL, icon = null)
                 val matches = catalogue.filter { model.isNotBlank() && it.id.contains(model.trim(), ignoreCase = true) && it.id != model.trim() }.take(8)
                 if (matches.isNotEmpty()) ChipRow { matches.forEach { m -> Chip(m.id, AgentTags.template("pick_" + m.id)) { model = m.id } } }
                 Text(
-                    stringResource(R.string.agents_price, plain(price.promptPerToken * 1_000_000), plain(price.completionPerToken * 1_000_000)),
+                    str("agents_price", plain(price.promptPerToken * 1_000_000), plain(price.completionPerToken * 1_000_000)),
                     color = g.text2, style = Type.style(Type.tiny),
                 )
             }
         }
         item {
             GlassCard {
-                FieldLabel(stringResource(R.string.agents_budget))
-                Text(stringResource(R.string.agents_budget_blurb), color = g.text2, style = Type.style(Type.tiny))
+                FieldLabel(str("agents_budget"))
+                Text(str("agents_budget_blurb"), color = g.text2, style = Type.style(Type.tiny))
                 Row(horizontalArrangement = Arrangement.spacedBy(Metrics.gap)) {
-                    Column(Modifier.weight(1f)) { FieldLabel(stringResource(R.string.agents_per_run)); GlassField(run, { run = it }, "0.05", AgentTags.BUDGET_RUN, icon = null, number = true) }
-                    Column(Modifier.weight(1f)) { FieldLabel(stringResource(R.string.agents_per_day)); GlassField(day, { day = it }, "0.50", AgentTags.BUDGET_DAY, icon = null, number = true) }
+                    Column(Modifier.weight(1f)) { FieldLabel(str("agents_per_run")); GlassField(run, { run = it }, "0.05", AgentTags.BUDGET_RUN, icon = null, number = true) }
+                    Column(Modifier.weight(1f)) { FieldLabel(str("agents_per_day")); GlassField(day, { day = it }, "0.50", AgentTags.BUDGET_DAY, icon = null, number = true) }
                 }
-                Text(stringResource(R.string.agents_spent_today, BudgetLedger.usd(p.spentToday(System.currentTimeMillis()))), color = g.text2, style = Type.style(Type.tiny))
+                Text(str("agents_spent_today", BudgetLedger.usd(p.spentToday(state.services.now()))), color = g.text2, style = Type.style(Type.tiny))
                 Row(horizontalArrangement = Arrangement.spacedBy(Metrics.gap)) {
-                    Column(Modifier.weight(1f)) { FieldLabel(stringResource(R.string.agents_max_listings)); GlassField(maxListings, { maxListings = it }, "8", AgentTags.template("max_listings"), icon = null, number = true) }
-                    Column(Modifier.weight(1f)) { FieldLabel(stringResource(R.string.agents_lookback)); GlassField(lookback, { lookback = it }, "14", AgentTags.template("lookback"), icon = null, number = true) }
+                    Column(Modifier.weight(1f)) { FieldLabel(str("agents_max_listings")); GlassField(maxListings, { maxListings = it }, "8", AgentTags.template("max_listings"), icon = null, number = true) }
+                    Column(Modifier.weight(1f)) { FieldLabel(str("agents_lookback")); GlassField(lookback, { lookback = it }, "14", AgentTags.template("lookback"), icon = null, number = true) }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(Metrics.gap), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    Chip(stringResource(R.string.agents_apply), AgentTags.APPLY, accent = true) {
+                    Chip(str("agents_apply"), AgentTags.APPLY, accent = true) {
                         val r = num(run); val d = num(day)
                         saved = when {
-                            model.isBlank() -> ctx.getString(R.string.agents_bad_model)
-                            r == null || d == null || r < 0 || d < 0 -> ctx.getString(R.string.agents_bad_budget)
-                            r > d -> ctx.getString(R.string.agents_run_above_day)
+                            model.isBlank() -> state.services.text("agents_bad_model")
+                            r == null || d == null || r < 0 || d < 0 -> state.services.text("agents_bad_budget")
+                            r > d -> state.services.text("agents_run_above_day")
                             else -> {
                                 p.model = model.trim(); p.budgetRunUsd = r; p.budgetDayUsd = d
                                 p.maxListings = (maxListings.toIntOrNull() ?: p.maxListings).coerceIn(1, 50)
                                 p.lookbackDays = (lookback.toIntOrNull() ?: p.lookbackDays).coerceIn(1, 90)
-                                ctx.getString(R.string.agents_saved)
+                                state.services.text("agents_saved")
                             }
                         }
                     }
@@ -505,22 +494,22 @@ fun AgentSettingsPage(state: SearchState) {
         }
         item {
             GlassCard {
-                FieldLabel(stringResource(R.string.token_title))
+                FieldLabel(str("token_title"))
                 Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Metrics.gap)) {
-                    Chip(stringResource(R.string.token_check), AgentTags.TOKEN_CHECK, icon = R.drawable.ph_key) {
-                        token = ctx.getString(R.string.token_checking)
+                    Chip(str("token_check"), AgentTags.TOKEN_CHECK, icon = "ph_key") {
+                        token = state.services.text("token_checking")
                         scope.launch {
-                            val t = withContext(Dispatchers.IO) { Account.token(ctx, state.cfg.ai.accountProvider) }
-                            token = if (t.present) ctx.getString(R.string.token_present) else ctx.getString(R.string.token_missing, t.why)
+                            val t = state.services.io { state.services.keyStatus(state.cfg.ai.accountProvider) }
+                            token = if (t.present) state.services.text("token_present") else state.services.text("token_missing", t.why)
                         }
                     }
                     // #1801 the key is entered in the fleet's AI-key owner engine, not here: this opens its AI keys screen.
-                    Chip(stringResource(R.string.token_set), AgentTags.TOKEN_SET, icon = R.drawable.ph_key) {
-                        if (!Account.openSettings(ctx, state.cfg.ai.accountProvider)) token = ctx.getString(R.string.token_no_engine)
+                    Chip(str("token_set"), AgentTags.TOKEN_SET, icon = "ph_key") {
+                        if (!state.services.openKeySettings(state.cfg.ai.accountProvider)) token = state.services.text("token_no_engine")
                     }
                     Text(token, Modifier.testTag(AgentTags.TOKEN), color = g.text, style = Type.style(Type.tiny))
                 }
-                Text(stringResource(R.string.agents_draft_only_blurb), color = g.text2, style = Type.style(Type.tiny))
+                Text(str("agents_draft_only_blurb"), color = g.text2, style = Type.style(Type.tiny))
             }
         }
     }
@@ -538,9 +527,9 @@ class AgentsModel(private val state: SearchState) {
         val svc = state.services.agents ?: return
         running = agentId; status = ""; statusOf = agentId
         scope.launch {
-            val r = withContext(Dispatchers.IO) { runCatching { svc.run(agentId) } }
+            val r = state.services.io { runCatching { svc.run(agentId) } }
             running = null
-            status = r.fold({ it.record.summary }, { "failed: " + (it.message ?: it.javaClass.simpleName) })
+            status = r.fold({ it.record.summary }, { "failed: " + (it.message ?: it::class.simpleName.orEmpty()) })
             rev++
         }
     }
