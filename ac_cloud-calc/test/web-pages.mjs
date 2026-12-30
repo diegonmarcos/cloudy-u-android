@@ -16,6 +16,8 @@ const ui = JSON.parse(fs.readFileSync(path.join(app, "build.json"), "utf8")).ui;
 const CONTROLS = {
   sheet: ["sheet_root", "sheet_grid", "sheet_name_box", "sheet_edit_bar", "sheet_commit", "sheet_tabs", "sheet_add_tab", "sheet_undo", "sheet_redo", "sheet_extend",
     ...["file", "cut", "copy", "paste", "clear", "insrow", "delrow", "inscol", "delcol", "format", "tabmenu"].map((a) => `sheet_action_${a}`)],
+  // nothing a browser can do: the one "needs the phone" drawing, never the listing
+  ...Object.fromEntries(["bluetooth", "nfc", "wifi", "fleet_perms", "fleet_notifications", "fleet_logcat", "fleet_xray", "fleet_remote"].map((k) => [k, ["platform_unavailable"]])),
 };
 const kindOf = Object.fromEntries(ui.modes.map((m) => [m.id, m.kind]));
 const pages = ui.sections.flatMap((s) => s.pages.map((p) => ({ tab: p.id, section: s.id, modes: ui.modes.filter((m) => m.tab === p.id).map((m) => m.id) })));

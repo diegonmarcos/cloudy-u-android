@@ -68,9 +68,9 @@ private val WORKS: Map<String, String> = buildMap {
     on("this page's controls and declarations are listed. The LaTeX renderer is in the APK.", "latex_library", "latex_editor", "latex_graph")
     on("this page's controls and declarations are listed. The microphone tools are in the APK.", "meter", "sound_events", "sound_history", "sound_generator", "sound_identify", "recorder")
     on("this page's controls and declarations are listed. The camera and image engine are in the APK.", "camera_measure", "camera_level", "camera_identify", "camera_colour", "camera_text", "image_route", "ruler", "protractor")
-    on("this page's controls and declarations are listed. Sensors and radios need the phone.", "sensor_group", "sensor_all", "sensor_compass", "sensor_seismo", "sensor_metal", "light", "bluetooth", "nfc", "lfrfid", "wifi")
+    on("this page's controls and declarations are listed. Sensors and radios need the phone.", "sensor_group", "sensor_all", "sensor_compass", "sensor_seismo", "sensor_metal", "light", "lfrfid")
     on("this page's controls are listed. Decision models are called with a key held on the phone.", "jev", "jev_token", "jev_routing", "jev_models", "jev_test")
-    on("this page's controls are listed. Device settings, permissions and logs are the phone's.", "fleet_general", "fleet_perms", "fleet_about", "fleet_notifications", "fleet_agents", "fleet_cache", "fleet_logcat", "fleet_xray", "fleet_remote")
+    on("this page's controls are listed. Device settings, permissions and logs are the phone's.", "fleet_general", "fleet_about", "fleet_agents", "fleet_cache")
 }
 
 /** The kinds the web draws with its own stand-in controls; every other kind that reaches the last branch is a listing only. */
@@ -116,6 +116,7 @@ fun WebScreen(nav: CalcNav, mode: Declarations.Mode, history: WebHistory) {
         }
         "home" -> WebHome(nav, note)
         "sheet" -> WebSheet()
+        "bluetooth", "nfc", "wifi", "fleet_perms", "fleet_notifications", "fleet_logcat", "fleet_xray", "fleet_remote" -> WebUnavailable(mode)
         else -> {
             val declared = remember(mode.id) {
                 mutableListOf<Pair<Int, String>>().also { out ->
