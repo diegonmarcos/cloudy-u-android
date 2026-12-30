@@ -5,9 +5,14 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -32,7 +37,12 @@ import com.diegonmarcos.fleet.platform.fleetContext
 import com.diegonmarcos.fleet.platform.fleetPage
 import com.diegonmarcos.superapp.bottomnav.ChromeBarVisibility
 import com.diegonmarcos.superapp.bottomnav.NavChromeScroll
-import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsMenu
+import com.diegonmarcos.superapp.bottomnav.NavSection
+import com.diegonmarcos.superapp.bottomnav.rememberAccountLauncher
+import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsPage
+import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsScreen
+import com.diegonmarcos.superapp.navbartop1.HierarchyEntry
+import com.diegonmarcos.superapp.navbartop1.NavBarTopFirstRowScaffold
 import com.diegonmarcos.superapp.uikit.LocalKitPalette
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -45,8 +55,8 @@ import kotlinx.serialization.json.jsonObject
 internal const val TABS_TAG = "morpheus:tabs"
 
 /** The tabs; the build.json::ui page ids are their names in lower case. */
-internal enum class Tab(val label: String) {
-    WORKFLOWS("Workflows"), HEALTH("Health"), FLEET("Fleet"), BOARDS("Boards")
+internal enum class Tab(val label: String, val icon: String) {
+    WORKFLOWS("Workflows", "account_tree"), HEALTH("Health", "monitor_heart"), FLEET("Fleet", "dns"), BOARDS("Boards", "table_chart")
 }
 
 /** What the web view was last told to show; [seq] so that choosing a tab again loads it again. */
@@ -118,6 +128,17 @@ internal fun MorpheusScreen(start: String?) {
     // of the fleet: the screen owns the fleet's ONE chrome collapse (NavChromeScroll, the scroll policy in force), the WebView's
     // scroll is bridged to it (libs:bottomnav ChromeWebScroll, before the first load and on every composition) and the row is
     // drawn through ChromeBarVisibility. Never setOnTouchListener / setOnScrollChangeListener on the WebView: the bridge holds both.
+    // #2484 the fleet's first row (Url | Home AI Settings): Home is the icon grid of the pages, Settings draws its parents inline
+    var configs by remember { mutableStateOf(false) }
+    NavBarTopFirstRowScaffold(
+        title = state.current.label,
+        hierarchy = listOf(state.current.name.lowercase().let { HierarchyEntry(it, state.current.label, 0, it, selected = true) }),
+        sections = Tab.entries.map { NavSection(it.name.lowercase(), it.label, it.icon) },
+        onNavigate = { e -> Tab.entries.firstOrNull { it.name.equals(e.sectionId, ignoreCase = true) }?.let(::select) },
+        onAccount = rememberAccountLauncher(),
+        onConfigs = { configs = true },
+        modifier = Modifier.background(p.surface).windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout)),
+    ) {
     NavChromeScroll { collapse ->
         val surface = p.surface.toArgb()
         val host = remember(collapse) { platformMorpheusHost(ctx, state, collapse, surface) }
@@ -133,8 +154,6 @@ internal fun MorpheusScreen(start: String?) {
                             ),
                         ) { Text(t.label) }
                     }
-                    // #1352 Configs ▸ General / ▸ About (libs:ui-nav-bars)
-                    FleetConfigsMenu(tint = p.accent)
                 }
             }
             // Dagu and Paca refuse to be framed when their sign-in answers: a browser gets the page's own address as well.
@@ -161,6 +180,9 @@ internal fun MorpheusScreen(start: String?) {
             }
         }
     }
+    }
+    // Settings > Apps Configs: this app has no page of its own, so it is the shared Configs, drawn inline under Settings
+    if (configs) FleetConfigsScreen(FleetConfigsPage.General, dark = true, onDismiss = { configs = false }, onAppConfigs = { configs = false })
 }
 
 /**

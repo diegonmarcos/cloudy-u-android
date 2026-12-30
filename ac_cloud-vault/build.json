@@ -278,10 +278,7 @@
       "site_id": "1"
     }
   },
-  "web": {
-    "kind": "none",
-    "reason": "#2463: the web bridge is deleted (owner order); this app is listed in WebApps again when its Kotlin Multiplatform module builds its own wasm."
-  },
+  "web": {"kind": "container", "target": "vaultwarden", "reason": "#2490 third-party fork (Bitwarden): the Android app is not rewritten; the web build is the Vaultwarden web vault served by its container."},
   "tests": {
     "shell": {
       "dir": "test",

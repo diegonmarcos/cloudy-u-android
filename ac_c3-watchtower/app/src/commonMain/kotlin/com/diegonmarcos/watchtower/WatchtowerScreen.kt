@@ -3,9 +3,14 @@ package com.diegonmarcos.watchtower
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -28,6 +33,12 @@ import com.diegonmarcos.fleet.platform.fleetFormat
 import com.diegonmarcos.fleet.platform.fleetPage
 import com.diegonmarcos.fleet.platform.fleetResources
 import com.diegonmarcos.fleet.platform.fleetString
+import com.diegonmarcos.superapp.bottomnav.NavSection
+import com.diegonmarcos.superapp.bottomnav.rememberAccountLauncher
+import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsPage
+import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsScreen
+import com.diegonmarcos.superapp.navbartop1.HierarchyEntry
+import com.diegonmarcos.superapp.navbartop1.NavBarTopFirstRowScaffold
 import com.diegonmarcos.superapp.uikit.LocalKitPalette
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
@@ -125,14 +136,25 @@ internal fun WatchtowerScreen() {
         items = load(platform, res, cfg)
     }
     val p = LocalKitPalette.current
+    val title = fleetString("app_name")
+    // #2484 the fleet's first row (Url | Home AI Settings): Home is the icon grid of the pages, Settings draws its parents inline
+    var configs by remember { mutableStateOf(false) }
+    NavBarTopFirstRowScaffold(
+        title = title,
+        hierarchy = listOf(HierarchyEntry("overview", "Overview", 0, "overview", selected = true)),
+        sections = listOf(NavSection("overview", "Overview", "monitor_heart")),
+        onNavigate = {},
+        onAccount = rememberAccountLauncher(),
+        onConfigs = { configs = true },
+        modifier = Modifier.background(p.surface).windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout)),
+    ) {
     Column(
         Modifier.fillMaxSize().background(p.surface).fleetPage("overview")
             .verticalScroll(rememberScrollState())
             .padding(start = 16.dp, top = 20.dp, end = 16.dp, bottom = 28.dp),
     ) {
         androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            Text(fleetString("app_name"), color = p.textPrimary,
-                style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+            Text(title, color = p.textPrimary, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
             // #1352 Configs ▸ General / ▸ About (libs:ui-nav-bars)
             ConfigsMenu(tint = p.accent)
         }
@@ -140,6 +162,9 @@ internal fun WatchtowerScreen() {
             color = p.textSecondary, style = MaterialTheme.typography.bodySmall)
         items.forEach { WtItemView(it, onRefresh = { pass++ }) }
     }
+    }
+    // Settings > Apps Configs: this app has no page of its own, so it is the shared Configs, drawn inline under Settings
+    if (configs) FleetConfigsScreen(FleetConfigsPage.General, dark = true, onDismiss = { configs = false }, onAppConfigs = { configs = false })
 }
 
 // ── the declaration, as data ───────────────────────────────────────

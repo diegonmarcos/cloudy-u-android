@@ -235,10 +235,7 @@
       }
     ]
   },
-  "web": {
-    "kind": "none",
-    "reason": "#2463: the web bridge is deleted (owner order); this app is listed in WebApps again when its Kotlin Multiplatform module builds its own wasm."
-  },
+  "web": {"kind": "container", "target": "code-server", "reason": "#2490 Cordova fork (Acode): its www/ needs native plugins and does not run in a browser; the web editor is the fleet's code-server, served by its container."},
   "tests": {
     "_doc": "Shell testers under ac_cloud-code/test/, run by cloud-android-test-engine.sh shell in the ship workflow's FIRST step, before any toolchain. None needs a build.",
     "shell": {

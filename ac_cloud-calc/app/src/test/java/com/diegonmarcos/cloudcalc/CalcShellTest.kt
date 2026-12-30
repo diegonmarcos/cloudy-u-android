@@ -1,5 +1,6 @@
 package com.diegonmarcos.cloudcalc
 
+import com.diegonmarcos.cloudcalc.ui.of
 import android.content.ComponentName
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
