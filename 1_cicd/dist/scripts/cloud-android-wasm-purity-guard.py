@@ -94,16 +94,13 @@ def app_forbidden(namespace):
     own_r = re.escape(namespace) + r"\.R$|" if namespace else ""
     return re.compile(
         r"^import (android\.|androidx\.(?!compose)|java\.|javax\.|org\.json|dalvik|" + own_r +
-        r"com\.diegonmarcos\.(?!" + own + r")(?!fleet\.platform\.)(?!superapp\.(?:uikit|bottomnav|updater\.report|fleetxray|navbartop[12]|themebg|uiicons|graphview|homegrid)))"
+        r"com\.diegonmarcos\.(?!" + own + r")(?!fleet\.platform\.)(?!superapp\.(?:uikit|bottomnav|updater\.report|fleetxray|navbartop[12]|themebg|uiicons|graphview|homegrid|navbarbottom|fleetconfigs)))"
         r"|androidx\.compose\.ui\.res|\bjava\.[a-z]|\bjavax\.[a-z]|\.java\b|\bMath\.|\bBuildConfig\b|\bR\.(?:string|drawable|id|color|raw|plurals|array)\b|\bContext\b|\bLog\.|\bSystem\.|\.format\(|\bLocale\b|@Volatile|\bVolatile\b|@JvmStatic|@JvmField|@JvmOverloads|@Throws", re.M)
 
 
 # The ONLY lines APP_FORBIDDEN may pass (Fable-delegated approval, not the owner's own). wasm-migration.json::app_exempt names the ones still in use
 # with why; an entry outside this set is red, and so is one that no longer matches: the list only ever shrinks.
-APP_EXEMPT = {
-    # FALSE POSITIVE: the lib is genuinely commonMain (libs/ui-nav-bars/src/commonMain/.../navbarbottom/NavBarBottom.kt)
-    ("ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/C3BottomNav.kt", "import com.diegonmarcos.superapp.navbarbottom.NavBarBottom"),
-}
+APP_EXEMPT = set()
 # #2463 the libs whose commonMain still imports their OWN BuildConfig (a generated source replaces it in their Kotlin Multiplatform module); only shrinks, now empty
 BUILDCONFIG_DEBT = set()
 # what is left of the android-shim DEFINES android.* / java.* / org.json names for the wasm tests that still need it (#2463): W1 does not read it

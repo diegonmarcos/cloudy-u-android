@@ -6,7 +6,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import com.diegonmarcos.cloudcalc.ui.CalcChrome
-import com.diegonmarcos.cloudcalc.ui.CalcIsland
 import com.diegonmarcos.cloudcalc.ui.CalcNav
 import com.diegonmarcos.cloudcalc.ui.CalcTheme
 import com.diegonmarcos.cloudcalc.ui.PlotData
@@ -16,13 +15,12 @@ import com.diegonmarcos.cloudcalc.ui.PlotData
 fun AppRoot(
     state: CalcNav,
     appName: String,
-    island: CalcIsland,
     fontFamily: FontFamily? = null,
     extras: @Composable () -> Unit = {},
     modeScreen: @Composable (Declarations.Mode) -> Unit,
 ) {
     CalcTheme(fontFamily) {
-        Surface(Modifier.fillMaxSize()) { CalcChrome(state, appName, island, modeScreen, extras) }
+        Surface(Modifier.fillMaxSize()) { CalcChrome(state, appName, modeScreen, extras) }
     }
 }
 

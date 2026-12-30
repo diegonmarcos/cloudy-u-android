@@ -15,7 +15,6 @@ import com.diegonmarcos.fleet.platform.LocalAppPlatform
 import com.diegonmarcos.fleet.platform.MapDocs
 import com.diegonmarcos.fleet.platform.WasmAppPlatform
 import com.diegonmarcos.fleet.platform.WasmFleetResources
-import com.diegonmarcos.superapp.navbarbottom.NavBarBottomHost
 import org.jetbrains.compose.resources.Font
 
 @JsFun("() => location.hash.slice(1)")
@@ -43,9 +42,6 @@ fun main() {
             AppRoot(
                 nav,
                 appName = webStrings.getValue("app_name"),
-                island = { entries, selected, onSelect, modifier, content ->
-                    NavBarBottomHost(entries = entries, selectedId = selected, onSelect = onSelect, modifier = modifier, content = content)
-                },
                 fontFamily = font,
             ) { mode -> WebScreen(nav, mode, history) }
         }

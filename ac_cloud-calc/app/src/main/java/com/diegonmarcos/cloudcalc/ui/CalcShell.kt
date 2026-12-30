@@ -8,7 +8,6 @@ import com.diegonmarcos.cloudcalc.Declarations
 import com.diegonmarcos.cloudcalc.R
 import com.diegonmarcos.cloudcalc.engine.CalcApi
 import com.diegonmarcos.superapp.bottomnav.TopBarDrawerWithActions
-import com.diegonmarcos.superapp.navbarbottom.NavBarBottomHost
 import androidx.activity.compose.BackHandler
 
 /** The APK's shell: the shared [CalcChrome] (src/commonMain) with the engine, the Android screens, the sheet drawer and Back. */
@@ -18,9 +17,6 @@ fun CalcShell(api: CalcApi, state: CalcState) {
         CalcChrome(
             state = state,
             appName = stringResource(R.string.app_name),
-            island = { entries, selected, onSelect, modifier, content ->
-                NavBarBottomHost(entries = entries, selectedId = selected, onSelect = onSelect, modifier = modifier, content = content)
-            },
             modeScreen = { ModeScreen(it) },
             extras = {
                 // The Sheet page's sheets and workbooks go to the end of the title dropdown.

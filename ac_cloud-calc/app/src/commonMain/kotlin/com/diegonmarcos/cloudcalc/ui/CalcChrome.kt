@@ -35,7 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import com.diegonmarcos.cloudcalc.Declarations
 import com.diegonmarcos.fleet.platform.fleetString
-import com.diegonmarcos.superapp.bottomnav.BottomNavEntry
+import com.diegonmarcos.superapp.navbarbottom.NavBarBottomHost
 import com.diegonmarcos.superapp.navbartop1.NavBarTopFirstRowScaffold
 import com.diegonmarcos.superapp.navbartop1.titleHierarchy
 import com.diegonmarcos.superapp.navbartop2.NavBarTopSecondRows
@@ -52,14 +52,10 @@ import com.diegonmarcos.superapp.bottomnav.rememberAccountLauncher
  * NavBarTopFirstRowScaffold, which owns the ONE scroll collapse of the three bars. What the Sheet page used to put in the
  * drawer (its sheets and workbooks, [CalcDrawer]) is listed at the end of the title dropdown.
  */
-/** The island the shell sits in: the fleet's NavBarBottomHost, handed in by each target (commonMain may not import libs:ui-nav-bars' bottom bar). */
-typealias CalcIsland = @Composable (entries: List<BottomNavEntry>, selectedId: String, onSelect: (BottomNavEntry) -> Unit, modifier: Modifier, content: @Composable () -> Unit) -> Unit
-
 @Composable
 fun CalcChrome(
     state: CalcNav,
     appName: String,
-    island: CalcIsland,
     modeScreen: @Composable (Declarations.Mode) -> Unit,
     /** Drawn inside the island's scope: the platform's title-dropdown extras and Back handling. */
     extras: @Composable () -> Unit = {},
@@ -82,7 +78,12 @@ fun CalcChrome(
             onAi = { state.showSection(Declarations.sectionOf(Declarations.ASK_TAB)); state.tab = Declarations.ASK_TAB },
             dark = true,
         ) {
-            island(entries, state.section, { state.showSection(it.id) }, Modifier.testTag(CalcTags.SHELL)) {
+            NavBarBottomHost(
+                entries = entries,
+                selectedId = state.section,
+                onSelect = { state.showSection(it.id) },
+                modifier = Modifier.testTag(CalcTags.SHELL),
+            ) {
                 extras()
                 Column(Modifier.fillMaxSize()) {
                     TopRow(state)
