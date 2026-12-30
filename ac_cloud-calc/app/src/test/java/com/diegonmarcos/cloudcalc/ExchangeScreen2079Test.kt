@@ -171,7 +171,7 @@ class ExchangeScreen2079Test {
     }
 
     @Test fun `the amounts are right-aligned with tabular figures`() {
-        val src = java.io.File("src/main/java/com/diegonmarcos/cloudcalc/ui/ExchangeScreens.kt").readText()
+        val src = java.io.File("src/commonMain/kotlin/com/diegonmarcos/cloudcalc/ui/ExchangeScreens.kt").readText()
         assertTrue(src.contains("TextAlign.End") && src.contains("fontFeatureSettings = \"tnum\""))
     }
 
