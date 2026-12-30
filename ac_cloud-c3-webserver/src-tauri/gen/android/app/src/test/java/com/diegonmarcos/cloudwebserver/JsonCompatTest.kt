@@ -7,8 +7,7 @@ import com.diegonmarcos.cloudwebserver.ui.str
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** #2490 the shared pages read JSON through their own JSONObject (kotlinx.serialization): every read answers as org.json does, and Api.enc as URLEncoder did.
- *  The JVM test classpath holds org.json:json, not Android's org.json: they differ only in optString of a JSON null, held to Android's answer below. */
+/** #2490 the shared pages read JSON through their own JSONObject (kotlinx.serialization): every read answers as org.json does, and Api.enc as URLEncoder did. */
 class JsonCompatTest {
     private val text = """{"s":"a","n":5,"big":1790000000000,"d":1.5,"t":true,"ts":"TRUE","ns":"7","z":null,"o":{"k":"v"},"a":["x",1,null,{"i":2}]}"""
     private val keys = listOf("s", "n", "big", "d", "t", "ts", "ns", "z", "o", "a", "missing")
@@ -19,15 +18,14 @@ class JsonCompatTest {
         for (k in keys) {
             assertEquals("has $k", want.has(k), got.has(k))
             assertEquals("isNull $k", want.isNull(k), got.isNull(k))
-            if (k != "o" && k != "a" && k != "z") assertEquals("optString $k", want.optString(k), got.optString(k))
-            if (k != "z") assertEquals("optString default $k", want.optString(k, "-") == "-", got.optString(k, "-") == "-")
+            if (k != "o" && k != "a") assertEquals("optString $k", want.optString(k), got.optString(k))
+            assertEquals("optString default $k", want.optString(k, "-") == "-", got.optString(k, "-") == "-")
             assertEquals("optBoolean $k", want.optBoolean(k), got.optBoolean(k))
             assertEquals("optInt $k", want.optInt(k, 3), got.optInt(k, 3))
             assertEquals("optLong $k", want.optLong(k, 3L), got.optLong(k, 3L))
             assertEquals("optJSONObject $k", want.optJSONObject(k) == null, got.optJSONObject(k) == null)
             assertEquals("optJSONArray $k", want.optJSONArray(k) == null, got.optJSONArray(k) == null)
         }
-        assertEquals("Android's answer for a JSON null", "null", got.optString("z", "-"))
         assertEquals(want.getJSONArray("a").length(), got.getJSONArray("a").length())
         assertEquals(1, got.optJSONArray("a").objs().size)
         assertEquals("x, 1, null, {\"i\":2}", got.str("a"))
