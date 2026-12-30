@@ -27,6 +27,17 @@ private const val JS_FRAME = """const find = (r) => { let f = r.querySelector('i
 @JsFun("(u) => new URL(u, document.baseURI).href")
 private external fun jsAbsolute(url: String): String
 
+// Compose re-orders its interop elements with insertBefore, and a browser reloads an iframe re-inserted that way: the viewer lost its
+// model right after showing it. moveBefore keeps the document alive (not in every browser yet, hence the recovery in the engine).
+@JsFun("""() => { if (window.__fleetMoves || !Element.prototype.moveBefore) return; window.__fleetMoves = true;
+  const insert = Node.prototype.insertBefore;
+  Node.prototype.insertBefore = function (n, ref) { if (n.parentNode === this && n.isConnected) { this.moveBefore(n, ref || null); return n; } return insert.call(this, n, ref); }; }""")
+private external fun jsKeepFrames()
+
+/** The viewer page is loaded and has no host: the first load, or a reload. */
+@JsFun("""() => { $JS_FRAME return !!(w && w.cadOpen && w.__cad && !w.CadHost); }""")
+private external fun jsUnattached(): Boolean
+
 // the page is same-origin: once its functions exist, give it the host it posts to
 @JsFun("""(post) => { $JS_FRAME
   if (!w || !w.cadOpen || !w.__cad) return false; if (!w.CadHost) { w.CadHost = { post: (s) => post(s) }; post(JSON.stringify({ type: 'ready' })); } return true; }""")
@@ -45,15 +56,21 @@ private external fun jsModel(url: String, sha: String): Promise<JsString>
 /** The same viewer page in an iframe ([url], drawn by HostedWebView); the model is fetched, verified and handed over as a blob address. */
 private class WasmBioEngine : BioEngine {
     private val scope = MainScope()
-    private var attached = false
     private var model: String? = null
     override var onEvent: (String) -> Unit = {}
     override var onRecovered: () -> Unit = {}
     override val url: String = jsAbsolute(VIEWER_URL)
 
     init {
+        jsKeepFrames()
         scope.launch {
-            while (!attached) { delay(100); attached = jsAttach { onEvent(it) } }
+            var attached = false
+            while (true) {
+                delay(200)
+                if (!jsUnattached()) continue
+                if (attached) { onRecovered(); delay(500) }   // a reloaded page starts over, as a dead renderer does on the phone
+                attached = jsAttach { onEvent(it) }
+            }
         }
     }
 

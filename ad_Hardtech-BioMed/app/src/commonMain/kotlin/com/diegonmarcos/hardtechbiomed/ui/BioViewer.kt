@@ -177,7 +177,7 @@ fun BioViewer(
     }
     androidx.compose.runtime.SideEffect {
         engine.onEvent = { json -> parseObject(json)?.let { onEvent(it, json) } }
-        engine.onRecovered = { ready = false; present = ViewerHealth.Present.WEBGL }
+        engine.onRecovered = { ready = false; controller.shown = false; present = ViewerHealth.Present.WEBGL }
         controller.engine = engine
     }
     fun pollStage() {
