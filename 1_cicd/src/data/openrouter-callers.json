@@ -182,13 +182,13 @@
    "transport": "comment"
   },
   {
-   "path": "ab_cloud-libs-shared/libs/cgc-3d/src/main/java/com/diegonmarcos/superapp/cgc/AvatarEngine.kt",
+   "path": "ab_cloud-libs-shared/libs/cgc-3d/src/commonMain/kotlin/com/diegonmarcos/superapp/cgc/AvatarEngine.kt",
    "class": "mention",
    "app": "libs:cgc-3d",
    "transport": "comment"
   },
   {
-   "path": "ab_cloud-libs-shared/libs/cgc-3d/src/main/java/com/diegonmarcos/superapp/cgc/OpenRouterAvatar.kt",
+   "path": "ab_cloud-libs-shared/libs/cgc-3d/src/commonMain/kotlin/com/diegonmarcos/superapp/cgc/OpenRouterAvatar.kt",
    "class": "direct",
    "app": "libs:cgc-3d (CG Omniverse)",
    "transport": "describe-your-avatar chat completions: ask sends the body to the Decisions Engine relay first (use omniverse_avatar through the app's RelayPort; the engine tries the gateway, service omniverse-avatar), describe with a KeySource bearer only when the engine did not make the call",

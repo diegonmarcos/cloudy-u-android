@@ -220,6 +220,7 @@ android {
 
 dependencies {
     implementation project(':libs:core')
+    implementation project(':libs:fleet-endpoints-android')   // FleetBoot: the bearer path of libs:core's log upload
     // #797 no libs:ui-kit: Cloud Search draws its OWN chrome from the owner's mockup (ui/Glass.kt —
     // glass theme, top bar; Phosphor icons in res/drawable). #868 its bottom nav and sub-page strips
     // are the fleet's: libs:bottomnav (BottomNavIsland, PageTabs), declared by build.json::ui.

@@ -6,12 +6,13 @@
 // and assets/cad/viewer.html + viewer.js (the three.js stage that imports assets/cad/<lib>/loader.js). three.js itself is
 // Cloud Nav's copy (the consumer copies assets/space in). Compile-in only (lib-apks exclude). TESTED through the consumer:
 // Hardtech-CAD's unit task runs src/test here, mutation-proven by .github/workflows/hardtech-cad-mcad-proof.yml.
+// Kotlin Multiplatform (#2490): src/commonMain is shared with the web build, src/main/java stays Android.
 plugins {
     id 'com.android.library'
+    id 'fleet.kmp.lib'
 }
-if (project.extensions.findByName('kotlin') == null) {
-    apply plugin: 'org.jetbrains.kotlin.android'
-}
+// fleet.kmp.lib applies this too; named here because the module IS multiplatform and the wasm purity guard (W4) reads it from the module
+apply plugin: 'org.jetbrains.kotlin.multiplatform'
 
 android {
     namespace 'com.diegonmarcos.superapp.cad'
@@ -43,14 +44,10 @@ android {
     }
 }
 
-kotlin {
-    compilerOptions {
-        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
-    }
-}
-
 dependencies {
-    // Android's own org.json at runtime; the real library for the JVM suite.
+    commonMainApi 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'
+    commonMainImplementation project(':libs:platform')   // FleetFmt: the size and count texts
+    // the parity tests compare with org.json's reading; the real library for the JVM suite.
     testImplementation 'org.json:json:20240303'
     testImplementation 'junit:junit:4.13.2'
 }

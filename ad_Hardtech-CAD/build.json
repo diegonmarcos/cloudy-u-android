@@ -127,12 +127,24 @@
         "libs:web-core",
         "libs:cgc-3d",
         "libs:cad-core",
+        "libs:platform",
+        "libs:location-client",
         "libs:cad-mesh",
         "libs:cad-brep",
         "libs:cad-dxf",
         "libs:cad-3dm",
         "libs:cad-ifc"
       ]
+    },
+    "libs:platform": {
+      "dir": "../ab_cloud-libs-shared/libs/platform",
+      "type": "library",
+      "_doc": "#2490 the multiplatform seams; libs:cad-core formats its sizes with FleetFmt."
+    },
+    "libs:location-client": {
+      "dir": "../ab_cloud-libs-shared/libs/location-client",
+      "type": "library",
+      "_doc": "#2490 libs:platform's Geo; listed so settings.gradle resolves the path."
     },
     "libs:core": {
       "dir": "../ab_cloud-libs-shared/libs/core",

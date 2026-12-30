@@ -1,23 +1,26 @@
 package com.diegonmarcos.superapp.cgc
 
-import org.json.JSONObject
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * The editor's configuration (one option id per category) and how it becomes scene ops for cgc.js's apply():
  *   {"clip": id, "colors": {target: hex|null}, "tints": {target: hex|null}, "visible": {target: bool}, "morphs": {name: 0..1}, "background": {type: solid|gradient|stars|studio, color?}}.
- * Pure (org.json only), so the JVM suite holds every rule; .github/workflows/cg-omniverse-avatar-proof.yml plants mutants in it.
+ * Pure (kotlinx.serialization), so the JVM suite holds every rule; .github/workflows/cg-omniverse-avatar-proof.yml plants mutants in it.
  */
 object CgcConfig {
     /** [saved] (a JSON object of category to option id, or anything else) made whole against [spec]: every category, every id declared. */
     fun load(spec: CgcSpec, saved: String?): Map<String, String> {
-        val o = saved?.let { runCatching { JSONObject(it) }.getOrNull() }
+        val o = saved?.let { jsonOrNull(it) }
         return spec.categories.associate { c ->
-            val id = o?.optString(c.id)
+            val id = o?.str(c.id)
             c.id to (if (id != null && c.options.any { it.id == id }) id else spec.defaults[c.id].orEmpty())
         }
     }
 
-    fun save(cfg: Map<String, String>): String = JSONObject(cfg.toSortedMap() as Map<*, *>).toString()
+    fun save(cfg: Map<String, String>): String = JsonObject(cfg.keys.sorted().associateWith { JsonPrimitive(cfg.getValue(it)) }).toString()
 
     /** [cfg] with [category] set to [id]; an undeclared category or option, or a category not wired yet, leaves it unchanged. */
     fun set(spec: CgcSpec, cfg: Map<String, String>, category: String, id: String, engine: AvatarEngine? = null): Map<String, String> {
@@ -31,31 +34,32 @@ object CgcConfig {
         c.soon || (engine != null && c.kind !in engine.kinds)
 
     /** The scene ops that draw [cfg]: every wired category contributes; a morph category zeroes the blendshapes its other options use. */
-    fun ops(spec: CgcSpec, cfg: Map<String, String>, engine: AvatarEngine? = null): JSONObject {
-        val out = JSONObject()
-        val colors = JSONObject(); val tints = JSONObject(); val visible = JSONObject(); val morphs = JSONObject()
+    fun ops(spec: CgcSpec, cfg: Map<String, String>, engine: AvatarEngine? = null): JsonObject {
+        val out = LinkedHashMap<String, JsonElement>()
+        val colors = LinkedHashMap<String, JsonElement>(); val tints = LinkedHashMap<String, JsonElement>()
+        val visible = LinkedHashMap<String, JsonElement>(); val morphs = LinkedHashMap<String, JsonElement>()
         for (c in spec.categories) {
             if (soon(c, engine)) continue
             val id = cfg[c.id] ?: spec.defaults[c.id]
             val opt = c.options.firstOrNull { it.id == id } ?: continue
             when (c.kind) {
-                CgcSpec.KIND_CLIP -> if (opt.clip != null) out.put("clip", opt.clip)
+                CgcSpec.KIND_CLIP -> if (opt.clip != null) out["clip"] = JsonPrimitive(opt.clip)
                 CgcSpec.KIND_COLOR, CgcSpec.KIND_TINT -> {
                     val into = if (c.kind == CgcSpec.KIND_COLOR) colors else tints
-                    for (t in c.targets) into.put(t, opt.color ?: JSONObject.NULL)
+                    for (t in c.targets) into[t] = opt.color?.let { JsonPrimitive(it) } ?: JsonNull
                 }
-                CgcSpec.KIND_VISIBLE -> for ((t, on) in opt.visible) visible.put(t, on)
-                CgcSpec.KIND_BACKGROUND -> out.put("background", JSONObject().put("type", opt.id).also { b -> opt.color?.let { b.put("color", it) } })
+                CgcSpec.KIND_VISIBLE -> for ((t, on) in opt.visible) visible[t] = JsonPrimitive(on)
+                CgcSpec.KIND_BACKGROUND -> out["background"] = JsonObject(buildMap { put("type", JsonPrimitive(opt.id)); opt.color?.let { put("color", JsonPrimitive(it)) } })
                 CgcSpec.KIND_MORPH -> {
-                    for (o in c.options) for (name in o.morphs.keys) if (!morphs.has(name)) morphs.put(name, 0.0)
-                    for ((name, v) in opt.morphs) morphs.put(name, v.coerceIn(0.0, 1.0))
+                    for (o in c.options) for (name in o.morphs.keys) if (name !in morphs) morphs[name] = JsonPrimitive(0.0)
+                    for ((name, v) in opt.morphs) morphs[name] = JsonPrimitive(v.coerceIn(0.0, 1.0))
                 }
             }
         }
-        if (colors.length() > 0) out.put("colors", colors)
-        if (tints.length() > 0) out.put("tints", tints)
-        if (visible.length() > 0) out.put("visible", visible)
-        if (morphs.length() > 0) out.put("morphs", morphs)
-        return out
+        if (colors.isNotEmpty()) out["colors"] = JsonObject(colors)
+        if (tints.isNotEmpty()) out["tints"] = JsonObject(tints)
+        if (visible.isNotEmpty()) out["visible"] = JsonObject(visible)
+        if (morphs.isNotEmpty()) out["morphs"] = JsonObject(morphs)
+        return JsonObject(out)
     }
 }

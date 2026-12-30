@@ -8,12 +8,13 @@
 // Compile-in only (no component, nothing to install): lib-apks build.json::lib_apks.exclude. TESTED through the consumer: the
 // unit task of CG-Omniverse runs src/test/ here (its app/build.gradle adds the directory), mutation-proven by
 // .github/workflows/cg-omniverse-avatar-proof.yml. Deliberately sparse: no compose, so it builds under any consumer's AGP.
+// Kotlin Multiplatform (#2490): src/commonMain is shared with the web build, src/main/java stays Android.
 plugins {
     id 'com.android.library'
+    id 'fleet.kmp.lib'
 }
-if (project.extensions.findByName('kotlin') == null) {
-    apply plugin: 'org.jetbrains.kotlin.android'
-}
+// fleet.kmp.lib applies this too; named here because the module IS multiplatform and the wasm purity guard (W4) reads it from the module
+apply plugin: 'org.jetbrains.kotlin.multiplatform'
 
 android {
     namespace 'com.diegonmarcos.superapp.cgc'
@@ -45,14 +46,9 @@ android {
     }
 }
 
-kotlin {
-    compilerOptions {
-        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
-    }
-}
-
 dependencies {
-    // Android's own org.json at runtime; the real library for the JVM suite.
+    commonMainApi 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'
+    // the parity tests compare with org.json's reading; the real library for the JVM suite.
     testImplementation 'org.json:json:20240303'
     testImplementation 'junit:junit:4.13.2'
 }

@@ -1,11 +1,10 @@
 package com.diegonmarcos.superapp.cgc
 
-import org.json.JSONArray
-import org.json.JSONObject
-import java.net.HttpURLConnection
-import java.net.URL
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
-/** The HTTP the connector needs: one POST. Tests pass a fake; the app passes [UrlConnectionHttp]. */
+/** The HTTP the connector needs: one POST. Tests pass a fake; the app passes UrlConnectionHttp (Android). */
 fun interface HttpPort {
     fun post(url: String, headers: Map<String, String>, body: String): HttpReply
 }
@@ -85,13 +84,13 @@ class OpenRouterAvatar(private val keys: KeySource, private val http: HttpPort) 
         fun read(spec: CgcSpec, current: Map<String, String>, reply: HttpReply, engine: AvatarEngine? = null): AiResult {
             if (reply.code !in 200..299) return AiResult.Http(reply.code, errorMessage(reply.body))
             val content = runCatching {
-                JSONObject(reply.body).getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content")
+                ((jsonOrNull(reply.body)!!.arr("choices")!![0] as JsonObject).obj("message")!!["content"] as JsonPrimitive).takeIf { it.isString }!!.content
             }.getOrNull() ?: return AiResult.BadReply("no message content")
             return map(spec, current, content, engine)
         }
 
         /** The chat request: a system prompt listing every wired category and its option ids, the user's text, JSON output. */
-        fun request(spec: CgcSpec, text: String, engine: AvatarEngine? = null): JSONObject {
+        fun request(spec: CgcSpec, text: String, engine: AvatarEngine? = null): JsonObject {
             val model = spec.ai?.model.orEmpty()
             val sb = StringBuilder()
             sb.append("You configure a 3D avatar editor. Reply with ONE JSON object and nothing else. ")
@@ -104,11 +103,10 @@ class OpenRouterAvatar(private val keys: KeySource, private val http: HttpPort) 
                 sb.append(c.options.joinToString(", ") { o -> o.id + (if (o.color != null) " " + o.color else "") + " = " + o.label })
                 sb.append('\n')
             }
-            val messages = JSONArray()
-                .put(JSONObject().put("role", "system").put("content", sb.toString()))
-                .put(JSONObject().put("role", "user").put("content", text.take(2000)))
-            return JSONObject().put("model", model).put("messages", messages)
-                .put("response_format", JSONObject().put("type", "json_object")).put("temperature", 0.2)
+            fun message(role: String, content: String) = JsonObject(mapOf("role" to JsonPrimitive(role), "content" to JsonPrimitive(content)))
+            val messages = JsonArray(listOf(message("system", sb.toString()), message("user", text.take(2000))))
+            return JsonObject(mapOf("model" to JsonPrimitive(model), "messages" to messages,
+                "response_format" to JsonObject(mapOf("type" to JsonPrimitive("json_object"))), "temperature" to JsonPrimitive(0.2)))
         }
 
         /**
@@ -121,14 +119,14 @@ class OpenRouterAvatar(private val keys: KeySource, private val http: HttpPort) 
             val start = content.indexOf('{')
             val end = content.lastIndexOf('}')
             if (start < 0 || end <= start) return AiResult.BadReply("no JSON object")
-            var o = runCatching { JSONObject(content.substring(start, end + 1)) }.getOrNull() ?: return AiResult.BadReply("invalid JSON")
-            for (wrap in listOf("config", "options")) o.optJSONObject(wrap)?.let { o = it }
+            var o = jsonOrNull(content.substring(start, end + 1)) ?: return AiResult.BadReply("invalid JSON")
+            for (wrap in listOf("config", "options")) o.obj(wrap)?.let { o = it }
             val cfg = current.toMutableMap()
             val applied = linkedMapOf<String, String>()
             val ignored = mutableListOf<String>()
-            for (key in o.keys().asSequence().toList().sorted()) {
+            for (key in o.keys.sorted()) {
                 val c = spec.categories.firstOrNull { norm(it.id) == norm(key) || norm(it.label) == norm(key) }
-                val raw = o.opt(key)?.toString().orEmpty()
+                val raw = o.str(key)
                 if (c == null || CgcConfig.soon(c, engine)) { ignored += key; continue }
                 val opt = c.options.firstOrNull { norm(it.id) == norm(raw) } ?: c.options.firstOrNull { norm(it.label) == norm(raw) }
                     ?: if (c.kind == CgcSpec.KIND_COLOR || c.kind == CgcSpec.KIND_TINT) nearest(c, raw) else null
@@ -164,27 +162,6 @@ class OpenRouterAvatar(private val keys: KeySource, private val http: HttpPort) 
 
         /** OpenRouter's {"error": {"message"}} or a short status line; the body is never echoed whole. */
         fun errorMessage(body: String): String =
-            runCatching { JSONObject(body).getJSONObject("error").getString("message") }.getOrNull()?.take(200) ?: "request failed"
-    }
-}
-
-/** The real POST (HttpURLConnection, 30 s timeouts). Call it off the main thread. */
-class UrlConnectionHttp : HttpPort {
-    override fun post(url: String, headers: Map<String, String>, body: String): HttpReply {
-        val c = URL(url).openConnection() as HttpURLConnection
-        try {
-            c.requestMethod = "POST"
-            c.connectTimeout = 30_000
-            c.readTimeout = 60_000
-            c.doOutput = true
-            headers.forEach { (k, v) -> c.setRequestProperty(k, v) }
-            c.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
-            val code = c.responseCode
-            val stream = if (code in 200..299) c.inputStream else c.errorStream
-            val text = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
-            return HttpReply(code, text)
-        } finally {
-            c.disconnect()
-        }
+            (jsonOrNull(body)?.obj("error")?.get("message") as? JsonPrimitive)?.takeIf { it.isString }?.content?.take(200) ?: "request failed"
     }
 }
