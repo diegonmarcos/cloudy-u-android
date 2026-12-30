@@ -320,7 +320,7 @@
    "ktlint:no-unused-imports": 4
   },
   "ac_cloud-nav": {
-   "ktlint:no-unused-imports": 13,
+   "ktlint:no-unused-imports": 12,
    "ktlint:parse-or-internal-error": 1
   },
   "ac_cloud-news": {
