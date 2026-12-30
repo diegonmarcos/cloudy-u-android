@@ -22,26 +22,26 @@ interface AiSessionStore {
 /** Sessions for the life of the process (Cloud Browser: the conversation outlives closing the page, not the app). */
 class AiMemorySessions : AiSessionStore {
     private val map = LinkedHashMap<String, AiSession>()
-    @Synchronized override fun all(): List<AiSession> = map.values.sortedByDescending { it.updated }
-    @Synchronized override fun put(s: AiSession) { map[s.id] = s }
-    @Synchronized override fun delete(id: String) { map.remove(id) }
+    @AiSynchronized override fun all(): List<AiSession> = map.values.sortedByDescending { it.updated }
+    @AiSynchronized override fun put(s: AiSession) { map[s.id] = s }
+    @AiSynchronized override fun delete(id: String) { map.remove(id) }
 }
 
 /** Sessions in one JSON file (under filesDir). */
 class AiFileSessions(private val file: AiFile) : AiSessionStore {
-    @Synchronized override fun all(): List<AiSession> = read().sortedByDescending { it.updated }
+    @AiSynchronized override fun all(): List<AiSession> = read().sortedByDescending { it.updated }
 
-    @Synchronized override fun put(s: AiSession) = write(listOf(s) + read().filterNot { it.id == s.id })
+    @AiSynchronized override fun put(s: AiSession) = write(listOf(s) + read().filterNot { it.id == s.id })
 
-    @Synchronized override fun delete(id: String) = write(read().filterNot { it.id == id })
+    @AiSynchronized override fun delete(id: String) = write(read().filterNot { it.id == id })
 
     private fun read(): List<AiSession> = runCatching {
-        Json.parseToJsonElement(file.readText()).jsonArray.objs().map { fromJson(it) }
+        Json.parseToJsonElement(aiReadText(file)).jsonArray.objs().map { fromJson(it) }
     }.getOrDefault(emptyList())
 
     private fun write(list: List<AiSession>) {
-        file.parentFile?.mkdirs()
-        file.writeText(JsonArray(list.map { toJson(it) }).toString())
+        aiMakeParentDirs(file)
+        aiWriteText(file, JsonArray(list.map { toJson(it) }).toString())
     }
 
     companion object {
@@ -78,8 +78,8 @@ object AiSessions {
         val day = aiDay(updated, zone)
         val today = aiDay(now, zone)
         return when {
-            !day.isBefore(today) -> AiBucket.TODAY
-            !day.isBefore(today.minusDays(7)) -> AiBucket.PREVIOUS_7_DAYS
+            aiEpochDay(day) >= aiEpochDay(today) -> AiBucket.TODAY
+            aiEpochDay(day) >= aiEpochDay(today) - 7 -> AiBucket.PREVIOUS_7_DAYS
             else -> AiBucket.OLDER
         }
     }

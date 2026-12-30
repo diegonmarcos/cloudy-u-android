@@ -10,7 +10,7 @@ import kotlinx.serialization.json.putJsonObject
 data class AiAttachment(val id: String, val name: String, val mime: String, val path: String, val bytes: Long) {
     val image: Boolean get() = mime.startsWith("image/")
     val text: Boolean get() = mime.startsWith("text/") || mime in AiMime.TEXT_MIMES
-    val file: AiFile get() = AiFile(path)
+    val file: AiFile get() = aiFile(path)
 
     fun toJson(): JsonObject = buildJsonObject { put("id", id); put("name", name); put("mime", mime); put("path", path); put("bytes", bytes) }
 
@@ -107,11 +107,11 @@ class AiImageStore(private val dir: AiFile, private val download: (String) -> By
             ?: (if (url.startsWith("https://")) download(url)?.let { b -> (AiImages.sniff(b) ?: return null) to b } else null)
             ?: return null
         val (mime, bytes) = decoded
-        dir.mkdirs()
+        aiMakeDirs(dir)
         val id = aiUuid()
-        val f = AiFile(dir, "ai-image-" + id.take(8) + "." + AiImages.extension(mime))
-        f.writeBytes(bytes)
-        return AiAttachment(id, f.name, mime, f.path, bytes.size.toLong())
+        val f = aiFileIn(dir, "ai-image-" + id.take(8) + "." + AiImages.extension(mime))
+        aiWriteBytes(f, bytes)
+        return AiAttachment(id, aiFileName(f), mime, aiFilePath(f), bytes.size.toLong())
     }
 }
 

@@ -16,65 +16,95 @@
 // It declares no store of its own: sessions go in the AiSessionStore the host gives it.
 // Dependencies: libs:model-catalogue for the shared agent descriptor (AgentCatalogue) the Agent picker lists.
 //
-// Same sparse-version shape as libs:ui-kit: it builds under whichever AGP the consuming app pulls it in with.
+// Kotlin Multiplatform (#2490): commonMain is the chat, also compiled to Kotlin/Wasm with the browser twins of src/wasmJsMain; the Android
+// twins stay in src/main (AGP 8 consumers only). Under either target it builds with whichever AGP the consuming app pulls it in with.
 // TESTED here by AiProtocolTest (JVM) and through the consumers (Cloud Search's SearchShellTest drives the page).
+def lib_namespace = 'com.diegonmarcos.superapp.ai'
+// BEGIN fleet-kmp-android (#2463: byte-equal in every lib that carries it, cloud-android-kmp-lib-block-guard.py; set lib_namespace above it)
+// The consumer picks the AGP: AGP 9 only allows com.android.kotlin.multiplatform.library, AGP 8 only com.android.library.
+def agp9 = com.android.Version.ANDROID_GRADLE_PLUGIN_VERSION.tokenize('.')[0].toInteger() >= 9
+apply plugin: 'org.jetbrains.kotlin.multiplatform'
+apply plugin: agp9 ? 'com.android.kotlin.multiplatform.library' : 'com.android.library'
+apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 
-plugins {
-    id 'com.android.library'
-    id 'org.jetbrains.kotlin.android'
-    id 'org.jetbrains.kotlin.plugin.compose'
+kotlin {
+    def jvm17 = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+    if (agp9) {
+        androidLibrary {
+            namespace = lib_namespace
+            compileSdk = 36
+            minSdk = 26
+            compilerOptions { jvmTarget.set(jvm17) }
+        }
+    } else {
+        androidTarget { compilerOptions { jvmTarget.set(jvm17) } }
+    }
 }
 
-apply from: '../fleet-urls.gradle'   // #2217 fleetMeshUrl(): the C3 ML Routing gateway's mesh address comes from the one fleet declaration
-
-android {
-    namespace 'com.diegonmarcos.superapp.ai'
+if (!agp9) android {
+    namespace lib_namespace
     compileSdk 36
-
-    defaultConfig {
-        minSdk 26
-        // #2217 A5 (catalogue readers) the Model Catalogue's live search reads the gateway's GET /v1/models first
-        // (AiModelSearch.sources), the public list when it leaves nothing. '' when the service is not declared. A host whose
-        // network security config does not list the mesh host has that read refused at once and reads the public list.
-        buildConfigField "String", "ML_ROUTING_URL", "\"${fleetMeshUrl('c3-ml-routing-api')}\""
-    }
-
-    buildFeatures {
-        compose = true
-        buildConfig = true
-    }
-
-    // #2367 the chat (its pages, state, hosts, backends and wire) lives in src/commonMain/kotlin so the web build compiles the very same files
-    sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
-
+    defaultConfig { minSdk 26 }
+    buildFeatures { compose = true }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
 }
+// END fleet-kmp-android
 
+// the web side only for a build that asks (libs:ui-kit says why)
+def web = findProperty('fleet.wasm') == 'true' && findProject(':libs:platform') != null
 kotlin {
-    compilerOptions {
-        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    if (web) wasmJs { browser() }
+    if (web) sourceSets {
+        wasmJsMain.dependencies { implementation project(':libs:platform') }
     }
+}
+
+apply from: '../fleet-urls.gradle'   // #2217 fleetMeshUrl(): the C3 ML Routing gateway's mesh address comes from the one fleet declaration
+
+if (!agp9) {
+    android {
+        buildFeatures { buildConfig = true }
+        // #2217 A5 (catalogue readers) the Model Catalogue's live search reads the gateway's GET /v1/models first
+        // (AiModelSearch.sources), the public list when it leaves nothing. '' when the service is not declared. A host whose
+        // network security config does not list the mesh host has that read refused at once and reads the public list.
+        defaultConfig { buildConfigField "String", "ML_ROUTING_URL", "\"${fleetMeshUrl('c3-ml-routing-api')}\"" }
+    }
+    android.sourceSets.main {
+        manifest.srcFile 'src/main/AndroidManifest.xml'
+        java.srcDirs += 'src/main/kotlin'
+    }
+    kotlin.sourceSets.androidMain.kotlin.srcDir('src/main/kotlin')
+    android.sourceSets.test.resources.srcDirs += 'src/test/resources'
+    kotlin.sourceSets.androidUnitTest.kotlin.srcDir('src/test/kotlin')
 }
 
 dependencies {
     // `api`: a consumer builds the theme (Color, Brush, Dp, TextUnit) and fills composable slots, and
     // reads AgentCatalogue for the Agent picker.
-    api platform('androidx.compose:compose-bom:2025.11.01')
-    api 'androidx.compose.ui:ui'
-    api 'androidx.compose.foundation:foundation'
-    api 'androidx.compose.material3:material3'
-    api project(':libs:model-catalogue')
-    implementation project(':libs:fleet-data-client')   // #1547 the composer declaration is served at runtime
-    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3'
-    implementation 'androidx.activity:activity-compose:1.9.3' // BackHandler: back closes the catalogue pages; the attach pickers
-    implementation 'androidx.core:core-ktx:1.15.0' // FileProvider: the camera shot and the share sheet
+    // Compose Multiplatform versions: the ones of ab_cloud-libs-shared/web/gradle/libs.versions.toml.
+    commonMainApi 'org.jetbrains.compose.runtime:runtime:1.9.3'
+    commonMainApi 'org.jetbrains.compose.ui:ui:1.9.3'
+    commonMainApi 'org.jetbrains.compose.foundation:foundation:1.9.3'
+    commonMainApi 'org.jetbrains.compose.material3:material3:1.9.0'
+    commonMainApi project(':libs:model-catalogue')
+    commonMainApi 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3' // #2463 the JSON commonMain reads and writes on both targets; AiTool and AiRequest carry it
+    commonMainImplementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0'
 
-    api 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3' // #2463 the JSON commonMain reads and writes on both targets; AiTool and AiRequest carry it
+    androidMainApi project.dependencies.platform('androidx.compose:compose-bom:2025.11.01')
+    androidMainApi 'androidx.compose.ui:ui'
+    androidMainApi 'androidx.compose.foundation:foundation'
+    androidMainApi 'androidx.compose.material3:material3'
+    androidMainImplementation project(':libs:fleet-data-client')   // #1547 the composer declaration is served at runtime
+    androidMainImplementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3'
+    androidMainImplementation 'androidx.activity:activity-compose:1.9.3' // BackHandler: back closes the catalogue pages; the attach pickers
+    androidMainImplementation 'androidx.core:core-ktx:1.15.0' // FileProvider: the camera shot and the share sheet
 
-    // Android's own org.json at runtime; the real library for the JVM suite.
-    testImplementation 'org.json:json:20240303'
-    testImplementation 'junit:junit:4.13.2'
+    if (!agp9) {
+        // Android's own org.json at runtime; the real library for the JVM suite.
+        testImplementation 'org.json:json:20240303'
+        testImplementation 'junit:junit:4.13.2'
+    }
 }

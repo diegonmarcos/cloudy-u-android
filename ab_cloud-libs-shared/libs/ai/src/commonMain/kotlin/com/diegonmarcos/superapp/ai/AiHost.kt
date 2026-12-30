@@ -1,5 +1,6 @@
 package com.diegonmarcos.superapp.ai
 
+import kotlin.concurrent.Volatile
 import com.diegonmarcos.superapp.modelcatalogue.AgentCatalogue
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -120,7 +121,7 @@ class AiStandardHost(
     /** Image in / image out and vision: the OpenRouter road for a message with an image or an ask for one. Null = every message goes the usual way. */
     private val media: AiMedia? = null,
     /** A file's bytes for the wire (null = unreadable). */
-    private val files: (AiAttachment) -> ByteArray? = { a -> runCatching { a.file.readBytes() }.getOrNull() },
+    private val files: (AiAttachment) -> ByteArray? = { a -> runCatching { aiReadBytes(a.file) }.getOrNull() },
 ) : AiHost {
     @Volatile private var effortValue: String = ""
     @Volatile private var headers: Map<String, String> = emptyMap()
@@ -164,7 +165,7 @@ class AiStandardHost(
             val cost = us.mapNotNull { it.cost }.takeIf { it.isNotEmpty() }?.sum()
             return AiUsageLine(label, "${us.sumOf { it.prompt }} in · ${us.sumOf { it.completion }} out" + (cost?.let { " · \$" + aiFormat("%.4f", it) } ?: ""))
         }
-        val day = aiDay(System.currentTimeMillis(), aiSystemZone())
+        val day = aiDay(aiNow(), aiSystemZone())
         val today = used.filter { aiDay(it.at, aiSystemZone()) == day }
         return listOf(line("This session", used.filter { it.session == sessionId }.map { it.u }), line("Today", today.map { it.u }))
     }
@@ -214,8 +215,8 @@ class AiStandardHost(
         }
         val meta = listOfNotNull(agent?.label, sendModel.takeIf { x -> x.isNotBlank() && (agent == null || agent.modelFor(x) != null) }).joinToString(" · ")
         val answered = asked.copy(
-            messages = asked.messages + AiMsg("assistant", answer, meta, reply.usage?.prompt ?: 0, reply.usage?.completion ?: 0, saved, at = System.currentTimeMillis()),
-            updated = System.currentTimeMillis(),
+            messages = asked.messages + AiMsg("assistant", answer, meta, reply.usage?.prompt ?: 0, reply.usage?.completion ?: 0, saved, at = aiNow()),
+            updated = aiNow(),
         )
         store.put(answered)
         return AiOutcome(answered, null, reply.citations)
@@ -247,6 +248,6 @@ class AiStandardHost(
         val tool = tools.firstOrNull { it.name == c.name } ?: return "unknown tool: ${c.name}"
         val args = runCatching { aiObject(c.arguments) }.getOrDefault(JsonObject(emptyMap()))
         if (tool.mutating && !sink.consent(AiConsentRequest(c.id, tool.name, tool.sentence(args)))) return "denied: the user did not allow ${tool.name}"
-        return runCatching { tool.run(args) }.getOrElse { "error: ${it.message ?: it.javaClass.simpleName}" }
+        return runCatching { tool.run(args) }.getOrElse { "error: ${it.message ?: it::class.simpleName.orEmpty()}" }
     }
 }

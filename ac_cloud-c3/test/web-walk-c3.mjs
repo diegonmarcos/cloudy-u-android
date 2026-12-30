@@ -16,6 +16,7 @@ fs.mkdirSync(shots, { recursive: true });
 const pages = JSON.parse(fs.readFileSync(path.join(app, "build.json"), "utf8")).web.walk;
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".wasm": "application/wasm", ".json": "application/json", ".ttf": "font/ttf" };
 const BASE = "https://fleet.test/";
+const RAW = "/diegonmarcos/cloudy-u-android/main/";
 const bad = [];
 
 const browser = await chromium.launch({ args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader"] });
@@ -29,6 +30,9 @@ await context.route("**/*", (route) => {
     if (!fs.existsSync(file)) return route.fulfill({ status: 404, body: "not in the dist" });
     return route.fulfill({ status: 200, contentType: TYPES[path.extname(file)] || "application/octet-stream", body: fs.readFileSync(file) });
   }
+  // a file of this public repo (the fleet datasets the pages read) comes from the checkout
+  const local = url.host === "raw.githubusercontent.com" && url.pathname.startsWith(RAW) ? path.join(app, "..", decodeURIComponent(url.pathname.slice(RAW.length))) : "";
+  if (local && fs.existsSync(local)) return route.fulfill({ status: 200, headers: cors, contentType: "application/json", body: fs.readFileSync(local) });
   return route.fulfill({ status: 200, headers: cors, contentType: "application/json", body: "{}" });
 });
 
