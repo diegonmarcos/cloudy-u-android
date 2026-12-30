@@ -14,6 +14,7 @@ private const val DIR = "captures"
 /** The settings and the gallery, kept by the platform (a browser: localStorage and its private file system). */
 class CameraState(private val platform: AppPlatform) {
     private val kv = platform.kv("camera")
+    val actions = platform.actions
     var front by mutableStateOf(kv.getBoolean("front", false))
         private set
     var grid by mutableStateOf(kv.getBoolean("grid", false))

@@ -50,7 +50,8 @@ CFG = json.loads(r'''{
   "app/build.gradle.kts"
  ],
  "src_roots": [
-  "app/src/main"
+  "app/src/main",
+  "shared/src/commonMain"
  ],
  "enum": {
   "file": "app/src/main/java/cld/camera/CamConfig.kt",
@@ -85,7 +86,7 @@ CFG = json.loads(r'''{
   "app/src/main/res/layout/activity_main.xml": [
    "PageTabsView"
   ],
-  "app/src/main/res/layout/scan_result_dialog.xml": [
+  "shared/src/commonMain/kotlin/cld/camera/shared/ScanResultCard.kt": [
    "TabLayout"
   ]
  },

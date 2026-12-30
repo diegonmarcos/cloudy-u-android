@@ -3,6 +3,8 @@ package com.diegonmarcos.cloudagenda
 import com.diegonmarcos.cloudagenda.data.CalendarMath
 import com.diegonmarcos.cloudagenda.data.MockTasks
 import com.diegonmarcos.cloudagenda.data.parse
+import com.diegonmarcos.cloudagenda.time.LocalDate
+import com.diegonmarcos.cloudagenda.time.YearMonth
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -10,8 +12,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.io.File
-import java.time.LocalDate
-import java.time.YearMonth
 
 /** #1464 month paging, the year grid layout and the date math of the Calendar. */
 @RunWith(RobolectricTestRunner::class)

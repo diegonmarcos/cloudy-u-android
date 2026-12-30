@@ -22,8 +22,8 @@ class Nav2465Test {
     private val shown = BarSections.shown(nav, rows)
 
     @Test fun theBarIsInTheAskedOrderWithTheAskedNames() {
-        assertEquals(listOf("cb", "pm", "nw", "start", "pr", "vl", "markz"), nav.bottomNav)
-        assertEquals(listOf("CB", "PM", "News", "Home", "PR", "VL", "MK"), nav.bottomNav.map { nav.section(it)!!.label })
+        assertEquals(listOf("cb", "pm", "nw", "pr", "vl", "markz"), nav.bottomNav)
+        assertEquals(listOf("CB", "PM", "News", "PR", "VL", "MK"), nav.bottomNav.map { nav.section(it)!!.label })
     }
 
     @Test fun pmHoldsTheFourRowsWithEveryOldPage() {

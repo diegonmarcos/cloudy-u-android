@@ -45,7 +45,7 @@ class DeclarationsTest {
     @Test fun `sections parse, match what gradle baked, and every page sits in one`() {
         val sections = Declarations.sectionsOf(nav)
         assertEquals(sections, Declarations.sections)
-        assertEquals("the island is the declared bottom_nav, at most five", listOf("calculator", "sheet", "home", "measure", "toolkit"), sections.map { it.id })
+        assertEquals("the island is the declared bottom_nav, at most five", listOf("calculator", "sheet", "measure", "toolkit"), sections.map { it.id })
         assertTrue(sections.size <= 5)
         assertEquals(sections.size, sections.map { it.id }.toSet().size)
         tabs.forEach { t -> assertTrue("tab ${t.id} names section ${t.section}", nav.sections.any { it.id == t.section }) }

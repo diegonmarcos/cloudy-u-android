@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -80,9 +79,7 @@ class MapsConfigFragment : KitComposeFragment() {
     @Composable
     override fun Content() {
         check(tick >= 0)   // a read of the counter: a bump recomposes the whole page
-        MapsPage {
-            if (section == SECTION_TRACKER) Tracker() else Apis()
-        }
+        if (section == SECTION_TRACKER) MapsPage { Tracker() } else Apis()
     }
 
     // ── TRACKER section ──────────────────────────────────────────────
@@ -218,125 +215,38 @@ class MapsConfigFragment : KitComposeFragment() {
     }
 
     // ── APIs section ─────────────────────────────────────────────────
+    /** The page is [ApisPage] (commonMain); this reads and writes the phone's prefs under it. */
     @Composable
     private fun Apis() {
         val ctx = LocalContext.current
+        val view = LocalView.current
         val providerPrefs = MapsProviderPrefs(ctx)
         val apiKeyPrefs = MapsApiKeyPrefs(ctx)
-        val all = MapsProviders.loadFromBuildConfig()
-
-        // Basemap: "Auto" lets each screen keep its own smart default (Navigation
-        // dark, Places satellite, Routes light, …) resolved to vector/hybrid or
-        // raster by the family choice; picking a concrete style below PINS it
-        // everywhere, overriding every screen's default. Vector/hybrid styles
-        // fall back to raster automatically if their fetch fails at runtime.
+        // Basemap: "Auto" lets each screen keep its own smart default resolved to vector/hybrid or raster by the family
+        // choice; a pinned style overrides every screen. Vector/hybrid styles fall back to raster if their fetch fails.
         val basemapPrefs = MapsBasemapPrefs(ctx)
-        MapsHeading("Basemap")
-        MapsCaption("Auto keeps each screen's own look (Navigation dark, Places satellite, Routes light…), just swapping vector/raster/hybrid rendering. Pinning a specific map below overrides that everywhere.")
-        PickRow("Auto — Vector (recommended)", "Each screen's default, rendered as English-labelled vector/hybrid",
-            selected = basemapPrefs.explicitStyleKey == null && basemapPrefs.preferVectorFamily) {
-            basemapPrefs.explicitStyleKey = null; basemapPrefs.preferVectorFamily = true; tick++
-        }
-        Gap(6)
-        PickRow("Auto — Raster", "Each screen's default, rendered as fixed local-language tile images",
-            selected = basemapPrefs.explicitStyleKey == null && !basemapPrefs.preferVectorFamily) {
-            basemapPrefs.explicitStyleKey = null; basemapPrefs.preferVectorFamily = false; tick++
-        }
-        Gap(14)
-        MapStyles.order.forEach { key ->
+        val styles = MapStyles.order.map { key ->
             val s = MapStyles.get(key)
-            val kind = when { s.hybrid -> "Hybrid — imagery + English vector overlay"; s.vectorStyleUrl != null -> "Vector — English labels, on-device"; else -> "Raster — fixed tile images" }
-            PickRow(s.label, kind, selected = basemapPrefs.explicitStyleKey == key) {
-                basemapPrefs.explicitStyleKey = key; tick++
-            }
-            Gap(6)
+            BasemapChoice(key, s.label, BasemapChoices.kind(s.hybrid, s.vectorStyleUrl != null))
         }
-        Gap(20)
-
-        // Search (forward geocode) — the universal search bar's backend.
-        MapsHeading("Search (geocoder)")
-        MapsCaption("Backs the search bar across Routes / Navigation / Places — turns 'Berlin', a street, a restaurant, anything into coordinates.")
-        for (provider in MapsProviders.forKind(all, "search")) {
-            ProviderRow(provider, apiKeyPrefs, selected = providerPrefs.activeSearch == provider.id) {
-                providerPrefs.activeSearch = provider.id; tick++
-            }
-            Gap(6)
-        }
-
-        // Reverse geocoder.
-        Gap(20)
-        MapsHeading("Reverse geocoder")
-        MapsCaption("Resolves a GPS point into city + neighborhood. Fires once per Stop event.")
-        for (provider in MapsProviders.forKind(all, "reverse")) {
-            ProviderRow(provider, apiKeyPrefs, selected = providerPrefs.activeReverse == provider.id) {
-                providerPrefs.activeReverse = provider.id; tick++
-            }
-            Gap(6)
-        }
-
-        // POI / Places.
-        Gap(20)
-        MapsHeading("POI / Places")
-        MapsCaption("Resolves an amenity (restaurant, shop, café) and backs the Places category islands (Overpass).")
-        for (provider in MapsProviders.forKind(all, "poi")) {
-            ProviderRow(provider, apiKeyPrefs, selected = providerPrefs.activePoi == provider.id) {
-                providerPrefs.activePoi = provider.id; tick++
-            }
-            Gap(6)
-        }
+        ApisPage(
+            styles = styles,
+            pick = BasemapPick(basemapPrefs.explicitStyleKey, basemapPrefs.preferVectorFamily),
+            providers = MapsProviders.loadFromBuildConfig(),
+            active = listOf("search", "reverse", "poi").associateWith { providerPrefs.activeFor(it) },
+            keyOf = apiKeyPrefs::get,
+            actions = ApisActions(
+                onAuto = { vector -> basemapPrefs.explicitStyleKey = null; basemapPrefs.preferVectorFamily = vector; tick++ },
+                onPin = { key -> basemapPrefs.explicitStyleKey = key; tick++ },
+                onProvider = { kind, id -> providerPrefs.setActiveFor(kind, id); tick++ },
+                onKey = apiKeyPrefs::set,
+                onTap = { MapsHaptics.tap(view) },
+            ),
+        )
     }
 
     @Composable
     private fun Gap(size: Int) { Spacer(Modifier.height(size.dp)) }
-
-    @Composable
-    private fun PickRow(label: String, sub: String, selected: Boolean, onPick: () -> Unit) {
-        val p = LocalKitPalette.current
-        MapsTile(Modifier.testTag("maps:config:pick:$label"), selected = selected, onClick = onPick) {
-            Text((if (selected) "● " else "○ ") + label, color = p.textPrimary, style = MaterialTheme.typography.titleMedium)
-            Text(sub, color = p.textSecondary, style = MaterialTheme.typography.bodySmall)
-        }
-    }
-
-    @Composable
-    private fun ProviderRow(
-        provider: MapsProvider,
-        apiKeyPrefs: MapsApiKeyPrefs,
-        selected: Boolean,
-        onPick: () -> Unit,
-    ) {
-        val p = LocalKitPalette.current
-        MapsTile(Modifier.testTag("maps:config:provider:${provider.id}"), selected = selected, onClick = onPick) {
-            Text(
-                (if (selected) "● " else "○ ") + provider.label +
-                    "   [" + hostShort(provider.host) + "]" +
-                    "   " + provider.freeTier,
-                color = p.textPrimary, style = MaterialTheme.typography.titleMedium,
-            )
-            if (provider.requiresApiKey) {
-                var key by remember(provider.id) { mutableStateOf(apiKeyPrefs.get(provider.id)) }
-                val has = key.isNotEmpty()
-                Text(if (has) "API key ✓" else "Needs API key ↓",
-                    color = if (has) p.accent else p.warn, style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(top = 4.dp))
-                OutlinedTextField(
-                    value = key,
-                    onValueChange = { key = it; apiKeyPrefs.set(provider.id, it) },
-                    placeholder = { Text("API key for ${provider.label}") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth().testTag("maps:config:key:${provider.id}"),
-                )
-            }
-        }
-    }
-
-    private fun hostShort(host: String): String = when (host) {
-        "free-noauth"  -> "FREE · no account"
-        "free-account" -> "FREE · account"
-        "paid"         -> "PAID"
-        "self"         -> "SELF-HOSTED"
-        else           -> host.uppercase()
-    }
 
     /** A labelled integer slider: shows the live value while dragging, commits (and ticks) on release. */
     @Composable

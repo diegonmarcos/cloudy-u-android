@@ -11,6 +11,7 @@ import com.diegonmarcos.cloudagenda.data.Snapshot
 import com.diegonmarcos.cloudagenda.data.Task
 import com.diegonmarcos.cloudagenda.data.TaskList
 import com.diegonmarcos.cloudagenda.data.TaskStatus
+import com.diegonmarcos.cloudagenda.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -19,7 +20,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.io.File
-import java.time.LocalDate
 
 /** #1757 the Home selector: the project-filter merge, the status cards, and the per-project calendar config (auto mode, lane order). */
 @RunWith(RobolectricTestRunner::class)

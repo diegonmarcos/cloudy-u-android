@@ -30,7 +30,7 @@ base = json.load(open(base_p))
 secs = {s["id"]: s for s in new["sections"]}
 def page(sec, pid):
     return next((p for p in secs.get(sec, {}).get("pages", []) if p["id"] == pid), None)
-if new["bottom_nav"] != ["models", "home", "sim2real"]: bad.append("N1 bottom_nav is %s, want models, home, sim2real" % new["bottom_nav"])
+if new["bottom_nav"] != ["models", "sim2real"]: bad.append("N1 bottom_nav is %s, want models, sim2real (#2499 Home is in the first row)" % new["bottom_nav"])
 labels = {"models": "Models", "home": "Home", "sim2real": "Sim2Real"}
 icons = set(re.findall(r'^\s*"([a-z0-9_]+)"\s+to', open(os.path.join(root, "ab_cloud-libs-shared/libs/ui-icons/src/commonMain/kotlin/com/diegonmarcos/superapp/uiicons/UiIcons.kt")).read(), re.M))
 for k, v in labels.items():
@@ -74,6 +74,8 @@ for i in ids + [s["id"] for s in new["sections"] if not s.get("pages")]:
 if "about" not in secs or "about" in new["bottom_nav"]: bad.append("N8 the hidden about section is missing or on the bar")
 kt = os.path.join(app, "app/src/commonMain/kotlin/com/diegonmarcos/hardtechcad")
 shell = open(os.path.join(kt, "ui/AppShell.kt")).read()
+page_kt = open(os.path.join(kt, "ui/SectionPage.kt")).read()
+if "FleetHomeGrid(nav.sections" not in shell or "header()" not in page_kt or "entries.forEach" not in page_kt: bad.append("N9 Home does not draw the generated grid above its own entries")
 if "NavBarTopSecondRows(" not in shell: bad.append("N6 AppShell does not draw the sub-pages with the shared NavBarTopSecondRows")
 for dp, _, fs in os.walk(kt):
     for f in fs:
@@ -99,7 +101,7 @@ mutant() {   # mutant <name> <python edit of d (build.json)> <needle>
   ( cd "$W/app" && python3 -c "import json;p='build.json';d=json.load(open(p));u=d['ui'];$2;json.dump(d,open(p,'w'),indent=2)" ) || { bad "mutant '$1' could not be planted"; return; }
   if o="$(check "$W/app" 2>&1)"; then bad "mutant '$1' stayed green"; elif grep -q -- "$3" <<<"$o"; then ok "mutant '$1' is red ($3)"; else bad "mutant '$1' is red for the wrong reason: $o"; fi
 }
-mutant "the bar loses Home"                  "u['bottom_nav'].remove('home')"                                                                        "N1 bottom_nav"
+mutant "the bar gets Home back"              "u['bottom_nav'].insert(1,'home')"                                                                        "N1 bottom_nav"
 mutant "Models is renamed"                   "[s.__setitem__('label','Mod') for s in u['sections'] if s['id']=='models']"                           "N1 section models"
 mutant "BIM is dropped from Models"          "[s['pages'].pop(1) for s in u['sections'] if s['id']=='models']"                                       "N2/N3 bim"
 mutant "Ansys is dropped from Sim2Real"      "[s['pages'].pop() for s in u['sections'] if s['id']=='sim2real']"                                      "N2/N3 ansys"

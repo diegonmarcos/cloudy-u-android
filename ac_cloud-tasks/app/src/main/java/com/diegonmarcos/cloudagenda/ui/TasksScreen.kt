@@ -7,6 +7,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import com.diegonmarcos.cloudagenda.data.DueBucket
 import com.diegonmarcos.cloudagenda.data.TaskGrouping
+import com.diegonmarcos.cloudagenda.time.LocalDate
 import com.diegonmarcos.superapp.uikit.KitBadge
 import com.diegonmarcos.superapp.uikit.KitBadgeChip
 import com.diegonmarcos.superapp.uikit.KitDensity
@@ -16,7 +17,6 @@ import com.diegonmarcos.superapp.uikit.KitStoreDot
 import com.diegonmarcos.superapp.uikit.KitStoreName
 import com.diegonmarcos.superapp.uikit.KitStoreRow
 import com.diegonmarcos.superapp.uikit.KitStoreRowLine
-import java.time.LocalDate
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi

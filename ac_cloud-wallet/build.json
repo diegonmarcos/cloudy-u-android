@@ -207,8 +207,8 @@
       "requires": ["python3", "jq"]
     },
     "memory": {
-      "_doc": "#2489 peak TOTAL PSS of the app on the emulator, every bottom-nav item visited (.github/workflows/wallet-ram-emulator.yml); the run fails above it, and it only goes down. Peak before #2489: 128546 kB; with R8 and uncompressed dex 72799 (run 52750046648) and 74142 (run 52756384602); budget = 74142 + 4096 margin.",
-      "max_pss_kb": 78238
+      "_doc": "#2489 peak TOTAL PSS of the app on the emulator, every bottom-nav item visited (.github/workflows/wallet-ram-emulator.yml); the run fails above it, and it only goes down. Peak before #2489: 128546 kB; with R8 and uncompressed dex 72799 (run 52750046648) and 74142 (run 52756384602); budget = 74142 + 4096 margin. Not debuggable: 55932 (run 52826803534), 53913 (52828481142), 53317 (52828053333), so the halving target 64273 is met; budget = 55932 + 4096.",
+      "max_pss_kb": 60028
     },
     "unit": {
       "_doc": "WalletBottomNavTest (libs:wallet src/test) renders the real WalletBottomNav under Robolectric: item order, the light pill on the selected tab only, Home as a destination of its own, Config lighting nothing, and the island's width and clearance from libs:bottomnav's own dimens. WalletRecreate2489Test recreates an activity shaped like the wallet's and requires its page on screen again.",
