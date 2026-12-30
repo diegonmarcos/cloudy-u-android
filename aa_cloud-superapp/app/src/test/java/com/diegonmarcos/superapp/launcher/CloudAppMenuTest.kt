@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import com.diegonmarcos.superapp.BuildConfig
 import com.diegonmarcos.superapp.appstore.RetiredApps
+import com.diegonmarcos.superapp.appstore.load   // #2490 the phone half of RetiredApps is an extension
 import com.diegonmarcos.superapp.updater.Fleet
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

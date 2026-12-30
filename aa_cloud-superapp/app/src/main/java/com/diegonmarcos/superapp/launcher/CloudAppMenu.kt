@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.sp
 import com.diegonmarcos.superapp.BuildConfig
 import com.diegonmarcos.superapp.apps.CloudStoreHandoff
 import com.diegonmarcos.superapp.appstore.RetiredApps
+import com.diegonmarcos.superapp.appstore.load   // #2490 the phone half of RetiredApps is an extension
 import com.diegonmarcos.superapp.updater.Fleet
 
 /**
