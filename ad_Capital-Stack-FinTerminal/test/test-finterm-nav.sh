@@ -76,8 +76,9 @@ if "Market Monitor" in json.dumps(srcs): bad.append("N4 a source still feeds Mar
 if not any(r.get("from") == "market_monitor" and r.get("tab") == "fi" and r.get("to") == "home" for r in ui.get("redirects", [])): bad.append("N4 the market_monitor deep link does not redirect to the FI Homepage")
 if "Pages.redirect(" not in shell: bad.append("N4 AppShell ignores ui.redirects")
 # N5
-if ui["bottom_nav"] != ["cb", "pm", "nw", "start", "pr", "vl", "markz"]: bad.append("N5 the bottom nav is %s, not CB | PM | News | Home | PR | VL | MK" % ui["bottom_nav"])
-if [secs[s]["label"] for s in ui["bottom_nav"] if s in secs] != ["CB", "PM", "News", "Home", "PR", "VL", "MK"]: bad.append("N5 the bottom nav labels are %s" % [secs[s]["label"] for s in ui["bottom_nav"] if s in secs])
+if ui["bottom_nav"] != ["cb", "pm", "nw", "pr", "vl", "markz"]: bad.append("N5 the bottom nav is %s, not CB | PM | News | PR | VL | MK (#2499 Home is in the first row)" % ui["bottom_nav"])
+if secs.get("start", {}).get("label") != "Home": bad.append("N5 the Home section is gone")
+if [secs[s]["label"] for s in ui["bottom_nav"] if s in secs] != ["CB", "PM", "News", "PR", "VL", "MK"]: bad.append("N5 the bottom nav labels are %s" % [secs[s]["label"] for s in ui["bottom_nav"] if s in secs])
 if rows.get("into") != "pm" or [(r["section"], r["label"]) for r in rows.get("rows", [])] != [("fi", "Fixed Income"), ("eq", "Equity"), ("hg", "Hedge"), ("pm", "Portfolios")]: bad.append("N5 PM does not hold the four rows: %s" % rows)
 if "ex" in secs or "cm" in secs or "ex" in ui["stacks"]: bad.append("N5 the old EX / CM sections are still declared")
 if ui.get("default_section") != ui["bottom_nav"][0]: bad.append("N5 the app does not open on the first section")
