@@ -136,7 +136,7 @@ permissions:
   packages: write   # ghcr publish through ./.github/actions/publish-ghcr (#2178)
 
 concurrency:
-  group: ship-cloud-nix-on-droid-${{ github.ref }}
+  group: ship-cloud-nix-on-droid-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:

@@ -126,7 +126,7 @@ permissions:
   packages: write
 
 concurrency:
-  group: ship-cloud-news-${{ github.ref }}
+  group: ship-cloud-news-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:

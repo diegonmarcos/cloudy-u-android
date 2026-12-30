@@ -137,7 +137,7 @@ permissions:
   packages: write
 
 concurrency:
-  group: ship-hardtech-cad-${{ github.ref }}
+  group: ship-hardtech-cad-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:

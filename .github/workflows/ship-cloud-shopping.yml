@@ -114,7 +114,7 @@ permissions:
   packages: write
 
 concurrency:
-  group: ship-cloud-shopping-${{ github.ref }}
+  group: ship-cloud-shopping-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
