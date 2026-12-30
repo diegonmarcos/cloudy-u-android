@@ -47,7 +47,11 @@ import com.diegonmarcos.cloudlib.web.CloudWeb
 import com.diegonmarcos.cloudlib.web.CloudWebClient
 import com.diegonmarcos.cloudlib.web.WebProfile
 import java.io.File
-import org.json.JSONObject
+import com.diegonmarcos.cloudcanvas.json.jsonObjectOf
+import com.diegonmarcos.cloudcanvas.json.str
+import com.diegonmarcos.cloudcanvas.json.text
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 /**
  * Draw > Board (#1787): an infinite whiteboard in the fleet web view (libs:web-core, profile APP_PAGE, hardware-accelerated).
@@ -75,18 +79,18 @@ class BoardController(ctx: Context) {
     /** A message from the page (main thread). */
     fun onMessage(data: String, proxy: JavaScriptReplyProxy) {
         reply = proxy
-        val m = runCatching { JSONObject(data) }.getOrNull() ?: return
-        when (m.optString("op")) {
+        val m = runCatching { jsonObjectOf(data) }.getOrNull() ?: return
+        when (m.str("op")) {
             "ready" -> sendLoad()
-            "save" -> runCatching { store.write(m.getString("id"), m.getString("snapshot")); boards = store.list() }
+            "save" -> runCatching { store.write(m.text("id"), m.text("snapshot")); boards = store.list() }
                 .onFailure { message = "The board could not be saved: ${it.message}" }
-            "error" -> message = "Board: " + m.optString("message").take(200)
+            "error" -> message = "Board: " + m.str("message").take(200)
         }
     }
 
     private fun sendLoad() {
         val id = currentId
-        val o = JSONObject().put("op", "load").put("id", id).put("snapshot", store.read(id) ?: JSONObject.NULL)
+        val o = buildJsonObject { put("op", "load"); put("id", id); put("snapshot", store.read(id)) }
         runCatching { reply?.postMessage(o.toString()) }
     }
 

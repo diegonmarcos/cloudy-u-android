@@ -1,8 +1,5 @@
 package com.diegonmarcos.clouddrive.sync
 
-import com.diegonmarcos.clouddrive.Declarations
-import java.net.HttpURLConnection
-import java.net.URL
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -158,25 +155,22 @@ object GitHubRepos {
         repos.filter { it.private == wantPrivate }.sortedBy { it.name.lowercase() }
 
     /**
-     * Every page of the declared list route, up to the declared maximum. Blocking — the
-     * caller runs it on an IO dispatcher.
+     * The page walk of one list route: [urlOf] a page number, [get] one GET of it with [headers]. Inline, so a host whose
+     * GET suspends (the browser's fetch) calls it from a coroutine and a blocking one (the APK's) calls it as is.
      *
-     * A page shorter than the previous one ends the walk; hitting [Declarations.GitApiDecl.maxPages]
-     * with a full page ends it too and reports `complete = false`, so the page can SAY the
-     * listing was truncated instead of silently showing a prefix of the account.
+     * A page shorter than the previous one ends the walk; hitting [maxPages] with a full page ends it too and reports
+     * `complete = false`, so the page can SAY the listing was truncated instead of silently showing a prefix of the account.
      */
-    fun fetch(api: Declarations.GitApiDecl, token: String): Result<Page> {
-        if (api.baseUrl.isBlank() || api.reposPath.isBlank()) return Result.failure(IllegalStateException("no repos route declared"))
-        if (token.isBlank()) return Result.failure(IllegalStateException("no token: sign in first"))
+    inline fun walk(urlOf: (Int) -> String, maxPages: Int, headers: Map<String, String>, get: (String, Map<String, String>) -> Result<String>): Result<Page> {
         val all = mutableListOf<Repo>()
         var complete = true
         var page = 1
-        while (page <= api.maxPages) {
-            val batch = get(api.reposUrl(page), mapOf("Authorization" to "Bearer $token", "Accept" to "application/vnd.github+json")).getOrElse { return Result.failure(it) }
+        while (page <= maxPages) {
+            val batch = get(urlOf(page), headers).getOrElse { return Result.failure(it) }
             val parsed = parse(batch)
             all += parsed
             if (parsed.isEmpty()) break
-            if (page == api.maxPages) { complete = false; break }
+            if (page == maxPages) { complete = false; break }
             page++
         }
         // De-duplicate on owner/name: a repository that moved page between two requests
@@ -184,34 +178,4 @@ object GitHubRepos {
         val unique = all.distinctBy { it.owner + "/" + it.name }
         return Result.success(Page(unique, complete))
     }
-
-    /** One GET with the given request [headers] (the token rides only there). #1149 internal: the other hosts and the unauthenticated Cloud list use it too. */
-    internal fun get(url: String, headers: Map<String, String>): Result<String> {
-        // #1106 never a socket on the UI thread.
-        if (com.diegonmarcos.clouddrive.startup.StartupGuard.onMainThread()) return Result.failure(IllegalStateException("not asked from the main thread"))
-        var conn: HttpURLConnection? = null
-        return try {
-            conn = (URL(url).openConnection() as HttpURLConnection).apply {
-                requestMethod = "GET"
-                connectTimeout = CONNECT_TIMEOUT_MS
-                readTimeout = READ_TIMEOUT_MS
-                headers.forEach { (k, v) -> setRequestProperty(k, v) }
-                setRequestProperty("User-Agent", USER_AGENT)
-            }
-            val code = conn.responseCode
-            if (code !in 200..299) {
-                // The body can carry the token back in an echoed URL; only the code is reported.
-                return Result.failure(IllegalStateException("HTTP $code from the repository listing"))
-            }
-            Result.success(conn.inputStream.bufferedReader().use { it.readText() })
-        } catch (t: Throwable) {
-            Result.failure(t)
-        } finally {
-            conn?.disconnect()
-        }
-    }
-
-    private const val CONNECT_TIMEOUT_MS = 8000
-    private const val READ_TIMEOUT_MS = 20000
-    private const val USER_AGENT = "Cloud-Drive-GitPage/1"
 }

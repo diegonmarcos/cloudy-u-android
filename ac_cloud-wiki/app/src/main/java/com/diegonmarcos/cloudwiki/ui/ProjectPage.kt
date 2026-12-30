@@ -49,9 +49,8 @@ fun ProjectPage(project: ChronosRepo.Project, label: String) {
     val ctx = LocalContext.current.applicationContext
     val repo by ChronosRepo.state.collectAsState()
     var tab by rememberSaveable(project.id) { mutableStateOf(ProjectTabs.TOPICS) }
-    val explorer = remember(project) {
-        ChronosPage(project.id + ".explorer", label, "token", project.sourceDir + "/" + project.explorer, null, emptyList())
-    }
+    // #2490 a data class, so no remember: Android Lint does not read commonMain and took the remembered value for Unit (RememberReturnType)
+    val explorer = ChronosPage(project.id + ".explorer", label, "token", project.sourceDir + "/" + project.explorer, null, emptyList())
     Column(Modifier.fillMaxSize().testTag(Tags.PROJECT)) {
         NavBarTopSecondRow(
             pages = listOf(
