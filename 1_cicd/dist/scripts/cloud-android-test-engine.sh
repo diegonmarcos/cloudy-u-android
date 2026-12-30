@@ -242,8 +242,9 @@ shell)
     # the entire suite — the exact "gate that never fires" this file warns about
     # in three other places — so that case refuses to run at all.
     OWN_PATHS="$(mktemp)"
+    TESTER_OWN="$(mktemp)"
     TRACE="$(mktemp)"
-    trap 'rm -f "$OWN_PATHS" "$TRACE"' EXIT INT TERM
+    trap 'rm -f "$OWN_PATHS" "$TESTER_OWN" "$TRACE"' EXIT INT TERM
 
     # BOTH the status and the emptiness. A refusal that still printed something
     # would otherwise look like an answer — which is exactly what
@@ -350,7 +351,7 @@ shell)
                 }
             }
             END { for (p in seen) print p }
-        ' "$OWN_PATHS" "$1" | LC_ALL=C sort | tr '\n' ' '
+        ' "$TESTER_OWN" "$1" | LC_ALL=C sort | tr '\n' ' '
     }
 
     # A tester that hands the repository ROOT ITSELF to another program has a
@@ -406,6 +407,10 @@ shell)
         # script on the first untraced tester. This file's own sibling engine
         # carries that scar in a comment; no reason to earn it twice.
         reach=""
+        # #2463 A tester that GATES on a shared file (the licence register) names it in tests.shell.own_reads["<tester>"]: those paths
+        # count as own source for that tester only; every other foreign path still downgrades it.
+        cp "$OWN_PATHS" "$TESTER_OWN"
+        _json ".tests.shell.own_reads[\"$base\"][]?" >>"$TESTER_OWN"
         if [ "$traced" = yes ]; then reach="$(_foreign_reach "$TRACE")"; fi
         if [ "$traced" = yes ] && [ -n "$(_unbounded_reach "$TRACE")" ]; then
             warn "$base hands the repository root to another program — whatever that program reads cannot be seen from here, so this tester's reach is UNBOUNDED and its verdict is treated as its own regardless."

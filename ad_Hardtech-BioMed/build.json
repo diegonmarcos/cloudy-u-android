@@ -243,7 +243,10 @@
       "dir": "test",
       "requires": [
         "python3"
-      ]
+      ],
+      "own_reads": {
+        "test-assets-licensed.sh": ["licenses/curated.json", "licenses/inventory.json"]
+      }
     },
     "unit": {
       "_doc": "This app's JVM suite in app/src/test: Pages (the entries of a declared stack and where each leads), Holdings (the local list), BioContent (the served content parser, the spec and page calls) and ViewerHealth.",

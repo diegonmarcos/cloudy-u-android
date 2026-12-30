@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # #1777 every asset Hardtech-BioMed serves or ships is licensed. The 3D models and the texts live in data/fleet/biomed (served at run time, never baked
 # into the APK); data/fleet/biomed/assets.json is their licence register. This holds:
-#   L1 every file of data/fleet/biomed is in the register (and every register entry is a file), except the register itself and LICENSE.md
+#   L1 every file of data/fleet/biomed is in the register (and every register entry is a file), except the register itself and LICENSE.md; a generated
+#      <name>.<sha256>.json copy (#2306) is covered by <name>.json only while it is byte-equal to it and named by its sha256
 #   L2 each entry names an open licence from the allowed set (CC-BY-SA-2.1-JP, CC0-1.0, CC-BY-4.0, CC-BY-SA-4.0), its source, its author and the sha256 of the
 #      file, and the sha256 is the file's real one
 #   L3 a ShareAlike model records how it was derived (the tool) and its credit line is in the served content.json (the in-app attribution), so the licence
@@ -19,7 +20,7 @@ DATA="$ROOT/data/fleet/biomed"
 
 check() {   # check <data dir> <app dir> <curated.json> <inventory.json> -> FAIL lines
 python3 - "$1" "$2" "$3" "$4" <<'PY'
-import hashlib, json, os, sys
+import hashlib, json, os, re, sys
 data, app, cur_p, inv_p = sys.argv[1:5]
 bad = []
 ALLOWED = {"CC-BY-SA-2.1-JP", "CC0-1.0", "CC-BY-4.0", "CC-BY-SA-4.0"}
@@ -27,7 +28,16 @@ SHAREALIKE = {"CC-BY-SA-2.1-JP", "CC-BY-SA-4.0"}
 try: reg = json.load(open(os.path.join(data, "assets.json")))["files"]
 except Exception as e: print("FAIL L1 assets.json is missing or not JSON: %s" % e); sys.exit(1)
 on_disk = {f for f in os.listdir(data) if os.path.isfile(os.path.join(data, f))} - {"assets.json", "LICENSE.md"}
-for f in sorted(on_disk - set(reg)): bad.append("L1 %s is served but not in the licence register" % f)
+def hashed_copy(f):   # #2306 <name>.<sha256>.json is covered by <name>.json: only while it is that file byte for byte and the name is its sha256
+    m = re.fullmatch(r"(.+)\.([0-9a-f]{64})(\.json)", f)
+    if not m: return False
+    base = m[1] + m[3]
+    if base != "assets.json" and base not in reg: return False
+    try: a, b = (open(os.path.join(data, n), "rb").read() for n in (f, base))
+    except OSError: return False
+    return a == b and hashlib.sha256(a).hexdigest() == m[2]
+for f in sorted(on_disk - set(reg)):
+    if not hashed_copy(f): bad.append("L1 %s is served but not in the licence register" % f)
 for f in sorted(set(reg) - on_disk): bad.append("L1 the register lists %s, which is not a file" % f)
 content = {}
 try: content = json.load(open(os.path.join(data, "content.json")))
@@ -81,6 +91,10 @@ mutant() {   # mutant <name> <shell edit in the scratch data dir (cwd)> <needle>
 }
 j() { echo "python3 -c \"import json;p='assets.json';d=json.load(open(p));$1;json.dump(d,open(p,'w'))\""; }
 mutant "an unregistered model is served"     "cp dna.glb extra.glb"                                                                          "L1 extra.glb is served"
+mutant "a hashed copy differs from its base"  "f=\$(ls content.*.json); printf ' ' >> \$f"                                                     "L1 content\..*\.json is served"
+mutant "a hashed name over other bytes"       "cp content.json t; printf ' ' >> t; mv t content.\$(sha256sum t | cut -d' ' -f1).json"          "L1 content\..*\.json is served"
+mutant "a hashed name of no registered file"  "cp content.json extra.\$(sha256sum content.json | cut -d' ' -f1).json"                         "L1 extra\..*\.json is served"
+mutant "a copy named by another hash"           "cp content.json content.$(printf x | sha256sum | cut -d' ' -f1).json"                              "L1 content\\..*\\.json is served"
 mutant "a register entry has no file"        "$(j "d['files']['ghost.glb']=dict(d['files']['dna.glb'])")"                                    "L1 the register lists ghost.glb"
 mutant "a licence is not open"               "$(j "d['files']['dna.glb']['licence']='All-Rights-Reserved'")"                                 "L2 dna.glb: licence"
 mutant "a source is missing"                 "$(j "d['files']['body.glb']['source']=''")"                                                    "L2 body.glb has no source"

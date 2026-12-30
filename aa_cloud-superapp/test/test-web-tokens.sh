@@ -7,7 +7,7 @@
 #   T3 KitDensity (KitComponents.kt), KitPalette state defaults + kitTypography + KitCard shape (CloudKit.kt)
 #   T4 shell dimens (dimens.xml) + the actionBarSize note, Theme.Superapp items, the four anim durations
 #   T5 fleet chrome specs (libs:ui-nav-bars BottomSpec/TopFirstRowSpec/SecondRowSpec/SideMenuSpec, SearchHtmlTokens,
-#      ThemeBackground DARK/LIGHT), launcher-icons.json categories, FleetWebBackground, UiIcons tintedTable
+#      ThemeBackground DARK/LIGHT and page colour), launcher-icons.json categories, UiIcons tintedTable
 set -uo pipefail
 APP="$(cd "$(dirname "$0")/.." && pwd)"
 ROOT="$(cd "$APP/.." && pwd)"
@@ -63,9 +63,9 @@ has "$_p" "object SearchHtmlTokens \{" || bad "T5 SearchHtmlTokens"
 TB="$ROOT/ab_cloud-libs-shared/libs/theme-background/src/commonMain/kotlin/com/diegonmarcos/superapp/themebg/ThemeBackground.kt"
 has "$TB" "private val DARK = ThemeColors\(" && has "$TB" "private val LIGHT = ThemeColors\(" && has "$TB" "val TAB_SELECTED: Color" || bad "T5 ThemeBackground palettes"
 python3 -c "import json,sys; c=json.load(open(sys.argv[1]))['categories']; assert all('start' in v and 'end' in v for v in c.values())" "$ROOT/1_cicd/src/data/launcher-icons.json" 2>/dev/null || bad "T5 launcher-icons.json categories"
-has "$ROOT/ab_cloud-libs-shared/web/fleet-ui/src/wasmJsMain/kotlin/com/diegonmarcos/fleet/web/FleetWebTheme.kt" "val FleetWebBackground = Color\(0x" || bad "T5 FleetWebBackground"
+has "$TB" "top = Color\(0x[0-9A-F]{8}\), bottom = Color\(0x" || bad "T5 ThemeBackground page colour"
 has "$ROOT/ab_cloud-libs-shared/libs/ui-icons/src/commonMain/kotlin/com/diegonmarcos/superapp/uiicons/UiIcons.kt" "tintedTable" || bad "T5 UiIcons tintedTable"
-[ $FAIL = 0 ] && ok "T5 fleet chrome specs, categories, web background, icon catalog"
+[ $FAIL = 0 ] && ok "T5 fleet chrome specs, categories, page background, icon catalog"
 
 echo "web-tokens: $PASS passed, $FAIL failed"
 [ $FAIL = 0 ]

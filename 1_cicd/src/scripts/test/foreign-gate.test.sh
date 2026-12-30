@@ -124,6 +124,22 @@ grep -q 'COVERAGE-GAP .* reached outside xx_app' <<<"$OUT" \
     && ok "the downgrade is counted as a coverage gap, not forgotten" \
     || bad "no coverage-gap line for the downgraded tester"
 
+# ── 2b. #2463 a shared file a tester declares it gates on is own, for it only ─
+_clean
+_build_json ', "own_reads": { "test-gates.sh": ["yy_stranger/thing.txt"] }'
+_tester test-gates.sh '#!/usr/bin/env bash' 'grep -q "NOT PRESENT" "$ROOT/yy_stranger/thing.txt" || exit 1'
+_run
+[ "$RC" -ne 0 ] \
+    && ok "a failure on a declared own_reads path is fatal" \
+    || bad "own_reads did not make the declared tester gate (exit $RC)"
+_clean
+_tester test-other.sh '#!/usr/bin/env bash' 'grep -q "NOT PRESENT" "$ROOT/yy_stranger/thing.txt" || exit 1'
+_run
+[ "$RC" -eq 0 ] \
+    && ok "another tester reading the same path stays foreign" \
+    || bad "own_reads leaked to a tester that did not declare it (exit $RC)"
+_build_json
+
 # ── 3. reach alone downgrades nothing ─────────────────────────────────────
 # A passing tester that reads the whole fleet must keep counting as a pass —
 # and, more importantly, the NEXT own-source failure beside it must still be
