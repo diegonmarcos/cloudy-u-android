@@ -59,6 +59,45 @@ object StoresStore {
         if (body != null && error == null && body.length < MAX_KEPT && "tickets-text" !in key && StoresTickets.ASSETS !in key) runCatching { prefs(ctx).edit().putString("b:$key", body).putLong("t:$key", now).putString("s:$key", source).putString("e:$key", etag).apply() }
     }
 
+    /**
+     * #2480 the Stage switcher: the ticket file of [file] is read from GitHub, its stage written and committed with GH_TOKEN_REPO (the only writer of the address
+     * chain), and the switch kept here until the ticket index carries it. Returns what happened, for the page.
+     */
+    suspend fun switchStage(ctx: Context, id: String, file: String, stage: String): String = withContext(Dispatchers.IO) {
+        val app = ctx.applicationContext
+        val (token, none) = StoreToken.read(app)
+        if (token.isBlank()) return@withContext "stage not switched: $none"
+        runCatching {
+            val url = TicketSources.githubUrl(StoresTickets.repoPath("${StoresTickets.ROOT}/$file").removePrefix("gp:"))
+            fun call(method: String, body: String?): Pair<Int, String> {
+                val c = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+                c.connectTimeout = 10_000
+                c.readTimeout = 30_000
+                c.requestMethod = method
+                c.setRequestProperty("Authorization", "Bearer $token")
+                c.setRequestProperty("Accept", "application/vnd.github+json")
+                if (body != null) { c.doOutput = true; c.outputStream.use { it.write(body.encodeToByteArray()) } }
+                val code = c.responseCode
+                return code to ((if (code in 200..299) c.inputStream else c.errorStream)?.use { it.readBytes().decodeToString() }.orEmpty())
+            }
+            val (got, current) = call("GET", null)
+            if (got != 200) return@runCatching "stage not switched: GitHub HTTP $got reading $file"
+            val at = java.time.Instant.ofEpochMilli(com.diegonmarcos.cloudc3.cloud.C3Clock.nowMs()).truncatedTo(java.time.temporal.ChronoUnit.SECONDS).toString()
+            val next = StoresTickets.switched(StoresTickets.decode(current), id, stage, at) ?: return@runCatching "stage not switched: $file is not ticket #$id"
+            val sha = (Json.parseToJsonElement(current) as JsonObject)["sha"] as JsonPrimitive
+            val request = buildJsonObject {
+                put("message", JsonPrimitive("#$id stage $stage (switched in Cloud C3)"))
+                put("content", JsonPrimitive(android.util.Base64.encodeToString(next.encodeToByteArray(), android.util.Base64.NO_WRAP)))
+                put("sha", sha)
+            }
+            val (written, _) = call("PUT", request.toString())
+            if (written !in 200..299) return@runCatching "stage not switched: GitHub HTTP $written writing $file"
+            val switched = StoresTickets.withSwitch(reads[StoresTickets.SWITCHED]?.body, id, stage, at)
+            withContext(Dispatchers.Main) { put(app, StoresTickets.SWITCHED, switched, null) }
+            "#$id switched to $stage"
+        }.getOrElse { "stage not switched: ${it.message ?: it.javaClass.simpleName}" }
+    }
+
     /** Ask every source of [keys] that is due ([force] = all of them); each answer lands in [reads] as it arrives. */
     suspend fun refresh(ctx: Context, keys: List<String>, force: Boolean, pull: Boolean = false) {
         val app = ctx.applicationContext

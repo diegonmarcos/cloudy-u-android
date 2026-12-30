@@ -19,6 +19,8 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -65,6 +67,8 @@ object StoresBoardTags {
     fun view(id: String) = "stores_view_$id"
     fun chip(id: String?) = "stores_chip_${id ?: "all"}"
     fun flag(id: String) = "stores_flag_$id"
+    fun pick(key: String, id: String) = "stores_pick_${key}_$id"
+    fun switch(row: String) = "stores_switch_$row"
     const val SEARCH = "stores_search"
     const val BUTTON = "stores_button"
     fun row(id: String) = "stores_row_$id"
@@ -122,7 +126,7 @@ private const val MAX_ERRORS = 3
 
 /** The ONE header of every Stores page: headline, as-of stamp, the real refresh errors, the counts (the state filter), Refresh. */
 @Composable
-private fun BoardHeader(ui: StoresUi, filter: String?, onFilter: (String?) -> Unit, onRefresh: () -> Unit, onButton: () -> Unit, chip: String? = null, onChip: (String?) -> Unit = {}, view: String? = null, onView: (String) -> Unit = {}, query: String = "", onQuery: (String) -> Unit = {}, flag: String? = null, onFlag: (String?) -> Unit = {}) {
+private fun BoardHeader(ui: StoresUi, filter: String?, onFilter: (String?) -> Unit, onRefresh: () -> Unit, onButton: () -> Unit, chip: String? = null, onChip: (String?) -> Unit = {}, view: String? = null, onView: (String) -> Unit = {}, query: String = "", onQuery: (String) -> Unit = {}, flag: String? = null, onFlag: (String?) -> Unit = {}, picked: Map<String, String> = emptyMap(), onPick: (Map<String, String>) -> Unit = {}) {
     val p = LocalKitPalette.current
     val b = ui.board
     val shape = RoundedCornerShape(KitStoreRow.gap)
@@ -161,6 +165,13 @@ private fun BoardHeader(ui: StoresUi, filter: String?, onFilter: (String?) -> Un
         if (b.flags.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = KitStoreRow.tight)) {
             b.flags.forEach { (id, word) -> CountPill("$word ${b.flagCount(id)}", flag == id, StoresBoardTags.flag(id)) { onFlag(if (flag == id) null else id) } }
         }
+        b.filters.forEach { (key, words) ->
+            Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = KitStoreRow.tight)) {
+                words.forEach { (id, word) ->
+                    CountPill("$word ${b.all.count { it.meta["f_$key"] == id }}", picked[key] == id, StoresBoardTags.pick(key, id)) { onPick(if (picked[key] == id) picked - key else picked + (key to id)) }
+                }
+            }
+        }
         // #2219 the search box (Tickets, Agents): every word must be in the row
         if (b.searchable) Box(Modifier.fillMaxWidth().padding(top = KitStoreRow.tight).border(1.dp, p.hairline, shape).padding(horizontal = KitStoreRow.gap, vertical = KitStoreRow.tight)) {
             if (query.isEmpty()) Text("Search", color = p.textSecondary, fontSize = KitStoreRow.caption)
@@ -182,7 +193,7 @@ private fun GroupHeader(group: String, rows: List<StoresBoard.Row>, states: List
 
 /** The ONE row of every Stores page: status dot, title, one-line reason, right-aligned time or metric, chevron. */
 @Composable
-fun StoresRowView(r: StoresBoard.Row, onClick: () -> Unit) {
+fun StoresRowView(r: StoresBoard.Row, onChoose: (String) -> Unit = {}, onClick: () -> Unit) {
     val p = LocalKitPalette.current
     val loud = r.tone == StoresBoard.Tone.BAD || r.tone == StoresBoard.Tone.WARN
     Column(Modifier.fillMaxWidth().clickable(onClick = onClick).testTag(StoresBoardTags.row(r.id))) {
@@ -195,6 +206,14 @@ fun StoresRowView(r: StoresBoard.Row, onClick: () -> Unit) {
                     r.badges.forEach { badge ->
                         Text(badge, color = p.textSecondary, fontSize = KitStoreRow.caption, maxLines = 1,
                             modifier = Modifier.padding(end = KitStoreRow.tight).border(1.dp, p.hairline, RoundedCornerShape(KitStoreRow.gap)).padding(horizontal = KitStoreRow.tight))
+                    }
+                    if (r.choices.isNotEmpty()) Box {
+                        var menu by remember { mutableStateOf(false) }
+                        Text(r.choices.firstOrNull { it.first == r.choice }?.second.orEmpty() + " \u25BE", color = p.accent, fontSize = KitStoreRow.caption, maxLines = 1,
+                            modifier = Modifier.border(1.dp, p.accent, RoundedCornerShape(KitStoreRow.gap)).clickable { menu = true }.padding(horizontal = KitStoreRow.tight).testTag(StoresBoardTags.switch(r.id)))
+                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                            r.choices.forEach { (id, word) -> DropdownMenuItem(text = { Text(word) }, onClick = { menu = false; if (id != r.choice) onChoose(id) }) }
+                        }
                     }
                 }
             }
@@ -287,6 +306,8 @@ fun StoresBoardScreen(
     onQuery: (String) -> Unit = {},
     /** #2464 drawn above the page (Pipeline > Actions: the build watcher). */
     top: @Composable () -> Unit = {},
+    /** #2480 a row's switcher was used: (row, chosen id). */
+    onChoose: (StoresBoard.Row, String) -> Unit = { _, _ -> },
 ) {
     val b = ui.board
     var filter by remember(b.page) { mutableStateOf<String?>(null) }
@@ -297,20 +318,21 @@ fun StoresBoardScreen(
     var view by remember(b.page) { mutableStateOf<String?>(null) }
     var query by remember(b.page) { mutableStateOf("") }
     var flag by remember(b.page) { mutableStateOf<String?>(null) }
+    var picked by remember(b.page) { mutableStateOf(mapOf<String, String>()) }
     // #2330 nested rows are shown; a tap on a parent's count line folds them
     var closed by remember(b.page) { mutableStateOf(setOf<String>()) }
     // the first view is the rows as given; every other one regroups by its meta key, in the order of meta["ord_<view>"] when the rows carry it
     val regroup = view != null && view != b.views.firstOrNull()?.first
     val groupKey = view ?: b.views.firstOrNull()?.first
-    val shown = remember(b.rows, filter, chip, flag, regroup, groupKey, query) {
+    val shown = remember(b.rows, filter, chip, flag, picked, regroup, groupKey, query) {
         val from = if (groupKey in b.flatViews) b.all.map { it.copy(children = emptyList()) } else b.rows
-        val kept = StoresBoard.nested(from, filter, query) { (chip == null || it.meta["chip"] == chip) && (flag == null || flag in it.meta["flags"].orEmpty().split(' ')) }
+        val kept = StoresBoard.nested(from, filter, query) { (chip == null || it.meta["chip"] == chip) && (flag == null || flag in it.meta["flags"].orEmpty().split(' ')) && picked.all { (k, v) -> it.meta["f_$k"] == v } }
         val moved = kept.map { if (regroup) it.copy(group = it.meta[groupKey] ?: it.state) else it }
         val groups = StoresBoard.grouped(if (regroup) moved.sortedBy { it.meta["ord_$groupKey"].orEmpty() } else moved)
         if (regroup) groups else StoresBoard.sectioned(b.sections, groups)
     }
     Column(Modifier.fillMaxSize().testTag(StoresBoardTags.ROOT)) {
-        BoardHeader(ui, filter, { filter = it }, onRefresh, { onLine("button") }, chip, { chip = it }, view, { view = it }, query, { query = it; onQuery(it) }, flag, { flag = it })
+        BoardHeader(ui, filter, { filter = it }, onRefresh, { onLine("button") }, chip, { chip = it }, view, { view = it }, query, { query = it; onQuery(it) }, flag, { flag = it }, picked, { picked = it })
         LazyColumn(Modifier.fillMaxWidth().weight(1f).testTag(StoresBoardTags.LIST)) {
             item { top() }
             shown.forEach { (group, rows) ->
@@ -319,7 +341,7 @@ fun StoresBoardScreen(
                 val cap = if (b.foldable && group !in expanded) StoresBoard.FOLD_LIMIT else rows.size
                 if (!hidden) items(minOf(cap, rows.size)) { n ->
                     val r = rows[n]
-                    StoresRowView(r) { open = r.id; onOpenRow(r) }
+                    StoresRowView(r, { onChoose(r, it) }) { open = r.id; onOpenRow(r) }
                     if (r.children.isNotEmpty()) NestedRows(r, r.id !in closed, { closed = if (r.id in closed) closed - r.id else closed + r.id }) { c -> open = c.id; onOpenRow(c) }
                 }
                 if (!hidden && rows.size > cap) item {

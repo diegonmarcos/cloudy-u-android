@@ -58,6 +58,8 @@ object StoresTickets {
     }
 
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
+    @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+    private val pretty = Json { prettyPrint = true; prettyPrintIndent = "  " }
     private fun JsonObject.s(k: String) = (this[k] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.contentOrNull.orEmpty()
     private fun JsonObject.n(k: String) = s(k).toIntOrNull() ?: 0
     private fun JsonObject.b(k: String) = s(k) == "true"
@@ -100,7 +102,7 @@ object StoresTickets {
         val created: String, val updated: String, val statusDate: String, val shipped: Boolean, val ownerPending: Boolean,
         val effort: String = "", val complexity: String = "", val agentModel: String = "", val agentSlot: String = "", val batch: String = "",
         val icon: String = "", val note: String = "", val tags: List<String> = emptyList(), val file: String = "",
-        val commit: String = "", val runId: String = "",
+        val commit: String = "", val stage: String = "", val stageAt: String = "",
     ) {
         val state get() = stateOf(status)
         val open get() = state != "completed" && state != "accepted"
@@ -118,7 +120,7 @@ object StoresTickets {
                 t.s("family"), t.s("familyName"), t.strs("repos"), t.strs("blocks"), t.strs("blockedBy"), t.s("progressLast"), t.n("progressCount"), t.s("created"), t.s("updated"),
                 t.s("statusDate"), t.b("shipped"), t.b("ownerPending"), t.s("effort"), t.s("complexity"), t.s("agentModel"), t.s("agentSlot"), t.s("batch"),
                 t.s("icon"), t.s("note"), t.strs("tags"), t.s("file"),
-                t.s("commit"), t.s("runId"))
+                t.s("commit"), t.s("stage"), t.s("stageAt"))
         } }
     }
 
@@ -140,9 +142,27 @@ object StoresTickets {
         else -> "other"
     }
 
-    /** #2480 the page's status sections, in this order, empty ones included; a stored status the derivation does not know falls into [OTHER_GROUP] after them. */
-    val GROUPS = listOf("0 Idle", "1 Doing", "2 Pre-checks", "3 Compiling", "4 Post-tests", "5 Completed")
-    const val OTHER_GROUP = "Other status"
+    /** #2480 the six stages: (metadata.stage, heading). A ticket always has one. */
+    val STAGES = listOf("idle" to "0 Idle", "doing" to "1 Doing", "pre_checks" to "2 Pre-checks", "compiling" to "3 Compiling", "post_tests" to "4 Post-tests", "completed" to "5 Completed")
+    val GROUPS = STAGES.map { it.second }
+    /** The condition of the current stage: derived, never stored, never blank. */
+    val STAGE_STATES = listOf("running" to "Running", "green" to "Green", "red" to "Red", "question" to "Waiting: Question", "action" to "Waiting: Action", "stale" to "Stale", "regression" to "Regression")
+    /** The hand switches made on this phone, kept until the ticket index carries a newer one: {"<id>":"<stage>|<ISO time>"}. */
+    const val SWITCHED = "tickets:switched"
+
+    fun switches(body: String?): Map<String, Pair<String, String>> =
+        parseObject(body)?.entries.orEmpty().associate { (id, v) -> word(v).let { id to (it.substringBefore('|') to it.substringAfter('|', "")) } }
+
+    fun withSwitch(body: String?, id: String, stage: String, at: String): String =
+        JsonObject(parseObject(body).orEmpty() + (id to JsonPrimitive("$stage|$at"))).toString()
+
+    /** The ticket file [text] with its stage switched and everything else as it was; null (nothing is written) when it is not ticket [id] or [stage] is no stage. */
+    fun switched(text: String?, id: String, stage: String, at: String): String? {
+        val doc = parseObject(text) ?: return null
+        if (doc.s("id") != id || STAGES.none { it.first == stage }) return null
+        val meta = (doc["metadata"] as? JsonObject).orEmpty() + ("stage" to JsonPrimitive(stage)) + ("stage_at" to JsonPrimitive(at))
+        return pretty.encodeToString(JsonElement.serializer(), JsonObject(doc + ("metadata" to JsonObject(meta)))) + "\n"
+    }
 
     /** The repositories whose workflow runs the page reads (the same reads as Stores > Workflows). */
     val RUN_REPOS = listOf("cloudy-u-android", "cloudy-u-containers", "cloudy-t-infra", "cloudy-u-desktop", "cloudy-u-linux")
@@ -180,46 +200,49 @@ object StoresTickets {
     /** running / failed / success; "" for a run that says nothing (cancelled by a newer one, skipped). */
     private fun verdict(r: StoresBoard.GhRun) = if (r.conclusion == "cancelled" || r.conclusion == "skipped") "" else StoresBoard.runState(r).let { if (it == "queued") "running" else if (it == "idle") "" else it }
 
-    /** The one status of a ticket, its flags and the runs both were read from. */
-    data class Derived(val section: String, val flags: List<String>, val runs: List<Pair<String, StoresBoard.GhRun>> = emptyList())
+    /** Where a ticket stands ([stage], an index of [STAGES]), how that stage is doing ([state]), its links to other tickets and the runs read for it. */
+    data class Derived(val stage: Int, val state: String, val links: List<String>, val runs: List<Pair<String, StoresBoard.GhRun>> = emptyList()) {
+        val section get() = GROUPS[stage]
+        val word get() = STAGE_STATES.first { it.first == state }.second
+    }
 
     private val QUESTION = Regex("BLOCKED \\(question\\)", RegexOption.IGNORE_CASE)
     private val ACTION = Regex("BLOCKED \\(action\\)", RegexOption.IGNORE_CASE)
     private val DUPLICATE = Regex("duplicate of #\\d+", RegexOption.IGNORE_CASE)
 
+    /** The stage of a ticket that stores none, from its stored status. */
+    private fun fallback(t: Ticket) = when (t.state) { "in_progress", "owner_pending" -> 1; "built" -> 4; "completed", "accepted", "on_device", "shipped" -> 5; else -> 0 }
+
     /**
-     * #2480 status and flags, never set by hand. A closed ticket is Completed. An open one stands at the earliest stage still running in CI, else the earliest that failed
-     * (Red); all green it is Completed once delivered (BUILT), else still Doing. With no run linked: pending 0, in_progress and owner-pending 1, BUILT 5 when its evidence
-     * names the green run and 4 when nothing shows the post-tests green.
+     * #2480 The stored stage (metadata.stage, or a newer [hand] switch made here) is the ticket's; CI only moves it forward: past the latest check stage whose runs, and
+     * every earlier one's, are green. Runs older than the last hand switch do not count. A red or running stage never moves. The state is derived from the same runs.
      */
-    fun derive(t: Ticket, ci: Runs, nowS: Long): Derived {
+    fun derive(t: Ticket, ci: Runs, nowS: Long, hand: Pair<String, String>? = null): Derived {
+        val (set, at) = hand?.takeIf { it.second > t.stageAt } ?: (t.stage to t.stageAt)
+        val base = STAGES.indexOfFirst { it.first == set }.takeIf { it >= 0 } ?: fallback(t)
         val linked = ci.of(t)
-        val current = linked.filter { verdict(it.second) != "" }.groupBy { it.first to it.second.file }.map { g -> g.value.maxBy { it.second.startS ?: 0L } }
-        val running = current.filter { verdict(it.second) == "running" }.map { phase(it.second.file) }.minOrNull()
-        val failed = current.filter { verdict(it.second) == "failed" }.map { phase(it.second.file) }.minOrNull()
-        val closed = t.state == "completed" || t.state == "accepted" || t.state == "on_device" || t.state == "shipped"
-        val delivered = t.state == "built"
-        val stage: Int? = when {
-            closed -> 5
-            running != null -> running
-            failed != null -> failed
-            delivered -> if (current.isNotEmpty() || t.runId.isNotBlank()) 5 else 4
-            t.state == "in_progress" || t.state == "owner_pending" -> 1
-            t.state == "pending" -> if (current.isEmpty()) 0 else 1
-            else -> null
-        }
-        val red = !closed && running == null && failed != null
-        // Regression: a workflow green for this ticket has since failed
+        val since = StoresPipeline.isoS(at) ?: 0L
+        val current = linked.filter { verdict(it.second) != "" && (it.second.startS ?: 0L) >= since }
+            .groupBy { it.first to it.second.file }.map { g -> g.value.maxBy { it.second.startS ?: 0L } }
+        val phases = current.groupBy({ phase(it.second.file) }, { verdict(it.second) })
+        val green = phases.keys.sorted().takeWhile { p -> phases.getValue(p).all { it == "success" } }.maxOrNull()
+        val stage = if (base in 1..4 && green != null && green >= base) minOf(green + 1, 5) else base
+        // Regression: a workflow green for this completed ticket has since failed
         val regression = stage == 5 && current.any { (repo, r) -> verdict(r) == "success" && ci.newestOf(repo, r.file)?.let { (it.startS ?: 0L) > (r.startS ?: 0L) && verdict(it) == "failed" } == true }
-        val since = (linked.mapNotNull { it.second.updatedS } + listOfNotNull(StoresPipeline.isoS(t.statusDate + "T00:00:00Z"))).maxOrNull()
-        val stale = stage in 1..4 && running == null && since != null && nowS - since > if (stage == 1) DOING_LIMIT_S else CHECK_LIMIT_S
-        val open = stage != 5
-        val flags = listOfNotNull(
-            "question".takeIf { open && QUESTION.containsMatchIn(t.progressLast) }, "action".takeIf { open && (t.state == "owner_pending" || ACTION.containsMatchIn(t.progressLast)) },
-            "red".takeIf { red }, "stale".takeIf { stale }, "regression".takeIf { regression },
-            "blocked".takeIf { t.blockedBy.isNotEmpty() }, "blocks".takeIf { t.blocks.isNotEmpty() }, "duplicate".takeIf { DUPLICATE.containsMatchIn(t.subject + " " + t.progressLast) },
-        )
-        return Derived(stage?.let { GROUPS[it] } ?: OTHER_GROUP, flags, linked)
+        val running = current.any { verdict(it.second) == "running" }
+        val last = (linked.mapNotNull { it.second.updatedS } + listOfNotNull(since.takeIf { it > 0 }, StoresPipeline.isoS(t.statusDate + "T00:00:00Z"))).maxOrNull()
+        val state = when {
+            regression -> "regression"
+            stage < 5 && QUESTION.containsMatchIn(t.progressLast) -> "question"
+            stage < 5 && (t.state == "owner_pending" || ACTION.containsMatchIn(t.progressLast)) -> "action"
+            stage in 1..4 && current.any { verdict(it.second) == "failed" } -> "red"
+            running -> "running"
+            stage in 1..4 && last != null && nowS - last > if (stage == 1) DOING_LIMIT_S else CHECK_LIMIT_S -> "stale"
+            else -> "green"
+        }
+        val links = listOfNotNull("blocked".takeIf { t.blockedBy.isNotEmpty() }, "blocks".takeIf { t.blocks.isNotEmpty() },
+            "duplicate".takeIf { DUPLICATE.containsMatchIn(t.subject + " " + t.progressLast) })
+        return Derived(stage, state, links, linked)
     }
 
     /** What each page lists. Owner-pending and Awaiting phone check also take the open tickets the backlog marks so in their subject or newest status line. */
@@ -238,25 +261,19 @@ object StoresTickets {
     val EFFORTS = listOf("trivial", "small", "medium", "large", "epic")
     val MODELS = listOf("haiku_low-effort", "sonnet_low-effort", "sonnet_high-effort", "opus_high-effort", "fable-high_effort")
 
-    val FLAGS = listOf("high" to "High priority", "batched" to "Easy wins (batched)", "running" to "Running", "idle" to "Idle",
-        "question" to "Blocked: Question", "action" to "Blocked: Action", "red" to "Health: Red", "stale" to "Health: Stale", "regression" to "Health: Regression",
-        "blocked" to "Links: Blocked by", "blocks" to "Links: Blocks", "duplicate" to "Links: Duplicate")
-    private val STOPS = setOf("question", "action", "red", "regression")
-    fun flags(t: Ticket, d: Derived) = d.flags + listOfNotNull("high".takeIf { t.priority == "high" }, "batched".takeIf { t.batch.isNotBlank() }, "running".takeIf { t.icon == "\uD83D\uDFE2" },
+    val FLAGS = listOf("high" to "High priority", "batched" to "Easy wins (batched)", "running" to "Agent running", "idle" to "Idle",
+        "blocked" to "Blocked by", "blocks" to "Blocks", "duplicate" to "Duplicate")
+    fun flags(t: Ticket, d: Derived) = d.links + listOfNotNull("high".takeIf { t.priority == "high" }, "batched".takeIf { t.batch.isNotBlank() }, "running".takeIf { t.icon == "\uD83D\uDFE2" },
         "idle".takeIf { t.icon == "\uD83D\uDFE1" })
 
-    private fun tone(t: Ticket) = when {
-        !t.open -> Tone.OK
-        t.ownerPending || t.state == "owner_pending" || t.state == "shipped" || t.state == "built" || t.state == "on_device" || t.state == "in_progress" -> Tone.WARN
-        else -> Tone.NONE
-    }
+    private fun tone(state: String) = when (state) { "green" -> Tone.OK; "red", "regression" -> Tone.BAD; else -> Tone.WARN }
 
     private fun scopeLabel(t: Ticket) = "${t.area} ${t.areaName} \u203A ${t.project} ${t.projectName}"
     private fun ordinal(list: List<String>, v: String) = list.indexOf(v).let { if (it < 0) list.size else it }.toString().padStart(2, '0')
 
     /** The row of a ticket: every field of the entry is a fact or the reason, the last progress entry is a section of its own. */
     fun row(t: Ticket, text: String = "", d: Derived = derive(t, Runs(emptyList()), 0L)): Row = Row(
-        id = "ticket:${t.id}", group = d.section, state = t.state, tone = if (d.flags.any { it in STOPS }) Tone.BAD else if ("stale" in d.flags) Tone.WARN else tone(t),
+        id = "ticket:${t.id}", group = d.section, state = t.state, tone = tone(d.state), choices = STAGES, choice = STAGES[d.stage].first,
         title = t.subject.ifBlank { "#${t.id}" }, reason = t.progressLast.ifBlank { "no progress entry" }.take(240),
         metric = t.statusDate.ifBlank { t.updated }, atS = 0L,
         facts = listOf(
@@ -267,19 +284,18 @@ object StoresTickets {
             Fact("active form", t.activeForm.ifBlank { "-" }), Fact("effort", t.effort.ifBlank { "-" }), Fact("complexity", t.complexity.ifBlank { "-" }), Fact("agent model", t.agentModel.ifBlank { "-" }),
             Fact("agent slot", t.agentSlot.ifBlank { "-" }), Fact("batch", t.batch.ifBlank { "-" }), Fact("assignment", "${t.icon} ${t.note}".trim().ifBlank { "-" }),
             Fact("tags", t.tags.joinToString(", ").ifBlank { "-" }), Fact("ticket file", t.file.ifBlank { "-" }),
-            Fact("group", d.section), Fact("flags", flags(t, d).joinToString(", ") { f -> FLAGS.first { it.first == f }.second }.ifBlank { "-" }),
-            Fact("commit", t.commit.ifBlank { "-" }), Fact("evidence run", t.runId.ifBlank { "-" }),
+            Fact("stage", d.section), Fact("state", d.word), Fact("stage switched", t.stageAt.ifBlank { "-" }), Fact("commit", t.commit.ifBlank { "-" }),
         ),
         sections = listOf(Section("Last progress entry", listOf(Line(Tone.NONE, t.progressLast.ifBlank { "none recorded" }))),
             Section("CI runs", d.runs.map { (repo, r) -> Line(when (verdict(r)) { "failed" -> Tone.BAD; "running" -> Tone.WARN; "success" -> Tone.OK; else -> Tone.NONE }, "$repo ${r.file} #${r.number}  ${StoresBoard.runState(r)}", url = r.url) })),
-        badges = (listOf(t.status) + d.flags.map { f -> FLAGS.first { it.first == f }.second }).filter { it.isNotBlank() },
+        badges = (listOf(d.word, t.status) + d.links.map { f -> FLAGS.first { it.first == f }.second }).filter { it.isNotBlank() },
         chips = listOfNotNull(t.status.takeIf { it.isNotBlank() }, "area ${t.area} ${t.areaName}", "project ${t.project} ${t.projectName}", t.family.takeIf { it.isNotBlank() }?.let { "family $it ${t.familyName}" }) + t.repos,
         meta = mapOf(
             "chip" to t.project, "project" to t.projectName.ifBlank { t.project }, "repo" to (t.repos.firstOrNull() ?: "no repo"), "status" to t.status, "scope" to scopeLabel(t), "priority" to "${t.priority} priority",
             "batch" to t.batch.ifBlank { "not batched" }, "effort" to "${t.effort.ifBlank { "unknown" }} effort", "model" to t.agentModel.ifBlank { "unknown model" },
             "ord_status" to ordinal(STATES.map { it.first }, t.state), "ord_scope" to "${t.area}.${t.project}", "ord_priority" to if (t.priority == "high") "0" else "1",
             "ord_batch" to if (t.batch.isBlank()) "~" else t.batch, "ord_effort" to ordinal(EFFORTS, t.effort), "ord_model" to ordinal(MODELS, t.agentModel),
-            "flags" to flags(t, d).joinToString(" "), "search" to searchText(t) + if (text.isBlank()) "" else " $text", "file" to t.file, "ticket" to t.id,
+            "flags" to flags(t, d).joinToString(" "), "f_stage" to STAGES[d.stage].first, "f_state" to d.state, "search" to searchText(t) + if (text.isBlank()) "" else " $text", "file" to t.file, "ticket" to t.id,
         ),
     )
 
@@ -322,7 +338,7 @@ object StoresTickets {
 
     private fun link(id: String, byId: Map<String, Ticket>): Line {
         val t = byId[id] ?: return Line(Tone.NONE, "#$id (not in the index)")
-        return Line(tone(t), "${t.subject.ifBlank { "#$id" }} (${t.status})", act = "row:ticket:$id")
+        return Line(tone(derive(t, Runs(emptyList()), 0L).state), "${t.subject.ifBlank { "#$id" }} (${t.status})", act = "row:ticket:$id")
     }
 
     /** The row with everything the sheet shows: links, and once read the ticket file (every field), the progress timeline, commits and assets. */
@@ -381,7 +397,8 @@ object StoresTickets {
         val texts = HashMap<String, String>()
         textRefs.forEach { texts.putAll(parseText(reads[shardKey(it.file)]?.body)) }
         val ci = runs(reads)
-        val derived = tickets.associate { it.id to derive(it, ci, nowS) }
+        val hand = switches(reads[SWITCHED]?.body)
+        val derived = tickets.associate { it.id to derive(it, ci, nowS, hand[it.id]) }
         val rows = tickets.associate { t -> t.id to detail(row(t, texts[t.id].orEmpty(), derived.getValue(t.id)), t, byId, reads) }
         val unreadRuns = RUN_REPOS.filter { reads[StoresBoard.ghRuns(it)]?.let { r -> r.body == null && r.error != null } == true }
         val shown = tickets.filter { inPage(page, it) }
@@ -411,6 +428,7 @@ object StoresTickets {
             }, foldable = true, chips = projects,
             flags = FLAGS.filter { f -> shown.any { f.first in flags(it, derived.getValue(it.id)) } },
             views = VIEWS, searchable = true, sections = if (tickets.isEmpty()) emptyList() else GROUPS,
+            filters = listOf("stage" to STAGES, "state" to STAGE_STATES),
             button = if (clone != null && !clone.cloned && !clone.signedIn) "Sign in to GitHub in Cloud Drive" else "",
             note = when {
                 manifest?.body == null -> "the ticket index is not read yet"

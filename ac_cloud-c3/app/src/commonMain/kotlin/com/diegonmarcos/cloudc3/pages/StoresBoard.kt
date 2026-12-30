@@ -48,6 +48,8 @@ object StoresBoard {
         val chips: List<String> = emptyList(),
         /** #2480 small labels the row itself shows (a ticket's raw status, its phone check). */
         val badges: List<String> = emptyList(),
+        /** #2480 the row's switcher (a ticket's stage): (id, word), empty = none; [choice] is the current id. */
+        val choices: List<Pair<String, String>> = emptyList(), val choice: String = "",
         /** #2330 rows nested under this one (an agent session's subagents): drawn below it, counted like rows. */
         val children: List<Row> = emptyList(),
     )
@@ -86,6 +88,8 @@ object StoresBoard {
         val flatViews: Set<String> = emptySet(),
         /** #2480 the first view's groups in this order, each with its row count and listed even when empty. */
         val sections: List<String> = emptyList(),
+        /** #2480 more toggle rows: (key, (id, word)); a row is in one when its meta["f_<key>"] is the id. One of each can be on. */
+        val filters: List<Pair<String, List<Pair<String, String>>>> = emptyList(),
     ) {
         /** #2330 every row of the page, the nested ones too. */
         val all: List<Row> get() = rows.flatMap { listOf(it) + it.children }
