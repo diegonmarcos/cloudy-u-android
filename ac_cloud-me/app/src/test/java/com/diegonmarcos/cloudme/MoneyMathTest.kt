@@ -11,18 +11,18 @@ import com.diegonmarcos.cloudme.money.Spend
 import com.diegonmarcos.cloudme.money.SpendRules
 import com.diegonmarcos.cloudme.money.Tx
 import com.diegonmarcos.cloudme.money.Window
+import com.diegonmarcos.fleet.platform.FleetDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.LocalDate
 
 /**
  * #2409 every formula of MoneyMath.kt against hand-computed fixtures. Plain JVM (no Android): test/test-money-2409.sh compiles it with
  * MoneyMath.kt alone and requires it to go RED for each planted defect.
  */
 class MoneyMathTest {
-    private fun d(s: String) = LocalDate.parse(s)
+    private fun d(s: String) = FleetDate.parse(s)
     private fun tx(date: String, merchant: String, category: String, amount: Double) = Tx(d(date), merchant, category, amount)
     private val rules = SpendRules(1000.0, mapOf("Food" to 100.0), setOf("Transport"), emptySet(), 3.0, 3, 10.0)
     private val rows = listOf(

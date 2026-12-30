@@ -1,8 +1,5 @@
 package com.diegonmarcos.cloudme.money
 
-import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -38,7 +35,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -47,29 +43,26 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.diegonmarcos.cloudme.LocalProfileDetailRequest
-import com.diegonmarcos.cloudme.Sections
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.util.Locale
-
-private val DAY = DateTimeFormatter.ofPattern("EEE d MMM", Locale.US)
-private val SHORT = DateTimeFormatter.ofPattern("d MMM", Locale.US)
-private val MONTH = DateTimeFormatter.ofPattern("MMM yyyy", Locale.US)
+import com.diegonmarcos.fleet.platform.FleetDate
+import com.diegonmarcos.fleet.platform.FleetFmt
+import kotlin.math.abs
+import kotlin.math.roundToLong
 
 private const val ANALYTICS = "trk-money-analytics"
 private const val STATEMENTS = "trk-money-statements"
 
+/** One of the page's three words: the tab's declared detail, and for Analytics the notice its content file opens with. */
+data class MoneyView(val id: String, val label: String)
+data class MoneyNotice(val title: String, val body: String)
+
 /**
  * #2409 Pers > Trackers > Money: Analytics | Statements | Portfolio are three big words of the page's own hero (they scroll with it; no
- * tab strip). The words and their ids are the tab's declared details, so a deep link to one opens on it.
+ * tab strip). The words and their ids are the tab's declared details, so a deep link to one opens on it ([request]).
  */
 @Composable
-fun MoneyPage(sectionId: String, tab: String, modifier: Modifier = Modifier) {
-    val ctx = LocalContext.current
-    val views = remember(sectionId, tab) { Sections.details(ctx, sectionId).filter { it.tab == tab } }
-    val decl = remember { MoneyStore.decl(ctx) }
-    val request = LocalProfileDetailRequest.current
+fun MoneyBoard(host: MoneyHost, views: List<MoneyView>, notice: MoneyNotice, request: String?, modifier: Modifier = Modifier) {
+    val book = remember(host) { MoneyBook(host) }
+    val decl = remember { book.decl() }
     var selected by rememberSaveable(request) { mutableStateOf(views.firstOrNull { it.id == request }?.id ?: views.firstOrNull()?.id.orEmpty()) }
     val switch: @Composable () -> Unit = {
         Row(Modifier.fillMaxWidth().testTag("me:money:switch"), horizontalArrangement = Arrangement.spacedBy(0.dp)) {
@@ -77,7 +70,7 @@ fun MoneyPage(sectionId: String, tab: String, modifier: Modifier = Modifier) {
                 val on = v.id == selected
                 Column(Modifier.weight(1f).testTag("me:money:switch:${v.id}").semantics { this.selected = on }.clickable { selected = v.id }) {
                     Text(v.label, color = if (on) Color.White else M.dim, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
-                    Text(decl.subtitles[v.id].orEmpty().uppercase(Locale.ROOT), color = M.mute, fontSize = 9.sp, maxLines = 1)
+                    Text(decl.subtitles[v.id].orEmpty().uppercase(), color = M.mute, fontSize = 9.sp, maxLines = 1)
                     Box(Modifier.fillMaxWidth().padding(top = 6.dp).height(3.dp).background(if (on) M.teal else Color(0x14FFFFFF)))
                 }
             }
@@ -86,9 +79,9 @@ fun MoneyPage(sectionId: String, tab: String, modifier: Modifier = Modifier) {
     androidx.compose.runtime.key(selected) {
         Column(modifier.fillMaxSize().background(M.bg).verticalScroll(rememberScrollState()).testTag("me:money:page")) {
             when (selected) {
-                ANALYTICS -> Analytics(decl, switch, sectionId, views.first { it.id == ANALYTICS })
-                STATEMENTS -> Statements(switch, sectionId, views.first { it.id == ANALYTICS })
-                else -> Portfolio(decl, switch)
+                ANALYTICS -> Analytics(book, decl, switch, notice)
+                STATEMENTS -> Statements(book, switch, notice)
+                else -> Portfolio(book, decl, switch)
             }
             Spacer(Modifier.height(24.dp))
         }
@@ -114,7 +107,7 @@ internal fun BigAmount(currency: String, v: Double?, size: Int = 64) {
         Text(M.symbol(currency), color = M.soft, fontSize = 26.sp, modifier = Modifier.padding(end = 4.dp, bottom = 8.dp))
         if (v == null) Text(M.DASH, color = M.mute, fontSize = size.sp, fontWeight = FontWeight.ExtraBold)
         else {
-            val text = M.amount(kotlin.math.abs(v))
+            val text = M.amount(abs(v))
             Text((if (v < 0) "\u2212" else "") + text.dropLast(3), color = M.ink, fontSize = size.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
             Text(text.takeLast(3), color = M.soft, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(bottom = 8.dp))
         }
@@ -123,26 +116,23 @@ internal fun BigAmount(currency: String, v: Double?, size: Int = 64) {
 
 /** The #2403 sample notice, its own words, shown while the figures are the sample ones. */
 @Composable
-private fun SampleNotice(sectionId: String, analytics: com.diegonmarcos.cloudme.Sections.Detail) {
-    val ctx = LocalContext.current
-    val note = remember { Sections.detailStack(ctx, sectionId, analytics).getJSONObject(0) }
+private fun SampleNotice(note: MoneyNotice) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).testTag("me:money:sample").clip(RoundedCornerShape(16.dp)).background(Color(0xFF2A2110)).padding(12.dp)) {
-        Text(note.getString("title"), color = Color(0xFFF3E3B0), fontSize = 13.sp, fontWeight = FontWeight.Bold)
-        Text(note.getString("body"), color = Color(0xFFCFC3A0), fontSize = 11.sp)
+        Text(note.title, color = Color(0xFFF3E3B0), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        Text(note.body, color = Color(0xFFCFC3A0), fontSize = 11.sp)
     }
 }
 
 // ── Analytics ───────────────────────────────────────────────────────────────────────────────────────
 
 @Composable
-private fun Analytics(decl: MoneyDecl, switch: @Composable () -> Unit, sectionId: String, detail: com.diegonmarcos.cloudme.Sections.Detail) {
-    val ctx = LocalContext.current
-    val (rows, sample) = remember { MoneyStore.payments(ctx) }
+private fun Analytics(book: MoneyBook, decl: MoneyDecl, switch: @Composable () -> Unit, notice: MoneyNotice) {
+    val (rows, sample) = remember { book.payments() }
     val currency = "EUR"
     var periodId by rememberSaveable { mutableStateOf(decl.defaultPeriod) }
     val period = decl.periods.first { it.id == periodId }
     val w = Spend.window(rows, period.id, period.days)
-    val rules = remember(sample) { Sample.rules(decl.rules, sample, MoneyStore.sample(ctx).incomePerMonth) }
+    val rules = remember(sample) { Sample.rules(decl.rules, sample, book.sample().incomePerMonth) }
     val sum = Spend.summary(rows, w, rules)
     val cats = Spend.categories(rows, w, rules)
     val daily = Spend.cumulative(rows, w).let { c -> c.mapIndexed { i, v -> v - if (i == 0) 0.0 else c[i - 1] } }
@@ -152,8 +142,8 @@ private fun Analytics(decl: MoneyDecl, switch: @Composable () -> Unit, sectionId
         if (sample) SampleBadge("sample data")
         BigAmount(currency, sum.total)
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Text("spent \u00b7 ${period.label} \u00b7 to ${w.end.format(SHORT)}", color = M.soft, fontSize = 12.sp)
-            Text(sum.changePct.v?.let { (if (it >= 0) "\u25b2 " else "\u25bc ") + M.pct(kotlin.math.abs(it), 0) } ?: "${M.DASH} ${sum.changePct.why}", color = if ((sum.changePct.v ?: 0.0) > 0) M.red else M.green, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Text("spent \u00b7 ${period.label} \u00b7 to ${w.end.short()}", color = M.soft, fontSize = 12.sp)
+            Text(sum.changePct.v?.let { (if (it >= 0) "\u25b2 " else "\u25bc ") + M.pct(abs(it), 0) } ?: "${M.DASH} ${sum.changePct.why}", color = if ((sum.changePct.v ?: 0.0) > 0) M.red else M.green, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             Text("${M.money(currency, sum.dailyAvg, 2)} / day", color = M.soft, fontSize = 12.sp)
         }
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -165,7 +155,7 @@ private fun Analytics(decl: MoneyDecl, switch: @Composable () -> Unit, sectionId
         }
         LineChart(listOf(Trace(daily, M.teal, width = 2.5f, fill = true)), Modifier.fillMaxWidth().height(110.dp).padding(top = 8.dp), level = sum.dailyAvg, levelColor = Color(0x66FFFFFF))
     }
-    if (sample) SampleNotice(sectionId, detail)
+    if (sample) SampleNotice(notice)
 
     val prevNoSpend = sum.previous.v?.let { Spend.noSpendDays(rows, w.previous()) }
     val forecastNote = sum.forecast.v?.let { f -> sum.budget.v?.let { b -> if (f > b) "over budget ${M.money(currency, f - b)}" else "under budget ${M.money(currency, b - f)}" } ?: sum.budget.why }.orEmpty()
@@ -176,11 +166,11 @@ private fun Analytics(decl: MoneyDecl, switch: @Composable () -> Unit, sectionId
             Kpi("spent", "Spent", M.money(currency, sum.total), sum.changePct.v?.let { M.signed(it, 0) + "%" } ?: sum.changePct.why),
             kpi("net", "Net", sum.net, { (if (it >= 0) "+" else "") + M.money(currency, it) }, "saved", M.green),
             kpi("savings", "Savings rate", sum.savingsRate, { M.pct(it) }),
-            kpi("forecast", "Forecast \u00b7 ${monthEnd.format(SHORT)}", sum.forecast, { M.money(currency, it) }, forecastNote + if (decl.budgetsSample) " (sample budget)" else "",
+            kpi("forecast", "Forecast \u00b7 ${monthEnd.short()}", sum.forecast, { M.money(currency, it) }, forecastNote + if (decl.budgetsSample) " (sample budget)" else "",
                 noteTone = if ((sum.forecast.v ?: 0.0) > (sum.budget.v ?: Double.MAX_VALUE)) M.red else M.mute),
-            kpi("fixed", "Fixed / variable", sum.fixedShare, { "${Math.round(it)} / ${100 - Math.round(it)}" }, "% of spend"),
+            kpi("fixed", "Fixed / variable", sum.fixedShare, { "${it.roundToLong()} / ${100 - it.roundToLong()}" }, "% of spend"),
             kpi("median", "Median payment", sum.median, { M.money(currency, it, 2) }, "${sum.count} payments"),
-            Kpi("largest", "Largest", sum.largest?.let { M.money(currency, it.amount, 2) }, sum.largest?.let { "${it.merchant} \u00b7 ${it.date.format(SHORT)}" } ?: Spend.NO_PAYMENTS),
+            Kpi("largest", "Largest", sum.largest?.let { M.money(currency, it.amount, 2) }, sum.largest?.let { "${it.merchant} \u00b7 ${it.date.short()}" } ?: Spend.NO_PAYMENTS),
             Kpi("nospend", "No-spend days", sum.noSpendDays.toString(), prevNoSpend?.let { "was $it" } ?: Spend.NO_EARLIER),
         ),
     )
@@ -231,7 +221,7 @@ private fun Analytics(decl: MoneyDecl, switch: @Composable () -> Unit, sectionId
                 val names = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
                 val top = avg.indices.maxByOrNull { avg[it] } ?: 0
                 val low = avg.indices.filter { avg[it] > 0 }.minByOrNull { avg[it] } ?: top
-                if (top != low) Text("${names[top]}s cost ${String.format(Locale.US, "%.1f", avg[top] / avg[low])}x a ${names[low]}", color = M.mute, fontSize = 10.sp)
+                if (top != low) Text("${names[top]}s cost ${FleetFmt.fixed(avg[top] / avg[low], 1)}x a ${names[low]}", color = M.mute, fontSize = 10.sp)
             }
             Panel(Modifier.weight(1f).testTag("me:money:methods"), "Payment method") {
                 val methods = Spend.methods(Spend.within(rows, w))
@@ -248,7 +238,7 @@ private fun Analytics(decl: MoneyDecl, switch: @Composable () -> Unit, sectionId
             val monthly = recurring.sumOf { it.amount }
             Panel(Modifier.weight(1f).testTag("me:money:recurring"), "Recurring" + if (recurring.isEmpty()) "" else " \u00b7 ${M.money(currency, monthly)} / month") {
                 if (recurring.isEmpty()) Text("${M.DASH} no monthly payment found", color = M.mute, fontSize = 11.sp)
-                recurring.forEach { Line(it.merchant, "${M.money(currency, it.amount, 2)} \u00b7 next ${it.nextDue.format(SHORT)}") }
+                recurring.forEach { Line(it.merchant, "${M.money(currency, it.amount, 2)} \u00b7 next ${it.nextDue.short()}") }
             }
         }
     }
@@ -275,7 +265,7 @@ private fun Treemap(cats: List<CategoryRow>, colors: Map<String, Color>, currenc
                 Modifier.offset(t.x.dp, t.y.dp).size(t.w.dp, t.h.dp).padding(3.dp).clip(RoundedCornerShape(16.dp))
                     .background(Brush.linearGradient(listOf(color, color.copy(alpha = 0.3f)))).padding(8.dp),
             ) {
-                Text(c.name.uppercase(Locale.ROOT), color = Color.White, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(c.name.uppercase(), color = Color.White, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(M.money(currency, c.total, 2), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
                 Text(M.pct(c.share), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
             }
@@ -298,7 +288,7 @@ private fun ByCategoryTable(rows: List<Tx>, currency: String, rules: SpendRules)
     Panel(Modifier.fillMaxWidth().padding(horizontal = 12.dp), "Spent per category ($currency) \u00b7 all records") {
         val widths = listOf(90.dp, 70.dp)
         Cells(listOf("Category", "Total", "Share"), widths, header = true)
-        Spend.categories(rows, all, rules).forEach { Cells(listOf(it.name, M.table(it.total), String.format(Locale.US, "%.1f %%", it.share)), widths) }
+        Spend.categories(rows, all, rules).forEach { Cells(listOf(it.name, M.table(it.total), FleetFmt.fixed(it.share, 1) + " %"), widths) }
     }
 }
 
@@ -311,13 +301,13 @@ private fun ByDayTable(rows: List<Tx>, currency: String) {
     Panel(Modifier.fillMaxWidth().padding(horizontal = 12.dp), "Spent per month ($currency)") {
         val widths = listOf(90.dp, 110.dp)
         Cells(listOf("Month", "Total", "Days with spending"), widths, header = true)
-        rows.groupBy { it.date.toString().take(7) }.toSortedMap(reverseOrder()).forEach { (m, l) -> Cells(listOf(m, M.table(l.sumOf { it.amount }), l.map { it.date }.distinct().size.toString()), widths) }
+        rows.groupBy { it.date.toString().take(7) }.entries.sortedByDescending { it.key }.forEach { (m, l) -> Cells(listOf(m, M.table(l.sumOf { it.amount }), l.map { it.date }.distinct().size.toString()), widths) }
     }
     Spacer(Modifier.height(8.dp))
     Panel(Modifier.fillMaxWidth().padding(horizontal = 12.dp), "Spent per day ($currency) \u00b7 all records") {
         val widths = listOf(90.dp)
         Cells(listOf("Date", "Total"), widths, header = true)
-        rows.groupBy { it.date }.toSortedMap(reverseOrder()).forEach { (d, l) -> Cells(listOf(d.toString(), M.table(l.sumOf { it.amount })), widths) }
+        rows.groupBy { it.date }.entries.sortedByDescending { it.key }.forEach { (d, l) -> Cells(listOf(d.toString(), M.table(l.sumOf { it.amount })), widths) }
     }
 }
 
@@ -350,9 +340,9 @@ private fun Calendar(rows: List<Tx>, w: Window, currency: String) {
             }
         }
         Text("${M.symbol(currency)}0 to ${M.money(currency, max)} \u00b7 tap a day for its total and payments", color = M.mute, fontSize = 10.sp)
-        picked.takeIf { it.isNotEmpty() }?.let { LocalDate.parse(it) }?.let { d ->
+        picked.takeIf { it.isNotEmpty() }?.let { FleetDate.parse(it) }?.let { d ->
             val list = byDay[d].orEmpty()
-            Panel(Modifier.fillMaxWidth().testTag("me:money:picked"), "${d.format(DAY)} \u00b7 ${M.money(currency, list.sumOf { it.amount }, 2)}") {
+            Panel(Modifier.fillMaxWidth().testTag("me:money:picked"), "${d.day()} \u00b7 ${M.money(currency, list.sumOf { it.amount }, 2)}") {
                 if (list.isEmpty()) Text("Nothing spent.", color = M.mute, fontSize = 11.sp)
                 list.forEach { Line("${it.merchant} \u00b7 ${it.category}", M.money(currency, it.amount, 2)) }
             }
@@ -363,32 +353,30 @@ private fun Calendar(rows: List<Tx>, w: Window, currency: String) {
 // ── Statements ──────────────────────────────────────────────────────────────────────────────────────
 
 @Composable
-private fun Statements(switch: @Composable () -> Unit, sectionId: String, analytics: com.diegonmarcos.cloudme.Sections.Detail) {
-    val ctx = LocalContext.current
+private fun Statements(book: MoneyBook, switch: @Composable () -> Unit, notice: MoneyNotice) {
     var version by remember { mutableIntStateOf(0) }
-    val (rows, sample) = remember(version) { MoneyStore.payments(ctx) }
+    val (rows, sample) = remember(version) { book.payments() }
     var only by rememberSaveable { mutableStateOf("") }
     var said by rememberSaveable { mutableStateOf("") }
     val currency = "EUR"
-    val months = rows.groupBy { it.date.toString().take(7) }.toSortedMap(reverseOrder())
-    val latest = months[months.firstKey()].orEmpty()
+    val months = rows.groupBy { it.date.toString().take(7) }.entries.sortedByDescending { it.key }.associate { it.key to it.value }
+    val newest = months.keys.first()
+    val latest = months.getValue(newest)
 
-    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        said = runCatching { MoneyStore.importStatement(ctx, ctx.contentResolver.openInputStream(uri)!!.bufferedReader().use { it.readText() }) }.getOrElse { "Import failed: ${it.message}" }
+    val pick = book.host.openFile { read ->
+        said = runCatching { book.importStatement(read.getOrThrow()) }.getOrElse { "Import failed: ${it.message}" }
         version++
     }
-    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri: Uri? ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        said = runCatching { ctx.contentResolver.openOutputStream(uri, "wt")!!.bufferedWriter().use { it.write(Csv.statement(rows)) }; "Exported ${rows.size} payments" }.getOrElse { "Export failed: ${it.message}" }
+    val save = book.host.saveFile({ Csv.statement(rows) }) { done ->
+        said = done.fold({ "Exported ${rows.size} payments" }, { "Export failed: ${it.message}" })
     }
 
     Hero(switch) {
         if (sample) SampleBadge()
         BigAmount(currency, -latest.sumOf { it.amount }, 52)
-        Text("${months.firstKey()} \u00b7 ${latest.size} payments \u00b7 ${months.size} statements" + if (sample) " \u00b7 sample data" else "", color = M.soft, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp, bottom = 8.dp))
+        Text("$newest \u00b7 ${latest.size} payments \u00b7 ${months.size} statements" + if (sample) " \u00b7 sample data" else "", color = M.soft, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp, bottom = 8.dp))
     }
-    if (sample) SampleNotice(sectionId, analytics)
+    if (sample) SampleNotice(notice)
 
     Section("Statement files", "swipe")
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp).testTag("me:money:files"), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -396,15 +384,15 @@ private fun Statements(switch: @Composable () -> Unit, sectionId: String, analyt
         months.forEach { (m, l) ->
             val on = only == m
             Column(tile.testTag("me:money:file:$m").background(M.card).border(1.dp, if (on) M.teal else M.line, RoundedCornerShape(24.dp)).clickable { only = if (on) "" else m }.padding(14.dp)) {
-                Text(l.first().date.format(MONTH), color = M.ink, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+                Text(l.first().date.monthName(), color = M.ink, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
                 Text("${l.size} rows" + if (sample) " \u00b7 sample" else "", color = M.mute, fontSize = 11.sp)
                 Spacer(Modifier.weight(1f))
                 Text(if (on) "Show all" else "Open \u2192", color = M.teal, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
         }
         listOf<Triple<String, String, () -> Unit>>(
-            Triple("me:money:import", "Import statement") { pick.launch(arrayOf("text/*", "application/csv", "application/octet-stream")) },
-            Triple("me:money:export", "Export CSV") { save.launch(if (sample) "money-sample.csv" else "money.csv") },
+            Triple("me:money:import", "Import statement") { pick() },
+            Triple("me:money:export", "Export CSV") { save(if (sample) "money-sample.csv" else "money.csv") },
         ).forEach { (tag, label, act) ->
             Column(tile.testTag(tag).border(2.dp, M.line, RoundedCornerShape(24.dp)).clickable(onClick = act).padding(14.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(if (tag.endsWith("import")) "+" else "\u2193", color = M.teal, fontSize = 32.sp, fontWeight = FontWeight.Bold)
@@ -418,9 +406,9 @@ private fun Statements(switch: @Composable () -> Unit, sectionId: String, analyt
         months.filter { only.isEmpty() || it.key == only }.forEach { (m, list) ->
             Text("Statement $m ($currency)", color = M.ink, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(start = 6.dp, top = 18.dp))
             Text("Month total ${M.table(list.sumOf { it.amount })}", color = M.soft, fontSize = 12.sp, modifier = Modifier.padding(start = 6.dp))
-            list.groupBy { it.date }.toSortedMap(reverseOrder()).forEach { (d, day) ->
+            list.groupBy { it.date }.entries.sortedByDescending { it.key }.forEach { (d, day) ->
                 Row(Modifier.fillMaxWidth().padding(start = 6.dp, end = 6.dp, top = 12.dp, bottom = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(d.format(DAY), color = M.ink, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(d.day(), color = M.ink, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
                     Text(M.table(day.sumOf { it.amount }), color = M.soft, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 }
                 day.sortedByDescending { it.merchant }.forEach { t ->

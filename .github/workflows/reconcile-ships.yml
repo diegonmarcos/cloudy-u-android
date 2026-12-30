@@ -10,7 +10,8 @@ on:
   push:
     branches: [main]
   workflow_run:
-    workflows: ["Ship → Cloud Libs APKs (one APK per library module + push to GHCR via ORAS + attach to GH Release)"]
+    # a PATTERN, not the whole name: `+` is a filter-pattern operator, so the full name matched nothing
+    workflows: ["Ship → Cloud Libs APKs*"]
     types: [completed]
     branches: [main]
   schedule:

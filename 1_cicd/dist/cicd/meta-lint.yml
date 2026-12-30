@@ -65,6 +65,9 @@ jobs:
           python3 1_cicd/src/scripts/cloud-android-github-credential-guard.py --mutants
           python3 1_cicd/src/scripts/cloud-android-github-credential-guard.py
 
+      - name: Every workflow_run trigger name matches exactly one workflow name (+ mutants)
+        run: bash 1_cicd/src/scripts/test/workflow-run-names.test.sh
+
       - name: Install actionlint (pinned, sha256 verified)
         uses: ./.github/actions/install-pinned-tools
         with:
