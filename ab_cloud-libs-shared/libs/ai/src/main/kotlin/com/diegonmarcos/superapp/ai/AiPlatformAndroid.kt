@@ -138,4 +138,4 @@ internal actual fun aiUuid(): String = java.util.UUID.randomUUID().toString()
 internal actual fun aiFormat(pattern: String, vararg args: Any?): String = java.lang.String.format(Locale.ROOT, pattern, *args)
 
 /** A control's glyph as this platform can draw it: the phone's fonts draw every one. */
-internal fun aiGlyph(glyph: String): String = glyph
+internal actual fun aiGlyph(glyph: String): String = glyph
