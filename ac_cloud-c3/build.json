@@ -2572,6 +2572,11 @@
       "stores_wasm",
       "stores_bin_apk",
       "obs_logs",
+      "agi_healing_system",
+      "agi_morpheus_workflows",
+      "agi_morpheus_health",
+      "agi_morpheus_fleet",
+      "agi_healing_watchtower",
       "general",
       "about"
     ],
@@ -2616,7 +2621,8 @@
       "DEPLOY_ENGINES": "data/deploy_engines.json",
       "STORAGE_DECL": "data/storage_decl.json",
       "ALERT_LAYOUT": "data/alert_layout.json",
-      "CATEGORY_TREE": "data/category_tree.json"
+      "CATEGORY_TREE": "data/category_tree.json",
+      "WATCHTOWER_STRINGS": "app/src/main/res/values/watchtower.xml"
     }
   },
   "tests": {

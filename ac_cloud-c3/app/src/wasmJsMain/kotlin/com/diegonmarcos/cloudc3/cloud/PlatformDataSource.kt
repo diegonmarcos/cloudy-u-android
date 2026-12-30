@@ -1,6 +1,7 @@
 package com.diegonmarcos.cloudc3.cloud
 
 import com.diegonmarcos.fleet.platform.FleetPlatform
+import com.diegonmarcos.fleet.platform.WasmFleetResources
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -16,7 +17,12 @@ private external fun timezoneOffsetMinutes(atMs: Double): Int
 
 actual fun platformDataSource(): C3DataSource = object : C3DataSource {
     // the clock texts read the browser's zone, as MainActivity installs the device's
-    init { C3Clock.offsetMs = { at -> -timezoneOffsetMinutes(at.toDouble()) * 60_000L } }
+    init {
+        C3Clock.offsetMs = { at -> -timezoneOffsetMinutes(at.toDouble()) * 60_000L }
+        // #2495 WatchTower's texts live in their own values file; the generated host reads strings.xml only
+        val watchtower = Regex("""<string name="([^"]+)"[^>]*>(.*?)</string>""").findAll(docs.require("WATCHTOWER_STRINGS"))
+        WasmFleetResources.strings += watchtower.associate { it.groupValues[1] to it.groupValues[2].replace("\\'", "'") }
+    }
 
     private val docs get() = FleetPlatform.current.docs
     private fun obj(name: String) = Json.parseToJsonElement(docs.require(name)).jsonObject

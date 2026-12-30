@@ -26,6 +26,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.diegonmarcos.cloudc3.agents.MorpheusScreen
+import com.diegonmarcos.cloudc3.agents.MorpheusTab
+import com.diegonmarcos.cloudc3.agents.Surfaces
+import com.diegonmarcos.cloudc3.agents.WatchtowerScreen
+import com.diegonmarcos.cloudc3.pages.HealthBoard
+import com.diegonmarcos.cloudc3.pages.HealthHeadroom
+import com.diegonmarcos.cloudc3.pages.SelfHealingScreen
+import com.diegonmarcos.fleet.platform.WebHost
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import com.diegonmarcos.cloudc3.cloud.C3Clock
 import com.diegonmarcos.cloudc3.cloud.C3Data
 import com.diegonmarcos.cloudc3.cloud.C3Doc
@@ -234,6 +244,8 @@ private val PAGE_MARKS: Map<String, Modifier> by lazy {
     "perms" to Modifier.fleetPage("perms"),
     "about" to Modifier.fleetPage("about"),
 ) +
+        // #2495 AGI > Self Healing: the agents' screens the browser can fill (Watchdog's dashboard is filled by the phone's terminal env)
+        (listOf("agi_healing_system", "self_healing", "agi_healing_watchtower") + MorpheusTab.entries.map { it.page }).associateWith { Modifier.fleetPage(it) } +
         // the API pages: their ids are declared in data/api_providers.json
         Declarations.apiProviders.groups.associate { it.page to Modifier.fleetPage(it.page) }
 }
@@ -451,10 +463,49 @@ private fun SinglePage(pageId: String, platform: AppPlatform, live: FleetLive, o
         "mail_tables" -> MailStackPage("tables", live)
         "mail_topology_inbound", "topo_svc_mail_in" -> MailStackPage("inbound", live)
         "mail_topology_outbound", "topo_svc_mail_out" -> MailStackPage("outbound", live)
+        "agi_healing_system", "self_healing" -> SelfHealing(live, go)
+        "agi_healing_watchtower" -> WatchtowerScreen(declared("agi_healing_watchtower", "analytics").toString())
+        "agi_morpheus_workflows", "agi_morpheus_health", "agi_morpheus_fleet", "agi_morpheus_boards" -> Morpheus(MorpheusTab.entries.first { it.page == pageId }, platform)
         else -> NetDeclPage(if (pageId == "rt_tls") "tls" else pageId, live) { decl ->
             val pub = remember { RoutingReport.publicRows() }
             val priv = remember { RoutingReport.privateRows() }
             NetTlsScreen(decl, pub, priv, emptyMap(), emptyMap(), running = false, onRun = {}, notOnWeb = "a browser cannot read a server's TLS certificate; the days left are probed by the Android app")
+        }
+    }
+}
+
+/** The block [key] declared on the Self Healing page [page] (build.json ui.sections[agi]). */
+private fun declared(page: String, key: String): JsonObject = ProjectsNav.attrs(page)?.get(key) as? JsonObject ?: JsonObject(emptyMap())
+
+/** #2270 the control-plane design over the live health answers of c3-infra-api; a source that could not be read keeps its reason. */
+@Composable
+private fun SelfHealing(live: FleetLive, onOpen: (String) -> Unit) {
+    val doc = remember { declared("self_healing", "doc") }
+    var reads by remember { mutableStateOf<Map<String, HealthBoard.Read>>(emptyMap()) }
+    LaunchedEffect(live) {
+        for (key in listOf(HealthHeadroom.hosts(24), HealthHeadroom.EVENTS, HealthBoard.SVC_UPTIME)) {
+            reads = reads + (key to when (val r = live.get(key)) {
+                is FleetLive.Result.Body -> HealthBoard.Read(r.text, C3Clock.nowMs())
+                is FleetLive.Result.Failed -> HealthBoard.Read(null, 0L, r.why)
+            })
+        }
+    }
+    SelfHealingScreen(doc, reads, onOpen)
+}
+
+/** #2495 one Morpheus page in a browser: the frame shows what the state loads; the probe registry and the SuperApp are the phone's. */
+@Composable
+private fun Morpheus(tab: MorpheusTab, platform: AppPlatform) {
+    val surfaces = remember {
+        val d = declared("agi_healing_morpheus", "surfaces")
+        fun s(k: String) = (d[k] as? JsonPrimitive)?.content.orEmpty()
+        Surfaces(s("dagu_url"), s("paca_url"), s("paca_direct"), platform.docs.document("AUTH_HOST").orEmpty(), s("superapp_package"))
+    }
+    MorpheusScreen(tab, surfaces, probeRegistry = { null }, openFleet = { null }) { state, _, _ ->
+        object : WebHost {
+            override val url: String? get() = state.load.url
+            override val html: String? get() = state.load.html
+            override fun create(context: Any): Any = context
         }
     }
 }
