@@ -40,6 +40,8 @@ class Shell(
         }
     }
 
+    private var terminal = true   // false inside $(...)
+
     private fun run(pipelines: List<Pipeline>, out: (ByteArray) -> Unit, err: (ByteArray) -> Unit) {
         for (pipeline in pipelines) {
             if (exited) return
@@ -48,7 +50,7 @@ class Shell(
             pipeline.commands.forEachIndexed { index, command ->
                 val piped = Buffer()
                 val last = index == pipeline.commands.lastIndex
-                runCommand(command, input, if (last) out else piped::add, err, inPipe = pipeline.commands.size > 1)
+                runCommand(command, input, if (last) out else piped::add, err, inPipe = pipeline.commands.size > 1, last)
                 input = piped.bytes()
             }
         }
@@ -65,10 +67,11 @@ class Shell(
         }
     }
 
-    private fun runCommand(command: Command, stdin: ByteArray, pipeOut: (ByteArray) -> Unit, terminalErr: (ByteArray) -> Unit, inPipe: Boolean) {
+    private fun runCommand(command: Command, stdin: ByteArray, pipeOut: (ByteArray) -> Unit, terminalErr: (ByteArray) -> Unit, inPipe: Boolean, last: Boolean) {
         var input = stdin
         var out = pipeOut
         var err = terminalErr
+        var tty = terminal
         val assignments = ArrayList<Pair<String, String>>()
         val argv = ArrayList<String>()
         for (word in command.words) {
@@ -91,7 +94,7 @@ class Shell(
                 return fail(terminalErr, "sh: ${name ?: "ambiguous redirect"}: cannot write", 1)
             }
             val sink: (ByteArray) -> Unit = { if (path != "/dev/null") host.write(path, it, true) }
-            if (redirect.fd == 2) err = sink else out = sink
+            if (redirect.fd == 2) err = sink else { out = sink; tty = false }
         }
         if (argv.isEmpty()) {
             assignments.forEach { env[it.first] = it.second }
@@ -104,7 +107,7 @@ class Shell(
             refusal != null -> { err("$refusal\n".encodeToByteArray()); 127 }
             name in builtins -> builtin(argv, out, err, inPipe)
             name in host.applets -> {
-                val result = host.run(listOf(name) + argv.drop(1), env + assignments + ("PWD" to cwd), cwd, input)
+                val result = host.run(listOf(name) + argv.drop(1), env + assignments + ("PWD" to cwd), cwd, input, tty && last)
                 if (result.out.isNotEmpty()) out(result.out)
                 if (result.err.isNotEmpty()) err(result.err)
                 result.status
@@ -174,6 +177,7 @@ class Shell(
         is Part.Substitution -> {
             val captured = Buffer()
             val sub = Shell(host, unavailable, LinkedHashMap(env))
+            sub.terminal = false
             sub.cwd = cwd
             sub.status = status
             try {
