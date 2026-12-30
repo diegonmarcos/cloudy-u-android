@@ -20,6 +20,8 @@ def check(n, bj):
     if n == 'L1':
         g = [x for x in sec(bj, 'cloud')['tile_groups'] if x['title'] == 'Setup Device'][0]['tiles']
         if [t['label'] for t in g] != ROW: f.append('row %s' % [t['label'] for t in g])
+        w = [t.get('icon') for t in g if t['label'] == 'Watch']
+        if w != ['ic_wristwatch']: f.append('Watch icon %r' % w)   # #2495 a wrist watch, not the WatchTower tower
         l = [t for t in g if t['label'] == 'Launcher']
         if not l: return f + ['no Launcher tile']
         if l[0].get('target') != 'page:config/launcher-hub': f.append('Launcher target %r' % l[0].get('target'))
@@ -53,6 +55,7 @@ def mut(name, s, fn):
     global fails
     bj = copy.deepcopy(bj0); fn(bj)
     red = bool(check(s, bj)); print('  %s: mutant %s turns %s red' % ('PASS' if red else 'FAIL', name, s)); fails += not red
+mut('Watch goes back to the tower icon', 'L1', lambda b: [t for x in sec(b, 'cloud')['tile_groups'] if x['title'] == 'Setup Device' for t in x['tiles'] if t['label'] == 'Watch'][0].__setitem__('icon', 'ic_watchtower'))
 mut('Launcher tile loses its aliases', 'L1', lambda b: tile(b).pop('aliases'))
 mut('Launcher tile opens Quick Actions only', 'L1', lambda b: tile(b).__setitem__('target', 'page:config/controls'))
 mut('the old Quick Actions tile returns', 'L1', lambda b: tile(b).__setitem__('label', 'Quick Actions'))

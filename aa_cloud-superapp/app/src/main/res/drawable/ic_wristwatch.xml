@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Setup Device tile: Watch (#2495), a watch on the wrist: round face with hands, strap above and below, crown on the side. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24"
+    android:tint="?android:attr/textColorPrimary">
+    <path android:strokeColor="#000000" android:strokeWidth="1.8" android:strokeLineCap="round" android:fillColor="#00000000" android:pathData="M12,6a6,6 0,1 1,0 12a6,6 0,1 1,0 -12zM12,9v3l2,1.5"/>
+    <path android:strokeColor="#000000" android:strokeWidth="1.8" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000" android:pathData="M8.6,7L9.4,2.5h5.2L15.4,7M8.6,17L9.4,21.5h5.2L15.4,17M19.5,11v2"/>
+</vector>
