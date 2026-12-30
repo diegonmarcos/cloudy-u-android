@@ -66,4 +66,4 @@ interface EventsHost : NewsHost, PageKeys {
 }
 
 /** Everything the tabs need, one object per platform; [DemoHost] wraps it. */
-interface AppHost : MediaHost, EventsHost, FeedHost
+interface AppHost : MediaHost, EventsHost, FeedHost, ConfigsHost

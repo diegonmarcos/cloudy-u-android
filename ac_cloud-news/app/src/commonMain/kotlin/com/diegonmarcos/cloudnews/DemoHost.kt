@@ -32,6 +32,7 @@ class DemoHost(private val real: AppHost, private val zone: TimeZone = TimeZone.
         private set
 
     private var resolved: Boolean? = null
+    private var reason = ""
     private var refreshing = false
     private val feed by lazy { DemoFeed(real::now, zone) }
 
@@ -41,14 +42,30 @@ class DemoHost(private val real: AppHost, private val zone: TimeZone = TimeZone.
     override suspend fun demo(): Boolean = resolved ?: when (real.stored(FeedKeys.DEMO)) {
         "on" -> true
         "off" -> false
-        else -> emptyAnswer("topics") && emptyAnswer("articles", "", FEED_PAGE.toString())
+        else -> probe()
     }.also {
         resolved = it
         on = it
     }
 
-    private suspend fun emptyAnswer(method: String, vararg args: String): Boolean =
-        (runCatching { bridgeAnswer(real.call(method, *args)) }.getOrNull() as? JsonArray).isNullOrEmpty()
+    /** Auto: demo only when both are genuinely empty; [reason] says what was found. */
+    private suspend fun probe(): Boolean {
+        val topics = count("topics")
+        val articles = count("articles", "", FEED_PAGE.toString())
+        reason = listOfNotNull("$topics topics".takeIf { topics > 0 }, "$articles articles".takeIf { articles > 0 })
+            .joinToString(", ").ifEmpty { "no topics, no articles" }
+        return topics == 0 && articles == 0
+    }
+
+    private suspend fun count(method: String, vararg args: String): Int =
+        (runCatching { bridgeAnswer(real.call(method, *args)) }.getOrNull() as? JsonArray)?.size ?: 0
+
+    /** The line under the mode switch in Configs. */
+    fun status(mode: String): String = when (mode) {
+        "on" -> ConfigText.DEMO_ON
+        "off" -> ConfigText.DEMO_IS_OFF
+        else -> if (reason.isEmpty()) "Auto — checking…" else "Auto → ${if (on) "demo" else "real"} ($reason)"
+    }
 
     suspend fun setMode(mode: String) {
         real.store(FeedKeys.DEMO, mode)
