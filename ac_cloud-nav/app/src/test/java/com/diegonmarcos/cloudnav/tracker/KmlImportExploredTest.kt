@@ -17,7 +17,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.ByteArrayInputStream
 import java.time.Instant
-import LocalDate
 import java.time.OffsetDateTime
 import java.util.Locale
 
@@ -91,8 +90,8 @@ class KmlImportExploredTest {
 
     private val imported: Imported by lazy {
         val bytes = res("kml/Synthetic.kml.xml"); val sql = MemSql()
-        val s = TakeoutImporter.run(FileSource("Synthetic.kml.xml", bytes.size.toLong()) { ByteArrayInputStream(bytes) }, sql, 1L, zone)
-        TakeoutRebuild.run(sql, zone, now, geo = gaz)
+        val s = TakeoutImporter.run(FileSource("Synthetic.kml.xml", bytes.size.toLong()) { ByteArrayInputStream(bytes) }, sql, 1L, java.time.ZoneId.of(zone.id))
+        TakeoutRebuild.run(sql, java.time.ZoneId.of(zone.id), now, geo = gaz)
         val segs = sql.segments()
         Imported(s, segs, AggregatesStore.explore(MemoryDigestBackend(), segs, first, today, now, zone, emptyList(), emptyList(), null))
     }

@@ -40,6 +40,8 @@ elif a[0] == "api" and ".digest" in " ".join(a):
 elif a[0] == "api" and "\\(.id)" in " ".join(a):
     for i, v in st["assets"].items(): print(i, v["name"])
 elif a[0] == "api":
+    if st.get("lookups_failed", 0) < int(os.environ.get("MOCK_FAIL_LOOKUPS", "0")) and 'name=="app.apk")' in " ".join(a):
+        st["lookups_failed"] = st.get("lookups_failed", 0) + 1; save(); sys.stderr.write("unexpected end of JSON input\n"); sys.exit(1)
     n = re.search(r'name=="([^"]+)"', " ".join(a)).group(1)
     for i, v in st["assets"].items():
         if v["name"] == n: print(i)
@@ -81,6 +83,11 @@ PY
 # failure while swapping in: the old asset comes back
 fresh; MOCK_FAIL_RENAME_TO=app.apk sh "$SW" tag "$W/app.apk" >/dev/null 2>&1 && fail "a failed swap reported success" || ok "a failed swap exits non-zero"
 [ "$(body app.apk)" = old-bytes ] && ok "a failed swap restores the old asset" || fail "old asset lost after a failed swap: $(body app.apk)"
+
+# a failed lookup is not an absent asset (run 52843932512): retried, and a lasting failure stops before any rename
+fresh; MOCK_FAIL_LOOKUPS=2 sh "$SW" tag "$W/app.apk" >/dev/null 2>&1 && [ "$(body app.apk)" = new-bytes ] && ok "a lookup that fails twice is retried and the swap succeeds" || fail "a transient lookup failure broke the swap: $(body app.apk)"
+fresh; MOCK_FAIL_LOOKUPS=99 sh "$SW" tag "$W/app.apk" >/dev/null 2>&1 && fail "a lasting lookup failure reported success" || ok "a lasting lookup failure exits non-zero"
+[ "$(body app.apk)" = old-bytes ] && ! grep -q '^RENAME' "$W/log" && ok "the live asset is not touched when its id cannot be read" || fail "the swap renamed without knowing the live asset: $(cat "$W/log")"
 
 # first publish (no old asset)
 echo '{"next":10,"assets":{}}' > "$W/state.json"; : > "$W/log"

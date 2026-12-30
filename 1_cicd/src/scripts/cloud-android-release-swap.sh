@@ -41,7 +41,18 @@ cleanup() {
 trap cleanup EXIT; trap 'exit 130' INT; trap 'exit 143' TERM
 SFX="${SWAP_SFX:-$$}"
 
-_id() { gh api "repos/$REPO/releases/tags/$TAG" --jq ".assets[] | select(.name==\"$1\") | .id" | head -n1; }
+# The id of the asset named $1; empty when the release has none. A lookup that FAILS is not "no asset": piped into head it was
+# read as one, the new upload was then renamed onto the live name and GitHub refused with 422 (run 52843932512). So it is
+# retried and, still failing, stops the swap with the live asset untouched.
+_id() {
+    for _n in 1 2 3; do
+        if _out="$(gh api "repos/$REPO/releases/tags/$TAG" --jq ".assets[] | select(.name==\"$1\") | .id")"; then
+            printf '%s\n' "$_out" | head -n1; return 0
+        fi
+        [ "$_n" = 3 ] || sleep "$_n"
+    done
+    echo "release-swap: cannot read the assets of $TAG" >&2; return 1
+}
 _digest() { gh api "repos/$REPO/releases/tags/$TAG" --jq ".assets[] | select(.name==\"$1\") | .digest // empty" 2>/dev/null | head -n1 || true; }
 _list() { gh api "repos/$REPO/releases/tags/$TAG" --jq '.assets[] | "\(.id) \(.name)"' 2>/dev/null || true; }
 _rename() { gh api -X PATCH "repos/$REPO/releases/assets/$1" -f name="$2" >/dev/null; }

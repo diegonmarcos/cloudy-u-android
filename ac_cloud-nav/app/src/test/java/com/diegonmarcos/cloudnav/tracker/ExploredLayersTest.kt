@@ -6,7 +6,6 @@ import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import LocalDate
 
 /** #1156 Explored > Maps: the Trips data (tracker/trips + tracker/segments JSON) becomes pins, routes and drawn areas. */
 class ExploredLayersTest {

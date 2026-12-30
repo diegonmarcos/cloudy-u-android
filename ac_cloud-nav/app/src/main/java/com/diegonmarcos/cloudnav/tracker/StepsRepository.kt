@@ -16,6 +16,8 @@ import com.diegonmarcos.cloudnav.maps.TimelineSync
 import com.diegonmarcos.cloudnav.maps.TimelineViews
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toJavaZoneId
 import kotlinx.datetime.toKotlinLocalDate
 import kotlinx.datetime.toKotlinTimeZone
 import java.time.Instant
@@ -40,10 +42,11 @@ class StepsRepository(private val ctx: Context) {
 
     private val names = HashMap<String, String>()
 
-    suspend fun load(zone: ZoneId = ZoneId.systemDefault()): StepsUi = withContext(Dispatchers.IO) {
+    suspend fun load(timeZone: TimeZone = TimeZone.currentSystemDefault()): StepsUi = withContext(Dispatchers.IO) {
+        val zone = timeZone.toJavaZoneId()   // Health Connect asks in java.time
         val now = System.currentTimeMillis()
         val dayStart = LocalDate.now(zone).minusDays(StepsModel.CARD_DAYS - 1L).atStartOfDay(zone).toInstant().toEpochMilli()
-        runCatching { ingestHealth(zone) }   // #1851 the store first: Explored > Day reads the same totals
+        runCatching { ingestHealth(timeZone) }   // #1851 the store first: Explored > Day reads the same totals
         val fixes = fixes(dayStart, now)
         val stepM = EnginePrefs(ctx).stepLengthM
         val label: (PlaceFix) -> String = { name(it) }
@@ -85,7 +88,8 @@ class StepsRepository(private val ctx: Context) {
      * the local-day aggregate) and the sleep sessions when the sleep read grant is there. Both the Steps page and Explored > Day read the store,
      * so a day shows the same steps in both. False = nothing read (not installed, not granted, or the read threw): the store keeps what it had.
      */
-    suspend fun ingestHealth(zone: ZoneId = ZoneId.systemDefault(), days: Long = 31): Boolean = withContext(Dispatchers.IO) {
+    suspend fun ingestHealth(timeZone: TimeZone = TimeZone.currentSystemDefault(), days: Long = 31): Boolean = withContext(Dispatchers.IO) {
+        val zone = timeZone.toJavaZoneId()
         runCatching {
             if (HealthConnectClient.getSdkStatus(ctx) != HealthConnectClient.SDK_AVAILABLE) return@runCatching false
             val client = HealthConnectClient.getOrCreate(ctx)

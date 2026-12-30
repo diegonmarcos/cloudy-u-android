@@ -8,7 +8,6 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
-import LocalDate
 
 class DayViewTest {
     private val zone = TimeZone.UTC
