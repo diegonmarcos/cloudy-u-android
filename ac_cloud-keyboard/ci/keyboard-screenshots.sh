@@ -428,6 +428,10 @@ for t in $TABS; do
         case "|$SEEN|" in *"|$w|"*) ok "$t top strip: $w" ;; *) bad "$t top strip has no $w tab" ;; esac
     done
 done
+# #2499 the selected chip of the second row is readable (the emulator's light theme drew it white on white)
+kb nav clipboard; sleep 3; dumpui "$OUT/chip.xml" || true; shot "selected-chip"; adb exec-out screencap > "$OUT/chip.raw"
+python3 "$(dirname "$0")/selected-chip-contrast.py" "$OUT/chip.xml" "$OUT/chip.raw" && ok "the selected second-row chip is readable" || bad "the selected second-row chip is not readable"
+rm -f "$OUT/chip.raw"
 for e in $NP; do
     t="${e%%/*}"; rest="${e#*/}"; id="${rest%%=*}"; route="${rest#*=}"
     kb nav "$id"; R="$(last nav)"

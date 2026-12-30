@@ -248,7 +248,7 @@ public fun NavBarTopSecondRow(
     Column(modifier.platformTestTagsAsResourceId().fillMaxWidth().padding(top = top, bottom = SecondRowSpec.BOTTOM_INSET, start = SecondRowSpec.SIDE, end = SecondRowSpec.SIDE)
         // the strip's tag is on the node that scrolls: its one row, or (two rows, each scrolling alone) the box around them
         .then(if (rows.size > 1) Modifier.testTag(SecondRowTags.STRIP) else Modifier)
-        .clip(strip).background(palette.tabStrip, strip).border(1.dp, palette.islandBorder, strip)
+        .clip(strip).background(palette.top, strip).background(palette.tabStrip, strip).border(1.dp, palette.islandBorder, strip)
         .padding(vertical = SecondRowSpec.STRIP_PAD_V)) {
         val own = if (rows.size > 1) Modifier else Modifier.testTag(SecondRowTags.STRIP)
         if (split != null) ConfigsParentSwitch(parent!!, palette, tab) { to ->
