@@ -66,7 +66,7 @@ fun CanvasShell(start: CanvasStart = CanvasStart()) {
     var pages by rememberSaveable { mutableStateOf(mapOf<String, String>().let { m -> start.page?.let { m + (selected to it) } ?: m }) }
     val page = pages[selected]?.takeIf { p -> section.pages.any { it.id == p } } ?: section.pages.firstOrNull()?.id
     val draw = rememberDrawController()
-    val play = remember { PlayController(ctx.applicationContext, start.demo, com.diegonmarcos.cloudcanvas.BuildConfig.AUDIO_DEFAULT_ENGINE) }
+    val play = rememberPlayController(start.demo, com.diegonmarcos.cloudcanvas.BuildConfig.AUDIO_DEFAULT_ENGINE)
     val enhance = remember { EnhanceController(ctx.applicationContext, draw) }
     val board = remember { BoardController(ctx.applicationContext).also { it.startTool = start.tool } }
     val painter = remember { PainterController(ctx.applicationContext).also { it.query = start.painter } }

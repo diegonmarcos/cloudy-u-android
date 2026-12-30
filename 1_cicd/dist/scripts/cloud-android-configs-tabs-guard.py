@@ -19,7 +19,7 @@ DECLARATION  1_cicd/src/data/configs-pages.json::tabs (the shared pages, the tai
   T3  an app breaking T1/T2 is named in tabs.pending with a reason; a pending entry for a conforming app is stale;
       every entry names a real app
   T4  (#1443) a declared tab is a drawn tab: an app with Configs tabs of its own hands General | Perms | About to the shared
-      pages (a `tabs.draw` needle in its non-test sources), so the order cannot be declared in build.json yet drawn by nothing
+      pages (a `tabs.draw` needle in its non-test sources, and in each file `tabs.roots` names for it), so the order cannot be declared in build.json yet drawn by nothing
   T6  (#1470) an app may keep an order its owner chose, but only by name in tabs.app_order with its exact `order` and a reason;
       its declarations must equal that order, so the exception is per app and never loosens another app
   T7  (#1630, #1852) the fleet-default tail: the strip is {own tabs} | General, Agents, Cache & Data, Perms, Logcat, X-Ray App, About. The lib holds that
@@ -208,6 +208,12 @@ def main(argv):
             if drawn != want_order:
                 bad.append("T4 %s: %s draws %s, not the declared %s" % (app, src, "|".join(drawn) or "no tabs", "|".join(want_order)))
             continue
+        # #2490 an app with more than one root (the APK's shell, the web page's) is held on each: one root's pages must not cover for another's
+        for r in rule.get("roots", {}).get(app, []):
+            path = os.path.join(root, app, r)
+            text = open(path, encoding="utf-8", errors="replace").read() if os.path.isfile(path) else ""
+            if not any(n in text for n in needles):
+                bad.append("T4 %s: root %s draws no shared pages (%s)" % (app, r, " | ".join(needles)))
         if needles and not any(n in app_sources(root, app) for n in needles):
             bad.append("T4 %s: declares Configs tabs but no source draws the shared pages (%s)" % (app, " | ".join(needles)))
     # T5 no app directory escapes the guard

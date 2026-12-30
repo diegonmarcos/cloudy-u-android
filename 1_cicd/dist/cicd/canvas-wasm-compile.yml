@@ -15,6 +15,7 @@ on:
       - "ab_cloud-libs-shared/libs/canvas-draw/src/commonMain/**"
       - "ab_cloud-libs-shared/libs/canvas-draw/build.gradle"
       - "ab_cloud-libs-shared/libs/canvas-play/src/commonMain/**"
+      - "ab_cloud-libs-shared/libs/canvas-play/src/wasmJsMain/**"
       - "ab_cloud-libs-shared/libs/canvas-play/build.gradle"
       - "ab_cloud-libs-shared/libs/cymatics/src/commonMain/**"
       - "ab_cloud-libs-shared/libs/cymatics/build.gradle"
