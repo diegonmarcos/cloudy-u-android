@@ -3,7 +3,6 @@
     "kind": "fragment",
     "id": "heritage",
     "url": "https://raw.githubusercontent.com/diegonmarcos/cloud-me-pub-shared/main/b_MyData/myheritage/heritage.data.json",
-    "private": "https://github.com/diegonmarcos/cloud-me-pvt-data/tree/main/profiles",
-    "_doc": "#2467 Pers > Profiles > Heritage (HeritageScreen.kt): the family tree as Tree, Fan and JSON. The values are public and are never packed into the build: heritage.data.json is read at start from the public file `url` with no credential (APK and web), cached on the device, with Import as an extra. `private` is the source repo folder, read only on the phone when `url` fails and a credential reaches it."
+    "_doc": "#2467 Pers > Profiles > Heritage (HeritageScreen.kt): the family tree as Tree, Fan and JSON. The values are public and are never packed into the build: heritage.data.json is read at start from the public file `url` with no credential (APK and web), cached on the device, with Import as an extra. The phone reads the private source copy only when `url` fails and a credential reaches it."
   }
 ]

@@ -16,14 +16,15 @@ import kotlinx.coroutines.withContext
 
 private const val FILE = "heritage.data.json"
 private const val PUBLISHED = "published"
+/** The folder of the private copy, the fallback when the public file cannot be read. */
+private const val PRIVATE_COPY = "https://github.com/diegonmarcos/cloud-me-pvt-data/tree/main/profiles"
 
 /**
  * #2467 the phone side of [HeritageScreen]. [url] (data/ui/pers/heritage.json) is the public heritage.data.json, read at start with
- * no credential; [privateCopy] is the folder of the private copy, read the way the repo viewers read a private file ([RepoFetch]) only
- * when [url] fails. The last copy read, the phone's edits and an imported file are kept in this app's own store and nowhere else.
+ * no credential; the private copy is read the way the repo viewers read a private file ([RepoFetch]) only when [url] fails. The last copy read, the phone's edits and an imported file are kept in this app's own store and nowhere else.
  */
 @Composable
-fun HeritagePage(url: String, privateCopy: String, modifier: Modifier = Modifier, get: (String) -> FleetReply = RepoFetch::open) {
+fun HeritagePage(url: String, modifier: Modifier = Modifier, get: (String) -> FleetReply = RepoFetch::open) {
     val ctx = LocalContext.current
     val source = remember(url) {
         HeritageSource(
@@ -31,7 +32,7 @@ fun HeritagePage(url: String, privateCopy: String, modifier: Modifier = Modifier
             fetch = {
                 withContext(Dispatchers.IO) {
                     heritageFetch(url, { get(it) }) {
-                        RepoViews.parse(privateCopy)?.let { (RepoFetch.fetch(ctx, it, FILE) as? RepoFetch.Result.Ok)?.text }
+                        RepoViews.parse(PRIVATE_COPY)?.let { (RepoFetch.fetch(ctx, it, FILE) as? RepoFetch.Result.Ok)?.text }
                     }
                 }
             },
