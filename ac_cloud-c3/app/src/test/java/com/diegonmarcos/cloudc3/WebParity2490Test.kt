@@ -47,4 +47,11 @@ class WebParity2490Test {
         assertTrue("the declaration lost a Self Healing subpage: $pages", pages.containsAll(MorpheusTab.entries.map { it.page } + listOf("agi_healing_system", "agi_healing_watchdog", "agi_healing_watchtower")))
         drawn(pages)
     }
+
+    @Test
+    fun `every Configs page is drawn in the browser`() {
+        val pages = Declarations.nav.section("configs")?.pages.orEmpty().flatMap { leaves(it) }
+        assertTrue("the declaration lost Configs pages: $pages", pages.containsAll(listOf("build", "source", "plugins", "general", "perms", "about")))
+        drawn(pages)
+    }
 }

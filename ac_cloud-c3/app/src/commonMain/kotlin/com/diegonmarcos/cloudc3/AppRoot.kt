@@ -245,6 +245,8 @@ private val PAGE_MARKS: Map<String, Modifier> by lazy {
     "general" to Modifier.fleetPage("general"),
     "perms" to Modifier.fleetPage("perms"),
     "about" to Modifier.fleetPage("about"),
+    "build" to Modifier.fleetPage("build"),
+    "source" to Modifier.fleetPage("source"),
 ) +
         // #2495 AGI > Self Healing: the three former agent apps and the design
         (listOf("agi_healing_system", "self_healing", "agi_healing_watchdog", "agi_healing_watchtower") + MorpheusTab.entries.map { it.page }).associateWith { Modifier.fleetPage(it) } +
@@ -474,6 +476,8 @@ private fun SinglePage(pageId: String, platform: AppPlatform, live: FleetLive, o
         "obs_logs" -> OpsLogsPage(live)
         "stores_deployments", "stores_deploy_actions", "stores_wasm", "stores_js", "stores_bin_apk", "stores_bin_deb" -> Deploys(pageId, platform, live)
         "general", "perms", "about" -> platformConfigsPage(pageId) { go("build") }
+        "build" -> WebBuild(platform)
+        "source" -> WebSource(platform)
         "prj-table" -> InfraPage(InfraSections.PROJECTS, live)   // #2250 the table moved from Infra to Projects > Docs > Table
         "mail_tables" -> MailStackPage("tables", live)
         "mail_topology_inbound", "topo_svc_mail_in" -> MailStackPage("inbound", live)

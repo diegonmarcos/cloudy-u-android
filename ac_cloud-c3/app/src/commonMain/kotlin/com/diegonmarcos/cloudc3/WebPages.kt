@@ -1,5 +1,8 @@
 package com.diegonmarcos.cloudc3
 
+import com.diegonmarcos.fleet.platform.fleetString
+import com.diegonmarcos.cloudc3.pages.UiSourcePage
+import com.diegonmarcos.cloudc3.pages.AboutPage
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -209,4 +212,28 @@ internal fun WebAgi(id: String, platform: AppPlatform, live: FleetLive, onOpen: 
     }
     val sources = AgiSources(ContainersSource.current().entries, Declarations.apiProviders.providers, Declarations.fleetEndpoints.services, Declarations.c3Mcp.servers, agiData(), catalog, context, sessions)
     AgiScreen(id, page, sources, onOpen)
+}
+
+/** Configs > Build in the browser: the values the web build was given, under the APK's own labels. */
+@Composable
+internal fun WebBuild(platform: AppPlatform) {
+    fun value(name: String) = platform.docs.document(name).orEmpty()
+    AboutPage(
+        fleetString("about_title"),
+        listOf(
+            "${fleetString("about_version")}: ${value("VERSION_NAME")}",
+            "${fleetString("about_commit")}: ${value("GIT_SHORT_SHA")}",
+            "${fleetString("about_build")}: ${value("BUILD_TIMESTAMP")}",
+        ),
+    )
+}
+
+/** Configs > Source in the browser: this page is the html-wasm source; the declaration is the same fleet dataset the phone reads. */
+@Composable
+internal fun WebSource(platform: AppPlatform) {
+    var decl by remember { mutableStateOf(UiSourceDecl.NONE) }
+    LaunchedEffect(platform) {
+        dataset(platform, "app/com.diegonmarcos.cloudc3/${UiSourceDecl.DATASET}")?.let { runCatching { decl = UiSourceDecl.parse(it) } }
+    }
+    UiSourcePage(decl, UiSource.WASM, assetSha = null, onSelect = {}, notOnWeb = "Choosing a source needs the phone: it replaces the app's own screens, and the html-js page is a file inside the APK.")
 }
