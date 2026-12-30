@@ -1,7 +1,5 @@
 package com.diegonmarcos.cgomniverse.ui
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -30,8 +28,11 @@ private external fun jsHost(post: (String) -> Unit)
 @JsFun("() => { delete window.cgcWebHost; }")
 private external fun jsUnhost()
 
-/** Hands the page its scene config once per load; true when it did. */
-@JsFun("""(conf) => { $JS_FRAME if (!w || !w.cgcBoot || w.__booted) return false; w.__booted = true; w.cgcBoot(conf); return true; }""")
+/**
+ * An opaque frame over Compose's canvas makes current Chromium stop drawing the canvas below the frame too (the controls went blank);
+ * a frame it has to blend is drawn right. Then: hands the page its scene config once per load; true when it did.
+ */
+@JsFun("""(conf) => { $JS_FRAME if (f) f.style.opacity = "0.999"; if (!w || !w.cgcBoot || w.__booted) return false; w.__booted = true; w.cgcBoot(conf); return true; }""")
 private external fun jsBoot(conf: String): Boolean
 
 @JsFun("""(js) => { $JS_FRAME if (!w) return null;
@@ -49,9 +50,7 @@ internal actual fun PlatformAvatarScene(spec: AvatarSpec, bottomCss: () -> Int, 
             override fun create(context: Any): Any = error("a browser draws the iframe of url")
         }
     }
-    // the frame's hole in the canvas takes the size of the modifier chain's outside: padding goes on a box around it, or the
-    // controls below the scene are erased with it
-    Box(modifier) { HostedWebView(host, Modifier.fillMaxSize()) }
+    HostedWebView(host, modifier)
     LaunchedEffect(Unit) {
         val scene = object : AvatarScene {
             override fun run(js: String) { jsEval(js) }
