@@ -28,8 +28,13 @@ interface RegisterUnifiedPushUseCase {
 class DefaultRegisterUnifiedPushUseCase(
     @ApplicationContext private val context: Context,
     private val endpointRegistrationHandler: EndpointRegistrationHandler,
+    private val newGatewayHandler: UnifiedPushNewGatewayHandler,
+    private val unifiedPushStore: UnifiedPushStore,
 ) : RegisterUnifiedPushUseCase {
     override suspend fun execute(distributor: Distributor, clientSecret: String): Result<Unit> {
+        if (distributor.value == FleetNtfy.distributor.value) return registerEmbedded(clientSecret)
+        // Switching to a distributor app: stop listening for this session here.
+        FleetNtfy.forget(context, clientSecret)
         UnifiedPush.saveDistributor(context, distributor.value)
         // This will trigger the callback
         // VectorUnifiedPushMessagingReceiver.onNewEndpoint
@@ -44,6 +49,17 @@ class DefaultRegisterUnifiedPushUseCase(
                     .result
                 result.getOrThrow()
             }
+        }
+    }
+
+    /** #2498 no broadcast round trip: the endpoint is our own ntfy topic, so the pusher is registered here and the stream started. */
+    private suspend fun registerEmbedded(clientSecret: String): Result<Unit> {
+        val endpoint = FleetNtfy.endpoint(FleetNtfy.topicFor(context, clientSecret))
+        val gateway = BuildConfig.FLEET_NTFY_GATEWAY_URL
+        unifiedPushStore.storePushGateway(clientSecret, gateway)
+        return newGatewayHandler.handle(endpoint, gateway, clientSecret).onSuccess {
+            unifiedPushStore.storeUpEndpoint(clientSecret, endpoint)
+            FleetNtfyService.start(context)
         }
     }
 }
