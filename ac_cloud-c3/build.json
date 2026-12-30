@@ -49,6 +49,20 @@
         "gh_asset": "Cloud-C3.apk",
         "ghcr_tag_suffix": "",
         "update_tag": "latest"
+      },
+      {
+        "id": "x86_64",
+        "abis": [
+          "x86_64"
+        ],
+        "supported_abis": [
+          "x86_64",
+          "x86"
+        ],
+        "artifact_debug": "Cloud-C3-x86_64.apk",
+        "gh_asset": "Cloud-C3-x86_64.apk",
+        "ghcr_tag_suffix": "-x86_64",
+        "update_tag": "latest-x86_64"
       }
     ],
     "auto_update": {
