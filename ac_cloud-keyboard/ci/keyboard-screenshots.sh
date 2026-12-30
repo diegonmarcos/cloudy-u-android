@@ -387,6 +387,7 @@ grep -q 'text="Home"' "$OUT/home-grid.xml" && bad "a Home item is still drawn be
 for _ in 1 2 3 4 5 6 7 8; do adb shell input swipe 540 1500 540 400 300; done; sleep 1
 dumpui "$OUT/home-grid-end.xml" || true; shot "00-home-grid-end"
 grep -q 'fleethome:tile:textboards:keylogger' "$OUT/home-grid-end.xml" && ok "the grid ends with Textboards" || bad "no Textboards tile at the end of the grid"
+openat "" 5   # the scroll hid the bars (scroll-hide): a fresh start brings the bottom bar back for the tab walk
 LABELS="Home|Keylogger|Keyboard|HandWrite|Handwriting|Practice pad|Writer|Grabber|Text Selection|Screen Selection|Mediaboards|Textboards|Cloud Keyboard|Configs|Account|Search|More options|Back|Navigate up|Overview|Themes|Default|Dev|Settings|Appearance|Advanced|Preferences|Gesture typing|Gesture data|Languages|Secondary layouts|Toolbar|Enhancer|Drafter|Translator|Grammar|Voice Transcription|Configs Writer|Suggestions|Learning tools|Model|OCR|Routes|Writer theme|Writer enhancement|Writer translation|Writer grammar|Writer AI routing|Text enhancement|Draft Answer|Summarise|Translation|Grammar Check|Voice transcription settings|Dictionary|Personal dictionary|AI routing|Emojis|GIF|Stickers|Autocomplete|Text correction|Clipboard"
 n=0
 for t in $TABS; do

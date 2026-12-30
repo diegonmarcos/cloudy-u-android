@@ -37,6 +37,7 @@ class CloudPageParity2329Test : KitPageHarness() {
             val title = g.getString("title")
             val was = g.getJSONArray("tiles").let { a -> (0 until a.length()).map { a.getString(it) } }
                 .filterNot { it == "browser" && title == "Data" }
+                .map { if (it == "circusverse") "zirkusverse" else it }   // #2500 the placeholder became the Zirkusverse app
             assertEquals(title, was, now.getValue(title).filter { it in was })
         }
         assertEquals("browser", now.getValue("Primary").first())

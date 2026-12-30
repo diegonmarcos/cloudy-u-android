@@ -15,8 +15,8 @@ provider stores with no handler registered in the app's own code, and declared f
 
 | app | package | covered | gaps | coverage |
 |---|---|---:|---:|---:|
-| cloud-inbox | `com.diegonmarcos.cloudinbox` | 5 | 0 | 100% |
 | cloud-superapp | `com.diegonmarcos.superapp` | 65 | 1 | 98% |
+| cloud-inbox | `com.diegonmarcos.cloudinbox` | 6 | 0 | 100% |
 | c3-morpheus | `com.diegonmarcos.morpheus` | 5 | 0 | 100% |
 | c3-watchdog | `com.diegonmarcos.watchdog` | 5 | 0 | 100% |
 | c3-watchtower | `com.diegonmarcos.watchtower` | 5 | 0 | 100% |
@@ -24,6 +24,7 @@ provider stores with no handler registered in the app's own code, and declared f
 | cloud-browser | `com.diegonmarcos.cloudbrowser` | 18 | 0 | 100% |
 | cloud-c3-webserver | `com.diegonmarcos.cloudwebserver` | 9 | 0 | 100% |
 | cloud-media-center | `com.diegonmarcos.cloudmediacenter` | 6 | 0 | 100% |
+| cg-zirkusverse | `com.diegonmarcos.zirkusverse` | 4 | 0 | 100% |
 | cloud-c3 | `com.diegonmarcos.cloudc3` | 16 | 0 | 100% |
 | cloud-calc | `com.diegonmarcos.cloudcalc` | 18 | 0 | 100% |
 | cloud-camera | `cld.camera` | 11 | 0 | 100% |
@@ -58,40 +59,7 @@ provider stores with no handler registered in the app's own code, and declared f
 | capital-stack-finterminal | `com.diegonmarcos.capitalfinterm` | 6 | 0 | 100% |
 | hardtech-cad | `com.diegonmarcos.hardtechcad` | 5 | 0 | 100% |
 | hardtech-biomed | `com.diegonmarcos.hardtechbiomed` | 5 | 0 | 100% |
-| **fleet** | | **516** | **30** | **94%** |
-
-## cloud-inbox — `com.diegonmarcos.cloudinbox`
-
-Module `ac_cloud-inbox`; libs: lib-bottomnav, lib-core, lib-crash, lib-devtools, lib-fleet-data-client, lib-fleet-endpoints, lib-fleet-endpoints-android, lib-fleetconfig-model, lib-fleetconfigs-agents, lib-fleetconfigs-logcat, lib-fleetconfigs-xray, lib-location-client, lib-perms, lib-platform, lib-theme-background, lib-ui-icons, lib-ui-kit, lib-ui-nav-bars.
-
-| store | kind | class | migrates | doc |
-|---|---|---|---|---|
-| `alert_channel_gate` | prefs | device | no | #2119 libs:core AlertChannel: the on-phone gate in front of an app's own alert channel (the same-title window and rate limit state, key `state`), so a repeating alert is posted once per window; per phone, never migrated. |
-| `app_profile_sync` | prefs | device | no | Settings > Profile: the time and result of the last Sync now run on this phone (#2264, libs:bottomnav AppProfileSync). Sync state of this device; it holds no credential and never migrates. |
-| `cloud_inbox_accounts` | encrypted | secret | yes | #2498 Cloud Chat (ac_cloud-inbox): the connected accounts (matrix.server, matrix.user, matrix.token and the same three for mattermost), in EncryptedSharedPreferences via libs:crash SafeEncryptedPrefs. Session tokens: they migrate through the vault, always masked on screen. |
-| `cloud_inbox_drafts` | prefs | device | no | #2498 Cloud Chat (ac_cloud-inbox): the unsent text of each conversation, keyed by conversation id. Local drafts: never migrate. |
-| `dev_control` | prefs | config (keys: token→device) | yes | Dev-control server enable and port; token is a credential. |
-| `dev_verifier` | prefs | device | no | libs:perms DevVerifier: the last reading of the developer-options / debugging state on THIS phone (state, until, short detail, when read). A device observation, meaningless on another phone. |
-| `fleet_datasync_budget` | prefs | device | no | #1382 core DataSyncBudget: the spans (start:end ms) this app held a dataSync foreground service in the last 24 h, so user-initiated work stops asking under Android 15's 6 h cap. Per phone and per install: it never moves. |
-| `fleet_setup_status` | prefs | device | no | #873 the last `apply` the setup provider (`<package>.fleetsetup`) served: which store, when, whether it committed. It records this phone's progress, never configuration. |
-| `fleetcfg_cache_data` | prefs | device | no | #2031 Configs > Cache & Data (libs:ui-nav-bars FleetCachePage): the last good reading of each row (folder sizes, file counts, newest dates, Android storage figures, WebView origins) with its time, shown at once on reopen. A derived measurement of this phone's own disk, re-read on every open, so it does not migrate. |
-| `fleetcfg_strip` | prefs | device | no | #2461 the Configs strip (libs:ui-nav-bars NavBarTopSecondRow): the last parent shown (App configs or Default configs) and each parent's last page. A view position on this phone, not a setting, so it does not migrate. |
-| `location_use_ledger` | prefs | device | no | #1666 libs:perms LocationUse: the last location-class access per call site (API, trigger, time), listed by X-Ray App's Location use section. A record of this install's own accesses; a new phone starts empty, so it never migrates. |
-| `nav_modes` | prefs | config | yes | #1189 the user's per-section choice of how child pages are navigated (one row, two rows, side menu; overrides the build.json declaration) and whether the side menu is expanded or the rail. Written by the shared nav bars (NavModePrefs) from each app's Configs; part of the app's settings, so it migrates and backs up with them. |
-| `nav_ui` | prefs | config | yes | The user's nav UI choice for this app (Configs > UI): the nav mode, Classic or Clean, and the scroll-hide toggle (a downward scroll hides every bar until an upward one). Written by the shared Configs card (NavUiPrefs, libs:ui-nav-bars NavUiConfigCard); part of the app's settings, so it migrates and backs up with them. The app's declared default is build.json::ui.nav_ui. |
-| `navbar_bottom_pages` | prefs | device | no | #2043 the page of icons a paged bottom nav shows (libs:ui-nav-bars NavBarBottom, build.json::ui.bottom_nav_paging): one int per declared split (key = the split's ids), so the bar comes back on the page it showed. A view position on this phone, not a setting, so it does not migrate; an app with a one-page bar never writes it. |
-| `notification_store` | prefs | content | no | Stored in-app notification log (info/warn/error). |
-| `perm_ask_tracker` | prefs | device | no | Set of permissions already asked on this install; permission-asked tracker. #1274 libs:perms PermAskLog shares it with the app's PermAskTracker (one record of what was asked). |
-| `safe_encrypted_prefs_reset` | prefs | device | no | #1106 which encrypted prefs files SafeEncryptedPrefs had to reset (a Keystore master key that no longer matches the file, after a shared-uid migration or a restored backup), so the app can tell the user to sign in again until they acknowledge it. Describes this phone's Keystore, never configuration. |
-| `screen_control` | prefs | device | no | #2300 the app's own switch for remote screenshot, screen description and self-actions (Configs > Remote Control). Consent is per device. |
-| `store_alert_card` | prefs | device | no | #2125 libs:core StoreAlertCard: the lines of Cloud Store's install / update alerts (pass summary, install results) that the Store keeps instead of posting an Android notification; the SuperApp's Cloud Store card shows them as State lines. Per install: the current alerts only, replaced or removed as they are raised or withdrawn. |
-| `store_notify` | prefs | config | yes | Cloud Store > Configs > Notifications: which Store messages (update available, install done, failures) are posted on which channel (system notification, in-app feed); the owner's switches, everything on until turned off, so it moves with the phone. |
-
-| file | class | doc |
-|---|---|---|
-| `filesDir/xray-perf.tsv` | device | #1728 X-Ray App > Performance: the bounded ring buffer of recorded operation runs (wall, thread CPU, items, bytes, GC), persisted so a report survives the process; timings only, never migrated. |
-
-Coverage: 5 covered, 0 gaps.
+| **fleet** | | **521** | **30** | **94%** |
 
 ## cloud-superapp — `com.diegonmarcos.superapp`
 
@@ -261,6 +229,40 @@ Module `aa_cloud-superapp`; libs: lib-account, lib-account-ui, lib-adb-grants, l
 | `filesDir/<KEYSTORE_FILE>` | device | This device's KDE Connect TLS identity keystore; never migrate, re-pair |
 
 Coverage: 65 covered, 1 gaps — file:filesDir/git-sync/repos.json.
+
+## cloud-inbox — `com.diegonmarcos.cloudinbox`
+
+Module `ac_cloud-inbox`; libs: lib-bottomnav, lib-core, lib-crash, lib-devtools, lib-fleet-data-client, lib-fleet-endpoints, lib-fleet-endpoints-android, lib-fleetconfig-model, lib-fleetconfigs-agents, lib-fleetconfigs-logcat, lib-fleetconfigs-xray, lib-location-client, lib-perms, lib-platform, lib-theme-background, lib-ui-icons, lib-ui-kit, lib-ui-nav-bars, lib-web-core.
+
+| store | kind | class | migrates | doc |
+|---|---|---|---|---|
+| `alert_channel_gate` | prefs | device | no | #2119 libs:core AlertChannel: the on-phone gate in front of an app's own alert channel (the same-title window and rate limit state, key `state`), so a repeating alert is posted once per window; per phone, never migrated. |
+| `app_profile_sync` | prefs | device | no | Settings > Profile: the time and result of the last Sync now run on this phone (#2264, libs:bottomnav AppProfileSync). Sync state of this device; it holds no credential and never migrates. |
+| `cloud_inbox_accounts` | encrypted | secret | yes | #2498 Cloud Chat (ac_cloud-inbox): the connected accounts (matrix.server, matrix.user, matrix.token and the same three for mattermost), in EncryptedSharedPreferences via libs:crash SafeEncryptedPrefs. Session tokens: they migrate through the vault, always masked on screen. |
+| `cloud_inbox_drafts` | prefs | device | no | #2498 Cloud Chat (ac_cloud-inbox): the unsent text of each conversation, keyed by conversation id. Local drafts: never migrate. |
+| `dev_control` | prefs | config (keys: token→device) | yes | Dev-control server enable and port; token is a credential. |
+| `dev_verifier` | prefs | device | no | libs:perms DevVerifier: the last reading of the developer-options / debugging state on THIS phone (state, until, short detail, when read). A device observation, meaningless on another phone. |
+| `fleet_datasync_budget` | prefs | device | no | #1382 core DataSyncBudget: the spans (start:end ms) this app held a dataSync foreground service in the last 24 h, so user-initiated work stops asking under Android 15's 6 h cap. Per phone and per install: it never moves. |
+| `fleet_setup_status` | prefs | device | no | #873 the last `apply` the setup provider (`<package>.fleetsetup`) served: which store, when, whether it committed. It records this phone's progress, never configuration. |
+| `fleetcfg_cache_data` | prefs | device | no | #2031 Configs > Cache & Data (libs:ui-nav-bars FleetCachePage): the last good reading of each row (folder sizes, file counts, newest dates, Android storage figures, WebView origins) with its time, shown at once on reopen. A derived measurement of this phone's own disk, re-read on every open, so it does not migrate. |
+| `fleetcfg_strip` | prefs | device | no | #2461 the Configs strip (libs:ui-nav-bars NavBarTopSecondRow): the last parent shown (App configs or Default configs) and each parent's last page. A view position on this phone, not a setting, so it does not migrate. |
+| `location_use_ledger` | prefs | device | no | #1666 libs:perms LocationUse: the last location-class access per call site (API, trigger, time), listed by X-Ray App's Location use section. A record of this install's own accesses; a new phone starts empty, so it never migrates. |
+| `nav_modes` | prefs | config | yes | #1189 the user's per-section choice of how child pages are navigated (one row, two rows, side menu; overrides the build.json declaration) and whether the side menu is expanded or the rail. Written by the shared nav bars (NavModePrefs) from each app's Configs; part of the app's settings, so it migrates and backs up with them. |
+| `nav_ui` | prefs | config | yes | The user's nav UI choice for this app (Configs > UI): the nav mode, Classic or Clean, and the scroll-hide toggle (a downward scroll hides every bar until an upward one). Written by the shared Configs card (NavUiPrefs, libs:ui-nav-bars NavUiConfigCard); part of the app's settings, so it migrates and backs up with them. The app's declared default is build.json::ui.nav_ui. |
+| `navbar_bottom_pages` | prefs | device | no | #2043 the page of icons a paged bottom nav shows (libs:ui-nav-bars NavBarBottom, build.json::ui.bottom_nav_paging): one int per declared split (key = the split's ids), so the bar comes back on the page it showed. A view position on this phone, not a setting, so it does not migrate; an app with a one-page bar never writes it. |
+| `notification_store` | prefs | content | no | Stored in-app notification log (info/warn/error). |
+| `perm_ask_tracker` | prefs | device | no | Set of permissions already asked on this install; permission-asked tracker. #1274 libs:perms PermAskLog shares it with the app's PermAskTracker (one record of what was asked). |
+| `safe_encrypted_prefs_reset` | prefs | device | no | #1106 which encrypted prefs files SafeEncryptedPrefs had to reset (a Keystore master key that no longer matches the file, after a shared-uid migration or a restored backup), so the app can tell the user to sign in again until they acknowledge it. Describes this phone's Keystore, never configuration. |
+| `screen_control` | prefs | device | no | #2300 the app's own switch for remote screenshot, screen description and self-actions (Configs > Remote Control). Consent is per device. |
+| `site_mirror` | prefs | config | yes | #1523 Offline site mirror: the user's pinned-site list (the declared pins until the user changes it); a user setting that follows the user to a new phone, while the cached pages themselves are device-local. |
+| `store_alert_card` | prefs | device | no | #2125 libs:core StoreAlertCard: the lines of Cloud Store's install / update alerts (pass summary, install results) that the Store keeps instead of posting an Android notification; the SuperApp's Cloud Store card shows them as State lines. Per install: the current alerts only, replaced or removed as they are raised or withdrawn. |
+| `store_notify` | prefs | config | yes | Cloud Store > Configs > Notifications: which Store messages (update available, install done, failures) are posted on which channel (system notification, in-app feed); the owner's switches, everything on until turned off, so it moves with the phone. |
+
+| file | class | doc |
+|---|---|---|
+| `filesDir/xray-perf.tsv` | device | #1728 X-Ray App > Performance: the bounded ring buffer of recorded operation runs (wall, thread CPU, items, bytes, GC), persisted so a report survives the process; timings only, never migrated. |
+
+Coverage: 6 covered, 0 gaps.
 
 ## c3-morpheus — `com.diegonmarcos.morpheus`
 
@@ -571,6 +573,37 @@ Module `ac_cloud-media-center`; libs: lib-bottomnav, lib-core, lib-crash, lib-de
 | `filesDir/xray-perf.tsv` | device | #1728 X-Ray App > Performance: the bounded ring buffer of recorded operation runs (wall, thread CPU, items, bytes, GC), persisted so a report survives the process; timings only, never migrated. |
 
 Coverage: 6 covered, 0 gaps.
+
+## cg-zirkusverse — `com.diegonmarcos.zirkusverse`
+
+Module `ad_CG-Zirkusverse`; libs: lib-bottomnav, lib-core, lib-crash, lib-devtools, lib-fleet-data-client, lib-fleet-endpoints, lib-fleet-endpoints-android, lib-fleetconfig-model, lib-fleetconfigs-agents, lib-fleetconfigs-logcat, lib-fleetconfigs-xray, lib-perms, lib-theme-background, lib-ui-icons, lib-ui-nav-bars.
+
+| store | kind | class | migrates | doc |
+|---|---|---|---|---|
+| `alert_channel_gate` | prefs | device | no | #2119 libs:core AlertChannel: the on-phone gate in front of an app's own alert channel (the same-title window and rate limit state, key `state`), so a repeating alert is posted once per window; per phone, never migrated. |
+| `app_profile_sync` | prefs | device | no | Settings > Profile: the time and result of the last Sync now run on this phone (#2264, libs:bottomnav AppProfileSync). Sync state of this device; it holds no credential and never migrates. |
+| `dev_control` | prefs | config (keys: token→device) | yes | Dev-control server enable and port; token is a credential. |
+| `dev_verifier` | prefs | device | no | libs:perms DevVerifier: the last reading of the developer-options / debugging state on THIS phone (state, until, short detail, when read). A device observation, meaningless on another phone. |
+| `fleet_datasync_budget` | prefs | device | no | #1382 core DataSyncBudget: the spans (start:end ms) this app held a dataSync foreground service in the last 24 h, so user-initiated work stops asking under Android 15's 6 h cap. Per phone and per install: it never moves. |
+| `fleet_setup_status` | prefs | device | no | #873 the last `apply` the setup provider (`<package>.fleetsetup`) served: which store, when, whether it committed. It records this phone's progress, never configuration. |
+| `fleetcfg_cache_data` | prefs | device | no | #2031 Configs > Cache & Data (libs:ui-nav-bars FleetCachePage): the last good reading of each row (folder sizes, file counts, newest dates, Android storage figures, WebView origins) with its time, shown at once on reopen. A derived measurement of this phone's own disk, re-read on every open, so it does not migrate. |
+| `fleetcfg_strip` | prefs | device | no | #2461 the Configs strip (libs:ui-nav-bars NavBarTopSecondRow): the last parent shown (App configs or Default configs) and each parent's last page. A view position on this phone, not a setting, so it does not migrate. |
+| `location_use_ledger` | prefs | device | no | #1666 libs:perms LocationUse: the last location-class access per call site (API, trigger, time), listed by X-Ray App's Location use section. A record of this install's own accesses; a new phone starts empty, so it never migrates. |
+| `nav_modes` | prefs | config | yes | #1189 the user's per-section choice of how child pages are navigated (one row, two rows, side menu; overrides the build.json declaration) and whether the side menu is expanded or the rail. Written by the shared nav bars (NavModePrefs) from each app's Configs; part of the app's settings, so it migrates and backs up with them. |
+| `nav_ui` | prefs | config | yes | The user's nav UI choice for this app (Configs > UI): the nav mode, Classic or Clean, and the scroll-hide toggle (a downward scroll hides every bar until an upward one). Written by the shared Configs card (NavUiPrefs, libs:ui-nav-bars NavUiConfigCard); part of the app's settings, so it migrates and backs up with them. The app's declared default is build.json::ui.nav_ui. |
+| `navbar_bottom_pages` | prefs | device | no | #2043 the page of icons a paged bottom nav shows (libs:ui-nav-bars NavBarBottom, build.json::ui.bottom_nav_paging): one int per declared split (key = the split's ids), so the bar comes back on the page it showed. A view position on this phone, not a setting, so it does not migrate; an app with a one-page bar never writes it. |
+| `notification_store` | prefs | content | no | Stored in-app notification log (info/warn/error). |
+| `perm_ask_tracker` | prefs | device | no | Set of permissions already asked on this install; permission-asked tracker. #1274 libs:perms PermAskLog shares it with the app's PermAskTracker (one record of what was asked). |
+| `safe_encrypted_prefs_reset` | prefs | device | no | #1106 which encrypted prefs files SafeEncryptedPrefs had to reset (a Keystore master key that no longer matches the file, after a shared-uid migration or a restored backup), so the app can tell the user to sign in again until they acknowledge it. Describes this phone's Keystore, never configuration. |
+| `screen_control` | prefs | device | no | #2300 the app's own switch for remote screenshot, screen description and self-actions (Configs > Remote Control). Consent is per device. |
+| `store_alert_card` | prefs | device | no | #2125 libs:core StoreAlertCard: the lines of Cloud Store's install / update alerts (pass summary, install results) that the Store keeps instead of posting an Android notification; the SuperApp's Cloud Store card shows them as State lines. Per install: the current alerts only, replaced or removed as they are raised or withdrawn. |
+| `store_notify` | prefs | config | yes | Cloud Store > Configs > Notifications: which Store messages (update available, install done, failures) are posted on which channel (system notification, in-app feed); the owner's switches, everything on until turned off, so it moves with the phone. |
+
+| file | class | doc |
+|---|---|---|
+| `filesDir/xray-perf.tsv` | device | #1728 X-Ray App > Performance: the bounded ring buffer of recorded operation runs (wall, thread CPU, items, bytes, GC), persisted so a report survives the process; timings only, never migrated. |
+
+Coverage: 4 covered, 0 gaps.
 
 ## cloud-c3 — `com.diegonmarcos.cloudc3`
 

@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
-# Tester (#1331, #1335, #1778): Cloud > Apps > Projects (the Lnktree row, was "Projects W") is Wiki | SuperApp, Omniverse | FinTerm, BioMed, CAD | Circusverse
-# (#1778: Wiki, the new Cloud Wiki app, leads; BioMed now precedes CAD; Circusverse closes the row as a greyed-out coming_soon tile. Owner 2026-10-30:
+# Tester (#1331, #1335, #1778, #2500): Cloud > Apps > Projects (the Lnktree row, was "Projects W") is Wiki | SuperApp, Omniverse | FinTerm, BioMed, CAD, Zirkusverse
+# (#1778: Wiki, the new Cloud Wiki app, leads; BioMed now precedes CAD. #2500: Zirkusverse, an app, joins the CAD group in place of the Circusverse placeholder. Owner 2026-10-30:
 # the SuperApp tile, app://<own package>, #1153, moved here from Configs into the row). #1335: each tile now LAUNCHES a real
 # app of the Lnktree family (extapp:, the constellation mechanism) and the temporary in-app pages are gone; the pages live in the apps
 # (ad_*/build.json::ui, held by their test/test-lnktree-app.sh). The generic `kind: entry` panel renderer and LnktreeTargets stay
 # (T5/T6) for any page that declares entries.
 #
 #   T1  the row is titled "Projects" (no "Projects W" row left); its tiles, separators included, read Wiki | SuperApp Omniverse | FinTerm BioMed CAD |
-#       Circusverse, in that order (SuperApp = app://<own package>, the live rest extapp:), with drawable icons (unique on the Cloud page); Circusverse is
-#       the one disabled tile: coming_soon true, no target, no external app, no fleet app (#1778)
+#       Zirkusverse, in that order (SuperApp = app://<own package>, the rest extapp:), with drawable icons (unique on the Cloud page); no tile is disabled
+#   T3  #2500 the Zirkusverse label is the project's name in the fleet project data (ac_cloud-c3/data/container_projects.json) and the app's
+#       build.json::project_label; its external app declares the APK and the web page; every OTHER Projects tile is field for field what it was
 #   T2  the content moved out: the SuperApp holds no stack_omniverse / stack_cad / stack_biomed, no hidden omniverse / cad / biomed
 #       page and no finterm section; each tile's extapp id is an ui.external_apps entry whose package is the app's own
 #       application_id, an app of the constellation fleet, and a build.json::name the Lnktree family accepts
@@ -66,6 +67,10 @@ def all_entry_lists(bj):
     for pid in PAGES: yield "cloud/" + pid, cloud.get("stack_" + pid, [])
     for tid, _ in TABS: yield "finterm/" + tid, ft.get("stack_" + tid, [])
 
+OTHERS = [["wiki", "Wiki", "ic_wiki", "extapp:cloud-wiki"], ["cloud-superapp", "SuperApp", "ic_superapp_d", "app://com.diegonmarcos.superapp"], ["omniverse", "Omniverse", "ic_p_sol_other", "extapp:cg-omniverse"],
+          ["finterm", "FinTerm", "ic_p_markets_terminal", "extapp:capital-stack-finterminal"], ["biomed", "BioMed", "ic_p_sol_tools", "extapp:hardtech-biomed"],
+          ["cad", "CAD", "ic_p_sol_pro", "extapp:hardtech-cad"]]
+
 def problems(bj, lt, reg, panels, sections, targets, icons):
     root = os.path.abspath(os.path.join(os.path.dirname(build_p), ".."))
     fleet_ids = {a["id"] for a in json.load(open(os.path.join(root, "aa_cloud-superapp/data/constellation-fleet.json")))["apps"]}
@@ -79,20 +84,14 @@ def problems(bj, lt, reg, panels, sections, targets, icons):
     if "Projects W" in titles: out.append("T1 the row is still called 'Projects W'")
     row = next((g for g in groups if g.get("title") == "Projects"), {"tiles": []})
     tiles = [t for t in row["tiles"] if not t.get("separator")]
-    if [t.get("label") for t in tiles] != ["Wiki", "SuperApp", "Omniverse", "FinTerm", "BioMed", "CAD", "Circusverse"]:
-        out.append("T1 tiles are %r, want Wiki SuperApp Omniverse FinTerm BioMed CAD Circusverse" % [t.get("label") for t in tiles])
+    if [t.get("label") for t in tiles] != ["Wiki", "SuperApp", "Omniverse", "FinTerm", "BioMed", "CAD", "Zirkusverse"]:
+        out.append("T1 tiles are %r, want Wiki SuperApp Omniverse FinTerm BioMed CAD Zirkusverse" % [t.get("label") for t in tiles])
     shape = " ".join("|" if t.get("separator") else t.get("label", "?") for t in row["tiles"])
-    if shape != "Wiki | SuperApp Omniverse | FinTerm BioMed CAD | Circusverse": out.append("T1 the row reads %r, want 'Wiki | SuperApp Omniverse | FinTerm BioMed CAD | Circusverse'" % shape)
-    want_t = {"Wiki": "extapp:cloud-wiki", "SuperApp": "app://" + bj["android"]["application_id"], "Omniverse": "extapp:cg-omniverse", "FinTerm": "extapp:capital-stack-finterminal", "CAD": "extapp:hardtech-cad", "BioMed": "extapp:hardtech-biomed"}
+    if shape != "Wiki | SuperApp Omniverse | FinTerm BioMed CAD Zirkusverse": out.append("T1 the row reads %r, want 'Wiki | SuperApp Omniverse | FinTerm BioMed CAD Zirkusverse'" % shape)
+    want_t = {"Wiki": "extapp:cloud-wiki", "SuperApp": "app://" + bj["android"]["application_id"], "Omniverse": "extapp:cg-omniverse", "FinTerm": "extapp:capital-stack-finterminal", "CAD": "extapp:hardtech-cad", "BioMed": "extapp:hardtech-biomed", "Zirkusverse": "extapp:cg-zirkusverse"}
     for t in tiles:
-        if t.get("label") == "Circusverse":
-            if t.get("coming_soon") is not True: out.append("T1 Circusverse is not a coming_soon tile")
-            if t.get("target"): out.append("T1 Circusverse (disabled) carries a target %r" % t.get("target"))
-            continue
-        if t.get("coming_soon"): out.append("T1 tile %s is coming_soon, only Circusverse is" % t.get("label"))
+        if t.get("coming_soon"): out.append("T1 tile %s is coming_soon, no Projects tile is" % t.get("label"))
         if t.get("target") != want_t.get(t.get("label")): out.append("T1 tile %s targets %r" % (t.get("label"), t.get("target")))
-    if any("circus" in str(e.get("id", "")).lower() for e in bj["ui"].get("external_apps", [])) or any("circus" in str(a.get("id", "")).lower() and a.get("id") != "circus" for a in json.load(open(os.path.join(root, "aa_cloud-superapp/data/constellation-fleet.json")))["apps"]):
-        out.append("T1 Circusverse has an external app or a fleet app: it is a placeholder, there is no app yet")
     for t in tiles:
         if not os.path.isfile(os.path.join(res_dir, t.get("icon", "") + ".xml")): out.append("T1 tile icon %r of %s has no drawable" % (t.get("icon"), t.get("id")))
     icons_seen = [t.get("icon") for g in groups for t in g.get("tiles", []) if t.get("icon")]
@@ -119,6 +118,26 @@ def problems(bj, lt, reg, panels, sections, targets, icons):
         if e.get("hub_package") != pkg or e.get("install_package") != pkg: out.append("T2 external app %s names package %r, the app declares %r" % (name, e.get("hub_package"), pkg))
         fid = name[len("cloud-"):] if folder.startswith("ac_") and name.startswith("cloud-") else name  # the Cloud family's fleet id drops "cloud-" (ac_cloud-wiki is "wiki")
         if fid not in fleet_ids: out.append("T2 %s is not in constellation-fleet.json" % name)
+    # T3
+    decl = json.load(open(os.path.join(root, "ac_cloud-c3/data/container_projects.json")))
+    def found(o, pid):
+        if isinstance(o, dict):
+            if o.get("id") == pid and "category" in o: return o
+            o = list(o.values())
+        for v in o if isinstance(o, list) else []:
+            hit = found(v, pid)
+            if hit: return hit
+    z = next((t for t in tiles if t.get("id") == "zirkusverse"), {})
+    pj = found(decl, z.get("project")) or {}
+    want_label = pj.get("label", "").split(pj.get("category", "?") + "_", 1)[-1]
+    app_bj = json.load(open(os.path.join(root, "ad_CG-Zirkusverse/build.json")))
+    if not want_label or z.get("label") != want_label: out.append("T3 the Zirkusverse label %r is not the declared project name %r" % (z.get("label"), want_label))
+    if app_bj.get("project_label") != want_label: out.append("T3 ad_CG-Zirkusverse project_label %r is not the declared project name %r" % (app_bj.get("project_label"), want_label))
+    ze = next((e for e in bj["ui"].get("external_apps", []) if e.get("id") == "cg-zirkusverse"), {})
+    if not ze.get("web_url", "").endswith("/%s/" % app_bj["web"]["portal_slug"]): out.append("T3 cg-zirkusverse declares no web page for its slug")
+    if not ze.get("install_apk_url", "").endswith("/" + app_bj["release"]["gh_release"]["asset_name"]): out.append("T3 cg-zirkusverse install_apk_url is not the app's release asset")
+    others = [[t.get("id"), t.get("label"), t.get("icon"), t.get("target")] for t in row["tiles"] if not t.get("separator") and t.get("id") != "zirkusverse"]
+    if others != OTHERS: out.append("T3 the other Projects tiles changed: %r" % others)
     # T5 renderer
     pc, tc, sc = code(panels), code(targets), code(sections)
     m = re.search(r"private fun PageEntry\(.*?\n}\n", pc, re.S)
@@ -170,12 +189,16 @@ def swap(b, l, r, a): t = row(b)["tiles"]; t[4], t[6] = t[6], t[4]
 mut("Omniverse and FinTerm swapped", "T1", swap)
 def bioafter(b, l, r, a): t = row(b)["tiles"]; i = next(k for k, x in enumerate(t) if x.get("label") == "BioMed"); j = next(k for k, x in enumerate(t) if x.get("label") == "CAD"); t[i], t[j] = t[j], t[i]
 mut("BioMed and CAD back in the old order", "T1", bioafter)
-def circuslive(b, l, r, a): next(x for x in row(b)["tiles"] if x.get("label") == "Circusverse")["coming_soon"] = False
-mut("Circusverse made live", "T1", circuslive)
-def circustarget(b, l, r, a): next(x for x in row(b)["tiles"] if x.get("label") == "Circusverse")["target"] = "extapp:circusverse"
-mut("Circusverse given a target", "T1", circustarget)
-def circusapp(b, l, r, a): b["ui"]["external_apps"].append({"id": "circusverse", "hub_package": "x", "install_package": "x"})
-mut("Circusverse given an external app", "T1", circusapp)
+def zsoon(b, l, r, a): next(x for x in row(b)["tiles"] if x.get("label") == "Zirkusverse")["coming_soon"] = True
+mut("Zirkusverse disabled", "T1", zsoon)
+def zsep(b, l, r, a): row(b)["tiles"].insert(-1, {"id": "s", "label": "|", "separator": True})
+mut("Zirkusverse split from the CAD group", "T1", zsep)
+def zlabel(b, l, r, a): next(x for x in row(b)["tiles"] if x.get("id") == "zirkusverse")["label"] = "Circusverse"
+mut("a hand label on the Zirkusverse tile", "T3", zlabel)
+def zweb(b, l, r, a): next(e for e in b["ui"]["external_apps"] if e.get("id") == "cg-zirkusverse")["web_url"] = ""
+mut("Zirkusverse without its web page", "T3", zweb)
+def zother(b, l, r, a): row(b)["tiles"][0]["icon"] = "ic_robot"
+mut("another Projects tile changed", "T3", zother)
 def nowiki(b, l, r, a): row(b)["tiles"] = [x for x in row(b)["tiles"] if x.get("label") != "Wiki"]
 mut("Wiki tile dropped", "T1", nowiki)
 def wikiext(b, l, r, a): b["ui"]["external_apps"] = [e for e in b["ui"]["external_apps"] if e.get("id") != "cloud-wiki"]
