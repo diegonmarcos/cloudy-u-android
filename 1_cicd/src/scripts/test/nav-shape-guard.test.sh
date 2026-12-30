@@ -546,7 +546,9 @@ H='ui["sections"].append({"id": "home", "label": "Home"})'
 PROOF='home["generated"]["ac_cloud-fix"] = {"file": "ac_cloud-fix/Home.kt", "needle": "HomeGridBody(homeSections("}'
 hg_run "pass" >/dev/null && ok "N18 an app with no Home section passes" || fail "N18 no Home section is red"
 hg_run "$H; $PROOF" >/dev/null && ok "N18 a generated Home off the bar passes" || fail "N18 a generated Home is red"
-for edit in "$H" "$H; $PROOF; ui['bottom_nav'].append('home')" "$H; $PROOF; home['generated']['ac_cloud-fix']['needle'] = 'LazyColumn'" \
+KEPT='home["exempt"]["ac_cloud-fix"] = {"rules": ["bar"], "reason": "long enough reason"}'
+hg_run "$H; $PROOF; ui['bottom_nav'].append('home'); $KEPT" >/dev/null && ok "N18 a bar exemption keeps Home on the bar" || fail "N18 a bar exemption is red"
+for edit in "$H; ui['bottom_nav'].append('home'); $KEPT" "$H" "$H; $PROOF; ui['bottom_nav'].append('home')" "$H; $PROOF; home['generated']['ac_cloud-fix']['needle'] = 'LazyColumn'" \
     'home["pending"]["ac_cloud-fix"] = {"rules": ["bar"], "reason": "long enough reason"}' 'home["exempt"]["ac_cloud-gone"] = "long enough reason"'; do
     out="$(hg_run "$edit")"; rc=$?
     if [ "$rc" -eq 1 ] && grep -qF N18 <<<"$out"; then ok "N18 goes red: $edit"; else fail "N18 stayed green: $edit (rc=$rc)"; fi
