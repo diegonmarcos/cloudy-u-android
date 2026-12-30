@@ -4,8 +4,8 @@
 // tracker clones (ac_upstreams-sources/{files-amaze,files-amaze-utils,editor-acode}) —
 // built via `./build.sh build-fork <key>`, NEVER included here.
 pluginManagement {
-    // #2490 the web build (-Pfleet.wasm=true) only: fleet.kmp.app for hub/web.gradle
-    if (gradle.startParameter.projectProperties.get('fleet.wasm') == 'true') includeBuild('../ab_cloud-libs-shared/build-logic')
+    // #2490 fleet.kmp.app for hub/web.gradle, and fleet.kmp.lib for libs:platform (in build.json::modules, so both builds configure it)
+    includeBuild('../ab_cloud-libs-shared/build-logic')
     repositories {
         google()
         maven { name = "MavenCentralGoogleMirror"; url = "https://maven-central.storage-download.googleapis.com/maven2/" }

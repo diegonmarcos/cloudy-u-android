@@ -18,13 +18,15 @@ import com.diegonmarcos.cloudagenda.data.Attachment
 import com.diegonmarcos.cloudagenda.data.AttachmentKind
 import com.diegonmarcos.cloudagenda.data.MockTask
 import com.diegonmarcos.cloudagenda.data.MockTasks
-import com.diegonmarcos.cloudagenda.data.load
+import com.diegonmarcos.cloudagenda.data.loadAsset
+import com.diegonmarcos.cloudagenda.data.loadSynced
 import com.diegonmarcos.cloudagenda.data.NotesDecl
 import com.diegonmarcos.cloudagenda.data.NotesModel
 import com.diegonmarcos.cloudagenda.data.PrefsNotesStore
 import com.diegonmarcos.cloudagenda.data.SampleProjects
 import com.diegonmarcos.cloudagenda.data.Structure
 import com.diegonmarcos.cloudagenda.data.VaultState
+import com.diegonmarcos.cloudagenda.data.loadConfigs
 import com.diegonmarcos.cloudagenda.data.VaultSync
 import com.diegonmarcos.cloudagenda.data.ThemeMode
 import com.diegonmarcos.cloudagenda.data.TasksDb
@@ -57,7 +59,7 @@ class AppEnv(private val activity: ComponentActivity, private val launchPicker: 
     override var pickedLink by mutableStateOf<Attachment?>(null)
         private set
 
-    override val controller = TasksController(repo, prefs, activity.lifecycleScope, samples = SampleProjects.load(app)).also { it.start() }
+    override val controller = TasksController(repo, prefs, activity.lifecycleScope, samples = SampleProjects.loadAsset(app)).also { it.start() }
 
     override val themeMode: ThemeMode get() = prefs.themeMode
     override fun saveThemeMode(mode: ThemeMode) { prefs.themeMode = mode }
@@ -76,18 +78,18 @@ class AppEnv(private val activity: ComponentActivity, private val launchPicker: 
 
     override fun consumePicked() { pickedLink = null }
 
-    override val mock: List<MockTask> by lazy { MockTasks.load(app) }
+    override val mock: List<MockTask> by lazy { MockTasks.loadAsset(app) }
     override val projectScope: ProjectScope by lazy { ProjectScope(prefs.projectSelection, SampleProjects.loadConfigs(app)) { prefs.projectSelection = it } }
     /** #2475 the vault folders come from cloud-me-api: the cached copy first, a fetch behind it. */
-    override var structure: Structure by mutableStateOf(Structure.load(app))
+    override var structure: Structure by mutableStateOf(Structure.loadSynced(app))
         private set
     override fun refreshStructure() {
-        structure = Structure.load(app, VaultState.LOADING)
-        VaultSync.refresh(app) { structure = Structure.load(app, it) }
+        structure = Structure.loadSynced(app, VaultState.LOADING)
+        VaultSync.refresh(app) { structure = Structure.loadSynced(app, it) }
     }
-    override val trip: TripRoadmap by lazy { TripRoadmap.load(app) }
+    override val trip: TripRoadmap by lazy { TripRoadmap.loadAsset(app) }
     override val backlog: BacklogSource by lazy { DriveBacklogSource(app) }
-    override val notes: NotesModel by lazy { NotesDecl.load(app).let { NotesModel(PrefsNotesStore(app, it), it) } }
+    override val notes: NotesModel by lazy { NotesDecl.loadAsset(app).let { NotesModel(PrefsNotesStore(app, it), it) } }
 
     override val chat: AiChatState get() = TasksAi.chat(app, repo)
     override val agents: List<AiAgent> by lazy { AiAgents.load(app) }

@@ -3,8 +3,8 @@ package com.diegonmarcos.cloudagenda.data
 import android.content.Context
 import com.diegonmarcos.superapp.repoworkspace.RepoWorkspaceClient
 import com.diegonmarcos.superapp.uikit.KitFileTree
-import org.json.JSONObject
 import java.io.File
+import kotlinx.serialization.json.JsonObject
 
 /**
  * #1974 One ticket of the Product Backlog (cloud-me-pvt-tasks, 1___BACKLOG___/1.1.Product-Backlog/tasks/<session>/<id>.json), reduced to what the
@@ -64,18 +64,18 @@ object Backlog {
     const val FIXTURE = "backlog-fixture.json"
     const val EPOCH = 100
 
-    fun parse(o: JSONObject): BacklogTicket? {
+    fun parse(o: JsonObject): BacklogTicket? {
         val id = o.optString("id").ifBlank { return null }
-        val scope = o.optJSONObject("metadata")?.optJSONObject("scope")
-        val names = scope?.optJSONObject("names")
-        val repos = scope?.optJSONArray("repos")?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty()
+        val scope = o.optObject("metadata")?.optObject("scope")
+        val names = scope?.optObject("names")
+        val repos = scope?.optArray("repos").strings()
         return BacklogTicket(
             id, o.optString("subject"), o.optString("status"), scope?.optString("project").orEmpty(), scope?.optString("family").orEmpty(),
             names?.optString("project").orEmpty(), names?.optString("family").orEmpty(), repos,
         )
     }
 
-    fun parse(json: String): BacklogTicket? = runCatching { parse(JSONObject(json)) }.getOrNull()
+    fun parse(json: String): BacklogTicket? = runCatching { parse(dataObject(json)) }.getOrNull()
 
     /** The tickets a Home selection keeps (empty selection of "All" keeps everything; "None" keeps nothing). */
     fun filter(tickets: List<BacklogTicket>, sel: ProjectSelection): List<BacklogTicket> = if (sel.all) tickets else tickets.filter { it.inSelection(sel) }
@@ -103,9 +103,9 @@ object Backlog {
     }
 
     fun parseFixture(json: String): BacklogSnapshot {
-        val o = JSONObject(json)
-        val t = o.optJSONArray("tickets")?.let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it) }.mapNotNull { parse(it) } }.orEmpty()
-        val a = o.optJSONArray("assets")?.let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it) }.map { assetEntry(it.getString("path"), it.optLong("size"), 0L) } }.orEmpty()
+        val o = dataObject(json)
+        val t = o.optArray("tickets").objects().mapNotNull { parse(it) }
+        val a = o.optArray("assets").objects().map { assetEntry(it.getString("path"), it.optLong("size"), 0L) }
         return BacklogSnapshot(t, a, "fixture (" + FIXTURE + ", FAKE)")
     }
 

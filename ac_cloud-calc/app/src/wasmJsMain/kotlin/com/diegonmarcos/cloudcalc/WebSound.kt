@@ -22,6 +22,7 @@ import kotlinx.coroutines.launch
 
 /** Microphone capture through an AudioWorklet: 16-bit chunks of [chunk] samples at [rate]; the handle stops it. */
 @JsFun("""(rate, chunk, onChunk, onError) => { const h = { stop: false }; (async () => { try {
+  if (!navigator.mediaDevices) throw new Error('This page may use the microphone only over https');
   const s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
   const c = new AudioContext({ sampleRate: rate });
   const code = "class C extends AudioWorkletProcessor{process(i){const x=i[0][0];if(x)this.port.postMessage(x.slice());return true}}registerProcessor('calc-cap',C)";
@@ -149,9 +150,11 @@ internal class WebSound(private val platform: AppPlatform) : SoundHost {
         val scope = rememberCoroutineScope()
         return { name ->
             scope.launch {
-                val bytes = platform.files.read("$DIR/$name") ?: return@launch
-                val mime = if (name.endsWith(".wav")) "audio/wav" else "text/csv"
-                if (platform.files.export(PickedFile(name, mime, bytes))) onNote(webStrings.getValue("sound_exported").replace("%1\$s", name))
+                runCatching {
+                    val bytes = platform.files.read("$DIR/$name") ?: return@launch
+                    val mime = if (name.endsWith(".wav")) "audio/wav" else "text/csv"
+                    if (platform.files.export(PickedFile(name, mime, bytes))) onNote(webStrings.getValue("sound_exported").replace("%1\$s", name))
+                }.onFailure { onNote(it.message ?: it.toString()) }
             }
         }
     }
