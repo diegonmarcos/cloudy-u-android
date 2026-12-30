@@ -261,6 +261,8 @@ class SheetShellTest {
             "tabmenu" to listOf("rename", "duplicate", "delete", "left", "right").map { "tab_$it" },
             "file" to listOf("new", "open", "saveas", "icsv", "ecsv", "ijson", "ejson"),   // last: its entries open dialogs
         ).forEach { (menu, entries) ->
+            // the tool row scrolls sideways: a click on a button outside the window reaches nothing (the tab menu is not in that row)
+            if (menu != "tabmenu") compose.onNodeWithTag(SheetTags.action(menu)).performScrollTo()
             compose.onNodeWithTag(SheetTags.action(menu)).performClick()
             compose.waitForIdle()
             entries.forEach { compose.onNodeWithTag(SheetTags.action(it)).assertExists() }
