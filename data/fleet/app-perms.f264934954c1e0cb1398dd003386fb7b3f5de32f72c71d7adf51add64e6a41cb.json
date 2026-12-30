@@ -295,6 +295,11 @@
    "helpers": [],
    "grants": [
     {
+     "id": "matrix.oauth",
+     "label": "Matrix sign-in",
+     "why": "Takes the Matrix session Cloud Me signed in for this app, over the account door."
+    },
+    {
      "id": "fleet.endpoints",
      "label": "Fleet endpoints",
      "why": "Reads the mesh and public endpoint pairs Cloud Account publishes, so the app finds the fleet servers."
