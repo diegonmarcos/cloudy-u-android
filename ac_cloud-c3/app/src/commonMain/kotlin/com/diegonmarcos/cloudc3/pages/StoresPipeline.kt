@@ -27,7 +27,9 @@ object StoresPipeline {
     enum class HostKind { VM, PHONE }
 
     /** [ids] are every name the sources use for this host (Ship job alias, fleet id, catalog host, device id). */
-    data class Host(val id: String, val label: String, val kind: HostKind, val ids: Set<String> = setOf(id))
+    /** [probed]: c3-infra-api answers /hosts/:id/... for it (#2482: a fleet VM; a laptop in the device list is not one). */
+    data class Host(val id: String, val label: String, val kind: HostKind, val ids: Set<String> = setOf(id), val probed: Boolean = kind == HostKind.VM)
+    const val NOT_PROBED = "a device, not a fleet VM: c3-infra-api does not probe it"
 
     /** A declared container: [host] is a host id or "all". */
     data class Decl(val name: String, val image: String, val host: String, val role: String = "")
@@ -361,7 +363,7 @@ object StoresPipeline {
     /** The declared VMs, every Android device as a phone host, and every phone that reports under an id the topology does not declare. */
     fun hosts(vms: List<Pair<String, String>>, devices: List<Triple<String, String, Boolean>>, reporting: Set<String>): List<Host> {
         val v = vms.map { (id, alias) -> val a = alias.ifBlank { id }; Host(a, a, HostKind.VM, setOf(a, id)) }
-        val d = devices.map { (id, label, android) -> Host(id, label.ifBlank { id }, if (android) HostKind.PHONE else HostKind.VM, setOf(id)) }
+        val d = devices.map { (id, label, android) -> Host(id, label.ifBlank { id }, if (android) HostKind.PHONE else HostKind.VM, setOf(id), probed = false) }
         val declared = (v + d).distinctBy { it.id }
         return declared + reporting.filter { r -> declared.none { r in it.ids } }.sorted().map { Host(it, it, HostKind.PHONE) }
     }

@@ -1,0 +1,71 @@
+{
+ "_doc": "The ONE fleet category tree (#2482). nodes = the tree, any depth; containers.map: taxonomy.category of a build.json -> node, containers.leaf: container name -> leaf node (needed where the mapped node has children); external = running containers no build.json declares; jobs = throwaway `docker run` containers (by name glob, or by image when docker named them); declare.deb = the desktop .deb packages of cloudy-u-linux; declare = the leaf of every other declaration kind. Consumers read this file or a generated copy and never list categories themselves. Guard: infra-obs_configs-sync/src/code/containers-guard.mjs; android ac_cloud-c3/test/test_category_tree.py.",
+ "$schema": "./category-tree.schema.json",
+ "schema": "category-tree/v1",
+ "nodes": [
+  {"id": "c3", "label": "Unix_Cloudy-C3", "parent": null, "order": 1, "icon": "cloud", "colour": "#7c4dff"},
+  {"id": "infra", "label": "Infra Apps", "parent": "c3", "order": 1, "icon": "server", "colour": "#e25a5a"},
+  {"id": "net", "label": "Network", "parent": "infra", "order": 1, "icon": "network", "colour": "#e25a5a"},
+  {"id": "net-mesh", "label": "Mesh", "parent": "net", "order": 1, "icon": "hub", "colour": "#e25a5a"},
+  {"id": "mesh-vpn", "label": "VPN", "parent": "net-mesh", "order": 1, "icon": "vpn", "colour": "#e25a5a"},
+  {"id": "mesh-dns", "label": "DNS", "parent": "net-mesh", "order": 2, "icon": "dns", "colour": "#e25a5a"},
+  {"id": "mesh-mesh", "label": "Mesh", "parent": "net-mesh", "order": 3, "icon": "hub", "colour": "#e25a5a"},
+  {"id": "net-rs", "label": "Routing & Security", "parent": "net", "order": 2, "icon": "route", "colour": "#e25a5a"},
+  {"id": "revproxy", "label": "RevProxy", "parent": "net-rs", "order": 1, "icon": "route", "colour": "#e25a5a"},
+  {"id": "sso", "label": "SSO", "parent": "net-rs", "order": 2, "icon": "key", "colour": "#e25a5a"},
+  {"id": "security", "label": "Security", "parent": "net-rs", "order": 3, "icon": "shield", "colour": "#e25a5a"},
+  {"id": "dev", "label": "Dev", "parent": "infra", "order": 2, "icon": "code", "colour": "#e25a5a"},
+  {"id": "dev-gits", "label": "Gits", "parent": "dev", "order": 1, "icon": "git", "colour": "#e25a5a"},
+  {"id": "dev-builders", "label": "Builders", "parent": "dev", "order": 2, "icon": "build", "colour": "#e25a5a"},
+  {"id": "ops", "label": "Ops", "parent": "infra", "order": 3, "icon": "ops", "colour": "#e25a5a"},
+  {"id": "ops-infra", "label": "Infra", "parent": "ops", "order": 1, "icon": "ops", "colour": "#e25a5a"},
+  {"id": "ops-api-mcp", "label": "API-MCP", "parent": "ops", "order": 2, "icon": "ops", "colour": "#e25a5a"},
+  {"id": "ops-obs", "label": "Observability", "parent": "ops", "order": 3, "icon": "ops", "colour": "#e25a5a"},
+  {"id": "ops-backup", "label": "Backup", "parent": "ops", "order": 4, "icon": "ops", "colour": "#e25a5a"},
+  {"id": "ops-dbs-infra", "label": "dBs-infra", "parent": "ops", "order": 5, "icon": "database", "colour": "#e25a5a"},
+  {"id": "ops-dbs-cloud", "label": "dBs-cloud", "parent": "ops", "order": 6, "icon": "database", "colour": "#e25a5a"},
+  {"id": "ops-dbs-projects", "label": "dBs-projects", "parent": "ops", "order": 7, "icon": "database", "colour": "#e25a5a"},
+  {"id": "vm", "label": "VM", "parent": "infra", "order": 4, "icon": "vm", "colour": "#e25a5a"},
+  {"id": "cloud", "label": "Cloud Apps", "parent": "c3", "order": 2, "icon": "apps", "colour": "#4a90d9"},
+  {"id": "inboxes", "label": "Inboxes", "parent": "cloud", "order": 1, "icon": "mail", "colour": "#4a90d9"},
+  {"id": "tools", "label": "Tools Primary", "parent": "cloud", "order": 2, "icon": "apps", "colour": "#4a90d9"},
+  {"id": "data-apps", "label": "Data Apps", "parent": "cloud", "order": 3, "icon": "apps", "colour": "#4a90d9"},
+  {"id": "me", "label": "Me", "parent": "cloud", "order": 4, "icon": "apps", "colour": "#4a90d9"},
+  {"id": "agi", "label": "AGI", "parent": "cloud", "order": 5, "icon": "agi", "colour": "#4a90d9"},
+  {"id": "projects-w", "label": "Projects W", "parent": "cloud", "order": 6, "icon": "apps", "colour": "#4a90d9"},
+  {"id": "configs", "label": "Configs", "parent": "cloud", "order": 7, "icon": "apps", "colour": "#4a90d9"},
+  {"id": "productivity", "label": "Productivity", "parent": "cloud", "order": 8, "icon": "apps", "colour": "#4a90d9"},
+  {"id": "finance", "label": "Finance", "parent": "cloud", "order": 9, "icon": "apps", "colour": "#4a90d9"},
+  {"id": "data", "label": "Data", "parent": "cloud", "order": 10, "icon": "database", "colour": "#4a90d9"},
+  {"id": "web", "label": "Web", "parent": "cloud", "order": 11, "icon": "apps", "colour": "#4a90d9"},
+  {"id": "repos", "label": "Repos", "parent": "c3", "order": 3, "icon": "git", "colour": "#3fbf7f"},
+  {"id": "cloud-me", "label": "Unix_Cloud Me", "parent": null, "order": 2, "icon": "person", "colour": "#5ae29e"},
+  {"id": "profiles", "label": "Profiles", "parent": "cloud-me", "order": 1, "icon": "person", "colour": "#5ae29e"},
+  {"id": "profiles-app", "label": "Me", "parent": "profiles", "order": 1, "icon": "person", "colour": "#5ae29e"}
+ ],
+ "containers": {
+  "map": {"Net-Routing & Security": "net-rs", "Net-Mesh": "net-mesh", "Dev-Gits": "dev-gits", "Dev-Builders": "dev-builders", "Ops-Infra": "ops-infra", "Ops-API-MCP": "ops-api-mcp", "Ops-Observability": "ops-obs", "Ops-Backup": "ops-backup", "Ops-dBs-infra": "ops-dbs-infra", "Ops-dBs-cloud": "ops-dbs-cloud", "Ops-dBs-projects": "ops-dbs-projects", "Inboxes": "inboxes", "Tools Primary": "tools", "Data Apps": "data-apps", "Me": "me", "AGI": "agi", "Projects W": "projects-w", "Configs": "configs", "Productivity": "productivity", "Finance": "finance", "Data": "data", "Web": "web"},
+  "leaf": {"wireguard-mesh": "mesh-vpn", "wireguard-mesh-ws-tunnel": "mesh-vpn", "hickory-dns": "mesh-dns", "unbound-dns64": "mesh-dns", "mesh-v6-shim": "mesh-mesh", "mesh-v6-shim-mail": "mesh-mesh", "mesh-v6-shim-analytics": "mesh-mesh", "caddy": "revproxy", "caddy-public": "revproxy", "cloudflared": "revproxy", "cloudy-ai-api": "revproxy", "authelia": "sso", "mcp-oauth": "sso", "mcp-oauth-go": "sso", "introspect-proxy": "sso", "introspect-proxy-go": "sso", "cloudy-auth-google-api": "sso", "cloudy-auth-github-api": "sso", "cloudy-auth-cloudflare-api": "sso", "cloudy-auth-email-api": "sso", "cloudy-auth-google-go-api": "sso", "cloudy-auth-github-go-api": "sso", "cloudy-auth-cloudflare-go-api": "sso", "cloudy-auth-email-go-api": "sso", "cloudy-ai-tokens-api": "sso", "cloudy-ai-tokens-go-api": "sso", "crowdsec": "security", "zap": "security", "steel-browser": "security", "steel-browser-auth": "security"}
+ },
+ "external": [
+  {"name": "paca-gateway", "host": "oci-apps", "node": "productivity", "why": "paca board, retired from the repo on 2026-10-04 (z_archive/user-prod_paca) and still running with data volumes; declared, not removed"},
+  {"name": "paca-api", "host": "oci-apps", "node": "productivity", "why": "paca board, retired from the repo on 2026-10-04 (z_archive/user-prod_paca) and still running with data volumes; declared, not removed"},
+  {"name": "paca-web", "host": "oci-apps", "node": "productivity", "why": "paca board, retired from the repo on 2026-10-04 (z_archive/user-prod_paca) and still running with data volumes; declared, not removed"},
+  {"name": "paca-realtime", "host": "oci-apps", "node": "productivity", "why": "paca board, retired from the repo on 2026-10-04 (z_archive/user-prod_paca) and still running with data volumes; declared, not removed"},
+  {"name": "paca-postgres", "host": "oci-apps", "node": "productivity", "why": "paca board, retired from the repo on 2026-10-04 (z_archive/user-prod_paca) and still running with data volumes; declared, not removed"},
+  {"name": "paca-valkey", "host": "oci-apps", "node": "productivity", "why": "paca board, retired from the repo on 2026-10-04 (z_archive/user-prod_paca) and still running with data volumes; declared, not removed"}
+ ],
+ "jobs": [
+  {"name": "cloud-builder-*", "node": "dev-builders"},
+  {"image": "alpine/git", "node": "dev-gits"},
+  {"image": "alpine", "node": "ops-infra"},
+  {"image": "node", "node": "ops-infra"}
+ ],
+ "declare": {
+  "vm": {"oci-mail": "vm", "oci-analytics": "vm", "oci-apps": "vm", "gcp-proxy": "vm", "gcp-gpu-embed": "vm", "vast-ollama": "vm"},
+  "apk": {"aa_cloud-superapp": "tools", "ab_cloud-libs-shared": "dev-builders", "ac_c3-morpheus": "ops-infra", "ac_c3-watchdog": "ops-obs", "ac_c3-watchtower": "ops-obs", "ac_cloud-browser": "tools", "ac_cloud-c3-webserver": "revproxy", "ac_cloud-c3": "ops-infra", "ac_cloud-calc": "productivity", "ac_cloud-camera": "data-apps", "ac_cloud-canvas": "productivity", "ac_cloud-chat": "inboxes", "ac_cloud-code": "dev-gits", "ac_cloud-contacts": "data-apps", "ac_cloud-dialer": "inboxes", "ac_cloud-drive": "data-apps", "ac_cloud-gallery": "data-apps", "ac_cloud-keyboard": "tools", "ac_cloud-kg-store": "agi", "ac_cloud-mail": "inboxes", "ac_cloud-matrix": "inboxes", "ac_cloud-me": "profiles-app", "ac_cloud-media-center": "data-apps", "ac_cloud-myterminal": "tools", "ac_cloud-nav": "tools", "ac_cloud-news": "inboxes", "ac_cloud-nix-on-droid": "dev-builders", "ac_cloud-notes": "data-apps", "ac_cloud-office": "productivity", "ac_cloud-search": "tools", "ac_cloud-shopping": "tools", "ac_cloud-store": "configs", "ac_cloud-superintel": "agi", "ac_cloud-tasks": "productivity", "ac_cloud-termux": "tools", "ac_cloud-tools-small-llms": "agi", "ac_cloud-vault": "tools", "ac_cloud-wallet": "finance", "ac_cloud-wiki": "data-apps", "ad_CG-Omniverse": "projects-w", "ad_Capital-Stack-FinTerminal": "finance", "ad_Hardtech-BioMed": "projects-w", "ad_Hardtech-CAD": "projects-w"},
+  "webapp": {"Repos/Android": "tools", "Repos/WebApps": "web", "Profiles/Pub": "profiles-app", "Web Games/Web Games": "projects-w", "Threlte/Threlte": "web", "Endeavours/Endeavours": "projects-w", "/": "web"},
+  "deb": {"da__my-konsole": "tools", "da_my-ai": "agi"},
+  "dag": [{"match": "dev_*", "node": "dev-builders"}, {"match": "health_*", "node": "ops-obs"}, {"match": "ops_*", "node": "ops-infra"}, {"match": "report_*", "node": "ops-obs"}, {"match": "security_*", "node": "security"}, {"match": "sync_*", "node": "ops-backup"}]
+ }
+}

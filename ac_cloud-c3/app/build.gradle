@@ -161,7 +161,7 @@ if (!containerProjectsFile.exists()) throw new GradleException("missing data/con
 def containerLifecycleFile = file("../data/container_lifecycle.json")
 if (!containerLifecycleFile.exists()) throw new GradleException("missing data/container_lifecycle.json - run data/gen_container_lifecycle.py; the Down card would count held and on-demand containers as outages")
 // #2178 the lifecycle rides inside the projects bake under the "lifecycle" key (one BuildConfig field, so the runtime-data D3 count stays at its baseline).
-def containerProjectsB64 = groovy.json.JsonOutput.toJson(new groovy.json.JsonSlurper().parse(containerProjectsFile) + [lifecycle: new groovy.json.JsonSlurper().parse(containerLifecycleFile)]).bytes.encodeBase64().toString()
+def containerProjectsB64 = groovy.json.JsonOutput.toJson(new groovy.json.JsonSlurper().parse(containerProjectsFile) + [lifecycle: new groovy.json.JsonSlurper().parse(containerLifecycleFile), category_tree: new groovy.json.JsonSlurper().parse(file("../data/category_tree.json"))]).bytes.encodeBase64().toString()
 // #2464 Stores > Deploys: the webapp pages (data/gen_webapps_decl.py) and the deploy engines (data/gen_deploy_engines.py).
 def webappsDeclaredFile = file("../data/webapps_declared.json")
 if (!webappsDeclaredFile.exists()) throw new GradleException("missing data/webapps_declared.json - run data/gen_webapps_decl.py; the Webapps pages would list nothing")

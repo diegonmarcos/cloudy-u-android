@@ -3253,8 +3253,7 @@
         {
           "kind": "http",
           "url": "http://motis-api.mesh.diegonmarcos.com:8093/api/v1/health",
-          "via": "mesh-health",
-          "held": true
+          "via": "mesh-health"
         }
       ],
       "channel": "c3-svc-web-motis-api",
@@ -3279,7 +3278,8 @@
       "legacy_ids": [],
       "address": "git.diegonmarcos.com",
       "containers": [
-        "gitea"
+        "gitea",
+        "gitea-gate"
       ],
       "probes": [
         {
@@ -3554,7 +3554,6 @@
       "legacy_ids": [],
       "address": "rss.diegonmarcos.com",
       "containers": [
-        "capital-stack-news-github-rss-api",
         "capital-stack-news-rss-api",
         "ntfy",
         "syslog-bridge"
@@ -4284,6 +4283,7 @@
       "topic_key": "svc:cloudy-ai-agents-api",
       "legacy_ids": [],
       "containers": [
+        "cloud-agi-bots",
         "cloud-agi-goose",
         "cloudy-ai-agents-api"
       ],
@@ -7850,12 +7850,12 @@
     {
       "id": "svc:backup-borg",
       "source": "cloudy-u-containers infra-dat_backup-borg/build.json",
-      "why": "service disabled (enabled: false)"
+      "why": "no public domain and no HTTP port (not a website or web service)"
     },
     {
       "id": "svc:backup-bup",
       "source": "cloudy-u-containers infra-dat_backup-bup/build.json",
-      "why": "service disabled (enabled: false)"
+      "why": "no public domain and no HTTP port (not a website or web service)"
     },
     {
       "id": "svc:postlite",
@@ -7920,6 +7920,11 @@
     {
       "id": "svc:disk-janitor",
       "source": "cloudy-u-containers infra-ops_disk-janitor/build.json",
+      "why": "no public domain and no HTTP port (not a website or web service)"
+    },
+    {
+      "id": "svc:idle-waker",
+      "source": "cloudy-u-containers infra-ops_idle-waker/build.json",
       "why": "no public domain and no HTTP port (not a website or web service)"
     },
     {

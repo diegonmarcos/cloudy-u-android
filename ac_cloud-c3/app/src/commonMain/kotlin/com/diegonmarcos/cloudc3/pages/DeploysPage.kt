@@ -55,7 +55,7 @@ object DeploysPage {
     }
 
     fun keys(hosts: List<StoresPipeline.Host>): List<String> = StoresBoard.deploymentSources(hosts, shipKey).map { it.second } +
-        hosts.filter { it.kind == StoresPipeline.HostKind.VM }.map { StoresBoard.storeState(it.id) } + StoresBoard.DEPLOYS
+        hosts.filter { it.probed }.map { StoresBoard.storeState(it.id) } + StoresBoard.DEPLOYS
 
     /** The "phones" source as the board reads it (a JSON object, host to the raw state text); StoresStore builds the same on the phone. */
     suspend fun phones(src: FleetLive): Pair<String?, String?> {
@@ -86,19 +86,19 @@ object DeploysPage {
         return DeploysModel.Input(
             catalog, hosts, Declarations.fleet.vms,
             vms.mapNotNull { h -> StoresHostApi.parseInstalled(reads[StoresBoard.installed(h.id)]?.body ?: "")?.let { h.id to it } }.toMap(),
-            vms.mapNotNull { h -> reads[StoresBoard.installed(h.id)]?.error?.let { h.id to it } }.toMap(),
+            vms.mapNotNull { h -> (if (h.probed) reads[StoresBoard.installed(h.id)]?.error else StoresPipeline.NOT_PROBED)?.let { h.id to it } }.toMap(),
             vms.flatMap { h -> DeploysModel.wakers(reads[StoresBoard.installed(h.id)]?.body).entries }.associate { it.key to it.value },
             StoresBoard.deploysBoard(hosts, catalog.entries.map { StoresPipeline.Decl(it.name, it.image, it.host, it.role) }, feed, reads, phones, shipKey, now, lifecycle, Declarations.orchFlow.deployRepos),
             feed, phones, lifecycle, projectOf,
             // the VM rows sit under the project most infra containers belong to (no project is named in code)
             catalog.entries.filter { it.group == ContainersModel.INFRA }.groupingBy(projectOf).eachCount().maxByOrNull { it.value }?.key ?: DeploysModel.UNASSIGNED,
-            now, { groups[it.name] ?: it.group },
+            now, { groups[it.name] ?: it.group }, CategoryTree.current,
         )
     }
 
     fun ui(page: DeploysModel.Page, i: DeploysModel.Input, reads: Map<String, StoresBoard.Read>, busy: Boolean): DeploysUi {
         val items = DeploysModel.items(page, i)
-        val used = if (page == DeploysModel.Page.DECLARED) listOf(shipKey, StoresBoard.DEPLOYS) else i.hosts.filter { it.kind == StoresPipeline.HostKind.VM }.map { StoresBoard.installed(it.id) }
+        val used = if (page == DeploysModel.Page.DECLARED) listOf(shipKey, StoresBoard.DEPLOYS) else i.hosts.filter { it.probed }.map { StoresBoard.installed(it.id) }
         val stamp = StoresBoard.stamp(used.map { it to it }, reads)
         val asOf = if (stamp.asOf > 0) "${StoresBoard.clock(stamp.asOf)} (${StoresBoard.agoMs(i.now, stamp.asOf)})" else if (stamp.pending) "reading..." else "not read"
         return DeploysUi(

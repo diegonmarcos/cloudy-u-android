@@ -114,7 +114,7 @@ class StoresBinariesFragment : KitComposeFragment() {
                 runCatching { net.refreshAssets() }
                 runCatching { ship.refresh(ctx) }
                 runCatching { hostLive.refreshPhones(ApiFleetLive(ctx.applicationContext)) }
-                runCatching { hostLive.refreshInstalledAll(ApiFleetLive(ctx.applicationContext), StoresLive.hosts(hostLive.phones.keys).filter { it.kind == StoresPipeline.HostKind.VM }.map { it.id }) }
+                runCatching { hostLive.refreshInstalledAll(ApiFleetLive(ctx.applicationContext), StoresLive.hosts(hostLive.phones.keys).filter { it.probed }.map { it.id }) }
                 delay(60_000)
             }
         }
@@ -147,7 +147,7 @@ class StoresDriftFragment : KitComposeFragment() {
             while (isVisible) {
                 runCatching { ship.refresh(ctx, force = true) }
                 runCatching { hostLive.refreshPhones(ApiFleetLive(ctx.applicationContext)) }
-                runCatching { hostLive.refreshInstalledAll(ApiFleetLive(ctx.applicationContext), StoresLive.hosts(hostLive.phones.keys).filter { it.kind == StoresPipeline.HostKind.VM }.map { it.id }) }
+                runCatching { hostLive.refreshInstalledAll(ApiFleetLive(ctx.applicationContext), StoresLive.hosts(hostLive.phones.keys).filter { it.probed }.map { it.id }) }
                 delay(if (ship.active) ShipLiveState.ACTIVE_POLL_MS else ShipLiveState.IDLE_POLL_MS * 2)
             }
         }

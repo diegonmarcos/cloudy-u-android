@@ -21,6 +21,7 @@
     <string name="ex_mid_market">Mid-market rates</string>
     <string name="ex_info">About the rates</string>
     <string name="ex_info_body">Mid-market rates are the midpoint between buy and sell prices, with no markup. Source: %1$s, fetched by the calculator engine, converted from its euro base and kept on this device with its time so the page works offline. Banks and card providers add their own fees and margins.</string>
+    <string name="ex_info_body_web">Mid-market rates are the midpoint between buy and sell prices, with no markup. Source: %1$s, read in the browser from %2$s (the ECB feed itself cannot be read by a web page) and kept in this browser with its time. This page does not follow your location. Banks and card providers add their own fees and margins.</string>
     <string name="ex_close">Close</string>
     <string name="ex_refresh">Refresh rates</string>
     <string name="ex_remove">Remove</string>

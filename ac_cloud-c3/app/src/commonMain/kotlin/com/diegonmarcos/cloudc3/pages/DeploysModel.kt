@@ -109,11 +109,13 @@ object DeploysModel {
         val now: Long,
         /** The group the Projects page draws a container in (Cat1). */
         val groupOf: (ContainersModel.Entry) -> String = { it.group },
+        /** #2482 the category tree the Per Category path follows below the group; empty = the category text split at its dash. */
+        val tree: CategoryTree = CategoryTree.EMPTY,
     )
 
     data class Item(
         val key: String, val name: String, val kind: Kind, val host: String, val runClass: String,
-        /** Project, Cat1, Cat2, Cat3: the Per Category path (a container's missing level reads [UNASSIGNED]). */
+        /** Project, group, then every level of the category tree (#2482): the Per Category path. */
         val path: List<String>,
         val cells: Map<String, Cell>, val flags: Set<String>, val tone: Tone, val detail: StoresBoard.Row, val search: String,
         val urls: List<String> = emptyList(),
@@ -162,7 +164,9 @@ object DeploysModel {
     private fun short(sha: String) = sha.take(7)
 
     /** Category "Ops-Observability" -> Cat2 "Ops", Cat3 "Observability". */
-    private fun cats(project: String, group: String, category: String): List<String> {
+    private fun cats(tree: CategoryTree, name: String, project: String, group: String, category: String): List<String> {
+        // #2482 the tree's own levels below its root and group; project and group stay the two top levels
+        tree.path(name, category).drop(2).takeIf { it.isNotEmpty() }?.let { return listOf(project, group).map { l -> l.ifBlank { UNASSIGNED } } + it }
         val at = if (category.startsWith("Net-Routing")) -1 else category.indexOf('-')
         return listOf(project, group, if (at > 0) category.take(at) else category, if (at > 0) category.substring(at + 1) else "").map { it.ifBlank { UNASSIGNED } }
     }
@@ -323,7 +327,7 @@ object DeploysModel {
                 )
                 val history = eventsOf(label, setOf(svc, e.name))
                 item(
-                    "svc:$hid:${e.name}", e.name, Kind.CONTAINER, label, cls, cats(i.projectOf(e), i.groupOf(e), e.category), cells, flags, facts,
+                    "svc:$hid:${e.name}", e.name, Kind.CONTAINER, label, cls, cats(i.tree, e.name, i.projectOf(e), i.groupOf(e), e.category), cells, flags, facts,
                     listOf(Section("Deploy history", history.ifEmpty { listOf(Line(Tone.NONE, na("no deploy of this service in the deploy log or the host history"))) })),
                     url = if (e.folder.isBlank()) "" else "https://github.com/${StoresBoard.OWNER}/cloudy-u-containers/blob/main/${e.folder}/build.json",
                     meta = mapOf("hostId" to hid, "hostLabel" to label, "hostKind" to StoresPipeline.HostKind.VM.name, "item" to svc, "kind" to "container", "container" to e.name),
@@ -339,17 +343,20 @@ object DeploysModel {
             for (b in inst.items.filter { it.name !in declaredHere && !it.state.contains("not present") }) {
                 if (page == Page.DECLARED) continue
                 val running = b.state == "running"
+                // #2482 named by the tree (kept outside every build.json, or a throwaway job): placed, not flagged
+                val known = i.tree.undeclared(b.name, h.ids, b.image)
+                val knownAs = if (known?.name == b.name) "declared external" else "declared job"
                 item(
-                    "svc:${h.id}:${b.name}", b.name, Kind.UNDECLARED, h.label, "NONE", path("Not declared"),
+                    "svc:${h.id}:${b.name}", b.name, Kind.UNDECLARED, h.label, if (known == null) "NONE" else "", if (known == null) path("Not declared") else listOf(i.infraProject) + i.tree.labels(known.node).drop(1),
                     linkedMapOf(
-                        "class" to Cell("NONE", Tone.BAD), "state" to Cell(b.state, Tone.BAD), "host" to Cell(h.label), "ram" to Cell(bytes(b.memBytes)),
+                        "class" to if (known == null) Cell("NONE", Tone.BAD) else Cell(na(NO_CLASS)), "state" to Cell(b.state, if (known == null) Tone.BAD else Tone.NONE), "host" to Cell(h.label), "ram" to Cell(bytes(b.memBytes)),
                         "cpu" to Cell(b.cpuPct?.let { "$it%" } ?: "\u2014"), "up" to Cell(span(statusSpan(b.status))),
-                        "uptodate" to Cell(na("not declared: nothing to compare with")), "drift" to Cell(NOT_DECLARED, Tone.BAD),
-                        "dstate" to Cell("not declared", Tone.BAD), "live" to Cell(if (running) "running" else "stopped"), "kind" to Cell("Container"),
-                        "repo" to Cell(na2("not declared in any repo")), "framework" to Cell(na2("not declared")),
+                        "uptodate" to Cell(na("not declared: nothing to compare with")), "drift" to if (known == null) Cell(NOT_DECLARED, Tone.BAD) else Cell(knownAs),
+                        "dstate" to if (known == null) Cell("not declared", Tone.BAD) else Cell(knownAs), "live" to Cell(if (running) "running" else "stopped"), "kind" to Cell("Container"),
+                        "repo" to Cell(na2(if (known == null) "not declared in any repo" else "$knownAs, no repo folder")), "framework" to Cell(na2("not declared")),
                         "disk" to Cell(if (b.imageBytes == null && b.volumeBytes == null) na2("docker gave no size") else bytes((b.imageBytes ?: 0L) + (b.volumeBytes ?: 0L))),
                     ),
-                    setOfNotNull("drift", "not_declared", if (running) "running" else "idle"),
+                    setOfNotNull("drift".takeIf { known == null }, "not_declared".takeIf { known == null }, if (running) "running" else "idle"),
                     listOf(Fact("Image", b.image), Fact("Docker", "${b.state} ${b.status}".trim())),
                     meta = mapOf("hostId" to h.id, "hostLabel" to h.label, "hostKind" to h.kind.name, "item" to b.name, "kind" to "container", "container" to b.name),
                     extraSearch = b.image,
