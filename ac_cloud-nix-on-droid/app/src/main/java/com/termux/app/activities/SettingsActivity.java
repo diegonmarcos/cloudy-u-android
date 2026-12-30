@@ -4,11 +4,20 @@ import android.content.Context;
 import android.os.Bundle;
 import android.os.Environment;
 
-import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.preference.Preference;
-import androidx.preference.PreferenceFragmentCompat;
 
+import android.util.TypedValue;
+import android.view.ViewGroup;
+import androidx.preference.PreferenceDataStore;
+import com.diegonmarcos.fleet.terminalpages.AndroidSettingsKt;
+import com.diegonmarcos.fleet.terminalpages.PrefStore;
+import com.diegonmarcos.fleet.terminalpages.SettingsHost;
+import com.termux.shared.logger.Logger;
+import java.util.ArrayList;
+import java.util.List;
+import kotlin.Pair;
+import com.termux.app.fragments.settings.termux.TerminalIOPreferencesDataStore;
+import com.termux.app.fragments.settings.termux.TerminalViewPreferencesDataStore;
 import com.termux.R;
 import com.termux.shared.activities.ReportActivity;
 import com.termux.shared.file.FileUtils;
@@ -35,12 +44,10 @@ public class SettingsActivity extends AppCompatActivity {
         AppCompatActivityUtils.setNightMode(this, NightMode.getAppNightMode().getName(), true);
 
         setContentView(R.layout.activity_settings);
-        if (savedInstanceState == null) {
-            getSupportFragmentManager()
-                .beginTransaction()
-                .replace(R.id.settings, new RootPreferencesFragment())
-                .commit();
-        }
+        // #2490 the pages are the shared Compose ones (ab_cloud-libs-shared/terminal-pages), the values the same stores as before
+        TypedValue light = new TypedValue();
+        boolean dark = getTheme().resolveAttribute(androidx.appcompat.R.attr.isLightTheme, light, true) && light.data == 0;
+        AndroidSettingsKt.showTerminalSettings((ViewGroup) findViewById(R.id.settings), new Host(this), dark);
 
         AppCompatActivityUtils.setToolbar(this, com.termux.shared.R.id.toolbar);
         AppCompatActivityUtils.setShowBackButtonInActionBar(this, true);
@@ -52,79 +59,90 @@ public class SettingsActivity extends AppCompatActivity {
         return true;
     }
 
-    public static class RootPreferencesFragment extends PreferenceFragmentCompat {
+    /** What the shared pages need from this device: texts, stores, the hide rules of the former preference screen, and its actions. */
+    private static final class Host implements SettingsHost {
+        private final Context context;
+
+        Host(Context context) {
+            this.context = context;
+        }
+
         @Override
-        public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
-            Context context = getContext();
-            if (context == null) return;
-
-            setPreferencesFromResource(R.xml.root_preferences, rootKey);
-            configureAdbShellPreference(context);
-
-            new Thread() {
-                @Override
-                public void run() {
-                    configureTermuxAPIPreference(context);
-                    configureTermuxFloatPreference(context);
-                    configureTermuxTaskerPreference(context);
-                    configureTermuxWidgetPreference(context);
-                    configureAboutPreference(context);
-                    configureDonatePreference(context);
-                }
-            }.start();
+        public String text(String name) {
+            String pkg = context.getResources().getResourcePackageName(R.string.about_preference_title);
+            return context.getString(context.getResources().getIdentifier(name, "string", pkg));
         }
 
-        /** #1512 Shell broker: opens the SuperApp's arm flow (the privileged channel is the SuperApp's, rish goes through its broker). */
-        private void configureAdbShellPreference(@NonNull Context context) {
-            Preference adbShellPreference = findPreference("adb_shell");
-            if (adbShellPreference != null) {
-                adbShellPreference.setOnPreferenceClickListener(preference -> {
+        @Override
+        public PrefStore store(String id) {
+            return AndroidSettingsKt.asPrefStore(dataStore(id));
+        }
+
+        private PreferenceDataStore dataStore(String id) {
+            switch (id) {
+                case "debugging":
+                    return com.termux.app.fragments.settings.termux.DebuggingPreferencesDataStore.getInstance(context);
+                case "terminal_io":
+                    return TerminalIOPreferencesDataStore.getInstance(context);
+                case "terminal_view":
+                    return TerminalViewPreferencesDataStore.getInstance(context);
+                case "api.debugging":
+                    return com.termux.app.fragments.settings.termux_api.DebuggingPreferencesDataStore.getInstance(context);
+                case "float.debugging":
+                    return com.termux.app.fragments.settings.termux_float.DebuggingPreferencesDataStore.getInstance(context);
+                case "tasker.debugging":
+                    return com.termux.app.fragments.settings.termux_tasker.DebuggingPreferencesDataStore.getInstance(context);
+                case "widget.debugging":
+                    return com.termux.app.fragments.settings.termux_widget.DebuggingPreferencesDataStore.getInstance(context);
+                default:
+                    throw new IllegalArgumentException("no preference store " + id);
+            }
+        }
+
+        @Override
+        public boolean shown(String key) {
+            // If failed to get app preferences, then likely app is not installed, so do not show its preference
+            switch (key) {
+                case "termux_api":
+                    return TermuxAPIAppSharedPreferences.build(context, false) != null;
+                case "termux_float":
+                    return TermuxFloatAppSharedPreferences.build(context, false) != null;
+                case "termux_tasker":
+                    return TermuxTaskerAppSharedPreferences.build(context, false) != null;
+                case "termux_widget":
+                    return TermuxWidgetAppSharedPreferences.build(context, false) != null;
+                case "donate":
+                    String signingCertificateSHA256Digest = PackageUtils.getSigningCertificateSHA256DigestForPackage(context);
+                    if (signingCertificateSHA256Digest == null) return false;
+                    // If APK is a Google Playstore release, then do not show the donation link
+                    // since Termux isn't exempted from the playstore policy donation links restriction
+                    // Check Fund solicitations: https://pay.google.com/intl/en_in/about/policy/
+                    String apkRelease = TermuxUtils.getAPKRelease(signingCertificateSHA256Digest);
+                    return !(apkRelease == null || apkRelease.equals(TermuxConstants.APK_RELEASE_GOOGLE_PLAYSTORE_SIGNING_CERTIFICATE_SHA256_DIGEST));
+                default:
+                    return false;
+            }
+        }
+
+        @Override
+        public List<Pair<String, String>> choices(String key) {
+            List<Pair<String, String>> out = new ArrayList<>();
+            if (!"log_level".equals(key)) return out;
+            CharSequence[] logLevels = Logger.getLogLevelsArray();
+            CharSequence[] logLevelLabels = Logger.getLogLevelLabelsArray(context, logLevels, true);
+            for (int i = 0; i < logLevels.length; i++)
+                out.add(new Pair<>(logLevels[i].toString(), logLevelLabels[i].toString()));
+            return out;
+        }
+
+        @Override
+        public void run(String key) {
+            switch (key) {
+                // #1512 Shell broker: opens the SuperApp's arm flow (the privileged channel is the SuperApp's, rish goes through its broker).
+                case "adb_shell":
                     com.diegonmarcos.superapp.shellclient.ShellClient.Companion.openArmPage(context);
-                    return true;
-                });
-            }
-        }
-
-        private void configureTermuxAPIPreference(@NonNull Context context) {
-            Preference termuxAPIPreference = findPreference("termux_api");
-            if (termuxAPIPreference != null) {
-                TermuxAPIAppSharedPreferences preferences = TermuxAPIAppSharedPreferences.build(context, false);
-                // If failed to get app preferences, then likely app is not installed, so do not show its preference
-                termuxAPIPreference.setVisible(preferences != null);
-            }
-        }
-
-        private void configureTermuxFloatPreference(@NonNull Context context) {
-            Preference termuxFloatPreference = findPreference("termux_float");
-            if (termuxFloatPreference != null) {
-                TermuxFloatAppSharedPreferences preferences = TermuxFloatAppSharedPreferences.build(context, false);
-                // If failed to get app preferences, then likely app is not installed, so do not show its preference
-                termuxFloatPreference.setVisible(preferences != null);
-            }
-        }
-
-        private void configureTermuxTaskerPreference(@NonNull Context context) {
-            Preference termuxTaskerPreference = findPreference("termux_tasker");
-            if (termuxTaskerPreference != null) {
-                TermuxTaskerAppSharedPreferences preferences = TermuxTaskerAppSharedPreferences.build(context, false);
-                // If failed to get app preferences, then likely app is not installed, so do not show its preference
-                termuxTaskerPreference.setVisible(preferences != null);
-            }
-        }
-
-        private void configureTermuxWidgetPreference(@NonNull Context context) {
-            Preference termuxWidgetPreference = findPreference("termux_widget");
-            if (termuxWidgetPreference != null) {
-                TermuxWidgetAppSharedPreferences preferences = TermuxWidgetAppSharedPreferences.build(context, false);
-                // If failed to get app preferences, then likely app is not installed, so do not show its preference
-                termuxWidgetPreference.setVisible(preferences != null);
-            }
-        }
-
-        private void configureAboutPreference(@NonNull Context context) {
-            Preference aboutPreference = findPreference("about");
-            if (aboutPreference != null) {
-                aboutPreference.setOnPreferenceClickListener(preference -> {
+                    break;
+                case "about":
                     new Thread() {
                         @Override
                         public void run() {
@@ -147,35 +165,13 @@ public class SettingsActivity extends AppCompatActivity {
                             ReportActivity.startReportActivity(context, reportInfo);
                         }
                     }.start();
-
-                    return true;
-                });
-            }
-        }
-
-        private void configureDonatePreference(@NonNull Context context) {
-            Preference donatePreference = findPreference("donate");
-            if (donatePreference != null) {
-                String signingCertificateSHA256Digest = PackageUtils.getSigningCertificateSHA256DigestForPackage(context);
-                if (signingCertificateSHA256Digest != null) {
-                    // If APK is a Google Playstore release, then do not show the donation link
-                    // since Termux isn't exempted from the playstore policy donation links restriction
-                    // Check Fund solicitations: https://pay.google.com/intl/en_in/about/policy/
-                    String apkRelease = TermuxUtils.getAPKRelease(signingCertificateSHA256Digest);
-                    if (apkRelease == null || apkRelease.equals(TermuxConstants.APK_RELEASE_GOOGLE_PLAYSTORE_SIGNING_CERTIFICATE_SHA256_DIGEST)) {
-                        donatePreference.setVisible(false);
-                        return;
-                    } else {
-                        donatePreference.setVisible(true);
-                    }
-                }
-
-                donatePreference.setOnPreferenceClickListener(preference -> {
+                    break;
+                case "donate":
                     ShareUtils.openUrl(context, TermuxConstants.TERMUX_DONATE_URL);
-                    return true;
-                });
+                    break;
+                default:
+                    break;
             }
         }
     }
-
 }

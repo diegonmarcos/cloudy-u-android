@@ -41,7 +41,7 @@ import com.diegonmarcos.superapp.modelcatalogue.ModelCatalogue.Shown
 import com.diegonmarcos.superapp.modelcatalogue.ModelCatalogueRepository
 import com.diegonmarcos.superapp.modelcatalogue.ModelCatalogueRepository.Origin
 import com.diegonmarcos.superapp.modelcatalogue.ModelCatalogueRepository.Priced
-import kotlinx.coroutines.Dispatchers
+import com.diegonmarcos.superapp.modelcatalogue.catalogueIo
 import kotlinx.coroutines.withContext
 
 /** The tags the catalogue is driven by (Cloud Search's ModelCatalogueShellTest). CLOSE and WEB tag the host's own actions. */
@@ -109,10 +109,10 @@ fun ModelCataloguePage(
     var refreshing by remember(repo) { mutableStateOf(false) }
     LaunchedEffect(repo) {
         if (repo == null) return@LaunchedEffect
-        priced = withContext(Dispatchers.IO) { repo.stored() }
+        priced = withContext(catalogueIo) { repo.stored() }
         if (priced?.origin != Origin.CACHED) {
             refreshing = true
-            priced = withContext(Dispatchers.IO) { repo.load() }
+            priced = withContext(catalogueIo) { repo.load() }
             refreshing = false
         }
     }

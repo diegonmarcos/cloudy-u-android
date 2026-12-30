@@ -99,7 +99,7 @@ private fun TicketStrip(ticket: WalletStore.Card, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .height(96.dp)
-            .card3d(corner = 14.dp, elevation = 10f)
+            .clip(RoundedCornerShape(14.dp))
             .background(Brush.linearGradient(listOf(accent, base)))
             .clickable(onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
@@ -107,10 +107,10 @@ private fun TicketStrip(ticket: WalletStore.Card, onClick: () -> Unit) {
         Box(
             modifier = Modifier
                 .fillMaxHeight()
-                .width(76.dp)
-                .background(Color(0x33000000)),
+                .width(76.dp),
             contentAlignment = Alignment.Center,
         ) {
+            PlainImage(ticket.kind, back = false, modifier = Modifier.fillMaxSize())
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(kindGlyph(ticket.kind), color = Color.White, fontSize = 26.sp)
                 Spacer(modifier = Modifier.height(4.dp))
@@ -163,6 +163,8 @@ internal fun WalletTicketPage(ticket: WalletStore.Card, onBack: () -> Unit) {
             )
         }
         Spacer(modifier = Modifier.height(8.dp))
+
+        EventImages(ticket)
 
         // ── Ticket body ──────────────────────────────────────────
         Column(

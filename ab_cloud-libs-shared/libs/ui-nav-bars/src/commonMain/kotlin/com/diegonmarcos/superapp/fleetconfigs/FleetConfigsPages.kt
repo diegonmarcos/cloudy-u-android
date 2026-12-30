@@ -1,5 +1,7 @@
 package com.diegonmarcos.superapp.fleetconfigs
 
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.DisposableEffect
 import com.diegonmarcos.superapp.bottomnav.navContext
 import com.diegonmarcos.superapp.navbartop1.platformTestTagsAsResourceId
 import com.diegonmarcos.superapp.uiicons.UiIcons
@@ -126,6 +128,17 @@ public fun FleetConfigsScreen(
     /** #1630 an opt-in tail tab (agents / logcat / xray) or any strip id to open first, for a Views / WebView host that starts [FleetConfigsActivity]. */
     startId: String? = null,
 ) {
+    // #2484 under the shared scaffold this is a page of Settings, not a screen of its own
+    if (FleetSettingsRoute.hosts(navContext())) {
+        val dismiss by rememberUpdatedState(onDismiss)
+        val appConfigs by rememberUpdatedState(onAppConfigs)
+        DisposableEffect(page, startId) {
+            val request = FleetInlineConfigs(page, startId, { dismiss() }, { appConfigs() })
+            FleetSettingsRoute.inline = request
+            onDispose { if (FleetSettingsRoute.inline === request) FleetSettingsRoute.inline = null }
+        }
+        return
+    }
     Dialog(onDismissRequest = onDismiss, properties = platformFullScreenDialog()) {
         val c = ThemeBackground.colors(dark)
         val generalScroll = rememberScrollState()

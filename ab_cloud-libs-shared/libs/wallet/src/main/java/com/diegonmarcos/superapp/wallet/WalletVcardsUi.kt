@@ -1,272 +1,96 @@
 package com.diegonmarcos.superapp.wallet
 
 import android.content.Intent
+import android.graphics.Bitmap
 import android.net.Uri
-import android.util.Base64
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import org.json.JSONArray
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.qrcode.QRCodeWriter
 
 /**
- * Vcards tab — one personal card per social.
- *
- * The cards are DECLARED (build.json::ui.socials), not stored: unlike every
- * other tab this one holds no WalletStore cards, because these are not things
- * the user adds to a wallet — they are the public half of the same identity,
- * mirroring the pages of front-diegonmarcos/b-Media/mySocials. Tapping one
- * opens that page, which stays the canonical profile; this is its wallet face.
- *
- * Each card is laid out as a business card rather than a list row — monogram
- * and name on the left, a small snapshot of the page on the right — because
- * that is what these are: the card you would hand someone for that profile.
- */
-data class Social(
-    val id: String,
-    val label: String,
-    val handle: String,
-    val stat: String,
-    val accent: Long,
-    val url: String,
-)
-
-object Socials {
-    /** Parsed once per process — the list is baked into BuildConfig, so it
-     *  cannot change under a running app. */
-    private val cached: List<Social> by lazy { parse() }
-
-    fun all(): List<Social> = cached
-
-    private fun parse(): List<Social> = runCatching {
-        val json = String(Base64.decode(BuildConfig.UI_SOCIALS_B64, Base64.NO_WRAP))
-        val arr = JSONArray(json)
-        (0 until arr.length()).map { i ->
-            val o = arr.getJSONObject(i)
-            Social(
-                id     = o.optString("id"),
-                label  = o.optString("label", o.optString("id")),
-                handle = o.optString("handle"),
-                stat   = o.optString("stat"),
-                // Long, not Int: an ARGB colour with the alpha bit set does not
-                // fit a signed Int, which is why WalletStore.Card packs it the
-                // same way.
-                accent = o.optLong("accent", 0xFF374151L),
-                url    = o.optString("url"),
-            )
-        }
-    }.getOrDefault(emptyList())
-}
-
-/**
- * Public, not internal: Cloud Me hosts this exact composable as its Me
- * section. Cloud Wallet and Cloud Me show the same deck from the same
- * `ui.socials` list, so the tab is shared code rather than a second
- * implementation that would drift the moment one of them gained a profile.
+ * #2489 one side of a VCard on a plain image: the front names it, the back is its QR code — the Lnktree page for a declared
+ * Connect VCard (tap opens it), the served contact's vCard for the business and imported ones.
  */
 @Composable
-fun WalletVcardsTab(socials: List<Social> = remember { Socials.all() }) {
+internal fun VcardFace(card: WalletStore.Card, back: Boolean, modifier: Modifier = Modifier) {
     val ctx = LocalContext.current
-    if (socials.isEmpty()) {
-        Column(
-            modifier = Modifier.fillMaxSize().padding(24.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text("No socials declared", fontWeight = FontWeight.SemiBold)
-            Text(
-                "Add entries to build.json::ui.socials",
-                fontSize = 12.sp,
-                color = Color(0x99FFFFFF),
-            )
-        }
-        return
-    }
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        items(socials, key = { it.id }) { s -> VcardCard(s) { open(ctx, s.url) } }
-    }
-}
-
-private fun open(ctx: android.content.Context, url: String) {
-    if (url.isBlank()) return
-    runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
-}
-
-@Composable
-private fun VcardCard(s: Social, onTap: () -> Unit) {
-    // `or 0xFF000000` so an entry that declares a bare RGB still paints opaque
-    // instead of invisible.
-    val accent = Color(s.accent or 0xFF000000L)
-    Card(
-        // Modifier.clickable, not the Card(onClick=) overload: that one is
-        // ExperimentalMaterial3Api and nothing else in this module opts in.
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(112.dp)
-            .card3d(corner = 16.dp, elevation = 12f)
-            .clickable(onClick = onTap),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = accent),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxSize().padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            // Monogram stands in for a brand logo: shipping 16 marks would mean
-            // vendoring 16 trademarks into the APK for a tab that is a launcher.
-            Column(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(Color(0x33FFFFFF)),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    s.label.take(1).uppercase(),
-                    color = Color.White,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp,
-                )
+    val contact by QrcodesData.live(ctx)   // #1562 async: the served contact replaces the plain card once Cloud Account serves it
+    val own = card.kind != "vcard_link"
+    Box(modifier.clip(RoundedCornerShape(16.dp))) {
+        PlainImage("vcard", back = back, modifier = Modifier.fillMaxSize())
+        if (back) {
+            val payload = if (own) contact?.let(::vcardPayload).orEmpty() else card.barcode
+            val qr = remember(payload) { qrBitmap(payload) }
+            val open = if (own) Modifier else Modifier.clickable {
+                runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(card.barcode))) }
             }
-            Column(
-                modifier = Modifier.weight(1f).padding(start = 12.dp, end = 10.dp),
-                verticalArrangement = Arrangement.Center,
-            ) {
-                Text(
-                    s.label,
-                    color = Color.White,
-                    fontWeight = FontWeight.Bold,
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1,
-                )
-                if (s.handle.isNotBlank()) Text(
-                    s.handle,
-                    color = Color(0xCCFFFFFF),
-                    fontSize = 13.sp,
-                    maxLines = 1,
-                )
-                if (s.stat.isNotBlank()) Text(
-                    s.stat,
-                    color = Color(0x99FFFFFF),
-                    fontSize = 11.sp,
-                    maxLines = 1,
-                )
+            if (qr != null) {
+                Image(qr.asImageBitmap(), contentDescription = "vCard QR",
+                    modifier = Modifier.align(Alignment.Center).size(150.dp).then(open).background(Color.White).padding(4.dp))
+            } else {
+                Text("Contact not served yet", color = Color.White, fontSize = 13.sp, modifier = Modifier.align(Alignment.Center))
             }
-            Snapshot(s)
-        }
-    }
-}
-
-/**
- * A thumbnail of the page the card links to.
- *
- * Drawn, not bundled: the profiles are 16 separate sites and the only image any
- * of them ships in-tree is one shared portrait, so a real screenshot set would
- * be 16 assets to capture by hand and re-capture whenever a page changed. This
- * is the honest stand-in — a header band, an avatar, two text bars and a photo
- * grid, laid out from the entry's own id so no two cards look alike, and it
- * costs nothing to keep current.
- *
- * ponytail: swap the Column for an Image the day ui.socials carries a real
- * `snapshot` asset name; the card layout around it does not change.
- */
-@Composable
-private fun Snapshot(s: Social) {
-    // Stable per social, so a card looks the same on every open.
-    val seed = remember(s.id) { s.id.fold(0) { a, c -> a * 31 + c.code } and 0x7FFFFFFF }
-    Column(
-        modifier = Modifier
-            .width(58.dp)
-            .height(84.dp)
-            .clip(RoundedCornerShape(6.dp))
-            .background(Color(0xF2FFFFFF))
-            .padding(3.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        // Header band: the profile page's cover strip.
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(13.dp)
-                .clip(RoundedCornerShape(2.dp))
-                .background(Color(s.accent or 0xFF000000L).copy(alpha = 0.65f)),
-        )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(3.dp),
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(11.dp)
-                    .clip(CircleShape)
-                    .background(Color(s.accent or 0xFF000000L)),
-            )
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Bar(width = 26.dp)
-                Bar(width = 18.dp)
-            }
-        }
-        // Photo grid — 2 or 3 rows, varying so the deck does not read as one
-        // template repeated sixteen times.
-        val rows = 2 + seed % 2
-        repeat(rows) { r ->
-            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                repeat(3) { c ->
-                    Box(
-                        modifier = Modifier
-                            .size(15.dp)
-                            .clip(RoundedCornerShape(2.dp))
-                            .background(
-                                Color(s.accent or 0xFF000000L)
-                                    .copy(alpha = 0.18f + 0.10f * ((seed shr (r * 3 + c)) and 3)),
-                            ),
-                    )
-                }
+        } else {
+            Column(Modifier.fillMaxSize().padding(20.dp)) {
+                Text(contact?.displayName?.takeIf { own } ?: card.brand, color = Color.White, fontSize = 18.sp,
+                    fontWeight = FontWeight.SemiBold)
+                Text(if (own) card.brand else "Lnktree · Connect", color = Color(0xCCFFFFFF), fontSize = 13.sp)
+                Spacer(Modifier.weight(1f))
+                Text(contact?.fullCardTagline()?.takeIf { own } ?: card.tagline, color = Color(0xCCFFFFFF), fontSize = 10.sp,
+                    lineHeight = 13.sp, maxLines = 6)
             }
         }
     }
 }
 
-@Composable
-private fun Bar(width: androidx.compose.ui.unit.Dp) {
-    Box(
-        modifier = Modifier
-            .width(width)
-            .height(3.dp)
-            .clip(RoundedCornerShape(1.dp))
-            .background(Color(0x33000000)),
-    )
+private const val QR_PX = 256
+
+private fun qrBitmap(payload: String): Bitmap? = runCatching {
+    if (payload.isBlank()) return@runCatching null
+    val matrix = QRCodeWriter().encode(payload, BarcodeFormat.QR_CODE, QR_PX, QR_PX)
+    val bmp = Bitmap.createBitmap(QR_PX, QR_PX, Bitmap.Config.RGB_565)
+    for (y in 0 until QR_PX) {
+        for (x in 0 until QR_PX) bmp.setPixel(x, y, if (matrix[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
+    }
+    bmp
+}.getOrNull()
+
+private fun vcardPayload(q: QrcodesContact): String = buildString {
+    append("BEGIN:VCARD\nVERSION:3.0\n")
+    val parts = q.displayName.trim().split(Regex("\\s+"))
+    if (parts.isNotEmpty()) append("N:${if (parts.size > 1) parts.drop(1).joinToString(" ") else ""};${parts.first()};\n")
+    if (q.displayName.isNotBlank()) append("FN:${q.displayName}\n")
+    if (q.email.isNotBlank())       append("EMAIL;TYPE=PERSONAL:${q.email}\n")
+    if (q.tel.isNotBlank())         append("TEL;TYPE=MOBILE:${q.tel}\n")
+    if (q.street.isNotBlank() || q.city.isNotBlank() || q.country.isNotBlank())
+        append("ADR;TYPE=HOME:;;${q.street};${q.city};${q.region};;${q.country}\n")
+    if (q.socials.isNotBlank())     append("URL;TYPE=Socials:${q.socials}\n")
+    if (q.linktreeUrl.isNotBlank()) append("URL;TYPE=Linktree:${q.linktreeUrl}\n")
+    if (q.telegramUrl.isNotBlank()) append("URL;TYPE=Telegram:${q.telegramUrl}\n")
+    if (q.whatsappUrl.isNotBlank()) append("URL;TYPE=WhatsApp:${q.whatsappUrl}\n")
+    if (q.landingUrl.isNotBlank())  append("URL;TYPE=Website:${q.landingUrl}\n")
+    if (q.birthday.isNotBlank())    append("BDAY:${q.birthday}\n")
+    append("END:VCARD")
 }

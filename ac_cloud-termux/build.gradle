@@ -15,6 +15,8 @@ buildscript {
         // ); this fork resolves plugins from the buildscript classpath, so
         // the plugin has to be on it or the whole terminal build stops at that lib's `plugins {}` block.
         classpath 'org.jetbrains.kotlin:compose-compiler-gradle-plugin:2.3.20'
+        // #2490 the web build (:web, -Pfleet.wasm=true): the fleet's Compose Multiplatform pin puts skiko beside the page
+        classpath 'org.jetbrains.compose:compose-gradle-plugin:1.9.3'
     }
 }
 
@@ -77,6 +79,7 @@ ext.cloudVersionCode = { ->
     return ticks > 0 ? (int) (3000000L + ticks) : 3000000
 }
 
-task clean(type: Delete) {
+// #2490 the wasm toolchain brings its own `clean` (the base plugin, applied to the root project)
+if (findProperty('fleet.wasm') != 'true') task clean(type: Delete) {
     delete rootProject.buildDir
 }

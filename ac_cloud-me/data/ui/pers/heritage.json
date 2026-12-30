@@ -2,6 +2,7 @@
   {
     "kind": "fragment",
     "id": "heritage",
-    "_doc": "#2467 Pers > Profiles > Heritage (HeritageScreen.kt): the family tree as Tree, Fan and JSON. The values are private and never ship: they are imported on the phone from cloud-me-pvt-data profiles/heritage.data.json, like Health and DD."
+    "url": "https://github.com/diegonmarcos/cloud-me-pvt-data/tree/main/profiles",
+    "_doc": "#2467 Pers > Profiles > Heritage (HeritageScreen.kt): the family tree as Tree, Fan and JSON. The values are private and never ship: heritage.data.json is read at start from the private repo folder `url` with the token the phone holds, cached on the phone, with Import as an extra."
   }
 ]

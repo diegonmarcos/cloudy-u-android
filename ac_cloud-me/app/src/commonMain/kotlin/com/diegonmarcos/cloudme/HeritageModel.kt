@@ -16,7 +16,7 @@ import kotlinx.serialization.json.JsonPrimitive
 /**
  * #2467 Pers > Profiles > Heritage: the family-tree document and its two drawings. The document stays the JSON it was read as
  * (`{activeFamilyId, trees:{id:{name, focusId, people, families}}}`), so a key this build does not know survives every edit.
- * The values are private: they are imported on the phone (cloud-me-pvt-data profiles/heritage.data.json), never shipped.
+ * The values are private: they are read at run time from cloud-me-pvt-data profiles/heritage.data.json, never shipped.
  */
 data class HeritagePerson(val id: String, val json: JsonObject) {
     val firstName get() = json.str("firstName")
@@ -174,6 +174,26 @@ class HeritageDoc private constructor(val root: JsonObject) {
 
     companion object {
         const val SCHEMA = "heritage"
+
+        /** [mine] (the phone's document) over the newly read [theirs]: what the phone changed since [base] stays, all else follows. */
+        fun merge(base: HeritageDoc?, mine: HeritageDoc, theirs: HeritageDoc): HeritageDoc =
+            HeritageDoc(mergeJson(base?.root, mine.root, theirs.root) as JsonObject)
+
+        /** Three-way merge, null being "absent". Lists (children, citizenships) merge as sets; a value both changed stays the phone's. */
+        private fun mergeJson(base: JsonElement?, mine: JsonElement?, theirs: JsonElement?): JsonElement? = when {
+            mine == base -> theirs
+            theirs == base || theirs == mine -> mine
+            mine is JsonObject && theirs is JsonObject -> JsonObject(
+                LinkedHashMap<String, JsonElement>().also { out ->
+                    for (k in theirs.keys + mine.keys) mergeJson((base as? JsonObject)?.get(k), mine[k], theirs[k])?.let { out[k] = it }
+                },
+            )
+            mine is JsonArray && theirs is JsonArray -> {
+                val old: List<JsonElement> = (base as? JsonArray) ?: emptyList()
+                JsonArray(theirs.filterNot { it in old && it !in mine } + mine.filter { it !in old && it !in theirs })
+            }
+            else -> mine
+        }
 
         /** The first family of a phone that has none: the empty state's "New family". */
         fun blank(): HeritageDoc = HeritageDoc(obj("schema" to s(SCHEMA), "activeFamilyId" to s(""), "trees" to JsonObject(emptyMap()))).newFamily()
