@@ -152,7 +152,7 @@
       "ship_has_published_nothing_guard": true,
       "ship_runs_testers": true,
       "unit_task_declared": true,
-      "unit_test_sources": 8,
+      "unit_test_sources": 9,
       "workflow": "ship-cloud-inbox.yml"
     },
     "ac_cloud-keyboard": {
@@ -197,7 +197,7 @@
       "ship_has_published_nothing_guard": true,
       "ship_runs_testers": true,
       "unit_task_declared": true,
-      "unit_test_sources": 166,
+      "unit_test_sources": 167,
       "workflow": "ship-cloud-me.yml"
     },
     "ac_cloud-media-center": {
@@ -377,7 +377,7 @@
       "ship_has_published_nothing_guard": true,
       "ship_runs_testers": true,
       "unit_task_declared": true,
-      "unit_test_sources": 60,
+      "unit_test_sources": 61,
       "workflow": "ship-capital-stack-finterminal.yml"
     },
     "ad_Hardtech-BioMed": {

@@ -644,12 +644,10 @@ jobs:
           ac_cloud-me/data/web/geo-atlas.html
           ac_cloud-me/data/web/geo-collections.html
           ac_cloud-me/data/web/geo-globe.html
-          ac_cloud-me/data/web/geo-img
           ac_cloud-me/data/web/geo-stats.html
           ac_cloud-me/data/web/geo-timeline.html
           ac_cloud-me/data/web/me-links.json
           ac_cloud-me/data/web/repos-explorer.html
-          ac_cloud-me/data/web/repos-explorer.json
           ac_cloud-me/data/web/repos-tree.html
           ac_cloud-me/data/web/trackers
           ac_cloud-me/gradle.properties
