@@ -7,7 +7,8 @@ class AppletResult(val status: Int, val out: ByteArray, val err: ByteArray)
 interface ShellHost {
     /** The names [run] takes. */
     val applets: Set<String>
-    fun run(argv: List<String>, env: Map<String, String>, cwd: String, stdin: ByteArray): AppletResult
+    /** [tty]: stdout is the terminal itself (ls then draws its columns). */
+    fun run(argv: List<String>, env: Map<String, String>, cwd: String, stdin: ByteArray, tty: Boolean): AppletResult
     fun isDirectory(path: String): Boolean
     /** Names in a directory, without "." and ".."; empty when it is none. */
     fun list(path: String): List<String>
