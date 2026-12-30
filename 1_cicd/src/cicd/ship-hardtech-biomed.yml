@@ -52,6 +52,7 @@ on:
       #   input: "data/fleet/biomed/**"
       # ── end MANAGED-PATHS-HEADER ──
       # the served models and texts (read at run time, not built in): an edit runs the content test (BioContentTest) of this workflow
+      - "ab_cloud-libs-shared/build-logic/**"
       - "ab_cloud-libs-shared/libs/bottomnav/**"
       - "ab_cloud-libs-shared/libs/cad-core/**"
       - "ab_cloud-libs-shared/libs/cad-mesh/**"

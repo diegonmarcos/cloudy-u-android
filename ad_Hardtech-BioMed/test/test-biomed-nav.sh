@@ -5,7 +5,7 @@
 #   B2 each tab's page is ONE `scene` entry naming the scene of its own id; the hidden About is declared and off the bar
 #   B3 the 3D stack is the fleet's: build.json links libs:web-core, libs:cgc-3d, libs:cad-core, libs:cad-mesh and the build script links them; the viewer
 #      page is the cad-core one (cad/viewer.html) and the page calls it uses exist in that viewer (cadHighlight, cadFocus, cadShow, cadPick)
-#   B4 runtime data: no model or content file is baked into the APK (no .glb/.gltf/.obj and no content.json under app/src/main), the build script builds
+#   B4 runtime data: no model or content file is baked into the APK (no .glb/.gltf/.obj and no content.json under app/src/main or app/src/androidMain), the build script builds
 #      MODELS_BASE from ui.model_repo + ui.data_dir, and the served content (data/fleet/biomed/content.json) has a scene for each of the seven tabs
 #   B5 the served content's tabs map onto the right models: genetic -> dna, neuro -> brain, the other five -> body
 #   B6 the Anatomy tab is the full body: its layers cover every body system the body model carries (skeletal, muscular, cardiovascular, respiratory,
@@ -44,7 +44,7 @@ script = open(os.path.join(app, "app/build.gradle")).read()
 for lib in ("libs:web-core", "libs:cgc-3d", "libs:cad-core", "libs:cad-mesh"):
     if lib not in deps or lib not in mods: bad.append("B3 build.json does not declare %s" % lib)
     if "project(':%s')" % lib not in script: bad.append("B3 app/build.gradle does not link %s" % lib)
-kt = os.path.join(app, "app/src/main/java/com/diegonmarcos/hardtechbiomed")
+kt = os.path.join(app, "app/src/androidMain/kotlin/com/diegonmarcos/hardtechbiomed")
 ktc = os.path.join(app, "app/src/commonMain/kotlin/com/diegonmarcos/hardtechbiomed")   # #2352 the shared screens
 viewer = open(os.path.join(ktc, "ui/BioViewer.kt")).read() + open(os.path.join(kt, "ui/BioViewerAndroid.kt")).read()
 if 'assetUrl("cad/viewer.html")' not in viewer: bad.append("B3 BioViewer does not load the cad-core viewer page")
@@ -54,7 +54,7 @@ for fn in ("cadHighlight", "cadFocus", "cadShow", "cadPick", "cadOpen"):
 parse = open(os.path.join(ktc, "BioContent.kt")).read() + viewer
 for fn in ("cadHighlight", "cadFocus", "cadShow", "cadPick"):
     if fn not in parse: bad.append("B3 the app never calls %s" % fn)
-for dp, _, fs in os.walk(os.path.join(app, "app/src/main")):
+for dp, _, fs in (w for ss in ("main", "androidMain") for w in os.walk(os.path.join(app, "app/src", ss))):
     for f in fs:
         if f.lower().endswith((".glb", ".gltf", ".obj", ".fbx")) or f == "content.json": bad.append("B4 %s is baked into the APK sources (models and content are served at run time)" % os.path.join(dp, f))
 if not ui.get("model_repo") or not ui.get("data_dir"): bad.append("B4 build.json ui.model_repo / ui.data_dir are not declared (the served data location)")
@@ -91,14 +91,14 @@ out="$(check "$APP" "$DATA")" && ok "B1-B6 hold on the real tree" || { bad "the 
 
 W="$(mktemp -d)"; trap 'rm -rf "$W"' EXIT
 mutant() {   # mutant <name> <python edit of d, build.json> <needle>
-  rm -rf "${W:?}/app" "${W:?}/data"; mkdir -p "$W/app/app/src/main/java/com/diegonmarcos" "$W/data"; cp "$APP/build.json" "$W/app/"; cp "$APP/app/build.gradle" "$W/app/app/"
-  cp -r "$APP/app/src/main/java/com/diegonmarcos/hardtechbiomed" "$W/app/app/src/main/java/com/diegonmarcos/"; mkdir -p "$W/app/app/src/commonMain/kotlin/com/diegonmarcos"; cp -r "$APP/app/src/commonMain/kotlin/com/diegonmarcos/hardtechbiomed" "$W/app/app/src/commonMain/kotlin/com/diegonmarcos/"; cp "$DATA/content.json" "$W/data/"
+  rm -rf "${W:?}/app" "${W:?}/data"; mkdir -p "$W/app/app/src/androidMain/kotlin/com/diegonmarcos" "$W/data"; cp "$APP/build.json" "$W/app/"; cp "$APP/app/build.gradle" "$W/app/app/"
+  cp -r "$APP/app/src/androidMain/kotlin/com/diegonmarcos/hardtechbiomed" "$W/app/app/src/androidMain/kotlin/com/diegonmarcos/"; mkdir -p "$W/app/app/src/commonMain/kotlin/com/diegonmarcos"; cp -r "$APP/app/src/commonMain/kotlin/com/diegonmarcos/hardtechbiomed" "$W/app/app/src/commonMain/kotlin/com/diegonmarcos/"; cp "$DATA/content.json" "$W/data/"
   ( cd "$W/app" && python3 -c "import json;p='build.json';d=json.load(open(p));u=d['ui'];$2;json.dump(d,open(p,'w'),indent=2)" ) || { bad "mutant '$1' could not be planted"; return; }
   if o="$(check "$W/app" "$W/data" 2>&1)"; then bad "mutant '$1' stayed green"; elif grep -q -- "$3" <<<"$o"; then ok "mutant '$1' is red ($3)"; else bad "mutant '$1' is red for the wrong reason: $o"; fi
 }
 mutant_data() {   # mutant_data <name> <python edit of c, content.json> <needle>
-  rm -rf "${W:?}/app" "${W:?}/data"; mkdir -p "$W/app/app/src/main/java/com/diegonmarcos" "$W/data"; cp "$APP/build.json" "$W/app/"; cp "$APP/app/build.gradle" "$W/app/app/"
-  cp -r "$APP/app/src/main/java/com/diegonmarcos/hardtechbiomed" "$W/app/app/src/main/java/com/diegonmarcos/"; mkdir -p "$W/app/app/src/commonMain/kotlin/com/diegonmarcos"; cp -r "$APP/app/src/commonMain/kotlin/com/diegonmarcos/hardtechbiomed" "$W/app/app/src/commonMain/kotlin/com/diegonmarcos/"
+  rm -rf "${W:?}/app" "${W:?}/data"; mkdir -p "$W/app/app/src/androidMain/kotlin/com/diegonmarcos" "$W/data"; cp "$APP/build.json" "$W/app/"; cp "$APP/app/build.gradle" "$W/app/app/"
+  cp -r "$APP/app/src/androidMain/kotlin/com/diegonmarcos/hardtechbiomed" "$W/app/app/src/androidMain/kotlin/com/diegonmarcos/"; mkdir -p "$W/app/app/src/commonMain/kotlin/com/diegonmarcos"; cp -r "$APP/app/src/commonMain/kotlin/com/diegonmarcos/hardtechbiomed" "$W/app/app/src/commonMain/kotlin/com/diegonmarcos/"
   python3 -c "import json;c=json.load(open('$DATA/content.json'));$2;json.dump(c,open('$W/data/content.json','w'))" || { bad "mutant '$1' could not be planted"; return; }
   if o="$(check "$W/app" "$W/data" 2>&1)"; then bad "mutant '$1' stayed green"; elif grep -q -- "$3" <<<"$o"; then ok "mutant '$1' is red ($3)"; else bad "mutant '$1' is red for the wrong reason: $o"; fi
 }
@@ -115,7 +115,7 @@ mutant_data "genetic is not DNA"         "c['tabs']['genetic']['model']='body'" 
 mutant_data "an Anatomy layer is gone"   "c['tabs']['anatomy']['layers']=[l for l in c['tabs']['anatomy']['layers'] if l['id']!='digestive']" "B6 the Anatomy layers do not cover the digestive"
 mutant_data "a brain region is unnamed"  "c['tabs']['neuro']['groups'][0]['topics']=[t for t in c['tabs']['neuro']['groups'][0]['topics'] if t['id']!='occipital']; c['tabs']['neuro']['layers'][0]['match']=[m for m in c['tabs']['neuro']['layers'][0]['match'] if m!='occipital_lobe']" "B6 the Neuro tab does not name the region occipital_lobe"
 # a model baked into the APK
-rm -rf "${W:?}/app" "${W:?}/data"; mkdir -p "$W/app/app/src/main/java/com/diegonmarcos" "$W/app/app/src/main/assets" "$W/data"; cp "$APP/build.json" "$W/app/"; cp "$APP/app/build.gradle" "$W/app/app/"
-cp -r "$APP/app/src/main/java/com/diegonmarcos/hardtechbiomed" "$W/app/app/src/main/java/com/diegonmarcos/"; mkdir -p "$W/app/app/src/commonMain/kotlin/com/diegonmarcos"; cp -r "$APP/app/src/commonMain/kotlin/com/diegonmarcos/hardtechbiomed" "$W/app/app/src/commonMain/kotlin/com/diegonmarcos/"; cp "$DATA/content.json" "$W/data/"; : > "$W/app/app/src/main/assets/body.glb"
+rm -rf "${W:?}/app" "${W:?}/data"; mkdir -p "$W/app/app/src/androidMain/kotlin/com/diegonmarcos" "$W/app/app/src/main/assets" "$W/data"; cp "$APP/build.json" "$W/app/"; cp "$APP/app/build.gradle" "$W/app/app/"
+cp -r "$APP/app/src/androidMain/kotlin/com/diegonmarcos/hardtechbiomed" "$W/app/app/src/androidMain/kotlin/com/diegonmarcos/"; mkdir -p "$W/app/app/src/commonMain/kotlin/com/diegonmarcos"; cp -r "$APP/app/src/commonMain/kotlin/com/diegonmarcos/hardtechbiomed" "$W/app/app/src/commonMain/kotlin/com/diegonmarcos/"; cp "$DATA/content.json" "$W/data/"; : > "$W/app/app/src/main/assets/body.glb"
 if o="$(check "$W/app" "$W/data" 2>&1)"; then bad "mutant 'a model baked into the APK' stayed green"; elif grep -q "B4 .* is baked into the APK" <<<"$o"; then ok "mutant 'a model baked into the APK' is red (B4)"; else bad "wrong reason: $o"; fi
 [ "$FAILS" -eq 0 ] && echo "ALL GREEN" || { echo "$FAILS FAILED"; exit 1; }

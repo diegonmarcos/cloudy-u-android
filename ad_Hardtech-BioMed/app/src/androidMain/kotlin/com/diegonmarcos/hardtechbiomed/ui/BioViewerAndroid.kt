@@ -31,9 +31,9 @@ private const val MODELS_PATH = "/models/"
 private const val SCREEN_STRIP_DP = 28
 private const val SCREEN_INSET_DP = 4
 
-internal fun platformDataUrl(base: String): String = base
+internal actual fun platformDataUrl(base: String): String = base
 
-internal fun platformBioEngine(): BioEngine = AndroidBioEngine()
+internal actual fun platformBioEngine(): BioEngine = AndroidBioEngine()
 
 private fun activityOf(c: Context): Activity? {
     var x = c

@@ -12,19 +12,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.diegonmarcos.fleet.platform.LocalAppPlatform
-import com.diegonmarcos.hardtechbiomed.BuildConfig
 import com.diegonmarcos.hardtechbiomed.Decl
 import com.diegonmarcos.hardtechbiomed.Entry
 import com.diegonmarcos.hardtechbiomed.Pages
-import com.diegonmarcos.hardtechbiomed.R
 import com.diegonmarcos.superapp.uikit.GroupTitle
 import com.diegonmarcos.superapp.uikit.KitCard
 import com.diegonmarcos.superapp.uikit.KitSectionHeader
 import com.diegonmarcos.superapp.uikit.KitSettingsRow
 import com.diegonmarcos.superapp.uikit.LocalKitPalette
+import com.diegonmarcos.fleet.platform.fleetFormat
+import com.diegonmarcos.fleet.platform.fleetString
+import com.diegonmarcos.hardtechbiomed.platformBaked
 
 /** A section's page: its declared entries (ui.stacks[section]) drawn by kind. Nothing here is typed text: the words are build.json's. */
 @Composable
@@ -54,7 +54,7 @@ private fun EntryRow(e: Entry, url: String?, onOpen: (String) -> Unit) {
         KitCard(Modifier.alpha(0.5f).testTag(Tags.entry(e.title))) {
             KitSettingsRow(
                 title = e.title,
-                subtitle = e.subtitle + "\n" + e.note.ifBlank { stringResource(R.string.entry_planned) },
+                subtitle = e.subtitle + "\n" + e.note.ifBlank { fleetString("entry_planned") },
             )
         }
     } else {
@@ -63,7 +63,7 @@ private fun EntryRow(e: Entry, url: String?, onOpen: (String) -> Unit) {
                 title = e.title,
                 subtitle = e.subtitle,
                 onClick = { onOpen(url) },
-                trailing = { Text(stringResource(R.string.entry_open), color = LocalKitPalette.current.accent) },
+                trailing = { Text(fleetString("entry_open"), color = LocalKitPalette.current.accent) },
             )
         }
     }
@@ -71,7 +71,8 @@ private fun EntryRow(e: Entry, url: String?, onOpen: (String) -> Unit) {
 
 @Composable
 private fun AboutPanel() {
+    val baked = remember { platformBaked() }
     KitCard {
-        KitSectionHeader(stringResource(R.string.app_name), stringResource(R.string.about_body, BuildConfig.VERSION_NAME, BuildConfig.GIT_SHORT_SHA))
+        KitSectionHeader(fleetString("app_name"), fleetString("about_body").fleetFormat(baked.versionName, baked.gitShortSha))
     }
 }

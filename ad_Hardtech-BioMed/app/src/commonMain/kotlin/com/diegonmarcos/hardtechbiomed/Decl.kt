@@ -11,12 +11,14 @@ import kotlin.io.encoding.ExperimentalEncodingApi
  * build time from the SuperApp's own declarations (linktree.json, ui.app_urls), so no address is typed here or in build.json.
  */
 object Decl {
+    private val baked by lazy { platformBaked() }
+
     val nav: NavDecl by lazy {
-        NavDecl.fromBuildConfig(BuildConfig.UI_SECTIONS_B64, BuildConfig.UI_BOTTOM_NAV, BuildConfig.UI_DEFAULT_SECTION)
+        NavDecl.fromBuildConfig(baked.uiSectionsB64, baked.uiBottomNav, baked.uiDefaultSection)
     }
 
-    val stacks: String by lazy { decode(BuildConfig.UI_STACKS_B64) }
-    val targets: String by lazy { decode(BuildConfig.UI_TARGETS_B64) }
+    val stacks: String by lazy { decode(baked.uiStacksB64) }
+    val targets: String by lazy { decode(baked.uiTargetsB64) }
 
     /** The one section Kotlin dispatches on: the gear on the first row opens it (declared in ui.sections, not on the bottom bar). */
     const val SECTION_ABOUT = "about"

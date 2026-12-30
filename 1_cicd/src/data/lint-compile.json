@@ -36,7 +36,7 @@
     "task": ":app:compileDebugKotlin"
    },
    "ad_Hardtech-BioMed": {
-    "task": ":app:compileDebugKotlin"
+    "task": ":app:compileDebugKotlinAndroid"
    },
    "ac_cloud-kg-store": {
     "task": ":app:compileDebugKotlin"

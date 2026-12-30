@@ -26,6 +26,11 @@ class HoldingsTest {
         assertEquals(emptyList<Holding>(), Holdings.parse("""[{"quantity":1}]"""))
     }
 
+    /** #2463 a list stored by the org.json writer (whole numbers without a decimal point) is still read. */
+    @Test fun aListStoredBeforeThePortIsStillRead() {
+        assertEquals(listOf(Holding("AAPL", 10.0, 150.5)), Holdings.parse("""[{"ticker":"AAPL","quantity":10,"cost":150.5}]"""))
+    }
+
     @Test fun removeAndCostBasis() {
         val list = listOf(Holding("A", 2.0, 3.0), Holding("B", 4.0, 0.5))
         assertEquals(8.0, Holdings.costBasis(list), 1e-9)

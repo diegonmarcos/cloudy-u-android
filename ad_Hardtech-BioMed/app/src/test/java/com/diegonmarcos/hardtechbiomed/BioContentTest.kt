@@ -53,6 +53,33 @@ class BioContentTest {
         assertEquals("window.cadShow&&window.cadShow([\"system:muscular\"],false)", BioParse.showJs(listOf("system:muscular"), false))
     }
 
+    /** #2463 field parity of the kotlinx.serialization port: the real content read as org.json reads it, every field. */
+    @Test fun everyFieldOfTheRealContentIsRead() {
+        val dir = dataDir() ?: return
+        val text = File(dir, "content.json").readText()
+        val root = JSONObject(text)
+        fun list(a: org.json.JSONArray?) = (0 until (a?.length() ?: 0)).map { a!!.getString(it) }.filter { it.isNotBlank() }
+        fun objects(a: org.json.JSONArray?) = (0 until (a?.length() ?: 0)).map { a!!.getJSONObject(it) }
+        val models = root.getJSONObject("models").let { m ->
+            m.keys().asSequence().toList().associateWith { id ->
+                m.getJSONObject(id).let { ModelRef(id, it.optString("file"), it.optString("sha256"), it.optLong("size"), it.optString("licence"), it.optString("credit")) }
+            }
+        }
+        val tabs = root.getJSONObject("tabs").let { m ->
+            m.keys().asSequence().toList().associateWith { id ->
+                val o = m.getJSONObject(id)
+                val groups = objects(o.optJSONArray("groups")).map { g ->
+                    Group(g.optString("id"), g.optString("label"), objects(g.optJSONArray("topics")).map { t ->
+                        Topic(t.optString("id"), t.optString("title"), t.optString("text"), list(t.optJSONArray("highlight")), t.optBoolean("isolate", false))
+                    })
+                }
+                val layers = objects(o.optJSONArray("layers")).map { Layer(it.optString("id"), it.optString("label"), list(it.optJSONArray("match"))) }
+                SceneTab(id, o.optString("model"), o.optString("title"), o.optString("intro"), groups, layers, list(o.optJSONArray("hidden")))
+            }
+        }
+        assertEquals(BioContent(models, tabs, root.optString("notice")), BioParse.parse(text))
+    }
+
     // ---- the real files ------------------------------------------------------------------------------------------------------------
     private fun dataDir(): File? {
         var d: File? = File("").absoluteFile
