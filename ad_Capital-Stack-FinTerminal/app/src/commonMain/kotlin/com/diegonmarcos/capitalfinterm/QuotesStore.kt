@@ -24,13 +24,13 @@ object QuotesStore {
     fun liveQuotes(): Map<String, Quote> = HashMap(live)
 
     /** Asks the source for [symbols] (those not asked within the TTL unless [force]); returns how many answered. Blocking: call off the main thread. */
-    fun refresh(decl: QuotesDecl, symbols: List<String>, force: Boolean, http: Http = platformHttp(4_000_000), now: () -> Long = { FleetClock.nowMs() }): Int {
+    suspend fun refresh(decl: QuotesDecl, symbols: List<String>, force: Boolean, http: Http = platformHttp(4_000_000), now: () -> Long = { FleetClock.nowMs() }): Int {
         val t = now()
         val todo = symbols.distinct().filter { force || t - (askedAt[it] ?: 0L) >= decl.ttlSeconds * 1000L }
         if (todo.isEmpty()) return 0
         var answered = 0
         platformParallel(6, 120_000L, todo.map { s ->
-            {
+            suspend {
                 val url = decl.source.url.replace("{symbol}", PureCodec.encode(s))
                 val q = runCatching { Quotes.parseChart(http.send(url, mapOf("User-Agent" to decl.source.userAgent), null)) }.getOrNull()
                 askedAt[s] = t

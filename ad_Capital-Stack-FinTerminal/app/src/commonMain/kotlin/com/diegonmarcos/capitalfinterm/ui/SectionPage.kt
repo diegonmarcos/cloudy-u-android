@@ -1,8 +1,10 @@
 package com.diegonmarcos.capitalfinterm.ui
 
-import android.content.Context
-import android.content.Intent
-import android.net.Uri
+import com.diegonmarcos.capitalfinterm.filled
+import com.diegonmarcos.fleet.platform.fleetContext
+import com.diegonmarcos.capitalfinterm.platformBaked
+import com.diegonmarcos.capitalfinterm.platformOpenUrl
+import com.diegonmarcos.fleet.platform.FleetContext
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -38,13 +40,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
+import com.diegonmarcos.fleet.platform.fleetString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.diegonmarcos.capitalfinterm.AssetData
-import com.diegonmarcos.capitalfinterm.BuildConfig
 import com.diegonmarcos.capitalfinterm.DashStatus
 import com.diegonmarcos.capitalfinterm.Dashboards
 import com.diegonmarcos.capitalfinterm.Decl
@@ -52,7 +52,6 @@ import com.diegonmarcos.capitalfinterm.Entry
 import com.diegonmarcos.capitalfinterm.FinNavStack
 import com.diegonmarcos.capitalfinterm.HomeCard
 import com.diegonmarcos.capitalfinterm.Pages
-import com.diegonmarcos.capitalfinterm.R
 import com.diegonmarcos.capitalfinterm.ui.fin.FinDim
 import com.diegonmarcos.capitalfinterm.ui.fin.FinPanelHead
 import com.diegonmarcos.capitalfinterm.ui.fin.FinType
@@ -126,7 +125,7 @@ fun SectionPage(sectionId: String, stack: List<String>, nav: FinNav, onSelectLis
 /** The tab's list screen: dashboards as tiles (or 56dp rows in the two-pane list), then the other declared entries. */
 @Composable
 private fun TabList(sectionId: String, entries: List<Entry>, compact: Boolean, selected: String?, nav: FinNav, onOpen: (String) -> Unit, onOpenConfig: () -> Unit) {
-    val ctx = LocalContext.current
+    val ctx = fleetContext()
     val sources = remember { AssetData.sources(ctx) }
     val dashboards = remember { AssetData.dashboards(ctx) }
     val dashEntries = entries.filter { it.kind == Pages.KIND_DASHBOARD }
@@ -194,7 +193,7 @@ private fun HomeGrid(sectionId: String, cards: List<HomeCard>, entries: List<Ent
     // #1722 the performance portfolios of this Homepage (EQ > Performance, the FI bond groups): their cards list the top constituents with returns
     val perf = rememberPerfHome(remember(sectionId) { cards.filter { it.entry.kind == Pages.KIND_PERF_PORTFOLIO }.map { it.entry.view } })
     // #1786 the quote boxes of this Homepage (EQ World Indices Equity, every HG page): their instruments, resolved from where the page declares them
-    val ctx = LocalContext.current
+    val ctx = fleetContext()
     val boxDecl = remember { HomeBoxesStore.decl(ctx) }
     val qDecl = remember { runCatching { com.diegonmarcos.capitalfinterm.QuotesStore.decl(ctx) }.getOrNull() }
     val boxItems = remember(sectionId, boxDecl) {
@@ -337,7 +336,7 @@ private fun DashRow(e: Entry, status: DashStatus?, selected: Boolean, onOpen: ()
 /** Config: "Colour-blind safe" (preference fin_cvd): up turns blue, down amber (UI spec 1.1). */
 @Composable
 private fun CvdRow() {
-    val ctx = LocalContext.current
+    val ctx = fleetContext()
     val p = LocalFinPalette.current
     Row(Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(FinDim.cardRadius)).background(p.surface).border(1.dp, p.hairline, RoundedCornerShape(FinDim.cardRadius))
         .padding(horizontal = 12.dp).testTag("fin:cvd"), verticalAlignment = Alignment.CenterVertically) {
@@ -354,12 +353,12 @@ private fun CvdRow() {
 private fun EntryRow(e: Entry, url: String?, onOpen: (String) -> Unit) {
     if (url == null) {
         KitCard(Modifier.alpha(0.5f).testTag(Tags.entry(e.title))) {
-            KitSettingsRow(title = e.title, subtitle = e.subtitle + "\n" + e.note.ifBlank { stringResource(R.string.entry_planned) })
+            KitSettingsRow(title = e.title, subtitle = e.subtitle + "\n" + e.note.ifBlank { fleetString("entry_planned") })
         }
     } else {
         KitCard(Modifier.testTag(Tags.entry(e.title))) {
             KitSettingsRow(title = e.title, subtitle = e.subtitle, onClick = { onOpen(url) },
-                trailing = { Text(stringResource(R.string.entry_open), color = LocalKitPalette.current.accent) })
+                trailing = { Text(fleetString("entry_open"), color = LocalKitPalette.current.accent) })
         }
     }
 }
@@ -367,11 +366,9 @@ private fun EntryRow(e: Entry, url: String?, onOpen: (String) -> Unit) {
 @Composable
 private fun AboutPanel() {
     KitCard {
-        KitSectionHeader(stringResource(R.string.app_name), stringResource(R.string.about_body, BuildConfig.VERSION_NAME, BuildConfig.GIT_SHORT_SHA))
+        KitSectionHeader(fleetString("app_name"), filled(fleetString("about_body"), platformBaked().versionName, platformBaked().gitShortSha))
     }
     DataSourcesPanel()
 }
 
-internal fun openUrl(ctx: Context, url: String) {
-    runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-}
+internal fun openUrl(ctx: FleetContext, url: String) = platformOpenUrl(ctx, url)

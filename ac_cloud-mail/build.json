@@ -557,7 +557,7 @@
       "priority": 1,
       "blocked_on": null,
       "build": {
-        "_doc": "How build-fork builds this app: gradle task run via the tree's OWN wrapper (upstream pins Gradle 8.13 / AGP 8.9.1 — never our devShell gradle), glob of the output APK, and signing='keystore_properties' meaning the engine writes keystore.properties at the app root. Upstream's signingConfigs already reads exactly that file with exactly those four keys (storeFile/storePassword/keyAlias/keyPassword), so there is no signing patch at all. No product flavours here, unlike the FairEmail tree this replaced — hence assembleRelease, not assembleGithubRelease.",
+        "_doc": "How build-fork builds this app: gradle task run via the tree's OWN wrapper (the fork pins Gradle 8.14 in its wrapper and AGP 8.13.2 in gradle/libs.versions.toml, the first AGP whose lint and R8 read Kotlin 2.3 metadata — never our devShell gradle), glob of the output APK, and signing='keystore_properties' meaning the engine writes keystore.properties at the app root. Upstream's signingConfigs already reads exactly that file with exactly those four keys (storeFile/storePassword/keyAlias/keyPassword), so there is no signing patch at all. No product flavours here, unlike the FairEmail tree this replaced — hence assembleRelease, not assembleGithubRelease.",
         "gradle_task": "assembleRelease",
         "apk_glob": "app/build/outputs/apk/release/*.apk",
         "signing": "keystore_properties",

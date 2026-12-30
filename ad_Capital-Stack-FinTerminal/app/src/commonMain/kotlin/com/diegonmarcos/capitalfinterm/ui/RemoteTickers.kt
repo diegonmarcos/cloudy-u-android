@@ -9,7 +9,7 @@ import kotlinx.coroutines.withContext
 object RemoteTickers {
     private val cached = platformCache<Unit, List<Pair<String, String>>>()
 
-    suspend fun get(fetch: () -> String): List<Pair<String, String>> {
+    suspend fun get(fetch: suspend () -> String): List<Pair<String, String>> {
         cached[Unit]?.let { return it }
         return withContext(FleetDispatchers.io) { FinSearchIndex.parseTickers(fetch()).also { if (it.isNotEmpty()) cached[Unit] = it } }
     }

@@ -1,8 +1,15 @@
 package com.diegonmarcos.capitalfinterm.ui
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
+import com.diegonmarcos.fleet.platform.fleetContext
+import com.diegonmarcos.capitalfinterm.platformAppContext
+import com.diegonmarcos.capitalfinterm.platformCache
+import com.diegonmarcos.capitalfinterm.platformCopy
+import com.diegonmarcos.capitalfinterm.platformHttp
+import com.diegonmarcos.fleet.platform.FleetClock
+import com.diegonmarcos.fleet.platform.FleetContext
+import com.diegonmarcos.fleet.platform.FleetDispatchers
+import com.diegonmarcos.fleet.platform.PureCodec
+import kotlin.math.round
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -43,7 +50,6 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -67,16 +73,13 @@ import com.diegonmarcos.capitalfinterm.MarkzScreen
 import com.diegonmarcos.capitalfinterm.MarkzStats
 import com.diegonmarcos.capitalfinterm.MarkzStatsResult
 import com.diegonmarcos.capitalfinterm.QuotesStore
-import com.diegonmarcos.capitalfinterm.UrlHttp
 import com.diegonmarcos.capitalfinterm.ui.fin.FinDim
 import com.diegonmarcos.capitalfinterm.ui.fin.FinPanel
 import com.diegonmarcos.capitalfinterm.ui.fin.FinTabs
 import com.diegonmarcos.capitalfinterm.ui.fin.FinType
 import com.diegonmarcos.capitalfinterm.ui.fin.LocalFinPalette
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.net.URLEncoder
 
 /** #1832 the test tag of a MARKZ page (+ its view: home, sensy, markovitz, volatility, beta, capm, correlation, optimization). */
 const val MARKZ_PAGE = "markz:"
@@ -94,8 +97,8 @@ sealed class MarkzLoad {
  * pages follow the Sensy Matrix as on the owner's page. Kept for the process, like the page (nothing is stored).
  */
 object MarkzStore {
-    @Volatile private var cache: MarkzDecl? = null
-    fun decl(ctx: Context): MarkzDecl? = cache ?: runCatching { Markz.parse(AssetData.read(ctx, Markz.ASSET)) }.getOrNull()?.also { cache = it }
+    private val cache = platformCache<Unit, MarkzDecl>()
+    fun decl(ctx: FleetContext): MarkzDecl? = cache[Unit] ?: runCatching { Markz.parse(AssetData.read(ctx, Markz.ASSET)) }.getOrNull()?.also { cache[Unit] = it }
 
     var inputs by mutableStateOf<MarkzInputs?>(null)
     var rounded by mutableStateOf(true)
@@ -118,15 +121,15 @@ object MarkzStore {
 
     /**
      * The substeps' closes: every declared asset, the benchmark and the implied volatility indices from the quote source of data/quotes.json (its URL and
-     * User-Agent), once per process. Blocking: call off the main thread.
+     * User-Agent), once per process. Call off the main thread.
      */
-    fun loadStats(ctx: Context, d: MarkzDecl) {
+    suspend fun loadStats(ctx: FleetContext, d: MarkzDecl) {
         if (load is MarkzLoad.Done || load is MarkzLoad.Loading) return
         load = MarkzLoad.Loading
         val src = runCatching { QuotesStore.decl(ctx).source }.getOrNull()
         if (src == null) { load = MarkzLoad.Failed(listOf(d.stats.benchmark.symbol)); return }
-        val http = UrlHttp()
-        fun read(sym: String) = runCatching { MarkzStats.closes(http.send(src.url.replace("{symbol}", URLEncoder.encode(sym, "UTF-8")), mapOf("User-Agent" to src.userAgent), null)) }.getOrDefault(emptyList())
+        val http = platformHttp(4_000_000)
+        suspend fun read(sym: String) = runCatching { MarkzStats.closes(http.send(src.url.replace("{symbol}", PureCodec.encode(sym)), mapOf("User-Agent" to src.userAgent), null)) }.getOrDefault(emptyList())
         val series = d.stats.assets + d.stats.benchmark
         val closes = series.map { read(it.symbol) }
         val missing = series.filterIndexed { i, _ -> closes[i].size < 3 }.map { it.symbol }
@@ -138,8 +141,7 @@ object MarkzStore {
 
 private fun hex(c: String): Color = runCatching { Color(0xFF000000 or c.removePrefix("#").toLong(16)) }.getOrDefault(Color.Gray)
 
-@Suppress("UNUSED_PARAMETER")
-private fun toast(ctx: Context, msg: String) { if (msg.isNotEmpty()) { MarkzStore.toast = msg; MarkzStore.toastAt = System.currentTimeMillis() } }
+private fun toast(msg: String) { if (msg.isNotEmpty()) { MarkzStore.toast = msg; MarkzStore.toastAt = FleetClock.nowMs() } }
 
 /**
  * #1832 a MARKZ sub-page ([view]: a tab of data/markz.json): the owner's page drawn in the terminal style. [onOpenPage] opens another MARKZ sub-page
@@ -147,7 +149,7 @@ private fun toast(ctx: Context, msg: String) { if (msg.isNotEmpty()) { MarkzStor
  */
 @Composable
 fun MarkzPage(view: String, onOpenPage: (String) -> Unit) {
-    val ctx = LocalContext.current
+    val ctx = fleetContext()
     val p = LocalFinPalette.current
     val d = remember { MarkzStore.decl(ctx) }
     if (d == null) { Text(view, color = p.text, style = FinType.title); return }
@@ -276,7 +278,7 @@ private fun MarkzHome(d: MarkzDecl, s: MarkzInputs, go: (String) -> Unit) {
 
 @Composable
 private fun MarkzSensy(d: MarkzDecl, s: MarkzInputs) {
-    val ctx = LocalContext.current
+    val ctx = fleetContext()
     val p = LocalFinPalette.current
     val rounded = MarkzStore.rounded
     val m = Markz.matrix(s, d.defaults, rounded)
@@ -290,10 +292,10 @@ private fun MarkzSensy(d: MarkzDecl, s: MarkzInputs) {
                     MarkzStore.rounded = it == "sheet"
                 }
                 MkButton(d.word("copy_csv")) {
-                    val ok = runCatching { (ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText(d.word("matrix_title"), Markz.csv(d, m))) }.isSuccess
-                    toast(ctx, d.word(if (ok) "toast_copied" else "toast_copy_failed"))
+                    val ok = platformCopy(ctx, d.word("matrix_title"), Markz.csv(d, m))
+                    toast(d.word(if (ok) "toast_copied" else "toast_copy_failed"))
                 }
-                MkButton(d.word("reset")) { MarkzStore.reset(d); toast(ctx, d.word("toast_reset")) }
+                MkButton(d.word("reset")) { MarkzStore.reset(d); toast(d.word("toast_reset")) }
             }
         }
     }
@@ -420,7 +422,7 @@ private fun MatrixCell(d: MarkzDecl, m: MarkzMatrix, c: MarkzCell, wide: Boolean
         b == 0 -> p.surface
         else -> lerp(p.surface, if (b > 0) p.up else p.down, 0.22f * kotlin.math.abs(b))
     }
-    val text = if (wide) Markz.money(c.display) else Markz.upTo(Math.round(c.display).toDouble(), 0)
+    val text = if (wide) Markz.money(c.display) else Markz.upTo(round(c.display), 0)
     Box(
         modifier.height(if (wide) 28.dp else 30.dp).background(fill).then(if (c.isCenter) Modifier.border(1.dp, Color.White) else Modifier).clickable(onClick = onPick).padding(end = 3.dp),
         contentAlignment = Alignment.CenterEnd,
@@ -433,7 +435,6 @@ private fun MatrixCell(d: MarkzDecl, m: MarkzMatrix, c: MarkzCell, wide: Boolean
 
 @Composable
 private fun MarkzMarkovitz(d: MarkzDecl, s: MarkzInputs, go: (String) -> Unit) {
-    val ctx = LocalContext.current
     val p = LocalFinPalette.current
     FinPanel("MKVZ", d.word("mk_title"), meta = d.word("mk_badge", "v" to Markz.fixed(s.centerYieldPct, 2))) {
         Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -478,14 +479,14 @@ private fun MarkzMarkovitz(d: MarkzDecl, s: MarkzInputs, go: (String) -> Unit) {
                 }
                 MkButton(d.word(if (active) "mk_active" else "mk_use"), primary = !active) {
                     MarkzStore.inputs = s.copy(centerYieldPct = pf.expReturn)
-                    toast(ctx, d.word("toast_loaded", "name" to pf.name, "v" to Markz.fixed(pf.expReturn, 2)))
+                    toast(d.word("toast_loaded", "name" to pf.name, "v" to Markz.fixed(pf.expReturn, 2)))
                     go("sensy")
                 }
             }
         }
         Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(d.word("mk_rf", "v" to Markz.fixed(d.rf, 2)), Modifier.weight(1f), color = p.text3, style = FinType.caption)
-            MkButton(d.word("mk_reset", "v" to Markz.fixed(d.defaults.centerYieldPct, 2))) { MarkzStore.reset(d); toast(ctx, d.word("toast_reset")); go("sensy") }
+            MkButton(d.word("mk_reset", "v" to Markz.fixed(d.defaults.centerYieldPct, 2))) { MarkzStore.reset(d); toast(d.word("toast_reset")); go("sensy") }
         }
     }
 }
@@ -529,11 +530,11 @@ private fun FrontierDiagram(d: MarkzDecl, target: Double) {
 
 @Composable
 private fun MarkzSubstepPage(d: MarkzDecl, s: MarkzInputs, id: String, go: (String) -> Unit) {
-    val ctx = LocalContext.current
+    val ctx = fleetContext()
     val p = LocalFinPalette.current
     val st = d.substep(id) ?: return
     val scope = rememberCoroutineScope()
-    LaunchedEffect(Unit) { withContext(Dispatchers.IO) { MarkzStore.loadStats(ctx.applicationContext, d) } }
+    LaunchedEffect(Unit) { withContext(FleetDispatchers.io) { MarkzStore.loadStats(platformAppContext(ctx), d) } }
     FinPanel(id.take(4).uppercase(), st.title) {
         Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Kicker(st.kicker)
@@ -550,7 +551,7 @@ private fun MarkzSubstepPage(d: MarkzDecl, s: MarkzInputs, id: String, go: (Stri
         MarkzLoad.Idle, MarkzLoad.Loading -> Text(d.word("st_loading"), Modifier.padding(8.dp), color = p.text3, style = FinType.caption)
         is MarkzLoad.Failed -> Column(Modifier.padding(8.dp)) {
             Text(d.word("st_failed", "v" to l.missing.joinToString(", ")), color = p.down, style = FinType.caption)
-            MkButton("↻") { MarkzStore.load = MarkzLoad.Idle; scope.launch(Dispatchers.IO) { MarkzStore.loadStats(ctx.applicationContext, d) } }
+            MkButton("↻") { MarkzStore.load = MarkzLoad.Idle; scope.launch(FleetDispatchers.io) { MarkzStore.loadStats(platformAppContext(ctx), d) } }
         }
         is MarkzLoad.Done -> {
             val r = l.r
@@ -677,7 +678,6 @@ private fun CorrelationBody(d: MarkzDecl, r: MarkzStatsResult, names: List<Strin
 
 @Composable
 private fun OptimizationBody(d: MarkzDecl, s: MarkzInputs, r: MarkzStatsResult, go: (String) -> Unit) {
-    val ctx = LocalContext.current
     val p = LocalFinPalette.current
     ModelTabs(d)
     val n = d.stats.assets.size
@@ -701,7 +701,7 @@ private fun OptimizationBody(d: MarkzDecl, s: MarkzInputs, r: MarkzStatsResult, 
             }
             MkButton(d.word("mk_use"), primary = true) {
                 MarkzStore.inputs = s.copy(centerYieldPct = pt.er)
-                toast(ctx, d.word("toast_loaded", "name" to title, "v" to Markz.fixed(pt.er, 2)))
+                toast(d.word("toast_loaded", "name" to title, "v" to Markz.fixed(pt.er, 2)))
                 go("sensy")
             }
         }

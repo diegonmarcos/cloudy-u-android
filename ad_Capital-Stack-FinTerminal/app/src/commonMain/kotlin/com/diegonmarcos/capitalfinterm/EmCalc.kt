@@ -123,7 +123,7 @@ object EmCalc {
     }
 
     /** The live inputs through the #1397 feeds: OECD monthly 10Y and CPI on DBnomics, ECB rates (Frankfurter). */
-    fun fetchLive(f: JSONObject, i: Inputs, http: Http, today: FleetDate, c: ModelCtx): Triple<Live, String, String> {
+    suspend fun fetchLive(f: JSONObject, i: Inputs, http: Http, today: FleetDate, c: ModelCtx): Triple<Live, String, String> {
         val fails = ArrayList<String>(); val used = ArrayList<String>()
         fun src(k: String) = Catalog.byId(c.sources, Catalog.str(f, k))
         val o = f.optJSONObject("oecd") ?: JSONObject()
@@ -173,7 +173,7 @@ object EmCalc {
         return Triple(Live(yh.first / 100, yf?.first?.div(100), cpi!!.first / 100, brl.first, brl.first / eur!!.first, basis, fails), used.distinct().joinToString(" + "), (fxm["BRL"].orEmpty().maxOfOrNull { it.first } ?: ""))
     }
 
-    fun panel(panel: Panel, f: JSONObject, http: Http, today: FleetDate, c: ModelCtx): PanelData {
+    suspend fun panel(panel: Panel, f: JSONObject, http: Http, today: FleetDate, c: ModelCtx): PanelData {
         val i = inputsOf(f)
         val (live, by, asOf) = fetchLive(f, i, http, today, c)
         return when {

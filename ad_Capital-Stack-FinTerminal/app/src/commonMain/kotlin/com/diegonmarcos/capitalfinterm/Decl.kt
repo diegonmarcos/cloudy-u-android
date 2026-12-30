@@ -16,6 +16,7 @@ class FinBaked(
     val navUiB64: String,
     val fleetMeshB64: String,
     val gitShortSha: String,
+    val versionName: String,
 )
 
 /** Android reads them from BuildConfig; the web page from the documents its build bakes beside it. */

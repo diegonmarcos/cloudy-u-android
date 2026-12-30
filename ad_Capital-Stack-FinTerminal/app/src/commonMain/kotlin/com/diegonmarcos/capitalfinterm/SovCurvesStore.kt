@@ -17,7 +17,7 @@ object SovCurvesStore {
     private val last = platformCache<Unit, SovLive>()
 
     /** Blocking: call off the main thread. [notMesh] / [noAnswer] are the declared words of the two failures. */
-    fun load(ctx: FleetContext, decl: CbDecl, indicators: List<String>, notMesh: String, noAnswer: String): SovLive {
+    suspend fun load(ctx: FleetContext, decl: CbDecl, indicators: List<String>, notMesh: String, noAnswer: String): SovLive {
         served[Unit]?.let { return it }
         val now = FleetClock.nowMs()
         if (now - (askedAt[Unit] ?: 0L) < 60_000L) return last[Unit] ?: SovLive(null, "")

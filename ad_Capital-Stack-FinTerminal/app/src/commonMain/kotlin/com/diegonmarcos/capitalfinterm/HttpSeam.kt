@@ -6,15 +6,15 @@ import com.diegonmarcos.fleet.platform.FleetIOException
 /** What the app calls itself to the sources it asks. */
 const val FIN_AGENT = "Capital-Stack-FinTerminal"
 
-/** A blocking GET that answers the body text or throws [FleetIOException]. The app's one network seam; the tests give it a fake. */
+/** A GET that answers the body text or throws [FleetIOException]. The app's one network seam; the tests give it a fake. */
 interface Http {
-    fun get(url: String): String
+    suspend fun get(url: String): String
 
     /** A bodiless POST (the container actions); the answer's text. */
-    fun post(url: String): String
+    suspend fun post(url: String): String
 
     /** #1416 a request with its own headers (a declared User-Agent, a key header) and an optional JSON body (POST when present). */
-    fun send(url: String, headers: Map<String, String>, body: String?): String = if (body == null) get(url) else throw FleetIOException("no body support")
+    suspend fun send(url: String, headers: Map<String, String>, body: String?): String = if (body == null) get(url) else throw FleetIOException("no body support")
 }
 
 /**
@@ -42,7 +42,7 @@ class CachedHttp(
         seen.keys.filter { ttl(it) <= ttlMs }.forEach { seen.remove(it) }
     }
 
-    override fun get(url: String): String {
+    override suspend fun get(url: String): String {
         val now = clock()
         seen[url]?.let { (at, body) -> if (now - at < ttl(url)) return body }
         val body = inner.get(url)
@@ -50,15 +50,15 @@ class CachedHttp(
         return body
     }
 
-    override fun post(url: String): String = inner.post(url).also { seen.clear() }
+    override suspend fun post(url: String): String = inner.post(url).also { seen.clear() }
 }
 
 /** Answers `asset:<name>` from [read] (a file declared in the app's data/ folder, e.g. the central bank calendar); anything else goes to [inner]. */
 class AssetHttp(private val inner: Http, private val read: (String) -> String) : Http {
-    override fun get(url: String): String =
+    override suspend fun get(url: String): String =
         if (url.startsWith(ASSET)) try { read(url.removePrefix(ASSET)) } catch (e: Exception) { throw FleetIOException("asset ${url.removePrefix(ASSET)}") } else inner.get(url)
 
-    override fun post(url: String): String = inner.post(url)
+    override suspend fun post(url: String): String = inner.post(url)
 
     companion object {
         const val ASSET = "asset:"

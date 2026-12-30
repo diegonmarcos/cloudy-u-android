@@ -3302,11 +3302,7 @@
         "data/web/geo-stats.html",
         "data/web/geo-timeline.html",
         "data/web/repos-explorer.html",
-        "data/web/repos-explorer.json",
         "data/web/repos-tree.html"
-      ],
-      "web/geo-img": [
-        "data/web/geo-img"
       ],
       "repos": [
         "data/repos/repos.outline.json"
@@ -3314,6 +3310,12 @@
       "web/trackers": [
         "data/web/trackers"
       ]
+    },
+    "remote_images": {
+      "_doc": "#2490 size budget: the APK packs data/web/geo-img, the web page does not. The build points the Collections page's photo folder (`var P='geo-img/'`) at `base`, the same folder of this public repository at the commit being built ({ref}), so the photos are read at run time as data. A page that no longer names the folder fails the build.",
+      "page": "web/geo-collections.html",
+      "folder": "data/web/geo-img",
+      "base": "https://raw.githubusercontent.com/diegonmarcos/cloudy-u-android/{ref}/ac_cloud-me/data/web/geo-img/"
     },
     "testers": [
       "test-me-web.sh"

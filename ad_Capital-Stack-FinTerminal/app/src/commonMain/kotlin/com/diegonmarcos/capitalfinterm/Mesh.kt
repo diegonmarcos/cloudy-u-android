@@ -25,7 +25,7 @@ object Mesh {
     fun hostOf(url: String): String = AUTHORITY.find(url)?.groupValues?.get(1).orEmpty()
 
     /** True when [healthPath] under [base] answers; any failure (the name does not resolve off the mesh, a timeout, an error) is false. */
-    fun reachable(http: Http, base: String, healthPath: String): Boolean =
+    suspend fun reachable(http: Http, base: String, healthPath: String): Boolean =
         base.isNotEmpty() && try {
             http.get(base.trimEnd('/') + healthPath)
             true
@@ -36,7 +36,7 @@ object Mesh {
 
 /** The order of sources for a panel: the own-fleet primary first when it is declared, feeds the entry, outranks the panel's source and answers. */
 object Priority {
-    fun route(panel: Panel, dash: Dashboard, sources: List<Source>, mesh: Map<String, String>, reachable: (String) -> Boolean): PrimaryRoute? {
+    suspend fun route(panel: Panel, dash: Dashboard, sources: List<Source>, mesh: Map<String, String>, reachable: suspend (String) -> Boolean): PrimaryRoute? {
         val p = panel.fetch?.optJSONObject("primary") ?: return null
         val src = Catalog.byId(sources, Catalog.str(p, "source")) ?: return null
         val own = Catalog.byId(sources, panel.source) ?: return null
@@ -51,7 +51,7 @@ object Priority {
      * The /v1 route of a model panel: fetch.primary names the primary source and an `api` path under its declared `v1` path; the source outranks the
      * panel's own, feeds the entry, has a mesh base and answers its health path. Else null (the panel reads its public sources).
      */
-    fun api(panel: Panel, dash: Dashboard, sources: List<Source>, mesh: Map<String, String>, reachable: (String) -> Boolean): ApiRoute? {
+    suspend fun api(panel: Panel, dash: Dashboard, sources: List<Source>, mesh: Map<String, String>, reachable: suspend (String) -> Boolean): ApiRoute? {
         val p = panel.fetch?.optJSONObject("primary") ?: return null
         val api = Catalog.str(p, "api")
         val src = Catalog.byId(sources, Catalog.str(p, "source")) ?: return null

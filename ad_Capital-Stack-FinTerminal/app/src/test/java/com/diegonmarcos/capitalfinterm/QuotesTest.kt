@@ -1,5 +1,6 @@
 package com.diegonmarcos.capitalfinterm
 
+import kotlinx.coroutines.runBlocking
 import com.diegonmarcos.fleet.platform.FleetDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -106,12 +107,12 @@ class QuotesTest {
         assertTrue("every commodity reads the same front symbol as the HG board", decl.commodities.all { c -> decl.spec(c.root)?.front != null })
     }
 
-    @Test fun aRefreshAsksTheDeclaredSymbolsWithTheDeclaredUserAgentOnceWithinTheTtlAndKeepsTheLaterTimestamp() {
+    @Test fun aRefreshAsksTheDeclaredSymbolsWithTheDeclaredUserAgentOnceWithinTheTtlAndKeepsTheLaterTimestamp() = runBlocking<Unit> {
         val asked = ArrayList<String>()
         val http = object : Http {
-            override fun get(url: String): String = send(url, emptyMap(), null)
-            override fun post(url: String): String = throw IOException("no")
-            override fun send(url: String, headers: Map<String, String>, body: String?): String {
+            override suspend fun get(url: String): String = send(url, emptyMap(), null)
+            override suspend fun post(url: String): String = throw IOException("no")
+            override suspend fun send(url: String, headers: Map<String, String>, body: String?): String {
                 synchronized(asked) { asked += url + "|" + headers["User-Agent"] }
                 return if (url.contains("CL%3DF")) DataFiles.quotesFixture("yahoo-chart.json") else throw IOException("HTTP 404")
             }

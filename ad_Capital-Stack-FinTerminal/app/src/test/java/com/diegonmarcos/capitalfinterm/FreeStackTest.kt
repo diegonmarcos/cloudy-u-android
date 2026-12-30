@@ -1,5 +1,6 @@
 package com.diegonmarcos.capitalfinterm
 
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -85,14 +86,14 @@ class FreeStackTest {
         assertTrue("$n calls in one second", n <= 10)
     }
 
-    @Test fun aKeyedSourceWithoutItsKeyNeedsOneAndNeverSendsARequest() {
+    @Test fun aKeyedSourceWithoutItsKeyNeedsOneAndNeverSendsARequest() = runBlocking<Unit> {
         val fmp = src("fmp")
         assertEquals(FreeState.NEEDS_KEY, FreeStack.state(fmp, hasKey = false))
         assertEquals(FreeState.READY, FreeStack.state(fmp, hasKey = true))
         assertTrue(FreeStack.statusText(fmp, FreeState.NEEDS_KEY).startsWith("needs key: FMP needs a free API key"))
         val http = object : Http {
-            override fun get(url: String): String { fail("no request without a key"); return "" }
-            override fun post(url: String): String { fail("no request without a key"); return "" }
+            override suspend fun get(url: String): String { fail("no request without a key"); return "" }
+            override suspend fun post(url: String): String { fail("no request without a key"); return "" }
         }
         try {
             FreeStack.fetch(fmp, fmp.format, "AAPL", http, FreeStack.RateGate(60), decl.contact, null)

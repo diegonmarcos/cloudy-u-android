@@ -43,7 +43,7 @@ object Tables {
         return m
     }
 
-    fun load(panel: Panel, source: Source, f: JSONObject, http: Http, today: FleetDate, c: ModelCtx): PanelData = when (panel.derive) {
+    suspend fun load(panel: Panel, source: Source, f: JSONObject, http: Http, today: FleetDate, c: ModelCtx): PanelData = when (panel.derive) {
         PERFORMANCE -> performance(panel, f, some(Engine.eachOf(f, today, c.user).associateWith { gather(it, source, f, http, today, c) }))
         PORTFOLIO -> {
             val proxies = f.optJSONObject("proxies") ?: JSONObject()
@@ -71,7 +71,7 @@ object Tables {
     // ------------------------------------------------------------------ FX vs PPP (#1374)
 
     /** fetch.primary.api (/v1/fx/ppp) on the mesh; else the direct sources: ECB reference rates (fetch.fx_source) and World Bank PPP / CPI (fetch.wb). */
-    fun fxPpp(panel: Panel, f: JSONObject, http: Http, today: FleetDate, c: ModelCtx): PanelData {
+    suspend fun fxPpp(panel: Panel, f: JSONObject, http: Http, today: FleetDate, c: ModelCtx): PanelData {
         val api = c.api
         if (api != null) {
             runCatching { JSONObject(http.get(api.base.trimEnd('/') + Catalog.str(f.optJSONObject("primary") ?: JSONObject(), "api"))).getJSONArray("rows") }
@@ -87,7 +87,7 @@ object Tables {
         val body = JSONObject(http.get(Requests.url(fxSrc.endpoint, "/v1/${today.minusDays(400)}..$today", listOf("base" to "USD", "symbols" to ccys.joinToString(",")))))
         val rates = body.optJSONObject("rates") ?: JSONObject()
         rates.keys().asSequence().sorted().forEach { d -> val m = rates.getJSONObject(d); m.keys().forEach { k -> fx.getOrPut(k) { ArrayList() } += d to m.getDouble(k) } }
-        fun wbSeries(code: String): Map<String, List<Pair<String, Double>>> {
+        suspend fun wbSeries(code: String): Map<String, List<Pair<String, Double>>> {
             val cc = (rows.map { it.optString("cc") } + "US").joinToString(";")
             val a = JSONArray(http.get(Requests.url(wbSrc.endpoint, "/country/$cc/indicator/$code", listOf("format" to "json", "per_page" to "2000", "date" to "2015:${today.year}"))))
             val out = HashMap<String, MutableList<Pair<String, Double>>>()
@@ -129,7 +129,7 @@ object Tables {
 
     /** fetch.primary.api (/v1/fx/ppp-matrix) on the mesh; else direct: ECB rates (fx_source), the Bank of Russia (rub_source, rows with fx=cbr),
      *  World Bank PPP / CPI (wb) and The Economist Big Mac data (bigmac_source); each source that fails leaves its cells empty with the reason. */
-    fun fxMatrix(panel: Panel, f: JSONObject, http: Http, today: FleetDate, c: ModelCtx): PanelData {
+    suspend fun fxMatrix(panel: Panel, f: JSONObject, http: Http, today: FleetDate, c: ModelCtx): PanelData {
         val api = c.api
         val lags = lagsOf(f)
         if (api != null) {
@@ -164,7 +164,7 @@ object Tables {
             }.onFailure { fails += "${s.name}: ${it.message}" }
         }
         val wb = f.optJSONObject("wb") ?: JSONObject()
-        fun wbSeries(code: String): Map<String, List<Pair<String, Double>>> {
+        suspend fun wbSeries(code: String): Map<String, List<Pair<String, Double>>> {
             val s = Catalog.byId(c.sources, Catalog.str(wb, "source")) ?: return emptyMap()
             return runCatching {
                 val cc = (all.map { it.optString("cc") } + "US").distinct().joinToString(";")
@@ -219,7 +219,7 @@ object Tables {
 
     /** fetch.primary.api (/v1/bonds/g20-real) on the mesh; else direct: OECD 10Y monthly (DBnomics), FRED DGS10 and CPIAUCSL, ECB rates and the
      *  Bank of Russia (rows with fx=cbr); each source that fails leaves its cells empty with the reason. */
-    fun g20Bonds(panel: Panel, f: JSONObject, http: Http, today: FleetDate, c: ModelCtx): PanelData {
+    suspend fun g20Bonds(panel: Panel, f: JSONObject, http: Http, today: FleetDate, c: ModelCtx): PanelData {
         val api = c.api
         if (api != null) {
             runCatching { JSONObject(http.get(api.base.trimEnd('/') + Catalog.str(f.optJSONObject("primary") ?: JSONObject(), "api"))).getJSONArray("rows") }
@@ -354,7 +354,7 @@ object Tables {
     // ------------------------------------------------------------------ EM government bonds in USD
 
     /** fetch.primary.api (/v1/bonds/em-usd) through the mesh, one call; the mesh off or no answer is an error state. */
-    fun emUsd(panel: Panel, f: JSONObject, http: Http, c: ModelCtx): PanelData {
+    suspend fun emUsd(panel: Panel, f: JSONObject, http: Http, c: ModelCtx): PanelData {
         val api = c.api ?: throw FleetIOException("mesh off: the EM USD bond table is served by the FinTerm container only")
         val path = Catalog.str(f.optJSONObject("primary") ?: JSONObject(), "api")
         return emUsdTable(panel, http.get(api.base.trimEnd('/') + path), api.source.name)
@@ -395,7 +395,7 @@ object Tables {
         return Catalog.str(m, item).ifEmpty { null }
     }
 
-    fun gather(item: String, source: Source, f: JSONObject, http: Http, today: FleetDate, c: ModelCtx): ItemGot {
+    suspend fun gather(item: String, source: Source, f: JSONObject, http: Http, today: FleetDate, c: ModelCtx): ItemGot {
         val why = ArrayList<String>()
         val p = f.optJSONObject("primary")
         if (p != null && Catalog.str(p, "api").isNotEmpty()) {
@@ -658,7 +658,7 @@ object Tables {
     }
 
     /** One GET of fetch.primary.matrix_api through the mesh; null (the per-country path runs) when undeclared, mesh off, or no usable answer. */
-    fun matrixOne(f: JSONObject, http: Http, c: ModelCtx): One? {
+    suspend fun matrixOne(f: JSONObject, http: Http, c: ModelCtx): One? {
         val p = f.optJSONObject("primary") ?: return null
         val path = Catalog.str(p, "matrix_api").ifEmpty { return null }
         val api = c.api ?: return null

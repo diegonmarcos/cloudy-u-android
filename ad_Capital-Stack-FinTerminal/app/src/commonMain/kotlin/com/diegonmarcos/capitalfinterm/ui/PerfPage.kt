@@ -1,6 +1,12 @@
 package com.diegonmarcos.capitalfinterm.ui
 
-import android.content.Context
+import com.diegonmarcos.fleet.platform.fleetContext
+import com.diegonmarcos.capitalfinterm.platformAppContext
+import com.diegonmarcos.capitalfinterm.platformCache
+import com.diegonmarcos.capitalfinterm.platformMeshHttp
+import com.diegonmarcos.fleet.platform.FleetClock
+import com.diegonmarcos.fleet.platform.FleetContext
+import com.diegonmarcos.fleet.platform.FleetDispatchers
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -38,7 +44,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.drawText
@@ -67,7 +72,6 @@ import com.diegonmarcos.capitalfinterm.QuotesDecl
 import com.diegonmarcos.capitalfinterm.QuotesStore
 import com.diegonmarcos.capitalfinterm.SovRow
 import com.diegonmarcos.capitalfinterm.SovereignReturns
-import com.diegonmarcos.capitalfinterm.UrlHttp
 import com.diegonmarcos.capitalfinterm.finFmt
 import com.diegonmarcos.capitalfinterm.ui.fin.FinChip
 import com.diegonmarcos.capitalfinterm.ui.fin.FinDim
@@ -76,7 +80,6 @@ import com.diegonmarcos.capitalfinterm.ui.fin.FinStat
 import com.diegonmarcos.capitalfinterm.ui.fin.FinTabs
 import com.diegonmarcos.capitalfinterm.ui.fin.FinType
 import com.diegonmarcos.capitalfinterm.ui.fin.LocalFinPalette
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlin.math.max
@@ -100,43 +103,43 @@ const val PERF_FLOW = "perf_flow"
  * after a minute while nothing answered); never throws: no answer is an empty map and the page shows no figure for those countries.
  */
 object SovStore {
-    @Volatile private var served: Map<String, SovRow>? = null
-    @Volatile private var askedAt = 0L
+    private val served = platformCache<Unit, Map<String, SovRow>>()
+    private val askedAt = platformCache<Unit, Long>()
 
-    fun load(ctx: Context): Map<String, SovRow> {
-        served?.let { return it }
-        val now = System.currentTimeMillis()
-        if (now - askedAt < 60_000L) return emptyMap()
-        askedAt = now
-        val app = ctx.applicationContext
+    suspend fun load(ctx: FleetContext): Map<String, SovRow> {
+        served[Unit]?.let { return it }
+        val now = FleetClock.nowMs()
+        if (now - (askedAt[Unit] ?: 0L) < 60_000L) return emptyMap()
+        askedAt[Unit] = now
+        val app = platformAppContext(ctx)
         val decl = runCatching { SovereignReturns.parseDecl(AssetData.read(app, PerfStore.DECL)) }.getOrNull() ?: return emptyMap()
         val sources = runCatching { AssetData.sources(app) }.getOrDefault(emptyList())
         val primary = sources.firstOrNull { it.id == decl.primarySource }
         val base = primary?.let { Decl.fleetMesh[it.fleetEndpoint] }.orEmpty()
         val viaApi = if (primary == null || base.isEmpty()) null else runCatching {
-            val mesh = UrlHttp(connectMs = 4_000, readMs = 15_000, cleartextHosts = Decl.fleetMesh.values.map { Mesh.hostOf(it) }.toSet())
+            val mesh = platformMeshHttp(4_000, 15_000, Decl.fleetMesh.values.map { Mesh.hostOf(it) }.toSet())
             if (Mesh.reachable(mesh, base, primary.paths["health"].orEmpty())) SovereignReturns.parseApi(mesh.get(base.trimEnd('/') + decl.api), primary.name) else null
         }.getOrNull()?.takeIf { it.isNotEmpty() }
         val got = viaApi ?: sources.firstOrNull { it.id == decl.fallbackSource }?.let { s ->
-            runCatching { SovereignReturns.parseYields(UrlHttp(readMs = 30_000).get(SovereignReturns.fallbackUrl(decl, s.endpoint)), decl, s.name) }.getOrNull()
+            runCatching { SovereignReturns.parseYields(platformMeshHttp(10_000, 30_000, emptySet()).get(SovereignReturns.fallbackUrl(decl, s.endpoint)), decl, s.name) }.getOrNull()
         }.orEmpty()
-        if (got.isNotEmpty()) served = got
+        if (got.isNotEmpty()) served[Unit] = got
         return got
     }
 
     /** Country to page period to the local-currency bond return in %. */
-    fun periods(ctx: Context): Map<String, Map<String, Double>> {
-        val decl = runCatching { SovereignReturns.parseDecl(AssetData.read(ctx.applicationContext, PerfStore.DECL)) }.getOrNull() ?: return emptyMap()
+    suspend fun periods(ctx: FleetContext): Map<String, Map<String, Double>> {
+        val decl = runCatching { SovereignReturns.parseDecl(AssetData.read(platformAppContext(ctx), PerfStore.DECL)) }.getOrNull() ?: return emptyMap()
         return SovereignReturns.byPeriod(load(ctx), decl)
     }
 
     /** "source, to YYYY-MM" of what answered; "" when nothing did. */
-    fun note(): String = served?.values?.firstOrNull()?.let { r -> r.source + ", to " + (served?.values?.maxOfOrNull { it.asOf } ?: r.asOf) }.orEmpty()
+    fun note(): String = served[Unit]?.values?.firstOrNull()?.let { r -> r.source + ", to " + (served[Unit]?.values?.maxOfOrNull { it.asOf } ?: r.asOf) }.orEmpty()
 }
 
 /** The mode a deep link asks a performance page to open in (`--es mode graphic`); null = the declared default. */
 object PerfUi {
-    @Volatile var startMode: String? = null
+    var startMode: String? = null
 }
 
 /** What a section's Homepage knows about its performance portfolios: the declaration, the dataset (null while it has not arrived) and the quotes so far. */
@@ -145,7 +148,7 @@ class PerfHomeState(val decl: PerfDecl?, val baskets: Map<String, PerfBasket>?, 
 /** The Homepage's portfolios: the dataset asked off the main thread (again every few seconds until it arrives), then one quote request for the cards' top constituents. */
 @Composable
 fun rememberPerfHome(views: List<String>): PerfHomeState {
-    val ctx = LocalContext.current
+    val ctx = fleetContext()
     val decl = remember { PerfStore.decl(ctx) }
     var baskets by remember { mutableStateOf<Map<String, PerfBasket>?>(null) }
     var asked by remember { mutableIntStateOf(0) }
@@ -153,12 +156,12 @@ fun rememberPerfHome(views: List<String>): PerfHomeState {
     var sov by remember { mutableStateOf<Map<String, Map<String, Double>>>(emptyMap()) }
     LaunchedEffect(baskets, views) {
         val all = baskets ?: return@LaunchedEffect
-        if (views.any { v -> all[v]?.let { PerfPortfolios.isSovereign(it) } == true }) sov = withContext(Dispatchers.IO) { runCatching { SovStore.periods(ctx) }.getOrDefault(emptyMap()) }
+        if (views.any { v -> all[v]?.let { PerfPortfolios.isSovereign(it) } == true }) sov = withContext(FleetDispatchers.io) { runCatching { SovStore.periods(ctx) }.getOrDefault(emptyMap()) }
     }
     LaunchedEffect(views) {
         if (views.isEmpty() || decl == null) return@LaunchedEffect
         while (baskets == null) {
-            baskets = withContext(Dispatchers.IO) { PerfStore.load(ctx) }
+            baskets = withContext(FleetDispatchers.io) { PerfStore.load(ctx) }
             asked += 1
             if (baskets == null) delay(3_000)
         }
@@ -173,7 +176,7 @@ fun rememberPerfHome(views: List<String>): PerfHomeState {
             if (g == null || b == null) emptyList() else PerfPortfolios.symbols(PerfPortfolios.rows(b, PerfPortfolios.schemeOf(g, null), emptyMap(), decl.defaultPeriod, decl.cardTop))
         }.distinct()
         for (batch in syms.chunked(24)) {
-            withContext(Dispatchers.IO) { runCatching { QuotesStore.refresh(qd, batch, force = false) } }
+            withContext(FleetDispatchers.io) { runCatching { QuotesStore.refresh(qd, batch, force = false) } }
             quotes = QuotesStore.liveQuotes()
         }
     }
@@ -285,7 +288,7 @@ private fun perfTopLabel(n: Int): String = if (n <= 0) "All" else "Top $n"
  */
 @Composable
 fun PerfPortfolioPage(view: String, fn: String) {
-    val ctx = LocalContext.current
+    val ctx = fleetContext()
     val p = LocalFinPalette.current
     val decl = remember { PerfStore.decl(ctx) }
     val group = decl?.group(view)
@@ -307,7 +310,7 @@ fun PerfPortfolioPage(view: String, fn: String) {
 
     LaunchedEffect(view) {
         while (baskets == null) {
-            baskets = withContext(Dispatchers.IO) { PerfStore.load(ctx) }
+            baskets = withContext(FleetDispatchers.io) { PerfStore.load(ctx) }
             asked += 1
             if (baskets == null) delay(3_000)
         }
@@ -315,7 +318,7 @@ fun PerfPortfolioPage(view: String, fn: String) {
     val basket = baskets?.get(view)
     // #1727 a sovereign portfolio: the bond returns of the countries without a listed fund, from the sovereign-returns source
     LaunchedEffect(basket, refresh) {
-        if (basket != null && PerfPortfolios.isSovereign(basket)) sov = withContext(Dispatchers.IO) { runCatching { SovStore.periods(ctx) }.getOrDefault(emptyMap()) }
+        if (basket != null && PerfPortfolios.isSovereign(basket)) sov = withContext(FleetDispatchers.io) { runCatching { SovStore.periods(ctx) }.getOrDefault(emptyMap()) }
     }
     LaunchedEffect(basket, scheme, top, refresh) {
         if (basket == null || qdecl == null) return@LaunchedEffect
@@ -323,7 +326,7 @@ fun PerfPortfolioPage(view: String, fn: String) {
         fetching = true
         val syms = (group.benchmarks.map { it.symbol } + PerfPortfolios.symbols(PerfPortfolios.rows(basket, scheme, emptyMap(), period, top))).filter { it.isNotBlank() }.distinct()
         for (batch in syms.chunked(24)) {
-            withContext(Dispatchers.IO) { runCatching { QuotesStore.refresh(qdecl, batch, force = refresh > 0) } }
+            withContext(FleetDispatchers.io) { runCatching { QuotesStore.refresh(qdecl, batch, force = refresh > 0) } }
             quotes = QuotesStore.liveQuotes()
         }
         fetching = false

@@ -1,5 +1,6 @@
 package com.diegonmarcos.capitalfinterm
 
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -54,26 +55,26 @@ class ControlTest {
         assertEquals("c3-infra-api", d.fleetEndpoint)
     }
 
-    @Test fun runPostsThenReadsTheStateBack() {
+    @Test fun runPostsThenReadsTheStateBack() = runBlocking<Unit> {
         val posted = ArrayList<String>()
         val http = object : Http {
-            override fun get(url: String) = body("Exited (0) 1 second ago")
-            override fun post(url: String): String { posted += url; return "{}" }
+            override suspend fun get(url: String) = body("Exited (0) 1 second ago")
+            override suspend fun post(url: String): String { posted += url; return "{}" }
         }
         val (ok, st) = Control.run(d, "http://c3.mesh.test:8081", http, "stop")
         assertTrue(ok)
         assertEquals(CState.STOPPED, st)
         assertEquals(listOf("http://c3.mesh.test:8081/vms/oci-apps/containers/capital-stack-finterm-api/stop"), posted)
         val failing = object : Http {
-            override fun get(url: String): String = throw IOException("down")
-            override fun post(url: String): String = throw IOException("down")
+            override suspend fun get(url: String): String = throw IOException("down")
+            override suspend fun post(url: String): String = throw IOException("down")
         }
         assertEquals(false to CState.UNKNOWN, Control.run(d, "x", failing, "stop"))
     }
 
-    @Test fun reachabilityIsTheHealthAnswerAndNothingElse() {
-        val up = object : Http { override fun get(url: String) = "ok"; override fun post(url: String) = "" }
-        val down = object : Http { override fun get(url: String): String = throw IOException("no route"); override fun post(url: String) = "" }
+    @Test fun reachabilityIsTheHealthAnswerAndNothingElse() = runBlocking<Unit> {
+        val up = object : Http { override suspend fun get(url: String) = "ok"; override suspend fun post(url: String) = "" }
+        val down = object : Http { override suspend fun get(url: String): String = throw IOException("no route"); override suspend fun post(url: String) = "" }
         assertTrue(Mesh.reachable(up, "http://h.test:1", "/health"))
         assertFalse(Mesh.reachable(down, "http://h.test:1", "/health"))
         assertFalse(Mesh.reachable(up, "", "/health"))

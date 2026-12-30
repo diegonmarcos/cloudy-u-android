@@ -1,5 +1,6 @@
 package com.diegonmarcos.capitalfinterm
 
+import kotlinx.coroutines.runBlocking
 import com.diegonmarcos.capitalfinterm.json.JSONArray
 import com.diegonmarcos.capitalfinterm.json.JSONObject
 import com.diegonmarcos.fleet.platform.FleetDate
@@ -19,15 +20,15 @@ class TablesTest {
 
     private class Fake(val answer: (String) -> String?) : Http {
         val asked: MutableList<String> = java.util.Collections.synchronizedList(ArrayList<String>())
-        override fun get(url: String): String {
+        override suspend fun get(url: String): String {
             asked += url
             return answer(url) ?: throw IOException("no route")
         }
 
-        override fun post(url: String): String = throw IOException("no post")
+        override suspend fun post(url: String): String = throw IOException("no post")
     }
 
-    private fun load(d: String, p: String, http: Http, api: ApiRoute? = this.api): PanelData {
+    private suspend fun load(d: String, p: String, http: Http, api: ApiRoute? = this.api): PanelData {
         val dash = Dashboards.byId(dashboards, d)!!
         val panel = dash.panels.first { it.id == p }
         return Engine.load(panel, sources.first { it.id == panel.source }, http, today, model = ModelCtx(sources, dash, api, UserLists(), "2026-10-30T12:00Z"))
@@ -39,7 +40,7 @@ class TablesTest {
 
     // ------------------------------------------------------------------ performance
 
-    @Test fun performanceRowsComeFromTheContainerThroughPerformanceRow() {
+    @Test fun performanceRowsComeFromTheContainerThroughPerformanceRow() = runBlocking<Unit> {
         val http = Fake { u -> if (u.startsWith("http://mesh-base/v1/history?symbol=XLK")) v1Bars("2025-10-30" to 100.0, "2026-10-30" to 110.0) else null }
         val data = load("world_equity_indices", "dm_sectors", http)
         val xlk = data.rows.first { it[0] == "XLK Technology" }
@@ -68,7 +69,7 @@ class TablesTest {
         assertEquals("Emer Mark", Tables.shortName("Emerging Markets Bonds"))
     }
 
-    @Test fun whenTheMeshIsDownTheDirectSourceAnswersUnderTheMappedSymbol() {
+    @Test fun whenTheMeshIsDownTheDirectSourceAnswersUnderTheMappedSymbol() = runBlocking<Unit> {
         val http = Fake { u -> if (u.endsWith("/charts/historical/EWG.json")) cboeBars("2026-09-30" to 50.0, "2026-10-30" to 55.0) else null }
         val data = load("world_equity_indices", "global", http, api = null)
         val dax = data.rows.first { it[0] == "DAX" }
@@ -109,7 +110,7 @@ class TablesTest {
         assertTrue(Tables.rebalanced(listOf(50.0 to a, 50.0 to emptyList())).isEmpty())
     }
 
-    @Test fun modelPortfolioPerformanceRowsArePortfolioThenLegs() {
+    @Test fun modelPortfolioPerformanceRowsArePortfolioThenLegs() = runBlocking<Unit> {
         val http = Fake { u ->
             when {
                 u.contains("symbol=AGG") -> v1Bars("2026-10-29" to 100.0, "2026-10-30" to 101.0)
@@ -124,7 +125,7 @@ class TablesTest {
         assertEquals(listOf("Name", "Last") + Performance.COLUMNS + listOf(Tables.COL_VOL, Tables.COL_MDD), data.columns)
     }
 
-    @Test fun riskComparisonStacksEachPortfolioHeadlineOnTheSameProxies() {
+    @Test fun riskComparisonStacksEachPortfolioHeadlineOnTheSameProxies() = runBlocking<Unit> {
         val http = Fake { u ->
             when {
                 u.contains("symbol=AGG") -> v1Bars("2026-10-29" to 100.0, "2026-10-30" to 101.0)
@@ -155,7 +156,7 @@ class TablesTest {
         assertNull(Tables.cell(emptyList(), 2.0, true, 1.0))
     }
 
-    @Test fun theMatrixHasAveragesThenEveryCountryAndSaysWhyACellIsEmpty() {
+    @Test fun theMatrixHasAveragesThenEveryCountryAndSaysWhyACellIsEmpty() = runBlocking<Unit> {
         val curve = { y: Double -> """{"asof":"2026-10-29","points":[{"key":"3M","label":"3M","tenor_years":0.25,"value":$y},{"key":"10Y","label":"10Y","tenor_years":10,"value":${y + 1}}]}""" }
         val http = Fake { u ->
             when {
@@ -188,7 +189,7 @@ class TablesTest {
         assertTrue(fwd.note.startsWith("1y-forward"))
     }
 
-    @Test fun anAverageOfTheUsAloneIsInsufficientCoverageNotTheUsYield() {
+    @Test fun anAverageOfTheUsAloneIsInsufficientCoverageNotTheUsYield() = runBlocking<Unit> {
         // the CI-emulator case (mesh off, only the Treasury curve answers): World / DM must not repeat the US
         val http = Fake { u -> if (u == "http://mesh-base/v1/curves/US") """{"tenors":["3M","10Y"],"curve":{"country":"US","group":"dm","gdp_weight":0.53,"tenors":[{"tenor":"3M","value":4.16,"date":"2026-10-30","source":"treasury","method":"par"},{"tenor":"10Y","value":4.4,"date":"2026-10-30","source":"treasury","method":"par"},{"tenor":"6M","value":null,"date":null,"source":null,"method":"no free source declared for this cell"}]}}""" else null }
         val data = load("yields_matrix", "spot", http)
@@ -208,7 +209,7 @@ class TablesTest {
         assertEquals(0.0, Tables.coverage(listOf(0.0 to 1.0)), 0.0)
     }
 
-    @Test fun oneMatrixCallFillsEveryCountryAndSaysWhyEachCellIsEmpty() {
+    @Test fun oneMatrixCallFillsEveryCountryAndSaysWhyEachCellIsEmpty() = runBlocking<Unit> {
         val row = { cc: String, g: String, gdp: Double, cells: String -> """{"country":"$cc","group":"$g","gdp_usd":$gdp,"tenors":[$cells]}""" }
         val v = { t: String, x: Double -> """{"tenor":"$t","value":$x,"date":"2026-10-30","source":"s","method":"m"}""" }
         val n = { t: String, why: String -> """{"tenor":"$t","value":null,"date":null,"source":null,"method":"$why"}""" }
@@ -235,7 +236,7 @@ class TablesTest {
         assertEquals(25, data.rows.size)
     }
 
-    @Test fun aMatrixCallWithoutRowsFallsBackToOneCallPerCountry() {
+    @Test fun aMatrixCallWithoutRowsFallsBackToOneCallPerCountry() = runBlocking<Unit> {
         assertNull(Tables.parseOne("""{"rows":[]}""", listOf("US"), "x"))
         val http = Fake { u -> if (u == "http://mesh-base/v1/curves/US") """{"curve":{"tenors":[{"tenor":"3M","value":4.1}]}}""" else null }
         val data = load("yields_matrix", "spot", http)
@@ -243,7 +244,7 @@ class TablesTest {
         assertTrue(http.asked.first() == "http://mesh-base/v1/curves/matrix")
     }
 
-    @Test fun emUsdBondsAreOneRowPerCountryWithTheReasonForEachEmptyCell() {
+    @Test fun emUsdBondsAreOneRowPerCountryWithTheReasonForEachEmptyCell() = runBlocking<Unit> {
         val body = """{"method":"local 10Y total return in USD","rows":[{"country":"BR","currency":"BRL","tenor":"10Y","yield_last":{"month":"2026-09","value":13.1},"usd_return_annualised":{"1y":0.0812,"10y":0.031,"25y":null},"null_reason":null},{"country":"SA","currency":null,"tenor":"10Y","yield_last":null,"usd_return_annualised":{"1y":null,"10y":null,"25y":null},"null_reason":"no free 10-year government yield series for this country"}]}"""
         val http = Fake { u -> if (u == "http://mesh-base/v1/bonds/em-usd") body else null }
         val data = load("yields_matrix", "em_usd", http)
@@ -254,7 +255,7 @@ class TablesTest {
         assertEquals("2026-09", data.asOf)
     }
 
-    @Test fun theEmUsdPanelIsRoutedToTheContainerAndSaysMeshOffWithoutIt() {
+    @Test fun theEmUsdPanelIsRoutedToTheContainerAndSaysMeshOffWithoutIt() = runBlocking<Unit> {
         val dash = Dashboards.byId(dashboards, "yields_matrix")!!
         val panel = dash.panels.first { it.id == "em_usd" }
         val fin = sources.first { it.primary }

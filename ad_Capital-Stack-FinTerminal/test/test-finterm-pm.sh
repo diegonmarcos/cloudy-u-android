@@ -110,7 +110,7 @@ for f, text in src.items():
         if re.search(r'"[^"]*\b%s\b[^"]*"' % re.escape(w), code): bad.append("M5 %s names %r (it is declared in data/pm.json)" % (f, w))
     if re.search(r"\d\s*\.\s*sp\b|\bfontSize\s*=", code): bad.append("M5 %s sets a type size (use the FinType ramp)" % f)
 if "FinMatrix(" not in src["ui/PmPage.kt"] or "FinMatrix(" not in src["ui/PmPanels.kt"]: bad.append("M5 PmPage / PmPanels do not draw the FinMatrix")
-if "Pages.KIND_PM_TABLE" not in read(kt + "ui/SectionPage.kt"): bad.append("M5 SectionPage does not draw the pm_table kind")
+if "Pages.KIND_PM_TABLE" not in read("app/src/commonMain/kotlin/com/diegonmarcos/capitalfinterm/ui/SectionPage.kt"): bad.append("M5 SectionPage does not draw the pm_table kind")
 for b in bad: print("FAIL " + b)
 sys.exit(1 if bad else 0)
 PY
@@ -154,8 +154,8 @@ mutant "an n/a has no reason"            "$JE;d=L('data/pm-performance.json');d[
 mutant "a return is implausible"         "$JE;d=L('data/pm-performance.json');d['portfolios']['mp_60_40']['values']['ytd']=55.0;D('data/pm-performance.json',d)" "M3 mp_60_40/ytd is not a plausible return"
 mutant "Kotlin names a proxy"            "$APPEND;A('$CM/PmPerformance.kt','\nval x = \"URTH\"\n')" "M5 PmPerformance.kt names 'URTH'"
 mutant "a profile is dropped"            "$JE;d=L('data/pm.json');d['profiles']['tabs'].pop();D('data/pm.json',d)" "M4 profiles are"
-mutant "Kotlin names a commodity"        "$APPEND;A('$KT/ui/PmPage.kt','\nval x = \"Gold\"\n')" "M5 ui/PmPage.kt names 'Gold'"
+mutant "Kotlin names a commodity"        "$APPEND;A('app/src/commonMain/kotlin/com/diegonmarcos/capitalfinterm/ui/PmPage.kt','\nval x = \"Gold\"\n')" "M5 ui/PmPage.kt names 'Gold'"
 mutant "Kotlin types an sp literal"      "$APPEND;A('$CM/PmTables.kt','\nval y = 12.sp\n')" "M5 PmTables.kt sets a type size"
-mutant "the panels stop using FinMatrix" "$JE;p='$KT/ui/PmPanels.kt';t=open(p).read();open(p,'w').write(t.replace('FinMatrix(','FinMatrixx('))" "M5 PmPage / PmPanels do not draw the FinMatrix"
+mutant "the panels stop using FinMatrix" "$JE;p='app/src/commonMain/kotlin/com/diegonmarcos/capitalfinterm/ui/PmPanels.kt';t=open(p).read();open(p,'w').write(t.replace('FinMatrix(','FinMatrixx('))" "M5 PmPage / PmPanels do not draw the FinMatrix"
 
 [ "$FAILS" -eq 0 ] && echo "ALL GREEN" || { echo "$FAILS FAILED"; exit 1; }
