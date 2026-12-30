@@ -1,0 +1,153 @@
+{
+ "_doc": "#2495 what the three agent apps carried on the day they were folded into Cloud C3 (their build.json, res/values and libs). SelfHealingAgents2495Test holds Cloud C3 to it: a field that goes missing is red.",
+ "pages": {
+  "agi_self_healing": [
+   "System",
+   "Morpheus",
+   "Watchdog",
+   "WatchTower"
+  ],
+  "agi_healing_morpheus": [
+   "Workflows",
+   "Health",
+   "Fleet",
+   "Boards"
+  ]
+ },
+ "morpheus": {
+  "dagu_url": "https://workflows.diegonmarcos.com",
+  "paca_url": "https://paca.diegonmarcos.com",
+  "paca_direct": "10.0.0.6:8095",
+  "superapp_package": "com.diegonmarcos.superapp"
+ },
+ "watchtower": {
+  "source": "github_actions",
+  "window_runs": 30,
+  "cache_minutes": 15,
+  "repos": [
+   {
+    "owner": "diegonmarcos",
+    "repo": "cloudy-u-android",
+    "label": "android"
+   },
+   {
+    "owner": "diegonmarcos",
+    "repo": "cloud-infra",
+    "label": "cloud"
+   },
+   {
+    "owner": "diegonmarcos",
+    "repo": "cloudy-u-containers",
+    "label": "containers"
+   },
+   {
+    "owner": "diegonmarcos",
+    "repo": "cloudy-u-linux",
+    "label": "linux"
+   },
+   {
+    "owner": "diegonmarcos",
+    "repo": "diegonmarcos.github.io",
+    "label": "front"
+   }
+  ]
+ },
+ "watchtower_strings": {
+  "screen_subtitle": "Delivery analytics · last %1$d runs per repo",
+  "loading": "Counting runs…",
+  "refresh": "Refresh",
+  "fleet_header": "Fleet",
+  "stat_runs": "%1$d runs",
+  "stat_success_rate": "%1$d%% green",
+  "stat_failures": "%1$d failed",
+  "stat_superseded": "%1$d superseded",
+  "stat_last_green": "last green %1$s",
+  "stat_no_green": "no green run in this window",
+  "workflows_header": "By workflow · worst first",
+  "workflow_row": "%1$d/%2$d green",
+  "err_rate_limited": "Rate limited — GitHub's anonymous 60 requests/hour quota is spent. Retry in a few minutes.",
+  "err_unreachable": "Unreachable — GitHub did not answer. Check the network.",
+  "err_empty": "No workflow runs in this window.",
+  "stale_notice": "Showing the last cached counts — the live fetch failed."
+ },
+ "watchtower_strings_es": [
+  "screen_subtitle",
+  "loading",
+  "refresh",
+  "fleet_header",
+  "stat_runs",
+  "stat_success_rate",
+  "stat_failures",
+  "stat_superseded",
+  "stat_last_green",
+  "stat_no_green",
+  "workflows_header",
+  "workflow_row",
+  "err_rate_limited",
+  "err_unreachable",
+  "err_empty",
+  "stale_notice"
+ ],
+ "watchdog": {
+  "asset": "watchdog-app.html",
+  "application_id": "com.diegonmarcos.cloudc3",
+  "receiver": "com.diegonmarcos.superapp.watchdog.BridgeReceiver",
+  "actions": [
+   "com.diegonmarcos.watchdog.WANTS",
+   "com.diegonmarcos.watchdog.PUSH",
+   "com.diegonmarcos.watchdog.LOG"
+  ],
+  "block": {
+   "_doc": "Baked into libs:watchdog as WATCHDOG_TARGETS_JSON_B64 / _CMD. Host, port, user and the command are DATA, never Kotlin constants — the same rule cloud-ide's terminal-targets.json follows. Loopback because Android shares 127.0.0.1 across app sandboxes. Auth is key-based and the key is generated in-app: add the public line (Setup screen) to ~/.ssh/authorized_keys in the env. The app pushes its own panel and sampler into the env's cache at connect time and runs them from there, so a bare nix-on-droid needs nothing installed — only the ssh key, which the env's own installer provisions.",
+   "backend_default": "nix-on-droid",
+   "targets": {
+    "backends": {
+     "nix-on-droid": {
+      "label": "Nix-on-Droid",
+      "host": "127.0.0.1",
+      "port": 8024,
+      "user": "nix-on-droid",
+      "_doc": "8024, read off the device, not the 8022 that was assumed: nix-on-droid's sshd_config sets Port 8024 on this phone. Data, so a phone that differs is a one-line change here."
+     },
+     "termux": {
+      "label": "Termux",
+      "host": "127.0.0.1",
+      "port": 8023,
+      "user": "termux"
+     }
+    }
+   },
+   "tools": {
+    "_doc": "Where libs:watchdog fetches the binaries it SHIPS. The APK carries them; nothing is ever installed on the phone. aarch64 static musl, because that is every Android device this decade and musl does not care which libc the environment has — or whether it has one.",
+    "repo": "diegonmarcos/cloudy-u-linux",
+    "tag": "c3-watchdog-latest",
+    "ui_asset": "c3-watchdog-app.html"
+   }
+  },
+  "external_inputs": [
+   {
+    "repo": "diegonmarcos/cloudy-u-linux",
+    "tag": "c3-watchdog-latest",
+    "asset": "c3-watchdog-aarch64"
+   },
+   {
+    "repo": "diegonmarcos/cloudy-u-linux",
+    "tag": "c3-watchdog-latest",
+    "asset": "c3-watchdog-tui-aarch64"
+   },
+   {
+    "repo": "diegonmarcos/cloudy-u-linux",
+    "tag": "c3-watchdog-latest",
+    "asset": "c3-watchdog-app.html"
+   }
+  ]
+ },
+ "aliases": {
+  "morpheus": "agi_healing_morpheus",
+  "c3-morpheus": "agi_healing_morpheus",
+  "watchdog": "agi_healing_watchdog",
+  "c3-watchdog": "agi_healing_watchdog",
+  "watchtower": "agi_healing_watchtower",
+  "c3-watchtower": "agi_healing_watchtower"
+ }
+}

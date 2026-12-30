@@ -12,6 +12,7 @@ permissions:
   contents: read
 env:
   WORK_DIR: ac_cloud-c3
+  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}   # #2495 libs:watchdog's preBuild downloads with gh
   # the input reaches the scripts through the environment only, never interpolated into a run: script (expression injection)
   MUT: ${{ inputs.name }}
 jobs:
