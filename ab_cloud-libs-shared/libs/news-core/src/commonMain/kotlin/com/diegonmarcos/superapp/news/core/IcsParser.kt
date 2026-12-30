@@ -1,4 +1,4 @@
-package com.diegonmarcos.superapp.news
+package com.diegonmarcos.superapp.news.core
 
 // Copied verbatim (package line only changed) from
 // ac_cloud-tasks/libs/cal/src/main/java/com/diegonmarcos/superapp/cal/IcsParser.kt

@@ -1,5 +1,13 @@
 package com.diegonmarcos.superapp.news
 
+import com.diegonmarcos.superapp.news.core.DynamicChannels
+import com.diegonmarcos.superapp.news.core.GdeltArticle
+import com.diegonmarcos.superapp.news.core.IcsParser
+import com.diegonmarcos.superapp.news.core.NewsSourceConfig
+import com.diegonmarcos.superapp.news.core.RssParser
+import com.diegonmarcos.superapp.news.core.TimelinePoint
+import com.diegonmarcos.superapp.news.core.ToneEntry
+import com.diegonmarcos.superapp.news.core.TopicSummary
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.BufferedReader
