@@ -1,13 +1,20 @@
 package com.diegonmarcos.cloudnav.tracker
 
-import org.json.JSONObject
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.double
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.test.Test
 
 /** #1145: the Day map's route model: polyline per mode, mode icons on moves, category icons on visits, current position. */
 class RouteGeoTest {
+    private fun parsed(s: String) = Json.parseToJsonElement(s).jsonObject
+    private fun JsonElement.at(k: String): JsonElement = jsonObject.getValue(k)
     private val home = Place(40.0, 3.0, "Home")
     private val cafe = Place(40.01, 3.01, "Cafe", category = PoiCategory.FOOD.name)
     private val day = listOf<DaySeg>(
@@ -44,13 +51,12 @@ class RouteGeoTest {
 
     @Test fun `geojson is lon-lat, coloured per mode and valid`() {
         val m = RouteGeo.build(day, live = true)
-        val lines = JSONObject(RouteGeo.linesJson(m)).getJSONArray("features")
-        val f = lines.getJSONObject(0)
-        assertEquals("#60A5FA", f.getJSONObject("properties").getString("color"))
-        assertEquals(3.0, f.getJSONObject("geometry").getJSONArray("coordinates").getJSONArray(0).getDouble(0), 0.0)   // lon first
-        assertEquals(3, JSONObject(RouteGeo.markersJson(m)).getJSONArray("features").length())
-        assertEquals(1, JSONObject(RouteGeo.currentJson(m)).getJSONArray("features").length())
-        assertEquals(0, JSONObject(RouteGeo.currentJson(RouteGeo.build(day))).getJSONArray("features").length())
+        val f = parsed(RouteGeo.linesJson(m)).at("features").jsonArray[0]
+        assertEquals("#60A5FA", f.at("properties").at("color").jsonPrimitive.content)
+        assertEquals(3.0, f.at("geometry").at("coordinates").jsonArray[0].jsonArray[0].jsonPrimitive.double, 0.0)   // lon first
+        assertEquals(3, parsed(RouteGeo.markersJson(m)).at("features").jsonArray.size)
+        assertEquals(1, parsed(RouteGeo.currentJson(m)).at("features").jsonArray.size)
+        assertEquals(0, parsed(RouteGeo.currentJson(RouteGeo.build(day))).at("features").jsonArray.size)
     }
 
     @Test fun `every mode has its own colour and icon, and every icon is registered for the map`() {

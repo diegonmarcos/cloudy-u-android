@@ -1,43 +1,59 @@
 package com.diegonmarcos.cloudnav.tracker
 
-import org.json.JSONArray
-import org.json.JSONObject
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Test
-import java.time.LocalDate
-import java.time.ZoneId
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.plus
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import kotlin.math.abs
+import kotlin.math.roundToLong
+import kotlin.time.Instant
+import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.test.Test
+import kotlinx.datetime.LocalDate
 
 /**
  * #1862 / #1863 the segment model the Timeline strips and the Explored calendar share: blocks cover the 24 h without gap or overlap,
  * one colour per state, one icon per transport mode, the city under each sleep, and the day/night gradient from sunrise / sunset.
  */
 class DaySegmentsTest {
-    private val zone: ZoneId = ZoneId.of("Europe/Berlin")
-    private val date = LocalDate.of(2026, 11, 22)
-    private val from = DayTimeline.dayStart(date, zone); private val to = DayTimeline.dayStart(date.plusDays(1), zone)
-    private fun t(h: Double) = from + Math.round(h * 3_600_000)
+    private val zone: TimeZone = TimeZone.of("Europe/Berlin")
+    private val date = LocalDate(2026, 11, 22)
+    private val from = DayTimeline.dayStart(date, zone); private val to = DayTimeline.dayStart(date.plus(1, DateTimeUnit.DAY), zone)
+    private fun t(h: Double) = from + (h * 3_600_000).roundToLong()
 
     /** The 2026-11-22 Timeline of the ticket's screenshot, as `tracker/segments` serves it (a gap 16:20-17:00 left on purpose). */
-    private fun segments(): JSONObject {
-        fun loc(lat: Double, lon: Double, name: String = "", city: String = "Berlin") = JSONObject().put("lat", lat).put("lon", lon).put("name", name).put("city", city).put("address", "")
-        val a = JSONArray()
-        a.put(JSONObject().put("type", "stay").put("kind", "sleep").put("start", t(0.0)).put("end", t(8.0)).put("location", loc(52.50397, 13.44737)))
-        a.put(JSONObject().put("type", "stay").put("kind", "idle").put("start", t(8.0)).put("end", t(11.87)).put("location", loc(52.50397, 13.44737)))
-        a.put(JSONObject().put("type", "move").put("mode", "walk").put("start", t(11.87)).put("end", t(12.03)).put("distance_m", 368).put("steps", 600).put("from", loc(52.50397, 13.44737)).put("to", loc(52.50604, 13.45067)))
-        a.put(JSONObject().put("type", "stay").put("kind", "idle").put("start", t(12.03)).put("end", t(12.17)).put("location", loc(52.50604, 13.45067, "Cafe")))
-        a.put(JSONObject().put("type", "move").put("mode", "run").put("start", t(12.17)).put("end", t(12.9)).put("distance_m", 9200).put("steps", 3954).put("from", loc(52.50604, 13.45067)).put("to", loc(52.45833, 13.37439)))
-        a.put(JSONObject().put("type", "move").put("mode", "train").put("start", t(13.72)).put("end", t(14.93)).put("distance_m", 9100).put("steps", 0).put("from", loc(52.45833, 13.37439)).put("to", loc(52.52, 13.40)))
-        a.put(JSONObject().put("type", "stay").put("kind", "idle").put("start", t(14.93)).put("end", t(16.33)).put("location", JSONObject.NULL))
-        a.put(JSONObject().put("type", "stay").put("kind", "sleep").put("start", t(23.0)).put("end", t(24.0)).put("location", loc(48.85, 2.35, city = "Paris")))
-        return JSONObject().put("version", 1).put("segments", a)
+    private fun segments(): JsonObject {
+        fun loc(lat: Double, lon: Double, name: String = "", city: String = "Berlin") = buildJsonObject { put("lat", lat); put("lon", lon); put("name", name); put("city", city); put("address", "") }
+        fun stay(kind: String, a: Double, b: Double, location: JsonObject?) = buildJsonObject {
+            put("type", "stay"); put("kind", kind); put("start", t(a)); put("end", t(b)); put("location", location ?: JsonNull)
+        }
+        fun move(mode: String, a: Double, b: Double, dist: Int, steps: Int, from: JsonObject, to: JsonObject) = buildJsonObject {
+            put("type", "move"); put("mode", mode); put("start", t(a)); put("end", t(b)); put("distance_m", dist); put("steps", steps); put("from", from); put("to", to)
+        }
+        val segs = listOf(
+            stay("sleep", 0.0, 8.0, loc(52.50397, 13.44737)),
+            stay("idle", 8.0, 11.87, loc(52.50397, 13.44737)),
+            move("walk", 11.87, 12.03, 368, 600, loc(52.50397, 13.44737), loc(52.50604, 13.45067)),
+            stay("idle", 12.03, 12.17, loc(52.50604, 13.45067, "Cafe")),
+            move("run", 12.17, 12.9, 9200, 3954, loc(52.50604, 13.45067), loc(52.45833, 13.37439)),
+            move("train", 13.72, 14.93, 9100, 0, loc(52.45833, 13.37439), loc(52.52, 13.40)),
+            stay("idle", 14.93, 16.33, null),
+            stay("sleep", 23.0, 24.0, loc(48.85, 2.35, city = "Paris")),
+        )
+        return buildJsonObject { put("version", 1); putJsonArray("segments") { segs.forEach { add(it) } } }
     }
 
     private fun assertCovers(b: List<Block>) {
         assertEquals(from, b.first().startMs); assertEquals(to, b.last().endMs)
-        b.zipWithNext().forEach { (x, y) -> assertEquals("no gap, no overlap", x.endMs, y.startMs) }
+        b.zipWithNext().forEach { (x, y) -> assertEquals(x.endMs, y.startMs, "no gap, no overlap") }
         assertTrue(b.all { it.endMs > it.startMs })
         assertEquals(to - from, b.sumOf { it.durationMs })
     }
@@ -47,7 +63,7 @@ class DaySegmentsTest {
         val b = DaySegments.blocksOfRows(rows, from, to)
         assertCovers(b)
         assertEquals(SegState.SLEEP, b.first().state)
-        assertTrue("the 12:54-13:43 gap is no data", b.any { it.state == SegState.NONE && it.startMs == t(12.9) && it.endMs == t(13.72) })
+        assertTrue(b.any { it.state == SegState.NONE && it.startMs == t(12.9) && it.endMs == t(13.72) }, "the 12:54-13:43 gap is no data")
         assertEquals(SegState.NONE, b.single { it.startMs == t(14.93) }.state)   // a stay with no place
         assertEquals(SegState.STAY, b.single { it.startMs == t(12.03) }.state)   // a named place
         assertEquals(SegState.IDLE, b.single { it.startMs == t(8.0) }.state)
@@ -85,16 +101,16 @@ class DaySegmentsTest {
     }
 
     @Test fun `daylight from the location, else a fixed curve, and the strip runs black to blue`() {
-        val june = DaySegments.daylight(LocalDate.of(2026, 6, 21), 52.52, 13.40, zone)
-        fun hm(ms: Long?) = java.time.Instant.ofEpochMilli(ms!!).atZone(zone).toLocalTime().toSecondOfDay() / 60
-        assertTrue("Berlin sunrise about 04:43", Math.abs(hm(june.sunriseMs) - (4 * 60 + 43)) <= 10)
-        assertTrue("Berlin sunset about 21:33", Math.abs(hm(june.sunsetMs) - (21 * 60 + 33)) <= 10)
+        val june = DaySegments.daylight(LocalDate(2026, 6, 21), 52.52, 13.40, zone)
+        fun hm(ms: Long?) = Instant.fromEpochMilliseconds(ms!!).toLocalDateTime(zone).time.toSecondOfDay() / 60
+        assertTrue(abs(hm(june.sunriseMs) - (4 * 60 + 43)) <= 10, "Berlin sunrise about 04:43")
+        assertTrue(abs(hm(june.sunsetMs) - (21 * 60 + 33)) <= 10, "Berlin sunset about 21:33")
         val nov = DaySegments.daylight(date, 52.52, 13.40, zone)
-        assertTrue(Math.abs(hm(nov.sunriseMs) - (7 * 60 + 41)) <= 10); assertTrue(Math.abs(hm(nov.sunsetMs) - (15 * 60 + 58)) <= 10)
+        assertTrue(abs(hm(nov.sunriseMs) - (7 * 60 + 41)) <= 10); assertTrue(abs(hm(nov.sunsetMs) - (15 * 60 + 58)) <= 10)
         val fixed = DaySegments.daylight(date, null, null, zone)
         assertEquals(false, fixed.known); assertEquals(t(6.0), fixed.sunriseMs); assertEquals(t(18.0), fixed.sunsetMs)
-        val polar = DaySegments.daylight(LocalDate.of(2026, 12, 21), 78.2, 15.6, ZoneId.of("Arctic/Longyearbyen"))
-        assertNull(polar.sunriseMs); assertEquals(0f, DaySegments.brightness(DayTimeline.dayStart(LocalDate.of(2026, 12, 21), ZoneId.of("Arctic/Longyearbyen")) + 43_200_000L, polar))
+        val polar = DaySegments.daylight(LocalDate(2026, 12, 21), 78.2, 15.6, TimeZone.of("Arctic/Longyearbyen"))
+        assertNull(polar.sunriseMs); assertEquals(0f, DaySegments.brightness(DayTimeline.dayStart(LocalDate(2026, 12, 21), TimeZone.of("Arctic/Longyearbyen")) + 43_200_000L, polar))
         val g = DaySegments.gradient(nov, from)
         assertEquals(49, g.size); assertEquals(0f, g.first().first); assertEquals(1f, g.last().first)
         assertEquals(DaySegments.NIGHT_ARGB, g.first().second); assertEquals(DaySegments.NIGHT_ARGB, g.last().second)

@@ -1,9 +1,17 @@
 package com.diegonmarcos.cloudnav.tracker
 
-import android.content.Context
-import org.json.JSONArray
-import org.json.JSONObject
-import java.time.LocalDate
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.add
+import kotlinx.serialization.json.addJsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.json.putJsonObject
+import kotlin.math.roundToLong
 
 /** One night's sleep place on a trip: the city and, when known, where. */
 data class TripStop(val date: LocalDate, val city: String, val lat: Double?, val lon: Double?)
@@ -39,7 +47,7 @@ object Trips {
     fun detectHome(days: List<DayStats>): String? {
         val sorted = days.sortedBy { it.date }
         val last = sorted.lastOrNull { norm(it.sleepCity) != null }?.date ?: return null
-        val inWin = sorted.filter { it.date.isAfter(last.minusDays(HOME_WINDOW_DAYS.toLong())) }
+        val inWin = sorted.filter { it.date > last.minus(HOME_WINDOW_DAYS, DateTimeUnit.DAY) }
         val counts = LinkedHashMap<String, Int>(); val lastSeen = HashMap<String, LocalDate>()
         for (d in inWin) { val c = norm(d.sleepCity) ?: continue
             val key = counts.keys.firstOrNull { same(it, c) } ?: c
@@ -73,13 +81,13 @@ object Trips {
                 stops += TripStop(d.date, c, d.sleepLat, d.sleepLon)
             }
             // the departure day (evening of the first night) through the return day
-            for (d in sorted) if (!d.date.isBefore(first.minusDays(1)) && !d.date.isAfter(lastD))
+            for (d in sorted) if (d.date >= first.minus(1, DateTimeUnit.DAY) && d.date <= lastD)
                 d.vehicleM.forEach { (m, v) -> veh[m] = (veh[m] ?: 0.0) + v }
-            trips += Trip(first.minusDays(1), lastD, run.size, cities, veh, stops, ongoing)
+            trips += Trip(first.minus(1, DateTimeUnit.DAY), lastD, run.size, cities, veh, stops, ongoing)
             run = ArrayList()
         }
         for (d in sorted) {
-            if (prev != null && d.date != prev!!.plusDays(1)) { flush(false); carry = null }
+            if (prev != null && d.date != prev!!.plus(1, DateTimeUnit.DAY)) { flush(false); carry = null }
             prev = d.date
             val c = norm(d.sleepCity) ?: carry ?: continue
             carry = c
@@ -90,26 +98,25 @@ object Trips {
     }
 }
 
-/** The owner's home-city override, kept in the app's own preferences. Blank = detect. */
-class HomeStore(ctx: Context) {
-    private val sp = ctx.applicationContext.getSharedPreferences("tracker_home", Context.MODE_PRIVATE)
-    fun get(): String? = sp.getString("city", null)?.trim()?.takeIf { it.isNotEmpty() }
-    fun set(city: String?) { sp.edit().putString("city", city?.trim()?.takeIf { it.isNotEmpty() }).apply() }
-}
-
 /** Wire shape of `tracker/trips` (contract version [VERSION]): fields are only added within a version. */
 object TripsJson {
     const val VERSION = 1
-    fun toJson(r: TripsResult): JSONObject {
-        val arr = JSONArray()
-        for (t in r.trips.asReversed()) {
-            val veh = JSONObject(); t.vehicleM.forEach { (m, v) -> veh.put(m.name.lowercase(), Math.round(v)) }
-            val route = JSONArray()
-            for (s in t.stops) route.put(JSONObject().put("date", s.date.toString()).put("city", s.city).apply { if (s.lat != null && s.lon != null) put("lat", s.lat).put("lon", s.lon) })
-            arr.put(JSONObject().put("start", t.start.toString()).put("end", t.end.toString()).put("nights", t.nights)
-                .put("cities", JSONArray(t.cities)).put("distance_m", Math.round(t.distanceM)).put("vehicle_m", veh)
-                .put("route", route).put("ongoing", t.ongoing))
+    fun toJson(r: TripsResult): JsonObject = buildJsonObject {
+        put("version", VERSION); put("home", r.home ?: ""); put("home_source", if (r.owner) "owner" else "auto")
+        putJsonArray("trips") {
+            for (t in r.trips.asReversed()) addJsonObject {
+                put("start", t.start.toString()); put("end", t.end.toString()); put("nights", t.nights)
+                putJsonArray("cities") { t.cities.forEach { add(it) } }
+                put("distance_m", t.distanceM.roundToLong())
+                putJsonObject("vehicle_m") { t.vehicleM.forEach { (m, v) -> put(m.name.lowercase(), v.roundToLong()) } }
+                putJsonArray("route") {
+                    for (s in t.stops) addJsonObject {
+                        put("date", s.date.toString()); put("city", s.city)
+                        if (s.lat != null && s.lon != null) { put("lat", s.lat); put("lon", s.lon) }
+                    }
+                }
+                put("ongoing", t.ongoing)
+            }
         }
-        return JSONObject().put("version", VERSION).put("home", r.home ?: "").put("home_source", if (r.owner) "owner" else "auto").put("trips", arr)
     }
 }

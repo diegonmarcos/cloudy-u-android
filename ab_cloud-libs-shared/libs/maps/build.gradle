@@ -83,6 +83,8 @@ android {
         buildConfigField "String", "UI_DEFAULT_TRAVEL_MODE",       "\"${defaultTravelMode}\""
         buildConfigField "String", "UI_ROUTING_ENDPOINT",          "\"${routingEndpoint}\""
     }
+    // #2490 the timeline rules are wasm-pure: Cloud Nav's web build compiles the same files
+    sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
     buildFeatures {
         buildConfig = true
         compose = true
@@ -106,6 +108,9 @@ dependencies {
     // The fleet's Compose kit: CloudKitTheme + KitPalette + KitComposeFragment, the base of every page here.
     // api: the pages ARE KitComposeFragments, so a host that names one needs the kit's class.
     api project(':libs:ui-kit')
+
+    api 'org.jetbrains.kotlinx:kotlinx-datetime:0.7.1'                 // TimeZone in the shared timeline rules' signatures
+    api 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.10.0'      // TimelineJson returns a JsonObject
 
     implementation 'androidx.core:core-ktx:1.13.1'
     implementation 'androidx.fragment:fragment-ktx:1.8.5'

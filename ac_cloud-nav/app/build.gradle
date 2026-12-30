@@ -1,6 +1,6 @@
 plugins {
     id 'com.android.application'
-    id 'org.jetbrains.kotlin.android'
+    id 'fleet.kmp.app'   // #2490 Kotlin Multiplatform: androidTarget, src/commonMain (+ commonTest), no kotlin.android
     id 'org.jetbrains.kotlin.plugin.compose'
 }
 
@@ -198,8 +198,6 @@ def buildSampleSize = buildHistorySecs.size()
 android {
     namespace 'com.diegonmarcos.cloudnav'
 
-    // #2354 the wasm-pure Kotlin lives in src/commonMain; the APK compiles the same files
-    sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
     compileSdk 35
 
     // #855 FleetMigrationTest reads the fleet manifest out of the installed Cloud-Lib-Fleetconfig
@@ -301,12 +299,16 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = '17' }
     // #1944 the background card's Robolectric test (NavBackgroundCardTest) needs the merged resources.
     testOptions { unitTests { includeAndroidResources = true } }
 }
 
 dependencies {
+    // #2490 what src/commonMain (and its src/commonTest, run by testDebugUnitTest) reads
+    commonMainImplementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.10.0'
+    commonMainImplementation 'org.jetbrains.kotlinx:kotlinx-datetime:0.7.1'
+    commonTestImplementation 'org.jetbrains.kotlin:kotlin-test'
+
     implementation project(':libs:web-core')   // #1371 the fleet's one web view (CloudWeb, WebProfile)
     implementation project(':libs:analytics')
     implementation project(':libs:core')

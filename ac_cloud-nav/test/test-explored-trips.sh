@@ -23,15 +23,18 @@ import os, re, sys, tempfile, shutil
 root = sys.argv[1]
 T = "app/src/main/java/com/diegonmarcos/cloudnav/tracker/"
 JT = "app/src/test/java/com/diegonmarcos/cloudnav/tracker/"
+C = "app/src/commonMain/kotlin/com/diegonmarcos/cloudnav/tracker/"     # #2490 the shared rules and their tests
+CT = "app/src/commonTest/kotlin/com/diegonmarcos/cloudnav/tracker/"
 FILES = [T + f for f in ["DayScreen.kt", "DayFragment.kt", "AggregatesStore.kt", "ExploredCache.kt", "ExploredStore.kt", "ExploredData.kt", "ExploredViews.kt",
-                         "DaySegments.kt", "SegmentStrips.kt", "TrackerScreens.kt", "TrackerRows.kt", "TakeoutImportScreen.kt", "NavTimelineExtra.kt", "ExploredRepository.kt"]] + \
-        [JT + f for f in ["ExploredCacheTest.kt", "ExploredDataTest.kt", "DaySegmentsTest.kt", "ExploredRepositoryTest.kt", "KmlImportExploredTest.kt"]]
+                         "SegmentStrips.kt", "TrackerScreens.kt", "TakeoutImportScreen.kt", "NavTimelineExtra.kt", "ExploredRepository.kt"]] + \
+        [JT + f for f in ["ExploredCacheTest.kt", "ExploredDataTest.kt", "ExploredRepositoryTest.kt", "KmlImportExploredTest.kt"]] + \
+        [C + "DaySegments.kt", C + "TrackerRows.kt", CT + "DaySegmentsTest.kt"]
 fails = []
 def ok(c, good, bad):
     print(("  PASS: " + good) if c else ("  FAIL: " + bad))
     if not c: fails.append(bad)
 def load(top): return {f: open(os.path.join(top, f), errors="ignore").read() for f in FILES if os.path.exists(os.path.join(top, f))}
-def g(src, f): return src.get(T + f, "")
+def g(src, f): return src.get(T + f, src.get(C + f, ""))
 
 ORDER = ["DAY", "WEEK", "MONTH", "WORLD", "CITIES", "PLACES", "TRIPS", "INSIGHTS", "IMPORT"]
 GROUPS = {"DAY": 0, "WEEK": 0, "MONTH": 0, "WORLD": 1, "CITIES": 1, "PLACES": 1, "TRIPS": 1, "INSIGHTS": 1, "IMPORT": 2}
@@ -83,7 +86,7 @@ def check(top):
                and all(t in g(s, "SegmentStrips.kt") for t in ["Brush.horizontalGradient", "DayIcons.mode(b.mode)", "StripTags.sleepCity(i)"])
                and "fun gradient(" in seg and "fun sleepCities(" in seg and "fun modeIcon(" in seg)
     # E6
-    jt = "".join(s.get(JT + f, "") for f in ["ExploredCacheTest.kt", "ExploredDataTest.kt", "DaySegmentsTest.kt", "ExploredRepositoryTest.kt", "KmlImportExploredTest.kt"])
+    jt = "".join(s.get(JT + f, s.get(CT + f, "")) for f in ["ExploredCacheTest.kt", "ExploredDataTest.kt", "DaySegmentsTest.kt", "ExploredRepositoryTest.kt", "KmlImportExploredTest.kt"])
     r["e6"] = all(t in jt for t in ["`a second open recomputes nothing", "an import recomputes only the dates it touches", "equal a full recompute",
                                      "export JSON round-trips", "KMZ is a zip", "never remove a unique record", "delete by dates removes only that range",
                                      "refresh (clear then rebuild) equals a full recompute", "tables sort by any column", "cover the 24 h without overlap", "(mutation)",

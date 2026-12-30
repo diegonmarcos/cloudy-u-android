@@ -1,7 +1,10 @@
 package com.diegonmarcos.cloudnav.tracker
 
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.put
 
 /** One reverse-geocode / POI answer, provider-neutral: the full address plus the POI name and its OSM tag (class, type). */
 data class Geocoded(
@@ -11,13 +14,15 @@ data class Geocoded(
 ) {
     val category: PoiCategory get() = PoiCategory.of(osmClass, osmType)
     val isPoi: Boolean get() = !name.isNullOrBlank() && category != PoiCategory.OTHER
-    fun toJson(): String = JSONObject().put("v", 2).put("name", name ?: "").put("street", street ?: "").put("postcode", postcode ?: "")
-        .put("neighborhood", neighborhood ?: "").put("city", city ?: "").put("state", state ?: "").put("country", country ?: "")
-        .put("class", osmClass ?: "").put("type", osmType ?: "").toString()
+    fun toJson(): String = buildJsonObject {
+        put("v", 2); put("name", name ?: ""); put("street", street ?: ""); put("postcode", postcode ?: "")
+        put("neighborhood", neighborhood ?: ""); put("city", city ?: ""); put("state", state ?: ""); put("country", country ?: "")
+        put("class", osmClass ?: ""); put("type", osmType ?: "")
+    }.toString()
 
     companion object {
         fun fromJson(s: String): Geocoded? = runCatching {
-            val o = JSONObject(s)
+            val o = Json.parseToJsonElement(s).jsonObject
             fun v(k: String) = o.optString(k, "").takeIf { it.isNotBlank() }
             Geocoded(v("name"), v("street"), v("postcode"), v("neighborhood"), v("city"), v("state"), v("country"), v("class"), v("type"))
         }.getOrNull()
@@ -28,7 +33,8 @@ data class Geocoded(
 object AddressParser {
     private val POI_KEYS = listOf("amenity", "shop", "tourism", "leisure", "office", "historic", "healthcare", "railway", "aeroway", "public_transport")
 
-    private fun JSONObject.str(k: String): String? = if (has(k) && !isNull(k)) optString(k).trim().takeIf { it.isNotEmpty() } else null
+    private fun JsonObject.str(k: String): String? = optString(k).trim().takeIf { it.isNotEmpty() }
+    private fun root(body: String): JsonObject = Json.parseToJsonElement(body).jsonObject
 
     private fun street(road: String?, number: String?): String? = when {
         road == null -> null
@@ -46,8 +52,8 @@ object AddressParser {
 
     /** Nominatim /reverse (format=json, addressdetails=1): `address` plus the top-level `class`/`type` (or `category`) and `name`. */
     fun nominatim(body: String): Geocoded? {
-        val root = JSONObject(body)
-        val a = root.optJSONObject("address") ?: return null
+        val root = root(body)
+        val a = root.obj("address") ?: return null
         val cls = root.str("class") ?: root.str("category")
         val type = root.str("type")
         // the POI's own name: top-level name, else the address key named after its class (amenity: "Cafe X")
@@ -63,9 +69,8 @@ object AddressParser {
 
     /** Photon /reverse: first feature's properties (name, street, housenumber, postcode, city, state, country, osm_key, osm_value). */
     fun photon(body: String): Geocoded? {
-        val f = JSONObject(body).optJSONArray("features") ?: return null
-        if (f.length() == 0) return null
-        val p = f.getJSONObject(0).optJSONObject("properties") ?: return null
+        val f = root(body).arr("features") ?: return null
+        val p = (f.firstOrNull() as? JsonObject)?.obj("properties") ?: return null
         return Geocoded(
             name = p.str("name"), street = street(p.str("street"), p.str("housenumber")), postcode = p.str("postcode"),
             neighborhood = p.str("district") ?: p.str("locality"), city = p.str("city"), state = p.str("state"), country = p.str("country"),
@@ -75,9 +80,9 @@ object AddressParser {
 
     /** Overpass `out tags center` answer: the nearest named POI (first element with a name and a POI key). */
     fun overpass(body: String): Geocoded? {
-        val els: JSONArray = JSONObject(body).optJSONArray("elements") ?: return null
-        for (i in 0 until els.length()) {
-            val t = els.getJSONObject(i).optJSONObject("tags") ?: continue
+        val els = root(body).arr("elements") ?: return null
+        for (el in els) {
+            val t = (el as? JsonObject)?.obj("tags") ?: continue
             val name = t.str("name") ?: continue
             val key = POI_KEYS.firstOrNull { t.str(it) != null } ?: continue
             return Geocoded(name = name, street = street(t.str("addr:street"), t.str("addr:housenumber")), postcode = t.str("addr:postcode"),
@@ -88,7 +93,7 @@ object AddressParser {
 
     /** The Overpass QL for the nearest named POI within [radiusM] of a point. */
     fun overpassQuery(lat: Double, lon: Double, radiusM: Int = 40): String =
-        "[out:json][timeout:10];nwr(around:$radiusM,${"%.6f".format(java.util.Locale.US, lat)},${"%.6f".format(java.util.Locale.US, lon)})" +
+        "[out:json][timeout:10];nwr(around:$radiusM,${fixed(lat, 6)},${fixed(lon, 6)})" +
             "[name][~\"^(${POI_KEYS.joinToString("|")})$\"~\".\"];out tags center 1;"
 
     /** [base] (street / postcode / city / state / country answer) with the POI [poi] folded in: its name and tag win, the address fills gaps. */

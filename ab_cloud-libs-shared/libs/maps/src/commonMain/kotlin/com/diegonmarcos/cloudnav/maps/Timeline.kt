@@ -1,15 +1,36 @@
 package com.diegonmarcos.cloudnav.maps
 
-import org.json.JSONArray
-import org.json.JSONObject
-import java.time.Instant
-import java.time.ZoneId
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atTime
+import kotlinx.datetime.plus
+import kotlinx.datetime.minus
+import kotlinx.datetime.toInstant
+import kotlinx.datetime.toLocalDateTime
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.addJsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.double
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
+import kotlin.math.PI
 import kotlin.math.asin
 import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.pow
+import kotlin.math.roundToLong
 import kotlin.math.sin
 import kotlin.math.sqrt
+import kotlin.time.Instant
+
+private fun radians(deg: Double): Double = deg * (PI / 180.0)
+private fun roundOf(v: Double): Long = v.roundToLong()
 
 /** What a timeline segment is: the phone travelled (MOVE), stayed (STOP) or stayed through the night (SLEEP). */
 enum class TlKind { MOVE, STOP, SLEEP;
@@ -66,7 +87,7 @@ object TimelineBuilder {
     const val OPEN_RADIUS_M = 150.0
     const val OPEN_SILENCE_MS = 6 * 3_600_000L
 
-    fun build(stops: List<TlStop>, fixes: List<TlFix>, steps: List<TlSteps>, nowMs: Long, zone: ZoneId): List<TlSegment> {
+    fun build(stops: List<TlStop>, fixes: List<TlFix>, steps: List<TlSteps>, nowMs: Long, zone: TimeZone): List<TlSegment> {
         val good = fixes.filter { it.accuracyM <= MAX_FIX_ACC_M }.sortedBy { it.ts }
         // 1. clean stops: ordered, open ones run to now, no overlap, no empty
         val clean = ArrayList<TlStop>()
@@ -111,7 +132,7 @@ object TimelineBuilder {
     private fun unplaced(steps: List<TlSteps>, placed: List<TlSegment>, nowMs: Long): List<TlSegment> {
         val out = ArrayList<TlSegment>()
         var rs = -1L; var re = -1L; var rn = 0.0
-        fun flush() { if (rs >= 0 && rn >= MIN_UNPLACED_STEPS) out += TlSegment(TlKind.MOVE, rs, re, null, null, null, Math.round(rn), 0.0, "steps"); rs = -1L }
+        fun flush() { if (rs >= 0 && rn >= MIN_UNPLACED_STEPS) out += TlSegment(TlKind.MOVE, rs, re, null, null, null, roundOf(rn), 0.0, "steps"); rs = -1L }
         for (sl in steps.sortedBy { it.startMs }) {
             val len = (sl.endMs - sl.startMs).coerceAtLeast(1)
             var a = sl.startMs; val end = min(sl.endMs, nowMs)
@@ -157,40 +178,34 @@ object TimelineBuilder {
             val len = (s.endMs - s.startMs).coerceAtLeast(1)
             n += s.count * (o.toDouble() / len)
         }
-        return Math.round(n)
+        return roundOf(n)
     }
 
     /** True when [a, b] holds at least [SLEEP_MIN_MS] of local night. */
-    fun isSleep(a: Long, b: Long, zone: ZoneId): Boolean {
+    fun isSleep(a: Long, b: Long, zone: TimeZone): Boolean {
         if (b - a < SLEEP_MIN_MS) return false
-        var day = Instant.ofEpochMilli(a).atZone(zone).toLocalDate().minusDays(1)
-        val last = Instant.ofEpochMilli(b).atZone(zone).toLocalDate()
+        var day = Instant.fromEpochMilliseconds(a).toLocalDateTime(zone).date.minus(1, DateTimeUnit.DAY)
+        val last = Instant.fromEpochMilliseconds(b).toLocalDateTime(zone).date
         var night = 0L
-        while (!day.isAfter(last)) {
-            val ns = day.atTime(NIGHT_START_H, 0).atZone(zone).toInstant().toEpochMilli()
-            val ne = day.plusDays(1).atTime(NIGHT_END_H, 0).atZone(zone).toInstant().toEpochMilli()
+        while (day <= last) {
+            val ns = day.atTime(NIGHT_START_H, 0).toInstant(zone).toEpochMilliseconds()
+            val ne = day.plus(1, DateTimeUnit.DAY).atTime(NIGHT_END_H, 0).toInstant(zone).toEpochMilliseconds()
             night += (min(b, ne) - maxOf(a, ns)).coerceAtLeast(0)
-            day = day.plusDays(1)
+            day = day.plus(1, DateTimeUnit.DAY)
         }
         return night >= SLEEP_MIN_MS
     }
 
     fun haversineM(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
         val r = 6_371_000.0
-        val dLat = Math.toRadians(lat2 - lat1); val dLon = Math.toRadians(lon2 - lon1)
-        val h = sin(dLat / 2).pow(2) + cos(Math.toRadians(lat1)) * cos(Math.toRadians(lat2)) * sin(dLon / 2).pow(2)
+        val dLat = radians(lat2 - lat1); val dLon = radians(lon2 - lon1)
+        val h = sin(dLat / 2).pow(2) + cos(radians(lat1)) * cos(radians(lat2)) * sin(dLon / 2).pow(2)
         return 2 * r * asin(sqrt(h))
     }
 }
 
 /** The views: each reads the one segment list and nothing else. */
 object TimelineViews {
-    /** Daily + Stops: the stays (stop and sleep), as the rows those pages already draw. Ids are the segment's start. */
-    fun richStops(segs: List<TlSegment>): List<MapsDb.RichStop> =
-        segs.filter { it.kind != TlKind.MOVE && it.lat != null && it.lon != null }.map {
-            MapsDb.RichStop(it.startMs, it.startMs, it.endMs, it.lat!!, it.lon!!, it.place, it.neighborhood, it.city, it.country)
-        }
-
     /** Steps: one slice per segment, to chart and total like any other step source. */
     fun stepSlices(segs: List<TlSegment>): List<TlSteps> =
         segs.filter { it.steps > 0 }.map { TlSteps(it.startMs, it.endMs, it.steps) }
@@ -202,7 +217,7 @@ object TimelineViews {
             val a = maxOf(it.startMs, from); val b = min(it.endMs, nowMs)
             if (a == it.startMs && b == it.endMs) it else {
                 val f = (b - a).toDouble() / (it.endMs - it.startMs).coerceAtLeast(1)
-                it.copy(startMs = a, endMs = b, steps = Math.round(it.steps * f), distanceM = it.distanceM * f)
+                it.copy(startMs = a, endMs = b, steps = roundOf(it.steps * f), distanceM = it.distanceM * f)
             }
         }
     }
@@ -210,24 +225,26 @@ object TimelineViews {
 
 /** The wire shape of `tracker/timeline` (and nothing else): the SuperApp parses exactly this. */
 object TimelineJson {
-    fun toJson(segs: List<TlSegment>, nowMs: Long, hours: Int): JSONObject {
-        val arr = JSONArray()
-        for (s in segs) arr.put(JSONObject().put("kind", s.kind.name.lowercase()).put("start", s.startMs).put("end", s.endMs)
-            .put("place", s.display ?: "").put("steps", s.steps).put("distance_m", Math.round(s.distanceM))
-            .put("loc_src", s.locSource ?: "").apply {
-                if (s.lat != null && s.lon != null) put("lat", s.lat).put("lon", s.lon)
-            })
-        return JSONObject().put("now", nowMs).put("hours", hours).put("segments", arr)
+    fun toJson(segs: List<TlSegment>, nowMs: Long, hours: Int): JsonObject = buildJsonObject {
+        put("now", nowMs); put("hours", hours)
+        putJsonArray("segments") {
+            for (s in segs) addJsonObject {
+                put("kind", s.kind.name.lowercase()); put("start", s.startMs); put("end", s.endMs)
+                put("place", s.display ?: ""); put("steps", s.steps); put("distance_m", roundOf(s.distanceM))
+                put("loc_src", s.locSource ?: "")
+                if (s.lat != null && s.lon != null) { put("lat", s.lat); put("lon", s.lon) }
+            }
+        }
     }
 
     fun fromJson(body: String): List<TlSegment> {
-        val arr = JSONObject(body).optJSONArray("segments") ?: return emptyList()
-        return (0 until arr.length()).map { i ->
-            val o = arr.getJSONObject(i)
-            TlSegment(TlKind.parse(o.optString("kind")), o.getLong("start"), o.getLong("end"),
-                if (o.has("lat")) o.getDouble("lat") else null, if (o.has("lon")) o.getDouble("lon") else null,
-                o.optString("place").takeIf { it.isNotBlank() }, o.optLong("steps"), o.optDouble("distance_m", 0.0),
-                o.optString("loc_src").takeIf { it.isNotBlank() })
+        val arr = Json.parseToJsonElement(body).jsonObject["segments"]?.jsonArray ?: return emptyList()
+        return arr.map { e ->
+            val o = e.jsonObject
+            fun str(k: String) = o[k]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+            TlSegment(TlKind.parse(str("kind")), o.getValue("start").jsonPrimitive.long, o.getValue("end").jsonPrimitive.long,
+                o["lat"]?.jsonPrimitive?.double, o["lon"]?.jsonPrimitive?.double,
+                str("place"), str("steps")?.toLongOrNull() ?: 0L, str("distance_m")?.toDoubleOrNull() ?: 0.0, str("loc_src"))
         }
     }
 }

@@ -1,10 +1,11 @@
 package com.diegonmarcos.cloudnav.tracker
 
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import kotlin.math.hypot
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.test.Test
 
 class DeadReckoningTest {
     private val origin = LatLon(47.0, 8.0)
@@ -24,7 +25,7 @@ class DeadReckoningTest {
         // 1000 steps north + 1000 steps east at 0.7 m = 700 m each
         val e = DeadReckoning.predict(origin, 10.0, listOf(Leg(1000, 0.0), Leg(1000, 90.0)), 0.7)
         val d = DeadReckoning.haversineM(origin, LatLon(e.lat, e.lon))
-        assertEquals(Math.hypot(700.0, 700.0), d, 3.0)
+        assertEquals(hypot(700.0, 700.0), d, 3.0)
         assertTrue(e.predicted)
     }
     @Test fun noLegsStaysAtTheAnchor() {

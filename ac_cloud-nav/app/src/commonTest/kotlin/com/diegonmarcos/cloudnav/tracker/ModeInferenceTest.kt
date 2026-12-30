@@ -1,7 +1,7 @@
 package com.diegonmarcos.cloudnav.tracker
 
-import org.junit.Assert.assertEquals
-import org.junit.Test
+import kotlin.test.assertEquals
+import kotlin.test.Test
 
 class ModeInferenceTest {
     private fun kmh(v: Double) = v / 3.6

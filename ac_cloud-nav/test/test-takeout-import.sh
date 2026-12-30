@@ -25,7 +25,7 @@ MAPS = M + "src/main/java/com/diegonmarcos/cloudnav/maps/"
 NAV = "ac_cloud-nav/app/src/main/java/com/diegonmarcos/cloudnav/tracker/"
 TESTS = M + "src/test/java/com/diegonmarcos/cloudnav/maps/takeout/"
 FIX = M + "src/test/resources/takeout/"
-FILES = [TK + f for f in ["TakeoutJson.kt", "TakeoutParsers.kt", "TakeoutSchema.kt", "TakeoutImporter.kt", "TakeoutRebuild.kt", "TakeoutAndroid.kt", "TakeoutFieldSpec.kt", "TakeoutKml.kt", "Gazetteer.kt"]] + \
+FILES = [TK + f for f in ["TakeoutJson.kt", "TakeoutParsers.kt", "TakeoutSchema.kt", "TakeoutImporter.kt", "TakeoutRebuild.kt", "TakeoutAndroid.kt", "TakeoutFieldSpec.kt", "TakeoutKml.kt"]] + [M + "src/commonMain/kotlin/com/diegonmarcos/cloudnav/maps/takeout/Gazetteer.kt"] + \
         ["ac_cloud-nav/app/src/test/java/com/diegonmarcos/cloudnav/tracker/KmlImportExploredTest.kt", "ac_cloud-nav/app/src/test/resources/kml/Synthetic.kml.xml", "ac_cloud-nav/app/src/main/assets/geo/gazetteer.tsv"] + \
         [MAPS + "MapsDb.kt", MAPS + "TimelineSync.kt", NAV + "DayScreen.kt", NAV + "DayFragment.kt", NAV + "TakeoutImportScreen.kt", NAV + "TakeoutImportService.kt", "ac_cloud-nav/app/src/main/AndroidManifest.xml", "ac_cloud-nav/app/src/androidTest/java/com/diegonmarcos/cloudnav/TakeoutImportTest.kt"] + \
         [TESTS + f for f in ["TakeoutParityTest.kt", "TakeoutImportDbTest.kt", "TakeoutParsersTest.kt", "TakeoutDeriveTest.kt", "TakeoutJsonTest.kt"]] + \
@@ -64,7 +64,7 @@ def check(top):
     kt = s.get("ac_cloud-nav/app/src/test/java/com/diegonmarcos/cloudnav/tracker/KmlImportExploredTest.kt", ""); fx = s.get("ac_cloud-nav/app/src/test/resources/kml/Synthetic.kml.xml", "")
     r["k9"] = ("TakeoutKml.parse(" in im and "isXml(r)" in im and 'name.endsWith(".kml", true)' in im and "TakeoutImporter.accepts(" in ad and "TakeoutImporter.accepts(" in im
                and 'KML("Timeline KML", "timeline-kml"' in s.get(TK + "TakeoutParsers.kt", "") and "<Placemark" in km and "Start Time:" in km and "TkTable.VISITS" in km and "TkTable.ACTIVITIES" in km
-               and "TakeoutDerive.layerKml(ArrayList(segs))" in rb and "geo.nearest(" in rb and "gazetteer?.invoke(app)" in ad and "fun nearest(" in s.get(TK + "Gazetteer.kt", "")
+               and "TakeoutDerive.layerKml(ArrayList(segs))" in rb and "geo.nearest(" in rb and "gazetteer?.invoke(app)" in ad and "fun nearest(" in s.get(M + "src/commonMain/kotlin/com/diegonmarcos/cloudnav/maps/takeout/Gazetteer.kt", "")
                and "TakeoutImporter.run(FileSource(" in kt and "TakeoutRebuild.run(sql, zone, now, geo = gaz)" in kt and "&lt;b&gt;Start Time:&lt;/b&gt;" in fx and "<LineString>" in fx
                and "\tAsia/Tokyo" in s.get("ac_cloud-nav/app/src/main/assets/geo/gazetteer.tsv", ""))
     return r

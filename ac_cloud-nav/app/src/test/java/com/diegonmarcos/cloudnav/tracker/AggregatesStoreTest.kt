@@ -1,5 +1,6 @@
 package com.diegonmarcos.cloudnav.tracker
 
+import kotlinx.datetime.toKotlinLocalDate
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -21,7 +22,7 @@ class AggregatesStoreTest {
 
     @Test fun `the five aggregate kinds are persisted, trips and insights in the fleet door contract`() {
         val d = LocalDate.of(2026, 11, 20)
-        val stats = listOf(DayStats(d, 8 * 3_600_000L, "Berlin", DaySummary(4, emptyMap())))
+        val stats = listOf(DayStats(d.toKotlinLocalDate(), 8 * 3_600_000L, "Berlin", DaySummary(4, emptyMap())))
         val rows = AggregatesStore.rows(stats, TripsResult("Berlin", false, emptyList()), emptyList(), emptyList(), emptyList())
         assertEquals(setOf("insights", "trips", "places", "cities", "world"), rows.keys)
         assertEquals(8.0, JSONObject(rows.getValue("insights")).getJSONArray("days").getJSONObject(0).getDouble("sleep_h"), 0.01)
