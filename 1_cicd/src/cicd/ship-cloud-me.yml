@@ -629,6 +629,7 @@ jobs:
           ac_cloud-me/build.gradle
           ac_cloud-me/build.json
           ac_cloud-me/data/health/health_gym.json
+          ac_cloud-me/data/repos/repos.outline.json
           ac_cloud-me/data/ui
           ac_cloud-me/data/web/geo-atlas.html
           ac_cloud-me/data/web/geo-collections.html

@@ -3308,6 +3308,9 @@
       "web/geo-img": [
         "data/web/geo-img"
       ],
+      "repos": [
+        "data/repos/repos.outline.json"
+      ],
       "web/trackers": [
         "data/web/trackers"
       ]

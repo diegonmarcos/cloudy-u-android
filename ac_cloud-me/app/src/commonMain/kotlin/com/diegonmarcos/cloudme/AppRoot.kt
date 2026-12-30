@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -75,12 +76,15 @@ fun AppRoot(platform: AppPlatform, start: String?) {
     }
     var sectionId by remember { mutableStateOf(home.id) }
     var pageId by remember { mutableStateOf(start) }
+    var fullTree by remember { mutableStateOf(false) }
+    val repoGroup = remember { repoTree(platform)?.group.orEmpty() }
     val section = nav.section(sectionId) ?: home
     val page = section.page(pageId)?.leaf() ?: NavPage(section.id, section.label, section.icon)
     val chain = section.path(page.id)
     val open: (String) -> Unit = { target ->
-        // the phone's target grammar: page:<section>/<page>, or an https address
-        if (target.startsWith("page:")) {
+        // the phone's target grammar: page:<section>/<page>, extapp:<app>, or an https address
+        if (target.startsWith("extapp:")) platform.actions.openFleetApp(target.removePrefix("extapp:").substringBefore('/'))
+        else if (target.startsWith("page:")) {
             val parts = target.removePrefix("page:").split('/')
             nav.section(parts[0])?.let { sectionId = it.id; pageId = parts.getOrNull(1) }
         } else if (target.startsWith("https://")) platform.actions.openUrl(target)
@@ -100,16 +104,58 @@ fun AppRoot(platform: AppPlatform, start: String?) {
                 levels.forEachIndexed { level, siblings ->
                     if (siblings.size > 1) {
                         if (level == 0 && section.rows == SecondRowMode.ManyRows) {
-                            NavBarTopSecondRows(section, chain.getOrNull(0)?.id, onSelect = select, underTopChrome = false)
+                            NavBarTopSecondRows(
+                                section, chain.getOrNull(0)?.id, onSelect = select, underTopChrome = false,
+                                onGroupIndex = { g -> (repoGroup.isNotBlank() && g.id == repoGroup).also { if (it) fullTree = true } },
+                            )
                         } else NavBarTopSecondRow(siblings, chain.getOrNull(level)?.id, onSelect = select, underTopChrome = false)
                     }
                 }
                 Box(Modifier.weight(1f).fillMaxWidth().fleetPage(page.id)) {
                     val path = (listOf(section.id) + chain.map { it.id }.ifEmpty { listOf(page.id) }).joinToString("/")
                     key(path) { PageBody(platform, path, "${section.label} > ${page.label}") }
+                    if (fullTree) Column(Modifier.fillMaxSize().background(MeColors.bg)) {
+                        TextButton(onClick = { fullTree = false }) { Text(fleetString("repo_tree_close"), color = MeColors.primary) }
+                        WebRepoTree(platform, null)
+                    }
                 }
             }
             }
+        }
+    }
+}
+
+private fun repoTree(platform: AppPlatform): RepoTreeConfig? =
+    platform.docs.document("repo_tree.json")?.let { RepoTreeConfig.parse(parseJson(it) as JsonObject) }
+
+/** A file served beside the app, drawn once it is read; a failed read says which file and why. */
+@Composable
+private fun Fetched(platform: AppPlatform, file: String, content: @Composable (String) -> Unit) {
+    var text by remember(file) { mutableStateOf<String?>(null) }
+    var why by remember(file) { mutableStateOf("") }
+    LaunchedEffect(file) {
+        val r = platform.http.send(FleetRequest(file))
+        if (r.ok) text = r.body else why = "$file: " + if (r.code < 0) r.body else "HTTP ${r.code}"
+    }
+    val t = text
+    if (t != null) content(t) else if (why.isNotEmpty()) Text("Could not load this page: $why", Modifier.padding(16.dp), color = MeColors.textDim, fontSize = 13.sp)
+}
+
+/** The repository tree in the browser: the same outline; a leaf opens its repository's page, the open set stays in this browser. */
+@Composable
+private fun WebRepoTree(platform: AppPlatform, area: String?) {
+    val config = remember { repoTree(platform) } ?: return
+    val kv = remember { platform.kv("repo_tree") }
+    Fetched(platform, "repos/${config.outlineAsset}") { text ->
+        val outline = remember(text) { RepoOutline.parse(text) }
+        val roots = if (area == null) config.shown(outline) else config.area(outline, area)?.children.orEmpty()
+        key(area) {
+            RepoTreeView(
+                roots,
+                load = { kv.getString("expanded").orEmpty().split(',').filter { it.isNotEmpty() }.toSet() },
+                save = { kv.putString("expanded", it.joinToString(",")) },
+                onOpen = { platform.actions.openUrl(it.url) },
+            )
         }
     }
 }
@@ -141,6 +187,7 @@ private fun PageBody(platform: AppPlatform, path: String, title: String) {
         }
         "heritage" -> WebHeritage(platform)
         "health_full" -> WebGym(platform)
+        "repo_tree" -> WebRepoTree(platform, single.str("area"))
         "hosted_page" -> PageBody(platform, "${single.str("section")}/${single.str("page")}", title)
         null -> Blocks(platform, blocks, title)
         else -> NotInWeb(title, path)

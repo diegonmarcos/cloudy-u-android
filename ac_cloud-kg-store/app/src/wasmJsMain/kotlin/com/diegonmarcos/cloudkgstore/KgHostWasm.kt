@@ -40,8 +40,10 @@ import com.diegonmarcos.superapp.ai.AiDesign
 import com.diegonmarcos.superapp.ai.AiFile
 import com.diegonmarcos.superapp.ai.AiFileSessions
 import com.diegonmarcos.superapp.ai.AiGatewayBackend
+import com.diegonmarcos.superapp.ai.AiHttp
 import com.diegonmarcos.superapp.ai.AiMemoryPrefs
 import com.diegonmarcos.superapp.ai.AiStandardHost
+import com.diegonmarcos.superapp.ai.AiUrlHttp
 import com.diegonmarcos.superapp.ai.AiWeb
 import com.diegonmarcos.superapp.bottomnav.NavDecl
 
@@ -53,13 +55,24 @@ internal class KgHostWasm(private val platform: AppPlatform) : KgHost {
     private val http = WebHttp(platform.http)
 
     override val nav: NavDecl = NavDecl.parse(doc("ui.sections"), doc("ui.bottom_nav"), doc("ui.default_section"))
-    override val kg: KgConfig = KgConfig.parse(doc("kg"))
-    override suspend fun refresh(): Boolean = true
-    override suspend fun reload(): KgConfig = kg
+    // the runtime dataset, read from the repository when the page opens (the phone reads Cloud Store's copy of the same file)
+    override var kg: KgConfig by mutableStateOf(KgConfig.EMPTY)
+        private set
+
+    override suspend fun refresh(): Boolean {
+        if (kg !== KgConfig.EMPTY) return true
+        val reply = platform.http.send(FleetRequest(doc("kg_url"), anonymous = true))
+        if (reply.ok) runCatching { KgConfig.parse(reply.body) }.onSuccess { kg = it }
+        return kg !== KgConfig.EMPTY
+    }
+
+    override suspend fun reload(): KgConfig { refresh(); return kg }
 
     override val search: SearchConfig = SearchConfig.parse(doc("search"))
     override val engine = SearchEngine(search, http, Cache("kg-results"), FleetClock::nowMs)
-    override val calls = KgCalls(http, KgService.parse(doc("services")), search.cgc, kg.timeoutMs, kg.mcpPath) { WEB_SESSION }
+    private val services = KgService.parse(doc("services"))
+    // built on first use: its timeout and MCP path are the dataset's
+    override val calls: KgCalls by lazy { KgCalls(http, services, search.cgc, kg.timeoutMs, kg.mcpPath) { WEB_SESSION } }
     override val apps: List<KgApp> = KgApp.parse(doc("apps"))
     override val ports: Map<String, Int> = KgApps.ports(doc("ports"))
     override suspend fun <T> io(block: () -> T): T = http.replaying(block)
@@ -83,7 +96,7 @@ internal class KgHostWasm(private val platform: AppPlatform) : KgHost {
     override fun Back(enabled: Boolean, onBack: () -> Unit) = Unit
 
     // libs:ai's browser twins: the packed seed assets, sessions in local storage. A plain-http gateway cannot be called from an
-    // https page, so it is not handed to the chat there.
+    // https page: the chat then gets a door that says so, since a blank address would be requested from the page's own origin.
     private val chat: AiChatState by lazy {
         AiWeb.gatewayUrl = gatewayUrl.takeUnless { jsSecure() && it.startsWith("http:") }.orEmpty()
         AiWeb.assets = ASSETS.associateWith { doc("asset:$it").encodeToByteArray() }
@@ -92,7 +105,7 @@ internal class KgHostWasm(private val platform: AppPlatform) : KgHost {
         AiChatState(
             AiStandardHost(
                 cfg, AiFileSessions(AiFile("ai-sessions.json")), AiMemoryPrefs(cfg.defaultModel, false, ""),
-                gateway = AiGatewayBackend(cfg, AiWeb.gatewayUrl), agents = AiAgents.load(ctx), system = kg.ask.system, design = AiDesign.load(ctx),
+                gateway = AiGatewayBackend(cfg, AiWeb.gatewayUrl, if (AiWeb.gatewayUrl.isEmpty()) NoGateway else AiUrlHttp), agents = AiAgents.load(ctx), system = kg.ask.system, design = AiDesign.load(ctx),
             ),
         ).also { it.chooseMcps(kg.ask.mcps.toSet()) }
     }
@@ -136,6 +149,12 @@ internal class KgHostWasm(private val platform: AppPlatform) : KgHost {
     override suspend fun phoneApps(): List<PhoneApp> = emptyList()
     override suspend fun phoneDetail(pkg: String): PhoneDetail? = null
 
+    private object NoGateway : AiHttp {
+        private const val WHY = "the fleet agent gateway is on the mesh over plain http: a browser page cannot call it"
+        override fun get(url: String, headers: Map<String, String>, timeoutMs: Int): AiHttp.Response = error(WHY)
+        override fun post(url: String, headers: Map<String, String>, body: String, timeoutMs: Int, onChunk: ((String) -> Unit)?): AiHttp.Response = error(WHY)
+    }
+
     private companion object {
         val ASSETS = listOf(
             "ai/ai-design.json", "ai/ai-tasks.json", "ai/ai-catalogue.json", "ai/model-tabs.json", "ai/models-snapshot.json",
@@ -148,5 +167,8 @@ internal class KgHostWasm(private val platform: AppPlatform) : KgHost {
 @Composable
 fun AppRoot(platform: AppPlatform, start: String?) {
     val host = remember { KgHostWasm(platform) }
-    CompositionLocalProvider(LocalAppPlatform provides platform) { KgShell(host, start) }
+    var asked by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { host.refresh(); asked = true }
+    // the shell retries a dataset that did not arrive, as on the phone
+    if (asked) CompositionLocalProvider(LocalAppPlatform provides platform) { KgShell(host, start) }
 }
