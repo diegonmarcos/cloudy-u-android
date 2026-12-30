@@ -1,13 +1,6 @@
 package com.diegonmarcos.superapp.appstore
 
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateMapOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import org.json.JSONObject
+import kotlinx.serialization.json.JsonObject
 
 /**
  * #1511 the build-time lib tables (Shared libs, Machine-learning libs) in the Apps page's own shape: a group per category,
@@ -34,22 +27,18 @@ internal object LibsTable {
     /** An app dir as its name: `ac_cloud-drive` -> `cloud-drive`, `ab_x/keyboard-engines` -> `keyboard-engines`. */
     fun appName(dir: String): String = dir.substringAfterLast('/').replace(Regex("^a[a-z]_"), "")
 
-    fun parse(root: JSONObject, ml: Boolean): List<Row> {
-        val libs = root.optJSONArray("build_time") ?: return emptyList()
-        fun strings(a: org.json.JSONArray?) = (0 until (a?.length() ?: 0)).map { a!!.getString(it) }
-        return (0 until libs.length()).map { libs.getJSONObject(it) }.filter { it.optBoolean("ml") == ml }.map {
-            Row(it.getString("id"), it.optString("class"), it.optString("category"), strings(it.optJSONArray("compiled_by")).map(::appName),
-                it.optString("ships", "static"), it.optString("description"), strings(it.optJSONArray("engines")),
-                it.optString("primary").takeIf { p -> p.isNotEmpty() }?.let(::appName).orEmpty())
+    fun parse(root: JsonObject, ml: Boolean): List<Row> =
+        root.objects("build_time").filter { it.flag("ml") == ml }.map {
+            Row(it.str("id"), it.str("class"), it.str("category"), it.strings("compiled_by").map(::appName),
+                it.str("ships").ifEmpty { "static" }, it.str("description"), it.strings("engines"),
+                it.str("primary").takeIf { p -> p.isNotEmpty() }?.let(::appName).orEmpty())
         }
-    }
 
     /** The rows kept by [filter] (0 all, 1 APK, 2 static), grouped by category in the DECLARED order, each group's rows by
      *  id; a lib whose category is not declared gets a trailing [OTHER] group; a group with no rows is not drawn. */
-    fun groups(root: JSONObject, rows: List<Row>, filter: Int): List<Group> {
+    fun groups(root: JsonObject, rows: List<Row>, filter: Int): List<Group> {
         val kept = rows.filter { filter == 0 || (filter == 1) == (it.ships == "apk") }
-        val cats = root.optJSONArray("categories")
-        val declared = (0 until (cats?.length() ?: 0)).map { cats!!.getJSONObject(it) }.map { it.getString("id") to it.optString("label", it.getString("id")) }
+        val declared = root.objects("categories").map { it.str("id") to it.str("label").ifEmpty { it.str("id") } }
         val out = declared.map { (id, label) -> Group(id, label, kept.filter { it.category == id }.sortedBy { it.id }) }.toMutableList()
         val known = declared.map { it.first }.toSet()
         out += Group("", OTHER, kept.filter { it.category !in known }.sortedBy { it.id })
@@ -67,25 +56,4 @@ internal object LibsTable {
         r.engines.takeIf { it.isNotEmpty() }?.let { "Inside ${if (it.size > 3) "${it.size} engine APKs" else it.joinToString(", ")}" },
         r.primary.takeIf { it.isNotEmpty() }?.let { "Primary: $it" },
     )
-
-    /** The table. [group] draws one category's header and its content (the page's collapsible group header). */
-    @Composable
-    fun Page(root: JSONObject, ml: Boolean, group: @Composable (key: String, title: String, count: Int, content: @Composable () -> Unit) -> Unit) {
-        val rows = remember(root, ml) { parse(root, ml) }
-        if (rows.isEmpty()) return
-        var filter by remember { mutableIntStateOf(0) }
-        val open = remember { mutableStateMapOf<String, Boolean>() }
-        StoreRow.Summary(summary(rows), tag = "store-libs-summary")
-        StoreRow.Filters(FILTERS, filter, { if (filter != it) filter = it }, tags = FILTER_TAGS)
-        val groups = groups(root, rows, filter)
-        if (groups.isEmpty()) StoreCaption("Nothing in this filter.")
-        for (g in groups) group("lib_group_${if (ml) "ml" else "shared"}_${g.id}", g.label, g.rows.size) {
-            for (r in g.rows) {
-                val isOpen = open[r.id] == true
-                StoreRow.Item(r.id, isOpen, { open[r.id] = !isOpen }, tag = "store-lib:${r.id}",
-                    dot = if (r.ships == "apk") "▣" else "·", meta = r.meta, headTag = "store-lib-head:${r.id}",
-                    detail = { for (l in detail(r)) StoreRow.Line(l, Modifier) })
-            }
-        }
-    }
 }
