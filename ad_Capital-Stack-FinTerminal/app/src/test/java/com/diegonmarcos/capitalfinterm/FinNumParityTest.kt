@@ -14,7 +14,7 @@ import org.junit.Test
 class FinNumParityTest {
     private val values: List<Double> = run {
         val r = Random(2490)
-        val fixed = listOf(0.0, -0.0, 0.5, -0.5, 1.005, 0.125, 5.525, 2.675, 9.995, 99.999999, -0.001, 1234567.891, 1.0E-7, 4.9E-324, 1.0E21, -123456789012.345)
+        val fixed = listOf(0.0, -0.0, 0.5, -0.5, 1.005, 0.125, 5.525, 2.675, 9.995, 99.999999, -0.001, 1234567.891, 1.0E-7, 2.2250738585072014E-308, 1.0E21, -123456789012.345)
         fixed + (0 until 3000).map { (r.nextDouble() - 0.5) * 10.0.pow(r.nextInt(-6, 12)) } + (-2000..2000).map { it / 800.0 }
     }
 

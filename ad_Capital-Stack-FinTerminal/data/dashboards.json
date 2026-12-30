@@ -1,5 +1,5 @@
 {
-  "_doc": "THE DASHBOARDS of Capital-Stack-FinTerminal (#1335): one per FinTerm entry (build.json::ui.stacks, kind dashboard, `dashboard` = the id here). A panel names its `source` (an id of data/sources.json whose `feeds` lists this entry) and EITHER a `fetch` (a live connector: the key-free sources) OR a `placeholder` ({reason, note}: drawn as one 48dp key row while the source needs a key / has no connector yet, 'Add your key in Config > Sources'; UI spec 2). UI declarations (UI spec 6.3): dashboard `default` (the tab opens on it) and `search` (a search field on top); panel `display` (kpi | rows | heat | watch), `tape` (its quotes feed the ticker tape), `spread` ({label, of: [a, b]}: a derived KPI tile in bp), `heat_scale`, `segment_of` / `segment_label` (drawn as a source chip of another panel's card), `refresh_s`, `col_types`, `limit`. Providers and derivations are named here and implemented in Kotlin (Providers.kt, Derive.kt); no address is typed anywhere but data/sources.json (endpoint) because a request is endpoint + path + params. Read by Dashboards.kt and by test/test-finterm-sources.sh.",
+  "_doc": "THE DASHBOARDS of Capital-Stack-FinTerminal (#1335): one per FinTerm entry (build.json::ui.stacks, kind dashboard, `dashboard` = the id here). A panel names its `source` (an id of data/sources.json whose `feeds` lists this entry) and EITHER a `fetch` (a live connector: the key-free sources) OR a `empty_layout` ({reason, note}: drawn as one 48dp key row while the source needs a key / has no connector yet, 'Add your key in Config > Sources'; UI spec 2). UI declarations (UI spec 6.3): dashboard `default` (the tab opens on it) and `search` (a search field on top); panel `display` (kpi | rows | heat | watch), `tape` (its quotes feed the ticker tape), `spread` ({label, of: [a, b]}: a derived KPI tile in bp), `heat_scale`, `segment_of` / `segment_label` (drawn as a source chip of another panel's card), `refresh_s`, `col_types`, `limit`. Providers and derivations are named here and implemented in Kotlin (Providers.kt, Derive.kt); no address is typed anywhere but data/sources.json (endpoint) because a request is endpoint + path + params. Read by Dashboards.kt and by test/test-finterm-sources.sh.",
   "pm_risk_tabs": {
     "_doc": "PM Vol filter tabs (All | DM · Low | DM · Middle | DM+EM · Middle-High | DM+EM · High) on a two-band scale (owner, #1462, #1478): the 4 risk levels; Low and Middle are developed markets only (100% DM), Middle-High and High hold DM and EM. Each PM portfolio declares `market` (DM | EM: EM = it holds any EM), `equity_pct` (equity share, %), `em_pct` (EM share, %) and `risk` (a tier id); a tier takes the portfolios of its `market` whose equity share is at most its `equity_max` (first match in order). A portfolio with no legs (the carry trade) declares `risk_basis`. The order of the rows inside a level is data/pm.json (vol rows): level 3 by Vol, B1, D1, C1.",
     "tabs": [
@@ -728,7 +728,7 @@
           "title": "Other sovereign curves (spot, zero)",
           "source": "premium_fi",
           "view": "table",
-          "placeholder": {
+          "empty_layout": {
             "reason": "needs a key or a connector"
           }
         }
@@ -2054,7 +2054,7 @@
           "title": "Spreads and live quotes by country",
           "source": "fincept_data_api",
           "view": "table",
-          "placeholder": {
+          "empty_layout": {
             "reason": "needs a key or a connector"
           }
         }
@@ -2116,7 +2116,7 @@
           "title": "Europe, Asia and EM indices (real time)",
           "source": "polygon",
           "view": "table",
-          "placeholder": {
+          "empty_layout": {
             "reason": "needs a key or a connector"
           }
         },
@@ -3021,7 +3021,7 @@
           "title": "Real-time quotes and forwards",
           "source": "polygon",
           "view": "table",
-          "placeholder": {
+          "empty_layout": {
             "reason": "needs a key or a connector"
           }
         },
@@ -3292,7 +3292,7 @@
           "title": "Term SOFR, swap curve and basis",
           "source": "premium_fi",
           "view": "table",
-          "placeholder": {
+          "empty_layout": {
             "reason": "needs a key or a connector"
           }
         }
@@ -3332,7 +3332,7 @@
           "title": "Government releases",
           "source": "gov_releases",
           "view": "news",
-          "placeholder": {
+          "empty_layout": {
             "reason": "needs a key or a connector"
           }
         },
@@ -3341,7 +3341,7 @@
           "title": "Geopolitical events",
           "source": "acled",
           "view": "table",
-          "placeholder": {
+          "empty_layout": {
             "reason": "needs a key or a connector"
           }
         },
@@ -3350,7 +3350,7 @@
           "title": "Maritime / satellite vessel tracking (AIS)",
           "source": "aisstream",
           "view": "table",
-          "placeholder": {
+          "empty_layout": {
             "reason": "needs a key or a connector"
           }
         }
@@ -3366,7 +3366,7 @@
           "title": "Performance attribution",
           "source": "fincept_data_api",
           "view": "table",
-          "placeholder": {
+          "empty_layout": {
             "reason": "needs a key or a connector"
           }
         },
@@ -3375,7 +3375,7 @@
           "title": "Factor exposures",
           "source": "polygon",
           "view": "table",
-          "placeholder": {
+          "empty_layout": {
             "reason": "needs a key or a connector"
           }
         },
@@ -3384,7 +3384,7 @@
           "title": "Scenario stress tests and option risk",
           "source": "deribit",
           "view": "table",
-          "placeholder": {
+          "empty_layout": {
             "reason": "needs a key or a connector"
           }
         }
@@ -4485,7 +4485,7 @@
           "title": "CDX / iTraxx indices",
           "source": "premium_fi",
           "view": "table",
-          "placeholder": {
+          "empty_layout": {
             "reason": "needs a key or a connector"
           }
         }
@@ -4746,7 +4746,7 @@
           "title": "Real-time quotes and intraday charts",
           "source": "finnhub",
           "view": "table",
-          "placeholder": {
+          "empty_layout": {
             "reason": "needs a key or a connector"
           }
         }
@@ -4886,7 +4886,7 @@
           "title": "Earnings with actuals and surprise (real time)",
           "source": "finnhub",
           "view": "table",
-          "placeholder": {
+          "empty_layout": {
             "reason": "needs a key or a connector"
           }
         }
@@ -5456,7 +5456,7 @@
           "title": "EIA spot, futures and inventories",
           "source": "eia",
           "view": "table",
-          "placeholder": {
+          "empty_layout": {
             "reason": "needs a key or a connector"
           }
         },

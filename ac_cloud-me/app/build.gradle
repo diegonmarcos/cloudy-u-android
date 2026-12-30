@@ -545,4 +545,22 @@ if (findProperty('fleet.wasm') == 'true') {
             dir.listFiles().collect { f -> ["page:${dir.name}/${f.name - '.json'}".toString(), f.getText('UTF-8')] }
         }.collectEntries()
     apply from: '../../ab_cloud-libs-shared/web-host/fleet-web.gradle'   // Main.kt, index.html, the declarations
+    // #2490 the page's size budget: no source map is published (1.7 MB of the dist), and the three Geo pages that embed one dataset
+    // carry it once, in web/geo-data.js, which puts the same element back before the page's own script. The APK's assets are untouched.
+    tasks.configureEach { if (name.endsWith('Webpack') && hasProperty('sourceMaps')) sourceMaps = false }
+    tasks.named('fleetWebSource').configure {
+        doLast {
+            def pages = ['geo-globe.html', 'geo-stats.html', 'geo-timeline.html'].collect { new File(outputs.files.singleFile, "resources/web/$it") }
+            def tag = ~/(?s)<script id="d" type="application\/json">(.*?)<\/script>/
+            def data = pages.collect { page ->
+                def m = tag.matcher(page.getText('UTF-8'))
+                if (!m.find()) throw new GradleException("${page.name} has no embedded dataset to share")
+                m.group(1)
+            }.unique()
+            if (data.size() != 1) throw new GradleException("the Geo pages no longer embed one dataset: ${data.size()} differ")
+            new File(pages[0].parentFile, 'geo-data.js').setText('(function (el) { el.id = "d"; el.type = "application/json"; el.textContent = JSON.stringify(' +
+                data[0].trim() + '); document.currentScript.after(el); })(document.createElement("script"));\n', 'UTF-8')
+            pages.each { page -> page.setText(tag.matcher(page.getText('UTF-8')).replaceFirst('<script src="geo-data.js"></script>'), 'UTF-8') }
+        }
+    }
 }

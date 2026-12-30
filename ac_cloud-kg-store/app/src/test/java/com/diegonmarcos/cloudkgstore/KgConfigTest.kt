@@ -19,7 +19,7 @@ class KgConfigTest {
 
     @Test fun theBottomNavIsApiScrappedHomeMeCloud() {
         val nav = ui.getJSONArray("bottom_nav")
-        assertEquals(listOf("api", "scrapped", "home", "me", "cloud"), (0 until nav.length()).map { nav.getString(it) })
+        assertEquals(listOf("api", "scrapped", "me", "cloud"), (0 until nav.length()).map { nav.getString(it) })
         assertEquals("home", ui.getString("default_section"))
         assertEquals(listOf("API", "Scrapped", "Home", "Me", "Cloud"), listOf("api", "scrapped", "home", "me", "cloud").map { section(it).getString("label") })
     }

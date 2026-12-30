@@ -66,6 +66,11 @@ fun AppRoot(platform: AppPlatform, start: String?) {
             override fun onCheckForUpdates() = Unit
 
             @Composable
+            override fun Frame(current: String, open: (section: String) -> Unit, content: @Composable () -> Unit) {
+                WalletFrame(nav, current, open, content)
+            }
+
+            @Composable
             override fun HomeGrid(sections: List<NavSection>, onOpen: (section: String, page: String) -> Unit) {
                 WalletHomeGrid(sections, fleetColor("wallet_accent"), fleetColor("wallet_text"), onOpen)
             }

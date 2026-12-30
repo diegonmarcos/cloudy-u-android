@@ -153,7 +153,7 @@ rows = re.findall(r'Route \{ kind: Kind::\w+, path: "([^"]+)", tab: Some\("([^"]
 top = re.search(r"pub const TOP_BAR: &\[&str\] = &\[([^\]]*)\]", app_rs)
 top = re.findall(r'"([^"]+)"', top.group(1)) if top else []
 web_bottom = [t.lower().replace(" ", "_").replace("-", "_") for p, t in rows if p not in top]
-if ui["bottom_nav"] != web_bottom:
+if ui["bottom_nav"] != [t for t in web_bottom if t != "home"]:   # #2499 the native Home is in the shared first row
     errors.append("P2 the native bottom nav %r is not the web shell's %r" % (ui["bottom_nav"], web_bottom))
 secs = {s["id"]: s for s in ui["sections"]}
 svc_pages = set(ui.get("service_pages", []))   # #2156 native-only pages of each service (Status, Exposure): not part of the web shell's tabs
@@ -293,7 +293,7 @@ m_core_bind()    { ed "$1/core/src/lib.rs" 'pub fn admin_port() -> u16 {' 'pub f
 pub fn admin_port() -> u16 {'; }
 m_route_drop()   { sed -i 's/Api\.SSHD/"\/x"/g' "$1/$KDIR/ui/SshdPage.kt" "$1/$KDIR/ui/HomePage.kt" "$1/$KDIR/ui/StatusPage.kt" "$1/$KDIR/ServiceStatus.kt" && ! grep -rq 'Api\.SSHD' "$1/$KDIR"; }
 m_fleet_inline() { ed "$1/$KDIR/ui/Shell.kt" 'page != null && isFleetConfigsPage(page) -> FleetConfigsPageBody(' 'page != null && isFleetConfigsPage(page) -> NotThere(' && ed "$1/$KDIR/ui/Shell.kt" 'else -> FleetConfigsPageBody(' 'else -> NotThere('; }
-m_bottom_drift() { jed "$1/build.json" 'd["ui"]["bottom_nav"]=["pages","api","home","adb_shell","sshd"]'; }
+m_bottom_drift() { jed "$1/build.json" 'd["ui"]["bottom_nav"]=["pages","api","adb_shell","sshd"]'; }
 m_subs_drift()   { jed "$1/build.json" 'd["ui"]["sections"][0]["pages"][2]["label"]="Sites"'; }
 m_api_drop()     { jed "$1/build.json" 'd["ui"]["sections"][1]["pages"]=d["ui"]["sections"][1]["pages"][:-1]'; }
 m_device_drop()  { jed "$1/build.json" 'c=[s for s in d["ui"]["sections"] if s["id"]=="configs"][0]; c["pages"]=[x for x in c["pages"] if x["id"]!="device"]'; }
