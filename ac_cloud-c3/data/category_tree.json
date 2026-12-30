@@ -47,14 +47,7 @@
   "map": {"Net-Routing & Security": "net-rs", "Net-Mesh": "net-mesh", "Dev-Gits": "dev-gits", "Dev-Builders": "dev-builders", "Ops-Infra": "ops-infra", "Ops-API-MCP": "ops-api-mcp", "Ops-Observability": "ops-obs", "Ops-Backup": "ops-backup", "Ops-dBs-infra": "ops-dbs-infra", "Ops-dBs-cloud": "ops-dbs-cloud", "Ops-dBs-projects": "ops-dbs-projects", "Inboxes": "inboxes", "Tools Primary": "tools", "Data Apps": "data-apps", "Me": "me", "AGI": "agi", "Projects W": "projects-w", "Configs": "configs", "Productivity": "productivity", "Finance": "finance", "Data": "data", "Web": "web"},
   "leaf": {"wireguard-mesh": "mesh-vpn", "wireguard-mesh-ws-tunnel": "mesh-vpn", "hickory-dns": "mesh-dns", "unbound-dns64": "mesh-dns", "mesh-v6-shim": "mesh-mesh", "mesh-v6-shim-mail": "mesh-mesh", "mesh-v6-shim-analytics": "mesh-mesh", "caddy": "revproxy", "caddy-public": "revproxy", "cloudflared": "revproxy", "cloudy-ai-api": "revproxy", "authelia": "sso", "mcp-oauth": "sso", "mcp-oauth-go": "sso", "introspect-proxy": "sso", "introspect-proxy-go": "sso", "cloudy-auth-google-api": "sso", "cloudy-auth-github-api": "sso", "cloudy-auth-cloudflare-api": "sso", "cloudy-auth-email-api": "sso", "cloudy-auth-google-go-api": "sso", "cloudy-auth-github-go-api": "sso", "cloudy-auth-cloudflare-go-api": "sso", "cloudy-auth-email-go-api": "sso", "cloudy-ai-tokens-api": "sso", "cloudy-ai-tokens-go-api": "sso", "crowdsec": "security", "zap": "security", "steel-browser": "security", "steel-browser-auth": "security"}
  },
- "external": [
-  {"name": "paca-gateway", "host": "oci-apps", "node": "productivity", "why": "paca board, retired from the repo on 2026-10-04 (z_archive/user-prod_paca) and still running with data volumes; declared, not removed"},
-  {"name": "paca-api", "host": "oci-apps", "node": "productivity", "why": "paca board, retired from the repo on 2026-10-04 (z_archive/user-prod_paca) and still running with data volumes; declared, not removed"},
-  {"name": "paca-web", "host": "oci-apps", "node": "productivity", "why": "paca board, retired from the repo on 2026-10-04 (z_archive/user-prod_paca) and still running with data volumes; declared, not removed"},
-  {"name": "paca-realtime", "host": "oci-apps", "node": "productivity", "why": "paca board, retired from the repo on 2026-10-04 (z_archive/user-prod_paca) and still running with data volumes; declared, not removed"},
-  {"name": "paca-postgres", "host": "oci-apps", "node": "productivity", "why": "paca board, retired from the repo on 2026-10-04 (z_archive/user-prod_paca) and still running with data volumes; declared, not removed"},
-  {"name": "paca-valkey", "host": "oci-apps", "node": "productivity", "why": "paca board, retired from the repo on 2026-10-04 (z_archive/user-prod_paca) and still running with data volumes; declared, not removed"}
- ],
+ "external": [],
  "jobs": [
   {"name": "cloud-builder-*", "node": "dev-builders"},
   {"image": "alpine/git", "node": "dev-gits"},
