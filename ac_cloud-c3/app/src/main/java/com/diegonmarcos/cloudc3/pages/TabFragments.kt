@@ -38,8 +38,8 @@ import com.diegonmarcos.superapp.uikit.LocalKitPalette
 
 /**
  * INFRA - the fleet's hardware and accounts (#1437, #1471) under four declared horizontal parents (#2250, #2469, build.json ui.sections[infra].parents):
- * Providers (Services, Self-hosted), Hosts (Users, Kernel, Container), Storage (Shared, Host), each with its pages in the left side menu
- * (nav_mode vertical_side_menu); Diagrams = the Topology section, drawn whole by [TopologyFragment] with the same side menu. Each Infra page is [InfraSectionFragment] over data/fleet_slice.json (derived from the fleet's own declarations,
+ * Providers (Services, Self-hosted), Hosts (Users, Kernel, Container), Storage (Shared, Host), each with its pages in the shared horizontal rows
+ * (#2493, nav_mode horizontal_two_rows); Diagrams = the Topology section, drawn whole by [TopologyFragment] with its own rows. Each Infra page is [InfraSectionFragment] over data/fleet_slice.json (derived from the fleet's own declarations,
  * never typed here), refreshed live from c3-infra-api where it can say more. The projects table is Projects > Docs > Table.
  */
 class InfraFragment : PagedFragment() {
@@ -70,7 +70,7 @@ class InfraFragment : PagedFragment() {
     override fun OwnBody(modifier: Modifier) {
         val hosted = parents.hosts
         C3FragmentHost(fm = childFragmentManager, containerId = R.id.page_container, key = "hosted|$hosted", modifier = modifier) {
-            TopologyFragment().apply { arguments = PagedFragment.args(hosted, parents.hostedPage.ifBlank { null }).apply { putBoolean(TopologyFragment.ARG_SIDE, true) } }
+            TopologyFragment().apply { arguments = PagedFragment.args(hosted, parents.hostedPage.ifBlank { null }) }
         }
     }
 

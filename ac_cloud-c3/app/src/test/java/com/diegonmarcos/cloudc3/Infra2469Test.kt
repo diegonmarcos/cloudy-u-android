@@ -19,12 +19,12 @@ class Infra2469Test {
     private val before = Json.parseToJsonElement(javaClass.classLoader!!.getResource("nav/nav2250_before.json")!!.readText()).jsonObject
 
     @Test
-    fun `every page of the previous Infra is still declared, under a row of one of the four menus, with a left side menu`() {
+    fun `every page of the previous Infra is still declared, under a row of one of the four menus, in horizontal rows`() {
         val now = infra.groups.flatMap { g -> g.pages.map { it.id } }
         before["pages"]!!.jsonArray.map { it.jsonObject }.filter { it["section"]!!.jsonPrimitive.content == "infra" }
             .map { it["id"]!!.jsonPrimitive.content }.filter { it != "projects" }.forEach { assertTrue("$it is gone", it in now) }
         assertEquals("every page is in exactly one row", now.sorted(), infra.pages.map { it.id }.sorted())
-        assertEquals(SecondRowMode.SideMenu, infra.rows)
+        assertEquals(SecondRowMode.ManyRows, infra.rows)
         assertEquals(listOf("Providers", "Hosts", "Storage", "Diagrams"), Declarations.hierarchy.parentsOf("infra").map { it.label })
     }
 
