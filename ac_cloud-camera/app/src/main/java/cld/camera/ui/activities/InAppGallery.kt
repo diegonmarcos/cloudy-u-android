@@ -48,10 +48,15 @@ import cld.camera.analyzer.ImageContentScanner
 import cld.camera.databinding.GalleryBinding
 import cld.camera.editCapturedItem
 import cld.camera.shareCapturedItem
+import cld.camera.shared.FileDetailLabels
+import cld.camera.shared.FileDetails
+import cld.camera.shared.fileDetailRows
+import cld.camera.shared.fileDetailsView
 import cld.camera.util.formatVideoDuration
 import cld.camera.util.getParcelableArrayListExtra
 import cld.camera.util.getParcelableExtra
 import cld.camera.util.storageLocationToUiString
+import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import java.text.ParseException
@@ -468,60 +473,24 @@ class InAppGallery : AppCompatActivity() {
         val alertDialog = MaterialAlertDialogBuilder(this)
             .setTitle(getString(R.string.file_details))
 
-        val detailsBuilder = StringBuilder()
-
-        detailsBuilder.append("\n", getString(R.string.file_name_generic), "\n")
-        detailsBuilder.append(fileName)
-        detailsBuilder.append("\n\n")
-
-        detailsBuilder.append(getString(R.string.file_path), "\n")
-        detailsBuilder.append(getRelativePath(this, curItem.uri, relativePath, fileName))
-        detailsBuilder.append("\n\n")
-
-        detailsBuilder.append(getString(R.string.file_size), "\n")
-        detailsBuilder.append(
-            size
-                ?.let {
-                    String.format(Locale.getDefault(), "%.2f MB", it / (1000f * 1000f))
-                }
-                ?: getString(R.string.not_found_generic)
+        val labels = FileDetailLabels(
+            getString(R.string.file_name_generic), getString(R.string.file_path), getString(R.string.file_size),
+            getString(R.string.resolution), getString(R.string.duration), getString(R.string.file_created_on),
+            getString(R.string.last_modified_on), getString(R.string.not_found_generic),
         )
-
-        detailsBuilder.append("\n\n")
-
-        detailsBuilder.append(getString(R.string.resolution), "\n")
-        detailsBuilder.append(resolution?.toString() ?: getString(R.string.not_found_generic))
-
-        if (curItem.type == ITEM_TYPE_VIDEO) {
-            detailsBuilder.append("\n\n")
-
-            detailsBuilder.append(getString(R.string.duration), "\n")
-            detailsBuilder.append(
-                durationMillis
-                    ?.let { formatVideoDuration(it / 1000) }
-                    ?: getString(R.string.not_found_generic)
-            )
-        }
-
-        detailsBuilder.append("\n\n")
-
-        detailsBuilder.append(getString(R.string.file_created_on), "\n")
-        if (dateAdded == null) {
-            detailsBuilder.append(getString(R.string.not_found_generic))
-        } else {
-            detailsBuilder.append(dateAdded)
-        }
-
-        detailsBuilder.append("\n\n")
-
-        detailsBuilder.append(getString(R.string.last_modified_on), "\n")
-        if (dateModified == null) {
-            detailsBuilder.append(getString(R.string.not_found_generic))
-        } else {
-            detailsBuilder.append(dateModified)
-        }
-
-        alertDialog.setMessage(detailsBuilder)
+        val details = FileDetails(
+            name = fileName!!,
+            path = getRelativePath(this, curItem.uri, relativePath, fileName!!),
+            bytes = size,
+            resolution = resolution?.toString(),
+            video = curItem.type == ITEM_TYPE_VIDEO,
+            durationText = durationMillis?.let { formatVideoDuration(it / 1000) },
+            created = dateAdded,
+            modified = dateModified,
+        )
+        val rows = fileDetailRows(details, labels) { String.format(Locale.getDefault(), "%.2f MB", it / (1000f * 1000f)) }
+        val ink = MaterialColors.getColor(alertDialog.context, android.R.attr.textColorPrimary, Color.WHITE)
+        alertDialog.setView(fileDetailsView(alertDialog.context, rows, ink))
 
         alertDialog.setPositiveButton(getString(R.string.ok), null)
 

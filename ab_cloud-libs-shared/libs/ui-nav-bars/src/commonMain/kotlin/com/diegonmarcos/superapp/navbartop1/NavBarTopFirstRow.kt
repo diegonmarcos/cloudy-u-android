@@ -537,7 +537,7 @@ public fun NavBarTopFirstRowScaffold(
     val hostAi: (() -> Unit)? = onAi?.let { ai -> { ProfileRoutes.closeAll(); FleetSettingsRoute.close(); ai() } }
     val toolAction: (String) -> Unit = { id -> ProfileRoutes.closeAll(); onUrlUriAction(id) }
     // a section the app opened on its own (a deep link, its own Back) leaves the page too
-    val openSection = hierarchy.firstOrNull { it.depth == 0 }?.sectionId.orEmpty()
+    val openSection = hierarchy.openSection()?.sectionId.orEmpty()
     var seenSection by rememberSaveable { mutableStateOf(openSection) }
     LaunchedEffect(openSection) {
         if (openSection != seenSection) ProfileRoutes.closeAll()
@@ -556,7 +556,7 @@ public fun NavBarTopFirstRowScaffold(
     // The title path follows the page the strips show (a pick from a strip or the dropdown), not only the app's own state.
     val followed = hierarchyWithShown(hierarchy, requests.shownIds())
     // The Clean drawer: the page dropdown, the AI / Profile / Settings icons and the child-page dropdown (cleanDrawerModel).
-    val here = followed.firstOrNull { it.depth == 0 }
+    val here = followed.openSection()
     val bottom = sections.ifEmpty { listOfNotNull(here?.let { NavSection(it.sectionId, it.label, "") }) }
     val current = sections.firstOrNull { it.id == here?.sectionId }
     val cleanModel = cleanDrawerModel(bottom, current, followed.lastOrNull { it.depth > 0 && it.selected }?.id, actionsInDrawer = ui.actionsInDrawer)

@@ -191,6 +191,14 @@ private fun rememberPicture(state: CameraState, camera: CameraBackend, name: Str
 
 private fun nameOf(file: FleetFile): String = file.path.substringAfterLast('/')
 
+private val DETAIL_LABELS = FileDetailLabels(
+    "File Name: ", "File Path: ", "File Size: ", "Resolution: ", "Duration: ", "File Created On: ", "Last Modified On: ", "Not Found",
+)
+
+/** The capture time a file of this camera carries in its name (IMG_yyyyMMdd-HHmm_n). */
+private fun capturedAt(name: String): String? = Regex("_(\\d{4})(\\d{2})(\\d{2})-(\\d{2})(\\d{2})_").find(name)
+    ?.destructured?.let { (y, m, d, h, min) -> "$y-$m-$d $h:$min" }
+
 /** The captures of this browser, newest first. */
 @Composable
 internal fun GalleryPage(state: CameraState, camera: CameraBackend, onRoute: (String) -> Unit) {
@@ -216,14 +224,25 @@ internal fun GalleryPage(state: CameraState, camera: CameraBackend, onRoute: (St
 
 /** One capture: the picture (a video is downloaded to be played), older and newer, download and delete. */
 @Composable
-internal fun ViewerPage(state: CameraState, camera: CameraBackend, name: String, onRoute: (String) -> Unit) {
+internal fun ViewerPage(state: CameraState, camera: CameraBackend, arg: String, onRoute: (String) -> Unit) {
+    // `view/<name>/info` is the capture's File Details
+    val name = arg.substringBefore('/')
+    val info = arg.substringAfter('/', "") == "info"
     val scope = rememberCoroutineScope()
     val names = state.captures.map(::nameOf)
     val at = names.indexOf(name)
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) {
             val picture = rememberPicture(state, camera, name)
-            if (picture != null) Image(picture, name, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+            val file = state.captures.getOrNull(at)
+            if (info && file != null) {
+                val details = FileDetails(
+                    name = name, path = "Stored in this browser: captures/$name", bytes = file.size,
+                    resolution = picture?.let { "${it.width}x${it.height}" }, video = !name.endsWith(".jpg"), durationText = null,
+                    created = capturedAt(name), modified = null,
+                )
+                FileDetailsCard(fileDetailRows(details, DETAIL_LABELS), LocalKitPalette.current.textPrimary)
+            } else if (picture != null) Image(picture, name, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
             else Text(if (at < 0) "No such capture" else if (name.endsWith(".jpg")) "Loading" else "A video: download it to play it", color = LocalKitPalette.current.textPrimary)
         }
         ChipRow {
@@ -231,6 +250,7 @@ internal fun ViewerPage(state: CameraState, camera: CameraBackend, name: String,
             if (at > 0) Chip("Newer") { onRoute("view/${names[at - 1]}") }
             if (at >= 0 && at < names.lastIndex) Chip("Older") { onRoute("view/${names[at + 1]}") }
             if (at >= 0) {
+                Chip("Info", selected = info) { onRoute(if (info) "view/$name" else "view/$name/info") }
                 Chip("Download") { scope.launch { state.download(name) } }
                 Chip("Delete") { scope.launch { state.delete(name); onRoute("gallery") } }
             }

@@ -76,6 +76,20 @@ for (const [route, prefix, clicks] of [["camera", "IMG_", 1], ["video", "VID_", 
   await page.screenshot({ path: path.join(shots, `captured-${route}.png`) });
 }
 
+// a capture opens by its address, and so do its File Details
+at = "file details";
+const picture = (await captured()).find((n) => n.startsWith("IMG_"));
+if (picture) {
+  const drawn = [];
+  for (const r of [`view/${picture}`, `view/${picture}/info`]) {
+    await page.evaluate((h) => { location.hash = h; }, r);
+    await page.waitForFunction((h) => document.body.dataset.cameraPage === h, r, { timeout: 20000 }).catch(() => bad.push(`${r} did not open`));
+    await page.waitForTimeout(1500);
+    drawn.push(crypto.createHash("sha256").update(await page.screenshot({ path: path.join(shots, `file-${drawn.length}.png`) })).digest("hex"));
+  }
+  if (drawn[0] === drawn[1]) bad.push("File Details draws the same picture as the capture");
+}
+
 await browser.close();
 for (const b of bad) console.log("FAIL " + b);
 console.log(`web pages: ${opened}/${routes.length} page(s) opened, ${bad.length} failure(s); shots in ${shots}`);

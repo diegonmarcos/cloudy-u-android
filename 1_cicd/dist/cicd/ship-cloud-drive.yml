@@ -646,9 +646,11 @@ jobs:
           cat > "$inputs" <<'INPUTS'
           1_cicd/src/data/debug-ports.json
           aa_cloud-superapp/data/constellation-fleet.json
+          aa_cloud-superapp/data/fleet-endpoints.json
           ab_cloud-libs-shared/build-logic
           ab_cloud-libs-shared/libs/ai/build.gradle
           ab_cloud-libs-shared/libs/ai/src/commonMain
+          ab_cloud-libs-shared/libs/ai/src/main/assets
           ab_cloud-libs-shared/libs/ai/src/wasmJsMain
           ab_cloud-libs-shared/libs/bottomnav/build.gradle
           ab_cloud-libs-shared/libs/bottomnav/src/commonMain

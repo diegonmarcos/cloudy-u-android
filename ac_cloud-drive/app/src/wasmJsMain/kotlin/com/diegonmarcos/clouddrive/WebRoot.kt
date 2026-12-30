@@ -112,9 +112,12 @@ private fun TabPage(tabId: String, addressed: String?) {
     }
     Column(Modifier.fillMaxSize()) {
         if (pages.size > 1) PageTabs(pages, picked ?: pages.first().id, onSelect = { picked = it.id })
-        Box(Modifier.weight(1f).fillMaxWidth().padding(12.dp)) {
-            val name = listOfNotNull(section?.label, pages.firstOrNull { it.id == picked }?.label).joinToString(" · ")
-            Text("$name: $PENDING", style = MaterialTheme.typography.bodyMedium)
+        // the section itself shows its first page, the one its marked tab names
+        val open = pages.firstOrNull { it.id == picked } ?: pages.firstOrNull()
+        val name = listOfNotNull(section?.label, open?.label).joinToString(" · ")
+        val shared = webPage(tabId, open?.id.orEmpty(), name)
+        Box(Modifier.weight(1f).fillMaxWidth().padding(if (shared == null) 12.dp else 0.dp)) {
+            if (shared != null) shared() else Text("$name: $PENDING", style = MaterialTheme.typography.bodyMedium)
         }
     }
 }

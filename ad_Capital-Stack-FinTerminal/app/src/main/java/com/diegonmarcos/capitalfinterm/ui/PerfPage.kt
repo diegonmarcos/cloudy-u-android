@@ -76,16 +76,9 @@ import com.diegonmarcos.capitalfinterm.ui.fin.FinStat
 import com.diegonmarcos.capitalfinterm.ui.fin.FinTabs
 import com.diegonmarcos.capitalfinterm.ui.fin.FinType
 import com.diegonmarcos.capitalfinterm.ui.fin.LocalFinPalette
-import com.diegonmarcos.superapp.fleetdata.DataSource
-import com.diegonmarcos.superapp.fleetdata.FleetData
-import com.diegonmarcos.superapp.fleetdata.FleetDataReader
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
-import java.io.File
-import java.io.InputStream
-import java.net.HttpURLConnection
-import java.net.URL
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sqrt
@@ -100,41 +93,6 @@ const val PERF_BUBBLE = "perf_bubble"
 const val PERF_CARD = "perf_card:"
 const val PERF_SCHEME = "perf_scheme"
 const val PERF_FLOW = "perf_flow"
-
-/**
- * #1722 the performance portfolios as the app reads them: the DECLARATION is the asset data/portfolios.json; the constituents and weights are the RUNTIME
- * dataset it names (repo data/fleet/app/<package>/perf-portfolios.json), never an asset of the APK. The dataset comes through libs:fleet-data-client twice
- * over, as the index holdings do: Cloud Store's provider when it has synced, else the client's own reader over the dataset's published file (the address
- * declared in data/quotes.json `index_holdings.url_template`), schema-checked and kept as last-known-good in the app's files. Null only when both are
- * empty (first run, offline): never throws, a null is never remembered, so the next call asks again.
- */
-object PerfStore {
-    const val DECL = "portfolios.json"
-    @Volatile private var declCache: PerfDecl? = null
-    @Volatile private var served: Map<String, PerfBasket>? = null
-
-    fun decl(ctx: Context): PerfDecl? = declCache ?: runCatching { PerfPortfolios.parseDecl(AssetData.read(ctx, DECL)) }.getOrNull()?.also { declCache = it }
-
-    private class WebSource(private val quotesJson: String) : DataSource {
-        override fun open(authority: String, path: String): InputStream? = runCatching {
-            val c = URL(IndexHoldingsStore.publishedUrl(quotesJson, path) ?: return@runCatching null).openConnection() as HttpURLConnection
-            c.connectTimeout = 12_000; c.readTimeout = 30_000
-            if (c.responseCode == 200) c.inputStream else null
-        }.getOrNull()
-    }
-
-    fun load(ctx: Context): Map<String, PerfBasket>? {
-        served?.let { return it }
-        val app = ctx.applicationContext
-        val dataset = decl(app)?.dataset ?: return null
-        val parse = { t: String -> PerfPortfolios.parse(t) }
-        val viaStore = runCatching { FleetData.get(app, dataset, own = true, parse = parse) }.getOrNull()?.takeIf { it.isNotEmpty() }
-        val got = viaStore ?: runCatching {
-            FleetDataReader(WebSource(AssetData.read(app, QuotesStore.DECL)), FleetData.FileLkg(File(app.filesDir, "fleetdata-lkg-web"))).get(dataset, app.packageName, parse)
-        }.getOrNull()?.takeIf { it.isNotEmpty() }
-        return got?.also { served = it }
-    }
-}
 
 /**
  * #1727 the government bond return of a country without a listed bond fund (data/portfolios.json `sovereign`): the fleet container's sovereign-returns

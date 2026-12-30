@@ -272,6 +272,11 @@ dependencies {
 // ── #2490 the web build (-Pfleet.wasm=true): the same src/commonMain as the APK, with the browser actuals of src/wasmJsMain ──
 if (findProperty('fleet.wasm') == 'true') {
     apply plugin: 'org.jetbrains.compose'   // puts skiko.mjs beside the page and the tests; the root declares the version
+    // #2490 the dataset schema check is libs:fleet-data-client's own file (that lib is Android only): the browser compiles that one file
+    def schemaCheck = tasks.register('fleetSchemaSource', Sync) {
+        from('../../ab_cloud-libs-shared/libs/fleet-data-client/src/main/java') { include '**/SchemaCheck.kt' }
+        into layout.buildDirectory.dir('generated/fleet-schema')
+    }
     kotlin {
         wasmJs {
             browser { testTask { useKarma { useChromeHeadless() } } }
@@ -286,6 +291,7 @@ if (findProperty('fleet.wasm') == 'true') {
                 implementation 'org.jetbrains.kotlinx:kotlinx-datetime:0.7.1'
                 implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0'
             }
+            wasmJsMain.kotlin.srcDir(schemaCheck)
             wasmJsMain.dependencies { implementation npm('@js-joda/timezone', '2.22.0') }
             wasmJsTest.dependencies { implementation 'org.jetbrains.kotlin:kotlin-test' }
         }
