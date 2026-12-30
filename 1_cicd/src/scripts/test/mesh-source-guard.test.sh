@@ -75,7 +75,7 @@ import re, sys
 sys.path.insert(0, sys.argv[1])
 import cloud_android_lib_closure as C
 root, rel, mesh = sys.argv[2], sys.argv[3], sys.argv[4]
-edges = C.lib_edges(root)
+edges = C.apk_edges(root)   # #2463 every APK route; the wasm-only ui-nav-bars -> platform edge stays and must not count
 reach = {l for l in C.shared_libs(root) if mesh in C.closure({l}, edges)} | {mesh}
 p = root + "/" + rel
 keep = [l for l in open(p).read().split("\n") if not (C._code(l) and C.deps(l) & reach)]

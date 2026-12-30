@@ -86,6 +86,18 @@ def scripts(top):
     return walk(top, (".gradle", ".gradle.kts", ".patch"))
 
 
+# #2463 a multiplatform lib's wasm-only dependency (libs:ui-nav-bars -> libs:platform) is compiled into the web page, never into the APK
+WASM_ONLY = re.compile(r"""wasmJsMain\.dependencies\s*\{[^{}]*\}|^\s*wasmJsMain(?:Implementation|Api)\b[^\n]*""", re.M)
+
+
+def apk_edges(root):
+    """lib_edges without the wasm-only dependencies: what an APK really contains."""
+    edges = {}
+    for g in glob.glob(os.path.join(root, SHARED_LIBS, "*", "build.gradle*")):
+        edges.setdefault(os.path.basename(os.path.dirname(g)), set()).update(deps(WASM_ONLY.sub("", read(g))))
+    return edges
+
+
 def closure(seed, edges, allowed=None):
     seen, todo = set(), list(seed)
     while todo:

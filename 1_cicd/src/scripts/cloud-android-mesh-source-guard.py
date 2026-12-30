@@ -60,7 +60,7 @@ INIT_KT = "devtools/src/main/java/com/diegonmarcos/superapp/devtools/DebugInitPr
 MESH = ("core", "devtools")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True
-from cloud_android_lib_closure import analyse, lib_edges, shared_libs, read  # noqa: E402
+from cloud_android_lib_closure import analyse, apk_edges, closure, included, lib_edges, shared_libs, read  # noqa: E402
 SKIP = {".git", "build", ".gradle", "node_modules", ".cxx"}
 
 
@@ -115,7 +115,7 @@ def removals(top):
 
 def main(argv):
     root = os.path.abspath(argv[0] if argv else ".")
-    edges, libs = lib_edges(root), shared_libs(root)
+    edges, apk, libs = lib_edges(root), apk_edges(root), shared_libs(root)
     workflows = {w: read(w) for w in glob.glob(os.path.join(root, ".github/workflows/ship-*.yml"))}
 
     gaps = [f"GAP     G3 {g}" for g in manifest_gaps(root)]
@@ -127,7 +127,8 @@ def main(argv):
             gaps.append(f"GAP     {r['id']:16} source dir '{src}' does not exist — membership is unreadable")
             continue
         seed, cl, inputs = analyse(root, src, edges, libs)
-        miss = [m for m in MESH if m not in cl]
+        # #2463 membership is what the APK contains; the inputs a ship watches (G2) include the wasm-only edges too
+        miss = [m for m in MESH if m not in closure(seed, apk, included(root, src))]
         if miss:
             gaps.append(f"GAP     {r['id']:16} G1 dependency closure lacks libs:{', libs:'.join(miss)} "
                         f"(direct: {', '.join(sorted(seed)) or 'none'})")
