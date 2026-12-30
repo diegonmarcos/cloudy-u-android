@@ -398,5 +398,8 @@ tasks.withType(Test).configureEach {
 // ── #2490 the web build (-Pfleet.wasm=true): src/commonMain for Kotlin/Wasm, with the browser twins of src/wasmJsMain ──
 if (findProperty('fleet.wasm') == 'true') {
     apply plugin: 'org.jetbrains.compose'
-    dependencies { wasmJsMainImplementation project(':libs:platform') }   // FleetDate and FleetCalendar, under the time seam
+    dependencies {
+        wasmJsMainImplementation project(':libs:platform')   // FleetClock and FleetCalendar, under the time seam
+        wasmJsMainImplementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0'   // the IndexedDB load
+    }
 }
