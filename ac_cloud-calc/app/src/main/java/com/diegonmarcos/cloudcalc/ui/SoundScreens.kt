@@ -56,13 +56,8 @@ import com.diegonmarcos.superapp.perms.rememberPermsMissing
 import com.diegonmarcos.superapp.sound.SoundConfig
 import com.diegonmarcos.superapp.sound.SoundPrefs
 import java.io.File
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
-
-/** Microphone and file work block: always off the main thread. */
-private suspend fun <T> io(block: () -> T): T = withContext(Dispatchers.IO) { block() }
 
 /**
  * The microphone gate (#1515): a sound mode that listens composes its content through it; while RECORD_AUDIO is

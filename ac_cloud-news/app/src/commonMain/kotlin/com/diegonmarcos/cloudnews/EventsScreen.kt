@@ -194,7 +194,7 @@ fun EventsScreen(host: EventsHost, state: EventsState, dark: Boolean, images: Bo
     }
     fun toggleSave(e: FoundEvent) {
         scope.launch {
-            runCatching { bridgeAnswer(host.call("saveEvent", savedShape(e, cfg))).obj() }
+            runCatching { bridgeAnswer(host.call("saveEvent", savedShape(e, cfg))).asObject() }
                 .onSuccess { r ->
                     if (r["ok"].str() != "false") state.saved = if (r["saved"].flag()) state.saved + e.id else state.saved - e.id
                     state.error = null

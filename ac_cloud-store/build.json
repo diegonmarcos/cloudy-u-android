@@ -259,7 +259,8 @@
     "declared-apps": "https://raw.githubusercontent.com/diegonmarcos/cloudy-u-android/main/aa_cloud-superapp/build.json",
     "release": "https://api.github.com/repos/diegonmarcos/cloudy-u-android/releases/tags/latest",
     "runs": "https://api.github.com/repos/diegonmarcos/cloudy-u-android/actions/runs?branch=main&per_page=100",
-    "commits": "https://api.github.com/repos/diegonmarcos/cloudy-u-android/commits?sha=main&per_page=100"
+    "commits": "https://api.github.com/repos/diegonmarcos/cloudy-u-android/commits?sha=main&per_page=100",
+    "web-apps": "https://raw.githubusercontent.com/diegonmarcos/cloudy-u-android/main/ac_cloud-c3/data/webapps_declared.json"
    },
    "docs": {
     "sources": "build.json::web.data",

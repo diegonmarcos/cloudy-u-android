@@ -244,7 +244,7 @@
    "ktlint:no-unused-imports": 8
   },
   "ac_cloud-c3": {
-   "ktlint:no-unused-imports": 12
+   "ktlint:no-unused-imports": 11
   },
   "ac_cloud-c3-webserver": {
    "detekt:InstanceOfCheckForException": 1,
