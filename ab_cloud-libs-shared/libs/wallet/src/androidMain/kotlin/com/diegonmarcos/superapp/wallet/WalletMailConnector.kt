@@ -5,6 +5,8 @@ import org.json.JSONObject
 import java.util.Properties
 import java.util.UUID
 import java.util.zip.ZipInputStream
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 import javax.mail.Folder
 import javax.mail.Multipart
 import javax.mail.Part
@@ -186,6 +188,8 @@ object WalletMailConnector {
         )
     }.getOrNull()
 
+    private fun cardOf(o: JSONObject) = WalletStore.Card.fromJson(Json.parseToJsonElement(o.toString()).jsonObject)
+
     private fun parseWalletJson(text: String): List<WalletStore.Card> = runCatching {
         val root   = JSONObject(text)
         val result = mutableListOf<WalletStore.Card>()
@@ -194,11 +198,11 @@ object WalletMailConnector {
             for (i in 0 until arr.length()) {
                 val obj = arr.getJSONObject(i)
                 if (!obj.has("category")) obj.put("category", cat)
-                result.add(WalletStore.Card.fromJson(obj))
+                result.add(cardOf(obj))
             }
         }
         val cardsArr = root.optJSONArray("cards")
-        if (cardsArr != null) for (i in 0 until cardsArr.length()) result.add(WalletStore.Card.fromJson(cardsArr.getJSONObject(i)))
+        if (cardsArr != null) for (i in 0 until cardsArr.length()) result.add(cardOf(cardsArr.getJSONObject(i)))
         result
     }.getOrDefault(emptyList())
 

@@ -229,6 +229,7 @@ dependencies {
     commonMainImplementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'
     // #2490 the seam catalogue AppRoot receives (AndroidAppPlatform): file picker, clipboard, http, stores
     implementation project(':libs:platform')
+    commonMainImplementation project(':libs:contacts')   // the model, merge, channels and import: in the wasm too
     implementation project(':libs:analytics')
     implementation project(':libs:core')
     implementation project(':libs:updater')

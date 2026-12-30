@@ -1,9 +1,11 @@
 package com.diegonmarcos.cloudcanvas.audio
 
-import java.util.concurrent.ConcurrentLinkedQueue
+import kotlin.concurrent.Volatile
+import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.max
 import kotlin.math.pow
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 
@@ -55,7 +57,7 @@ class MixEngine(val sampleRate: Int) {
     private class Active(val track: Int, val voice: Voice, val key: Int = -1, var offAt: Long = Long.MAX_VALUE, var offSent: Boolean = false)
     private class Held(val startFrame: Long, val startBeat: Double, val track: Int, val inst: Inst, val wave: Wave, val note: Int, val vel: Float)
 
-    private val live = ConcurrentLinkedQueue<LiveNote>()
+    private val live = Channel<LiveNote>(Channel.UNLIMITED)   // the UI thread sends, the audio thread drains
     private val voices = ArrayList<Active>()
     private val fading = ArrayList<Active>()
     private val held = HashMap<Int, Held>()
@@ -65,7 +67,7 @@ class MixEngine(val sampleRate: Int) {
     private val limiter = MasterLimiter(sampleRate)
 
     /** #1865 the samples of every microphone take, by take id (mono, at [sampleRate]); written by the recorder, read by the audio thread. */
-    val takePcm = java.util.concurrent.ConcurrentHashMap<Int, FloatArray>()
+    val takePcm = TakeStore()
     /** #1865 the last [ANALYSIS] frames of the master output (mono), a ring the cymatics view reads through [analysis]. */
     private val ring = FloatArray(ANALYSIS)
     @Volatile private var ringAt = 0
@@ -93,11 +95,11 @@ class MixEngine(val sampleRate: Int) {
 
     fun noteOn(inst: Inst, wave: Wave, note: Int, vel: Float = 0.9f) {
         lastNote = note; lastInst = inst
-        live.add(LiveNote(true, inst, wave, note, session.value.selected, vel))
+        live.trySend(LiveNote(true, inst, wave, note, session.value.selected, vel))
     }
 
     fun noteOff(inst: Inst, note: Int) {
-        live.add(LiveNote(false, inst, Wave.Sine, note, session.value.selected, 0f))
+        live.trySend(LiveNote(false, inst, Wave.Sine, note, session.value.selected, 0f))
     }
 
     fun play() = update { it.copy(playing = true) }
@@ -131,12 +133,12 @@ class MixEngine(val sampleRate: Int) {
         val clock = LoopClock(s.bpm, s.bars, sampleRate, 4, region.startBeat, region.endBeat)
         if (bufLen < n) { bufLen = n; for (i in bufs.indices) bufs[i] = FloatArray(n); scratch = FloatArray(n) }
         for (i in 0 until n) { left[i] = 0f; right[i] = 0f }
-        for (b in bufs) java.util.Arrays.fill(b, 0, minOf(n, b.size), 0f)
+        for (b in bufs) b.fill(0f, 0, minOf(n, b.size))
         sfEvents.clear()
 
         // live notes from the UI
         while (true) {
-            val ln = live.poll() ?: break
+            val ln = live.tryReceive().getOrNull() ?: break
             val k = key(ln.inst, ln.note)
             if (ln.on) {
                 voices.add(Active(ln.track, voiceFor(backend, decl, ln.track, ln.inst, ln.note, ln.wave, ln.vel), key = k))
@@ -258,7 +260,7 @@ class MixEngine(val sampleRate: Int) {
     private fun renderSoundFont(backend: SfBackend, s: Session, n: Int) {
         val nPlanes = 2 * backend.groups + 4
         if (planeStride < n || planes.size < nPlanes * planeStride) { planeStride = max(n, planeStride); planes = FloatArray(nPlanes * planeStride) }
-        for (p in 0 until nPlanes) java.util.Arrays.fill(planes, p * planeStride, p * planeStride + n, 0f)
+        for (p in 0 until nPlanes) planes.fill(0f, p * planeStride, p * planeStride + n)
         syncAudible(backend, s)
         sfEvents.sort()
         var at = 0
@@ -340,12 +342,21 @@ class MixEngine(val sampleRate: Int) {
             delay = 0
             if (d == 0) return inner.mix(out, n)
             val tmp = scratch
-            java.util.Arrays.fill(tmp, 0, n - d, 0f)
+            tmp.fill(0f, 0, n - d)
             val alive = inner.mix(tmp, n - d)
             for (i in 0 until n - d) out[d + i] += tmp[i]
             return alive
         }
     }
+}
+
+/** The microphone takes by take id: the recorder writes a new map, the audio thread reads the current one without a lock. */
+class TakeStore : AbstractMap<Int, FloatArray>() {
+    private val takes = MutableStateFlow(emptyMap<Int, FloatArray>())
+    override val entries: Set<Map.Entry<Int, FloatArray>> get() = takes.value.entries
+    override fun get(key: Int): FloatArray? = takes.value[key]
+    operator fun set(id: Int, pcm: FloatArray) = takes.update { it + (id to pcm) }
+    fun forget(id: Int) = takes.update { it - id }
 }
 
 /** The block's SoundFont note events, offset-sorted before the segments are rendered. Parallel arrays: no object per event. */
@@ -385,7 +396,7 @@ class FadeVoice(private val inner: Voice, sr: Int) : Voice {
     private var tmp = FloatArray(0)
     override fun mix(out: FloatArray, n: Int): Boolean {
         if (tmp.size < n) tmp = FloatArray(n)
-        java.util.Arrays.fill(tmp, 0, n, 0f)
+        tmp.fill(0f, 0, n)
         val alive = inner.mix(tmp, n)
         for (i in 0 until n) {
             if (t >= len) return false
@@ -409,7 +420,7 @@ class MasterLimiter(sampleRate: Int) {
 
     fun process(left: FloatArray, right: FloatArray, n: Int) {
         for (i in 0 until n) {
-            val peak = max(Math.abs(left[i]), Math.abs(right[i]))
+            val peak = max(abs(left[i]), abs(right[i]))
             val target = if (peak > ceiling) ceiling / peak else 1f
             gain = if (target < gain) target else target + (gain - target) * release
             left[i] *= gain; right[i] *= gain

@@ -8,7 +8,7 @@ internal lateinit var webString: (String) -> String
 internal lateinit var webColor: (String) -> Color
 
 @Composable
-fun platformDriveLabels(): DriveLabels = DriveLabels(
+actual fun platformDriveLabels(): DriveLabels = DriveLabels(
     on = webString("status_light_on"),
     off = webString("status_light_off"),
     unknown = webString("status_light_unknown"),
@@ -19,7 +19,7 @@ fun platformDriveLabels(): DriveLabels = DriveLabels(
 )
 
 @Composable
-fun platformStatusColor(state: StatusLight.State): Color = webColor(
+actual fun platformStatusColor(state: StatusLight.State): Color = webColor(
     when (state) {
         StatusLight.State.ON -> "status_light_on"
         StatusLight.State.OFF -> "status_light_off"
