@@ -79,6 +79,8 @@ class JSONObject() {
     fun optJSONObject(key: String): JSONObject? = map[key] as? JSONObject
     fun optJSONArray(key: String): JSONArray? = map[key] as? JSONArray
     fun getString(key: String): String = map[key]?.toString() ?: throw NoSuchElementException(key)
+    fun getBoolean(key: String): Boolean = bool(map[key]) ?: throw NoSuchElementException(key)
+    fun getInt(key: String): Int = long(map[key])?.toInt() ?: throw NoSuchElementException(key)
     fun getJSONObject(key: String): JSONObject = optJSONObject(key) ?: throw NoSuchElementException(key)
     fun getJSONArray(key: String): JSONArray = optJSONArray(key) ?: throw NoSuchElementException(key)
     fun toString(indent: Int): String = text(element(this), indent)
