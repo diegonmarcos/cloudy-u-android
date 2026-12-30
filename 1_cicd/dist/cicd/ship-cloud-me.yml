@@ -596,6 +596,8 @@ jobs:
           cat > "$inputs" <<'INPUTS'
           aa_cloud-superapp/data/constellation-fleet.json
           ab_cloud-libs-shared/build-logic
+          ab_cloud-libs-shared/libs/appstore/build.gradle
+          ab_cloud-libs-shared/libs/appstore/src/commonMain
           ab_cloud-libs-shared/libs/bottomnav/build.gradle
           ab_cloud-libs-shared/libs/bottomnav/src/commonMain
           ab_cloud-libs-shared/libs/bottomnav/src/wasmJsMain

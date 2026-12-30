@@ -1,3 +1,4 @@
+# ─── GENERATED: do not edit — edit 1_cicd/src/scripts/cloud-android-wasm-purity-guard.py ───
 #!/usr/bin/env python3
 """cloud-android-wasm-purity-guard -- #876: the code that compiles to Kotlin/Wasm stays free of Android,
 and the amount of it only goes up.
