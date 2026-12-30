@@ -43,5 +43,6 @@ dependencies {
     api 'androidx.compose.material3:material3'
     // the fleet palette and the nav icon painter the strip chips use
     implementation project(':libs:ui-kit')
-    implementation project(':libs:ui-nav-bars')
+    api project(':libs:ui-nav-bars')   // #2484 the grid and HomeSection/HomeTile live there
+
 }

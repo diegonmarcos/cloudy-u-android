@@ -86,7 +86,7 @@ class C3ShellComposeTest {
         assertTrue(decl.problems().isEmpty())
         show()
         // #1154 spec change: AI, Profile and Configs are three plain icons (no Settings dropdown any more)
-        for (tag in listOf(TopBarTags.BAR, TopBarTags.TITLE, TopBarTags.AI, TopBarTags.ACCOUNT, TopBarTags.CONFIGS)) {
+        for (tag in listOf(TopBarTags.BAR, TopBarTags.TITLE, TopBarTags.AI, com.diegonmarcos.superapp.navbartop1.TopFirstRowTags.HOME, TopBarTags.CONFIGS)) {
             compose.onNodeWithTag(tag).assertIsDisplayed()
         }
         assertFalse(exists(TopBarTags.SETTINGS))
@@ -105,9 +105,11 @@ class C3ShellComposeTest {
     @Test
     fun `Profile and Configs are plain icons and each is wired`() {
         show()
-        tap(TopBarTags.ACCOUNT)
+        tap(TopBarTags.CONFIGS)
+        tap(com.diegonmarcos.superapp.fleetconfigs.FleetSettingsTags.parent(com.diegonmarcos.superapp.fleetconfigs.FleetSettingsPage.Profile))
         assertEquals(1, accounts)
         tap(TopBarTags.CONFIGS)
+        tap(com.diegonmarcos.superapp.fleetconfigs.FleetSettingsTags.parent(com.diegonmarcos.superapp.fleetconfigs.FleetSettingsPage.AppsConfigs))
         assertEquals(1, configs)
     }
 

@@ -132,9 +132,9 @@ class DriveShellTest {
         val island = compose.onNodeWithTag(BottomNavTags.ISLAND).fetchSemanticsNode().boundsInRoot
         compose.onAllNodesWithTag(TopBarTags.MENU).assertCountEquals(0)
         val title = compose.onNodeWithTag(TopBarTags.TITLE).fetchSemanticsNode().boundsInRoot
-        val right = listOf(TopBarTags.AI, TopBarTags.ACCOUNT, TopBarTags.CONFIGS).map { compose.onNodeWithTag(it).also { n -> n.assertIsDisplayed() }.fetchSemanticsNode().boundsInRoot }
+        val right = listOf(com.diegonmarcos.superapp.navbartop1.TopFirstRowTags.HOME, TopBarTags.AI, TopBarTags.CONFIGS).map { compose.onNodeWithTag(it).also { n -> n.assertIsDisplayed() }.fetchSemanticsNode().boundsInRoot }
         assertTrue("the title starts in the left half of the bar: $title in $bar", title.left < bar.width / 2)
-        assertTrue("AI, Profile, Configs run left to right: $right", right.zipWithNext().all { (a, b) -> a.right <= b.left })
+        assertTrue("Home, AI, Settings run left to right: $right", right.zipWithNext().all { (a, b) -> a.right <= b.left })
         assertTrue("all three are in the right half: $right in $bar", right.all { it.left > bar.width / 2 && it.right <= bar.right })
         assertTrue("the bar is the first row, above the island: $bar vs $island", bar.top < island.top)
         compose.onAllNodesWithTag(TopBarTags.SETTINGS).assertCountEquals(0)
@@ -162,7 +162,9 @@ class DriveShellTest {
     @Test
     fun `Profile launches Cloud Account, Configs opens the Configs page and AI opens the AI page`() {
         compose.setContent { DriveTheme { DriveShell { id, _ -> Text("content:$id") } } }
-        compose.onNodeWithTag(TopBarTags.ACCOUNT).performClick()
+        compose.onNodeWithTag(TopBarTags.CONFIGS).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag(com.diegonmarcos.superapp.fleetconfigs.FleetSettingsTags.parent(com.diegonmarcos.superapp.fleetconfigs.FleetSettingsPage.Profile)).performClick()
         compose.waitForIdle()
         // #2140 Profile shows the in-app credential Profile first; its Cloud Account button launches Cloud Account
         compose.onNodeWithTag(com.diegonmarcos.superapp.bottomnav.AppProfileTags.ROOT).assertIsDisplayed()
@@ -172,6 +174,8 @@ class DriveShellTest {
         assertEquals(AccountLaunch.NEW_ACTION_OPEN, started.action)
         assertEquals(AccountLaunch.NEW_PKG, started.`package`)
         compose.onNodeWithTag(TopBarTags.CONFIGS).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag(com.diegonmarcos.superapp.fleetconfigs.FleetSettingsTags.parent(com.diegonmarcos.superapp.fleetconfigs.FleetSettingsPage.AppsConfigs)).performClick()
         compose.waitForIdle()
         compose.onNodeWithText("content:configs").assertIsDisplayed()
         compose.onNodeWithTag(TopBarTags.AI).performClick()
