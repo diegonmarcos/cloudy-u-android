@@ -9,6 +9,10 @@ on:
       - "ac_cloud-canvas/build.gradle"
       - "ac_cloud-canvas/settings.gradle"
       - "ac_cloud-canvas/build.json"
+      - "ac_cloud-canvas/app/src/commonMain/**"
+      - "ac_cloud-canvas/app/src/wasmJsMain/**"
+      - "ab_cloud-libs-shared/web-host/fleet-web.gradle"
+      - "ab_cloud-libs-shared/libs/model-catalogue/src/commonMain/**"
       - "ab_cloud-libs-shared/build-logic/**"
       - "ab_cloud-libs-shared/libs/canvas-core/src/commonMain/**"
       - "ab_cloud-libs-shared/libs/canvas-core/build.gradle"
@@ -49,11 +53,11 @@ jobs:
         uses: ./.github/actions/android-compile-env
         with:
           app: ac_cloud-canvas
-      - name: Compile the shared code for Kotlin/Wasm (:libs:*:compileKotlinWasmJs)
+      - name: Compile the shared code and the web host for Kotlin/Wasm (:app and :libs:*:compileKotlinWasmJs)
         working-directory: ac_cloud-canvas
         env:
           YARN_IGNORE_PATH: "1"
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.BITWARDEN_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
           GITHUB_ACTOR: ${{ github.actor }}
-        run: gradle -Pfleet.wasm=true :libs:canvas-core:compileKotlinWasmJs :libs:canvas-draw:compileKotlinWasmJs :libs:canvas-painter:compileKotlinWasmJs :libs:canvas-play:compileKotlinWasmJs :libs:cymatics:compileKotlinWasmJs --continue --no-daemon --no-configuration-cache --console=plain
+        run: gradle -Pfleet.wasm=true :app:compileKotlinWasmJs :libs:canvas-core:compileKotlinWasmJs :libs:canvas-draw:compileKotlinWasmJs :libs:canvas-painter:compileKotlinWasmJs :libs:canvas-play:compileKotlinWasmJs :libs:cymatics:compileKotlinWasmJs --continue --no-daemon --no-configuration-cache --console=plain
