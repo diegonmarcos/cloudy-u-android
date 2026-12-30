@@ -3164,6 +3164,20 @@
      "callers": [
       "aa_cloud-superapp"
      ]
+    },
+    {
+     "permission": null,
+     "level": "none",
+     "source": "ac_cloud-me/app/src/main/AndroidManifest.xml",
+     "component": ".MatrixRedirectActivity",
+     "id": "deep_link:.MatrixRedirectActivity",
+     "kind": "deep_link",
+     "name": "MatrixRedirectActivity",
+     "actions": [],
+     "uris": [
+      "com.diegonmarcos.cloudme://"
+     ],
+     "callers": []
     }
    ]
   },
