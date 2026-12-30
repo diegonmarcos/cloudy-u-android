@@ -42,7 +42,7 @@ class OpenRouterAvatarTest {
     }
 
     @Test fun thePromptListsWiredCategoriesOnly() {
-        val sys = OpenRouterAvatar.request(spec, "x").getJSONArray("messages").getJSONObject(0).getString("content")
+        val sys = JSONObject(OpenRouterAvatar.request(spec, "x").toString()).getJSONArray("messages").getJSONObject(0).getString("content")
         assertTrue(sys.contains("- top (Hoodie): original = Original, navy #22345e = Navy"))
         assertTrue(sys.contains("- anim (Animation): idle-opt = Idle, dance-opt = Dance"))
         assertFalse("soon categories are not offered", sys.contains("- hair"))

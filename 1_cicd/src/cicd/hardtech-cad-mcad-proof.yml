@@ -54,14 +54,14 @@ jobs:
         run: |
           python3 - <<'PY'
           import os, sys
-          base = "ab_cloud-libs-shared/libs/cad-core/src/main/java/com/diegonmarcos/superapp/cad/"
+          base = "ab_cloud-libs-shared/libs/cad-core/src/commonMain/kotlin/com/diegonmarcos/superapp/cad/"
           M = {
             "baseline":        None,
             "parse-sha":       ('ModelManifest.kt', '|| !SHA.matches(sha)) return@mapNotNull null', ') return@mapNotNull null'),
             "parse-id":        ('ModelManifest.kt', 'if (id.isBlank() || path.isBlank()', 'if (path.isBlank()'),
             "parse-format":    ('ModelManifest.kt', 'CadFormats.normalize(format), path', 'format, path'),
-            "parse-size":      ('ModelManifest.kt', 'o.optLong("size"), sha, v', '0L, sha, v'),
-            "parse-view":      ('ModelManifest.kt', 'if (j.optString("path").isBlank() || !SHA.matches(vs)) null', 'if (true) null'),
+            "parse-size":      ('ModelManifest.kt', 'o.long("size"), sha, v', '0L, sha, v'),
+            "parse-view":      ('ModelManifest.kt', 'return if (path.isBlank() || !SHA.matches(vs)) null', 'return if (true) null'),
             "route-alias":     ('CadFormats.kt', '"stp" to "step"', '"stp" to "stp"'),
             "route-brep":      ('CadFormats.kt', '"step" to LIB_BREP', '"step" to LIB_MESH'),
             "route-ifc":       ('CadFormats.kt', '"ifc" to LIB_IFC,', '"ifc" to LIB_DXF,'),

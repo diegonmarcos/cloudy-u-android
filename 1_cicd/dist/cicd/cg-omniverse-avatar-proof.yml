@@ -54,7 +54,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import os, sys
-          base = "ab_cloud-libs-shared/libs/cgc-3d/src/main/java/com/diegonmarcos/superapp/cgc/"
+          base = "ab_cloud-libs-shared/libs/cgc-3d/src/commonMain/kotlin/com/diegonmarcos/superapp/cgc/"
           M = {
             "baseline":         None,
             "load-undeclared":  ('CgcConfig.kt', 'if (id != null && c.options.any { it.id == id }) id else', 'if (id != null) id else'),
@@ -62,13 +62,13 @@ jobs:
             "set-undeclared":   ('CgcConfig.kt', 'return if (c.options.any { it.id == id }) cfg + (category to id) else cfg', 'return cfg + (category to id)'),
             "soon-engine":      ('CgcConfig.kt', 'c.soon || (engine != null && c.kind !in engine.kinds)', 'c.soon'),
             "ops-soon":         ('CgcConfig.kt', 'if (soon(c, engine)) continue', 'if (false) continue'),
-            "ops-clip-id":      ('CgcConfig.kt', 'out.put("clip", opt.clip)', 'out.put("clip", opt.id)'),
-            "ops-null":         ('CgcConfig.kt', 'opt.color ?: JSONObject.NULL', 'opt.color ?: ""'),
+            "ops-clip-id":      ('CgcConfig.kt', 'out["clip"] = JsonPrimitive(opt.clip)', 'out["clip"] = JsonPrimitive(opt.id)'),
+            "ops-null":         ('CgcConfig.kt', '?: JsonNull', '?: JsonPrimitive("")'),
             "ops-tint":         ('CgcConfig.kt', 'if (c.kind == CgcSpec.KIND_COLOR) colors else tints', 'colors'),
-            "ops-morph-zero":   ('CgcConfig.kt', 'if (!morphs.has(name)) morphs.put(name, 0.0)', 'if (false) morphs.put(name, 0.0)'),
+            "ops-morph-zero":   ('CgcConfig.kt', 'if (name !in morphs) morphs[name] = JsonPrimitive(0.0)', 'if (false) morphs[name] = JsonPrimitive(0.0)'),
             "ops-clamp":        ('CgcConfig.kt', 'v.coerceIn(0.0, 1.0)', 'v'),
-            "spec-unwired":     ('CgcSpec.kt', 'c.optBoolean("soon", false) || kind !in WIRED_KINDS', 'c.optBoolean("soon", false)'),
-            "spec-default":     ('CgcSpec.kt', 'd?.optString(c.id)?.takeIf { id -> c.options.any { it.id == id } } ?: c.options.firstOrNull()?.id.orEmpty()', 'c.options.firstOrNull()?.id.orEmpty()'),
+            "spec-unwired":     ('CgcSpec.kt', 'c.bool("soon") || kind !in WIRED_KINDS', 'c.optBoolean("soon", false)'),
+            "spec-default":     ('CgcSpec.kt', 'd?.str(c.id)?.takeIf { id -> c.options.any { it.id == id } } ?: c.options.firstOrNull()?.id.orEmpty()', 'c.options.firstOrNull()?.id.orEmpty()'),
             "ai-label":         ('OpenRouterAvatar.kt', 'c.options.firstOrNull { norm(it.label) == norm(raw) }', 'c.options.firstOrNull { it.label == raw }'),
             "ai-cat-label":     ('OpenRouterAvatar.kt', '|| norm(it.label) == norm(key) }', '}'),
             "ai-nearest":       ('OpenRouterAvatar.kt', 'nearest(c, raw) else null', 'null else null'),

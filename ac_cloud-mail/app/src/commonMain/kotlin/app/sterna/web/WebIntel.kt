@@ -29,6 +29,7 @@ import app.sterna.ui.intel.IntelPages
 import app.sterna.ui.theme.MailMetrics
 import com.diegonmarcos.fleet.platform.AppPlatform
 import com.diegonmarcos.fleet.platform.FleetRequest
+import com.diegonmarcos.fleet.platform.fleetResources
 import com.diegonmarcos.fleet.platform.fleetString
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.abs
@@ -47,11 +48,13 @@ internal fun WebIntelPage(platform: AppPlatform, page: String) {
     var lines by remember(page) { mutableStateOf<List<IntelLine>?>(null) }
     var failure by remember(page) { mutableStateOf<String?>(null) }
     var reload by remember { mutableStateOf(0) }
+    // the app's strings are resolved here: fleetString is a composable, the page's lines are built off the composition
+    val resources = fleetResources()
 
     LaunchedEffect(page, reload) {
         try {
             failure = null
-            lines = intelLines(page) { service, path ->
+            lines = intelLines(page, { requireNotNull(resources.string(it)) { "res: no string $it" } }) { service, path ->
                 val base = platform.docs.require(if (service) "intel_url" else "gateway_url")
                 // no credential of its own: the browser sends the fleet session cookie
                 val headers = if (path == "v1/key") mapOf("X-C3-Service" to IntelJson.SMART_FOLDERS) else emptyMap()
@@ -93,9 +96,9 @@ internal fun WebIntelPage(platform: AppPlatform, page: String) {
 }
 
 /** What [page] draws, the fields IntelPageContent draws on the phone; [read] is one GET of the service (true) or the gateway. */
-internal suspend fun intelLines(page: String, read: suspend (Boolean, String) -> JsonObject): List<IntelLine> {
+internal suspend fun intelLines(page: String, str: (String) -> String, read: suspend (Boolean, String) -> JsonObject): List<IntelLine> {
     val out = mutableListOf<IntelLine>()
-    fun head(id: String) { out += IntelLine(fleetString(id), heading = true) }
+    fun head(id: String) { out += IntelLine(str(id), heading = true) }
     fun note(text: String) { out += IntelLine(text) }
     fun row(label: String, value: String, depth: Int = 0) { out += IntelLine(label, value, depth = depth) }
     suspend fun status(): IntelStatus = IntelJson.status(read(true, "v1/intel/status"))
@@ -104,26 +107,26 @@ internal suspend fun intelLines(page: String, read: suspend (Boolean, String) ->
         head("intel_section_modules")
         ids.forEach { id ->
             val m: IntelModule? = s.module(id)
-            row(id, m?.let { if (it.switchOn) "on" else "off" } ?: fleetString("intel_not_reported"))
+            row(id, m?.let { if (it.switchOn) "on" else "off" } ?: str("intel_not_reported"))
             m?.let { note("${it.health} · backlog ${it.backlog ?: "-"}" + (it.lastError?.let { e -> " · $e" } ?: "")) }
-            note(fleetString("intel_switch_note"))
+            note(str("intel_switch_note"))
         }
         row("spend", "${fixed(s.spendUsd, 2)} USD")
     }
 
     fun usage(u: Usage, services: Set<String>?) {
-        out += IntelLine("${fleetString("intel_section_costs")} (${u.group}, ${u.from ?: "-"} – ${u.to ?: "-"})", heading = true)
+        out += IntelLine("${str("intel_section_costs")} (${u.group}, ${u.from ?: "-"} – ${u.to ?: "-"})", heading = true)
         val rows = if (services == null) u.rows else IntelJson.mailRows(u, services)
-        if (rows.isEmpty()) note(fleetString("intel_no_calls"))
+        if (rows.isEmpty()) note(str("intel_no_calls"))
         rows.forEach { r -> row(r.key, "${fixed(r.costUsd, 4)} USD · ${r.calls} calls · ${r.localCalls} local · ${r.promptTokens}/${r.completionTokens} tokens") }
         if (services == null) row("total", "${fixed(u.totalUsd, 4)} USD · ${u.calls} calls")
     }
 
     fun cap(b: BudgetRow) {
         note(b.scope)
-        row(fleetString("intel_cap_daily"), b.cap.dailyUsd?.toString() ?: "-", 1)
-        row(fleetString("intel_cap_monthly"), b.cap.monthlyUsd?.toString() ?: "-", 1)
-        note((if (b.cap.off) fleetString("intel_cap_off") + " · " else "") + "${fixed(b.spentTodayUsd, 4)} USD today · ${fixed(b.spentMonthUsd, 4)} USD this month")
+        row(str("intel_cap_daily"), b.cap.dailyUsd?.toString() ?: "-", 1)
+        row(str("intel_cap_monthly"), b.cap.monthlyUsd?.toString() ?: "-", 1)
+        note((if (b.cap.off) str("intel_cap_off") + " · " else "") + "${fixed(b.spentTodayUsd, 4)} USD today · ${fixed(b.spentMonthUsd, 4)} USD this month")
     }
 
     when (page) {
@@ -138,7 +141,7 @@ internal suspend fun intelLines(page: String, read: suspend (Boolean, String) ->
             val t = status().tier1
             head("intel_section_tier1")
             if (t == null) {
-                note(fleetString("intel_not_reported"))
+                note(str("intel_not_reported"))
             } else {
                 row("mode", t.mode)
                 row("model", "${t.model ?: "-"} v${t.servedVersion ?: "-"}")
@@ -181,9 +184,9 @@ internal suspend fun intelLines(page: String, read: suspend (Boolean, String) ->
         IntelPages.OR_TOKEN -> {
             val key = IntelJson.gatewayKey(read(false, "v1/key"))
             head("intel_section_key")
-            row(fleetString("intel_key_gateway"), when {
-                key?.held == true -> fleetString("intel_key_held").replace("%1\$s", key.last4 ?: "····")
-                else -> fleetString("intel_key_missing")
+            row(str("intel_key_gateway"), when {
+                key?.held == true -> str("intel_key_held").replace("%1\$s", key.last4 ?: "····")
+                else -> str("intel_key_missing")
             })
             note("The phone's own token is held by its Decisions Engine and is entered there; a web page cannot read or change it.")
         }

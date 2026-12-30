@@ -8,6 +8,7 @@ import org.junit.Test
 
 /** The declaration's parse and the configuration to scene-ops rules (mutation-proven by cg-omniverse-avatar-proof.yml). */
 class CgcConfigTest {
+    private fun ops(spec: CgcSpec, cfg: Map<String, String>, engine: AvatarEngine? = null) = JSONObject(CgcConfig.ops(spec, cfg, engine).toString())
     private val spec = Fixture.spec
 
     @Test fun parseReadsEveryCategoryAndFoldsUnwiredKindsIntoSoon() {
@@ -64,12 +65,12 @@ class CgcConfigTest {
         assertTrue(CgcConfig.soon(spec.category("top")!!, limited))
         assertFalse(CgcConfig.soon(spec.category("anim")!!, limited))
         assertFalse(CgcConfig.soon(spec.category("top")!!, ModelFileEngine))
-        assertFalse(CgcConfig.ops(spec, spec.defaults, limited).has("colors"))
+        assertFalse(ops(spec, spec.defaults, limited).has("colors"))
         assertEquals(spec.defaults, CgcConfig.set(spec, spec.defaults, "top", "forest", limited))
     }
 
     @Test fun opsOfTheDefaults() {
-        val o = CgcConfig.ops(spec, spec.defaults)
+        val o = ops(spec, spec.defaults)
         assertEquals("idle", o.getString("clip"))
         assertEquals("#22345e", o.getJSONObject("colors").getString("outfit_top"))
         assertEquals("#22345e", o.getJSONObject("colors").getString("hood"))
@@ -86,7 +87,7 @@ class CgcConfigTest {
         cfg = CgcConfig.set(spec, cfg, "glasses", "off")
         cfg = CgcConfig.set(spec, cfg, "anim", "dance-opt")
         cfg = CgcConfig.set(spec, cfg, "face", "smile")
-        val o = CgcConfig.ops(spec, cfg)
+        val o = ops(spec, cfg)
         assertTrue("original = the model's own colour", o.getJSONObject("colors").isNull("outfit_top"))
         assertEquals("#e3ab86", o.getJSONObject("tints").getString("AvatarHead"))
         assertFalse(o.getJSONObject("visible").getBoolean("glasses"))
@@ -97,9 +98,9 @@ class CgcConfigTest {
     }
 
     @Test fun morphValuesAreClampedAndNeutralZeroesEverything() {
-        val shout = CgcConfig.ops(spec, CgcConfig.set(spec, spec.defaults, "face", "shout")).getJSONObject("morphs")
+        val shout = ops(spec, CgcConfig.set(spec, spec.defaults, "face", "shout")).getJSONObject("morphs")
         assertEquals(1.0, shout.getDouble("jawOpen"), 1e-9)
-        val neutral = CgcConfig.ops(spec, spec.defaults).getJSONObject("morphs")
+        val neutral = ops(spec, spec.defaults).getJSONObject("morphs")
         assertEquals(setOf("mouthSmileLeft", "mouthSmileRight", "jawOpen"), neutral.keys().asSequence().toSet())
         neutral.keys().forEach { k -> assertEquals(k, 0.0, neutral.getDouble(k), 1e-9) }
     }
