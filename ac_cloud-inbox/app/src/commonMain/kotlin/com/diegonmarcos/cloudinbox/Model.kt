@@ -30,7 +30,16 @@ data class Message(
     val image: String = "",
     val file: String = "",
     val reactions: Map<String, Int> = emptyMap(),
+    /** The files that can be downloaded, images included. */
+    val files: List<Attachment> = emptyList(),
+    /** The reactions this account added: tapping one again takes it back. */
+    val myReactions: Set<String> = emptySet(),
 )
+
+data class Attachment(val id: String, val name: String, val mime: String)
+
+/** The reactions the message menu offers (Mattermost emoji names). */
+val REACTIONS = listOf("+1", "-1", "heart", "smile", "tada", "eyes")
 
 /** A workspace or space: a Mattermost team, a Matrix space (a bridged Discord server or Slack workspace is one too). */
 data class Workspace(val account: String, val id: String, val name: String, val network: String, val rooms: Int)

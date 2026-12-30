@@ -338,6 +338,25 @@
       ]
     }
   },
+  "web_nav": {
+    "_doc": "THE navigation of the web pages (#2484), read by data/kit.py into web/assets/nav.js; web/assets/shell.js and settings.js draw the first row, the bottom bar, the Home grid and Settings from it and hold no page list of their own. The Settings parents, the fleet page groups and the UI choices are not written here: kit.py reads them from libs:ui-nav-bars. The Configs pages are configs_pages.top_nav: those before general are Apps Configs, general and after are Default Configs.",
+    "bottom_nav": ["music", "videos", "gallery", "books", "feed", "movies", "documentaries"],
+    "default_section": "home",
+    "sections": [
+      {"id": "music", "label": "Music", "icon": "music_note", "sub": "TIDAL playlists"},
+      {"id": "videos", "label": "Videos", "icon": "video", "sub": "YouTube playlists"},
+      {"id": "gallery", "label": "Gallery", "icon": "apps", "sub": "Pinterest boards"},
+      {"id": "books", "label": "Books", "icon": "menu_book", "sub": "The shelf"},
+      {"id": "feed", "label": "Feed", "icon": "feed", "sub": "Articles and links"},
+      {"id": "movies", "label": "Movies", "icon": "play_circle", "sub": "Films and series"},
+      {"id": "documentaries", "label": "Docs", "title": "Documentaries", "icon": "public", "sub": "Docs on YouTube and film"},
+      {"id": "settings", "label": "Settings", "icon": "settings"}
+    ],
+    "page_icons": {"music": "music_note", "videos": "video", "gallery": "apps", "books": "menu_book", "feed": "feed", "movies": "play_circle", "library": "bookmark", "apify": "bolt", "general": "settings", "notifications": "notifications", "agents": "smart_toy", "cache": "cached", "perms": "security", "logcat": "terminal", "xray": "insights", "remote": "devices", "about": "info"},
+    "native": {
+      "ai": {"label": "cloud-superintel", "action": "com.diegonmarcos.cloudsuperintel.OPEN", "package": "com.diegonmarcos.cloudsuperintel"}
+    }
+  },
   "background_network": {
     "_doc": "#2030 This app's on-device stores, shown by name in Configs > Cache & Data (libs:ui-nav-bars FleetCacheStores); a folder over 1 MB that no store covers shows as undeclared. Rule: 1_cicd/src/data/cache-stores.json.",
     "stores": [

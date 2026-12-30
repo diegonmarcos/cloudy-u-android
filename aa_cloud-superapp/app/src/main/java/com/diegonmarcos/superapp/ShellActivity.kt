@@ -1744,6 +1744,10 @@ open class ShellActivity : AppCompatActivity(),
             .takeIf { it.isNotBlank() }
         val parts = payload.split("/", limit = 2)
         val app = Sections.externalApp(parts[0]) ?: run {
+            // #2495 a saved tile, gesture or link of a retired app opens the page that replaced it (appstore-retired-apps.json).
+            val moved = com.diegonmarcos.superapp.appstore.RetiredApps.redirect(
+                com.diegonmarcos.superapp.appstore.RetiredApps.load(this), parts[0])
+            if (moved != null) { launchExternalApp(moved.removePrefix("extapp:")); return }
             findViewById<View>(R.id.fragment_container).snack("Unknown app: ${parts[0]}")
             return
         }

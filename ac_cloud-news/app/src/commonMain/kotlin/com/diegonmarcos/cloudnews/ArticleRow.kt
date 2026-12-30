@@ -63,7 +63,7 @@ fun ArticleRow(a: GdeltArticle, saved: Boolean, showTone: Boolean, images: Boole
 }
 
 @Composable
-private fun Bookmark(active: Boolean, color: androidx.compose.ui.graphics.Color) {
+fun Bookmark(active: Boolean, color: androidx.compose.ui.graphics.Color) {
     Canvas(Modifier.size(20.dp)) {
         val u = size.width / 24f
         val path = Path().apply {
@@ -77,7 +77,11 @@ private fun Bookmark(active: Boolean, color: androidx.compose.ui.graphics.Color)
 
 /** A failed load keeps the box and draws a picture glyph, so it reads differently from images turned off. */
 @Composable
-private fun Thumbnail(url: String, colors: NewsColors, host: NewsHost) {
+fun Thumbnail(url: String, colors: NewsColors, host: NewsHost) {
+    if (url.startsWith(DEMO_IMAGE)) {
+        Initials(url.removePrefix(DEMO_IMAGE), Modifier.size(56.dp).clip(RoundedCornerShape(10.dp)))
+        return
+    }
     val image by produceState<Result<ImageBitmap?>?>(null, url) { value = runCatching { host.image(url) } }
     val bitmap = image?.getOrNull()
     Box(Modifier.size(56.dp).clip(RoundedCornerShape(10.dp)).background(colors.surfaceStrong)) {

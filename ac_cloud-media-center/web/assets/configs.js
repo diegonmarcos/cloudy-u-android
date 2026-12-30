@@ -1,10 +1,9 @@
-/* cloud-media-center — the header Settings button, the Configs page and the Profile page.
+/* cloud-media-center — the app's Configs pages and the Profile page, drawn inline in Settings (settings.js).
  *
  * Two halves, like pages.js. The pure half (TABS, loadTab/normalizeTab,
- * renderConfigs, renderProfile, menuHtml) takes values in and gives HTML out,
+ * renderConfigs, renderProfile) takes values in and gives HTML out,
  * so test/test-media-center-configs.sh drives it under node. The browser half
- * wires the round ⚙ button at the top right of every page's header, its
- * dropdown (Profile, Configs) and the forms, saving every change at once.
+ * wires the forms, saving every change at once.
  *
  * Everything is stored in this app's webview storage only, never committed.
  * Movies uses the schema shared with My Movies (sources-core.js::MOVIE_CONFIG,
@@ -78,7 +77,7 @@
   }
   function loadTab(id) {
     if (id === 'movies') return L.normalizeMovieConfig(getItem(MOVIE_KEY) || '{}', lang());
-    if (tabSpec(id).special) return {};
+    if (!tabSpec(id) || tabSpec(id).special) return {};  // Docs has no Configs tab
     var raw = {}; try { raw = JSON.parse(getItem('cmc_cfg_' + id) || '{}'); } catch (e) { raw = {}; }
     return normalizeTab(id, raw);
   }
@@ -91,12 +90,6 @@
   function saveUsers(list) { return setItem(USER_KEY, JSON.stringify(list)); }
 
   /* ── pure renderers ──────────────────────────────────────────────────── */
-  function menuHtml(prefix) {
-    return '<button class="cfgbtn" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Settings" data-cfgbtn>⚙</button>' +
-      '<div class="cfgmenu" role="menu" hidden>' +
-      '<a role="menuitem" href="' + prefix + 'profile/index.html" data-menu="profile">👤 Profile</a>' +
-      '<a role="menuitem" href="' + prefix + 'configs/index.html" data-menu="configs">⚙ Configs</a></div>';
-  }
   function field(f, v, tab) {
     var a = ' data-tab="' + tab + '" data-key="' + esc(f.key) + '" data-type="' + f.type + '"';
     if (f.type === 'bool') return '<label class="cfg__row"><input type="checkbox"' + a + (v ? ' checked' : '') + '><span>' + esc(f.label) + '</span></label>';
@@ -173,7 +166,8 @@
     }
     var pg = d.app_pages || {};
     if (id === 'perms') return '<section class="cfg__sec" data-tsec="perms"><h3>Permissions</h3>' + (pg.perms || []).map(function (p) { return '<div class="cfg__kv"><b>' + esc(p.name) + '</b><span>' + esc(p.why) + '</span></div>'; }).join('') + '</section>';
-    return '<section class="cfg__sec" data-tsec="about"><h3>About</h3>' + (pg.about || []).map(function (t) { return n + esc(t) + '</p>'; }).join('') + '</section>';
+    return '<section class="cfg__sec" data-tsec="about"><h3>About</h3>' + (pg.about || []).map(function (t) { return n + esc(t) + '</p>'; }).join('') +
+      (ctx.build ? '<div class="cfg__kv"><b>Version</b><span>' + esc(ctx.build.version) + '</span></div><div class="cfg__kv"><b>Package</b><span>' + esc(ctx.build.package) + '</span></div><div class="cfg__kv"><b>Source and licence</b><span>' + esc(ctx.build.repo) + '</span></div>' : '') + '</section>';
   }
   function renderMovies(cfg, decl, users) {
     return L.MOVIE_CONFIG.map(function (sec) {
@@ -215,20 +209,6 @@
     if (notOnWeb()) { if (msg) msg.textContent = NOT_ON_WEB; return; }
     if (t && t.opener && t.opener.openUrl) t.opener.openUrl(ACCOUNT_INTENT).catch(fail); else root.location.href = ACCOUNT_INTENT;
   }
-  function wireMenu(doc, prefix) {
-    var row = doc.querySelector('.top__row'); if (!row || row.querySelector('[data-cfgbtn]')) return;
-    var box = doc.createElement('div'); box.className = 'cfgwrap'; box.innerHTML = menuHtml(prefix); row.appendChild(box);
-    var btn = box.querySelector('[data-cfgbtn]'), menu = box.querySelector('.cfgmenu');
-    function set(open) { menu.hidden = !open; btn.setAttribute('aria-expanded', String(open)); }
-    btn.addEventListener('click', function (e) { e.stopPropagation(); set(menu.hidden); });
-    doc.addEventListener('click', function (e) { if (!box.contains(e.target)) set(false); });
-  }
-  // the strip: one chip per tab, the `|` separator before the first tail tab (a span, not a chip), a native chip opens the shared page.
-  function chipsHtml(tab) {
-    return TABS.map(function (t) {
-      return (t.sep ? '<span class="chipsep" aria-hidden="true"></span>' : '') + '<button class="chip" data-chip="' + t.id + '"' + (t.native ? ' data-native' : '') + ' aria-pressed="' + (t.id === tab) + '">' + t.icon + ' ' + esc(t.label) + '</button>';
-    }).join('');
-  }
   // #2352 the published web build of this same page: an intent: link only resolves on an Android phone, so elsewhere say so where it was tapped.
   function notOnWeb() { return !root.__TAURI__ && !/Android/i.test(root.navigator.userAgent); }
   var NOT_ON_WEB = 'Not on web: this opens an app installed on the Android phone.';
@@ -242,17 +222,16 @@
     }
     if (t && t.opener && t.opener.openUrl) t.opener.openUrl(url).catch(function () { root.location.href = url; }); else root.location.href = url;
   }
-  function bootConfigs(doc) {
-    var main = doc.querySelector('main'), chips = doc.querySelector('.chips');
-    var hash = (root.location.hash || '').slice(1), tab = tabSpec(hash) ? hash : 'music', decl = null, users = loadUsers();
+  // Settings (settings.js) shows one of TABS at a time in <main>; the chip strip is its.
+  function mountConfigs(doc) {
+    var main = doc.querySelector('main');
+    var tab = 'music', active = false, extra = '', decl = null, users = loadUsers();
     var msrc = null, sub = 'apify', libSt = { q: '', area: '', open: '' }, libMsg = '', music = null, secrets = S.SecretStore(store()), BK = 'cmc_apify.backend', UK = 'cmc_apify.self.url', CM = 'cmc_cloudflare.mode', CW = 'cmc_cloudflare.worker_url';
-    function ctx() { return msrc && { msrc: msrc, srcCfg: S.loadSourceCfg(), has: function (n) { return secrets.has(n); }, backend: getItem(BK) || msrc.default_backend, selfUrl: getItem(UK) || '', cfMode: getItem(CM) === 'rest' ? 'rest' : 'worker', workerUrl: getItem(CW) || '', sync: S.loadSync(), sub: sub, lib: S.loadLibrary(), libSt: libSt, libMsg: libMsg }; }
-    chips.innerHTML = chipsHtml(tab);
+    function ctx() { return msrc && { msrc: msrc, srcCfg: S.loadSourceCfg(), has: function (n) { return secrets.has(n); }, backend: getItem(BK) || msrc.default_backend, selfUrl: getItem(UK) || '', cfMode: getItem(CM) === 'rest' ? 'rest' : 'worker', workerUrl: getItem(CW) || '', sync: S.loadSync(), sub: sub, lib: S.loadLibrary(), libSt: libSt, libMsg: libMsg, build: root.CMC_NAV && root.CMC_NAV.build }; }
     function draw() {
-      main.innerHTML = renderConfigs(tab, loadTab(tab), decl, users, ctx());
-      [].forEach.call(chips.children, function (c) { c.setAttribute('aria-pressed', String(c.getAttribute('data-chip') === tab)); });
+      if (!active) return;
+      main.innerHTML = renderConfigs(tab, loadTab(tab), decl, users, ctx()) + extra;
     }
-    chips.addEventListener('click', function (e) { var b = e.target.closest('.chip'); if (!b) return; if (b.hasAttribute('data-native')) { openNative(b.getAttribute('data-chip')); return; } tab = b.getAttribute('data-chip'); history.replaceState(null, '', '#' + tab); draw(); });
     function umsg(t) { var m = main.querySelector('.cfg__umsg'); if (m) m.textContent = t || ''; }
     function storeU(r) { if (r.error) { umsg(r.error); return false; } users = r.list; saveUsers(users); main.querySelector('.cfg__ulist').innerHTML = userRows(users); umsg(''); return true; }
     function note(t) { var m = main.querySelector('.cfg__umsg'); if (m) m.textContent = t || ''; }
@@ -310,24 +289,27 @@
     fetch('../data/media-sources.json').then(function (r) { return r.json(); }).then(function (j) { msrc = S.parseSources(j); draw(); }).catch(function () {});
     fetch('../data/music.json').then(function (r) { return r.json(); }).then(function (j) { music = j; }).catch(function () {});
     fetch('../data/sources.json').then(function (r) { return r.json(); }).then(function (j) { decl = L.parseSources(j); if (tab === 'movies') draw(); }).catch(function () {});
+    // a native page is opened from its chip; here it says where it is, so it is not drawn as a web page
+    return { holds: function (id) { var t = tabSpec(id); return !!t && !t.native; }, show: function (id, more) { tab = id; extra = more || ''; active = true; draw(); },
+      hide: function () { active = false; }, openNative: openNative };
   }
-  function bootProfile(doc) {
-    var main = doc.querySelector('main');
+  function mountProfile(doc) {
+    var main = doc.querySelector('main'), active = false;
     var get = function (p) { return fetch('../data/' + p + '.json').then(function (r) { return r.json(); }).catch(function () { return null; }); };
-    Promise.all([get('music'), get('gallery')]).then(function (r) { main.innerHTML = renderProfile(r[0], r[1]); });
     main.addEventListener('click', function (e) { if (e.target.closest('[data-account]')) { e.preventDefault(); openAccount(main.querySelector('[data-account-msg]')); } });
+    return {
+      show: function () { active = true; Promise.all([get('music'), get('gallery')]).then(function (r) { if (active) main.innerHTML = renderProfile(r[0], r[1]); }); },
+      hide: function () { active = false; }
+    };
   }
   function boot() {
     var doc = root.document, page = doc.body.getAttribute('data-page');
-    wireMenu(doc, page === 'home' ? '' : '../');
-    if (page === 'configs') bootConfigs(doc);
-    if (page === 'profile') bootProfile(doc);
     var size = tabSpec(page) && !tabSpec(page).movies ? loadTab(page).size : '';
     if (size) doc.body.setAttribute('data-size', size);
   }
 
   var api = { TABS: TABS, ACCOUNT_INTENT: ACCOUNT_INTENT, MOVIE_KEY: MOVIE_KEY, USER_KEY: USER_KEY, normalizeTab: normalizeTab, loadTab: loadTab, saveTab: saveTab,
-    loadUsers: loadUsers, saveUsers: saveUsers, menuHtml: menuHtml, chipsHtml: chipsHtml, nativeIntent: nativeIntent, renderConfigs: renderConfigs, renderProfile: renderProfile, boot: boot };
+    loadUsers: loadUsers, saveUsers: saveUsers, mountConfigs: mountConfigs, mountProfile: mountProfile, nativeIntent: nativeIntent, renderConfigs: renderConfigs, renderProfile: renderProfile, boot: boot };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else { root.CmcConfig = api; if (root.document) root.document.addEventListener('DOMContentLoaded', boot); }
 })(typeof window !== 'undefined' ? window : this);

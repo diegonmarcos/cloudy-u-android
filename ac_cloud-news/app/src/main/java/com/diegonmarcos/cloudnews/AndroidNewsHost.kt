@@ -24,7 +24,7 @@ class AndroidNewsHost(
     private val player: () -> MediaPlayerOverlay?,
     private val page: PageStore,
     private val onSavedChanged: () -> Unit,
-) : MediaHost, EventsHost {
+) : MediaHost, EventsHost, FeedHost {
     private val handles = context.getSharedPreferences("media_handles", Context.MODE_PRIVATE)
     private val images = LruCache<String, ImageBitmap>(64)
 
@@ -37,6 +37,24 @@ class AndroidNewsHost(
             "toggleSaved" -> bridge.toggleSaved(args[0])
             "events" -> bridge.events(args[0], args[1])
             "saveEvent" -> bridge.saveEvent(args[0])
+            "isEventSaved" -> bridge.isEventSaved(args[0])
+            else -> feed(method, args)
+        }
+    }
+
+    /** The News tab's half of the wire. */
+    private fun feed(method: String, args: Array<out String>): String {
+        return when (method) {
+            "setSource" -> bridge.setSource(args[0])
+            "activeChannel" -> bridge.activeChannel()
+            "setChannel" -> bridge.setChannel(args[0])
+            "topics" -> bridge.topics()
+            "articles" -> bridge.articles(args[0], args[1])
+            "timeline" -> bridge.timeline(args[0])
+            "tone" -> bridge.tone(args[0])
+            "refresh" -> bridge.refresh()
+            "refreshStatus" -> bridge.refreshStatus()
+            "config" -> bridge.config()
             else -> error("unknown method $method")
         }
     }

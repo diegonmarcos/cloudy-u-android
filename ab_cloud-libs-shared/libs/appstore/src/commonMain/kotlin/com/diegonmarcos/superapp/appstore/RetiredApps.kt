@@ -11,6 +11,8 @@ object RetiredApps {
     class Entry(
         val pkg: String, val label: String, val retired: String,
         val replacementLabel: String, val replacementPackage: String, val reason: String,
+        /** #2495 the launcher id the app had (`extapp:<externalId>`) and where that id opens now; both blank when it has no redirect. */
+        val externalId: String = "", val replacementTarget: String = "",
     )
 
     /** Every well-formed entry of [json]; an unreadable document or a malformed entry yields nothing for it, never a crash. */
@@ -22,9 +24,14 @@ object RetiredApps {
             Entry(
                 pkg, o.str("label").ifBlank { pkg }, o.str("retired"),
                 o.str("replacement_label"), o.str("replacement_package"), o.str("reason"),
+                o.str("external_id"), o.str("replacement_target"),
             )
         }
     }
+
+    /** #2495 where a saved `extapp:<externalId>` of a retired app opens now, or null. */
+    fun redirect(entries: List<Entry>, externalId: String): String? =
+        entries.firstOrNull { externalId.isNotBlank() && it.externalId == externalId }?.replacementTarget?.takeIf { it.isNotBlank() }
 
     /** The one meta line of a retired row. */
     fun meta(e: Entry): String = "retired" + if (e.retired.isNotBlank()) " ${e.retired}" else ""

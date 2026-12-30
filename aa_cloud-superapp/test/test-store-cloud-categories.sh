@@ -66,12 +66,12 @@ out="$(check "$FLEET")" && ok "app_categories == tile_groups: same names, same o
 # 1704 there is NO Other: every app of the tab is filed by a tile group (or its store_apps)
 [ "$(jq -r '[.app_categories[] | select(.id == "other" or .label == "Other" or .label == "Others")] | length' "$FLEET")" = 0 ] && ok "no Other / Others category" || bad "an Other category is back"
 # #2209 MOVE: the Cloud Setup group became Setup Device (the store-only members) + Setup C3 (the C3 app tile)
-for pair in "c3-webserver:Setup Device" "c3:Setup C3" "morpheus:Setup Device" "watchtower:Setup Device" "watchdog:Setup Device" "termux:AGI"; do
+for pair in "c3-webserver:Setup Device" "c3:Setup C3" "termux:AGI"; do
   a="${pair%%:*}"; c="${pair##*:}"
   [ "$(jq -r --arg a "$a" '.app_categories[] | select(.members | index($a)) | .label' "$FLEET")" = "$c" ] && ok "$a is filed under $c" || bad "$a is not under $c"
 done
 # 1704 RULE 16 parity: every app the Store listed before this change (the pre-#1704 Cloud > Apps tab) is still listed
-PRE="aa_cloud-superapp morpheus watchdog watchtower browser c3-webserver c3 calc camera chat code contacts dialer drive gallery keyboard kg-store mail matrix me media-center myterminal nav news nix-on-droid notes office search shopping store superintel tasks termux tools-small-llms vault wallet cg-omniverse capital-stack-finterminal hardtech-cad hardtech-biomed"
+PRE="aa_cloud-superapp browser c3-webserver c3 calc camera chat code contacts dialer drive gallery keyboard kg-store mail matrix me media-center myterminal nav news nix-on-droid notes office search shopping store superintel tasks termux tools-small-llms vault wallet cg-omniverse capital-stack-finterminal hardtech-cad hardtech-biomed"
 # #1707 writer was retired (merged into cloud-keyboard): it is no longer a fleet row; the Store lists an installed copy under Retired
 [ "$(jq -r '[.apps[] | select(.id == "writer")] | length' "$FLEET")" = 0 ] && ok "writer is retired from the fleet manifest" || bad "writer is still in the fleet manifest"
 jq -e '.apps[] | select(.package == "com.diegonmarcos.cloudwriter")' "$APP/../ab_cloud-libs-shared/libs/appstore/src/main/assets/appstore-retired-apps.json" >/dev/null 2>&1 && ok "the Store keeps Cloud Writer in its Retired list" || bad "Cloud Writer is missing from appstore-retired-apps.json"

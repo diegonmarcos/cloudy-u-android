@@ -30,7 +30,7 @@ BEFORE_PAGES = [   # (id, label, group, action, icon) of every visible, non-acti
     ('store', 'Store', 'Apps', 'extapp:cloud-store', 'ic_storefront'),
     ('c3', 'Cloudy C3', 'Connect', 'extapp:cloud-c3#page:home', 'ic_cloud_control'),
     ('kde', 'Peer Control', 'Connect', '', 'ic_hub'),
-    ('c3-watchdog', 'Watchdog', 'Tools', 'extapp:c3-watchdog', 'ic_watchtower'),
+    ('c3-watchdog', 'Watchdog', 'Tools', 'extapp:cloud-c3#page:agi/agi_healing_watchdog', 'ic_watchtower'),
     ('xray', 'X-Ray Device', 'Tools', '', 'ic_monitor_heart'),
     ('logcat-fleet', 'Logcat Fleet', 'Tools', '', 'ic_p_logs'),
     ('agents-watchdog', 'Agents', 'Tools', '', 'ic_p_watchdog'),
@@ -46,7 +46,7 @@ BEFORE_ROW = [   # (label, target) of the Cloud > Apps > Configs row before #175
     ('NG Firewall', 'page:config/ng-firewall'),
     ('Store', 'extapp:cloud-store'),
     ('C3', 'extapp:cloud-c3#page:home'),
-    ('Watchdog', 'extapp:c3-watchdog'),
+    ('Watchdog', 'extapp:cloud-c3#page:agi/agi_healing_watchdog'),
     ('Account', 'extapp:cloud-account'),
     ('About', 'page:config/app-about'),
 ]

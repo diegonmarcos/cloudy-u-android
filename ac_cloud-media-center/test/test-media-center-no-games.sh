@@ -32,7 +32,7 @@ const all = []; (function walk(d) { fs.readdirSync(d, { withFileTypes: true }).f
 const hits = (re) => all.filter((f) => re.test(fs.readFileSync(f, 'utf8'))).map((f) => path.relative(app, f));
 ok(hits(/data-page="games"|games\/index\.html|CmcGames|games\.js|\.grow\b|\.glist\b|renderGames|games-catalogue|installed_packages|cmc_games/).filter((f) => !f.startsWith('test/')).length === 0, 'no Games code, style or reference left in web/ or src-tauri/' + (hits(/data-page="games"|games\/index\.html|CmcGames|games\.js|\.grow\b|\.glist\b|renderGames|games-catalogue|installed_packages|cmc_games/).filter((f) => !f.startsWith('test/')).join(', ')));
 const bottom = P.tabsHtml('music', '../').match(/href="\.\.\/([a-z]+)\/index\.html"/g).map((h) => h.replace(/.*\.\.\/|\/index\.html"/g, ''));
-ok(!bottom.includes('games') && !/id: 'games'/.test(rd(web, 'assets/pages.js')), 'the bottom nav has no Games entry and pages.js no games route');
+ok(!bottom.includes('games') && !/id: 'games'|"games"/.test(rd(web, 'assets/pages.js') + rd(web, 'assets/nav.js')), 'the bottom nav has no Games entry and the nav declaration no games route');
 ok(!rd(web, 'index.html').includes('Games'), 'the home hub has no Games card');
 const bj = JSON.parse(rd(app, 'build.json'));
 ok(!JSON.stringify(bj).includes('"Games"'), 'build.json declares no Games feature');
@@ -75,7 +75,7 @@ mutate() {
   (cd "$WORK/r" && sh -c "$2")
   if check "$WORK/r/$M" "$WORK/r" >/dev/null 2>&1; then echo "  FAIL mutation $1: still green"; fails=$((fails + 1)); else echo "  ok   mutation $1: red"; fi
 }
-mutate games-tab-back "sed -i \"s/{ id: 'documentaries', label: 'Docs', icon: '◎' }/{ id: 'documentaries', label: 'Docs', icon: '◎' }, { id: 'games', label: 'Games', icon: 'G' }/\" $M/web/assets/pages.js"
+mutate games-tab-back "python3 -c \"p='$M/web/assets/nav.js';s=open(p).read();s=s.replace(chr(34)+'bottom_nav'+chr(34)+': [',chr(34)+'bottom_nav'+chr(34)+': ['+chr(34)+'games'+chr(34)+',',1);s=s.replace(chr(34)+'sections'+chr(34)+': [',chr(34)+'sections'+chr(34)+': [{id:'+chr(34)+'games'+chr(34)+',label:'+chr(34)+'Games'+chr(34)+'},',1);open(p,'w').write(s)\""
 mutate games-page-back "mkdir $M/web/games && printf '<body data-page=\"games\">' > $M/web/games/index.html"
 mutate games-script-back "printf 'var CmcGames=1;' > $M/web/assets/games.js"
 mutate games-hub-card-back "sed -i 's#</nav>#<a href=\"games/index.html\">Games</a></nav>#' $M/web/index.html"
@@ -86,7 +86,7 @@ mutate third-handler-name "sed -i 's/music_library_save\]/music_library_save, mu
 mutate games-queries-back "sed -i 's#<application#<queries></queries><application#' $M/src-tauri/gen/android/app/src/main/AndroidManifest.xml"
 mutate games-crate-back "printf '[target.\"cfg(target_os = \\\\\"android\\\\\")\".dependencies]\\njni = \"=0.21.1\"\\n' >> $M/src-tauri/Cargo.toml"
 mutate games-css-back "printf '.glist { display: flex; }\\n' >> $M/web/assets/app.css"
-mutate nav-entry-dropped "sed -i \"/id: 'movies', label: 'Movies'/d\" $M/web/assets/pages.js"
+mutate nav-entry-dropped "python3 -c \"import re;p='$M/web/assets/nav.js';s=open(p).read();open(p,'w').write(re.sub(r'\\s*\\\"movies\\\",','',s,count=1))\""
 mutate configs-tab-dropped "sed -i \"/id: 'logcat'/d\" $M/web/assets/configs.js"
 [ "$fails" -eq 0 ] || { echo "$fails mutation(s) stayed green"; exit 1; }
 echo "PASS: test-media-center-no-games"

@@ -64,9 +64,6 @@
     { "package": "com.diegonmarcos.cloudaccount",        "folder": "system",    "order": 3 },
 
     { "package": "com.diegonmarcos.cloudc3",             "folder": "fleet",     "order": 1 },
-    { "package": "com.diegonmarcos.morpheus",            "folder": "fleet",     "order": 2 },
-    { "package": "com.diegonmarcos.watchdog",            "folder": "fleet",     "order": 3 },
-    { "package": "com.diegonmarcos.watchtower",          "folder": "fleet",     "order": 4 },
     { "package": "com.diegonmarcos.cloudwebserver",      "folder": "fleet",     "order": 5 },
 
     { "package": "com.diegonmarcos.cloudsuperintel",     "folder": "intel",     "order": 1 },

@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """#2464 Derive data/webapps_declared.json (Stores > Deploys > Webapps-Wasm and Webapps-JS) from the declarations; nothing here is typed.
 
-wasm: every app build.json that declares a `web` block (its Kotlin/Wasm declaration, or why it has none) plus every published build of
-      cloudy-h-webapps-mob WebApps-Wasm/wasm-builds.json.
+wasm: every app build.json that declares a `web` block (its Kotlin/Wasm declaration, its static_dir page, or why it has none) plus every
+      published build of cloudy-h-webapps-mob WebApps-Wasm/wasm-builds.json. A page's address and build are keyed by web.portal_slug (the
+      folder's own slug where none is declared).
 js:   every page of front-html repos-pages.json (overlay, domain and repo pages), with the framework of the web build.json that holds its
       source folder and the project / category of its repo (data/repos_declared.json).
 
@@ -33,16 +34,19 @@ def wasm_rows(apps, builds, projects, repos):
             continue
         name = b.get("name") or folder[3:]
         slug = folder.split("_", 1)[-1]
-        built = builds.get(slug)
+        page = web.get("portal_slug") or slug
+        built = builds.get(page)
         if built:
-            seen.add(slug)
-        declared = web.get("kind") not in (None, "none", "container")
+            seen.add(page)
+        static = bool(web.get("static_dir"))   # a shell app whose own web/ is published as its web build
+        declared = static or web.get("kind") not in (None, "none", "container")
+        framework = "HTML (static_dir)" if static else "Kotlin/Wasm \u00b7 Compose Multiplatform" if declared or built else ""
         rows.append({
             "name": name, "slug": slug, "repo": "cloudy-u-android", "path": folder, "project": projects.get(repo.get("project"), ""),
             "cat1": repo.get("group", ""), "cat2": repo.get("category", ""), "cat3": "",
-            "framework": "Kotlin/Wasm \u00b7 Compose Multiplatform" if declared or built else "",
+            "framework": framework,
             "declared": declared, "kind": web.get("kind", ""), "target": web.get("target", ""), "reason": web.get("reason", ""),
-            "urls": [PAGES_BASE + slug + "/"] if declared or built else [],
+            "urls": [PAGES_BASE + page + "/"] if declared or built else [],
             "sha": (built or {}).get("sha", ""), "date": (built or {}).get("date", ""),
         })
     for slug in sorted(set(builds) - seen):
