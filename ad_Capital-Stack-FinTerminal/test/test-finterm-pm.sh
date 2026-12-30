@@ -152,7 +152,7 @@ mutant "a portfolio loses its as-of date" "$JE;d=L('data/pm-performance.json');d
 mutant "a no-history portfolio carries numbers" "$JE;d=L('data/pm-performance.json');d['portfolios']['pm_a1_cash']=dict(d['portfolios']['mp_60_40']);D('data/pm-performance.json',d)" "M3 pm_a1_cash has no free history but carries numbers"
 mutant "an n/a has no reason"            "$JE;d=L('data/pm-performance.json');d['portfolios']['pm_d0_carry']['na']='';D('data/pm-performance.json',d)" "M3 pm_d0_carry is n/a with no reason"
 mutant "a return is implausible"         "$JE;d=L('data/pm-performance.json');d['portfolios']['mp_60_40']['values']['ytd']=55.0;D('data/pm-performance.json',d)" "M3 mp_60_40/ytd is not a plausible return"
-mutant "Kotlin names a proxy"            "$APPEND;A('$KT/PmPerformance.kt','\nval x = \"URTH\"\n')" "M5 PmPerformance.kt names 'URTH'"
+mutant "Kotlin names a proxy"            "$APPEND;A('$CM/PmPerformance.kt','\nval x = \"URTH\"\n')" "M5 PmPerformance.kt names 'URTH'"
 mutant "a profile is dropped"            "$JE;d=L('data/pm.json');d['profiles']['tabs'].pop();D('data/pm.json',d)" "M4 profiles are"
 mutant "Kotlin names a commodity"        "$APPEND;A('$KT/ui/PmPage.kt','\nval x = \"Gold\"\n')" "M5 ui/PmPage.kt names 'Gold'"
 mutant "Kotlin types an sp literal"      "$APPEND;A('$CM/PmTables.kt','\nval y = 12.sp\n')" "M5 PmTables.kt sets a type size"

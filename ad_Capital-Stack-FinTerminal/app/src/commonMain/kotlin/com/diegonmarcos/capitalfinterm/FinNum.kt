@@ -3,6 +3,7 @@ package com.diegonmarcos.capitalfinterm
 import com.diegonmarcos.fleet.platform.fleetFormat
 import com.ionspin.kotlin.bignum.integer.BigInteger
 import kotlin.math.abs
+import kotlin.math.roundToLong
 
 /*
  * #2490 the number texts of the app's java calls, one answer on Android and in the browser (FinNumParityTest holds them against the JDK):
@@ -135,3 +136,6 @@ fun finFixedExact(v: Double, n: Int): String {
     val body = digits.dropLast(n) + if (n > 0) "." + digits.takeLast(n) else ""
     return if (v < 0 && rounded != BigInteger.ZERO) "-$body" else body
 }
+
+/** java.lang.Math.round: half up, and 0 for NaN (roundToLong throws there). */
+fun javaRound(v: Double): Long = if (v.isNaN()) 0L else v.roundToLong()

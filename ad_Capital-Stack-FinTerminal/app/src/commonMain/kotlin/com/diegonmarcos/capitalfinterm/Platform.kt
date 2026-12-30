@@ -29,3 +29,12 @@ expect fun <K : Any, V : Any> platformCache(): MutableMap<K, V>
 
 /** The terminal's fonts. */
 expect fun platformFinFonts(): FinFontSet
+
+/** Runs [tasks] on at most [threads] threads (the web has one) and returns when they are done; with [waitMs] above 0, after that long at most. */
+expect fun platformParallel(threads: Int, waitMs: Long, tasks: List<() -> Unit>)
+
+/** Blocks the calling thread for [ms] (request pacing). */
+expect fun platformSleep(ms: Long)
+
+/** The app's GET with no credential, answers bounded to [maxBytes]. */
+expect fun platformHttp(maxBytes: Int): Http

@@ -15,6 +15,8 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 /* The Android actuals of commonMain's Platform.kt; the browser's are in app/src/wasmJsMain. */
 
@@ -52,3 +54,14 @@ actual fun platformFinFonts(): FinFontSet = FinFontSet(
     plain = FontFamily(Font(R.font.roboto_regular, FontWeight.Normal), Font(R.font.roboto_medium, FontWeight.Medium), Font(R.font.roboto_medium, FontWeight.SemiBold)),
     mono = FontFamily(Font(R.font.noto_sans_mono_regular, FontWeight.Normal), Font(R.font.noto_sans_mono_medium, FontWeight.Medium), Font(R.font.noto_sans_mono_medium, FontWeight.SemiBold)),
 )
+
+actual fun platformParallel(threads: Int, waitMs: Long, tasks: List<() -> Unit>) {
+    val pool = Executors.newFixedThreadPool(minOf(threads, maxOf(1, tasks.size)))
+    val running = tasks.map { task -> pool.submit { task() } }
+    pool.shutdown()
+    if (waitMs > 0L) pool.awaitTermination(waitMs, TimeUnit.MILLISECONDS) else running.forEach { it.get() }
+}
+
+actual fun platformSleep(ms: Long) = Thread.sleep(ms)
+
+actual fun platformHttp(maxBytes: Int): Http = UrlHttp(maxBytes = maxBytes)

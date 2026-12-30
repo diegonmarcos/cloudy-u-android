@@ -26,9 +26,9 @@ class PerformanceTest {
         assertNull(Performance.simple(0.0, 1.0))
         assertNull(Performance.simple(1.0, -1.0))
         assertNull(Performance.cagr(100.0, 110.0, 0.0))
-        assertEquals("—", Performance.format(null))
-        assertEquals("+10.00%", Performance.format(0.1))
-        assertEquals("-2.50%", Performance.format(-0.025))
+        assertEquals("—", Performance.percent(null))
+        assertEquals("+10.00%", Performance.percent(0.1))
+        assertEquals("-2.50%", Performance.percent(-0.025))
     }
 
     @Test fun periodBasesUseTheRightClose() {

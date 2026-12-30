@@ -50,5 +50,5 @@ object Performance {
         else if (years <= 1.0) simple(start, end) else (end / start).pow(1.0 / years) - 1.0
 
     /** Display: signed percent with two decimals, or "—" for a missing value. */
-    fun format(v: Double?): String = if (v == null || !v.isFinite()) "—" else finFmt("%+.2f%%", v * 100.0)
+    fun percent(v: Double?): String = if (v == null || !v.isFinite()) "—" else finFmt("%+.2f%%", v * 100.0)
 }

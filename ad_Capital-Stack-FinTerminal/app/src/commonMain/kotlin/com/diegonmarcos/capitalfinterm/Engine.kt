@@ -3,9 +3,9 @@ package com.diegonmarcos.capitalfinterm
 import com.diegonmarcos.capitalfinterm.json.JSONArray
 import com.diegonmarcos.capitalfinterm.json.JSONObject
 import com.diegonmarcos.fleet.platform.FleetDate
-import java.io.IOException
-import java.util.concurrent.Callable
-import java.util.concurrent.Executors
+import com.diegonmarcos.fleet.platform.FleetIOException
+import kotlin.math.abs
+import kotlin.math.floor
 
 /** What a panel shows: a table (columns, rows, optional link per row), a chart, the date of the data and a note. */
 data class PanelData(
@@ -43,9 +43,9 @@ data class ModelCtx(
  * [Http], and derives the rows and the chart named by the panel's `derive`. Pure apart from the [Http] it is given.
  */
 object Engine {
-    /** Fetches and derives [panel] from [source]. Throws IOException when nothing came back. */
+    /** Fetches and derives [panel] from [source]. Throws FleetIOException when nothing came back. */
     fun load(panel: Panel, source: Source, http: Http, today: FleetDate, route: PrimaryRoute? = null, fallback: Source? = null, model: ModelCtx? = null): PanelData {
-        val f = panel.fetch ?: throw IOException("panel ${panel.id} has no fetch")
+        val f = panel.fetch ?: throw FleetIOException("panel ${panel.id} has no fetch")
         val data = when (panel.derive) {
             in MODEL_DERIVES -> model(panel, source, f, http, today, model ?: ModelCtx(emptyList(), null))
             "latest_curve", "forward_grid", "level_change", "fx_spot", "fx_cross" -> fredPanel(panel, source, f, http, today, route, fallback)
@@ -53,9 +53,9 @@ object Engine {
             "imf_latest" -> imf(panel, source, f, http)
             "worldbank_latest" -> worldBank(panel, source, f, http)
             "articles" -> articles(panel, source, f, http)
-            else -> throw IOException("unknown derive ${panel.derive}")
+            else -> throw FleetIOException("unknown derive ${panel.derive}")
         }
-        if (data.rows.isEmpty() && data.chart.isEmpty() && data.note.isEmpty()) throw IOException("no data")
+        if (data.rows.isEmpty() && data.chart.isEmpty() && data.note.isEmpty()) throw FleetIOException("no data")
         return data
     }
 
@@ -90,7 +90,7 @@ object Engine {
                     got = g
                     by = c.api.source.name
                 }
-            } catch (e: IOException) {
+            } catch (e: FleetIOException) {
                 got = Got()
             }
         }
@@ -109,7 +109,7 @@ object Engine {
             for ((s, spec) in routes) {
                 val g = try {
                     fetchRoute(s, spec, http, today, c.user).also { answered = true }
-                } catch (e: IOException) {
+                } catch (e: FleetIOException) {
                     Got()
                 }
                 if (g.isEmpty) continue
@@ -120,7 +120,7 @@ object Engine {
             by = if (names.distinct() == listOf(source.name)) "" else names.distinct().joinToString(" + ")
         }
         // a calendar whose sources answered with nothing in this window is an empty window, not a failure
-        if (got.isEmpty && !(answered && panel.derive == "events")) throw IOException("no data")
+        if (got.isEmpty && !(answered && panel.derive == "events")) throw FleetIOException("no data")
         return render(panel, f, got, today, c).copy(servedBy = by)
     }
 
@@ -146,11 +146,11 @@ object Engine {
             val sl = slots(spec, today, items) + ("each" to item)
             try {
                 got += Feeds.parse(conn, http.get(Requests.url(s.endpoint, path, ps.map { it.first to fill(it.second, sl) }, sl)), Feeds.Opt(spec, item, s.paths))
-            } catch (e: IOException) {
+            } catch (e: FleetIOException) {
                 failed++
             }
         }
-        if (failed == list.size) throw IOException("${s.name}: no answer")
+        if (failed == list.size) throw FleetIOException("${s.name}: no answer")
         return got
     }
 
@@ -203,9 +203,9 @@ object Engine {
         if (years != null && years.length() > 0) pts = pts.mapNotNull { p -> keyIn(years, p.key)?.let { p.copy(x = years.getDouble(it)) } }.sortedBy { it.x }
         val bp = panel.raw.optString("change_unit") == "bp"
         val pctUnit = panel.unit == "%"
-        fun v(x: Double) = if (pctUnit) num(x, 2) else if (Math.abs(x) >= 1000.0) group(x) else sig(x)
-        fun plain(x: Double) = if (pctUnit) num(x, 2) else if (Math.abs(x) >= 10000.0) finFmt("%,.0f", x)
-            else java.math.BigDecimal(finFmt("%.4f", x)).stripTrailingZeros().toPlainString()
+        fun v(x: Double) = if (pctUnit) num(x, 2) else if (abs(x) >= 1000.0) group(x) else sig(x)
+        fun plain(x: Double) = if (pctUnit) num(x, 2) else if (abs(x) >= 10000.0) finFmt("%,.0f", x)
+            else trimmed(finFmt("%.4f", x))
         fun chg(p: Pt): String = p.prev?.let { if (bp) finFmt("%+.1f", (p.value - it) * 100.0) else FinFormat.signed(p.value - it, decimals(p.value)) } ?: FinFormat.DASH
         fun pct(p: Pt): Double? = p.prev?.takeIf { it != 0.0 }?.let { (p.value / it - 1.0) * 100.0 }
         fun pctText(p: Pt): String = pct(p)?.let { finFmt("%+.2f", it) } ?: FinFormat.DASH
@@ -245,7 +245,7 @@ object Engine {
     fun dots(n: Int): String = "\u25CF".repeat(n.coerceIn(0, 3)) + "\u25CB".repeat(3 - n.coerceIn(0, 3))
 
     /** The instrument's display decimals: 2 for a level at or above 1 (indices, prices), 4 below (FX crosses, fractions). */
-    fun decimals(level: Double): Int = if (Math.abs(level) >= 1.0) 2 else 4
+    fun decimals(level: Double): Int = if (abs(level) >= 1.0) 2 else 4
 
 
     // ------------------------------------------------------------------ FRED
@@ -298,40 +298,37 @@ object Engine {
     private fun fredSeries(source: Source, f: JSONObject, http: Http, today: FleetDate, route: PrimaryRoute?, fallback: Source?): List<FredSeries> {
         val specs = f.getJSONArray("series")
         val lookback = f.optInt("lookback_days", 30)
-        val tasks = (0 until specs.length()).map { i ->
+        val tasks: List<() -> FredSeries?> = (0 until specs.length()).map { i ->
             val spec = specs.getJSONObject(i)
-            Callable<FredSeries?> {
+            task@{ ->
                 val id = spec.getString("id")
                 val from = today.minusDays(lookback.toLong()).toString()
                 val primary = if (route == null) emptyList() else try {
                     val url = Requests.url(route.base, route.peekPath, emptyList(), mapOf("topic" to route.topic.replace("{id}", id)))
                     Providers.finceptSeries(http.get(url)).filter { it.date >= from }
-                } catch (e: IOException) {
+                } catch (e: FleetIOException) {
                     emptyList()
                 }
-                if (primary.isNotEmpty()) return@Callable FredSeries(spec, primary, true)
+                if (primary.isNotEmpty()) return@task FredSeries(spec, primary, true)
                 val obs = try {
                     FredCsv.parse(http.get(Requests.fred(source.endpoint, id, today, lookback)))[id].orEmpty()
-                } catch (e: IOException) {
+                } catch (e: FleetIOException) {
                     emptyList()
                 }
-                if (obs.isNotEmpty()) return@Callable FredSeries(spec, obs)
+                if (obs.isNotEmpty()) return@task FredSeries(spec, obs)
                 val alt = if (fallback == null) emptyList() else try {
                     dbnomicsObs(fallback, spec, http).filter { it.date >= from }
-                } catch (e: IOException) {
+                } catch (e: FleetIOException) {
                     emptyList()
                 }
                 if (alt.isEmpty()) null else FredSeries(spec, alt, viaFallback = true)
             }
         }
-        val pool = Executors.newFixedThreadPool(minOf(6, maxOf(1, tasks.size)))
-        try {
-            val got = pool.invokeAll(tasks).mapNotNull { it.get() }
-            if (got.isEmpty()) throw IOException("no data")
-            return got
-        } finally {
-            pool.shutdown()
-        }
+        val out = arrayOfNulls<FredSeries>(tasks.size)
+        platformParallel(6, 0L, tasks.mapIndexed { i, task -> { out[i] = task() } })
+        val got = out.filterNotNull()
+        if (got.isEmpty()) throw FleetIOException("no data")
+        return got
     }
 
     /**
@@ -427,17 +424,20 @@ object Engine {
 
     private fun strings(a: JSONArray?): List<String> = if (a == null) emptyList() else (0 until a.length()).map { a.optString(it) }
 
-    private fun years(v: Double): String = if (v == Math.floor(v)) v.toInt().toString() else num(v, 1)
+    private fun years(v: Double): String = if (v == floor(v)) v.toInt().toString() else num(v, 1)
 
     fun num(v: Double, digits: Int): String = if (v.isFinite()) finFmt("%.${digits}f", v) else FinFormat.DASH
+
+    /** A decimal text without its trailing zeros ("1.5000" is "1.5", "-0.0000" is "0"), as BigDecimal's stripTrailingZeros wrote it. */
+    fun trimmed(text: String): String = (if ('.' in text) text.trimEnd('0').trimEnd('.') else text).let { if (it == "-0") "0" else it }
 
     fun group(v: Double): String = finFmt("%,.2f", v)
 
     /** Four significant-ish digits: 156.87, 1.1199, 0.00638. */
     fun sig(v: Double): String = when {
         !v.isFinite() -> FinFormat.DASH
-        Math.abs(v) >= 100.0 -> finFmt("%.2f", v)
-        Math.abs(v) >= 1.0 -> finFmt("%.4f", v)
+        abs(v) >= 100.0 -> finFmt("%.2f", v)
+        abs(v) >= 1.0 -> finFmt("%.4f", v)
         else -> finFmt("%.5f", v)
     }
 
