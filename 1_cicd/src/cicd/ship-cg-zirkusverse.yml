@@ -114,7 +114,7 @@ permissions:
   packages: write   # for ghcr push (oras)
 
 concurrency:
-  group: ship-cg-zirkusverse-${{ github.ref }}
+  group: ship-cg-zirkusverse-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -321,7 +321,7 @@ jobs:
           asset="$(jq -r '.toolchain.tauri_cli.asset' build.json)"
           want="$(jq -r '.toolchain.tauri_cli.sha256' build.json)"
           url="$(jq -r '.toolchain.tauri_cli.url' build.json | sed "s|{version}|$v|; s|{asset}|$asset|")"
-          curl -fsSL -o "$RUNNER_TEMP/$asset" "$url"
+          python3 "$GITHUB_WORKSPACE/1_cicd/src/scripts/cloud_ci_fetch.py" "$url" -o "$RUNNER_TEMP/$asset"
           echo "$want  $RUNNER_TEMP/$asset" | sha256sum -c -
           tar -C "$HOME/.cargo/bin" -xzf "$RUNNER_TEMP/$asset" cargo-tauri
           cargo tauri --version
