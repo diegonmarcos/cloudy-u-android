@@ -12,6 +12,9 @@ import com.diegonmarcos.cloudtoolssmallllms.core.TokenVault
 import com.diegonmarcos.cloudtoolssmallllms.core.MlCatalogue
 import com.diegonmarcos.cloudtoolssmallllms.core.MlGroup
 import com.diegonmarcos.cloudtoolssmallllms.core.ToolsConfig
+import com.diegonmarcos.cloudtoolssmallllms.data.AppRun
+import com.diegonmarcos.cloudtoolssmallllms.data.AppsState
+import com.diegonmarcos.cloudtoolssmallllms.data.StepRun
 import com.diegonmarcos.cloudtoolssmallllms.data.AccountStatus
 import com.diegonmarcos.cloudtoolssmallllms.data.Catalogue
 import com.diegonmarcos.cloudtoolssmallllms.data.AppDef
@@ -56,7 +59,7 @@ import kotlinx.coroutines.withContext
  * [Dispatchers.IO] through :tools-core ([ToolsFlow], [OpenRouterChat]); this class only moves
  * their results into Compose state and the stores.
  */
-class ToolsModel(context: Context, private val scope: CoroutineScope, data: ToolsData) {
+class ToolsModel(context: Context, private val scope: CoroutineScope, data: ToolsData) : AppsState {
     private val app = context.applicationContext
     val cfg: ToolsConfig = Decl.tools
     private val stores = Stores(context)
@@ -112,7 +115,7 @@ class ToolsModel(context: Context, private val scope: CoroutineScope, data: Tool
     // ── Chat (libs:ai's page over the fleet agent gateway) ───────────────────────────────────
 
     /** The model data (dataset tools-models, read at runtime): the Models and Apps sections and the AI chat's model picker. */
-    val models: ModelsData = ModelsData(data.modelsJson)
+    override val models: ModelsData = ModelsData(data.modelsJson)
     /** The sensors dataset (tools/sensors); null until Cloud Store has served it. */
     val sensorsJson: String? = data.sensors
     /** The Cloud Store's Lite-ML and Tiny-ML groups, derived from its fleet declaration (the shared dataset constellation-fleet); one per MLs page. */
@@ -125,14 +128,12 @@ class ToolsModel(context: Context, private val scope: CoroutineScope, data: Tool
     val mls: List<MlGroup> = mlsLoad.first
     /** Why [mls] is empty (the asset is missing or invalid); null when it loaded. */
     val mlsNote: String? = mlsLoad.second
-    /** The Apps page's top filter (an id of tools-models.json::app_filters); the first is All. */
-    var appFilter by mutableStateOf(models.appFilters.first().id)
+    override var appFilter by mutableStateOf(models.appFilters.first().id)
 
     /** The Models view the switcher picked (kept across the Small / Medium / Retrieval pages). */
     var view by mutableStateOf(ModelsView.TABLE)
 
-    /** The app open in the Apps section; null = the icon grid. */
-    var appId by mutableStateOf<String?>(null)
+    override var appId by mutableStateOf<String?>(null)
 
     /** The AI chat's backend preference: "auto" (Local when the model is Loaded, else OpenRouter), "openrouter" or "local". */
     var backend by mutableStateOf(stores.backend.takeIf { it == LOCAL || it == OPENROUTER } ?: AUTO)
@@ -290,13 +291,7 @@ class ToolsModel(context: Context, private val scope: CoroutineScope, data: Tool
 
     // ── Apps: a mini-app runs its pipeline step by step ─────────────────────────────────────
 
-    /** One step of a running app: what it is, where it runs and how far it got. */
-    data class StepRun(val macro: String, val model: String?, val backend: String?, val status: String, val text: String?)
-
-    /** A run of an app: the steps as they progress and the final output. */
-    data class AppRun(val appId: String, val steps: List<StepRun>, val output: String?, val running: Boolean)
-
-    var appRun by mutableStateOf<AppRun?>(null)
+    override var appRun by mutableStateOf<AppRun?>(null)
         private set
 
     /**
@@ -316,7 +311,7 @@ class ToolsModel(context: Context, private val scope: CoroutineScope, data: Tool
     }
 
     /** Runs [a] on [input]: each runnable step feeds its answer to the next, status per step, usage priced per step. */
-    fun runApp(a: AppDef, input: String) {
+    override fun runApp(a: AppDef, input: String) {
         if (appRun?.running == true || input.isBlank()) return
         var steps = a.pipeline.map { StepRun(it.macro, it.models.firstOrNull(), null, "waiting", null) }
         appRun = AppRun(a.id, steps, null, true)
@@ -374,7 +369,7 @@ class ToolsModel(context: Context, private val scope: CoroutineScope, data: Tool
         return "done: ranked ${passages.size} passages on the fleet (${svc.embedModel}), kept ${kept.size}" to Retrieval.join(question, kept.map { it.first })
     }
 
-    fun closeApp() {
+    override fun closeApp() {
         appId = null
         appRun = null
     }
@@ -398,8 +393,8 @@ class ToolsModel(context: Context, private val scope: CoroutineScope, data: Tool
         chat.chooseTask(chatTask)
     }
 
-    /** Apps' Try in AI: open the AI section on the task of [model]'s macro, asking the medium model when it is a medium one. */
-    fun tryInAi(model: String) {
+    /** Asks the medium model when [model] is a medium one. */
+    override fun tryInAi(model: String) {
         val row = models.row(model)
         models.chatTasks.firstOrNull { it.macro == row?.macro }?.let { chatTask = it.id }
         stronger = row?.tier == "medium"
