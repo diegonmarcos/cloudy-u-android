@@ -4,7 +4,6 @@ import com.diegonmarcos.superapp.cgc.CgcSpec.Companion.WIRED_KINDS
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
@@ -92,11 +91,19 @@ class CgcParityTest {
     private fun repo(path: String): File = generateSequence(File("").absoluteFile) { it.parentFile }.map { File(it, path) }.first { it.exists() }
     private val docs = listOf(Fixture.JSON, repo("ad_CG-Omniverse/data/avatar.json").readText(), "not json", "{}")
 
+    /** org.json values as maps and lists. The consumer compiles this against Android's org.json, which cannot compare documents itself. */
+    private fun plain(v: Any?): Any? = when (v) {
+        is JSONObject -> v.keys().asSequence().associateWith { plain(v.get(it)) }
+        is JSONArray -> (0 until v.length()).map { plain(v.get(it)) }
+        is Number -> v.toDouble()
+        else -> v
+    }
+
     @Test fun specsReadTheSame() {
         for (doc in docs) {
             val old = Legacy.parse(doc)
             val new = CgcSpec.parse(doc)
-            assertTrue(JSONObject(old.scene).similar(JSONObject(new.scene)))
+            assertEquals(plain(JSONObject(old.scene)), plain(JSONObject(new.scene)))
             assertEquals(old.copy(scene = ""), new.copy(scene = ""))
         }
     }
@@ -109,7 +116,7 @@ class CgcParityTest {
             for (cfg in cfgs) {
                 for (engine in listOf(null, ModelFileEngine)) {
                     val new = JSONObject(CgcConfig.ops(spec, cfg, engine).toString())
-                    assertTrue("$cfg", Legacy.ops(spec, cfg, engine).similar(new))
+                    assertEquals("$cfg", plain(Legacy.ops(spec, cfg, engine)), plain(new))
                 }
                 assertEquals(Legacy.save(cfg), CgcConfig.save(cfg))
             }

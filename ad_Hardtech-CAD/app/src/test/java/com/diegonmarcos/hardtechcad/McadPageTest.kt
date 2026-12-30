@@ -74,7 +74,7 @@ class McadPageTest {
         assertTrue("make-thumbs.mjs" in wf && "--check" in wf)
         // a missing or unreadable picture is a placeholder with the reason, never a crash
         val style = src(ui + "CadStyle.kt")
-        assertTrue("Thumb.None(noneDeclared)" in style && "Thumb.None(unreadable" in style && "runCatching { ctx.assets.open(asset)" in style)
+        assertTrue("Thumb.None(noneDeclared)" in style && "Thumb.None(unreadable" in style && "runCatching { platformAsset(asset)?.let { platformImage(it) } }" in style)
     }
 
     @Test fun aTapOnARowOrACardOpensTheViewer() {

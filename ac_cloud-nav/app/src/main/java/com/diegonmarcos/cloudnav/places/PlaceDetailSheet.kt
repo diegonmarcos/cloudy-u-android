@@ -1,5 +1,6 @@
 package com.diegonmarcos.cloudnav.places
 
+import com.diegonmarcos.cloudnav.maps.SearchHit
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -27,7 +28,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.diegonmarcos.cloudnav.NavConfig
 import com.diegonmarcos.cloudnav.PoiField
-import com.diegonmarcos.cloudnav.maps.MapsProviderClient
 import com.diegonmarcos.superapp.uikit.LocalKitPalette
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -43,7 +43,7 @@ class PlaceDetail(val meta: String, val rows: List<PlaceDetailRow>, val extra: M
 
 object PlaceDetailLogic {
     /** [originLat]/[originLon] = the user's current location for the distance readout (NaN when unknown, so the distance is omitted). */
-    fun build(hit: MapsProviderClient.SearchHit, originLat: Double, originLon: Double, fields: List<PoiField> = NavConfig.poiDetailFields): PlaceDetail {
+    fun build(hit: SearchHit, originLat: Double, originLon: Double, fields: List<PoiField> = NavConfig.poiDetailFields): PlaceDetail {
         val meta = buildList {
             hit.type?.let { add(prettify(it)) }
             if (!originLat.isNaN() && !originLon.isNaN()) {
@@ -100,7 +100,7 @@ object PlaceDetailTags {
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PlaceDetailSheet(hit: MapsProviderClient.SearchHit, originLat: Double, originLon: Double, onDismiss: () -> Unit) {
+fun PlaceDetailSheet(hit: SearchHit, originLat: Double, originLon: Double, onDismiss: () -> Unit) {
     val ctx = LocalContext.current
     val p = LocalKitPalette.current
     val d = remember(hit, originLat, originLon) { PlaceDetailLogic.build(hit, originLat, originLon) }

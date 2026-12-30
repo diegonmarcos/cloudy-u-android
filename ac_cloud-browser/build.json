@@ -92,9 +92,13 @@
         "libs:ui-icons",
         "libs:ui-nav-bars", "libs:fleetconfigs-agents", "libs:fleetconfigs-logcat", "libs:fleetconfigs-xray",
         "libs:theme-background",
-        "libs:headless-browser"
+        "libs:headless-browser",
+        "libs:platform",
+        "libs:location-client"
       ]
     },
+    "libs:platform": {"_doc": "#2490 the seams of src/commonMain (web pane, key/value store, actions), shared BY REFERENCE.", "dir": "../ab_cloud-libs-shared/libs/platform", "type": "library"},
+    "libs:location-client": {"_doc": "libs:platform's Android location fix.", "dir": "../ab_cloud-libs-shared/libs/location-client", "type": "library"},
     "libs:headless-browser": {
       "_doc": "#1498 Headless Browser for agents, This App engine: HeadlessBrowserService, off-screen WebView sessions, signature-permission provider and loopback listener, shared BY REFERENCE.",
       "dir": "../ab_cloud-libs-shared/libs/headless-browser",
@@ -2706,8 +2710,51 @@
     "_doc_debug_api": "#802 Routes on the fleet debug API (libs:devtools AppDebugServer, loopback + fleet token): /api/browser/settings, settings/catalogue, settings/set?key=&value=, tabs, tabs/open|close|pin?url=, history?n=, history/clear?confirm=1, menu, menu/act?id=&q=&value=, page/find?q=, page/text?n=, page/reader, bookmarks, bookmarks/add?url=&title=&folder=, bookmarks/remove?url=, bookmarks/folders, bookmarks/folder/rename?from=&to=, bookmarks/folder/delete?folder=, downloads, downloads/enqueue?url=, downloads/clear, sites?host=, sites/set?host=&perm=&value=, privacy/clear?history=1&cookies=1&cache=1&storage=1&previews=1&downloads=1&url=&confirm=1, profile (masked), profile/import (POST body, format=csv|firefox|bitwarden|vault|native), profile/clear?confirm=1, profile/fill (dry: the fields the live page offers and which profile key each would get, never a value), addons, addons/set?id=&on=, scraper/run?css=&attr=&pages=&next=, scraper/last, scraper/remote?url=&css=. The full list is served by /api/docs. No op is named `state` (update-ack-guard owns GET /api/state)."
   },
   "web": {
-    "kind": "none",
-    "reason": "#2463: the web bridge is deleted (owner order); this app is listed in WebApps again when its Kotlin Multiplatform module builds its own wasm."
+    "_doc": "#2490 the web build is this app's own Kotlin Multiplatform module: the WASM-MANAGED job of ship-cloud-browser.yml runs :app:wasmJsBrowserDistribution from the same commit as the APK and publishes gh_asset. It draws the APK's frame (src/commonMain shell) over tabs, bookmarks, history, search, Weby, Cloudy, Domains and Configs, each site in a frame. frame_refusers: hosts that send X-Frame-Options or CSP frame-ancestors, shown as a notice with Open in new tab instead of a blank pane; any other page keeps that action above the frame.",
+    "kind": "wasm",
+    "module": ":app",
+    "host": "ubuntu-latest",
+    "entry": "index.html",
+    "artifact": "Cloud-Browser.wasm.zip",
+    "gh_asset": "Cloud-Browser.wasm.zip",
+    "portal_slug": "cloud-browser",
+    "size_budget_mb": 20,
+    "frame_refusers": [
+      "github.com",
+      "google.com",
+      "duckduckgo.com",
+      "qwant.com",
+      "youtube.com",
+      "facebook.com",
+      "instagram.com",
+      "x.com",
+      "twitter.com",
+      "linkedin.com",
+      "whatsapp.com",
+      "reddit.com",
+      "slack.com",
+      "live.com",
+      "office.com",
+      "amazon.com",
+      "netflix.com",
+      "spotify.com"
+    ],
+    "testers": [
+      "test-browser-web.sh"
+    ],
+    "inputs": [
+      "../ac_cloud-search/build.json",
+      "../aa_cloud-superapp/build.json",
+      "../aa_cloud-superapp/data/phone-webapps.json",
+      "../ac_cloud-c3/data/repos_declared.json",
+      "../ac_cloud-c3/data/routes.json",
+      "../ac_cloud-c3-webserver/build.json",
+      "../ac_cloud-me/build.json",
+      "../ac_cloud-me/data",
+      "../ab_cloud-libs-shared/libs/repos/repos-github.sot.json",
+      "data",
+      "app/src/main/res/values/colors.xml"
+    ]
   },
   "tests": {
     "_doc": "What CI runs to prove this app works. Read by 1_cicd/src/scripts/cloud-android-test-engine.sh. Before this block existed the browser had NO tests at all and its ship workflow asserted only that Gradle exited 0.",
