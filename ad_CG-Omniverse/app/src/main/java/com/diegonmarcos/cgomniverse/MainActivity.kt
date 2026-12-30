@@ -33,7 +33,13 @@ class MainActivity : ComponentActivity() {
         val section = intent?.getStringExtra(Launch.EXTRA_SECTION)
         val world = worldOf(intent)
         // the root both targets share: the stores are the preference files the app always used
-        val stores = AndroidStores({ name -> if (name == "worlds") SharedPreferencesStore(getSharedPreferences("worlds", MODE_PRIVATE)) else MemoryKvStore() }, { MemoryKvStore() })
+        val stores = AndroidStores({ name ->
+            when (name) {
+                "worlds" -> SharedPreferencesStore(getSharedPreferences("worlds", MODE_PRIVATE))
+                "avatar" -> SharedPreferencesStore(getSharedPreferences("avatar", MODE_PRIVATE))
+                else -> MemoryKvStore()
+            }
+        }, { MemoryKvStore() })
         val platform = AndroidAppPlatform(this, MapDocs(emptyMap()), stores)
         FleetPlatform.install(platform)
         setContent { AppRoot(platform, section, world, incoming.value) { incoming.value = null } }
