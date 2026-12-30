@@ -20,6 +20,10 @@ android {
     sourceSets.test.java.srcDir('../../test-shots')
     // #2488 Cloud Mail's generated Sender rows (the pure file the app compiles), drawn here over the declared tree
     sourceSets.test.java.srcDir('../../../ac_cloud-mail/app/src/commonMain/kotlin/app/sterna/ui/tags')
+}
+// #2490 only SenderNav.kt is drawn here: TagPages.kt beside it reads Cloud Mail's mail model, which this module does not hold
+tasks.matching { it.name.startsWith('compile') && it.name.endsWith('UnitTestKotlin') }.configureEach { exclude '**/TagPages.kt' }
+android {
     namespace 'com.diegonmarcos.uibaseline'
     compileSdk 36
     defaultConfig { minSdk 26 }
