@@ -747,6 +747,7 @@ dependencies {
     // (the same one superapp's Profile ▸ Connect hosts) and applies the drive sections.
     implementation project(':libs:auth')
     implementation project(':libs:fleet-endpoints-android')   // #1693 AccountClient: the link to Cloud Account and its state
+    testImplementation project(':libs:fleetconfig-model')   // DriveAppFleetTest reads FleetHttpSeam
     // #813 the Disk Management engine (Home ▸ Apps ▸ Disk Management, /api/disk/*); pinned to
     // this app's own grants, so it is compiled in (1_cicd/src/data/lib-classes.json).
     implementation project(':libs:disk')
