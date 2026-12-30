@@ -11,13 +11,13 @@ import com.diegonmarcos.superapp.uikit.KitPalette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.time.LocalDate
-import java.time.ZoneId
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 
 /** Tracker > Timeline (#1156): the day's raw STAY / MOVE list from the provider's `tracker/segments`. */
 class TrackerTimelineFragment : KitComposeFragment() {
-    private val zone: ZoneId = ZoneId.systemDefault()
-    private var date by mutableStateOf(LocalDate.now())
+    private val zone: TimeZone = TimeZone.currentSystemDefault()
+    private var date by mutableStateOf(today())
     private var rows by mutableStateOf<List<TimelineRow>>(emptyList())
     private var loading by mutableStateOf(true)
 
@@ -26,7 +26,7 @@ class TrackerTimelineFragment : KitComposeFragment() {
 
     @Composable
     override fun Content() {
-        TrackerTimelineScreen(date, LocalDate.now(zone), rows, loading, { load(date.minusDays(1)) }, { load(date.plusDays(1)) }, zone)
+        TrackerTimelineScreen(date, today(zone), rows, loading, { load(date.minusDays(1)) }, { load(date.plusDays(1)) }, zone)
     }
 
     private fun load(d: LocalDate) {

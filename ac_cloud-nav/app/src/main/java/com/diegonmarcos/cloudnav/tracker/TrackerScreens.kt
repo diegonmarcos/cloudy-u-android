@@ -36,10 +36,8 @@ import androidx.compose.ui.unit.dp
 import com.diegonmarcos.superapp.uikit.KitCard
 import com.diegonmarcos.superapp.uikit.KitSectionHeader
 import com.diegonmarcos.superapp.uikit.LocalKitPalette
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import java.util.Locale
 
 object TrackerTags {
@@ -54,9 +52,8 @@ object TrackerTags {
     fun sleepRow(date: String) = "tracker:sleep:row:$date"
 }
 
-private val hm = DateTimeFormatter.ofPattern("HH:mm")
-fun TrackerFormat.time(ms: Long, zone: ZoneId): String = hm.format(Instant.ofEpochMilli(ms).atZone(zone))
-fun TrackerFormat.span(r: TimelineRow, zone: ZoneId): String = "${time(r.startMs, zone)}-${time(r.endMs, zone)}"
+fun TrackerFormat.time(ms: Long, zone: TimeZone): String = StepsFormat.time(ms, zone)
+fun TrackerFormat.span(r: TimelineRow, zone: TimeZone): String = "${time(r.startMs, zone)}-${time(r.endMs, zone)}"
 
 /** A plain bar chart: [bars] are 0..1 heights, the last bar is highlighted; [labels] sit under the bars. */
 @Composable
@@ -85,7 +82,7 @@ fun SimpleBarChart(bars: List<Float>, labels: List<String>, tag: String, modifie
  * mode, distance, steps; start / end / duration and the source when opened).
  */
 @Composable
-fun TrackerTimelineScreen(date: LocalDate, today: LocalDate, rows: List<TimelineRow>, loading: Boolean, onPrev: () -> Unit, onNext: () -> Unit, zone: ZoneId = ZoneId.systemDefault()) {
+fun TrackerTimelineScreen(date: LocalDate, today: LocalDate, rows: List<TimelineRow>, loading: Boolean, onPrev: () -> Unit, onNext: () -> Unit, zone: TimeZone = TimeZone.currentSystemDefault()) {
     val p = LocalKitPalette.current
     val from = DayTimeline.dayStart(date, zone); val to = DayTimeline.dayStart(date.plusDays(1), zone)
     val blocks = remember(rows, date) { if (rows.isEmpty()) emptyList() else DaySegments.blocksOfRows(rows, from, to) }
@@ -143,7 +140,7 @@ private fun Total(label: String, value: String, color: androidx.compose.ui.graph
 
 /** One STAY / MOVE: a time column (start over end), a state bar, the chips (type, mode with its icon, duration), place, address, coordinates, distance and steps. */
 @Composable
-private fun TimelineCard(i: Int, r: TimelineRow, zone: ZoneId) {
+private fun TimelineCard(i: Int, r: TimelineRow, zone: TimeZone) {
     val p = LocalKitPalette.current
     var open by remember { mutableStateOf(false) }   // #1851 each stay and move opens its detail
     val st = DaySegments.stateOf(r)

@@ -1,12 +1,12 @@
 package com.diegonmarcos.cloudnav.tracker
 
-import kotlinx.datetime.toKotlinLocalDate
+import kotlinx.datetime.LocalDate
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.LocalDate
+import LocalDate
 
 /** #1851 the persisted aggregates keep every field the Explored tabs draw, and the steps of a date have one answer. */
 class AggregatesStoreTest {
@@ -21,8 +21,8 @@ class AggregatesStoreTest {
     }
 
     @Test fun `the five aggregate kinds are persisted, trips and insights in the fleet door contract`() {
-        val d = LocalDate.of(2026, 11, 20)
-        val stats = listOf(DayStats(d.toKotlinLocalDate(), 8 * 3_600_000L, "Berlin", DaySummary(4, emptyMap())))
+        val d = LocalDate(2026, 11, 20)
+        val stats = listOf(DayStats(d, 8 * 3_600_000L, "Berlin", DaySummary(4, emptyMap())))
         val rows = AggregatesStore.rows(stats, TripsResult("Berlin", false, emptyList()), emptyList(), emptyList(), emptyList())
         assertEquals(setOf("insights", "trips", "places", "cities", "world"), rows.keys)
         assertEquals(8.0, JSONObject(rows.getValue("insights")).getJSONArray("days").getJSONObject(0).getDouble("sleep_h"), 0.01)

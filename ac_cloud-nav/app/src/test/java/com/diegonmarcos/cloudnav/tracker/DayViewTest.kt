@@ -1,19 +1,20 @@
 package com.diegonmarcos.cloudnav.tracker
 
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.LocalDate
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
-import java.time.LocalDate
-import java.time.ZoneOffset
+import LocalDate
 
 class DayViewTest {
-    private val zone = ZoneOffset.UTC
-    private val d = LocalDate.of(2026, 10, 20)
-    private fun at(h: Int, m: Int = 0) = d.atTime(h, m).toInstant(zone).toEpochMilli()
-    private val from = at(0); private val to = d.plusDays(1).atStartOfDay().toInstant(zone).toEpochMilli()
+    private val zone = TimeZone.UTC
+    private val d = LocalDate(2026, 10, 20)
+    private fun at(h: Int, m: Int = 0) = d.epochMs(h, m, zone)
+    private val from = at(0); private val to = d.plusDays(1).startMs(zone)
     private fun fix(ts: Long, lat: Double, lon: Double = 8.0, acc: Double = 10.0, src: String = "gps") = PlaceFix(ts, lat, lon, false, acc, src)
 
     /** Home 08:00-08:30 (a fix every 5 min, a few metres of jitter), a 12 min drive north, the office 08:42-11:00. */

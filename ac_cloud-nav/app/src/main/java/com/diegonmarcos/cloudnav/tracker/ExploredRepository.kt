@@ -17,8 +17,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
-import java.time.LocalDate
-import java.time.ZoneId
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.coroutines.CoroutineContext
@@ -26,7 +26,7 @@ import kotlin.coroutines.CoroutineContext
 /** #1887 what the Explored repository reads: maps.db on the phone ([MapsDbExploredInputs]), counting fakes in the JVM tests. */
 interface ExploredInputs {
     val backend: DigestBackend
-    fun windowStart(today: LocalDate, zone: ZoneId): LocalDate
+    fun windowStart(today: LocalDate, zone: TimeZone): LocalDate
     fun segments(fromMs: Long, toMs: Long): List<TlSegment>
     fun corrections(): List<Correction>
     fun memory(): List<Remembered>
@@ -36,7 +36,7 @@ interface ExploredInputs {
 }
 
 /** #1887 one built Explored state: every aggregate field the page shows ([DayUi]), and what it was built for. */
-class ExploredSnapshot(val explored: AggregatesStore.Explored, val gen: Long, val zone: ZoneId, val today: LocalDate, val first: LocalDate,
+class ExploredSnapshot(val explored: AggregatesStore.Explored, val gen: Long, val zone: TimeZone, val today: LocalDate, val first: LocalDate,
                        val builtMs: Long, val tookMs: Long, val home: String?) {
     val rangeLabel: String get() = if (first.isBefore(today.minusDays(Trips.HOME_WINDOW_DAYS - 1L))) "all recorded and imported history" else "last 30 days"
     val cacheLine: String get() = "${explored.cache.reused} days from cache, ${explored.cache.recomputed.size} recomputed, ${explored.cache.live.size} live" +
@@ -71,18 +71,18 @@ class ExploredRepository(private val inputs: ExploredInputs, private val clock: 
     /** A writer changed the store, the corrections or the home: the next open refreshes (the snapshot in memory is served meanwhile). */
     fun invalidate() { gen.incrementAndGet() }
 
-    fun isFresh(s: ExploredSnapshot?, zone: ZoneId, today: LocalDate): Boolean =
+    fun isFresh(s: ExploredSnapshot?, zone: TimeZone, today: LocalDate): Boolean =
         s != null && s.gen == gen.get() && s.zone == zone && s.today == today && clock() - s.builtMs < MAX_AGE_MS
 
     /** What the page calls: the snapshot in memory now (null only before the first one), plus a background refresh when it is stale. */
-    fun open(zone: ZoneId, today: LocalDate): ExploredSnapshot? {
+    fun open(zone: TimeZone, today: LocalDate): ExploredSnapshot? {
         val s = _state.value
         if (!isFresh(s, zone, today)) refresh(zone, today)
         return s
     }
 
     /** One refresh at a time: a running one is joined, never duplicated. */
-    fun refresh(zone: ZoneId, today: LocalDate): Deferred<ExploredSnapshot?> = synchronized(lock) {
+    fun refresh(zone: TimeZone, today: LocalDate): Deferred<ExploredSnapshot?> = synchronized(lock) {
         inFlight?.let { if (it.isActive) return it }
         val d = scope.async {
             val job = coroutineContext[Job]
@@ -104,13 +104,13 @@ class ExploredRepository(private val inputs: ExploredInputs, private val clock: 
     fun cancel() { synchronized(lock) { inFlight?.cancel() } }
 
     /** The engine's tick and the import: invalidate, then wait for the shared refresh (off the main thread only). */
-    fun rebuild(zone: ZoneId, nowMs: Long) {
+    fun rebuild(zone: TimeZone, nowMs: Long) {
         invalidate()
-        runBlocking { refresh(zone, java.time.Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate()).await() }
+        runBlocking { refresh(zone, dateOf(nowMs, zone)).await() }
     }
 
     /** The stored digests folded as they are (no segment read, no checksum): a cold process paints this, then the refresh replaces it. */
-    private fun seed(zone: ZoneId, today: LocalDate): ExploredSnapshot? {
+    private fun seed(zone: TimeZone, today: LocalDate): ExploredSnapshot? {
         val stored = inputs.backend.load()
         if (stored.isEmpty()) return null
         val first = inputs.windowStart(today, zone)
@@ -121,7 +121,7 @@ class ExploredRepository(private val inputs: ExploredInputs, private val clock: 
         return ExploredSnapshot(e, -1L, zone, today, first, clock(), 0L, home)
     }
 
-    private fun build(zone: ZoneId, today: LocalDate, g: Long, cancelled: () -> Boolean): ExploredSnapshot {
+    private fun build(zone: TimeZone, today: LocalDate, g: Long, cancelled: () -> Boolean): ExploredSnapshot {
         builds++
         val t0 = System.nanoTime()
         val now = clock()
@@ -150,7 +150,7 @@ class ExploredRepository(private val inputs: ExploredInputs, private val clock: 
 /** #1887 the repository's inputs on the phone: the one store (maps.db), the corrections and the home city. */
 class MapsDbExploredInputs(private val app: Context) : ExploredInputs {
     override val backend: DigestBackend = MapsDbDigestBackend(app)
-    override fun windowStart(today: LocalDate, zone: ZoneId): LocalDate = AggregatesStore.windowStart(app, today, zone)
+    override fun windowStart(today: LocalDate, zone: TimeZone): LocalDate = AggregatesStore.windowStart(app, today, zone)
     override fun segments(fromMs: Long, toMs: Long): List<TlSegment> = TimelineSync.view(app, fromMs, toMs)
     override fun corrections(): List<Correction> = CorrectionStore(app).all()
     override fun memory(): List<Remembered> = CorrectionStore(app).memory()
@@ -194,7 +194,7 @@ class LatestOnly {
 object DayLoad {
     class Result(val day: List<DaySeg>, val stats: DayStats, val window: List<TlSegment>)
 
-    fun day(read: (Long, Long) -> List<TlSegment>, date: LocalDate, nowMs: Long, zone: ZoneId, corrections: List<Correction>, memory: List<Remembered>): Result {
+    fun day(read: (Long, Long) -> List<TlSegment>, date: LocalDate, nowMs: Long, zone: TimeZone, corrections: List<Correction>, memory: List<Remembered>): Result {
         val (a, b) = ExploredCache.window(date, zone)
         val window = read(a, minOf(b, maxOf(nowMs, a)))
         val (stats, day) = Aggregates.dayOf(window, date, nowMs, zone, corrections, memory)

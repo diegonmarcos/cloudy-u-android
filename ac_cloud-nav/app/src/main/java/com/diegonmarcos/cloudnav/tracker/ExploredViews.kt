@@ -41,11 +41,9 @@ import androidx.compose.ui.unit.sp
 import com.diegonmarcos.superapp.uikit.KitCard
 import com.diegonmarcos.superapp.uikit.KitSectionHeader
 import com.diegonmarcos.superapp.uikit.LocalKitPalette
-import java.time.DayOfWeek
-import java.time.LocalDate
-import java.time.ZoneId
-import java.time.format.TextStyle
-import java.time.temporal.TemporalAdjusters
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import java.util.Locale
 
 enum class ExportFormat { JSON, KMZ }
@@ -70,10 +68,10 @@ object ExploredTags {
     const val REFRESH = "data:refresh"; const val STATUS = "data:status"; const val COUNTS = "data:counts"
 }
 
-private fun dayBounds(d: LocalDate, zone: ZoneId) = DayTimeline.dayStart(d, zone) to DayTimeline.dayStart(d.plusDays(1), zone)
+private fun dayBounds(d: LocalDate, zone: TimeZone) = DayTimeline.dayStart(d, zone) to DayTimeline.dayStart(d.plusDays(1), zone)
 
 /** A day's blocks: the cached digest's, or the live day list for the shown date (always fresher). */
-private fun blocksOf(ui: DayUi, d: LocalDate, zone: ZoneId): List<Block> {
+private fun blocksOf(ui: DayUi, d: LocalDate, zone: TimeZone): List<Block> {
     if (d == ui.date && ui.day.isNotEmpty()) { val (a, b) = dayBounds(d, zone); return DaySegments.blocks(ui.day, a, minOf(b, maxOf(a, System.currentTimeMillis()))) }
     return ui.digestOf(d)?.blocks ?: emptyList()
 }
@@ -93,9 +91,9 @@ private fun NavHeader(title: String, sub: String, onPrev: () -> Unit, onNext: ((
 
 /** #1863 Week: seven day columns (Mon..Sun), each a 24 h box with its segments as event rectangles; tap a day to open it. */
 @Composable
-fun WeekTabView(ui: DayUi, a: DayActions, zone: ZoneId) {
+fun WeekTabView(ui: DayUi, a: DayActions, zone: TimeZone) {
     val p = LocalKitPalette.current
-    val mon = ui.date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+    val mon = StepStats.weekStart(ui.date)
     val days = (0..6).map { mon.plusDays(it.toLong()) }
     val tracked = days.count { ui.digestOf(it)?.tracks == true || (it == ui.date && ui.day.isNotEmpty()) }
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 12.dp).testTag(ExploredTags.WEEK), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -113,9 +111,9 @@ fun WeekTabView(ui: DayUi, a: DayActions, zone: ZoneId) {
                     Column(Modifier.weight(1f).padding(horizontal = 1.dp).testTag(ExploredTags.day(d)).clickable(enabled = !future) { a.onOpenDay(d) },
                         horizontalAlignment = Alignment.CenterHorizontally) {
                         val weekend = d.dayOfWeek == DayOfWeek.SATURDAY || d.dayOfWeek == DayOfWeek.SUNDAY
-                        Text(d.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()) + if (d == ui.today) " •" else "",
+                        Text(d.weekdayShort() + if (d == ui.today) " •" else "",
                             color = if (d == ui.today) p.accent else if (weekend) p.textSecondary.copy(alpha = 0.7f) else p.textSecondary, fontSize = 10.sp)
-                        Text(d.dayOfMonth.toString(), color = if (isSel) p.accent else p.textPrimary, fontWeight = if (isSel) FontWeight.Bold else null, fontSize = 13.sp)
+                        Text(d.day.toString(), color = if (isSel) p.accent else p.textPrimary, fontWeight = if (isSel) FontWeight.Bold else null, fontSize = 13.sp)
                         Box(Modifier.fillMaxWidth().height(300.dp).clip(RoundedCornerShape(4.dp)).background(p.surfaceSelected)
                             .border(if (isSel) 1.dp else 0.dp, if (isSel) p.accent else Color.Transparent, RoundedCornerShape(4.dp))) {
                             BlockColumn(blocksOf(ui, d, zone), s, e, Modifier.fillMaxSize())
@@ -148,22 +146,22 @@ private fun DaySummaryLine(ui: DayUi, d: LocalDate, a: DayActions) {
 
 /** #1863 Month: a 6 x 7 grid of day boxes (Mon first), each with its segments as a 24 h column, the date and a track dot. */
 @Composable
-fun MonthTabView(ui: DayUi, a: DayActions, zone: ZoneId) {
+fun MonthTabView(ui: DayUi, a: DayActions, zone: TimeZone) {
     val p = LocalKitPalette.current
     val first = ui.date.withDayOfMonth(1)
-    val start = first.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+    val start = StepStats.weekStart(first)
     val weeks = (0 until 6).map { w -> (0..6).map { start.plusDays(w * 7L + it) } }.filter { wk -> wk.any { it.month == first.month } }
     val inMonth = generateSequence(first) { it.plusDays(1) }.takeWhile { it.month == first.month }.toList()
     val tracked = inMonth.count { ui.digestOf(it)?.tracks == true }
     val km = inMonth.sumOf { ui.digestOf(it)?.stats?.summary?.totalDistanceM ?: 0.0 }
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 12.dp).testTag(ExploredTags.MONTH), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        item { NavHeader(first.month.getDisplayName(TextStyle.FULL, Locale.getDefault()) + " " + first.year,
+        item { NavHeader(first.monthFull() + " " + first.year,
             "$tracked days with tracks  ·  " + StepsFormat.distance(km), { a.onDate(first.minusMonths(1)) },
             if (first.plusMonths(1) <= ui.today) ({ a.onDate(minOf(first.plusMonths(1), ui.today)) }) else null) }
         item { StateLegend() }
         item {
             Row(Modifier.fillMaxWidth()) {
-                for (d in weeks.first()) Text(d.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()), Modifier.weight(1f), color = p.textSecondary, fontSize = 10.sp)
+                for (d in weeks.first()) Text(d.weekdayShort(), Modifier.weight(1f), color = p.textSecondary, fontSize = 10.sp)
             }
         }
         items(weeks.size) { w ->
@@ -175,7 +173,7 @@ fun MonthTabView(ui: DayUi, a: DayActions, zone: ZoneId) {
                         .border(if (isSel) 1.dp else 0.dp, if (isSel) p.accent else Color.Transparent, RoundedCornerShape(4.dp))
                         .testTag(ExploredTags.day(d)).clickable(enabled = !future) { a.onOpenDay(d) }.padding(2.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(d.dayOfMonth.toString(), Modifier.weight(1f), color = if (other) p.textSecondary else p.textPrimary, fontSize = 10.sp,
+                            Text(d.day.toString(), Modifier.weight(1f), color = if (other) p.textSecondary else p.textPrimary, fontSize = 10.sp,
                                 fontWeight = if (isSel) FontWeight.Bold else null)
                             if (dg?.tracks == true) Box(Modifier.size(5.dp).clip(CircleShape).background(p.accent))
                         }
@@ -243,7 +241,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.stickyHeaderCompat(co
 
 /** #1863 Export / Import: the Takeout import (unchanged, [ImportTabView], first as before), export, delete duplicates, delete by dates, delete all, refresh. */
 @Composable
-fun ExportImportView(ui: DayUi, a: DayActions, zone: ZoneId) {
+fun ExportImportView(ui: DayUi, a: DayActions, zone: TimeZone) {
     val p = LocalKitPalette.current
     val d = a.data
     var range by remember { mutableStateOf<Pair<LocalDate, LocalDate>?>(null) }
@@ -351,7 +349,7 @@ private fun DedupeDialog(plan: DedupePlan, d: DataActions) {
                 }
                 item { Text("Kept copy per removal", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp)) }
                 items(plan.findings.take(200)) { f ->
-                    Text(ExploredDedupe.kindLabel(f.drop.seg) + " " + StepsFormat.time(f.drop.seg.startMs, ZoneId.systemDefault()) + "  drop " + f.drop.seg.source +
+                    Text(ExploredDedupe.kindLabel(f.drop.seg) + " " + StepsFormat.time(f.drop.seg.startMs, TimeZone.currentSystemDefault()) + "  drop " + f.drop.seg.source +
                         "  keep " + f.keep.seg.source + (f.keep.seg.place?.let { " ($it)" } ?: "") + if (f.exact) "  exact" else "  overlap", fontSize = 11.sp, color = p.textSecondary)
                 }
             }
