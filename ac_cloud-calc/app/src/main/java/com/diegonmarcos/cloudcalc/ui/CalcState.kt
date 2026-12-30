@@ -2,18 +2,16 @@ package com.diegonmarcos.cloudcalc.ui
 
 import android.content.SharedPreferences
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
-import com.diegonmarcos.cloudcalc.ConvertSearch
 import com.diegonmarcos.cloudcalc.Declarations
 import com.diegonmarcos.cloudcalc.Logic
-import com.diegonmarcos.cloudcalc.Rounding
-import com.diegonmarcos.cloudcalc.engine.CalcApi
+import com.diegonmarcos.cloudcalc.Latex
+import com.diegonmarcos.fleet.platform.KvStore
 
 /** What every tab shares: the selected tab and mode per tab, the history, and a pending insert. */
-class CalcState(private val prefs: SharedPreferences?, private val now: () -> Long = System::currentTimeMillis) : CalcNav() {
+class CalcState(prefs: SharedPreferences?, now: () -> Long = System::currentTimeMillis) : CalcSession(prefs?.let(::PrefsStore), now) {
     /** #1329 the LaTeX modes' shared state: saved formulas, favourites, the Library -> Editor draft. */
     val latex = LatexModel(prefs, now)
 
@@ -33,79 +31,8 @@ class CalcState(private val prefs: SharedPreferences?, private val now: () -> Lo
         tab = m.tab
     }
 
-    val history = mutableStateListOf<Logic.Entry>().apply { addAll(Logic.decode(prefs?.getString(KEY, null))) }
-
-    /** Text a history tap sends to an expression mode: (mode id, text). */
-    var pending by mutableStateOf<Pair<String, String>?>(null)
-
-    fun remember(e: Logic.Entry, max: Int) {
-        save(Logic.remember(history.toList(), e.copy(ts = if (e.ts != 0L) e.ts else now()), max))
-    }
-
-    /** Keep [e] unless the newest entry of the same mode, kind and expression already holds the same result. */
-    fun rememberOnce(e: Logic.Entry, max: Int) {
-        val last = history.firstOrNull { it.mode == e.mode && it.kind == e.kind && it.expr == e.expr }
-        if (last != null && last.result == e.result) return
-        remember(e, max)
-    }
-
-    /** Exchange: [from] [amount] to [to], handed to the Exchange page once it is shown (a History tap). */
-    var exchangeJump by mutableStateOf<Triple<String, String, String>?>(null)
-
-    fun openExchange(modeId: String, from: String, amount: String, to: String) {
-        val m = Declarations.mode(modeId) ?: return
-        modeByTab[m.tab] = m.id
-        tab = m.tab
-        exchangeJump = Triple(from, amount, to)
-    }
-
-    /** Drop the entry at [index] (newest first); an index outside the list changes nothing. */
-    fun deleteHistory(index: Int) {
-        if (index !in history.indices) return
-        save(history.toList().filterIndexed { i, _ -> i != index })
-    }
-
-    private fun save(next: List<Logic.Entry>) {
-        history.clear(); history.addAll(next)
-        prefs?.edit()?.putString(KEY, Logic.encode(next))?.apply()
-    }
-
-    /** #2240 Configs ▸ Calc result rounding (Rounding), kept in this same store under its own two keys. */
-    private var roundingState by mutableStateOf(
-        Rounding.restore(prefs?.getString(KEY_ROUND_MODE, null), prefs?.takeIf { it.contains(KEY_ROUND_DECIMALS) }?.getInt(KEY_ROUND_DECIMALS, 0)),
-    )
-    var rounding: Rounding.Setting
-        get() = roundingState
-        set(next) {
-            roundingState = next
-            prefs?.edit()?.putString(KEY_ROUND_MODE, next.mode.id)?.putInt(KEY_ROUND_DECIMALS, next.decimals)?.apply()
-        }
-
-    fun clearHistory() {
-        history.clear()
-        prefs?.edit()?.remove(KEY)?.apply()
-    }
-
-    /** A Convert search hit being opened: the converter takes [category] and [unit] (a unit, or a food id) once, then clears it. */
-    data class Jump(val modeId: String, val category: String, val unit: String)
-    var jump by mutableStateOf<Jump?>(null)
-
-    /** Open the converter a search hit names, on its category and unit. */
-    fun open(e: ConvertSearch.Entry) {
-        val m = Declarations.mode(e.modeId) ?: return
-        modeByTab[m.tab] = m.id
-        tab = m.tab
-        jump = Jump(e.modeId, e.category, e.unit)
-    }
-
-    /** Show [modeId] and hand it [text]: an expression mode, else the first one declared. */
-    fun send(modeId: String, text: String) {
-        val target = Declarations.mode(modeId)?.takeIf { it.kind == KIND_EXPRESSION }
-            ?: Declarations.modes.firstOrNull { it.kind == KIND_EXPRESSION } ?: return
-        modeByTab[target.tab] = target.id
-        tab = target.tab
-        pending = target.id to text
-    }
+    override fun isLatex(e: Logic.Entry): Boolean = Latex.isLatexEntry(e, Latex.config)
+    override fun openLatexText(tex: String) = openLatexEditor(LatexModel.Draft(tex, null, ""))
 
     /** Open mode [modeId] on its tab (a Clock notification tap); an unknown id changes nothing. */
     /** #1987 opens a Clock page Calc no longer has in Cloud Tasks (MainActivity sets it: ClockLink.handOff); false when it cannot. */
@@ -125,10 +52,10 @@ class CalcState(private val prefs: SharedPreferences?, private val now: () -> Lo
     }
 
     companion object {
-        const val KEY = "history"
-        const val KEY_ROUND_MODE = "calc_round_mode"
-        const val KEY_ROUND_DECIMALS = "calc_round_decimals"
-        const val KIND_EXPRESSION = "expression"
+        const val KEY = CalcSession.KEY
+        const val KEY_ROUND_MODE = CalcSession.KEY_ROUND_MODE
+        const val KEY_ROUND_DECIMALS = CalcSession.KEY_ROUND_DECIMALS
+        const val KIND_EXPRESSION = CalcSession.KIND_EXPRESSION
         const val KIND_LATEX_EDITOR = "latex_editor"
         const val KIND_LATEX_GRAPH = "latex_graph"
         /** #2008 the former Wi-Fi mode ids and the mode of the tab that holds their content now. */
@@ -139,5 +66,13 @@ class CalcState(private val prefs: SharedPreferences?, private val now: () -> Lo
     }
 }
 
-val LocalCalcApi = staticCompositionLocalOf<CalcApi> { error("no CalcApi provided") }
+/** The app's own preferences as the shared store, every value kept in the type it was always written in. */
+private class PrefsStore(private val prefs: SharedPreferences) : KvStore {
+    override fun getString(key: String): String? = prefs.all[key]?.toString()
+    override fun putString(key: String, value: String) { prefs.edit().putString(key, value).apply() }
+    override fun putInt(key: String, value: Int) { prefs.edit().putInt(key, value).apply() }
+    override fun remove(key: String) { prefs.edit().remove(key).apply() }
+    override fun keys(): Set<String> = prefs.all.keys.toSet()
+}
+
 val LocalCalcState = staticCompositionLocalOf<CalcState> { CalcState(null) }  // a detached state when none is provided (a screen under test); the shell always provides the real one
