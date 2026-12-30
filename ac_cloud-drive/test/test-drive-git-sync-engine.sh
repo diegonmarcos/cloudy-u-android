@@ -33,7 +33,7 @@ set -uo pipefail
 ROOT="${CLOUD_ANDROID_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && while [ "$PWD" != "/" ] && [ ! -e "$PWD/.git" ]; do cd ..; done; printf '%s' "$PWD")}"
 APP="$ROOT/ac_cloud-drive"
 MOD="$(python3 -c 'import json,os,sys; b=json.load(open(sys.argv[1])); print(os.path.normpath(os.path.join(sys.argv[2], b["modules"]["libs:git-sync"]["dir"])))' "$APP/build.json" "$APP")"
-ENGINE="$MOD/src/main/java/com/diegonmarcos/cloudlib/gitsync/GitEngine.kt"
+ENGINE="$MOD/src/commonMain/kotlin/com/diegonmarcos/cloudlib/gitsync/GitEngine.kt"
 SCREEN="$MOD/src/main/java/com/diegonmarcos/cloudlib/gitsync/GitSyncScreen.kt"
 TEST="$MOD/src/test/java/com/diegonmarcos/cloudlib/gitsync/GitEngineClientTest.kt"
 GRADLE="$MOD/build.gradle"
@@ -75,7 +75,7 @@ if grep -qE "fun (createBranch|deleteBranch|checkoutBranch|renameBranch|branchCr
 else
     pass "no branch-writing verb on the engine"
 fi
-WRITES="$(grep -rnE "\.(branchCreate|branchDelete|branchRename)\(" "$MOD/src/main")"
+WRITES="$(grep -rnE "\.(branchCreate|branchDelete|branchRename)\(" "$MOD/src/main" "$MOD/src/commonMain")"
 if [ -z "$WRITES" ]; then pass "no JGit branchCreate/branchDelete/branchRename call in the module"; else fail "branch-writing JGit call:"; printf '%s\n' "$WRITES" | sed 's/^/        /'; fi
 
 echo "── G5 the client's JVM suite names every verb ──"
@@ -86,7 +86,7 @@ for verb in $VERBS; do
 done
 echo "── G6 the app compiles no JGit ──"
 if grep -qE "org\.eclipse\.jgit|com\.jcraft" "$GRADLE"; then fail "libs:git-sync names JGit/jsch itself — libs:git-core carries them (api)"; else pass "libs:git-sync carries no JGit and no jsch"; fi
-if grep -rqE "org\.eclipse\.jgit|com\.jcraft" "$MOD/src/main"; then fail "libs:git-sync's source imports JGit/jsch"; else pass "no JGit import in libs:git-sync"; fi
+if grep -rqE "org\.eclipse\.jgit|com\.jcraft" "$MOD/src/main" "$MOD/src/commonMain"; then fail "libs:git-sync's source imports JGit/jsch"; else pass "no JGit import in libs:git-sync"; fi
 
 echo
 if [ "$FAILURES" -eq 0 ]; then echo "test-drive-git-sync-engine: all checks passed"; else echo "test-drive-git-sync-engine: $FAILURES check(s) FAILED"; exit 1; fi

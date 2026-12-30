@@ -851,7 +851,6 @@ if (findProperty('fleet.wasm') == 'true') {
         sourceSets {
             wasmJsMain.kotlin.srcDir(generate)
             // the libs' pure halves (plain JVM or Android modules): their shared sources join the app's common ones
-            commonMain.kotlin.srcDir('../../ab_cloud-libs-shared/libs/git-core/src/commonMain/kotlin')
             commonMain.kotlin.srcDir('../../ab_cloud-libs-shared/libs/git-repos/src/commonMain/kotlin')
             commonMain.kotlin.srcDir('../../ab_cloud-libs-shared/libs/git-ui/src/commonMain/kotlin')
             commonMain.dependencies {
