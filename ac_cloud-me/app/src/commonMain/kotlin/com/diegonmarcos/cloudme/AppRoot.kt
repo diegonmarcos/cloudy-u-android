@@ -37,6 +37,8 @@ import com.diegonmarcos.superapp.bottomnav.NavPage
 import com.diegonmarcos.superapp.bottomnav.SecondRowMode
 import com.diegonmarcos.superapp.navbartop2.NavBarTopSecondRow
 import com.diegonmarcos.superapp.navbartop2.NavBarTopSecondRows
+import com.diegonmarcos.superapp.uikit.CloudKitTheme
+import com.diegonmarcos.superapp.uikit.KitPalette
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonArray
@@ -50,6 +52,12 @@ internal expect val webFiles: WebFiles?
 
 /** The browser draws [matrix] with its quiet zone and downloads it as [name]; answers the line to show. Android saves through MediaStore instead. */
 internal expect fun webSavePng(matrix: Array<BooleanArray>, name: String): String?
+
+/** The kit's palette over the app's colours, as MainActivity gives it on the phone. */
+private val mePalette = KitPalette(
+    surface = MeColors.surface, surfaceSelected = MeColors.surfaceHigh, textPrimary = MeColors.text, textSecondary = MeColors.textDim,
+    accent = MeColors.primary, hairline = MeColors.outline, tileInk = MeColors.onPrimary,
+)
 
 /**
  * #2354 the root the web page draws, from the same declaration the APK packs: the computed build.json::ui.sections (sections.json), its
@@ -82,6 +90,7 @@ fun AppRoot(platform: AppPlatform, start: String?) {
     }
     CompositionLocalProvider(LocalAppPlatform provides platform, LocalMeTarget provides open) {
         MaterialTheme(colorScheme = scheme) {
+            CloudKitTheme(mePalette) {
             Column(Modifier.fillMaxSize().background(MeColors.bg)) {
                 NavBarTopSecondRow(
                     nav.sections.map { NavPage(it.id, it.label, it.icon) }, section.id,
@@ -99,6 +108,7 @@ fun AppRoot(platform: AppPlatform, start: String?) {
                     val path = (listOf(section.id) + chain.map { it.id }.ifEmpty { listOf(page.id) }).joinToString("/")
                     key(path) { PageBody(platform, path, "${section.label} > ${page.label}") }
                 }
+            }
             }
         }
     }
@@ -147,6 +157,7 @@ private fun Blocks(platform: AppPlatform, blocks: List<JsonObject>, title: Strin
         blocks.forEach { o ->
             when (o.str("kind")) {
                 in SHARED_BLOCK_KINDS -> SharedBlock(o)
+                "ledger" -> if (o.str("view") == "done_plan") key(o.str("title")) { ExperiencesView(o, remember { webLedgers(platform) }) } else NotInWeb(title, "ledger")
                 "qr_links" -> {
                     Titles(o)
                     WebQrLinks(platform, o)
@@ -156,6 +167,12 @@ private fun Blocks(platform: AppPlatform, blocks: List<JsonObject>, title: Strin
         }
     }
 }
+
+/** The ledgers of the browser: the same stored text as the phone's stores, in this browser's local storage. */
+private fun webLedgers(platform: AppPlatform) = LedgerHost(
+    load = { LedgerData.fromJson(platform.kv(it).getString("data")) },
+    save = { store, d -> platform.kv(store).putString("data", d.toJson()) },
+)
 
 /** The Websites cards in the browser: Open is a new tab, Copy the clipboard, Download the code as a PNG file. */
 @Composable

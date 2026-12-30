@@ -27,7 +27,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.diegonmarcos.cloudnav.NavConfig
-import com.diegonmarcos.cloudnav.PoiField
 import com.diegonmarcos.superapp.uikit.LocalKitPalette
 
 object PlaceDetailTags {

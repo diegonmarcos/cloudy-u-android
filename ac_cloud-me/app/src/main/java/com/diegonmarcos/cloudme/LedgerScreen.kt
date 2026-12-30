@@ -5,9 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -18,13 +15,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.diegonmarcos.cloudme.health.Choice
 import com.diegonmarcos.cloudme.health.HCard
 import com.diegonmarcos.cloudme.health.HHead
 import com.diegonmarcos.cloudme.health.HRow
@@ -199,36 +193,9 @@ internal fun RecLines(def: LedgerDef, r: Rec, currency: String) {
     }
 }
 
+/** The add and edit form is commonMain (LedgerForm.kt); a photo field is this phone's camera and files. */
 @Composable
-internal fun AddForm(def: LedgerDef, initial: Rec, onCancel: () -> Unit, onSave: (Rec) -> Unit) {
-    var values by remember(def.collection, initial) { mutableStateOf<Rec>(initial) }
-    var errors by remember(def.collection) { mutableStateOf<Map<String, String>>(emptyMap()) }
-    for (f in def.fields) {
-        if (f.type == "choice") {
-            HText(f.label)
-            Choice(f.options.map { it to it }, values[f.id]) { values = values + (f.id to it) }
-        } else if (f.type == "image") {
-            PhotoField(f.label, values[f.id].orEmpty(), initial["category"].orEmpty().ifBlank { values["category"].orEmpty() }, def.collection) { values = values + (f.id to it) }
-        } else {
-            OutlinedTextField(
-                value = values[f.id].orEmpty(), onValueChange = { values = values + (f.id to it) }, singleLine = true,
-                label = { Text(f.label + if (f.type == "date") " (yyyy-mm-dd)" else "") },
-                keyboardOptions = KeyboardOptions(keyboardType = if (f.type == "money" || f.type == "number") KeyboardType.Decimal else KeyboardType.Text),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedTextColor = ink(), unfocusedTextColor = ink(), cursorColor = accent(),
-                    focusedBorderColor = accent(), unfocusedBorderColor = colorResource(R.color.me_outline),
-                    focusedLabelColor = accent(), unfocusedLabelColor = dim()),
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp).testTag(LedgerTags.field(def.collection, f.id)),
-            )
-        }
-        errors[f.id]?.let { Text(it, color = com.diegonmarcos.cloudme.health.Bad, fontSize = 12.sp) }
+internal fun AddForm(def: LedgerDef, initial: Rec, onCancel: () -> Unit, onSave: (Rec) -> Unit) =
+    LedgerForm(def, initial, onCancel, onSave) { f, values, set ->
+        PhotoField(f.label, values[f.id].orEmpty(), initial["category"].orEmpty().ifBlank { values["category"].orEmpty() }, def.collection, set)
     }
-    Row {
-        Pill("Save", true, accent()) {
-            val e = LedgerModel.validate(def, values)
-            errors = e
-            if (e.isEmpty()) onSave(LedgerModel.clean(def, values))
-        }
-        Pill("Cancel", false) { onCancel() }
-    }
-}

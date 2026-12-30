@@ -54,6 +54,18 @@
       "_doc_rebrand": "Rebranded in the vendored tree (patches/0001, historical record): BuildTimeConfig.APPLICATION_ID is now app_id and APPLICATION_NAME is 'Cloud Matrix', so the from-source build ships under our identity rather than upstream's. alt_id stays: Fleet.installedId checks app_id FIRST and falls back to alt_id, which is what still detects a previously installed resigned STOCK build so it can be replaced. Launcher artwork in appicon/element/ is NOT yet replaced - see NOTICE.md."
     }
   },
+  "push": {
+    "_doc": "#2498 the embedded UnifiedPush distributor: push works with no distributor app installed. base_url is the fleet ntfy's own base-url (infra-obs_ntfy server.yml): the pushkey must start with it or ntfy rejects the Matrix push. stream_url is where the phone holds its subscription (ntfy on the mesh, plain http inside WireGuard). gateway_url is what the homeserver posts to (ntfy's Matrix gateway on the homeserver's own VM; continuwuity build.json push allows exactly that address).",
+    "base_url": "https://rss.diegonmarcos.com",
+    "stream_url": "http://ntfy.mesh.diegonmarcos.com:8090",
+    "gateway_url": "http://10.0.0.6:8090/_matrix/push/v1/notify"
+  },
+  "tests": {
+    "unit": {
+      "_doc": "#2498 the push provider's JVM suite, the embedded distributor included.",
+      "task": ":libraries:pushproviders:unifiedpush:testDebugUnitTest"
+    }
+  },
   "modules": {
     "_doc": "Shared modules settings.gradle.kts includes BY REFERENCE. Declared so the ship workflow watches them and the publish gate hashes them: a change to any of them must rebuild Cloud Matrix, not ride along unshipped. settings.gradle.kts still names them as literals (upstream's file, not a loop over this map).",
     "libs:core": {

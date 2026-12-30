@@ -13,9 +13,8 @@
   "baseline": {
      "apps": {
       "ac_cloud-store": 158,
-      "ac_cloud-news": 397,
-      "ac_cloud-browser": 714, "ac_cloud-kg-store": 1211, "ac_cloud-wallet": 21, "ac_cloud-nav": 1444,
-      "ac_cloud-contacts": 887,
+      "ac_cloud-news": 397,"ac_cloud-browser": 714, "ac_cloud-kg-store": 1211, "ac_cloud-wallet": 21, "ac_cloud-nav": 1444,
+      "ac_cloud-contacts": 899,
       "ad_CG-Omniverse": 683,
       "ad_CG-Omniverse": 2088,
       "ad_Hardtech-BioMed": 1043,
@@ -26,7 +25,7 @@
       "ac_c3-watchtower": 468,
       "ac_cloud-tools-small-llms": 871,
       "ac_cloud-tasks": 662,
-      "ac_cloud-me": 3625,
+      "ac_cloud-me": 4139,
       "ac_cloud-search": 11,
       "ac_cloud-wiki": 916,
       "ac_cloud-calc": 5957,
@@ -60,7 +59,7 @@
       "maps": 687,
       "cgc-3d": 412,
       "cad-core": 293,
-      "contacts": 407,
+      "contacts": 411,
       "terminal-core": 4380,
       "graph-view": 332,
       "ui-kit": 1447,
@@ -82,7 +81,7 @@
       "cymatics": 93,
       "keyboard": 251
     },
-    "total": 33314
+    "total": 33318
   },
   "_shim_doc": "#2463: the android-shim is deleted; shim_allowed is what a lib's commonMain may still import until that lib is a Kotlin Multiplatform module. It only shrinks (cloud-android-web-parity-guard.py S1).",
   "shim_allowed": [

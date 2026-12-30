@@ -2,10 +2,8 @@ package org.fossify.phone.configs
 
 import android.content.Context
 import android.content.Intent
-import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -14,20 +12,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -66,29 +59,25 @@ import org.fossify.phone.perms.DialerPermsRows
 import org.fossify.phone.sim.SimGrant
 import kotlinx.coroutines.launch
 import org.fossify.phone.BuildConfig
-import org.fossify.phone.activities.SettingsActivity
+import org.fossify.phone.activities.MainActivity
 import org.fossify.phone.sim.SimCardsPage
 import org.fossify.phone.sim.SimStatusPage
 import org.fossify.phone.sim.SimUsagePage
 
 /**
- * #1415 THE Configs of Cloud Dialer, the only one: the top bar's Configs icon opens it (MainActivity's onConfigs), nothing
- * else does. Its pages are tabs in the top nav bar (libs:ui-nav-bars NavBarTopSecondRow, as in every app), declared in
- * build.json::configs_pages.top_nav and baked as BuildConfig.CONFIGS_TOP_NAV: General | Perms | SIM | Status | Usage | About.
- * General and About are the shared Configs v2 pages, Perms is libs:perms' AppPermsSection, SIM / Status / Usage are
- * org.fossify.phone.sim's pages on the shared rows and tables. Back (the arrow or the system back) closes it.
+ * #2484 the address of the one Configs of Cloud Dialer: it is Settings > Apps Configs inside [MainActivity], so this only lands
+ * there (on [EXTRA_PAGE], with the [EXTRA_HIGHLIGHT] rows first).
  */
 class DialerConfigsActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val dark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-        val start = intent.getStringExtra(EXTRA_PAGE)
-        val highlight = intent.getStringArrayExtra(EXTRA_HIGHLIGHT)?.toSet().orEmpty()
-        setContent {
-            MaterialTheme(colorScheme = if (dark) darkColorScheme() else lightColorScheme()) {
-                DialerConfigsScreen(dark, start, highlight, onBack = { finish() }, onAppSettings = { startActivity(Intent(this, SettingsActivity::class.java)) })
-            }
-        }
+        startActivity(
+            Intent(this, MainActivity::class.java)
+                .putExtra(EXTRA_PAGE, intent.getStringExtra(EXTRA_PAGE).orEmpty())
+                .putExtra(EXTRA_HIGHLIGHT, intent.getStringArrayExtra(EXTRA_HIGHLIGHT))
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        )
+        finish()
     }
 
     companion object {
@@ -119,18 +108,24 @@ object DialerConfigsPages {
     val pages: List<NavPage> by lazy { com.diegonmarcos.superapp.fleetconfigs.FleetConfigsExtensions.withTail(parse(BuildConfig.CONFIGS_TOP_NAV)) }
 }
 
+/**
+ * #1415 THE Configs of Cloud Dialer, the only one, drawn inside the app under Settings > Apps Configs (#2484). Its pages are tabs
+ * in a top nav bar (libs:ui-nav-bars NavBarTopSecondRow, as in every app), declared in build.json::configs_pages.top_nav and baked
+ * as BuildConfig.CONFIGS_TOP_NAV: General | Perms | SIM | Status | Usage | About. General and About are the shared Configs v2
+ * pages, Perms is libs:perms' AppPermsSection, SIM / Status / Usage are org.fossify.phone.sim's pages on the shared rows and
+ * tables. Back (the arrow or the system back) leaves it.
+ */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-private fun DialerConfigsScreen(dark: Boolean, start: String?, highlight: Set<String>, onBack: () -> Unit, onAppSettings: () -> Unit) {
+fun DialerConfigsScreen(dark: Boolean, start: String?, highlight: Set<String>, onBack: () -> Unit, onAppSettings: () -> Unit) {
     val c = ThemeBackground.colors(dark)
     val pages = DialerConfigsPages.pages
     val generalScroll = rememberScrollState()
     val scope = androidx.compose.runtime.rememberCoroutineScope()
-    var selected by rememberSaveable { mutableStateOf(pages.firstOrNull { it.id == start }?.id ?: pages.first().id) }
+    var selected by rememberSaveable(start) { mutableStateOf(pages.firstOrNull { it.id == start }?.id ?: pages.first().id) }
     Column(
         Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(c.top, c.bottom)))
-            .semantics { testTagsAsResourceId = true }.testTag(DialerConfigsActivity.TAG_SCREEN)
-            .statusBarsPadding().navigationBarsPadding(),
+            .semantics { testTagsAsResourceId = true }.testTag(DialerConfigsActivity.TAG_SCREEN),
     ) {
         Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(
