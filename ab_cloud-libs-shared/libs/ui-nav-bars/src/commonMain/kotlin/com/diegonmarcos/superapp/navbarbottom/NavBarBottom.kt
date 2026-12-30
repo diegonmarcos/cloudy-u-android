@@ -94,7 +94,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -695,7 +694,7 @@ public fun NavSideRail(entries: List<BottomNavEntry>, selectedId: String?, onSel
                 horizontalArrangement = if (labelled) Arrangement.spacedBy(10.dp) else Arrangement.Center,
             ) {
                 Icon(e.icon, contentDescription = null, tint = if (e.tinted) ink else Color.Unspecified, modifier = Modifier.size(24.dp))
-                if (labelled) Text(e.label, color = ink, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (labelled) Text(e.label, color = ink, fontSize = 12.sp, maxLines = 2)
             }
         }
     }
