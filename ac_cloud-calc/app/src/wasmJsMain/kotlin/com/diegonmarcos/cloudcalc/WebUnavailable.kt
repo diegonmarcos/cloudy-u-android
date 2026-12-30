@@ -28,11 +28,22 @@ private fun reason(kind: String): String = when (kind) {
 
 /** The fleet's one "this needs the phone" drawing, for a page with nothing a browser can do. */
 @Composable
-fun WebUnavailable(mode: Declarations.Mode) {
+fun WebUnavailable(mode: Declarations.Mode) = Unavailable(mode.label, reason(mode.kind))
+
+/** The form views the browser does not draw: the world clock and the two microphone and tone pages. */
+@Composable
+internal fun WebToolView(view: String) = when (view) {
+    "world_clock" -> Unavailable("World clock", "The world clock page is drawn by the phone's clock library")
+    "fft" -> Unavailable("FFT", "The live spectrum is drawn by the APK's sound tools")
+    else -> Unavailable("Tone", "The tone generator is drawn by the APK's sound tools")
+}
+
+@Composable
+private fun Unavailable(label: String, why: String) {
     // the kit's drawing reads a kit palette, which this app's theme does not provide: hand it the theme's own colours
     val c = MaterialTheme.colorScheme
     val palette = KitPalette(c.surface, c.surfaceVariant, c.onSurface, c.onSurfaceVariant, c.primary, c.outline, c.onPrimary)
     CompositionLocalProvider(LocalKitPalette provides palette) {
-        Box(Modifier.fillMaxSize().probed(UnavailableTags.PANE)) { KitUnavailable(mode.label, reason(mode.kind)) }
+        Box(Modifier.fillMaxSize().probed(UnavailableTags.PANE)) { KitUnavailable(label, why) }
     }
 }

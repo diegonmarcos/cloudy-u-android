@@ -391,6 +391,8 @@ package com.diegonmarcos.cloudcalc
 
 internal val webCurrencies: String = ${kt(file('src/main/resources/currencies.json').getText('UTF-8'))}
 
+internal val webResources: Map<String, String> = mapOf("nutrition.json" to ${kt(file('src/main/resources/nutrition.json').getText('UTF-8'))})
+
 internal val webDocs: Map<String, String> = mapOf(
 ${docs.join('\n')}
 )

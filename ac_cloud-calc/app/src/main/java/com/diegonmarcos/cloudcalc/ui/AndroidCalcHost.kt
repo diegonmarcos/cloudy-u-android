@@ -6,8 +6,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
-import com.diegonmarcos.cloudcalc.ConvertSearch
-import com.diegonmarcos.cloudcalc.Nutrition
+import com.diegonmarcos.cloudcalc.Declarations
+import com.diegonmarcos.cloudcalc.WorkingDays
 import com.diegonmarcos.cloudcalc.decide.JevFlow
 import com.diegonmarcos.superapp.launcher.CHIP_GAP
 import com.diegonmarcos.superapp.launcher.CompactTileCore
@@ -17,10 +17,9 @@ import com.diegonmarcos.superapp.uikit.CloudKitTheme
 import com.diegonmarcos.superapp.uikit.KitPalette
 
 /** The APK's [CalcHost]: the fleet's tile grid, the Nutrition table and the decision summary. */
-class AndroidCalcHost(@Suppress("unused") private val ctx: Context) : CalcHost {
-    override val foods: List<ConvertSearch.Food> by lazy {
-        runCatching { Nutrition.bundled.foods.map { ConvertSearch.Food(it.id, it.name, it.aliases) } }.getOrDefault(emptyList())
-    }
+class AndroidCalcHost(private val ctx: Context) : CalcHost {
+    @Composable override fun rememberHolidays(mode: Declarations.Mode): WorkingDays.Book? = rememberServed(mode.id) { holidayBook(ctx, mode) }
+    @Composable override fun ToolView(mode: Declarations.Mode, view: String) = AndroidToolView(mode, view)
     override fun decisionSummary(json: String): String = JevFlow.summary(json)
 
     override val tileGap: Dp get() = CHIP_GAP

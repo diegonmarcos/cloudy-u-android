@@ -16,6 +16,7 @@ import com.diegonmarcos.cloudcalc.ui.CalcNav
 import com.diegonmarcos.cloudcalc.ui.CalcSession
 import com.diegonmarcos.cloudcalc.ui.ConvertSearchBox
 import com.diegonmarcos.cloudcalc.ui.LocalCalcApi
+import com.diegonmarcos.cloudcalc.ui.LocalCalcHost
 import com.diegonmarcos.cloudcalc.ui.LocalCalcSession
 import com.diegonmarcos.cloudcalc.ui.LocalControlProbe
 import com.diegonmarcos.fleet.platform.FleetPlatform
@@ -55,6 +56,7 @@ fun main() {
         CompositionLocalProvider(LocalAppPlatform provides platform, LocalControlProbe provides ::record) {
             val session = remember { CalcSession(platform.kv("calc")) }
             val engine = remember { WebRates(platform).engine }
+            val host = remember { WebHost(platform) }
             val nav: CalcNav = remember { session.also { openAt(it, jsHash()) } }
             LaunchedEffect(nav) { jsOnHash { openAt(nav, jsHash()) } }
             // The bundled font carries the glyphs (∈ √ ∫ ▾) the browser's default font lacks. Nothing is drawn until it is in: text laid out
@@ -64,7 +66,7 @@ fun main() {
             val resolver = LocalFontFamilyResolver.current
             var ready by remember { mutableStateOf(false) }
             LaunchedEffect(font) { resolver.preload(font); ready = true }
-            if (ready) CompositionLocalProvider(LocalCalcApi provides engine, LocalCalcSession provides session) { AppRoot(
+            if (ready) CompositionLocalProvider(LocalCalcApi provides engine, LocalCalcSession provides session, LocalCalcHost provides host) { AppRoot(
                 nav,
                 appName = webStrings.getValue("app_name"),
                 fontFamily = font,

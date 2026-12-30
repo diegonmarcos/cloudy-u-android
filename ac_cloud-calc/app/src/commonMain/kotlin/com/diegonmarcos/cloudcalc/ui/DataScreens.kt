@@ -33,13 +33,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import com.diegonmarcos.cloudcalc.DataUnits
 import com.diegonmarcos.cloudcalc.Declarations
 import com.diegonmarcos.cloudcalc.Logic
-import com.diegonmarcos.cloudcalc.R
+import com.diegonmarcos.fleet.platform.fleetFormat
+import com.diegonmarcos.fleet.platform.fleetString
 
 // ── data_converter: Network / Data (rates, sizes, transfer time) ───────────────────────────────
 //
@@ -48,7 +48,7 @@ import com.diegonmarcos.cloudcalc.R
 // decimals (DataUnits) instead of by the engine, so 100 Mbit/s reads 12.5 MB/s to its last digit.
 
 @Composable
-internal fun DataConverterMode(mode: Declarations.Mode) {
+fun DataConverterMode(mode: Declarations.Mode) {
     var category by rememberSaveable(mode.id) { mutableStateOf(mode.defaults["category"] ?: mode.categories.firstOrNull().orEmpty()) }
     val value = rememberSaveable(mode.id) { mutableStateOf(mode.defaults["value"] ?: "1") }
     val from = rememberSaveable(mode.id) { mutableStateOf(mode.defaults["from"].orEmpty()) }
@@ -65,7 +65,7 @@ internal fun DataConverterMode(mode: Declarations.Mode) {
         if (set != null && (set.unit(from.value) == null || set.unit(to.value) == null)) { from.value = set.from; to.value = set.to }
     }
 
-    val state = LocalCalcState.current
+    val state = LocalCalcSession.current
     // A search hit opens this mode on its category and unit (the other end of the pair is the category's declared one).
     LaunchedEffect(state.jump) {
         val j = state.jump?.takeIf { it.modeId == mode.id } ?: return@LaunchedEffect
@@ -82,7 +82,7 @@ internal fun DataConverterMode(mode: Declarations.Mode) {
             }
         }
         Text(
-            stringResource(R.string.data_case_hint), Modifier.padding(vertical = CalcMetrics.hairline).testTag(CalcTags.DATA_HINT),
+            fleetString("data_case_hint"), Modifier.padding(vertical = CalcMetrics.hairline).testTag(CalcTags.DATA_HINT),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         when {
@@ -95,11 +95,11 @@ internal fun DataConverterMode(mode: Declarations.Mode) {
 /** Value, from ⇄ to, the exact answer. */
 @Composable
 private fun PairBody(mode: Declarations.Mode, set: Declarations.UnitSet, value: MutableState<String>, from: MutableState<String>, to: MutableState<String>) {
-    val state = LocalCalcState.current
+    val state = LocalCalcSession.current
     val v = value.value
     val fu = set.unit(from.value) ?: set.unit(set.from)
     val tu = set.unit(to.value) ?: set.unit(set.to)
-    val notNumber = stringResource(R.string.data_not_a_number, v.trim())
+    val notNumber = fleetString("data_not_a_number").fleetFormat(v.trim())
     val x = DataUnits.parse(v)
     val result = when {
         v.isBlank() || fu == null || tu == null -> null
@@ -112,8 +112,8 @@ private fun PairBody(mode: Declarations.Mode, set: Declarations.UnitSet, value: 
     }
     OutlinedTextField(
         value = v, onValueChange = { value.value = it },
-        modifier = Modifier.fillMaxWidth().testTag(CalcTags.INPUT),
-        label = { Text(stringResource(R.string.value)) },
+        modifier = Modifier.fillMaxWidth().probed(CalcTags.INPUT),
+        label = { Text(fleetString("value")) },
         textStyle = MaterialTheme.typography.titleMedium,
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
@@ -138,7 +138,7 @@ private fun TransferBody(
     mode: Declarations.Mode, t: Declarations.Transfer,
     size: MutableState<String>, sizeUnit: MutableState<String>, rate: MutableState<String>, rateUnit: MutableState<String>,
 ) {
-    val state = LocalCalcState.current
+    val state = LocalCalcSession.current
     val sizes = mode.unitSets.firstOrNull { it.category == t.size }
     val rates = mode.unitSets.firstOrNull { it.category == t.rate }
     if (sizes == null || rates == null) return
@@ -146,9 +146,9 @@ private fun TransferBody(
     val ru = rates.unit(rateUnit.value) ?: rates.units.first()
     val sv = size.value
     val rv = rate.value
-    val notSize = stringResource(R.string.data_not_a_number, sv.trim())
-    val notRate = stringResource(R.string.data_not_a_number, rv.trim())
-    val rateZero = stringResource(R.string.data_rate_above_zero)
+    val notSize = fleetString("data_not_a_number").fleetFormat(sv.trim())
+    val notRate = fleetString("data_not_a_number").fleetFormat(rv.trim())
+    val rateZero = fleetString("data_rate_above_zero")
     val s = DataUnits.parse(sv)
     val r = DataUnits.parse(rv)
     val secs = if (s != null && r != null) DataUnits.seconds(s, su, r, ru) else null

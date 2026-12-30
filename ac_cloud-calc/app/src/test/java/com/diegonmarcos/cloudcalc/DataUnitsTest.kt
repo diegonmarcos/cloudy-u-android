@@ -6,7 +6,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
-import java.math.BigDecimal
 
 /** Convert ▸ Network / Data over THIS repository's declared units: exact rates, sizes and transfer times. */
 class DataUnitsTest {
@@ -16,11 +15,11 @@ class DataUnitsTest {
     private val size = mode.unitSets.first { it.category == "Data size" }
 
     private fun conv(set: Declarations.UnitSet, x: String, from: String, to: String): String =
-        DataUnits.plain(DataUnits.convert(BigDecimal(x), set.unit(from)!!, set.unit(to)!!))
+        DataUnits.plain(DataUnits.convert(Dec(x), set.unit(from)!!, set.unit(to)!!))
     private fun r(x: String, from: String, to: String) = conv(rate, x, from, to)
     private fun s(x: String, from: String, to: String) = conv(size, x, from, to)
     private fun time(x: String, su: String, y: String, ru: String) =
-        DataUnits.seconds(BigDecimal(x), size.unit(su)!!, BigDecimal(y), rate.unit(ru)!!)!!
+        DataUnits.seconds(Dec(x), size.unit(su)!!, Dec(y), rate.unit(ru)!!)!!
 
     @Test fun `the declaration holds every unit asked for, opens on Mbps to MB per s, and pins its favourites`() {
         assertEquals(listOf("bit/s", "kbit/s", "Mbit/s", "Gbit/s", "Tbit/s", "Kibit/s", "Mibit/s", "Gibit/s",
@@ -42,7 +41,7 @@ class DataUnitsTest {
 
     @Test fun `every factor is its prefix exactly - SI times 1000, IEC times 1024, a byte 8 bits`() {
         fun f(set: Declarations.UnitSet, n: String) = set.unit(n)!!.factor
-        val k = BigDecimal(1000); val ki = BigDecimal(1024); val eight = BigDecimal(8)
+        val k = Dec(1000); val ki = Dec(1024); val eight = Dec(8)
         listOf("", "k", "M", "G", "T").forEachIndexed { i, p ->
             assertEquals(0, f(rate, "${p}bit/s").compareTo(k.pow(i)))
             assertEquals(0, f(rate, "${p}B/s").compareTo(eight * k.pow(i)))
@@ -95,15 +94,15 @@ class DataUnitsTest {
         assertEquals("1.234567890123456789E+41", s("123456789012345678900000000", "PB", "B"))
         // A round trip changes nothing.
         val x = "987654321987654321.123456789"
-        assertEquals(x, DataUnits.plain(DataUnits.convert(DataUnits.convert(BigDecimal(x), size.unit("TiB")!!, size.unit("kB")!!), size.unit("kB")!!, size.unit("TiB")!!)))
+        assertEquals(x, DataUnits.plain(DataUnits.convert(DataUnits.convert(Dec(x), size.unit("TiB")!!, size.unit("kB")!!), size.unit("kB")!!, size.unit("TiB")!!)))
     }
 
     @Test fun `typed numbers parse with separators and a decimal comma, and anything else is not one`() {
-        assertEquals(0, DataUnits.parse(" 1 000 000 ")!!.compareTo(BigDecimal(1_000_000)))
-        assertEquals(0, DataUnits.parse("1,000,000.5")!!.compareTo(BigDecimal("1000000.5")))
-        assertEquals(0, DataUnits.parse("12,5")!!.compareTo(BigDecimal("12.5")))
-        assertEquals(0, DataUnits.parse("1e9")!!.compareTo(BigDecimal("1000000000")))
-        assertEquals(0, DataUnits.parse("-3")!!.compareTo(BigDecimal(-3)))
+        assertEquals(0, DataUnits.parse(" 1 000 000 ")!!.compareTo(Dec(1_000_000)))
+        assertEquals(0, DataUnits.parse("1,000,000.5")!!.compareTo(Dec("1000000.5")))
+        assertEquals(0, DataUnits.parse("12,5")!!.compareTo(Dec("12.5")))
+        assertEquals(0, DataUnits.parse("1e9")!!.compareTo(Dec("1000000000")))
+        assertEquals(0, DataUnits.parse("-3")!!.compareTo(Dec(-3)))
         assertNull(DataUnits.parse(""))
         assertNull(DataUnits.parse("abc"))
         assertNull(DataUnits.parse("1,2,3"))
@@ -111,20 +110,20 @@ class DataUnitsTest {
     }
 
     @Test fun `transfer time reads in d h min s`() {
-        assertEquals(0, time("4", "GB", "100", "Mbit/s").compareTo(BigDecimal(320)))
+        assertEquals(0, time("4", "GB", "100", "Mbit/s").compareTo(Dec(320)))
         assertEquals("5 min 20 s", DataUnits.duration(time("4", "GB", "100", "Mbit/s")))
         assertEquals("320 s", DataUnits.secondsLine(time("4", "GB", "100", "Mbit/s")))
         assertEquals("8 ms", DataUnits.duration(time("1", "MB", "1", "Gbit/s")))
         assertEquals("12.5 s", DataUnits.duration(time("100", "MB", "64", "Mbit/s")))
         assertEquals("", DataUnits.secondsLine(time("100", "MB", "64", "Mbit/s")))
-        assertEquals("1 h", DataUnits.duration(BigDecimal(3600)))
-        assertEquals("1 h 5 s", DataUnits.duration(BigDecimal(3605)))
-        assertEquals("1 d 2 h 3 min 4 s", DataUnits.duration(BigDecimal(93784)))
-        assertEquals("1 min", DataUnits.duration(BigDecimal("59.999")))
-        assertEquals("1 s", DataUnits.duration(BigDecimal("0.9999999")))
-        assertEquals("0.064 ms", DataUnits.duration(BigDecimal("0.000064")))
-        assertEquals("< 0.001 ms", DataUnits.duration(BigDecimal("1e-9")))
-        assertEquals("0 s", DataUnits.duration(BigDecimal.ZERO))
+        assertEquals("1 h", DataUnits.duration(Dec(3600)))
+        assertEquals("1 h 5 s", DataUnits.duration(Dec(3605)))
+        assertEquals("1 d 2 h 3 min 4 s", DataUnits.duration(Dec(93784)))
+        assertEquals("1 min", DataUnits.duration(Dec("59.999")))
+        assertEquals("1 s", DataUnits.duration(Dec("0.9999999")))
+        assertEquals("0.064 ms", DataUnits.duration(Dec("0.000064")))
+        assertEquals("< 0.001 ms", DataUnits.duration(Dec("1e-9")))
+        assertEquals("0 s", DataUnits.duration(Dec.ZERO))
         // A ratio that does not terminate: 1 GB at 3 Mbit/s = 2666.66... s, to the second and to the millisecond.
         assertEquals("44 min 27 s", DataUnits.duration(time("1", "GB", "3", "Mbit/s")))
         assertEquals("2666.667 s", DataUnits.secondsLine(time("1", "GB", "3", "Mbit/s")))
@@ -133,9 +132,9 @@ class DataUnitsTest {
     }
 
     @Test fun `a transfer needs a rate above zero and a size not below it`() {
-        assertNull(DataUnits.seconds(BigDecimal.ONE, size.unit("GB")!!, BigDecimal.ZERO, rate.unit("Mbit/s")!!))
-        assertNull(DataUnits.seconds(BigDecimal.ONE, size.unit("GB")!!, BigDecimal(-1), rate.unit("Mbit/s")!!))
-        assertNull(DataUnits.seconds(BigDecimal(-1), size.unit("GB")!!, BigDecimal.ONE, rate.unit("Mbit/s")!!))
+        assertNull(DataUnits.seconds(Dec.ONE, size.unit("GB")!!, Dec.ZERO, rate.unit("Mbit/s")!!))
+        assertNull(DataUnits.seconds(Dec.ONE, size.unit("GB")!!, Dec(-1), rate.unit("Mbit/s")!!))
+        assertNull(DataUnits.seconds(Dec(-1), size.unit("GB")!!, Dec.ONE, rate.unit("Mbit/s")!!))
     }
 
     @Test fun `the transfer chip names the declared size and rate sets and its defaults are in them`() {

@@ -28,6 +28,7 @@ import com.diegonmarcos.cloudcanvas.audio.SampleBank
 import com.diegonmarcos.cloudcanvas.audio.SampleLoader
 import com.diegonmarcos.cloudcanvas.audio.Wave
 import com.diegonmarcos.cloudcanvas.audio.WavEncoder
+import com.diegonmarcos.cloudcanvas.audio.load
 import com.diegonmarcos.cloudcanvas.draw.ExportNames
 
 /**
