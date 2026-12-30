@@ -8,7 +8,18 @@ on:
   # ── MANAGED-REFRESH-TRIGGER (#836): fleet-refresh.yml dispatches this app ──
   repository_dispatch:
     types: [fleet-refresh-ac_cloud-mail]
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      push_oras:
+        description: "Push APK to GHCR via ORAS"
+        required: false
+        type: boolean
+        default: true
+      create_release:
+        description: "Create GitHub Release (the web build is published only with it)"
+        required: false
+        type: boolean
+        default: true
   push:
     branches: [main]
     paths:
