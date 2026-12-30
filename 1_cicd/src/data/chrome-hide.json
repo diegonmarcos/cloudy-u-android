@@ -140,13 +140,7 @@
       "covers_all": true
     }
   },
-  "known_offenders": {
-    "ac_cloud-camera": {
-      "owner": true,
-      "widget_files": 0,
-      "reason": "Cloud Camera keeps its own mode bar pinned (#2099 CAM, owner decision recorded by the Camera session). Its one MaterialToolbar layout went with #2319 (More settings is part of the camera's top menu)."
-    }
-  },
+  "known_offenders": {},
   "own_reveal": [
     {
       "id": "machine-step",
