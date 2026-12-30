@@ -1,11 +1,5 @@
 package com.diegonmarcos.cloudcanvas
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -14,7 +8,6 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFontFamilyResolver
 import com.diegonmarcos.cloudcanvas.board.BoardStore
@@ -36,6 +29,10 @@ import com.diegonmarcos.cloudcanvas.ui.rememberPlayController
 import com.diegonmarcos.fleet.platform.AppPlatform
 import com.diegonmarcos.fleet.platform.LocalAppPlatform
 import com.diegonmarcos.superapp.bottomnav.NavDecl
+import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsExtensions
+import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsPage
+import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsScreen
+import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsTab
 import com.diegonmarcos.superapp.uikit.CloudKitTheme
 import com.diegonmarcos.superapp.uikit.KitPalette
 import kotlinx.serialization.json.Json
@@ -64,25 +61,27 @@ fun AppRoot(platform: AppPlatform, start: String?) {
         CloudKitTheme(palette) {
             val scope = rememberCoroutineScope()
             val fonts = LocalFontFamilyResolver.current
-            var configs by remember { mutableStateOf(start == AI_PAGE) }
+            // Configs: the fleet's shared screen with every page it draws (General, Notifications, Cache & Data, Perms, About and the rest of
+            // the default set) and this app's own AI tab; [configs] is the page it is open on
+            var configs by remember { mutableStateOf(start?.takeIf { it == AI_PAGE || it in FleetConfigsExtensions.TAIL_IDS || it in FleetConfigsExtensions.PAGE_IDS }) }
             val draw = remember { DrawController(platform.kv("canvas_draw"), fonts) }
             val play = rememberPlayController(first.demo, platform.docs.require("audio.default_engine"))
-            val host = remember { WebEnhanceHost(platform, color("app_error")) { configs = true } }
+            val host = remember { WebEnhanceHost(platform, color("app_error")) { configs = AI_PAGE } }
+            remember(host) { FleetConfigsExtensions.register(FleetConfigsTab(AI_PAGE, "AI", "auto_awesome") { AiConfigsPage(host) }) }
             val enhance = remember { EnhanceController(host, draw, scope) }
             // the boards and the painting live in IndexedDB, which has to be read before the pages can open
             val board by produceState<BoardController?>(null) { value = BoardController(BoardStore(IdbFiles.open("cloud-canvas-boards")), fonts) }
             val painter by produceState<PainterController?>(null) { value = PainterController(PainterStore(IdbFiles.open("cloud-canvas-painter")), first.painter) }
-            if (configs) Column(Modifier.fillMaxSize().background(color("app_background"))) {
-                TextButton(onClick = { configs = false }) { Text("Back") }
-                Text("Configs > AI", color = MaterialTheme.colorScheme.onSurface)
-                AiConfigsPage(host, Modifier.weight(1f))
-            } else CanvasShell(first, nav, CanvasHost(
+            configs?.let { open ->
+                FleetConfigsScreen(FleetConfigsPage.General, dark = true, onDismiss = { configs = null }, onAppConfigs = {}, startId = open)
+            }
+            CanvasShell(first, nav, CanvasHost(
                 draw = { DrawScreen(draw, first.panel, it) },
                 board = { m -> board?.let { BoardScreen(it, m) } },
                 painter = { m -> painter?.let { PainterScreen(it, m) } },
                 play = { PlayScreen(play, first.view, it) },
                 enhance = { EnhanceScreen(enhance, first, it) },
-                configs = { configs = true },
+                configs = { configs = FleetConfigsPage.General.id },
             ))
         }
     }
