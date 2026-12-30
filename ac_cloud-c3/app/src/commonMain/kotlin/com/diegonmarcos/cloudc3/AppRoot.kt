@@ -42,6 +42,7 @@ import com.diegonmarcos.cloudc3.cloud.C3Clock
 import com.diegonmarcos.cloudc3.cloud.C3Data
 import com.diegonmarcos.cloudc3.cloud.C3Doc
 import com.diegonmarcos.cloudc3.cloud.C3Http
+import com.diegonmarcos.cloudc3.cloud.ContainerSheet
 import com.diegonmarcos.cloudc3.cloud.GitHubFeed
 import com.diegonmarcos.cloudc3.cloud.Services
 import com.diegonmarcos.cloudc3.pages.ContainerProjects
@@ -444,10 +445,10 @@ private fun Body(page: String, platform: AppPlatform, onOpen: (String) -> Unit) 
     }
 }
 
-/** The shared table; the lights are not probed in a browser, and a container's own sheet is not shared yet: both are said on the page. */
+/** The shared table and the shared container sheet; the lights are not probed in a browser, and the page says so. */
 @Composable
 private fun TablePage(project: String?, only: Set<String>?, platform: AppPlatform, onOpen: (String) -> Unit) {
-    var note by remember { mutableStateOf("Status lights need the device: a browser cannot resolve DNS or read another server's reply") }
+    var sheet by remember { mutableStateOf<ContainerSheet.Target?>(null) }
     val store = remember(platform) {
         object : RoutesStateStore {
             override fun load() = RoutesTableModel.decode(platform.kv("c3_routes").getString("table"))
@@ -455,11 +456,12 @@ private fun TablePage(project: String?, only: Set<String>?, platform: AppPlatfor
         }
     }
     Column(Modifier.fillMaxSize()) {
-        Text(note, color = LocalKitPalette.current.textSecondary, fontSize = KitDensity.caption)
+        Text("Status lights need the device: a browser cannot resolve DNS or read another server's reply", color = LocalKitPalette.current.textSecondary, fontSize = KitDensity.caption)
         RoutesTablePage(project, only, remember(platform) { RouteFleetLive(platform) }, store, prober = null,
             onOpenUrl = { platform.actions.openUrl(it) },
-            onContainer = { note = "The container sheet of $it is on the APK only for now" }, onMachines = { onOpen("c3/" + InfraSections.MACHINES) })
+            onContainer = { sheet = ContainerSheet.Target(it, it, "") }, onMachines = { onOpen("c3/" + InfraSections.MACHINES) })
     }
+    sheet?.let { ContainerSheet.Sheet(it, onOpenUrl = { url -> platform.actions.openUrl(url) }, onDismiss = { sheet = null }) }
 }
 
 @Composable
