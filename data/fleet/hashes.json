@@ -245,8 +245,8 @@
    "size": 2151
   },
   "shared/constellation-fleet": {
-   "sha256": "e96d50fb6e0b717ac357f2b1fad65144fa37108eb5247675b0c9f4a34f5f47ae",
-   "size": 62735
+   "sha256": "5339dc2ce3dd8b511469bf312f3d93c6a01a8a94003f72dc37d641472da46b86",
+   "size": 62736
   },
   "shared/data-sources": {
    "sha256": "8f99953d45769a0be0ec19aa1680a8ab67263d44b05c8afaf35f47338ea1eb4e",
@@ -281,8 +281,8 @@
    "size": 4814
   },
   "shared/launcher-folder-assignments/cloud": {
-   "sha256": "ec78c9199bc3843a2e9a8b0a345a498bd172421d4d4646b6da30622f362ae9f3",
-   "size": 4933
+   "sha256": "faef4db66561a8e9ad03b1787dd7ee798b14f38cbbf16129de10639a207e79e6",
+   "size": 5027
   },
   "shared/launcher-folder-assignments/phone": {
    "sha256": "2dea8a702ff4e590ce35e5dc3f52018134d3797f9b429f4f8380239599218942",
