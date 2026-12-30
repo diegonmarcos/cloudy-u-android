@@ -58,7 +58,8 @@ for d in ("draw", "board", "painter", "audio"):
     p = os.path.join(appjava, d)
     if os.path.isdir(p) and any(f.endswith(".kt") for f in os.listdir(p)): print("S2 the app module still holds section sources in %s/" % d)
 for f in ("MainActivity.kt", "Decl.kt", "ui/CanvasShell.kt", "ui/EnhanceScreen.kt", "ui/EnhanceController.kt", "ui/AiConfigsPage.kt"):
-    if not os.path.isfile(os.path.join(appjava, f)): print("S2 the shell lost " + f)
+    # #2490 the shell and the Enhancer pages are shared with the web build
+    if not any(os.path.isfile(os.path.join(d, f)) for d in (appjava, appjava.replace("src/main/java", "src/commonMain/kotlin"))): print("S2 the shell lost " + f)
 seen = {}
 for top in [os.path.join(app, "app/src/main/java")] + [os.path.join(libs, l, s) for l in LIBS for s in SRC]:
     for r, _, fs in os.walk(top):
@@ -141,7 +142,7 @@ mut "a lib without a manifest"    S1 rm $C/canvas-core/src/main/AndroidManifest.
 mut "a section file back in app"  S2 sh -c "mkdir -p ac_cloud-canvas/app/$J/audio && mv $C/canvas-play/$K/audio/Wav.kt ac_cloud-canvas/app/$J/audio/"
 mut "a file copied, not moved"    S2 sh -c "mkdir -p ac_cloud-canvas/app/$J/draw && cp $C/canvas-draw/$K/draw/Model.kt ac_cloud-canvas/app/$J/draw/"
 mut "the palette left core"       S2 rm $C/canvas-core/src/main/res/values/colors.xml
-mut "the shell lost Decl"         S2 rm ac_cloud-canvas/app/$J/Decl.kt
+mut "the shell lost Decl"         S2 rm ac_cloud-canvas/app/src/commonMain/kotlin/com/diegonmarcos/cloudcanvas/Decl.kt
 mut "a tool dropped"              S3 sed -i 's/, Eyedropper("Eyedropper")//' $C/canvas-draw/$K/draw/Model.kt
 mut "a drum pad dropped"          S3 sed -i 's/, Ride("Ride")//' $C/canvas-play/$K/audio/Synth.kt
 mut "a controller feature dropped" S3 sed -i 's/fun exportWav(/fun exportX(/' $C/canvas-play/$K/ui/PlayController.kt
