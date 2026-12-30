@@ -374,9 +374,3 @@ Hardtech-CAD.apk.source
 Hardtech-CAD.wasm.zip
 Hardtech-CAD.wasm.zip.sha256
 Hardtech-CAD.wasm.zip.source
-Hardtech-Sim2Real-x86_64.apk
-Hardtech-Sim2Real-x86_64.apk.sha256
-Hardtech-Sim2Real-x86_64.apk.source
-Hardtech-Sim2Real.apk
-Hardtech-Sim2Real.apk.sha256
-Hardtech-Sim2Real.apk.source
