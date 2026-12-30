@@ -91,6 +91,7 @@ class ChromeScrollGuardTest {
         "ac_cloud-tasks" to "ChromeWebScroll.attach(",
         "ac_cloud-me" to "ChromeWebScroll.attach(",
         "ac_cloud-notes" to "ChromeWebScroll.attach(",
+        "ac_cloud-c3" to "ChromeWebScroll.attach(",   // #2495 AGI > Self Healing: Dagu, Paca, the watchdog dashboard
     )
 
     /** Apps whose WebViews are secondary screens (own Activity, dialog, editor or print helper), never the page under the chrome. */
