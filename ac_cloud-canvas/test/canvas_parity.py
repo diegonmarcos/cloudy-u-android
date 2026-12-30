@@ -30,7 +30,7 @@ def roots(app):
     bj = json.load(open(os.path.join(app, "build.json")))
     for name, spec in sorted(bj.get("modules", {}).items()):
         if name.startswith("libs:canvas-") and isinstance(spec, dict) and spec.get("dir"):
-            out.append(os.path.normpath(os.path.join(app, spec["dir"], "src", "main")))
+            out.extend(os.path.normpath(os.path.join(app, spec["dir"], "src", s)) for s in ("main", "commonMain"))
     return out
 
 

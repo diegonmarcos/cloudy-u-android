@@ -139,11 +139,11 @@
     },
     "ac_cloud-contacts": {
       "first_test": "Assert every channel type a person entry can declare is one the UI knows how to render \u2014 an unknown type is a silently blank row.",
-      "shell_testers": 2,
+      "shell_testers": 3,
       "ship_has_published_nothing_guard": true,
       "ship_runs_testers": true,
       "unit_task_declared": true,
-      "unit_test_sources": 2,
+      "unit_test_sources": 3,
       "workflow": "ship-cloud-contacts.yml"
     },
     "ac_cloud-dialer": {
@@ -242,7 +242,7 @@
       "ship_has_published_nothing_guard": true,
       "ship_runs_testers": true,
       "unit_task_declared": true,
-      "unit_test_sources": 38,
+      "unit_test_sources": 29,
       "workflow": "ship-cloud-nav.yml"
     },
     "ac_cloud-news": {
@@ -373,7 +373,7 @@
     },
     "ad_CG-Omniverse": {
       "first_test": "NEW APP (#1335, Lnktree family). Has 3 shell testers: test-lnktree-app.sh (the declaration, Avatar | Galaxy | Store as page kinds, the shared bottom nav / kit / icons, no typed address, the declared kinds against the renderer, Compose only; mutations proven red), test-store-data.sh (data/store.json is exactly what data/gen-store.py makes of data/fwa.md, every row carried over, the generator refuses a malformed row; mutations proven red) and test-fleet-setup.sh, plus a JVM suite (PagesTest, StoreTest: the filter mapping and chips, each rule killed by a mutant of cg-omniverse-proof.yml; AvatarTest: the declared options, defaults and saved configuration) run by the ship workflow. Not tested: the Compose screens and the WebGL scenes beyond the emulator screenshots of cg-omniverse-proof.yml.",
-      "shell_testers": 5,
+      "shell_testers": 6,
       "ship_has_published_nothing_guard": true,
       "ship_runs_testers": true,
       "unit_task_declared": true,
@@ -400,7 +400,7 @@
     },
     "ad_Hardtech-CAD": {
       "first_test": "NEW APP (#1335, Lnktree family). Has 5 shell testers: test-lnktree-app.sh (the declaration: bottom nav Models | Home | Sim2Real, the pages of every section and sub-page by kind, the shared bottom nav / kit / icons, no typed address, planned entries honest, the declared kinds against the renderer, Compose only; mutations proven red), test-nav-parity.sh (#1777: nothing of the former MCAD | BIM | SolidWorks and SAP2000 | MATLAB | Ansys navigations was dropped, against a frozen baseline; 14 mutations proven red), test-fleet-setup.sh and two more, plus a JVM suite (PagesTest, HoldingsTest) run by the ship workflow.",
-      "shell_testers": 6,
+      "shell_testers": 7,
       "ship_has_published_nothing_guard": true,
       "ship_runs_testers": true,
       "unit_task_declared": true,

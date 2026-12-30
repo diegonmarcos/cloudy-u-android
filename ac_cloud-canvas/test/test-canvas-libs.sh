@@ -44,13 +44,14 @@ gr = open(os.path.join(app, "app/build.gradle")).read()
 for l in LIBS:
     if "implementation project(':libs:%s')" % l not in gr: print("S1 app/build.gradle does not link libs:" + l)
 PKG = "src/main/java/com/diegonmarcos/cloudcanvas/"
+SRC = ("src/main/java", "src/commonMain/kotlin")   # #2490 a lib's shared half is in commonMain
 home = {"canvas-core": ["ui/AppTheme.kt", "ui/Folders.kt", "draw/ExportNames.kt"],
         "canvas-draw": ["draw/Model.kt", "draw/DocRenderer.kt", "draw/Pixels.kt", "board/BoardStore.kt", "ui/DrawScreen.kt", "ui/DrawController.kt", "ui/BoardScreen.kt"],
         "canvas-painter": ["painter/PainterStore.kt", "ui/PainterScreen.kt"],
         "canvas-play": ["audio/Engine.kt", "audio/Mixer.kt", "audio/Synth.kt", "audio/Samples.kt", "audio/SampleLoader.kt", "audio/SoundFont.kt", "audio/AudioOut.kt", "audio/Wav.kt", "ui/PlayScreen.kt", "ui/PlayController.kt"]}
 for l, fs in home.items():
     for f in fs:
-        if not os.path.isfile(os.path.join(libs, l, PKG, f)): print("S2 %s is not in libs/%s" % (f, l))
+        if not any(os.path.isfile(os.path.join(libs, l, s, "com/diegonmarcos/cloudcanvas", f)) for s in SRC): print("S2 %s is not in libs/%s" % (f, l))
 if not os.path.isfile(os.path.join(libs, "canvas-core/src/main/res/values/colors.xml")): print("S2 the palette (colors.xml) is not in libs/canvas-core")
 appjava = os.path.join(app, "app", PKG)
 for d in ("draw", "board", "painter", "audio"):
@@ -59,7 +60,7 @@ for d in ("draw", "board", "painter", "audio"):
 for f in ("MainActivity.kt", "Decl.kt", "ui/CanvasShell.kt", "ui/EnhanceScreen.kt", "ui/EnhanceController.kt", "ui/AiConfigsPage.kt"):
     if not os.path.isfile(os.path.join(appjava, f)): print("S2 the shell lost " + f)
 seen = {}
-for top in [os.path.join(app, "app/src/main/java")] + [os.path.join(libs, l, "src/main/java") for l in LIBS]:
+for top in [os.path.join(app, "app/src/main/java")] + [os.path.join(libs, l, s) for l in LIBS for s in SRC]:
     for r, _, fs in os.walk(top):
         for f in fs:
             if f.endswith(".kt"):
@@ -69,7 +70,7 @@ for top in [os.path.join(app, "app/src/main/java")] + [os.path.join(libs, l, "sr
 pr = subprocess.run([sys.executable, "-I", parity, "check", app, os.path.join(app, "test/data/parity-baseline-1865.json")], capture_output=True, text=True)
 if pr.returncode != 0: print("S3 parity broken: " + pr.stdout.strip().replace("\n", "; ")[:400])
 for l in LIBS:
-    for r, _, fs in os.walk(os.path.join(libs, l, "src/main/java")):
+    for r, _, fs in (w for s in SRC for w in os.walk(os.path.join(libs, l, s))):
         for f in fs:
             if not f.endswith(".kt"): continue
             t = open(os.path.join(r, f)).read()
@@ -92,7 +93,7 @@ sect_types = {"canvas-draw": ["DrawController", "DocRenderer", "DrawModel", "Boa
               "canvas-play": ["PlayController", "MixEngine", "MixerState", "AudioOut"]}
 for l, names in sect_types.items():
     for o in [x for x in sect_types if x != l]:
-        for r, _, fs in os.walk(os.path.join(libs, o, "src/main/java")):
+        for r, _, fs in (w for s in SRC for w in os.walk(os.path.join(libs, o, s))):
             for f in fs:
                 if f.endswith(".kt") and re.search(r"\b(%s)\b" % "|".join(names), open(os.path.join(r, f)).read()):
                     print("S4 libs/%s %s names a type of libs/%s" % (o, f, l))
@@ -132,19 +133,20 @@ mut() {  # $1 = label, $2 = rule prefix expected, $3.. = edit of the scratch cop
 }
 C=ab_cloud-libs-shared/libs
 J=src/main/java/com/diegonmarcos/cloudcanvas
+K=src/commonMain/kotlin/com/diegonmarcos/cloudcanvas
 mut "a lib undeclared"            S1 python3 -I -c 'import json;p="ac_cloud-canvas/build.json";d=json.load(open(p));del d["modules"]["libs:canvas-play"];json.dump(d,open(p,"w"))'
 mut "a lib not depended on"       S1 python3 -I -c 'import json;p="ac_cloud-canvas/build.json";d=json.load(open(p));d["modules"]["app"]["depends_on"].remove("libs:canvas-draw");json.dump(d,open(p,"w"))'
 mut "a lib unlinked"              S1 sed -i "/implementation project(':libs:canvas-painter')/d" ac_cloud-canvas/app/build.gradle
 mut "a lib without a manifest"    S1 rm $C/canvas-core/src/main/AndroidManifest.xml
-mut "a section file back in app"  S2 sh -c "mkdir -p ac_cloud-canvas/app/$J/audio && mv $C/canvas-play/$J/audio/Wav.kt ac_cloud-canvas/app/$J/audio/"
-mut "a file copied, not moved"    S2 sh -c "mkdir -p ac_cloud-canvas/app/$J/draw && cp $C/canvas-draw/$J/draw/Model.kt ac_cloud-canvas/app/$J/draw/"
+mut "a section file back in app"  S2 sh -c "mkdir -p ac_cloud-canvas/app/$J/audio && mv $C/canvas-play/$K/audio/Wav.kt ac_cloud-canvas/app/$J/audio/"
+mut "a file copied, not moved"    S2 sh -c "mkdir -p ac_cloud-canvas/app/$J/draw && cp $C/canvas-draw/$K/draw/Model.kt ac_cloud-canvas/app/$J/draw/"
 mut "the palette left core"       S2 rm $C/canvas-core/src/main/res/values/colors.xml
 mut "the shell lost Decl"         S2 rm ac_cloud-canvas/app/$J/Decl.kt
-mut "a tool dropped"              S3 sed -i 's/, Eyedropper("Eyedropper")//' $C/canvas-draw/$J/draw/Model.kt
-mut "a drum pad dropped"          S3 sed -i 's/, Ride("Ride")//' $C/canvas-play/$J/audio/Synth.kt
+mut "a tool dropped"              S3 sed -i 's/, Eyedropper("Eyedropper")//' $C/canvas-draw/$K/draw/Model.kt
+mut "a drum pad dropped"          S3 sed -i 's/, Ride("Ride")//' $C/canvas-play/$K/audio/Synth.kt
 mut "a controller feature dropped" S3 sed -i 's/fun exportWav(/fun exportX(/' $C/canvas-play/$J/ui/PlayController.kt
 mut "a screen label dropped"      S3 sed -i 's/Text("Export PNG"/Text("Save"/' $C/canvas-draw/$J/ui/DrawScreen.kt
-mut "a declaration dropped"       S3 sed -i 's/^object ExportNames {/private object ExportNames {/' $C/canvas-core/$J/draw/ExportNames.kt
+mut "a declaration dropped"       S3 sed -i 's/^object ExportNames {/private object ExportNames {/' $C/canvas-core/$K/draw/ExportNames.kt
 mut "an asset dropped"            S3 rm ac_cloud-canvas/app/src/main/assets/painter/grid.js
 mut "a whole lib dropped"         S3 python3 -I -c 'import json;p="ac_cloud-canvas/build.json";d=json.load(open(p));del d["modules"]["libs:canvas-painter"];json.dump(d,open(p,"w"))'
 mut "a lib reads the app Decl"    S4 sed -i 's/^package com.diegonmarcos.cloudcanvas.ui$/package com.diegonmarcos.cloudcanvas.ui\nimport com.diegonmarcos.cloudcanvas.Decl/' $C/canvas-painter/$J/ui/PainterScreen.kt

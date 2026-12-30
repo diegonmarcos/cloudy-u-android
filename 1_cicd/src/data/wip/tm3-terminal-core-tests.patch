@@ -1,0 +1,2845 @@
+diff --git a/ab_cloud-libs-shared/libs/terminal-core/src/commonMain/kotlin/com/termux/terminal/TerminalEmulator.kt b/ab_cloud-libs-shared/libs/terminal-core/src/commonMain/kotlin/com/termux/terminal/TerminalEmulator.kt
+index 51061351a5..8965807619 100644
+--- a/ab_cloud-libs-shared/libs/terminal-core/src/commonMain/kotlin/com/termux/terminal/TerminalEmulator.kt
++++ b/ab_cloud-libs-shared/libs/terminal-core/src/commonMain/kotlin/com/termux/terminal/TerminalEmulator.kt
+@@ -608,10 +608,22 @@ class TerminalEmulator(
+                             4 -> bits = TextStyle.CHARACTER_ATTRIBUTE_UNDERLINE
+                             5 -> bits = TextStyle.CHARACTER_ATTRIBUTE_BLINK
+                             7 -> bits = TextStyle.CHARACTER_ATTRIBUTE_INVERSE // Negative image.
+-                            22 -> { bits = TextStyle.CHARACTER_ATTRIBUTE_BOLD; setOrClear = false } // No bold.
+-                            24 -> { bits = TextStyle.CHARACTER_ATTRIBUTE_UNDERLINE; setOrClear = false } // No underline.
+-                            25 -> { bits = TextStyle.CHARACTER_ATTRIBUTE_BLINK; setOrClear = false } // No blink.
+-                            27 -> { bits = TextStyle.CHARACTER_ATTRIBUTE_INVERSE; setOrClear = false } // Positive image.
++                            22 -> { // No bold.
++                                bits = TextStyle.CHARACTER_ATTRIBUTE_BOLD
++                                setOrClear = false
++                            }
++                            24 -> { // No underline.
++                                bits = TextStyle.CHARACTER_ATTRIBUTE_UNDERLINE
++                                setOrClear = false
++                            }
++                            25 -> { // No blink.
++                                bits = TextStyle.CHARACTER_ATTRIBUTE_BLINK
++                                setOrClear = false
++                            }
++                            27 -> { // Positive image.
++                                bits = TextStyle.CHARACTER_ATTRIBUTE_INVERSE
++                                setOrClear = false
++                            }
+                         }
+                         if (reverse && !setOrClear) {
+                             // Reverse attributes in rectangular area ignores non-(1,4,5,7) bits.
+diff --git a/ab_cloud-libs-shared/libs/terminal-core/src/commonTest/kotlin/com/termux/terminal/ApcTest.kt b/ab_cloud-libs-shared/libs/terminal-core/src/commonTest/kotlin/com/termux/terminal/ApcTest.kt
+index 4f3204b7e1..d52ac13e6c 100644
+--- a/ab_cloud-libs-shared/libs/terminal-core/src/commonTest/kotlin/com/termux/terminal/ApcTest.kt
++++ b/ab_cloud-libs-shared/libs/terminal-core/src/commonTest/kotlin/com/termux/terminal/ApcTest.kt
+@@ -13,12 +13,12 @@ class ApcTest : TerminalTestCase() {
+         // silently just as xterm does. See https://sw.kovidgoyal.net/kitty/graphics-protocol/.
+         withTerminalSized(2, 2)
+             .enterString("\u001b_Gi=31,s=1,v=1,a=q,t=d,f=24;AAAA\u001b\\")
+-            .assertLinesAre("  ", "  ");
++            .assertLinesAre("  ", "  ")
+ 
+         // It is ok for the APC content to be non printable characters:
+         withTerminalSized(12, 2)
+             .enterString("hello \u001b_some\u0013\u001b_\\apc#end\u001b\\ world")
+-            .assertLinesAre("hello  world", "            ");
++            .assertLinesAre("hello  world", "            ")
+     }
+ 
+ }
+diff --git a/ab_cloud-libs-shared/libs/terminal-core/src/commonTest/kotlin/com/termux/terminal/ControlSequenceIntroducerTest.kt b/ab_cloud-libs-shared/libs/terminal-core/src/commonTest/kotlin/com/termux/terminal/ControlSequenceIntroducerTest.kt
+index 497f39c2e4..6106245832 100644
+--- a/ab_cloud-libs-shared/libs/terminal-core/src/commonTest/kotlin/com/termux/terminal/ControlSequenceIntroducerTest.kt
++++ b/ab_cloud-libs-shared/libs/terminal-core/src/commonTest/kotlin/com/termux/terminal/ControlSequenceIntroducerTest.kt
+@@ -9,86 +9,86 @@ class ControlSequenceIntroducerTest : TerminalTestCase() {
+ 	@Test
+ 	fun testCsiT() {
+ 		withTerminalSized(4, 6).enterString("1\r\n2\r\n3\r\nhi\u001b[2Tyo\r\nA\r\nB").assertLinesAre("    ", "    ", "1   ", "2 yo", "A   ",
+-				"Bi  ");
++				"Bi  ")
+ 		// Default value (1):
+ 		withTerminalSized(4, 6).enterString("1\r\n2\r\n3\r\nhi\u001b[Tyo\r\nA\r\nB").assertLinesAre("    ", "1   ", "2   ", "3 yo", "Ai  ",
+-				"B   ");
++				"B   ")
+ 	}
+ 
+ 	/** CSI Ps S Scroll up Ps lines (default = 1) (SU). */
+ 	@Test
+ 	fun testCsiS() {
+ 		// The behaviour here is a bit inconsistent between terminals - this is how the OS X Terminal.app does it:
+-		withTerminalSized(3, 4).enterString("1\r\n2\r\n3\r\nhi\u001b[2Sy").assertLinesAre("3  ", "hi ", "   ", "  y");
++		withTerminalSized(3, 4).enterString("1\r\n2\r\n3\r\nhi\u001b[2Sy").assertLinesAre("3  ", "hi ", "   ", "  y")
+ 		// Default value (1):
+-		withTerminalSized(3, 4).enterString("1\r\n2\r\n3\r\nhi\u001b[Sy").assertLinesAre("2  ", "3  ", "hi ", "  y");
++		withTerminalSized(3, 4).enterString("1\r\n2\r\n3\r\nhi\u001b[Sy").assertLinesAre("2  ", "3  ", "hi ", "  y")
+ 	}
+ 
+ 	/** CSI Ps X  Erase Ps Character(s) (default = 1) (ECH). */
+ 	@Test
+ 	fun testCsiX() {
+ 		// See https://code.google.com/p/chromium/issues/detail?id=212712 where test was extraced from.
+-		withTerminalSized(13, 2).enterString("abcdefghijkl\b\b\b\b\b\u001b[X").assertLinesAre("abcdefg ijkl ", "             ");
+-		withTerminalSized(13, 2).enterString("abcdefghijkl\b\b\b\b\b\u001b[1X").assertLinesAre("abcdefg ijkl ", "             ");
+-		withTerminalSized(13, 2).enterString("abcdefghijkl\b\b\b\b\b\u001b[2X").assertLinesAre("abcdefg  jkl ", "             ");
+-		withTerminalSized(13, 2).enterString("abcdefghijkl\b\b\b\b\b\u001b[20X").assertLinesAre("abcdefg      ", "             ");
++		withTerminalSized(13, 2).enterString("abcdefghijkl\b\b\b\b\b\u001b[X").assertLinesAre("abcdefg ijkl ", "             ")
++		withTerminalSized(13, 2).enterString("abcdefghijkl\b\b\b\b\b\u001b[1X").assertLinesAre("abcdefg ijkl ", "             ")
++		withTerminalSized(13, 2).enterString("abcdefghijkl\b\b\b\b\b\u001b[2X").assertLinesAre("abcdefg  jkl ", "             ")
++		withTerminalSized(13, 2).enterString("abcdefghijkl\b\b\b\b\b\u001b[20X").assertLinesAre("abcdefg      ", "             ")
+ 	}
+ 
+ 	/** CSI Pm m  Set SGR parameter(s) from semicolon-separated list Pm. */
+ 	@Test
+ 	fun testCsiSGRParameters() {
+ 		// Set more parameters (19) than supported (16).  Additional parameters should be silently consumed.
+-		withTerminalSized(3, 2).enterString("\u001b[0;38;2;255;255;255;48;2;0;0;0;1;2;3;4;5;7;8;9mabc").assertLinesAre("abc", "   ");
++		withTerminalSized(3, 2).enterString("\u001b[0;38;2;255;255;255;48;2;0;0;0;1;2;3;4;5;7;8;9mabc").assertLinesAre("abc", "   ")
+ 	}
+ 
+ 	/** CSI Ps b  Repeat the preceding graphic character Ps times (REP). */
+ 	@Test
+ 	fun testRepeat() {
+-		withTerminalSized(3, 2).enterString("a\u001b[b").assertLinesAre("aa ", "   ");
+-		withTerminalSized(3, 2).enterString("a\u001b[2b").assertLinesAre("aaa", "   ");
++		withTerminalSized(3, 2).enterString("a\u001b[b").assertLinesAre("aa ", "   ")
++		withTerminalSized(3, 2).enterString("a\u001b[2b").assertLinesAre("aaa", "   ")
+ 		// When no char has been output we ignore REP:
+-		withTerminalSized(3, 2).enterString("\u001b[b").assertLinesAre("   ", "   ");
++		withTerminalSized(3, 2).enterString("\u001b[b").assertLinesAre("   ", "   ")
+ 		// This shows that REP outputs the last emitted code point and not the one relative to the
+ 		// current cursor position:
+-		withTerminalSized(5, 2).enterString("abcde\u001b[2G\u001b[2b\n").assertLinesAre("aeede", "     ");
++		withTerminalSized(5, 2).enterString("abcde\u001b[2G\u001b[2b\n").assertLinesAre("aeede", "     ")
+ 	}
+ 
+ 	/** CSI 3 J  Clear scrollback (xterm, libvte; non-standard). */
+ 	@Test
+ 	fun testCsi3J() {
+-		withTerminalSized(3, 2).enterString("a\r\nb\r\nc\r\nd");
+-		assertEquals("a\nb\nc\nd", mTerminal.getScreen().getTranscriptText());
+-		enterString("\u001b[3J");
+-		assertEquals("c\nd", mTerminal.getScreen().getTranscriptText());
++		withTerminalSized(3, 2).enterString("a\r\nb\r\nc\r\nd")
++		assertEquals("a\nb\nc\nd", mTerminal.getScreen().getTranscriptText())
++		enterString("\u001b[3J")
++		assertEquals("c\nd", mTerminal.getScreen().getTranscriptText())
+ 
+-		withTerminalSized(3, 2).enterString("Lorem_ipsum");
+-		assertEquals("Lorem_ipsum", mTerminal.getScreen().getTranscriptText());
+-		enterString("\u001b[3J");
+-		assertEquals("ipsum", mTerminal.getScreen().getTranscriptText());
++		withTerminalSized(3, 2).enterString("Lorem_ipsum")
++		assertEquals("Lorem_ipsum", mTerminal.getScreen().getTranscriptText())
++		enterString("\u001b[3J")
++		assertEquals("ipsum", mTerminal.getScreen().getTranscriptText())
+ 
+-		withTerminalSized(3, 2).enterString("w\r\nx\r\ny\r\nz\u001b[?1049h\u001b[3J\u001b[?1049l");
+-		assertEquals("y\nz", mTerminal.getScreen().getTranscriptText());
++		withTerminalSized(3, 2).enterString("w\r\nx\r\ny\r\nz\u001b[?1049h\u001b[3J\u001b[?1049l")
++		assertEquals("y\nz", mTerminal.getScreen().getTranscriptText())
+ 	}
+ 
+     @Test
+ 	fun testReportPixelSize() {
+-        var columns = 3;
+-        var rows = 3;
+-        withTerminalSized(columns, rows);
+-        var cellWidth = TerminalTestCase.INITIAL_CELL_WIDTH_PIXELS;
+-        var cellHeight = TerminalTestCase.INITIAL_CELL_HEIGHT_PIXELS;
+-        assertEnteringStringGivesResponse("\u001b[14t", "\u001b[4;" + (rows*cellHeight) + ";" + (columns*cellWidth) + "t");
+-        assertEnteringStringGivesResponse("\u001b[16t", "\u001b[6;" + cellHeight + ";" + cellWidth + "t");
+-        columns = 23;
+-        rows = 33;
+-        resize(columns, rows);
+-        assertEnteringStringGivesResponse("\u001b[14t", "\u001b[4;" + (rows*cellHeight) + ";" + (columns*cellWidth) + "t");
+-        assertEnteringStringGivesResponse("\u001b[16t", "\u001b[6;" + cellHeight + ";" + cellWidth + "t");
+-        cellWidth = 8;
+-        cellHeight = 18;
+-        mTerminal.resize(columns, rows, cellWidth, cellHeight);
+-        assertEnteringStringGivesResponse("\u001b[14t", "\u001b[4;" + (rows*cellHeight) + ";" + (columns*cellWidth) + "t");
+-        assertEnteringStringGivesResponse("\u001b[16t", "\u001b[6;" + cellHeight + ";" + cellWidth + "t");
++        var columns = 3
++        var rows = 3
++        withTerminalSized(columns, rows)
++        var cellWidth = TerminalTestCase.INITIAL_CELL_WIDTH_PIXELS
++        var cellHeight = TerminalTestCase.INITIAL_CELL_HEIGHT_PIXELS
++        assertEnteringStringGivesResponse("\u001b[14t", "\u001b[4;" + (rows*cellHeight) + ";" + (columns*cellWidth) + "t")
++        assertEnteringStringGivesResponse("\u001b[16t", "\u001b[6;" + cellHeight + ";" + cellWidth + "t")
++        columns = 23
++        rows = 33
++        resize(columns, rows)
++        assertEnteringStringGivesResponse("\u001b[14t", "\u001b[4;" + (rows*cellHeight) + ";" + (columns*cellWidth) + "t")
++        assertEnteringStringGivesResponse("\u001b[16t", "\u001b[6;" + cellHeight + ";" + cellWidth + "t")
++        cellWidth = 8
++        cellHeight = 18
++        mTerminal.resize(columns, rows, cellWidth, cellHeight)
++        assertEnteringStringGivesResponse("\u001b[14t", "\u001b[4;" + (rows*cellHeight) + ";" + (columns*cellWidth) + "t")
++        assertEnteringStringGivesResponse("\u001b[16t", "\u001b[6;" + cellHeight + ";" + cellWidth + "t")
+     }
+ 
+     /**
+@@ -111,30 +111,30 @@ class ControlSequenceIntroducerTest : TerminalTestCase() {
+ 	fun testUnderlineVariants() {
+         for (suffix in listOf("", ":1", ":2", ":3", ":4", ":5")) {
+             for (stop in listOf("24", "4:0")) {
+-                withTerminalSized(3, 3);
+-                enterString("\u001b[4" + suffix + "m").assertLinesAre("   ", "   ", "   ");
+-                assertEquals(TextStyle.CHARACTER_ATTRIBUTE_UNDERLINE, mTerminal.mEffect);
+-                enterString("\u001b[4;1m").assertLinesAre("   ", "   ", "   ");
+-                assertEquals(TextStyle.CHARACTER_ATTRIBUTE_BOLD or TextStyle.CHARACTER_ATTRIBUTE_UNDERLINE, mTerminal.mEffect);
+-                enterString("\u001b[" + stop + "m").assertLinesAre("   ", "   ", "   ");
+-                assertEquals(TextStyle.CHARACTER_ATTRIBUTE_BOLD, mTerminal.mEffect);
++                withTerminalSized(3, 3)
++                enterString("\u001b[4" + suffix + "m").assertLinesAre("   ", "   ", "   ")
++                assertEquals(TextStyle.CHARACTER_ATTRIBUTE_UNDERLINE, mTerminal.mEffect)
++                enterString("\u001b[4;1m").assertLinesAre("   ", "   ", "   ")
++                assertEquals(TextStyle.CHARACTER_ATTRIBUTE_BOLD or TextStyle.CHARACTER_ATTRIBUTE_UNDERLINE, mTerminal.mEffect)
++                enterString("\u001b[" + stop + "m").assertLinesAre("   ", "   ", "   ")
++                assertEquals(TextStyle.CHARACTER_ATTRIBUTE_BOLD, mTerminal.mEffect)
+             }
+         }
+     }
+ 
+     @Test
+ 	fun testManyParameters() {
+-        var b = StringBuilder("\u001b[");
++        var b = StringBuilder("\u001b[")
+         for (i in 0 until 30) {
+-            b.append("0;");
++            b.append("0;")
+         }
+-        b.append("4:2");
++        b.append("4:2")
+         // This clearing of underline should be ignored as the parameters pass the threshold for too many parameters:
+-        b.append("4:0m");
++        b.append("4:0m")
+         withTerminalSized(3, 3)
+             .enterString(b.toString())
+-            .assertLinesAre("   ", "   ", "   ");
+-        assertEquals(TextStyle.CHARACTER_ATTRIBUTE_UNDERLINE, mTerminal.mEffect);
++            .assertLinesAre("   ", "   ", "   ")
++        assertEquals(TextStyle.CHARACTER_ATTRIBUTE_UNDERLINE, mTerminal.mEffect)
+     }
+ 
+ }
+diff --git a/ab_cloud-libs-shared/libs/terminal-core/src/commonTest/kotlin/com/termux/terminal/CursorAndScreenTest.kt b/ab_cloud-libs-shared/libs/terminal-core/src/commonTest/kotlin/com/termux/terminal/CursorAndScreenTest.kt
+index f0dc66dd31..f9f93e62b4 100644
+--- a/ab_cloud-libs-shared/libs/terminal-core/src/commonTest/kotlin/com/termux/terminal/CursorAndScreenTest.kt
++++ b/ab_cloud-libs-shared/libs/terminal-core/src/commonTest/kotlin/com/termux/terminal/CursorAndScreenTest.kt
+@@ -8,163 +8,163 @@ class CursorAndScreenTest : TerminalTestCase() {
+ 	fun testDeleteLinesKeepsStyles() {
+ 		val cols = 5
+ 		val rows = 5
+-		withTerminalSized(cols, rows);
++		withTerminalSized(cols, rows)
+ 		for (row in 0 until 5) {
+ 			for (col in 0 until 5) {
+ 				// Foreground color to col, background to row:
+-				enterString("\u001b[38;5;" + col + "m");
+-				enterString("\u001b[48;5;" + row + "m");
+-				enterString(('A' + col + row * 5).toString());
++				enterString("\u001b[38;5;" + col + "m")
++				enterString("\u001b[48;5;" + row + "m")
++				enterString(('A' + col + row * 5).toString())
+ 			}
+ 		}
+-		assertLinesAre("ABCDE", "FGHIJ", "KLMNO", "PQRST", "UVWXY");
++		assertLinesAre("ABCDE", "FGHIJ", "KLMNO", "PQRST", "UVWXY")
+ 		for (row in 0 until 5) {
+ 			for (col in 0 until 5) {
+-				var s = getStyleAt(row, col);
+-				assertEquals(col, TextStyle.decodeForeColor(s));
+-				assertEquals(row, TextStyle.decodeBackColor(s));
++				var s = getStyleAt(row, col)
++				assertEquals(col, TextStyle.decodeForeColor(s))
++				assertEquals(row, TextStyle.decodeBackColor(s))
+ 			}
+ 		}
+ 		// "\${CSI}H" - place cursor at 1,1, then "\${CSI}2M" to delete two lines.
+-		enterString("\u001b[H\u001b[2M");
+-		assertLinesAre("KLMNO", "PQRST", "UVWXY", "     ", "     ");
++		enterString("\u001b[H\u001b[2M")
++		assertLinesAre("KLMNO", "PQRST", "UVWXY", "     ", "     ")
+ 		for (row in 0 until 3) {
+ 			for (col in 0 until 5) {
+-				var s = getStyleAt(row, col);
+-				assertEquals(col, TextStyle.decodeForeColor(s));
+-				assertEquals(row + 2, TextStyle.decodeBackColor(s));
++				var s = getStyleAt(row, col)
++				assertEquals(col, TextStyle.decodeForeColor(s))
++				assertEquals(row + 2, TextStyle.decodeBackColor(s))
+ 			}
+ 		}
+ 		// Set default fg and background for the blank lines:
+-		enterString("\u001b[38;5;98m");
+-		enterString("\u001b[48;5;99m");
++		enterString("\u001b[38;5;98m")
++		enterString("\u001b[48;5;99m")
+ 		// "\${CSI}B" to go down one line, then "\${CSI}2L" to insert two lines:
+-		enterString("\u001b[B\u001b[2L");
+-		assertLinesAre("KLMNO", "     ", "     ", "PQRST", "UVWXY");
++		enterString("\u001b[B\u001b[2L")
++		assertLinesAre("KLMNO", "     ", "     ", "PQRST", "UVWXY")
+ 		for (row in 0 until 5) {
+ 			for (col in 0 until 5) {
+ 				val wantedForeground = if (row == 1 || row == 2) 98 else col
+ 				val wantedBackground = if (row == 1 || row == 2) 99 else if (row == 0) 2 else row
+-				var s = getStyleAt(row, col);
+-				assertEquals(wantedForeground, TextStyle.decodeForeColor(s));
+-				assertEquals(wantedBackground, TextStyle.decodeBackColor(s));
++				var s = getStyleAt(row, col)
++				assertEquals(wantedForeground, TextStyle.decodeForeColor(s))
++				assertEquals(wantedBackground, TextStyle.decodeBackColor(s))
+ 			}
+ 		}
+ 	}
+ 
+ 	@Test
+ 	fun testDeleteCharacters() {
+-		withTerminalSized(5, 2).enterString("枝ce").assertLinesAre("枝ce ", "     ");
+-		withTerminalSized(5, 2).enterString("a枝ce").assertLinesAre("a枝ce", "     ");
+-		withTerminalSized(5, 2).enterString("nice").enterString("\u001b[G\u001b[P").assertLinesAre("ice  ", "     ");
+-		withTerminalSized(5, 2).enterString("nice").enterString("\u001b[G\u001b[2P").assertLinesAre("ce   ", "     ");
+-		withTerminalSized(5, 2).enterString("nice").enterString("\u001b[2G\u001b[2P").assertLinesAre("ne   ", "     ");
++		withTerminalSized(5, 2).enterString("枝ce").assertLinesAre("枝ce ", "     ")
++		withTerminalSized(5, 2).enterString("a枝ce").assertLinesAre("a枝ce", "     ")
++		withTerminalSized(5, 2).enterString("nice").enterString("\u001b[G\u001b[P").assertLinesAre("ice  ", "     ")
++		withTerminalSized(5, 2).enterString("nice").enterString("\u001b[G\u001b[2P").assertLinesAre("ce   ", "     ")
++		withTerminalSized(5, 2).enterString("nice").enterString("\u001b[2G\u001b[2P").assertLinesAre("ne   ", "     ")
+ 		// "${CSI}${n}P, the delete characters (DCH) sequence should cap characters to delete.
+-		withTerminalSized(5, 2).enterString("nice").enterString("\u001b[G\u001b[99P").assertLinesAre("     ", "     ");
++		withTerminalSized(5, 2).enterString("nice").enterString("\u001b[G\u001b[99P").assertLinesAre("     ", "     ")
+ 		// With combining char U+0302.
+-		withTerminalSized(5, 2).enterString("n\u0302ice").enterString("\u001b[G\u001b[2P").assertLinesAre("ce   ", "     ");
+-		withTerminalSized(5, 2).enterString("n\u0302ice").enterString("\u001b[G\u001b[P").assertLinesAre("ice  ", "     ");
+-		withTerminalSized(5, 2).enterString("n\u0302ice").enterString("\u001b[2G\u001b[2P").assertLinesAre("n\u0302e   ", "     ");
++		withTerminalSized(5, 2).enterString("n\u0302ice").enterString("\u001b[G\u001b[2P").assertLinesAre("ce   ", "     ")
++		withTerminalSized(5, 2).enterString("n\u0302ice").enterString("\u001b[G\u001b[P").assertLinesAre("ice  ", "     ")
++		withTerminalSized(5, 2).enterString("n\u0302ice").enterString("\u001b[2G\u001b[2P").assertLinesAre("n\u0302e   ", "     ")
+ 		// With wide 枝 char, checking that putting char at part replaces other with whitespace:
+-		withTerminalSized(5, 2).enterString("枝ce").enterString("\u001b[Ga").assertLinesAre("a ce ", "     ");
+-		withTerminalSized(5, 2).enterString("枝ce").enterString("\u001b[2Ga").assertLinesAre(" ace ", "     ");
++		withTerminalSized(5, 2).enterString("枝ce").enterString("\u001b[Ga").assertLinesAre("a ce ", "     ")
++		withTerminalSized(5, 2).enterString("枝ce").enterString("\u001b[2Ga").assertLinesAre(" ace ", "     ")
+ 		// With wide 枝 char, deleting either part replaces other with whitespace:
+-		withTerminalSized(5, 2).enterString("枝ce").enterString("\u001b[G\u001b[P").assertLinesAre(" ce  ", "     ");
+-		withTerminalSized(5, 2).enterString("枝ce").enterString("\u001b[2G\u001b[P").assertLinesAre(" ce  ", "     ");
+-		withTerminalSized(5, 2).enterString("枝ce").enterString("\u001b[2G\u001b[2P").assertLinesAre(" e   ", "     ");
+-		withTerminalSized(5, 2).enterString("枝ce").enterString("\u001b[G\u001b[2P").assertLinesAre("ce   ", "     ");
+-		withTerminalSized(5, 2).enterString("a枝ce").enterString("\u001b[G\u001b[P").assertLinesAre("枝ce ", "     ");
++		withTerminalSized(5, 2).enterString("枝ce").enterString("\u001b[G\u001b[P").assertLinesAre(" ce  ", "     ")
++		withTerminalSized(5, 2).enterString("枝ce").enterString("\u001b[2G\u001b[P").assertLinesAre(" ce  ", "     ")
++		withTerminalSized(5, 2).enterString("枝ce").enterString("\u001b[2G\u001b[2P").assertLinesAre(" e   ", "     ")
++		withTerminalSized(5, 2).enterString("枝ce").enterString("\u001b[G\u001b[2P").assertLinesAre("ce   ", "     ")
++		withTerminalSized(5, 2).enterString("a枝ce").enterString("\u001b[G\u001b[P").assertLinesAre("枝ce ", "     ")
+ 	}
+ 
+ 	@Test
+ 	fun testInsertMode() {
+ 		// "\${CSI}4h" enables insert mode.
+-		withTerminalSized(5, 2).enterString("nice").enterString("\u001b[G\u001b[4hA").assertLinesAre("Anice", "     ");
+-		withTerminalSized(5, 2).enterString("nice").enterString("\u001b[2G\u001b[4hA").assertLinesAre("nAice", "     ");
+-		withTerminalSized(5, 2).enterString("nice").enterString("\u001b[G\u001b[4hABC").assertLinesAre("ABCni", "     ");
++		withTerminalSized(5, 2).enterString("nice").enterString("\u001b[G\u001b[4hA").assertLinesAre("Anice", "     ")
++		withTerminalSized(5, 2).enterString("nice").enterString("\u001b[2G\u001b[4hA").assertLinesAre("nAice", "     ")
++		withTerminalSized(5, 2).enterString("nice").enterString("\u001b[G\u001b[4hABC").assertLinesAre("ABCni", "     ")
+ 		// With combining char U+0302.
+-		withTerminalSized(5, 2).enterString("n\u0302ice").enterString("\u001b[G\u001b[4hA").assertLinesAre("An\u0302ice", "     ");
+-		withTerminalSized(5, 2).enterString("n\u0302ice").enterString("\u001b[G\u001b[4hAB").assertLinesAre("ABn\u0302ic", "     ");
+-		withTerminalSized(5, 2).enterString("n\u0302ic\u0302e").enterString("\u001b[2G\u001b[4hA").assertLinesAre("n\u0302Aic\u0302e", "     ");
++		withTerminalSized(5, 2).enterString("n\u0302ice").enterString("\u001b[G\u001b[4hA").assertLinesAre("An\u0302ice", "     ")
++		withTerminalSized(5, 2).enterString("n\u0302ice").enterString("\u001b[G\u001b[4hAB").assertLinesAre("ABn\u0302ic", "     ")
++		withTerminalSized(5, 2).enterString("n\u0302ic\u0302e").enterString("\u001b[2G\u001b[4hA").assertLinesAre("n\u0302Aic\u0302e", "     ")
+ 		// ... but without insert mode, combining char should be overwritten:
+-		withTerminalSized(5, 2).enterString("n\u0302ice").enterString("\u001b[GA").assertLinesAre("Aice ", "     ");
++		withTerminalSized(5, 2).enterString("n\u0302ice").enterString("\u001b[GA").assertLinesAre("Aice ", "     ")
+ 		// ... also with two combining:
+-		withTerminalSized(5, 2).enterString("n\u0302\u0302i\u0302ce").enterString("\u001b[GA").assertLinesAre("Ai\u0302ce ", "     ");
++		withTerminalSized(5, 2).enterString("n\u0302\u0302i\u0302ce").enterString("\u001b[GA").assertLinesAre("Ai\u0302ce ", "     ")
+ 		// ... and in last column:
+-		withTerminalSized(5, 2).enterString("n\u0302\u0302ice!\u0302").enterString("\u001b[5GA").assertLinesAre("n\u0302\u0302iceA", "     ");
+-		withTerminalSized(5, 2).enterString("nic\u0302e!\u0302").enterString("\u001b[4G枝").assertLinesAre("nic\u0302枝", "     ");
+-		withTerminalSized(5, 2).enterString("nic枝\u0302").enterString("\u001b[3GA").assertLinesAre("niA枝\u0302", "     ");
+-		withTerminalSized(5, 2).enterString("nic枝\u0302").enterString("\u001b[3GA").assertLinesAre("niA枝\u0302", "     ");
++		withTerminalSized(5, 2).enterString("n\u0302\u0302ice!\u0302").enterString("\u001b[5GA").assertLinesAre("n\u0302\u0302iceA", "     ")
++		withTerminalSized(5, 2).enterString("nic\u0302e!\u0302").enterString("\u001b[4G枝").assertLinesAre("nic\u0302枝", "     ")
++		withTerminalSized(5, 2).enterString("nic枝\u0302").enterString("\u001b[3GA").assertLinesAre("niA枝\u0302", "     ")
++		withTerminalSized(5, 2).enterString("nic枝\u0302").enterString("\u001b[3GA").assertLinesAre("niA枝\u0302", "     ")
+ 		// With wide 枝 char.
+-		withTerminalSized(5, 2).enterString("nice").enterString("\u001b[G\u001b[4h枝").assertLinesAre("枝nic", "     ");
+-		withTerminalSized(5, 2).enterString("nice").enterString("\u001b[2G\u001b[4h枝").assertLinesAre("n枝ic", "     ");
+-		withTerminalSized(5, 2).enterString("n枝ce").enterString("\u001b[G\u001b[4ha").assertLinesAre("an枝c", "     ");
++		withTerminalSized(5, 2).enterString("nice").enterString("\u001b[G\u001b[4h枝").assertLinesAre("枝nic", "     ")
++		withTerminalSized(5, 2).enterString("nice").enterString("\u001b[2G\u001b[4h枝").assertLinesAre("n枝ic", "     ")
++		withTerminalSized(5, 2).enterString("n枝ce").enterString("\u001b[G\u001b[4ha").assertLinesAre("an枝c", "     ")
+ 	}
+ 
+ 	/** HPA—Horizontal Position Absolute (http://www.vt100.net/docs/vt510-rm/HPA) */
+ 	@Test
+ 	fun testCursorHorizontalPositionAbsolute() {
+-		withTerminalSized(4, 4).enterString("ABC\u001b[`").assertCursorAt(0, 0);
+-		enterString("\u001b[1`").assertCursorAt(0, 0).enterString("\u001b[2`").assertCursorAt(0, 1);
+-		enterString("\r\n\u001b[3`").assertCursorAt(1, 2).enterString("\u001b[22`").assertCursorAt(1, 3);
++		withTerminalSized(4, 4).enterString("ABC\u001b[`").assertCursorAt(0, 0)
++		enterString("\u001b[1`").assertCursorAt(0, 0).enterString("\u001b[2`").assertCursorAt(0, 1)
++		enterString("\r\n\u001b[3`").assertCursorAt(1, 2).enterString("\u001b[22`").assertCursorAt(1, 3)
+ 		// Enable and configure right and left margins, first without origin mode:
+-		enterString("\u001b[?69h\u001b[2;3s\u001b[`").assertCursorAt(0, 0).enterString("\u001b[22`").assertCursorAt(0, 3);
++		enterString("\u001b[?69h\u001b[2;3s\u001b[`").assertCursorAt(0, 0).enterString("\u001b[22`").assertCursorAt(0, 3)
+ 		// .. now with origin mode:
+-		enterString("\u001b[?6h\u001b[`").assertCursorAt(0, 1).enterString("\u001b[22`").assertCursorAt(0, 2);
++		enterString("\u001b[?6h\u001b[`").assertCursorAt(0, 1).enterString("\u001b[22`").assertCursorAt(0, 2)
+ 	}
+ 
+ 	@Test
+ 	fun testCursorForward() {
+ 		// "\${CSI}\${N:=1}C" moves cursor forward N columns:
+-		withTerminalSized(6, 2).enterString("A\u001b[CB\u001b[2CC").assertLinesAre("A B  C", "      ");
++		withTerminalSized(6, 2).enterString("A\u001b[CB\u001b[2CC").assertLinesAre("A B  C", "      ")
+ 		// If an attempt is made to move the cursor to the right of the right margin, the cursor stops at the right margin:
+-		withTerminalSized(6, 2).enterString("A\u001b[44CB").assertLinesAre("A    B", "      ");
++		withTerminalSized(6, 2).enterString("A\u001b[44CB").assertLinesAre("A    B", "      ")
+ 		// Enable right margin and verify that CUF ends at the set right margin:
+-		withTerminalSized(6, 2).enterString("\u001b[?69h\u001b[1;3s\u001b[44CAB").assertLinesAre("  A   ", "B     ");
++		withTerminalSized(6, 2).enterString("\u001b[?69h\u001b[1;3s\u001b[44CAB").assertLinesAre("  A   ", "B     ")
+ 	}
+ 
+ 	@Test
+ 	fun testCursorBack() {
+ 		// "\${CSI}\${N:=1}D" moves cursor back N columns:
+-		withTerminalSized(3, 2).enterString("A\u001b[DB").assertLinesAre("B  ", "   ");
+-		withTerminalSized(3, 2).enterString("AB\u001b[2DC").assertLinesAre("CB ", "   ");
++		withTerminalSized(3, 2).enterString("A\u001b[DB").assertLinesAre("B  ", "   ")
++		withTerminalSized(3, 2).enterString("AB\u001b[2DC").assertLinesAre("CB ", "   ")
+ 		// If an attempt is made to move the cursor to the left of the left margin, the cursor stops at the left margin:
+-		withTerminalSized(3, 2).enterString("AB\u001b[44DC").assertLinesAre("CB ", "   ");
++		withTerminalSized(3, 2).enterString("AB\u001b[44DC").assertLinesAre("CB ", "   ")
+ 		// Enable left margin and verify that CUB ends at the set left margin:
+-		withTerminalSized(6, 2).enterString("ABCD\u001b[?69h\u001b[2;6s\u001b[44DE").assertLinesAre("AECD  ", "      ");
++		withTerminalSized(6, 2).enterString("ABCD\u001b[?69h\u001b[2;6s\u001b[44DE").assertLinesAre("AECD  ", "      ")
+ 	}
+ 
+ 	@Test
+ 	fun testCursorUp() {
+ 		// "\${CSI}\${N:=1}A" moves cursor up N rows:
+-		withTerminalSized(3, 3).enterString("ABCDEFG\u001b[AH").assertLinesAre("ABC", "DHF", "G  ");
+-		withTerminalSized(3, 3).enterString("ABCDEFG\u001b[2AH").assertLinesAre("AHC", "DEF", "G  ");
++		withTerminalSized(3, 3).enterString("ABCDEFG\u001b[AH").assertLinesAre("ABC", "DHF", "G  ")
++		withTerminalSized(3, 3).enterString("ABCDEFG\u001b[2AH").assertLinesAre("AHC", "DEF", "G  ")
+ 		// If an attempt is made to move the cursor above the top margin, the cursor stops at the top margin:
+-		withTerminalSized(3, 3).enterString("ABCDEFG\u001b[44AH").assertLinesAre("AHC", "DEF", "G  ");
++		withTerminalSized(3, 3).enterString("ABCDEFG\u001b[44AH").assertLinesAre("AHC", "DEF", "G  ")
+ 	}
+ 
+ 	@Test
+ 	fun testCursorDown() {
+ 		// "\${CSI}\${N:=1}B" moves cursor down N rows:
+-		withTerminalSized(3, 3).enterString("AB\u001b[BC").assertLinesAre("AB ", "  C", "   ");
+-		withTerminalSized(3, 3).enterString("AB\u001b[2BC").assertLinesAre("AB ", "   ", "  C");
++		withTerminalSized(3, 3).enterString("AB\u001b[BC").assertLinesAre("AB ", "  C", "   ")
++		withTerminalSized(3, 3).enterString("AB\u001b[2BC").assertLinesAre("AB ", "   ", "  C")
+ 		// If an attempt is made to move the cursor below the bottom margin, the cursor stops at the bottom margin:
+-		withTerminalSized(3, 3).enterString("AB\u001b[44BC").assertLinesAre("AB ", "   ", "  C");
++		withTerminalSized(3, 3).enterString("AB\u001b[44BC").assertLinesAre("AB ", "   ", "  C")
+ 	}
+ 
+ 	@Test
+ 	fun testReportCursorPosition() {
+-		withTerminalSized(10, 10);
++		withTerminalSized(10, 10)
+ 		for (i in 0 until 10) {
+ 			for (j in 0 until 10) {
+-				enterString("\u001b[" + (i + 1) + ";" + (j + 1) + "H"); // CUP cursor position.
+-				assertCursorAt(i, j);
++				enterString("\u001b[" + (i + 1) + ";" + (j + 1) + "H") // CUP cursor position.
++				assertCursorAt(i, j)
+ 				// Device Status Report (DSR):
+-				assertEnteringStringGivesResponse("\u001b[6n", "\u001b[" + (i + 1) + ";" + (j + 1) + "R");
++				assertEnteringStringGivesResponse("\u001b[6n", "\u001b[" + (i + 1) + ";" + (j + 1) + "R")
+ 				// DECXCPR — Extended Cursor Position. Note that http://www.vt100.net/docs/vt510-rm/DECXCPR says
+ 				// the response is "\${CSI}\${LINE};\${COLUMN};\${PAGE}R" while xterm (http://invisible-island.net/xterm/ctlseqs/ctlseqs.html)
+ 				// drops the question mark. Expect xterm behaviour here.
+-				assertEnteringStringGivesResponse("\u001b[?6n", "\u001b[?" + (i + 1) + ";" + (j + 1) + ";1R");
++				assertEnteringStringGivesResponse("\u001b[?6n", "\u001b[?" + (i + 1) + ";" + (j + 1) + ";1R")
+ 			}
+ 		}
+ 	}
+@@ -177,11 +177,11 @@ class CursorAndScreenTest : TerminalTestCase() {
+ 	@Ignore
+ 	@Test
+ 	fun testHorizontalTabColorsBackground() {
+-		withTerminalSized(10, 3).enterString("\u001b[48;5;15m").enterString("\t");
+-		assertCursorAt(0, 8);
++		withTerminalSized(10, 3).enterString("\u001b[48;5;15m").enterString("\t")
++		assertCursorAt(0, 8)
+ 		for (i in 0 until 10) {
+ 			val expectedColor = if (i < 8) 15 else TextStyle.COLOR_INDEX_BACKGROUND
+-			assertEquals(expectedColor, TextStyle.decodeBackColor(getStyleAt(0, i)));
++			assertEquals(expectedColor, TextStyle.decodeBackColor(getStyleAt(0, i)))
+ 		}
+ 	}
+ 
+@@ -196,27 +196,27 @@ class CursorAndScreenTest : TerminalTestCase() {
+ 		// Fill a row with the last hyphen wrong, then run a command that
+ 		// modifies the screen, then add a hyphen. The wrap bit should be
+ 		// cleared, so the extra hyphen can fix the row.
+-		withTerminalSized(15, 6);
++		withTerminalSized(15, 6)
+ 
+-		enterString("-----  1  ----X");
+-		enterString("\u001b[K-");  // EL
++		enterString("-----  1  ----X")
++		enterString("\u001b[K-")  // EL
+ 
+-		enterString("-----  2  ----X");
+-		enterString("\u001b[J-");  // ED
++		enterString("-----  2  ----X")
++		enterString("\u001b[J-")  // ED
+ 
+-		enterString("-----  3  ----X");
+-		enterString("\u001b[@-");  // ICH
++		enterString("-----  3  ----X")
++		enterString("\u001b[@-")  // ICH
+ 
+-		enterString("-----  4  ----X");
+-		enterString("\u001b[P-");  // DCH
++		enterString("-----  4  ----X")
++		enterString("\u001b[P-")  // DCH
+ 
+-		enterString("-----  5  ----X");
+-		enterString("\u001b[X-");  // ECH
++		enterString("-----  5  ----X")
++		enterString("\u001b[X-")  // ECH
+ 
+ 		// DL will delete the entire line but clear the wrap bit, so we
+ 		// expect a hyphen at the end and nothing else.
+-		enterString("XXXXXXXXXXXXXXX");
+-		enterString("\u001b[M-");  // DL
++		enterString("XXXXXXXXXXXXXXX")
++		enterString("\u001b[M-")  // DL
+ 
+ 		assertLinesAre(
+ 				"-----  1  -----",
+@@ -224,27 +224,27 @@ class CursorAndScreenTest : TerminalTestCase() {
+ 				"-----  3  -----",
+ 				"-----  4  -----",
+ 				"-----  5  -----",
+-				"              -");
++				"              -")
+ 	}
+ 
+ 	@Test
+ 	fun testBackspaceAcrossWrappedLines() {
+ 		// Backspace should not go to previous line if not auto-wrapped:
+-		withTerminalSized(3, 3).enterString("hi\r\n\b\byou").assertLinesAre("hi ", "you", "   ");
++		withTerminalSized(3, 3).enterString("hi\r\n\b\byou").assertLinesAre("hi ", "you", "   ")
+ 		// Backspace should go to previous line if auto-wrapped:
+-		withTerminalSized(3, 3).enterString("hi y").assertLinesAre("hi ", "y  ", "   ").enterString("\b\b#").assertLinesAre("hi#", "y  ", "   ");
++		withTerminalSized(3, 3).enterString("hi y").assertLinesAre("hi ", "y  ", "   ").enterString("\b\b#").assertLinesAre("hi#", "y  ", "   ")
+ 		// Initial backspace should do nothing:
+-		withTerminalSized(3, 3).enterString("\b\b\b\bhi").assertLinesAre("hi ", "   ", "   ");
++		withTerminalSized(3, 3).enterString("\b\b\b\bhi").assertLinesAre("hi ", "   ", "   ")
+ 	}
+ 
+ 	@Test
+ 	fun testCursorSaveRestoreLocation() {
+ 		// DEC save/restore
+-		withTerminalSized(4, 2).enterString("t\u001b7est\r\nme\u001b8ry ").assertLinesAre("try ", "me  ");
++		withTerminalSized(4, 2).enterString("t\u001b7est\r\nme\u001b8ry ").assertLinesAre("try ", "me  ")
+ 		// ANSI.SYS save/restore
+-		withTerminalSized(4, 2).enterString("t\u001b[sest\r\nme\u001b[ury ").assertLinesAre("try ", "me  ");
++		withTerminalSized(4, 2).enterString("t\u001b[sest\r\nme\u001b[ury ").assertLinesAre("try ", "me  ")
+ 		// Alternate screen enter/exit
+-		withTerminalSized(4, 2).enterString("t\u001b[?1049h\u001b[Hest\r\nme").assertLinesAre("est ", "me  ").enterString("\u001b[?1049lry").assertLinesAre("try ", "    ");
++		withTerminalSized(4, 2).enterString("t\u001b[?1049h\u001b[Hest\r\nme").assertLinesAre("est ", "me  ").enterString("\u001b[?1049lry").assertLinesAre("try ", "    ")
+ 	}
+ 
+ 	@Test
+@@ -252,31 +252,31 @@ class CursorAndScreenTest : TerminalTestCase() {
+ 		var s: Long
+ 
+ 		// DEC save/restore
+-		withTerminalSized(4, 2).enterString("\u001b[31;42;4m..\u001b7\u001b[36;47;24m\u001b8..");
+-		s = getStyleAt(0, 3);
+-		assertEquals(1, TextStyle.decodeForeColor(s));
+-		assertEquals(2, TextStyle.decodeBackColor(s));
+-		assertEquals(TextStyle.CHARACTER_ATTRIBUTE_UNDERLINE, TextStyle.decodeEffect(s));
++		withTerminalSized(4, 2).enterString("\u001b[31;42;4m..\u001b7\u001b[36;47;24m\u001b8..")
++		s = getStyleAt(0, 3)
++		assertEquals(1, TextStyle.decodeForeColor(s))
++		assertEquals(2, TextStyle.decodeBackColor(s))
++		assertEquals(TextStyle.CHARACTER_ATTRIBUTE_UNDERLINE, TextStyle.decodeEffect(s))
+ 
+ 		// ANSI.SYS save/restore
+-		withTerminalSized(4, 2).enterString("\u001b[31;42;4m..\u001b[s\u001b[36;47;24m\u001b[u..");
+-		s = getStyleAt(0, 3);
+-		assertEquals(1, TextStyle.decodeForeColor(s));
+-		assertEquals(2, TextStyle.decodeBackColor(s));
+-		assertEquals(TextStyle.CHARACTER_ATTRIBUTE_UNDERLINE, TextStyle.decodeEffect(s));
++		withTerminalSized(4, 2).enterString("\u001b[31;42;4m..\u001b[s\u001b[36;47;24m\u001b[u..")
++		s = getStyleAt(0, 3)
++		assertEquals(1, TextStyle.decodeForeColor(s))
++		assertEquals(2, TextStyle.decodeBackColor(s))
++		assertEquals(TextStyle.CHARACTER_ATTRIBUTE_UNDERLINE, TextStyle.decodeEffect(s))
+ 
+ 		// Alternate screen enter/exit
+-		withTerminalSized(4, 2);
+-		enterString("\u001b[31;42;4m..\u001b[?1049h\u001b[H\u001b[36;47;24m.");
+-		s = getStyleAt(0, 0);
+-		assertEquals(6, TextStyle.decodeForeColor(s));
+-		assertEquals(7, TextStyle.decodeBackColor(s));
+-		assertEquals(0, TextStyle.decodeEffect(s));
+-		enterString("\u001b[?1049l..");
+-		s = getStyleAt(0, 3);
+-		assertEquals(1, TextStyle.decodeForeColor(s));
+-		assertEquals(2, TextStyle.decodeBackColor(s));
+-		assertEquals(TextStyle.CHARACTER_ATTRIBUTE_UNDERLINE, TextStyle.decodeEffect(s));
++		withTerminalSized(4, 2)
++		enterString("\u001b[31;42;4m..\u001b[?1049h\u001b[H\u001b[36;47;24m.")
++		s = getStyleAt(0, 0)
++		assertEquals(6, TextStyle.decodeForeColor(s))
++		assertEquals(7, TextStyle.decodeBackColor(s))
++		assertEquals(0, TextStyle.decodeEffect(s))
++		enterString("\u001b[?1049l..")
++		s = getStyleAt(0, 3)
++		assertEquals(1, TextStyle.decodeForeColor(s))
++		assertEquals(2, TextStyle.decodeBackColor(s))
++		assertEquals(TextStyle.CHARACTER_ATTRIBUTE_UNDERLINE, TextStyle.decodeEffect(s))
+ 	}
+ 
+ }
+diff --git a/ab_cloud-libs-shared/libs/terminal-core/src/commonTest/kotlin/com/termux/terminal/DecSetTest.kt b/ab_cloud-libs-shared/libs/terminal-core/src/commonTest/kotlin/com/termux/terminal/DecSetTest.kt
+index 8b1c936c24..2c2a9cfb87 100644
+--- a/ab_cloud-libs-shared/libs/terminal-core/src/commonTest/kotlin/com/termux/terminal/DecSetTest.kt
++++ b/ab_cloud-libs-shared/libs/terminal-core/src/commonTest/kotlin/com/termux/terminal/DecSetTest.kt
+@@ -20,64 +20,64 @@ class DecSetTest : TerminalTestCase() {
+ 	/** DECSET 25, DECTCEM, controls visibility of the cursor. */
+ 	@Test
+ 	fun testEnableDisableCursor() {
+-		withTerminalSized(3, 3);
+-		assertTrue("Initially the cursor should be enabled", mTerminal.isCursorEnabled());
+-		enterString("\u001b[?25l"); // Disable Cursor (DECTCEM).
+-		assertFalse(mTerminal.isCursorEnabled());
+-		enterString("\u001b[?25h"); // Enable Cursor (DECTCEM).
+-		assertTrue(mTerminal.isCursorEnabled());
++		withTerminalSized(3, 3)
++		assertTrue("Initially the cursor should be enabled", mTerminal.isCursorEnabled())
++		enterString("\u001b[?25l") // Disable Cursor (DECTCEM).
++		assertFalse(mTerminal.isCursorEnabled())
++		enterString("\u001b[?25h") // Enable Cursor (DECTCEM).
++		assertTrue(mTerminal.isCursorEnabled())
+ 
+-		enterString("\u001b[?25l"); // Disable Cursor (DECTCEM), again.
+-		assertFalse(mTerminal.isCursorEnabled());
+-		mTerminal.reset();
+-		assertTrue("Resetting the terminal should enable the cursor", mTerminal.isCursorEnabled());
++		enterString("\u001b[?25l") // Disable Cursor (DECTCEM), again.
++		assertFalse(mTerminal.isCursorEnabled())
++		mTerminal.reset()
++		assertTrue("Resetting the terminal should enable the cursor", mTerminal.isCursorEnabled())
+ 
+-		enterString("\u001b[?25l");
+-		assertFalse(mTerminal.isCursorEnabled());
+-		enterString("\u001bc"); // RIS resetting should enabled cursor.
+-		assertTrue(mTerminal.isCursorEnabled());
++		enterString("\u001b[?25l")
++		assertFalse(mTerminal.isCursorEnabled())
++		enterString("\u001bc") // RIS resetting should enabled cursor.
++		assertTrue(mTerminal.isCursorEnabled())
+ 	}
+ 
+ 	/** DECSET 2004, controls bracketed paste mode. */
+ 	@Test
+ 	fun testBracketedPasteMode() {
+-		withTerminalSized(3, 3);
++		withTerminalSized(3, 3)
+ 
+-		mTerminal.paste("a");
+-		assertEquals("Pasting 'a' should output 'a' when bracketed paste mode is disabled", "a", mOutput.getOutputAndClear());
++		mTerminal.paste("a")
++		assertEquals("Pasting 'a' should output 'a' when bracketed paste mode is disabled", "a", mOutput.getOutputAndClear())
+ 
+-		enterString("\u001b[?2004h"); // Enable bracketed paste mode.
+-		mTerminal.paste("a");
+-		assertEquals("Pasting when in bracketed paste mode should be bracketed", "\u001b[200~a\u001b[201~", mOutput.getOutputAndClear());
++		enterString("\u001b[?2004h") // Enable bracketed paste mode.
++		mTerminal.paste("a")
++		assertEquals("Pasting when in bracketed paste mode should be bracketed", "\u001b[200~a\u001b[201~", mOutput.getOutputAndClear())
+ 
+-		enterString("\u001b[?2004l"); // Disable bracketed paste mode.
+-		mTerminal.paste("a");
+-		assertEquals("Pasting 'a' should output 'a' when bracketed paste mode is disabled", "a", mOutput.getOutputAndClear());
++		enterString("\u001b[?2004l") // Disable bracketed paste mode.
++		mTerminal.paste("a")
++		assertEquals("Pasting 'a' should output 'a' when bracketed paste mode is disabled", "a", mOutput.getOutputAndClear())
+ 
+-		enterString("\u001b[?2004h"); // Enable bracketed paste mode, again.
+-		mTerminal.paste("a");
+-		assertEquals("Pasting when in bracketed paste mode again should be bracketed", "\u001b[200~a\u001b[201~", mOutput.getOutputAndClear());
++		enterString("\u001b[?2004h") // Enable bracketed paste mode, again.
++		mTerminal.paste("a")
++		assertEquals("Pasting when in bracketed paste mode again should be bracketed", "\u001b[200~a\u001b[201~", mOutput.getOutputAndClear())
+ 
+-		mTerminal.paste("\u001bab\u001bcd\u001b");
+-		assertEquals("Pasting an escape character should not input it", "\u001b[200~abcd\u001b[201~", mOutput.getOutputAndClear());
+-		mTerminal.paste("\u0081ab\u0081cd\u009F");
+-		assertEquals("Pasting C1 control codes should not input it", "\u001b[200~abcd\u001b[201~", mOutput.getOutputAndClear());
++		mTerminal.paste("\u001bab\u001bcd\u001b")
++		assertEquals("Pasting an escape character should not input it", "\u001b[200~abcd\u001b[201~", mOutput.getOutputAndClear())
++		mTerminal.paste("\u0081ab\u0081cd\u009F")
++		assertEquals("Pasting C1 control codes should not input it", "\u001b[200~abcd\u001b[201~", mOutput.getOutputAndClear())
+ 
+-		mTerminal.reset();
+-		mTerminal.paste("a");
+-		assertEquals("Terminal reset() should disable bracketed paste mode", "a", mOutput.getOutputAndClear());
++		mTerminal.reset()
++		mTerminal.paste("a")
++		assertEquals("Terminal reset() should disable bracketed paste mode", "a", mOutput.getOutputAndClear())
+ 	}
+ 
+ 	/** DECSET 7, DECAWM, controls wraparound mode. */
+ 	@Test
+ 	fun testWrapAroundMode() {
+ 		// Default with wraparound:
+-		withTerminalSized(3, 3).enterString("abcd").assertLinesAre("abc", "d  ", "   ");
++		withTerminalSized(3, 3).enterString("abcd").assertLinesAre("abc", "d  ", "   ")
+ 		// With wraparound disabled:
+-		withTerminalSized(3, 3).enterString("\u001b[?7labcd").assertLinesAre("abd", "   ", "   ");
+-		enterString("efg").assertLinesAre("abg", "   ", "   ");
++		withTerminalSized(3, 3).enterString("\u001b[?7labcd").assertLinesAre("abd", "   ", "   ")
++		enterString("efg").assertLinesAre("abg", "   ", "   ")
+ 		// Re-enabling wraparound:
+-		enterString("\u001b[?7hhij").assertLinesAre("abh", "ij ", "   ");
++		enterString("\u001b[?7hhij").assertLinesAre("abh", "ij ", "   ")
+ 	}
+ 
+ }
+diff --git a/ab_cloud-libs-shared/libs/terminal-core/src/commonTest/kotlin/com/termux/terminal/DeviceControlStringTest.kt b/ab_cloud-libs-shared/libs/terminal-core/src/commonTest/kotlin/com/termux/terminal/DeviceControlStringTest.kt
+index df1ab5142e..5feda06a12 100644
+--- a/ab_cloud-libs-shared/libs/terminal-core/src/commonTest/kotlin/com/termux/terminal/DeviceControlStringTest.kt
++++ b/ab_cloud-libs-shared/libs/terminal-core/src/commonTest/kotlin/com/termux/terminal/DeviceControlStringTest.kt
+@@ -8,15 +8,15 @@ import kotlin.test.*
+ class DeviceControlStringTest : TerminalTestCase() {
+ 
+ 	private fun hexEncode(s: String): String {
+-		var result = StringBuilder();
++		var result = StringBuilder()
+ 		for (i in 0 until s.length)
+ 			result.append(s[i].code.toString(16).uppercase().padStart(2, '0'))
+-		return result.toString();
++		return result.toString()
+ 	}
+ 
+ 	private fun assertCapabilityResponse(cap: String, expectedResponse: String) {
+-		var input = "\u001bP+q" + hexEncode(cap) + "\u001b\\";
+-		assertEnteringStringGivesResponse(input, "\u001bP1+r" + hexEncode(cap) + "=" + hexEncode(expectedResponse) + "\u001b\\");
++		var input = "\u001bP+q" + hexEncode(cap) + "\u001b\\"
++		assertEnteringStringGivesResponse(input, "\u001bP1+r" + hexEncode(cap) + "=" + hexEncode(expectedResponse) + "\u001b\\")
+ 	}
+ 
+ 	@Test
+@@ -29,30 +29,30 @@ class DeviceControlStringTest : TerminalTestCase() {
+ 		// xterm responds with DCS 1 + r P t ST for valid requests, adding to P t an = , and the value of the
+ 		// corresponding string that xterm would send, or DCS 0 + r P t ST for invalid requests. The strings are
+ 		// encoded in hexadecimal (2 digits per character).
+-		withTerminalSized(3, 3).enterString("A");
+-		assertCapabilityResponse("Co", "256");
+-		assertCapabilityResponse("colors", "256");
+-		assertCapabilityResponse("TN", "xterm");
+-		assertCapabilityResponse("name", "xterm");
+-		enterString("B").assertLinesAre("AB ", "   ", "   ");
++		withTerminalSized(3, 3).enterString("A")
++		assertCapabilityResponse("Co", "256")
++		assertCapabilityResponse("colors", "256")
++		assertCapabilityResponse("TN", "xterm")
++		assertCapabilityResponse("name", "xterm")
++		enterString("B").assertLinesAre("AB ", "   ", "   ")
+ 	}
+ 
+ 	@Test
+ 	fun testReportKeys() {
+-		withTerminalSized(3, 3);
+-		assertCapabilityResponse("kB", "\u001b[Z");
++		withTerminalSized(3, 3)
++		assertCapabilityResponse("kB", "\u001b[Z")
+ 	}
+ 
+ 	@Test
+ 	fun testReallyLongDeviceControlString() {
+-		withTerminalSized(3, 3).enterString("\u001bP");
++		withTerminalSized(3, 3).enterString("\u001bP")
+ 		for (i in 0 until 10000) {
+-			enterString("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
++			enterString("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
+ 		}
+ 		// The terminal should ignore the overlong DCS sequence and continue printing "aaa." and fill at least the first two lines with
+ 		// them:
+-		assertLineIs(0, "aaa");
+-		assertLineIs(1, "aaa");
++		assertLineIs(0, "aaa")
++		assertLineIs(1, "aaa")
+ 	}
+ 
+ }
+diff --git a/ab_cloud-libs-shared/libs/terminal-core/src/commonTest/kotlin/com/termux/terminal/HistoryTest.kt b/ab_cloud-libs-shared/libs/terminal-core/src/commonTest/kotlin/com/termux/terminal/HistoryTest.kt
+index efe5d749b2..bc961cfc20 100644
+--- a/ab_cloud-libs-shared/libs/terminal-core/src/commonTest/kotlin/com/termux/terminal/HistoryTest.kt
++++ b/ab_cloud-libs-shared/libs/terminal-core/src/commonTest/kotlin/com/termux/terminal/HistoryTest.kt
+@@ -6,31 +6,31 @@ class HistoryTest : TerminalTestCase() {
+ 
+ 	@Test
+ 	fun testHistory() {
+-		var rows = 3;
+-		var cols = 3;
+-		withTerminalSized(cols, rows).enterString("111222333444555666777888999");
+-		assertCursorAt(2, 2);
+-		assertLinesAre("777", "888", "999");
+-		assertHistoryStartsWith("666", "555");
++		var rows = 3
++		var cols = 3
++		withTerminalSized(cols, rows).enterString("111222333444555666777888999")
++		assertCursorAt(2, 2)
++		assertLinesAre("777", "888", "999")
++		assertHistoryStartsWith("666", "555")
+ 
+-		resize(cols, 2);
+-		assertHistoryStartsWith("777", "666", "555");
++		resize(cols, 2)
++		assertHistoryStartsWith("777", "666", "555")
+ 
+-		resize(cols, 3);
+-		assertHistoryStartsWith("666", "555");
++		resize(cols, 3)
++		assertHistoryStartsWith("666", "555")
+ 	}
+ 
+ 	@Test
+ 	fun testHistoryWithScrollRegion() {
+ 		// "CSI P_s ; P_s r" - set Scrolling Region [top;bottom] (default = full size of window) (DECSTBM).
+-		withTerminalSized(3, 4).enterString("111222333444");
+-		assertLinesAre("111", "222", "333", "444");
+-		enterString("\u001b[2;3r");
++		withTerminalSized(3, 4).enterString("111222333444")
++		assertLinesAre("111", "222", "333", "444")
++		enterString("\u001b[2;3r")
+ 		// NOTE: "DECSTBM moves the cursor to column 1, line 1 of the page."
+-		assertCursorAt(0, 0);
+-		enterString("\nCDEFGH").assertLinesAre("111", "CDE", "FGH", "444");
+-		enterString("IJK").assertLinesAre("111", "FGH", "IJK", "444").assertHistoryStartsWith("CDE");
+-		enterString("LMN").assertLinesAre("111", "IJK", "LMN", "444").assertHistoryStartsWith("FGH", "CDE");
++		assertCursorAt(0, 0)
++		enterString("\nCDEFGH").assertLinesAre("111", "CDE", "FGH", "444")
++		enterString("IJK").assertLinesAre("111", "FGH", "IJK", "444").assertHistoryStartsWith("CDE")
++		enterString("LMN").assertLinesAre("111", "IJK", "LMN", "444").assertHistoryStartsWith("FGH", "CDE")
+ 	}
+ 
+ }
+diff --git a/ab_cloud-libs-shared/libs/terminal-core/src/commonTest/kotlin/com/termux/terminal/OperatingSystemControlTest.kt b/ab_cloud-libs-shared/libs/terminal-core/src/commonTest/kotlin/com/termux/terminal/OperatingSystemControlTest.kt
+index 16cf3944f3..cb375d236a 100644
+--- a/ab_cloud-libs-shared/libs/terminal-core/src/commonTest/kotlin/com/termux/terminal/OperatingSystemControlTest.kt
++++ b/ab_cloud-libs-shared/libs/terminal-core/src/commonTest/kotlin/com/termux/terminal/OperatingSystemControlTest.kt
+@@ -9,59 +9,59 @@ class OperatingSystemControlTest : TerminalTestCase() {
+ 	fun testSetTitle() {
+ 		val expectedTitleChanges = ArrayList<ChangedTitle>()
+ 
+-		withTerminalSized(10, 10);
+-		enterString("\u001b]0;Hello, world\u0007");
+-		assertEquals("Hello, world", mTerminal.getTitle());
+-		expectedTitleChanges.add(ChangedTitle(null, "Hello, world"));
+-		assertEquals(expectedTitleChanges, mOutput.titleChanges);
+-
+-		enterString("\u001b]0;Goodbye, world\u0007");
+-		assertEquals("Goodbye, world", mTerminal.getTitle());
+-		expectedTitleChanges.add(ChangedTitle("Hello, world", "Goodbye, world"));
+-		assertEquals(expectedTitleChanges, mOutput.titleChanges);
+-
+-		enterString("\u001b]0;Goodbye, \u00F1 world\u0007");
+-		assertEquals("Goodbye, \u00F1 world", mTerminal.getTitle());
+-		expectedTitleChanges.add(ChangedTitle("Goodbye, world", "Goodbye, \u00F1 world"));
+-		assertEquals(expectedTitleChanges, mOutput.titleChanges);
++		withTerminalSized(10, 10)
++		enterString("\u001b]0;Hello, world\u0007")
++		assertEquals("Hello, world", mTerminal.getTitle())
++		expectedTitleChanges.add(ChangedTitle(null, "Hello, world"))
++		assertEquals(expectedTitleChanges, mOutput.titleChanges)
++
++		enterString("\u001b]0;Goodbye, world\u0007")
++		assertEquals("Goodbye, world", mTerminal.getTitle())
++		expectedTitleChanges.add(ChangedTitle("Hello, world", "Goodbye, world"))
++		assertEquals(expectedTitleChanges, mOutput.titleChanges)
++
++		enterString("\u001b]0;Goodbye, \u00F1 world\u0007")
++		assertEquals("Goodbye, \u00F1 world", mTerminal.getTitle())
++		expectedTitleChanges.add(ChangedTitle("Goodbye, world", "Goodbye, \u00F1 world"))
++		assertEquals(expectedTitleChanges, mOutput.titleChanges)
+ 
+ 		// 2 should work as well (0 sets both title and icon).
+-		enterString("\u001b]2;Updated\u0007");
+-		assertEquals("Updated", mTerminal.getTitle());
+-		expectedTitleChanges.add(ChangedTitle("Goodbye, \u00F1 world", "Updated"));
+-		assertEquals(expectedTitleChanges, mOutput.titleChanges);
++		enterString("\u001b]2;Updated\u0007")
++		assertEquals("Updated", mTerminal.getTitle())
++		expectedTitleChanges.add(ChangedTitle("Goodbye, \u00F1 world", "Updated"))
++		assertEquals(expectedTitleChanges, mOutput.titleChanges)
+ 
+-		enterString("\u001b[22;0t");
+-		enterString("\u001b]0;FIRST\u0007");
+-		expectedTitleChanges.add(ChangedTitle("Updated", "FIRST"));
+-		assertEquals("FIRST", mTerminal.getTitle());
+-		assertEquals(expectedTitleChanges, mOutput.titleChanges);
++		enterString("\u001b[22;0t")
++		enterString("\u001b]0;FIRST\u0007")
++		expectedTitleChanges.add(ChangedTitle("Updated", "FIRST"))
++		assertEquals("FIRST", mTerminal.getTitle())
++		assertEquals(expectedTitleChanges, mOutput.titleChanges)
+ 
+-		enterString("\u001b[22;0t");
+-		enterString("\u001b]0;SECOND\u0007");
+-		assertEquals("SECOND", mTerminal.getTitle());
++		enterString("\u001b[22;0t")
++		enterString("\u001b]0;SECOND\u0007")
++		assertEquals("SECOND", mTerminal.getTitle())
+ 
+-		expectedTitleChanges.add(ChangedTitle("FIRST", "SECOND"));
+-		assertEquals(expectedTitleChanges, mOutput.titleChanges);
++		expectedTitleChanges.add(ChangedTitle("FIRST", "SECOND"))
++		assertEquals(expectedTitleChanges, mOutput.titleChanges)
+ 
+-		enterString("\u001b[23;0t");
+-		assertEquals("FIRST", mTerminal.getTitle());
++		enterString("\u001b[23;0t")
++		assertEquals("FIRST", mTerminal.getTitle())
+ 
+-		expectedTitleChanges.add(ChangedTitle("SECOND", "FIRST"));
+-		assertEquals(expectedTitleChanges, mOutput.titleChanges);
++		expectedTitleChanges.add(ChangedTitle("SECOND", "FIRST"))
++		assertEquals(expectedTitleChanges, mOutput.titleChanges)
+ 
+-		enterString("\u001b[23;0t");
+-		expectedTitleChanges.add(ChangedTitle("FIRST", "Updated"));
+-		assertEquals(expectedTitleChanges, mOutput.titleChanges);
++		enterString("\u001b[23;0t")
++		expectedTitleChanges.add(ChangedTitle("FIRST", "Updated"))
++		assertEquals(expectedTitleChanges, mOutput.titleChanges)
+ 
+-		enterString("\u001b[22;0t");
+-		enterString("\u001b[22;0t");
+-		enterString("\u001b[22;0t");
++		enterString("\u001b[22;0t")
++		enterString("\u001b[22;0t")
++		enterString("\u001b[22;0t")
+ 		// Popping to same title should not cause changes.
+-		enterString("\u001b[23;0t");
+-		enterString("\u001b[23;0t");
+-		enterString("\u001b[23;0t");
+-		assertEquals(expectedTitleChanges, mOutput.titleChanges);
++		enterString("\u001b[23;0t")
++		enterString("\u001b[23;0t")
++		enterString("\u001b[23;0t")
++		assertEquals(expectedTitleChanges, mOutput.titleChanges)
+ 	}
+ 
+ 	@Test
+@@ -71,42 +71,42 @@ class OperatingSystemControlTest : TerminalTestCase() {
+ 		// echo -ne '\e]0;AFTER\u0007' # set title
+ 		// echo -ne '\e[23t' # retrieve from stack
+ 
+-		withTerminalSized(10, 10);
+-		enterString("\u001b]0;InitialTitle\u0007");
+-		assertEquals("InitialTitle", mTerminal.getTitle());
+-		enterString("\u001b[22t");
+-		assertEquals("InitialTitle", mTerminal.getTitle());
+-		enterString("\u001b]0;UpdatedTitle\u0007");
+-		assertEquals("UpdatedTitle", mTerminal.getTitle());
+-		enterString("\u001b[23t");
+-		assertEquals("InitialTitle", mTerminal.getTitle());
+-		enterString("\u001b[23t\u001b[23t\u001b[23t");
+-		assertEquals("InitialTitle", mTerminal.getTitle());
++		withTerminalSized(10, 10)
++		enterString("\u001b]0;InitialTitle\u0007")
++		assertEquals("InitialTitle", mTerminal.getTitle())
++		enterString("\u001b[22t")
++		assertEquals("InitialTitle", mTerminal.getTitle())
++		enterString("\u001b]0;UpdatedTitle\u0007")
++		assertEquals("UpdatedTitle", mTerminal.getTitle())
++		enterString("\u001b[23t")
++		assertEquals("InitialTitle", mTerminal.getTitle())
++		enterString("\u001b[23t\u001b[23t\u001b[23t")
++		assertEquals("InitialTitle", mTerminal.getTitle())
+ 	}
+ 
+ 	@Test
+ 	fun testSetColor() {
+ 		// "OSC 4; \$INDEX; \$COLORSPEC BEL" => Change color $INDEX to the color specified by $COLORSPEC.
+-		withTerminalSized(4, 4).enterString("\u001b]4;5;#00FF00\u0007");
+-		assertEquals((0xFF00FF00.toInt()).toUInt().toString(16), (mTerminal.mColors.mCurrentColors[5]).toUInt().toString(16));
+-		enterString("\u001b]4;5;#00FFAB\u0007");
+-		assertEquals(mTerminal.mColors.mCurrentColors[5], 0xFF00FFAB.toInt());
+-		enterString("\u001b]4;255;#ABFFAB\u0007");
+-		assertEquals(mTerminal.mColors.mCurrentColors[255], 0xFFABFFAB.toInt());
++		withTerminalSized(4, 4).enterString("\u001b]4;5;#00FF00\u0007")
++		assertEquals((0xFF00FF00.toInt()).toUInt().toString(16), (mTerminal.mColors.mCurrentColors[5]).toUInt().toString(16))
++		enterString("\u001b]4;5;#00FFAB\u0007")
++		assertEquals(mTerminal.mColors.mCurrentColors[5], 0xFF00FFAB.toInt())
++		enterString("\u001b]4;255;#ABFFAB\u0007")
++		assertEquals(mTerminal.mColors.mCurrentColors[255], 0xFFABFFAB.toInt())
+ 		// Two indexed colors at once:
+-		enterString("\u001b]4;7;#00FF00;8;#0000FF\u0007");
+-		assertEquals(mTerminal.mColors.mCurrentColors[7], 0xFF00FF00.toInt());
+-		assertEquals(mTerminal.mColors.mCurrentColors[8], 0xFF0000FF.toInt());
++		enterString("\u001b]4;7;#00FF00;8;#0000FF\u0007")
++		assertEquals(mTerminal.mColors.mCurrentColors[7], 0xFF00FF00.toInt())
++		assertEquals(mTerminal.mColors.mCurrentColors[8], 0xFF0000FF.toInt())
+ 	}
+ 
+ 	private fun assertIndexColorsMatch(expected: IntArray) {
+ 		for (i in 0 until 255)
+-			assertEquals("index=" + i, expected[i], mTerminal.mColors.mCurrentColors[i]);
++			assertEquals("index=" + i, expected[i], mTerminal.mColors.mCurrentColors[i])
+ 	}
+ 
+ 	@Test
+ 	fun testResetColor() {
+-		withTerminalSized(4, 4);
++		withTerminalSized(4, 4)
+ 		val initialColors = IntArray(TextStyle.NUM_INDEXED_COLORS)
+ 		mTerminal.mColors.mCurrentColors.copyInto(initialColors)
+ 		val expectedColors = IntArray(initialColors.size)
+@@ -121,20 +121,20 @@ class OperatingSystemControlTest : TerminalTestCase() {
+ 				val g = (expectedColors[i] shr 8) and 0xFF
+ 				val b = expectedColors[i] and 0xFF
+ 				val rgbHex = listOf(r, g, b).joinToString("") { it.toString(16).padStart(2, '0') }
+-				enterString("\u001b]4;" + i + ";#" + rgbHex + ender);
+-				assertEquals(expectedColors[i], mTerminal.mColors.mCurrentColors[i]);
++				enterString("\u001b]4;" + i + ";#" + rgbHex + ender)
++				assertEquals(expectedColors[i], mTerminal.mColors.mCurrentColors[i])
+ 			}
+ 		}
+ 
+-		enterString("\u001b]104;0\u0007");
+-		expectedColors[0] = TerminalColors.COLOR_SCHEME.mDefaultColors[0];
+-		assertIndexColorsMatch(expectedColors);
+-		enterString("\u001b]104;1;2\u0007");
+-		expectedColors[1] = TerminalColors.COLOR_SCHEME.mDefaultColors[1];
+-		expectedColors[2] = TerminalColors.COLOR_SCHEME.mDefaultColors[2];
+-		assertIndexColorsMatch(expectedColors);
+-		enterString("\u001b]104\u0007"); // Reset all colors.
+-		assertIndexColorsMatch(TerminalColors.COLOR_SCHEME.mDefaultColors);
++		enterString("\u001b]104;0\u0007")
++		expectedColors[0] = TerminalColors.COLOR_SCHEME.mDefaultColors[0]
++		assertIndexColorsMatch(expectedColors)
++		enterString("\u001b]104;1;2\u0007")
++		expectedColors[1] = TerminalColors.COLOR_SCHEME.mDefaultColors[1]
++		expectedColors[2] = TerminalColors.COLOR_SCHEME.mDefaultColors[2]
++		assertIndexColorsMatch(expectedColors)
++		enterString("\u001b]104\u0007") // Reset all colors.
++		assertIndexColorsMatch(TerminalColors.COLOR_SCHEME.mDefaultColors)
+ 	}
+ 
+ 	@Test
+@@ -147,11 +147,11 @@ class OperatingSystemControlTest : TerminalTestCase() {
+ 	@Test
+ 	fun testResettingTerminalResetsColor() {
+ 		// "OSC 4; \$INDEX; \$COLORSPEC BEL" => Change color $INDEX to the color specified by $COLORSPEC.
+-		withTerminalSized(4, 4).enterString("\u001b]4;5;#00FF00\u0007");
+-		enterString("\u001b]4;5;#00FFAB\u0007").assertColor(5, 0xFF00FFAB.toInt());
+-		enterString("\u001b]4;255;#ABFFAB\u0007").assertColor(255, 0xFFABFFAB.toInt());
+-		mTerminal.reset();
+-		assertIndexColorsMatch(TerminalColors.COLOR_SCHEME.mDefaultColors);
++		withTerminalSized(4, 4).enterString("\u001b]4;5;#00FF00\u0007")
++		enterString("\u001b]4;5;#00FFAB\u0007").assertColor(5, 0xFF00FFAB.toInt())
++		enterString("\u001b]4;255;#ABFFAB\u0007").assertColor(255, 0xFFABFFAB.toInt())
++		mTerminal.reset()
++		assertIndexColorsMatch(TerminalColors.COLOR_SCHEME.mDefaultColors)
+ 	}
+ 
+ 	@Test
+@@ -160,29 +160,29 @@ class OperatingSystemControlTest : TerminalTestCase() {
+ 		// DYNAMIC=10: Text foreground color.
+ 		// DYNAMIC=11: Text background color.
+ 		// DYNAMIC=12: Text cursor color.
+-		withTerminalSized(3, 3).enterString("\u001b]10;#ABCD00\u0007").assertColor(TextStyle.COLOR_INDEX_FOREGROUND, 0xFFABCD00.toInt());
+-		enterString("\u001b]11;#0ABCD0\u0007").assertColor(TextStyle.COLOR_INDEX_BACKGROUND, 0xFF0ABCD0.toInt());
+-		enterString("\u001b]12;#00ABCD\u0007").assertColor(TextStyle.COLOR_INDEX_CURSOR, 0xFF00ABCD.toInt());
++		withTerminalSized(3, 3).enterString("\u001b]10;#ABCD00\u0007").assertColor(TextStyle.COLOR_INDEX_FOREGROUND, 0xFFABCD00.toInt())
++		enterString("\u001b]11;#0ABCD0\u0007").assertColor(TextStyle.COLOR_INDEX_BACKGROUND, 0xFF0ABCD0.toInt())
++		enterString("\u001b]12;#00ABCD\u0007").assertColor(TextStyle.COLOR_INDEX_CURSOR, 0xFF00ABCD.toInt())
+ 		// Two special colors at once
+ 		// ("Each successive parameter changes the next color in the list. The value of P s tells the starting point in the list"):
+-		enterString("\u001b]10;#FF0000;#00FF00\u0007").assertColor(TextStyle.COLOR_INDEX_FOREGROUND, 0xFFFF0000.toInt());
+-		assertColor(TextStyle.COLOR_INDEX_BACKGROUND, 0xFF00FF00.toInt());
++		enterString("\u001b]10;#FF0000;#00FF00\u0007").assertColor(TextStyle.COLOR_INDEX_FOREGROUND, 0xFFFF0000.toInt())
++		assertColor(TextStyle.COLOR_INDEX_BACKGROUND, 0xFF00FF00.toInt())
+ 		// Three at once:
+-		enterString("\u001b]10;#0000FF;#00FF00;#FF0000\u0007").assertColor(TextStyle.COLOR_INDEX_FOREGROUND, 0xFF0000FF.toInt());
+-		assertColor(TextStyle.COLOR_INDEX_BACKGROUND, 0xFF00FF00.toInt()).assertColor(TextStyle.COLOR_INDEX_CURSOR, 0xFFFF0000.toInt());
++		enterString("\u001b]10;#0000FF;#00FF00;#FF0000\u0007").assertColor(TextStyle.COLOR_INDEX_FOREGROUND, 0xFF0000FF.toInt())
++		assertColor(TextStyle.COLOR_INDEX_BACKGROUND, 0xFF00FF00.toInt()).assertColor(TextStyle.COLOR_INDEX_CURSOR, 0xFFFF0000.toInt())
+ 
+ 		// Without ending semicolon:
+-		enterString("\u001b]10;#FF0000\u0007").assertColor(TextStyle.COLOR_INDEX_FOREGROUND, 0xFFFF0000.toInt());
++		enterString("\u001b]10;#FF0000\u0007").assertColor(TextStyle.COLOR_INDEX_FOREGROUND, 0xFFFF0000.toInt())
+ 		// For background and cursor:
+-		enterString("\u001b]11;#FFFF00;\u0007").assertColor(TextStyle.COLOR_INDEX_BACKGROUND, 0xFFFFFF00.toInt());
+-		enterString("\u001b]12;#00FFFF;\u0007").assertColor(TextStyle.COLOR_INDEX_CURSOR, 0xFF00FFFF.toInt());
++		enterString("\u001b]11;#FFFF00;\u0007").assertColor(TextStyle.COLOR_INDEX_BACKGROUND, 0xFFFFFF00.toInt())
++		enterString("\u001b]12;#00FFFF;\u0007").assertColor(TextStyle.COLOR_INDEX_CURSOR, 0xFF00FFFF.toInt())
+ 
+ 		// Using string terminator:
+-		var stringTerminator = "\u001b\\";
+-		enterString("\u001b]10;#FF0000" + stringTerminator).assertColor(TextStyle.COLOR_INDEX_FOREGROUND, 0xFFFF0000.toInt());
++		var stringTerminator = "\u001b\\"
++		enterString("\u001b]10;#FF0000" + stringTerminator).assertColor(TextStyle.COLOR_INDEX_FOREGROUND, 0xFFFF0000.toInt())
+ 		// For background and cursor:
+-		enterString("\u001b]11;#FFFF00;" + stringTerminator).assertColor(TextStyle.COLOR_INDEX_BACKGROUND, 0xFFFFFF00.toInt());
+-		enterString("\u001b]12;#00FFFF;" + stringTerminator).assertColor(TextStyle.COLOR_INDEX_CURSOR, 0xFF00FFFF.toInt());
++		enterString("\u001b]11;#FFFF00;" + stringTerminator).assertColor(TextStyle.COLOR_INDEX_BACKGROUND, 0xFFFFFF00.toInt())
++		enterString("\u001b]12;#00FFFF;" + stringTerminator).assertColor(TextStyle.COLOR_INDEX_CURSOR, 0xFF00FFFF.toInt())
+ 	}
+ 
+ 	@Test
+@@ -190,12 +190,12 @@ class OperatingSystemControlTest : TerminalTestCase() {
+ 		// "\${OSC}\${DYNAMIC};?\${BEL}" => Terminal responds with the control sequence which would set the current color.
+ 		// Both xterm and libvte (gnome-terminal and others) use the longest color representation, which means that
+ 		// the response is "\${OSC}rgb:RRRR/GGGG/BBBB"
+-		withTerminalSized(3, 3).enterString("\u001b]10;#ABCD00\u0007").assertColor(TextStyle.COLOR_INDEX_FOREGROUND, 0xFFABCD00.toInt());
+-		assertEnteringStringGivesResponse("\u001b]10;?\u0007", "\u001b]10;rgb:abab/cdcd/0000\u0007");
++		withTerminalSized(3, 3).enterString("\u001b]10;#ABCD00\u0007").assertColor(TextStyle.COLOR_INDEX_FOREGROUND, 0xFFABCD00.toInt())
++		assertEnteringStringGivesResponse("\u001b]10;?\u0007", "\u001b]10;rgb:abab/cdcd/0000\u0007")
+ 		// Same as above but with string terminator. xterm uses the same string terminator in the response, which
+ 		// e.g. script posted at http://superuser.com/questions/157563/programmatic-access-to-current-xterm-background-color
+ 		// relies on:
+-		assertEnteringStringGivesResponse("\u001b]10;?\u001b\\", "\u001b]10;rgb:abab/cdcd/0000\u001b\\");
++		assertEnteringStringGivesResponse("\u001b]10;?\u001b\\", "\u001b]10;rgb:abab/cdcd/0000\u001b\\")
+ 	}
+ 
+ }
+diff --git a/ab_cloud-libs-shared/libs/terminal-core/src/commonTest/kotlin/com/termux/terminal/RectangularAreasTest.kt b/ab_cloud-libs-shared/libs/terminal-core/src/commonTest/kotlin/com/termux/terminal/RectangularAreasTest.kt
+index e2012c6b64..794806dcbe 100644
+--- a/ab_cloud-libs-shared/libs/terminal-core/src/commonTest/kotlin/com/termux/terminal/RectangularAreasTest.kt
++++ b/ab_cloud-libs-shared/libs/terminal-core/src/commonTest/kotlin/com/termux/terminal/RectangularAreasTest.kt
+@@ -7,25 +7,25 @@ class RectangularAreasTest : TerminalTestCase() {
+ 	/** http://www.vt100.net/docs/vt510-rm/DECFRA */
+ 	@Test
+ 	fun testFillRectangularArea() {
+-		withTerminalSized(3, 3).enterString("\u001b[88\$x").assertLinesAre("XXX", "XXX", "XXX");
+-		withTerminalSized(3, 3).enterString("\u001b[88;1;1;2;10\$x").assertLinesAre("XXX", "XXX", "   ");
+-		withTerminalSized(3, 3).enterString("\u001b[88;2;1;3;10\$x").assertLinesAre("   ", "XXX", "XXX");
+-		withTerminalSized(3, 3).enterString("\u001b[88;1;1;100;1\$x").assertLinesAre("X  ", "X  ", "X  ");
+-		withTerminalSized(3, 3).enterString("\u001b[88;1;1;100;2\$x").assertLinesAre("XX ", "XX ", "XX ");
+-		withTerminalSized(3, 3).enterString("\u001b[88;100;1;100;2\$x").assertLinesAre("   ", "   ", "   ");
++		withTerminalSized(3, 3).enterString("\u001b[88\$x").assertLinesAre("XXX", "XXX", "XXX")
++		withTerminalSized(3, 3).enterString("\u001b[88;1;1;2;10\$x").assertLinesAre("XXX", "XXX", "   ")
++		withTerminalSized(3, 3).enterString("\u001b[88;2;1;3;10\$x").assertLinesAre("   ", "XXX", "XXX")
++		withTerminalSized(3, 3).enterString("\u001b[88;1;1;100;1\$x").assertLinesAre("X  ", "X  ", "X  ")
++		withTerminalSized(3, 3).enterString("\u001b[88;1;1;100;2\$x").assertLinesAre("XX ", "XX ", "XX ")
++		withTerminalSized(3, 3).enterString("\u001b[88;100;1;100;2\$x").assertLinesAre("   ", "   ", "   ")
+ 	}
+ 
+ 	/** http://www.vt100.net/docs/vt510-rm/DECERA */
+ 	@Test
+ 	fun testEraseRectangularArea() {
+-		withTerminalSized(3, 3).enterString("ABCDEFGHI\u001b[\$z").assertLinesAre("   ", "   ", "   ");
+-		withTerminalSized(3, 3).enterString("ABCDEFGHI\u001b[1;1;2;10\$z").assertLinesAre("   ", "   ", "GHI");
+-		withTerminalSized(3, 3).enterString("ABCDEFGHI\u001b[2;1;3;10\$z").assertLinesAre("ABC", "   ", "   ");
+-		withTerminalSized(3, 3).enterString("ABCDEFGHI\u001b[1;1;100;1\$z").assertLinesAre(" BC", " EF", " HI");
+-		withTerminalSized(3, 3).enterString("ABCDEFGHI\u001b[1;1;100;2\$z").assertLinesAre("  C", "  F", "  I");
+-		withTerminalSized(3, 3).enterString("ABCDEFGHI\u001b[100;1;100;2\$z").assertLinesAre("ABC", "DEF", "GHI");
+-
+-		withTerminalSized(3, 3).enterString("A\u001b[\$zBC").assertLinesAre(" BC", "   ", "   ");
++		withTerminalSized(3, 3).enterString("ABCDEFGHI\u001b[\$z").assertLinesAre("   ", "   ", "   ")
++		withTerminalSized(3, 3).enterString("ABCDEFGHI\u001b[1;1;2;10\$z").assertLinesAre("   ", "   ", "GHI")
++		withTerminalSized(3, 3).enterString("ABCDEFGHI\u001b[2;1;3;10\$z").assertLinesAre("ABC", "   ", "   ")
++		withTerminalSized(3, 3).enterString("ABCDEFGHI\u001b[1;1;100;1\$z").assertLinesAre(" BC", " EF", " HI")
++		withTerminalSized(3, 3).enterString("ABCDEFGHI\u001b[1;1;100;2\$z").assertLinesAre("  C", "  F", "  I")
++		withTerminalSized(3, 3).enterString("ABCDEFGHI\u001b[100;1;100;2\$z").assertLinesAre("ABC", "DEF", "GHI")
++
++		withTerminalSized(3, 3).enterString("A\u001b[\$zBC").assertLinesAre(" BC", "   ", "   ")
+ 	}
+ 
+ 	/** http://www.vt100.net/docs/vt510-rm/DECSED */
+@@ -33,9 +33,9 @@ class RectangularAreasTest : TerminalTestCase() {
+ 	fun testSelectiveEraseInDisplay() {
+ 		// ${CSI}1"q enables protection, \${CSI}0"q disables it.
+ 		// ${CSI}?${0,1,2}J" erases (0=cursor to end, 1=start to cursor, 2=complete display).
+-		withTerminalSized(3, 3).enterString("ABCDEFGHI\u001b[?2J").assertLinesAre("   ", "   ", "   ");
+-		withTerminalSized(3, 3).enterString("ABC\u001b[1\"qDE\u001b[0\"qFGHI\u001b[?2J").assertLinesAre("   ", "DE ", "   ");
+-		withTerminalSized(3, 3).enterString("\u001b[1\"qABCDE\u001b[0\"qFGHI\u001b[?2J").assertLinesAre("ABC", "DE ", "   ");
++		withTerminalSized(3, 3).enterString("ABCDEFGHI\u001b[?2J").assertLinesAre("   ", "   ", "   ")
++		withTerminalSized(3, 3).enterString("ABC\u001b[1\"qDE\u001b[0\"qFGHI\u001b[?2J").assertLinesAre("   ", "DE ", "   ")
++		withTerminalSized(3, 3).enterString("\u001b[1\"qABCDE\u001b[0\"qFGHI\u001b[?2J").assertLinesAre("ABC", "DE ", "   ")
+ 	}
+ 
+ 	/** http://vt100.net/docs/vt510-rm/DECSEL */
+@@ -43,12 +43,12 @@ class RectangularAreasTest : TerminalTestCase() {
+ 	fun testSelectiveEraseInLine() {
+ 		// ${CSI}1"q enables protection, \${CSI}0"q disables it.
+ 		// ${CSI}?${0,1,2}K" erases (0=cursor to end, 1=start to cursor, 2=complete line).
+-		withTerminalSized(3, 3).enterString("ABCDEFGHI\u001b[?2K").assertLinesAre("ABC", "DEF", "   ");
+-		withTerminalSized(3, 3).enterString("ABCDE\u001b[?0KFGHI").assertLinesAre("ABC", "DEF", "GHI");
+-		withTerminalSized(3, 3).enterString("ABCDE\u001b[?1KFGHI").assertLinesAre("ABC", "  F", "GHI");
+-		withTerminalSized(3, 3).enterString("ABCDE\u001b[?2KFGHI").assertLinesAre("ABC", "  F", "GHI");
+-		withTerminalSized(3, 3).enterString("ABCDEFGHI\u001b[2;2H\u001b[?0K").assertLinesAre("ABC", "D  ", "GHI");
+-		withTerminalSized(3, 3).enterString("ABC\u001b[1\"qD\u001b[0\"qE\u001b[?2KFGHI").assertLinesAre("ABC", "D F", "GHI");
++		withTerminalSized(3, 3).enterString("ABCDEFGHI\u001b[?2K").assertLinesAre("ABC", "DEF", "   ")
++		withTerminalSized(3, 3).enterString("ABCDE\u001b[?0KFGHI").assertLinesAre("ABC", "DEF", "GHI")
++		withTerminalSized(3, 3).enterString("ABCDE\u001b[?1KFGHI").assertLinesAre("ABC", "  F", "GHI")
++		withTerminalSized(3, 3).enterString("ABCDE\u001b[?2KFGHI").assertLinesAre("ABC", "  F", "GHI")
++		withTerminalSized(3, 3).enterString("ABCDEFGHI\u001b[2;2H\u001b[?0K").assertLinesAre("ABC", "D  ", "GHI")
++		withTerminalSized(3, 3).enterString("ABC\u001b[1\"qD\u001b[0\"qE\u001b[?2KFGHI").assertLinesAre("ABC", "D F", "GHI")
+ 	}
+ 
+ 	/** http://www.vt100.net/docs/vt510-rm/DECSERA */
+@@ -56,72 +56,72 @@ class RectangularAreasTest : TerminalTestCase() {
+ 	fun testSelectiveEraseInRectangle() {
+ 		// ${CSI}1"q enables protection, \${CSI}0"q disables it.
+ 		// ${CSI}?${TOP};${LEFT};${BOTTOM};${RIGHT}${" erases.
+-		withTerminalSized(3, 3).enterString("ABCDEFGHI\u001b[\${").assertLinesAre("   ", "   ", "   ");
+-		withTerminalSized(3, 3).enterString("ABCDEFGHI\u001b[1;1;2;10\${").assertLinesAre("   ", "   ", "GHI");
+-		withTerminalSized(3, 3).enterString("ABCDEFGHI\u001b[2;1;3;10\${").assertLinesAre("ABC", "   ", "   ");
+-		withTerminalSized(3, 3).enterString("ABCDEFGHI\u001b[1;1;100;1\${").assertLinesAre(" BC", " EF", " HI");
+-		withTerminalSized(3, 3).enterString("ABCDEFGHI\u001b[1;1;100;2\${").assertLinesAre("  C", "  F", "  I");
+-		withTerminalSized(3, 3).enterString("ABCDEFGHI\u001b[100;1;100;2\${").assertLinesAre("ABC", "DEF", "GHI");
+-
+-		withTerminalSized(3, 3).enterString("ABCD\u001b[1\"qE\u001b[0\"qFGHI\u001b[\${").assertLinesAre("   ", " E ", "   ");
+-		withTerminalSized(3, 3).enterString("ABCD\u001b[1\"qE\u001b[0\"qFGHI\u001b[1;1;2;10\${").assertLinesAre("   ", " E ", "GHI");
++		withTerminalSized(3, 3).enterString("ABCDEFGHI\u001b[\${").assertLinesAre("   ", "   ", "   ")
++		withTerminalSized(3, 3).enterString("ABCDEFGHI\u001b[1;1;2;10\${").assertLinesAre("   ", "   ", "GHI")
++		withTerminalSized(3, 3).enterString("ABCDEFGHI\u001b[2;1;3;10\${").assertLinesAre("ABC", "   ", "   ")
++		withTerminalSized(3, 3).enterString("ABCDEFGHI\u001b[1;1;100;1\${").assertLinesAre(" BC", " EF", " HI")
++		withTerminalSized(3, 3).enterString("ABCDEFGHI\u001b[1;1;100;2\${").assertLinesAre("  C", "  F", "  I")
++		withTerminalSized(3, 3).enterString("ABCDEFGHI\u001b[100;1;100;2\${").assertLinesAre("ABC", "DEF", "GHI")
++
++		withTerminalSized(3, 3).enterString("ABCD\u001b[1\"qE\u001b[0\"qFGHI\u001b[\${").assertLinesAre("   ", " E ", "   ")
++		withTerminalSized(3, 3).enterString("ABCD\u001b[1\"qE\u001b[0\"qFGHI\u001b[1;1;2;10\${").assertLinesAre("   ", " E ", "GHI")
+ 	}
+ 
+ 	/** http://vt100.net/docs/vt510-rm/DECCRA */
+ 	@Test
+ 	fun testRectangularCopy() {
+ 		// "\${CSI}\${SRC_TOP};\${SRC_LEFT};\${SRC_BOTTOM};\${SRC_RIGHT};\${SRC_PAGE};\${DST_TOP};\${DST_LEFT};\${DST_PAGE}\$v"
+-		withTerminalSized(7, 3).enterString("ABC\r\nDEF\r\nGHI\u001b[1;1;2;2;1;2;5;1\$v").assertLinesAre("ABC    ", "DEF AB ", "GHI DE ");
+-		withTerminalSized(7, 3).enterString("ABC\r\nDEF\r\nGHI\u001b[1;1;3;3;1;1;4;1\$v").assertLinesAre("ABCABC ", "DEFDEF ", "GHIGHI ");
+-		withTerminalSized(7, 3).enterString("ABC\r\nDEF\r\nGHI\u001b[1;1;3;3;1;1;3;1\$v").assertLinesAre("ABABC  ", "DEDEF  ", "GHGHI  ");
++		withTerminalSized(7, 3).enterString("ABC\r\nDEF\r\nGHI\u001b[1;1;2;2;1;2;5;1\$v").assertLinesAre("ABC    ", "DEF AB ", "GHI DE ")
++		withTerminalSized(7, 3).enterString("ABC\r\nDEF\r\nGHI\u001b[1;1;3;3;1;1;4;1\$v").assertLinesAre("ABCABC ", "DEFDEF ", "GHIGHI ")
++		withTerminalSized(7, 3).enterString("ABC\r\nDEF\r\nGHI\u001b[1;1;3;3;1;1;3;1\$v").assertLinesAre("ABABC  ", "DEDEF  ", "GHGHI  ")
+ 		withTerminalSized(7, 3).enterString("   ABC\r\n   DEF\r\n   GHI\u001b[1;4;3;6;1;1;1;1\$v").assertLinesAre("ABCABC ", "DEFDEF ",
+-				"GHIGHI ");
++				"GHIGHI ")
+ 		withTerminalSized(7, 3).enterString("   ABC\r\n   DEF\r\n   GHI\u001b[1;4;3;6;1;1;2;1\$v").assertLinesAre(" ABCBC ", " DEFEF ",
+-				" GHIHI ");
+-		withTerminalSized(3, 3).enterString("ABC\r\nDEF\r\nGHI\u001b[1;1;2;2;1;2;2;1\$v").assertLinesAre("ABC", "DAB", "GDE");
++				" GHIHI ")
++		withTerminalSized(3, 3).enterString("ABC\r\nDEF\r\nGHI\u001b[1;1;2;2;1;2;2;1\$v").assertLinesAre("ABC", "DAB", "GDE")
+ 
+ 		// Enable ${CSI}?6h origin mode (DECOM) and ${CSI}?69h for left/right margin (DECLRMM) enabling, ${CSI}${LEFTMARGIN};${RIGHTMARGIN}s
+ 		// for DECSLRM margin setting.
+-		withTerminalSized(5, 5).enterString("\u001b[?6h\u001b[?69h\u001b[2;4s");
+-		enterString("ABCDEFGHIJK").assertLinesAre(" ABC ", " DEF ", " GHI ", " JK  ", "     ");
+-		enterString("\u001b[1;1;2;2;1;2;2;1\$v").assertLinesAre(" ABC ", " DAB ", " GDE ", " JK  ", "     ");
++		withTerminalSized(5, 5).enterString("\u001b[?6h\u001b[?69h\u001b[2;4s")
++		enterString("ABCDEFGHIJK").assertLinesAre(" ABC ", " DEF ", " GHI ", " JK  ", "     ")
++		enterString("\u001b[1;1;2;2;1;2;2;1\$v").assertLinesAre(" ABC ", " DAB ", " GDE ", " JK  ", "     ")
+ 	}
+ 
+ 	/** http://vt100.net/docs/vt510-rm/DECCARA */
+ 	@Test
+ 	fun testChangeAttributesInRectangularArea() {
+-		var b = TextStyle.CHARACTER_ATTRIBUTE_BOLD;
++		var b = TextStyle.CHARACTER_ATTRIBUTE_BOLD
+ 		// "\${CSI}\${TOP};\${LEFT};\${BOTTOM};\${RIGHT};\${ATTRIBUTES}\$r"
+-		withTerminalSized(3, 3).enterString("ABCDEFGHI\u001b[1;1;2;2;1\$r").assertLinesAre("ABC", "DEF", "GHI");
+-		assertEffectAttributesSet(effectLine(b, b, b), effectLine(b, b, 0), effectLine(0, 0, 0));
++		withTerminalSized(3, 3).enterString("ABCDEFGHI\u001b[1;1;2;2;1\$r").assertLinesAre("ABC", "DEF", "GHI")
++		assertEffectAttributesSet(effectLine(b, b, b), effectLine(b, b, 0), effectLine(0, 0, 0))
+ 
+ 		// Now with http://www.vt100.net/docs/vt510-rm/DECSACE ("\${CSI}2*x") specifying rectangle:
+-		withTerminalSized(3, 3).enterString("\u001b[2*xABCDEFGHI\u001b[1;1;2;2;1\$r").assertLinesAre("ABC", "DEF", "GHI");
+-		assertEffectAttributesSet(effectLine(b, b, 0), effectLine(b, b, 0), effectLine(0, 0, 0));
++		withTerminalSized(3, 3).enterString("\u001b[2*xABCDEFGHI\u001b[1;1;2;2;1\$r").assertLinesAre("ABC", "DEF", "GHI")
++		assertEffectAttributesSet(effectLine(b, b, 0), effectLine(b, b, 0), effectLine(0, 0, 0))
+ 	}
+ 
+ 	/** http://vt100.net/docs/vt510-rm/DECCARA */
+ 	@Test
+ 	fun testReverseAttributesInRectangularArea() {
+-		var b = TextStyle.CHARACTER_ATTRIBUTE_BOLD;
+-		var u = TextStyle.CHARACTER_ATTRIBUTE_UNDERLINE;
+-		var bu = TextStyle.CHARACTER_ATTRIBUTE_BOLD or TextStyle.CHARACTER_ATTRIBUTE_UNDERLINE;
++		var b = TextStyle.CHARACTER_ATTRIBUTE_BOLD
++		var u = TextStyle.CHARACTER_ATTRIBUTE_UNDERLINE
++		var bu = TextStyle.CHARACTER_ATTRIBUTE_BOLD or TextStyle.CHARACTER_ATTRIBUTE_UNDERLINE
+ 		// "\${CSI}\${TOP};\${LEFT};\${BOTTOM};\${RIGHT};\${ATTRIBUTES}\$t"
+-		withTerminalSized(3, 3).enterString("ABCDEFGHI\u001b[1;1;2;2;1\$t").assertLinesAre("ABC", "DEF", "GHI");
+-		assertEffectAttributesSet(effectLine(b, b, b), effectLine(b, b, 0), effectLine(0, 0, 0));
++		withTerminalSized(3, 3).enterString("ABCDEFGHI\u001b[1;1;2;2;1\$t").assertLinesAre("ABC", "DEF", "GHI")
++		assertEffectAttributesSet(effectLine(b, b, b), effectLine(b, b, 0), effectLine(0, 0, 0))
+ 
+ 		// Now with http://www.vt100.net/docs/vt510-rm/DECSACE ("\${CSI}2*x") specifying rectangle:
+-		withTerminalSized(3, 3).enterString("\u001b[2*xABCDEFGHI\u001b[1;1;2;2;1\$t").assertLinesAre("ABC", "DEF", "GHI");
+-		assertEffectAttributesSet(effectLine(b, b, 0), effectLine(b, b, 0), effectLine(0, 0, 0));
++		withTerminalSized(3, 3).enterString("\u001b[2*xABCDEFGHI\u001b[1;1;2;2;1\$t").assertLinesAre("ABC", "DEF", "GHI")
++		assertEffectAttributesSet(effectLine(b, b, 0), effectLine(b, b, 0), effectLine(0, 0, 0))
+ 
+ 		// Check reversal by initially bolding the B:
+-		withTerminalSized(3, 3).enterString("\u001b[2*xA\u001b[1mB\u001b[0mCDEFGHI\u001b[1;1;2;2;1\$t").assertLinesAre("ABC", "DEF", "GHI");
+-		assertEffectAttributesSet(effectLine(b, 0, 0), effectLine(b, b, 0), effectLine(0, 0, 0));
++		withTerminalSized(3, 3).enterString("\u001b[2*xA\u001b[1mB\u001b[0mCDEFGHI\u001b[1;1;2;2;1\$t").assertLinesAre("ABC", "DEF", "GHI")
++		assertEffectAttributesSet(effectLine(b, 0, 0), effectLine(b, b, 0), effectLine(0, 0, 0))
+ 
+ 		// Check reversal by initially underlining A, bolding B, then reversing both bold and underline:
+ 		withTerminalSized(3, 3).enterString("\u001b[2*x\u001b[4mA\u001b[0m\u001b[1mB\u001b[0mCDEFGHI\u001b[1;1;2;2;1;4\$t").assertLinesAre("ABC", "DEF",
+-				"GHI");
+-		assertEffectAttributesSet(effectLine(b, u, 0), effectLine(bu, bu, 0), effectLine(0, 0, 0));
++				"GHI")
++		assertEffectAttributesSet(effectLine(b, u, 0), effectLine(bu, bu, 0), effectLine(0, 0, 0))
+ 	}
+ 
+ }
+diff --git a/ab_cloud-libs-shared/libs/terminal-core/src/commonTest/kotlin/com/termux/terminal/ResizeTest.kt b/ab_cloud-libs-shared/libs/terminal-core/src/commonTest/kotlin/com/termux/terminal/ResizeTest.kt
+index fa718a5d8c..a535b990fd 100644
+--- a/ab_cloud-libs-shared/libs/terminal-core/src/commonTest/kotlin/com/termux/terminal/ResizeTest.kt
++++ b/ab_cloud-libs-shared/libs/terminal-core/src/commonTest/kotlin/com/termux/terminal/ResizeTest.kt
+@@ -6,213 +6,213 @@ class ResizeTest : TerminalTestCase() {
+ 
+ 	@Test
+ 	fun testResizeWhenHasHistory() {
+-		var cols = 3;
+-		withTerminalSized(cols, 3).enterString("111222333444555666777888999").assertCursorAt(2, 2).assertLinesAre("777", "888", "999");
+-		resize(cols, 5).assertCursorAt(4, 2).assertLinesAre("555", "666", "777", "888", "999");
+-		resize(cols, 3).assertCursorAt(2, 2).assertLinesAre("777", "888", "999");
++		var cols = 3
++		withTerminalSized(cols, 3).enterString("111222333444555666777888999").assertCursorAt(2, 2).assertLinesAre("777", "888", "999")
++		resize(cols, 5).assertCursorAt(4, 2).assertLinesAre("555", "666", "777", "888", "999")
++		resize(cols, 3).assertCursorAt(2, 2).assertLinesAre("777", "888", "999")
+ 	}
+ 
+ 	@Test
+ 	fun testResizeWhenInAltBuffer() {
+ 		val rows = 3
+ 		val cols = 3
+-		withTerminalSized(cols, rows).enterString("a\r\ndef\$").assertLinesAre("a  ", "def", "\$  ").assertCursorAt(2, 1);
++		withTerminalSized(cols, rows).enterString("a\r\ndef\$").assertLinesAre("a  ", "def", "\$  ").assertCursorAt(2, 1)
+ 
+ 		// Resize and back again while in main buffer:
+-		resize(cols, 5).assertLinesAre("a  ", "def", "\$  ", "   ", "   ").assertCursorAt(2, 1);
+-		resize(cols, rows).assertLinesAre("a  ", "def", "\$  ").assertCursorAt(2, 1);
++		resize(cols, 5).assertLinesAre("a  ", "def", "\$  ", "   ", "   ").assertCursorAt(2, 1)
++		resize(cols, rows).assertLinesAre("a  ", "def", "\$  ").assertCursorAt(2, 1)
+ 
+ 		// Switch to alt buffer:
+-		enterString("\u001b[?1049h").assertLinesAre("   ", "   ", "   ").assertCursorAt(2, 1);
+-		enterString("h").assertLinesAre("   ", "   ", " h ").assertCursorAt(2, 2);
++		enterString("\u001b[?1049h").assertLinesAre("   ", "   ", "   ").assertCursorAt(2, 1)
++		enterString("h").assertLinesAre("   ", "   ", " h ").assertCursorAt(2, 2)
+ 
+-		resize(cols, 5).resize(cols, rows);
++		resize(cols, 5).resize(cols, rows)
+ 
+ 		// Switch from alt buffer:
+-		enterString("\u001b[?1049l").assertLinesAre("a  ", "def", "\$  ").assertCursorAt(2, 1);
++		enterString("\u001b[?1049l").assertLinesAre("a  ", "def", "\$  ").assertCursorAt(2, 1)
+ 	}
+ 
+ 	@Test
+ 	fun testShrinkingInAltBuffer() {
+-		var rows = 5;
+-		var cols = 3;
+-		withTerminalSized(cols, rows).enterString("A\r\nB\r\nC\r\nD\r\nE").assertLinesAre("A  ", "B  ", "C  ", "D  ", "E  ");
+-		enterString("\u001b[?1049h").assertLinesAre("   ", "   ", "   ", "   ", "   ");
+-		resize(3, 3).enterString("\u001b[?1049lF").assertLinesAre("C  ", "D  ", "EF ");
++		var rows = 5
++		var cols = 3
++		withTerminalSized(cols, rows).enterString("A\r\nB\r\nC\r\nD\r\nE").assertLinesAre("A  ", "B  ", "C  ", "D  ", "E  ")
++		enterString("\u001b[?1049h").assertLinesAre("   ", "   ", "   ", "   ", "   ")
++		resize(3, 3).enterString("\u001b[?1049lF").assertLinesAre("C  ", "D  ", "EF ")
+ 	}
+ 
+ 	@Test
+ 	fun testResizeAfterNewlineWhenInAltBuffer() {
+-		var rows = 3;
+-		var cols = 3;
+-		withTerminalSized(cols, rows);
+-		enterString("a\r\nb\r\nc\r\nd\r\ne\r\nf\r\n").assertLinesAre("e  ", "f  ", "   ").assertCursorAt(2, 0);
+-		assertLineWraps(false, false, false);
++		var rows = 3
++		var cols = 3
++		withTerminalSized(cols, rows)
++		enterString("a\r\nb\r\nc\r\nd\r\ne\r\nf\r\n").assertLinesAre("e  ", "f  ", "   ").assertCursorAt(2, 0)
++		assertLineWraps(false, false, false)
+ 
+ 		// Switch to alt buffer:
+-		enterString("\u001b[?1049h").assertLinesAre("   ", "   ", "   ").assertCursorAt(2, 0);
+-		enterString("h").assertLinesAre("   ", "   ", "h  ").assertCursorAt(2, 1);
++		enterString("\u001b[?1049h").assertLinesAre("   ", "   ", "   ").assertCursorAt(2, 0)
++		enterString("h").assertLinesAre("   ", "   ", "h  ").assertCursorAt(2, 1)
+ 
+ 		// Grow by two rows:
+-		resize(cols, 5).assertLinesAre("   ", "   ", "h  ", "   ", "   ").assertCursorAt(2, 1);
+-		resize(cols, rows).assertLinesAre("   ", "   ", "h  ").assertCursorAt(2, 1);
++		resize(cols, 5).assertLinesAre("   ", "   ", "h  ", "   ", "   ").assertCursorAt(2, 1)
++		resize(cols, rows).assertLinesAre("   ", "   ", "h  ").assertCursorAt(2, 1)
+ 
+ 		// Switch from alt buffer:
+-		enterString("\u001b[?1049l").assertLinesAre("e  ", "f  ", "   ").assertCursorAt(2, 0);
++		enterString("\u001b[?1049l").assertLinesAre("e  ", "f  ", "   ").assertCursorAt(2, 0)
+ 	}
+ 
+ 	@Test
+ 	fun testResizeAfterHistoryWraparound() {
+-		var rows = 3;
+-		var cols = 10;
+-		withTerminalSized(cols, rows);
+-		var buffer = StringBuilder();
++		var rows = 3
++		var cols = 10
++		withTerminalSized(cols, rows)
++		var buffer = StringBuilder()
+ 		for (i in 0 until 1000) {
+-			var s = Integer.toString(i);
+-			enterString(s);
+-			buffer.setLength(0);
+-			buffer.append(s);
++			var s = i.toString()
++			enterString(s)
++			buffer.setLength(0)
++			buffer.append(s)
+ 			while (buffer.length < cols)
+-				buffer.append(' ');
++				buffer.append(' ')
+ 			if (i > rows) {
+-				assertLineIs(rows - 1, buffer.toString());
++				assertLineIs(rows - 1, buffer.toString())
+ 			}
+-			enterString("\r\n");
++			enterString("\r\n")
+ 		}
+-		assertLinesAre("998       ", "999       ", "          ");
+-		resize(cols, 2);
+-		assertLinesAre("999       ", "          ");
+-		resize(cols, 5);
+-		assertLinesAre("996       ", "997       ", "998       ", "999       ", "          ");
+-		resize(cols, rows);
+-		assertLinesAre("998       ", "999       ", "          ");
++		assertLinesAre("998       ", "999       ", "          ")
++		resize(cols, 2)
++		assertLinesAre("999       ", "          ")
++		resize(cols, 5)
++		assertLinesAre("996       ", "997       ", "998       ", "999       ", "          ")
++		resize(cols, rows)
++		assertLinesAre("998       ", "999       ", "          ")
+ 	}
+ 
+ 	@Test
+ 	fun testVerticalResize() {
+-		var rows = 5;
+-		var cols = 3;
++		var rows = 5
++		var cols = 3
+ 
+-		withTerminalSized(cols, rows);
++		withTerminalSized(cols, rows)
+ 		// Foreground color to 119:
+-		enterString("\u001b[38;5;119m");
++		enterString("\u001b[38;5;119m")
+ 		// Background color to 129:
+-		enterString("\u001b[48;5;129m");
++		enterString("\u001b[48;5;129m")
+ 		// Clear with ED, Erase in Display:
+-		enterString("\u001b[2J");
++		enterString("\u001b[2J")
+ 		for (r in 0 until rows) {
+ 			for (c in 0 until cols) {
+-				var style = getStyleAt(r, c);
+-				assertEquals(119, TextStyle.decodeForeColor(style));
+-				assertEquals(129, TextStyle.decodeBackColor(style));
++				var style = getStyleAt(r, c)
++				assertEquals(119, TextStyle.decodeForeColor(style))
++				assertEquals(129, TextStyle.decodeBackColor(style))
+ 			}
+ 		}
+-		enterString("11\r\n22");
+-		assertLinesAre("11 ", "22 ", "   ", "   ", "   ").assertLineWraps(false, false, false, false, false);
+-		resize(cols, rows - 2).assertLinesAre("11 ", "22 ", "   ");
++		enterString("11\r\n22")
++		assertLinesAre("11 ", "22 ", "   ", "   ", "   ").assertLineWraps(false, false, false, false, false)
++		resize(cols, rows - 2).assertLinesAre("11 ", "22 ", "   ")
+ 
+ 		// After resize, screen should still be same color:
+ 		for (r in 0 until rows - 2) {
+ 			for (c in 0 until cols) {
+-				var style = getStyleAt(r, c);
+-				assertEquals(119, TextStyle.decodeForeColor(style));
+-				assertEquals(129, TextStyle.decodeBackColor(style));
++				var style = getStyleAt(r, c)
++				assertEquals(119, TextStyle.decodeForeColor(style))
++				assertEquals(129, TextStyle.decodeBackColor(style))
+ 			}
+ 		}
+ 
+ 		// Background color to 200 and grow back size (which should be cleared to the background color):
+-		enterString("\u001b[48;5;200m");
+-		resize(cols, rows);
++		enterString("\u001b[48;5;200m")
++		resize(cols, rows)
+ 		for (r in 0 until rows) {
+ 			for (c in 0 until cols) {
+-                var style = getStyleAt(r, c);
+-				assertEquals(119, TextStyle.decodeForeColor(style));
+-				assertEquals("wrong at row=" + r, r >= 3 ? 200 : 129, TextStyle.decodeBackColor(style));
++                var style = getStyleAt(r, c)
++				assertEquals(119, TextStyle.decodeForeColor(style))
++				assertEquals("wrong at row=" + r, if (r >= 3) 200 else 129, TextStyle.decodeBackColor(style))
+ 			}
+ 		}
+ 	}
+ 
+ 	@Test
+ 	fun testHorizontalResize() {
+-		var rows = 5;
+-		var cols = 5;
++		var rows = 5
++		var cols = 5
+ 
+-		withTerminalSized(cols, rows);
++		withTerminalSized(cols, rows)
+ 		// Background color to 129:
+ 		// enterString("\u001b[48;5;129m").assertLinesAre(" ", " ", " ", " ", " ");
+-		enterString("1111\r\n2222\r\n3333\r\n4444\r\n5555").assertCursorAt(4, 4);
++		enterString("1111\r\n2222\r\n3333\r\n4444\r\n5555").assertCursorAt(4, 4)
+ 		// assertEquals(129, TextStyle.decodeBackColor(getStyleAt(2, 2)));
+-		assertLinesAre("1111 ", "2222 ", "3333 ", "4444 ", "5555 ").assertLineWraps(false, false, false, false, false);
+-		resize(cols + 2, rows).assertLinesAre("1111   ", "2222   ", "3333   ", "4444   ", "5555   ").assertCursorAt(4, 4);
+-		assertLineWraps(false, false, false, false, false);
+-		resize(cols, rows).assertLinesAre("1111 ", "2222 ", "3333 ", "4444 ", "5555 ").assertCursorAt(4, 4);
+-		assertLineWraps(false, false, false, false, false);
+-		resize(cols - 1, rows).assertLinesAre("2222", "3333", "4444", "5555", "    ").assertCursorAt(4, 0);
+-		assertLineWraps(false, false, false, true, false);
+-		resize(cols - 2, rows).assertLinesAre("3  ", "444", "4  ", "555", "5  ").assertCursorAt(4, 1);
+-		assertLineWraps(false, true, false, true, false);
++		assertLinesAre("1111 ", "2222 ", "3333 ", "4444 ", "5555 ").assertLineWraps(false, false, false, false, false)
++		resize(cols + 2, rows).assertLinesAre("1111   ", "2222   ", "3333   ", "4444   ", "5555   ").assertCursorAt(4, 4)
++		assertLineWraps(false, false, false, false, false)
++		resize(cols, rows).assertLinesAre("1111 ", "2222 ", "3333 ", "4444 ", "5555 ").assertCursorAt(4, 4)
++		assertLineWraps(false, false, false, false, false)
++		resize(cols - 1, rows).assertLinesAre("2222", "3333", "4444", "5555", "    ").assertCursorAt(4, 0)
++		assertLineWraps(false, false, false, true, false)
++		resize(cols - 2, rows).assertLinesAre("3  ", "444", "4  ", "555", "5  ").assertCursorAt(4, 1)
++		assertLineWraps(false, true, false, true, false)
+ 		// Back to original size:
+-		resize(cols, rows).assertLinesAre("1111 ", "2222 ", "3333 ", "4444 ", "5555 ").assertCursorAt(4, 4);
+-		assertLineWraps(false, false, false, false, false);
++		resize(cols, rows).assertLinesAre("1111 ", "2222 ", "3333 ", "4444 ", "5555 ").assertCursorAt(4, 4)
++		assertLineWraps(false, false, false, false, false)
+ 	}
+ 
+ 	@Test
+ 	fun testLineWrap() {
+ 		val rows = 3
+ 		val cols = 5
+-		withTerminalSized(cols, rows).enterString("111111").assertLinesAre("11111", "1    ", "     ");
+-		assertCursorAt(1, 1).assertLineWraps(true, false, false);
++		withTerminalSized(cols, rows).enterString("111111").assertLinesAre("11111", "1    ", "     ")
++		assertCursorAt(1, 1).assertLineWraps(true, false, false)
+ 
+-		resize(7, rows).assertCursorAt(0, 6).assertLinesAre("111111 ", "       ", "       ").assertLineWraps(false, false, false);
+-		resize(cols, rows).assertCursorAt(1, 1).assertLinesAre("11111", "1    ", "     ").assertLineWraps(true, false, false);
++		resize(7, rows).assertCursorAt(0, 6).assertLinesAre("111111 ", "       ", "       ").assertLineWraps(false, false, false)
++		resize(cols, rows).assertCursorAt(1, 1).assertLinesAre("11111", "1    ", "     ").assertLineWraps(true, false, false)
+ 
+-		enterString("2").assertLinesAre("11111", "12   ", "     ").assertLineWraps(true, false, false);
+-		enterString("123").assertLinesAre("11111", "12123", "     ").assertLineWraps(true, false, false);
+-		enterString("W").assertLinesAre("11111", "12123", "W    ").assertLineWraps(true, true, false);
++		enterString("2").assertLinesAre("11111", "12   ", "     ").assertLineWraps(true, false, false)
++		enterString("123").assertLinesAre("11111", "12123", "     ").assertLineWraps(true, false, false)
++		enterString("W").assertLinesAre("11111", "12123", "W    ").assertLineWraps(true, true, false)
+ 
+-		withTerminalSized(cols, rows).enterString("1234512345");
+-		assertLinesAre("12345", "12345", "     ").assertLineWraps(true, false, false);
+-		enterString("W").assertLinesAre("12345", "12345", "W    ").assertLineWraps(true, true, false);
++		withTerminalSized(cols, rows).enterString("1234512345")
++		assertLinesAre("12345", "12345", "     ").assertLineWraps(true, false, false)
++		enterString("W").assertLinesAre("12345", "12345", "W    ").assertLineWraps(true, true, false)
+ 	}
+ 
+ 	@Test
+ 	fun testCursorPositionWhenShrinking() {
+ 		val rows = 5
+ 		val cols = 3
+-		withTerminalSized(cols, rows).enterString("\$ ").assertLinesAre("\$  ", "   ", "   ", "   ", "   ").assertCursorAt(0, 2);
+-		resize(3, 3).assertLinesAre("\$  ", "   ", "   ").assertCursorAt(0, 2);
+-		resize(cols, rows).assertLinesAre("\$  ", "   ", "   ", "   ", "   ").assertCursorAt(0, 2);
++		withTerminalSized(cols, rows).enterString("\$ ").assertLinesAre("\$  ", "   ", "   ", "   ", "   ").assertCursorAt(0, 2)
++		resize(3, 3).assertLinesAre("\$  ", "   ", "   ").assertCursorAt(0, 2)
++		resize(cols, rows).assertLinesAre("\$  ", "   ", "   ", "   ", "   ").assertCursorAt(0, 2)
+ 	}
+ 
+ 	@Test
+ 	fun testResizeWithCombiningCharInLastColumn() {
+-		withTerminalSized(3, 3).enterString("ABC\u0302DEF").assertLinesAre("ABC\u0302", "DEF", "   ");
+-		resize(4, 3).assertLinesAre("ABC\u0302D", "EF  ", "    ");
++		withTerminalSized(3, 3).enterString("ABC\u0302DEF").assertLinesAre("ABC\u0302", "DEF", "   ")
++		resize(4, 3).assertLinesAre("ABC\u0302D", "EF  ", "    ")
+ 
+ 		// Same as above but with colors:
+ 		withTerminalSized(3, 3).enterString("\u001b[37mA\u001b[35mB\u001b[33mC\u0302\u001b[32mD\u001b[31mE\u001b[34mF").assertLinesAre("ABC\u0302",
+-				"DEF", "   ");
+-		resize(4, 3).assertLinesAre("ABC\u0302D", "EF  ", "    ");
+-		assertForegroundIndices(effectLine(7, 5, 3, 2), effectLine(1, 4, 4, 4), effectLine(4, 4, 4, 4));
++				"DEF", "   ")
++		resize(4, 3).assertLinesAre("ABC\u0302D", "EF  ", "    ")
++		assertForegroundIndices(effectLine(7, 5, 3, 2), effectLine(1, 4, 4, 4), effectLine(4, 4, 4, 4))
+ 	}
+ 
+ 	@Test
+ 	fun testResizeWithLineWrappingContinuing() {
+-		withTerminalSized(5, 3).enterString("\r\nAB DE").assertLinesAre("     ", "AB DE", "     ");
+-		resize(4, 3).assertLinesAre("AB D", "E   ", "    ");
+-		resize(3, 3).assertLinesAre("AB ", "DE ", "   ");
+-		resize(5, 3).assertLinesAre("     ", "AB DE", "     ");
++		withTerminalSized(5, 3).enterString("\r\nAB DE").assertLinesAre("     ", "AB DE", "     ")
++		resize(4, 3).assertLinesAre("AB D", "E   ", "    ")
++		resize(3, 3).assertLinesAre("AB ", "DE ", "   ")
++		resize(5, 3).assertLinesAre("     ", "AB DE", "     ")
+ 	}
+ 
+ 	@Test
+ 	fun testResizeWithWideChars() {
+ 		val rows = 3
+ 		val cols = 4
+-		var twoCharsWidthOne = "\uD834\uDD1E" /* U+1D11E */;
+-		withTerminalSized(cols, rows).enterString(twoCharsWidthOne).enterString("\r\n");
+-		enterString(twoCharsWidthOne).assertLinesAre(twoCharsWidthOne + "   ", twoCharsWidthOne + "   ", "    ");
+-		resize(3, 3).assertLinesAre(twoCharsWidthOne + "  ", twoCharsWidthOne + "  ", "   ");
+-		enterString(twoCharsWidthOne).assertLinesAre(twoCharsWidthOne + "  ", twoCharsWidthOne + twoCharsWidthOne + " ", "   ");
++		var twoCharsWidthOne = "\uD834\uDD1E" /* U+1D11E */
++		withTerminalSized(cols, rows).enterString(twoCharsWidthOne).enterString("\r\n")
++		enterString(twoCharsWidthOne).assertLinesAre(twoCharsWidthOne + "   ", twoCharsWidthOne + "   ", "    ")
++		resize(3, 3).assertLinesAre(twoCharsWidthOne + "  ", twoCharsWidthOne + "  ", "   ")
++		enterString(twoCharsWidthOne).assertLinesAre(twoCharsWidthOne + "  ", twoCharsWidthOne + twoCharsWidthOne + " ", "   ")
+ 	}
+ 
+ 	@Test
+@@ -220,13 +220,13 @@ class ResizeTest : TerminalTestCase() {
+ 		val rows = 4
+ 		val cols = 5
+ 
+-		withTerminalSized(cols, rows).enterString("qqrr").assertLinesAre("qqrr ", "     ", "     ", "     ");
+-		resize(2, rows).assertLinesAre("qq", "rr", "  ", "  ");
+-		resize(5, rows).assertLinesAre("qqrr ", "     ", "     ", "     ");
++		withTerminalSized(cols, rows).enterString("qqrr").assertLinesAre("qqrr ", "     ", "     ", "     ")
++		resize(2, rows).assertLinesAre("qq", "rr", "  ", "  ")
++		resize(5, rows).assertLinesAre("qqrr ", "     ", "     ", "     ")
+ 
+-		withTerminalSized(cols, rows).enterString("ＱＲ").assertLinesAre("ＱＲ ", "     ", "     ", "     ");
+-		resize(2, rows).assertLinesAre("Ｑ", "Ｒ", "  ", "  ");
+-		resize(5, rows).assertLinesAre("ＱＲ ", "     ", "     ", "     ");
++		withTerminalSized(cols, rows).enterString("ＱＲ").assertLinesAre("ＱＲ ", "     ", "     ", "     ")
++		resize(2, rows).assertLinesAre("Ｑ", "Ｒ", "  ", "  ")
++		resize(5, rows).assertLinesAre("ＱＲ ", "     ", "     ", "     ")
+ 	}
+ 
+ }
+diff --git a/ab_cloud-libs-shared/libs/terminal-core/src/commonTest/kotlin/com/termux/terminal/ScreenBufferTest.kt b/ab_cloud-libs-shared/libs/terminal-core/src/commonTest/kotlin/com/termux/terminal/ScreenBufferTest.kt
+index b4abbd552d..2814826ad9 100644
+--- a/ab_cloud-libs-shared/libs/terminal-core/src/commonTest/kotlin/com/termux/terminal/ScreenBufferTest.kt
++++ b/ab_cloud-libs-shared/libs/terminal-core/src/commonTest/kotlin/com/termux/terminal/ScreenBufferTest.kt
+@@ -6,67 +6,67 @@ class ScreenBufferTest : TerminalTestCase() {
+ 
+ 	@Test
+ 	fun testBasics() {
+-		var screen = TerminalBuffer(5, 3, 3);
+-		assertEquals("", screen.getTranscriptText());
+-		screen.setChar(0, 0, 'a'.code, 0L);
+-		assertEquals("a", screen.getTranscriptText());
+-		screen.setChar(0, 0, 'b'.code, 0L);
+-		assertEquals("b", screen.getTranscriptText());
+-		screen.setChar(2, 0, 'c'.code, 0L);
+-		assertEquals("b c", screen.getTranscriptText());
+-		screen.setChar(2, 2, 'f'.code, 0L);
+-		assertEquals("b c\n\n  f", screen.getTranscriptText());
+-		screen.blockSet(0, 0, 2, 2, 'X'.code, 0L);
++		var screen = TerminalBuffer(5, 3, 3)
++		assertEquals("", screen.getTranscriptText())
++		screen.setChar(0, 0, 'a'.code, 0L)
++		assertEquals("a", screen.getTranscriptText())
++		screen.setChar(0, 0, 'b'.code, 0L)
++		assertEquals("b", screen.getTranscriptText())
++		screen.setChar(2, 0, 'c'.code, 0L)
++		assertEquals("b c", screen.getTranscriptText())
++		screen.setChar(2, 2, 'f'.code, 0L)
++		assertEquals("b c\n\n  f", screen.getTranscriptText())
++		screen.blockSet(0, 0, 2, 2, 'X'.code, 0L)
+ 	}
+ 
+ 	@Test
+ 	fun testBlockSet() {
+-		var screen = TerminalBuffer(5, 3, 3);
+-		screen.blockSet(0, 0, 2, 2, 'X'.code, 0L);
+-		assertEquals("XX\nXX", screen.getTranscriptText());
+-		screen.blockSet(1, 1, 2, 2, 'Y'.code, 0L);
+-		assertEquals("XX\nXYY\n YY", screen.getTranscriptText());
++		var screen = TerminalBuffer(5, 3, 3)
++		screen.blockSet(0, 0, 2, 2, 'X'.code, 0L)
++		assertEquals("XX\nXX", screen.getTranscriptText())
++		screen.blockSet(1, 1, 2, 2, 'Y'.code, 0L)
++		assertEquals("XX\nXYY\n YY", screen.getTranscriptText())
+ 	}
+ 
+ 	@Test
+ 	fun testGetSelectedText() {
+-		withTerminalSized(5, 3).enterString("ABCDEFGHIJ").assertLinesAre("ABCDE", "FGHIJ", "     ");
+-		assertEquals("AB", mTerminal.getSelectedText(0, 0, 1, 0));
+-		assertEquals("BC", mTerminal.getSelectedText(1, 0, 2, 0));
+-		assertEquals("CDE", mTerminal.getSelectedText(2, 0, 4, 0));
+-		assertEquals("FG", mTerminal.getSelectedText(0, 1, 1, 1));
+-		assertEquals("GH", mTerminal.getSelectedText(1, 1, 2, 1));
+-		assertEquals("HIJ", mTerminal.getSelectedText(2, 1, 4, 1));
++		withTerminalSized(5, 3).enterString("ABCDEFGHIJ").assertLinesAre("ABCDE", "FGHIJ", "     ")
++		assertEquals("AB", mTerminal.getSelectedText(0, 0, 1, 0))
++		assertEquals("BC", mTerminal.getSelectedText(1, 0, 2, 0))
++		assertEquals("CDE", mTerminal.getSelectedText(2, 0, 4, 0))
++		assertEquals("FG", mTerminal.getSelectedText(0, 1, 1, 1))
++		assertEquals("GH", mTerminal.getSelectedText(1, 1, 2, 1))
++		assertEquals("HIJ", mTerminal.getSelectedText(2, 1, 4, 1))
+ 
+-		assertEquals("ABCDEFG", mTerminal.getSelectedText(0, 0, 1, 1));
+-		withTerminalSized(5, 3).enterString("ABCDE\r\nFGHIJ").assertLinesAre("ABCDE", "FGHIJ", "     ");
+-		assertEquals("ABCDE\nFG", mTerminal.getSelectedText(0, 0, 1, 1));
++		assertEquals("ABCDEFG", mTerminal.getSelectedText(0, 0, 1, 1))
++		withTerminalSized(5, 3).enterString("ABCDE\r\nFGHIJ").assertLinesAre("ABCDE", "FGHIJ", "     ")
++		assertEquals("ABCDE\nFG", mTerminal.getSelectedText(0, 0, 1, 1))
+ 	}
+ 
+ 	@Test
+ 	fun testGetSelectedTextJoinFullLines() {
+-		withTerminalSized(5, 3).enterString("ABCDE\r\nFG");
+-		assertEquals("ABCDEFG", mTerminal.getScreen().getSelectedText(0, 0, 1, 1, true, true));
++		withTerminalSized(5, 3).enterString("ABCDE\r\nFG")
++		assertEquals("ABCDEFG", mTerminal.getScreen().getSelectedText(0, 0, 1, 1, true, true))
+ 
+-		withTerminalSized(5, 3).enterString("ABC\r\nFG");
+-		assertEquals("ABC\nFG", mTerminal.getScreen().getSelectedText(0, 0, 1, 1, true, true));
++		withTerminalSized(5, 3).enterString("ABC\r\nFG")
++		assertEquals("ABC\nFG", mTerminal.getScreen().getSelectedText(0, 0, 1, 1, true, true))
+ 	}
+ 
+ 	@Test
+ 	fun testGetWordAtLocation() {
+-		withTerminalSized(5, 3).enterString("ABCDEFGHIJ\r\nKLMNO");
+-		assertEquals("ABCDEFGHIJKLMNO", mTerminal.getScreen().getWordAtLocation(0, 0));
+-		assertEquals("ABCDEFGHIJKLMNO", mTerminal.getScreen().getWordAtLocation(4, 1));
+-		assertEquals("ABCDEFGHIJKLMNO", mTerminal.getScreen().getWordAtLocation(4, 2));
++		withTerminalSized(5, 3).enterString("ABCDEFGHIJ\r\nKLMNO")
++		assertEquals("ABCDEFGHIJKLMNO", mTerminal.getScreen().getWordAtLocation(0, 0))
++		assertEquals("ABCDEFGHIJKLMNO", mTerminal.getScreen().getWordAtLocation(4, 1))
++		assertEquals("ABCDEFGHIJKLMNO", mTerminal.getScreen().getWordAtLocation(4, 2))
+ 
+-		withTerminalSized(5, 3).enterString("ABC DEF GHI ");
+-		assertEquals("ABC", mTerminal.getScreen().getWordAtLocation(0, 0));
+-		assertEquals("", mTerminal.getScreen().getWordAtLocation(3, 0));
+-		assertEquals("DEF", mTerminal.getScreen().getWordAtLocation(4, 0));
+-		assertEquals("DEF", mTerminal.getScreen().getWordAtLocation(0, 1));
+-		assertEquals("DEF", mTerminal.getScreen().getWordAtLocation(1, 1));
+-		assertEquals("GHI", mTerminal.getScreen().getWordAtLocation(0, 2));
+-		assertEquals("", mTerminal.getScreen().getWordAtLocation(1, 2));
+-		assertEquals("", mTerminal.getScreen().getWordAtLocation(2, 2));
++		withTerminalSized(5, 3).enterString("ABC DEF GHI ")
++		assertEquals("ABC", mTerminal.getScreen().getWordAtLocation(0, 0))
++		assertEquals("", mTerminal.getScreen().getWordAtLocation(3, 0))
++		assertEquals("DEF", mTerminal.getScreen().getWordAtLocation(4, 0))
++		assertEquals("DEF", mTerminal.getScreen().getWordAtLocation(0, 1))
++		assertEquals("DEF", mTerminal.getScreen().getWordAtLocation(1, 1))
++		assertEquals("GHI", mTerminal.getScreen().getWordAtLocation(0, 2))
++		assertEquals("", mTerminal.getScreen().getWordAtLocation(1, 2))
++		assertEquals("", mTerminal.getScreen().getWordAtLocation(2, 2))
+ 	}
+ }
+diff --git a/ab_cloud-libs-shared/libs/terminal-core/src/commonTest/kotlin/com/termux/terminal/ScrollRegionTest.kt b/ab_cloud-libs-shared/libs/terminal-core/src/commonTest/kotlin/com/termux/terminal/ScrollRegionTest.kt
+index 59f377a899..7c5ddc6552 100644
+--- a/ab_cloud-libs-shared/libs/terminal-core/src/commonTest/kotlin/com/termux/terminal/ScrollRegionTest.kt
++++ b/ab_cloud-libs-shared/libs/terminal-core/src/commonTest/kotlin/com/termux/terminal/ScrollRegionTest.kt
+@@ -11,70 +11,70 @@ class ScrollRegionTest : TerminalTestCase() {
+ 
+ 	@Test
+ 	fun testScrollRegionTop() {
+-		withTerminalSized(3, 4).enterString("111222333444").assertLinesAre("111", "222", "333", "444");
+-		enterString("\u001b[2r").assertCursorAt(0, 0);
+-		enterString("\r\n\r\n\r\n\r\nCDEFGH").assertLinesAre("111", "444", "CDE", "FGH").assertHistoryStartsWith("333");
+-		enterString("IJK").assertLinesAre("111", "CDE", "FGH", "IJK").assertHistoryStartsWith("444");
++		withTerminalSized(3, 4).enterString("111222333444").assertLinesAre("111", "222", "333", "444")
++		enterString("\u001b[2r").assertCursorAt(0, 0)
++		enterString("\r\n\r\n\r\n\r\nCDEFGH").assertLinesAre("111", "444", "CDE", "FGH").assertHistoryStartsWith("333")
++		enterString("IJK").assertLinesAre("111", "CDE", "FGH", "IJK").assertHistoryStartsWith("444")
+ 		// Reset scroll region and enter line:
+-		enterString("\u001b[r").enterString("\r\n\r\n\r\n").enterString("LMNOPQ").assertLinesAre("CDE", "FGH", "LMN", "OPQ");
++		enterString("\u001b[r").enterString("\r\n\r\n\r\n").enterString("LMNOPQ").assertLinesAre("CDE", "FGH", "LMN", "OPQ")
+ 	}
+ 
+ 	@Test
+ 	fun testScrollRegionBottom() {
+-		withTerminalSized(3, 4).enterString("111222333444");
+-		assertLinesAre("111", "222", "333", "444");
+-		enterString("\u001b[1;3r").assertCursorAt(0, 0);
+-		enterString("\r\n\r\nCDEFGH").assertLinesAre("222", "CDE", "FGH", "444").assertHistoryStartsWith("111");
++		withTerminalSized(3, 4).enterString("111222333444")
++		assertLinesAre("111", "222", "333", "444")
++		enterString("\u001b[1;3r").assertCursorAt(0, 0)
++		enterString("\r\n\r\nCDEFGH").assertLinesAre("222", "CDE", "FGH", "444").assertHistoryStartsWith("111")
+ 		// Reset scroll region and enter line:
+-		enterString("\u001b[r").enterString("\r\n\r\n\r\n").enterString("IJKLMN").assertLinesAre("CDE", "FGH", "IJK", "LMN");
++		enterString("\u001b[r").enterString("\r\n\r\n\r\n").enterString("IJKLMN").assertLinesAre("CDE", "FGH", "IJK", "LMN")
+ 	}
+ 
+ 	@Test
+ 	fun testScrollRegionResetWithOriginMode() {
+-		withTerminalSized(3, 4).enterString("111222333444");
+-		assertLinesAre("111", "222", "333", "444");
++		withTerminalSized(3, 4).enterString("111222333444")
++		assertLinesAre("111", "222", "333", "444")
+ 		// "\u001b[?6h" sets origin mode, so that the later DECSTBM resets cursor to below margin:
+-		enterString("\u001b[?6h\u001b[2r").assertCursorAt(1, 0);
++		enterString("\u001b[?6h\u001b[2r").assertCursorAt(1, 0)
+ 	}
+ 
+ 	@Test
+ 	fun testScrollRegionLeft() {
+ 		// ${CSI}?69h for DECLRMM enabling, ${CSI}${LEFTMARGIN};${RIGHTMARGIN}s for DECSLRM margin setting.
+-		withTerminalSized(3, 3).enterString("\u001b[?69h\u001b[2sABCDEFG").assertLinesAre("ABC", " DE", " FG");
+-		enterString("HI").assertLinesAre("ADE", " FG", " HI").enterString("JK").assertLinesAre("AFG", " HI", " JK");
+-		enterString("\n").assertLinesAre("AHI", " JK", "   ");
++		withTerminalSized(3, 3).enterString("\u001b[?69h\u001b[2sABCDEFG").assertLinesAre("ABC", " DE", " FG")
++		enterString("HI").assertLinesAre("ADE", " FG", " HI").enterString("JK").assertLinesAre("AFG", " HI", " JK")
++		enterString("\n").assertLinesAre("AHI", " JK", "   ")
+ 	}
+ 
+ 	@Test
+ 	fun testScrollRegionRight() {
+ 		// ${CSI}?69h for DECLRMM enabling, ${CSI}${LEFTMARGIN};${RIGHTMARGIN}s for DECSLRM margin setting.
+-		withTerminalSized(3, 3).enterString("YYY\u001b[?69h\u001b[1;2sABCDEF").assertLinesAre("ABY", "CD ", "EF ");
+-		enterString("GH").assertLinesAre("CDY", "EF ", "GH ").enterString("IJ").assertLinesAre("EFY", "GH ", "IJ ");
+-		enterString("\n").assertLinesAre("GHY", "IJ ", "   ");
++		withTerminalSized(3, 3).enterString("YYY\u001b[?69h\u001b[1;2sABCDEF").assertLinesAre("ABY", "CD ", "EF ")
++		enterString("GH").assertLinesAre("CDY", "EF ", "GH ").enterString("IJ").assertLinesAre("EFY", "GH ", "IJ ")
++		enterString("\n").assertLinesAre("GHY", "IJ ", "   ")
+ 	}
+ 
+ 	@Test
+ 	fun testScrollRegionOnAllSides() {
+ 		// ${CSI}?69h for DECLRMM enabling, ${CSI}${LEFTMARGIN};${RIGHTMARGIN}s for DECSLRM margin setting.
+-		withTerminalSized(4, 4).enterString("ABCDEFGHIJKLMNOP").assertLinesAre("ABCD", "EFGH", "IJKL", "MNOP");
++		withTerminalSized(4, 4).enterString("ABCDEFGHIJKLMNOP").assertLinesAre("ABCD", "EFGH", "IJKL", "MNOP")
+ 		// http://www.vt100.net/docs/vt510-rm/DECOM
+-		enterString("\u001b[?6h\u001b[2;3r").assertCursorAt(1, 0);
+-		enterString("\u001b[?69h\u001b[2;3s").assertCursorAt(1, 1);
+-		enterString("QRST").assertLinesAre("ABCD", "EQRH", "ISTL", "MNOP");
+-		enterString("UV").assertLinesAre("ABCD", "ESTH", "IUVL", "MNOP");
++		enterString("\u001b[?6h\u001b[2;3r").assertCursorAt(1, 0)
++		enterString("\u001b[?69h\u001b[2;3s").assertCursorAt(1, 1)
++		enterString("QRST").assertLinesAre("ABCD", "EQRH", "ISTL", "MNOP")
++		enterString("UV").assertLinesAre("ABCD", "ESTH", "IUVL", "MNOP")
+ 	}
+ 
+ 	@Test
+ 	fun testDECCOLMResetsScrollMargin() {
+ 		// DECCOLM — Select 80 or 132 Columns per Page (http://www.vt100.net/docs/vt510-rm/DECCOLM) has the important
+ 		// side effect to clear scroll margins, which is useful for e.g. the "reset" utility to clear scroll margins.
+-		withTerminalSized(3, 4).enterString("111222333444").assertLinesAre("111", "222", "333", "444");
+-		enterString("\u001b[2r\u001b[?3h\r\nABCDEFGHIJKL").assertLinesAre("ABC", "DEF", "GHI", "JKL");
++		withTerminalSized(3, 4).enterString("111222333444").assertLinesAre("111", "222", "333", "444")
++		enterString("\u001b[2r\u001b[?3h\r\nABCDEFGHIJKL").assertLinesAre("ABC", "DEF", "GHI", "JKL")
+ 	}
+ 
+ 	@Test
+ 	fun testScrollOutsideVerticalRegion() {
+-		withTerminalSized(3, 4).enterString("\u001b[0;2rhi\u001b[4;0Hyou").assertLinesAre("hi ", "   ", "   ", "you");
++		withTerminalSized(3, 4).enterString("\u001b[0;2rhi\u001b[4;0Hyou").assertLinesAre("hi ", "   ", "   ", "you")
+ 		//enterString("see").assertLinesAre("hi ", "   ", "   ", "see");
+ 	}
+ 
+@@ -82,56 +82,56 @@ class ScrollRegionTest : TerminalTestCase() {
+ 	fun testNELRespectsLeftMargin() {
+ 		// vttest "Menu 11.3.2: VT420 Cursor-Movement Test", select "10. Test other movement (CR/HT/LF/FF) within margins".
+ 		// The NEL (ESC E) sequence moves cursor to first position on next line, where first position depends on origin mode and margin.
+-		withTerminalSized(3, 3).enterString("\u001b[?69h\u001b[2sABC\u001bED").assertLinesAre("ABC", "D  ", "   ");
+-		withTerminalSized(3, 3).enterString("\u001b[?69h\u001b[2sABC\u001b[?6h\u001bED").assertLinesAre("ABC", " D ", "   ");
++		withTerminalSized(3, 3).enterString("\u001b[?69h\u001b[2sABC\u001bED").assertLinesAre("ABC", "D  ", "   ")
++		withTerminalSized(3, 3).enterString("\u001b[?69h\u001b[2sABC\u001b[?6h\u001bED").assertLinesAre("ABC", " D ", "   ")
+ 	}
+ 
+ 	@Test
+ 	fun testRiRespectsLeftMargin() {
+ 		// Reverse Index (RI), ${ESC}M, should respect horizontal margins:
+-		withTerminalSized(4, 3).enterString("ABCD\u001b[?69h\u001b[2;3s\u001b[?6h\u001bM").assertLinesAre("A  D", " BC ", "    ");
++		withTerminalSized(4, 3).enterString("ABCD\u001b[?69h\u001b[2;3s\u001b[?6h\u001bM").assertLinesAre("A  D", " BC ", "    ")
+ 	}
+ 
+ 	@Test
+ 	fun testSdRespectsLeftMargin() {
+ 		// Scroll Down (SD), ${CSI}${N}T, should respect horizontal margins:
+-		withTerminalSized(4, 3).enterString("ABCD\u001b[?69h\u001b[2;3s\u001b[?6h\u001b[2T").assertLinesAre("A  D", "    ", " BC ");
++		withTerminalSized(4, 3).enterString("ABCD\u001b[?69h\u001b[2;3s\u001b[?6h\u001b[2T").assertLinesAre("A  D", "    ", " BC ")
+ 	}
+ 
+ 	@Test
+ 	fun testBackwardIndex() {
+ 		// vttest "Menu 11.3.2: VT420 Cursor-Movement Test", test 7.
+ 		// Without margins:
+-		withTerminalSized(3, 3).enterString("ABCDEF\u001b6H").assertLinesAre("ABC", "DHF", "   ");
+-		enterString("\u001b6\u001b6I").assertLinesAre("ABC", "IHF", "   ");
+-		enterString("\u001b6\u001b6").assertLinesAre(" AB", " IH", "   ");
++		withTerminalSized(3, 3).enterString("ABCDEF\u001b6H").assertLinesAre("ABC", "DHF", "   ")
++		enterString("\u001b6\u001b6I").assertLinesAre("ABC", "IHF", "   ")
++		enterString("\u001b6\u001b6").assertLinesAre(" AB", " IH", "   ")
+ 		// With left margin:
+-		withTerminalSized(3, 3).enterString("\u001b[?69h\u001b[2sABCDEF\u001b6\u001b6").assertLinesAre("A B", "  D", "  F");
++		withTerminalSized(3, 3).enterString("\u001b[?69h\u001b[2sABCDEF\u001b6\u001b6").assertLinesAre("A B", "  D", "  F")
+ 	}
+ 
+ 	@Test
+ 	fun testForwardIndex() {
+ 		// vttest "Menu 11.3.2: VT420 Cursor-Movement Test", test 8.
+ 		// Without margins:
+-		withTerminalSized(3, 3).enterString("ABCD\u001b9E").assertLinesAre("ABC", "D E", "   ");
+-		enterString("\u001b9").assertLinesAre("BC ", " E ", "   ");
++		withTerminalSized(3, 3).enterString("ABCD\u001b9E").assertLinesAre("ABC", "D E", "   ")
++		enterString("\u001b9").assertLinesAre("BC ", " E ", "   ")
+ 		// With right margin:
+-		withTerminalSized(3, 3).enterString("\u001b[?69h\u001b[0;2sABCD\u001b9").assertLinesAre("B  ", "D  ", "   ");
++		withTerminalSized(3, 3).enterString("\u001b[?69h\u001b[0;2sABCD\u001b9").assertLinesAre("B  ", "D  ", "   ")
+ 	}
+ 
+ 	@Test
+ 	fun testScrollDownWithScrollRegion() {
+-		withTerminalSized(2, 5).enterString("1\r\n2\r\n3\r\n4\r\n5").assertLinesAre("1 ", "2 ", "3 ", "4 ", "5 ");
+-		enterString("\u001b[3r").enterString("\u001b[2T").assertLinesAre("1 ", "2 ", "  ", "  ", "3 ");
++		withTerminalSized(2, 5).enterString("1\r\n2\r\n3\r\n4\r\n5").assertLinesAre("1 ", "2 ", "3 ", "4 ", "5 ")
++		enterString("\u001b[3r").enterString("\u001b[2T").assertLinesAre("1 ", "2 ", "  ", "  ", "3 ")
+ 	}
+ 
+ 	@Test
+ 	fun testScrollDownBelowScrollRegion() {
+-		withTerminalSized(2, 5).enterString("1\r\n2\r\n3\r\n4\r\n5").assertLinesAre("1 ", "2 ", "3 ", "4 ", "5 ");
+-		enterString("\u001b[1;3r"); // DECSTBM margins.
+-		enterString("\u001b[4;1H"); // Place cursor just below bottom margin.
+-		enterString("QQ\r\nRR\r\n\r\n\r\nYY");
+-		assertLinesAre("1 ", "2 ", "3 ", "QQ", "YY");
++		withTerminalSized(2, 5).enterString("1\r\n2\r\n3\r\n4\r\n5").assertLinesAre("1 ", "2 ", "3 ", "4 ", "5 ")
++		enterString("\u001b[1;3r") // DECSTBM margins.
++		enterString("\u001b[4;1H") // Place cursor just below bottom margin.
++		enterString("QQ\r\nRR\r\n\r\n\r\nYY")
++		assertLinesAre("1 ", "2 ", "3 ", "QQ", "YY")
+ 	}
+ 
+ 	/** See https://github.com/termux/termux-app/issues/1340 */
+@@ -144,7 +144,7 @@ class ScrollRegionTest : TerminalTestCase() {
+ 				"   xxx",
+ 				"aaa   ",
+ 				"      "
+-			);
++			)
+ 
+ 		withTerminalSized(6, 4)
+ 			.enterString("\u001b[1;3r\u001b[3;1Haaa\u001b[Bxxx")
+@@ -153,7 +153,7 @@ class ScrollRegionTest : TerminalTestCase() {
+ 				"      ",
+ 				"aaa   ",
+ 				"   xxx"
+-			);
++			)
+ 	}
+ 
+ 	/**
+@@ -161,24 +161,24 @@ class ScrollRegionTest : TerminalTestCase() {
+ 	 */
+ 	@Test
+ 	fun testClearingWhenScrollingWithMargins() {
+-		var newForeground = 2;
+-		var newBackground = 3;
+-		var size = 3;
++		var newForeground = 2
++		var newBackground = 3
++		var size = 3
+ 		val terminal = withTerminalSized(size, size)
+ 			// Enable horizontal margin and set left margin to 1:
+ 			.enterString("\u001b[?69h\u001b[2s")
+ 			// Set foreground and background color:
+ 			.enterString("\u001b[" + (30 + newForeground) + ";" + (40 + newBackground) + "m")
+ 			// Enter newlines to scroll down:
+-			.enterString("\r\n\r\n\r\n\r\n\r\n");
++			.enterString("\r\n\r\n\r\n\r\n\r\n")
+ 		for (row in 0 until size) {
+ 			for (col in 0 until size) {
+ 				// The first column (outside of the scrolling area, due to us setting a left scroll
+ 				// margin of 1) should be unmodified, the others should use the current style:
+ 				val expectedForeground = if (col == 0) TextStyle.COLOR_INDEX_FOREGROUND else newForeground
+ 				val expectedBackground = if (col == 0) TextStyle.COLOR_INDEX_BACKGROUND else newBackground
+-				terminal.assertForegroundColorAt(row, col, expectedForeground);
+-				terminal.assertBackgroundColorAt(row, col, expectedBackground);
++				terminal.assertForegroundColorAt(row, col, expectedForeground)
++				terminal.assertBackgroundColorAt(row, col, expectedBackground)
+ 			}
+ 		}
+ 	}
+diff --git a/ab_cloud-libs-shared/libs/terminal-core/src/commonTest/kotlin/com/termux/terminal/TerminalTest.kt b/ab_cloud-libs-shared/libs/terminal-core/src/commonTest/kotlin/com/termux/terminal/TerminalTest.kt
+index b535af8092..ded520067c 100644
+--- a/ab_cloud-libs-shared/libs/terminal-core/src/commonTest/kotlin/com/termux/terminal/TerminalTest.kt
++++ b/ab_cloud-libs-shared/libs/terminal-core/src/commonTest/kotlin/com/termux/terminal/TerminalTest.kt
+@@ -7,66 +7,66 @@ class TerminalTest : TerminalTestCase() {
+ 	@Test
+ 	fun testCursorPositioning() {
+ 		withTerminalSized(10, 10).placeCursorAndAssert(1, 2).placeCursorAndAssert(3, 5).placeCursorAndAssert(2, 2).enterString("A")
+-				.assertCursorAt(2, 3);
++				.assertCursorAt(2, 3)
+ 	}
+ 
+ 	@Test
+ 	fun testScreen() {
+-		withTerminalSized(3, 3);
+-		assertLinesAre("   ", "   ", "   ");
+-
+-		assertEquals("", mTerminal.getScreen().getTranscriptText());
+-		enterString("hi").assertLinesAre("hi ", "   ", "   ");
+-		assertEquals("hi", mTerminal.getScreen().getTranscriptText());
+-		enterString("\r\nu");
+-		assertEquals("hi\nu", mTerminal.getScreen().getTranscriptText());
+-		mTerminal.reset();
+-		assertEquals("hi\nu", mTerminal.getScreen().getTranscriptText());
+-
+-		withTerminalSized(3, 3).enterString("hello");
+-		assertEquals("hello", mTerminal.getScreen().getTranscriptText());
+-		enterString("\r\nworld");
+-		assertEquals("hello\nworld", mTerminal.getScreen().getTranscriptText());
++		withTerminalSized(3, 3)
++		assertLinesAre("   ", "   ", "   ")
++
++		assertEquals("", mTerminal.getScreen().getTranscriptText())
++		enterString("hi").assertLinesAre("hi ", "   ", "   ")
++		assertEquals("hi", mTerminal.getScreen().getTranscriptText())
++		enterString("\r\nu")
++		assertEquals("hi\nu", mTerminal.getScreen().getTranscriptText())
++		mTerminal.reset()
++		assertEquals("hi\nu", mTerminal.getScreen().getTranscriptText())
++
++		withTerminalSized(3, 3).enterString("hello")
++		assertEquals("hello", mTerminal.getScreen().getTranscriptText())
++		enterString("\r\nworld")
++		assertEquals("hello\nworld", mTerminal.getScreen().getTranscriptText())
+ 	}
+ 
+ 	@Test
+ 	fun testScrollDownInAltBuffer() {
+-		withTerminalSized(3, 3).enterString("\u001b[?1049h");
+-		enterString("\u001b[38;5;111m1\r\n");
+-		enterString("\u001b[38;5;112m2\r\n");
+-		enterString("\u001b[38;5;113m3\r\n");
+-		enterString("\u001b[38;5;114m4\r\n");
+-		enterString("\u001b[38;5;115m5");
+-		assertLinesAre("3  ", "4  ", "5  ");
+-		assertForegroundColorAt(0, 0, 113);
+-		assertForegroundColorAt(1, 0, 114);
+-		assertForegroundColorAt(2, 0, 115);
++		withTerminalSized(3, 3).enterString("\u001b[?1049h")
++		enterString("\u001b[38;5;111m1\r\n")
++		enterString("\u001b[38;5;112m2\r\n")
++		enterString("\u001b[38;5;113m3\r\n")
++		enterString("\u001b[38;5;114m4\r\n")
++		enterString("\u001b[38;5;115m5")
++		assertLinesAre("3  ", "4  ", "5  ")
++		assertForegroundColorAt(0, 0, 113)
++		assertForegroundColorAt(1, 0, 114)
++		assertForegroundColorAt(2, 0, 115)
+ 	}
+ 
+ 	@Test
+ 	fun testMouseClick() {
+-		withTerminalSized(10, 10);
+-		assertFalse(mTerminal.isMouseTrackingActive());
+-		enterString("\u001b[?1000h");
+-		assertTrue(mTerminal.isMouseTrackingActive());
+-		enterString("\u001b[?1000l");
+-		assertFalse(mTerminal.isMouseTrackingActive());
+-		enterString("\u001b[?1000h");
+-		assertTrue(mTerminal.isMouseTrackingActive());
+-
+-		enterString("\u001b[?1006h");
+-		mTerminal.sendMouseEvent(TerminalEmulator.MOUSE_LEFT_BUTTON, 3, 4, true);
+-		assertEquals("\u001b[<0;3;4M", mOutput.getOutputAndClear());
+-		mTerminal.sendMouseEvent(TerminalEmulator.MOUSE_LEFT_BUTTON, 3, 4, false);
+-		assertEquals("\u001b[<0;3;4m", mOutput.getOutputAndClear());
++		withTerminalSized(10, 10)
++		assertFalse(mTerminal.isMouseTrackingActive())
++		enterString("\u001b[?1000h")
++		assertTrue(mTerminal.isMouseTrackingActive())
++		enterString("\u001b[?1000l")
++		assertFalse(mTerminal.isMouseTrackingActive())
++		enterString("\u001b[?1000h")
++		assertTrue(mTerminal.isMouseTrackingActive())
++
++		enterString("\u001b[?1006h")
++		mTerminal.sendMouseEvent(TerminalEmulator.MOUSE_LEFT_BUTTON, 3, 4, true)
++		assertEquals("\u001b[<0;3;4M", mOutput.getOutputAndClear())
++		mTerminal.sendMouseEvent(TerminalEmulator.MOUSE_LEFT_BUTTON, 3, 4, false)
++		assertEquals("\u001b[<0;3;4m", mOutput.getOutputAndClear())
+ 
+ 		// When the client says that a click is outside (which could happen when pixels are outside
+ 		// the terminal area, see https://github.com/termux/termux-app/issues/501) the terminal
+ 		// sends a click at the edge.
+-		mTerminal.sendMouseEvent(TerminalEmulator.MOUSE_LEFT_BUTTON, 0, 0, true);
+-		assertEquals("\u001b[<0;1;1M", mOutput.getOutputAndClear());
+-		mTerminal.sendMouseEvent(TerminalEmulator.MOUSE_LEFT_BUTTON, 11, 11, false);
+-		assertEquals("\u001b[<0;10;10m", mOutput.getOutputAndClear());
++		mTerminal.sendMouseEvent(TerminalEmulator.MOUSE_LEFT_BUTTON, 0, 0, true)
++		assertEquals("\u001b[<0;1;1M", mOutput.getOutputAndClear())
++		mTerminal.sendMouseEvent(TerminalEmulator.MOUSE_LEFT_BUTTON, 11, 11, false)
++		assertEquals("\u001b[<0;10;10m", mOutput.getOutputAndClear())
+ 	}
+ 
+ 	@Test
+@@ -74,22 +74,22 @@ class TerminalTest : TerminalTestCase() {
+ 		// var lowerCaseN = 0x006E;
+ 		// var combiningTilde = 0x0303;
+ 		// var combined = 0x00F1;
+-		withTerminalSized(3, 3).assertLinesAre("   ", "   ", "   ");
+-		enterString("\u006E\u0303");
+-		assertEquals(1, WcWidth.width("\u006E\u0303".toCharArray(), 0));
++		withTerminalSized(3, 3).assertLinesAre("   ", "   ", "   ")
++		enterString("\u006E\u0303")
++		assertEquals(1, WcWidth.width("\u006E\u0303".toCharArray(), 0))
+ 		// assertEquals("\u00F1  ", String(mTerminal.getScreen().getLine(0)));
+-		assertLinesAre("\u006E\u0303  ", "   ", "   ");
++		assertLinesAre("\u006E\u0303  ", "   ", "   ")
+ 	}
+ 
+ 	/** On "\e[18t" xterm replies with "\e[8;\${HEIGHT};\${WIDTH}t" */
+ 	@Test
+ 	fun testReportTerminalSize() {
+-		withTerminalSized(5, 5);
+-		assertEnteringStringGivesResponse("\u001b[18t", "\u001b[8;5;5t");
++		withTerminalSized(5, 5)
++		assertEnteringStringGivesResponse("\u001b[18t", "\u001b[8;5;5t")
+ 		for (width in 3 until 12) {
+ 			for (height in 3 until 12) {
+-				resize(width, height);
+-				assertEnteringStringGivesResponse("\u001b[18t", "\u001b[8;" + height + ";" + width + "t");
++				resize(width, height)
++				assertEnteringStringGivesResponse("\u001b[18t", "\u001b[8;" + height + ";" + width + "t")
+ 			}
+ 		}
+ 	}
+@@ -97,255 +97,255 @@ class TerminalTest : TerminalTestCase() {
+ 	/** Device Status Report (DSR) and Report Cursor Position (CPR). */
+ 	@Test
+ 	fun testDeviceStatusReport() {
+-		withTerminalSized(5, 5);
+-		assertEnteringStringGivesResponse("\u001b[5n", "\u001b[0n");
+-
+-		assertEnteringStringGivesResponse("\u001b[6n", "\u001b[1;1R");
+-		enterString("AB");
+-		assertEnteringStringGivesResponse("\u001b[6n", "\u001b[1;3R");
+-		enterString("\r\n");
+-		assertEnteringStringGivesResponse("\u001b[6n", "\u001b[2;1R");
++		withTerminalSized(5, 5)
++		assertEnteringStringGivesResponse("\u001b[5n", "\u001b[0n")
++
++		assertEnteringStringGivesResponse("\u001b[6n", "\u001b[1;1R")
++		enterString("AB")
++		assertEnteringStringGivesResponse("\u001b[6n", "\u001b[1;3R")
++		enterString("\r\n")
++		assertEnteringStringGivesResponse("\u001b[6n", "\u001b[2;1R")
+ 	}
+ 
+ 	/** Test the cursor shape changes using DECSCUSR. */
+ 	@Test
+ 	fun testSetCursorStyle() {
+-		withTerminalSized(5, 5);
+-		assertEquals(TerminalEmulator.TERMINAL_CURSOR_STYLE_BLOCK, mTerminal.getCursorStyle());
+-		enterString("\u001b[3 q");
+-		assertEquals(TerminalEmulator.TERMINAL_CURSOR_STYLE_UNDERLINE, mTerminal.getCursorStyle());
+-		enterString("\u001b[5 q");
+-		assertEquals(TerminalEmulator.TERMINAL_CURSOR_STYLE_BAR, mTerminal.getCursorStyle());
+-		enterString("\u001b[0 q");
+-		assertEquals(TerminalEmulator.TERMINAL_CURSOR_STYLE_BLOCK, mTerminal.getCursorStyle());
+-		enterString("\u001b[6 q");
+-		assertEquals(TerminalEmulator.TERMINAL_CURSOR_STYLE_BAR, mTerminal.getCursorStyle());
+-		enterString("\u001b[4 q");
+-		assertEquals(TerminalEmulator.TERMINAL_CURSOR_STYLE_UNDERLINE, mTerminal.getCursorStyle());
+-		enterString("\u001b[1 q");
+-		assertEquals(TerminalEmulator.TERMINAL_CURSOR_STYLE_BLOCK, mTerminal.getCursorStyle());
+-		enterString("\u001b[4 q");
+-		assertEquals(TerminalEmulator.TERMINAL_CURSOR_STYLE_UNDERLINE, mTerminal.getCursorStyle());
+-		enterString("\u001b[2 q");
+-		assertEquals(TerminalEmulator.TERMINAL_CURSOR_STYLE_BLOCK, mTerminal.getCursorStyle());
++		withTerminalSized(5, 5)
++		assertEquals(TerminalEmulator.TERMINAL_CURSOR_STYLE_BLOCK, mTerminal.getCursorStyle())
++		enterString("\u001b[3 q")
++		assertEquals(TerminalEmulator.TERMINAL_CURSOR_STYLE_UNDERLINE, mTerminal.getCursorStyle())
++		enterString("\u001b[5 q")
++		assertEquals(TerminalEmulator.TERMINAL_CURSOR_STYLE_BAR, mTerminal.getCursorStyle())
++		enterString("\u001b[0 q")
++		assertEquals(TerminalEmulator.TERMINAL_CURSOR_STYLE_BLOCK, mTerminal.getCursorStyle())
++		enterString("\u001b[6 q")
++		assertEquals(TerminalEmulator.TERMINAL_CURSOR_STYLE_BAR, mTerminal.getCursorStyle())
++		enterString("\u001b[4 q")
++		assertEquals(TerminalEmulator.TERMINAL_CURSOR_STYLE_UNDERLINE, mTerminal.getCursorStyle())
++		enterString("\u001b[1 q")
++		assertEquals(TerminalEmulator.TERMINAL_CURSOR_STYLE_BLOCK, mTerminal.getCursorStyle())
++		enterString("\u001b[4 q")
++		assertEquals(TerminalEmulator.TERMINAL_CURSOR_STYLE_UNDERLINE, mTerminal.getCursorStyle())
++		enterString("\u001b[2 q")
++		assertEquals(TerminalEmulator.TERMINAL_CURSOR_STYLE_BLOCK, mTerminal.getCursorStyle())
+ 	}
+ 
+ 	@Test
+ 	fun testPaste() {
+-		withTerminalSized(5, 5);
+-		mTerminal.paste("hi");
+-		assertEquals("hi", mOutput.getOutputAndClear());
++		withTerminalSized(5, 5)
++		mTerminal.paste("hi")
++		assertEquals("hi", mOutput.getOutputAndClear())
+ 
+-		enterString("\u001b[?2004h");
+-		mTerminal.paste("hi");
+-		assertEquals("\u001b[200~" + "hi" + "\u001b[201~", mOutput.getOutputAndClear());
++		enterString("\u001b[?2004h")
++		mTerminal.paste("hi")
++		assertEquals("\u001b[200~" + "hi" + "\u001b[201~", mOutput.getOutputAndClear())
+ 
+-		enterString("\u001b[?2004l");
+-		mTerminal.paste("hi");
+-		assertEquals("hi", mOutput.getOutputAndClear());
++		enterString("\u001b[?2004l")
++		mTerminal.paste("hi")
++		assertEquals("hi", mOutput.getOutputAndClear())
+ 	}
+ 
+ 	@Test
+ 	fun testSelectGraphics() {
+-		selectGraphicsTestRun(';');
+-		selectGraphicsTestRun(':');
++		selectGraphicsTestRun(';')
++		selectGraphicsTestRun(':')
+ 	}
+ 
+ 	private fun selectGraphicsTestRun(separator: Char) {
+-		withTerminalSized(5, 5);
+-		enterString("\u001b[31m");
+-		assertEquals(mTerminal.mForeColor, 1);
+-		enterString("\u001b[32m");
+-		assertEquals(mTerminal.mForeColor, 2);
+-		enterString("\u001b[43m");
+-		assertEquals(2, mTerminal.mForeColor);
+-		assertEquals(3, mTerminal.mBackColor);
++		withTerminalSized(5, 5)
++		enterString("\u001b[31m")
++		assertEquals(mTerminal.mForeColor, 1)
++		enterString("\u001b[32m")
++		assertEquals(mTerminal.mForeColor, 2)
++		enterString("\u001b[43m")
++		assertEquals(2, mTerminal.mForeColor)
++		assertEquals(3, mTerminal.mBackColor)
+ 
+ 		// SGR 0 should reset both foreground and background color.
+-		enterString("\u001b[0m");
+-		assertEquals(TextStyle.COLOR_INDEX_FOREGROUND, mTerminal.mForeColor);
+-		assertEquals(TextStyle.COLOR_INDEX_BACKGROUND, mTerminal.mBackColor);
++		enterString("\u001b[0m")
++		assertEquals(TextStyle.COLOR_INDEX_FOREGROUND, mTerminal.mForeColor)
++		assertEquals(TextStyle.COLOR_INDEX_BACKGROUND, mTerminal.mBackColor)
+ 
+ 		// Test CSI resetting to default if sequence starts with ; or has sequential ;;
+         // Check TerminalEmulator.parseArg()
+-        enterString("\u001b[31m\u001b[m");
+-        assertEquals(TextStyle.COLOR_INDEX_FOREGROUND, mTerminal.mForeColor);
+-        enterString("\u001b[31m\u001b[;m".replace(';', separator));
+-        assertEquals(TextStyle.COLOR_INDEX_FOREGROUND, mTerminal.mForeColor);
+-        enterString("\u001b[31m\u001b[0m");
+-        assertEquals(TextStyle.COLOR_INDEX_FOREGROUND, mTerminal.mForeColor);
+-        enterString("\u001b[31m\u001b[0;m".replace(';', separator));
+-        assertEquals(TextStyle.COLOR_INDEX_FOREGROUND, mTerminal.mForeColor);
+-        enterString("\u001b[31;;m");
+-        assertEquals(TextStyle.COLOR_INDEX_FOREGROUND, mTerminal.mForeColor);
+-        enterString("\u001b[31::m");
+-        assertEquals(1, mTerminal.mForeColor);
+-        enterString("\u001b[31;m");
+-        assertEquals(TextStyle.COLOR_INDEX_FOREGROUND, mTerminal.mForeColor);
+-        enterString("\u001b[31:m");
+-        assertEquals(1, mTerminal.mForeColor);
+-        enterString("\u001b[31;;41m");
+-        assertEquals(TextStyle.COLOR_INDEX_FOREGROUND, mTerminal.mForeColor);
+-        assertEquals(1, mTerminal.mBackColor);
+-        enterString("\u001b[0m");
+-        assertEquals(TextStyle.COLOR_INDEX_BACKGROUND, mTerminal.mBackColor);
++        enterString("\u001b[31m\u001b[m")
++        assertEquals(TextStyle.COLOR_INDEX_FOREGROUND, mTerminal.mForeColor)
++        enterString("\u001b[31m\u001b[;m".replace(';', separator))
++        assertEquals(TextStyle.COLOR_INDEX_FOREGROUND, mTerminal.mForeColor)
++        enterString("\u001b[31m\u001b[0m")
++        assertEquals(TextStyle.COLOR_INDEX_FOREGROUND, mTerminal.mForeColor)
++        enterString("\u001b[31m\u001b[0;m".replace(';', separator))
++        assertEquals(TextStyle.COLOR_INDEX_FOREGROUND, mTerminal.mForeColor)
++        enterString("\u001b[31;;m")
++        assertEquals(TextStyle.COLOR_INDEX_FOREGROUND, mTerminal.mForeColor)
++        enterString("\u001b[31::m")
++        assertEquals(1, mTerminal.mForeColor)
++        enterString("\u001b[31;m")
++        assertEquals(TextStyle.COLOR_INDEX_FOREGROUND, mTerminal.mForeColor)
++        enterString("\u001b[31:m")
++        assertEquals(1, mTerminal.mForeColor)
++        enterString("\u001b[31;;41m")
++        assertEquals(TextStyle.COLOR_INDEX_FOREGROUND, mTerminal.mForeColor)
++        assertEquals(1, mTerminal.mBackColor)
++        enterString("\u001b[0m")
++        assertEquals(TextStyle.COLOR_INDEX_BACKGROUND, mTerminal.mBackColor)
+ 
+ 		// 256 colors:
+-		enterString("\u001b[38;5;119m".replace(';', separator));
+-		assertEquals(119, mTerminal.mForeColor);
+-		assertEquals(TextStyle.COLOR_INDEX_BACKGROUND, mTerminal.mBackColor);
+-		enterString("\u001b[48;5;129m".replace(';', separator));
+-		assertEquals(119, mTerminal.mForeColor);
+-		assertEquals(129, mTerminal.mBackColor);
++		enterString("\u001b[38;5;119m".replace(';', separator))
++		assertEquals(119, mTerminal.mForeColor)
++		assertEquals(TextStyle.COLOR_INDEX_BACKGROUND, mTerminal.mBackColor)
++		enterString("\u001b[48;5;129m".replace(';', separator))
++		assertEquals(119, mTerminal.mForeColor)
++		assertEquals(129, mTerminal.mBackColor)
+ 
+ 		// Invalid parameter:
+-		enterString("\u001b[48;8;129m".replace(';', separator));
+-		assertEquals(119, mTerminal.mForeColor);
+-		assertEquals(129, mTerminal.mBackColor);
++		enterString("\u001b[48;8;129m".replace(';', separator))
++		assertEquals(119, mTerminal.mForeColor)
++		assertEquals(129, mTerminal.mBackColor)
+ 
+ 		// Multiple parameters at once:
+-		enterString("\u001b[38;5;178".replace(';', separator) + ";" + "48;5;179m".replace(';', separator));
+-		assertEquals(178, mTerminal.mForeColor);
+-		assertEquals(179, mTerminal.mBackColor);
++		enterString("\u001b[38;5;178".replace(';', separator) + ";" + "48;5;179m".replace(';', separator))
++		assertEquals(178, mTerminal.mForeColor)
++		assertEquals(179, mTerminal.mBackColor)
+ 
+ 		// Omitted parameter means zero:
+-		enterString("\u001b[38;5;m".replace(';', separator));
+-		assertEquals(0, mTerminal.mForeColor);
+-		assertEquals(179, mTerminal.mBackColor);
+-		enterString("\u001b[48;5;m".replace(';', separator));
+-		assertEquals(0, mTerminal.mForeColor);
+-		assertEquals(0, mTerminal.mBackColor);
++		enterString("\u001b[38;5;m".replace(';', separator))
++		assertEquals(0, mTerminal.mForeColor)
++		assertEquals(179, mTerminal.mBackColor)
++		enterString("\u001b[48;5;m".replace(';', separator))
++		assertEquals(0, mTerminal.mForeColor)
++		assertEquals(0, mTerminal.mBackColor)
+ 
+ 		// 24 bit colors:
+-		enterString(("\u001b[0m")); // Reset fg and bg colors.
+-		enterString("\u001b[38;2;255;127;2m".replace(';', separator));
+-		var expectedForeground = 0xff000000.toInt() or (255 shl 16) or (127 shl 8) or 2;
+-		assertEquals(expectedForeground, mTerminal.mForeColor);
+-		assertEquals(TextStyle.COLOR_INDEX_BACKGROUND, mTerminal.mBackColor);
+-		enterString("\u001b[48;2;1;2;254m".replace(';', separator));
+-		var expectedBackground = 0xff000000.toInt() or (1 shl 16) or (2 shl 8) or 254;
+-		assertEquals(expectedForeground, mTerminal.mForeColor);
+-		assertEquals(expectedBackground, mTerminal.mBackColor);
++		enterString(("\u001b[0m")) // Reset fg and bg colors.
++		enterString("\u001b[38;2;255;127;2m".replace(';', separator))
++		var expectedForeground = 0xff000000.toInt() or (255 shl 16) or (127 shl 8) or 2
++		assertEquals(expectedForeground, mTerminal.mForeColor)
++		assertEquals(TextStyle.COLOR_INDEX_BACKGROUND, mTerminal.mBackColor)
++		enterString("\u001b[48;2;1;2;254m".replace(';', separator))
++		var expectedBackground = 0xff000000.toInt() or (1 shl 16) or (2 shl 8) or 254
++		assertEquals(expectedForeground, mTerminal.mForeColor)
++		assertEquals(expectedBackground, mTerminal.mBackColor)
+ 
+ 		// 24 bit colors, set fg and bg at once:
+-		enterString(("\u001b[0m")); // Reset fg and bg colors.
+-		assertEquals(TextStyle.COLOR_INDEX_FOREGROUND, mTerminal.mForeColor);
+-		assertEquals(TextStyle.COLOR_INDEX_BACKGROUND, mTerminal.mBackColor);
+-		enterString("\u001b[38;2;255;127;2".replace(';', separator) + ";" + "48;2;1;2;254m".replace(';', separator));
+-		assertEquals(expectedForeground, mTerminal.mForeColor);
+-		assertEquals(expectedBackground, mTerminal.mBackColor);
++		enterString(("\u001b[0m")) // Reset fg and bg colors.
++		assertEquals(TextStyle.COLOR_INDEX_FOREGROUND, mTerminal.mForeColor)
++		assertEquals(TextStyle.COLOR_INDEX_BACKGROUND, mTerminal.mBackColor)
++		enterString("\u001b[38;2;255;127;2".replace(';', separator) + ";" + "48;2;1;2;254m".replace(';', separator))
++		assertEquals(expectedForeground, mTerminal.mForeColor)
++		assertEquals(expectedBackground, mTerminal.mBackColor)
+ 
+ 		// 24 bit colors, invalid input:
+-		enterString("\u001b[38;2;300;127;2;48;2;1;300;254m".replace(';', separator));
+-		assertEquals(expectedForeground, mTerminal.mForeColor);
+-		assertEquals(expectedBackground, mTerminal.mBackColor);
++		enterString("\u001b[38;2;300;127;2;48;2;1;300;254m".replace(';', separator))
++		assertEquals(expectedForeground, mTerminal.mForeColor)
++		assertEquals(expectedBackground, mTerminal.mBackColor)
+ 
+ 		// 24 bit colors, omitted parameter means zero:
+-		enterString("\u001b[38;2;255;127;m".replace(';', separator));
+-		expectedForeground = 0xff000000.toInt() or (255 shl 16) or (127 shl 8);
+-		assertEquals(expectedForeground, mTerminal.mForeColor);
+-		assertEquals(expectedBackground, mTerminal.mBackColor);
+-		enterString("\u001b[38;2;123;;77m".replace(';', separator));
+-		expectedForeground = 0xff000000.toInt() or (123 shl 16) or 77;
+-		assertEquals(expectedForeground, mTerminal.mForeColor);
+-		assertEquals(expectedBackground, mTerminal.mBackColor);
++		enterString("\u001b[38;2;255;127;m".replace(';', separator))
++		expectedForeground = 0xff000000.toInt() or (255 shl 16) or (127 shl 8)
++		assertEquals(expectedForeground, mTerminal.mForeColor)
++		assertEquals(expectedBackground, mTerminal.mBackColor)
++		enterString("\u001b[38;2;123;;77m".replace(';', separator))
++		expectedForeground = 0xff000000.toInt() or (123 shl 16) or 77
++		assertEquals(expectedForeground, mTerminal.mForeColor)
++		assertEquals(expectedBackground, mTerminal.mBackColor)
+ 
+ 		// 24 bit colors, extra sub-parameters are skipped:
+-		expectedForeground = 0xff000000.toInt() or (255 shl 16) or (127 shl 8) or 2;
+-		enterString("\u001b[0;38:2:255:127:2:48:2:1:2:254m");
+-		assertEquals(expectedForeground, mTerminal.mForeColor);
+-		assertEquals(TextStyle.COLOR_INDEX_BACKGROUND, mTerminal.mBackColor);
++		expectedForeground = 0xff000000.toInt() or (255 shl 16) or (127 shl 8) or 2
++		enterString("\u001b[0;38:2:255:127:2:48:2:1:2:254m")
++		assertEquals(expectedForeground, mTerminal.mForeColor)
++		assertEquals(TextStyle.COLOR_INDEX_BACKGROUND, mTerminal.mBackColor)
+ 	}
+ 
+ 	@Test
+ 	fun testBackgroundColorErase() {
+-		var rows = 3;
+-		var cols = 3;
+-		withTerminalSized(cols, rows);
++		var rows = 3
++		var cols = 3
++		withTerminalSized(cols, rows)
+ 		for (r in 0 until rows) {
+ 			for (c in 0 until cols) {
+-				var style = getStyleAt(r, c);
+-				assertEquals(TextStyle.COLOR_INDEX_FOREGROUND, TextStyle.decodeForeColor(style));
+-				assertEquals(TextStyle.COLOR_INDEX_BACKGROUND, TextStyle.decodeBackColor(style));
++				var style = getStyleAt(r, c)
++				assertEquals(TextStyle.COLOR_INDEX_FOREGROUND, TextStyle.decodeForeColor(style))
++				assertEquals(TextStyle.COLOR_INDEX_BACKGROUND, TextStyle.decodeBackColor(style))
+ 			}
+ 		}
+ 		// Foreground color to 119:
+-		enterString("\u001b[38;5;119m");
++		enterString("\u001b[38;5;119m")
+ 		// Background color to 129:
+-		enterString("\u001b[48;5;129m");
++		enterString("\u001b[48;5;129m")
+ 		// Clear with ED, Erase in Display:
+-		enterString("\u001b[2J");
++		enterString("\u001b[2J")
+ 		for (r in 0 until rows) {
+ 			for (c in 0 until cols) {
+-				var style = getStyleAt(r, c);
+-				assertEquals(119, TextStyle.decodeForeColor(style));
+-				assertEquals(129, TextStyle.decodeBackColor(style));
++				var style = getStyleAt(r, c)
++				assertEquals(119, TextStyle.decodeForeColor(style))
++				assertEquals(129, TextStyle.decodeBackColor(style))
+ 			}
+ 		}
+ 		// Background color to 139:
+-		enterString("\u001b[48;5;139m");
++		enterString("\u001b[48;5;139m")
+ 		// Insert two blank lines.
+-		enterString("\u001b[2L");
++		enterString("\u001b[2L")
+ 		for (r in 0 until rows) {
+ 			for (c in 0 until cols) {
+-				var style = getStyleAt(r, c);
+-				assertEquals(if (r == 0 || r == 1) 139 else 129, TextStyle.decodeBackColor(style));
++				var style = getStyleAt(r, c)
++				assertEquals(if (r == 0 || r == 1) 139 else 129, TextStyle.decodeBackColor(style))
+ 			}
+ 		}
+ 
+-		withTerminalSized(cols, rows);
++		withTerminalSized(cols, rows)
+ 		// Background color to 129:
+-		enterString("\u001b[48;5;129m");
++		enterString("\u001b[48;5;129m")
+ 		// Erase two characters, filling them with background color:
+-		enterString("\u001b[2X");
+-		assertEquals(129, TextStyle.decodeBackColor(getStyleAt(0, 0)));
+-		assertEquals(129, TextStyle.decodeBackColor(getStyleAt(0, 1)));
+-		assertEquals(TextStyle.COLOR_INDEX_BACKGROUND, TextStyle.decodeBackColor(getStyleAt(0, 2)));
++		enterString("\u001b[2X")
++		assertEquals(129, TextStyle.decodeBackColor(getStyleAt(0, 0)))
++		assertEquals(129, TextStyle.decodeBackColor(getStyleAt(0, 1)))
++		assertEquals(TextStyle.COLOR_INDEX_BACKGROUND, TextStyle.decodeBackColor(getStyleAt(0, 2)))
+ 	}
+ 
+ 	/** The ncurses library still uses this. */
+ 	@Test
+ 	fun testLineDrawing() {
+ 		// 016 - shift out / G1. 017 - shift in / G0. "ESC ) 0" - use line drawing for G1
+-		withTerminalSized(4, 2).enterString("q\u001b)0q\u000eq\u000fq").assertLinesAre("qq─q", "    ");
++		withTerminalSized(4, 2).enterString("q\u001b)0q\u000eq\u000fq").assertLinesAre("qq─q", "    ")
+ 		// "\u001b7", saving cursor should save G0, G1 and invoked charset and "ESC 8" should restore.
+-		withTerminalSized(4, 2).enterString("\u001b)0\u000eqqq\u001b7\u000f\u001b8q").assertLinesAre("────", "    ");
++		withTerminalSized(4, 2).enterString("\u001b)0\u000eqqq\u001b7\u000f\u001b8q").assertLinesAre("────", "    ")
+ 	}
+ 
+ 	@Test
+ 	fun testSoftTerminalReset() {
+ 		// See http://vt100.net/docs/vt510-rm/DECSTR and https://bugs.debian.org/cgi-bin/bugreport.cgi?bug=650304
+ 		// "\u001b[?7l" is DECRST to disable wrap-around, and DECSTR ("\u001b[!p") should reset it.
+-		withTerminalSized(3, 3).enterString("\u001b[?7lABCD").assertLinesAre("ABD", "   ", "   ");
+-		enterString("\u001b[!pEF").assertLinesAre("ABE", "F  ", "   ");
++		withTerminalSized(3, 3).enterString("\u001b[?7lABCD").assertLinesAre("ABD", "   ", "   ")
++		enterString("\u001b[!pEF").assertLinesAre("ABE", "F  ", "   ")
+ 	}
+ 
+ 	@Test
+ 	fun testBel() {
+-		withTerminalSized(3, 3);
+-		assertEquals(0, mOutput.bellsRung);
+-		enterString("\u0007");
+-		assertEquals(1, mOutput.bellsRung);
+-		enterString("hello\u0007");
+-		assertEquals(2, mOutput.bellsRung);
+-		enterString("\u0007hello");
+-		assertEquals(3, mOutput.bellsRung);
+-		enterString("hello\u0007world");
+-		assertEquals(4, mOutput.bellsRung);
++		withTerminalSized(3, 3)
++		assertEquals(0, mOutput.bellsRung)
++		enterString("\u0007")
++		assertEquals(1, mOutput.bellsRung)
++		enterString("hello\u0007")
++		assertEquals(2, mOutput.bellsRung)
++		enterString("\u0007hello")
++		assertEquals(3, mOutput.bellsRung)
++		enterString("hello\u0007world")
++		assertEquals(4, mOutput.bellsRung)
+ 	}
+ 
+ 	@Test
+ 	fun testAutomargins() {
+-		withTerminalSized(3, 3).enterString("abc").assertLinesAre("abc", "   ", "   ").assertCursorAt(0, 2);
+-		enterString("d").assertLinesAre("abc", "d  ", "   ").assertCursorAt(1, 1);
++		withTerminalSized(3, 3).enterString("abc").assertLinesAre("abc", "   ", "   ").assertCursorAt(0, 2)
++		enterString("d").assertLinesAre("abc", "d  ", "   ").assertCursorAt(1, 1)
+ 
+-		withTerminalSized(3, 3).enterString("abc\r ").assertLinesAre(" bc", "   ", "   ").assertCursorAt(0, 1);
++		withTerminalSized(3, 3).enterString("abc\r ").assertLinesAre(" bc", "   ", "   ").assertCursorAt(0, 1)
+ 	}
+ 
+ 	@Test
+ 	fun testTab() {
+-		withTerminalSized(11, 2).enterString("01234567890\r\tXX").assertLinesAre("01234567XX0", "           ");
+-		withTerminalSized(11, 2).enterString("01234567890\u001b[44m\r\tXX").assertLinesAre("01234567XX0", "           ");
++		withTerminalSized(11, 2).enterString("01234567890\r\tXX").assertLinesAre("01234567XX0", "           ")
++		withTerminalSized(11, 2).enterString("01234567890\u001b[44m\r\tXX").assertLinesAre("01234567XX0", "           ")
+ 	}
+ 
+ }
+diff --git a/ab_cloud-libs-shared/libs/terminal-core/src/commonTest/kotlin/com/termux/terminal/TerminalTestCase.kt b/ab_cloud-libs-shared/libs/terminal-core/src/commonTest/kotlin/com/termux/terminal/TerminalTestCase.kt
+index d5c3e6721d..f2cf984976 100644
+--- a/ab_cloud-libs-shared/libs/terminal-core/src/commonTest/kotlin/com/termux/terminal/TerminalTestCase.kt
++++ b/ab_cloud-libs-shared/libs/terminal-core/src/commonTest/kotlin/com/termux/terminal/TerminalTestCase.kt
+@@ -70,7 +70,7 @@ abstract class TerminalTestCase {
+         assertEquals(expectedResponse, mOutput.getOutputAndClear())
+     }
+ 
+-    protected fun withTerminalSized(columns: Int, rows: Int): TerminalTestCase {
++    fun withTerminalSized(columns: Int, rows: Int): TerminalTestCase {
+         // The tests aren't currently using the client, so a null client will suffice
+         mTerminal = TerminalEmulator(mOutput, columns, rows, INITIAL_CELL_WIDTH_PIXELS, INITIAL_CELL_HEIGHT_PIXELS, rows * 2, null)
+         return this
+@@ -82,13 +82,16 @@ abstract class TerminalTestCase {
+         for (i in rows.indices) assertLineIs(-i - 1, rows[i])
+     }
+ 
+-    protected fun assertInvariants(): TerminalTestCase {
++    fun assertInvariants(): TerminalTestCase {
+         val screen = mTerminal.getScreen()
+         val lines = screen.mLines
+ 
++        // TerminalRow does not override equals, so the set holds identities. Messages are built only on failure: this runs after every input, over up
++        // to 2000 history rows, and a slow test makes the headless browser's test runner drop the connection.
++        val seen = HashSet<TerminalRow>()
+         for (i in lines.indices) {
+             val line = lines[i] ?: continue
+-            assertTrue("Line exists at multiple places: $i", (0 until i).none { lines[it] === line })
++            if (!seen.add(line)) fail("Line exists at multiple places: $i")
+             val text = line.mText
+             val usedChars = line.getSpaceUsed()
+             var currentColumn = 0
+@@ -98,20 +101,20 @@ abstract class TerminalTestCase {
+                 val codePoint: Int
+                 if (c.isHighSurrogate()) {
+                     val lowSurrogate = text[++j]
+-                    assertTrue("High surrogate without following low surrogate", lowSurrogate.isLowSurrogate())
++                    if (!lowSurrogate.isLowSurrogate()) fail("High surrogate without following low surrogate")
+                     codePoint = 0x10000 + ((c.code - 0xD800) shl 10) + (lowSurrogate.code - 0xDC00)
+                 } else {
+-                    assertFalse("Low surrogate without preceding high surrogate", c.isLowSurrogate())
++                    if (c.isLowSurrogate()) fail("Low surrogate without preceding high surrogate")
+                     codePoint = c.code
+                 }
+-                assertTrue("Screen should never contain unassigned characters", mOutput.isAssigned(codePoint))
++                if (!mOutput.isAssigned(codePoint)) fail("Screen should never contain unassigned characters")
+                 val width = WcWidth.width(codePoint)
+-                assertFalse("The first column should not start with combining character", currentColumn == 0 && width < 0)
++                if (currentColumn == 0 && width < 0) fail("The first column should not start with combining character")
+                 if (width > 0) currentColumn += width
+                 j++
+             }
+-            assertEquals("Line whose width does not match screens. line=" + text.concatToString(0, line.getSpaceUsed()),
+-                screen.mColumns, currentColumn)
++            if (screen.mColumns != currentColumn)
++                fail("Line whose width does not match screens: $currentColumn, not ${screen.mColumns}. line=" + text.concatToString(0, usedChars))
+         }
+ 
+         assertEquals("The alt buffer should have have no history", mTerminal.mAltBuffer.mTotalRows, mTerminal.mAltBuffer.mScreenRows)
+@@ -120,7 +123,7 @@ abstract class TerminalTestCase {
+         return this
+     }
+ 
+-    protected fun assertLineIs(line: Int, expected: String) {
++    fun assertLineIs(line: Int, expected: String) {
+         val l = mTerminal.getScreen().allocateFullLineIfNecessary(mTerminal.getScreen().externalToInternalRow(line))
+         val chars = l.mText
+         val textLen = l.getSpaceUsed()
+@@ -153,7 +156,7 @@ abstract class TerminalTestCase {
+         return this
+     }
+ 
+-    protected fun assertLineStartsWith(line: Int, vararg codePoints: Int): TerminalTestCase {
++    fun assertLineStartsWith(line: Int, vararg codePoints: Int): TerminalTestCase {
+         val chars = mTerminal.getScreen().mLines[mTerminal.getScreen().externalToInternalRow(line)]!!.mText
+         var charIndex = 0
+         for (i in codePoints.indices) {
+@@ -165,7 +168,7 @@ abstract class TerminalTestCase {
+         return this
+     }
+ 
+-    protected fun placeCursorAndAssert(row: Int, col: Int): TerminalTestCase {
++    fun placeCursorAndAssert(row: Int, col: Int): TerminalTestCase {
+         // +1 due to escape sequence being one based.
+         enterString("\u001b[" + (row + 1) + ";" + (col + 1) + "H")
+         assertCursorAt(row, col)
+@@ -182,7 +185,7 @@ abstract class TerminalTestCase {
+     /** For testing only. Encoded style according to [TextStyle]. */
+     fun getStyleAt(externalRow: Int, column: Int): Long = mTerminal.getScreen().getStyleAt(externalRow, column)
+ 
+-    protected fun effectLine(vararg bits: Int): EffectLine = EffectLine(bits)
++    fun effectLine(vararg bits: Int): EffectLine = EffectLine(bits)
+ 
+     fun assertEffectAttributesSet(vararg lines: EffectLine): TerminalTestCase {
+         assertEquals(lines.size, mTerminal.getScreen().mScreenRows)
+diff --git a/ab_cloud-libs-shared/libs/terminal-core/src/commonTest/kotlin/com/termux/terminal/UnicodeInputTest.kt b/ab_cloud-libs-shared/libs/terminal-core/src/commonTest/kotlin/com/termux/terminal/UnicodeInputTest.kt
+index 2c8d5fff64..584db8a425 100644
+--- a/ab_cloud-libs-shared/libs/terminal-core/src/commonTest/kotlin/com/termux/terminal/UnicodeInputTest.kt
++++ b/ab_cloud-libs-shared/libs/terminal-core/src/commonTest/kotlin/com/termux/terminal/UnicodeInputTest.kt
+@@ -10,9 +10,9 @@ class UnicodeInputTest : TerminalTestCase() {
+ 		// "If the converter encounters an ill-formed UTF-8 code unit sequence which starts with a valid first byte, but which does not
+ 		// continue with valid successor bytes (see Table 3-7), it must not consume the successor bytes as part of the ill-formed
+ 		// subsequence whenever those successor bytes themselves constitute part of a well-formed UTF-8 code unit subsequence."
+-		withTerminalSized(5, 5);
+-		mTerminal.append(byteArrayOf(0b11101111.toByte(), 'a'.code.toByte()), 2);
+-		assertLineIs(0, TerminalEmulator.UNICODE_REPLACEMENT_CHAR.toChar() + "a   ");
++		withTerminalSized(5, 5)
++		mTerminal.append(byteArrayOf(0b11101111.toByte(), 'a'.code.toByte()), 2)
++		assertLineIs(0, TerminalEmulator.UNICODE_REPLACEMENT_CHAR.toChar() + "a   ")
+ 
+ 		// https://code.google.com/p/chromium/issues/detail?id=212704
+ 		var input = byteArrayOf(
+@@ -23,13 +23,13 @@ class UnicodeInputTest : TerminalTestCase() {
+ 				0x80.toByte(), 0x63.toByte(),
+ 				0x80.toByte(), 0xbf.toByte(),
+ 				0x64.toByte()
+-		);
+-		withTerminalSized(10, 2);
+-		mTerminal.append(input, input.length);
+-		assertLinesAre("a\uFFFD\uFFFD\uFFFDb\uFFFDc\uFFFD\uFFFDd", "          ");
++		)
++		withTerminalSized(10, 2)
++		mTerminal.append(input, input.size)
++		assertLinesAre("a\uFFFD\uFFFD\uFFFDb\uFFFDc\uFFFD\uFFFDd", "          ")
+ 
+ 		// Surrogate pairs.
+-		withTerminalSized(5, 2);
++		withTerminalSized(5, 2)
+ 		input = byteArrayOf(
+ 				0xed.toByte(), 0xa0.toByte(),
+ 				0x80.toByte(), 0xed.toByte(),
+@@ -37,102 +37,102 @@ class UnicodeInputTest : TerminalTestCase() {
+ 				0xed.toByte(), 0xae.toByte(),
+ 				0x80.toByte(), 0xed.toByte(),
+ 				0xbf.toByte(), 0xbf.toByte()
+-		);
+-		mTerminal.append(input, input.length);
+-		assertLinesAre("\uFFFD\uFFFD\uFFFD\uFFFD ", "     ");
++		)
++		mTerminal.append(input, input.size)
++		assertLinesAre("\uFFFD\uFFFD\uFFFD\uFFFD ", "     ")
+ 
+ 		// https://bugzilla.mozilla.org/show_bug.cgi?id=746900: "with this patch 0xe0 0x80 is decoded as two U+FFFDs,
+ 		// but 0xe0 0xa0 is decoded as a single U+FFFD, and this is correct according to the "Best Practices", but IE
+ 		// and Chrome (Version 22.0.1229.94) decode both of them as two U+FFFDs. Opera 12.11 decodes both of them as
+ 		// one U+FFFD".
+-		withTerminalSized(5, 2);
+-		input = byteArrayOf(0xe0.toByte(), 0xa0.toByte(), ' '.code.toByte());
+-		mTerminal.append(input, input.length);
+-		assertLinesAre("\uFFFD    ", "     ");
++		withTerminalSized(5, 2)
++		input = byteArrayOf(0xe0.toByte(), 0xa0.toByte(), ' '.code.toByte())
++		mTerminal.append(input, input.size)
++		assertLinesAre("\uFFFD    ", "     ")
+ 
+ 		// withTerminalSized(5, 2);
+ 		// input = byteArrayOf(0xe0.toByte(), 0x80.toByte(), 'a'.code.toByte());
+-		// mTerminal.append(input, input.length);
++		// mTerminal.append(input, input.size);
+ 		// assertLinesAre("\uFFFD\uFFFDa  ", "     ");
+ 	}
+ 
+ 	@Test
+ 	fun testUnassignedCodePoint() {
+-		withTerminalSized(3, 3);
++		withTerminalSized(3, 3)
+ 		// UTF-8 for U+C2541, an unassigned code point:
+-		var b = byteArrayOf(0xf3.toByte(), 0x82.toByte(), 0x95.toByte(), 0x81.toByte());
+-		mTerminal.append(b, b.length);
+-		enterString("Y");
++		var b = byteArrayOf(0xf3.toByte(), 0x82.toByte(), 0x95.toByte(), 0x81.toByte())
++		mTerminal.append(b, b.size)
++		enterString("Y")
+ 		assertTrue(TerminalEmulator.UNICODE_REPLACEMENT_CHAR <= 0xFFFF)
+-		assertLineStartsWith(0, TerminalEmulator.UNICODE_REPLACEMENT_CHAR, 'Y'.code, ' '.code);
++		assertLineStartsWith(0, TerminalEmulator.UNICODE_REPLACEMENT_CHAR, 'Y'.code, ' '.code)
+ 	}
+ 
+ 	@Test
+ 	fun testStuff() {
+-		withTerminalSized(80, 24);
++		withTerminalSized(80, 24)
+ 		var b = byteArrayOf(0xf3.toByte(), 0x82.toByte(), 0x95.toByte(), 0x81.toByte(), 0x61.toByte(), 0x38.toByte(), 0xe7.toByte(), 0x8f.toByte(),
+ 				0xae.toByte(), 0xc2.toByte(), 0x9f.toByte(), 0xe8.toByte(), 0xa0.toByte(), 0x9f.toByte(), 0xe8.toByte(), 0x8c.toByte(), 0xa4.toByte(),
+ 				0xed.toByte(), 0x93.toByte(), 0x89.toByte(), 0xef.toByte(), 0xbf.toByte(), 0xbd.toByte(), 0x42.toByte(), 0xc2.toByte(), 0x9b.toByte(),
+-				0xe6.toByte(), 0x87.toByte(), 0x89.toByte(), 0x5a.toByte());
+-		mTerminal.append(b, b.length);
++				0xe6.toByte(), 0x87.toByte(), 0x89.toByte(), 0x5a.toByte())
++		mTerminal.append(b, b.size)
+ 	}
+ 
+ 	@Test
+ 	fun testSimpleCombining() {
+-		withTerminalSized(3, 2).enterString(" a\u0302 ").assertLinesAre(" a\u0302 ", "   ");
++		withTerminalSized(3, 2).enterString(" a\u0302 ").assertLinesAre(" a\u0302 ", "   ")
+ 	}
+ 
+ 	@Test
+ 	fun testCombiningCharacterInFirstColumn() {
+-		withTerminalSized(5, 3).enterString("test\r\nhi\r\n").assertLinesAre("test ", "hi   ", "     ");
++		withTerminalSized(5, 3).enterString("test\r\nhi\r\n").assertLinesAre("test ", "hi   ", "     ")
+ 
+ 		// U+0302 is COMBINING CIRCUMFLEX ACCENT. Test case from mosh (http://mosh.mit.edu/).
+-		withTerminalSized(5, 5).enterString("test\r\nabc\r\n\u0302\r\ndef\r\n");
+-		assertLinesAre("test ", "abc  ", " \u0302    ", "def  ", "     ");
++		withTerminalSized(5, 5).enterString("test\r\nabc\r\n\u0302\r\ndef\r\n")
++		assertLinesAre("test ", "abc  ", " \u0302    ", "def  ", "     ")
+ 	}
+ 
+ 	@Test
+ 	fun testCombiningCharacterInLastColumn() {
+-		withTerminalSized(3, 2).enterString("  a\u0302").assertLinesAre("  a\u0302", "   ");
+-		withTerminalSized(3, 2).enterString("  à̲").assertLinesAre("  à̲", "   ");
+-		withTerminalSized(3, 2).enterString("Aà̲F").assertLinesAre("Aà̲F", "   ");
++		withTerminalSized(3, 2).enterString("  a\u0302").assertLinesAre("  a\u0302", "   ")
++		withTerminalSized(3, 2).enterString("  à̲").assertLinesAre("  à̲", "   ")
++		withTerminalSized(3, 2).enterString("Aà̲F").assertLinesAre("Aà̲F", "   ")
+ 	}
+ 
+ 	@Test
+ 	fun testWideCharacterInLastColumn() {
+-		withTerminalSized(3, 2).enterString("  枝\u0302").assertLinesAre("   ", "枝\u0302 ");
++		withTerminalSized(3, 2).enterString("  枝\u0302").assertLinesAre("   ", "枝\u0302 ")
+ 
+-		withTerminalSized(3, 2).enterString(" 枝").assertLinesAre(" 枝", "   ").assertCursorAt(0, 2);
+-		enterString("a").assertLinesAre(" 枝", "a  ");
++		withTerminalSized(3, 2).enterString(" 枝").assertLinesAre(" 枝", "   ").assertCursorAt(0, 2)
++		enterString("a").assertLinesAre(" 枝", "a  ")
+ 	}
+ 
+ 	@Test
+ 	fun testWideCharacterDeletion() {
+ 		// CSI Ps D Cursor Backward Ps Times
+-		withTerminalSized(3, 2).enterString("枝\u001b[Da").assertLinesAre(" a ", "   ");
+-		withTerminalSized(3, 2).enterString("枝\u001b[2Da").assertLinesAre("a  ", "   ");
+-		withTerminalSized(3, 2).enterString("枝\u001b[2D枝").assertLinesAre("枝 ", "   ");
+-		withTerminalSized(3, 2).enterString("枝\u001b[1D枝").assertLinesAre(" 枝", "   ");
+-		withTerminalSized(5, 2).enterString(" 枝 \u001b[Da").assertLinesAre(" 枝a ", "     ");
+-		withTerminalSized(5, 2).enterString("a \u001b[D\u0302").assertLinesAre("a\u0302    ", "     ");
+-		withTerminalSized(5, 2).enterString("枝 \u001b[D\u0302").assertLinesAre("枝\u0302   ", "     ");
+-		enterString("Z").assertLinesAre("枝\u0302Z  ", "     ");
+-		enterString("\u001b[D ").assertLinesAre("枝\u0302   ", "     ");
++		withTerminalSized(3, 2).enterString("枝\u001b[Da").assertLinesAre(" a ", "   ")
++		withTerminalSized(3, 2).enterString("枝\u001b[2Da").assertLinesAre("a  ", "   ")
++		withTerminalSized(3, 2).enterString("枝\u001b[2D枝").assertLinesAre("枝 ", "   ")
++		withTerminalSized(3, 2).enterString("枝\u001b[1D枝").assertLinesAre(" 枝", "   ")
++		withTerminalSized(5, 2).enterString(" 枝 \u001b[Da").assertLinesAre(" 枝a ", "     ")
++		withTerminalSized(5, 2).enterString("a \u001b[D\u0302").assertLinesAre("a\u0302    ", "     ")
++		withTerminalSized(5, 2).enterString("枝 \u001b[D\u0302").assertLinesAre("枝\u0302   ", "     ")
++		enterString("Z").assertLinesAre("枝\u0302Z  ", "     ")
++		enterString("\u001b[D ").assertLinesAre("枝\u0302   ", "     ")
+ 		// Go back two columns, standing at the second half of the wide character:
+-		enterString("\u001b[2DU").assertLinesAre(" U   ", "     ");
++		enterString("\u001b[2DU").assertLinesAre(" U   ", "     ")
+ 	}
+ 
+ 	@Test
+ 	fun testWideCharOverwriting() {
+-		withTerminalSized(3, 2).enterString("abc\u001b[3D枝").assertLinesAre("枝c", "   ");
++		withTerminalSized(3, 2).enterString("abc\u001b[3D枝").assertLinesAre("枝c", "   ")
+ 	}
+ 
+ 	@Test
+ 	fun testOverlongUtf8Encoding() {
+ 		// U+0020 should be encoded as 0x20, 0xc0 0xa0 is an overlong encoding
+ 		// so should be replaced with the replacement char U+FFFD.
+-		withTerminalSized(5, 5).mTerminal.append(byteArrayOf(0xc0.toByte(), 0xa0.toByte(), 'Y'.code.toByte()), 3);
+-		assertLineIs(0, "\uFFFDY   ");
++		withTerminalSized(5, 5).mTerminal.append(byteArrayOf(0xc0.toByte(), 0xa0.toByte(), 'Y'.code.toByte()), 3)
++		assertLineIs(0, "\uFFFDY   ")
+ 	}
+ 
+ 	@Test
+@@ -140,8 +140,8 @@ class UnicodeInputTest : TerminalTestCase() {
+ 		// With wraparound disabled. The behaviour when a wide character is output with cursor in
+ 		// the last column when autowrap is disabled is not obvious, but we expect the wide
+ 		// character to be ignored here.
+-		withTerminalSized(3, 3).enterString("\u001b[?7l").enterString("枝枝枝").assertLinesAre("枝 ", "   ", "   ");
+-		enterString("a枝").assertLinesAre("枝a", "   ", "   ");
++		withTerminalSized(3, 3).enterString("\u001b[?7l").enterString("枝枝枝").assertLinesAre("枝 ", "   ", "   ")
++		enterString("a枝").assertLinesAre("枝a", "   ", "   ")
+ 	}
+ 
+ }
+diff --git a/ab_cloud-libs-shared/web/ai-libs/karma.config.d/timeouts.js b/ab_cloud-libs-shared/web/ai-libs/karma.config.d/timeouts.js
+new file mode 100644
+index 0000000000..69871c7d81
+--- /dev/null
++++ b/ab_cloud-libs-shared/web/ai-libs/karma.config.d/timeouts.js
+@@ -0,0 +1,9 @@
++// #2490 the terminal emulator tests block the page for seconds at a time (thousands of inputs, each checked over the whole history): give the
++// runner longer than its 2 s reconnect default before it gives up on the browser.
++config.set({
++    browserDisconnectTimeout: 30000,
++    browserNoActivityTimeout: 120000,
++    pingTimeout: 30000,
++});
++config.client = config.client || {};
++config.client.mocha = Object.assign({}, config.client.mocha, { timeout: 60000 });

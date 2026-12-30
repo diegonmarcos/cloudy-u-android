@@ -30,8 +30,10 @@ on:
       - "Ship → C3-Morpheus APK (build + push to GHCR via ORAS + attach to GH Release)"
       - "Ship → C3-WatchTower APK (build + push to GHCR via ORAS + attach to GH Release)"
       - "Ship → C3-Watchdog APK (build + push to GHCR via ORAS + attach to GH Release)"
+      - "Ship → CG-Omniverse APK (build + push to GHCR via ORAS + attach to GH Release)"
       - "Ship → Cloud C3 APK (build + push to GHCR via ORAS + attach to GH Release)"
       - "Ship → Cloud Calc APK (build + push to GHCR via ORAS + attach to GH Release)"
+      - "Ship → Cloud Contacts APK (build + push to GHCR via ORAS + attach to GH Release)"
       - "Ship → Cloud Mail (build + publish to GHCR)"
       - "Ship → Cloud Me APK (build + push to GHCR via ORAS + attach to GH Release)"
       - "Ship → Cloud Nix-on-Droid (build + attach to GH Release)"
@@ -41,6 +43,7 @@ on:
       - "Ship → Cloud Wiki APK (build + push to GHCR via ORAS + attach to GH Release)"
       - "Ship → Cloud-C3-WebServer APK (build + push to GHCR via ORAS + attach to GH Release)"
       - "Ship → Hardtech-BioMed APK (build + push to GHCR via ORAS + attach to GH Release)"
+      - "Ship → Hardtech-CAD APK (build + push to GHCR via ORAS + attach to GH Release)"
       - "Ship → cloud-myterminal APK (build + push to GHCR via ORAS + attach to GH Release)"
       - "Ship → the web build of an app whose UI is already web (#2352)"
 

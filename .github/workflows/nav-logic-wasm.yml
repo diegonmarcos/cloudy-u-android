@@ -10,6 +10,8 @@ on:
     paths:
       - "ac_cloud-nav/wasm-logic/**"
       - "ac_cloud-nav/app/src/commonMain/**"
+      - "ac_cloud-nav/app/src/commonTest/**"
+      - "ab_cloud-libs-shared/libs/maps/src/commonMain/**"
       - "1_cicd/src/cicd/nav-logic-wasm.yml"
 
 permissions:
@@ -46,4 +48,4 @@ jobs:
       - name: The shared Cloud Nav sources compile for wasm
         env:
           YARN_IGNORE_PATH: "1"
-        run: cd ac_cloud-nav/wasm-logic && ../../ab_cloud-libs-shared/web/gradlew compileKotlinWasmJs --no-daemon --console=plain
+        run: cd ac_cloud-nav/wasm-logic && ../../ab_cloud-libs-shared/web/gradlew compileKotlinWasmJs compileTestKotlinWasmJs --no-daemon --console=plain

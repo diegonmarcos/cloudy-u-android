@@ -97,11 +97,21 @@ object Voxelverse {
     }
 
     /** The newest entry of the repo's commit Atom feed: short id, date, first line of the message; null when it is not a feed. */
-    fun commit(atom: String): VoxCommit? = runCatching {
+    fun commit(atom: String): VoxCommit? = if (atom.trimStart().startsWith("{")) apiCommit(atom) else runCatching {
         val e = atom.substringAfter("<entry>")
         val id = Regex("<id>[^<]*?([0-9a-f]{7,40})</id>").find(e)!!.groupValues[1].take(7)
         val date = Regex("<updated>(\\d{4}-\\d{2}-\\d{2})").find(e)!!.groupValues[1]
         val title = Regex("<title[^>]*>([^<]*)</title>").find(e)!!.groupValues[1].trim()
         VoxCommit(id, date, title.replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&#39;", "'"))
     }.getOrNull()
+
+    /** The same three facts from the API's `commits/<branch>` answer (what a browser can read); null when it is not one. */
+    private fun apiCommit(json: String): VoxCommit? {
+        val o = parseObject(json) ?: return null
+        val c = o.obj("commit") ?: return null
+        val id = o.str("sha").take(7)
+        val date = c.obj("author")?.str("date").orEmpty().take(10)
+        val title = c.str("message").substringBefore('\n').trim()
+        return if (id.isEmpty() || date.isEmpty()) null else VoxCommit(id, date, title)
+    }
 }
