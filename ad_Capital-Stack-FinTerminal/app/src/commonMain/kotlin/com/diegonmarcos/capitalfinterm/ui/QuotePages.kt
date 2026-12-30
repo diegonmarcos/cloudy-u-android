@@ -1,5 +1,8 @@
 package com.diegonmarcos.capitalfinterm.ui
 
+import com.diegonmarcos.fleet.platform.fleetContext
+import com.diegonmarcos.fleet.platform.FleetDispatchers
+import com.diegonmarcos.capitalfinterm.localToday
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -26,7 +29,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -44,7 +46,6 @@ import com.diegonmarcos.capitalfinterm.ui.fin.FinMatrix
 import com.diegonmarcos.capitalfinterm.ui.fin.FinType
 import com.diegonmarcos.capitalfinterm.ui.fin.LocalFinPalette
 import com.diegonmarcos.fleet.platform.FleetDate
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -59,7 +60,7 @@ private class Live(val decl: QuotesDecl, val snap: QuotesSnapshot, val status: S
 
 @Composable
 private fun rememberLive(symbols: (QuotesDecl) -> List<String>): Live {
-    val ctx = LocalContext.current
+    val ctx = fleetContext()
     val decl = remember { QuotesStore.decl(ctx) }
     var snap by remember { mutableStateOf(QuotesStore.snapshot(ctx)) }
     var status by remember { mutableStateOf("") }
@@ -68,7 +69,7 @@ private fun rememberLive(symbols: (QuotesDecl) -> List<String>): Live {
         if (status == "run") return
         status = "run"
         scope.launch {
-            val n = withContext(Dispatchers.IO) { runCatching { QuotesStore.refresh(decl, symbols(decl), force) } }
+            val n = withContext(FleetDispatchers.io) { runCatching { QuotesStore.refresh(decl, symbols(decl), force) } }
             snap = QuotesStore.snapshot(ctx)
             status = if (n.isSuccess) "ok" else "fail"
         }
@@ -131,7 +132,7 @@ fun QuoteBoardPage(view: String) {
 /** HG > one asset class of the futures board (rows = the roots' front contracts); a tap on a root opens its term structure. */
 @Composable
 fun FuturesBoardPage(classId: String) {
-    val today = remember { FleetDate.parse(java.time.LocalDate.now().toString()) }
+    val today = remember { localToday() }
     val l = rememberLive { d -> d.classes.firstOrNull { it.id == classId }?.let { Quotes.symbolsClass(d, it, today) }.orEmpty() }
     val cls = l.decl.classes.first { it.id == classId }
     var root by rememberSaveable { mutableStateOf("") }
@@ -183,7 +184,7 @@ private fun Curve(prices: List<Double>) {
 /** HG > Hedge calculator: the hedge ratio and notional from a future's declared spec and its delayed price. */
 @Composable
 fun HedgePage() {
-    val today = remember { FleetDate.parse(java.time.LocalDate.now().toString()) }
+    val today = remember { localToday() }
     val l = rememberLive { d -> d.classes.flatMap { c -> Quotes.symbolsClass(d, c, today) } }
     val p = LocalFinPalette.current
     var cls by rememberSaveable { mutableStateOf("fx") }

@@ -1,5 +1,8 @@
 package com.diegonmarcos.capitalfinterm.ui
 
+import com.diegonmarcos.fleet.platform.fleetContext
+import com.diegonmarcos.capitalfinterm.platformSecretBox
+import com.diegonmarcos.fleet.platform.FleetClock
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,7 +18,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.diegonmarcos.capitalfinterm.Alerts
@@ -43,11 +45,11 @@ import com.diegonmarcos.capitalfinterm.ui.fin.LocalFinPalette
  */
 @Composable
 fun QuotePage(symbol: String, nav: FinNav) {
-    val ctx = LocalContext.current
+    val ctx = fleetContext()
     val p = LocalFinPalette.current
     val sources = remember { AssetData.sources(ctx) }
     val dashboards = remember { AssetData.dashboards(ctx) }
-    val box = remember { EncryptedSecretBox(ctx) }
+    val box = remember { platformSecretBox(ctx) }
     var watch by remember { mutableStateOf(Alerts.watchlist(box.get(KEY_WATCHLIST))) }
     val hit = FinStore.entries.entries.firstNotNullOfOrNull { (k, e) ->
         val d = e.data ?: return@firstNotNullOfOrNull null
@@ -59,7 +61,7 @@ fun QuotePage(symbol: String, nav: FinNav) {
     val q = hit?.first
     val entry = hit?.third?.second
     val source = entry?.let { Catalog.byId(sources, it.source) }
-    val stale = entry != null && (entry.failures > 0 || FinFormat.isStale(entry.fetchedAt, System.currentTimeMillis(), entry.source))
+    val stale = entry != null && (entry.failures > 0 || FinFormat.isStale(entry.fetchedAt, FleetClock.nowMs(), entry.source))
     val watched = watch.any { it.equals(symbol, ignoreCase = true) }
     Column(Modifier.fillMaxSize().background(p.canvas).testTag("fin:quotepage:$symbol")) {
         FinQuoteHeader(q ?: if (hit == null && FinStore.entries.isNotEmpty()) FinQuote(symbol, last = "", chg = "", pct = "", date = "") else null,

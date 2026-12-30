@@ -16,11 +16,11 @@ class UrlHttp(
     /** Hosts allowed over plain http: the private mesh names (WireGuard encrypts the hop), taken from the baked fleet declaration. */
     private val cleartextHosts: Set<String> = emptySet(),
 ) : Http {
-    override fun get(url: String): String = call("GET", url)
+    override suspend fun get(url: String): String = call("GET", url)
 
-    override fun post(url: String): String = call("POST", url)
+    override suspend fun post(url: String): String = call("POST", url)
 
-    override fun send(url: String, headers: Map<String, String>, body: String?): String = call(if (body == null) "GET" else "POST", url, headers, body)
+    override suspend fun send(url: String, headers: Map<String, String>, body: String?): String = call(if (body == null) "GET" else "POST", url, headers, body)
 
     private fun call(method: String, url: String, headers: Map<String, String> = emptyMap(), body: String? = null): String {
         val u = URL(url)

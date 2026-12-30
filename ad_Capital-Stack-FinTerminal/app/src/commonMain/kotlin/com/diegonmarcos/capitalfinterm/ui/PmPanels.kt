@@ -1,5 +1,7 @@
 package com.diegonmarcos.capitalfinterm.ui
 
+import com.diegonmarcos.fleet.platform.fleetContext
+import com.diegonmarcos.fleet.platform.FleetDispatchers
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -19,7 +21,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import com.diegonmarcos.capitalfinterm.AssetData
 import com.diegonmarcos.capitalfinterm.PmPerfDecl
@@ -34,7 +35,6 @@ import com.diegonmarcos.capitalfinterm.ui.fin.FinDim
 import com.diegonmarcos.capitalfinterm.ui.fin.FinMatrix
 import com.diegonmarcos.capitalfinterm.ui.fin.FinType
 import com.diegonmarcos.capitalfinterm.ui.fin.LocalFinPalette
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -48,7 +48,7 @@ private class PerfLive(val results: Map<String, PmResult>, val status: String, v
 
 @Composable
 private fun rememberPerf(decl: PmPerfDecl, portfolios: List<PmPortfolio>): PerfLive {
-    val ctx = LocalContext.current
+    val ctx = fleetContext()
     val baked = remember { PmPerfStore.snapshot(AssetData.read(ctx, PmPerfStore.SNAPSHOT), decl) }
     var results by remember { mutableStateOf(PmPerfStore.merged(baked)) }
     var status by remember { mutableStateOf("") }
@@ -57,7 +57,7 @@ private fun rememberPerf(decl: PmPerfDecl, portfolios: List<PmPortfolio>): PerfL
         if (status == "run") return
         status = "run"
         scope.launch {
-            val n = withContext(Dispatchers.IO) { runCatching { PmPerfStore.refresh(decl, portfolios, force) } }
+            val n = withContext(FleetDispatchers.io) { runCatching { PmPerfStore.refresh(decl, portfolios, force) } }
             results = PmPerfStore.merged(baked)
             status = if (n.isSuccess) "ok" else "fail"
         }
@@ -69,7 +69,7 @@ private fun rememberPerf(decl: PmPerfDecl, portfolios: List<PmPortfolio>): PerfL
 /** PM > Portfolios: the two tables (Portfolios DM vs EM, Portfolios US Cyclicals) with Portfolio | Vol | Top 3 | See all; a tap on a row lists its full allocation. */
 @Composable
 fun PortfoliosPanel() {
-    val ctx = LocalContext.current
+    val ctx = fleetContext()
     val json = remember { AssetData.read(ctx, AssetData.PM) }
     val dashboards = remember { AssetData.dashboards(ctx) }
     val decl = remember { PmPortfolios.parse(json) { id -> dashboards.firstOrNull { it.id == id }?.entry ?: id } }
@@ -105,7 +105,7 @@ fun PortfoliosPanel() {
 /** PM > Performance: every portfolio of both tables, Today | Last 7d | Last 30d | MTD | YTD | Last 1y | Last 3y CAGR from real delayed closes, each row with its as-of date. */
 @Composable
 fun PerformancePanel() {
-    val ctx = LocalContext.current
+    val ctx = fleetContext()
     val json = remember { AssetData.read(ctx, AssetData.PM) }
     val dashboards = remember { AssetData.dashboards(ctx) }
     val decl = remember { PmPortfolios.parse(json) { id -> dashboards.firstOrNull { it.id == id }?.entry ?: id } }
@@ -119,7 +119,7 @@ fun PerformancePanel() {
             val rows = ArrayList<List<String>>(); val heat = ArrayList<List<Float?>>()
             for (pf in decl.portfolios) {
                 val r = live.results[pf.id]
-                val cells = perf.windows.map { w -> r?.values?.get(w.id)?.let { PmPerformance.format(it) } ?: perf.word("na") }
+                val cells = perf.windows.map { w -> r?.values?.get(w.id)?.let { PmPerformance.percent(it) } ?: perf.word("na") }
                 rows += listOf(pf.name) + cells + (r?.asOf?.toString() ?: perf.word("na"))
                 heat += listOf<Float?>(null) + perf.windows.map { w -> r?.values?.get(w.id)?.let { (it * 100.0 / perf.heatPct).coerceIn(-1.0, 1.0).toFloat() } } + listOf<Float?>(null)
             }

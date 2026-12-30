@@ -60,3 +60,6 @@ fun englishDate(day: Int, month: String, year: Int): String {
     while (d > 28 && runCatching { FleetDate.of(year, m, d) }.isFailure) d--
     return FleetDate.of(year, m, d).toString()
 }
+
+/** Today in the device's zone (FleetClock's offset). */
+fun localToday(): FleetDate = FleetClock.nowMs().let { FleetDate.ofEpochDay((it + FleetClock.offsetMs(it)).floorDiv(DAY_MS)) }

@@ -237,7 +237,7 @@ object FreeStack {
     }
 
     /** One direct request for [item] (a FRED id, ticker or CIK; ignored for OpenFIGI, which posts its declared jobs) in [format]. */
-    fun fetch(s: FreeSource, format: String, item: String, http: Http, gate: RateGate, contact: String, key: String?): String {
+    suspend fun fetch(s: FreeSource, format: String, item: String, http: Http, gate: RateGate, contact: String, key: String?): String {
         val h = headers(s, contact, key)
         val path = s.formats[format] ?: s.path
         val u = url(s, path, mapOf("code" to item, "cik" to item))

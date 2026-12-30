@@ -86,7 +86,7 @@ object PmPerformance {
         return PmResult(path.last().first, windows(path, decl.windows), vol1y(path), null)
     }
 
-    fun format(v: Double?): String = if (v == null || !v.isFinite()) "" else finFmt("%+.2f", v * 100.0)
+    fun percent(v: Double?): String = if (v == null || !v.isFinite()) "" else finFmt("%+.2f", v * 100.0)
 }
 
 /** Where the Performance page reads its numbers: the baked snapshot (data/pm-performance.json), then what the last refresh computed from fresh closes (the later as-of wins). A refresh runs when the page opens or is pulled; a symbol asked within the TTL is not asked again. */
@@ -108,11 +108,11 @@ object PmPerfStore {
     fun merged(baked: Map<String, PmResult>): Map<String, PmResult> = baked + live.filter { (k, v) -> v.asOf != null && (baked[k]?.asOf?.let { v.asOf >= it } ?: true) }
 
     /** Fetches the closes of every proxy the portfolios need (within the TTL once), computes each portfolio and keeps the results; returns how many portfolios have numbers. Blocking. */
-    fun refresh(decl: PmPerfDecl, portfolios: List<PmPortfolio>, force: Boolean, http: Http = platformHttp(8_000_000), now: () -> Long = { FleetClock.nowMs() }): Int {
+    suspend fun refresh(decl: PmPerfDecl, portfolios: List<PmPortfolio>, force: Boolean, http: Http = platformHttp(8_000_000), now: () -> Long = { FleetClock.nowMs() }): Int {
         val t = now()
         val symbols = portfolios.flatMap { it.legs }.mapNotNull { it.symbol }.distinct().filter { force || t - (asked[it] ?: 0L) >= decl.ttlSeconds * 1000L }
         platformParallel(6, 3 * 60_000L, symbols.map { s ->
-            {
+            suspend {
                 val url = decl.historyUrl.replace("{symbol}", PureCodec.encode(s))
                 val series = runCatching { PmPerformance.parseHistory(http.send(url, mapOf("User-Agent" to decl.userAgent), null)) }.getOrNull()
                 asked[s] = t

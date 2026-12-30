@@ -293,7 +293,10 @@ if (findProperty('fleet.wasm') == 'true') {
             }
             wasmJsMain.kotlin.srcDir(schemaCheck)
             wasmJsMain.dependencies { implementation npm('@js-joda/timezone', '2.22.0') }
-            wasmJsTest.dependencies { implementation 'org.jetbrains.kotlin:kotlin-test' }
+            wasmJsTest.dependencies {
+                implementation 'org.jetbrains.kotlin:kotlin-test'
+                implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0'
+            }
         }
     }
     // A red browser test must say what it got: Karma's default names only the exception class.

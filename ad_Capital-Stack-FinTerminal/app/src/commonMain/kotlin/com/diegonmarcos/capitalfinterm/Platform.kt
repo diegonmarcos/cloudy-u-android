@@ -1,5 +1,6 @@
 package com.diegonmarcos.capitalfinterm
 
+import androidx.compose.runtime.Composable
 import com.diegonmarcos.capitalfinterm.ui.fin.FinFontSet
 import com.diegonmarcos.fleet.platform.FleetContext
 import com.diegonmarcos.fleet.platform.KvStore
@@ -13,7 +14,7 @@ expect fun platformAssetText(ctx: FleetContext, name: String): String
 expect fun platformCbCached(ctx: FleetContext): String?
 
 /** Fetches the central-bank series from their sources; throws when none answers. */
-expect fun platformCbRefresh(ctx: FleetContext, decl: CbDecl): CbSnapshot
+expect suspend fun platformCbRefresh(ctx: FleetContext, decl: CbDecl): CbSnapshot
 
 /** What the page says when a refresh fails. */
 expect fun platformCbFailNote(decl: CbDecl): String
@@ -31,7 +32,7 @@ expect fun <K : Any, V : Any> platformCache(): MutableMap<K, V>
 expect fun platformFinFonts(): FinFontSet
 
 /** Runs [tasks] on at most [threads] threads (the web has one) and returns when they are done; with [waitMs] above 0, after that long at most. */
-expect fun platformParallel(threads: Int, waitMs: Long, tasks: List<() -> Unit>)
+expect suspend fun platformParallel(threads: Int, waitMs: Long, tasks: List<suspend () -> Unit>)
 
 /** Blocks the calling thread for [ms] (request pacing). */
 expect fun platformSleep(ms: Long)
@@ -47,3 +48,30 @@ expect fun platformZoneId(): String
 
 /** A GET of the private mesh: plain http is allowed to [hosts] only (WireGuard encrypts the hop). */
 expect fun platformMeshHttp(connectMs: Int, readMs: Int, hosts: Set<String>): Http
+
+/** Opens [url] outside the app (a browser; on the web a new tab). */
+expect fun platformOpenUrl(ctx: FleetContext, url: String)
+
+/** Puts [text] on the clipboard; false when the platform refuses. */
+expect fun platformCopy(ctx: FleetContext, label: String, text: String): Boolean
+
+/** Hands a text file to the platform's share sheet. */
+expect fun platformShare(ctx: FleetContext, name: String, text: String)
+
+/** The context that outlives a screen, for objects kept for the process. */
+expect fun platformAppContext(ctx: FleetContext): FleetContext
+
+/** True when the system asks for no motion. */
+expect fun platformReduceMotion(ctx: FleetContext): Boolean
+
+/** True while the screen is in front (the panels refresh only then). */
+@Composable
+expect fun platformResumed(): Boolean
+
+/** The system Back, while [enabled]; a browser has no system Back the page can take. */
+@Composable
+expect fun platformBack(enabled: Boolean, onBack: () -> Unit)
+
+/** True once [platformFinFonts] can read its files. */
+@Composable
+expect fun platformFontsReady(): Boolean

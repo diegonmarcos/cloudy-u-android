@@ -1,5 +1,18 @@
 package com.diegonmarcos.capitalfinterm.ui
 
+import com.diegonmarcos.fleet.platform.fleetContext
+import com.diegonmarcos.capitalfinterm.platformAppContext
+import com.diegonmarcos.capitalfinterm.platformCache
+import com.diegonmarcos.capitalfinterm.platformMeshHttp
+import com.diegonmarcos.capitalfinterm.platformResumed
+import com.diegonmarcos.capitalfinterm.platformSecretBox
+import com.diegonmarcos.capitalfinterm.utcMinute
+import com.diegonmarcos.fleet.platform.FleetClock
+import com.diegonmarcos.fleet.platform.FleetContext
+import com.diegonmarcos.fleet.platform.FleetDispatchers
+import com.diegonmarcos.fleet.platform.FleetIOException
+import com.diegonmarcos.fleet.platform.fleetString
+import kotlin.random.Random
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -36,7 +49,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
@@ -49,13 +61,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.diegonmarcos.capitalfinterm.Alerts
 import com.diegonmarcos.capitalfinterm.AssetData
 import com.diegonmarcos.capitalfinterm.AssetHttp
@@ -77,10 +86,8 @@ import com.diegonmarcos.capitalfinterm.ModelCtx
 import com.diegonmarcos.capitalfinterm.Panel
 import com.diegonmarcos.capitalfinterm.PanelData
 import com.diegonmarcos.capitalfinterm.Priority
-import com.diegonmarcos.capitalfinterm.R
 import com.diegonmarcos.capitalfinterm.Source
 import com.diegonmarcos.capitalfinterm.SourceKeys
-import com.diegonmarcos.capitalfinterm.UrlHttp
 import com.diegonmarcos.capitalfinterm.UserLists
 import com.diegonmarcos.capitalfinterm.ui.fin.FinBars
 import com.diegonmarcos.capitalfinterm.ui.fin.FinCard
@@ -122,7 +129,6 @@ import com.diegonmarcos.capitalfinterm.ui.fin.LocalFinPalette
 import com.diegonmarcos.capitalfinterm.utcToday
 import com.diegonmarcos.fleet.platform.FleetDate
 import com.diegonmarcos.superapp.uikit.KitState
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -131,42 +137,39 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import java.time.LocalTime
-import java.time.ZoneOffset
-import java.time.temporal.ChronoUnit
 
 /**
- * The process-wide network seam of the dashboards: Android's resolver through UrlHttp, an answer remembered for a minute. The mesh hosts
+ * The process-wide network seam of the dashboards: the platform's GET, an answer remembered for a minute. The mesh hosts
  * (taken from the baked fleet declaration) are the only ones allowed over plain http, WireGuard encrypting that hop.
  */
 object Net {
     private val cleartext: Set<String> by lazy { Decl.fleetMesh.values.map { Mesh.hostOf(it) }.toSet() }
-    val cache: CachedHttp by lazy { CachedHttp(UrlHttp(cleartextHosts = cleartext)) }
+    val cache: CachedHttp by lazy { CachedHttp(platformMeshHttp(10_000, 25_000, cleartext)) }
 
-    @Volatile private var assets: ((String) -> String)? = null
+    private val assets = platformCache<Unit, (String) -> String>()
 
     /** The network seam of the panels: `asset:` names a declared data file (the central bank calendar); every other address goes through the cache. */
-    val http: Http by lazy { AssetHttp(cache) { name -> assets?.invoke(name) ?: throw java.io.IOException("no assets") } }
+    val http: Http by lazy { AssetHttp(cache) { name -> assets[Unit]?.invoke(name) ?: throw FleetIOException("no assets") } }
 
     /** Wires the declared data files and each source's declared schedule.ttl_s (a rate-limited feed is never asked more often than declared). */
-    fun configure(ctx: android.content.Context, sources: List<Source>) {
-        val app = ctx.applicationContext
-        assets = { name -> AssetData.read(app, name) }
+    fun configure(ctx: FleetContext, sources: List<Source>) {
+        val app = platformAppContext(ctx)
+        assets[Unit] = { name -> AssetData.read(app, name) }
         val timed = sources.filter { it.endpoint.isNotEmpty() && !it.endpoint.startsWith(AssetHttp.ASSET) }
         cache.ttlFor = { url -> timed.firstOrNull { url.startsWith(it.endpoint) }?.let { it.ttlS * 1000L } }
     }
 
     /** Short timeouts: off the mesh the question must fail fast. */
-    val probe: Http by lazy { UrlHttp(connectMs = 3_000, readMs = 4_000, cleartextHosts = cleartext) }
+    val probe: Http by lazy { platformMeshHttp(3_000, 4_000, cleartext) }
 
     /** The container actions: a start can take a while. */
-    val control: Http by lazy { UrlHttp(connectMs = 3_000, readMs = 30_000, cleartextHosts = cleartext) }
+    val control: Http by lazy { platformMeshHttp(3_000, 30_000, cleartext) }
 
-    private val up = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, Boolean>>()
+    private val up = platformCache<String, Pair<Long, Boolean>>()
 
     /** Whether [healthUrl] answers, remembered for 30 seconds so the panels of a dashboard ask once. */
-    fun reachable(healthUrl: String): Boolean {
-        val now = System.currentTimeMillis()
+    suspend fun reachable(healthUrl: String): Boolean {
+        val now = FleetClock.nowMs()
         up[healthUrl]?.let { (at, ok) -> if (now - at < 30_000L) return ok }
         val ok = runCatching { probe.get(healthUrl); true }.getOrDefault(false)
         up[healthUrl] = now to ok
@@ -242,21 +245,19 @@ private fun displayOf(panel: Panel): String = panel.raw.optString("display").ifE
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DashboardPage(dashboardId: String, nav: FinNav) {
-    val ctx = LocalContext.current
+    val ctx = fleetContext()
     val sources = remember { AssetData.sources(ctx) }
     val dash = remember(dashboardId) { Dashboards.byId(AssetData.dashboards(ctx), dashboardId) }
-    val box = remember { EncryptedSecretBox(ctx) }
+    val box = remember { platformSecretBox(ctx) }
     val keys = remember { SourceKeys(box) }
     var user by remember { mutableStateOf(UserLists(Alerts.watchlist(box.get(KEY_WATCHLIST)), Alerts.rules(box.get(KEY_ALERTS)))) }
     remember(sources) { Net.configure(ctx, sources); true }
     val p = LocalFinPalette.current
     if (dash == null) {
-        Box(Modifier.fillMaxSize().background(p.canvas).padding(FinDim.screenPad)) { FinEmptyBody(ctx.getString(R.string.dash_missing)) }
+        Box(Modifier.fillMaxSize().background(p.canvas).padding(FinDim.screenPad)) { FinEmptyBody(fleetString("dash_missing")) }
         return
     }
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val life by lifecycle.currentStateFlow.collectAsState()
-    val resumed = life.isAtLeast(Lifecycle.State.RESUMED)
+    val resumed = platformResumed()
     var manual by remember { mutableIntStateOf(0) }
     var refreshing by remember { mutableStateOf(false) }
     val snack = remember { SnackbarHostState() }
@@ -279,11 +280,11 @@ fun DashboardPage(dashboardId: String, nav: FinNav) {
             val every = panel.raw.optLong("refresh_s", 0L).takeIf { it > 0 }?.times(1000L)
                 ?: FinFormat.policy(panel.raw.optString("refresh_source").ifEmpty { source.id }).everyMs
             val cached = FinStore.entries[key]
-            val age = System.currentTimeMillis() - (cached?.fetchedAt ?: 0L)
+            val age = FleetClock.nowMs() - (cached?.fetchedAt ?: 0L)
             if (cached?.data != null && age < every) delay(every - age)
             while (isActive) {
                 loadPanel(dash, panel, sources, source, user)
-                delay(FinFormat.nextDelay(every, FinStore.entries[key]?.failures ?: 0, Math.random()))
+                delay(FinFormat.nextDelay(every, FinStore.entries[key]?.failures ?: 0, Random.nextDouble()))
             }
         }
     }
@@ -344,13 +345,13 @@ fun DashboardPage(dashboardId: String, nav: FinNav) {
 /** Fetches one panel through its priority route (the container's /v1 first when declared, then the direct source); true when it answered. */
 private suspend fun loadPanel(dash: Dashboard, panel: Panel, all: List<Source>, source: Source, user: UserLists): Boolean {
     val key = FinStore.key(dash, panel)
-    val got = withContext(Dispatchers.IO) {
+    val got = withContext(FleetDispatchers.io) {
         runCatching {
             val route = Priority.route(panel, dash, all, Decl.fleetMesh) { url -> Net.reachable(url) }
             val fallback = Catalog.byId(all, panel.fetch?.optJSONObject("fallback")?.optString("source").orEmpty())?.takeIf { it.feeds(dash.tab, dash.entry) }
             val model = if (panel.derive in Engine.MODEL_DERIVES) {
                 val api = Priority.api(panel, dash, all, Decl.fleetMesh) { url -> Net.reachable(url) }
-                val now = java.time.LocalDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MINUTES).toString() + "Z"
+                val now = utcMinute(FleetClock.nowMs() / 1000).replace(' ', 'T') + "Z"
                 ModelCtx(all, dash, api, user, now)
             } else null
             Engine.load(panel, source, Net.http, utcToday(), route, fallback, model)
@@ -358,7 +359,7 @@ private suspend fun loadPanel(dash: Dashboard, panel: Panel, all: List<Source>, 
     }
     val prev = FinStore.entries[key]
     FinStore.entries[key] = got.fold(
-        { FinStore.Entry(it, System.currentTimeMillis(), 0, "", source.id) },
+        { FinStore.Entry(it, FleetClock.nowMs(), 0, "", source.id) },
         { e -> FinStore.Entry(prev?.data, prev?.fetchedAt ?: 0L, (prev?.failures ?: 0) + 1, FinFormat.failureReason(e), source.id) },
     )
     return got.isSuccess
@@ -418,7 +419,7 @@ private fun PanelSlot(
     dash: Dashboard, panel: Panel, sources: List<Source>, keys: SourceKeys, user: UserLists, width: Dp, nav: FinNav, code: String = "",
     onUser: (UserLists) -> Unit, onRemoved: (String, UserLists) -> Unit, onRefresh: () -> Unit,
 ) {
-    val ctx = LocalContext.current
+    val ctx = fleetContext()
     val segments = remember(dash, panel) { Dashboards.segments(dash, panel) }
     var seg by rememberSaveable(dash.id + panel.id) { mutableIntStateOf(0) }
     val shown = segments.getOrElse(seg) { panel }
@@ -444,12 +445,12 @@ private fun PanelSlot(
     if (display == "tape") return
     val key = FinStore.key(dash, shown)
     val entry = FinStore.entries[key]
-    val now = System.currentTimeMillis()
+    val now = FleetClock.nowMs()
     val data = entry?.data
     val state: FinState<PanelData> = when {
         entry != null && data != null -> {
             val stale = entry.failures > 0 || FinFormat.isStale(entry.fetchedAt, now, shown.raw.optString("refresh_source").ifEmpty { source?.id.orEmpty() })
-            val fetched = LocalTime.ofInstant(java.time.Instant.ofEpochMilli(entry.fetchedAt), java.time.ZoneId.systemDefault()).truncatedTo(ChronoUnit.MINUTES).toString()
+            val fetched = FleetClock.hm(entry.fetchedAt)
             if (data.rows.isEmpty() && data.chart.isEmpty()) FinState.Empty(data.note.ifBlank { "Nothing in this window" })
             else FinState.Ok(data, data.asOf, fetched, data.servedBy, stale)
         }
@@ -519,7 +520,7 @@ private fun PanelBody(
     onUser: (UserLists) -> Unit, onRemoved: (String, UserLists) -> Unit, onRetry: () -> Unit,
     header: (@Composable (hover: String?, ranges: List<String>, range: String, onRange: (String) -> Unit) -> Unit)?,
 ) {
-    val ctx = LocalContext.current
+    val ctx = fleetContext()
     val perRow = if (width >= 456.dp) 3 else 2
     val stale = (state as? FinState.Ok)?.stale == true
     if (header != null) {

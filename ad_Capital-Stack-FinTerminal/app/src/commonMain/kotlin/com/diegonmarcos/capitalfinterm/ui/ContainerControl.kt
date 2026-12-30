@@ -1,5 +1,8 @@
 package com.diegonmarcos.capitalfinterm.ui
 
+import com.diegonmarcos.fleet.platform.fleetContext
+import com.diegonmarcos.fleet.platform.FleetDispatchers
+import com.diegonmarcos.capitalfinterm.filled
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.MaterialTheme
@@ -13,16 +16,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
+import com.diegonmarcos.fleet.platform.fleetString
 import androidx.compose.ui.unit.dp
 import com.diegonmarcos.capitalfinterm.AssetData
 import com.diegonmarcos.capitalfinterm.CState
 import com.diegonmarcos.capitalfinterm.Control
 import com.diegonmarcos.capitalfinterm.Decl
 import com.diegonmarcos.capitalfinterm.Mesh
-import com.diegonmarcos.capitalfinterm.R
 import com.diegonmarcos.superapp.uikit.KitCard
 import com.diegonmarcos.superapp.uikit.KitConfirmDialog
 import com.diegonmarcos.superapp.uikit.KitOutlinedButton
@@ -31,7 +32,6 @@ import com.diegonmarcos.superapp.uikit.KitState
 import com.diegonmarcos.superapp.uikit.KitStatePill
 import com.diegonmarcos.superapp.uikit.KitTextButton
 import com.diegonmarcos.superapp.uikit.LocalKitPalette
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -42,7 +42,7 @@ import kotlinx.coroutines.withContext
  */
 @Composable
 fun ContainerControl(sourceId: String) {
-    val ctx = LocalContext.current
+    val ctx = fleetContext()
     val decl = remember { AssetData.control(ctx) }
     if (decl == null || decl.source != sourceId) return
     val p = LocalKitPalette.current
@@ -57,7 +57,7 @@ fun ContainerControl(sourceId: String) {
 
     LaunchedEffect(check) {
         onMesh = null
-        val (m, s) = withContext(Dispatchers.IO) {
+        val (m, s) = withContext(FleetDispatchers.io) {
             val m = Mesh.reachable(Net.probe, base, decl.healthPath)
             m to (if (m) Control.readState(decl, base, Net.control) else CState.UNKNOWN)
         }
@@ -66,12 +66,12 @@ fun ContainerControl(sourceId: String) {
     }
 
     val stateWord = when {
-        onMesh == null -> stringResource(R.string.ctl_status_checking)
-        onMesh == false -> stringResource(R.string.ctl_status_off_mesh)
-        state == CState.RUNNING -> stringResource(R.string.ctl_status_running)
-        state == CState.STOPPED -> stringResource(R.string.ctl_status_stopped)
-        state == CState.UNHEALTHY -> stringResource(R.string.ctl_status_unhealthy)
-        else -> stringResource(R.string.ctl_status_unknown)
+        onMesh == null -> fleetString("ctl_status_checking")
+        onMesh == false -> fleetString("ctl_status_off_mesh")
+        state == CState.RUNNING -> fleetString("ctl_status_running")
+        state == CState.STOPPED -> fleetString("ctl_status_stopped")
+        state == CState.UNHEALTHY -> fleetString("ctl_status_unhealthy")
+        else -> fleetString("ctl_status_unknown")
     }
     val stateKind = when {
         onMesh == null -> KitState.BUSY
@@ -81,19 +81,21 @@ fun ContainerControl(sourceId: String) {
         state == CState.UNHEALTHY -> KitState.WARN
         else -> KitState.IDLE
     }
+    val done = fleetString("ctl_done")
+    val failed = fleetString("ctl_failed")
     fun run(actionId: String) {
         scope.launch {
             busy = true
-            val (ok, st) = withContext(Dispatchers.IO) { Control.run(decl, base, Net.control, actionId) }
+            val (ok, st) = withContext(FleetDispatchers.io) { Control.run(decl, base, Net.control, actionId) }
             state = st
-            result = ctx.getString(if (ok) R.string.ctl_done else R.string.ctl_failed, actionId, st.name.lowercase())
+            result = filled(if (ok) done else failed, actionId, st.name.lowercase())
             busy = false
         }
     }
 
     KitCard(Modifier.testTag(Tags.CONTROL)) {
         KitSettingsRow(title = decl.label, subtitle = decl.vm + " / " + decl.name, trailing = { KitStatePill(stateWord, stateKind) })
-        if (onMesh == false) Text(stringResource(R.string.ctl_mesh_only), color = p.textSecondary, style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag(Tags.MESH_ONLY))
+        if (onMesh == false) Text(fleetString("ctl_mesh_only"), color = p.textSecondary, style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag(Tags.MESH_ONLY))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             decl.actions.forEach { a ->
                 KitOutlinedButton(
@@ -102,19 +104,19 @@ fun ContainerControl(sourceId: String) {
                     modifier = Modifier.testTag(Tags.action(a.id)),
                 ) { Text(a.label) }
             }
-            KitTextButton(onClick = { check += 1 }, enabled = !busy) { Text(stringResource(R.string.ctl_refresh)) }
+            KitTextButton(onClick = { check += 1 }, enabled = !busy) { Text(fleetString("ctl_refresh")) }
         }
-        if (busy) Text(stringResource(R.string.ctl_busy), color = p.textSecondary, style = MaterialTheme.typography.bodySmall)
+        if (busy) Text(fleetString("ctl_busy"), color = p.textSecondary, style = MaterialTheme.typography.bodySmall)
         else if (result.isNotEmpty()) Text(result, color = p.textSecondary, style = MaterialTheme.typography.bodySmall)
     }
 
     val ask = Control.action(decl, pending)
     if (ask != null) {
         KitConfirmDialog(
-            title = stringResource(R.string.ctl_confirm_title, ask.label, decl.name),
-            text = stringResource(R.string.ctl_confirm_text, ask.label, decl.name, decl.vm),
-            confirmLabel = stringResource(R.string.ctl_confirm_yes, ask.label),
-            dismissLabel = stringResource(R.string.ctl_cancel),
+            title = filled(fleetString("ctl_confirm_title"), ask.label, decl.name),
+            text = filled(fleetString("ctl_confirm_text"), ask.label, decl.name, decl.vm),
+            confirmLabel = filled(fleetString("ctl_confirm_yes"), ask.label),
+            dismissLabel = fleetString("ctl_cancel"),
             onConfirm = { val id = pending; pending = ""; run(id) },
             onDismiss = { pending = "" },
         )

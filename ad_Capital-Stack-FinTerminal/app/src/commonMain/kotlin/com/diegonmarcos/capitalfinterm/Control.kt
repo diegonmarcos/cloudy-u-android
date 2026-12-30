@@ -77,14 +77,14 @@ object Control {
     fun actionUrl(d: ControlDecl, base: String, actionId: String): String =
         Requests.url(base, d.actionPath, emptyList(), mapOf("vm" to d.vm, "name" to d.name, "action" to actionId))
 
-    fun readState(d: ControlDecl, base: String, http: Http): CState = try {
+    suspend fun readState(d: ControlDecl, base: String, http: Http): CState = try {
         state(d, http.get(statusUrl(d, base)))
     } catch (e: FleetIOException) {
         CState.UNKNOWN
     }
 
     /** Runs [actionId] and reads the state back; the call's failure is reported, never assumed done. */
-    fun run(d: ControlDecl, base: String, http: Http, actionId: String): Pair<Boolean, CState> {
+    suspend fun run(d: ControlDecl, base: String, http: Http, actionId: String): Pair<Boolean, CState> {
         val ok = try {
             http.post(actionUrl(d, base, actionId))
             true

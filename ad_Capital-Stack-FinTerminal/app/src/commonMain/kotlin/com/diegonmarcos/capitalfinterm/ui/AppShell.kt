@@ -1,9 +1,15 @@
 package com.diegonmarcos.capitalfinterm.ui
 
+import com.diegonmarcos.fleet.platform.fleetContext
+import com.diegonmarcos.capitalfinterm.FIN_AGENT
+import com.diegonmarcos.capitalfinterm.platformBack
+import com.diegonmarcos.capitalfinterm.platformBaked
+import com.diegonmarcos.capitalfinterm.platformMeshHttp
+import com.diegonmarcos.capitalfinterm.platformSecretBox
+import com.diegonmarcos.fleet.platform.FleetDispatchers
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.verticalScroll
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -33,18 +39,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
+import com.diegonmarcos.fleet.platform.fleetString
 import com.diegonmarcos.capitalfinterm.AssetData
-import com.diegonmarcos.capitalfinterm.BuildConfig
 import com.diegonmarcos.capitalfinterm.Decl
 import com.diegonmarcos.capitalfinterm.FinNavStack
 import com.diegonmarcos.capitalfinterm.FinSearchIndex
 import com.diegonmarcos.capitalfinterm.FreeStack
-import com.diegonmarcos.capitalfinterm.UrlHttp
 import com.diegonmarcos.capitalfinterm.Pages
-import com.diegonmarcos.capitalfinterm.R
 import com.diegonmarcos.capitalfinterm.FinFunction
 import com.diegonmarcos.capitalfinterm.Quote
 import com.diegonmarcos.capitalfinterm.QuotesStore
@@ -77,7 +79,7 @@ import com.diegonmarcos.superapp.themebg.themeBackground
  */
 @Composable
 fun AppShell(startDashboard: String? = null) {
-    val ctx = LocalContext.current
+    val ctx = fleetContext()
     val nav = Decl.nav
     val dashboards = remember { AssetData.dashboards(ctx) }
     val homeSection = nav.default()?.id ?: Decl.SECTION_ABOUT
@@ -157,7 +159,7 @@ fun AppShell(startDashboard: String? = null) {
         val tiles = terminalDecl?.monitor.orEmpty()
         if (tiles.isEmpty()) return@LaunchedEffect
         val qd = runCatching { QuotesStore.decl(ctx) }.getOrNull() ?: return@LaunchedEffect
-        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { QuotesStore.refresh(qd, tiles.map { it.symbol }, force = false) } }
+        kotlinx.coroutines.withContext(FleetDispatchers.io) { runCatching { QuotesStore.refresh(qd, tiles.map { it.symbol }, force = false) } }
         val answered = QuotesStore.liveQuotes()
         monitorQuotes = baseQuotes + answered
         monitorLive = tiles.any { it.symbol in answered }
@@ -172,10 +174,12 @@ fun AppShell(startDashboard: String? = null) {
         else if (nav.section(startDashboard) != null) openPage(startDashboard, Pages.PAGE_HOME)
         // #1722 a sub-page id (`--es dashboard fi-gov-dm`) or a function mnemonic (`--es dashboard GDM`) opens that page
         else (functions.firstOrNull { it.page.isNotEmpty() && it.page == startDashboard } ?: Pages.function(functions, startDashboard))?.let { go(it) }
+            // #2490 any other declared page (a Homepage, a page without a mnemonic): the web page's address names it
+            ?: nav.sections.firstOrNull { s -> s.pages.any { it.id == startDashboard } }?.let { openPage(it.id, startDashboard) }
     }
     // Back (UI spec 4.4): search -> quote pops -> a sub-page -> the section's Homepage -> the home tab -> exit.
     val back = FinNavStack.back(stack, section == homeSection)
-    BackHandler(enabled = back != null) {
+    platformBack(back != null) {
         when (val b = back) {
             null -> Unit
             FinNavStack.HOME -> section = homeSection
@@ -193,10 +197,10 @@ fun AppShell(startDashboard: String? = null) {
         com.diegonmarcos.superapp.fleetconfigs.FleetConfigsExtensions.register(com.diegonmarcos.superapp.fleetconfigs.FleetConfigsTab("data_sources", "Data sources", "database") { _ -> androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.fillMaxSize().verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) { DataSourcesPanel() } })
     }
     if (fleetConfigsOpen) com.diegonmarcos.superapp.fleetconfigs.FleetConfigsScreen(com.diegonmarcos.superapp.fleetconfigs.FleetConfigsPage.General, dark = true, onDismiss = { fleetConfigsOpen = false }, onAppConfigs = { section = Decl.SECTION_CONFIG })
-    CompositionLocalProvider(LocalNavUiDefault provides NavUiDecl.fromBuildConfig(BuildConfig.UI_NAV_UI_B64)) {
+    CompositionLocalProvider(LocalNavUiDefault provides NavUiDecl.fromBuildConfig(platformBaked().navUiB64)) {
         Box(Modifier.fillMaxSize().then(canvas).windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout))) {
             NavBarTopFirstRowScaffold(
-                title = sec?.label ?: stringResource(R.string.app_name),
+                title = sec?.label ?: fleetString("app_name"),
                 hierarchy = sec?.let { titleHierarchy(it, FinNavStack.selectedPage(stack, section)) }.orEmpty(),
                 onNavigate = { e ->
                     if (e.depth == 0) {
@@ -244,7 +248,7 @@ fun AppShell(startDashboard: String? = null) {
                                 terminalDecl?.statusWord("pricing").orEmpty() to terminalDecl?.statusWord("pricing_value").orEmpty(),
                                 terminalDecl?.statusWord("currency").orEmpty() to terminalDecl?.statusWord("currency_value").orEmpty(),
                                 terminalDecl?.statusWord("functions").orEmpty() to functions.size.toString(),
-                                "Build" to BuildConfig.GIT_SHORT_SHA,
+                                "Build" to platformBaked().gitShortSha,
                             ).filter { it.first.isNotEmpty() },
                         )
                     }
@@ -281,7 +285,7 @@ fun AppShell(startDashboard: String? = null) {
     }
     if (searching) {
         val catalogue = remember(searching) {
-            val box = EncryptedSecretBox(ctx)
+            val box = platformSecretBox(ctx)
             searchCatalogue(dashboards, com.diegonmarcos.capitalfinterm.Alerts.watchlist(box.get(KEY_WATCHLIST)))
         }
         // the declared remote symbol list (sec_edgar paths.tickers, key-free), fetched once per process and searched in memory
@@ -290,7 +294,7 @@ fun AppShell(startDashboard: String? = null) {
             { q ->
                 // SEC refuses a bare agent: the declared fleet contact (universe.json free_stack.contact) rides in the User-Agent
                 val contact = runCatching { FreeStack.parse(AssetData.read(ctx, AssetData.UNIVERSE)).contact }.getOrDefault("")
-                val list = RemoteTickers.get { UrlHttp(readMs = 30_000).send(url, mapOf("User-Agent" to UrlHttp.AGENT + (if (contact.isEmpty()) "" else " ($contact)")), null) }
+                val list = RemoteTickers.get { platformMeshHttp(10_000, 30_000, emptySet()).send(url, mapOf("User-Agent" to FIN_AGENT + (if (contact.isEmpty()) "" else " ($contact)")), null) }
                 FinSearchIndex.remote(list, q)
             }
         }

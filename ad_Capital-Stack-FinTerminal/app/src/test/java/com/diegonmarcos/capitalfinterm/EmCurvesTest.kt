@@ -1,5 +1,6 @@
 package com.diegonmarcos.capitalfinterm
 
+import kotlinx.coroutines.runBlocking
 import com.diegonmarcos.capitalfinterm.json.JSONObject
 import com.diegonmarcos.fleet.platform.FleetDate
 import org.junit.Assert.assertEquals
@@ -26,15 +27,15 @@ class EmCurvesTest {
     /** A fake network answering by a predicate on the address, recording every address asked. */
     private class Fake(val answer: (String) -> String?) : Http {
         val asked: MutableList<String> = java.util.Collections.synchronizedList(ArrayList<String>())
-        override fun get(url: String): String {
+        override suspend fun get(url: String): String {
             asked += url
             return answer(url) ?: throw IOException("no route")
         }
 
-        override fun post(url: String): String = throw IOException("no post")
+        override suspend fun post(url: String): String = throw IOException("no post")
     }
 
-    private fun load(id: String, http: Http): PanelData {
+    private suspend fun load(id: String, http: Http): PanelData {
         val p = panel(id)
         return Engine.load(p, src(p.source), http, today, model = ModelCtx(sources, dash))
     }
@@ -62,7 +63,7 @@ class EmCurvesTest {
         assertEquals(listOf("ust", "ust_official", "euro", "india", "brazil", "indonesia", "south_africa", "mexico", "japan", "sovereigns"), dash.panels.map { it.id })
     }
 
-    @Test fun indiaIsTheCcilGovernmentCurveWithoutTheStateLoans() {
+    @Test fun indiaIsTheCcilGovernmentCurveWithoutTheStateLoans() = runBlocking<Unit> {
         val http = Fake { if (it.startsWith(src("ccil").endpoint + "/tenorwise-indicative-yields")) fx("ccil-tenorwise-indicative-yields.html") else null }
         val d = load("india", http)
         assertEquals(listOf("91D", "182D", "364D", "1Y-2Y", "4Y-5Y", "9Y-10Y", "13Y-15Y", "28Y-30Y"), d.rows.map { it[0] })
@@ -76,7 +77,7 @@ class EmCurvesTest {
         assertTrue(keys.containsAll(listOf("SDL 5Y", "SDL 10Y", "SDL 15Y")))
     }
 
-    @Test fun brazilIsTheAnbimaPrefixedZeroCurveAtTheCircularVertices() {
+    @Test fun brazilIsTheAnbimaPrefixedZeroCurveAtTheCircularVertices() = runBlocking<Unit> {
         val http = Fake { if (it.startsWith(src("anbima").endpoint + "/CZ.asp")) fx("anbima-ettj.html") else null }
         val d = load("brazil", http)
         assertEquals(listOf("1M", "2M", "3M", "6M", "1Y", "2Y", "3Y", "4Y", "5Y", "10Y"), d.rows.map { it[0] })
@@ -88,7 +89,7 @@ class EmCurvesTest {
         assertEquals("2026-11-19", d.asOf)
     }
 
-    @Test fun indonesiaIsThePheiCurveWithYesterdayAsTheChange() {
+    @Test fun indonesiaIsThePheiCurveWithYesterdayAsTheChange() = runBlocking<Unit> {
         val http = Fake { if (it.startsWith(src("phei").endpoint + "/Data/HPW-dan-Imbal-Hasil")) fx("phei-hpw.html") else null }
         val d = load("indonesia", http)
         assertEquals(15, d.rows.size)
@@ -101,7 +102,7 @@ class EmCurvesTest {
         assertEquals(41, Feeds.phei(fx("phei-hpw.html")).points.size)
     }
 
-    @Test fun southAfricaIsTheSarbBillsBondsAndBands() {
+    @Test fun southAfricaIsTheSarbBillsBondsAndBands() = runBlocking<Unit> {
         val http = Fake { if (it.startsWith(src("sarb").endpoint + "/WebIndicators/CurrentMarketRates")) fx("sarb-current-market-rates.json") else null }
         val d = load("south_africa", http)
         assertEquals(listOf("91D T-bill", "182D T-bill", "273D T-bill", "364D T-bill", "R2030", "5-10Y band", "R209 (2036)", "10Y+ band"), d.rows.map { it[0] })
@@ -112,7 +113,7 @@ class EmCurvesTest {
         assertFalse(d.rows.any { it[0].contains("Policy") || it[0].contains("Rand") })
     }
 
-    @Test fun mexicoIsOneBanxicoRequestPerAuctionSeries() {
+    @Test fun mexicoIsOneBanxicoRequestPerAuctionSeries() = runBlocking<Unit> {
         val bx = src("banxico")
         val http = Fake { url ->
             val id = Regex("[?&]s=(SF\\d+)%2CCF107%2C0").find(url)?.groupValues?.get(1)
@@ -129,7 +130,7 @@ class EmCurvesTest {
         assertEquals("2026-11-19", d.asOf)
     }
 
-    @Test fun anUnreachablePublisherFallsBackToTheOecdRatesOnDbnomics() {
+    @Test fun anUnreachablePublisherFallsBackToTheOecdRatesOnDbnomics() = runBlocking<Unit> {
         val dbn = src("dbnomics")
         val files = mapOf("india" to "IND", "brazil" to "BRA", "indonesia" to "IDN", "south_africa" to "ZAF", "mexico" to "MEX")
         for ((id, a3) in files) {
@@ -145,7 +146,7 @@ class EmCurvesTest {
     }
 
     /** #1832 the placeholder "Other sovereign curves" area: Japan's curve is read key-free from the Ministry of Finance (the BoE's ships as a zipped workbook and ChinaBond's needs a POST session, so those two stay on the container's route of the CB Homepage). */
-    @Test fun japanIsTheMinistryOfFinanceCurveWithTheHistoryFileWhenTheMonthHasNoRow() {
+    @Test fun japanIsTheMinistryOfFinanceCurveWithTheHistoryFileWhenTheMonthHasNoRow() = runBlocking<Unit> {
         val mof = src("mof_japan")
         val now = load("japan", Fake { if (it == mof.endpoint + "/jgbcme.csv") fx("mof-jgbcme.csv") else null })
         assertEquals(listOf("1Y", "2Y", "3Y", "4Y", "5Y", "6Y", "7Y", "8Y", "9Y", "10Y", "15Y", "20Y", "25Y", "30Y", "40Y"), now.rows.map { it[0] })
@@ -162,7 +163,7 @@ class EmCurvesTest {
         assertTrue(Feeds.mofJgb("Date,1Y\n2026/11/2,-\n").isEmpty)
     }
 
-    @Test fun nothingAnsweringIsAnErrorNotAnEmptyCurve() {
+    @Test fun nothingAnsweringIsAnErrorNotAnEmptyCurve() = runBlocking<Unit> {
         for (id in listOf("india", "brazil", "indonesia", "south_africa", "mexico", "japan")) {
             val r = runCatching { load(id, Fake { null }) }
             assertTrue(id, r.exceptionOrNull() is IOException)

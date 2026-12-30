@@ -120,7 +120,9 @@ for k, t in kt.items():
     if re.search(r"\bgetSharedPreferences\(|EncryptedSharedPreferences\.create|\bMasterKey", u):
         bad.append("S4 %s keeps state in plain/own preferences: keys go only through SafeEncryptedPrefs" % k)
     if re.search(r"\bLog\.[a-z]\(|\bprintln\(|\bprintStackTrace\(|\bTimber\.", t): bad.append("S4 %s logs or prints (a key must never reach a log)" % k)
-if "SourceKeys(EncryptedSecretBox(" not in ktf("SourcesPanel.kt"): bad.append("S4 Config > Sources does not store keys through SourceKeys(EncryptedSecretBox")
+# #2490 the panel is shared: it asks the platform's secret box, which on Android is EncryptedSecretBox and in the browser libs:platform's SecureStore
+if "SourceKeys(platformSecretBox(" not in ktf("SourcesPanel.kt") or not any("platformSecretBox(ctx: FleetContext): SecretBox = EncryptedSecretBox(ctx)" in t for t in kt.values()):
+    bad.append("S4 Config > Sources does not store keys through SourceKeys(EncryptedSecretBox")
 if "visualTransformation = PasswordVisualTransformation()" not in ktf("SourcesPanel.kt"): bad.append("S4 the key field is not masked")
 def strings(o):
     if isinstance(o, str): yield o
@@ -153,7 +155,7 @@ if "Control.enabled(decl, a.id, state, onMesh == true)" not in cc: bad.append("S
 if not re.search(r"Control\.needsConfirm\(decl, a\.id\)\)\s*pending = a\.id else run\(a\.id\)", cc): bad.append("S5 ContainerControl does not route a confirming action through the pending state")
 if "KitConfirmDialog(" not in cc or "onConfirm = {" not in cc: bad.append("S5 ContainerControl draws no confirmation dialog")
 if len(re.findall(r"(?<![.\w])run\(", cc)) != 3: bad.append("S5 ContainerControl calls run() from somewhere besides the button and the dialog")
-if "R.string.ctl_mesh_only" not in cc: bad.append("S5 ContainerControl has no mesh-only note")
+if 'fleetString("ctl_mesh_only")' not in cc: bad.append("S5 ContainerControl has no mesh-only note")
 if "Authorization" in cc or "Authorization" in ktf("Http.kt") or "Authorization" in ktf("Control.kt"): bad.append("S5 the mesh control sends a bearer (WireGuard is its auth)")
 
 # S6
@@ -317,14 +319,14 @@ mutant "the primary stops feeding an entry" "$JE;d=L('data/sources.json');d['sou
 mutant "the primary's address is typed"    "$JE;d=L('data/sources.json');d['sources'][0]['endpoint']='x';D('data/sources.json',d)" "S3 the primary's address"
 mutant "keys go to plain preferences"      "$SUB;S('$KT/ui/EncryptedSecretBox.kt','SafeEncryptedPrefs.prefs(app, PREFS)','app.getSharedPreferences(PREFS, 0)')" "S4"
 mutant "a key reaches a log"               "$SUB;S('$KT/ui/EncryptedSecretBox.kt','prefs.edit().putString(id, value).apply()','prefs.edit().putString(id, value).apply(); android.util.Log.d(\"k\", value)')" "S4 .*logs or prints"
-mutant "the key field is not masked"       "$SUB;S('$KT/ui/SourcesPanel.kt','PasswordVisualTransformation()','VisualTransformation.None')" "S4 the key field is not masked"
+mutant "the key field is not masked"       "$SUB;S('app/src/commonMain/kotlin/com/diegonmarcos/capitalfinterm/ui/SourcesPanel.kt','PasswordVisualTransformation()','VisualTransformation.None')" "S4 the key field is not masked"
 mutant "a key-shaped literal is committed" "$JE;d=L('data/sources.json');d['sources'][1]['auth']['note']='abcdefghijklmnopqrstuvwxyz0123456789';D('data/sources.json',d)" "S4 data/sources.json holds a key-shaped literal"
 mutant "Stop needs no confirmation (data)" "$JE;d=L('data/control.json');[a.__setitem__('confirm',False) for a in d['actions'] if a['id']=='stop'];D('data/control.json',d)" "S5 stop does not require confirmation"
 mutant "Restart needs no confirmation (data)" "$JE;d=L('data/control.json');[a.__setitem__('confirm',False) for a in d['actions'] if a['id']=='restart'];D('data/control.json',d)" "S5 restart does not require confirmation"
-mutant "the UI skips the confirmation"     "$SUB;S('$KT/ui/ContainerControl.kt','if (Control.needsConfirm(decl, a.id)) pending = a.id else run(a.id)','run(a.id)')" "S5 ContainerControl does not route"
-mutant "the dialog never asks"             "$SUB;S('$KT/ui/ContainerControl.kt','KitConfirmDialog(','Foo(')" "S5 ContainerControl draws no confirmation dialog"
+mutant "the UI skips the confirmation"     "$SUB;S('app/src/commonMain/kotlin/com/diegonmarcos/capitalfinterm/ui/ContainerControl.kt','if (Control.needsConfirm(decl, a.id)) pending = a.id else run(a.id)','run(a.id)')" "S5 ContainerControl does not route"
+mutant "the dialog never asks"             "$SUB;S('app/src/commonMain/kotlin/com/diegonmarcos/capitalfinterm/ui/ContainerControl.kt','KitConfirmDialog(','Foo(')" "S5 ContainerControl draws no confirmation dialog"
 mutant "the control works off the mesh"    "$SUB;S('app/src/commonMain/kotlin/com/diegonmarcos/capitalfinterm/Control.kt','if (!onMesh) return false','')" "S5 Control.enabled does not refuse off the mesh"
-mutant "the buttons ignore the mesh"       "$SUB;S('$KT/ui/ContainerControl.kt','Control.enabled(decl, a.id, state, onMesh == true)','!busy')" "S5 ContainerControl does not gate"
+mutant "the buttons ignore the mesh"       "$SUB;S('app/src/commonMain/kotlin/com/diegonmarcos/capitalfinterm/ui/ContainerControl.kt','Control.enabled(decl, a.id, state, onMesh == true)','!busy')" "S5 ContainerControl does not gate"
 mutant "the control api is not mesh only"  "$JE;d=L('data/control.json');d['api']['mesh_only']=False;D('data/control.json',d)" "S5 the control api is not declared mesh_only"
 mutant "the control sends a bearer"        "$SUB;S('app/src/commonMain/kotlin/com/diegonmarcos/capitalfinterm/Control.kt','http.post(actionUrl(d, base, actionId))','http.post(actionUrl(d, base, actionId) + \"\\\"Authorization\\\"\")')" "S5 the mesh control sends a bearer"
 mutant "an address is typed in Kotlin"     "open('$CM/Engine.kt','a').write('\nval x = \"https://example.org/a\"\n')" "S6 .*spells the address"

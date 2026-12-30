@@ -1,5 +1,6 @@
 package com.diegonmarcos.capitalfinterm
 
+import kotlinx.coroutines.runBlocking
 import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -12,9 +13,9 @@ class CbRefreshTest {
 
     private class Fake(val answers: Map<String, String>) : Http {
         val asked = ArrayList<String>()
-        override fun get(url: String): String = send(url, emptyMap(), null)
-        override fun post(url: String): String = throw IOException("no post")
-        override fun send(url: String, headers: Map<String, String>, body: String?): String {
+        override suspend fun get(url: String): String = send(url, emptyMap(), null)
+        override suspend fun post(url: String): String = throw IOException("no post")
+        override suspend fun send(url: String, headers: Map<String, String>, body: String?): String {
             synchronized(asked) { asked += url + "|" + headers["User-Agent"].orEmpty() }
             return answers.entries.firstOrNull { url.contains(it.key) }?.value ?: throw IOException("HTTP 404")
         }
@@ -22,7 +23,7 @@ class CbRefreshTest {
 
     private val imf = DataFiles.cbFixture("imf-datamapper.json")
 
-    @Test fun anImfAnswerBecomesSeriesWithSourceReleaseAndVintageAndNothingElseIsInvented() {
+    @Test fun anImfAnswerBecomesSeriesWithSourceReleaseAndVintageAndNothingElseIsInvented() = runBlocking<Unit> {
         val http = Fake(mapOf("datamapper/api/v1/NGDP_RPCH" to imf))
         val snap = CbSnapshot.parse(CbRefresh(http, decl, "2026-11-06", 2026).run())
         val us = snap.of("US", "real_gdp")!!
@@ -34,7 +35,7 @@ class CbRefreshTest {
         assertTrue("a source that did not answer leaves no series at all", snap.series.getValue("US").keys == setOf("real_gdp"))
     }
 
-    @Test fun theImfIsAskedWithItsDeclaredUserAgentOthersWithTheDefault() {
+    @Test fun theImfIsAskedWithItsDeclaredUserAgentOthersWithTheDefault() = runBlocking<Unit> {
         val http = Fake(mapOf("datamapper/api/v1/NGDP_RPCH" to imf))
         CbRefresh(http, decl, "2026-11-06", 2026).run()
         val imfCalls = http.asked.filter { it.contains("datamapper") }
@@ -42,7 +43,7 @@ class CbRefreshTest {
         assertTrue(http.asked.filter { !it.contains("datamapper") }.all { it.endsWith("|") })
     }
 
-    @Test fun nothingAnsweredMeansAnEmptySnapshotNotAFabricatedOne() {
+    @Test fun nothingAnsweredMeansAnEmptySnapshotNotAFabricatedOne() = runBlocking<Unit> {
         val snap = CbSnapshot.parse(CbRefresh(Fake(emptyMap()), decl, "2026-11-06", 2026).run())
         assertEquals(0, snap.series.values.sumOf { it.size })
     }

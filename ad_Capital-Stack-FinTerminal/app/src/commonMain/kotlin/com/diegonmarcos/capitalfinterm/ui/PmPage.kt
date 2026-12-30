@@ -1,5 +1,6 @@
 package com.diegonmarcos.capitalfinterm.ui
 
+import com.diegonmarcos.fleet.platform.fleetContext
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -18,7 +19,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import com.diegonmarcos.capitalfinterm.AssetData
 import com.diegonmarcos.capitalfinterm.PmTables
@@ -45,7 +45,7 @@ fun PmPage(key: String, nav: FinNav) {
     // #1539 the Portfolios and Performance pages draw their own panels from data/pm.json (portfolios, performance)
     if (key == "portfolios") { PortfoliosPanel(); return }
     if (key == "performance") { PerformancePanel(); return }
-    val ctx = LocalContext.current
+    val ctx = fleetContext()
     val json = remember { AssetData.read(ctx, AssetData.PM) }
     val dashboards = remember { AssetData.dashboards(ctx) }
     val tabs = remember { RiskTabs.parse(AssetData.read(ctx, AssetData.DASHBOARDS)) }
