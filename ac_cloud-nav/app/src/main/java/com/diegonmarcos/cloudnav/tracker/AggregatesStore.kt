@@ -1,10 +1,12 @@
 package com.diegonmarcos.cloudnav.tracker
 
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.daysUntil
 import android.content.Context
 import com.diegonmarcos.cloudnav.maps.MapsDb
 import org.json.JSONArray
 import org.json.JSONObject
-import java.time.ZoneId
+import kotlinx.datetime.TimeZone
 
 /**
  * #1851 the aggregates behind Explored > Trips, Places, Cities, World and Insights, persisted in the one store (maps.db `aggregates`)
@@ -41,16 +43,16 @@ object AggregatesStore {
     }
 
     /** #1853 the aggregates' window: the last [Trips.HOME_WINDOW_DAYS] days, or back to the first imported day once a Google history was imported (at most 25 years). */
-    fun windowStart(app: Context, today: java.time.LocalDate, zone: ZoneId = ZoneId.systemDefault()): java.time.LocalDate {
+    fun windowStart(app: Context, today: LocalDate, zone: TimeZone = TimeZone.currentSystemDefault()): LocalDate {
         val base = today.minusDays(Trips.HOME_WINDOW_DAYS - 1L)
         val first = runCatching { MapsDb.get(app).firstImportedMs() }.getOrNull() ?: return base
-        val d = java.time.Instant.ofEpochMilli(first).atZone(zone).toLocalDate()
+        val d = dateOf(first, zone)
         return minOf(base, maxOf(d, today.minusYears(25)))
     }
 
     /** The dates the aggregates cover and the ones Places / Cities / World rank over (the last 30 days; all of an imported history). */
-    fun windowDates(first: java.time.LocalDate, today: java.time.LocalDate): Pair<List<java.time.LocalDate>, List<java.time.LocalDate>> {
-        val n = java.time.temporal.ChronoUnit.DAYS.between(first, today).toInt() + 1
+    fun windowDates(first: LocalDate, today: LocalDate): Pair<List<LocalDate>, List<LocalDate>> {
+        val n = first.daysUntil(today) + 1
         val dates = (0 until n).map { first.plusDays(it.toLong()) }
         return dates to (if (n > Trips.HOME_WINDOW_DAYS) dates else dates.takeLast(30))
     }
@@ -70,8 +72,8 @@ object AggregatesStore {
      * #1887 [cancelled] is asked between dates.
      */
 
-    fun explore(backend: DigestBackend, store: List<com.diegonmarcos.cloudnav.maps.TlSegment>, first: java.time.LocalDate, today: java.time.LocalDate, nowMs: Long,
-                zone: ZoneId, corrections: List<Correction>, memory: List<Remembered>, home: String?, cancelled: () -> Boolean = { false }): Explored {
+    fun explore(backend: DigestBackend, store: List<com.diegonmarcos.cloudnav.maps.TlSegment>, first: LocalDate, today: LocalDate, nowMs: Long,
+                zone: TimeZone, corrections: List<Correction>, memory: List<Remembered>, home: String?, cancelled: () -> Boolean = { false }): Explored {
         exploreCount++
         val (dates, rankDates) = windowDates(first, today)
         val r = ExploredCache.refresh(backend, store, dates, nowMs, zone, corrections, memory, cancelled = cancelled)
@@ -79,14 +81,14 @@ object AggregatesStore {
     }
 
     /** #1887 every aggregate folded from digests already at hand (the refresh's, or the stored ones a cold process paints first). */
-    fun fold(r: CacheResult, rankDates: List<java.time.LocalDate>, home: String?): Explored {
+    fun fold(r: CacheResult, rankDates: List<LocalDate>, home: String?): Explored {
         val keep = rankDates.toHashSet()
         val rank = r.digests.filter { it.date in keep }
         return Explored(r, rank, Trips.group(r.stats, home), ExploredFold.places(rank), ExploredFold.cities(rank), ExploredFold.countries(rank),
             ExploredFold.world(rank), ExploredFold.cityTable(rank))
     }
 
-    fun explore(app: Context, store: List<com.diegonmarcos.cloudnav.maps.TlSegment>, first: java.time.LocalDate, today: java.time.LocalDate, nowMs: Long, zone: ZoneId): Explored {
+    fun explore(app: Context, store: List<com.diegonmarcos.cloudnav.maps.TlSegment>, first: LocalDate, today: LocalDate, nowMs: Long, zone: TimeZone): Explored {
         val cs = CorrectionStore(app)
         val e = explore(MapsDbDigestBackend(app), store, first, today, nowMs, zone, cs.all(), cs.memory(), HomeStore(app).get())
         runCatching { persist(app, nowMs, e.stats, e.trips, e.places, e.cities, e.countries) }   // #1851 the aggregates live in the one store
@@ -98,7 +100,7 @@ object AggregatesStore {
      * computed. #1887 it runs the page's own single-flight refresh ([ExploredRepository]): one full pass at a time, and its result stays
      * in memory, so the next open of Explored paints at once.
      */
-    fun rebuild(app: Context, nowMs: Long, zone: ZoneId = ZoneId.systemDefault()) {
+    fun rebuild(app: Context, nowMs: Long, zone: TimeZone = TimeZone.currentSystemDefault()) {
         ExploredRepository.get(app).rebuild(zone, nowMs)
     }
 }

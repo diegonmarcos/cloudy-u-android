@@ -21,7 +21,6 @@ import com.diegonmarcos.superapp.uikit.LocalKitPalette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.time.LocalDate
 
 /**
  * Explored > Maps (#1156): the Trips data on an OSM map (the Day page's MapLibre setup, #1145): pins for places and stays, routes,
@@ -52,7 +51,7 @@ class ExploredMapsFragment : KitComposeFragment() {
             layers = withContext(Dispatchers.IO) {
                 runCatching {
                     val trips = TrackerDebugApiProvider.trips(app, 90)
-                    val today = LocalDate.now()
+                    val today = today()
                     val days = (DAYS - 1 downTo 0).map { TrackerDebugApiProvider.segments(app, today.minusDays(it.toLong()).toString()) }
                     ExploredMapData.layers(trips, days)
                 }.getOrDefault(layers)

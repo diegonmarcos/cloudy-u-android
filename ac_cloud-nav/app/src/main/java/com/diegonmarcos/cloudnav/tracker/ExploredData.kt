@@ -5,9 +5,8 @@ import com.diegonmarcos.cloudnav.maps.TlSegment
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import java.util.Locale
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
@@ -85,7 +84,7 @@ object ExploredExport {
      * doc.kml: a Point Placemark per located stay or sleep, a LineString per move (from where the previous row was, through the fixes
      * recorded during the move, to where the move ended). A row with no location at all is counted in [KmlCounts.skipped].
      */
-    fun kml(b: ExportBundle, zone: ZoneId = ZoneId.systemDefault()): Pair<String, KmlCounts> {
+    fun kml(b: ExportBundle, zone: TimeZone = TimeZone.currentSystemDefault()): Pair<String, KmlCounts> {
         val sb = StringBuilder("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<kml xmlns=\"http://www.opengis.net/kml/2.2\">\n<Document>\n<name>Cloud Nav export</name>\n")
         for ((id, c) in listOf("stay" to "ff14b8a6", "sleep" to "fff16366", "move" to "ff5ec522"))
             sb.append("<Style id=\"$id\"><LineStyle><color>$c</color><width>4</width></LineStyle><IconStyle><color>$c</color></IconStyle></Style>\n")
@@ -93,7 +92,7 @@ object ExploredExport {
         val fixes = b.fixes.sortedBy { it.ts }
         var pts = 0; var lines = 0; var skipped = 0
         var prev: Pair<Double, Double>? = null
-        fun t(ms: Long) = Instant.ofEpochMilli(ms).atZone(zone).toOffsetDateTime().toString()
+        fun t(ms: Long) = isoOffset(ms, zone)
         for (r in segs) { val s = r.seg
             val la = s.lat; val lo = s.lon
             val here: Pair<Double, Double>? = if (la != null && lo != null) la to lo else null
@@ -125,7 +124,7 @@ object ExploredExport {
     }
 
     /** KMZ = a zip whose first entry is doc.kml. */
-    fun kmz(b: ExportBundle, zone: ZoneId = ZoneId.systemDefault()): ByteArray {
+    fun kmz(b: ExportBundle, zone: TimeZone = TimeZone.currentSystemDefault()): ByteArray {
         val out = ByteArrayOutputStream()
         ZipOutputStream(out).use { z -> z.putNextEntry(ZipEntry("doc.kml")); z.write(kml(b, zone).first.toByteArray(Charsets.UTF_8)); z.closeEntry() }
         return out.toByteArray()
@@ -185,7 +184,7 @@ object ExploredDedupe {
 
     fun kindLabel(s: TlSegment) = when (s.kind) { TlKind.MOVE -> "move"; TlKind.SLEEP -> "sleep"; else -> "stay" }
 
-    fun plan(segs: List<SegRow>, fixes: List<FixRow> = emptyList(), zone: ZoneId = ZoneId.systemDefault()): DedupePlan {
+    fun plan(segs: List<SegRow>, fixes: List<FixRow> = emptyList(), zone: TimeZone = TimeZone.currentSystemDefault()): DedupePlan {
         val order = segs.sortedWith(compareByDescending<SegRow> { richness(it) }.thenBy { it.prio }.thenByDescending { it.id })
         val kept = ArrayList<SegRow>(); val findings = ArrayList<DupFinding>()
         // kept rows by start, so a candidate only meets the rows near it
@@ -205,7 +204,7 @@ object ExploredDedupe {
             if (seen.containsKey(key)) { dropFix += f.id; fixDays += f.ts } else seen[key] = f
         }
         val perDay = java.util.TreeMap<LocalDate, MutableMap<String, Int>>()
-        fun count(ms: Long, kind: String) { val d = Instant.ofEpochMilli(ms).atZone(zone).toLocalDate(); val m = perDay.getOrPut(d) { java.util.TreeMap() }; m[kind] = (m[kind] ?: 0) + 1 }
+        fun count(ms: Long, kind: String) { val d = dateOf(ms, zone); val m = perDay.getOrPut(d) { java.util.TreeMap() }; m[kind] = (m[kind] ?: 0) + 1 }
         findings.forEach { count(it.drop.seg.startMs, kindLabel(it.drop.seg)) }
         fixDays.forEach { count(it, "fix") }
         return DedupePlan(findings.sortedBy { it.drop.seg.startMs }, dropFix, perDay)
@@ -248,7 +247,7 @@ object ExploredDelete {
     }
 
     /** The local day range [first, last] as epoch ms [from, to). */
-    fun range(first: LocalDate, last: LocalDate, zone: ZoneId): Pair<Long, Long> = DayTimeline.dayStart(first, zone) to DayTimeline.dayStart(last.plusDays(1), zone)
+    fun range(first: LocalDate, last: LocalDate, zone: TimeZone): Pair<Long, Long> = DayTimeline.dayStart(first, zone) to DayTimeline.dayStart(last.plusDays(1), zone)
 }
 
 /** #1863 a sortable column of the World / Cities / Places tables. [key] sorts (nulls last), [text] is the cell. */

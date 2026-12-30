@@ -5,8 +5,8 @@ import com.diegonmarcos.cloudnav.maps.MapsDb
 import com.diegonmarcos.cloudnav.maps.TlKind
 import com.diegonmarcos.cloudnav.maps.TlSegment
 import com.diegonmarcos.cloudnav.maps.takeout.SqlExec
-import java.time.LocalDate
-import java.time.ZoneId
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 
 /** #1863 the digests in maps.db's `aggregates` table (kind [KIND], key = the date): the one store, no database of its own. */
 class MapsDbDigestBackend(private val app: Context) : DigestBackend {
@@ -51,7 +51,7 @@ object ExploredStore {
             .map { r -> FixRow(l(r[0])!!, l(r[1])!!, d(r[2])!!, d(r[3])!!, d(r[4]), d(r[5]), s(r[6]) ?: "gps", s(r[7]) ?: "tracked") }
     }
 
-    fun bundle(app: Context, fromMs: Long?, toMs: Long?, zone: ZoneId): ExportBundle {
+    fun bundle(app: Context, fromMs: Long?, toMs: Long?, zone: TimeZone): ExportBundle {
         val sql = db(app)
         val all = fromMs == null || toMs == null
         val a = fromMs ?: Long.MIN_VALUE; val b = toMs ?: Long.MAX_VALUE
@@ -59,8 +59,8 @@ object ExploredStore {
             .map { SliceRow(l(it[0])!!, l(it[1])!!, l(it[2]) ?: 0L, s(it[3]) ?: "") }
         val sleep = sql.rows("SELECT start_ms,end_ms,source FROM sleep_sessions" + (if (all) "" else " WHERE end_ms > ? AND start_ms < ?") + " ORDER BY start_ms;", if (all) emptyList() else listOf(a, b))
             .map { SleepSessionRow(l(it[0])!!, l(it[1])!!, s(it[2]) ?: "") }
-        val d0 = if (all) "0000-00-00" else java.time.Instant.ofEpochMilli(a).atZone(zone).toLocalDate().toString()
-        val d1 = if (all) "9999-99-99" else java.time.Instant.ofEpochMilli(b - 1).atZone(zone).toLocalDate().toString()
+        val d0 = if (all) "0000-00-00" else dateOf(a, zone).toString()
+        val d1 = if (all) "9999-99-99" else dateOf(b - 1, zone).toString()
         val daily = sql.rows("SELECT date,steps,source FROM steps_daily WHERE date >= ? AND date <= ? ORDER BY date;", listOf(d0, d1)).map { DailyStepsRow(s(it[0])!!, l(it[1]) ?: 0L, s(it[2]) ?: "") }
         return ExportBundle(fromMs, toMs, segments(app, fromMs, toMs), fixes(app, fromMs, toMs), slices, sleep, daily)
     }
@@ -71,7 +71,7 @@ object ExploredStore {
     }
 
     /** Restore a Cloud Nav JSON export: inserts only what the store does not hold yet. Returns the rows added. */
-    fun restore(app: Context, text: String, zone: ZoneId): Int {
+    fun restore(app: Context, text: String, zone: TimeZone): Int {
         val b = ExploredExport.fromJson(text) ?: error("not a Cloud Nav export")
         val lo = (b.segments.minOfOrNull { it.seg.startMs } ?: 0L); val hi = (b.segments.maxOfOrNull { it.seg.endMs } ?: 0L)
         val p = ExploredExport.restorePlan(segments(app, lo, hi + 1), fixes(app, b.fixes.minOfOrNull { it.ts } ?: 0L, (b.fixes.maxOfOrNull { it.ts } ?: 0L) + 1), b)
@@ -91,9 +91,9 @@ object ExploredStore {
         return p.segments.size + p.fixes.size
     }
 
-    fun dedupePlan(app: Context, zone: ZoneId): DedupePlan = ExploredDedupe.plan(segments(app), fixes(app), zone)
+    fun dedupePlan(app: Context, zone: TimeZone): DedupePlan = ExploredDedupe.plan(segments(app), fixes(app), zone)
 
-    fun applyDedupe(app: Context, plan: DedupePlan, zone: ZoneId): Int {
+    fun applyDedupe(app: Context, plan: DedupePlan, zone: TimeZone): Int {
         val sql = db(app)
         sql.begin()
         try {
@@ -110,10 +110,10 @@ object ExploredStore {
     fun rangePreview(app: Context, fromMs: Long, toMs: Long): RangePlan = ExploredDelete.plan(segments(app, fromMs, toMs), fixes(app, fromMs, toMs), fromMs, toMs)
 
     /** Delete [fromMs, toMs): segments (cut at the edges), fixes, step slices, sleep sessions, daily steps of whole days, and the imported rows behind them. */
-    fun deleteRange(app: Context, fromMs: Long, toMs: Long, zone: ZoneId): RangePlan {
+    fun deleteRange(app: Context, fromMs: Long, toMs: Long, zone: TimeZone): RangePlan {
         val p = rangePreview(app, fromMs, toMs)
         val sql = db(app)
-        val d0 = java.time.Instant.ofEpochMilli(fromMs).atZone(zone).toLocalDate(); val d1 = java.time.Instant.ofEpochMilli(toMs - 1).atZone(zone).toLocalDate()
+        val d0 = dateOf(fromMs, zone); val d1 = dateOf(toMs - 1, zone)
         sql.begin()
         try {
             for (id in p.deleteIds) sql.exec("DELETE FROM timeline_segments WHERE id = ?;", listOf(id))
@@ -144,7 +144,7 @@ object ExploredStore {
     fun deleteAll(app: Context) { MapsDb.get(app).clearAll(); runCatching { MapsDbDigestBackend(app).clear() } }
 
     /** Refresh: drop every digest, then rebuild them and the aggregates from the stored rows. */
-    fun refresh(app: Context, nowMs: Long, zone: ZoneId) { MapsDbDigestBackend(app).clear(); AggregatesStore.rebuild(app, nowMs, zone) }
+    fun refresh(app: Context, nowMs: Long, zone: TimeZone) { MapsDbDigestBackend(app).clear(); AggregatesStore.rebuild(app, nowMs, zone) }
 
     /** The counts the page shows: rows per table. */
     fun counts(app: Context): Map<String, Long> {

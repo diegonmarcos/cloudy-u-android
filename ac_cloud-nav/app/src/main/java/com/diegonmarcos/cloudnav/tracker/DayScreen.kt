@@ -1,6 +1,7 @@
 package com.diegonmarcos.cloudnav.tracker
 
-import kotlinx.datetime.toJavaZoneId
+import kotlin.time.Instant
+import kotlinx.datetime.toLocalDateTime
 import android.app.TimePickerDialog
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -60,9 +61,8 @@ import kotlinx.coroutines.launch
 import com.diegonmarcos.superapp.uikit.KitCard
 import com.diegonmarcos.superapp.uikit.KitSectionHeader
 import com.diegonmarcos.superapp.uikit.LocalKitPalette
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import java.util.Locale
 
 /**
@@ -155,7 +155,7 @@ object DayFormat {
     fun modeColor(m: Mode): Color = Color(RouteGeo.modeArgb(m))
     fun dateLabel(d: LocalDate, today: LocalDate): String = when (d) {
         today -> "Today"; today.minusDays(1) -> "Yesterday"
-        else -> d.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, Locale.getDefault()) + " " + d.dayOfMonth + " " + d.month.getDisplayName(java.time.format.TextStyle.SHORT, Locale.getDefault())
+        else -> d.weekdayShort() + " " + d.day + " " + d.monthShort()
     }
     fun hours(ms: Long) = "%.1f h".format(Locale.US, ms / 3_600_000.0)
     fun stayTitle(s: DaySeg.Stay): String = when {
@@ -165,7 +165,7 @@ object DayFormat {
 }
 
 @Composable
-fun DayScreen(ui: DayUi, tab: DayTab, onTab: (DayTab) -> Unit, actions: DayActions, zone: ZoneId = ZoneId.systemDefault()) {
+fun DayScreen(ui: DayUi, tab: DayTab, onTab: (DayTab) -> Unit, actions: DayActions, zone: TimeZone = TimeZone.currentSystemDefault()) {
     val p = LocalKitPalette.current
     Column(Modifier.fillMaxSize().background(p.surface)) {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -200,7 +200,7 @@ fun DayScreen(ui: DayUi, tab: DayTab, onTab: (DayTab) -> Unit, actions: DayActio
 }
 
 @Composable
-private fun DayTabView(ui: DayUi, a: DayActions, zone: ZoneId) {
+private fun DayTabView(ui: DayUi, a: DayActions, zone: TimeZone) {
     val p = LocalKitPalette.current
     var adding by remember { mutableStateOf(false) }
     var addRange by remember { mutableStateOf<Pair<Long, Long>?>(null) }
@@ -252,13 +252,13 @@ private const val HEADER_ITEMS = 5
 
 /** #1863 the Day page's calendar box: the day's 24 h with one rectangle per segment in its state's colour (the Week / Month boxes' model). */
 @Composable
-private fun DayCalendar(ui: DayUi, zone: ZoneId) {
+private fun DayCalendar(ui: DayUi, zone: TimeZone) {
     val a = DayTimeline.dayStart(ui.date, zone); val b = DayTimeline.dayStart(ui.date.plusDays(1), zone)
     val blocks = remember(ui.day) { if (ui.day.isEmpty()) emptyList() else DaySegments.blocks(ui.day, a, minOf(b, maxOf(a, System.currentTimeMillis()))) }
     // #1887 the day/night strip follows the city the night was slept in, on that city's own 24 h and clock
     val light = remember(ui.date, ui.sleep, ui.day) { DaySegments.dayLight(ui.date, ui.sleep, ui.day, zone) }
     Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).testTag("day:calendar"), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        DayNightStrip(light.daylight, light.from, light.to, zone = light.zone.toJavaZoneId(), place = light.city?.let { "$it, ${light.zone.id}" })
+        DayNightStrip(light.daylight, light.from, light.to, zone = light.zone, place = light.city?.let { "$it, ${light.zone.id}" })
         ActivityStrip(blocks, a, b)
         StateLegend()
     }
@@ -336,7 +336,7 @@ private fun Glyph(res: Int, bg: Color, desc: String, modifier: Modifier = Modifi
 }
 
 @Composable
-private fun StayRow(i: Int, s: DaySeg.Stay, a: DayActions, zone: ZoneId, ui: DayUi, rules: DayRules, expanded: Boolean, onToggle: () -> Unit, onAddMissing: () -> Unit) {
+private fun StayRow(i: Int, s: DaySeg.Stay, a: DayActions, zone: TimeZone, ui: DayUi, rules: DayRules, expanded: Boolean, onToggle: () -> Unit, onAddMissing: () -> Unit) {
     val p = LocalKitPalette.current
     val ctx = LocalContext.current
     var menu by remember { mutableStateOf(false) }
@@ -377,7 +377,7 @@ private fun StayRow(i: Int, s: DaySeg.Stay, a: DayActions, zone: ZoneId, ui: Day
 
 /** The expanded part of a place row: geo code, accuracy, address, times, how you got there, visits, data source, and the three actions. */
 @Composable
-private fun StayDetail(i: Int, s: DaySeg.Stay, place: Place?, a: DayActions, zone: ZoneId, ui: DayUi, rules: DayRules) {
+private fun StayDetail(i: Int, s: DaySeg.Stay, place: Place?, a: DayActions, zone: TimeZone, ui: DayUi, rules: DayRules) {
     val p = LocalKitPalette.current
     val ctx = LocalContext.current
     val d = DayDetails.detail(ui.day, i, ui.fixes, rules)
@@ -425,7 +425,7 @@ private fun copyText(ctx: android.content.Context, label: String, text: String) 
 }
 
 @Composable
-private fun MoveRow(i: Int, m: DaySeg.Move, a: DayActions, zone: ZoneId) {
+private fun MoveRow(i: Int, m: DaySeg.Move, a: DayActions, zone: TimeZone) {
     val p = LocalKitPalette.current
     val ctx = LocalContext.current
     var menu by remember { mutableStateOf(false) }
@@ -467,10 +467,10 @@ private fun MoveRow(i: Int, m: DaySeg.Move, a: DayActions, zone: ZoneId) {
     })
 }
 
-private fun splitAt(a: DayActions, s: DaySeg, zone: ZoneId, ctx: android.content.Context) {
-    val start = Instant.ofEpochMilli(s.startMs).atZone(zone)
+private fun splitAt(a: DayActions, s: DaySeg, zone: TimeZone, ctx: android.content.Context) {
+    val start = Instant.fromEpochMilliseconds(s.startMs).toLocalDateTime(zone)
     TimePickerDialog(ctx, { _, h, min ->
-        val at = start.toLocalDate().atTime(h, min).atZone(zone).toInstant().toEpochMilli()
+        val at = start.date.epochMs(h, min, zone)
         if (at > s.startMs && at < s.endMs) a.onSplit(s, at)
     }, start.hour, start.minute, true).show()
 }
@@ -485,7 +485,7 @@ private fun NameDialog(title: String, initial: String, onDismiss: () -> Unit, on
 }
 
 @Composable
-private fun AddVisitDialog(range: Pair<Long, Long>, zone: ZoneId, onDismiss: () -> Unit, onOk: (Long, Long, String) -> Unit) {
+private fun AddVisitDialog(range: Pair<Long, Long>, zone: TimeZone, onDismiss: () -> Unit, onOk: (Long, Long, String) -> Unit) {
     var text by remember { mutableStateOf("") }
     AlertDialog(onDismissRequest = onDismiss, title = { Text("Add visit") },
         text = { Column {
@@ -555,8 +555,8 @@ private fun InsightsTabView(ui: DayUi, onDedupe: () -> Unit = {}) {
                 TextButton(onClick = onDedupe, modifier = Modifier.testTag("day:insight:dedupe")) { Text("Delete duplicates...") }
             }
         }
-        item { Bars("Hours slept", week.map { it.date.dayOfMonth.toString() to it.sleepMs / 3_600_000.0 }, "h") }
-        item { Bars("Walking distance", week.map { it.date.dayOfMonth.toString() to it.walkM / 1000.0 }, "km") }
+        item { Bars("Hours slept", week.map { it.date.day.toString() to it.sleepMs / 3_600_000.0 }, "h") }
+        item { Bars("Walking distance", week.map { it.date.day.toString() to it.walkM / 1000.0 }, "km") }
     }
 }
 

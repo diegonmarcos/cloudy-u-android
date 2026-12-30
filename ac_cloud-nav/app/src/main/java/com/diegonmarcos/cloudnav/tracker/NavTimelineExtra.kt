@@ -5,7 +5,7 @@ import com.diegonmarcos.cloudnav.maps.TimelineSync
 import com.diegonmarcos.cloudnav.maps.TlFix
 import com.diegonmarcos.cloudnav.maps.TlStop
 import com.diegonmarcos.cloudnav.maps.TlSteps
-import java.time.ZoneId
+import kotlinx.datetime.TimeZone
 
 /**
  * What Cloud Nav adds to the timeline store beyond the stop-detector's own tables (#1114): the engine's step samples and
@@ -64,7 +64,7 @@ class NavTimelineExtra(private val ctx: Context, private val radio: Boolean = fa
 
         /** #1887 warms Explored at process start on the repository's own low-priority thread, so the first open paints from memory. */
         fun warm(ctx: Context) {
-            runCatching { ExploredRepository.get(ctx.applicationContext).open(ZoneId.systemDefault(), java.time.LocalDate.now()) }
+            runCatching { ExploredRepository.get(ctx.applicationContext).open(TimeZone.currentSystemDefault(), today()) }
         }
 
         /** #1851 the engine's own tables move into the one store: every measured fix into `fixes`, every step slice into `step_slices`. Idempotent. */
@@ -77,7 +77,7 @@ class NavTimelineExtra(private val ctx: Context, private val radio: Boolean = fa
         }
 
         /** The engine's tick: one-time migration, then the last two days rebuilt, with the radio allowed. */
-        fun tick(ctx: Context, now: Long, zone: ZoneId = ZoneId.systemDefault(), moving: Boolean = false) {
+        fun tick(ctx: Context, now: Long, zone: TimeZone = TimeZone.currentSystemDefault(), moving: Boolean = false) {
             val app = ctx.applicationContext
             install(app)
             TimelineSync.migrateOnce(app, now)
