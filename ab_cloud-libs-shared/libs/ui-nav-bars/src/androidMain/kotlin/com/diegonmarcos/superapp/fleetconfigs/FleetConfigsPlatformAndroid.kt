@@ -285,6 +285,8 @@ internal actual fun platformCachePage(dark: Boolean) {
 /** The ABIs this phone runs, best first: which release asset is "this app" (decl.update.asset). */
 internal actual fun platformSupportedAbis(): List<String> = Build.SUPPORTED_ABIS.toList()
 
+internal actual fun platformSidecarUrl(asset: String): String = BuiltFrom.sidecarUrl(asset)
+
 /** The build commit of the published APK (its .source sidecar, BuiltFrom the one reader), off the main thread. */
 internal actual suspend fun platformReleaseCommit(url: String): String? = withContext(Dispatchers.IO) { BuiltFrom.fetchReleaseCommit(url) }
 
