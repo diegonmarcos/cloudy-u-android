@@ -608,10 +608,22 @@ class TerminalEmulator(
                             4 -> bits = TextStyle.CHARACTER_ATTRIBUTE_UNDERLINE
                             5 -> bits = TextStyle.CHARACTER_ATTRIBUTE_BLINK
                             7 -> bits = TextStyle.CHARACTER_ATTRIBUTE_INVERSE // Negative image.
-                            22 -> { bits = TextStyle.CHARACTER_ATTRIBUTE_BOLD; setOrClear = false } // No bold.
-                            24 -> { bits = TextStyle.CHARACTER_ATTRIBUTE_UNDERLINE; setOrClear = false } // No underline.
-                            25 -> { bits = TextStyle.CHARACTER_ATTRIBUTE_BLINK; setOrClear = false } // No blink.
-                            27 -> { bits = TextStyle.CHARACTER_ATTRIBUTE_INVERSE; setOrClear = false } // Positive image.
+                            22 -> { // No bold.
+                                bits = TextStyle.CHARACTER_ATTRIBUTE_BOLD
+                                setOrClear = false
+                            }
+                            24 -> { // No underline.
+                                bits = TextStyle.CHARACTER_ATTRIBUTE_UNDERLINE
+                                setOrClear = false
+                            }
+                            25 -> { // No blink.
+                                bits = TextStyle.CHARACTER_ATTRIBUTE_BLINK
+                                setOrClear = false
+                            }
+                            27 -> { // Positive image.
+                                bits = TextStyle.CHARACTER_ATTRIBUTE_INVERSE
+                                setOrClear = false
+                            }
                         }
                         if (reverse && !setOrClear) {
                             // Reverse attributes in rectangular area ignores non-(1,4,5,7) bits.
