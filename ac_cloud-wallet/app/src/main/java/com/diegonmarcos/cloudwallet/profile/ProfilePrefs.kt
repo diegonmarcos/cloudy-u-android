@@ -1,5 +1,6 @@
 package com.diegonmarcos.cloudwallet.profile
 
+import com.diegonmarcos.superapp.wallet.WalletProfile
 import com.diegonmarcos.cloudwallet.BuildConfig
 
 import android.content.Context
@@ -44,6 +45,8 @@ class ProfilePrefs(context: Context) {
     var bannerUri: String
         get() = sp.getString(K_BANNER, "") ?: ""
         set(value) { sp.edit().putString(K_BANNER, value).apply() }
+
+    fun toWalletProfile() = WalletProfile(name, initials, company, location, website, titles, pictureUri, bannerUri)
 
     companion object {
         private const val K_NAME     = "name"
