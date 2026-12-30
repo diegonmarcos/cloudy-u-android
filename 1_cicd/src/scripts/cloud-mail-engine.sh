@@ -710,7 +710,7 @@ _oras_push_retry() {
     "$@" 2>&1 | tee "$out" || rc=$?
     [ "$rc" -ne 0 ] || break
     [ "$n" -lt "$attempts" ] && grep -qiE 'manifest[ _]blob[ _]unknown' "$out" || break
-    log "oras push: manifest blob unknown (attempt $n of $attempts), retrying in $((pause * n))s"
+    log "publish: manifest blob unknown (attempt $n of $attempts), retrying in $((pause * n))s"
     sleep "$((pause * n))"
     n=$((n + 1))
   done
