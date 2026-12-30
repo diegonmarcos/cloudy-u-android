@@ -95,8 +95,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cloud-c3-webserver/"
    ],
-   "sha": "6ac5375e",
-   "date": "2026-12-30T18:13:16Z"
+   "sha": "1cb412a7",
+   "date": "2026-12-30T19:02:15Z"
   },
   {
    "name": "cloud-calc",
@@ -115,8 +115,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cloud-calc/"
    ],
-   "sha": "4a07059c",
-   "date": "2026-12-30T15:45:05Z"
+   "sha": "2a53806a",
+   "date": "2026-12-30T18:59:59Z"
   },
   {
    "name": "cloud-camera",
@@ -155,8 +155,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cloud-canvas/"
    ],
-   "sha": "7c1c6901",
-   "date": "2026-12-30T18:19:26Z"
+   "sha": "c83bf6db",
+   "date": "2026-12-30T18:39:42Z"
   },
   {
    "name": "cloud-chat",
@@ -1285,7 +1285,7 @@
    "cat1": "Repos",
    "cat2": "WebApps",
    "cat3": "",
-   "framework": "vanilla",
+   "framework": "HTML",
    "urls": [
     "diegonmarcos.github.io/cloud-web/",
     "mail.diegonmarcos.com"
@@ -1299,7 +1299,7 @@
    "cat1": "Repos",
    "cat2": "WebApps",
    "cat3": "",
-   "framework": "vanilla",
+   "framework": "HTML",
    "urls": [
     "diegonmarcos.github.io/grist/"
    ]
@@ -1312,7 +1312,7 @@
    "cat1": "Repos",
    "cat2": "WebApps",
    "cat3": "",
-   "framework": "vue",
+   "framework": "HTML",
    "urls": [
     "diegonmarcos.github.io/json-vision/"
    ]
@@ -1351,7 +1351,7 @@
    "cat1": "Repos",
    "cat2": "WebApps",
    "cat3": "",
-   "framework": "vue",
+   "framework": "HTML",
    "urls": [
     "diegonmarcos.github.io/movies/"
    ]
@@ -1364,7 +1364,7 @@
    "cat1": "Repos",
    "cat2": "WebApps",
    "cat3": "",
-   "framework": "vue",
+   "framework": "HTML",
    "urls": [
     "diegonmarcos.github.io/music/"
    ]
@@ -1377,7 +1377,7 @@
    "cat1": "Repos",
    "cat2": "WebApps",
    "cat3": "",
-   "framework": "vue",
+   "framework": "HTML",
    "urls": [
     "diegonmarcos.github.io/myfeed/"
    ]
@@ -1390,7 +1390,7 @@
    "cat1": "Repos",
    "cat2": "WebApps",
    "cat3": "",
-   "framework": "vanilla",
+   "framework": "HTML",
    "urls": [
     "diegonmarcos.github.io/myhealth-feedyourself/"
    ]
@@ -1403,7 +1403,7 @@
    "cat1": "Repos",
    "cat2": "WebApps",
    "cat3": "",
-   "framework": "vanilla",
+   "framework": "HTML",
    "urls": [
     "diegonmarcos.github.io/mymail/"
    ]
@@ -1416,7 +1416,7 @@
    "cat1": "Repos",
    "cat2": "WebApps",
    "cat3": "",
-   "framework": "vanilla",
+   "framework": "HTML",
    "urls": [
     "diegonmarcos.github.io/mymaps/"
    ]
@@ -1429,7 +1429,7 @@
    "cat1": "Repos",
    "cat2": "WebApps",
    "cat3": "",
-   "framework": "sveltekit",
+   "framework": "HTML",
    "urls": [
     "diegonmarcos.github.io/mymaps-maps/"
    ]
@@ -1442,7 +1442,7 @@
    "cat1": "Repos",
    "cat2": "WebApps",
    "cat3": "",
-   "framework": "sveltekit",
+   "framework": "HTML",
    "urls": [
     "diegonmarcos.github.io/mymaps-navigation/"
    ]
@@ -1455,7 +1455,7 @@
    "cat1": "Repos",
    "cat2": "WebApps",
    "cat3": "",
-   "framework": "vanilla",
+   "framework": "HTML",
    "urls": [
     "diegonmarcos.github.io/suite/",
     "suite.diegonmarcos.com/"
@@ -1469,7 +1469,7 @@
    "cat1": "Repos",
    "cat2": "WebApps",
    "cat3": "",
-   "framework": "react",
+   "framework": "HTML",
    "urls": [
     "diegonmarcos.github.io/tldraw/"
    ]
