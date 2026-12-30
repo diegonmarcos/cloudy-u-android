@@ -33,7 +33,7 @@ import androidx.core.view.WindowInsetsControllerCompat
  * All methods run on the main thread (the bridge hops there).
  */
 @SuppressLint("SetJavaScriptEnabled")
-class MediaPlayerOverlay(private val act: Activity, private val host: WebView, private val onExpand: () -> Unit) {
+class MediaPlayerOverlay(private val act: Activity, private val host: View, private val onExpand: () -> Unit) {
     private val density = act.resources.displayMetrics.density
     private val prefs = act.getSharedPreferences("media_resume", Context.MODE_PRIVATE)
     private val frame = FrameLayout(act).apply { visibility = View.GONE; setBackgroundColor(Color.BLACK); elevation = ELEVATION_DP * density }
@@ -121,7 +121,6 @@ class MediaPlayerOverlay(private val act: Activity, private val host: WebView, p
         frame.visibility = View.GONE
         videoId = ""
         onClosed()
-        act.window.decorView.post { host.evaluateJavascript("if (window.MediaUI) MediaUI.onPlayerClosed()", null) }
     }
 
     fun resumeAt(id: String): Int = if (FullId.matches(id)) prefs.getFloat(id, 0f).toInt() else 0

@@ -8,7 +8,7 @@ import java.io.File
 
 /** #2490 the Media tab in Compose keeps every part, chip, badge and rule of media-ui.js / media-core.js. */
 class MediaTabParityTest {
-    private val page = listOf("news.html", "media-ui.js", "media-core.js").joinToString("") { File("src/main/assets/$it").readText() }
+    private val page = listOf("news.html", "media-ui.js", "media-core.js").joinToString("") { File("../tests/page/$it").readText() }
     private val screen = File("src/commonMain/kotlin/com/diegonmarcos/cloudnews/MediaScreen.kt").readText()
     private val xml = File("../tests/fixtures/videos.xml").readText()
     private val declared = File("../data/media.json").readText()
