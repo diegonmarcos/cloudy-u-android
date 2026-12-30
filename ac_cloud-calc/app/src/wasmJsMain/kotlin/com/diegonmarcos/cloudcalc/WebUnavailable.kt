@@ -30,12 +30,11 @@ private fun reason(kind: String): String = when (kind) {
 @Composable
 fun WebUnavailable(mode: Declarations.Mode) = Unavailable(mode.label, reason(mode.kind))
 
-/** The form views the browser does not draw: the world clock and the two microphone and tone pages. */
+/** The form view the browser does not draw yet. */
 @Composable
-internal fun WebToolView(view: String) = when (view) {
-    "world_clock" -> Unavailable("World clock", "The world clock page is drawn by the phone's clock library")
-    "fft" -> Unavailable("FFT", "The live spectrum is drawn by the APK's sound tools")
-    else -> Unavailable("Tone", "The tone generator is drawn by the APK's sound tools")
+internal fun WebToolView(view: String) {
+    check(view == "world_clock") { "no web view $view" }
+    Unavailable("World clock", "The world clock page is drawn by the phone's clock library")
 }
 
 @Composable
