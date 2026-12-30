@@ -14,92 +14,38 @@ import java.math.RoundingMode
  *
  * Money is text in the store and [BigDecimal] in arithmetic, so a sum of cents never drifts.
  */
-/** One typed field of a ledger. [type] is text | money | date | choice | number (plain, e.g. cm or kg) | image (a local photo path). */
-data class LedgerField(val id: String, val label: String, val type: String, val options: List<String>, val required: Boolean)
-
-/** One collection of a ledger block: its records are `LedgerData.rows(collection)`. */
-data class LedgerDef(
-    val collection: String, val title: String, val fields: List<LedgerField>, val empty: String,
-    /** Declared read-only rows shown with the user's (the page's own facts); never stored. */
-    val builtin: List<Rec> = emptyList(),
-    /** Declared proposals: Accept stores one as the user's own record (editable); accepted ones stop showing. */
-    val suggestions: List<Rec> = emptyList(),
-    /** Non-blank: collection a record can be moved to ("Mark done"), with [moveLabel] on the button. */
-    val moveTo: String = "", val moveLabel: String = "",
-    /** Non-blank: field set to today's date by the move when the record has none ("Mark done" stamps the done date). */
-    val moveStamp: String = "",
-    /** #1367 declared records copied into the store ONCE (see [LedgerSeed]); from then on they are the owner's. */
-    val seed: List<Rec> = emptyList(),
-) {
-    companion object {
-        fun parse(o: JSONObject): LedgerDef = LedgerDef(
-            o.getString("collection"), o.optString("title"),
-            (o.optJSONArray("fields") ?: JSONArray()).let { a ->
-                (0 until a.length()).map { a.getJSONObject(it) }.map { f ->
-                    LedgerField(f.getString("id"), f.optString("label", f.getString("id")), f.optString("type", "text"),
-                        (f.optJSONArray("options") ?: JSONArray()).let { op -> (0 until op.length()).map { op.getString(it) } },
-                        f.optBoolean("required", false))
-                }
-            },
-            o.optString("empty", "Nothing here yet."),
-            recs(o.optJSONArray("builtin")), recs(o.optJSONArray("suggestions")),
-            o.optString("move_to"), o.optString("move_label", "Move"), o.optString("move_stamp"),
-            recs(o.optJSONArray("seed")),
-        )
-
-        private fun recs(a: JSONArray?): List<Rec> =
-            (0 until (a?.length() ?: 0)).mapNotNull { a!!.optJSONObject(it) }.map { r -> r.keys().asSequence().associateWith { k -> r.optString(k) } }
-    }
-}
-
-/** Every collection of one store. Immutable: each change returns a new value that the caller saves. */
-class LedgerData(private val data: Map<String, List<Rec>> = emptyMap()) {
-    fun rows(collection: String): List<Rec> = data[collection].orEmpty()
-
-    fun collections(): Set<String> = data.keys
-
-    /** Adds [values] as a new record with the next free `id` (never reused within a collection). */
-    fun added(collection: String, values: Rec): LedgerData {
-        val rows = rows(collection)
-        val next = (rows.mapNotNull { it["id"]?.removePrefix("r")?.toLongOrNull() }.maxOrNull() ?: 0L) + 1
-        return LedgerData(data + (collection to rows + (values + ("id" to "r$next"))))
-    }
-
-    fun removed(collection: String, id: String): LedgerData =
-        LedgerData(data + (collection to rows(collection).filterNot { it["id"] == id }))
-
-    /** Replaces the record [id] of [collection] with [values] (same id); an unknown id changes nothing. */
-    fun replaced(collection: String, id: String, values: Rec): LedgerData =
-        LedgerData(data + (collection to rows(collection).map { if (it["id"] == id) values + ("id" to id) else it }))
-
-    /** Moves the record [id] from [from] to the end of [to] (new id there). A non-blank [stampField] that the record
-     *  leaves blank gets [today]: marking an item done records when. */
-    fun moved(from: String, id: String, to: String, stampField: String = "", today: String = ""): LedgerData {
-        val rec = rows(from).firstOrNull { it["id"] == id } ?: return this
-        val stamped = if (stampField.isNotBlank() && today.isNotBlank() && rec[stampField].isNullOrBlank()) rec + (stampField to today) else rec
-        return removed(from, id).added(to, stamped - "id")
-    }
-
-    /** Every collection but [collection]. */
-    fun without(collection: String): LedgerData = LedgerData(data - collection)
-
-    fun toJson(): String = JSONObject().put("v", 1).put("collections", JSONObject().apply {
-        data.forEach { (name, rows) -> put(name, JSONArray().apply { rows.forEach { r -> put(JSONObject(r)) } }) }
-    }).toString()
-
-    companion object {
-        /** Blank or malformed text is an empty ledger, never a crash. */
-        fun fromJson(text: String?): LedgerData {
-            if (text.isNullOrBlank()) return LedgerData()
-            return runCatching {
-                val cs = JSONObject(text).optJSONObject("collections") ?: return LedgerData()
-                LedgerData(cs.keys().asSequence().associateWith { name ->
-                    val a = cs.optJSONArray(name) ?: JSONArray()
-                    (0 until a.length()).mapNotNull { a.optJSONObject(it) }.map { o -> o.keys().asSequence().associateWith { k -> o.optString(k) } }
-                })
-            }.getOrDefault(LedgerData())
+fun LedgerDef.Companion.parse(o: JSONObject): LedgerDef = LedgerDef(
+    o.getString("collection"), o.optString("title"),
+    (o.optJSONArray("fields") ?: JSONArray()).let { a ->
+        (0 until a.length()).map { a.getJSONObject(it) }.map { f ->
+            LedgerField(f.getString("id"), f.optString("label", f.getString("id")), f.optString("type", "text"),
+                (f.optJSONArray("options") ?: JSONArray()).let { op -> (0 until op.length()).map { op.getString(it) } },
+                f.optBoolean("required", false))
         }
-    }
+    },
+    o.optString("empty", "Nothing here yet."),
+    recs(o.optJSONArray("builtin")), recs(o.optJSONArray("suggestions")),
+    o.optString("move_to"), o.optString("move_label", "Move"), o.optString("move_stamp"),
+    recs(o.optJSONArray("seed")),
+)
+
+private fun recs(a: JSONArray?): List<Rec> =
+    (0 until (a?.length() ?: 0)).mapNotNull { a!!.optJSONObject(it) }.map { r -> r.keys().asSequence().associateWith { k -> r.optString(k) } }
+
+fun LedgerData.toJson(): String = JSONObject().put("v", 1).put("collections", JSONObject().apply {
+    data.forEach { (name, rows) -> put(name, JSONArray().apply { rows.forEach { r -> put(JSONObject(r)) } }) }
+}).toString()
+
+/** Blank or malformed text is an empty ledger, never a crash. */
+fun LedgerData.Companion.fromJson(text: String?): LedgerData {
+    if (text.isNullOrBlank()) return LedgerData()
+    return runCatching {
+        val cs = JSONObject(text).optJSONObject("collections") ?: return LedgerData()
+        LedgerData(cs.keys().asSequence().associateWith { name ->
+            val a = cs.optJSONArray(name) ?: JSONArray()
+            (0 until a.length()).mapNotNull { a.optJSONObject(it) }.map { o -> o.keys().asSequence().associateWith { k -> o.optString(k) } }
+        })
+    }.getOrDefault(LedgerData())
 }
 
 object LedgerModel {

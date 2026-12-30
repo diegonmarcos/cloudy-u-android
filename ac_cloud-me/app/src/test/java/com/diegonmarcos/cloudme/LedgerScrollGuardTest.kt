@@ -19,7 +19,7 @@ class LedgerScrollGuardTest {
         }
         throw AssertionError("ac_cloud-me sources not found")
     }
-    private fun src(n: String) = File(main, n).readText()
+    private fun src(n: String) = File(main, n).let { if (it.exists()) it else File(main.path.replace("src/main/java", "src/commonMain/kotlin"), n) }.readText()
 
     @Test fun `the ledger block nests no vertical scroller`() {
         assertEquals(emptyList<String>(), listOf("LedgerScreen.kt", "ExperiencesBlock.kt").filter { Regex("""verticalScroll\(|LazyColumn|LazyVerticalGrid|VerticalPager""").containsMatchIn(src(it)) })
