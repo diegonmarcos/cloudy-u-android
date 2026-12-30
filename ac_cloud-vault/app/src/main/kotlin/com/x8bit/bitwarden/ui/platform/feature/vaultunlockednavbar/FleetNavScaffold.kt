@@ -64,11 +64,11 @@ fun FleetNavScaffold(
         BottomNavEntry(item.fleetId(), stringResource(item.labelRes), painterResource(item.iconRes))
     }
     fun open(id: String) {
-        items.firstOrNull { it.pageId() == id }?.let(navigationData.onNavigationClick)
+        items.firstOrNull { it.pageId() == id || it.fleetId() == id }?.let(navigationData.onNavigationClick)
     }
-    val sections = items.map { item -> NavSection(item.pageId(), stringResource(item.labelRes), item.fleetId()) }
+    val pages = items.map { item -> NavSection(item.pageId(), stringResource(item.labelRes), item.fleetId()) }
     val selected = navigationData.selectedNavigationItem?.pageId()
-    val current = sections.firstOrNull { it.id == selected } ?: sections.firstOrNull() ?: return
+    val current = pages.firstOrNull { it.id == selected } ?: pages.firstOrNull() ?: return
     Box(Modifier.windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout))) {
         NavBarTopFirstRowScaffold(
             title = current.label,
@@ -76,8 +76,8 @@ fun FleetNavScaffold(
             onNavigate = { open(it.sectionId) },
             onAccount = rememberAccountLauncher(),
             onConfigs = { open(CONFIGS_PAGE) },
-            sections = sections,
-            bottomPages = sections.filter { it.id != CONFIGS_PAGE },
+            sections = decl.sections,
+            bottomPages = pages.filter { it.id != CONFIGS_PAGE },
             defaultSection = decl.bottomNav.firstOrNull(),
             dark = MaterialTheme.colorScheme.background.luminance() < 0.5f,
         ) {
