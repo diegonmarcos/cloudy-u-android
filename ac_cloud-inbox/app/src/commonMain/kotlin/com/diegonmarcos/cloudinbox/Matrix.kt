@@ -1,6 +1,7 @@
 package com.diegonmarcos.cloudinbox
 
 import com.diegonmarcos.fleet.platform.FleetHttpEngine
+import com.diegonmarcos.fleet.platform.KvStore
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.JsonElement
@@ -14,17 +15,30 @@ data class MatrixSession(
     val client: String = "",
     val tokenEndpoint: String = "",
     val revokeEndpoint: String = "",
+    /** The server's device of this session: end-to-end keys belong to it. */
+    val device: String = "",
 ) {
     override fun toString(): String = "MatrixSession($userId)"
 }
 
 private const val ARCHIVE_TAG = "com.diegonmarcos.archive"
 
-/** The Matrix client-server API (v3) of one account. End-to-end encryption is not done: an encrypted event says so. */
-class Matrix(private val http: FleetHttpEngine, session: MatrixSession, private val renewed: (MatrixSession) -> Unit = {}) {
+/** The Matrix client-server API (v3) of one account. Encrypted rooms need [keys]; without one an encrypted event says so. */
+class Matrix(
+    private val http: FleetHttpEngine,
+    session: MatrixSession,
+    private val renewed: (MatrixSession) -> Unit = {},
+    private val keys: CryptoDoor? = null,
+    /** Where the last sync ended, kept across starts so that no device change of another member is missed. */
+    private val kept: KvStore? = null,
+) {
     var session = session
         private set
     private val renewing = Mutex()
+    private var crypto: MatrixCrypto? = null
+    private val syncing = Mutex()
+    private val opening = Mutex()
+    private var caughtUp = false
 
     private class Room(val id: String) {
         val state = LinkedHashMap<String, JsonElement>()
@@ -63,9 +77,79 @@ class Matrix(private val http: FleetHttpEngine, session: MatrixSession, private 
     }
 
     /** One sync: the first is the whole account, the next ones what changed since. */
-    suspend fun sync() {
+    suspend fun sync() = syncing.withLock {
+        val engine = engine()
         val filter = encode("""{"room":{"timeline":{"limit":20},"state":{"lazy_load_members":true}}}""")
-        apply(get("/sync?timeout=0&filter=$filter" + if (since.isEmpty()) "" else "&since=" + encode(since)))
+        val got = get("/sync?timeout=0&filter=$filter" + if (since.isEmpty()) "" else "&since=" + encode(since))
+        // The keys first: a to-device message is gone from the server once the next sync starts after it.
+        engine?.receive(got, missed(got["next_batch"].str))
+        apply(got)
+        if (engine != null) {
+            kept?.putString(SYNCED, since)
+            // After the rooms are applied: a request the server refuses is shown, and never stops the list from loading.
+            engine.send()
+            decryptTimelines(engine)
+            engine.keepBackup()
+        }
+    }
+
+    /** The encryption of this session, opened once its device is known. */
+    private suspend fun engine(): MatrixCrypto? {
+        return opening.withLock { crypto ?: openKeys() }
+    }
+
+    private suspend fun openKeys(): MatrixCrypto? {
+        val door = keys ?: return null
+        if (session.device.isEmpty()) {
+            val device = get("/account/whoami")["device_id"].str
+            if (device.isEmpty()) return null
+            session = session.copy(device = device)
+            renewed(session)
+        }
+        return MatrixCrypto(door.open(session.userId, session.device)) { method, path, body -> request(method, path, body) }.also { crypto = it }
+    }
+
+    /** Whose devices changed while the app was not running: a first sync does not say. */
+    private suspend fun missed(now: String): List<String> {
+        if (caughtUp) return emptyList()
+        val from = kept?.getString(SYNCED).orEmpty()
+        val changed = if (from.isEmpty()) {
+            emptyList()
+        } else {
+            try {
+                get("/keys/changes?from=" + encode(from) + "&to=" + encode(now))["changed"].arr.map { it.str }
+            } catch (e: ApiError) {
+                if (e.code !in 400..499) throw e
+                emptyList()
+            }
+        }
+        caughtUp = true
+        return changed
+    }
+
+    private suspend fun decryptTimelines(engine: MatrixCrypto) = rooms.values.toList().forEach { r ->
+        r.timeline = r.timeline.map { engine.decrypt(r.id, it) }
+    }
+
+    val encryption: Boolean get() = keys != null
+    val deviceId: String get() = session.device
+    val backup: Backup get() = crypto?.backup ?: Backup.Unknown
+
+    suspend fun recoveryKey(): String? = engine()?.recoveryKey()
+
+    /** Takes the room keys of the account's backup with its recovery key; the number taken. */
+    suspend fun restoreKeys(key: String): Long {
+        val engine = engine() ?: throw ApiError(-1, "encryption is not available here")
+        val taken = engine.restore(key)
+        syncing.withLock { decryptTimelines(engine) }
+        return taken
+    }
+
+    /** Ends the session's encryption: its keys leave this device. */
+    fun forgetKeys() {
+        crypto = null
+        if (session.device.isNotEmpty()) keys?.forget(session.userId, session.device)
+        kept?.remove(SYNCED)
     }
 
     internal fun apply(sync: JsonElement) {
@@ -131,7 +215,8 @@ class Matrix(private val http: FleetHttpEngine, session: MatrixSession, private 
     }
 
     private fun text(e: JsonElement): String = when {
-        e["type"].str == "m.room.encrypted" -> "Encrypted message (this app cannot decrypt it)"
+        e["type"].str == "m.room.encrypted" ->
+            if (keys == null) "Encrypted message (this app cannot decrypt it)" else "Encrypted message (its key is not on this device)"
         else -> e["content"]["body"].str
     }
 
@@ -142,12 +227,14 @@ class Matrix(private val http: FleetHttpEngine, session: MatrixSession, private 
         return events.filter { (it["type"].str == "m.room.message" || it["type"].str == "m.room.encrypted") && it["content"].obj.isNotEmpty() }.map { e ->
             val content = e["content"]
             val type = content["msgtype"].str
+            // An encrypted attachment has no plain address: it is named, not fetched.
+            val sealed = content["file"] != null
             val reply = content["m.relates_to"]["m.in_reply_to"]["event_id"].str
             Message(
                 e["event_id"].str, localpart(e["sender"].str), text(e), e["origin_server_ts"].long, e["sender"].str == session.userId,
                 replyTo = byId[reply]?.let { text(it) }.orEmpty(),
-                image = if (type == "m.image") media(content["url"].str) else "",
-                file = if (type == "m.file" || type == "m.audio" || type == "m.video") content["body"].str else "",
+                image = if (type == "m.image" && !sealed) media(content["url"].str) else "",
+                file = if (type == "m.file" || type == "m.audio" || type == "m.video" || (sealed && type == "m.image")) content["body"].str else "",
                 reactions = reactions[e["event_id"].str].orEmpty().groupingBy { it["content"]["m.relates_to"]["key"].str }.eachCount(),
             )
         }.sortedBy { it.time }
@@ -155,11 +242,44 @@ class Matrix(private val http: FleetHttpEngine, session: MatrixSession, private 
 
     fun media(mxc: String): String = if (!mxc.startsWith("mxc://")) "" else session.server.trimEnd('/') + "/_matrix/client/v1/media/download/" + mxc.removePrefix("mxc://")
 
-    suspend fun history(roomId: String): List<Message> = messages(get(room(roomId) + "/messages?dir=b&limit=60")["chunk"].arr.reversed())
+    suspend fun history(roomId: String): List<Message> {
+        val events = get(room(roomId) + "/messages?dir=b&limit=60")["chunk"].arr.reversed()
+        val engine = engine()
+        return messages(if (engine == null) events else events.map { engine.decrypt(roomId, it) })
+    }
 
+    /** The room's m.room.encryption content; null for a room in clear. */
+    private suspend fun sealing(roomId: String): JsonElement? {
+        rooms[roomId]?.let { return it.content("m.room.encryption") }
+        return try {
+            get(room(roomId) + "/state/m.room.encryption")
+        } catch (e: ApiError) {
+            if (e.code != 404) throw e
+            null
+        }
+    }
+
+    /** Sends in clear only to a room in clear: an encrypted room gets an encrypted event or nothing. */
     suspend fun send(roomId: String, text: String) {
         txn++
-        send("PUT", room(roomId) + "/send/m.room.message/ci${since.hashCode()}x${text.hashCode()}x$txn", json("msgtype" to "m.text", "body" to text))
+        val id = "ci${since.hashCode()}x${text.hashCode()}x$txn"
+        val content = json("msgtype" to "m.text", "body" to text)
+        val sealing = sealing(roomId)
+        if (sealing == null) {
+            send("PUT", room(roomId) + "/send/m.room.message/$id", content)
+            return
+        }
+        val engine = engine() ?: throw ApiError(-1, "this room is end-to-end encrypted: send from the Android app")
+        val listed = get(room(roomId) + "/members")["chunk"].arr
+            .filter { it["content"]["membership"].str.let { m -> m == "join" || m == "invite" } }
+        val members = listed.map { it["state_key"].str }
+        val sealed = engine.encrypt(
+            roomId, members,
+            sealing["rotation_period_ms"].long, sealing["rotation_period_msgs"].long,
+            rooms[roomId]?.content("m.room.history_visibility")?.get("history_visibility").str,
+            "m.room.message", content,
+        )
+        send("PUT", room(roomId) + "/send/m.room.encrypted/$id", sealed)
     }
 
     suspend fun markRead(roomId: String, eventId: String) {
@@ -199,13 +319,15 @@ class Matrix(private val http: FleetHttpEngine, session: MatrixSession, private 
     }
 
     companion object {
+        private const val SYNCED = "synced"
+
         suspend fun login(http: FleetHttpEngine, server: String, user: String, password: String): MatrixSession {
             val body = json(
                 "type" to "m.login.password", "identifier" to mapOf("type" to "m.id.user", "user" to user), "password" to password,
                 "initial_device_display_name" to "Cloud Inbox",
             )
             val r = parseJson(http.call("POST", server.trimEnd('/') + "/_matrix/client/v3/login", null, body).body)
-            return MatrixSession(server, r["user_id"].str, r["access_token"].str)
+            return MatrixSession(server, r["user_id"].str, r["access_token"].str, device = r["device_id"].str)
         }
     }
 }

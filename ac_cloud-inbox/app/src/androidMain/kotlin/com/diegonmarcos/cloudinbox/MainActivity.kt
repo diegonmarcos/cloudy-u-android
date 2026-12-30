@@ -22,6 +22,7 @@ class MainActivity : AppCompatActivity() {
         FleetPlatform.install(platform)
         val push = FleetPush(applicationContext)
         val signIn = DoorSignIn(applicationContext)
-        setContent { AppRoot(platform, null, push, signIn) }
+        val keys = OlmDoor(applicationContext, platform.secure("accounts"))
+        setContent { AppRoot(platform, null, push, signIn, keys) }
     }
 }

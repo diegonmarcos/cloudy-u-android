@@ -12,14 +12,17 @@ class Inbox(
     private val bytes: Transfer = ::transfer,
     private val push: PushDoor? = null,
     val signIn: SignInDoor? = null,
+    private val keys: CryptoDoor? = null,
 ) {
     private val store = platform.secure("accounts")
 
     var matrix: Matrix? = store.getString("matrix.token")?.let {
         fun kept(key: String) = store.getString("matrix.$key").orEmpty()
-        Matrix(platform.http, MatrixSession(kept("server"), kept("user"), it, kept("refresh"), kept("client"), kept("endpoint"), kept("revoke")), ::keep)
+        account(MatrixSession(kept("server"), kept("user"), it, kept("refresh"), kept("client"), kept("endpoint"), kept("revoke"), kept("device")))
     }
         private set
+    private fun account(s: MatrixSession) = Matrix(platform.http, s, ::keep, keys, platform.kv("matrix.sync"))
+
     var mattermost: Mattermost? = store.getString("mattermost.token")?.let {
         Mattermost(platform.http, MattermostSession(store.getString("mattermost.server").orEmpty(), store.getString("mattermost.user").orEmpty(), it), bytes)
     }
@@ -134,14 +137,15 @@ class Inbox(
     private fun keep(s: MatrixSession) {
         listOf(
             "server" to s.server, "user" to s.userId, "token" to s.token, "refresh" to s.refresh, "client" to s.client,
-            "endpoint" to s.tokenEndpoint, "revoke" to s.revokeEndpoint,
+            "endpoint" to s.tokenEndpoint, "revoke" to s.revokeEndpoint, "device" to s.device,
         ).forEach { store.putString("matrix.${it.first}", it.second) }
     }
 
     private suspend fun adopt(s: MatrixSession) {
         keep(s)
         // Held before the first sync: a session is handed over once, so a sync that fails must not lose it.
-        val signed = Matrix(platform.http, s, ::keep)
+        matrix?.forgetKeys()
+        val signed = account(s)
         matrix = signed
         signed.sync()
     }
@@ -164,12 +168,27 @@ class Inbox(
         }
         if (account == "matrix") {
             matrix?.let { m -> run { matrixRevoke(platform.http, m.session) } }
-            listOf("refresh", "client", "endpoint", "revoke").forEach { store.remove("matrix.$it") }
+            matrix?.let { m -> run { m.forgetKeys() } }
+            listOf("refresh", "client", "endpoint", "revoke", "device").forEach { store.remove("matrix.$it") }
         }
         store.remove("$account.token")
         if (account == "matrix") matrix = null else mattermost = null
         push?.listen(fleetMatrix() != null || fleetMattermost() != null)
         publish()
+    }
+
+    /** The recovery key of the Matrix key backup, to be written down. */
+    suspend fun recoveryKey(): String? {
+        var key: String? = null
+        run { key = matrix?.recoveryKey() }
+        return key
+    }
+
+    /** Takes the backed-up room keys with their recovery key; null when refused. */
+    suspend fun restoreKeys(key: String): Long? {
+        var taken: Long? = null
+        run { taken = matrix?.restoreKeys(key) }
+        return taken
     }
 
     suspend fun history(c: Conversation): List<Message> =

@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -367,7 +368,9 @@ internal fun AccountsScreen(model: Inbox, screen: Screen) {
     }
     val n = picked ?: return
     val state = status(n, linked)
+    val matrix = model.matrix
     when {
+        n.id == "matrix" && matrix != null -> MatrixAccount(model, matrix) { picked = null }
         n.direct && state != NetworkStatus.CONNECTED -> NetworkConnect(model, n) { picked = null }
         else -> AlertDialog(
             onDismissRequest = { picked = null },
@@ -402,6 +405,62 @@ internal fun AccountsScreen(model: Inbox, screen: Screen) {
             dismissButton = { TextButton({ picked = null }) { Text("Close") } },
         )
     }
+}
+
+/** The connected Matrix account: its encryption, the key backup's recovery key, and Disconnect. */
+@Composable
+private fun MatrixAccount(model: Inbox, matrix: Matrix, onClose: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    var shown by remember { mutableStateOf("") }
+    var typed by remember { mutableStateOf("") }
+    var said by remember { mutableStateOf("") }
+    val backup = matrix.backup
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text("Matrix") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()).testTag("matrix_account")) {
+                Text("Connected as " + matrix.session.userId)
+                if (!matrix.encryption) {
+                    Note("Encrypted rooms are read and written by the Android app only.")
+                } else {
+                    Note("This device: " + matrix.deviceId.ifEmpty { "not known yet" })
+                    Note(
+                        when (backup) {
+                            is Backup.On -> "Key backup on the server: ${backup.backedUp} of ${backup.total} room keys."
+                            Backup.Locked -> "The account already has a key backup. Its recovery key opens it here."
+                            Backup.Unknown -> "Key backup: not checked yet."
+                        },
+                    )
+                    if (backup is Backup.On) {
+                        TextButton({ scope.launch { shown = model.recoveryKey().orEmpty() } }, Modifier.testTag("recovery_show")) { Text("Show recovery key") }
+                        if (shown.isNotEmpty()) {
+                            SelectionContainer { Text(shown, Modifier.testTag("recovery_key")) }
+                            Note("Keep it somewhere safe: without it a new device cannot read the backup.")
+                        }
+                    }
+                    if (backup == Backup.Locked) {
+                        OutlinedTextField(typed, { typed = it }, Modifier.testTag("recovery_input"), label = { Text("Recovery key") })
+                        TextButton({
+                            scope.launch {
+                                val taken = model.restoreKeys(typed)
+                                said = if (taken == null) model.problem else "$taken room keys restored."
+                                if (taken != null) typed = ""
+                            }
+                        }, Modifier.testTag("recovery_restore")) { Text("Restore keys") }
+                    }
+                    if (said.isNotEmpty()) Note(said)
+                }
+            }
+        },
+        confirmButton = {
+            TextButton({
+                onClose()
+                scope.launch { model.disconnect("matrix") }
+            }) { Text("Disconnect") }
+        },
+        dismissButton = { TextButton(onClose) { Text("Close") } },
+    )
 }
 
 @Composable
