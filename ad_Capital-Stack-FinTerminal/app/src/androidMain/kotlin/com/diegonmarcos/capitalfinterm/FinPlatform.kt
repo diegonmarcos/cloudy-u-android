@@ -14,6 +14,7 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 
 /* The Android actuals of commonMain's Platform.kt; the browser's are in app/src/wasmJsMain. */
 
@@ -40,6 +41,8 @@ actual fun platformSecretBox(ctx: FleetContext): SecretBox = EncryptedSecretBox(
 
 /** The holdings list: the app's one plain preference file, the name and keys it has always had. */
 actual fun platformHoldings(ctx: FleetContext): KvStore = SharedPreferencesStore(ctx.getSharedPreferences("holdings", Context.MODE_PRIVATE))
+
+actual fun <K : Any, V : Any> platformCache(): MutableMap<K, V> = ConcurrentHashMap()
 
 actual fun platformFinFonts(): FinFontSet = FinFontSet(
     condensed = FontFamily(

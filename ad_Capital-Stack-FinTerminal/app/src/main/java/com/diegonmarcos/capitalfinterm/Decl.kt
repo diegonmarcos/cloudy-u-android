@@ -1,9 +1,9 @@
 package com.diegonmarcos.capitalfinterm
 
 import android.util.Base64
+import com.diegonmarcos.capitalfinterm.json.JSONArray
 import com.diegonmarcos.superapp.bottomnav.NavDecl
 import com.diegonmarcos.superapp.bottomnav.NavSection
-import org.json.JSONArray
 
 /**
  * The declarations app/build.gradle bakes from build.json::ui, decoded once. [nav] is libs:bottomnav's NavDecl (bottom_nav,

@@ -29,7 +29,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.diegonmarcos.capitalfinterm.FinFormat
 import com.diegonmarcos.capitalfinterm.FinLogic
-import java.time.LocalDate
+import com.diegonmarcos.capitalfinterm.utcToday
 import java.time.LocalTime
 import java.time.ZoneOffset
 
@@ -109,7 +109,7 @@ private fun AfpCell(label: String, v: String?, ink: androidx.compose.ui.graphics
 fun FinEventList(events: List<FinEvent>, limit: Int = Int.MAX_VALUE) {
     val p = LocalFinPalette.current
     val now = java.time.LocalDateTime.now(ZoneOffset.UTC)
-    val today = LocalDate.now(ZoneOffset.UTC).toString()
+    val today = utcToday().toString()
     Column(Modifier.fillMaxWidth()) {
         events.take(limit).groupBy { it.ts.take(10) }.forEach { (day, list) ->
             FinDayHeader(day)

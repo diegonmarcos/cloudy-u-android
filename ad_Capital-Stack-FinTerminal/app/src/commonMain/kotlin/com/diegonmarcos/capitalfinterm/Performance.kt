@@ -1,7 +1,7 @@
 package com.diegonmarcos.capitalfinterm
 
-import java.time.DayOfWeek
-import java.time.LocalDate
+import com.diegonmarcos.fleet.platform.FleetDate
+import kotlin.math.pow
 
 /**
  * The one shared performance function for every performance table. Columns: WTD, MTD, YTD (period-to-date, base = last close before
@@ -13,13 +13,13 @@ object Performance {
     val COLUMNS = listOf("WTD", "MTD", "YTD", "1M", "3M", "1Y", "3Y", "10Y")
 
     /** Fractional returns (0.05 = +5%) per [COLUMNS] for a daily close series; order of [closes] does not matter. */
-    fun row(closes: List<Pair<LocalDate, Double>>): List<Double?> {
+    fun row(closes: List<Pair<FleetDate, Double>>): List<Double?> {
         val s = closes.filter { it.second.isFinite() }.sortedBy { it.first }
         if (s.isEmpty()) return COLUMNS.map { null }
         val (asOf, last) = s.last()
-        fun before(d: LocalDate) = s.lastOrNull { it.first.isBefore(d) }?.second
-        fun onOrBefore(d: LocalDate) = if (s.first().first.isAfter(d)) null else s.lastOrNull { !it.first.isAfter(d) }?.second
-        val weekStart = asOf.with(DayOfWeek.MONDAY)
+        fun before(d: FleetDate) = s.lastOrNull { it.first.isBefore(d) }?.second
+        fun onOrBefore(d: FleetDate) = if (s.first().first.isAfter(d)) null else s.lastOrNull { !it.first.isAfter(d) }?.second
+        val weekStart = asOf.minusDays(asOf.dayOfWeek.value - 1L)
         return listOf(
             simple(before(weekStart), last),
             simple(before(asOf.withDayOfMonth(1)), last),
@@ -33,7 +33,7 @@ object Performance {
     }
 
     /** Trailing [years]-year CAGR on the [row] rule (base = last close on or before as-of minus [years]); for declared columns past 10Y (25Y). */
-    fun trailing(closes: List<Pair<LocalDate, Double>>, years: Int): Double? {
+    fun trailing(closes: List<Pair<FleetDate, Double>>, years: Int): Double? {
         val s = closes.filter { it.second.isFinite() }.sortedBy { it.first }
         if (s.isEmpty() || years <= 0) return null
         val (asOf, last) = s.last()
@@ -47,8 +47,8 @@ object Performance {
 
     fun cagr(start: Double?, end: Double, years: Double): Double? =
         if (start == null || start <= 0.0 || end <= 0.0 || years <= 0.0) null
-        else if (years <= 1.0) simple(start, end) else Math.pow(end / start, 1.0 / years) - 1.0
+        else if (years <= 1.0) simple(start, end) else (end / start).pow(1.0 / years) - 1.0
 
     /** Display: signed percent with two decimals, or "—" for a missing value. */
-    fun format(v: Double?): String = if (v == null || !v.isFinite()) "—" else String.format(java.util.Locale.US, "%+.2f%%", v * 100.0)
+    fun format(v: Double?): String = if (v == null || !v.isFinite()) "—" else finFmt("%+.2f%%", v * 100.0)
 }

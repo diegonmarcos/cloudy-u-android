@@ -1,6 +1,7 @@
 package com.diegonmarcos.capitalfinterm
 
-import org.json.JSONObject
+import com.diegonmarcos.capitalfinterm.json.JSONArray
+import com.diegonmarcos.capitalfinterm.json.JSONObject
 
 /**
  * One declared entry of a section's page (build.json::ui.stacks[<section>]). The page is DATA: Kotlin names no title, no
@@ -161,15 +162,15 @@ object Pages {
     fun functions(stacks: String, sections: List<Pair<String, String>>): List<FinFunction> {
         val out = ArrayList<FinFunction>()
         // #2465 a section's word is its label, unless a page already has that mnemonic (News: NEWS is the News page), then its id (NW)
-        val taken = sections.flatMap { entries(stacks, it.first) }.map { it.fn.uppercase(java.util.Locale.ROOT) }.toSet()
+        val taken = sections.flatMap { entries(stacks, it.first) }.map { it.fn.uppercase() }.toSet()
         for ((id, label) in sections) {
-            val word = label.uppercase(java.util.Locale.ROOT).let { if (it in taken) id.uppercase(java.util.Locale.ROOT) else it }
+            val word = label.uppercase().let { if (it in taken) id.uppercase() else it }
             out += FinFunction(word, id, label, "", "")
             var group = ""
             for (e in entries(stacks, id)) {
                 if (e.kind == KIND_SECTION_TITLE) { group = e.title; continue }
                 if (e.fn.isEmpty()) continue
-                out += FinFunction(e.fn.uppercase(java.util.Locale.ROOT), id, e.title, if (e.kind == KIND_DASHBOARD) e.dashboard else "", if (e.kind == KIND_DASHBOARD) "" else e.page, group)
+                out += FinFunction(e.fn.uppercase(), id, e.title, if (e.kind == KIND_DASHBOARD) e.dashboard else "", if (e.kind == KIND_DASHBOARD) "" else e.page, group)
             }
         }
         return out
@@ -189,13 +190,13 @@ object Pages {
     fun redirected(redirects: String, input: String): FinFunction? {
         val word = commandWord(input)
         if (word.isEmpty()) return null
-        val (tab, to) = redirect(redirects, word.lowercase(java.util.Locale.ROOT)) ?: return null
+        val (tab, to) = redirect(redirects, word.lowercase()) ?: return null
         return FinFunction(word, tab, "", "", if (to == PAGE_HOME) "" else to)
     }
 
     /** The command line's word: upper case, blanks trimmed, a typed "<GO>" or " GO" at the end dropped. */
     fun commandWord(input: String): String =
-        input.trim().uppercase(java.util.Locale.ROOT).removeSuffix("<GO>").trim().let { if (it.endsWith(" GO")) it.dropLast(3).trim() else it }
+        input.trim().uppercase().removeSuffix("<GO>").trim().let { if (it.endsWith(" GO")) it.dropLast(3).trim() else it }
 
     /** #1786 the sub-page a section's Homepage shows instead of its card grid (a `home_page` entry), or null (the card grid). */
     fun homeOverride(entries: List<Entry>): Entry? = entries.firstOrNull { it.kind == KIND_HOME_PAGE }?.home?.takeIf { it.isNotEmpty() }?.let { entryOf(entries, it) }
@@ -205,7 +206,7 @@ object Pages {
 
     /** #1399 ui.redirects: a removed dashboard id -> (tab, sub-page) its deep links open now; null = not redirected. */
     fun redirect(redirects: String, dashboard: String): Pair<String, String>? {
-        val arr = runCatching { org.json.JSONArray(redirects) }.getOrNull() ?: return null
+        val arr = runCatching { JSONArray(redirects) }.getOrNull() ?: return null
         for (i in 0 until arr.length()) {
             val o = arr.optJSONObject(i) ?: continue
             if (o.optString("from") == dashboard) return o.optString("tab") to o.optString("to", PAGE_HOME)

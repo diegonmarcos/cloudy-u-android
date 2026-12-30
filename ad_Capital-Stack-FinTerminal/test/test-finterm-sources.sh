@@ -327,7 +327,7 @@ mutant "the buttons ignore the mesh"       "$SUB;S('$KT/ui/ContainerControl.kt',
 mutant "the control api is not mesh only"  "$JE;d=L('data/control.json');d['api']['mesh_only']=False;D('data/control.json',d)" "S5 the control api is not declared mesh_only"
 mutant "the control sends a bearer"        "$SUB;S('app/src/commonMain/kotlin/com/diegonmarcos/capitalfinterm/Control.kt','http.post(actionUrl(d, base, actionId))','http.post(actionUrl(d, base, actionId) + \"\\\"Authorization\\\"\")')" "S5 the mesh control sends a bearer"
 mutant "an address is typed in Kotlin"     "open('$KT/Engine.kt','a').write('\nval x = \"https://example.org/a\"\n')" "S6 .*spells the address"
-mutant "a mesh host is typed in Kotlin"    "open('$KT/Mesh.kt','a').write('\nval h = \"capital-stack-finterm-api.mesh.diegonmarcos.com\"\n')" "S6 .*spells the host"
+mutant "a mesh host is typed in Kotlin"    "open('app/src/commonMain/kotlin/com/diegonmarcos/capitalfinterm/Mesh.kt','a').write('\nval h = \"capital-stack-finterm-api.mesh.diegonmarcos.com\"\n')" "S6 .*spells the host"
 mutant "an address is typed in the dashboards" "$JE;d=L('data/dashboards.json');d['dashboards'][0]['panels'][0]['title']='see https://example.org';D('data/dashboards.json',d)" "S6 data/dashboards.json spells an address"
 mutant "the build stops baking the mesh"   "$SUB;S('app/build.gradle','fleetMeshUrl(','fleetMeshUr(')" "S6 build.gradle does not bake"
 
@@ -342,7 +342,7 @@ mutant "a keyed fallback"                  "$JE;d=L('data/dashboards.json');[p['
 mutant "a view that cannot draw the derive" "$JE;d=L('data/dashboards.json');[p.__setitem__('view','curve') for x in d['dashboards'] if x['id']=='economic_calendar' for p in x['panels'] if p['id']=='week'];D('data/dashboards.json',d)" "S7 panel economic_calendar/week view curve"
 mutant "an unknown slot"                   "$JE;d=L('data/dashboards.json');[p['fetch'].__setitem__('path','/x/{ticker}') for x in d['dashboards'] if x['id']=='crypto' for p in x['panels'] if p['id']=='btc'];D('data/dashboards.json',d)" "S7 panel crypto/btc uses the unknown slot"
 mutant "a performance column drifts"       "$JE;d=L('data/dashboards.json');[p['columns'].__setitem__(3,'2W') for x in d['dashboards'] if x['id']=='world_equity_indices' for p in x['panels'] if p['id']=='dm_sectors'];D('data/dashboards.json',d)" "S9 panel world_equity_indices/dm_sectors column 2W"
-mutant "Performance drops a column"        "$SUB;S('$KT/Performance.kt','\"WTD\", \"MTD\"','\"MTD\"')" "S9 panel bonds_market/us column WTD"
+mutant "Performance drops a column"        "$SUB;S('app/src/commonMain/kotlin/com/diegonmarcos/capitalfinterm/Performance.kt','\"WTD\", \"MTD\"','\"MTD\"')" "S9 panel bonds_market/us column WTD"
 mutant "a performance item loses its label" "$JE;d=L('data/dashboards.json');[p['fetch']['labels'].pop('XLK') for x in d['dashboards'] if x['id']=='world_equity_indices' for p in x['panels'] if p['id']=='dm_sectors'];D('data/dashboards.json',d)" "S9 panel world_equity_indices/dm_sectors item XLK has no label"
 mutant "a model leg loses its proxy"       "$JE;d=L('data/dashboards.json');[p['fetch']['proxies'].pop('Bonds') for x in d['dashboards'] if x['id']=='mp_60_40' for p in x['panels'] if p['id']=='perf'];D('data/dashboards.json',d)" "S9 panel mp_60_40/perf leg Bonds"
 mutant "a matrix tenor without a column"   "$JE;d=L('data/dashboards.json');[p['fetch']['tenors'].append(['40Y',40]) for x in d['dashboards'] if x['id']=='yields_matrix' for p in x['panels'] if p['id']=='spot'];D('data/dashboards.json',d)" "S9 panel yields_matrix/spot columns"

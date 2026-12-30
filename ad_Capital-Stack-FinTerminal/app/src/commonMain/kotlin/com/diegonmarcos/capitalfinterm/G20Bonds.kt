@@ -1,7 +1,8 @@
 package com.diegonmarcos.capitalfinterm
 
-import org.json.JSONObject
-import java.time.LocalDate
+import com.diegonmarcos.capitalfinterm.json.JSONObject
+import com.diegonmarcos.fleet.platform.FleetDate
+import kotlin.math.pow
 
 /**
  * G20 Sovereign 10Y Bonds (#1397), the same maths as the container's /v1/bonds/g20-real (finterm/g20bonds.rs), for the direct-fetch fallback.
@@ -10,7 +11,7 @@ import java.time.LocalDate
 object G20Bonds {
     /** The 30-day moving average ending at [end]: the daily points in the window when there are at least [minDaily], else the monthly
      *  average of the month the window centres on (or up to two months before it); null when neither exists. Second: the basis. */
-    fun ma(s: List<Pair<String, Double>>, end: LocalDate, win: Long, minDaily: Int): Pair<Double, String>? {
+    fun ma(s: List<Pair<String, Double>>, end: FleetDate, win: Long, minDaily: Int): Pair<Double, String>? {
         val a = end.minusDays(win - 1).toString()
         val b = end.toString()
         val d = s.filter { it.first.length == 10 && it.first >= a && it.first <= b }.map { it.second }
@@ -23,7 +24,7 @@ object G20Bonds {
     }
 
     /** Local currency depreciation vs USD over [years], annualised, in %: (today / past)^(1/years) - 1. */
-    fun dep(today: Double, past: Double, years: Int): Double = (Math.pow(today / past, 1.0 / years) - 1.0) * 100.0
+    fun dep(today: Double, past: Double, years: Int): Double = ((today / past).pow(1.0 / years) - 1.0) * 100.0
 
     /** Net USD yield: nominal minus the FX depreciation. */
     fun net(y: Double, fx: Double): Double = y - fx
@@ -43,7 +44,7 @@ object G20Bonds {
     val KEYS = listOf("y0", "y1", "y3", "fx1", "fx3", "net1", "net3", "cpi", "real1", "real3")
 
     /** One country row in the route's shape; every empty cell carries its reason in null_reason, every monthly yield its basis. */
-    fun row(r: JSONObject, y: List<Pair<String, Double>>, fx: List<Pair<String, Double>>, cpi: Pair<Double, String>?, end: LocalDate, win: Long, minDaily: Int): JSONObject {
+    fun row(r: JSONObject, y: List<Pair<String, Double>>, fx: List<Pair<String, Double>>, cpi: Pair<Double, String>?, end: FleetDate, win: Long, minDaily: Int): JSONObject {
         val why = JSONObject()
         val basis = JSONObject()
         val o = JSONObject()

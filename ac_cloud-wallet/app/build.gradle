@@ -210,6 +210,10 @@ android {
 
     buildFeatures { buildConfig = true; compose = true }
 
+    // #2489 not debuggable (below) makes AGP add its own lintVital to assemble, run by AGP 8.7.3's bundled lint, which cannot read the
+    // Kotlin 2.3 metadata of the libs. The gating Android Lint of this app is the Ship's pre-build job (lint-compile.json::lint_version).
+    lint { checkReleaseBuilds false }
+
     // ONE shared Cloud-constellation key — same key as SuperApp/Nav/Comms/IDE.
     signingConfigs {
         debug {

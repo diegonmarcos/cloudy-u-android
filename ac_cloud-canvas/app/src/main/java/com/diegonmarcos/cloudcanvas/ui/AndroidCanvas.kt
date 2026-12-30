@@ -8,7 +8,7 @@ import androidx.compose.ui.platform.LocalContext
 import com.diegonmarcos.cloudcanvas.BuildConfig
 import com.diegonmarcos.cloudcanvas.CanvasStart
 import com.diegonmarcos.cloudcanvas.Decl
-import com.diegonmarcos.cloudcanvas.enhance.AndroidEnhanceHost
+import com.diegonmarcos.cloudcanvas.configs.AndroidEnhanceHost
 import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsActivity
 import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsEntries
 import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsPage

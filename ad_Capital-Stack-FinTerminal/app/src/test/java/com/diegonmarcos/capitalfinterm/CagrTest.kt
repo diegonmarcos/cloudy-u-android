@@ -1,7 +1,7 @@
 package com.diegonmarcos.capitalfinterm
 
-import java.time.LocalDate
-import java.time.ZoneOffset
+import com.diegonmarcos.capitalfinterm.json.JSONObject
+import com.diegonmarcos.fleet.platform.FleetDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -12,7 +12,7 @@ import org.junit.Test
  * never an arithmetic mean; a window the history does not reach is null (n/a), a short or missing history never yields a value.
  */
 class CagrTest {
-    private val asOf = LocalDate.of(2026, 11, 18)
+    private val asOf = FleetDate.of(2026, 11, 18)
     private fun near(want: Double, got: Double?, eps: Double = 1e-9) { assertTrue("got $got, want $want", got != null && Math.abs(got - want) < eps) }
 
     @Test fun cagrIsTheCompoundRateNotTheArithmeticMean() {
@@ -42,15 +42,15 @@ class CagrTest {
     }
 
     /** Daily closes from [from] to the day before [asOf], growing by [daily] a calendar day (weekends included: the base rule does not care). */
-    private fun series(from: LocalDate, start: Double, daily: Double): List<Pair<LocalDate, Double>> {
-        val out = ArrayList<Pair<LocalDate, Double>>()
+    private fun series(from: FleetDate, start: Double, daily: Double): List<Pair<FleetDate, Double>> {
+        val out = ArrayList<Pair<FleetDate, Double>>()
         var d = from; var v = start
         while (d.isBefore(asOf)) { out += d to v; d = d.plusDays(1); v *= daily }
         return out
     }
 
     @Test fun windowsReadTheLastCloseOnOrBeforeTheBaseDate() {
-        val cl = listOf(LocalDate.of(2023, 11, 1) to 100.0, LocalDate.of(2024, 11, 18) to 110.0, LocalDate.of(2025, 11, 18) to 121.0, LocalDate.of(2026, 10, 16) to 130.0)
+        val cl = listOf(FleetDate.of(2023, 11, 1) to 100.0, FleetDate.of(2024, 11, 18) to 110.0, FleetDate.of(2025, 11, 18) to 121.0, FleetDate.of(2026, 10, 16) to 130.0)
         val w = Cagr.windows(cl, 133.1, asOf)
         near(10.0, w.y1)                                                   // 121 -> 133.1
         near(10.0, w.c12m)                                                 // = the 12-month change
@@ -85,7 +85,7 @@ class CagrTest {
     @Test fun theQuoteCarriesTheWindowsAndThePeriodsReadThem() {
         // a Yahoo chart answer of 1 000 daily closes rising 0.05 % a day (about 2.7 years): 12M, CAGR 1m / 12m / 24m answer, CAGR 36m does not
         val n = 1000
-        val end = asOf.atStartOfDay().toEpochSecond(ZoneOffset.UTC)
+        val end = asOf.toEpochDay * 86_400L
         val ts = (0 until n).map { end - (n - 1 - it) * 86_400L }
         val cl = (0 until n).map { 100.0 * Math.pow(1.0005, it.toDouble()) }
         val body = """{"chart":{"result":[{"meta":{"regularMarketPrice":${cl.last()},"regularMarketTime":$end,"currency":"USD"},"timestamp":[${ts.joinToString(",")}],"indicators":{"quote":[{"close":[${cl.joinToString(",")}]}]}}]}}"""
@@ -98,19 +98,19 @@ class CagrTest {
         assertEquals(q.c24m, IndexHoldings.perf(q, Cagr.PCAGR_24M))
         assertNull(IndexHoldings.perf(q, Cagr.PCAGR_36M))
         // the CAGR 24m is the compound daily rate over the 24-month span, annualised, not 24 months of arithmetic mean
-        val base = Cagr.base(ts.dropLast(1).zip(cl.dropLast(1)).map { java.time.Instant.ofEpochSecond(it.first).atZone(ZoneOffset.UTC).toLocalDate() to it.second }, asOf, 24)!!
+        val base = Cagr.base(ts.dropLast(1).zip(cl.dropLast(1)).map { utcDate(it.first) to it.second }, asOf, 24)!!
         near((Math.pow(cl.last() / base, 0.5) - 1.0) * 100.0, q.c24m, 1e-6)
     }
 
     @Test fun aSnapshotQuoteWithoutTheNewFieldsReadsNa() {
-        val q = QuotesSnapshot.quote(org.json.JSONObject("""{"last":10.0,"asof":1,"pct":1.0,"w1":2.0,"m1":3.0,"ytd":4.0}"""))
+        val q = QuotesSnapshot.quote(JSONObject("""{"last":10.0,"asof":1,"pct":1.0,"w1":2.0,"m1":3.0,"ytd":4.0}"""))
         assertNull(q.y1); assertNull(q.c36m)
         assertEquals("n/a", PerfPortfolios.cell(IndexHoldings.perf(q, Cagr.PCAGR_36M), Cagr.PCAGR_36M))
         assertEquals("+3.00", PerfPortfolios.cell(IndexHoldings.perf(q, "1M"), "1M"))
         // a short period without a figure keeps the dash, a long one says n/a
         assertEquals(FinFormat.DASH, PerfPortfolios.cell(null, "1D"))
         assertEquals("n/a", PerfPortfolios.cell(null, Cagr.P12M))
-        val full = QuotesSnapshot.quote(org.json.JSONObject("""{"last":10.0,"asof":1,"y1":5.0,"c1m":6.0,"c12m":5.0,"c24m":7.0,"c36m":8.0}"""))
+        val full = QuotesSnapshot.quote(JSONObject("""{"last":10.0,"asof":1,"y1":5.0,"c1m":6.0,"c12m":5.0,"c24m":7.0,"c36m":8.0}"""))
         assertEquals(listOf(5.0, 6.0, 5.0, 7.0, 8.0), Cagr.LONG_PERIODS.map { IndexHoldings.perf(full, it) })
     }
 

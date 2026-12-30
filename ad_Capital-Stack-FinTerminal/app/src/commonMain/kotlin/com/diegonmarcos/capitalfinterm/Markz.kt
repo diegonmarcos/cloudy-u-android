@@ -1,12 +1,12 @@
 package com.diegonmarcos.capitalfinterm
 
-import org.json.JSONArray
-import org.json.JSONObject
-import java.text.DecimalFormat
-import java.text.DecimalFormatSymbols
-import java.util.Locale
+import com.diegonmarcos.capitalfinterm.json.JSONArray
+import com.diegonmarcos.capitalfinterm.json.JSONObject
+import kotlin.math.abs
+import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToLong
 
 /** #1832 one tab of the owner's page (data/markz.json `tabs`): its id, label and the MARKZ sub-page that draws it. */
 data class MarkzTab(val id: String, val label: String, val page: String, val default: Boolean)
@@ -169,26 +169,28 @@ object Markz {
 
     // ------------------------------------------------------------------ formatting (the page's en-US figures)
 
-    private val US = DecimalFormatSymbols(Locale.US)
-
     /** formatMoney: two decimals, grouped; a non-finite value is 0.00. */
-    fun money(v: Double): String = if (!v.isFinite()) "0.00" else String.format(Locale.US, "%,.2f", v)
+    fun money(v: Double): String = if (!v.isFinite()) "0.00" else finFmt("%,.2f", v)
 
     /** toLocaleString with at most [digits] decimals and no trailing zeros (593,000 / 593,000.5). */
-    fun upTo(v: Double, digits: Int): String = DecimalFormat("#,##0" + (if (digits > 0) "." + "#".repeat(digits) else ""), US).apply { roundingMode = java.math.RoundingMode.HALF_UP }.format(v)
+    fun upTo(v: Double, digits: Int): String {
+        if (!v.isFinite()) return v.toString()
+        val t = finFixedExact(v, digits).let { if ('.' in it) it.trimEnd('0').trimEnd('.') else it }
+        return finGroup(if (v < 0 && !t.startsWith("-")) "-$t" else t)
+    }
 
     /** toFixed(n): rounded on the double's exact value, half up (5.525 is 5.52499... in binary: "5.52", as the page shows it; Java's %.2f says 5.53). */
-    fun fixed(v: Double, n: Int): String = if (!v.isFinite()) v.toString() else java.math.BigDecimal(v).setScale(n, java.math.RoundingMode.HALF_UP).toPlainString()
+    fun fixed(v: Double, n: Int): String = if (!v.isFinite()) v.toString() else finFixedExact(v, n)
 
     /** String(n): an integral value without a decimal point. */
-    fun plain(v: Double): String = if (v.isFinite() && v == Math.floor(v) && Math.abs(v) < 1e15) v.toLong().toString() else v.toString()
+    fun plain(v: Double): String = if (v.isFinite() && v == floor(v) && abs(v) < 1e15) v.toLong().toString() else v.toString()
 
     /**
      * parseSmartNumber: a typed amount in any common form ("100k", "1.5m", "100,000.00", "14,98", "R$ 593.000"); null when it is not a non-negative number.
      * The separator that comes last is the decimal mark; a lone comma is decimal unless it groups thousands.
      */
     fun parseSmart(raw: String?): Double? {
-        var s = raw?.trim()?.lowercase(Locale.ROOT) ?: return null
+        var s = raw?.trim()?.lowercase() ?: return null
         if (s.isEmpty()) return null
         var mult = 1.0
         if (s.endsWith("k")) { mult = 1e3; s = s.dropLast(1).trim() } else if (s.endsWith("m")) { mult = 1e6; s = s.dropLast(1).trim() }
@@ -210,7 +212,7 @@ object Markz {
     }
 
     /** Excel MROUND: [v] to the nearest multiple of [step] (half away from zero upwards, as Math.round); unchanged when the step is not positive. */
-    fun mround(v: Double, step: Double): Double = if (!v.isFinite() || step <= 0.0) v else Math.round(v / step) * step
+    fun mround(v: Double, step: Double): Double = if (!v.isFinite() || step <= 0.0) v else (v / step).roundToLong() * step
 
     // ------------------------------------------------------------------ the model
 
@@ -360,7 +362,7 @@ object Markz {
     fun range(decl: MarkzDecl, s: MarkzInputs, m: MarkzMatrix, rounded: Boolean): Pair<String, String> {
         val digits = if (rounded) 0 else 2
         return ("€" + upTo(m.min, digits) + "–" + upTo(m.max, digits)) to
-            decl.word("kpi_range_sub", "fx" to fixed(s.fxStepPct / 100 * 3 * 100, 0), "bp" to Math.round(s.yieldStepBps / 10000 * 3 * 10000).toString())
+            decl.word("kpi_range_sub", "fx" to fixed(s.fxStepPct / 100 * 3 * 100, 0), "bp" to (s.yieldStepBps / 10000 * 3 * 10000).roundToLong().toString())
     }
 
     /** The header pill: AuM in thousand euros and million reais. */
@@ -385,7 +387,7 @@ object Markz {
             "home-aum-eur" to "€" + money(s.aumEur),
             "home-aum-brl" to "R$ " + money(s.aumBrl),
             "home-mom-usd" to decl.word("home_mom_usd", "v" to money(f.usdMom)),
-            "home-mom-eur" to decl.word("home_mom_eur", "v" to money(f.eurMom), "s" to Math.round(f.sheetEurMom).toString()),
+            "home-mom-eur" to decl.word("home_mom_eur", "v" to money(f.eurMom), "s" to f.sheetEurMom.roundToLong().toString()),
             "home-mom-brl" to decl.word("home_mom_brl", "v" to money(f.brlMom)),
             "home-wf-gross" to fixed(s.centerYieldPct, 2) + "%",
             "home-wf-infl" to decl.word("wf_infl_v", "i" to fixed(s.inflationPct, 2), "r" to fixed(f.real * 100, 2)),
@@ -429,5 +431,5 @@ object Markz {
 
     /** A frontier portfolio's Sharpe ratio against [rf] (two decimals) and whether it is the matrix's active target (within 0.05 points). */
     fun sharpe(p: MarkzPortfolio, rf: Double): String = fixed((p.expReturn - rf) / p.vol, 2)
-    fun isActive(p: MarkzPortfolio, s: MarkzInputs): Boolean = Math.abs(s.centerYieldPct - p.expReturn) < 0.05
+    fun isActive(p: MarkzPortfolio, s: MarkzInputs): Boolean = abs(s.centerYieldPct - p.expReturn) < 0.05
 }

@@ -35,6 +35,8 @@ object FinWebFonts {
     var files: Map<String, ByteArray> = emptyMap()
 }
 
+actual fun <K : Any, V : Any> platformCache(): MutableMap<K, V> = LinkedHashMap()
+
 /** The same font files as the APK's res/font. */
 actual fun platformFinFonts(): FinFontSet {
     fun face(name: String, weight: FontWeight) = Font("$name-${weight.weight}", FinWebFonts.files.getValue(name), weight)

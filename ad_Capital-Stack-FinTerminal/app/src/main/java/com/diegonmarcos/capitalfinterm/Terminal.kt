@@ -1,7 +1,6 @@
 package com.diegonmarcos.capitalfinterm
 
-import java.util.Locale
-import org.json.JSONObject
+import com.diegonmarcos.capitalfinterm.json.JSONObject
 
 /** #1722 one tile of the market monitor: a symbol of the quote source, its label and how many decimals its price is shown with. */
 data class MonitorDecl(val symbol: String, val label: String, val decimals: Int)
@@ -39,7 +38,7 @@ object Terminal {
     }.getOrNull()
 
     /** A tile's price with its declared decimals and thousands separators; the dash when the source has not answered. */
-    fun price(q: Quote?, decimals: Int): String = if (q == null || !q.last.isFinite()) FinFormat.DASH else String.format(Locale.US, "%,.${decimals.coerceIn(0, 6)}f", q.last)
+    fun price(q: Quote?, decimals: Int): String = if (q == null || !q.last.isFinite()) FinFormat.DASH else finFmt("%,.${decimals.coerceIn(0, 6)}f", q.last)
 
     /** The message of an unknown mnemonic: the declared sentence with the typed word. */
     fun unknown(decl: TerminalDecl?, word: String): String = (decl?.commandWord("unknown")?.ifBlank { null } ?: "No function {word}.").replace("{word}", word)

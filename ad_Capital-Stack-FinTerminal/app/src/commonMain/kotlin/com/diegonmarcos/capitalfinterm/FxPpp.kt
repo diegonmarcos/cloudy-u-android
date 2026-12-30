@@ -1,7 +1,7 @@
 package com.diegonmarcos.capitalfinterm
 
-import org.json.JSONObject
-import java.time.LocalDate
+import com.diegonmarcos.capitalfinterm.json.JSONObject
+import com.diegonmarcos.fleet.platform.FleetDate
 
 /**
  * FX vs PPP (#1374), the same maths as the container's /v1/fx/ppp (store.rs fx_ppp_row), for the direct-fetch fallback.
@@ -17,7 +17,7 @@ object FxPpp {
     fun pct(a: Double, b: Double): Double = (a / b - 1.0) * 100.0
 
     /** Mean over the [days] calendar days ending at [end]; null when the window holds no observation. */
-    fun windowAvg(s: List<Pair<String, Double>>, end: LocalDate, days: Long): Double? {
+    fun windowAvg(s: List<Pair<String, Double>>, end: FleetDate, days: Long): Double? {
         val a = end.minusDays(maxOf(days - 1, 0)).toString()
         val b = end.toString()
         val v = s.filter { it.first in a..b }.map { it.second }
@@ -43,7 +43,7 @@ object FxPpp {
             else why.put("ppp", "no World Bank CPI (FP.CPI.TOTL) for the PPP base year")
         } else pppNow = base
         val over = if (pppNow != null && spot != null) pct(pppNow, spot.second) else null
-        val end = spot?.let { runCatching { LocalDate.parse(it.first) }.getOrNull() }
+        val end = spot?.let { runCatching { FleetDate.parse(it.first) }.getOrNull() }
         val now = end?.let { windowAvg(fx, it, win) }
         val ago = end?.let { windowAvg(fx, it.minusDays(365), win) }
         if (spot != null && ago == null) why.put("year_ago", "less than a year of FX history")

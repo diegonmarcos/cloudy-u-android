@@ -1,7 +1,7 @@
 package com.diegonmarcos.capitalfinterm
 
-import org.json.JSONArray
-import org.json.JSONObject
+import com.diegonmarcos.capitalfinterm.json.JSONArray
+import com.diegonmarcos.capitalfinterm.json.JSONObject
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -103,7 +103,7 @@ object Feeds {
             if (cells.size < 4) return@forEach
             val date = Regex("\\d{4}-\\d{2}-\\d{2}").find(cells[0])?.value ?: return@forEach
             val v = cells[3].toDoubleOrNull()?.takeIf { it.isFinite() } ?: return@forEach
-            val state = Regex("\\b(SGS|SDL)\\b").containsMatchIn(cells[2].uppercase(Locale.ROOT))
+            val state = Regex("\\b(SGS|SDL)\\b").containsMatchIn(cells[2].uppercase())
             val key = (if (state) "SDL " else "") + cells[1]
             out += Pt(key, key, out.size.toDouble(), v, null, date)
         }
@@ -183,7 +183,7 @@ object Feeds {
         val rows = lines.mapNotNull { l ->
             val m = Regex("^(\\d{4})/(\\d{1,2})/(\\d{1,2}),").find(l) ?: return@mapNotNull null
             val (y, mo, d) = m.destructured
-            String.format(Locale.ROOT, "%s-%02d-%02d", y, mo.toInt(), d.toInt()) to l.split(',').drop(1).map { it.trim() }
+            finFmt("%s-%02d-%02d", y, mo.toInt(), d.toInt()) to l.split(',').drop(1).map { it.trim() }
         }.sortedBy { it.first }
         val last = rows.lastOrNull() ?: return Got()
         val prev = rows.getOrNull(rows.size - 2)?.second
@@ -407,13 +407,13 @@ object Feeds {
     })
 
     /** Forex Factory currency code to the country (area) it is published for. */
-    fun country(ccy: String): String = when (ccy.uppercase(Locale.ROOT)) {
+    fun country(ccy: String): String = when (ccy.uppercase()) {
         "USD" -> "US"; "EUR" -> "EA"; "GBP" -> "GB"; "JPY" -> "JP"; "CNY" -> "CN"; "CAD" -> "CA"; "AUD" -> "AU"; "NZD" -> "NZ"; "CHF" -> "CH"
-        else -> ccy.uppercase(Locale.ROOT)
+        else -> ccy.uppercase()
     }
 
     /** Forex Factory impact to importance: High 3, Medium 2, Low 1, anything else (Holiday, Non-Economic) 0. */
-    fun importance(impact: String): Int = when (impact.lowercase(Locale.ROOT)) {
+    fun importance(impact: String): Int = when (impact.lowercase()) {
         "high" -> 3; "medium" -> 2; "low" -> 1; else -> 0
     }
 

@@ -56,7 +56,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.diegonmarcos.capitalfinterm.FinFormat
 import kotlinx.coroutines.delay
-import java.util.Locale
 
 /** The four states every component is drawn in (spec 2): one panel answer, or why there is none. */
 sealed interface FinState<out T> {
@@ -114,7 +113,7 @@ fun FinTitleRow(title: String, stale: Boolean = false, staleNote: String = "", c
             .background(Brush.verticalGradient(listOf(p.headTop, p.head))), verticalAlignment = Alignment.CenterVertically) {
             if (code.isNotBlank()) {
                 Box(Modifier.height(FinDim.panelHead).background(p.canvas).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
-                    Text(code.uppercase(Locale.ROOT), color = p.accent, style = FinType.code, maxLines = 1)
+                    Text(code.uppercase(), color = p.accent, style = FinType.code, maxLines = 1)
                 }
                 Box(Modifier.width(1.dp).height(FinDim.panelHead).background(p.hairline))
             }

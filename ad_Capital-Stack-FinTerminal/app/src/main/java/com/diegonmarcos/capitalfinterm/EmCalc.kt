@@ -1,9 +1,8 @@
 package com.diegonmarcos.capitalfinterm
 
-import org.json.JSONObject
+import com.diegonmarcos.capitalfinterm.json.JSONObject
+import com.diegonmarcos.fleet.platform.FleetDate
 import java.io.IOException
-import java.time.LocalDate
-import java.util.Locale
 
 /**
  * PM > D1 "EM Bonds CALCULATOR" and D0 "EM Carry Trade" (#1447). One engine: the monthly EUR return on the NAV of a bond paying a gross
@@ -48,9 +47,9 @@ object EmCalc {
         return cells.map { r -> r.map { v -> if (span == 0.0) 0f else ((v - c) / span).toFloat() } }
     }
 
-    fun pct(v: Double, d: Int = 2) = String.format(Locale.US, "%.${d}f%%", v * 100)
-    fun money(v: Double) = String.format(Locale.US, "%,.2f", v)
-    fun fx(v: Double) = String.format(Locale.US, "%.2f", v)
+    fun pct(v: Double, d: Int = 2) = finFmt("%.${d}f%%", v * 100)
+    fun money(v: Double) = finFmt("%,.2f", v)
+    fun fx(v: Double) = finFmt("%.2f", v)
 
     /**
      * The matrix as the owner's image: header row = Gross Yield and the yields ascending left to right (the centre in the middle column); then Inflation, then
@@ -118,11 +117,11 @@ object EmCalc {
     fun pick(s: List<Pair<String, Double>>, ma: Boolean, win: Long): Pair<Double, String>? {
         val last = s.maxByOrNull { it.first } ?: return null
         if (!ma || last.first.length != 10) return last.second to last.first
-        return (FxPpp.windowAvg(s.sortedBy { it.first }, LocalDate.parse(last.first), win) ?: last.second) to "MA $win d to ${last.first}"
+        return (FxPpp.windowAvg(s.sortedBy { it.first }, FleetDate.parse(last.first), win) ?: last.second) to "MA $win d to ${last.first}"
     }
 
     /** The live inputs through the #1397 feeds: OECD monthly 10Y and CPI on DBnomics, ECB rates (Frankfurter). */
-    fun fetchLive(f: JSONObject, i: Inputs, http: Http, today: LocalDate, c: ModelCtx): Triple<Live, String, String> {
+    fun fetchLive(f: JSONObject, i: Inputs, http: Http, today: FleetDate, c: ModelCtx): Triple<Live, String, String> {
         val fails = ArrayList<String>(); val used = ArrayList<String>()
         fun src(k: String) = Catalog.byId(c.sources, Catalog.str(f, k))
         val o = f.optJSONObject("oecd") ?: JSONObject()
@@ -172,7 +171,7 @@ object EmCalc {
         return Triple(Live(yh.first / 100, yf?.first?.div(100), cpi!!.first / 100, brl.first, brl.first / eur!!.first, basis, fails), used.distinct().joinToString(" + "), (fxm["BRL"].orEmpty().maxOfOrNull { it.first } ?: ""))
     }
 
-    fun panel(panel: Panel, f: JSONObject, http: Http, today: LocalDate, c: ModelCtx): PanelData {
+    fun panel(panel: Panel, f: JSONObject, http: Http, today: FleetDate, c: ModelCtx): PanelData {
         val i = inputsOf(f)
         val (live, by, asOf) = fetchLive(f, i, http, today, c)
         return when {

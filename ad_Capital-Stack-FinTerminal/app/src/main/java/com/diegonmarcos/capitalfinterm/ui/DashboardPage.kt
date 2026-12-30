@@ -82,9 +82,7 @@ import com.diegonmarcos.capitalfinterm.Source
 import com.diegonmarcos.capitalfinterm.SourceKeys
 import com.diegonmarcos.capitalfinterm.UrlHttp
 import com.diegonmarcos.capitalfinterm.UserLists
-import com.diegonmarcos.capitalfinterm.ui.fin.FinMatrix
 import com.diegonmarcos.capitalfinterm.ui.fin.FinBars
-import com.diegonmarcos.capitalfinterm.ui.fin.FinStackBar
 import com.diegonmarcos.capitalfinterm.ui.fin.FinCard
 import com.diegonmarcos.capitalfinterm.ui.fin.FinChartHeader
 import com.diegonmarcos.capitalfinterm.ui.fin.FinChartSkeleton
@@ -102,6 +100,7 @@ import com.diegonmarcos.capitalfinterm.ui.fin.FinKpiGrid
 import com.diegonmarcos.capitalfinterm.ui.fin.FinKpiSkeleton
 import com.diegonmarcos.capitalfinterm.ui.fin.FinKpiTile
 import com.diegonmarcos.capitalfinterm.ui.fin.FinLineChart
+import com.diegonmarcos.capitalfinterm.ui.fin.FinMatrix
 import com.diegonmarcos.capitalfinterm.ui.fin.FinMonitorRow
 import com.diegonmarcos.capitalfinterm.ui.fin.FinMonitorSkeleton
 import com.diegonmarcos.capitalfinterm.ui.fin.FinNewsList
@@ -109,6 +108,7 @@ import com.diegonmarcos.capitalfinterm.ui.fin.FinNote
 import com.diegonmarcos.capitalfinterm.ui.fin.FinPrefs
 import com.diegonmarcos.capitalfinterm.ui.fin.FinQuote
 import com.diegonmarcos.capitalfinterm.ui.fin.FinSkeleton
+import com.diegonmarcos.capitalfinterm.ui.fin.FinStackBar
 import com.diegonmarcos.capitalfinterm.ui.fin.FinState
 import com.diegonmarcos.capitalfinterm.ui.fin.FinTable
 import com.diegonmarcos.capitalfinterm.ui.fin.FinTableSkeleton
@@ -119,6 +119,7 @@ import com.diegonmarcos.capitalfinterm.ui.fin.FinWatchEmpty
 import com.diegonmarcos.capitalfinterm.ui.fin.FinWatchRow
 import com.diegonmarcos.capitalfinterm.ui.fin.Fresh
 import com.diegonmarcos.capitalfinterm.ui.fin.LocalFinPalette
+import com.diegonmarcos.capitalfinterm.utcToday
 import com.diegonmarcos.fleet.platform.FleetDate
 import com.diegonmarcos.superapp.uikit.KitState
 import kotlinx.coroutines.Dispatchers
@@ -130,7 +131,6 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneOffset
 import java.time.temporal.ChronoUnit
@@ -353,7 +353,7 @@ private suspend fun loadPanel(dash: Dashboard, panel: Panel, all: List<Source>, 
                 val now = java.time.LocalDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MINUTES).toString() + "Z"
                 ModelCtx(all, dash, api, user, now)
             } else null
-            Engine.load(panel, source, Net.http, LocalDate.now(ZoneOffset.UTC), route, fallback, model)
+            Engine.load(panel, source, Net.http, utcToday(), route, fallback, model)
         }
     }
     val prev = FinStore.entries[key]
@@ -582,7 +582,7 @@ private fun PanelBody(
                 }
                 "calendar" -> {
                     var chip by rememberSaveable(panel.id) { mutableStateOf(0) }
-                    val today = LocalDate.now(ZoneOffset.UTC)
+                    val today = utcToday()
                     val evs = eventsOf(data, panel.title).filter { FinLogic.inCalWindow(it.ts, chip, FleetDate.parse(today.toString())) }
                     Column {
                         if (panel.raw.optBoolean("next_tiles")) {

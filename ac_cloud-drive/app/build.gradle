@@ -855,7 +855,7 @@ if (findProperty('fleet.wasm') == 'true') {
             commonMain.kotlin.srcDir('../../ab_cloud-libs-shared/libs/git-repos/src/commonMain/kotlin')
             commonMain.kotlin.srcDir('../../ab_cloud-libs-shared/libs/git-ui/src/commonMain/kotlin')
             commonMain.dependencies {
-                ['ui-kit', 'bottomnav', 'ui-nav-bars', 'ui-icons'].each { implementation project(":libs:$it") }
+                ['ui-kit', 'bottomnav', 'ui-nav-bars', 'ui-icons', 'git-sync'].each { implementation project(":libs:$it") }
                 implementation 'org.jetbrains.compose.animation:animation:1.9.3'
                 implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'
                 implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0'

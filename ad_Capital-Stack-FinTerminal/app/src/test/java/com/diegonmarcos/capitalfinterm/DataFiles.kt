@@ -1,12 +1,13 @@
 package com.diegonmarcos.capitalfinterm
 
+import com.diegonmarcos.capitalfinterm.json.JSONObject
 import java.io.File
 
 /** The declared data and build.json as the JVM suite reads them: the module's working directory is app/, the data lives one up. */
 object DataFiles {
     /** #2465 the bottom nav with PM's rows spelled out: the sections that hold the pages reached from the bar, in bar order. */
     fun barSections(): List<String> {
-        val ui = org.json.JSONObject(buildJson).getJSONObject("ui")
+        val ui = JSONObject(buildJson).getJSONObject("ui")
         val rows = NavRows.parse(ui.getJSONObject("rows").toString())
         return ui.getJSONArray("bottom_nav").let { a -> (0 until a.length()).map { a.getString(it) } }
             .flatMap { id -> if (id == rows.into) rows.rows.map { it.section } else listOf(id) }
@@ -14,7 +15,7 @@ object DataFiles {
 
     /** #2465 the bar a frozen baseline's [was] (renames applied) reads as today: a row section is its host; Home, PR and VL, added since, aside. */
     fun barThen(was: List<String>): Pair<List<String>, List<String>> {
-        val ui = org.json.JSONObject(buildJson).getJSONObject("ui")
+        val ui = JSONObject(buildJson).getJSONObject("ui")
         val rows = NavRows.parse(ui.getJSONObject("rows").toString())
         val now = ui.getJSONArray("bottom_nav").let { a -> (0 until a.length()).map { a.getString(it) } }
         return was.map { rows.host(it) }.distinct() to now.filter { it !in listOf("start", "pr", "vl") }
