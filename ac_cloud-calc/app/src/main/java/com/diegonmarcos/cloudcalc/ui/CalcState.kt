@@ -2,7 +2,6 @@ package com.diegonmarcos.cloudcalc.ui
 
 import android.content.SharedPreferences
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.diegonmarcos.cloudcalc.Declarations
