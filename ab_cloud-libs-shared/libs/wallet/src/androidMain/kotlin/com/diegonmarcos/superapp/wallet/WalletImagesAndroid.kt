@@ -8,7 +8,8 @@ import androidx.compose.ui.graphics.asImageBitmap
 
 /** #2489 the wallet's plain images (assets/wallet/<name>.webp): decoded downsampled to the width they are drawn at, cached. */
 object WalletImages {
-    private const val CACHE_KB = 6 * 1024
+    // #2489 RAM: what is on screen is held by the screen itself; this only spares a re-decode, and 6 MB of it filled up over the tabs
+    private const val CACHE_KB = 2 * 1024
     private val cache = object : LruCache<String, ImageBitmap>(CACHE_KB) {
         override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height * 2 / 1024
     }
