@@ -9,8 +9,9 @@ import kotlinx.serialization.json.JsonPrimitive
 
 /*
  * #2490 the org.json calls the app's parsers make, over kotlinx.serialization, so one source reads the data on Android and in the browser.
- * Grown from the Cloud C3 webserver's OrgJson.kt. Same answers as org.json for every call below (OrgJsonParityTest holds it against it);
- * a JSON null reads as the default, keys keep their order (as on Android).
+ * Grown from the Cloud C3 webserver's OrgJson.kt. Same answers as ANDROID's org.json, the one the phone ran, for every call below
+ * (OrgJsonParityTest): the text of a JSON null is "null", a text is a number whenever Double.valueOf takes it ("91D" is 91, a
+ * zero-padded "0000320193" is 320193), keys keep their order.
  */
 
 private fun wrap(e: JsonElement): Any = when (e) {
@@ -41,15 +42,21 @@ private fun bool(v: Any?): Boolean? = when {
     else -> null
 }
 
-/**
- * The texts read as numbers: decimals without a leading zero, as org.json reads them. A period ("91D") or a zero-padded identifier (a CIK,
- * "0000320193") is a text, on both targets.
- */
-private val DECIMAL = Regex("""[+-]?((0|[1-9]\d*)(\.\d*)?|\.\d+)([eE][+-]?\d+)?""")
+/** The texts read as numbers: Java's Double.valueOf, written out because Kotlin/Wasm's parser is not it. No hex floats: no source sends one. */
+private val JAVA_DOUBLE = Regex("""[\u0000- ]*([+-]?(?:NaN|Infinity|(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?[fFdD]?))[\u0000- ]*""")
+
+private fun parsed(text: String): Double? {
+    val body = JAVA_DOUBLE.matchEntire(text)?.groupValues?.get(1) ?: return null
+    return when {
+        body.endsWith("NaN") -> Double.NaN
+        body.endsWith("Infinity") -> if (body.startsWith("-")) Double.NEGATIVE_INFINITY else Double.POSITIVE_INFINITY
+        else -> body.trimEnd('f', 'F', 'd', 'D').toDouble()
+    }
+}
 
 private fun double(v: Any?): Double? = when (v) {
     is Number -> v.toDouble()
-    is String -> if (DECIMAL.matches(v)) v.toDouble() else null
+    is String -> parsed(v)
     else -> null
 }
 
@@ -58,8 +65,6 @@ private fun long(v: Any?): Long? = when (v) {
     is Long -> v
     else -> double(v)?.toLong()
 }
-
-private fun text(v: Any?): String? = if (v == null || v === JSONObject.NULL) null else v.toString()
 
 private fun parse(source: String): Any = wrap(Json.parseToJsonElement(source.removePrefix("\uFEFF")))
 
@@ -88,7 +93,7 @@ class JSONObject() {
     fun get(key: String): Any = map[key] ?: missing(key)
     fun keys(): Iterator<String> = map.keys.iterator()
     fun length(): Int = map.size
-    fun optString(key: String, def: String = ""): String = text(map[key]) ?: def
+    fun optString(key: String, def: String = ""): String = map[key]?.toString() ?: def
     fun optBoolean(key: String, def: Boolean = false): Boolean = bool(map[key]) ?: def
     fun optInt(key: String, def: Int = 0): Int = long(map[key])?.toInt() ?: def
     fun optLong(key: String, def: Long = 0L): Long = long(map[key]) ?: def
@@ -125,7 +130,7 @@ class JSONArray() {
     fun isNull(i: Int): Boolean = list.getOrNull(i).let { it == null || it === JSONObject.NULL }
     fun opt(i: Int): Any? = list.getOrNull(i)
     fun get(i: Int): Any = list.getOrNull(i) ?: missing(i)
-    fun optString(i: Int, def: String = ""): String = text(list.getOrNull(i)) ?: def
+    fun optString(i: Int, def: String = ""): String = list.getOrNull(i)?.toString() ?: def
     fun optBoolean(i: Int, def: Boolean = false): Boolean = bool(list.getOrNull(i)) ?: def
     fun optInt(i: Int, def: Int = 0): Int = long(list.getOrNull(i))?.toInt() ?: def
     fun optLong(i: Int, def: Long = 0L): Long = long(list.getOrNull(i)) ?: def
