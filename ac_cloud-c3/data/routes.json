@@ -370,7 +370,7 @@
  },
  {
   "category": "app",
-  "container": "cloud-notes-web",
+  "container": "Cloud_Data-Apps_Cloud-Notes-Web",
   "public_url": "notes.diegonmarcos.com",
   "auth_type": "woauth",
   "private_url": "cloud-notes-web.mesh.diegonmarcos.com:8097",
@@ -406,7 +406,7 @@
  },
  {
   "category": "app",
-  "container": "filebrowser_app",
+  "container": "Cloud_Data-Apps_FileBrowser",
   "public_url": "app.diegonmarcos.com/filebrowser",
   "auth_type": "woauth",
   "private_url": "filebrowser.mesh.diegonmarcos.com:3015",
@@ -415,7 +415,7 @@
  },
  {
   "category": "app",
-  "container": "grist_app",
+  "container": "Cloud_Data-Apps_Grist",
   "public_url": "sheets.diegonmarcos.com",
   "auth_type": "woauth",
   "private_url": "grist.mesh.diegonmarcos.com:3011",
@@ -748,6 +748,15 @@
  },
  {
   "category": "data",
+  "container": "gitea-gate",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "gitea-gate",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6"
+ },
+ {
+  "category": "data",
   "container": "redis",
   "public_url": "",
   "auth_type": "mesh",
@@ -862,15 +871,6 @@
   "private_url": "capital-stack-news-rss-api:8091",
   "vm_name": "oci-A1-f_0",
   "vm_addr": "10.0.0.6:8091"
- },
- {
-  "category": "tools",
-  "container": "capital-stack-news-github-rss-api",
-  "public_url": "",
-  "auth_type": "mesh",
-  "private_url": "capital-stack-news-github-rss-api",
-  "vm_name": "oci-A1-f_0",
-  "vm_addr": "10.0.0.6"
  },
  {
   "category": "obs",
@@ -1222,6 +1222,15 @@
   "private_url": "cloudy-ai-agents-api.mesh.diegonmarcos.com:3217",
   "vm_name": "oci-A1-f_0",
   "vm_addr": "10.0.0.6:3217"
+ },
+ {
+  "category": "agi",
+  "container": "cloud-agi-bots",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "cloud-agi-bots",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6"
  },
  {
   "category": "agi",
