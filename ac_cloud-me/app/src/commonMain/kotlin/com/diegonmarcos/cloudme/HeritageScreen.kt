@@ -91,6 +91,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 
 object HeritageTags {
@@ -133,9 +134,13 @@ private fun Hsl.color() = Color.hsl(h, s / 100f, l / 100f)
 private fun Hsl.fill() = Color.hsl(h, min(65f, s * 0.65f) / 100f, max(14f, min(25f, l * 0.35f)) / 100f)
 private fun hexColor(hex: String) = Color(0xFF000000 or (hex.removePrefix("#").toLongOrNull(16) ?: 0L))
 
+/** The private repo's copy of the tree: [cached] is the last one read, [fetch] the current one (throws with the reason), [keep] caches it. */
+class HeritageSource(val cached: () -> String?, val fetch: suspend () -> String, val keep: (String) -> Unit)
+
 /**
- * #2467 the Heritage page: the attachment's Tree, Fan and JSON views over the document [stored] holds. [save] keeps it on this
- * phone only; [pick] asks for a JSON file (the answer comes back as [incoming]); [export] writes one.
+ * #2467 the Heritage page: the attachment's Tree, Fan and JSON views. [source] is read at start; [stored] holds the phone's
+ * edits, merged over it, and [save] keeps them on this phone only; [pick] asks for a JSON file (the answer comes back as
+ * [incoming]); [export] writes one.
  */
 @Composable
 fun HeritageScreen(
@@ -145,6 +150,7 @@ fun HeritageScreen(
     export: (String) -> Unit,
     incoming: HeritageIncoming?,
     modifier: Modifier = Modifier,
+    source: HeritageSource? = null,
 ) {
     var loading by remember { mutableStateOf(true) }
     var doc by remember { mutableStateOf<HeritageDoc?>(null) }
@@ -170,9 +176,29 @@ fun HeritageScreen(
     }
 
     LaunchedEffect(Unit) {
-        val text = runCatching { stored() }.getOrNull()
-        if (text != null) runCatching { HeritageDoc.parse(text) }.onSuccess { doc = it }.onFailure { error = "The stored tree is unreadable: ${it.message}" }
+        fun read(text: () -> String?) = runCatching { text()?.let(HeritageDoc::parse) }
+        val mine = read(stored).onFailure { error = "The stored tree is unreadable: ${it.message}" }.getOrNull()
+        val base = source?.let { read(it.cached).getOrNull() }
+        doc = mine ?: base
         editor = doc?.encode().orEmpty()
+        loading = source != null && doc == null
+        if (source == null) return@LaunchedEffect
+        try {
+            val text = source.fetch()
+            val theirs = HeritageDoc.parse(text)
+            val shown = doc?.encode().orEmpty()
+            // read again: an edit may have been saved while the fetch ran
+            val edited = read(stored).getOrNull()
+            val next = if (edited == null) theirs else HeritageDoc.merge(base, edited, theirs)
+            if (edited != null) save(next.encode())
+            source.keep(text)
+            doc = next
+            if (editor == shown) editor = next.encode()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            error = "Not loaded from cloud-me-pvt-data: ${e.message?.lineSequence()?.first()}"
+        }
         loading = false
     }
     LaunchedEffect(incoming) {
@@ -216,7 +242,7 @@ fun HeritageScreen(
                         Chip("Import data", on = false) { pick(false) }
                     }
                 } else Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { Chip("Import data", on = false) { pick(false) } }
-                Text("profiles/heritage.data.json (cloud-me-pvt-data), imported. Edits are saved on this phone only.", color = Muted, fontSize = 10.sp)
+                Text("profiles/heritage.data.json (cloud-me-pvt-data), loaded at start. Edits are saved on this phone only.", color = Muted, fontSize = 10.sp)
                 if (error.isNotEmpty()) Text(error, color = Danger, fontSize = 12.sp, modifier = Modifier.testTag(HeritageTags.STATUS))
                 val hits = if (d == null || query.isBlank() || hit != null && d.person(hit)?.label == query) emptyList() else {
                     val q = query.trim().lowercase()
@@ -238,7 +264,7 @@ fun HeritageScreen(
                     d == null -> Center {
                         Column(Modifier.testTag(HeritageTags.EMPTY).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text("No family tree on this phone", color = Ink, fontWeight = FontWeight.Bold)
-                            Text("Import profiles/heritage.data.json from cloud-me-pvt-data.", color = Sub, fontSize = 12.sp, textAlign = TextAlign.Center)
+                            Text("profiles/heritage.data.json of cloud-me-pvt-data loads at start once GitHub is connected, or import the file.", color = Sub, fontSize = 12.sp, textAlign = TextAlign.Center)
                             Chip("Import data", on = true) { pick(false) }
                             Chip("Create New Family", on = false) { apply(HeritageDoc.blank()) }
                         }
