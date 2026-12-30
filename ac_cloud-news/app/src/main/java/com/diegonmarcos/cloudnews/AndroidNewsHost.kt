@@ -10,14 +10,21 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.net.URL
 
+/** The page's localStorage: while its Configs are the page's, both sides read and write the one copy. */
+interface PageStore {
+    suspend fun get(key: String): String?
+    suspend fun set(key: String, value: String)
+}
+
 /** #2490 the phone's [NewsHost]: the engine calls go through [NewsBridge], the same door the page uses. */
 class AndroidNewsHost(
     context: Context,
     private val bridge: NewsBridge,
     private val media: MediaBridge,
     private val player: () -> MediaPlayerOverlay?,
+    private val page: PageStore,
     private val onSavedChanged: () -> Unit,
-) : MediaHost {
+) : MediaHost, EventsHost {
     private val handles = context.getSharedPreferences("media_handles", Context.MODE_PRIVATE)
     private val images = LruCache<String, ImageBitmap>(64)
 
@@ -28,6 +35,8 @@ class AndroidNewsHost(
             "saved" -> bridge.saved()
             "savedEvents" -> bridge.savedEvents()
             "toggleSaved" -> bridge.toggleSaved(args[0])
+            "events" -> bridge.events(args[0], args[1])
+            "saveEvent" -> bridge.saveEvent(args[0])
             else -> error("unknown method $method")
         }
     }
@@ -49,6 +58,22 @@ class AndroidNewsHost(
     override fun savedChanged() = onSavedChanged()
 
     override fun config(): String = media.config()
+
+    override fun eventConfig(): String = bridge.eventFinder()
+
+    override fun sourceDecl(): String = bridge.sourceDecl()
+
+    override suspend fun eventFetch(ticketer: String, request: String, force: Boolean): String =
+        withContext(Dispatchers.IO) { bridge.eventFetchNow(ticketer, request, force) }
+
+    override suspend fun apifyRun(source: String, actor: String, input: String, cacheHours: Double, force: Boolean): String =
+        withContext(Dispatchers.IO) { bridge.apifyNow(source, actor, input, cacheHours, force) }
+
+    override fun hasEventKey(id: String): Boolean = JSONObject(bridge.eventHasKey(id)).optBoolean("has")
+
+    override suspend fun stored(key: String): String? = page.get(key)
+
+    override suspend fun store(key: String, value: String) = page.set(key, value)
 
     override suspend fun fetch(url: String, force: Boolean): String = withContext(Dispatchers.IO) {
         val answer = media.fetchNow(url, if (force) "force" else "auto")
