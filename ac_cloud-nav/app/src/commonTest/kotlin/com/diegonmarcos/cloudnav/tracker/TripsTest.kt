@@ -1,19 +1,25 @@
 package com.diegonmarcos.cloudnav.tracker
 
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Test
-import java.time.LocalDate
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.plus
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.test.Test
+import kotlinx.datetime.LocalDate
 
 /** Trip grouping over per-day sleep cities: home detection, multi-city trips, day boundaries. */
 class TripsTest {
-    private val d0 = LocalDate.of(2026, 9, 1)
+    private val d0 = LocalDate(2026, 9, 1)
     private fun day(i: Int, city: String?, car: Double = 0.0, plane: Double = 0.0, lat: Double? = null): DayStats {
         val m = LinkedHashMap<Mode, ModeStat>()
         if (car > 0) m[Mode.CAR] = ModeStat(car, 1000); if (plane > 0) m[Mode.PLANE] = ModeStat(plane, 1000)
-        return DayStats(d0.plusDays(i.toLong()), if (city == null) 0 else 8 * 3_600_000L, city, DaySummary(1, m), lat, lat?.let { it + 1 })
+        return DayStats(d0.plus(i.toLong(), DateTimeUnit.DAY), if (city == null) 0 else 8 * 3_600_000L, city, DaySummary(1, m), lat, lat?.let { it + 1 })
     }
     private fun days(vararg c: String?) = c.mapIndexed { i, s -> day(i, s) }
 
@@ -37,7 +43,7 @@ class TripsTest {
         val r = Trips.group(days("Madrid", "Madrid", "Lisbon", "Madrid", "Madrid"))
         val t = r.trips.single()
         assertEquals(1, t.nights); assertEquals(listOf("Lisbon"), t.cities)
-        assertEquals(d0.plusDays(1), t.start); assertEquals(d0.plusDays(2), t.end)
+        assertEquals(d0.plus(1, DateTimeUnit.DAY), t.start); assertEquals(d0.plus(2, DateTimeUnit.DAY), t.end)
         assertFalse(t.ongoing); assertEquals("Madrid", r.home); assertFalse(r.owner)
     }
 
@@ -67,14 +73,14 @@ class TripsTest {
 
     @Test fun `a trip still running at the last date is ongoing`() {
         val t = Trips.group(days("Madrid", "Madrid", "Madrid", "Rome", "Rome")).trips.single()
-        assertTrue(t.ongoing); assertEquals(2, t.nights); assertEquals(d0.plusDays(4), t.end)
+        assertTrue(t.ongoing); assertEquals(2, t.nights); assertEquals(d0.plus(4, DateTimeUnit.DAY), t.end)
     }
 
     @Test fun `vehicle distance covers departure day to return day only`() {
         val l = listOf(day(0, "Madrid", car = 5000.0), day(1, "Madrid", car = 100.0, plane = 1_300_000.0), day(2, "Rome", car = 20_000.0),
             day(3, "Rome", car = 30_000.0, plane = 1_300_000.0), day(4, "Madrid", car = 7000.0), day(5, "Madrid"), day(6, "Madrid"))
         val t = Trips.group(l).trips.single()
-        assertEquals(d0.plusDays(1), t.start); assertEquals(d0.plusDays(3), t.end); assertEquals(2, t.nights)
+        assertEquals(d0.plus(1, DateTimeUnit.DAY), t.start); assertEquals(d0.plus(3, DateTimeUnit.DAY), t.end); assertEquals(2, t.nights)
         assertEquals(2_600_000.0, t.vehicleM[Mode.PLANE]!!, 0.1)
         assertEquals(100.0 + 20_000.0 + 30_000.0, t.vehicleM[Mode.CAR]!!, 0.1)
     }
@@ -92,8 +98,9 @@ class TripsTest {
         val m = Trips.route(r.trips.single())
         assertEquals(1, m.lines.size); assertEquals(2, m.markers.size)
         val j = TripsJson.toJson(r)
-        assertEquals(1, j.getInt("version")); assertEquals("auto", j.getString("home_source")); assertEquals("Madrid", j.getString("home"))
-        val t = j.getJSONArray("trips").getJSONObject(0)
-        assertEquals(2, t.getInt("nights")); assertEquals(2, t.getJSONArray("cities").length()); assertEquals(2, t.getJSONArray("route").length())
+        fun JsonObject.str(k: String) = getValue(k).jsonPrimitive.content
+        assertEquals("1", j.str("version")); assertEquals("auto", j.str("home_source")); assertEquals("Madrid", j.str("home"))
+        val t = j.getValue("trips").jsonArray[0].jsonObject
+        assertEquals("2", t.str("nights")); assertEquals(2, t.getValue("cities").jsonArray.size); assertEquals(2, t.getValue("route").jsonArray.size)
     }
 }

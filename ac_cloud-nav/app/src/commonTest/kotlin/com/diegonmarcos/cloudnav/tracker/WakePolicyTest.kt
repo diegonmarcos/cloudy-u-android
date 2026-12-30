@@ -1,10 +1,10 @@
 package com.diegonmarcos.cloudnav.tracker
 
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotEquals
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
+import kotlin.test.Test
 
 /** #1145: wake sources start a pass at once; GPS is only ever asked while moving; the tick is the fallback only. */
 class WakePolicyTest {

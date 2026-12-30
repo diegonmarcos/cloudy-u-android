@@ -1,9 +1,12 @@
 package com.diegonmarcos.cloudnav.tracker
 
 import com.diegonmarcos.cloudnav.maps.TimelineBuilder
-import org.json.JSONObject
-import java.time.ZoneId
-import java.util.Locale
+import kotlinx.datetime.TimeZone
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlin.math.roundToLong
 
 /**
  * The declared rules of the Tracker > Timeline day view (build.json::ui.day_timeline, baked as base64 JSON).
@@ -18,9 +21,9 @@ data class DayRules(
 ) {
     companion object {
         fun fromJson(s: String): DayRules = runCatching {
-            val o = JSONObject(s)
+            val o = Json.parseToJsonElement(s).jsonObject
             val d = DayRules()
-            fun list(k: String, def: List<String>) = o.optJSONArray(k)?.let { a -> (0 until a.length()).map { a.getString(it) } }?.takeIf { it.isNotEmpty() } ?: def
+            fun list(k: String, def: List<String>) = o.arr(k)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }?.takeIf { it.isNotEmpty() } ?: def
             DayRules(o.optDouble("stay_radius_m", d.stayRadiusM), (o.optDouble("min_dwell_min", d.minDwellMs / 60_000.0) * 60_000).toLong(),
                 o.optDouble("max_fix_acc_m", d.maxFixAccM), list("copy_address_fields", d.copyAddressFields), list("full_address_fields", d.fullAddressFields))
         }.getOrDefault(DayRules())
@@ -53,7 +56,7 @@ object FixSegmenter {
         return out
     }
 
-    fun segment(fixes: List<PlaceFix>, fromMs: Long, toMs: Long, rules: DayRules = DayRules(), zone: ZoneId = ZoneId.systemDefault()): List<DaySeg> {
+    fun segment(fixes: List<PlaceFix>, fromMs: Long, toMs: Long, rules: DayRules = DayRules(), zone: TimeZone = TimeZone.currentSystemDefault()): List<DaySeg> {
         if (toMs <= fromMs) return emptyList()
         val good = fixes.filter { !it.predicted && it.ts >= fromMs && it.ts < toMs && (it.accuracyM <= 0.0 || it.accuracyM <= rules.maxFixAccM) }.sortedBy { it.ts }
         val all = runs(good, rules)
@@ -108,7 +111,7 @@ object DayDetails {
             day.filterIsInstance<DaySeg.Move>().sumOf { it.durationMs }, day.filterIsInstance<DaySeg.Stay>().sumOf { it.durationMs })
 
     /** "lat,lon", six decimals (about 0.1 m), a dot always. */
-    fun geoCode(lat: Double, lon: Double) = "%.6f,%.6f".format(Locale.US, lat, lon)
+    fun geoCode(lat: Double, lon: Double) = fixed(lat, 6) + "," + fixed(lon, 6)
 
     private fun field(p: Place, name: String): String? = when (name) {
         "street" -> p.street; "postcode" -> p.postcode; "city" -> p.city; "country" -> p.country
@@ -130,7 +133,7 @@ object DayDetails {
         fixes.groupingBy { sourceLabel(it.source) }.eachCount().maxByOrNull { it.value }?.key ?: "n/a"
 
     fun accuracy(fixes: List<PlaceFix>): String =
-        fixes.map { it.accuracyM }.filter { it > 0.0 }.takeIf { it.isNotEmpty() }?.let { "+/- %d m".format(Locale.US, Math.round(it.average())) } ?: "n/a"
+        fixes.map { it.accuracyM }.filter { it > 0.0 }.takeIf { it.isNotEmpty() }?.let { "+/- ${it.average().roundToLong()} m" } ?: "n/a"
 
     /** Detail for the located stay at [i] of [day]; null for a move, a missing stay or an unlocated place. */
     fun detail(day: List<DaySeg>, i: Int, fixes: List<PlaceFix>, r: DayRules = DayRules()): PlaceDetail? {

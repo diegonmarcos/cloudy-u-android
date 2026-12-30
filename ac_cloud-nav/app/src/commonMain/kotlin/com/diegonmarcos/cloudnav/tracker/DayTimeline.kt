@@ -2,8 +2,12 @@ package com.diegonmarcos.cloudnav.tracker
 
 import com.diegonmarcos.cloudnav.maps.TlKind
 import com.diegonmarcos.cloudnav.maps.TlSegment
-import java.time.LocalDate
-import java.time.ZoneId
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.plus
+import kotlin.math.roundToLong
 
 /** How the phone travelled. Inferred from average speed plus the step cadence (the on-device activity signal). */
 enum class Mode { WALK, RUN, BIKE, CAR, TRAIN, PLANE, UNKNOWN;
@@ -96,7 +100,7 @@ object DayTimeline {
     const val DEFAULT_STEP_M = 0.75
     private const val MATCH = 0.5
 
-    fun dayStart(d: LocalDate, zone: ZoneId) = d.atStartOfDay(zone).toInstant().toEpochMilli()
+    fun dayStart(d: LocalDate, zone: TimeZone): Long = d.atStartOfDayIn(zone).toEpochMilliseconds()
 
     private fun placeOf(s: TlSegment) = Place(s.lat, s.lon, s.place?.takeIf { it.isNotBlank() }, null, null, s.neighborhood, s.city, null, s.country)
 
@@ -117,7 +121,7 @@ object DayTimeline {
             if (b <= a) continue
             val f = (b - a).toDouble() / (s.endMs - s.startMs).coerceAtLeast(1)
             if (s.kind == TlKind.MOVE) {
-                val steps = Math.round(s.steps * f)
+                val steps = (s.steps * f).roundToLong()
                 var dist = s.distanceM * f
                 if (dist <= 0.0 && steps > 0) dist = steps * stepM
                 // #1853 an imported move carries Google's own activity type (`mode:<MODE>`); the speed decides only where Google gave none
@@ -174,7 +178,7 @@ object DayTimeline {
                         is DaySeg.Stay -> { out.add(i, s.copy(endMs = c.atMs)); out.add(i + 1, s.copy(startMs = c.atMs)) }
                         is DaySeg.Move -> {
                             val f = (c.atMs - s.startMs).toDouble() / s.durationMs
-                            val st = Math.round(s.steps * f)
+                            val st = (s.steps * f).roundToLong()
                             out.add(i, moveOf(s.startMs, c.atMs, s.distanceM * f, st, s.from, s.to, if (s.modeFixed) s.mode else null))
                             out.add(i + 1, moveOf(c.atMs, s.endMs, s.distanceM * (1 - f), s.steps - st, s.from, s.to, if (s.modeFixed) s.mode else null))
                         }
@@ -202,7 +206,7 @@ object DayTimeline {
         is DaySeg.Stay -> s.copy(startMs = a, endMs = b)
         is DaySeg.Move -> {
             val f = (b - a).toDouble() / s.durationMs.coerceAtLeast(1)
-            moveOf(a, b, s.distanceM * f, Math.round(s.steps * f), s.from, s.to, if (s.modeFixed) s.mode else null)
+            moveOf(a, b, s.distanceM * f, (s.steps * f).roundToLong(), s.from, s.to, if (s.modeFixed) s.mode else null)
         }
     }
 
@@ -289,15 +293,15 @@ object Aggregates {
      * One entry per date. Distance per mode comes from the date's own gapless day. Sleep belongs to the day it ENDS on
      * (a 22:00 to 07:00 night is the morning's sleep), city = where the longest such sleep was.
      */
-    fun perDay(store: List<TlSegment>, days: List<LocalDate>, nowMs: Long, zone: ZoneId,
+    fun perDay(store: List<TlSegment>, days: List<LocalDate>, nowMs: Long, zone: TimeZone,
                corrections: List<Correction> = emptyList(), memory: List<Remembered> = emptyList()): List<DayStats> = days.map { d ->
         dayOf(store, d, nowMs, zone, corrections, memory).first
     }
 
     /** #1863 one date: its [DayStats] and its gapless day (what the Places / Cities / World rankings read). [perDay] and the cache share it. */
-    fun dayOf(store: List<TlSegment>, d: LocalDate, nowMs: Long, zone: ZoneId,
+    fun dayOf(store: List<TlSegment>, d: LocalDate, nowMs: Long, zone: TimeZone,
               corrections: List<Correction> = emptyList(), memory: List<Remembered> = emptyList()): Pair<DayStats, List<DaySeg>> {
-        val a = DayTimeline.dayStart(d, zone); val e = DayTimeline.dayStart(d.plusDays(1), zone); val b = minOf(e, nowMs)
+        val a = DayTimeline.dayStart(d, zone); val e = DayTimeline.dayStart(d.plus(1, DateTimeUnit.DAY), zone); val b = minOf(e, nowMs)
         val day = DayTimeline.build(store, a, b, corrections, memory)
         val wide = DayTimeline.build(store, a - 12 * 3_600_000L, minOf(e + 12 * 3_600_000L, nowMs), corrections, memory)
         val sleeps = wide.filterIsInstance<DaySeg.Stay>().filter { it.kind == StayKind.SLEEP && it.endMs > a && it.endMs <= e }

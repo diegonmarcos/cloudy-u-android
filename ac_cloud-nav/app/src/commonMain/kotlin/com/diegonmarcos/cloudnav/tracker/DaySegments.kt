@@ -1,13 +1,18 @@
 package com.diegonmarcos.cloudnav.tracker
 
-import java.time.LocalDate
-import java.time.ZoneId
-import java.time.ZoneOffset
+import com.diegonmarcos.cloudnav.maps.takeout.Gazetteer
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.plus
 import kotlin.math.acos
 import kotlin.math.asin
 import kotlin.math.atan
 import kotlin.math.cos
 import kotlin.math.floor
+import kotlin.math.roundToInt
+import kotlin.math.roundToLong
 import kotlin.math.sin
 import kotlin.math.tan
 
@@ -30,10 +35,10 @@ data class Block(val startMs: Long, val endMs: Long, val state: SegState, val mo
 data class Daylight(val sunriseMs: Long?, val sunsetMs: Long?, val known: Boolean, val polarDay: Boolean = false)
 
 /** #1887 where a day's sleep happened (the night that ENDS on the date, as [DayStats]): its city, country, coordinates and IANA zone. */
-data class DaySleep(val city: String?, val country: String?, val lat: Double?, val lon: Double?, val zone: ZoneId)
+data class DaySleep(val city: String?, val country: String?, val lat: Double?, val lon: Double?, val zone: TimeZone)
 
 /** #1887 the Day page's day/night strip: the [daylight] drawn over [from, to) (that city's own 24 h) on the clock of [zone]. */
-data class DayLight(val daylight: Daylight, val from: Long, val to: Long, val zone: ZoneId, val city: String?)
+data class DayLight(val daylight: Daylight, val from: Long, val to: Long, val zone: TimeZone, val city: String?)
 
 object DaySegments {
     const val DAY_MS = 86_400_000L
@@ -109,8 +114,8 @@ object DaySegments {
 
     // --- daylight (NOAA sunrise equation, zenith 90.833 deg) ---
 
-    private fun rad(d: Double) = Math.toRadians(d)
-    private fun deg(r: Double) = Math.toDegrees(r)
+    private fun rad(d: Double) = radians(d)
+    private fun deg(r: Double) = degrees(r)
     private fun norm(v: Double, m: Double) = ((v % m) + m) % m
 
     /** UTC hour of sunrise ([rise]) or sunset; null = the sun does not cross the horizon that day; NaN never returned. */
@@ -133,13 +138,13 @@ object DaySegments {
     }
 
     /** Sunrise / sunset of [date] at [lat], [lon]; no location = the fixed 06:00 / 18:00 curve ([Daylight.known] false). */
-    fun daylight(date: LocalDate, lat: Double?, lon: Double?, zone: ZoneId): Daylight {
+    fun daylight(date: LocalDate, lat: Double?, lon: Double?, zone: TimeZone): Daylight {
         val start = DayTimeline.dayStart(date, zone)
         if (lat == null || lon == null) return Daylight(start + 6 * 3_600_000L, start + 18 * 3_600_000L, false)
         fun at(rise: Boolean): Pair<Long?, Boolean> {
             val (h, polarDay) = utcHour(date, lat, lon, rise)
             if (h == null) return null to polarDay
-            var ms = date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli() + Math.round(h * 3_600_000)
+            var ms = date.atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds() + (h * 3_600_000).roundToLong()
             while (ms < start) ms += DAY_MS
             while (ms >= start + DAY_MS) ms -= DAY_MS
             return ms to false
@@ -153,12 +158,12 @@ object DaySegments {
      * when they hold none, by the nearest gazetteer place; the zone is that place's own (the device's when no place is known). Null when
      * the date has no located or named sleep.
      */
-    fun sleepOf(stats: DayStats?, day: List<DaySeg>, geo: com.diegonmarcos.cloudnav.maps.takeout.Gazetteer?, deviceZone: ZoneId): DaySleep? {
+    fun sleepOf(stats: DayStats?, day: List<DaySeg>, geo: Gazetteer?, deviceZone: TimeZone): DaySleep? {
         val lat = stats?.sleepLat; val lon = stats?.sleepLon
         val city = stats?.sleepCity?.takeIf { it.isNotBlank() }
         if (city == null && (lat == null || lon == null)) return null
         val near = if (lat != null && lon != null) geo?.nearest(lat, lon) else null
-        val z = near?.zone?.let { runCatching { ZoneId.of(it) }.getOrNull() } ?: deviceZone
+        val z = near?.zone?.let { runCatching { TimeZone.of(it) }.getOrNull() } ?: deviceZone
         val country = day.filterIsInstance<DaySeg.Stay>().firstOrNull { it.kind == StayKind.SLEEP && it.place?.country != null }?.place?.country ?: near?.country
         return DaySleep(city ?: near?.name, country, lat, lon, z)
     }
@@ -167,12 +172,12 @@ object DaySegments {
      * #1887 the Day's day/night strip follows the sleep city: its sunrise and sunset, over that city's own 24 h of [date], read on its
      * clock. Without a sleep place the day's first located place on the device's clock (the previous strip), else the fixed curve.
      */
-    fun dayLight(date: LocalDate, sleep: DaySleep?, day: List<DaySeg>, deviceZone: ZoneId): DayLight {
+    fun dayLight(date: LocalDate, sleep: DaySleep?, day: List<DaySeg>, deviceZone: TimeZone): DayLight {
         val z = sleep?.zone ?: deviceZone
         val loc = day.filterIsInstance<DaySeg.Stay>().firstOrNull { it.place?.located == true }?.place
         val lat = if (sleep?.lat != null && sleep.lon != null) sleep.lat else loc?.lat
         val lon = if (sleep?.lat != null && sleep.lon != null) sleep.lon else loc?.lon
-        return DayLight(daylight(date, lat, lon, z), DayTimeline.dayStart(date, z), DayTimeline.dayStart(date.plusDays(1), z), z, sleep?.city)
+        return DayLight(daylight(date, lat, lon, z), DayTimeline.dayStart(date, z), DayTimeline.dayStart(date.plus(1, DateTimeUnit.DAY), z), z, sleep?.city)
     }
 
     /** Sky brightness 0 (night) .. 1 (day) at [ms]: ramps over [TWILIGHT_MS] around sunrise and sunset. */
@@ -187,11 +192,11 @@ object DaySegments {
     /** One ARGB between black (night) and blue (day). */
     fun skyArgb(f: Float): Long {
         fun ch(c: Long, sh: Int) = ((c shr sh) and 0xFF).toInt()
-        fun mix(sh: Int) = Math.round(ch(NIGHT_ARGB, sh) + (ch(DAY_ARGB, sh) - ch(NIGHT_ARGB, sh)) * f.coerceIn(0f, 1f)).toLong()
+        fun mix(sh: Int) = (ch(NIGHT_ARGB, sh) + (ch(DAY_ARGB, sh) - ch(NIGHT_ARGB, sh)) * f.coerceIn(0f, 1f)).roundToInt().toLong()
         return 0xFF000000 or (mix(16) shl 16) or (mix(8) shl 8) or mix(0)
     }
 
     /** The day/night strip: [steps] + 1 colour stops (fraction, ARGB) over [from, from + 24 h). */
     fun gradient(d: Daylight, from: Long, steps: Int = 48): List<Pair<Float, Long>> =
-        (0..steps).map { i -> val f = i.toFloat() / steps; f to skyArgb(brightness(from + Math.round(f.toDouble() * DAY_MS), d)) }
+        (0..steps).map { i -> val f = i.toFloat() / steps; f to skyArgb(brightness(from + (f.toDouble() * DAY_MS).roundToLong(), d)) }
 }

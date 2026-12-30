@@ -1,19 +1,25 @@
 package com.diegonmarcos.cloudnav.tracker
 
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.atTime
+import kotlinx.datetime.toInstant
+import kotlinx.datetime.plus
 import com.diegonmarcos.cloudnav.maps.TlKind
 import com.diegonmarcos.cloudnav.maps.TlSegment
-import org.json.JSONObject
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
-import org.junit.Test
-import java.time.LocalDate
-import java.time.ZoneOffset
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlin.test.Test
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 
 /** #1156 Tracker pages: the rows are the provider's contract-v1 JSON (built here by the provider's own encoders), mapped, not recomputed. */
 class TrackerRowsTest {
-    private val zone = ZoneOffset.UTC
-    private val d = LocalDate.of(2026, 10, 20)
-    private fun at(h: Int, m: Int = 0) = d.atTime(h, m).toInstant(zone).toEpochMilli()
+    private val zone = TimeZone.UTC
+    private fun parsed(s: String) = Json.parseToJsonElement(s).jsonObject
+    private val d = LocalDate(2026, 10, 20)
+    private fun at(h: Int, m: Int = 0) = d.atTime(h, m).toInstant(zone).toEpochMilliseconds()
     private val store = listOf(
         TlSegment(TlKind.SLEEP, at(0) - 4 * 3_600_000L, at(8), 10.0, 20.0, "Home", 0, 0.0, "fix", null, "Testville", "Testland"),
         TlSegment(TlKind.MOVE, at(8), at(9), null, null, null, 700, 500.0, null),
@@ -38,13 +44,13 @@ class TrackerRowsTest {
     }
 
     @Test fun `an unnamed stay still gets a row and no coordinates`() {
-        val j = JSONObject("""{"version":1,"segments":[{"type":"stay","kind":"idle","start":1,"end":2,"confirmed":false,"missing":true,"location":null}]}""")
+        val j = parsed("""{"version":1,"segments":[{"type":"stay","kind":"idle","start":1,"end":2,"confirmed":false,"missing":true,"location":null}]}""")
         val r = TrackerRows.timeline(j).single()
         assertEquals("Unnamed place", r.title); assertEquals(null, r.lat); assertEquals("no coordinates", TrackerFormat.coords(r.lat, r.lon))
     }
 
     @Test fun `sleep rows come from tracker daily, newest first`() {
-        val json = DayJson.daily(Aggregates.perDay(store, listOf(d, d.plusDays(1)), at(23, 59) + 24 * 3_600_000L, zone))
+        val json = DayJson.daily(Aggregates.perDay(store, listOf(d, d.plus(1, DateTimeUnit.DAY)), at(23, 59) + 24 * 3_600_000L, zone))
         val rows = TrackerRows.sleep(json)
         assertEquals(2, rows.size)
         assertEquals(listOf("2026-10-21", "2026-10-20"), rows.map { it.date })
@@ -53,7 +59,7 @@ class TrackerRowsTest {
     }
 
     @Test fun `steps rows come from tracker steps, newest first, and the chart is normalised`() {
-        val j = JSONObject("""{"today":10,"days":[{"date":"2026-10-18","steps":2000},{"date":"2026-10-19","steps":8000},{"date":"2026-10-20","steps":0}],"source":"DEVICE","status":"DEVICE_FALLBACK"}""")
+        val j = parsed("""{"today":10,"days":[{"date":"2026-10-18","steps":2000},{"date":"2026-10-19","steps":8000},{"date":"2026-10-20","steps":0}],"source":"DEVICE","status":"DEVICE_FALLBACK"}""")
         val rows = TrackerRows.steps(j)
         assertEquals(listOf("2026-10-20", "2026-10-19", "2026-10-18"), rows.map { it.date })
         assertEquals(listOf(0L, 8000L, 2000L), rows.map { it.steps })
@@ -63,6 +69,6 @@ class TrackerRowsTest {
     }
 
     @Test fun `empty provider answers give empty tables`() {
-        assertTrue(TrackerRows.timeline(JSONObject("{}")).isEmpty()); assertTrue(TrackerRows.steps(JSONObject("{}")).isEmpty()); assertTrue(TrackerRows.sleep(JSONObject("{}")).isEmpty())
+        assertTrue(TrackerRows.timeline(parsed("{}")).isEmpty()); assertTrue(TrackerRows.steps(parsed("{}")).isEmpty()); assertTrue(TrackerRows.sleep(parsed("{}")).isEmpty())
     }
 }
