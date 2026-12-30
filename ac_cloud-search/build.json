@@ -2176,7 +2176,8 @@
           "health_path": "/health",
           "repos": [
             "cloud-me-pvt-data",
-            "cloud-me-pvt-my-ai"
+            "cloud-me-pvt-my-ai",
+            "cloudy-a-docs"
           ],
           "needs_account": true,
           "web_url": "https://github.com/diegonmarcos/{repo}/blob/main/{path}#L{line}",
