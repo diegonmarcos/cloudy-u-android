@@ -1,12 +1,13 @@
 package com.diegonmarcos.clouddrive
 
-import com.diegonmarcos.cloudlib.gitrepos.*
-
 import com.diegonmarcos.superapp.bottomnav.NavDecl
 import com.diegonmarcos.superapp.bottomnav.NavPage
 import com.diegonmarcos.clouddrive.sync.GitHostsDecl
 import com.diegonmarcos.superapp.bottomnav.TopBarDecl
-import java.util.Base64
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlin.io.encoding.Base64
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -19,8 +20,8 @@ import kotlinx.serialization.json.intOrNull
 /**
  * #579 THE ONE reader of the build-time declarations. app/build.gradle bakes every
  * declarative list this app renders — build.json::ui (bottom_nav + sections + default_section,
- * files sections/places/filters), data/drive-*.json — into BuildConfig as base64 JSON; this file
- * decodes each ONCE into typed models and nothing else touches a BuildConfig blob. #868 the
+ * files sections/places/filters), data/drive-*.json — into BuildConfig as base64 JSON ([DriveBuild]); this file
+ * decodes each ONCE into typed models and nothing else touches a baked blob. #868 the
  * navigation (the island's tabs and the Configs / Sync / Volumes strips) is libs:bottomnav's
  * [NavDecl]: a section's `pages` are the strip PageTabs draws.
  *
@@ -87,7 +88,7 @@ object Declarations {
     data class GitStalePackDecl(
         val enabled: Boolean = true,
         val minAgeHours: Int = 6,
-        val patterns: List<String> = com.diegonmarcos.cloudlib.gitrepos.StalePackCleaner.DEFAULT_PATTERNS,
+        val patterns: List<String> = DriveBuild.stalePackDefaults,
     )
     /** #1255 the Unlisted git folders section (ui.sync.git.unlisted): root templates, walk bounds. */
     data class GitUnlistedDecl(val label: String = "", val roots: List<String> = emptyList(), val maxDepth: Int = 2, val maxDirs: Int = 2000, val timeoutSeconds: Int = 30)
@@ -478,13 +479,13 @@ object Declarations {
 
     /** THE navigation declaration (#868): ui.bottom_nav + ui.sections + ui.default_section. */
     val nav: NavDecl by lazy {
-        NavDecl.fromBuildConfig(BuildConfig.UI_SECTIONS_B64, BuildConfig.UI_BOTTOM_NAV, BuildConfig.UI_DEFAULT_SECTION)
+        NavDecl.fromBuildConfig(DriveBuild.UI_SECTIONS_B64, DriveBuild.UI_BOTTOM_NAV, DriveBuild.UI_DEFAULT_SECTION)
     }
     val tabs: List<TabDecl> get() = tabsOf(nav)
     val defaultTab: String get() = nav.default()?.id.orEmpty()
     /** The first row (ui.top_bar): the round Settings button and its Profile / Configs dropdown; null = no bar. */
-    val topBar: TopBarDecl? by lazy { TopBarDecl.fromBuildConfig(BuildConfig.UI_TOP_BAR_B64) }
-    val webserver: WebserverDecl? by lazy { parseWebserver(decode(BuildConfig.UI_WEBSERVER_B64)) }
+    val topBar: TopBarDecl? by lazy { TopBarDecl.fromBuildConfig(DriveBuild.UI_TOP_BAR_B64) }
+    val webserver: WebserverDecl? by lazy { parseWebserver(decode(DriveBuild.UI_WEBSERVER_B64)) }
     /**
      * #2091 P2 where Configs > Drive | Git | Fsync | Mounts point in Cloud Me. Declared HERE, not baked into BuildConfig (the runtime-data guard bans
      * new base64 BuildConfig data); build.json::ui.connect_link stays the documented copy and test-drive-repo-door-2091.sh (D6) pins the two equal,
@@ -501,7 +502,7 @@ object Declarations {
     val sync: SyncDecl by lazy { parseSync(decl("decl-sync"), nav.sections.filter { it.id in SYNC_SECTIONS }.map { PageDecl(it.id, it.label, it.icon) }) }
     /** #1149 Git > Cloud's public list (ui.sync.cloud_list) and Git > Me's extra hosts (ui.sync.git_hosts). */
     /** #1934 the unified repo control sheet (build.json ui.git_control_sheet): tabs, groups, controls, presets; libs:git-ui parses and draws it. */
-    val controlSheet: JsonObject by lazy { runCatching { element(BuildConfig.UI_GIT_SHEET_JSON) as? JsonObject }.getOrNull() ?: JsonObject(emptyMap()) }
+    val controlSheet: JsonObject by lazy { runCatching { element(DriveBuild.UI_GIT_SHEET_JSON) as? JsonObject }.getOrNull() ?: JsonObject(emptyMap()) }
     val cloudList: GitHostsDecl.CloudListDecl by lazy { GitHostsDecl.parseCloud(decl("decl-sync")) }
     val gitHosts: List<GitHostsDecl.GitHostDecl> by lazy { GitHostsDecl.parseHosts(decl("decl-sync")) }
     /** #1679 ui.sync.git.auto_cloned_cleanup: the folders the retired seed cloned by itself (More ▸ Remove auto-cloned copies). */
@@ -523,29 +524,25 @@ object Declarations {
         val hit = routes.firstOrNull { it.tab == tab && it.page.isNotBlank() && it.page == page } ?: routes.firstOrNull { it.tab == tab && it.page.isBlank() }
         return if (hit == null) tab to page else hit.toTab to hit.toPage
     }
-    val volumes: VolumesDecl by lazy { parseVolumes(decode(BuildConfig.UI_VOLUMES_B64), classesOf(nav)) }
-    val constellation: List<ConstellationAppDecl> by lazy { parseConstellation(decode(BuildConfig.UI_CONSTELLATION_B64)) }
-    val syncRules: List<SyncRuleDecl> by lazy { parseSyncRules(decode(BuildConfig.SYNC_RULES_B64)) }
+    val volumes: VolumesDecl by lazy { parseVolumes(decode(DriveBuild.UI_VOLUMES_B64), classesOf(nav)) }
+    val constellation: List<ConstellationAppDecl> by lazy { parseConstellation(decode(DriveBuild.UI_CONSTELLATION_B64)) }
+    val syncRules: List<SyncRuleDecl> by lazy { parseSyncRules(decode(DriveBuild.SYNC_RULES_B64)) }
     /** #1084 the Unison folder pairs (data/drive-sync-rules.json `unison`), parsed and validated by libs:rclone; a pair that breaks a rule is a sentence in `problems`, never a half-valid run. */
     /** #1173 Unison's shipped POLICY (defaults, shared ignore rules; no pair) as JSON text: the user's pairs are laid over it by storage/UnisonPairs. */
-    val unisonPolicy: String by lazy { decode(BuildConfig.UNISON_B64) }
-    val unison: com.diegonmarcos.cloudlib.rclone.unison.UnisonConfig.Declared by lazy {
-        runCatching { com.diegonmarcos.cloudlib.rclone.unison.UnisonConfig.parse(decode(BuildConfig.UNISON_B64), runCatching { android.os.Environment.getExternalStorageDirectory().absolutePath }.getOrNull() ?: com.diegonmarcos.cloudlib.rclone.unison.UnisonConfig.DEFAULT_STORAGE_ROOT) }
-            .getOrElse { com.diegonmarcos.cloudlib.rclone.unison.UnisonConfig.Declared(emptyList(), listOf("the unison declaration is not valid JSON: ${it.message}")) }
-    }
-    val iconDefault: String get() = BuildConfig.UI_ICON_DEFAULT
-    val apps: List<AppTileDecl> by lazy { parseApps(decode(BuildConfig.UI_APPS_B64)) }
-    val connections: List<ConnectionDecl> by lazy { parseConnections(decode(BuildConfig.CONNECTIONS_B64)) }
+    val unisonPolicy: String by lazy { decode(DriveBuild.UNISON_B64) }
+    val iconDefault: String get() = DriveBuild.UI_ICON_DEFAULT
+    val apps: List<AppTileDecl> by lazy { parseApps(decode(DriveBuild.UI_APPS_B64)) }
+    val connections: List<ConnectionDecl> by lazy { parseConnections(decode(DriveBuild.CONNECTIONS_B64)) }
     /** #1073 the repo registry, baked from build.json::storage.repos_source. */
-    private val bakedSot: RepoSotDecl by lazy { parseRepoSot(decode(BuildConfig.REPOS_SOT_B64)) }
+    private val bakedSot: RepoSotDecl by lazy { parseRepoSot(decode(DriveBuild.REPOS_SOT_B64)) }
     /** A newer registry fetched at runtime (RepoSotLive), replacing the baked snapshot for everything that is read live. */
-    @Volatile var liveSot: RepoSotDecl? = null
+    var liveSot: RepoSotDecl? by mutableStateOf(null)
     val repoSot: RepoSotDecl get() = liveSot ?: bakedSot
     /** The Sync > Git family, minus any repository the registry does not list or has not created (pending_creation). */
-    val gitFamily: GitFamilyDecl by lazy { restrictToRegistry(parseGitFamily(decode(BuildConfig.GIT_REPOS_B64)), repoSot) }
-    val mirrorJobs: List<MirrorJobDecl> by lazy { parseMirrorJobs(decode(BuildConfig.MIRROR_JOBS_B64)) }
-    val remotes: List<RemoteDecl> by lazy { parseRemotes(decode(BuildConfig.RCLONE_REMOTES_B64)) }
-    val rcloneJobs: List<RcloneJobDecl> by lazy { parseRcloneJobs(decode(BuildConfig.RCLONE_JOBS_B64)) }
+    val gitFamily: GitFamilyDecl by lazy { restrictToRegistry(parseGitFamily(decode(DriveBuild.GIT_REPOS_B64)), repoSot) }
+    val mirrorJobs: List<MirrorJobDecl> by lazy { parseMirrorJobs(decode(DriveBuild.MIRROR_JOBS_B64)) }
+    val remotes: List<RemoteDecl> by lazy { parseRemotes(decode(DriveBuild.RCLONE_REMOTES_B64)) }
+    val rcloneJobs: List<RcloneJobDecl> by lazy { parseRcloneJobs(decode(DriveBuild.RCLONE_JOBS_B64)) }
     /** #587 build.json::auth.applies → artifact section id → the key inside it that a drive sign-in applies. */
     val authApplies: Map<String, String> by lazy { parseAuthApplies(decl("decl-auth-applies")) }
     /** #629 the same block's `credential_id`: the id the VAULT-delivered credential is held under. */
@@ -557,29 +554,15 @@ object Declarations {
     // ── #1562 the SERVED declarations (cold-start seed + served dataset) ────
 
     /**
-     * Set once per process by [DeclInit] (a ContentProvider, so it runs before any Activity, Service or Worker): the application context the served declarations
-     * are read with. Null only in a plain JVM test, where the `clouddrive.seed.dir` system property names the seed folder instead.
+     * #1562 one declaration (sync, files, manage, general, legacy-routes, mount-keeper, auth-applies) as JSON text, "" when unreadable
+     * (the parsers answer their empty declaration, never a crash). Each host reads it its own way ([DriveBuild.decl]) and keeps only an object.
      */
-    @Volatile var appContext: android.content.Context? = null
-    private val declCache = java.util.concurrent.ConcurrentHashMap<String, String>()
-
-    /**
-     * #1562 one declaration (sync, files, manage, general, legacy-routes, mount-keeper, auth-applies) as JSON text: the SERVED dataset of Cloud Store
-     * (app/com.diegonmarcos.clouddrive/decl-*, last-known-good behind it) when it exists and is an object, else the bundled cold-start SEED (assets/seed/, a
-     * byte copy of the served file that DeclSeedTest pins to build.json). "" when neither is readable (the parsers answer their empty declaration, never a crash).
-     * Read once per process: a served update is applied at the next start, so a screen never changes shape under the user.
-     */
-    fun decl(dataset: String): String = declCache.getOrPut(dataset) {
-        val ctx = appContext
-        val parse = { t: String -> check(element(t) is JsonObject) { "not an object" }; t }
-        if (ctx != null) com.diegonmarcos.superapp.fleetdata.ServedDecl.get(ctx, dataset, "seed/$dataset.json", own = true, parse = parse).value.orEmpty()
-        else System.getProperty("clouddrive.seed.dir")?.let { dir -> runCatching { java.io.File(dir, "$dataset.json").readText() }.getOrNull() }.orEmpty()
-    }
+    fun decl(dataset: String): String = DriveBuild.decl(dataset) { t -> check(element(t) is JsonObject) { "not an object" } }
 
     /** ui.legacy_routes is a list; its served dataset wraps it as {"schemaVersion":1,"routes":[...]}. */
     fun declLegacyRoutes(): String = ((element(decl("decl-legacy-routes")) as? JsonObject)?.get("routes") ?: JsonArray(emptyList())).toString()
 
-    fun decode(b64: String): String = if (b64.isBlank()) "" else runCatching { String(Base64.getDecoder().decode(b64), Charsets.UTF_8) }.getOrDefault("")
+    fun decode(b64: String): String = if (b64.isBlank()) "" else runCatching { Base64.decode(b64).decodeToString() }.getOrDefault("")
 
     // ── parsers (pure; JVM-tested) ─────────────────────────────────────────
 
@@ -748,7 +731,7 @@ object Declarations {
                 GitStalePackDecl(
                     enabled = c.bool("enabled", true),
                     minAgeHours = (c.int("min_age_hours") ?: 6).coerceIn(1, 24 * 90),
-                    patterns = c.strings("patterns").filter { com.diegonmarcos.cloudlib.gitrepos.StalePackCleaner.safePattern(it) }.ifEmpty { com.diegonmarcos.cloudlib.gitrepos.StalePackCleaner.DEFAULT_PATTERNS },
+                    patterns = c.strings("patterns").filter { DriveBuild.safeStalePackPattern(it) }.ifEmpty { DriveBuild.stalePackDefaults },
                 )
             } ?: GitStalePackDecl(),
             filters = objects(o["filters"]).mapNotNull { f ->

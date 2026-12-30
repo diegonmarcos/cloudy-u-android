@@ -27,9 +27,9 @@
       "ac_cloud-search": 11,
       "ac_cloud-wiki": 916,
       "ac_cloud-calc": 5957,
-      "ac_cloud-c3": 25062,
+      "ac_cloud-c3": 25063,
       "ac_cloud-vault": 5367,
-      "ac_cloud-drive": 1771,
+      "ac_cloud-drive": 2782,
       "aa_cloud-superapp": 2377,
       "ac_cloud-mail": 3015},
     "modules": {
@@ -50,6 +50,7 @@
       "ac_cloud-notes/packages/frontend/apps/android/App/app": 351
     },
     "libs": {
+      "wysiwyg": 868,
       "wallet": 3098,
       "maps": 535,
       "news": 2081,
@@ -63,7 +64,7 @@
       "fleetconfigs-xray": 59,
       "theme-background": 85,
       "ui-icons": 350,
-      "ui-nav-bars": 5356,
+      "ui-nav-bars": 5432,
       "updater": 240,
       "platform": 979,
       "fleetconfig-model": 65,
@@ -77,7 +78,7 @@
       "cymatics": 93,
       "keyboard": 251
     },
-    "total": 31024
+    "total": 31968
   },
   "_shim_doc": "#2463: the android-shim is deleted; shim_allowed is what a lib's commonMain may still import until that lib is a Kotlin Multiplatform module. It only shrinks (cloud-android-web-parity-guard.py S1).",
   "shim_allowed": [

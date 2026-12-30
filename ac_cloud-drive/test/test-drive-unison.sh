@@ -31,7 +31,7 @@ GRADLE="$APP/app/build.gradle"
 FAILURES=0
 pass() { echo "  PASS  $*"; }
 fail() { echo "  FAIL  $*"; FAILURES=$((FAILURES + 1)); }
-for required in "$DECL" "$GRADLE" "$SRC/Declarations.kt" "$SRC/UnisonSyncWorker.kt" "$SRC/sync/UnisonScreens.kt" "$SRC/sync/UnisonCoordinator.kt" "$SRC/sync/UnisonSyncer.kt" "$SRC/MainActivity.kt" "$SRC/sync/FsyncPage.kt" "$SRC/storage/UnisonPairs.kt" "$SRC/storage/UnisonPairStore.kt"; do
+for required in "$DECL" "$GRADLE" "$SRC/../../../../../commonMain/kotlin/com/diegonmarcos/clouddrive/Declarations.kt" "$SRC/UnisonSyncWorker.kt" "$SRC/sync/UnisonScreens.kt" "$SRC/sync/UnisonCoordinator.kt" "$SRC/sync/UnisonSyncer.kt" "$SRC/MainActivity.kt" "$SRC/sync/FsyncPage.kt" "$SRC/storage/UnisonPairs.kt" "$SRC/storage/UnisonPairStore.kt"; do
     [ -f "$required" ] || { echo "ERROR missing source: $required — this tester is unrun, not passing"; exit 1; }
 done
 
@@ -49,8 +49,8 @@ if not d.get("unison", {}).get("defaults") or not d.get("unison", {}).get("ignor
 g = open(gradle).read()
 if "UNISON_B64" not in g or ".unison" not in g or "drive-sync-rules.json" not in g:
     print("    build.gradle does not bake UNISON_B64 from drive-sync-rules.json::unison"); bad = 1
-if "BuildConfig.UNISON_B64" not in open(kt).read():
-    print("    Declarations.kt does not read BuildConfig.UNISON_B64"); bad = 1
+if "DriveBuild.UNISON_B64" not in open(kt).read():
+    print("    Declarations.kt does not read DriveBuild.UNISON_B64"); bad = 1
 for dp, _, fs in os.walk(tree):
     for f in fs:
         if f.endswith(".prf"):
@@ -121,7 +121,7 @@ PYTHON
 }
 
 echo "── N1 one source of truth ──"
-n1 "$DECL" "$GRADLE" "$SRC/Declarations.kt" "$APP" && pass "pairs declared in drive-sync-rules.json::unison, baked from it, read by Declarations; no .prf, no restated host or root" || fail "the declaration is not the one source (see above)"
+n1 "$DECL" "$GRADLE" "$SRC/../../../../../commonMain/kotlin/com/diegonmarcos/clouddrive/Declarations.kt" "$APP" && pass "pairs declared in drive-sync-rules.json::unison, baked from it, read by Declarations; no .prf, no restated host or root" || fail "the declaration is not the one source (see above)"
 echo "── N2 the declaration is valid and pins no version ──"
 n2 "$DECL" "$ROOT/ab_cloud-libs-shared/libs/rclone-engine/data/unison-binary.json" && pass "every pair valid; no winner without backup; no Unison version restated" || fail "the declaration breaks a rule (see above)"
 echo "── N3 the conflict surface ──"
@@ -150,13 +150,13 @@ TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 mut() {  # mut <label> <command that must fail>
     if "${@:2}" >/dev/null 2>&1; then fail "$1 passed a broken copy (tester is vacuous)"; else pass "$1 -> RED"; fi
 }
-cp "$DECL" "$TMP/decl.json"; cp "$GRADLE" "$TMP/g.gradle"; cp "$SRC/Declarations.kt" "$TMP/d.kt"
+cp "$DECL" "$TMP/decl.json"; cp "$GRADLE" "$TMP/g.gradle"; cp "$SRC/../../../../../commonMain/kotlin/com/diegonmarcos/clouddrive/Declarations.kt" "$TMP/d.kt"
 cp "$SRC/sync/UnisonScreens.kt" "$TMP/ui.kt"; cp "$SRC/sync/FsyncPage.kt" "$TMP/page.kt"; cp "$APP/app/src/main/res/values/strings.xml" "$TMP/s.xml"
 cp "$SRC/UnisonSyncWorker.kt" "$TMP/w.kt"; cp "$SRC/sync/UnisonSyncer.kt" "$TMP/sy.kt"; cp "$SRC/MainActivity.kt" "$TMP/m.kt"
 PIN="$ROOT/ab_cloud-libs-shared/libs/rclone-engine/data/unison-binary.json"
 python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); d["unison"]["pairs"].append({"id":"sample","root_a":"Documents","root_b":{"path":"/x"}}); json.dump(d,open(sys.argv[2],"w"))' "$DECL" "$TMP/sample-pair.json"
 mut "a sample pair shipped in the APK (n2)" n2 "$TMP/sample-pair.json" "$PIN"
-mut "a sample pair shipped in the APK (n1)" n1 "$TMP/sample-pair.json" "$GRADLE" "$SRC/Declarations.kt" "$APP"
+mut "a sample pair shipped in the APK (n1)" n1 "$TMP/sample-pair.json" "$GRADLE" "$SRC/../../../../../commonMain/kotlin/com/diegonmarcos/clouddrive/Declarations.kt" "$APP"
 python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); d["unison"]["_doc"]+=" runs unison "+json.load(open(sys.argv[3]))["version"]; json.dump(d,open(sys.argv[2],"w"))' "$DECL" "$TMP/ver.json" "$PIN"
 mut "a restated Unison version" n2 "$TMP/ver.json" "$PIN"
 sed -i 's/UNISON_B64/UNISON_X/g' "$TMP/g.gradle"; mut "gradle that stops baking the declaration" n1 "$TMP/decl.json" "$TMP/g.gradle" "$TMP/d.kt" "$APP"

@@ -86,6 +86,63 @@ class FleetSettingsTest {
         assertEquals("2026-02-03", found.values.first().date)
     }
 
+    private val c3 = UpdateDecl("o/r", "latest", mapOf("arm64-v8a" to "Cloud-C3.apk"), "ac_cloud-c3")
+    private val c3Assets = listOf("Cloud-C3.apk", "Cloud-C3-x86_64.apk", "Cloud-C3.wasm.zip", "Cloud-C3.html.zip", "Cloud-C3_1.0_amd64.deb", "Cloud-C3_1.0_arm64.deb")
+    private fun release(names: List<String>) = names.joinToString(",", "{\"assets\":[", "]}") {
+        "{\"name\":\"$it\",\"updated_at\":\"2026-02-03T04:05:06Z\",\"browser_download_url\":\"https://x/$it\"}"
+    }
+
+    /** The Source rows of a release holding [names]: what each published row says after every read. */
+    private fun rows(names: List<String>, installed: String = "0000000000"): Map<String, Pair<String, String>> {
+        val commit = "a".repeat(40)
+        val decl = FleetConfigs.parse("""{"sha":"$installed","version":"9.9.9","app":"ac_cloud-c3"}""").copy(update = c3)
+        var out = emptyMap<String, Pair<String, String>>()
+        kotlinx.coroutines.runBlocking {
+            readSources(decl, publishedBuilds(release(names), c3), { commit }, { """{"android":{"version_name":"0.3.0"}}""" }) { p, read ->
+                out = p.entries.associate { it.key.label to (commitLabel(it.value, read) to versionLabel(it.value, read)) }
+            }
+        }
+        return out
+    }
+
+    @Test fun `every asset kind of a fixture release gets a Published row with its commit and version`() {
+        val found = rows(c3Assets + c3Assets.map { "$it.source" })
+        assertEquals(setOf("Bin-Apk Arm", "Bin-Apk X86", "Html-Wasm", "Html-Js", "Bin-Deb X86", "Bin-Deb Arm"), found.keys)
+        assertEquals(setOf("aaaaaaaaaaaa" to "0.3.0"), found.values.toSet())
+        assertEquals("9.9.9", rows(c3Assets + c3Assets.map { "$it.source" }, installed = "a".repeat(12)).getValue("Bin-Apk Arm").second)
+    }
+
+    @Test fun `mutant - a missing sidecar and a renamed x86 asset are seen`() {
+        val sidecars = (c3Assets - "Cloud-C3.html.zip").map { "$it.source" }
+        assertEquals("no .source sidecar", rows(c3Assets + sidecars).getValue("Html-Js").first)
+        val renamed = c3Assets.map { if (it == "Cloud-C3-x86_64.apk") "Cloud-C3-WebServer-x86_64.apk" else it }
+        assertTrue("Bin-Apk X86" !in rows(renamed))
+        val pub = FleetPublished("x", "https://x/x", "d", sidecar = true)
+        assertEquals("reading…", commitLabel(pub, FleetRead.Listed))
+        assertEquals("could not read .source", commitLabel(pub, FleetRead.Versions))
+    }
+
+    @Test fun `Launch renders the local copy, offline after the first open, refreshed when newer`() {
+        val home = java.nio.file.Files.createTempDirectory("launch").toFile()
+        fun zip(text: String): java.io.InputStream {
+            val out = java.io.ByteArrayOutputStream()
+            java.util.zip.ZipOutputStream(out).use { z -> z.putNextEntry(java.util.zip.ZipEntry("index.html")); z.write(text.toByteArray()); z.closeEntry() }
+            return out.toByteArray().inputStream()
+        }
+        val js = FleetBuildOption(FleetBuildKind.HtmlJs, null)
+        val old = launchChoice(js, FleetPublished("a", "https://x/a.zip", "d1", "1".repeat(40)), null)!!
+        val new = launchChoice(js, FleetPublished("a", "https://x/a.zip", "d2", "2".repeat(40)), old)!!
+        assertEquals(old, launchChoice(js, null, old))
+        fun page(c: FleetWebChoice, body: String?) =
+            java.io.File(FleetWebView.fetch(home, c) { body?.let { zip(it) to {} } ?: error("offline") }, "index.html").readText()
+        assertEquals("one", page(old, "one"))
+        assertEquals("one", page(old, null))
+        assertEquals("one", page(new, null))
+        assertEquals("two", page(new, "two"))
+        assertEquals(1, home.listFiles()!!.size)
+        home.deleteRecursively()
+    }
+
     @Test fun `view mode sets the placement until one is chosen here, and each value says where it comes from`() {
         fun at(view: String?, place: String?) = resolvePlacement(place, resolveViewMode(view)).let { it.value to it.origin }
         assertEquals(FleetNavPlacement.Bottom to FleetOrigin.FleetDefault, at(null, null))

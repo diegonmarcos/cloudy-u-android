@@ -46,7 +46,7 @@ PY
 s2() {
   local bad=0
   grep -qF 'searchDecl.initialScope?.id' "$1" || { echo "    the default chip is not the declared initialScope"; bad=1; }
-  grep -qE '"(folders_here|folders_root|all_here|all_root)"' "$1" "$SRC/Declarations.kt" && { echo "    a scope id is spelled in Kotlin"; bad=1; }
+  grep -qE '"(folders_here|folders_root|all_here|all_root)"' "$1" "$SRC/../../../../../commonMain/kotlin/com/diegonmarcos/clouddrive/Declarations.kt" && { echo "    a scope id is spelled in Kotlin"; bad=1; }
   local bar; bar=$(sed -n '/^private fun ExplorerSearchBar(/,/^}/p' "$1")
   grep -qF 'GitSearchField(query, onQuery, decl.placeholder' <<<"$bar" || { echo "    the bar is not GitSearchField"; bad=1; }
   grep -qF 'OutlinedTextField' <<<"$bar" && { echo "    the bar uses OutlinedTextField"; bad=1; }

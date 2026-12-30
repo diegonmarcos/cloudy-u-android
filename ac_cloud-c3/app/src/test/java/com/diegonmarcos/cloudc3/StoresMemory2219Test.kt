@@ -52,8 +52,13 @@ class StoresMemory2219Test {
 
     @Test
     fun `the mesh leg has no Authorization and the public leg needs the bearer`() {
-        assertEquals(listOf("http://m" to null, "https://p" to "t"), StoresMemory.legs("http://m/", "https://p", "t"))
-        assertEquals(listOf("http://m" to null), StoresMemory.legs("http://m", "https://p", ""))
+        // the one fleet chain of the ops API: the mesh leg takes no bearer, the public leg needs it and says so without one
+        val legs = com.diegonmarcos.cloudc3.cloud.OpsClient.legs("https://p", "http://m/")
+        assertEquals(listOf("http://m" to false, "https://p" to true), legs.map { it.base to it.bearer })
+        val sent = mutableListOf<String?>()
+        val out = com.diegonmarcos.cloudc3.cloud.OpsClient.chain(legs, "GET", "/entries", "", "am-api /entries", null) { _, _, _, token, _ -> sent += token; error("unreachable") }
+        assertEquals(listOf<String?>(null), sent)
+        assertTrue(out.toString(), "public: NO_TOKEN" in out.toString())
     }
 
     @Test

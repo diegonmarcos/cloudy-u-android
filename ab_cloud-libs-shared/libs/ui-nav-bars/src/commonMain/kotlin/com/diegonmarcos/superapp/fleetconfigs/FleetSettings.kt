@@ -94,7 +94,7 @@ public fun FleetSettingsBody(
                 FleetConfigsTabs(tab, dark) { tab = it }
                 FleetConfigsPageBody(tab, dark, onAppConfigs = { FleetSettingsRoute.closeInline(); inline.onAppConfigs() })
             }
-            shown == FleetSettingsPage.Source -> FleetSourcePage(decl, c)
+            shown == FleetSettingsPage.Source -> FleetSourcePage(decl, c, dark = dark)
             shown == FleetSettingsPage.Ui -> FleetUiPage(sections, dark, c)
             else -> {
                 var inherited by rememberSaveable { mutableStateOf(false) }
