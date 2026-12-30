@@ -15,7 +15,7 @@
     "task": ":app:compileDebugKotlinAndroid"
    },
    "ac_cloud-store": {
-    "task": ":app:compileDebugKotlin"
+    "task": ":app:compileDebugKotlinAndroid"
    },
    "ac_cloud-search": {
     "task": ":app:compileDebugKotlin"

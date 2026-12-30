@@ -489,7 +489,7 @@ dependencies {
 
     // Photo grid on Profile > Personal. Same version libs:media already pins.
     implementation 'io.coil-kt:coil:2.7.0'
-    implementation 'com.google.zxing:core:3.5.3'   // #2035 the Websites QR codes are generated in the app from the declared address (the version libs:wallet and libs:account pin)
+    testImplementation 'com.google.zxing:core:3.5.3'   // #2035 Websites2035Test decodes the codes QrCode draws (the version libs:wallet and libs:account pin)
 
     implementation 'androidx.core:core-ktx:1.13.1'
     implementation 'androidx.appcompat:appcompat:1.7.0'
@@ -539,5 +539,10 @@ tasks.withType(Test).configureEach {
 // ── #2490 the web build (-Pfleet.wasm=true): :app:wasmJsBrowserDistribution, from the same src/commonMain as the APK ──
 if (findProperty('fleet.wasm') == 'true') {
     apply plugin: 'org.jetbrains.compose'   // puts skiko.mjs beside the page; the root declares the version
+    // the sections as the APK computes them (area labels, the vault rows' placeholders and Projects pages), and those rows' page files
+    ext.fleetWebDocs = ['sections.json': new String(uiSectionsB64.decodeBase64(), 'UTF-8')] +
+        (vaultPagesDir.listFiles()?.findAll { it.isDirectory() } ?: []).collectMany { dir ->
+            dir.listFiles().collect { f -> ["page:${dir.name}/${f.name - '.json'}".toString(), f.getText('UTF-8')] }
+        }.collectEntries()
     apply from: '../../ab_cloud-libs-shared/web-host/fleet-web.gradle'   // Main.kt, index.html, the declarations
 }

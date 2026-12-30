@@ -2,7 +2,6 @@ package com.mattermost.rnbeta
 
 import android.Manifest
 import android.annotation.SuppressLint
-import android.app.Activity
 import android.app.AlertDialog
 import android.app.KeyguardManager
 import android.content.ClipData
@@ -25,7 +24,6 @@ import android.provider.MediaStore
 import android.provider.OpenableColumns
 import android.view.Gravity
 import android.view.View
-import android.view.WindowInsets
 import android.webkit.PermissionRequest
 import android.webkit.SslErrorHandler
 import android.webkit.ValueCallback
@@ -40,6 +38,16 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.webkit.JavaScriptReplyProxy
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
@@ -49,7 +57,7 @@ import com.diegonmarcos.cloudlib.webengine.OfflineFallback
 import com.diegonmarcos.cloudlib.webengine.WebDownloads
 import com.diegonmarcos.cloudlib.webengine.WebNotifications
 import com.diegonmarcos.superapp.devtools.PageLink
-import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsActivity
+import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsEntries
 import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsPage
 import com.diegonmarcos.superapp.fleetendpoints.android.AccountClient
 import com.diegonmarcos.superapp.perms.PermsGate
@@ -63,10 +71,13 @@ import java.util.Locale
 
 /** #2339 the whole app: the web client in a WebView, and the duties a page cannot do. */
 @SuppressLint("SetTextI18n")
-class MainActivity : Activity() {
+class MainActivity : ComponentActivity() {
     private lateinit var web: WebView
     private lateinit var banner: TextView
-    private lateinit var shade: TextView
+    /** #2484 which page of [ChatShell] is shown; [revision] re-reads the stored choices for Apps Configs. */
+    private var section by mutableStateOf(PAGE_CHAT)
+    private var revision by mutableIntStateOf(0)
+    private var locked by mutableStateOf(false)
     private lateinit var server: String
     private lateinit var record: Server
     private var deepLink: String? = null
@@ -114,31 +125,48 @@ class MainActivity : Activity() {
             setOnClickListener { retry() }
             setOnLongClickListener { chooseServer(); true }
         }
-        shade = TextView(this).apply {
-            setBackgroundColor(Color.parseColor("#1A1D21"))
-            setTextColor(Color.WHITE)
-            gravity = Gravity.CENTER
-            text = "Cloud Chat is locked\n\nTap to unlock"
-            visibility = View.GONE
-            setOnClickListener { authenticate { unlock() } }
-        }
         val root = FrameLayout(this).apply {
             setBackgroundColor(Color.parseColor("#1A1D21"))
             addView(web)
             addView(banner, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM))
-            addView(shade)
         }
-        if (Build.VERSION.SDK_INT >= 30) {
-            root.setOnApplyWindowInsetsListener { v, insets ->
-                val i = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.ime() or WindowInsets.Type.displayCutout())
-                v.setPadding(i.left, i.top, i.right, i.bottom)
-                WindowInsets.CONSUMED
-            }
+        section = savedInstanceState?.getString(STATE_SECTION) ?: PAGE_CHAT
+        // Added before setContent: what the page composes (Settings, Profile) takes Back before this does.
+        onBackPressedDispatcher.addCallback(
+            this,
+            object : OnBackPressedCallback(true) {
+                override fun handleOnBackPressed() {
+                    when {
+                        locked -> moveTaskToBack(true)
+                        section != PAGE_CHAT -> section = PAGE_CHAT
+                        web.canGoBack() -> web.goBack()
+                        else -> moveTaskToBack(true)
+                    }
+                }
+            },
+        )
+        setContent {
+            ChatShell(
+                section,
+                onSection = { section = it },
+                locked = locked,
+                onUnlock = { authenticate { unlock() } },
+                configs = { Configs() },
+            ) { AndroidView(factory = { root }, modifier = Modifier.fillMaxSize()) }
         }
-        setContentView(root)
         getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(network)
         connect()
         take(intent)
+    }
+
+    @androidx.compose.runtime.Composable
+    private fun Configs() {
+        revision.let { ChatConfigs(record, server, Api.servers(this), lockOn(), ::chooseServer, ::setLock) }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(STATE_SECTION, section)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -205,7 +233,8 @@ class MainActivity : Activity() {
                 "saveServer" -> m.optJSONObject("server")?.let { Server.parse(it) }?.let { saveServer(it) }
                 "removeServer" -> { Api.remove(this, m.optString("id")); recreate() }
                 "useServer" -> use(m.optString("id"))
-                "configs" -> startActivity(FleetConfigsActivity.intent(this, if (m.optString("page") == "about") FleetConfigsPage.About else FleetConfigsPage.General))
+                // #2484 drawn inside the shared scaffold, under its Settings
+                "configs" -> FleetConfigsEntries.open(this, if (m.optString("page") == "about") FleetConfigsPage.About else FleetConfigsPage.General)
                 "share" -> share(m.optString("channelId"))
                 "shareCancel" -> { pendingText = ""; pendingFiles = emptyList() }
             }
@@ -219,6 +248,7 @@ class MainActivity : Activity() {
     private fun lockOn() = Api.prefs(this).getBoolean("lock", false)
 
     private fun state() {
+        revision++
         val share = listOfNotNull(
             pendingFiles.takeIf { it.isNotEmpty() }?.let { if (it.size == 1) "1 file" else "${it.size} files" },
             pendingText.takeIf { it.isNotEmpty() }?.take(80),
@@ -447,6 +477,7 @@ class MainActivity : Activity() {
 
     @Deprecated("the platform activity result")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
         if (requestCode == REQUEST_UNLOCK) {
             prompting = false
             if (resultCode == RESULT_OK) onUnlock?.invoke()
@@ -478,7 +509,7 @@ class MainActivity : Activity() {
 
     private fun unlock() {
         unlocked = true
-        shade.visibility = View.GONE
+        locked = false
         web.visibility = View.VISIBLE
     }
 
@@ -518,7 +549,7 @@ class MainActivity : Activity() {
         if (ShellRules.mustLock(lockOn(), backgroundedAt, SystemClock.elapsedRealtime(), BuildConfig.LOCK_AFTER_SECONDS)) unlocked = false
         else if (!lockOn()) unlocked = true
         if (!unlocked && lockOn()) {
-            shade.visibility = View.VISIBLE
+            locked = true
             web.visibility = View.INVISIBLE
             authenticate { unlock() }
         }
@@ -536,13 +567,9 @@ class MainActivity : Activity() {
         super.onDestroy()
     }
 
-    @Deprecated("the platform back button")
-    override fun onBackPressed() {
-        if (shade.visibility != View.VISIBLE && web.canGoBack()) web.goBack() else moveTaskToBack(true)
-    }
-
     companion object {
         const val EXTRA_URL = "c3.url"
+        private const val STATE_SECTION = "c3.section"
         private const val REQUEST_FILES = 1
         private const val REQUEST_UNLOCK = 2
     }

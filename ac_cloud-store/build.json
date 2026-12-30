@@ -32,6 +32,8 @@
     "log_sink_stream": "cloud-store"
   },
   "modules": {
+    "libs:platform": {"dir": "../ab_cloud-libs-shared/libs/platform", "type": "library", "_doc": "#2216 the seam catalogue AppRoot receives (AndroidAppPlatform) and FleetFmt (the price); every generated web root compiles it into the wasm."},
+    "libs:location-client": {"dir": "../ab_cloud-libs-shared/libs/location-client", "type": "library", "_doc": "#2216 libs:platform's Geo (Cloud Nav's location provider); listed so settings.gradle resolves the path."},
     "libs:fleet-data-client": {"dir": "../ab_cloud-libs-shared/libs/fleet-data-client", "type": "library"},
     "libs:fleet-data-provider": {"dir": "../ab_cloud-libs-shared/libs/fleet-data-provider", "type": "library"},
     "libs:fleet-data-ui": {"dir": "../ab_cloud-libs-shared/libs/fleet-data-ui", "type": "library"},
@@ -50,6 +52,7 @@
         "libs:core",
         "libs:updater",
         "libs:appstore",
+        "libs:platform",
         "libs:bottomnav",
         "libs:ui-icons",
         "libs:ui-nav-bars", "libs:fleetconfigs-agents", "libs:fleetconfigs-logcat", "libs:fleetconfigs-xray",
@@ -235,8 +238,39 @@
     }
   },
   "web": {
-    "kind": "none",
-    "reason": "#2463: the web bridge is deleted (owner order); this app is listed in WebApps again when its Kotlin Multiplatform module builds its own wasm."
+   "_doc": "#2490 the web build is this app's own Kotlin Multiplatform module: the WASM-MANAGED job of its Ship runs <module>:wasmJsBrowserDistribution from the same commit as the APK and publishes gh_asset. data: the published documents the pages read at run time (libs:appstore StoreDoc ids); docs: the parts of this file the page reads.",
+   "kind": "wasm",
+   "module": ":app",
+   "host": "ubuntu-latest",
+   "entry": "index.html",
+   "artifact": "Cloud-Store.wasm.zip",
+   "gh_asset": "Cloud-Store.wasm.zip",
+   "portal_slug": "cloud-store",
+   "size_budget_mb": 20,
+   "testers": [
+    "test-store-web.sh"
+   ],
+   "data": {
+    "fleet": "https://raw.githubusercontent.com/diegonmarcos/cloudy-u-android/main/aa_cloud-superapp/data/constellation-fleet.json",
+    "lib-consumers": "https://raw.githubusercontent.com/diegonmarcos/cloudy-u-android/main/aa_cloud-superapp/data/lib-consumers.json",
+    "catalogue": "https://raw.githubusercontent.com/diegonmarcos/cloudy-u-android/main/ab_cloud-libs-shared/libs/appstore/src/main/assets/store-catalogue.json",
+    "ipc": "https://raw.githubusercontent.com/diegonmarcos/cloudy-u-android/main/aa_cloud-superapp/data/ipc-mesh.json",
+    "identity": "https://raw.githubusercontent.com/diegonmarcos/cloudy-u-android/main/aa_cloud-superapp/data/fleet-identity.json",
+    "declared-apps": "https://raw.githubusercontent.com/diegonmarcos/cloudy-u-android/main/aa_cloud-superapp/build.json",
+    "release": "https://api.github.com/repos/diegonmarcos/cloudy-u-android/releases/tags/latest",
+    "runs": "https://api.github.com/repos/diegonmarcos/cloudy-u-android/actions/runs?branch=main&per_page=100",
+    "commits": "https://api.github.com/repos/diegonmarcos/cloudy-u-android/commits?sha=main&per_page=100"
+   },
+   "docs": {
+    "sources": "build.json::web.data",
+    "ui.sections": "build.json::ui.sections",
+    "ui.bottom_nav": "build.json::ui.bottom_nav",
+    "ui.default_section": "build.json::ui.default_section",
+    "about": "build.json::configs_pages.about",
+    "downloads": "build.json::downloads",
+    "auto_update": "build.json::release.auto_update",
+    "perms": "build.json::perms"
+   }
   },
   "tests": {
     "_doc": "Read by 1_cicd/dist/scripts/cloud-android-test-engine.sh, which the ship workflow runs before it builds.",

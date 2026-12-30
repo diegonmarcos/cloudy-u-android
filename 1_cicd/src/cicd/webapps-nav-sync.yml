@@ -40,6 +40,7 @@ on:
       - "Ship → Cloud Me APK (build + push to GHCR via ORAS + attach to GH Release)"
       - "Ship → Cloud Nix-on-Droid (build + attach to GH Release)"
       - "Ship → Cloud Shopping APK (build + push to GHCR via ORAS + attach to GH Release)"
+      - "Ship → Cloud Store APK (build + push to GHCR via ORAS + attach to GH Release)"
       - "Ship → Cloud Terminal (build + attach to GH Release)"
       - "Ship → Cloud Tools Small LLMs APK (build + push to GHCR via ORAS + attach to GH Release)"
       - "Ship → Cloud Wallet APK (build + push to GHCR via ORAS + attach to GH Release)"
