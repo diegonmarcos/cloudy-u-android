@@ -431,8 +431,11 @@ internal val webStrings: Map<String, String> = ${(0..<strings.size()).collect { 
                 implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0'
             }
             wasmJsMain.kotlin.srcDir(generate)
-            // :tools, :sound and :sheet are plain-JVM modules: the browser compiles their shared sources (the finance, base and date maths, the sheet engine)
-            wasmJsMain.kotlin.srcDirs('../tools/src/commonMain/kotlin', '../tools/src/wasmJsMain/kotlin', '../sound/src/commonMain/kotlin', '../sheet/src/commonMain/kotlin')
+            // the shared Sheet page (src/commonMain) is written over the sheet engine, so :sheet's sources join the common ones
+            commonMain.kotlin.srcDir('../sheet/src/commonMain/kotlin')
+            commonMain.dependencies { implementation 'org.jetbrains.kotlinx:kotlinx-datetime:0.7.1' }
+            // :tools and :sound are plain-JVM modules: the browser compiles their shared sources (the finance, base and date maths)
+            wasmJsMain.kotlin.srcDirs('../tools/src/commonMain/kotlin', '../tools/src/wasmJsMain/kotlin', '../sound/src/commonMain/kotlin')
             wasmJsMain.dependencies {
                 implementation 'org.jetbrains.kotlinx:kotlinx-datetime:0.7.1'
                 implementation 'com.ionspin.kotlin:bignum:0.3.10'
