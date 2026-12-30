@@ -47,7 +47,7 @@ class ClockLookTest {
     }
 
     @Test fun `the host's chrome is dark on every Clock page but the World clock`() {
-        for (id in ClockSubpages.IDS - "world") assertTrue(id, ClockLook.darkChrome(id))
+        for (id in ClockSubpages.IDS - "world") assertTrue(ClockLook.darkChrome(id), id)
         assertFalse(ClockLook.darkChrome("world"))
         assertFalse(ClockLook.darkChrome(null))
     }

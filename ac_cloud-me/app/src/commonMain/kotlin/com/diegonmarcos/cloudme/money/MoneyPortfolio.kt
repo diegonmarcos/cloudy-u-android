@@ -1,8 +1,5 @@
 package com.diegonmarcos.cloudme.money
 
-import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -33,7 +30,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -41,13 +37,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.Dispatchers
+import com.diegonmarcos.fleet.platform.FleetDispatchers
+import com.diegonmarcos.fleet.platform.FleetFmt
 import kotlinx.coroutines.withContext
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.roundToLong
 
-private val SHORT = DateTimeFormatter.ofPattern("d MMM", Locale.US)
 private val RANGES = listOf("1M", "3M", "YTD", "1Y", "3Y", "Max")
 
 private const val COLUMNS = "CSV columns: ticker, quantity, cost (per unit), sleeve. Optional: name, currency, price (manual, for what no quote lists), yield_pct, duration, ytm, fee_pct, maturity, rating, country, sector, pe, region (US or other), style (growth or value), next_income, per_year."
@@ -59,24 +54,21 @@ private fun tone(v: Double) = if (v > 0) M.green else if (v < 0) M.red else M.mu
  * sample, badged SAMPLE; the import card brings the sample back beside real positions with its "Show sample" switch.
  */
 @Composable
-internal fun Portfolio(decl: MoneyDecl, switch: @Composable () -> Unit) {
-    val ctx = LocalContext.current
+internal fun Portfolio(book: MoneyBook, decl: MoneyDecl, switch: @Composable () -> Unit) {
     var version by remember { mutableIntStateOf(0) }
     var said by rememberSaveable { mutableStateOf("") }
     var asked by rememberSaveable { mutableStateOf(false) }
-    val positions = remember(version) { MoneyStore.positions(ctx, decl) }
+    val positions = remember(version) { book.positions(decl) }
     val sample = Sample.shown(positions.isNotEmpty(), asked)
     // kept with which source it prices, so sample figures are never drawn without their badge while the other loads
     var priced by remember { mutableStateOf<Pair<Boolean, Market>?>(null) }
-    LaunchedEffect(version, sample) { priced = sample to withContext(Dispatchers.IO) { if (sample) Market.sample(MoneyStore.sample(ctx), decl) else Market.load(ctx, decl, positions) } }
-    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        said = runCatching { MoneyStore.importPositions(ctx, decl, ctx.contentResolver.openInputStream(uri)!!.bufferedReader().use { it.readText() }) }.getOrElse { "Import failed: ${it.message}" }
+    LaunchedEffect(version, sample) { priced = sample to withContext(FleetDispatchers.io) { if (sample) Market.sample(book.sample(), decl) else Market.load(book, decl, positions) } }
+    val choose = book.host.openFile { read ->
+        said = runCatching { book.importPositions(decl, read.getOrThrow()) }.getOrElse { "Import failed: ${it.message}" }
         asked = false
         priced = null
         version++
     }
-    val choose = { pick.launch(arrayOf("text/*", "application/csv", "application/octet-stream")) }
 
     val m = priced?.takeIf { it.first == sample }?.second
     if (m == null) {
@@ -84,7 +76,7 @@ internal fun Portfolio(decl: MoneyDecl, switch: @Composable () -> Unit) {
             BigAmount(decl.base, null)
             Text(if (sample) "loading the sample\u2026" else "pricing ${positions.size} positions\u2026", color = M.soft, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp, bottom = 8.dp))
         }
-    } else Priced(decl, switch, m, sample)
+    } else Priced(book, decl, switch, m, sample)
     Panel(Modifier.fillMaxWidth().padding(12.dp).testTag("me:money:import:card"), "Import your positions") {
         Text("Targets " + decl.sleeves.joinToString(" \u00b7 ") { "${it.label} ${it.target.toInt()}%" } + " \u00b7 band \u00b1${decl.bandPt.toInt()} pt \u00b7 benchmark ${decl.benchmarkLabel}", color = M.soft, fontSize = 12.sp)
         Text(COLUMNS, color = M.mute, fontSize = 11.sp, modifier = Modifier.padding(vertical = 6.dp))
@@ -92,7 +84,7 @@ internal fun Portfolio(decl: MoneyDecl, switch: @Composable () -> Unit) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             ImportButton(choose)
             if (positions.isNotEmpty()) {
-                Text("Remove positions", color = M.red, fontSize = 12.sp, modifier = Modifier.testTag("me:money:remove").clickable { MoneyStore.removePositions(ctx); asked = false; priced = null; version++ }.padding(10.dp))
+                Text("Remove positions", color = M.red, fontSize = 12.sp, modifier = Modifier.testTag("me:money:remove").clickable { book.removePositions(); asked = false; priced = null; version++ }.padding(10.dp))
                 Text("Show sample: " + if (asked) "on" else "off", color = M.blue, fontSize = 12.sp,
                     modifier = Modifier.testTag("me:money:showsample").semantics { selected = asked }.clickable { asked = !asked }.padding(10.dp))
             }
@@ -108,8 +100,7 @@ private fun ImportButton(onClick: () -> Unit) {
 }
 
 @Composable
-private fun Priced(decl: MoneyDecl, switch: @Composable () -> Unit, m: Market, sample: Boolean) {
-    val ctx = LocalContext.current
+private fun Priced(book: MoneyBook, decl: MoneyDecl, switch: @Composable () -> Unit, m: Market, sample: Boolean) {
     val cur = decl.base
     val held = m.held.sortedByDescending { it.value }
     val total = Folio.totalValue(held)
@@ -117,7 +108,7 @@ private fun Priced(decl: MoneyDecl, switch: @Composable () -> Unit, m: Market, s
     val today = held.mapNotNull { it.today }.takeIf { it.isNotEmpty() }?.sum()
     val series = m.seriesOf(held)
     val asOf = series.lastOrNull()?.date
-    val now = LocalDate.now()
+    val now = book.host.today()
     var range by rememberSaveable { mutableStateOf("1Y") }
     val (bonds, equities) = held.partition { h -> decl.sleeves.any { it.id == h.p.sleeve && it.bond } }
     val income = Folio.yearIncome(held)
@@ -176,10 +167,10 @@ private fun Priced(decl: MoneyDecl, switch: @Composable () -> Unit, m: Market, s
             kpi("return", "1Y return", ret, { M.signed(it) + "%" }, bench.v?.let { "bench " + M.signed(it) + "%" } ?: "bench ${M.DASH} ${bench.why}", tone = tone(ret.v ?: 0.0)),
             kpi("income", "Income / yr", income, { M.money(cur, it) }, income.v?.let { M.pct(it / total * 100, 2) + " yield" }.orEmpty()),
             kpi("volatility", "Volatility", vol, { M.pct(it) }, "annualised"),
-            kpi("sharpe", "Sharpe", Folio.sharpe(series, decl.riskFreePct), { String.format(Locale.US, "%.2f", it) }, "rf ${M.pct(decl.riskFreePct)}"),
-            kpi("drawdown", "Max drawdown", dd, { M.pct(it) }, ddAt?.format(DateTimeFormatter.ofPattern("MMM yyyy", Locale.US)).orEmpty(), tone = M.red),
-            kpi("beta", "Beta (${decl.market})", Folio.beta(series, m.marketIndex), { String.format(Locale.US, "%.2f", it) }, "equity ${M.pct(equityShare, 0)}"),
-            kpi("duration", "Duration", duration, { String.format(Locale.US, "%.1f y", it) }, "bond sleeve"),
+            kpi("sharpe", "Sharpe", Folio.sharpe(series, decl.riskFreePct), { FleetFmt.fixed(it, 2) }, "rf ${M.pct(decl.riskFreePct)}"),
+            kpi("drawdown", "Max drawdown", dd, { M.pct(it) }, ddAt?.monthName().orEmpty(), tone = M.red),
+            kpi("beta", "Beta (${decl.market})", Folio.beta(series, m.marketIndex), { FleetFmt.fixed(it, 2) }, "equity ${M.pct(equityShare, 0)}"),
+            kpi("duration", "Duration", duration, { FleetFmt.fixed(it, 1) + " y" }, "bond sleeve"),
             kpi("ytm", "YTM", ytm, { M.pct(it) }, "bond sleeve"),
             kpi("fees", "Fees", fees, { M.pct(it, 2) }, fees.v?.let { "${M.money(cur, it / 100 * total)} / yr" }.orEmpty()),
         ),
@@ -210,12 +201,12 @@ private fun Priced(decl: MoneyDecl, switch: @Composable () -> Unit, m: Market, s
                         Text("target ${a.sleeve.target.toInt()}%", color = M.mute, fontSize = 10.sp)
                     }
                     Text(M.pct(a.weight), color = M.ink, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    Text(" " + M.signed(a.drift), color = if (kotlin.math.abs(a.drift) > decl.bandPt) M.red else M.mute, fontSize = 11.sp)
+                    Text(" " + M.signed(a.drift), color = if (abs(a.drift) > decl.bandPt) M.red else M.mute, fontSize = 11.sp)
                 }
             }
             val trades = Folio.rebalance(alloc, decl.bandPt)
             Text(
-                if (trades.isEmpty()) "Inside the \u00b1${decl.bandPt.toInt()} pt band: no trade." else "Rebalance: " + trades.joinToString(", ") { (if (it.amount > 0) "buy " else "sell ") + M.money(cur, kotlin.math.abs(it.amount)) + " " + it.sleeve.label },
+                if (trades.isEmpty()) "Inside the \u00b1${decl.bandPt.toInt()} pt band: no trade." else "Rebalance: " + trades.joinToString(", ") { (if (it.amount > 0) "buy " else "sell ") + M.money(cur, abs(it.amount)) + " " + it.sleeve.label },
                 color = M.amber, fontSize = 11.sp, modifier = Modifier.testTag("me:money:rebalance"),
             )
         }
@@ -266,14 +257,14 @@ private fun Priced(decl: MoneyDecl, switch: @Composable () -> Unit, m: Market, s
         Exposure("Sector", Folio.exposure(equities) { it.sector }, Modifier.weight(1f))
         Panel(Modifier.weight(1f), "Valuation & style") {
             fun line(f: Fig, format: (Double) -> String) = f.v?.let(format) ?: M.DASH
-            Line("Forward P/E", line(Folio.weighted(equities, { it.pe }, "no pe")) { String.format(Locale.US, "%.1f", it) })
+            Line("Forward P/E", line(Folio.weighted(equities, { it.pe }, "no pe")) { FleetFmt.fixed(it, 1) })
             Line("Dividend yield", line(Folio.weighted(equities, { it.yieldPct }, "no yield")) { M.pct(it) })
             Line("Top 10 weight", line(Folio.topWeight(equities, 10)) { M.pct(it, 0) })
             fun split(key: (Position) -> String, first: String): String {
                 val known = equities.filter { key(it.p).isNotBlank() }
                 val all = Folio.totalValue(known)
                 if (all <= 0) return M.DASH
-                val a = Math.round(Folio.totalValue(known.filter { key(it.p).equals(first, true) }) / all * 100)
+                val a = (Folio.totalValue(known.filter { key(it.p).equals(first, true) }) / all * 100).roundToLong()
                 return "$a / ${100 - a}"
             }
             Line("US / ex-US", split({ it.region }, "US"))
@@ -285,7 +276,7 @@ private fun Priced(decl: MoneyDecl, switch: @Composable () -> Unit, m: Market, s
     Section("Income calendar", "next 90 days" + (if (calendar.isEmpty()) "" else " \u00b7 ${M.money(cur, calendar.sumOf { it.amount })}") + mark)
     Panel(Modifier.fillMaxWidth().padding(horizontal = 12.dp).testTag("me:money:calendar:income")) {
         if (calendar.isEmpty()) Text("${M.DASH} no next_income, per_year and yield_pct in the positions", color = M.mute, fontSize = 11.sp)
-        calendar.take(5).forEach { Line("${it.date.format(SHORT)} \u00b7 ${it.ticker}", M.money(cur, it.amount)) }
+        calendar.take(5).forEach { Line("${it.date.short()} \u00b7 ${it.ticker}", M.money(cur, it.amount)) }
         if (calendar.size > 5) Line("+ ${calendar.size - 5} more payments", M.money(cur, calendar.drop(5).sumOf { it.amount }), M.mute)
     }
 
@@ -304,19 +295,19 @@ private fun Priced(decl: MoneyDecl, switch: @Composable () -> Unit, m: Market, s
             Cells(listOf("") + by.map { it.first.label.take(6) }, widths, header = true)
             by.forEach { (s, a) ->
                 val values = by.map { Folio.correlation(a, it.second) }
-                Cells(listOf(s.label) + values.map { f -> f.v?.let { String.format(Locale.US, "%.2f", it) } ?: M.DASH }, widths)
+                Cells(listOf(s.label) + values.map { f -> f.v?.let { FleetFmt.fixed(it, 2) } ?: M.DASH }, widths)
             }
         }
     }
 
     val flags = ArrayList<Flag>()
-    alloc.filter { kotlin.math.abs(it.drift) > decl.bandPt }.forEach { flags += Flag("drift", "Drift above ${decl.bandPt.toInt()} pt on ${it.sleeve.label}", "rebalance band is \u00b1${decl.bandPt.toInt()} pt; suggested trades above") }
+    alloc.filter { abs(it.drift) > decl.bandPt }.forEach { flags += Flag("drift", "Drift above ${decl.bandPt.toInt()} pt on ${it.sleeve.label}", "rebalance band is \u00b1${decl.bandPt.toInt()} pt; suggested trades above") }
     held.forEach { h -> Folio.yearReturn(m.histories[h.p.ticker].orEmpty()).v?.takeIf { it < decl.loserPct }?.let { flags += Flag("loser", "${h.p.ticker} ${M.signed(it)}% over 12 months", "below the ${M.signed(decl.loserPct)}% line") } }
     Folio.topWeight(equities, decl.topN).v?.takeIf { it > decl.topLimitPct }?.let { flags += Flag("concentration", "Top ${decl.topN} equity positions are ${M.pct(it, 0)} of equities", "above your ${M.pct(decl.topLimitPct, 0)} limit") }
-    val (rows, sampleSpending) = remember { MoneyStore.payments(ctx) }
+    val (rows, sampleSpending) = remember { book.payments() }
     val all = Spend.window(rows, "all", null)
     Folio.incomeCover(income, rows.sumOf { it.amount } / Spend.months(all)).v?.let {
-        flags += Flag("good", "A year of income covers ${String.format(Locale.US, "%.1f", it)} months of your average spending", if (sampleSpending) "spending is the sample data" else "")
+        flags += Flag("good", "A year of income covers ${FleetFmt.fixed(it, 1)} months of your average spending", if (sampleSpending) "spending is the sample data" else "")
     }
     Section("Flags", "portfolio$mark")
     Flags(flags, "Nothing to flag.")

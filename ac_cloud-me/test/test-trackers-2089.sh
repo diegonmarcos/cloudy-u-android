@@ -80,13 +80,15 @@ for need in ('testTag("me:health:section:$id")', 'testTag("me:health:open:$id")'
 if "HealthMock" in bento or "HealthMock" in hp: bad("bento", "the hero or a tile draws sample data")
 if re.search(r'\bPill\(|FlowRow|NavBarTop|me:health:index', hp + bento) or "FlowRow" in plans: bad("bento", "a strip of subpage chips is back on the Health page")
 if '"money" -> com.diegonmarcos.cloudme.money.MoneyPage(' not in sc: bad("tabs", "SectionScreen does not draw the Money page")
-mp = open(os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudme/money/MoneyPage.kt"), encoding="utf-8").read()
-page = mp[mp.find("fun MoneyPage("):mp.find("internal fun Hero(")]
+md = "app/src/commonMain/kotlin/com/diegonmarcos/cloudme/money"
+mp = open(os.path.join(app, md, "MoneyPage.kt"), encoding="utf-8").read()
+ma = open(os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudme/money/MoneyAndroid.kt"), encoding="utf-8").read()
+page = mp[mp.find("fun MoneyBoard("):mp.find("internal fun Hero(")] + ma[ma.find("fun MoneyPage("):]
 for need in ("Sections.details(ctx, sectionId).filter { it.tab == tab }", 'testTag("me:money:switch:${v.id}")', "clickable { selected = v.id }", "verticalScroll(rememberScrollState())",
-             "Analytics(decl, switch,", "Statements(switch,", "Portfolio(decl, switch)"):
+             "Analytics(book, decl, switch,", "Statements(book, switch,", "Portfolio(book, decl, switch)", "MoneyBoard(host, details.map"):
     if need not in page: bad("tabs", f"the Money page lost {need}")
 for f in ("MoneyPage.kt", "MoneyPortfolio.kt"):
-    if "NavBarTopSecondRow" in open(os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudme/money", f), encoding="utf-8").read(): bad("tabs", f"a tab strip is back in {f}: the switch belongs in the hero")
+    if "NavBarTopSecondRow" in open(os.path.join(app, md, f), encoding="utf-8").read(): bad("tabs", f"a tab strip is back in {f}: the switch belongs in the hero")
 # K3
 def flat(n, group=""):
     for c in n.get("pages", []):
@@ -206,7 +208,7 @@ W="$(mktemp -d)"; trap 'rm -rf "$W"' EXIT
 mkdir -p "$W/base/aa_cloud-superapp" "$W/base/ac_cloud-tasks/app/src/main/assets" "$W/base/ac_cloud-calc"
 cp "$REPO/aa_cloud-superapp/build.json" "$W/base/aa_cloud-superapp/"; cp "$REPO/ac_cloud-tasks/app/src/main/assets/trip-roadmap.json" "$W/base/ac_cloud-tasks/app/src/main/assets/"; cp "$REPO/ac_cloud-calc/build.json" "$W/base/ac_cloud-calc/"
 ( cd "$REPO" && tar cf - ac_cloud-me/build.json ac_cloud-me/app/build.gradle ac_cloud-me/app/src/main/AndroidManifest.xml ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/TrackersDebugApiProvider.kt \
-   ac_cloud-me/data/ui ac_cloud-me/data/web/trackers ac_cloud-me/data/health ac_cloud-me/data/regen-trackers-money-2089.py ac_cloud-me/data/web/personal-portfolio.json ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/SectionScreen.kt ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/health/HealthPage.kt ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/money ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/health/HealthBento.kt ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/health/HealthPlanPages.kt ac_cloud-me/test/fixtures/trackers-before-2089.json ) | tar xf - -C "$W/base"
+   ac_cloud-me/data/ui ac_cloud-me/data/web/trackers ac_cloud-me/data/health ac_cloud-me/data/regen-trackers-money-2089.py ac_cloud-me/data/web/personal-portfolio.json ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/SectionScreen.kt ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/health/HealthPage.kt ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/money ac_cloud-me/app/src/commonMain/kotlin/com/diegonmarcos/cloudme/money ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/health/HealthBento.kt ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/health/HealthPlanPages.kt ac_cloud-me/test/fixtures/trackers-before-2089.json ) | tar xf - -C "$W/base"
 mutant() { # id description command-run-in-the-ac_cloud-me-copy
   local id="$1" desc="$2" cmd="$3" d="$W/m"
   rm -rf "$d"; cp -r "$W/base" "$d"
@@ -240,7 +242,7 @@ mutant bento "a Plan tile is dropped from the grid" "sed -i 's/, \"shop\" to 2//
 mutant bento "a tile no longer opens" "sed -i 's/clickable(onClick = onOpen)/clickable {}/' $H/HealthBento.kt"
 mutant bento "an open tile shows no page" "sed -i 's/HealthBody(block.optString(\"page\"), env) else/Unit else/' $H/HealthPage.kt"
 mutant bento "the open record is gone" "sed -i 's/ProfileRecordBlock(JSONObject/Unit(JSONObject/' $H/HealthBento.kt"
-MP="app/src/main/java/com/diegonmarcos/cloudme/money/MoneyPage.kt"
+MP="app/src/commonMain/kotlin/com/diegonmarcos/cloudme/money/MoneyPage.kt"
 mutant tabs "Money gains a fourth part" "$J \"$BJ;D.append({'id':'x','label':'X','icon':'home','tab':'trk-money','file':'trackers-top/trk-money/trk-money-analytics'});$W_\""
 mutant tabs "Money loses Portfolio" "$J \"$BJ;D[:]=[d for d in D if d['id']!='trk-money-portfolio'];$W_\""
 mutant tabs "the Money page declares no page" "echo '[]' > data/ui/pers/trk-money.json"
