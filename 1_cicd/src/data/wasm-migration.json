@@ -52,10 +52,10 @@
       "ac_cloud-notes/packages/frontend/apps/android/App/app": 351
     },
     "libs": {
-      "git-core": 311,
+      "git-core": 429,
       "git-repos": 86,
       "git-ui": 306,
-      "git-sync": 246,
+      "git-sync": 468,
       "news-core": 2081,
       "appstore": 623,
       "wysiwyg": 868,
@@ -86,7 +86,7 @@
       "cymatics": 93,
       "keyboard": 251
     },
-    "total": 36913
+    "total": 37253
   },
   "_shim_doc": "#2463: the android-shim is deleted; shim_allowed is what a lib's commonMain may still import until that lib is a Kotlin Multiplatform module. It only shrinks (cloud-android-web-parity-guard.py S1).",
   "shim_allowed": [

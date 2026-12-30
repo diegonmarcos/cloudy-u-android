@@ -48,7 +48,7 @@ APP_GRADLE="$APP/app/build.gradle"
 SHIP_WF="$ROOT/1_cicd/src/cicd/ship-cloud-drive.yml"
 FLEET_CLIENT="$APP/app/src/main/java/com/diegonmarcos/clouddrive/sync/FleetGit.kt"
 GIT_MODELS="$SHARED/libs/git-core/src/commonMain/kotlin/com/diegonmarcos/cloudlib/gitsync/GitModels.kt"
-GIT_ENGINE="$SHARED/libs/git-core/src/main/java/com/diegonmarcos/cloudlib/gitsync/GitWire.kt"
+GIT_ENGINE="$SHARED/libs/git-core/src/commonMain/kotlin/com/diegonmarcos/cloudlib/gitsync/GitWire.kt"
 COORD="$APP/app/src/main/java/com/diegonmarcos/clouddrive/sync/GitSyncCoordinator.kt"
 SIGNIN="$SHARED/libs/auth/src/main/java/com/diegonmarcos/cloudlib/auth/SignIn.kt"
 SIGNIN_UI="$SHARED/libs/auth/src/main/java/com/diegonmarcos/cloudlib/auth/SignInUi.kt"
@@ -731,7 +731,7 @@ PYTHON
     # fetch/pull/push rides) is checked where it ships, in ab_cloud-libs-shared/lib-apks/test/
     # libs:git-core tests. Here: the wire form of the session carries the DECLARED header name and
     # the value, and nothing else.
-    grep -qE 'is GitAuth\.Session -> JSONObject\(\)\.put\("kind", KIND_SESSION\)\.put\("header", auth\.header\)\.put\("value", auth\.value\)' "$engine" \
+    grep -qE 'is GitAuth\.Session -> buildJsonObject \{ put\("kind", KIND_SESSION\); put\("header", auth\.header\); put\("value", auth\.value\) \}' "$engine" \
         || { echo "    the client's wire form does not carry the session under the DECLARED header name"; bad=1; }
     # A BEARER NEVER REACHES GITEA: measured to collide with gitea's own token auth.
     local bearer f_
@@ -1037,12 +1037,12 @@ _stage && _green "c11" _c11 && {
                            'override fun toString(): String = "Session(header=$header, value=$value)"'
     _red "C11 GitAuth.Session prints the cookie" _c11; }
 _stage && _green "c11" _c11 && {
-    _sub "$W/GitEngine.kt" 'is GitAuth.Session -> JSONObject().put("kind", KIND_SESSION).put("header", auth.header).put("value", auth.value)' \
-                           'is GitAuth.Session -> JSONObject().put("kind", KIND_NONE)'
+    _sub "$W/GitEngine.kt" 'is GitAuth.Session -> buildJsonObject { put("kind", KIND_SESSION); put("header", auth.header); put("value", auth.value) }' \
+                           'is GitAuth.Session -> buildJsonObject { put("kind", KIND_NONE) }'
     _red "C11 the clone silently drops the session and dials anonymously" _c11; }
 _stage && _green "c11" _c11 && {
-    _sub "$W/GitEngine.kt" '.put("header", auth.header).put("value", auth.value)' \
-                           '.put("header", "Authorization").put("value", "Bearer " + auth.value)'
+    _sub "$W/GitEngine.kt" 'put("header", auth.header); put("value", auth.value)' \
+                           'put("header", "Authorization"); put("value", "Bearer " + auth.value)'
     _red "C11 the session sent as a bearer — measured to collide with gitea's own token auth" _c11; }
 _stage && _green "c11" _c11 && {
     _sub "$W/GitSyncCoordinator.kt" 'GitAuth.Session(FleetGit.sessionHeader(), FleetSession.fresh())' \
