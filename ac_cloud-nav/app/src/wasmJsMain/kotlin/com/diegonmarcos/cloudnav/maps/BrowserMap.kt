@@ -169,10 +169,11 @@ class BrowserMap(private val styles: WebStyles, private val screenStyle: String)
         private set
     var onPinClick: (String) -> Unit = {}
 
-    /** The style this page draws now, and its attribution. */
+    /** The style this page draws now. */
     var key: String = screenStyle
         private set
-    val attribution: String get() = styles.style(key).attribution
+
+    fun attributionOf(style: String): String = styles.style(style).attribution
 
     fun place(x: Double, y: Double, width: Double, height: Double) = jsPlace(h, x, y, width, height)
     fun hide() = jsHide(h)
@@ -239,8 +240,7 @@ class BrowserMap(private val styles: WebStyles, private val screenStyle: String)
     override fun clearRoute() = jsRoute(h, "")
 
     override fun applyMode(mode: CockpitMode) {
-        followBearing = mode.followBearing
-        useStyle(mode.style)
+        followBearing = mode.followBearing   // the slot draws mode.style as the phone resolves it
         jsAim(h, mode.tilt, 0.0)
         val at = user
         if (at != null) jsCenter(h, at.first, at.second, mode.zoom)
