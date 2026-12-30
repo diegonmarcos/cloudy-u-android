@@ -1,5 +1,6 @@
 /* #2490 forced into every busybox object: what wasi-libc's own headers leave out. Calls answer "not available" (compat.c). */
 #pragma once
+#ifndef __ASSEMBLER__   /* -include reaches libbb's .S files too */
 #include <fcntl.h>
 #include <signal.h>
 #include <stdlib.h>
@@ -81,4 +82,5 @@ char *mktemp(char *);
 #define F_RDLCK 0
 #define F_WRLCK 1
 #define F_UNLCK 2
+#endif
 #endif
