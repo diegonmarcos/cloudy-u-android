@@ -49,8 +49,21 @@
     "sections": [{"id": "workflows", "label": "Workflows"}, {"id": "health", "label": "Health"}, {"id": "fleet", "label": "Fleet"}, {"id": "boards", "label": "Boards"}]
   },
   "web": {
-    "kind": "none",
-    "reason": "#2463: the web bridge is deleted (owner order); this app is listed in WebApps again when its Kotlin Multiplatform module builds its own wasm."
+    "_doc": "#2490 the web build is this app's own Kotlin Multiplatform module: the WASM-MANAGED job of its Ship runs <module>:wasmJsBrowserDistribution from the same commit as the APK and publishes gh_asset. docs: the parts of this file the page reads (public); nothing else of it reaches the page.",
+    "kind": "wasm",
+    "module": ":app",
+    "host": "ubuntu-latest",
+    "entry": "index.html",
+    "artifact": "C3-Morpheus.wasm.zip",
+    "gh_asset": "C3-Morpheus.wasm.zip",
+    "portal_slug": "c3-morpheus",
+    "size_budget_mb": 20,
+    "docs": {
+      "surfaces.dagu_url": "build.json::surfaces.dagu_url",
+      "surfaces.paca_url": "build.json::surfaces.paca_url",
+      "surfaces.paca_direct": "build.json::surfaces.paca_direct",
+      "surfaces.superapp_package": "build.json::surfaces.superapp_package"
+    }
   },
   "modules": {
     "_doc": "settings.gradle iterates this (FIRE rule 6: never hardcode the list). v1 needs no feature library (`run` will take the trigger client from libs/ops when it is wired). libs:core is linked for one reason, #743 fleet mesh membership: without it this app is invisible to every other member and holds no CONSTELLATION_DATA.",

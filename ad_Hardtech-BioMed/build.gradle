@@ -8,4 +8,6 @@ plugins {
     // :tools-core and libs:decisions are plain JVM Kotlin, mutation-tested by PIT.
     id 'org.jetbrains.kotlin.jvm'                version '2.3.20' apply false
     id 'info.solidsoft.pitest'                   version '1.19.0' apply false
+    // #2463 the web build (-Pfleet.wasm=true) only: the fleet's Compose Multiplatform pin
+    id 'org.jetbrains.compose' version '1.9.3' apply false
 }
