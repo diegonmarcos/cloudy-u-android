@@ -152,7 +152,7 @@ mut "a whole lib dropped"         S3 python3 -I -c 'import json;p="ac_cloud-canv
 mut "a lib reads the app Decl"    S4 sed -i 's/^package com.diegonmarcos.cloudcanvas.ui$/package com.diegonmarcos.cloudcanvas.ui\nimport com.diegonmarcos.cloudcanvas.Decl/' $C/canvas-painter/$J/ui/PainterScreen.kt
 mut "a lib reads the app BuildConfig" S4 sed -i 's/?: defaultEngine)/?: com.diegonmarcos.cloudcanvas.BuildConfig.AUDIO_DEFAULT_ENGINE)/' $C/canvas-play/$J/ui/PlayController.kt
 mut "play imports draw"           S4 sed -i 's/^package com.diegonmarcos.cloudcanvas.ui$/package com.diegonmarcos.cloudcanvas.ui\nimport com.diegonmarcos.cloudcanvas.draw.Model/' $C/canvas-play/$J/ui/PlayScreen.kt
-mut "painter names a draw type"   S4 sh -c "echo 'val x: DrawController? = null' >> $C/canvas-painter/$J/painter/PainterStore.kt"
+mut "painter names a draw type"   S4 sh -c "echo 'val x: DrawController? = null' >> $C/canvas-painter/$K/painter/PainterStore.kt"
 mut "a lib draws from the app R"  S4 sed -i 's/^import com.diegonmarcos.cloudlib.canvas.core.R$/import com.diegonmarcos.cloudcanvas.R/' $C/canvas-draw/$J/ui/BoardScreen.kt
 mut "a lib unclassified"          S5 python3 -I -c 'import json;p="1_cicd/src/data/lib-classes.json";d=json.load(open(p));del d["libs"]["canvas-play"];json.dump(d,open(p,"w"))'
 mut "a lib uncategorised"         S5 python3 -I -c 'import json;p="1_cicd/src/data/lib-categories.json";d=json.load(open(p));[c["members"].remove("canvas-draw") for c in d["categories"] if "canvas-draw" in c["members"]];json.dump(d,open(p,"w"))'

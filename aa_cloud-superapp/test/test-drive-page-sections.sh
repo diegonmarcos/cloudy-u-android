@@ -216,9 +216,10 @@ else:
     # Present in the repo is not the same as present in the APK.
     carriers = [
         ("app/build.gradle", 'CONNECTIONS_B64'),
-        # Drive is native now (no WebView bridge / drive.html): Declarations
-        # decodes the baked list and the Home page reads it from there.
-        ("app/src/main/java/com/diegonmarcos/clouddrive/Declarations.kt", "parseConnections(decode(BuildConfig.CONNECTIONS_B64))"),
+        # Drive is native now (no WebView bridge / drive.html): DriveBuild hands the baked list to the shared Declarations, which
+        # decodes it, and the Volumes pages read it from there.
+        ("app/src/main/java/com/diegonmarcos/clouddrive/DriveBuild.kt", "actual val CONNECTIONS_B64: String get() = BuildConfig.CONNECTIONS_B64"),
+        ("app/src/commonMain/kotlin/com/diegonmarcos/clouddrive/Declarations.kt", "parseConnections(decode(DriveBuild.CONNECTIONS_B64))"),
         ("app/src/main/java/com/diegonmarcos/clouddrive/volumes/VolumeClasses.kt", "Declarations.connections"),  # #1534 Home deleted: the Volumes Overview groups every back end
     ]
     for relative, token in carriers:

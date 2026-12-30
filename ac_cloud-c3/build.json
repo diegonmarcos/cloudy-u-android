@@ -2538,6 +2538,7 @@
     "_doc": "#2490 the web build is this app's own Kotlin Multiplatform module: the WASM-MANAGED job of its Ship runs <module>:wasmJsBrowserDistribution from the same commit as the APK and publishes gh_asset. docs: the documents the APK bakes into BuildConfig, each named by its C3Doc (wasmJsMain/PlatformDataSource.kt puts the composites together). walk: the pages the headless walk opens. The pages AppRoot does not draw yet are listed in its navigation and say so.",
     "kind": "wasm",
     "module": ":app",
+    "datasets_url": "https://raw.githubusercontent.com/diegonmarcos/cloudy-u-android/main/data/fleet/",
     "host": "ubuntu-latest",
     "entry": "index.html",
     "artifact": "Cloud-C3.wasm.zip",
@@ -2548,7 +2549,8 @@
       "test-c3-web.sh"
     ],
     "inputs": [
-      "data"
+      "data",
+      "../ab_cloud-libs-shared/libs/fleet-data-client/src/main/java/com/diegonmarcos/superapp/fleetdata/MlCatalog.kt"
     ],
     "walk": [
       "home",
@@ -2580,10 +2582,27 @@
       "stores_bin_apk",
       "obs_logs",
       "agi_healing_system",
+      "agi_healing_watchdog",
       "agi_morpheus_workflows",
       "agi_morpheus_health",
       "agi_morpheus_fleet",
       "agi_healing_watchtower",
+      "agi_claude",
+      "agi_lite",
+      "agi_plugins",
+      "agi_ctx_agents",
+      "agi_skills",
+      "agi_hooks",
+      "agi_memory",
+      "agi_agents_active",
+      "stores_tickets_open",
+      "stores_commits",
+      "stores_workflows",
+      "stores_queues",
+      "stores_builds",
+      "stores_releases",
+      "stores_images",
+      "stores_bin",
       "general",
       "about"
     ],
@@ -2629,6 +2648,7 @@
       "STORAGE_DECL": "data/storage_decl.json",
       "ALERT_LAYOUT": "data/alert_layout.json",
       "CATEGORY_TREE": "data/category_tree.json",
+      "DATASETS_URL": "build.json::web.datasets_url",
       "WATCHTOWER_STRINGS": "app/src/main/res/values/watchtower.xml"
     }
   },
