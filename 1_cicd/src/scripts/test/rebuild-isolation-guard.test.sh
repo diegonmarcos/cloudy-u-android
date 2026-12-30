@@ -28,7 +28,12 @@ red() {  # red <label> <workflow> <path> <guard args...>
 }
 red "an app watching an engine lib (drive -> libs/gh)"            ship-cloud-drive.yml  "ab_cloud-libs-shared/libs/gh/**"            static
 red "an app watching a shared manifest"                           ship-cloud-news.yml   "aa_cloud-superapp/data/constellation-fleet.json" static
-red "an app watching a static lib it does not compile"            ship-cloud-news.yml   "ab_cloud-libs-shared/libs/ui-kit/**"        static
+# picked from the closure, never spelled: #2490 made cloud-news compile libs:ui-kit, so the hard-coded one stopped being foreign
+FOREIGN="$(python3 -B -c 'import importlib, sys; sys.path.insert(0, "1_cicd/src/scripts")
+owners = importlib.import_module("cloud-android-rebuild-isolation-guard").static_owners(".", "1_cicd/src/cicd")
+print(next((lib for lib, who in sorted(owners.items()) if "ac_cloud-news" not in who), ""))')"
+[ -n "$FOREIGN" ] || fail "no static lib is foreign to cloud-news: nothing to mutate with"
+red "an app watching a static lib it does not compile"            ship-cloud-news.yml   "ab_cloud-libs-shared/libs/$FOREIGN/**"    static
 red "an app watching another app's dir"                           ship-cloud-news.yml   "ac_cloud-mail/**"                           static
 red "predicted rebuild of an app that owns no changed path (another app's dir edit fans to ship-cloud-myterminal.yml)" ship-cloud-myterminal.yml "ab_cloud-terminal-store/**" --files ab_cloud-terminal-store/x.kt
 

@@ -7,10 +7,7 @@ import com.diegonmarcos.superapp.perms.PermsNeeds
 import com.diegonmarcos.superapp.perms.PermsLink
 import com.diegonmarcos.superapp.perms.PermsChip
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -40,29 +37,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateMap
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import com.diegonmarcos.superapp.uikit.safeDrawText
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.diegonmarcos.cloudcalc.Declarations
 import com.diegonmarcos.cloudcalc.R
 import com.diegonmarcos.cloudcalc.measure.Bands
 import com.diegonmarcos.cloudcalc.measure.Baseline
 import com.diegonmarcos.cloudcalc.measure.Cadence
 import com.diegonmarcos.cloudcalc.measure.Formulas
-import com.diegonmarcos.cloudcalc.measure.Screen
 import com.diegonmarcos.cloudcalc.measure.Sensors
 import com.diegonmarcos.cloudcalc.measure.Units
 import com.diegonmarcos.cloudcalc.measure.Vibration
@@ -73,23 +61,6 @@ import org.json.JSONObject
 import java.text.DateFormat
 import java.util.Date
 import kotlin.math.abs
-import kotlin.math.cos
-import kotlin.math.sin
-
-/** The test tags the Sensors screens are driven by. */
-object SensorTags {
-    fun card(id: String) = "sensor_card_$id"
-    fun absent(id: String) = "sensor_absent_$id"
-    fun allow(id: String) = "sensor_allow_$id"
-    fun value(id: String) = "sensor_value_$id"
-    const val ALL_LIST = "sensor_all_list"
-    const val COMPASS_HEADING = "compass_heading"
-    const val SEISMO_RMS = "seismo_rms"
-    const val METAL_DELTA = "metal_delta"
-    const val RULER = "ruler_canvas"
-    const val PROTRACTOR = "protractor_canvas"
-    const val PROTRACTOR_ANGLE = "protractor_angle"
-}
 
 private fun show(v: Double, decimals: Int): String = if (v.isNaN()) "—" else Sensors.format(v, decimals)
 
@@ -418,76 +389,7 @@ fun SensorMetalMode(mode: Declarations.Mode) {
 }
 
 @Composable
-fun RulerMode(mode: Declarations.Mode) {
-    val ctx = LocalContext.current
-    val units = remember(mode.id) { JSONObject(mode.spec).getJSONArray("units").let { a -> (0 until a.length()).map { a.getString(it) } } }
-    var unit by rememberSaveable(mode.id) { mutableStateOf(units.first()) }
-    val dpi = ctx.resources.displayMetrics.ydpi.toDouble()
-    val ink = MaterialTheme.colorScheme.onSurface
-    val measurer = rememberTextMeasurer()
-    val labelStyle = MaterialTheme.typography.labelSmall.copy(color = ink, fontSize = 11.sp)
-    Box(Modifier.fillMaxSize()) {
-        Canvas(Modifier.fillMaxSize().testTag(SensorTags.RULER)) {
-            val inch = unit == "in"
-            val stepMm = if (inch) Screen.MM_PER_INCH / 16.0 else 1.0
-            val perMajor = if (inch) 16 else 10
-            val perMid = if (inch) 8 else 5
-            var n = 0
-            while (true) {
-                val y = Screen.mmToPx(n * stepMm, dpi).toFloat()
-                if (y > size.height) break
-                val len = when { n % perMajor == 0 -> 44.dp.toPx(); n % perMid == 0 -> 30.dp.toPx(); else -> 18.dp.toPx() }
-                drawLine(ink, Offset(0f, y), Offset(len, y), strokeWidth = CalcMetrics.hairline.toPx())
-                if (n % perMajor == 0 && n > 0) {
-                    safeDrawText(measurer, (n / perMajor).toString(), Offset(len + 6.dp.toPx(), y - 7.dp.toPx()), style = labelStyle)
-                }
-                n++
-            }
-        }
-        Row(Modifier.align(Alignment.TopEnd).padding(CalcMetrics.gap), horizontalArrangement = Arrangement.spacedBy(CalcMetrics.small)) {
-            units.forEach { u ->
-                FilterChip(selected = unit == u, onClick = { unit = u }, label = { Text(if (u == "in") stringResource(R.string.ruler_unit_in) else stringResource(R.string.ruler_unit_mm)) })
-            }
-        }
-        Text(stringResource(R.string.ruler_hint), Modifier.align(Alignment.BottomEnd).padding(CalcMetrics.gap), style = MaterialTheme.typography.bodySmall)
-    }
-}
+fun RulerMode(mode: Declarations.Mode) = RulerPage(mode, LocalContext.current.resources.displayMetrics.ydpi.toDouble(), stringResource(R.string.ruler_hint))
 
 @Composable
-fun ProtractorMode(@Suppress("UNUSED_PARAMETER") mode: Declarations.Mode) {
-    var angle by rememberSaveable { mutableStateOf(45.0) }
-    val ink = MaterialTheme.colorScheme.onSurface
-    val arm = MaterialTheme.colorScheme.primary
-    // The base line is the 0 and 180 degree line; a point below it snaps to the nearer end.
-    val place = { p: Offset, box: IntSize ->
-        val a = Screen.angleDeg(box.width / 2.0, box.height * 0.9, p.x.toDouble(), p.y.toDouble())
-        angle = if (a <= 180.0) a else if (a > 270.0) 0.0 else 180.0
-    }
-    Column(Modifier.fillMaxSize().padding(CalcMetrics.gutter), verticalArrangement = Arrangement.spacedBy(CalcMetrics.gap)) {
-        Text("%.1f°".format(angle), style = MaterialTheme.typography.displaySmall, modifier = Modifier.testTag(SensorTags.PROTRACTOR_ANGLE))
-        Fact(stringResource(R.string.protractor_supplement), "%.1f°".format(180.0 - angle))
-        Canvas(
-            Modifier.weight(1f).fillMaxWidth().testTag(SensorTags.PROTRACTOR)
-                .pointerInput(Unit) { detectTapGestures { place(it, size) } }
-                .pointerInput(Unit) { detectDragGestures { change, _ -> place(change.position, size) } },
-        ) {
-            val c = Offset(size.width / 2f, size.height * 0.9f)
-            val r = minOf(size.width / 2f, size.height * 0.85f)
-            drawLine(ink, Offset(c.x - r, c.y), Offset(c.x + r, c.y), strokeWidth = CalcMetrics.stroke.toPx())
-            drawArc(ink, 180f, 180f, false, Offset(c.x - r, c.y - r), Size(2 * r, 2 * r), style = Stroke(CalcMetrics.hairline.toPx()))
-            for (deg in 0..180 step 10) {
-                val rad = Math.toRadians(deg.toDouble())
-                val inner = if (deg % 30 == 0) r * 0.88f else r * 0.94f
-                drawLine(
-                    ink,
-                    Offset(c.x + (inner * cos(rad)).toFloat(), c.y - (inner * sin(rad)).toFloat()),
-                    Offset(c.x + (r * cos(rad)).toFloat(), c.y - (r * sin(rad)).toFloat()),
-                    strokeWidth = CalcMetrics.hairline.toPx(),
-                )
-            }
-            val rad = Math.toRadians(angle)
-            drawLine(arm, c, Offset(c.x + (r * cos(rad)).toFloat(), c.y - (r * sin(rad)).toFloat()), strokeWidth = CalcMetrics.stroke.toPx() * 2)
-        }
-        Text(stringResource(R.string.protractor_hint), style = MaterialTheme.typography.bodySmall)
-    }
-}
+fun ProtractorMode(@Suppress("UNUSED_PARAMETER") mode: Declarations.Mode) = ProtractorPage()
