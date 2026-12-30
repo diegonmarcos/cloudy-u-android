@@ -254,7 +254,7 @@ tasks.withType(Test).configureEach {
 if (findProperty('fleet.wasm') == 'true') {
     apply plugin: 'org.jetbrains.compose'   // puts skiko.mjs beside the page; the root declares the version
 
-    // what the APK reads from BuildConfig, Cloud Store's dataset and libs:ai's assets; every source is a file of this public repo
+    // what the APK reads from BuildConfig and libs:ai's assets (the kg dataset is fetched at run time, web.kg_url); every source is a file of this public repo
     def json = { o -> groovy.json.JsonOutput.toJson(o) }
     def decoded = { String encoded -> new String(encoded.decodeBase64(), 'UTF-8') }
     ext.fleetWebDocs = [
@@ -262,7 +262,7 @@ if (findProperty('fleet.wasm') == 'true') {
         services      : decoded(fleetServicesB64),
         apps          : decoded(fleetAppsB64),
         ports         : decoded(debugPortsB64),
-        kg            : new File(rootDir, '../data/fleet/app/com.diegonmarcos.cloudkgstore/kg.json').getText('UTF-8'),
+        kg_url        : buildJson.web.kg_url,
         me            : json(meDecl),
         me_raw        : buildJson.web.me_raw,
         gateway_url   : aiGatewayUrl,

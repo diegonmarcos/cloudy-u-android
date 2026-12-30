@@ -543,7 +543,6 @@ jobs:
           ac_cloud-search/core/build.gradle
           ac_cloud-search/core/src/commonMain
           ac_cloud-search/core/src/wasmJsMain
-          data/fleet/app/com.diegonmarcos.cloudkgstore/kg.json
           INPUTS
           sh 1_cicd/dist/scripts/cloud-android-publish-gate.sh check "ac_cloud-kg-store" "" --asset "Cloud-KG-Store.wasm.zip" --paths-from "$inputs"
 

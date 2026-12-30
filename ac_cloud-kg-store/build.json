@@ -45,6 +45,7 @@
     "gh_asset": "Cloud-KG-Store.wasm.zip",
     "portal_slug": "cloud-kg-store",
     "size_budget_mb": 25,
+    "kg_url": "https://raw.githubusercontent.com/diegonmarcos/cloudy-u-android/main/data/fleet/app/com.diegonmarcos.cloudkgstore/kg.json",
     "me_raw": "https://raw.githubusercontent.com/{owner}/{repo}/{ref}/{entry}",
     "docs": {
       "ui.sections": "build.json::ui.sections",
@@ -59,7 +60,6 @@
       "../ab_cloud-libs-shared/libs/ai/src/wasmJsMain",
       "../ab_cloud-libs-shared/libs/ai/src/main/assets",
       "../ab_cloud-libs-shared/libs/model-catalogue/src/main/assets",
-      "../data/fleet/app/com.diegonmarcos.cloudkgstore/kg.json",
       "../aa_cloud-superapp/data/fleet-endpoints.json",
       "../1_cicd/src/data/debug-ports.json"
     ]
