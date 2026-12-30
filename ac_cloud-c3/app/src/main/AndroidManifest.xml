@@ -30,6 +30,7 @@
          cleartext by policy exactly as the SuperApp's own config enumerates them. Public
          internet stays HTTPS-only (base-config). -->
     <application
+        android:name=".FleetApp"
         android:networkSecurityConfig="@xml/network_security_config"
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"

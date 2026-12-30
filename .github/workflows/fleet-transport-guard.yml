@@ -1,0 +1,31 @@
+name: "fleet transport guard — an app that uploads logs runs the bearer path, or is declared mesh only"
+
+# WHY. libs:core uploads logs and crashes to c3-infra-api. An app that never starts the fleet transport sends the public leg
+# without the fleet bearer (401). Third-party forks and apps that run arbitrary code are excluded for good and never hold the bearer.
+#
+# Every push: the commit it must catch can touch any app's sources, manifest or build.json.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fleet-transport-guard-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fleet-transport:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: The guard goes red on every mutant
+        run: bash 1_cicd/src/scripts/test/fleet-transport-guard.test.sh
+
+      - name: Every app that links libs:core is wired or declared
+        run: python3 1_cicd/src/scripts/cloud-android-fleet-transport-guard.py .

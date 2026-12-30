@@ -227,6 +227,7 @@
    "lint-workflow-learn.yml": "PIPELINE/Lint",
    "lint-skew-probe.yml": "PIPELINE/Lint",
    "location-owner-guard.yml": "GUARDS/Repo rules",
+   "fleet-transport-guard.yml": "GUARDS/Repo rules",
    "log-export-guard.yml": "GUARDS/Repo rules",
    "mail-2064-mutation.yml": "TESTS/Mutation",
    "mail-2064-range-probe.yml": "TESTS/Live probes",

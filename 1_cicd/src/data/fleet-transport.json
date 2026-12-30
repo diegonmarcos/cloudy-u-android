@@ -1,0 +1,42 @@
+{
+  "_doc": "Which apps that link libs:core run the fleet transport (the bearer path of libs:core's log and crash upload to c3-infra-api). Guard: cloud-android-fleet-transport-guard.py. Least privilege: the fleet bearer goes only to first-party apps. `excluded` is PERMANENT: third-party forks and apps that run arbitrary code upload over the mesh only and are never granted fleet.bearer. `pending` only shrinks: a first-party app still to be wired. `own_registration` registers the endpoint pairs itself after FleetHttpInstall.",
+  "excluded": {
+    "ac_cloud-browser": "renders arbitrary web content",
+    "ac_cloud-camera": "vendored third-party camera tree",
+    "ac_cloud-chat": "fork of the Mattermost app",
+    "ac_cloud-code": "fork of a code editor that runs arbitrary code",
+    "ac_cloud-contacts": "handles third-party contact data; kept off the bearer by decision",
+    "ac_cloud-dialer": "fork of the Fossify phone app",
+    "ac_cloud-gallery": "single-app fork of a third-party media tree",
+    "ac_cloud-keyboard": "input method: sees every keystroke, kept off the bearer",
+    "ac_cloud-matrix": "fork of Element X",
+    "ac_cloud-myterminal": "forks of third-party developer apps, runs arbitrary code",
+    "ac_cloud-nix-on-droid": "shell that runs arbitrary code",
+    "ac_cloud-notes": "vendored third-party notes app",
+    "ac_cloud-termux": "shell that runs arbitrary code",
+    "ac_cloud-vault": "fork of Bitwarden; reads endpoints only"
+  },
+  "own_registration": {
+    "ac_cloud-mail": "registers the pairs Cloud Account pushes to it (EndpointNetworkWatch installs the transport)"
+  },
+  "pending": {
+    "ac_c3-morpheus": "wave 2",
+    "ac_c3-watchdog": "wave 2",
+    "ac_c3-watchtower": "wave 2",
+    "ac_cloud-canvas": "wave 2",
+    "ac_cloud-wallet": "wave 2",
+    "ac_cloud-nav": "wave 3",
+    "ac_cloud-news": "wave 3",
+    "ac_cloud-search": "wave 3",
+    "ac_cloud-shopping": "wave 3",
+    "ac_cloud-wiki": "wave 3",
+    "ac_cloud-tools-small-llms": "wave 4",
+    "ad_CG-Omniverse": "wave 4",
+    "ad_Capital-Stack-FinTerminal": "wave 4",
+    "ad_Hardtech-BioMed": "wave 4",
+    "ad_Hardtech-CAD": "wave 4",
+    "ac_cloud-c3-webserver": "wave 5",
+    "ac_cloud-media-center": "wave 5",
+    "ac_cloud-calc": "wave 5: Calc is being edited by another task"
+  }
+}

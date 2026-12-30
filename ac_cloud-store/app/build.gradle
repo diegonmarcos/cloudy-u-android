@@ -250,6 +250,7 @@ android {
 
 dependencies {
     implementation project(':libs:core')
+    implementation project(':libs:fleet-endpoints-android')   // FleetBoot: the bearer path of libs:core's log upload
     implementation project(':libs:crash')      // #2318 SafeEncryptedPrefs for the GH_TOKEN_REPO entry
     // #1547 the fleet data provider (authority cloud.store.data) and its Data page
     implementation project(':libs:fleet-data-ui')

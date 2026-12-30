@@ -30,6 +30,8 @@ import com.diegonmarcos.superapp.settings.AccountVault
 class App : Application() {
     override fun onCreate() {
         super.onCreate()
+        // libs:core's log and crash upload needs the fleet bearer on the public path (else 401)
+        runCatching { com.diegonmarcos.superapp.profile.FleetEndpointsRuntime.start(this) }
         AccountHost.route = { activity, route -> (activity as? MainActivity)?.let { it.onTarget(route); true } ?: false }
         AccountHost.readThrough = false
         // A credential filed in THIS app's store answers the shared pages (Repos, the repo viewer) before Cloud Account is asked.

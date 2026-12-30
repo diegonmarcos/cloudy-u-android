@@ -24,6 +24,8 @@ import com.diegonmarcos.superapp.core.SilentChannels
 class App : Application() {
     override fun onCreate() {
         super.onCreate()
+        // libs:core's log and crash upload needs the fleet bearer on the public path (else 401)
+        runCatching { com.diegonmarcos.superapp.fleetendpoints.android.FleetBoot.start(this) }
         registerStoreNotifications()
         // Cloud Store's notifications are silent (libs:core SilentChannels): it posts on new "_silent_v2"
         // channels, and the old ones, whose sound Android will not let an app change, are deleted here,
