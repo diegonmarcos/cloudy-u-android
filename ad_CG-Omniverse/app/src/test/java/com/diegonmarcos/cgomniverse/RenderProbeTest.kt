@@ -20,6 +20,10 @@ class RenderProbeTest {
     private fun module(path: String): File = File(File("").absoluteFile.let { if (it.name == "app") it.parentFile else it }, path)
     private fun source(path: String): String = module(path).readText()
 
+    /** The Galaxy tab: the shared tab strip (commonMain) and the phone's world view. */
+    private fun galaxySources(): String = source("app/src/commonMain/kotlin/com/diegonmarcos/cgomniverse/ui/GalaxyTabsPage.kt") +
+        source("app/src/main/java/com/diegonmarcos/cgomniverse/ui/GalaxyPage.kt")
+
     private fun page(
         vw: Int = 412, vh: Int = 760, vis: String = "visible", raf: Int = 60, canvases: Int = 0, drawn: Int = 0, blank: Int = 0,
         videos: Int = 0, vready: Int = 0, vframes: Int = 0, verr: Int = 0,
@@ -230,7 +234,7 @@ class RenderProbeTest {
     }
 
     @Test fun galaxyGivesTheWorldARealAreaAndWiresTheRenderCheck() {
-        val g = source("app/src/main/java/com/diegonmarcos/cgomniverse/ui/GalaxyPage.kt")
+        val g = galaxySources()
         listOf(
             "CloudWeb.create(c, WebProfile.WEB_WORLD, desktop)", "object : CloudChromeClient(",
             // the world fills what the bars leave, and its measured size reaches the verdict
@@ -247,7 +251,7 @@ class RenderProbeTest {
 
     /** Rule 16: the tab's controls and cards are all still there (the site's own About / Subscribe / Updates and en | ru are the page's). */
     @Test fun everyControlOfTheWorldTabIsKept() {
-        val g = source("app/src/main/java/com/diegonmarcos/cgomniverse/ui/GalaxyPage.kt")
+        val g = galaxySources()
         listOf(
             "Tags.WORLD_DESKTOP" to "Icons.Filled.DesktopWindows", "Tags.WORLD_DIAG" to "Icons.Filled.BugReport", "Tags.WORLD_STATS" to "Icons.Filled.Speed",
             "Tags.WORLD_RELOAD" to "Icons.Filled.Refresh", "Tags.WORLD_BROWSER" to "Icons.Filled.OpenInBrowser", "Tags.WORLD_VR" to "Icons.Filled.ViewInAr",

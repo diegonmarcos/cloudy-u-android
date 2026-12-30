@@ -118,7 +118,10 @@ class CgcParityTest {
                     val new = JSONObject(CgcConfig.ops(spec, cfg, engine).toString())
                     assertEquals("$cfg", plain(Legacy.ops(spec, cfg, engine)), plain(new))
                 }
-                assertEquals(Legacy.save(cfg), CgcConfig.save(cfg))
+                // Android's JSONObject keeps the sorted order it is given; the JVM library this suite runs on does not: same fields, and the order pinned
+                val saved = CgcConfig.save(cfg)
+                assertEquals(plain(JSONObject(Legacy.save(cfg))), plain(JSONObject(saved)))
+                assertEquals(cfg.keys.sorted(), Regex("\"([^\"]*)\":").findAll(saved).map { it.groupValues[1] }.toList())
             }
         }
     }
