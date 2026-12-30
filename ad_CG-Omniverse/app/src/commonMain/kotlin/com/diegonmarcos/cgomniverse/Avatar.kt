@@ -4,7 +4,8 @@ import com.diegonmarcos.superapp.cgc.AvatarEngine
 import com.diegonmarcos.superapp.cgc.AvatarEngines
 import com.diegonmarcos.superapp.cgc.CgcConfig
 import com.diegonmarcos.superapp.cgc.CgcSpec
-import org.json.JSONObject
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 /** The Avatar editor's declaration (data/avatar.json), parsed by libs:cgc-3d. */
 typealias AvatarSpec = CgcSpec
@@ -15,6 +16,9 @@ typealias AvatarSpec = CgcSpec
  * a broken avatar. The rules live in libs:cgc-3d (CgcConfig, mutation-proven); this is the app's thin facade over them.
  */
 object Avatar {
+    /** The declared editor of this build (data/avatar.json). */
+    val declared: AvatarSpec by lazy { spec(Decl.avatarJson) }
+
     fun spec(json: String): AvatarSpec = CgcSpec.parse(json)
 
     fun engine(spec: AvatarSpec): AvatarEngine = AvatarEngines.forId(spec.engine)
@@ -33,5 +37,5 @@ object Avatar {
 
     /** What cgc.js boot() receives: the declared scene with the chrome's insets (CSS px) the model must stay clear of. */
     fun sceneConfig(spec: AvatarSpec, topCss: Int, bottomCss: Int): String =
-        JSONObject(spec.scene).put("insets", JSONObject().put("top", topCss).put("bottom", bottomCss)).toString()
+        JsonObject(parseObject(spec.scene).orEmpty() + ("insets" to JsonObject(mapOf("top" to JsonPrimitive(topCss), "bottom" to JsonPrimitive(bottomCss))))).toString()
 }

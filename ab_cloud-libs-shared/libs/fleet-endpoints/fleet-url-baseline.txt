@@ -63,6 +63,8 @@ ac_cloud-c3/build.json	ui.c3_ops.mesh_urls.*	pending	request endpoint read from 
 ac_cloud-c3/build.json	ui.carried_c3.pages.*.dagu_default_server	pending	request endpoint read from build config; its consumer is not yet routed through libs:fleet-endpoints
 ac_cloud-c3/build.json	ui.ntfy.public_url	pending	public c3-pvt route to ntfy for the Alerts reader (fleet bearer); its consumer does the mesh-then-public order itself and is not yet routed through libs:fleet-endpoints
 ac_cloud-c3/build.json	ui.ntfy.web_base_url	link	web link to the ntfy page
+ac_cloud-c3/build.json	ui.sections.*.pages.*.pages.*.surfaces.dagu_url	link	#2495 moved from c3-morpheus into Cloud C3 > AGI > Self Healing: a page the user opens in the WebView; no request is made by the app
+ac_cloud-c3/build.json	ui.sections.*.pages.*.pages.*.surfaces.paca_url	link	#2495 moved from c3-morpheus into Cloud C3 > AGI > Self Healing: a page the user opens in the WebView; no request is made by the app
 ac_cloud-chat/build.json	analytics.matomo.endpoint	pending	request endpoint read from build config; its consumer is not yet routed through libs:fleet-endpoints
 ac_cloud-chat/build.json	analytics.umami.endpoint	pending	request endpoint read from build config; its consumer is not yet routed through libs:fleet-endpoints
 ac_cloud-contacts/build.json	analytics.matomo.endpoint	pending	request endpoint read from build config; its consumer is not yet routed through libs:fleet-endpoints

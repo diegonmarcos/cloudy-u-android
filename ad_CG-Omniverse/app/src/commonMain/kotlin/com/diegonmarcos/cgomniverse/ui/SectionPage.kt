@@ -1,8 +1,9 @@
 package com.diegonmarcos.cgomniverse.ui
 
-import android.content.Context
-import android.content.Intent
-import android.net.Uri
+import com.diegonmarcos.cgomniverse.platformBaked
+import com.diegonmarcos.fleet.platform.LocalAppPlatform
+import com.diegonmarcos.fleet.platform.fleetFormat
+import com.diegonmarcos.fleet.platform.fleetString
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,15 +15,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.diegonmarcos.cgomniverse.BuildConfig
 import com.diegonmarcos.cgomniverse.Decl
 import com.diegonmarcos.cgomniverse.Entry
 import com.diegonmarcos.cgomniverse.Pages
-import com.diegonmarcos.cgomniverse.R
 import com.diegonmarcos.superapp.uikit.GroupTitle
 import com.diegonmarcos.superapp.uikit.KitCard
 import com.diegonmarcos.superapp.uikit.KitSectionHeader
@@ -35,7 +32,7 @@ import com.diegonmarcos.superapp.uikit.LocalKitPalette
  */
 @Composable
 fun SectionPage(sectionId: String, galaxy: GalaxyTabs) {
-    val ctx = LocalContext.current
+    val actions = LocalAppPlatform.current.actions
     val entries = remember(sectionId) { Pages.entries(Decl.stacks, sectionId) }
     when (entries.firstOrNull()?.kind) {
         Pages.KIND_AVATAR -> return AvatarPage()
@@ -51,7 +48,7 @@ fun SectionPage(sectionId: String, galaxy: GalaxyTabs) {
             when (e.kind) {
                 Pages.KIND_SECTION_TITLE -> GroupTitle(e.title)
                 Pages.KIND_ABOUT -> AboutPanel()
-                else -> EntryRow(e, Pages.resolve(e, Decl.targets)) { url -> openUrl(ctx, url) }
+                else -> EntryRow(e, Pages.resolve(e, Decl.targets)) { url -> actions.openUrl(url) }
             }
         }
     }
@@ -64,7 +61,7 @@ private fun EntryRow(e: Entry, url: String?, onOpen: (String) -> Unit) {
         KitCard(Modifier.alpha(0.5f).testTag(Tags.entry(e.title))) {
             KitSettingsRow(
                 title = e.title,
-                subtitle = e.subtitle + "\n" + e.note.ifBlank { stringResource(R.string.entry_planned) },
+                subtitle = e.subtitle + "\n" + e.note.ifBlank { fleetString("entry_planned") },
             )
         }
     } else {
@@ -73,7 +70,7 @@ private fun EntryRow(e: Entry, url: String?, onOpen: (String) -> Unit) {
                 title = e.title,
                 subtitle = e.subtitle,
                 onClick = { onOpen(url) },
-                trailing = { Text(stringResource(R.string.entry_open), color = LocalKitPalette.current.accent) },
+                trailing = { Text(fleetString("entry_open"), color = LocalKitPalette.current.accent) },
             )
         }
     }
@@ -81,11 +78,8 @@ private fun EntryRow(e: Entry, url: String?, onOpen: (String) -> Unit) {
 
 @Composable
 private fun AboutPanel() {
+    val baked = remember { platformBaked() }
     KitCard {
-        KitSectionHeader(stringResource(R.string.app_name), stringResource(R.string.about_body, BuildConfig.VERSION_NAME, BuildConfig.GIT_SHORT_SHA))
+        KitSectionHeader(fleetString("app_name"), fleetString("about_body").fleetFormat(baked.versionName, baked.gitShortSha))
     }
-}
-
-private fun openUrl(ctx: Context, url: String) {
-    runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }

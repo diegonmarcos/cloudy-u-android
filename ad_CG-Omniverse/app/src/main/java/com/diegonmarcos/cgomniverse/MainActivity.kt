@@ -1,5 +1,11 @@
 package com.diegonmarcos.cgomniverse
 
+import com.diegonmarcos.fleet.platform.AndroidAppPlatform
+import com.diegonmarcos.fleet.platform.AndroidStores
+import com.diegonmarcos.fleet.platform.FleetPlatform
+import com.diegonmarcos.fleet.platform.MapDocs
+import com.diegonmarcos.fleet.platform.MemoryKvStore
+import com.diegonmarcos.fleet.platform.SharedPreferencesStore
 import android.content.Intent
 import android.os.Bundle
 import com.diegonmarcos.cgomniverse.ui.OmniXrayPage
@@ -9,8 +15,6 @@ import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.mutableStateOf
-import com.diegonmarcos.cgomniverse.ui.AppShell
-import com.diegonmarcos.cgomniverse.ui.AppTheme
 import com.diegonmarcos.superapp.bottomnav.FleetChrome
 
 /** The one Activity: edge-to-edge through the fleet's FleetChrome; the bars clear their own insets. */
@@ -28,7 +32,17 @@ class MainActivity : ComponentActivity() {
         // the start page and world, read once from the launching intent (Launch); state restores take over after that
         val section = intent?.getStringExtra(Launch.EXTRA_SECTION)
         val world = worldOf(intent)
-        setContent { AppTheme { AppShell(startSection = section, startWorld = world, incoming = incoming.value, onIncoming = { incoming.value = null }) } }
+        // the root both targets share: the stores are the preference files the app always used
+        val stores = AndroidStores({ name ->
+            when (name) {
+                "worlds" -> SharedPreferencesStore(getSharedPreferences("worlds", MODE_PRIVATE))
+                "avatar" -> SharedPreferencesStore(getSharedPreferences("avatar", MODE_PRIVATE))
+                else -> MemoryKvStore()
+            }
+        }, { MemoryKvStore() })
+        val platform = AndroidAppPlatform(this, MapDocs(emptyMap()), stores)
+        FleetPlatform.install(platform)
+        setContent { AppRoot(platform, section, world, incoming.value) { incoming.value = null } }
     }
 
     /** singleTask: a world extra or deep link sent while the app runs arrives here and opens (or focuses) its Galaxy tab. */

@@ -229,6 +229,8 @@ kotlin.sourceSets.getByName('androidUnitTest').kotlin.srcDir('../../ab_cloud-lib
 
 dependencies {
     commonMainImplementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'
+    // #2490 the seams of the shared UI (AppRoot): HTTP, files, stores, actions, resources
+    implementation project(':libs:platform')
     implementation project(':libs:web-core')   // #1371 the fleet's one web view (CloudWeb, WebProfile)
     implementation project(':libs:core')
     implementation project(':libs:fleet-endpoints-android')   // FleetBoot: the bearer path of libs:core's log upload
@@ -247,7 +249,7 @@ dependencies {
     implementation project(':libs:ui-kit')
     // The CG apps' shared 3D viewer/editor (#1373): cgc.js + vendored loaders as assets/cgc, the editor's declaration, scene ops,
     // AvatarEngine and the OpenRouter "describe your avatar" connector.
-    implementation project(':libs:cgc-3d')
+    commonMainImplementation project(':libs:cgc-3d')
     // #2217 A5 the AI-key owner engine's client: "Describe your avatar" relays through it first (use omniverse_avatar).
     implementation project(':libs:decisions-link')
     // The AI key's EncryptedSharedPreferences, opened through libs:crash SafeEncryptedPrefs (which links it compileOnly).

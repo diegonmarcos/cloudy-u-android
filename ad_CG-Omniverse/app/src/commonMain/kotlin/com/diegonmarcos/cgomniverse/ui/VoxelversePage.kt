@@ -1,6 +1,9 @@
 package com.diegonmarcos.cgomniverse.ui
 
-import android.content.Context
+import com.diegonmarcos.fleet.platform.AppPlatform
+import com.diegonmarcos.fleet.platform.FleetRequest
+import com.diegonmarcos.fleet.platform.LocalAppPlatform
+import com.diegonmarcos.fleet.platform.fleetString
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -25,25 +28,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.diegonmarcos.cgomniverse.Voxelverse
 import com.diegonmarcos.cgomniverse.VoxelverseDecl
 import com.diegonmarcos.cgomniverse.Decl
 import com.diegonmarcos.cgomniverse.Pages
-import com.diegonmarcos.cgomniverse.R
 import com.diegonmarcos.superapp.uikit.GroupTitle
 import com.diegonmarcos.superapp.uikit.KitCard
 import com.diegonmarcos.superapp.uikit.KitOutlinedButton
 import com.diegonmarcos.superapp.uikit.LocalKitPalette
-import java.io.File
-import java.net.HttpURLConnection
-import java.net.URL
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 /** Test tags of the Voxelverse page. */
 object VoxTags {
@@ -57,29 +52,20 @@ object VoxTags {
 /** What the page shows: the plan document and the repo's status, as fetched (or the device's saved copy when offline). */
 private class VoxState(val plan: String?, val commit: String?, val engine: Boolean?, val live: Boolean, val loading: Boolean)
 
-/** The reader: https only, bounded, a saved copy per document under filesDir/voxelverse so the page works offline. */
+/** The reader: https only, bounded, a saved copy per document under the app's files (voxelverse/) so the page works offline. */
 private object VoxelverseRepo {
     private const val MAX_BYTES = 1024 * 1024
-    private fun cache(ctx: Context, name: String) = File(File(ctx.filesDir, "voxelverse"), name)
 
-    fun saved(ctx: Context, name: String): String? = cache(ctx, name).takeIf { it.isFile && it.length() > 0 }?.readText()
+    suspend fun saved(app: AppPlatform, name: String): String? = runCatching { app.files.readText("voxelverse/$name") }.getOrNull()?.takeIf { it.isNotEmpty() }
 
     /** The document at [url], saved as [name] on success; null on any failure (the saved copy is then the answer). */
-    fun fetch(ctx: Context, url: String, name: String): String? = runCatching {
+    suspend fun fetch(app: AppPlatform, url: String, name: String): String? {
         if (!url.startsWith("https://")) return null
-        val c = URL(url).openConnection() as HttpURLConnection
-        c.connectTimeout = 10_000; c.readTimeout = 10_000
-        c.instanceFollowRedirects = true
-        try {
-            if (c.responseCode != 200) return null
-            val bytes = c.inputStream.use { it.readBytes() }
-            if (bytes.isEmpty() || bytes.size > MAX_BYTES) return null
-            val text = String(bytes, Charsets.UTF_8)
-            val f = cache(ctx, name); f.parentFile?.mkdirs()
-            val tmp = File(f.path + ".part"); tmp.writeText(text); if (!tmp.renameTo(f)) tmp.delete()
-            text
-        } finally { c.disconnect() }
-    }.getOrNull()
+        val r = app.http.send(FleetRequest(url, anonymous = true, timeoutMs = 10_000))
+        if (r.code != 200 || r.body.isEmpty() || r.body.encodeToByteArray().size > MAX_BYTES) return null
+        runCatching { app.files.writeText("voxelverse/$name", r.body) }
+        return r.body
+    }
 }
 
 /**
@@ -89,22 +75,20 @@ private object VoxelverseRepo {
  */
 @Composable
 fun VoxelversePage() {
-    val ctx = LocalContext.current
+    val app = LocalAppPlatform.current
     val p = LocalKitPalette.current
     val decl = rememberDecl()
-    val subs = listOf("plan" to stringResource(R.string.vox_plan), "viewer" to stringResource(R.string.vox_viewer))
+    val subs = listOf("plan" to fleetString("vox_plan"), "viewer" to fleetString("vox_viewer"))
     var sub by rememberSaveable { mutableStateOf("plan") }
     var tick by remember { mutableStateOf(0) }
-    var st by remember { mutableStateOf(VoxState(VoxelverseRepo.saved(ctx, "plan.md"), VoxelverseRepo.saved(ctx, "commit.atom"), null, live = false, loading = true)) }
+    var st by remember { mutableStateOf(VoxState(null, null, null, live = false, loading = true)) }
     LaunchedEffect(tick) {
-        st = VoxState(st.plan, st.commit, st.engine, st.live, loading = true)
-        st = withContext(Dispatchers.IO) {
-            val plan = VoxelverseRepo.fetch(ctx, decl.planUrl, "plan.md")
-            val commit = VoxelverseRepo.fetch(ctx, decl.commitUrl, "commit.atom")
-            val marker = VoxelverseRepo.fetch(ctx, decl.markerUrl, "marker.txt")
-            VoxState(plan ?: VoxelverseRepo.saved(ctx, "plan.md"), commit ?: VoxelverseRepo.saved(ctx, "commit.atom"),
-                if (marker != null) true else if (commit != null) false else null, live = plan != null, loading = false)
-        }
+        st = VoxState(st.plan ?: VoxelverseRepo.saved(app, "plan.md"), st.commit ?: VoxelverseRepo.saved(app, "commit.atom"), st.engine, st.live, loading = true)
+        val plan = VoxelverseRepo.fetch(app, decl.planUrl, "plan.md")
+        val commit = VoxelverseRepo.fetch(app, decl.commitUrl, "commit.atom")
+        val marker = VoxelverseRepo.fetch(app, decl.markerUrl, "marker.txt")
+        st = VoxState(plan ?: VoxelverseRepo.saved(app, "plan.md"), commit ?: VoxelverseRepo.saved(app, "commit.atom"),
+            if (marker != null) true else if (commit != null) false else null, live = plan != null, loading = false)
     }
     Column(Modifier.fillMaxSize().testTag(VoxTags.PAGE)) {
         Row(Modifier.fillMaxWidth().background(p.surface).padding(horizontal = 8.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -137,8 +121,8 @@ private fun StatusCard(decl: VoxelverseDecl, st: VoxState, onRefresh: (() -> Uni
             if (st.engine != null) Text(if (st.engine) decl.t("engine_present") else decl.t("plan_only"), style = MaterialTheme.typography.bodySmall, color = p.textSecondary)
             Text(decl.t("source") + ": " + decl.repoName + "/" + decl.planPath, style = MaterialTheme.typography.labelSmall, color = p.textSecondary)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                val ctx = LocalContext.current
-                KitOutlinedButton(onClick = { Web.openInBrowser(ctx, decl.planWebUrl) }) { Text(decl.t("open_source")) }
+                val openInBrowser = rememberBrowser()
+                KitOutlinedButton(onClick = { openInBrowser(decl.planWebUrl) }) { Text(decl.t("open_source")) }
                 if (onRefresh != null) KitOutlinedButton(onClick = onRefresh) { Text(decl.t("refresh")) }
             }
         }
@@ -200,12 +184,9 @@ private fun ViewerSubpage(decl: VoxelverseDecl, st: VoxState) {
 /** The declaration of this page: the repo and plan path of build.json ui.stacks.voxelverse (resolved by Pages through the SuperApp's repo_base) and the string resources. */
 @Composable
 private fun rememberDecl(): VoxelverseDecl {
-    val keys = mapOf("goals" to R.string.vox_goals, "architecture" to R.string.vox_architecture, "risks" to R.string.vox_risks, "milestones" to R.string.vox_milestones,
-        "status" to R.string.vox_status, "source" to R.string.vox_source, "open_source" to R.string.vox_open_source, "refresh" to R.string.vox_refresh,
-        "loading" to R.string.vox_loading, "live" to R.string.vox_live, "cached" to R.string.vox_cached, "unavailable" to R.string.vox_unavailable,
-        "last_commit" to R.string.vox_last_commit, "no_commit" to R.string.vox_no_commit, "plan_only" to R.string.vox_plan_only,
-        "engine_present" to R.string.vox_engine_present, "viewer_title" to R.string.vox_viewer_title, "viewer_body" to R.string.vox_viewer_body, "gate" to R.string.vox_gate)
-    val text = keys.mapValues { stringResource(it.value) }
+    val keys = listOf("goals", "architecture", "risks", "milestones", "status", "source", "open_source", "refresh", "loading", "live", "cached", "unavailable",
+        "last_commit", "no_commit", "plan_only", "engine_present", "viewer_title", "viewer_body", "gate")
+    val text = keys.associateWith { fleetString("vox_$it") }
     return remember(text) {
         val e = Pages.entries(Decl.stacks, "voxelverse").first()
         Voxelverse.decl(Pages.resolve(e, Decl.targets).orEmpty(), e.path, text)

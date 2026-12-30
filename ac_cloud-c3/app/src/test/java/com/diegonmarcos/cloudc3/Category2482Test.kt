@@ -68,8 +68,15 @@ class Category2482Test {
     @Test
     fun `external containers and throwaway jobs are placed, a stray is not`() {
         val host = setOf("oci-apps")
-        assertNotNull(tree.undeclared("paca-api", host, "pacaai/paca-api:latest"))
-        assertNull(tree.undeclared("paca-api", setOf("oci-mail"), "pacaai/paca-api:latest"))
+        // the declared list may be empty, so the external rule is proven on the real tree plus one entry
+        val fixture = text.replace("\"external\": []", "\"external\": [{\"name\": \"board-api\", \"host\": \"oci-apps\", \"node\": \"productivity\"}]")
+        assertNotEquals(text, fixture)
+        val extended = CategoryTree.parse(fixture)
+        assertNotNull(extended.undeclared("board-api", host, "example/board-api:latest"))
+        assertNull(extended.undeclared("board-api", setOf("oci-mail"), "example/board-api:latest"))
+        assertNull(tree.undeclared("board-api", host, "example/board-api:latest"))
+        // #839 paca is removed from the fleet: a container of that name is a stray again
+        assertNull(tree.undeclared("paca-api", host, "pacaai/paca-api:latest"))
         assertNotNull(tree.undeclared("elastic_jackson", host, "alpine/git:latest"))
         assertNotNull(tree.undeclared("cloud-builder-ship-1-1-oci-apps", host, "x"))
         assertNull(tree.undeclared("my-service", host, "alpine/git:latest"))
