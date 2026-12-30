@@ -157,7 +157,7 @@
         "catalog_url": "https://openrouter.ai/api/v1/models",
         "needs_token": true,
         "default_model": "z-ai/glm-5.3-flash",
-        "pricing_as_of": "2026-12-29",
+        "pricing_as_of": "2026-12-30",
         "_doc_retired": "#1477 ids this table shipped that the provider no longer serves, each with the successor a stored pick resolves to (AiRouter / WriterRegistry Provider.resolve), so a phone that stored one keeps a working model the registry chose instead of sending a dead id.",
         "retired": {
           "moonshotai/kimi-k2-0905": {"successor": "moonshotai/kimi-k2.5", "why": "OpenRouter stopped listing it (registry monitor, 2026-12-09); Moonshot's open-weight Kimi K2.5 is the closest successor in price (0.50/2.50 against 0.60/2.50) and role"},
@@ -210,8 +210,8 @@
               "translation",
               "trivia"
             ],
-            "prompt": 0.075,
-            "completion": 0.225,
+            "prompt": 0.0455,
+            "completion": 0.221,
             "note": "Sparse 26B (4B active): translation, academia and legal at a small-model price."
           },
           {
@@ -244,8 +244,8 @@
               "translation",
               "trivia"
             ],
-            "prompt": 0.083,
-            "completion": 0.139,
+            "prompt": 0.061,
+            "completion": 0.103,
             "note": "Translation-ranked, served at four precisions; more headroom than the 26B."
           },
           {
@@ -301,7 +301,6 @@
             "trained_for": [
               "academia",
               "health",
-              "marketing",
               "marketing/seo",
               "roleplay",
               "translation"
@@ -321,8 +320,8 @@
             "trained_for": [
               "roleplay"
             ],
-            "prompt": 0.62,
-            "completion": 2.42,
+            "prompt": 0.065,
+            "completion": 5.2,
             "note": "Ranked in ten categories including translation; the formal-register GLM."
           },
           {
@@ -381,7 +380,7 @@
           {
             "id": "google/gemini-3.5-flash-lite",
             "name": "Gemini 3.5 Flash Lite",
-            "trained_for": ["finance"],
+            "trained_for": [],
             "prompt": 0.3,
             "completion": 2.5,
             "note": "Succeeds 2.5 Flash at its price. Selectable, but no longer any tool's default — see _doc_tool_models."
