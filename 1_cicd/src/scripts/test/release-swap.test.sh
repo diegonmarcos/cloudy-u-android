@@ -144,6 +144,22 @@ echo "{\"next\":10,\"assets\":{\"1\":{\"name\":\"app.apk\",\"body\":\"stale\",\"
 SWAP_FORCE=1 sh "$SW" tag "$W/app.apk" >/dev/null 2>&1
 [ "$(body app.apk)" = new-bytes ] && ok "SWAP_FORCE=1 uploads even when the digest matches" || fail "SWAP_FORCE did not force"
 
+# a run that fails or is cancelled after its upload takes its own temporary asset with it
+temps() { python3 -c 'import json,sys;print(sum(1 for v in json.load(open(sys.argv[1]))["assets"].values() if ".swap-" in v["name"] or ".old-" in v["name"]))' "$W/state.json"; }
+died() { fresh; SWAP_SFX=4242 MOCK_FAIL_RENAME_TO="$2" sh "$1" tag "$W/app.apk" >"$W/out" 2>&1; rc=$?; }
+for step in app.apk.old-4242 app.apk; do
+    died "$SW" "$step"
+    [ "$rc" != 0 ] && [ "$(temps)" = 0 ] && [ "$(body app.apk)" = old-bytes ] && ok "rename to $step failing: non-zero, old asset live, no temp left" || fail "rename to $step failing left rc=$rc temps=$(temps) $(cat "$W/state.json")"
+done
+cp "$W/bin/gh" "$W/gh.real"
+sed 's|    st\["next"\] += 1; .*log("UPLOAD " + n)|&\n    if os.environ.get("MOCK_TERM"): os.kill(os.getppid(), 15)|' "$W/gh.real" > "$W/bin/gh"
+fresh; SWAP_SFX=4242 MOCK_TERM=1 sh "$SW" tag "$W/app.apk" >/dev/null 2>&1; rc=$?
+[ "$rc" != 0 ] && [ "$(temps)" = 0 ] && [ "$(body app.apk)" = old-bytes ] && ! grep -q '^RENAME' "$W/log" && ok "cancelled (SIGTERM) after the upload: temp removed, the swap does not go on" || fail "cancel left rc=$rc temps=$(temps) $(cat "$W/log")"
+cp "$W/gh.real" "$W/bin/gh"
+sed 's|^    pending=1$|    pending=""|' "$SW" > "$W/mut-noclean.sh"
+cmp -s "$SW" "$W/mut-noclean.sh" && fail "mutant noclean did not change the script"
+died "$W/mut-noclean.sh" app.apk.old-4242; [ "$(temps)" = 0 ] && fail "mutant noclean not caught" || ok "mutant: without the exit cleanup the temp asset stays (red)"
+
 # leftovers of cancelled runs: <name>.swap-<digits> / <name>.old-<digits> are swept per file before the upload
 names() { python3 -c 'import json,sys;print(",".join(sorted(v["name"] for v in json.load(open(sys.argv[1]))["assets"].values())))' "$W/state.json"; }
 # stale siblings + decoys: another file's sibling, a non-digit suffix, a name that merely contains "swap"

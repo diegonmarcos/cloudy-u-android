@@ -35,4 +35,10 @@ class StoreFactsParityTest {
             assertTrue(g.id, shelved(manifest, g).flatMap { s -> s.second.map { it.id } }.sorted() == expected)
         }
     }
+
+    @Test fun declaredWebAddressesFindTheirApp() {
+        val urls = StoreFacts.webUrls("""{"wasm":[{"path":"ac_cloud-calc","urls":["diegonmarcos.github.io/cloud-web/apps/cloud-calc/"]},{"path":"ac_cloud-nav","urls":[]}]}""")
+        assertTrue(StoreFacts.webUrlOf(manifest.app("calc")!!, urls) == "https://diegonmarcos.github.io/cloud-web/apps/cloud-calc/")
+        assertTrue(StoreFacts.webUrlOf(manifest.app("nav")!!, urls).isEmpty())
+    }
 }

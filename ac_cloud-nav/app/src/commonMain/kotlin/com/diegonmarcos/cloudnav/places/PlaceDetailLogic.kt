@@ -46,6 +46,14 @@ object PlaceDetailLogic {
         return null
     }
 
+    /** What a tap on the row opens, with the value to open; null for a plain text row. */
+    fun actionOf(row: PlaceDetailRow): Pair<PlaceAction, String>? = when (row.field.kind) {
+        "url" -> PlaceAction.URL to urlOf(row.value)
+        "phone" -> PlaceAction.PHONE to row.value
+        "email" -> PlaceAction.EMAIL to row.value
+        else -> null
+    }
+
     fun prettify(s: String) = s.replace('_', ' ').replaceFirstChar { it.uppercase() }
 
     fun urlOf(raw: String) = if (raw.startsWith("http")) raw else "https://$raw"
