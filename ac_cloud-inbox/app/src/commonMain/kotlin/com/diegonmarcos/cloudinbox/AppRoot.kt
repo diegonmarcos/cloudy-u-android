@@ -136,7 +136,9 @@ private fun BottomBar(decl: NavDecl, model: Inbox, screen: Screen, onSettings: (
                 }
             }
         }
-        NavBarBottom(decl.islandEntries(), screen.section, { screen.go(it.id) }, dark = true, modifier = Modifier.weight(1f))
+        // The weight sits on a Box: NavBarBottom puts its modifier inside its visibility wrapper, where a weight is ignored and the
+        // bar takes the whole row, leaving no width for the Actions button.
+        Box(Modifier.weight(1f)) { NavBarBottom(decl.islandEntries(), screen.section, { screen.go(it.id) }, dark = true) }
         SideButton("⋮", "Actions", "side_actions", { actions = true }) {
             DropUp(actions, { actions = false }) {
                 actions(model.spaces + model.workspaces.filter { it.account != "matrix" }).forEach { a ->
