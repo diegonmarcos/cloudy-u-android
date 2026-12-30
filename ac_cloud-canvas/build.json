@@ -8,7 +8,7 @@
   },
   "name": "cloud-canvas",
   "display_name": "Cloud Canvas",
-  "description": "Cloud Canvas (#1780): Draw, a paint app on the shared Compose canvas (brush, pencil, marker, eraser, fill, shapes, line, text, eyedropper, layers, undo/redo, pinch zoom, PNG export through the Storage Access Framework), with a sibling page Board, an infinite whiteboard (Quickdraw, MIT, vendored offline in a WebView, boards saved to app storage, #1787; the fleet's tldraw build is kept pinned but not shipped: tldraw 5 does not render without a licence key), and Play, a music mixer whose instruments play through a SoundFont engine by default (#1809: FluidSynth 2.5.1, LGPL-2.1, playing the General MIDI bank GeneralUser GS v2.0.3 on a low-latency Oboe stream; every instrument mapped to a GM preset and the kit to the GM drum map) or, as the selectable Classic engine, a sampled grand piano (Salamander Grand Piano, CC-BY 3.0), a sampled acoustic drum kit (MuldjordKit, CC-BY 4.0) and a synth (low-latency AudioTrack, polyphony, velocity layers; the synthesized piano and kit stay as the fallback), a 4 to 8 track mixer with loop recording and WAV export. Draw Enhancer sends a picture and a preset prompt to an image model through OpenRouter (key from Configs > AI or the fleet Account); Music Enhancer is a coming-soon placeholder. #1808 Painter: the Interactive Hexagon Grid, a cell painter on hex, square, triangle and octagon grids in 2D or on a 3D sphere (Three.js r128 and Inter vendored offline in a WebView, state saved to app storage). Bottom nav Draw | Painter | Board | Play | Enhancers: Board also has its own entry (the Draw > Board page stays), and Enhancers holds Draw Enhancer and Music Enhancer on one shared second row.",
+  "description": "Cloud Canvas (#1780): Draw, a paint app on the shared Compose canvas (brush, pencil, marker, eraser, fill, shapes, line, text, eyedropper, layers, undo/redo, pinch zoom, PNG export through the Storage Access Framework), with a sibling page Board, an infinite whiteboard (Quickdraw, MIT, vendored offline in a WebView, boards saved to app storage, #1787; the fleet's tldraw build is kept pinned but not shipped: tldraw 5 does not render without a licence key), and Play, a music mixer whose instruments play through a SoundFont engine by default (#1809: FluidSynth 2.5.1, LGPL-2.1, playing the General MIDI bank GeneralUser GS v2.0.3 on a low-latency Oboe stream; every instrument mapped to a GM preset and the kit to the GM drum map) or, as the selectable Classic engine, a sampled grand piano (Salamander Grand Piano, CC-BY 3.0), a sampled acoustic drum kit (MuldjordKit, CC-BY 4.0) and a synth (low-latency AudioTrack, polyphony, velocity layers; the synthesized piano and kit stay as the fallback), a 4 to 8 track mixer with loop recording and WAV export. Draw Enhancer sends a picture and a preset prompt to an image model through OpenRouter (key from Configs > AI or the fleet Account); Music Enhancer is a coming-soon placeholder. #1808 Painter: the Interactive Hexagon Grid, a cell painter on hex, square, triangle and octagon grids in 2D or on a 3D sphere (drawn on the Compose canvas, state saved to app storage). Bottom nav Draw | Painter | Board | Play | Enhancers: Board also has its own entry (the Draw > Board page stays), and Enhancers holds Draw Enhancer and Music Enhancer on one shared second row.",
   "category": "android",
   "android": {
     "application_id": "com.diegonmarcos.cloudcanvas",
@@ -36,7 +36,7 @@
     "log_sink_stream": "cloud-canvas"
   },
   "web": {
-    "_doc": "#2490 the web build is this app's own Kotlin Multiplatform module: the WASM-MANAGED job of ship-cloud-canvas.yml runs <module>:wasmJsBrowserDistribution from the same commit as the APK and publishes gh_asset. Board and Painter are not in the page yet and say so.",
+    "_doc": "#2490 the web build is this app's own Kotlin Multiplatform module: the WASM-MANAGED job of ship-cloud-canvas.yml runs <module>:wasmJsBrowserDistribution from the same commit as the APK and publishes gh_asset. Board and Painter are the same Compose pages as the APK's, saved in IndexedDB.",
     "kind": "wasm",
     "module": ":app",
     "host": "ubuntu-latest",
@@ -250,7 +250,7 @@
       "type": "library"
     },
     "libs:web-core": {
-      "_doc": "#1787 THE embedded web view (CloudWeb.create(ctx, WebProfile.APP_PAGE), render-process recovery, WebViewAssetLoader) for Draw > Board, shared BY REFERENCE.",
+      "_doc": "#1787 THE embedded web view, shared BY REFERENCE, for the shared Settings > Source shell of libs:ui-nav-bars; no page of this app is a web view (#2490).",
       "dir": "../ab_cloud-libs-shared/libs/web-core",
       "type": "library"
     },
@@ -260,12 +260,12 @@
       "type": "library"
     },
     "libs:canvas-draw": {
-      "_doc": "#1865 the Draw section (paint model, renderer, PNG, the Draw page and its controller) and its sibling page Board (the Quickdraw web page over libs:web-core), moved out of the app module unchanged.",
+      "_doc": "#1865 the Draw section (paint model, renderer, PNG, the Draw page and its controller) and its sibling page Board (a Compose port of Quickdraw), moved out of the app module unchanged.",
       "dir": "../ab_cloud-libs-shared/libs/canvas-draw",
       "type": "library"
     },
     "libs:canvas-painter": {
-      "_doc": "#1865 the Painter section (the cell-painter web page over libs:web-core and its store), moved out of the app module unchanged.",
+      "_doc": "#1865 the Painter section (the cell painter and its store), moved out of the app module unchanged.",
       "dir": "../ab_cloud-libs-shared/libs/canvas-painter",
       "type": "library"
     },
@@ -306,7 +306,7 @@
     }
   },
   "ui": {
-    "_doc": "#868 THE nav declaration (libs:bottomnav NavDecl) of Cloud Canvas (#1780, #1782): bottom nav Draw | Play | Draw Enhancer | Music Enhancer, the app opens on Draw. Each section holds one page; the Draw tools, the Play views and the Enhancer's panels are drawn inside the page. Music Enhancer is a coming-soon placeholder whose entry is greyed out. #1787 the Draw section holds two sibling pages, Draw (the paint canvas) and Board (an infinite whiteboard: Quickdraw in a WebView, offline), shown as the shared second row. #1808 Painter (a hex/square/triangle/octagon cell painter, Three.js in a WebView, offline, 2D or 3D Sphere) is inserted right after Draw; nothing else moved: Draw | Painter | Play | Draw Enhancer | Music Enhancer. #1808 nav: Board gets its own bottom-nav entry right after Painter (the Draw > Board second-row page stays as well; the entry declares no page of its own because page ids are unique app-wide, and the shell opens the same Board page for it), and the two Enhancer sections become ONE entry, Enhancers (section id enhance, kept so the `section enhance` deep link and saved selections still resolve), whose shared second row holds Draw Enhancer (the default) and Music Enhancer (still the greyed coming-soon placeholder); the old `section music` deep link opens Enhancers > Music Enhancer. Draw | Painter | Board | Play | Enhancers; no page was removed (NavShapeTest field parity).",
+    "_doc": "#868 THE nav declaration (libs:bottomnav NavDecl) of Cloud Canvas (#1780, #1782): bottom nav Draw | Play | Draw Enhancer | Music Enhancer, the app opens on Draw. Each section holds one page; the Draw tools, the Play views and the Enhancer's panels are drawn inside the page. Music Enhancer is a coming-soon placeholder whose entry is greyed out. #1787 the Draw section holds two sibling pages, Draw (the paint canvas) and Board (an infinite whiteboard, a Compose port of Quickdraw, offline), shown as the shared second row. #1808 Painter (a hex/square/triangle/octagon cell painter drawn on the Compose canvas, 2D or 3D Sphere) is inserted right after Draw; nothing else moved: Draw | Painter | Play | Draw Enhancer | Music Enhancer. #1808 nav: Board gets its own bottom-nav entry right after Painter (the Draw > Board second-row page stays as well; the entry declares no page of its own because page ids are unique app-wide, and the shell opens the same Board page for it), and the two Enhancer sections become ONE entry, Enhancers (section id enhance, kept so the `section enhance` deep link and saved selections still resolve), whose shared second row holds Draw Enhancer (the default) and Music Enhancer (still the greyed coming-soon placeholder); the old `section music` deep link opens Enhancers > Music Enhancer. Draw | Painter | Board | Play | Enhancers; no page was removed (NavShapeTest field parity).",
     "bottom_nav": [
       "draw",
       "painter",
@@ -445,7 +445,7 @@
         "On the piano and the pads, a hit near the bottom edge is louder than one near the top.",
         "In Painter, drag across the grid to paint; Rubber clears cells; View lets you pan (2D) or orbit (3D Sphere), and Center brings the grid back."
       ],
-      "privacy": "No ads, no trackers and no microphone: loops are recorded as notes. Board and Painter are served from the app itself and need no network; boards and the Painter grids are stored only in the app's private storage. Files are written only to the folder you pick. The only network call is the Draw Enhancer's, when you run it. A crash report is saved on the phone and sent only to the phone's own C3 WebServer over loopback.",
+      "privacy": "No ads, no trackers and no microphone: loops are recorded as notes. Board and Painter are part of the app and need no network; boards and the Painter grids are stored only in the app's private storage. Files are written only to the folder you pick. The only network call is the Draw Enhancer's, when you run it. A crash report is saved on the phone and sent only to the phone's own C3 WebServer over loopback.",
       "backends": [],
       "related": [
         {
@@ -457,7 +457,7 @@
           "why": "Installs and updates this app."
         }
       ],
-      "credits": "Sampled instruments: Salamander Grand Piano V3 by Alexander Holm, licensed CC-BY 3.0 (https://creativecommons.org/licenses/by/3.0/), from https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html (archive.org/details/SalamanderGrandPianoV3), a subset (every 3 semitones, velocity layers 4, 9 and 14 of 16) mixed to mono, shortened and encoded as Ogg Vorbis. MuldjordKit by Lars Muldjord (drumgizmo.org), FreePats stereo edition by Roberto (FreePats project), licensed CC-BY 4.0 (https://creativecommons.org/licenses/by/4.0/), from https://freepats.zenvoid.org/Percussion/acoustic-drum-kit.html, three velocity layers of nine kit pieces mixed to mono, shortened and encoded as Ogg Vorbis. Board: Quickdraw (https://github.com/quickdrawjs/quickdraw, @quickdrawjs/core 0.3.0), MIT licence, Copyright (c) 2026 Quickdraw contributors, with the Libre Baskerville font (SIL OFL 1.1). The fleet's tldraw build was the first choice but tldraw 5 does not render without a licence key, so it is not shipped. Painter: three.js r128 (https://threejs.org, three@0.128.0, with its OrbitControls), MIT licence, Copyright (c) 2010-2021 three.js authors; the Inter typeface, Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter, @fontsource/inter 5.3.0), SIL OFL 1.1. Play's SoundFont engine (#1809): FluidSynth 2.5.1 (https://www.fluidsynth.org), LGPL-2.1-or-later, dynamically linked from its official Android build with GLib and libsndfile (LGPL-2.1-or-later), PCRE, FLAC, Ogg, Vorbis and Opus (BSD-3-Clause); Oboe 1.9.0 (Apache-2.0, The Android Open Source Project); the SoundFont bank GeneralUser GS v2.0.3 by S. Christian Collins (https://www.schristiancollins.com), GeneralUser GS License v2.0. The Classic engine keeps the sampled instruments above."
+      "credits": "Sampled instruments: Salamander Grand Piano V3 by Alexander Holm, licensed CC-BY 3.0 (https://creativecommons.org/licenses/by/3.0/), from https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html (archive.org/details/SalamanderGrandPianoV3), a subset (every 3 semitones, velocity layers 4, 9 and 14 of 16) mixed to mono, shortened and encoded as Ogg Vorbis. MuldjordKit by Lars Muldjord (drumgizmo.org), FreePats stereo edition by Roberto (FreePats project), licensed CC-BY 4.0 (https://creativecommons.org/licenses/by/4.0/), from https://freepats.zenvoid.org/Percussion/acoustic-drum-kit.html, three velocity layers of nine kit pieces mixed to mono, shortened and encoded as Ogg Vorbis. Board: a Kotlin port of Quickdraw (https://github.com/quickdrawjs/quickdraw, @quickdrawjs/core 0.3.0), MIT licence, Copyright (c) 2026 Quickdraw contributors. The fleet's tldraw build was the first choice but tldraw 5 does not render without a licence key, so it is not shipped. Play's SoundFont engine (#1809): FluidSynth 2.5.1 (https://www.fluidsynth.org), LGPL-2.1-or-later, dynamically linked from its official Android build with GLib and libsndfile (LGPL-2.1-or-later), PCRE, FLAC, Ogg, Vorbis and Opus (BSD-3-Clause); Oboe 1.9.0 (Apache-2.0, The Android Open Source Project); the SoundFont bank GeneralUser GS v2.0.3 by S. Christian Collins (https://www.schristiancollins.com), GeneralUser GS License v2.0. The Classic engine keeps the sampled instruments above."
     }
   },
   "background_network": {

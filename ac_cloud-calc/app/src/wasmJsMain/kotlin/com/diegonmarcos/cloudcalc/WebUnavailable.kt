@@ -30,13 +30,6 @@ private fun reason(kind: String): String = when (kind) {
 @Composable
 fun WebUnavailable(mode: Declarations.Mode) = Unavailable(mode.label, reason(mode.kind))
 
-/** The form view the browser does not draw yet. */
-@Composable
-internal fun WebToolView(view: String) {
-    check(view == "world_clock") { "no web view $view" }
-    Unavailable("World clock", "The world clock page is drawn by the phone's clock library")
-}
-
 @Composable
 private fun Unavailable(label: String, why: String) {
     // the kit's drawing reads a kit palette, which this app's theme does not provide: hand it the theme's own colours

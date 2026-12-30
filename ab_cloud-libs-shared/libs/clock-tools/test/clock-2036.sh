@@ -24,7 +24,7 @@ from xml.sax.saxutils import quoteattr
 ROOT, JUNIT = os.environ["ROOT"], os.environ.get("JUNIT_OUT", "")
 LIB = "ab_cloud-libs-shared/libs/clock-tools/"
 K = LIB + "src/main/java/com/diegonmarcos/clocktools/"
-C = LIB + "core/src/main/kotlin/com/diegonmarcos/clocktools/"
+C = LIB + "core/src/commonMain/kotlin/com/diegonmarcos/clocktools/"
 FILES = {
     "service": K + "ClockService.kt", "engine": K + "ClockEngine.kt", "alerts": K + "ClockAlerts.kt", "ring": K + "RingActivity.kt",
     "screens": K + "ui/ClockScreens.kt", "manifest": LIB + "src/main/AndroidManifest.xml",
@@ -32,7 +32,7 @@ FILES = {
     "strings": LIB + "src/main/res/values/strings.xml", "strings_es": LIB + "src/main/res/values-es/strings.xml",
     "layout": LIB + "src/main/res/layout/clock_ring_card.xml",
     "robo": "ac_cloud-tasks/app/src/test/java/com/diegonmarcos/cloudagenda/ClockAlarm2036Test.kt",
-    "walk": LIB + "test/clock-1986-walk.sh", "jvm": LIB + "core/src/test/kotlin/com/diegonmarcos/clocktools/AlarmAlertTest.kt",
+    "walk": LIB + "test/clock-1986-walk.sh", "jvm": LIB + "core/src/commonTest/kotlin/com/diegonmarcos/clocktools/AlarmAlertTest.kt",
 }
 
 def load(root):

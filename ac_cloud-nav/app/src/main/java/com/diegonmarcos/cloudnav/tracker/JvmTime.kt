@@ -16,6 +16,10 @@ import java.time.ZoneId
 fun kotlinx.serialization.json.JsonObject.toOrg(): JSONObject = JSONObject(toString())
 fun JSONObject.kx(): kotlinx.serialization.json.JsonObject = Json.parseToJsonElement(toString()).jsonObject
 
+fun StepsFormat.time(ms: Long, zone: ZoneId): String = time(ms, zone.toKotlinTimeZone())
+
+fun StepsFormat.segment(s: Segment, zone: ZoneId): String = segment(s, zone.toKotlinTimeZone())
+
 fun DayTimeline.dayStart(d: LocalDate, zone: ZoneId): Long = dayStart(d.toKotlinLocalDate(), zone.toKotlinTimeZone())
 
 fun Aggregates.perDay(store: List<TlSegment>, days: List<LocalDate>, nowMs: Long, zone: ZoneId,

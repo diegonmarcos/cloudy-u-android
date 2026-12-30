@@ -73,7 +73,6 @@
   "ac_cloud-canvas/app/build.gradle": 1,
   "ac_cloud-canvas/build.sh": 4,
   "ac_cloud-canvas/tools/vendor-board.py": 1,
-  "ac_cloud-canvas/tools/vendor-painter.py": 1,
   "ac_cloud-chat/.github/actions/bandwidth-throttling/action.yml": 1,
   "ac_cloud-chat/.github/actions/start-proxy/action.yml": 1,
   "ac_cloud-chat/.github/workflows/github-release.yml": 1,

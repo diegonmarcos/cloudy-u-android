@@ -10,13 +10,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFontFamilyResolver
+import com.diegonmarcos.cloudcanvas.board.BoardStore
+import com.diegonmarcos.cloudcanvas.painter.PainterStore
+import com.diegonmarcos.cloudcanvas.store.IdbFiles
 import com.diegonmarcos.cloudcanvas.ui.AiConfigsPage
+import com.diegonmarcos.cloudcanvas.ui.BoardController
+import com.diegonmarcos.cloudcanvas.ui.BoardScreen
+import com.diegonmarcos.cloudcanvas.ui.PainterController
+import com.diegonmarcos.cloudcanvas.ui.PainterScreen
 import com.diegonmarcos.cloudcanvas.ui.CanvasHost
 import com.diegonmarcos.cloudcanvas.ui.CanvasShell
 import com.diegonmarcos.cloudcanvas.ui.DrawController
@@ -26,7 +34,6 @@ import com.diegonmarcos.cloudcanvas.ui.EnhanceScreen
 import com.diegonmarcos.cloudcanvas.ui.PlayScreen
 import com.diegonmarcos.cloudcanvas.ui.rememberPlayController
 import com.diegonmarcos.fleet.platform.AppPlatform
-import com.diegonmarcos.fleet.platform.KitUnavailable
 import com.diegonmarcos.fleet.platform.LocalAppPlatform
 import com.diegonmarcos.superapp.bottomnav.NavDecl
 import com.diegonmarcos.superapp.uikit.CloudKitTheme
@@ -62,14 +69,17 @@ fun AppRoot(platform: AppPlatform, start: String?) {
             val play = rememberPlayController(first.demo, platform.docs.require("audio.default_engine"))
             val host = remember { WebEnhanceHost(platform, color("app_error")) { configs = true } }
             val enhance = remember { EnhanceController(host, draw, scope) }
+            // the boards and the painting live in IndexedDB, which has to be read before the pages can open
+            val board by produceState<BoardController?>(null) { value = BoardController(BoardStore(IdbFiles.open("cloud-canvas-boards")), fonts) }
+            val painter by produceState<PainterController?>(null) { value = PainterController(PainterStore(IdbFiles.open("cloud-canvas-painter")), first.painter) }
             if (configs) Column(Modifier.fillMaxSize().background(color("app_background"))) {
                 TextButton(onClick = { configs = false }) { Text("Back") }
                 Text("Configs > AI", color = MaterialTheme.colorScheme.onSurface)
                 AiConfigsPage(host, Modifier.weight(1f))
             } else CanvasShell(first, nav, CanvasHost(
                 draw = { DrawScreen(draw, first.panel, it) },
-                board = { KitUnavailable("Board", "The whiteboard is not in the web build yet: open Cloud Canvas on the phone.", it) },
-                painter = { KitUnavailable("Painter", "The cell painter is not in the web build yet: open Cloud Canvas on the phone.", it) },
+                board = { m -> board?.let { BoardScreen(it, m) } },
+                painter = { m -> painter?.let { PainterScreen(it, m) } },
                 play = { PlayScreen(play, first.view, it) },
                 enhance = { EnhanceScreen(enhance, first, it) },
                 configs = { configs = true },

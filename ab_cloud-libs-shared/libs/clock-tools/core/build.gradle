@@ -1,4 +1,6 @@
 // libs:clock-tools-core (#1668, was Cloud Calc's :clock, #768) - the clock's rules as a plain-JVM module, shared BY REFERENCE
+// #2490 the module is src/commonMain + src/commonTest (kotlinx-datetime, kotlinx.serialization): the APKs build it as this JVM
+// module, and a web build adds the same src/commonMain to its own common sources. It stays on the JVM plugin for PIT.
 // with libs:clock-tools (the Android half and the screens): alarm recurrence across repeat days and DST, timers, stopwatch
 // laps, interval phases, what each AlarmManager wakeup does, the stored JSON, the clock declaration, and #1667's world
 // clock: the reference time converter, the default city's table and the 00-24 h day bars with sunrise / sunset computed
@@ -19,11 +21,13 @@ kotlin {
     }
 }
 
+sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
+sourceSets.test.kotlin.srcDirs += 'src/commonTest/kotlin'
+
 dependencies {
-    // Android's own org.json at runtime; the real library for the JVM suite and PIT.
-    compileOnly 'org.json:json:20240303'
-    testImplementation 'org.json:json:20240303'
-    testImplementation 'junit:junit:4.13.2'
+    implementation 'org.jetbrains.kotlinx:kotlinx-datetime:0.7.1'   // TimeZone, LocalDate and DayOfWeek are in the rules' API
+    implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'
+    testImplementation 'org.jetbrains.kotlin:kotlin-test-junit'
 }
 
 // MUTATION TESTING. PIT plants mutants (flipped comparisons, removed calls, swapped returns) in the rules and runs the

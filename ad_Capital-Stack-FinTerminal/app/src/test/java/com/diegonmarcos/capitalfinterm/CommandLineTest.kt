@@ -22,7 +22,8 @@ class CommandLineTest {
     }
 
     @Test fun everySectionAndEverySubPageHasAFunction() {
-        assertEquals(DataFiles.barSections().toSet(), withPages.map { it.first }.toSet())
+        // #2499 Home is off the bar (the first row's glyph opens it) and keeps its page, so it keeps its function
+        assertEquals(DataFiles.barSections().toSet() + "start", withPages.map { it.first }.toSet())
         for ((id, label) in withPages) {
             val home = functions.first { it.section == id && it.dashboard.isEmpty() && it.page.isEmpty() }
             // #2465 the word of News stays NW: NEWS is the News page's mnemonic

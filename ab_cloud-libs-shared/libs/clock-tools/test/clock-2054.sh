@@ -27,7 +27,7 @@ from xml.sax.saxutils import quoteattr
 ROOT, JUNIT = os.environ["ROOT"], os.environ.get("JUNIT_OUT", "")
 LIB = "ab_cloud-libs-shared/libs/clock-tools/"
 K = LIB + "src/main/java/com/diegonmarcos/clocktools/"
-C = LIB + "core/src/main/kotlin/com/diegonmarcos/clocktools/"
+C = LIB + "core/src/commonMain/kotlin/com/diegonmarcos/clocktools/"
 T = "ac_cloud-tasks/app/src/main/java/com/diegonmarcos/cloudagenda/"
 FILES = {
     "service": K + "ClockService.kt", "engine": K + "ClockEngine.kt", "ring": K + "RingActivity.kt", "dnd": K + "ClockDnd.kt",
@@ -36,8 +36,8 @@ FILES = {
     "strings": LIB + "src/main/res/values/strings.xml", "strings_es": LIB + "src/main/res/values-es/strings.xml",
     "tasks_json": "ac_cloud-tasks/build.json", "calc_json": "ac_cloud-calc/build.json", "tasks_app": T + "ui/TasksApp.kt", "tasks_nav": T + "ui/Nav.kt",
     "robo": "ac_cloud-tasks/app/src/test/java/com/diegonmarcos/cloudagenda/ClockModes2054Test.kt",
-    "jvm_modes": LIB + "core/src/test/kotlin/com/diegonmarcos/clocktools/AlarmModeTest.kt",
-    "jvm_dnd": LIB + "core/src/test/kotlin/com/diegonmarcos/clocktools/DndEntryTest.kt",
+    "jvm_modes": LIB + "core/src/commonTest/kotlin/com/diegonmarcos/clocktools/AlarmModeTest.kt",
+    "jvm_dnd": LIB + "core/src/commonTest/kotlin/com/diegonmarcos/clocktools/DndEntryTest.kt",
     "walk": LIB + "test/clock-2054-walk.sh",
 }
 

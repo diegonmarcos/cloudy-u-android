@@ -39,6 +39,7 @@ internal class WebHost(private val platform: AppPlatform) : CalcHost {
     override fun ToolView(mode: Declarations.Mode, view: String) = when (view) {
         "fft" -> FftView(sound)
         "tone" -> SoundGeneratorPage(mode, sound)
-        else -> WebToolView(view)
+        "world_clock" -> WebWorldClock()
+        else -> error("no web view $view")
     }
 }
