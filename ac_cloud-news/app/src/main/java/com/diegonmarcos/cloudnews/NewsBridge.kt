@@ -496,6 +496,13 @@ class NewsBridge(private val ctx: Context) {
         return JSONObject().put("job", job).toString()
     }
 
+    /** #2490 the same door without the job and poll, for the shared Compose tab (not on the JavaScript interface). */
+    fun eventFetchNow(ticketerId: String, requestJson: String, force: Boolean): String =
+        fetcher.fetch(ticketerId, JSONObject(requestJson), force).toString()
+
+    fun apifyNow(sourceId: String, actor: String, inputJson: String, cacheHours: Double, force: Boolean): String =
+        apify.run(sourceId, actor, inputJson, cacheHours, force).toString()
+
     /** `{pending:true}` until the job is done, then its result once (and forgotten). */
     @JavascriptInterface
     fun eventFetchResult(job: String): String {

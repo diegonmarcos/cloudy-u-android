@@ -24,7 +24,7 @@
     "lnktree": {"label": "Lnktree", "tile_group": "Projects",       "start": "#0F766E", "end": "#1E1B4B"},
     "services": {"label": "Services", "tile_group": "Services (not checked: KG Store keeps agi colours)",     "start": "#0369A1", "end": "#1E3A8A"}
   },
-  "_doc_glyphs": "24dp glyph paths (Material Icons, Apache-2.0, unless noted; canvas is drawn for Cloud Canvas (Material brush); chat_bubbles is drawn for Cloud Chat (ac_cloud-inbox): two speech bubbles, the front one with three dots; wiki is drawn for Cloud Wiki (Material menu_book, an open book); kg_graph is drawn for Cloud KG Store: three nodes and their edges; omniverse, finterm, cad and biomed are drawn for the Lnktree apps: an orbit, candlesticks, a set square and rising steps). One glyph per app: the guard fails when two apps declare the same glyph or two glyphs draw the same path.",
+  "_doc_glyphs": "24dp glyph paths (Material Icons, Apache-2.0, unless noted; canvas is drawn for Cloud Canvas (Material brush); chat_bubbles is drawn for Cloud Chat (ac_cloud-inbox): two speech bubbles, the front one with three dots; wiki is drawn for Cloud Wiki (Material menu_book, an open book); kg_graph is drawn for Cloud KG Store: three nodes and their edges; omniverse, finterm, cad and biomed are drawn for the Lnktree apps: an orbit, candlesticks, a set square and rising steps; circus_tent is drawn for CG-Zirkusverse, a tent with a pennant). One glyph per app: the guard fails when two apps declare the same glyph or two glyphs draw the same path.",
   "glyphs": {
     "shopping_cart": "M7,18c-1.1,0 -1.99,0.9 -1.99,2S5.9,22 7,22s2,-0.9 2,-2 -0.9,-2 -2,-2zM1,2v2h2l3.6,7.59 -1.35,2.45c-0.16,0.28 -0.25,0.61 -0.25,0.96 0,1.1 0.9,2 2,2h12v-2L7.42,15c-0.14,0 -0.25,-0.11 -0.25,-0.25l0.03,-0.12 0.9,-1.63h7.45c0.75,0 1.41,-0.41 1.75,-1.03l3.58,-6.49c0.08,-0.14 0.12,-0.31 0.12,-0.48 0,-0.55 -0.45,-1 -1,-1L5.21,4l-0.94,-2L1,2zM17,18c-1.1,0 -1.99,0.9 -1.99,2s0.89,2 1.99,2 2,-0.9 2,-2 -0.9,-2 -2,-2z",
     "apps": "M4,8h4V4H4v4zM10,20h4v-4h-4v4zM4,20h4v-4H4v4zM4,14h4v-4H4v4zM10,14h4v-4h-4v4zM16,4v4h4V4h-4zM10,8h4V4h-4v4zM16,14h4v-4h-4v4zM16,20h4v-4h-4v4z",
@@ -55,6 +55,7 @@
     "chat": "M20,2H4c-1.1,0 -1.99,0.9 -1.99,2L2,22l4,-4h14c1.1,0 2,-0.9 2,-2V4c0,-1.1 -0.9,-2 -2,-2zM6,9h12v2H6V9zM14,14H6v-2h8v2zM18,8H6V6h12v2z",
     "person": "M12,12c2.21,0 4,-1.79 4,-4s-1.79,-4 -4,-4 -4,1.79 -4,4 1.79,4 4,4zM12,14c-2.67,0 -8,1.34 -8,4v2h16v-2c0,-2.66 -5.33,-4 -8,-4z",
     "movie": "M18,4l2,4h-3l-2,-4h-2l2,4h-3l-2,-4H8l2,4H7L5,4H4c-1.1,0 -1.99,0.9 -1.99,2L2,18c0,1.1 0.9,2 2,2h16c1.1,0 2,-0.9 2,-2V4h-4z",
+    "circus_tent": "M12,2l1,1.5L12,5v1l9,6h-2v9h-5v-6l-2,-3 -2,3v6H5v-9H3l9,-6V5z",
     "terminal": "M20,4H4C2.89,4 2,4.9 2,6v12c0,1.1 0.89,2 2,2h16c1.1,0 2,-0.9 2,-2V6C22,4.9 21.11,4 20,4zM20,18H4V8h16V18zM18,17h-6v-2h6V17zM7.5,17l-1.41,-1.41L8.67,13l-2.59,-2.59L7.5,9l4,4L7.5,17z",
     "place": "M12,2C8.13,2 5,5.13 5,9c0,5.25 7,13 7,13s7,-7.75 7,-13c0,-3.87 -3.13,-7 -7,-7zM12,11.5c-1.38,0 -2.5,-1.12 -2.5,-2.5s1.12,-2.5 2.5,-2.5 2.5,1.12 2.5,2.5 -1.12,2.5 -2.5,2.5z",
     "rss_feed": "M6.18,15.64c1.2,0 2.18,0.98 2.18,2.18S7.38,20 6.18,20 4,19.02 4,17.82s0.98,-2.18 2.18,-2.18zM4,4.44v2.83c7.03,0 12.73,5.7 12.73,12.73h2.83c0,-8.59 -6.97,-15.56 -15.56,-15.56zM4,10.1v2.83c3.9,0 7.07,3.17 7.07,7.07h2.83c0,-5.47 -4.43,-9.9 -9.9,-9.9z",

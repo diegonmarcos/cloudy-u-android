@@ -28,6 +28,10 @@ const CONTROLS = {
   form: ["calc_forms"],
   data_converter: ["calc_input"],
   nutrition: ["calc_input"],
+  meter: ["calc_result"],
+  sound_events: ["sound_listen"],
+  sound_history: ["sound_run"],
+  sound_generator: ["sound_play"],
   // nothing a browser can do: the one "needs the phone" drawing, never the listing
   ...Object.fromEntries(["bluetooth", "nfc", "wifi", "fleet_perms", "fleet_notifications", "fleet_logcat", "fleet_xray", "fleet_remote"].map((k) => [k, ["platform_unavailable"]])),
 };

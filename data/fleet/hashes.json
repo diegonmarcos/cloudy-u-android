@@ -181,8 +181,8 @@
    "size": 18481
   },
   "shared/agi-context": {
-   "sha256": "f5806555756c381cf92e7b1e19151c681531f7b50a1d7398ed199f0e3bb16fba",
-   "size": 187753
+   "sha256": "989c90149e33fefdaf59a31821b71accefeacad16f5467248d4c413b9481842e",
+   "size": 188631
   },
   "shared/ai-catalogue": {
    "sha256": "1840a9b6bc7c535688a8b946751f42366f8f83e6ed9be6fbc68b2ff7f641a81d",
@@ -197,8 +197,8 @@
    "size": 3227
   },
   "shared/app-perms": {
-   "sha256": "346265ab1551570bc114078f746842873356650fb68d36cfc706fd6bc214da55",
-   "size": 26116
+   "sha256": "2edafe02853fa2dbed5088e7064f92bd21ad9aca4290f05487525ad2e549950e",
+   "size": 26220
   },
   "shared/appstore-controls": {
    "sha256": "d5a8e343379627f935dd75c970495c9a6d0bb67d27a3bc7f6153bbfadab17666",
@@ -245,16 +245,16 @@
    "size": 2151
   },
   "shared/constellation-fleet": {
-   "sha256": "8413abb3cf057a6407a71435c4309dacaa476e38f75c1243a173ef7de8bbe09d",
-   "size": 59041
+   "sha256": "ac13c0e671a53dc9738c522ff3e31c666c518e8d43c08665440922de7da66b59",
+   "size": 59833
   },
   "shared/data-sources": {
-   "sha256": "5a9785491654d33675bd3572e5021c6bc89676426d34acedf9fe6cd86378102e",
-   "size": 20473
+   "sha256": "030765da2a4454ccb584597d6a72f1724c00aa3acb67d8e983831420a1ca1673",
+   "size": 20697
   },
   "shared/device-access": {
-   "sha256": "cadacaa135235b2a47d9d64d93e2873b68b927c67ac0ed9c89ee0a61da99dc5a",
-   "size": 188551
+   "sha256": "87aaa7b784be9ce1b52ec15a0f6d7e5d20164e41a9d61dfaf89ac8bcd5f8662f",
+   "size": 191111
   },
   "shared/file-editor-languages": {
    "sha256": "8281ebd3e52a7ff0e63f9f54370345f65c20f3d51829c0b34204b8c0706d5d87",
@@ -281,12 +281,12 @@
    "size": 4814
   },
   "shared/launcher-folder-assignments/cloud": {
-   "sha256": "0f4a1f435831a4e1a3ab3e85ae0f374acbb2dd72ae9c8601e978975366f8b019",
-   "size": 4557
+   "sha256": "d935e1cb2bcfba8f6d6d62adaeb83082d7bb7037b5d0e4c6c2de4a5d6e5aec3b",
+   "size": 4745
   },
   "shared/launcher-folder-assignments/phone": {
-   "sha256": "8b91cd121daecfa00521b2f87dd2c84cdde7dd63d783d8af34dee82b4503640d",
-   "size": 4885
+   "sha256": "e8b15b15b5ce79161c941237863c2c5540c2be08d63bbdb9ca573030b884ddba",
+   "size": 4998
   },
   "shared/launcher-folders/cloud": {
    "sha256": "1719d1fb76ccae4a12f2f9388bc9c4ebb273b70e00f8ee3052dffd251f785f35",

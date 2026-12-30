@@ -10,16 +10,12 @@ import com.diegonmarcos.cloudcalc.jev.JevConfig
 import com.diegonmarcos.cloudcalc.decide.kx
 import com.diegonmarcos.cloudcalc.decide.org
 import com.diegonmarcos.cloudcalc.jev.JevRouter
-import com.diegonmarcos.cloudcalc.sound.Air
 import com.diegonmarcos.cloudcalc.sound.Analysis
 import com.diegonmarcos.cloudcalc.sound.Dsp
 import com.diegonmarcos.cloudcalc.sound.Generator
-import com.diegonmarcos.cloudcalc.sound.Notes
-import com.diegonmarcos.cloudcalc.sound.Pitch
 import com.diegonmarcos.cloudcalc.sound.Session
 import org.json.JSONArray
 import org.json.JSONObject
-import kotlin.math.min
 import com.diegonmarcos.superapp.image.mlkit.Recognition
 import com.diegonmarcos.superapp.sound.SoundEngine
 import com.diegonmarcos.superapp.sound.SoundConfig
@@ -35,64 +31,19 @@ import java.io.File
 object SoundFlow {
     const val SOUND_USE = "sound"
 
-    /** One live reading: what the meter, the History graphs and the waterfall show. */
-    data class Reading(
-        val levelDb: Double,
-        val aDb: Double,
-        val cDb: Double,
-        val peakDb: Double,
-        val dominantHz: Double,
-        val f0: Double?,
-        val note: Notes.Note?,
-        val wavelengthM: Double?,
-        val spectrumDb: DoubleArray,
-        val pcm: ShortArray,
-    )
+    fun analyze(pcm: ShortArray, sampleRate: Int, cfg: SoundDecl.Config = SoundDecl.config): Analysis.Result = SoundMaths.analyze(pcm, sampleRate, cfg)
 
-    /** [pcm]'s size must be a power of two (the FFT size). Levels are calibrated by [knobs]. */
-    fun reading(pcm: ShortArray, sampleRate: Int, cfg: SoundDecl.Config, knobs: SoundStore.Knobs): Reading {
-        val level = Dsp.levelDbfs(pcm)
-        val spectrum = Dsp.spectrumDb(pcm, pcm.size)
-        val a = cfg.analysis
-        val f0 = if (level < a.silenceDb) null
-            else Pitch.yin(Dsp.toDoubles(pcm, min(pcm.size, a.frame)), sampleRate, a.fmin, a.fmax, a.yinThreshold)?.hz
-        val dominant = Dsp.peakHzInterpolated(spectrum, sampleRate)
-        return Reading(
-            level + knobs.calibrationDb,
-            Dsp.aWeightedDbfs(level, spectrum, sampleRate) + knobs.calibrationDb,
-            Dsp.cWeightedDbfs(level, spectrum, sampleRate) + knobs.calibrationDb,
-            Dsp.peakDbfs(pcm),
-            dominant,
-            f0,
-            f0?.let { Notes.of(it, knobs.a4Hz) },
-            Air.wavelength(f0 ?: dominant, knobs.speed),
-            spectrum,
-            pcm,
-        )
-    }
-
-    fun analyze(pcm: ShortArray, sampleRate: Int, cfg: SoundDecl.Config = SoundDecl.config): Analysis.Result =
-        Analysis.analyze(Dsp.toDoubles(pcm), sampleRate, cfg.analysis)
-
-    /** What a screen and the debug route report for a buffer: the model's summary plus wavelength. */
-    fun summary(r: Analysis.Result, knobs: SoundStore.Knobs): JSONObject {
-        val d = Session.describe(r, knobs.calibrationDb, knobs.a4Hz).org()
-        val f = r.f0 ?: r.peakHz
-        val note = r.f0?.let { Notes.of(it, knobs.a4Hz) }
-        return d.put("frequency_hz", Math.round(f * 10) / 10.0)
-            .put("cents", note?.let { Math.round(it.cents) } ?: JSONObject.NULL)
-            .put("wavelength_m", Air.wavelength(f, knobs.speed)?.let { Math.round(it * 10000) / 10000.0 } ?: JSONObject.NULL)
-            .put("speed_of_sound_m_s", Math.round(knobs.speed * 10) / 10.0)
-    }
+    /** [SoundMaths.summary] in the shape the debug route and the decision answers are built in. */
+    fun summary(r: Analysis.Result, knobs: Knobs): JSONObject = SoundMaths.summary(r, knobs).org()
 
     /** Guard, render, keep (for /api/sound/analyze?source=generator) and, unless [play] is false, play. */
-    fun generate(ctx: Context, spec: Generator.Spec, play: Boolean): SoundStore.Generated {
+    fun generate(ctx: Context, spec: Generator.Spec, play: Boolean): Generated {
         val cfg = SoundDecl.config
         val g = Generator.guard(spec, cfg.limits, cfg.sampleRate, Player.deviceVolume(ctx))
         val pcm = Generator.pcm16(Generator.render(g.spec, cfg.sampleRate, cfg.limits.fadeMs))
         // played reports what the speaker accepted, not what was asked for.
         val played = play && runCatching { Player.play(pcm, cfg.sampleRate) }.isSuccess
-        return SoundStore.Generated(g.spec, g.notes, pcm, cfg.sampleRate, System.currentTimeMillis(), played).also { SoundStore.lastGenerated = it }
+        return Generated(g.spec, g.notes, pcm, cfg.sampleRate, System.currentTimeMillis(), played).also { SoundStore.lastGenerated = it }
     }
 
     @Volatile private var engine: SoundEngine? = null
@@ -118,7 +69,7 @@ object SoundFlow {
      * app's measurements; offline, no token, a timeout or an error fall back to YAMNet on device, and
      * the result says so. Recorded as the sound type's last route (RecognitionRoutes).
      */
-    fun identifyRouted(ctx: Context, pcm: ShortArray, sampleRate: Int, r: Analysis.Result?, knobs: SoundStore.Knobs, route: String? = null): Identified {
+    fun identifyRouted(ctx: Context, pcm: ShortArray, sampleRate: Int, r: Analysis.Result?, knobs: Knobs, route: String? = null): Identified {
         val chosen = route ?: SoundPrefs.route(ctx)
         var decision: Decision? = null
         val hasToken = if (chosen == SoundConfig.OPENROUTER) JevStore.token(ctx).present else null
@@ -156,7 +107,7 @@ object SoundFlow {
      * over build.json::jev.identify.sound's classes plus its extras. The spectrogram of [pcm]
      * rides along only when the model takes images.
      */
-    fun identify(ctx: Context, pcm: ShortArray, sampleRate: Int, r: Analysis.Result, knobs: SoundStore.Knobs): Decision {
+    fun identify(ctx: Context, pcm: ShortArray, sampleRate: Int, r: Analysis.Result, knobs: Knobs): Decision {
         val image = if (modelTakesImages(ctx)) Spectrogram.dataUrl(spectrogramImage(ctx, pcm, sampleRate)) else null
         return JevRouter.identify(JevStore.config(ctx), JevStore.http, null, model(ctx), SOUND_USE, summary(r, knobs).kx(), image)
     }
@@ -175,7 +126,7 @@ object SoundFlow {
             val start = if (w > 1) (span.toLong() * x / (w - 1)).toInt() else 0
             if (start + n > pcm.size) continue
             val bands = Session.logBands(Dsp.spectrumDb(pcm.copyOfRange(start, start + n), n), sampleRate, h, cfg.history.fminHz)
-            for (y in 0 until h) px[(h - 1 - y) * w + x] = Spectrogram.colour(bands[y], FLOOR_DB, quiet, mid, loud)
+            for (y in 0 until h) px[(h - 1 - y) * w + x] = Spectrogram.colour(bands[y], SoundMaths.FLOOR_DB, quiet, mid, loud)
         }
         return Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888)
     }
@@ -191,5 +142,4 @@ object SoundFlow {
     }
 
     /** The waterfall's quiet end: a band this far below full scale is drawn as silence. */
-    const val FLOOR_DB = -100.0
 }

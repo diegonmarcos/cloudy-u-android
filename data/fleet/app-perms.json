@@ -963,6 +963,11 @@
      "why": "The credentials you filed in Cloud Account for this app (API keys, tokens), read one by one."
     }
    ]
+  },
+  "com.diegonmarcos.zirkusverse": {
+   "needs": [],
+   "first_run": "libs:perms",
+   "helpers": []
   }
  }
 }

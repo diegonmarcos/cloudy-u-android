@@ -507,6 +507,11 @@
     }
    ]
   },
+  "com.diegonmarcos.zirkusverse": {
+   "app": "ad_CG-Zirkusverse",
+   "data_sources": [],
+   "none_reason": "Reads no data at runtime: its pages and their content are bundled in the APK, generated from pinned commits."
+  },
   "com.diegonmarcos.cloudwallet": {
    "app": "ac_cloud-wallet",
    "data_sources": [

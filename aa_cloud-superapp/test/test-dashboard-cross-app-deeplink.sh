@@ -162,10 +162,10 @@ ROWS = {
     # boards; with the list gone there are no longer two kinds of destination in
     # the row for it to divide, so it went with them rather than floating at the
     # head of a row whose every tile is now the same kind of tile.
-    "Projects":  ["wiki", "lnktree-sep-0", "cloud-superapp", "omniverse", "lnktree-sep-1", "finterm", "biomed", "cad", "lnktree-sep-2", "circusverse"],  # #1778: Wiki | SuperApp, Omniverse | FinTerm, BioMed, CAD | Circusverse; was SuperApp | Omniverse | FinTerm | CAD BioMed;  # owner 2026-10-30: SuperApp leads (moved from Configs); #1331 owner order: Omniverse | FinTerm | CAD BioMed (was Projects W, #1212)
+    "Projects":  ["wiki", "lnktree-sep-0", "cloud-superapp", "omniverse", "lnktree-sep-1", "finterm", "biomed", "cad", "zirkusverse"],  # #1778: Wiki | SuperApp, Omniverse | FinTerm, BioMed, CAD | Circusverse; was SuperApp | Omniverse | FinTerm | CAD BioMed;  # owner 2026-10-30: SuperApp leads (moved from Configs); #1331 owner order: Omniverse | FinTerm | CAD BioMed (was Projects W, #1212)
 }
 
-ROWS_SOON = {"circusverse"}   # #1778 the coming_soon placeholders of the rows pinned above
+ROWS_SOON = set()   # #1778 the coming_soon placeholders of the rows pinned above (#2500: Zirkusverse is an app now, none left)
 
 # Every target, spelled the way the ROUTER resolves it and not the way the tile
 # reads on screen. MyStudy and MyTrips are the reason this table exists: their
@@ -184,6 +184,7 @@ TARGETS = {
     "finterm": "extapp:capital-stack-finterminal",
     "cad": "extapp:hardtech-cad",
     "biomed": "extapp:hardtech-biomed",
+    "zirkusverse": "extapp:cg-zirkusverse",   # #2500 the Zirkusverse app (was the coming_soon Circusverse)
     "myvault":     "extapp:cloud-me#page:secrets/logins",   # #2058 Me-Vault opens Vault > Secrets
     "mydata":      "extapp:cloud-me#page:text/data-browser",   # #2058 Me-Data
     "myconfigs":   "extapp:cloud-me#page:cfg-infra/ha-repos",   # #2058 Me-Configs

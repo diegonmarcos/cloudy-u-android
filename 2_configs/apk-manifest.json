@@ -219,8 +219,30 @@
       "application_id": "cld.camera",
       "description": "Diego's Cloud Camera — our own signed build of GrapheneOS Camera. Modern CameraX (photo, video, QR/barcode scan, timer, zoom/exposure bars, in-app gallery), pur",
       "web": {
-        "kind": "none",
-        "reason": "#2463: the web bridge is deleted (owner order); this app is listed in WebApps again when its Kotlin Multiplatform module builds its own wasm."
+        "_doc": "#2490 the web build is the :shared Kotlin Multiplatform module (AGP 9 keeps it out of the application module): the WASM-MANAGED job of ship-cloud-camera.yml builds it from the same commit as the APK. It draws the camera's modes and option categories from this file and res/xml/camera_options.xml over getUserMedia and MediaRecorder; captures stay in the browser's private storage. gradle_args: libs:platform pairs com.android.library with Kotlin Multiplatform, which AGP 9 accepts only with the legacy DSL; record-verification.yml records with the same two flags.",
+        "kind": "wasm",
+        "module": ":shared",
+        "host": "ubuntu-latest",
+        "entry": "index.html",
+        "artifact": "Cloud-Camera.wasm.zip",
+        "gh_asset": "Cloud-Camera.wasm.zip",
+        "portal_slug": "cloud-camera",
+        "size_budget_mb": 20,
+        "gradle_args": [
+          "-Pandroid.newDsl=false",
+          "-Pandroid.builtInKotlin=false"
+        ],
+        "testers": [
+          "test-camera-web.sh"
+        ],
+        "inputs": [
+          "settings.gradle.kts",
+          "build.gradle.kts",
+          "gradle",
+          "app/src/main/res/xml/camera_options.xml",
+          "../ab_cloud-libs-shared/libs/platform/src",
+          "../ab_cloud-libs-shared/libs/platform/build.gradle"
+        ]
       }
     },
     {
@@ -612,7 +634,8 @@
           "declared-apps": "https://raw.githubusercontent.com/diegonmarcos/cloudy-u-android/main/aa_cloud-superapp/build.json",
           "release": "https://api.github.com/repos/diegonmarcos/cloudy-u-android/releases/tags/latest",
           "runs": "https://api.github.com/repos/diegonmarcos/cloudy-u-android/actions/runs?branch=main&per_page=100",
-          "commits": "https://api.github.com/repos/diegonmarcos/cloudy-u-android/commits?sha=main&per_page=100"
+          "commits": "https://api.github.com/repos/diegonmarcos/cloudy-u-android/commits?sha=main&per_page=100",
+          "web-apps": "https://raw.githubusercontent.com/diegonmarcos/cloudy-u-android/main/ac_cloud-c3/data/webapps_declared.json"
         },
         "docs": {
           "sources": "build.json::web.data",

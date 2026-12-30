@@ -12,6 +12,7 @@ injection, whose job names it needs.
 The page's publish gate hashes: the app module (src/wasmJsMain included), the app root's Gradle files and build.json, src/commonMain,
 src/wasmJsMain and build.gradle of every module of build.json::modules that has a commonMain, build-logic, the fleet manifest, the shared
 page entry (ab_cloud-libs-shared/web-host) where the app uses it, the web.static_assets sources and the web.inputs paths.
+web.gradle_args adds flags to the web build alone.
 web.root (default the app dir) is the gradle root the page is built from, web.gradle_path the module's path in it (default
 web.module, which is its directory), web.dist the page's directory (default <module>/build/...); web.testers narrows the wasm job's shell testers.
 """
@@ -79,6 +80,7 @@ def job(root, app, cfg, text):
         "NEEDS": "    needs: [%s]" % ", ".join(has) if has else "",
         "GO": "needs.wave.outputs.go == 'true' && " if "wave" in has else "",
         "TESTS": tests(app, web),
+        "GRADLE_ARGS": "".join(" " + a for a in web.get("gradle_args") or []),   # #2490 flags only the web build takes
         "BUILD_DIR": os.path.normpath(os.path.join(app, web.get("root") or ".")),   # #2490 the gradle root of the web build
         "WEB_INPUT_PATHS": "\n".join("          %s" % p for p in inputs(root, app, cfg)),
     }

@@ -7,7 +7,7 @@ import kotlinx.serialization.json.JsonPrimitive
 /** #2490 the documents the Store's shared pages read, at run time: nothing of the fleet is baked into them. */
 enum class StoreDoc(val id: String) {
     FLEET("fleet"), LIB_CONSUMERS("lib-consumers"), CATALOGUE("catalogue"), IPC("ipc"), IDENTITY("identity"),
-    DECLARED_APPS("declared-apps"), RELEASE("release"), RUNS("runs"), COMMITS("commits"),
+    DECLARED_APPS("declared-apps"), RELEASE("release"), RUNS("runs"), COMMITS("commits"), WEB_APPS("web-apps"),
 }
 
 /** The platform's way to a document: its text, or null with the reason it could not be read. */
@@ -25,6 +25,15 @@ object StoreFacts {
     data class Fact(val title: String, val subtitle: String, val url: String = "", val fields: List<Pair<String, String>> = emptyList())
 
     private fun root(text: String): JsonObject? = jsonDocument(text)
+
+    /** The declared web builds (ac_cloud-c3/data/webapps_declared.json): each app folder's published address. */
+    fun webUrls(text: String): Map<String, String> = root(text)?.objects("wasm").orEmpty().mapNotNull { r ->
+        val url = r.strings("urls").firstOrNull() ?: return@mapNotNull null
+        r.str("path").takeIf { it.isNotEmpty() }?.let { it to "https://" + url.substringAfter("://") }
+    }.toMap()
+
+    /** The declared web address of [app]: the row of the folder its source link names. */
+    fun webUrlOf(app: FleetManifest.App, urls: Map<String, String>): String = urls[app.repoUrl.substringAfter("/tree/main/", "")].orEmpty()
 
     fun releaseAssets(text: String): List<ReleaseAsset> = root(text)?.objects("assets").orEmpty().map {
         ReleaseAsset(it.str("name"), it.str("browser_download_url"), it.num("size"), it.str("updated_at").take(10))

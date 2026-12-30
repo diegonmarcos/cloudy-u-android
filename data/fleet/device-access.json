@@ -2739,7 +2739,7 @@
   {
    "id": "inbox",
    "pkg": "com.diegonmarcos.cloudinbox",
-   "label": "Cloud Chat",
+   "label": "Cloud Inbox",
    "kind": "app",
    "door": true,
    "port": 38250,
@@ -5187,6 +5187,105 @@
      "method": "POST",
      "kind": "provider",
      "authority": "com.diegonmarcos.cgomniverse.screen",
+     "methods": [
+      "action"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_action",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}"
+    }
+   ]
+  },
+  {
+   "id": "cg-zirkusverse",
+   "pkg": "com.diegonmarcos.zirkusverse",
+   "label": "CG-Zirkusverse",
+   "kind": "app",
+   "door": true,
+   "port": 38251,
+   "engines": [],
+   "ops": [
+    "background/act",
+    "background/card",
+    "background/report",
+    "diagnostics/crashes",
+    "diagnostics/logcat",
+    "docs",
+    "fleet/peers",
+    "fleet/wake",
+    "fleetalert/raise",
+    "net/dns",
+    "net/resolve",
+    "process/self",
+    "screen/<ScreenGate.ACTION>",
+    "screen/<ScreenGate.SCREENSHOT>",
+    "screen/<ScreenGate.UI_TREE>",
+    "system/info",
+    "system/ping"
+   ],
+   "routes": [],
+   "declared": {},
+   "ipc": [
+    {
+     "route": "logs",
+     "path": "/ipc/cg-zirkusverse/logs",
+     "method": "GET",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.zirkusverse.logexport",
+     "methods": [
+      "meta",
+      "logs",
+      "crashes",
+      "export"
+     ],
+     "acl": "logs.read",
+     "status": "active",
+     "mcp_tool": "obs.debug.phone_logs",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "the app's recent logcat and crash ring, as JSON"
+    },
+    {
+     "route": "screen/screenshot",
+     "path": "/ipc/cg-zirkusverse/screen/screenshot",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.zirkusverse.screen",
+     "methods": [
+      "screenshot"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_screenshot",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}"
+    },
+    {
+     "route": "screen/ui_tree",
+     "path": "/ipc/cg-zirkusverse/screen/ui_tree",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.zirkusverse.screen",
+     "methods": [
+      "ui_tree"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_ui_tree",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 the semantic UI tree of the current screen {max_nodes}"
+    },
+    {
+     "route": "screen/action",
+     "path": "/ipc/cg-zirkusverse/screen/action",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.zirkusverse.screen",
      "methods": [
       "action"
      ],

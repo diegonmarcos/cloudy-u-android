@@ -3342,7 +3342,7 @@
               {
                 "_doc": "#2498 the new Cloud Chat (ac_cloud-inbox), beside the Mattermost one until parity; then it takes that tile and the fork retires.",
                 "id": "inbox",
-                "label": "Cloud Chat",
+                "label": "Cloud Inbox",
                 "icon": "ic_p_chat_inbox",
                 "target": "extapp:cloud-inbox"
               },
@@ -3852,37 +3852,11 @@
                 "target": "extapp:cloud-c3#page:projects/prj-home"
               },
               {
-                "_doc": "#2273 Cloud C3 AGI (replaces Topology, which stays under Cloud C3 > Infra > Diagrams): a folder of AGI's groups and their pages. #2378 GENERATED: the tiles below are written from ac_cloud-c3/build.json ui.sections[agi] by 1_cicd/src/scripts/cloud-android-c3-agi-folder.py (sh build.sh workflow); never edit them by hand.",
+                "_doc": "#2273 Cloud C3 AGI (replaces Topology, which stays under Cloud C3 > Infra > Diagrams). One tap opens Cloud C3 on its AGI section, like the sibling tiles; Models, Apps, Context, Agents and their pages are Cloud C3's own AGI rows (ac_cloud-c3/build.json ui.sections[agi]).",
                 "id": "setup-c3-agi",
                 "label": "Cloud - AGI",
                 "icon": "ic_qm_obj_robot",
-                "tiles": [
-                    {"id": "setup-c3-agi-models", "label": "Models", "icon": "ic_ai_sparkle", "tiles": [
-                      {"id": "setup-c3-agi-ml-router", "label": "C3 ML Router", "icon": "ic_qm_obj_robot", "target": "extapp:cloud-c3#page:agi/agi_ml_router"},
-                      {"id": "setup-c3-agi-claude", "label": "Claude", "icon": "ic_chat", "target": "extapp:cloud-c3#page:agi/agi_claude"},
-                      {"id": "setup-c3-agi-gemini", "label": "Gemini", "icon": "ic_sparkles", "target": "extapp:cloud-c3#page:agi/agi_gemini"},
-                      {"id": "setup-c3-agi-lite", "label": "Lite", "icon": "ic_p_sol_tools", "target": "extapp:cloud-c3#page:agi/agi_lite"},
-                      {"id": "setup-c3-agi-tiny", "label": "Tiny", "icon": "ic_p_sol_other", "target": "extapp:cloud-c3#page:agi/agi_tiny"}
-                    ]},
-                    {"id": "setup-c3-agi-apps", "label": "Apps", "icon": "ic_robot", "tiles": [
-                      {"id": "setup-c3-agi-app-router", "label": "C3 ML Router App", "icon": "ic_qm_obj_robot", "target": "extapp:cloud-c3#page:agi/agi_app_router"},
-                      {"id": "setup-c3-agi-self-healing", "label": "Self Healing System", "icon": "ic_p_c3_health", "target": "extapp:cloud-c3#page:agi/agi_self_healing"}
-                    ]},
-                    {"id": "setup-c3-agi-context", "label": "Context", "icon": "ic_p_c3_stack", "tiles": [
-                      {"id": "setup-c3-agi-plugins", "label": "Plugins", "icon": "ic_code", "target": "extapp:cloud-c3#page:agi/agi_plugins"},
-                      {"id": "setup-c3-agi-ctx-agents", "label": "Agents", "icon": "ic_robot", "target": "extapp:cloud-c3#page:agi/agi_ctx_agents"},
-                      {"id": "setup-c3-agi-skills", "label": "Skills", "icon": "ic_ai_sparkle", "target": "extapp:cloud-c3#page:agi/agi_skills"},
-                      {"id": "setup-c3-agi-rules", "label": "Rules", "icon": "ic_p_sol_personal", "target": "extapp:cloud-c3#page:agi/agi_rules"},
-                      {"id": "setup-c3-agi-mcps", "label": "MCPs", "icon": "ic_p_sol_cloud", "target": "extapp:cloud-c3#page:agi/agi_mcps"},
-                      {"id": "setup-c3-agi-hooks", "label": "Hooks", "icon": "ic_p_sol_tools", "target": "extapp:cloud-c3#page:agi/agi_hooks"},
-                      {"id": "setup-c3-agi-memory", "label": "Memory", "icon": "ic_qm_obj_robot", "target": "extapp:cloud-c3#page:agi/agi_memory"}
-                    ]},
-                    {"id": "setup-c3-agi-agents", "label": "Agents", "icon": "ic_p_sol_personal", "tiles": [
-                      {"id": "setup-c3-agi-agents-active", "label": "Active", "icon": "ic_robot", "target": "extapp:cloud-c3#page:agi/agi_agents_active"},
-                      {"id": "setup-c3-agi-agents-idle", "label": "Idle", "icon": "ic_p_sol_other", "target": "extapp:cloud-c3#page:agi/agi_agents_idle"},
-                      {"id": "setup-c3-agi-agents-history", "label": "History", "icon": "ic_p_c3_stack", "target": "extapp:cloud-c3#page:agi/agi_agents_history"}
-                    ]}
-                ]
+                "target": "extapp:cloud-c3#page:agi/agi_ml_router"
               },
               {
                 "_doc": "#2209 Cloud C3 Stores.",
@@ -3901,7 +3875,7 @@
             ]
           },
           {
-            "_doc": "Lnktree (was 'Projects W'; owner 2026-10-30), reshaped by #1778 to Wiki | SuperApp, Omniverse | FinTerm, BioMed, CAD | Circusverse. Wiki (ac_cloud-wiki, com.diegonmarcos.cloudwiki, the encyclopedia with a graph) leads; then the SuperApp tile (app://com.diegonmarcos.superapp, moved here from Configs 2026-10-30) with Omniverse; then FinTerm, BioMed and CAD; Circusverse closes the row as a greyed-out coming_soon tile (no app yet). Each live tile LAUNCHES a real app (#1335, extapp:cg-omniverse, capital-stack-finterminal, hardtech-biomed, hardtech-cad, cloud-wiki; folders ad_* for the Lnktree family, 1_cicd/src/data/app-families.json, ac_* for Wiki). The pages live in the apps (their build.json::ui), no in-app page is left here. The three '|' rules group the row: Wiki | SuperApp, Omniverse | FinTerm, BioMed, CAD | Circusverse. The row id stays 'Lnktree' = the title; the old project tiles (Lf.y/Nx.z/St.x repos) are gone. Pinned by test-lnktree-row.sh and test-projects-row-1778.sh.",
+            "_doc": "Lnktree (was 'Projects W'; owner 2026-10-30), reshaped by #1778 to Wiki | SuperApp, Omniverse | FinTerm, BioMed, CAD, Zirkusverse. Wiki (ac_cloud-wiki, com.diegonmarcos.cloudwiki, the encyclopedia with a graph) leads; then the SuperApp tile (app://com.diegonmarcos.superapp, moved here from Configs 2026-10-30) with Omniverse; then FinTerm, BioMed, CAD and Zirkusverse (#2500). Each live tile LAUNCHES a real app (#1335, extapp:cg-omniverse, capital-stack-finterminal, hardtech-biomed, hardtech-cad, cloud-wiki; folders ad_* for the Lnktree family, 1_cicd/src/data/app-families.json, ac_* for Wiki). The pages live in the apps (their build.json::ui), no in-app page is left here. The three '|' rules group the row: Wiki | SuperApp, Omniverse | FinTerm, BioMed, CAD, Zirkusverse. The row id stays 'Lnktree' = the title; the old project tiles (Lf.y/Nx.z/St.x repos) are gone. Pinned by test-lnktree-row.sh and test-projects-row-1778.sh.",
             "title": "Projects",
             "tiles": [
               {
@@ -3912,7 +3886,7 @@
                 "target": "extapp:cloud-wiki"
               },
               {
-                "_doc": "Group divider (#1778: Wiki | SuperApp, Omniverse | FinTerm, BioMed, CAD | Circusverse): a bare character, not a control.",
+                "_doc": "Group divider (#1778: Wiki | SuperApp, Omniverse | FinTerm, BioMed, CAD, Zirkusverse): a bare character, not a control.",
                 "id": "lnktree-sep-0",
                 "label": "|",
                 "separator": true
@@ -3932,7 +3906,7 @@
                 "target": "extapp:cg-omniverse"
               },
               {
-                "_doc": "Group divider (#1778: Wiki | SuperApp, Omniverse | FinTerm, BioMed, CAD | Circusverse): a bare character, not a control.",
+                "_doc": "Group divider (#1778: Wiki | SuperApp, Omniverse | FinTerm, BioMed, CAD, Zirkusverse): a bare character, not a control.",
                 "id": "lnktree-sep-1",
                 "label": "|",
                 "separator": true
@@ -3959,17 +3933,12 @@
                 "target": "extapp:hardtech-cad"
               },
               {
-                "_doc": "Group divider (#1778: Wiki | SuperApp, Omniverse | FinTerm, BioMed, CAD | Circusverse): a bare character, not a control.",
-                "id": "lnktree-sep-2",
-                "label": "|",
-                "separator": true
-              },
-              {
-                "_doc": "#1778 declared placeholder (coming_soon): Circusverse is not an app yet. Drawn gray and disabled, no target, no tap, no fleet package or ui.external_apps entry; becomes a real extapp tile when the app exists. Its icon is its own (unique on the Cloud page; the Circus lab tile keeps ic_solutions).",
-                "id": "circusverse",
-                "label": "Circusverse",
+                "_doc": "#2500 Zirkusverse: CG-Zirkusverse (ad_CG-Zirkusverse, com.diegonmarcos.zirkusverse), in the same group as FinTerm, BioMed, CAD. The label is the project's name in the fleet project data (ac_cloud-c3/data/container_projects.json, project), held equal by test-lnktree-row.sh. Not installed: the tile opens the web page (ui.external_apps web_url). The icon is the one the tile had as the Circusverse placeholder.",
+                "id": "zirkusverse",
+                "label": "Zirkusverse",
+                "project": "pj-cg-zirkusverse",
                 "icon": "ic_p_sol_cloud",
-                "coming_soon": true
+                "target": "extapp:cg-zirkusverse"
               }
             ]
           }
@@ -12201,6 +12170,16 @@
         "hub_package": "com.diegonmarcos.clouddrive",
         "install_package": "com.diegonmarcos.clouddrive",
         "install_apk_url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/Cloud-Drive.apk",
+        "forks": {}
+      },
+      {
+        "_doc": "#2500 CG-Zirkusverse (ad_CG-Zirkusverse, published by ship-cg-zirkusverse.yml): the Zirkusverse app behind the Cloud > Apps > Projects tile. web_url is the published web page of the same HTML, opened while the APK is not installed.",
+        "id": "cg-zirkusverse",
+        "folder": "proj_omniverse",
+        "hub_package": "com.diegonmarcos.zirkusverse",
+        "install_package": "com.diegonmarcos.zirkusverse",
+        "install_apk_url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/CG-Zirkusverse.apk",
+        "web_url": "https://diegonmarcos.github.io/cloud-web/apps/cg-zirkusverse/",
         "forks": {}
       },
       {

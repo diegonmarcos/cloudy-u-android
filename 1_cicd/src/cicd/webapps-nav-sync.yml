@@ -31,6 +31,7 @@ on:
       - "Ship → Cloud Browser APK (build + push to GHCR via ORAS + attach to GH Release)"
       - "Ship → Cloud C3 APK (build + push to GHCR via ORAS + attach to GH Release)"
       - "Ship → Cloud Calc APK (build + push to GHCR via ORAS + attach to GH Release)"
+      - "Ship → Cloud Camera APK (build + push to GHCR via ORAS + attach to GH Release)"
       - "Ship → Cloud Contacts APK (build + push to GHCR via ORAS + attach to GH Release)"
       - "Ship → Cloud KG Store APK (build + push to GHCR via ORAS + attach to GH Release)"
       - "Ship → Cloud Mail (build + publish to GHCR)"

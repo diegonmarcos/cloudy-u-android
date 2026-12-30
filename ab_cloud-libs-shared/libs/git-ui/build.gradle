@@ -12,6 +12,8 @@ android {
     compileSdk 36
     defaultConfig { minSdk 26 }
     buildFeatures { compose = true }
+    // #2490 the pure sheet, bulk-run and workflow models live in src/commonMain/kotlin, so the web build compiles the very same files
+    sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
