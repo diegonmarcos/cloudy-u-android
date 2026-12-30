@@ -31,7 +31,7 @@ class LogicTest {
 
     @Test fun `forms substitute every field, trimmed`() {
         assertEquals("(80) - (80) * (25)%", Logic.fill("({price}) - ({price}) * ({pct})%", mapOf("price" to " 80 ", "pct" to "25")))
-        assertEquals(listOf("price", "price", "pct"), Logic.placeholders("({price}) - ({price}) * ({pct})%"))
+        assertEquals(listOf("price", "price", "pct"), Logic.templateFields("({price}) - ({price}) * ({pct})%"))
         assertEquals("days(\"\", \"x\")", Logic.fill("days(\"{a}\", \"{b}\")", mapOf("b" to "x")))
     }
 

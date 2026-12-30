@@ -22,8 +22,8 @@ class LogicOnWasmTest {
         // 1 Ramadan 1446 AH was 2025-03-01 (Umm al-Qura)
         val u = Calendars.ummAlQura(LocalDate(2025, 3, 1))!!
         assertEquals("1446-9-1", "${u.year}-${u.month}-${u.day}")
-        assertEquals("11111111", Bases.format(Bases.parse("ff", 16)!!, 2))
-        assertEquals("123456789012345678901234567890", Bases.format(Bases.parse("123456789012345678901234567890", 10)!!, 10))
+        assertEquals("11111111", Bases.render(Bases.parse("ff", 16)!!, 2))
+        assertEquals("123456789012345678901234567890", Bases.render(Bases.parse("123456789012345678901234567890", 10)!!, 10))
     }
 
     @Test fun storedDocumentsReadAndWriteOnWasm() {

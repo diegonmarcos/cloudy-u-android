@@ -62,7 +62,6 @@ import com.diegonmarcos.cloudcalc.Edit
 import com.diegonmarcos.cloudcalc.Editor
 import com.diegonmarcos.fleet.platform.FleetResources
 import com.diegonmarcos.fleet.platform.fleetString
-import kotlin.concurrent.Volatile
 import kotlinx.coroutines.awaitCancellation
 
 /** What a key is for; it picks the key's colours (CalcPad.kt PadPalette), and is exposed as the key's semantics. */
@@ -159,7 +158,7 @@ fun PadGrid(rows: List<List<Declarations.Key>>, palette: PadPalette, modifier: M
 
 /** How many times the platform asked this app for a soft-keyboard session and was refused (read by the tests). */
 object NoSoftKeyboard {
-    @Volatile var refused: Int = 0
+    var refused: Int = 0
 }
 
 /**
