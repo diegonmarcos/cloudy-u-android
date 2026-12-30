@@ -63,6 +63,12 @@ data class CgcHit(val repo: String, val path: String, val line: Int?, val snippe
 data class CgcNode(val id: String, val repo: String, val path: String, val kind: String, val description: String)
 data class CgcEdge(val source: String, val target: String, val type: String, val description: String)
 
+/** #2502 one repository's row of the index listing: null counts and times are what the index does not hold. */
+data class CgcRepoStatus(
+    val repo: String, val indexed: Boolean, val nodes: Long?, val edges: Long?, val graphAt: String,
+    val chunks: Long?, val semanticAt: String, val model: String,
+)
+
 /** What the service said: the parsed [items], or - when the answer was not JSON - its own words in [note]. */
 data class CgcAnswer<T>(val items: List<T>, val note: String = "")
 
@@ -113,6 +119,20 @@ class McpClient(private val http: Http, private val url: String, private val hea
 object Cgc {
     const val SEARCH_TOOL = "cgc.octocode.search"
     const val GRAPH_TOOL = "cgc.octocode.graphrag"
+    const val STATUS_TOOL = "cgc.octocode.status"
+
+    /** `cgc.octocode.status`: one row per repository the server serves; the embedding model is the server's, shared by its rows. */
+    fun repoStatus(text: String): CgcAnswer<CgcRepoStatus> = answer(text) { root ->
+        val model = (root as? JsonObject)?.let { first(it, "embedding_model") } ?: ""
+        rows(root, "repos").mapNotNull { o ->
+            val repo = first(o, "repo")
+            if (repo.isEmpty()) null else CgcRepoStatus(
+                repo, o.optBoolean("indexed"), longOf(o, "nodes"), longOf(o, "edges"), first(o, "graph_at"),
+                longOf(o, "chunks"), first(o, "semantic_at"), model,
+            )
+        }
+    }
+
 
     fun semanticArgs(repo: String, query: String, threshold: Double): JsonObject =
         jsonOf("query" to query, "repo" to repo, "mode" to "all", "format" to "json", "threshold" to threshold)
@@ -179,6 +199,7 @@ object Cgc {
 
     private fun first(o: JsonObject, vararg keys: String): String = keys.map { o.optString(it, "") }.firstOrNull { it.isNotEmpty() && it != "null" } ?: ""
     private fun intOf(o: JsonObject, vararg keys: String): Int? = keys.firstOrNull { o.has(it) && !o.isNull(it) }?.let { o.optInt(it, -1) }?.takeIf { it >= 0 }
+    private fun longOf(o: JsonObject, key: String): Long? = if (o.has(key) && !o.isNull(key)) o.optLong(key) else null
     private fun strings(a: JsonArray?): List<String> = if (a == null) emptyList() else (0 until a.length()).map { a.optString(it) }.filter { it.isNotEmpty() }
     private fun score(o: JsonObject): Double? = when {
         o.has("similarity") -> o.optDouble("similarity")

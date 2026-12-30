@@ -49,6 +49,9 @@ def wasm_rows(apps, builds, projects, repos):
             "urls": [PAGES_BASE + page + "/"] if declared or built else [],
             "sha": (built or {}).get("sha", ""), "date": (built or {}).get("date", ""),
         })
+    # #2495 a retired app's build stays on the release until its assets are deleted; it is not a page of the fleet any more
+    with open(os.path.join(APPS, "ab_cloud-libs-shared/libs/appstore/src/main/assets/appstore-retired-apps.json"), encoding="utf-8") as f:
+        seen.update(e["external_id"] for e in json.load(f)["apps"] if e.get("external_id"))
     for slug in sorted(set(builds) - seen):
         rows.append({"name": slug, "slug": slug, "repo": "cloudy-u-android", "path": "", "project": "", "cat1": "", "cat2": "", "cat3": "",
                      "framework": "Kotlin/Wasm (published)", "declared": False, "kind": "", "target": "", "reason": "no app build.json",

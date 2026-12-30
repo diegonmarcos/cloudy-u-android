@@ -220,6 +220,20 @@ class CgcTest {
         assertEquals("boom", McpClient.runCatching { result("""{"jsonrpc":"2.0","id":1,"error":{"code":-32000,"message":"boom"}}""", 1) }.exceptionOrNull()?.message)
     }
 
+    /** #2502 the Repos page's rows: nulls stay null, a row with no repo is dropped, the server's model is on every row. */
+    @Test fun theStatusListingIsReadRowByRow() {
+        assertEquals("cgc.octocode.status", Cgc.STATUS_TOOL)
+        val a = Cgc.repoStatus(
+            """{"surface":"pub","embedding_model":"m:1","repos":[{"repo":"a","indexed":true,"nodes":3,"edges":2,"graph_at":"g","chunks":9,"semantic_at":"s"},{"repo":"b","indexed":false,"nodes":null,"graph_at":null},{"indexed":true}]}""",
+        )
+        assertEquals(
+            listOf(CgcRepoStatus("a", true, 3L, 2L, "g", 9L, "s", "m:1"), CgcRepoStatus("b", false, null, null, "", null, "", "m:1")),
+            a.items,
+        )
+        assertEquals("", Cgc.repoStatus("""{"embedding_model":null,"repos":[{"repo":"c"}]}""").items.single().model)
+        assertEquals("Index status unavailable: x", Cgc.repoStatus("Index status unavailable: x").note)
+    }
+
     @Test fun aReplyIsReadFromJsonOrFromAnEventStreamByItsId() {
         assertEquals("v", McpClient.result("""{"jsonrpc":"2.0","id":3,"result":{"k":"v"}}""", 3).getString("k"))
         val stream = "event: message\ndata: {\"jsonrpc\":\"2.0\",\"method\":\"notifications/progress\"}\n\nevent: message\ndata: not json\n\nevent: message\ndata: {\"jsonrpc\":\"2.0\",\"id\":7,\"result\":{\"k\":\"w\"}}\n\n"

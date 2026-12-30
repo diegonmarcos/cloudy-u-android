@@ -29,6 +29,8 @@ const CONTROLS = {
   data_converter: ["calc_input"],
   nutrition: ["calc_input"],
   meter: ["calc_result"],
+  fleet_general: ["calc_fleet_general"],
+  fleet_about: ["calc_fleet_about"],
   sound_events: ["sound_listen"],
   sound_history: ["sound_run"],
   sound_generator: ["sound_play"],
