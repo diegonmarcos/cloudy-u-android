@@ -160,7 +160,7 @@ private fun Input(label: String, value: String, onChange: (String) -> Unit) =
 private fun arithmetic(expr: String): String? = try {
     val plain = expr.replace('×', '*').replace('÷', '/').replace('−', '-')
     ToolCalcs.fmt(PlotExpr.compile(plain, emptyList()).eval(emptyMap()))
-} catch (_: PlotExpr.ExprException) {
+} catch (x: PlotExpr.ExprException) {
     null
 }
 
@@ -185,6 +185,7 @@ private fun WebCalculator(mode: Declarations.Mode, history: WebHistory) {
                                 Declarations.Action.EVALUATE -> result?.let { history.entries.add(0, "$text = $it"); text = it }
                                 null -> text += key.insert
                             }
+                            Unit
                         },
                         Modifier.weight(1f),
                         contentPadding = androidx.compose.foundation.layout.PaddingValues(CalcMetrics.hairline),
