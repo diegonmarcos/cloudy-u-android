@@ -95,7 +95,9 @@ class TabsTest {
         assertEquals(st("floor796", "floor796"), Tabs.restore(null, null, emptyList(), more).state)
         assertEquals(st("a", "a"), Tabs.restore("a|a", null, emptyList(), more).state)
         val shell = listOf(File("src/commonMain/kotlin/com/diegonmarcos/cgomniverse/ui/AppShell.kt"), File("app/src/commonMain/kotlin/com/diegonmarcos/cgomniverse/ui/AppShell.kt")).first { it.exists() }.readText()
-        assertTrue(shell.contains("Tabs.restore(worldsStore.getString(TABS_KEY), worldsStore.getString(TABS_SEEDED_KEY), Decl.galaxyTabs, Decl.worlds)") && shell.contains("worldsStore.putString(TABS_SEEDED_KEY, restored.seeded)"))
+        assertTrue(shell.contains("Tabs.restore(worldsStore.getString(TABS_KEY), worldsStore.getString(TABS_SEEDED_KEY), Decl.galaxyTabs, catalogue)") && shell.contains("worldsStore.putString(TABS_SEEDED_KEY, restored.seeded)"))
+        // #2501 the catalogue is the Store's worlds plus the galaxy list's
+        assertTrue(shell.contains("GalaxyList.catalogue(Decl.worlds, list)"))
     }
 
     @Test fun openAddsAtTheEndAndSelects() = assertEquals(st("b", "a", "b"), Tabs.open(st("a", "a"), "b"))

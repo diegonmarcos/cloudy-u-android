@@ -128,7 +128,7 @@ permissions:
   packages: write
 
 concurrency:
-  group: ship-hardtech-biomed-${{ github.ref }}
+  group: ship-hardtech-biomed-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:

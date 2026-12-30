@@ -161,8 +161,30 @@
   },
   "_doc_debug_api_799": "#799 /api/<image_group>/route[?set=openrouter|ml] and /api/<sound_group>/route[?set=] report the active recognition route per type (the user's; Model (Jev) by default), the declared default and the last route that answered (with fell_back and the reason); /api/<sound_group>/classify takes route= and reports the same. The rule is libs:ml-l-image RecognitionRoutes; the Sound route's Model half asks the decision model through the image engine.",
   "web": {
-    "kind": "none",
-    "reason": "#2463: the web bridge is deleted (owner order); this app is listed in WebApps again when its Kotlin Multiplatform module builds its own wasm."
+    "_doc": "#2490 the web build is the :shared Kotlin Multiplatform module (AGP 9 keeps it out of the application module): the WASM-MANAGED job of ship-cloud-camera.yml builds it from the same commit as the APK. It draws the camera's modes and option categories from this file and res/xml/camera_options.xml over getUserMedia and MediaRecorder; captures stay in the browser's private storage. gradle_args: libs:platform pairs com.android.library with Kotlin Multiplatform, which AGP 9 accepts only with the legacy DSL; record-verification.yml records with the same two flags.",
+    "kind": "wasm",
+    "module": ":shared",
+    "host": "ubuntu-latest",
+    "entry": "index.html",
+    "artifact": "Cloud-Camera.wasm.zip",
+    "gh_asset": "Cloud-Camera.wasm.zip",
+    "portal_slug": "cloud-camera",
+    "size_budget_mb": 20,
+    "gradle_args": [
+      "-Pandroid.newDsl=false",
+      "-Pandroid.builtInKotlin=false"
+    ],
+    "testers": [
+      "test-camera-web.sh"
+    ],
+    "inputs": [
+      "settings.gradle.kts",
+      "build.gradle.kts",
+      "gradle",
+      "app/src/main/res/xml/camera_options.xml",
+      "../ab_cloud-libs-shared/libs/platform/src",
+      "../ab_cloud-libs-shared/libs/platform/build.gradle"
+    ]
   },
   "tests": {
     "_doc": "What CI runs to prove this app works. Read by 1_cicd/src/scripts/cloud-android-test-engine.sh, which ship-cloud-camera.yml already invokes for shell/lint/unit — so this block is all that was needed to turn those three calls from 'SKIPPED LOUDLY' into real assertions. Before it, this app's green tick meant only that Gradle exited 0.",

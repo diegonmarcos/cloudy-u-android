@@ -177,6 +177,8 @@ internal actual fun platformCachePage(dark: Boolean) {
 /** The phone build the fleet publishes first (arm64-v8a): the release asset whose commit the page compares. */
 internal actual fun platformSupportedAbis(): List<String> = listOf("arm64-v8a")
 
+internal actual fun platformSidecarUrl(asset: String): String = BuiltFrom.sidecarUrl(asset)
+
 /** The `.source` sidecar of the release asset over fetch, read by BuiltFrom (the one reader: its URL and its line 2). Null on any failure. */
 internal actual suspend fun platformReleaseCommit(url: String): String? = runCatching {
     val r = FleetPlatform.current.http.get(BuiltFrom.sidecarUrl(url))

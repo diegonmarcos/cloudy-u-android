@@ -39,6 +39,9 @@ await context.route("**/*", (route) => {
     if (!fs.existsSync(file)) return route.fulfill({ status: 404, body: "not in the dist" });
     return route.fulfill({ status: 200, contentType: TYPES[path.extname(file)] || "application/octet-stream", body: fs.readFileSync(file) });
   }
+  // web.walk_fixtures: {"<raw path of another repo>": "<app file>"}, the published data a page reads that this checkout does not hold
+  const fixture = url.host === "raw.githubusercontent.com" && web?.walk_fixtures?.[url.pathname];
+  if (fixture) return route.fulfill({ status: 200, headers: cors, contentType: "application/json", body: fs.readFileSync(path.join(app, fixture)) });
   const local = url.host === "raw.githubusercontent.com" && url.pathname.startsWith(RAW) ? path.join(root, decodeURIComponent(url.pathname.slice(RAW.length))) : "";
   if (local && fs.existsSync(local)) return route.fulfill({ status: 200, headers: cors, contentType: TYPES[path.extname(local)] || "application/octet-stream", body: fs.readFileSync(local) });
   return route.fulfill({ status: 200, headers: cors, contentType: "application/json", body: "{}" });
@@ -87,6 +90,9 @@ async function scene(page) {
   return last;
 }
 
+// a page with `type` ([[command, line it must print], ...]) is a terminal: each command is typed on the keyboard and its output read back
+const typed = new Map(ui.sections.flatMap((s) => (s.pages && s.pages.length ? s.pages : [s])).filter((p) => p.type).map((p) => [p.id, p.type]));
+
 const seen = new Map();
 for (const id of pages) {
   const page = await context.newPage();
@@ -98,6 +104,16 @@ for (const id of pages) {
     if (scenes.includes(id) || (ui.stacks?.[id] || []).some((e) => e.kind === "scene")) {
       const why = await scene(page);
       if (why) bad.push(`${id} never rendered its 3D scene: ${why}`);
+    }
+    for (const [command, line] of typed.get(id) || []) {
+      await page.locator("#term-input").focus();
+      await page.keyboard.type(command);
+      await page.keyboard.press("Enter");
+      const shows = (want) => (document.body.dataset.terminal || "").split("\n").some((l) => l.trim() === want);
+      await page.waitForFunction(shows, line, { timeout: 30000 }).catch(async () => {
+        const last = (await page.evaluate(() => document.body.dataset.terminal || "")).split("\n").slice(-6).join(" | ");
+        bad.push(`${id}: \`${command}\` did not print "${line}" (screen ends: ${last})`);
+      });
     }
     await page.waitForTimeout(2500);
     const shot = await page.screenshot({ path: path.join(shots, `${path.basename(app)}-${id.replace(":", "-")}.png`) });

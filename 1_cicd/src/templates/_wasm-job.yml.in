@@ -42,7 +42,7 @@
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.BITWARDEN_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
           GITHUB_ACTOR: ${{ github.actor }}
-        run: gradle -Pfleet.wasm=true @MODULE@:wasmJsBrowserDistribution --no-daemon --no-configuration-cache --console=plain
+        run: gradle -Pfleet.wasm=true@GRADLE_ARGS@ @MODULE@:wasmJsBrowserDistribution --no-daemon --no-configuration-cache --console=plain
 
       - name: Install Playwright Chromium (the testers and the page screenshot drive it)
         if: steps.wasm_gate.outputs.skip != 'true'

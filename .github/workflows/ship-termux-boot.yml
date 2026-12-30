@@ -61,7 +61,7 @@ permissions:
   packages: write
 
 concurrency:
-  group: ship-termux-boot-${{ github.ref }}
+  group: ship-termux-boot-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:

@@ -23,8 +23,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.platform.Font
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.ComposeViewport
+import androidx.compose.runtime.DisposableEffect
 
 @JsFun("() => location.hash.slice(1)")
 private external fun jsHash(): String
@@ -38,6 +42,20 @@ private external fun jsSet(key: String, value: String)
 /** For the headless walk: the page composed. */
 @JsFun("(s) => { document.body.dataset.fleetReady = s; }")
 private external fun jsReady(s: String)
+
+/** Where the keyboard's text goes. */
+@JsFun("(f) => window.fleetShell.onInput(f)")
+private external fun jsOnInput(sink: (String) -> Unit)
+
+@JsFun("(on) => window.fleetShell.active(on)")
+private external fun jsActive(on: Boolean)
+
+@JsFun("() => window.fleetShell.keyboard()")
+private external fun jsKeyboard()
+
+/** For the headless walk: what the terminal shows, transcript and screen. */
+@JsFun("(s) => { document.body.dataset.terminal = s; }")
+private external fun jsScreen(text: String)
 
 private const val TERMINAL_PAGE = "terminal"
 
@@ -60,7 +78,7 @@ private class WebHost(private val unavailable: (String) -> Unit) : SettingsHost 
 }
 
 @Composable
-private fun TerminalWebApp(start: String, terminal: @Composable () -> Unit) {
+private fun TerminalWebApp(start: String, tabs: TerminalTabs, font: FontFamily) {
     var pages by remember {
         mutableStateOf(if (start == TERMINAL_PAGE || start == ROOT_PAGE) listOf(start) else listOf(ROOT_PAGE, start))
     }
@@ -76,7 +94,15 @@ private fun TerminalWebApp(start: String, terminal: @Composable () -> Unit) {
                     TextButton({ pages = listOf(TERMINAL_PAGE) }) { Text("Terminal") }
                     TextButton({ pages = listOf(ROOT_PAGE) }) { Text("Settings") }
                 }
-                if (page == TERMINAL_PAGE) terminal() else SettingsScreen(host, page, { pages = pages + it })
+                if (page == TERMINAL_PAGE) {
+                    DisposableEffect(Unit) {
+                        jsActive(true)
+                        onDispose { jsActive(false) }
+                    }
+                    TerminalScreen(tabs, font, { host.text(it) }, { jsKeyboard() }) { pages = listOf(ROOT_PAGE) }
+                } else {
+                    SettingsScreen(host, page, { pages = pages + it })
+                }
             }
         }
         unavailable?.let { title ->
@@ -90,10 +116,17 @@ private fun TerminalWebApp(start: String, terminal: @Composable () -> Unit) {
     }
 }
 
-fun runTerminalWeb(terminal: @Composable () -> Unit) {
+/** [unavailable]: what a command this browser cannot run answers instead. */
+fun runTerminalWeb(unavailable: Map<String, String> = emptyMap()) {
     val start = jsHash().ifEmpty { TERMINAL_PAGE }
-    ComposeViewport("root") {
-        TerminalWebApp(start, terminal)
-        LaunchedEffect(Unit) { jsReady(start) }
+    jsShellReady {
+        val tabs = TerminalTabs(WebShellHost, unavailable)
+        tabs.onChanged = { jsScreen(it.emulator.getScreen().getTranscriptText()) }
+        jsOnInput { tabs.input(it) }
+        val font = FontFamily(Font("mono", webFont(false)), Font("mono-bold", webFont(true), FontWeight.Bold))
+        ComposeViewport("root") {
+            TerminalWebApp(start, tabs, font)
+            LaunchedEffect(Unit) { jsReady(start) }
+        }
     }
 }

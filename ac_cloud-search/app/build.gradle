@@ -64,9 +64,30 @@ def searchConfigB64 = b64(buildJson.search)
 def agentsB64 = b64(buildJson.agents ?: [:])
 [searchConfigB64, agentsB64].each { if (it.length() > 65000) throw new GradleException("a baked declaration is ${it.length()} bytes: a Java string constant holds 65535") }
 // #868 the nav declaration: ui.bottom_nav (the island), ui.sections (what each item opens), ui.default_section.
-def samplePagesB64 = b64(buildJson.sample_pages ?: [:])
+// #2502 Web KG Store > Fetching: one page per site with its own API, from search.sources (kind api, enabled), never a list of its own.
+def fetchSources = buildJson.search.sources.findAll { id, s -> !id.startsWith('_') && s.kind == 'api' && s.enabled }
+def fetchingPages = fetchSources.collect { id, s -> [id: "fetch_${id}".toString(), label: s.label, icon: 'public'] }
+if (fetchingPages.isEmpty()) throw new GradleException("build.json::search.sources declares no enabled api source - Fetching would be empty")
+def fetchingRows = fetchSources.collectEntries { id, s ->
+    def returns = buildJson.search.verticals.findAll { id in (it.sources ?: []) }.collect { it.label }.join(', ')
+    def auth = s.headers ? "public client key in header ${s.headers.keySet().join(', ')}" : 'none (keyless)'
+    def site = (s.url =~ /^https:\/\/[^\/?#]+/).with { it.find() ? it.group() : '' }
+    [("fetch_${id}".toString()): [blurb: "${s.label}: fetched from its own API.".toString(), rows: [
+        [title: 'API endpoint', meta: s.url, badge: 'API', url: site],
+        [title: 'Auth', meta: auth, badge: s.headers ? 'key' : 'open'],
+        [title: 'Returns', meta: returns ?: s.label, badge: s.parser],
+        [title: 'Terms', meta: s.terms, badge: 'terms', url: site],
+    ]]]
+}
+fetchingRows.fetch_all = [blurb: 'Sites with their own API, fetched directly.', rows: fetchSources.collect { id, s ->
+    [title: s.label, meta: s.url, badge: s.parser] }]
+def samplePagesB64 = b64([pages: (buildJson.sample_pages?.pages ?: [:]) + fetchingRows])
 def uiBottomNav      = (buildJson.ui?.bottom_nav ?: []).join(',')
-def uiSectionsB64    = b64(buildJson.ui?.sections ?: [])
+def uiSectionsB64    = b64((buildJson.ui?.sections ?: []).collect { section ->
+    if (!section.groups?.any { it.id == 'fetching' }) return section
+    section + [pages: section.pages + fetchingPages,
+               groups: section.groups.collect { it.id == 'fetching' ? it + [pages: it.pages + fetchingPages.id] : it }]
+})
 def uiDefaultSection = (buildJson.ui?.default_section ?: '').toString()
 // The one declared exception to the fleet island (nav-shape.json::variants): the owner's HTML mockup bar.
 def uiStyle          = (buildJson.ui?.style ?: '').toString()

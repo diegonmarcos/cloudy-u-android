@@ -16,7 +16,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: wallet-ram-emulator-${{ github.ref }}
+  # per event: a Ship finishing must not cancel a run somebody started by hand
+  group: wallet-ram-emulator-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 jobs:

@@ -127,7 +127,7 @@ permissions:
   packages: write   # ghcr push (oras)
 
 concurrency:
-  group: ship-cloud-notes-${{ github.ref }}
+  group: ship-cloud-notes-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:

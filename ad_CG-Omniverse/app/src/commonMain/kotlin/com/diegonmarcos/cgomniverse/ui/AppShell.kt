@@ -22,6 +22,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import com.diegonmarcos.cgomniverse.Decl
+import com.diegonmarcos.cgomniverse.GalaxyList
+import com.diegonmarcos.cgomniverse.GalaxyWorld
+import com.diegonmarcos.cgomniverse.Pages
+import com.diegonmarcos.fleet.platform.FleetRequest
+import com.diegonmarcos.superapp.bottomnav.NavPage
 import com.diegonmarcos.cgomniverse.Launch
 import com.diegonmarcos.cgomniverse.Tabs
 import com.diegonmarcos.cgomniverse.World
@@ -39,7 +44,22 @@ class GalaxyTabs(
     val select: (String) -> Unit,
     val close: (String) -> Unit,
     val add: () -> Unit,
+    /** #2501 the runtime galaxy list, the catalogue the tabs draw from, and the Galaxys | Favs sub-pages. */
+    val list: List<GalaxyWorld> = emptyList(),
+    val worlds: List<World> = emptyList(),
+    val pages: List<NavPage> = emptyList(),
+    val page: String = GalaxyList.GALAXYS,
+    val listing: Boolean = false,
+    val status: GalaxyStatus = GalaxyStatus.LOADING,
+    val showPage: (String) -> Unit = {},
+    val refresh: () -> Unit = {},
 )
+
+/** What the shown galaxy list is: being read, just read, the cached copy (the list did not answer), or none at all. */
+enum class GalaxyStatus { LOADING, LIVE, CACHED, NONE }
+
+/** The last galaxy list read ([GalaxyList.encode]). */
+private const val LIST_KEY = "galaxy.list"
 
 /** Galaxy's open tabs and the selected one ([Tabs.encode]); absent until the first save. */
 private const val TABS_KEY = "galaxy.tabs"
@@ -56,6 +76,12 @@ object Tags {
     const val STORE = "store"
     const val STORE_COUNT = "store_count"
     const val GALAXY = "galaxy"
+    const val GALAXY_LIST = "galaxy_list"
+    const val GALAXY_LIST_STATUS = "galaxy_list_status"
+    const val GALAXY_LIST_REFRESH = "galaxy_list_refresh"
+    fun galaxyRow(id: String): String = "galaxy_row:$id"
+    fun galaxyOrigin(id: String): String = "galaxy_origin:$id"
+    fun galaxyOffline(id: String): String = "galaxy_offline:$id"
     const val GALAXY_TABS = "galaxy_tabs"
     const val GALAXY_ADD = "galaxy_add"
     const val GALAXY_EMPTY = "galaxy_empty"
@@ -109,17 +135,41 @@ object Tags {
 @Composable
 fun AppShell(startSection: String? = null, startWorld: String? = null, incoming: String? = null, onIncoming: () -> Unit = {}) {
     val nav = Decl.nav
+    val platform = LocalAppPlatform.current
+    // the same "worlds" preference file the app has always kept its tabs in
+    val worldsStore = platform.kv("worlds")
+    // #2501 the galaxy list: the cached copy at once, then the published one(s)
+    var list by remember { mutableStateOf(GalaxyList.parse(worldsStore.getString(LIST_KEY))) }
+    var status by remember { mutableStateOf(GalaxyStatus.LOADING) }
+    var reads by remember { mutableStateOf(0) }
+    val dataset = rememberFleetDataset(GalaxyList.DATASET)
+    LaunchedEffect(reads) {
+        status = GalaxyStatus.LOADING
+        val indexes = GalaxyList.indexes(dataset()).ifEmpty { GalaxyList.declared(Pages.entries(Decl.stacks, Decl.SECTION_GALAXY)) }
+        val read = indexes.mapNotNull { GalaxyList.address(Decl.targets, it) }.map { address ->
+            val reply = platform.http.send(FleetRequest(readable(address), anonymous = true))
+            if (reply.ok) GalaxyList.parse(reply.body) else emptyList()
+        }
+        // one list that did not answer keeps the whole cached copy: a partial read never drops worlds
+        if (read.isNotEmpty() && read.all { it.isNotEmpty() }) {
+            list = read.flatten().distinctBy { it.id }
+            worldsStore.putString(LIST_KEY, GalaxyList.encode(list))
+            status = GalaxyStatus.LIVE
+        } else status = if (list.isEmpty()) GalaxyStatus.NONE else GalaxyStatus.CACHED
+    }
+    val catalogue = remember(list) { GalaxyList.catalogue(Decl.worlds, list) }
+    val pages = nav.section(Decl.SECTION_GALAXY)?.pages.orEmpty()
     val start = remember {
-        Launch.resolve(startSection, startWorld, nav.sections.map { it.id }.toSet(), Decl.worlds.map { it.id }.toSet(),
-            nav.default()?.id ?: Decl.SECTION_ABOUT)
+        Launch.resolve(startSection, startWorld, nav.sections.map { it.id }.toSet(), catalogue.map { it.id }.toSet(),
+            nav.default()?.id ?: Decl.SECTION_ABOUT, pages.associate { it.id to Decl.SECTION_GALAXY })
     }
     var section by rememberSaveable { mutableStateOf(start.section) }
+    var page by rememberSaveable { mutableStateOf(start.page ?: GalaxyList.GALAXYS) }
+    var listing by rememberSaveable { mutableStateOf(start.page != null) }
     val sec = nav.section(section)
-    // the same "worlds" preference file the app has always kept its tabs in
-    val worldsStore = LocalAppPlatform.current.kv("worlds")
     var tabs by remember {
         // #1711 the first launch opens the declared default tabs; a device that already has tabs is given the declared ones it never had, once
-        val restored = Tabs.restore(worldsStore.getString(TABS_KEY), worldsStore.getString(TABS_SEEDED_KEY), Decl.galaxyTabs, Decl.worlds)
+        val restored = Tabs.restore(worldsStore.getString(TABS_KEY), worldsStore.getString(TABS_SEEDED_KEY), Decl.galaxyTabs, catalogue)
         worldsStore.putString(TABS_SEEDED_KEY, restored.seeded)
         val saved = restored.state
         mutableStateOf(start.worldId?.let { Tabs.open(saved, it) } ?: saved)
@@ -127,13 +177,16 @@ fun AppShell(startSection: String? = null, startWorld: String? = null, incoming:
     LaunchedEffect(tabs) { worldsStore.putString(TABS_KEY, Tabs.encode(tabs)) }
     val galaxy = GalaxyTabs(
         state = tabs,
-        open = { w -> tabs = Tabs.open(tabs, w.id); section = Decl.SECTION_GALAXY },
-        select = { id -> tabs = Tabs.open(tabs, id) },
+        open = { w -> tabs = Tabs.open(tabs, w.id); section = Decl.SECTION_GALAXY; listing = false },
+        select = { id -> tabs = Tabs.open(tabs, id); listing = false },
         close = { id -> tabs = Tabs.close(tabs, id) },
         add = { section = Decl.SECTION_STORE },
+        list = list, worlds = catalogue, pages = pages, page = page, listing = listing, status = status,
+        showPage = { id -> page = id; listing = true },
+        refresh = { reads++ },
     )
     LaunchedEffect(incoming) {
-        val w = incoming?.let { id -> Decl.worlds.firstOrNull { it.id == id } } ?: return@LaunchedEffect
+        val w = incoming?.let { id -> catalogue.firstOrNull { it.id == id } } ?: return@LaunchedEffect
         galaxy.open(w); onIncoming()
     }
     // #1697 the gear opens the fleet Configs strip: {own pages} | Agents, Perms, Logcat, X-Ray App, About (FleetConfigsScreen draws the tail

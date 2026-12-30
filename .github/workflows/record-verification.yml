@@ -43,7 +43,8 @@ jobs:
         run: |
           set -euo pipefail
           cp "$APP/gradle/verification-metadata.xml" "$RUNNER_TEMP/before.xml"
-          (cd "$APP" && ./gradlew -Pfleet.wasm=true --write-verification-metadata sha512 :shared:wasmJsBrowserDistribution --no-daemon --no-configuration-cache --console=plain)
+          # android.newDsl=false and builtInKotlin=false, the web build only: libs on fleet.kmp.lib pair com.android.library with Kotlin Multiplatform, which AGP 9 refuses
+          (cd "$APP" && ./gradlew -Pfleet.wasm=true -Pandroid.newDsl=false -Pandroid.builtInKotlin=false --write-verification-metadata sha512 :shared:wasmJsBrowserDistribution --no-daemon --no-configuration-cache --console=plain)
       - name: Additions only
         if: always()
         env:

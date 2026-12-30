@@ -4,23 +4,14 @@
 // C3Fmt / C3DataSource (#2207). Kotlin Multiplatform (#2463): the interfaces and the pure code live in commonMain, the
 // Android implementation in androidMain, the browser one in wasmJsMain.
 plugins {
-    id 'com.android.library'
-    id 'fleet.kmp.lib'
-    id 'org.jetbrains.kotlin.plugin.compose'
+    id 'fleet.kmp.lib' apply false
 }
+// Consumed under both AGPs (Cloud Camera's :shared is AGP 9): fleet.kmp.lib picks the Android plugin from this.
+ext.fleetAndroidLib = [namespace: 'com.diegonmarcos.fleet.platform', agp: com.android.Version.ANDROID_GRADLE_PLUGIN_VERSION]
+apply plugin: 'fleet.kmp.lib'
 // fleet.kmp.lib applies this too; named here because the module IS multiplatform and the wasm purity guard (W4) reads it from the module
 apply plugin: 'org.jetbrains.kotlin.multiplatform'
-
-android {
-    namespace 'com.diegonmarcos.fleet.platform'
-    compileSdk 36
-    defaultConfig { minSdk 26 }
-    buildFeatures { compose = true }
-    compileOptions {
-        sourceCompatibility JavaVersion.VERSION_17
-        targetCompatibility JavaVersion.VERSION_17
-    }
-}
+apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 
 // the web side only for a build that asks (libs:ui-kit says why)
 def web = findProperty('fleet.wasm') == 'true'
@@ -72,8 +63,11 @@ dependencies {
     commonTestImplementation 'org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0'
 
     // #2279 AndroidFleetDbTest (Robolectric), run by wasm-platform-compile.yml
-    testImplementation 'junit:junit:4.13.2'
-    testImplementation 'org.robolectric:robolectric:4.16.1'
+    // AGP 9's multiplatform library has no such configuration
+    if (configurations.findByName('testImplementation') != null) {
+        testImplementation 'junit:junit:4.13.2'
+        testImplementation 'org.robolectric:robolectric:4.16.1'
+    }
 }
 
 // #2050 Robolectric downloads android-all itself at test time: it asks Google's Maven Central mirror too.

@@ -47,6 +47,10 @@ dependencies {
 
     implementation(libs.coil)
 
+    // #2484 the fleet's shared first row and inline Settings around the chat list and the settings (libs:ui-nav-bars)
+    implementation(project(":libs:ui-nav-bars"))
+    implementation(project(":libs:bottomnav"))
+
     implementation(projects.features.announcement.api)
     implementation(projects.features.ftue.api)
     implementation(projects.features.linknewdevice.api)
