@@ -9,14 +9,13 @@ import com.diegonmarcos.cloudme.money.Scenario
 import com.diegonmarcos.cloudme.money.Sleeve
 import com.diegonmarcos.cloudme.money.SpendRules
 import com.diegonmarcos.cloudme.money.Tx
+import com.diegonmarcos.fleet.platform.FleetDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
-import java.time.DayOfWeek
-import java.time.LocalDate
 
 /**
  * #2434 the real sample file through MoneySample.kt and MoneyMath.kt, against figures computed separately from the same file. The
@@ -35,7 +34,7 @@ abstract class MoneySampleChecks {
     private val bench = Folio.benchmark(listOf(20.0 to s.histories.getValue("QQQ"), 20.0 to s.histories.getValue("DIA"), 60.0 to s.histories.getValue("EMB")))
     private val bonds = held.filter { it.p.sleeve == "em_fixed_income" }
     private val equities = held - bonds.toSet()
-    private val asOf = LocalDate.parse("2026-12-24")
+    private val asOf = FleetDate.parse("2026-12-24")
 
     private fun eq(want: Double, got: Fig, tolerance: Double = 0.02) {
         assertNotNull(got.why, got.v)
@@ -64,7 +63,7 @@ abstract class MoneySampleChecks {
         eq(0.43, Folio.sharpe(series, 4.3))
         val (dd, at) = Folio.maxDrawdown(series)
         eq(-9.87, dd)
-        assertEquals(LocalDate.parse("2026-04-08"), at)
+        assertEquals(FleetDate.parse("2026-04-08"), at)
         eq(0.49, Folio.beta(series, s.histories.getValue("ACWI")))
         eq(5.58, Folio.weighted(bonds, { it.duration }, "none"))
         eq(7.14, Folio.weighted(bonds, { it.ytm }, "none"))
@@ -99,7 +98,7 @@ abstract class MoneySampleChecks {
     @Test fun `the history covers every range on weekdays`() {
         val days = s.histories.getValue("QQQ").map { it.date }
         assertEquals(asOf, days.last())
-        assertTrue(days.none { it.dayOfWeek == DayOfWeek.SATURDAY || it.dayOfWeek == DayOfWeek.SUNDAY })
+        assertTrue(days.none { it.dayOfWeek.value >= 6 })
         val sizes = listOf("1M", "3M", "1Y", "3Y", "Max").map { Folio.range(series, it).size }
         assertEquals(sizes.sorted().distinct(), sizes)
         assertTrue(Folio.range(series, "YTD").size > 200)

@@ -185,6 +185,26 @@ s = Screen(); s.install()
 w.dump = lambda *a, **k: [node(w.DROPDOWN, 100, 1900), node(w.CRUMB0, 100, 180), node(w.ENTRY + "prj-home", 200)]
 k = walker(["projects"], ["projects"]); k.strip_tab = lambda pid: False
 ok(k.goto("prj-gone", "Gone") == "the dropdown lists no entry for page prj-gone", "D9 a dropdown entry that is gone is red")
+# D10 P7 a declared external page: left and Back returns is green; never left, or never back, is red
+ok(w.external_pages([{"id": "topics", "pages": [{"id": "a"}, {"id": "tg", "external": True}, {"id": "n", "pages": [{"id": "d", "external": True}]}]}])
+   == {("topics", "tg"), ("topics", "d")}, "D10 the external pages are read from the declaration, nested ones too")
+def external(leaves, backs_needed):
+    s = Screen(); s.install()
+    state = {"out": False, "backs": 0}
+    k = walker(["topics"], ["topics"])
+    state["out"] = leaves
+    k.foreground = lambda: not state["out"]
+    def ext_shell(cmd, timeout=90):
+        if "KEYCODE_BACK" in cmd:
+            state["backs"] += 1
+            if state["backs"] >= backs_needed: state["out"] = False
+        return ""
+    w.shell = ext_shell
+    k.check_page = lambda section, label, via, pid=None: ({"alive": "ok"}, [] if not via else ["via"])
+    return k.check_external("topics", "Telegram", "tg")
+ok(external(True, 2) == ({"alive": "ok", "external": "left, back after 2"}, []), "D10 an external page left and returned from is green")
+ok(external(False, 1)[1] == ["P7 the page is declared external but the app was not left"], "D10 an external page that never left is red")
+ok(external(True, 99)[1] == ["P7 Back did not return to the app from the external page (5 presses)"], "D10 an app Back never returns to is red")
 print("%d failed" % fails)
 sys.exit(1 if fails else 0)
 PYEOF
@@ -209,4 +229,6 @@ mutate "the swipe spans the visible entries" 's.replace("        if box is not N
 mutate "only a crumb or an entry means the dropdown is open" 's.replace("find(nodes, DROPDOWN) is not None or ", "")'
 mutate "a paged bar is read on its first page only" 's.replace("pages = getattr(self, \"bar_pages\", 0)", "pages = 0")'
 mutate "a dump timeout is not retried" 's.replace("        adb(\"wait-for-device\", timeout=60)\n        return shell(cmd)", "        raise")'
-echo "nav-walk-driver: all cases passed, 7 mutations caught"
+mutate "an external page need not leave the app" 's.replace("        if not left:\n", "        if False:\n")'
+mutate "Back is not required to return" 's.replace("        if not self.foreground():\n            return {\"external\"", "        if False:\n            return {\"external\"")'
+echo "nav-walk-driver: all cases passed, 9 mutations caught"

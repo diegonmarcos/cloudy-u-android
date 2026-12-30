@@ -101,3 +101,7 @@ jobs:
       # refuses to upload one that is not a 40-hex sha present in this repo.
       - name: Every published .source names a real commit
         run: bash 1_cicd/src/scripts/test/publish-source-commit.test.sh
+
+      # A late queued run must not put an older wasm page over a newer one.
+      - name: An older run never republishes over a newer page
+        run: bash 1_cicd/src/scripts/test/publish-refuse-older.test.sh

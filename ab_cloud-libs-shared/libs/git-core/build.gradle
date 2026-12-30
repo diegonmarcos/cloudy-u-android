@@ -47,32 +47,33 @@ configurations { pitTool }
 dependencies { pitTool 'org.pitest:pitest-command-line:1.22.1' }
 
 def pitReportDir = "${buildDir}/reports/pitest".toString()
+// Everything the task needs is read here, at configuration: the configuration cache cannot store a compilation or a script closure.
+def jvmCompilations = kotlin.targets.getByName('jvm').compilations
+def pitMain = jvmCompilations.getByName('main')
+def pitTest = jvmCompilations.getByName('test')
+def pitArgs = ['--reportDir', pitReportDir,
+    '--sourceDirs', [file('src/commonMain/kotlin'), file('src/main/java')].join(','),
+    '--mutableCodePaths', pitMain.output.classesDirs.files.join(','),
+    '--targetClasses', 'com.diegonmarcos.cloudlib.gitcore.*',
+    '--targetTests', 'com.diegonmarcos.cloudlib.gitcore.*',
+    // The ssh/session transport callbacks need a live ssh or http server; they are proven on the emulator flow.
+    '--excludedMethods', 'equals,hashCode,toString,copy,copy$default,component*,sshCallback,sessionCallback,withAuth,ownerOnly',
+    // The jsch session factory only runs against a live ssh server (proven on the emulator flow, not in a JVM suite).
+    '--excludedClasses', 'com.diegonmarcos.cloudlib.gitcore.JGitEngine$Companion$sshCallback$factory$1',
+    // #1934 only the heavy executed matrix stays out of the per-mutant replay; PlanExecutorFastTest (a representative slice on tiny repos) kills the mutants of the new code.
+    '--excludedTestClasses', 'com.diegonmarcos.cloudlib.gitcore.SheetCommandMatrixTest',
+    // Closing a resource is not observable from a test (kotlin.io.use / AutoCloseable.use).
+    '--avoidCallsTo', 'kotlin.jvm.internal,kotlin.jdk7.AutoCloseableKt,kotlin.io.CloseableKt',
+    '--threads', '2',
+    '--outputFormats', 'XML,HTML',
+    '--timestampedReports', 'false',
+    '--mutationThreshold', '80']
 tasks.register('pitest', JavaExec) {
     group = 'verification'
     dependsOn 'jvmTestClasses'
-    def main = kotlin.jvm().compilations.getByName('main')
-    def test = kotlin.jvm().compilations.getByName('test')
-    classpath = files(configurations.pitTool, test.output.allOutputs, main.output.allOutputs, test.runtimeDependencyFiles)
+    classpath = files(configurations.pitTool, pitTest.output.allOutputs, pitMain.output.allOutputs, pitTest.runtimeDependencyFiles)
     mainClass = 'org.pitest.mutationtest.commandline.MutationCoverageReport'
-    argumentProviders.add({
-        ['--reportDir', pitReportDir,
-         '--sourceDirs', [file('src/commonMain/kotlin'), file('src/main/java')].join(','),
-         '--mutableCodePaths', main.output.classesDirs.files.findAll { it.exists() }.join(','),
-         '--targetClasses', 'com.diegonmarcos.cloudlib.gitcore.*',
-         '--targetTests', 'com.diegonmarcos.cloudlib.gitcore.*',
-         // The ssh/session transport callbacks need a live ssh or http server; they are proven on the emulator flow.
-         '--excludedMethods', 'equals,hashCode,toString,copy,copy$default,component*,sshCallback,sessionCallback,withAuth,ownerOnly',
-         // The jsch session factory only runs against a live ssh server (proven on the emulator flow, not in a JVM suite).
-         '--excludedClasses', 'com.diegonmarcos.cloudlib.gitcore.JGitEngine$Companion$sshCallback$factory$1',
-         // #1934 only the heavy executed matrix stays out of the per-mutant replay; PlanExecutorFastTest (a representative slice on tiny repos) kills the mutants of the new code.
-         '--excludedTestClasses', 'com.diegonmarcos.cloudlib.gitcore.SheetCommandMatrixTest',
-         // Closing a resource is not observable from a test (kotlin.io.use / AutoCloseable.use).
-         '--avoidCallsTo', 'kotlin.jvm.internal,kotlin.jdk7.AutoCloseableKt,kotlin.io.CloseableKt',
-         '--threads', '2',
-         '--outputFormats', 'XML,HTML',
-         '--timestampedReports', 'false',
-         '--mutationThreshold', '80']
-    } as CommandLineArgumentProvider)
+    args(pitArgs)
 }
 
 tasks.named('jvmTest') { finalizedBy 'pitest' }

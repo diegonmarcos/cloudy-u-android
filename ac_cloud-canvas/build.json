@@ -60,13 +60,26 @@
       ]
     },
     "walk_extra": [
-      "ai"
+      "ai",
+      "general",
+      "notifications",
+      "cache",
+      "storage",
+      "backup",
+      "export",
+      "perms",
+      "privacy",
+      "update",
+      "health",
+      "about"
     ],
     "docs": {
       "ui.sections": "build.json::ui.sections",
       "ui.bottom_nav": "build.json::ui.bottom_nav",
       "ui.default_section": "build.json::ui.default_section",
-      "audio.default_engine": "build.json::audio.default_engine"
+      "audio.default_engine": "build.json::audio.default_engine",
+      "audio.soundfont": "app/src/main/assets/soundfont/soundfont.json",
+      "audio.soundfont.web_url": "build.json::audio.soundfont.web_url"
     }
   },
   "release": {
@@ -694,6 +707,8 @@
         "_doc": "Bundled (32.3 MB, stored uncompressed and read in place from the APK through FluidSynth's sfloader callbacks over AAssetManager; about 31 MB of RAM once loaded). The licence allows use in software and asks for a local copy rather than a link to the author's download files."
       },
       "config_asset": "soundfont/soundfont.json",
+      "_doc_web_url": "#2490 the web build never bundles the bank: its Play page fetches this published copy of the same file when first needed and keeps it in the browser cache.",
+      "web_url": "https://raw.githubusercontent.com/diegonmarcos/cloudy-u-android/main/ac_cloud-canvas/app/src/main/assets/soundfont/GeneralUser-GS.sf2",
       "_doc_config_asset": "The runtime half (bank identity, output stream, channel layout, GM presets, drum keys, FluidSynth settings) lives in app/src/main/assets/soundfont/soundfont.json beside the bank it describes, so this block keeps only what the build needs: the engine's pinned binaries, the libraries to package and the bank's pin."
     },
     "classic": {

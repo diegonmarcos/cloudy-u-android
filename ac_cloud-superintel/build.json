@@ -367,6 +367,7 @@
           },
           {
             "id": "telegram",
+            "external": true,
             "label": "Telegram",
             "icon": "send",
             "pages": []
