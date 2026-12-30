@@ -7,6 +7,7 @@ import com.diegonmarcos.superapp.fleetendpoints.android.FleetBoot
 class FleetApp : Application() {
     override fun onCreate() {
         super.onCreate()
+        appContext = applicationContext
         runCatching { FleetBoot.start(this) }
     }
 }

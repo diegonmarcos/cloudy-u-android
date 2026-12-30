@@ -1,6 +1,10 @@
 package com.diegonmarcos.hardtechcad.ui
 
-import android.webkit.WebView
+import com.diegonmarcos.hardtechcad.bool
+import com.diegonmarcos.hardtechcad.str
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.jsonObject
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -35,18 +39,19 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.diegonmarcos.superapp.uikit.LocalKitPalette
-import org.json.JSONArray
 
 /** #1695 one part of the shown model, as the viewer page reports it (window.cadParts). */
 class HostPart(val name: String, val color: String, visible: Boolean) { var visible by mutableStateOf(visible) }
 
 /** Parses the page's `JSON.stringify(cadParts())`; an empty or malformed answer is no parts (never a crash). */
 internal fun parseParts(json: String?): List<HostPart> = runCatching {
-    val a = JSONArray(json ?: return emptyList())
-    (0 until a.length()).map { val o = a.getJSONObject(it); HostPart(o.optString("name"), o.optString("color", "#cfd4dc"), o.optBoolean("visible", true)) }
+    (Json.parseToJsonElement(json ?: return emptyList()) as JsonArray).map { val o = it.jsonObject; HostPart(o.str("name"), o.str("color", "#cfd4dc"), o.bool("visible", true)) }
 }.getOrDefault(emptyList())
 
-private fun colorOf(hex: String): Color = runCatching { Color(android.graphics.Color.parseColor(hex)) }.getOrDefault(Color.Gray)
+/** "#rrggbb" (or "#aarrggbb") as a colour; anything else is grey. */
+private fun colorOf(hex: String): Color = hex.removePrefix("#").let { h ->
+    h.toLongOrNull(16)?.takeIf { h.length == 6 || h.length == 8 }?.let { Color(if (h.length == 6) it or 0xFF000000 else it) } ?: Color.Gray
+}
 
 /**
  * #1695 the Parts panel the HOST draws over the viewer. The viewer's touch surface is Compose (so a parent scroll never steals a gesture and every
@@ -55,7 +60,7 @@ private fun colorOf(hex: String): Color = runCatching { Color(android.graphics.C
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun HostParts(web: WebView?, shown: Boolean, modifier: Modifier = Modifier) {
+fun HostParts(web: CadEngine?, shown: Boolean, modifier: Modifier = Modifier) {
     val p = LocalKitPalette.current
     val parts = remember { mutableStateListOf<HostPart>() }
     var open by remember { mutableStateOf(false) }
@@ -63,9 +68,9 @@ fun HostParts(web: WebView?, shown: Boolean, modifier: Modifier = Modifier) {
         parts.clear(); open = false
         val w = web ?: return@LaunchedEffect
         if (!shown) return@LaunchedEffect
-        w.evaluateJavascript("window.cadHostParts&&window.cadHostParts(true)", null)
+        w.evaluate("window.cadHostParts&&window.cadHostParts(true)")
         repeat(5) {
-            w.evaluateJavascript("JSON.stringify(window.cadParts?window.cadParts():[])") { v ->
+            w.evaluate("JSON.stringify(window.cadParts?window.cadParts():[])") { v ->
                 val list = parseParts(decodeJs(v))
                 if (list.size > 1 && parts.isEmpty()) parts.addAll(list)
             }
@@ -73,7 +78,7 @@ fun HostParts(web: WebView?, shown: Boolean, modifier: Modifier = Modifier) {
         }
     }
     if (parts.size < 2) return
-    fun set(i: Int, on: Boolean) { parts[i].visible = on; web?.evaluateJavascript("window.cadPartVisible&&window.cadPartVisible($i,$on)", null) }
+    fun set(i: Int, on: Boolean) { parts[i].visible = on; web?.evaluate("window.cadPartVisible&&window.cadPartVisible($i,$on)") }
     Column(modifier.testTag("host_parts"), horizontalAlignment = Alignment.End) {
         Text("Parts (" + parts.size + ")", color = p.textPrimary, fontSize = CadType.label, fontWeight = FontWeight.SemiBold,
             modifier = Modifier.background(Color(0xFF1B212B)).border(1.dp, Color(0xFF39424F), RoundedCornerShape(6.dp))

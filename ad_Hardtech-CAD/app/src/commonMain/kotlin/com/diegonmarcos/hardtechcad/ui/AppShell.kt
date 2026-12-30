@@ -1,5 +1,6 @@
 package com.diegonmarcos.hardtechcad.ui
 
+import com.diegonmarcos.hardtechcad.str
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.verticalScroll
@@ -19,10 +20,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import com.diegonmarcos.hardtechcad.Decl
-import com.diegonmarcos.hardtechcad.OpenedFile
-import com.diegonmarcos.hardtechcad.R
+import com.diegonmarcos.hardtechcad.platformOpenedOverlay
 import com.diegonmarcos.superapp.bottomnav.islandEntries
 import com.diegonmarcos.superapp.bottomnav.rememberAccountLauncher
 import com.diegonmarcos.superapp.navbarbottom.NavBarBottomHost
@@ -30,6 +29,9 @@ import com.diegonmarcos.superapp.navbartop1.NavBarTopFirstRowScaffold
 import com.diegonmarcos.superapp.navbartop1.titleHierarchy
 import com.diegonmarcos.superapp.navbartop2.NavBarTopSecondRows
 import com.diegonmarcos.superapp.themebg.themeBackground
+
+/** #2490 the address of one model's page. */
+internal const val MODEL_ADDRESS = "model:"
 
 /** The test tags the shell is driven by. */
 object Tags {
@@ -48,11 +50,13 @@ object Tags {
  * build.json::ui, read through [Decl.nav]; what a section's page shows is ui.stacks, drawn by [SectionPage].
  */
 @Composable
-fun AppShell() {
+fun AppShell(start: String? = null) {
     val nav = Decl.nav
-    var section by rememberSaveable { mutableStateOf(nav.default()?.id ?: Decl.SECTION_ABOUT) }
+    // #2490 the web page address: "#<section or sub-page>" or "#model:<id>"; the phone starts on the default section
+    val startSection = start?.let { a -> nav.sections.firstOrNull { it.id == a || it.page(a)?.id == a } }
+    var section by rememberSaveable { mutableStateOf(startSection?.id ?: start?.takeIf { it.startsWith(MODEL_ADDRESS) }?.let { "models" } ?: nav.default()?.id ?: Decl.SECTION_ABOUT) }
     // #1777 the sub-page of the section (ui.sections[].pages, the shared second row); null = the section's first page
-    var pageId by rememberSaveable { mutableStateOf<String?>(null) }
+    var pageId by rememberSaveable { mutableStateOf(start?.takeIf { startSection != null && it != startSection.id }) }
     val sec = nav.section(section)
     val page = sec?.page(pageId)
     // #1697 the gear opens the fleet Configs strip: {own pages} | Agents, Perms, Logcat, X-Ray App, About (FleetConfigsScreen draws the tail
@@ -65,7 +69,7 @@ fun AppShell() {
     if (fleetConfigsOpen) com.diegonmarcos.superapp.fleetconfigs.FleetConfigsScreen(com.diegonmarcos.superapp.fleetconfigs.FleetConfigsPage.General, dark = true, onDismiss = { fleetConfigsOpen = false }, onAppConfigs = { section = Decl.SECTION_ABOUT })
     Box(Modifier.fillMaxSize().themeBackground(dark = true).windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout))) {
         NavBarTopFirstRowScaffold(
-            title = sec?.label ?: stringResource(R.string.app_name),
+            title = sec?.label ?: str("app_name"),
             hierarchy = sec?.let { titleHierarchy(it, page?.id) }.orEmpty(),
             // #1483 every declared section (bar and off-bar) is a peer in the title dropdown: a user reaches every page from it
             sections = nav.sections,
@@ -80,9 +84,8 @@ fun AppShell() {
                 onSelect = { section = it.id; pageId = null },
                 modifier = Modifier.testTag(Tags.SHELL),
             ) {
-                // #1695 a STEP / STP opened from another app is drawn over the section until it is closed
-                val opened = OpenedFile.pending.value
-                if (opened != null) OpenedModel(opened) { OpenedFile.pending.value = null } else Column(Modifier.fillMaxSize()) {
+                // #1695 a STEP / STP opened from another app is drawn over the section until it is closed (the phone only)
+                if (!platformOpenedOverlay()) Column(Modifier.fillMaxSize()) {
                     // #1777 a section with sub-pages draws them as the shared second row (MCAD | BIM | SolidWorks, SAP2000 | MATLAB | Ansys)
                     if (sec != null && sec.pages.size > 1) NavBarTopSecondRows(
                         section = sec, selectedId = page?.id,
@@ -90,7 +93,7 @@ fun AppShell() {
                         modifier = Modifier.fillMaxWidth().testTag(Tags.PAGES), underTopChrome = false,
                     )
                     Box(Modifier.weight(1f).fillMaxWidth()) {
-                        SectionPage(page?.id ?: section, onNav = { s, p -> section = s; pageId = p.ifBlank { null } })
+                        SectionPage(page?.id ?: section, onNav = { s, p -> section = s; pageId = p.ifBlank { null } }, start = start)
                     }
                 }
             }
