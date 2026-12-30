@@ -7,7 +7,7 @@
         errorLine1="                            val uri = Uri.parse(&quot;geo:0,0?q=${Uri.encode(booking.eventLocation)}&quot;)"
         errorLine2="                                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/diegonmarcos/superapp/wallet/WalletBookingUi.kt"
+            file="src/commonMain/kotlin/com/diegonmarcos/superapp/wallet/WalletBookingUi.kt"
             line="227"
             column="39"/>
     </issue>
@@ -18,7 +18,7 @@
         errorLine1="            val bmp = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.RGB_565)"
         errorLine2="                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/diegonmarcos/superapp/wallet/WalletBookingUi.kt"
+            file="src/commonMain/kotlin/com/diegonmarcos/superapp/wallet/WalletBookingUi.kt"
             line="257"
             column="23"/>
     </issue>
@@ -29,7 +29,7 @@
         errorLine1="                bmp.setPixel(x, y, if (matrix[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE)"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/diegonmarcos/superapp/wallet/WalletBookingUi.kt"
+            file="src/commonMain/kotlin/com/diegonmarcos/superapp/wallet/WalletBookingUi.kt"
             line="259"
             column="17"/>
     </issue>
@@ -40,7 +40,7 @@
         errorLine1="            val bmp    = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.RGB_565)"
         errorLine2="                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/diegonmarcos/superapp/wallet/WalletDeckUi.kt"
+            file="src/commonMain/kotlin/com/diegonmarcos/superapp/wallet/WalletDeckUi.kt"
             line="446"
             column="26"/>
     </issue>
@@ -51,7 +51,7 @@
         errorLine1="                bmp.setPixel(x, y, if (matrix[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE)"
         errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/diegonmarcos/superapp/wallet/WalletDeckUi.kt"
+            file="src/commonMain/kotlin/com/diegonmarcos/superapp/wallet/WalletDeckUi.kt"
             line="448"
             column="17"/>
     </issue>
@@ -62,7 +62,7 @@
         errorLine1="        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()"
         errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/diegonmarcos/superapp/wallet/WalletMailConnector.kt"
+            file="src/androidMain/kotlin/com/diegonmarcos/superapp/wallet/WalletMailConnector.kt"
             line="35"
             column="9"/>
     </issue>
@@ -73,7 +73,7 @@
         errorLine1="            sp.edit().putInt(SEED_VERSION_KEY, SEED_VERSION).apply()"
         errorLine2="            ~~~~~~~~~">
         <location
-            file="src/main/java/com/diegonmarcos/superapp/wallet/WalletStore.kt"
+            file="src/commonMain/kotlin/com/diegonmarcos/superapp/wallet/WalletStore.kt"
             line="111"
             column="13"/>
     </issue>
@@ -84,7 +84,7 @@
         errorLine1="        sp.edit().putString(KEY, arr.toString()).apply()"
         errorLine2="        ~~~~~~~~~">
         <location
-            file="src/main/java/com/diegonmarcos/superapp/wallet/WalletStore.kt"
+            file="src/commonMain/kotlin/com/diegonmarcos/superapp/wallet/WalletStore.kt"
             line="209"
             column="9"/>
     </issue>
@@ -95,7 +95,7 @@
         errorLine1="        ctx.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)"
         errorLine2="        ^">
         <location
-            file="src/main/java/com/diegonmarcos/superapp/wallet/WalletStore.kt"
+            file="src/commonMain/kotlin/com/diegonmarcos/superapp/wallet/WalletStore.kt"
             line="236"
             column="9"/>
     </issue>
@@ -106,7 +106,7 @@
         errorLine1="                        val uri = Uri.parse(&quot;geo:0,0?q=${Uri.encode(ticket.eventLocation)}&quot;)"
         errorLine2="                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/diegonmarcos/superapp/wallet/WalletTicketUi.kt"
+            file="src/commonMain/kotlin/com/diegonmarcos/superapp/wallet/WalletTicketUi.kt"
             line="281"
             column="35"/>
     </issue>
@@ -117,7 +117,7 @@
         errorLine1="            val bmp = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.RGB_565)"
         errorLine2="                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/diegonmarcos/superapp/wallet/WalletTicketUi.kt"
+            file="src/commonMain/kotlin/com/diegonmarcos/superapp/wallet/WalletTicketUi.kt"
             line="362"
             column="23"/>
     </issue>
@@ -128,7 +128,7 @@
         errorLine1="                bmp.setPixel("
         errorLine2="                ^">
         <location
-            file="src/main/java/com/diegonmarcos/superapp/wallet/WalletTicketUi.kt"
+            file="src/commonMain/kotlin/com/diegonmarcos/superapp/wallet/WalletTicketUi.kt"
             line="364"
             column="17"/>
     </issue>
@@ -139,7 +139,7 @@
         errorLine1="    runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }"
         errorLine2="                                                               ~~~~~~~~~~~~~~">
         <location
-            file="src/main/java/com/diegonmarcos/superapp/wallet/WalletVcardsUi.kt"
+            file="src/commonMain/kotlin/com/diegonmarcos/superapp/wallet/WalletVcardsUi.kt"
             line="123"
             column="64"/>
     </issue>

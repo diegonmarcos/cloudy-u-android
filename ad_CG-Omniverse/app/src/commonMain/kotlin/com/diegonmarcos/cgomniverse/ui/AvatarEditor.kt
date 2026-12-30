@@ -448,33 +448,36 @@ private fun AiPanel(spec: AvatarSpec, keys: AvatarServices, modifier: Modifier, 
             Text(spec.text("ai"), color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             Text("×", color = Muted, fontSize = 22.sp, modifier = Modifier.clickable(onClick = onClose).padding(horizontal = 6.dp))
         }
-        OutlinedTextField(value = text, onValueChange = { text = it }, placeholder = { Text(spec.text("ai_hint")) },
-            modifier = Modifier.fillMaxWidth(), minLines = 2)
-        if (hasKey) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(spec.text("ai_key_saved"), color = Muted, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                Text(spec.text("ai_key_clear"), color = Color(0xFFB98CFF), fontSize = 12.sp,
-                    modifier = Modifier.clickable { keys.clearKey(slot); hasKey = false })
+        val needsPhone = keys.aiNeedsPhone
+        if (needsPhone != null) Text(needsPhone, color = Muted, fontSize = 12.sp) else {
+            OutlinedTextField(value = text, onValueChange = { text = it }, placeholder = { Text(spec.text("ai_hint")) },
+                modifier = Modifier.fillMaxWidth(), minLines = 2)
+            if (hasKey) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(spec.text("ai_key_saved"), color = Muted, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                    Text(spec.text("ai_key_clear"), color = Color(0xFFB98CFF), fontSize = 12.sp,
+                        modifier = Modifier.clickable { keys.clearKey(slot); hasKey = false })
+                }
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(value = key, onValueChange = { key = it }, label = { Text(spec.text("ai_key")) }, singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), modifier = Modifier.weight(1f))
+                    Box(Modifier.height(48.dp).clip(RoundedCornerShape(14.dp)).background(Purple)
+                        .clickable { if (keys.saveKey(slot, key)) { key = ""; hasKey = true } }.padding(horizontal = 14.dp),
+                        contentAlignment = Alignment.Center) { Text(spec.text("ai_key_save"), color = Color.White, fontSize = 13.sp) }
+                }
             }
-        } else {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(value = key, onValueChange = { key = it }, label = { Text(spec.text("ai_key")) }, singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), modifier = Modifier.weight(1f))
-                Box(Modifier.height(48.dp).clip(RoundedCornerShape(14.dp)).background(Purple)
-                    .clickable { if (keys.saveKey(slot, key)) { key = ""; hasKey = true } }.padding(horizontal = 14.dp),
-                    contentAlignment = Alignment.Center) { Text(spec.text("ai_key_save"), color = Color.White, fontSize = 13.sp) }
-            }
+            Box(
+                Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(14.dp)).background(Purple)
+                    .clickable(enabled = !busy && text.isNotBlank()) {
+                        busy = true; status = spec.text("ai_working")
+                        run(text) { status = it; busy = false }
+                    },
+                contentAlignment = Alignment.Center,
+            ) { Text(spec.text("ai_go"), color = Color.White, fontWeight = FontWeight.Bold) }
+            status?.let { Text(it, color = Muted, fontSize = 12.sp) }
         }
-        Box(
-            Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(14.dp)).background(Purple)
-                .clickable(enabled = !busy && text.isNotBlank()) {
-                    busy = true; status = spec.text("ai_working")
-                    run(text) { status = it; busy = false }
-                },
-            contentAlignment = Alignment.Center,
-        ) { Text(spec.text("ai_go"), color = Color.White, fontWeight = FontWeight.Bold) }
-        status?.let { Text(it, color = Muted, fontSize = 12.sp) }
     }
 }
 

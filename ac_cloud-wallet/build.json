@@ -110,6 +110,9 @@
     "libs:ui-nav-bars": {"dir": "../ab_cloud-libs-shared/libs/ui-nav-bars", "type": "library", "_doc": "#1352 Configs ▸ General and ▸ About (fleetconfigs): FleetConfigsActivity, started from this app's own menu. Shared BY REFERENCE."},
     "libs:theme-background": {"dir": "../ab_cloud-libs-shared/libs/theme-background", "type": "library", "_doc": "libs:ui-nav-bars' `api` dependency (the page background); listed so settings.gradle resolves the path."},
     "libs:fleet-data-client": {"dir": "../ab_cloud-libs-shared/libs/fleet-data-client", "type": "library"},
+    "libs:platform": {"dir": "../ab_cloud-libs-shared/libs/platform", "type": "library", "_doc": "#2490 the web page only (web-host/fleet-web.gradle: AppPlatform, localStorage); the APK links none of the three."},
+    "libs:web-core": {"dir": "../ab_cloud-libs-shared/libs/web-core", "type": "library"},
+    "libs:location-client": {"dir": "../ab_cloud-libs-shared/libs/location-client", "type": "library"},
     "libs:perms": {"dir": "../ab_cloud-libs-shared/libs/perms", "type": "library", "_doc": "#1360/#1352 libs:ui-nav-bars' `api` dependency: Configs ▸ General ▸ Perms is libs:perms' AppPermsSection, first run asks every never-asked grant."}
   },
   "ui": {
@@ -175,8 +178,25 @@
     "me_app_package": "com.diegonmarcos.cloudme"
   },
   "web": {
-    "kind": "none",
-    "reason": "#2463: the web bridge is deleted (owner order); this app is listed in WebApps again when its Kotlin Multiplatform module builds its own wasm."
+    "_doc": "#2490 the web build is this app's own module over libs:wallet's commonMain: the WASM-MANAGED job of its Ship runs :app:wasmJsBrowserDistribution from the same commit as the APK and publishes gh_asset. docs: what the page reads (all public mock data); static_assets: the images the APK packs.",
+    "kind": "wasm",
+    "module": ":app",
+    "host": "ubuntu-latest",
+    "entry": "index.html",
+    "artifact": "Cloud-Wallet.wasm.zip",
+    "gh_asset": "Cloud-Wallet.wasm.zip",
+    "portal_slug": "cloud-wallet",
+    "size_budget_mb": 20,
+    "testers": ["test-wallet-web.sh"],
+    "docs": {
+      "ui.sections": "build.json::ui.sections",
+      "ui.bottom_nav": "build.json::ui.bottom_nav",
+      "ui.default_section": "build.json::ui.default_section",
+      "wallet": "app/src/main/assets/wallet.json"
+    },
+    "static_assets": {
+      "wallet": ["../ab_cloud-libs-shared/libs/wallet/src/main/assets/wallet"]
+    }
   },
   "tests": {
     "_doc": "What CI runs to prove this app works (1_cicd/src/scripts/cloud-android-test-engine.sh). Added by #531, when the wallet's top strip moved onto the fleet's bottom nav: the shell tester pins the structure, the JVM test MEASURES the rendered bar.",

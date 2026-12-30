@@ -355,7 +355,7 @@
     },
     "ac_cloud-wallet": {
       "first_test": "Assert every wallet record type under data/ parses and carries the fields the card renderer requires.",
-      "shell_testers": 4,
+      "shell_testers": 5,
       "ship_has_published_nothing_guard": true,
       "ship_runs_testers": true,
       "unit_task_declared": true,
