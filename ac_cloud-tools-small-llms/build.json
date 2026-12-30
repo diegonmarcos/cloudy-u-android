@@ -217,7 +217,7 @@
     }
   },
   "web": {
-    "_doc": "#2490 the web build is this app's own Kotlin Multiplatform module: the WASM-MANAGED job of ship-cloud-tools-small-llms.yml runs :app:wasmJsBrowserDistribution from the same commit as the APK and publishes gh_asset. Models, MLs and Apps are the APK's commonMain pages; AI is libs:ai's chat over the fleet agent gateway's public route (ai.gateway_url), signed with the fleet bearer the person types into the page; Store, Sensors and Settings act on the phone and say so. docs: the public files the page reads.",
+    "_doc": "#2490 the web build is this app's own Kotlin Multiplatform module: the WASM-MANAGED job of ship-cloud-tools-small-llms.yml runs :app:wasmJsBrowserDistribution from the same commit as the APK and publishes gh_asset. Models, MLs and Apps are the APK's commonMain pages; AI is libs:ai's chat over the fleet agent gateway's public route (the browser_url of ai.gateway_service in the fleet declaration), signed with the fleet bearer the person types into the page; Store, Sensors and Settings act on the phone and say so. docs: the public files the page reads.",
     "kind": "wasm",
     "module": ":app",
     "host": "ubuntu-latest",
@@ -227,11 +227,12 @@
     "portal_slug": "cloud-tools-small-llms",
     "size_budget_mb": 20,
   "inputs": [
-   "../ab_cloud-libs-shared/libs/ai/src/main/assets"
+   "../ab_cloud-libs-shared/libs/ai/src/main/assets",
+   "../aa_cloud-superapp/data/fleet-endpoints.json"
   ],
   "ai": {
    "_doc": "The browser chat's gateway: cloudy-ai-api's agents route (my-ai-api, OpenAI-shaped) on the shared c3-pvt tier. The page holds no key: the edge checks the fleet bearer and the gateway holds the provider keys.",
-   "gateway_url": "https://c3-pvt.diegonmarcos.com/ai/agents",
+   "gateway_service": "ai-gateway",
    "chat_path": "/v1/chat/completions"
   },
     "docs": {

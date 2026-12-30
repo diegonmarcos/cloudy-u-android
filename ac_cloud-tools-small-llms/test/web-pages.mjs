@@ -18,7 +18,8 @@ const pages = ui.sections.flatMap((s) => (s.pages.length ? s.pages.map((p) => `$
 const DRAWN = ["models", "mls", "apps"];
 // the AI page calls the fleet gateway for real (build.json::web.ai): that one host is not cut off, and the edge turning away a
 // browser with no bearer is what it answers here
-const gateway = JSON.parse(fs.readFileSync(path.join(app, "build.json"), "utf8")).web.ai.gateway_url;
+const service = JSON.parse(fs.readFileSync(path.join(app, "build.json"), "utf8")).web.ai.gateway_service;
+const gateway = JSON.parse(fs.readFileSync(path.join(app, "..", "aa_cloud-superapp", "data", "fleet-endpoints.json"), "utf8")).fleet_endpoints.services.find((s) => s.id === service).browser_url;
 const fleet = new URL(gateway).hostname.split(".").slice(-2).join(".");
 const calls = [];
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".wasm": "application/wasm", ".json": "application/json" };
