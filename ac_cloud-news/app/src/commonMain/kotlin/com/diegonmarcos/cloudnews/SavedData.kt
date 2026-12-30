@@ -1,7 +1,7 @@
 package com.diegonmarcos.cloudnews
 
-import com.diegonmarcos.superapp.news.GdeltArticle
-import com.diegonmarcos.superapp.news.SavedEvent
+import com.diegonmarcos.superapp.news.core.GdeltArticle
+import com.diegonmarcos.superapp.news.core.SavedEvent
 import kotlin.time.Instant
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate

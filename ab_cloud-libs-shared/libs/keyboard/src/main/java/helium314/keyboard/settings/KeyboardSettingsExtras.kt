@@ -24,6 +24,9 @@ object KeyboardSettingsExtras {
     /** #1652 pages the host draws itself (the Writer tab's cloud-writer pages, libs:writer-ui): called with the page id of a `host/<id>` route. */
     @Volatile var hostPage: (@Composable (id: String) -> Unit)? = null
 
+    /** #2499 the host's Home (the fleet's generated grid of its nav declaration), given a way to open a route; null = [screens.HomeScreen]. */
+    @Volatile var home: (@Composable (open: (String) -> Unit) -> Unit)? = null
+
     /**
      * The app's declared encrypted store for the Autocomplete user-data tables (fleet-config `autocomplete_userdata`): the host opens
      * it (the standalone Cloud Keyboard through libs:crash SafeEncryptedPrefs). null (the keyboard engines APK) = the tables show why they

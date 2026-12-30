@@ -1,5 +1,6 @@
 package com.diegonmarcos.superapp.news
 
+import com.diegonmarcos.superapp.news.core.GdeltArticle
 import android.content.Context
 import org.json.JSONArray
 

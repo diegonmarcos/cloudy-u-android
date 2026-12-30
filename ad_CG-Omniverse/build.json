@@ -46,6 +46,7 @@
     "artifact": "CG-Omniverse.wasm.zip",
     "gh_asset": "CG-Omniverse.wasm.zip",
     "portal_slug": "cg-omniverse",
+    "walk_controls": {"avatar": [0.6, 0.89]},
     "size_budget_mb": 20,
     "docs": {
       "ui.sections": "build.json::ui.sections",

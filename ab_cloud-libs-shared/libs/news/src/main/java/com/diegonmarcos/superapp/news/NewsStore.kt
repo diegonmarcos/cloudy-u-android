@@ -1,5 +1,13 @@
 package com.diegonmarcos.superapp.news
 
+import com.diegonmarcos.superapp.news.core.DynamicChannels
+import com.diegonmarcos.superapp.news.core.GdeltArticle
+import com.diegonmarcos.superapp.news.core.NewsApiConfig
+import com.diegonmarcos.superapp.news.core.NewsChannelConfig
+import com.diegonmarcos.superapp.news.core.NewsTopicConfig
+import com.diegonmarcos.superapp.news.core.TimelinePoint
+import com.diegonmarcos.superapp.news.core.ToneEntry
+import com.diegonmarcos.superapp.news.core.TopicSummary
 import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject

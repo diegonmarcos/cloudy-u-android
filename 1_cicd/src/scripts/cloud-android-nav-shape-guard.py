@@ -56,6 +56,9 @@ DECLARATION  1_cicd/src/data/nav-shape.json (the rules, the forbidden widgets, a
   N15 (#2141) a Cloud Store page draws no tab row of its own: Cloud's sub-pages (Releases | Workflow: Repos, Commits, Actions | Drive: Overview, Processes)
       are declared in ac_cloud-store/build.json and drawn by the shared top navigation; libs:appstore builds no tab (Role.Tab, TabRow, ...) outside StoreTabs
 
+  N18 (#2499) Home is in the shared first row only: no app's ui.bottom_nav declares it, and every app's Home is the generated grid (no
+      Home section, or a file proven to draw it). nav-shape.json::home holds the exempt apps and the ones still pending, with reasons.
+
   N16 (#2149) a page family whose sub-pages are declared (nav-shape.json::tab_free_sources: Cloud C3 Stores) draws no tab row of its own in any source
       set, commonMain included: no tab widget, view switch, local Tab composable or row of view chips. It holds exempt apps too.
 
@@ -939,6 +942,46 @@ def check_first_row(root, spec, bad):
             bad.append(f"N17 {row['settings']}: Settings opens a screen of its own ({own[:-1]})")
 
 
+def check_home(root, spec, bad):
+    """N18 (#2499): the shared first row carries Home, so ui.bottom_nav declares none (rule `bar`), and an app's Home is the fleet's
+    generated grid: it declares no Home section (the scaffold draws the grid) or names the file that draws it (rule `grid`)."""
+    home = spec.get("home")
+    if not home:
+        return
+    apps = {os.path.basename(os.path.dirname(b)): b for b in glob.glob(os.path.join(root, "a[acd]_*", "build.json"))}
+    exempt, pending = home.get("exempt") or {}, home.get("pending") or {}
+    generated = home.get("generated") or {}
+    for app in sorted(set(exempt) | set(pending) | set(generated)):
+        if app not in apps:
+            bad.append(f"N18 {app}: named in {DATA}::home but the tree has no such app")
+    for app, b in sorted(apps.items()):
+        if app in exempt:
+            if len(str(exempt[app]).strip()) < home.get("min_reason_chars", 40):
+                bad.append(f"N18 {app}: its home exemption carries no reason")
+            continue
+        try:
+            ui = json.load(open(b)).get("ui") or {}
+        except (OSError, ValueError):
+            continue  # N6 reports it
+        ids = [s.get("id") for s in ui.get("sections") or [] if isinstance(s, dict)
+               and (s.get("id") == "home" or str(s.get("label", "")).lower() == "home")]
+        found = {}
+        if set(ids) & set(ui.get("bottom_nav") or []):
+            found["bar"] = f"ui.bottom_nav declares Home ({', '.join(sorted(set(ids) & set(ui['bottom_nav'])))}), already in the shared first row"
+        proof = generated.get(app)
+        if proof:
+            path = os.path.join(root, proof["file"])
+            if not os.path.isfile(path) or proof["needle"] not in blank_comments(read(path)):
+                found["grid"] = f"{proof['file']} no longer draws the generated grid ({proof['needle']})"
+        elif ids:
+            found["grid"] = "declares a Home section that is not proven to draw the generated grid"
+        waived = (pending.get(app) or {}).get("rules") or []
+        if app in pending and len(str(pending[app].get("reason", "")).strip()) < home.get("min_reason_chars", 40):
+            bad.append(f"N18 {app}: its pending entry carries no reason")
+        bad.extend(f"N18 {app}: {why}" for rule, why in found.items() if rule not in waived)
+        bad.extend(f"N18 {app}: pending rule {rule!r} already holds: delete it from {DATA}::home.pending" for rule in waived if rule not in found)
+
+
 def main(argv):
     root = os.path.abspath(argv[0] if argv else ".")
     spec = json.load(open(os.path.join(root, DATA)))
@@ -947,6 +990,7 @@ def main(argv):
     bad = []
 
     check_first_row(root, spec, bad)
+    check_home(root, spec, bad)
 
     # N0
     lib = os.path.join(root, spec["lib"])

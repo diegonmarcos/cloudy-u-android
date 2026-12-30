@@ -183,6 +183,10 @@ green "an import of superapp.contacts in the app's commonMain" "$AKT" "s=re.sub(
 # #2490 libs:appstore is Kotlin Multiplatform (fleet manifest, catalogue and the Store's shared pages in commonMain)
 green "an import of superapp.appstore in the app's commonMain" "$AKT" "s=re.sub(r'(?m)^import .*$', 'import com.diegonmarcos.superapp.appstore.FleetManifest', s, count=1)"
 mutate "a package that only starts like it (superapp.appstorex) stays forbidden" "$AKT" "s=re.sub(r'(?m)^import .*$', 'import com.diegonmarcos.superapp.appstorex.Page', s, count=1)" "is not wasm-pure: import com.diegonmarcos."
+# #2490 libs:news-core (the news models and readers, Kotlin Multiplatform); libs:news stays the Android engine
+green "an import of superapp.news.core in the app's commonMain" "$AKT" "s=re.sub(r'(?m)^import .*$', 'import com.diegonmarcos.superapp.news.core.GdeltArticle', s, count=1)"
+mutate "the still-Android engine package (superapp.news) stays forbidden" "$AKT" "s=re.sub(r'(?m)^import .*$', 'import com.diegonmarcos.superapp.news.NewsEngine', s, count=1)" "is not wasm-pure: import com.diegonmarcos."
+mutate "a package that only starts like it (superapp.news.corex) stays forbidden" "$AKT" "s=re.sub(r'(?m)^import .*$', 'import com.diegonmarcos.superapp.news.corex.Page', s, count=1)" "is not wasm-pure: import com.diegonmarcos."
 # #2490 :search-core (Cloud Search's module, linked by reference; its commonMain is held by baseline.modules and compiled by search-logic-wasm.yml)
 green "an import of cloudsearch.core in the app's commonMain" "$AKT" "s=re.sub(r'(?m)^import .*$', 'import com.diegonmarcos.cloudsearch.core.SearchEngine', s, count=1)"
 mutate "a package that only starts like it (cloudsearch.coreui) stays forbidden" "$AKT" "s=re.sub(r'(?m)^import .*$', 'import com.diegonmarcos.cloudsearch.coreui.Page', s, count=1)" "is not wasm-pure: import com.diegonmarcos."

@@ -128,7 +128,7 @@ class HeritageTest : KitPageHarness() {
         val url = block.getString("url")
         assertTrue(url, url.startsWith("https://raw.githubusercontent.com/diegonmarcos/cloud-me-pub-shared/"))
         val asked = java.util.concurrent.CopyOnWriteArrayList<String>()
-        showKit { HeritagePage(url, block.getString("private"), get = { asked += it; FleetReply(200, fixture) }) }
+        showKit { HeritagePage(url, get = { asked += it; FleetReply(200, fixture) }) }
         compose.waitUntil(10_000) { compose.onAllNodesWithTag(HeritageTags.card("p_focus")).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag(HeritageTags.STATUS).assertDoesNotExist()
         assertEquals(listOf(url), asked.toList())
