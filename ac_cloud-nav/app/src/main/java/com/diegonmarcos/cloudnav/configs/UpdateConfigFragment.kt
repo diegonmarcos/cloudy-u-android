@@ -1,30 +1,13 @@
 package com.diegonmarcos.cloudnav.configs
 
-import android.content.Intent
-import android.net.Uri
-import android.provider.Settings
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.unit.dp
 import com.diegonmarcos.cloudnav.tracker.TrackerInk
-import com.diegonmarcos.cloudnav.tracker.TrackerPage
-import com.diegonmarcos.superapp.uikit.KitCard
 import com.diegonmarcos.superapp.uikit.KitComposeFragment
 import com.diegonmarcos.superapp.uikit.KitPalette
-import com.diegonmarcos.superapp.uikit.KitSectionHeader
-import com.diegonmarcos.superapp.uikit.LocalKitPalette
 import com.diegonmarcos.superapp.updater.AbiUpdateTag
 import com.diegonmarcos.superapp.updater.BuildConfig as UpdBuildConfig
 import com.diegonmarcos.superapp.updater.UpdateProgress
@@ -52,29 +35,19 @@ class UpdateConfigFragment : KitComposeFragment() {
     @Composable
     override fun Content() {
         val ctx = LocalContext.current
-        val p = LocalKitPalette.current
         val version = runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: "?"
-        TrackerPage {
-            KitSectionHeader("App update", "")
-            KitCard {
-                for ((k, v) in listOf(
-                    "Installed version" to version,
-                    "Package" to ctx.packageName,
-                    "Channel" to AbiUpdateTag.current(),
-                    "Source" to "${UpdBuildConfig.GHCR_REGISTRY}/${UpdBuildConfig.GHCR_NAMESPACE}/${UpdBuildConfig.GHCR_IMAGE}",
-                    "Auto-check" to if (UpdBuildConfig.AUTO_UPDATE_ENABLED) "every ${UpdBuildConfig.AUTO_UPDATE_INTERVAL_HOURS}h" else "off",
-                )) Text("$k:  $v", color = p.textSecondary, style = MaterialTheme.typography.bodyMedium)
-            }
-            Text(status, Modifier.testTag(UpdateTags.STATUS), color = p.textPrimary, style = MaterialTheme.typography.bodyLarge)
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { Updater.checkNow(ctx); status = "Checking…" },
-                    modifier = Modifier.fillMaxWidth().testTag(UpdateTags.CHECK)) { Text("Check for updates now") }
-                OutlinedButton(onClick = { openUnknownSourcesSettings() },
-                    modifier = Modifier.fillMaxWidth().testTag(UpdateTags.ALLOW)) { Text("Allow app installs") }
-            }
-            Text("Updates are signed with the shared Cloud-constellation key, so SuperApp / Nav / Comms / IDE update each other without a signature conflict. The system shows an install prompt — Android can't bypass it without root.",
-                color = p.textSecondary, style = MaterialTheme.typography.bodySmall)
-        }
+        UpdatePage(
+            facts = listOf(
+                "Installed version" to version,
+                "Package" to ctx.packageName,
+                "Channel" to AbiUpdateTag.current(),
+                "Source" to "${UpdBuildConfig.GHCR_REGISTRY}/${UpdBuildConfig.GHCR_NAMESPACE}/${UpdBuildConfig.GHCR_IMAGE}",
+                "Auto-check" to if (UpdBuildConfig.AUTO_UPDATE_ENABLED) "every ${UpdBuildConfig.AUTO_UPDATE_INTERVAL_HOURS}h" else "off",
+            ),
+            status = status,
+            onCheck = { Updater.checkNow(ctx); status = "Checking…" },
+            onAllow = { openUnknownSourcesSettings() },
+        )
     }
 
     override fun onResume() {
@@ -92,12 +65,6 @@ class UpdateConfigFragment : KitComposeFragment() {
         val ctx = context ?: return
         runCatching { com.diegonmarcos.superapp.perms.PermsLink.open(ctx, "Auto-update", listOf("install_unknown")) }
     }
-}
-
-object UpdateTags {
-    const val STATUS = "update:status"
-    const val CHECK = "update:check"
-    const val ALLOW = "update:allow"
 }
 
 object UpdateStatus {

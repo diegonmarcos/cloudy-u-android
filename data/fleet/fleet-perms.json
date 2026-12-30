@@ -280,6 +280,15 @@
    "helpers": []
   },
   {
+   "app": "ac_cloud-inbox",
+   "package": "com.diegonmarcos.cloudinbox",
+   "label": "cloud-inbox",
+   "needs": [
+    "notifications"
+   ],
+   "helpers": []
+  },
+  {
    "app": "ac_cloud-keyboard",
    "package": "com.diegonmarcos.cloudkeyboard",
    "label": "cloud-keyboard",
