@@ -198,6 +198,11 @@
       "order": 1
     },
     {
+      "package": "com.diegonmarcos.zirkusverse",
+      "folder": "proj_omniverse",
+      "order": 2
+    },
+    {
       "package": "com.diegonmarcos.capitalfinterm",
       "folder": "proj_finterm",
       "order": 1
