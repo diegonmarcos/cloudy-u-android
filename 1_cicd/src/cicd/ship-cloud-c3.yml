@@ -437,6 +437,16 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
+      # #2497 Settings > Source over a fixture release (SourceShots2497Test)
+      - name: Upload the Source screenshot (#2497)
+        if: always() && steps.gate.outputs.skip != 'true' && matrix.abi == 'arm64'
+        uses: actions/upload-artifact@v4
+        with:
+          name: c3-2497-screenshots
+          path: ac_cloud-c3/app/build/c3-2497/*.png
+          if-no-files-found: error
+          retention-days: 90
+
       - name: Determine variant
         if: steps.gate.outputs.skip != 'true'
         id: variant
@@ -567,6 +577,81 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: sh 1_cicd/dist/scripts/cloud-android-publish-gate.sh stamp "$WORK_DIR" "${{ matrix.abi }}"
+  # #2497 the Html-Js build: build.json::web_js's committed page, published beside the APK from the same run behind its own publish gate
+  # (the sidecar of Cloud-C3.html.zip).
+  html_js:
+    name: "Html-Js of the same commit (cloud-c3)"
+    needs: [wave]
+    if: needs.wave.outputs.go == 'true' && (github.event_name != 'workflow_dispatch' || inputs.create_release)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Publish gate of the page (skip when its source is unchanged)
+        id: html_gate
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          jq -r '"ac_cloud-c3/" + .web_js.dir' ac_cloud-c3/build.json > "$RUNNER_TEMP/html-inputs.txt"
+          sh 1_cicd/dist/scripts/cloud-android-publish-gate.sh check "ac_cloud-c3" "" --asset "$(jq -r '.web_js.gh_asset' ac_cloud-c3/build.json)" --paths-from "$RUNNER_TEMP/html-inputs.txt"
+
+      - name: Pack Cloud-C3.html.zip
+        id: html_pack
+        if: steps.html_gate.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
+          dir="ac_cloud-c3/$(jq -r '.web_js.dir' ac_cloud-c3/build.json)"
+          test -f "$dir/$(jq -r '.web_js.entry' ac_cloud-c3/build.json)" || { echo "::error::$dir: no entry page"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/html"
+          asset="$RUNNER_TEMP/html/$(jq -r '.web_js.gh_asset' ac_cloud-c3/build.json)"
+          (cd "$dir" && zip -qr "$asset" .)
+          sha256sum "$asset" | cut -d' ' -f1 > "$asset.sha256"
+          ls -l "$asset"
+          echo "asset=$asset" >> "$GITHUB_OUTPUT"
+
+      # the packed zip, unpacked and opened from local files, as Settings > Source > Launch renders it
+      - name: "Screenshot the packed page from its local files"
+        if: steps.html_gate.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/pw" "$RUNNER_TEMP/html-page" "$RUNNER_TEMP/html-shots"
+          unzip -q "${{ steps.html_pack.outputs.asset }}" -d "$RUNNER_TEMP/html-page"
+          (cd "$RUNNER_TEMP/pw" && npm init -y >/dev/null && npm install playwright@1.48.2 && npx playwright install --with-deps chromium)
+          for size in 390,844 1280,800; do
+            "$RUNNER_TEMP/pw/node_modules/.bin/playwright" screenshot --wait-for-timeout 3000 --viewport-size "$size" "file://$RUNNER_TEMP/html-page/$(jq -r '.web_js.entry' ac_cloud-c3/build.json)" "$RUNNER_TEMP/html-shots/render-${size/,/x}.png"
+          done
+
+      - name: Upload the page screenshots
+        if: steps.html_gate.outputs.skip != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: html-js-cloud-c3
+          path: ${{ runner.temp }}/html-shots
+          if-no-files-found: error
+
+      - name: Attach to rolling GH Release (atomic swap) and verify it is there
+        if: steps.html_gate.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="$(jq -r '.release.gh_release.rolling_tag' "ac_cloud-c3/build.json")"
+          ASSET="${{ steps.html_pack.outputs.asset }}"
+          sh 1_cicd/dist/scripts/cloud-android-release-swap.sh "$TAG" "$ASSET" "$ASSET.sha256"
+          names="$(gh release view "$TAG" --json assets --jq '.assets[].name')"
+          echo "$names" | grep -qxF "$(basename "$ASSET")" \
+            || { echo "::error::gh-release: $(basename "$ASSET") missing on $TAG after upload"; exit 1; }
+
+      - name: Stamp source identity on the published page
+        if: steps.html_gate.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          sh 1_cicd/dist/scripts/cloud-android-publish-gate.sh stamp "ac_cloud-c3" "" --asset "$(jq -r '.web_js.gh_asset' ac_cloud-c3/build.json)" --paths-from "$RUNNER_TEMP/html-inputs.txt"
   # ── WASM-MANAGED: injected by cloud-android-wasm-inject.py from 1_cicd/src/templates/_wasm-job.yml.in and ac_cloud-c3/build.json::web; edit those, never this block ──
   # #2463 the Kotlin/Wasm of the same commit, built by the app's own module (:app) and published beside the APK. It has its own publish gate
   # (the sidecar of Cloud-C3.wasm.zip), never waits for the APK's, and does not run on a dispatch that turned publishing off. Not part of the APK
