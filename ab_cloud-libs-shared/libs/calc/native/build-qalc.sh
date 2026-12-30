@@ -69,7 +69,13 @@ fetch() {
     file="$WORK/src/$(basename "$url")"
     if [ ! -f "$file" ] || [ "$(sha256sum "$file" | cut -d' ' -f1)" != "$sum" ]; then
         log "fetch $name: $url"
-        curl -fsSL --retry 3 -o "$file.part" "$url" || die "download failed: $url"
+        # the declared mirrors when the url does not answer: the sha256 below holds whichever served it
+        local from got_it=""
+        while IFS= read -r from; do
+            curl -fsSL --retry 2 --connect-timeout 30 -o "$file.part" "$from" && { got_it=1; break; }
+            log "fetch $name: no answer from $from"
+        done < <(cfg ".build.sources.\"$name\" | [.url] + (.mirrors // []) | .[]")
+        [ -n "$got_it" ] || die "download failed: $url and its mirrors"
         mv "$file.part" "$file"
     fi
     local got

@@ -1750,6 +1750,8 @@ open class ShellActivity : AppCompatActivity(),
         val forkKey = parts.getOrNull(1)?.takeIf { it.isNotBlank() }
         // Most-specific installed package first: the fork, the hub, then the stock-resigned alt id.
         if (com.diegonmarcos.superapp.launcher.ExternalAppLaunch.launchInstalled(this, app, forkKey, deepTarget)) return
+        // #2500 not installed, and the app declares a web page: open that (Store installs the APK).
+        if (com.diegonmarcos.superapp.launcher.ExternalAppLaunch.openWeb(this, app)) return
         // Nothing installed → install the companion APK (user-confirmed).
         // Already downloading/installing it: the tap opens Cancel / Restart / Details instead.
         if (app.installPackage.isNotBlank() &&

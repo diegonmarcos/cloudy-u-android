@@ -45,6 +45,10 @@ import com.diegonmarcos.superapp.navbartop1.NavBarTopFirstRowScaffold
 import com.diegonmarcos.superapp.navbartop1.titleHierarchy
 import com.diegonmarcos.superapp.navbartop1.rememberSuperAppAiLauncher
 import com.diegonmarcos.superapp.updater.Updater
+import kotlin.coroutines.resume
+import kotlin.coroutines.suspendCoroutine
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Cloud News: the shared nav pattern (#1164) around the news.html WebView. The first row (Profile top-right opens Cloud
@@ -55,8 +59,9 @@ import com.diegonmarcos.superapp.updater.Updater
 class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
     private var mediaPlayer: MediaPlayerOverlay? = null
-    private lateinit var host: MediaHost
+    private lateinit var host: AndroidNewsHost
     private val media = MediaState()
+    private val events = EventsState()
     private var expandPlayer: () -> Unit = {}
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -92,7 +97,7 @@ class MainActivity : AppCompatActivity() {
         mediaPlayer = MediaPlayerOverlay(this, webView) { expandPlayer() }.also { it.onClosed = { media.playing = "" } }
         val mediaBridge = MediaBridge(this) { mediaPlayer }
         webView.addJavascriptInterface(mediaBridge, "MediaBridge")
-        host = AndroidNewsHost(this, bridge, mediaBridge, { mediaPlayer }) { webView.evaluateJavascript("loadSavedList()", null) }
+        host = AndroidNewsHost(this, bridge, mediaBridge, { mediaPlayer }, pageStore()) { webView.evaluateJavascript("loadSavedList()", null) }
         onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 val p = mediaPlayer
@@ -106,6 +111,20 @@ class MainActivity : AppCompatActivity() {
         webView.loadUrl("file:///android_asset/news.html" + if (linked.isNotBlank()) "#channel=" + com.diegonmarcos.superapp.devtools.PageLink.enc(linked) else "")
         setContent { NewsShell() }
         Updater.start(this)
+    }
+
+    private fun pageStore() = object : PageStore {
+        override suspend fun get(key: String): String? = withContext(Dispatchers.Main) {
+            suspendCoroutine { done ->
+                webView.evaluateJavascript("localStorage.getItem(${org.json.JSONObject.quote(key)})") { v ->
+                    done.resume(org.json.JSONTokener(v ?: "null").nextValue() as? String)
+                }
+            }
+        }
+
+        override suspend fun set(key: String, value: String) = withContext(Dispatchers.Main) {
+            webView.evaluateJavascript("localStorage.setItem(${org.json.JSONObject.quote(key)}, ${org.json.JSONObject.quote(value)})", null)
+        }
     }
 
     /** #2093 the page is already up: switch its feed to the channel the tap named. */
@@ -193,6 +212,7 @@ class MainActivity : AppCompatActivity() {
                         ChromeWebView(webView)
                         val look = pageLook
                         if (section == "saved" && look != null) SavedScreen(host, dark = look.dark, images = look.images, Modifier.testTag("news:saved"))
+                        if (section == "events" && look != null) EventsScreen(host, events, dark = look.dark, images = look.images, Modifier.testTag("news:events"))
                         if (section == "media" && look != null) MediaScreen(host, media, dark = look.dark, images = look.images, offered = look.youtube, Modifier.testTag("news:media"))
                         if (configsOpen && isFleetConfigsPage(configsPage)) {
                             Box(Modifier.fillMaxSize().background(ThemeBackground.colors(true).top).testTag("news:configs:page:$configsPage")) {
@@ -209,7 +229,7 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         /** #2490 the sections that are Compose screens of commonMain; the rest are still the page's tabs. */
-        private val SHARED_TABS = setOf("media", "saved")
+        private val SHARED_TABS = setOf("events", "media", "saved")
 
         /** build.json::ui as baked into BuildConfig: the bottom nav's items (Media, Events, News, Saved, Configs) and their sections. */
         val NAV: NavDecl by lazy {

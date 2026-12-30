@@ -30,6 +30,13 @@ object ExternalAppLaunch {
         }
         return false
     }
+
+    /** #2500 the app's web page (ExternalApp.webUrl) in the phone's browser; false = it declares none, or nothing could open it. */
+    fun openWeb(ctx: Context, app: Sections.ExternalApp): Boolean {
+        if (app.webUrl.isBlank()) return false
+        val view = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(app.webUrl)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return runCatching { ctx.startActivity(view); true }.getOrDefault(false)
+    }
 }
 
 /** What the second toolbar pill (the Island Glowbar Card) does, from ui.dynamic_island_action (BuildConfig): `app:<pkg>`, `extapp:<id>[/fork]`, `shortcut:<id>`. */
