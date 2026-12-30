@@ -48,7 +48,7 @@ class OpenRouterAvatar(private val keys: KeySource, private val http: HttpPort) 
         val r = try {
             relay.relay(ai.relayUse, request(spec, text, engine).toString())
         } catch (e: Exception) {
-            Relayed(false, reason = "network", why = e.javaClass.simpleName)
+            Relayed(false, reason = "network", why = e::class.simpleName.orEmpty())
         }
         if (r.made) return AiAnswer(read(spec, current, HttpReply(r.code, r.body), engine), AiAnswer.ROAD_ENGINE)
         return direct(spec, current, text, engine, r.why.ifBlank { r.reason }.ifBlank { "no_engine" })
@@ -71,7 +71,7 @@ class OpenRouterAvatar(private val keys: KeySource, private val http: HttpPort) 
         val reply = try {
             http.post(ai.endpoint, headers, request(spec, text, engine).toString())
         } catch (e: Exception) {
-            return AiResult.Network(e.javaClass.simpleName)
+            return AiResult.Network(e::class.simpleName.orEmpty())
         }
         return read(spec, current, reply, engine)
     }
