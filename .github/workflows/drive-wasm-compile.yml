@@ -13,6 +13,8 @@ on:
       - "ac_cloud-drive/build.json"
       - "ac_cloud-drive/test/check-web-drivebuild.py"
       - "ab_cloud-libs-shared/build-logic/**"
+      - "ab_cloud-libs-shared/web-host/**"
+      - "ac_cloud-drive/app/src/main/res/values/**"
       - "ab_cloud-libs-shared/libs/ui-kit/src/commonMain/**"
       - "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/**"
       - "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/**"

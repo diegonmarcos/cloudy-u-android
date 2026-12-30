@@ -847,6 +847,7 @@ if (findProperty('fleet.wasm') == 'true') {
         outputs.dir(layout.buildDirectory.dir('generated/drive-web'))
         doLast { new File(outputs.files.singleFile, 'DriveBuild.kt').setText(inputs.properties['source'], 'UTF-8') }
     }
+    apply from: '../../ab_cloud-libs-shared/web-host/fleet-web.gradle'   // Main.kt, index.html, strings, colours (calls AppRoot)
     kotlin {
         sourceSets {
             wasmJsMain.kotlin.srcDir(generate)
