@@ -38,6 +38,9 @@
           "netflix.com",
           "spotify.com"
         ],
+        "fallback_fonts": [
+          "../ac_cloud-wallet/web-fonts/NotoEmoji.ttf"
+        ],
         "testers": [
           "test-browser-web.sh"
         ],
@@ -52,7 +55,8 @@
           "../ac_cloud-me/data",
           "../ab_cloud-libs-shared/libs/repos/repos-github.sot.json",
           "data",
-          "app/src/main/res/values/colors.xml"
+          "app/src/main/res/values/colors.xml",
+          "../ac_cloud-wallet/web-fonts"
         ]
       }
     },
@@ -272,8 +276,30 @@
       "application_id": "cld.camera",
       "description": "Diego's Cloud Camera — our own signed build of GrapheneOS Camera. Modern CameraX (photo, video, QR/barcode scan, timer, zoom/exposure bars, in-app gallery), pur",
       "web": {
-        "kind": "none",
-        "reason": "#2463: the web bridge is deleted (owner order); this app is listed in WebApps again when its Kotlin Multiplatform module builds its own wasm."
+        "_doc": "#2490 the web build is the :shared Kotlin Multiplatform module (AGP 9 keeps it out of the application module): the WASM-MANAGED job of ship-cloud-camera.yml builds it from the same commit as the APK. It draws the camera's modes and option categories from this file and res/xml/camera_options.xml over getUserMedia and MediaRecorder; captures stay in the browser's private storage. gradle_args: libs:platform pairs com.android.library with Kotlin Multiplatform, which AGP 9 accepts only with the legacy DSL; record-verification.yml records with the same two flags.",
+        "kind": "wasm",
+        "module": ":shared",
+        "host": "ubuntu-latest",
+        "entry": "index.html",
+        "artifact": "Cloud-Camera.wasm.zip",
+        "gh_asset": "Cloud-Camera.wasm.zip",
+        "portal_slug": "cloud-camera",
+        "size_budget_mb": 20,
+        "gradle_args": [
+          "-Pandroid.newDsl=false",
+          "-Pandroid.builtInKotlin=false"
+        ],
+        "testers": [
+          "test-camera-web.sh"
+        ],
+        "inputs": [
+          "settings.gradle.kts",
+          "build.gradle.kts",
+          "gradle",
+          "app/src/main/res/xml/camera_options.xml",
+          "../ab_cloud-libs-shared/libs/platform/src",
+          "../ab_cloud-libs-shared/libs/platform/build.gradle"
+        ]
       }
     },
     {
@@ -358,6 +384,23 @@
         "reason": "#2490 third-party fork (ReFra gallery): the Android app is not rewritten; the web build is PhotoPrism's own web app, built from its source in its container.",
         "kind": "container",
         "target": "photoprism_app"
+      }
+    },
+    {
+      "name": "cloud-inbox",
+      "module": "ac_cloud-inbox",
+      "application_id": "com.diegonmarcos.cloudinbox",
+      "description": "#2498 one dark inbox for every network: Matrix, the networks bridged into it, and Mattermost. The Kotlin Multiplatform successor of Cloud Chat; the Mattermost a",
+      "web": {
+        "_doc": "#2490 the web build is this app's own Kotlin Multiplatform module: the WASM-MANAGED job of its Ship runs <module>:wasmJsBrowserDistribution from the same commit as the APK and publishes gh_asset. docs: the parts of this file the page reads (public); nothing else of it reaches the page.",
+        "kind": "wasm",
+        "module": ":app",
+        "host": "ubuntu-latest",
+        "entry": "index.html",
+        "artifact": "Cloud-Inbox.wasm.zip",
+        "gh_asset": "Cloud-Inbox.wasm.zip",
+        "portal_slug": "cloud-inbox",
+        "size_budget_mb": 20
       }
     },
     {
@@ -698,7 +741,7 @@
       "application_id": "cld.termux.nix",
       "description": null,
       "web": {
-        "_doc": "#2490 the web build is this app's :web module: the shared Compose settings pages (ab_cloud-libs-shared/terminal-pages) with the app's own res/values strings, and the terminal page saying it needs the phone. The WASM-MANAGED job of the Ship named in workflow builds it (-Pfleet.wasm=true configures :web only) and publishes gh_asset. testers: the testers that job runs (the APK job runs the whole suite). inputs: sources outside :web that the page is built from. pages: what the headless walk opens (#<id>).",
+        "_doc": "#2490 the web build is this app's :web module: the shared Compose settings pages (ab_cloud-libs-shared/terminal-pages) with the app's own res/values strings, and the terminal page: the shared screen buffer and a shell running busybox compiled to WASI. The WASM-MANAGED job of the Ship named in workflow builds it (-Pfleet.wasm=true configures :web only) and publishes gh_asset. testers: the testers that job runs (the APK job runs the whole suite). inputs: sources outside :web that the page is built from. pages: what the headless walk opens (#<id>).",
         "kind": "wasm",
         "module": ":web",
         "host": "ubuntu-latest",
@@ -714,12 +757,44 @@
         "inputs": [
           "../ab_cloud-libs-shared/terminal-pages",
           "../ab_cloud-libs-shared/web-host",
+          "../ab_cloud-libs-shared/libs/terminal-core/src/commonMain",
+          "../ab_cloud-libs-shared/libs/gitsync/fonts/RobotoMono",
           "app/src/main/res/values",
           "termux-shared/src/main/res/values"
         ],
         "pages": [
           {
-            "id": "terminal"
+            "id": "terminal",
+            "type": [
+              [
+                "echo a b | wc -w",
+                "2"
+              ],
+              [
+                "cd /tmp && pwd",
+                "/tmp"
+              ],
+              [
+                "ls / | tr '\\n' ' '",
+                "bin dev home tmp"
+              ],
+              [
+                "false; echo code $?",
+                "code 1"
+              ],
+              [
+                "echo hi > f && cat f",
+                "hi"
+              ],
+              [
+                "type ls",
+                "ls is /bin/ls"
+              ],
+              [
+                "nix build",
+                "nix: nix itself needs the phone: its store and builds run in the Android app."
+              ]
+            ]
           },
           {
             "id": "settings"
@@ -745,7 +820,7 @@
       "application_id": null,
       "description": null,
       "web": {
-        "_doc": "#2490 the web build is this app's :web module: the shared Compose settings pages (ab_cloud-libs-shared/terminal-pages) with the app's own res/values strings, and the terminal page saying it needs the phone. The WASM-MANAGED job of the Ship named in workflow builds it (-Pfleet.wasm=true configures :web only) and publishes gh_asset. testers: the testers that job runs (the APK job runs the whole suite). inputs: sources outside :web that the page is built from. pages: what the headless walk opens (#<id>).",
+        "_doc": "#2490 the web build is this app's :web module: the shared Compose settings pages (ab_cloud-libs-shared/terminal-pages) with the app's own res/values strings, and the terminal page: the shared screen buffer and a shell running busybox compiled to WASI. The WASM-MANAGED job of the Ship named in workflow builds it (-Pfleet.wasm=true configures :web only) and publishes gh_asset. testers: the testers that job runs (the APK job runs the whole suite). inputs: sources outside :web that the page is built from. pages: what the headless walk opens (#<id>).",
         "kind": "wasm",
         "module": ":web",
         "host": "ubuntu-latest",
@@ -761,12 +836,40 @@
         "inputs": [
           "../ab_cloud-libs-shared/terminal-pages",
           "../ab_cloud-libs-shared/web-host",
+          "../ab_cloud-libs-shared/libs/terminal-core/src/commonMain",
+          "../ab_cloud-libs-shared/libs/gitsync/fonts/RobotoMono",
           "app/src/main/res/values",
           "termux-shared/src/main/res/values"
         ],
         "pages": [
           {
-            "id": "terminal"
+            "id": "terminal",
+            "type": [
+              [
+                "echo a b | wc -w",
+                "2"
+              ],
+              [
+                "cd /tmp && pwd",
+                "/tmp"
+              ],
+              [
+                "ls / | tr '\\n' ' '",
+                "bin dev home tmp"
+              ],
+              [
+                "false; echo code $?",
+                "code 1"
+              ],
+              [
+                "echo hi > f && cat f",
+                "hi"
+              ],
+              [
+                "type ls",
+                "ls is /bin/ls"
+              ]
+            ]
           },
           {
             "id": "settings"
