@@ -118,6 +118,27 @@
     "routes": []
    },
    {
+    "tool": "peers.app_screenshot",
+    "legacy": "superapp_app_screenshot",
+    "tree": "c3_infra hosts_users.gadgets.peers_app_screenshot",
+    "door": "debug",
+    "routes": []
+   },
+   {
+    "tool": "peers.app_ui_tree",
+    "legacy": "superapp_app_ui_tree",
+    "tree": "c3_infra hosts_users.gadgets.peers_app_ui_tree",
+    "door": "debug",
+    "routes": []
+   },
+   {
+    "tool": "peers.app_action",
+    "legacy": "superapp_app_action",
+    "tree": "c3_infra hosts_users.gadgets.peers_app_action",
+    "door": "debug",
+    "routes": []
+   },
+   {
     "tool": "peers.apps",
     "legacy": "superapp_apps",
     "tree": "c3_infra hosts_users.gadgets.peers_apps",
@@ -219,6 +240,13 @@
     "tool": "peers.adb_status",
     "legacy": "superapp_adb_status",
     "tree": "c3_infra hosts_users.gadgets.peers_adb_status",
+    "door": "debug",
+    "routes": []
+   },
+   {
+    "tool": "peers.versions",
+    "legacy": "superapp_versions",
+    "tree": "c3_infra hosts_users.gadgets.peers_versions",
     "door": "debug",
     "routes": []
    },

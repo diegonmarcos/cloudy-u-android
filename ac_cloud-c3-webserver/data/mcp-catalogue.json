@@ -55,7 +55,7 @@
    "endpoint": "https://mcp.diegonmarcos.com/c3-infra-mcp/mcp",
    "auth": "two_factor + bearer + mesh only",
    "api": "cloudy-c3-api",
-   "tools_count": 206,
+   "tools_count": 217,
    "tools": [
     {
      "tool": "devops.repo.backlog_list",
@@ -326,6 +326,48 @@
      "tree": "c3_infra prov_services.providers.obs_finops_assets",
      "route": "/infra/prov_services/providers <- /cloud/oci/* /cloud/gcp/*",
      "node": "infra/prov_services/providers"
+    },
+    {
+     "tool": "devops.docker.images",
+     "tree": "c3_containers all.table.devops_docker_images",
+     "route": "/containers/all/table <- /services /services/* /cloud-data/configs /configs/* +16",
+     "node": "containers/all/table"
+    },
+    {
+     "tool": "devops.docker.prune",
+     "tree": "c3_containers all.table.devops_docker_prune",
+     "route": "/containers/all/table <- /services /services/* /cloud-data/configs /configs/* +16",
+     "node": "containers/all/table"
+    },
+    {
+     "tool": "devops.vm.containers_drift",
+     "tree": "c3_infra hosts_kernel.machines.devops_vm_containers_drift",
+     "route": "/infra/hosts_kernel/machines <- /vms/:/start /vms/:/stop /vms/:/reset /vms/:/backup +1",
+     "node": "infra/hosts_kernel/machines"
+    },
+    {
+     "tool": "devops.vm.disk_report",
+     "tree": "c3_infra hosts_kernel.machines.devops_vm_disk_report",
+     "route": "/infra/hosts_kernel/machines <- /vms/:/start /vms/:/stop /vms/:/reset /vms/:/backup +1",
+     "node": "infra/hosts_kernel/machines"
+    },
+    {
+     "tool": "devops.mail.oci_suppressions",
+     "tree": "c3_projects prj-unix.prj-unix-cloudy.docs.services.svc_mail.mail.tables.devops_mail_oci_suppressions",
+     "route": "/projects/prj-unix/prj-unix-cloudy/docs/services/svc_mail/mail/tables <- /mail/*",
+     "node": "projects/prj-unix/prj-unix-cloudy/docs/services/svc_mail/mail/tables"
+    },
+    {
+     "tool": "devops.repo.gitea_tokens",
+     "tree": "c3_stores releases.stores_releases.devops_repo_gitea_tokens",
+     "route": "/stores/releases/stores_releases <- /updates",
+     "node": "stores/releases/stores_releases"
+    },
+    {
+     "tool": "devops.workflows.ship_dispatch",
+     "tree": "c3_stores workflows.stores_workflows.devops_workflows_ship_dispatch",
+     "route": "/stores/workflows/stores_workflows <- /workflows /workflows/gha /workflows/dispatch /reports/* +3",
+     "node": "stores/workflows/stores_workflows"
     },
     {
      "tool": "devops.front.build",
@@ -853,6 +895,27 @@
      "node": "containers/all/table"
     },
     {
+     "tool": "peers.app_screenshot",
+     "tree": "c3_infra hosts_users.gadgets.peers_app_screenshot",
+     "route": "/infra/hosts_users/gadgets (no API route: MCP only)",
+     "node": "infra/hosts_users/gadgets",
+     "legacy": "superapp_app_screenshot"
+    },
+    {
+     "tool": "peers.app_ui_tree",
+     "tree": "c3_infra hosts_users.gadgets.peers_app_ui_tree",
+     "route": "/infra/hosts_users/gadgets (no API route: MCP only)",
+     "node": "infra/hosts_users/gadgets",
+     "legacy": "superapp_app_ui_tree"
+    },
+    {
+     "tool": "peers.app_action",
+     "tree": "c3_infra hosts_users.gadgets.peers_app_action",
+     "route": "/infra/hosts_users/gadgets (no API route: MCP only)",
+     "node": "infra/hosts_users/gadgets",
+     "legacy": "superapp_app_action"
+    },
+    {
      "tool": "peers.apps",
      "tree": "c3_infra hosts_users.gadgets.peers_apps",
      "route": "/infra/hosts_users/gadgets (no API route: MCP only)",
@@ -956,6 +1019,13 @@
      "route": "/infra/hosts_users/gadgets (no API route: MCP only)",
      "node": "infra/hosts_users/gadgets",
      "legacy": "superapp_adb_status"
+    },
+    {
+     "tool": "peers.versions",
+     "tree": "c3_infra hosts_users.gadgets.peers_versions",
+     "route": "/infra/hosts_users/gadgets (no API route: MCP only)",
+     "node": "infra/hosts_users/gadgets",
+     "legacy": "superapp_versions"
     },
     {
      "tool": "peers.webview_read",

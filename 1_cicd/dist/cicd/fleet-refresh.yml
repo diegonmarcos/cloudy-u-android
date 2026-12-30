@@ -56,3 +56,46 @@ jobs:
           else
             python3 1_cicd/dist/scripts/cloud-android-fleet-refresh.py dispatch
           fi
+
+  # The MCP tool catalogue is generated from cloudy-u-containers and cloudy-u-linux, which no push here can see: regenerate it (and the
+  # files derived from it) on the same schedule, hold it to its testers, commit what moved and ship the two apps that draw it. A new
+  # tool in an exact set (test-c3-webserver-mcp.sh MC3) fails this job until the set names it.
+  mcp-catalogue:
+    if: ${{ !inputs.dry_run }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+      - uses: actions/checkout@v4
+        with:
+          repository: diegonmarcos/cloudy-u-containers
+          path: .cloudy-u-containers
+      - uses: actions/checkout@v4
+        with:
+          repository: diegonmarcos/cloudy-u-linux
+          path: .cloudy-u-linux
+
+      - name: Regenerate, test, commit and ship what moved
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CONTAINERS_DIR: ${{ github.workspace }}/.cloudy-u-containers
+          LINUX_REPO: ${{ github.workspace }}/.cloudy-u-linux/da_my-ai/data/claude
+        run: |
+          set -euo pipefail
+          python3 ac_cloud-c3-webserver/data/gen_mcp_catalogue.py --containers "$CONTAINERS_DIR" --linux "$LINUX_REPO"
+          python3 1_cicd/src/scripts/cloud-android-device-access.py write .
+          python3 ac_cloud-c3/data/gen_c3_mcp.py write .
+          python3 1_cicd/src/scripts/cloud-android-fleet-hashes.py write .
+          bash ac_cloud-c3-webserver/test/test-c3-webserver-mcp.sh
+          bash ac_cloud-c3/test/test-c3-mcp-moved.sh
+          git add -A -- ac_cloud-c3-webserver/data/mcp-catalogue.json ac_cloud-c3/data/api_providers.json 'data/fleet/device-access*.json' data/fleet/hashes.json
+          if git diff --cached --quiet; then echo "The MCP catalogue is current."; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="noreply@anthropic.com" commit -q -m "ci(mcp-catalogue): regenerate from cloudy-u-containers via run ${GITHUB_RUN_ID} [skip ci]"
+          bash 1_cicd/dist/scripts/cloud-android-push-main.sh
+          for app in ac_cloud-c3-webserver ac_cloud-c3; do
+            gh api -X POST "repos/$GITHUB_REPOSITORY/dispatches" -f "event_type=fleet-refresh-$app"
+          done
