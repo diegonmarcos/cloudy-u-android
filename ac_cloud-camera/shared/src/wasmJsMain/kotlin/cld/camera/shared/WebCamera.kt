@@ -25,7 +25,7 @@ import org.w3c.dom.HTMLElement
   try { c.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: front ? 'user' : 'environment', width: { ideal: 4096 }, height: { ideal: 2160 } }, audio: audio }); }
   catch (e) { c.stream = null; return e && e.name === 'NotAllowedError' ? 'Missing permission Camera' : 'No camera'; }
   if (!c.video) { c.video = document.createElement('video'); c.video.muted = true; c.video.playsInline = true; c.video.autoplay = true; c.video.style.cssText = 'width:100%;height:100%;object-fit:contain'; }
-  c.video.srcObject = c.stream; try { await c.video.play(); } catch (e) {}
+  c.video.srcObject = c.stream; c.video.style.transform = c.mirror ? 'scaleX(-1)' : 'none'; if (c.box && c.video.parentNode !== c.box) c.box.prepend(c.video); try { await c.video.play(); } catch (e) {}
   return '';
 })()""",
 )
@@ -35,9 +35,8 @@ private external fun jsStart(front: Boolean, audio: Boolean): Promise<JsString>
 private external fun jsStop()
 
 @JsFun(
-    """(box, grid, mirror) => { const c = window.__cam; if (!c || !c.video) return;
-  if (c.video.parentNode !== box) box.appendChild(c.video);
-  c.video.style.transform = mirror ? 'scaleX(-1)' : 'none';
+    """(box, grid, mirror) => { const c = window.__cam || (window.__cam = {}); c.box = box; c.mirror = mirror;
+  if (c.video) { if (c.video.parentNode !== box) { box.prepend(c.video); c.video.play().catch(() => {}); } c.video.style.transform = mirror ? 'scaleX(-1)' : 'none'; }
   let g = box.querySelector('.grid'); if (!g) { g = document.createElement('div'); g.className = 'grid'; g.style.cssText = 'position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(to right,transparent 33.2%,#fff8 33.3%,transparent 33.5%,transparent 66.5%,#fff8 66.6%,transparent 66.8%),linear-gradient(to bottom,transparent 33.2%,#fff8 33.3%,transparent 33.5%,transparent 66.5%,#fff8 66.6%,transparent 66.8%)'; box.appendChild(g); }
   g.style.display = grid ? 'block' : 'none'; }""",
 )

@@ -14,6 +14,8 @@
 #   4. delete   <name>.old-<pid>
 # A Ship cancelled between steps 1 and 4 leaves a <name>.swap-<pid> or <name>.old-<pid> behind: before each upload the run
 # deletes the exact-name siblings (<name>.swap-<digits> / <name>.old-<digits>) of a pid other than its own and logs each.
+# However this run itself ends (failure, cancel signal), its own temporaries go with it: the live name gets the old asset back
+# if it was freed and not refilled, and this run's .swap-<pid> is deleted. Only a killed runner leaves one to the sweeps.
 # GitHub has no atomic asset swap; the remaining gap is steps 2-3, two API round trips.
 # Sidecars (<name>.sha256) are swapped the same way, the APK first and the sidecar last.
 # #1783 P5 EQUAL CONTENT IS NOT A NEW VERSION: a file whose sha256 equals the `digest` GitHub reports for the asset of that
@@ -26,7 +28,18 @@ set -eu
 TAG="${1:?usage: cloud-android-release-swap.sh <tag> <file>...}"; shift
 [ $# -gt 0 ] || { echo "release-swap: no files" >&2; exit 2; }
 REPO="${SWAP_REPO:-${GITHUB_REPOSITORY:-$(gh repo view --json nameWithOwner --jq .nameWithOwner)}}"
-TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT INT TERM
+TMP="$(mktemp -d)"; name=""; tmpn=""; oldn=""; pending=""
+cleanup() {
+    rc=$?; trap - EXIT; set +e
+    if [ -n "$pending" ]; then
+        back="$(_id "$oldn")"
+        if [ -n "$back" ] && [ -z "$(_id "$name")" ]; then _rename "$back" "$name" && echo "release-swap: restored the old $name" >&2; fi
+        left="$(_id "$tmpn")"
+        [ -z "$left" ] || { gh api -X DELETE "repos/$REPO/releases/assets/$left" >/dev/null && echo "release-swap: removed own $tmpn" >&2; }
+    fi
+    rm -rf "$TMP"; exit "$rc"
+}
+trap cleanup EXIT; trap 'exit 130' INT; trap 'exit 143' TERM
 SFX="${SWAP_SFX:-$$}"
 
 _id() { gh api "repos/$REPO/releases/tags/$TAG" --jq ".assets[] | select(.name==\"$1\") | .id" | head -n1; }
@@ -53,6 +66,7 @@ for f in "$@"; do
         fi
     fi
     cp "$f" "$TMP/$tmpn"
+    pending=1
     gh release upload "$TAG" "$TMP/$tmpn" -R "$REPO"
     new_id="$(_id "$tmpn")"
     [ -n "$new_id" ] || { echo "release-swap: uploaded $tmpn but it is not on $TAG" >&2; exit 1; }
@@ -71,5 +85,6 @@ for f in "$@"; do
     else
         _rename "$new_id" "$name"
     fi
+    pending=""
     rm -f "$TMP/$tmpn"
 done

@@ -7,6 +7,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 /** #2490 the ticketers' answers, parsed as events-core.js parses them. */
 
@@ -29,34 +30,34 @@ private fun ticketmasterHint(segment: String, genre: String): String {
     }
 }
 
-private fun bestImage(images: List<JsonElement>): String = images.map { it.obj() }.filter { it["url"].str().isNotEmpty() }
+private fun bestImage(images: List<JsonElement>): String = images.map { it.asObject() }.filter { it["url"].str().isNotEmpty() }
     .maxByOrNull { (if (it["ratio"].str() == "16_9") 1e6 else 0.0) + it["width"].num() }?.get("url").str()
 
 private fun parseTicketmaster(body: String, zone: TimeZone): List<FoundEvent> =
-    json(body).obj()["_embedded"].obj()["events"].arr().map { it.obj() }.mapNotNull { e ->
-        val st = e["dates"].obj()["start"].obj()
+    json(body).asObject()["_embedded"].asObject()["events"].arr().map { it.asObject() }.mapNotNull { e ->
+        val st = e["dates"].asObject()["start"].asObject()
         val local = st["localDate"].str()
         val start = parseTime(st["dateTime"].str(), zone)
             ?: runCatching { LocalDateTime.parse(local + "T" + st["localTime"].str().ifEmpty { "00:00:00" }).toInstant(zone).toEpochMilliseconds() }.getOrNull()
             ?: return@mapNotNull null
-        val cl = e["classifications"].arr().firstOrNull().obj()
-        val v = e["_embedded"].obj()["venues"].arr().firstOrNull().obj()
-        val pr = e["priceRanges"].arr().firstOrNull().obj()
-        val genre = cl["genre"].obj()["name"].str()
+        val cl = e["classifications"].arr().firstOrNull().asObject()
+        val v = e["_embedded"].asObject()["venues"].arr().firstOrNull().asObject()
+        val pr = e["priceRanges"].arr().firstOrNull().asObject()
+        val genre = cl["genre"].asObject()["name"].str()
         FoundEvent(
             "ticketmaster:" + e["id"].str(), "ticketmaster", e["name"].str(), start, allDay = st["noSpecificTime"].flag(), venue = v["name"].str(),
-            city = v["city"].obj()["name"].str(), image = bestImage(e["images"].arr()), url = e["url"].str(), price = priceText(pr["min"].str(), pr["currency"].str()),
-            hint = ticketmasterHint(cl["segment"].obj()["name"].str(), genre), genre = genre,
+            city = v["city"].asObject()["name"].str(), image = bestImage(e["images"].arr()), url = e["url"].str(), price = priceText(pr["min"].str(), pr["currency"].str()),
+            hint = ticketmasterHint(cl["segment"].asObject()["name"].str(), genre), genre = genre,
         )
     }
 
 private val SKIDDLE = mapOf("LIVE" to "music", "FEST" to "music", "CLUB" to "raves", "COMEDY" to "theatre", "THEATRE" to "theatre", "ARTS" to "art", "SPORT" to "sports", "BARS" to "food")
 
-private fun parseSkiddle(body: String, zone: TimeZone): List<FoundEvent> = json(body).obj()["results"].arr().map { it.obj() }.mapNotNull { e ->
+private fun parseSkiddle(body: String, zone: TimeZone): List<FoundEvent> = json(body).asObject()["results"].arr().map { it.asObject() }.mapNotNull { e ->
     val timed = 'T' in e["startdate"].str()
     val raw = e.first("startdate", "date").str()
     val start = parseTime(raw, zone) ?: return@mapNotNull null
-    val v = e["venue"].obj()
+    val v = e["venue"].asObject()
     FoundEvent(
         "skiddle:" + e["id"].str(), "skiddle", e["eventname"].str(), start, parseTime(e["enddate"].str(), zone) ?: 0, !timed, v["name"].str(), v["town"].str(),
         e.first("largeimageurl", "imageurl").str(), e["link"].str(), e["entryprice"].str(), SKIDDLE[e["EventCode"].str()].orEmpty(),
@@ -64,15 +65,15 @@ private fun parseSkiddle(body: String, zone: TimeZone): List<FoundEvent> = json(
 }
 
 private fun parseResidentAdvisor(body: String, zone: TimeZone): List<FoundEvent> =
-    json(body).obj()["data"].obj()["eventListings"].obj()["data"].arr().map { it.obj() }.mapNotNull { row ->
-        val e = row["event"].obj()
+    json(body).asObject()["data"].asObject()["eventListings"].asObject()["data"].arr().map { it.asObject() }.mapNotNull { row ->
+        val e = row["event"].asObject()
         val start = parseTime(e.first("startTime", "date")?.str() ?: row["listingDate"].str(), zone) ?: return@mapNotNull null
-        val v = e["venue"].obj()
+        val v = e["venue"].asObject()
         val path = e["contentUrl"].str()
         FoundEvent(
             "ra:" + (e.first("id") ?: row["id"]).str(), "ra", e["title"].str(), start, parseTime(e["endTime"].str(), zone) ?: 0, false, v["name"].str(),
-            v["area"].obj()["name"].str(), e["flyerFront"].str(), if (path.isEmpty()) "" else "https://ra.co$path", hint = "raves",
-            genre = e["artists"].arr().joinToString(", ") { it.obj()["name"].str() },
+            v["area"].asObject()["name"].str(), e["flyerFront"].str(), if (path.isEmpty()) "" else "https://ra.co$path", hint = "raves",
+            genre = e["artists"].arr().joinToString(", ") { it.asObject()["name"].str() },
         )
     }
 
@@ -114,9 +115,9 @@ private fun parseJsonLd(html: String, source: String, zone: TimeZone): List<Foun
         if (name.isEmpty()) return@mapNotNull null
         val dateOnly = parseDateKey(raw) != null
         val start = parseTime(raw, zone) ?: return@mapNotNull null
-        val loc = e["location"].one().obj()
+        val loc = e["location"].one().asObject()
         val address = loc["address"]
-        val offer = e["offers"].one().obj()
+        val offer = e["offers"].one().asObject()
         val url = e.first("url")?.str() ?: offer["url"].str()
         val endRaw = e["endDate"].str()
         FoundEvent(
@@ -129,7 +130,7 @@ private fun parseJsonLd(html: String, source: String, zone: TimeZone): List<Foun
 }
 
 /** The ICS engine's rows (call "events"). */
-fun parseEngineRows(rows: String): List<FoundEvent> = bridgeAnswer(rows).arr().map { it.obj() }.mapNotNull { e ->
+fun parseEngineRows(rows: String): List<FoundEvent> = bridgeAnswer(rows).arr().map { it.asObject() }.mapNotNull { e ->
     val start = (e.first("start", "startUtcMillis")).num().toLong()
     if (start == 0L) return@mapNotNull null
     FoundEvent(

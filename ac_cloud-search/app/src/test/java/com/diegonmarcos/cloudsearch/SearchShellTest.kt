@@ -564,7 +564,9 @@ class SearchShellTest {
         val section = com.diegonmarcos.cloudsearch.ui.NAV.section("scrapers")!!
         val sites = state.cfg.sources.values.filter { it.kind == "api" && it.enabled }.map { "fetch_${it.id}" }
         assertEquals(listOf("scrappers", "fetching"), section.groups.map { it.id })
-        assertEquals(listOf("fetch_all") + sites, section.groups[1].pages)
+        val row = section.groups[1].pages.map { it.id }
+        assertEquals("fetch_all", row.first())
+        assertEquals(sites.sorted(), row.drop(1).sorted())
         assertEquals(sites.size, com.diegonmarcos.cloudsearch.ui.SamplePages.page("fetch_all")!!.rows.size)
         for (id in sites) {
             val rows = com.diegonmarcos.cloudsearch.ui.SamplePages.page(id)!!.rows

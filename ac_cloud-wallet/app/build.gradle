@@ -226,11 +226,13 @@ android {
 
     buildTypes {
         // #2489 RAM: unshrunk, this app carried 77 MB of dex (mostly the material icon set), which the installed app held in memory whole.
-        // R8 drops what nothing uses (app/proguard-rules.pro keeps the fleet's own code); published APK = the debug build, so both.
-        debug   { debuggable true;  signingConfig signingConfigs.debug
+        // R8 drops what nothing uses (app/proguard-rules.pro keeps the fleet's own code). Not debuggable: a debuggable build keeps the
+        // local-variable tables in the dex and runs ART in its debugging mode, and both are resident memory; nothing in the app reads the
+        // flag. The published APK is the debug build type, so both say the same.
+        debug   { debuggable false; signingConfig signingConfigs.debug
                   minifyEnabled true
                   proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro' }
-        release { debuggable true; minifyEnabled true
+        release { debuggable false; minifyEnabled true
                   proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
                   signingConfig signingConfigs.debug }
     }

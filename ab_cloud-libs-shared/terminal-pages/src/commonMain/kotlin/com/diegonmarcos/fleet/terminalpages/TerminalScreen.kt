@@ -79,8 +79,8 @@ fun TerminalScreen(tabs: TerminalTabs, font: FontFamily, word: (String) -> Strin
             }
         }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
-            TextButton({ drawer = !drawer }) { Text("☰") }
-            EXTRA_KEYS.forEach { (label, send) -> TextButton({ tabs.input(send) }) { Text(label) } }
+            TextButton({ drawer = !drawer }) { Text("SESSIONS") }
+            EXTRA_KEYS.forEach { (label, send) -> TextButton({ tabs.input(send) }) { Text(label, fontFamily = font) } }
         }
     }
     renaming?.let { tab ->
