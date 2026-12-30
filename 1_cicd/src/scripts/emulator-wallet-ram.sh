@@ -7,7 +7,7 @@ APK="$1"; OUT="$2"; mkdir -p "$OUT"
 PKG=com.diegonmarcos.cloudwallet
 BUDGET=$(python3 -c 'import json;print(json.load(open("ac_cloud-wallet/build.json"))["tests"].get("memory",{}).get("max_pss_kb",0))')
 adb install -g -r "$APK" >/dev/null
-pss() { adb shell dumpsys meminfo "$PKG" | tee "$OUT/meminfo-$1.txt" | awk '/TOTAL PSS:/{print $3; f=1; exit} /^ *TOTAL /&&!f{t=$2} END{if(!f)print t}'; }
+pss() { adb shell dumpsys meminfo "$PKG" | tee "$OUT/meminfo-$1.txt" | awk '/TOTAL PSS:/&&!f{print $3; f=1} /^ *TOTAL /&&!f{t=$2} END{if(!f)print t}'; }  # reads to the end: an early exit kills tee (141)
 # tap the lowest node whose text or content-desc equals $1 (any case: the bottom bar, not a page's heading of the same name); 1 when none
 tap() {
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || return 1
