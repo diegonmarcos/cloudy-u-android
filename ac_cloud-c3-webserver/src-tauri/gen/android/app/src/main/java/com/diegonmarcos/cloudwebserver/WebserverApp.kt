@@ -11,6 +11,8 @@ import android.app.Application
 class WebserverApp : Application() {
     override fun onCreate() {
         super.onCreate()
+        // libs:core's log and crash upload needs the fleet bearer on the public path (else 401)
+        runCatching { com.diegonmarcos.superapp.fleetendpoints.android.FleetBoot.start(this) }
         device = AndroidDevice   // #2490 what the shared pages (web module) draw on
         com.diegonmarcos.cloudwebserver.owner.AdbOwnerSide.install(this)
         // #2101 real liveness on the fleet door (`background/card`): the keep-alive service's own state and card, never a guess
