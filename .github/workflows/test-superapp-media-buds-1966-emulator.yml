@@ -8,7 +8,8 @@ name: "Test -> SuperApp Media card buds-app button (emulator)"
 
 on:
   workflow_run:
-    workflows: ["Ship → Cloud SuperApp APK (build + push to GHCR via ORAS + attach to GH Release)"]
+    # a PATTERN, not the whole name: `+` is a filter-pattern operator, so the full name matched nothing
+    workflows: ["Ship → Cloud SuperApp APK*"]
     types: [completed]
     branches: [main]
   workflow_dispatch:

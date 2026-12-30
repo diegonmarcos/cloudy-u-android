@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # webapps-wasm-trigger.test.sh (#2441) — every workflow that publishes a <slug>.wasm.zip is in webapps-nav-sync.yml's workflow_run list,
 # so its publish reaches the live WebApps pages. Offline; the mutant (one workflow dropped from the list) must go red.
+# The list holds filter patterns: `+` is an operator there, so a full name with "build + push" matches nothing; such a name is listed as its part before " (" plus `*`.
 # `--write` (run by the workflow engine, sh build.sh workflow) rewrites the list from 1_cicd/src/cicd, so a Ship that gains a wasm job is added by the regeneration.
 set -euo pipefail
 cd "$(dirname "$0")/../../../.."
@@ -16,7 +17,8 @@ for f in glob.glob(sys.argv[2] + "/[!_]*.yml"):
     t = open(f, encoding="utf-8").read()
     n = re.search(r'^name: "(Ship → .*)"$', t, re.M)
     if n and (".wasm.zip" in t or "uses: ./.github/workflows/_ship-wasm.yml" in t):
-        want.add(n.group(1))
+        name = n.group(1)
+        want.add(name.split(" (")[0] + "*" if re.search(r"[*?+\[\]!]", name) else name)
 if want and sys.argv[3:]:
     block = "    workflows:\n" + "".join(f'      - "{n}"\n' for n in sorted(want))
     open(sys.argv[1], "w", encoding="utf-8").write(re.sub(r'    workflows:\n(      - .*\n)*', lambda _: block, text, count=1))
