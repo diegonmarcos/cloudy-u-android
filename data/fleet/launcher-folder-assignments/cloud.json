@@ -55,6 +55,7 @@
     { "package": "com.diegonmarcos.hardtechbiomed",    "folder": "cad",       "order": 2 },
 
     { "package": "com.diegonmarcos.cgomniverse",         "folder": "omniverse", "order": 1 },
+    { "package": "com.diegonmarcos.zirkusverse",         "folder": "omniverse", "order": 2 },
 
     { "package": "com.diegonmarcos.cloudbrowser",        "folder": "web",       "order": 1 },
 

@@ -22,6 +22,7 @@ on:
       - "ab_cloud-libs-shared/libs/platform/src/wasmJsMain/**"
       - "ab_cloud-libs-shared/libs/git-core/src/commonMain/**"
       - "ab_cloud-libs-shared/libs/git-repos/src/commonMain/**"
+      - "ab_cloud-libs-shared/libs/git-ui/src/commonMain/**"
   workflow_dispatch:
 permissions:
   contents: read

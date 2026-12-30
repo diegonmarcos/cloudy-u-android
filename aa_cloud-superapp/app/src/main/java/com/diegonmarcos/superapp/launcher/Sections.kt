@@ -699,6 +699,8 @@ object Sections {
         /** #1736 the app's own Actions in the Cloud tap menu (label + tile-grammar target), declared in
          *  ui.external_apps[].actions; deep-link tiles of the app add theirs (CloudAppMenu.actionsOf). */
         val actions: List<AppAction> = emptyList(),
+        /** #2500 the app's published web page: opened instead of the install offer while no package of the app is installed. */
+        val webUrl: String = "",
     )
 
     /** One declared app action: a [label] and the tile-grammar [target] it dispatches. */
@@ -1877,6 +1879,7 @@ object Sections {
                 installApkUrl  = o.optString("install_apk_url", ""),
                 installPackage = o.optString("install_package", o.optString("hub_package", "")),
                 forks          = forks,
+                webUrl         = o.optString("web_url", ""),
                 actions        = o.optJSONArray("actions")?.let { aa ->
                     (0 until aa.length()).mapNotNull { k ->
                         val x = aa.optJSONObject(k) ?: return@mapNotNull null
