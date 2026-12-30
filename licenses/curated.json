@@ -648,6 +648,10 @@
   }
  },
  "assets": {
+  "ac_cloud-calc/app/src/wasmJsMain/composeResources/font/DejaVuSans.ttf": {
+   "licence": "Bitstream-Vera AND LicenseRef-DejaVu-changes-public-domain",
+   "licence_source": "DejaVu Sans 2.37 (Debian fonts-dejavu-core 2.37-8, unmodified; https://dejavu-fonts.github.io/License.html): the DejaVu fonts licence, a Bitstream Vera derivative; the text ships beside the page (ac_cloud-calc/app/src/wasmJsMain/resources/DejaVuSans.licence.txt). sha256 ae7b7855e115a5966d8b1b3f80f254ccc117ec86f9965e202ee2940453837280"
+  },
   "ab_cloud-libs-shared/libs/gitsync/fonts/AtkinsonHyperlegible/AtkinsonHyperlegible-Bold.ttf": {
    "licence": "OFL-1.1",
    "licence_source": "Atkinson Hyperlegible is published by the Braille Institute under the SIL Open Font License 1.1"
