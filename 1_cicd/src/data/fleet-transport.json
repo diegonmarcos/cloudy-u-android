@@ -21,7 +21,5 @@
   "own_registration": {
     "ac_cloud-mail": "registers the pairs Cloud Account pushes to it (EndpointNetworkWatch installs the transport)"
   },
-  "pending": {
-    
-  }
+  "pending": {}
 }

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tester (#2209): the SuperApp Setup reorganisation, nothing removed (rule 16, REORGANISE = new display, no entry lost).
 #   S1  Cloud > Apps > Quickmarks: the Setup group is "Setup Device" in the owner order Store, Account | Launcher, NG Firewall, Dev | Peer Control,
-#       Buds, Watch, Ring; "Setup C3" follows it: Cloud C3 | Cloud - Infra, Network, Projects, AGI, Stores, Obsv | Morpheus, Watchtower, Watchdog (#2275).
+#       Buds, Watch, Ring; "Setup C3" follows it: Cloud C3 | Cloud - Infra, Network, Projects, AGI, Stores, Obsv (#2495: the three agent tiles left with their apps).
 #   S2  every Setup C3 deep link is `extapp:cloud-c3#page:<section>/<page>` naming a section and page DECLARED in ac_cloud-c3/build.json (the Me
 #       deep-link design); the Configs deep-link pages carry the same targets.
 #   S3  the Setup page: DEVICE (Apps, Launcher, Network, Dev) then CLOUD (Fleet, C3) as `parent` titles over the groups; Dev holds X-Ray Device and
@@ -71,7 +71,7 @@ def check(n, bj, code=CODE, c3=None):
         d = grp(bj, 'Setup Device'); c = grp(bj, 'Setup C3')
         if len(d) != 1 or len(c) != 1: return ['Setup Device / Setup C3 groups: %d / %d' % (len(d), len(c))]
         if lab(d[0]) != ['Store', 'Profile', '|', 'Launcher', 'NG Firewall', 'Dev', '|', 'Peer Control', 'Buds', 'Watch', 'Ring']: f.append('Setup Device = %r' % lab(d[0]))
-        if lab(c[0]) != ['Cloud C3', '|', 'Cloud - Infra', 'Cloud - Network', 'Cloud - Projects', 'Cloud - AGI', 'Cloud - Stores', 'Cloud - Obsv', '|', 'Morpheus', 'Watchtower', 'Watchdog']: f.append('Setup C3 = %r' % lab(c[0]))
+        if lab(c[0]) != ['Cloud C3', '|', 'Cloud - Infra', 'Cloud - Network', 'Cloud - Projects', 'Cloud - AGI', 'Cloud - Stores', 'Cloud - Obsv']: f.append('Setup C3 = %r' % lab(c[0]))
         order = [g['title'] for g in sec(bj, 'cloud')['tile_groups']]
         if order.index('Setup C3') != order.index('Setup Device') + 1: f.append('Setup C3 is not right below Setup Device: %r' % order)
         if grp(bj, 'Setup'): f.append('a group still wears the old title Setup')
