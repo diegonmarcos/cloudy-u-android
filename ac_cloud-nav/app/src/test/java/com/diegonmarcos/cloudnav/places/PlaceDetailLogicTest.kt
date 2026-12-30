@@ -2,7 +2,7 @@ package com.diegonmarcos.cloudnav.places
 
 import com.diegonmarcos.cloudnav.PoiField
 import com.diegonmarcos.cloudnav.SearchChoices
-import com.diegonmarcos.cloudnav.maps.MapsProviderClient.SearchHit
+import com.diegonmarcos.cloudnav.maps.SearchHit
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue

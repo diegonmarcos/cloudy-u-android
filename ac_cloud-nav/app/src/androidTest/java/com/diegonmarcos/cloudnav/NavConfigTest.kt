@@ -1,5 +1,6 @@
 package com.diegonmarcos.cloudnav
 
+import com.diegonmarcos.cloudnav.maps.SearchHit
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.diegonmarcos.cloudnav.maps.MapStyles
 import com.diegonmarcos.cloudnav.maps.MapsDemo
@@ -739,7 +740,7 @@ class NavConfigTest {
 
     @Test fun search_hit_carries_raw_tags() {
         // The POI pipeline must preserve the full OSM tag set for the detail sheet.
-        val hit = MapsProviderClient.SearchHit(
+        val hit = SearchHit(
             "Bar X", null, 1.0, 2.0, "bar",
             tags = mapOf("website" to "https://x.test", "phone" to "+1"),
         )
