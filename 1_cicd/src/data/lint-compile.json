@@ -575,8 +575,7 @@
      "fleet-data-ui",
      "health",
      "json-canvas",
-     "proj-home",
-     "home-grid"
+     "proj-home"
     ]
    },
    "cad": {
@@ -696,7 +695,8 @@
    "c3": {
     "root": "ac_cloud-c3",
     "libs": [
-     "health-core-rs"
+     "health-core-rs",
+     "home-grid"
     ]
    }
   },

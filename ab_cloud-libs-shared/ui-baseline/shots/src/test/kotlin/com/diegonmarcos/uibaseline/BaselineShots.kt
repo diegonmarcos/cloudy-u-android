@@ -149,7 +149,7 @@ abstract class BaselineShots(private val device: String) {
             Column(Modifier.fillMaxSize().themeBackground(dark = true)) {
                 NavBarTopFirstRow(
                     title = section.label, colors = ThemeBackground.colors(true), labels = appTopBarLabels(),
-                    hierarchy = titleHierarchy(section, pageId), onNavigate = {}, onAi = {}, onProfile = {}, onConfigs = {},
+                    hierarchy = titleHierarchy(section, pageId), onNavigate = {}, onAi = {}, onHome = {}, onSettings = {},
                     appName = app, sections = decl.bottomSections(),
                 )
                 // the section's declared nav_mode: one row, or one row per group (horizontal_two_rows, e.g. Calc #1409), as the app draws it
