@@ -403,10 +403,10 @@ object Declarations {
         /** The explorer's inline search: scopes, default chip, bounds (ui.files.search). */
         val search: FilesSearchDecl = FilesSearchDecl(),
         /** #1680 the grouped Explorer menus (ui.files.menus): "item" and "selection", drawn by ONE component. */
-        val menus: Map<String, List<com.diegonmarcos.clouddrive.files.FileMenu.MenuGroupDecl>> = emptyMap(),
+        val menus: Map<String, List<com.diegonmarcos.clouddrive.files.MenuGroupDecl>> = emptyMap(),
     ) {
         fun rowAction(id: String): RowActionDecl? = rowActions.firstOrNull { it.id == id }
-        fun menu(id: String): List<com.diegonmarcos.clouddrive.files.FileMenu.MenuGroupDecl> = menus[id].orEmpty()
+        fun menu(id: String): List<com.diegonmarcos.clouddrive.files.MenuGroupDecl> = menus[id].orEmpty()
     }
 
     /** One scope chip. [fromRoot] = walk from the storage root, else from the current folder; [recursive] false = filter the listing in place. */
@@ -505,8 +505,6 @@ object Declarations {
     val controlSheet: JsonObject by lazy { runCatching { element(DriveBuild.UI_GIT_SHEET_JSON) as? JsonObject }.getOrNull() ?: JsonObject(emptyMap()) }
     val cloudList: GitHostsDecl.CloudListDecl by lazy { GitHostsDecl.parseCloud(decl("decl-sync")) }
     val gitHosts: List<GitHostsDecl.GitHostDecl> by lazy { GitHostsDecl.parseHosts(decl("decl-sync")) }
-    /** #1679 ui.sync.git.auto_cloned_cleanup: the folders the retired seed cloned by itself (More ▸ Remove auto-cloned copies). */
-    val autoClonedCleanup: com.diegonmarcos.clouddrive.sync.AutoClonedCleanup.Decl by lazy { runCatching { com.diegonmarcos.clouddrive.sync.AutoClonedCleanup.parse(decl("decl-sync")) }.getOrDefault(com.diegonmarcos.clouddrive.sync.AutoClonedCleanup.Decl()) }
     /** #1216 the provider lines of Mounts > FUSE and Configs > Mounts (ui.sync.mounts.providers), in declared order. */
     val mountProviders: List<MountProviderDecl> by lazy { parseMountProviders(decl("decl-sync")) }
     /** #1216 the connection kinds Configs > Fsync lists (ui.sync.config_fsync.connection_kinds). */
@@ -708,16 +706,16 @@ object Declarations {
                 GitUnlistedDecl(u.str("label"), u.strings("roots"), (u.int("max_depth") ?: 2).coerceIn(0, 6), (u.int("max_dirs") ?: 2000).coerceIn(1, 100_000), (u.int("timeout_seconds") ?: 30).coerceIn(1, 600))
             } ?: GitUnlistedDecl(),
             activityMax = ((o["activity_logs"] as? JsonObject)?.int("max_entries") ?: 50).coerceIn(1, 1000),
-            bareRoot = o.str("bare_root", "_bare").takeIf { com.diegonmarcos.clouddrive.sync.BareClones.validRoot(it) } ?: "_bare",
+            bareRoot = o.str("bare_root", "_bare").takeIf { DeclRules.validRoot(it) } ?: "_bare",
             folderActions = objects(o["folder_actions"]).mapNotNull { a ->
                 val id = a.str("id"); val kind = a.str("kind")
                 if (id.isBlank() || kind !in FOLDER_KINDS) null else GitFolderActionDecl(id, a.str("label", id), a.str("icon"), kind, (a.int("workers") ?: 1).coerceIn(1, 4), a.bool("confirm", true))
             },
-            archiveRoot = o.str("archive_root", "z-archived").takeIf { com.diegonmarcos.clouddrive.sync.BareClones.validRoot(it) } ?: "z-archived",
+            archiveRoot = o.str("archive_root", "z-archived").takeIf { DeclRules.validRoot(it) } ?: "z-archived",
             staleOriginAutoFix = (o["stale_origin"] as? JsonObject)?.bool("auto_fix", true) ?: true,
             inventory = (o["inventory"] as? JsonObject)?.let { i ->
                 GitInventoryDecl(
-                    i.strings("debris").filter { com.diegonmarcos.clouddrive.sync.inventory.InventoryScript.safeGlob(it) }.ifEmpty { GitInventoryDecl().debris },
+                    i.strings("debris").filter { DeclRules.safeGlob(it) }.ifEmpty { GitInventoryDecl().debris },
                     i.bool("auto_register", true),
                     ((i["cleanup"] as? JsonObject)?.int("min_age_hours") ?: 6).coerceIn(1, 24 * 90),
                     (i["cleanup"] as? JsonObject)?.bool("auto", true) ?: true,
@@ -846,15 +844,15 @@ object Declarations {
     }
 
     /** #1680 ui.files.menus → {menu id: groups}. Blank ids are skipped; a malformed block yields no menu, never a crash. */
-    fun parseFileMenus(o: JsonObject?): Map<String, List<com.diegonmarcos.clouddrive.files.FileMenu.MenuGroupDecl>> {
+    fun parseFileMenus(o: JsonObject?): Map<String, List<com.diegonmarcos.clouddrive.files.MenuGroupDecl>> {
         if (o == null) return emptyMap()
         return o.keys.associateWith { key ->
             val arr = o[key] as? kotlinx.serialization.json.JsonArray ?: return@associateWith emptyList()
             objects(arr).mapNotNull { g ->
                 val gid = g.str("id"); if (gid.isBlank()) return@mapNotNull null
-                com.diegonmarcos.clouddrive.files.FileMenu.MenuGroupDecl(
+                com.diegonmarcos.clouddrive.files.MenuGroupDecl(
                     gid, g.str("label", gid), g.bool("git_only", false),
-                    objects(g["items"]).mapNotNull { i -> val iid = i.str("id"); if (iid.isBlank()) null else com.diegonmarcos.clouddrive.files.FileMenu.MenuItemDecl(iid, i.str("label", iid)) },
+                    objects(g["items"]).mapNotNull { i -> val iid = i.str("id"); if (iid.isBlank()) null else com.diegonmarcos.clouddrive.files.MenuItemDecl(iid, i.str("label", iid)) },
                 )
             }
         }

@@ -21,9 +21,6 @@ object FileMenu {
     const val ITEM = "item"
     const val SELECTION = "selection"
 
-    data class MenuItemDecl(val id: String, val label: String)
-    data class MenuGroupDecl(val id: String, val label: String, val gitOnly: Boolean, val items: List<MenuItemDecl>)
-
     data class Item(val id: String, val label: String, val enabled: Boolean)
     data class Group(val id: String, val label: String, val items: List<Item>)
 
