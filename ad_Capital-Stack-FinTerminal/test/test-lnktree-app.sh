@@ -141,7 +141,8 @@ if folder != "ad_" + exp["display"]: bad.append("P1 folder %r is not ad_ + the d
 if bj.get("android", {}).get("application_id") != exp["pkg"]: bad.append("P1 android.application_id is %r, want %r" % (bj.get("android", {}).get("application_id"), exp["pkg"]))
 for needle, what in (("namespace '%s'" % exp["pkg"], "namespace"), ("applicationId '%s'" % exp["pkg"], "applicationId")):
     if needle not in script: bad.append("P1 %s %s is not %s" % (script_name, what, exp["pkg"]))
-if not os.path.isdir(kt): bad.append("P1 the Kotlin package directory %s is missing" % pkgdir)
+# #2463 the host code of a Kotlin Multiplatform app lives in src/androidMain
+if not any(os.path.isdir(d) for d in (kt, os.path.join(app, "app/src/androidMain/kotlin", pkgdir))): bad.append("P1 the Kotlin package directory %s is missing" % pkgdir)
 for name, text in sources.items():
     m = re.search(r"^package\s+([\w.]+)", text, re.M)
     if not m or not m.group(1).startswith(exp["pkg"]): bad.append("P1 %s declares package %s, not %s" % (name, m.group(1) if m else None, exp["pkg"]))
