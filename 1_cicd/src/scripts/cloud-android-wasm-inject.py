@@ -5,7 +5,7 @@
   cloud-android-wasm-inject.py check  <repo-root>   exit 1 if any would change
 
 DECLARATION <app>/build.json::web {kind: wasm, module, host, artifact, gh_asset, portal_slug, entry, size_budget_mb}. The job is appended to the
-app's own Ship workflow inside the WASM-MANAGED fence, so one commit publishes APK and wasm, and the fence keeps it out of the APK publish
+app's own Ship workflow (ship-<name>.yml, or web.workflow where the Ship's file is not named after the app's name) inside the WASM-MANAGED fence, so one commit publishes APK and wasm, and the fence keeps it out of the APK publish
 identity. A workflow whose app declares no web.module is stripped of it. Called by cloud-android-ship-repo-workflow-engine.sh after the lint
 injection, whose job names it needs.
 
@@ -90,6 +90,11 @@ def job(root, app, cfg, text):
     return out.replace("\n\n    if:", "\n    if:")
 
 
+def workflow(cfg):
+    """The Ship that carries the page's job."""
+    return (cfg.get("web") or {}).get("workflow") or "ship-%s.yml" % cfg.get("name")
+
+
 def render(root, path):
     text = open(path).read()
     base = strip(text)
@@ -97,7 +102,7 @@ def render(root, path):
     bj = os.path.join(root, m.group(1), "build.json") if m else ""
     cfg = json.load(open(bj)) if os.path.isfile(bj) else {}
     web = cfg.get("web")
-    if not (isinstance(web, dict) and web.get("kind") == "wasm" and web.get("module")) or os.path.basename(path) != "ship-%s.yml" % cfg.get("name"):
+    if not (isinstance(web, dict) and web.get("kind") == "wasm" and web.get("module")) or os.path.basename(path) != workflow(cfg):
         return text, base
     if not base.endswith("\n"):
         base += "\n"

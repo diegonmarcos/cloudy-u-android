@@ -131,6 +131,8 @@ def main():
         app, name = os.path.basename(os.path.dirname(bj)), cfg["name"]
         # #2463 web.module: the page is a job of the app's own Ship
         wf = os.path.join(root, "1_cicd/src/cicd/ship-%s%s.yml" % (name, "" if web.get("module") else "-wasm"))
+        if web.get("module") and web.get("workflow"):   # #2490 a Ship whose file is not named after the app's name
+            wf = os.path.join(root, "1_cicd/src/cicd", web["workflow"])
         text = open(wf).read() if os.path.isfile(wf) else ""
         paths = trigger_paths(text)
         if web.get("module"):

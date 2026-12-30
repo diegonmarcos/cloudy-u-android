@@ -1,3 +1,17 @@
+// #2490 the web build (-Pfleet.wasm=true) is the :web module alone: the Android modules, the shared libs and the rootfs are never configured.
+if (providers.gradleProperty('fleet.wasm').getOrNull() == 'true') {
+    apply from: '../ab_cloud-libs-shared/web-host/web-repos.settings.gradle'   // the Node, Yarn and Binaryen downloads
+    dependencyResolutionManagement {
+        repositories {
+            google()
+            maven { name = "MavenCentralGoogleMirror"; url = "https://maven-central.storage-download.googleapis.com/maven2/" }
+            mavenCentral()
+        }
+    }
+    include ':web'
+    return
+}
+
 include ':app', ':termux-shared', ':terminal-emulator', ':terminal-view', ':rootfs-lib'
 
 // #744 Fleet mesh membership: libs:core manifest-merges the CONSTELLATION_DATA

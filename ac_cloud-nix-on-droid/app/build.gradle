@@ -1,5 +1,7 @@
 plugins {
     id "com.android.application"
+    id "org.jetbrains.kotlin.android"            // #2490 the shared settings pages are Compose
+    id "org.jetbrains.kotlin.plugin.compose"
 }
 
 // #2217 A5 the C3 ML Routing gateway's mesh base URL from the fleet declaration (fleet-urls.gradle: fleetMeshUrl): the opt-in c3-gateway profile.
@@ -31,6 +33,9 @@ android {
     // source dir), as the termux terminal does, so there is one bridge and no copy.
     sourceSets {
         main {
+            // #2490 the settings pages both terminals (and their web builds) compile, by reference
+            java.srcDirs += ["$rootDir/../ab_cloud-libs-shared/terminal-pages/src/commonMain/kotlin",
+                             "$rootDir/../ab_cloud-libs-shared/terminal-pages/src/androidMain/kotlin"]
             java.srcDirs += new File(cloudDnsBridge().sourceFile.parentFile.parentFile, 'src/bridge/java')
         }
     }
@@ -289,8 +294,8 @@ android {
         // Flag to enable support for the new language APIs
         coreLibraryDesugaringEnabled true
 
-        sourceCompatibility JavaVersion.VERSION_1_8
-        targetCompatibility JavaVersion.VERSION_1_8
+        sourceCompatibility JavaVersion.VERSION_17   // #2490 Compose inlines Java 17 bytecode into the Kotlin pages
+        targetCompatibility JavaVersion.VERSION_17
     }
 
     /* NIX-ON-DROID: Unused
@@ -329,6 +334,10 @@ android {
         }
     }
 
+}
+
+kotlin {
+    compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
 }
 
 dependencies {

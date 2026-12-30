@@ -535,9 +535,19 @@
     "_doc_binds": "enter.sh binds each stage file (relative to the login's own directory, the #644 cloud-store idiom) onto its guest path; install-in-rootfs.sh creates the mountpoints so proot's file-bind always lands."
   },
   "web": {
-    "_doc": "#2212 web.kind none: this app has no Kotlin/Wasm page; the reason is declared, the WebApps tile stays visible and grey.",
-    "kind": "none",
-    "reason": "a native Nix-on-Droid userland and terminal (PTY over the device's processes and rootfs); there is no browser equivalent"
+    "_doc": "#2490 the web build is this app's :web module: the shared Compose settings pages (ab_cloud-libs-shared/terminal-pages) with the app's own res/values strings, and the terminal page saying it needs the phone. The WASM-MANAGED job of the Ship named in workflow builds it (-Pfleet.wasm=true configures :web only) and publishes gh_asset. testers: the testers that job runs (the APK job runs the whole suite). inputs: sources outside :web that the page is built from. pages: what the headless walk opens (#<id>).",
+    "kind": "wasm",
+    "module": ":web",
+    "host": "ubuntu-latest",
+    "workflow": "ship-cloud-nix-on-droid.yml",
+    "entry": "index.html",
+    "artifact": "Cloud-Terminal-Nix.wasm.zip",
+    "gh_asset": "Cloud-Terminal-Nix.wasm.zip",
+    "portal_slug": "cloud-terminal-nix",
+    "size_budget_mb": 30,
+    "testers": ["test-terminal-pages.sh"],
+    "inputs": ["../ab_cloud-libs-shared/terminal-pages", "../ab_cloud-libs-shared/web-host", "app/src/main/res/values", "termux-shared/src/main/res/values"],
+    "pages": [{ "id": "terminal" }, { "id": "settings" }, { "id": "termux" }, { "id": "debugging" }, { "id": "terminal_io" }, { "id": "terminal_view" }]
   },
   "release": {
     "companions": [

@@ -1,0 +1,2 @@
+// #2490 the web build of this terminal (build.json::web), configured only with -Pfleet.wasm=true (settings.gradle).
+apply from: "$rootDir/../ab_cloud-libs-shared/terminal-pages/terminal-web.gradle"
