@@ -214,7 +214,11 @@
         "python3"
       ],
       "_doc_quarantine": "Filename → the REASON it may fail. Enumerated and visible, NOT a blanket tolerance: a quarantined tester that starts PASSING fails the build, so an entry cannot outlive its reason. Anything not named here is fatal.",
-      "quarantine": {}
+      "quarantine": {},
+      "_doc_own_reads": "Tester → shared paths it gates on: those count as this app's own source for that tester, so its failure blocks the Ship instead of being downgraded as FOREIGN.",
+      "own_reads": {
+        "test-ai-private-served.sh": ["ab_cloud-libs-shared/libs/ai", "1_cicd/src/data/fleet-private-paths.json", "1_cicd/src/data/ai-chat-guard.json", "ac_cloud-browser/app/build.gradle", "ac_cloud-code/src/cloud/nav.json"]
+      }
     },
     "unit": {
       "_doc": "Robolectric suite under app/src/test/. #512: BottomNavSelectedPillTest inflates the REAL activity_main and asserts the RESOLVED bottom-nav (itemBackground id, measured pill bounds, rendered pixel) \u2014 the selected pill vanished for a whole release while every XML-text tester stayed green, so this widget is proven on the inflated view or not at all. One module only: the shared libs run their own suites in ab_cloud-libs-shared.",
