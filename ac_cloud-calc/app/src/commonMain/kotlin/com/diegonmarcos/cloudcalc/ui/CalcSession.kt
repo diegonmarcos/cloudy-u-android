@@ -22,6 +22,9 @@ import com.diegonmarcos.cloudcalc.ConvertSearch
 import com.diegonmarcos.cloudcalc.Declarations
 import com.diegonmarcos.cloudcalc.Logic
 import com.diegonmarcos.cloudcalc.Rounding
+import com.diegonmarcos.cloudcalc.WorkingDays
+import com.diegonmarcos.cloudcalc.calcLocaleCurrency
+import com.diegonmarcos.cloudcalc.Nutrition
 import com.diegonmarcos.cloudcalc.engine.CalcApi
 import com.diegonmarcos.fleet.platform.FleetClock
 import com.diegonmarcos.fleet.platform.KvStore
@@ -78,6 +81,11 @@ open class CalcSession(private val store: KvStore?, private val now: () -> Long 
             store?.putInt(KEY_ROUND_DECIMALS, next.decimals)
         }
 
+    /** #1377 the Fin forms' currency: the user's last pick, else the locale's. */
+    var toolCurrency: String
+        get() = store?.getString(KEY_TOOL_CURRENCY) ?: calcLocaleCurrency()
+        set(code) { store?.putString(KEY_TOOL_CURRENCY, code) }
+
     fun clearHistory() {
         history.clear()
         store?.remove(KEY)
@@ -110,6 +118,7 @@ open class CalcSession(private val store: KvStore?, private val now: () -> Long 
 
     companion object {
         const val KEY = "history"
+        const val KEY_TOOL_CURRENCY = "tools_currency"
         const val KEY_ROUND_MODE = "calc_round_mode"
         const val KEY_ROUND_DECIMALS = "calc_round_decimals"
         const val KIND_EXPRESSION = "expression"
@@ -119,7 +128,13 @@ open class CalcSession(private val store: KvStore?, private val now: () -> Long 
 /** What the shared screens ask of their host beyond the engine: the APK passes its libraries, the browser keeps the defaults. */
 interface CalcHost {
     /** The Nutrition table's foods, for the Convert search box. */
-    val foods: List<ConvertSearch.Food> get() = emptyList()
+    val foods: List<ConvertSearch.Food> get() = runCatching { Nutrition.bundled.foods.map { ConvertSearch.Food(it.id, it.name, it.aliases) } }.getOrDefault(emptyList())
+
+    /** #1329 the declared holiday rules of [mode]'s dataset; null until it is served. */
+    @Composable fun rememberHolidays(mode: Declarations.Mode): WorkingDays.Book? = null
+
+    /** #1377 a form view that needs the device or its libraries (world clock, FFT, tone). */
+    @Composable fun ToolView(mode: Declarations.Mode, view: String) {}
     /** #770 the one-line reading of a follow-up decision kept with a History entry. */
     fun decisionSummary(json: String): String = ""
 

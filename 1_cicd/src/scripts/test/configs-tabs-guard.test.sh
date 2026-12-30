@@ -89,8 +89,9 @@ d = load('$DATA'); d['tabs']['pending']['ac_cloud-nope'] = 'x' * 40; save('$DATA
 mutant "pending reason too short" T3 "$J
 d = load('$DATA'); d['tabs']['pending']['ac_cloud-me'] = 'later'; save('$DATA', d)"
 mutant "Cloud Browser declares the tabs but stops drawing the shared pages" T4 "
-p = 'ac_cloud-browser/app/src/main/java/com/diegonmarcos/cloudbrowser/MainActivity.kt'; s = open(p).read()
-assert 'FleetConfigsPageBody(' in s; open(p, 'w').write(s.replace('FleetConfigsPageBody(', 'SomethingElse('))"
+# #2490 both files that draw them: the APK's shell and the web page's root (src/commonMain)
+for p in ('ac_cloud-browser/app/src/main/java/com/diegonmarcos/cloudbrowser/MainActivity.kt', 'ac_cloud-browser/app/src/commonMain/kotlin/com/diegonmarcos/cloudbrowser/web/BrowserWebApp.kt'):
+    s = open(p).read(); assert 'FleetConfigsPageBody(' in s; open(p, 'w').write(s.replace('FleetConfigsPageBody(', 'SomethingElse('))"
 mutant "Cloud Drive Configs opens on General before its own pages" T1 "$J
 d = load('ac_cloud-drive/build.json'); s = [x for x in d['ui']['sections'] if x['id'] == 'configs'][0]
 s['pages'].insert(0, s['pages'].pop(5)); save('ac_cloud-drive/build.json', d)"

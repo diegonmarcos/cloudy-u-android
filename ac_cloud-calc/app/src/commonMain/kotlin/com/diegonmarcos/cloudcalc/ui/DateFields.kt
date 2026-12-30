@@ -29,14 +29,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import com.diegonmarcos.cloudcalc.DateForms
 import com.diegonmarcos.cloudcalc.RangeSelection
 import com.diegonmarcos.cloudcalc.WorkingDays
-import java.time.DayOfWeek
-import java.time.LocalDate
-import java.time.YearMonth
-import java.time.format.TextStyle
-import java.time.temporal.WeekFields
-import java.util.Locale
+import com.diegonmarcos.cloudcalc.calcDayName
+import com.diegonmarcos.cloudcalc.calcFirstDayOfWeek
+import com.diegonmarcos.cloudcalc.calcMonthName
+import com.diegonmarcos.cloudcalc.plusDays
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.isoDayNumber
+import kotlinx.datetime.plus
 
 /** #1329 test tags of the date widgets (the day cell carries its ISO date). */
 object DateTags {
@@ -109,29 +113,31 @@ internal fun DateField(
 /** The month grid. [calendar] answers (is weekend, holiday name) for a day. */
 @Composable
 internal fun CalendarGrid(selection: RangeSelection, calendar: (LocalDate) -> Pair<Boolean, String?>, tag: String, onTap: (LocalDate) -> Unit) {
-    val today = remember { LocalDate.now() }
-    var month by remember { mutableStateOf(YearMonth.from(selection.start ?: today)) }
-    val first = WeekFields.of(Locale.getDefault()).firstDayOfWeek
+    val today = remember { DateForms.today() }
+    // the first day of the month shown
+    var month by remember { mutableStateOf((selection.start ?: today).let { LocalDate(it.year, it.month, 1) }) }
+    val first = calcFirstDayOfWeek()
+    val days = month.plus(1, DateTimeUnit.MONTH).plusDays(-1).day
     val scheme = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth().padding(vertical = CalcMetrics.small)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            TextButton(onClick = { month = month.minusMonths(1) }, modifier = Modifier.testTag(DateTags.PREV)) { Text("‹") }
-            Text(month.month.getDisplayName(TextStyle.FULL, Locale.getDefault()) + " " + month.year, style = MaterialTheme.typography.titleMedium)
-            TextButton(onClick = { month = month.plusMonths(1) }, modifier = Modifier.testTag(DateTags.NEXT)) { Text("›") }
+            TextButton(onClick = { month = month.plus(-1, DateTimeUnit.MONTH) }, modifier = Modifier.testTag(DateTags.PREV)) { Text("‹") }
+            Text(calcMonthName(month.month.ordinal + 1) + " " + month.year, style = MaterialTheme.typography.titleMedium)
+            TextButton(onClick = { month = month.plus(1, DateTimeUnit.MONTH) }, modifier = Modifier.testTag(DateTags.NEXT)) { Text("›") }
         }
         Row(Modifier.fillMaxWidth()) {
-            (0 until 7).map { first.plus(it.toLong()) }.forEach { dow ->
-                Text(dow.getDisplayName(TextStyle.NARROW, Locale.getDefault()), Modifier.weight(1f), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelSmall)
+            (0 until 7).forEach { i ->
+                Text(calcDayName((first - 1 + i) % 7 + 1, narrow = true), Modifier.weight(1f), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelSmall)
             }
         }
-        val lead = (month.atDay(1).dayOfWeek.value - first.value + 7) % 7
-        val cells = lead + month.lengthOfMonth()
+        val lead = (month.dayOfWeek.isoDayNumber - first + 7) % 7
+        val cells = lead + days
         (0 until (cells + 6) / 7).forEach { week ->
             Row(Modifier.fillMaxWidth()) {
                 (0 until 7).forEach { col ->
                     val n = week * 7 + col - lead + 1
-                    if (n < 1 || n > month.lengthOfMonth()) { Box(Modifier.weight(1f).aspectRatio(1f)); return@forEach }
-                    val day = month.atDay(n)
+                    if (n < 1 || n > days) { Box(Modifier.weight(1f).aspectRatio(1f)); return@forEach }
+                    val day = month.plusDays(n - 1)
                     val (weekend, holiday) = calendar(day)
                     val edge = day == selection.start || day == selection.end
                     val inRange = selection.contains(day)
@@ -160,7 +166,7 @@ internal fun CalendarGrid(selection: RangeSelection, calendar: (LocalDate) -> Pa
                 }
             }
         }
-        val names = (1..month.lengthOfMonth()).mapNotNull { d -> calendar(month.atDay(d)).second?.let { "$d $it" } }
+        val names = (1..days).mapNotNull { d -> calendar(month.plusDays(d - 1)).second?.let { "$d $it" } }
         Text(
             if (names.isEmpty()) "▫ weekend   ● holiday   ◯ today" else names.joinToString(" · "),
             style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant, modifier = Modifier.padding(top = CalcMetrics.small),

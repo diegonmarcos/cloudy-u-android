@@ -1,9 +1,9 @@
 package com.diegonmarcos.cloudcalc
 
 import com.diegonmarcos.cloudcalc.tools.ToolCalcs
-import kotlinx.datetime.toKotlinLocalDate
-import java.time.format.TextStyle
-import java.util.Locale
+import com.diegonmarcos.fleet.platform.FleetDate
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.isoDayNumber
 
 /**
  * #1329 Date & Time: the outputs a form declares with `calc` instead of an engine `expr`. The form's `bind` names which of its
@@ -31,7 +31,7 @@ object DateForms {
                 val date = WorkingDays.date(v("date")) ?: return bad("Date: " + v("date"))
                 val n = v("count").trim().toIntOrNull() ?: return bad("Days: " + v("count"))
                 val r = cal.add(date, n) ?: return bad("Out of range")
-                ok("$r (" + r.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()) + ")")
+                ok("$r (" + calcDayName(r.dayOfWeek.isoDayNumber, narrow = false) + ")")
             }
             else -> bad("calc " + o.calc)
         }
@@ -41,10 +41,10 @@ object DateForms {
      * #1377 an output the :tools module counts (ToolCalcs.CALCS): null for any other calc. A field is read by its role in the
      * form's bind, else by its own id; money prints in the form's currency field (options_from `currencies`), if it has one.
      */
-    fun toolResult(o: Declarations.Output, form: Declarations.Form, values: Map<String, String>, today: java.time.LocalDate = java.time.LocalDate.now()): Logic.Result? {
+    fun toolResult(o: Declarations.Output, form: Declarations.Form, values: Map<String, String>, today: LocalDate = today()): Logic.Result? {
         val currency = form.fields.firstOrNull { it.optionsFrom == CURRENCIES }?.let { values[it.id] }.orEmpty()
         return try {
-            ToolCalcs.eval(o.calc, o.metric, { role -> values[form.bind[role] ?: role].orEmpty() }, currency, today.toKotlinLocalDate())?.let { ok(it) }
+            ToolCalcs.eval(o.calc, o.metric, { role -> values[form.bind[role] ?: role].orEmpty() }, currency, today)?.let { ok(it) }
         } catch (e: IllegalArgumentException) {
             bad(e.message.orEmpty())
         }
@@ -52,6 +52,9 @@ object DateForms {
 
     /** A choice field's options_from that lists the device's ISO 4217 currencies. */
     const val CURRENCIES = "currencies"
+
+    /** Today in the device's zone. */
+    fun today(): LocalDate = LocalDate.parse(FleetDate.now().toString())
 
     private fun ok(text: String) = Logic.Result(true, text, emptyList(), "")
     private fun bad(why: String) = Logic.Result(false, "", emptyList(), "Not a valid value - $why")

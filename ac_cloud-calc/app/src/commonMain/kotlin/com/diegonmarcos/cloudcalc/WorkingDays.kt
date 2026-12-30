@@ -1,13 +1,19 @@
 package com.diegonmarcos.cloudcalc
 
-import org.json.JSONArray
-import org.json.JSONObject
-import java.time.DayOfWeek
-import java.time.LocalDate
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.isoDayNumber
+import kotlinx.datetime.plus
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
 
 /**
  * #1329 Date & Time: working days. libqalculate has no working-day function, so the calendar bookkeeping lives here, pure
- * (java.time and org.json only, no Android) so the JVM suite runs it. What is a weekend and which days are holidays are DATA:
+ * (kotlinx dates and JSON only, no Android) so the JVM suite runs it. What is a weekend and which days are holidays are DATA:
  * the weekend comes from the field's declared options (build.json::ui.modes[datetime]), the holidays from the declared rules in
  * data/fleet/app/com.diegonmarcos.cloudcalc/datetime/holidays.json (the runtime dataset datetime/holidays, #1547; no library: see that file's _doc). Calendar days between two dates stay the engine's `days()`.
  *
@@ -21,20 +27,20 @@ object WorkingDays {
         fun on(year: Int): LocalDate?
     }
     data class Fixed(override val name: String, val month: Int, val day: Int) : Rule {
-        override fun on(year: Int): LocalDate? = runCatching { LocalDate.of(year, month, day) }.getOrNull()
+        override fun on(year: Int): LocalDate? = runCatching { LocalDate(year, month, day) }.getOrNull()
     }
     data class FromEaster(override val name: String, val offset: Int) : Rule {
-        override fun on(year: Int): LocalDate = easter(year).plusDays(offset.toLong())
+        override fun on(year: Int): LocalDate = easter(year).plusDays(offset)
     }
     data class NthWeekday(override val name: String, val month: Int, val weekday: DayOfWeek, val nth: Int) : Rule {
         override fun on(year: Int): LocalDate? {
             if (nth > 0) {
-                val first = LocalDate.of(year, month, 1)
-                val shift = (weekday.value - first.dayOfWeek.value + 7) % 7
-                return first.plusDays((shift + 7L * (nth - 1))).takeIf { it.monthValue == month }
+                val first = LocalDate(year, month, 1)
+                val shift = (weekday.isoDayNumber - first.dayOfWeek.isoDayNumber + 7) % 7
+                return first.plusDays(shift + 7 * (nth - 1)).takeIf { it.month.ordinal + 1 == month }
             }
-            val last = LocalDate.of(year, month, 1).plusMonths(1).minusDays(1)
-            return last.minusDays(((last.dayOfWeek.value - weekday.value + 7) % 7).toLong())
+            val last = LocalDate(year, month, 1).plus(1, DateTimeUnit.MONTH).plusDays(-1)
+            return last.plusDays(-((last.dayOfWeek.isoDayNumber - weekday.isoDayNumber + 7) % 7))
         }
     }
 
@@ -50,7 +56,7 @@ object WorkingDays {
         val m = (a + 11 * h + 22 * l) / 451
         val month = (h + l - 7 * m + 114) / 31
         val day = (h + l - 7 * m + 114) % 31 + 1
-        return LocalDate.of(year, month, day)
+        return LocalDate(year, month, day)
     }
 
     /** The declared holiday regions: [parse] reads the asset, [holidays] expands one region (with what it extends) for a year. */
@@ -78,21 +84,24 @@ object WorkingDays {
 
     const val NONE = "none"
 
-    fun parse(json: String): Book = Book(JSONObject(json).getJSONArray("regions").objects().map { r ->
-        Region(r.getString("id"), r.getString("label"), r.optString("country"), r.optString("extends"),
-            r.getJSONArray("rules").objects().map { rule(it) })
+    fun parse(json: String): Book = Book(Json.parseToJsonElement(json).jsonObject.getValue("regions").jsonArray.map { it.jsonObject }.map { r ->
+        Region(r.text("id"), r.text("label"), r.textOr("country"), r.textOr("extends"), r.getValue("rules").jsonArray.map { rule(it.jsonObject) })
     })
 
-    private fun rule(o: JSONObject): Rule = when {
-        o.has("easter") -> FromEaster(o.getString("name"), o.getInt("easter"))
-        o.has("nth") -> NthWeekday(o.getString("name"), o.getInt("month"), DayOfWeek.of(o.getInt("weekday")), o.getInt("nth"))
-        else -> Fixed(o.getString("name"), o.getInt("month"), o.getInt("day"))
+    private fun JsonObject.textOr(key: String): String = (this[key] as? JsonPrimitive)?.content.orEmpty()
+    private fun JsonObject.text(key: String): String = (getValue(key) as JsonPrimitive).content
+    private fun JsonObject.number(key: String): Int = text(key).toInt()
+
+    private fun rule(o: JsonObject): Rule = when {
+        "easter" in o -> FromEaster(o.text("name"), o.number("easter"))
+        "nth" in o -> NthWeekday(o.text("name"), o.number("month"), DayOfWeek(o.number("weekday")), o.number("nth"))
+        else -> Fixed(o.text("name"), o.number("month"), o.number("day"))
     }
 
     /** "SAT,SUN" (the declared option value) to the set of days; unknown names are dropped. */
     fun weekendOf(value: String): Set<DayOfWeek> =
         value.split(',').map { it.trim().uppercase() }.filter { it.length == 3 }
-            .mapNotNull { t -> DayOfWeek.values().firstOrNull { it.name.startsWith(t) } }.toSet()
+            .mapNotNull { t -> DayOfWeek.entries.firstOrNull { it.name.startsWith(t) } }.toSet()
 
     /** What a span counted. */
     data class Span(val days: Int, val working: Int, val weekend: Int, val holidays: Int)
@@ -111,7 +120,7 @@ object WorkingDays {
             val end = if (inclusive) hi.plusDays(1) else hi
             var working = 0; var weekend = 0; var holidays = 0; var days = 0
             var d = lo
-            while (d.isBefore(end)) {
+            while (d < end) {
                 days++
                 when { isWeekend(d) -> weekend++; isHoliday(d) -> holidays++; else -> working++ }
                 d = d.plusDays(1)
@@ -126,7 +135,7 @@ object WorkingDays {
         fun add(from: LocalDate, n: Int): LocalDate? {
             if (n == 0) return from
             if (kotlin.math.abs(n) > MAX_STEPS || weekend.size >= 7) return null
-            val step = if (n > 0) 1L else -1L
+            val step = if (n > 0) 1 else -1
             var left = kotlin.math.abs(n)
             var d = from
             var guard = 0
@@ -144,8 +153,10 @@ object WorkingDays {
     /** An ISO date (yyyy-MM-dd) as typed or tapped, or null. */
     fun date(text: String): LocalDate? = runCatching { LocalDate.parse(text.trim()) }.getOrNull()
 
-    private fun JSONArray.objects(): List<JSONObject> = (0 until length()).map { getJSONObject(it) }
 }
+
+/** [this] moved by [n] days. */
+internal fun LocalDate.plusDays(n: Int): LocalDate = plus(n, DateTimeUnit.DAY)
 
 /**
  * The tap state of a range calendar. A first tap starts a range (the end is open), the second sets the end, a tap before the start
@@ -157,10 +168,10 @@ data class RangeSelection(val start: LocalDate?, val end: LocalDate?) {
 
     fun tap(day: LocalDate): RangeSelection = when {
         start == null || end != null -> RangeSelection(day, null)
-        day.isBefore(start) -> RangeSelection(day, start)
+        day < start -> RangeSelection(day, start)
         else -> RangeSelection(start, day)
     }
 
     /** Whether [d] is inside the highlighted range (both ends included). */
-    fun contains(d: LocalDate): Boolean = start != null && !d.isBefore(start) && !d.isAfter(end ?: start)
+    fun contains(d: LocalDate): Boolean = start != null && d >= start && d <= (end ?: start)
 }
