@@ -13,7 +13,7 @@ interface FleetLive {
     fun thisPhoneStorage(): String?
 
     sealed class Result {
-        data class Body(val text: String) : Result()
+        data class Body(val text: String, val via: String = "") : Result()
         data class Failed(val why: String) : Result()
     }
 }

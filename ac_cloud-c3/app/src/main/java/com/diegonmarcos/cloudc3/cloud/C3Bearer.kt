@@ -30,6 +30,9 @@ object C3Bearer {
             }?.takeIf { it.getBoolean("ok") }?.getString("value").orEmpty().trim()
             if (v.isNotEmpty()) return v
         }
+        // #2496 the pull the fleet transport makes (fleet.endpoints, its bearer behind fleet.bearer), through the Account door that answers
+        val pulled = runCatching { com.diegonmarcos.superapp.fleetendpoints.android.FleetEndpointsClient.pull(ctx) }.getOrNull()
+        (pulled as? com.diegonmarcos.superapp.fleetendpoints.android.FleetEndpointsClient.Outcome.Pulled)?.published?.bearer?.trim()?.takeIf { it.isNotEmpty() }?.let { return it }
         return runCatching {
             ctx.contentResolver.call(Uri.parse("content://$SUPERAPP_AUTHORITY"), "bearer", null, null)
         }.getOrNull()?.takeIf { it.getBoolean("ok") }?.getString("token").orEmpty().trim()

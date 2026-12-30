@@ -195,7 +195,8 @@
      "path": "",
      "via": "code"
     }
-   ]
+   ],
+   "linux_release": true
   },
   {
    "name": "cloudy_db_assets-cdn",
@@ -347,7 +348,8 @@
      "path": "",
      "via": "declared"
     }
-   ]
+   ],
+   "linux_release": true
   },
   {
    "name": "cloudy-u-linux",
@@ -373,7 +375,8 @@
      "path": "",
      "via": "declared"
     }
-   ]
+   ],
+   "linux_release": true
   },
   {
    "name": "cloudy-h-webapps-mob",

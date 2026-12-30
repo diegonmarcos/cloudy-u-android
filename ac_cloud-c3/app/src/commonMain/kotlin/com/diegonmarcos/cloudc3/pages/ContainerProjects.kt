@@ -24,6 +24,8 @@ object ContainerProjects {
         val visibility: String, val defaultBranch: String, val pagesUrl: String, val githubUrl: String,
         /** #1953 the registry lfs flag, role repo | hub, the GitHub name, and every project the repo is attached to (primary first). */
         val lfs: Boolean = false, val role: String = "repo", val github: String = "", val attached: List<Attach> = emptyList(),
+        /** #2496 its release workflows publish Linux binaries (data/gen_linux_release_repos.py). */
+        val linuxRelease: Boolean = false,
     )
 
     /** #1953 one project a repo is drawn on: [via] code (registry prefix) | hub (a hub under that code) | declared (project_repos), [path] inside the repo. */
@@ -155,7 +157,7 @@ object ContainerProjects {
             r.s("name").takeIf { it.isNotBlank() }?.let {
                 val att = (r["attached"] as? JsonArray).orEmpty().mapNotNull { a -> (a as? JsonObject)?.let { x -> x.s("project").takeIf { it.isNotBlank() }?.let { Attach(it, x.s("path"), x.s("via").ifBlank { "code" }) } } }
                 Repo(it, r.s("project"), r.s("group"), r.s("category"), r.s("code"), r.s("visibility"), r.s("default_branch"), r.s("pages_url"), r.s("github_url"),
-                    (r["lfs"] as? JsonPrimitive)?.contentOrNull == "true", r.s("role").ifBlank { "repo" }, r.s("github").ifBlank { it }, att)
+                    (r["lfs"] as? JsonPrimitive)?.contentOrNull == "true", r.s("role").ifBlank { "repo" }, r.s("github").ifBlank { it }, att, (r["linux_release"] as? JsonPrimitive)?.contentOrNull == "true")
             }
         }
         val fams = (ro?.get("projects") as? JsonObject).orEmpty().mapValues { (_, v) -> ((v as? JsonObject)?.l("families")).orEmpty() }

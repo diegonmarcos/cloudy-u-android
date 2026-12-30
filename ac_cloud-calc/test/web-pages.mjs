@@ -25,6 +25,9 @@ const CONTROLS = {
   home: ["calc_home"],
   calc_rounding: ["calc_round_page"],
   plot: ["calc_input"],
+  form: ["calc_forms"],
+  data_converter: ["calc_input"],
+  nutrition: ["calc_input"],
   // nothing a browser can do: the one "needs the phone" drawing, never the listing
   ...Object.fromEntries(["bluetooth", "nfc", "wifi", "fleet_perms", "fleet_notifications", "fleet_logcat", "fleet_xray", "fleet_remote"].map((k) => [k, ["platform_unavailable"]])),
 };
@@ -41,6 +44,8 @@ await context.route("**/*", (route) => {
   const url = new URL(route.request().url());
   // Exchange's declared web feed, answered here: the walk reads no network
   if (url.host === "api.frankfurter.dev") return route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ base: "EUR", rates: { USD: 1.1, GBP: 0.85, BRL: 6.2, INR: 92 } }) });
+  // the holiday rules Date & Time reads at run time: the served file of this repository
+  if (url.host === "raw.githubusercontent.com") return route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: fs.readFileSync(path.join(app, "..", url.pathname.split("/main/")[1]), "utf8") });
   if (!url.href.startsWith(BASE)) return route.abort();
   if (url.pathname === "/favicon.ico") return route.fulfill({ status: 204 });
   const file = path.join(dist, decodeURIComponent(url.pathname === "/" ? "/index.html" : url.pathname));

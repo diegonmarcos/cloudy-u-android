@@ -47,10 +47,16 @@ internal fun WalletFullPage(card: WalletStore.Card, onBack: () -> Unit) {
         WalletTopBar(left = "← Back", onLeft = onBack)
         Spacer(modifier = Modifier.height(8.dp))
         val face = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).height(220.dp)
-        Box(modifier = face) {
-            WalletCardView(card = card, isExpanded = true, modifier = Modifier.fillMaxSize())
+        if (card.category == "id" || card.category == "doc") {
+            // a document takes the width and its own height: a certificate is a page, not a card
+            val page = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
+            DocumentFace(card = card, back = false, modifier = page)
+            DocumentFace(card = card, back = true, modifier = page)
+        } else {
+            Box(modifier = face) {
+                WalletCardView(card = card, isExpanded = true, modifier = Modifier.fillMaxSize())
+            }
         }
-        if (card.category == "id" || card.category == "doc") DocumentFace(card = card, back = true, modifier = face)
         if (card.kind in vcardKinds) VcardFace(card = card, back = true, modifier = face)
         if (twoSided && card.kind == "vcard") {
             Text(

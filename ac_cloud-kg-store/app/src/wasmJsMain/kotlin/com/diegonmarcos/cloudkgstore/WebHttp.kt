@@ -15,7 +15,7 @@ private fun jsSecurePage(): Boolean = js("location.protocol === 'https:'")
 private class NotSentYet : RuntimeException("the answer is not here yet")
 
 /**
- * search-core's blocking [Http] in a browser: [run] runs the caller as far as its first unanswered request, sends that one, and runs
+ * search-core's blocking [Http] in a browser: [replaying] runs the caller as far as its first unanswered request, sends that one, and runs
  * it again with the answer in hand. The routing, the parsers and every error sentence are the phone's.
  */
 internal class WebHttp(private val engine: FleetHttpEngine) : Http {
@@ -49,7 +49,7 @@ internal class WebHttp(private val engine: FleetHttpEngine) : Http {
         return Http.Response(reply.code, reply.body, reply.headers)
     }
 
-    suspend fun <T> run(block: () -> T): T {
+    suspend fun <T> replaying(block: () -> T): T {
         val replay = Replay()
         repeat(MAX_REQUESTS) {
             replay.pending = null

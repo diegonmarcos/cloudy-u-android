@@ -42,10 +42,10 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.diegonmarcos.cloudcalc.tools.Cycles
+import com.diegonmarcos.cloudcalc.DateForms
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlinx.datetime.toKotlinLocalDate
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 
 object CycleTags {
     const val SCREEN = "tools_cycles"
@@ -65,11 +65,11 @@ private enum class Zoom(val label: String, val dayDp: Float) { Year("Year", 1f),
  */
 @Composable
 fun CyclesView() {
-    var picked by rememberSaveable { mutableStateOf(LocalDate.now().toEpochDay()) }
+    var picked by rememberSaveable { mutableStateOf(DateForms.today().toEpochDays().toLong()) }
     var zoom by rememberSaveable { mutableStateOf(Zoom.Month) }
-    val day = LocalDate.ofEpochDay(picked)
+    val day = LocalDate.fromEpochDays(picked.toInt())
     val mapped by produceState(emptyList<Pair<Cycles.Cycle, Cycles.Pos>>(), picked) {
-        value = withContext(Dispatchers.Default) { Cycles.mapDay(day.toKotlinLocalDate()) }
+        value = withContext(Dispatchers.Default) { Cycles.mapDay(day) }
     }
     Column(Modifier.fillMaxSize().testTag(CycleTags.SCREEN)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = CalcMetrics.gutter), verticalAlignment = Alignment.CenterVertically,
@@ -77,7 +77,7 @@ fun CyclesView() {
             Zoom.entries.forEach { z ->
                 FilterChip(selected = zoom == z, onClick = { zoom = z }, label = { Text(z.label) }, modifier = Modifier.testTag(CycleTags.zoom(z.name.lowercase())))
             }
-            TextButton(onClick = { picked = LocalDate.now().toEpochDay() }, modifier = Modifier.testTag(CycleTags.TODAY)) { Text("Today") }
+            TextButton(onClick = { picked = DateForms.today().toEpochDays().toLong() }, modifier = Modifier.testTag(CycleTags.TODAY)) { Text("Today") }
         }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = CalcMetrics.gutter)) {
             items(mapped, key = { it.first.id }) { (cycle, pos) ->
