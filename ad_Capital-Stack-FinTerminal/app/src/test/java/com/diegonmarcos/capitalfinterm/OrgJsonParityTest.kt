@@ -96,7 +96,7 @@ class OrgJsonParityTest {
 
     @Test
     fun textsReadAsNumbersAsOnThePhone() {
-        for (text in listOf("91D", "1d", "2.5f", "0000320193", "043602", " 12 ", "+1", "5.", ".5", "1e3", "-Infinity", "NaN", "91M", "1,5", "D", "", "NaNd", "1 d", "null")) {
+        for (text in listOf("91D", "1d", "2.5f", "0000320193", "043602", " 12 ", "+1", "5.", ".5", "1e3", "1e10", "-1e10", "Infinity", "-Infinity", "NaN", "91M", "1,5", "D", "", "NaNd", "1 d", "null")) {
             val o = JSONObject().put("v", text)
             val a = JSONArray().put(text)
             val number = androidDouble(text)

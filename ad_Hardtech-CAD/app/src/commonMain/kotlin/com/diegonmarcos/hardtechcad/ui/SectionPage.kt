@@ -33,7 +33,7 @@ import com.diegonmarcos.superapp.uikit.LocalKitPalette
  * typed text: the words are build.json's. [onNav] opens another section / sub-page (the `nav` kind of the Home overview).
  */
 @Composable
-fun SectionPage(sectionId: String, onNav: (String, String) -> Unit = { _, _ -> }, start: String? = null) {
+fun SectionPage(sectionId: String, onNav: (String, String) -> Unit = { _, _ -> }, start: String? = null, header: @Composable () -> Unit = {}) {
     val actions = LocalAppPlatform.current.actions
     val entries = remember(sectionId) { Pages.entries(Decl.stacks, sectionId) }
     var openLibrary by rememberSaveable(sectionId) { mutableStateOf<String?>(null) }
@@ -46,6 +46,7 @@ fun SectionPage(sectionId: String, onNav: (String, String) -> Unit = { _, _ -> }
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp).testTag(Tags.PAGE),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        header()
         entries.forEach { e ->
             when (e.kind) {
                 Pages.KIND_SECTION_TITLE -> GroupTitle(e.title)

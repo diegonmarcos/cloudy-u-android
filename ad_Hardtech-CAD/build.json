@@ -309,7 +309,6 @@
     "_doc": "#868 THE nav declaration (libs:bottomnav NavDecl) of Hardtech-CAD: the sections on the bottom bar in order (Models | Home | Sim2Real, #1777), their sub-pages (ui.sections[].pages, drawn as the shared second row), and a hidden About behind the gear of the first row. #1335 ui.stacks[<page id, or section id for a section without pages>] is the page of that section or sub-page: a list of entries drawn by declared KIND (Pages.kt: entry, section_title, holdings, about, library, models, info, nav). An `entry` has a title, a one-line subtitle and ONE declared source for its target: `site` (the label of a link of aa_cloud-superapp/data/linktree.json), `registry` (a code of aa_cloud-superapp/build.json ui.app_urls.registry_sites) or `repo` + `path` (a repo under ui.app_urls.repo_base); app/build.gradle resolves them at BUILD time from the SuperApp's own declarations (fails if one does not resolve) and bakes UI_TARGETS_B64, so no address is typed in this file or in Kotlin. A `planned` entry has a note and no source and is drawn greyed. No price, rate or chart is declared: nothing real to show yet. #1777 `info` is a card with a title and a description (no target, not greyed), `nav` is a card that opens another section and page of this app (section + page).",
     "bottom_nav": [
       "models",
-      "home",
       "sim2real"
     ],
     "default_section": "models",

@@ -60,6 +60,13 @@ private fun double(v: Any?): Double? = when (v) {
     else -> null
 }
 
+/** optInt as Android: a number's intValue; a text's double cut to an Int (which stops at the ends, where a Long cut to an Int wraps). */
+private fun int(v: Any?): Int? = when (v) {
+    is Int -> v
+    is Long -> v.toInt()
+    else -> double(v)?.toInt()
+}
+
 private fun long(v: Any?): Long? = when (v) {
     is Int -> v.toLong()
     is Long -> v
@@ -95,14 +102,14 @@ class JSONObject() {
     fun length(): Int = map.size
     fun optString(key: String, def: String = ""): String = map[key]?.toString() ?: def
     fun optBoolean(key: String, def: Boolean = false): Boolean = bool(map[key]) ?: def
-    fun optInt(key: String, def: Int = 0): Int = long(map[key])?.toInt() ?: def
+    fun optInt(key: String, def: Int = 0): Int = int(map[key]) ?: def
     fun optLong(key: String, def: Long = 0L): Long = long(map[key]) ?: def
     fun optDouble(key: String, def: Double = Double.NaN): Double = double(map[key]) ?: def
     fun optJSONObject(key: String): JSONObject? = map[key] as? JSONObject
     fun optJSONArray(key: String): JSONArray? = map[key] as? JSONArray
     fun getString(key: String): String = map[key]?.toString() ?: missing(key)
     fun getBoolean(key: String): Boolean = bool(map[key]) ?: missing(key)
-    fun getInt(key: String): Int = long(map[key])?.toInt() ?: missing(key)
+    fun getInt(key: String): Int = int(map[key]) ?: missing(key)
     fun getLong(key: String): Long = long(map[key]) ?: missing(key)
     fun getDouble(key: String): Double = double(map[key]) ?: missing(key)
     fun getJSONObject(key: String): JSONObject = optJSONObject(key) ?: missing(key)
@@ -132,13 +139,13 @@ class JSONArray() {
     fun get(i: Int): Any = list.getOrNull(i) ?: missing(i)
     fun optString(i: Int, def: String = ""): String = list.getOrNull(i)?.toString() ?: def
     fun optBoolean(i: Int, def: Boolean = false): Boolean = bool(list.getOrNull(i)) ?: def
-    fun optInt(i: Int, def: Int = 0): Int = long(list.getOrNull(i))?.toInt() ?: def
+    fun optInt(i: Int, def: Int = 0): Int = int(list.getOrNull(i)) ?: def
     fun optLong(i: Int, def: Long = 0L): Long = long(list.getOrNull(i)) ?: def
     fun optDouble(i: Int, def: Double = Double.NaN): Double = double(list.getOrNull(i)) ?: def
     fun optJSONObject(i: Int): JSONObject? = list.getOrNull(i) as? JSONObject
     fun optJSONArray(i: Int): JSONArray? = list.getOrNull(i) as? JSONArray
     fun getString(i: Int): String = list.getOrNull(i)?.toString() ?: missing(i)
-    fun getInt(i: Int): Int = long(list.getOrNull(i))?.toInt() ?: missing(i)
+    fun getInt(i: Int): Int = int(list.getOrNull(i)) ?: missing(i)
     fun getLong(i: Int): Long = long(list.getOrNull(i)) ?: missing(i)
     fun getDouble(i: Int): Double = double(list.getOrNull(i)) ?: missing(i)
     fun getJSONObject(i: Int): JSONObject = optJSONObject(i) ?: missing(i)

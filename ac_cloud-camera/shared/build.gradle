@@ -30,6 +30,10 @@ kotlin {
             implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.10.0'
             implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0'
         }
+        // the Android views the APK hosts the shared screens in
+        androidMain.dependencies {
+            implementation 'androidx.core:core-ktx:1.15.0'
+        }
     }
 }
 

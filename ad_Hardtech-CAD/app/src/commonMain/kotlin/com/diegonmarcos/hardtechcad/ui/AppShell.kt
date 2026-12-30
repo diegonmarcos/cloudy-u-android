@@ -1,5 +1,7 @@
 package com.diegonmarcos.hardtechcad.ui
 
+import com.diegonmarcos.superapp.fleetconfigs.appHomeSection
+import com.diegonmarcos.superapp.fleetconfigs.FleetHomeGrid
 import com.diegonmarcos.hardtechcad.str
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.padding
@@ -93,7 +95,12 @@ fun AppShell(start: String? = null) {
                         modifier = Modifier.fillMaxWidth().testTag(Tags.PAGES), underTopChrome = false,
                     )
                     Box(Modifier.weight(1f).fillMaxWidth()) {
-                        SectionPage(page?.id ?: section, onNav = { s, p -> section = s; pageId = p.ifBlank { null } }, start = start)
+                        SectionPage(page?.id ?: section, onNav = { s, p -> section = s; pageId = p.ifBlank { null } }, start = start) {
+                            // #2499 Home: the generated grid of every declared page above its own cards
+                            if (sec != null && sec.id == appHomeSection(nav.sections)?.id) {
+                                FleetHomeGrid(nav.sections, dark = true) { t -> section = t.section; pageId = t.page.takeIf { it != t.section } }
+                            }
+                        }
                     }
                 }
             }

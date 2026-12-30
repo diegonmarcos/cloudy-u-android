@@ -113,7 +113,7 @@ class FeedTabParityTest {
     }
 
     @Test fun `the demo answers like the engine`() {
-        val demo = DemoFeed { at(2026, 12, 11, 10) }
+        val demo = DemoFeed(now = { at(2026, 12, 11, 10) })
         val sources = sourcesOf(demo.call("sources"))
         assertEquals(11, sources.size)
         assertEquals("__all__", idOf(demo.call("activeChannel")))

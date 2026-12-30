@@ -1,5 +1,6 @@
 package com.diegonmarcos.cloudcalc.ui
 
+import com.diegonmarcos.superapp.fleetconfigs.FleetHomeGrid
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Arrangement
@@ -31,6 +32,11 @@ fun HomeMode() {
     val palette = KitPalette(c.surfaceVariant, c.surfaceVariant, c.onSurface, c.onSurfaceVariant, c.primary, c.outline, c.onPrimary)
     host.HomeTheme(palette) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp).probed(CalcTags.HOME)) {
+            // #2499 Home: the generated grid of every declared page, above the declared tool tree
+            FleetHomeGrid(Declarations.nav.sections, dark = true) { t ->
+                state.showSection(t.section)
+                if (t.page != t.section) state.tab = t.page
+            }
             Declarations.homeTree.forEach { HomeNode(host, it, 0) { l -> open(state, l) } }
         }
     }

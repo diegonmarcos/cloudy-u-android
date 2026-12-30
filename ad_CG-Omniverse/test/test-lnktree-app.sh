@@ -57,7 +57,8 @@ EXPECT = {
   },
   "ad_Capital-Stack-FinTerminal": {
     "name": "capital-stack-finterminal", "display": "Capital-Stack-FinTerminal", "pkg": "com.diegonmarcos.capitalfinterm",
-    "nav": [("cb", "CB"), ("pm", "PM"), ("nw", "News"), ("start", "Home"), ("pr", "PR"), ("vl", "VL"), ("markz", "MK")],
+    "nav": [("cb", "CB"), ("pm", "PM"), ("nw", "News"), ("pr", "PR"), ("vl", "VL"), ("markz", "MK")],   # #2499 Home is in the first row
+    "off_bar_home": ("start", "Home"),
     "pages": {
       "fi": [("perf_portfolio", "All"), ("perf_portfolio", "Gov Bonds DM"), ("perf_portfolio", "Gov Bonds EM"), ("perf_portfolio", "AAA Bonds"), ("perf_portfolio", "AA-A Bonds"), ("perf_portfolio", "BBB Bonds"), ("perf_portfolio", "Junk")],
       "eq": [("section_title", "Performance"), ("perf_portfolio", "Growth"), ("perf_portfolio", "Value"), ("perf_portfolio", "Quality"), ("perf_portfolio", "Vol"), ("perf_portfolio", "Top"), ("perf_portfolio", "Cyclical"),
@@ -92,7 +93,8 @@ EXPECT = {
   },
   "ad_Hardtech-CAD": {
     "name": "hardtech-cad", "display": "Hardtech-CAD", "pkg": "com.diegonmarcos.hardtechcad",
-    "nav": [("models", "Models"), ("home", "Home"), ("sim2real", "Sim2Real")],
+    "nav": [("models", "Models"), ("sim2real", "Sim2Real")],   # #2499 Home is in the first row, not on the bar
+    "off_bar_home": ("home", "Home"),
     # #1777 a section with sub-pages: the stacks are keyed by the sub-page id (mcad, bim, solidworks under Models; sap2000, matlab, ansys under Sim2Real)
     "pages": {"mcad": [("entry", "MCAD"), ("models", "Models"), ("section_title", "Model libraries"), ("library", "Boats"), ("library", "Architecture")], "bim": [("entry", "BIM")], "solidworks": [("entry", "SolidWorks")],
               "home": [("section_title", "Hardtech-CAD"), ("info", "What this app is"), ("section_title", "Models"), ("nav", "MCAD"), ("nav", "BIM"), ("nav", "SolidWorks"),
@@ -157,7 +159,7 @@ if bj.get("release", {}).get("ghcr", {}).get("image") != exp["name"]: bad.append
 sections = ui.get("sections", [])
 if ui.get("bottom_nav") != [i for i, _ in exp["nav"]]: bad.append("P2 ui.bottom_nav is %s, want %s" % (ui.get("bottom_nav"), [i for i, _ in exp["nav"]]))
 by_id = {s["id"]: s for s in sections}
-for i, label in exp["nav"]:
+for i, label in exp["nav"] + ([exp["off_bar_home"]] if "off_bar_home" in exp else []):
     if i not in by_id: bad.append("P2 section %s is not declared" % i)
     elif by_id[i].get("label") != label: bad.append("P2 section %s is labelled %r, want %r" % (i, by_id[i].get("label"), label))
 if ui.get("default_section") != exp["nav"][0][0]: bad.append("P2 ui.default_section is not %s" % exp["nav"][0][0])
