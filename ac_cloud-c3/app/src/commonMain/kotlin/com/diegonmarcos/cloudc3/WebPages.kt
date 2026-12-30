@@ -21,6 +21,8 @@ import com.diegonmarcos.cloudc3.pages.ProjectsNav
 import com.diegonmarcos.cloudc3.pages.StoresAgents
 import com.diegonmarcos.cloudc3.pages.StoresBoard
 import com.diegonmarcos.cloudc3.pages.StoresBoardScreen
+import com.diegonmarcos.cloudc3.pages.TicketThumbs
+import com.diegonmarcos.cloudc3.pages.thumbPaths
 import com.diegonmarcos.cloudc3.pages.StoresMemory
 import com.diegonmarcos.cloudc3.pages.StoresUi
 import com.diegonmarcos.cloudc3.pages.agiData
@@ -177,6 +179,8 @@ internal fun WebStores(page: String, platform: AppPlatform, live: FleetLive) {
         onChoose = { _, _ -> note = (platform.actions.openFleetApp("cloud-c3", "page:stores/stores_$page") as? ActionResult.Unavailable)?.reason.orEmpty() },
         top = { if (page == "actions") BuildWatcher(reads) { platform.actions.openUrl(it) } },
         extra = { r ->
+            val paths = thumbPaths(r.meta)
+            if (paths.isNotEmpty()) TicketThumbs(paths, reads) { keys -> keys.forEach { if (it !in opened) opened.add(it) } }
             if (r.extra == "flow_map") OpsMapPage("flow", live)
             val kind = r.meta["kind"]
             val hostId = r.meta["hostId"]
