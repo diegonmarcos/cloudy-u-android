@@ -221,22 +221,14 @@ class KeyloggerTest {
         assertEquals(1, c.add("two", "a.app", KeylogBuffer.GAP_MS + 1).size)
     }
 
-    // ── nav parity: Home + Keylogger present, nothing dropped ───────────
+    // ── nav parity: Keylogger present, nothing dropped ──────────────────
 
-    @Test fun homeAndKeyloggerAreDeclaredAndNothingWasDropped() {
-        assertEquals("home", KbTab.entries.first().id)
-        assertEquals(listOf("home", "keyboard", "handwrite", "writer", "grabber", "mediaboards", "textboards"), KbTab.entries.map { it.id })
-        assertEquals(SettingsDestination.hostRoute("kb.home"), KbTab.HOME.route)
+    @Test fun keyloggerIsDeclaredAndNothingWasDropped() {
+        assertEquals(listOf("keyboard", "handwrite", "writer", "grabber", "mediaboards", "textboards"), KbTab.entries.map { it.id })
         assertEquals(listOf("clipboard", "keylogger"), KbTab.TEXTBOARDS.pages.map { it.id })
         assertEquals(SettingsDestination.Clipboard, KbTab.TEXTBOARDS.pages.first().route)
         val ui = File(root(), "ac_cloud-keyboard/build.json").readText()
-        assertTrue(ui.contains("\"bottom_nav\": [\"home\", \"keyboard\", \"handwrite\", \"writer\", \"grabber\", \"mediaboards\", \"textboards\"]"))
         assertTrue(ui.contains("{\"id\": \"keylogger\", \"label\": \"Keylogger\""))
-        assertTrue(ui.contains("{\"id\": \"home\", \"label\": \"Home\", \"icon\": \"home\""))
-        // Home is the Configs home page: the host draws the Configs rows
-        val app = File(root(), "ac_cloud-keyboard/app/src/main/java/com/diegonmarcos/cloudkeyboard")
-        assertTrue(File(app, "App.kt").readText().contains("if (id == \"kb.home\") KeyboardHomePage()"))
-        assertTrue(File(app, "KeyboardChrome.kt").readText().contains("KeyboardConfigsTabBody(dark = true)"))
-        assertTrue(File(app, "App.kt").readText().contains("KeyloggerPage()"))
+        assertTrue(File(root(), "ac_cloud-keyboard/app/src/main/java/com/diegonmarcos/cloudkeyboard/App.kt").readText().contains("KeyloggerPage()"))
     }
 }

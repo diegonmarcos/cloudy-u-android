@@ -48,8 +48,9 @@ class KbReorgParityTest {
     @Test fun noPageWasAddedThatIsNotAGroupOrAnExistingScreen() {
         // the reorg adds structure, not pages; #1754 added exactly the two Grabber pages (a new feature, nothing re-homed)
         // #1781 added exactly the two HandWrite pages
-        // #1991 added exactly Home (the first bottom-nav icon) and Keylogger (Textboards, beside Clipboard)
-        assertEquals(setOf("grabber_text", "grabber_screen", "handwrite_settings", "handwrite_practice", "home_configs", "keylogger",
+        // #1991 added Keylogger (its Home tab left the bar in #2499: HomeGrid2499Test)
+        //     (Textboards, beside Clipboard)
+        assertEquals(setOf("grabber_text", "grabber_screen", "handwrite_settings", "handwrite_practice", "keylogger",
             "writer_theme", "writer_models", "writer_ocr", "writer_suggestions", "suggestion_learning"), after.keys - before.keys) // #1992 #1993
     }
 
