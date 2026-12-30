@@ -663,11 +663,10 @@ jobs:
           GITHUB_ACTOR: ${{ github.actor }}
         run: gradle -Pfleet.wasm=true :web:wasmJsBrowserDistribution --no-daemon --no-configuration-cache --console=plain
 
-      - name: Install Playwright Chromium (only when a tester of this app drives it)
+      - name: Install Playwright Chromium (the testers and the page screenshot drive it)
         if: steps.wasm_gate.outputs.skip != 'true'
         run: |
           set -euo pipefail
-          grep -rqi playwright "ac_cloud-c3-webserver/test" 2>/dev/null || { echo "no tester of ac_cloud-c3-webserver uses Playwright"; exit 0; }
           mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
           npm init -y >/dev/null
           npm install playwright@1.48.2
@@ -687,6 +686,20 @@ jobs:
           echo "dist is ${size} MB (budget 20 MB)"
           [ "$size" -le "20" ] || { echo "::error::the wasm dist is ${size} MB, over build.json::web.size_budget_mb 20"; exit 1; }
           bash "ac_cloud-c3-webserver/test/test-c3-webserver-web.sh"
+
+      - name: "Screenshot the rendered page (#2484: phone and desktop)"
+        if: steps.wasm_gate.outputs.skip != 'true'
+        env:
+          CLOUD_WEB_DIST: ${{ github.workspace }}/ac_cloud-c3-webserver/build/web/dist/wasmJs/productionExecutable
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/web-shots"
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory "$CLOUD_WEB_DIST" >/dev/null 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          for size in 390,844 1280,800; do
+            "$RUNNER_TEMP/pw/node_modules/.bin/playwright" screenshot --wait-for-timeout 15000 --viewport-size "$size" http://127.0.0.1:8765/ "$RUNNER_TEMP/web-shots/render-${size/,/x}.png"
+          done
 
       - name: Upload the page screenshots the testers wrote
         if: always() && steps.wasm_gate.outputs.skip != 'true'
