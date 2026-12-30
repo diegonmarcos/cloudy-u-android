@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.sp
 import com.diegonmarcos.cloudme.health.GymBoard
 import com.diegonmarcos.cloudme.health.GymDecl
 import com.diegonmarcos.cloudme.health.GymLog
+import com.diegonmarcos.cloudme.money.WebMoney
 import com.diegonmarcos.fleet.platform.AppPlatform
 import com.diegonmarcos.fleet.platform.FleetClock
 import com.diegonmarcos.fleet.platform.FleetDate
@@ -189,6 +190,7 @@ private fun PageBody(platform: AppPlatform, nav: NavDecl, path: String, title: S
             EmbedPage(platform, remember { Embed.of(single, rules) }, refused)
         }
         "heritage" -> WebHeritage(platform)
+        "money" -> WebMoney(platform, path.substringBefore('/'), path.substringAfterLast('/'))
         "health_full" -> WebGym(platform)
         "repo_tree" -> WebRepoTree(platform, single.str("area"))
         // the named page of another section: its file sits under its containers' folders, as on the phone

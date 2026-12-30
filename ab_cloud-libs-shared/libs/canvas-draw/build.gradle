@@ -45,8 +45,6 @@ dependencies {
     api 'androidx.compose.ui:ui'
     api 'androidx.compose.foundation:foundation'
     api 'androidx.compose.material3:material3'
-    // Board: the fleet's one embedded web view (CloudWeb, WebProfile.APP_PAGE) and androidx.webkit (WebViewAssetLoader, the bridge)
-    implementation project(':libs:web-core')
     // #1865 the floating toolbar and the brush rail glyphs
     implementation 'androidx.compose.material:material-icons-extended'
     implementation 'androidx.activity:activity-compose:1.9.3'

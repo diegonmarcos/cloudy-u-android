@@ -24,3 +24,8 @@ actual fun ImageBitmap.release() = asSkiaBitmap().close()
 
 actual fun encodePng(width: Int, height: Int, argb: IntArray): ByteArray =
     requireNotNull(skiaImage(argb, width, height).encodeToData(EncodedImageFormat.PNG)) { "PNG encoding failed" }.bytes
+
+actual fun decodeImage(bytes: ByteArray): ImageBitmap? = runCatching { Image.makeFromEncoded(bytes).toComposeImageBitmap() }.getOrNull()
+
+actual fun ImageBitmap.jpeg(quality: Int): ByteArray =
+    requireNotNull(Image.makeFromBitmap(asSkiaBitmap()).encodeToData(EncodedImageFormat.JPEG, quality)) { "JPEG encoding failed" }.bytes

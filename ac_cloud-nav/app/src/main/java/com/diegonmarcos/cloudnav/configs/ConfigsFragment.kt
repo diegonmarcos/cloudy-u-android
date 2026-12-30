@@ -1,7 +1,9 @@
 package com.diegonmarcos.cloudnav.configs
 
 import android.os.Bundle
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -9,13 +11,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.fragment.app.Fragment
 import com.diegonmarcos.cloudnav.FragmentHost
 import com.diegonmarcos.cloudnav.NavConfig
 import com.diegonmarcos.cloudnav.R
 import com.diegonmarcos.cloudnav.maps.MapsConfigFragment
+import com.diegonmarcos.cloudnav.maps.MapsPageStrip
 import com.diegonmarcos.cloudnav.tracker.TrackerEngineFragment
 import com.diegonmarcos.cloudnav.tracker.TrackerInk
+import com.diegonmarcos.superapp.navbartop2.NavBarTopSecondRowView
 import com.diegonmarcos.superapp.uikit.KitComposeFragment
 import com.diegonmarcos.superapp.uikit.KitPalette
 
@@ -30,7 +35,7 @@ import com.diegonmarcos.superapp.uikit.KitPalette
  *   • Layers  — per-layer visual settings, e.g. Terrain exaggeration ([LayersConfigFragment]).
  *   • Device  — the device/app/permissions/battery/memory/network page ([DevControlFragment]).
  *
- * Compose (the strip is [NavConfigsScreen], shared with the web build; the pages are child fragments). A settings
+ * Compose (the strip is NavBarTopSecondRowView through AndroidView; the pages are child fragments). A settings
  * page, not a search surface — no search bar.
  */
 class ConfigsFragment : KitComposeFragment() {
@@ -52,8 +57,15 @@ class ConfigsFragment : KitComposeFragment() {
     override fun Content() {
         // #1852 {own tabs} | General, Agents, Perms, Logcat, X-Ray App, About
         val pages = remember { com.diegonmarcos.superapp.fleetconfigs.FleetConfigsExtensions.withTail(NavConfig.decl.section("configs")?.pages.orEmpty()) }
-        NavConfigsScreen(pages, current, { page -> legacyTracker = false; current = page.id; nonce++ }) {
-            FragmentHost(childFragmentManager, R.id.nav_host_configs, Triple(current, nonce, legacyTracker), Modifier.fillMaxSize()) { pageFragment(current) }
+        Column(Modifier.fillMaxSize()) {
+            AndroidView(
+                modifier = Modifier.fillMaxWidth(),
+                factory = { c ->
+                    MapsPageStrip.create(c, pages, current) { page -> legacyTracker = false; current = page.id; nonce++ }
+                },
+                update = { tabs: NavBarTopSecondRowView -> if (tabs.selectedId != current) tabs.selectedId = current },
+            )
+            FragmentHost(childFragmentManager, R.id.nav_host_configs, Triple(current, nonce, legacyTracker), Modifier.weight(1f)) { pageFragment(current) }
         }
     }
 

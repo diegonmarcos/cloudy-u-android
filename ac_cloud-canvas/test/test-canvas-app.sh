@@ -2,9 +2,8 @@
 # test-canvas-app (#1780): static checks of Cloud Canvas, no build and no network.
 #   T1 navigation: build.json::ui bottom nav is Draw | Play | Draw Enhancer | Music Enhancer, every id a section, Decl.kt names the same ids;
 #      #1787 the Draw section's pages are Draw | Board (in that order) and Decl.kt names both page ids
-#   T2 Draw is drawn on the Compose canvas: no WebView in any source but the Board page (ui/BoardScreen.kt, #1787), which builds its
-#      web view only through libs:web-core (CloudWeb.create with WebProfile.APP_PAGE), never a bare WebView(...), and is registered in
-#      1_cicd/src/data/webview-guard.json
+#   T2 every page is drawn on the Compose canvas (#2490): no WebView in any source of the app or its canvas libraries, and
+#      1_cicd/src/data/webview-guard.json registers none for Cloud Canvas
 #   T3 permissions: no storage permission in the manifest (files go through SAF); #1865 the microphone is declared (RECORD_AUDIO, Play's audio
 #      tracks), build.json perms.needs is exactly [microphone], and the Play page asks for it at runtime (through PermsLink, the fleet's one asking place)
 #   T4 #1787 the sounds: the only audio assets are the sampled piano (90 files: 30 roots every 3 semitones x 3 layers) and kit (27 files:
@@ -15,9 +14,9 @@
 #      builder, the sampler (root map, voice, polyphony) and the board store exist
 #   T6 #1787 attribution: configs_pages.about.credits names Salamander Grand Piano, Alexander Holm, CC-BY 3.0, MuldjordKit, Lars Muldjord,
 #      CC-BY 4.0, Quickdraw and MIT
-#   T7 #1787 the Board copies: tools/vendor-board.py check passes (Quickdraw in assets/board and the kept tldraw copy in vendor/tldraw:
-#      every pinned file present with its sha256, nothing unpinned), the shipped page loads no analytics and nothing from the network,
-#      no tldraw file is in the APK's assets (it does not render without a licence key), and hardware acceleration stays on
+#   T7 #1787 #2490 Board is the Kotlin port: its licence stays in assets/board, the pages' old web assets are gone, the kept tldraw
+#      copy in vendor/tldraw matches its pin (tools/vendor-board.py check), no tldraw file is in the APK's assets, and hardware
+#      acceleration stays on
 #   T8 #1809 the SoundFont engine: the bank assets/soundfont/GeneralUser-GS.sf2 matches build.json's sha256 pin and has its LICENSE.txt,
 #      NOTICE.md, licences/curated.json directory and asset entries (.sf2 a licence-bearing extension); assets/soundfont/soundfont.json maps
 #      every kind (piano, drums, each synth wave) to a preset and every drum pad of Synth.kt to a GM key; app/build.gradle stores the bank
@@ -27,8 +26,7 @@
 #   #1808 nav: the bar is Draw | Painter | Board | Play | Enhancers (T1): Board has its own entry (its one page board) and Draw keeps
 #      Draw | Board (the entry declares no page: ids are unique app-wide, and the shell opens the Board page for it); Enhancers (section id enhance) holds the pages Draw Enhancer then Music Enhancer; Decl.kt names SECTION_BOARD, PAGE_ENHANCE,
 #      PAGE_MUSIC; NavShapeTest carries the field-parity tests (T5)
-#   #1808 Painter is inserted right after Draw (T1: Draw | Painter | Play | Draw Enhancer | Music Enhancer); its page (ui/PainterScreen.kt)
-#      is the second allowed WebView under the same rules as Board's (T2); the Painter page itself is tested by test-painter.sh
+#   #1808 Painter is inserted right after Draw (T1); the Painter page itself is tested by test-painter.sh
 #   #1865 the sections live in their own libraries (build.json::modules libs:canvas-*: canvas-core, canvas-draw, canvas-painter,
 #      canvas-play, under ab_cloud-libs-shared/libs): every source rule reads app/src/main AND each canvas library's src/main, so no rule
 #      lost a file to the move (the split itself and its parity are test-canvas-libs.sh)
@@ -75,30 +73,14 @@ drawsec = [x for x in ui["sections"] if x["id"] == "draw"]
 if not drawsec or [p["id"] for p in drawsec[0].get("pages", [])] != ["draw", "board"]: print("T1 the Draw section's pages are not draw, board")
 elif any(not p.get("label") or not p.get("icon") for p in drawsec[0]["pages"]): print("T1 a Draw page has no label or icon")
 src = ""
-board_src = ""
-painter_src = ""
 for r, _, files in (w for m in mains for w in os.walk(m)):
     for f in files:
-        if f.endswith(".kt") or f.endswith(".java"):
-            t = open(os.path.join(r, f)).read()
-            if f == "BoardScreen.kt": board_src = t
-            elif f == "PainterScreen.kt": painter_src = t
-            else: src += t
-nc = lambda t: re.sub(r"//.*|/\*.*?\*/", "", t, flags=re.S)
-if re.search(r"\bWebView\b", nc(src)): print("T2 a WebView is used outside the Board and Painter pages")
-if not board_src: print("T2 the Board page (ui/BoardScreen.kt) is missing")
-else:
-    if "CloudWeb.create(c, WebProfile.APP_PAGE)" not in board_src: print("T2 the Board web view is not built by CloudWeb.create(.., WebProfile.APP_PAGE)")
-    if re.search(r"(?<![\w.@<])WebView\(\s*(?!\))", nc(board_src)): print("T2 the Board page constructs a bare WebView")
-    if "if (isMainFrame)" not in board_src or 'setOf("https://${CloudWeb.ASSET_HOST}")' not in board_src: print("T2 the board bridge is not limited to the asset origin and the main frame")
-wg = open(os.path.join(root, "1_cicd/src/data/webview-guard.json")).read()
-if repo_rel(kt("ui/BoardScreen.kt")) not in wg: print("T2 BoardScreen.kt is not registered in webview-guard.json")
-if not painter_src: print("T2 the Painter page (ui/PainterScreen.kt) is missing")
-else:
-    if "CloudWeb.create(c, WebProfile.APP_PAGE)" not in painter_src: print("T2 the Painter web view is not built by CloudWeb.create(.., WebProfile.APP_PAGE)")
-    if re.search(r"(?<![\w.@<])WebView\(\s*(?!\))", nc(painter_src)): print("T2 the Painter page constructs a bare WebView")
-    if "if (isMainFrame)" not in painter_src or 'setOf("https://${CloudWeb.ASSET_HOST}")' not in painter_src: print("T2 the painter bridge is not limited to the asset origin and the main frame")
-if repo_rel(kt("ui/PainterScreen.kt")) not in wg: print("T2 PainterScreen.kt is not registered in webview-guard.json")
+        if f.endswith(".kt") or f.endswith(".java"): src += open(os.path.join(r, f)).read()
+nc = lambda t: re.sub(r"//.*", "", re.sub(r"/\*.*?\*/", "", t, flags=re.S))
+if re.search(r"\bWebView\b|CloudWeb\.create", nc(src)): print("T2 a page of the app is a WebView")
+if "Cloud Canvas" in open(os.path.join(root, "1_cicd/src/data/webview-guard.json")).read(): print("T2 webview-guard.json still registers a Cloud Canvas web view")
+for f in ("ui/BoardScreen.kt", "ui/PainterScreen.kt"):
+    if not os.path.isfile(kt(f)) and not any(os.path.isfile(os.path.join(m, "kotlin/com/diegonmarcos/cloudcanvas", f)) for m in mains): print("T2 %s is missing" % f)
 man = open(os.path.join(app, "app/src/main/AndroidManifest.xml")).read()
 man_nc = re.sub(r"<!--.*?-->", "", man, flags=re.S)
 for p in ("READ_EXTERNAL_STORAGE", "WRITE_EXTERNAL_STORAGE", "MANAGE_EXTERNAL_STORAGE"):
@@ -136,18 +118,17 @@ for name in ("undoAndRedoWalkTheHistory", "reorderMovesALayerAndClamps", "pngRou
              "pianoAndDrumsUseSamplesWhenTheBankHoldsThem", "theAssetSetOnDiskIsComplete", "drawSectionHasDrawAndBoardPages",
              "createRenameDeleteKeepsAtLeastOneBoard", "everyInstrumentResolvesToAPresetOfTheBank", "theBankAndTheDeclarationMatchTheirPins",
              "eachTrackHasItsOwnOutputGroupAndEachKindItsOwnChannel", "liveNotesGoToTheirTracksChannelAndAScheduledNoteStartsAtItsExactFrame",
-             "aMutedOrUnsoloedSoundFontTrackIsSilentAndSendsNoReverb", "theMasterLimiterHoldsTheCeilingAndLeavesQuietSoundAlone", "aStolenVoiceFadesOutInsteadOfBeingCut", "bottomNavIsDrawPainterBoardPlayEnhancers", "everyEarlierPageIsStillDeclaredWithItsFields", "everyEarlierDeepLinkStillReachesItsPage", "writeIsAtomicAndRefusesForeignJson", "theIndexSurvivesAReopen"):
+             "aMutedOrUnsoloedSoundFontTrackIsSilentAndSendsNoReverb", "theMasterLimiterHoldsTheCeilingAndLeavesQuietSoundAlone", "aStolenVoiceFadesOutInsteadOfBeingCut", "bottomNavIsDrawPainterBoardPlayEnhancers", "everyEarlierPageIsStillDeclaredWithItsFields", "everyEarlierDeepLinkStillReachesItsPage", "writeIsAtomicAndRefusesForeignJson", "theIndexSurvivesAReopen",
+             "everyFieldOfASavedBoardSurvivesTheRoundTrip", "inkWobbleAndPolygonsMatchTheEngine", "everyTilingMatchesThePageCellByCell", "everyToolMakesItsShape"):
     if "fun " + name not in tests: print("T5 missing unit test " + name)
 cred = bj.get("configs_pages", {}).get("about", {}).get("credits", "")
 for w in ("Salamander Grand Piano", "Alexander Holm", "CC-BY 3.0", "MuldjordKit", "Lars Muldjord", "CC-BY 4.0", "Quickdraw", "MIT"):
     if w not in cred: print("T6 configs_pages.about.credits does not name " + w)
 pin = subprocess.run([sys.executable, "-I", os.path.join(app, "tools/vendor-board.py"), "check", app], capture_output=True, text=True)
 if pin.returncode != 0: print("T7 a pinned board copy does not match its PIN.json: " + pin.stdout.strip().replace("\n", "; ")[:300])
-idx = os.path.join(assets, "board/quickdraw/index.html")
-page = open(idx).read() if os.path.isfile(idx) else ""
-if not page or re.search(r"matomo|umami|analytics|https?://", page, re.I): print("T7 the board page is missing, loads analytics or names a network address")
+if not os.path.isfile(os.path.join(assets, "board/LICENSE")): print("T7 the Quickdraw licence is not in assets/board")
+if any(f.lower().endswith((".html", ".js", ".css")) for _, _, fs in os.walk(assets) for f in fs): print("T7 a web page is back in the APK's assets")
 if any("tldraw" in f.lower() for _, _, fs in os.walk(assets) for f in fs) or os.path.isdir(os.path.join(assets, "board/tldraw")): print("T7 a tldraw file is in the APK's assets")
-if "/board/quickdraw/index.html" not in board_src: print("T7 BoardScreen does not load the vendored Quickdraw page")
 # T8 #1809 the SoundFont engine
 import hashlib
 sfb = bj.get("audio", {}).get("soundfont", {})
@@ -213,13 +194,11 @@ mut "key literal" T4 sh -c 'echo "val k = \"sk-or-v1-0000\"" > app/src/main/java
 mut "wav test removed" T5 sed -i 's/fun wavHeaderAndSamples/fun x/' app/src/test/java/com/diegonmarcos/cloudcanvas/PlayTest.kt
 # #1787
 mut "board page dropped" T1 python3 -I -c 'import json;d=json.load(open("build.json"));d["ui"]["sections"][0]["pages"]=d["ui"]["sections"][0]["pages"][:1];json.dump(d,open("build.json","w"))'
-mut "board built as a bare WebView" T2 sed -i 's/CloudWeb.create(c, WebProfile.APP_PAGE)/WebView(c)/' ../ab_cloud-libs-shared/libs/canvas-draw/src/main/java/com/diegonmarcos/cloudcanvas/ui/BoardScreen.kt
-mut "bridge open to every frame" T2 sed -i 's/if (isMainFrame) //' ../ab_cloud-libs-shared/libs/canvas-draw/src/main/java/com/diegonmarcos/cloudcanvas/ui/BoardScreen.kt
+mut "board page is a web view again" T2 sh -c 'echo "val w = CloudWeb.create(c, p)" >> ../ab_cloud-libs-shared/libs/canvas-draw/src/commonMain/kotlin/com/diegonmarcos/cloudcanvas/ui/BoardScreen.kt'
 # #1808
 mut "painter moved after play" T1 python3 -I -c 'import json;d=json.load(open("build.json"));b=d["ui"]["bottom_nav"];b.remove("painter");b.insert(2,"painter");json.dump(d,open("build.json","w"))'
-mut "painter built as a bare WebView" T2 sed -i 's/CloudWeb.create(c, WebProfile.APP_PAGE)/WebView(c)/' ../ab_cloud-libs-shared/libs/canvas-painter/src/main/java/com/diegonmarcos/cloudcanvas/ui/PainterScreen.kt
-mut "painter bridge open to every frame" T2 sed -i 's/if (isMainFrame) //' ../ab_cloud-libs-shared/libs/canvas-painter/src/main/java/com/diegonmarcos/cloudcanvas/ui/PainterScreen.kt
-mut "painter not registered" T2 sed -i 's#ab_cloud-libs-shared/libs/canvas-painter/src/main/java/com/diegonmarcos/cloudcanvas/ui/PainterScreen.kt#ac_cloud-canvas/y.kt#' ../root/1_cicd/src/data/webview-guard.json
+mut "painter page is a web view again" T2 sh -c 'echo "val w: android.webkit.WebView? = null" >> ../ab_cloud-libs-shared/libs/canvas-painter/src/commonMain/kotlin/com/diegonmarcos/cloudcanvas/ui/PainterScreen.kt'
+mut "a Canvas web view registered again" T2 sh -c 'echo "Cloud Canvas" >> ../root/1_cicd/src/data/webview-guard.json'
 # #1808 nav
 mut "board entry dropped" T1 python3 -I -c 'import json;d=json.load(open("build.json"));b=d["ui"]["bottom_nav"];b.remove("board");json.dump(d,open("build.json","w"))'
 mut "board entry shows draw" T1 sed -i 's/Decl.SECTION_BOARD -> host.board(/Decl.SECTION_BOARD -> DrawScreen(draw/' app/src/commonMain/kotlin/com/diegonmarcos/cloudcanvas/ui/CanvasShell.kt
@@ -236,7 +215,6 @@ mut "engine credit dropped" T8 python3 -I -c 'import json;d=json.load(open("buil
 mut "classic engine removed" T8 sed -i 's/Classic("classic", "Classic")/Other("other", "Other")/' ../ab_cloud-libs-shared/libs/canvas-play/src/commonMain/kotlin/com/diegonmarcos/cloudcanvas/audio/SoundFontDecl.kt
 mut "ship without the ndk" T8 sed -i 's/ ndk;29.0.14033849//' ../root/1_cicd/src/cicd/ship-cloud-canvas.yml
 mut "soundfont test removed" T5 sed -i 's/fun everyInstrumentResolvesToAPresetOfTheBank/fun x/' app/src/test/java/com/diegonmarcos/cloudcanvas/SoundFontTest.kt
-mut "board not registered" T2 sed -i 's#ab_cloud-libs-shared/libs/canvas-draw/src/main/java/com/diegonmarcos/cloudcanvas/ui/BoardScreen.kt#ac_cloud-canvas/x.kt#' ../root/1_cicd/src/data/webview-guard.json
 mut "unlicensed sound" T4 sh -c 'printf x > app/src/main/assets/samples/drums/clap_v1.ogg'
 mut "sample missing" T4 rm app/src/main/assets/samples/piano/060_v2.ogg
 mut "licence entry dropped" T4 python3 -I -c 'import json;p="../root/licenses/curated.json";d=json.load(open(p));del d["assets"]["ac_cloud-canvas/app/src/main/assets/samples/piano/021_v1.ogg"];json.dump(d,open(p,"w"))'
@@ -244,10 +222,10 @@ mut "notice dropped" T4 rm app/src/main/assets/samples/drums/NOTICE.md
 mut "sampler test removed" T5 sed -i 's/fun polyphonyIsCappedByStealingTheOldest/fun x/' app/src/test/java/com/diegonmarcos/cloudcanvas/SampleTest.kt
 mut "board test removed" T5 sed -i 's/fun writeIsAtomicAndRefusesForeignJson/fun x/' app/src/test/java/com/diegonmarcos/cloudcanvas/BoardTest.kt
 mut "attribution dropped" T6 python3 -I -c 'import json;d=json.load(open("build.json"));d["configs_pages"]["about"]["credits"]="";json.dump(d,open("build.json","w"))'
-mut "vendored engine edited" T7 sh -c 'echo "//x" >> app/src/main/assets/board/quickdraw/src/editor.js'
+mut "a web page back in the assets" T7 sh -c 'mkdir -p app/src/main/assets/board && echo x > app/src/main/assets/board/index.html'
+mut "Quickdraw licence dropped" T7 rm app/src/main/assets/board/LICENSE
 mut "kept tldraw copy edited" T7 sh -c 'for f in vendor/tldraw/tldraw/assets/*.js; do echo "//x" >> "$f"; done'
 mut "tldraw shipped again" T7 sh -c 'mkdir -p app/src/main/assets/board/tldraw && cp vendor/tldraw/tldraw/index.html app/src/main/assets/board/tldraw/'
-mut "page reaches the network" T7 sed -i 's#</head>#<script src="https://cdn.example/x.js"></script></head>#' app/src/main/assets/board/quickdraw/index.html
 mut "acceleration off" T7 sed -i '0,/android:hardwareAccelerated="true"/s//android:hardwareAccelerated="false"/' app/src/main/AndroidManifest.xml
 
 echo "PASS=$PASS FAIL=$FAIL"

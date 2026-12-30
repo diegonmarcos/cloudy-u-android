@@ -20,6 +20,10 @@
 #   verify-source <file>
 #       exit 0 only when line 2 of a .source file is 40 hex AND names a commit
 #       in this repository. stamp refuses to upload a sidecar that fails it.
+#   refuse-older <tag> <asset>
+#       run before uploading: exit 1 when this run's commit is an ancestor of the
+#       commit <asset>.source names (a late queued run would put an older build
+#       over a newer one). REST only; fetches the published commit's history.
 #
 # ONE JOB, MANY ASSETS: --asset NAME --paths-from FILE
 #   ship-cloud-libs builds every module under ab_cloud-libs-shared/libs/ as its
@@ -71,6 +75,28 @@ _verify_source() {
 if [ "${1:-}" = "verify-source" ]; then
     [ -n "${2:-}" ] || { echo "usage: $(basename "$0") verify-source <file>" >&2; exit 2; }
     _verify_source "$2"; exit 0
+fi
+
+# Publishes when there is nothing to compare (no sidecar, no commit on it, same commit); anything it cannot read or decide refuses.
+if [ "${1:-}" = "refuse-older" ]; then
+    tag="${2:?usage: refuse-older <tag> <asset>}"; asset="${3:?usage: refuse-older <tag> <asset>}"
+    repo="${GITHUB_REPOSITORY:?}"
+    id="$(gh api "repos/$repo/releases/tags/$tag" --jq ".assets[] | select(.name==\"$asset.source\") | .id")"
+    [ -n "$id" ] || { echo "[publish-gate] no $asset.source on $tag: publishing"; exit 0; }
+    body="$(gh api -H 'Accept: application/octet-stream' "repos/$repo/releases/assets/$id")"
+    published="$(printf '%s\n' "$body" | sed -n 2p | tr -d '[:space:]')"
+    case "$published" in *[!0-9a-f]*) published="" ;; esac
+    [ "${#published}" -eq 40 ] || { echo "[publish-gate] $asset.source names no commit: publishing"; exit 0; }
+    run="${GITHUB_SHA:-$(git -C "$ROOT" rev-parse HEAD)}"
+    [ "$run" != "$published" ] || { echo "[publish-gate] $asset on $tag is this commit: publishing"; exit 0; }
+    git -C "$ROOT" fetch -q --no-tags --filter=tree:0 origin "$published"   # commits only; brings every commit down to this one's
+    rc=0; git -C "$ROOT" merge-base --is-ancestor "$run" "$published" || rc=$?
+    case "$rc" in
+        1) echo "[publish-gate] $run is not older than the published $published: publishing"; exit 0 ;;
+        0) echo "::error::[publish-gate] refusing to publish $asset: this run's commit $run is older than the $published already on $tag" ;;
+        *) echo "::error::[publish-gate] refusing to publish $asset: cannot compare $run with the published $published" ;;
+    esac
+    exit 1
 fi
 
 CMD="${1:-}"

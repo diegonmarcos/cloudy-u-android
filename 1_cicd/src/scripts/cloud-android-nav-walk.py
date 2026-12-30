@@ -15,6 +15,9 @@ for each, checks what the owner keeps finding by hand:
      it drives the pages through the Classic title dropdown, which Clean mode (Cloud Notes' default) replaces by the drawer.
   P5 a section declared vertical_side_menu shows the side menu and its toggle flips expanded <-> rail.
   P4 the pick landed: after choosing the page in the dropdown the title path ends in its label.
+  P7 a page declared `external` in build.json (it opens outside the app, e.g. a chat in the messaging app or the browser) MUST leave the
+     app when picked, Back MUST return to it, and the app it returns to must still pass P1-P4. A page not declared external that leaves
+     the app still fails P1.
   P6 (#1483) the title dropdown's section list holds EVERY section ui.sections declares (on the bar and off it), and an off-bar
      section is walked by opening it from there (after the gear), as a user reaches it.
 
@@ -295,6 +298,21 @@ def pages_of(section):
     return out
 
 
+def external_pages(sections):
+    """(section, page) ids build.json declares `external`: picking one opens another app."""
+    out = set()
+
+    def walk(sid, pages):
+        for p in pages or []:
+            if p.get("external"):
+                out.add((sid, p["id"]))
+            walk(sid, p.get("pages"))
+
+    for s in sections:
+        walk(s["id"], s.get("pages"))
+    return out
+
+
 def shard_rows(rows, index, count):
     """The (section, page) rows shard [index] (1-based) of [count] walks: contiguous, equal in number, every row in exactly one shard.
     #2449 by PAGE, not by section: Cloud C3's Projects section alone holds more pages than one job walks."""
@@ -318,6 +336,7 @@ class Walk:
         # drawn, so the restore after scrolling back up is asserted against zero labels; every other app keeps one label per item
         self.labels_declared = ui.get("bottom_labels", True) is not False
         self.sections = nest_hosted(ui.get("sections", []))
+        self.external = external_pages(ui.get("sections", []))
         self.fill_registry_labels(a.build_json, ui)
         self.w, self.h = screen_size()
         self.results = []
@@ -866,6 +885,29 @@ class Walk:
         hit = find_page((self.sections.get(section) or {}).get("pages")) if pid else None
         return [l for l in labels(hit) if l] if hit else []
 
+    def check_external(self, section, label, pid):
+        """P7: the app is left for another one, Back returns, and the app is whole after it."""
+        left = False
+        for _ in range(8):
+            settle(1.5)
+            if not self.foreground():
+                left = True
+                break
+        if not left:
+            return {"external": "FAIL"}, ["P7 the page is declared external but the app was not left"]
+        self.evidence("external_%s_%s" % (section, pid))
+        back = 0
+        # the other app may hold a sheet or a first-run screen of its own over the page: each takes one Back
+        while back < 5 and not self.foreground():
+            shell("input keyevent KEYCODE_BACK")
+            back += 1
+            settle(2.0)
+        if not self.foreground():
+            return {"external": "FAIL"}, ["P7 Back did not return to the app from the external page (%d presses)" % back]
+        checks, fails = self.check_page(section, label, False, pid)
+        checks["external"] = "left, back after %d" % back
+        return checks, fails
+
     def check_page(self, section, label, via, pid=None):
         """Run P1-P4 on the page now shown. Returns (checks dict, [failures])."""
         checks, fails = {}, []
@@ -1106,7 +1148,12 @@ class Walk:
         # minutes of climbing that every such page cost (#1760: Cloud C3 Ops > Orchestration did not open, its six pages took 10 minutes each)
         blocked = next((a for a in up if a in self.unopened), None)
         err = ("%s is behind %s, which did not open (its own failure above)" % (pid, blocked)) if blocked else (self.goto(pid, label, up) if via_dropdown else None)
-        checks, fails = ({}, [err]) if err else self.check_page(section, label, via_dropdown, pid)
+        if err:
+            checks, fails = {}, [err]
+        elif via_dropdown and (section, pid) in self.external:
+            checks, fails = self.check_external(section, label, pid)
+        else:
+            checks, fails = self.check_page(section, label, via_dropdown, pid)
         if fails and not blocked and any(f.startswith(("P4 the title path does not end in", "the dropdown lists no entry", "the title dropdown did not open")) for f in fails):
             self.unopened.add(pid)
         died = not self.alive()
