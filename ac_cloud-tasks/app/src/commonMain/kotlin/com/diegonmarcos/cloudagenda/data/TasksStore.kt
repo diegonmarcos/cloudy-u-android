@@ -36,6 +36,11 @@ interface TasksStore : AgentStore {
 
     /** The task an earlier calendar import of [uid] made, or null. */
     fun taskForUid(uid: String): Task?
+    /**
+     * Saves [events] as dated tasks of [listId]. An event whose UID was imported before is changed in place (its list, status and
+     * tags kept) with [DuplicateChoice.UPDATE] and left alone with SKIP. One write; returns (added, updated, skipped).
+     */
+    fun importEvents(events: List<ImportedEvent>, listId: String, choice: DuplicateChoice): Triple<Int, Int, Int>
     fun inboxListId(): String
     fun firstListOf(projectId: String): String
 

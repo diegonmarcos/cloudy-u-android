@@ -135,6 +135,24 @@ class DocumentTasksStore(
 
     override fun taskForUid(uid: String): Task? = if (uid.isBlank()) null else state.meta[TasksStore.ICAL_KEY + uid]?.let { state.tasks[it]?.value }
 
+    override fun importEvents(events: List<ImportedEvent>, listId: String, choice: DuplicateChoice): Triple<Int, Int, Int> = write {
+        var added = 0
+        var updated = 0
+        var skipped = 0
+        for (e in events) {
+            val old = taskForUid(e.uid)
+            if (old != null && choice == DuplicateChoice.SKIP) {
+                skipped++
+                continue
+            }
+            val t = e.toTask(old?.id ?: newId(), old?.listId ?: listId, old)
+            put(t)
+            if (e.uid.isNotBlank()) meta[TasksStore.ICAL_KEY + e.uid] = t.id
+            if (old != null) updated++ else added++
+        }
+        Triple(added, updated, skipped)
+    }
+
     override fun inboxListId(): String {
         val s = snapshot()
         val project = s.projects.firstOrNull { it.name.equals("Inbox", ignoreCase = true) } ?: addProject("Inbox")

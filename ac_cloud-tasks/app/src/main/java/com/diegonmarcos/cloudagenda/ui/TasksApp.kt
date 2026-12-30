@@ -49,6 +49,7 @@ import com.diegonmarcos.cloudagenda.data.ProjectScopes
 import com.diegonmarcos.cloudagenda.data.Structure
 import com.diegonmarcos.cloudagenda.data.TripRoadmap
 import com.diegonmarcos.cloudagenda.data.ThemeMode
+import com.diegonmarcos.cloudagenda.time.LocalDate
 import com.diegonmarcos.superapp.ai.AiAgent
 import com.diegonmarcos.superapp.ai.AiChatState
 import com.diegonmarcos.superapp.ai.AiModel
@@ -157,7 +158,7 @@ fun TasksShell(env: TasksEnv, nav: NavDecl, themeMode: ThemeMode, onThemeMode: (
     val tailTab = section == Ids.SETTINGS && FleetConfigsExtensions.isOptInTail(pageOf[section])
     val page = if (tailTab) pageOf[section].orEmpty() else current?.page(pageOf[section])?.id.orEmpty()
     val onIsland = section in nav.bottomNav
-    val today = remember { java.time.LocalDate.now() }
+    val today = remember { LocalDate.now() }
     // #1757 the Home selector: the fixture rows (and, for the Calendar, the database's tasks) of the selected projects only.
     val sel = env.projectScope.selection
     val scoped = ProjectScopes.filter(env.mock, sel)

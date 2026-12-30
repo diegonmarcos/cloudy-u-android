@@ -134,7 +134,7 @@ class HomeShellTest {
         compose.waitForIdle()
         assertFalse(env.controller.snapshot.projects.any { it.name == "Traveling" })
         assertFalse(any(HomeTags.card("Traveling")))
-        assertTrue(env.repo.seedSamples(SampleProjects.parse(File("src/main/assets/projects.json").readText()), java.time.LocalDate.now()).isEmpty())
+        assertTrue(env.repo.seedSamples(SampleProjects.parse(File("src/main/assets/projects.json").readText()), com.diegonmarcos.cloudagenda.time.LocalDate.now()).isEmpty())
     }
 
     @Test fun `the Tasks list shows only the selected projects`() {

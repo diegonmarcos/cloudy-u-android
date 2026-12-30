@@ -37,12 +37,12 @@ import com.diegonmarcos.cloudagenda.data.ProjectScopes
 import com.diegonmarcos.cloudagenda.data.ProjectSelection
 import com.diegonmarcos.cloudagenda.data.ProjectStatus
 import com.diegonmarcos.cloudagenda.data.Snapshot
+import com.diegonmarcos.cloudagenda.time.LocalDate
 import com.diegonmarcos.superapp.uikit.KitConfirmDialog
 import com.diegonmarcos.superapp.uikit.KitDensity
 import com.diegonmarcos.superapp.uikit.KitStoreRow
 import com.diegonmarcos.superapp.uikit.KitTextButton
 import com.diegonmarcos.superapp.uikit.LocalKitPalette
-import java.time.LocalDate
 
 object HomeTags {
     const val PAGE = "home_page"
