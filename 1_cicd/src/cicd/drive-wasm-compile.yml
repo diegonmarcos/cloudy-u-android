@@ -6,14 +6,19 @@ on:
     branches: [main]
     paths:
       - "ac_cloud-drive/app/src/commonMain/**"
+      - "ac_cloud-drive/app/src/wasmJsMain/**"
       - "ac_cloud-drive/app/build.gradle"
       - "ac_cloud-drive/build.gradle"
       - "ac_cloud-drive/settings.gradle"
+      - "ac_cloud-drive/build.json"
       - "ab_cloud-libs-shared/build-logic/**"
       - "ab_cloud-libs-shared/libs/ui-kit/src/commonMain/**"
       - "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/**"
       - "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/**"
       - "ab_cloud-libs-shared/libs/ui-icons/src/commonMain/**"
+      - "ab_cloud-libs-shared/libs/theme-background/src/commonMain/**"
+      - "ab_cloud-libs-shared/libs/platform/src/commonMain/**"
+      - "ab_cloud-libs-shared/libs/platform/src/wasmJsMain/**"
   workflow_dispatch:
 permissions:
   contents: read

@@ -4,48 +4,12 @@ import android.content.Context
 import com.diegonmarcos.cloudlib.browsercore.BrowserCore
 import com.diegonmarcos.superapp.browser.BrowserListMigration
 import org.json.JSONArray
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 import org.json.JSONObject
 
-/** One site tile. [url] null = the declaration knows no web address for it: the tile is drawn greyed and does nothing. */
-data class WebyTile(val id: String, val label: String, val url: String?, val pkg: String? = null, val icon: String? = null, val detail: String? = null)
-
-/** A launcher folder: tiles, then sub-folders. */
-data class WebyFolder(val title: String, val tiles: List<WebyTile>, val folders: List<WebyFolder> = emptyList())
-
-/**
- * #1493 Weby, pure (JVM-tested in WebyTest). The seed is DERIVED from the Cloud SuperApp phone-apps declaration
- * (build.json ui.sections[phone].phone_app_groups: groups, their packages and their folders) joined, by package, with the
- * web address each app has in data/phone-webapps.json (#1466). Group = folder, a group's folder = a sub-folder, in the
- * declared order; nothing is typed here.
- */
-object WebySeed {
-    /** [decl] = {groups: phone_app_groups, webapps: phone-webapps.json's groups}. */
-    fun derive(decl: JSONObject): List<WebyFolder> {
-        val web = HashMap<String, Pair<String, String?>>()
-        val wg = decl.optJSONArray("webapps") ?: JSONArray()
-        for (i in 0 until wg.length()) {
-            val apps = wg.optJSONObject(i)?.optJSONArray("apps") ?: continue
-            for (j in 0 until apps.length()) {
-                val a = apps.optJSONObject(j) ?: continue
-                web.putIfAbsent(a.optString("pkg"), a.optString("label") to a.optString("url").takeIf { it.isNotBlank() && it != "null" })
-            }
-        }
-        fun tiles(arr: JSONArray?): List<WebyTile> = (0 until (arr?.length() ?: 0)).mapNotNull { i ->
-            val p = arr?.opt(i)
-            val pkg = if (p is JSONObject) p.optString("pkg") else (p as? String).orEmpty()
-            if (pkg.isBlank()) return@mapNotNull null
-            val label = (p as? JSONObject)?.optString("label")?.takeIf { it.isNotBlank() } ?: web[pkg]?.first ?: pkg
-            WebyTile(pkg, label, web[pkg]?.second, pkg)
-        }
-        val groups = decl.optJSONArray("groups") ?: JSONArray()
-        return (0 until groups.length()).mapNotNull { i ->
-            val g = groups.optJSONObject(i) ?: return@mapNotNull null
-            val subs = g.optJSONArray("folders")
-            WebyFolder(g.optString("title"), tiles(g.optJSONArray("packages")),
-                (0 until (subs?.length() ?: 0)).mapNotNull { k -> subs?.optJSONObject(k)?.let { WebyFolder(it.optString("label"), tiles(it.optJSONArray("packages"))) } })
-        }
-    }
-}
+/** The APK holds the declaration as org.json; [WebySeed] (src/commonMain, shared with the web page) reads kotlinx JSON. */
+fun WebySeed.derive(decl: JSONObject): List<WebyFolder> = derive(Json.parseToJsonElement(decl.toString()).jsonObject)
 
 /** An installed, launchable app as the phone reports it. */
 data class WebyInstalled(val pkg: String, val label: String)

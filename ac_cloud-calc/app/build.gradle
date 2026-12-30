@@ -258,6 +258,7 @@ dependencies {
     implementation project(":libs:location-client")   // #1770 the GPS card reads the last fix from Cloud Nav (the fleet's one location owner), never asks the platform
     implementation project(":libs:fleet-data-client")   // #1547 the world-clock and holiday datasets are read at RUNTIME from Cloud Store, never baked into the APK
     implementation project(':libs:core')
+    implementation project(':libs:fleet-endpoints-android')   // FleetBoot: the bearer path of libs:core's log upload
     implementation project(':libs:databackend')   // #825 DataBackendClient: this app binds an engine
     // The fleet's bottom-nav island; this app supplies its own entries from ui.bottom_nav.
     implementation project(':libs:bottomnav')

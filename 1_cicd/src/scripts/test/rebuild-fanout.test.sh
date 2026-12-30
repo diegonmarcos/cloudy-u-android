@@ -26,9 +26,10 @@ fail() { printf 'FAIL   %s\n' "$1"; FAILURES=$((FAILURES + 1)); }
 
 # compare <rows-json>: prints one line per scenario, exits 1 on any mismatch.
 compare() {
-    python3 - "$1" <<'PY'
-import json, sys
+    python3 - "$1" "$ROOT/aa_cloud-superapp/data/lib-consumers.json" <<'PY'
+import json, re, sys
 rows = json.loads(sys.argv[1])
+declared = {l["id"]: set(l["compiled_by"]) for l in json.load(open(sys.argv[2]))["build_time"]}
 bad = 0
 for r in rows:
     e = r.get("expect")
@@ -40,13 +41,26 @@ for r in rows:
     got = {k: r.get(k, 0) for k in KEYS}
     want = {k: e.get(k) for k in KEYS}
     verdict = []
+    ceiling = e.get("ship")
+    # #2490 "consumers:<lib>" follows the declared consumers (lib-consumers.json, held to every build.json by its own guard), by NAME:
+    # a new consumer is accounted by itself, a rebuild of anything that does not compile the lib is red even when the count matches
+    m = re.match(r"consumers:([\w-]+)$", str(want["apps"]))
+    if m:
+        names, built = declared.get(m.group(1), set()), set(r["built"]["apps"])
+        if built - names:
+            verdict.append("FAN-OUT REGRESSION: rebuilt without being a declared consumer of %s: %s" % (m.group(1), " ".join(sorted(built - names))))
+        if names - built or not names:
+            verdict.append("declared consumer(s) of %s left unshipped: %s" % (m.group(1), " ".join(sorted(names - built)) or "none declared"))
+        want["apps"] = got["apps"]
+    if ceiling == "consumers+1":   # every consuming app, and the Cloud-Libs ship
+        ceiling = want["apps"] + 1
     for k in KEYS:
         if got[k] > want[k]:
             verdict.append("%s %d > %d: FAN-OUT REGRESSION (rebuilt: %s)" % (k, got[k], want[k], " ".join(r["built"].get(k, []))))
         elif got[k] < want[k]:
             verdict.append("%s %d < %d: progress — lower expect.%s to %d in rebuild-scenarios.json" % (k, got[k], want[k], k, got[k]))
-    if "ship" in e and r["ship"] > e["ship"]:
-        verdict.append("ship runs %d > ceiling %d" % (r["ship"], e["ship"]))
+    if ceiling is not None and r["ship"] > ceiling:
+        verdict.append("ship runs %d > ceiling %d" % (r["ship"], ceiling))
     line = "%-46s runs=%-3d ship=%-3d apps=%-3d libs=%-3d rootfs=%d refresh=%d" % (r["id"], r["runs"], r["ship"], r["apps"], r["libs"], r["rootfs"], r.get("refresh", 0))
     if verdict:
         bad += 1; print("FAIL " + line); [print("       " + v) for v in verdict]
@@ -62,6 +76,20 @@ if compare "[$(printf "$row" 1)]" >/dev/null; then fail "comparator: a scenario 
 if compare "[$(printf "$row" 3)]" >/dev/null; then fail "comparator: a scenario rebuilding LESS than expected stayed green (the ratchet would not lock in)"; else ok "comparator goes red below the expectation"; fi
 if compare "[$(printf "$row" 2)]" >/dev/null; then ok "comparator is green on the expectation"; else fail "comparator is red on an exact match"; fi
 if compare '[{"id":"x","runs":1,"ship":1,"apps":0,"libs":0,"rootfs":0,"built":{"apps":[],"libs":[],"rootfs":[]}}]' >/dev/null; then fail "an undeclared expectation passed"; else ok "a scenario without expect goes red"; fi
+
+# a "consumers:<lib>" row: green on exactly the declared consumers, red on one rebuild that is not declared (same count) or one missing
+crow() {  # crow <python expression over the declared list c>
+    python3 -c '
+import json, sys
+c = sorted([l for l in json.load(open(sys.argv[1]))["build_time"] if l["id"] == "ui-kit"][0]["compiled_by"])
+b = eval(sys.argv[2])
+print(json.dumps([{"id": "x", "runs": 1, "ship": len(b) + 1, "apps": len(b), "libs": 0, "rootfs": 0, "refresh": 0, "built": {"apps": b, "libs": [], "rootfs": []},
+                   "expect": {"apps": "consumers:ui-kit", "libs": 0, "rootfs": 0, "refresh": 0, "ship": "consumers+1"}}]))
+' "$ROOT/aa_cloud-superapp/data/lib-consumers.json" "$1"
+}
+if compare "$(crow 'c')" >/dev/null; then ok "consumers: green on exactly the declared consumers"; else fail "consumers: red on an exact match"; fi
+if compare "$(crow 'c[1:] + ["not-a-consumer"]')" >/dev/null; then fail "consumers: a non-consumer rebuild stayed green"; else ok "consumers: a non-consumer rebuild goes red"; fi
+if compare "$(crow 'c[1:]')" >/dev/null; then fail "consumers: an unshipped consumer stayed green"; else ok "consumers: an unshipped consumer goes red"; fi
 
 # ── the per-push filter is what is held, so a mutant must go red ──
 # Two mutants of the REAL source workflows, each run through the same simulator

@@ -233,7 +233,7 @@ mut "a pad lost its GM key" T8 python3 -I -c 'import json;p="app/src/main/assets
 mut "bank compressed" T8 sed -i "s/noCompress 'ogg', 'sf2'/noCompress 'ogg'/" app/build.gradle
 mut "download unverified" T8 sed -i 's/sfDecl.android_zip.sha256/sfDecl.android_zip.url/g' app/build.gradle
 mut "engine credit dropped" T8 python3 -I -c 'import json;d=json.load(open("build.json"));c=d["configs_pages"]["about"];c["credits"]=c["credits"].replace("FluidSynth","Synth");json.dump(d,open("build.json","w"))'
-mut "classic engine removed" T8 sed -i 's/Classic("classic", "Classic")/Other("other", "Other")/' ../ab_cloud-libs-shared/libs/canvas-play/src/main/java/com/diegonmarcos/cloudcanvas/audio/SoundFont.kt
+mut "classic engine removed" T8 sed -i 's/Classic("classic", "Classic")/Other("other", "Other")/' ../ab_cloud-libs-shared/libs/canvas-play/src/commonMain/kotlin/com/diegonmarcos/cloudcanvas/audio/SoundFontDecl.kt
 mut "ship without the ndk" T8 sed -i 's/ ndk;29.0.14033849//' ../root/1_cicd/src/cicd/ship-cloud-canvas.yml
 mut "soundfont test removed" T5 sed -i 's/fun everyInstrumentResolvesToAPresetOfTheBank/fun x/' app/src/test/java/com/diegonmarcos/cloudcanvas/SoundFontTest.kt
 mut "board not registered" T2 sed -i 's#ab_cloud-libs-shared/libs/canvas-draw/src/main/java/com/diegonmarcos/cloudcanvas/ui/BoardScreen.kt#ac_cloud-canvas/x.kt#' ../root/1_cicd/src/data/webview-guard.json
