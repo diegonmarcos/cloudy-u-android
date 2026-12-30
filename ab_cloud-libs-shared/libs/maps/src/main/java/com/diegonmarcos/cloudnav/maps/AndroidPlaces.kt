@@ -4,7 +4,7 @@ import android.content.Context
 import java.net.HttpURLConnection
 import java.net.URL
 
-// The APK's side of PlaceGateway: HttpURLConnection, the places_cache table and the two preference files.
+// The APK's side of PlaceGateway: HttpURLConnection, the places_cache table and the preference files.
 
 /** A GET carries [agent] and the given timeouts; the Overpass POST its own, longer ones. */
 internal class UrlPlaceHttp(private val agent: String, private val connectMs: Int, private val readMs: Int) : PlaceHttp {
@@ -30,12 +30,6 @@ internal class UrlPlaceHttp(private val agent: String, private val connectMs: In
     }.getOrNull()
 }
 
-internal class PrefsStore(ctx: Context, name: String) : SettingsStore {
-    private val sp = ctx.getSharedPreferences(name, Context.MODE_PRIVATE)
-    override fun get(key: String): String? = sp.getString(key, null)
-    override fun put(key: String, value: String) { sp.edit().putString(key, value).apply() }
-}
-
 /** [http] differs by caller: a search gives up after 8 s, a route after 30. */
 internal fun androidPlaces(
     ctx: Context,
@@ -45,7 +39,7 @@ internal fun androidPlaces(
     return PlaceGateway(
         providers = MapsProviders.loadFromBuildConfig(),
         choice = ProviderChoice(
-            PrefsStore(ctx, MapsProviderPrefs.FILE),
+            MapsProviderPrefs(ctx),
             mapOf(
                 "reverse" to BuildConfig.UI_MAPS_ACTIVE_REVERSE,
                 "poi" to BuildConfig.UI_MAPS_ACTIVE_POI,

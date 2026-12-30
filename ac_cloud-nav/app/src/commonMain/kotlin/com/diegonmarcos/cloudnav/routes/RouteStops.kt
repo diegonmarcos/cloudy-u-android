@@ -1,6 +1,7 @@
 package com.diegonmarcos.cloudnav.routes
 
 import com.diegonmarcos.cloudnav.tracker.fixed
+import kotlin.math.roundToInt
 
 /** One stop of the Routes list: a label and, once resolved, its place. The first stop starts as the user's own location. */
 data class Stop(val label: String, val latLon: Pair<Double, Double>?)
@@ -31,4 +32,13 @@ object RouteStops {
     /** The summary line while there is no route to draw. */
     fun idleSummary(stops: List<Stop>) =
         if (stops.any { it.latLon != null }) "Tap the locate button to set your start" else "Add a destination to see the route"
+
+    fun distance(km: Double): String = if (km < 1.0) "${(km * 1000).roundToInt()} m" else "${fixed(km, 1)} km"
+
+    fun duration(sec: Double): String {
+        val total = (sec / 60).roundToInt() // minutes
+        val h = total / 60
+        val m = total % 60
+        return if (h > 0) "$h h $m min" else "$m min"
+    }
 }

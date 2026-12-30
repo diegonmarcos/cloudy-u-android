@@ -27,7 +27,20 @@ interface WalletEnv {
     suspend fun image(name: String, targetWidth: Int): ImageBitmap?
 
     @Composable
-    fun QrImage(payload: String, description: String, modifier: Modifier)
+    fun QrImage(payload: String, description: String, modifier: Modifier, ink: QrInk = QrInk())
+
+    /** A picture the user chose, by its file path; null when there is none. */
+    suspend fun localImage(path: String): ImageBitmap?
+
+    /** The served manifest of personal/qrcodes: null while it is being read, [Served] with no text when it is not served. */
+    @Composable
+    fun qrManifest(): State<Served?>
+
+    /** The platform's Back, where it has one ([hasSystemBack]). */
+    val hasSystemBack: Boolean
+
+    @Composable
+    fun BackHandler(onBack: () -> Unit)
 
     fun openUrl(url: String)
     fun openMap(place: String)
