@@ -1,6 +1,7 @@
 package com.diegonmarcos.cloudme
 
 import android.app.Application
+import com.diegonmarcos.fleet.platform.FleetBig
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -10,7 +11,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.math.BigDecimal
 
 /**
  * #1367 Inventory: the declared mock seed lands in the store once and never overwrites the owner's records, and the
@@ -71,9 +71,9 @@ class InventoryTest {
         val rows = listOf(mapOf("price" to "2799.00"), mapOf("monthly" to "340.00"), mapOf("price" to "10,50", "monthly" to "4.29"), mapOf("price" to "n/a"))
         val s = LedgerReports.summary(rows, "price", "monthly")
         assertEquals(4, s.count)
-        assertEquals(0, BigDecimal("2809.50").compareTo(s.value))
-        assertEquals(0, BigDecimal("344.29").compareTo(s.monthly))
-        assertEquals(LedgerSummary(0, BigDecimal.ZERO, BigDecimal.ZERO), LedgerReports.summary(emptyList(), "price", "monthly"))
+        assertEquals(0, FleetBig.of("2809.50").compareTo(s.value))
+        assertEquals(0, FleetBig.of("344.29").compareTo(s.monthly))
+        assertEquals(LedgerSummary(0, FleetBig.of(0L), FleetBig.of(0L)), LedgerReports.summary(emptyList(), "price", "monthly"))
     }
 
     @Test fun `every declared inventory page seeds valid records and sums to a positive total`() {
