@@ -19,7 +19,7 @@
   },
   "build": {
     "type": "gradle",
-    "entry": "build.sh"
+    "entry": "build.sh", "external_inputs": [{"repo": "diegonmarcos/cloudy-u-linux", "tag": "c3-watchdog-latest", "asset": "c3-watchdog-aarch64"}, {"repo": "diegonmarcos/cloudy-u-linux", "tag": "c3-watchdog-latest", "asset": "c3-watchdog-tui-aarch64"}, {"repo": "diegonmarcos/cloudy-u-linux", "tag": "c3-watchdog-latest", "asset": "c3-watchdog-app.html"}]
   },
   "signing": {
     "_doc": "ONE shared Cloud-constellation signing key for ALL Android apps. KEY LOCATION: Shared/Providers/D_TOOLS-DEVICES/d2-android/release.jks (OU=Cloud Constellation) + Shared/Providers/D_TOOLS-DEVICES/d2-android/signing.secrets.yaml.",
@@ -128,7 +128,8 @@
         "libs:web-core",
         "libs:proj-home",
         "libs:home-grid",
-        "libs:platform"
+        "libs:platform",
+        "libs:watchdog"
       ]
     },
     "libs:core": {
@@ -185,6 +186,7 @@
       "type": "library",
       "_doc": "#1160 the nav icon catalog (name to ImageVector, tinted or brand): every nav glyph of every app, shared BY REFERENCE; libs:bottomnav depends on it."
     },
+    "libs:watchdog": {"type": "library", "dir": "../ab_cloud-libs-shared/libs/watchdog"},
     "libs:ops": {
       "_doc_dir": "Shared BY REFERENCE like every other module here. Carries DaguFragment (the native Dagu DAG list page:c3/dagu opens in the SuperApp) and DaguPrefs, the ONE store of the Authelia bearer the ops routes need. Its build.gradle reads THIS repository's build.json first (consumer-wins) for ui.sections[c3].pages[dagu].dagu_default_server, which is why the verbatim c3 section below is also the lib's config.",
       "dir": "../ab_cloud-libs-shared/libs/ops",
@@ -275,6 +277,12 @@
         "services": "projects"
       },
       "pages": {
+        "morpheus": "agi/agi_healing_morpheus",
+        "c3-morpheus": "agi/agi_healing_morpheus",
+        "watchdog": "agi/agi_healing_watchdog",
+        "c3-watchdog": "agi/agi_healing_watchdog",
+        "watchtower": "agi/agi_healing_watchtower",
+        "c3-watchtower": "agi/agi_healing_watchtower",
         "agi/context/plugins": "agi/agi_plugins", "agi/context/agents": "agi/agi_ctx_agents", "agi/context/skills": "agi/agi_skills", "agi/context/rules": "agi/agi_rules", "agi/context/mcps": "agi/agi_mcps", "agi/context/hooks": "agi/agi_hooks", "agi/apps/agents": "agi/agi_ctx_agents", "agi/agi_agents": "agi/agi_ctx_agents", "agi_agents": "agi/agi_ctx_agents", "agi/agents": "agi/agi_agents_active", "agi/agents/active": "agi/agi_agents_active", "agi/agents/idle": "agi/agi_agents_idle", "agi/agents/history": "agi/agi_agents_history", "stores_factory": "stores/stores_deployments", "stores/declared": "stores/stores_deployments", "stores/deployed": "stores/stores_deployments", "stores/cont-declared": "stores/stores_deployments", "stores/cont-deployed": "stores/stores_deployments", "stores_drift": "stores/stores_deployments", "stores/stores_drift": "stores/stores_deployments",
         "stores_registry": "stores/stores_releases",
         "stores_matrix": "stores/stores_deployments",
@@ -1548,7 +1556,17 @@
           {"id": "agi_lite", "label": "Lite", "icon": "memory", "kind": "agi_model", "tier": "lite", "endpoints": ["c3-ml-routing-api", "embeddings-api"]},
           {"id": "agi_tiny", "label": "Tiny", "icon": "memory", "kind": "agi_model", "tier": "tiny", "endpoints": ["c3-ml-routing-api"]},
           {"id": "agi_app_router", "label": "C3 ML Router App", "icon": "hub", "kind": "agi_model", "containers": ["c3-ml-routing-api"], "endpoints": ["c3-ml-routing-api"], "links": [{"label": "Models > C3 ML Router", "target": "page:agi/agi_ml_router"}]},
-          {"id": "agi_self_healing", "label": "Self Healing System", "icon": "ic_p_c3_health", "kind": "self_healing"},
+          {"id": "agi_self_healing", "label": "Self Healing System", "icon": "ic_p_c3_health", "kind": "self_healing", "_doc": "#2495 the control-plane design and the three agents that were apps of their own (c3-morpheus, c3-watchdog, c3-watchtower), with their data and APIs.", "pages": [
+              {"id": "agi_healing_system", "label": "System", "icon": "ic_p_c3_health"},
+              {"id": "agi_healing_morpheus", "label": "Morpheus", "icon": "ic_robot", "_doc": "#2495 the former c3-morpheus; surfaces = the addresses its pages name.", "surfaces": {"dagu_url": "https://workflows.diegonmarcos.com", "paca_url": "https://paca.diegonmarcos.com", "paca_direct": "10.0.0.6:8095", "superapp_package": "com.diegonmarcos.superapp"}, "pages": [
+                {"id": "agi_morpheus_workflows", "label": "Workflows", "icon": "account_tree"},
+                {"id": "agi_morpheus_health", "label": "Health", "icon": "monitor_heart"},
+                {"id": "agi_morpheus_fleet", "label": "Fleet", "icon": "dns"},
+                {"id": "agi_morpheus_boards", "label": "Boards", "icon": "table_chart"}
+              ]},
+              {"id": "agi_healing_watchdog", "label": "Watchdog", "icon": "ic_p_c3_health"},
+              {"id": "agi_healing_watchtower", "label": "WatchTower", "icon": "ic_p_c3_reports", "_doc": "#2495 the former c3-watchtower; analytics = the repos it counts, the window and the cache time.", "analytics": {"source": "github_actions", "window_runs": 30, "cache_minutes": 15, "repos": [{"owner": "diegonmarcos", "repo": "cloudy-u-android", "label": "android"}, {"owner": "diegonmarcos", "repo": "cloud-infra", "label": "cloud"}, {"owner": "diegonmarcos", "repo": "cloudy-u-containers", "label": "containers"}, {"owner": "diegonmarcos", "repo": "cloudy-u-linux", "label": "linux"}, {"owner": "diegonmarcos", "repo": "diegonmarcos.github.io", "label": "front"}]}}
+            ]},
           {"id": "agi_plugins", "label": "Plugins", "icon": "ic_code", "kind": "agi_ctx_plugins", "links": [{"label": "Configs > Plugins (the plugin MCP tools)", "target": "page:configs/plugins"}]},
           {"id": "agi_ctx_agents", "label": "Agents", "icon": "smart_toy", "kind": "agi_ctx_agents", "_doc": "#2333 moved here from AGI > Apps > Agents.", "links": [{"label": "Agents > Active", "target": "page:agi/agi_agents_active"}, {"label": "Agents > Idle", "target": "page:agi/agi_agents_idle"}, {"label": "Agents > History", "target": "page:agi/agi_agents_history"}, {"label": "Stores > Agents: active", "target": "page:stores/stores_agents_active"}, {"label": "Stores > Agents: idle", "target": "page:stores/stores_agents_idle"}, {"label": "Stores > Agents: history", "target": "page:stores/stores_agents_history"}]},
           {"id": "agi_skills", "label": "Skills", "icon": "ic_code", "kind": "agi_ctx_skills", "links": [{"label": "Configs > Plugins (the plugin MCP tools)", "target": "page:configs/plugins"}]},
@@ -2530,6 +2548,7 @@
       "enabled": true
     }
   },
+  "watchdog": {"_doc": "Baked into libs:watchdog as WATCHDOG_TARGETS_JSON_B64 / _CMD. Host, port, user and the command are DATA, never Kotlin constants \u2014 the same rule cloud-ide's terminal-targets.json follows. Loopback because Android shares 127.0.0.1 across app sandboxes. Auth is key-based and the key is generated in-app: add the public line (Setup screen) to ~/.ssh/authorized_keys in the env. The app pushes its own panel and sampler into the env's cache at connect time and runs them from there, so a bare nix-on-droid needs nothing installed \u2014 only the ssh key, which the env's own installer provisions.", "backend_default": "nix-on-droid", "targets": {"backends": {"nix-on-droid": {"label": "Nix-on-Droid", "host": "127.0.0.1", "port": 8024, "user": "nix-on-droid", "_doc": "8024, read off the device, not the 8022 that was assumed: nix-on-droid's sshd_config sets Port 8024 on this phone. Data, so a phone that differs is a one-line change here."}, "termux": {"label": "Termux", "host": "127.0.0.1", "port": 8023, "user": "termux"}}}, "tools": {"_doc": "Where libs:watchdog fetches the binaries it SHIPS. The APK carries them; nothing is ever installed on the phone. aarch64 static musl, because that is every Android device this decade and musl does not care which libc the environment has \u2014 or whether it has one.", "repo": "diegonmarcos/cloudy-u-linux", "tag": "c3-watchdog-latest", "ui_asset": "c3-watchdog-app.html"}},
   "configs_pages": {
     "_doc": "Configs > General and Configs > About (libs:ui-nav-bars fleetconfigs, rule 1_cicd/src/data/configs-pages.json, #1352 v2). general.sections: the anchors of the one General page, in order (perms, battery, storage, notifications, ui, language are required; app opens this app's own Configs; update is added after perms by default). about: the hand-written part of the extensive About: tagline, description, features, screens, guide, privacy, backends (ids of ac_cloud-account/build.json::fleet_endpoints, resolved to mesh URLs at build time), related fleet apps, credits for a fork. Permissions, data stores, crash/analytics libs, name, icon, version, build sha and date, repo, licence, origin, crash sink, debug API and changelog are derived, never typed here.",
     "general": {
@@ -2832,6 +2851,15 @@
         "what": "An APK staged for a shell install (libs:updater InstallChannel).",
         "refetch_cost": "One APK download.",
         "invalidation": "Replaced at the next staged install.",
+        "survives_update": true
+      },
+      {
+        "id": "watchdog-bridge",
+        "label": "Watchdog bridge",
+        "path": "files/bridge",
+        "what": "The whole state of the watchdog bridge (libs:watchdog Store): the last report per alias (<alias>.json), the alias wanted next (wants) and the bridge log (last 200 lines).",
+        "refetch_cost": "Each report arrives again at the next bridge run; the log is local diagnostics.",
+        "invalidation": "Each report replaced when it arrives; the log keeps its last 200 lines.",
         "survives_update": true
       },
       {

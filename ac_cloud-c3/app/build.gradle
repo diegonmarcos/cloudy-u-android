@@ -87,6 +87,8 @@ def uiBottomNav        = (buildJson.ui.bottom_nav        ?: []).join(',')
 def uiDefaultSection   = (buildJson.ui.default_section   ?: '').toString()
 def uiIconDefault      = (buildJson.ui.icon_default      ?: 'stack').toString()
 def uiExternalAppsB64  = b64(buildJson.ui.external_apps  ?: [])
+// #2495 the sign-in host Self Healing > Morpheus names (the fleet's one endpoint declaration, #2374).
+def authHost = new groovy.json.JsonSlurper().parse(new File(rootDir, '../aa_cloud-superapp/data/fleet-endpoints.json')).fleet_endpoints.services.find { it.id == 'authelia' }.public_domain
 // The Apps tab's Services/Tools: the declaration (ui.apps_page) and the slice of cloud-infra's
 // consolidated export that data/gen_infra_slice.py derived from it. A missing slice would draw
 // empty pages that look like working ones (#276), so it is asserted present.
@@ -315,6 +317,7 @@ android {
         buildConfigField "String", "UI_DEFAULT_SECTION",    "\"${uiDefaultSection}\""
         buildConfigField "String", "UI_ICON_DEFAULT",       "\"${uiIconDefault}\""
         buildConfigField "String", "UI_EXTERNAL_APPS_B64",  "\"${uiExternalAppsB64}\""
+        buildConfigField "String", "AUTH_HOST",             "\"${authHost}\""
         buildConfigField "String", "UI_APPS_PAGE_B64",      "\"${uiAppsPageB64}\""
         buildConfigField "String", "UI_TOPOLOGY_B64",       "\"${uiTopologyB64}\""
         buildConfigField "String", "INFRA_SLICE_B64",       "\"${infraSliceB64}\""
@@ -425,6 +428,7 @@ dependencies {
     // store of the Authelia bearer the feed cards' Re-run buttons and the container sheet's
     // actions send — shared BY REFERENCE, same as every module above.
     implementation project(':libs:ops')
+    implementation project(':libs:watchdog')   // #2495 Self Healing > Watchdog: the bridge, its receiver and the dashboard asset
     // #2047 Projects > README: the #1932 viewer's renderers (libs:json-canvas) and web views (libs:web-core), as Cloud Me links them.
     implementation project(':libs:json-canvas')
     implementation project(':libs:web-core')

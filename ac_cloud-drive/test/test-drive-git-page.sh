@@ -67,7 +67,8 @@ PAGE="$SRC/sync/GitReposScreen.kt"
 GRADLE="$APP/app/build.gradle"
 MANIFEST="$APP/app/src/main/AndroidManifest.xml"
 COORD="$SRC/sync/GitSyncCoordinator.kt"
-LIST="$SRC/sync/GitHubRepos.kt"
+LIST="$SRC/../../../../../commonMain/kotlin/com/diegonmarcos/clouddrive/sync/GitHubRepos.kt"
+FETCH="$SRC/sync/GitHubReposFetch.kt"
 SCAN="$APP/../ab_cloud-libs-shared/libs/git-repos/src/main/java/com/diegonmarcos/cloudlib/gitrepos/GitRepoScan.kt"
 DECL="$SRC/Declarations.kt"
 STORE="$SRC/SharedStore.kt"
@@ -84,7 +85,7 @@ STR="$APP/app/src/main/res/values/strings.xml"
 FAILURES=0
 pass() { echo "  PASS  $*"; }
 fail() { echo "  FAIL  $*"; FAILURES=$((FAILURES + 1)); }
-for required in "$BJ" "$PAGE" "$COORD" "$LIST" "$SCAN" "$DECL" "$STORE" "$REPOS" "$JVM" "$ENGINE" "$ENGINE_TEST" "$AUTH_UI"; do
+for required in "$BJ" "$PAGE" "$COORD" "$LIST" "$FETCH" "$SCAN" "$DECL" "$STORE" "$REPOS" "$JVM" "$ENGINE" "$ENGINE_TEST" "$AUTH_UI"; do
     [ -f "$required" ] || { echo "ERROR missing source: $required — this tester is unrun, not passing"; exit 1; }
 done
 
@@ -325,13 +326,13 @@ else
     fail "the credential-absent line does not name the declared chain (or still claims there is no browser login)"
 fi
 if grep -qE 'R\.string\.sync_auth_key_path' "$PAGE" && grep -qE 'sshKeyPath = if \(ssh\) login\.sshKeyPath else ""' "$PAGE" && grep -qE 'GitSyncCoordinator\.AUTH_SSH' "$PAGE"; then pass "the SSH way reuses the key path libs:git-sync already holds — no second key mechanism"; else fail "the SSH login does not reuse the existing key mechanism"; fi
-LEAK="$(grep -nE 'Log\.[a-z]+\(.*(token|accessToken)|putString\(.*token' "$PAGE" "$LIST" || true)"
+LEAK="$(grep -nE 'Log\.[a-z]+\(.*(token|accessToken)|putString\(.*token' "$PAGE" "$LIST" "$FETCH" || true)"
 if [ -z "$LEAK" ]; then pass "no token is logged or written to preferences by the page"; else fail "a token leaves memory:"; printf '%s\n' "$LEAK" | sed 's/^/        /'; fi
 
 echo "── P6 the listing comes from the declaration ──"
-URLS="$(grep -nE '"https://' "$PAGE" "$LIST" "$COORD" || true)"
+URLS="$(grep -nE '"https://' "$PAGE" "$LIST" "$FETCH" "$COORD" || true)"
 if [ -z "$URLS" ]; then pass "no endpoint literal beside the declaration"; else fail "an endpoint is typed into Kotlin:"; printf '%s\n' "$URLS" | sed 's/^/        /'; fi
-if grep -qE 'fun parse\(text: String\): List<Repo>' "$LIST" && grep -qE 'fun fetch\(api: Declarations\.GitApiDecl, token: String\)' "$LIST"; then pass "the parser takes TEXT (JVM-testable) and the fetch takes the declared api"; else fail "GitHubRepos is not split into a pure parser and a declared fetch"; fi
+if grep -qE 'fun parse\(text: String\): List<Repo>' "$LIST" && grep -qE 'fun GitHubRepos\.fetch\(api: Declarations\.GitApiDecl, token: String\)' "$FETCH"; then pass "the parser takes TEXT (JVM-testable) and the fetch takes the declared api"; else fail "GitHubRepos is not split into a pure parser and a declared fetch"; fi
 if grep -qE 'fun group\(repos: List<Repo>, wantPrivate: Boolean\): List<Repo> =\s*$' "$LIST" && grep -qE 'repos\.filter \{ it\.private == wantPrivate \}\.sortedBy \{ it\.name\.lowercase\(\) \}' "$LIST"; then pass "the two groups are the PROVIDER's own private flag, each alphabetical"; else fail "the public/private split is not the provider's flag (or is unsorted)"; fi
 if ! grep -qE 'page\.personalGroups|GIT_GROUP_PRIVATE' "$PAGE" && grep -qE 'stickyHeader\(' "$PAGE" && grep -qE 'val allEntries: List<TableEntry>' "$PAGE"; then pass "ONE table over every listing: no Public/Private groups, a sticky header, one sortable entry list"; else fail "the personal section still splits into public/private groups or has no sticky header"; fi
 if grep -qE 'complete = false' "$LIST" && grep -qE 'R\.string\.git_listing_truncated' "$PAGE"; then pass "a listing stopped at the declared page cap SAYS so instead of showing a silent prefix"; else fail "a truncated listing is not reported"; fi

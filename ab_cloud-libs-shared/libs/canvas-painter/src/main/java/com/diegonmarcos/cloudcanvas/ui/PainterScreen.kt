@@ -35,7 +35,11 @@ import com.diegonmarcos.cloudlib.web.CloudWeb
 import com.diegonmarcos.cloudlib.web.CloudWebClient
 import com.diegonmarcos.cloudlib.web.WebProfile
 import java.io.File
-import org.json.JSONObject
+import com.diegonmarcos.cloudcanvas.json.jsonObjectOf
+import com.diegonmarcos.cloudcanvas.json.str
+import com.diegonmarcos.cloudcanvas.json.text
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 /**
  * Painter (#1808): the owner's "Interactive Hexagon Grid" prototype (Three.js r128) as a page of the fleet web view (libs:web-core,
@@ -57,12 +61,12 @@ class PainterController(ctx: Context) {
     /** A message from the page (main thread). */
     fun onMessage(data: String, proxy: JavaScriptReplyProxy) {
         reply = proxy
-        val m = runCatching { JSONObject(data) }.getOrNull() ?: return
-        when (m.optString("op")) {
-            "ready" -> runCatching { proxy.postMessage(JSONObject().put("op", "load").put("state", store.read() ?: JSONObject.NULL).toString()) }
-            "save" -> runCatching { store.write(m.getString("state")); message = null }
+        val m = runCatching { jsonObjectOf(data) }.getOrNull() ?: return
+        when (m.str("op")) {
+            "ready" -> runCatching { proxy.postMessage(buildJsonObject { put("op", "load"); put("state", store.read()) }.toString()) }
+            "save" -> runCatching { store.write(m.text("state")); message = null }
                 .onFailure { message = "Painter could not be saved: ${it.message}" }
-            "error" -> message = "Painter: " + m.optString("message").take(200)
+            "error" -> message = "Painter: " + m.str("message").take(200)
         }
     }
 

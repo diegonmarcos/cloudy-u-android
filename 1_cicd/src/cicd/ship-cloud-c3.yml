@@ -76,6 +76,7 @@ on:
       - "ab_cloud-libs-shared/libs/ui-kit/**"
       - "ab_cloud-libs-shared/libs/ui-nav-bars/**"
       - "ab_cloud-libs-shared/libs/updater/**"
+      - "ab_cloud-libs-shared/libs/watchdog/**"
       - "ab_cloud-libs-shared/libs/web-core/**"
       - "ac_cloud-c3/**"
       - "!ab_cloud-libs-shared/libs/**/*.md"
@@ -137,6 +138,8 @@ on:
       - "ab_cloud-libs-shared/libs/ui-nav-bars/**/res/**"
       - "ab_cloud-libs-shared/libs/updater/**/assets/**"
       - "ab_cloud-libs-shared/libs/updater/**/res/**"
+      - "ab_cloud-libs-shared/libs/watchdog/**/assets/**"
+      - "ab_cloud-libs-shared/libs/watchdog/**/res/**"
       - "ab_cloud-libs-shared/libs/web-core/**/assets/**"
       - "ab_cloud-libs-shared/libs/web-core/**/res/**"
       - "!ac_cloud-c3/.claude/**"  # claude-excl
@@ -377,6 +380,8 @@ jobs:
       - name: JVM unit tests (fatal on failure)
         working-directory: ${{ github.workspace }}
         env:
+          # libs:watchdog's preBuild fetches the dashboard and tools with `gh release download` (#2495)
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           BYPASS_NIX: "1"
           VAULT_DIR: ${{ github.workspace }}/.vault
           SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
@@ -419,6 +424,16 @@ jobs:
         with:
           name: c3-2481-screenshots-${{ matrix.abi }}
           path: ac_cloud-c3/app/build/c3-2481/*.png
+          if-no-files-found: error
+          retention-days: 90
+
+      # #2495 every Self Healing subpage (System, Morpheus, Watchdog, WatchTower) rendered (SelfHealingAgents2495Test)
+      - name: Upload the Self Healing screenshots (#2495)
+        if: always() && steps.gate.outputs.skip != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: c3-2495-screenshots-${{ matrix.abi }}
+          path: ac_cloud-c3/app/build/c3-2495/*.png
           if-no-files-found: error
           retention-days: 90
 
