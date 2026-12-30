@@ -251,7 +251,7 @@ d = load('$DATA'); del d['shortcut_reach']['ac_cloud-office']; save('$DATA', d)"
 parity() { # FILE NEEDLE
     if [ -f "$ROOT/$1" ] && grep -qF -- "$2" "$ROOT/$1"; then ok "parity: $1 keeps its former Configs target"; else fail "parity: $1 lost its former Configs target ($2)"; fi
 }
-parity ad_CG-Omniverse/app/src/main/java/com/diegonmarcos/cgomniverse/ui/AppShell.kt 'onAppConfigs = { section = Decl.SECTION_ABOUT }'
+parity ad_CG-Omniverse/app/src/commonMain/kotlin/com/diegonmarcos/cgomniverse/ui/AppShell.kt 'onAppConfigs = { section = Decl.SECTION_ABOUT }'
 parity ad_Hardtech-CAD/app/src/main/java/com/diegonmarcos/hardtechcad/ui/AppShell.kt 'onAppConfigs = { section = Decl.SECTION_ABOUT }'
 parity ad_Hardtech-BioMed/app/src/commonMain/kotlin/com/diegonmarcos/hardtechbiomed/ui/AppShell.kt 'onAppConfigs = { section = Decl.SECTION_ABOUT }'
 parity ad_Capital-Stack-FinTerminal/app/src/main/java/com/diegonmarcos/capitalfinterm/ui/AppShell.kt 'onAppConfigs = { section = Decl.SECTION_CONFIG }'

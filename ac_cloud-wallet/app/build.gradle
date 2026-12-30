@@ -225,13 +225,19 @@ android {
     }
 
     buildTypes {
-        debug   { debuggable true;  signingConfig signingConfigs.debug }
-        release { debuggable true; minifyEnabled false
+        // #2489 RAM: unshrunk, this app carried 77 MB of dex (mostly the material icon set), which the installed app held in memory whole.
+        // R8 drops what nothing uses (app/proguard-rules.pro keeps the fleet's own code); published APK = the debug build, so both.
+        debug   { debuggable true;  signingConfig signingConfigs.debug
+                  minifyEnabled true
+                  proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro' }
+        release { debuggable true; minifyEnabled true
                   proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
                   signingConfig signingConfigs.debug }
     }
 
     packaging {
+        // #2489 RAM: dex stored uncompressed is mapped from the APK page by page instead of being inflated into memory
+        dex { useLegacyPackaging = false }
         resources {
             // android-mail and android-activation both carry META-INF/NOTICE.md / LICENSE.md
             excludes += ['META-INF/NOTICE.md', 'META-INF/LICENSE.md',

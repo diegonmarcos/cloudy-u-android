@@ -55,7 +55,7 @@ object OmniProbe {
 
     /** The model the scene declares (data/avatar.json::scene.model.url), the absolute URL the page resolves it to, and its APK asset path. */
     fun modelRef(): Triple<String, String, String> {
-        val declared = runCatching { JSONObject(Decl.avatar.scene).optJSONObject("model")?.optString("url").orEmpty() }.getOrDefault("")
+        val declared = runCatching { JSONObject(Avatar.declared.scene).optJSONObject("model")?.optString("url").orEmpty() }.getOrDefault("")
         if (declared.isEmpty()) return Triple("", "", "")
         val abs = runCatching { java.net.URI(Web.AVATAR_URL).resolve(declared).toString() }.getOrDefault(declared)
         val prefix = Web.AVATAR_URL.substringBefore("avatar/index.html")

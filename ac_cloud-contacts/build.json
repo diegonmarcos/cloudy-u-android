@@ -1,5 +1,10 @@
 {
-  "launcher_icon": {"_doc": "The launcher icon, generated from this declaration by 1_cicd/src/scripts/cloud-android-launcher-icons.py (pattern + category colours + glyphs in 1_cicd/src/data/launcher-icons.json). Never edit the generated res files.", "glyph": "contacts", "category": "data", "res": "app/src/main/res"},
+  "launcher_icon": {
+    "_doc": "The launcher icon, generated from this declaration by 1_cicd/src/scripts/cloud-android-launcher-icons.py (pattern + category colours + glyphs in 1_cicd/src/data/launcher-icons.json). Never edit the generated res files.",
+    "glyph": "contacts",
+    "category": "data",
+    "res": "app/src/main/res"
+  },
   "name": "cloud-contacts",
   "display_name": "Cloud Contacts",
   "description": "Diego's Cloud Contacts — standalone Android multi-channel people hub. NOT a dialer-first address book: each person is a set of reachable CHANNELS (WhatsApp, Telegram, SMS, Cloud Mail, Cloud Dialer, Matrix, Cloud Chat, LinkedIn, Instagram) and the person screen is a channel switchboard — tapping a channel opens that conversation in its app; there is no default call action. Sources merged into one identity: device contacts (local phone + synced accounts such as Gmail) read from ContactsContract, plus LinkedIn Connections.csv and Instagram followers/following JSON imports parsed natively. WebView UI over HTML/Tailwind (cloud-news pattern). Build via Nix devShell, one APK out.",
@@ -30,13 +35,16 @@
     "log_sink_stream": "cloud-contacts"
   },
   "modules": {
-    "libs:web-core": {
-      "_doc": "#1371 THE embedded web view: CloudWeb.create(ctx, WebProfile.X), profiles, GPU probe, render-process recovery, shared BY REFERENCE.",
-      "dir": "../ab_cloud-libs-shared/libs/web-core",
-      "type": "library"
+    "libs:fleet-endpoints": {
+      "dir": "../ab_cloud-libs-shared/libs/fleet-endpoints",
+      "type": "library",
+      "comment": "#2140 the contracts libs:bottomnav's shared Profile page reads (plain JVM)."
     },
-    "libs:fleet-endpoints": {"dir": "../ab_cloud-libs-shared/libs/fleet-endpoints", "type": "library", "comment": "#2140 the contracts libs:bottomnav's shared Profile page reads (plain JVM)."},
-    "libs:fleet-endpoints-android": {"dir": "../ab_cloud-libs-shared/libs/fleet-endpoints-android", "type": "library", "comment": "#2140 AccountClient: libs:bottomnav's shared Profile page reads Cloud Account over the existing provider."},
+    "libs:fleet-endpoints-android": {
+      "dir": "../ab_cloud-libs-shared/libs/fleet-endpoints-android",
+      "type": "library",
+      "comment": "#2140 AccountClient: libs:bottomnav's shared Profile page reads Cloud Account over the existing provider."
+    },
     "libs:bottomnav": {
       "dir": "../ab_cloud-libs-shared/libs/bottomnav",
       "type": "library",
@@ -64,8 +72,15 @@
       "type": "library",
       "_doc": "#1164 shared navigation and theme design, shared BY REFERENCE."
     },
-    "libs:fleet-data-client": {"dir": "../ab_cloud-libs-shared/libs/fleet-data-client", "type": "library"},
-    "libs:perms": {"dir": "../ab_cloud-libs-shared/libs/perms", "type": "library", "_doc": "#1360 the permission contract (libs:perms): Configs > General > Perms (AppPermsSection, linked by libs:ui-nav-bars), first run (PermsFirstRun), PermsGate, and the state provider helper apps are read through."},
+    "libs:fleet-data-client": {
+      "dir": "../ab_cloud-libs-shared/libs/fleet-data-client",
+      "type": "library"
+    },
+    "libs:perms": {
+      "dir": "../ab_cloud-libs-shared/libs/perms",
+      "type": "library",
+      "_doc": "#1360 the permission contract (libs:perms): Configs > General > Perms (AppPermsSection, linked by libs:ui-nav-bars), first run (PermsFirstRun), PermsGate, and the state provider helper apps are read through."
+    },
     "libs:theme-background": {
       "dir": "../ab_cloud-libs-shared/libs/theme-background",
       "type": "library",
@@ -79,15 +94,17 @@
     "app": {
       "type": "application",
       "depends_on": [
-        "libs:web-core",
         "libs:bottomnav",
-
         "libs:ui-icons",
-        "libs:ui-nav-bars", "libs:fleetconfigs-agents", "libs:fleetconfigs-logcat", "libs:fleetconfigs-xray",
+        "libs:ui-nav-bars",
+        "libs:fleetconfigs-agents",
+        "libs:fleetconfigs-logcat",
+        "libs:fleetconfigs-xray",
         "libs:theme-background",
         "libs:core",
         "libs:updater",
-        "libs:contacts"
+        "libs:contacts",
+        "libs:platform"
       ]
     },
     "libs:core": {
@@ -115,7 +132,11 @@
       "dir": "../ab_cloud-libs-shared/libs/fleetconfig-model",
       "type": "library"
     },
-    "libs:fleet-notify": {"dir": "../ab_cloud-libs-shared/libs/fleet-notify", "type": "library", "comment": "#1660 FleetNotify + KeepAliveStatus (the keep-alive and data-widget notifications), out of libs:core; linked by libs:updater (the Store batch foreground service), which this app compiles."},
+    "libs:fleet-notify": {
+      "dir": "../ab_cloud-libs-shared/libs/fleet-notify",
+      "type": "library",
+      "comment": "#1660 FleetNotify + KeepAliveStatus (the keep-alive and data-widget notifications), out of libs:core; linked by libs:updater (the Store batch foreground service), which this app compiles."
+    },
     "libs:updater": {
       "_doc_dir": "Shared BY REFERENCE from aa_cloud-superapp/libs/ — settings.gradle points projectDir here instead of at a local copy. Every app used to carry its own copy-pasted tree and they drifted: 6 apps sat 228 source lines behind superapp's updater. One directory, no sync step, no drift.",
       "dir": "../ab_cloud-libs-shared/libs/updater",
@@ -127,6 +148,26 @@
     },
     "libs:analytics": {
       "dir": "../ab_cloud-libs-shared/libs/analytics"
+    },
+    "libs:platform": {
+      "dir": "../ab_cloud-libs-shared/libs/platform",
+      "type": "library",
+      "_doc": "#2490 the seam catalogue AppRoot receives; the generated web root compiles it into the wasm."
+    },
+    "libs:web-core": {
+      "dir": "../ab_cloud-libs-shared/libs/web-core",
+      "type": "library",
+      "_doc": "libs:platform's WebPane; listed so settings.gradle resolves the path."
+    },
+    "libs:location-client": {
+      "dir": "../ab_cloud-libs-shared/libs/location-client",
+      "type": "library",
+      "_doc": "libs:platform's Geo; listed so settings.gradle resolves the path."
+    },
+    "libs:ui-kit": {
+      "dir": "../ab_cloud-libs-shared/libs/ui-kit",
+      "type": "library",
+      "_doc": "libs:platform's Compose kit; listed so settings.gradle resolves the path."
     }
   },
   "channels": {
@@ -373,7 +414,7 @@
     }
   },
   "ui": {
-    "_doc": "#1164 THE navigation declaration (libs:bottomnav NavDecl) of the contacts.html WebView shell. #1671 (the #1625 / #1626 layout, moved here from Cloud Account): bottom nav Groups | Business | All | People | Configs, default All. Groups = the default groups Friends / Family / Job / Favorites (and any own group) with their members; Business = companies / organizations only; All = every contact (the earlier People page: search + source chips); People = people only, filtered by the app they came from (Social Media, Mail, Phone, and each app). A tap on those four runs the page's switchTab(). Configs is native: the fleet strip {General, Import, Channels} | Agents, Perms, Logcat, X-Ray App, About (FleetConfigsExtensions.withTail); Import (device contacts, LinkedIn / Instagram exports) and Channels (the channel registry, the earlier About page) are drawn by the page, the shared pages by libs:ui-nav-bars. READ_CONTACTS is granted in Configs > Perms. The first row (Profile top-right opens Cloud Account) and the scroll-collapse are the shared libs'.",
+    "_doc": "#1164 THE navigation declaration (libs:bottomnav NavDecl) of the app's Compose screens (src/commonMain). #1671 (the #1625 / #1626 layout, moved here from Cloud Account): bottom nav Groups | Business | All | People | Configs, default All. Groups = the default groups Friends / Family / Job / Favorites (and any own group) with their members; Business = companies / organizations only; All = every contact (the earlier People page: search + source chips); People = people only, filtered by the app they came from (Social Media, Mail, Phone, and each app). Configs is native: the fleet strip {General, Import, Channels} | Agents, Perms, Logcat, X-Ray App, About (FleetConfigsExtensions.withTail); Import (device contacts, LinkedIn / Instagram exports) and Channels (the channel registry, the earlier About page) are the app's own screens, the shared pages by libs:ui-nav-bars. READ_CONTACTS is granted in Configs > Perms. The first row (Profile top-right opens Cloud Account) and the scroll-collapse are the shared libs'.",
     "bottom_nav": [
       "groups",
       "business",
@@ -442,7 +483,7 @@
         "id": "configs",
         "label": "Configs",
         "icon": "configs",
-        "_doc": "#1671 the fleet Configs strip: General, Perms, About (shared) and the app's own Import and Channels (contacts.html); drawn {General, Import, Channels} | Agents, Perms, Logcat, X-Ray App, About.",
+        "_doc": "#1671 the fleet Configs strip: General, Perms, About (shared) and the app's own Import and Channels; drawn {General, Import, Channels} | Agents, Perms, Logcat, X-Ray App, About.",
         "pages": [
           {
             "id": "import",
@@ -474,17 +515,35 @@
     ]
   },
   "web": {
-    "kind": "container",
-    "target": "contacts-radicale"
+    "_doc": "#2490 the web build is this app's own Kotlin Multiplatform module, published from the same commit as the APK. In the browser the contacts come from the fleet's CardDAV server (fleet-endpoints.json, service contacts) with the visitor's session; imports and groups stay in the browser. The server's own web container stays listed beside it.",
+    "kind": "wasm",
+    "module": ":app",
+    "host": "ubuntu-latest",
+    "entry": "index.html",
+    "artifact": "Cloud-Contacts.wasm.zip",
+    "gh_asset": "Cloud-Contacts.wasm.zip",
+    "portal_slug": "cloud-contacts",
+    "size_budget_mb": 20,
+    "container": {
+      "target": "contacts-radicale"
+    }
   },
   "configs_pages": {
     "_doc": "Configs > General and Configs > About (libs:ui-nav-bars fleetconfigs, rule 1_cicd/src/data/configs-pages.json, #1352 v2). general.sections: the anchors of the one General page, in order (perms, battery, storage, notifications, ui, language are required; app opens this app's own Configs; update is added after perms by default). about: the hand-written part of the extensive About: tagline, description, features, screens, guide, privacy, backends (ids of ac_cloud-account/build.json::fleet_endpoints, resolved to mesh URLs at build time), related fleet apps, credits for a fork. Permissions, data stores, crash/analytics libs, name, icon, version, build sha and date, repo, licence, origin, crash sink, debug API and changelog are derived, never typed here.",
     "general": {
       "sections": [
-        {"id": "battery"},
-        {"id": "storage"},
-        {"id": "ui"},
-        {"id": "language"},
+        {
+          "id": "battery"
+        },
+        {
+          "id": "storage"
+        },
+        {
+          "id": "ui"
+        },
+        {
+          "id": "language"
+        },
         {
           "id": "app",
           "label": "App",
@@ -544,7 +603,7 @@
         "Open a person and tap a channel to start talking there; tap a group to add them to it.",
         "Use Configs > Import to add people from other sources."
       ],
-      "privacy": "No ads and no third-party trackers. A crash report is saved on the phone and sent only to the phone's own C3 WebServer over loopback; nothing leaves the device unless you share it. Usage analytics are opt-in and off by default; when allowed, events go only to the owner's self-hosted Umami and Matomo. It calls no fleet service: its data stays on the phone.",
+      "privacy": "No ads and no third-party trackers. A crash report is saved on the phone and sent only to the phone's own C3 WebServer over loopback; nothing leaves the device unless you share it. Usage analytics are opt-in and off by default; when allowed, events go only to the owner's self-hosted Umami and Matomo. On the phone it calls no fleet service: its data stays on the phone. The web page reads your contacts from the fleet's contacts server with your session.",
       "backends": [],
       "related": [
         {
@@ -703,5 +762,12 @@
     ],
     "helpers": [],
     "first_run": "libs:perms"
+  },
+  "app_config": {
+    "_doc": "#2490 the values commonMain reads (AppConfig); nothing else of this file reaches the page",
+    "CHANNELS": "channels.registry",
+    "UI_SECTIONS": "ui.sections",
+    "UI_BOTTOM_NAV": "ui.bottom_nav",
+    "UI_DEFAULT_SECTION": "ui.default_section"
   }
 }

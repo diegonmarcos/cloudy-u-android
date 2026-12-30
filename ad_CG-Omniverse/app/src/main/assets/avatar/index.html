@@ -133,6 +133,8 @@
 </script>
 <script>
   window.cgcBoot = (json) => { window.cgcPending = json; };
+  // the web build frames this page: its host is the page around it (inside the app there is none above, and CgcHost is the app's)
+  if (!window.CgcHost && window.parent !== window && window.parent.cgcWebHost) window.CgcHost = window.parent.cgcWebHost;
   // a script error or a failed promise reaches the app's log (CgcHost) instead of leaving an empty stage unexplained
   const report = (m) => { try { window.CgcHost && window.CgcHost.event(JSON.stringify({ type: 'error', where: 'page', message: String(m).slice(0, 300) })); } catch (e) {} };
   window.addEventListener('error', (e) => report(e.message + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno));

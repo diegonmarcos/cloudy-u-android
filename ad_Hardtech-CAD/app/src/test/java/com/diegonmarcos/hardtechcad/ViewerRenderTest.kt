@@ -105,9 +105,11 @@ class ViewerRenderTest {
     }
 
     @Test fun theWebViewIsAGpuOneAndItsSurfaceCannotCollapse() {
-        val viewer = src("src/main/java/com/diegonmarcos/hardtechcad/ui/ModelViewer.kt")
+        val viewer = src("src/commonMain/kotlin/com/diegonmarcos/hardtechcad/ui/ModelViewer.kt")
         // the fleet's GPU profile, never a hand-configured view
-        assertTrue("CloudWeb.create(c, WebProfile.WEB_WORLD)" in viewer)
+        val host = src("src/androidMain/kotlin/com/diegonmarcos/hardtechcad/ui/ViewerAndroid.kt")
+        assertTrue("CloudWeb.create(c, WebProfile.WEB_WORLD)" in host)
+        assertFalse("LAYER_TYPE_SOFTWARE" in host)
         assertFalse("LAYER_TYPE_SOFTWARE" in viewer)
         val profile = File(libs, "web-core/src/main/java/com/diegonmarcos/cloudlib/web/WebProfile.kt").readText()
         assertTrue("WEB_WORLD runs JavaScript", Regex("""\n\s+WEB_WORLD\(true, true,""").containsMatchIn(profile))
@@ -122,7 +124,8 @@ class ViewerRenderTest {
         val box = viewer.lines().single { ".testTag(\"viewer\")" in it }
         // #1664 the viewer is now as tall as the page gives it (most of the screen, or full screen), never lower than VIEWER_HEIGHT_DP
         assertTrue(box, "Modifier.fillMaxWidth().height(height.coerceAtLeast(VIEWER_HEIGHT_DP.dp))" in box && ".clip(" !in box)
-        assertTrue(Regex("""wv\.loadUrl\(VIEWER_URL\)\s+web = wv\s+}\s+},\s+modifier = Modifier\.fillMaxSize\(\),""").containsMatchIn(viewer))
+        assertTrue("HostedWebView(engine, Modifier.fillMaxSize())" in viewer)
+        assertTrue(Regex("""wv\.loadUrl\(VIEWER_URL\)\s+web = wv\s+}""").containsMatchIn(host))
         // the page: the stage and its canvases fill the window; a canvas that has no size yet is waited for, then reported
         val dir = File(libs, "cad-core/src/main/assets/cad")
         val html = File(dir, "viewer.html").readText()
@@ -134,14 +137,16 @@ class ViewerRenderTest {
     }
 
     @Test fun aBlankRenderReportsWhy() {
-        val viewer = src("src/main/java/com/diegonmarcos/hardtechcad/ui/ModelViewer.kt")
+        val viewer = src("src/commonMain/kotlin/com/diegonmarcos/hardtechcad/ui/ModelViewer.kt")
         val js = File(libs, "cad-core/src/main/assets/cad/viewer.js").readText()
         // the page's console reaches logcat and the diagnostics ring through the fleet chrome client
         val chrome = File(libs, "web-core/src/main/java/com/diegonmarcos/cloudlib/web/CloudChromeClient.java").readText()
         assertTrue("onConsoleMessage(ConsoleMessage m)" in chrome && "PageConsole.INSTANCE.record(" in chrome)
         assertTrue("wv.webChromeClient = CloudChromeClient(" in File(libs, "web-core/src/main/java/com/diegonmarcos/cloudlib/web/CloudWeb.kt").readText())
         // the screen is measured (PixelCopy of the window), recorded, and drives the presentation the page is asked for
-        for (needle in listOf("PixelCopy.request(window, src, bmp", "ViewerHealth.coverage(", "CadDiag.screen(m.id, s, p.js)", "ViewerHealth.next(p, pt.pct, s)",
+        val engine = src("src/androidMain/kotlin/com/diegonmarcos/hardtechcad/ui/ViewerAndroid.kt")
+        for (needle in listOf("PixelCopy.request(window, src, bmp", "ViewerHealth.coverage(")) assertTrue("ViewerAndroid.kt lacks $needle", needle in engine)
+        for (needle in listOf("CadDiag.screen(m.id, s, p.js)", "ViewerHealth.next(p, pt.pct, s)",
             "window.cadPresent&&window.cadPresent('\${n.js}')", "window.cadFrameShot&&window.cadFrameShot(\$last)", "testTag(\"viewer_host_frame\")"))
             assertTrue("ModelViewer.kt lacks $needle", needle in viewer)
         for (needle in listOf("window.cadPresent = (mode) =>", "window.cadFrameShot = (since) =>", "willReadFrequently: true", "ctx2.drawImage(c, 0, 0)", "renderer.render(scene, camera); blit(); D.frames++"))
@@ -149,16 +154,16 @@ class ViewerRenderTest {
         // a visible state for every outcome: loading, failed (with the reason), never loading for ever, and the line under the viewer
         val strings = src("src/main/res/values/strings.xml")
         assertTrue("<string name=\"viewer_loading\">" in strings && "<string name=\"viewer_failed\">" in strings && "<string name=\"viewer_fetching\">" in strings)
-        for (needle in listOf("ViewState.Loading -> stringResource(R.string.viewer_loading, m.name)", "is ViewState.Failed -> stringResource(R.string.viewer_failed, s.why)",
+        for (needle in listOf("ViewState.Loading -> str(\"viewer_loading\", m.name)", "is ViewState.Failed -> str(\"viewer_failed\", s.why)",
             "still loading after \$LOAD_TIMEOUT_S s", "the viewer page did not become ready in 8 s", "testTag(\"viewer_render\")", "ViewerHealth.line(", "val onEvent by rememberUpdatedState"))
             assertTrue("ModelViewer.kt lacks $needle", needle in viewer)
         // rule 16: the controls and the texts the viewer had are all still there
-        for (needle in listOf("R.string.viewer_fit", "R.string.viewer_wire", "R.string.viewer_gestures", "R.string.viewer_model", "R.string.viewer_derived", "window.cadFit&&window.cadFit()", "window.cadWireframe&&window.cadWireframe(\$on)",
+        for (needle in listOf("\"viewer_fit\"", "\"viewer_wire\"", "\"viewer_gestures\"", "\"viewer_model\"", "\"viewer_derived\"", "window.cadFit&&window.cadFit()", "window.cadWireframe&&window.cadWireframe(\$on)",
             "testTag(\"viewer_fit\")", "testTag(\"viewer_wire\")", "testTag(\"viewer_status\")"))
             assertTrue("ModelViewer.kt lost $needle", needle in viewer)
-        val library = src("src/main/java/com/diegonmarcos/hardtechcad/ui/LibraryPage.kt")
-        for (needle in listOf("R.string.lib_core_title", "CoreTable(libs, lib)", "R.string.lib_formats_title", "CadLibraries.modelsOf(lib, f, it)")) assertTrue("LibraryPage.kt lost $needle", needle in library)
-        val models = src("src/main/java/com/diegonmarcos/hardtechcad/ui/ModelsPage.kt")
-        for (needle in listOf("R.string.models_filter_model", "R.string.models_filter_extension", "R.string.models_filter_software", "testTag(\"models_table\")")) assertTrue("ModelsPage.kt lost $needle", needle in models)
+        val library = src("src/commonMain/kotlin/com/diegonmarcos/hardtechcad/ui/LibraryPage.kt")
+        for (needle in listOf("\"lib_core_title\"", "CoreTable(libs, lib)", "\"lib_formats_title\"", "CadLibraries.modelsOf(lib, f, it)")) assertTrue("LibraryPage.kt lost $needle", needle in library)
+        val models = src("src/commonMain/kotlin/com/diegonmarcos/hardtechcad/ui/ModelsPage.kt")
+        for (needle in listOf("\"models_filter_model\"", "\"models_filter_extension\"", "\"models_filter_software\"", "testTag(\"models_table\")")) assertTrue("ModelsPage.kt lost $needle", needle in models)
     }
 }

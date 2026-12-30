@@ -229,6 +229,8 @@ kotlin.sourceSets.getByName('androidUnitTest').kotlin.srcDir('../../ab_cloud-lib
 
 dependencies {
     commonMainImplementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'
+    // #2490 the seams of the shared UI (AppRoot): HTTP, files, stores, actions, resources
+    implementation project(':libs:platform')
     implementation project(':libs:web-core')   // #1371 the fleet's one web view (CloudWeb, WebProfile)
     implementation project(':libs:core')
     implementation project(':libs:fleet-endpoints-android')   // FleetBoot: the bearer path of libs:core's log upload
@@ -247,7 +249,7 @@ dependencies {
     implementation project(':libs:ui-kit')
     // The CG apps' shared 3D viewer/editor (#1373): cgc.js + vendored loaders as assets/cgc, the editor's declaration, scene ops,
     // AvatarEngine and the OpenRouter "describe your avatar" connector.
-    implementation project(':libs:cgc-3d')
+    commonMainImplementation project(':libs:cgc-3d')
     // #2217 A5 the AI-key owner engine's client: "Describe your avatar" relays through it first (use omniverse_avatar).
     implementation project(':libs:decisions-link')
     // The AI key's EncryptedSharedPreferences, opened through libs:crash SafeEncryptedPrefs (which links it compileOnly).
@@ -267,4 +269,12 @@ dependencies {
     // Android's own org.json at runtime; the real library for the JVM suite.
     testImplementation 'org.json:json:20240303'
     testImplementation 'junit:junit:4.13.2'
+}
+
+// ── #2490 the web build (-Pfleet.wasm=true): :app:wasmJsBrowserDistribution, from the same src/commonMain as the APK ──
+if (findProperty('fleet.wasm') == 'true') {
+    apply plugin: 'org.jetbrains.compose'   // puts skiko.mjs beside the page; the root declares the version
+    ext.fleetWebDocs = ['ui.targets': groovy.json.JsonOutput.toJson([sites: targetSites, registry_sites: targetRegistry, repo_base: (appUrls.repo_base ?: '')]),
+                        galaxy_tabs: galaxyTabs.join(','), version_name: android.defaultConfig.versionName, git_short_sha: shortSha]
+    apply from: '../../ab_cloud-libs-shared/web-host/fleet-web.gradle'   // Main.kt, index.html, the declarations
 }

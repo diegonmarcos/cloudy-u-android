@@ -1,6 +1,5 @@
 package com.diegonmarcos.superapp.cad
 
-
 /** One format row of a library page: its extensions (the first names the format), a label and a one-line purpose. */
 data class LibFormat(val exts: List<String>, val label: String, val purpose: String) {
     val formats: Set<String> get() = exts.map(CadFormats::normalize).toSet()
