@@ -123,6 +123,7 @@
     }
   },
   "web": {
+    "reason": "#2490 third-party fork (Mattermost React Native app): the Android app is not rewritten; the web build is Mattermost's own web app, built from its source in its container.",
     "kind": "container",
     "target": "mattermost"
   },

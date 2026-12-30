@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# #2489 Cloud Wallet memory in use on an emulator: install the APK, open it, visit every bottom-nav item (scrolling its list), and
+# read `dumpsys meminfo` TOTAL PSS after each one. The figure judged is the PEAK; the budget is build.json::tests.memory.max_pss_kb.
+#   emulator-wallet-ram.sh <apk> <out-dir>
+set -euo pipefail
+APK="$1"; OUT="$2"; mkdir -p "$OUT"
+PKG=com.diegonmarcos.cloudwallet
+BUDGET=$(python3 -c 'import json;print(json.load(open("ac_cloud-wallet/build.json"))["tests"].get("memory",{}).get("max_pss_kb",0))')
+adb install -g -r "$APK" >/dev/null
+pss() { adb shell dumpsys meminfo "$PKG" | tee "$OUT/meminfo-$1.txt" | awk '/TOTAL PSS:/{print $3; f=1; exit} /^ *TOTAL /&&!f{t=$2} END{if(!f)print t}'; }
+# tap the node whose text or content-desc equals $1 (any case); 1 when it is not on screen
+tap() {
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || return 1
+  adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null 2>&1 || return 1
+  xy=$(python3 - "$OUT/ui.xml" "$1" <<'PY'
+import re, sys, xml.etree.ElementTree as ET
+for n in ET.parse(sys.argv[1]).iter("node"):
+    if sys.argv[2].lower() in (n.get("text", "").lower(), n.get("content-desc", "").lower()):
+        x1, y1, x2, y2 = map(int, re.findall(r"\d+", n.get("bounds")))
+        print((x1 + x2) // 2, (y1 + y2) // 2); break
+PY
+)
+  [ -n "$xy" ] && adb shell input tap $xy
+}
+adb shell am start -W -n "$PKG/.MainActivity" >/dev/null
+sleep 30
+peak=0; rows=""
+note() { v=$(pss "$1"); adb exec-out screencap -p > "$OUT/$1.png"; rows="$rows $1=$v"; [ "$v" -gt "$peak" ] && peak=$v; echo "$1: TOTAL PSS ${v} kB"; }
+note start
+visited=0
+for label in IDs Pay Home VCards Events; do
+  if tap "$label"; then
+    sleep 4
+    for _ in 1 2 3 4; do adb shell input swipe 500 1500 500 500 200; sleep 1; done
+    sleep 4; note "$label"; visited=$((visited + 1))
+  fi
+done
+[ "$visited" -ge 4 ] || { echo "::error::only $visited bottom-nav items found on screen"; exit 1; }
+apk_bytes=$(stat -c %s "$APK")
+{
+  echo "### Cloud Wallet memory (emulator)"
+  echo "peak TOTAL PSS: ${peak} kB (budget ${BUDGET} kB, 0 = measure only)"
+  echo "per screen (kB):${rows}"
+  echo "APK size: ${apk_bytes} bytes"
+} | tee "$OUT/ram.md"
+echo "::notice::wallet peak_pss_kb=${peak} apk_bytes=${apk_bytes}${rows}"
+if [ "$BUDGET" -gt 0 ] && [ "$peak" -gt "$BUDGET" ]; then echo "::error::peak PSS ${peak} kB is over the budget ${BUDGET} kB"; exit 1; fi

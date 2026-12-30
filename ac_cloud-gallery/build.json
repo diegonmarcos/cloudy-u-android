@@ -161,6 +161,7 @@
     "app": {"type": "application"}
   },
   "web": {
+    "reason": "#2490 third-party fork (ReFra gallery): the Android app is not rewritten; the web build is PhotoPrism's own web app, built from its source in its container.",
     "kind": "container",
     "target": "photoprism_app"
   },

@@ -45,7 +45,7 @@
     "task": ":app:compileDebugKotlin"
    },
    "ac_cloud-tools-small-llms": {
-    "task": ":app:compileDebugKotlin"
+    "task": ":app:compileDebugKotlinAndroid"
    },
    "ad_Hardtech-CAD": {
     "task": ":app:compileDebugKotlin"
