@@ -32,8 +32,8 @@ interface Voice {
 object Notes {
     fun freq(midi: Int): Double = 440.0 * 2.0.pow((midi - 69) / 12.0)
     private val names = arrayOf("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
-    fun name(midi: Int): String = names[Math.floorMod(midi, 12)] + (midi / 12 - 1)
-    fun isBlack(midi: Int): Boolean = Math.floorMod(midi, 12) in intArrayOf(1, 3, 6, 8, 10)
+    fun name(midi: Int): String = names[midi.mod(12)] + (midi / 12 - 1)
+    fun isBlack(midi: Int): Boolean = midi.mod(12) in intArrayOf(1, 3, 6, 8, 10)
 }
 
 /** A pitched voice: a piano-like decaying additive tone, or a synth oscillator with a sustain until [noteOff]. */
@@ -156,7 +156,7 @@ object Voices {
     /** The voice for one note: the sampled piano or kit from [bank] when it holds that sound, else the synthesized voice. */
     fun create(inst: Inst, note: Int, wave: Wave, vel: Float, sr: Int, bank: SampleBank? = SampleBank.current): Voice = when (inst) {
         Inst.Drums -> {
-            val d = Drum.entries[Math.floorMod(note, Drum.entries.size)]
+            val d = Drum.entries[note.mod(Drum.entries.size)]
             bank?.let { SampleVoice.drum(it, d, vel, sr) } ?: DrumVoice(d, vel, sr)
         }
         Inst.Piano -> bank?.let { SampleVoice.piano(it, note, vel, sr) } ?: ToneVoice(note, inst, wave, vel, sr)

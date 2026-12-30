@@ -3,6 +3,7 @@ package com.diegonmarcos.cloudlib.cymatics
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.floor
 import kotlin.math.ln
 import kotlin.math.sin
 
@@ -27,7 +28,7 @@ object Cymatics {
     fun modeIndex(freq: Double): Double = semitonesAboveA0(freq).coerceIn(0.0, (MODES.size - 1).toDouble())
 
     /** The plate mode (n, m) a frequency sits on (the table entry at the floor of its fractional index). */
-    fun modeOf(freq: Double): Pair<Int, Int> = MODES[Math.floor(modeIndex(freq)).toInt()]
+    fun modeOf(freq: Double): Pair<Int, Int> = MODES[floor(modeIndex(freq)).toInt()]
 
     /** The symmetric Chladni amplitude of mode (n, m) at (x, y) in [-1, 1]^2: cos(n pi x) cos(m pi y) + cos(m pi x) cos(n pi y). */
     fun amplitude(n: Int, m: Int, x: Double, y: Double): Double =
@@ -50,7 +51,7 @@ object Cymatics {
         val acc = DoubleArray(size * size)
         for ((f, w) in freqs) {
             val k = modeIndex(f)
-            val i0 = Math.floor(k).toInt()
+            val i0 = floor(k).toInt()
             val i1 = minOf(i0 + 1, MODES.size - 1)
             val frac = k - i0
             val (n0, m0) = MODES[i0]

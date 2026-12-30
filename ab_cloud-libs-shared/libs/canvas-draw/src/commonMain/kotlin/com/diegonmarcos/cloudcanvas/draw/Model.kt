@@ -163,7 +163,7 @@ class RecentColors(private val max: Int = 12, initial: List<Int> = emptyList()) 
         list = (listOf(color) + list.filter { it != color }).take(max)
     }
 
-    fun encode(): String = list.joinToString(",") { Integer.toHexString(it) }
+    fun encode(): String = list.joinToString(",") { it.toUInt().toString(16) }
 
     companion object {
         fun decode(s: String?, max: Int = 12): RecentColors =

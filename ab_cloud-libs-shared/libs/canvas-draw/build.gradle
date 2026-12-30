@@ -3,11 +3,15 @@
 // (ui/DrawScreen.kt, ui/DrawController.kt) and its sibling page Board (ui/BoardScreen.kt over board/BoardStore.kt, the vendored Quickdraw
 // whiteboard the app ships in assets/board, built through libs:web-core). The model is pure Kotlin: the app's JVM suite covers it.
 
+// Kotlin Multiplatform (#2490): src/commonMain is shared with the web build, src/main/java stays Android.
 plugins {
     id 'com.android.library'
-    id 'org.jetbrains.kotlin.android'
+    id 'fleet.kmp.lib'   // #2490 its consumers are fleet.kmp.app roots; after com.android.library it is an androidTarget library
     id 'org.jetbrains.kotlin.plugin.compose'
 }
+
+// fleet.kmp.lib applies this too; named here because the module IS multiplatform and the wasm purity guard (W4) reads it from the module
+apply plugin: 'org.jetbrains.kotlin.multiplatform'
 
 android {
     namespace 'com.diegonmarcos.cloudlib.canvas.draw'
@@ -27,13 +31,8 @@ android {
     }
 }
 
-kotlin {
-    compilerOptions {
-        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
-    }
-}
-
 dependencies {
+    commonMainApi 'org.jetbrains.compose.runtime:runtime:1.9.3'
     api platform('androidx.compose:compose-bom:2025.11.01')
     api 'androidx.compose.ui:ui'
     api 'androidx.compose.foundation:foundation'

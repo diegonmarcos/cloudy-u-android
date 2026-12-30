@@ -3,11 +3,15 @@
 // export folder per kind and the share sheet) and ExportNames (the export file names). Kotlin packages are the app's own
 // (com.diegonmarcos.cloudcanvas.*): the #1865 split moved files, it renamed nothing.
 
+// Kotlin Multiplatform (#2490): src/commonMain is shared with the web build, src/main/java stays Android.
 plugins {
     id 'com.android.library'
-    id 'org.jetbrains.kotlin.android'
+    id 'fleet.kmp.lib'   // #2490 its consumers are fleet.kmp.app roots; after com.android.library it is an androidTarget library
     id 'org.jetbrains.kotlin.plugin.compose'
 }
+
+// fleet.kmp.lib applies this too; named here because the module IS multiplatform and the wasm purity guard (W4) reads it from the module
+apply plugin: 'org.jetbrains.kotlin.multiplatform'
 
 android {
     namespace 'com.diegonmarcos.cloudlib.canvas.core'
@@ -27,13 +31,8 @@ android {
     }
 }
 
-kotlin {
-    compilerOptions {
-        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
-    }
-}
-
 dependencies {
+    commonMainApi 'org.jetbrains.compose.runtime:runtime:1.9.3'
     api platform('androidx.compose:compose-bom:2025.11.01')
     api 'androidx.compose.ui:ui'
     api 'androidx.compose.foundation:foundation'
@@ -41,5 +40,5 @@ dependencies {
     api project(':libs:ui-kit')
     implementation 'androidx.core:core-ktx:1.15.0'
     // #2490 the canvas libs read and write their JSON with kotlinx.serialization (json/JsonRead.kt)
-    api 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'
+    commonMainApi 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'
 }

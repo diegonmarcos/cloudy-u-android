@@ -7,11 +7,11 @@ object ExportNames {
 
     /** yyyyMMdd-HHmmss in UTC without java.time formatting state. */
     fun stamp(epochSeconds: Long): String {
-        val days = Math.floorDiv(epochSeconds, 86400L)
-        val sod = Math.floorMod(epochSeconds, 86400L).toInt()
+        val days = epochSeconds.floorDiv(86400L)
+        val sod = epochSeconds.mod(86400L).toInt()
         // civil from days (Howard Hinnant)
         val z = days + 719468
-        val era = Math.floorDiv(z, 146097L)
+        val era = z.floorDiv(146097L)
         val doe = (z - era * 146097).toInt()
         val yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365
         val doy = doe - (365 * yoe + yoe / 4 - yoe / 100)
@@ -19,6 +19,8 @@ object ExportNames {
         val d = doy - (153 * mp + 2) / 5 + 1
         val m = if (mp < 10) mp + 3 else mp - 9
         val y = yoe + era * 400 + (if (m <= 2) 1 else 0)
-        return "%04d%02d%02d-%02d%02d%02d".format(y, m, d, sod / 3600, (sod / 60) % 60, sod % 60)
+        fun pad(v: Long, n: Int) = v.toString().padStart(n, '0')
+        fun two(v: Int) = pad(v.toLong(), 2)
+        return pad(y, 4) + two(m) + two(d) + "-" + two(sod / 3600) + two((sod / 60) % 60) + two(sod % 60)
     }
 }

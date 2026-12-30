@@ -1,7 +1,9 @@
 package com.diegonmarcos.cloudcanvas.audio
 
 import kotlin.math.PI
+import kotlin.math.ceil
 import kotlin.math.cos
+import kotlin.math.roundToLong
 import kotlin.math.sin
 
 /** One recorded note of a loop: its position and length in BEATS inside the loop, so a tempo change re-times it. */
@@ -79,12 +81,12 @@ class LoopClock(val bpm: Int, val bars: Int, val sampleRate: Int, val beatsPerBa
     fun frameToBeat(frame: Long): Double = frame / framesPerBeat
 
     /** The position inside the loop of a transport frame (inside the region: the transport starts at its start and wraps at its end). */
-    fun loopPos(frame: Long): Long = regionStartFrame + Math.floorMod(frame, regionFrames)
+    fun loopPos(frame: Long): Long = regionStartFrame + frame.mod(regionFrames)
 
     /** The beat inside the loop of a transport frame, snapped to the [grid] (in beats, 0 = no snap); a snap onto the region end wraps to its start. */
     fun recordBeat(frame: Long, grid: Double = 0.25): Double {
         var b = frameToBeat(loopPos(frame))
-        if (grid > 0.0) b = Math.round(b / grid) * grid
+        if (grid > 0.0) b = (b / grid).roundToLong() * grid
         return if (b >= regionEnd) b - (regionEnd - regionStart) else b
     }
 
@@ -106,11 +108,11 @@ class LoopClock(val bpm: Int, val bars: Int, val sampleRate: Int, val beatsPerBa
     /** The beat boundaries (whole beats) starting inside the window, as (beat index in the bar, offset inside the window). */
     fun clicks(from: Long, count: Int): List<Pair<Int, Int>> {
         val out = ArrayList<Pair<Int, Int>>()
-        var k = Math.ceil(from / framesPerBeat).toLong()
+        var k = ceil(from / framesPerBeat).toLong()
         while (true) {
             val f = (k * framesPerBeat).toLong()
             if (f >= from + count) break
-            if (f >= from) out.add(Math.floorMod(k, beatsPerBar.toLong()).toInt() to (f - from).toInt())
+            if (f >= from) out.add(k.mod(beatsPerBar.toLong()).toInt() to (f - from).toInt())
             k++
         }
         return out

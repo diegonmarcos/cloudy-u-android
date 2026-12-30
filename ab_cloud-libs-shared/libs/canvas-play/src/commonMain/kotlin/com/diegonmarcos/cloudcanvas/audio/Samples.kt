@@ -1,5 +1,8 @@
 package com.diegonmarcos.cloudcanvas.audio
 
+import kotlin.concurrent.Volatile
+import kotlin.math.abs
+import kotlin.math.exp
 import kotlin.math.pow
 
 /**
@@ -46,14 +49,14 @@ class SampleBank(
             Drum.TomLow to "tom_low", Drum.TomMid to "tom_mid", Drum.TomHigh to "tom_high", Drum.Crash to "crash", Drum.Ride to "ride",
         )
 
-        fun pianoAsset(root: Int, layer: Int) = "samples/piano/%03d_v%d.ogg".format(root, layer)
+        fun pianoAsset(root: Int, layer: Int) = "samples/piano/${root.toString().padStart(3, '0')}_v$layer.ogg"
         fun drumAsset(drum: Drum, layer: Int) = "samples/drums/${DRUM_FILES.getValue(drum)}_v$layer.ogg"
 
         /** The layer for a velocity 0..1: equal thirds of the range for three layers. */
         fun layerIndex(vel: Float, count: Int): Int = (vel.coerceIn(0f, 1f) * count).toInt().coerceIn(0, count - 1)
 
         fun nearestRoot(roots: Collection<Int>, midi: Int): Int? =
-            roots.minWithOrNull(compareBy<Int>({ Math.abs(it - midi) }, { it }))
+            roots.minWithOrNull(compareBy<Int>({ abs(it - midi) }, { it }))
 
         /** The playback rate ratio that turns a sample of [root] recorded at [srcRate] into [midi] at the engine's [outRate]. */
         fun ratio(root: Int, midi: Int, srcRate: Int, outRate: Int): Double = 2.0.pow((midi - root) / 12.0) * srcRate / outRate
@@ -81,7 +84,7 @@ class SampleVoice(
     private var pos = 0.0
     private var level = 1f
     private var releasing = false
-    private val releaseMul = Math.exp(-1.0 / (sr * releaseSec / 6.9)).toFloat()  // -60 dB after releaseSec
+    private val releaseMul = exp(-1.0 / (sr * releaseSec / 6.9)).toFloat()  // -60 dB after releaseSec
     private val fadeIn = (sr * 0.002).toInt().coerceAtLeast(1)
     private var t = 0
 

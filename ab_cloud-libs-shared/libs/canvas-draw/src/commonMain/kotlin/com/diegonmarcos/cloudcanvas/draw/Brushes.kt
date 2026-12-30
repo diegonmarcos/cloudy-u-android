@@ -73,7 +73,7 @@ object ColorWheel {
     fun hueSat(x: Float, y: Float, cx: Float, cy: Float, radius: Float): Pair<Float, Float> {
         val dx = x - cx
         val dy = y - cy
-        var h = Math.toDegrees(atan2(dy.toDouble(), dx.toDouble())).toFloat()
+        var h = (atan2(dy.toDouble(), dx.toDouble()) * 180.0 / PI).toFloat()
         if (h < 0f) h += 360f
         val sat = (hypot(dx, dy) / radius.coerceAtLeast(1f)).coerceIn(0f, 1f)
         return (h % 360f) to sat
@@ -81,7 +81,7 @@ object ColorWheel {
 
     /** The screen point of ([hue], [sat]) on that wheel: the inverse of [hueSat], used to draw the picker's thumb. */
     fun pointOf(hue: Float, sat: Float, cx: Float, cy: Float, radius: Float): Pair<Float, Float> {
-        val a = Math.toRadians(hue.toDouble())
+        val a = hue.toDouble() * PI / 180.0
         val d = sat.coerceIn(0f, 1f) * radius
         return (cx + (d * cos(a)).toFloat()) to (cy + (d * sin(a)).toFloat())
     }
