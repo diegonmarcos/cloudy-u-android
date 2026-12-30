@@ -97,7 +97,8 @@ internal fun DocumentFace(card: WalletStore.Card, back: Boolean, modifier: Modif
                 val h = maxHeight * field.h
                 val box = Modifier.offset(maxWidth * field.x, maxHeight * field.y).size(maxWidth * field.w, h)
                     .background(parseColor(field.bg))
-                val size = with(LocalDensity.current) { (h * 0.78f).toSp() }
+                val fit = maxWidth * field.w / (values[field.key].orEmpty().length.coerceAtLeast(1) * GLYPH_EM)
+                val size = with(LocalDensity.current) { minOf(h * 0.78f, fit).toSp() }
                 Box(box, contentAlignment = Alignment.CenterStart) {
                     when (field.key) {
                         "photo" -> Text("👤", fontSize = with(LocalDensity.current) { (h * 0.6f).toSp() },
@@ -126,6 +127,7 @@ private fun PlainFields(card: WalletStore.Card, back: Boolean, values: Map<Strin
     }
 }
 
+private const val GLYPH_EM = 0.62f
 private val Ink = Color(0xFF14142B)
 
 private fun parseColor(hex: String): Color =
