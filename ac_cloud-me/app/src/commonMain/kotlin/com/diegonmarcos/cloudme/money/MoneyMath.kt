@@ -1,8 +1,7 @@
 package com.diegonmarcos.cloudme.money
 
-import java.time.LocalDate
-import java.time.YearMonth
-import java.time.temporal.ChronoUnit
+import com.diegonmarcos.fleet.platform.FleetDate
+import com.diegonmarcos.fleet.platform.fleetFormat
 import kotlin.math.abs
 import kotlin.math.sqrt
 
@@ -12,13 +11,18 @@ import kotlin.math.sqrt
  */
 data class Fig(val v: Double?, val why: String = "")
 
-/** One payment. [method] is empty when the source has none. */
-data class Tx(val date: LocalDate, val merchant: String, val category: String, val amount: Double, val method: String = "")
+/** The calendar reads FleetDate leaves to its callers. */
+internal fun FleetDate.isAfter(o: FleetDate): Boolean = this > o
+internal fun FleetDate.lengthOfMonth(): Int = withDayOfMonth(1).plusMonths(1).minusDays(1).dayOfMonth
+internal fun daysBetween(from: FleetDate, to: FleetDate): Long = to.toEpochDay - from.toEpochDay
 
-data class Window(val start: LocalDate, val end: LocalDate) {
-    val days: Int get() = ChronoUnit.DAYS.between(start, end).toInt() + 1
+/** One payment. [method] is empty when the source has none. */
+data class Tx(val date: FleetDate, val merchant: String, val category: String, val amount: Double, val method: String = "")
+
+data class Window(val start: FleetDate, val end: FleetDate) {
+    val days: Int get() = daysBetween(start, end).toInt() + 1
     fun previous(): Window = Window(start.minusDays(days.toLong()), start.minusDays(1))
-    operator fun contains(d: LocalDate): Boolean = !d.isBefore(start) && !d.isAfter(end)
+    operator fun contains(d: FleetDate): Boolean = !d.isBefore(start) && !d.isAfter(end)
 }
 
 data class SpendRules(
@@ -34,7 +38,7 @@ data class Summary(
 
 data class CategoryRow(val name: String, val total: Double, val share: Double, val changePct: Fig, val trend: List<Double>, val budgetUsed: Fig)
 data class Merchant(val name: String, val total: Double, val times: Int)
-data class Recurring(val merchant: String, val amount: Double, val nextDue: LocalDate)
+data class Recurring(val merchant: String, val amount: Double, val nextDue: FleetDate)
 data class Flag(val kind: String, val title: String, val detail: String)
 data class Tile(val x: Float, val y: Float, val w: Float, val h: Float)
 
@@ -81,7 +85,7 @@ object Spend {
         if (income == null || income <= 0.0) Fig(null, NO_INCOME) else Fig((income - spent) / income * 100)
 
     /** The month of [anchor] at its pace so far: spent to date / days elapsed * days of the month. */
-    fun forecast(rows: List<Tx>, anchor: LocalDate): Fig {
+    fun forecast(rows: List<Tx>, anchor: FleetDate): Fig {
         val month = Window(anchor.withDayOfMonth(1), anchor)
         val spent = within(rows, month)
         return if (spent.isEmpty()) Fig(null, NO_PAYMENTS) else Fig(spent.sumOf { it.amount } / anchor.dayOfMonth * anchor.lengthOfMonth())
@@ -160,9 +164,11 @@ object Spend {
     /** Paid once a month, in at least [SpendRules.recurringMonths] months running up to now, amounts within the tolerance: next due = a month after the last. */
     fun recurring(rows: List<Tx>, rules: SpendRules): List<Recurring> {
         if (rows.isEmpty()) return emptyList()
-        val newest = YearMonth.from(rows.maxOf { it.date })
+        // a month is named by its first day
+        fun month(d: FleetDate) = d.withDayOfMonth(1)
+        val newest = month(rows.maxOf { it.date })
         return rows.groupBy { it.merchant }.mapNotNull { (merchant, list) ->
-            val byMonth = list.groupBy { YearMonth.from(it.date) }
+            val byMonth = list.groupBy { month(it.date) }
             val months = byMonth.keys.sorted()
             if (months.size < rules.recurringMonths || byMonth.values.any { it.size > 1 }) return@mapNotNull null
             if (months.last().isBefore(newest.minusMonths(1))) return@mapNotNull null
@@ -184,11 +190,11 @@ object Spend {
             val earlier = rows.filter { it.category == t.category && it.date.isBefore(t.date) && !it.date.isBefore(t.date.minusDays(90)) }.map { it.amount }
             val mid = median(earlier).v
             if (earlier.size >= 3 && mid != null && t.amount >= mid * rules.unusualFactor) {
-                out += Flag("unusual", "Unusual payment: ${"%.2f".format(java.util.Locale.ROOT, t.amount)} at ${t.merchant}", "${"%.1f".format(java.util.Locale.ROOT, t.amount / mid)} times your median ${t.category} payment of the 90 days before, ${t.date}")
+                out += Flag("unusual", "Unusual payment: ${"%.2f".fleetFormat(t.amount)} at ${t.merchant}", "${"%.1f".fleetFormat(t.amount / mid)} times your median ${t.category} payment of the 90 days before, ${t.date}")
             }
         }
         now.groupBy { Triple(it.date, it.merchant, it.amount) }.filter { it.value.size > 1 }.keys.forEach { (d, m, a) ->
-            out += Flag("duplicate", "Possible duplicate: $m ${"%.2f".format(java.util.Locale.ROOT, a)}", "same amount more than once on $d")
+            out += Flag("duplicate", "Possible duplicate: $m ${"%.2f".fleetFormat(a)}", "same amount more than once on $d")
         }
         val before = w.previous()
         if (previousTotal(rows, before).v != null) {
@@ -223,8 +229,8 @@ object Spend {
 data class Position(
     val ticker: String, val quantity: Double, val cost: Double, val sleeve: String, val name: String = "", val currency: String = "USD",
     val price: Double? = null, val yieldPct: Double? = null, val duration: Double? = null, val ytm: Double? = null, val feePct: Double? = null,
-    val maturity: LocalDate? = null, val rating: String = "", val country: String = "", val sector: String = "", val pe: Double? = null,
-    val region: String = "", val style: String = "", val nextIncome: LocalDate? = null, val perYear: Int = 0,
+    val maturity: FleetDate? = null, val rating: String = "", val country: String = "", val sector: String = "", val pe: Double? = null,
+    val region: String = "", val style: String = "", val nextIncome: FleetDate? = null, val perYear: Int = 0,
 )
 
 /** A position with its value in the base currency ([price] and [prev] in the position's own). */
@@ -235,11 +241,11 @@ data class Held(val p: Position, val price: Double, val prev: Double?, val rate:
     val today: Double? get() = prev?.let { p.quantity * (price - it) * rate }
 }
 
-data class Point(val date: LocalDate, val v: Double)
+data class Point(val date: FleetDate, val v: Double)
 data class Sleeve(val id: String, val label: String, val target: Double, val bond: Boolean, val color: String)
 data class Alloc(val sleeve: Sleeve, val value: Double, val weight: Double, val drift: Double)
 data class Trade(val sleeve: Sleeve, val amount: Double)
-data class Payment(val date: LocalDate, val ticker: String, val amount: Double)
+data class Payment(val date: FleetDate, val ticker: String, val amount: Double)
 data class Scenario(val label: String, val equityPct: Double, val bondPct: Double, val rateBp: Double, val spreadBp: Double, val fxPct: Double)
 
 object Folio {
@@ -284,7 +290,7 @@ object Folio {
         val end = s.lastOrNull()?.date ?: return s
         val from = when (id) {
             "1M" -> end.minusMonths(1); "3M" -> end.minusMonths(3); "1Y" -> end.minusYears(1); "3Y" -> end.minusYears(3)
-            "YTD" -> LocalDate.of(end.year - 1, 12, 31); else -> return s
+            "YTD" -> FleetDate.of(end.year - 1, 12, 31); else -> return s
         }
         return s.filter { !it.date.isBefore(from) }
     }
@@ -299,7 +305,7 @@ object Folio {
     }
 
     /** Daily returns by the day they end on. */
-    fun returns(s: List<Point>): Map<LocalDate, Double> = s.zipWithNext().filter { it.first.v != 0.0 }.associate { (a, b) -> b.date to b.v / a.v - 1 }
+    fun returns(s: List<Point>): Map<FleetDate, Double> = s.zipWithNext().filter { it.first.v != 0.0 }.associate { (a, b) -> b.date to b.v / a.v - 1 }
 
     private fun variance(x: List<Double>): Double { val m = x.average(); return x.sumOf { (it - m) * (it - m) } / (x.size - 1) }
 
@@ -325,7 +331,7 @@ object Folio {
     }
 
     /** The deepest fall from a running peak over the last year, in % (negative), and the day it bottomed. */
-    fun maxDrawdown(s: List<Point>): Pair<Fig, LocalDate?> {
+    fun maxDrawdown(s: List<Point>): Pair<Fig, FleetDate?> {
         val y = range(s, "1Y")
         if (y.size < 2) return Fig(null, NO_HISTORY) to null
         var peak = y.first().v
@@ -399,10 +405,10 @@ object Folio {
     val LADDER = listOf("<1y", "1-3", "3-5", "5-7", "7-10", "10+")
 
     /** Bond value per years-to-maturity bucket; positions with no maturity (funds) are left out. */
-    fun ladder(bonds: List<Held>, today: LocalDate): List<Double> {
+    fun ladder(bonds: List<Held>, today: FleetDate): List<Double> {
         val out = DoubleArray(LADDER.size)
         bonds.forEach { h ->
-            val years = ChronoUnit.DAYS.between(today, h.p.maturity ?: return@forEach) / 365.25
+            val years = daysBetween(today, h.p.maturity ?: return@forEach) / 365.25
             out[when { years < 1 -> 0; years < 3 -> 1; years < 5 -> 2; years < 7 -> 3; years < 10 -> 4; else -> 5 }] += h.value
         }
         return out.toList()
@@ -420,7 +426,7 @@ object Folio {
     }
 
     /** Declared income dates rolled forward over the next [days]: value x yield / payments a year. */
-    fun incomeCalendar(held: List<Held>, today: LocalDate, days: Int = 90): List<Payment> {
+    fun incomeCalendar(held: List<Held>, today: FleetDate, days: Int = 90): List<Payment> {
         val until = today.plusDays(days.toLong())
         return held.flatMap { h ->
             val first = h.p.nextIncome
