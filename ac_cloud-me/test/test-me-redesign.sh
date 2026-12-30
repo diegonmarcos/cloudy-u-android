@@ -480,9 +480,9 @@ for p in _inv.get("pages", []):
             if (ty == "choice" and v not in fl[k]["options"]) or (ty == "number" and not re.fullmatch(r"\d+(\.\d+)?", v)) or (ty == "money" and not re.fullmatch(r"\d+\.\d{2}", v)) \
                or (ty == "date" and not re.fullmatch(r"20\d\d-[01]\d-[0-3]\d", v)):
                 bad("inventory", f"inventory/{p['id']} seed row {r['name']}: {k}={v!r} is not a valid {ty}")
-lm, ls = code(os.path.join(MAIN, "../commonMain/kotlin/com/diegonmarcos/cloudme/LedgerJson.kt")), code(os.path.join(MAIN, "java/com/diegonmarcos/cloudme/LedgerScreen.kt"))
+lm, ls = code(os.path.join(MAIN, "../commonMain/kotlin/com/diegonmarcos/cloudme/LedgerJson.kt")), code(os.path.join(MAIN, "java/com/diegonmarcos/cloudme/LedgerScreen.kt")) + code(os.path.join(MAIN, "../commonMain/kotlin/com/diegonmarcos/cloudme/LedgerView.kt"))
 lsd = code(os.path.join(MAIN, "../commonMain/kotlin/com/diegonmarcos/cloudme/LedgerSeed.kt"))
-if not re.search(r"LedgerSeed\.applied\(d, defs\)\.also \{ if \(it !== d\) LedgerStore\.save\(ctx, store, it\)", ls):
+if not re.search(r"LedgerSeed\.applied\(d, defs\)\.also \{ if \(it !== d\) host\.ledgers\.save\(store, it\)", ls) or "LedgerStore.save(ctx, s, d)" not in ls:
     bad("inventory", "LedgerBlock does not apply and save the declared seed on load")
 if 'recs(o.objs("seed"))' not in lm or "def.collection in done" not in lsd or "out.rows(def.collection).isEmpty()" not in lsd:
     bad("inventory", "LedgerSeed is not seed-once (marker) and never-overwrite (only into an empty collection)")
@@ -565,8 +565,8 @@ mutant inventory "an inventory page writes to the buro store" "sed -i 's/\"store
 mutant inventory "inventory_user undeclared in fleet-config" "sed -i 's/\"inventory_user\"/\"inventory_gone\"/' ../fleet-private-data/fleet-config.json"
 mutant inventory "the seed is re-applied every load (no marker)" "sed -i 's/def.collection in done/false/' app/src/commonMain/kotlin/com/diegonmarcos/cloudme/LedgerSeed.kt"
 mutant inventory "the seed tops up a collection the owner already filled" "sed -i 's/if (out.rows(def.collection).isEmpty()) for/for/' app/src/commonMain/kotlin/com/diegonmarcos/cloudme/LedgerSeed.kt"
-mutant inventory "the seed is applied but not saved" "sed -i 's/if (it !== d) LedgerStore.save(ctx, store, it)/Unit/' app/src/main/java/com/diegonmarcos/cloudme/LedgerScreen.kt"
-mutant inventory "the summary header is not drawn" "sed -i 's/SummaryCard(LedgerReports.summary(/Unit(LedgerReports.summary(/' app/src/main/java/com/diegonmarcos/cloudme/LedgerScreen.kt"
+mutant inventory "the seed is applied but not saved" "sed -i 's/if (it !== d) host.ledgers.save(store, it)/Unit/' app/src/commonMain/kotlin/com/diegonmarcos/cloudme/LedgerView.kt"
+mutant inventory "the summary header is not drawn" "sed -i 's/SummaryCard(LedgerReports.summary(/Unit(LedgerReports.summary(/' app/src/commonMain/kotlin/com/diegonmarcos/cloudme/LedgerView.kt"
 mutant pages "House comes back" "python3 -c \"import json;d=json.load(open('build.json'));d['ui']['sections'].append({'id':'house','label':'House','pages':[]});json.dump(d,open('build.json','w'))\""
 mutant pages "a Buro page leaves its group" "python3 -c \"import json;d=json.load(open('build.json'));[s['groups'][1]['pages'].pop() for s in d['ui']['sections'] if s['id']=='buro'];json.dump(d,open('build.json','w'))\""
 mutant pages "an LLC group icon is not a ui-icons name" "sed -i 's/\"icon\": \"payments\"/\"icon\": \"no_such_icon\"/' build.json"

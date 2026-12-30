@@ -150,5 +150,5 @@ mutant "a quote is invented for a root with no free source" "$J;d=L('data/quotes
 mutant "the snapshot loses its source"    "$J;d=L('data/quotes-snapshot.json');d['source']='';D('data/quotes-snapshot.json',d)" "the snapshot has no source"
 mutant "Kotlin names an instrument"       "$APPEND;a('app/src/commonMain/kotlin/com/diegonmarcos/capitalfinterm/Quotes.kt','\\nval x = \"Gold\"\\n')" "Q5 Quotes.kt names the declared 'Gold'"
 mutant "Kotlin types an sp literal"       "$APPEND;a('$KT/ui/QuotePages.kt','\\nval y = 12.sp\\n')" "Q5 ui/QuotePages.kt has an sp literal"
-mutant "Kotlin spells an address"         "$APPEND;a('$KT/QuotesStore.kt','\\nval u = \"https://example.test/\"\\n')" "Q5 QuotesStore.kt spells an address"
+mutant "Kotlin spells an address"         "$APPEND;a('app/src/commonMain/kotlin/com/diegonmarcos/capitalfinterm/QuotesStore.kt','\\nval u = \"https://example.test/\"\\n')" "Q5 QuotesStore.kt spells an address"
 [ "$FAILS" -eq 0 ] && echo "ALL GREEN" || { echo "$FAILS FAILED"; exit 1; }

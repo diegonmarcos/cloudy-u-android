@@ -73,8 +73,8 @@ internal class WebMoneyHost(private val platform: AppPlatform, private val asset
 @Composable
 internal fun WebMoney(platform: AppPlatform, sectionId: String, tab: String) {
     val details = remember {
-        (parseJson(platform.docs.require("sections.json")) as JsonArray).filterIsInstance<JsonObject>()
-            .firstOrNull { it.str("id") == sectionId }?.objs("details").orEmpty().filter { it.str("tab") == tab }
+        // ui.sections[].details are not in sections.json (the APK reads them from details.json, so does the page)
+        (parseJson(platform.docs.require("details.json")) as JsonObject).objs(sectionId).filter { it.str("tab") == tab }
     }
     var loaded by remember { mutableStateOf<Pair<WebMoneyHost, MoneyNotice>?>(null) }
     var why by remember { mutableStateOf("") }

@@ -79,4 +79,11 @@ class FinPortParityTest {
         val s = "a b+c/d?e=f&g%h~i*j-k_l.m é € ^SPX"
         assertEquals(URLEncoder.encode(s, "UTF-8"), PureCodec.encode(s))
     }
+
+    @Test
+    fun quoteAddressesAreThoseUrlEncoderMade() {
+        val decl = QuotesDecl.parse(DataFiles.quotesJson)
+        val symbols = QuotesSnapshot.parse(DataFiles.quotesSnapshotJson).quotes.keys + decl.classes.flatMap { c -> c.roots.mapNotNull { it.front } }
+        assertEquals(symbols.map { URLEncoder.encode(it, "UTF-8") }, symbols.map { PureCodec.encode(it) })
+    }
 }

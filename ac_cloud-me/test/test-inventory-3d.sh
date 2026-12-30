@@ -75,9 +75,9 @@ for n in ["placed exactly once", "never overlap", "Others is the fallback", "doo
     if n not in tst: bad("jvm-test", f"InventoryLayoutTest lost its '{n}' test")
 
 SHARED = os.path.join(app, "app/src/commonMain/kotlin/com/diegonmarcos/cloudme")   # #2490 the form and the record checks the web page shares
-ls, lm = code(rd(os.path.join(MAIN, "LedgerScreen.kt"))), code(rd(os.path.join(SHARED, "LedgerJson.kt")))
+ls, lm = code(rd(os.path.join(MAIN, "LedgerScreen.kt"))) + code(rd(os.path.join(SHARED, "LedgerView.kt"))), code(rd(os.path.join(SHARED, "LedgerJson.kt")))
 form = code(rd(os.path.join(SHARED, "LedgerForm.kt")))
-iv = code(rd(os.path.join(MAIN, "InventoryViews.kt")))
+iv = code(rd(os.path.join(SHARED, "InventoryViews.kt")))
 if "ItemThumb(def.collection, r)" not in ls: bad("ui", "item rows draw no image on the left")
 if 'f.type == "image"' not in form or "PhotoField(" not in ls: bad("ui", "the form has no photo field")
 if "InventoryViews(invDefs, data" not in ls: bad("ui", "the 3D views are not drawn below the tables")
@@ -139,12 +139,12 @@ mutant layout "tap picking is removed" "sed -i 's/fun pick(/fun pickX(/' $C/Inve
 mutant pure "the layout imports Compose" "sed -i '2i import androidx.compose.ui.graphics.Color' $C/InventoryLayout.kt"
 mutant jvm-test "the placed-once test is dropped" "sed -i 's/placed exactly once/placed/' app/src/test/java/com/diegonmarcos/cloudme/InventoryLayoutTest.kt"
 mutant jvm-test "the parity test is dropped" "sed -i 's/rule 16/rule/' app/src/test/java/com/diegonmarcos/cloudme/InventoryLayoutTest.kt"
-mutant ui "rows lose their image" "sed -i 's/ItemThumb(def.collection, r)/Unit/' $L/LedgerScreen.kt"
-mutant ui "the form loses its photo field" "sed -i 's/PhotoField(/PhotoFieldX(/' $L/LedgerScreen.kt"
-mutant ui "the 3D views are not drawn" "sed -i 's/InventoryViews(invDefs, data/InventoryViewsX(invDefs, data/' $L/LedgerScreen.kt"
+mutant ui "rows lose their image" "sed -i 's/ItemThumb(def.collection, r)/Unit/' $C/LedgerView.kt"
+mutant ui "the form loses its photo field" "sed -i 's/PhotoField(/PhotoFieldX(/' $C/LedgerView.kt"
+mutant ui "the 3D views are not drawn" "sed -i 's/InventoryViews(invDefs, data/InventoryViewsX(invDefs, data/' $C/LedgerView.kt"
 mutant ui "number fields are not validated" "sed -i 's/f.type == \"number\"/f.type == \"numberx\"/' $C/LedgerJson.kt"
-mutant ui "the canvas cannot be zoomed" "sed -i 's/detectTransformGestures/detectDragGestures/' $L/InventoryViews.kt"
-mutant ui "no placeholder icon" "sed -i 's/InventoryLayout.icon(collection/InventoryLayout.iconX(collection/' $L/InventoryViews.kt"
+mutant ui "the canvas cannot be zoomed" "sed -i 's/detectTransformGestures/detectDragGestures/' $C/InventoryViews.kt"
+mutant ui "no placeholder icon" "sed -i 's/InventoryLayout.icon(collection/InventoryLayout.iconX(collection/' $C/InventoryViews.kt"
 mutant deps "a 3D engine is added" "echo \"implementation 'com.google.android.filament:filament-android:1.0'\" >> app/build.gradle"
 
 echo
