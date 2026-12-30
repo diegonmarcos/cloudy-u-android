@@ -687,7 +687,7 @@ mutate vertical-undeclared-hidden build.json 's.replace("\"jobs\",\n        \"gr
 mutate fetching-hand-listed build.json 's.replace("\"fetch_all\"\n            ]", "\"fetch_all\", \"fetch_x\"\n            ]")' "S10 ui.sections[scrapers] is not the two rows"
 mutate cgc-service-undeclared build.json 's.replace("\"service\": \"cgc-pvt-mcp\"", "\"service\": \"cgc-ghost-mcp\"")' "S14 search.cgc index mecgc names service cgc-ghost-mcp"
 mutate private-index-opened build.json 's.replace("\"needs_account\": true", "\"needs_account\": false")' "S14 the private index mecgc does not wait"
-mutate repo-in-both-indexes build.json 's.replace("\"cloud-me-pvt-data\",\n            \"cloud-me-pvt-my-ai\"", "\"cloud-data\",\n            \"cloud-u-android\"")' "S14 a repository is in both"
+mutate repo-in-both-indexes build.json 's.replace("\"cloud-me-pvt-data\",\n            \"cloud-me-pvt-my-ai\"", "\"cloud-data\",\n            \"cloudy-u-android\"")' "S14 a repository is in both"
 mutate cgc-section-undispatched "$J/ui/SearchShell.kt" 's.replace("\"cgc\" -> CgcSection(state)", "")' "S14 SearchShell does not dispatch Research and the CGC section"
 mutate graph-tool-dropped "$J/data/FleetCalls.kt" 's.replace("Cgc.GRAPH_TOOL", "\"x\"")' "S14 FleetCalls does not call both tools"
 mutate private-gate-dropped "$J/data/FleetCalls.kt" 's.replace("if (ix.needsAccount && token == null)", "if (false)")' "S14 FleetCalls does not hold the private index behind the Account sign-in"

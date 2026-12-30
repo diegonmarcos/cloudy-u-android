@@ -25,6 +25,16 @@ class CgcTest {
         assertEquals("cgc-pvt-mcp", pvt.service)
         assertFalse(pub.needsAccount)
         assertTrue(pvt.needsAccount)
+        // The cgc-pub server accepts exactly these (cloudy-u-containers cloud-cgc-pub-mcp: index_repos minus private_repos); any other name is refused.
+        assertEquals(
+            listOf(
+                "cloudy-u-android", "cloudy-u-containers", "cloudy-t-infra", "cloudy-u-desktop", "cloudy-u-linux", "cloudy-u-containers_cgc",
+                "cloudy-h-webapps-mob", "cloudy-h-webapps-desk", "cloud-me-pub-shared", "cloud-me-pub-profiles-prf-prs", "cloud-me-pub-profiles-_lnktree",
+                "cloud-me-pub-profiles-leaf.y", "cloud-me-pub-profiles-nexus.z", "cloud-me-pub-profiles-stark.x", "_git-repos-master",
+                "Projects-endeavours", "z-archived_Projects-labtools", "CG-circus", "CG-galaxy",
+            ),
+            pub.repos,
+        )
         assertEquals(listOf("cloud-me-pvt-data", "cloud-me-pvt-my-ai"), pvt.repos)
         assertTrue("no private repository is reachable through the public index", pub.repos.none { it in pvt.repos })
         assertNull(cfg.index("ghost"))
@@ -44,8 +54,9 @@ class CgcTest {
 
     @Test fun aResultOpensOnTheWebAtItsLine() {
         val pub = cfg.index("cgc")!!
-        assertEquals("https://github.com/diegonmarcos/cloudy-u-android/blob/main/a/B.kt#L12", pub.web("cloud-u-android", "a/B.kt", 12))
-        assertEquals("a repo name maps to its GitHub repository", "https://github.com/diegonmarcos/diegonmarcos.github.io/blob/main/x.md#L1", pub.web("front-diegonmarcos", "x.md", null))
+        assertEquals("https://github.com/diegonmarcos/cloudy-u-android/blob/main/a/B.kt#L12", pub.web("cloudy-u-android", "a/B.kt", 12))
+        val renamed = pub.copy(repoNames = mapOf("index-name" to "diegonmarcos.github.io"))
+        assertEquals("a repo name maps to its GitHub repository", "https://github.com/diegonmarcos/diegonmarcos.github.io/blob/main/x.md#L1", renamed.web("index-name", "x.md", null))
     }
 
     private fun refused(edit: (JSONObject) -> Unit): String {
@@ -68,11 +79,11 @@ class CgcTest {
 
     // ── Semantic ───────────────────────────────────────────────────────────────────────────────
     @Test fun semanticHitsCarryRepoPathLineAndAreBestFirst() {
-        val a = Cgc.hits("cloud-u-android", Fixtures.text("cgc-search.json"), 10)
+        val a = Cgc.hits("cloudy-u-android", Fixtures.text("cgc-search.json"), 10)
         assertEquals("a block with no path is dropped, never filled in", 3, a.items.size)
         assertEquals("", a.note)
         val first = a.items[0]
-        assertEquals("cloud-u-android", first.repo)
+        assertEquals("cloudy-u-android", first.repo)
         assertTrue(first.path.endsWith("core/Engine.kt"))
         assertEquals(120, first.line)
         assertEquals(listOf("SearchEngine", "query"), first.symbols)
@@ -106,13 +117,13 @@ class CgcTest {
 
     // ── Graph RAG ─────────────────────────────────────────────────────────────────────────────
     @Test fun graphNodesAreReadWithTheirPath() {
-        val a = Cgc.nodes("cloud-u-android", Fixtures.text("cgc-graph-nodes.json"), 10)
+        val a = Cgc.nodes("cloudy-u-android", Fixtures.text("cgc-graph-nodes.json"), 10)
         assertEquals(2, a.items.size)
         assertTrue(a.items[0].path.endsWith("ui/SearchShell.kt"))
         assertEquals("file", a.items[0].kind)
         assertEquals("The shell: island, first row, second rows", a.items[0].description)
         assertEquals("a node with no path is shown by its id", a.items[1].id, a.items[1].path)
-        assertEquals("cloud-u-android", a.items[1].repo)
+        assertEquals("cloudy-u-android", a.items[1].repo)
         assertEquals(1, Cgc.nodes("r", Fixtures.text("cgc-graph-nodes.json"), 1).items.size)
     }
 

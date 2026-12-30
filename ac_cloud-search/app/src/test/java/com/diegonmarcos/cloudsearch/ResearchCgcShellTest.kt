@@ -143,7 +143,7 @@ class ResearchCgcShellTest {
         assertEquals("http://cloud-cgc-pub-mcp.mesh.diegonmarcos.com:3105/mcp", call.first)
         assertEquals("cgc.octocode.search", call.third.getJSONObject("params").getString("name"))
         val args = call.third.getJSONObject("params").getJSONObject("arguments")
-        assertEquals("query engine", args.getString("query")); assertEquals("cloud-u-android", args.getString("repo"))
+        assertEquals("query engine", args.getString("query")); assertEquals("cloudy-u-android", args.getString("repo"))
         assertEquals("Mcp-Session-Id", call.second.keys.single { it.startsWith("Mcp") })
         compose.onNodeWithTag(CgcTags.web("h0")).assertExists()
     }
