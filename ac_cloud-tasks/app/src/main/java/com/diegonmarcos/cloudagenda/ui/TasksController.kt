@@ -14,7 +14,9 @@ import com.diegonmarcos.cloudagenda.data.Task
 import com.diegonmarcos.cloudagenda.data.TaskFilter
 import com.diegonmarcos.cloudagenda.data.TaskStatus
 import com.diegonmarcos.cloudagenda.data.TasksPrefs
-import com.diegonmarcos.cloudagenda.data.TasksRepository
+import com.diegonmarcos.cloudagenda.data.TasksStore
+import com.diegonmarcos.cloudagenda.data.newEntityId
+import com.diegonmarcos.cloudagenda.time.LocalDate
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -22,12 +24,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * What the pages read and call. State lives here as Compose state; every write goes to [TasksRepository] on [io] and
+ * What the pages read and call. State lives here as Compose state; every write goes to the [TasksStore] on [io] and
  * then re-reads the whole (small) snapshot, so the screen is always what the database holds. The pages themselves
  * are stateless composables over these values, which is what lets the layout-tree tests drive them directly.
  */
 class TasksController(
-    private val repo: TasksRepository,
+    private val repo: TasksStore,
     private val prefs: TasksPrefs,
     private val scope: CoroutineScope,
     private val io: CoroutineDispatcher = Dispatchers.IO,
@@ -59,7 +61,7 @@ class TasksController(
 
     /** First run seeds (idempotent), then everything is read. Safe to call again. */
     fun start() {
-        scope.launch { withContext(io) { repo.seedIfEmpty(); repo.seedSamples(samples, java.time.LocalDate.now()) }; reload() }
+        scope.launch { withContext(io) { repo.seedIfEmpty(); repo.seedSamples(samples, LocalDate.now()) }; reload() }
     }
 
     private suspend fun reload() {
@@ -76,7 +78,7 @@ class TasksController(
         loaded = true
     }
 
-    private fun write(block: (TasksRepository) -> Unit) {
+    private fun write(block: (TasksStore) -> Unit) {
         scope.launch { withContext(io) { block(repo) }; reload() }
     }
 
@@ -123,7 +125,7 @@ class TasksController(
         scope.launch {
             withContext(io) {
                 val target = listId.takeIf { it.isNotBlank() && repo.snapshot().list(it) != null } ?: repo.inboxListId()
-                repo.saveTask(MailIntents.toTask(t, TasksRepository.newId(), target, title, details, TasksRepository.newId()))
+                repo.saveTask(MailIntents.toTask(t, newEntityId(), target, title, details, newEntityId()))
             }
             reload()
         }

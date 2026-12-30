@@ -8,6 +8,9 @@
 # 2. every dataset in fleet-private-paths.json is untracked and gitignored;
 # 3. the materialiser writes each declared dataset from the private checkout
 #    and fails loud when one is missing.
+# 4. a push run takes the private revision that pairs with its public commit, so
+#    a later private commit never changes what that commit is tested against;
+#    a dispatch takes the current private data.
 # Mutations proven below: drop the step -> 1 red; track a dataset -> 2 red;
 # remove a dataset from the private checkout -> 3 red.
 set -uo pipefail
@@ -55,6 +58,7 @@ for p in $paths; do
 done
 
 # materialiser against a fake private checkout
+unset GITHUB_EVENT_NAME   # the runner's own event must not choose a revision for the fixtures below
 FAKE="$WORK/ws"; mkdir -p "$FAKE/1_cicd/src/data" "$FAKE/.fleet-private/fleet-data/2/fleet"
 cp "$MAP" "$FAKE/1_cicd/src/data/"
 for ds in $(python3 -c "import json;print(' '.join(json.load(open('$MAP'))['datasets']))"); do echo '{"fake":true}' > "$FAKE/.fleet-private/fleet-data/2/fleet/$ds.json"; done
@@ -65,4 +69,13 @@ if [ -n "$first" ]; then
   rm "$FAKE/.fleet-private/fleet-data/2/fleet/$first"
   sh "$ROOT/1_cicd/src/scripts/cloud-android-fleet-private-materialise.sh" "$FAKE" >/dev/null 2>&1 && fail "mutation: missing dataset not caught" || ok "mutation: a dataset missing from the private checkout fails loud"
 fi
+# 4. pairing: private "old" at T1, public commit at T2, private "new" at T3
+P="$WORK/pair"; mkdir -p "$P/1_cicd/src/data" "$P/.fleet-private/fleet-data/2/fleet"; cp "$MAP" "$P/1_cicd/src/data/"
+at() { _r="$1"; _t="$2"; shift 2; GIT_AUTHOR_DATE="@$_t +0000" GIT_COMMITTER_DATE="@$_t +0000" git -C "$_r" -c user.name=t -c user.email=t@t "$@"; }
+data() { for ds in $(python3 -c "import json;print(' '.join(json.load(open('$MAP'))['datasets']))"); do echo "$1" > "$P/.fleet-private/fleet-data/2/fleet/$ds.json"; done; git -C "$P/.fleet-private" add -A; at "$P/.fleet-private" "$2" commit -qm "$1"; }
+git -C "$P/.fleet-private" init -qb main; git -C "$P" init -qb main
+data old 1700001000; at "$P" 1700002000 commit -q --allow-empty -m public; data new 1700003000
+got() { git -C "$P/.fleet-private" checkout -q main -- .; GITHUB_EVENT_NAME="$1" sh "$ROOT/1_cicd/src/scripts/cloud-android-fleet-private-materialise.sh" "$P" >/dev/null 2>&1 || echo failed; cat "$P/fleet-private-data/fleet-config.json" 2>/dev/null; }
+[ "$(got push)" = old ] && ok "a push run is paired with its commit, not with the later private commit" || fail "push run did not pair with its commit"
+[ "$(got workflow_dispatch)" = new ] && ok "a dispatch takes the current private data" || fail "dispatch did not take the current data"
 [ "$FAILURES" = 0 ] && echo "PASS fleet-private-materialise" || { echo "FAILED: $FAILURES"; exit 1; }

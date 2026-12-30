@@ -39,8 +39,8 @@ class TermuxGitTransport(private val ctx: Context) : GitTransport {
         unavailable()?.let { throw IOException(it) }
         if (Looper.myLooper() == Looper.getMainLooper()) throw IOException("git in cld.termux cannot run on the main thread")
         return object : GitTransport.Session {
-            override fun git(request: JSONObject): JSONObject = JSONObject(answer(request))
-            override fun chunk(request: JSONObject): JSONObject = JSONObject().put("ok", false).put("error", "this transport answers in one piece")
+            override fun git(request: String): String = answer(JSONObject(request))
+            override fun chunk(request: String): String = fail("this transport answers in one piece")
             override fun close() {}
         }
     }

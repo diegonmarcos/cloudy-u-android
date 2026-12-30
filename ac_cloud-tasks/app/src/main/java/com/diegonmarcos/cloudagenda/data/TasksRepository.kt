@@ -180,11 +180,8 @@ class TasksRepository(private val dbh: TasksDb, private val clock: () -> Long = 
     /** The first list of [projectId] (a list Events is made when the project has none). */
     override fun firstListOf(projectId: String): String = snapshot().listsOf(projectId).firstOrNull()?.id ?: addList(projectId, "Events").id
 
-    /**
-     * Saves [events] as dated tasks of [listId]. An event whose UID was imported before is changed in place (its list, status and
-     * tags kept) with [DuplicateChoice.UPDATE] and left alone with SKIP. One transaction; returns (added, updated, skipped).
-     */
-    fun importEvents(events: List<ImportedEvent>, listId: String, choice: DuplicateChoice): Triple<Int, Int, Int> = db.transaction {
+    /** One transaction. */
+    override fun importEvents(events: List<ImportedEvent>, listId: String, choice: DuplicateChoice): Triple<Int, Int, Int> = db.transaction {
         var added = 0; var updated = 0; var skipped = 0
         for (e in events) {
             val old = taskForUid(e.uid)

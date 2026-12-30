@@ -36,8 +36,8 @@ class GitEngineClientTest {
             if (unavailable != null) throw IOException(unavailable)
             return object : GitTransport.Session {
                 private fun ask(method: String, request: JSONObject): JSONObject { calls += method to request; return answer(method, request) }
-                override fun git(request: JSONObject) = ask("git", request)
-                override fun chunk(request: JSONObject) = ask("chunk", request)
+                override fun git(request: String) = ask("git", JSONObject(request)).toString()
+                override fun chunk(request: String) = ask("chunk", JSONObject(request)).toString()
                 override fun close() {}
             }
         }

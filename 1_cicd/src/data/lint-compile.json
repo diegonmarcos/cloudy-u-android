@@ -6,7 +6,7 @@
     "task": ":app:compileDebugKotlinAndroid"
    },
    "ac_cloud-tasks": {
-    "task": ":app:compileDebugKotlin"
+    "task": ":app:compileDebugKotlinAndroid"
    },
    "ac_cloud-inbox": {
     "env": {

@@ -1,4 +1,4 @@
-// libs:git-core — #1408 THE git engine of Cloud Drive, in-process. Plain JVM so its suite runs on real
+// libs:git-core — #1408 THE git engine of Cloud Drive, in-process. A JVM target so its suite runs on real
 // repositories in a temp directory (file:// remotes) and PIT mutation-tests it.
 //   JGitEngine  every verb on one work tree: status, stage, commit, clone, fetch, pull --rebase, push,
 //               force push/pull, sync, stash push/pop/list, upstream, branches, log, diff, remotes,
@@ -8,65 +8,77 @@
 // The models and the wire (package com.diegonmarcos.cloudlib.gitsync) live here too, so libs:git-sync's
 // screen and client and this engine share one definition. There is no separate engine APK any more:
 // JGit is compiled into Cloud Drive. org.json is compileOnly: Android provides it at runtime.
+// #2490 Kotlin Multiplatform (fleet.kmp.lib, no Android: a jvm() target, and wasmJs when the build asks). src/commonMain is the models,
+// the wire and the command plan; src/main/java (JGit, java.io, org.json) is the jvm target's own source set.
 plugins {
-    id 'org.jetbrains.kotlin.jvm'
+    id 'fleet.kmp.lib'
     id 'org.jetbrains.kotlin.plugin.serialization'
-    id 'info.solidsoft.pitest'
 }
-
-// #2490 the engine's pure models (no JGit, no java.io) live in src/commonMain/kotlin, so the web build compiles the very same files
-sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
-
-java {
-    sourceCompatibility = JavaVersion.VERSION_17
-    targetCompatibility = JavaVersion.VERSION_17
-}
+// fleet.kmp.lib applies this too; named here because the wasm purity guard (W4) reads it from the module
+apply plugin: 'org.jetbrains.kotlin.multiplatform'
 
 kotlin {
-    compilerOptions {
-        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    sourceSets {
+        jvmMain.kotlin.srcDir('src/main/java')
+        jvmTest.kotlin.srcDir('src/test/java')
     }
 }
 
 dependencies {
-    api 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'
-    compileOnly 'org.json:json:20240303'
+    commonMainApi 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'
+    jvmMainCompileOnly 'org.json:json:20240303'
     // JGit 7.8 (EDL/BSD), the maintained pure-Java git. Nothing native; loads on minSdk 26.
-    api 'org.eclipse.jgit:org.eclipse.jgit:7.8.0.202609011348-r'
+    jvmMainApi 'org.eclipse.jgit:org.eclipse.jgit:7.8.0.202609011348-r'
     // SSH over jsch: JGit's ssh.jsch with the maintained mwiede fork in place of com.jcraft:jsch 0.1.55
     // (the fork understands StrictHostKeyChecking=accept-new, which JGitEngine.sshCallback relies on).
-    implementation('org.eclipse.jgit:org.eclipse.jgit.ssh.jsch:7.8.0.202609011348-r') {
+    jvmMainImplementation('org.eclipse.jgit:org.eclipse.jgit.ssh.jsch:7.8.0.202609011348-r') {
         exclude group: 'com.jcraft', module: 'jsch'
     }
-    implementation 'com.github.mwiede:jsch:2.28.7'
-    implementation 'org.slf4j:slf4j-nop:2.0.16'
+    jvmMainImplementation 'com.github.mwiede:jsch:2.28.7'
+    jvmMainImplementation 'org.slf4j:slf4j-nop:2.0.16'
 
-    testImplementation 'junit:junit:4.13.2'
-    testImplementation 'org.json:json:20240303'
+    jvmTestImplementation 'junit:junit:4.13.2'
+    jvmTestImplementation 'org.json:json:20240303'
 }
 
-pitest {
-    pitestVersion = '1.22.1'
-    targetClasses = ['com.diegonmarcos.cloudlib.gitcore.*']
-    // The ssh/session transport callbacks need a live ssh or http server; they are proven on the emulator flow.
-    excludedMethods = ['equals', 'hashCode', 'toString', 'copy', 'copy$default', 'component*',
-                       'sshCallback', 'sessionCallback', 'withAuth', 'ownerOnly']
-    // The jsch session factory only runs against a live ssh server (proven on the emulator flow, not in a JVM suite).
-    excludedClasses = ['com.diegonmarcos.cloudlib.gitcore.JGitEngine$Companion$sshCallback$factory$1']
-    // #1934 only the heavy executed matrix stays out of the per-mutant replay; PlanExecutorFastTest (a representative slice on tiny repos) kills the mutants of the new code.
-    excludedTestClasses = ['com.diegonmarcos.cloudlib.gitcore.SheetCommandMatrixTest']
-    // Closing a resource is not observable from a test (kotlin.io.use / AutoCloseable.use).
-    avoidCallsTo = ['kotlin.jvm.internal', 'kotlin.jdk7.AutoCloseableKt', 'kotlin.io.CloseableKt']
-    threads = 2
-    outputFormats = ['XML', 'HTML']
-    timestampedReports = false
-    mutationThreshold = 80
+// #2490 PIT from its command line: the gradle-pitest plugin only wires a `java` source set, which a multiplatform jvm() target has not.
+// Same version, same targets, exclusions and threshold as the plugin block this replaces.
+configurations { pitTool }
+dependencies { pitTool 'org.pitest:pitest-command-line:1.22.1' }
+
+def pitReportDir = "${buildDir}/reports/pitest".toString()
+tasks.register('pitest', JavaExec) {
+    group = 'verification'
+    dependsOn 'jvmTestClasses'
+    def main = kotlin.jvm().compilations.getByName('main')
+    def test = kotlin.jvm().compilations.getByName('test')
+    classpath = files(configurations.pitTool, test.output.allOutputs, main.output.allOutputs, test.runtimeDependencyFiles)
+    mainClass = 'org.pitest.mutationtest.commandline.MutationCoverageReport'
+    argumentProviders.add({
+        ['--reportDir', pitReportDir,
+         '--sourceDirs', [file('src/commonMain/kotlin'), file('src/main/java')].join(','),
+         '--mutableCodePaths', main.output.classesDirs.files.findAll { it.exists() }.join(','),
+         '--targetClasses', 'com.diegonmarcos.cloudlib.gitcore.*',
+         '--targetTests', 'com.diegonmarcos.cloudlib.gitcore.*',
+         // The ssh/session transport callbacks need a live ssh or http server; they are proven on the emulator flow.
+         '--excludedMethods', 'equals,hashCode,toString,copy,copy$default,component*,sshCallback,sessionCallback,withAuth,ownerOnly',
+         // The jsch session factory only runs against a live ssh server (proven on the emulator flow, not in a JVM suite).
+         '--excludedClasses', 'com.diegonmarcos.cloudlib.gitcore.JGitEngine$Companion$sshCallback$factory$1',
+         // #1934 only the heavy executed matrix stays out of the per-mutant replay; PlanExecutorFastTest (a representative slice on tiny repos) kills the mutants of the new code.
+         '--excludedTestClasses', 'com.diegonmarcos.cloudlib.gitcore.SheetCommandMatrixTest',
+         // Closing a resource is not observable from a test (kotlin.io.use / AutoCloseable.use).
+         '--avoidCallsTo', 'kotlin.jvm.internal,kotlin.jdk7.AutoCloseableKt,kotlin.io.CloseableKt',
+         '--threads', '2',
+         '--outputFormats', 'XML,HTML',
+         '--timestampedReports', 'false',
+         '--mutationThreshold', '80']
+    } as CommandLineArgumentProvider)
 }
 
-tasks.named('test') { finalizedBy 'pitest' }
+tasks.named('jvmTest') { finalizedBy 'pitest' }
 
 // #1934 the survivors in the CI log: every SURVIVED / NO_COVERAGE mutant of the run (class, method, line, mutator), so a weak spot can be killed by a test and not guessed.
-def pitReportPath = "${buildDir}/reports/pitest/mutations.xml".toString()
+def pitReportPath = "${pitReportDir}/mutations.xml".toString()
 tasks.named('pitest') {
     doLast {
         def xml = new File(pitReportPath)

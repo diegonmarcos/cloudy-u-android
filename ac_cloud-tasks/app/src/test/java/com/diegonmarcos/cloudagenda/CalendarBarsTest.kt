@@ -3,12 +3,12 @@ package com.diegonmarcos.cloudagenda
 import com.diegonmarcos.cloudagenda.data.BarEvent
 import com.diegonmarcos.cloudagenda.data.CalendarBars
 import com.diegonmarcos.cloudagenda.data.CalendarMath
+import com.diegonmarcos.cloudagenda.time.LocalDate
+import com.diegonmarcos.cloudagenda.time.YearMonth
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.LocalDate
-import java.time.YearMonth
 
 /** #1757 Linear Bars and Gantt Calendar: bar segmentation across week rows, lane order, the year swipe. Pure JVM. */
 class CalendarBarsTest {
