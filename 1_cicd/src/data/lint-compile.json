@@ -30,7 +30,7 @@
     "task": ":app:compileDebugKotlinAndroid"
    },
    "ad_Capital-Stack-FinTerminal": {
-    "task": ":app:compileDebugKotlin"
+    "task": ":app:compileDebugKotlinAndroid"
    },
    "ac_cloud-news": {
     "task": ":app:compileDebugKotlinAndroid"

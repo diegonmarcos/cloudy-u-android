@@ -23,6 +23,7 @@ on:
     branches: [main]
     paths:
       - "ab_cloud-libs-shared/web/**"
+      - "ab_cloud-libs-shared/build-logic/**"
       - "ab_cloud-libs-shared/libs/platform/**"
       - "ab_cloud-libs-shared/libs/ai/**"
       - "ab_cloud-libs-shared/libs/model-catalogue/**"
