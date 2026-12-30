@@ -9,10 +9,7 @@
     "BuildConfig": "\\bBuildConfig\\b",
     "R.<resource>": "\\bR\\.(string|dimen|color|drawable|id|layout|plurals|array|integer|fraction|style|raw|attr|bool|xml|mipmap|font|anim|menu)\\b"
   },
-  "app_exempt": [
-    {"file": "ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/C3BottomNav.kt", "line": "import com.diegonmarcos.superapp.navbarbottom.NavBarBottom",
-     "why": "FALSE POSITIVE: the lib is genuinely commonMain (libs/ui-nav-bars/src/commonMain/.../navbarbottom/NavBarBottom.kt). Fable-delegated approval."}
-  ],
+  "app_exempt": [],
   "baseline": {
      "apps": {"ac_c3-watchtower": 443,
       "ac_cloud-tasks": 662,

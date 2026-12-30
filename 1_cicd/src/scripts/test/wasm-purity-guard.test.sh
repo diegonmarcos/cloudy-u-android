@@ -155,16 +155,17 @@ mutate "compose resources in the app's commonMain" "$AKT" "s='import androidx.co
 mutate "System in the app's commonMain"            "$AKT" "s+='\nval t = System.currentTimeMillis()\n'" "is not wasm-pure: System."
 mutate "the web build takes a file of app/src/main" "$APP/web/build.gradle.kts" "s+='\nval extra = \"MainActivity.kt\"\n'" "W5 ac_cloud-c3"
 mutate "the web build compiles app/src/main"       "$APP/web/build.gradle.kts" "s+='\nval extra = \"../app/src/main/java\"\n'" "W5 ac_cloud-c3"
-# the approved line (Fable-delegated; #2267 removed the other): exactly it, once; a stale or a further entry is red
+# #2463 libs:ui-nav-bars is multiplatform: its bar and Configs packages are shared, no exemption is left and none may be added
 ANAV=$APP/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/C3BottomNav.kt
 ATILES=$APP/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/cloud/IndexTiles.kt
 mutate "a second forbidden hit in C3BottomNav"   "$ANAV" "s='import com.diegonmarcos.superapp.perms.PermsPlan\n'+s" "C3BottomNav.kt is not wasm-pure"
-mutate "the exempt line twice in C3BottomNav"     "$ANAV" "s+='\nimport com.diegonmarcos.superapp.navbarbottom.NavBarBottom\n'" "C3BottomNav.kt is not wasm-pure"
 mutate "a forbidden hit in IndexTiles"            "$ATILES" "s+='\nval t = System.currentTimeMillis()\n'" "IndexTiles.kt is not wasm-pure"
 mutate "another compose resource in IndexTiles"   "$ATILES" "s+='\nimport androidx.compose.ui.res.stringResource\n'" "IndexTiles.kt is not wasm-pure"
 mutate "painterResource back in IndexTiles (#2267)" "$ATILES" "s='import androidx.compose.ui.res.painterResource\n'+s" "IndexTiles.kt is not wasm-pure"
-mutate "a stale exemption (the line is gone, the entry stays)" "$ANAV" "s=s.replace('import com.diegonmarcos.superapp.navbarbottom.NavBarBottom\n','')" "stale app_exempt entry"
-mutate "a second exemption entry"                 "$DATA" "d=json.loads(s); d['app_exempt'].append({'file':'$AKT','line':'import java.util.UUID','why':'x'}); s=json.dumps(d,indent=2)" "is not an approved line"
+mutate "an exemption entry"                 "$DATA" "d=json.loads(s); d['app_exempt'].append({'file':'$AKT','line':'import java.util.UUID','why':'x'}); s=json.dumps(d,indent=2)" "is not an approved line"
+green "an import of superapp.navbarbottom.NavBarBottom in the app's commonMain" "$AKT" "s=re.sub(r'(?m)^import .*$', 'import com.diegonmarcos.superapp.navbarbottom.NavBarBottom', s, count=1)"
+green "an import of superapp.fleetconfigs in the app's commonMain" "$AKT" "s=re.sub(r'(?m)^import .*$', 'import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsMenu', s, count=1)"
+mutate "superapp.perms.* in the app's commonMain stays forbidden" "$AKT" "s=re.sub(r'(?m)^import .*$', 'import com.diegonmarcos.superapp.perms.PermsPlan', s, count=1)" "is not wasm-pure: import com.diegonmarcos."
 stage; rm -rf "$T/$APP/app/src/commonMain"
 out="$(python3 "$GUARD" "$T")"; rc=$?
 if [ "$rc" -eq 1 ] && grep -qF "W2 ac_cloud-c3: 0 app commonMain lines" <<<"$out"; then ok "the app's commonMain gone goes red (W2)"
