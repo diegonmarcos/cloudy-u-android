@@ -1,5 +1,13 @@
 package com.diegonmarcos.superapp.navbartop1
 
+import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsTags
+import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsPage
+import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsScreen
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.test.performScrollTo
 import android.content.ComponentName
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.Text
@@ -59,6 +67,8 @@ class HomeSettingsBar2484Test {
 
     private fun tap(tag: String) { compose.onNodeWithTag(tag).performClick(); compose.waitForIdle() }
 
+    private fun parent(p: FleetSettingsPage) { compose.onNodeWithTag(FleetSettingsTags.parent(p)).performScrollTo().performClick(); compose.waitForIdle() }
+
     @Test fun `Home opens the grid of the declared pages and a tile opens its page`() {
         show()
         tap(TopFirstRowTags.HOME)
@@ -68,17 +78,21 @@ class HomeSettingsBar2484Test {
         compose.onNodeWithTag(FleetHomeTags.SCREEN).assertDoesNotExist()
     }
 
-    @Test fun `Settings carries every parent, UI and Source are drawn and Apps Configs opens the app's own`() {
+    @Test fun `Settings is the shared first row and page bar with every parent, inline over the page`() {
         show()
         tap(TopFirstRowTags.SETTINGS)
+        compose.onNodeWithTag(TopFirstRowTags.ROW).assertIsDisplayed()
+        compose.onNodeWithTag(FleetSettingsTags.PARENTS).assertIsDisplayed()
         for (p in FleetSettingsPage.entries) compose.onNodeWithTag(FleetSettingsTags.parent(p)).assertExists()
-        tap(FleetSettingsTags.parent(FleetSettingsPage.Ui))
+        compose.onNodeWithTag(FleetSettingsTags.SCREEN).assertIsDisplayed()
+        parent(FleetSettingsPage.Ui)
         compose.onNodeWithTag(FleetUiTags.PAGE).assertIsDisplayed()
-        tap(FleetSettingsTags.parent(FleetSettingsPage.Source))
+        parent(FleetSettingsPage.Source)
         compose.onNodeWithTag(FleetSourceTags.PAGE).assertIsDisplayed()
-        tap(FleetSettingsTags.parent(FleetSettingsPage.AppsConfigs))
+        parent(FleetSettingsPage.AppsConfigs)
         assertEquals(1, configs)
         compose.onNodeWithTag(FleetSettingsTags.SCREEN).assertDoesNotExist()
+        compose.onNodeWithTag(FleetSettingsTags.PARENTS).assertIsDisplayed()
     }
 
     @Test fun `the app's Configs section reads as the Apps Configs subpage of Settings, its page untouched`() {
@@ -89,10 +103,27 @@ class HomeSettingsBar2484Test {
                 onNavigate = {}, onAccount = {}, onConfigs = { configs++ }, appName = "App",
             ) { Text("every field of the app's configs") }
         }
-        compose.onNodeWithTag(FleetSettingsTags.STRIP).assertIsDisplayed()
-        for (p in FleetSettingsPage.entries) compose.onNodeWithTag(FleetSettingsTags.stripParent(p)).assertExists()
+        compose.onNodeWithTag(FleetSettingsTags.PARENTS).assertIsDisplayed()
+        for (p in FleetSettingsPage.entries) compose.onNodeWithTag(FleetSettingsTags.parent(p)).assertExists()
         compose.onNodeWithText("every field of the app's configs").assertIsDisplayed()
-        tap(FleetSettingsTags.stripParent(FleetSettingsPage.Source))
+        parent(FleetSettingsPage.Source)
         compose.onNodeWithTag(FleetSourceTags.PAGE).assertIsDisplayed()
+    }
+
+    @Test fun `a shared Configs page the app asks for is drawn inline with all its tabs, never as a second screen`() {
+        compose.setContent {
+            var open by remember { mutableStateOf(false) }
+            if (open) FleetConfigsScreen(FleetConfigsPage.General, dark = true, onDismiss = { open = false }, onAppConfigs = {})
+            NavBarTopFirstRowScaffold(
+                title = "Files", hierarchy = titleHierarchy(sections.first(), null), sections = sections,
+                onNavigate = {}, onAccount = {}, onConfigs = { open = true }, appName = "App",
+            ) { Text("page") }
+        }
+        tap(TopFirstRowTags.SETTINGS)
+        parent(FleetSettingsPage.AppsConfigs)
+        compose.onNodeWithTag(FleetSettingsTags.PARENTS).assertIsDisplayed()
+        compose.onNodeWithTag(FleetConfigsTags.pageTag(FleetConfigsPage.General.id)).assertIsDisplayed()
+        compose.onNodeWithTag(FleetConfigsTags.TABS).assertExists()
+        compose.onNodeWithTag(FleetConfigsTags.BACK).assertDoesNotExist()
     }
 }

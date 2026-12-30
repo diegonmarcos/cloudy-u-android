@@ -49,11 +49,11 @@ object ProfileStore {
         else -> throw IllegalArgumentException("not a profile store: $store")
     }
 
-    fun load(ctx: Context, store: String): JSONObject? =
-        prefs(ctx, store).getString(KEY, null)?.let { runCatching { JSONObject(it) }.getOrNull() }
+    fun load(ctx: Context, store: String, key: String = KEY): JSONObject? =
+        prefs(ctx, store).getString(key, null)?.let { runCatching { JSONObject(it) }.getOrNull() }
 
-    fun save(ctx: Context, store: String, data: JSONObject) {
-        prefs(ctx, store).edit().putString(KEY, data.toString()).apply()
+    fun save(ctx: Context, store: String, data: JSONObject, key: String = KEY) {
+        prefs(ctx, store).edit().putString(key, data.toString()).apply()
     }
 }
 

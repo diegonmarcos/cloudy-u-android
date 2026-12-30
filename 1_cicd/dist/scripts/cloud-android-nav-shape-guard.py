@@ -930,6 +930,14 @@ def check_first_row(root, spec, bad):
     drawn = re.findall(r"\bPlainIcon\([^\n]*?TopFirstRowTags\.([A-Z_]+)", blank_comments(read(path)))
     if drawn != row["icons"]:
         bad.append(f"N17 {row['file']}: the first row draws {drawn}, not {row['icons']}")
+    # Settings is a page of the app: its parents sit on the shared page bar, and it is no screen of its own
+    page = os.path.join(root, row["settings"])
+    code = blank_comments(read(page)) if os.path.isfile(page) else ""
+    if "NavBarTopSecondRow(" not in code:
+        bad.append(f"N17 {row['settings']}: the Settings parents are not drawn by the shared NavBarTopSecondRow")
+    for own in ("Dialog(", "FleetFullScreen("):
+        if re.search(r"(?<![\w.])" + re.escape(own), code):
+            bad.append(f"N17 {row['settings']}: Settings opens a screen of its own ({own[:-1]})")
 
 
 def main(argv):

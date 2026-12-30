@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tester (#531/#533): Cloud Wallet's top-level tabs are the fleet's bottom nav,
 # at the BOTTOM, and the old top strip is gone. Structure only: order, pill,
-# Me-launch routing and clearance are MEASURED by libs:wallet's
+# selection and clearance are MEASURED by libs:wallet's
 # WalletBottomNavTest (CI tests.unit).
 set -u
 APP="${WALLET_APP:-$(cd "$(dirname "$0")/.." && pwd)}"
@@ -92,12 +92,14 @@ gradle = open(os.path.join(app, 'app/build.gradle')).read()
 p = []
 secs = {s['id']: s for s in ui.get('sections', [])}
 bar = ui.get('bottom_nav', [])
-if bar != ['ids', 'pay', 'me', 'vcards', 'events']:
-    p.append('ui.bottom_nav is %r, not IDs/Pay/Me/Vcards/Events' % bar)
+if bar != ['ids', 'pay', 'home', 'vcards', 'events']:
+    p.append('ui.bottom_nav is %r, not IDs/Pay/Home/VCards/Events' % bar)
 for b in bar:
     if b not in secs: p.append('bottom_nav id %s is not a ui.sections id' % b)
 if ui.get('default_section') not in bar: p.append('ui.default_section is not on the bar')
 if secs.get('me', {}).get('pages'): p.append('Me LAUNCHES cloud-me; it must have no pages')
+if 'me' not in secs or 'me' in bar: p.append('Me is a Home grid tile: a section, not a bar item')
+if 'homeSections(sections)' not in act: p.append('the Home tab does not draw the #2484 grid from the declaration')
 # every wallet tab names its section, every section a tab; every Events page a sub-tab
 tab_sections = re.findall(r'^    \w+\("[^"]+", "(\w+)"\)', tabs.split('enum class TicketsSubTab')[0], re.M)
 for sid in tab_sections:
@@ -137,10 +139,12 @@ open(p, 'w', encoding='utf-8').write(s.replace(old, new, 1))
 PY
     if WALLET_MUT=1 WALLET_APP="$d/ac_cloud-wallet" WALLET_LIB="$d/ab_cloud-libs-shared/libs/wallet" bash "$0" >/dev/null 2>&1; then bad "mutation survived: $1"; else ok "mutation caught: $1"; fi
   }
-  mutate "a bar item leaves ui.bottom_nav" ac_cloud-wallet/build.json '"bottom_nav": ["ids", "pay", "me", "vcards", "events"]' '"bottom_nav": ["ids", "pay", "me", "vcards"]'
+  mutate "a bar item leaves ui.bottom_nav" ac_cloud-wallet/build.json '"bottom_nav": ["ids", "pay", "home", "vcards", "events"]' '"bottom_nav": ["ids", "pay", "home", "vcards"]'
   mutate "the default section leaves the bar" ac_cloud-wallet/build.json '"default_section": "pay"' '"default_section": "config"'
   mutate "an Events page is dropped from the declaration" ac_cloud-wallet/build.json '{"id": "passes", "label": "Passes", "icon": ""},' ''
   mutate "Me grows pages" ac_cloud-wallet/build.json '{"id": "me", "label": "Me", "icon": "me", "pages": []}' '{"id": "me", "label": "Me", "icon": "me", "pages": [{"id": "x", "label": "X"}]}'
+  mutate "Me goes back on the bar" ac_cloud-wallet/build.json '"bottom_nav": ["ids", "pay", "home", "vcards", "events"]' '"bottom_nav": ["ids", "pay", "me", "vcards", "events"]'
+  mutate "the Home grid is hand-listed" ac_cloud-wallet/app/src/main/java/com/diegonmarcos/cloudwallet/MainActivity.kt 'homeSections(sections)' 'listOf()'
   mutate "the bar is a Kotlin enum again" "$K/WalletTabsUi.kt" 'internal fun walletTabOf(' 'internal enum class WalletNavItem { IDs }
 internal fun walletTabOf('
   mutate "the island stops reading NavDecl" "$K/WalletTabsUi.kt" 'val entries = nav.islandEntries' 'val entries = emptyList<Nothing>().islandEntries'

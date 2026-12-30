@@ -16,8 +16,8 @@ const shots = path.join(process.env.RUNNER_TEMP || os.tmpdir(), "web-shots");
 fs.mkdirSync(shots, { recursive: true });
 const ui = JSON.parse(fs.readFileSync(path.join(app, "build.json"), "utf8")).ui;
 const pages = ui.sections.flatMap((s) => (s.pages && s.pages.length ? s.pages : [s]).map((p) => p.id));
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".wasm": "application/wasm", ".json": "application/json" };
-const BASE = "http://fleet.test/";
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".wasm": "application/wasm", ".json": "application/json", ".ttf": "font/ttf", ".glb": "model/gltf-binary" };
+const BASE = "https://fleet.test/";   // a secure context, as published: crypto.subtle and the clipboard exist only there
 const RAW = "/diegonmarcos/cloudy-u-android/main/";
 const bad = [];
 
