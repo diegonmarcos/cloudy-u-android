@@ -155,12 +155,14 @@
    "cat1": "Repos",
    "cat2": "Android",
    "cat3": "",
-   "framework": "",
-   "declared": false,
-   "kind": "none",
+   "framework": "Kotlin/Wasm · Compose Multiplatform",
+   "declared": true,
+   "kind": "wasm",
    "target": "",
-   "reason": "#2463: the web bridge is deleted (owner order); this app is listed in WebApps again when its Kotlin Multiplatform module builds its own wasm.",
-   "urls": [],
+   "reason": "",
+   "urls": [
+    "diegonmarcos.github.io/cloud-web/apps/cloud-calc/"
+   ],
    "sha": "",
    "date": ""
   },
