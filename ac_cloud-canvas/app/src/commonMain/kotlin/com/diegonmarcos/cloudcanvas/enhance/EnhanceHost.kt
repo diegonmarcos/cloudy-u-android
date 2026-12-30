@@ -7,6 +7,11 @@ import androidx.compose.ui.graphics.ImageBitmap
 /** The pickers of the Draw Enhancer: a picture to enhance, save the result, choose the export folder. */
 class EnhanceFiles(val upload: () -> Unit, val save: () -> Unit, val folder: () -> Unit)
 
+/** Which key pays for a run: [key] (printed masked) for this app's own, [why] when there is none. */
+class KeyState(val source: Source, val key: Secret? = null, val why: String = "") {
+    enum class Source { OWN, FLEET, NONE }
+}
+
 /** Everything the Enhancers and Configs > AI ask of the device or the browser. */
 interface EnhanceHost {
     /** True on the phone: what the page says about where the key is kept differs. */
@@ -37,8 +42,8 @@ interface EnhanceHost {
     fun hasOwnKey(): Boolean
     fun saveOwnKey(v: String)
     fun clearOwnKey()
-    /** Which key pays for a run, in one line. */
-    suspend fun keyLine(): String
+    /** Which key pays for a run; Configs > AI words it. */
+    suspend fun keyState(): KeyState
     /** The consent for sending pictures through the fleet's engine; null where no engine exists. */
     val pictureConsent: (() -> Unit)?
     /** Opens Configs > AI from the Enhancer. */
