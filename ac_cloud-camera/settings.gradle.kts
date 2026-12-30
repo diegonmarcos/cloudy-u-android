@@ -1,4 +1,6 @@
 pluginManagement {
+    // #2490 fleet.kmp.lib, for :shared (the web build only, until its checksums cover the APK build too)
+    if (providers.gradleProperty("fleet.wasm").orNull == "true") includeBuild("../ab_cloud-libs-shared/build-logic")
     repositories {
         google()
         maven { name = "MavenCentralGoogleMirror"; url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
@@ -6,15 +8,40 @@ pluginManagement {
     }
 }
 dependencyResolutionManagement {
-    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    val web = providers.gradleProperty("fleet.wasm").orNull == "true"
+    repositoriesMode.set(if (web) RepositoriesMode.PREFER_SETTINGS else RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
         google()
         maven { name = "MavenCentralGoogleMirror"; url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
         mavenCentral()
+        if (web) {
+            ivy {
+                name = "Node.js distributions"
+                url = uri("https://nodejs.org/dist")
+                patternLayout { artifact("v[revision]/[artifact](-v[revision]-[classifier]).[ext]") }
+                metadataSources { artifact() }
+                content { includeModule("org.nodejs", "node") }
+            }
+            ivy {
+                name = "Yarn distributions"
+                url = uri("https://github.com/yarnpkg/yarn/releases/download")
+                patternLayout { artifact("v[revision]/[artifact](-v[revision]).[ext]") }
+                metadataSources { artifact() }
+                content { includeModule("com.yarnpkg", "yarn") }
+            }
+            ivy {
+                name = "Binaryen distributions"
+                url = uri("https://github.com/WebAssembly/binaryen/releases/download")
+                patternLayout { artifact("version_[revision]/[module]-version_[revision]-[classifier].[ext]") }
+                metadataSources { artifact() }
+                content { includeModule("com.github.webassembly", "binaryen") }
+            }
+        }
     }
 }
 rootProject.name = "Camera"
 include(":app")
+if (providers.gradleProperty("fleet.wasm").orNull == "true") include(":shared")
 
 // Task #461 — the ONE shared image-scan engine (ZXing barcode decode + ML Kit
 // OCR + typed-payload parsing), shared BY REFERENCE from ab_cloud-libs-shared.

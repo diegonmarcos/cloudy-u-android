@@ -201,7 +201,8 @@
    "ship-cloud-keyboard-libs.yml",
    "ship-cloud-libs.yml",
    "ship-lib-calc-native.yml",
-   "ship-firestack-aar.yml"
+   "ship-firestack-aar.yml",
+   "ship-cloud-inbox.yml"
   ],
   "workflow": [
    "build-engines-16k.yml",

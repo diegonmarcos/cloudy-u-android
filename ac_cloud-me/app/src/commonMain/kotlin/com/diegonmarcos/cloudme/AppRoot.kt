@@ -112,8 +112,8 @@ fun AppRoot(platform: AppPlatform, start: String?) {
                     }
                 }
                 Box(Modifier.weight(1f).fillMaxWidth().fleetPage(page.id)) {
-                    val path = (listOf(section.id) + chain.map { it.id }.ifEmpty { listOf(page.id) }).joinToString("/")
-                    key(path) { PageBody(platform, path, "${section.label} > ${page.label}") }
+                    val path = pagePath(section.id, chain, page.id)
+                    key(path) { PageBody(platform, nav, path, "${section.label} > ${page.label}") }
                     if (fullTree) Column(Modifier.fillMaxSize().background(MeColors.bg)) {
                         TextButton(onClick = { fullTree = false }) { Text(fleetString("repo_tree_close"), color = MeColors.primary) }
                         WebRepoTree(platform, null)
@@ -160,9 +160,12 @@ private fun WebRepoTree(platform: AppPlatform, area: String?) {
     }
 }
 
+/** A page's content file path under ui/: the section, then the chain of tabs down to the page. */
+internal fun pagePath(section: String, chain: List<NavPage>, page: String): String = (listOf(section) + chain.map { it.id }.ifEmpty { listOf(page) }).joinToString("/")
+
 /** A page's content file: the vault rows' pages are documents of the build, every other one is fetched from beside the app. */
 @Composable
-private fun PageBody(platform: AppPlatform, path: String, title: String) {
+private fun PageBody(platform: AppPlatform, nav: NavDecl, path: String, title: String) {
     var stack by remember { mutableStateOf(platform.docs.document("page:$path")) }
     var why by remember { mutableStateOf("") }
     LaunchedEffect(Unit) {
@@ -188,7 +191,11 @@ private fun PageBody(platform: AppPlatform, path: String, title: String) {
         "heritage" -> WebHeritage(platform)
         "health_full" -> WebGym(platform)
         "repo_tree" -> WebRepoTree(platform, single.str("area"))
-        "hosted_page" -> PageBody(platform, "${single.str("section")}/${single.str("page")}", title)
+        // the named page of another section: its file sits under its containers' folders, as on the phone
+        "hosted_page" -> {
+            val (host, id) = single.str("section") to single.str("page")
+            PageBody(platform, nav, pagePath(host, nav.section(host)?.path(id).orEmpty(), id), title)
+        }
         null -> Blocks(platform, blocks, title)
         else -> NotInWeb(title, path)
     }

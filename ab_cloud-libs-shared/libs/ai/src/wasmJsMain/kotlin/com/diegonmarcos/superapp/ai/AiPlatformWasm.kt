@@ -109,3 +109,11 @@ object AiAttachments {
     fun safeName(n: String): String = AiMime.safeName(n)
     fun imageStore(@Suppress("UNUSED_PARAMETER") ctx: AiCtx) = AiImageStore(AiFile(IMAGES))
 }
+
+/** The browser page draws with DejaVu, which has no emoji: each composer glyph it lacks takes a symbol it has. */
+internal fun aiGlyph(glyph: String): String = WEB_GLYPHS[glyph] ?: glyph
+
+private val WEB_GLYPHS = mapOf(
+    "🤖" to "☺", "✨" to "✦", "🎚" to "☰", "🔌" to "⌘", "🎓" to "★", "📁" to "▤",
+    "🌎" to "◉", "🌐" to "◎", "🧩" to "❖", "🪝" to "⚓",
+)
