@@ -65,6 +65,7 @@
         "_doc": "#2490 the web build is this app's own Kotlin Multiplatform module: the WASM-MANAGED job of its Ship runs <module>:wasmJsBrowserDistribution from the same commit as the APK and publishes gh_asset. docs: the documents the APK bakes into BuildConfig, each named by its C3Doc (wasmJsMain/PlatformDataSource.kt puts the composites together). walk: the pages the headless walk opens. The pages AppRoot does not draw yet are listed in its navigation and say so.",
         "kind": "wasm",
         "module": ":app",
+        "datasets_url": "https://raw.githubusercontent.com/diegonmarcos/cloudy-u-android/main/data/fleet/",
         "host": "ubuntu-latest",
         "entry": "index.html",
         "artifact": "Cloud-C3.wasm.zip",
@@ -75,7 +76,8 @@
           "test-c3-web.sh"
         ],
         "inputs": [
-          "data"
+          "data",
+          "../ab_cloud-libs-shared/libs/fleet-data-client/src/main/java/com/diegonmarcos/superapp/fleetdata/MlCatalog.kt"
         ],
         "walk": [
           "home",
@@ -106,6 +108,28 @@
           "stores_wasm",
           "stores_bin_apk",
           "obs_logs",
+          "agi_healing_system",
+          "agi_healing_watchdog",
+          "agi_morpheus_workflows",
+          "agi_morpheus_health",
+          "agi_morpheus_fleet",
+          "agi_healing_watchtower",
+          "agi_claude",
+          "agi_lite",
+          "agi_plugins",
+          "agi_ctx_agents",
+          "agi_skills",
+          "agi_hooks",
+          "agi_memory",
+          "agi_agents_active",
+          "stores_tickets_open",
+          "stores_commits",
+          "stores_workflows",
+          "stores_queues",
+          "stores_builds",
+          "stores_releases",
+          "stores_images",
+          "stores_bin",
           "general",
           "about"
         ],
@@ -150,7 +174,9 @@
           "DEPLOY_ENGINES": "data/deploy_engines.json",
           "STORAGE_DECL": "data/storage_decl.json",
           "ALERT_LAYOUT": "data/alert_layout.json",
-          "CATEGORY_TREE": "data/category_tree.json"
+          "CATEGORY_TREE": "data/category_tree.json",
+          "DATASETS_URL": "build.json::web.datasets_url",
+          "WATCHTOWER_STRINGS": "app/src/main/res/values/watchtower.xml"
         }
       }
     },
@@ -359,6 +385,7 @@
         "gh_asset": "Cloud-KG-Store.wasm.zip",
         "portal_slug": "cloud-kg-store",
         "size_budget_mb": 25,
+        "kg_url": "https://raw.githubusercontent.com/diegonmarcos/cloudy-u-android/main/data/fleet/app/com.diegonmarcos.cloudkgstore/kg.json",
         "me_raw": "https://raw.githubusercontent.com/{owner}/{repo}/{ref}/{entry}",
         "docs": {
           "ui.sections": "build.json::ui.sections",
@@ -373,7 +400,6 @@
           "../ab_cloud-libs-shared/libs/ai/src/wasmJsMain",
           "../ab_cloud-libs-shared/libs/ai/src/main/assets",
           "../ab_cloud-libs-shared/libs/model-catalogue/src/main/assets",
-          "../data/fleet/app/com.diegonmarcos.cloudkgstore/kg.json",
           "../aa_cloud-superapp/data/fleet-endpoints.json",
           "../1_cicd/src/data/debug-ports.json"
         ]
@@ -429,7 +455,7 @@
       "application_id": "com.diegonmarcos.cloudme",
       "description": "Diego's Cloud Me — the personal-administration half of the constellation. Where Cloud SuperApp is the launcher for everything the cloud runs, Cloud Me is the la",
       "web": {
-        "_doc": "#2490 the web build is this app's own Kotlin Multiplatform module: the WASM-MANAGED job of ship-cloud-me.yml runs <module>:wasmJsBrowserDistribution from the same commit as the APK and publishes gh_asset. docs: the parts of this file and the public declarations the page reads; no private data reaches the page (the family tree is imported in the browser).",
+        "_doc": "#2490 the web build is this app's own Kotlin Multiplatform module: the WASM-MANAGED job of ship-cloud-me.yml runs <module>:wasmJsBrowserDistribution from the same commit as the APK and publishes gh_asset. docs: the parts of this file and the public declarations the page reads; no private data is packed into the page (the public family tree is fetched at run time).",
         "kind": "wasm",
         "module": ":app",
         "host": "ubuntu-latest",
@@ -439,19 +465,47 @@
         "portal_slug": "cloud-me",
         "size_budget_mb": 20,
         "inputs": [
-          "data/ui/buro/nav-value.json",
-          "data/ui/buro/performance.json",
-          "data/health/health_gym.json"
+          "data/health/health_gym.json",
+          "data/ui/pers/heritage.json"
         ],
+        "frame_refused": [
+          "github.com"
+        ],
+        "static_assets": {
+          "ui": [
+            "data/ui"
+          ],
+          "web": [
+            "data/web/me-links.json",
+            "data/web/geo-atlas.html",
+            "data/web/geo-collections.html",
+            "data/web/geo-globe.html",
+            "data/web/geo-stats.html",
+            "data/web/geo-timeline.html",
+            "data/web/repos-explorer.html",
+            "data/web/repos-explorer.json",
+            "data/web/repos-tree.html"
+          ],
+          "web/geo-img": [
+            "data/web/geo-img"
+          ],
+          "repos": [
+            "data/repos/repos.outline.json"
+          ],
+          "web/trackers": [
+            "data/web/trackers"
+          ]
+        },
         "testers": [
           "test-me-web.sh"
         ],
         "docs": {
           "sections.json": "build.json::ui.sections",
           "bottom_nav.json": "build.json::ui.bottom_nav",
-          "nav-value.json": "data/ui/buro/nav-value.json",
-          "performance.json": "data/ui/buro/performance.json",
-          "health_gym.json": "data/health/health_gym.json"
+          "lnktree_cache.json": "build.json::ui.lnktree_cache",
+          "frame_refused.json": "build.json::web.frame_refused",
+          "health_gym.json": "data/health/health_gym.json",
+          "heritage.json": "data/ui/pers/heritage.json"
         }
       }
     },
@@ -521,7 +575,7 @@
       "web": {
         "kind": "container",
         "target": "cloud-notes-web",
-        "reason": "#2490 third-party fork (AFFiNE/BlockSuite editor in a Capacitor shell): the Android app is not rewritten; the web build is the editor's own browser build, served by its container."
+        "reason": "#2490 third-party editor fork in a Capacitor shell: the Android app is not rewritten; the web build is the editor's own browser build, served by its container."
       }
     },
     {
@@ -573,8 +627,39 @@
       "application_id": "com.diegonmarcos.cloudstore",
       "description": "Diego's Cloud Store — the constellation app store as its own APK (#865). Hosts libs:appstore: the Cloud fleet list (install, update, download-all, auto-update o",
       "web": {
-        "kind": "none",
-        "reason": "#2463: the web bridge is deleted (owner order); this app is listed in WebApps again when its Kotlin Multiplatform module builds its own wasm."
+        "_doc": "#2490 the web build is this app's own Kotlin Multiplatform module: the WASM-MANAGED job of its Ship runs <module>:wasmJsBrowserDistribution from the same commit as the APK and publishes gh_asset. data: the published documents the pages read at run time (libs:appstore StoreDoc ids); docs: the parts of this file the page reads.",
+        "kind": "wasm",
+        "module": ":app",
+        "host": "ubuntu-latest",
+        "entry": "index.html",
+        "artifact": "Cloud-Store.wasm.zip",
+        "gh_asset": "Cloud-Store.wasm.zip",
+        "portal_slug": "cloud-store",
+        "size_budget_mb": 20,
+        "testers": [
+          "test-store-web.sh"
+        ],
+        "data": {
+          "fleet": "https://raw.githubusercontent.com/diegonmarcos/cloudy-u-android/main/aa_cloud-superapp/data/constellation-fleet.json",
+          "lib-consumers": "https://raw.githubusercontent.com/diegonmarcos/cloudy-u-android/main/aa_cloud-superapp/data/lib-consumers.json",
+          "catalogue": "https://raw.githubusercontent.com/diegonmarcos/cloudy-u-android/main/ab_cloud-libs-shared/libs/appstore/src/main/assets/store-catalogue.json",
+          "ipc": "https://raw.githubusercontent.com/diegonmarcos/cloudy-u-android/main/aa_cloud-superapp/data/ipc-mesh.json",
+          "identity": "https://raw.githubusercontent.com/diegonmarcos/cloudy-u-android/main/aa_cloud-superapp/data/fleet-identity.json",
+          "declared-apps": "https://raw.githubusercontent.com/diegonmarcos/cloudy-u-android/main/aa_cloud-superapp/build.json",
+          "release": "https://api.github.com/repos/diegonmarcos/cloudy-u-android/releases/tags/latest",
+          "runs": "https://api.github.com/repos/diegonmarcos/cloudy-u-android/actions/runs?branch=main&per_page=100",
+          "commits": "https://api.github.com/repos/diegonmarcos/cloudy-u-android/commits?sha=main&per_page=100"
+        },
+        "docs": {
+          "sources": "build.json::web.data",
+          "ui.sections": "build.json::ui.sections",
+          "ui.bottom_nav": "build.json::ui.bottom_nav",
+          "ui.default_section": "build.json::ui.default_section",
+          "about": "build.json::configs_pages.about",
+          "downloads": "build.json::downloads",
+          "auto_update": "build.json::release.auto_update",
+          "perms": "build.json::perms"
+        }
       }
     },
     {
@@ -707,7 +792,7 @@
       "application_id": "com.diegonmarcos.cloudtoolssmallllms",
       "description": "Cloud Tools Small LLMs - an AI chat that does simple, direct text jobs with small, cheap models only, calling OpenRouter directly with the user's own token. A r",
       "web": {
-        "_doc": "#2490 the web build is this app's own Kotlin Multiplatform module: the WASM-MANAGED job of ship-cloud-tools-small-llms.yml runs :app:wasmJsBrowserDistribution from the same commit as the APK and publishes gh_asset. Models, MLs and Apps are the APK's commonMain pages; AI, Store, Sensors and Settings act on the phone and say so. docs: the public files the page reads.",
+        "_doc": "#2490 the web build is this app's own Kotlin Multiplatform module: the WASM-MANAGED job of ship-cloud-tools-small-llms.yml runs :app:wasmJsBrowserDistribution from the same commit as the APK and publishes gh_asset. Models, MLs and Apps are the APK's commonMain pages; AI is libs:ai's chat over the fleet agent gateway's public route (the browser_url of ai.gateway_service in the fleet declaration), signed with the fleet bearer the person types into the page; Store, Sensors and Settings act on the phone and say so. docs: the public files the page reads.",
         "kind": "wasm",
         "module": ":app",
         "host": "ubuntu-latest",
@@ -716,13 +801,28 @@
         "gh_asset": "Cloud-Tools-Small-LLMs.wasm.zip",
         "portal_slug": "cloud-tools-small-llms",
         "size_budget_mb": 20,
+        "inputs": [
+          "../ab_cloud-libs-shared/libs/ai/src/main/assets",
+          "../aa_cloud-superapp/data/fleet-endpoints.json"
+        ],
+        "ai": {
+          "_doc": "The browser chat's gateway: cloudy-ai-api's agents route (my-ai-api, OpenAI-shaped) on the shared c3-pvt tier. The page holds no key: the edge checks the fleet bearer and the gateway holds the provider keys.",
+          "gateway_service": "ai-gateway",
+          "chat_path": "/v1/chat/completions"
+        },
         "docs": {
           "tools-models": "../data/fleet/app/com.diegonmarcos.cloudtoolssmallllms/tools-models.json",
           "constellation-fleet": "../aa_cloud-superapp/data/constellation-fleet.json",
           "ml-pages": "build.json::ui.ml_pages",
           "ui.sections": "build.json::ui.sections",
           "ui.bottom_nav": "build.json::ui.bottom_nav",
-          "ui.default_section": "build.json::ui.default_section"
+          "ui.default_section": "build.json::ui.default_section",
+          "web_ai": "build.json::web.ai",
+          "asset:ai/ai-design.json": "../ab_cloud-libs-shared/libs/ai/src/main/assets/ai/ai-design.json",
+          "asset:ai/ai-tasks.json": "../ab_cloud-libs-shared/libs/ai/src/main/assets/ai/ai-tasks.json",
+          "asset:ai/ai-catalogue.json": "../ab_cloud-libs-shared/libs/ai/src/main/assets/ai/ai-catalogue.json",
+          "asset:ai/model-tabs.json": "../ab_cloud-libs-shared/libs/ai/src/main/assets/ai/model-tabs.json",
+          "asset:ai/models-snapshot.json": "../ab_cloud-libs-shared/libs/ai/src/main/assets/ai/models-snapshot.json"
         }
       }
     },
@@ -755,11 +855,22 @@
         "testers": [
           "test-wallet-web.sh"
         ],
+        "walk_extra": [
+          "card",
+          "qr"
+        ],
+        "fallback_fonts": [
+          "web-fonts/NotoEmoji.ttf"
+        ],
+        "inputs": [
+          "web-fonts"
+        ],
         "docs": {
           "ui.sections": "build.json::ui.sections",
           "ui.bottom_nav": "build.json::ui.bottom_nav",
           "ui.default_section": "build.json::ui.default_section",
-          "wallet": "app/src/main/assets/wallet.json"
+          "wallet": "app/src/main/assets/wallet.json",
+          "profile": "build.json::ui.profile_default"
         },
         "static_assets": {
           "wallet": [

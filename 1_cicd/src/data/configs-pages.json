@@ -312,7 +312,7 @@
     ]
   },
   "tabs": {
-    "_doc": "#1852 THE order of every app's Configs strip: the app's OWN tabs first, then a `|` divider, then the shared tabs in exactly this order: General, Notifications, Agents, Cache & Data, Perms, Logcat, X-Ray App, Remote Control, About (`tail.ids`; the lib draws it in FleetConfigsExtensions.stripOrder / withTail, so every app follows from the one list). An app with no tabs of its own gets the shared tabs from the shared Configs screen of libs:ui-nav-bars (FleetConfigsScreen draws FleetConfigsTabs, no leading divider as it has nothing to divide from). An app that declares Configs tabs of its own (build.json::configs_pages.top_nav, ui.modes entries with tab `configs` where kind fleet_<id> is the shared page <id>, or the pages of ui.sections[id=configs]) must declare them in that order: own tabs first, then the shared ids it carries as a subsequence of `tail.ids`, always including `shared` (General, Perms, About; Agents, Logcat and X-Ray App come from the opt-in libs and need no declaration). `shared` = the three pages the lib itself draws (FleetConfigsPage, T0); `draw` = the needles one non-test source of an app with Configs tabs of its own must hold (the tabs are drawn, not only declared; T4); `no_build_json` = a[acd]_* folders that are no app (T5). Read by 1_cicd/src/scripts/cloud-android-configs-tabs-guard.py (workflow configs-tabs-guard.yml), mutation-tested by 1_cicd/src/scripts/test/configs-tabs-guard.test.sh.",
+    "_doc": "#1852 THE order of every app's Configs strip: the app's OWN tabs first, then a `|` divider, then the shared tabs in exactly this order: General, Notifications, Agents, Cache & Data, Perms, Logcat, X-Ray App, Remote Control, About (`tail.ids`; the lib draws it in FleetConfigsExtensions.stripOrder / withTail, so every app follows from the one list). An app with no tabs of its own gets the shared tabs from the shared Configs screen of libs:ui-nav-bars (FleetConfigsScreen draws FleetConfigsTabs, no leading divider as it has nothing to divide from). An app that declares Configs tabs of its own (build.json::configs_pages.top_nav, ui.modes entries with tab `configs` where kind fleet_<id> is the shared page <id>, or the pages of ui.sections[id=configs]) must declare them in that order: own tabs first, then the shared ids it carries as a subsequence of `tail.ids`, always including `shared` (General, Perms, About; Agents, Logcat and X-Ray App come from the opt-in libs and need no declaration). `shared` = the three pages the lib itself draws (FleetConfigsPage, T0); `draw` = the needles one non-test source of an app with Configs tabs of its own must hold (the tabs are drawn, not only declared; T4); `roots` = files that must each hold one (T4); `no_build_json` = a[acd]_* folders that are no app (T5). Read by 1_cicd/src/scripts/cloud-android-configs-tabs-guard.py (workflow configs-tabs-guard.yml), mutation-tested by 1_cicd/src/scripts/test/configs-tabs-guard.test.sh.",
     "shared": [
       "general",
       "perms",
@@ -329,6 +329,10 @@
       "FleetGeneralPage(",
       "FleetConfigsScreen("
     ],
+    "roots": {
+      "_doc": "#2490 apps whose APK and web page are drawn by separate roots: each file must hold a `draw` needle of its own (T4).",
+      "ac_cloud-browser": ["app/src/main/java/com/diegonmarcos/cloudbrowser/MainActivity.kt", "app/src/commonMain/kotlin/com/diegonmarcos/cloudbrowser/web/BrowserWebApp.kt"]
+    },
     "no_build_json": {
       "_doc": "a[acd]_* directories that are no app (T5): each with its reason.",
       "ac_ANDROID_______________________________": "A docs marker folder holding one empty a.md, no app and no build.json."
