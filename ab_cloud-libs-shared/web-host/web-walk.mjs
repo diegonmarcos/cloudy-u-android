@@ -39,6 +39,9 @@ await context.route("**/*", (route) => {
     if (!fs.existsSync(file)) return route.fulfill({ status: 404, body: "not in the dist" });
     return route.fulfill({ status: 200, contentType: TYPES[path.extname(file)] || "application/octet-stream", body: fs.readFileSync(file) });
   }
+  // web.walk_fixtures: {"<raw path of another repo>": "<app file>"}, the published data a page reads that this checkout does not hold
+  const fixture = url.host === "raw.githubusercontent.com" && web?.walk_fixtures?.[url.pathname];
+  if (fixture) return route.fulfill({ status: 200, headers: cors, contentType: "application/json", body: fs.readFileSync(path.join(app, fixture)) });
   const local = url.host === "raw.githubusercontent.com" && url.pathname.startsWith(RAW) ? path.join(root, decodeURIComponent(url.pathname.slice(RAW.length))) : "";
   if (local && fs.existsSync(local)) return route.fulfill({ status: 200, headers: cors, contentType: TYPES[path.extname(local)] || "application/octet-stream", body: fs.readFileSync(local) });
   return route.fulfill({ status: 200, headers: cors, contentType: "application/json", body: "{}" });
