@@ -339,18 +339,8 @@ android {
     if (testApp) {
         sourceSets.getByName("debug").res.srcDir("src/testApp/res")
         sourceSets.getByName("release").res.srcDir("src/testApp/res")
-        sourceSets.getByName("debug").kotlin.srcDir("src/testApp/kotlin")
-        sourceSets.getByName("release").kotlin.srcDir("src/testApp/kotlin")
-        // src/navWalk is NOT a bench entry point (BenchProvisionSourceTest lints only the bench dirs above): it poses one offline
-        // account for the emulator nav walk, outside the ConnectViewModel on purpose, because no mail server exists there to prove one.
-        sourceSets.getByName("debug").kotlin.srcDir("src/navWalk/kotlin")
-        sourceSets.getByName("release").kotlin.srcDir("src/navWalk/kotlin")
-        sourceSets.getByName("debug").kotlin.srcDir("src/benchShared/kotlin")
-        sourceSets.getByName("release").kotlin.srcDir("src/benchShared/kotlin")
         sourceSets.getByName("debug").manifest.srcFile("src/testApp/AndroidManifest.xml")
         sourceSets.getByName("release").manifest.srcFile("src/testApp/AndroidManifest.xml")
-    } else {
-        sourceSets.getByName("test").kotlin.srcDir("src/benchShared/kotlin")
     }
 
     // Reproducible builds: the compiled ART baseline profile (assets/dexopt/baseline.prof)
@@ -440,6 +430,18 @@ android {
         unitTests {
             isIncludeAndroidResources = true
         }
+    }
+}
+
+// #2490 the test-only Kotlin dirs of the gate above and below, on the Kotlin source sets: a multiplatform module does not read
+// android.sourceSets.kotlin.srcDir. src/benchShared rides with the bench sources on -PtestApp, else it is compiled into the unit tests.
+extensions.configure<org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension> {
+    if (testApp) {
+        listOf("androidDebug", "androidRelease").forEach {
+            sourceSets.maybeCreate(it).kotlin.srcDirs("src/testApp/kotlin", "src/navWalk/kotlin", "src/benchShared/kotlin")
+        }
+    } else {
+        sourceSets.maybeCreate("androidUnitTest").kotlin.srcDir("src/benchShared/kotlin")
     }
 }
 
