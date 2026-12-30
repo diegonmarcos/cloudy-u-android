@@ -1,5 +1,6 @@
 package com.diegonmarcos.cloudnav.tracker
 
+import kotlinx.datetime.toJavaZoneId
 import android.app.TimePickerDialog
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -257,7 +258,7 @@ private fun DayCalendar(ui: DayUi, zone: ZoneId) {
     // #1887 the day/night strip follows the city the night was slept in, on that city's own 24 h and clock
     val light = remember(ui.date, ui.sleep, ui.day) { DaySegments.dayLight(ui.date, ui.sleep, ui.day, zone) }
     Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).testTag("day:calendar"), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        DayNightStrip(light.daylight, light.from, light.to, zone = light.zone, place = light.city?.let { "$it, ${light.zone.id}" })
+        DayNightStrip(light.daylight, light.from, light.to, zone = light.zone.toJavaZoneId(), place = light.city?.let { "$it, ${light.zone.id}" })
         ActivityStrip(blocks, a, b)
         StateLegend()
     }
@@ -499,7 +500,7 @@ private fun AddVisitDialog(range: Pair<Long, Long>, zone: ZoneId, onDismiss: () 
 private fun TripsTabView(ui: DayUi, actions: DayActions) {
     val p = LocalKitPalette.current
     var editHome by remember { mutableStateOf(false) }
-    var open by remember { mutableStateOf<LocalDate?>(null) }
+    var open by remember { mutableStateOf<kotlinx.datetime.LocalDate?>(null) }
     if (editHome) NameDialog("Home city", ui.homeOverride ?: ui.trips.home ?: "", { editHome = false }) { editHome = false; actions.onHome(it) }
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { KitSectionHeader("Trips", "Consecutive nights away from home, grouped by the city you slept in. Vehicle distance only (walking excluded).") }

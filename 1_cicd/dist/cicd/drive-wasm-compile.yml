@@ -1,0 +1,45 @@
+# #2490 Cloud Drive's src/commonMain compiles for Kotlin/Wasm: the APK build only proves it for Android, so a JVM-only call in the shared code
+# would otherwise be found the day the page is built. Compile only, nothing is published.
+name: drive-wasm-compile
+on:
+  push:
+    branches: [main]
+    paths:
+      - "ac_cloud-drive/app/src/commonMain/**"
+      - "ac_cloud-drive/app/build.gradle"
+      - "ac_cloud-drive/build.gradle"
+      - "ac_cloud-drive/settings.gradle"
+      - "ab_cloud-libs-shared/build-logic/**"
+      - "ab_cloud-libs-shared/libs/ui-kit/src/commonMain/**"
+      - "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/**"
+      - "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/**"
+      - "ab_cloud-libs-shared/libs/ui-icons/src/commonMain/**"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: drive-wasm-compile-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+      - name: Android build environment (JDK, SDK, Gradle with cache; throwaway keystore, nothing is signed)
+        uses: ./.github/actions/android-compile-env
+        with:
+          app: ac_cloud-drive
+      - name: Compile the shared code for Kotlin/Wasm (:app:compileKotlinWasmJs)
+        working-directory: ac_cloud-drive
+        env:
+          YARN_IGNORE_PATH: "1"
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.BITWARDEN_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
+          GITHUB_ACTOR: ${{ github.actor }}
+        run: gradle -Pfleet.wasm=true :app:compileKotlinWasmJs --no-daemon --no-configuration-cache --console=plain

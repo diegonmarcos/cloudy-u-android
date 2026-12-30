@@ -1,5 +1,8 @@
 package com.diegonmarcos.cloudnav.tracker
 
+import kotlinx.datetime.toKotlinTimeZone
+import kotlinx.datetime.toJavaLocalDate
+import com.diegonmarcos.cloudnav.maps.parse
 import com.diegonmarcos.cloudnav.maps.TlKind
 import com.diegonmarcos.cloudnav.maps.TlSegment
 import com.diegonmarcos.cloudnav.maps.takeout.FileSource
@@ -134,22 +137,22 @@ class KmlImportExploredTest {
         val st = sleepDay("Dunmore Bay")
         val sleep = DaySegments.sleepOf(st, emptyList(), gaz, zone)
         assertNotNull("the sleep place is known", sleep)
-        assertEquals("Dunmore Bay", sleep!!.city); assertEquals(tokyo, sleep.zone)
-        val l = DaySegments.dayLight(st.date, sleep, emptyList(), zone)
-        assertEquals(tokyo, l.zone)
-        assertEquals("the strip is the city's own 24 h", st.date.atStartOfDay(tokyo).toInstant().toEpochMilli(), l.from)
+        assertEquals("Dunmore Bay", sleep!!.city); assertEquals(tokyo.toKotlinTimeZone(), sleep.zone)
+        val l = DaySegments.dayLight(st.date.toJavaLocalDate(), sleep, emptyList(), zone)
+        assertEquals(tokyo.toKotlinTimeZone(), l.zone)
+        assertEquals("the strip is the city's own 24 h", st.date.toJavaLocalDate().atStartOfDay(tokyo).toInstant().toEpochMilli(), l.from)
         assertTrue(l.daylight.known)
         val rise = Instant.ofEpochMilli(l.daylight.sunriseMs!!).atZone(tokyo).toLocalTime(); val set = Instant.ofEpochMilli(l.daylight.sunsetMs!!).atZone(tokyo).toLocalTime()
         assertTrue("sunrise $rise in local time", rise.hour in 5..6)
         assertTrue("sunset $set in local time", set.hour in 17..18)
         val h = sleepDay("Aldoria")
-        assertEquals("a home day keeps the home city's clock", zone, DaySegments.dayLight(h.date, DaySegments.sleepOf(h, emptyList(), gaz, zone), emptyList(), zone).zone)
+        assertEquals("a home day keeps the home city's clock", zone.toKotlinTimeZone(), DaySegments.dayLight(h.date.toJavaLocalDate(), DaySegments.sleepOf(h, emptyList(), gaz, zone), emptyList(), zone).zone)
     }
 
     @Test fun `the Day header leads with the sleep city and keeps every earlier field (rule 16)`() {
         val st = sleepDay("Dunmore Bay")
         val sleep = DaySegments.sleepOf(st, emptyList(), gaz, zone)
-        val day = DayTimeline.build(imported.segments, DayTimeline.dayStart(st.date, zone), DayTimeline.dayStart(st.date.plusDays(1), zone))
+        val day = DayTimeline.build(imported.segments, DayTimeline.dayStart(st.date.toJavaLocalDate(), zone), DayTimeline.dayStart(st.date.toJavaLocalDate().plusDays(1), zone))
         val bar = DayDetails.bar(day, StepsTotal(1234, null))
         val f = DayHeader.fields(bar, sleep)
         assertEquals("City" to "Dunmore Bay", f.first())

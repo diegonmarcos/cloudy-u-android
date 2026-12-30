@@ -78,7 +78,7 @@ class TimelineWalkTest {
         val date = Instant.ofEpochMilli(fixes.first().ts).atZone(zone).toLocalDate()
         val a = DayTimeline.dayStart(date, zone); val b = minOf(DayTimeline.dayStart(date.plusDays(1), zone), now)
         val day = DayTimeline.build(TimelineSync.view(ctx, a - 12 * 3_600_000L, b), a, b)
-        val rows = TrackerRows.timeline(TrackerDebugApiProvider.segments(ctx, date.toString(), now, zone))
+        val rows = TrackerRows.timeline(TrackerDebugApiProvider.segments(ctx, date.toString(), now, zone).kx())
         assertEquals("Timeline and Day show the same stays", day.count { it is DaySeg.Stay }, rows.count { it.type == "STAY" })
         assertEquals("Timeline and Day show the same moves", day.count { it is DaySeg.Move }, rows.count { it.type == "MOVE" })
         assertTrue("the Day page shows km", DayDetails.bar(day, StepsTotal(null, "walk test")).distanceM > 0.0)

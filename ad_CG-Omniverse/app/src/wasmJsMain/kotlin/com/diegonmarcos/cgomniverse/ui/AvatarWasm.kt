@@ -8,19 +8,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import com.diegonmarcos.cgomniverse.Avatar
 import com.diegonmarcos.cgomniverse.AvatarSpec
-import com.diegonmarcos.fleet.platform.AppPlatform
-import com.diegonmarcos.fleet.platform.FleetRequest
 import com.diegonmarcos.fleet.platform.HostedWebView
-import com.diegonmarcos.fleet.platform.LocalAppPlatform
 import com.diegonmarcos.fleet.platform.WebHost
 import com.diegonmarcos.superapp.cgc.AiAnswer
 import com.diegonmarcos.superapp.cgc.AiResult
-import com.diegonmarcos.superapp.cgc.HttpReply
-import com.diegonmarcos.superapp.cgc.OpenRouterAvatar
 import kotlinx.coroutines.delay
 
 private const val SCENE_PAGE = "assets/avatar/index.html"
-private const val KEY_STORE = "cg_omniverse_ai_keys"
 
 // Compose puts the iframe inside a shadow root, which document.querySelector does not enter
 private const val JS_FRAME = """const find = (r) => { let f = r.querySelector('iframe[src$="assets/avatar/index.html"]'); if (f) return f;
@@ -73,42 +67,19 @@ internal actual fun PlatformAvatarScene(spec: AvatarSpec, bottomCss: () -> Int, 
     DisposableEffect(Unit) { onDispose { onScene(null); jsUnhost() } }
 }
 
-/** No relay in a browser (the Decisions Engine is an app on the phone): the person's own key, direct, over the same request and reading. */
+/** The model call goes through the Decisions Engine, an app on the phone: a browser holds no key and calls no model. */
 @Composable
-internal actual fun rememberAvatarServices(): AvatarServices {
-    val platform = LocalAppPlatform.current
-    return remember(platform) { WebAvatarServices(platform) }
-}
+internal actual fun rememberAvatarServices(): AvatarServices = WebAvatarServices
 
-private class WebAvatarServices(private val platform: AppPlatform) : AvatarServices {
-    private val keys = platform.secure(KEY_STORE)
+private object WebAvatarServices : AvatarServices {
+    override val aiNeedsPhone = "Describing your avatar needs the phone: the AI call is made there."
 
     /** A browser has no app backup to tell. */
     override fun changed() {}
-    override fun hasKey(slot: String) = !keys.getString(slot).isNullOrBlank()
-    override fun saveKey(slot: String, raw: String): Boolean {
-        val v = raw.trim()
-        if (slot.isEmpty() || v.isEmpty() || v.any { it.isWhitespace() || it.code < 32 }) return false
-        keys.putString(slot, v)
-        return true
-    }
-    override fun clearKey(slot: String) = keys.remove(slot)
-
-    override suspend fun ask(spec: AvatarSpec, cfg: Map<String, String>, text: String): AiAnswer {
-        val ai = spec.ai
-        if (ai == null || ai.endpoint.isBlank() || ai.model.isBlank()) return AiAnswer(AiResult.NoEndpoint, AiAnswer.ROAD_NONE)
-        val key = keys.getString(ai.keySlot)?.trim()
-        if (key.isNullOrEmpty()) return AiAnswer(AiResult.NoKey, AiAnswer.ROAD_NONE)
-        val headers = buildMap {
-            if (ai.referer.isNotEmpty()) put("HTTP-Referer", ai.referer)
-            if (ai.title.isNotEmpty()) put("X-Title", ai.title)
-        }
-        val engine = Avatar.engine(spec)
-        val reply = platform.http.send(FleetRequest(ai.endpoint, method = "POST", bearer = key, body = OpenRouterAvatar.request(spec, text, engine).toString(),
-            contentType = "application/json", headers = headers, anonymous = true, timeoutMs = 60_000))
-        val result = if (reply.code < 0) AiResult.Network(reply.body) else OpenRouterAvatar.read(spec, cfg, HttpReply(reply.code, reply.body), engine)
-        return AiAnswer(result, AiAnswer.ROAD_OWN_KEY)
-    }
+    override fun hasKey(slot: String) = false
+    override fun saveKey(slot: String, raw: String) = false
+    override fun clearKey(slot: String) {}
+    override suspend fun ask(spec: AvatarSpec, cfg: Map<String, String>, text: String) = AiAnswer(AiResult.NoEndpoint, AiAnswer.ROAD_NONE)
 }
 
 @Composable
