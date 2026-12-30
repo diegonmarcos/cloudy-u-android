@@ -14,7 +14,6 @@ import androidx.compose.ui.test.performClick
 import app.sterna.intel.IntelJson
 import app.sterna.intel.SearchMode
 import app.sterna.intel.SearchModes
-import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -53,7 +52,7 @@ class SearchModeSelector2214Test {
     }).around(compose)
 
     /** search_semantic off, search_graph on: the live state while the gateway memory fix is pending. */
-    private val status = IntelJson.status(JSONObject("""{"service":"cloud-mail-intel-api","spend_usd":0,"modules":{
+    private val status = IntelJson.status(IntelJson.parse("""{"service":"cloud-mail-intel-api","spend_usd":0,"modules":{
         "search_semantic":{"switch":false,"health":"off","counters":{}},
         "search_graph":{"switch":true,"health":"ok","counters":{}}}}"""))
 
@@ -87,8 +86,8 @@ class SearchModeSelector2214Test {
     }
 
     @Test fun `hits are the service's mail ids in its order`() {
-        assertEquals(listOf("e2", "e1"), SearchModes.hitIds(SearchMode.SEMANTIC, JSONObject("""{"results":[{"email_id":"e2"},{"email_id":"e1"},{"email_id":"e2"}]}""")))
-        assertEquals(listOf("t9"), SearchModes.hitIds(SearchMode.GRAPH, JSONObject("""{"threads":[{"thread_id":"x","last_email_id":"t9"}]}""")))
+        assertEquals(listOf("e2", "e1"), SearchModes.hitIds(SearchMode.SEMANTIC, IntelJson.parse("""{"results":[{"email_id":"e2"},{"email_id":"e1"},{"email_id":"e2"}]}""")))
+        assertEquals(listOf("t9"), SearchModes.hitIds(SearchMode.GRAPH, IntelJson.parse("""{"threads":[{"thread_id":"x","last_email_id":"t9"}]}""")))
     }
 
     @Test fun `the screen draws the selector from the view model and a grey mode cannot be set`() {

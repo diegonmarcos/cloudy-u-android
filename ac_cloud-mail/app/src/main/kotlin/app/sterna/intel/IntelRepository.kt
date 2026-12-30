@@ -4,6 +4,7 @@ import java.io.IOException
 import java.net.URLEncoder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonObject
 import org.json.JSONObject
 
 /**
@@ -27,8 +28,8 @@ class IntelRepository(
     private fun intel(path: String) = intelBase().trimEnd('/') + "/v1/intel/" + path.trimStart('/')
     private fun gateway(path: String) = gatewayBase().trimEnd('/') + "/" + path.trimStart('/')
 
-    private suspend fun <T> read(url: () -> String, headers: Map<String, String> = emptyMap(), parse: (JSONObject) -> T): Result<T> =
-        call { http.get(url(), headers) }.let { r -> r.map(parse) }
+    private suspend fun <T> read(url: () -> String, headers: Map<String, String> = emptyMap(), parse: (JsonObject) -> T): Result<T> =
+        call { http.get(url(), headers) }.map { parse(IntelJson.parse(it)) }
 
     private suspend fun call(block: () -> IntelHttp.Reply): Pair<IntelHttp.Reply?, Result.Failed?> = withContext(Dispatchers.IO) {
         try {
@@ -42,11 +43,11 @@ class IntelRepository(
         }
     }
 
-    private fun <T> Pair<IntelHttp.Reply?, Result.Failed?>.map(parse: (JSONObject) -> T): Result<T> {
+    private fun <T> Pair<IntelHttp.Reply?, Result.Failed?>.map(parse: (String) -> T): Result<T> {
         second?.let { return it }
         val r = first ?: return Result.Failed("unreachable", "no answer")
         if (!r.ok) return Result.Failed(IntelJson.errorType(r.body) ?: "http_${r.code}", "HTTP ${r.code}")
-        return runCatching { Result.Ok(parse(JSONObject(r.body))) }.getOrElse { Result.Failed("bad_answer", "the answer is not the expected JSON") }
+        return runCatching { Result.Ok(parse(r.body)) }.getOrElse { Result.Failed("bad_answer", "the answer is not the expected JSON") }
     }
 
     suspend fun status(): Result<IntelStatus> = read({ intel("status") }) { IntelJson.status(it) }
@@ -54,11 +55,11 @@ class IntelRepository(
     suspend fun graphStats(): Result<GraphStats> = read({ intel("graph/stats") }) { IntelJson.graph(it) }
 
     /** "Why this folder": tier 1's decision for one mail (label, confidence, model version, tier 0 agreement). */
-    suspend fun classification(emailId: String): Result<JSONObject> = read({ intel("messages/${enc(emailId)}/classification") }) { it }
+    suspend fun classification(emailId: String): Result<JSONObject> = call { http.get(intel("messages/${enc(emailId)}/classification")) }.map { JSONObject(it) }
 
     /** #2214 M9 Refile: ONE keyword on one axis, on the public origin with the fleet bearer (never the mesh). */
     suspend fun refile(emailId: String, folder: IntelFolder): Result<JSONObject> =
-        call { http.write("POST", intel("feedback"), Refile.body(emailId, folder)) }.map { it }
+        call { http.write("POST", intel("feedback"), Refile.body(emailId, folder)) }.map { JSONObject(it) }
 
     /**
      * #2214 M10 the mail ids of a non-keyword search: Semantic/Hybrid through `/v1/intel/search`, Graph through
@@ -74,14 +75,14 @@ class IntelRepository(
     suspend fun usage(group: String): Result<Usage> = read({ gateway("v1/usage?group=${enc(group)}") }) { IntelJson.usage(it) }
 
     /** OpenRouter's own key status and balance through the gateway (`/v1/key`), as service mail-smart-folders. */
-    suspend fun gatewayKey(): Result<JSONObject> = read({ gateway("v1/key") }, mapOf(SERVICE_HEADER to IntelJson.SMART_FOLDERS)) { it }
+    suspend fun gatewayKey(): Result<JsonObject> = read({ gateway("v1/key") }, mapOf(SERVICE_HEADER to IntelJson.SMART_FOLDERS)) { it }
 
     /** The gateway's caps: an admin read, public origin only. */
-    suspend fun budgets(): Result<Budgets> = call { http.getAdmin(gateway("v1/admin/budgets")) }.map { IntelJson.budgets(it) }
+    suspend fun budgets(): Result<Budgets> = call { http.getAdmin(gateway("v1/admin/budgets")) }.map { IntelJson.budgets(IntelJson.parse(it)) }
 
     /** One cap change, public origin only, answered by the gateway's new report. */
     suspend fun setBudget(kind: String, scope: String, cap: Cap): Result<Budgets> =
-        call { http.write("PUT", gateway("v1/admin/budgets"), IntelJson.budgetUpdate(kind, scope, cap)) }.map { IntelJson.budgets(it) }
+        call { http.write("PUT", gateway("v1/admin/budgets"), IntelJson.budgetUpdate(kind, scope, cap)) }.map { IntelJson.budgets(IntelJson.parse(it)) }
 
     private fun enc(s: String) = URLEncoder.encode(s, "UTF-8").replace("+", "%20")
 

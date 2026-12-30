@@ -1,11 +1,17 @@
 package app.sterna.intel
 
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 /**
  * #2214 M9-M11 the page models of the Intelligence section, parsed from the service's and the gateway's own answers. Pure
- * (org.json only), so every field the pages draw is unit-tested against the wire shape (IntelModelsTest). Nothing here
+ * (kotlinx.serialization, shared with the web build), so every field the pages draw is unit-tested against the wire shape (IntelModelsTest). Nothing here
  * invents a value: a field the answer does not carry stays null and the page says "not reported".
  */
 
@@ -125,47 +131,47 @@ object IntelJson {
     const val SEARCH_SEMANTIC = "mail-search-semantic"
     const val SEARCH_GRAPH = "mail-search-graph"
 
-    fun status(o: JSONObject): IntelStatus {
-        val mods = o.optJSONObject("modules") ?: JSONObject()
-        val modules = mods.keys().asSequence().sorted().map { id ->
-            val m = mods.getJSONObject(id)
+    fun status(o: JsonObject): IntelStatus {
+        val mods = o.obj("modules") ?: JsonObject(emptyMap())
+        val modules = mods.keys.sorted().map { id ->
+            val m = mods.getValue(id) as JsonObject
             IntelModule(
                 id = id,
-                switchOn = m.optBoolean("switch", false),
-                health = m.optString("health", "unknown"),
+                switchOn = m.flag("switch"),
+                health = m.text("health", "unknown"),
                 backlog = long(m, "backlog"),
                 lastRun = long(m, "last_run"),
                 lastOutcome = str(m, "last_outcome"),
                 lastError = str(m, "last_error"),
-                counters = longs(m.optJSONObject("counters")),
+                counters = longs(m.obj("counters")),
             )
-        }.toList()
-        val t1 = mods.optJSONObject("folders_tier1")?.optJSONObject("tier1")?.let(::tier1)
+        }
+        val t1 = mods.obj("folders_tier1")?.obj("tier1")?.let(::tier1)
         // the status block nests the counts under graph.stats, with the backfill beside them; /v1/graph/stats is flat
-        val graph = mods.optJSONObject("search_graph")?.optJSONObject("graph")?.let { g ->
-            g.optJSONObject("stats")?.let { st -> graph(JSONObject(st.toString()).put("backfill", g.opt("backfill") ?: JSONObject.NULL)) } ?: graph(g)
+        val graph = mods.obj("search_graph")?.obj("graph")?.let { g ->
+            g.obj("stats")?.let { st -> graph(JsonObject(st + ("backfill" to (g["backfill"] ?: JsonNull)))) } ?: graph(g)
         }
         return IntelStatus(
-            service = o.optString("service", ""),
+            service = o.text("service"),
             version = str(o, "version"),
-            spendUsd = o.optDouble("spend_usd", 0.0).let { if (it.isNaN()) 0.0 else it },
+            spendUsd = o.num("spend_usd"),
             modules = modules,
             tier1 = t1,
             graph = graph,
         )
     }
 
-    fun tier1(t: JSONObject): Tier1Model {
-        val per = t.optJSONObject("held_out")?.optJSONObject("per_label") ?: JSONObject()
-        val agreement = t.optJSONObject("agreement_with_tier0") ?: JSONObject()
-        val trained = t.optJSONObject("export_per_class") ?: JSONObject()
-        val apply = t.optJSONObject("apply") ?: JSONObject()
-        val written = apply.optJSONObject("keywords_written") ?: JSONObject()
+    fun tier1(t: JsonObject): Tier1Model {
+        val per = t.obj("held_out")?.obj("per_label") ?: JsonObject(emptyMap())
+        val agreement = t.obj("agreement_with_tier0") ?: JsonObject(emptyMap())
+        val trained = t.obj("export_per_class") ?: JsonObject(emptyMap())
+        val apply = t.obj("apply") ?: JsonObject(emptyMap())
+        val written = apply.obj("keywords_written") ?: JsonObject(emptyMap())
         val target = dbl(apply, "target_precision") ?: str(apply, "target_precision")?.toDoubleOrNull()
-        val names = (per.keys().asSequence() + agreement.keys().asSequence()).toSortedSet()
+        val names = (per.keys + agreement.keys).sorted()
         val labels = names.map { l ->
-            val p = per.optJSONObject(l)
-            val a = agreement.optJSONObject(l)
+            val p = per.obj(l)
+            val a = agreement.obj(l)
             LabelMetric(
                 label = l,
                 precision = p?.let { dbl(it, "precision") },
@@ -174,65 +180,63 @@ object IntelJson {
                 heldOutN = p?.let { long(it, "n") },
                 decided = a?.let { long(it, "decided") },
                 agree = a?.let { long(it, "agree") },
-                written = written.optJSONObject("\$c3s_$l")?.let { long(it, "total") },
+                written = written.obj("\$c3s_$l")?.let { long(it, "total") },
             )
         }
-        val thresholds = t.optJSONObject("thresholds")
+        val thresholds = t.obj("thresholds")
         return Tier1Model(
-            mode = t.optString("mode", "shadow"),
+            mode = t.text("mode", "shadow"),
             model = str(t, "model"),
             servedVersion = long(t, "served_version"),
             heldOutPrecision = dbl(t, "held_out_precision"),
             targetPrecision = target,
-            threshold = thresholds?.let { th -> target?.let { dbl(th, it.toString()) } ?: th.keys().asSequence().firstOrNull()?.let { dbl(th, it) } },
+            threshold = thresholds?.let { th -> target?.let { dbl(th, it.toString()) } ?: th.keys.firstOrNull()?.let { dbl(th, it) } },
             halted = str(apply, "halted"),
             lastTrain = long(t, "last_train"),
             lastTrainOutcome = str(t, "last_train_outcome"),
             labels = labels,
-            outcomes = longs(apply.optJSONObject("outcomes")),
+            outcomes = longs(apply.obj("outcomes")),
         )
     }
 
-    fun graph(g: JSONObject): GraphStats = GraphStats(
-        nodes = g.optLong("nodes", 0),
-        edges = g.optLong("edges", 0),
-        messages = g.optLong("messages", 0),
-        nodesByKind = longs(g.optJSONObject("nodes_by_kind")),
-        edgesByKind = longs(g.optJSONObject("edges_by_kind")),
-        backfill = g.opt("backfill")?.takeUnless { it == JSONObject.NULL }?.let { b -> (b as? JSONObject)?.let { str(it, "state") ?: it.toString() } ?: b.toString() },
+    fun graph(g: JsonObject): GraphStats = GraphStats(
+        nodes = g.count("nodes"),
+        edges = g.count("edges"),
+        messages = g.count("messages"),
+        nodesByKind = longs(g.obj("nodes_by_kind")),
+        edgesByKind = longs(g.obj("edges_by_kind")),
+        backfill = g["backfill"]?.takeUnless { it is JsonNull }?.let { b -> (b as? JsonObject)?.let { str(it, "state") ?: it.toString() } ?: (b as? JsonPrimitive)?.content ?: b.toString() },
     )
 
-    fun taxonomy(o: JSONObject): List<IntelFolder> {
-        val arr = o.optJSONArray("folders") ?: JSONArray()
-        return (0 until arr.length()).mapNotNull { i ->
-            val f = arr.optJSONObject(i) ?: return@mapNotNull null
+    fun taxonomy(o: JsonObject): List<IntelFolder> {
+        return o.arr("folders").mapNotNull { e ->
+            val f = e as? JsonObject ?: return@mapNotNull null
             IntelFolder(
                 code = str(f, "code") ?: return@mapNotNull null,
-                name = f.optString("name", ""),
+                name = f.text("name"),
                 axis = str(f, "axis"),
                 keyword = str(f, "keyword"),
-                kind = f.optString("kind", ""),
+                kind = f.text("kind"),
                 parent = str(f, "parent"),
             )
         }
     }
 
-    fun usage(o: JSONObject): Usage {
-        val group = o.optString("group", "service")
-        val arr = o.optJSONArray("rows") ?: JSONArray()
-        val rows = (0 until arr.length()).mapNotNull { i ->
-            val r = arr.optJSONObject(i) ?: return@mapNotNull null
+    fun usage(o: JsonObject): Usage {
+        val group = o.text("group", "service")
+        val rows = o.arr("rows").mapNotNull { e ->
+            val r = e as? JsonObject ?: return@mapNotNull null
             UsageRow(
                 key = str(r, group) ?: return@mapNotNull null,
-                calls = r.optLong("calls", 0),
-                costUsd = r.optDouble("cost_usd", 0.0),
-                promptTokens = r.optLong("prompt_tokens", 0),
-                completionTokens = r.optLong("completion_tokens", 0),
-                localCalls = r.optLong("local_calls", 0),
+                calls = r.count("calls"),
+                costUsd = r.num("cost_usd"),
+                promptTokens = r.count("prompt_tokens"),
+                completionTokens = r.count("completion_tokens"),
+                localCalls = r.count("local_calls"),
             )
         }
-        val total = o.optJSONObject("total") ?: JSONObject()
-        return Usage(group, str(o, "from"), str(o, "to"), rows, total.optDouble("cost_usd", 0.0), total.optLong("calls", 0), total.optLong("local_calls", 0))
+        val total = o.obj("total") ?: JsonObject(emptyMap())
+        return Usage(group, str(o, "from"), str(o, "to"), rows, total.num("cost_usd"), total.count("calls"), total.count("local_calls"))
     }
 
     /** The rows of [u] that belong to the mail services: by service id, or by the `service model` pair's first word. */
@@ -241,15 +245,15 @@ object IntelJson {
         svc.startsWith(MAIL_PREFIX) && (services == null || svc in services)
     }
 
-    fun budgets(o: JSONObject): Budgets {
-        fun row(scope: String, r: JSONObject) = BudgetRow(
+    fun budgets(o: JsonObject): Budgets {
+        fun row(scope: String, r: JsonObject) = BudgetRow(
             scope = scope,
-            cap = r.optJSONObject("cap")?.let { Cap(dbl(it, "daily_usd"), dbl(it, "monthly_usd")) } ?: Cap(null, null),
-            spentTodayUsd = r.optDouble("spent_today_usd", 0.0),
-            spentMonthUsd = r.optDouble("spent_month_usd", 0.0),
+            cap = r.obj("cap")?.let { Cap(dbl(it, "daily_usd"), dbl(it, "monthly_usd")) } ?: Cap(null, null),
+            spentTodayUsd = r.num("spent_today_usd"),
+            spentMonthUsd = r.num("spent_month_usd"),
         )
-        fun rows(x: JSONObject?) = x?.keys()?.asSequence()?.sorted()?.map { row(it, x.getJSONObject(it)) }?.toList().orEmpty()
-        return Budgets(o.optJSONObject("global")?.let { row("global", it) }, rows(o.optJSONObject("services")), rows(o.optJSONObject("models")))
+        fun rows(x: JsonObject?) = x?.keys?.sorted()?.map { row(it, x.getValue(it) as JsonObject) }.orEmpty()
+        return Budgets(o.obj("global")?.let { row("global", it) }, rows(o.obj("services")), rows(o.obj("models")))
     }
 
     /**
@@ -259,43 +263,54 @@ object IntelJson {
     fun budgetUpdate(kind: String, scope: String, cap: Cap): String {
         require(kind == "global" || kind == "services" || kind == "models") { "budget kind is global, services or models" }
         listOfNotNull(cap.dailyUsd, cap.monthlyUsd).forEach { require(it.isFinite() && it >= 0.0) { "caps are finite and >= 0" } }
-        val c = JSONObject().apply {
+        val c = buildJsonObject {
             cap.dailyUsd?.let { put("daily_usd", it) }
             cap.monthlyUsd?.let { put("monthly_usd", it) }
         }
-        return (if (kind == "global") JSONObject().put("global", c) else JSONObject().put(kind, JSONObject().put(scope, c))).toString()
+        return buildJsonObject { if (kind == "global") put("global", c) else put(kind, buildJsonObject { put(scope, c) }) }.toString()
     }
 
     /** The Decisions Engine's `keys` answer for [provider]: held and the last four characters, never a key. */
-    fun engineKey(o: JSONObject, provider: String = "openrouter"): KeyHeld? {
-        if (!o.optBoolean("ok", false)) return null
-        val arr = o.optJSONArray("providers") ?: return KeyHeld(false, null)
-        for (i in 0 until arr.length()) {
-            val p = arr.optJSONObject(i) ?: continue
-            if (p.optString("id") == provider) return KeyHeld(p.optBoolean("key_present", false), str(p, "key_hint")?.takeLast(4))
+    fun engineKey(o: JsonObject, provider: String = "openrouter"): KeyHeld? {
+        if (!o.flag("ok")) return null
+        val arr = o["providers"] as? JsonArray ?: return KeyHeld(false, null)
+        for (p in arr.filterIsInstance<JsonObject>()) {
+            if (p.text("id") == provider) return KeyHeld(p.flag("key_present"), str(p, "key_hint")?.takeLast(4))
         }
         return KeyHeld(false, null)
     }
 
     /** The gateway's own key status (`/v1/key` c3.key_status, or `/v1/admin/keys`): `{providers: [{provider, held, last4}]}`. */
-    fun gatewayKey(o: JSONObject, provider: String = "openrouter"): KeyHeld? {
-        val ks = o.optJSONObject("c3")?.optJSONObject("key_status") ?: o
-        val arr = ks.optJSONArray("providers") ?: return null
-        for (i in 0 until arr.length()) {
-            val p = arr.optJSONObject(i) ?: continue
-            if (p.optString("provider") == provider) return KeyHeld(p.optBoolean("held", false), str(p, "last4"))
+    fun gatewayKey(o: JsonObject, provider: String = "openrouter"): KeyHeld? {
+        val ks = o.obj("c3")?.obj("key_status") ?: o
+        val arr = ks["providers"] as? JsonArray ?: return null
+        for (p in arr.filterIsInstance<JsonObject>()) {
+            if (p.text("provider") == provider) return KeyHeld(p.flag("held"), str(p, "last4"))
         }
         return KeyHeld(false, null)
     }
 
     /** The service's error type (`{"error": {"type": ...}}`), e.g. switched_off, not_forwarded, unauthorized. */
-    fun errorType(body: String): String? = runCatching { JSONObject(body).optJSONObject("error")?.let { str(it, "type") } }.getOrNull()
+    fun errorType(body: String): String? = runCatching { parse(body).obj("error")?.let { str(it, "type") } }.getOrNull()
 
-    private fun str(o: JSONObject, k: String): String? = if (!o.has(k) || o.isNull(k)) null else o.optString(k).ifBlank { null }
-    private fun long(o: JSONObject, k: String): Long? = if (!o.has(k) || o.isNull(k)) null else (o.opt(k) as? Number)?.toLong()
-    private fun dbl(o: JSONObject, k: String): Double? = if (!o.has(k) || o.isNull(k)) null else (o.opt(k) as? Number)?.toDouble()
-    private fun longs(o: JSONObject?): Map<String, Long> =
-        o?.keys()?.asSequence()?.mapNotNull { k -> (o.opt(k) as? Number)?.let { k to it.toLong() } }?.toMap().orEmpty()
+    /** An answer's body as the object every parser reads; throws when it is not one. */
+    fun parse(body: String): JsonObject = Json.parseToJsonElement(body) as JsonObject
+
+    private fun str(o: JsonObject, k: String): String? = o[k]?.takeUnless { it is JsonNull }?.let { o.text(k).ifBlank { null } }
+    private fun number(o: JsonObject, k: String): String? = (o[k] as? JsonPrimitive)?.takeUnless { it is JsonNull || it.isString }?.content
+    private fun long(o: JsonObject, k: String): Long? = number(o, k)?.let { it.toLongOrNull() ?: it.toDoubleOrNull()?.toLong() }
+    private fun dbl(o: JsonObject, k: String): Double? = number(o, k)?.toDoubleOrNull()
+    private fun longs(o: JsonObject?): Map<String, Long> =
+        o?.keys?.mapNotNull { k -> long(o, k)?.let { k to it } }?.toMap().orEmpty()
+
+    // an absent field reads as its default, as the page draws it
+    private fun JsonObject.obj(k: String): JsonObject? = get(k) as? JsonObject
+    private fun JsonObject.arr(k: String): List<JsonElement> = (get(k) as? JsonArray).orEmpty()
+    private fun JsonObject.text(k: String, or: String = ""): String =
+        get(k)?.let { if (it is JsonNull) null else (it as? JsonPrimitive)?.content ?: it.toString() } ?: or
+    private fun JsonObject.flag(k: String): Boolean = (get(k) as? JsonPrimitive)?.content?.equals("true", ignoreCase = true) == true
+    private fun JsonObject.num(k: String): Double = (get(k) as? JsonPrimitive)?.content?.toDoubleOrNull()?.takeUnless { it.isNaN() } ?: 0.0
+    private fun JsonObject.count(k: String): Long = (get(k) as? JsonPrimitive)?.content?.let { it.toLongOrNull() ?: it.toDoubleOrNull()?.toLong() } ?: 0L
 }
 
 /**
@@ -318,7 +333,7 @@ object Refile {
         val kw = folder.keyword
         require(emailId.isNotBlank()) { "no mail to refile" }
         require(kw != null && KEYWORD.matches(kw) && !kw.endsWith("_m")) { "${folder.code} carries no declared keyword" }
-        return JSONObject().put("email_id", emailId).put("keyword", kw).toString()
+        return buildJsonObject { put("email_id", emailId); put("keyword", kw) }.toString()
     }
 }
 
@@ -364,9 +379,10 @@ object SearchModes {
      * The mail ids a Semantic/Hybrid answer (`/v1/search`: results[].email_id) or a Graph answer (`/v1/graph/threads`:
      * threads[].last_email_id) names, in the service's order, without duplicates. The app draws them as its own list rows.
      */
-    fun hitIds(mode: SearchMode, o: JSONObject): List<String> {
-        val (arr, field) = if (mode == SearchMode.GRAPH) o.optJSONArray("threads") to "last_email_id" else o.optJSONArray("results") to "email_id"
-        if (arr == null) return emptyList()
-        return (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i)?.optString(field)?.ifBlank { null } }.distinct()
+    fun hitIds(mode: SearchMode, o: JsonObject): List<String> {
+        val (list, field) = if (mode == SearchMode.GRAPH) "threads" to "last_email_id" else "results" to "email_id"
+        return (o[list] as? JsonArray).orEmpty()
+            .mapNotNull { ((it as? JsonObject)?.get(field) as? JsonPrimitive)?.takeUnless { v -> v is JsonNull }?.content?.ifBlank { null } }
+            .distinct()
     }
 }
