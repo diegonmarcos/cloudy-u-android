@@ -2,7 +2,10 @@ package com.diegonmarcos.cloudcalc
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.text.font.FontFamily
@@ -15,7 +18,8 @@ import com.diegonmarcos.fleet.platform.LocalAppPlatform
 import com.diegonmarcos.fleet.platform.MapDocs
 import com.diegonmarcos.fleet.platform.WasmAppPlatform
 import com.diegonmarcos.fleet.platform.WasmFleetResources
-import org.jetbrains.compose.resources.Font
+import org.jetbrains.compose.resources.ExperimentalResourceApi
+import org.jetbrains.compose.resources.preloadFont
 
 @JsFun("() => location.hash.slice(1)")
 private external fun jsHash(): String
@@ -24,7 +28,7 @@ private external fun jsHash(): String
 private external fun jsOnHash(f: () -> Unit)
 
 /** The browser's MainActivity: the shared AppRoot over the web screens. `#<page>/<mode>` in the address opens that screen. */
-@OptIn(ExperimentalComposeUiApi::class)
+@OptIn(ExperimentalComposeUiApi::class, ExperimentalResourceApi::class)
 fun main() {
     WasmFleetResources.strings = webStrings
     WasmFleetResources.colors = webColors
@@ -35,11 +39,14 @@ fun main() {
             val nav = remember { CalcNav().also { openAt(it, jsHash()) } }
             val history = remember { WebHistory() }
             LaunchedEffect(nav) { jsOnHash { openAt(nav, jsHash()) } }
-            // the bundled font carries the math glyphs (∈ √ ∫) the browser's default font lacks
-            val font = FontFamily(Font(Res.font.DejaVuSans))
+            // The bundled font carries the glyphs (∈ √ ∫ ▾) the browser's default font lacks. Nothing is drawn until it is in: text laid out
+            // before keeps its missing-glyph boxes.
+            val loaded = preloadFont(Res.font.DejaVuSans).value ?: return@CompositionLocalProvider
+            val font = remember(loaded) { FontFamily(loaded) }
             val resolver = LocalFontFamilyResolver.current
-            LaunchedEffect(font) { resolver.preload(font) }
-            AppRoot(
+            var ready by remember { mutableStateOf(false) }
+            LaunchedEffect(font) { resolver.preload(font); ready = true }
+            if (ready) AppRoot(
                 nav,
                 appName = webStrings.getValue("app_name"),
                 fontFamily = font,

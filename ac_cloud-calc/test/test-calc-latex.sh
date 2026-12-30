@@ -40,7 +40,7 @@ command -v node >/dev/null 2>&1 || { echo "ERROR node required (the library is r
 # The files a copy needs for the checks (relative to the app).
 J='app/src/main/java/com/diegonmarcos/cloudcalc'
 CM='app/src/commonMain/kotlin/com/diegonmarcos/cloudcalc'   # #2350 the files the APK and Kotlin/Wasm both compile
-FILES="build.json NOTICE.md app/build.gradle app/src/main/res/xml/file_paths.xml app/src/main/res/values/strings.xml test/test-plots.mjs $J/Latex.kt $J/LatexPlot.kt $CM/PlotExpr.kt $J/ui/ModeScreens.kt $J/ui/LatexScreens.kt $J/ui/CalcState.kt $J/ui/IconCatalog.kt"
+FILES="build.json NOTICE.md app/build.gradle app/src/main/res/xml/file_paths.xml app/src/main/res/values/strings.xml test/test-plots.mjs $J/Latex.kt $J/LatexPlot.kt $CM/PlotExpr.kt $J/ui/ModeScreens.kt $J/ui/LatexScreens.kt $J/ui/CalcState.kt $CM/ui/IconCatalog.kt"
 
 # check <app-copy> <licences.json copy>: prints one FAIL line per broken property.
 CHECK="$(mktemp)"
@@ -66,7 +66,7 @@ if pages[:3] != ["calc", "latex", "convert"]:
 modes = [m for m in ui.get("modes", []) if m.get("tab") == "latex"]
 if [(m.get("id"), m.get("kind")) for m in modes] != [("latex_library", "latex_library"), ("latex_editor", "latex_editor"), ("latex_graph", "latex_graph")]:
     bad.append("T1 tab latex must hold the latex_library, latex_editor then latex_graph mode, found %s" % [(m.get("id"), m.get("kind")) for m in modes])
-icons = read(os.path.join(J, "ui/IconCatalog.kt"))
+icons = read(os.path.join(app, "app/src/commonMain/kotlin/com/diegonmarcos/cloudcalc/ui/IconCatalog.kt"))
 for pg in calc.get("pages", []):
     if pg.get("id") == "latex" and '"%s" ->' % pg.get("icon") not in icons:
         bad.append("T1 the latex page icon %s has no branch in IconCatalog" % pg.get("icon"))
