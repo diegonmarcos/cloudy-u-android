@@ -1,7 +1,5 @@
 package com.diegonmarcos.cloudlib.gitcore
 
-import java.io.IOException
-
 /**
  * #1408 typed git errors. Every failure the in-process engine reports carries one [GitErrorKind], on the
  * wire as the answer's "kind" and in Kotlin as [GitException.kind], so the UI branches on a kind
@@ -54,7 +52,7 @@ enum class GitErrorKind {
         fun classify(t: Throwable): GitErrorKind {
             var cur: Throwable? = t
             while (cur != null) {
-                val k = classify(cur.javaClass.simpleName + ": " + cur.message)
+                val k = classify(cur::class.simpleName.orEmpty() + ": " + cur.message)
                 if (k != UNKNOWN) return k
                 cur = cur.cause?.takeIf { it !== cur }
             }
@@ -63,5 +61,8 @@ enum class GitErrorKind {
     }
 }
 
-/** A refused git call with its [kind]. An [IOException], so every existing catch still holds. */
-class GitException(val kind: GitErrorKind, message: String) : IOException(message)
+/** The platform's I/O failure: java.io.IOException on the JVM, a plain exception in the browser. */
+expect open class IoFailure(message: String) : Exception
+
+/** A refused git call with its [kind]. An [IoFailure] (IOException on the JVM), so every existing catch still holds. */
+class GitException(val kind: GitErrorKind, message: String) : IoFailure(message)

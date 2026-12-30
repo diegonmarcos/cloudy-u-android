@@ -16,9 +16,11 @@ runs:
         token: ${{ inputs.token }}
         path: .fleet-private
         ref: main
-        fetch-depth: 1
+        # full history, no partial clone: the materialiser checks out the revision
+        # that pairs with the public commit, and no credential is persisted for a
+        # later lazy fetch
+        fetch-depth: 0
         persist-credentials: false
-        sparse-checkout: fleet-data
 
     - name: Materialise into the build paths
       shell: bash

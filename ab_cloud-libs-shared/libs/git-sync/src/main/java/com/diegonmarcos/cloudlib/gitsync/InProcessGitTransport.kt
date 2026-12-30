@@ -17,9 +17,9 @@ class InProcessGitTransport private constructor(private val calls: GitCalls) : G
     override fun unavailable(): String? = null
 
     override fun session(): GitTransport.Session = object : GitTransport.Session {
-        override fun git(request: JSONObject): JSONObject = JSONObject(calls.git(request))
-        override fun chunk(request: JSONObject): JSONObject = JSONObject(calls.chunk(request))
-        override fun info(): JSONObject = JSONObject(calls.info())
+        override fun git(request: String): String = calls.git(JSONObject(request))
+        override fun chunk(request: String): String = calls.chunk(JSONObject(request))
+        override fun info(): String = calls.info()
         override fun close() {}
     }
 

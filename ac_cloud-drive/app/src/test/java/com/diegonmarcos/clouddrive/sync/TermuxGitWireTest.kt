@@ -94,8 +94,8 @@ class TermuxGitWireTest {
         val t = object : GitTransport {
             override fun unavailable(): String? = null
             override fun session() = object : GitTransport.Session {
-                override fun git(request: JSONObject) = JSONObject().put("ok", true).put("result", snapshot)
-                override fun chunk(request: JSONObject) = JSONObject().put("ok", false)
+                override fun git(request: String) = JSONObject().put("ok", true).put("result", snapshot).toString()
+                override fun chunk(request: String) = JSONObject().put("ok", false).toString()
                 override fun close() {}
             }
         }

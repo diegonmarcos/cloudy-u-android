@@ -280,7 +280,7 @@ class UiSourceFragment : KitComposeFragment() {
         val host = activity as? UiSourceHost ?: return
         val context = requireContext()
         val decl = remember { UiSourceWeb.decl(context) }
-        UiSourcePage(decl, host.uiSource, remember { UiSourceWeb.assetSha(context) }, host::chooseSource)
+        UiSourcePage(decl, host.uiSource, remember { UiSourceWeb.assetSha(context) }, onSelect = host::chooseSource)
     }
 }
 

@@ -1,8 +1,10 @@
 package com.diegonmarcos.cloudlib.gitsync
 
-import java.io.File
+import com.diegonmarcos.cloudlib.gitcore.IoFailure
 import kotlinx.serialization.json.Json
-import org.json.JSONObject
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 /**
  * The names both halves of the git sync engine speak in (#871 move 11), in ONE place: the client
@@ -38,21 +40,24 @@ object GitWire {
     const val KIND_SESSION = "session"
 
     /** One request. [args] and [auth] are optional; the auth is [authToJson]'s. */
-    fun request(dir: File, verb: String, args: JSONObject = JSONObject(), auth: JSONObject? = null): JSONObject =
-        JSONObject().put("dir", dir.absolutePath).put("verb", verb).put("args", args).put("auth", auth ?: JSONObject().put("kind", KIND_NONE))
+    fun request(dir: String, verb: String, args: JsonObject = JsonObject(emptyMap()), auth: JsonObject? = null): JsonObject = buildJsonObject {
+        put("dir", dir); put("verb", verb); put("args", args); put("auth", auth ?: buildJsonObject { put("kind", KIND_NONE) })
+    }
 
     /**
      * The credentials as the engine receives them. An ssh key and its known_hosts are FILES in the caller's
      * private storage, which another uid cannot read, so their text travels; [readText] returns a file's text,
      * or null when it does not exist (known_hosts on a first contact).
      */
-    fun authToJson(auth: GitAuth, readText: (String) -> String? = { p -> File(p).takeIf { it.isFile }?.readText() }): JSONObject = when (auth) {
-        is GitAuth.None -> JSONObject().put("kind", KIND_NONE)
-        is GitAuth.Https -> JSONObject().put("kind", KIND_HTTPS).put("username", auth.username).put("secret", auth.secret)
-        is GitAuth.Ssh -> JSONObject().put("kind", KIND_SSH)
-            .put("key", readText(auth.privateKeyPath) ?: throw java.io.IOException("ssh key not found: ${auth.privateKeyPath}"))
-            .put("passphrase", auth.passphrase ?: "")
-            .put("known_hosts", readText(auth.knownHostsPath) ?: "")
-        is GitAuth.Session -> JSONObject().put("kind", KIND_SESSION).put("header", auth.header).put("value", auth.value)
+    fun authToJson(auth: GitAuth, readText: (String) -> String?): JsonObject = when (auth) {
+        is GitAuth.None -> buildJsonObject { put("kind", KIND_NONE) }
+        is GitAuth.Https -> buildJsonObject { put("kind", KIND_HTTPS); put("username", auth.username); put("secret", auth.secret) }
+        is GitAuth.Ssh -> buildJsonObject {
+            put("kind", KIND_SSH)
+            put("key", readText(auth.privateKeyPath) ?: throw IoFailure("ssh key not found: ${auth.privateKeyPath}"))
+            put("passphrase", auth.passphrase ?: "")
+            put("known_hosts", readText(auth.knownHostsPath) ?: "")
+        }
+        is GitAuth.Session -> buildJsonObject { put("kind", KIND_SESSION); put("header", auth.header); put("value", auth.value) }
     }
 }

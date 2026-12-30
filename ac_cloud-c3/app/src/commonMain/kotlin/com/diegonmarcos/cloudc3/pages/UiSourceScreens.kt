@@ -44,7 +44,7 @@ fun UiSourceNoWasm(why: String) {
 
 /** Configs > Source. [assetSha] is the sha256 of the bundled page as read now, null when it cannot be read. [notOnWeb] is set by the web build: the reason the other sources cannot be chosen there. */
 @Composable
-fun UiSourcePage(decl: UiSourceDecl, source: UiSource, assetSha: String?, onSelect: (UiSource) -> Unit, notOnWeb: String? = null) {
+fun UiSourcePage(decl: UiSourceDecl, source: UiSource, assetSha: String?, notOnWeb: String? = null, onSelect: (UiSource) -> Unit) {
     val p = LocalKitPalette.current
     @Composable
     fun line(name: String, value: String) = Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
