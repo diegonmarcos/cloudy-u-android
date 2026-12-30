@@ -1,5 +1,6 @@
 package com.diegonmarcos.cloudkgstore.ui
 
+import com.diegonmarcos.cloudkgstore.color
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
@@ -9,26 +10,24 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.res.colorResource
-import com.diegonmarcos.cloudkgstore.R
 
-/** Dark is the fleet default (#336): the Material scheme from res/values/colors.xml, the one place the palette is spelled. */
+/** Dark is the fleet default (#336): the Material scheme from res/values/colors.xml (the browser build reads the same file), the one place the palette is spelled. */
 @Composable
 fun KgTheme(content: @Composable () -> Unit) {
     val scheme = darkColorScheme(
-        primary = colorResource(R.color.kg_accent),
-        onPrimary = colorResource(R.color.kg_on_accent),
-        primaryContainer = colorResource(R.color.kg_user_bubble),
-        onPrimaryContainer = colorResource(R.color.kg_text),
-        background = colorResource(R.color.kg_background),
-        onBackground = colorResource(R.color.kg_text),
-        surface = colorResource(R.color.kg_surface),
-        onSurface = colorResource(R.color.kg_text),
-        surfaceVariant = colorResource(R.color.kg_surface_raised),
-        onSurfaceVariant = colorResource(R.color.kg_text_secondary),
-        outline = colorResource(R.color.kg_outline),
-        outlineVariant = colorResource(R.color.kg_outline),
-        error = colorResource(R.color.kg_error),
+        primary = color("kg_accent"),
+        onPrimary = color("kg_on_accent"),
+        primaryContainer = color("kg_user_bubble"),
+        onPrimaryContainer = color("kg_text"),
+        background = color("kg_background"),
+        onBackground = color("kg_text"),
+        surface = color("kg_surface"),
+        onSurface = color("kg_text"),
+        surfaceVariant = color("kg_surface_raised"),
+        onSurfaceVariant = color("kg_text_secondary"),
+        outline = color("kg_outline"),
+        outlineVariant = color("kg_outline"),
+        error = color("kg_error"),
     )
     // Dense, like the fleet's kit: the stock scale keeps its sizes and weights but drops the fixed line height and tracking,
     // and a control's touch floor is 36dp, not Material's 48dp.

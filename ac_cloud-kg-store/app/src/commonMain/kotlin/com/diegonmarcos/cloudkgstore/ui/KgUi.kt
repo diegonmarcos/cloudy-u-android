@@ -1,5 +1,6 @@
 package com.diegonmarcos.cloudkgstore.ui
 
+import com.diegonmarcos.cloudkgstore.str
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -19,13 +20,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.diegonmarcos.cloudkgstore.KgCalls
-import com.diegonmarcos.cloudkgstore.R
 
 /** The test tags the shell and the pages are driven by. */
 object KgTags {
@@ -40,14 +39,14 @@ object KgTags {
 
 /** A query box with its Search button; Search on the keyboard does the same. */
 @Composable
-fun KgQueryBar(query: String, onQuery: (String) -> Unit, hint: String, busy: Boolean, onGo: () -> Unit, goLabel: Int? = R.string.go) {
+fun KgQueryBar(query: String, onQuery: (String) -> Unit, hint: String, busy: Boolean, onGo: () -> Unit, goLabel: String? = "go") {
     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedTextField(
             value = query, onValueChange = onQuery, singleLine = true, placeholder = { Text(hint) },
             modifier = Modifier.weight(1f).testTag(KgTags.QUERY),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { onGo() }),
         )
-        if (goLabel != null) Button(onClick = onGo, enabled = !busy, modifier = Modifier.testTag(KgTags.GO)) { Text(stringResource(goLabel)) }
+        if (goLabel != null) Button(onClick = onGo, enabled = !busy, modifier = Modifier.testTag(KgTags.GO)) { Text(str(goLabel)) }
     }
 }
 
@@ -91,15 +90,15 @@ fun KgRow(title: String, line1: String = "", line2: String = "", onClick: (() ->
 
 /** What a [KgCalls.Result] came to, as one sentence: the count and route when it worked, the service's or transport's words when not. */
 @Composable
-fun statusText(r: KgCalls.Result<*>?, busy: Boolean, empty: Int = R.string.status_empty): String = when {
-    busy -> stringResource(R.string.status_busy)
+fun statusText(r: KgCalls.Result<*>?, busy: Boolean, empty: String = "status_empty"): String = when {
+    busy -> str("status_busy")
     r == null -> ""
     else -> when (r.kind) {
-        KgCalls.Kind.OK -> stringResource(R.string.status_ok, r.items.size, r.via)
-        KgCalls.Kind.EMPTY -> stringResource(empty) + if (r.detail.isNotBlank()) " " + r.detail else ""
-        KgCalls.Kind.UNAVAILABLE -> stringResource(R.string.status_unavailable, r.detail)
-        KgCalls.Kind.REFUSED -> stringResource(R.string.status_refused, r.detail)
-        KgCalls.Kind.NOTE -> stringResource(R.string.status_note, r.detail)
+        KgCalls.Kind.OK -> str("status_ok", r.items.size, r.via)
+        KgCalls.Kind.EMPTY -> str(empty) + if (r.detail.isNotBlank()) " " + r.detail else ""
+        KgCalls.Kind.UNAVAILABLE -> str("status_unavailable", r.detail)
+        KgCalls.Kind.REFUSED -> str("status_refused", r.detail)
+        KgCalls.Kind.NOTE -> str("status_note", r.detail)
     }
 }
 

@@ -39,7 +39,7 @@
     "task": ":app:compileDebugKotlinAndroid"
    },
    "ac_cloud-kg-store": {
-    "task": ":app:compileDebugKotlin"
+    "task": ":app:compileDebugKotlinAndroid"
    },
    "ac_cloud-wiki": {
     "task": ":app:compileDebugKotlinAndroid"
