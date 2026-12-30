@@ -36,6 +36,7 @@ J = "src/main/java/com/diegonmarcos/cloudcanvas/"
 L = os.path.join(root, "ab_cloud-libs-shared/libs")
 def rd(*p):
     f = os.path.join(*p)
+    if not os.path.isfile(f): f = f.replace("src/main/java", "src/commonMain/kotlin")   # #2490 the lib's shared half
     return open(f, encoding="utf-8").read() if os.path.isfile(f) else ""
 draw = rd(L, "canvas-draw", J, "ui/DrawScreen.kt")
 model = rd(L, "canvas-draw", J, "draw/Model.kt")
@@ -113,14 +114,16 @@ mut() {  # $1 = label, $2 = rule prefix expected, $3.. = edit of the scratch cop
 }
 D=ab_cloud-libs-shared/libs/canvas-draw/src/main/java/com/diegonmarcos/cloudcanvas
 P=ab_cloud-libs-shared/libs/canvas-play/src/main/java/com/diegonmarcos/cloudcanvas
+DK=${D/src\/main\/java/src\/commonMain\/kotlin}
+PK=${P/src\/main\/java/src\/commonMain\/kotlin}
 T=ac_cloud-canvas/app/src/test/java/com/diegonmarcos/cloudcanvas
 mut "toolbar loses Redo"          U1 sed -i 's/"Redo", ink, enabled/"Again", ink, enabled/' $D/ui/DrawScreen.kt
 mut "menu loses Share"            U1 sed -i 's/text = { Text("Share") }/text = { Text("Send") }/' $D/ui/DrawScreen.kt
-mut "rail loses smudge"           U1 sed -i '/RailBrush("smudge"/d' $D/draw/Brushes.kt
-mut "rail reordered"              U1 sed -i 's/RailBrush("pencil", "Pencil", Tool.Pencil),/RailBrush("ink0", "Pencil", Tool.Pencil),/' $D/draw/Brushes.kt
+mut "rail loses smudge"           U1 sed -i '/RailBrush("smudge"/d' $DK/draw/Brushes.kt
+mut "rail reordered"              U1 sed -i 's/RailBrush("pencil", "Pencil", Tool.Pencil),/RailBrush("ink0", "Pencil", Tool.Pencil),/' $DK/draw/Brushes.kt
 mut "no colour wheel"             U1 sed -i 's/ColorWheel.hueSat(/ColorWheelX.hueSat(/g' $D/ui/DrawScreen.kt
 mut "layers panel dropped"        U1 sed -i 's/LayersPanel(ctl, Modifier.align/Unit; Modifier.align/' $D/ui/DrawScreen.kt
-mut "an old tool moved"           U2 sed -i 's/Brush("Brush"), Pencil("Pencil")/Pencil("Pencil"), Brush("Brush")/' $D/draw/Model.kt
+mut "an old tool moved"           U2 sed -i 's/Brush("Brush"), Pencil("Pencil")/Pencil("Pencil"), Brush("Brush")/' $DK/draw/Model.kt
 mut "smudge not rendered"         U2 sed -i 's/Tool.Smudge -> drawSmudge(c, bmp, op)/Tool.Smudge -> drawStroke(c, op)/' $D/draw/DocRenderer.kt
 mut "no arranger"                 U3 sed -i 's/Arranger(ctl, s, beat, Modifier/Box(Modifier/; s/private fun Arranger(/private fun Unused(/' $P/ui/PlayScreen.kt
 mut "no playhead"                 U3 sed -i 's/drawLine(Color.White, Offset(beat \* w, 0f)/drawLine(Color.Gray, Offset(0f, 0f)/g' $P/ui/PlayScreen.kt
@@ -131,9 +134,9 @@ mut "region ignored"              U4 sed -i 's/region.startBeat, region.endBeat)
 mut "overdub stops after a pass"  U4 sed -i 's/s.recording \&\& !s.overdub \&\& recordFrom/s.recording \&\& recordFrom/' $P/audio/Engine.kt
 mut "export drops takes"          U4 sed -i 's/takes = HashMap(engine.takePcm), //' $P/ui/PlayController.kt
 mut "cymatics ignores the music"  U5 sed -i 's/Spectrum.dominant(analysisBuf/listOf<Pair<Double,Double>>(); Spectrum.dominant(FloatArray(0)/' $P/ui/PlayController.kt
-mut "antisymmetric plate"         U5 sed -i 's/cos(n \* PI \* x) \* cos(m \* PI \* y) + cos(m \* PI \* x) \* cos(n \* PI \* y)/cos(n * PI * x) * cos(m * PI * y) - cos(m * PI * x) * cos(n * PI * y)/' ab_cloud-libs-shared/libs/cymatics/src/main/java/com/diegonmarcos/cloudlib/cymatics/Cymatics.kt
-mut "wrong tuning"                U5 sed -i 's/2.0.pow((midi - 69) \/ 12.0)/2.0.pow((midi - 60) \/ 12.0)/' $P/audio/Studio.kt
-mut "studio logic imports android" U6 sed -i 's/^import kotlin.math.PI$/import android.util.Log\nimport kotlin.math.PI/' $P/audio/Studio.kt
+mut "antisymmetric plate"         U5 sed -i 's/cos(n \* PI \* x) \* cos(m \* PI \* y) + cos(m \* PI \* x) \* cos(n \* PI \* y)/cos(n * PI * x) * cos(m * PI * y) - cos(m * PI * x) * cos(n * PI * y)/' ab_cloud-libs-shared/libs/cymatics/src/commonMain/kotlin/com/diegonmarcos/cloudlib/cymatics/Cymatics.kt
+mut "wrong tuning"                U5 sed -i 's/2.0.pow((midi - 69) \/ 12.0)/2.0.pow((midi - 60) \/ 12.0)/' $PK/audio/Studio.kt
+mut "studio logic imports android" U6 sed -i 's/^import kotlin.math.PI$/import android.util.Log\nimport kotlin.math.PI/' $PK/audio/Studio.kt
 mut "symmetry test removed"       U6 sed -i 's/fun cymaticsIsSymmetric()/fun x()/' $T/StudioTest.kt
 mut "merge test removed"          U6 sed -i 's/fun overdubMergeKeepsEverythingAndOnlyALouderDuplicateReplaces()/fun y()/' $T/StudioTest.kt
 mut "brush test removed"          U6 sed -i 's/fun airbrushSprayIsDeterministicInsideItsDisc()/fun z()/' $T/BrushTest.kt

@@ -178,6 +178,8 @@ green "an import of superapp.cgc in the app's commonMain" "$AKT" "s=re.sub(r'(?m
 green "an import of superapp.cad in the app's commonMain" "$AKT" "s=re.sub(r'(?m)^import .*$', 'import com.diegonmarcos.superapp.cad.ModelTable', s, count=1)"
 mutate "a still-Android lib (superapp.core) in the app's commonMain stays forbidden" "$AKT" "s=re.sub(r'(?m)^import .*$', 'import com.diegonmarcos.superapp.core.BackgroundNet', s, count=1)" "is not wasm-pure: import com.diegonmarcos."
 mutate "a package that only starts like an allowed one (superapp.cadmesh) stays forbidden" "$AKT" "s=re.sub(r'(?m)^import .*$', 'import com.diegonmarcos.superapp.cadmesh.MeshOps', s, count=1)" "is not wasm-pure: import com.diegonmarcos."
+# #2490 libs:contacts is Kotlin Multiplatform (merge, channels, import in commonMain)
+green "an import of superapp.contacts in the app's commonMain" "$AKT" "s=re.sub(r'(?m)^import .*$', 'import com.diegonmarcos.superapp.contacts.MergeEngine', s, count=1)"
 mutate "superapp.perms.* in the app's commonMain stays forbidden" "$AKT" "s=re.sub(r'(?m)^import .*$', 'import com.diegonmarcos.superapp.perms.PermsPlan', s, count=1)" "is not wasm-pure: import com.diegonmarcos."
 stage; rm -rf "$T/$APP/app/src/commonMain"
 out="$(python3 "$GUARD" "$T")"; rc=$?

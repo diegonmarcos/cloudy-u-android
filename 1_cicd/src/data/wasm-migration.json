@@ -11,9 +11,11 @@
   },
   "app_exempt": [],
   "baseline": {
-     "apps": {"ad_CG-Omniverse": 683,
+     "apps": {"ac_cloud-contacts": 885,
+      "ad_CG-Omniverse": 683,
       "ad_CG-Omniverse": 2083,
       "ad_Hardtech-BioMed": 1043,
+      "ad_Hardtech-CAD": 1773,
       "ac_c3-morpheus": 365,
       "ac_c3-watchdog": 102,
       "ac_cloud-shopping": 374,

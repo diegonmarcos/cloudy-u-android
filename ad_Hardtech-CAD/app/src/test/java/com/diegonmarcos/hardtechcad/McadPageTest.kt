@@ -20,7 +20,7 @@ class McadPageTest {
     private val app = listOf(File("."), File("app")).first { File(it, "src/main/assets/cad/models.json").isFile }
     private val repo = generateSequence(app.absoluteFile) { it.parentFile }.first { File(it, "ab_cloud-libs-shared").isDirectory }
     private fun src(path: String) = File(app, path).readText()
-    private val ui = "src/main/java/com/diegonmarcos/hardtechcad/ui/"
+    private val ui = "src/commonMain/kotlin/com/diegonmarcos/hardtechcad/ui/"
     private val manifest = File(app, "src/main/assets/cad/models.json").readText()
     private val models = ModelManifest.parse(manifest)
     private val cats = ModelManifest.categories(manifest)
@@ -33,7 +33,7 @@ class McadPageTest {
         assertEquals(ModelTable.Column.entries.toSet(), (SCROLLED + PINNED).toSet())
         assertTrue(ModelTable.Column.GEOMETRY in SCROLLED && ModelTable.Column.UPDATED in SCROLLED)
         val page = src(ui + "ModelsPage.kt")
-        for (needle in listOf("Modifier.weight(1f).horizontalScroll(scroll).testTag(\"models_scrolled\")", "testTag(\"models_pinned\")", "R.string.models_scroll_hint",
+        for (needle in listOf("Modifier.weight(1f).horizontalScroll(scroll).testTag(\"models_scrolled\")", "testTag(\"models_pinned\")", "\"models_scroll_hint\"",
             "fontSize = if (mono) CadType.label else CadType.body"))
             assertTrue("ModelsPage.kt lacks $needle", needle in page)
         assertTrue("no Store micro ramp left on the page", "KitStoreRow." !in page && "KitStoreCaption(" !in page)
@@ -83,7 +83,7 @@ class McadPageTest {
         assertTrue("ModelCard(m, categories, Modifier.weight(1f)) { onOpen(m) }" in page && ".clickable(onClick = onClick).testTag(\"model_card:\" + m.id)" in page)
         val section = src(ui + "SectionPage.kt")
         assertTrue("Pages.KIND_MODELS -> ModelsPage(catalog) { openModel = it.id }" in section && "ModelPage(m, catalog!!.categories) { openModel = null }" in section)
-        assertTrue("ModelViewer(m, dir, height = viewerH, full = full, onFull = { full = !full })" in src(ui + "ModelPage.kt"))
+        assertTrue("ModelViewer(m, height = viewerH, full = full, onFull = { full = !full })" in src(ui + "ModelPage.kt"))
     }
 
     @Test fun gesturesReachThePageCameraInEveryPresentation() {
@@ -96,10 +96,10 @@ class McadPageTest {
         assertEquals(40L, ViewerHealth.pullDelayMs(100)); assertEquals(200L, ViewerHealth.pullDelayMs(5000))
         val viewer = src(ui + "ModelViewer.kt")
         // the touch surface sits OVER the WebView and the app-drawn frame (after both in the Box), consumes the move and forwards it
-        val web = viewer.indexOf("AndroidView("); val host = viewer.indexOf("testTag(\"viewer_host_frame\")"); val touch = viewer.indexOf("testTag(\"viewer_touch\")")
+        val web = viewer.indexOf("HostedWebView(engine"); val host = viewer.indexOf("testTag(\"viewer_host_frame\")"); val touch = viewer.indexOf("testTag(\"viewer_touch\")")
         assertTrue(web in 0 until host && host < touch)
         for (needle in listOf("awaitEachGesture", "ViewerHealth.gesture(c, delta.x / d, delta.y / d, zoom)", "it.consume()", "onDoubleTap",
-            "kotlinx.coroutines.delay(ViewerHealth.pullDelayMs(System.currentTimeMillis() - lastGesture))"))
+            "kotlinx.coroutines.delay(ViewerHealth.pullDelayMs(FleetClock.nowMs() - lastGesture))"))
             assertTrue("ModelViewer.kt lacks $needle", needle in viewer)
         val js = File(repo, "ab_cloud-libs-shared/libs/cad-core/src/main/assets/cad/viewer.js").readText()
         for (needle in listOf("window.cadOrbit = (dx, dy) =>", "window.cadZoom = (scale) =>", "window.cadPan = (dx, dy) =>", "window.cadView = (name) =>", "window.cadReset = () =>",
@@ -116,13 +116,13 @@ class McadPageTest {
         assertEquals(Present.WEBGL, ViewerHealth.start("host", "41-xyz", "42-abc"))
         assertEquals(Present.WEBGL, ViewerHealth.start("bogus", "42-abc", "42-abc"))
         val viewer = src(ui + "ModelViewer.kt")
-        assertTrue("ViewerHealth.start(prefs.getString(PREF_PRESENT, null), prefs.getString(PREF_BUILD, null), build)" in viewer)
-        assertTrue("prefs.edit().putString(PREF_PRESENT, n.js).putString(PREF_BUILD, build).apply()" in viewer)
+        assertTrue("ViewerHealth.start(prefs.getString(PREF_PRESENT), prefs.getString(PREF_BUILD), build)" in viewer)
+        assertTrue("prefs.putString(PREF_PRESENT, n.js); prefs.putString(PREF_BUILD, build)" in viewer)
     }
 
     @Test fun theModelPageHasTheViewerControls() {
         val viewer = src(ui + "ModelViewer.kt")
-        for (id in listOf("front", "side", "top", "iso")) assertTrue("R.string.viewer_$id" in viewer)
+        for (id in listOf("front", "side", "top", "iso")) assertTrue("\"viewer_$id\"" in viewer)
         for (needle in listOf("testTag(\"viewer_reset\")", "testTag(\"viewer_background\")", "testTag(\"viewer_full\")", "testTag(\"viewer_presets\")", "window.cadView&&window.cadView('\$v')"))
             assertTrue("ModelViewer.kt lacks $needle", needle in viewer)
         val page = src(ui + "ModelPage.kt")
@@ -143,11 +143,11 @@ class McadPageTest {
         for (n in before) assertTrue("strings.xml lost $n", "<string name=\"$n\">" in strings)
         val page = src(ui + "ModelsPage.kt")
         // the three filter rows, every column with its header and sort, the row tap
-        for (needle in listOf("R.string.models_filter_model", "R.string.models_filter_extension", "R.string.models_filter_software", "\"model\") { category = it }",
+        for (needle in listOf("\"models_filter_model\"", "\"models_filter_extension\"", "\"models_filter_software\"", "\"model\") { category = it }",
             "\"extension\") { extension = it }", "\"software\") { software = it }", "testTag(\"models_header:\" + c.name)", "ModelTable.toggle(sort, c)", "testTag(\"models_table\")",
             "testTag(\"models_empty\")", "ModelTable.geometryText(m)", "ModelTable.sizeText(m.size)", "m.updated.ifBlank", "ModelTable.categoryLabel(m, categories)", "\".\" + ModelTable.extension(m)"))
             assertTrue("ModelsPage.kt lost $needle", needle in page)
-        for (c in ModelTable.Column.entries) assertTrue("column ${c.name} has no label", "ModelTable.Column.${c.name} -> R.string.models_col_" in page)
+        for (c in ModelTable.Column.entries) assertTrue("column ${c.name} has no label", "ModelTable.Column.${c.name} -> \"models_col_" in page)
         // the agents card, MODEL LIBRARIES cards, every entry kind and the bottom nav
         val section = src(ui + "SectionPage.kt")
         for (needle in listOf("Pages.KIND_SECTION_TITLE -> GroupTitle(e.title)", "Pages.KIND_LIBRARY -> LibraryRow(e) { openLibrary = e.library }", "else -> EntryRow(e, Pages.resolve(e, Decl.targets))",
@@ -156,13 +156,13 @@ class McadPageTest {
         assertTrue("NavBarBottomHost(" in src(ui + "AppShell.kt") && "nav.islandEntries()" in src(ui + "AppShell.kt"))
         // the model page: back, the full data rows, Fit / Wireframe, the diagnostics line, CORE DIFFERENCE / FORMATS of the libraries
         val model = src(ui + "ModelPage.kt")
-        for (needle in listOf("testTag(\"model_back\")", "GroupTitle(stringResource(R.string.model_data_title))", "testTag(\"detail:\" + r.key)", "ModelDetail.rows(m, categories)"))
+        for (needle in listOf("testTag(\"model_back\")", "GroupTitle(str(\"model_data_title\"))", "testTag(\"detail:\" + r.key)", "ModelDetail.rows(m, categories)"))
             assertTrue("ModelPage.kt lost $needle", needle in model)
         val viewer = src(ui + "ModelViewer.kt")
-        for (needle in listOf("testTag(\"viewer_fit\")", "testTag(\"viewer_wire\")", "testTag(\"viewer_render\")", "testTag(\"viewer_status\")", "R.string.viewer_gestures"))
+        for (needle in listOf("testTag(\"viewer_fit\")", "testTag(\"viewer_wire\")", "testTag(\"viewer_render\")", "testTag(\"viewer_status\")", "\"viewer_gestures\""))
             assertTrue("ModelViewer.kt lost $needle", needle in viewer)
         val library = src(ui + "LibraryPage.kt")
-        assertTrue("R.string.lib_core_title" in library && "R.string.lib_formats_title" in library)
+        assertTrue("\"lib_core_title\"" in library && "\"lib_formats_title\"" in library)
         // every model is still declared
         assertTrue(models.map { it.id }.containsAll(listOf("one-lilo", "campidoglio", "drone")))
     }
