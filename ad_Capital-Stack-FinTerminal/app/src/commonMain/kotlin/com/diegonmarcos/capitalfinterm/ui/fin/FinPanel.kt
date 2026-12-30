@@ -1,5 +1,6 @@
 package com.diegonmarcos.capitalfinterm.ui.fin
 
+import com.diegonmarcos.fleet.platform.FleetDate
 import androidx.compose.animation.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -141,7 +142,7 @@ fun FinFooter(panelId: String, fresh: Fresh, fetchedAt: String, asOf: String, so
         val dot = when (fresh) { Fresh.FRESH -> p.up; Fresh.STALE -> p.amber; Fresh.ERROR -> p.down; Fresh.NONE -> null }
         if (dot != null) { FinDot(dot); Spacer(Modifier.width(6.dp)) }
         if (fetchedAt.isNotBlank()) Text(fetchedAt, color = if (fresh == Fresh.STALE) p.amber else p.text3, style = FinType.numSmall)
-        val today = java.time.LocalDate.now().toString()
+        val today = FleetDate.now().toString()
         if (asOf.isNotBlank() && !asOf.startsWith(today)) Text("  ·  as of ${asOf.take(10)}", color = p.text3, style = FinType.caption, maxLines = 1)
         if (source.isNotBlank()) {
             Text("  ·  ", color = p.text3, style = FinType.caption)

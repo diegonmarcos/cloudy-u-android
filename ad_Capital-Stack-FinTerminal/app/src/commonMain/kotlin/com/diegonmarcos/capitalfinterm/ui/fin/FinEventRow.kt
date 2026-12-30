@@ -1,5 +1,9 @@
 package com.diegonmarcos.capitalfinterm.ui.fin
 
+import com.diegonmarcos.fleet.platform.FleetClock
+import com.diegonmarcos.capitalfinterm.utcStamp
+import com.diegonmarcos.capitalfinterm.utcMinute
+import com.diegonmarcos.capitalfinterm.localSeconds
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -30,8 +34,6 @@ import androidx.compose.ui.unit.dp
 import com.diegonmarcos.capitalfinterm.FinFormat
 import com.diegonmarcos.capitalfinterm.FinLogic
 import com.diegonmarcos.capitalfinterm.utcToday
-import java.time.LocalTime
-import java.time.ZoneOffset
 
 /** One calendar event as the row draws it. [ts] is ISO (date, or date + time, UTC). */
 data class FinEvent(val id: String, val ts: String, val country: String, val title: String, val importance: Int, val afp: FinLogic.Afp, val source: String = "")
@@ -59,14 +61,14 @@ fun FinDayHeader(isoDate: String) {
  * when values exist, the actual coloured beat/miss by the event's better-when. Upcoming within 60 min: time in accent. Tap expands.
  */
 @Composable
-fun FinEventRow(e: FinEvent, now: java.time.LocalDateTime) {
+fun FinEventRow(e: FinEvent, now: Long) {
     val p = LocalFinPalette.current
     var open by rememberSaveable(e.id) { mutableStateOf(false) }
     val hasValues = e.afp.actual != null || e.afp.forecast != null || e.afp.previous != null
     val time = if (e.ts.length > 10) e.ts.substring(11).take(5) else "all day"
     val soon = runCatching {
-        val at = java.time.LocalDateTime.parse(e.ts.take(16))
-        e.afp.actual == null && !at.isBefore(now) && at.isBefore(now.plusMinutes(60))
+        val at = localSeconds(e.ts.take(16))
+        e.afp.actual == null && at >= now && at < now + 3600L
     }.getOrDefault(false)
     Column(Modifier.fillMaxWidth().animateContentSize().clickable { open = !open }.testTag("fin:event:${e.id}")) {
         Row(Modifier.fillMaxWidth().height(if (hasValues) 28.dp else FinDim.rowCalendar).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -108,17 +110,17 @@ private fun AfpCell(label: String, v: String?, ink: androidx.compose.ui.graphics
 @Composable
 fun FinEventList(events: List<FinEvent>, limit: Int = Int.MAX_VALUE) {
     val p = LocalFinPalette.current
-    val now = java.time.LocalDateTime.now(ZoneOffset.UTC)
+    val now = FleetClock.nowMs() / 1000L   // UTC, the zone the events are stamped in
     val today = utcToday().toString()
     Column(Modifier.fillMaxWidth()) {
         events.take(limit).groupBy { it.ts.take(10) }.forEach { (day, list) ->
             FinDayHeader(day)
             var nowDrawn = day != today
             list.forEachIndexed { i, e ->
-                if (!nowDrawn && e.ts.length > 10 && e.ts.take(16) > now.toString().take(16)) {
+                if (!nowDrawn && e.ts.length > 10 && e.ts.take(16) > utcStamp(now).take(16)) {
                     nowDrawn = true
                     Row(Modifier.fillMaxWidth().height(16.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("now " + LocalTime.now(ZoneOffset.UTC).toString().take(5), color = p.accent, style = FinType.numSmall)
+                        Text("now " + utcMinute(FleetClock.nowMs() / 1000L).substring(11), color = p.accent, style = FinType.numSmall)
                         Box(Modifier.padding(start = 6.dp).weight(1f).height(2.dp).background(p.accent))
                     }
                 }
