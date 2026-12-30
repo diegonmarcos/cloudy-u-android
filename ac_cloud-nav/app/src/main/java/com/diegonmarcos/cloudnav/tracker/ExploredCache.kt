@@ -230,7 +230,7 @@ object ExploredFold {
         for (d in ds) {
             for (s in d.stays) { val c = s.country ?: continue
                 val a = m.getOrPut(c) { Acc() }; a.days += d.date; a.places += s.label + "|" + (s.city ?: ""); s.city?.let { a.cities += it }; a.ms += s.ms
-                if (a.last == null || d.date.isAfter(a.last)) a.last = d.date }
+                if (a.last == null || d.date > a.last!!) a.last = d.date }
             for (mv in d.moves) { val c = mv.country ?: continue; val a = m.getOrPut(c) { Acc() }; a.dist += mv.distanceM; a.steps += mv.steps }
         }
         return m.map { (c, a) -> WorldRow(Continents.of(c), c, a.cities.size, a.places.size, a.days.size, a.ms, a.dist, a.steps, a.last) }.sortedByDescending { it.totalMs }
@@ -242,7 +242,7 @@ object ExploredFold {
             for (s in d.stays) { val c = s.city ?: continue
                 val a = m.getOrPut(c) { Acc() }; if (a.country == null) a.country = s.country
                 a.days += d.date; a.places += s.label; a.ms += s.ms
-                if (a.last == null || d.date.isAfter(a.last)) a.last = d.date }
+                if (a.last == null || d.date > a.last!!) a.last = d.date }
             for (mv in d.moves) { val c = mv.city ?: continue; val a = m.getOrPut(c) { Acc() }; if (a.country == null) a.country = mv.country; a.dist += mv.distanceM; a.steps += mv.steps }
         }
         return m.map { (c, a) -> CityRow(Continents.of(a.country), a.country ?: "", c, a.places.size, a.days.size, a.ms, a.dist, a.steps, a.last) }.sortedByDescending { it.totalMs }

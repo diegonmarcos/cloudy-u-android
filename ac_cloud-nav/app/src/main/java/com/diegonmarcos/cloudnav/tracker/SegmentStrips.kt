@@ -44,7 +44,7 @@ fun stateColor(s: SegState): Color = Color(s.argb)
 
 /** The black-to-blue day/night bar over 24 h, with sunrise and sunset ticks; "fixed curve" when no location was known. */
 @Composable
-fun DayNightStrip(d: Daylight, from: Long, to: Long, modifier: Modifier = Modifier, zone: TimeZone = TimeZone.systemDefault(), place: String? = null) {
+fun DayNightStrip(d: Daylight, from: Long, to: Long, modifier: Modifier = Modifier, zone: TimeZone = TimeZone.currentSystemDefault(), place: String? = null) {
     val p = LocalKitPalette.current
     val stops = DaySegments.gradient(d, from).map { (f, c) -> f to Color(c) }.toTypedArray()
     Column(modifier.fillMaxWidth().testTag(StripTags.DAYNIGHT)) {

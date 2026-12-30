@@ -12,13 +12,13 @@ import com.diegonmarcos.cloudnav.tracker.Aggregates
 import com.diegonmarcos.cloudnav.tracker.DayTimeline
 import com.diegonmarcos.cloudnav.tracker.Segmenter
 import com.diegonmarcos.cloudnav.tracker.StepSlice
-import com.diegonmarcos.cloudnav.tracker.perDay
 import com.diegonmarcos.superapp.fleetxray.perf.XrayBenchmark
 import com.diegonmarcos.superapp.fleetxray.perf.XrayBenchmarks
 import com.diegonmarcos.superapp.fleetxray.perf.XrayProfiler
-import java.time.LocalDate
 import java.time.ZoneOffset
 import java.util.Random
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 
 /**
  * #1728 Cloud Nav's declared benchmarks (Configs > X-Ray App > Performance). Nav's hot paths are pure compute over the location
@@ -72,8 +72,8 @@ object NavBenchmarks {
         },
         XrayBenchmark("nav.tracker.day-build", "Tracker day views ($DAYS days)", "read-only; synthetic segments, pure compute", 20_000, 3) { _ ->
             val f = fixture(); val store: List<TlSegment> = TimelineBuilder.build(f.stops, f.fixes, f.steps, f.nowMs, ZONE)
-            val days = (0 until DAYS).map { LocalDate.ofEpochDay(T0 / 86_400_000L + it) }
-            XrayProfiler.span("nav.tracker.day-build") { sp -> Aggregates.perDay(store, days, f.nowMs, ZONE).also { sp.add(items = store.size.toLong() * days.size) } }
+            val days = (0 until DAYS).map { LocalDate.fromEpochDays((T0 / 86_400_000L).toInt() + it) }
+            XrayProfiler.span("nav.tracker.day-build") { sp -> Aggregates.perDay(store, days, f.nowMs, TimeZone.UTC).also { sp.add(items = store.size.toLong() * days.size) } }
             null
         },
         XrayBenchmark("nav.steps.segment", "Step cadence segmentation", "read-only; synthetic step slices, pure compute", 15_000, 3) { _ ->
