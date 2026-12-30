@@ -254,7 +254,9 @@ public class NavDecl(
         if (bottomNav.size < MIN_BOTTOM) add("ui.bottom_nav has ${bottomNav.size} ids, the island needs at least $MIN_BOTTOM")
         if (barIds().size < bottomNav.size) add("ui.bottom_nav has ${bottomNav.size} ids, the island holds at most $MAX_BOTTOM")   // #2050 a validly paged bar holds more (at most MAX_BOTTOM per page)
         bottomNav.filter { it !in index }.forEach { add("ui.bottom_nav id '$it' is not a ui.sections id") }
-        if (defaultSection.isNotBlank() && defaultSection !in bottomNav) add("ui.default_section '$defaultSection' is not one of ui.bottom_nav")
+        // #2499 Home is off the bar (the first row carries it) and may still be what the app opens on
+        val home = index[defaultSection]?.let { it.id == "home" || it.label.equals("Home", ignoreCase = true) } == true
+        if (defaultSection.isNotBlank() && defaultSection !in bottomNav && !home) add("ui.default_section '$defaultSection' is not one of ui.bottom_nav")
         addAll(pagingProblems())
         sections.filter { it.centerEmphasis }.forEach {
             if (bottomNav.size % 2 == 0 || bottomNav.getOrNull(bottomNav.size / 2) != it.id) add("ui.sections '${it.id}' declares center_emphasis but is not the centre of an odd ui.bottom_nav")
