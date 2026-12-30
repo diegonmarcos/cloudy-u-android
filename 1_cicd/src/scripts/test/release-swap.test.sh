@@ -219,7 +219,7 @@ o2='"2":{"name":"app.apk.old-222","body":"old-bytes","updated_at":"2002-01-01T00
 live="\"3\":{\"name\":\"app.apk\",\"body\":\"new-bytes\",\"digest\":\"$DG\"}"
 young="\"4\":{\"name\":\"app.apk.old-333\",\"body\":\"x\",\"updated_at\":\"$NOW\"}"
 run() { SWAP_SFX=4242 sh "$1" tag "$W/app.apk" >"$W/out" 2>&1; }
-missing() { dead "$o1,$o2"; run "$1"; head -n1 "$W/log" | grep -q '^RENAME app.apk ' && grep -q 'restored app.apk from app.apk.old-222' "$W/out" && clean new-bytes; }
+missing() { dead "$o1,$o2"; run "$1"; grep -q '^RENAME app.apk ' <<<"$(head -n1 "$W/log")" && grep -q 'restored app.apk from app.apk.old-222' "$W/out" && clean new-bytes; }
 missing "$SW" && ok "live asset missing: the newest stale .old is restored before the upload, the other removed" || fail "stale .old not rolled back: $(cat "$W/log")"
 mut norestore 's|^    if \[ -z "\$_live" \]; then|    if false; then|' && { missing "$W/mut-norestore.sh" && fail "mutant norestore not caught" || ok "mutant: deleting a stale .old with no live asset is red"; }
 dead "$o1,$live"; run "$SW"; clean new-bytes && ! grep -qv '^DELETE app.apk.old-111' "$W/log" && ok "live asset present: the stale .old is deleted" || fail "stale .old not finished: $(cat "$W/log")"
