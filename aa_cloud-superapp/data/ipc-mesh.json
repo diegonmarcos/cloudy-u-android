@@ -1385,6 +1385,7 @@
      "com.diegonmarcos.watchdog.WANTS"
     ],
     "callers": [
+     "c3",
      "watchdog"
     ]
    }
@@ -2222,7 +2223,8 @@
     "devtools",
     "fleet-notify",
     "fleetconfig-model",
-    "perms"
+    "perms",
+    "watchdog"
    ],
    "endpoints": [
     {
