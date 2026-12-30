@@ -253,7 +253,8 @@ has "$DB/SternaDatabase.kt" 'MIGRATION_32_33' "the 32 to 33 migration is registe
 has "$DB/Migrations.kt" 'CREATE TABLE IF NOT EXISTS `email_mailboxes`' "the migration creates the membership table"
 has "$DB/EmailDao.kt" 'suspend fun applyProjection(' "the core's feed writes rows and memberships in one transaction"
 has "$DB/EmailDao.kt" 'fun observeExtraScopes()' "the folders that list extra messages are observed"
-has "$DB/EmailDao.kt" 'JOIN emails e ON e.accountId = m.accountId AND e.id = m.emailId WHERE m.mailboxId <> e.mailboxId' "the unread badges count memberships"
+# #2203 pins the join to its covering index; the rule is the join on the memberships, pinned or not
+has "$DB/EmailDao.kt" 'JOIN emails e \(INDEXED BY [A-Za-z_]* \)\{0,1\}ON e.accountId = m.accountId AND e.id = m.emailId WHERE m.mailboxId <> e.mailboxId' "the unread badges count memberships"
 has "$R" 'memberPairs: Set<Int> = emptySet()' "the folder scope takes the membership term only for the folders that need it (legacy plan kept)"
 has "$R" 'extraScopes().flatMapLatest' "the pagers follow the folders that list extra messages"
 has "$R" 'coalesceMs = RustMailEngine.COALESCE_MS' "the per-folder core syncs of one refresh are coalesced"
