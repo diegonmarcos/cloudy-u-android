@@ -4,7 +4,7 @@
   canvas_parity.py snapshot APP_DIR            print the inventory of the tree as JSON
   canvas_parity.py check APP_DIR BASELINE      print one line per baseline entry the tree no longer has (nothing printed: parity holds)
 
-The sources are app/src/main plus every module build.json::modules names under libs:canvas-* (their `dir`), so the same inventory is
+The sources are app/src/main and app/src/commonMain (#2490) plus every module build.json::modules names under libs:canvas-* (their `dir`), so the same inventory is
 read before the #1865 split (everything in the app module) and after it (Draw, Painter, Play and the shared core in their own libraries).
 Inventory, per kind (every entry is a string, compared as a set: an entry may move between files or modules, never disappear):
   decl     every top-level declaration that is not private, by fully qualified name (class, object, enum, interface, fun, val, const)
@@ -26,7 +26,7 @@ LABEL = re.compile(r"""(?:\bText\(\s*|\blabel\s*=\s*|\bcontentDescription\s*=\s*
 
 
 def roots(app):
-    out = [os.path.join(app, "app", "src", "main")]
+    out = [os.path.join(app, "app", "src", "main"), os.path.join(app, "app", "src", "commonMain")]
     bj = json.load(open(os.path.join(app, "build.json")))
     for name, spec in sorted(bj.get("modules", {}).items()):
         if name.startswith("libs:canvas-") and isinstance(spec, dict) and spec.get("dir"):

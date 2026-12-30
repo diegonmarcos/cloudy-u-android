@@ -1,8 +1,33 @@
+@file:OptIn(ExperimentalEncodingApi::class)
+
 package com.diegonmarcos.cloudcanvas.enhance
 
-import java.util.Base64
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlin.io.encoding.Base64
+import kotlin.io.encoding.ExperimentalEncodingApi
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.add
+import kotlinx.serialization.json.addJsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.json.putJsonObject
+
+// The accessors with org.json's reading rules: optX answers a default for a missing or wrong value, the others throw.
+private fun JsonObject.obj(key: String) = this[key] as? JsonObject
+private fun JsonObject.arr(key: String) = this[key] as? JsonArray
+private fun JsonElement.asObj() = this as? JsonObject ?: error("not an object")
+private fun JsonObject.optStr(key: String): String = when (val v = this[key]) {
+    null, JsonNull -> ""
+    is JsonPrimitive -> v.content
+    else -> v.toString()
+}
+private fun JsonObject.str(key: String): String = this[key]?.takeIf { it != JsonNull }?.let { optStr(key) } ?: error("no string $key")
+private fun JsonElement?.number(): Double? = (this as? JsonPrimitive)?.content?.toDoubleOrNull()
 
 /** The AI tasks a model is chosen for in Configs > AI. Music Enhance is declared for later and has no page yet. */
 enum class Task(val id: String, val label: String, val available: Boolean) {
@@ -39,23 +64,23 @@ data class PresetLibrary(
 
     companion object {
         fun parse(text: String): PresetLibrary? = runCatching {
-            val o = JSONObject(text)
-            fun list(a: JSONArray?): List<JSONObject> = if (a == null) emptyList() else (0 until a.length()).map { a.getJSONObject(it) }
-            val limits = o.optJSONObject("limits") ?: JSONObject()
-            val caps = limits.optJSONArray("cost_caps_usd")
-            val defaults = o.optJSONObject("defaults") ?: JSONObject()
+            val o = Json.parseToJsonElement(text).asObj()
+            fun list(a: JsonArray?): List<JsonObject> = a?.map { it.asObj() }.orEmpty()
+            val limits = o.obj("limits") ?: JsonObject(emptyMap())
+            val caps = limits.arr("cost_caps_usd")
+            val defaults = o.obj("defaults") ?: JsonObject(emptyMap())
             PresetLibrary(
-                presets = list(o.optJSONArray("presets")).map {
-                    Preset(it.getString("id"), it.getString("label"), it.optString("summary"), it.getString("prompt"), Task.byId(it.optString("task")))
+                presets = list(o.arr("presets")).map {
+                    Preset(it.str("id"), it.str("label"), it.optStr("summary"), it.str("prompt"), Task.byId(it.optStr("task")))
                 },
-                qualities = list(o.optJSONArray("qualities")).map { Choice(it.getString("id"), it.getString("label"), it.optString("hint")) },
-                sizes = list(o.optJSONArray("sizes")).map { Choice(it.getString("id"), it.getString("label"), maxPx = it.getInt("max_px")) },
-                maxInputPx = limits.optInt("max_input_px", 2048),
-                maxInputBytes = limits.optInt("max_input_bytes", 6_000_000),
-                costCapsUsd = if (caps == null) emptyList() else (0 until caps.length()).map { caps.getDouble(it) },
-                defaultCostCapUsd = limits.optDouble("default_cost_cap_usd", 0.25),
-                defaultQuality = defaults.optString("quality"),
-                defaultSize = defaults.optString("size"),
+                qualities = list(o.arr("qualities")).map { Choice(it.str("id"), it.str("label"), it.optStr("hint")) },
+                sizes = list(o.arr("sizes")).map { Choice(it.str("id"), it.str("label"), maxPx = it["max_px"].number()?.toInt() ?: error("no max_px")) },
+                maxInputPx = limits["max_input_px"].number()?.toInt() ?: 2048,
+                maxInputBytes = limits["max_input_bytes"].number()?.toInt() ?: 6_000_000,
+                costCapsUsd = caps?.map { it.number() ?: error("not a number") }.orEmpty(),
+                defaultCostCapUsd = limits["default_cost_cap_usd"].number() ?: 0.25,
+                defaultQuality = defaults.optStr("quality"),
+                defaultSize = defaults.optStr("size"),
             )
         }.getOrNull()
     }
@@ -79,20 +104,23 @@ object PromptExpander {
 
 /** The OpenRouter request for an image-to-image run, and the parsing of its answer. Pure: the HTTP is the caller's. */
 object EnhanceRequest {
-    fun dataUrl(bytes: ByteArray, mime: String = "image/png"): String = "data:$mime;base64," + Base64.getEncoder().encodeToString(bytes)
+    fun dataUrl(bytes: ByteArray, mime: String = "image/png"): String = "data:$mime;base64," + Base64.Default.encode(bytes)
 
     /** A chat-completions body with the prompt and the image as one user message, asking for an image back. */
-    fun body(model: String, prompt: String, imageDataUrl: String): String {
-        val content = JSONArray()
-            .put(JSONObject().put("type", "text").put("text", prompt))
-            .put(JSONObject().put("type", "image_url").put("image_url", JSONObject().put("url", imageDataUrl)))
-        return JSONObject()
-            .put("model", model)
-            .put("modalities", JSONArray().put("image").put("text"))
-            .put("stream", false)
-            .put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", content)))
-            .toString()
-    }
+    fun body(model: String, prompt: String, imageDataUrl: String): String = buildJsonObject {
+        put("model", model)
+        putJsonArray("modalities") { add("image"); add("text") }
+        put("stream", false)
+        putJsonArray("messages") {
+            addJsonObject {
+                put("role", "user")
+                putJsonArray("content") {
+                    addJsonObject { put("type", "text"); put("text", prompt) }
+                    addJsonObject { put("type", "image_url"); putJsonObject("image_url") { put("url", imageDataUrl) } }
+                }
+            }
+        }
+    }.toString()
 
     enum class Kind { OFFLINE, AUTH, LIMIT, MODEL, SERVER, EMPTY }
 
@@ -103,7 +131,7 @@ object EnhanceRequest {
 
     /** Reads the answer: the first returned image (a data URL), or why there is none. */
     fun parse(code: Int, body: String): Result {
-        val err = runCatching { JSONObject(body).optJSONObject("error")?.optString("message").orEmpty() }.getOrDefault("")
+        val err = runCatching { Json.parseToJsonElement(body).asObj().obj("error")?.optStr("message").orEmpty() }.getOrDefault("")
         if (code !in 200..299) {
             val kind = when (code) {
                 401, 403 -> Kind.AUTH
@@ -114,11 +142,11 @@ object EnhanceRequest {
             return Result.Failure(kind, err.ifBlank { "HTTP $code" })
         }
         return runCatching {
-            val msg = JSONObject(body).getJSONArray("choices").getJSONObject(0).getJSONObject("message")
-            val images = msg.optJSONArray("images")
-            val url = images?.getJSONObject(0)?.getJSONObject("image_url")?.getString("url")
+            val choice = Json.parseToJsonElement(body).asObj().arr("choices")!![0].asObj()
+            val images = choice.obj("message")!!.arr("images")
+            val url = images?.let { it[0].asObj().obj("image_url")!!.str("url") }
             if (url == null || !url.contains("base64,")) Result.Failure(Kind.EMPTY, "The model returned no image. Pick an image model in Configs > AI.")
-            else Result.Image(Base64.getDecoder().decode(url.substringAfter("base64,")))
+            else Result.Image(Base64.Default.withPadding(Base64.PaddingOption.PRESENT_OPTIONAL).decode(url.substringAfter("base64,")))
         }.getOrElse { Result.Failure(Kind.EMPTY, err.ifBlank { "The answer could not be read." }) }
     }
 

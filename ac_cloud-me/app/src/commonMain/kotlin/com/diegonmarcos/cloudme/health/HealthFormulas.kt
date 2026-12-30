@@ -1,5 +1,6 @@
 package com.diegonmarcos.cloudme.health
 
+import com.diegonmarcos.fleet.platform.FleetFmt
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
@@ -122,7 +123,7 @@ object HealthFormulas {
         else -> b.unit
     }
 
-    fun num(v: Double): String = if (v == v.toLong().toDouble()) v.toLong().toString() else "%.1f".format(java.util.Locale.US, v)
+    fun num(v: Double): String = if (v == v.toLong().toDouble()) v.toLong().toString() else FleetFmt.fixed(v, 1)
 
     /** The next plan event at or after [minuteOfDay], wrapping to tomorrow's first. */
     fun nextEvent(plan: Plan, minuteOfDay: Int): PlanEvent? =

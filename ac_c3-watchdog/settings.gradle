@@ -21,6 +21,8 @@ dependencyResolutionManagement {
     }
 }
 
+apply from: '../ab_cloud-libs-shared/web-host/web-repos.settings.gradle'   // #2490 -Pfleet.wasm=true
+
 rootProject.name = "c3-watchdog"
 
 def buildJson = new groovy.json.JsonSlurper().parse(file('build.json'))

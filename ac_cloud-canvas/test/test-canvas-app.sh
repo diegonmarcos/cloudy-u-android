@@ -48,7 +48,7 @@ app, root = sys.argv[1], sys.argv[2]
 bj = json.load(open(os.path.join(app, "build.json")))
 ui = bj["ui"]
 # #1865 the source roots: the app module and every canvas library build.json::modules declares (by its dir)
-mains = [os.path.join(app, "app/src/main")] + [os.path.normpath(os.path.join(app, s["dir"], "src/main")) for n, s in sorted(bj["modules"].items()) if n.startswith("libs:canvas-") and isinstance(s, dict) and s.get("dir")]
+mains = [os.path.join(app, "app/src/main"), os.path.join(app, "app/src/commonMain")] + [os.path.normpath(os.path.join(app, s["dir"], "src/main")) for n, s in sorted(bj["modules"].items()) if n.startswith("libs:canvas-") and isinstance(s, dict) and s.get("dir")]
 def kt(rel):  # the one source file at java/com/diegonmarcos/cloudcanvas/<rel>, wherever the split put it
     for m in mains:
         f = os.path.join(m, "java/com/diegonmarcos/cloudcanvas", rel)

@@ -71,8 +71,15 @@
     "sections": [{"id": "dashboard", "label": "Dashboard"}]
   },
   "web": {
-    "kind": "none",
-    "reason": "#2463: the web bridge is deleted (owner order); this app is listed in WebApps again when its Kotlin Multiplatform module builds its own wasm."
+    "_doc": "#2490 the web build is this app's own Kotlin Multiplatform module: the WASM-MANAGED job of its Ship runs <module>:wasmJsBrowserDistribution from the same commit as the APK and publishes gh_asset. docs: the parts of this file the page reads (public); nothing else of it reaches the page.",
+    "kind": "wasm",
+    "module": ":app",
+    "host": "ubuntu-latest",
+    "entry": "index.html",
+    "artifact": "C3-Watchdog.wasm.zip",
+    "gh_asset": "C3-Watchdog.wasm.zip",
+    "portal_slug": "c3-watchdog",
+    "size_budget_mb": 20
   },
   "modules": {
     "_doc": "settings.gradle iterates this (FIRE rule 6: never hardcode the list). `dir` is how a module is SHARED by reference rather than copied: the lib lives once in ab_cloud-libs-shared/libs and every app points at that one directory, so a fix lands in all of them at build time.",

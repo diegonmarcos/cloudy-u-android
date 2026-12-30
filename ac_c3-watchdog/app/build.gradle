@@ -146,3 +146,17 @@ tasks.withType(Test).configureEach {
     systemProperty 'robolectric.dependency.repo.url', 'https://maven-central.storage-download.googleapis.com/maven2/'
     systemProperty 'robolectric.dependency.repo.id', 'MavenCentralGoogleMirror'
 }
+
+// ── #2463 the web build (-Pfleet.wasm=true): :app:wasmJsBrowserDistribution, from the same src/commonMain as the APK ──
+if (findProperty('fleet.wasm') == 'true') {
+    apply plugin: 'org.jetbrains.compose'   // puts skiko.mjs beside the page; the root declares the version
+    // the dashboard libs:watchdog packs into the APK: the same release asset, baked into the page
+    def tools = buildJson.watchdog.tools
+    def dashboard = file("$buildDir/fleet-web-input/watchdog-app.html")
+    dashboard.parentFile.mkdirs()
+    def fetch = ['gh', 'release', 'download', tools.tag, '--repo', tools.repo, '--pattern', tools.ui_asset, '--output', dashboard.absolutePath, '--clobber'].execute()
+    fetch.waitForProcessOutput(System.out, System.err)
+    if (fetch.exitValue() != 0) throw new GradleException("could not fetch ${tools.ui_asset} from ${tools.repo}@${tools.tag}")
+    ext.fleetWebDocs = ['watchdog-app.html': dashboard.getText('UTF-8')]
+    apply from: '../../ab_cloud-libs-shared/web-host/fleet-web.gradle'   // Main.kt, index.html, the declarations
+}

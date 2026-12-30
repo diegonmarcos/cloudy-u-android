@@ -10,7 +10,8 @@ identity. A workflow whose app declares no web.module is stripped of it. Called 
 injection, whose job names it needs.
 
 The page's publish gate hashes: the app module (src/wasmJsMain included), the app root's Gradle files and build.json, src/commonMain,
-src/wasmJsMain and build.gradle of every module of build.json::modules that has a commonMain, build-logic, and the fleet manifest.
+src/wasmJsMain and build.gradle of every module of build.json::modules that has a commonMain, build-logic, the fleet manifest, the shared
+page entry (ab_cloud-libs-shared/web-host) where the app uses it, and the web.static_assets sources.
 """
 import glob, json, os, re, sys
 
@@ -43,6 +44,11 @@ def inputs(root, app, cfg):
         d = os.path.normpath(os.path.join(app, (spec or {}).get("dir") or name.replace(":", "/")))
         if os.path.isdir(os.path.join(root, d, "src/commonMain")):
             out |= {"%s/%s" % (d, s) for s in ("src/commonMain", "src/wasmJsMain", "build.gradle", "build.gradle.kts")}
+    gradle = os.path.join(root, app, cfg["web"]["module"].strip(":").replace(":", "/"), "build.gradle")
+    if os.path.isfile(gradle) and "web-host/fleet-web.gradle" in open(gradle).read():   # #2490 the shared page entry
+        out.add("ab_cloud-libs-shared/web-host")
+    for sources in (cfg["web"].get("static_assets") or {}).values():
+        out |= {os.path.normpath(os.path.join(app, f)) for f in sources}
     here = sorted(p for p in out if os.path.exists(os.path.join(root, p)))
     return [p for p in here if not any(p.startswith(o + "/") for o in here)]
 
