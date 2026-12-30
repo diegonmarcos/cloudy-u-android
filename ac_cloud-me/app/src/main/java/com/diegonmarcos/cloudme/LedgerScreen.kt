@@ -79,7 +79,7 @@ fun LedgerBlock(o: JSONObject) {
         SummaryCard(LedgerReports.summary(defs.flatMap { data.rows(it.collection) }, s.optString("value"), s.optString("monthly")),
             currency, s.optString("note"))
     }
-    o.optJSONObject("geo")?.let { g -> GeoCard(GeoStats.compute(g, defs, data)) }
+    o.optJSONObject("geo")?.let { g -> GeoCard(GeoStats.compute(parseJson(g.toString()) as kotlinx.serialization.json.JsonObject, defs, data)) }
     for (r in reports) LedgerReports.build(r, data, today, currency)?.let { ReportCard(it) }
     for (def in defs) CollectionCard(def, data.rows(def.collection), currency,
         onAdd = { values -> commit(data.added(def.collection, values)) },

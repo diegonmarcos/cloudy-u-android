@@ -55,6 +55,8 @@ dependencies {
 
     implementation(libs.serialization.json)
 
+    implementation(libs.androidx.corektx)
+
     // UnifiedPush library
     api(libs.unifiedpush)
 

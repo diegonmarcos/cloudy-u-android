@@ -124,7 +124,7 @@ class AchievesTest {
             .added("geo_done", mapOf("title" to " berlin ", "country" to "germany", "continent" to "Europe", "date" to "2018-01-01"))
             .added("geo_done", mapOf("title" to "Tokyo", "country" to "Japan", "continent" to "Asia", "last" to "2025-12-24"))
             .added("geo_todo", mapOf("title" to "Lima", "country" to "Peru", "continent" to "South America"))
-        val s = GeoStats.compute(g, defs("geo"), user)
+        val s = GeoStats.compute(parseJson(g.toString()) as kotlinx.serialization.json.JsonObject, defs("geo"), user)
         // builtin: 9 cities over Brazil, Germany, Spain, United Kingdom, France, Morocco, Thailand; user adds Lisbon and Tokyo
         assertEquals(11, s.cities)
         assertEquals(9, s.countries)

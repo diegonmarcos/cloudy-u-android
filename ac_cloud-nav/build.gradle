@@ -8,4 +8,6 @@ plugins {
     id 'org.jetbrains.kotlin.plugin.serialization' version '2.3.20' apply false
     // #868 libs:bottomnav is Compose: the compose compiler plugin resolves from this root.
     id 'org.jetbrains.kotlin.plugin.compose' version '2.3.20' apply false
+    // #2490 the web build (-Pfleet.wasm=true) only: the fleet's Compose Multiplatform pin
+    id 'org.jetbrains.compose' version '1.9.3' apply false
 }
