@@ -45,9 +45,11 @@ fun AppRoot(platform: AppPlatform, start: String?) {
 /** The fleet's documents on this platform: the APK reads what its build baked, the browser what is published. */
 internal expect fun storeDocuments(platform: AppPlatform): StoreDocuments
 
-/** The section [id] names, else the one holding the page [id] names. */
+/** The section an address opens: a section with no pages of its own, else the one holding the page [id] names, else the section [id] names. */
 internal fun sectionOf(nav: NavDecl, id: String?): NavSection? =
-    nav.section(id) ?: nav.sections.firstOrNull { s -> s.allPages().any { it.id == id } }
+    nav.section(id)?.takeIf { it.pages.isEmpty() }
+        ?: nav.sections.firstOrNull { s -> s.allPages().any { it.id == id } }
+        ?: nav.section(id)
 
 @Composable
 private fun StoreShellPage(platform: AppPlatform, start: String?) {
@@ -67,7 +69,7 @@ private fun StoreShellPage(platform: AppPlatform, start: String?) {
             hierarchy = titleHierarchy(section, page?.id),
             sections = nav.sections,
             onNavigate = { e ->
-                val to = sectionOf(nav, e.id)
+                val to = if (e.depth > 0) sectionOf(nav, e.id) else nav.section(e.id)
                 if (to != null) { sectionId = to.id; pageId = e.id.takeIf { e.depth > 0 } }
             },
             onAccount = rememberAccountLauncher(),

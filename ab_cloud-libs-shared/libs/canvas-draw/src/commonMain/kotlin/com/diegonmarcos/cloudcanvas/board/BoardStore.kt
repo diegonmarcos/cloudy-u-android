@@ -1,9 +1,11 @@
 package com.diegonmarcos.cloudcanvas.board
 
-import java.io.File
+import com.diegonmarcos.cloudcanvas.store.CanvasFiles
 import com.diegonmarcos.cloudcanvas.json.jsonObjectOf
 import com.diegonmarcos.cloudcanvas.json.obj
 import com.diegonmarcos.cloudcanvas.json.str
+import kotlin.jvm.Synchronized
+import kotlin.time.Clock
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -18,13 +20,9 @@ data class BoardMeta(val id: String, val name: String, val updated: Long)
  * The Board page's storage (#1787): every whiteboard is the engine's store snapshot in app storage, `<dir>/<id>.tldr`: Quickdraw's
  * `{document: {store}}` (`editor.store.getSnapshot()`, the shipped engine) or tldraw's `{store, schema}` (the kept engine), with an index
  * `<dir>/boards.json` holding names, order and the open board. Files are written whole or not at all (temp file + rename), so a kill
- * mid-save keeps the previous version. Pure JVM: the page's JS bridge (BoardScreen) calls it, the unit suite drives it directly.
+ * mid-save keeps the previous version. Shared code over [CanvasFiles]: the page's bridge (BoardScreen) calls it, the unit suite drives it directly.
  */
-class BoardStore(private val dir: File) {
-    private val index = File(dir, "boards.json")
-
-    init { dir.mkdirs() }
-
+class BoardStore(private val files: CanvasFiles) {
     @Synchronized fun list(): List<BoardMeta> = readIndex().first
 
     @Synchronized fun currentId(): String {
@@ -63,7 +61,7 @@ class BoardStore(private val dir: File) {
     @Synchronized fun delete(id: String) {
         val (boards, cur) = readIndex()
         val rest = boards.filter { it.id != id }
-        File(dir, "$id.tldr").delete()
+        files.delete("$id.tldr")
         if (rest.isEmpty()) { writeIndex(emptyList(), null); create(DEFAULT_NAME); return }
         writeIndex(rest, if (cur == id) rest.first().id else cur)
     }
@@ -71,7 +69,7 @@ class BoardStore(private val dir: File) {
     /** The snapshot JSON of [id], or null for a board never saved (the page then starts it empty). */
     @Synchronized fun read(id: String): String? {
         require(ID.matches(id)) { "bad board id" }
-        return File(dir, "$id.tldr").takeIf { it.isFile }?.readText()
+        return files.read("$id.tldr")
     }
 
     /** Saves [snapshot] (it must be a JSON object with a `store`) for a known board and stamps its time. */
@@ -82,14 +80,14 @@ class BoardStore(private val dir: File) {
         require("store" in json || json.obj("document")?.containsKey("store") == true) { "not a board store snapshot" }
         val (boards, cur) = readIndex()
         require(boards.any { it.id == id }) { "no board $id" }
-        atomicWrite(File(dir, "$id.tldr"), snapshot)
+        files.write("$id.tldr", snapshot)
         writeIndex(boards.map { if (it.id == id) it.copy(updated = now()) else it }, cur)
     }
 
     private fun readIndex(): Pair<List<BoardMeta>, String?> {
-        if (!index.isFile) return emptyList<BoardMeta>() to null
+        val index = files.read(INDEX) ?: return emptyList<BoardMeta>() to null
         return runCatching {
-            val o = jsonObjectOf(index.readText())
+            val o = jsonObjectOf(index)
             val list = ((o["boards"] as? JsonArray) ?: JsonArray(emptyList())).map { it.jsonObject }
                 .filter { ID.matches(it.str("id")) }
                 .map { BoardMeta(it.str("id"), it.str("name", DEFAULT_NAME), it.str("updated").toLongOrNull() ?: 0L) }
@@ -103,17 +101,11 @@ class BoardStore(private val dir: File) {
             put("current", current ?: "")
             putJsonArray("boards") { boards.forEach { b -> addJsonObject { put("id", b.id); put("name", b.name); put("updated", b.updated) } } }
         }
-        atomicWrite(index, json.toString())
-    }
-
-    private fun atomicWrite(f: File, text: String) {
-        val tmp = File(f.parentFile, f.name + ".tmp")
-        tmp.writeText(text)
-        if (!tmp.renameTo(f)) { f.delete(); check(tmp.renameTo(f)) { "cannot write ${f.name}" } }
+        files.write(INDEX, json.toString())
     }
 
     private var lastStamp = 0L
-    private fun now(): Long { val t = maxOf(System.currentTimeMillis(), lastStamp + 1); lastStamp = t; return t }
+    private fun now(): Long { val t = maxOf(Clock.System.now().toEpochMilliseconds(), lastStamp + 1); lastStamp = t; return t }
 
     private fun newId(taken: Set<String>): String {
         var n = taken.size + 1
@@ -123,6 +115,7 @@ class BoardStore(private val dir: File) {
 
     companion object {
         const val DEFAULT_NAME = "Board"
+        private const val INDEX = "boards.json"
         /** A board id: file-name safe, never a path. */
         val ID = Regex("board-[0-9]{1,6}")
         /** Snapshots above this are refused (a runaway page must not fill the phone): 32 M characters. */

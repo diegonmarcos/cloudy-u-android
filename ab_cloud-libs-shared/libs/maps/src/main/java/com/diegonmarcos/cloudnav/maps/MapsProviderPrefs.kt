@@ -8,8 +8,14 @@ import android.content.Context
  * First-read defaults to the build.json-baked
  * [BuildConfig.UI_MAPS_ACTIVE_REVERSE] / `UI_MAPS_ACTIVE_POI`.
  */
-class MapsProviderPrefs(ctx: Context) {
-    private val sp = ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+class MapsProviderPrefs(ctx: Context) : SettingsStore {
+    private val sp = ctx.getSharedPreferences("maps_provider_prefs", Context.MODE_PRIVATE)
+
+    override fun get(key: String): String? = sp.getString(key, null)
+
+    override fun put(key: String, value: String) {
+        sp.edit().putString(key, value).apply()
+    }
 
     var activeReverse: String
         get() = sp.getString(KEY_REVERSE, BuildConfig.UI_MAPS_ACTIVE_REVERSE) ?: BuildConfig.UI_MAPS_ACTIVE_REVERSE
@@ -37,7 +43,6 @@ class MapsProviderPrefs(ctx: Context) {
     } }
 
     companion object {
-        const val FILE = "maps_provider_prefs"
         private const val KEY_REVERSE = "active_reverse"
         private const val KEY_POI     = "active_poi"
         private const val KEY_SEARCH  = "active_search"

@@ -847,15 +847,11 @@ if (findProperty('fleet.wasm') == 'true') {
         outputs.dir(layout.buildDirectory.dir('generated/drive-web'))
         doLast { new File(outputs.files.singleFile, 'DriveBuild.kt').setText(inputs.properties['source'], 'UTF-8') }
     }
-    // libs:git-core is a plain JVM module: the one data class the declarations name is compiled into the page from its own file
-    def shared = tasks.register('driveWebShared', Copy) {
-        from('../../ab_cloud-libs-shared/libs/git-core/src/main') { include 'kotlin/com/diegonmarcos/cloudlib/gitcore/CloneMode.kt', 'java/com/diegonmarcos/cloudlib/gitcore/CloneMode.kt' }
-        into(layout.buildDirectory.dir('generated/drive-web-shared'))
-    }
     kotlin {
         sourceSets {
             wasmJsMain.kotlin.srcDir(generate)
-            commonMain.kotlin.srcDir(shared)
+            // the libs' pure halves (plain JVM or Android modules): their shared sources join the app's common ones
+            commonMain.kotlin.srcDir('../../ab_cloud-libs-shared/libs/git-core/src/commonMain/kotlin')
             commonMain.dependencies {
                 ['ui-kit', 'bottomnav', 'ui-nav-bars', 'ui-icons'].each { implementation project(":libs:$it") }
                 implementation 'org.jetbrains.compose.animation:animation:1.9.3'

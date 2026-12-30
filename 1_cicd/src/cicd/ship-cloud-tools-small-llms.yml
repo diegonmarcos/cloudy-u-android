@@ -486,6 +486,7 @@ jobs:
           inputs="$RUNNER_TEMP/web-inputs.txt"
           cat > "$inputs" <<'INPUTS'
           aa_cloud-superapp/data/constellation-fleet.json
+          aa_cloud-superapp/data/fleet-endpoints.json
           ab_cloud-libs-shared/build-logic
           ab_cloud-libs-shared/libs/ai/build.gradle
           ab_cloud-libs-shared/libs/ai/src/commonMain
@@ -553,7 +554,7 @@ jobs:
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
           npm init -y >/dev/null
-          npm install playwright@1.48.2
+          npm install playwright@1.66.1
           npx playwright install --with-deps chromium
           echo "PLAYWRIGHT_PATH=$RUNNER_TEMP/pw/node_modules/playwright" >> "$GITHUB_ENV"
 

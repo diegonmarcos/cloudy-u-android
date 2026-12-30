@@ -3,7 +3,6 @@ package com.diegonmarcos.cloudnav.maps
 import android.content.Context
 import android.util.Base64
 import kotlinx.coroutines.runBlocking
-import kotlin.math.roundToInt
 
 /**
  * Route geometry + per-mode distance/time. Data-driven travel modes
@@ -29,14 +28,4 @@ object MapsRouting {
 
     /** Decode a Google/Valhalla encoded polyline at precision 6 → [lat,lon]. */
     fun decodePolyline6(encoded: String): List<DoubleArray> = RouteEngine.decodePolyline6(encoded)
-
-    // ── formatters (shared by the Routes UI) ─────────────────────────
-    fun fmtDistance(km: Double): String =
-        if (km < 1.0) "${(km * 1000).roundToInt()} m" else "%.1f km".format(km)
-
-    fun fmtDuration(sec: Double): String {
-        val total = (sec / 60).roundToInt()      // minutes
-        val h = total / 60; val m = total % 60
-        return if (h > 0) "${h} h ${m} min" else "${m} min"
-    }
 }
