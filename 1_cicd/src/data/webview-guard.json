@@ -67,7 +67,7 @@
     {"app": "Cloud Me", "usage": "page-cache harvest (#1957): one hidden offscreen WebView loads a declared page to list its same-origin resources for the cache, never shown", "profile": "APP_PAGE", "file": "ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/LnktreeWeb.kt", "chrome": "none"},
     {"app": "Cloud Nav", "usage": "space view (three.js)", "profile": "WEB_WORLD", "file": "ac_cloud-nav/app/src/main/java/com/diegonmarcos/cloudnav/SpaceViewActivity.kt", "chrome": "none"},
     {"app": "Cloud Nav", "usage": "3D terrain (MapLibre GL)", "profile": "WEB_WORLD", "file": "ac_cloud-nav/app/src/main/java/com/diegonmarcos/cloudnav/TerrainActivity.kt", "chrome": "none"},
-    {"app": "Cloud News", "usage": "news.html shell", "profile": "APP_PAGE", "file": "ac_cloud-news/app/src/main/java/com/diegonmarcos/cloudnews/MainActivity.kt", "chrome": "bridge"},
+    {"app": "Cloud News", "usage": "one-time copy of the retired page's localStorage, never attached to a window", "profile": "APP_PAGE", "file": "ac_cloud-news/app/src/main/java/com/diegonmarcos/cloudnews/PageMigration.kt", "chrome": "none"},
     {"app": "Cloud News", "usage": "Media tab YouTube embed player (official nocookie embed, plays without a gesture)", "profile": "WEB_WORLD", "file": "ac_cloud-news/app/src/main/java/com/diegonmarcos/cloudnews/MediaPlayerOverlay.kt", "chrome": "none"},
     {"app": "Cloud Tasks", "usage": "legacy tasks.html", "profile": "APP_PAGE", "file": "ac_cloud-tasks/app/src/main/java/com/diegonmarcos/cloudagenda/ui/LegacyWeb.kt", "chrome": "bridge"},
     {"app": "Cloud Calc", "usage": "LaTeX and plot viewers", "profile": "APP_PAGE", "file": "ac_cloud-calc/app/src/main/java/com/diegonmarcos/cloudcalc/ui/LatexScreens.kt", "chrome": "bridge"},

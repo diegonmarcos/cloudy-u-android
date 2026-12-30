@@ -315,7 +315,7 @@
    "ktlint:parse-or-internal-error": 1
   },
   "ac_cloud-news": {
-   "ktlint:no-unused-imports": 5
+   "ktlint:no-unused-imports": 1
   },
   "ac_cloud-nix-on-droid": {},
   "ac_cloud-notes": {

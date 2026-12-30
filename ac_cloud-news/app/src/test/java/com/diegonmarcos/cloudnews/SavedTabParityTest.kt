@@ -9,7 +9,7 @@ import java.io.File
 
 /** #2490 the Saved tab in Compose keeps every field, action and word of news.html's Saved tab. */
 class SavedTabParityTest {
-    private val page = File("src/main/assets/news.html").readText()
+    private val page = File("../tests/page/news.html").readText()
     private val screen = listOf("SavedScreen", "ArticleRow").joinToString("") { File("src/commonMain/kotlin/com/diegonmarcos/cloudnews/$it.kt").readText() }
 
     @Test fun `every word of the page's tab is in the shared text`() {

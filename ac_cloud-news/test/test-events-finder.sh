@@ -5,8 +5,8 @@
 #     event-date suites the Events tab shares code with;
 #  2. data/event-finder.json declares what the owner asked for (the 8 categories, the 5 When rules, the 3 views, one row per
 #     ticketer with its fetch kind / hosts / terms / cache, a ticketer from each of Eventim, RA, Ticketmaster, Dice, Eventbrite);
-#  3. the page wires it: news.html loads events-core.js, events-ui.js and events-finder.css, and every NewsBridge method the UI
-#     calls exists in NewsBridge.kt; the bundle assets exist.
+#  3. the app wires it: it ships no page, both hosts implement what the shared tabs call, and every engine door the phone's host
+#     calls exists in NewsBridge.kt. The node suites run over the frozen page (tests/page), the parity oracle of the Kotlin port.
 # Usage: ./test-events-finder.sh
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -31,16 +31,15 @@ for id in eventim ra ticketmaster dice eventbrite; do
 done
 [ "$(jq '[.ticketers[].id] | length == (unique | length)' "$D")" = "true" ] && ok "one row per ticketer" || bad "ticketer ids repeat"
 
-H="$APP/app/src/main/assets/news.html"
-for f in sources-decl.js sources-ui.js events-core.js events-ui.js events-finder.css; do
-  [ -s "$APP/app/src/main/assets/$f" ] && grep -q "$f" "$H" && ok "$f ships and news.html loads it" || bad "$f ships and news.html loads it"
+A="$APP/app/src/main/assets"; K="$APP/app/src/main/java/com/diegonmarcos/cloudnews"
+C="$APP/app/src/commonMain/kotlin/com/diegonmarcos/cloudnews"
+[ "$(ls "$A" | tr '\n' ' ')" = "migrate.html " ] && ok "the APK ships no page, only the storage migration's" || bad "the APK ships no page, only the storage migration's: $(ls "$A" | tr '\n' ' ')"
+for m in eventConfig eventFetch hasEventKey sourceDecl apifyRun configure; do
+  grep -q "override .*fun $m(" "$K/AndroidNewsHost.kt" && grep -q "override .*fun $m(" "$C/BrowserHost.kt" && ok "host method $m is implemented on the phone and the page" || bad "host method $m is implemented on the phone and the page"
 done
-for m in eventFinder eventFetchStart eventFetchResult eventHasKey; do
-  grep -q "bcall('$m'" "$APP/app/src/main/assets/events-ui.js" && grep -q "fun $m(" "$APP/app/src/main/java/com/diegonmarcos/cloudnews/NewsBridge.kt" && ok "bridge method $m is called and implemented" || bad "bridge method $m is called and implemented"
-done
-# #1470 the declaration: baked, read through the bridge, and every Apify call goes through the declared-source runner
-for m in sourceDecl apifyConfig apifySetBackend apifySetSelfUrl apifySetToken apifyStart; do
-  grep -q "bcall('$m'\|b\.$m\|bridge()\.$m" "$APP/app/src/main/assets/sources-ui.js" && grep -q "fun $m(" "$APP/app/src/main/java/com/diegonmarcos/cloudnews/NewsBridge.kt" && ok "bridge method $m is called and implemented" || bad "bridge method $m is called and implemented"
+# #1470 the declaration: baked, read through the host, and every Apify call goes through the declared-source runner
+for m in eventFinder eventFetchNow eventHasKey sourceDecl apifyConfig apifySetBackend apifySetSelfUrl apifySetToken apifyNow; do
+  grep -q "bridge\.$m(" "$K/AndroidNewsHost.kt" && grep -q "fun $m(" "$K/NewsBridge.kt" && ok "engine door $m is called and implemented" || bad "engine door $m is called and implemented"
 done
 grep -q 'SOURCE_DECL_B64' "$APP/app/build.gradle" && ok "build.gradle bakes the source declaration" || bad "build.gradle bakes the source declaration"
 S="$APP/data/source-decl.json"

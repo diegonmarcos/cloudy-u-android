@@ -54,7 +54,7 @@ private fun answer(ok: Boolean, body: String, age: Int = 0) =
 
 /** #2490 the Events tab in Compose keeps every field, action and word of the page's Events tab. */
 class EventsTabParityTest {
-    private val page = File("src/main/assets/events-ui.js").readText()
+    private val page = File("../tests/page/events-ui.js").readText()
     private val screen = File("src/commonMain/kotlin/com/diegonmarcos/cloudnews/EventsScreen.kt").readText()
 
     @Test fun `every word of the page's tab is in the shared text`() {
