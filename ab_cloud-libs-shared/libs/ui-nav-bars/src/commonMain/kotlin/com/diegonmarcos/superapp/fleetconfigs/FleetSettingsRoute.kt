@@ -25,6 +25,9 @@ public object FleetSettingsRoute {
     private val hosts = mutableStateListOf<NavContext>()
     public var inline: FleetInlineConfigs? by mutableStateOf(null)
 
+    /** A Configs tab id asked for from outside the window (a launcher shortcut, a page's button): the scaffold opens it inline. */
+    public var pending: String? by mutableStateOf(null)
+
     /** Bumped by every navigation from the bottom bar: Settings closes. */
     public var closes: Int by mutableIntStateOf(0)
         private set

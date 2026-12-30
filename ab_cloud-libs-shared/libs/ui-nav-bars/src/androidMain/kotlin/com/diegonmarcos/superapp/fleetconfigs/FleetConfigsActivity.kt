@@ -20,6 +20,17 @@ public class FleetConfigsActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val startId = intent.getStringExtra(EXTRA_PAGE)
+        // #2484 an app that has shown the shared scaffold draws the page inside it: this is only its old address
+        val host = getSharedPreferences(CONFIGS_HOST_STORE, Context.MODE_PRIVATE).getString(CONFIGS_HOST_KEY, null)
+        val inline = host?.let { Intent().setClassName(packageName, it) }
+        if (inline != null && packageManager.resolveActivity(inline, 0) != null) {
+            startActivity(
+                inline.putExtra(EXTRA_PAGE, startId ?: FleetConfigsPage.General.id)
+                    .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            )
+            finish()
+            return
+        }
         val page = FleetConfigsPage.entries.firstOrNull { it.id == startId } ?: FleetConfigsPage.General
         val dark = intent.getBooleanExtra(EXTRA_DARK, true)
         setContent { FleetConfigsScreen(page, dark, onDismiss = { finish() }, onAppConfigs = { finish() }, startId = startId) }

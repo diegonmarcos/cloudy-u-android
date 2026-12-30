@@ -105,3 +105,7 @@ internal expect fun platformWebShell(choice: FleetWebChoice)
 
 @Composable
 internal expect fun platformBack(onBack: () -> Unit)
+
+/** Keeps this window as the place outside requests for a Configs page go, and hands them to [FleetSettingsRoute.pending]. */
+@Composable
+internal expect fun platformConfigsRequests(ctx: NavContext)
