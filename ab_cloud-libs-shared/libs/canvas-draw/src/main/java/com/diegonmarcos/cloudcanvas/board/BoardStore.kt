@@ -1,8 +1,16 @@
 package com.diegonmarcos.cloudcanvas.board
 
 import java.io.File
-import org.json.JSONArray
-import org.json.JSONObject
+import com.diegonmarcos.cloudcanvas.json.jsonObjectOf
+import com.diegonmarcos.cloudcanvas.json.obj
+import com.diegonmarcos.cloudcanvas.json.str
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.addJsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
 
 /** One saved whiteboard: its id (the file name), the name the owner gave it and when it last changed (epoch ms). */
 data class BoardMeta(val id: String, val name: String, val updated: Long)
@@ -71,8 +79,8 @@ class BoardStore(private val dir: File) {
     @Synchronized fun write(id: String, snapshot: String) {
         require(ID.matches(id)) { "bad board id" }
         require(snapshot.length <= MAX_SNAPSHOT_CHARS) { "board too large" }
-        val json = JSONObject(snapshot)
-        require(json.has("store") || json.optJSONObject("document")?.has("store") == true) { "not a board store snapshot" }
+        val json = jsonObjectOf(snapshot)
+        require("store" in json || json.obj("document")?.containsKey("store") == true) { "not a board store snapshot" }
         val (boards, cur) = readIndex()
         require(boards.any { it.id == id }) { "no board $id" }
         atomicWrite(File(dir, "$id.tldr"), snapshot)
@@ -82,19 +90,21 @@ class BoardStore(private val dir: File) {
     private fun readIndex(): Pair<List<BoardMeta>, String?> {
         if (!index.isFile) return emptyList<BoardMeta>() to null
         return runCatching {
-            val o = JSONObject(index.readText())
-            val a = o.optJSONArray("boards") ?: JSONArray()
-            val list = (0 until a.length()).map { a.getJSONObject(it) }
-                .filter { ID.matches(it.optString("id")) }
-                .map { BoardMeta(it.getString("id"), it.optString("name", DEFAULT_NAME), it.optLong("updated")) }
-            list to o.optString("current").ifEmpty { null }
+            val o = jsonObjectOf(index.readText())
+            val list = ((o["boards"] as? JsonArray) ?: JsonArray(emptyList())).map { it.jsonObject }
+                .filter { ID.matches(it.str("id")) }
+                .map { BoardMeta(it.str("id"), it.str("name", DEFAULT_NAME), it.str("updated").toLongOrNull() ?: 0L) }
+            list to o.str("current").ifEmpty { null }
         }.getOrElse { emptyList<BoardMeta>() to null }
     }
 
     private fun writeIndex(boards: List<BoardMeta>, current: String?) {
-        val a = JSONArray()
-        boards.forEach { a.put(JSONObject().put("id", it.id).put("name", it.name).put("updated", it.updated)) }
-        atomicWrite(index, JSONObject().put("version", 1).put("current", current ?: "").put("boards", a).toString())
+        val json = buildJsonObject {
+            put("version", 1)
+            put("current", current ?: "")
+            putJsonArray("boards") { boards.forEach { b -> addJsonObject { put("id", b.id); put("name", b.name); put("updated", b.updated) } } }
+        }
+        atomicWrite(index, json.toString())
     }
 
     private fun atomicWrite(f: File, text: String) {
