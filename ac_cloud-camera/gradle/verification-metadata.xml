@@ -12633,6 +12633,17 @@
             <sha512 value="a83b9953107f826b94e18789a110fbd804aa9c5066159150c5bb8356e80cf416e29b43d9e516d26d8f68a3e978cd6dbd1ee7e05b65e9551f0103eb08b499566d" origin="Computed from the repository artifact"/>
          </artifact>
       </component>
+      <component group="org.jetbrains.compose.ui" name="ui-backhandler-android-debug" version="1.9.1">
+         <artifact name="ui-backhandler-android-debug-1.9.1.module">
+            <sha512 value="21d0e8361dd8d5164cc587eb62d5295cabc76705bd2801990c5030536b101b3dffe7c783af24b21bd08bad7ad8830e4fb2c9db7771a841f9b2b37e3fd642ee92" origin="Maven Central, matches its published sha512"/>
+         </artifact>
+         <artifact name="ui-backhandler-android-debug-1.9.1.pom">
+            <sha512 value="2d3d30cb0b9768c8a355f0e4557e0bbc07b907214df35b6ed48295876843be9d8afb1ad3c082a80177866ecd8ba1a99830ff34157ea7d1963a20e8505e8a24a5" origin="Maven Central, matches its published sha512"/>
+         </artifact>
+         <artifact name="ui-backhandler-debug.aar">
+            <sha512 value="0672966cd113c7b39551155528e525ce01e41a1dc6ecd8e7f6e3ace0e3a1265caf916544b0a28de369244d389bfe9c42caa799d5d0bdda6755a2b9a9a27a004e" origin="Maven Central, matches its published sha512"/>
+         </artifact>
+      </component>
       <component group="org.jetbrains.compose.ui" name="ui-geometry" version="1.9.1">
          <artifact name="ui-geometry-1.9.1.module">
             <sha512 value="127a3bb096f83c1cee1825f395f68f94aeac4681794d17d4d98e9a5439bdfff7ee9f59a6c7c58c9b8405beb06e495a53c227137ef22d85d2205b8d50da95fffd" origin="Computed from the repository artifact"/>
