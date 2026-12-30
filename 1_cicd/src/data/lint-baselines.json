@@ -44,7 +44,6 @@
   },
   "ab_cloud-libs-shared/libs/bottomnav": {
    "detekt:UnconditionalJumpStatementInLoop": 1,
-   "ktlint:no-empty-file": 1,
    "ktlint:no-unused-imports": 2
   },
   "ab_cloud-libs-shared/libs/browser": {
@@ -207,7 +206,7 @@
   "ab_cloud-libs-shared/libs/ui-icons": {},
   "ab_cloud-libs-shared/libs/ui-kit": {},
   "ab_cloud-libs-shared/libs/ui-nav-bars": {
-   "ktlint:no-unused-imports": 44
+   "ktlint:no-unused-imports": 42
   },
   "ab_cloud-libs-shared/libs/updater": {
    "ktlint:no-unused-imports": 16
@@ -348,7 +347,7 @@
   },
   "ac_cloud-termux": {},
   "ac_cloud-tools-small-llms": {
-   "ktlint:no-unused-imports": 6
+   "ktlint:no-unused-imports": 4
   },
   "ac_cloud-vault": {
    "detekt:NotImplementedDeclaration": 1

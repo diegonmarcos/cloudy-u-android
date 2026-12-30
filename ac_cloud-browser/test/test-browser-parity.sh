@@ -87,8 +87,9 @@ def check(root, ok):
         ok('"%s"' % t in ui_sites, "W1 the tag %s is still drawn" % t)
     for k in w["texts_before"]:
         ok(k in ui["weby"]["texts"], "W2 the word %s is still declared" % k)
+    seed_kt = open(os.path.join(root, "ac_cloud-browser/app/src/commonMain/kotlin/com/diegonmarcos/cloudbrowser/sites/WebySeed.kt"), encoding="utf-8").read()   # #2490 the seed is shared with the web page
     for o in w["api_before"]:
-        ok(re.search(r"(object|class) %s\b" % o, weby_kt) is not None, "W3 %s is still there" % o)
+        ok(re.search(r"(object|class) %s\b" % o, weby_kt + seed_kt) is not None, "W3 %s is still there" % o)
     ok('WEBY_QUICK = "quickmarks"' in ui_sites and 'WEBY_ALL = "bookmarks"' in ui_sites and "view_quickmarks" in ui_sites and "view_bookmarks" in ui_sites
        and ui["weby"]["texts"].get("view_quickmarks") == "Quickmarks" and ui["weby"]["texts"].get("view_bookmarks") == "Bookmarks (all)", "W4 Weby splits Quickmarks | Bookmarks (all)")
     ok("WebyBookmarks.all(folders, browserMarks, catalogue)" in ui_sites and "WebyFolder(QUICK, emptyList(), quick)" in weby_kt and "BrowserBookmarks(ctx).all()" in ui_sites,
