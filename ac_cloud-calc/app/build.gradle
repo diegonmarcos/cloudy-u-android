@@ -373,7 +373,9 @@ if (findProperty('fleet.wasm') == 'true') {
         "0x${v.length() == 7 ? 'FF' : ''}${v.substring(1).toUpperCase()}L"
     }
     // one function per 100 strings: a single mapOf of hundreds of pairs overruns a function body
-    def strings = (values('strings').string.collect { "    ${kt(it.@name.text())} to ${kt(unescape(it.text()))}," } +
+    // #2490 the shared clock's words come from its lib, as resource merging gives them to the APK (the app's own override them)
+    def clockStrings = new groovy.xml.XmlSlurper().parse(file('../../ab_cloud-libs-shared/libs/clock-tools/src/main/res/values/strings.xml')).string
+    def strings = (clockStrings.collect { "    ${kt(it.@name.text())} to ${kt(unescape(it.text()))}," } + values('strings').string.collect { "    ${kt(it.@name.text())} to ${kt(unescape(it.text()))}," } +
         ["    ${kt('app_name')} to ${kt(buildJson.display_name)},"]).collate(100)   // app_name is a resValue, not in strings.xml
     // the texts of each APK screen, by mode kind: ModeScreen's dispatch names the screen, its file's R.string uses name the texts
     def uiSources = file('src/main/java/com/diegonmarcos/cloudcalc/ui').listFiles().findAll { it.name.endsWith('.kt') }.sort { it.name }
@@ -412,6 +414,13 @@ internal val webStrings: Map<String, String> = ${(0..<strings.size()).collect { 
 
     compose.resources { packageOfResClass = 'com.diegonmarcos.cloudcalc.res' }
 
+    // #2490 WorldClockData (the catalogue and the map's maths) with the browser's nfd: it cannot be a common source, see below
+    def worldData = tasks.register('calcWorldData', Sync) {
+        from('../tools/src/commonMain/kotlin') { include 'com/diegonmarcos/cloudcalc/tools/WorldClockData.kt' }
+        from('../tools/src/wasmJsMain/kotlin')
+        into(layout.buildDirectory.dir('generated/calc/worldData'))
+    }
+
     def generate = tasks.register('calcWebSource') {
         inputs.property('source', source)
         outputs.dir(layout.buildDirectory.dir('generated/calc/wasmJsMain'))
@@ -438,6 +447,11 @@ internal val webStrings: Map<String, String> = ${(0..<strings.size()).collect { 
                 implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0'
             }
             wasmJsMain.kotlin.srcDir(generate)
+            // #2490 the World clock: libs:clock-tools' shared page and its rules, the same files the APK's lib compiles, with the
+            // bundled Earth textures and zone table served beside the page
+            wasmJsMain.kotlin.srcDirs('../../ab_cloud-libs-shared/libs/clock-tools/core/src/commonMain/kotlin',
+                '../../ab_cloud-libs-shared/libs/clock-tools/src/commonMain/kotlin', worldData)
+            wasmJsMain.resources.srcDir('../../ab_cloud-libs-shared/libs/clock-tools/src/main/assets')
             // the shared Sheet page (src/commonMain) is written over the sheet engine, so :sheet's sources join the common ones
             commonMain.kotlin.srcDir('../sheet/src/commonMain/kotlin')
             commonMain.dependencies { implementation 'org.jetbrains.kotlinx:kotlinx-datetime:0.7.1' }

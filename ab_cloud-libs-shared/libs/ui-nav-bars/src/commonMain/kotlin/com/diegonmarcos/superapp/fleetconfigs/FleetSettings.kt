@@ -22,7 +22,18 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -92,7 +103,7 @@ public fun FleetSettingsBody(
         when {
             inline != null -> {
                 FleetConfigsTabs(tab, dark) { tab = it }
-                FleetConfigsPageBody(tab, dark, onAppConfigs = { FleetSettingsRoute.closeInline(); inline.onAppConfigs() })
+                SettingsConfigsPage(tab, dark, c) { FleetSettingsRoute.closeInline(); inline.onAppConfigs() }
             }
             shown == FleetSettingsPage.Source -> FleetSourcePage(decl, c, dark = dark)
             shown == FleetSettingsPage.Ui -> FleetUiPage(sections, dark, c)
@@ -104,11 +115,31 @@ public fun FleetSettingsBody(
                 }
                 if (inherited) FleetInheritedValues(c, ctx) else {
                     FleetConfigsTabs(tab, dark) { tab = it }
-                    FleetConfigsPageBody(tab, dark, onAppConfigs = onAppConfigs)
+                    SettingsConfigsPage(tab, dark, c, onAppConfigs)
                 }
             }
         }
     }
+}
+
+/**
+ * One shared Configs page under Settings. General carries its title, a tap on it scrolls back up to the anchor grid: Settings' own
+ * first row and parents bar have no such tap, so without it a reader deep in General had to swipe all the way back.
+ */
+@Composable
+private fun SettingsConfigsPage(tab: String, dark: Boolean, c: ThemeColors, onAppConfigs: () -> Unit) {
+    val scroll = rememberScrollState()
+    val scope = rememberCoroutineScope()
+    if (tab == FleetConfigsPage.General.id) {
+        Text(
+            fleetConfigsEntryLabel(FleetConfigsPage.General),
+            Modifier.padding(horizontal = 6.dp).clip(RoundedCornerShape(8.dp))
+                .clickable(role = Role.Button) { scope.launch { scroll.scrollTo(0) } }
+                .padding(horizontal = 6.dp, vertical = 6.dp).semantics { heading() }.testTag(FleetConfigsTags.TITLE),
+            color = c.ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+        )
+    }
+    FleetConfigsPageBody(tab, dark, onAppConfigs = onAppConfigs, generalScroll = scroll)
 }
 
 /** #2484 every setting an app inherits, with its effective value and where it comes from; a value kept here can fall back. */

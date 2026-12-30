@@ -23,9 +23,10 @@ from xml.sax.saxutils import quoteattr
 ROOT, JUNIT = os.environ["ROOT"], os.environ.get("JUNIT_OUT", "")
 LIB = "ab_cloud-libs-shared/libs/clock-tools/"
 K = LIB + "src/main/java/com/diegonmarcos/clocktools/"
-C = LIB + "core/src/main/kotlin/com/diegonmarcos/clocktools/"
+M = LIB + "src/commonMain/kotlin/com/diegonmarcos/clocktools/"   # #2490 the World clock page both targets draw
+C = LIB + "core/src/commonMain/kotlin/com/diegonmarcos/clocktools/"
 FILES = {
-    "screens": K + "ui/ClockScreens.kt", "world": K + "ui/WorldClock.kt", "widgets": K + "ui/ClockWidgets.kt", "lookui": K + "ui/ClockLookUi.kt",
+    "screens": (K + "ui/ClockScreens.kt", M + "ui/ClockShared.kt"), "world": (M + "ui/WorldPage.kt", K + "ui/WorldClock.kt"), "widgets": (K + "ui/ClockWidgets.kt", M + "ui/ClockShared.kt"), "lookui": K + "ui/ClockLookUi.kt",
     "service": K + "ClockService.kt", "ring": K + "RingActivity.kt", "engine": K + "ClockEngine.kt", "link": K + "ClockLink.kt",
     "manifest": LIB + "src/main/AndroidManifest.xml", "look": C + "ClockLook.kt", "subpages": C + "ClockSubpages.kt",
     "base": LIB + "test/data/clock-1986-baseline.json",
@@ -39,7 +40,7 @@ FILES = {
 def load(root):
     out = {}
     for k, p in FILES.items():
-        with open(os.path.join(root, p), encoding="utf-8") as h: out[k] = h.read()
+        out[k] = "\n".join(open(os.path.join(root, q), encoding="utf-8").read() for q in (p if isinstance(p, tuple) else (p,)))
     return out
 
 def code(t): return re.sub(r"//[^\n]*|/\*.*?\*/", "", t, flags=re.S)
@@ -81,40 +82,25 @@ def t2_timer_card(f):
         bad.append("the +1 min label is not declared")
     return bad
 
-# t3: the World clock's code as it was before #1986 (sha256 of the comment-stripped, whitespace-normalised text).
+# t3: the World clock's code (sha256 of the comment-stripped, whitespace-normalised text), pinned so the dark redesign of the
+# other pages cannot reach it. Re-pinned by #2490, which moved the page to commonMain (field parity with the page before the
+# move is held by clock-2034.sh t7); the pins hold the moved page from here on.
 WORLD_PINS = {
-    "WorldClock.kt up to FullClock": "1f8ff407ea35cf288656f041c4b6cb43fe45e39aecc1e5bad3ccff1e53711ad3",
-    "AnalogDial": "d131b529f7665c31ae330074a5232f23c2c10deeb2cd0e109baecfbf3c1a4860",
-    "shared readers (ClockMetrics, rememberClock, rememberNow, HHMM, HHMMSS, DAY)": "de6e767348a59e8aff382ebec2952b0c25b442b2e002e5e71af3ad0dd9ba66cd",
+    "the World clock page and its phone half": "960e68eb8784046cd1c14ceb265315fa5ecafca9b6a34081f247aabcee2d83d0",
+    "AnalogDial": "ed136e6d04d40c3e9e865674d23d2270445bccf7d73c0d41442dd1398e9b8f67",
+    "shared readers (ClockMetrics, rememberClock, rememberNow, hhmmText, hhmmssText, dayText)": "dd0a0fffebcd45db4d5c8067d107b9bbdf68a42b3e8735a6b6060a5ce70dc86b",
 }
-EARTH_ITEM = '        item(key = "earth") { WorldEarth(zones, home, ref, cat, onZones = { setZones(it) }) }\n'
-# #2034 follow-up: the rows take the coordinates the map pins (host place, else the bundled zone table); clock-2034.sh t6
-# checks these lines, the pin below holds the rest as it was
-ROWS_2034 = (
-    '''    // #2034 the bundled zone table (zone.tab): the map and globe pin a zone there when the host has no place for it, so the
-    // row's sunrise / sunset come from the same point; the 06-18 h estimate is left for a zone neither knows.
-    val zoneTable = rememberLoaded("clock-zone-coords") { EarthAssets.zones(ctx).takeIf { it.isNotEmpty() } } ?: emptyMap()
-    // Recomputed once a minute while live (the day bars move by minutes), at once when anything else changes.
-    val rows = remember(home, zones, ref / ClockLogic.MINUTE_MS, cat, zoneTable) {
-        WorldTable.rows(home, zones, ref) { z -> WorldTable.coords(z, { cat?.at(it)?.let { p -> WorldTable.LatLon(p.lat, p.lon) } }, zoneTable) }
-    }''',
-    '''    // Recomputed once a minute while live (the day bars move by minutes), at once when anything else changes.
-    val rows = remember(home, zones, ref / ClockLogic.MINUTE_MS, cat) {
-        WorldTable.rows(home, zones, ref) { z -> cat?.at(z)?.let { WorldTable.LatLon(it.lat, it.lon) } }
-    }''')
-# #2159 names the lambda at the one WorldTable.rows call site (libs:account-ui's C3Decl.rows shares the name,
-# test-kotlin-lambda-arg-position); the pin is held on the trailing-lambda text it was taken from
-NAMED_2159 = ("WorldTable.rows(home, zones, ref, coords = { z -> WorldTable.coords(z, { cat?.at(it)?.let { p -> WorldTable.LatLon(p.lat, p.lon) } }, zoneTable) })",
-              "WorldTable.rows(home, zones, ref) { z -> WorldTable.coords(z, { cat?.at(it)?.let { p -> WorldTable.LatLon(p.lat, p.lon) } }, zoneTable) }")
 def world_parts(f):
     w = f["world"]; s = code(f["screens"])
-    i = s.find("internal object ClockMetrics"); j = s.find("private fun firstDay()")
+    def between(a, b):
+        i = s.find(a); j = s.find(b, i + 1)
+        return s[i:j] if i >= 0 and j > i else ""
     return {
-        # #2034 adds ONE item under the list (the day/night map and the globe, clock-2034.sh checks it): the pin holds for
-        # everything else of the page, byte for byte as before #1986
-        "WorldClock.kt up to FullClock": w[: w.find("const val CITY_LIST_TAG")].replace(NAMED_2159[0], NAMED_2159[1], 1).replace(EARTH_ITEM, "", 1).replace(ROWS_2034[0], ROWS_2034[1], 1),
+        "the World clock page and its phone half": w[: w.find("fun FullClock(")],
         "AnalogDial": body(code(f["widgets"]), "AnalogDial"),
-        "shared readers (ClockMetrics, rememberClock, rememberNow, HHMM, HHMMSS, DAY)": s[i:j] if i >= 0 and j > i else "",
+        "shared readers (ClockMetrics, rememberClock, rememberNow, hhmmText, hhmmssText, dayText)":
+            between("internal fun rememberClock()", "private fun firstDay()") + between("internal object ClockMetrics", "object ClockTags") +
+            between("internal fun hhmmText(", "fun AnalogDial("),
     }
 def digest(t): return hashlib.sha256(re.sub(r"\s+", " ", code(t)).strip().encode()).hexdigest()
 
@@ -143,7 +129,7 @@ def t4_parity(f):
         bad += ["%s lost ClockTags.%s" % (fn, x) for x in want["tags"] if "ClockTags." + x not in b]
         bad += ["%s lost ClockEngine.%s" % (fn, x) for x in want["engine"] if "ClockEngine." + x + "(" not in b]
         bad += ["%s lost op %s" % (fn, x) for x in want["ops"] if '"%s"' % x not in b]
-    s = srcs["screens"]; tags = s[s.find("object ClockTags"):]
+    s = srcs["screens"]; tags = s[s.find("object ClockTags"):] + body(s, "rememberStopwatch")   # #2490 the tags object is in ClockShared.kt now
     bad += ["ClockTags lost %s" % t for t in base["ClockTags"] if not re.search(r"(?:const val|fun) %s\b" % t, tags)]
     return bad
 

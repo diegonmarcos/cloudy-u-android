@@ -14,7 +14,7 @@ import org.junit.Test
 /**
  * #1808 Painter's storage: the page's state (painted cells per shape, colour, mode, scale, 2D/3D) saved whole in app storage, read back
  * after a restart, and refused when it is not a well-formed state. The grid generators, paint, erase, clear and the stroke rule are the
- * page's own code, tested in node (test/painter/grid.test.js, run by test/test-painter.sh).
+ * screen's own code (painter/PainterGrid.kt), tested by PainterGridTest.
  */
 class PainterTest {
     private fun dir(): File = Files.createTempDirectory("painter").toFile()

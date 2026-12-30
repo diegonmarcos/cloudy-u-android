@@ -281,8 +281,7 @@ dependencies {
     implementation project(':libs:model-catalogue')
     implementation project(':libs:decisions-link')
     implementation project(':libs:fleet-data-client')
-    // #1787 Draw > Board: the fleet's one embedded web view (CloudWeb, WebProfile.APP_PAGE, render-process recovery) and androidx.webkit
-    // (WebViewAssetLoader, the web message listener of the board bridge), shared BY REFERENCE.
+    // The fleet's embedded web view, for the shared Settings > Source shell (libs:ui-nav-bars). No page of this app is a web view (#2490).
     implementation project(':libs:web-core')
     // #1865 the sections, each its own library (the app is the shell that wires them): Draw (+ Board), Painter, Play, and what they share
     // (the palette, AppTheme, the export folders and names). Their Kotlin keeps the app's packages, so nothing was renamed by the move.

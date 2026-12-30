@@ -18,6 +18,7 @@ import androidx.compose.ui.test.performScrollTo
 import com.diegonmarcos.cloudme.money.Csv
 import com.diegonmarcos.cloudme.money.MoneyStore
 import com.diegonmarcos.cloudme.money.Tx
+import com.diegonmarcos.fleet.platform.FleetDate
 import com.diegonmarcos.superapp.navbartop2.SecondRowTags
 import com.diegonmarcos.superapp.uikit.CloudKitTheme
 import com.diegonmarcos.superapp.uikit.KitPalette
@@ -239,7 +240,7 @@ class MoneyPage2409Test {
     @Test fun `an imported statement replaces the sample and its months only`() {
         val csv = "date,merchant,category,amount\n2026-11-02,\"Shop, Ltd\",Food,12.50\nbad,line,x,1\n"
         val (rows, refused) = Csv.payments(csv)
-        assertEquals(listOf(Tx(LocalDate.parse("2026-11-02"), "Shop, Ltd", "Food", 12.5)), rows)
+        assertEquals(listOf(Tx(FleetDate.parse("2026-11-02"), "Shop, Ltd", "Food", 12.5)), rows)
         assertEquals(1, refused)
         MoneyStore.importStatement(app, csv)
         assertEquals(rows to false, MoneyStore.payments(app))

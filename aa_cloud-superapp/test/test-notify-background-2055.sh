@@ -29,8 +29,8 @@ FILES = {
     "dataset": "data/fleet/background-apps.json", "seed": A + "app/src/main/assets/seed/background-apps.json",
     "manifest": "data/fleet/manifest.json",
     "clock": "ab_cloud-libs-shared/libs/clock-tools/src/main/java/com/diegonmarcos/clocktools/ClockService.kt",
-    "next": "ab_cloud-libs-shared/libs/clock-tools/core/src/main/kotlin/com/diegonmarcos/clocktools/NextCard.kt",
-    "alert": "ab_cloud-libs-shared/libs/clock-tools/core/src/main/kotlin/com/diegonmarcos/clocktools/AlarmAlert.kt",
+    "next": "ab_cloud-libs-shared/libs/clock-tools/core/src/commonMain/kotlin/com/diegonmarcos/clocktools/NextCard.kt",
+    "alert": "ab_cloud-libs-shared/libs/clock-tools/core/src/commonMain/kotlin/com/diegonmarcos/clocktools/AlarmAlert.kt",
     "walk": "ab_cloud-libs-shared/libs/clock-tools/test/clock-2055-walk.sh",
 }
 DECL = sorted(os.path.relpath(p, ROOT) for p in glob.glob(os.path.join(ROOT, "*", "build.json"))

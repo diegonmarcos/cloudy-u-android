@@ -42,7 +42,7 @@ private external fun jsShown(at: String)
 /** What works in the browser, per mode kind: every kind the APK's ModeScreen draws has a line (test/test-calc-web.sh). */
 private val WORKS: Map<String, String> = buildMap {
     fun on(why: String, vararg kinds: String) = kinds.forEach { put(it, why) }
-    on("this page's controls and declarations are listed. Rates and saved items are in the APK.", "worldclock", "tracker_link")
+    on("this page's controls and declarations are listed. Rates and saved items are in the APK.", "tracker_link")
     on("this page's controls and declarations are listed. The LaTeX renderer is in the APK.", "latex_library", "latex_editor", "latex_graph")
     on("this page's controls and declarations are listed. The microphone tools are in the APK.", "sound_identify", "recorder")
     on("this page's controls and declarations are listed. The camera and image engine are in the APK.", "camera_measure", "camera_level", "camera_identify", "camera_colour", "camera_text", "image_route", "ruler", "protractor")
@@ -99,6 +99,7 @@ fun WebScreen(mode: Declarations.Mode) {
         "home" -> HomeMode()
         "calc_rounding" -> CalcRoundingMode(mode)
         "sheet" -> WebSheet()
+        "worldclock" -> WebWorldClock()
         "exchange" -> WebExchange(mode)
         "form" -> FormMode(mode)
         "data_converter" -> DataConverterMode(mode)

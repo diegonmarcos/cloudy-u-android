@@ -294,12 +294,13 @@ jobs:
           java { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
           kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
           sourceSets {
-              main { kotlin.srcDirs = ['$CORE/src/main/kotlin'] }
-              test { kotlin.srcDirs = ['$CORE/src/test/kotlin'] }
+              main { kotlin.srcDirs = ['$CORE/src/commonMain/kotlin'] }
+              test { kotlin.srcDirs = ['$CORE/src/commonTest/kotlin'] }
           }
           dependencies {
-              implementation 'org.json:json:20240303'
-              testImplementation 'junit:junit:4.13.2'
+              implementation 'org.jetbrains.kotlinx:kotlinx-datetime:0.7.1'
+              implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'
+              testImplementation 'org.jetbrains.kotlin:kotlin-test-junit:2.3.20'
           }
           test { ignoreFailures = true }
           EOF
@@ -307,7 +308,7 @@ jobs:
       - name: Real tree GREEN, every mutant RED (verdict from the JUnit XML)
         run: |
           set -u
-          C=ab_cloud-libs-shared/libs/clock-tools/core/src/main/kotlin/com/diegonmarcos/clocktools
+          C=ab_cloud-libs-shared/libs/clock-tools/core/src/commonMain/kotlin/com/diegonmarcos/clocktools
           OUT="$RUNNER_TEMP/clock-1970-jvm.xml"
           # prints "<tests> <failed>" for suite $1 from the Gradle XML; exit 1 when the suite has no XML or ran nothing
           verdict() {
@@ -338,12 +339,12 @@ jobs:
             v=$(verdict $cls) || { add mutations "$name" "no verdict (compile error?)"; tail -30 "$RUNNER_TEMP/suite.log"; continue; }
             if [ "${v#* }" -gt 0 ]; then echo "RED (caught): $name $v"; add mutations "$name" ""; else echo "::error::mutant stayed GREEN: $name"; add mutations "$name" "stayed GREEN"; fi
           done <<'MUTANTS'
-          wheel-wrap@WheelPresetsTest@ClockDesign.kt@min + Math.floorMod(index, size(min, max))@min + index % size(min, max)
+          wheel-wrap@WheelPresetsTest@ClockDesign.kt@min + index.mod(size(min, max))@min + index % size(min, max)
           wheel-centre@WheelPresetsTest@ClockDesign.kt@offsetPx * 2 >= rowPx@offsetPx >= rowPx
           wheel-hms@WheelPresetsTest@ClockDesign.kt@(h.coerceIn(0, 99) * 3600L@(h.coerceIn(0, 99) * 60L
           preset-seconds@WheelPresetsTest@ClockDesign.kt@if (m > 59 || s > 59) return null@if (m > 59) return null
           preset-edits-ignored@WheelPresetsTest@ClockDesign.kt@= stored ?: declared.ifEmpty { DEFAULT }@= declared.ifEmpty { DEFAULT }
-          preset-text@WheelPresetsTest@ClockDesign.kt@.format(t / 3600, (t % 3600) / 60, t % 60)@.format(0, (t % 3600) / 60, t % 60)
+          preset-text@WheelPresetsTest@ClockDesign.kt@return two(t / 3600) + ":"@return two(0L) + ":"
           pomodoro-long-late@PomodoroTest@Pomodoro.kt@done >= p.longEvery@done > p.longEvery
           pomodoro-skip-counts@PomodoroTest@Pomodoro.kt@val work = counted && p.phase == PomodoroPhase.WORK@val work = p.phase == PomodoroPhase.WORK
           pomodoro-no-auto@PomodoroTest@Pomodoro.kt@return if (p.autoAdvance) moved.copy(endsAt = now + durationMs(moved)) else moved@return moved
@@ -437,14 +438,14 @@ jobs:
           next-tie-higher-id@NextCardTest@NextCard.kt@compareBy<Pair<Alarm, Long>>({ it.second }, { it.first.id })@compareBy<Pair<Alarm, Long>>({ it.second }, { -it.first.id })
           next-kind-swapped@NextCardTest@NextCard.kt@DndAction.ON -> KIND_DND_ON@DndAction.ON -> KIND_DND_OFF
           next-ring-channel@NextCardTest@NextCard.kt@const val CHANNEL = "clock_next"@const val CHANNEL = "clock_alarm_v2"
-          next-day-offset@NextCardTest@NextCard.kt@n.epochDay - Instant.ofEpochMilli(now)@n.epochDay + 1 - Instant.ofEpochMilli(now)
+          next-day-offset@NextCardTest@NextCard.kt@n.epochDay - dateAt(now, zone)@n.epochDay + 1 - dateAt(now, zone)
           skip-ignored@NextCardTest@ClockLogic.kt@if (a.skipUntil > now) a.skipUntil else now@now
           skip-one-off-stays@NextCardTest@NextCard.kt@a.days and ClockLogic.ALL_DAYS == 0 -> a.copy(enabled = false, skipUntil = 0)@false -> a.copy(enabled = false, skipUntil = 0)
           skip-keeps-snooze@NextCardTest@NextCard.kt@a.snoozedUntil > now -> a.copy(snoozedUntil = 0, snoozeCount = 0)@false -> a.copy(snoozedUntil = 0, snoozeCount = 0)
           skip-not-stored@NextCardTest@ClockModel.kt@.put("skip_until", a.skipUntil)@.put("skip_until", 0L)
-          range-no-midnight@Clock2056Test@DndRange.kt@Math.floorMod(end - start, DAY_MIN)@(end - start)
+          range-no-midnight@Clock2056Test@DndRange.kt@(end - start).mod(DAY_MIN)@(end - start)
           range-equal-zero@Clock2056Test@DndRange.kt@if (it == 0) DAY_MIN else it@it
-          range-wall-clock@Clock2056Test@DndRange.kt@.atZone(zone).toLocalDateTime().plusMinutes(@.atZone(java.time.ZoneOffset.UTC).toLocalDateTime().plusMinutes(
+          range-wall-clock@Clock2056Test@DndRange.kt@minutes(a.minuteOfDay, a.dndEnd), zone)@minutes(a.minuteOfDay, a.dndEnd), kotlinx.datetime.TimeZone.UTC)
           range-end-not-kept@Clock2056Test@ClockLogic.kt@dndOffAt = if (DndRange.isRange(a)) DndRange.endAt(a, at, zone) else a.dndOffAt)@dndOffAt = a.dndOffAt)
           range-end-unplanned@Clock2056Test@ClockLogic.kt@d.alarms.filter { it.dndOffAt > 0 }.forEach { a -> add(Wakeup(DndRange.key(a.id), a.dndOffAt, clock = false)) }@Unit
           range-end-early@Clock2056Test@ClockLogic.kt@if (a.dndOffAt > due) return Fired(d, Effect.NONE)@if (false) return Fired(d, Effect.NONE)
@@ -465,8 +466,8 @@ jobs:
           look-repost-always@Clock2056Test@RingReport.kt@!firstLook && notificationsEnabled && channelImportance > AlarmAlert.IMPORTANCE_NONE@!firstLook
           look-start-twice@Clock2056Test@RingReport.kt@fullScreenAttached && !firstLook && !launched@fullScreenAttached && !launched
           look-field-lost@Clock2056Test@RingReport.kt@.put("reposted", reposted)@.put("reposted", false)
-          restore-always@Clock2060Test@NextCard.kt@fun restores(d: ClockData, now: Long, zone: ZoneId): Boolean = shown(d) && of(d, now, zone) != null@fun restores(d: ClockData, now: Long, zone: ZoneId): Boolean = true
-          restore-ignores-off@Clock2060Test@NextCard.kt@fun restores(d: ClockData, now: Long, zone: ZoneId): Boolean = shown(d) && of(d, now, zone) != null@fun restores(d: ClockData, now: Long, zone: ZoneId): Boolean = d.alarms.isNotEmpty()
+          restore-always@Clock2060Test@NextCard.kt@fun restores(d: ClockData, now: Long, zone: TimeZone): Boolean = shown(d) && of(d, now, zone) != null@fun restores(d: ClockData, now: Long, zone: TimeZone): Boolean = true
+          restore-ignores-off@Clock2060Test@NextCard.kt@fun restores(d: ClockData, now: Long, zone: TimeZone): Boolean = shown(d) && of(d, now, zone) != null@fun restores(d: ClockData, now: Long, zone: TimeZone): Boolean = d.alarms.isNotEmpty()
           guard-swipe-uncounted@Clock2060Test@NextCard.kt@Restore.DISMISSED -> copy(dismissed = dismissed + 1, lastAt = now, lastReason = r.id)@Restore.DISMISSED -> copy(lastAt = now, lastReason = r.id)
           guard-restart-as-swipe@Clock2060Test@NextCard.kt@Restore.PROCESS_START -> copy(restarts = restarts + 1,@Restore.PROCESS_START -> copy(dismissed = dismissed + 1,
           guard-no-last@Clock2060Test@NextCard.kt@Restore.DISMISSED -> copy(dismissed = dismissed + 1, lastAt = now,@Restore.DISMISSED -> copy(dismissed = dismissed + 1, lastAt = lastAt,
