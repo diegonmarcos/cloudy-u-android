@@ -2,7 +2,9 @@ package com.diegonmarcos.cloudkeyboard
 
 import android.content.Context
 import android.content.Intent
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -28,12 +30,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.diegonmarcos.superapp.navbartop1.HierarchyEntry
 import com.diegonmarcos.superapp.bottomnav.navEntry
 import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsEntries
 import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsPage
+import com.diegonmarcos.superapp.fleetconfigs.FleetHomeTags
+import com.diegonmarcos.superapp.fleetconfigs.homeSections
+import com.diegonmarcos.superapp.homegrid.HomeGridBody
+import com.diegonmarcos.superapp.themebg.ThemeBackground
 import com.diegonmarcos.superapp.navbarbottom.NavBarBottom
 import com.diegonmarcos.superapp.navbartop1.NavBarTopFirstRowScaffold
 import com.diegonmarcos.superapp.navbartop2.NavBarTopSecondRow
@@ -48,7 +55,7 @@ import helium314.keyboard.latin.utils.AndroidKeyboardSettings
 /**
  * #1651 the keyboard's settings chrome: the fleet DEFAULT top bar (NavBarTopFirstRowScaffold) and the fleet default bottom bar
  * (NavBarBottom) from libs:ui-nav-bars, around the existing settings pages. Registered in App.kt as KeyboardSettingsExtras.chrome.
- * #1653 the bottom tabs are [KbTab] (Keyboard, Writer, Grabber (#1754), Mediaboards, Textboards), their sub-pages the top bar dropdown; the top bar's Configs icon opens the standard Configs page (default tail + the
+ * #1653 the bottom tabs are [KbTab] (Keyboard, HandWrite, Writer, Grabber (#1754), Mediaboards, Textboards), their sub-pages the top bar dropdown; the top bar's Configs icon opens the standard Configs page (default tail + the
  * keyboard's own tab, see KeyboardConfigsTab), which reaches the grouped All settings (#1650).
  */
 object KeyboardChrome {
@@ -191,8 +198,13 @@ fun SuggestionsAlwaysOnRow() {
     }
 }
 
-/** #1991 Home (the first bottom-nav icon): the Configs home page, the same rows as the Configs page's keyboard tab, scrollable. */
+/** #2499 Home: the fleet's generated grid of every declared page (never a hand list), the same grid the first row's Home opens. */
 @Composable
-fun KeyboardHomePage() {
-    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) { KeyboardConfigsTabBody(dark = true) }
+fun KeyboardHomeGrid(open: (String) -> Unit) {
+    val c = ThemeBackground.colors(true)
+    Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(c.top, c.bottom))).verticalScroll(rememberScrollState()).padding(12.dp)) {
+        HomeGridBody(homeSections(KeyboardChrome.decl.sections), FleetHomeTags, c.accent, c.ink) { t ->
+            KbTab.byId(t.section)?.let { tab -> open(tab.allPages.firstOrNull { it.id == t.page }?.route ?: tab.route) }
+        }
+    }
 }

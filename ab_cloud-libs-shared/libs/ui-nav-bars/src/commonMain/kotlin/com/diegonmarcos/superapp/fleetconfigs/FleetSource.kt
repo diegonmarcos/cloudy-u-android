@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.diegonmarcos.superapp.bottomnav.NavContext
 import com.diegonmarcos.superapp.bottomnav.navContext
 import com.diegonmarcos.superapp.themebg.ThemeColors
 
@@ -171,12 +172,20 @@ public fun publishedBuilds(releaseJson: String, update: UpdateDecl): Map<FleetBu
     return out
 }
 
+/** #2499 what an app adds to Settings > Source (Cloud Keyboard: its Update page); registered once, at process start. */
+public object FleetSourceExtensions {
+    public class Action(public val id: String, public val label: String, public val open: (NavContext) -> Unit)
+
+    public var actions: List<Action> = emptyList()
+}
+
 public object FleetSourceTags {
     public const val PAGE: String = "fleetsource_page"
     public const val PLATFORM: String = "fleetsource_platform"
     public const val REFRESH: String = "fleetsource_refresh"
     public const val SHELL: String = "fleetsource_shell"
     public const val SHELL_BACK: String = "fleetsource_shell_back"
+    public fun app(id: String): String = "fleetsource_app_" + id
     public fun launch(o: FleetBuildOption): String = option(o) + "_launch"
     public fun use(o: FleetBuildOption): String = option(o) + "_use"
     public fun option(o: FleetBuildOption): String = "fleetsource_" + o.kind.id + (o.arch?.let { "_" + it.label.lowercase() } ?: "")
@@ -222,6 +231,7 @@ public fun FleetSourcePage(
             if (error.isNotEmpty()) Body(error, c)
             else if (published == null) Body("Reading the release…", c)
             ActionButton("Refresh", c, FleetSourceTags.REFRESH) { reload++ }
+            FleetSourceExtensions.actions.forEach { a -> ActionButton(a.label, c, FleetSourceTags.app(a.id)) { a.open(ctx) } }
         }
         FleetBuildOption.ALL.forEach { o ->
             val p = published?.get(o)
