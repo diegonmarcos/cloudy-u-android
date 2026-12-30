@@ -21,7 +21,8 @@ def shared = tasks.register('sharedPages', Sync) {
 
 kotlin {
     if (web) {
-        wasmJs { browser() }
+        // this module is :web, and the page's index.html (fleet-web.gradle) and the wasm job both want app.js
+        wasmJs { browser { commonWebpackConfig { outputFileName = 'app.js' } } }
     } else {
         androidLibrary {
             namespace = 'com.diegonmarcos.cloudwebserver.shared'
