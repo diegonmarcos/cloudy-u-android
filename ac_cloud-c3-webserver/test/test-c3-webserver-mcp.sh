@@ -94,7 +94,7 @@ PY
   if python3 -I "$WORK/check.py" "$d" >/dev/null 2>&1; then fail "M: '$1' stayed GREEN"; else pass "M: '$1' goes red"; fi
 }
 mutate "MCP no longer first"            build.json '{ "tab": "api", "id": "mcp", "label": "MCP", "route": "/__app__/api/sub/api-mcp" },' ''
-mutate "a tool on a node that is gone"  data/mcp-catalogue.json '"node": "infra/personal/gadgets"' '"node": "infra/personal/gone"'
+mutate "a tool on a node that is gone"  data/mcp-catalogue.json '"node": "infra/hosts_users/gadgets"' '"node": "infra/hosts_users/gone"'
 mutate "an alias dropped"               data/mcp-catalogue.json '"cloudy-android-mcp"' '"cloudy-android-x"'
 mutate "the route row lost"             server/src/app.rs 'path: "/__app__/api/sub/api-mcp"' 'path: "/__app__/api/sub/api-gone"'
 
