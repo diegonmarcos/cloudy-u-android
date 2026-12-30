@@ -26,12 +26,16 @@ data class SourceStatus(val label: String, val via: String, val atMs: Long, val 
     val failed get() = details.isNotEmpty()
 
     fun line(nowS: Long): String {
-        val age = if (atMs > 0) "data " + StoresBoard.agoMs(nowS * 1000, atMs) else "no data"
+        val age = when {
+            atMs > 0 -> "data " + StoresBoard.agoMs(nowS * 1000, atMs) + if (failed && via.isNotBlank()) " via $via" else ""
+            failed && via.isNotBlank() -> via
+            else -> "no data"
+        }
         return listOf(label, when {
             pending -> "reading..."
             failed -> "not reached: $reason"
             else -> "reached" + if (via.isBlank()) "" else " via $via"
-        }, age + if (failed && via.isNotBlank() && atMs > 0) " via $via" else "").joinToString(" \u00B7 ")
+        }, age).joinToString(" \u00B7 ")
     }
 
     companion object {

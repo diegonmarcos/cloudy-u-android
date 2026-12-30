@@ -6,9 +6,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import com.diegonmarcos.fleet.platform.FleetReply
 import com.diegonmarcos.superapp.ui.KitPageHarness
 import kotlinx.serialization.json.JsonObject
 import org.junit.Assert.assertEquals
@@ -119,6 +121,17 @@ class HeritageTest : KitPageHarness() {
         assertEquals(fixture, served.cache)
         assertNull("nothing edited, nothing stored as an edit", saved)
         assertTrue(!picked)
+    }
+
+    @Test fun `the public source loads with no credential on the phone`() {
+        val block = org.json.JSONArray(java.io.File("../data/ui/pers/heritage.json").readText()).getJSONObject(0)
+        val url = block.getString("url")
+        assertTrue(url, url.startsWith("https://raw.githubusercontent.com/diegonmarcos/cloud-me-pub-shared/"))
+        val asked = java.util.concurrent.CopyOnWriteArrayList<String>()
+        showKit { HeritagePage(url, block.getString("private"), get = { asked += it; FleetReply(200, fixture) }) }
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag(HeritageTags.card("p_focus")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag(HeritageTags.STATUS).assertDoesNotExist()
+        assertEquals(listOf(url), asked.toList())
     }
 
     @Test fun `unreachable shows the cached copy, and says so`() {

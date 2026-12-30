@@ -2,7 +2,7 @@
  "id": "heritage",
  "title": "Family tree",
  "version": 1,
- "_doc": "Schema only: structure and labels, no values. The owner's family tree lives in the private repo (cloud-me-pvt-data, profiles/heritage.data.json) and on the device. Never put a data file in this repo.",
+ "_doc": "Schema only: structure and labels, no values. The family tree is public (cloud-me-pub-shared, b_MyData/myheritage/heritage.data.json), read at run time and cached on the device. Never put a data file in this repo.",
  "document": [
   "schema",
   "activeFamilyId",

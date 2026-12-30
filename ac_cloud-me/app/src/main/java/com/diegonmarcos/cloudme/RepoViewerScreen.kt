@@ -38,6 +38,7 @@ import com.diegonmarcos.cloudlib.gitsync.GitCredentialStore
 import com.diegonmarcos.cloudlib.gitui.GitConnect
 import com.diegonmarcos.cloudlib.gitui.GitConnectRules
 import com.diegonmarcos.cloudlib.gitui.GitConnectSpec
+import com.diegonmarcos.fleet.platform.FleetReply
 import com.diegonmarcos.superapp.accountui.AccountUiHost
 import com.diegonmarcos.superapp.jsoncanvas.CanvasLabels
 import com.diegonmarcos.superapp.jsoncanvas.CanvasParser
@@ -91,6 +92,9 @@ object RepoFetch {
             if (code == 200) Reply(code, c.inputStream.bufferedReader().use { it.readText() }, null) else Reply(code, null, null)
         } finally { c.disconnect() }
     }.getOrElse { Reply(null, null, "${it.javaClass.simpleName}: ${it.message.orEmpty().take(160)}") }
+
+    /** #2467 one public file by its URL, no credential (code -1 = unreachable). BLOCKS: call on IO. */
+    fun open(url: String): FleetReply = get(url, null, "text/plain").let { FleetReply(it.status ?: -1, it.body ?: it.error.orEmpty()) }
 
     private fun spec(ref: RepoViews.Ref) = GitConnectSpec("gitconnect:${ref.owner}/${ref.repo}", ref.repo, ref.owner, ref.repo, ref.branch, emptyList())
 
