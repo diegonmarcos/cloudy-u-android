@@ -27,6 +27,8 @@ object StoresHostApi {
         val runningDigest: String, val latestDigest: String, val storeState: String, val note: String,
         /** #2459 measured by the probe: the image layers and the named volumes (null = docker did not say); why the registry digest is absent. */
         val imageBytes: Long? = null, val volumeBytes: Long? = null, val latestNote: String = "",
+        /** #2483 the container's own writable layer. */
+        val writableBytes: Long? = null,
     )
     /** #2459 what the VM itself is, from the probe. */
     data class Os(val release: String, val uname: String, val hmGeneration: Long?, val hmActivatedAt: Long?, val uptimeS: Long?)
@@ -61,7 +63,7 @@ object StoresHostApi {
         val o = json.parseToJsonElement(text) as JsonObject
         val items = (o["items"] as? JsonArray ?: return null).mapNotNull { it as? JsonObject }.map { i ->
             Item(i.s("name"), i.s("service"), i.b("declared") ?: false, i.s("state"), i.s("status"), i.s("image"), i.l("mem_bytes"), i.l("mem_limit_bytes"), i.d("mem_pct"), i.d("cpu_pct"),
-                i.s("running_digest"), i.s("latest_digest"), i.s("store_state"), i.s("note"), i.l("image_bytes"), i.l("volume_bytes"), i.s("latest_note"))
+                i.s("running_digest"), i.s("latest_digest"), i.s("store_state"), i.s("note"), i.l("image_bytes"), i.l("volume_bytes"), i.s("latest_note"), i.l("writable_bytes"))
         }
         val os = (o["os"] as? JsonObject)?.let { Os(it.s("os_release"), it.s("uname"), it.l("hm_generation"), it.l("hm_activated_at"), o.l("host_uptime_s")) }
         val hm = (o["hm"] as? JsonObject)?.let { Hm(it.s("flake"), it.s("image"), it.s("deployed_sha"), it.l("run_number"), it.l("run_at"), it.s("url"), it.s("latest_sha"), it.l("behind_commits"), it.l("behind_since"), it.s("note")) }

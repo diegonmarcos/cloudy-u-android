@@ -23,8 +23,8 @@ object LedgerSeed {
         return out
     }
 
-    /** The badge a seeded, never-edited record shows on its row; null for the owner's own records. */
-    fun badge(r: Map<String, String>): String? = if (r[MOCK] == "1") "mock data" else null
+    /** A seeded, never-edited record: its row shows the badge (string `ledger_mock_badge`); the owner's own records do not. */
+    fun isMock(r: Map<String, String>): Boolean = r[MOCK] == "1"
 
     /** Test tag of that badge. */
     fun tag(collection: String, id: String) = "me:ledger:mock:$collection:$id"

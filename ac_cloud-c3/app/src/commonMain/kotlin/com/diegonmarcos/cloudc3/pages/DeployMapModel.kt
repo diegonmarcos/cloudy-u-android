@@ -15,7 +15,7 @@ import kotlinx.serialization.json.JsonPrimitive
 object DeployMapModel {
     enum class Metric(val id: String, val label: String) { DISK("disk", "Disk"), RAM("ram", "RAM"), CPU("cpu", "CPU") }
 
-    data class Node(val name: String, val value: Double, val kids: List<Node>, val top: String, val key: String = "")
+    data class Node(val name: String, val value: Double, val kids: List<Node>, val top: String, val key: String = "", val role: String = "")
 
     data class Legend(val depth: Int, val name: String, val value: Double, val share: String, val path: List<String>, val node: Node)
 
@@ -28,15 +28,38 @@ object DeployMapModel {
         else -> item.path
     }
 
+    /** #2483 the images more than one container runs from, each as its users. */
+    fun sharedImages(items: List<Item>): List<List<Item>> =
+        rows(items).filter { it.imageRef.isNotBlank() && it.metrics["image"] != null }.groupBy { it.imageRef }.values.filter { it.size > 1 }
+
+    private data class Leaf(val name: String, val path: List<String>, val value: Double, val key: String, val role: String)
+
+    /**
+     * One leaf per row. #2483 on the Disk map an image several containers run from is one block (under the deepest level they all share),
+     * holding the image once and each user's own writable and data size, so no total or share counts it twice.
+     */
+    private fun leaves(items: List<Item>, view: String, metric: Metric): List<Leaf> {
+        val shared = if (metric == Metric.DISK) sharedImages(items) else emptyList()
+        val grouped = shared.flatMap { users ->
+            val paths = users.map { levels(it, view) }
+            val common = paths.first().take((0..paths.minOf { it.size }).last { n -> paths.all { it.take(n) == paths.first().take(n) } })
+            val image = users.first().metrics.getValue("image")
+            val at = common + "Image ${users.first().imageRef.substringAfterLast('/').substringAfter('|')} (shared by ${users.size})"
+            listOf(Leaf("image layers, counted once", at, image, users.first().key, "image")) +
+                users.map { Leaf(it.name, at, (it.metrics["disk"] ?: 0.0) - image, it.key, it.text("role")) }
+        }
+        val alone = shared.flatten().map { it.key }.toSet()
+        return grouped + rows(items).filter { it.key !in alone }.map { Leaf(it.name, levels(it, view), it.metrics[metric.id] ?: 0.0, it.key, it.text("role")) }
+    }
+
     fun tree(items: List<Item>, view: String, metric: Metric): Node {
-        fun value(i: Item) = i.metrics[metric.id] ?: 0.0
-        fun build(name: String, of: List<Item>, level: Int, top: String): Node {
-            val (here, below) = of.partition { levels(it, view).size <= level }
-            val kids = here.map { Node(it.name, value(it), emptyList(), top.ifBlank { it.name }, it.key) } +
-                below.groupBy { levels(it, view)[level] }.map { (k, v) -> build(k, v, level + 1, top.ifBlank { k }) }
+        fun build(name: String, of: List<Leaf>, level: Int, top: String): Node {
+            val (here, below) = of.partition { it.path.size <= level }
+            val kids = here.map { Node(it.name, it.value, emptyList(), top.ifBlank { it.name }, it.key, it.role) } +
+                below.groupBy { it.path[level] }.map { (k, v) -> build(k, v, level + 1, top.ifBlank { k }) }
             return Node(name, kids.sumOf { it.value }, kids.sortedWith(compareBy({ -it.value }, { it.name.lowercase() })), top)
         }
-        return build("All", rows(items), 0, "")
+        return build("All", leaves(items, view, metric), 0, "")
     }
 
     /** The path [zoom] as far as it still exists in [root]. */
@@ -69,8 +92,8 @@ object DeployMapModel {
     /** The depth control: how many levels the map and its legend draw. */
     val DEPTHS = listOf(2 to "2 levels", 3 to "3 levels", ALL to "All levels")
 
-    fun grid(metric: Metric, page: Page, path: List<Node>): List<List<String>> = listOf(listOf("Metric", "Under", "Name", "Value", "Share")) +
-        legend(path.last()).map { l -> listOf(metric.label, (path.map { it.name } + l.path.dropLast(1)).joinToString(" / "), l.name, valueText(metric, page, l.value), l.share) }
+    fun grid(metric: Metric, page: Page, path: List<Node>): List<List<String>> = listOf(listOf("Metric", "Under", "Name", "Value", "Share", "Role")) +
+        legend(path.last()).map { l -> listOf(metric.label, (path.map { it.name } + l.path.dropLast(1)).joinToString(" / "), l.name, valueText(metric, page, l.value), l.share, l.node.role) }
 
     fun markdown(metric: Metric, page: Page, path: List<Node>, asOf: String): String =
         "# ${page.title} map \u00B7 ${metric.label}\n\nas of $asOf\n\n" + RoutesExport.markdown(grid(metric, page, path)) + "\n"

@@ -45,13 +45,13 @@
     "task": ":app:compileDebugKotlin"
    },
    "ac_cloud-tools-small-llms": {
-    "task": ":app:compileDebugKotlin"
+    "task": ":app:compileDebugKotlinAndroid"
    },
    "ad_Hardtech-CAD": {
     "task": ":app:compileDebugKotlin"
    },
    "ac_cloud-me": {
-    "task": ":app:compileDebugKotlin"
+    "task": ":app:compileDebugKotlinAndroid"
    },
    "ac_cloud-termux": {
     "fork": "termux",

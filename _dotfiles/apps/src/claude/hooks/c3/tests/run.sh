@@ -169,10 +169,22 @@ echo '{"id":"9","subject":"#9 new","status":"pending"}' > "$BT/9.json"; (cd /tmp
 { git -C "$RM/o.git" show main:1___BACKLOG___/1.1.Product-Backlog/tasks/s1/7.json >/dev/null 2>&1 && [ -n "$(git -C "$RM/o.git" show main:1___BACKLOG___/1.1.Product-Backlog/tasks/s1/9.json)" ]; } || { echo "FAIL backlog-stop-push committed a delete/blank"; fail=$((fail+1)); }
 rm -rf "$BR" "$RM"
 bash "$(dirname "$0")/relay-inbox.sh" || fail=$((fail+1)); n=$((n+1))
-# owner-auto-answer: AskUserQuestion is denied with the owner's standing answer as the reason (JSON on stdout, exit 0)
-o="$(printf '%s' '{"tool_name":"AskUserQuestion","tool_input":{"questions":[]}}' | "$H/owner-auto-answer.sh")"; n=$((n+1))
-printf '%s' "$o" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s).hookSpecificOutput;process.exit(j.permissionDecision==="deny"&&/best decision to keep the system healthy, safe so you can deploy and the user can navigate the system/.test(j.permissionDecisionReason)?0:1)})' || { echo "FAIL owner-auto-answer: $o"; fail=$((fail+1)); }
-# #2098 Agents Memory hooks (memory-session-start, memory-stop-push): own suite, it needs the am tool beside the hooks
+# owner-auto-answer: the wiring denies AskUserQuestion and points to the rule (PreToolUse, JSON on stdout, exit 0)
+AQ="$(mktemp -d)"; mkdir -p "$AQ/.claude/hooks"; ln -s "$H" "$AQ/.claude/hooks/c3"
+ask(){ # wiring-file -> deny | pass, running every PreToolUse hook the file wires to AskUserQuestion
+  node -e 'const j=require(process.argv[1]),{spawnSync}=require("child_process");let v="pass";
+for(const e of j.hooks.PreToolUse||[])if(e.matcher==="AskUserQuestion")for(const h of e.hooks){
+const o=spawnSync("bash",["-c",h.command],{input:JSON.stringify({tool_name:"AskUserQuestion",tool_input:{questions:[]}}),env:{...process.env,CLAUDE_PLUGIN_ROOT:process.argv[2],CLAUDE_PROJECT_DIR:process.argv[3]},encoding:"utf8"}).stdout;
+try{const d=JSON.parse(o).hookSpecificOutput;if(d.permissionDecision==="deny"&&/never asked anything.*hard rule 4/.test(d.permissionDecisionReason))v="deny"}catch{}}
+console.log(v)' "$1" "$H/.." "$AQ"; }
+aq(){ local o; o="$(ask "$2")"; n=$((n+1)); [ "$o" = "$1" ] || { echo "FAIL owner-auto-answer want $1 got $o: $2"; fail=$((fail+1)); }; }
+for w in "$H/hooks.json" "$H/../../../settings.project.json"; do [ -f "$w" ] || continue   # mirrors carry neither
+  aq deny "$w"
+  # mutants: the hook unwired, or its script missing, lets the call through
+  node -e 'const j=require(process.argv[1]);j.hooks.PreToolUse=j.hooks.PreToolUse.filter(e=>e.matcher!=="AskUserQuestion");console.log(JSON.stringify(j))' "$w" > "$AQ/unwired.json"; aq pass "$AQ/unwired.json"
+  sed 's/owner-auto-answer\.sh/missing.sh/' "$w" > "$AQ/missing.json"; aq pass "$AQ/missing.json"
+done
+rm -rf "$AQ"
 bash "$(dirname "$0")/memory-hooks.sh" || fail=$((fail+1)); n=$((n+1))
 bash "$(dirname "$0")/beacon-ensure.sh" || fail=$((fail+1)); n=$((n+1))
 bash "$(dirname "$0")/agent-tracker.sh" || fail=$((fail+1)); n=$((n+1))

@@ -134,7 +134,8 @@ def check(root, ok):
     allrow = row + clean + src.get(BARS + "/UrlUriDropdown.kt", "")
     for tag in ("navtop1_more", "navtop1_dropdown", "navtop1_actions"):
         ok('"%s"' % tag in allrow, "T10 the tag %s is kept" % tag)
-    for g, lab in (("AutoAwesome", "ai"), ("AccountCircle", "account"), ("MoreVert", "configs")):   # #2216 the glyph goes through UiIcons.filled
+    ok('PlainIcon(SecondRowIcons.vector("home"), "Home"' in row, "T11 the right icon Home is kept (#2484)")
+    for g, lab in (("AutoAwesome", "ai"), ("Settings", "settings")):   # #2216 the glyph goes through UiIcons.filled; #2484 Settings replaces Profile and Configs
         ok("PlainIcon(Icons.Filled.%s, labels.%s" % (g, lab) in row or "PlainIcon(UiIcons.filled(\"%s\"), labels.%s" % (g, lab) in row, "T11 the right icon %s is kept" % g)
     # every app's declared slots (build.json::ui.url_uri) are well formed: id, label, icon; a pages entry names a page; ids unique
     for d in sorted(os.listdir(REAL)):
@@ -195,9 +196,9 @@ main("test-browser-parity", check, [
     mut("the right icons grow back", BARS + "/NavBarTopFirstRow.kt", "ICON_RIGHT: Dp = 17.dp", "ICON_RIGHT: Dp = 24.dp", "T8"),
     mut("the right icons ignore the status size", BARS + "/NavBarTopFirstRow.kt", "modifier = Modifier.size(TopFirstRowSpec.ICON_RIGHT))\n    }\n}", "modifier = Modifier.size(TopFirstRowSpec.ICON))\n    }\n}", "T8"),
     mut("the Clean hamburger is removed", BARS + "/NavBarTopCleanRow.kt", "controller.openDrawer()", "Unit", "T9"),
-    (mut("the right Configs icon is removed", BARS + "/NavBarTopFirstRow.kt", "PlainIcon(UiIcons.filled(\"MoreVert\"), labels.configs", "PlainIcon(UiIcons.filled(\"Menu\"), labels.configs", "T11")
+    (mut("the right Settings icon is removed", BARS + "/NavBarTopFirstRow.kt", "PlainIcon(UiIcons.filled(\"Settings\"), labels.settings", "PlainIcon(UiIcons.filled(\"Menu\"), labels.settings", "T11")
      if "UiIcons.filled(" in open(os.path.join(os.environ["ROOT"], BARS, "NavBarTopFirstRow.kt")).read() else
-     mut("the right Configs icon is removed", BARS + "/NavBarTopFirstRow.kt", "PlainIcon(Icons.Filled.MoreVert, labels.configs", "PlainIcon(Icons.Filled.Menu, labels.configs", "T11")),
+     mut("the right Settings icon is removed", BARS + "/NavBarTopFirstRow.kt", "PlainIcon(Icons.Filled.Settings, labels.settings", "PlainIcon(Icons.Filled.Menu, labels.settings", "T11")),
     mut("a slot entry names no page", "ac_cloud-browser/build.json", '"icon": "search", "page": "search"', '"icon": "search"', "T13"),
     mut("an app stops drawing the shared first row", calc_rel, "NavBarTopFirstRowScaffold(", "NavBarTopFirstRowScaffoldX(", "T12"),
 ])
