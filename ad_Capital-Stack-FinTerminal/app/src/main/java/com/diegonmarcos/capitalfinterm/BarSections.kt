@@ -44,6 +44,6 @@ object BarSections {
         }
         val groups = s.pages.groupBy { titleOf[it.id].orEmpty().ifEmpty { s.label } }
             .map { (group, pages) -> HomeGroup(group, pages.map { HomeTile(id, it.id, it.label, it.icon) }) }
-        return HomeSection(id, title.uppercase(java.util.Locale.ROOT), groups)
+        return HomeSection(id, title.uppercase(), groups)
     }
 }

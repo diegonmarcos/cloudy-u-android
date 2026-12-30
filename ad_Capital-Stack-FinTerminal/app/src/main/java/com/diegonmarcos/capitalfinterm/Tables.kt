@@ -1,10 +1,9 @@
 package com.diegonmarcos.capitalfinterm
 
-import org.json.JSONArray
-import org.json.JSONObject
+import com.diegonmarcos.capitalfinterm.json.JSONArray
+import com.diegonmarcos.capitalfinterm.json.JSONObject
+import com.diegonmarcos.fleet.platform.FleetDate
 import java.io.IOException
-import java.time.LocalDate
-import java.util.Locale
 
 /**
  * The per-item tables (data/dashboards.json `derive`): `performance` (one row per symbol, columns from [Performance.row]),
@@ -40,7 +39,7 @@ object Tables {
         return m
     }
 
-    fun load(panel: Panel, source: Source, f: JSONObject, http: Http, today: LocalDate, c: ModelCtx): PanelData = when (panel.derive) {
+    fun load(panel: Panel, source: Source, f: JSONObject, http: Http, today: FleetDate, c: ModelCtx): PanelData = when (panel.derive) {
         PERFORMANCE -> performance(panel, f, some(Engine.eachOf(f, today, c.user).associateWith { gather(it, source, f, http, today, c) }))
         PORTFOLIO -> {
             val proxies = f.optJSONObject("proxies") ?: JSONObject()
@@ -68,7 +67,7 @@ object Tables {
     // ------------------------------------------------------------------ FX vs PPP (#1374)
 
     /** fetch.primary.api (/v1/fx/ppp) on the mesh; else the direct sources: ECB reference rates (fetch.fx_source) and World Bank PPP / CPI (fetch.wb). */
-    fun fxPpp(panel: Panel, f: JSONObject, http: Http, today: LocalDate, c: ModelCtx): PanelData {
+    fun fxPpp(panel: Panel, f: JSONObject, http: Http, today: FleetDate, c: ModelCtx): PanelData {
         val api = c.api
         if (api != null) {
             runCatching { JSONObject(http.get(api.base.trimEnd('/') + Catalog.str(f.optJSONObject("primary") ?: JSONObject(), "api"))).getJSONArray("rows") }
@@ -126,7 +125,7 @@ object Tables {
 
     /** fetch.primary.api (/v1/fx/ppp-matrix) on the mesh; else direct: ECB rates (fx_source), the Bank of Russia (rub_source, rows with fx=cbr),
      *  World Bank PPP / CPI (wb) and The Economist Big Mac data (bigmac_source); each source that fails leaves its cells empty with the reason. */
-    fun fxMatrix(panel: Panel, f: JSONObject, http: Http, today: LocalDate, c: ModelCtx): PanelData {
+    fun fxMatrix(panel: Panel, f: JSONObject, http: Http, today: FleetDate, c: ModelCtx): PanelData {
         val api = c.api
         val lags = lagsOf(f)
         if (api != null) {
@@ -155,7 +154,7 @@ object Tables {
         src("rub_source")?.let { s ->
             val rub = f.optJSONObject("rub") ?: JSONObject()
             runCatching {
-                val x = FxMatrix.cbr(http.get(Requests.url(s.endpoint, Catalog.str(rub, "path"), listOf("date_req1" to from.format(FxMatrix.DMY), "date_req2" to today.format(FxMatrix.DMY), "VAL_NM_RQ" to Catalog.str(rub, "code")))))
+                val x = FxMatrix.cbr(http.get(Requests.url(s.endpoint, Catalog.str(rub, "path"), listOf("date_req1" to FxMatrix.dmy(from), "date_req2" to FxMatrix.dmy(today), "VAL_NM_RQ" to Catalog.str(rub, "code")))))
                 all.filter { it.optString("fx") == "cbr" }.forEach { fx[it.optString("ccy")] = x }
                 if (x.isNotEmpty()) used += s.name
             }.onFailure { fails += "${s.name}: ${it.message}" }
@@ -216,7 +215,7 @@ object Tables {
 
     /** fetch.primary.api (/v1/bonds/g20-real) on the mesh; else direct: OECD 10Y monthly (DBnomics), FRED DGS10 and CPIAUCSL, ECB rates and the
      *  Bank of Russia (rows with fx=cbr); each source that fails leaves its cells empty with the reason. */
-    fun g20Bonds(panel: Panel, f: JSONObject, http: Http, today: LocalDate, c: ModelCtx): PanelData {
+    fun g20Bonds(panel: Panel, f: JSONObject, http: Http, today: FleetDate, c: ModelCtx): PanelData {
         val api = c.api
         if (api != null) {
             runCatching { JSONObject(http.get(api.base.trimEnd('/') + Catalog.str(f.optJSONObject("primary") ?: JSONObject(), "api"))).getJSONArray("rows") }
@@ -282,7 +281,7 @@ object Tables {
         src("rub_source")?.let { s ->
             val rub = f.optJSONObject("rub") ?: JSONObject()
             runCatching {
-                val x = FxMatrix.cbr(http.get(Requests.url(s.endpoint, Catalog.str(rub, "path"), listOf("date_req1" to from.format(FxMatrix.DMY), "date_req2" to today.format(FxMatrix.DMY), "VAL_NM_RQ" to Catalog.str(rub, "code")))))
+                val x = FxMatrix.cbr(http.get(Requests.url(s.endpoint, Catalog.str(rub, "path"), listOf("date_req1" to FxMatrix.dmy(from), "date_req2" to FxMatrix.dmy(today), "VAL_NM_RQ" to Catalog.str(rub, "code")))))
                 rows.filter { it.optString("fx") == "cbr" }.forEach { fx[it.optString("ccy")] = x }
                 if (x.isNotEmpty()) used += s.name
             }.onFailure { fails += "${s.name}: ${it.message}" }
@@ -297,7 +296,7 @@ object Tables {
     fun g20Table(panel: Panel, f: JSONObject, rows: JSONArray, by: String, fails: List<String>): PanelData {
         val list = (0 until rows.length()).map { rows.getJSONObject(it) }
         fun v(o: JSONObject, k: String) = if (!o.has(k) || o.isNull(k)) null else o.getDouble(k)
-        fun n(o: JSONObject, k: String) = v(o, k)?.let { String.format(java.util.Locale.US, "%.2f", it) } ?: FinFormat.DASH
+        fun n(o: JSONObject, k: String) = v(o, k)?.let { finFmt("%.2f", it) } ?: FinFormat.DASH
         fun s(o: JSONObject, k: String) = v(o, k)?.let { FinFormat.signed(it, 2) } ?: FinFormat.DASH
         val table = list.map { o ->
             listOf("${o.optString("flag")} ${o.optString("name")}".trim(), o.optString("bench"), s(o, "real1"), n(o, "y0"), n(o, "y1"), n(o, "y3"),
@@ -372,12 +371,12 @@ object Tables {
             val y = r.optJSONObject("yield_last")
             val ret = r.optJSONObject("usd_return_annualised") ?: JSONObject()
             y?.let { m -> Catalog.str(m, "month").let { if (it > asOf) asOf = it } }
-            val cells = hs.map { h -> ret.opt(h.lowercase()).let { v -> if (v is Number && v.toDouble().isFinite()) String.format(Locale.US, "%+.2f%%", v.toDouble() * 100) else FinFormat.DASH } }
+            val cells = hs.map { h -> ret.opt(h.lowercase()).let { v -> if (v is Number && v.toDouble().isFinite()) finFmt("%+.2f%%", v.toDouble() * 100) else FinFormat.DASH } }
             val nr = Catalog.str(r, "null_reason")
             if (nr.isNotEmpty()) why += "$cc ($nr)"
             else if (cells.any { it == FinFormat.DASH }) why += "$cc (history shorter than ${hs.filterIndexed { i, _ -> cells[i] == FinFormat.DASH }.joinToString("/")})"
             listOf(cc, Catalog.str(r, "currency").ifEmpty { FinFormat.DASH },
-                y?.optDouble("value")?.takeIf { it.isFinite() }?.let { String.format(Locale.US, "%.2f", it) } ?: FinFormat.DASH) + cells
+                y?.optDouble("value")?.takeIf { it.isFinite() }?.let { finFmt("%.2f", it) } ?: FinFormat.DASH) + cells
         }
         if (rows.isEmpty()) throw IOException("${by}: no EM bond row")
         val note = listOfNotNull(Catalog.str(o, "method").ifEmpty { null }, if (why.isEmpty()) null else "— " + why.joinToString(", ")).joinToString(" ")
@@ -392,7 +391,7 @@ object Tables {
         return Catalog.str(m, item).ifEmpty { null }
     }
 
-    fun gather(item: String, source: Source, f: JSONObject, http: Http, today: LocalDate, c: ModelCtx): ItemGot {
+    fun gather(item: String, source: Source, f: JSONObject, http: Http, today: FleetDate, c: ModelCtx): ItemGot {
         val why = ArrayList<String>()
         val p = f.optJSONObject("primary")
         if (p != null && Catalog.str(p, "api").isNotEmpty()) {
@@ -437,7 +436,7 @@ object Tables {
     // ------------------------------------------------------------------ performance
 
     /** The return value of one declared column: a [Performance.COLUMNS] name, a whole-years "NY" (CAGR), or vol / max drawdown over 1y. */
-    fun column(col: String, closes: List<Pair<LocalDate, Double>>, row: List<Double?>): Double? {
+    fun column(col: String, closes: List<Pair<FleetDate, Double>>, row: List<Double?>): Double? {
         val i = Performance.COLUMNS.indexOf(col)
         if (i >= 0) return row[i]
         return when {
@@ -454,7 +453,7 @@ object Tables {
      * #1786 one column of the period set on a daily close series, as a fraction (0.05 = +5 %): 1D = the last close over the one before, 1W = over the
      * last close on or before as-of minus 7 days, 12M = the 12-month change, CAGR Nm = [Cagr.cagr]; null without enough history (shown n/a).
      */
-    fun periodColumn(col: String, closes: List<Pair<LocalDate, Double>>): Double? {
+    fun periodColumn(col: String, closes: List<Pair<FleetDate, Double>>): Double? {
         val s = closes.filter { it.second.isFinite() && it.second > 0.0 }.sortedBy { it.first }
         val (asOf, last) = s.lastOrNull() ?: return null
         val pct: Double? = when (col) {
@@ -467,7 +466,7 @@ object Tables {
     }
 
     /** Annualised volatility of daily log returns over the last year (fraction); null with fewer than 20 returns. */
-    fun vol1y(closes: List<Pair<LocalDate, Double>>): Double? {
+    fun vol1y(closes: List<Pair<FleetDate, Double>>): Double? {
         val s = closes.filter { it.second > 0.0 }.sortedBy { it.first }
         val asOf = s.lastOrNull()?.first ?: return null
         val y = s.filter { !it.first.isBefore(asOf.minusYears(1)) }.map { it.second }
@@ -478,7 +477,7 @@ object Tables {
     }
 
     /** Largest peak-to-trough fall over the last year, as a negative fraction (0.0 when it only rose); null with no data. */
-    fun maxDrawdown1y(closes: List<Pair<LocalDate, Double>>): Double? {
+    fun maxDrawdown1y(closes: List<Pair<FleetDate, Double>>): Double? {
         val s = closes.filter { it.second > 0.0 }.sortedBy { it.first }
         val asOf = s.lastOrNull()?.first ?: return null
         var peak = 0.0
@@ -487,10 +486,10 @@ object Tables {
         return dd
     }
 
-    fun closes(g: Got): List<Pair<LocalDate, Double>> = g.bars.mapNotNull { b -> runCatching { LocalDate.parse(b.date.take(10)) }.getOrNull()?.let { it to b.c } }
+    fun closes(g: Got): List<Pair<FleetDate, Double>> = g.bars.mapNotNull { b -> runCatching { FleetDate.parse(b.date.take(10)) }.getOrNull()?.let { it to b.c } }
         .distinctBy { it.first }.sortedBy { it.first }
 
-    fun fmt(col: String, v: Double?): String = if (col == COL_VOL && v != null && v.isFinite()) String.format(Locale.US, "%.2f%%", v * 100.0)
+    fun fmt(col: String, v: Double?): String = if (col == COL_VOL && v != null && v.isFinite()) finFmt("%.2f%%", v * 100.0)
         else if (Cagr.isLong(col) && (v == null || !v.isFinite())) Cagr.NA else Performance.format(v)
 
     /** Rows: the declared label (full name, ticker in the detail) and last close, then each declared return column. */
@@ -536,13 +535,13 @@ object Tables {
     // ------------------------------------------------------------------ model portfolio
 
     /** A constant-weight portfolio rebalanced daily over the dates every leg has: V0 = 100, Vt = Vt-1 * sum(w * Pt / Pt-1). */
-    fun rebalanced(legs: List<Pair<Double, List<Pair<LocalDate, Double>>>>): List<Pair<LocalDate, Double>> {
+    fun rebalanced(legs: List<Pair<Double, List<Pair<FleetDate, Double>>>>): List<Pair<FleetDate, Double>> {
         if (legs.isEmpty() || legs.any { it.second.isEmpty() }) return emptyList()
         val maps = legs.map { it.second.toMap() }
         val dates = maps.map { it.keys }.reduce { a, b -> a.intersect(b) }.sorted()
         if (dates.isEmpty()) return emptyList()
         val tw = legs.sumOf { it.first }
-        val out = ArrayList<Pair<LocalDate, Double>>()
+        val out = ArrayList<Pair<FleetDate, Double>>()
         var v = 100.0
         out += dates[0] to v
         for (i in 1 until dates.size) {
@@ -558,7 +557,7 @@ object Tables {
         val series = legs.map { (name, w) -> Triple(name, w, closes(got[name]?.got ?: Got())) }
         val port = rebalanced(series.map { it.second.toDouble() to it.third })
         val missing = series.filter { it.third.isEmpty() }.map { "${it.first}: ${got[it.first]?.why.orEmpty()}" }
-        fun line(label: String, cl: List<Pair<LocalDate, Double>>, last: String): List<String> =
+        fun line(label: String, cl: List<Pair<FleetDate, Double>>, last: String): List<String> =
             if (cl.isEmpty()) listOf(label, FinFormat.DASH) + perf.map { FinFormat.DASH }
             else Performance.row(cl).let { r -> listOf(label, last) + perf.map { fmt(it, column(it, cl, r)) } }
         val title = "Portfolio " + legs.joinToString("/") { it.second.toString() }
@@ -612,7 +611,7 @@ object Tables {
     /** [weighted] gated by [coverage]: null (shown "—", insufficient coverage) below [min]. */
     fun gatedAverage(values: List<Pair<Double, Double?>>, min: Double): Double? = if (coverage(values) + 1e-12 < min) null else weighted(values)
 
-    fun pct0(x: Double): String = String.format(Locale.US, "%.0f%%", x * 100.0)
+    fun pct0(x: Double): String = finFmt("%.0f%%", x * 100.0)
 
     /**
      * The container's one-call matrix (fetch.primary.matrix_api, /v1/curves/matrix): {asof, fill:{cells, filled, rate}, rows:[{country, group,
@@ -693,7 +692,7 @@ object Tables {
         val world = dm + em
         val worldGdp = world.sumOf { gdp.optDouble(it, 0.0) }
         fun fmtRow(label: String, covCell: String, v: List<Double?>) = listOf(label) + (if (hasCov) listOf(covCell) else emptyList()) +
-            v.map { x -> if (x == null) FinFormat.DASH else String.format(Locale.US, "%.2f", x) }
+            v.map { x -> if (x == null) FinFormat.DASH else finFmt("%.2f", x) }
         val avgs = listOf("World avg" to world, "DM avg" to dm, "EM avg" to em)
         val thin = avgs.filter { (_, m) -> avg(m).any { it == null } && cov(m) + 1e-12 < min }
             .map { (l, m) -> "$l ${pct0(cov(m))}" }

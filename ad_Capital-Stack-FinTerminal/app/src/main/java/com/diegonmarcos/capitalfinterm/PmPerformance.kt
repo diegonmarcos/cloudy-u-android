@@ -1,20 +1,17 @@
 package com.diegonmarcos.capitalfinterm
 
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneOffset
-import java.util.Locale
+import com.diegonmarcos.capitalfinterm.json.JSONObject
+import com.diegonmarcos.fleet.platform.FleetDate
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import kotlin.math.sqrt
-import org.json.JSONObject
 
 /** Daily closes of one instrument: dates ascending and the close of each. */
-data class PriceSeries(val dates: List<LocalDate>, val closes: List<Double>)
+data class PriceSeries(val dates: List<FleetDate>, val closes: List<Double>)
 
 /** The computed performance of one portfolio: [values] by window id (null = n/a), the realised 1y volatility in %, the as-of date; or [na] the reason it could not be computed. */
-data class PmResult(val asOf: LocalDate?, val values: Map<String, Double?>, val vol1y: Double?, val na: String?)
+data class PmResult(val asOf: FleetDate?, val values: Map<String, Double?>, val vol1y: Double?, val na: String?)
 
 /**
  * #1539 the performance of the PM portfolios from REAL delayed daily closes of their legs' proxies: the weighted portfolio value path rebalanced by the declared rule (default monthly),
@@ -28,7 +25,7 @@ object PmPerformance {
         val ts = r.optJSONArray("timestamp") ?: return null
         val cs = r.optJSONObject("indicators")?.optJSONArray("quote")?.optJSONObject(0)?.optJSONArray("close") ?: return null
         val off = r.optJSONObject("meta")?.optLong("gmtoffset") ?: 0L
-        val pts = (0 until minOf(ts.length(), cs.length())).filter { !cs.isNull(it) }.map { Instant.ofEpochSecond(ts.getLong(it) + off).atZone(ZoneOffset.UTC).toLocalDate() to cs.getDouble(it) }
+        val pts = (0 until minOf(ts.length(), cs.length())).filter { !cs.isNull(it) }.map { utcDate(ts.getLong(it) + off) to cs.getDouble(it) }
         val dedup = pts.groupBy { it.first }.map { (d, v) -> d to v.last().second }.sortedBy { it.first }
         return if (dedup.isEmpty()) null else PriceSeries(dedup.map { it.first }, dedup.map { it.second })
     }
@@ -37,7 +34,7 @@ object PmPerformance {
      * The portfolio value path (start 1.0) over the dates every leg has a close on. [legs] are (weight in percent, series). [rule]: daily = back to the target weights at every close,
      * monthly = at the first close of each calendar month, none = buy and hold. Null when a leg has no history, the weights do not add to 100, or fewer than two common dates exist.
      */
-    fun path(legs: List<Pair<Double, PriceSeries?>>, rule: String): List<Pair<LocalDate, Double>>? {
+    fun path(legs: List<Pair<Double, PriceSeries?>>, rule: String): List<Pair<FleetDate, Double>>? {
         if (legs.isEmpty() || legs.any { it.second == null }) return null
         if (Math.abs(legs.sumOf { it.first } - 100.0) > 1e-6) return null
         val maps = legs.map { (_, s) -> s!!.dates.zip(s.closes).toMap() }
@@ -45,21 +42,21 @@ object PmPerformance {
         if (dates.size < 2 || maps.any { m -> dates.any { (m[it] ?: 0.0) <= 0.0 } }) return null
         val w = legs.map { it.first / 100.0 }
         var units = w.indices.map { w[it] / maps[it].getValue(dates[0]) }
-        val out = ArrayList<Pair<LocalDate, Double>>(); out += dates[0] to 1.0
+        val out = ArrayList<Pair<FleetDate, Double>>(); out += dates[0] to 1.0
         for (t in 1 until dates.size) {
             val v = units.indices.sumOf { units[it] * maps[it].getValue(dates[t]) }
             out += dates[t] to v
-            val reb = when (rule) { "daily" -> true; "monthly" -> dates[t].month != dates[t - 1].month; else -> false }
+            val reb = when (rule) { "daily" -> true; "monthly" -> dates[t].monthValue != dates[t - 1].monthValue; else -> false }
             if (reb) units = w.indices.map { v * w[it] / maps[it].getValue(dates[t]) }
         }
         return out
     }
 
     /** Return of the window ending at the last point: simple (end / base - 1) or, for a CAGR window, (end / base)^(1/years) - 1. Null when the history does not reach the base date. */
-    fun windows(path: List<Pair<LocalDate, Double>>, ws: List<PmWindow>): Map<String, Double?> {
+    fun windows(path: List<Pair<FleetDate, Double>>, ws: List<PmWindow>): Map<String, Double?> {
         val (asOf, last) = path.last()
-        fun before(d: LocalDate) = path.lastOrNull { it.first.isBefore(d) }?.second
-        fun onOrBefore(d: LocalDate) = if (path.first().first.isAfter(d)) null else path.lastOrNull { !it.first.isAfter(d) }?.second
+        fun before(d: FleetDate) = path.lastOrNull { it.first.isBefore(d) }?.second
+        fun onOrBefore(d: FleetDate) = if (path.first().first.isAfter(d)) null else path.lastOrNull { !it.first.isAfter(d) }?.second
         return ws.associate { w ->
             val base = when {
                 w.id == "today" -> path.getOrNull(path.size - 2)?.second
@@ -74,7 +71,7 @@ object PmPerformance {
     }
 
     /** Realised volatility of the last year: the standard deviation of the daily returns of the last 252 closes, annualised by sqrt(252), in %; null under 200 returns. */
-    fun vol1y(path: List<Pair<LocalDate, Double>>): Double? {
+    fun vol1y(path: List<Pair<FleetDate, Double>>): Double? {
         val p = path.takeLast(253).map { it.second }
         val r = p.zipWithNext { a, b -> b / a - 1.0 }
         if (r.size < 200) return null
@@ -89,7 +86,7 @@ object PmPerformance {
         return PmResult(path.last().first, windows(path, decl.windows), vol1y(path), null)
     }
 
-    fun format(v: Double?): String = if (v == null || !v.isFinite()) "" else String.format(Locale.ROOT, "%+.2f", v * 100.0)
+    fun format(v: Double?): String = if (v == null || !v.isFinite()) "" else finFmt("%+.2f", v * 100.0)
 }
 
 /** Where the Performance page reads its numbers: the baked snapshot (data/pm-performance.json), then what the last refresh computed from fresh closes (the later as-of wins). A refresh runs when the page opens or is pulled; a symbol asked within the TTL is not asked again. */
@@ -104,7 +101,7 @@ object PmPerfStore {
         return r.keys().asSequence().associateWith { id ->
             val o = r.getJSONObject(id)
             if (o.has("na")) PmResult(null, emptyMap(), null, o.getString("na"))
-            else PmResult(LocalDate.parse(o.getString("asof")), decl.windows.associate { w -> w.id to (if (o.getJSONObject("values").isNull(w.id)) null else o.getJSONObject("values").getDouble(w.id)) }, if (o.isNull("vol1y")) null else o.getDouble("vol1y"), null)
+            else PmResult(FleetDate.parse(o.getString("asof")), decl.windows.associate { w -> w.id to (if (o.getJSONObject("values").isNull(w.id)) null else o.getJSONObject("values").getDouble(w.id)) }, if (o.isNull("vol1y")) null else o.getDouble("vol1y"), null)
         }
     }
 

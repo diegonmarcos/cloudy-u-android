@@ -1,17 +1,12 @@
 package com.diegonmarcos.capitalfinterm
 
-import java.time.DayOfWeek
-import java.time.Instant
-import java.time.LocalDate
-import java.time.YearMonth
-import java.time.ZoneOffset
-import java.util.Locale
+import com.diegonmarcos.capitalfinterm.json.JSONObject
+import com.diegonmarcos.fleet.platform.FleetDate
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.log10
 import kotlin.math.max
 import kotlin.math.roundToLong
-import org.json.JSONObject
 
 /** #1539 one futures root of data/quotes.json: its spec (multiplier, tick, months, listed expiries, expiry rule) and the free-source symbols (null = no free source). */
 data class FutSpec(
@@ -90,56 +85,61 @@ data class QuotesSnapshot(val generated: String, val source: String, val delay: 
 
 /** The expiry of a contract by its declared rule, on a weekday calendar (exchange holidays are not applied). */
 object Expiry {
-    fun isBday(d: LocalDate): Boolean = d.dayOfWeek != DayOfWeek.SATURDAY && d.dayOfWeek != DayOfWeek.SUNDAY
+    private const val SATURDAY = 6
+    private const val SUNDAY = 7
 
-    fun addBdays(from: LocalDate, n: Int): LocalDate {
+    fun isBday(d: FleetDate): Boolean = d.dayOfWeek.value != SATURDAY && d.dayOfWeek.value != SUNDAY
+
+    fun addBdays(from: FleetDate, n: Int): FleetDate {
         var d = from; var left = abs(n); val step = if (n < 0) -1L else 1L
         while (left > 0) { d = d.plusDays(step); if (isBday(d)) left-- }
         return d
     }
 
-    private fun lastBday(ym: YearMonth): LocalDate { var d = ym.atEndOfMonth(); while (!isBday(d)) d = d.minusDays(1); return d }
-    private fun nthWeekday(ym: YearMonth, dow: DayOfWeek, n: Int): LocalDate { var d = ym.atDay(1); while (d.dayOfWeek != dow) d = d.plusDays(1); return d.plusWeeks((n - 1).toLong()) }
-    private fun lastWeekday(ym: YearMonth, dow: DayOfWeek): LocalDate { var d = ym.atEndOfMonth(); while (d.dayOfWeek != dow) d = d.minusDays(1); return d }
+    private fun monthEnd(first: FleetDate): FleetDate = first.plusMonths(1).minusDays(1)
+    private fun lastBday(first: FleetDate): FleetDate { var d = monthEnd(first); while (!isBday(d)) d = d.minusDays(1); return d }
+    private fun nthWeekday(first: FleetDate, dow: Int, n: Int): FleetDate { var d = first; while (d.dayOfWeek.value != dow) d = d.plusDays(1); return d.plusDays((n - 1) * 7L) }
+    private fun lastWeekday(first: FleetDate, dow: Int): FleetDate { var d = monthEnd(first); while (d.dayOfWeek.value != dow) d = d.minusDays(1); return d }
 
-    fun of(rule: ExpiryRule, year: Int, month: Int): LocalDate {
-        val ym = YearMonth.of(year, month).plusMonths(rule.monthOffset.toLong())
-        val dow = DayOfWeek.of(rule.weekday + 1)
+    fun of(rule: ExpiryRule, year: Int, month: Int): FleetDate {
+        val first = FleetDate.of(year, month, 1).plusMonths(rule.monthOffset.toLong())
+        val dow = rule.weekday + 1
+        fun dayOfMonth(n: Int) = FleetDate.of(first.year, first.monthValue, n)
         return when (rule.kind) {
-            "nth_weekday" -> nthWeekday(ym, dow, rule.n).let { if (rule.bdaysBefore > 0) addBdays(it, -rule.bdaysBefore) else it }
-            "last_weekday" -> lastWeekday(ym, dow)
-            "last_bday" -> lastBday(ym)
-            "bdays_before_last_bday" -> addBdays(lastBday(ym), -rule.count)
-            "bdays_before_first" -> addBdays(ym.atDay(1), -rule.count)
-            "bdays_before_day" -> { var b = ym.atDay(rule.day); while (!isBday(b)) b = b.minusDays(1); addBdays(b, -rule.count) }
-            "nth_bday" -> addBdays(ym.atDay(1).minusDays(1), rule.n)
-            "days_before_nth_weekday" -> nthWeekday(ym, dow, rule.n).minusDays(rule.days.toLong())
-            else -> ym.atEndOfMonth()
+            "nth_weekday" -> nthWeekday(first, dow, rule.n).let { if (rule.bdaysBefore > 0) addBdays(it, -rule.bdaysBefore) else it }
+            "last_weekday" -> lastWeekday(first, dow)
+            "last_bday" -> lastBday(first)
+            "bdays_before_last_bday" -> addBdays(lastBday(first), -rule.count)
+            "bdays_before_first" -> addBdays(first, -rule.count)
+            "bdays_before_day" -> { var b = dayOfMonth(rule.day); while (!isBday(b)) b = b.minusDays(1); addBdays(b, -rule.count) }
+            "nth_bday" -> addBdays(first.minusDays(1), rule.n)
+            "days_before_nth_weekday" -> nthWeekday(first, dow, rule.n).minusDays(rule.days.toLong())
+            else -> monthEnd(first)
         }
     }
 }
 
 /** A listed contract: its month code and year, the source symbol and its expiry by the declared rule. */
-data class Contract(val code: Char, val year: Int, val month: Int, val symbol: String, val expiry: LocalDate) {
+data class Contract(val code: Char, val year: Int, val month: Int, val symbol: String, val expiry: FleetDate) {
     /** e.g. CLZ26 */
-    fun label(root: String): String = "$root$code${String.format(Locale.ROOT, "%02d", year % 100)}"
+    fun label(root: String): String = "$root$code${finFmt("%02d", year % 100)}"
 }
 
 object Quotes {
     /** The root's next [FutSpec.listed] contracts that have not expired by [today] (month codes of the spec, symbol = root + code + yy + '.' + suffix); empty for a root with no free source. */
-    fun contracts(decl: QuotesDecl, spec: FutSpec, today: LocalDate): List<Contract> {
+    fun contracts(decl: QuotesDecl, spec: FutSpec, today: FleetDate): List<Contract> {
         val suffix = spec.suffix ?: return emptyList()
         if (spec.listed <= 0) return emptyList()
         val rule = decl.rules[spec.expiry] ?: return emptyList()
         val inv = decl.monthCodes.entries.associate { it.value to it.key }
         val out = ArrayList<Contract>()
-        var ym = YearMonth.from(today)
+        var ym = today.withDayOfMonth(1)
         var guard = 0
         while (out.size < spec.listed && guard++ < 12 * 6) {
             val code = inv.getValue(ym.monthValue)
             if (code in spec.months) {
                 val e = Expiry.of(rule, ym.year, ym.monthValue)
-                if (!e.isBefore(today)) out += Contract(code, ym.year, ym.monthValue, "${spec.yahooRoot}$code${String.format(Locale.ROOT, "%02d", ym.year % 100)}.$suffix", e)
+                if (!e.isBefore(today)) out += Contract(code, ym.year, ym.monthValue, "${spec.yahooRoot}$code${finFmt("%02d", ym.year % 100)}.$suffix", e)
             }
             ym = ym.plusMonths(1)
         }
@@ -148,11 +148,11 @@ object Quotes {
 
     /** The symbols a view needs (what a refresh asks the source for): the FX legs, or a class's fronts and contracts. */
     fun symbolsFx(decl: QuotesDecl): List<String> = decl.ccys.mapNotNull { it.symbol }
-    fun symbolsClass(decl: QuotesDecl, cls: FutClass, today: LocalDate): List<String> =
+    fun symbolsClass(decl: QuotesDecl, cls: FutClass, today: FleetDate): List<String> =
         cls.roots.flatMap { r -> listOfNotNull(r.front) + contracts(decl, r, today).map { it.symbol } }.distinct()
     fun symbolsCommodities(decl: QuotesDecl): List<String> = decl.commodities.mapNotNull { decl.spec(it.root)?.front }
 
-    private fun utc(t: Long): LocalDate = Instant.ofEpochSecond(t).atZone(ZoneOffset.UTC).toLocalDate()
+    private fun utc(t: Long): FleetDate = utcDate(t)
 
     /** Yahoo chart answer -> the quote: last = the source's market price, prev = the previous daily close, 1W / 1M / YTD = % change of the daily close over 5 / 21 trading days and since the year's last close; #1786 12M and the CAGR windows from [Cagr.windows]. */
     fun parseChart(text: String): Quote? {
@@ -182,11 +182,11 @@ object Quotes {
 
     // ---- formatting -------------------------------------------------------------------------------------------------
     fun decimals(tick: Double): Int = if (tick <= 0.0) 2 else max(0, minOf(6, ceil(-log10(tick) - 1e-9).toInt()))
-    fun price(v: Double, decimals: Int): String = String.format(Locale.ROOT, "%.${decimals}f", v)
-    fun signed(v: Double, decimals: Int): String = String.format(Locale.ROOT, "%+.${decimals}f", v)
-    fun fmtPct(v: Double?): String? = v?.let { String.format(Locale.ROOT, "%+.2f", it) }
-    fun date(d: LocalDate): String = d.toString()
-    fun time(epoch: Long): String = Instant.ofEpochSecond(epoch).toString().replace("T", " ").removeSuffix("Z").take(16) + " UTC"
+    fun price(v: Double, decimals: Int): String = finFmt("%.${decimals}f", v)
+    fun signed(v: Double, decimals: Int): String = finFmt("%+.${decimals}f", v)
+    fun fmtPct(v: Double?): String? = v?.let { finFmt("%+.2f", it) }
+    fun date(d: FleetDate): String = d.toString()
+    fun time(epoch: Long): String = utcMinute(epoch) + " UTC"
     private fun tint(decl: QuotesDecl, key: String, v: Double?): Float? = v?.let { (it / (decl.heat[key] ?: 1.0)).coerceIn(-1.0, 1.0).toFloat() }
 
     // ---- the FX table and matrix (every currency is read through its USD leg: one source, one set of numbers) --------------
@@ -261,7 +261,7 @@ object Quotes {
     }
 
     /** The front contract a root's board row shows: the nearest listed contract that has a quote, else the continuous front symbol. */
-    fun front(decl: QuotesDecl, snap: QuotesSnapshot, spec: FutSpec, today: LocalDate): Pair<String, Quote?>? {
+    fun front(decl: QuotesDecl, snap: QuotesSnapshot, spec: FutSpec, today: FleetDate): Pair<String, Quote?>? {
         val c = contracts(decl, spec, today).firstOrNull { snap.quotes.containsKey(it.symbol) }
         if (c != null) return c.label(spec.yahooRoot) + " " + Quotes.date(c.expiry) to snap.quotes[c.symbol]
         val f = spec.front ?: return null
@@ -269,7 +269,7 @@ object Quotes {
     }
 
     /** One class of the futures board: a row per root (its front contract: root + month code + year + expiry), the exchange, last, change, %, volume, open interest and settlement (n/a: no free source). */
-    fun board(decl: QuotesDecl, snap: QuotesSnapshot, cls: FutClass, today: LocalDate): CbTable {
+    fun board(decl: QuotesDecl, snap: QuotesSnapshot, cls: FutClass, today: FleetDate): CbTable {
         val na = decl.word("na")
         val header = listOf("", decl.word("exchange"), decl.word("last"), decl.word("chg"), decl.word("pct"), decl.word("vol"), decl.word("oi"), decl.word("settle"))
         val rows = ArrayList<List<String>>(); val heat = ArrayList<List<Float?>>(); val ids = ArrayList<String>()
@@ -295,7 +295,7 @@ object Quotes {
     data class Term(val rows: List<List<String>>, val prices: List<Double>, val labels: List<String>, val shape: String?, val header: List<String>)
 
     /** All listed expiries of a root that have a quote: contract, expiry, last, the calendar spread to the previous contract, the implied rate (rate futures), volume. */
-    fun term(decl: QuotesDecl, snap: QuotesSnapshot, spec: FutSpec, today: LocalDate): Term {
+    fun term(decl: QuotesDecl, snap: QuotesSnapshot, spec: FutSpec, today: FleetDate): Term {
         val na = decl.word("na"); val dec = decimals(spec.tick)
         val cs = contracts(decl, spec, today).filter { snap.quotes.containsKey(it.symbol) }
         val header = listOf(decl.word("contract"), decl.word("expiry"), decl.word("last"), decl.word("spread"), if (spec.stir) decl.word("implied") else decl.word("pct"), decl.word("vol"))
@@ -303,7 +303,7 @@ object Quotes {
         for ((i, c) in cs.withIndex()) {
             val q = snap.quotes.getValue(c.symbol)
             val spread = if (i > 0) q.last - snap.quotes.getValue(cs[i - 1].symbol).last else null
-            rows += listOf(c.label(spec.yahooRoot), date(c.expiry), price(q.last, dec), spread?.let { signed(it, dec) } ?: na, if (spec.stir) String.format(Locale.ROOT, "%.3f", implied(q.last)) else fmtPct(q.pct) ?: na, q.vol?.toString() ?: na)
+            rows += listOf(c.label(spec.yahooRoot), date(c.expiry), price(q.last, dec), spread?.let { signed(it, dec) } ?: na, if (spec.stir) finFmt("%.3f", implied(q.last)) else fmtPct(q.pct) ?: na, q.vol?.toString() ?: na)
             prices += q.last
         }
         return Term(rows, prices, cs.map { it.label(spec.yahooRoot) }, shape(prices), header)

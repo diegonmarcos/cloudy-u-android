@@ -1,8 +1,7 @@
 package com.diegonmarcos.capitalfinterm
 
-import java.util.Locale
-import org.json.JSONArray
-import org.json.JSONObject
+import com.diegonmarcos.capitalfinterm.json.JSONArray
+import com.diegonmarcos.capitalfinterm.json.JSONObject
 
 /** #1786 one instrument of a Homepage box: its symbol at the quote source and the label it is shown under. */
 data class BoxItem(val symbol: String, val label: String)
@@ -88,12 +87,12 @@ object HomeBoxes {
     fun header(col: String, last: String): String = if (col == COL_LAST) last else "$col %"
 
     /** The last price with as many decimals as its size needs (4 under 10, 2 under 10 000, else 0). */
-    fun price(v: Double): String = String.format(Locale.ROOT, if (v < 10.0) "%.4f" else if (v < 10_000.0) "%.2f" else "%.0f", v)
+    fun price(v: Double): String = finFmt(if (v < 10.0) "%.4f" else if (v < 10_000.0) "%.2f" else "%.0f", v)
 
     /** One cell of a quote box: the last price, or the change over a period in %; "n/a" when the source has no answer or not enough history. */
     fun cell(q: Quote?, col: String): String =
         if (col == COL_LAST) q?.last?.takeIf { it.isFinite() }?.let(::price) ?: Cagr.NA
-        else IndexHoldings.perf(q, col)?.let { String.format(Locale.ROOT, "%+.1f", it) } ?: Cagr.NA
+        else IndexHoldings.perf(q, col)?.let { finFmt("%+.1f", it) } ?: Cagr.NA
 
     /** The value of a cell for its colour: the period change (the last price has no direction). */
     fun change(q: Quote?, col: String): Double? = if (col == COL_LAST) null else IndexHoldings.perf(q, col)
@@ -140,5 +139,5 @@ object HomeBoxes {
     fun cbShortDate(asOf: String): String = if (Regex("""\d{4}-\d{2}-\d{2}.*""").matches(asOf)) asOf.substring(5, 10) else asOf
 
     /** A CB cell's text: the value with two decimals, or n/a. */
-    fun cbText(c: CbCell): String = c.value?.takeIf { it.isFinite() }?.let { String.format(Locale.ROOT, "%.2f", it) } ?: Cagr.NA
+    fun cbText(c: CbCell): String = c.value?.takeIf { it.isFinite() }?.let { finFmt("%.2f", it) } ?: Cagr.NA
 }

@@ -1,10 +1,10 @@
 package com.diegonmarcos.capitalfinterm
 
+import com.diegonmarcos.capitalfinterm.json.JSONArray
+import com.diegonmarcos.capitalfinterm.json.JSONObject
 import com.diegonmarcos.superapp.bottomnav.NavUiDecl
 import com.diegonmarcos.superapp.bottomnav.NavUiMode
 import com.diegonmarcos.superapp.bottomnav.SecondRowMode
-import org.json.JSONArray
-import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull

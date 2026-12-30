@@ -17,22 +17,22 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -50,15 +50,15 @@ import com.diegonmarcos.capitalfinterm.Dashboards
 import com.diegonmarcos.capitalfinterm.Decl
 import com.diegonmarcos.capitalfinterm.Entry
 import com.diegonmarcos.capitalfinterm.FinNavStack
-import com.diegonmarcos.capitalfinterm.Pages
 import com.diegonmarcos.capitalfinterm.HomeCard
-import com.diegonmarcos.superapp.navbartop2.SecondRowIcons
+import com.diegonmarcos.capitalfinterm.Pages
 import com.diegonmarcos.capitalfinterm.R
 import com.diegonmarcos.capitalfinterm.ui.fin.FinDim
 import com.diegonmarcos.capitalfinterm.ui.fin.FinPanelHead
 import com.diegonmarcos.capitalfinterm.ui.fin.FinType
 import com.diegonmarcos.capitalfinterm.ui.fin.FinUi
 import com.diegonmarcos.capitalfinterm.ui.fin.LocalFinPalette
+import com.diegonmarcos.superapp.navbartop2.SecondRowIcons
 import com.diegonmarcos.superapp.uikit.GroupTitle
 import com.diegonmarcos.superapp.uikit.KitCard
 import com.diegonmarcos.superapp.uikit.KitSectionHeader
@@ -255,7 +255,7 @@ const val HOME_SECTION = "home_section:"
 private fun HomeSectionTitle(title: String, count: Int) {
     val p = LocalFinPalette.current
     Row(Modifier.fillMaxWidth().height(FinDim.panelHead).background(p.head2).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(title.uppercase(java.util.Locale.ROOT), Modifier.weight(1f), color = p.yellow, style = FinType.label, maxLines = 1)
+        Text(title.uppercase(), Modifier.weight(1f), color = p.yellow, style = FinType.label, maxLines = 1)
         Text(count.toString(), color = p.text2, style = FinType.caption, maxLines = 1)
     }
 }

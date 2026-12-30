@@ -1,12 +1,12 @@
 package com.diegonmarcos.capitalfinterm
 
-import java.io.File
-import org.json.JSONObject
+import com.diegonmarcos.capitalfinterm.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 /** #1663 EQ: Performance / Data sections, DM + EM merged, and the index holdings breakdown (table + treemap) of S&P 500, Nikkei 225, FTSE 100. */
 class IndexHoldingsTest {

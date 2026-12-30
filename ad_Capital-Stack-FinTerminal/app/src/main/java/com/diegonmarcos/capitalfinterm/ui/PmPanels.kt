@@ -28,12 +28,12 @@ import com.diegonmarcos.capitalfinterm.PmPerformance
 import com.diegonmarcos.capitalfinterm.PmPortfolio
 import com.diegonmarcos.capitalfinterm.PmPortfolios
 import com.diegonmarcos.capitalfinterm.PmResult
+import com.diegonmarcos.capitalfinterm.finFmt
 import com.diegonmarcos.capitalfinterm.ui.fin.FinChip
 import com.diegonmarcos.capitalfinterm.ui.fin.FinDim
 import com.diegonmarcos.capitalfinterm.ui.fin.FinMatrix
 import com.diegonmarcos.capitalfinterm.ui.fin.FinType
 import com.diegonmarcos.capitalfinterm.ui.fin.LocalFinPalette
-import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -85,7 +85,7 @@ fun PortfoliosPanel() {
                 val ps = decl.portfolios.filter { it.table == t.id }
                 Text(t.title, color = p.text, style = FinType.title)
                 val rows = ps.map { pf ->
-                    val vol = if (pf.historyVol) live.results[pf.id]?.vol1y?.let { String.format(Locale.ROOT, "%.1f", it) } else pf.modelVol
+                    val vol = if (pf.historyVol) live.results[pf.id]?.vol1y?.let { finFmt("%.1f", it) } else pf.modelVol
                     listOf(pf.name, vol ?: perf.word("na"), if (pf.legs.isEmpty()) perf.word("na") else PmPortfolios.topText(pf.legs, decl.top), decl.seeAll)
                 }
                 FinMatrix("pm:" + t.id, decl.columns, rows, emptyList(), emptyList(), screen, decl.labels, onRow = { i -> open = if (open == ps[i].id) "" else ps[i].id })

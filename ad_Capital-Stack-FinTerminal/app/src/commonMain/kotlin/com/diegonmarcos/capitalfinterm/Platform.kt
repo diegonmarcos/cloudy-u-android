@@ -24,5 +24,8 @@ expect fun platformSecretBox(ctx: FleetContext): SecretBox
 /** The holdings list. */
 expect fun platformHoldings(ctx: FleetContext): KvStore
 
+/** A cache threads may share (the web has one thread). */
+expect fun <K : Any, V : Any> platformCache(): MutableMap<K, V>
+
 /** The terminal's fonts. */
 expect fun platformFinFonts(): FinFontSet

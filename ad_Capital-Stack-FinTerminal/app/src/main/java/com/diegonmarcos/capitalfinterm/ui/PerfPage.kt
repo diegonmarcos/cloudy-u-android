@@ -34,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
@@ -48,26 +49,26 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.diegonmarcos.capitalfinterm.AssetData
+import com.diegonmarcos.capitalfinterm.Cagr
 import com.diegonmarcos.capitalfinterm.Decl
-import com.diegonmarcos.capitalfinterm.Flow
-import com.diegonmarcos.capitalfinterm.Mesh
-import com.diegonmarcos.capitalfinterm.SovRow
-import com.diegonmarcos.capitalfinterm.SovereignReturns
-import com.diegonmarcos.capitalfinterm.UrlHttp
-import androidx.compose.ui.graphics.Path
 import com.diegonmarcos.capitalfinterm.FinFormat
+import com.diegonmarcos.capitalfinterm.Flow
 import com.diegonmarcos.capitalfinterm.IndexHoldings
+import com.diegonmarcos.capitalfinterm.Mesh
 import com.diegonmarcos.capitalfinterm.PerfBasket
 import com.diegonmarcos.capitalfinterm.PerfBubble
 import com.diegonmarcos.capitalfinterm.PerfDecl
 import com.diegonmarcos.capitalfinterm.PerfGroup
 import com.diegonmarcos.capitalfinterm.PerfPortfolios
-import com.diegonmarcos.capitalfinterm.Cagr
 import com.diegonmarcos.capitalfinterm.PerfRow
 import com.diegonmarcos.capitalfinterm.PerfStep
 import com.diegonmarcos.capitalfinterm.Quote
 import com.diegonmarcos.capitalfinterm.QuotesDecl
 import com.diegonmarcos.capitalfinterm.QuotesStore
+import com.diegonmarcos.capitalfinterm.SovRow
+import com.diegonmarcos.capitalfinterm.SovereignReturns
+import com.diegonmarcos.capitalfinterm.UrlHttp
+import com.diegonmarcos.capitalfinterm.finFmt
 import com.diegonmarcos.capitalfinterm.ui.fin.FinChip
 import com.diegonmarcos.capitalfinterm.ui.fin.FinDim
 import com.diegonmarcos.capitalfinterm.ui.fin.FinPanel
@@ -78,17 +79,16 @@ import com.diegonmarcos.capitalfinterm.ui.fin.LocalFinPalette
 import com.diegonmarcos.superapp.fleetdata.DataSource
 import com.diegonmarcos.superapp.fleetdata.FleetData
 import com.diegonmarcos.superapp.fleetdata.FleetDataReader
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
-import java.util.Locale
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sqrt
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
 
 /** #1722 test tags: a performance portfolio's page (+ its key), its state line, its table, its three graphics, a Homepage card's lines. */
 const val PERF_PAGE = "perf_page:"
@@ -396,7 +396,7 @@ fun PerfPortfolioPage(view: String, fn: String) {
                 }
                 if (group.schemes.size > 1) {
                     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 6.dp).padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(decl.word("scheme").uppercase(Locale.ROOT), Modifier.padding(end = 6.dp), color = p.text2, style = FinType.label)
+                        Text(decl.word("scheme").uppercase(), Modifier.padding(end = 6.dp), color = p.text2, style = FinType.label)
                         FinTabs("scheme", group.schemes.map { it.id to it.label }, scheme, height = FinDim.chip) { scheme = it }
                     }
                 }
@@ -627,14 +627,14 @@ private fun Graphics(
     if (bench != null) portStats += FinStat(bench.label, PerfPortfolios.s2(benchRet) + if (benchRet == null) "" else "%", benchRet?.let { perfDir(it) })
     PerfPortfolios.active(portfolio, benchRet)?.let { portStats += FinStat(decl.word("active"), PerfPortfolios.s2(it) + " pp", perfDir(it)) }
     PerfPortfolios.total(rows)?.let { (c, w) -> portStats += FinStat(decl.word("contrib"), PerfPortfolios.s2(c) + " on " + PerfPortfolios.f1(w) + " %") }
-    FinPanel("PORT", decl.word("attribution"), Modifier.testTag(PERF_WATERFALL), meta = "by " + group.bucketLabel.lowercase(Locale.ROOT) + " · " + period, subhead = portStats) {
+    FinPanel("PORT", decl.word("attribution"), Modifier.testTag(PERF_WATERFALL), meta = "by " + group.bucketLabel.lowercase() + " · " + period, subhead = portStats) {
         if (steps.isEmpty()) NoPerf(decl, fetching) else PerfWaterfall(steps)
     }
 
     // #1727 the flow panel (the reference's sankey): the portfolio into its buckets, each bucket into the largest constituents
     val flow = remember(rows) { PerfPortfolios.flow(rows, decl.sankeyBuckets, decl.sankeyHoldings, group.label, decl.word("other").ifEmpty { "Other" }, decl.word("rest_short").ifEmpty { "Rest" }) }
     FinPanel(
-        "FLOW", decl.word("flow").ifEmpty { "Weight flow" }, Modifier.testTag(PERF_FLOW), meta = group.bucketLabel.lowercase(Locale.ROOT) + " \u2192 constituents",
+        "FLOW", decl.word("flow").ifEmpty { "Weight flow" }, Modifier.testTag(PERF_FLOW), meta = group.bucketLabel.lowercase() + " \u2192 constituents",
         subhead = listOf(
             FinStat(group.bucketLabel + "s", flow.nodes.count { it.col == 1 }.toString()),
             FinStat("Largest", flow.nodes.filter { it.col == 1 }.maxByOrNull { it.value }?.let { it.label + " " + PerfPortfolios.f1(it.value) + "%" }.orEmpty()),
@@ -700,7 +700,7 @@ private fun PerfTreemap(rows: List<PerfRow>, scale: Double, width: Dp, picked: I
             drawRect(perfTileColor(row.perf, scale), Offset(x + s, y + s), Size(max(0f, w - s * 2), max(0f, h - s * 2)))
             if (i == picked) drawRect(Color.White, Offset(x + seam, y + seam), Size(max(0f, w - seam * 2), max(0f, h - seam * 2)), style = Stroke(width = seam * 2))
             val t1 = measurer.measure(row.c.ticker, big, overflow = TextOverflow.Clip, softWrap = false, maxLines = 1)
-            val change = row.perf?.let { String.format(Locale.ROOT, "%+.1f%%", it) }
+            val change = row.perf?.let { finFmt("%+.1f%%", it) }
             val t2 = change?.let { measurer.measure(it, small, overflow = TextOverflow.Clip, softWrap = false, maxLines = 1) }
             val pad = seam * 4
             if (t1.size.width + pad <= w && t1.size.height + (t2?.size?.height ?: 0) + pad <= h) {
@@ -788,12 +788,12 @@ private fun PerfBubbleChart(bubbles: List<PerfBubble>, xPeriod: String, yPeriod:
             drawText(t, topLeft = Offset(cx.coerceIn(padL, max(padL, size.width - padR - t.size.width)), cy.coerceIn(padT, max(padT, padT + plotH - t.size.height))))
         }
         // the axis: the ends of each scale and what each axis is
-        val yHi = measurer.measure(String.format(Locale.ROOT, "%+.0f", y1), axisStyle, softWrap = false, maxLines = 1)
-        val yLo = measurer.measure(String.format(Locale.ROOT, "%+.0f", y0), axisStyle, softWrap = false, maxLines = 1)
+        val yHi = measurer.measure(finFmt("%+.0f", y1), axisStyle, softWrap = false, maxLines = 1)
+        val yLo = measurer.measure(finFmt("%+.0f", y0), axisStyle, softWrap = false, maxLines = 1)
         drawText(yHi, topLeft = Offset(max(0f, padL - yHi.size.width - 3.dp.toPx()), padT))
         drawText(yLo, topLeft = Offset(max(0f, padL - yLo.size.width - 3.dp.toPx()), padT + plotH - yLo.size.height))
-        val xLo = measurer.measure(String.format(Locale.ROOT, "%+.0f", x0), axisStyle, softWrap = false, maxLines = 1)
-        val xHi = measurer.measure(String.format(Locale.ROOT, "%+.0f", x1), axisStyle, softWrap = false, maxLines = 1)
+        val xLo = measurer.measure(finFmt("%+.0f", x0), axisStyle, softWrap = false, maxLines = 1)
+        val xHi = measurer.measure(finFmt("%+.0f", x1), axisStyle, softWrap = false, maxLines = 1)
         val xT = measurer.measure("$xPeriod % →   ($yPeriod % ↑)", axisStyle, softWrap = false, maxLines = 1)
         drawText(xLo, topLeft = Offset(padL, padT + plotH + 2.dp.toPx()))
         drawText(xHi, topLeft = Offset(padL + plotW - xHi.size.width, padT + plotH + 2.dp.toPx()))

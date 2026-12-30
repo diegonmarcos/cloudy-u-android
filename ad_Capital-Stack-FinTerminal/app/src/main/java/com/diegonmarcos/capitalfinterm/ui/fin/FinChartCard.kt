@@ -47,15 +47,15 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.diegonmarcos.capitalfinterm.ChartPoint
 import com.diegonmarcos.capitalfinterm.FinLogic
-import java.util.Locale
+import com.diegonmarcos.capitalfinterm.finFmt
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
 private fun fmtAxis(v: Double): String = when {
-    abs(v) >= 10000 -> String.format(Locale.US, "%,.0f", v)
-    abs(v) >= 100 -> String.format(Locale.US, "%.0f", v)
-    abs(v) >= 10 -> String.format(Locale.US, "%.1f", v)
-    else -> String.format(Locale.US, "%.2f", v)
+    abs(v) >= 10000 -> finFmt("%,.0f", v)
+    abs(v) >= 100 -> finFmt("%.0f", v)
+    abs(v) >= 10 -> finFmt("%.1f", v)
+    else -> finFmt("%.2f", v)
 }
 
 /**

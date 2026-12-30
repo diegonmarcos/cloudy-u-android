@@ -1,7 +1,7 @@
 package com.diegonmarcos.capitalfinterm
 
-import java.time.LocalDate
-import java.util.Locale
+import com.diegonmarcos.fleet.platform.FleetDate
+import kotlin.math.pow
 
 /**
  * #1786 the long-window periods of every performance table (EQ, FI, the Homepage boxes): the 12-month change and the annualised averages over 1, 12, 24
@@ -30,7 +30,7 @@ object Cagr {
     /** CAGR in %: ((end / start)^(1 / years) - 1) x 100; null when a price is missing, not positive or not finite, or [years] is not positive. */
     fun annualised(start: Double?, end: Double?, years: Double): Double? {
         if (start == null || end == null || !start.isFinite() || !end.isFinite() || start <= 0.0 || end <= 0.0 || !(years > 0.0)) return null
-        return (Math.pow(end / start, 1.0 / years) - 1.0) * 100.0
+        return ((end / start).pow(1.0 / years) - 1.0) * 100.0
     }
 
     /** Simple change in %: (end / start - 1) x 100; null on the same conditions as [annualised]. */
@@ -40,7 +40,7 @@ object Cagr {
     }
 
     /** The base close of a [months]-month window ending at [asOf]: the last close on or before asOf - months; null when [closes] start after that date. */
-    fun base(closes: List<Pair<LocalDate, Double>>, asOf: LocalDate, months: Int): Double? {
+    fun base(closes: List<Pair<FleetDate, Double>>, asOf: FleetDate, months: Int): Double? {
         if (months <= 0) return null
         val s = closes.filter { it.second.isFinite() }.sortedBy { it.first }
         if (s.isEmpty()) return null
@@ -50,11 +50,11 @@ object Cagr {
     }
 
     /** The [months]-month CAGR in % of [closes] ending at [last] on [asOf]; null without enough history. */
-    fun cagr(closes: List<Pair<LocalDate, Double>>, last: Double, asOf: LocalDate, months: Int): Double? =
+    fun cagr(closes: List<Pair<FleetDate, Double>>, last: Double, asOf: FleetDate, months: Int): Double? =
         annualised(base(closes, asOf, months), last, months / 12.0)
 
     /** Every long window of one series: [last] is the latest price on [asOf]; [closes] the daily closes before it (order does not matter). */
-    fun windows(closes: List<Pair<LocalDate, Double>>, last: Double, asOf: LocalDate): Windows = Windows(
+    fun windows(closes: List<Pair<FleetDate, Double>>, last: Double, asOf: FleetDate): Windows = Windows(
         y1 = change(base(closes, asOf, 12), last),
         c1m = cagr(closes, last, asOf, 1),
         c12m = cagr(closes, last, asOf, 12),
@@ -66,5 +66,5 @@ object Cagr {
     fun isLong(period: String): Boolean = period in LONG_PERIODS
 
     /** A signed percent with [decimals] decimals, or "n/a" when [v] is null or not finite. */
-    fun format(v: Double?, decimals: Int = 2): String = if (v == null || !v.isFinite()) NA else String.format(Locale.ROOT, "%+.${decimals}f", v)
+    fun format(v: Double?, decimals: Int = 2): String = if (v == null || !v.isFinite()) NA else finFmt("%+.${decimals}f", v)
 }
