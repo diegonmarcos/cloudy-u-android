@@ -117,7 +117,7 @@
   },
   "ui": {
     "_doc_nav": "#868 THE nav declaration (libs:bottomnav NavDecl; libs:wallet reads it through WalletHost.nav). ui.bottom_nav is the island, in order: IDs, Pay, Home, VCards, Events (#2489). ui.sections[] is what each item opens (Home is the #2484 icon grid of the other sections; Me is a Home tile that LAUNCHES cloud-me, so it is not on the bar and has no pages; Config is the corner gear, a section but not a bar item). A section's pages are its PageTabs strip: Events holds Tickets, Bookings, Passes, Cal. ui.default_section is where the wallet opens. WalletTab/TicketsSubTab (libs/wallet WalletTabsUi.kt) map the ids to their screens.",
-    "bottom_nav": ["ids", "pay", "home", "vcards", "events"],
+    "bottom_nav": ["ids", "pay", "vcards", "events"],
     "default_section": "pay",
     "sections": [
       {"id": "ids", "label": "IDs", "icon": "ids", "pages": []},

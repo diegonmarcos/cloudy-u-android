@@ -91,6 +91,8 @@ class Quickmarks1956Test {
             // #2369 the Cloud Browser tile moved to Primary; the phone folder stays in Data
             val tile = objs(tiles).firstOrNull { it.optString("label") == (rename[label] ?: label) }
                 ?: cloud.first { it.getString("title") == "Primary" }.getJSONArray("tiles").let(::objs).firstOrNull { it.optString("id") == "browser" && label == "Browser" }
+            // #2503 the Cloud AI tile (only a Telegram link) left AGI; the phone AI folder of third-party AI apps stays with its face
+            if (tile == null && g.getString("title") == "AGI" && label == "AI") { n++; if (f.optString("icon_res") != "ic_ai_chat") diffs += "AGI/AI lost its face"; continue }
             if (tile == null) { diffs += "${g.getString("title")}/$label has no Cloud tile"; continue }
             n++
             if (f.optString("icon_res") != tile.optString("icon")) diffs += "${g.getString("title")}/$label ${f.optString("icon_res")} != ${tile.optString("icon")}"

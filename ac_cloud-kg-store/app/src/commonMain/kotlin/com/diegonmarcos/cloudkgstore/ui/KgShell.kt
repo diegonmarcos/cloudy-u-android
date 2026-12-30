@@ -95,7 +95,11 @@ private fun KgScreen(host: KgHost, start: String?) {
                         when {
                             // keyed on ready: the page reads the kg dataset, so it is drawn again the moment it is served (#1547)
                             sec?.id == Decl.SECTION_SCRAPPED -> androidx.compose.runtime.key(ready) { ScrappedPage(host) }
-                            sec?.id == Decl.SECTION_HOME -> HomePage(nav.bottomNav.filter { it != Decl.SECTION_HOME }.mapNotNull { id -> nav.section(id)?.let { id to it.label } }) { open(it, null) }
+                            sec?.id == Decl.SECTION_HOME -> HomePage(
+                                nav.sections,
+                                nav.bottomNav.mapNotNull { id -> nav.section(id)?.let { id to it.label } },
+                                onTile = { s, p -> open(s, p.takeIf { it != s }) },
+                            ) { open(it, null) }
                             sec?.id == Decl.SECTION_ME -> host.MePage()
                             sec?.id == Decl.SECTION_ASK -> host.Assistant(ready, Modifier.imePadding().testTag(KgTags.CHAT))
                             kg != null -> when (kg.kind) {

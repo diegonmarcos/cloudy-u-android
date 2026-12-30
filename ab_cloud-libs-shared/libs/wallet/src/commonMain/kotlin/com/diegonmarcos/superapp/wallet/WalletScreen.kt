@@ -141,6 +141,11 @@ private fun WalletContent(modeState: MutableState<WalletMode>, env: WalletEnv, h
     // bottom nav, the Config gear and the Events strip together (ChromeBarVisibility / PageTabs read it) and the content takes their room.
     val collapse = remember(tab, ticketsSub) { BottomNavCollapse() }.also { it.policy = currentScrollPolicy() }
     androidx.compose.runtime.CompositionLocalProvider(com.diegonmarcos.superapp.bottomnav.LocalNavChromeCollapse provides collapse) {
+    // #2499 a host's first row sits above everything the wallet draws; without one the wallet is as it was
+    val frame: @Composable (@Composable () -> Unit) -> Unit = { content ->
+        if (host == null) content() else host.Frame(tab.section, { id -> walletTabOf(id)?.let { tab = it; mode = WalletMode.Idle } }, content)
+    }
+    frame {
     Box(modifier = Modifier.fillMaxSize().background(Color(0xFF0B0414))) {
         Column(modifier = Modifier.fillMaxSize()) {
             if (!hideChrome) {
@@ -297,6 +302,7 @@ private fun WalletContent(modeState: MutableState<WalletMode>, env: WalletEnv, h
                 },
             )
         }
+    }
     }
     }
 }
