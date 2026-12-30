@@ -15,7 +15,7 @@ import java.io.File
  */
 class IntelModelsTest {
 
-    private val status = JSONObject(STATUS)
+    private val status get() = IntelJson.parse(STATUS)
 
     @Test fun `status modules parse with switch health backlog and counters`() {
         val s = IntelJson.status(status)
@@ -52,13 +52,13 @@ class IntelModelsTest {
     }
 
     @Test fun `the live status nests the graph counts under stats and the backfill is a cursor`() {
-        val live = JSONObject("""{"service":"cloud-mail-intel-api","modules":{"search_graph":{"switch":true,"health":"ok","counters":{},
+        val live = IntelJson.parse("""{"service":"cloud-mail-intel-api","modules":{"search_graph":{"switch":true,"health":"ok","counters":{},
             "graph":{"backfill":"pos:12000","stats":{"edges":214036,"messages":12162,"nodes":23523,"nodes_by_kind":{"person":300},"edges_by_kind":{"introduced":28}}}}}}""")
         val g = IntelJson.status(live).graph!!
         assertEquals(23523L, g.nodes); assertEquals(214036L, g.edges); assertEquals(12162L, g.messages)
         assertEquals(300L, g.nodesByKind["person"]); assertEquals(28L, g.edgesByKind["introduced"]); assertEquals("pos:12000", g.backfill)
         // /v1/graph/stats is flat, with the same backfill string
-        val flat = IntelJson.graph(JSONObject("""{"backfill":"pos:12000","edges":5,"messages":2,"nodes":3,"nodes_by_kind":{},"edges_by_kind":{}}"""))
+        val flat = IntelJson.graph(IntelJson.parse("""{"backfill":"pos:12000","edges":5,"messages":2,"nodes":3,"nodes_by_kind":{},"edges_by_kind":{}}"""))
         assertEquals(3L, flat.nodes); assertEquals("pos:12000", flat.backfill)
     }
 
@@ -69,7 +69,7 @@ class IntelModelsTest {
     }
 
     @Test fun `taxonomy folders carry their tier`() {
-        val f = IntelJson.taxonomy(JSONObject(TAXONOMY))
+        val f = IntelJson.taxonomy(IntelJson.parse(TAXONOMY))
         assertEquals(listOf("10", "1A1", "2B1", "A1"), f.map { it.code })
         assertEquals(listOf(0, 1, 1, 0), f.map { it.tier })
     }
@@ -78,7 +78,7 @@ class IntelModelsTest {
         val root = generateSequence(File("").absoluteFile) { it.parentFile }.firstOrNull { File(it, "ac_cloud-mail").isDirectory }
         val live = root?.let { File(it.parentFile, "cloudy-u-containers/user-comm_cloud-mail-intel-api/src/taxonomy.json") }
         if (live == null || !live.isFile) return // the containers repo is not checked out beside this one in CI
-        val f = IntelJson.taxonomy(JSONObject(live.readText()))
+        val f = IntelJson.taxonomy(IntelJson.parse(live.readText()))
         assertTrue(f.size > 100)
         assertTrue(f.filter { it.keyword != null }.all { it.axis != null })
     }
@@ -86,7 +86,7 @@ class IntelModelsTest {
     // -- Refile: one keyword per axis ----------------------------------------------------------------------------
 
     @Test fun `refile sets one keyword on one axis and never a manual marker or a mailbox`() {
-        val f = IntelJson.taxonomy(JSONObject(TAXONOMY))
+        val f = IntelJson.taxonomy(IntelJson.parse(TAXONOMY))
         assertEquals(listOf("sender", "content"), Refile.axes(f))
         for (axis in Refile.axes(f)) for (folder in Refile.choices(f, axis)) {
             val body = JSONObject(Refile.body("e1", folder))
@@ -101,7 +101,7 @@ class IntelModelsTest {
 
     @Test(expected = IllegalArgumentException::class)
     fun `a tier 0 folder cannot be a refile target`() {
-        Refile.body("e1", IntelJson.taxonomy(JSONObject(TAXONOMY)).first { it.code == "A1" })
+        Refile.body("e1", IntelJson.taxonomy(IntelJson.parse(TAXONOMY)).first { it.code == "A1" })
     }
 
     @Test fun `the manual marker is never offered`() {
@@ -133,7 +133,7 @@ class IntelModelsTest {
     // -- M11 gateway ----------------------------------------------------------------------------------------------
 
     @Test fun `usage rows parse and the mail rows are filtered by service`() {
-        val u = IntelJson.usage(JSONObject(USAGE))
+        val u = IntelJson.usage(IntelJson.parse(USAGE))
         assertEquals("service_model", u.group)
         assertEquals(3, u.rows.size)
         assertEquals(listOf("mail-smart-folders local/linear"), IntelJson.mailRows(u, setOf("mail-smart-folders")).map { it.key })
@@ -142,7 +142,7 @@ class IntelModelsTest {
     }
 
     @Test fun `budgets parse with caps of 0 shown as off`() {
-        val b = IntelJson.budgets(JSONObject(BUDGETS))
+        val b = IntelJson.budgets(IntelJson.parse(BUDGETS))
         assertTrue(b.global!!.cap.off)
         val s = b.services.first { it.scope == "mail-smart-folders" }
         assertTrue(s.cap.off)
@@ -166,10 +166,10 @@ class IntelModelsTest {
     fun `an infinite cap is refused`() { IntelJson.budgetUpdate("models", "x", Cap(null, Double.POSITIVE_INFINITY)) }
 
     @Test fun `key status is held and last four only`() {
-        val engine = JSONObject("""{"ok":true,"providers":[{"id":"openrouter","key_present":true,"key_hint":"…a1b2"}]}""")
+        val engine = IntelJson.parse("""{"ok":true,"providers":[{"id":"openrouter","key_present":true,"key_hint":"…a1b2"}]}""")
         assertEquals(KeyHeld(true, "a1b2"), IntelJson.engineKey(engine))
-        assertNull(IntelJson.engineKey(JSONObject("""{"ok":false,"reason":"no_engine"}""")))
-        val gw = JSONObject("""{"c3":{"key_status":{"providers":[{"provider":"openrouter","held":false,"last4":null}]}}}""")
+        assertNull(IntelJson.engineKey(IntelJson.parse("""{"ok":false,"reason":"no_engine"}""")))
+        val gw = IntelJson.parse("""{"c3":{"key_status":{"providers":[{"provider":"openrouter","held":false,"last4":null}]}}}""")
         assertEquals(KeyHeld(false, null), IntelJson.gatewayKey(gw))
     }
 

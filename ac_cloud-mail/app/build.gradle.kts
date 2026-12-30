@@ -450,7 +450,10 @@ if (webBuild) {
     val endpoints = ((groovy.json.JsonSlurper().parse(rootDir.resolve("../aa_cloud-superapp/data/fleet-endpoints.json")) as Map<String, Any>)["fleet_endpoints"] as Map<String, Any>)["services"] as List<Map<String, Any>>
     fun publicHost(id: String): String = endpoints.firstOrNull { it["id"] == id }?.get("public_domain") as String?
         ?: error("fleet-endpoints.json declares no public_domain for the service '$id'")
-    extra["fleetWebDocs"] = mapOf("jmap_host" to publicHost("jmap"), "rss_host" to mailRssHost, "webmail_host" to mailWebmailUrl.removePrefix("https://"))
+    // the Intelligence pages' two public addresses, as the APK resolves them (communication MCP forward, C3 ML Routing)
+    fun publicUrl(id: String): String = "https://" + publicHost(id) + (endpoints.first { it["id"] == id }["public_path"] as String? ?: "").trimEnd('/')
+    extra["fleetWebDocs"] = mapOf("jmap_host" to publicHost("jmap"), "rss_host" to mailRssHost, "webmail_host" to mailWebmailUrl.removePrefix("https://"),
+        "intel_url" to publicUrl("communication-mcp"), "gateway_url" to publicUrl("c3-ml-routing-api"))
     // the core modules are plain JVM / Android libraries: the web build compiles their shared sources itself
     extensions.configure<org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension> {
         listOf("data", "imap", "jmap").forEach { sourceSets.getByName("commonMain").kotlin.srcDir("../core/$it/src/commonMain/kotlin") }

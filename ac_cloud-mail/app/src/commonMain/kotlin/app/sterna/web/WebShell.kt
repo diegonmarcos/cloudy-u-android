@@ -21,6 +21,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import app.sterna.ui.intel.IntelPages
 import app.sterna.ui.rss.AlertsRoute
 import app.sterna.ui.rss.RssHost
 import app.sterna.ui.tags.SenderFolder
@@ -101,6 +102,7 @@ private fun WebPage(
     val tags = TagPages.of(sectionId)
     when {
         sectionId == "sender" -> WebMailPage(platform, page.id, WebMailbox.Tagged(TagPick.Tags(SenderNav.codesOf(page.id))), server, onFolders)
+        sectionId == IntelPages.SECTION && !page.action.startsWith("launch:") -> WebIntelPage(platform, page.id)
         tags != null -> {
             val pick = requireNotNull(tags.option(page.id)?.pick as? TagPick.Tags) { "page ${page.id} selects no folder" }
             WebMailPage(platform, page.id, WebMailbox.Tagged(pick), server, onFolders)
@@ -118,10 +120,7 @@ private fun WebPage(
         page.action.startsWith("launch:") -> Notice(
             "Needs the phone: ${page.label} hands off to the installed app ${page.action.removePrefix("launch:")}; a web page cannot start an Android app.",
         ) {}
-        else -> Notice(
-            "Needs the phone: ${page.label}. Mail Intelligence is served over the mesh only and its OpenRouter key is held by the " +
-                "Decisions Engine on the phone, so a public web page cannot read or change it.",
-        ) {}
+        else -> Notice("Needs the phone: ${page.label}.") {}
     }
 }
 

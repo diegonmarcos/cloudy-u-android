@@ -89,7 +89,7 @@ class IntelViewModel(app: Application) : AndroidViewModel(app) {
         if (_state.value.engineKey is Load.Ok || _state.value.engineKey is Load.Loading) return
         _state.update { it.copy(engineKey = Load.Loading) }
         viewModelScope.launch {
-            val k = withContext(Dispatchers.IO) { runCatching { IntelJson.engineKey(DecisionsLink.keys(getApplication())) }.getOrNull() }
+            val k = withContext(Dispatchers.IO) { runCatching { IntelJson.engineKey(IntelJson.parse(DecisionsLink.keys(getApplication()).toString())) }.getOrNull() }
             _state.update { it.copy(engineKey = Load.Ok(k)) }
         }
     }

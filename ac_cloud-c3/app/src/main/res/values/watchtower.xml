@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- #2495 Self Healing > WatchTower (the former c3-watchtower app's texts). -->
+<resources>
+    <string name="watchtower_title" translatable="false">Cloud C3 Watchtower</string>
+    <string name="screen_subtitle">Delivery analytics · last %1$d runs per repo</string>
+    <string name="loading">Counting runs…</string>
+    <string name="refresh">Refresh</string>
+    <string name="fleet_header">Fleet</string>
+    <string name="stat_runs">%1$d runs</string>
+    <string name="stat_success_rate">%1$d%% green</string>
+    <string name="stat_failures">%1$d failed</string>
+    <string name="stat_superseded">%1$d superseded</string>
+    <string name="stat_last_green">last green %1$s</string>
+    <string name="stat_no_green">no green run in this window</string>
+    <string name="workflows_header">By workflow · worst first</string>
+    <string name="workflow_row">%1$d/%2$d green</string>
+    <string name="err_rate_limited">Rate limited — GitHub\'s anonymous 60 requests/hour quota is spent. Retry in a few minutes.</string>
+    <string name="err_unreachable">Unreachable — GitHub did not answer. Check the network.</string>
+    <string name="err_empty">No workflow runs in this window.</string>
+    <string name="stale_notice">Showing the last cached counts — the live fetch failed.</string>
+</resources>

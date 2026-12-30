@@ -328,7 +328,7 @@ class DeclarationsTest {
         val d = out.toMap()
         assertEquals(0, d["toolkit"]); assertEquals(1, d["measure"]); assertEquals(2, d["measure_wireless"]); assertEquals(3, d["page_wifi"])
         assertEquals(0, d["calculations"]); assertEquals(1, d["calc"]); assertEquals(2, d["calc_decimals"]); assertEquals(3, d["page_calc"])
-        val home = File("src/main/java/com/diegonmarcos/cloudcalc/ui/HomeScreen.kt").readText()
+        val home = File("src/commonMain/kotlin/com/diegonmarcos/cloudcalc/ui/HomeScreen.kt").readText()
         assertTrue("one indent step per depth", home.contains("INDENT * depth") && home.contains("INDENT * (depth + 1)"))
     }
 

@@ -202,8 +202,11 @@ class SheetShellTest {
         assertEquals("the tiles share one row", 1, b.map { it.top }.toSet().size)
         assertEquals("distinct columns", 5, b.map { it.left }.toSet().size)
         // The very composable of the SuperApp's Cloud page, not the Configs card grid.
-        val home = File("src/main/java/com/diegonmarcos/cloudcalc/ui/HomeScreen.kt").readText()
-        assertTrue("Home draws CompactTileCore", home.contains("CompactTileCore("))
+        val home = File("src/commonMain/kotlin/com/diegonmarcos/cloudcalc/ui/HomeScreen.kt").readText()
+        // the shared page asks its host for each tile; the APK's host is the one that draws the lib's
+        assertTrue("Home draws the host's tile", home.contains("host.Tile("))
+        val host = File("src/main/java/com/diegonmarcos/cloudcalc/ui/AndroidCalcHost.kt").readText()
+        assertTrue("Home draws CompactTileCore", host.contains("CompactTileCore("))
         assertTrue("Home no longer draws IndexTileGrid", !home.contains("IndexTileGrid("))
         val superTiles = File("../../aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp/launcher/LauncherTiles.kt").readText()
         assertTrue("the SuperApp tile delegates to the same CompactTileCore", superTiles.contains("CompactTileCore("))

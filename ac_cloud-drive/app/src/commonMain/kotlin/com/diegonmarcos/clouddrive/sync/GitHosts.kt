@@ -1,7 +1,7 @@
 package com.diegonmarcos.clouddrive.sync
 
 import com.diegonmarcos.clouddrive.sync.GitHostsDecl.GitHostDecl
-import java.util.Base64
+import kotlin.io.encoding.Base64
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -40,7 +40,7 @@ object GitHosts {
         else -> emptyMap()
     }
 
-    private fun basic(user: String, secret: String) = "Basic " + Base64.getEncoder().encodeToString("$user:$secret".toByteArray(Charsets.UTF_8))
+    private fun basic(user: String, secret: String) = "Basic " + Base64.encode("$user:$secret".encodeToByteArray())
 
     /** The HTTPS user name a clone presents: the host's fixed one, else the name the user signed in with. */
     fun cloneUser(decl: GitHostDecl, user: String): String = decl.cloneUser.ifBlank { user }
@@ -115,9 +115,9 @@ object GitHosts {
 
     /**
      * Every page of [decl]'s list route with the host's own auth header, up to the declared maximum; a page that
-     * adds nothing new ends the walk (Azure answers its whole list for any `page`). Blocking: run it on an IO dispatcher.
+     * adds nothing new ends the walk (Azure answers its whole list for any `page`). Each page is one [get].
      */
-    fun fetch(decl: GitHostDecl, user: String, token: String): Result<Listing> {
+    inline fun fetch(decl: GitHostDecl, user: String, token: String, get: (String, Map<String, String>) -> Result<String>): Result<Listing> {
         if (token.isBlank()) return Result.failure(IllegalStateException("no token: sign in first"))
         if (decl.needsUser && user.isBlank()) return Result.failure(IllegalStateException("no ${decl.userLabel.ifBlank { "user" }}"))
         val headers = headers(decl.kind, user, token) + ("Accept" to "application/json")
@@ -125,7 +125,7 @@ object GitHosts {
         var complete = true
         var page = 1
         while (page <= decl.maxPages) {
-            val body = GitHubRepos.get(decl.reposUrl(user, page), headers).getOrElse { return Result.failure(it) }
+            val body = get(decl.reposUrl(user, page), headers).getOrElse { return Result.failure(it) }
             val before = all.size
             parse(decl.kind, body).forEach { r -> val k = r.owner + "/" + r.name; if (k !in all) all[k] = r }
             if (all.size == before) break

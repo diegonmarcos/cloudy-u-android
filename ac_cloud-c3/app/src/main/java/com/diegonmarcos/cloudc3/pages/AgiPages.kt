@@ -212,6 +212,6 @@ class AgiFragment : PagedFragment() {
         "agi_agents_idle" -> StoresBoardFragment.newInstance("agents_idle")
         "agi_agents_history" -> StoresBoardFragment.newInstance("agents_history")
         "agi_self_healing" -> SelfHealingFragment.newInstance()
-        else -> null
+        else -> agentFragment(pageId)   // #2495 System | Morpheus (Workflows, Health, Fleet, Boards) | Watchdog | WatchTower
     }
 }
