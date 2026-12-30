@@ -36,3 +36,21 @@ interface MediaHost : NewsHost {
     fun play(url: String, slot: MediaSlot): Boolean
     fun playerMode(mini: Boolean, slot: MediaSlot)
 }
+
+/** What the Events tab needs on top: the declarations, the policed ticketer door, the Apify backend and the page's stored choices. */
+interface EventsHost : NewsHost {
+    /** data/event-finder.json, verbatim. */
+    fun eventConfig(): String
+
+    /** data/source-decl.json, verbatim. */
+    fun sourceDecl(): String
+
+    /** `{ok, status, body, age_ms, error}` of one declared request; the key is resolved behind the door. */
+    suspend fun eventFetch(ticketer: String, request: String, force: Boolean): String
+
+    /** `{ok, items, age_ms, code, error}` of one actor run. */
+    suspend fun apifyRun(source: String, actor: String, input: String, cacheHours: Double, force: Boolean): String
+    fun hasEventKey(id: String): Boolean
+    suspend fun stored(key: String): String?
+    suspend fun store(key: String, value: String)
+}

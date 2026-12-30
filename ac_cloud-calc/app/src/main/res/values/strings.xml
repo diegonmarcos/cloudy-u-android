@@ -95,6 +95,7 @@
     <string name="sound_play">Play</string>
     <string name="sound_played">Played %1$s %2$s at %3$s, amplitude %4$s, %5$s ms</string>
     <string name="sound_volume_guard">Media volume %1$s%%. Safe-volume guard: at most %2$s of full scale; above %3$s%% volume at most %4$s.</string>
+    <string name="sound_volume_unread">The browser does not say the media volume, so the safe-volume guard takes it as full: at most %1$s of full scale; above %2$s%% volume at most %3$s.</string>
     <string name="sound_identify">Listen and identify</string>
     <string name="sound_identify_doc">A decision model (%1$s) is sent what this app measured — never the audio — and asked which kind of sound it describes. Every probability is shown.</string>
     <string name="sound_identify_unavailable">Decision unavailable: %1$s. The measurements below are this app\'s own and need no network.</string>

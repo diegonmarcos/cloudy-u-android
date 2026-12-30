@@ -276,6 +276,7 @@ var EventsUI = (function () {
     /* ---- Configs > Events -------------------------------------------------------------------------------- */
     function renderConfigs() {
         if (!loadCfg()) return;
+        prefs = C.loadPrefs(store(), CFG); S.loaded = false;
         // #1470 the per-source switches of Events are the finder prefs; the list itself (Apify | Direct) is data/source-decl.json
         SourcesUI.hooks.events = { get: function (id) { return !!prefs.sources[id]; }, set: function (id, on) { prefs.sources[id] = on; persist(); S.loaded = false; } };
         SourcesUI.render('events', 'ef-configs-mount');

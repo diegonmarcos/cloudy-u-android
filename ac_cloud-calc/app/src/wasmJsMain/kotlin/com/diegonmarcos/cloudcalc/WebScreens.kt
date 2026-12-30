@@ -18,7 +18,12 @@ import com.diegonmarcos.cloudcalc.ui.CatalogMode
 import com.diegonmarcos.cloudcalc.ui.ConverterMode
 import com.diegonmarcos.cloudcalc.ui.DataConverterMode
 import com.diegonmarcos.cloudcalc.ui.FormMode
+import com.diegonmarcos.cloudcalc.ui.LocalCalcHost
+import com.diegonmarcos.cloudcalc.ui.MeterPage
 import com.diegonmarcos.cloudcalc.ui.NutritionMode
+import com.diegonmarcos.cloudcalc.ui.SoundEventsPage
+import com.diegonmarcos.cloudcalc.ui.SoundGeneratorPage
+import com.diegonmarcos.cloudcalc.ui.SoundHistoryPage
 import com.diegonmarcos.cloudcalc.ui.ExpressionMode
 import com.diegonmarcos.cloudcalc.ui.HistoryMode
 import com.diegonmarcos.cloudcalc.ui.HomeMode
@@ -39,7 +44,7 @@ private val WORKS: Map<String, String> = buildMap {
     fun on(why: String, vararg kinds: String) = kinds.forEach { put(it, why) }
     on("this page's controls and declarations are listed. Rates and saved items are in the APK.", "worldclock", "tracker_link")
     on("this page's controls and declarations are listed. The LaTeX renderer is in the APK.", "latex_library", "latex_editor", "latex_graph")
-    on("this page's controls and declarations are listed. The microphone tools are in the APK.", "meter", "sound_events", "sound_history", "sound_generator", "sound_identify", "recorder")
+    on("this page's controls and declarations are listed. The microphone tools are in the APK.", "sound_identify", "recorder")
     on("this page's controls and declarations are listed. The camera and image engine are in the APK.", "camera_measure", "camera_level", "camera_identify", "camera_colour", "camera_text", "image_route", "ruler", "protractor")
     on("this page's controls and declarations are listed. Sensors and radios need the phone.", "sensor_group", "sensor_all", "sensor_compass", "sensor_seismo", "sensor_metal", "light", "lfrfid")
     on("this page's controls are listed. Decision models are called with a key held on the phone.", "jev", "jev_token", "jev_routing", "jev_models", "jev_test")
@@ -82,6 +87,7 @@ private val FORMAT_ARG = Regex("%(\\d\\$)?\\.?\\d*[sdf]")
 fun WebScreen(mode: Declarations.Mode) {
     LaunchedEffect(mode.id) { jsShown("${mode.tab}/${mode.id}") }
     val note = "On the web: " + (WORKS[mode.kind] ?: "this page's declarations are listed; the rest is in the APK.")
+    val sound = (LocalCalcHost.current as WebHost).sound
     when (mode.kind) {
         // the APK's own screens, over the web engine
         "expression" -> ExpressionMode(mode)
@@ -97,6 +103,10 @@ fun WebScreen(mode: Declarations.Mode) {
         "form" -> FormMode(mode)
         "data_converter" -> DataConverterMode(mode)
         "nutrition" -> NutritionMode(mode)
+        "meter" -> MeterPage(mode, sound)
+        "sound_events" -> SoundEventsPage(mode, sound)
+        "sound_history" -> SoundHistoryPage(mode, sound)
+        "sound_generator" -> SoundGeneratorPage(mode, sound)
         "bluetooth", "nfc", "wifi", "fleet_perms", "fleet_notifications", "fleet_logcat", "fleet_xray", "fleet_remote" -> WebUnavailable(mode)
         else -> {
             val declared = remember(mode.id) {

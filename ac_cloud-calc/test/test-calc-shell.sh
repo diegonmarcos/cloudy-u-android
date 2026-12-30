@@ -672,7 +672,7 @@ mutate clock-op-state "$J/debugapi/ClockDebugApi.kt" 's.replace("\"status\" -> s
 mutate sound-op-dropped "$J/debugapi/SoundDebugApi.kt" 's.replace("\"analyze\" -> analyze(app, q).toString()", "")' "C12 /api/<sound_group>/analyze"
 mutate sound-op-state "$J/debugapi/SoundDebugApi.kt" 's.replace("\"status\" -> status(app).toString()", "\"state\" -> status(app).toString()")' "C12 SoundDebugApi answers an op named state"
 mutate second-mic "$J/ui/SoundScreens.kt" 's + "\nprivate fun mic() = android.media.AudioRecord(1, 44100, 16, 2, 4096)\n"' "C12 AudioRecord must be constructed by audio/Audio.kt alone"
-mutate unguarded-play "$J/ui/SoundScreens.kt" 's.replace("OutlinedButton(onClick = { Player.stop() })", "OutlinedButton(onClick = { Player.play(ShortArray(44100) { 32767 }, 44100) })")' "C12 Player.play must be called by audio/SoundFlow.kt alone"
+mutate unguarded-play "$J/ui/SoundScreens.kt" 's + "\nprivate fun loud() = Player.play(ShortArray(44100) { 32767 }, 44100)\n"' "C12 Player.play must be called by audio/SoundFlow.kt alone"
 mutate guard-skipped "$J/audio/SoundFlow.kt" 's.replace("val g = Generator.guard(spec, cfg.limits, cfg.sampleRate, Player.deviceVolume(ctx))", "val g = Generator.Guarded(spec, emptyList())")' "C12 audio/SoundFlow.kt plays without Generator.guard"
 mutate guard-loud build.json 's.replace("\"max_amplitude\": 0.5", "\"max_amplitude\": 1.5")' "C12 build.json::sound.generator needs"
 mutate no-sound-use build.json 's.replace("\"sound\": \"typesafe/jev-1.13\"", "\"noise\": \"typesafe/jev-1.13\"")' "C12 build.json::jev must declare identify.sound"
