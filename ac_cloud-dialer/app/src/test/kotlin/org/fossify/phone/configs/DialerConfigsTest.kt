@@ -31,7 +31,7 @@ class DialerConfigsTest {
     }
 
     @Test fun bottomNavOrder() {
-        assertEquals("sms,keypad,recents,home,voip,sims,contacts", BuildConfig.UI_BOTTOM_NAV)
+        assertEquals("sms,keypad,recents,voip,sims,contacts", BuildConfig.UI_BOTTOM_NAV)   // #2499 Home is in the first row
     }
 
     @Test fun keypadVoipAndSimsAreNotPagerPages() {
