@@ -267,6 +267,7 @@ ${strings.join('\n')}
                 implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'
                 implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0'
             }
+            wasmJsMain.dependencies { implementation project(':libs:ai') }   // the AI section's chat
             wasmJsMain.kotlin.srcDir(generate)
             // :tools-core is a plain-JVM module: the files the shared screens use (the model data, the ML catalogue) join commonMain
             commonMain.kotlin.srcDir(toolsData)

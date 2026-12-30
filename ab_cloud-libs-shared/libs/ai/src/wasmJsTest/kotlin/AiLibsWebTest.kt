@@ -7,7 +7,8 @@ import com.diegonmarcos.superapp.ai.AiForum
 import com.diegonmarcos.superapp.ai.AiMsg
 import com.diegonmarcos.superapp.ai.AiRequest
 import com.diegonmarcos.superapp.ai.AiUrlHttp
-import com.diegonmarcos.superapp.ai.AiZone
+import com.diegonmarcos.superapp.ai.AiWeb
+import com.diegonmarcos.superapp.ai.aiWebZone
 import com.diegonmarcos.superapp.ai.aiIo
 import com.diegonmarcos.superapp.decisions.Decisions
 import com.diegonmarcos.superapp.decisions.postWeb
@@ -54,11 +55,22 @@ class AiLibsWebTest {
     }
 
     @Test
+    fun theFleetGatewaysSignInPageIsNotItsAnswer() = runTest {
+        AiWeb.gatewayUrl = "https://gw.example"
+        try {
+            val gw = Gateway { FleetReply(200, "<html></html>", mapOf("content-type" to "text/html; charset=utf-8")) }
+            val reply = aiIo(gw) { chat(backend()) }
+            assertTrue(reply.error.orEmpty().contains("did not let this browser in"), reply.error)
+            assertTrue(gw.sent.single().anonymous)
+        } finally { AiWeb.gatewayUrl = "" }
+    }
+
+    @Test
     fun theThreadsDayPillsAndClock() {
         val at = 1_758_292_200_000L // 2025-09-19 14:30 UTC
-        val rows = AiForum.rows(listOf(AiMsg("user", "q", at = at)), AiZone { 0L }, at, 0L)
+        val rows = AiForum.rows(listOf(AiMsg("user", "q", at = at)), aiWebZone { 0L }, at, 0L)
         assertEquals("Today", (rows.first() as AiForum.Row.Separator).label)
-        assertEquals("14:30", AiForum.time(at, AiZone { 0L }))
+        assertEquals("14:30", AiForum.time(at, aiWebZone { 0L }))
     }
 
     @Test

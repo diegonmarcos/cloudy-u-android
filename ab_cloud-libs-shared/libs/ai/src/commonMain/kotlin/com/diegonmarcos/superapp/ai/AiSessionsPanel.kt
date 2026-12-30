@@ -44,7 +44,7 @@ fun AiSessionsPanel(chat: AiChatState, theme: AiTheme, modifier: Modifier = Modi
     var tick by remember { mutableIntStateOf(0) }
     var renaming by remember { mutableStateOf<AiSession?>(null) }
     val all = remember(tick, chat.session.id, chat.session.title, chat.session.messages.size, chat.sending) { chat.host().sessions() }
-    val groups = remember(all) { AiSessions.group(all, System.currentTimeMillis(), aiSystemZone()) }
+    val groups = remember(all) { AiSessions.group(all, aiNow(), aiSystemZone()) }
     Column(modifier.fillMaxWidth().testTag(AiTags.DRAWER)) {
         Row(
             Modifier.fillMaxWidth().padding(m.gap).clip(RoundedCornerShape(m.chatBarRadius)).background(c.field)

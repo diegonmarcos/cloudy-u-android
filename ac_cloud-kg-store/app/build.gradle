@@ -292,11 +292,9 @@ if (findProperty('fleet.wasm') == 'true') {
         sourceSets {
             commonMain.kotlin.srcDir('../../ac_cloud-search/core/src/commonMain/kotlin')
             commonMain.kotlin.srcDir('src/webExpect/kotlin')
-            wasmJsMain.dependencies { implementation project(':libs:model-catalogue') }
+            wasmJsMain.dependencies { implementation project(':libs:ai'); implementation project(':libs:model-catalogue') }
             wasmJsMain.kotlin.srcDir(corePlatform)
             wasmJsMain.kotlin.srcDir('src/assistant/kotlin')
-            wasmJsMain.kotlin.srcDir('../../ab_cloud-libs-shared/libs/ai/src/commonMain/kotlin')
-            wasmJsMain.kotlin.srcDir('../../ab_cloud-libs-shared/libs/ai/src/wasmJsMain/kotlin')
         }
     }
 }

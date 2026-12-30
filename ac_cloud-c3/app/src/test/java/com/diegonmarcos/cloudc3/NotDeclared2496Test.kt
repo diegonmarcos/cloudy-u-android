@@ -20,7 +20,7 @@ class NotDeclared2496Test {
         val built = File(FleetFixtures.moduleDir(), "data/containers_declared.json").readText()
         // the published copy: the built-in one with a container renamed since the build
         val published = built.replace("\"cloudflared\"", "\"cloudflared-since\"")
-        assertNull(ContainersSource.refresh(down) { published })
+        assertNull(ContainersSource.refresh(down, published = { published }))
         assertEquals("oci-apps", ContainersSource.current().entry("cloudflared-since")?.host)
         assertEquals("the published copy", ContainersSource.status?.via)
     }

@@ -34,7 +34,7 @@ class FleetWebShellTest {
         val new = launchChoice(js, FleetPublished("a", "https://x/a.zip", "d2", "2".repeat(40)), old)!!
         assertEquals(old, launchChoice(js, null, old))
         fun page(c: FleetWebChoice, body: String?) =
-            java.io.File(FleetWebView.fetch(home, c) { body?.let { zip(it) to {} } ?: error("offline") }, "index.html").readText()
+            java.io.File(FleetWebView.fetch(home, c, open = { body?.let { zip(it) to {} } ?: error("offline") }), "index.html").readText()
         assertEquals("one", page(old, "one"))
         assertEquals("one", page(old, null))
         assertEquals("one", page(new, null))

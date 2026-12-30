@@ -7,7 +7,8 @@ name: "Test -> Cloud Wallet memory on the emulator (budget + screenshots)"
 on:
   workflow_dispatch:
   workflow_run:
-    workflows: ["Ship → Cloud Wallet APK (build + push to GHCR via ORAS + attach to GH Release)"]
+    # a PATTERN, not the whole name: `+` is a filter-pattern operator, so the name with "build + push" matched nothing and no run started
+    workflows: ["Ship → Cloud Wallet APK*"]
     types: [completed]
     branches: [main]
 
