@@ -1,7 +1,9 @@
+// libs:contacts: the contact model, merge, channel registry and social import are Kotlin Multiplatform (#2490, src/commonMain, also compiled
+// to Kotlin/Wasm); the address-book reader, the import store and the engine are Android's (src/main).
 plugins {
     id 'com.android.library'
-    id 'org.jetbrains.kotlin.android'
 }
+apply plugin: 'org.jetbrains.kotlin.multiplatform'
 
 // The channel registry is baked into THIS module now, not only the app's
 // BuildConfig: ContactsEngine ships inside Cloud-Lib-Contacts.apk and cannot
@@ -14,9 +16,16 @@ def buildJson   = new groovy.json.JsonSlurper().parse(file("${rootDir}/build.jso
 def channelsB64 = groovy.json.JsonOutput.toJson(buildJson.channels?.registry ?: [])
                         .bytes.encodeBase64().toString()
 
+kotlin {
+    androidTarget { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
+    if (findProperty('fleet.wasm') == 'true') wasmJs { browser() }
+    sourceSets.androidUnitTest.kotlin.srcDir('src/test/java')
+}
+
 android {
     namespace 'com.diegonmarcos.superapp.contacts'
     compileSdk 36
+    sourceSets.main.manifest.srcFile('src/main/AndroidManifest.xml')
 
     defaultConfig {
         minSdk 26
@@ -32,17 +41,17 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = '17' }
 }
 
 dependencies {
+    commonMainImplementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'   // the fleet's pin
+
     // api: ContactsBackendService extends core's DataBackendService.
-    api project(':libs:core')
-    api project(':libs:databackend')   // #825 the engine wire (DataBackendService), no longer in core
+    androidMainApi project(':libs:core')
+    androidMainApi project(':libs:databackend')   // #825 the engine wire (DataBackendService), no longer in core
 
-    implementation 'androidx.core:core-ktx:1.13.1'
+    androidMainImplementation 'androidx.core:core-ktx:1.13.1'
 
-    // #828 SocialImport black-box tests (pure JVM; org.json is stubbed on android.jar).
+    // #828 SocialImport black-box tests (pure JVM).
     testImplementation 'junit:junit:4.13.2'
-    testImplementation 'org.json:json:20240303'
 }
