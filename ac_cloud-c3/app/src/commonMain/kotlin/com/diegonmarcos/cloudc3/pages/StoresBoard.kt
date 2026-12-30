@@ -974,7 +974,7 @@ object StoresBoard {
     }
 
     fun deploymentSources(hosts: List<StoresPipeline.Host>, shipKey: String): List<Pair<String, String>> =
-        listOf("/ship/progress" to shipKey, "phones" to PHONES) + hosts.filter { it.kind == StoresPipeline.HostKind.VM }.flatMap { listOf("${it.id} installed" to installed(it.id), "${it.id} history" to hostHistory(it.id)) }
+        listOf("/ship/progress" to shipKey, "phones" to PHONES) + hosts.filter { it.probed }.flatMap { listOf("${it.id} installed" to installed(it.id), "${it.id} history" to hostHistory(it.id)) }
 
     /** Rows per host: a host row (opens the VM sheet), then one row per service (VM) or app (phone). */
     fun deploymentsBoard(hosts: List<StoresPipeline.Host>, decls: List<StoresPipeline.Decl>, feed: ShipProgress.Feed?, reads: Map<String, Read>, phones: Map<String, PR.Report>, shipKey: String, now: Long, lifecycle: Map<String, FleetDown.Lifecycle> = emptyMap()): Board {
@@ -995,7 +995,7 @@ object StoresBoard {
             val group = "${h.label}  ${if (isVm) "VM" else "phone"}"
             val histLines = hist?.rows?.take(25)?.map { r -> Line(if (r.ok == false) Tone.BAD else if (r.ok == true) Tone.OK else Tone.NONE, "${agoS(nowS, r.at)}  ${r.item}  ${r.what}${r.durationMs?.let { "  ${ShipProgress.duration(it / 1000)}" } ?: ""}  ${r.detail.take(90)}") }.orEmpty()
             rows += Row(
-                "host:${h.id}", group, "host", tone(hh), h.label, if (vmRow != null) ShipProgress.shaLine(vmRow).take(100) else if (isVm) (reads[installed(h.id)]?.error?.let { "host not read: $it" } ?: "host not read") else if (rep != null) "Cloud Store reported ${rep.ageS?.let { ShipProgress.duration(it) + " ago" } ?: "just now"}${if (rep.stale) " (stale)" else ""}: ${rep.apps.size} apps" else StoresNotes.PHONE_NOT_REPORTED.take(100),
+                "host:${h.id}", group, "host", tone(hh), h.label, if (vmRow != null) ShipProgress.shaLine(vmRow).take(100) else if (isVm) (if (h.probed) reads[installed(h.id)]?.error?.let { "host not read: $it" } ?: "host not read" else StoresPipeline.NOT_PROBED) else if (rep != null) "Cloud Store reported ${rep.ageS?.let { ShipProgress.duration(it) + " ago" } ?: "just now"}${if (rep.stale) " (stale)" else ""}: ${rep.apps.size} apps" else StoresNotes.PHONE_NOT_REPORTED.take(100),
                 StoresPipeline.counts(items).let { "${it.outdated} outdated ${it.failed} failed" }, 0L,
                 listOfNotNull(
                     Fact("Host", h.label), Fact("Kind", if (isVm) "VM" else "phone"),
@@ -1111,7 +1111,7 @@ object StoresBoard {
             }
         }
         val rows = (deploys + host).sortedByDescending { it.atS }
-        val src = listOf("deploy history" to DEPLOYS) + hosts.filter { it.kind == StoresPipeline.HostKind.VM }.map { "${it.id} history" to hostHistory(it.id) }
+        val src = listOf("deploy history" to DEPLOYS) + hosts.filter { it.probed }.map { "${it.id} history" to hostHistory(it.id) }
         return Board("deploy_history", "${rows.size} deploy events  ${rows.count { it.state == "failed" }} failed", HISTORY_STATES, rows, stamp(src, reads))
     }
 }

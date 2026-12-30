@@ -56,11 +56,18 @@ object DeployMapModel {
         else -> DeploysModel.bytes(v.roundToLong())
     }
 
-    /** The legend: the shown block's children, each followed by its own, zero ones included. */
-    fun legend(shown: Node): List<Legend> = shown.kids.flatMap { k ->
-        listOf(Legend(0, k.name, k.value, share(k.value, shown.value), listOf(k.name), k)) +
-            k.kids.map { g -> Legend(1, g.name, g.value, share(g.value, shown.value), listOf(k.name, g.name), g) }
+    /** The legend: the shown block's children, each followed by everything inside it down to [levels] levels (#2482), zero ones included. */
+    fun legend(shown: Node, levels: Int = ALL): List<Legend> {
+        fun under(n: Node, path: List<String>): List<Legend> = n.kids.flatMap { k ->
+            val p = path + k.name
+            listOf(Legend(path.size, k.name, k.value, share(k.value, shown.value), p, k)) + if (p.size < levels) under(k, p) else emptyList()
+        }
+        return under(shown, emptyList())
     }
+
+    const val ALL = Int.MAX_VALUE
+    /** The depth control: how many levels the map and its legend draw. */
+    val DEPTHS = listOf(2 to "2 levels", 3 to "3 levels", ALL to "All levels")
 
     fun grid(metric: Metric, page: Page, path: List<Node>): List<List<String>> = listOf(listOf("Metric", "Under", "Name", "Value", "Share")) +
         legend(path.last()).map { l -> listOf(metric.label, (path.map { it.name } + l.path.dropLast(1)).joinToString(" / "), l.name, valueText(metric, page, l.value), l.share) }

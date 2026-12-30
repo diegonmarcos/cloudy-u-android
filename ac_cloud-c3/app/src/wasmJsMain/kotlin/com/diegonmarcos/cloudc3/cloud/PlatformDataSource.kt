@@ -19,7 +19,7 @@ fun platformDataSource(): C3DataSource = object : C3DataSource {
     override fun document(doc: C3Doc): String = when (doc) {
         C3Doc.UI_BOTTOM_NAV, C3Doc.C3_OPS_MESH_URLS -> csv(doc.name)
         C3Doc.ORCH_FLOW -> JsonObject(obj(doc.name) + ("ci_taxonomy" to obj("CI_TAXONOMY"))).toString()
-        C3Doc.CONTAINER_PROJECTS -> JsonObject(obj(doc.name) + ("lifecycle" to obj("CONTAINER_LIFECYCLE"))).toString()
+        C3Doc.CONTAINER_PROJECTS -> JsonObject(obj(doc.name) + ("lifecycle" to obj("CONTAINER_LIFECYCLE")) + ("category_tree" to obj("CATEGORY_TREE"))).toString()
         else -> docs.require(doc.name)
     }
 }

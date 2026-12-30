@@ -259,6 +259,10 @@
    "api": [],
    "mcp": []
   },
+  "stores/deployments/stores_deploy_actions": {
+   "api": [],
+   "mcp": []
+  },
   "stores/deployments/stores_deployments": {
    "api": [
     "/stores",
@@ -271,7 +275,7 @@
    ],
    "mcp": []
   },
-  "stores/deployments/stores_drift": {
+  "stores/deployments/stores_js": {
    "api": [],
    "mcp": []
   },
@@ -279,11 +283,11 @@
    "api": [],
    "mcp": []
   },
-  "stores/deployments/stores_js": {
+  "stores/deployments/stores_bin_apk": {
    "api": [],
    "mcp": []
   },
-  "stores/deployments/stores_deploy_actions": {
+  "stores/deployments/stores_bin_deb": {
    "api": [],
    "mcp": []
   },

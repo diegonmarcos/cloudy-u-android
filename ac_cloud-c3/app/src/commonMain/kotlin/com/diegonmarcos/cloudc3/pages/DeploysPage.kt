@@ -38,6 +38,9 @@ data class DeploysPlatform(
     val probe: suspend (url: String) -> DeployWebapps.Probe = { DeployWebapps.Probe(null, "no HTTP check on this platform") },
     /** #2464 Run now: POST /workflows/dispatch with [body], answering what happened; null on a platform that holds no credential to send. */
     val runWorkflow: (suspend (body: String, what: String) -> String)? = null,
+    /** #2481 small settings of the pages (theme, subpage). */
+    val loadPref: (String) -> String? = { null },
+    val savePref: (String, String) -> Unit = { _, _ -> },
 )
 
 /** The sources of the two pages and the page they make of the answers. */
@@ -52,7 +55,7 @@ object DeploysPage {
     }
 
     fun keys(hosts: List<StoresPipeline.Host>): List<String> = StoresBoard.deploymentSources(hosts, shipKey).map { it.second } +
-        hosts.filter { it.kind == StoresPipeline.HostKind.VM }.map { StoresBoard.storeState(it.id) } + StoresBoard.DEPLOYS
+        hosts.filter { it.probed }.map { StoresBoard.storeState(it.id) } + StoresBoard.DEPLOYS
 
     /** The "phones" source as the board reads it (a JSON object, host to the raw state text); StoresStore builds the same on the phone. */
     suspend fun phones(src: FleetLive): Pair<String?, String?> {
@@ -83,25 +86,48 @@ object DeploysPage {
         return DeploysModel.Input(
             catalog, hosts, Declarations.fleet.vms,
             vms.mapNotNull { h -> StoresHostApi.parseInstalled(reads[StoresBoard.installed(h.id)]?.body ?: "")?.let { h.id to it } }.toMap(),
-            vms.mapNotNull { h -> reads[StoresBoard.installed(h.id)]?.error?.let { h.id to it } }.toMap(),
+            vms.mapNotNull { h -> (if (h.probed) reads[StoresBoard.installed(h.id)]?.error else StoresPipeline.NOT_PROBED)?.let { h.id to it } }.toMap(),
             vms.flatMap { h -> DeploysModel.wakers(reads[StoresBoard.installed(h.id)]?.body).entries }.associate { it.key to it.value },
             StoresBoard.deploysBoard(hosts, catalog.entries.map { StoresPipeline.Decl(it.name, it.image, it.host, it.role) }, feed, reads, phones, shipKey, now, lifecycle, Declarations.orchFlow.deployRepos),
             feed, phones, lifecycle, projectOf,
             // the VM rows sit under the project most infra containers belong to (no project is named in code)
             catalog.entries.filter { it.group == ContainersModel.INFRA }.groupingBy(projectOf).eachCount().maxByOrNull { it.value }?.key ?: DeploysModel.UNASSIGNED,
-            now, { groups[it.name] ?: it.group },
+            now, { groups[it.name] ?: it.group }, CategoryTree.current,
         )
     }
 
     fun ui(page: DeploysModel.Page, i: DeploysModel.Input, reads: Map<String, StoresBoard.Read>, busy: Boolean): DeploysUi {
         val items = DeploysModel.items(page, i)
-        val used = if (page == DeploysModel.Page.DECLARED) listOf(shipKey, StoresBoard.DEPLOYS) else i.hosts.filter { it.kind == StoresPipeline.HostKind.VM }.map { StoresBoard.installed(it.id) }
+        val used = if (page == DeploysModel.Page.DECLARED) listOf(shipKey, StoresBoard.DEPLOYS) else i.hosts.filter { it.probed }.map { StoresBoard.installed(it.id) }
         val stamp = StoresBoard.stamp(used.map { it to it }, reads)
         val asOf = if (stamp.asOf > 0) "${StoresBoard.clock(stamp.asOf)} (${StoresBoard.agoMs(i.now, stamp.asOf)})" else if (stamp.pending) "reading..." else "not read"
         return DeploysUi(
-            page, items, DeploysModel.summary(page, items, i), asOf,
+            page, items, DeploysModel.summary(page, items, i) + health(i, items), asOf,
             if (page == DeploysModel.Page.DECLARED) "from cloudy-u-containers build.json" else "docker on each VM over the mesh \u00B7 every ${EVERY_MS / 1000} s",
-            i.catalog.sourceCommit, busy, stamp.errors.joinToString("; "),
+            i.catalog.sourceCommit, busy, stamp.errors.joinToString("; "), nowS = i.now / 1000,
+        )
+    }
+
+    /** #2481 counts by state, the last deploy and the failures of the last 24 h, from the deploy log rows. */
+    fun health(i: DeploysModel.Input, items: List<DeploysModel.Item>): List<Pair<String, String>> {
+        val nowS = i.now / 1000
+        val events = i.old.rows.filter { it.state.startsWith("event") && it.atS > 0 }
+        val states = items.filter { it.kind != DeploysModel.Kind.EVENT }.groupingBy { DeployConsole.stateWord(it.tone, it.flags) }.eachCount()
+        return listOf("drift", "not deployed", "failed", "ok").map { "State $it" to (states[it] ?: 0).toString() } + listOf(
+            "Last deploy" to (events.maxOfOrNull { it.atS }?.let { "${DeploysModel.age(nowS, it)} ago" } ?: "no deploy log"),
+            "Failed 24 h" to if (events.isEmpty()) "no deploy log" else events.count { it.state == "event failed" && nowS - it.atS < DeployConsole.DAY_S }.toString(),
+        )
+    }
+
+    /** #2481 Containers > Declared vs Deployed. */
+    fun compareUi(i: DeploysModel.Input, reads: Map<String, StoresBoard.Read>, busy: Boolean): DeploysUi {
+        val declared = ui(DeploysModel.Page.DECLARED, i, reads, busy)
+        val deployed = ui(DeploysModel.Page.DEPLOYED, i, reads, busy)
+        val items = DeploysModel.compare(declared.items, deployed.items)
+        return deployed.copy(
+            items = items, summary = DeploysModel.summary(DeploysModel.Page.DEPLOYED, items, i) + health(i, items), source = "declaration against docker on each VM",
+            note = listOf(declared.note, deployed.note).filter { it.isNotBlank() }.distinct().joinToString("; "),
+            cols = DeploysModel.compareColumns(DeploysModel.urlCount(items)), chips = DeploysModel.compareChips(), title = "Declared vs Deployed",
         )
     }
 }
@@ -119,6 +145,9 @@ fun DeploysHost(
     platform: DeploysPlatform,
     refresh: suspend (keys: List<String>, force: Boolean) -> Unit,
     actions: @Composable (StoresBoard.Row) -> Unit = {},
+    compare: Boolean = false,
+    /** #2481 Containers > Overview draws the same reads as a summary. */
+    overview: Boolean = false,
 ) {
     val scope = rememberCoroutineScope()
     var tick by remember { mutableStateOf(0) }
@@ -133,14 +162,15 @@ fun DeploysHost(
         if (!visible) return@LaunchedEffect
         ContainersSource.refresh(platform.src)
         refresh(keys, false)
-        while (page == DeploysModel.Page.DEPLOYED) {
+        while (true) {
             delay(DeploysPage.EVERY_MS)
             refresh(keys, true)
             tick++
         }
     }
     val input = remember(reads, version, now) { DeploysPage.input(reads, hosts, ContainersSource.current(), now) }
-    val ui = remember(page, input, busy) { DeploysPage.ui(page, input, reads, busy) }
+    val ui = remember(page, input, busy, compare) { if (compare) DeploysPage.compareUi(input, reads, busy) else DeploysPage.ui(page, input, reads, busy) }
+    if (overview) return DeployOverview(ui) { scope.launch { ContainersSource.refresh(platform.src); refresh(keys, true); tick++ } }
     DeploysScreen(
         ui, view,
         onView = { view = it; platform.saveView(page, it) },
@@ -162,7 +192,7 @@ fun DeploysHost(
         },
         onOpenUrl = platform.openUrl,
         detailSections = { item ->
-            if (page != DeploysModel.Page.DEPLOYED || item.kind !in setOf(DeploysModel.Kind.CONTAINER, DeploysModel.Kind.UNDECLARED)) emptyList()
+            if ((page != DeploysModel.Page.DEPLOYED && !compare) || item.kind !in setOf(DeploysModel.Kind.CONTAINER, DeploysModel.Kind.UNDECLARED)) emptyList()
             else listOfNotNull(
                 StoresBoard.Section("Open", listOfNotNull(
                     StoresBoard.Line(StoresBoard.Tone.NONE, "Open logs", act = "logs:${item.host}/${item.name}"),
@@ -198,12 +228,12 @@ fun DeployWebappsHost(shelf: DeployWebapps.Shelf, visible: Boolean, platform: De
     LaunchedEffect(shelf, page, visible) {
         if (!visible) return@LaunchedEffect
         if (checked == 0L) check()
-        while (page == DeploysModel.Page.DEPLOYED) { delay(DeploysPage.EVERY_MS); check() }
+        while (true) { delay(DeploysPage.EVERY_MS); check() }
     }
     val items = DeployWebapps.items(page, shelf, doc, probes)
     val ui = DeploysUi(
         page, items, DeployWebapps.summary(page, items), if (checked > 0) StoresBoard.clock(checked) else "checking...",
-        "from the web declarations \u00B7 HTTP check per page", "", busy, shelf = shelf,
+        "from the web declarations \u00B7 HTTP check per page", "", busy, shelf = shelf, nowS = C3Clock.nowMs() / 1000,
     )
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = KitStoreRow.padH)) {

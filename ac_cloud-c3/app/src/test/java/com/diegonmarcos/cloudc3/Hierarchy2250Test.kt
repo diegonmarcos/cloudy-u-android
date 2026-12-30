@@ -114,8 +114,8 @@ class Hierarchy2250Test {
 
     // ── P ────────────────────────────────────────────────────────────────────────────────────────────────────────────────
     private val before = Json.parseToJsonElement(javaClass.classLoader!!.getResource("nav/nav2250_before.json")!!.readText()).jsonObject
-    /** The one moved page: the projects table, old place -> new place. */
-    private val moved = mapOf(("infra" to "projects") to ("projects" to "prj-table"))
+    /** The moved pages, old place -> new place: the projects table, and #2481 Deployed, now a subpage of Containers (its id stays an alias). */
+    private val moved = mapOf(("infra" to "projects") to ("projects" to "prj-table"), ("stores" to "stores_drift") to ("stores" to "stores_deployments"))
 
     @Test
     fun `every page of the previous layout is still declared with its label, icon, kind and project`() {
@@ -128,9 +128,9 @@ class Hierarchy2250Test {
             val now = nav.section(sec)!!.allPages().firstOrNull { it.id == id } ?: error("$key is gone")
             assertEquals("$key icon", Notify2436.icon(id, old.s("icon")), now.icon)
             // #2469 the Storage page is one page per storage kind: its id now lists the Object Buckets
-            val was = if (key in moved) "📋 Table" else if (key == ("infra" to "storage")) "Object Buckets" else Notify2436.label(id, Unix2276.label(id, old.s("label")))
-            // #2459 the Deploys and Drift pages are Declared and Deployed, under the same ids (every link to them still resolves)
-            assertEquals("$key label", mapOf("stores_deployments" to "Cont-Declared", "stores_drift" to "Cont-Deployed")[id] ?: was, now.label)
+            val was = if (key == ("infra" to "projects")) "📋 Table" else if (key == ("infra" to "storage")) "Object Buckets" else Notify2436.label(id, Unix2276.label(id, old.s("label")))
+            // #2459 #2481 Declared and Deployed are the subpages of Containers (every link to the old pages still resolves)
+            assertEquals("$key label", mapOf("stores_deployments" to "Containers")[id] ?: was, now.label)
             if (sec == "projects" && key !in moved) {
                 assertEquals("$key kind", old.s("kind"), ProjectsNav.str(index[id], "kind"))
                 assertEquals("$key project", Notify2436.project(id, old.s("project")), ProjectsNav.str(index[id], "project"))
@@ -152,7 +152,7 @@ class Hierarchy2250Test {
             if (id == "projects_row") continue   // its one page is Projects > Docs > Table now (checked above)
             val now = nav.section(row.s("section"))!!.groups.firstOrNull { it.id == id } ?: error("row $id is gone")
             assertEquals("row $id label", if (row.s("section") == "projects" && id == "home") "Docs" else row.s("label"), now.label)
-            val want = row.jsonObject["pages"]!!.jsonArray.map { it.jsonPrimitive.content }
+            val want = row.jsonObject["pages"]!!.jsonArray.map { it.jsonPrimitive.content }.filter { (row.s("section") to it) !in moved }
             // #2468 the VPN row holds the tier pages under VPN Tunnels, in their order; nothing left the row
             val held = now.pages.flatMap { listOf(it.id) + it.pages.map { c -> c.id } }
             assertEquals("row $id pages", Notify2436.arrange(Unix2276.arrange(want)), held.filter { it in want })
