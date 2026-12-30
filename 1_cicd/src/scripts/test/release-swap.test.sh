@@ -22,13 +22,21 @@ if a[:2] == ["release", "upload"]:
     if n in [v["name"] for v in st["assets"].values()]: sys.exit(1)
     body = open(p).read() + ("x" if os.environ.get("MOCK_CORRUPT") else "")
     dg = {} if os.environ.get("MOCK_NO_DIGEST") else {"digest": "sha256:" + hashlib.sha256(body.encode()).hexdigest()}
+    if st.get("uploads_failed", 0) < int(os.environ.get("MOCK_FAIL_UPLOADS", "0")):
+        st["uploads_failed"] = st.get("uploads_failed", 0) + 1; st["next"] += 1
+        st["assets"][str(st["next"])] = {"name": n, "body": "partial"}; save(); log("UPLOAD-FAILED " + n)
+        sys.stderr.write("HTTP 500\n"); sys.exit(1)
     st["next"] += 1; st["assets"][str(st["next"])] = dict({"name": n, "body": body}, **dg); save(); log("UPLOAD " + n)
 elif a[0] == "api" and a[1] == "-X" and a[2] == "PATCH":
-    if os.environ.get("MOCK_FAIL_RENAME_TO") and ("name=" + os.environ["MOCK_FAIL_RENAME_TO"]) in a and not st.get("failed"):
-        st["failed"] = 1; save(); log("PATCH-FAILED"); sys.exit(1)
+    if os.environ.get("MOCK_FAIL_RENAME_TO") and ("name=" + os.environ["MOCK_FAIL_RENAME_TO"]) in a and st.get("failed", 0) < int(os.environ.get("MOCK_FAIL_TIMES", "3")):
+        st["failed"] = st.get("failed", 0) + 1; save(); log("PATCH-FAILED"); sys.stderr.write("HTTP 500\n"); sys.exit(1)
     i = a[3].rsplit("/", 1)[1]; n = a[5].split("=", 1)[1]
     if n in [v["name"] for v in st["assets"].values()]: sys.exit(1)
     st["assets"][i]["name"] = n; save(); log("RENAME %s" % n)
+    if os.environ.get("MOCK_TERM_AFTER") == n and not st.get("termed"):
+        st["termed"] = 1; save(); os.kill(os.getppid(), 15)
+    if os.environ.get("MOCK_LOSE_ANSWER") == n and not st.get("lost"):
+        st["lost"] = 1; save(); sys.stderr.write("unexpected end of JSON input\n"); sys.exit(1)
 elif a[0] == "api" and a[1] == "-X" and a[2] == "DELETE":
     d = st["assets"].pop(a[3].rsplit("/", 1)[1]); save(); log("DELETE " + d["name"])
 elif a[0] == "api" and a[1] == "-H":
@@ -38,7 +46,7 @@ elif a[0] == "api" and ".digest" in " ".join(a):
     for i, v in st["assets"].items():
         if v["name"] == n.group(1) and v.get("digest"): print(v["digest"])
 elif a[0] == "api" and "\\(.id)" in " ".join(a):
-    for i, v in st["assets"].items(): print(i, v["name"])
+    for i, v in st["assets"].items(): print(i, v["name"], v.get("updated_at", "2000-01-01T00:00:00Z"))
 elif a[0] == "api":
     if st.get("lookups_failed", 0) < int(os.environ.get("MOCK_FAIL_LOOKUPS", "0")) and 'name=="app.apk")' in " ".join(a):
         st["lookups_failed"] = st.get("lookups_failed", 0) + 1; save(); sys.stderr.write("unexpected end of JSON input\n"); sys.exit(1)
@@ -174,7 +182,7 @@ seed() { echo '{"next":10,"assets":{"1":{"name":"app.apk","body":"old-bytes"},"2
 sweep_run() { seed; SWAP_SFX=4242 sh "$1" tag "$W/app.apk" >"$W/out" 2>&1; }
 sweep_run "$SW"
 ! grep -q 'app.apk.swap-111\|app.apk.old-222' <<<"$(names)" && ok "stale .swap-N and .old-N siblings of the file are deleted" || fail "stale siblings remain: $(names)"
-grep -q 'swept stale app.apk.swap-111' "$W/out" && grep -q 'swept stale app.apk.old-222' "$W/out" && ok "each sweep is logged" || fail "sweep not logged: $(cat "$W/out")"
+grep -q 'swept stale app.apk.swap-111' "$W/out" && grep -q 'removed app.apk.old-222' "$W/out" && ok "each sweep is logged" || fail "sweep not logged: $(cat "$W/out")"
 [ "$(names)" = "$(printf '%s' "app.apk,app.apk.swap-abc,app.apk.swap-1.bak,myswap.apk,other.apk.swap-333,xapp.apk.swap-9" | tr ',' '\n' | sort | paste -sd,)" ] && [ "$(body app.apk)" = new-bytes ] && ok "myswap.apk, other files' siblings, non-digit suffixes and lookalikes are never deleted" || fail "wrong survivors: $(names)"
 # the run's own temp survives the sweep (unchanged file: nothing else touches the release)
 DG="sha256:$(sha256sum "$W/app.apk" | cut -d' ' -f1)"
@@ -183,10 +191,53 @@ SWAP_SFX=4242 sh "$SW" tag "$W/app.apk" >/dev/null 2>&1
 case ",$(names)," in *,app.apk.swap-4242,*) ok "the current run's own .swap-<its suffix> survives the sweep";; *) fail "own temp deleted: $(names)";; esac
 # mutants: each must turn a case red
 mut() { sed "$2" "$SW" > "$W/mut-$1.sh"; cmp -s "$SW" "$W/mut-$1.sh" && { fail "mutant $1 did not change the script"; return 1; }; return 0; }
-mut nosweep 's|^    _list \| while|    true \| while|' && { sweep_run "$W/mut-nosweep.sh"; case ",$(names)," in *,app.apk.swap-111,*) ok "mutant: no sweep leaves the stale siblings (red)";; *) fail "mutant nosweep not caught";; esac; }
+mut nosweep 's|^    _list \| sort|    true \| sort|' && { sweep_run "$W/mut-nosweep.sh"; case ",$(names)," in *,app.apk.swap-111,*) ok "mutant: no sweep leaves the stale siblings (red)";; *) fail "mutant nosweep not caught";; esac; }
 mut own 's|\[ "\$sx" != "\$SFX" \]|true|' && { seed; python3 -c 'import json,sys;s=json.load(open(sys.argv[1]));s["assets"]["1"]["digest"]=sys.argv[2];s["assets"]["7"]={"name":"app.apk.swap-4242","body":"own"};json.dump(s,open(sys.argv[1],"w"))' "$W/state.json" "$DG"; SWAP_SFX=4242 sh "$W/mut-own.sh" tag "$W/app.apk" >/dev/null 2>&1; case ",$(names)," in *,app.apk.swap-4242,*) fail "mutant own not caught";; *) ok "mutant: sweeping the own suffix deletes the live temp (red)";; esac; }
 mut broad 's|"\$name".swap-\*\|"\$name".old-\*|*swap*\|*old*|; s|\[ "\$sn" = "\$name.swap-\$sx" \] \|\| \[ "\$sn" = "\$name.old-\$sx" \]|true|; s|case "\$sx" in .*) continue ;; esac|true|' && { sweep_run "$W/mut-broad.sh"; case ",$(names)," in *,myswap.apk,*) fail "mutant broad not caught";; *) ok "mutant: a loose swap match deletes myswap.apk (red)";; esac; }
 mut strict 's|case "\$sx" in .*) continue ;; esac|true|' && { sweep_run "$W/mut-strict.sh"; case ",$(names)," in *,app.apk.swap-abc,*) fail "mutant strict not caught";; *) ok "mutant: dropping the digits check deletes a non-digit suffix (red)";; esac; }
+
+# runs 52852990546 / 52860530335: the rename that puts the new bytes live happened but its answer was lost
+clean() { [ "$(names)" = app.apk ] && [ "$(body app.apk)" = "$1" ]; }
+one() { echo '{"next":10,"assets":{"1":{"name":"app.apk","body":"old-bytes"}}}' > "$W/state.json"; : > "$W/log"; }
+lost() { one; SWAP_SFX=4242 MOCK_LOSE_ANSWER="$2" sh "$1" tag "$W/app.apk" >"$W/out" 2>&1; }
+for step in app.apk app.apk.old-4242; do
+    lost "$SW" "$step" && clean new-bytes && ok "lost answer on the rename to $step: success, nothing left" || fail "lost answer on $step left $(names): $(cat "$W/out")"
+done
+mut noreadback '/\[ "\$(_id "\$2")" = "\$1" \] && return 0$/d' && { lost "$W/mut-noreadback.sh" app.apk && fail "mutant noreadback not caught" || ok "mutant: trusting a lost answer fails a swap that happened (red)"; }
+
+# cancelled between the renames and the delete: the exit trap finishes or rolls back its own .old
+term() { one; SWAP_SFX=4242 MOCK_TERM_AFTER="$2" sh "$1" tag "$W/app.apk" >"$W/out" 2>&1; }
+term "$SW" app.apk.old-4242; clean old-bytes && ok "cancelled with the live name free: the old asset is back" || fail "cancel after the first rename left $(names)"
+term "$SW" app.apk; clean new-bytes && ok "cancelled with the new asset live: its own .old is removed" || fail "cancel after the second rename left $(names)"
+mut nosettle 's|^        \[ -z "\$back" \] \|\| _settle .*$|        :|' && { term "$W/mut-nosettle.sh" app.apk; clean new-bytes && fail "mutant nosettle not caught" || ok "mutant: without the trap's settle the .old stays (red)"; }
+
+# a killed job's .old is settled at the start of the next swap, by the age of the RENAME (updated_at)
+NOW="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+dead() { echo "{\"next\":10,\"assets\":{$1}}" > "$W/state.json"; : > "$W/log"; }
+o1='"1":{"name":"app.apk.old-111","body":"older","updated_at":"2001-01-01T00:00:00Z"}'
+o2='"2":{"name":"app.apk.old-222","body":"old-bytes","updated_at":"2002-01-01T00:00:00Z"}'
+live="\"3\":{\"name\":\"app.apk\",\"body\":\"new-bytes\",\"digest\":\"$DG\"}"
+young="\"4\":{\"name\":\"app.apk.old-333\",\"body\":\"x\",\"updated_at\":\"$NOW\"}"
+run() { SWAP_SFX=4242 sh "$1" tag "$W/app.apk" >"$W/out" 2>&1; }
+missing() { dead "$o1,$o2"; run "$1"; head -n1 "$W/log" | grep -q '^RENAME app.apk ' && grep -q 'restored app.apk from app.apk.old-222' "$W/out" && clean new-bytes; }
+missing "$SW" && ok "live asset missing: the newest stale .old is restored before the upload, the other removed" || fail "stale .old not rolled back: $(cat "$W/log")"
+mut norestore 's|^    if \[ -z "\$_live" \]; then|    if false; then|' && { missing "$W/mut-norestore.sh" && fail "mutant norestore not caught" || ok "mutant: deleting a stale .old with no live asset is red"; }
+dead "$o1,$live"; run "$SW"; clean new-bytes && ! grep -qv '^DELETE app.apk.old-111' "$W/log" && ok "live asset present: the stale .old is deleted" || fail "stale .old not finished: $(cat "$W/log")"
+kept() { dead "$live,$young"; run "$1"; [ "$(names)" = app.apk,app.apk.old-333 ]; }
+kept "$SW" && ok "a .old renamed just now (a swap still running) is left alone" || fail "young .old touched: $(names)"
+mut noage 's|-ge \$((\${SWAP_STALE_MIN:-10} \* 60))|-ge -999999|' && { kept "$W/mut-noage.sh" && fail "mutant noage not caught" || ok "mutant: without the age check a running swap loses its .old (red)"; }
+
+# run 52857669237: HTTP 500 during the swap must never leave the live asset missing
+h500() { one; SWAP_SFX=4242 MOCK_FAIL_UPLOADS="$2" sh "$1" tag "$W/app.apk" >"$W/out" 2>&1; }
+h500 "$SW" 2 && clean new-bytes && ok "HTTP 500 on two uploads: retried, published, nothing left" || fail "upload was not retried: $(names) $(cat "$W/out")"
+h500 "$SW" 9; rc=$?; [ "$rc" != 0 ] && clean old-bytes && ! grep -q '^RENAME' "$W/log" && ok "HTTP 500 on every upload: non-zero, the live asset is untouched" || fail "failed upload left rc=$rc $(names)"
+mut noretry 's|^    for _u in 1 2 3; do$|    for _u in 3; do|' && { h500 "$W/mut-noretry.sh" 2 && fail "mutant noretry not caught" || ok "mutant: a single upload attempt fails on one HTTP 500 (red)"; }
+ren() { one; SWAP_SFX=4242 MOCK_FAIL_RENAME_TO=app.apk MOCK_FAIL_TIMES="$2" sh "$1" tag "$W/app.apk" >"$W/out" 2>&1; }
+ren "$SW" 2 && clean new-bytes && ok "HTTP 500 on two renames: retried, published" || fail "rename was not retried: $(names) $(cat "$W/out")"
+ren "$SW" 5; rc=$?; [ "$rc" != 0 ] && clean old-bytes && ok "HTTP 500 on the swap-in and twice on the restore: the old asset is restored" || fail "live asset lost, rc=$rc $(names)"
+sed 's|^        \[ -z "\$back" \] \|\| _settle .*$|        :|' "$SW" > "$W/mut-norestore500.sh"
+ren "$W/mut-norestore500.sh" 3; [ "$(body app.apk)" = MISSING ] && ok "mutant: without the restore a failed swap leaves the live asset missing (red)" || fail "mutant norestore500 not caught: $(names)"
+grep -q 'cloud-android-release-swap.sh' "$ROOT/ad_Capital-Stack-FinTerminal/build.sh" && ok "FinTerminal publishes through the swap" || fail "FinTerminal publishes without the swap"
 
 echo
 [ "$FAILURES" -eq 0 ] && { echo "== RESULT(#1783 atomic release swap): held =="; exit 0; }
