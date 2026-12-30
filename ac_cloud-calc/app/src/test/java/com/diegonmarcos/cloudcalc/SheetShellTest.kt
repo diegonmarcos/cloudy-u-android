@@ -253,6 +253,22 @@ class SheetShellTest {
         assertEquals("", SheetHub.get(RuntimeEnvironment.getApplication()).wb.raw("Sheet1", 0, 1))
     }
 
+    @Test fun `every toolbar button and menu entry of the Sheet page is there`() {
+        sheetPage()
+        listOf("cut", "copy", "paste", "clear", "insrow", "delrow", "inscol", "delcol").forEach { compose.onNodeWithTag(SheetTags.action(it)).assertExists() }
+        listOf(
+            "format" to listOf("general", "n0", "n2", "pct", "cur", "date").map { "fmt_$it" },
+            "tabmenu" to listOf("rename", "duplicate", "delete", "left", "right").map { "tab_$it" },
+            "file" to listOf("new", "open", "saveas", "icsv", "ecsv", "ijson", "ejson"),   // last: its entries open dialogs
+        ).forEach { (menu, entries) ->
+            compose.onNodeWithTag(SheetTags.action(menu)).performClick()
+            compose.waitForIdle()
+            entries.forEach { compose.onNodeWithTag(SheetTags.action(it)).assertExists() }
+            if (menu != "file") compose.onNodeWithTag(SheetTags.action(entries.last())).performClick()
+            compose.waitForIdle()
+        }
+    }
+
     private fun sheetPage(): com.diegonmarcos.cloudcalc.sheetui.SheetState {
         launch()
         compose.onNodeWithTag(BottomNavTags.item("sheet")).performClick()

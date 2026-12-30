@@ -13,6 +13,7 @@ import com.diegonmarcos.cloudcalc.decide.JevStore
 import com.diegonmarcos.cloudcalc.sheet.A1
 import com.diegonmarcos.cloudcalc.sheet.Area
 import com.diegonmarcos.cloudcalc.sheetui.SheetHub
+import com.diegonmarcos.cloudcalc.sheetui.onMain
 import com.diegonmarcos.superapp.ai.AiRelay
 import com.diegonmarcos.superapp.ai.AiRelayBackend
 import com.diegonmarcos.superapp.ai.AiRelayed
@@ -52,7 +53,7 @@ object CalcAi {
     }
 }
 
-/** The AI's hands on the Sheet page: read the selection (or a range), write cells. Both run on the main thread through [SheetHubState.onMain]. */
+/** The AI's hands on the Sheet page: read the selection (or a range), write cells. Both run on the main thread through [onMain]. */
 object SheetTools {
     fun all(ctx: Context): List<AiTool> = listOf(Read(ctx), Write(ctx))
 

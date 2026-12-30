@@ -16,11 +16,13 @@ web = open(src + "/wasmJsMain/kotlin/com/diegonmarcos/cloudcalc/WebScreens.kt").
 def missing(text):
     block = text[text.index("private val WORKS"):text.index("private fun docOf")]
     listed = {k for args in re.findall(r'\bon\("(?:[^"\\]|\\.)*", ([^)]*)\)', block) for k in re.findall(r'"(\w+)"', args)}
+    # a ported kind has its own branch drawing the shared screen instead of a line
+    listed |= {k for heads in re.findall(r'(?m)^\s*((?:"\w+"(?:, )?)+) -> Web\w+\(', text) for k in re.findall(r'\w+', heads)}
     return sorted((kinds | apk) - listed)
 if not kinds or not apk or missing(web):
     sys.exit("FAIL the web says nothing about mode kind(s) %s" % missing(web))
-if missing(web.replace('"sheet")', '"sheetx")')) != ["sheet"]:
-    sys.exit("FAIL the mutant (the sheet kind dropped from the web) stayed green")
+if missing(web.replace('"sheet" ->', '"sheetx" ->')) != ["sheet"]:
+    sys.exit("FAIL the mutant (the sheet branch dropped from the web) stayed green")
 print("ok  %d declared and %d APK mode kinds each have a web line (mutant red)" % (len(kinds), len(apk)))
 PY
 if [ -z "${CLOUD_WEB_DIST:-}" ]; then

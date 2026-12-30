@@ -2,8 +2,6 @@
 
 package com.diegonmarcos.cloudcalc.ui
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
@@ -61,10 +59,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -73,17 +69,19 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
-import com.diegonmarcos.cloudcalc.Declarations
-import com.diegonmarcos.cloudcalc.R
 import com.diegonmarcos.cloudcalc.sheet.A1
 import com.diegonmarcos.cloudcalc.sheet.Area
 import com.diegonmarcos.cloudcalc.sheet.Fmt
 import com.diegonmarcos.cloudcalc.sheet.Format
 import com.diegonmarcos.cloudcalc.sheet.Refs
 import com.diegonmarcos.cloudcalc.sheet.Value
-import com.diegonmarcos.cloudcalc.sheetui.SheetHub
 import com.diegonmarcos.cloudcalc.sheet.Stat
+import com.diegonmarcos.cloudcalc.num.fmt
+import com.diegonmarcos.cloudcalc.sheetui.SheetClipboard
 import com.diegonmarcos.cloudcalc.sheetui.SheetState
+import com.diegonmarcos.fleet.platform.FleetDispatchers
+import com.diegonmarcos.fleet.platform.fleetResources
+import com.diegonmarcos.fleet.platform.fleetString
 import kotlin.math.roundToInt
 
 /** Test tags of the Sheet page. */
@@ -111,102 +109,102 @@ object SheetTags {
     fun action(id: String) = "sheet_action_$id"
 }
 
+/** How the Sheet page hands files out and takes them in: the APK's system pickers, the browser's file input and download. */
+interface SheetIo {
+    /** A button action that asks for a file and hands its text to [onText]. */
+    @Composable
+    fun rememberImport(onText: (String) -> Unit): () -> Unit
+
+    /** A button action that saves [text] under the given name. */
+    @Composable
+    fun rememberExport(mime: String, text: () -> String): (String) -> Unit
+}
+
 /** The Sheet page: tool row, name box + edit bar, the grid, and the sheet tabs. */
 @Composable
-fun SheetMode(@Suppress("UNUSED_PARAMETER") mode: Declarations.Mode) {
-    val ctx = LocalContext.current
-    val st = remember { SheetHub.get(ctx) }
+fun SheetPage(st: SheetState, clipboard: SheetClipboard, io: SheetIo) {
     st.rev // subscribe: every change redraws the page
     // Autosave: a moment after the last change, off the main thread.
     LaunchedEffect(st.rev) {
         kotlinx.coroutines.delay(600)
         val json = st.wb.toJson(); val n = st.name
-        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { st.files.write(n, json); st.files.lastName = n } }
+        kotlinx.coroutines.withContext(FleetDispatchers.io) { runCatching { st.files.write(n, json); st.files.lastName = n } }
     }
-    Column(Modifier.fillMaxSize().testTag(SheetTags.ROOT)) {
-        SheetToolbar(st)
+    Column(Modifier.fillMaxSize().probed(SheetTags.ROOT)) {
+        SheetToolbar(st, clipboard, io)
         SheetEditBar(st)
-        Box(Modifier.weight(1f).fillMaxWidth()) { SheetGrid(st) }
+        Box(Modifier.weight(1f).fillMaxWidth()) { SheetGrid(st, clipboard) }
         SheetTabs(st)
         // The status bar: stats of the selected numbers, while no formula is being edited.
-        SheetStatusBar(st)
+        SheetStatusBar(st, clipboard)
     }
 }
 
 @Composable
 private fun Tool(id: String, label: String, enabled: Boolean = true, onClick: () -> Unit) {
-    TextButton(onClick = onClick, enabled = enabled, modifier = Modifier.testTag(SheetTags.action(id))) { Text(label, fontSize = 12.sp, maxLines = 1) }
+    TextButton(onClick = onClick, enabled = enabled, modifier = Modifier.probed(SheetTags.action(id))) { Text(label, fontSize = 12.sp, maxLines = 1) }
 }
 
 @Composable
-private fun SheetToolbar(st: SheetState) {
+private fun SheetToolbar(st: SheetState, clipboard: SheetClipboard, io: SheetIo) {
     st.rev // read: Undo/Redo enablement follows every change
-    val ctx = LocalContext.current
+    val opened = fleetString("sheet_opened")
+    val notWorkbook = fleetString("sheet_not_workbook")
     var fmtMenu by remember { mutableStateOf(false) }
     var fileMenu by remember { mutableStateOf(false) }
     var dialog by remember { mutableStateOf("") }   // "saveas" | "open" | "new"
-    val importCsv = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) runCatching { ctx.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } }.getOrNull()?.let { st.importCsv(it) }
-    }
-    val importJson = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) runCatching { ctx.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } }.getOrNull()?.let {
-            st.message = ctx.getString(if (st.importJson(it)) R.string.sheet_opened else R.string.sheet_not_workbook)
-        }
-    }
-    val exportCsv = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
-        if (uri != null) runCatching { ctx.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(st.exportCsv()) } }
-    }
-    val exportJson = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        if (uri != null) runCatching { ctx.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(st.exportJson()) } }
-    }
+    val importCsv = io.rememberImport { st.importCsv(it) }
+    val importJson = io.rememberImport { st.message = if (st.importJson(it)) opened else notWorkbook }
+    val exportCsv = io.rememberExport("text/csv") { st.exportCsv() }
+    val exportJson = io.rememberExport("application/json") { st.exportJson() }
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
         Box {
-            TextButton(onClick = { fileMenu = true }, modifier = Modifier.testTag(SheetTags.action("file"))) { Text(stringResource(R.string.sheet_file), fontSize = 12.sp) }
+            TextButton(onClick = { fileMenu = true }, modifier = Modifier.probed(SheetTags.action("file"))) { Text(fleetString("sheet_file"), fontSize = 12.sp) }
             DropdownMenu(expanded = fileMenu, onDismissRequest = { fileMenu = false }) {
                 listOf(
-                    "new" to R.string.sheet_new, "open" to R.string.sheet_open, "saveas" to R.string.sheet_save_as,
-                    "icsv" to R.string.sheet_import_csv, "ecsv" to R.string.sheet_export_csv,
-                    "ijson" to R.string.sheet_import_json, "ejson" to R.string.sheet_export_json,
+                    "new" to "sheet_new", "open" to "sheet_open", "saveas" to "sheet_save_as",
+                    "icsv" to "sheet_import_csv", "ecsv" to "sheet_export_csv",
+                    "ijson" to "sheet_import_json", "ejson" to "sheet_export_json",
                 ).forEach { (id, label) ->
-                    DropdownMenuItem(text = { Text(stringResource(label)) }, modifier = Modifier.testTag(SheetTags.action(id)), onClick = {
+                    DropdownMenuItem(text = { Text(fleetString(label)) }, modifier = Modifier.testTag(SheetTags.action(id)), onClick = {
                         fileMenu = false
                         when (id) {
                             "new", "open", "saveas" -> dialog = id
-                            "icsv" -> importCsv.launch(arrayOf("*/*"))
-                            "ijson" -> importJson.launch(arrayOf("*/*"))
-                            "ecsv" -> exportCsv.launch(st.sheet + ".csv")
-                            "ejson" -> exportJson.launch(st.name + ".cloudsheet.json")
+                            "icsv" -> importCsv()
+                            "ijson" -> importJson()
+                            "ecsv" -> exportCsv(st.sheet + ".csv")
+                            "ejson" -> exportJson(st.name + ".cloudsheet.json")
                         }
                     })
                 }
             }
         }
-        TextButton(onClick = { st.undo() }, enabled = st.wb.canUndo, modifier = Modifier.testTag(SheetTags.UNDO)) { Text(stringResource(R.string.sheet_undo), fontSize = 12.sp) }
-        TextButton(onClick = { st.redo() }, enabled = st.wb.canRedo, modifier = Modifier.testTag(SheetTags.REDO)) { Text(stringResource(R.string.sheet_redo), fontSize = 12.sp) }
-        Tool("cut", stringResource(R.string.sheet_cut)) { st.cut(ctx) }
-        Tool("copy", stringResource(R.string.sheet_copy)) { st.copy(ctx) }
-        Tool("paste", stringResource(R.string.sheet_paste)) { st.paste(ctx) }
-        Tool("clear", stringResource(R.string.sheet_clear)) { st.clearSelection() }
-        Tool("insrow", stringResource(R.string.sheet_ins_row)) { st.insertRow() }
-        Tool("delrow", stringResource(R.string.sheet_del_row)) { st.deleteRow() }
-        Tool("inscol", stringResource(R.string.sheet_ins_col)) { st.insertCol() }
-        Tool("delcol", stringResource(R.string.sheet_del_col)) { st.deleteCol() }
-        TextButton(onClick = { st.extend = !st.extend }, modifier = Modifier.testTag(SheetTags.EXTEND)) {
-            Text(stringResource(if (st.extend) R.string.sheet_range_on else R.string.sheet_range), fontSize = 12.sp,
+        TextButton(onClick = { st.undo() }, enabled = st.wb.canUndo, modifier = Modifier.probed(SheetTags.UNDO)) { Text(fleetString("sheet_undo"), fontSize = 12.sp) }
+        TextButton(onClick = { st.redo() }, enabled = st.wb.canRedo, modifier = Modifier.probed(SheetTags.REDO)) { Text(fleetString("sheet_redo"), fontSize = 12.sp) }
+        Tool("cut", fleetString("sheet_cut")) { st.cut(clipboard) }
+        Tool("copy", fleetString("sheet_copy")) { st.copy(clipboard) }
+        Tool("paste", fleetString("sheet_paste")) { st.paste(clipboard) }
+        Tool("clear", fleetString("sheet_clear")) { st.clearSelection() }
+        Tool("insrow", fleetString("sheet_ins_row")) { st.insertRow() }
+        Tool("delrow", fleetString("sheet_del_row")) { st.deleteRow() }
+        Tool("inscol", fleetString("sheet_ins_col")) { st.insertCol() }
+        Tool("delcol", fleetString("sheet_del_col")) { st.deleteCol() }
+        TextButton(onClick = { st.extend = !st.extend }, modifier = Modifier.probed(SheetTags.EXTEND)) {
+            Text(fleetString(if (st.extend) "sheet_range_on" else "sheet_range"), fontSize = 12.sp,
                 color = if (st.extend) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
         }
         Box {
-            TextButton(onClick = { fmtMenu = true }, modifier = Modifier.testTag(SheetTags.action("format"))) { Text(stringResource(R.string.sheet_format), fontSize = 12.sp) }
+            TextButton(onClick = { fmtMenu = true }, modifier = Modifier.probed(SheetTags.action("format"))) { Text(fleetString("sheet_format"), fontSize = 12.sp) }
             DropdownMenu(expanded = fmtMenu, onDismissRequest = { fmtMenu = false }) {
                 listOf(
-                    "general" to (R.string.sheet_fmt_general to Format.GENERAL),
-                    "n0" to (R.string.sheet_fmt_number0 to Format.number(0)),
-                    "n2" to (R.string.sheet_fmt_number2 to Format.number(2)),
-                    "pct" to (R.string.sheet_fmt_percent to Format.percent(0)),
-                    "cur" to (R.string.sheet_fmt_currency to Format.currency("$", 2)),
-                    "date" to (R.string.sheet_fmt_date to Format.DATE),
+                    "general" to ("sheet_fmt_general" to Format.GENERAL),
+                    "n0" to ("sheet_fmt_number0" to Format.number(0)),
+                    "n2" to ("sheet_fmt_number2" to Format.number(2)),
+                    "pct" to ("sheet_fmt_percent" to Format.percent(0)),
+                    "cur" to ("sheet_fmt_currency" to Format.currency("$", 2)),
+                    "date" to ("sheet_fmt_date" to Format.DATE),
                 ).forEach { (id, p) ->
-                    DropdownMenuItem(text = { Text(stringResource(p.first)) }, modifier = Modifier.testTag(SheetTags.action("fmt_$id")), onClick = { fmtMenu = false; st.format(p.second) })
+                    DropdownMenuItem(text = { Text(fleetString(p.first)) }, modifier = Modifier.testTag(SheetTags.action("fmt_$id")), onClick = { fmtMenu = false; st.applyFormat(p.second) })
                 }
             }
         }
@@ -214,17 +212,17 @@ private fun SheetToolbar(st: SheetState) {
     if (st.message.isNotBlank()) Text(st.message, Modifier.padding(horizontal = CalcMetrics.gutter), style = MaterialTheme.typography.labelSmall)
     when (dialog) {
         "saveas", "new" -> NameDialog(
-            title = stringResource(if (dialog == "new") R.string.sheet_new else R.string.sheet_save_as),
+            title = fleetString(if (dialog == "new") "sheet_new" else "sheet_save_as"),
             initial = if (dialog == "new") "" else st.name, onDismiss = { dialog = "" },
         ) { n -> if (dialog == "new") st.newWorkbook(n) else st.saveAs(n); dialog = "" }
         "open" -> AlertDialog(
             onDismissRequest = { dialog = "" },
-            confirmButton = { TextButton(onClick = { dialog = "" }) { Text(stringResource(R.string.sheet_cancel)) } },
-            title = { Text(stringResource(R.string.sheet_open)) },
+            confirmButton = { TextButton(onClick = { dialog = "" }) { Text(fleetString("sheet_cancel")) } },
+            title = { Text(fleetString("sheet_open")) },
             text = {
                 Column {
                     val names = st.files.names()
-                    if (names.isEmpty()) Text(stringResource(R.string.sheet_no_files))
+                    if (names.isEmpty()) Text(fleetString("sheet_no_files"))
                     names.forEach { n ->
                         Text(n, Modifier.fillMaxWidth().clickable { st.open(n); dialog = "" }.padding(CalcMetrics.gap).testTag(SheetTags.action("file_$n")))
                     }
@@ -241,8 +239,8 @@ private fun NameDialog(title: String, initial: String, onDismiss: () -> Unit, on
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = { OutlinedTextField(text, { text = it }, singleLine = true, modifier = Modifier.testTag(SheetTags.action("name_field"))) },
-        confirmButton = { TextButton(enabled = text.isNotBlank(), onClick = { onOk(text) }, modifier = Modifier.testTag(SheetTags.action("name_ok"))) { Text(stringResource(R.string.sheet_ok)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.sheet_cancel)) } },
+        confirmButton = { TextButton(enabled = text.isNotBlank(), onClick = { onOk(text) }, modifier = Modifier.testTag(SheetTags.action("name_ok"))) { Text(fleetString("sheet_ok")) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(fleetString("sheet_cancel")) } },
     )
 }
 
@@ -273,18 +271,18 @@ private fun SheetEditBar(st: SheetState) {
     val transform = remember(st.draft.text) { refTransform(Refs.tokens(st.draft.text)) }
     Row(Modifier.fillMaxWidth().padding(horizontal = CalcMetrics.small), verticalAlignment = Alignment.CenterVertically) {
         OutlinedTextField(
-            box, { box = it }, Modifier.width(110.dp).testTag(SheetTags.NAME_BOX), singleLine = true,
+            box, { box = it }, Modifier.width(110.dp).probed(SheetTags.NAME_BOX), singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
             keyboardActions = KeyboardActions(onGo = { A1.parseArea(box)?.let { st.selectArea(it) } }),
         )
         OutlinedTextField(
-            st.draft, { st.type(it) }, Modifier.weight(1f).testTag(SheetTags.EDIT_BAR).onFocusChanged { if (it.isFocused) st.beginEdit() }, singleLine = true,
-            placeholder = { Text(stringResource(R.string.sheet_edit_hint)) },
+            st.draft, { st.type(it) }, Modifier.weight(1f).probed(SheetTags.EDIT_BAR).onFocusChanged { if (it.isFocused) st.beginEdit() }, singleLine = true,
+            placeholder = { Text(fleetString("sheet_edit_hint")) },
             visualTransformation = transform,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { st.commitEdit() }),
         )
-        TextButton(onClick = { st.commitEdit() }, modifier = Modifier.testTag(SheetTags.COMMIT)) { Text("✓") }
+        TextButton(onClick = { st.commitEdit() }, modifier = Modifier.probed(SheetTags.COMMIT)) { Text("✓") }
         TextButton(onClick = { st.cancelEdit() }) { Text("✗") }
     }
 }
@@ -295,7 +293,7 @@ private fun SheetEditBar(st: SheetState) {
  * horizontal scroll. Column widths and row heights are the sheet's, in dp.
  */
 @Composable
-private fun SheetGrid(st: SheetState) {
+private fun SheetGrid(st: SheetState, clipboard: SheetClipboard) {
     val rev = st.rev
     val sheet = st.wb.current
     val sheetName = sheet.name
@@ -339,7 +337,7 @@ private fun SheetGrid(st: SheetState) {
             cc to rr
         }
     }
-    Box(Modifier.fillMaxSize().onSizeChanged { viewport = it.width }.testTag(SheetTags.GRID)) {
+    Box(Modifier.fillMaxSize().onSizeChanged { viewport = it.width }.probed(SheetTags.GRID)) {
         Box(Modifier.fillMaxSize().horizontalScroll(hScroll)) {
             Column(Modifier.width(totalDp).fillMaxHeight()) {
                 // frozen column letters
@@ -359,7 +357,7 @@ private fun SheetGrid(st: SheetState) {
                         Box(Modifier.width(totalDp).height(h)) {
                             for (c in first..last) {
                                 val w = with(density) { (xs[c + 1] - xs[c]).toDp() }
-                                GridCell(st, sheetName, c, r, w, h, sel, refBoxes.lastOrNull { it.first.contains(c, r) }?.second, locate, Modifier.offset { IntOffset(headerPx + xs[c], 0) })
+                                GridCell(st, clipboard, sheetName, c, r, w, h, sel, refBoxes.lastOrNull { it.first.contains(c, r) }?.second, locate, Modifier.offset { IntOffset(headerPx + xs[c], 0) })
                             }
                             RowHeader(st, r, h, Modifier.offset { IntOffset(hScroll.value, 0) }.zIndex(1f))
                         }
@@ -396,8 +394,8 @@ private fun ColumnHeader(st: SheetState, c: Int, w: androidx.compose.ui.unit.Dp,
         // Long press: insert / delete for ALL the selected cols (one undo step each); references shift, deleted ones become #REF!.
         if (st.headerMenu == "col" && c == st.area.c1) {
             DropdownMenu(expanded = true, onDismissRequest = { st.headerMenu = "" }, modifier = Modifier.testTag(SheetTags.headerMenu("col"))) {
-                listOf("left" to R.string.sheet_col_insert_left, "right" to R.string.sheet_col_insert_right, "delete" to R.string.sheet_col_delete).forEach { (id, label) ->
-                    DropdownMenuItem(text = { Text(stringResource(label)) }, modifier = Modifier.testTag(SheetTags.headerMenu("col_$id")), onClick = {
+                listOf("left" to "sheet_col_insert_left", "right" to "sheet_col_insert_right", "delete" to "sheet_col_delete").forEach { (id, label) ->
+                    DropdownMenuItem(text = { Text(fleetString(label)) }, modifier = Modifier.testTag(SheetTags.headerMenu("col_$id")), onClick = {
                         st.headerMenu = ""
                         when (id) { "left" -> st.insertColsLeft(); "right" -> st.insertColsRight(); else -> st.deleteCol() }
                     })
@@ -433,8 +431,8 @@ private fun RowHeader(st: SheetState, r: Int, h: androidx.compose.ui.unit.Dp, mo
         // Long press: insert / delete for ALL the selected rows (one undo step each); references shift, deleted ones become #REF!.
         if (st.headerMenu == "row" && r == st.area.r1) {
             DropdownMenu(expanded = true, onDismissRequest = { st.headerMenu = "" }, modifier = Modifier.testTag(SheetTags.headerMenu("row"))) {
-                listOf("above" to R.string.sheet_row_insert_above, "below" to R.string.sheet_row_insert_below, "delete" to R.string.sheet_row_delete).forEach { (id, label) ->
-                    DropdownMenuItem(text = { Text(stringResource(label)) }, modifier = Modifier.testTag(SheetTags.headerMenu("row_$id")), onClick = {
+                listOf("above" to "sheet_row_insert_above", "below" to "sheet_row_insert_below", "delete" to "sheet_row_delete").forEach { (id, label) ->
+                    DropdownMenuItem(text = { Text(fleetString(label)) }, modifier = Modifier.testTag(SheetTags.headerMenu("row_$id")), onClick = {
                         st.headerMenu = ""
                         when (id) { "above" -> st.insertRowsAbove(); "below" -> st.insertRowsBelow(); else -> st.deleteRow() }
                     })
@@ -456,7 +454,7 @@ private fun RowHeader(st: SheetState, r: Int, h: androidx.compose.ui.unit.Dp, mo
 
 @Composable
 private fun GridCell(
-    st: SheetState, sheet: String, c: Int, r: Int, w: androidx.compose.ui.unit.Dp, h: androidx.compose.ui.unit.Dp, sel: Area,
+    st: SheetState, clipboard: SheetClipboard, sheet: String, c: Int, r: Int, w: androidx.compose.ui.unit.Dp, h: androidx.compose.ui.unit.Dp, sel: Area,
     refColor: Color?, locate: (Int, Int, Float, Float) -> Pair<Int, Int>, modifier: Modifier,
 ) {
     val v = st.wb.value(sheet, c, r)
@@ -493,14 +491,13 @@ private fun GridCell(
         )
         // The long-press menu on the selection: acts on the WHOLE range; each action is one undo step.
         if (active && st.cellMenu) {
-            val ctx = LocalContext.current
             DropdownMenu(expanded = true, onDismissRequest = { st.cellMenu = false }, modifier = Modifier.testTag(SheetTags.CELL_MENU)) {
                 listOf(
-                    "copy" to R.string.sheet_copy, "cut" to R.string.sheet_cut, "paste" to R.string.sheet_paste, "clear" to R.string.sheet_clear,
+                    "copy" to "sheet_copy", "cut" to "sheet_cut", "paste" to "sheet_paste", "clear" to "sheet_clear",
                 ).forEach { (id, label) ->
-                    DropdownMenuItem(text = { Text(stringResource(label)) }, modifier = Modifier.testTag(SheetTags.cellMenu(id)), onClick = {
+                    DropdownMenuItem(text = { Text(fleetString(label)) }, modifier = Modifier.testTag(SheetTags.cellMenu(id)), onClick = {
                         st.cellMenu = false
-                        when (id) { "copy" -> st.copy(ctx); "cut" -> st.cut(ctx); "paste" -> st.paste(ctx); else -> st.clearSelection() }
+                        when (id) { "copy" -> st.copy(clipboard); "cut" -> st.cut(clipboard); "paste" -> st.paste(clipboard); else -> st.clearSelection() }
                     })
                 }
             }
@@ -547,24 +544,27 @@ private fun SelectionHandle(
  * bar says which. Numbers are shown in the number format of the first selected number. A tap copies a figure.
  */
 @Composable
-private fun SheetStatusBar(st: SheetState) {
+private fun SheetStatusBar(st: SheetState, clipboard: SheetClipboard) {
     val s = st.selectionStats() ?: return
-    val ctx = LocalContext.current
+    val res = fleetResources()
+    // the res/ strings this bar formats have one argument each, written %1$s or %1$d
+    fun string(name: String) = requireNotNull(res.string(name)) { "res: no string $name" }
+    fun string(name: String, arg: Any) = string(name).replace("%1\$", "%").fmt(arg)
     val spread = if (s.format.kind == Format.Kind.DATE) Format.GENERAL else s.format   // a sum or deviation of dates is a count of days
     fun fmt(x: Double, f: Format = s.format) = Fmt.stat(x, f)   // at most 2 decimals, trailing zeros dropped
     val pct = { level: Double -> Fmt.general(level * 100) }
     val items = buildList {
-        add(Triple("sum", ctx.getString(R.string.sheet_stat_sum), fmt(s.sum, spread)))
-        add(Triple("avg", ctx.getString(R.string.sheet_stat_avg), fmt(s.avg)))
-        add(Triple("median", ctx.getString(R.string.sheet_stat_median), fmt(s.median)))
-        add(Triple("count", ctx.getString(R.string.sheet_stat_count), s.n.toString()))   // numeric cells only, right before StDev
-        s.stdev?.let { add(Triple("stdev", ctx.getString(R.string.sheet_stat_stdev), fmt(it, spread))) }
-        add(Triple("min", ctx.getString(R.string.sheet_stat_min), fmt(s.min)))
-        add(Triple("max", ctx.getString(R.string.sheet_stat_max), fmt(s.max)))
-        s.ci.forEach { add(Triple("ci_${pct(it.level)}", ctx.getString(R.string.sheet_stat_ci, pct(it.level)), "[" + fmt(it.low) + ", " + fmt(it.high) + "]")) }
-        if (s.ci.isNotEmpty()) add(Triple("dist", ctx.getString(R.string.sheet_stat_dist),
-            ctx.getString(if (s.dist == "t") R.string.sheet_stat_dist_t else R.string.sheet_stat_dist_z, s.n)))
-        if (s.errors > 0) add(Triple("errors", ctx.getString(R.string.sheet_stat_errors), s.errors.toString()))
+        add(Triple("sum", string("sheet_stat_sum"), fmt(s.sum, spread)))
+        add(Triple("avg", string("sheet_stat_avg"), fmt(s.avg)))
+        add(Triple("median", string("sheet_stat_median"), fmt(s.median)))
+        add(Triple("count", string("sheet_stat_count"), s.n.toString()))   // numeric cells only, right before StDev
+        s.stdev?.let { add(Triple("stdev", string("sheet_stat_stdev"), fmt(it, spread))) }
+        add(Triple("min", string("sheet_stat_min"), fmt(s.min)))
+        add(Triple("max", string("sheet_stat_max"), fmt(s.max)))
+        s.ci.forEach { add(Triple("ci_${pct(it.level)}", string("sheet_stat_ci", pct(it.level)), "[" + fmt(it.low) + ", " + fmt(it.high) + "]")) }
+        if (s.ci.isNotEmpty()) add(Triple("dist", string("sheet_stat_dist"),
+            string(if (s.dist == "t") "sheet_stat_dist_t" else "sheet_stat_dist_z", s.n)))
+        if (s.errors > 0) add(Triple("errors", string("sheet_stat_errors"), s.errors.toString()))
     }.let { all -> Stat.barIds(s).mapNotNull { id -> all.firstOrNull { it.first == id } } }   // the order Stat.barIds defines
     Row(
         Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant).horizontalScroll(rememberScrollState())
@@ -574,9 +574,8 @@ private fun SheetStatusBar(st: SheetState) {
         items.forEach { (id, label, value) ->
             Column(
                 Modifier.clickable {
-                    val cm = ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                    cm.setPrimaryClip(android.content.ClipData.newPlainText(label, value))
-                    st.message = ctx.getString(R.string.sheet_stat_copied, value)
+                    clipboard.copyText(label, value)
+                    st.message = string("sheet_stat_copied", value)
                 }.padding(vertical = CalcMetrics.small).testTag(SheetTags.stat(id)),
             ) {
                 Text(label, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
@@ -594,8 +593,8 @@ private fun SheetTabs(st: SheetState) {
     var renaming by remember { mutableStateOf("") }
     val names = st.wb.sheetNames()
     Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant), verticalAlignment = Alignment.CenterVertically) {
-        TextButton(onClick = { st.addSheet() }, modifier = Modifier.testTag(SheetTags.ADD_TAB)) { Text("＋") }
-        LazyRow(Modifier.weight(1f).testTag(SheetTags.TABS)) {
+        TextButton(onClick = { st.addSheet() }, modifier = Modifier.probed(SheetTags.ADD_TAB)) { Text("＋") }
+        LazyRow(Modifier.weight(1f).probed(SheetTags.TABS)) {
             itemsIndexed(names, key = { _, n -> n }) { i, n ->
                 val on = i == st.wb.active
                 Box {
@@ -612,14 +611,14 @@ private fun SheetTabs(st: SheetState) {
             }
         }
         Box {
-            TextButton(onClick = { menu = true }, modifier = Modifier.testTag(SheetTags.action("tabmenu"))) { Text("⋮") }
+            TextButton(onClick = { menu = true }, modifier = Modifier.probed(SheetTags.action("tabmenu"))) { Text("⋮") }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                 val cur = st.sheet
                 listOf(
-                    "rename" to R.string.sheet_rename, "duplicate" to R.string.sheet_duplicate, "delete" to R.string.sheet_delete,
-                    "left" to R.string.sheet_move_left, "right" to R.string.sheet_move_right,
+                    "rename" to "sheet_rename", "duplicate" to "sheet_duplicate", "delete" to "sheet_delete",
+                    "left" to "sheet_move_left", "right" to "sheet_move_right",
                 ).forEach { (id, label) ->
-                    DropdownMenuItem(text = { Text(stringResource(label)) }, modifier = Modifier.testTag(SheetTags.action("tab_$id")), onClick = {
+                    DropdownMenuItem(text = { Text(fleetString(label)) }, modifier = Modifier.testTag(SheetTags.action("tab_$id")), onClick = {
                         menu = false
                         when (id) {
                             "rename" -> renaming = cur
@@ -635,7 +634,7 @@ private fun SheetTabs(st: SheetState) {
     }
     if (renaming.isNotEmpty()) {
         val old = renaming
-        NameDialog(stringResource(R.string.sheet_rename), old, { renaming = "" }) { n ->
+        NameDialog(fleetString("sheet_rename"), old, { renaming = "" }) { n ->
             st.message = if (st.rename(old, n)) "" else st.wb.nameProblem(n, old).orEmpty()
             renaming = ""
         }

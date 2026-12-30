@@ -12,6 +12,12 @@ const dist = process.env.CLOUD_WEB_DIST;
 const shots = path.join(process.env.RUNNER_TEMP || os.tmpdir(), "web-shots");
 fs.mkdirSync(shots, { recursive: true });
 const ui = JSON.parse(fs.readFileSync(path.join(app, "build.json"), "utf8")).ui;
+// the ported modes, by kind: the controls each must draw (LocalControlProbe), in place of the listing of the APK screen's texts
+const CONTROLS = {
+  sheet: ["sheet_root", "sheet_grid", "sheet_name_box", "sheet_edit_bar", "sheet_commit", "sheet_tabs", "sheet_add_tab", "sheet_undo", "sheet_redo", "sheet_extend",
+    ...["file", "cut", "copy", "paste", "clear", "insrow", "delrow", "inscol", "delcol", "format", "tabmenu"].map((a) => `sheet_action_${a}`)],
+};
+const kindOf = Object.fromEntries(ui.modes.map((m) => [m.id, m.kind]));
 const pages = ui.sections.flatMap((s) => s.pages.map((p) => ({ tab: p.id, section: s.id, modes: ui.modes.filter((m) => m.tab === p.id).map((m) => m.id) })));
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".wasm": "application/wasm", ".ttf": "font/ttf", ".json": "application/json" };
 const BASE = "http://calc.test/";
@@ -45,6 +51,7 @@ const open = async (to) => {
 await page.goto(BASE);
 await page.waitForFunction(() => document.body.dataset.calcPage, null, { timeout: 90000 });
 let opened = 0;
+const checked = new Set();
 for (const p of pages) {
   if (!p.modes.length) { bad.push(`page ${p.tab} declares no mode`); continue; }
   for (const mode of p.modes) {
@@ -53,6 +60,12 @@ for (const p of pages) {
       await page.waitForTimeout(150);
       if (mode === p.modes[0]) { await page.waitForTimeout(600); await page.screenshot({ path: path.join(shots, `${p.section}-${p.tab}.png`) }); }
       opened++;
+      const want = CONTROLS[kindOf[mode]];
+      if (want) {
+        await page.waitForFunction((w) => { const have = (document.body.dataset.calcControls || "").split(" "); return w.every((t) => have.includes(t)) && !have.includes("web_text_dump"); }, want, { timeout: 10000 })
+          .catch(async () => bad.push(`${p.tab}/${mode} lacks its controls; drawn: ${await page.evaluate(() => document.body.dataset.calcControls)}`));
+        checked.add(kindOf[mode]);
+      }
     } catch (e) { bad.push(`${p.tab}/${mode} did not open (shows ${await shown()})`); }
   }
 }
@@ -72,6 +85,7 @@ for (const up of [36, 24, 48, 60]) {
   }
 }
 for (const s of ui.bottom_nav) if (!reached.has(s)) bad.push(`the bottom bar never opened section ${s}`);
+for (const kind of Object.keys(CONTROLS)) if (!checked.has(kind)) bad.push(`no mode of the ported kind ${kind} was checked`);
 if (!requested.some((r) => r.endsWith(".ttf"))) bad.push("the bundled math font was never loaded");
 
 await browser.close();

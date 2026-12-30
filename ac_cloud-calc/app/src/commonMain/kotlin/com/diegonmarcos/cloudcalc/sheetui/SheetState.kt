@@ -1,10 +1,5 @@
 package com.diegonmarcos.cloudcalc.sheetui
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
-import android.os.Handler
-import android.os.Looper
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -19,31 +14,47 @@ import com.diegonmarcos.cloudcalc.sheet.Refs
 import com.diegonmarcos.cloudcalc.sheet.Stat
 import com.diegonmarcos.cloudcalc.sheet.Stats
 import com.diegonmarcos.cloudcalc.sheet.Workbook
-import java.io.File
-import java.util.concurrent.CountDownLatch
+import com.diegonmarcos.fleet.platform.KvStore
 
-/** Workbooks on disk: app-private storage, one JSON file per workbook. */
-class SheetFiles(private val dir: File, private val prefs: android.content.SharedPreferences?) {
-    init { dir.mkdirs() }
-
-    fun names(): List<String> = (dir.listFiles { f -> f.name.endsWith(EXT) }?.map { it.name.removeSuffix(EXT) } ?: emptyList()).sorted()
-    fun read(name: String): String? = File(dir, safe(name) + EXT).takeIf { it.isFile }?.readText()
-    fun write(name: String, json: String) { File(dir, safe(name) + EXT).writeText(json) }
-    fun delete(name: String) { File(dir, safe(name) + EXT).delete() }
+/** Workbooks on the device, one JSON document per workbook. The APK: a file each in app-private storage; the browser: a key each. */
+interface SheetFiles {
+    fun names(): List<String>
+    fun read(name: String): String?
+    fun write(name: String, json: String)
+    fun delete(name: String)
     var lastName: String
-        get() = prefs?.getString(LAST, null) ?: DEFAULT
-        set(v) { prefs?.edit()?.putString(LAST, v)?.apply() }
 
     companion object {
         const val EXT = ".cloudsheet.json"
         const val DEFAULT = "Workbook"
-        private const val LAST = "sheet_last"
+        const val LAST = "sheet_last"
         fun safe(n: String): String = n.trim().replace(Regex("[^A-Za-z0-9 _.()-]"), "_").ifBlank { DEFAULT }
     }
 }
 
+/** [SheetFiles] over a key/value store (the browser's localStorage): the same names and documents as the APK's files. */
+class KvSheetFiles(private val kv: KvStore) : SheetFiles {
+    private fun key(name: String) = SheetFiles.safe(name) + SheetFiles.EXT
+    override fun names(): List<String> = kv.keys().filter { it.endsWith(SheetFiles.EXT) }.map { it.removeSuffix(SheetFiles.EXT) }.sorted()
+    override fun read(name: String): String? = kv.getString(key(name))
+    override fun write(name: String, json: String) = kv.putString(key(name), json)
+    override fun delete(name: String) = kv.remove(key(name))
+    override var lastName: String
+        get() = kv.getString(SheetFiles.LAST) ?: SheetFiles.DEFAULT
+        set(v) = kv.putString(SheetFiles.LAST, v)
+}
+
 /** The ClipData label of this app's copies: item 1 then holds the raw cells (formulas). */
 const val CLIP_LABEL = "cloudcalc-sheet"
+
+/** The device clipboard as the Sheet page uses it. */
+interface SheetClipboard {
+    /** A copy of cells: [tsv] the values, for other spreadsheets; [formulas] the raw cells, for this app where the clipboard carries both. */
+    fun set(tsv: String, formulas: String)
+    fun copyText(label: String, text: String)
+    /** Hands [onResult] the clipboard's text and this app's own raw cells; null where there is none or it cannot be read. */
+    fun read(onResult: (text: String?, ours: String?) -> Unit)
+}
 
 /** What the Sheet page and the AI tools share: the workbook, the selection, the clipboard and the files. */
 class SheetState(val files: SheetFiles) {
@@ -229,7 +240,7 @@ class SheetState(val files: SheetFiles) {
     fun undo() { if (wb.undo()) bump() }
     fun redo() { if (wb.redo()) bump() }
     fun clearSelection() { wb.clear(sheet, area); bump() }
-    fun format(f: Format) { wb.setFormat(sheet, area, f); bump() }
+    fun applyFormat(f: Format) { wb.setFormat(sheet, area, f); bump() }
 
     fun insertRow() { wb.insertRows(sheet, area.r1, area.rows); bump() }
     fun deleteRow() { wb.deleteRows(sheet, area.r1, area.rows); bump() }
@@ -269,27 +280,21 @@ class SheetState(val files: SheetFiles) {
     fun move(n: String, delta: Int) { val i = wb.sheetNames().indexOf(n); if (i >= 0) { wb.moveSheet(n, i + delta); bump() } }
 
     // clipboard
-    private fun sys(ctx: Context) = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-
-    fun copy(ctx: Context) {
+    fun copy(clipboard: SheetClipboard) {
         val a = area.let { Area(it.c1, it.r1, minOf(it.c2, usedCols()), minOf(it.r2, usedRows())) }
         clip = wb.copy(sheet, a)
         clipTsv = wb.toTsv(sheet, a)
-        // Item 0: the values as TSV, for other spreadsheets. Item 1: the raw cells (formulas kept), for this app.
-        val formulas = wb.toTsv(sheet, a, formulas = true)
-        runCatching { sys(ctx).setPrimaryClip(ClipData.newPlainText(CLIP_LABEL, clipTsv).apply { addItem(ClipData.Item(formulas)) }) }
+        clipboard.set(clipTsv, wb.toTsv(sheet, a, formulas = true))
     }
 
     /** Copy, then clear the range at once (one undo step brings the cells back). */
-    fun cut(ctx: Context) { copy(ctx); clearSelection() }
+    fun cut(clipboard: SheetClipboard) { copy(clipboard); clearSelection() }
 
-    fun paste(ctx: Context) {
-        val text = runCatching { sys(ctx).primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(ctx)?.toString() }.getOrNull()
+    fun paste(clipboard: SheetClipboard) = clipboard.read { text, ours ->
         val c = clip
-        val ours = runCatching { sys(ctx).primaryClip?.takeIf { it.description?.label == CLIP_LABEL && it.itemCount > 1 }?.getItemAt(1)?.text?.toString() }.getOrNull()
         val a = if (c != null && (text == null || text == clipTsv)) wb.paste(sheet, area.c1, area.r1, c)
         else if (ours != null && text == clipTsv) wb.pasteText(sheet, area.c1, area.r1, ours)
-        else if (!text.isNullOrEmpty()) wb.pasteText(sheet, area.c1, area.r1, text) else return
+        else if (!text.isNullOrEmpty()) wb.pasteText(sheet, area.c1, area.r1, text) else return@read
         selectArea(a)
     }
 
@@ -321,30 +326,4 @@ class SheetState(val files: SheetFiles) {
     fun importCsv(text: String) { wb.importCsv(sheet, text); bump() }
     fun exportJson(): String = wb.toJson()
     fun importJson(text: String): Boolean = wb.load(text).also { if (it) bump() }
-
-    /** Run [block] on the main thread and wait for it (the AI tools call from a worker thread). */
-    fun <T> onMain(block: () -> T): T {
-        if (Looper.myLooper() == Looper.getMainLooper()) return block()
-        var out: Result<T>? = null
-        val latch = CountDownLatch(1)
-        Handler(Looper.getMainLooper()).post { out = runCatching(block); latch.countDown() }
-        latch.await()
-        return out!!.getOrThrow()
-    }
-}
-
-/** The one SheetState of the process, so the Sheet page and the AI tools see the same workbook. */
-object SheetHub {
-    @Volatile private var state: SheetState? = null
-
-    fun get(ctx: Context): SheetState = state ?: synchronized(this) {
-        state ?: run {
-            val app = ctx.applicationContext
-            SheetState(SheetFiles(File(app.filesDir, "sheets"), app.getSharedPreferences("cloud_calc", Context.MODE_PRIVATE))).also { state = it }
-        }
-    }
-
-    /** For tests: forget the process-wide state. */
-    fun reset() { state = null }
-
 }
