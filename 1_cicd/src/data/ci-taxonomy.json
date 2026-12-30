@@ -823,6 +823,7 @@
    "drive-control-sheet-mutation.yml": "ac_cloud-drive",
    "drive-topnav-fresh-tests.yml": "ac_cloud-drive",
    "drive-usb-mutation.yml": "ac_cloud-drive",
+   "drive-wasm-compile.yml": "ac_cloud-drive",
    "finterm-freestack-mutation.yml": "ad_Capital-Stack-FinTerminal",
    "finterm-index-emulator.yml": "ad_Capital-Stack-FinTerminal",
    "finterm-markz-emulator.yml": "ad_Capital-Stack-FinTerminal",
