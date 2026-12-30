@@ -36,6 +36,24 @@ await context.route("**/*", (route) => {
   return route.fulfill({ status: 200, headers: cors, contentType: "application/json", body: "{}" });
 });
 
+// A framed page can erase the chrome drawn around it (an iframe over the Compose canvas): the share of the commonest colour in the
+// top bar's band of the picture, where 1 is a band with nothing drawn in it.
+const TOP_BAR = 0.06;
+async function flatTop(png) {
+  const page = await context.newPage();
+  const share = await page.evaluate(async ({ data, part }) => {
+    const img = new Image(); img.src = "data:image/png;base64," + data; await img.decode();
+    const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
+    const x = c.getContext("2d"); x.drawImage(img, 0, 0);
+    const d = x.getImageData(0, 0, c.width, Math.round(c.height * part)).data, n = new Map();
+    for (let i = 0; i < d.length; i += 4) { const k = (d[i] << 16) | (d[i + 1] << 8) | d[i + 2]; n.set(k, (n.get(k) || 0) + 1); }
+    let most = 0; for (const v of n.values()) if (v > most) most = v;
+    return most / (d.length / 4);
+  }, { data: png.toString("base64"), part: TOP_BAR });
+  await page.close();
+  return share;
+}
+
 const seen = new Map();
 for (const id of pages) {
   const page = await context.newPage();
@@ -47,6 +65,7 @@ for (const id of pages) {
     await page.waitForTimeout(2500);
     const shot = await page.screenshot({ path: path.join(shots, `ac_cloud-c3-${id}.png`) });
     if (shot.length < 6000) bad.push(`${id} drew a blank page (${shot.length} bytes of screenshot)`);
+    if (page.frames().length > 1 && await flatTop(shot) >= 0.999) bad.push(`${id} frames a page and drew no top bar`);
     const sum = crypto.createHash("sha256").update(shot).digest("hex");
     if (seen.has(sum)) bad.push(`${id} draws exactly what ${seen.get(sum)} draws`);
     seen.set(sum, id);

@@ -254,6 +254,11 @@ android {
 
 dependencies {
     commonMainImplementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'   // #2490 commonMain parses the enhance presets and answers
+    // #2490 the shell and the Enhancers are commonMain: the multiplatform libs they draw with, for the APK and the page alike
+    ['bottomnav', 'ui-icons', 'ui-nav-bars', 'theme-background', 'ui-kit', 'canvas-core', 'canvas-draw', 'canvas-play', 'platform'].each {
+        commonMainImplementation project(":libs:$it")
+    }
+    commonMainImplementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0'
     implementation project(':libs:core')
     implementation project(':libs:fleet-endpoints-android')   // FleetBoot: the bearer path of libs:core's log upload
     // The fleet's navigation: NavDecl and the top-bar scaffold's drawer (libs:bottomnav), the first row with
@@ -305,3 +310,13 @@ dependencies {
 // #1809 the FluidSynth libraries and headers exist before anything is configured, compiled or packaged
 preBuild.dependsOn tasksFetchFluidSynth
 tasks.matching { it.name.startsWith('configureCMake') || it.name.startsWith('buildCMake') || it.name.contains('JniLib') }.configureEach { dependsOn tasksFetchFluidSynth }
+
+// #2490 the web build (-Pfleet.wasm=true): the same commonMain shell, hosted by src/wasmJsMain
+if (findProperty('fleet.wasm') == 'true') {
+    apply plugin: 'org.jetbrains.compose'   // puts skiko.mjs beside the page; the root declares the version
+    // the page has no res/values: the palette of libs:canvas-core's colors.xml travels as a document
+    def palette = new groovy.xml.XmlSlurper().parse(file('../../ab_cloud-libs-shared/libs/canvas-core/src/main/res/values/colors.xml')).color
+        .collectEntries { [(it.@name.text()): it.text().trim().substring(1)] }
+    ext.fleetWebDocs = [palette: groovy.json.JsonOutput.toJson(palette)]
+    apply from: '../../ab_cloud-libs-shared/web-host/fleet-web.gradle'   // Main.kt, index.html, the declarations
+}

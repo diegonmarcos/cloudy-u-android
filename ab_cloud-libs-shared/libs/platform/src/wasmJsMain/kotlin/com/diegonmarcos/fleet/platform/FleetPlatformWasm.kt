@@ -26,6 +26,10 @@ internal actual fun platformIoDispatcher(): CoroutineDispatcher = Dispatchers.De
   Node.prototype.insertBefore = function (n, ref) { if (n.parentNode === this && n.isConnected) { this.moveBefore(n, ref || null); return n; } return insert.call(this, n, ref); }; }""")
 private external fun jsKeepFrames()
 
+// Every frame here sits over the Compose canvas. Current Chromium then stops showing what Compose draws around it (the page's top
+// bar went missing) unless the frame is composited with the canvas; an opacity just under 1 makes it so and cannot be seen.
+private const val FRAME_OPACITY = "0.999"
+
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal actual fun platformWebPane(url: String, modifier: Modifier) {
@@ -37,6 +41,7 @@ internal actual fun platformWebPane(url: String, modifier: Modifier) {
                 style.border = "none"
                 style.width = "100%"
                 style.height = "100%"
+                style.opacity = FRAME_OPACITY
             }
         },
         modifier = modifier,
@@ -56,6 +61,7 @@ internal actual fun platformHostedWeb(host: WebHost, modifier: Modifier) {
                 style.border = "none"
                 style.width = "100%"
                 style.height = "100%"
+                style.opacity = FRAME_OPACITY
             }
         },
         modifier = modifier,
