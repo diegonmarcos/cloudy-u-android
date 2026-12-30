@@ -15,6 +15,9 @@ typealias AvatarSpec = CgcSpec
  * a broken avatar. The rules live in libs:cgc-3d (CgcConfig, mutation-proven); this is the app's thin facade over them.
  */
 object Avatar {
+    /** The declared editor of this build (data/avatar.json). */
+    val declared: AvatarSpec by lazy { spec(Decl.avatarJson) }
+
     fun spec(json: String): AvatarSpec = CgcSpec.parse(json)
 
     fun engine(spec: AvatarSpec): AvatarEngine = AvatarEngines.forId(spec.engine)
