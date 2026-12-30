@@ -754,6 +754,7 @@ dependencies {
     implementation project(':libs:shell-client')
     // The AI tab: the fleet's AI chat over the fleet agent gateway (no token on the phone). It brings libs:model-catalogue along.
     implementation project(':libs:ai')
+    implementation project(':libs:platform')   // #2490 FleetRoute and the HTTP seam the shared runtime lists read through
     // #1855 P1 SERVES the fleet's repository contract (RepoWorkspaceService, RepoCloneActivity); Cloud Code and others bind it.
     implementation project(':libs:repo-workspace')
     // #646 THE DECLARED GIT AUTH+OPS CHAIN, one ordered declaration (libs-shared
@@ -847,6 +848,20 @@ if (findProperty('fleet.wasm') == 'true') {
         outputs.dir(layout.buildDirectory.dir('generated/drive-web'))
         doLast { new File(outputs.files.singleFile, 'DriveBuild.kt').setText(inputs.properties['source'], 'UTF-8') }
     }
+    // The page's addresses: build.json::web names services, the fleet declaration holds their public legs. No mesh address reaches the page.
+    def fleetServices = new groovy.json.JsonSlurper().parse(file('../../aa_cloud-superapp/data/fleet-endpoints.json')).fleet_endpoints.services
+    def service = { String id -> fleetServices.find { it.id == id } ?: { throw new GradleException("build.json::web names '${id}', which fleet-endpoints.json does not declare") }() }
+    def gateway = service(buildJson.web.ai.gateway_service).browser_url
+    def lists = service(buildJson.web.runtime.service)
+    if (!gateway || !lists.public_domain) throw new GradleException("build.json::web.ai / web.runtime: the named service has no public route in fleet-endpoints.json")
+    def json = { Object v -> groovy.json.JsonOutput.toJson(v) }
+    ext.fleetWebDocs = [
+        web_ai: json([gateway_url: gateway, chat_path: buildJson.web.ai.chat_path]),
+        web_runtime: json([base: "${lists.public_scheme ?: 'https'}://${lists.public_domain}${lists.public_path ?: ''}".toString(), path: buildJson.web.runtime.path,
+                           datasets: buildJson.web.runtime.datasets.findAll { k, v -> !k.startsWith('_') }]),
+        web_words: json(buildJson.web.words.findAll { k, v -> !k.startsWith('_') }),
+        web_git_cloud: json([base_url: buildJson.ui.sync.git.api.base_url, cloud_list: buildJson.ui.sync.cloud_list]),
+    ]
     apply from: '../../ab_cloud-libs-shared/web-host/fleet-web.gradle'   // Main.kt, index.html, strings, colours (calls AppRoot)
     kotlin {
         sourceSets {
@@ -855,7 +870,7 @@ if (findProperty('fleet.wasm') == 'true') {
             commonMain.kotlin.srcDir('../../ab_cloud-libs-shared/libs/git-repos/src/commonMain/kotlin')
             commonMain.kotlin.srcDir('../../ab_cloud-libs-shared/libs/git-ui/src/commonMain/kotlin')
             commonMain.dependencies {
-                ['ui-kit', 'bottomnav', 'ui-nav-bars', 'ui-icons', 'git-sync'].each { implementation project(":libs:$it") }
+                ['ui-kit', 'bottomnav', 'ui-nav-bars', 'ui-icons', 'git-sync', 'platform', 'ai'].each { implementation project(":libs:$it") }
                 implementation 'org.jetbrains.compose.animation:animation:1.9.3'
                 implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'
                 implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0'
