@@ -6,8 +6,6 @@
 package io.element.android.libraries.pushproviders.unifiedpush
 
 import android.app.Notification
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.app.Service
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -15,6 +13,10 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import androidx.core.app.NotificationChannelCompat
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import dev.zacsweers.metro.Inject
 import io.element.android.libraries.architecture.bindings
 import io.element.android.libraries.core.extensions.runCatchingExceptions
@@ -135,9 +137,9 @@ class FleetNtfyService : Service() {
     }
 
     private fun notification(): Notification {
-        val manager = getSystemService(NotificationManager::class.java)
-        manager?.createNotificationChannel(NotificationChannel(CHANNEL, "Push connection", NotificationManager.IMPORTANCE_MIN))
-        return Notification.Builder(this, CHANNEL)
+        val channel = NotificationChannelCompat.Builder(CHANNEL, NotificationManagerCompat.IMPORTANCE_MIN).setName("Push connection").build()
+        NotificationManagerCompat.from(this).createNotificationChannel(channel)
+        return NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(applicationInfo.icon)
             .setContentTitle("Listening for messages")
             .setOngoing(true)
@@ -154,7 +156,7 @@ class FleetNtfyService : Service() {
 
         /** Starts or re-subscribes. A start from the background can be refused; the next app start or reboot retries. */
         fun start(context: Context) {
-            runCatchingExceptions { context.startForegroundService(Intent(context, FleetNtfyService::class.java)) }
+            runCatchingExceptions { ContextCompat.startForegroundService(context, Intent(context, FleetNtfyService::class.java)) }
                 .onFailure { Timber.w(it, "Fleet ntfy: service not started") }
         }
     }

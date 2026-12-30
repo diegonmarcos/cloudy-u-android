@@ -39,7 +39,7 @@ dependencies {
     api 'androidx.compose.ui:ui'
     api 'androidx.compose.foundation:foundation'
     api 'androidx.compose.material3:material3'
-    api project(':libs:canvas-core')
+    commonMainApi project(':libs:canvas-core')   // #2490 the shared sources read JSON through it on every target
     // #1892 the Chladni plate (pattern math and Compose drawing) shared with Cloud Calc's sound meter
     commonMainApi project(':libs:cymatics')
     // the engine's session flow and live-note channel (audio/Engine.kt)
