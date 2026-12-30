@@ -12,12 +12,13 @@ done
 for x in phone_state phone_numbers sms_read usage_access; do
   jq -e --arg x "$x" '.perms.needs | index($x)' build.json >/dev/null && ok "perm $x via libs:perms" || bad "perm $x"
 done
-# #1415 SIM / Status / Usage are tabs of the one Configs (DialerConfigsActivity); test-dialer-configs-nav.sh holds the entry and the tabs.
+# #1415 SIM / Status / Usage are tabs of the one Configs (DialerConfigsScreen, Settings > Apps Configs #2484); test-dialer-configs-nav.sh holds the entry and the tabs.
 C=app/src/main/kotlin/org/fossify/phone/configs/DialerConfigsActivity.kt
 for f in SimCardsPage SimStatusPage SimUsagePage FleetGeneralPage FleetAboutPage AppPermsSection; do
   grep -q "$f(" $C && ok "Configs draws $f" || bad "Configs lacks $f"
 done
-grep -q '\.configs\.DialerConfigsActivity' app/src/main/AndroidManifest.xml && ok "activity in manifest" || bad "manifest"
+grep -q '\.configs\.DialerConfigsActivity' app/src/main/AndroidManifest.xml && ok "redirect activity in manifest" || bad "manifest"
+grep -q 'DialerConfigsScreen(' app/src/main/kotlin/org/fossify/phone/activities/MainActivity.kt && ok "MainActivity draws the Configs inline" || bad "Configs is not inline"
 grep -q 'SafeEncryptedPrefs.prefs' $S/SimManualStore.kt && ok "manual SIM data encrypted" || bad "not encrypted"
 if grep -rnE 'getSharedPreferences|PreferenceManager|EncryptedSharedPreferences\.create' $S; then bad "plain prefs in sim/"; else ok "no plain prefs in sim/"; fi
 if grep -rnE 'Log\.[dviwe]\(|println\(' $S; then bad "logging in sim/ (never log PIN/PUK)"; else ok "no logging in sim/"; fi

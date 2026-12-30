@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # #1415 Cloud Dialer navigation contract, mutation-proven:
-#   C  ONE Configs entry: the top bar's Configs icon opens DialerConfigsActivity; no second entry (no Configs menu items,
+#   C  ONE Configs, inline under Settings > Apps Configs (#2484); DialerConfigsActivity only redirects there; no second entry (no Configs menu items,
 #      no FleetConfigs* menu helpers, no overflow ⋮ by the search bar, no SimConfigsActivity).
 #   P  the Configs pages are tabs of the top nav bar, declared in build.json::configs_pages.top_nav in the order
-#      General | Perms | SIM | Status | Usage | About, baked into BuildConfig and each drawn by DialerConfigsActivity.
+#      General | Perms | SIM | Status | Usage | About, baked into BuildConfig and each drawn by DialerConfigsScreen.
 #   S  Status / SIM / Usage / SIMs use the shared Configs v2 rows and tables (no hand-made rows that overflow), Configs has back.
 #   B  the bottom nav is SMS | Keypad | Calls | Home | VoIP | SIMs | Contacts (#1528); Keypad, VoIP and SIMs are in-shell pages.
 #   R  every compileOnly dependency of a linked lib that the app reaches is linked by the app (sha-61326f78 crashed with
@@ -17,9 +17,10 @@ check() { # $1 = app dir; prints FAIL lines, returns the number of failures
   local MA="$K/activities/MainActivity.kt" CA="$K/configs/DialerConfigsActivity.kt" SP="$K/sim/SimPages.kt"
   bad() { echo "FAIL $1"; n=$((n + 1)); }
   # C
-  [ "$(grep -rho 'DialerConfigsActivity\.intent(' "$K" | wc -l)" = 2 ] && grep -q 'DialerConfigsActivity.intent(' "$K/configs/DialerPermsLink.kt" || bad "C1 DialerConfigsActivity.intent( must be called by MainActivity and by DialerPermsLink only"
-  grep -q 'startActivity(DialerConfigsActivity.intent(this, page))' "$MA" && grep -q 'onConfigs = { openConfigs() }' "$MA" \
-    && grep -q 'onConfigsPage = { p -> openConfigs(p.id) }' "$MA" || bad "C2 the top bar's Configs (and the dropdown's General / About) do not open the one DialerConfigsActivity"
+  [ "$(grep -rho 'DialerConfigsActivity\.intent(' "$K" | wc -l)" = 1 ] && grep -q 'DialerConfigsActivity.intent(' "$K/configs/DialerPermsLink.kt" || bad "C1 DialerConfigsActivity.intent( must be called by DialerPermsLink only"
+  grep -q 'DialerConfigsScreen(' "$MA" && grep -q 'onConfigs = { openConfigs() }' "$MA" \
+    && grep -q 'onConfigsPage = { p -> openConfigs(p.id) }' "$MA" || bad "C2 the top bar's Configs (and the dropdown's General / About) do not open the one inline Configs"
+  grep -q 'Intent(this, MainActivity::class.java)' "$CA" && ! grep -q 'setContent' "$CA" && grep -q 'openLinkedConfigs(intent)' "$MA" || bad "C7 DialerConfigsActivity does not redirect to the inline Configs"
   grep -rqE 'FleetConfigs(Entries|Menu|Buttons|Activity)\b|menu\.add\(.*Configs' "$K" && bad "C3 a second Configs entry (FleetConfigs* helper or a Configs menu item)"
   grep -qE 'showAsAction="(never|ifRoom|collapseActionView)' "$d/app/src/main/res/menu/menu.xml" && bad "C4 menu.xml has an item that can fall into the ⋮ overflow"
   grep -q 'overflowIcon = null' "$MA" || bad "C5 the search bar's ⋮ overflow icon is not removed"
@@ -34,7 +35,7 @@ check() { # $1 = app dir; prints FAIL lines, returns the number of failures
   for id in general perms sim status usage about; do grep -q "\"$id\" -> " "$CA" || bad "P5 Configs draws no page for tab $id"; done
   grep -q 'android:name=".configs.DialerConfigsActivity"' "$d/app/src/main/AndroidManifest.xml" || bad "P6 DialerConfigsActivity not in the manifest"
   # S
-  grep -q 'TAG_BACK' "$CA" && grep -q 'onBack = { finish() }' "$CA" || bad "S1 Configs has no working back"
+  grep -q 'TAG_BACK' "$CA" && grep -q 'onBack = { configsPage.value = null }' "$MA" || bad "S1 Configs has no working back"
   for f in ConfigsRow ConfigsTable ConfigsCard; do grep -q "$f(" "$SP" || bad "S2 SIM pages do not use $f"; done
   grep -qE 'Text\(r\.(label|value)' "$SP" && bad "S3 a hand-made label/value row in the SIM pages"
   grep -q 'SimsOverviewPage(' "$MA" || bad "S4 the SIMs tab draws no SimsOverviewPage"
@@ -101,7 +102,8 @@ mutant "top_nav not baked" "sed -i 's|\"CONFIGS_TOP_NAV\"|\"CONFIGS_X\"|' app/bu
 mutant "pages not in the top nav bar" "sed -i 's|NavBarTopSecondRow(|SomeOtherRow(|' $K/configs/DialerConfigsActivity.kt" P4
 mutant "Status tab draws nothing" "sed -i 's|\"status\" -> |\"st\" -> |' $K/configs/DialerConfigsActivity.kt" P5
 mutant "Configs not in the manifest" "sed -i 's|.configs.DialerConfigsActivity|.configs.Gone|' app/src/main/AndroidManifest.xml" P6
-mutant "back does nothing" "sed -i 's|onBack = { finish() }|onBack = { }|' $K/configs/DialerConfigsActivity.kt" S1
+mutant "back does nothing" "sed -i 's|onBack = { configsPage.value = null }|onBack = { }|' $K/activities/MainActivity.kt" S1
+mutant "the old address no longer redirects" "sed -i 's|Intent(this, MainActivity::class.java)|Intent()|' $K/configs/DialerConfigsActivity.kt" C7
 mutant "Status off the shared table" "sed -i 's|ConfigsTable(|Table(|g' $K/sim/SimPages.kt" S2
 mutant "a hand-made row in Status" "printf '// Text(r.label)\n' >> $K/sim/SimPages.kt" S3
 mutant "SIMs tab draws nothing" "sed -i 's|SimsOverviewPage(c)|Unit|' $K/activities/MainActivity.kt" S4
