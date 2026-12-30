@@ -18,7 +18,7 @@ import kotlinx.serialization.json.JsonPrimitive
  * A value no source gave reads "not available: <why>"; nothing is estimated.
  */
 object DeploysModel {
-    enum class Page(val id: String, val title: String) { DECLARED("declared", "Cont-Declared"), DEPLOYED("deployed", "Cont-Deployed") }
+    enum class Page(val id: String, val title: String) { DECLARED("declared", "Declared"), DEPLOYED("deployed", "Deployed") }
     enum class Kind { CONTAINER, UNDECLARED, TERRAFORM, FLAKES, PHONE, APP, EVENT, WEB }
 
     val VIEWS = listOf("category" to "Per Category", "host" to "Per Host", "repo" to "Per Repo")
@@ -120,6 +120,8 @@ object DeploysModel {
         /** #2466 the map's numbers: "disk" bytes, "ram" bytes, "cpu" cores (Declared) or percent (Deployed); absent = no source. */
         val metrics: Map<String, Double> = emptyMap(),
         val repo: String = "",
+        /** #2481 the deploys of this item (epoch seconds to tone), what the sparkline and the age filter read. */
+        val history: List<Pair<Long, Tone>> = emptyList(),
     ) {
         fun text(col: String): String = cells[col]?.text.orEmpty()
     }
@@ -183,7 +185,7 @@ object DeploysModel {
         fun item(
             key: String, name: String, kind: Kind, host: String, runClass: String, path: List<String>, cells: Map<String, Cell>, flags: Set<String>,
             facts: List<Fact>, sections: List<Section> = emptyList(), url: String = "", meta: Map<String, String> = emptyMap(), extraSearch: String = "",
-            urls: List<String> = emptyList(), metrics: Map<String, Double> = emptyMap(), repo: String = "",
+            urls: List<String> = emptyList(), metrics: Map<String, Double> = emptyMap(), repo: String = "", history: List<Pair<Long, Tone>> = emptyList(),
         ) {
             val old = oldRows[key]?.also { used.add(key) }
             val tone = cells.values.map { it.tone }.let { t -> if (Tone.BAD in t) Tone.BAD else if (Tone.WARN in t) Tone.WARN else if (Tone.OK in t) Tone.OK else Tone.NONE }
@@ -192,11 +194,14 @@ object DeploysModel {
                 key, host, cells[if (page == Page.DECLARED) "deployed" else "drift"]?.text.orEmpty(), tone, name, old?.reason ?: facts.firstOrNull()?.value.orEmpty(), old?.metric.orEmpty(),
                 facts = (facts + old?.facts.orEmpty()).distinct(), sections = sections + old?.sections.orEmpty(), url = url.ifBlank { old?.url.orEmpty() }, meta = old?.meta.orEmpty() + meta,
             )
-            out += Item(key, name, kind, host, runClass, path, cells, flags, tone, detail, (listOf(name, host, extraSearch) + path + cells.values.map { it.text } + urls).joinToString(" ").lowercase(), urls, metrics, repo)
+            out += Item(key, name, kind, host, runClass, path, cells, flags, tone, detail, (listOf(name, host, extraSearch) + path + cells.values.map { it.text } + urls).joinToString(" ").lowercase(), urls, metrics, repo, (history + listOfNotNull(old?.atS?.takeIf { it > 0 }?.let { it to tone })).distinctBy { it.first })
         }
 
-        fun eventsOf(host: String, names: Set<String>?) = events.filter { it.meta["host"].let { h -> h == host || h == "deploy log" } && (names == null || it.title.substringBefore("  ").trim() in names) }
-            .take(if (names == null) 100 else 10).map { Line(it.tone, "${StoresBoard.dateTime(it.atS)}  ${it.title}  ${it.reason.take(90)}") }
+        fun eventRows(host: String, names: Set<String>?) = events.filter { it.meta["host"].let { h -> h == host || h == "deploy log" } && (names == null || it.title.substringBefore("  ").trim() in names) }
+            .take(if (names == null) 100 else 10)
+        fun historyOf(host: String, names: Set<String>?) = eventRows(host, names).filter { it.atS > 0 }.map { it.atS to it.tone }
+
+        fun eventsOf(host: String, names: Set<String>?) = eventRows(host, names).map { Line(it.tone, "${StoresBoard.dateTime(it.atS)}  ${it.title}  ${it.reason.take(90)}") }
 
         // ── containers, per targeted host
         for (e in containers) {
@@ -322,7 +327,7 @@ object DeploysModel {
                     listOf(Section("Deploy history", history.ifEmpty { listOf(Line(Tone.NONE, na("no deploy of this service in the deploy log or the host history"))) })),
                     url = if (e.folder.isBlank()) "" else "https://github.com/${StoresBoard.OWNER}/cloudy-u-containers/blob/main/${e.folder}/build.json",
                     meta = mapOf("hostId" to hid, "hostLabel" to label, "hostKind" to StoresPipeline.HostKind.VM.name, "item" to svc, "kind" to "container", "container" to e.name),
-                    extraSearch = "${e.image} ${fact(e, "volumes")} ${e.category}", urls = routes, metrics = metrics, repo = "cloudy-u-containers",
+                    extraSearch = "${e.image} ${fact(e, "volumes")} ${e.category}", urls = routes, metrics = metrics, repo = "cloudy-u-containers", history = historyOf(label, setOf(svc, e.name)),
                 )
             }
         }
@@ -484,7 +489,7 @@ object DeploysModel {
                     "class" to Cell("EVENT"), "host" to Cell(host), "ram" to Cell("\u2014"), "image" to Cell("\u2014"), "data" to Cell("\u2014"), "idle" to Cell("\u2014"),
                     "deploy" to Cell("${age(nowS, r.atS)} \u00B7 ${r.metric}".trimEnd(' ', '\u00B7'), r.tone), "deployed" to Cell(if (r.state == "event failed") "event failed" else "event", r.tone),
                 ),
-                setOf("event"), emptyList(), url = r.url,
+                setOf("event"), emptyList(), url = r.url, history = listOfNotNull(r.atS.takeIf { it > 0 }?.let { it to r.tone }),
             )
             used.add(r.id)
         }
@@ -583,6 +588,40 @@ object DeploysModel {
 
     fun lines(items: List<Item>, view: String, note: (String) -> String): List<Line2> = when (view) { "host" -> byHost(items, note); "repo" -> byRepo(items); else -> byCategory(items, 0, "") }
 
+    // ── #2481 Declared vs Deployed ────────────────────────────────────────────
+
+    /** The declared RAM limit keeps its own column beside the RAM in use: same id, two meanings. */
+    const val RAM_DECLARED = "ram_d"
+
+    fun compareColumns(urls: Int = 1): List<Col> {
+        val deployed = columns(Page.DEPLOYED, urls)
+        val declared = columns(Page.DECLARED, urls).filter { c -> deployed.none { it.id == c.id } }
+        return deployed + Col(RAM_DECLARED, "RAM limit", 62) + declared
+    }
+
+    fun compareChips(): List<Pair<String, String>> = (chips(Page.DEPLOYED) + chips(Page.DECLARED)).distinctBy { it.first }
+
+    /** One row per key of either page: the live cells win where both say something, the declared facts and sections stay. */
+    fun compare(declared: List<Item>, deployed: List<Item>): List<Item> {
+        val live = deployed.associateBy { it.key }
+        val rows = declared.map { d ->
+            val l = live[d.key]
+            val cells = LinkedHashMap(d.cells)
+            l?.cells?.let { cells.putAll(it) }
+            d.cells["ram"]?.let { cells[RAM_DECLARED] = it }
+            if (l == null) d.copy(cells = cells) else d.copy(
+                cells = cells, flags = d.flags + l.flags, tone = if (DeployConsole.severity(l.tone) <= DeployConsole.severity(d.tone)) l.tone else d.tone,
+                detail = l.detail.copy(facts = (l.detail.facts + d.detail.facts).distinct(), sections = (l.detail.sections + d.detail.sections).distinct()),
+                search = d.search + " " + l.search, urls = (l.urls + d.urls).distinct(), metrics = d.metrics + l.metrics, history = (l.history + d.history).distinct(),
+            )
+        } + deployed.filter { l -> declared.none { it.key == l.key } }
+        val cols = compareColumns(urlCount(rows))
+        return rows.map { item ->
+            val missing = cols.filter { it.id !in item.cells }
+            if (missing.isEmpty()) item else item.copy(cells = item.cells + missing.map { it.id to Cell(na2("not on this side")) })
+        }
+    }
+
     // ── summary cards ────────────────────────────────────────────────────────
 
     fun summary(page: Page, items: List<Item>, i: Input): List<Pair<String, String>> {
@@ -621,8 +660,7 @@ object DeploysModel {
     // ── export ───────────────────────────────────────────────────────────────
 
     /** Header then one row per item: the path levels, the name, then the page's columns, exactly the table's cells. */
-    fun grid(page: Page, items: List<Item>): List<List<String>> {
-        val cols = columns(page, urlCount(items))
+    fun grid(page: Page, items: List<Item>, cols: List<Col> = columns(page, urlCount(items))): List<List<String>> {
         return listOf(listOf("Project", "Cat1", "Cat2", "Cat3", "Container") + cols.map { it.label }) +
             items.map { it -> (0..3).map { n -> it.path.getOrElse(n) { "" } } + it.name + cols.map { c -> it.text(c.id) } }
     }
@@ -630,14 +668,14 @@ object DeploysModel {
     /** The rows of [lines] in the order the screen draws them. */
     fun ordered(lines: List<Line2>): List<Item> = lines.filterIsInstance<Line2.Of>().map { it.item }
 
-    fun markdown(page: Page, items: List<Item>, asOf: String, commit: String): String =
-        "# ${page.title}\n\nas of $asOf \u00B7 source commit ${commit.ifBlank { "not available" }}\n\n" + RoutesExport.markdown(grid(page, items)) + "\n"
+    fun markdown(page: Page, items: List<Item>, asOf: String, commit: String, cols: List<Col> = columns(page, urlCount(items)), title: String = page.title): String =
+        "# $title\n\nas of $asOf \u00B7 source commit ${commit.ifBlank { "not available" }}\n\n" + RoutesExport.markdown(grid(page, items, cols)) + "\n"
 
-    fun csv(page: Page, items: List<Item>, asOf: String, commit: String): String =
-        RoutesExport.csv(listOf(listOf("As of", asOf), listOf("Source commit", commit.ifBlank { "not available" })) + grid(page, items))
+    fun csv(page: Page, items: List<Item>, asOf: String, commit: String, cols: List<Col> = columns(page, urlCount(items))): String =
+        RoutesExport.csv(listOf(listOf("As of", asOf), listOf("Source commit", commit.ifBlank { "not available" })) + grid(page, items, cols))
 
-    fun json(page: Page, items: List<Item>, asOf: String, commit: String): String {
-        val g = grid(page, items)
+    fun json(page: Page, items: List<Item>, asOf: String, commit: String, cols: List<Col> = columns(page, urlCount(items))): String {
+        val g = grid(page, items, cols)
         return JsonObject(mapOf(
             "page" to JsonPrimitive(page.id), "as_of" to JsonPrimitive(asOf), "source_commit" to JsonPrimitive(commit),
             "rows" to kotlinx.serialization.json.JsonArray(g.drop(1).map { r -> JsonObject(g.first().zip(r).associate { (k, v) -> k to JsonPrimitive(v) }) }),

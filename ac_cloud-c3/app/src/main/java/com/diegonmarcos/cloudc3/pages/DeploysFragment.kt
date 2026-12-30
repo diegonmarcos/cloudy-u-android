@@ -42,6 +42,8 @@ class DeploysFragment : KitComposeFragment() {
                 loadView = { prefs.getString("view_${it.id}", null) },
                 saveView = { p, v -> prefs.edit().putString("view_${p.id}", v).apply() },
                 export = { share(it) },
+                loadPref = { prefs.getString(it, null) },
+                savePref = { k, v -> prefs.edit().putString(k, v).apply() },
                 openUrl = { (activity as? C3HealthFragment.UrlClickListener)?.onUrlClicked(it) },
                 probe = { httpProbe(it) },
                 runWorkflow = { body, what ->
@@ -57,17 +59,21 @@ class DeploysFragment : KitComposeFragment() {
         val client = remember(ctx) { StoresActionClient(ctx) }
         DriftUi.shared.runAction = { r, dry -> client.run(r, dry) }
         val refresh: suspend (List<String>, Boolean) -> Unit = { keys, force -> StoresStore.prime(ctx, keys); StoresStore.refresh(ctx, keys, force = force) }
-        if (shelf != null) return DeployWebappsHost(shelf, visible, platform)
-        if (id == ACTIONS) return DeployActionsHost(StoresStore.reads, StoresStore.busy, visible, platform, refresh)
-        DeploysHost(
-            DeploysModel.Page.entries.first { it.id == id }, StoresStore.reads, StoresStore.busy, visible, platform,
-            refresh = refresh,
-            actions = { r ->
-                val kind = r.meta["kind"]
-                val host = r.meta["hostId"]
-                if (kind != null && host != null) ActionRow(kind, StoresPipeline.Host(host, r.meta["hostLabel"].orEmpty().ifBlank { host }, runCatching { StoresPipeline.HostKind.valueOf(r.meta["hostKind"].orEmpty()) }.getOrDefault(StoresPipeline.HostKind.VM)), r.meta["item"].orEmpty(), r.meta["pkg"].orEmpty(), DriftUi.shared)
-            },
-        )
+        DeployTheme(platform) {
+            when {
+                shelf != null -> DeployWebappsHost(shelf, visible, platform)
+                id == ACTIONS -> DeployActionsHost(StoresStore.reads, StoresStore.busy, visible, platform, refresh)
+                DeployBins.Kind.entries.any { it.id == id } -> DeployBinsHost(DeployBins.Kind.entries.first { it.id == id }, StoresStore.reads, StoresStore.busy, visible, platform, refresh)
+                else -> DeployContainersHost(
+                    StoresStore.reads, StoresStore.busy, visible, platform, refresh,
+                    actions = { r ->
+                        val kind = r.meta["kind"]
+                        val host = r.meta["hostId"]
+                        if (kind != null && host != null) ActionRow(kind, StoresPipeline.Host(host, r.meta["hostLabel"].orEmpty().ifBlank { host }, runCatching { StoresPipeline.HostKind.valueOf(r.meta["hostKind"].orEmpty()) }.getOrDefault(StoresPipeline.HostKind.VM)), r.meta["item"].orEmpty(), r.meta["pkg"].orEmpty(), DriftUi.shared)
+                    },
+                )
+            }
+        }
         DriftUi.shared.action?.let { ActionDialog(it, DriftUi.shared) }
     }
 
@@ -88,8 +94,8 @@ class DeploysFragment : KitComposeFragment() {
     companion object {
         private const val ARG_PAGE = "deploys_page"
         const val ACTIONS = "actions"
-        fun newInstance(page: DeploysModel.Page) = of(page.id)
-        /** #2464 [id] = a [DeploysModel.Page] id, a webapps shelf id or [ACTIONS]. */
+        const val CONTAINERS = "containers"
+        /** #2464 [id] = [CONTAINERS], a webapps shelf id, a [DeployBins.Kind] id or [ACTIONS]. */
         fun of(id: String) = DeploysFragment().apply { arguments = Bundle().apply { putString(ARG_PAGE, id) } }
     }
 }

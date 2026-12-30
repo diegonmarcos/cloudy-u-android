@@ -22,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.testTag
@@ -103,20 +104,27 @@ fun DeployActionsScreen(rows: List<DeployActions.Row>, running: List<DeployActio
     var open by remember { mutableStateOf<String?>(null) }
     var copied by remember { mutableStateOf("") }
     var confirm by remember { mutableStateOf<String?>(null) }
-    val shown = DeployActions.filter(rows, type, result, query)
+    var repo by remember { mutableStateOf("") }
+    var host by remember { mutableStateOf("") }
+    var age by remember { mutableStateOf("") }
+    var sort by remember { mutableStateOf("") }
+    val shown = DeployActions.sorted(DeployActions.filter(rows, type, result, query).filter {
+        (repo.isEmpty() || it.engine.repo == repo) && (host.isEmpty() || it.engine.hosts == host) && DeployConsole.ageOk(age, now / 1000, it.lastRunAt)
+    }, sort, now)
     fun export(id: String) {
         val view = id == "view"
         val grid = DeployActions.grid(if (id == "all") rows else shown, running, now)
         if (id == "all" || view) { clipboard.setText(AnnotatedString(DeployActions.export("md", "c3-actions", grid).text)); copied = "Copied ${grid.size - 1} rows" }
         else onExport(DeployActions.export(id, "c3-actions", grid))
     }
-    Column(Modifier.fillMaxSize().testTag(DeployActionTags.ROOT)) {
+    Column(Modifier.fillMaxSize().nestedScroll(rememberPullRefresh(onRefresh)).testTag(DeployActionTags.ROOT)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = KitStoreRow.padH, vertical = KitStoreRow.tight)) {
             Text("Actions \u00B7 ${rows.size} engines", color = p.textPrimary, fontSize = KitStoreRow.title, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             DeployChip(if (busy) "reading..." else "Check now", !busy, DeployActionTags.REFRESH, onRefresh)
         }
         if (note.isNotBlank()) Text(note, color = p.warn, fontSize = KitStoreRow.caption, modifier = Modifier.padding(horizontal = KitStoreRow.padH))
         if (outcome.isNotBlank()) Text(outcome, color = p.accent, fontSize = KitStoreRow.caption, modifier = Modifier.padding(horizontal = KitStoreRow.padH))
+        SummaryStrip(DeployActions.summary(rows, running, now))
         Text("In progress ${running.count { it.status == "in progress" }} \u00B7 Queued ${running.count { it.status == "queued" }} \u00B7 Waiting consent ${running.count { it.status == "waiting consent" }} \u00B7 Failed last run ${rows.count { it.result == DeployActions.FAILED }}",
             color = p.textSecondary, fontSize = KitStoreRow.caption, modifier = Modifier.padding(horizontal = KitStoreRow.padH))
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = KitStoreRow.padH)) {
@@ -132,8 +140,17 @@ fun DeployActionsScreen(rows: List<DeployActions.Row>, running: List<DeployActio
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = KitStoreRow.padH)) {
             (listOf("") + rows.map { it.result }.distinct()).forEach { r -> DeployChip("Result ${r.ifEmpty { "all" }} ${rows.count { r.isEmpty() || it.result == r }}", result == r, DeployActionTags.result(r)) { result = r } }
         }
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = KitStoreRow.padH)) {
+            DeployChip("Repo: ${repo.ifEmpty { "all" }}", repo.isNotEmpty(), DeployActionTags.filter("engine_repo")) { repo = DeployConsole.next(repo, rows.map { it.engine.repo }) }
+            DeployChip("Host: ${host.ifEmpty { "all" }}", host.isNotEmpty(), DeployActionTags.filter("engine_host")) { host = DeployConsole.next(host, rows.map { it.engine.hosts }) }
+            DeployChip("Age: ${DeployConsole.AGES.first { it.first == age }.second}", age.isNotEmpty(), DeployActionTags.filter("engine_age")) { age = DeployConsole.next(age, DeployConsole.AGES.map { it.first }) }
+        }
+        Row(Modifier.fillMaxWidth().padding(horizontal = KitStoreRow.padH, vertical = KitStoreRow.tight)) {
+            DeployActions.SORTS.forEach { (id, label) -> SortHead(sort, id, label, DeploysTags.sort(id), Modifier.weight(1f)) { sort = it } }
+        }
         LazyColumn(Modifier.fillMaxWidth().weight(1f).testTag(DeployActionTags.LIST)) {
-            shown.groupBy { it.engine.group }.forEach { (group, of) ->
+            // a sort ranks every engine in one list; without one they stay in their groups
+            (if (sort.isEmpty()) shown.groupBy { it.engine.group } else mapOf("all engines, sorted" to shown)).forEach { (group, of) ->
                 item(key = "g:$group") {
                     Row(Modifier.fillMaxWidth().background(p.surface).clickable { folded = if (group in folded) folded - group else folded + group }.padding(horizontal = KitStoreRow.padH, vertical = 4.dp).testTag(DeployActionTags.group(group))) {
                         Text((if (group in folded) "\u25B8 " else "\u25BE ") + group, color = p.accent, fontSize = KitStoreRow.caption, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
@@ -147,7 +164,8 @@ fun DeployActionsScreen(rows: List<DeployActions.Row>, running: List<DeployActio
                         Row {
                             Text(r.engine.name, color = p.textPrimary, fontSize = KitStoreRow.body, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                             Text(r.engine.type.uppercase(), color = p.accent, fontSize = KitStoreRow.caption, modifier = Modifier.width(72.dp))
-                            Text(r.result, color = when (r.result) { DeployActions.FAILED -> p.bad; DeployActions.OK -> p.ok; else -> p.warn }, fontSize = KitStoreRow.caption)
+                            Sparkline(r.history)
+                            StateChip(DeployActions.tone(r.result), r.result)
                         }
                         Text("${cells[2]} \u00B7 ${cells[3]} \u00B7 last ${cells[5]}", color = p.textSecondary, fontSize = KitStoreRow.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         if (open == key) {

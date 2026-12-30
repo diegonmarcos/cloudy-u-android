@@ -3708,8 +3708,14 @@
      "label": "Deploys",
      "children": [
       {
+       "id": "stores_deploy_actions",
+       "label": "Actions",
+       "api": [],
+       "mcp": []
+      },
+      {
        "id": "stores_deployments",
-       "label": "Cont-Declared",
+       "label": "Containers",
        "api": [
         "/stores",
         "/stores/*",
@@ -3722,8 +3728,8 @@
        "mcp": []
       },
       {
-       "id": "stores_drift",
-       "label": "Cont-Deployed",
+       "id": "stores_js",
+       "label": "Webapps-Js",
        "api": [],
        "mcp": []
       },
@@ -3734,14 +3740,14 @@
        "mcp": []
       },
       {
-       "id": "stores_js",
-       "label": "Webapps-JS",
+       "id": "stores_bin_apk",
+       "label": "Bin-Apk",
        "api": [],
        "mcp": []
       },
       {
-       "id": "stores_deploy_actions",
-       "label": "Actions",
+       "id": "stores_bin_deb",
+       "label": "Bin-Deb",
        "api": [],
        "mcp": []
       }

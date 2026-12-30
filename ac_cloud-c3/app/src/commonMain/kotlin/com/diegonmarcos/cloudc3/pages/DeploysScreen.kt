@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Text
@@ -28,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -48,6 +48,13 @@ object DeploysTags {
     const val ASOF = "deploys_asof"
     const val REFRESH = "deploys_refresh"
     const val SEARCH = "deploys_search"
+    const val REPO = "deploys_repo"
+    const val AGE = "deploys_age"
+    fun sort(col: String) = "deploys_sort_$col"
+    fun expand(key: String) = "deploys_expand_$key"
+    fun panel(key: String) = "deploys_panel_$key"
+    fun state(key: String) = "deploys_state_$key"
+    fun link(key: String, i: Int) = "deploys_link_${key}_$i"
     const val LIST = "deploys_list"
     const val NOTE = "deploys_note"
     fun view(id: String) = "deploys_view_$id"
@@ -77,6 +84,13 @@ data class DeploysUi(
     val busy: Boolean = false, val note: String = "",
     /** #2464 null = the containers page; else the webapps shelf the page draws. */
     val shelf: DeployWebapps.Shelf? = null,
+    /** #2481 a page with its own columns, chips and title (Declared vs Deployed, Bin-Apk, Bin-Deb); null = the page's own. */
+    val cols: List<DeploysModel.Col>? = null,
+    val chips: List<Pair<String, String>>? = null,
+    val title: String? = null,
+    val nowS: Long = 0,
+    /** The Table | Map switch: only where the rows carry the map's numbers. */
+    val map: Boolean = true,
 )
 
 @Composable
@@ -97,16 +111,20 @@ fun DeployChip(label: String, on: Boolean, tag: String, onClick: () -> Unit) {
 }
 
 private val NAME_WIDTH = 140.dp
+private val STATE_WIDTH = 96.dp
+private val SPARK_WIDTH = 84.dp
 
 @Composable
-private fun TableRow(item: DeploysModel.Item, cols: List<DeploysModel.Col>, side: ScrollState, onClick: () -> Unit) {
+private fun TableRow(item: DeploysModel.Item, cols: List<DeploysModel.Col>, side: ScrollState, expanded: Boolean, onExpand: () -> Unit, onClick: () -> Unit) {
     val p = LocalKitPalette.current
     val drift = "drift" in item.flags
     Column(Modifier.fillMaxWidth().then(if (drift) Modifier.background(p.bad.copy(alpha = 0.14f)) else Modifier).clickable(onClick = onClick).testTag(DeploysTags.row(item.key))) {
         Row(Modifier.fillMaxWidth().padding(horizontal = KitStoreRow.padH, vertical = KitStoreRow.tight), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(7.dp).clip(CircleShape).background(ink(item.tone)))
+            Text(if (expanded) "\u25BE" else "\u25B8", color = p.accent, fontSize = KitStoreRow.body, modifier = Modifier.clickable(onClick = onExpand).padding(end = KitStoreRow.tight).testTag(DeploysTags.expand(item.key)))
             Text(item.name, color = p.textPrimary, fontSize = KitStoreRow.caption, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(start = KitStoreRow.tight).width(NAME_WIDTH))
+                modifier = Modifier.width(NAME_WIDTH))
+            Box(Modifier.width(STATE_WIDTH)) { StateChip(DeployConsole.stateTone(item.tone, item.flags), DeployConsole.stateWord(item.tone, item.flags), DeploysTags.state(item.key)) }
+            Box(Modifier.width(SPARK_WIDTH)) { Sparkline(item.history) }
             Row(Modifier.weight(1f).horizontalScroll(side)) {
                 cols.forEach { c ->
                     val cell = item.cells[c.id]
@@ -137,6 +155,8 @@ fun DeploysScreen(
     detailSections: (DeploysModel.Item) -> List<StoresBoard.Section> = { emptyList() },
     detailExtra: @Composable (StoresBoard.Row) -> Unit = {},
     detailHost: StoresDetailHost = { onDismiss, content -> StoresSheet(onDismiss, content) },
+    /** #2481 lines a page adds to an expanded row (a sidecar or a registry read asked for on demand). */
+    panelLines: @Composable (DeploysModel.Item) -> List<StoresBoard.Line> = { emptyList() },
 ) {
     val p = LocalKitPalette.current
     val clipboard = LocalClipboardManager.current
@@ -150,11 +170,16 @@ fun DeploysScreen(
     var query by remember(ui.page) { mutableStateOf("") }
     var open by remember(ui.page) { mutableStateOf<String?>(null) }
     var copied by remember(ui.page) { mutableStateOf("") }
+    var repo by remember(ui.page) { mutableStateOf("") }
+    var age by remember(ui.page) { mutableStateOf("") }
+    // #2481 "col" or "-col" (descending); "" = the grouped order. A refresh and a filter keep it.
+    var sort by remember(ui.page, ui.title) { mutableStateOf("") }
+    var expanded by remember(ui.page) { mutableStateOf(setOf<String>()) }
     val side = rememberScrollState()
-    val shown = DeploysModel.filter(ui.items, chip, host, query)
-    val lines = DeploysModel.lines(shown, grouping, hostNote)
-    val cols = DeploysModel.columns(ui.page, DeploysModel.urlCount(ui.items))
-    val chips = if (ui.shelf == null) DeploysModel.chips(ui.page) else DeployWebapps.chips(ui.page)
+    val shown = DeploysModel.filter(ui.items, chip, host, query).filter { (repo.isEmpty() || it.repo == repo) && DeployConsole.ageOk(age, ui.nowS, it.history.maxOfOrNull { h -> h.first }) }
+    val lines = if (sort.isEmpty()) DeploysModel.lines(shown, grouping, hostNote) else DeploySort.sorted(shown, sort).map { DeploysModel.Line2.Of(it) }
+    val cols = ui.cols ?: DeploysModel.columns(ui.page, DeploysModel.urlCount(ui.items))
+    val chips = ui.chips ?: if (ui.shelf == null) DeploysModel.chips(ui.page) else DeployWebapps.chips(ui.page)
     val root = if (isMap) DeployMapModel.tree(shown, grouping, metric) else null
     val hosts = ui.items.map { it.host }.filter { it.isNotBlank() }.distinct()
     val containers = ui.items.count { it.kind == DeploysModel.Kind.CONTAINER }
@@ -162,7 +187,7 @@ fun DeploysScreen(
 
     fun export(id: String) {
         val all = DeploysModel.ordered(DeploysModel.lines(ui.items, grouping, hostNote))
-        val name = "c3-${ui.page.id}" + (ui.shelf?.let { "-${it.id}" } ?: "")
+        val name = "c3-" + (ui.title?.lowercase()?.replace(' ', '-') ?: ui.page.id) + (ui.shelf?.let { "-${it.id}" } ?: "")
         if (root != null) {
             // #2466 the Map exports its legend rows: of the whole set for the files and Copy all, of the block on screen for Copy view
             val whole = listOf(DeployMapModel.tree(ui.items, grouping, metric))
@@ -180,20 +205,20 @@ fun DeploysScreen(
             return
         }
         when (id) {
-            "md" -> onExport(DeploysExport("$name.md", "text/markdown", DeploysModel.markdown(ui.page, all, ui.asOf, ui.commit)))
-            "csv" -> onExport(DeploysExport("$name.csv", "text/csv", DeploysModel.csv(ui.page, all, ui.asOf, ui.commit)))
-            "json" -> onExport(DeploysExport("$name.json", "application/json", DeploysModel.json(ui.page, all, ui.asOf, ui.commit)))
+            "md" -> onExport(DeploysExport("$name.md", "text/markdown", DeploysModel.markdown(ui.page, all, ui.asOf, ui.commit, cols, ui.title ?: ui.page.title)))
+            "csv" -> onExport(DeploysExport("$name.csv", "text/csv", DeploysModel.csv(ui.page, all, ui.asOf, ui.commit, cols)))
+            "json" -> onExport(DeploysExport("$name.json", "application/json", DeploysModel.json(ui.page, all, ui.asOf, ui.commit, cols)))
             else -> {
                 val rows = if (id == "view") DeploysModel.ordered(lines) else all
-                clipboard.setText(AnnotatedString(DeploysModel.markdown(ui.page, rows, ui.asOf, ui.commit)))
+                clipboard.setText(AnnotatedString(DeploysModel.markdown(ui.page, rows, ui.asOf, ui.commit, cols, ui.title ?: ui.page.title)))
                 copied = "Copied ${rows.size} rows"
             }
         }
     }
 
-    Column(Modifier.fillMaxSize().testTag(DeploysTags.ROOT)) {
+    Column(Modifier.fillMaxSize().nestedScroll(rememberPullRefresh(onRefresh)).testTag(DeploysTags.ROOT)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = KitStoreRow.padH, vertical = KitStoreRow.tight), verticalAlignment = Alignment.CenterVertically) {
-            Text(if (ui.shelf == null) "${ui.page.title} $containers containers \u00B7 $vms VMs" else "${ui.shelf.title} ${if (ui.page == DeploysModel.Page.DECLARED) "Declared" else "Deployed"} ${ui.items.size}", color = p.textPrimary, fontSize = KitStoreRow.title, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).testTag(DeploysTags.TITLE))
+            Text(if (ui.title != null) "${ui.title} ${ui.items.size}" else if (ui.shelf == null) "${ui.page.title} $containers containers \u00B7 $vms VMs" else "${ui.shelf.title} ${if (ui.page == DeploysModel.Page.DECLARED) "Declared" else "Deployed"} ${ui.items.size}", color = p.textPrimary, fontSize = KitStoreRow.title, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f).testTag(DeploysTags.TITLE))
             DeployChip(if (ui.busy) "reading..." else if (ui.page == DeploysModel.Page.DEPLOYED) "Check now" else "Refresh", !ui.busy, DeploysTags.REFRESH, onRefresh)
         }
         Text("${ui.source} \u00B7 as of ${ui.asOf}" + (if (ui.commit.isBlank()) "" else " \u00B7 commit ${ui.commit}"), color = p.textSecondary, fontSize = KitStoreRow.caption,
@@ -205,7 +230,7 @@ fun DeploysScreen(
                     modifier = Modifier.weight(1f).background(if (grouping == id) p.accent else p.surface).clickable { onView(if (isMap) "$id|map" else id) }.padding(horizontal = KitStoreRow.gap, vertical = KitStoreRow.tight).testTag(DeploysTags.view(id)))
             }
         }
-        if (ui.shelf == null) Row(Modifier.fillMaxWidth().padding(horizontal = KitStoreRow.padH)) {
+        if (ui.shelf == null && ui.map) Row(Modifier.fillMaxWidth().padding(horizontal = KitStoreRow.padH)) {
             listOf("table" to "Table", "map" to "Map").forEach { (id, word) -> DeployChip(word, isMap == (id == "map"), DeploysTags.present(id)) { onView(if (id == "map") "$grouping|map" else grouping) } }
             if (isMap) DeployMapModel.Metric.entries.forEach { m -> DeployChip(m.label, metric == m, DeploysTags.metric(m.id)) { metric = m } }
         }
@@ -220,6 +245,11 @@ fun DeploysScreen(
             hosts.forEach { h -> DeployChip(h, host == h, DeploysTags.host(h)) { host = if (host == h) "" else h } }
         }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = KitStoreRow.padH)) {
+            DeployChip("Repo: ${repo.ifEmpty { "all" }}", repo.isNotEmpty(), DeploysTags.REPO) { repo = DeployConsole.next(repo, ui.items.map { it.repo }) }
+            DeployChip("Age: ${DeployConsole.AGES.first { it.first == age }.second}", age.isNotEmpty(), DeploysTags.AGE) { age = DeployConsole.next(age, DeployConsole.AGES.map { it.first }) }
+            if (sort.isNotEmpty()) DeployChip("Sort off", true, DeploysTags.sort("off")) { sort = "" }
+        }
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = KitStoreRow.padH)) {
             listOf("md" to "Markdown", "csv" to "CSV", "json" to "JSON", "all" to "Copy all", "view" to "Copy view").forEach { (id, word) -> DeployChip(word, false, DeploysTags.export(id)) { export(id) } }
             if (copied.isNotBlank()) Text(copied, color = p.ok, fontSize = KitStoreRow.caption, modifier = Modifier.padding(vertical = KitStoreRow.tight))
         }
@@ -228,14 +258,7 @@ fun DeploysScreen(
             modifier = Modifier.fillMaxWidth().padding(horizontal = KitStoreRow.padH, vertical = KitStoreRow.tight).border(1.dp, p.hairline, RoundedCornerShape(KitStoreRow.gap)).padding(KitStoreRow.tight).testTag(DeploysTags.SEARCH),
             decorationBox = { inner -> Box { if (query.isEmpty()) Text("Search name, image, volume, category...", color = p.textSecondary, fontSize = KitStoreRow.body); inner() } },
         )
-        Row(Modifier.fillMaxWidth().padding(horizontal = KitStoreRow.padH)) {
-            ui.summary.forEach { (label, value) ->
-                Column(Modifier.weight(1f).padding(end = KitStoreRow.tight).background(p.surface, RoundedCornerShape(KitStoreRow.gap)).padding(KitStoreRow.tight)) {
-                    Text(label, color = p.textSecondary, fontSize = KitStoreRow.caption, maxLines = 1)
-                    Text(value, color = p.textPrimary, fontSize = KitStoreRow.body, fontWeight = FontWeight.Bold, maxLines = 2)
-                }
-            }
-        }
+        SummaryStrip(ui.summary)
         if (root != null) {
             LazyColumn(Modifier.fillMaxWidth().weight(1f).testTag(DeploysTags.LIST)) {
                 item { DeployTreemap(root, metric, ui.page, zoom, { zoom = it }, { open = it }) }
@@ -246,9 +269,14 @@ fun DeploysScreen(
             }
         } else {
         Row(Modifier.fillMaxWidth().padding(horizontal = KitStoreRow.padH, vertical = KitStoreRow.tight)) {
-            Text(if (ui.shelf == null) "Container" else "Name", color = p.textSecondary, fontSize = KitStoreRow.caption, modifier = Modifier.padding(start = 7.dp + KitStoreRow.tight).width(NAME_WIDTH))
+            val head: @Composable (String, String, Modifier) -> Unit = { id, label, modifier ->
+                SortHead(sort, id, label, DeploysTags.sort(id), modifier) { sort = it }
+            }
+            head(DeploySort.NAME, if (ui.shelf == null && ui.cols == null) "Container" else "Name", Modifier.padding(start = 7.dp + KitStoreRow.tight).width(NAME_WIDTH))
+            head(DeploySort.STATE, "Status", Modifier.width(STATE_WIDTH))
+            head(DeploySort.DEPLOYS, "Deploys", Modifier.width(SPARK_WIDTH))
             Row(Modifier.weight(1f).horizontalScroll(side)) {
-                cols.forEach { c -> Text(c.label, color = p.textSecondary, fontSize = KitStoreRow.caption, maxLines = 1, modifier = Modifier.width(c.width.dp).padding(end = KitStoreRow.tight)) }
+                cols.forEach { c -> head(c.id, c.label, Modifier.width(c.width.dp).padding(end = KitStoreRow.tight)) }
             }
         }
         LazyColumn(Modifier.fillMaxWidth().weight(1f).testTag(DeploysTags.LIST)) {
@@ -258,7 +286,11 @@ fun DeploysScreen(
                         Text(l.label, color = p.accent, fontSize = KitStoreRow.caption, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                         Text(l.note, color = p.textSecondary, fontSize = KitStoreRow.caption)
                     }
-                    is DeploysModel.Line2.Of -> TableRow(l.item, cols, side) { open = l.item.key }
+                    is DeploysModel.Line2.Of -> Column {
+                        val key = l.item.key
+                        TableRow(l.item, cols, side, key in expanded, { expanded = if (key in expanded) expanded - key else expanded + key }) { open = key }
+                        if (key in expanded) Panel(l.item, onLine, onOpenUrl, panelLines(l.item)) { open = key }
+                    }
                 }
             }
             if (lines.isEmpty()) item { Text(if (ui.items.isEmpty()) "Nothing to list yet." else "No row matches.", color = p.textSecondary, fontSize = KitStoreRow.body, modifier = Modifier.padding(KitStoreRow.padH)) }
@@ -268,5 +300,24 @@ fun DeploysScreen(
     val item = open?.let { k -> ui.items.firstOrNull { it.key == k } }
     if (item != null) detailHost({ open = null }) {
         StoresDetailView(item.detail.copy(sections = detailSections(item) + item.detail.sections), {}, onLine, onOpenUrl, { open = null }, detailExtra)
+    }
+}
+
+/** #2481 an expanded row: what was deployed (commit, run, image, digest, versions), the recent deploys and the links out. */
+@Composable
+private fun Panel(item: DeploysModel.Item, onLine: (String) -> Unit, onOpenUrl: (String) -> Unit, extra: List<StoresBoard.Line>, onDetail: () -> Unit) {
+    val p = LocalKitPalette.current
+    Column(Modifier.fillMaxWidth().background(p.surface).padding(horizontal = KitStoreRow.padH + 12.dp, vertical = KitStoreRow.tight).testTag(DeploysTags.panel(item.key))) {
+        item.detail.facts.forEach { f -> Text("${f.key}: ${f.value}", color = p.textPrimary, fontSize = KitStoreRow.caption) }
+        extra.forEach { l -> Text(l.text, color = if (l.url.isBlank()) p.textPrimary else p.accent, fontSize = KitStoreRow.caption, modifier = if (l.url.isBlank()) Modifier else Modifier.clickable { onOpenUrl(l.url) }) }
+        Sparkline(item.history)
+        item.detail.sections.flatMap { it.lines }.take(6).forEach { l -> Text(l.text, color = if (l.tone == StoresBoard.Tone.NONE) p.textSecondary else ink(l.tone), fontSize = KitStoreRow.caption, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+            val links = (listOf("Open source" to item.detail.url) + item.detail.sections.flatMap { it.lines }.filter { it.url.isNotBlank() }.take(3).map { "Open run" to it.url } +
+                item.urls.take(2).map { "Open app" to if (it.startsWith("http")) it else "https://$it" }).filter { it.second.isNotBlank() }.distinctBy { it.second }
+            links.forEachIndexed { n, (word, url) -> DeployChip(word, false, DeploysTags.link(item.key, n)) { onOpenUrl(url) } }
+            if (item.kind == DeploysModel.Kind.CONTAINER || item.kind == DeploysModel.Kind.UNDECLARED) DeployChip("Open logs", false, DeploysTags.link(item.key, links.size)) { onLine("logs:${item.host}/${item.name}"); onDetail() }
+            DeployChip("Full detail", false, "${DeploysTags.panel(item.key)}_detail", onDetail)
+        }
     }
 }
