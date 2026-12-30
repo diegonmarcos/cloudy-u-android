@@ -90,6 +90,7 @@ jobs:
           (cd "$APP_DIR/$WEB_DIR" && zip -qr "$zip_path" .)
           sha256sum "$zip_path" | cut -d' ' -f1 > "$zip_path.sha256"
           tag="$(jq -r '.release.gh_release.rolling_tag // "latest"' "$APP_DIR/build.json")"
+          sh 1_cicd/dist/scripts/cloud-android-publish-gate.sh refuse-older "$tag" "$ASSET"
           sh 1_cicd/dist/scripts/cloud-android-release-swap.sh "$tag" "$zip_path" "$zip_path.sha256"
           names="$(gh release view "$tag" --json assets --jq '.assets[].name')"   # captured first: grep -q on a pipe SIGPIPEs gh under pipefail
           grep -qxF "$ASSET" <<<"$names" \
