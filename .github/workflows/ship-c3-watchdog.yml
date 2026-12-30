@@ -545,6 +545,7 @@ jobs:
           ac_c3-watchdog/build.json
           ac_c3-watchdog/gradle.properties
           ac_c3-watchdog/settings.gradle
+          ac_cloud-calc/app/src/wasmJsMain/composeResources/font
           INPUTS
           sh 1_cicd/dist/scripts/cloud-android-publish-gate.sh check "ac_c3-watchdog" "" --asset "C3-Watchdog.wasm.zip" --paths-from "$inputs"
 

@@ -19,7 +19,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.ImeAction
 import com.diegonmarcos.cloudcalc.ConvertSearch
 import com.diegonmarcos.cloudcalc.Declarations
-import com.diegonmarcos.cloudcalc.Nutrition
 
 /**
  * The Convert page's search box: type a category, unit, alias or food and tap a row to open its converter
@@ -27,9 +26,10 @@ import com.diegonmarcos.cloudcalc.Nutrition
  */
 @Composable
 internal fun ConvertSearchBox(modes: List<Declarations.Mode>) {
-    val state = LocalCalcState.current
+    val state = LocalCalcSession.current
+    val foods = LocalCalcHost.current.foods
     var query by rememberSaveable { mutableStateOf("") }
-    val entries = remember(modes) { ConvertSearch.index(modes, runCatching { Nutrition.bundled }.getOrNull()) }
+    val entries = remember(modes, foods) { ConvertSearch.index(modes, foods) }
     val hits = remember(entries, query) { ConvertSearch.search(entries, query) }
     Column(Modifier.fillMaxWidth().padding(horizontal = CalcMetrics.gutter, vertical = CalcMetrics.small)) {
         OutlinedTextField(

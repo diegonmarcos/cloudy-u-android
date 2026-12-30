@@ -135,7 +135,7 @@ object TerminalSessions {
         links.getOrPut(pkg) { Link(ctx.applicationContext, pkg) }
 
     /** The bound service when the env has a usable one, else the [TerminalRoute.Reason] it has not. */
-    private fun connect(ctx: Context, t: TerminalTargets.Target): Pair<ICloudSession?, Pair<TerminalRoute.Reason, String?>> {
+    private fun connect(ctx: Context, t: TerminalTarget): Pair<ICloudSession?, Pair<TerminalRoute.Reason, String?>> {
         val installed = installed(ctx, t.pkg)
         if (!installed) return null to (TerminalRoute.sessionReason(false, false, false, 0, null) to null)
         val l = link(ctx, t.pkg)
@@ -165,7 +165,7 @@ object TerminalSessions {
      * Can [t] be reached right now, and if not, exactly why. Blocking (binds,
      * may bootstrap a never-opened terminal): call off the UI thread.
      */
-    fun probe(ctx: Context, ssh: SshBackend, t: TerminalTargets.Target): Probe {
+    fun probe(ctx: Context, ssh: SshBackend, t: TerminalTarget): Probe {
         val (_, verdict) = connect(ctx, t)
         val (reason, error) = verdict
         var sshReason = TerminalRoute.Reason.OK
@@ -196,7 +196,7 @@ object TerminalSessions {
      * prints [Probe.message]).
      */
     fun open(
-        ctx: Context, ssh: SshBackend, t: TerminalTargets.Target, id: String, cols: Int, rows: Int,
+        ctx: Context, ssh: SshBackend, t: TerminalTarget, id: String, cols: Int, rows: Int,
         onData: (String) -> Unit, onExit: () -> Unit,
     ): Probe? {
         val (svc, verdict) = connect(ctx, t)
@@ -262,7 +262,7 @@ object TerminalSessions {
     }
 
     /** Runs a POSIX sh [script] in [t]'s env; stdout, or throws naming why not. */
-    fun exec(ctx: Context, t: TerminalTargets.Target, script: String, timeoutMs: Int = EXEC_TIMEOUT_MS): String {
+    fun exec(ctx: Context, t: TerminalTarget, script: String, timeoutMs: Int = EXEC_TIMEOUT_MS): String {
         val (svc, verdict) = connect(ctx, t)
         if (svc == null) throw Unreachable(
             TerminalRoute.explain(verdict.first, TerminalRoute.Reason.OK, t.label, t.host, t.port, verdict.second))
@@ -275,7 +275,7 @@ object TerminalSessions {
     }
 
     /** True when [t] is served natively (so fs calls skip SSH). */
-    fun native(ctx: Context, t: TerminalTargets.Target) = connect(ctx, t).first != null
+    fun native(ctx: Context, t: TerminalTarget) = connect(ctx, t).first != null
 
     fun disconnectAll(ctx: Context) {
         shells.keys.toList().forEach { kill(ctx, it) }

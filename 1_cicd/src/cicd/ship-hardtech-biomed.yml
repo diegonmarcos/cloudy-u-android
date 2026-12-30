@@ -513,6 +513,7 @@ jobs:
           ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain
           ab_cloud-libs-shared/libs/ui-nav-bars/src/wasmJsMain
           ab_cloud-libs-shared/web-host
+          ac_cloud-calc/app/src/wasmJsMain/composeResources/font
           ac_cloud-nav/app/src/main/assets/space/OrbitControls.js
           ac_cloud-nav/app/src/main/assets/space/three.core.min.js
           ac_cloud-nav/app/src/main/assets/space/three.module.min.js

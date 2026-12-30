@@ -80,6 +80,11 @@ public object FleetConfigsEntries {
 
     @JvmStatic
     public fun open(context: Context, page: FleetConfigsPage) {
+        // #2484 a window that hosts the shared scaffold draws the page under its Settings, not in a second screen
+        if (FleetSettingsRoute.hosts(context)) {
+            FleetSettingsRoute.inline = FleetInlineConfigs(page, null, {}, {})
+            return
+        }
         val dark = (context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
             android.content.res.Configuration.UI_MODE_NIGHT_YES
         context.startActivity(FleetConfigsActivity.intent(context, page, dark).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

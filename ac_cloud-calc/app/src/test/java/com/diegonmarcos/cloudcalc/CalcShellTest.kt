@@ -465,7 +465,7 @@ class CalcShellTest {
     }
 
     private fun has(text: String) = compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
-    private fun day(d: java.time.LocalDate) = d.atStartOfDay(java.time.ZoneOffset.UTC).toEpochSecond()
+    private fun day(d: com.diegonmarcos.fleet.platform.FleetDate) = d.toEpochDay * 86_400L
     private fun openCurrency() {
         launch()
         val cur = Declarations.modes.first { it.id == "currency" }
