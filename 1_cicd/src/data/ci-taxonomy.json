@@ -724,6 +724,10 @@
    "category": "OPS/Dagu jobs",
    "group": "ops"
   },
+  "ops_repo-clone-cleanup.yaml": {
+   "category": "OPS/Dagu jobs",
+   "group": "ops"
+  },
   "ops_retire-paca.yaml": {
    "category": "OPS/Dagu jobs",
    "group": "ops"
