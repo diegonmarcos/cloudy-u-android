@@ -167,7 +167,7 @@ public fun publishedBuilds(releaseJson: String, update: UpdateDecl): Map<FleetBu
             debName.matches(name) -> FleetBuildOption(FleetBuildKind.BinDeb, FleetArch.of(name.lowercase().removePrefix(stem.lowercase())))
             else -> null
         } ?: continue
-        out[option] = FleetPublished(name, a.optString("browser_download_url"), a.optString("updated_at").take(10), sidecar = "$name.source" in names)
+        out[option] = FleetPublished(name, a.optString("browser_download_url"), a.optString("updated_at").take(10), sidecar = platformSidecarUrl(name) in names)
     }
     return out
 }
