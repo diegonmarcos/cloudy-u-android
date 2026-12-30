@@ -492,8 +492,12 @@ jobs:
           ab_cloud-libs-shared/libs/bottomnav/build.gradle
           ab_cloud-libs-shared/libs/bottomnav/src/commonMain
           ab_cloud-libs-shared/libs/bottomnav/src/wasmJsMain
+          ab_cloud-libs-shared/libs/cad-core/build.gradle
+          ab_cloud-libs-shared/libs/cad-core/src/commonMain
           ab_cloud-libs-shared/libs/cad-core/src/main/assets/cad
           ab_cloud-libs-shared/libs/cad-mesh/src/main/assets/cad
+          ab_cloud-libs-shared/libs/cgc-3d/build.gradle
+          ab_cloud-libs-shared/libs/cgc-3d/src/commonMain
           ab_cloud-libs-shared/libs/cgc-3d/src/main/assets/cgc
           ab_cloud-libs-shared/libs/fleetconfig-model/build.gradle
           ab_cloud-libs-shared/libs/fleetconfig-model/src/commonMain

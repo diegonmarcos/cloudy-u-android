@@ -249,6 +249,7 @@ android {
 dependencies {
     implementation project(':libs:analytics')
     implementation project(':libs:core')
+    implementation project(':libs:fleet-endpoints-android')   // FleetBoot: the bearer path of libs:core's log upload
     implementation project(':libs:wallet')
     implementation project(':libs:fleet-data-client')   // #1562 QrGallery reads the served personal/qrcodes (tier 1) directly
     // #868 NavDecl: MainActivity bakes build.json::ui into WalletHost.nav (libs:wallet links the island itself).

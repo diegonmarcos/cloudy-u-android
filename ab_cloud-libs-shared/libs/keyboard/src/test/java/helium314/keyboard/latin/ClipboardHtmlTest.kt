@@ -40,7 +40,7 @@ class ClipboardHtmlTest {
         assertTrue(ClipboardHtml.DEFAULT_KEEP_HTML)
         val src = File("src/main/java/helium314/keyboard/latin/settings")
         assertTrue(File(src, "Defaults.kt").readText().contains("PREF_CLIPBOARD_KEEP_HTML = helium314.keyboard.latin.ClipboardHtml.DEFAULT_KEEP_HTML"))
-        assertTrue(File(src, "Settings.java").readText().contains("PREF_CLIPBOARD_KEEP_HTML = \"${ClipboardHtml.PREF_KEEP_HTML}\""))
+        assertTrue(keys.readText().contains("PREF_CLIPBOARD_KEEP_HTML = \"${ClipboardHtml.PREF_KEEP_HTML}\""))
     }
 
     @Test fun settingsScreenAndPanelDriveTheSamePref() {
@@ -51,7 +51,7 @@ class ClipboardHtmlTest {
         val settings = File(main, "settings/screens/ClipboardSettingsScreen.kt").readText()
         val panel = File(main, "keyboard/clipboard/ClipboardHistoryView.kt").readText()
         assertTrue(settings.contains("Settings.PREF_CLIPBOARD_KEEP_HTML"))
-        assertTrue(File(main, "latin/settings/Settings.java").readText().contains("PREF_CLIPBOARD_KEEP_HTML = \"${ClipboardHtml.PREF_KEEP_HTML}\""))
+        assertTrue(keys.readText().contains("PREF_CLIPBOARD_KEEP_HTML = \"${ClipboardHtml.PREF_KEEP_HTML}\""))
         assertTrue(panel.contains("putBoolean(ClipboardHtml.PREF_KEEP_HTML") && panel.contains("ClipboardHtml.isKeepHtml("))
         // the panel writes, the settings switch (same key) reads it, and the other way round
         store[ClipboardHtml.PREF_KEEP_HTML] = ClipboardHtml.toggled(ClipboardHtml.isKeepHtml(read))
@@ -82,4 +82,6 @@ class ClipboardHtmlTest {
         }
         assertTrue(ClipboardHtml.migrationStatements(ClipboardHtml.DB_VERSION_WITH_HTML).isEmpty())
     }
+
+    private val keys = File("src/commonMain/kotlin/helium314/keyboard/settings/store/KeyboardPrefKeys.kt")
 }

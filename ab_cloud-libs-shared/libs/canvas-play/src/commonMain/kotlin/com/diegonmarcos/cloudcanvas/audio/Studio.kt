@@ -2,7 +2,9 @@ package com.diegonmarcos.cloudcanvas.audio
 
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.cos
+import kotlin.math.floor
 import kotlin.math.ln
 import kotlin.math.pow
 import kotlin.math.roundToInt
@@ -33,9 +35,9 @@ object Pitch {
     fun semitonesAboveA0(freq: Double): Double = 12 * ln(freq.coerceAtLeast(1e-6) / 27.5) / ln(2.0)
 
     /** C4 for 60, A#3 for 58: the octave label the keyboard prints on every C. */
-    fun name(midi: Int): String = NAMES[Math.floorMod(midi, 12)] + (Math.floorDiv(midi, 12) - 1)
+    fun name(midi: Int): String = NAMES[midi.mod(12)] + (midi.floorDiv(12) - 1)
 
-    fun isBlack(midi: Int): Boolean = NAMES[Math.floorMod(midi, 12)].length == 2
+    fun isBlack(midi: Int): Boolean = NAMES[midi.mod(12)].length == 2
 }
 
 /**
@@ -51,7 +53,7 @@ data class LoopRegion(val startBeat: Double, val endBeat: Double) {
     fun position(transportBeat: Double): Double = startBeat + floorModD(transportBeat, lengthBeats)
 
     /** How many times the region has wrapped by [transportBeat] (the pass number, 0 for the first pass). */
-    fun pass(transportBeat: Double): Int = Math.floor(transportBeat / lengthBeats).toInt()
+    fun pass(transportBeat: Double): Int = floor(transportBeat / lengthBeats).toInt()
 
     /** True when the window [fromBeat, fromBeat+len) of transport beats crosses the region end. */
     fun wraps(fromBeat: Double, len: Double): Boolean = floorModD(fromBeat, lengthBeats) + len > lengthBeats
@@ -77,8 +79,8 @@ data class LoopRegion(val startBeat: Double, val endBeat: Double) {
 
     /** The region snapped to whole beats inside a loop of [loopBeats] beats, at least one beat long. */
     fun clampTo(loopBeats: Int): LoopRegion {
-        val s = Math.floor(startBeat).coerceIn(0.0, loopBeats - 1.0)
-        val e = Math.ceil(endBeat).coerceIn(s + 1.0, loopBeats.toDouble())
+        val s = floor(startBeat).coerceIn(0.0, loopBeats - 1.0)
+        val e = ceil(endBeat).coerceIn(s + 1.0, loopBeats.toDouble())
         return LoopRegion(s, e)
     }
 
@@ -122,7 +124,7 @@ object Arrangement {
     /** The clip colours, by track (the reference studio's bright lane colours), so a track keeps its colour as clips come and go. */
     val COLORS: List<Long> = listOf(0xFFD7F23CL, 0xFFF2468CL, 0xFF52E852L, 0xFF4FE0E8L, 0xFFFFA63DL, 0xFFA68CFFL, 0xFFFF6B5EL, 0xFF6BB8FFL)
 
-    fun colorOf(trackId: Int): Long = COLORS[Math.floorMod(trackId - 1, COLORS.size)]
+    fun colorOf(trackId: Int): Long = COLORS[(trackId - 1).mod(COLORS.size)]
 
     /** Audio tracks are numbered after the instrument tracks: the first audio track is id [AUDIO_BASE] + 1. */
     const val AUDIO_BASE = 100
@@ -158,7 +160,7 @@ object Arrangement {
     /** The arranger rows: every mixer track as an instrument row, then every audio track with its takes. */
     fun rows(mixer: MixerState, takes: List<AudioTake>): List<Row> {
         val inst = mixer.tracks.map { t -> Row(t.id, t.name, Kind.Instrument, colorOf(t.id), clipsOf(t.id, instrumentName(t.events), t.events)) }
-        val audio = takes.groupBy { it.trackId }.toSortedMap().map { (id, ts) ->
+        val audio = takes.groupBy { it.trackId }.entries.sortedBy { it.key }.map { (id, ts) ->
             Row(id, "Audio ${id - AUDIO_BASE}", Kind.Audio, colorOf(id - AUDIO_BASE + 4), ts.map { Clip(id, it.startBeat, it.lenBeats, it.name, colorOf(id - AUDIO_BASE + 4)) })
         }
         return inst + audio
