@@ -18,7 +18,6 @@ import com.diegonmarcos.cloudtoolssmallllms.ui.ToolsChrome
 import com.diegonmarcos.cloudtoolssmallllms.ui.ToolsTheme
 import com.diegonmarcos.fleet.platform.AppPlatform
 import com.diegonmarcos.fleet.platform.fleetPage
-import com.diegonmarcos.fleet.platform.fleetString
 import com.diegonmarcos.superapp.bottomnav.NavDecl
 
 /**
@@ -30,6 +29,7 @@ import com.diegonmarcos.superapp.bottomnav.NavDecl
 fun AppRoot(
     platform: AppPlatform,
     nav: NavDecl,
+    appName: String,
     apps: AppsState,
     section: String,
     page: String?,
@@ -42,7 +42,7 @@ fun AppRoot(
     var view by remember { mutableStateOf(ModelsView.TABLE) }
     ToolsTheme {
         ToolsChrome(
-            nav = nav, section = section, page = page, appName = fleetString("app_name"), onOpen = onOpen,
+            nav = nav, section = section, page = page, appName = appName, onOpen = onOpen,
             onConfigs = { onOpen("settings", null) }, onAi = { onOpen("ai", null) },
         ) { shown, pageId ->
             Box(Modifier.fillMaxSize().fleetPage(pageId ?: shown)) {
