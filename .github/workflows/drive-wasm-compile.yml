@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - "ac_cloud-drive/app/src/commonMain/**"
+      - "ac_cloud-drive/app/src/wasmJsMain/**"
       - "ac_cloud-drive/app/build.gradle"
       - "ac_cloud-drive/build.gradle"
       - "ac_cloud-drive/settings.gradle"
