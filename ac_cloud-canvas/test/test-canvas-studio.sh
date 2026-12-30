@@ -125,15 +125,15 @@ mut "no colour wheel"             U1 sed -i 's/ColorWheel.hueSat(/ColorWheelX.hu
 mut "layers panel dropped"        U1 sed -i 's/LayersPanel(ctl, Modifier.align/Unit; Modifier.align/' $DK/ui/DrawScreen.kt
 mut "an old tool moved"           U2 sed -i 's/Brush("Brush"), Pencil("Pencil")/Pencil("Pencil"), Brush("Brush")/' $DK/draw/Model.kt
 mut "smudge not rendered"         U2 sed -i 's/Tool.Smudge -> drawSmudge(c, bmp, op)/Tool.Smudge -> drawStroke(c, op)/' $DK/draw/DocRenderer.kt
-mut "no arranger"                 U3 sed -i 's/Arranger(ctl, s, beat, Modifier/Box(Modifier/; s/private fun Arranger(/private fun Unused(/' $P/ui/PlayScreen.kt
-mut "no playhead"                 U3 sed -i 's/drawLine(Color.White, Offset(beat \* w, 0f)/drawLine(Color.Gray, Offset(0f, 0f)/g' $P/ui/PlayScreen.kt
-mut "no REC"                      U3 sed -i 's/"REC"/"Go"/' $P/ui/PlayScreen.kt
-mut "one octave keyboard"         U3 sed -i 's/intArrayOf(0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19, 21, 23, 24)/intArrayOf(0, 2, 4, 5, 7, 9, 11, 12)/' $P/ui/PlayScreen.kt
+mut "no arranger"                 U3 sed -i 's/Arranger(ctl, s, beat, Modifier/Box(Modifier/; s/private fun Arranger(/private fun Unused(/' $PK/ui/PlayScreen.kt
+mut "no playhead"                 U3 sed -i 's/drawLine(Color.White, Offset(beat \* w, 0f)/drawLine(Color.Gray, Offset(0f, 0f)/g' $PK/ui/PlayScreen.kt
+mut "no REC"                      U3 sed -i 's/"REC"/"Go"/' $PK/ui/PlayScreen.kt
+mut "one octave keyboard"         U3 sed -i 's/intArrayOf(0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19, 21, 23, 24)/intArrayOf(0, 2, 4, 5, 7, 9, 11, 12)/' $PK/ui/PlayScreen.kt
 mut "takes not mixed"             U4 sed -i 's/takePcm\[take.id\]/emptyMap<Int, FloatArray>()[take.id]/' $PK/audio/Engine.kt
 mut "region ignored"              U4 sed -i 's/region.startBeat, region.endBeat)/0.0, -1.0)/' $PK/audio/Engine.kt
 mut "overdub stops after a pass"  U4 sed -i 's/s.recording \&\& !s.overdub \&\& recordFrom/s.recording \&\& recordFrom/' $PK/audio/Engine.kt
-mut "export drops takes"          U4 sed -i 's/takes = HashMap(engine.takePcm), //' $P/ui/PlayController.kt
-mut "cymatics ignores the music"  U5 sed -i 's/Spectrum.dominant(analysisBuf/listOf<Pair<Double,Double>>(); Spectrum.dominant(FloatArray(0)/' $P/ui/PlayController.kt
+mut "export drops takes"          U4 sed -i 's/takes = HashMap(engine.takePcm), //' $PK/ui/PlayController.kt
+mut "cymatics ignores the music"  U5 sed -i 's/Spectrum.dominant(analysisBuf/listOf<Pair<Double,Double>>(); Spectrum.dominant(FloatArray(0)/' $PK/ui/PlayController.kt
 mut "antisymmetric plate"         U5 sed -i 's/cos(n \* PI \* x) \* cos(m \* PI \* y) + cos(m \* PI \* x) \* cos(n \* PI \* y)/cos(n * PI * x) * cos(m * PI * y) - cos(m * PI * x) * cos(n * PI * y)/' ab_cloud-libs-shared/libs/cymatics/src/commonMain/kotlin/com/diegonmarcos/cloudlib/cymatics/Cymatics.kt
 mut "wrong tuning"                U5 sed -i 's/2.0.pow((midi - 69) \/ 12.0)/2.0.pow((midi - 60) \/ 12.0)/' $PK/audio/Studio.kt
 mut "studio logic imports android" U6 sed -i 's/^import kotlin.math.PI$/import android.util.Log\nimport kotlin.math.PI/' $PK/audio/Studio.kt

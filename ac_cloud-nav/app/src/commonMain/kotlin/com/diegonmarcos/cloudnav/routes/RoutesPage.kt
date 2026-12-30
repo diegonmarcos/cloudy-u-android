@@ -42,6 +42,7 @@ import com.diegonmarcos.cloudnav.maps.RouteResult
 import com.diegonmarcos.cloudnav.maps.SearchHit
 import com.diegonmarcos.superapp.uikit.KitCard
 import com.diegonmarcos.superapp.uikit.KitSearchBar
+import com.diegonmarcos.superapp.uikit.LocalKitPalette
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 

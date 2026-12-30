@@ -44,7 +44,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 
 /** The glyph a control is drawn with (Cloud Code draws its icon font's; the Compose page keeps to plain text, so no icon set is needed). */
-internal fun controlGlyph(id: String): String = when (id) {
+internal fun controlGlyph(id: String): String = aiGlyph(when (id) {
     "plus" -> "+"
     "task" -> "✔"
     "agent" -> "🤖"
@@ -64,7 +64,7 @@ internal fun controlGlyph(id: String): String = when (id) {
     "kg_infra" -> "⚙"
     "perf" -> "⚡"
     else -> "•"
-}
+})
 
 internal const val BAR_PREFS = "ai_composer"
 
