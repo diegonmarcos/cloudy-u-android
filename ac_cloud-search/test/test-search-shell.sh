@@ -325,9 +325,17 @@ for sid, ids in (("scrapers", ["sitefiles", "apify", "cloudflare", "selfhosted"]
     if [q.get("id") for q in (secs.get(sid) or {}).get("pages") or [] if q.get("id") != "fetch_all"] != ids:
         bad.append("S10 ui.sections[%s] pages are not %s" % (sid, ", ".join(ids)))
     for i in ids:
+        if i == "selfhosted":
+            continue   # #2502 generated from the container declarations, held below
         rows = (samples.get(i) or {}).get("rows") or []
         if not rows or not all(r.get("title") and r.get("meta") and r.get("badge") for r in rows):
             bad.append("S10 build.json::sample_pages[%s] has no complete title/meta/badge rows" % i)
+# #2502 SelfHosted is the container declarations' own list, never rows typed here
+if "selfhosted" in samples or "data/selfhosted.json" not in gradle:
+    bad.append("S10 SelfHosted is not built from data/selfhosted.json")
+hosted = json.load(open(os.path.join(app, "data", "selfhosted.json"), encoding="utf-8")).get("services") or []
+if not {"cloudy-browser-headless", "steel-browser", "cloudy-browser-scrapper-api"} <= {x.get("service") for x in hosted} or not all(x.get(k) for x in hosted for k in ("title", "engine", "proxy", "stealth", "output")):
+    bad.append("S10 data/selfhosted.json lost a declared service or one of its KG Store fields")
 if "SAMPLE_PAGES_B64" not in gradle:
     bad.append("S10 app/build.gradle does not bake SAMPLE_PAGES_B64")
 labels = {q["id"]: q["label"] for q in bj["search"]["subpages"]}
@@ -426,8 +434,8 @@ if "if (ix.needsAccount && token == null)" not in fcalls:
     bad.append("S14 FleetCalls does not hold the private index behind the Account sign-in")
 nsc = json.load(open(os.environ["NSC_JSON"], encoding="utf-8"))["apps"]
 mine = [a for a in nsc if a["nsc"].startswith("ac_cloud-search/")]
-if not mine or not {"cgc-pub-mcp", "cgc-pvt-mcp"} == set(mine[0]["services"]):
-    bad.append("S14 fleet-nsc.json does not list Cloud Search with exactly cgc-pub-mcp and cgc-pvt-mcp")
+if not mine or not {"cgc-pub-mcp", "cgc-pvt-mcp", "browser-headless", "scrapper-api", "steel-browser"} == set(mine[0]["services"]):
+    bad.append("S14 fleet-nsc.json does not list Cloud Search with exactly its two code indexes and three SelfHosted services")
 if "android:networkSecurityConfig=\"@xml/network_security_config\"" not in open(os.path.join(app, "app/src/main/AndroidManifest.xml"), encoding="utf-8").read():
     bad.append("S14 the manifest does not point at the generated network security config")
 for rel in ("core/Cgc.kt", "core/Endpoints.kt", "app/data/FleetCalls.kt", "app/ui/CgcPages.kt"):
@@ -570,7 +578,7 @@ WORK="$(mktemp -d)"
 mutate() {  # name, file (relative to the app), python expression over s, expected message fragment
     local name="$1" rel="$2" expr="$3" want="$4" copy="$WORK/$1"
     mkdir -p "$copy"
-    cp -r "$APP/build.json" "$APP/app" "$APP/core" "$copy/"
+    cp -r "$APP/build.json" "$APP/app" "$APP/core" "$APP/data" "$copy/"
     cp -r "$LIB" "$copy/ai"
     if ! python3 - "$copy/$rel" "$expr" <<'PY'
 import sys
