@@ -252,7 +252,7 @@
    "ktlint:no-unused-imports": 2
   },
   "ac_cloud-calc": {
-   "ktlint:no-unused-imports": 19
+   "ktlint:no-unused-imports": 18
   },
   "ac_cloud-camera": {
    "detekt:InstanceOfCheckForException": 3,
