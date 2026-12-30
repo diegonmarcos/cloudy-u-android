@@ -515,6 +515,8 @@ jobs:
           ab_cloud-libs-shared/libs/fleetconfig-model/src/commonMain
           ab_cloud-libs-shared/libs/fleetconfigs-xray/build.gradle
           ab_cloud-libs-shared/libs/fleetconfigs-xray/src/commonMain
+          ab_cloud-libs-shared/libs/git-core/build.gradle
+          ab_cloud-libs-shared/libs/git-core/src/commonMain
           ab_cloud-libs-shared/libs/model-catalogue/build.gradle
           ab_cloud-libs-shared/libs/model-catalogue/src/commonMain
           ab_cloud-libs-shared/libs/model-catalogue/src/main/assets

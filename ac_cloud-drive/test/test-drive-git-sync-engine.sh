@@ -56,7 +56,7 @@ for verb in $VERBS; do
     if grep -qE "\.$verb\(" "$SCREEN"; then pass "screen reaches .$verb("; else fail "screen never calls .$verb( — a verb no button reaches"; fi
 done
 
-if grep -qE "\.conflicts\b" "$SCREEN" && grep -qE "val conflicts: List<GitFileStatus>" "$MOD/../git-core/src/main/java/com/diegonmarcos/cloudlib/gitsync/GitModels.kt"; then
+if grep -qE "\.conflicts\b" "$SCREEN" && grep -qE "val conflicts: List<GitFileStatus>" "$MOD/../git-core/src/commonMain/kotlin/com/diegonmarcos/cloudlib/gitsync/GitModels.kt"; then
     pass "the screen renders the snapshot's conflict list"
 else
     fail "the conflict surface is not rendered: GitSyncScreen.kt must read the snapshot's .conflicts"
