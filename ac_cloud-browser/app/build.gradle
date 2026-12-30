@@ -621,6 +621,14 @@ internal val webStrings: Map<String, String> = mapOf(
         doLast { new File(outputs.files.singleFile, 'WebSource.kt').setText(inputs.properties['source'], 'UTF-8') }
     }
 
+    // web.fallback_fonts: the emoji font the page loads, with its licence beside it
+    def emoji = file("../${buildJson.web.fallback_fonts[0]}")
+    def emojiResources = tasks.register('browserWebFonts', Copy) {
+        from(emoji) { rename { 'emoji.ttf' } }
+        from(new File(emoji.parentFile, 'OFL.txt')) { rename { 'emoji.licence.txt' } }
+        into layout.buildDirectory.dir('generated/browser/wasmJsResources')
+    }
+
     kotlin {
         wasmJs {
             outputModuleName.set('app')   // index.html loads app.js
@@ -638,6 +646,7 @@ internal val webStrings: Map<String, String> = mapOf(
                 implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0'
             }
             wasmJsMain.kotlin.srcDir(generate)
+            wasmJsMain.resources.srcDir(emojiResources)
         }
     }
 }
