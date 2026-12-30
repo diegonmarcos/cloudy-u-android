@@ -100,8 +100,10 @@ object StoresTickets {
         val created: String, val updated: String, val statusDate: String, val shipped: Boolean, val ownerPending: Boolean,
         val effort: String = "", val complexity: String = "", val agentModel: String = "", val agentSlot: String = "", val batch: String = "",
         val icon: String = "", val note: String = "", val tags: List<String> = emptyList(), val file: String = "",
+        val stage: String = "", val issueKind: String = "", val installedVersion: String = "", val screenshot: String = "",
     ) {
         val state get() = stateOf(status)
+        val section get() = groupOf(status, stage, issueKind)
         val open get() = state != "completed" && state != "accepted"
     }
 
@@ -116,7 +118,8 @@ object StoresTickets {
             Ticket(t.s("id"), t.s("ticket"), t.s("subject"), t.s("activeForm"), t.s("status"), t.s("priority"), t.s("area"), t.s("areaName"), t.s("project"), t.s("projectName"),
                 t.s("family"), t.s("familyName"), t.strs("repos"), t.strs("blocks"), t.strs("blockedBy"), t.s("progressLast"), t.n("progressCount"), t.s("created"), t.s("updated"),
                 t.s("statusDate"), t.b("shipped"), t.b("ownerPending"), t.s("effort"), t.s("complexity"), t.s("agentModel"), t.s("agentSlot"), t.s("batch"),
-                t.s("icon"), t.s("note"), t.strs("tags"), t.s("file"))
+                t.s("icon"), t.s("note"), t.strs("tags"), t.s("file"),
+                t.s("stage"), t.s("issueKind"), t.s("installedVersion"), t.s("screenshot"))
         } }
     }
 
@@ -138,6 +141,28 @@ object StoresTickets {
         else -> "other"
     }
 
+    /** #2480 the page's sections, in this order, empty ones included; a status outside them falls into [OTHER_GROUP] after them. */
+    val GROUPS = listOf("0 Idle", "1a Doing", "1b Issues Questions", "1c Issues Actions", "2 Linters & Testers Pre", "3 Compiling", "4 Testers Post", "5 Completed")
+    const val OTHER_GROUP = "Other status"
+
+    /** #2480 display grouping only: [stage] (metadata.stage) refines in_progress, [issueKind] (metadata.issue_kind) splits owner-pending. A deploy's phone check is no status. */
+    fun groupOf(status: String, stage: String = "", issueKind: String = ""): String = when (stateOf(status)) {
+        "pending" -> GROUPS[0]
+        "in_progress" -> GROUPS[when (stage) { "lint" -> 4; "compile" -> 5; "post_test" -> 6; else -> 1 }]
+        "owner_pending" -> GROUPS[if (issueKind == "question") 2 else 3]
+        "built", "on_device", "accepted", "shipped", "completed" -> GROUPS[7]
+        else -> OTHER_GROUP
+    }
+
+    /** #2480 the phone check of a ticket in 5 Completed, as a badge: what its evidence holds, or that a built one still waits for it; "" = nothing to say. */
+    fun phoneBadge(t: Ticket): String = when {
+        t.section != GROUPS[7] -> ""
+        t.screenshot.isNotBlank() -> "phone checked"
+        t.installedVersion.isNotBlank() -> "on phone ${t.installedVersion}"
+        t.state == "built" || t.state == "on_device" || t.state == "shipped" || t.shipped -> "phone check pending"
+        else -> ""
+    }
+
     /** What each page lists. Owner-pending and Awaiting phone check also take the open tickets the backlog marks so in their subject or newest status line. */
     fun inPage(page: String, t: Ticket): Boolean = when (page) {
         "open" -> t.open
@@ -150,7 +175,7 @@ object StoresTickets {
     val PAGES = listOf("open" to "Open tickets", "all" to "All tickets", "owner" to "Owner-pending tickets", "phone" to "Tickets awaiting phone check", "done" to "Completed tickets")
 
     /** The backlog site's cuts; the first is the default. */
-    val VIEWS = listOf("project" to "By project", "repo" to "By repo", "status" to "By status", "scope" to "By scope", "priority" to "By priority", "batch" to "By batch", "effort" to "By effort", "model" to "By model")
+    val VIEWS = listOf("group" to "By status group", "project" to "By project", "repo" to "By repo", "status" to "By status", "scope" to "By scope", "priority" to "By priority", "batch" to "By batch", "effort" to "By effort", "model" to "By model")
     val EFFORTS = listOf("trivial", "small", "medium", "large", "epic")
     val MODELS = listOf("haiku_low-effort", "sonnet_low-effort", "sonnet_high-effort", "opus_high-effort", "fable-high_effort")
 
@@ -169,7 +194,7 @@ object StoresTickets {
 
     /** The row of a ticket: every field of the entry is a fact or the reason, the last progress entry is a section of its own. */
     fun row(t: Ticket, text: String = ""): Row = Row(
-        id = "ticket:${t.id}", group = t.projectName.ifBlank { t.project }, state = t.state, tone = tone(t),
+        id = "ticket:${t.id}", group = t.section, state = t.state, tone = tone(t),
         title = t.subject.ifBlank { "#${t.id}" }, reason = t.progressLast.ifBlank { "no progress entry" }.take(240),
         metric = t.statusDate.ifBlank { t.updated }, atS = 0L,
         facts = listOf(
@@ -180,11 +205,14 @@ object StoresTickets {
             Fact("active form", t.activeForm.ifBlank { "-" }), Fact("effort", t.effort.ifBlank { "-" }), Fact("complexity", t.complexity.ifBlank { "-" }), Fact("agent model", t.agentModel.ifBlank { "-" }),
             Fact("agent slot", t.agentSlot.ifBlank { "-" }), Fact("batch", t.batch.ifBlank { "-" }), Fact("assignment", "${t.icon} ${t.note}".trim().ifBlank { "-" }),
             Fact("tags", t.tags.joinToString(", ").ifBlank { "-" }), Fact("ticket file", t.file.ifBlank { "-" }),
+            Fact("group", t.section), Fact("stage", t.stage.ifBlank { "-" }), Fact("issue kind", t.issueKind.ifBlank { "-" }),
+            Fact("installed version", t.installedVersion.ifBlank { "-" }), Fact("screenshot", t.screenshot.ifBlank { "-" }),
         ),
         sections = listOf(Section("Last progress entry", listOf(Line(Tone.NONE, t.progressLast.ifBlank { "none recorded" })))),
-        chips = listOfNotNull("area ${t.area} ${t.areaName}", "project ${t.project} ${t.projectName}", t.family.takeIf { it.isNotBlank() }?.let { "family $it ${t.familyName}" }) + t.repos,
+        badges = listOf(t.status, phoneBadge(t)).filter { it.isNotBlank() },
+        chips = listOfNotNull(t.status.takeIf { it.isNotBlank() }, "area ${t.area} ${t.areaName}", "project ${t.project} ${t.projectName}", t.family.takeIf { it.isNotBlank() }?.let { "family $it ${t.familyName}" }) + t.repos,
         meta = mapOf(
-            "chip" to t.project, "repo" to (t.repos.firstOrNull() ?: "no repo"), "status" to t.status, "scope" to scopeLabel(t), "priority" to "${t.priority} priority",
+            "chip" to t.project, "project" to t.projectName.ifBlank { t.project }, "repo" to (t.repos.firstOrNull() ?: "no repo"), "status" to t.status, "scope" to scopeLabel(t), "priority" to "${t.priority} priority",
             "batch" to t.batch.ifBlank { "not batched" }, "effort" to "${t.effort.ifBlank { "unknown" }} effort", "model" to t.agentModel.ifBlank { "unknown model" },
             "ord_status" to ordinal(STATES.map { it.first }, t.state), "ord_scope" to "${t.area}.${t.project}", "ord_priority" to if (t.priority == "high") "0" else "1",
             "ord_batch" to if (t.batch.isBlank()) "~" else t.batch, "ord_effort" to ordinal(EFFORTS, t.effort), "ord_model" to ordinal(MODELS, t.agentModel),
@@ -315,7 +343,7 @@ object StoresTickets {
                 else -> ""
             }, foldable = true, chips = projects,
             flags = FLAGS.filter { f -> shown.any { f.first in flags(it) } },
-            views = VIEWS, searchable = true,
+            views = VIEWS, searchable = true, sections = if (tickets.isEmpty()) emptyList() else GROUPS,
             button = if (clone != null && !clone.cloned && !clone.signedIn) "Sign in to GitHub in Cloud Drive" else "",
             note = when {
                 manifest?.body == null -> "the ticket index is not read yet"

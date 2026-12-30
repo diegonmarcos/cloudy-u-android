@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import android.util.Log
 import com.diegonmarcos.superapp.accountui.AccountUiHost
+import com.diegonmarcos.superapp.devtools.AppDebugServer
 import com.diegonmarcos.superapp.fleetdata.FleetDataRouting
 import com.diegonmarcos.superapp.fleetdata.provider.FleetApiSource
 import com.diegonmarcos.superapp.fleetdata.provider.FleetDataHost
@@ -41,6 +42,11 @@ class App : Application() {
             verifyKeySpkiB64 = BuildConfig.BURO_PACK_VERIFY_KEY,
             token = { c -> runCatching { AccountUiHost.current.ghToken(c) ?: AccountUiHost.current.appCredential(c, "git.github_token") }.getOrNull() },
         ))   // #2172 the cloned repo first (Cloud Drive's door), the online pack only when the repo is not on this phone
+        // #1561 the phone's own X25519 key for sealed packs, and its public half on the fleet IPC door (buro/device-key)
+        AppDebugServer.route(BuroDeviceKey.GROUP, listOf(AppDebugServer.Op(BuroDeviceKey.OP, "", "this phone's Buro X25519 PUBLIC key {alg, publicKey}: the recipient a sealed pack is baked for"))) { op, _ ->
+            if (op == BuroDeviceKey.OP) { BuroDeviceKey.install(); BuroDeviceKey.answer().toString() } else null
+        }
+        kotlin.concurrent.thread(name = "buro-device-key") { BuroDeviceKey.install() }
         // #2091 Fleet Data: tiers 1-2 come only from the authenticated route (the fleet's c3-infra-api, mesh first, with the fleet bearer of THIS app's vault), as Cloud Account's did
         FleetDataHost.register(FleetDataRouting.ACCOUNT, FleetApiSource(
             apiBase = {

@@ -16,4 +16,5 @@ grep -q 'BURO_PACK_VERIFY_KEY' app/build.gradle && ok "gradle exposes BURO_PACK_
 grep -q 'BURO_PACK_VERIFY_KEY' app/src/main/java/com/diegonmarcos/cloudme/App.kt && grep -q 'BuroPackLoader' app/src/main/java/com/diegonmarcos/cloudme/App.kt && ok "App installs the live loader" || bad "App does not install the live loader"
 if grep -Eqi 'client_id|client_secret|BEGIN [A-Z ]*PRIVATE KEY' app/src/main/java/com/diegonmarcos/cloudme/BuroPackLoader.kt build.json; then bad "a GitHub App client id or private key is present"; else ok "no GitHub App client id, no private key"; fi
 grep -q 'Ed25519Check.verify' app/src/main/java/com/diegonmarcos/cloudme/BuroPackLoader.kt && ok "every pack is verified before it is opened" || bad "the loader does not verify"
+grep -q 'BuroDeviceKey.install()' app/src/main/java/com/diegonmarcos/cloudme/App.kt && grep -q 'PURPOSE_AGREE_KEY' app/src/main/java/com/diegonmarcos/cloudme/BuroDeviceKey.kt && ok "the phone makes its X25519 key in the Keystore and publishes the public half" || bad "no device key is made or published"
 [ "$FAILS" -eq 0 ] && echo "RESULT: PASS" || { echo "RESULT: FAIL ($FAILS)"; exit 1; }

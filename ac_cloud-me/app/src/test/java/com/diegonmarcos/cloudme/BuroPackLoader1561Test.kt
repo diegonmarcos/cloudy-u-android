@@ -192,4 +192,36 @@ class BuroPackLoader1561Test {
         assertNull(BuroEnvelope.open("""{"v":2,"alg":"x25519-hkdf-aes256gcm","recipients":[]}""".toByteArray(), BuroEnvelope.deviceKeyOf(k.private)))
         assertNotNull(BuroEnvelope.publicKey(raw(k.public)))
     }
+
+    // ---- the phone's own key (a software pair stands in for the Android Keystore) ----
+    private class SoftStore(private val refuse: Boolean = false) : BuroDeviceKey.Store {
+        var made = 0
+        private var pair: KeyPair? = null
+        override val provider: String? = null
+        override fun get() = pair
+        override fun generate(): KeyPair {
+            check(!refuse) { "no keystore" }
+            made++
+            return KeyPairGenerator.getInstance("X25519").generateKeyPair().also { pair = it }
+        }
+    }
+
+    @Test fun thePublishedPublicKeyIsTheOneASealedPackOpensFor() {
+        BuroData.deviceKey = null; BuroData.devicePublicKey = null
+        try {
+            assertNull(BuroDeviceKey.install(SoftStore(refuse = true)))
+            assertNull(BuroData.deviceKey)
+            assertEquals("no_key", BuroDeviceKey.answer().getString("error"))
+            val store = SoftStore()
+            val public = BuroDeviceKey.install(store)!!
+            assertEquals(public, BuroDeviceKey.install(store)); assertEquals(1, store.made)
+            val recipient = Base64.decode(public, Base64.NO_WRAP)
+            assertEquals(32, recipient.size)
+            assertEquals(public, BuroDeviceKey.answer().getString("publicKey"))
+            val secrets = """{"items":[]}"""
+            val b = bundle("me-secrets", seal(sqlite(mapOf("vaultwarden" to secrets)), listOf(recipient)), encrypted = true)
+            val s = loader(serving(b), dk = BuroData.deviceKey).load(ctx, "me-secrets")
+            assertTrue(s.toString(), s is BuroState.Ready && s.json == secrets)
+        } finally { BuroData.deviceKey = null; BuroData.devicePublicKey = null }
+    }
 }

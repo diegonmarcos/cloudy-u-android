@@ -97,7 +97,7 @@ class StoresFeedsTest {
         all.rows.forEach { r -> assertEquals(emptyList<String>(), factsBefore - r.facts.map { it.key }.toSet()) }
         all.rows.forEach { r -> assertTrue(r.sections.any { it.title == "Last progress entry" }) }
         assertEquals(emptyList<Pair<String, String>>(), listOf("project" to "By project", "repo" to "By repo") - all.views.toSet())
-        assertEquals(listOf("project", "repo", "status", "scope", "priority", "batch", "effort", "model"), all.views.map { it.first })
+        assertEquals(listOf("group", "project", "repo", "status", "scope", "priority", "batch", "effort", "model"), all.views.map { it.first })
         assertTrue(all.searchable && all.chips.isNotEmpty())
         // every view has a group key on every row (the default view is the row's own group)
         all.views.drop(1).forEach { (v, _) -> all.rows.forEach { assertTrue("$v of ${it.id}", !it.meta[v].isNullOrBlank()) } }
@@ -118,6 +118,61 @@ class StoresFeedsTest {
         assertEquals(listOf(false, false, true), listOf("BUILT", "ON DEVICE", "ACCEPTED").map { StoresTickets.inPage("done", at(it)) })
         fun ids(page: String) = StoresTickets.board(page, reads, 2_000L).rows.map { it.id.removePrefix("ticket:") }
         assertEquals(listOf("2"), ids("owner")); assertEquals(listOf("3"), ids("phone")); assertEquals(listOf("1"), ids("done"))
+    }
+
+    // ── #2480 status groups ──
+
+    /** Every stored status (with the refinement its ticket may carry) and the one group it shows in. */
+    private val grouping = listOf(
+        Triple("pending", "" to "", "0 Idle"), Triple("in_progress", "" to "", "1a Doing"),
+        Triple("owner-pending", "" to "question", "1b Issues Questions"), Triple("owner-pending", "" to "action", "1c Issues Actions"), Triple("owner-pending", "" to "", "1c Issues Actions"),
+        Triple("in_progress", "lint" to "", "2 Linters & Testers Pre"), Triple("in_progress", "compile" to "", "3 Compiling"), Triple("in_progress", "post_test" to "", "4 Testers Post"),
+        Triple("BUILT", "" to "", "5 Completed"), Triple("BUILT", "post_test" to "", "5 Completed"), Triple("ON DEVICE", "" to "", "5 Completed"), Triple("ACCEPTED", "" to "", "5 Completed"),
+        Triple("SHIPPED (awaiting owner phone check)", "" to "", "5 Completed"), Triple("completed", "" to "", "5 Completed"), Triple("DONE", "" to "", "5 Completed"),
+        Triple("blocked", "" to "", "Other status"),
+    )
+
+    /** What the grouped page lost against the flat one: a ticket not in exactly one group, a count that does not add up, a row without its raw status. */
+    private fun groupingFaults(b: StoresBoard.Board, expected: Map<String, String>): List<String> {
+        val ids = expected.keys.toList()
+        val groups = StoresBoard.sectioned(b.sections, StoresBoard.grouped(b.rows))
+        val listed = groups.flatMap { g -> g.second.map { it.id } }
+        return ids.filter { id -> listed.count { it == "ticket:$id" } != 1 }.map { "$it not in exactly one group" } +
+            groups.flatMap { (name, rows) -> rows.filter { expected[it.id.removePrefix("ticket:")] != name }.map { "${it.id} in the wrong group $name" } } +
+            listOfNotNull("counts do not sum to the total".takeIf { groups.sumOf { it.second.size } != ids.size }) +
+            b.rows.filter { r -> val raw = r.facts.first { it.key == "status" }.value; raw !in r.badges || raw !in r.chips }.map { "${it.id} lost its status chip" }
+    }
+
+    @Test
+    fun `every stored status lands in exactly one group and nothing of the flat page is lost`() {
+        assertEquals(emptyList<String>(), grouping.filter { (s, m, g) -> StoresTickets.groupOf(s, m.first, m.second) != g }.map { "${it.first} ${it.second} -> ${StoresTickets.groupOf(it.first, it.second.first, it.second.second)}" })
+        val entries = grouping.mapIndexed { n, (s, m, _) -> """{"id":"$n","subject":"#$n t","status":"$s","stage":"${m.first}","issueKind":"${m.second}","projectName":"Cloudy","project":"1.1"}""" }
+        val shard = """{"schema":"tickets-index/v1","shard":"000","count":${entries.size},"tickets":[${entries.joinToString(",")}]}"""
+        val b = StoresTickets.board("all", reads + (StoresTickets.shardKey("tickets-index/000.json") to StoresBoard.Read(contents(shard), 1_000L)), 2_000L)
+        val ids = grouping.mapIndexed { n, g -> n.toString() to g.third }.toMap()
+        assertEquals(emptyList<String>(), groupingFaults(b, ids))
+        val groups = StoresBoard.sectioned(b.sections, StoresBoard.grouped(b.rows))
+        assertEquals(StoresTickets.GROUPS + "Other status", groups.map { it.first })
+        assertEquals(listOf(1, 1, 1, 2, 1, 1, 1, 7, 1), groups.map { it.second.size })
+        // the project grouping of the previous page is still a view, and no raw status, fact or filter pill went away
+        assertEquals(listOf("Cloudy"), b.rows.map { it.meta["project"] }.distinct())
+        assertEquals(grouping.map { it.first }, b.rows.map { r -> r.facts.first { it.key == "status" }.value })
+        assertEquals(emptyList<String>(), listOf("stage", "issue kind", "installed version", "screenshot") - b.rows.first().facts.map { it.key }.toSet())
+        assertEquals(StoresTickets.STATES.map { it.first }.filter { s -> b.rows.any { it.state == s } }, b.states.map { it.first })
+        // mutants: a dropped status, a wrong group, a missing chip
+        assertTrue(groupingFaults(b.copy(rows = b.rows.drop(1)), ids).isNotEmpty())
+        assertTrue(groupingFaults(b.copy(rows = b.rows.map { if (it.id == "ticket:0") it.copy(group = StoresTickets.GROUPS[1]) else it }), ids).isNotEmpty())
+        assertTrue(groupingFaults(b.copy(rows = b.rows.map { it.copy(badges = emptyList()) }), ids).isNotEmpty())
+    }
+
+    @Test
+    fun `a BUILT ticket is Completed and its phone check is a badge, never a group`() {
+        val t = StoresTickets.parseShard(contents(shard0)).first { it.id == "2" }.copy(status = "BUILT", stage = "post_test")
+        assertEquals("5 Completed", t.section)
+        assertEquals(listOf("BUILT", "phone check pending"), StoresTickets.row(t).badges)
+        assertEquals(listOf("ON DEVICE", "on phone 1.2"), StoresTickets.row(t.copy(status = "ON DEVICE", installedVersion = "1.2")).badges)
+        assertEquals(listOf("ACCEPTED", "phone checked"), StoresTickets.row(t.copy(status = "ACCEPTED", screenshot = "4___ASSETS___/2/a.jpg")).badges)
+        assertEquals(listOf("pending"), StoresTickets.row(t.copy(status = "pending")).badges)
     }
 
     private val shard9 = """{"schema":"tickets-index/v1","shard":"000","count":2,"tickets":[

@@ -1,4 +1,4 @@
-//! #1490 the MESH LISTENER: `/logs/<app>` routes each fleet app's log export onto the mesh.
+//! #1490 the MESH LISTENER: `/ipc/<app>/logs` routes each fleet app's log export onto the mesh (`/logs` lists the apps).
 //!
 //! Cloud-Webserver calls the app's `<package>.logexport` provider (libs:log-export, contract in
 //! ab_cloud-libs-shared/libs/devtools .../logexport/LogExportContract.kt) and relays its JSON. The provider call is JNI and belongs to
@@ -240,11 +240,7 @@ pub fn authorize(_header: Option<&str>, _token: Option<&str>) -> Option<Resp> {
     None
 }
 
-fn digits(v: Option<&str>, max: u32) -> Option<u32> {
-    v.and_then(|x| x.parse::<u32>().ok()).map(|n| n.min(max))
-}
-
-/// The pure router: the (bearer-free, mesh-peer) authorise step first, then `<route>` (index) and `<route>/<app>`.
+/// The pure router: the (bearer-free, mesh-peer) authorise step first, then the `<route>` app index.
 pub fn route(m: &Mesh, apps: &[App], req: &Req, token: Option<&str>, src: &LogSource) -> Resp {
     if let Some(deny) = authorize(req.header("authorization"), token) {
         return deny;
@@ -255,8 +251,7 @@ pub fn route(m: &Mesh, apps: &[App], req: &Req, token: Option<&str>, src: &LogSo
         return crate::meshmcp::handle(req, &|r| route(m, apps, r, token, src));
     }
     // #1495/#1580 the UNIFIED holder, after the authorise step: /ipc/<app>/<route>, dispatched through the declared registry with
-    // centralized per-peer, per-route ACL (ipc.rs). #1580 the per-app /browser and /shell endpoints are now served ONLY here;
-    // /logs is still served below too (kept until its mesh_page row moves to the gateway).
+    // centralized per-peer, per-route ACL (ipc.rs). #1580 the per-app /browser, /shell and /logs/<app> endpoints are served ONLY here. The `/logs` app index below stays.
     if let Some(rest) = p.strip_prefix(m.ipc_route.as_str()).filter(|r| r.is_empty() || r.starts_with('/')) {
         return match crate::ipc::registry() {
             Ok(reg) => match crate::ipc::resolve_peer(reg, req.header("x-c3-peer")) {
@@ -273,40 +268,12 @@ pub fn route(m: &Mesh, apps: &[App], req: &Req, token: Option<&str>, src: &LogSo
             _ => Resp::json(404, "{\"error\":\"not found\"}".to_string()),
         };
     }
-    let rest = match p.strip_prefix(m.route.as_str()) {
-        Some(r) if r.is_empty() || r.starts_with('/') => r.trim_start_matches('/'),
-        _ => return Resp::json(404, "{\"error\":\"not found\"}".to_string()),
-    };
-    if rest.is_empty() {
-        let rows: Vec<String> = apps.iter().map(|a| format!("{{\"app\":{},\"package\":{},\"authority\":{},\"url\":{}}}", jstr(&a.id), jstr(&a.package), jstr(&format!("{}.{}", a.package, m.suffix)), jstr(&format!("{}/{}", m.route, a.id)))).collect();
+    if p == m.route {
+        let rows: Vec<String> = apps.iter().map(|a| format!("{{\"app\":{},\"package\":{},\"authority\":{},\"url\":{}}}", jstr(&a.id), jstr(&a.package), jstr(&format!("{}.{}", a.package, m.suffix)), jstr(&format!("{}/{}/logs", m.ipc_route, a.id)))).collect();
         return Resp::json(200, format!("[{}]", rows.join(",")));
     }
-    // Only an app of the fleet manifest (by id or package) is ever called: the authority is never taken from the request.
-    let app = match apps.iter().find(|a| a.id == rest || a.package == rest) {
-        Some(a) => a,
-        None => return Resp::json(404, format!("{{\"error\":{}}}", jstr(&format!("{} is not an app of the fleet manifest", rest)))),
-    };
-    if m.no_wake.iter().any(|p| *p == app.package) {
-        return Resp::json(403, format!("{{\"error\":{},\"app\":{}}}", jstr("this app is never woken from the mesh; read its log in the app (Settings, Debug API) or from its own screen"), jstr(&app.id)));
-    }
-    let method = req.q("method").unwrap_or(&m.default_method);
-    if !m.methods.iter().any(|x| x == method) {
-        return Resp::json(400, format!("{{\"error\":{}}}", jstr(&format!("method must be one of {}", m.methods.join(", ")))));
-    }
-    let mut arg = vec![];
-    if let Some(n) = digits(req.q("n"), 2000) {
-        arg.push(format!("n={}", n));
-    }
-    if req.q("errors") == Some("1") {
-        arg.push("errors=1".to_string());
-    }
-    if let Some(c) = digits(req.q("crashes"), 20) {
-        arg.push(format!("crashes={}", c));
-    }
-    match src(&format!("{}.{}", app.package, m.suffix), method, &arg.join("&")) {
-        Ok((_, payload)) => Resp::bytes(200, "application/json", payload.into_bytes()),
-        Err(e) => Resp::json(502, format!("{{\"error\":{},\"app\":{}}}", jstr(&e), jstr(&app.id))),
-    }
+    // #1580 the per-app `<route>/<app>` log route is retired: an app's log export is served only by the unified holder above.
+    Resp::json(404, "{\"error\":\"not found\"}".to_string())
 }
 
 /// Bind the mesh address (retrying while the tunnel is down) and serve [`route`] on it, mesh peers only.
@@ -428,21 +395,21 @@ mod tests {
         m.no_wake = vec!["com.x.calc".into()];
         let a = apps();
         let spy = |_: &str, _: &str, _: &str| -> Result<(String, String), String> { panic!("a no-wake app must not be called") };
-        assert_eq!(route(&m, &a, &get("/logs/calc", Some("Bearer tok")), Some("tok"), &spy).status, 403);
-        assert_eq!(route(&m, &a, &get("/logs/com.x.calc?method=meta", Some("Bearer tok")), Some("tok"), &spy).status, 403);
+        assert_eq!(route(&m, &a, &get("/ipc/calc/logs", Some("Bearer tok")), Some("tok"), &spy).status, 403);
+        assert_eq!(route(&m, &a, &get("/ipc/com.x.calc/logs?method=export", Some("Bearer tok")), Some("tok"), &spy).status, 403);
     }
 
     #[test]
     fn no_path_needs_a_bearer_on_the_mesh() {
         // 2026-12-16: a mesh peer is authorised without a bearer, and a wrong or scheme-less Authorization header is ignored, not a 401.
         let (m, a) = (mesh(), apps());
-        for path in ["/logs", "/logs/calc", "/endpoints/mesh", "/ipc/x"] {
+        for path in ["/logs", "/ipc/calc/logs", "/endpoints/mesh", "/ipc/x"] {
             for auth in [None, Some("Bearer wrong"), Some("tok"), Some("Bearer ")] {
                 let st = route(&m, &a, &get(path, auth), Some("tok"), &stub).status;
                 assert!(st != 401 && st != 503, "{} with {:?} must not be refused by auth, got {}", path, auth, st);
             }
         }
-        let r = route(&m, &a, &get("/logs/calc", None), Some("tok"), &stub);
+        let r = route(&m, &a, &get("/ipc/calc/logs", None), Some("tok"), &stub);
         assert_eq!(r.status, 200);
         assert!(!r.headers.iter().any(|(k, _)| k == "www-authenticate"));
     }
@@ -497,11 +464,22 @@ mod tests {
         let idx = route(&m, &a, &get("/logs", Some("Bearer tok")), Some("tok"), &stub);
         assert_eq!(idx.status, 200);
         assert!(String::from_utf8_lossy(&idx.body).contains("com.x.calc.logexport"));
-        let r = route(&m, &a, &get("/logs/calc?n=50&errors=1&crashes=2", Some("Bearer tok")), Some("tok"), &stub);
+        let r = route(&m, &a, &get("/ipc/calc/logs?n=50&errors=1&crashes=2", Some("Bearer tok")), Some("tok"), &stub);
         assert_eq!(r.status, 200);
         assert_eq!(String::from_utf8_lossy(&r.body), "{\"m\":\"export\",\"a\":\"n=50&errors=1&crashes=2\"}");
-        let by_pkg = route(&m, &a, &get("/logs/com.x.calc?method=meta", Some("Bearer tok")), Some("tok"), &stub);
+        let by_pkg = route(&m, &a, &get("/ipc/com.x.calc/logs?method=meta", Some("Bearer tok")), Some("tok"), &stub);
         assert_eq!(String::from_utf8_lossy(&by_pkg.body), "{\"m\":\"meta\",\"a\":\"\"}");
+    }
+
+    #[test]
+    fn the_retired_per_app_log_route_is_gone_and_the_index_points_at_the_gateway() {
+        let (m, a) = (mesh(), apps());
+        let spy = |_: &str, _: &str, _: &str| -> Result<(String, String), String> { panic!("a retired route must not call an app") };
+        for path in ["/logs/calc", "/logs/com.x.calc?method=meta"] {
+            assert_eq!(route(&m, &a, &get(path, None), None, &spy).status, 404, "{}", path);
+        }
+        let idx = route(&m, &a, &get("/logs", None), None, &spy);
+        assert!(String::from_utf8_lossy(&idx.body).contains("\"url\":\"/ipc/calc/logs\""));
     }
 
     #[test]
@@ -513,9 +491,9 @@ mod tests {
             seen.store(true, std::sync::atomic::Ordering::SeqCst);
             Ok(("".into(), "{}".into()))
         };
-        assert_eq!(route(&m, &a, &get("/logs/unknown.pkg", Some("Bearer tok")), Some("tok"), &spy).status, 404);
-        assert_eq!(route(&m, &a, &get("/logs/calc?method=shell", Some("Bearer tok")), Some("tok"), &spy).status, 400);
-        assert_eq!(route(&m, &a, &get("/logs/..%2F..", Some("Bearer tok")), Some("tok"), &spy).status, 404);
+        assert_eq!(route(&m, &a, &get("/ipc/unknown.pkg/logs", Some("Bearer tok")), Some("tok"), &spy).status, 404);
+        assert_eq!(route(&m, &a, &get("/ipc/calc/logs?method=shell", Some("Bearer tok")), Some("tok"), &spy).status, 400);
+        assert_eq!(route(&m, &a, &get("/ipc/..%2F../logs", Some("Bearer tok")), Some("tok"), &spy).status, 404);
         assert!(!called.load(std::sync::atomic::Ordering::SeqCst), "no provider was called for a refused request");
         assert_eq!(route(&m, &a, &get("/other", Some("Bearer tok")), Some("tok"), &spy).status, 404);
     }
@@ -531,7 +509,7 @@ mod tests {
     fn a_dead_app_is_a_502_not_a_hang() {
         let m = mesh();
         let a = vec![App { id: "gone".into(), name: "G".into(), package: "com.gone".into(), engines: vec![] }];
-        assert_eq!(route(&m, &a, &get("/logs/gone", Some("Bearer tok")), Some("tok"), &stub).status, 502);
+        assert_eq!(route(&m, &a, &get("/ipc/gone/logs", Some("Bearer tok")), Some("tok"), &stub).status, 502);
     }
 
     #[test]

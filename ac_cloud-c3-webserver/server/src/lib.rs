@@ -9,7 +9,7 @@
 //!   * the fleet-diagnostics page (runtime.diag.port, 8003): the SuperApp's About, Logcat and
 //!     Diagnose, read through its bridge (diag.rs);
 //!   * the private DNS (serving.dns, udp 127.0.0.1:5354) for the four names;
-//!   * the mesh listener (build.json::mesh, runtime.mesh.port): `/logs/<app>` routes each app's log export onto the mesh, bound to
+//!   * the mesh listener (build.json::mesh, runtime.mesh.port): `/ipc/<app>/logs` routes each app's log export onto the mesh, bound to
 //!     the mesh address only and bearer-guarded (meshlogs.rs).
 //!
 //! Every listener binds 127.0.0.1 only and refuses every other peer, and answers GET and HEAD. The
@@ -286,7 +286,7 @@ fn start_content(cfg: Config, stop: Arc<AtomicBool>) -> Result<(), String> {
         }
         Err(e) => eprintln!("c3-webserver: diagnostics listener not started: cannot bind 127.0.0.1:{} ({})", cfg.diag_port, e),
     }
-    // #1490 the mesh listener: /logs/<app>, mesh peers + fleet bearer only; a failure here never stops the rest.
+    // #1490 the mesh listener: /ipc/<app>/logs, mesh peers + fleet bearer only; a failure here never stops the rest.
     match meshlogs::Mesh::from_build(apis::build()).and_then(|m| meshlogs::start(m, stop.clone())) {
         Ok(()) => {}
         Err(e) => eprintln!("c3-webserver: mesh listener not started: {}", e),

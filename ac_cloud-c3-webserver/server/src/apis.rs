@@ -205,8 +205,8 @@ pub fn mesh_page(d: &Value, m: &Mesh, apps: &[App]) -> Value {
         })
         .collect();
     head.push(row(&format!("{}{}/public | mesh", base, m.endpoints_route), vec!["GET".into(), "mesh only".into()], vec!["these Public and Mesh Endpoints pages as JSON (for cloudy-c3-mcp)".to_string()], vec![]));
-    head.push(row(&format!("{}{}/<app>?n=&errors=&crashes=&method=", base, m.route), vec!["GET".into(), "mesh only".into()], vec![format!("calls <package>.{} of that app: {}", m.suffix, m.methods.join(" | "))], vec![]));
-    let logs: Vec<Value> = apps.iter().map(|a| row(&a.name, vec![a.id.clone()], vec![format!("{}.{}", a.package, m.suffix)], vec![(format!("{}{}/{}", base, m.route, a.id), format!("{}{}/{}", base, m.route, a.id))])).collect();
+    head.push(row(&format!("{}{}/<app>/logs?n=&errors=&crashes=&method=", base, m.ipc_route), vec!["GET".into(), "mesh only".into()], vec![format!("calls <package>.{} of that app: {}", m.suffix, m.methods.join(" | "))], vec![]));
+    let logs: Vec<Value> = apps.iter().map(|a| row(&a.name, vec![a.id.clone()], vec![format!("{}.{}", a.package, m.suffix)], vec![(format!("{}{}/{}/logs", base, m.ipc_route, a.id), format!("{}{}/{}/logs", base, m.ipc_route, a.id))])).collect();
     let svc: Vec<Value> = d["services"]
         .as_array()
         .map(|a| a.as_slice())
@@ -486,7 +486,7 @@ mod tests {
         let logs = fleet["rows"].as_array().unwrap().iter().find(|r| r["head"] == "logs").unwrap();
         assert!(logs["badges"].as_array().unwrap().iter().any(|b| b == "logs.read"));
         assert!(logs["lines"].to_string().contains("{package}.logexport"));
-        assert!(logs["lines"].to_string().contains("retires per-app endpoint /logs/<app>"));
+        assert!(!logs["lines"].to_string().contains("retires per-app endpoint"), "/logs/<app> is retired, not merely superseded");
     }
 
     #[test]

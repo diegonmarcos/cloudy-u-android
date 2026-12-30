@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
@@ -171,11 +172,11 @@ private fun BoardHeader(ui: StoresUi, filter: String?, onFilter: (String?) -> Un
 }
 
 @Composable
-private fun GroupHeader(group: String, rows: List<StoresBoard.Row>, states: List<Pair<String, String>>, fold: Boolean = false, folded: Boolean = false, onToggle: () -> Unit = {}) {
+private fun GroupHeader(group: String, rows: List<StoresBoard.Row>, states: List<Pair<String, String>>, fold: Boolean = false, folded: Boolean = false, total: Boolean = false, onToggle: () -> Unit = {}) {
     val p = LocalKitPalette.current
     val counts = states.mapNotNull { (id, word) -> rows.flatMap { listOf(it) + it.children }.count { it.state == id }.takeIf { it > 0 }?.let { "$it ${word.lowercase()}" } }.joinToString("  ")
     Row(Modifier.fillMaxWidth().background(p.surfaceSelected).then(if (fold) Modifier.clickable(onClick = onToggle) else Modifier).padding(horizontal = KitStoreRow.padH, vertical = KitStoreRow.tight).testTag(StoresBoardTags.group(group)), verticalAlignment = Alignment.CenterVertically) {
-        Text((if (fold) (if (folded) "+ " else "- ") else "") + group, color = p.accent, fontSize = KitStoreRow.meta, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        Text((if (fold) (if (folded) "+ " else "- ") else "") + group + (if (total) " (${rows.size})" else ""), color = p.accent, fontSize = KitStoreRow.meta, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         Text(counts, color = p.textSecondary, fontSize = KitStoreRow.caption, maxLines = 1)
     }
 }
@@ -191,6 +192,10 @@ fun StoresRowView(r: StoresBoard.Row, onClick: () -> Unit) {
             Column(Modifier.weight(1f)) {
                 Text(r.title, color = p.textPrimary, fontSize = KitStoreRow.title, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(r.reason, color = if (loud) ink(r.tone) else p.textSecondary, fontSize = KitStoreRow.caption, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+            r.badges.forEach { badge ->
+                Text(badge, color = p.textSecondary, fontSize = KitStoreRow.caption, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(start = KitStoreRow.tight).widthIn(max = 96.dp).border(1.dp, p.hairline, RoundedCornerShape(KitStoreRow.gap)).padding(horizontal = KitStoreRow.tight))
             }
             if (r.metric.isNotBlank()) Text(r.metric, color = p.textSecondary, fontSize = KitStoreRow.caption, maxLines = 1, modifier = Modifier.padding(start = KitStoreRow.gap))
             Text("\u203A", color = p.textSecondary, fontSize = KitStoreRow.title, modifier = Modifier.padding(start = KitStoreRow.gap))
@@ -300,14 +305,15 @@ fun StoresBoardScreen(
         val from = if (groupKey in b.flatViews) b.all.map { it.copy(children = emptyList()) } else b.rows
         val kept = StoresBoard.nested(from, filter, query) { (chip == null || it.meta["chip"] == chip) && (flag == null || flag in it.meta["flags"].orEmpty().split(' ')) }
         val moved = kept.map { if (regroup) it.copy(group = it.meta[groupKey] ?: it.state) else it }
-        StoresBoard.grouped(if (regroup) moved.sortedBy { it.meta["ord_$groupKey"].orEmpty() } else moved)
+        val groups = StoresBoard.grouped(if (regroup) moved.sortedBy { it.meta["ord_$groupKey"].orEmpty() } else moved)
+        if (regroup) groups else StoresBoard.sectioned(b.sections, groups)
     }
     Column(Modifier.fillMaxSize().testTag(StoresBoardTags.ROOT)) {
         BoardHeader(ui, filter, { filter = it }, onRefresh, { onLine("button") }, chip, { chip = it }, view, { view = it }, query, { query = it; onQuery(it) }, flag, { flag = it })
         LazyColumn(Modifier.fillMaxWidth().weight(1f).testTag(StoresBoardTags.LIST)) {
             item { top() }
             shown.forEach { (group, rows) ->
-                if (group.isNotBlank()) item { GroupHeader(group, rows, b.states, b.foldable, group in folded) { folded = if (group in folded) folded - group else folded + group } }
+                if (group.isNotBlank()) item { GroupHeader(group, rows, b.states, b.foldable, group in folded, !regroup && b.sections.isNotEmpty()) { folded = if (group in folded) folded - group else folded + group } }
                 val hidden = b.foldable && group in folded
                 val cap = if (b.foldable && group !in expanded) StoresBoard.FOLD_LIMIT else rows.size
                 if (!hidden) items(minOf(cap, rows.size)) { n ->
@@ -320,7 +326,7 @@ fun StoresBoardScreen(
                         modifier = Modifier.fillMaxWidth().clickable { expanded = expanded + group }.padding(horizontal = KitStoreRow.padH, vertical = KitStoreRow.tight).testTag(StoresBoardTags.group(group) + ":more"))
                 }
             }
-            if (shown.isEmpty()) item {
+            if (shown.all { it.second.isEmpty() }) item {
                 Text(if (b.rows.isEmpty()) b.empty.ifBlank { "Nothing to list yet." } else "No row is in this state.", color = LocalKitPalette.current.textSecondary, fontSize = KitStoreRow.body,
                     modifier = Modifier.padding(KitStoreRow.padH).testTag(StoresBoardTags.EMPTY))
             }

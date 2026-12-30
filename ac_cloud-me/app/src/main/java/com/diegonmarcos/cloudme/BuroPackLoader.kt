@@ -30,8 +30,8 @@ import javax.crypto.spec.SecretKeySpec
  * copy is kept under filesDir/buro-packs and is re-verified on every read (last-known-good: offline, signed out or a failed fetch show it,
  * flagged `fromCache`).
  *
- * me-secrets is sealed to the phone's own X25519 public key(s) ([BuroEnvelope]); this phone has published none yet, so an encrypted pack
- * answers [BuroState.NoAccess] until a [DeviceKey] is installed in [BuroData.deviceKey]. No key is ever generated off-device for it.
+ * me-secrets is sealed to the phone's own X25519 public key(s) ([BuroEnvelope]); [BuroDeviceKey] makes and publishes this phone's one,
+ * and an encrypted pack answers [BuroState.NoAccess] until it was baked for that key. No key is ever generated off-device for it.
  * Nothing here logs a token, a signature body or a dataset value.
  */
 class BuroPackLoader(
@@ -78,8 +78,8 @@ class BuroPackLoader(
         val manifest = JSONObject(String(bundle.manifest, Charsets.UTF_8))
         var sqlite = bundle.pack
         if (manifest.optBoolean("encrypted", false)) {
-            val key = deviceKey() ?: return BuroState.NoAccess("$pack is sealed to this phone's own key, and the phone has not published one yet. Nothing is shown until it does.")
-            sqlite = BuroEnvelope.open(bundle.pack, key) ?: return BuroState.NoAccess("$pack is sealed to another device's key.")
+            val key = deviceKey() ?: return BuroState.NoAccess("$pack is sealed to this phone's own key, and this phone holds none (needs Android 13). Nothing is shown.")
+            sqlite = BuroEnvelope.open(bundle.pack, key) ?: return BuroState.NoAccess("$pack is sealed to another device's key." + (BuroData.devicePublicKey?.let { " This phone's public key: $it" } ?: ""))
         }
         val supported = BuroPacks.SUPPORTED_SCHEMA
         val schema = manifest.optInt("schemaVersion", 0)
@@ -222,8 +222,8 @@ object BuroEnvelope {
     fun publicKey(raw: ByteArray) = KeyFactory.getInstance("XDH").generatePublic(X509EncodedKeySpec(SPKI_PREFIX + raw))
 
     /** A [DeviceKey] over a JCA private key (a Keystore handle works too). */
-    fun deviceKeyOf(priv: java.security.PrivateKey) = DeviceKey { eph ->
-        runCatching { KeyAgreement.getInstance("XDH").apply { init(priv); doPhase(publicKey(eph), true) }.generateSecret() }.getOrNull()
+    fun deviceKeyOf(priv: java.security.PrivateKey, provider: String? = null) = DeviceKey { eph ->
+        runCatching { (if (provider == null) KeyAgreement.getInstance("XDH") else KeyAgreement.getInstance("XDH", provider)).apply { init(priv); doPhase(publicKey(eph), true) }.generateSecret() }.getOrNull()
     }
 }
 

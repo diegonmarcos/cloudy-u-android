@@ -11,7 +11,7 @@
 //!     cloud-mesh owns peer discovery and the per-peer token binding (phase 2); this holder only reads the declared scopes.
 //!   * every route requires one ACL scope ([`Entry::acl`]); a peer is served only when its scopes contain it (or `*`).
 //!   * the app is always a fleet-manifest app and the authority is ALWAYS `{package}` of that app — never taken from the request.
-//!   * a provider call wakes its app, so an app in `mesh.no_wake` is refused (403) exactly as the legacy `/logs/<app>` did.
+//!   * a provider call wakes its app, so an app in `mesh.no_wake` is refused (403) exactly as the retired `/logs/<app>` did.
 
 use crate::apis::App;
 use crate::meshlogs::LogSource;
@@ -191,7 +191,7 @@ fn digits(v: Option<&str>, max: u32) -> Option<u32> {
     v.and_then(|x| x.parse::<u32>().ok()).map(|n| n.min(max))
 }
 
-/// The GET query arg of a logs-style route (`n`, `errors`, `crashes`), the same shape the legacy `/logs/<app>` built.
+/// The GET query arg of a logs-style route (`n`, `errors`, `crashes`), the same shape the retired `/logs/<app>` built.
 fn query_arg(req: &Req) -> String {
     let mut arg = vec![];
     if let Some(n) = digits(req.q("n"), 2000) {

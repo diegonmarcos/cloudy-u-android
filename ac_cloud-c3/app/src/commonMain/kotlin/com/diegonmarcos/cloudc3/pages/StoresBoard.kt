@@ -46,6 +46,8 @@ object StoresBoard {
         val meta: Map<String, String> = emptyMap(), val extra: String = "",
         /** #2274 short labels drawn as pills at the top of the detail sheet (a ticket's scope). */
         val chips: List<String> = emptyList(),
+        /** #2480 small labels the row itself shows (a ticket's raw status, its phone check). */
+        val badges: List<String> = emptyList(),
         /** #2330 rows nested under this one (an agent session's subagents): drawn below it, counted like rows. */
         val children: List<Row> = emptyList(),
     )
@@ -82,6 +84,8 @@ object StoresBoard {
         val empty: String = "",
         /** #2330 views that list the nested rows on their own instead of under their parent. */
         val flatViews: Set<String> = emptySet(),
+        /** #2480 the first view's groups in this order, each with its row count and listed even when empty. */
+        val sections: List<String> = emptyList(),
     ) {
         /** #2330 every row of the page, the nested ones too. */
         val all: List<Row> get() = rows.flatMap { listOf(it) + it.children }
@@ -156,6 +160,12 @@ object StoresBoard {
 
     /** Rows in groups, in the order the groups first appear. */
     fun grouped(rows: List<Row>): List<Pair<String, List<Row>>> = rows.groupBy { it.group }.map { it.key to it.value }
+
+    /** #2480 [groups] in the order of [sections], an empty section kept; the groups outside them follow. */
+    fun sectioned(sections: List<String>, groups: List<Pair<String, List<Row>>>): List<Pair<String, List<Row>>> {
+        val by = groups.toMap()
+        return sections.map { it to by[it].orEmpty() } + groups.filter { it.first !in sections }
+    }
 
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
     internal fun JsonObject.s(k: String) = (this[k] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.contentOrNull.orEmpty()

@@ -197,8 +197,8 @@
    "size": 3227
   },
   "shared/app-perms": {
-   "sha256": "e23d6661b9f394f57037f2b85e01c2eac90a6dd459394107775a5e4073eb9c69",
-   "size": 19855
+   "sha256": "4775e9c8f6ad7ca7db1661fe9dad7ed7b746627e34fdf6376d4713a61f442e35",
+   "size": 20216
   },
   "shared/appstore-controls": {
    "sha256": "d5a8e343379627f935dd75c970495c9a6d0bb67d27a3bc7f6153bbfadab17666",
@@ -253,8 +253,8 @@
    "size": 17588
   },
   "shared/device-access": {
-   "sha256": "10a386ac02bf28a396d8eb8e44c008f83ae2ce630a84508480ff14f9cbe1f218",
-   "size": 194108
+   "sha256": "4b7af3979e16b58a64207b1a89af2ebce56551483524994d17ac0fb323530b6c",
+   "size": 193596
   },
   "shared/file-editor-languages": {
    "sha256": "8281ebd3e52a7ff0e63f9f54370345f65c20f3d51829c0b34204b8c0706d5d87",
