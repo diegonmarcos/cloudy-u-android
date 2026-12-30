@@ -7,6 +7,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.json.JSONArray
 import org.junit.Test
@@ -52,24 +53,23 @@ class DeclarationsTest {
         nav().section(section)!!.pages.map { it.id }
 
     @Test
-    fun `the five declared tabs parse in declared order with Home centre`() {
+    fun `the declared tabs parse in declared order, Home is in the first row only`() {
         val tabs = nav().bottomSections()
         assertEquals("every declared tab must parse; a dropped one is an invisible missing tab",
-            7, tabs.size)
+            6, tabs.size)
         assertEquals("owner order, #2012: Infra | Network | Services | Home | Containers | Stores | Ops; Configs is off the bar",
-            listOf("Infra", "Network", "Projects", "Home", "AGI", "Stores", "Obsv"), tabs.map { it.label })
-        assertEquals("Home must be the centre item", "home", tabs[3].id)
+            listOf("Infra", "Network", "Projects", "AGI", "Stores", "Obsv"), tabs.map { it.label })
+        assertTrue("#2499 Home is in the first row, not on the bar", tabs.none { it.id == "home" })
         assertTrue("no tab may parse with a blank label or icon",
             tabs.all { it.label.isNotBlank() && it.icon.isNotBlank() })
     }
 
     @Test
-    fun `the declared default tab is one of the declared tabs`() {
-        val tabs = nav().bottomNav
+    fun `the app opens on Home, a declared section`() {
         val default = nav().default()!!.id
         assertEquals("home", default)
-        assertTrue("ui.default_section '$default' is not among $tabs, so the app would open blank",
-            default in tabs)
+        assertNotNull("ui.default_section '$default' is not a section, so the app would open blank", nav().section(default))
+        assertEquals(emptyList<String>(), nav().problems())
     }
 
     @Test

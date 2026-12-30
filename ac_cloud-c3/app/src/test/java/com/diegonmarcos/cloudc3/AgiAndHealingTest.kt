@@ -67,9 +67,9 @@ class AgiAndHealingTest {
     private fun section(id: String) = ui["sections"]!!.jsonArray.map { it.jsonObject }.first { it["id"]!!.jsonPrimitive.content == id }
     private fun str(o: JsonObject, k: String) = o[k]!!.jsonPrimitive.content
 
-    @Test fun `AGI sits between Home and Stores with the four declared rows`() {
+    @Test fun `AGI sits between Projects and Stores with the four declared rows`() {
         val bar = ui["bottom_nav"]!!.jsonArray.map { it.jsonPrimitive.content }
-        assertEquals(listOf("home", "agi", "stores"), bar.subList(bar.indexOf("home"), bar.indexOf("home") + 3))
+        assertEquals(listOf("projects", "agi", "stores"), bar.subList(bar.indexOf("projects"), bar.indexOf("projects") + 3))
         val rows = section("agi")["groups"]!!.jsonArray.map { it.jsonObject }.map { g -> str(g, "label") to g["pages"]!!.jsonArray.map { str(index.getValue(it.jsonPrimitive.content), "label") } }
         assertEquals(
             listOf(

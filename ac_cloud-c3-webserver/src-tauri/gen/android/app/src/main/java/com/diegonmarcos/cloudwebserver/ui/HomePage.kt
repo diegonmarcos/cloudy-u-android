@@ -1,5 +1,6 @@
 package com.diegonmarcos.cloudwebserver.ui
 
+import com.diegonmarcos.superapp.fleetconfigs.FleetHomeGrid
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -46,6 +47,8 @@ fun HomePage(open: (String, String?) -> Unit) {
     val h = rememberHomeScope(open)
     val data = h.data
     DensePage("c3_home") {
+        // #2499 Home: the generated grid of every declared page, above the server's own tables
+        FleetHomeGrid(Decl.nav.sections, dark = true) { t -> open(t.section, t.page.takeIf { it != t.section }) }
         DActs { DAct("Refresh", "c3_home_refresh") { h.bump() } }
         if (h.powerErr != null) DErr("power: ${h.powerErr}")
         SummaryTable(data)
