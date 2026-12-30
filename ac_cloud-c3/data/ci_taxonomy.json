@@ -163,6 +163,7 @@
    "drive-control-sheet-mutation.yml": "TESTS/Mutation",
    "drive-repos-sot-pin-guard.yml": "GUARDS/Repo rules",
    "drive-topnav-fresh-tests.yml": "TESTS/Unit & contract",
+   "drive-wasm-compile.yml": "PIPELINE/Build",
    "drive-usb-mutation.yml": "TESTS/Mutation",
    "engine-contract-guard.yml": "GUARDS/Repo rules",
    "fanout-budget-guard.yml": "GUARDS/Repo rules",
