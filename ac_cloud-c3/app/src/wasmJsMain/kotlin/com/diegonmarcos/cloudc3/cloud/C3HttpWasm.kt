@@ -4,7 +4,7 @@ import com.diegonmarcos.fleet.platform.FleetPlatform
 import com.diegonmarcos.fleet.platform.FleetRequest
 
 /** #2207 the browser engine of [C3Http]: the platform's fetch, without cookies (these are third-party public APIs); unreachable is code -1. */
-fun platformHttp(): C3HttpEngine = object : C3HttpEngine {
+actual fun platformHttp(): C3HttpEngine = object : C3HttpEngine {
     override suspend fun get(url: String, bearer: String?, accept: String?, ifNoneMatch: String?): C3Reply {
         val headers = ifNoneMatch?.let { mapOf("If-None-Match" to it) } ?: emptyMap()
         val r = FleetPlatform.current.http.send(FleetRequest(url, bearer = bearer, accept = accept, headers = headers, anonymous = true))

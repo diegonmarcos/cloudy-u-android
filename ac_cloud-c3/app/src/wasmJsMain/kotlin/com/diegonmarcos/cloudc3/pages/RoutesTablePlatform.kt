@@ -10,7 +10,7 @@ private external fun download(name: String, mime: String, text: String)
 
 /** The browser [RoutesTableIo]: the clipboard, a download for CSV and for a shared text. */
 @Composable
-fun platformRoutesTableIo(): RoutesTableIo = object : RoutesTableIo {
+actual fun platformRoutesTableIo(): RoutesTableIo = object : RoutesTableIo {
     override fun copy(text: String, toast: String) = writeClipboard(text)
     override fun share(text: String, mime: String) = download("containers.md", mime, text)
     override fun saveCsv(name: String, csv: String) = download(name, "text/csv", csv)

@@ -80,6 +80,10 @@ interface RoutesTableIo {
     fun Back(onBack: () -> Unit)
 }
 
+/** Clipboard, share, CSV and Back of this target (Android: RoutesTableFragment.kt; the browser: src/wasmJsMain). */
+@Composable
+expect fun platformRoutesTableIo(): RoutesTableIo
+
 /**
  * The Containers > Table page, the same on the phone and in the browser: the catalog (the API copy when it answers), overlaid with the deployed state,
  * narrowed to [project] (an id the declaration does not know is All) and to [only] (null = every row of the scope).
