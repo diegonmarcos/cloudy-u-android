@@ -1,3 +1,4 @@
+# ─── GENERATED: do not edit — edit 1_cicd/src/scripts/emulator-wallet-ram.sh ───
 #!/usr/bin/env bash
 # #2489 Cloud Wallet memory in use on an emulator: install the APK, open it, visit every bottom-nav item (scrolling its list), and
 # read `dumpsys meminfo` TOTAL PSS after each one. The figure judged is the PEAK; the budget is build.json::tests.memory.max_pss_kb.
