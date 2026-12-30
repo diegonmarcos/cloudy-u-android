@@ -1,5 +1,7 @@
 package com.diegonmarcos.cloudnav.tracker
 
+import kotlinx.datetime.toKotlinLocalDate
+import kotlinx.datetime.toKotlinTimeZone
 import com.diegonmarcos.cloudnav.maps.build
 import com.diegonmarcos.cloudnav.maps.TimelineBuilder
 import com.diegonmarcos.cloudnav.maps.TimelineViews
@@ -86,8 +88,8 @@ class StopLocatorTest {
             listOf(TlStop(at(0), at(7), 40.4, -3.7, "Home"), TlStop(at(9), at(17), 40.43, -3.68, "Office")),
             emptyList(), listOf(TlSteps(at(7), at(9), 2400), TlSteps(at(10), at(11), 600), TlSteps(at(8, 1), at(9, 1), 1000)), at(18, 1), zone)
         val slices = TimelineViews.stepSlices(segs).map { StepSlice(it.startMs, it.endMs, it.count) }
-        val perDay = StepStats.perDay(slices, zone)
-        assertEquals(3000L, perDay[d])
-        assertEquals(1000L, perDay[d.plusDays(1)])
+        val perDay = StepStats.perDay(slices, zone.toKotlinTimeZone())
+        assertEquals(3000L, perDay[d.toKotlinLocalDate()])
+        assertEquals(1000L, perDay[d.plusDays(1).toKotlinLocalDate()])
     }
 }

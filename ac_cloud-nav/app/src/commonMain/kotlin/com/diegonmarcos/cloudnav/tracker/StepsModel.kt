@@ -1,8 +1,13 @@
 package com.diegonmarcos.cloudnav.tracker
 
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
+import kotlin.time.Instant
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
+import kotlinx.datetime.toLocalDateTime
 
 enum class StepsSource { HEALTH_CONNECT, DEVICE }
 
@@ -28,7 +33,8 @@ data class StepsUi(
     val totals: Totals = Totals(0, 0, 0),
     val daily: Map<LocalDate, Long> = emptyMap(),
     val days: List<DayCard> = emptyList(),
-    val today: LocalDate = LocalDate.now(),
+    /** The local day the totals and chart end on; the platform says which it is. */
+    val today: LocalDate,
     val diag: StepsDiag = StepsDiag(),
 )
 
@@ -50,12 +56,12 @@ object StepsModel {
      */
     fun build(
         source: StepsSource, status: SourceStatus, daily: Map<LocalDate, Long>, slices: List<StepSlice>,
-        fixes: List<PlaceFix>, zone: ZoneId, nowMs: Long, stepM: Double, diag: StepsDiag = StepsDiag(), label: (PlaceFix) -> String,
+        fixes: List<PlaceFix>, zone: TimeZone, nowMs: Long, stepM: Double, diag: StepsDiag = StepsDiag(), label: (PlaceFix) -> String,
     ): StepsUi {
-        val today = Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate()
-        val cards = (0 until CARD_DAYS).map { today.minusDays(it.toLong()) }.map { day ->
-            val from = day.atStartOfDay(zone).toInstant().toEpochMilli()
-            val to = minOf(nowMs, day.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli())
+        val today = Instant.fromEpochMilliseconds(nowMs).toLocalDateTime(zone).date
+        val cards = (0 until CARD_DAYS).map { today.minus(it, DateTimeUnit.DAY) }.map { day ->
+            val from = day.atStartOfDayIn(zone).toEpochMilliseconds()
+            val to = minOf(nowMs, day.plus(1, DateTimeUnit.DAY).atStartOfDayIn(zone).toEpochMilliseconds())
             val segs = Segmenter.segment(slices.filter { it.startMs in from until to }, from, to, stepM) { a, b -> pathDistance(fixes, a, b) }
             val picks = DayPlacePicker.pick(day, zone, fixes).mapValues { (_, f) ->
                 f?.let { PlaceView(label(it), it.predicted, it.accuracyM.toInt()) }
