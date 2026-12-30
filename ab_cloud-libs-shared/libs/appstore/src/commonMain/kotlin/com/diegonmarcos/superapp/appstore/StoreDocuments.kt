@@ -33,7 +33,7 @@ object StoreFacts {
     /** The files of [app] in the release: every ABI and web build it declares, each with its sidecars. */
     fun assetsOf(app: FleetManifest.App, all: List<ReleaseAsset>): List<ReleaseAsset> {
         val names = (app.assets.values + app.webAssets.values + app.asset).filter { it.isNotEmpty() }.toSet()
-        return all.filter { a -> a.name.removeSuffix(".sha256").removeSuffix(".source") in names }.sortedBy { it.name }
+        return all.filter { a -> a.name in names || names.any { a.name.startsWith("$it.") } }.sortedBy { it.name }
     }
 
     /** Every field of one manifest row, in the order the detail page draws them; an empty one is left out. */

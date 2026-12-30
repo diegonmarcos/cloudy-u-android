@@ -18,11 +18,14 @@ const routes = ["address", ...bj.ui.sections.flatMap((s) => (s.pages.length ? s.
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".wasm": "application/wasm", ".json": "application/json" };
 const BASE = "http://browser.test/";
 const bad = [];
+const linksUrl = bj.ui.cloudy.webapps.links_url;
+let linksRead = 0;
 
 const browser = await chromium.launch({ args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader"] });
 const context = await browser.newContext({ viewport: { width: 412, height: 915 } });
 await context.route("**/*", (route) => {
   const url = new URL(route.request().url());
+  if (url.href === linksUrl) { linksRead++; return route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ links: [{ id: "browser", href: "https://browser.example.test/" }] }) }); }
   if (!url.href.startsWith(BASE)) return route.fulfill({ status: 200, contentType: "text/html", body: `<body style="background:#fff">${url.host}</body>` });
   if (url.pathname === "/favicon.ico") return route.fulfill({ status: 204 });
   const file = path.join(dist, decodeURIComponent(url.pathname === "/" ? "/index.html" : url.pathname));
@@ -49,6 +52,8 @@ for (const r of routes) {
     opened++;
   } catch (e) { bad.push(`${r} did not open`); }
 }
+
+if (!linksRead) bad.push("cloudy/webapps never read the web apps addresses");
 
 await browser.close();
 for (const b of bad) console.log("FAIL " + b);

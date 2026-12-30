@@ -3,19 +3,33 @@ package com.diegonmarcos.cloudbrowser.web
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.diegonmarcos.cloudbrowser.sites.appLinks
 import com.diegonmarcos.cloudbrowser.sites.list
 import com.diegonmarcos.cloudbrowser.sites.obj
 import com.diegonmarcos.cloudbrowser.sites.objects
 import com.diegonmarcos.cloudbrowser.sites.text
+import com.diegonmarcos.fleet.platform.FleetHttpEngine
+import com.diegonmarcos.fleet.platform.FleetRequest
 import kotlinx.serialization.json.JsonObject
 
 /** Cloudy's five tabs (ui.sections[cloudy].pages) from the declaration the APK bakes. */
 @Composable
-internal fun CloudyWebPage(page: String?, sites: JsonObject, open: (String) -> Unit) {
+internal fun CloudyWebPage(page: String?, sites: JsonObject, http: FleetHttpEngine, open: (String) -> Unit) {
     val cloudy = sites["cloudy"].obj()
+    var links by remember { mutableStateOf<Map<String, String>?>(null) }
+    // the web apps' addresses, the same app-links.json the APK fetches
+    LaunchedEffect(Unit) {
+        val reply = http.send(FleetRequest(cloudy["webapps"].obj()["links_url"].text(), anonymous = true))
+        links = if (reply.ok) appLinks(reply.body) else emptyMap()
+    }
     Listing("cloudy:${page.orEmpty()}") {
         when (page) {
-            "webapps" -> webapps(cloudy["webapps"].obj(), open)
+            "webapps" -> webapps(cloudy["webapps"].obj(), links, open)
             "gh_pages" -> {
                 heading("GitHub Pages")
                 items(cloudy["gh_pages"].objects()) { val u = it["url"].text(); Line(it["name"].text(), u) { open(u) } }
@@ -40,12 +54,17 @@ internal fun CloudyWebPage(page: String?, sites: JsonObject, open: (String) -> U
 
 private fun webAddress(u: String) = if ("://" in u) u else "https://$u"
 
-private fun LazyListScope.webapps(decl: JsonObject, open: (String) -> Unit) {
+private fun LazyListScope.webapps(decl: JsonObject, links: Map<String, String>?, open: (String) -> Unit) {
     val base = decl["site_data_url"].text().substringBefore("/__data.json")
     if (base.isNotEmpty()) item { Line("All WebApps", base) { open(base) } }
     for (category in decl["categories"].objects()) {
         heading(category["label"].text())
-        items(category["members"].objects()) { Line(it["label"].text(), it["id"].text()) }
+        items(category["members"].objects()) {
+            // a member with no address is listed and inert, never dropped
+            val url = links?.get(it["link_id"].text())
+            val missing = if (links == null) "Loading the address" else "No web address"
+            Line(it["label"].text(), url ?: missing, onClick = url?.let { u -> { open(u) } })
+        }
     }
 }
 

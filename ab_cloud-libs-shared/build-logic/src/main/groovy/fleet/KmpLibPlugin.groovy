@@ -9,6 +9,8 @@ import org.gradle.api.Project
 class KmpLibPlugin implements Plugin<Project> {
     void apply(Project project) {
         def kotlin = Kmp.apply(project)
+        // #2490 AGP 9's Kotlin Multiplatform library plugin: the module's own kotlin.androidLibrary block declares the Android target
+        if (project.pluginManager.hasPlugin('com.android.kotlin.multiplatform.library')) return
         if (project.pluginManager.hasPlugin('com.android.library')) {
             Kmp.jvm17(kotlin.androidTarget())
             // Kotlin's source set layout moves the main manifest to src/androidMain; a module that keeps AGP's src/main keeps its manifest there.

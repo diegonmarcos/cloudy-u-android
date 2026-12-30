@@ -144,15 +144,15 @@ mut "the palette left core"       S2 rm $C/canvas-core/src/main/res/values/color
 mut "the shell lost Decl"         S2 rm ac_cloud-canvas/app/$J/Decl.kt
 mut "a tool dropped"              S3 sed -i 's/, Eyedropper("Eyedropper")//' $C/canvas-draw/$K/draw/Model.kt
 mut "a drum pad dropped"          S3 sed -i 's/, Ride("Ride")//' $C/canvas-play/$K/audio/Synth.kt
-mut "a controller feature dropped" S3 sed -i 's/fun exportWav(/fun exportX(/' $C/canvas-play/$J/ui/PlayController.kt
+mut "a controller feature dropped" S3 sed -i 's/fun exportWav(/fun exportX(/' $C/canvas-play/$K/ui/PlayController.kt
 mut "a screen label dropped"      S3 sed -i 's/Text("Export PNG"/Text("Save"/' $C/canvas-draw/$K/ui/DrawScreen.kt
 mut "a declaration dropped"       S3 sed -i 's/^object ExportNames {/private object ExportNames {/' $C/canvas-core/$K/draw/ExportNames.kt
 mut "an asset dropped"            S3 rm ac_cloud-canvas/app/src/main/assets/painter/grid.js
 mut "a whole lib dropped"         S3 python3 -I -c 'import json;p="ac_cloud-canvas/build.json";d=json.load(open(p));del d["modules"]["libs:canvas-painter"];json.dump(d,open(p,"w"))'
 mut "a lib reads the app Decl"    S4 sed -i 's/^package com.diegonmarcos.cloudcanvas.ui$/package com.diegonmarcos.cloudcanvas.ui\nimport com.diegonmarcos.cloudcanvas.Decl/' $C/canvas-painter/$J/ui/PainterScreen.kt
-mut "a lib reads the app BuildConfig" S4 sed -i 's/?: defaultEngine)/?: com.diegonmarcos.cloudcanvas.BuildConfig.AUDIO_DEFAULT_ENGINE)/' $C/canvas-play/$J/ui/PlayController.kt
-mut "play imports draw"           S4 sed -i 's/^package com.diegonmarcos.cloudcanvas.ui$/package com.diegonmarcos.cloudcanvas.ui\nimport com.diegonmarcos.cloudcanvas.draw.Model/' $C/canvas-play/$J/ui/PlayScreen.kt
-mut "painter names a draw type"   S4 sh -c "echo 'val x: DrawController? = null' >> $C/canvas-painter/$J/painter/PainterStore.kt"
+mut "a lib reads the app BuildConfig" S4 sed -i 's/?: defaultEngine)/?: com.diegonmarcos.cloudcanvas.BuildConfig.AUDIO_DEFAULT_ENGINE)/' $C/canvas-play/$K/ui/PlayController.kt
+mut "play imports draw"           S4 sed -i 's/^package com.diegonmarcos.cloudcanvas.ui$/package com.diegonmarcos.cloudcanvas.ui\nimport com.diegonmarcos.cloudcanvas.draw.Model/' $C/canvas-play/$K/ui/PlayScreen.kt
+mut "painter names a draw type"   S4 sh -c "echo 'val x: DrawController? = null' >> $C/canvas-painter/$K/painter/PainterStore.kt"
 mut "a lib draws from the app R"  S4 sed -i 's/^import com.diegonmarcos.cloudlib.canvas.core.R$/import com.diegonmarcos.cloudcanvas.R/' $C/canvas-draw/$J/ui/BoardScreen.kt
 mut "a lib unclassified"          S5 python3 -I -c 'import json;p="1_cicd/src/data/lib-classes.json";d=json.load(open(p));del d["libs"]["canvas-play"];json.dump(d,open(p,"w"))'
 mut "a lib uncategorised"         S5 python3 -I -c 'import json;p="1_cicd/src/data/lib-categories.json";d=json.load(open(p));[c["members"].remove("canvas-draw") for c in d["categories"] if "canvas-draw" in c["members"]];json.dump(d,open(p,"w"))'

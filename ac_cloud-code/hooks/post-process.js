@@ -38,6 +38,7 @@ removeLegacyKeyboardWorkaround();
 patchTargetSdkVersion();
 stripLauncherFilterFromMainActivity();
 addComposeCompilerPlugin();
+installCloudFrame();
 
 function getPackageName() {
   const configPath = path.resolve(__dirname, '../config.xml');
@@ -327,6 +328,26 @@ function disableSplashFadeOnRealmeAndroid13() {
       err.message
     );
   }
+}
+
+/** #2484 the shared first row and inline Settings around the page (native/kotlin CloudCodeFrame). */
+function installCloudFrame() {
+  const prefix = execSync('npm prefix').toString().trim();
+  const mainActivityPath = path.join(
+    prefix,
+    'platforms/android/app/src/main/java',
+    getPackageName().replace(/\./g, '/'),
+    'MainActivity.java'
+  );
+  if (!fs.existsSync(mainActivityPath)) return;
+  const content = fs.readFileSync(mainActivityPath, 'utf-8');
+  if (content.includes('CloudCodeFrame.install')) return;
+  const updated = content.replace(
+    /loadUrl\(launchUrl\);/,
+    'loadUrl(launchUrl);\n        CloudCodeFrame.install(this, appView.getView());'
+  );
+  if (updated === content) throw new Error('[Cordova Hook] loadUrl(launchUrl) not found in MainActivity: the shared frame would be missing');
+  fs.writeFileSync(mainActivityPath, updated, 'utf-8');
 }
 
 function removeLegacyKeyboardWorkaround() {
