@@ -1,0 +1,62 @@
+name: "Test -> Cloud Wallet memory on the emulator (budget + screenshots)"
+
+# #2489 post-build check: the published x86_64 APK (rolling release), installed on an emulator, every bottom-nav item visited; peak
+# TOTAL PSS against ac_cloud-wallet/build.json::tests.memory.max_pss_kb (1_cicd/src/scripts/emulator-wallet-ram.sh).
+# Runs after each Cloud Wallet Ship, or by hand.
+
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: ["Ship → Cloud Wallet APK (build + push to GHCR via ORAS + attach to GH Release)"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wallet-ram-emulator-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ram:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            1_cicd/src/scripts
+            ac_cloud-wallet
+      - name: Fetch the published x86_64 APK
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release download latest -R "$GITHUB_REPOSITORY" -p Cloud-Wallet-x86_64.apk -O app.apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Measure memory in use
+        timeout-minutes: 30
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          disable-animations: true
+          script: bash 1_cicd/src/scripts/emulator-wallet-ram.sh app.apk out
+      - name: Summary
+        if: always()
+        run: cat out/ram.md >> "$GITHUB_STEP_SUMMARY" || true
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wallet-ram-evidence
+          path: out/
+          if-no-files-found: warn
