@@ -2531,8 +2531,47 @@
     }
   },
   "web": {
-    "kind": "none",
-    "reason": "#2463: the web bridge is deleted (owner order); this app is listed in WebApps again when its Kotlin Multiplatform module builds its own wasm."
+    "_doc": "#2490 the web build is this app's own Kotlin Multiplatform module, published from the same commit as the APK: Routes, Navigation and Places over MapLibre GL JS and the declared providers; the pages that read the phone say so.",
+    "kind": "wasm",
+    "module": ":app",
+    "host": "ubuntu-latest",
+    "entry": "index.html",
+    "artifact": "Cloud-Nav.wasm.zip",
+    "gh_asset": "Cloud-Nav.wasm.zip",
+    "portal_slug": "cloud-nav",
+    "size_budget_mb": 20,
+    "testers": [
+      "test-nav-web.sh"
+    ],
+    "walk_controls": {
+      "routes": [0.35, 0.62],
+      "navigation": [0.35, 0.55],
+      "places": [0.35, 0.62]
+    },
+    "walk_scenes": [
+      "routes",
+      "navigation",
+      "places"
+    ],
+    "docs": {
+      "ui.sections": "build.json::ui.sections",
+      "ui.bottom_nav": "build.json::ui.bottom_nav",
+      "ui.default_section": "build.json::ui.default_section",
+      "ui.maps_providers": "build.json::ui.maps_providers",
+      "ui.maps_active": "build.json::ui.maps_active",
+      "ui.search_cache": "build.json::ui.search_cache",
+      "ui.search_choices": "build.json::ui.search_choices",
+      "ui.search_scopes": "build.json::ui.search_scopes",
+      "ui.default_search_scope": "build.json::ui.default_search_scope",
+      "ui.places_categories": "build.json::ui.places_categories",
+      "ui.poi_detail_fields": "build.json::ui.poi_detail_fields",
+      "ui.travel_modes": "build.json::ui.travel_modes",
+      "ui.default_travel_mode": "build.json::ui.default_travel_mode",
+      "ui.routing": "build.json::ui.routing",
+      "ui.cockpit_modes": "build.json::ui.cockpit_modes",
+      "ui.default_cockpit_mode": "build.json::ui.default_cockpit_mode",
+      "ui.map_styles": "build.json::ui.map_styles"
+    }
   },
   "tests": {
     "_doc": "#868 what CI runs to prove the nav is the fleet's: test/test-nav-shape.sh pins the declaration, the island host and the strips (and mutates each to prove it bites). Read by cloud-android-test-engine.sh.",

@@ -1,0 +1,4 @@
+{
+  "_doc": "#2490 hosts the headless walk fetches for real (web-walk.mjs): the basemaps of build.json::ui.map_styles, so a map page is checked with a painted map.",
+  "hosts": ["tiles.openfreemap.org", "tile.openstreetmap.org", "a.basemaps.cartocdn.com", "server.arcgisonline.com", "s3.amazonaws.com"]
+}

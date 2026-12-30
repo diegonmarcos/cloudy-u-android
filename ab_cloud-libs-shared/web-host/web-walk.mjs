@@ -1,5 +1,5 @@
 // #2490 headless walk of an app's built page (Playwright, run by the app's test-*-web.sh): every page of build.json::ui opens through its
-// address (#<page>), composes, draws something that differs from the other pages, and logs no error. No server and no network: requests are
+// address (#<page>), composes, draws something that differs from the other pages, and logs no error. No server and no network but the app's declared live hosts: requests are
 // answered from the dist, a file of this public repo from the checkout, anything else with an empty JSON object. A page whose ui.stacks holds a
 // `scene` entry must also render its 3D model: the viewer's own diagnostics (window.__cad in the iframe) say shown and painted.
 import fs from "node:fs";
@@ -22,16 +22,20 @@ const scenes = web?.walk_scenes || [];
 const controls = web?.walk_controls || {};
 // web.walk_extra: screens with an address but no place in the nav (an overlay), walked like a page
 // one visit per address: a settings page may share its id with a section, and the address opens the section
-const pages = [...new Set(ui.sections.flatMap((s) => (s.pages && s.pages.length ? s.pages : [s]).map((p) => p.id)))].concat(scenes, web?.walk_extra || []);
+const pages = [...new Set(ui.sections.flatMap((s) => (s.pages && s.pages.length ? s.pages : [s]).map((p) => p.id)))].concat(scenes, web?.walk_extra || []).filter((id, i, all) => all.indexOf(id) === i);
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".wasm": "application/wasm", ".json": "application/json", ".ttf": "font/ttf", ".glb": "model/gltf-binary" };
 const BASE = "https://fleet.test/";   // a secure context, as published: crypto.subtle and the clipboard exist only there
 const RAW = "/diegonmarcos/cloudy-u-android/main/";
 const bad = [];
+// <app>/test/walk-live-hosts.json: hosts whose requests go to the network (a map's tiles), so that what they draw is checked
+const liveFile = path.join(app, "test", "walk-live-hosts.json");
+const live = new Set(fs.existsSync(liveFile) ? JSON.parse(fs.readFileSync(liveFile, "utf8")).hosts : []);
 
 const browser = await chromium.launch({ args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader"] });
 const context = await browser.newContext({ viewport: { width: 412, height: 915 } });
 await context.route("**/*", (route) => {
   const url = new URL(route.request().url());
+  if (live.has(url.host)) return route.continue();
   const cors = { "access-control-allow-origin": BASE.slice(0, -1), "access-control-allow-credentials": "true", "access-control-allow-headers": "*" };
   if (url.href.startsWith(BASE)) {
     if (url.pathname === "/favicon.ico") return route.fulfill({ status: 204 });

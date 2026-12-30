@@ -40,13 +40,19 @@ private external fun jsWatchOrientation(onTurn: (Double, Double, Double, Boolean
 private fun Double.reported(): Double? = takeUnless { it.isNaN() }
 
 /** Feeds [model] while started; the browser twin of the APK's location fixes and CockpitSensors. */
-class BrowserNavSensors(private val model: NavigationModel, private val notice: (String) -> Unit) {
+class BrowserNavSensors(
+    private val model: NavigationModel,
+    private val notice: (String) -> Unit,
+    /** Each fix, for the map under the page: (lat, lon, bearing). */
+    private val onPosition: (Double, Double, Double?) -> Unit = { _, _, _ -> },
+) {
     private var stops: List<() -> Unit> = emptyList()
 
     fun start() {
         if (stops.isNotEmpty()) return
         stops = listOf(
             jsWatchPosition({ lat, lon, speed, bearing, altitude ->
+                onPosition(lat, lon, bearing.reported())
                 model.onFix(NavFix(lat, lon, speed.reported(), bearing.reported(), altitude.reported()))
             }, notice),
             jsWatchOrientation { alpha, beta, gamma, absolute, compass, angle ->
