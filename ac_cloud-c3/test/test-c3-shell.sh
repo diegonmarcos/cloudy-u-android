@@ -795,12 +795,17 @@ PY
 m_no_topbar()    { jqset "$1$A/build.json" 'del d["ui"]["top_bar"]'; }
 m_configs_nav()  { jqset "$1$A/build.json" 'd["ui"]["bottom_nav"][4]="configs"'; }
 m_own_hamburger() { printf 'package com.diegonmarcos.cloudc3\nimport androidx.compose.material.icons.Icons\nval privateMenu = Icons.Filled.Menu\n' > "$1$A/app/src/main/java/com/diegonmarcos/cloudc3/OwnTopRow.kt"; }
-m_no_ai_panel()  { python3 - "$1$A/app/src/main/java/com/diegonmarcos/cloudc3/MainActivity.kt" <<'PY'
-import sys
-p=sys.argv[1]; s=open(p).read(); b=s
-s=s.replace("AiFleetChatPanel(","AiOther(")
-assert s!=b
-open(p,"w").write(s)
+m_no_ai_panel()  { python3 - "$1$A/app/src" <<'PY'
+import os, sys
+# the panel is drawn by the shell and by the Configs page: the mutant takes it out of every file that calls it
+hit=0
+for d,_,fs in os.walk(sys.argv[1]):
+    for f in fs:
+        if not f.endswith(".kt"): continue
+        p=os.path.join(d,f); s=open(p).read()
+        if "AiFleetChatPanel(" not in s: continue
+        open(p,"w").write(s.replace("AiFleetChatPanel(","AiOther(")); hit+=1
+assert hit
 PY
 }
 m_default_topology() { jqset "$1$A/build.json" 'd["ui"]["default_section"]="topology"'; }

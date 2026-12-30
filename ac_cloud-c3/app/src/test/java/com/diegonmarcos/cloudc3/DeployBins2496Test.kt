@@ -23,7 +23,7 @@ class DeployBins2496Test {
     )
 
     private fun listed(items: List<com.diegonmarcos.cloudc3.pages.DeploysModel.Item>) =
-        items.flatMap { i -> i.row.sections.first { it.title == "Assets" }.lines.map { it.url.substringAfterLast('/') } }.sorted()
+        items.flatMap { i -> i.detail.sections.first { it.title == "Assets" }.lines.map { it.url.substringAfterLast('/') } }.sorted()
 
     @Test
     fun `Bin-Apk reads the latest release alone, not a walk over every release`() {
