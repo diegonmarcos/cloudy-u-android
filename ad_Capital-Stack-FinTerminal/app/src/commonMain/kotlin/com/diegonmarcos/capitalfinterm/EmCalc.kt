@@ -2,7 +2,9 @@ package com.diegonmarcos.capitalfinterm
 
 import com.diegonmarcos.capitalfinterm.json.JSONObject
 import com.diegonmarcos.fleet.platform.FleetDate
-import java.io.IOException
+import com.diegonmarcos.fleet.platform.FleetIOException
+import kotlin.math.abs
+import kotlin.math.floor
 
 /**
  * PM > D1 "EM Bonds CALCULATOR" and D0 "EM Carry Trade" (#1447). One engine: the monthly EUR return on the NAV of a bond paying a gross
@@ -29,7 +31,7 @@ object EmCalc {
     fun monthlyNet(navEur: Double, g: Double, infl: Double, fxCentre: Double, fx: Double, cg: Double, spread: Double): Double =
         netOf(navEur * real(g, infl) / 12.0 * (fxCentre / fx), cg, spread)
     /** Display rounding to the nearest [step] (half up); a step of 0 or less shows the exact value. */
-    fun roundTo(v: Double, step: Double): Double = if (step <= 0) v else Math.floor(v / step + 0.5) * step
+    fun roundTo(v: Double, step: Double): Double = if (step <= 0) v else floor(v / step + 0.5) * step
     /** `2n + 1` levels centred on [c], [step] apart (relative: c * (1 + k * step); else c + k * step). */
     fun axis(c: Double, step: Double, n: Int, relative: Boolean): List<Double> = (-n..n).map { k -> if (relative) c * (1 + k * step) else c + k * step }
 
@@ -43,7 +45,7 @@ object EmCalc {
     fun heat(cells: List<List<Double>>): List<List<Float?>> {
         val n = cells.size / 2
         val c = cells[n][cells[n].size / 2]
-        val span = cells.flatten().maxOf { Math.abs(it - c) }
+        val span = cells.flatten().maxOf { abs(it - c) }
         return cells.map { r -> r.map { v -> if (span == 0.0) 0f else ((v - c) / span).toFloat() } }
     }
 
@@ -79,7 +81,7 @@ object EmCalc {
             listOf("Tax CG", pct(i.cg, 0)), listOf("Tax Exch Spread", pct(i.spread, 0)),
             listOf("Gross Yield", "Brazil Gov Bonds ${pct(live.yHigh)}"), listOf("Inflation", "Germany ${pct(live.infl)}"),
             listOf("Center", if (i.ma) "MA 7 days" else "Now"), listOf("Center Diff", pct(i.centerDiff)),
-            listOf("Exch step", pct(i.exchStep, 1)), listOf("Yield step", pct(i.yieldStep) + " (${Math.round(i.yieldStep * 10000)} bps)"),
+            listOf("Exch step", pct(i.exchStep, 1)), listOf("Yield step", pct(i.yieldStep) + " (${javaRound(i.yieldStep * 10000)} bps)"),
             listOf("BRL per USD", fx(live.brlUsd)), listOf("BRL per EUR", fx(live.brlEur)),
         )
         return PanelData(panel.columns, rows, emptyList(), emptyList(), asOf, if (live.fails.isEmpty()) "" else live.fails.joinToString(" · "), servedBy = by)
@@ -87,7 +89,7 @@ object EmCalc {
 
     /** The carry table: funding vs the high-yielder, the FX-move breakeven and the net return after the same taxes and spread (one engine). */
     fun carry(panel: Panel, live: Live, i: Inputs, by: String, asOf: String): PanelData {
-        val yf = live.yFund ?: throw IOException("no funding-currency yield")
+        val yf = live.yFund ?: throw FleetIOException("no funding-currency yield")
         val carry = live.yHigh - yf
         val be = 1 - (1 + yf) / (1 + live.yHigh) // the high-yielder's 12M fall vs the funding currency that wipes the carry out
         val flat = monthlyNet(i.navEur, live.yHigh, yf, 1.0, 1.0, i.cg, i.spread)
@@ -166,7 +168,7 @@ object EmCalc {
         val yh = pick(y[hi].orEmpty(), i.ma, 7); val yf = pick(y[fu].orEmpty(), i.ma, 7)
         val brl = pick(fxm["BRL"].orEmpty(), i.ma, 7); val eur = pick(fxm["EUR"].orEmpty(), i.ma, 7)
         val missing = listOfNotNull(if (yh == null) "no Brazil 10Y yield" else null, if (cpi == null) "no Germany CPI a year apart" else null, if (brl == null || eur == null) "no BRL / EUR rate" else null)
-        if (missing.isNotEmpty()) throw IOException((missing + fails).joinToString(" · "))
+        if (missing.isNotEmpty()) throw FleetIOException((missing + fails).joinToString(" · "))
         val basis = "Yield ${yh!!.second}, CPI ${cpi!!.second}, FX ${brl!!.second}"
         return Triple(Live(yh.first / 100, yf?.first?.div(100), cpi!!.first / 100, brl.first, brl.first / eur!!.first, basis, fails), used.distinct().joinToString(" + "), (fxm["BRL"].orEmpty().maxOfOrNull { it.first } ?: ""))
     }

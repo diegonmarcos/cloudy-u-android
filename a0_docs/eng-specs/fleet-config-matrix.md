@@ -38,7 +38,7 @@ provider stores with no handler registered in the app's own code, and declared f
 | cloud-gallery | `com.diegonmarcos.mediacenter` | 8 | 0 | 100% |
 | cloud-myterminal | `com.diegonmarcos.ide` | 10 | 0 | 100% |
 | cloud-nav | `com.diegonmarcos.cloudnav` | 15 | 0 | 100% |
-| cloud-news | `com.diegonmarcos.cloudnews` | 9 | 1 | 90% |
+| cloud-news | `com.diegonmarcos.cloudnews` | 10 | 1 | 90% |
 | cloud-terminal-nix | `cld.termux.nix` | 12 | 7 | 63% |
 | cloud-notes | `com.diegonmarcos.cloudnotes` | 9 | 0 | 100% |
 | cloud-office | `com.diegonmarcos.cloudoffice` | 5 | 0 | 100% |
@@ -56,7 +56,7 @@ provider stores with no handler registered in the app's own code, and declared f
 | capital-stack-finterminal | `com.diegonmarcos.capitalfinterm` | 6 | 0 | 100% |
 | hardtech-cad | `com.diegonmarcos.hardtechcad` | 5 | 0 | 100% |
 | hardtech-biomed | `com.diegonmarcos.hardtechbiomed` | 5 | 0 | 100% |
-| **fleet** | | **507** | **30** | **94%** |
+| **fleet** | | **508** | **30** | **94%** |
 
 ## cloud-superapp — `com.diegonmarcos.superapp`
 
@@ -237,6 +237,7 @@ Module `ac_cloud-inbox`; libs: lib-bottomnav, lib-core, lib-crash, lib-devtools,
 | `app_profile_sync` | prefs | device | no | Settings > Profile: the time and result of the last Sync now run on this phone (#2264, libs:bottomnav AppProfileSync). Sync state of this device; it holds no credential and never migrates. |
 | `cloud_inbox_accounts` | encrypted | secret | yes | #2498 Cloud Chat (ac_cloud-inbox): the connected accounts (matrix.server, matrix.user, matrix.token and the same three for mattermost), in EncryptedSharedPreferences via libs:crash SafeEncryptedPrefs. Session tokens: they migrate through the vault, always masked on screen. |
 | `cloud_inbox_drafts` | prefs | device | no | #2498 Cloud Chat (ac_cloud-inbox): the unsent text of each conversation, keyed by conversation id. Local drafts: never migrate. |
+| `cloud_inbox_push` | prefs | device | no | Cloud Inbox's push topic (#2498): this install's random ntfy topic, whether it listens and the id of the last message read. Never migrated: a new phone registers its own topic. |
 | `dev_control` | prefs | config (keys: token→device) | yes | Dev-control server enable and port; token is a credential. |
 | `dev_verifier` | prefs | device | no | libs:perms DevVerifier: the last reading of the developer-options / debugging state on THIS phone (state, until, short detail, when read). A device observation, meaningless on another phone. |
 | `fleet_datasync_budget` | prefs | device | no | #1382 core DataSyncBudget: the spans (start:end ms) this app held a dataSync foreground service in the last 24 h, so user-initiated work stops asking under Android 15's 6 h cap. Per phone and per install: it never moves. |
@@ -1364,6 +1365,7 @@ Module `ac_cloud-news`; libs: lib-analytics, lib-apify, lib-bottomnav, lib-core,
 | `navbar_bottom_pages` | prefs | device | no | #2043 the page of icons a paged bottom nav shows (libs:ui-nav-bars NavBarBottom, build.json::ui.bottom_nav_paging): one int per declared split (key = the split's ids), so the bar comes back on the page it showed. A view position on this phone, not a setting, so it does not migrate; an app with a one-page bar never writes it. |
 | `news_bridge` | prefs | device | no | News one-time 'seeded' flag for legacy saved-articles import. |
 | `news_legacy_saved` | prefs | content | no | News legacy saved-articles JSON read once and seeded into the engine; saved items are user data. |
+| `news_page` | prefs | config (keys: copied_from_page→device, ef.skipped→content) | yes | Cloud News: the choices its screens keep (theme, article pictures, feed view, demo mode, recent channels, the Events finder's city, views and sources, skipped events, per-source switches and Apify actor overrides), under the same keys the page kept in localStorage; copied from there once. |
 | `news_unread` | prefs | device | no | #2093 Cloud News' unread marker for the fleet door (unread/report): seen_ms, the time the app was last left (NewsUnreadReport.markSeen, MainActivity.onStop). The report counts the cached articles that arrived after it; it is per phone and is re-armed by the first report on a new phone, so it is device state. |
 | `notification_store` | prefs | content | no | Stored in-app notification log (info/warn/error). |
 | `pass_ledger` | prefs | device | no | #894 What the running fleet pass did per package (installed, needs a tap, failed), the summary signature last shown and the last failure reported per package: pass state, never a setting. |
@@ -1383,7 +1385,7 @@ Module `ac_cloud-news`; libs: lib-analytics, lib-apify, lib-bottomnav, lib-core,
 | `data/sources.json, topics.json (bundled) and engine-held user source/topic choices and saved articles` | config | Selected sources/topics are config, saved articles are content; the engine keeps them in its own storage which the scanner did not see. |
 | `filesDir/xray-perf.tsv` | device | #1728 X-Ray App > Performance: the bounded ring buffer of recorded operation runs (wall, thread CPU, items, bytes, GC), persisted so a report survives the process; timings only, never migrated. |
 
-Coverage: 9 covered, 1 gaps — file:data/sources.json, topics.json (bundled) and engine-held user source/topic choices and saved articles.
+Coverage: 10 covered, 1 gaps — file:data/sources.json, topics.json (bundled) and engine-held user source/topic choices and saved articles.
 
 ## cloud-terminal-nix — `cld.termux.nix`
 

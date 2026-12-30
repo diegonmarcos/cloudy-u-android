@@ -25,20 +25,20 @@ jobs:
           token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
       - name: Apply mutation ${{ inputs.name }}
         run: |
-          K=ad_Capital-Stack-FinTerminal/app/src/main/java/com/diegonmarcos/capitalfinterm
+          K=ad_Capital-Stack-FinTerminal/app/src/commonMain/kotlin/com/diegonmarcos/capitalfinterm
           C=ad_Capital-Stack-FinTerminal/app/src/commonMain/kotlin/com/diegonmarcos/capitalfinterm
           case "${{ inputs.name }}" in
-            ff-utc)          sed -i 's/OffsetDateTime.parse(raw).atZoneSameInstant(ZoneOffset.UTC)/OffsetDateTime.parse(raw).toZonedDateTime()/' $K/Feeds.kt ;;
+            ff-utc)          sed -i 's/utcStamp(offsetSeconds(raw))/utcStamp(localSeconds(raw.dropLast(6)))/' $K/Feeds.kt ;;
             ff-importance)   sed -i 's/"high" -> 3; "medium" -> 2/"high" -> 2; "medium" -> 2/' $K/Feeds.kt ;;
             merge)           sed -i 's/                if (!merge) break/                break/' $K/Engine.kt ;;
             container-first) sed -i 's/if (c.api != null \&\& p != null \&\& Catalog.str(p, "api").isNotEmpty()) {/if (c.api != null \&\& p != null \&\& Catalog.str(p, "api").isNotEmpty() \&\& false) {/' $K/Engine.kt ;;
             event-window)    sed -i 's/it.ts.take(10) in from..to \&\& it.importance >= min/it.importance >= min/' $K/Engine.kt ;;
             watchlist)       sed -i 's/if (Catalog.str(f, "each_user") == "watchlist" \&\& user.watchlist.isNotEmpty()) return user.watchlist/if (false) return user.watchlist/' $K/Engine.kt ;;
             alert-side)      sed -i 's/if (r.kind == ABOVE) it.value > r.level else it.value < r.level/if (r.kind == ABOVE) it.value < r.level else it.value > r.level/' $K/Alerts.kt ;;
-            ics-dst)         sed -i 's/-> ZoneId.of("America\/New_York")/-> ZoneOffset.ofHours(-5)/' $K/Feeds.kt ;;
+            ics-dst)         sed -i 's/-> "America\/New_York"/-> "Etc\/GMT+5"/' $K/Feeds.kt ;;
             sdmx-key)        sed -i 's/sk.split(":").getOrNull(k)/sk.split(":").getOrNull(0)/' $K/Feeds.kt ;;
             jsonstat-stride) sed -i 's/for (d in size.indices.reversed())/for (d in size.indices)/' $K/Feeds.kt ;;
-            cache-ttl)       sed -i 's/private fun ttl(url: String): Long = maxOf(ttlMs, ttlFor(url) ?: 0L)/private fun ttl(url: String): Long = ttlMs/' $K/Http.kt ;;
+            cache-ttl)       sed -i 's/private fun ttl(url: String): Long = maxOf(ttlMs, ttlFor(url) ?: 0L)/private fun ttl(url: String): Long = ttlMs/' $K/HttpSeam.kt ;;
             # UI spec mutants (FinTerm UI overhaul): each breaks one rule a JVM test pins.
             fin-sort)        sed -i 's/return (if (step % 3 == 1) first else first.reversed()) + absent/return first + absent/' $C/FinLogic.kt ;;
             tbl-risk)        sed -i 's/val parts = sets.map { portfolio(panel, f, it, got) }/val parts = sets.map { portfolio(panel, f, sets.first(), got) }/' $K/Tables.kt ;;
@@ -64,11 +64,11 @@ jobs:
             fin-mesh-off)    sed -i 's/e.message.orEmpty().startsWith(MESH_OFF) -> MESH_OFF/false -> MESH_OFF/' $C/FinFormat.kt ;;
             fin-cell-dash)   sed -i 's/fun cell(s: String?): String = if (missing(s)) FinFormat.DASH else s!!.trim()/fun cell(s: String?): String = s.orEmpty().trim()/' $C/FinLogic.kt ;;
             fin-engine-dash) sed -i 's/if (bp) FinFormat.DASH else pctText(p)/if (bp) "-" else pctText(p)/' $K/Engine.kt ;;
-            fin-nav-back)    sed -i 's/if (top.startsWith("quote:")) return stack.dropLast(1)/if (top.startsWith("quote:")) return initial(defaultDashboard)/' $C/FinNavStack.kt ;;
+            fin-nav-back)    sed -i 's/top.startsWith("index:")) return stack.dropLast(1)/top.startsWith("index:")) return initial()/' $C/FinNavStack.kt ;;
             fin-default)     sed -i 's/ids.firstOrNull { id -> list.any { it.id == id \&\& it.isDefault } } ?: //' $C/Dashboards.kt ;;
             fin-keyrows-last) sed -i 's/return shown.filter { it.isLive || it.isStatic } + shown.filterNot { it.isLive || it.isStatic }/return shown/' $C/Dashboards.kt ;;
             fin-afp)         sed -i 's/at(Regex("forecast|cons|estimate|eps est"))/at(Regex("forecast|consensus|estimate|eps est"))/' $C/FinLogic.kt ;;
-            fin-spread)      sed -i 's/return if (bp) Math.round((x - y) \* 100.0).toDouble() else x - y/return if (bp) Math.round((y - x) * 100.0).toDouble() else x - y/' $C/FinLogic.kt ;;
+            fin-spread)      sed -i 's/return if (bp) floor((x - y) \* 100.0 + 0.5) else x - y/return if (bp) floor((y - x) * 100.0 + 0.5) else x - y/' $C/FinLogic.kt ;;
             tbl-rebalance)   sed -i 's/maps\[k\]\[dates\[i - 1\]\]!!/maps[k][dates[0]]!!/' $K/Tables.kt ;;
             tbl-weights)     sed -i 's/have.sumOf { it.first \* it.second!! } \/ w/have.sumOf { it.second!! } \/ have.size/' $K/Tables.kt ;;
             tbl-symbol-map)  sed -i 's/return Catalog.str(m, item).ifEmpty { null }/return item/' $K/Tables.kt ;;

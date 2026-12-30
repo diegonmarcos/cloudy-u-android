@@ -2,14 +2,9 @@ package com.diegonmarcos.capitalfinterm
 
 import com.diegonmarcos.capitalfinterm.json.JSONArray
 import com.diegonmarcos.capitalfinterm.json.JSONObject
-import java.time.Instant
-import java.time.LocalDate
-import java.time.LocalDateTime
-import java.time.OffsetDateTime
-import java.time.ZoneId
-import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
-import java.util.Locale
+import com.diegonmarcos.fleet.platform.FleetCalendar
+import com.diegonmarcos.fleet.platform.FleetDate
+import kotlin.math.floor
 
 /** One value of a series, a quote or a curve tenor: [key] is what the source calls it, [x] its place on a curve, [prev] the value before. */
 /** [hist]: recent values, oldest first, for a row sparkline (empty: none). */
@@ -135,14 +130,12 @@ object Feeds {
     fun phei(body: String): Got {
         val t = htmlText(body)
         val head = Regex("Yield Curve per (\\d{1,2})-([A-Za-z]+)-(\\d{4})").find(t) ?: return Got()
-        val date = runCatching {
-            LocalDate.parse("${head.groupValues[1]}-${head.groupValues[2]}-${head.groupValues[3]}", DateTimeFormatter.ofPattern("d-MMMM-yyyy", Locale.ENGLISH)).toString()
-        }.getOrDefault("")
+        val date = englishDate(head.groupValues[1].toInt(), head.groupValues[2], head.groupValues[3].toInt())
         val seg = t.substring(head.range.last).let { s -> s.indexOf("Benchmark").takeIf { it > 0 }?.let { s.substring(0, it) } ?: s }
         val out = ArrayList<Pt>()
         Regex("(\\d+,\\d+)\\s+(\\d+,\\d+)\\s+(\\d+,\\d+)").findAll(seg).forEach { m ->
             val y = commaNum(m.groupValues[1]) ?: return@forEach
-            val key = if (y == Math.floor(y)) y.toInt().toString() else y.toString()
+            val key = if (y == floor(y)) y.toInt().toString() else y.toString()
             val v = commaNum(m.groupValues[2]) ?: return@forEach
             out += Pt(key, key, y, v, commaNum(m.groupValues[3]), date)
         }
@@ -219,7 +212,7 @@ object Feeds {
 
     /** Treasury par yield curve XML (OData feed): the last two days of the month; one point per BC_* tenor, the day before as prev. */
     fun treasury(body: String): Got {
-        val days = Regex("<m:properties>(.*?)</m:properties>", RegexOption.DOT_MATCHES_ALL).findAll(body).mapNotNull { m ->
+        val days = Regex("(?s)<m:properties>(.*?)</m:properties>").findAll(body).mapNotNull { m ->
             val b = m.groupValues[1]
             val date = Regex("<d:NEW_DATE[^>]*>(\\d{4}-\\d{2}-\\d{2})").find(b)?.groupValues?.get(1) ?: return@mapNotNull null
             val vals = LinkedHashMap<String, Double>()
@@ -348,7 +341,7 @@ object Feeds {
             val a = JSONArray(t)
             val bars = (0 until a.length()).mapNotNull { a.optJSONArray(it) }.mapNotNull { c ->
                 if (c.length() < 5) return@mapNotNull null
-                val day = Instant.ofEpochSecond(c.getLong(0)).atZone(ZoneOffset.UTC).toLocalDate().toString()
+                val day = utcDate(c.getLong(0)).toString()
                 Bar(day, c.getDouble(3), c.getDouble(2), c.getDouble(1), c.getDouble(4))
             }.sortedBy { it.date }
             // per item (a quotes row): the last daily close, the one before, and the last 7 closes as the row's sparkline (spec 9 crypto top-20)
@@ -420,10 +413,8 @@ object Feeds {
     /** An ISO date-time with an offset ("2026-10-30T08:30:00-04:00") to UTC "2026-10-30T12:30Z"; a bare date stays a date; else null. */
     fun utc(raw: String): String? {
         if (Regex("^\\d{4}-\\d{2}-\\d{2}$").matches(raw)) return raw
-        return runCatching { OffsetDateTime.parse(raw).atZoneSameInstant(ZoneOffset.UTC).format(UTC_MIN) }.getOrNull()
+        return runCatching { utcStamp(offsetSeconds(raw)) }.getOrNull()
     }
-
-    private val UTC_MIN: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm'Z'", Locale.ROOT)
 
     /** iCalendar (BLS release schedule): each VEVENT's DTSTART (with its TZID) to UTC and SUMMARY; importance by the declared title map, else 1. */
     fun ics(body: String, imp: JSONObject?): Got {
@@ -448,17 +439,20 @@ object Feeds {
     /** DTSTART;TZID=US-Eastern:20261110T083000 (or ...Z, or VALUE=DATE:20261110) to UTC. */
     fun icsTs(line: String): String? {
         val m = Regex("^DTSTART(;[^:]*)?:(\\d{8})(T(\\d{6})(Z?))?$").find(line.trim()) ?: return null
-        val d = LocalDate.parse(m.groupValues[2], DateTimeFormatter.BASIC_ISO_DATE)
+        val day = m.groupValues[2]
+        val d = FleetDate.parse("${day.substring(0, 4)}-${day.substring(4, 6)}-${day.substring(6)}")
         if (m.groupValues[3].isEmpty()) return d.toString()
         val t = m.groupValues[4]
-        val local = LocalDateTime.of(d.year, d.month, d.dayOfMonth, t.substring(0, 2).toInt(), t.substring(2, 4).toInt())
+        val hour = t.substring(0, 2).toInt()
+        val minute = t.substring(2, 4).toInt()
+        require(hour < 24 && minute < 60) { "time $t" }
         val params = m.groupValues[1]
         val zone = when {
-            m.groupValues[5] == "Z" -> ZoneOffset.UTC
-            params.contains("Eastern", ignoreCase = true) || params.contains("New_York") -> ZoneId.of("America/New_York")
-            else -> Regex("TZID=([^;:]+)").find(params)?.groupValues?.get(1)?.let { runCatching { ZoneId.of(it) }.getOrNull() } ?: ZoneOffset.UTC
+            m.groupValues[5] == "Z" -> "UTC"
+            params.contains("Eastern", ignoreCase = true) || params.contains("New_York") -> "America/New_York"
+            else -> Regex("TZID=([^;:]+)").find(params)?.groupValues?.get(1)?.takeIf { id -> runCatching { FleetCalendar.offsetMs(id, 0L) }.isSuccess } ?: "UTC"
         }
-        return local.atZone(zone).withZoneSameInstant(ZoneOffset.UTC).format(UTC_MIN)
+        return utcStamp(FleetCalendar.millisOf(d, hour, minute, 0, zone).floorDiv(1000L))
     }
 
     /** data/central-banks.json: banks[].events[] of {ts, title}; every decision is importance 3. */
@@ -532,14 +526,14 @@ object Feeds {
     fun secConcept(body: String, scale: Double, last: Int): Got {
         val units = JSONObject(body).getJSONObject("units")
         val unit = units.keys().asSequence().sorted().firstOrNull() ?: return Got()
-        val byYear = sortedMapOf<String, Pair<String, Double>>()
+        val byYear = HashMap<String, Pair<String, Double>>()
         objects(units.getJSONArray(unit)).forEach { f ->
             val frame = Catalog.str(f, "frame")
             if (!Regex("^CY\\d{4}$").matches(frame)) return@forEach
             val v = num(f, "val") ?: return@forEach
             byYear[frame.drop(2)] = Catalog.str(f, "end") to v * scale
         }
-        val years = byYear.keys.toList()
+        val years = byYear.keys.sorted()
         val pts = years.mapIndexed { i, y -> Pt(y, y, i.toDouble(), byYear.getValue(y).second, years.getOrNull(i - 1)?.let { byYear.getValue(it).second }, byYear.getValue(y).first) }
         return Got(points = pts.takeLast(maxOf(1, last)).mapIndexed { i, p -> p.copy(x = i.toDouble()) })
     }

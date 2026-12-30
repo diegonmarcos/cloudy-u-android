@@ -385,8 +385,8 @@ internal fun AccountsScreen(model: Inbox, screen: Screen) {
             confirmButton = {
                 if (n.direct) {
                     TextButton({
-                        model.disconnect(n.id)
                         picked = null
+                        scope.launch { model.disconnect(n.id) }
                     }) { Text("Disconnect") }
                 } else if (n.deployed && "matrix" in linked) {
                     TextButton({

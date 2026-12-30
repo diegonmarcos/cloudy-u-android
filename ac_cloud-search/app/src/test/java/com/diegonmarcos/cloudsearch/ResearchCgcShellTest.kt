@@ -79,6 +79,9 @@ class ResearchCgcShellTest {
                     val a = p.getJSONObject("arguments")
                     fun text(t: String, err: Boolean = false) = sse(2, JSONObject().put("isError", err).put("content", org.json.JSONArray().put(JSONObject().put("type", "text").put("text", t))).toString())
                     when {
+                        p.getString("name") == "cgc.octocode.status" -> text(
+                            """{"surface":"pub","embedding_model":"test:model","repos":[{"repo":"${if ("cloud-cgc-pvt-mcp" in url) "secret-repo" else "open-repo"}","indexed":true,"nodes":3,"edges":2,"graph_at":"2026-12-30T00:00:00Z","chunks":9,"semantic_at":null}]}""",
+                        )
                         "cloud-cgc-pvt-mcp" in url -> if (privateBuilt) text("""{"code_blocks":[]}""") else text("No octocode index for project cloud-data", err = true)
                         p.getString("name") == "cgc.octocode.search" -> text("""{"code_blocks":[{"path":"ac_cloud-search/core/Engine.kt","start_line":120,"content":"class SearchEngine","symbols":["SearchEngine"],"distance":0.2}]}""")
                         a.getString("operation") == "search" -> text("""{"nodes":[{"id":"core/Engine.kt","kind":"file","path":"core/Engine.kt","description":"query engine"}]}""")
@@ -119,6 +122,18 @@ class ResearchCgcShellTest {
         compose.onNodeWithTag(CgcTags.SEARCH).performClick()
     }
 
+    @Test fun reposPageListsThePublicIndexAndAsksThePrivateOneOnlyAfterSignIn() {
+        compose.setContent { SearchShell(state) }
+        compose.goTo(state, "cgc")
+        compose.runOnUiThread { state.cgcPage = CgcTags.REPOS_PAGE }
+        waitFor(CgcTags.row("cgc", "open-repo"))
+        waitText(CgcTags.group("mecgc"), "Private")
+        compose.onNodeWithTag(CgcTags.row("mecgc", "secret-repo")).assertDoesNotExist()
+        assertTrue(synchronized(http.gets) { http.calls.none { "cloud-cgc-pvt-mcp" in it.first } })
+        compose.onNodeWithTag(CgcTags.row("cgc", "open-repo")).performClick()
+        waitFor(CgcTags.repo("open-repo"))
+    }
+
     @Test fun cloudCgcSemanticShowsRepoPathLineAndOpens() {
         compose.setContent { SearchShell(state) }
         search("cgc", "cloud_semantic", "query engine")
@@ -128,7 +143,7 @@ class ResearchCgcShellTest {
         assertEquals("http://cloud-cgc-pub-mcp.mesh.diegonmarcos.com:3105/mcp", call.first)
         assertEquals("cgc.octocode.search", call.third.getJSONObject("params").getString("name"))
         val args = call.third.getJSONObject("params").getJSONObject("arguments")
-        assertEquals("query engine", args.getString("query")); assertEquals("cloud-u-android", args.getString("repo"))
+        assertEquals("query engine", args.getString("query")); assertEquals("cloudy-u-android", args.getString("repo"))
         assertEquals("Mcp-Session-Id", call.second.keys.single { it.startsWith("Mcp") })
         compose.onNodeWithTag(CgcTags.web("h0")).assertExists()
     }

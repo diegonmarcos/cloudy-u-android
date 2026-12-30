@@ -114,6 +114,11 @@ class Mattermost(private val http: FleetHttpEngine, val session: MattermostSessi
         http.call("DELETE", url("/posts/${encode(post)}"), session.token)
     }
 
+    /** Files this session's pushes under [deviceId] ("platform:token"); the server posts them to its push proxy. */
+    suspend fun registerDevice(deviceId: String) {
+        http.call("PUT", url("/users/sessions/device"), session.token, json("device_id" to deviceId))
+    }
+
     suspend fun search(team: String, words: String): List<Message> = resolved(post("/teams/$team/posts/search", json("terms" to words, "is_or_search" to false)))
 
     suspend fun markRead(channel: String) {

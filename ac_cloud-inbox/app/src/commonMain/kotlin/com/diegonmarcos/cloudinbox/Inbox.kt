@@ -6,7 +6,12 @@ import androidx.compose.runtime.setValue
 import com.diegonmarcos.fleet.platform.AppPlatform
 
 /** The connected accounts and what they hold. Nothing here needs an account: with none, every list is empty and the app is usable. */
-class Inbox(private val platform: AppPlatform, val known: List<Network>, private val bytes: Transfer = ::transfer) {
+class Inbox(
+    private val platform: AppPlatform,
+    val known: List<Network>,
+    private val bytes: Transfer = ::transfer,
+    private val push: PushDoor? = null,
+) {
     private val store = platform.secure("accounts")
 
     var matrix: Matrix? = store.getString("matrix.token")?.let {
@@ -57,6 +62,31 @@ class Inbox(private val platform: AppPlatform, val known: List<Network>, private
         val first = problem
         run { mattermost?.sync() }
         if (first.isNotEmpty()) problem = first
+        registerPush()
+    }
+
+    private val pushed = mutableSetOf<String>()
+
+    /** Tells each fleet server where this install listens, once per session; an account elsewhere cannot reach the fleet ntfy. */
+    suspend fun registerPush() {
+        val door = push ?: return
+        fleetMatrix()?.let { m -> once("matrix " + m.session.token) { m.pusher(door.pushKey, door.gateway, true) } }
+        fleetMattermost()?.let { m -> once("mattermost " + m.session.token) { m.registerDevice("$PUSH_PLATFORM:${door.topic}") } }
+        // A registration that failed offline keeps the listener: only having no fleet account stops it.
+        door.listen(fleetMatrix() != null || fleetMattermost() != null)
+    }
+
+    private fun fleetMatrix() = matrix?.takeIf { isFleetServer(it.session.server, MATRIX_SERVER) }
+    private fun fleetMattermost() = mattermost?.takeIf { isFleetServer(it.session.server, MATTERMOST_SERVER) }
+
+    private suspend fun once(key: String, register: suspend () -> Unit) {
+        if (key in pushed) return
+        try {
+            register()
+            pushed += key
+        } catch (e: ApiError) {
+            problem = "Push is not registered: ${e.message.orEmpty()}"
+        }
     }
 
     suspend fun connectMatrix(server: String, user: String, password: String): Boolean = run {
@@ -75,9 +105,17 @@ class Inbox(private val platform: AppPlatform, val known: List<Network>, private
         mattermost = Mattermost(platform.http, s, bytes).also { it.sync() }
     }
 
-    fun disconnect(account: String) {
+    /** Forgets the account here, after taking its push registration off the server. */
+    suspend fun disconnect(account: String) {
+        val token = if (account == "matrix") matrix?.session?.token else mattermost?.session?.token
+        if (pushed.remove("$account $token")) {
+            run {
+                if (account == "matrix") push?.let { matrix?.pusher(it.pushKey, it.gateway, false) } else mattermost?.registerDevice("$PUSH_PLATFORM:")
+            }
+        }
         store.remove("$account.token")
         if (account == "matrix") matrix = null else mattermost = null
+        push?.listen(fleetMatrix() != null || fleetMattermost() != null)
         publish()
     }
 

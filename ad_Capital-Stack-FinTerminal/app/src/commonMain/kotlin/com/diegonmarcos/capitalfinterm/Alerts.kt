@@ -72,11 +72,11 @@ object Alerts {
      */
     fun eventHits(rules: List<AlertRule>, events: List<Ev>, nowUtc: String): List<String> {
         val min = rules.filter { it.kind == EVENTS }.minOfOrNull { it.level.toInt() } ?: return emptyList()
-        val now = java.time.LocalDateTime.parse(nowUtc.removeSuffix("Z"))
-        val end = now.plusHours(EVENT_WINDOW_HOURS)
+        val now = localSeconds(nowUtc.removeSuffix("Z"))
+        val end = now + EVENT_WINDOW_HOURS * 3600L
         return events.filter { it.importance >= min }.filter { e ->
             if (e.ts.length == 10) e.ts == nowUtc.take(10)
-            else runCatching { java.time.LocalDateTime.parse(e.ts.removeSuffix("Z")) }.getOrNull()?.let { !it.isBefore(now) && !it.isAfter(end) } ?: false
+            else runCatching { localSeconds(e.ts.removeSuffix("Z")) }.getOrNull()?.let { it in now..end } ?: false
         }.map { "ALERT ${it.ts.replace('T', ' ')} ${it.country} ${it.title}" }
     }
 }

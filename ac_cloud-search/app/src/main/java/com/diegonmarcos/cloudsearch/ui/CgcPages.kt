@@ -13,6 +13,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,6 +33,7 @@ import com.diegonmarcos.cloudsearch.core.CgcConfig
 import com.diegonmarcos.cloudsearch.core.CgcEdge
 import com.diegonmarcos.cloudsearch.core.CgcHit
 import com.diegonmarcos.cloudsearch.core.CgcNode
+import com.diegonmarcos.cloudsearch.core.CgcRepoStatus
 import com.diegonmarcos.cloudsearch.core.Cgc
 import com.diegonmarcos.cloudsearch.core.CloudConfig
 import com.diegonmarcos.cloudsearch.data.Browser
@@ -53,6 +56,9 @@ object CgcTags {
     fun web(key: String) = "cgc_web_$key"
     fun drive(key: String) = "cgc_drive_$key"
     fun edge(i: Int) = "cgc_edge_$i"
+    const val REPOS_PAGE = "cgc_repos"
+    fun group(id: String) = "cgc_group_$id"
+    fun row(id: String, repo: String) = "cgc_row_${id}_$repo"
 }
 
 /** What one code-index section remembers while the app is up: the repo, the query and the last answer of each mode. */
@@ -86,11 +92,62 @@ fun CgcSection(state: SearchState) {
         surface = NAV.stripSurface("cgc", state.dark),
     ) {
         Box(Modifier.fillMaxSize().testTag(Tags.page("cgc_$page"))) {
-            if (cfg == null || hit == null) Text(stringResource(R.string.cgc_none), Modifier.padding(Metrics.gutter), color = LocalGlass.current.text2)
+            if (cfg != null && page == CgcTags.REPOS_PAGE) CgcRepos(state, cfg)
+            else if (cfg == null || hit == null) Text(stringResource(R.string.cgc_none), Modifier.padding(Metrics.gutter), color = LocalGlass.current.text2)
             else CgcPage(state, cfg, hit.first, state.cgc(hit.first.id), hit.second)
         }
     }
 }
+
+/**
+ * #2502 Repos: each index's repositories with their graph and semantic index, asked from the servers when the page opens (nothing is
+ * baked in). The public index and the private one are two groups; the private rows need the Cloud Account sign-in. A row opens the
+ * index's Semantic page on that repository.
+ */
+@Composable
+private fun CgcRepos(state: SearchState, cfg: CgcConfig) {
+    val g = LocalGlass.current
+    val fleet = state.services.fleet
+    val shown = remember { mutableStateMapOf<String, FleetCalls.Result<CgcRepoStatus>>() }
+    LaunchedEffect(Unit) {
+        cfg.indexes.forEach { ix -> launch { shown[ix.id] = withContext(Dispatchers.IO) { fleet.repos(cfg, ix) } } }
+    }
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = Metrics.gutter, end = Metrics.gutter, top = Metrics.small, bottom = Metrics.contentBottom),
+        verticalArrangement = Arrangement.spacedBy(Metrics.small),
+    ) {
+        cfg.indexes.forEach { ix ->
+            val r = shown[ix.id]
+            item(key = "group_" + ix.id) {
+                val title = stringResource(if (ix.needsAccount) R.string.cgc_repos_private else R.string.cgc_repos_public)
+                val note = when {
+                    r == null -> stringResource(R.string.cgc_busy)
+                    r.kind == FleetCalls.Kind.OK -> stringResource(R.string.cgc_repos_count, r.items.size, r.via)
+                    else -> stringResource(R.string.cgc_unavailable, r.detail)
+                }
+                Text("$title · $note", Modifier.testTag(CgcTags.group(ix.id)), color = g.text, style = Type.style(Type.small, FontWeight.SemiBold))
+            }
+            items(r?.items.orEmpty(), key = { ix.id + "/" + it.repo }) { s ->
+                GlassCard(
+                    Modifier.testTag(CgcTags.row(ix.id, s.repo)).clickable {
+                        state.cgc(ix.id).repo = s.repo
+                        state.cgcPage = ix.semanticPage
+                    },
+                ) {
+                    Text(s.repo, color = g.text, style = Type.style(Type.body, FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (!s.indexed) Text(stringResource(R.string.cgc_repos_not_indexed), color = g.text2, style = Type.style(Type.tiny))
+                    else {
+                        Text(stringResource(R.string.cgc_repos_graph, count(s.nodes), count(s.edges), s.graphAt.ifEmpty { "-" }), color = g.text2, style = Type.style(Type.tiny))
+                        Text(stringResource(R.string.cgc_repos_semantic, count(s.chunks), s.model.ifEmpty { "-" }, s.semanticAt.ifEmpty { "-" }), color = g.text2, style = Type.style(Type.tiny))
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun count(n: Long?): String = n?.toString() ?: "-"
 
 @Composable
 private fun CgcPage(state: SearchState, cfg: CgcConfig, ix: CgcConfig.Index, m: CgcModel, graph: Boolean) {
@@ -125,7 +182,7 @@ private fun CgcPage(state: SearchState, cfg: CgcConfig, ix: CgcConfig.Index, m: 
                     )
                     Chip(stringResource(R.string.cgc_search), CgcTags.SEARCH, accent = true) { run() }
                 }
-                ChipRow { ix.repos.forEach { r -> Chip(r, CgcTags.repo(r), selected = r == m.repo) { m.repo = r } } }
+                ChipRow { (ix.repos + m.repo).distinct().forEach { r -> Chip(r, CgcTags.repo(r), selected = r == m.repo) { m.repo = r } } }
                 // Read here, in the item, from the state itself: an item that only captured the answer would not follow it.
                 val shown: FleetCalls.Result<*>? = if (graph) m.nodes else m.hits
                 Text(statusLine(ix, shown, m.busy, graph), Modifier.testTag(CgcTags.STATUS), color = g.text2, style = Type.style(Type.tiny))

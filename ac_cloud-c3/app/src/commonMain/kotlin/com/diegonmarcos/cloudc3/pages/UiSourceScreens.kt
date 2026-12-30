@@ -42,9 +42,9 @@ fun UiSourceNoWasm(why: String) {
     }
 }
 
-/** Configs > Source. [assetSha] is the sha256 of the bundled page as read now, null when it cannot be read. */
+/** Configs > Source. [assetSha] is the sha256 of the bundled page as read now, null when it cannot be read. [notOnWeb] is set by the web build: the reason the other sources cannot be chosen there. */
 @Composable
-fun UiSourcePage(decl: UiSourceDecl, source: UiSource, assetSha: String?, onSelect: (UiSource) -> Unit) {
+fun UiSourcePage(decl: UiSourceDecl, source: UiSource, assetSha: String?, onSelect: (UiSource) -> Unit, notOnWeb: String? = null) {
     val p = LocalKitPalette.current
     @Composable
     fun line(name: String, value: String) = Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -54,12 +54,13 @@ fun UiSourcePage(decl: UiSourceDecl, source: UiSource, assetSha: String?, onSele
     Column(Modifier.verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(KitDensity.medium)) {
         KitSegmented(options, source.id, { onSelect(UiSource.of(it)) }, tag = "source:pick")
         KitCard {
-            line(UiSource.APK.label, "native screens")
-            line(UiSource.WASM.label, if (decl.wasmBuilt) "bundled" else "no wasm build")
+            line(UiSource.APK.label, if (notOnWeb == null) "native screens" else "native screens, needs the phone")
+            line(UiSource.WASM.label, if (notOnWeb != null) "this page" else if (decl.wasmBuilt) "bundled" else "no wasm build")
             line("Declaration", if (decl.version > 0) "fetched, version ${decl.version}" else "not fetched")
             line(
                 UiSource.JS.label,
                 when {
+                    notOnWeb != null -> "needs the phone"
                     assetSha == null -> "page missing from this APK"
                     decl.version == 0 -> "bundled"
                     assetSha == decl.sha256 -> "bundled, matches its declaration"
@@ -69,12 +70,13 @@ fun UiSourcePage(decl: UiSourceDecl, source: UiSource, assetSha: String?, onSele
         }
         KitCard {
             line("Active source", source.label)
-            line("sha256", assetSha?.take(12) ?: "-")
+            line("sha256", (assetSha ?: decl.sha256.takeIf { notOnWeb != null })?.take(12)?.ifBlank { null } ?: "-")
             line("Origin", "local asset origin only")
             line("File access", "off")
             line("Network from the page", "blocked")
             line("Bridge to the C3 API", "none")
         }
-        if (source != UiSource.APK) TextButton(onClick = { onSelect(source) }, modifier = Modifier.testTag("source:open")) { Text("Open ${source.label}", color = p.accent) }
+        notOnWeb?.let { Text(it, color = p.textSecondary, fontSize = KitDensity.caption, modifier = Modifier.testTag("source:web-why")) }
+        if (notOnWeb == null && source != UiSource.APK) TextButton(onClick = { onSelect(source) }, modifier = Modifier.testTag("source:open")) { Text("Open ${source.label}", color = p.accent) }
     }
 }

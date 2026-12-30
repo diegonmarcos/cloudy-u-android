@@ -228,6 +228,9 @@ dependencies {
 
     implementation(libs.bundles.camerax)
 
+    // #2490 the screens the web build draws; in the build when settings.gradle.kts includes it
+    if (findProject(":shared") != null) implementation(project(":shared"))
+
     implementation(libs.zxing.core)
 
     androidTestImplementation(libs.androidx.test.core.ktx)

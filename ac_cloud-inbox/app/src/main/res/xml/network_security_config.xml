@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <!-- #2498 the push stream: ntfy on the mesh (plain http inside WireGuard) -->
+    <domain-config cleartextTrafficPermitted="true">
+        <!-- BEGIN fleet-mesh-cleartext (generated from ac_cloud-account/build.json::fleet_endpoints by 1_cicd/src/scripts/cloud-android-fleet-nsc.py; do not edit) -->
+        <domain includeSubdomains="false">ntfy.mesh.diegonmarcos.com</domain>
+        <!-- END fleet-mesh-cleartext -->
+    </domain-config>
+</network-security-config>

@@ -1,10 +1,10 @@
 package com.diegonmarcos.capitalfinterm
 
 import com.diegonmarcos.capitalfinterm.json.JSONObject
+import com.diegonmarcos.fleet.platform.PureCodec
+import com.diegonmarcos.fleet.platform.FleetClock
 import com.diegonmarcos.fleet.platform.FleetDate
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.Executors
-import java.util.concurrent.TimeUnit
+import kotlin.math.abs
 import kotlin.math.sqrt
 
 /** Daily closes of one instrument: dates ascending and the close of each. */
@@ -36,7 +36,7 @@ object PmPerformance {
      */
     fun path(legs: List<Pair<Double, PriceSeries?>>, rule: String): List<Pair<FleetDate, Double>>? {
         if (legs.isEmpty() || legs.any { it.second == null }) return null
-        if (Math.abs(legs.sumOf { it.first } - 100.0) > 1e-6) return null
+        if (abs(legs.sumOf { it.first } - 100.0) > 1e-6) return null
         val maps = legs.map { (_, s) -> s!!.dates.zip(s.closes).toMap() }
         val dates = maps.map { it.keys }.reduce { a, b -> a.intersect(b) }.sorted()
         if (dates.size < 2 || maps.any { m -> dates.any { (m[it] ?: 0.0) <= 0.0 } }) return null
@@ -92,9 +92,9 @@ object PmPerformance {
 /** Where the Performance page reads its numbers: the baked snapshot (data/pm-performance.json), then what the last refresh computed from fresh closes (the later as-of wins). A refresh runs when the page opens or is pulled; a symbol asked within the TTL is not asked again. */
 object PmPerfStore {
     const val SNAPSHOT = "pm-performance.json"
-    private val live = ConcurrentHashMap<String, PmResult>()
-    private val asked = ConcurrentHashMap<String, Long>()
-    private val hist = ConcurrentHashMap<String, PriceSeries?>()
+    private val live = platformCache<String, PmResult>()
+    private val asked = platformCache<String, Long>()
+    private val hist = platformCache<String, PriceSeries>()
 
     fun snapshot(json: String, decl: PmPerfDecl): Map<String, PmResult> {
         val r = JSONObject(json).getJSONObject("portfolios")
@@ -108,19 +108,17 @@ object PmPerfStore {
     fun merged(baked: Map<String, PmResult>): Map<String, PmResult> = baked + live.filter { (k, v) -> v.asOf != null && (baked[k]?.asOf?.let { v.asOf >= it } ?: true) }
 
     /** Fetches the closes of every proxy the portfolios need (within the TTL once), computes each portfolio and keeps the results; returns how many portfolios have numbers. Blocking. */
-    fun refresh(decl: PmPerfDecl, portfolios: List<PmPortfolio>, force: Boolean, http: Http = UrlHttp(maxBytes = 8_000_000), now: () -> Long = System::currentTimeMillis): Int {
+    fun refresh(decl: PmPerfDecl, portfolios: List<PmPortfolio>, force: Boolean, http: Http = platformHttp(8_000_000), now: () -> Long = { FleetClock.nowMs() }): Int {
         val t = now()
         val symbols = portfolios.flatMap { it.legs }.mapNotNull { it.symbol }.distinct().filter { force || t - (asked[it] ?: 0L) >= decl.ttlSeconds * 1000L }
-        val pool = Executors.newFixedThreadPool(6)
-        symbols.forEach { s ->
-            pool.execute {
-                val url = decl.historyUrl.replace("{symbol}", java.net.URLEncoder.encode(s, "UTF-8"))
+        platformParallel(6, 3 * 60_000L, symbols.map { s ->
+            {
+                val url = decl.historyUrl.replace("{symbol}", PureCodec.encode(s))
                 val series = runCatching { PmPerformance.parseHistory(http.send(url, mapOf("User-Agent" to decl.userAgent), null)) }.getOrNull()
                 asked[s] = t
                 if (series != null) hist[s] = series
             }
-        }
-        pool.shutdown(); pool.awaitTermination(3, TimeUnit.MINUTES)
+        })
         var n = 0
         for (p in portfolios) { val r = PmPerformance.compute(p, hist, decl); if (r.asOf != null) { live[p.id] = r; n++ } }
         return n

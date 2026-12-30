@@ -83,9 +83,14 @@ const val FEED_PAGE = 50
 
 data class FeedChannel(val id: String, val label: String, val group: String)
 
-data class FeedSource(val id: String, val label: String, val capabilities: List<String>, val channels: List<FeedChannel>)
+data class FeedSource(
+    val id: String, val label: String, val capabilities: List<String>, val channels: List<FeedChannel>,
+    val kind: String = "", val requiresMesh: Boolean = false,
+)
 
-data class FeedTopic(val topic: String, val label: String)
+data class FeedTopic(
+    val topic: String, val label: String, val articleCount: Int = 0, val avgTone: Double = 0.0, val enabled: Boolean = true,
+)
 
 data class TrendPoint(val date: String, val value: Double)
 
@@ -101,13 +106,17 @@ fun sourcesOf(raw: String): List<FeedSource> = bridgeAnswer(raw).rows().map { s 
         label = s.field("label"),
         capabilities = (s["capabilities"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.content },
         channels = s["channels"].rows().map { FeedChannel(it.field("id"), it.field("label"), it.field("group")) },
+        kind = s.field("kind"),
+        requiresMesh = s.field("requiresMesh") == "true",
     )
 }
 
 /** The `id` of `activeSource()` / `activeChannel()`. */
 fun idOf(raw: String): String = bridgeAnswer(raw).field("id")
 
-fun topicsOf(raw: String): List<FeedTopic> = bridgeAnswer(raw).rows().map { FeedTopic(it.field("topic"), it.field("label")) }
+fun topicsOf(raw: String): List<FeedTopic> = bridgeAnswer(raw).rows().map {
+    FeedTopic(it.field("topic"), it.field("label"), it.field("articleCount").toIntOrNull() ?: 0, it.field("avgTone").toDoubleOrNull() ?: 0.0, it.field("enabled") != "false")
+}
 
 fun timelineOf(raw: String): List<TrendPoint> = bridgeAnswer(raw).rows().map { TrendPoint(it.field("date"), it.field("value").toDoubleOrNull() ?: 0.0) }
 

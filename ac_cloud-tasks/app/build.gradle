@@ -1,6 +1,6 @@
 plugins {
     id 'com.android.application'
-    id 'org.jetbrains.kotlin.android'
+    id 'fleet.kmp.app'   // #2490 Kotlin Multiplatform: androidTarget, src/commonMain, wasm
     // 2026-10-15 owner decision: all apps must be Compose. The whole chrome and every page but the legacy
     // calendar web tabs (Events / Calendar / Invites, still tasks.html) are Compose now.
     id 'org.jetbrains.kotlin.plugin.compose'
@@ -320,10 +320,6 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = '17' }
-
-    // #2353 what the web build compiles too (web.shared): the APK and the generated web host read the same files
-    sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
 }
 
 dependencies {
@@ -357,7 +353,8 @@ dependencies {
     // APK dead weight.
 
     implementation 'androidx.core:core-ktx:1.13.1'
-    implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'   // #2490 commonMain reads and writes the app's JSON
+    commonMainImplementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'   // #2490 commonMain reads and writes the app's JSON
+    commonMainImplementation project(':libs:ui-kit')   // #2490 commonMain builds the KitFileTree entries
     implementation 'androidx.appcompat:appcompat:1.7.0'
     implementation 'com.google.android.material:material:1.12.0'
     // CalDAV credentials (URL/username/password) at rest: EncryptedSharedPreferences.
@@ -396,4 +393,10 @@ dependencies {
 tasks.withType(Test).configureEach {
     systemProperty 'robolectric.dependency.repo.url', 'https://maven-central.storage-download.googleapis.com/maven2/'
     systemProperty 'robolectric.dependency.repo.id', 'MavenCentralGoogleMirror'
+}
+
+// ── #2490 the web build (-Pfleet.wasm=true): src/commonMain for Kotlin/Wasm, with the browser twins of src/wasmJsMain ──
+if (findProperty('fleet.wasm') == 'true') {
+    apply plugin: 'org.jetbrains.compose'
+    dependencies { wasmJsMainImplementation project(':libs:platform') }   // FleetDate, under the time seam
 }
