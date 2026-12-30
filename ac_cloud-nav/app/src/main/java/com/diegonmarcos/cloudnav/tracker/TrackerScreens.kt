@@ -54,15 +54,9 @@ object TrackerTags {
     fun sleepRow(date: String) = "tracker:sleep:row:$date"
 }
 
-object TrackerFormat {
-    private val hm = DateTimeFormatter.ofPattern("HH:mm")
-    fun time(ms: Long, zone: ZoneId): String = hm.format(Instant.ofEpochMilli(ms).atZone(zone))
-    fun span(r: TimelineRow, zone: ZoneId): String = "${time(r.startMs, zone)}-${time(r.endMs, zone)}"
-    fun distance(m: Long) = if (m >= 1000) "%.1f km".format(Locale.US, m / 1000.0) else "$m m"
-    fun coords(lat: Double?, lon: Double?): String = if (lat != null && lon != null) "%.5f, %.5f".format(Locale.US, lat, lon) else "no coordinates"
-    fun hours(h: Double) = "%.1f h".format(Locale.US, h)
-    fun n(v: Long) = "%,d".format(Locale.US, v)
-}
+private val hm = DateTimeFormatter.ofPattern("HH:mm")
+fun TrackerFormat.time(ms: Long, zone: ZoneId): String = hm.format(Instant.ofEpochMilli(ms).atZone(zone))
+fun TrackerFormat.span(r: TimelineRow, zone: ZoneId): String = "${time(r.startMs, zone)}-${time(r.endMs, zone)}"
 
 /** A plain bar chart: [bars] are 0..1 heights, the last bar is highlighted; [labels] sit under the bars. */
 @Composable

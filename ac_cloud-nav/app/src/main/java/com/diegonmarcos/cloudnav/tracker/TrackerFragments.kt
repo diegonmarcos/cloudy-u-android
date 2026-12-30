@@ -33,7 +33,7 @@ class TrackerTimelineFragment : KitComposeFragment() {
         val app = requireContext().applicationContext
         date = d; loading = true
         viewLifecycleOwner.lifecycleScope.launch {
-            val r = withContext(Dispatchers.IO) { runCatching { TrackerRows.timeline(TrackerDebugApiProvider.segments(app, d.toString())) }.getOrDefault(emptyList()) }
+            val r = withContext(Dispatchers.IO) { runCatching { TrackerRows.timeline(TrackerDebugApiProvider.segments(app, d.toString()).kx()) }.getOrDefault(emptyList()) }
             if (d == date) { rows = r; loading = false }
         }
     }
@@ -63,7 +63,7 @@ class TrackerStepsFragment : KitComposeFragment() {
         viewLifecycleOwner.lifecycleScope.launch {
             val j = withContext(Dispatchers.IO) { runCatching { TrackerDebugApiProvider.steps(app, DAYS) }.getOrNull() }
             if (j != null) {
-                rows = TrackerRows.steps(j); status = j.optString("status_line"); hint = j.optString("hint")
+                rows = TrackerRows.steps(j.kx()); status = j.optString("status_line"); hint = j.optString("hint")
                 needsPermission = j.optString("status") == SourceStatus.NEEDS_PERMISSION.name
             }
             loading = false
@@ -87,7 +87,7 @@ class TrackerSleepFragment : KitComposeFragment() {
     private fun load() {
         val app = requireContext().applicationContext
         viewLifecycleOwner.lifecycleScope.launch {
-            rows = withContext(Dispatchers.IO) { runCatching { TrackerRows.sleep(TrackerDebugApiProvider.daily(app, DAYS)) }.getOrDefault(emptyList()) }
+            rows = withContext(Dispatchers.IO) { runCatching { TrackerRows.sleep(TrackerDebugApiProvider.daily(app, DAYS).kx()) }.getOrDefault(emptyList()) }
             loading = false
         }
     }

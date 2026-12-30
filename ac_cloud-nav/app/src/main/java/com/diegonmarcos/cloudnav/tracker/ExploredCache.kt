@@ -4,6 +4,7 @@ import com.diegonmarcos.cloudnav.maps.TlSegment
 import org.json.JSONArray
 import org.json.JSONObject
 import java.security.MessageDigest
+import kotlinx.datetime.toKotlinLocalDate
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -177,7 +178,7 @@ object ExploredCache {
         val modes = LinkedHashMap<Mode, ModeStat>()
         j.getJSONArray("modes").let { a -> for (i in 0 until a.length()) { val r = a.getJSONArray(i); modes[Mode.parse(r.getString(0))] = ModeStat(r.getDouble(1), r.getLong(2)) } }
         val date = LocalDate.parse(j.getString("date"))
-        val stats = DayStats(date, j.getLong("sleep_ms"), j.strOrNull("sleep_city"), DaySummary(j.getInt("visits"), modes), j.dblOrNull("sleep_lat"), j.dblOrNull("sleep_lon"))
+        val stats = DayStats(date.toKotlinLocalDate(), j.getLong("sleep_ms"), j.strOrNull("sleep_city"), DaySummary(j.getInt("visits"), modes), j.dblOrNull("sleep_lat"), j.dblOrNull("sleep_lon"))
         val stays = j.getJSONArray("stays").let { a -> (0 until a.length()).map { a.getJSONArray(it) }.map { StayPart(it.getString(0), it.str(1), it.str(2), it.getLong(3)) } }
         val moves = j.getJSONArray("moves").let { a -> (0 until a.length()).map { a.getJSONArray(it) }.map { MovePart(it.str(0), it.str(1), it.getDouble(2), it.getLong(3)) } }
         val blocks = j.getJSONArray("blocks").let { a -> (0 until a.length()).map { a.getJSONArray(it) }.map {
