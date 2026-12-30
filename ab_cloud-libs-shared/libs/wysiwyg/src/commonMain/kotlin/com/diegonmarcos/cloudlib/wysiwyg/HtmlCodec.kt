@@ -121,8 +121,8 @@ object HtmlCodec {
         return Regex("&(#x[0-9a-fA-F]+|#[0-9]+|[a-zA-Z]+);").replace(s) { m ->
             val e = m.groupValues[1]
             when {
-                e.startsWith("#x") -> e.substring(2).toIntOrNull(16)?.let { String(Character.toChars(it)) } ?: m.value
-                e.startsWith("#") -> e.substring(1).toIntOrNull()?.let { String(Character.toChars(it)) } ?: m.value
+                e.startsWith("#x") -> e.substring(2).toIntOrNull(16)?.let { codePointText(it) } ?: m.value
+                e.startsWith("#") -> e.substring(1).toIntOrNull()?.let { codePointText(it) } ?: m.value
                 else -> when (e) { "amp" -> "&"; "lt" -> "<"; "gt" -> ">"; "quot" -> "\""; "apos" -> "'"; "nbsp" -> " "; else -> m.value }
             }
         }
@@ -202,4 +202,11 @@ object HtmlCodec {
         }
         return "<!doctype html>\n<html>\n<head><meta charset=\"utf-8\"></head>\n<body>\n$body</body>\n</html>\n"
     }
+}
+
+/** The text of one code point, in common code (a surrogate pair past the basic plane); out of range is kept as nothing typed. */
+private fun codePointText(code: Int): String? = when (code) {
+    in 0..0xFFFF -> code.toChar().toString()
+    in 0x10000..0x10FFFF -> charArrayOf((0xD800 + ((code - 0x10000) shr 10)).toChar(), (0xDC00 + ((code - 0x10000) and 0x3FF)).toChar()).concatToString()
+    else -> null
 }
