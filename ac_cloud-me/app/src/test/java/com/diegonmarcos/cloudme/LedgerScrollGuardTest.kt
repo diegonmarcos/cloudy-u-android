@@ -22,7 +22,7 @@ class LedgerScrollGuardTest {
     private fun src(n: String) = File(main, n).let { if (it.exists()) it else File(main.path.replace("src/main/java", "src/commonMain/kotlin"), n) }.readText()
 
     @Test fun `the ledger block nests no vertical scroller`() {
-        assertEquals(emptyList<String>(), listOf("LedgerScreen.kt", "ExperiencesBlock.kt", "ExperiencesView.kt", "LedgerForm.kt").filter { Regex("""verticalScroll\(|LazyColumn|LazyVerticalGrid|VerticalPager""").containsMatchIn(src(it)) })
+        assertEquals(emptyList<String>(), listOf("LedgerScreen.kt", "LedgerView.kt", "ExperiencesBlock.kt", "ExperiencesView.kt", "LedgerForm.kt").filter { Regex("""verticalScroll\(|LazyColumn|LazyVerticalGrid|VerticalPager""").containsMatchIn(src(it)) })
     }
 
     @Test fun `the stack renderer is the one vertical scroller and hosts the ledger kind`() {
@@ -37,7 +37,7 @@ class LedgerScrollGuardTest {
     }
 
     @Test fun `no sample or mock rows are baked into the ledger code`() {
-        for (f in listOf("LedgerModel.kt", "LedgerReports.kt", "LedgerScreen.kt", "LedgerStore.kt"))
+        for (f in listOf("LedgerModel.kt", "LedgerReports.kt", "LedgerScreen.kt", "LedgerView.kt", "LedgerStore.kt"))
             assertTrue("$f carries sample data", !Regex("""(?i)\b(sample|mock|demo|lorem)\b""").containsMatchIn(src(f).replace(Regex("""/\*.*?\*/""", RegexOption.DOT_MATCHES_ALL), "")))
     }
 }

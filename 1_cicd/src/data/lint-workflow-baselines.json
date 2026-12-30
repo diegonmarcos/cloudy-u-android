@@ -3,6 +3,7 @@
  "build-nixdroid-bootstrap.yml": {},
  "build-unison-static.yml": {},
  "gradle-cache-seed.yml": {},
+ "record-verification.yml": {},
  "screenshot-baseline.yml": {},
  "ship-garmin-watchface.yml": {},
  "ship-termux-boot.yml": {}

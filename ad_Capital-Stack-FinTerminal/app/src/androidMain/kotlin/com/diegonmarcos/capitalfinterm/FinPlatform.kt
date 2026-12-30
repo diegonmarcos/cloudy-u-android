@@ -22,7 +22,7 @@ import java.util.concurrent.TimeUnit
 
 private const val CB_CACHE = "cb-refresh.json"
 
-actual fun platformAssetText(ctx: FleetContext, name: String): String = AssetData.read(ctx, name)
+actual fun platformAssetText(ctx: FleetContext, name: String): String = ctx.applicationContext.assets.open(name).bufferedReader(Charsets.UTF_8).use { it.readText() }
 
 actual fun platformCbCached(ctx: FleetContext): String? = File(ctx.applicationContext.filesDir, CB_CACHE).let { if (it.isFile) runCatching { it.readText() }.getOrNull() else null }
 
@@ -67,3 +67,5 @@ actual fun platformSleep(ms: Long) = Thread.sleep(ms)
 actual fun platformLocked(lock: Any, block: () -> Unit) = synchronized(lock, block)
 
 actual fun platformHttp(maxBytes: Int): Http = UrlHttp(maxBytes = maxBytes)
+
+actual fun platformZoneId(): String = java.time.ZoneId.systemDefault().id

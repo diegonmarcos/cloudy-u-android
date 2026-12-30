@@ -1,13 +1,12 @@
 package com.diegonmarcos.cloudme
 
-import java.math.BigDecimal
-import java.math.RoundingMode
+import com.diegonmarcos.fleet.platform.FleetBig
 
 /** A derived report: a table with an optional total row. Every cell is already formatted text. */
 data class ReportTable(val title: String, val note: String, val columns: List<String>, val rows: List<List<String>>, val total: List<String>? = null)
 
 /** #1367 the header of an inventory page: how many items, their total value, and the monthly recurring cost. */
-data class LedgerSummary(val count: Int, val value: BigDecimal, val monthly: BigDecimal)
+data class LedgerSummary(val count: Int, val value: FleetBig, val monthly: FleetBig)
 
 /**
  * The derived reports of Buro and LLC (declared per page in `ledger.reports`). They are functions of the owner's
@@ -20,7 +19,8 @@ object LedgerReports {
     const val PORTFOLIO = "portfolio"
     const val INCOME = "income"
 
-    private val ZERO = BigDecimal.ZERO
+    private val ZERO = FleetBig.of(0L)
+    private val HUNDRED = FleetBig.of(100L)
 
     fun build(id: String, d: LedgerData, today: String, currency: String): ReportTable? = when (id) {
         BUDGET_VS_ACTUAL -> budgetVsActual(d, today, currency)
@@ -31,11 +31,12 @@ object LedgerReports {
     }
 
     private fun key(s: String?) = s.orEmpty().trim().lowercase()
-    private fun sum(xs: Iterable<BigDecimal>) = xs.fold(ZERO) { a, b -> a + b }
+    private fun sum(xs: Iterable<FleetBig>) = xs.fold(ZERO) { a, b -> a + b }
+    private fun FleetBig.sign() = compareTo(ZERO)
     private fun m(r: Rec, k: String) = LedgerModel.money(r[k]) ?: ZERO
-    private fun f(v: BigDecimal, c: String) = LedgerModel.fmt(v, c)
-    private fun pct(part: BigDecimal, whole: BigDecimal) =
-        if (whole.signum() == 0) "-" else part.multiply(BigDecimal(100)).divide(whole, 0, RoundingMode.HALF_UP).toPlainString() + "%"
+    private fun f(v: FleetBig, c: String) = LedgerModel.fmt(v, c)
+    private fun pct(part: FleetBig, whole: FleetBig) =
+        if (whole.sign() == 0) "-" else (part * HUNDRED).div(whole, 0).toString() + "%"
 
     /** #1367 Inventory header: every record of [rows] counts; [valueField] sums the item values, [monthlyField] the
      *  recurring costs (a record with no monthly figure is not recurring). Blank or non-numeric figures count as zero. */
@@ -45,15 +46,15 @@ object LedgerReports {
     /** Budgeting: each budget line's monthly limit against what the cashflow spent in [today]'s month under that category. */
     fun budgetVsActual(d: LedgerData, today: String, c: String): ReportTable {
         val month = today.take(7)
-        val spent = d.rows("cashflow").filter { it["date"].orEmpty().startsWith(month) && m(it, "amount").signum() < 0 }
-            .groupBy { key(it["category"]) }.mapValues { (_, rs) -> sum(rs.map { m(it, "amount").negate() }) }
+        val spent = d.rows("cashflow").filter { it["date"].orEmpty().startsWith(month) && m(it, "amount").sign() < 0 }
+            .groupBy { key(it["category"]) }.mapValues { (_, rs) -> sum(rs.map { -m(it, "amount") }) }
         val lines = d.rows("budget").groupBy { key(it["category"]) }
         val rows = lines.map { (k, rs) ->
             val limit = sum(rs.map { m(it, "limit") }); val used = spent[k] ?: ZERO
             listOf(rs.first()["category"].orEmpty().trim(), f(limit, c), f(used, c), f(limit - used, c), pct(used, limit))
         }
         val unbudgeted = spent.filterKeys { it !in lines }.map { (k, v) ->
-            listOf(d.rows("cashflow").first { key(it["category"]) == k }["category"].orEmpty().ifBlank { "(no category)" }, f(ZERO, c), f(v, c), f(v.negate(), c), "-")
+            listOf(d.rows("cashflow").first { key(it["category"]) == k }["category"].orEmpty().ifBlank { "(no category)" }, f(ZERO, c), f(v, c), f(-v, c), "-")
         }
         val all = rows + unbudgeted
         val limit = sum(lines.values.flatten().map { m(it, "limit") }); val used = sum(spent.values)
@@ -67,10 +68,10 @@ object LedgerReports {
         val month = today.take(7)
         val cash = d.rows("cashflow")
         val known = d.rows("accounts").map { key(it["name"]) }.toSet()
-        fun row(name: String, opening: BigDecimal, asOf: String, mine: List<Rec>): List<String> {
+        fun row(name: String, opening: FleetBig, asOf: String, mine: List<Rec>): List<String> {
             val since = mine.filter { it["date"].orEmpty() >= asOf }
-            val inM = sum(since.filter { it["date"].orEmpty().startsWith(month) }.map { m(it, "amount") }.filter { it.signum() > 0 })
-            val outM = sum(since.filter { it["date"].orEmpty().startsWith(month) }.map { m(it, "amount") }.filter { it.signum() < 0 }.map { it.negate() })
+            val inM = sum(since.filter { it["date"].orEmpty().startsWith(month) }.map { m(it, "amount") }.filter { it.sign() > 0 })
+            val outM = sum(since.filter { it["date"].orEmpty().startsWith(month) }.map { m(it, "amount") }.filter { it.sign() < 0 }.map { -it })
             return listOf(name, f(opening, c), f(sum(since.map { m(it, "amount") }), c), f(opening + sum(since.map { m(it, "amount") }), c), f(inM, c), f(outM, c))
         }
         val rows = d.rows("accounts").map { a -> row(a["name"].orEmpty(), m(a, "opening"), a["as_of"].orEmpty(), cash.filter { key(it["account"]) == key(a["name"]) }) } +

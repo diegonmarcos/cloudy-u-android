@@ -1,6 +1,6 @@
 # Store status-area mutation runs: each matrix leg applies ONE deliberate break to StoreTally's aggregation (installed vs
 # declared, cached vs to-download split, sizes) and runs Cloud Store's JVM suite, which holds StoreTallyTest. Every leg
-# must go RED; a green leg means the suite is blind to that break. Manual only.
+# must turn the suite red. A leg is GREEN on that kill and RED when the mutant survives or nothing was proved. Manual only.
 name: store-tally-mutation
 on:
   workflow_dispatch:
@@ -75,12 +75,13 @@ jobs:
         uses: ./.github/actions/install-pinned-tools
         with:
           tools: oras sops
-      - name: JVM unit tests (RED expected)
+      - name: JVM unit tests - green only when the mutant is killed
         env:
           BYPASS_NIX: "1"
           VAULT_DIR: ${{ github.workspace }}/.vault
           SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
-        run: sh 1_cicd/dist/scripts/cloud-android-test-engine.sh unit "$WORK_DIR"
+          MUTANT: ${{ matrix.name }}
+        run: bash 1_cicd/src/scripts/cloud-android-mutation-verdict.sh "$MUTANT" . -- sh 1_cicd/dist/scripts/cloud-android-test-engine.sh unit "$WORK_DIR"
       # the evidence: which StoreTally test caught it
       - name: Failed tests
         if: always()

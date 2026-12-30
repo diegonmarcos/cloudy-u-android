@@ -49,4 +49,28 @@ class SharedScreensParityTest {
             m.categories.forEach { c -> assertTrue("${m.id}: $c has no web units", Logic.items(engine.items("unit", c, 100)).size >= 2) }
         }
     }
+
+    @Test fun `the shared recorder reads the APK writer's files as the writer does`() {
+        val pcm = ShortArray(4000) { (it * 7 - 9000).toShort() }
+        val file = java.io.File.createTempFile("rec", ".wav").apply { deleteOnExit() }
+        com.diegonmarcos.cloudcalc.audio.WavWriter(file, 8000).use { it.write(pcm) }
+        // the web page keeps the same bytes the phone writes
+        org.junit.Assert.assertArrayEquals(file.readBytes(), com.diegonmarcos.cloudcalc.sound.Wav.encode(pcm, 8000))
+        listOf(0L, 44L, 45L, file.length(), 960_044L).forEach {
+            assertEquals("$it bytes", com.diegonmarcos.cloudcalc.audio.WavWriter.seconds(it, 8000), com.diegonmarcos.cloudcalc.ui.recordingSeconds(it, 8000))
+        }
+        listOf(0L, 999L, 61_000L, 3_600_000L).forEach { ms ->
+            assertEquals("%d:%02d".format(ms / 60_000, ms / 1000 % 60), com.diegonmarcos.cloudcalc.ui.recorderClock(ms))
+        }
+    }
+
+    @Test fun `the protractor arm snaps below the base line and the LF import takes JSON and CSV`() {
+        assertEquals(90.0, com.diegonmarcos.cloudcalc.ui.protractorAngle(100, 100, 50f, 10f), 1e-9)
+        assertEquals(0.0, com.diegonmarcos.cloudcalc.ui.protractorAngle(100, 100, 90f, 99f), 1e-9)
+        assertEquals(180.0, com.diegonmarcos.cloudcalc.ui.protractorAngle(100, 100, 10f, 99f), 1e-9)
+        val tags = listOf(com.diegonmarcos.cloudcalc.measure.LfTag(com.diegonmarcos.cloudcalc.measure.LfType.EM4100, "0100000001", name = "door"))
+        val lib = com.diegonmarcos.cloudcalc.measure.LfLibrary
+        assertEquals(lib.fromJson(lib.toJson(tags)), com.diegonmarcos.cloudcalc.ui.importedTags("  " + lib.toJson(tags)))
+        assertEquals(lib.fromCsv(lib.toCsv(tags)), com.diegonmarcos.cloudcalc.ui.importedTags(lib.toCsv(tags)))
+    }
 }

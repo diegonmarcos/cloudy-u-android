@@ -1,10 +1,8 @@
 package com.diegonmarcos.capitalfinterm
 
-import android.content.Context
-import java.net.URLEncoder
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.Executors
-import java.util.concurrent.TimeUnit
+import com.diegonmarcos.fleet.platform.FleetClock
+import com.diegonmarcos.fleet.platform.FleetContext
+import com.diegonmarcos.fleet.platform.PureCodec
 
 /**
  * #1539 where the price boards read their quotes: the baked snapshot (data/quotes-snapshot.json) with the quotes the last refresh got over it (the later timestamp wins).
@@ -15,32 +13,32 @@ object QuotesStore {
     const val DECL = "quotes.json"
     const val SNAPSHOT = "quotes-snapshot.json"
 
-    private val live = ConcurrentHashMap<String, Quote>()
-    private val askedAt = ConcurrentHashMap<String, Long>()
+    private val live = platformCache<String, Quote>()
+    private val askedAt = platformCache<String, Long>()
 
-    fun decl(ctx: Context): QuotesDecl = QuotesDecl.parse(AssetData.read(ctx, DECL))
+    fun decl(ctx: FleetContext): QuotesDecl = QuotesDecl.parse(AssetData.read(ctx, DECL))
 
-    fun snapshot(ctx: Context): QuotesSnapshot = QuotesSnapshot.parse(AssetData.read(ctx, SNAPSHOT)).overlay(live)
+    fun snapshot(ctx: FleetContext): QuotesSnapshot = QuotesSnapshot.parse(AssetData.read(ctx, SNAPSHOT)).overlay(live)
 
     /** #1663 the quotes the source answered with in this process, by symbol (the index holdings: nothing baked stands behind them). */
     fun liveQuotes(): Map<String, Quote> = HashMap(live)
 
     /** Asks the source for [symbols] (those not asked within the TTL unless [force]); returns how many answered. Blocking: call off the main thread. */
-    fun refresh(decl: QuotesDecl, symbols: List<String>, force: Boolean, http: Http = UrlHttp(), now: () -> Long = System::currentTimeMillis): Int {
+    fun refresh(decl: QuotesDecl, symbols: List<String>, force: Boolean, http: Http = platformHttp(4_000_000), now: () -> Long = { FleetClock.nowMs() }): Int {
         val t = now()
         val todo = symbols.distinct().filter { force || t - (askedAt[it] ?: 0L) >= decl.ttlSeconds * 1000L }
         if (todo.isEmpty()) return 0
-        val pool = Executors.newFixedThreadPool(6)
-        val answered = java.util.concurrent.atomic.AtomicInteger()
-        todo.forEach { s ->
-            pool.execute {
-                val url = decl.source.url.replace("{symbol}", URLEncoder.encode(s, "UTF-8"))
+        var answered = 0
+        platformParallel(6, 120_000L, todo.map { s ->
+            {
+                val url = decl.source.url.replace("{symbol}", PureCodec.encode(s))
                 val q = runCatching { Quotes.parseChart(http.send(url, mapOf("User-Agent" to decl.source.userAgent), null)) }.getOrNull()
                 askedAt[s] = t
-                if (q != null) { live[s] = q; answered.incrementAndGet() }
+                if (q != null) { live[s] = q; platformLocked(live) { answered++ } }
             }
-        }
-        pool.shutdown(); pool.awaitTermination(2, TimeUnit.MINUTES)
-        return answered.get()
+        })
+        var got = 0
+        platformLocked(live) { got = answered }
+        return got
     }
 }
