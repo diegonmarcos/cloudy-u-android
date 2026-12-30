@@ -1,6 +1,7 @@
 package com.diegonmarcos.cgomniverse
 
-import org.json.JSONObject
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 /** One world of data/store.json (generated from data/fwa.md by data/gen-store.py): the Store lists it, Galaxy loads it. */
 data class World(
@@ -113,27 +114,27 @@ object Store {
     }
 
     fun parse(json: String): List<World> {
-        val arr = runCatching { JSONObject(json).optJSONArray("entries") }.getOrNull() ?: return emptyList()
-        return (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }.mapNotNull { o ->
-            val id = o.optString("id"); val url = o.optString("url")
+        val arr = parseObject(json)?.array("entries") ?: return emptyList()
+        return arr.filterIsInstance<JsonObject>().mapNotNull { o ->
+            val id = o.str("id"); val url = o.str("url")
             if (id.isEmpty() || url.isEmpty()) return@mapNotNull null
-            val st = o.optJSONArray("stack")
-            val m = o.optJSONObject("model")?.let { mo ->
-                val glb = mo.optString("glb"); val sha = mo.optString("sha256")
+            val st = o.array("stack")
+            val m = o.obj("model")?.let { mo ->
+                val glb = mo.str("glb"); val sha = mo.str("sha256")
                 if (glb.isEmpty() || sha.isEmpty()) null
-                else ModelRef(glb, sha, mo.optLong("size"), mo.optString("photo"), mo.optString("format"), mo.optString("software"),
-                    mo.optString("units", "m"), mo.optInt("parts"), mo.optInt("triangles"))
+                else ModelRef(glb, sha, mo.long("size"), mo.str("photo"), mo.str("format"), mo.str("software"),
+                    mo.str("units", "m"), mo.int("parts"), mo.int("triangles"))
             }
             World(
-                id = id, name = o.optString("name"), url = url, type = o.optString("type"), dimension = o.optString("dimension"),
-                framework = o.optString("framework"),
-                stack = if (st == null) emptyList() else (0 until st.length()).map { st.optString(it) },
-                vr = o.optBoolean("vr", false), description = o.optString("description"),
-                status = LinkStatus.parse(o.optString("status")), checked = o.optString("checked"), wayback = o.optString("wayback"),
-                launchQuery = o.optString("launch_query"),
-                launchQueryCpu = if (o.has("launch_query_cpu")) o.optString("launch_query_cpu") else null,
+                id = id, name = o.str("name"), url = url, type = o.str("type"), dimension = o.str("dimension"),
+                framework = o.str("framework"),
+                stack = st?.map { (it as? JsonPrimitive)?.content ?: it.toString() }.orEmpty(),
+                vr = o.bool("vr"), description = o.str("description"),
+                status = LinkStatus.parse(o.str("status")), checked = o.str("checked"), wayback = o.str("wayback"),
+                launchQuery = o.str("launch_query"),
+                launchQueryCpu = if (o.has("launch_query_cpu")) o.str("launch_query_cpu") else null,
                 model = m,
-                renderGraceMs = o.optLong("render_grace_s", 0L) * 1000L,
+                renderGraceMs = o.long("render_grace_s") * 1000L,
             )
         }
     }
