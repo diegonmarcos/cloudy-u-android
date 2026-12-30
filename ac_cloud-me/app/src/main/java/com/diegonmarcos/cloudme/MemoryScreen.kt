@@ -71,9 +71,8 @@ private fun memFetch(ctx: Context, path: String): MemState {
         ?: return MemState(null, null, "am-api is not in Cloud Account's endpoint catalogue yet (update Cloud Account)")
     FleetHttpInstall.install()
     FleetBoot.register(pulled.published.entries, pulled.published.bearer)
-    val base = svc.public.ifEmpty { svc.mesh }
-    val r = runCatching { MemoryModel.get(base, path) }.getOrNull() ?: return MemState(null, null, "no route to am-api ($base)")
-    return MemState(r.first, r.second, "HTTP ${r.first} from $base$path")
+    val r = MemoryModel.read(svc.mesh, svc.public, pulled.published.bearer, path)
+    return MemState(r.code, r.body, r.note)
 }
 
 @Composable
