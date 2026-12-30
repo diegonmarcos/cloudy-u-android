@@ -1,6 +1,7 @@
 package com.diegonmarcos.superapp.fleetconfigs
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -10,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -59,8 +61,11 @@ public data class FleetBuildOption(val kind: FleetBuildKind, val arch: FleetArch
     }
 }
 
-/** A published asset of this app in its release; [sha] is the source commit of its `.source` sidecar ("" = none published). */
-public data class FleetPublished(val name: String, val url: String, val date: String, val sha: String = "", val version: String = "")
+/**
+ * A published asset of this app in its release; [sha] is the source commit of its `.source` sidecar ("" until read, or when it could not be),
+ * [sidecar] whether the release carries that sidecar.
+ */
+public data class FleetPublished(val name: String, val url: String, val date: String, val sha: String = "", val version: String = "", val sidecar: Boolean = false)
 
 /** The pref value that selecting [o] keeps: a web build's choice, null (the installed APK) for the native one. */
 public fun buildPref(o: FleetBuildOption, published: FleetPublished): String? =
@@ -87,27 +92,81 @@ public fun unavailableReason(host: FleetHost, o: FleetBuildOption, published: Fl
         else if (o.kind.web && host.os != FleetOs.Browser && !webShell) "Published; running it inside the app needs the embedded web shell, not in this build."
         else null
 
+/** How far the reading of the release has got: the asset list, then each sidecar's commit, then the version each commit declares. */
+public enum class FleetRead { Listed, Commits, Versions }
+
+/** The Source commit row: the commit, else why there is none (never "not published" for a sidecar the release carries). */
+public fun commitLabel(p: FleetPublished, read: FleetRead): String = when {
+    p.sha.isNotEmpty() -> p.sha.take(12)
+    !p.sidecar -> "no .source sidecar"
+    read == FleetRead.Listed -> "reading…"
+    else -> "could not read .source"
+}
+
+/** The Version row: what the asset's commit declares, else why it is unknown. */
+public fun versionLabel(p: FleetPublished, read: FleetRead): String = when {
+    p.version.isNotEmpty() -> p.version
+    read != FleetRead.Versions -> "reading…"
+    p.sha.isEmpty() -> "unknown without the commit"
+    else -> "could not read build.json"
+}
+
 /**
- * The published assets of this app among the release's assets (a GitHub release object's JSON): the APKs by the declared names, the web
- * zips and .deb files by the name stem of the APK. The release tag is shared by many apps, so the stem match is exact up to the suffix.
+ * Fills [found] with each asset's commit ([commitOf], its sidecar, tried twice) and the version that commit declares ([get] of its
+ * build.json, one request per commit; the installed build's own version when the commit is the installed one). [onRead] sees each stage.
+ */
+public suspend fun readSources(
+    decl: FleetConfigsDecl,
+    found: Map<FleetBuildOption, FleetPublished>,
+    commitOf: suspend (String) -> String?,
+    get: suspend (String) -> String,
+    onRead: (Map<FleetBuildOption, FleetPublished>, FleetRead) -> Unit,
+) {
+    onRead(found, FleetRead.Listed)
+    val commits = found.mapValues { (_, p) -> if (!p.sidecar) p else p.copy(sha = (commitOf(p.url) ?: commitOf(p.url)).orEmpty()) }
+    onRead(commits, FleetRead.Commits)
+    val versions = commits.values.map { it.sha }.filter { it.isNotEmpty() }.distinct().associateWith { sha ->
+        if (decl.sha.length >= 7 && sha.startsWith(decl.sha) && decl.version.isNotBlank()) decl.version else runCatching {
+            jsonObject(get("https://raw.githubusercontent.com/${decl.update.repo}/$sha/${decl.update.appDir}/build.json"))
+                .optJSONObject("android")?.optString("version_name").orEmpty()
+        }.getOrDefault("")
+    }
+    onRead(commits.mapValues { (_, p) -> p.copy(version = versions[p.sha].orEmpty()) }, FleetRead.Versions)
+}
+
+/** The web build Launch opens: the published one when its commit is known, else the one launched before (offline), else what is listed. */
+public fun launchChoice(o: FleetBuildOption, published: FleetPublished?, saved: FleetWebChoice?): FleetWebChoice? {
+    val listed = published?.let { FleetWebChoice.of(buildPref(o, it)) }
+    return if (published != null && published.sha.isNotEmpty()) listed else saved ?: listed
+}
+
+/**
+ * The published assets of this app among the release's assets (a GitHub release object's JSON): the APKs by the declared names (and by
+ * `<stem>-<arch>.apk`), the web zips and .deb files by the name stem of the APK. The release tag is shared by many apps, so the stem match is exact up to the suffix.
  */
 public fun publishedBuilds(releaseJson: String, update: UpdateDecl): Map<FleetBuildOption, FleetPublished> {
     val assets = jsonObject(releaseJson).optJSONArray("assets") ?: return emptyMap()
     val apks = update.assets.entries.associate { (abi, name) -> name to (FleetArch.of(abi) ?: FleetArch.of(name) ?: FleetArch.Arm) }
     val stem = apks.entries.firstOrNull { it.value == FleetArch.Arm }?.key?.removeSuffix(".apk") ?: apks.keys.firstOrNull()?.removeSuffix(".apk") ?: return emptyMap()
     val debName = Regex(Regex.escape(stem) + "([-_][0-9][^-_]*)?[-_](arm64|aarch64|amd64|x86_64)\\.deb", RegexOption.IGNORE_CASE)
+    val abiName = Regex(Regex.escape(stem) + "[-_](x86_64|arm64-v8a|arm64|aarch64)\\.apk", RegexOption.IGNORE_CASE)
+    val names = assets.indices.mapNotNull { assets.optJSONObject(it)?.optString("name") }.toSet()
     val out = LinkedHashMap<FleetBuildOption, FleetPublished>()
     for (i in assets.indices) {
         val a = assets.optJSONObject(i) ?: continue
         val name = a.optString("name")
+        val undeclared = abiName.matchEntire(name)?.let { FleetBuildOption(FleetBuildKind.BinApk, FleetArch.of(it.groupValues[1].lowercase())) }
+        // an architecture the app declares keeps its declared asset
+        if (name !in apks && undeclared != null && undeclared.arch in apks.values) continue
         val option = when {
             name in apks -> FleetBuildOption(FleetBuildKind.BinApk, apks[name])
+            undeclared != null -> undeclared
             name.equals("$stem.wasm.zip", ignoreCase = true) -> FleetBuildOption(FleetBuildKind.HtmlWasm, null)
-            name.equals("$stem.js.zip", ignoreCase = true) -> FleetBuildOption(FleetBuildKind.HtmlJs, null)
+            name.equals("$stem.html.zip", ignoreCase = true) || name.equals("$stem.js.zip", ignoreCase = true) -> FleetBuildOption(FleetBuildKind.HtmlJs, null)
             debName.matches(name) -> FleetBuildOption(FleetBuildKind.BinDeb, FleetArch.of(name.lowercase().removePrefix(stem.lowercase())))
             else -> null
         } ?: continue
-        out[option] = FleetPublished(name, a.optString("browser_download_url"), a.optString("updated_at").take(10))
+        out[option] = FleetPublished(name, a.optString("browser_download_url"), a.optString("updated_at").take(10), sidecar = "$name.source" in names)
     }
     return out
 }
@@ -115,32 +174,38 @@ public fun publishedBuilds(releaseJson: String, update: UpdateDecl): Map<FleetBu
 public object FleetSourceTags {
     public const val PAGE: String = "fleetsource_page"
     public const val PLATFORM: String = "fleetsource_platform"
+    public const val REFRESH: String = "fleetsource_refresh"
+    public const val SHELL: String = "fleetsource_shell"
+    public const val SHELL_BACK: String = "fleetsource_shell_back"
+    public fun launch(o: FleetBuildOption): String = option(o) + "_launch"
     public fun use(o: FleetBuildOption): String = option(o) + "_use"
     public fun option(o: FleetBuildOption): String = "fleetsource_" + o.kind.id + (o.arch?.let { "_" + it.label.lowercase() } ?: "")
 }
 
-/** #2484 Settings > Source: the platform, then every build kind with what is published and whether it can be selected here. */
+/**
+ * #2484 Settings > Source: the platform, then every build kind with what is published and whether it can be selected here. #2497 a
+ * published web build launches from here: downloaded once into app storage, rendered in the embedded web shell from those files.
+ */
 @Composable
-public fun FleetSourcePage(decl: FleetConfigsDecl, c: ThemeColors, host: FleetHost = FleetHost(platformOs(), platformSupportedAbis().firstNotNullOfOrNull { FleetArch.of(it) })) {
+public fun FleetSourcePage(
+    decl: FleetConfigsDecl,
+    c: ThemeColors,
+    host: FleetHost = FleetHost(platformOs(), platformSupportedAbis().firstNotNullOfOrNull { FleetArch.of(it) }),
+    dark: Boolean = true,
+    get: suspend (String) -> String = { platformHttpGet(it) },
+    commitOf: suspend (String) -> String? = { platformReleaseCommit(it) },
+) {
     var published by remember { mutableStateOf<Map<FleetBuildOption, FleetPublished>?>(null) }
+    var read by remember { mutableStateOf(FleetRead.Listed) }
     var error by remember { mutableStateOf("") }
-    LaunchedEffect(decl) {
+    var reload by remember { mutableIntStateOf(0) }
+    var launched by remember { mutableStateOf<FleetWebChoice?>(null) }
+    LaunchedEffect(decl, reload) {
+        error = ""
         runCatching {
-            publishedBuilds(platformHttpGet("https://api.github.com/repos/${decl.update.repo}/releases/tags/${decl.update.tag}"), decl.update)
+            publishedBuilds(get("https://api.github.com/repos/${decl.update.repo}/releases/tags/${decl.update.tag}"), decl.update)
         }.fold(
-            { found ->
-                published = found
-                // the sidecar's commit, one request per published asset of this app
-                published = found.mapValues { (_, p) -> p.copy(sha = platformReleaseCommit(p.url).orEmpty()) }
-                // the version that commit declares, one request per distinct commit
-                val versions = published.orEmpty().values.map { it.sha }.filter { it.isNotEmpty() }.distinct().associateWith { sha ->
-                    runCatching {
-                        jsonObject(platformHttpGet("https://raw.githubusercontent.com/${decl.update.repo}/$sha/${decl.update.appDir}/build.json"))
-                            .optJSONObject("android")?.optString("version_name").orEmpty()
-                    }.getOrDefault("")
-                }
-                published = published?.mapValues { (_, p) -> p.copy(version = versions[p.sha].orEmpty()) }
-            },
+            { found -> readSources(decl, found, commitOf, get) { p, r -> published = p; read = r } },
             { e -> error = "Could not read the release: " + (e.message ?: e::class.simpleName) },
         )
     }
@@ -156,25 +221,39 @@ public fun FleetSourcePage(decl: FleetConfigsDecl, c: ThemeColors, host: FleetHo
             KeyValue("Release", decl.update.repo + " @ " + decl.update.tag, c)
             if (error.isNotEmpty()) Body(error, c)
             else if (published == null) Body("Reading the release…", c)
+            ActionButton("Refresh", c, FleetSourceTags.REFRESH) { reload++ }
         }
         FleetBuildOption.ALL.forEach { o ->
             val p = published?.get(o)
             val reason = unavailableReason(host, o, p, shell)
             val selected = if (o.kind.web) chosen?.kind == o.kind else chosen == null && incompatibleReason(host, o) == null
-            SectionCard(o.label, sectionIcon("storage"), c, Modifier.testTag(FleetSourceTags.option(o)), state = if (reason == null) "Running" else "Unavailable") {
+            val saved = if (o.kind.web) FleetWebChoice.of(fleetPref(FleetPrefKeys.launched(o.kind))) else null
+            val launch = if (o.kind.web && host.os == FleetOs.Android && shell) launchChoice(o, p, saved) else null
+            val state = if (reason == null) "Running" else if (launch != null && p == null) "Saved copy" else "Unavailable"
+            SectionCard(o.label, sectionIcon("storage"), c, Modifier.testTag(FleetSourceTags.option(o)), state = state) {
                 if (p != null) {
                     KeyValue("Published", p.date.ifBlank { "date unknown" }, c)
-                    KeyValue("Source commit", p.sha.ifBlank { "not published" }.take(12), c)
+                    KeyValue("Source commit", commitLabel(p, read), c)
                     KeyValue("Asset", p.name, c)
-                    KeyValue("Version", p.version.ifBlank { "not declared" }, c)
+                    KeyValue("Version", versionLabel(p, read), c)
                 } else if (published != null) Text("Not published.", color = c.inkDim, fontSize = 12.sp)
+                else if (launch != null) KeyValue("Saved copy", launch.stamp, c)
                 if (reason != null && (p != null || incompatibleReason(host, o) != null)) Body(reason, c)
+                if (launch != null) ActionButton("Launch", c, FleetSourceTags.launch(o)) {
+                    FleetPrefs.set(ctx, FleetPrefKeys.launched(o.kind), launch.store())
+                    launched = launch
+                }
                 // only an installed app switches: a browser page already is the web build
                 if (host.os == FleetOs.Android) {
                     if (selected) Text("Selected", color = c.accent, fontSize = 12.sp)
                     else if (reason == null && p != null) ActionButton("Use this build", c, FleetSourceTags.use(o)) { FleetPrefs.set(ctx, FleetPrefKeys.BUILD, buildPref(o, p)) }
                 }
             }
+        }
+    }
+    launched?.let { choice ->
+        FleetFullScreen(choice.kind.label, FleetSourceTags.SHELL, FleetSourceTags.SHELL_BACK, dark, onDismiss = { launched = null }) { _ ->
+            Box(Modifier.fillMaxSize()) { platformWebShell(choice) }
         }
     }
 }
