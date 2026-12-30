@@ -62,7 +62,7 @@ internal class KgHostWasm(private val platform: AppPlatform) : KgHost {
     override val calls = KgCalls(http, KgService.parse(doc("services")), search.cgc, kg.timeoutMs, kg.mcpPath) { WEB_SESSION }
     override val apps: List<KgApp> = KgApp.parse(doc("apps"))
     override val ports: Map<String, Int> = KgApps.ports(doc("ports"))
-    override suspend fun <T> io(block: () -> T): T = http.run(block)
+    override suspend fun <T> io(block: () -> T): T = http.replaying(block)
     override fun open(url: String) { platform.actions.openUrl(url) }
 
     override fun day(ms: Long): String = FleetDate.ofEpochDay(ms.floorDiv(86_400_000L)).toString()

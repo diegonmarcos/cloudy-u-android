@@ -49,7 +49,8 @@ class KgConfigTest {
         // #1547 the app reads it from its runtime dataset, which holds the same declaration
         val served = KgConfig.parse(Data.kgText).headless
         assertEquals(parsed.map { it.id }, served.map { it.id })
-        assertEquals(parsed.map { it.title to it.stack }, served.map { it.title to it.stack })
+        // by key: the org.json of this suite writes the browser declaration's keys in no order
+        assertEquals(parsed.map { it.title to it.stack.toMap() }, served.map { it.title to it.stack.toMap() })
         assertEquals(parsed.map { it.link }, served.map { it.link })
     }
 
