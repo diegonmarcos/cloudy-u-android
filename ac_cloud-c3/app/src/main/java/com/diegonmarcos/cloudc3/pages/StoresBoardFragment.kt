@@ -150,7 +150,7 @@ class StoresBoardFragment : KitComposeFragment() {
             },
             top = { if (page == "actions") BuildWatcher(reads) { openUrl(it) } },
             extra = { r ->
-                val paths = r.meta["assets"].orEmpty().split('\n').filter { StoresTickets.isImage(it) || StoresTickets.isHtml(it) }
+                val paths = thumbPaths(r.meta)
                 if (paths.isNotEmpty()) TicketThumbs(paths, reads) { keys -> keys.forEach { if (it !in opened) opened.add(it) }; refreshNow(keys) }
                 if (r.extra == "flow_map") OpsMapBody("flow")
                 val kind = r.meta["kind"]

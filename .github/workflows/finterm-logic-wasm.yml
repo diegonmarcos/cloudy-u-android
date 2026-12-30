@@ -21,6 +21,7 @@ on:
       - "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/**"
       - "ab_cloud-libs-shared/libs/ui-nav-bars/src/wasmJsMain/**"
       - "ab_cloud-libs-shared/libs/home-grid/src/commonMain/**"
+      - "ab_cloud-libs-shared/libs/fleet-data-client/src/main/java/com/diegonmarcos/superapp/fleetdata/SchemaCheck.kt"
       - "1_cicd/src/cicd/finterm-logic-wasm.yml"
 
 permissions:

@@ -361,7 +361,7 @@ private fun MapSlot(map: BrowserMap, style: String, onLocate: () -> Unit, onLong
             Fab("◎", "maps:fab:locate", onLocate)
             Fab("▤", "maps:fab:style") { map.nextStyle(); chosen = map.key }
         }
-        Text(map.attribution, color = Color(0xFF1F2937), fontSize = 9.sp,
+        Text(map.attributionOf(chosen), color = Color(0xFF1F2937), fontSize = 9.sp,
             modifier = Modifier.align(Alignment.CenterStart).padding(start = 4.dp).background(Color(0xAAFFFFFF)).padding(horizontal = 4.dp))
     }
 }

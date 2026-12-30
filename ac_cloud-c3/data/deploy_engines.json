@@ -1443,6 +1443,23 @@
    "inputs": {}
   },
   {
+   "name": "tasks-wasm-compile",
+   "repo": "cloudy-u-android",
+   "file": "tasks-wasm-compile.yml",
+   "group": "Build workflows · cloudy-u-android",
+   "type": "deploys",
+   "kind": "web",
+   "build": true,
+   "deploy": false,
+   "trigger": "push · manual",
+   "cron": [],
+   "hosts": "Releases · GitHub Pages",
+   "changes": "PIPELINE/Build",
+   "source": "cloudy-u-android/.github/workflows/tasks-wasm-compile.yml",
+   "dispatch": true,
+   "inputs": {}
+  },
+  {
    "name": "tools-logic-wasm",
    "repo": "cloudy-u-android",
    "file": "tools-logic-wasm.yml",

@@ -51,6 +51,14 @@ class BreadcrumbTest {
         assertEquals(listOf("mail", "inbox", "sent", "labels"), nav(null, secs = emptyList()).related.map { it.id })
     }
 
+    @Test fun `with every tab listed at depth 0 the path names the selected one, not the first`() {
+        val tabs = listOf(HierarchyEntry("mail", "Mail", 0, "mail", selected = false), HierarchyEntry("rss", "News", 0, "rss", selected = true))
+        assertEquals(listOf("Cloud News", "News"), titleNav("Cloud News", "News", tabs, sections).labels)
+        // a page open under a later section: the section itself is not selected, the page is
+        val below = listOf(tabs[0]) + HierarchyEntry("rss", "News", 0, "rss", selected = false) + HierarchyEntry("all", "All", 1, "rss", selected = true)
+        assertEquals(listOf("Cloud News", "News", "All"), titleNav("Cloud News", "News", below, sections).labels)
+    }
+
     @Test fun `an app with no pages is App and its title`() {
         val n = titleNav("Cloud Calc", "Sheet", emptyList())
         assertEquals(listOf("Cloud Calc", "Sheet"), n.labels)
