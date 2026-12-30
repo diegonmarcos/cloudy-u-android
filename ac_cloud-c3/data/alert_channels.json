@@ -36,14 +36,14 @@
     }
   },
   "counts": {
-    "apps": 61,
-    "websites": 99,
+    "apps": 62,
+    "websites": 102,
     "infra": 31,
     "c3": 60,
-    "total": 251,
+    "total": 255,
     "by_kind": {
-      "app": 61,
-      "web-service": 68,
+      "app": 62,
+      "web-service": 71,
       "website": 25,
       "pages": 6,
       "infra": 31,
@@ -919,6 +919,36 @@
         }
       ],
       "channel": "c3-svc-app-cloud-gallery",
+      "path": [
+        "C3",
+        "C3-SERVICES",
+        "SVC-APPS"
+      ],
+      "chat_project": "c3",
+      "chat_group": "SVC-APPS"
+    },
+    {
+      "id": "app:cloud-inbox",
+      "section": "apps",
+      "kind": "app",
+      "name": "cloud-inbox",
+      "label": "cloud-inbox",
+      "group": "Apps",
+      "desc": "com.diegonmarcos.cloudinbox in ac_cloud-inbox",
+      "source": "cloudy-u-android ac_cloud-inbox (api/declared-apks.json)",
+      "topic_key": "app:cloud-inbox",
+      "legacy_ids": [],
+      "probes": [
+        {
+          "kind": "release",
+          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/Cloud-Inbox.apk"
+        },
+        {
+          "kind": "crash_rate",
+          "app": "cloud-inbox"
+        }
+      ],
+      "channel": "c3-svc-app-cloud-inbox",
       "path": [
         "C3",
         "C3-SERVICES",
@@ -4438,7 +4468,7 @@
       "name": "openclaw",
       "label": "openclaw",
       "group": "Cloud Apps",
-      "desc": "OpenClaw (MIT, github.com/openclaw/openclaw) on oci-apps — the open-source personal agent gateway, as a fourth fleet agent next to hermes, goose and claude. Upstream's own image, unmodified. Its gateway listens on 127.0.0.1 only (host netwo",
+      "desc": "OpenClaw (MIT, github.com/openclaw/openclaw) on oci-apps — the open-source personal agent gateway, as a fourth fleet agent next to hermes, goose and claude. Upstream's image with the unreachable packages, qa and docs pruned (src/Dockerfile)",
       "source": "cloudy-u-containers user-ai_openclaw/build.json containers.app",
       "topic_key": "svc:openclaw",
       "legacy_ids": [],
@@ -4690,6 +4720,108 @@
         }
       ],
       "channel": "c3-svc-web-messenger-diegonmarcos-com",
+      "path": [
+        "C3",
+        "C3-SERVICES",
+        "SVC-WEBSITES"
+      ],
+      "chat_project": "c3",
+      "chat_group": "SVC-WEBSITES"
+    },
+    {
+      "id": "svc:matrix-mautrix-instagram",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "matrix-mautrix-instagram",
+      "label": "matrix-mautrix-instagram",
+      "group": "Cloud Apps",
+      "desc": "mautrix Instagram bridge (appservice) for the Continuwuity homeserver. WG-only, no public route. Links an Instagram account (Instagram login).",
+      "source": "cloudy-u-containers user-comm_matrix-mautrix-instagram/build.json containers.app",
+      "topic_key": "svc:matrix-mautrix-instagram",
+      "legacy_ids": [],
+      "containers": [
+        "Cloud_Inboxes_Mautrix-Instagram",
+        "matrix-mautrix-instagram",
+        "mautrix-instagram"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://matrix-mautrix-instagram.mesh.diegonmarcos.com:29330/_matrix/mau/live",
+          "via": "mesh-health",
+          "owned": false,
+          "vm": "oci-apps"
+        }
+      ],
+      "channel": "c3-svc-web-matrix-mautrix-instagram",
+      "path": [
+        "C3",
+        "C3-SERVICES",
+        "SVC-WEBSITES"
+      ],
+      "chat_project": "c3",
+      "chat_group": "SVC-WEBSITES"
+    },
+    {
+      "id": "svc:matrix-mautrix-messenger",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "matrix-mautrix-messenger",
+      "label": "matrix-mautrix-messenger",
+      "group": "Cloud Apps",
+      "desc": "mautrix Messenger bridge (appservice) for the Continuwuity homeserver. WG-only, no public route. Links a Facebook Messenger account (web cookies or Messenger Lite login).",
+      "source": "cloudy-u-containers user-comm_matrix-mautrix-messenger/build.json containers.app",
+      "topic_key": "svc:matrix-mautrix-messenger",
+      "legacy_ids": [],
+      "containers": [
+        "Cloud_Inboxes_Mautrix-Messenger",
+        "matrix-mautrix-messenger",
+        "mautrix-messenger"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://matrix-mautrix-messenger.mesh.diegonmarcos.com:29319/_matrix/mau/live",
+          "via": "mesh-health",
+          "owned": false,
+          "vm": "oci-apps"
+        }
+      ],
+      "channel": "c3-svc-web-matrix-mautrix-messenger",
+      "path": [
+        "C3",
+        "C3-SERVICES",
+        "SVC-WEBSITES"
+      ],
+      "chat_project": "c3",
+      "chat_group": "SVC-WEBSITES"
+    },
+    {
+      "id": "svc:matrix-mautrix-signal",
+      "section": "websites",
+      "kind": "web-service",
+      "name": "matrix-mautrix-signal",
+      "label": "matrix-mautrix-signal",
+      "group": "Cloud Apps",
+      "desc": "mautrix Signal bridge (appservice) for the Continuwuity homeserver. WG-only, no public route. Links a Signal account as a secondary device (QR).",
+      "source": "cloudy-u-containers user-comm_matrix-mautrix-signal/build.json containers.app",
+      "topic_key": "svc:matrix-mautrix-signal",
+      "legacy_ids": [],
+      "containers": [
+        "Cloud_Inboxes_Mautrix-Signal",
+        "matrix-mautrix-signal",
+        "mautrix-signal"
+      ],
+      "probes": [
+        {
+          "kind": "http",
+          "url": "http://matrix-mautrix-signal.mesh.diegonmarcos.com:29328/_matrix/mau/live",
+          "via": "mesh-health",
+          "owned": false,
+          "vm": "oci-apps"
+        }
+      ],
+      "channel": "c3-svc-web-matrix-mautrix-signal",
       "path": [
         "C3",
         "C3-SERVICES",
@@ -5180,6 +5312,7 @@
       "legacy_ids": [],
       "address": "notes.diegonmarcos.com",
       "containers": [
+        "Cloud_Data-Apps_Cloud-Notes-Web",
         "cloud-notes-web"
       ],
       "probes": [
@@ -5339,6 +5472,7 @@
       "topic_key": "svc:filebrowser",
       "legacy_ids": [],
       "containers": [
+        "Cloud_Data-Apps_FileBrowser",
         "filebrowser",
         "filebrowser_app"
       ],
@@ -5373,6 +5507,7 @@
       "legacy_ids": [],
       "address": "sheets.diegonmarcos.com",
       "containers": [
+        "Cloud_Data-Apps_Grist",
         "grist",
         "grist_app"
       ],
