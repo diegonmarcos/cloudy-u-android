@@ -37,6 +37,7 @@ kotlin {
 }
 
 dependencies {
+    //noinspection GradleDependency -- the fleet pins one compose BOM
     api platform('androidx.compose:compose-bom:2025.11.01')
     api 'androidx.compose.ui:ui'
     api 'androidx.compose.foundation:foundation'
