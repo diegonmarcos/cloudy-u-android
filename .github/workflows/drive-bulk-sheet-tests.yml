@@ -113,7 +113,7 @@ jobs:
             sub "$file" "$a" "$b" || { echo "::error::$name: mutation anchor missing"; stayed=$((stayed + 1)); continue; }
             suite; set -- $(verdict)
             if [ "$2" -gt 0 ]; then echo "RED (caught): $name ($2 of $1 failed)"
-            elif [ "$2" -lt 0 ]; then echo "::error::mutant $name did not compile (no XML): not a verdict"; stayed=$((stayed + 1))
+            elif [ "$2" -lt 0 ]; then grep -E "^e: |What went wrong|FAILED|Exception|problems" -A4 /tmp/suite.log | head -40; echo "::error::mutant $name did not compile (no XML): not a verdict"; stayed=$((stayed + 1))
             else echo "::error::mutant stayed GREEN: $name"; stayed=$((stayed + 1)); fi
           done <<'MUTANTS'
           derive-drops-uncovered@ab_cloud-libs-shared/libs/git-ui/src/commonMain/kotlin/com/diegonmarcos/cloudlib/gitui/GitSheetModel.kt@val cs = g.controls.filter { it.id !in covered && it.id !in perRepoOnly }@val cs = g.controls.filter { false }
