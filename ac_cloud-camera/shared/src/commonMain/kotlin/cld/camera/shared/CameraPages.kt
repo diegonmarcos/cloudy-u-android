@@ -77,7 +77,7 @@ internal fun CapturePage(state: CameraState, camera: CameraBackend, options: Opt
     var failure by remember { mutableStateOf("") }
     var started by remember { mutableStateOf(false) }
     var recording by remember { mutableStateOf(false) }
-    var note by remember { mutableStateOf("") }
+    var note by remember(mode) { mutableStateOf("") }
     var countdown by remember { mutableStateOf(0) }
     var torch by remember { mutableStateOf(false) }
     var zoom by remember { mutableStateOf(1f) }
