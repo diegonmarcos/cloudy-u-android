@@ -34,10 +34,12 @@
    "MPL-2.0": 1
   },
   "fetched": {
-   "PolyForm-Noncommercial-1.0.0": 3
+   "PolyForm-Noncommercial-1.0.0": 3,
+   "GPL-2.0-only": 1,
+   "Apache-2.0 WITH LLVM-exception AND MIT": 1
   },
   "maven": {
-   "Apache-2.0": 263,
+   "Apache-2.0": 264,
    "MIT": 29,
    "LicenseRef-Google-MLKit-Terms": 14,
    "NOASSERTION": 12,
@@ -379,8 +381,10 @@
     "ab_cloud-libs-shared/libs/fleetconfigs-logcat",
     "ab_cloud-libs-shared/libs/fleetconfigs-xray",
     "ab_cloud-libs-shared/libs/headless-browser",
+    "ab_cloud-libs-shared/libs/location-client",
     "ab_cloud-libs-shared/libs/model-catalogue",
     "ab_cloud-libs-shared/libs/perms",
+    "ab_cloud-libs-shared/libs/platform",
     "ab_cloud-libs-shared/libs/text-tools",
     "ab_cloud-libs-shared/libs/theme-background",
     "ab_cloud-libs-shared/libs/ui-icons",
@@ -424,6 +428,7 @@
     "ab_cloud-libs-shared/libs/ui-kit",
     "ab_cloud-libs-shared/libs/ui-nav-bars",
     "ab_cloud-libs-shared/libs/updater",
+    "ab_cloud-libs-shared/libs/watchdog",
     "ab_cloud-libs-shared/libs/web-core"
    ]
   },
@@ -614,9 +619,12 @@
     "ab_cloud-libs-shared/libs/fleetconfigs-agents",
     "ab_cloud-libs-shared/libs/fleetconfigs-logcat",
     "ab_cloud-libs-shared/libs/fleetconfigs-xray",
+    "ab_cloud-libs-shared/libs/location-client",
     "ab_cloud-libs-shared/libs/perms",
+    "ab_cloud-libs-shared/libs/platform",
     "ab_cloud-libs-shared/libs/theme-background",
     "ab_cloud-libs-shared/libs/ui-icons",
+    "ab_cloud-libs-shared/libs/ui-kit",
     "ab_cloud-libs-shared/libs/ui-nav-bars",
     "ab_cloud-libs-shared/libs/updater",
     "ab_cloud-libs-shared/libs/web-core"
@@ -675,6 +683,7 @@
     "ab_cloud-libs-shared/libs/git-ui",
     "ab_cloud-libs-shared/libs/json-viewer",
     "ab_cloud-libs-shared/libs/local-serve",
+    "ab_cloud-libs-shared/libs/location-client",
     "ab_cloud-libs-shared/libs/media-viewer",
     "ab_cloud-libs-shared/libs/ml-l-image",
     "ab_cloud-libs-shared/libs/model-catalogue",
@@ -683,6 +692,7 @@
     "ab_cloud-libs-shared/libs/odf",
     "ab_cloud-libs-shared/libs/pdf",
     "ab_cloud-libs-shared/libs/perms",
+    "ab_cloud-libs-shared/libs/platform",
     "ab_cloud-libs-shared/libs/rclone",
     "ab_cloud-libs-shared/libs/repo-workspace",
     "ab_cloud-libs-shared/libs/shared-store",
@@ -752,8 +762,10 @@
     "ab_cloud-libs-shared/libs/git-sync",
     "ab_cloud-libs-shared/libs/git-ui",
     "ab_cloud-libs-shared/libs/local-serve",
+    "ab_cloud-libs-shared/libs/location-client",
     "ab_cloud-libs-shared/libs/model-catalogue",
     "ab_cloud-libs-shared/libs/perms",
+    "ab_cloud-libs-shared/libs/platform",
     "ab_cloud-libs-shared/libs/theme-background",
     "ab_cloud-libs-shared/libs/ui-icons",
     "ab_cloud-libs-shared/libs/ui-kit",
@@ -891,7 +903,9 @@
     "ab_cloud-libs-shared/libs/fleetconfigs-agents",
     "ab_cloud-libs-shared/libs/fleetconfigs-logcat",
     "ab_cloud-libs-shared/libs/fleetconfigs-xray",
+    "ab_cloud-libs-shared/libs/location-client",
     "ab_cloud-libs-shared/libs/perms",
+    "ab_cloud-libs-shared/libs/platform",
     "ab_cloud-libs-shared/libs/theme-background",
     "ab_cloud-libs-shared/libs/ui-icons",
     "ab_cloud-libs-shared/libs/ui-kit",
@@ -1222,13 +1236,16 @@
     "ab_cloud-libs-shared/libs/fleetconfigs-agents",
     "ab_cloud-libs-shared/libs/fleetconfigs-logcat",
     "ab_cloud-libs-shared/libs/fleetconfigs-xray",
+    "ab_cloud-libs-shared/libs/location-client",
     "ab_cloud-libs-shared/libs/perms",
+    "ab_cloud-libs-shared/libs/platform",
     "ab_cloud-libs-shared/libs/theme-background",
     "ab_cloud-libs-shared/libs/ui-icons",
     "ab_cloud-libs-shared/libs/ui-kit",
     "ab_cloud-libs-shared/libs/ui-nav-bars",
     "ab_cloud-libs-shared/libs/updater",
-    "ab_cloud-libs-shared/libs/wallet"
+    "ab_cloud-libs-shared/libs/wallet",
+    "ab_cloud-libs-shared/libs/web-core"
    ]
   },
   "ac_cloud-wiki": {
@@ -1276,7 +1293,9 @@
     "ab_cloud-libs-shared/libs/fleetconfigs-agents",
     "ab_cloud-libs-shared/libs/fleetconfigs-logcat",
     "ab_cloud-libs-shared/libs/fleetconfigs-xray",
+    "ab_cloud-libs-shared/libs/location-client",
     "ab_cloud-libs-shared/libs/perms",
+    "ab_cloud-libs-shared/libs/platform",
     "ab_cloud-libs-shared/libs/theme-background",
     "ab_cloud-libs-shared/libs/ui-icons",
     "ab_cloud-libs-shared/libs/ui-kit",
@@ -1357,7 +1376,9 @@
     "ab_cloud-libs-shared/libs/fleetconfigs-agents",
     "ab_cloud-libs-shared/libs/fleetconfigs-logcat",
     "ab_cloud-libs-shared/libs/fleetconfigs-xray",
+    "ab_cloud-libs-shared/libs/location-client",
     "ab_cloud-libs-shared/libs/perms",
+    "ab_cloud-libs-shared/libs/platform",
     "ab_cloud-libs-shared/libs/theme-background",
     "ab_cloud-libs-shared/libs/ui-icons",
     "ab_cloud-libs-shared/libs/ui-kit",
@@ -6705,6 +6726,16 @@
    "licence": "LicenseRef-NoLicenseGranted",
    "licence_source": "licenses/curated.json"
   },
+  "fetched:busybox.net/busybox": {
+   "kind": "fetched",
+   "declared_in": [
+    "ab_cloud-libs-shared/terminal-pages/busybox/busybox.json"
+   ],
+   "version": "1.36.1",
+   "scope": "shipped",
+   "licence": "GPL-2.0-only",
+   "licence_source": "ab_cloud-libs-shared/terminal-pages/busybox/busybox.json::components"
+  },
   "fetched:diegonmarcos/cloudy-u-linux:da_dtk/commands/provision/fish/fish-functions/fish_greeting.fish": {
    "kind": "fetched",
    "declared_in": [
@@ -6734,6 +6765,16 @@
    "scope": "shipped",
    "licence": "PolyForm-Noncommercial-1.0.0",
    "licence_source": "ab_cloud-terminal-store/store.json::linux_tools.licence (holder Diego Nepomuceno Marcos)"
+  },
+  "fetched:github.com/WebAssembly/wasi-sdk": {
+   "kind": "fetched",
+   "declared_in": [
+    "ab_cloud-libs-shared/terminal-pages/busybox/busybox.json"
+   ],
+   "version": "27.0",
+   "scope": "shipped",
+   "licence": "Apache-2.0 WITH LLVM-exception AND MIT",
+   "licence_source": "ab_cloud-libs-shared/terminal-pages/busybox/busybox.json::components"
   },
   "maven:androidx.activity:activity": {
    "kind": "maven",
@@ -7182,7 +7223,6 @@
     "ab_cloud-libs-shared/libs/voice/build.gradle",
     "ab_cloud-libs-shared/libs/wallet/build.gradle",
     "ab_cloud-libs-shared/libs/wifi/build.gradle",
-    "ab_cloud-libs-shared/libs/wysiwyg/build.gradle",
     "ab_cloud-libs-shared/ui-baseline/shots/build.gradle",
     "ac_cloud-c3-webserver/src-tauri/gen/android/app/build.gradle.kts",
     "ac_cloud-c3/app/build.gradle",
@@ -7330,7 +7370,6 @@
     "ab_cloud-libs-shared/libs/wallet/build.gradle",
     "ab_cloud-libs-shared/libs/wifi/build.gradle",
     "ab_cloud-libs-shared/libs/writer-ui/build.gradle",
-    "ab_cloud-libs-shared/libs/wysiwyg/build.gradle",
     "ab_cloud-libs-shared/ui-baseline/shots/build.gradle",
     "ac_cloud-c3-webserver/src-tauri/gen/android/app/build.gradle.kts",
     "ac_cloud-c3/app/build.gradle",
@@ -7426,7 +7465,6 @@
     "ab_cloud-libs-shared/libs/rclone/build.gradle",
     "ab_cloud-libs-shared/libs/scanner/build.gradle",
     "ab_cloud-libs-shared/libs/writer-ui/build.gradle",
-    "ab_cloud-libs-shared/libs/wysiwyg/build.gradle",
     "ac_cloud-c3-webserver/src-tauri/gen/android/app/build.gradle.kts",
     "ac_cloud-calc/app/build.gradle",
     "ac_cloud-canvas/app/build.gradle",
@@ -7543,7 +7581,6 @@
     "ab_cloud-libs-shared/libs/wallet/build.gradle",
     "ab_cloud-libs-shared/libs/wifi/build.gradle",
     "ab_cloud-libs-shared/libs/writer-ui/build.gradle",
-    "ab_cloud-libs-shared/libs/wysiwyg/build.gradle",
     "ab_cloud-libs-shared/ui-baseline/shots/build.gradle",
     "ac_cloud-c3-webserver/src-tauri/gen/android/app/build.gradle.kts",
     "ac_cloud-c3/app/build.gradle",
@@ -7799,7 +7836,6 @@
     "ab_cloud-libs-shared/libs/wallet/build.gradle",
     "ab_cloud-libs-shared/libs/wifi/build.gradle",
     "ab_cloud-libs-shared/libs/writer-ui/build.gradle",
-    "ab_cloud-libs-shared/libs/wysiwyg/build.gradle",
     "ab_cloud-libs-shared/ui-baseline/shots/build.gradle",
     "ac_c3-morpheus/app/build.gradle",
     "ac_c3-watchdog/app/build.gradle",
@@ -8622,7 +8658,7 @@
    "declared_in": [
     "ac_cloud-mail/gradle/libs.versions.toml"
    ],
-   "version": "2.6.1",
+   "version": "2.7.2",
    "scope": "catalog",
    "licence": "Apache-2.0",
    "licence_source": "curated.maven_group_licences[androidx]",
@@ -11489,6 +11525,17 @@
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "dialer"
   },
+  "maven:org.jetbrains.compose.animation:animation": {
+   "kind": "maven",
+   "declared_in": [
+    "ac_cloud-drive/app/build.gradle"
+   ],
+   "version": "1.9.3",
+   "scope": "shipped",
+   "licence": "Apache-2.0",
+   "licence_source": "curated.maven_group_licences[org.jetbrains.compose]",
+   "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
+  },
   "maven:org.jetbrains.compose.components:components-resources": {
    "kind": "maven",
    "declared_in": [
@@ -11509,7 +11556,7 @@
     "ac_cloud-c3-webserver/src-tauri/gen/android/app/src/main/java/com/diegonmarcos/cloudwebserver/web/build.gradle"
    ],
    "version": "1.9.3",
-   "scope": "catalog",
+   "scope": "shipped",
    "licence": "Apache-2.0",
    "licence_source": "curated.maven_group_licences[org.jetbrains.compose]",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
@@ -11545,7 +11592,7 @@
     "ac_cloud-c3-webserver/src-tauri/gen/android/app/src/main/java/com/diegonmarcos/cloudwebserver/web/build.gradle"
    ],
    "version": "1.9.3",
-   "scope": "catalog",
+   "scope": "shipped",
    "licence": "Apache-2.0",
    "licence_source": "curated.maven_group_licences[org.jetbrains.compose]",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
@@ -11570,7 +11617,7 @@
     "ac_cloud-c3-webserver/src-tauri/gen/android/app/src/main/java/com/diegonmarcos/cloudwebserver/web/build.gradle"
    ],
    "version": "1.9.3",
-   "scope": "catalog",
+   "scope": "shipped",
    "licence": "Apache-2.0",
    "licence_source": "curated.maven_group_licences[org.jetbrains.compose]",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
@@ -11750,15 +11797,19 @@
    "kind": "maven",
    "declared_in": [
     "ab_cloud-libs-shared/libs/fleet-endpoints/build.gradle",
+    "ab_cloud-libs-shared/libs/maps/build.gradle",
     "ab_cloud-libs-shared/libs/ui-nav-bars/build.gradle",
     "ab_cloud-libs-shared/libs/wallet/build.gradle",
+    "ac_cloud-browser/app/build.gradle",
     "ac_cloud-c3-webserver/src-tauri/gen/android/app/src/main/java/com/diegonmarcos/cloudwebserver/web/build.gradle",
     "ac_cloud-calc/app/build.gradle",
     "ac_cloud-chat/android/app/build.gradle",
+    "ac_cloud-drive/app/build.gradle",
     "ac_cloud-gallery/gradle/libs.versions.toml",
     "ac_cloud-mail/gradle/libs.versions.toml",
     "ac_cloud-mail/wasm-logic/build.gradle.kts",
     "ac_cloud-matrix/gradle/libs.versions.toml",
+    "ac_cloud-nav/wasm-logic/build.gradle.kts",
     "ac_cloud-tools-small-llms/app/build.gradle",
     "ac_cloud-tools-small-llms/tools-core/build.gradle",
     "ac_cloud-vault/gradle/libs.versions.toml",
@@ -11802,6 +11853,7 @@
   "maven:org.jetbrains.kotlinx:kotlinx-datetime": {
    "kind": "maven",
    "declared_in": [
+    "ab_cloud-libs-shared/libs/maps/build.gradle",
     "ab_cloud-libs-shared/libs/wallet/build.gradle",
     "ab_cloud-libs-shared/web/gradle/libs.versions.toml",
     "ac_cloud-calc/app/build.gradle",
@@ -11809,10 +11861,11 @@
     "ac_cloud-calc/tools/build.gradle",
     "ac_cloud-calc/wasm-logic/build.gradle.kts",
     "ac_cloud-matrix/gradle/libs.versions.toml",
+    "ac_cloud-nav/wasm-logic/build.gradle.kts",
     "ac_cloud-notes/packages/frontend/apps/android/App/gradle/libs.versions.toml"
    ],
    "version": "0.7.1",
-   "scope": "catalog",
+   "scope": "shipped",
    "licence": "Apache-2.0",
    "licence_source": "curated.maven_group_licences[org.jetbrains.kotlinx]",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
@@ -11831,6 +11884,7 @@
     "ab_cloud-libs-shared/libs/json-viewer/build.gradle",
     "ab_cloud-libs-shared/libs/keyboard/build.gradle",
     "ab_cloud-libs-shared/libs/mail/build.gradle",
+    "ab_cloud-libs-shared/libs/maps/build.gradle",
     "ab_cloud-libs-shared/libs/mounts-engine/build.gradle",
     "ab_cloud-libs-shared/libs/mounts/build.gradle",
     "ab_cloud-libs-shared/libs/platform/build.gradle",
@@ -11838,6 +11892,7 @@
     "ab_cloud-libs-shared/libs/updater/build.gradle",
     "ab_cloud-libs-shared/libs/wallet/build.gradle",
     "ab_cloud-libs-shared/web/gradle/libs.versions.toml",
+    "ac_cloud-browser/app/build.gradle",
     "ac_cloud-c3-webserver/src-tauri/gen/android/app/build.gradle.kts",
     "ac_cloud-c3-webserver/src-tauri/gen/android/app/src/main/java/com/diegonmarcos/cloudwebserver/web/build.gradle",
     "ac_cloud-c3/app/build.gradle",
@@ -11855,6 +11910,7 @@
     "ac_cloud-matrix/gradle/libs.versions.toml",
     "ac_cloud-me/app/build.gradle",
     "ac_cloud-myterminal/hub/build.gradle",
+    "ac_cloud-nav/wasm-logic/build.gradle.kts",
     "ac_cloud-notes/packages/frontend/apps/android/App/gradle/libs.versions.toml",
     "ac_cloud-search/core/build.gradle",
     "ac_cloud-tools-small-llms/app/build.gradle",

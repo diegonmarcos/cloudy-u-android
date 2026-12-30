@@ -1,0 +1,39 @@
+name: "Test → busybox on WebAssembly (the web shell's applets), never published"
+
+# #2490: both terminals' web page runs busybox applets compiled to wasm32-wasi. This builds busybox.wasm from the pinned releases of
+# terminal-pages/busybox/busybox.json and runs busybox/smoke.mjs on it under node's WASI. The same script builds the copy the terminals'
+# Ships put beside the page.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "1_cicd/src/cicd/busybox-wasm.yml"
+      - "ab_cloud-libs-shared/terminal-pages/busybox/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: busybox-wasm-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache of the built busybox.wasm
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/busybox-wasm
+          key: busybox-wasm-${{ hashFiles('ab_cloud-libs-shared/terminal-pages/busybox/**') }}
+      - name: Build
+        run: bash ab_cloud-libs-shared/terminal-pages/busybox/build-busybox-wasm.sh "$RUNNER_TEMP/busybox-wasm"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: "Test → the applets answer under node's WASI"
+        run: node ab_cloud-libs-shared/terminal-pages/busybox/smoke.mjs "$RUNNER_TEMP/busybox-wasm/busybox.wasm"
