@@ -64,4 +64,6 @@ actual fun platformParallel(threads: Int, waitMs: Long, tasks: List<() -> Unit>)
 
 actual fun platformSleep(ms: Long) = Thread.sleep(ms)
 
+actual fun platformLocked(lock: Any, block: () -> Unit) = synchronized(lock, block)
+
 actual fun platformHttp(maxBytes: Int): Http = UrlHttp(maxBytes = maxBytes)

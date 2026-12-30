@@ -55,6 +55,8 @@ actual fun platformParallel(threads: Int, waitMs: Long, tasks: List<() -> Unit>)
 
 actual fun platformSleep(ms: Long): Unit = throw UnsupportedOperationException("a browser page cannot block to pace requests")
 
+actual fun platformLocked(lock: Any, block: () -> Unit) = block()
+
 /** No blocking GET on web yet: every call answers as an unreachable source does. */
 actual fun platformHttp(maxBytes: Int): Http = object : Http {
     override fun get(url: String): String = throw FleetIOException("live sources are not on web yet")

@@ -5,7 +5,6 @@ import com.diegonmarcos.capitalfinterm.json.JSONObject
 import com.diegonmarcos.fleet.platform.PureCodec
 import com.diegonmarcos.fleet.platform.FleetClock
 import com.diegonmarcos.fleet.platform.FleetIOException
-import kotlin.jvm.Synchronized
 
 /** A keyed source's key: the fleet secret the container reads ([env]), the phone's Config > Sources slot ([slot]), the request header. */
 data class FreeKey(val env: String, val slot: String, val header: String, val signup: String, val reason: String)
@@ -102,7 +101,7 @@ object FreeStack {
         private val gap = gapMs(perMin)
         private var last: Long? = null
 
-        @Synchronized fun acquire() {
+        fun acquire() = platformLocked(this) {
             val prev = last
             if (prev != null) {
                 val wait = prev + gap - clock()

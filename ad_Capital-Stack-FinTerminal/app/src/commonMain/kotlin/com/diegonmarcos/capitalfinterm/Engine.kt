@@ -300,7 +300,7 @@ object Engine {
         val lookback = f.optInt("lookback_days", 30)
         val tasks: List<() -> FredSeries?> = (0 until specs.length()).map { i ->
             val spec = specs.getJSONObject(i)
-            task@{ ->
+            return@map task@{
                 val id = spec.getString("id")
                 val from = today.minusDays(lookback.toLong()).toString()
                 val primary = if (route == null) emptyList() else try {

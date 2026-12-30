@@ -36,5 +36,8 @@ expect fun platformParallel(threads: Int, waitMs: Long, tasks: List<() -> Unit>)
 /** Blocks the calling thread for [ms] (request pacing). */
 expect fun platformSleep(ms: Long)
 
+/** Runs [block] with no other thread inside a block of the same [lock] (the web has one thread). */
+expect fun platformLocked(lock: Any, block: () -> Unit)
+
 /** The app's GET with no credential, answers bounded to [maxBytes]. */
 expect fun platformHttp(maxBytes: Int): Http
