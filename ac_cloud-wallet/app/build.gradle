@@ -74,19 +74,18 @@ def b64 = { obj -> groovy.json.JsonOutput.toJson(obj).bytes.encodeBase64().toStr
 def uiBottomNav       = (buildJson.ui.bottom_nav ?: []).join(',')
 def uiSectionsB64     = b64(buildJson.ui.sections ?: [])
 def uiDefaultSection  = (buildJson.ui.default_section ?: '').toString()
-// #2489 the VCards of Cloud Me's Lnktree > Connect, from its one declaration: every page of the pers / prof connect group that is a
-// vcard page, with the label Cloud Me gives it and the address of its me-links.json entry. A missing page or link fails the build.
+// #2489 the VCards of Cloud Me's Lnktree > Connect, from its one declaration: every vcard page of its pers / prof sections that its
+// me-links.json gives an address, under Cloud Me's own label and id (nothing is named here). Only no vCard at all fails the build.
 def meJson  = new groovy.json.JsonSlurper().parse(file('../../ac_cloud-me/build.json'))
 def meLinks = new groovy.json.JsonSlurper().parse(file('../../ac_cloud-me/data/web/me-links.json')).entries
-def uiVcards = ['pers', 'prof'].collectMany { sid ->
-    def section = meJson.ui.sections.find { it.id == sid }
-    section.groups.find { it.id in ['connect', 'contact'] }.pages.findAll { it.contains('vcard') }.collect { pid ->
-        def link = meLinks.find { it.path == [pid] }
-        def page = section.pages.find { it.id == pid }
-        if (link == null || page == null) throw new GradleException("#2489 Cloud Me declares no link or page for '${pid}'")
-        "${pid}|${page.label}|${link.url}"
+def uiVcards = meJson.ui.sections.findAll { it.id in ['pers', 'prof'] }.collectMany { section ->
+    section.pages.findAll { it.id.contains('vcard') }.collectMany { page ->
+        def link = meLinks.find { it.path == [page.id] }
+        if (link == null) logger.warn("#2489 Cloud Me gives '${page.id}' no address: not a wallet VCard")
+        link == null ? [] : ["${page.id}|${page.label}|${link.url}"]
     }
 }.join(';')
+if (uiVcards.empty) throw new GradleException("#2489 Cloud Me's Lnktree > Connect declares no vCard page with an address")
 def profileDefault   = buildJson.ui.profile_default ?: [:]
 def profileName      = (profileDefault.name      ?: '').toString()
 def profileEmail     = (profileDefault.email     ?: '').toString()
