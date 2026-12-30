@@ -8,6 +8,8 @@ binary plugin id needs includeBuild(build-logic) in every consumer). Two rules h
   B1  the block between the BEGIN and END fleet-kmp-android markers is byte-equal in every lib that carries it (by sha256)
   B2  a lib whose consumers have ALL converted to fleet.kmp.app no longer carries the block: its consumers include
       build-logic by then, so the lib takes the plugin and the deferral cannot become permanent
+  B3  a multiplatform lib compiled into an AGP 9 module (one applying com.android.kotlin.multiplatform.library, as Cloud Camera's
+      :shared, which no build.json module map names) does not apply com.android.library itself: AGP 9 refuses it beside androidTarget()
 
 Usage: cloud-android-kmp-lib-block-guard.py [ROOT]   exit 0 held, 1 violated
 """
@@ -18,6 +20,10 @@ import cloud_android_lib_closure as closure
 
 BEGIN, END = "// BEGIN fleet-kmp-android", "// END fleet-kmp-android"
 BLOCK = re.compile(r"^%s.*?^%s\n" % (re.escape(BEGIN), re.escape(END)), re.M | re.S)
+AGP9 = re.compile(r"""^\s*(?:id\b[\s(]*|apply\s+plugin:\s*)['"]com\.android\.kotlin\.multiplatform\.library['"]""", re.M)
+ANDROID_LIB = re.compile(r"""^\s*(?:id\b[\s(]*|apply\s+plugin:\s*)['"]com\.android\.library['"]""", re.M)
+MULTIPLATFORM = re.compile(r"""['"](?:fleet\.kmp\.lib|org\.jetbrains\.kotlin\.multiplatform)['"]""")
+PROJECT = re.compile(r"""project\(\s*['"]:libs:([\w-]+)['"]\s*\)""")
 APPLIES = re.compile(r"""^\s*(?:id\b[\s(]*|apply\s+plugin:\s*)['"]fleet\.kmp\.app['"]""", re.M)
 
 
@@ -45,6 +51,27 @@ def main(argv):
         if consumers and consumers <= converted:
             bad.append("B2 %s: all %d consumers apply fleet.kmp.app, so give fleet.kmp.lib its Android branch and drop the block"
                        % (lib, len(consumers)))
+
+    # B3: what each AGP 9 module compiles, its multiplatform libs' own lib dependencies included
+    def libfile(lib):
+        return "".join(closure.read(p) for p in glob.glob(os.path.join(root, closure.SHARED_LIBS, lib, "build.gradle*")))
+    for script in sorted(glob.glob(os.path.join(root, "a[acd]_*", "*", "build.gradle*"))):
+        text = closure.read(script)
+        if not AGP9.search(text):
+            continue
+        todo, seen = PROJECT.findall(text), set()
+        while todo:
+            lib = todo.pop()
+            if lib in seen:
+                continue
+            seen.add(lib)
+            own = libfile(lib)
+            if not MULTIPLATFORM.search(own) or BEGIN in own:
+                continue
+            if ANDROID_LIB.search(own):
+                bad.append("B3 %s: applies com.android.library and is compiled into the AGP 9 module %s -- name its Android side in "
+                           "ext.fleetAndroidLib instead" % (lib, os.path.relpath(os.path.dirname(script), root)))
+            todo += PROJECT.findall(own)
 
     for line in bad:
         print("FAIL " + line)
