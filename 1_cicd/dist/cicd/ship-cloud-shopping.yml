@@ -496,6 +496,7 @@ jobs:
           ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain
           ab_cloud-libs-shared/libs/ui-nav-bars/src/wasmJsMain
           ab_cloud-libs-shared/web-host
+          ac_cloud-calc/app/src/wasmJsMain/composeResources/font
           ac_cloud-shopping/app
           ac_cloud-shopping/build.gradle
           ac_cloud-shopping/build.json

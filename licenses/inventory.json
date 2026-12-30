@@ -84,7 +84,7 @@
   },
   "vendored": {
    "MIT": 9,
-   "LicenseRef-NoLicenseGranted": 3,
+   "LicenseRef-NoLicenseGranted": 4,
    "MPL-2.0": 1,
    "LicenseRef-PublicDomain AND CC-BY-4.0": 1,
    "OFL-1.1": 1,
@@ -20248,6 +20248,14 @@
     "ab_cloud-libs-shared/libs/cgc-3d/src/main/assets/cgc/vendor/LICENSE"
    ],
    "licence": "MIT",
+   "licence_source": "licenses/curated.json"
+  },
+  "vendored:ab_cloud-libs-shared/libs/wallet/src/main/assets/wallet": {
+   "kind": "vendored",
+   "declared_in": [
+    "ab_cloud-libs-shared/libs/wallet/src/main/assets/wallet/NOTICE.md"
+   ],
+   "licence": "LicenseRef-NoLicenseGranted",
    "licence_source": "licenses/curated.json"
   },
   "vendored:ac_cloud-calc": {

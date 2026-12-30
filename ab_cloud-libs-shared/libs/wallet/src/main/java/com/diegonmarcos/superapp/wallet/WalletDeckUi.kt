@@ -1,11 +1,9 @@
 package com.diegonmarcos.superapp.wallet
 
-import android.graphics.Bitmap
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -38,19 +36,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
-import com.google.zxing.BarcodeFormat
-import com.google.zxing.qrcode.QRCodeWriter
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 private val CardDp = 200.dp
@@ -182,90 +175,70 @@ internal fun WalletDeck(
     }
 }
 
-// ─── IDs tab (IDs + Docs merged, vertical scroll) ────────────────────────────
+// ─── IDs and VCards tabs (one UI: All / EU / BR over front images) ───────────
 
 @Composable
-internal fun WalletIdsTab(
-    allIds: List<WalletStore.Card>,
+internal fun WalletDocumentsTab(
+    cards: List<WalletStore.Card>,
+    vcards: Boolean,
     onCardTap: (WalletStore.Card) -> Unit,
 ) {
-    var countries by remember { mutableStateOf(setOf("es", "br")) }
-    var types    by remember { mutableStateOf(setOf("id", "license")) }
-    val licenseKinds = setOf("id_driving_es", "id_boat_es")
-    val filtered = remember(allIds, countries, types) {
-        allIds.filter { card ->
-            val isVcard    = card.kind == "vcard" || card.kind == "vcard_imported"
-            val countryOk  = isVcard || card.country.isEmpty() || card.country in countries
-            val cardType   = if (card.kind in licenseKinds) "license" else "id"
-            val typeOk     = cardType in types
-            countryOk && typeOk
+    var filter by remember { mutableStateOf(CountryFilter.All) }
+    var types by remember { mutableStateOf(setOf("id", "license")) }
+    val licenseKinds = setOf("id_driving_es", "id_driving_br", "id_boat_es")
+    val filtered = remember(cards, filter, types) {
+        if (vcards) {
+            vcardCards(cards, filter)
+        } else {
+            idCards(cards, filter).filter { (if (it.kind in licenseKinds) "license" else "id") in types }
         }
     }
     Column(modifier = Modifier.fillMaxSize()) {
-        // Filter strip: [ES] [BR]  |  [ID] [Licenses]
+        // Filter strip: [All] [EU] [BR], and on IDs  |  [ID] [Licenses]
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 6.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            listOf("es" to "ES", "br" to "BR").forEach { (key, label) ->
-                val active = key in countries
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(if (active) Color(0xFF7C3AED) else Color(0x20FFFFFF))
-                        .clickable { countries = if (active) countries - key else countries + key }
-                        .padding(horizontal = 10.dp, vertical = 4.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(label, color = Color.White, fontSize = 11.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Normal)
-                }
-            }
-            Spacer(Modifier.size(1.dp, 18.dp).background(Color(0x44FFFFFF)))
-            listOf("id" to "ID", "license" to "Licenses").forEach { (key, label) ->
-                val active = key in types
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(if (active) Color(0xFF7C3AED) else Color(0x20FFFFFF))
-                        .clickable { types = if (active) types - key else types + key }
-                        .padding(horizontal = 10.dp, vertical = 4.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(label, color = Color.White, fontSize = 11.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Normal)
+            CountryFilter.entries.forEach { FilterChip(it.label, it == filter) { filter = it } }
+            if (!vcards) {
+                Spacer(Modifier.size(1.dp, 18.dp).background(Color(0x44FFFFFF)))
+                listOf("id" to "ID", "license" to "Licenses").forEach { (key, label) ->
+                    FilterChip(label, key in types) { types = if (key in types) types - key else types + key }
                 }
             }
         }
         if (filtered.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("No IDs for this filter.", color = Color(0x99FFFFFF), fontSize = 14.sp)
+                Text("Nothing for this filter.", color = Color(0x99FFFFFF), fontSize = 14.sp)
             }
         } else {
             LazyColumn(
-                modifier            = Modifier.fillMaxSize(),
-                contentPadding      = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 items(filtered) { card ->
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(CardDp)
-                            .shadow(8.dp, RoundedCornerShape(16.dp))
-                            .clickable { onCardTap(card) },
-                    ) {
-                        when {
-                            card.category == "doc" -> DocCardView(card = card, modifier = Modifier.fillMaxSize())
-                            card.kind == "vcard" || card.kind == "vcard_imported" ->
-                                WalletCardView(card = card, isExpanded = false, modifier = Modifier.fillMaxSize())
-                            else -> IdCardView(card = card, modifier = Modifier.fillMaxSize())
-                        }
+                    Box(Modifier.fillMaxWidth().height(CardDp).clickable { onCardTap(card) }) {
+                        WalletCardView(card = card, isExpanded = false, modifier = Modifier.fillMaxSize())
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun FilterChip(label: String, active: Boolean, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(10.dp))
+            .background(if (active) Color(0xFF7C3AED) else Color(0x20FFFFFF))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 4.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(label, color = Color.White, fontSize = 11.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Normal)
     }
 }
 
@@ -310,19 +283,6 @@ private fun WalletDeckCard(
     onCardTap: () -> Unit,
     onInfoTap: () -> Unit,
 ) {
-    val ctx = LocalContext.current
-    val contact by QrcodesData.live(ctx)   // #1562 async: the served contact replaces the plain card once Cloud Account serves it
-    val resolved = remember(card.id, card.kind, contact) {
-        if (card.kind == "vcard" || card.kind == "vcard_imported") {
-            val q = contact
-            if (q != null) card.copy(
-                brand   = q.displayName,
-                tagline = if (card.kind == "vcard") "Profile Card" else "vCard 3.0",
-                number  = "",
-            ) else card
-        } else card
-    }
-
     val borderAlpha by animateFloatAsState(
         targetValue   = if (isSelected) 1f else 0f,
         animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium),
@@ -330,7 +290,7 @@ private fun WalletDeckCard(
     )
 
     Box(modifier = Modifier.fillMaxSize().clickable(onClick = onCardTap)) {
-        WalletCardView(card = resolved, isExpanded = isSelected, modifier = Modifier.fillMaxSize())
+        WalletCardView(card = card, isExpanded = isSelected, modifier = Modifier.fillMaxSize())
         if (borderAlpha > 0f) {
             Box(
                 modifier = Modifier
@@ -377,8 +337,11 @@ internal fun WalletCardView(
     modifier: Modifier = Modifier,
 ) {
     when (card.category) {
-        "id"  -> { IdCardView(card = card, modifier = modifier); return }
-        "doc" -> { DocCardView(card = card, modifier = modifier); return }
+        "id", "doc" -> { DocumentFace(card = card, back = false, modifier = modifier); return }
+    }
+    if (card.kind in vcardKinds) {
+        VcardFace(card = card, back = false, modifier = modifier)
+        return
     }
     when (card.kind) {
         "credit", "debit", "virtual_debit" -> { BankCardView(card = card, isExpanded = isExpanded, modifier = modifier); return }
@@ -394,89 +357,18 @@ private fun GenericCardView(
     isExpanded: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val base   = Color(card.accent.toULong().toLong())
-    val accent = Color(
-        red   = (base.red   + 0.15f).coerceAtMost(1f),
-        green = (base.green + 0.15f).coerceAtMost(1f),
-        blue  = (base.blue  + 0.15f).coerceAtMost(1f),
-    )
-    Box(
-        modifier = modifier
-            .card3d(corner = 20.dp, elevation = 8f)
-            .background(Brush.linearGradient(listOf(accent, base)))
-            .padding(20.dp),
-    ) {
-        val ctx = LocalContext.current
-        Row(modifier = Modifier.fillMaxSize()) {
-            Column(modifier = Modifier.fillMaxSize().weight(1f)) {
-                Text(card.brand, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                val isVcardLike     = card.kind == "vcard" || card.kind == "vcard_imported"
-                val expandedTagline = if (isExpanded && isVcardLike) QrcodesData.contact(ctx)?.fullCardTagline() else null
-                val displayTagline  = expandedTagline ?: card.tagline
-                Text(
-                    displayTagline,
-                    color      = Color(0xCCFFFFFF),
-                    fontSize   = if (expandedTagline != null) 10.sp else 13.sp,
-                    lineHeight = if (expandedTagline != null) 13.sp else 16.sp,
-                )
-                Spacer(modifier = Modifier.weight(1f))
-                if (card.number.isNotBlank()) Text(card.number, color = Color.White, fontSize = 16.sp, fontFamily = FontFamily.Monospace)
-                if (card.barcode.isNotBlank()) Text("⌫ ${card.barcode}", color = Color(0xCCFFFFFF), fontSize = 11.sp, fontFamily = FontFamily.Monospace)
-                Spacer(modifier = Modifier.size(4.dp))
-                Text(card.kind.uppercase(), color = Color(0x88FFFFFF), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+    Box(modifier = modifier.clip(RoundedCornerShape(20.dp))) {
+        PlainImage(card.kind, back = false, modifier = Modifier.fillMaxSize())
+        Column(modifier = Modifier.fillMaxSize().padding(20.dp)) {
+            Text(card.brand, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Text(card.tagline, color = Color(0xCCFFFFFF), fontSize = 13.sp, lineHeight = 16.sp)
+            Spacer(modifier = Modifier.weight(1f))
+            if (card.number.isNotBlank()) Text(card.number, color = Color.White, fontSize = 16.sp, fontFamily = FontFamily.Monospace)
+            if (card.barcode.isNotBlank()) {
+                Text("⌫ ${card.barcode}", color = Color(0xCCFFFFFF), fontSize = 11.sp, fontFamily = FontFamily.Monospace)
             }
-            if ((card.kind == "vcard" || card.kind == "vcard_imported") && isExpanded) {
-                Spacer(modifier = Modifier.size(12.dp))
-                VcardQr(card = card)
-            }
+            Spacer(modifier = Modifier.size(4.dp))
+            Text(card.kind.uppercase(), color = Color(0x88FFFFFF), fontSize = if (isExpanded) 11.sp else 10.sp, fontWeight = FontWeight.Bold)
         }
     }
-}
-
-@Composable
-private fun VcardQr(card: WalletStore.Card) {
-    val ctx     = LocalContext.current
-    val contact by QrcodesData.live(ctx)
-    val payload = remember(card.id, contact) { contact?.let(::vcardPayload).orEmpty() }
-    val sizePx  = 256
-    val bitmap  = remember(payload) {
-        if (payload.isBlank()) return@remember null
-        runCatching {
-            val matrix = QRCodeWriter().encode(payload, BarcodeFormat.QR_CODE, sizePx, sizePx)
-            val bmp    = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.RGB_565)
-            for (y in 0 until sizePx) for (x in 0 until sizePx) {
-                bmp.setPixel(x, y, if (matrix[x, y]) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
-            }
-            bmp.asImageBitmap()
-        }.getOrNull()
-    }
-    if (bitmap != null) {
-        Image(
-            bitmap             = bitmap,
-            contentDescription = "vCard QR",
-            modifier = Modifier
-                .size(120.dp)
-                .clip(RoundedCornerShape(6.dp))
-                .background(Color.White)
-                .padding(4.dp),
-        )
-    }
-}
-
-private fun vcardPayload(q: QrcodesContact): String = buildString {
-    append("BEGIN:VCARD\nVERSION:3.0\n")
-    val parts = q.displayName.trim().split(Regex("\\s+"))
-    if (parts.isNotEmpty()) append("N:${if (parts.size > 1) parts.drop(1).joinToString(" ") else ""};${parts.first()};\n")
-    if (q.displayName.isNotBlank()) append("FN:${q.displayName}\n")
-    if (q.email.isNotBlank())       append("EMAIL;TYPE=PERSONAL:${q.email}\n")
-    if (q.tel.isNotBlank())         append("TEL;TYPE=MOBILE:${q.tel}\n")
-    if (q.street.isNotBlank() || q.city.isNotBlank() || q.country.isNotBlank())
-        append("ADR;TYPE=HOME:;;${q.street};${q.city};${q.region};;${q.country}\n")
-    if (q.socials.isNotBlank())     append("URL;TYPE=Socials:${q.socials}\n")
-    if (q.linktreeUrl.isNotBlank()) append("URL;TYPE=Linktree:${q.linktreeUrl}\n")
-    if (q.telegramUrl.isNotBlank()) append("URL;TYPE=Telegram:${q.telegramUrl}\n")
-    if (q.whatsappUrl.isNotBlank()) append("URL;TYPE=WhatsApp:${q.whatsappUrl}\n")
-    if (q.landingUrl.isNotBlank())  append("URL;TYPE=Website:${q.landingUrl}\n")
-    if (q.birthday.isNotBlank())    append("BDAY:${q.birthday}\n")
-    append("END:VCARD")
 }

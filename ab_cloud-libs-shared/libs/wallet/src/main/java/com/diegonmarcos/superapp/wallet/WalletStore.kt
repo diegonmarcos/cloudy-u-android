@@ -20,7 +20,7 @@ object WalletStore {
      *  automatically reseed on next open. Real user-added cards are
      *  the casualty here, but during mock-data phase nobody's adding
      *  cards yet — the import path lands later. */
-    private const val SEED_VERSION = 12
+    private const val SEED_VERSION = 13
     private const val SEED_VERSION_KEY = "seed_version"
 
     /** A single card. Visual variants picked by [kind]; the deck
@@ -44,6 +44,10 @@ object WalletStore {
         val category: String = "", // "" | "card" | "id" | "doc" | "booking" — drives tab routing
         val country: String = "",  // "es" | "br" | "" — drives IDs tab country filter
         val checkOutAt: Long = 0L, // booking check-out epoch; 0 = not a range booking. eventAt = check-in.
+        val network: String = "",  // pay cards: "mastercard" | "visa"
+        val account: String = "",  // pay cards: the currency or linked account label
+        val image: String = "",    // pay cards: the card art (assets/wallet/<image>.webp)
+        val status: String = "",   // pay cards: "private" = last four and expiry come from PayDetails
     ) {
         /** Bookings are range-bound (hotel stays etc.): category "booking",
          *  check-in [eventAt] + check-out [checkOutAt]. Kept out of the
@@ -80,6 +84,10 @@ object WalletStore {
             put("category", category)
             put("country", country)
             put("checkOutAt", checkOutAt)
+            put("network", network)
+            put("account", account)
+            put("image", image)
+            put("status", status)
         }
         companion object {
             fun fromJson(o: JSONObject): Card = Card(
@@ -95,6 +103,10 @@ object WalletStore {
                 category      = o.optString("category", ""),
                 country       = o.optString("country", ""),
                 checkOutAt    = o.optLong("checkOutAt", 0L),
+                network       = o.optString("network", ""),
+                account       = o.optString("account", ""),
+                image         = o.optString("image", ""),
+                status        = o.optString("status", ""),
             )
         }
     }
@@ -128,16 +140,18 @@ object WalletStore {
      *  vcards/cards/passes/tickets → no forced category (category="" unless set);
      *  ids/docs → category forced from section name.
      *  tickets support daysFromNow+eventHour+eventMinute for relative eventAt. */
-    private fun parseWalletJsonText(text: String): List<Card> {
+    internal fun parseWalletJsonText(text: String): List<Card> {
         val root   = JSONObject(text)
         val result = mutableListOf<Card>()
+        // #2489 an id or doc with no number / tagline of its own gets the mock ones of the declared seed
+        val holder = runCatching { Specimens.parse(text).holder }.getOrNull()
         // sections with a forced default category
         mapOf("ids" to "id", "docs" to "doc", "passes" to "pass").forEach { (section, defaultCat) ->
             val arr = root.optJSONArray(section) ?: return@forEach
             for (i in 0 until arr.length()) {
                 val obj = arr.getJSONObject(i)
                 if (!obj.has("category")) obj.put("category", defaultCat)
-                result.add(Card.fromJson(obj))
+                result.add(mocked(Card.fromJson(obj), holder))
             }
         }
         // sections with no forced category: vcards, cards
@@ -190,6 +204,15 @@ object WalletStore {
             }
         }
         return result
+    }
+
+    private fun mocked(card: Card, holder: MockHolder?): Card {
+        if (holder == null || (card.category != "id" && card.category != "doc")) return card
+        val fields = MockDocument.fields(card.kind, card.id, holder)
+        return card.copy(
+            number = card.number.ifEmpty { fields.getValue("number") },
+            tagline = card.tagline.ifEmpty { MockDocument.tagline(card.kind, fields) },
+        )
     }
 
     /** Import from a user-supplied wallet JSON. Replaces all categorized

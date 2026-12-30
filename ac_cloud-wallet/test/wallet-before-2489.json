@@ -1,0 +1,42 @@
+{
+ "vcards": [
+  {"id": "vcard_imported_1", "kind": "vcard_imported", "brand": "Imported vCard", "tagline": "Tap to open the card details", "accent": 4284704497},
+  {"id": "vcard_profile", "kind": "vcard", "brand": "Virtual Business Card", "tagline": "Tap to expand — QR vCard", "accent": 4286331629}
+ ],
+ "passes": [
+  {"id": "pass_bvg", "kind": "transit", "brand": "BVG Berlin", "tagline": "AB · Monatskarte · expires 2026-07-31", "accent": 4293571336, "barcode": "880088_BVG_DM"},
+  {"id": "pass_fitx", "kind": "gym", "brand": "FitX", "tagline": "Berlin Mitte · since 2024", "accent": 4279657780, "number": "M-77129"}
+ ],
+ "tickets": [
+  {"id": "ticket_berghain", "kind": "music", "brand": "Berghain · Klubnacht", "tagline": "Friday Klubnacht", "accent": 4280232247, "number": "Doors 23:55", "eventLocation": "Am Wriezener Bahnhof, Berlin", "daysFromNow": 7, "eventHour": 23, "eventMinute": 55},
+  {"id": "ticket_berliner_ensemble", "kind": "theater", "brand": "Berliner Ensemble", "tagline": "Die Dreigroschenoper", "accent": 4287299584, "number": "Reihe 7 · Sitz 14", "eventLocation": "Bertolt-Brecht-Platz 1, Berlin", "daysFromNow": 10, "eventHour": 19, "eventMinute": 30},
+  {"id": "ticket_funkhaus", "kind": "music", "brand": "Funkhaus Berlin", "tagline": "Nils Frahm — Solo Piano", "accent": 4286456526, "number": "GA · Doors 20:00", "eventLocation": "Nalepastraße 18, Berlin", "daysFromNow": -14, "eventHour": 20, "eventMinute": 0},
+  {"id": "ticket_ice1024", "kind": "train", "brand": "Deutsche Bahn ICE", "tagline": "ICE 1024 · Berlin Hbf → München Hbf", "accent": 4292943146, "number": "Wagen 23 · Sitz 71", "eventLocation": "Berlin Hbf", "daysFromNow": 5, "eventHour": 9, "eventMinute": 12},
+  {"id": "ticket_ice925", "kind": "train", "brand": "Deutsche Bahn ICE", "tagline": "ICE 925 · Köln → Berlin", "accent": 4292943146, "number": "Wagen 7 · Sitz 33", "eventLocation": "Köln Hbf", "daysFromNow": -28, "eventHour": 7, "eventMinute": 47},
+  {"id": "ticket_lh187", "kind": "flight", "brand": "Lufthansa", "tagline": "LH 187 · MUC → BER", "accent": 4280172719, "barcode": "M1MARCOS/DIEGO       OPQR45 MUCBERLH 0187", "number": "Seat 8C · Gate H22", "eventLocation": "MUC → BER", "daysFromNow": -3, "eventHour": 18, "eventMinute": 50},
+  {"id": "ticket_lh192", "kind": "flight", "brand": "Lufthansa", "tagline": "LH 192 · BER → MUC", "accent": 4280172719, "barcode": "M1MARCOS/DIEGO       EXXX23 BERMUCLH 0192", "number": "Seat 12A · Gate B14", "eventLocation": "BER → MUC", "daysFromNow": 2, "eventHour": 14, "eventMinute": 35},
+  {"id": "ticket_schaubuehne", "kind": "theater", "brand": "Schaubühne", "tagline": "Hamlet — Thomas Ostermeier", "accent": 4284157711, "number": "Reihe 4 · Sitz 9", "eventLocation": "Kurfürstendamm 153, Berlin", "daysFromNow": -42, "eventHour": 19, "eventMinute": 30}
+ ],
+ "ids": [
+  {"id": "id_br_cin", "kind": "id_cin_br", "category": "id", "country": "br", "brand": "REPÚBLICA FEDERATIVA DO BRASIL", "tagline": "MARCOS NEPOMUCENO COELHO, DIEGO · Nasc. 01/01/1990 · Vál. INDEFINIDA", "number": "123.456.789-09", "accent": 4278858081},
+  {"id": "id_br_passport_1", "kind": "id_passport_br", "category": "id", "country": "br", "brand": "REPÚBLICA FEDERATIVA DO BRASIL", "tagline": "MARCOS N. COELHO, DIEGO · Nasc. 01 JAN 1990 · Vál. 15 MAR 2033", "number": "FX000001", "accent": 4279974507},
+  {"id": "id_br_passport_2", "kind": "id_passport_br", "category": "id", "country": "br", "brand": "REPÚBLICA FEDERATIVA DO BRASIL", "tagline": "MARCOS N. COELHO, DIEGO · Nasc. 01 JAN 1990 · Vál. 10 JUN 2028", "number": "FX999002", "accent": 4279974507},
+  {"id": "id_es_boat", "kind": "id_boat_es", "category": "id", "country": "es", "brand": "TITULACIÓN NÁUTICA DE RECREO", "tagline": "MARCOS NEPOMUCENO COELHO, DIEGO · Exp. 30/01/2030 · PNB", "number": "12345678Z", "accent": 4279623820},
+  {"id": "id_es_dni", "kind": "id_dni", "category": "id", "country": "es", "brand": "DOCUMENTO NACIONAL DE IDENTIDAD", "tagline": "MARCOS NEPOMUCENO COELHO, DIEGO · Vál. 15/03/2025", "number": "12345678Z", "accent": 4288224027},
+  {"id": "id_es_driving", "kind": "id_driving_es", "category": "id", "country": "es", "brand": "PERMISO DE CONDUCCIÓN", "tagline": "MARCOS NEPOMUCENO COELHO, DIEGO · Nasc. 01/01/1990 · Exp. 15/03/2031 · B", "number": "12345678Z", "accent": 4293655744},
+  {"id": "id_es_nie", "kind": "id_nie", "category": "id", "country": "es", "brand": "NÚMERO DE IDENTIDAD DE EXTRANJERO", "tagline": "MARCOS NEPOMUCENO COELHO, DIEGO · Vál. 30/01/2027", "number": "X1234567B", "accent": 4278607686},
+  {"id": "id_es_passport_1", "kind": "id_passport_es", "category": "id", "country": "es", "brand": "REINO DE ESPAÑA", "tagline": "MARCOS NEPOMUCENO COELHO, DIEGO · Nasc. 01/01/1990 · Vál. 20/10/2031", "number": "XYZ123456", "accent": 4285213226},
+  {"id": "id_es_tsi", "kind": "id_tsi", "category": "id", "country": "es", "brand": "TARJETA SANITARIA INDIVIDUAL", "tagline": "MARCOS N. COELHO, DIEGO · NUSS: 280000000000 · Comunidad de Madrid", "number": "BAES00001280000", "accent": 4280172719}
+ ],
+ "docs": [
+  {"id": "doc_br_birth", "kind": "doc_birth_br", "category": "doc", "country": "br", "brand": "CERTIDÃO DE NASCIMENTO", "tagline": "1º Cartório de Registro Civil · Belo Horizonte, MG · 01/01/1990", "number": "000000 01 00 1990 0 000000 000 0000000 00", "accent": 4278858081},
+  {"id": "doc_es_birth", "kind": "doc_birth_es", "category": "doc", "country": "es", "brand": "CERTIFICADO DE NACIMIENTO", "tagline": "Registro Civil · Madrid · 01 de enero de 1990", "number": "0001/1990", "accent": 4280171103}
+ ],
+ "bookings": [
+  {"id": "booking_amsterdam_jordaan", "kind": "hostel", "brand": "Jordaan Canal Hostel", "tagline": "Private twin · Shared bath", "eventLocation": "Bloemgracht 12, Amsterdam, NL", "number": "AMS-203114", "barcode": "AMS203114NL", "accent": 4280253005, "daysFromNow": 5, "nights": 2},
+  {"id": "booking_barcelona_gracia", "kind": "apartment", "brand": "Gràcia Loft Apartments", "tagline": "Studio · Self check-in · 2 guests", "eventLocation": "Carrer de Verdi 145, Barcelona, ES", "number": "BCN-889200", "barcode": "BCN889200ES", "accent": 4278869150, "daysFromNow": 34, "nights": 5},
+  {"id": "booking_lisbon_marvila", "kind": "hotel", "brand": "Marvila Boutique Hotel", "tagline": "Deluxe King · Breakfast included", "eventLocation": "Rua do Açúcar 82, Lisboa, PT", "number": "MRV-4471902", "barcode": "MRV4471902PT", "accent": 4287307327, "daysFromNow": 12, "nights": 3},
+  {"id": "booking_madrid_atocha_past", "kind": "apartment", "brand": "Atocha Central Suites", "tagline": "1-Bedroom · Kitchenette", "eventLocation": "Calle de Atocha 90, Madrid, ES", "number": "MAD-556021", "barcode": "MAD556021ES", "accent": 4288436766, "daysFromNow": -75, "nights": 3},
+  {"id": "booking_porto_ribeira_past", "kind": "hotel", "brand": "Ribeira Riverside Hotel", "tagline": "Superior Double · River view", "eventLocation": "Cais da Ribeira 30, Porto, PT", "number": "PRT-1180455", "barcode": "PRT1180455PT", "accent": 4285218720, "daysFromNow": -30, "nights": 4}
+ ]
+}
