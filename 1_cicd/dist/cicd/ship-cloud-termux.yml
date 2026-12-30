@@ -13,7 +13,12 @@ on:
   # ── MANAGED-REFRESH-TRIGGER (#836): fleet-refresh.yml dispatches this app ──
   repository_dispatch:
     types: [fleet-refresh-ac_cloud-termux]
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      create_release:
+        description: "Publish the web build (.wasm.zip); the APK job publishes whenever its own gate moves"
+        type: boolean
+        default: true
   push:
     branches: [main]
     paths:

@@ -14,6 +14,10 @@ on:
     types: [fleet-refresh-ac_cloud-nix-on-droid]
   workflow_dispatch:
     inputs:
+      create_release:
+        description: "Publish the web build (.wasm.zip); the APK job publishes whenever its own gate moves"
+        type: boolean
+        default: true
       force_publish:
         description: "Bypass the publish gates (app and companion) and rebuild and republish: repairs a published asset that no longer matches its declared version (#2178)"
         type: boolean
