@@ -27,7 +27,7 @@
     "task": ":app:compileDebugKotlin"
    },
    "ac_cloud-news": {
-    "task": ":app:compileDebugKotlin"
+    "task": ":app:compileDebugKotlinAndroid"
    },
    "ac_cloud-superintel": {
     "task": ":app:compileDebugKotlin"

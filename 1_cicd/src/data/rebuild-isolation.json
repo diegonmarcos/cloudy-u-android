@@ -17,6 +17,9 @@
   },
   "_doc_manifest_watchers": "#1783 P1: a manifest that lies INSIDE a static lib dir an app watches would start every consumer (fleet-config.json started 42 apps per push). Only the apps listed here (SuperApp and Cloud Account plan the whole fleet, lib-apks builds the engine APK) may watch it; every other ship workflow carries a `!` exclusion for it, and the publish identity of those apps hashes only their slice of it (cloud-android-fleet-slice.py). Enforced by cloud-android-rebuild-isolation-guard.py static.",
   "explicit_inputs": {
+    "ac_cloud-news": [
+      "ab_cloud-libs-shared/build-logic/**"
+    ],
     "ac_cloud-termux": ["ab_cloud-libs-shared/terminal-pages/**"],
     "ac_cloud-nix-on-droid": ["ab_cloud-libs-shared/terminal-pages/**"],
     "aa_cloud-superapp": ["ab_cloud-libs-shared/build.json"],
