@@ -14,14 +14,21 @@ package com.diegonmarcos.superapp.news
 // back-ported here by hand; there is no shared-source mechanism
 // between the two apps beyond this manual copy.
 
-import java.time.DayOfWeek
-import java.time.Instant
-import java.time.LocalDate
-import java.time.LocalDateTime
-import java.time.ZoneId
-import java.time.ZoneOffset
-import java.time.ZonedDateTime
-import java.util.UUID
+import kotlin.time.Clock
+import kotlin.time.ExperimentalTime
+import kotlin.time.Instant
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.isoDayNumber
+import kotlinx.datetime.plus
+import kotlinx.datetime.toInstant
+import kotlinx.datetime.toLocalDateTime
 
 /**
  * Minimal RFC 5545 (iCalendar) reader — turns a public ICS feed into
@@ -73,6 +80,7 @@ import java.util.UUID
  * occurrence. Non-recurring VEVENTs keep the original
  * `"$calendarId:$uid"` id, unchanged from before RRULE support.
  */
+@OptIn(ExperimentalTime::class, ExperimentalUuidApi::class)
 object IcsParser {
 
     /** Per-VEVENT ceiling on generated occurrences — a malformed RRULE
@@ -95,9 +103,9 @@ object IcsParser {
         val lines = unfold(ics)
         val events = mutableListOf<CalEvent>()
 
-        val now = Instant.now()
-        val windowStart = now.atZone(ZoneOffset.UTC).minusYears(1).toInstant()
-        val windowEnd = now.atZone(ZoneOffset.UTC).plusYears(2).toInstant()
+        val now = Clock.System.now().toLocalDateTime(TimeZone.UTC)
+        val windowStart = step(now, -1, DateTimeUnit.YEAR, TimeZone.UTC).toInstant(TimeZone.UTC)
+        val windowEnd = step(now, 2, DateTimeUnit.YEAR, TimeZone.UTC).toInstant(TimeZone.UTC)
 
         var inEvent = false
         // Blocks we must recognise and skip the *contents* of without
@@ -237,35 +245,49 @@ object IcsParser {
         return params["VALUE"]?.uppercase() == "DATE" || (v.length == 8 && !v.contains('T'))
     }
 
-    /** Resolves a TZID parameter to a [ZoneId] via the platform tzdb.
+    /** Resolves a TZID parameter to a [TimeZone] via the platform tzdb.
      *  Returns null (never throws) for a missing/blank/unrecognised
      *  id, so callers can fall back to UTC and keep the event instead
      *  of dropping it. */
-    private fun resolveZone(tzid: String?): ZoneId? {
+    private fun resolveZone(tzid: String?): TimeZone? {
         if (tzid.isNullOrBlank()) return null
-        return runCatching { ZoneId.of(tzid) }.getOrNull()
+        return runCatching { TimeZone.of(tzid) }.getOrNull()
     }
+
+    /** "20260101" -> that date; throws on anything else. */
+    private fun basicDate(v: String): LocalDate {
+        require(v.length == 8 && v.all { it in '0'..'9' }) { "bad date $v" }
+        return LocalDate(v.substring(0, 4).toInt(), v.substring(4, 6).toInt(), v.substring(6, 8).toInt())
+    }
+
+    /** "20260315T130000" -> that wall-clock time; throws on anything else. */
+    private fun basicDateTime(v: String): LocalDateTime {
+        require(v.length == 15 && v[8] == 'T' && v.substring(9).all { it in '0'..'9' }) { "bad date-time $v" }
+        val d = basicDate(v.take(8))
+        return LocalDateTime(d.year, d.month.ordinal + 1, d.day, v.substring(9, 11).toInt(), v.substring(11, 13).toInt(), v.substring(13, 15).toInt())
+    }
+
+    /** Calendar arithmetic on a wall-clock time in [zone]: a time that falls in a DST gap moves forward with it. */
+    private fun step(from: LocalDateTime, n: Int, unit: DateTimeUnit.DateBased, zone: TimeZone): LocalDateTime =
+        LocalDateTime(from.date.plus(n, unit), from.time).toInstant(zone).toLocalDateTime(zone)
 
     /** DATE ("20260101") -> midnight UTC, regardless of any TZID
      *  present (all-day events are date-only). DATETIME with a
      *  trailing 'Z' ("20260315T130000Z") -> that instant, TZID
      *  ignored — 'Z' already names an absolute instant. DATETIME with
      *  a TZID param ("...;TZID=Europe/Berlin:20260810T190000") -> that
-     *  wall-clock time resolved in the named zone (DST-aware) via
-     *  [ZoneId]/[java.time.ZonedDateTime]; an unresolvable TZID falls
-     *  back to UTC. Naive DATETIME with neither -> UTC, unchanged
-     *  legacy approximation. */
+     *  wall-clock time resolved in the named zone (DST-aware); an
+     *  unresolvable TZID falls back to UTC. Naive DATETIME with
+     *  neither -> UTC, unchanged legacy approximation. */
     private fun parseIcsDate(value: String, params: Map<String, String>): Pair<Long, Boolean> {
         val v = value.trim()
         if (isAllDayValue(v, params)) {
-            val d = LocalDate.parse(v.take(8), DATE_FMT)
-            return d.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli() to true
+            return basicDate(v.take(8)).atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds() to true
         }
         val zulu = v.endsWith("Z")
         val core = if (zulu) v.dropLast(1) else v
-        val dt = LocalDateTime.parse(core, DATETIME_FMT)
-        val zone: ZoneId = if (zulu) ZoneOffset.UTC else (resolveZone(params["TZID"]) ?: ZoneOffset.UTC)
-        return dt.atZone(zone).toInstant().toEpochMilli() to false
+        val zone = if (zulu) TimeZone.UTC else (resolveZone(params["TZID"]) ?: TimeZone.UTC)
+        return basicDateTime(core).toInstant(zone).toEpochMilliseconds() to false
     }
 
     /** The zone RRULE expansion should step in, so a recurring wall
@@ -273,11 +295,11 @@ object IcsParser {
      *  time across DST transitions instead of drifting by an hour.
      *  Mirrors the zone [parseIcsDate] resolves DTSTART's own instant
      *  in. */
-    private fun zoneForStepping(value: String, params: Map<String, String>): ZoneId {
+    private fun zoneForStepping(value: String, params: Map<String, String>): TimeZone {
         val v = value.trim()
-        if (isAllDayValue(v, params)) return ZoneOffset.UTC
-        if (v.endsWith("Z")) return ZoneOffset.UTC
-        return resolveZone(params["TZID"]) ?: ZoneOffset.UTC
+        if (isAllDayValue(v, params)) return TimeZone.UTC
+        if (v.endsWith("Z")) return TimeZone.UTC
+        return resolveZone(params["TZID"]) ?: TimeZone.UTC
     }
 
     private val WEEKDAY_CODES: Map<String, DayOfWeek> = mapOf(
@@ -312,11 +334,11 @@ object IcsParser {
     private fun parseUntilMillis(value: String): Long? = runCatching {
         val v = value.trim()
         if (v.length == 8 && !v.contains('T')) {
-            LocalDate.parse(v, DATE_FMT).plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli() - 1
+            basicDate(v).plus(1, DateTimeUnit.DAY).atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds() - 1
         } else {
             val zulu = v.endsWith("Z")
             val core = if (zulu) v.dropLast(1) else v
-            LocalDateTime.parse(core, DATETIME_FMT).atZone(ZoneOffset.UTC).toInstant().toEpochMilli()
+            basicDateTime(core).toInstant(TimeZone.UTC).toEpochMilliseconds()
         }
     }.getOrNull()
 
@@ -343,7 +365,7 @@ object IcsParser {
     private fun expandRrule(
         rrule: String,
         dtStartMillis: Long,
-        zone: ZoneId,
+        zone: TimeZone,
         windowStart: Instant,
         windowEnd: Instant,
     ): List<Long>? {
@@ -366,9 +388,9 @@ object IcsParser {
         val count = parts["COUNT"]?.toIntOrNull()?.takeIf { it > 0 }
         val until = parts["UNTIL"]?.let { parseUntilMillis(it) }
 
-        val anchor: ZonedDateTime = Instant.ofEpochMilli(dtStartMillis).atZone(zone)
-        val windowStartMillis = windowStart.toEpochMilli()
-        val windowEndMillis = windowEnd.toEpochMilli()
+        val anchor = Instant.fromEpochMilliseconds(dtStartMillis).toLocalDateTime(zone)
+        val windowStartMillis = windowStart.toEpochMilliseconds()
+        val windowEndMillis = windowEnd.toEpochMilliseconds()
 
         val results = LinkedHashSet<Long>()
         var seriesIndex = 0
@@ -378,10 +400,10 @@ object IcsParser {
         // COUNT, past UNTIL, or past the window end — occurrences are
         // generated in non-decreasing time order in every branch below,
         // so once one is past the window end all later ones are too.
-        fun consider(zdt: ZonedDateTime): Boolean {
+        fun consider(at: LocalDateTime): Boolean {
             seriesIndex++
             if (count != null && seriesIndex > count) return false
-            val millis = zdt.toInstant().toEpochMilli()
+            val millis = at.toInstant(zone).toEpochMilliseconds()
             if (until != null && millis > until) return false
             if (millis > windowEndMillis) return false
             if (millis >= windowStartMillis) {
@@ -397,7 +419,7 @@ object IcsParser {
                 while (true) {
                     if (!consider(current)) break
                     if (++iterations > HARD_ITERATION_CAP) break
-                    current = current.plusDays(interval.toLong())
+                    current = step(current, interval, DateTimeUnit.DAY, zone)
                 }
             }
             "WEEKLY" -> {
@@ -406,19 +428,19 @@ object IcsParser {
                     while (true) {
                         if (!consider(current)) break
                         if (++iterations > HARD_ITERATION_CAP) break
-                        current = current.plusWeeks(interval.toLong())
+                        current = step(current, interval, DateTimeUnit.WEEK, zone)
                     }
                 } else {
-                    val sortedDays = byDay.distinct().sortedBy { it.value }
-                    var weekMonday = anchor.minusDays((anchor.dayOfWeek.value - 1).toLong())
+                    val sortedDays = byDay.distinct().sortedBy { it.isoDayNumber }
+                    var weekMonday = step(anchor, 1 - anchor.dayOfWeek.isoDayNumber, DateTimeUnit.DAY, zone)
                     outer@ while (true) {
                         for (dow in sortedDays) {
-                            val candidate = weekMonday.plusDays((dow.value - 1).toLong())
-                            if (candidate.toInstant().toEpochMilli() < dtStartMillis) continue
+                            val candidate = step(weekMonday, dow.isoDayNumber - 1, DateTimeUnit.DAY, zone)
+                            if (candidate.toInstant(zone).toEpochMilliseconds() < dtStartMillis) continue
                             if (!consider(candidate)) break@outer
                             if (++iterations > HARD_ITERATION_CAP) break@outer
                         }
-                        weekMonday = weekMonday.plusWeeks(interval.toLong())
+                        weekMonday = step(weekMonday, interval, DateTimeUnit.WEEK, zone)
                         if (++iterations > HARD_ITERATION_CAP) break
                     }
                 }
@@ -428,7 +450,7 @@ object IcsParser {
                 while (true) {
                     if (!consider(current)) break
                     if (++iterations > HARD_ITERATION_CAP) break
-                    current = current.plusMonths(interval.toLong())
+                    current = step(current, interval, DateTimeUnit.MONTH, zone)
                 }
             }
             "YEARLY" -> {
@@ -436,7 +458,7 @@ object IcsParser {
                 while (true) {
                     if (!consider(current)) break
                     if (++iterations > HARD_ITERATION_CAP) break
-                    current = current.plusYears(interval.toLong())
+                    current = step(current, interval, DateTimeUnit.YEAR, zone)
                 }
             }
         }
@@ -458,7 +480,7 @@ object IcsParser {
         // (see class kdoc), so it's dropped rather than emitted wrong.
         if (props.containsKey("RECURRENCE-ID")) return emptyList()
 
-        val uid = props["UID"]?.second?.let { unescapeText(it) } ?: UUID.randomUUID().toString()
+        val uid = props["UID"]?.second?.let { unescapeText(it) } ?: Uuid.random().toString()
         val summary = props["SUMMARY"]?.second?.let { unescapeText(it) } ?: ""
         val description = props["DESCRIPTION"]?.second?.let { unescapeText(it) } ?: ""
         val location = props["LOCATION"]?.second?.let { unescapeText(it) } ?: ""
@@ -522,7 +544,4 @@ object IcsParser {
             .filterNot { it in exdateMillis }
             .map { s -> mkEvent("$calendarId:$uid:$s", s) }
     }
-
-    private val DATE_FMT = java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd")
-    private val DATETIME_FMT = java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss")
 }

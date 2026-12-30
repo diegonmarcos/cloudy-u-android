@@ -1,13 +1,14 @@
 package com.diegonmarcos.superapp.news
 
-import org.xmlpull.v1.XmlPullParser
-import java.io.StringReader
-import java.net.URI
-import java.time.LocalDate
-import java.time.LocalDateTime
-import java.time.OffsetDateTime
-import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
+import kotlin.time.ExperimentalTime
+import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.UtcOffset
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.toInstant
+import kotlinx.datetime.toLocalDateTime
 
 /**
  * Minimal reader for the public feed formats data/sources.json's rss
@@ -18,14 +19,8 @@ import java.time.format.DateTimeFormatter
  * with `tone = null` — see that field's kdoc in NewsModels.kt for why
  * that's never 0.0.
  *
- * Uses `org.xmlpull.v1.XmlPullParser` (the interface Android's own
- * `android.util.Xml.newPullParser()` implements) rather than any new
- * dependency, same instruction as IcsParser's "no new dependency" for
- * ICS. [parse] is the only entry point that touches `android.util.Xml`
- * — the actual walk lives in [parseInternal], which is written purely
- * against the `XmlPullParser` interface so any implementation of it
- * (Android's on-device parser, or a JVM-side one like kxml2 in a
- * desktop test harness) can drive the exact same code path.
+ * Reads the document with [XmlReader], the module's own pull reader, so the
+ * same walk runs on the phone and on the web.
  *
  * Defensive exactly like IcsParser: one malformed `<item>`/`<entry>` —
  * missing link, unparseable date, whatever — is skipped and the rest
@@ -109,34 +104,19 @@ import java.time.format.DateTimeFormatter
  * the article image.
  *
  * Every extracted URL is HTML-entity-decoded (`&amp;` is common inside
- * these — see [decodeEntities]) and normalised from protocol-relative
+ * these — see [decodeXmlEntities]) and normalised from protocol-relative
  * (`//host/...`) to `https://host/...`; anything that still isn't
  * `http(s)://` after that is discarded rather than kept as an
  * unusable/unsafe value (see [normalizeImageUrl]).
  */
+@OptIn(ExperimentalTime::class)
 object RssParser {
 
-    /** Entry point: obtains an Android XmlPullParser and feeds [xml]
-     *  through the shared [parseInternal] walk. */
-    fun parse(xml: String): List<GdeltArticle> {
-        if (xml.isBlank()) return emptyList()
-        return runCatching {
-            val parser = android.util.Xml.newPullParser()
-            parser.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, false)
-            parser.setInput(StringReader(xml))
-            parseInternal(parser)
-        }.getOrDefault(emptyList())
-    }
+    fun parse(xml: String): List<GdeltArticle> =
+        if (xml.isBlank()) emptyList() else runCatching { parseInternal(XmlReader(xml)) }.getOrDefault(emptyList())
 
     /**
-     * The actual walk, factored out of [parse] so it can be driven by
-     * ANY [XmlPullParser] implementation — [parse] always supplies
-     * Android's, but nothing here calls `android.util.Xml` directly.
-     * `internal` (not `private`) so a JVM-side test harness in the same
-     * module can hand this a desktop XmlPullParser implementation
-     * (e.g. kxml2) and exercise this exact code path outside the
-     * Android runtime, instead of only being able to verify by
-     * compiling against android.jar's stub implementations.
+     * The walk.
      *
      * Tracks element depth relative to each `<item>`/`<entry>` so only
      * that element's DIRECT children are read as fields — a same-named
@@ -149,7 +129,7 @@ object RssParser {
      * comes through as plain characters either way and is stripped by
      * [cleanText].
      */
-    internal fun parseInternal(parser: XmlPullParser): List<GdeltArticle> {
+    private fun parseInternal(parser: XmlReader): List<GdeltArticle> {
         val out = mutableListOf<GdeltArticle>()
 
         var depth = 0
@@ -202,12 +182,12 @@ object RssParser {
             encodedBuf = ""
         }
 
-        var eventType = runCatching { parser.eventType }.getOrDefault(XmlPullParser.END_DOCUMENT)
-        while (eventType != XmlPullParser.END_DOCUMENT) {
+        var eventType = parser.next()
+        while (eventType != XmlReader.END_DOCUMENT) {
             when (eventType) {
-                XmlPullParser.START_TAG -> {
+                XmlReader.START_TAG -> {
                     depth++
-                    val name = localName(runCatching { parser.name }.getOrDefault(""))
+                    val name = localName(parser.name)
                     if (!inItem && (name == "item" || name == "entry")) {
                         inItem = true
                         itemDepth = depth
@@ -218,14 +198,14 @@ object RssParser {
                         when (name) {
                             "link" -> {
                                 // Atom: <link href="..." rel="alternate"/>, no text child.
-                                val href = runCatching { parser.getAttributeValue(null, "href") }.getOrNull()
+                                val href = parser.attributes["href"]
                                 if (!href.isNullOrBlank()) {
-                                    val rel = runCatching { parser.getAttributeValue(null, "rel") }.getOrNull()
+                                    val rel = parser.attributes["rel"]
                                     if (link.isEmpty() || rel == null || rel == "alternate") link = href
                                 }
                             }
                             "source" -> {
-                                sourceUrlAttr = runCatching { parser.getAttributeValue(null, "url") }.getOrNull().orEmpty()
+                                sourceUrlAttr = parser.attributes["url"].orEmpty()
                             }
                         }
                     } else if (!inItem) {
@@ -301,13 +281,13 @@ object RssParser {
                         }
                     }
                 }
-                XmlPullParser.TEXT, XmlPullParser.CDSECT -> {
-                    val text = runCatching { parser.text }.getOrDefault("")
+                XmlReader.TEXT -> {
+                    val text = parser.text
                     if (inItem) textBuf.append(text)
                     if (metaTag.isNotEmpty()) metaBuf.append(text)
                 }
-                XmlPullParser.END_TAG -> {
-                    val name = localName(runCatching { parser.name }.getOrDefault(""))
+                XmlReader.END_TAG -> {
+                    val name = localName(parser.name)
                     if (inItem && depth == itemDepth + 1) {
                         val text = textBuf.toString()
                         when (name) {
@@ -366,7 +346,7 @@ object RssParser {
                     depth--
                 }
             }
-            eventType = runCatching { parser.next() }.getOrDefault(XmlPullParser.END_DOCUMENT)
+            eventType = parser.next()
         }
         return out
     }
@@ -432,27 +412,20 @@ object RssParser {
         return if (idx >= 0) name.substring(idx + 1) else name
     }
 
+    private val HOST_RE = Regex("^[A-Za-z][A-Za-z0-9+.-]*://(?:[^/?#@\\s]*@)?(\\[[^\\]]*]|[^/?#:\\s]+)")
+
     private fun hostOf(url: String): String? {
         if (url.isBlank()) return null
-        return runCatching { URI(url.trim()).host }.getOrNull()
+        return HOST_RE.find(url.trim())?.groupValues?.get(1)
             ?.removePrefix("www.")
             ?.takeIf { it.isNotBlank() }
     }
 
-    /** Namespace-prefix-tolerant attribute lookup: with
-     *  `FEATURE_PROCESS_NAMESPACES` off (see [parse]) an attribute's raw
-     *  name still carries its prefix (e.g. `rdf:resource`), so a plain
-     *  `getAttributeValue(null, "resource")` would miss it — this scans
-     *  every attribute and compares [localName]s instead. Never throws;
-     *  null for a missing attribute or an unreadable parser state. */
-    private fun attr(parser: XmlPullParser, name: String): String? {
-        val count = runCatching { parser.attributeCount }.getOrDefault(0)
-        for (i in 0 until count) {
-            val attrName = runCatching { parser.getAttributeName(i) }.getOrNull() ?: continue
-            if (localName(attrName) == name) return runCatching { parser.getAttributeValue(i) }.getOrNull()
-        }
-        return null
-    }
+    /** Namespace-prefix-tolerant attribute lookup: an attribute's raw
+     *  name carries its prefix (e.g. `rdf:resource`), so this compares
+     *  [localName]s. Null for a missing attribute. */
+    private fun attr(parser: XmlReader, name: String): String? =
+        parser.attributes.entries.firstOrNull { localName(it.key) == name }?.value
 
     /** `width`/`height` -> a comparable size score for picking the
      *  LARGEST of several `media:thumbnail`/`media:content` candidates
@@ -500,7 +473,7 @@ object RssParser {
      *  unusable. */
     private fun normalizeImageUrl(raw: String?): String? {
         if (raw.isNullOrBlank()) return null
-        val decoded = decodeEntities(raw.trim())
+        val decoded = decodeXmlEntities(raw.trim())
         val withScheme = if (decoded.startsWith("//")) "https:$decoded" else decoded
         return withScheme.takeIf {
             it.startsWith("http://", ignoreCase = true) || it.startsWith("https://", ignoreCase = true)
@@ -559,48 +532,20 @@ object RssParser {
     private fun cleanText(raw: String): String {
         if (raw.isBlank()) return ""
         val noTags = TAG_RE.replace(raw, " ")
-        val decoded = decodeEntities(noTags)
+        val decoded = decodeXmlEntities(noTags)
         return WS_RE.replace(decoded, " ").trim()
     }
 
-    private fun decodeEntities(s: String): String {
-        if (!s.contains('&')) return s
-        val sb = StringBuilder(s.length)
-        var i = 0
-        while (i < s.length) {
-            val c = s[i]
-            if (c == '&') {
-                val semi = s.indexOf(';', i + 1)
-                if (semi in (i + 1)..(i + 10)) {
-                    val replacement = namedOrNumericEntity(s.substring(i + 1, semi))
-                    if (replacement != null) {
-                        sb.append(replacement)
-                        i = semi + 1
-                        continue
-                    }
-                }
-            }
-            sb.append(c)
-            i++
-        }
-        return sb.toString()
+    private fun gdelt(t: LocalDateTime): String {
+        fun two(n: Int) = n.toString().padStart(2, '0')
+        return t.year.toString().padStart(4, '0') + two(t.month.ordinal + 1) + two(t.day) +
+            "T" + two(t.hour) + two(t.minute) + two(t.second) + "Z"
     }
 
-    private fun namedOrNumericEntity(entity: String): String? = when {
-        entity == "amp" -> "&"
-        entity == "lt" -> "<"
-        entity == "gt" -> ">"
-        entity == "quot" -> "\""
-        entity == "apos" -> "'"
-        entity == "nbsp" -> " "
-        entity.startsWith("#x", ignoreCase = true) ->
-            entity.substring(2).toIntOrNull(16)?.let { runCatching { it.toChar().toString() }.getOrNull() }
-        entity.startsWith("#") ->
-            entity.substring(1).toIntOrNull()?.let { runCatching { it.toChar().toString() }.getOrNull() }
-        else -> null
-    }
+    private val MONTHS = listOf("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
 
-    private val GDELT_FMT: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'")
+    /** `[Mon, ]10 Aug 2026 13:19[:39] GMT|+hhmm` */
+    private val RFC_1123_RE = Regex("(?i)^(?:[a-z]{3}, )?(\\d{1,2}) ([a-z]{3}) (\\d{4}) (\\d{2}):(\\d{2})(?::(\\d{2}))? (GMT|[+-]\\d{4})$")
 
     /** Reformats an RFC-822 (`Mon, 10 Aug 2026 13:19:39 GMT`, used by
      *  RSS 2.0's pubDate) or ISO-8601 (`2026-08-10T13:07:00Z`, used by
@@ -615,19 +560,23 @@ object RssParser {
         val t = raw.trim()
         if (t.isEmpty()) return ""
 
-        runCatching {
-            java.time.ZonedDateTime.parse(t, DateTimeFormatter.RFC_1123_DATE_TIME)
-        }.getOrNull()?.let { return it.withZoneSameInstant(ZoneOffset.UTC).format(GDELT_FMT) }
-
-        runCatching { OffsetDateTime.parse(t) }.getOrNull()
-            ?.let { return it.withOffsetSameInstant(ZoneOffset.UTC).format(GDELT_FMT) }
-
-        runCatching { LocalDateTime.parse(t) }.getOrNull()
-            ?.let { return it.atZone(ZoneOffset.UTC).format(GDELT_FMT) }
-
+        runCatching { rfc1123(t) }.getOrNull()?.let { return gdelt(it.toLocalDateTime(TimeZone.UTC)) }
+        runCatching { Instant.parse(t) }.getOrNull()?.let { return gdelt(it.toLocalDateTime(TimeZone.UTC)) }
+        runCatching { LocalDateTime.parse(t) }.getOrNull()?.let { return gdelt(it) }
         runCatching { LocalDate.parse(t) }.getOrNull()
-            ?.let { return it.atStartOfDay(ZoneOffset.UTC).format(GDELT_FMT) }
+            ?.let { return gdelt(it.atStartOfDayIn(TimeZone.UTC).toLocalDateTime(TimeZone.UTC)) }
 
         return ""
+    }
+
+    private fun rfc1123(t: String): Instant? {
+        val g = RFC_1123_RE.find(t)?.groupValues ?: return null
+        val zone = g[7]
+        val offset = if (zone.equals("GMT", ignoreCase = true)) UtcOffset.ZERO else {
+            val sign = if (zone[0] == '-') -1 else 1
+            UtcOffset(hours = sign * zone.substring(1, 3).toInt(), minutes = sign * zone.substring(3, 5).toInt())
+        }
+        val local = LocalDateTime(g[3].toInt(), MONTHS.indexOf(g[2].lowercase()) + 1, g[1].toInt(), g[4].toInt(), g[5].toInt(), g[6].ifEmpty { "0" }.toInt())
+        return local.toInstant(offset)
     }
 }

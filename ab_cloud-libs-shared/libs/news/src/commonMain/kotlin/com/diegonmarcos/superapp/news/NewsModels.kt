@@ -1,7 +1,11 @@
 package com.diegonmarcos.superapp.news
 
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlin.concurrent.Volatile
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 /**
  * Response-shape data classes, ported 1:1 from the existing TypeScript
@@ -70,7 +74,7 @@ data class GdeltArticle(
      *  Atom feed carries an `<icon>`/`<logo>` at all. */
     val sourceImage: String? = null,
 ) {
-    fun toJson(): JSONObject = JSONObject().apply {
+    fun toJsonElement(): JsonObject = buildJsonObject {
         put("url", url)
         put("title", title)
         put("seendate", seendate)
@@ -78,34 +82,30 @@ data class GdeltArticle(
         put("domain", domain)
         put("language", language)
         put("sourcecountry", sourcecountry)
-        // Explicit JSON null (JSONObject.NULL), never omitted and never
-        // 0.0 — see the tone kdoc above. NewsBridge crosses this
-        // straight through to JS, where `null` is exactly what a
-        // toneless article should read as.
-        put("tone", tone ?: JSONObject.NULL)
-        put("videoId", videoId ?: JSONObject.NULL)
-        put("thumbnail", thumbnail ?: JSONObject.NULL)
-        put("sourceImage", sourceImage ?: JSONObject.NULL)
+        // Explicit JSON null, never omitted and never 0.0 (see the tone kdoc above): put() of a
+        // null value writes JSON null, which is what a toneless article should read as.
+        put("tone", tone)
+        put("videoId", videoId)
+        put("thumbnail", thumbnail)
+        put("sourceImage", sourceImage)
     }
 
     companion object {
-        fun fromJson(o: JSONObject): GdeltArticle = GdeltArticle(
-            url           = o.optString("url", ""),
-            title         = o.optString("title", ""),
-            seendate      = o.optString("seendate", ""),
-            socialimage   = o.optString("socialimage", ""),
-            domain        = o.optString("domain", ""),
-            language      = o.optString("language", ""),
-            sourcecountry = o.optString("sourcecountry", ""),
+        fun fromJson(o: JsonObject): GdeltArticle = GdeltArticle(
+            url           = o.str("url", ""),
+            title         = o.str("title", ""),
+            seendate      = o.str("seendate", ""),
+            socialimage   = o.str("socialimage", ""),
+            domain        = o.str("domain", ""),
+            language      = o.str("language", ""),
+            sourcecountry = o.str("sourcecountry", ""),
             // Missing key, explicit JSON null, or a value that doesn't
             // parse as a number all degrade to null — never to 0.0,
             // same reasoning as the field's kdoc above.
-            tone = if (o.has("tone") && !o.isNull("tone")) {
-                o.optDouble("tone").takeUnless { it.isNaN() }
-            } else null,
-            videoId     = if (o.has("videoId") && !o.isNull("videoId")) o.optString("videoId").takeIf { it.isNotBlank() } else null,
-            thumbnail   = if (o.has("thumbnail") && !o.isNull("thumbnail")) o.optString("thumbnail").takeIf { it.isNotBlank() } else null,
-            sourceImage = if (o.has("sourceImage") && !o.isNull("sourceImage")) o.optString("sourceImage").takeIf { it.isNotBlank() } else null,
+            tone = o.doubleOrNull("tone"),
+            videoId     = o.str("videoId").takeIf { it.isNotBlank() },
+            thumbnail   = o.str("thumbnail").takeIf { it.isNotBlank() },
+            sourceImage = o.str("sourceImage").takeIf { it.isNotBlank() },
         )
     }
 }
@@ -116,15 +116,15 @@ data class TimelinePoint(
     val date: String,
     val value: Double,
 ) {
-    fun toJson(): JSONObject = JSONObject().apply {
+    fun toJsonElement(): JsonObject = buildJsonObject {
         put("date", date)
         put("value", value)
     }
 
     companion object {
-        fun fromJson(o: JSONObject): TimelinePoint = TimelinePoint(
-            date  = o.optString("date", ""),
-            value = o.optDouble("value", 0.0),
+        fun fromJson(o: JsonObject): TimelinePoint = TimelinePoint(
+            date  = o.str("date", ""),
+            value = o.double("value", 0.0),
         )
     }
 }
@@ -136,7 +136,7 @@ data class ToneEntry(
     val tone: Double,
     val domain: String,
 ) {
-    fun toJson(): JSONObject = JSONObject().apply {
+    fun toJsonElement(): JsonObject = buildJsonObject {
         put("url", url)
         put("title", title)
         put("tone", tone)
@@ -144,11 +144,11 @@ data class ToneEntry(
     }
 
     companion object {
-        fun fromJson(o: JSONObject): ToneEntry = ToneEntry(
-            url    = o.optString("url", ""),
-            title  = o.optString("title", ""),
-            tone   = o.optDouble("tone", 0.0),
-            domain = o.optString("domain", ""),
+        fun fromJson(o: JsonObject): ToneEntry = ToneEntry(
+            url    = o.str("url", ""),
+            title  = o.str("title", ""),
+            tone   = o.double("tone", 0.0),
+            domain = o.str("domain", ""),
         )
     }
 }
@@ -162,7 +162,7 @@ data class TopicSummary(
     val avgTone: Double,
     val lastFetch: String,
 ) {
-    fun toJson(): JSONObject = JSONObject().apply {
+    fun toJsonElement(): JsonObject = buildJsonObject {
         put("topic", topic)
         put("label", label)
         put("articleCount", articleCount)
@@ -171,12 +171,12 @@ data class TopicSummary(
     }
 
     companion object {
-        fun fromJson(o: JSONObject): TopicSummary = TopicSummary(
-            topic        = o.optString("topic", ""),
-            label        = o.optString("label", ""),
-            articleCount = o.optInt("articleCount", 0),
-            avgTone      = o.optDouble("avgTone", 0.0),
-            lastFetch    = o.optString("lastFetch", ""),
+        fun fromJson(o: JsonObject): TopicSummary = TopicSummary(
+            topic        = o.str("topic", ""),
+            label        = o.str("label", ""),
+            articleCount = o.int("articleCount", 0),
+            avgTone      = o.double("avgTone", 0.0),
+            lastFetch    = o.str("lastFetch", ""),
         )
     }
 }
@@ -228,13 +228,10 @@ object NewsTopicsConfig {
     fun parseTopics(json: String): List<NewsTopicConfig> {
         topicsCache?.let { return it }
         val result = runCatching {
-            val root = JSONObject(json)
-            val arr: JSONArray = root.optJSONArray("topics") ?: JSONArray()
-            (0 until arr.length()).mapNotNull { i ->
-                val o = arr.optJSONObject(i) ?: return@mapNotNull null
-                val topic = o.optString("topic", "").trim()
+            parseObject(json).objects("topics").mapNotNull { o ->
+                val topic = o.str("topic", "").trim()
                 if (topic.isEmpty()) return@mapNotNull null
-                NewsTopicConfig(topic = topic, label = o.optString("label", topic))
+                NewsTopicConfig(topic = topic, label = o.str("label", topic))
             }
         }.getOrDefault(emptyList())
         topicsCache = result
@@ -244,17 +241,16 @@ object NewsTopicsConfig {
     /** Falls back to the public HTTPS gateway / TS defaults
      *  (config.ts: REFRESH_INTERVAL=60s, MAX_ARTICLES=50) if the `api`
      *  object is missing or malformed — never throws. */
-    fun parseApi(json: String): NewsApiConfig {
+    fun parseApi(json: String, defaultBase: String): NewsApiConfig {
         apiCache?.let { return it }
         val result = runCatching {
-            val root = JSONObject(json)
-            val api = root.optJSONObject("api") ?: JSONObject()
+            val api = parseObject(json).obj("api") ?: JsonObject(emptyMap())
             NewsApiConfig(
-                base = api.optString("base", BuildConfig.NEWS_API_BASE),
-                refreshSeconds = api.optInt("refresh_seconds", 60),
-                maxArticles = api.optInt("max_articles", 50),
+                base = api.str("base", defaultBase),
+                refreshSeconds = api.int("refresh_seconds", 60),
+                maxArticles = api.int("max_articles", 50),
             )
-        }.getOrDefault(NewsApiConfig(BuildConfig.NEWS_API_BASE, 60, 50))
+        }.getOrDefault(NewsApiConfig(defaultBase, 60, 50))
         apiCache = result
         return result
     }
@@ -443,25 +439,18 @@ object DynamicChannels {
                 // Legacy/defensive shape only: a bare top-level array
                 // carries no `base`/`counts`, so the configured [base]
                 // is used as-is and totalCount is unknown.
-                val arr = JSONArray(trimmed)
-                return@runCatching Result(
-                    (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i)?.let { fromEntry(it, base) } },
-                )
+                val arr = parseElement(trimmed) as JsonArray
+                return@runCatching Result(arr.mapNotNull { (it as? JsonObject)?.let { o -> fromEntry(o, base) } })
             }
 
-            val root = JSONObject(trimmed)
-            val effectiveBase = root.optString("base", "").trim().ifEmpty { base }
-            val totalCount = root.optJSONObject("counts")
-                ?.takeIf { it.has("total") }
-                ?.optInt("total")
+            val root = parseObject(trimmed)
+            val effectiveBase = root.str("base").trim().ifEmpty { base }
+            val totalCount = root.obj("counts")?.takeIf { "total" in it }?.int("total")
 
-            val primary = root.optJSONArray("channels")
+            val primary = root["channels"] as? JsonArray
             val arr = primary ?: extractArrayFallback(root)
                 ?: return@runCatching Result(emptyList(), totalCount)
-            Result(
-                (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i)?.let { fromEntry(it, effectiveBase) } },
-                totalCount,
-            )
+            Result(arr.mapNotNull { (it as? JsonObject)?.let { o -> fromEntry(o, effectiveBase) } }, totalCount)
         }.getOrDefault(Result(emptyList()))
     }
 
@@ -469,14 +458,9 @@ object DynamicChannels {
      *  absent — see class kdoc. Accepts an object wrapping the array
      *  under a `feeds` key, or — defensively — the first key anywhere
      *  in the object whose value is a non-empty JSON array of objects. */
-    private fun extractArrayFallback(root: JSONObject): JSONArray? {
-        root.optJSONArray("feeds")?.let { if (it.length() > 0) return it }
-        val keys = root.keys()
-        while (keys.hasNext()) {
-            val candidate = root.optJSONArray(keys.next()) ?: continue
-            if (candidate.length() > 0 && candidate.optJSONObject(0) != null) return candidate
-        }
-        return null
+    private fun extractArrayFallback(root: JsonObject): JsonArray? {
+        (root["feeds"] as? JsonArray)?.let { if (it.isNotEmpty()) return it }
+        return root.values.filterIsInstance<JsonArray>().firstOrNull { it.firstOrNull() is JsonObject }
     }
 
     /** null (entry skipped) only when NONE of the id-ish keys are
@@ -487,12 +471,12 @@ object DynamicChannels {
      *  and `group` is DERIVED from a real `path` field when present
      *  (see [groupFromPath]), falling back to the old
      *  group/category/type guesses only when there's no `path` at all. */
-    private fun fromEntry(o: JSONObject, base: String): NewsChannelConfig? {
+    private fun fromEntry(o: JsonObject, base: String): NewsChannelConfig? {
         val id = firstNonBlank(o, "id", "name", "topic", "slug") ?: return null
         val label = firstNonBlank(o, "title", "label", "name") ?: id
         val rawUrl = firstNonBlank(o, "feed", "url", "href")
         val url = if (rawUrl != null) resolveUrl(rawUrl, base) else "${base.trimEnd('/')}/$id"
-        val path = o.optString("path", "").trim().takeIf { it.isNotEmpty() }
+        val path = o.str("path", "").trim().takeIf { it.isNotEmpty() }
         val group = path?.let { groupFromPath(it) } ?: firstNonBlank(o, "group", "category", "type")
         return NewsChannelConfig(id = id, label = label, url = url, group = group, path = path)
     }
@@ -527,13 +511,10 @@ object DynamicChannels {
      *  which [resolveUrl] treats as "can't resolve, return as-is". */
     private fun originOf(base: String): String {
         if (base.isBlank()) return ""
-        return runCatching {
-            val uri = java.net.URI(base.trim())
-            val scheme = uri.scheme
-            val authority = uri.authority
-            if (scheme != null && authority != null) "$scheme://$authority" else ""
-        }.getOrDefault("")
+        return ORIGIN_RE.find(base.trim())?.value.orEmpty()
     }
+
+    private val ORIGIN_RE = Regex("^[A-Za-z][A-Za-z0-9+.-]*://[^/?#\\s]+")
 
     /** A channel's group is every segment of its slash-separated
      *  [path] EXCEPT the leaf (the channel's own name) — e.g.
@@ -552,9 +533,9 @@ object DynamicChannels {
         return segments.dropLast(1).joinToString("/")
     }
 
-    private fun firstNonBlank(o: JSONObject, vararg keys: String): String? {
+    private fun firstNonBlank(o: JsonObject, vararg keys: String): String? {
         for (k in keys) {
-            val v = o.optString(k, "").trim()
+            val v = o.str(k, "").trim()
             if (v.isNotEmpty()) return v
         }
         return null
@@ -591,29 +572,23 @@ object NewsSourcesConfig {
     fun parseSources(json: String): List<NewsSourceConfig> {
         sourcesCache?.let { return it }
         val parsed = runCatching {
-            val root = JSONObject(json)
-            val arr: JSONArray = root.optJSONArray("sources") ?: JSONArray()
-            (0 until arr.length()).mapNotNull { i ->
-                val o = arr.optJSONObject(i) ?: return@mapNotNull null
-                val id = o.optString("id", "").trim()
+            parseObject(json).objects("sources").mapNotNull { o ->
+                val id = o.str("id", "").trim()
                 if (id.isEmpty()) return@mapNotNull null
-                val capsArr = o.optJSONArray("capabilities") ?: JSONArray()
-                val caps = (0 until capsArr.length()).mapNotNull { j ->
-                    capsArr.optString(j, "").trim().takeIf { it.isNotEmpty() }
+                val caps = (o["capabilities"] as? JsonArray).orEmpty().mapNotNull { c ->
+                    (c as? JsonPrimitive)?.content?.trim()?.takeIf { it.isNotEmpty() }
                 }
-                val label = o.optString("label", id)
-                val url = o.optString("url", "")
-                val queryDriven = o.optBoolean("query_driven", false)
-                val dynamicChannels = o.optBoolean("dynamic_channels", false)
-                val channelsArr = o.optJSONArray("channels") ?: JSONArray()
-                val parsedChannels = (0 until channelsArr.length()).mapNotNull { j ->
-                    val c = channelsArr.optJSONObject(j) ?: return@mapNotNull null
-                    val cid = c.optString("id", "").trim()
+                val label = o.str("label", id)
+                val url = o.str("url", "")
+                val queryDriven = o.bool("query_driven", false)
+                val dynamicChannels = o.bool("dynamic_channels", false)
+                val parsedChannels = o.objects("channels").mapNotNull { c ->
+                    val cid = c.str("id").trim()
                     if (cid.isEmpty()) return@mapNotNull null
                     NewsChannelConfig(
                         id = cid,
-                        label = c.optString("label", cid),
-                        url = c.optString("url", ""),
+                        label = c.str("label", cid),
+                        url = c.str("url", ""),
                     )
                 }
                 // A fixed (non-query-driven, non-dynamic) rss source
@@ -629,15 +604,15 @@ object NewsSourcesConfig {
                 NewsSourceConfig(
                     id = id,
                     label = label,
-                    kind = o.optString("kind", "rss"),
+                    kind = o.str("kind", "rss"),
                     url = url,
                     queryDriven = queryDriven,
                     capabilities = caps,
-                    requiresMesh = o.optBoolean("requires_mesh", false),
+                    requiresMesh = o.bool("requires_mesh", false),
                     channels = channels,
                     dynamicChannels = dynamicChannels,
-                    base = o.optString("base", ""),
-                    channelsUrl = o.optString("channels_url", ""),
+                    base = o.str("base", ""),
+                    channelsUrl = o.str("channels_url", ""),
                 )
             }
         }.getOrDefault(emptyList())
@@ -663,7 +638,7 @@ object NewsSourcesConfig {
     fun parseDefaultSource(json: String): String {
         defaultCache?.let { return it }
         val result = runCatching {
-            JSONObject(json).optString("default_source", FALLBACK_ID).trim().ifEmpty { FALLBACK_ID }
+            parseObject(json).str("default_source", FALLBACK_ID).trim().ifEmpty { FALLBACK_ID }
         }.getOrDefault(FALLBACK_ID)
         defaultCache = result
         return result

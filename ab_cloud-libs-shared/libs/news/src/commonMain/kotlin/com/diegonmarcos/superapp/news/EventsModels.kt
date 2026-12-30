@@ -1,7 +1,9 @@
 package com.diegonmarcos.superapp.news
 
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlin.concurrent.Volatile
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 /**
  * EVENTS (ICS calendar feeds) — the data half of the Events tab.
@@ -27,7 +29,7 @@ data class CalEvent(
     val endUtcMillis: Long,
     val allDay: Boolean,
 ) {
-    fun toJson(): JSONObject = JSONObject().apply {
+    fun toJsonElement(): JsonObject = buildJsonObject {
         put("id", id)
         put("calendarId", calendarId)
         put("uid", uid)
@@ -40,16 +42,16 @@ data class CalEvent(
     }
 
     companion object {
-        fun fromJson(o: JSONObject): CalEvent = CalEvent(
-            id             = o.optString("id", ""),
-            calendarId     = o.optString("calendarId", ""),
-            uid            = o.optString("uid", ""),
-            title          = o.optString("title", ""),
-            description    = o.optString("description", ""),
-            location       = o.optString("location", ""),
-            startUtcMillis = o.optLong("startUtcMillis", 0L),
-            endUtcMillis   = o.optLong("endUtcMillis", 0L),
-            allDay         = o.optBoolean("allDay", false),
+        fun fromJson(o: JsonObject): CalEvent = CalEvent(
+            id             = o.str("id", ""),
+            calendarId     = o.str("calendarId", ""),
+            uid            = o.str("uid", ""),
+            title          = o.str("title", ""),
+            description    = o.str("description", ""),
+            location       = o.str("location", ""),
+            startUtcMillis = o.long("startUtcMillis", 0L),
+            endUtcMillis   = o.long("endUtcMillis", 0L),
+            allDay         = o.bool("allDay", false),
         )
     }
 }
@@ -92,23 +94,19 @@ object EventCalendars {
     fun parse(json: String): List<EventCalendarConfig> {
         cache?.let { return it }
         val result = runCatching {
-            val root = JSONObject(json)
-            val defaults = root.optJSONObject("defaults") ?: JSONObject()
-            val defaultRefreshHours = defaults.optInt("refresh_hours", 24)
-            val arr: JSONArray = root.optJSONArray("calendars") ?: JSONArray()
-            (0 until arr.length()).mapNotNull { i ->
-                val o = arr.optJSONObject(i) ?: return@mapNotNull null
-                val id = o.optString("id", "").trim()
+            val root = parseObject(json)
+            val defaultRefreshHours = root.obj("defaults")?.int("refresh_hours", 24) ?: 24
+            root.objects("calendars").mapNotNull { o ->
+                val id = o.str("id", "").trim()
                 if (id.isEmpty()) return@mapNotNull null
                 EventCalendarConfig(
                     id = id,
-                    label = o.optString("name", id),
-                    url = o.optString("url", ""),
-                    category = o.optString("category", ""),
-                    color = o.optString("color", "#888888"),
-                    enabled = o.optBoolean("enabled", false),
-                    refreshHours = if (o.has("refresh_hours")) o.optInt("refresh_hours", defaultRefreshHours)
-                                   else defaultRefreshHours,
+                    label = o.str("name", id),
+                    url = o.str("url", ""),
+                    category = o.str("category", ""),
+                    color = o.str("color", "#888888"),
+                    enabled = o.bool("enabled", false),
+                    refreshHours = o.int("refresh_hours", defaultRefreshHours),
                 )
             }
         }.getOrDefault(emptyList())
@@ -139,7 +137,7 @@ data class SavedEvent(
     val endUtcMillis: Long,
     val allDay: Boolean,
 ) {
-    fun toJson(): JSONObject = JSONObject().apply {
+    fun toJsonElement(): JsonObject = buildJsonObject {
         put("id", id)
         put("calendarId", calendarId)
         put("calendarLabel", calendarLabel)
@@ -152,16 +150,16 @@ data class SavedEvent(
     }
 
     companion object {
-        fun fromJson(o: JSONObject): SavedEvent = SavedEvent(
-            id             = o.optString("id", ""),
-            calendarId     = o.optString("calendarId", ""),
-            calendarLabel  = o.optString("calendarLabel", ""),
-            color          = o.optString("color", "#888888"),
-            title          = o.optString("title", ""),
-            location       = o.optString("location", ""),
-            startUtcMillis = o.optLong("startUtcMillis", 0L),
-            endUtcMillis   = o.optLong("endUtcMillis", 0L),
-            allDay         = o.optBoolean("allDay", false),
+        fun fromJson(o: JsonObject): SavedEvent = SavedEvent(
+            id             = o.str("id", ""),
+            calendarId     = o.str("calendarId", ""),
+            calendarLabel  = o.str("calendarLabel", ""),
+            color          = o.str("color", "#888888"),
+            title          = o.str("title", ""),
+            location       = o.str("location", ""),
+            startUtcMillis = o.long("startUtcMillis", 0L),
+            endUtcMillis   = o.long("endUtcMillis", 0L),
+            allDay         = o.bool("allDay", false),
         )
 
         /** Builds a [SavedEvent] snapshot from a live [CalEvent] plus
