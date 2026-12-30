@@ -92,8 +92,8 @@ object DeployMapModel {
     /** The depth control: how many levels the map and its legend draw. */
     val DEPTHS = listOf(2 to "2 levels", 3 to "3 levels", ALL to "All levels")
 
-    fun grid(metric: Metric, page: Page, path: List<Node>): List<List<String>> = listOf(listOf("Metric", "Under", "Name", "Value", "Share", "Role")) +
-        legend(path.last()).map { l -> listOf(metric.label, (path.map { it.name } + l.path.dropLast(1)).joinToString(" / "), l.name, valueText(metric, page, l.value), l.share, l.node.role) }
+    fun grid(metric: Metric, page: Page, path: List<Node>): List<List<String>> = listOf(listOf("Metric", "Under", "Name", "Value", "Share")) +
+        legend(path.last()).map { l -> listOf(metric.label, (path.map { it.name } + l.path.dropLast(1)).joinToString(" / "), l.name, valueText(metric, page, l.value), l.share) }
 
     fun markdown(metric: Metric, page: Page, path: List<Node>, asOf: String): String =
         "# ${page.title} map \u00B7 ${metric.label}\n\nas of $asOf\n\n" + RoutesExport.markdown(grid(metric, page, path)) + "\n"
