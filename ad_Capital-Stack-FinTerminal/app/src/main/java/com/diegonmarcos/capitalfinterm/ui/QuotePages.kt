@@ -37,12 +37,13 @@ import com.diegonmarcos.capitalfinterm.Quotes
 import com.diegonmarcos.capitalfinterm.QuotesDecl
 import com.diegonmarcos.capitalfinterm.QuotesSnapshot
 import com.diegonmarcos.capitalfinterm.QuotesStore
+import com.diegonmarcos.capitalfinterm.finFmt
 import com.diegonmarcos.capitalfinterm.ui.fin.FinChip
 import com.diegonmarcos.capitalfinterm.ui.fin.FinDim
 import com.diegonmarcos.capitalfinterm.ui.fin.FinMatrix
 import com.diegonmarcos.capitalfinterm.ui.fin.FinType
 import com.diegonmarcos.capitalfinterm.ui.fin.LocalFinPalette
-import java.time.LocalDate
+import com.diegonmarcos.fleet.platform.FleetDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -130,7 +131,7 @@ fun QuoteBoardPage(view: String) {
 /** HG > one asset class of the futures board (rows = the roots' front contracts); a tap on a root opens its term structure. */
 @Composable
 fun FuturesBoardPage(classId: String) {
-    val today = remember { LocalDate.now() }
+    val today = remember { FleetDate.parse(java.time.LocalDate.now().toString()) }
     val l = rememberLive { d -> d.classes.firstOrNull { it.id == classId }?.let { Quotes.symbolsClass(d, it, today) }.orEmpty() }
     val cls = l.decl.classes.first { it.id == classId }
     var root by rememberSaveable { mutableStateOf("") }
@@ -150,11 +151,11 @@ fun FuturesBoardPage(classId: String) {
 }
 
 @Composable
-private fun TermStructure(l: Live, spec: FutSpec, today: LocalDate, screen: androidx.compose.ui.unit.Dp, onBack: () -> Unit) {
+private fun TermStructure(l: Live, spec: FutSpec, today: FleetDate, screen: androidx.compose.ui.unit.Dp, onBack: () -> Unit) {
     val p = LocalFinPalette.current
     val t = Quotes.term(l.decl, l.snap, spec, today)
     Text("< " + spec.name + "  " + spec.exchange, Modifier.clickable(onClick = onBack).testTag(FUT_ROW + spec.id), color = p.accent, style = FinType.title)
-    Text(spec.unit + "  x " + spec.multiplier.toLong() + "  " + l.decl.word("tick_value") + " " + String.format(java.util.Locale.ROOT, "%.2f", spec.multiplier * spec.tick), color = p.text2, style = FinType.caption)
+    Text(spec.unit + "  x " + spec.multiplier.toLong() + "  " + l.decl.word("tick_value") + " " + finFmt("%.2f", spec.multiplier * spec.tick), color = p.text2, style = FinType.caption)
     if (t.rows.isEmpty()) {
         Text(l.decl.word("na_long"), color = p.text3, style = FinType.body)
     } else {
@@ -182,7 +183,7 @@ private fun Curve(prices: List<Double>) {
 /** HG > Hedge calculator: the hedge ratio and notional from a future's declared spec and its delayed price. */
 @Composable
 fun HedgePage() {
-    val today = remember { LocalDate.now() }
+    val today = remember { FleetDate.parse(java.time.LocalDate.now().toString()) }
     val l = rememberLive { d -> d.classes.flatMap { c -> Quotes.symbolsClass(d, c, today) } }
     val p = LocalFinPalette.current
     var cls by rememberSaveable { mutableStateOf("fx") }
@@ -208,13 +209,13 @@ fun HedgePage() {
             val e = exposure.replace(',', '.').toDoubleOrNull(); val r = ratio.replace(',', '.').toDoubleOrNull()
             val n = Quotes.notionalPerContract(spec, q.last)
             val rows = ArrayList<Pair<String, String>>()
-            rows += l.decl.word("notional") to String.format(java.util.Locale.ROOT, "%,.2f", n)
-            rows += l.decl.word("tick_value") to String.format(java.util.Locale.ROOT, "%.2f", spec.multiplier * spec.tick)
+            rows += l.decl.word("notional") to finFmt("%,.2f", n)
+            rows += l.decl.word("tick_value") to finFmt("%.2f", spec.multiplier * spec.tick)
             if (e != null && r != null) {
                 val h = Quotes.hedge(spec, q.last, e, r)
-                rows += l.decl.word("contracts") to (h.contracts.toString() + " (" + String.format(java.util.Locale.ROOT, "%.2f", h.exact) + ")")
-                rows += l.decl.word("hedged") to String.format(java.util.Locale.ROOT, "%,.2f", h.hedged)
-                rows += l.decl.word("residual") to String.format(java.util.Locale.ROOT, "%,.2f", h.residual)
+                rows += l.decl.word("contracts") to (h.contracts.toString() + " (" + finFmt("%.2f", h.exact) + ")")
+                rows += l.decl.word("hedged") to finFmt("%,.2f", h.hedged)
+                rows += l.decl.word("residual") to finFmt("%,.2f", h.residual)
             }
             rows.forEach { (k, v) -> Row(Modifier.fillMaxWidth()) { Text(k, Modifier.weight(1f), color = p.text2, style = FinType.body); Text(v, color = p.text, style = FinType.num) } }
             Footer(l, l.decl.word("note_board"), q.asof)

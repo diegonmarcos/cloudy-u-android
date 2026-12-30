@@ -1,18 +1,18 @@
 package com.diegonmarcos.capitalfinterm
 
-import java.io.IOException
-import java.time.LocalDate
+import com.diegonmarcos.fleet.platform.FleetDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.IOException
 
 /** #1539 the price boards: the source's response fixture, the FX cross-rate math, expiry rules, contracts, term structure, implied rate, hedge math, and n/a instead of invented values. */
 class QuotesTest {
     private val decl = QuotesDecl.parse(DataFiles.quotesJson)
-    private val today = LocalDate.of(2026, 11, 6)
+    private val today = FleetDate.of(2026, 11, 6)
     private fun q(last: Double, pct: Double? = null, w1: Double? = null, vol: Long? = null) = Quote(last, 1793973020L, "X", "USD", "n", null, null, pct, w1, null, null, vol)
     private fun snap(vararg e: Pair<String, Quote>) = QuotesSnapshot("2026-11-06", "src", "delayed", mapOf(*e))
     private fun spec(id: String) = decl.spec(id)!!
@@ -43,24 +43,24 @@ class QuotesTest {
 
     @Test fun expiryRulesFollowTheContractCalendarsOnAWeekdayCalendar() {
         fun e(rule: String, y: Int, m: Int) = Expiry.of(decl.rules.getValue(rule), y, m)
-        assertEquals(LocalDate.of(2026, 11, 20), e("cl", 2026, 12))       // three business days before the 25th of the month before delivery
-        assertEquals(LocalDate.of(2026, 12, 18), e("third_friday", 2026, 12))
-        assertEquals(LocalDate.of(2026, 12, 14), e("imm", 2026, 12))       // two business days before the third Wednesday (Dec 16)
-        assertEquals(LocalDate.of(2026, 12, 29), e("metal", 2026, 12))     // third last business day
-        assertEquals(LocalDate.of(2026, 12, 31), e("last_bday_month", 2026, 12))
-        assertEquals(LocalDate.of(2026, 12, 14), e("grain", 2026, 12))     // business day before the 15th (Tue 15th -> Mon 14th)
-        assertEquals(LocalDate.of(2026, 12, 14), e("tenth_bday", 2026, 12))
-        assertEquals(LocalDate.of(2026, 12, 25), e("last_friday", 2026, 12))
-        assertEquals(LocalDate.of(2026, 12, 16), e("vix", 2026, 12))       // the Wednesday 30 days before the third Friday of the following month (Jan 15)
+        assertEquals(FleetDate.of(2026, 11, 20), e("cl", 2026, 12))       // three business days before the 25th of the month before delivery
+        assertEquals(FleetDate.of(2026, 12, 18), e("third_friday", 2026, 12))
+        assertEquals(FleetDate.of(2026, 12, 14), e("imm", 2026, 12))       // two business days before the third Wednesday (Dec 16)
+        assertEquals(FleetDate.of(2026, 12, 29), e("metal", 2026, 12))     // third last business day
+        assertEquals(FleetDate.of(2026, 12, 31), e("last_bday_month", 2026, 12))
+        assertEquals(FleetDate.of(2026, 12, 14), e("grain", 2026, 12))     // business day before the 15th (Tue 15th -> Mon 14th)
+        assertEquals(FleetDate.of(2026, 12, 14), e("tenth_bday", 2026, 12))
+        assertEquals(FleetDate.of(2026, 12, 25), e("last_friday", 2026, 12))
+        assertEquals(FleetDate.of(2026, 12, 16), e("vix", 2026, 12))       // the Wednesday 30 days before the third Friday of the following month (Jan 15)
     }
 
     @Test fun theListedContractsStartAtTheFirstUnexpiredMonthAndUseTheDeclaredSymbolPattern() {
         val cl = Quotes.contracts(decl, spec("CL"), today)
-        assertEquals(spec("CL").listed, cl.size); assertEquals("CLZ26.NYM", cl.first().symbol); assertEquals(LocalDate.of(2026, 11, 20), cl.first().expiry); assertEquals("CLZ26", cl.first().label("CL"))
+        assertEquals(spec("CL").listed, cl.size); assertEquals("CLZ26.NYM", cl.first().symbol); assertEquals(FleetDate.of(2026, 11, 20), cl.first().expiry); assertEquals("CLZ26", cl.first().label("CL"))
         assertTrue(cl.zipWithNext().all { (a, b) -> a.expiry.isBefore(b.expiry) })
         val es = Quotes.contracts(decl, spec("ES"), today); assertEquals("ESZ26.CME", es.first().symbol); assertEquals("ESH27.CME", es[1].symbol)
         assertTrue("a root with no free source lists nothing", Quotes.contracts(decl, spec("FDAX"), today).isEmpty())
-        assertTrue(Quotes.contracts(decl, spec("CL"), LocalDate.of(2026, 11, 21)).first().expiry.isAfter(LocalDate.of(2026, 11, 20)))
+        assertTrue(Quotes.contracts(decl, spec("CL"), FleetDate.of(2026, 11, 21)).first().expiry.isAfter(FleetDate.of(2026, 11, 20)))
     }
 
     @Test fun theBoardShowsNaForARootWithNoFreeSourceAndForEveryFigureTheSourceDoesNotCarry() {

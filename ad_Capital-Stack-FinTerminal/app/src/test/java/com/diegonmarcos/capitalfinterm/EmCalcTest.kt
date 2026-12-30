@@ -1,18 +1,19 @@
 package com.diegonmarcos.capitalfinterm
 
+import com.diegonmarcos.capitalfinterm.json.JSONObject
+import com.diegonmarcos.fleet.platform.FleetDate
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
-import java.time.LocalDate
 
 /** The PM EM Bonds calculator and carry trade (#1447, #1462): the maths against the owner's image, the declarations, and the panels on a fake network. */
 class EmCalcTest {
     private val sources = Catalog.parse(DataFiles.sourcesJson)
     private val dashboards = Dashboards.parse(DataFiles.dashboardsJson)
-    private val today = LocalDate.of(2026, 10, 30)
+    private val today = FleetDate.of(2026, 10, 30)
     // the image's centre: gross 14.98 %, Germany inflation 3.63 %, NAV EUR 200,000 = BRL 1,234,569.80 = USD 224,925.27
     private val live = EmCalc.Live(0.1498, 0.027, 0.0363, 1234569.80 / 224925.27, 1234569.80 / 200000.0, "", emptyList())
     private val inputs = EmCalc.Inputs()
@@ -74,7 +75,7 @@ class EmCalcTest {
         val pm = dashboards.filter { it.tab == "pm" }.map { it.id }
         assertTrue(pm.containsAll(listOf("pm_a1_cash", "pm_b1_mid", "pm_c1_risky", "pm_d1_em_bonds", "pm_d0_carry")))
         for (id in listOf("pm_a1_cash", "mp_70_30", "pm_b1_mid", "pm_c1_risky", "pm_d1_em_bonds")) assertEquals(id, 100, Dashboards.byId(dashboards, id)!!.legs.sumOf { it.second })
-        val dxy = org.json.JSONObject(DataFiles.universeJson).getJSONObject("fx_matrix").getJSONObject("dxy").getJSONArray("legs")
+        val dxy = JSONObject(DataFiles.universeJson).getJSONObject("fx_matrix").getJSONObject("dxy").getJSONArray("legs")
         val a1 = Dashboards.byId(dashboards, "pm_a1_cash")!!.legs
         assertEquals(dxy.length(), a1.size)
         for (k in 0 until dxy.length()) {

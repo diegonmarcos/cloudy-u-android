@@ -78,7 +78,7 @@ class Hierarchy(unittest.TestCase):
         self.assertEqual([g["id"] for g in by["network"]["children"]], ["home", "vpn", "routing", "dns", "sso"])
         # #2047 Services is Projects: the Cloud Me > Proj rows, generated (data/gen_projects_nav.py)
         self.assertEqual([g["id"] for g in by["projects"]["children"]][:3], ["home", "prj-unix", "prj-cg"])
-        self.assertEqual(self.h["bottom_nav"], ["infra", "network", "projects", "home", "agi", "stores", "ops"])  # #2250 Topology moved under Infra > Diagrams
+        self.assertEqual(self.h["bottom_nav"], ["infra", "network", "projects", "agi", "stores", "ops"])  # #2250 Topology moved under Infra > Diagrams
         self.assertEqual([g["id"] for g in by["containers"]["children"]], ["all"] + [p["id"] for p in json.load(open(os.path.join(os.path.dirname(__file__), "..", "data", "container_projects.json")))["projects"]] + __import__("sys").modules["gen_vm_hosts"].page_ids("vm-", os.path.join(os.path.dirname(__file__), "..", "data")))
         self.assertEqual([f["id"] for f in self.h["containers"]["filters"]], ["mcp", "api", "apps", "db", "repo"])
 

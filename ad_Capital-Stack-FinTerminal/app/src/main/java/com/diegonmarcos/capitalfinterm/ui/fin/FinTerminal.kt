@@ -43,11 +43,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.diegonmarcos.capitalfinterm.FinFormat
+import com.diegonmarcos.capitalfinterm.finFmt
+import kotlinx.coroutines.delay
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.util.Locale
-import kotlinx.coroutines.delay
 
 /**
  * #1722 the terminal-style chrome and panels (the design reference: black canvas, an amber command line with GO, red function-menu buttons, a market
@@ -80,7 +80,7 @@ fun FinPanelHead(code: String, title: String, modifier: Modifier = Modifier, met
     ) {
         if (code.isNotBlank()) {
             Box(Modifier.fillMaxHeight().background(p.canvas).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
-                Text(code.uppercase(Locale.ROOT), color = p.accent, style = FinType.code, maxLines = 1)
+                Text(code.uppercase(), color = p.accent, style = FinType.code, maxLines = 1)
             }
             Box(Modifier.width(1.dp).fillMaxHeight().background(p.hairline))
         }
@@ -137,7 +137,7 @@ fun FinTabs(group: String, options: List<Pair<String, String>>, selected: String
             Box(
                 Modifier.fillMaxHeight().background(if (on) p.accent else Color.Transparent).clickable { onSelect(id) }.padding(horizontal = 10.dp).testTag(FinTags.tab(group, id)),
                 contentAlignment = Alignment.Center,
-            ) { Text(label.uppercase(Locale.ROOT), color = if (on) p.canvas else p.text2, style = FinType.label, maxLines = 1) }
+            ) { Text(label.uppercase(), color = if (on) p.canvas else p.text2, style = FinType.label, maxLines = 1) }
         }
     }
 }
@@ -180,7 +180,7 @@ fun FinCommandBar(value: String, placeholder: String, message: String, menu: Lis
                     if (value.isEmpty()) Text(placeholder, color = p.canvas.copy(alpha = 0.55f), style = FinType.command, maxLines = 1, overflow = TextOverflow.Clip)
                     BasicTextField(
                         value = value,
-                        onValueChange = { onValue(it.uppercase(Locale.ROOT).take(24)) },
+                        onValueChange = { onValue(it.uppercase().take(24)) },
                         singleLine = true,
                         textStyle = FinType.command.copy(color = p.canvas),
                         cursorBrush = SolidColor(p.canvas),
@@ -219,7 +219,7 @@ fun FinMonitor(tiles: List<FinMonitorTile>, onOpen: (FinMonitorTile) -> Unit) {
         Row(Modifier.fillMaxWidth().height(FinDim.monitor).horizontalScroll(rememberScrollState())) {
             tiles.forEach { t ->
                 val pc = t.pct
-                val change = pc?.let { String.format(Locale.ROOT, "%+.2f%%", it) } ?: FinFormat.DASH
+                val change = pc?.let { finFmt("%+.2f%%", it) } ?: FinFormat.DASH
                 val dir = if (pc == null || pc == 0.0) FinFormat.Dir.FLAT else if (pc > 0.0) FinFormat.Dir.UP else FinFormat.Dir.DOWN
                 Column(
                     Modifier.widthIn(min = 92.dp).fillMaxHeight().finFlash(t.last, dir).clickable { onOpen(t) }.padding(horizontal = 8.dp, vertical = 3.dp).testTag("fin:tile:" + t.symbol),

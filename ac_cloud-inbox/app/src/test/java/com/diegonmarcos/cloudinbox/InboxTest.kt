@@ -22,8 +22,8 @@ class InboxTest {
     }
 
     @Test fun `the declared bottom bar`() {
-        // N18: Home is in the first row only; its section draws the generated grid.
-        assertEquals(listOf("messages", "workspaces", "accounts", "spaces"), build["ui"]["bottom_nav"].arr.map { it.str })
+        // #2499 this bar keeps Home (its own #2498 spec); the Home section draws the generated grid.
+        assertEquals(listOf("messages", "workspaces", "home", "accounts", "spaces"), build["ui"]["bottom_nav"].arr.map { it.str })
         assertTrue("home" in build["ui"]["sections"].arr.map { it["id"].str })
     }
 

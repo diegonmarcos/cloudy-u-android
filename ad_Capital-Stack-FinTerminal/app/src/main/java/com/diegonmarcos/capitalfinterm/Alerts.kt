@@ -1,6 +1,5 @@
 package com.diegonmarcos.capitalfinterm
 
-import java.util.Locale
 
 /**
  * One alert rule the user typed (Watchlist & Alerts): `AAPL > 230` (price above), `AAPL < 200` (price below) or `events >= 3` (every event of
@@ -26,7 +25,7 @@ object Alerts {
     const val EVENT_WINDOW_HOURS = 24L
 
     /** A symbol as the user types it: letters, digits and . - ^ _ = (AAPL, BRK.B, ^SPX, BTC-USD), upper case; else null. */
-    fun symbol(raw: String): String? = raw.trim().uppercase(Locale.ROOT).takeIf { Regex("^[A-Z0-9.^_=-]{1,15}$").matches(it) }
+    fun symbol(raw: String): String? = raw.trim().uppercase().takeIf { Regex("^[A-Z0-9.^_=-]{1,15}$").matches(it) }
 
     /** A watchlist stored as "AAPL,MSFT": the valid symbols, once each, in order. */
     fun watchlist(stored: String?): List<String> = stored.orEmpty().split(',').mapNotNull { symbol(it) }.distinct()
@@ -59,7 +58,7 @@ object Alerts {
     /** The same symbol across sources: ^SPX, _SPX and SPX are one. */
     fun same(a: String, b: String): Boolean = norm(a) == norm(b)
 
-    private fun norm(s: String): String = s.uppercase(Locale.ROOT).trimStart('^', '_').substringAfterLast(':')
+    private fun norm(s: String): String = s.uppercase().trimStart('^', '_').substringAfterLast(':')
 
     /** The price rules that hold for [points]: "ALERT AAPL 231.20 > 230". */
     fun priceHits(rules: List<AlertRule>, points: List<Pt>): List<String> = rules.filter { it.kind != EVENTS }.flatMap { r ->

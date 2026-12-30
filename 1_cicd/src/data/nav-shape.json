@@ -2,12 +2,26 @@
   "_doc": "#868 THE nav-shape ledger. Every app's navigation is ONE declaration in build.json::ui (bottom_nav ids min_bottom..max_bottom, 2..8, sections[].pages[] with optional pages[] one strip lower, default_section) drawn by libs:bottomnav (BottomNavIsland/BottomNavIslandView for the bar, PageTabs/PageTabsView for the pill strips) and read through NavDecl. Read by 1_cicd/src/scripts/cloud-android-nav-shape-guard.py (nav-shape-guard.yml). THE BASELINE IS ALL-EXEMPT: no app has migrated yet, so every app below is exempt WITH THE REASON it is, and the guard is green today. Each migration batch removes its apps' entries in the same commit it lands, and from then on the app is held to N1-N5. Removing an entry is the only way to opt an app IN; adding one needs a reason a reviewer can disagree with.",
   "first_row": {"file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop1/NavBarTopFirstRow.kt", "icons": ["HOME", "AI", "SETTINGS"], "settings": "ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetSettings.kt"},
   "home": {
-    "_doc": "N18 (#2499). `generated` proves an app's Home section draws the fleet grid built from its declaration (file + needle). `exempt` is permanent, `pending` is work still owed: each names the rules (bar, grid) the app does not yet hold, and goes red once a named rule holds.",
+    "_doc": "N18 (#2499). `generated` proves an app's Home section draws the fleet grid built from its declaration (file + needle). `exempt` is permanent, `pending` is work still owed: each names the rules (bar, grid) the app does not yet hold, and goes red once a named rule holds. An exempt entry is a reason (the whole app) or {rules, reason} (only those rules).",
     "min_reason_chars": 40,
     "exempt": {
-      "aa_cloud-superapp": "the launcher: its Home is the launcher itself (app grid, widgets and docks), reached from its own bar"
+      "aa_cloud-superapp": "the launcher: its Home is the launcher itself (app grid, widgets and docks), reached from its own bar",
+      "ac_cloud-inbox": {
+        "rules": [
+          "bar"
+        ],
+        "reason": "its own declared bottom bar (#2498) names Home between Workspaces and Accounts; Home is still the generated grid"
+      }
     },
     "generated": {
+      "ac_cloud-c3-webserver": {
+        "file": "ac_cloud-c3-webserver/src-tauri/gen/android/app/src/main/java/com/diegonmarcos/cloudwebserver/ui/HomePage.kt",
+        "needle": "FleetHomeGrid(Decl.nav.sections"
+      },
+      "ac_cloud-kg-store": {
+        "file": "ac_cloud-kg-store/app/src/commonMain/kotlin/com/diegonmarcos/cloudkgstore/ui/ScrappedPage.kt",
+        "needle": "FleetHomeGrid(sections"
+      },
       "ac_cloud-inbox": {
         "file": "ac_cloud-inbox/app/src/commonMain/kotlin/com/diegonmarcos/cloudinbox/Screens.kt",
         "needle": "HomeGridBody(homeSections(decl.bottomSections()"
@@ -26,30 +40,11 @@
       }
     },
     "pending": {
-      "ac_cloud-c3": {
-        "rules": [
-          "bar"
-        ],
-        "reason": "its bottom bar still declares Home; the app's tab-order testers and parity baselines are not yet moved (#2499)"
-      },
-      "ac_cloud-wallet": {
-        "rules": [
-          "bar"
-        ],
-        "reason": "its bottom bar was declared with Home in the middle for this app (#2489); removing it is a design decision, not a fix of this guard"
-      },
       "ad_Capital-Stack-FinTerminal": {
         "rules": [
           "bar"
         ],
         "reason": "its bottom bar still declares Home; the app's tab-order testers and parity baselines are not yet moved (#2499)"
-      },
-      "ac_cloud-c3-webserver": {
-        "rules": [
-          "bar",
-          "grid"
-        ],
-        "reason": "its bottom bar still declares Home; the app's tab-order testers and parity baselines are not yet moved (#2499); its Home section is the app's own page, not the generated grid; moving that page's content is not yet done (#2499)"
       },
       "ac_cloud-calc": {
         "rules": [
@@ -66,13 +61,6 @@
         "reason": "its bottom bar still declares Home; the app's tab-order testers and parity baselines are not yet moved (#2499); its Home section is the app's own page, not the generated grid; moving that page's content is not yet done (#2499)"
       },
       "ac_cloud-gallery": {
-        "rules": [
-          "bar",
-          "grid"
-        ],
-        "reason": "its bottom bar still declares Home; the app's tab-order testers and parity baselines are not yet moved (#2499); its Home section is the app's own page, not the generated grid; moving that page's content is not yet done (#2499)"
-      },
-      "ac_cloud-kg-store": {
         "rules": [
           "bar",
           "grid"

@@ -44,7 +44,7 @@ class HomeFragment : KitComposeFragment() {
 
     /** A card title names a TAB, so it is read from the tab declaration, never spelled. */
     private fun label(tabId: String): String =
-        Declarations.tabs.firstOrNull { it.id == tabId }?.label ?: tabId
+        Declarations.nav.section(tabId)?.label ?: tabId
 }
 
 /** CONFIGS ▸ ABOUT — everything here was baked by gradle, so it reports and never guesses. */

@@ -1,11 +1,12 @@
 package com.diegonmarcos.capitalfinterm
 
+import com.diegonmarcos.capitalfinterm.json.JSONObject
+import com.diegonmarcos.fleet.platform.FleetDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.LocalDate
 import kotlin.math.sqrt
 
 /**
@@ -23,21 +24,21 @@ class MarkzStatsTest {
         assertEquals(252, decl.windowDays)
         assertTrue(decl.alpha + decl.beta < 1.0)
         // the closes come from the app's one quote source (data/quotes.json), as every price board's
-        assertTrue(org.json.JSONObject(DataFiles.quotesJson).getJSONObject("source").getString("url").contains("{symbol}"))
+        assertTrue(JSONObject(DataFiles.quotesJson).getJSONObject("source").getString("url").contains("{symbol}"))
     }
 
     @Test fun closesAreOnePerDayOldestFirstWithoutGaps() {
         val chart = """{"chart":{"result":[{"timestamp":[1763337600,1763424000,1763510400,1763596800],"indicators":{"quote":[{"close":[10.0,null,11.0,12.1]}]}}]}}"""
         val c = MarkzStats.closes(chart)
         assertEquals(3, c.size)
-        assertEquals(LocalDate.of(2025, 11, 17), c.first().first)
+        assertEquals(FleetDate.of(2025, 11, 17), c.first().first)
         assertEquals(listOf(10.0, 11.0, 12.1), c.map { it.second })
         assertTrue(MarkzStats.closes("{}").isEmpty())
         assertEquals(listOf(0.1, 0.1), MarkzStats.returns(listOf(10.0, 11.0, 12.1)).map { Math.round(it * 1e9) / 1e9 })
     }
 
     @Test fun seriesAreAlignedOnTheDaysTheyAllHave() {
-        val d = (1..5).map { LocalDate.of(2026, 1, it) }
+        val d = (1..5).map { FleetDate.of(2026, 1, it) }
         val (days, cl) = MarkzStats.aligned(listOf(d.map { it to 1.0 }, d.drop(1).map { it to 2.0 }))
         assertEquals(d.drop(1), days)
         assertEquals(listOf(4, 4), cl.map { it.size })
@@ -84,7 +85,7 @@ class MarkzStatsTest {
     }
 
     @Test fun computeReadsTheWindowOfEverySeries() {
-        val days = (0 until 300).map { LocalDate.of(2025, 1, 1).plusDays(it.toLong()) }
+        val days = (0 until 300).map { FleetDate.of(2025, 1, 1).plusDays(it.toLong()) }
         fun walk(seed: Int, k: Double) = days.mapIndexed { i, d -> d to 100.0 * (1 + k * Math.sin(i * 0.37 + seed)) + i * 0.01 }
         val closes = listOf(walk(1, 0.01), walk(2, 0.02), walk(3, 0.03), walk(3, 0.03))
         val r = MarkzStats.compute(decl, listOf("a", "b", "c", "m"), closes, listOf(null, null, 25.0, null))!!

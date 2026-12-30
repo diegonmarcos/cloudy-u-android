@@ -1,5 +1,7 @@
 package com.diegonmarcos.cloudkgstore.ui
 
+import com.diegonmarcos.superapp.bottomnav.NavSection
+import com.diegonmarcos.superapp.fleetconfigs.FleetHomeGrid
 import com.diegonmarcos.cloudkgstore.str
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -53,10 +55,11 @@ fun ScrappedPage(host: KgHost) {
     }
 }
 
-/** Home: the overview of the bottom nav. One row per other section of the declaration, each opening it. */
+/** Home: the fleet's generated grid of every declared page (#2499), then one row per section of the bottom nav, each opening it. */
 @Composable
-fun HomePage(entries: List<Pair<String, String>>, onOpen: (String) -> Unit) {
+fun HomePage(sections: List<NavSection>, entries: List<Pair<String, String>>, onTile: (section: String, page: String) -> Unit, onOpen: (String) -> Unit) {
     LazyColumn(Modifier.fillMaxSize()) {
+        item { FleetHomeGrid(sections, dark = true, Modifier.padding(horizontal = 12.dp)) { onTile(it.section, it.page) } }
         item { KgHeading(str("home_heading")) }
         items(entries, key = { it.first }) { (id, label) ->
             KgRow(label, onClick = { onOpen(id) })

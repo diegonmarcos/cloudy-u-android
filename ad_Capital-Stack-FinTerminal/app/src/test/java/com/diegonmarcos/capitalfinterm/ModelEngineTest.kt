@@ -1,5 +1,6 @@
 package com.diegonmarcos.capitalfinterm
 
+import com.diegonmarcos.fleet.platform.FleetDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -7,14 +8,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 import java.io.IOException
-import java.time.LocalDate
 
 /** The model panels end to end on the real declarations and a fake network: the container first, then the panel's own source, then the fallbacks. */
 class ModelEngineTest {
     private val sources = Catalog.parse(DataFiles.sourcesJson)
     // #1399 + the removed Market Monitor's engine panels as a test fixture (src/test/resources/engine-fixture.json)
     private val dashboards = Dashboards.parse(DataFiles.dashboardsJson) + Dashboards.parse(DataFiles.engineFixtureJson)
-    private val today = LocalDate.of(2026, 10, 30)
+    private val today = FleetDate.of(2026, 10, 30)
     private val cloud = sources.first { it.primary }
     private val api = ApiRoute(cloud, "http://mesh-base")
 

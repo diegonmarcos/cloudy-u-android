@@ -1,10 +1,10 @@
 package com.diegonmarcos.capitalfinterm
 
+import com.diegonmarcos.capitalfinterm.json.JSONArray
+import com.diegonmarcos.capitalfinterm.json.JSONObject
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
-import org.json.JSONArray
-import org.json.JSONObject
 
 /**
  * #1539 the in-app refresh of the CB snapshot: on demand (never polled), against the same APIs and by the same rules as scripts/gen-cb-snapshot.py. It reads only the
@@ -40,7 +40,7 @@ class CbRefresh(private val http: Http, private val decl: CbDecl, private val to
     private fun oecdUrl() = src("oecd_eo").url.replace("{areas}", oecdAreas).replace("{series}", oecdMeasures).replace("{from}", from()).replace("{to}", fcTo.toString())
     private fun ecbVintages(): List<String> {
         val yy = currentYear % 100
-        return listOf("S", "G", "W").map { java.lang.String.format(java.util.Locale.ROOT, "%s%02d", it, yy) } + java.lang.String.format(java.util.Locale.ROOT, "S%02d", yy - 1)
+        return listOf("S", "G", "W").map { finFmt("%s%02d", it, yy) } + finFmt("S%02d", yy - 1)
     }
     private fun ecbUrl(series: String, vintage: String) = src("ecb_mpd").url.replace("{series}", series).replace("{vintage}", vintage)
     /** #1786 the ECB euro area yield curve (daily spot rates). */
@@ -92,13 +92,13 @@ class CbRefresh(private val http: Http, private val decl: CbDecl, private val to
                 val data = text(fredUrl(series))?.let { CbSources.fred(it) }?.takeIf { it.isNotEmpty() } ?: return null
                 val (a, ytd) = CbSources.annualise(data, rule.agg, rule.transform)
                 val last = data.keys.maxWithOrNull(compareBy({ it.first }, { it.second }))!!
-                return Got(scaled(a, rule.scale), ytd?.let { it.copy(value = it.value * rule.scale) }, "FRED $series, last observation ${java.lang.String.format(java.util.Locale.ROOT, "%04d-%02d", last.first, last.second)}, retrieved $today")
+                return Got(scaled(a, rule.scale), ytd?.let { it.copy(value = it.value * rule.scale) }, "FRED $series, last observation ${finFmt("%04d-%02d", last.first, last.second)}, retrieved $today")
             }
             "ecb_yc" -> {
                 val data = text(ecbYcUrl(rule.series))?.let { CbSources.ecbDaily(it) }?.takeIf { it.isNotEmpty() } ?: return null
                 val (a, ytd) = CbSources.annualise(data, rule.agg, rule.transform)
                 val last = data.keys.maxWithOrNull(compareBy({ it.first }, { it.second }))!!
-                return Got(scaled(a, rule.scale), ytd?.let { it.copy(value = it.value * rule.scale) }, "ECB yield curve ${rule.series}, last observation ${java.lang.String.format(java.util.Locale.ROOT, "%04d-%02d", last.first, last.second)}, retrieved $today")
+                return Got(scaled(a, rule.scale), ytd?.let { it.copy(value = it.value * rule.scale) }, "ECB yield curve ${rule.series}, last observation ${finFmt("%04d-%02d", last.first, last.second)}, retrieved $today")
             }
             "ecb_mpd" -> {
                 for (v in ecbVintages()) {

@@ -56,7 +56,9 @@ data_pages = [p["id"] for s in data_sections for p in sections[s]["pages"]] if a
 if set(data_pages) != set(kg["pages"]): bad.append("B1 kg.json::pages and build.json::ui (cloud, phone, api) differ: %s" % sorted(set(data_pages) ^ set(kg["pages"])))
 settings_pages = {p["id"] for p in sections.get("settings", {"pages": []})["pages"]}
 if settings_pages != named_pages: bad.append("B1 Decl.kt PAGE_ ids %s are not the Settings pages %s" % (sorted(named_pages), sorted(settings_pages)))
-if bj["ui"]["bottom_nav"] != ["api", "scrapped", "home", "me", "cloud"]: bad.append("B1 the bottom nav must be API, Scrapped, Home, Me, Cloud, in that order (#1640)")
+if bj["ui"]["bottom_nav"] != ["api", "scrapped", "me", "cloud"]: bad.append("B1 the bottom nav must be API, Scrapped, Me, Cloud, in that order (#1640; #2499 Home is in the first row)")
+pages_kt = read(os.path.join(ct, "ui/ScrappedPage.kt"))
+if "FleetHomeGrid(sections" not in pages_kt or 'str("home_heading")' not in pages_kt or "items(entries" not in pages_kt: bad.append("B1b Home must draw the generated grid above its former heading and section rows (#2499)")
 for sid, lab in (("api", "API"), ("scrapped", "Scrapped"), ("home", "Home"), ("me", "Me"), ("cloud", "Cloud")):
     if sections.get(sid, {}).get("label") != lab: bad.append("B1 section %r is not labelled %r" % (sid, lab))
 cloud = sections.get("cloud", {})
