@@ -190,13 +190,13 @@ class OrgJsonParityTest {
         val written = NotesJson.encode(notes)
         assertEquals(notes, NotesJson.decode(written))
         // an older build installed over this one reads the same document
-        assertEquals(JSONObject(oldEncode(notes)).toMap(), JSONObject(written).toMap())
+        assertEquals(JSONObject(oldEncode(notes)).asPlainMap(), JSONObject(written).asPlainMap())
     }
 
-    private fun JSONObject.toMap(): Map<String, Any> = keys().asSequence().associateWith { plain(get(it)) }
+    private fun JSONObject.asPlainMap(): Map<String, Any> = keys().asSequence().associateWith { plain(get(it)) }
 
     private fun plain(v: Any): Any = when (v) {
-        is JSONObject -> v.toMap()
+        is JSONObject -> v.asPlainMap()
         is JSONArray -> (0 until v.length()).map { plain(v.get(it)) }
         is Number -> v.toLong()
         else -> v
