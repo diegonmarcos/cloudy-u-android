@@ -99,15 +99,26 @@ dependencies {
 // import in it) and its assets (models/catalogue.json) are compiled in by reference, as libs/sysdns'
 // bridge is above, and the CloudChat plugin hands CatalogueJson to the web page. Never a copy.
 def cloudCatalogueLib = new File(rootProject.projectDir, '../../../ab_cloud-libs-shared/libs/model-catalogue')
+// #2490 the lib is multiplatform and this app is not, which has no expect/actual: compile the shared sources without the `expect` file and
+// the Android twins without their `actual` word (as Cloud Tools Small LLMs' tools-core does).
+def cloudCatalogueSources = tasks.register('cloudCatalogueSources', Sync) {
+    from(new File(cloudCatalogueLib, 'src/main/kotlin/com/diegonmarcos/superapp/modelcatalogue'))
+    // #2367 the logic moved to commonMain (the web build compiles it too); src/main keeps its Android half
+    from(new File(cloudCatalogueLib, 'src/commonMain/kotlin/com/diegonmarcos/superapp/modelcatalogue')) { exclude 'CataloguePlatform.kt' }
+    filter { String line -> line.replaceFirst(/^internal actual /, 'internal ') }
+    into new File(buildDir, 'generated/cloudCatalogue')
+}
+tasks.matching { it.name == 'preBuild' }.configureEach { dependsOn cloudCatalogueSources }
 android {
     sourceSets {
         main {
-            java.srcDirs += new File(cloudCatalogueLib, 'src/main/kotlin/com/diegonmarcos/superapp/modelcatalogue')
-            // #2367 the logic moved to commonMain (the web build compiles it too); src/main keeps its Android half
-            java.srcDirs += new File(cloudCatalogueLib, 'src/commonMain/kotlin/com/diegonmarcos/superapp/modelcatalogue')
+            java.srcDirs += new File(buildDir, 'generated/cloudCatalogue')
             assets.srcDirs += new File(cloudCatalogueLib, 'src/main/assets')
         }
     }
+}
+dependencies {
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0'   // #2490 the catalogue's IO dispatcher
 }
 
 // ── cloud-code Chat: the shared AI contract (libs:ai assets/ai/ai.json + protocol-cases.json), BY REFERENCE ──
