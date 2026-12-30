@@ -249,7 +249,7 @@ private val PAGE_MARKS: Map<String, Modifier> by lazy {
         // #2495 AGI > Self Healing: the three former agent apps and the design
         (listOf("agi_healing_system", "self_healing", "agi_healing_watchdog", "agi_healing_watchtower") + MorpheusTab.entries.map { it.page }).associateWith { Modifier.fleetPage(it) } +
         // #2490 AGI > Models, Context, Memory and Agents
-        (AGI_PAGES + AGI_BOARDS.keys).associateWith { Modifier.fleetPage(it) } +
+        (AGI_PAGES + BOARDS.keys).associateWith { Modifier.fleetPage(it) } +
         // the API pages: their ids are declared in data/api_providers.json
         Declarations.apiProviders.groups.associate { it.page to Modifier.fleetPage(it.page) }
 }
@@ -351,9 +351,13 @@ private fun C3Nested(kids: List<NavPage>, pageId: String, deep: String?, onShown
     }
 }
 
-/** The AGI pages [WebAgi] draws, and the ones that are a [WebBoard] (page id to board). */
+/** The AGI pages [WebAgi] draws, and the pages that are a [WebStores] board (page id to board). */
 private val AGI_PAGES = listOf("agi_ml_router", "agi_claude", "agi_gemini", "agi_lite", "agi_tiny", "agi_app_router", "agi_plugins", "agi_ctx_agents", "agi_skills", "agi_rules", "agi_mcps", "agi_hooks")
-private val AGI_BOARDS = mapOf("agi_memory" to "memory", "agi_agents_active" to "agents_active", "agi_agents_idle" to "agents_idle", "agi_agents_history" to "agents_history")
+private val BOARDS = mapOf("agi_memory" to "memory") +
+    listOf("agents_active", "agents_idle", "agents_history").flatMap { listOf("agi_$it" to it, "stores_$it" to it) } +
+    // the ids and boards of StoresFragment
+    listOf("tickets_open", "tickets_all", "tickets_owner", "tickets_phone", "tickets_done", "commits", "queues", "builds", "releases", "images", "bin").associateBy { "stores_$it" } +
+    ("stores_workflows" to "actions")
 
 /** Whether the browser draws [page] (a page it does not draw says so); the parity suite holds the APK's pages against it. */
 internal fun webDraws(page: String): Boolean = page in PAGE_MARKS
@@ -479,7 +483,7 @@ private fun SinglePage(pageId: String, platform: AppPlatform, live: FleetLive, o
         "agi_healing_watchtower" -> WatchtowerScreen(declared("agi_healing_watchtower", "analytics").toString())
         "agi_morpheus_workflows", "agi_morpheus_health", "agi_morpheus_fleet", "agi_morpheus_boards" -> Morpheus(MorpheusTab.entries.first { it.page == pageId }, platform)
         in AGI_PAGES -> WebAgi(pageId, platform, live, go)
-        in AGI_BOARDS -> WebBoard(AGI_BOARDS.getValue(pageId), platform, live)
+        in BOARDS -> WebStores(BOARDS.getValue(pageId), platform, live)
         else -> NetDeclPage(if (pageId == "rt_tls") "tls" else pageId, live) { decl ->
             val pub = remember { RoutingReport.publicRows() }
             val priv = remember { RoutingReport.privateRows() }
@@ -563,7 +567,7 @@ private fun Deploys(page: String, platform: AppPlatform, live: FleetLive) {
 }
 
 /** One source of a Deploys page read in the browser; (null, why) when it could not be. */
-private suspend fun webRead(key: String, live: FleetLive, force: Boolean): Pair<String?, String?> = when {
+internal suspend fun webRead(key: String, live: FleetLive, force: Boolean): Pair<String?, String?> = when {
     key == StoresBoard.PHONES -> DeploysPage.phones(live)
     key.startsWith("ghall:") -> StoresNet.allReleasesText(key.removePrefix("ghall:"), force).let { (b, why) -> b to why.ifBlank { null } }
     key.startsWith("gh:") -> StoresNet.githubText(key.removePrefix("gh:"), force).let { (b, why) -> b to why.ifBlank { null } }
