@@ -138,8 +138,36 @@ object MemoryModel {
     }
 
     /** GET base+path with the read-only client header; (status, body) or null when the transport has no route. */
-    fun get(base: String, path: String): Pair<Int, String>? {
+    fun get(base: String, path: String, bearer: String = ""): Pair<Int, String>? {
         require(READ_PATHS.any { path == it || path.startsWith("$it?") }) { "not a read path: $path" }
-        return http(base.trimEnd('/') + path, mapOf(CLIENT_HEADER to CLIENT, "Accept" to "application/json"))
+        val auth = if (bearer.isBlank()) emptyMap() else mapOf("Authorization" to "Bearer $bearer")
+        return http(base.trimEnd('/') + path, mapOf(CLIENT_HEADER to CLIENT, "Accept" to "application/json") + auth)
+    }
+
+    /** One answer of [read]: the route's code and body (both null when no route answered) and the status line, never a proxy. */
+    class Read(val code: Int?, val body: String?, val note: String)
+
+    /**
+     * #2496 mesh first with no credential, then the public route with the fleet bearer (left out without one). A leg that does not
+     * answer 2xx is named with its reason; the first 2xx wins.
+     */
+    fun read(mesh: String, public: String, bearer: String, path: String): Read {
+        val tried = mutableListOf<String>()
+        var last: Pair<Int, String>? = null
+        for ((name, base) in listOf("mesh" to mesh, "public" to public)) {
+            val token = if (name == "public") bearer else ""
+            val why = when {
+                base.isBlank() -> "not declared"
+                name == "public" && token.isBlank() -> "no fleet bearer"
+                else -> {
+                    val got = runCatching { get(base, path, token) }.getOrNull()
+                    if (got != null && got.first in 200..299) return Read(got.first, got.second, "HTTP ${got.first} from $name $base$path")
+                    if (got != null) last = got
+                    got?.let { "HTTP ${it.first}" } ?: "unreachable"
+                }
+            }
+            tried += "$name: $why"
+        }
+        return Read(last?.first, last?.second, "am-api ${tried.joinToString("; ")}")
     }
 }

@@ -80,6 +80,29 @@ class Memory2098Test {
         assertTrue(d.sealed); assertNull(d.body); assertEquals("sealed", d.frontmatter["sensitivity"])
     }
 
+    @Test fun `memory reads the mesh first without a credential, then the public route with the fleet bearer`() {
+        val seen = mutableListOf<Pair<String, String?>>()
+        val keep = MemoryModel.http
+        try {
+            MemoryModel.http = { url, h -> seen += url to h["Authorization"]; if (url.startsWith("http://m")) null else 200 to "{}" }
+            val ok = MemoryModel.read("http://m", "https://p/am-api", "t", "/entries")
+            assertEquals(listOf("http://m/entries" to null, "https://p/am-api/entries" to "Bearer t"), seen)
+            assertEquals("{}", ok.body)
+            seen.clear()
+            val none = MemoryModel.read("http://m", "https://p/am-api", "", "/entries")
+            assertEquals(listOf("http://m/entries" to null), seen)
+            assertNull(none.body)
+            assertEquals("am-api mesh: unreachable; public: no fleet bearer", none.note)
+        } finally { MemoryModel.http = keep }
+    }
+
+    @Test fun `the mesh host of am-api is allowed plain http`() {
+        val nsc = BuroLlcTestData.text("ac_cloud-me/app/src/main/res/xml/network_security_config.xml")
+        val fleet = JSONObject(BuroLlcTestData.text("aa_cloud-superapp/data/fleet-endpoints.json")).getJSONObject("fleet_endpoints").getJSONArray("services")
+        val api = (0 until fleet.length()).map { fleet.getJSONObject(it) }.single { it.getString("id") == MemoryModel.SERVICE }
+        assertTrue(">${api.getString("mesh_dns")}<" in nsc)
+    }
+
     @Test fun `the phone only GETs, says it is the read-only client, and refuses write paths`() {
         val seen = mutableListOf<Pair<String, Map<String, String>>>()
         val keep = MemoryModel.http

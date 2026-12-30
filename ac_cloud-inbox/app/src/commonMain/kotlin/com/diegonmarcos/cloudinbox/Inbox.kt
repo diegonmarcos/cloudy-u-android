@@ -6,7 +6,7 @@ import androidx.compose.runtime.setValue
 import com.diegonmarcos.fleet.platform.AppPlatform
 
 /** The connected accounts and what they hold. Nothing here needs an account: with none, every list is empty and the app is usable. */
-class Inbox(private val platform: AppPlatform, val known: List<Network>) {
+class Inbox(private val platform: AppPlatform, val known: List<Network>, private val bytes: Transfer = ::transfer) {
     private val store = platform.secure("accounts")
 
     var matrix: Matrix? = store.getString("matrix.token")?.let {
@@ -14,7 +14,7 @@ class Inbox(private val platform: AppPlatform, val known: List<Network>) {
     }
         private set
     var mattermost: Mattermost? = store.getString("mattermost.token")?.let {
-        Mattermost(platform.http, MattermostSession(store.getString("mattermost.server").orEmpty(), store.getString("mattermost.user").orEmpty(), it))
+        Mattermost(platform.http, MattermostSession(store.getString("mattermost.server").orEmpty(), store.getString("mattermost.user").orEmpty(), it), bytes)
     }
         private set
 
@@ -72,7 +72,7 @@ class Inbox(private val platform: AppPlatform, val known: List<Network>) {
         store.putString("mattermost.server", s.server)
         store.putString("mattermost.user", s.userId)
         store.putString("mattermost.token", s.token)
-        mattermost = Mattermost(platform.http, s).also { it.sync() }
+        mattermost = Mattermost(platform.http, s, bytes).also { it.sync() }
     }
 
     fun disconnect(account: String) {
@@ -86,6 +86,20 @@ class Inbox(private val platform: AppPlatform, val known: List<Network>) {
 
     suspend fun send(c: Conversation, text: String, root: String = "") {
         if (c.account == "matrix") matrix?.send(c.id, text) else mattermost?.send(c.id, text, root)
+    }
+
+    /** Picks a file and posts it with [text]; false when nothing was picked or the server refused. */
+    suspend fun attach(c: Conversation, text: String, root: String = ""): Boolean {
+        val file = platform.files.pick() ?: return false
+        return run { mattermost?.sendFile(c.id, file, text, root) }
+    }
+
+    /** Hands a downloaded file to the share sheet (the browser: a download). */
+    suspend fun download(file: Attachment) {
+        run {
+            val got = mattermost?.download(file) ?: return@run
+            if (!platform.files.export(got)) throw ApiError(-1, "nothing on this device could take ${file.name}")
+        }
     }
 
     suspend fun markRead(c: Conversation, last: String) {

@@ -179,6 +179,9 @@ internal fun ConversationScreen(model: Inbox, screen: Screen, c: Conversation) {
     var messages by remember(c.id) { mutableStateOf(emptyList<Message>()) }
     var draft by remember(c.id) { mutableStateOf(model.draft(c)) }
     var thread by remember(c.id) { mutableStateOf("") }
+    var menu by remember(c.id) { mutableStateOf<Message?>(null) }
+    var editing by remember(c.id) { mutableStateOf<Message?>(null) }
+    val mattermost = c.account == "mattermost"
     val list = rememberLazyListState()
     suspend fun load() {
         model.run { messages = model.history(c) }
@@ -202,35 +205,121 @@ internal fun ConversationScreen(model: Inbox, screen: Screen, c: Conversation) {
         }
         if (model.problem.isNotEmpty()) Note(model.problem)
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = list) {
-            items(messages) { m -> Bubble(m, model.token(c)) { if (c.account == "mattermost") thread = m.id } }
+            items(messages) { m ->
+                Bubble(m, model.token(c), if (mattermost) { { menu = m } } else null) { if (mattermost) thread = m.id }
+            }
         }
         if (thread.isNotEmpty()) TextButton({ thread = "" }) { Text("Replying in a thread  ✕") }
+        if (editing != null) {
+            TextButton({
+                editing = null
+                draft = model.draft(c)
+            }) { Text("Editing a message  ✕") }
+        }
+        fun sent() {
+            draft = ""
+            model.keepDraft(c, "")
+            thread = ""
+        }
         Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (mattermost && editing == null) {
+                TextButton({
+                    scope.launch {
+                        if (model.attach(c, draft.trim(), thread)) {
+                            sent()
+                            load()
+                        }
+                    }
+                }, Modifier.testTag("attach")) { Text("📎") }
+            }
             OutlinedTextField(
                 draft,
                 {
                     draft = it
-                    model.keepDraft(c, it)
+                    if (editing == null) model.keepDraft(c, it)
                 }, Modifier.weight(1f).testTag("compose"), label = { Text("Message") })
             TextButton({
                 val text = draft.trim()
+                val edited = editing
                 if (text.isNotEmpty()) {
                     scope.launch {
-                        if (model.run { model.send(c, text, thread) }) {
-                            draft = ""
-                            model.keepDraft(c, "")
-                            thread = ""
+                        if (edited != null) {
+                            if (model.run { model.mattermost?.edit(edited.id, text) }) {
+                                editing = null
+                                draft = model.draft(c)
+                                load()
+                            }
+                        } else if (model.run { model.send(c, text, thread) }) {
+                            sent()
                             load()
                         }
                     }
                 }
-            }, Modifier.testTag("send")) { Text("Send") }
+            }, Modifier.testTag("send")) { Text(if (editing == null) "Send" else "Save") }
         }
+    }
+    menu?.let { m ->
+        MessageMenu(
+            m,
+            onClose = { menu = null },
+            onReact = { emoji ->
+                scope.launch {
+                    if (model.run { model.mattermost?.react(m.id, emoji, emoji !in m.myReactions) }) load()
+                }
+            },
+            onReply = { thread = m.id },
+            onEdit = {
+                editing = m
+                draft = m.text
+            },
+            onDelete = { scope.launch { if (model.run { model.mattermost?.delete(m.id) }) load() } },
+            onDownload = { scope.launch { model.download(it) } },
+        )
     }
 }
 
+/** What can be done with one Mattermost message. */
 @Composable
-private fun Bubble(m: Message, token: String?, onReply: () -> Unit) {
+private fun MessageMenu(
+    m: Message,
+    onClose: () -> Unit,
+    onReact: (String) -> Unit,
+    onReply: () -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+    onDownload: (Attachment) -> Unit,
+) {
+    var confirming by remember { mutableStateOf(false) }
+    fun done(action: () -> Unit) {
+        action()
+        onClose()
+    }
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Text("Message") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()).testTag("message_menu")) {
+                LazyRow {
+                    items(REACTIONS) { e ->
+                        TextButton({ done { onReact(e) } }, Modifier.testTag("react_$e")) { Text(if (e in m.myReactions) "$e ✓" else e) }
+                    }
+                }
+                TextButton({ done(onReply) }, Modifier.testTag("menu_reply")) { Text("Reply in thread") }
+                m.files.forEach { f -> TextButton({ done { onDownload(f) } }, Modifier.testTag("download_${f.id}")) { Text("Download ${f.name}") } }
+                if (m.mine) {
+                    TextButton({ done(onEdit) }, Modifier.testTag("menu_edit")) { Text("Edit") }
+                    TextButton({ if (confirming) done(onDelete) else confirming = true }, Modifier.testTag("menu_delete")) {
+                        Text(if (confirming) "Tap again to delete" else "Delete")
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClose) { Text("Close") } },
+    )
+}
+
+@Composable
+private fun Bubble(m: Message, token: String?, onMenu: (() -> Unit)?, onReply: () -> Unit) {
     Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 3.dp), if (m.mine) Alignment.CenterEnd else Alignment.CenterStart) {
         Column(
             Modifier.widthIn(max = 300.dp).clip(RoundedCornerShape(14.dp)).background(if (m.mine) Color(0xFF3B2D6B) else Panel)
@@ -245,7 +334,10 @@ private fun Bubble(m: Message, token: String?, onReply: () -> Unit) {
             if (m.file.isNotEmpty()) Text("📎 " + m.file)
             if (m.text.isNotEmpty()) Text(m.text)
             if (m.reactions.isNotEmpty()) Text(m.reactions.entries.joinToString("  ") { "${it.key} ${it.value}" }, style = MaterialTheme.typography.labelSmall)
-            Text(whenText(m.time), color = Muted, style = MaterialTheme.typography.labelSmall)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(whenText(m.time), Modifier.weight(1f, fill = false), color = Muted, style = MaterialTheme.typography.labelSmall)
+                if (onMenu != null) Text("⋯", Modifier.clickable(onClick = onMenu).testTag("message_actions_${m.id}").padding(horizontal = 12.dp), color = Muted)
+            }
         }
     }
 }

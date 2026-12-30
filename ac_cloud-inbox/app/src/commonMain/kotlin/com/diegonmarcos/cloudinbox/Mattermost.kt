@@ -1,6 +1,7 @@
 package com.diegonmarcos.cloudinbox
 
 import com.diegonmarcos.fleet.platform.FleetHttpEngine
+import com.diegonmarcos.fleet.platform.PickedFile
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
@@ -10,7 +11,7 @@ data class MattermostSession(val server: String, val userId: String, val token: 
 }
 
 /** The Mattermost REST API (v4) of one account. */
-class Mattermost(private val http: FleetHttpEngine, val session: MattermostSession) {
+class Mattermost(private val http: FleetHttpEngine, val session: MattermostSession, private val bytes: Transfer = ::transfer) {
     private val users = HashMap<String, String>()
     private var teams: List<Workspace> = emptyList()
     private var channels: List<Conversation> = emptyList()
@@ -66,6 +67,8 @@ class Mattermost(private val http: FleetHttpEngine, val session: MattermostSessi
                 image = image?.let { url("/files/${it["id"].str}/preview") }.orEmpty(),
                 file = files.joinToString { it["name"].str },
                 reactions = p["metadata"]["reactions"].arr.groupingBy { it["emoji_name"].str }.eachCount(),
+                files = files.map { Attachment(it["id"].str, it["name"].str, it["mime_type"].str) },
+                myReactions = p["metadata"]["reactions"].arr.filter { it["user_id"].str == session.userId }.map { it["emoji_name"].str }.toSet(),
             )
         }.sortedBy { it.time }
     }
@@ -82,6 +85,33 @@ class Mattermost(private val http: FleetHttpEngine, val session: MattermostSessi
     /** [root] makes it a thread reply. */
     suspend fun send(channel: String, text: String, root: String = "") {
         post("/posts", json("channel_id" to channel, "message" to text, "root_id" to root))
+    }
+
+    /** Uploads [file] to the channel, then posts it with [text]. */
+    suspend fun sendFile(channel: String, file: PickedFile, text: String, root: String = "") {
+        val reply = bytes(url("/files?channel_id=${encode(channel)}&filename=${encode(file.name)}"), session.token, file.bytes, file.mime)
+            ?: throw ApiError(-1, "the server did not take ${file.name}")
+        val id = parseJson(reply.decodeToString())["file_infos"].arr.firstOrNull()["id"].str
+        post("/posts", json("channel_id" to channel, "message" to text, "root_id" to root, "file_ids" to listOf(id)))
+    }
+
+    suspend fun download(file: Attachment): PickedFile =
+        PickedFile(file.name, file.mime, bytes(url("/files/${encode(file.id)}"), session.token, null, "") ?: throw ApiError(-1, "${file.name} could not be downloaded"))
+
+    suspend fun react(post: String, emoji: String, on: Boolean) {
+        if (on) {
+            post("/reactions", json("user_id" to session.userId, "post_id" to post, "emoji_name" to emoji))
+        } else {
+            http.call("DELETE", url("/users/me/posts/${encode(post)}/reactions/${encode(emoji)}"), session.token)
+        }
+    }
+
+    suspend fun edit(post: String, text: String) {
+        http.call("PUT", url("/posts/${encode(post)}/patch"), session.token, json("message" to text))
+    }
+
+    suspend fun delete(post: String) {
+        http.call("DELETE", url("/posts/${encode(post)}"), session.token)
     }
 
     suspend fun search(team: String, words: String): List<Message> = resolved(post("/teams/$team/posts/search", json("terms" to words, "is_or_search" to false)))
@@ -110,6 +140,6 @@ class Mattermost(private val http: FleetHttpEngine, val session: MattermostSessi
 val MATTERMOST_PARITY: Map<String, Boolean> = linkedMapOf(
     "teams" to true, "channels" to true, "direct and group messages" to true, "read and send messages" to true,
     "threads" to true, "search" to true, "unread counts and mark read" to true, "view images and file names" to true,
-    "upload files" to false, "download files" to false, "add reactions" to false, "edit and delete messages" to false,
+    "upload files" to true, "download files" to true, "add reactions" to true, "edit and delete messages" to true,
     "push notifications" to false, "calls" to false,
 )

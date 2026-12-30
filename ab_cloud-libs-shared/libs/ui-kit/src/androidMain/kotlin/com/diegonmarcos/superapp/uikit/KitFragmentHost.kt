@@ -22,7 +22,9 @@ import androidx.fragment.app.commitNow
  * fragments, so a restored fragment would have nowhere to attach: the host activity passes its
  * saved state through [withoutFragments] in onCreate and this adds a fresh fragment into the
  * container as soon as it is on screen. A host whose fragment keeps its own state (the browser's
- * tabs live in its store) loses nothing by that.
+ * tabs live in its store) loses nothing by that. A fragment that was restored all the same (androidx keeps it under its saved
+ * state registry, past [KitFragmentHostState]) has a view in no container; it is replaced, or the page stays blank after the
+ * activity is recreated.
  */
 @Composable
 fun KitFragmentHost(containerId: Int, modifier: Modifier = Modifier, tag: String? = null, create: () -> Fragment) {
@@ -38,7 +40,11 @@ fun KitFragmentHost(containerId: Int, modifier: Modifier = Modifier, tag: String
                 // Added to the container VIEW, not looked up by id: this runs before the container is attached to the window.
                 // Looked up by the container's OWN id, so at most one fragment ever lives in it.
                 val fm = activity.supportFragmentManager
-                if (fm.findFragmentById(container.id) == null) fm.commitNow { add(container, create(), tag) }
+                val old = fm.findFragmentById(container.id)
+                if (old == null || old.view?.let { it.parent == null } == true) fm.commitNow {
+                    old?.let { remove(it) }
+                    add(container, create(), tag)
+                }
             },
         )
     }

@@ -39,7 +39,7 @@ class AndroidEnhanceHost(
 ) : EnhanceHost {
     private val settings = AiSettings(ctx)
 
-    override val onDevice = true
+    override val runUnavailable: String? = null
     override val errorColor: Color get() = Color(ContextCompat.getColor(ctx, R.color.app_error))
     override val choices: AiChoices get() = settings.choices
 
