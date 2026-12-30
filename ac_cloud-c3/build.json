@@ -2580,6 +2580,7 @@
       "stores_bin_apk",
       "obs_logs",
       "agi_healing_system",
+      "agi_healing_watchdog",
       "agi_morpheus_workflows",
       "agi_morpheus_health",
       "agi_morpheus_fleet",
