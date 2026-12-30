@@ -1,9 +1,9 @@
 package com.diegonmarcos.capitalfinterm
 
-import org.json.JSONArray
-import org.json.JSONObject
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
+import com.diegonmarcos.capitalfinterm.json.JSONArray
+import com.diegonmarcos.capitalfinterm.json.JSONObject
+import com.diegonmarcos.fleet.platform.FleetDate
+import kotlin.math.pow
 
 /**
  * G20 FX & PPP Matrix (#1396), the same maths as the container's /v1/fx/ppp-matrix (finterm/fxmatrix.rs), for the direct-fetch fallback.
@@ -14,7 +14,7 @@ object FxMatrix {
     fun rppp(sHist: Double, home0: Double, home1: Double, us0: Double, us1: Double): Double = sHist * (home1 / home0) / (us1 / us0)
 
     /** The ICE dollar index from LCU/USD legs: constant * prod(rate ^ weight). */
-    fun dxy(constant: Double, legs: List<Pair<Double, Double>>): Double = legs.fold(constant) { acc, (w, x) -> acc * Math.pow(x, w) }
+    fun dxy(constant: Double, legs: List<Pair<Double, Double>>): Double = legs.fold(constant) { acc, (w, x) -> acc * x.pow(w) }
 
     /** Today / x - 1, in percent. */
     fun diff(today: Double, x: Double): Double = (today / x - 1.0) * 100.0
@@ -34,7 +34,7 @@ object FxMatrix {
         val out = JSONObject().put("ccy", ccy).put("cc", r.optString("cc")).put("seg", r.optString("seg")).put("label", r.optString("label"))
         val today = fx.lastOrNull()
         if (today == null) why.put("today", r.optString("no_fx").ifEmpty { "no free official daily USD rate for this currency" })
-        val end = today?.let { runCatching { LocalDate.parse(it.first) }.getOrNull() }
+        val end = today?.let { runCatching { FleetDate.parse(it.first) }.getOrNull() }
         val y1 = year(cpi)?.let { a -> year(usCpi)?.let { b -> minOf(a, b) } }
         for (k in lags) {
             val key = maKey(k)
@@ -122,5 +122,6 @@ object FxMatrix {
         v.replace(',', '.').toDoubleOrNull()?.let { x -> "$y-$mo-$d" to x / n.toDouble() }
     }.toList().sortedBy { it.first }
 
-    val DMY: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
+    /** The dd/MM/yyyy the Bank of Russia asks dates in. */
+    fun dmy(d: FleetDate): String = "${d.dayOfMonth.toString().padStart(2, '0')}/${d.monthValue.toString().padStart(2, '0')}/${d.year}"
 }

@@ -1,9 +1,8 @@
 package com.diegonmarcos.capitalfinterm
 
-import java.net.URLEncoder
-import java.util.TreeMap
+import com.diegonmarcos.capitalfinterm.json.JSONObject
+import com.diegonmarcos.fleet.platform.PureCodec
 import kotlin.math.pow
-import org.json.JSONObject
 
 /**
  * #1727 where a country without a listed bond fund gets its government bond return (data/portfolios.json `sovereign`): the fleet container's route
@@ -41,16 +40,17 @@ object SovereignReturns {
     fun nextMonth(m: String): String {
         val y = m.take(4).toIntOrNull() ?: return m
         val mo = m.drop(5).take(2).toIntOrNull() ?: return m
-        return if (mo == 12) String.format(java.util.Locale.ROOT, "%04d-01", y + 1) else String.format(java.util.Locale.ROOT, "%04d-%02d", y, mo + 1)
+        return if (mo == 12) finFmt("%04d-01", y + 1) else finFmt("%04d-%02d", y, mo + 1)
     }
 
     /**
      * The monthly local-currency returns (fractions) of a constant-maturity bond from its yields (`YYYY-MM` to %): r(t) = y(t-1)/12 - D(t-1) x (y(t) - y(t-1)),
      * keyed by the month t; only consecutive months.
      */
-    fun monthly(yields: Map<String, Double>, years: Double): TreeMap<String, Double> {
-        val out = TreeMap<String, Double>()
-        for ((m, y0) in yields) {
+    fun monthly(yields: Map<String, Double>, years: Double): Map<String, Double> {
+        val out = LinkedHashMap<String, Double>()
+        for (m in yields.keys.sorted()) {
+            val y0 = yields.getValue(m)
             val n = nextMonth(m)
             val y1 = yields[n] ?: continue
             val a = y0 / 100.0; val b = y1 / 100.0
@@ -62,13 +62,13 @@ object SovereignReturns {
     private fun prevMonth(m: String): String {
         val y = m.take(4).toIntOrNull() ?: return m
         val mo = m.drop(5).take(2).toIntOrNull() ?: return m
-        return if (mo == 1) String.format(java.util.Locale.ROOT, "%04d-12", y - 1) else String.format(java.util.Locale.ROOT, "%04d-%02d", y, mo - 1)
+        return if (mo == 1) finFmt("%04d-12", y - 1) else finFmt("%04d-%02d", y, mo - 1)
     }
 
     /** The compounded return in % over the [months] ending at the newest month; null when a month of the window is missing. */
-    fun window(monthly: TreeMap<String, Double>, months: Int): Double? {
+    fun window(monthly: Map<String, Double>, months: Int): Double? {
         if (monthly.isEmpty() || months <= 0) return null
-        var m = monthly.lastKey()
+        var m = monthly.keys.max()
         var growth = 1.0
         repeat(months) {
             growth *= 1.0 + (monthly[m] ?: return null)
@@ -78,11 +78,11 @@ object SovereignReturns {
     }
 
     /** The windows of a country: the last month, the year to date (January to the newest month of its year) and the last 12 months, each when complete. */
-    fun windows(monthly: TreeMap<String, Double>): Map<String, Double> {
+    fun windows(monthly: Map<String, Double>): Map<String, Double> {
         if (monthly.isEmpty()) return emptyMap()
         val out = LinkedHashMap<String, Double>()
         window(monthly, 1)?.let { out[M1] = it }
-        val months = monthly.lastKey().drop(5).take(2).toIntOrNull() ?: 0
+        val months = monthly.keys.max().drop(5).take(2).toIntOrNull() ?: 0
         window(monthly, months)?.let { out[YTD] = it }
         window(monthly, 12)?.let { out[Y1] = it }
         return out
@@ -91,7 +91,7 @@ object SovereignReturns {
     /** The request of the public yield series: the declared path with every country's series id and the declared parameters. */
     fun fallbackUrl(decl: SovDecl, endpoint: String): String {
         val ids = decl.a3.values.joinToString(",") { decl.series.replace("{a3}", it) }
-        val q = (listOf("series_ids" to ids) + decl.params.toList()).joinToString("&") { (k, v) -> k + "=" + URLEncoder.encode(v, "UTF-8") }
+        val q = (listOf("series_ids" to ids) + decl.params.toList()).joinToString("&") { (k, v) -> k + "=" + PureCodec.encode(v) }
         return endpoint.trimEnd('/') + decl.path + "?" + q
     }
 
@@ -105,7 +105,7 @@ object SovereignReturns {
             val cc = byA3[d.optString("series_code").substringBefore('.')] ?: continue
             val ps = d.optJSONArray("period") ?: continue
             val vs = d.optJSONArray("value") ?: continue
-            val yields = TreeMap<String, Double>()
+            val yields = LinkedHashMap<String, Double>()
             for (k in 0 until minOf(ps.length(), vs.length())) {
                 val v = vs.optDouble(k, Double.NaN)
                 val m = ps.optString(k)
@@ -113,7 +113,7 @@ object SovereignReturns {
             }
             val mo = monthly(yields, decl.tenorYears)
             val w = windows(mo)
-            if (w.isNotEmpty()) out[cc] = SovRow(cc, mo.lastKey(), w, source)
+            if (w.isNotEmpty()) out[cc] = SovRow(cc, mo.keys.max(), w, source)
         }
         return out
     }

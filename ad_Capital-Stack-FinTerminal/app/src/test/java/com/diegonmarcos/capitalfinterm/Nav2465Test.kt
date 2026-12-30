@@ -1,9 +1,9 @@
 package com.diegonmarcos.capitalfinterm
 
+import com.diegonmarcos.capitalfinterm.json.JSONArray
+import com.diegonmarcos.capitalfinterm.json.JSONObject
 import com.diegonmarcos.superapp.bottomnav.NavDecl
 import com.diegonmarcos.superapp.bottomnav.SecondRowMode
-import org.json.JSONArray
-import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

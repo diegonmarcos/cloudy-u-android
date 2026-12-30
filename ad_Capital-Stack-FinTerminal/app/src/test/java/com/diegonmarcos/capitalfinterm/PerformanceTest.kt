@@ -1,13 +1,13 @@
 package com.diegonmarcos.capitalfinterm
 
-import java.time.LocalDate
+import com.diegonmarcos.fleet.platform.FleetDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
 /** Known fixtures for the shared performance function: CAGR maths, period bases, edge cases and missing history. */
 class PerformanceTest {
-    private fun d(s: String) = LocalDate.parse(s)
+    private fun d(s: String) = FleetDate.parse(s)
 
     @Test fun cagrIsAnnualisedOverMoreThanOneYear() {
         // 100 -> 133.1 over 3 years is exactly 10% a year; simple return would be 33.1%.

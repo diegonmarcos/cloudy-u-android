@@ -1,18 +1,20 @@
 package com.diegonmarcos.capitalfinterm
 
+import com.diegonmarcos.capitalfinterm.json.JSONArray
+import com.diegonmarcos.capitalfinterm.json.JSONObject
+import com.diegonmarcos.fleet.platform.FleetDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
-import java.time.LocalDate
 
 /** The per-item tables (Tables.kt) on the real declarations and a fake network, plus the pure maths each one rests on. */
 class TablesTest {
     private val sources = Catalog.parse(DataFiles.sourcesJson)
     private val dashboards = Dashboards.parse(DataFiles.dashboardsJson)
-    private val today = LocalDate.of(2026, 10, 30)
+    private val today = FleetDate.of(2026, 10, 30)
     private val api = ApiRoute(sources.first { it.primary }, "http://mesh-base")
 
     private class Fake(val answer: (String) -> String?) : Http {
@@ -33,7 +35,7 @@ class TablesTest {
 
     private fun v1Bars(vararg b: Pair<String, Double>) = """{"bars":[${b.joinToString(",") { """{"t":"${it.first}","c":${it.second}}""" }}]}"""
     private fun cboeBars(vararg b: Pair<String, Double>) = """{"data":[${b.joinToString(",") { """{"date":"${it.first}","open":${it.second},"high":${it.second},"low":${it.second},"close":${it.second}}""" }}]}"""
-    private fun d(s: String) = LocalDate.parse(s)
+    private fun d(s: String) = FleetDate.parse(s)
 
     // ------------------------------------------------------------------ performance
 
@@ -169,7 +171,7 @@ class TablesTest {
         assertEquals(25, data.rows.size)
         // US + DE hold 61 % of the DM GDP: the DM average is shown; BR alone is 6 % of EM and US+DE+BR 40 % of World: "—"
         val dm = (30507 * 4.0 + 4744 * 2.0) / (30507 + 4744)
-        assertEquals(String.format(java.util.Locale.US, "%.2f", dm), data.rows[1][2])
+        assertEquals(finFmt("%.2f", dm), data.rows[1][2])
         assertEquals(listOf("40%", "61%", "6%"), data.rows.take(3).map { it[1] })
         assertEquals(FinFormat.DASH, data.rows[2][2])
         assertEquals(FinFormat.DASH, data.rows[0][2])
@@ -182,7 +184,7 @@ class TablesTest {
         assertTrue(data.note, data.note.contains("US 6M/1Y/2Y/3Y/5Y/7Y/20Y/30Y"))
         val fwd = load("yields_matrix", "fwd", http)
         val us = listOf(0.25 to 4.0, 10.0 to 5.0)
-        assertEquals(String.format(java.util.Locale.US, "%.2f", Forward.rate(us, 1.0, 10.0)), fwd.rows.first { it[0] == "United States" }[9])
+        assertEquals(finFmt("%.2f", Forward.rate(us, 1.0, 10.0)), fwd.rows.first { it[0] == "United States" }[9])
         assertTrue(fwd.note.startsWith("1y-forward"))
     }
 
@@ -228,7 +230,7 @@ class TablesTest {
         assertTrue(data.note, data.note.contains("no free source declared for this cell: DE 3M, FR 3M, CN 3M"))
         // the GDP weights are the container's (USD bn): US 30000 + DE 5000 + FR 3400 of DM
         val dm10 = (30000 * 5.0 + 5000 * 3.4 + 3400 * 4.44) / (30000 + 5000 + 3400.0)
-        assertTrue(data.rows[1].toString(), data.rows[1][9] == FinFormat.DASH || data.rows[1][9] == String.format(java.util.Locale.US, "%.2f", dm10))
+        assertTrue(data.rows[1].toString(), data.rows[1][9] == FinFormat.DASH || data.rows[1][9] == finFmt("%.2f", dm10))
         // no row of the reference group, every declared country still a row
         assertEquals(25, data.rows.size)
     }
@@ -275,7 +277,7 @@ class TablesTest {
     @Test fun worldBondsSpreadsAreThe10yOverThe2yTheBundAndTheUstInBp() {
         val m = PanelData(listOf("Country", "Cov", "2Y", "10Y"), listOf(
             listOf("United States", "52%", "4.56", "4.94"), listOf("Germany", "9%", "2.10", "2.60"), listOf("Italy", "4%", "—", "3.75")), emptyList(), emptyList(), "2026-10-30", "")
-        val f = org.json.JSONObject("""{"labels":{"US":"United States","DE":"Germany","IT":"Italy"}}""")
+        val f = JSONObject("""{"labels":{"US":"United States","DE":"Germany","IT":"Italy"}}""")
         val d = Tables.spreads(m, f)
         assertEquals(Tables.SPREAD_COLS, d.columns)
         assertEquals(listOf("United States", "4.56", "4.94", "+38", "+234", "0"), d.rows[0])
@@ -293,7 +295,7 @@ class TablesTest {
         assertEquals(7.0, FxPpp.windowAvg(fx, d("2026-10-30"), 30)!!, 1e-12)
         val y = { v: List<Pair<Int, Double>> -> v.map { it.first.toString() to it.second } }
         // PPP base 2023 carried to 2025: CN prices +3%, US +5%
-        val r = FxPpp.row(org.json.JSONObject("""{"cc":"CN","ccy":"CNY","label":"Chinese yuan","group":"em"}"""), fx, y(listOf(2023 to 3.5)),
+        val r = FxPpp.row(JSONObject("""{"cc":"CN","ccy":"CNY","label":"Chinese yuan","group":"em"}"""), fx, y(listOf(2023 to 3.5)),
             y(listOf(2023 to 100.0, 2024 to 101.0, 2025 to 103.0)), y(listOf(2023 to 140.0, 2024 to 143.0, 2025 to 147.0)), 30)
         val ppp = FxPpp.pppToday(3.5, 100.0, 103.0, 140.0, 147.0)
         assertEquals(ppp, r.getDouble("ppp"), 1e-12)
@@ -301,9 +303,9 @@ class TablesTest {
         val ago = FxPpp.realAdjust(7.1, 101.0, 103.0, 143.0, 147.0)
         assertEquals(ago, r.getDouble("avg_window_year_ago_real"), 1e-12)
         assertEquals(FxPpp.pct(ago, 7.0), r.getDouble("real_change_pct"), 1e-12)
-        val sa = FxPpp.row(org.json.JSONObject("""{"cc":"SA","ccy":"SAR","no_fx":"pegged, no ECB rate"}"""), emptyList(), emptyList(), emptyList(), emptyList(), 30)
+        val sa = FxPpp.row(JSONObject("""{"cc":"SA","ccy":"SAR","no_fx":"pegged, no ECB rate"}"""), emptyList(), emptyList(), emptyList(), emptyList(), 30)
         assertEquals("pegged, no ECB rate", sa.getJSONObject("null_reason").getString("spot"))
-        val t = Tables.fxPppTable(Dashboards.byId(dashboards, "fx")!!.panels.first { it.id == "ppp" }, org.json.JSONArray().put(r).put(sa), "test")
+        val t = Tables.fxPppTable(Dashboards.byId(dashboards, "fx")!!.panels.first { it.id == "ppp" }, JSONArray().put(r).put(sa), "test")
         assertEquals(listOf("CNY", "7.1000", Engine.num(ppp, 4), FinFormat.signed(FxPpp.pct(ppp, 7.1), 1)), t.rows[0].take(4))
         assertTrue(t.note.contains("SAR spot: pegged, no ECB rate"))
     }
@@ -311,7 +313,7 @@ class TablesTest {
     // ------------------------------------------------------------------ G20 FX & PPP Matrix (#1396): the same fixture as fxmatrix.rs and fxmatrix.test.ts
 
     @Test fun fxMatrixRealMovingAveragesPppBigMacDiffsAndDxy() {
-        val j = { s: String -> org.json.JSONObject(s) }
+        val j = { s: String -> JSONObject(s) }
         assertEquals(7.0 * 1.10 / 1.05, FxMatrix.rppp(7.0, 100.0, 110.0, 200.0, 210.0), 1e-12)
         assertEquals(50.14348112, FxMatrix.dxy(50.14348112, listOf(0.576 to 1.0, 0.424 to 1.0)), 1e-12)
         assertEquals(50.14348112 * Math.pow(0.9, 0.6) * Math.pow(150.0, 0.4), FxMatrix.dxy(50.14348112, listOf(0.6 to 0.9, 0.4 to 150.0)), 1e-9)
@@ -347,8 +349,8 @@ class TablesTest {
         assertEquals("needs the JPY leg (short)", d.getJSONObject("null_reason").getString("ma_1y"))
         assertEquals(2, FxMatrix.bigMac("date,iso_a3,currency_code,name,local_price\n2026-07-01,KOR,KRW,\"Korea, South\",5700\n2026-07-01,USA,USD,United States,6.22\n").size)
         assertEquals(listOf("2026-10-28" to 80.5307), FxMatrix.cbr("""<ValCurs><Record Date="28.10.2026" Id="R01235"><Nominal>1</Nominal><Value>80,5307</Value></Record></ValCurs>"""))
-        val t = Tables.fxMatrixTable(Dashboards.byId(dashboards, "fx")!!.panels.first { it.id == "ppp_matrix" }, org.json.JSONObject(),
-            org.json.JSONArray().put(r).put(ru), "test", emptyList())
+        val t = Tables.fxMatrixTable(Dashboards.byId(dashboards, "fx")!!.panels.first { it.id == "ppp_matrix" }, JSONObject(),
+            JSONArray().put(r).put(ru), "test", emptyList())
         assertEquals(listOf("CNY", "BRICS", "7.2000"), t.rows[0].take(3))
         assertEquals(FinFormat.signed((7.2 / retail - 1) * 100, 1), t.rows[0][10])
         assertTrue(t.note.contains("RUB today: no rate"))
@@ -357,8 +359,8 @@ class TablesTest {
     // ------------------------------------------------------------------ G20 Sovereign 10Y Bonds (#1397): the same fixture as g20bonds.rs and g20bonds.test.ts
 
     @Test fun g20BondsMovingAverageFxAnnualisationNetAndReal() {
-        val j = { s: String -> org.json.JSONObject(s) }
-        val end = LocalDate.parse("2026-10-30")
+        val j = { s: String -> JSONObject(s) }
+        val end = FleetDate.parse("2026-10-30")
         val y = listOf("2023-09" to 3.5, "2023-11" to 9.9, "2025-10" to 3.9, "2026-09" to 4.1, "2026-10-10" to 4.0, "2026-10-20" to 4.2, "2026-10-30" to 4.4)
         val fx = listOf("2023-10-31" to 4.0, "2025-10-30" to 5.0, "2026-10-30" to 6.0)
         val cpi = G20Bonds.cpiYoY(listOf("2025-09-01" to 100.0, "2026-09-01" to 103.0))!!
@@ -366,7 +368,7 @@ class TablesTest {
         val d0 = G20Bonds.ma(y, end, 30, 3)!!; assertEquals(4.2, d0.first, 1e-12); assertEquals("daily", d0.second)
         assertEquals(4.1 to "monthly 2026-09", G20Bonds.ma(y, end, 30, 4))
         assertEquals(3.5 to "monthly 2023-09", G20Bonds.ma(y, end.minusDays(1095), 30, 3))
-        assertEquals(null, G20Bonds.ma(y, LocalDate.parse("2020-01-01"), 30, 3))
+        assertEquals(null, G20Bonds.ma(y, FleetDate.parse("2020-01-01"), 30, 3))
         assertEquals(20.0, G20Bonds.dep(6.0, 5.0, 1), 1e-12)
         assertEquals((Math.cbrt(1.5) - 1) * 100, G20Bonds.dep(6.0, 4.0, 3), 1e-12)
         val r = G20Bonds.row(j("""{"cc":"XX","ccy":"XXX","flag":"F","name":"Testland","bench":"TB"}"""), y, fx, cpi, end, 30, 3)
@@ -382,7 +384,7 @@ class TablesTest {
         val ru = G20Bonds.row(j("""{"cc":"RU","ccy":"RUB","no_fx":"no rate"}"""), emptyList(), emptyList(), null, end, 30, 3)
         val w = ru.getJSONObject("null_reason")
         assertEquals("no rate", w.getString("fx1")); assertTrue(w.getString("y0").startsWith("no 10Y yield")); assertTrue(w.has("cpi") && w.has("real3") && ru.isNull("net1"))
-        val t = Tables.g20Table(Dashboards.byId(dashboards, "world_bonds")!!.panels.first { it.id == "g20_real" }, org.json.JSONObject(), org.json.JSONArray().put(r).put(ru), "test", emptyList())
+        val t = Tables.g20Table(Dashboards.byId(dashboards, "world_bonds")!!.panels.first { it.id == "g20_real" }, JSONObject(), JSONArray().put(r).put(ru), "test", emptyList())
         assertEquals(listOf("F Testland", "TB", FinFormat.signed(4.2 - 23.0, 2), "4.20"), t.rows[0].take(4))
         assertEquals(t.rows[0][2], t.rows[0][11])
         assertTrue(t.note.contains("RU fx1: no rate") && t.note.contains("XX y1: monthly 2025-10"))

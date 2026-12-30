@@ -1,7 +1,7 @@
 package com.diegonmarcos.capitalfinterm
 
-import org.json.JSONObject
-import java.io.IOException
+import com.diegonmarcos.capitalfinterm.json.JSONObject
+import com.diegonmarcos.fleet.platform.FleetIOException
 
 /** The container's /v1 route of a model panel: the primary source and its mesh base address (fetch.primary.api is read under it). */
 data class ApiRoute(val source: Source, val base: String)
@@ -19,14 +19,17 @@ object Mesh {
         return m
     }
 
-    fun hostOf(url: String): String = runCatching { java.net.URI(url).host }.getOrNull().orEmpty()
+    /** scheme://[user@]host, the host of an absolute address. */
+    private val AUTHORITY = Regex("""^[A-Za-z][A-Za-z0-9+.-]*://(?:[^/?#@]*@)?(\[[^\]]*\]|[^/?#:]*)""")
+
+    fun hostOf(url: String): String = AUTHORITY.find(url)?.groupValues?.get(1).orEmpty()
 
     /** True when [healthPath] under [base] answers; any failure (the name does not resolve off the mesh, a timeout, an error) is false. */
     fun reachable(http: Http, base: String, healthPath: String): Boolean =
         base.isNotEmpty() && try {
             http.get(base.trimEnd('/') + healthPath)
             true
-        } catch (e: IOException) {
+        } catch (e: FleetIOException) {
             false
         }
 }

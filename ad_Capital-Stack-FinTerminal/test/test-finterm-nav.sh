@@ -31,7 +31,8 @@ dash = json.loads(read(os.path.join(app, "data/dashboards.json")))["dashboards"]
 srcs = json.loads(read(os.path.join(app, "data/sources.json")))["sources"]
 icons = set(re.findall(r'"([a-z0-9_]+)" to ', read(os.path.join(root, "ab_cloud-libs-shared/libs/ui-icons/src/commonMain/kotlin/com/diegonmarcos/superapp/uiicons/UiIcons.kt"))))
 kt = os.path.join(app, "app/src/main/java/com/diegonmarcos/capitalfinterm")
-shell, page, stack, pages_kt = (read(os.path.join(kt, f)) for f in ("ui/AppShell.kt", "ui/SectionPage.kt", "FinNavStack.kt", "Pages.kt"))
+cm = kt.replace("main/java", "commonMain/kotlin")  # #2490 a shared file is read from commonMain
+shell, page, stack, pages_kt = (read(os.path.join(cm if os.path.isfile(os.path.join(cm, f)) else kt, f)) for f in ("ui/AppShell.kt", "ui/SectionPage.kt", "FinNavStack.kt", "Pages.kt"))
 slug = lambda i: i.lower().replace("_", "-")
 secs = {s["id"]: s for s in ui["sections"]}
 # #2465 the sections reached from the bar: PM's rows (ui.rows) spelled out
@@ -134,7 +135,7 @@ mutant "the nav goes back to clean"         "$JE;d=L('build.json');d['ui']['nav_
 mutant "a section uses two rows"            "$JE;d=L('build.json');SEC(d,'eq')['nav_mode']='horizontal_two_rows';D('build.json',d)" "N1 section eq nav_mode"
 mutant "VL loses a row"                   "$JE;d=L('build.json');SEC(d,'vl')['groups'].pop();D('build.json',d)" "N1 section vl does not draw"
 mutant "a section loses its Home"           "$JE;d=L('build.json');SEC(d,'hg')['pages'].pop(0);D('build.json',d)" "N2 section hg does not open on Home"
-mutant "a section opens on a dashboard"     "$SUB;S('$KT/FinNavStack.kt','fun initial(): List<String> = LIST_ONLY','fun initial(): List<String> = listOf(LIST, \"dash:fx\")')" "N2 FinNavStack.initial()"
+mutant "a section opens on a dashboard"     "$SUB;S('app/src/commonMain/kotlin/com/diegonmarcos/capitalfinterm/FinNavStack.kt','fun initial(): List<String> = LIST_ONLY','fun initial(): List<String> = listOf(LIST, \"dash:fx\")')" "N2 FinNavStack.initial()"
 mutant "the shell drops the one-row nav"    "$SUB;S('$KT/ui/AppShell.kt','NavBarTopSecondRows(','NavBarTopSecondRowz(')" "N2 AppShell does not draw"
 mutant "the Homepage misses a sub-page"     "$JE;d=L('build.json');SEC(d,'fi')['pages'].pop();D('build.json',d)" "N3 section fi Homepage pages"
 mutant "a sub-page has no description"      "$JE;d=L('build.json');d['ui']['stacks']['nw'][0]['subtitle']='';D('build.json',d)" "N3 sub-page nw/economic-calendar has no one-line description"

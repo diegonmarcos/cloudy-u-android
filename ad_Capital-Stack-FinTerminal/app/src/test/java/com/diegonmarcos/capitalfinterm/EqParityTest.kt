@@ -1,12 +1,12 @@
 package com.diegonmarcos.capitalfinterm
 
-import java.io.File
-import org.json.JSONArray
-import org.json.JSONObject
+import com.diegonmarcos.capitalfinterm.json.JSONArray
+import com.diegonmarcos.capitalfinterm.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 /**
  * #1663 rule 16 field parity: every block (sub-page) and field (panel, its source, view, columns and items) the EQ page had before the #1612 regroup

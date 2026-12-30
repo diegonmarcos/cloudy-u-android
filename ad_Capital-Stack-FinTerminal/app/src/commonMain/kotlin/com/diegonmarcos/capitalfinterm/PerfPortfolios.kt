@@ -1,10 +1,9 @@
 package com.diegonmarcos.capitalfinterm
 
-import java.util.Locale
+import com.diegonmarcos.capitalfinterm.json.JSONObject
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
-import org.json.JSONObject
 
 /** #1722 one declared weighting scheme of a performance portfolio (data/portfolios.json): its id, the label shown and how the weights are made. */
 data class PerfScheme(val id: String, val label: String, val method: String)
@@ -256,7 +255,7 @@ object PerfPortfolios {
      */
     fun sort(rows: List<PerfRow>, key: String, descending: Boolean): List<PerfRow> {
         fun num(r: PerfRow): Double? = when (key) { SORT_WEIGHT -> r.weight; SORT_PERF -> r.perf; SORT_CONTRIB -> r.contribution; else -> null }
-        fun text(r: PerfRow): String = when (key) { SORT_NAME -> r.c.name; SORT_BUCKET -> r.c.bucket; else -> r.c.ticker }.lowercase(Locale.ROOT)
+        fun text(r: PerfRow): String = when (key) { SORT_NAME -> r.c.name; SORT_BUCKET -> r.c.bucket; else -> r.c.ticker }.lowercase()
         return if (key == SORT_WEIGHT || key == SORT_PERF || key == SORT_CONTRIB) {
             val (known, unknown) = rows.partition { num(it) != null }
             (if (descending) known.sortedByDescending { num(it)!! } else known.sortedBy { num(it)!! }) + unknown
@@ -310,10 +309,10 @@ object PerfPortfolios {
         return if (s.size % 2 == 1) s[s.size / 2] else (s[s.size / 2 - 1] + s[s.size / 2]) / 2.0
     }
 
-    fun f2(v: Double): String = String.format(Locale.ROOT, "%.2f", v)
-    fun f1(v: Double): String = String.format(Locale.ROOT, "%.1f", v)
-    fun s2(v: Double?): String = v?.let { String.format(Locale.ROOT, "%+.2f", it) } ?: FinFormat.DASH
-    fun s1(v: Double?): String = v?.let { String.format(Locale.ROOT, "%+.1f", it) } ?: FinFormat.DASH
+    fun f2(v: Double): String = finFmt("%.2f", v)
+    fun f1(v: Double): String = finFmt("%.1f", v)
+    fun s2(v: Double?): String = v?.let { finFmt("%+.2f", it) } ?: FinFormat.DASH
+    fun s1(v: Double?): String = v?.let { finFmt("%+.1f", it) } ?: FinFormat.DASH
 
     /** #1786 one period cell: a signed figure; a missing long window (12M, CAGR) reads "n/a" (not enough history), a missing short one the dash. */
     fun cell(v: Double?, period: String, decimals: Int = 2): String =

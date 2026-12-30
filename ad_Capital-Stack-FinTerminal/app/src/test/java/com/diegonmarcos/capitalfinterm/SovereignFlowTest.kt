@@ -1,5 +1,6 @@
 package com.diegonmarcos.capitalfinterm
 
+import com.diegonmarcos.capitalfinterm.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -121,7 +122,7 @@ class SovereignFlowTest {
         // the two sources are declared in the catalog, and the container's route is the one universe.json declares for it
         val sources = Catalog.parse(DataFiles.sourcesJson)
         assertTrue(sources.any { it.id == d.primarySource && it.fleetEndpoint.isNotBlank() } && sources.any { it.id == d.fallbackSource && it.endpoint.startsWith("https://") })
-        assertEquals(d.api, org.json.JSONObject(DataFiles.universeJson).getJSONObject("sovereign_returns").getString("route"))
+        assertEquals(d.api, JSONObject(DataFiles.universeJson).getJSONObject("sovereign_returns").getString("route"))
         val url = SovereignReturns.fallbackUrl(d, "https://h.test/v22/")
         assertTrue(url, url.startsWith("https://h.test/v22/series?series_ids=OECD%2FDSD_KEI%40DF_KEI%2F") && url.contains("%2FSWE.M.IRLT.PA._Z._Z._Z") && url.contains("%2C") && url.contains("&observations=1"))
         val body = "{\"series\":{\"docs\":[{\"series_code\":\"MEX.M.IRLT.PA._Z._Z._Z\",\"period\":[\"2025-12\",\"2026-01\",\"2026-02\"],\"value\":[5.0,6.0,6.0]}," +

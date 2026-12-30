@@ -196,7 +196,7 @@ private fun MarkzBar(d: MarkzDecl, s: MarkzInputs) {
 }
 
 @Composable
-private fun Kicker(text: String) = Text(text.uppercase(java.util.Locale.ROOT), color = LocalFinPalette.current.amber, style = FinType.label)
+private fun Kicker(text: String) = Text(text.uppercase(), color = LocalFinPalette.current.amber, style = FinType.label)
 
 @Composable
 private fun Body(text: String, modifier: Modifier = Modifier) = Text(text, modifier, color = LocalFinPalette.current.text2, style = FinType.body)
@@ -315,7 +315,7 @@ private fun MarkzSensy(d: MarkzDecl, s: MarkzInputs) {
         val cell = m.rows.getOrNull(r)?.cells?.getOrNull(c) ?: m.center
         val (head, math) = Markz.inspector(d, cell)
         Column(Modifier.fillMaxWidth().background(p.head2).padding(8.dp).testTag("markz:inspector")) {
-            Row { Text(d.word("inspector").uppercase(java.util.Locale.ROOT), color = p.amber, style = FinType.label); Spacer(Modifier.width(8.dp)); Text(head, color = p.text, style = FinType.caption) }
+            Row { Text(d.word("inspector").uppercase(), color = p.amber, style = FinType.label); Spacer(Modifier.width(8.dp)); Text(head, color = p.text, style = FinType.caption) }
             Text(math, color = p.text2, style = FinType.numSmall)
         }
     }
@@ -445,7 +445,7 @@ private fun MarkzMarkovitz(d: MarkzDecl, s: MarkzInputs, go: (String) -> Unit) {
         d.methodology.forEach { st ->
             Column(Modifier.fillMaxWidth().padding(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(st.step.uppercase(java.util.Locale.ROOT), color = p.amber, style = FinType.label)
+                    Text(st.step.uppercase(), color = p.amber, style = FinType.label)
                     Spacer(Modifier.width(8.dp))
                     Text(st.symbol, color = p.up, style = FinType.numSmall)
                 }
@@ -534,7 +534,7 @@ private fun MarkzSubstepPage(d: MarkzDecl, s: MarkzInputs, id: String, go: (Stri
     val st = d.substep(id) ?: return
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) { withContext(Dispatchers.IO) { MarkzStore.loadStats(ctx.applicationContext, d) } }
-    FinPanel(id.take(4).uppercase(java.util.Locale.ROOT), st.title) {
+    FinPanel(id.take(4).uppercase(), st.title) {
         Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Kicker(st.kicker)
             Body(st.text)
