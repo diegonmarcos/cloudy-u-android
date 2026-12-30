@@ -38,7 +38,7 @@
   },
   "maven": {
    "Apache-2.0": 263,
-   "MIT": 28,
+   "MIT": 29,
    "LicenseRef-Google-MLKit-Terms": 14,
    "NOASSERTION": 12,
    "BSD-3-Clause": 6,
@@ -7104,7 +7104,6 @@
    "kind": "maven",
    "declared_in": [
     "ab_cloud-libs-shared/libs/health/build.gradle",
-    "ab_cloud-libs-shared/libs/wallet/build.gradle",
     "ab_cloud-libs-shared/libs/writer-ui/build.gradle",
     "ac_cloud-contacts/app/build.gradle",
     "ac_cloud-dialer/app/build.gradle.kts",
@@ -7166,7 +7165,6 @@
     "ab_cloud-libs-shared/libs/media-viewer/build.gradle",
     "ab_cloud-libs-shared/libs/media/build.gradle",
     "ab_cloud-libs-shared/libs/ml-l-vision-mlkit/build.gradle",
-    "ab_cloud-libs-shared/libs/model-catalogue/build.gradle",
     "ab_cloud-libs-shared/libs/mounts/build.gradle",
     "ab_cloud-libs-shared/libs/nfc/build.gradle",
     "ab_cloud-libs-shared/libs/odf/build.gradle",
@@ -7314,7 +7312,6 @@
     "ab_cloud-libs-shared/libs/media-viewer/build.gradle",
     "ab_cloud-libs-shared/libs/media/build.gradle",
     "ab_cloud-libs-shared/libs/ml-l-vision-mlkit/build.gradle",
-    "ab_cloud-libs-shared/libs/model-catalogue/build.gradle",
     "ab_cloud-libs-shared/libs/mounts/build.gradle",
     "ab_cloud-libs-shared/libs/nfc/build.gradle",
     "ab_cloud-libs-shared/libs/odf/build.gradle",
@@ -7461,7 +7458,6 @@
    "declared_in": [
     "ab_cloud-libs-shared/libs/health/build.gradle",
     "ab_cloud-libs-shared/libs/shizuku-adb-debug-tools/build.gradle",
-    "ab_cloud-libs-shared/libs/wallet/build.gradle",
     "ac_cloud-gallery/gradle/libs.versions.toml",
     "ac_cloud-nix-on-droid/app/build.gradle",
     "ac_cloud-termux/app/build.gradle",
@@ -7529,7 +7525,6 @@
     "ab_cloud-libs-shared/libs/media-viewer/build.gradle",
     "ab_cloud-libs-shared/libs/media/build.gradle",
     "ab_cloud-libs-shared/libs/ml-l-vision-mlkit/build.gradle",
-    "ab_cloud-libs-shared/libs/model-catalogue/build.gradle",
     "ab_cloud-libs-shared/libs/mounts/build.gradle",
     "ab_cloud-libs-shared/libs/nfc/build.gradle",
     "ab_cloud-libs-shared/libs/odf/build.gradle",
@@ -7784,7 +7779,6 @@
     "ab_cloud-libs-shared/libs/media-viewer/build.gradle",
     "ab_cloud-libs-shared/libs/media/build.gradle",
     "ab_cloud-libs-shared/libs/ml-l-vision-mlkit/build.gradle",
-    "ab_cloud-libs-shared/libs/model-catalogue/build.gradle",
     "ab_cloud-libs-shared/libs/mounts/build.gradle",
     "ab_cloud-libs-shared/libs/nfc/build.gradle",
     "ab_cloud-libs-shared/libs/odf/build.gradle",
@@ -7928,7 +7922,6 @@
     "ab_cloud-libs-shared/libs/canvas-play/build.gradle",
     "ab_cloud-libs-shared/libs/chat/build.gradle",
     "ab_cloud-libs-shared/libs/clock-tools/build.gradle",
-    "ab_cloud-libs-shared/libs/contacts/build.gradle",
     "ab_cloud-libs-shared/libs/core/build.gradle",
     "ab_cloud-libs-shared/libs/datamanager/build.gradle",
     "ab_cloud-libs-shared/libs/devtools/build.gradle",
@@ -10795,6 +10788,17 @@
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "matrix"
   },
+  "maven:io.github.alexzhirkevich:qrose": {
+   "kind": "maven",
+   "declared_in": [
+    "ab_cloud-libs-shared/libs/wallet/build.gradle"
+   ],
+   "version": "1.0.1",
+   "scope": "shipped",
+   "licence": "MIT",
+   "licence_source": "POM 1.0.1",
+   "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
+  },
   "maven:io.github.awxkee:avif-coder-coil": {
    "kind": "maven",
    "declared_in": [
@@ -11500,6 +11504,7 @@
   "maven:org.jetbrains.compose.foundation:foundation": {
    "kind": "maven",
    "declared_in": [
+    "ab_cloud-libs-shared/libs/wallet/build.gradle",
     "ab_cloud-libs-shared/web/gradle/libs.versions.toml",
     "ac_cloud-c3-webserver/src-tauri/gen/android/app/src/main/java/com/diegonmarcos/cloudwebserver/web/build.gradle"
    ],
@@ -11512,6 +11517,7 @@
   "maven:org.jetbrains.compose.material3:material3": {
    "kind": "maven",
    "declared_in": [
+    "ab_cloud-libs-shared/libs/wallet/build.gradle",
     "ac_cloud-c3-webserver/src-tauri/gen/android/app/src/main/java/com/diegonmarcos/cloudwebserver/web/build.gradle"
    ],
    "version": "1.9.0",
@@ -11534,6 +11540,7 @@
   "maven:org.jetbrains.compose.runtime:runtime": {
    "kind": "maven",
    "declared_in": [
+    "ab_cloud-libs-shared/libs/wallet/build.gradle",
     "ab_cloud-libs-shared/web/gradle/libs.versions.toml",
     "ac_cloud-c3-webserver/src-tauri/gen/android/app/src/main/java/com/diegonmarcos/cloudwebserver/web/build.gradle"
    ],
@@ -11546,7 +11553,8 @@
   "maven:org.jetbrains.compose.runtime:runtime-saveable": {
    "kind": "maven",
    "declared_in": [
-    "ac_cloud-c3-webserver/src-tauri/gen/android/app/src/main/java/com/diegonmarcos/cloudwebserver/web/build.gradle"
+    "ac_cloud-c3-webserver/src-tauri/gen/android/app/src/main/java/com/diegonmarcos/cloudwebserver/web/build.gradle",
+    "ac_cloud-c3/app/build.gradle"
    ],
    "version": "1.9.3",
    "scope": "shipped",
@@ -11557,6 +11565,7 @@
   "maven:org.jetbrains.compose.ui:ui": {
    "kind": "maven",
    "declared_in": [
+    "ab_cloud-libs-shared/libs/wallet/build.gradle",
     "ab_cloud-libs-shared/web/gradle/libs.versions.toml",
     "ac_cloud-c3-webserver/src-tauri/gen/android/app/src/main/java/com/diegonmarcos/cloudwebserver/web/build.gradle"
    ],
@@ -11700,7 +11709,6 @@
     "ab_cloud-libs-shared/libs/light/build.gradle",
     "ab_cloud-libs-shared/libs/mail/build.gradle",
     "ab_cloud-libs-shared/libs/media-viewer/build.gradle",
-    "ab_cloud-libs-shared/libs/model-catalogue/build.gradle",
     "ab_cloud-libs-shared/libs/mounts/build.gradle",
     "ab_cloud-libs-shared/libs/nfc/build.gradle",
     "ab_cloud-libs-shared/libs/odf/build.gradle",
@@ -11743,6 +11751,7 @@
    "declared_in": [
     "ab_cloud-libs-shared/libs/fleet-endpoints/build.gradle",
     "ab_cloud-libs-shared/libs/ui-nav-bars/build.gradle",
+    "ab_cloud-libs-shared/libs/wallet/build.gradle",
     "ac_cloud-c3-webserver/src-tauri/gen/android/app/src/main/java/com/diegonmarcos/cloudwebserver/web/build.gradle",
     "ac_cloud-calc/app/build.gradle",
     "ac_cloud-chat/android/app/build.gradle",
@@ -11751,7 +11760,9 @@
     "ac_cloud-mail/wasm-logic/build.gradle.kts",
     "ac_cloud-matrix/gradle/libs.versions.toml",
     "ac_cloud-tools-small-llms/app/build.gradle",
-    "ac_cloud-vault/gradle/libs.versions.toml"
+    "ac_cloud-tools-small-llms/tools-core/build.gradle",
+    "ac_cloud-vault/gradle/libs.versions.toml",
+    "ac_cloud-wiki/app/build.gradle"
    ],
    "version": "1.9.0",
    "scope": "shipped",
@@ -11791,6 +11802,7 @@
   "maven:org.jetbrains.kotlinx:kotlinx-datetime": {
    "kind": "maven",
    "declared_in": [
+    "ab_cloud-libs-shared/libs/wallet/build.gradle",
     "ab_cloud-libs-shared/web/gradle/libs.versions.toml",
     "ac_cloud-calc/app/build.gradle",
     "ac_cloud-calc/sheet/build.gradle",
@@ -11819,12 +11831,12 @@
     "ab_cloud-libs-shared/libs/json-viewer/build.gradle",
     "ab_cloud-libs-shared/libs/keyboard/build.gradle",
     "ab_cloud-libs-shared/libs/mail/build.gradle",
-    "ab_cloud-libs-shared/libs/model-catalogue/build.gradle",
     "ab_cloud-libs-shared/libs/mounts-engine/build.gradle",
     "ab_cloud-libs-shared/libs/mounts/build.gradle",
     "ab_cloud-libs-shared/libs/platform/build.gradle",
     "ab_cloud-libs-shared/libs/rclone/build.gradle",
     "ab_cloud-libs-shared/libs/updater/build.gradle",
+    "ab_cloud-libs-shared/libs/wallet/build.gradle",
     "ab_cloud-libs-shared/web/gradle/libs.versions.toml",
     "ac_cloud-c3-webserver/src-tauri/gen/android/app/build.gradle.kts",
     "ac_cloud-c3-webserver/src-tauri/gen/android/app/src/main/java/com/diegonmarcos/cloudwebserver/web/build.gradle",
@@ -11842,6 +11854,7 @@
     "ac_cloud-mail/gradle/libs.versions.toml",
     "ac_cloud-matrix/gradle/libs.versions.toml",
     "ac_cloud-me/app/build.gradle",
+    "ac_cloud-myterminal/hub/build.gradle",
     "ac_cloud-notes/packages/frontend/apps/android/App/gradle/libs.versions.toml",
     "ac_cloud-search/core/build.gradle",
     "ac_cloud-tools-small-llms/app/build.gradle",
@@ -11886,7 +11899,6 @@
     "ab_cloud-libs-shared/libs/cgc-3d/build.gradle",
     "ab_cloud-libs-shared/libs/chat/build.gradle",
     "ab_cloud-libs-shared/libs/clock-tools/core/build.gradle",
-    "ab_cloud-libs-shared/libs/contacts/build.gradle",
     "ab_cloud-libs-shared/libs/decisions-core/build.gradle",
     "ab_cloud-libs-shared/libs/decisions-engine/build.gradle",
     "ab_cloud-libs-shared/libs/decisions-link/build.gradle",

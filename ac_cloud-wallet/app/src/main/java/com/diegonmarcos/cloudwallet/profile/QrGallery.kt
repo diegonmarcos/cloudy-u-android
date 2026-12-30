@@ -45,6 +45,7 @@ import com.google.zxing.qrcode.QRCodeWriter
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import com.diegonmarcos.superapp.fleetdata.FleetData
 import com.diegonmarcos.superapp.wallet.QrcodesData
+import com.diegonmarcos.superapp.wallet.manifestText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject

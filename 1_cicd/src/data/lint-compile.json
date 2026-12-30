@@ -3,7 +3,7 @@
  "compile": {
   "android": {
    "ac_cloud-wallet": {
-    "task": ":app:compileDebugKotlin"
+    "task": ":app:compileDebugKotlinAndroid"
    },
    "ac_cloud-tasks": {
     "task": ":app:compileDebugKotlin"

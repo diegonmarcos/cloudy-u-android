@@ -1,11 +1,16 @@
+// Kotlin Multiplatform (#2490): the screens, records and logic are src/commonMain (also the web page of Cloud Wallet); the phone's side is
+// src/androidMain, the browser's src/wasmJsMain.
 plugins {
     id 'com.android.library'
-    id 'org.jetbrains.kotlin.android'
+    id 'fleet.kmp.lib'
     // Kotlin 2.0+ Compose compiler is a standalone plugin (replaces the old
     // composeOptions.kotlinCompilerExtensionVersion). Version pinned in root
     // build.gradle to the Kotlin version (2.3.20).
     id 'org.jetbrains.kotlin.plugin.compose'
 }
+
+// fleet.kmp.lib applies this too; named here because the module IS multiplatform and the wasm purity guard (W4) reads it from the module
+apply plugin: 'org.jetbrains.kotlin.multiplatform'
 
 // The CONSUMING app's build.json is read first (this module is shared BY REFERENCE into other repos); an absent `ui` falls back to
 // this module's home repo.
@@ -50,13 +55,31 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = '17' }
+}
+
+kotlin {
+    sourceSets {
+        // the Robolectric suite stays where every guard and ship filter knows unit tests: src/test
+        androidUnitTest.kotlin.srcDir('src/test/java')
+        commonMain.dependencies {
+            api 'org.jetbrains.compose.runtime:runtime:1.9.3'
+            api 'org.jetbrains.compose.ui:ui:1.9.3'
+            api 'org.jetbrains.compose.foundation:foundation:1.9.3'
+            implementation 'org.jetbrains.compose.material3:material3:1.9.0'
+            // #531/#533 the wallet's top-level tabs are the fleet's ONE bottom nav (Compose island).
+            api project(':libs:bottomnav')
+            implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'
+            implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0'
+            implementation 'org.jetbrains.kotlinx:kotlinx-datetime:0.7.1'
+        }
+        if (findProperty('fleet.wasm') == 'true') wasmJsMain.dependencies {
+            implementation 'io.github.alexzhirkevich:qrose:1.0.1'
+        }
+    }
 }
 
 dependencies {
     implementation project(':libs:core')
-    // #531/#533 the wallet's top-level tabs are the fleet's ONE bottom nav (Compose island).
-    implementation project(':libs:bottomnav')
     // #1562 the vCard contact (personal/qrcodes, tier 1) is read from Cloud Account at runtime, never baked into the APK.
     implementation project(':libs:fleet-data-client')
 
@@ -73,11 +96,8 @@ dependencies {
     implementation 'androidx.compose.ui:ui'
     implementation 'androidx.compose.foundation:foundation'
     implementation 'androidx.compose.material3:material3'
-    implementation 'androidx.compose.animation:animation'
-    implementation 'androidx.compose.runtime:runtime'
     // activity-compose for rememberLauncherForActivityResult — used by
-    // the wallet's Add-card bottom sheet to drive the .vcf / .pkpass
-    // / .pass file picker.
+    // the wallet's file pickers.
     implementation 'androidx.activity:activity-compose:1.9.0'
 
     // JavaMail for Android — IMAP scanner (Mail Connector in Config tab).
