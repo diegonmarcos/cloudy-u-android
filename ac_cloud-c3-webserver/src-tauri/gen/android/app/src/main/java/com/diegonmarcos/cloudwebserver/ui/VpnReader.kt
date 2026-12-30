@@ -28,7 +28,7 @@ object VpnReader {
         override fun onStateChange(newState: Tunnel.State) {}
     }
 
-    fun read(ctx: Context, vpn: org.json.JSONObject?): VpnReading {
+    fun read(ctx: Context, vpn: com.diegonmarcos.cloudwebserver.json.JSONObject?): VpnReading {
         val now = System.currentTimeMillis()
         val b = be(ctx)
         val decls = VpnModel.decls(vpn)

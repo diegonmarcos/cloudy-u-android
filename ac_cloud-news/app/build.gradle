@@ -291,6 +291,7 @@ dependencies {
     implementation project(':libs:web-core')   // #1371 the fleet's one web view (CloudWeb, WebProfile)
     implementation project(':libs:analytics')
     implementation project(':libs:core')
+    implementation project(':libs:fleet-endpoints-android')   // FleetBoot: the bearer path of libs:core's log upload
     implementation project(':libs:databackend')   // #825 DataBackendClient: this app binds an engine
     implementation project(':libs:updater')
     implementation project(':libs:apify')   // #1470 the shared Apify backend + token store

@@ -24,7 +24,7 @@ import java.util.Date
  * The token is DELIVERED from the owner's vault by Cloud Account (App credentials fleet.mesh_token, build.json::fleet_token); Paste / Generate / Rotate are the fallback and read \"not in vault\" until the vault holds the same value. There is no phone-to-vault write path.
  */
 @Composable
-fun FleetTokenPage() {
+fun PhoneFleetTokenPage() {
     val ctx = LocalContext.current
     val vault = remember { FleetTokens.of(ctx) }
     var tick by remember { mutableStateOf(0) }

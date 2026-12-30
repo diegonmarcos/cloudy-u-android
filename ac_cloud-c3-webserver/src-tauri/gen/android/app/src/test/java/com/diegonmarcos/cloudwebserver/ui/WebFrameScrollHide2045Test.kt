@@ -42,6 +42,8 @@ import androidx.compose.ui.Modifier
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class)
 class WebFrameScrollHide2045Test {
+    @org.junit.Before fun installDevice() { com.diegonmarcos.cloudwebserver.device = com.diegonmarcos.cloudwebserver.AndroidDevice }   // #2490 the app does this
+
     private val compose = createAndroidComposeRule<ComponentActivity>()
 
     @get:Rule

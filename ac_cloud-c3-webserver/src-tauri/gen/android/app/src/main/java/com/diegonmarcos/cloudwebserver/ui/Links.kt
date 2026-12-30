@@ -1,6 +1,5 @@
 package com.diegonmarcos.cloudwebserver.ui
 
-import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,14 +16,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.Alignment
 import com.diegonmarcos.cloudwebserver.Api
 import com.diegonmarcos.cloudwebserver.absolute
+import com.diegonmarcos.cloudwebserver.buildUri
+import com.diegonmarcos.cloudwebserver.parseUri
 import kotlinx.coroutines.launch
-import org.json.JSONObject
+import com.diegonmarcos.cloudwebserver.json.JSONObject
 
 /**
  * The link-open declaration (build.json::links, /__app__/api/links), native: a tapped link is classified by the first type whose
@@ -40,20 +40,16 @@ object Links {
     var asking by mutableStateOf<Pair<String, JSONObject>?>(null)
     var embedded by mutableStateOf<String?>(null)
 
-    private const val PREFS = "c3_links"
+    fun remembered(ctx: PlatformContext, type: String): String? = linkPrefGet(ctx, type)
 
-    fun remembered(ctx: Context, type: String): String? = runCatching { ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(type, null) }.getOrNull()
-
-    fun remember(ctx: Context, type: String, choice: String?) {
-        runCatching { ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().apply { if (choice == null) remove(type) else putString(type, choice) }.apply() }
-    }
+    fun remember(ctx: PlatformContext, type: String, choice: String?) = linkPrefPut(ctx, type, choice)
 
     private fun names(): List<String> = endpoints.map { it.optString("name") }
 
     /** classifyLink: the first declared type matching the URL's scheme and host locality. */
     fun classify(url: String): JSONObject? {
         val d = decl ?: return null
-        val u = runCatching { java.net.URI(url) }.getOrNull() ?: return null
+        val u = parseUri(url) ?: return null
         val scheme = u.scheme?.lowercase().orEmpty()
         val host = u.host.orEmpty()
         val local = host == "127.0.0.1" || host == "localhost" || host == "[::1]" || host == "::1" || host in names()
@@ -67,17 +63,17 @@ object Links {
 
     /** embedUrl: a private name becomes 127.0.0.1 and its declared port. */
     fun embedUrl(url: String): String {
-        val u = runCatching { java.net.URI(url) }.getOrNull() ?: return url
+        val u = parseUri(url) ?: return url
         val ep = endpoints.firstOrNull { it.optString("name") == u.host } ?: return url
         val port = if (u.port > 0) u.port else ep.optInt("port")
-        return runCatching { java.net.URI(u.scheme, u.userInfo, "127.0.0.1", port, u.path, u.query, u.fragment).toString() }.getOrDefault(url)
+        return buildUri(u.copy(host = "127.0.0.1", port = port)) ?: url
     }
 
     fun choiceLabel(id: String): String = decl?.optJSONArray("choices").objs().firstOrNull { it.optString("id") == id }?.optString("label")?.ifEmpty { null } ?: id
 }
 
 /** Opens [href] the declared way (asks, or runs the one / remembered choice). */
-fun openLink(ctx: Context, href: String, actions: Actions) {
+fun openLink(ctx: PlatformContext, href: String, actions: Actions) {
     val url = Api.absolute(href)
     val t = Links.classify(url)
     val choices = t?.optJSONArray("choices").strs()
@@ -102,7 +98,7 @@ private fun runChoice(choice: String, url: String, actions: Actions) {
 /** The chooser sheet and the embedded view, hosted once by the shell; loads the declaration and the endpoint names once. */
 @Composable
 fun LinkHost() {
-    val ctx = LocalContext.current
+    val ctx = platformContext()
     val actions = rememberActions {}
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) {
@@ -137,7 +133,7 @@ fun LinkHost() {
     }
     Links.embedded?.let { url ->
         val handle = remember(url) { FrameHandle() }
-        androidx.activity.compose.BackHandler { if (!handle.back()) Links.embedded = null }
+        PlatformBack { if (!handle.back()) Links.embedded = null }
         Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).testTag("c3_embedded")) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Act("‹ Back", "c3_embedded_close") { if (!handle.back()) Links.embedded = null }

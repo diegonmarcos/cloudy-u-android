@@ -34,7 +34,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
@@ -42,9 +41,10 @@ import androidx.compose.ui.unit.dp
 import com.diegonmarcos.cloudwebserver.Api
 import com.diegonmarcos.cloudwebserver.Decl
 import com.diegonmarcos.cloudwebserver.absolute
+import com.diegonmarcos.cloudwebserver.urlDecode
 import kotlinx.coroutines.launch
-import org.json.JSONArray
-import org.json.JSONObject
+import com.diegonmarcos.cloudwebserver.json.JSONArray
+import com.diegonmarcos.cloudwebserver.json.JSONObject
 
 /** The web shell's ROOT_STATUS: badge tone and words per /__app__/api/roots status. */
 private val ROOT_STATUS = mapOf(
@@ -94,7 +94,7 @@ fun PagesSection(sub: String, open: (String, String?) -> Unit = { _, _ -> }) {
 @Composable
 private fun RootList(title: String, rows: List<JSONObject>, empty: String, bump: () -> Unit, open: (String) -> Unit) {
     val actions = rememberActions(bump)
-    val ctx = LocalContext.current
+    val ctx = platformContext()
     val expandedRoots = remember { mutableStateListOf<String>() }
     Card("$title · ${rows.size}", "c3_roots") {
         if (rows.isEmpty()) Note(empty)
@@ -224,13 +224,13 @@ private fun BrowserRoot(r: JSONObject, close: () -> Unit) {
     val handle = remember(r.optString("id")) { FrameHandle() }
     var path by remember(r.optString("id")) { mutableStateOf("") }
     var err by remember { mutableStateOf<String?>(null) }
-    val ctx = LocalContext.current
+    val ctx = platformContext()
     val actions = rememberActions {}
     val prefix = Api.url(Api.rootPath(r.optString("id"), ""))
     Column(Modifier.fillMaxSize().testTag("c3_browser_${r.optString("id")}")) {
         RootBar(r, path, handle, close, Api.url(Api.rootPath(r.optString("id"), path)))
         err?.let { ErrorNote(it) }
-        WebFrame(prefix, handle, Modifier.weight(1f), onLocation = { u -> path = java.net.URLDecoder.decode(u.removePrefix(prefix).substringBefore('?'), "UTF-8") }, onError = { err = it }, onLink = { openLink(ctx, it, actions) })
+        WebFrame(prefix, handle, Modifier.weight(1f), onLocation = { u -> path = urlDecode(u.removePrefix(prefix).substringBefore('?')) }, onError = { err = it }, onLink = { openLink(ctx, it, actions) })
     }
 }
 
@@ -248,7 +248,7 @@ private fun ExplorerRoot(r: JSONObject, close: () -> Unit) {
     val tree = remember(id) { mutableStateMapOf<String, JSONObject>() }
     var sel by remember(id) { mutableStateOf("") }
     val handle = remember(id, framework) { FrameHandle() }
-    val ctx = LocalContext.current
+    val ctx = platformContext()
     val actions = rememberActions {}
     var err by remember { mutableStateOf<String?>(null) }
     suspend fun ls(path: String) {
@@ -308,7 +308,7 @@ private fun TreeLevel(tree: Map<String, JSONObject>, path: String, depth: Int, s
 fun ServedPages(tick: Int, bump: () -> Unit, open: (String, String?) -> Unit = { _, _ -> }) {
     val served = rememberObj(Api.SERVED, tick)
     val actions = rememberActions(bump)
-    val ctx = LocalContext.current
+    val ctx = platformContext()
     Loaded(served, "served pages") { pg ->
         val rows = pg.objs("rows")
         Card("Served pages · ${rows.size}", "c3_served") {
@@ -434,7 +434,7 @@ fun AuthSubPage(tab: String) {
 /** The drawn payload of a sub-page route (split from [SubPage] so a payload can be drawn without the server). */
 @Composable
 fun SubPageBody(p: JSONObject, actions: Actions) {
-    val ctx = LocalContext.current
+    val ctx = platformContext()
     run {
         p.optString("note").takeIf { it.isNotEmpty() }?.let { Note(it) }
         p.objs("groups").forEach { g ->
@@ -466,7 +466,7 @@ fun SubPageBody(p: JSONObject, actions: Actions) {
 /** #2001 an auth secret row: masked by default; Reveal asks the server for the value at that moment (Api.AUTH_REVEAL), Hide drops it again, Copy copies it. */
 @Composable
 fun SecretRow(key: String, sc: JSONObject) {
-    val ctx = LocalContext.current
+    val ctx = platformContext()
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var shown by remember { mutableStateOf<String?>(null) }
     val parts = key.split(".")

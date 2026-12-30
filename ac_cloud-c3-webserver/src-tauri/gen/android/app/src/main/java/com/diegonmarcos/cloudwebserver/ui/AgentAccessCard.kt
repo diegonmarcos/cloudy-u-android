@@ -17,7 +17,7 @@ import com.diegonmarcos.superapp.perms.PermsSettings
 
 /** #2277 Configs > Server > Agent access: the accessibility service's real state, the app's own switch and the way to Android's page. */
 @Composable
-fun AgentAccessCard() {
+fun PhoneAgentAccessCard() {
     val ctx = LocalContext.current
     val (tick, bump) = rememberTick()
     // read again when the window gets the focus back (from Android's Accessibility page)

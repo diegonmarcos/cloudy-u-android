@@ -9,7 +9,7 @@ import com.diegonmarcos.cloudwebserver.ui.VpnMeshReading
 import com.diegonmarcos.cloudwebserver.ui.VpnModel
 import com.diegonmarcos.cloudwebserver.ui.VpnPeer
 import com.diegonmarcos.cloudwebserver.ui.VpnReading
-import org.json.JSONObject
+import com.diegonmarcos.cloudwebserver.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
