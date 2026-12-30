@@ -288,6 +288,6 @@ dependencies {
 if (findProperty('fleet.wasm') == 'true') {
     apply plugin: 'org.jetbrains.compose'   // puts skiko.mjs beside the page; the root declares the version
     // values the page reads that the Gradle script computes, as the APK's BuildConfig holds them
-    ext.fleetWebDocs = [vcards: uiVcards, website: profileWebsite]
+    ext.fleetWebDocs = [vcards: uiVcards]
     apply from: '../../ab_cloud-libs-shared/web-host/fleet-web.gradle'   // Main.kt, index.html, the declarations
 }

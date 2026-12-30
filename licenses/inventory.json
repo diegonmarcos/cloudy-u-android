@@ -4589,6 +4589,14 @@
    "licence_source": "inherits ac_cloud-vault",
    "within_upstream_module": "vault"
   },
+  "asset:ac_cloud-wallet/web-fonts/NotoEmoji.ttf": {
+   "kind": "asset",
+   "declared_in": [
+    "ac_cloud-wallet/web-fonts/NotoEmoji.ttf"
+   ],
+   "licence": "OFL-1.1",
+   "licence_source": "ac_cloud-wallet/web-fonts/OFL.txt (google/fonts ofl/notoemoji, unmodified). sha256 de6c18832938afc99caf132b39d6a30a19bac7f2e812e28db2535b4608d27551"
+  },
   "asset:ac_cloud-wiki/app/src/main/assets/chronos/vendor/font-awesome/6.4.0/webfonts/fa-brands-400.ttf": {
    "kind": "asset",
    "declared_in": [

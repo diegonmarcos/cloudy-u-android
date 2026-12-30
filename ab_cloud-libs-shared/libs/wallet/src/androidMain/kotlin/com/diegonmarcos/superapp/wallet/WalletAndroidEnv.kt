@@ -1,5 +1,11 @@
 package com.diegonmarcos.superapp.wallet
 
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.graphics.toArgb
+import com.google.zxing.EncodeHintType
+import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -48,16 +54,42 @@ class WalletAndroidEnv(private val ctx: Context) : WalletEnv {
         withContext(Dispatchers.IO) { WalletImages.load(ctx, name, targetWidth) }
 
     @Composable
-    override fun QrImage(payload: String, description: String, modifier: Modifier) {
-        val bitmap = remember(payload) { qrBitmap(payload) }
-        if (bitmap != null) Image(bitmap, contentDescription = description, modifier = modifier)
+    override fun QrImage(payload: String, description: String, modifier: Modifier, ink: QrInk) {
+        BoxWithConstraints(modifier) {
+            val size = if (constraints.hasBoundedWidth && constraints.maxWidth > 0) constraints.maxWidth else QR_PX
+            val bitmap = remember(payload, size, ink) { qrBitmap(payload, size, ink) }
+            if (bitmap != null) Image(bitmap, contentDescription = description, modifier = Modifier.fillMaxSize())
+        }
     }
 
-    private fun qrBitmap(payload: String): ImageBitmap? = runCatching {
-        val matrix = QRCodeWriter().encode(payload, BarcodeFormat.QR_CODE, QR_PX, QR_PX)
-        val pixels = IntArray(QR_PX * QR_PX) { if (matrix[it % QR_PX, it / QR_PX]) android.graphics.Color.BLACK else android.graphics.Color.WHITE }
-        Bitmap.createBitmap(pixels, QR_PX, QR_PX, Bitmap.Config.RGB_565).asImageBitmap()
+    private fun qrBitmap(payload: String, size: Int, ink: QrInk): ImageBitmap? = runCatching {
+        val hints = mapOf(
+            EncodeHintType.ERROR_CORRECTION to if (ink.high) ErrorCorrectionLevel.H else ErrorCorrectionLevel.L,
+            EncodeHintType.MARGIN to ink.margin,
+        )
+        val matrix = QRCodeWriter().encode(payload, BarcodeFormat.QR_CODE, size, size, hints)
+        val pixels = IntArray(size * size) {
+            val x = it % size
+            val y = it / size
+            if (matrix[x, y]) ink.at((x + y).toFloat() / (size * 2)).toArgb() else android.graphics.Color.WHITE
+        }
+        Bitmap.createBitmap(pixels, size, size, Bitmap.Config.ARGB_8888).asImageBitmap()
     }.getOrNull()
+
+    override suspend fun localImage(path: String): ImageBitmap? = withContext(Dispatchers.IO) {
+        if (path.isBlank()) null else runCatching { BitmapFactory.decodeFile(path)?.asImageBitmap() }.getOrNull()
+    }
+
+    @Composable
+    override fun qrManifest(): State<Served?> = produceState<Served?>(null, ctx) {
+        value = withContext(Dispatchers.IO) { Served(QrcodesData.manifestText(ctx)) }
+        FleetData.observe(ctx, QrcodesData.DATASET) { it }.collect { text -> if (text != null) value = Served(text) }
+    }
+
+    override val hasSystemBack = true
+
+    @Composable
+    override fun BackHandler(onBack: () -> Unit) = androidx.activity.compose.BackHandler(onBack = onBack)
 
     private fun view(uri: Uri) { runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, uri)) } }
     override fun openUrl(url: String) = view(Uri.parse(url))

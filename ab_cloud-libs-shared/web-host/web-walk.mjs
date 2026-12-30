@@ -20,8 +20,9 @@ const { ui, web } = JSON.parse(fs.readFileSync(path.join(app, "build.json"), "ut
 const scenes = web?.walk_scenes || [];
 // web.walk_controls: {"<page>": [top, bottom]}, the band (fractions of the height) where that page draws controls next to a framed page
 const controls = web?.walk_controls || {};
+// web.walk_extra: screens with an address but no place in the nav (an overlay), walked like a page
 // one visit per address: a settings page may share its id with a section, and the address opens the section
-const pages = [...new Set(ui.sections.flatMap((s) => (s.pages && s.pages.length ? s.pages : [s]).map((p) => p.id)))].concat(scenes);
+const pages = [...new Set(ui.sections.flatMap((s) => (s.pages && s.pages.length ? s.pages : [s]).map((p) => p.id)))].concat(scenes, web?.walk_extra || []);
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".wasm": "application/wasm", ".json": "application/json", ".ttf": "font/ttf", ".glb": "model/gltf-binary" };
 const BASE = "https://fleet.test/";   // a secure context, as published: crypto.subtle and the clipboard exist only there
 const RAW = "/diegonmarcos/cloudy-u-android/main/";
