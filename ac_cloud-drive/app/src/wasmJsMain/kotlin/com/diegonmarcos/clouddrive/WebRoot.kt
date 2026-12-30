@@ -112,9 +112,9 @@ private fun TabPage(tabId: String, addressed: String?) {
     }
     Column(Modifier.fillMaxSize()) {
         if (pages.size > 1) PageTabs(pages, picked ?: pages.first().id, onSelect = { picked = it.id })
-        // the section itself shows its first page, the one its marked tab names
+        // the section itself shows its first page (the marked tab) under the section's own name, so its address and the page's differ
         val open = pages.firstOrNull { it.id == picked } ?: pages.firstOrNull()
-        val name = listOfNotNull(section?.label, open?.label).joinToString(" · ")
+        val name = listOfNotNull(section?.label, pages.firstOrNull { it.id == picked }?.label).joinToString(" · ")
         val shared = webPage(tabId, open?.id.orEmpty(), name)
         Box(Modifier.weight(1f).fillMaxWidth().padding(if (shared == null) 12.dp else 0.dp)) {
             if (shared != null) shared() else Text("$name: $PENDING", style = MaterialTheme.typography.bodyMedium)
