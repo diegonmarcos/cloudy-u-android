@@ -3,6 +3,8 @@ package com.diegonmarcos.cloudagenda
 import com.diegonmarcos.cloudagenda.data.MockStatus
 import com.diegonmarcos.cloudagenda.data.MockTasks
 import com.diegonmarcos.cloudagenda.data.parse
+import com.diegonmarcos.cloudagenda.time.LocalDate
+import com.diegonmarcos.cloudagenda.time.YearMonth
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -11,8 +13,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.io.File
-import java.time.LocalDate
-import java.time.YearMonth
 
 /** The mock fixture (assets/mock-tasks.json) and the pure arrangement of it for each view. */
 @RunWith(RobolectricTestRunner::class)

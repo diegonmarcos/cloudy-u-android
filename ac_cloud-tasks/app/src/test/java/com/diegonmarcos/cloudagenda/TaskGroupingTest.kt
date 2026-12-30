@@ -5,9 +5,9 @@ import com.diegonmarcos.cloudagenda.data.Task
 import com.diegonmarcos.cloudagenda.data.TaskGrouping
 import com.diegonmarcos.cloudagenda.data.TaskNode
 import com.diegonmarcos.cloudagenda.data.TaskStatus
+import com.diegonmarcos.cloudagenda.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import java.time.LocalDate
 
 /** Tasks > List groups by due date (the deadline, else the target). */
 class TaskGroupingTest {

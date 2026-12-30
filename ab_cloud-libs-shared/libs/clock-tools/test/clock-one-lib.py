@@ -45,7 +45,7 @@ def code(text):
 
 # K1
 ksrc = os.path.join(LIB, "src", "main", "java", "com", "diegonmarcos", "clocktools")
-core = os.path.join(LIB, "core", "src", "main", "kotlin", "com", "diegonmarcos", "clocktools")
+core = os.path.join(LIB, "core", "src", "commonMain", "kotlin", "com", "diegonmarcos", "clocktools")
 for f in ("ClockEngine.kt", "ClockService.kt", "ClockReceiver.kt", "RingActivity.kt", "ClockHost.kt", "ui/ClockScreens.kt", "ui/WorldClock.kt"):
     if not os.path.isfile(os.path.join(ksrc, f)):
         bad.append("K1 libs:clock-tools lacks %s" % f)
@@ -54,7 +54,7 @@ for f in ("ClockLogic.kt", "ClockModel.kt", "ClockConfig.kt", "Sun.kt", "WorldTa
         bad.append("K1 libs:clock-tools/core lacks %s" % f)
 if "pitest {" not in read(LIB, "core", "build.gradle") or "mutationThreshold" not in read(LIB, "core", "build.gradle"):
     bad.append("K1 libs:clock-tools/core/build.gradle has no PIT mutation gate")
-if not glob.glob(os.path.join(LIB, "core", "src", "test", "kotlin", "**", "*Test.kt"), recursive=True):
+if not glob.glob(os.path.join(LIB, "core", "src", "commonTest", "kotlin", "**", "*Test.kt"), recursive=True):
     bad.append("K1 libs:clock-tools/core has no test suite")
 classes = json.loads(read(ROOT, "1_cicd", "src", "data", "lib-classes.json") or "{}").get("libs", {})
 if classes.get("clock-tools", {}).get("class") != "gui":
@@ -123,7 +123,7 @@ if os.path.isdir(os.path.join(ROOT, "ac_cloud-calc", "clock")):
 tasks = json.loads(read(ROOT, "ac_cloud-tasks", "build.json") or "{}")
 sec = next((s for s in tasks.get("ui", {}).get("sections", []) if s.get("id") == "clock"), {})
 # #2054 the Clock section's pages are the Clock's subpages (its top subpage bar), every one of them: ClockSubpages.IDS
-subs = re.findall(r'"([\w-]+)"', (re.search(r"IDS[^=]*=\s*listOf\(([^)]*)\)", code(read(ROOT, "ab_cloud-libs-shared", "libs", "clock-tools", "core", "src", "main", "kotlin", "com", "diegonmarcos", "clocktools", "ClockSubpages.kt"))) or re.match("()", "")).group(1))
+subs = re.findall(r'"([\w-]+)"', (re.search(r"IDS[^=]*=\s*listOf\(([^)]*)\)", code(read(ROOT, "ab_cloud-libs-shared", "libs", "clock-tools", "core", "src", "commonMain", "kotlin", "com", "diegonmarcos", "clocktools", "ClockSubpages.kt"))) or re.match("()", "")).group(1))
 if not subs or sorted(p.get("id") for p in sec.get("pages", [])) != sorted(subs) or "clock" not in tasks.get("ui", {}).get("bottom_nav", []):
     bad.append("K4 Cloud Tasks' island does not declare the Clock section (build.json::ui.sections[clock], #1964)")
 tapp = code(read(ROOT, "ac_cloud-tasks", "app", "src", "main", "java", "com", "diegonmarcos", "cloudagenda", "ui", "TasksApp.kt"))

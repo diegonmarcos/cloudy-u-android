@@ -4,6 +4,7 @@ import com.diegonmarcos.cloudagenda.data.SampleProjects
 import com.diegonmarcos.cloudagenda.data.TaskStatus
 import com.diegonmarcos.cloudagenda.data.TasksDb
 import com.diegonmarcos.cloudagenda.data.TasksRepository
+import com.diegonmarcos.cloudagenda.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -13,7 +14,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.io.File
-import java.time.LocalDate
 
 /** #1757 the Traveling sample project: the data, and its idempotent, flagged, deletable seeding. */
 @RunWith(RobolectricTestRunner::class)

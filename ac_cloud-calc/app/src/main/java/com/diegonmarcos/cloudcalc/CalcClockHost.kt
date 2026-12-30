@@ -3,10 +3,12 @@ package com.diegonmarcos.cloudcalc
 import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.Composable
+import com.diegonmarcos.clocktools.ClockCatalogue
 import com.diegonmarcos.clocktools.ClockConfig
 import com.diegonmarcos.clocktools.ClockHost
 import com.diegonmarcos.clocktools.ClockPlace
 import com.diegonmarcos.clocktools.ClockPlaces
+import com.diegonmarcos.clocktools.clockFold
 import com.diegonmarcos.cloudcalc.ui.CalcTheme
 import com.diegonmarcos.cloudcalc.ui.WorldAssets
 import com.diegonmarcos.cloudcalc.ui.WorldMap as CalcWorldMap
@@ -29,9 +31,10 @@ class CalcClockHost : ClockHost() {
     /** #1423 / #1547 the worldmap/cities runtime dataset: coordinates for #1667's day bars, the city picker's catalogue. */
     override fun places(ctx: Context): ClockPlaces = ClockPlaces { c ->
         WorldAssets.catalogue(c)?.let { cat ->
-            ClockPlaces.Catalogue(
+            ClockCatalogue(
                 cat.cities.map { ClockPlace(it.name, cat.countries[it.country] ?: it.country, it.zone, it.lat, it.lon, it.capital) },
                 cat.zones,
+                ::clockFold,
             )
         }
     }

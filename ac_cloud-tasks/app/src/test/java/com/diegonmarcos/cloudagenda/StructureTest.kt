@@ -4,6 +4,7 @@ import com.diegonmarcos.cloudagenda.data.MockTasks
 import com.diegonmarcos.cloudagenda.data.parse
 import com.diegonmarcos.cloudagenda.data.Structure
 import com.diegonmarcos.cloudagenda.data.TaskTree
+import com.diegonmarcos.cloudagenda.time.LocalDate
 import com.diegonmarcos.superapp.uikit.KitFileTree
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -11,7 +12,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.io.File
-import java.time.LocalDate
 
 /**
  * #1461 the tabs hang on Cloud Me's own structure (#2475: a SYNTHETIC vault-rows document, repos.outline.json and build.json::ui.sections[tasks]), read

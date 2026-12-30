@@ -53,12 +53,7 @@ import com.diegonmarcos.clocktools.ClockLook
 import com.diegonmarcos.clocktools.Wheel
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
-import java.time.Instant
-import java.time.ZoneId
-import kotlin.math.PI
-import kotlin.math.cos
 import kotlin.math.min
-import kotlin.math.sin
 
 /*
  * #1970 the Clock's own drawing parts, in the host app's MaterialTheme (no vendor artwork, no icon assets): the wheel
@@ -172,31 +167,6 @@ fun ProgressRing(progress: Float, modifier: Modifier = Modifier, color: Color = 
             drawArc(color, -90f, 360f * progress.coerceIn(0f, 1f), false, tl, Size(d, d), style = Stroke(w, cap = StrokeCap.Round))
         }
         content()
-    }
-}
-
-/** An analog dial of [zone]'s time at [now]: 12 hour marks, hour, minute and second hands. */
-@Composable
-fun AnalogDial(now: Long, zone: ZoneId, modifier: Modifier = Modifier) {
-    val scheme = MaterialTheme.colorScheme
-    val t = Instant.ofEpochMilli(now).atZone(zone)
-    Canvas(modifier.aspectRatio(1f)) {
-        val r = min(size.width, size.height) / 2f
-        val c = Offset(size.width / 2f, size.height / 2f)
-        drawCircle(scheme.surfaceVariant, r, c)
-        for (i in 0 until 12) {
-            val a = i / 12.0 * 2 * PI
-            drawLine(scheme.onSurfaceVariant, Offset(c.x + (r * 0.8f * sin(a)).toFloat(), c.y - (r * 0.8f * cos(a)).toFloat()),
-                Offset(c.x + (r * 0.92f * sin(a)).toFloat(), c.y - (r * 0.92f * cos(a)).toFloat()), strokeWidth = if (i % 3 == 0) 5f else 2.5f)
-        }
-        fun hand(turns: Double, len: Float, w: Float, col: Color) {
-            val a = turns * 2 * PI
-            drawLine(col, c, Offset(c.x + (r * len * sin(a)).toFloat(), c.y - (r * len * cos(a)).toFloat()), strokeWidth = w, cap = StrokeCap.Round)
-        }
-        hand((t.hour % 12 + t.minute / 60.0) / 12.0, 0.5f, 9f, scheme.onSurface)
-        hand((t.minute + t.second / 60.0) / 60.0, 0.75f, 6f, scheme.onSurface)
-        hand(t.second / 60.0, 0.85f, 2.5f, scheme.primary)
-        drawCircle(scheme.primary, 7f, c)
     }
 }
 

@@ -31,14 +31,21 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 
-/** A res/values string of the APK with its %n$ places filled. */
-private fun text(name: String, vararg args: String): String =
-    args.foldIndexed(fleetString(name)) { i, s, a -> s.replace("%${i + 1}\$s", a).replace("%${i + 1}\$d", a) }
+private val WORDS = listOf(
+    "down_state_missing", "down_state_unread", "sheet_working", "sheet_readback_confirmed", "sheet_readback_unconfirmed", "sheet_stop_confirm_title",
+    "sheet_stop_confirm_body", "sheet_stop_confirm_yes", "sheet_logs", "sheet_logs_detail", "sheet_logs_loading", "sheet_logs_title", "sheet_logs_empty",
+)
 
-private fun stateText(s: FleetDown.State): String = when (s) {
-    is FleetDown.State.Docker -> s.word
-    FleetDown.State.Missing -> fleetString("down_state_missing")
-    is FleetDown.State.Unread -> text("down_state_unread", s.why)
+/** The APK's res/values strings of this tab, read while composing so the taps and coroutines can use them; %n$ places are filled by [text]. */
+private class Words(private val map: Map<String, String>) {
+    fun text(name: String, vararg args: String): String =
+        args.foldIndexed(map.getValue(name)) { i, s, a -> s.replace("%${i + 1}\$s", a).replace("%${i + 1}\$d", a) }
+
+    fun state(s: FleetDown.State): String = when (s) {
+        is FleetDown.State.Docker -> s.word
+        FleetDown.State.Missing -> text("down_state_missing")
+        is FleetDown.State.Unread -> text("down_state_unread", s.why)
+    }
 }
 
 /**
@@ -96,6 +103,7 @@ actual fun platformContainerActions(
     var stopping by remember { mutableStateOf<Pair<String, () -> Unit>?>(null) }
     var logs by remember { mutableStateOf<String?>(null) }
     val p = LocalKitPalette.current
+    val words = Words(WORDS.associateWith { fleetString(it) })
 
     fun say(line: String, ok: Boolean?) {
         status = line
@@ -108,12 +116,12 @@ actual fun platformContainerActions(
     }
 
     fun containerAction(act: String) {
-        say(text("sheet_working", act, name), null)
+        say(words.text("sheet_working", act, name), null)
         scope.launch {
             val call = ops.post("/vms/$vm/containers/$name/$act", "container $name: $act")
             val after = ops.state(vm, name)
             val r = FleetDown.act(act, { call }, { after })
-            say(outcome(r.call) + "\n" + text(if (r.confirmed) "sheet_readback_confirmed" else "sheet_readback_unconfirmed", stateText(r.after)), r.confirmed)
+            say(outcome(r.call) + "\n" + words.text(if (r.confirmed) "sheet_readback_confirmed" else "sheet_readback_unconfirmed", words.state(r.after)), r.confirmed)
         }
     }
 
@@ -126,14 +134,14 @@ actual fun platformContainerActions(
                     if (act == FleetDown.STOP) stopping = name to { containerAction(act) } else containerAction(act)
                 }
             }
-            ContainerSheet.ActionRow(fleetString("sheet_logs"), fleetString("sheet_logs_detail")) {
-                say(text("sheet_logs_loading", name), null)
+            ContainerSheet.ActionRow(words.text("sheet_logs"), words.text("sheet_logs_detail")) {
+                say(words.text("sheet_logs_loading", name), null)
                 scope.launch {
                     when (val r = ops.logs(vm, name)) {
                         is OpsOutcome.Failed -> say(outcome(r), false)
                         is OpsOutcome.Ok -> {
                             status = ""
-                            logs = r.body.ifBlank { fleetString("sheet_logs_empty") }
+                            logs = r.body.ifBlank { words.text("sheet_logs_empty") }
                         }
                     }
                 }
@@ -180,10 +188,10 @@ actual fun platformContainerActions(
     stopping?.let { (what, go) ->
         AlertDialog(
             onDismissRequest = { stopping = null },
-            title = { Text(text("sheet_stop_confirm_title", what)) },
-            text = { Text(fleetString("sheet_stop_confirm_body")) },
+            title = { Text(words.text("sheet_stop_confirm_title", what)) },
+            text = { Text(words.text("sheet_stop_confirm_body")) },
             confirmButton = {
-                TextButton(onClick = { stopping = null; go() }, modifier = Modifier.testTag("c3:sheet:stop-yes")) { Text(fleetString("sheet_stop_confirm_yes")) }
+                TextButton(onClick = { stopping = null; go() }, modifier = Modifier.testTag("c3:sheet:stop-yes")) { Text(words.text("sheet_stop_confirm_yes")) }
             },
             dismissButton = { TextButton(onClick = { stopping = null }) { Text("Cancel") } },
         )
@@ -191,7 +199,7 @@ actual fun platformContainerActions(
     logs?.let { body ->
         AlertDialog(
             onDismissRequest = { logs = null },
-            title = { Text(text("sheet_logs_title", name, vm)) },
+            title = { Text(words.text("sheet_logs_title", name, vm)) },
             text = {
                 SelectionContainer {
                     Text(body, fontFamily = FontFamily.Monospace, fontSize = 11.sp, modifier = Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState()))

@@ -7,6 +7,7 @@ import com.diegonmarcos.cloudagenda.data.EventIntents
 import com.diegonmarcos.cloudagenda.data.Ics
 import com.diegonmarcos.cloudagenda.data.TasksDb
 import com.diegonmarcos.cloudagenda.data.TasksRepository
+import com.diegonmarcos.cloudagenda.time.toJava
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -42,7 +43,7 @@ class CalendarImportTest {
         assertEquals("Bring wine", e.description)
         assertEquals(listOf("a@x.org", "b@y.org"), e.attendees)
         assertEquals("Europe/Berlin", e.zone)
-        assertEquals(LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(begin), berlin), e.start)
+        assertEquals(LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(begin), berlin), e.start.toJava())
         assertEquals(e.start.plusHours(2), e.end)
         assertEquals("", e.uid)
     }
@@ -51,8 +52,8 @@ class CalendarImportTest {
         val d = LocalDate.of(2026, 12, 24).atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli()
         val e = EventIntents.fromIntent(insert().putExtra("title", "Trip").putExtra("allDay", true).putExtra("beginTime", d).putExtra("endTime", d + 3 * 86_400_000L))!!
         assertTrue(e.allDay)
-        assertEquals(LocalDate.of(2026, 12, 24), e.start.toLocalDate())
-        assertEquals(LocalDate.of(2026, 12, 26), e.lastDay())
+        assertEquals(LocalDate.of(2026, 12, 24), e.start.toLocalDate().toJava())
+        assertEquals(LocalDate.of(2026, 12, 26), e.lastDay().toJava())
     }
 
     @Test fun `a missing end is one hour, and a non calendar intent is not an event`() {
@@ -100,15 +101,15 @@ class CalendarImportTest {
     """.trimIndent().replace("\n", "\r\n")
 
     @Test fun `one file with three events yields three in order`() {
-        assertEquals(listOf("one@example.org", "two@example.org", "three@example.org"), Ics.parse(ics, berlin).map { it.uid })
+        assertEquals(listOf("one@example.org", "two@example.org", "three@example.org"), Ics.parse(ics, berlin.id).map { it.uid })
     }
 
     @Test fun `a timed VEVENT keeps its time zone, place, people, rule, reminder and unfolded notes`() {
-        val e = Ics.parse(ics, ZoneId.of("UTC")).first()
+        val e = Ics.parse(ics, "UTC").first()
         assertEquals("Planning, Q1", e.title)
         assertEquals("Europe/Berlin", e.zone)
-        assertEquals(LocalDateTime.of(2026, 12, 1, 9, 0), e.start)
-        assertEquals(LocalDateTime.of(2026, 12, 1, 10, 30), e.end)
+        assertEquals(LocalDateTime.of(2026, 12, 1, 9, 0), e.start.toJava())
+        assertEquals(LocalDateTime.of(2026, 12, 1, 10, 30), e.end.toJava())
         assertEquals("Room 4", e.location)
         assertEquals("Line one\nLine two that is longand folded", e.description)
         assertEquals("Ann <ann@example.org>", e.organizer)
@@ -118,16 +119,16 @@ class CalendarImportTest {
     }
 
     @Test fun `an all day VEVENT ends on the last day, not the exclusive DTEND`() {
-        val e = Ics.parse(ics, berlin)[1]
+        val e = Ics.parse(ics, berlin.id)[1]
         assertTrue(e.allDay)
-        assertEquals(LocalDate.of(2026, 12, 24), e.start.toLocalDate())
-        assertEquals(LocalDate.of(2026, 12, 26), e.lastDay())
+        assertEquals(LocalDate.of(2026, 12, 24), e.start.toLocalDate().toJava())
+        assertEquals(LocalDate.of(2026, 12, 26), e.lastDay().toJava())
     }
 
     @Test fun `a UTC time is shown in the reader zone and a DURATION sets the end`() {
-        val e = Ics.parse(ics, berlin)[2]
-        assertEquals(LocalDateTime.of(2026, 12, 1, 13, 0), e.start)
-        assertEquals(LocalDateTime.of(2026, 12, 1, 13, 30), e.end)
+        val e = Ics.parse(ics, berlin.id)[2]
+        assertEquals(LocalDateTime.of(2026, 12, 1, 13, 0), e.start.toJava())
+        assertEquals(LocalDateTime.of(2026, 12, 1, 13, 30), e.end.toJava())
     }
 
     @Test fun `garbage and events with no start give nothing`() {
@@ -141,7 +142,7 @@ class CalendarImportTest {
 
     @Test fun `an import lands in Inbox as a dated task the calendars read`() {
         val r = repo()
-        val (a, u, k) = r.importEvents(Ics.parse(ics, berlin), r.inboxListId(), DuplicateChoice.UPDATE)
+        val (a, u, k) = r.importEvents(Ics.parse(ics, berlin.id), r.inboxListId(), DuplicateChoice.UPDATE)
         assertEquals(Triple(3, 0, 0), Triple(a, u, k))
         val s = r.snapshot()
         assertEquals("Inbox", s.project(s.list(s.tasks.first().listId)!!.projectId)!!.name)
@@ -154,7 +155,7 @@ class CalendarImportTest {
     @Test fun `the same UID updates in place or is skipped, never doubled`() {
         val r = repo()
         val list = r.inboxListId()
-        val events = Ics.parse(ics, berlin)
+        val events = Ics.parse(ics, berlin.id)
         r.importEvents(events, list, DuplicateChoice.UPDATE)
         val changed = events.map { it.copy(title = it.title + " v2") }
         assertEquals(Triple(0, 3, 0), r.importEvents(changed, list, DuplicateChoice.UPDATE))
@@ -210,7 +211,7 @@ class CalendarImportTest {
         val e = EventIntents.fromIntent(insert().putExtra("title", "Design review").putExtra("beginTime", b).putExtra("endTime", b + 3_600_000L)
             .putExtra("eventLocation", "Room 4").putExtra("description", "Plan").putExtra("allDay", false), ZoneId.of("UTC"))!!
         assertEquals("Design review", e.title); assertEquals("Room 4", e.location); assertEquals(false, e.allDay)
-        assertEquals(60L, java.time.Duration.between(e.start, e.end).toMinutes())
+        assertEquals(60L, java.time.Duration.between(e.start.toJava(), e.end.toJava()).toMinutes())
         val s = EventIntents.fromIntent(insert().putExtra("beginTime", b.toString()).putExtra("allDay", "true"), ZoneId.of("UTC"))!!
         assertTrue(s.allDay)
         assertNotNull(EventIntents.fromIntent(insert().putExtra("beginTime", 1_000_000)))

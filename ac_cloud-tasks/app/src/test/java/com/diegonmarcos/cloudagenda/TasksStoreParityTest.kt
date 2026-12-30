@@ -4,6 +4,8 @@ import com.diegonmarcos.cloudagenda.data.AgentConfig
 import com.diegonmarcos.cloudagenda.data.Attachment
 import com.diegonmarcos.cloudagenda.data.AttachmentKind
 import com.diegonmarcos.cloudagenda.data.DocumentTasksStore
+import com.diegonmarcos.cloudagenda.data.DuplicateChoice
+import com.diegonmarcos.cloudagenda.data.Ics
 import com.diegonmarcos.cloudagenda.data.JmapAuth
 import com.diegonmarcos.cloudagenda.data.MailSourceKind
 import com.diegonmarcos.cloudagenda.data.MemoryTasksDocument
@@ -15,6 +17,7 @@ import com.diegonmarcos.cloudagenda.data.TaskStatus
 import com.diegonmarcos.cloudagenda.data.TasksDb
 import com.diegonmarcos.cloudagenda.data.TasksRepository
 import com.diegonmarcos.cloudagenda.data.TasksStore
+import com.diegonmarcos.cloudagenda.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -22,7 +25,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import java.io.File
-import java.time.LocalDate
 
 /** #2490 the SQLite store and the document store, driven by one script, hold the same data after every step. */
 @RunWith(RobolectricTestRunner::class)
@@ -120,6 +122,13 @@ class TasksStoreParityTest {
         step("reject") { s -> s.decideProposal(s.proposals().first { it.title == "Book" }.id, false, null) }
         step("approve") { s -> s.decideProposal(s.proposals().first { it.title == "Pay" }.id, true, s.list("Next")) }
         step("inbox") { it.inboxListId(); 0 }
+        val events = Ics.parse(
+            "BEGIN:VEVENT\nUID:u1\nSUMMARY:Trip\nDTSTART;VALUE=DATE:20261224\nDTEND;VALUE=DATE:20261227\nEND:VEVENT\n" +
+                "BEGIN:VEVENT\nSUMMARY:Call\nDTSTART:20261201T090000\nDURATION:PT30M\nLOCATION:Desk\nEND:VEVENT",
+        )
+        step("import") { it.importEvents(events, it.inboxListId(), DuplicateChoice.UPDATE).toList() }
+        step("import again, update") { it.importEvents(events.map { e -> e.copy(title = e.title + " 2") }, it.inboxListId(), DuplicateChoice.UPDATE).toList() }
+        step("import again, skip") { it.importEvents(events, it.inboxListId(), DuplicateChoice.SKIP).toList() }
         step("first list of an empty project") { it.addProject("Empty"); it.firstListOf(it.project("Empty")); 0 }
         step("delete task with subtasks") { it.deleteTask(it.task("Report").id) }
         step("delete list") { it.deleteList(it.list("Next")) }

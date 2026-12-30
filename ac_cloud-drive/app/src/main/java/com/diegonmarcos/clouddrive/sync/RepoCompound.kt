@@ -11,6 +11,10 @@ import com.diegonmarcos.cloudlib.gitsync.GitWire
 import com.diegonmarcos.cloudlib.gitsync.ManagedRepo
 import java.io.File
 import org.json.JSONObject
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import com.diegonmarcos.cloudlib.gitsync.authToJson
+import com.diegonmarcos.cloudlib.gitsync.request
 
 /**
  * #1138 THE COMPOUND GIT OPERATIONS of a repository's detail, composed from the existing engine verbs
@@ -31,7 +35,8 @@ internal object RepoCompound {
     fun raw(ctx: Context, dir: File, verb: String, args: JSONObject, auth: GitAuth): GitOpResult =
         runCatching {
             GitTransports.forDir(ctx, dir).session().use { s ->
-                val a = s.git(GitWire.request(dir, verb, args.put("remote", "origin"), GitWire.authToJson(auth)))
+                val fields = Json.parseToJsonElement(args.put("remote", "origin").toString()).jsonObject
+                val a = JSONObject(s.git(GitWire.request(dir, verb, fields, GitWire.authToJson(auth)).toString()))
                 if (!a.optBoolean("ok", false)) GitOpResult(false, a.optString("error").ifBlank { "$verb refused" })
                 else runCatching { GitWire.json.decodeFromString(GitOpResult.serializer(), a.optString("result")) }.getOrElse { GitOpResult(true, "$verb done") }
             }

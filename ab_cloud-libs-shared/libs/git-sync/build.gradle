@@ -35,7 +35,8 @@ plugins {
     // tests exercise the real (de)serialisation rather than android.jar's org.json stubs.
     id 'org.jetbrains.kotlin.plugin.serialization' apply false
 }
-// #2490 Kotlin Multiplatform: the pure walker lives in src/commonMain; the JGit engine client, the keystore-backed store and the screen stay in src/main (androidTarget).
+// #2490 Kotlin Multiplatform: the walker, the engine client (GitClient), its transport and the registry live in src/commonMain; the
+// File-backed seams, the in-process transport, the keystore-backed store and the screen stay in src/main (androidTarget).
 ext.fleetAndroidLib = [namespace: 'com.diegonmarcos.cloudlib.gitsync', agp: com.android.Version.ANDROID_GRADLE_PLUGIN_VERSION]
 apply plugin: 'fleet.kmp.lib'
 // fleet.kmp.lib applies this too; named here because the module IS multiplatform and the wasm purity guard (W4) reads it from the module
@@ -88,7 +89,8 @@ dependencies {
     // #1106 the one safe way to open an EncryptedSharedPreferences file (never throws on a mismatched Keystore key).
     implementation project(':libs:crash')
     // #1408 THE engine, in-process: JGit, the verbs, the models and the wire. `api` because the models are this module's API.
-    api project(':libs:git-core')
+    commonMainApi project(':libs:git-core')
+    commonMainImplementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'
 
     testImplementation 'junit:junit:4.13.2'
     // The real org.json: android.jar's copy is a stub that throws on the JVM.
