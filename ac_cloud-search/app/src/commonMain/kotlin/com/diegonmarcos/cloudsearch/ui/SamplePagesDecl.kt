@@ -2,7 +2,8 @@ package com.diegonmarcos.cloudsearch.ui
 
 /** #1472 build.json::sample_pages: page id -> blurb and dense rows. #2353 in commonMain, so the web build's pages will draw the APK's own rows. */
 object SamplePagesDecl {
-    data class Row(val title: String, val meta: String, val badge: String)
+    /** [url] is the site a Fetching row opens; blank on every other row. */
+    data class Row(val title: String, val meta: String, val badge: String, val url: String = "")
     data class Page(val id: String, val blurb: String, val rows: List<Row>)
 }
 
