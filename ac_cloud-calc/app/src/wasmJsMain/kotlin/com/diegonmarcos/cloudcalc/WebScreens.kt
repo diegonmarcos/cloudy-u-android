@@ -64,7 +64,7 @@ private val WORKS: Map<String, String> = buildMap {
     on("base conversion, by the app's own converter.", "base_converter")
     on("what this browser session evaluated. The APK keeps History on the phone.", "history")
     on("this page's categories and settings are listed. The unit tables and values are libqalculate's, in the APK.", "catalog", "converter")
-    on("this page's controls and declarations are listed. Rates, saved items and food data are in the APK.", "exchange", "nutrition", "calc_rounding", "worldclock", "tracker_link")
+    on("this page's controls and declarations are listed. Rates, saved items and food data are in the APK.", "nutrition", "calc_rounding", "worldclock", "tracker_link")
     on("this page's controls and declarations are listed. The LaTeX renderer is in the APK.", "latex_library", "latex_editor", "latex_graph")
     on("this page's controls and declarations are listed. The microphone tools are in the APK.", "meter", "sound_events", "sound_history", "sound_generator", "sound_identify", "recorder")
     on("this page's controls and declarations are listed. The camera and image engine are in the APK.", "camera_measure", "camera_level", "camera_identify", "camera_colour", "camera_text", "image_route", "ruler", "protractor")
@@ -116,6 +116,7 @@ fun WebScreen(nav: CalcNav, mode: Declarations.Mode, history: WebHistory) {
         }
         "home" -> WebHome(nav, note)
         "sheet" -> WebSheet()
+        "exchange" -> WebExchange(mode, history)
         "bluetooth", "nfc", "wifi", "fleet_perms", "fleet_notifications", "fleet_logcat", "fleet_xray", "fleet_remote" -> WebUnavailable(mode)
         else -> {
             val declared = remember(mode.id) {

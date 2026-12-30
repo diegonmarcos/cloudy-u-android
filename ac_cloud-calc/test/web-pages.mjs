@@ -16,6 +16,7 @@ const ui = JSON.parse(fs.readFileSync(path.join(app, "build.json"), "utf8")).ui;
 const CONTROLS = {
   sheet: ["sheet_root", "sheet_grid", "sheet_name_box", "sheet_edit_bar", "sheet_commit", "sheet_tabs", "sheet_add_tab", "sheet_undo", "sheet_redo", "sheet_extend",
     ...["file", "cut", "copy", "paste", "clear", "insrow", "delrow", "inscol", "delcol", "format", "tabmenu"].map((a) => `sheet_action_${a}`)],
+  exchange: ["ex_source_card", "ex_source_code", "ex_amount", "ex_add", "ex_refresh", "ex_updated", "ex_clear", "ex_mid_market", "ex_info", "ex_target_USD", "ex_target_EUR", "ex_target_GBP", "ex_target_BRL"],
   // nothing a browser can do: the one "needs the phone" drawing, never the listing
   ...Object.fromEntries(["bluetooth", "nfc", "wifi", "fleet_perms", "fleet_notifications", "fleet_logcat", "fleet_xray", "fleet_remote"].map((k) => [k, ["platform_unavailable"]])),
 };
@@ -30,6 +31,8 @@ const browser = await chromium.launch({ args: ["--use-gl=swiftshader", "--enable
 const context = await browser.newContext({ viewport: { width: 412, height: 915 } });
 await context.route("**/*", (route) => {
   const url = new URL(route.request().url());
+  // Exchange's declared web feed, answered here: the walk reads no network
+  if (url.host === "api.frankfurter.dev") return route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ base: "EUR", rates: { USD: 1.1, GBP: 0.85, BRL: 6.2, INR: 92 } }) });
   if (!url.href.startsWith(BASE)) return route.abort();
   if (url.pathname === "/favicon.ico") return route.fulfill({ status: 204 });
   const file = path.join(dist, decodeURIComponent(url.pathname === "/" ? "/index.html" : url.pathname));
