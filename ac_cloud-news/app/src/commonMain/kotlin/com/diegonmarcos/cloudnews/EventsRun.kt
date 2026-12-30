@@ -20,15 +20,15 @@ private val ACTOR = Regex("^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 data class Route(val skip: String? = null, val actor: String? = null, val input: JsonObject = JsonObject(emptyMap()))
 
 fun routeOf(decl: String, id: String, prefs: String?): Route {
-    val row = Json.parseToJsonElement(decl).obj()["sources"].arr().map { it.obj() }.firstOrNull { it["area"].str() == "events" && it["id"].str() == id }
+    val row = Json.parseToJsonElement(decl).asObject()["sources"].arr().map { it.asObject() }.firstOrNull { it["area"].str() == "events" && it["id"].str() == id }
         ?: return Route(skip = "not declared")
-    val mine = runCatching { Json.parseToJsonElement(prefs.orEmpty()).obj() }.getOrDefault(JsonObject(emptyMap()))
+    val mine = runCatching { Json.parseToJsonElement(prefs.orEmpty()).asObject() }.getOrDefault(JsonObject(emptyMap()))
     val declared = row["enabled"].str() != "false"
-    val on = mine["enabled"].obj()[id].str().toBooleanStrictOrNull() ?: declared
+    val on = mine["enabled"].asObject()[id].str().toBooleanStrictOrNull() ?: declared
     if (!declared || !on) return Route(skip = "disabled")
     if (row["method"].str() != "apify") return Route()
-    val override = mine["actors"].obj()[id].str()
-    return Route(actor = if (ACTOR.matches(override)) override else row["actor"].str(), input = row["input"].obj())
+    val override = mine["actors"].asObject()[id].str()
+    return Route(actor = if (ACTOR.matches(override)) override else row["actor"].str(), input = row["input"].asObject())
 }
 
 private suspend fun runSource(
@@ -43,7 +43,7 @@ private suspend fun runSource(
         val vars = requestVars(cfg, city, range, "all", t)
         val input = fill(route.input, vars).toString()
         if (!covers(t, city) || ("{tld}" in route.input.toString() && vars["tld"]?.content.isNullOrEmpty())) return fail("skipped", "not covered in ${city.name}")
-        val r = Json.parseToJsonElement(host.apifyRun(t.id, route.actor, input, cacheHours, force)).obj()
+        val r = Json.parseToJsonElement(host.apifyRun(t.id, route.actor, input, cacheHours, force)).asObject()
         if (!r["ok"].flag()) {
             val noToken = r["code"].str() == "no-token"
             return if (noToken) fail("needs-key", EventsText.NEEDS_TOKEN) else fail("error", r["error"].str().ifEmpty { "Apify run failed" })
@@ -60,10 +60,10 @@ private suspend fun runSource(
                 ("headers" to JsonObject(mapOf("User-Agent" to kotlinx.serialization.json.JsonPrimitive(request.userAgent)))) +
                 ("cache_hours" to kotlinx.serialization.json.JsonPrimitive(24)),
         ).toString()
-        val r = Json.parseToJsonElement(host.eventFetch(t.id, ask, force)).obj()
+        val r = Json.parseToJsonElement(host.eventFetch(t.id, ask, force)).asObject()
         if (r["ok"].flag() && !robotsAllows(r["body"].str(), path)) return fail("blocked", "robots.txt disallows this page")
     }
-    val r = Json.parseToJsonElement(host.eventFetch(t.id, request.json, force)).obj()
+    val r = Json.parseToJsonElement(host.eventFetch(t.id, request.json, force)).asObject()
     if (!r["ok"].flag()) return fail("error", r["error"].str().ifEmpty { "HTTP ${r["status"].str()}" })
     return done(parseTicketer(t.fetch["parser"].str(), r["body"].str(), t.id, zone), r["age_ms"].num().toLong())
 }
