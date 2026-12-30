@@ -79,7 +79,9 @@ class ProfileHost2326Test {
     private fun profile() = compose.onAllNodesWithTag(AppProfileTags.ROOT).fetchSemanticsNodes()
 
     private fun openProfile() {
-        compose.onNodeWithTag(TopFirstRowTags.PROFILE).performClick()
+        compose.onNodeWithTag(TopFirstRowTags.SETTINGS).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag(com.diegonmarcos.superapp.fleetconfigs.FleetSettingsTags.parent(com.diegonmarcos.superapp.fleetconfigs.FleetSettingsPage.Profile)).performClick()
         compose.waitForIdle()
         compose.onNodeWithTag(AppProfileTags.ROOT).assertIsDisplayed()
     }
@@ -88,7 +90,7 @@ class ProfileHost2326Test {
         compose.setContent { Shell() }
         openProfile()
         compose.onNodeWithTag(TopFirstRowTags.ISLAND).assertTextContains("Profile", substring = true)
-        for (tag in listOf(TopFirstRowTags.AI, TopFirstRowTags.PROFILE, TopFirstRowTags.CONFIGS, AppProfileTags.BACK, BottomTags.BAR)) compose.onNodeWithTag(tag).assertIsDisplayed()
+        for (tag in listOf(TopFirstRowTags.HOME, TopFirstRowTags.AI, TopFirstRowTags.SETTINGS, AppProfileTags.BACK, BottomTags.BAR)) compose.onNodeWithTag(tag).assertIsDisplayed()
         val page = compose.onNodeWithTag(AppProfileTags.ROOT).fetchSemanticsNode().boundsInRoot
         val bar = compose.onNodeWithTag(BottomTags.BAR).fetchSemanticsNode().boundsInRoot
         val top = compose.onNodeWithTag(TopFirstRowTags.ROW).fetchSemanticsNode().boundsInRoot

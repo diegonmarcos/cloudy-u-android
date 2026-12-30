@@ -98,7 +98,9 @@ class SheetShellTest {
     }
 
     private fun openConfigsFromTopBar() {
-        compose.onNodeWithTag(TopFirstRowTags.CONFIGS).performClick()
+        compose.onNodeWithTag(TopFirstRowTags.SETTINGS).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag(com.diegonmarcos.superapp.fleetconfigs.FleetSettingsTags.parent(com.diegonmarcos.superapp.fleetconfigs.FleetSettingsPage.AppsConfigs)).performClick()
         compose.waitForIdle()
     }
 
@@ -106,8 +108,8 @@ class SheetShellTest {
         launch()
         assertEquals(1, compose.onAllNodesWithTag(TopFirstRowTags.ROW).fetchSemanticsNodes().size)
         compose.onNodeWithTag(TopFirstRowTags.AI).assertExists()
-        compose.onNodeWithTag(TopFirstRowTags.PROFILE).assertExists()
-        compose.onNodeWithTag(TopFirstRowTags.CONFIGS).assertExists()
+        compose.onNodeWithTag(TopFirstRowTags.HOME).assertExists()
+        compose.onNodeWithTag(TopFirstRowTags.SETTINGS).assertExists()
         assertTrue("the first row has no hamburger", compose.onAllNodesWithTag("topbar_menu").fetchSemanticsNodes().isEmpty())
         // the title is the path "{App} / {Section} / {Page}": the app's name is its first segment, listed in the dropdown
         compose.onNodeWithTag(TopFirstRowTags.ISLAND).performClick()

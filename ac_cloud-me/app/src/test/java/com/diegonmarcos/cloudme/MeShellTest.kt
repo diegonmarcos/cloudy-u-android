@@ -101,7 +101,7 @@ class MeShellTest {
     fun `the right side is three icons without labels and each one acts`() {
         show()
         compose.onNodeWithTag(TopBarTags.MENU).assertDoesNotExist()
-        for (tag in listOf(TopBarTags.AI, TopBarTags.ACCOUNT, TopBarTags.CONFIGS)) compose.onNodeWithTag(tag).assertIsDisplayed()
+        for (tag in listOf(com.diegonmarcos.superapp.navbartop1.TopFirstRowTags.HOME, TopBarTags.AI, TopBarTags.CONFIGS)) compose.onNodeWithTag(tag).assertIsDisplayed()
         compose.onNodeWithTag(TopBarTags.SETTINGS).assertDoesNotExist()
         // icons only: none of the three draws its name as text (the title is the only text in the bar)
         for (name in listOf("AI", "Profile account", "Configs")) {
@@ -109,8 +109,13 @@ class MeShellTest {
             assertEquals("a label '$name' is drawn in the bar", 0, compose.onAllNodes(hasText(name).and(!androidx.compose.ui.test.hasAnyAncestor(androidx.compose.ui.test.hasTestTag(BottomNavTags.ISLAND)))).fetchSemanticsNodes().size)
         }
         compose.onNodeWithTag(TopBarTags.AI).performClick()
-        compose.onNodeWithTag(TopBarTags.ACCOUNT).performClick()
         compose.onNodeWithTag(TopBarTags.CONFIGS).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag(com.diegonmarcos.superapp.fleetconfigs.FleetSettingsTags.parent(com.diegonmarcos.superapp.fleetconfigs.FleetSettingsPage.Profile)).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag(TopBarTags.CONFIGS).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag(com.diegonmarcos.superapp.fleetconfigs.FleetSettingsTags.parent(com.diegonmarcos.superapp.fleetconfigs.FleetSettingsPage.AppsConfigs)).performClick()
         compose.waitForIdle()
         assertEquals(listOf(MeTopBar.AI_TARGET), targets)
         assertEquals(listOf("profile", "configs"), opened)

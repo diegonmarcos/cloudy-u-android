@@ -104,6 +104,10 @@ import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsPage
 import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsScreen
 import com.diegonmarcos.superapp.fleetconfigs.fleetConfigsEntryLabel
 import com.diegonmarcos.superapp.navbartop2.SubPageRequests
+import com.diegonmarcos.superapp.navbartop2.SecondRowIcons
+import com.diegonmarcos.superapp.fleetconfigs.FleetHomeScreen
+import com.diegonmarcos.superapp.fleetconfigs.FleetSettingsScreen
+import com.diegonmarcos.superapp.fleetconfigs.appHomeSection
 import com.diegonmarcos.superapp.themebg.ThemeBackground
 import com.diegonmarcos.superapp.themebg.ThemeColors
 
@@ -138,8 +142,10 @@ public object TopFirstRowTags {
     public const val ROW: String = TopBarTags.BAR
     public const val ISLAND: String = TopBarTags.TITLE
     public const val AI: String = TopBarTags.AI
-    public const val PROFILE: String = TopBarTags.ACCOUNT
-    public const val CONFIGS: String = TopBarTags.CONFIGS
+    /** #2484 the Home button. */
+    public const val HOME: String = "navtop1_home"
+    /** #2484 the Settings button (Profile and Configs live inside it); the tag the Configs button had, so the nav walk still finds it. */
+    public const val SETTINGS: String = TopBarTags.CONFIGS
     public const val DROPDOWN: String = "navtop1_dropdown"
     /** The opaque [topChromeUnderlay] box the scaffold draws the first row on. */
     public const val UNDERLAY: String = "navtop1_underlay"
@@ -255,8 +261,8 @@ public class UrlUriMenu(
  * THE first row of every app (#1154): no hamburger; the title at the LEFT as a breadcrumb path ("{App} / {Section} / {Page}",
  * [titleNav]) in a rounded darker-gray box, truncated from the left with an ellipsis when long; a tap opens the dropdown:
  * the path with each segment tappable, a separator, the siblings and children of the page shown, and (second separator)
- * whatever the page declared through [extra] (the app's non-navigation actions); and plain AI (sparkles), Profile (round
- * avatar) and Configs (vertical dots) icons at the right. No icon sits inside a circle.
+ * whatever the page declared through [extra] (the app's non-navigation actions); and plain Home, AI (sparkles) and Settings
+ * icons at the right (#2484: "Url | Home AI Settings"). No icon sits inside a circle.
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -267,11 +273,9 @@ public fun NavBarTopFirstRow(
     hierarchy: List<HierarchyEntry>,
     onNavigate: (HierarchyEntry) -> Unit,
     onAi: () -> Unit,
-    onProfile: () -> Unit,
-    onConfigs: () -> Unit,
+    onHome: () -> Unit,
+    onSettings: () -> Unit,
     modifier: Modifier = Modifier,
-    /** Replaces the default round avatar glyph, e.g. the signed-in user's picture. */
-    avatar: (@Composable () -> Unit)? = null,
     /** #1164 a host whose title IS an input (Cloud Browser's address): a tap on the title calls this and shows the title as is; a chevron beside it opens the dropdown. */
     onTitleClick: (() -> Unit)? = null,
     /** The app's name, the first segment of the path (default: the installed app's label). */
@@ -417,15 +421,9 @@ public fun NavBarTopFirstRow(
             }
         }
         Row(Modifier.width(TopFirstRowSpec.SLOT), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+            PlainIcon(SecondRowIcons.vector("home"), "Home", TopFirstRowTags.HOME, colors, onHome)
             PlainIcon(UiIcons.filled("AutoAwesome"), labels.ai, TopFirstRowTags.AI, colors, onAi)
-            if (avatar != null) {
-                Box(
-                    Modifier.size(TopFirstRowSpec.ICON_TARGET).testTag(TopFirstRowTags.PROFILE)
-                        .clickable(role = Role.Button, onClick = onProfile).semantics { contentDescription = labels.account },
-                    contentAlignment = Alignment.Center,
-                ) { avatar() }
-            } else PlainIcon(UiIcons.filled("AccountCircle"), labels.account, TopFirstRowTags.PROFILE, colors, onProfile)
-            PlainIcon(UiIcons.filled("MoreVert"), labels.configs, TopFirstRowTags.CONFIGS, colors, onConfigs)
+            PlainIcon(UiIcons.filled("Settings"), labels.settings, TopFirstRowTags.SETTINGS, colors, onSettings)
         }
     }
 }
@@ -483,7 +481,8 @@ public fun NavBarTopFirstRowScaffold(
     onAi: (() -> Unit)? = null,
     aiPanel: @Composable (close: () -> Unit) -> Unit = {},
     barVisible: Boolean = true,
-    avatar: (@Composable () -> Unit)? = null,
+    /** Kept for source compatibility: #2484 the Profile button moved into Settings. */
+    @Suppress("UNUSED_PARAMETER") avatar: (@Composable () -> Unit)? = null,
     /** The app's light/dark mode: picks the shared palette (libs:theme-background). An app passes no colour. */
     dark: Boolean = true,
     /** #1164 see [NavBarTopFirstRow]'s onTitleClick. */
@@ -553,13 +552,28 @@ public fun NavBarTopFirstRowScaffold(
     val urlUriDecl = urlUri ?: remember(hostCtx) { UrlUriBuildConfig.decl(hostCtx) }
     val urlUriHome = defaultSection ?: remember(hostCtx) { UrlUriBuildConfig.defaultSection(hostCtx) }
     val urlUriPages = bottomPages ?: remember(hostCtx, bottom) { UrlUriBuildConfig.bottomPages(hostCtx).ifEmpty { bottom } }
+    // #2484 Home: the app's own Home section when it declares one, else the grid generated from its declared pages.
+    var homeOpen by rememberSaveable { mutableStateOf(false) }
+    var settingsOpen by rememberSaveable { mutableStateOf(false) }
+    val homePages = mergedParentPages(urlUriPages, sections)
+    val openHome: () -> Unit = {
+        ProfileRoutes.closeAll()
+        val own = appHomeSection(homePages)
+        if (own != null) navigate(HierarchyEntry(own.id, own.label, 0, own.id, selected = false)) else homeOpen = true
+    }
+    val openSettings: () -> Unit = { settingsOpen = true }
+    if (homeOpen) FleetHomeScreen(homePages, dark, onDismiss = { homeOpen = false }) { t ->
+        homeOpen = false
+        navigate(HierarchyEntry(t.page, t.label, if (t.page == t.section) 0 else 1, t.section, selected = false))
+    }
+    if (settingsOpen) FleetSettingsScreen(homePages, dark, onDismiss = { settingsOpen = false }, onProfile = onAccount, onAppConfigs = configs)
     val cleanDrawerBody: @Composable ColumnScope.(close: () -> Unit) -> Unit = { close ->
         CleanDrawerContent(
             model = cleanModel, labels = labels,
             onPage = { e -> navigate(HierarchyEntry(e.id, e.label, 0, e.id, selected = e.selected)) },
             onSubPage = { e -> navigate(HierarchyEntry(e.id, e.label, e.depth + 1, here?.sectionId ?: "", selected = e.selected)) },
             onAi = { if (hostAi != null) hostAi() else controller.toggleAi() },
-            onProfile = onAccount, onConfigs = configs, close = close,
+            onHome = openHome, onSettings = openSettings, close = close,
             onConfigsUi = openGeneral, onConfigsAbout = openAbout,
             // #1369 an action runs as its launch page does: the app opens <section>/<page> (a launch page creates, the strip stays).
             onAppAction = { e -> appActionTarget(e.id)?.let { (sec, page) -> onNavigate(HierarchyEntry(page, e.label, 1, sec, selected = false)) } },
@@ -610,7 +624,7 @@ public fun NavBarTopFirstRowScaffold(
                 if (plan.hamburger && !profileOpen) NavBarTopCleanRow(ThemeBackground.colors(dark), labels, c, leading = urlUriControl) else NavBarTopFirstRow(
                     if (profileOpen) "Profile" else title, ThemeBackground.colors(dark), labels, if (profileOpen) emptyList() else followed, navigate,
                     onAi = { if (hostAi != null) hostAi() else c.toggleAi() },
-                    onProfile = onAccount, onConfigs = configs, avatar = avatar, onTitleClick = if (profileOpen) null else onTitleClick,
+                    onHome = openHome, onSettings = openSettings, onTitleClick = if (profileOpen) null else onTitleClick,
                     appName = appName, sections = sections, leaf = if (profileOpen) null else leaf ?: leafState.text,
                     urlUri = UrlUriMenu(urlUriPages, urlUriDecl, urlUriHome, urlUriAi, onAccount, configs, toolAction),
                     extra = if (slot != null && !profileOpen) ({ close -> slot(close) }) else null,

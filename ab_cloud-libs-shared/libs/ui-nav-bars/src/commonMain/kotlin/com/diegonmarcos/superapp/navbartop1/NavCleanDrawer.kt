@@ -44,6 +44,7 @@ import com.diegonmarcos.superapp.bottomnav.NavUiDecl
 import com.diegonmarcos.superapp.bottomnav.TopBarTags
 import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsPage
 import com.diegonmarcos.superapp.fleetconfigs.fleetConfigsEntryLabel
+import com.diegonmarcos.superapp.navbartop2.SecondRowIcons
 
 /** The Clean drawer's test tags. The hamburger keeps [TopBarTags.MENU] so an app's tests that open the drawer still do. */
 public object CleanDrawerTags {
@@ -67,7 +68,7 @@ public object CleanDrawerTags {
 
 /**
  * The Clean mode's left drawer: what the Classic first and second rows held, in the order [DrawerRow] declares. Row 1, the page's
- * name as a dropdown like a URL bar (picking a page switches to it). Row 2, the AI / Profile / Settings icons. Row 3, a dropdown of the
+ * name as a dropdown like a URL bar (picking a page switches to it). Row 2, the Home / AI / Settings icons. Row 3, a dropdown of the
  * child pages. The rows come from [model] ([com.diegonmarcos.superapp.bottomnav.cleanDrawerModel]), never from a literal here.
  */
 @Composable
@@ -77,8 +78,8 @@ public fun ColumnScope.CleanDrawerContent(
     onPage: (CleanDrawerEntry) -> Unit,
     onSubPage: (CleanDrawerEntry) -> Unit,
     onAi: () -> Unit,
-    onProfile: () -> Unit,
-    onConfigs: () -> Unit,
+    onHome: () -> Unit,
+    onSettings: () -> Unit,
     close: () -> Unit,
     /** Non-null: an entry "Configs > General" opens the shared General page (its UI section switches back to Classic, scroll-hide). */
     onConfigsUi: (() -> Unit)? = null,
@@ -100,8 +101,9 @@ public fun ColumnScope.CleanDrawerContent(
         ) {
             for (a in model.actions) when (a) {
                 NavQuickAction.Ai -> ActionIcon(UiIcons.filled("AutoAwesome"), labels.ai, CleanDrawerTags.action(a), rowHeight) { close(); onAi() }
-                NavQuickAction.Profile -> ActionIcon(UiIcons.filled("AccountCircle"), labels.account, CleanDrawerTags.action(a), rowHeight) { close(); onProfile() }
-                NavQuickAction.Settings -> ActionIcon(UiIcons.filled("Settings"), labels.configs, CleanDrawerTags.action(a), rowHeight) { close(); onConfigs() }
+                // #2484 the declared "profile" slot is Home now; Profile is a parent of Settings
+                NavQuickAction.Profile -> ActionIcon(SecondRowIcons.vector("home"), "Home", CleanDrawerTags.action(a), rowHeight) { close(); onHome() }
+                NavQuickAction.Settings -> ActionIcon(UiIcons.filled("Settings"), labels.settings, CleanDrawerTags.action(a), rowHeight) { close(); onSettings() }
             }
         }
         DrawerRow.AppActions -> Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).testTag(CleanDrawerTags.APP_ACTIONS)) {

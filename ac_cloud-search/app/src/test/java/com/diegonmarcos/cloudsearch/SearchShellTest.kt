@@ -309,7 +309,7 @@ class SearchShellTest {
         assertEquals(com.diegonmarcos.superapp.bottomnav.NavStyle.Fleet, com.diegonmarcos.cloudsearch.ui.NAV.style)
         waitFor(Tags.nav("scrapers"))
         compose.onNodeWithTag(com.diegonmarcos.superapp.navbartop1.TopFirstRowTags.ROW).assertExists()
-        for (tag in listOf(Tags.ISLAND, Tags.PROFILE, Tags.CONFIGS)) compose.onNodeWithTag(tag).assertExists()
+        for (tag in listOf(Tags.ISLAND, Tags.HOME, Tags.CONFIGS)) compose.onNodeWithTag(tag).assertExists()
         compose.onNodeWithTag(com.diegonmarcos.superapp.bottomnav.TopBarTags.MENU).assertDoesNotExist()
         val ids = com.diegonmarcos.cloudsearch.ui.NAV.bottomNav
         assertEquals(listOf("scrapers", "research", "cgc", "websearch", "image", "video", "models3d"), ids)
@@ -358,6 +358,8 @@ class SearchShellTest {
         launch()
         val before = state.dark
         compose.onNodeWithTag(Tags.CONFIGS).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag(com.diegonmarcos.superapp.fleetconfigs.FleetSettingsTags.parent(com.diegonmarcos.superapp.fleetconfigs.FleetSettingsPage.AppsConfigs)).performClick()
         waitFor(Tags.THEME)
         compose.onNodeWithTag(Tags.THEME).performClick()
         compose.runOnIdle { assertEquals(!before, state.dark) }
