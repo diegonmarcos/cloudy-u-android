@@ -18,12 +18,21 @@ internal actual fun platformDataUrl(base: String): String =
 
 internal actual fun platformBioEngine(): BioEngine = WasmBioEngine()
 
+// Compose puts the iframe inside a shadow root, which document.querySelector does not enter
+private const val JS_FRAME = """const find = (r) => { let f = r.querySelector('iframe[src$="assets/cad/viewer.html"]'); if (f) return f;
+  for (const e of r.querySelectorAll('*')) { if (e.shadowRoot && (f = find(e.shadowRoot))) return f; } return null; };
+  const f = find(document); const w = f && f.contentWindow;"""
+
+// an iframe reports its src absolute: a relative one would differ on every update and reload the page under the model
+@JsFun("(u) => new URL(u, document.baseURI).href")
+private external fun jsAbsolute(url: String): String
+
 // the page is same-origin: once its functions exist, give it the host it posts to
-@JsFun("""(post) => { const f = document.querySelector('iframe[src$="assets/cad/viewer.html"]'); const w = f && f.contentWindow;
+@JsFun("""(post) => { $JS_FRAME
   if (!w || !w.cadOpen || !w.__cad) return false; if (!w.CadHost) { w.CadHost = { post: (s) => post(s) }; post(JSON.stringify({ type: 'ready' })); } return true; }""")
 private external fun jsAttach(post: (String) -> Unit): Boolean
 
-@JsFun("""(js) => { const f = document.querySelector('iframe[src$="assets/cad/viewer.html"]'); const w = f && f.contentWindow; if (!w) return null;
+@JsFun("""(js) => { $JS_FRAME if (!w) return null;
   try { const r = w.eval(js); return r === undefined || r === null ? 'null' : JSON.stringify(r); } catch (e) { return null; } }""")
 private external fun jsEval(js: String): String?
 
@@ -40,7 +49,7 @@ private class WasmBioEngine : BioEngine {
     private var model: String? = null
     override var onEvent: (String) -> Unit = {}
     override var onRecovered: () -> Unit = {}
-    override val url: String = VIEWER_URL
+    override val url: String = jsAbsolute(VIEWER_URL)
 
     init {
         scope.launch {

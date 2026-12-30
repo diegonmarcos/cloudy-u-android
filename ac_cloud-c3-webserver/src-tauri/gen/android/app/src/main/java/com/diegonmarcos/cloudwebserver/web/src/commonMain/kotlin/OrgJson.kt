@@ -8,7 +8,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 // #2490 the org.json calls the pages make, over kotlinx.serialization, so one source reads the server's JSON on Android and in the
-// browser. Same answers as Android's org.json for every call below (JsonCompatTest holds it against the real one).
+// browser. Same answers as org.json:json for every call below (JsonCompatTest holds it against it); a JSON null reads as the default.
 
 private fun wrap(e: JsonElement): Any = when (e) {
     is JsonNull -> JSONObject.NULL
@@ -72,7 +72,7 @@ class JSONObject() {
     fun opt(key: String): Any? = map[key]
     fun keys(): Iterator<String> = map.keys.iterator()
     fun length(): Int = map.size
-    fun optString(key: String, def: String = ""): String = map[key]?.toString() ?: def
+    fun optString(key: String, def: String = ""): String = map[key].takeUnless { it === NULL }?.toString() ?: def
     fun optBoolean(key: String, def: Boolean = false): Boolean = bool(map[key]) ?: def
     fun optInt(key: String, def: Int = 0): Int = long(map[key])?.toInt() ?: def
     fun optLong(key: String, def: Long = 0L): Long = long(map[key]) ?: def
@@ -105,7 +105,7 @@ class JSONArray() {
 
     fun length(): Int = list.size
     fun opt(i: Int): Any? = list.getOrNull(i)
-    fun optString(i: Int, def: String = ""): String = list.getOrNull(i)?.toString() ?: def
+    fun optString(i: Int, def: String = ""): String = list.getOrNull(i).takeUnless { it === JSONObject.NULL }?.toString() ?: def
     fun optJSONObject(i: Int): JSONObject? = list.getOrNull(i) as? JSONObject
     fun optJSONArray(i: Int): JSONArray? = list.getOrNull(i) as? JSONArray
     fun getJSONObject(i: Int): JSONObject = optJSONObject(i) ?: throw NoSuchElementException("$i")

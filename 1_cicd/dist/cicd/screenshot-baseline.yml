@@ -32,6 +32,7 @@ on:
       - 'ab_cloud-libs-shared/libs/ui-icons/**'
       - 'ab_cloud-libs-shared/libs/theme-background/**'
       - 'ac_cloud-mail/app/src/commonMain/kotlin/app/sterna/ui/tags/**'
+      - 'ac_cloud-me/build.json'
       - '.github/workflows/screenshot-baseline.yml'
 
 permissions:
@@ -78,6 +79,7 @@ jobs:
             aa_cloud-superapp/build.json
             aa_cloud-superapp/app/src/main/res
             ac_cloud-calc/build.json
+            ac_cloud-me/build.json
             ac_cloud-tasks/build.json
             ac_cloud-c3/build.json
             ac_cloud-mail/build.json
