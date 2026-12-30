@@ -14,6 +14,7 @@
 
     { "package": "com.diegonmarcos.comms.chat",          "folder": "messages",  "order": 1 },
     { "package": "com.diegonmarcos.comms.matrix",        "folder": "messages",  "order": 2 },
+    { "package": "com.diegonmarcos.cloudinbox",          "folder": "messages",  "order": 3 },
 
     { "package": "com.diegonmarcos.cloudcontacts",       "folder": "contacts",  "order": 1 },
 

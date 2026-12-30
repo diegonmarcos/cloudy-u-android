@@ -292,6 +292,7 @@
    "ktlint:no-unused-imports": 267,
    "ktlint:parse-or-internal-error": 1
   },
+  "ac_cloud-inbox": {},
   "ac_cloud-keyboard": {
    "ktlint:no-unused-imports": 4
   },

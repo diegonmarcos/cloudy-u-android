@@ -239,7 +239,6 @@
     "bottom_nav": [
       "messages",
       "workspaces",
-      "home",
       "accounts",
       "spaces"
     ],
@@ -312,6 +311,11 @@
       "type": "library",
       "_doc": "#743 fleet mesh membership. core DEFINES and REQUESTS CONSTELLATION_DATA and carries libs:devtools by `api` (FleetTokenProvider, FleetMemberReceiver, the MESH_MEMBER package query), so linking it is what makes this app a mesh member every other app can see and reach. Shared BY REFERENCE, like every app's core.",
       "dir": "../ab_cloud-libs-shared/libs/core"
+    },
+    "libs:web-core": {
+      "dir": "../ab_cloud-libs-shared/libs/web-core",
+      "type": "library",
+      "_doc": "libs:platform's WebPane; listed so settings.gradle resolves the path."
     },
     "libs:ui-kit": {
       "type": "library",

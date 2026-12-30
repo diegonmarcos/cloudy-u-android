@@ -8,6 +8,10 @@
       "aa_cloud-superapp": "the launcher: its Home is the launcher itself (app grid, widgets and docks), reached from its own bar"
     },
     "generated": {
+      "ac_cloud-inbox": {
+        "file": "ac_cloud-inbox/app/src/commonMain/kotlin/com/diegonmarcos/cloudinbox/Screens.kt",
+        "needle": "HomeGridBody(homeSections(decl.bottomSections()"
+      },
       "ac_cloud-c3": {
         "file": "ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/HomeGrid.kt",
         "needle": "HomeSection(s.id"
