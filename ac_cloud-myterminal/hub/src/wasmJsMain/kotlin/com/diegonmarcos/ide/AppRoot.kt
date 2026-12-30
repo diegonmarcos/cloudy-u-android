@@ -1,11 +1,7 @@
 package com.diegonmarcos.ide
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -14,13 +10,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.diegonmarcos.fleet.platform.AppPlatform
 import com.diegonmarcos.fleet.platform.KitUnavailable
 import com.diegonmarcos.fleet.platform.LocalAppPlatform
-import com.diegonmarcos.fleet.platform.fleetColor
 import com.diegonmarcos.fleet.platform.fleetString
 
 private const val NEEDS_PHONE = "Needs the phone"
@@ -34,24 +26,19 @@ private const val NEEDS_PHONE = "Needs the phone"
 fun AppRoot(platform: AppPlatform, start: String?) {
     CompositionLocalProvider(LocalAppPlatform provides platform) {
         Ui.Theme {
-            var page by remember { mutableStateOf(start ?: "terminal") }
-            if (page == "configs") {
-                WebConfigs(platform)
-            } else {
-                Box(Modifier.fillMaxSize()) {
-                    KitUnavailable(
-                        "Terminal",
-                        "The terminal needs the phone: it opens the shell of Cloud Terminal through that app's session service, " +
-                            "or SSH to 127.0.0.1 on the phone. A browser has neither.",
-                        Modifier.align(Alignment.Center),
-                    )
-                    Text(
-                        "⚙", fontSize = 22.sp, color = fleetColor("ide_lavender"),
-                        modifier = Modifier.align(Alignment.BottomEnd).padding(14.dp)
-                            .background(Color(0x99000000))
-                            .clickable { page = "configs" }
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                    )
+            var section by remember { mutableStateOf(if (start == HUB_CONFIGS) HUB_CONFIGS else HUB_TERMINAL) }
+            HubShell(section, onSection = { section = it }) {
+                if (section == HUB_CONFIGS) {
+                    WebConfigs(platform)
+                } else {
+                    Box(Modifier.fillMaxSize()) {
+                        KitUnavailable(
+                            "Terminal",
+                            "The terminal needs the phone: it opens the shell of Cloud Terminal through that app's session service, " +
+                                "or SSH to 127.0.0.1 on the phone. A browser has neither.",
+                            Modifier.align(Alignment.Center),
+                        )
+                    }
                 }
             }
         }
