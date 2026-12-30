@@ -9,7 +9,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.onRoot
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -88,6 +94,22 @@ class FleetSettingsRenderedParityTest {
     @Test fun `General inline under Settings draws every field of the General page`() = parity(FleetConfigsPage.General, inline = true)
 
     @Test fun `General as Default Configs draws every field of the General page`() = parity(FleetConfigsPage.General, inline = false)
+
+    /** The walk's C4: deep in General under Settings, the title takes the reader back to the anchor grid. */
+    private fun titleReturns(inline: Boolean) {
+        val request = if (inline) FleetInlineConfigs(FleetConfigsPage.General, FleetConfigsPage.General.id, {}, {}) else null
+        compose.setContent { FleetSettingsBody(FleetSettingsPage.DefaultConfigs, request, emptyList(), true, {}) }
+        val anchor = FleetConfigsTags.anchor(FleetConfigs.UPDATE_SECTION)
+        compose.onNodeWithTag(anchor).assertIsDisplayed()
+        repeat(4) { compose.onNodeWithTag(FleetConfigsTags.GENERAL).performTouchInput { swipeUp() } }
+        compose.onNodeWithTag(anchor).assertIsNotDisplayed()
+        compose.onNodeWithTag(FleetConfigsTags.TITLE).performClick()
+        compose.onNodeWithTag(anchor).assertIsDisplayed()
+    }
+
+    @Test fun `the General title under Settings returns to the anchors, inline`() = titleReturns(inline = true)
+
+    @Test fun `the General title under Settings returns to the anchors, as Default Configs`() = titleReturns(inline = false)
 
     @Test fun `About inline under Settings draws every field of the About page`() = parity(FleetConfigsPage.About, inline = true)
 }

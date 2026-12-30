@@ -4,7 +4,8 @@
 # Needs kotlinc and java (the CI runner has both). On a machine without kotlinc it says so and passes; in CI a missing kotlinc FAILS.
 set -u
 APP="$(cd "$(dirname "$0")/.." && pwd)"
-SRC="$APP/app/src/main/java/com/diegonmarcos/cloudme/money/MoneyMath.kt"
+SRC="$APP/app/src/commonMain/kotlin/com/diegonmarcos/cloudme/money/MoneyMath.kt"
+PLATFORM="$APP/../ab_cloud-libs-shared/libs/platform/src/commonMain/kotlin/com/diegonmarcos/fleet/platform"
 TEST="$APP/app/src/test/java/com/diegonmarcos/cloudme/MoneyMathTest.kt"
 MIRROR="https://maven-central.storage-download.googleapis.com/maven2"
 
@@ -18,10 +19,12 @@ for j in junit/junit/4.13.2/junit-4.13.2.jar org/hamcrest/hamcrest-core/1.3/hamc
   curl -fsSL --retry 3 -o "$W/$(basename "$j")" "$MIRROR/$j" || { echo "FAIL: could not fetch $j"; exit 1; }
 done
 CP="$W/junit-4.13.2.jar:$W/hamcrest-core-1.3.jar"
+printf 'package com.diegonmarcos.fleet.platform\nobject FleetClock { fun nowMs(): Long = 0L; var offsetMs: (Long) -> Long = { 0L } }\n' >"$W/FleetClock.kt"
+LIBSRC="$PLATFORM/FleetDate.kt $PLATFORM/FleetFmt.kt $W/FleetClock.kt"
 
 # run <dir> <MoneyMath.kt>: 0 green, 1 the suite is red, 2 it does not compile
 run() {
-  kotlinc -nowarn -include-runtime -cp "$CP" "$2" "$TEST" -d "$1/t.jar" >"$1/log" 2>&1 || return 2
+  kotlinc -nowarn -include-runtime -cp "$CP" "$2" $LIBSRC "$TEST" -d "$1/t.jar" >"$1/log" 2>&1 || return 2
   java -cp "$1/t.jar:$CP" org.junit.runner.JUnitCore com.diegonmarcos.cloudme.MoneyMathTest >"$1/log" 2>&1 || return 1
 }
 

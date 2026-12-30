@@ -4,7 +4,7 @@
 # the CI runner has it, a missing one FAILS there). Each of (2) and (3) is proved by planted defects that must turn it RED.
 set -u
 APP="$(cd "$(dirname "$0")/.." && pwd)"
-MAIN="app/src/main/java/com/diegonmarcos/cloudme/money"
+MAIN="app/src/commonMain/kotlin/com/diegonmarcos/cloudme/money"
 CHECKS="app/src/test/java/com/diegonmarcos/cloudme/MoneySampleChecks.kt"
 MIRROR="https://maven-central.storage-download.googleapis.com/maven2"
 W="$(mktemp -d)"; trap 'rm -rf "$W"' EXIT
@@ -51,15 +51,18 @@ if ! command -v kotlinc >/dev/null 2>&1; then
   if [ -n "${GITHUB_ACTIONS:-}" ]; then echo "FAIL: kotlinc is not on this CI runner, the sample was not proved"; exit 1; fi
   echo "NOT RUN here (no kotlinc): the sample checks run in CI"; [ "$FAILED" -eq 0 ]; exit
 fi
-for j in junit/junit/4.13.2/junit-4.13.2.jar org/hamcrest/hamcrest-core/1.3/hamcrest-core-1.3.jar org/json/json/20240303/json-20240303.jar; do
+for j in junit/junit/4.13.2/junit-4.13.2.jar org/hamcrest/hamcrest-core/1.3/hamcrest-core-1.3.jar org/jetbrains/kotlinx/kotlinx-serialization-core-jvm/1.6.3/kotlinx-serialization-core-jvm-1.6.3.jar org/jetbrains/kotlinx/kotlinx-serialization-json-jvm/1.6.3/kotlinx-serialization-json-jvm-1.6.3.jar; do
   curl -fsSL --retry 3 -o "$W/$(basename "$j")" "$MIRROR/$j" || { echo "FAIL: could not fetch $j"; exit 1; }
 done
-CP="$W/junit-4.13.2.jar:$W/hamcrest-core-1.3.jar:$W/json-20240303.jar"
+CP="$W/junit-4.13.2.jar:$W/hamcrest-core-1.3.jar:$W/kotlinx-serialization-core-jvm-1.6.3.jar:$W/kotlinx-serialization-json-jvm-1.6.3.jar"
+PLATFORM="$APP/../ab_cloud-libs-shared/libs/platform/src/commonMain/kotlin/com/diegonmarcos/fleet/platform"
+printf 'package com.diegonmarcos.fleet.platform\nobject FleetClock { fun nowMs(): Long = 0L; var offsetMs: (Long) -> Long = { 0L } }\n' >"$W/FleetClock.kt"
+LIBSRC="$PLATFORM/FleetDate.kt $PLATFORM/FleetFmt.kt $W/FleetClock.kt"
 printf 'package com.diegonmarcos.cloudme\nclass SampleRun : MoneySampleChecks()\n' >"$W/SampleRun.kt"
 
 # run <dir>: 0 green, 1 the suite is red, 2 it does not compile (the test reads ../data from the app module, as under gradle)
 run() {
-  kotlinc -nowarn -include-runtime -cp "$CP" "$1/MoneyMath.kt" "$1/MoneySample.kt" "$APP/$CHECKS" "$W/SampleRun.kt" -d "$1/t.jar" >"$1/log" 2>&1 || return 2
+  kotlinc -nowarn -include-runtime -cp "$CP" "$1/MoneyMath.kt" "$1/MoneySample.kt" "$APP/$MAIN/MoneyJson.kt" "$APP/$MAIN/../MeJson.kt" $LIBSRC "$APP/$CHECKS" "$W/SampleRun.kt" -d "$1/t.jar" >"$1/log" 2>&1 || return 2
   (cd "$APP/app" && java -cp "$1/t.jar:$CP" org.junit.runner.JUnitCore com.diegonmarcos.cloudme.SampleRun) >"$1/log" 2>&1 || return 1
 }
 prepare() { mkdir -p "$1"; cp "$APP/$MAIN/MoneyMath.kt" "$APP/$MAIN/MoneySample.kt" "$1/"; }
@@ -77,7 +80,7 @@ mutant "an import does not replace the sample"  's|!imported \|\| asked|true|'
 mutant "the sample income reaches real spending" 's|if (sample) declared.copy|if (true) declared.copy|'
 mutant "today is measured against the same day" 's|s\[s.size - 2\].v|s.last().v|'
 mutant "a foreign price is not converted"       's|else rates.getValue(p.currency))|else 1.0)|'
-mutant "the history runs over weekends"         's|it.dayOfWeek != DayOfWeek.SATURDAY \&\& it.dayOfWeek != DayOfWeek.SUNDAY|true|'
+mutant "the history runs over weekends"         's|it.dayOfWeek.value < 6|true|'
 mutant "the maturities are lost"                's|day("maturity")|null|'
 
 echo "== RESULT: $FAILED failed =="

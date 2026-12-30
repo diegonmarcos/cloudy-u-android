@@ -292,11 +292,14 @@ public fun isFleetConfigsPage(id: String?): Boolean =
 /** #1443 The body of the shared page [id] (General, Perms or About) for an app's own Configs strip; [onAppConfigs] opens the app's own pages. */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-public fun FleetConfigsPageBody(id: String, dark: Boolean = true, onAppConfigs: () -> Unit = {}, modifier: Modifier = Modifier) {
+public fun FleetConfigsPageBody(
+    id: String, dark: Boolean = true, onAppConfigs: () -> Unit = {}, modifier: Modifier = Modifier,
+    generalScroll: ScrollState = rememberScrollState(),
+) {
     val c = ThemeBackground.colors(dark)
     Box(modifier.fillMaxSize().platformTestTagsAsResourceId().testTag(FleetConfigsTags.pageTag(id))) {
         when (id) {
-            FleetConfigsPage.General.id -> FleetGeneralPage(FleetConfigs.current, dark, c, onAppConfigs = onAppConfigs)
+            FleetConfigsPage.General.id -> FleetGeneralPage(FleetConfigs.current, dark, c, onAppConfigs = onAppConfigs, scroll = generalScroll)
             FleetConfigsPage.Perms.id -> FleetPermsPage(c)
             FleetConfigsPage.About.id -> FleetAboutPage(FleetConfigs.current, c)
             else -> {

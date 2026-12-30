@@ -33,7 +33,17 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import java.util.Locale
+import com.diegonmarcos.fleet.platform.FleetDate
+import com.diegonmarcos.fleet.platform.FleetFmt
+import kotlin.math.abs
+
+private val DAYS = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+private val MONTHS = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+/** "d MMM", "EEE d MMM" and "MMM yyyy" in English, as the page's dates have always read. */
+internal fun FleetDate.short(): String = "$dayOfMonth ${MONTHS[monthValue - 1]}"
+internal fun FleetDate.day(): String = DAYS[dayOfWeek.value - 1] + " " + short()
+internal fun FleetDate.monthName(): String = "${MONTHS[monthValue - 1]} $year"
 
 /** #2409 the look of the approved mock (cloud-me-pvt-tasks 4___ASSETS___/2409/money-mock.html): its colours and building blocks. */
 internal object M {
@@ -56,14 +66,14 @@ internal object M {
     const val DASH = "\u2014"
 
     /** 1 768.80 */
-    fun amount(v: Double, decimals: Int = 2): String = String.format(Locale.US, "%,.${decimals}f", v).replace(',', ' ')
+    fun amount(v: Double, decimals: Int = 2): String = FleetFmt.number(v, decimals).replace(',', ' ')
 
     /** 1,768.80, as the #2403 tables wrote it. */
-    fun table(v: Double): String = String.format(Locale.US, "%,.2f", v)
+    fun table(v: Double): String = FleetFmt.number(v, 2)
 
-    fun pct(v: Double, decimals: Int = 1): String = String.format(Locale.US, "%.${decimals}f%%", v)
-    fun signed(v: Double, decimals: Int = 1): String = (if (v > 0) "+" else "") + String.format(Locale.US, "%.${decimals}f", v)
-    fun money(currency: String, v: Double, decimals: Int = 0): String = (if (v < 0) "\u2212" else "") + symbol(currency) + amount(kotlin.math.abs(v), decimals)
+    fun pct(v: Double, decimals: Int = 1): String = FleetFmt.fixed(v, decimals) + "%"
+    fun signed(v: Double, decimals: Int = 1): String = (if (v > 0) "+" else "") + FleetFmt.fixed(v, decimals)
+    fun money(currency: String, v: Double, decimals: Int = 0): String = (if (v < 0) "\u2212" else "") + symbol(currency) + amount(abs(v), decimals)
     fun symbol(currency: String): String = when (currency) { "EUR" -> "\u20ac"; "USD" -> "$"; else -> "$currency " }
 }
 
@@ -84,7 +94,7 @@ internal fun Section(title: String, note: String = "") {
 @Composable
 internal fun Panel(modifier: Modifier = Modifier, title: String = "", content: @Composable ColumnScope.() -> Unit) {
     Column(modifier.clip(RoundedCornerShape(18.dp)).background(M.panel).border(1.dp, M.line, RoundedCornerShape(18.dp)).padding(10.dp)) {
-        if (title.isNotEmpty()) Text(title.uppercase(Locale.ROOT), color = M.mute, fontSize = 10.sp, modifier = Modifier.padding(bottom = 6.dp))
+        if (title.isNotEmpty()) Text(title.uppercase(), color = M.mute, fontSize = 10.sp, modifier = Modifier.padding(bottom = 6.dp))
         content()
     }
 }
@@ -102,7 +112,7 @@ internal fun KpiGrid(items: List<Kpi>) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 row.forEach { k ->
                     Column(Modifier.weight(1f).testTag("me:money:kpi:${k.key}").clip(RoundedCornerShape(14.dp)).background(M.card).border(1.dp, M.line, RoundedCornerShape(14.dp)).padding(horizontal = 9.dp, vertical = 8.dp)) {
-                        Text(k.label.uppercase(Locale.ROOT), color = M.mute, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(k.label.uppercase(), color = M.mute, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(k.value ?: M.DASH, color = if (k.value == null) M.mute else k.tone, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
                         Text(k.note, color = k.noteTone, fontSize = 10.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
