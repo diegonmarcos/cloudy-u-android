@@ -19,6 +19,8 @@ const pages = wiki.pages.flatMap((p) => [p.id, ...(p.id === "chronos" ? [] : (p.
 const fixture = { schema: 2, topics: pages.map((id) => ({ id, label: `Topic ${id}`, intro: `Intro of ${id}`, pages: [{ id: `${id}-one`, title: `First page of ${id}`, tags: [id], md: `# ${id}`, path: id, updated: "" }] })) };
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".wasm": "application/wasm", ".json": "application/json" };
 const BASE = "http://wiki.test/";
+// the fleet's fetched emoji font (EmojiFallback reads it from this public repo): answered from the checkout
+const RAW = "https://raw.githubusercontent.com/diegonmarcos/cloudy-u-android/main/";
 const bad = [];
 let datasets = 0;
 
@@ -27,6 +29,8 @@ const context = await browser.newContext({ viewport: { width: 412, height: 915 }
 await context.route("**/*", (route) => {
   const url = new URL(route.request().url());
   if (url.href === bj.web.dataset_url) { datasets++; return route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(fixture) }); }
+  const local = url.href.startsWith(RAW) ? path.join(app, "..", url.pathname.slice(new URL(RAW).pathname.length)) : "";
+  if (local && fs.existsSync(local)) return route.fulfill({ status: 200, contentType: "font/ttf", headers: { "access-control-allow-origin": "*" }, body: fs.readFileSync(local) });
   if (!url.href.startsWith(BASE)) return route.abort();
   if (url.pathname === "/favicon.ico") return route.fulfill({ status: 204 });
   const file = path.join(dist, decodeURIComponent(url.pathname === "/" ? "/index.html" : url.pathname));

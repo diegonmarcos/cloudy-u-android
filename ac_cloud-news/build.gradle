@@ -8,4 +8,6 @@ plugins {
     // 2026-10-15 owner decision: all apps must be Compose. libs:updater's overlay is a ComposeView, so the
     // compose compiler must be resolvable from this root (it ships at Kotlin's version).
     id 'org.jetbrains.kotlin.plugin.compose'       version '2.3.20' apply false
+    // #2490 the web build (-Pfleet.wasm=true) only: the fleet's Compose Multiplatform pin
+    id 'org.jetbrains.compose' version '1.9.3' apply false
 }

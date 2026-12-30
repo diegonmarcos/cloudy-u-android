@@ -1,6 +1,7 @@
 package com.diegonmarcos.cloudcalc
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -14,11 +15,13 @@ import androidx.compose.ui.Modifier
 import com.diegonmarcos.cloudcalc.ui.CalcMetrics
 import com.diegonmarcos.cloudcalc.ui.BaseConverterMode
 import com.diegonmarcos.cloudcalc.ui.CalcRoundingMode
+import com.diegonmarcos.cloudcalc.ui.CalcSession
 import com.diegonmarcos.cloudcalc.ui.CatalogMode
 import com.diegonmarcos.cloudcalc.ui.ConverterMode
 import com.diegonmarcos.cloudcalc.ui.DataConverterMode
 import com.diegonmarcos.cloudcalc.ui.FormMode
 import com.diegonmarcos.cloudcalc.ui.LocalCalcHost
+import com.diegonmarcos.cloudcalc.ui.LocalCalcSession
 import com.diegonmarcos.cloudcalc.ui.MeterPage
 import com.diegonmarcos.cloudcalc.ui.NutritionMode
 import com.diegonmarcos.cloudcalc.ui.SoundEventsPage
@@ -29,6 +32,8 @@ import com.diegonmarcos.cloudcalc.ui.HistoryMode
 import com.diegonmarcos.cloudcalc.ui.HomeMode
 import com.diegonmarcos.cloudcalc.ui.PlotMode
 import com.diegonmarcos.cloudcalc.ui.probed
+import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsPage
+import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsPageBody
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -48,7 +53,7 @@ private val WORKS: Map<String, String> = buildMap {
     on("this page's controls and declarations are listed. The camera and image engine are in the APK.", "camera_measure", "camera_level", "camera_identify", "camera_colour", "camera_text", "image_route", "ruler", "protractor")
     on("this page's controls and declarations are listed. Sensors and radios need the phone.", "sensor_group", "sensor_all", "sensor_compass", "sensor_seismo", "sensor_metal", "light", "lfrfid")
     on("this page's controls are listed. Decision models are called with a key held on the phone.", "jev", "jev_token", "jev_routing", "jev_models", "jev_test")
-    on("this page's controls are listed. Device settings, permissions and logs are the phone's.", "fleet_general", "fleet_about", "fleet_agents", "fleet_cache")
+    on("this page's controls are listed. Device settings, permissions and logs are the phone's.", "fleet_agents", "fleet_cache")
 }
 
 /** Every kind that reaches the last branch is a listing only. */
@@ -88,6 +93,7 @@ fun WebScreen(mode: Declarations.Mode) {
     LaunchedEffect(mode.id) { jsShown("${mode.tab}/${mode.id}") }
     val note = "On the web: " + (WORKS[mode.kind] ?: "this page's declarations are listed; the rest is in the APK.")
     val sound = (LocalCalcHost.current as WebHost).sound
+    val session = LocalCalcSession.current
     when (mode.kind) {
         // the APK's own screens, over the web engine
         "expression" -> ExpressionMode(mode)
@@ -105,6 +111,9 @@ fun WebScreen(mode: Declarations.Mode) {
         "data_converter" -> DataConverterMode(mode)
         "nutrition" -> NutritionMode(mode)
         "meter" -> MeterPage(mode, sound)
+        // the fleet's shared General and About pages, as the APK draws them
+        "fleet_general" -> Box(Modifier.fillMaxSize().probed("calc_fleet_general")) { FleetConfigsPageBody(FleetConfigsPage.General.id, onAppConfigs = { session.open("jev_token") }) }
+        "fleet_about" -> Box(Modifier.fillMaxSize().probed("calc_fleet_about")) { FleetConfigsPageBody(FleetConfigsPage.About.id) }
         "sound_events" -> SoundEventsPage(mode, sound)
         "sound_history" -> SoundHistoryPage(mode, sound)
         "sound_generator" -> SoundGeneratorPage(mode, sound)
@@ -134,3 +143,10 @@ fun WebScreen(mode: Declarations.Mode) {
 
 @Composable
 private fun Heading(text: String) = Text(text, Modifier.padding(top = CalcMetrics.gap), style = MaterialTheme.typography.titleSmall)
+
+/** Show the mode [id] on its page. */
+private fun CalcSession.open(id: String) {
+    val m = Declarations.mode(id) ?: return
+    modeByTab[m.tab] = m.id
+    tab = m.tab
+}
