@@ -451,8 +451,9 @@
       "application_id": "com.diegonmarcos.cloudnotes",
       "description": "Cloud Notes — our own signed build (the local-first notes/whiteboard app), vendored at ac_cloud-notes/ as owned code. DE-CLOUDED (#469): no sync server, no Fire",
       "web": {
-        "kind": "none",
-        "reason": "#2463: the web bridge is deleted (owner order); this app is listed in WebApps again when its Kotlin Multiplatform module builds its own wasm."
+        "kind": "container",
+        "target": "cloud-notes-web",
+        "reason": "#2490 third-party fork (AFFiNE/BlockSuite editor in a Capacitor shell): the Android app is not rewritten; the web build is the editor's own browser build, served by its container."
       }
     },
     {

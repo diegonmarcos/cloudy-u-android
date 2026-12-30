@@ -1,6 +1,6 @@
 plugins {
     id 'com.android.application'
-    id 'org.jetbrains.kotlin.android'
+    id 'fleet.kmp.app'   // #2490 Kotlin Multiplatform: androidTarget, src/commonMain, and the web build
     id 'org.jetbrains.kotlin.plugin.compose'
 }
 
@@ -183,21 +183,15 @@ android {
         }
     }
 
-    // #1404 libs:cad-core's JVM suite (manifest parse, format routing, store-only reasons, default model) runs in THIS app's unit
-    // task, mutation-proven by .github/workflows/hardtech-cad-mcad-proof.yml.
-    sourceSets {
-        test { java.srcDirs += ['../../ab_cloud-libs-shared/libs/cad-core/src/test/kotlin'] }
-    }
-
-    // #2352 logic that no longer names Android, for the APK now and the web build when the app's screens follow
-    sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
-
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = '17' }
 }
+
+// #1404 libs:cad-core's JVM suite (manifest parse, format routing, store-only reasons, default model, the #2490 parity) runs in THIS app's unit
+// task, mutation-proven by .github/workflows/hardtech-cad-mcad-proof.yml.
+kotlin.sourceSets.getByName('androidUnitTest').kotlin.srcDir('../../ab_cloud-libs-shared/libs/cad-core/src/test/kotlin')
 
 // #1404 the MCAD viewer's three.js and OrbitControls are Cloud Nav's copies, shared BY REFERENCE (as CG-Omniverse does): copied
 // into a generated assets/space/, the path libs:cad-core's viewer.html imports.
@@ -224,6 +218,11 @@ androidComponents {
 }
 
 dependencies {
+    commonMainImplementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'
+    // #2490 the model library core both targets compile (manifest, routing, table)
+    commonMainImplementation project(':libs:cad-core')
+    // #2490 the seams of the shared UI (AppRoot): files, stores, actions, HostedWebView
+    implementation project(':libs:platform')
     // #1404 the MCAD model libraries: the fleet's web view, the CAD core (manifest, routing, cache, viewer page) and one viewer
     // lib per format family; libs:cgc-3d for the three.js glTF/FBX loaders libs:cad-mesh reuses.
     implementation project(':libs:web-core')
@@ -264,4 +263,13 @@ dependencies {
     // Android's own org.json at runtime; the real library for the JVM suite.
     testImplementation 'org.json:json:20240303'
     testImplementation 'junit:junit:4.13.2'
+}
+
+// ── #2490 the web build (-Pfleet.wasm=true): :app:wasmJsBrowserDistribution, from the same src/commonMain as the APK ──
+if (findProperty('fleet.wasm') == 'true') {
+    apply plugin: 'org.jetbrains.compose'   // puts skiko.mjs beside the page; the root declares the version
+    ext.fleetWebDocs = ['ui.targets': groovy.json.JsonOutput.toJson([sites: targetSites, registry_sites: targetRegistry, repo_base: (appUrls.repo_base ?: '')]),
+                        'ui.libraries': groovy.json.JsonOutput.toJson(buildJson.ui.libraries ?: [:]),
+                        models_base: modelsBase, version_name: android.defaultConfig.versionName, version_code: codeFinal, git_short_sha: shortSha]
+    apply from: '../../ab_cloud-libs-shared/web-host/fleet-web.gradle'   // Main.kt, index.html, the declarations
 }

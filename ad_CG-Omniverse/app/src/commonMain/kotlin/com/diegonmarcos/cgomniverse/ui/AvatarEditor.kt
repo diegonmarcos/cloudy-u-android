@@ -72,6 +72,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.diegonmarcos.cgomniverse.Avatar
@@ -178,6 +179,7 @@ fun AvatarPage() {
     var rotating by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf<String?>(null) }
     var bottomPx by remember { mutableStateOf(0) }
+    var hudPx by remember { mutableStateOf(0) }
     fun css(px: Int) = (px / density.density).toInt()
 
     fun update(next: Map<String, String>) {
@@ -191,7 +193,7 @@ fun AvatarPage() {
     LaunchedEffect(cfg, loaded) { if (loaded) js("window.cgc.apply(" + JsonPrimitive(Avatar.sceneOps(spec, cfg)).toString() + ")") }
     // the tools moved into the bottom bar: nothing is pinned at the top any more, the bar's height (toolbar included) is the bottom inset
     LaunchedEffect(bottomPx, loaded) {
-        if (loaded) js("window.cgc.apply({insets:{top:0,bottom:${css(bottomPx)}}})")
+        if (loaded && controlsOverScene) js("window.cgc.apply({insets:{top:0,bottom:${css(bottomPx)}}})")
     }
     // the debug HUD / panel poll cgc.js stats() twice a second while shown (three.js renderer.info, free and exact)
     LaunchedEffect(statsOn, debugOpen, loaded) {
@@ -218,7 +220,8 @@ fun AvatarPage() {
     Box(Modifier.fillMaxSize().background(Scene).testTag(Tags.AVATAR)) {
         if (showScene) PlatformAvatarScene(
             spec, bottomCss = { css(bottomPx) }, onScene = { scene = it }, onEvent = ::onSceneEvent,
-            modifier = Modifier.fillMaxSize().testTag(Tags.AVATAR_SCENE),
+            modifier = sceneModifier(with(density) { (if (statsOn) hudPx else 0).toDp() }, with(density) { bottomPx.toDp() }, aiOpen || debugOpen)
+                .testTag(Tags.AVATAR_SCENE),
         )
         if (!loaded) Column(
             Modifier.align(Alignment.Center).testTag(AvatarTags.LOADING),
@@ -330,7 +333,7 @@ fun AvatarPage() {
             }
         }
 
-        if (statsOn) StatsHud(stats, Modifier.align(Alignment.TopStart).padding(start = 10.dp, top = 10.dp).testTag(AvatarTags.STATS_HUD))
+        if (statsOn) StatsHud(stats, Modifier.align(Alignment.TopStart).onSizeChanged { hudPx = it.height }.padding(start = 10.dp, top = 10.dp).testTag(AvatarTags.STATS_HUD))
         if (debugOpen) Column(
             Modifier.align(Alignment.TopCenter).padding(top = 24.dp, start = 16.dp, end = 16.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp))
                 .background(Color(0xE61B1B1B)).padding(14.dp).testTag(AvatarTags.DEBUG_PANEL),
@@ -348,11 +351,18 @@ fun AvatarPage() {
         note?.let {
             Text(
                 it, color = Color.White, fontSize = 13.sp,
-                modifier = Modifier.align(Alignment.Center).clip(RoundedCornerShape(12.dp)).background(Color(0xE6303030))
+                modifier = Modifier.align(if (controlsOverScene) Alignment.Center else Alignment.TopCenter).clip(RoundedCornerShape(12.dp)).background(Color(0xE6303030))
                     .padding(horizontal = 16.dp, vertical = 10.dp),
             )
         }
     }
+}
+
+/** The scene fills the page; where nothing may be drawn over it, it keeps clear of the HUD and the sheet and gives way to an open panel. */
+private fun sceneModifier(top: Dp, bottom: Dp, panelOpen: Boolean): Modifier = when {
+    controlsOverScene -> Modifier.fillMaxSize()
+    panelOpen -> Modifier.size(0.dp)
+    else -> Modifier.fillMaxSize().padding(top = top, bottom = bottom)
 }
 
 /** The geeky HUD: dark translucent monospace, never takes a touch (the scene stays draggable beneath it). */

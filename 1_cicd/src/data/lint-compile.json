@@ -48,7 +48,7 @@
     "task": ":app:compileDebugKotlinAndroid"
    },
    "ad_Hardtech-CAD": {
-    "task": ":app:compileDebugKotlin"
+    "task": ":app:compileDebugKotlinAndroid"
    },
    "ac_cloud-me": {
     "task": ":app:compileDebugKotlinAndroid"

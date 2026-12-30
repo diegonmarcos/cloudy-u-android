@@ -15,8 +15,10 @@ const app = path.resolve(process.argv[2]);
 const dist = process.env.CLOUD_WEB_DIST;
 const shots = path.join(process.env.RUNNER_TEMP || os.tmpdir(), "web-shots");
 fs.mkdirSync(shots, { recursive: true });
-const ui = JSON.parse(fs.readFileSync(path.join(app, "build.json"), "utf8")).ui;
-const pages = ui.sections.flatMap((s) => (s.pages && s.pages.length ? s.pages : [s]).map((p) => p.id));
+const { ui, web } = JSON.parse(fs.readFileSync(path.join(app, "build.json"), "utf8"));
+// web.walk_scenes: addresses that are not a ui page (one model's page), each of which must paint its 3D model
+const scenes = web?.walk_scenes || [];
+const pages = ui.sections.flatMap((s) => (s.pages && s.pages.length ? s.pages : [s]).map((p) => p.id)).concat(scenes);
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".wasm": "application/wasm", ".json": "application/json", ".ttf": "font/ttf", ".glb": "model/gltf-binary" };
 const BASE = "https://fleet.test/";   // a secure context, as published: crypto.subtle and the clipboard exist only there
 const RAW = "/diegonmarcos/cloudy-u-android/main/";
@@ -61,12 +63,12 @@ for (const id of pages) {
   try {
     await page.goto(`${BASE}#${id}`);
     await page.waitForFunction((h) => document.body.dataset.fleetReady === h, id, { timeout: 90000 });
-    if ((ui.stacks?.[id] || []).some((e) => e.kind === "scene")) {
+    if (scenes.includes(id) || (ui.stacks?.[id] || []).some((e) => e.kind === "scene")) {
       const why = await scene(page);
       if (why) bad.push(`${id} never rendered its 3D scene: ${why}`);
     }
     await page.waitForTimeout(2500);
-    const shot = await page.screenshot({ path: path.join(shots, `${path.basename(app)}-${id}.png`) });
+    const shot = await page.screenshot({ path: path.join(shots, `${path.basename(app)}-${id.replace(":", "-")}.png`) });
     if (shot.length < 6000) bad.push(`${id} drew a blank page (${shot.length} bytes of screenshot)`);
     const sum = crypto.createHash("sha256").update(shot).digest("hex");
     if (seen.has(sum)) bad.push(`${id} draws exactly what ${seen.get(sum)} draws`);

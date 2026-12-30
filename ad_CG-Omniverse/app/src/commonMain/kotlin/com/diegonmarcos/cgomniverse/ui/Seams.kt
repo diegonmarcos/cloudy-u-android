@@ -19,3 +19,6 @@ internal expect fun PlatformModelPhoto(m: ModelRef, modifier: Modifier)
 /** Opens a link in the fleet's browser. */
 @Composable
 internal expect fun rememberBrowser(): (String) -> Unit
+
+/** The address this target can read a public file or feed of [url]'s repository from. */
+internal expect fun readable(url: String): String
