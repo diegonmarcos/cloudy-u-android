@@ -10,6 +10,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.number
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.addJsonObject
@@ -134,7 +135,7 @@ internal object DemoWords {
 private class DemoArticle(val topic: String, val article: GdeltArticle)
 
 /** The page's demo data, answering the same calls as the engine; writes stay in memory. */
-class DemoFeed(private val now: () -> Long) {
+class DemoFeed(private val now: () -> Long, private val zone: TimeZone = TimeZone.currentSystemDefault()) {
     private val articles: List<DemoArticle> = seed()
     private val enabled = DemoWords.TOPICS.associate { it.first to true }.toMutableMap()
     private val topics = DemoWords.TOPICS.toMutableList()
@@ -143,7 +144,30 @@ class DemoFeed(private val now: () -> Long) {
     private var ntfyDiscovered = false
     private val saved = DemoWords.TOPICS.mapNotNull { (topic, _) -> articles.filter { it.topic == topic }.getOrNull(2)?.article }
         .associateBy { it.url }.toMutableMap()
-    private val events = mutableMapOf<String, JsonObject>()
+    private val calendar by lazy { demoEvents(now(), zone) }
+    private val events by lazy {
+        listOf(8, 12, 16, 20).map { calendar[it] }.associateBy { (it["id"] as JsonPrimitive).content }.toMutableMap()
+    }
+
+    private fun setTopicEnabled(topic: String, on: Boolean): String {
+        if (topics.none { it.first == topic }) return answer(false, "topic not found")
+        enabled[topic] = on
+        return answer(true)
+    }
+
+    private fun addTopic(topic: String, label: String): String {
+        if (topic.isEmpty()) return answer(false, "topic query is required")
+        if (topics.any { it.first.equals(topic, ignoreCase = true) }) return answer(false, "topic already exists")
+        topics.add(topic to label.ifEmpty { topic })
+        enabled[topic] = true
+        return answer(true)
+    }
+
+    private fun removeTopic(topic: String): String {
+        if (!topics.removeAll { it.first == topic }) return answer(false, "topic not found")
+        enabled.remove(topic)
+        return answer(true)
+    }
 
     private fun seed(): List<DemoArticle> {
         val at = now()
@@ -197,7 +221,7 @@ class DemoFeed(private val now: () -> Long) {
                 put("label", s.label)
                 put("kind", s.kind)
                 put("queryDriven", s.queryDriven)
-                putJsonArray("capabilities") { s.capabilities.forEach { add(kotlinx.serialization.json.JsonPrimitive(it)) } }
+                putJsonArray("capabilities") { s.capabilities.forEach { add(JsonPrimitive(it)) } }
                 put("requiresMesh", s.mesh)
                 putJsonArray("channels") {
                     channels(s).forEach { c -> addJsonObject { put("id", c.id); put("label", c.label); if (c.group.isNotEmpty()) put("group", c.group) } }
@@ -257,7 +281,7 @@ class DemoFeed(private val now: () -> Long) {
 
     private fun saveEvent(json: String): String {
         val e = Json.parseToJsonElement(json) as JsonObject
-        val id = (e["id"] as? kotlinx.serialization.json.JsonPrimitive)?.content ?: return answer(false, "missing id")
+        val id = (e["id"] as? JsonPrimitive)?.content ?: return answer(false, "missing id")
         val added = events.remove(id) == null
         if (added) events[id] = e
         return answer(true) { put("saved", added) }
@@ -285,6 +309,15 @@ class DemoFeed(private val now: () -> Long) {
         "activeChannel" -> buildJsonObject { put("id", activeChannel()) }.toString()
         "setChannel" -> setChannel(args[0])
         "topics" -> topicRows()
+        "setTopicEnabled" -> setTopicEnabled(args[0], args[1] == "true")
+        "addTopic" -> addTopic(args[0], args.getOrElse(1) { "" })
+        "removeTopic" -> removeTopic(args[0])
+        "events" -> buildJsonArray {
+            val from = args.getOrNull(0)?.toLongOrNull() ?: 0L
+            val to = args.getOrNull(1)?.toLongOrNull() ?: 0L
+            calendar.filter { e -> startOf(e).let { (from == 0L || it >= from) && (to == 0L || it <= to) } }.forEach { add(it) }
+        }.toString()
+        "savedEvents" -> buildJsonArray { events.values.sortedBy(::startOf).forEach { add(it) } }.toString()
         "articles" -> buildJsonArray {
             val limit = args.getOrNull(1)?.toIntOrNull()?.takeIf { it > 0 } ?: FEED_PAGE
             newest(inChannel(args.getOrElse(0) { "" }).map { it.article }).take(limit).forEach { add(it.toJsonElement()) }

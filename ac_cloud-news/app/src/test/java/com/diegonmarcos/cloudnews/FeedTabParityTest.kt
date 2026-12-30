@@ -1,5 +1,6 @@
 package com.diegonmarcos.cloudnews
 
+import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
@@ -12,7 +13,7 @@ import java.io.File
 /** #2490 the News tab in Compose keeps every field, action, word and demo datum of news.html's News tab. */
 class FeedTabParityTest {
     private val page = File("src/main/assets/news.html").readText()
-    private val screen = listOf("FeedScreen", "FeedCards", "FeedTrends", "FeedState", "FeedData", "FeedPictures", "ArticleRow")
+    private val screen = listOf("DemoHost", "FeedScreen", "FeedCards", "FeedTrends", "FeedState", "FeedData", "FeedPictures", "ArticleRow")
         .joinToString("") { File("src/commonMain/kotlin/com/diegonmarcos/cloudnews/$it.kt").readText() }
 
     private fun at(y: Int, m: Int, d: Int, h: Int = 0, min: Int = 0) = LocalDateTime(y, m, d, h, min).toInstant(TimeZone.UTC).toEpochMilliseconds()
@@ -129,5 +130,73 @@ class FeedTabParityTest {
         requireOk(demo.call("saveEvent", event))
         assertTrue(demo.call("isEventSaved", "news:u").contains("true"))
         assertEquals("(untitled)", savedEventsOf("[$event]").single().title)
+    }
+
+    @Test fun `the demo calendar is the page's`() {
+        val mock = page.substringAfter("var MOCK = (function")
+        DemoCalendar.CALENDARS.forEach { c -> c.split('|').let { (id, label, color) -> assertTrue(id, mock.contains("{ id: '$id', label: '$label', color: '$color' }")) } }
+        (DemoCalendar.TITLES + DemoCalendar.LOCATIONS).forEach { assertTrue(it, mock.contains("'$it'")) }
+        assertEquals(24, DemoCalendar.TITLES.size)
+        assertTrue(mock.contains("[8, 12, 16, 20]"))
+        val demo = DemoFeed({ at(2026, 12, 11, 10) }, TimeZone.UTC)
+        assertEquals(24, savedEventsOf(demo.call("events", "0", "0")).size)
+        assertEquals(4, savedEventsOf(demo.call("savedEvents")).size)
+        requireOk(demo.call("addTopic", "space", ""))
+        assertEquals(9, topicsOf(demo.call("topics")).size)
+        requireOk(demo.call("setTopicEnabled", "space", "false"))
+        requireOk(demo.call("removeTopic", "space"))
+        assertEquals(8, topicsOf(demo.call("topics")).size)
+    }
+
+    private class Engine(var mode: String?, var rows: String = "[]") : AppHost {
+        val asked = mutableListOf<String>()
+        var opened = 0
+        override suspend fun call(method: String, vararg args: String): String {
+            asked += method
+            return if (method == "refreshStatus") """{"running":false}""" else rows
+        }
+        override suspend fun stored(key: String) = mode
+        override suspend fun store(key: String, value: String) { mode = value }
+        override fun openExternal(url: String) { opened++ }
+        override fun now() = 0L
+        override suspend fun image(url: String, minSide: Int): androidx.compose.ui.graphics.ImageBitmap? = null
+        override fun savedChanged() = Unit
+        override fun config() = ""
+        override suspend fun fetch(url: String, force: Boolean) = ""
+        override fun remembered(key: String): String? = null
+        override fun remember(key: String, value: String) = Unit
+        override fun hasKey() = false
+        override fun resumeSec(id: String) = 0
+        override fun play(url: String, slot: MediaSlot) = false
+        override fun playerMode(mini: Boolean, slot: MediaSlot) = Unit
+        override fun eventConfig() = ""
+        override fun sourceDecl() = ""
+        override suspend fun eventFetch(ticketer: String, request: String, force: Boolean) = ""
+        override suspend fun apifyRun(source: String, actor: String, input: String, cacheHours: Double, force: Boolean) = ""
+        override fun hasEventKey(id: String) = false
+    }
+
+    @Test fun `one demo switch answers every tab, and the page's rule decides it`() = runBlocking {
+        // auto over an empty engine: News, Saved and Events all read the demo, and a demo link is not opened
+        val engine = Engine(mode = null)
+        val host = DemoHost(engine, TimeZone.UTC)
+        assertEquals(8, savedArticlesOf(host.call("saved")).size)
+        assertEquals(4, savedEventsOf(host.call("savedEvents")).size)
+        assertTrue(host.on)
+        host.openExternal("x")
+        assertEquals(0, engine.opened)
+        assertEquals(listOf("topics", "articles"), engine.asked)
+        // rows landed: the next settled refresh turns auto over to the engine
+        engine.rows = """[{"url":"u"}]"""
+        host.call("refreshStatus")
+        assertEquals("u", savedArticlesOf(host.call("saved")).single().url)
+        assertTrue(!host.on)
+        host.openExternal("x")
+        assertEquals(1, engine.opened)
+        host.setMode("on")
+        assertEquals(8, savedArticlesOf(host.call("saved")).size)
+        host.setMode("off")
+        assertEquals("off", engine.mode)
+        assertEquals(1, savedArticlesOf(host.call("saved")).size)
     }
 }

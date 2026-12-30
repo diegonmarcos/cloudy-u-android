@@ -24,7 +24,7 @@ class AndroidNewsHost(
     private val player: () -> MediaPlayerOverlay?,
     private val page: PageStore,
     private val onSavedChanged: () -> Unit,
-) : MediaHost, EventsHost, FeedHost {
+) : AppHost {
     private val handles = context.getSharedPreferences("media_handles", Context.MODE_PRIVATE)
     private val images = LruCache<String, ImageBitmap>(64)
 
