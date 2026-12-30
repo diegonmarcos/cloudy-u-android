@@ -274,7 +274,7 @@ private fun ContactsPage(screen: Screen, section: String) {
     }
     val rows: LazyListScope.(List<com.diegonmarcos.cloudcontacts.Row>, Boolean, String, String) -> Unit = { list, tags, title, text ->
         if (data != null && list.isEmpty()) item { Empty(title, text) }
-        items(list, key = { it.person.id }) { PersonRow(screen, it, tags) }
+        items(list, key = { it.key }) { PersonRow(screen, it, tags) }
     }
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp).testTag("contacts_page:$section")) {
         screen.problem?.let { why ->
