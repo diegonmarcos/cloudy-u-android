@@ -7,7 +7,8 @@ import com.diegonmarcos.fleet.platform.fleetString
 import com.diegonmarcos.hardtechcad.ui.CadEngine
 
 /** A string of res/values/strings.xml (the one place the words are spelled), its %1$s arguments filled. */
-internal fun str(name: String, vararg args: Any?): String = if (args.isEmpty()) fleetString(name) else fleetFormat(fleetString(name), *args)
+@Composable
+internal fun str(name: String, vararg args: Any?): String = if (args.isEmpty()) fleetString(name) else fleetString(name).fleetFormat(*args)
 
 /** A file the APK packs as an asset (the web page serves the same files under assets/); null when there is none. */
 internal expect suspend fun platformAsset(path: String): ByteArray?

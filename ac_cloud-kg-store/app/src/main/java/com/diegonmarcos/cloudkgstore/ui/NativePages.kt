@@ -6,8 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -25,9 +23,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.diegonmarcos.cloudkgstore.HeadlessService
-import com.diegonmarcos.cloudkgstore.KgServices
 import com.diegonmarcos.cloudkgstore.MeRepo
+import com.diegonmarcos.cloudkgstore.declared
 import com.diegonmarcos.cloudkgstore.R
 import com.diegonmarcos.cloudlib.gitui.GitConnect
 import com.diegonmarcos.cloudlib.gitui.GitConnectSpec
@@ -37,50 +34,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
-
-object NativeTags {
-    const val SCRAPPED = "scrapped_list"
-    const val ME_STATE = "me_state"
-    const val ME_TOKEN = "me_token"
-    const val ME_CONNECT = "me_connect"
-    const val ME_PULL = "me_pull"
-    const val ME_FRAME = "me_frame"
-    const val ME_PAGE = "me_page"
-    fun card(id: String) = "scrapped:$id"
-    fun home(id: String) = "home:$id"
-}
-
-/** Scrapped: one card per service of the shared Headless Browsers declaration (title, tagline, stack, note, API/MCP link). */
-@Composable
-fun ScrappedPage(svc: KgServices) {
-    // The list is the kg dataset's (#1547). A phone still holding the copy from before the list was added gets it at Cloud
-    // Store's next sync: keep asking (off the main thread) until it is there, so the page fills in without a restart.
-    var rows by remember { mutableStateOf(svc.kg.headless) }
-    LaunchedEffect(Unit) { while (rows.isEmpty()) { kotlinx.coroutines.delay(3_000); rows = withContext(Dispatchers.IO) { svc.reload().headless } } }
-    if (rows.isEmpty()) { KgNote(stringResource(R.string.scrapped_none)); return }
-    LazyColumn(Modifier.fillMaxSize().testTag(NativeTags.SCRAPPED)) {
-        item { KgHeading(stringResource(R.string.scrapped_heading)) }
-        items(rows, key = { it.id }) { s ->
-            Column(Modifier.fillMaxWidth().testTag(NativeTags.card(s.id))) {
-                KgRow(s.title, s.tagline, s.service.takeIf { it.isNotBlank() }?.let { stringResource(R.string.scrapped_service, it) }.orEmpty())
-                for ((k, v) in s.stack) Text("• ${k.replaceFirstChar { it.uppercase() }}: $v", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(horizontal = 12.dp, vertical = 1.dp))
-                if (s.note.isNotBlank()) Text(s.note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp))
-                s.link?.let { l -> KgRow(stringResource(R.string.scrapped_link, l.label), l.url, l.detail, onClick = { svc.open(l.url) }) }
-            }
-        }
-    }
-}
-
-/** Home: the overview of the bottom nav. One row per other section of the declaration, each opening it. */
-@Composable
-fun HomePage(entries: List<Pair<String, String>>, onOpen: (String) -> Unit) {
-    LazyColumn(Modifier.fillMaxSize()) {
-        item { KgHeading(stringResource(R.string.home_heading)) }
-        items(entries, key = { it.first }) { (id, label) ->
-            KgRow(label, onClick = { onOpen(id) })
-        }
-    }
-}
 
 /** The html a clone serves: the declared [entry] if it is a file, else the first html at the root, else the first anywhere below it. */
 fun meEntry(dir: File, entry: String): File? {

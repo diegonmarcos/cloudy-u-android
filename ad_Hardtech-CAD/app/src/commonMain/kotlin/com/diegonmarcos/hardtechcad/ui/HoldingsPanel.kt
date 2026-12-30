@@ -93,4 +93,4 @@ fun HoldingsPanel() {
     }
 }
 
-private fun fmt(x: Double): String = fleetFormat("%,.2f", x)
+private fun fmt(x: Double): String = "%,.2f".fleetFormat(x)

@@ -126,7 +126,7 @@ class OpenRouterAvatar(private val keys: KeySource, private val http: HttpPort) 
             val ignored = mutableListOf<String>()
             for (key in o.keys.sorted()) {
                 val c = spec.categories.firstOrNull { norm(it.id) == norm(key) || norm(it.label) == norm(key) }
-                val raw = o.str(key)
+                val raw = o[key]?.text().orEmpty()
                 if (c == null || CgcConfig.soon(c, engine)) { ignored += key; continue }
                 val opt = c.options.firstOrNull { norm(it.id) == norm(raw) } ?: c.options.firstOrNull { norm(it.label) == norm(raw) }
                     ?: if (c.kind == CgcSpec.KIND_COLOR || c.kind == CgcSpec.KIND_TINT) nearest(c, raw) else null
