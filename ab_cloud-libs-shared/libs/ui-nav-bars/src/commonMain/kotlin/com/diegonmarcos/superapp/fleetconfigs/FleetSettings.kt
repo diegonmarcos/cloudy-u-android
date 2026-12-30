@@ -2,12 +2,10 @@ package com.diegonmarcos.superapp.fleetconfigs
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -70,7 +68,7 @@ public fun FleetSettingsScreen(
             when (p) {
                 FleetSettingsPage.Profile -> { onDismiss(); onProfile() }
                 FleetSettingsPage.AppsConfigs -> { onDismiss(); onAppConfigs() }
-                else -> shown = p
+                else -> { shown = p }
             }
         }
         when (shown) {
@@ -84,18 +82,17 @@ public fun FleetSettingsScreen(
     }
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun FleetSettingsParents(shown: FleetSettingsPage, c: ThemeColors, onPick: (FleetSettingsPage) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag(FleetSettingsTags.PARENTS).padding(horizontal = 8.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    // wraps on a narrow phone, so every parent stays on screen
+    FlowRow(Modifier.fillMaxWidth().testTag(FleetSettingsTags.PARENTS).padding(horizontal = 8.dp, vertical = 4.dp)) {
         FleetSettingsPage.entries.forEach { p ->
-            if (p.before.isNotEmpty()) Text(p.before, Modifier.padding(horizontal = 6.dp), color = c.inkDim, fontSize = 13.sp)
+            if (p.before.isNotEmpty()) Text(p.before, Modifier.align(Alignment.CenterVertically).padding(horizontal = 6.dp), color = c.inkDim, fontSize = 13.sp)
             val on = p == shown
             val shape = RoundedCornerShape(10.dp)
             Box(
-                Modifier.padding(horizontal = 2.dp).clip(shape).background(if (on) c.tabSelected else c.island, shape)
+                Modifier.padding(horizontal = 2.dp, vertical = 2.dp).clip(shape).background(if (on) c.tabSelected else c.island, shape)
                     .clickable(role = Role.Tab) { onPick(p) }.semantics { selected = on }
                     .padding(horizontal = 10.dp, vertical = 8.dp).testTag(FleetSettingsTags.parent(p)),
             ) {
