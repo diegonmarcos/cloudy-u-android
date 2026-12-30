@@ -332,7 +332,7 @@ class SearchShellTest {
     @Test fun theSixTabsRouteAndKeepTheirTopTabs() {
         launch()
         val tabs = mapOf(
-            "scrapers" to listOf("sitefiles", "apify", "cloudflare", "selfhosted"),
+            "scrapers" to listOf("sitefiles", "apify", "cloudflare", "selfhosted"),   // row 1; #2502 Fetching has its own test
             "image" to emptyList(),
             "video" to emptyList(),
             "models3d" to emptyList(),
@@ -491,7 +491,7 @@ class SearchShellTest {
     @Test fun theIslandHoldsTheSevenTabsAndEachOpens() {
         launch()
         assertEquals(listOf("scrapers", "research", "cgc", "websearch", "image", "video", "models3d"), NAV_IDS)
-        assertEquals(listOf("Scrappers", "Research", "CGC Search", "Search", "Image", "Videos", "3D Models"), NAV_IDS.map { com.diegonmarcos.cloudsearch.ui.NAV.section(it)!!.label })
+        assertEquals(listOf("Web KG Store", "Research", "CGC Search", "Search", "Image", "Videos", "3D Models"), NAV_IDS.map { com.diegonmarcos.cloudsearch.ui.NAV.section(it)!!.label })
         for (id in NAV_IDS) {
             compose.goTo(state, id)
             compose.waitForIdle()
@@ -556,6 +556,24 @@ class SearchShellTest {
             assert(rows.isNotEmpty())
             for (i in rows.indices) compose.onNodeWithTag(com.diegonmarcos.cloudsearch.ui.SampleTags.row(i)).assertExists()
         }
+    }
+
+    /** #2502 Web KG Store: two rows, Scrappers (today's pages) and Fetching (one page per enabled api source of the declaration). */
+    @Test fun fetchingHasOnePagePerSiteWithItsOwnApi() {
+        launch()
+        val section = com.diegonmarcos.cloudsearch.ui.NAV.section("scrapers")!!
+        val sites = state.cfg.sources.values.filter { it.kind == "api" && it.enabled }.map { "fetch_${it.id}" }
+        assertEquals(listOf("scrappers", "fetching"), section.groups.map { it.id })
+        assertEquals(listOf("fetch_all") + sites, section.groups[1].pages)
+        assertEquals(sites.size, com.diegonmarcos.cloudsearch.ui.SamplePages.page("fetch_all")!!.rows.size)
+        for (id in sites) {
+            val rows = com.diegonmarcos.cloudsearch.ui.SamplePages.page(id)!!.rows
+            assertEquals(listOf("API endpoint", "Auth", "Returns", "Terms"), rows.map { it.title })
+            assert(rows.first().url.startsWith("https://")) { id }
+        }
+        compose.goTo(state, "scrapers")
+        compose.runOnIdle { state.samplePage["scrapers"] = sites.first() }
+        waitFor(com.diegonmarcos.cloudsearch.ui.SampleTags.page(sites.first()))
     }
 
     private fun NAV_PAGES(section: String) = com.diegonmarcos.cloudsearch.ui.NAV.section(section)!!.pages.map { it.id }

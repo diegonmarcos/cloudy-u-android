@@ -117,6 +117,15 @@ class WebSearchTest {
         val now = sections(ui.getJSONArray("sections")).filter { it.getString("id") != WEB_SEARCH }
         val old = sections(before.getJSONArray("sections"))
         assertEquals(old.map { it.getString("id") }, now.map { it.getString("id") })
+        // #2502 Scrappers is Web KG Store in two rows: the new label, mode and groups; every page it had is still there
+        now.filter { it.getString("id") == "scrapers" }.forEach {
+            assertEquals("Web KG Store", it.getString("label"))
+            it.put("label", "Scrappers").remove("nav_mode")
+            it.remove("groups")
+            val pages = it.getJSONArray("pages")
+            assertEquals("fetch_all", pages.getJSONObject(pages.length() - 1).getString("id"))
+            pages.remove(pages.length() - 1)
+        }
         old.zip(now).forEach { (a, b) -> assertEquals(a.getString("id"), canonical(a), canonical(b)) }
     }
 
