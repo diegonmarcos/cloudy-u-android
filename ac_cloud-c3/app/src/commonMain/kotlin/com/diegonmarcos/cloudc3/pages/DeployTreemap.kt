@@ -53,6 +53,7 @@ fun DeployTreemap(
     zoom: List<String>,
     onZoom: (List<String>) -> Unit,
     onOpen: (String) -> Unit,
+    levels: Int = DeployMapModel.ALL,
 ) {
     val p = LocalKitPalette.current
     val path = DeployMapModel.walk(root, zoom)
@@ -60,7 +61,8 @@ fun DeployTreemap(
     val here = path.drop(1).map { it.name }
     val tops = root.kids.map { it.name }.sorted()
     val fmt = { v: Double -> DeployMapModel.valueText(metric, page, v) }
-    fun act(node: DeployMapModel.Node, rel: List<String>) = if (node.kids.isNotEmpty()) onZoom(here + rel) else onOpen(node.key)
+    // #2482 a tap goes one level down, whichever nested block it lands on
+    fun act(node: DeployMapModel.Node, rel: List<String>) = if (rel.size > 1 || node.kids.isNotEmpty()) onZoom(here + rel.first()) else onOpen(node.key)
     fun open(node: DeployMapModel.Node): Unit = if (node.key.isNotBlank()) onOpen(node.key) else node.kids.firstOrNull()?.let { open(it) } ?: Unit
 
     Column(Modifier.fillMaxWidth().testTag(DeploysTags.MAP)) {
@@ -85,13 +87,16 @@ fun DeployTreemap(
                     )
                 }
             }
-            val top = shown.kids.filter { it.value > 0 }
-            Squarify.layout(top.map { it.value }, MapRect(0.0, 0.0, w, h)).zip(top).forEach { (r, n) ->
-                block(n, r, 0, listOf(n.name))
-                val inner = MapRect(r.x + 3, r.y + 16, r.w - 6, r.h - 19)
-                val kids = n.kids.filter { it.value > 0 }
-                if (kids.isNotEmpty() && inner.w > 20 && inner.h > 14) Squarify.layout(kids.map { it.value }, inner).zip(kids).forEach { (kr, k) -> block(k, kr, 1, listOf(n.name, k.name)) }
+            // every block down to the depth control, parents first so their children draw over them
+            fun nest(of: DeployMapModel.Node, area: MapRect, rel: List<String>): List<Triple<DeployMapModel.Node, MapRect, List<String>>> {
+                val kids = of.kids.filter { it.value > 0 }
+                return Squarify.layout(kids.map { it.value }, area).zip(kids).flatMap { (r, n) ->
+                    val inner = MapRect(r.x + 3, r.y + 16, r.w - 6, r.h - 19)
+                    val at = rel + n.name
+                    listOf(Triple(n, r, at)) + if (at.size < levels && inner.w > 20 && inner.h > 14) nest(n, inner, at) else emptyList()
+                }
             }
+            nest(shown, MapRect(0.0, 0.0, w, h), emptyList()).forEach { (n, r, rel) -> block(n, r, rel.size - 1, rel) }
         }
         Text("Tap a block to zoom in; a container block or a long press opens its row.", color = p.textSecondary, fontSize = KitStoreRow.caption, modifier = Modifier.padding(horizontal = KitStoreRow.padH))
     }
@@ -104,7 +109,7 @@ fun DeployTreemapLegend(l: DeployMapModel.Legend, root: DeployMapModel.Node, val
     Row(Modifier.fillMaxWidth().clickable(onClick = onTap).padding(start = KitStoreRow.padH + (l.depth * 18).dp, end = KitStoreRow.padH, top = 4.dp, bottom = 4.dp).testTag(DeploysTags.legend(l.path.joinToString("/"))),
         verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(11.dp).background(blockColor(l.node, root.kids.map { it.name }.sorted(), l.depth)))
-        Text(l.name, color = p.textPrimary, fontSize = KitStoreRow.caption, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = KitStoreRow.gap))
+        Text(l.path.joinToString(" > "), color = p.textPrimary, fontSize = KitStoreRow.caption, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = KitStoreRow.gap))
         Text(value, color = p.textPrimary, fontSize = KitStoreRow.caption, fontFamily = FontFamily.Monospace, textAlign = TextAlign.End, modifier = Modifier.width(84.dp))
         Text(l.share, color = p.textPrimary, fontSize = KitStoreRow.caption, fontFamily = FontFamily.Monospace, textAlign = TextAlign.End, modifier = Modifier.width(56.dp))
     }

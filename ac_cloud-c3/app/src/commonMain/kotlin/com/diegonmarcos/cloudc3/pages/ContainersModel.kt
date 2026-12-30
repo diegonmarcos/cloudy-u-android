@@ -80,10 +80,7 @@ object ContainersModel {
     }
 
     /** The Infra Apps categories in the owner's order; the document must list them exactly so. */
-    val INFRA_ORDER = listOf(
-        "Net-Routing & Security", "Net-Mesh", "Dev-Gits", "Dev-Builders", "Ops-Infra", "Ops-API-MCP",
-        "Ops-Observability", "Ops-Backup", "Ops-dBs-infra", "Ops-dBs-cloud", "Ops-dBs-projects",
-    )
+    val INFRA_ORDER: List<String> by lazy { CategoryTree.current.categoriesUnder(INFRA) }
     const val INFRA = "Infra Apps"
     const val CLOUD = "Cloud Apps"
     const val PROJECT = "Project Apps"

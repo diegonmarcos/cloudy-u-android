@@ -60,6 +60,7 @@ object DeploysTags {
     fun mode(id: String) = "deploys_mode_$id"
     fun present(id: String) = "deploys_present_$id"
     fun metric(id: String) = "deploys_metric_$id"
+    fun depth(levels: Int) = "deploys_depth_$levels"
     const val MAP = "deploys_map"
     const val MAP_UP = "deploys_map_up"
     const val MAP_TOTAL = "deploys_map_total"
@@ -146,6 +147,7 @@ fun DeploysScreen(
     val isMap = ui.shelf == null && view.substringAfter('|', "table") == "map"
     var metric by remember(ui.page) { mutableStateOf(DeployMapModel.Metric.DISK) }
     var zoom by remember(ui.page, grouping) { mutableStateOf(listOf<String>()) }
+    var levels by remember(ui.page) { mutableStateOf(DeployMapModel.ALL) }
     var host by remember(ui.page) { mutableStateOf("") }
     var query by remember(ui.page) { mutableStateOf("") }
     var open by remember(ui.page) { mutableStateOf<String?>(null) }
@@ -209,6 +211,9 @@ fun DeploysScreen(
             listOf("table" to "Table", "map" to "Map").forEach { (id, word) -> DeployChip(word, isMap == (id == "map"), DeploysTags.present(id)) { onView(if (id == "map") "$grouping|map" else grouping) } }
             if (isMap) DeployMapModel.Metric.entries.forEach { m -> DeployChip(m.label, metric == m, DeploysTags.metric(m.id)) { metric = m } }
         }
+        if (isMap) Row(Modifier.fillMaxWidth().padding(horizontal = KitStoreRow.padH)) {
+            DeployMapModel.DEPTHS.forEach { (n, word) -> DeployChip(word, levels == n, DeploysTags.depth(n)) { levels = n } }
+        }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = KitStoreRow.padH)) {
             chips.forEach { (id, word) ->
                 val n = if (id.isEmpty()) ui.items.size else ui.items.count { id in it.flags }
@@ -238,9 +243,9 @@ fun DeploysScreen(
         }
         if (root != null) {
             LazyColumn(Modifier.fillMaxWidth().weight(1f).testTag(DeploysTags.LIST)) {
-                item { DeployTreemap(root, metric, ui.page, zoom, { zoom = it }, { open = it }) }
+                item { DeployTreemap(root, metric, ui.page, zoom, { zoom = it }, { open = it }, levels) }
                 val path = DeployMapModel.walk(root, zoom)
-                items(DeployMapModel.legend(path.last())) { l ->
+                items(DeployMapModel.legend(path.last(), levels)) { l ->
                     DeployTreemapLegend(l, root, DeployMapModel.valueText(metric, ui.page, l.value)) { if (l.node.kids.isNotEmpty()) zoom = path.drop(1).map { it.name } + l.path else open = l.node.key }
                 }
             }

@@ -77,7 +77,7 @@ class StoresBoardFragment : KitComposeFragment() {
 
         StoresBoard.apiHostId = remember { { h: String -> Declarations.fleet.vms.firstOrNull { it.alias == h || it.id == h }?.id ?: h } }
         val vmHosts = remember(version) { StoresLive.hosts(StoresBoard.parsePhones(reads[StoresBoard.PHONES]?.body).keys) }
-        val vms = vmHosts.filter { it.kind == StoresPipeline.HostKind.VM }.map { it.id }
+        val vms = vmHosts.filter { it.probed }.map { it.id }
         val flow = remember { Declarations.orchFlow }
         val pipelineRepos = remember { flow.pipelines.map { it.repo }.filter { it.isNotBlank() }.distinct() }
         val daguPrefs = remember { DaguPrefs(ctx) }
