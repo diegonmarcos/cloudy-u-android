@@ -1,5 +1,7 @@
 package com.diegonmarcos.hardtechcad.ui
 
+import com.diegonmarcos.hardtechcad.platformAsset
+import com.diegonmarcos.hardtechcad.str
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -28,23 +30,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.diegonmarcos.hardtechcad.R
 import com.diegonmarcos.superapp.cad.Model
 import com.diegonmarcos.superapp.cad.ModelCategory
 import com.diegonmarcos.superapp.cad.ModelManifest
 import com.diegonmarcos.superapp.cad.ModelTable
 import com.diegonmarcos.superapp.uikit.LocalKitPalette
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 /** The declared model data (assets/cad/models.json, bundled in the APK): every model, the declared categories. */
 class ModelCatalog(val models: List<Model>, val categories: List<ModelCategory>)
@@ -52,10 +49,9 @@ class ModelCatalog(val models: List<Model>, val categories: List<ModelCategory>)
 /** Reads the bundled declaration once per composition; null while it loads. No network: the table and the model data are on the phone. */
 @Composable
 fun rememberModelCatalog(): ModelCatalog? {
-    val ctx = LocalContext.current
     var catalog by remember { mutableStateOf<ModelCatalog?>(null) }
     LaunchedEffect(Unit) {
-        val text = withContext(Dispatchers.IO) { runCatching { ctx.assets.open(MODELS_ASSET).use { it.readBytes().toString(Charsets.UTF_8) } }.getOrDefault("") }
+        val text = runCatching { platformAsset(MODELS_ASSET)?.decodeToString() }.getOrNull().orEmpty()
         catalog = ModelCatalog(ModelManifest.parse(text), ModelManifest.categories(text))
     }
     return catalog
@@ -84,14 +80,14 @@ private val HEADER_H = 44.dp
 private val ROW_H = 56.dp
 
 @Composable
-private fun label(c: ModelTable.Column): String = stringResource(when (c) {
-    ModelTable.Column.NAME -> R.string.models_col_name
-    ModelTable.Column.CATEGORY -> R.string.models_col_category
-    ModelTable.Column.EXTENSION -> R.string.models_col_extension
-    ModelTable.Column.SOFTWARE -> R.string.models_col_software
-    ModelTable.Column.SIZE -> R.string.models_col_size
-    ModelTable.Column.GEOMETRY -> R.string.models_col_geometry
-    ModelTable.Column.UPDATED -> R.string.models_col_updated
+private fun label(c: ModelTable.Column): String = str(when (c) {
+    ModelTable.Column.NAME -> "models_col_name"
+    ModelTable.Column.CATEGORY -> "models_col_category"
+    ModelTable.Column.EXTENSION -> "models_col_extension"
+    ModelTable.Column.SOFTWARE -> "models_col_software"
+    ModelTable.Column.SIZE -> "models_col_size"
+    ModelTable.Column.GEOMETRY -> "models_col_geometry"
+    ModelTable.Column.UPDATED -> "models_col_updated"
 })
 
 /**
@@ -104,7 +100,7 @@ private fun label(c: ModelTable.Column): String = stringResource(when (c) {
 @Composable
 fun ModelsPage(catalog: ModelCatalog?, onOpen: (Model) -> Unit) {
     val p = LocalKitPalette.current
-    if (catalog == null) { Text(stringResource(R.string.models_loading), color = p.textSecondary, fontSize = CadType.body); return }
+    if (catalog == null) { Text(str("models_loading"), color = p.textSecondary, fontSize = CadType.body); return }
     var category by rememberSaveable { mutableStateOf(ModelTable.ALL) }
     var extension by rememberSaveable { mutableStateOf(ModelTable.ALL) }
     var software by rememberSaveable { mutableStateOf(ModelTable.ALL) }
@@ -114,20 +110,20 @@ fun ModelsPage(catalog: ModelCatalog?, onOpen: (Model) -> Unit) {
     // ONE list for the table and the cards (#1664)
     val rows = ModelTable.shown(catalog.models, ModelTable.Filters(category, extension, software), sort)
     Column(Modifier.testTag("models_page"), verticalArrangement = Arrangement.spacedBy(CadType.gap)) {
-        CadHeading(stringResource(R.string.models_title), stringResource(R.string.models_count, rows.size, catalog.models.size), Modifier.testTag("models_count"))
+        CadHeading(str("models_title"), str("models_count", rows.size, catalog.models.size), Modifier.testTag("models_count"))
         Column(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(CadType.corner)).background(p.surface).border(1.dp, p.hairline, RoundedCornerShape(CadType.corner))
                 .padding(CadType.gutter).testTag("models_filters"),
             verticalArrangement = Arrangement.spacedBy(CadType.tight),
         ) {
-            FilterRow(stringResource(R.string.models_filter_model), ModelTable.categoryOptions(catalog.models, catalog.categories), category, "model") { category = it }
-            FilterRow(stringResource(R.string.models_filter_extension), ModelTable.extensionOptions(catalog.models), extension, "extension") { extension = it }
-            FilterRow(stringResource(R.string.models_filter_software), ModelTable.softwareOptions(catalog.models), software, "software") { software = it }
+            FilterRow(str("models_filter_model"), ModelTable.categoryOptions(catalog.models, catalog.categories), category, "model") { category = it }
+            FilterRow(str("models_filter_extension"), ModelTable.extensionOptions(catalog.models), extension, "extension") { extension = it }
+            FilterRow(str("models_filter_software"), ModelTable.softwareOptions(catalog.models), software, "software") { software = it }
         }
         ModelsTable(rows, catalog.categories, sort, onSort = { c -> val next = ModelTable.toggle(sort, c); sortColumn = next.column.name; descending = next.descending }, onOpen = onOpen)
-        if (rows.isEmpty()) Text(stringResource(R.string.models_none), color = p.textSecondary, fontSize = CadType.body, modifier = Modifier.testTag("models_empty"))
+        if (rows.isEmpty()) Text(str("models_none"), color = p.textSecondary, fontSize = CadType.body, modifier = Modifier.testTag("models_empty"))
         else {
-            CadHeading(stringResource(R.string.models_cards_title), stringResource(R.string.models_cards_hint), Modifier.padding(top = CadType.tight))
+            CadHeading(str("models_cards_title"), str("models_cards_hint"), Modifier.padding(top = CadType.tight))
             ModelCards(rows, catalog.categories, onOpen)
         }
     }
@@ -161,7 +157,7 @@ private fun ModelsTable(rows: List<Model>, categories: List<ModelCategory>, sort
             }
         }
         if (scroll.maxValue > 0) Text(
-            stringResource(if (scroll.value < scroll.maxValue) R.string.models_scroll_hint else R.string.models_scroll_end),
+            str(if (scroll.value < scroll.maxValue) "models_scroll_hint" else "models_scroll_end"),
             color = p.textSecondary, fontSize = CadType.caption, textAlign = TextAlign.End,
             modifier = Modifier.fillMaxWidth().background(p.surfaceSelected.copy(alpha = 0.4f)).padding(horizontal = CadType.gap, vertical = 6.dp).testTag("models_scroll_hint"),
         )

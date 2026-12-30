@@ -1,5 +1,6 @@
 package com.diegonmarcos.hardtechcad.ui
 
+import com.diegonmarcos.hardtechcad.str
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -29,44 +30,40 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
-import com.diegonmarcos.hardtechcad.R
 import com.diegonmarcos.superapp.cad.Model
 import com.diegonmarcos.superapp.cad.ModelCategory
 import com.diegonmarcos.superapp.cad.ModelDetail
 import com.diegonmarcos.superapp.uikit.GroupTitle
 import com.diegonmarcos.superapp.cad.ModelTable
 import com.diegonmarcos.superapp.uikit.LocalKitPalette
-import java.io.File
 
 @Composable
-private fun detailLabel(key: String): String = stringResource(when (key) {
-    "name" -> R.string.detail_name
-    "category" -> R.string.detail_category
-    "extension" -> R.string.detail_extension
-    "software" -> R.string.detail_software
-    "size" -> R.string.detail_size
-    "updated" -> R.string.detail_updated
-    "geometry" -> R.string.detail_geometry
-    "dimensions" -> R.string.detail_dimensions
-    "bbox" -> R.string.detail_bbox
-    "units" -> R.string.detail_units
-    "materials" -> R.string.detail_materials
-    "layers" -> R.string.detail_layers
-    "components" -> R.string.detail_components
-    "source" -> R.string.detail_source
-    "licence" -> R.string.detail_licence
-    "sha256" -> R.string.detail_sha256
-    "view_sha256" -> R.string.detail_view_sha256
-    "view_tool" -> R.string.detail_view_tool
-    "derived_sha256" -> R.string.detail_derived_sha256
-    "derived_tool" -> R.string.detail_derived_tool
-    "conversion" -> R.string.detail_conversion
-    else -> R.string.detail_log
+private fun detailLabel(key: String): String = str(when (key) {
+    "name" -> "detail_name"
+    "category" -> "detail_category"
+    "extension" -> "detail_extension"
+    "software" -> "detail_software"
+    "size" -> "detail_size"
+    "updated" -> "detail_updated"
+    "geometry" -> "detail_geometry"
+    "dimensions" -> "detail_dimensions"
+    "bbox" -> "detail_bbox"
+    "units" -> "detail_units"
+    "materials" -> "detail_materials"
+    "layers" -> "detail_layers"
+    "components" -> "detail_components"
+    "source" -> "detail_source"
+    "licence" -> "detail_licence"
+    "sha256" -> "detail_sha256"
+    "view_sha256" -> "detail_view_sha256"
+    "view_tool" -> "detail_view_tool"
+    "derived_sha256" -> "detail_derived_sha256"
+    "derived_tool" -> "detail_derived_tool"
+    "conversion" -> "detail_conversion"
+    else -> "detail_log"
 })
 
 /**
@@ -79,9 +76,7 @@ private fun detailLabel(key: String): String = stringResource(when (key) {
  */
 @Composable
 fun ModelPage(m: Model, categories: List<ModelCategory>, onBack: () -> Unit) {
-    val ctx = LocalContext.current
     val p = LocalKitPalette.current
-    val dir = remember { File(ctx.cacheDir, "cad-models") }
     val rows = remember(m, categories) { ModelDetail.rows(m, categories) }
     var full by rememberSaveable(m.id) { mutableStateOf(false) }
     BoxWithConstraints(Modifier.fillMaxSize().testTag("model_page:" + m.id)) {
@@ -92,7 +87,7 @@ fun ModelPage(m: Model, categories: List<ModelCategory>, onBack: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(CadType.gap),
         ) {
             if (!full) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(stringResource(R.string.model_back), color = p.accent, fontSize = CadType.label, fontWeight = FontWeight.SemiBold,
+                Text(str("model_back"), color = p.accent, fontSize = CadType.label, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.clickable(onClick = onBack).padding(vertical = CadType.tight).testTag("model_back"))
                 Text(m.name, color = p.textPrimary, fontSize = CadType.display, fontWeight = FontWeight.SemiBold, lineHeight = CadType.display * 1.2f, modifier = Modifier.testTag("model_title"))
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -101,14 +96,14 @@ fun ModelPage(m: Model, categories: List<ModelCategory>, onBack: () -> Unit) {
                     if (m.software.isNotBlank()) CadTag(m.software)
                 }
             }
-            ModelViewer(m, dir, height = viewerH, full = full, onFull = { full = !full })
+            ModelViewer(m, height = viewerH, full = full, onFull = { full = !full })
             if (!full) {
                 FactTiles(m)
                 Column(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(CadType.corner)).background(p.surface).border(1.dp, p.hairline, RoundedCornerShape(CadType.corner)).padding(CadType.gutter),
                     verticalArrangement = Arrangement.spacedBy(CadType.tight),
                 ) {
-                    GroupTitle(stringResource(R.string.model_data_title))
+                    GroupTitle(str("model_data_title"))
                     rows.forEachIndexed { i, r ->
                         if (i > 0) HorizontalDivider(color = p.hairline, thickness = 1.dp)
                         Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).testTag("detail:" + r.key), verticalAlignment = Alignment.Top) {
@@ -127,10 +122,10 @@ fun ModelPage(m: Model, categories: List<ModelCategory>, onBack: () -> Unit) {
 @Composable
 private fun FactTiles(m: Model) {
     val facts = listOf(
-        "format" to (stringResource(R.string.fact_format) to (m.format.uppercase() + (m.view?.let { " → " + it.format.uppercase() } ?: ""))),
-        "triangles" to (stringResource(R.string.fact_triangles) to ModelTable.countText(ModelTable.triangles(m)).let { if (ModelTable.triangles(m) < 0) "-" else it }),
-        "vertices" to (stringResource(R.string.fact_vertices) to ModelTable.countText(ModelTable.vertices(m)).let { if (ModelTable.vertices(m) < 0) "-" else it }),
-        "size" to (stringResource(R.string.fact_size) to ModelTable.sizeText(m.size)),
+        "format" to (str("fact_format") to (m.format.uppercase() + (m.view?.let { " → " + it.format.uppercase() } ?: ""))),
+        "triangles" to (str("fact_triangles") to ModelTable.countText(ModelTable.triangles(m)).let { if (ModelTable.triangles(m) < 0) "-" else it }),
+        "vertices" to (str("fact_vertices") to ModelTable.countText(ModelTable.vertices(m)).let { if (ModelTable.vertices(m) < 0) "-" else it }),
+        "size" to (str("fact_size") to ModelTable.sizeText(m.size)),
     )
     Column(verticalArrangement = Arrangement.spacedBy(CadType.tight), modifier = Modifier.testTag("model_facts")) {
         facts.chunked(2).forEach { pair ->

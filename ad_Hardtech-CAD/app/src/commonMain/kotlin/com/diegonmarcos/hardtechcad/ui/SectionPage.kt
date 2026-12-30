@@ -1,8 +1,7 @@
 package com.diegonmarcos.hardtechcad.ui
 
-import android.content.Context
-import android.content.Intent
-import android.net.Uri
+import com.diegonmarcos.fleet.platform.LocalAppPlatform
+import com.diegonmarcos.hardtechcad.str
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,15 +17,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import com.diegonmarcos.hardtechcad.BuildConfig
 import com.diegonmarcos.hardtechcad.Decl
 import com.diegonmarcos.hardtechcad.Entry
 import com.diegonmarcos.hardtechcad.Pages
-import com.diegonmarcos.hardtechcad.R
 import com.diegonmarcos.superapp.uikit.GroupTitle
 import com.diegonmarcos.superapp.uikit.KitCard
 import com.diegonmarcos.superapp.uikit.KitSectionHeader
@@ -38,14 +33,14 @@ import com.diegonmarcos.superapp.uikit.LocalKitPalette
  * typed text: the words are build.json's. [onNav] opens another section / sub-page (the `nav` kind of the Home overview).
  */
 @Composable
-fun SectionPage(sectionId: String, onNav: (String, String) -> Unit = { _, _ -> }) {
-    val ctx = LocalContext.current
+fun SectionPage(sectionId: String, onNav: (String, String) -> Unit = { _, _ -> }, start: String? = null) {
+    val actions = LocalAppPlatform.current.actions
     val entries = remember(sectionId) { Pages.entries(Decl.stacks, sectionId) }
     var openLibrary by rememberSaveable(sectionId) { mutableStateOf<String?>(null) }
     openLibrary?.let { id -> LibraryPage(id) { openLibrary = null }; return }
     // #1542 a `models` entry: the models table, and the model page a tap opens (it takes the whole screen, like a library page)
     val catalog = if (entries.any { it.kind == Pages.KIND_MODELS }) rememberModelCatalog() else null
-    var openModel by rememberSaveable(sectionId) { mutableStateOf<String?>(null) }
+    var openModel by rememberSaveable(sectionId) { mutableStateOf(start?.takeIf { it.startsWith(MODEL_ADDRESS) }?.removePrefix(MODEL_ADDRESS)) }
     openModel?.let { id -> catalog?.models?.firstOrNull { it.id == id } }?.let { m -> ModelPage(m, catalog!!.categories) { openModel = null }; return }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp).testTag(Tags.PAGE),
@@ -60,7 +55,7 @@ fun SectionPage(sectionId: String, onNav: (String, String) -> Unit = { _, _ -> }
                 Pages.KIND_LIBRARY -> LibraryRow(e) { openLibrary = e.library }
                 Pages.KIND_INFO -> InfoCard(e)
                 Pages.KIND_NAV -> NavCard(e) { onNav(e.section, e.page) }
-                else -> EntryRow(e, Pages.resolve(e, Decl.targets)) { url -> openUrl(ctx, url) }
+                else -> EntryRow(e, Pages.resolve(e, Decl.targets)) { url -> actions.openUrl(url) }
             }
         }
     }
@@ -73,7 +68,7 @@ private fun EntryRow(e: Entry, url: String?, onOpen: (String) -> Unit) {
         KitCard(Modifier.alpha(0.5f).testTag(Tags.entry(e.title))) {
             KitSettingsRow(
                 title = e.title,
-                subtitle = e.subtitle + "\n" + e.note.ifBlank { stringResource(R.string.entry_planned) },
+                subtitle = e.subtitle + "\n" + e.note.ifBlank { str("entry_planned") },
             )
         }
     } else {
@@ -82,7 +77,7 @@ private fun EntryRow(e: Entry, url: String?, onOpen: (String) -> Unit) {
                 title = e.title,
                 subtitle = e.subtitle,
                 onClick = { onOpen(url) },
-                trailing = { Text(stringResource(R.string.entry_open), color = LocalKitPalette.current.accent) },
+                trailing = { Text(str("entry_open"), color = LocalKitPalette.current.accent) },
             )
         }
     }
@@ -96,7 +91,7 @@ private fun LibraryRow(e: Entry, onOpen: () -> Unit) {
             title = e.title,
             subtitle = e.subtitle,
             onClick = onOpen,
-            trailing = { Text(stringResource(R.string.entry_open), color = LocalKitPalette.current.accent) },
+            trailing = { Text(str("entry_open"), color = LocalKitPalette.current.accent) },
         )
     }
 }
@@ -115,7 +110,7 @@ private fun NavCard(e: Entry, onOpen: () -> Unit) {
             title = e.title,
             subtitle = e.subtitle,
             onClick = onOpen,
-            trailing = { Text(stringResource(R.string.entry_open), color = LocalKitPalette.current.accent) },
+            trailing = { Text(str("entry_open"), color = LocalKitPalette.current.accent) },
         )
     }
 }
@@ -123,10 +118,6 @@ private fun NavCard(e: Entry, onOpen: () -> Unit) {
 @Composable
 private fun AboutPanel() {
     KitCard {
-        KitSectionHeader(stringResource(R.string.app_name), stringResource(R.string.about_body, BuildConfig.VERSION_NAME, BuildConfig.GIT_SHORT_SHA))
+        KitSectionHeader(str("app_name"), str("about_body", Decl.baked.versionName, Decl.baked.gitShortSha))
     }
-}
-
-private fun openUrl(ctx: Context, url: String) {
-    runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }

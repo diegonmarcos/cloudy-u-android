@@ -1,6 +1,8 @@
 package com.diegonmarcos.hardtechcad.ui
 
-import android.graphics.BitmapFactory
+import com.diegonmarcos.hardtechcad.platformAsset
+import com.diegonmarcos.hardtechcad.platformImage
+import com.diegonmarcos.hardtechcad.str
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -27,22 +29,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.diegonmarcos.hardtechcad.R
 import com.diegonmarcos.superapp.uikit.KitDensity
 import com.diegonmarcos.superapp.uikit.KitWritingTags
 import com.diegonmarcos.superapp.uikit.LocalKitPalette
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 /**
  * #1664 the type scale and the spacing of the MCAD pages (models table, cards, model page). The kit's dense Store ramp (8.6 to 11 sp) is a
@@ -122,18 +118,15 @@ private sealed class Thumb {
  */
 @Composable
 internal fun ModelThumb(asset: String, modifier: Modifier = Modifier) {
-    val ctx = LocalContext.current
-    val noneDeclared = stringResource(R.string.thumb_none)
-    val unreadable = stringResource(R.string.thumb_unreadable)
+    val noneDeclared = str("thumb_none")
+    val unreadable = str("thumb_unreadable")
     var state by remember(asset) { mutableStateOf<Thumb>(if (asset.isBlank()) Thumb.None(noneDeclared) else Thumb.Loading) }
     LaunchedEffect(asset) {
         if (asset.isBlank()) return@LaunchedEffect
-        state = withContext(Dispatchers.IO) {
-            runCatching { ctx.assets.open(asset).use { BitmapFactory.decodeStream(it) } }.fold(
-                { b -> if (b != null) Thumb.Ok(b.asImageBitmap()) else Thumb.None(unreadable) },
-                { e -> Thumb.None(unreadable + " (" + (e.message ?: e.javaClass.simpleName) + ")") },
-            )
-        }
+        state = runCatching { platformAsset(asset)?.let { platformImage(it) } }.fold(
+            { b -> if (b != null) Thumb.Ok(b) else Thumb.None(unreadable) },
+            { e -> Thumb.None(unreadable + " (" + (e.message ?: e::class.simpleName) + ")") },
+        )
     }
     val p = LocalKitPalette.current
     Box(modifier.background(CadType.stage), contentAlignment = Alignment.Center) {

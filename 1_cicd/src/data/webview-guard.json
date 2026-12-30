@@ -57,7 +57,7 @@
     {"app": "CG-Omniverse", "usage": "Avatar three.js scene", "profile": "WEB_WORLD", "file": "ad_CG-Omniverse/app/src/main/java/com/diegonmarcos/cgomniverse/ui/AvatarPage.kt", "chrome": "none"},
     {"app": "CG-Omniverse", "usage": "Galaxy worlds", "profile": "WEB_WORLD", "file": "ad_CG-Omniverse/app/src/main/java/com/diegonmarcos/cgomniverse/ui/GalaxyPage.kt", "chrome": "none"},
     {"app": "CG-Omniverse", "usage": "Galaxy 3D model viewer", "profile": "WEB_WORLD", "file": "ad_CG-Omniverse/app/src/main/java/com/diegonmarcos/cgomniverse/ui/ModelPage.kt", "chrome": "none"},
-    {"app": "Hardtech-CAD", "usage": "MCAD model viewer (three.js; occt, rhino3dm, web-ifc WASM)", "profile": "WEB_WORLD", "file": "ad_Hardtech-CAD/app/src/main/java/com/diegonmarcos/hardtechcad/ui/ModelViewer.kt", "chrome": "none"},
+    {"app": "Hardtech-CAD", "usage": "MCAD model viewer (three.js; occt, rhino3dm, web-ifc WASM)", "profile": "WEB_WORLD", "file": "ad_Hardtech-CAD/app/src/androidMain/kotlin/com/diegonmarcos/hardtechcad/ui/ViewerAndroid.kt", "chrome": "none"},
     {"app": "Hardtech-BioMed", "usage": "3D anatomy, brain and DNA scenes (three.js through the libs:cad-core viewer)", "profile": "WEB_WORLD", "file": "ad_Hardtech-BioMed/app/src/androidMain/kotlin/com/diegonmarcos/hardtechbiomed/ui/BioViewerAndroid.kt", "chrome": "none"},
     {"app": "Cloud Notes", "usage": "Capacitor editor (vault HTML, canvas)", "profile": "APP_PAGE", "file": "ac_cloud-notes/packages/frontend/apps/android/App/app/src/main/java/app/cloudnotes/pro/MainActivity.kt", "chrome": "bridge"},
     {"app": "Cloud Me", "usage": "lnktree and profile pages", "profile": "APP_PAGE", "file": "ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/WebPage.kt", "chrome": "bridge"},

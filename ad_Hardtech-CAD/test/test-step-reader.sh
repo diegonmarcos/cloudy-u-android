@@ -13,6 +13,6 @@ grep -q "new Worker(" "$BREP/loader.js" && ! grep -q "ReadStepFile" "$BREP/loade
 grep -q "importScripts('vendor/occt-import-js.js', 'tess.js')" "$BREP/worker.js" && ok "the worker runs occt-import-js + tess.js" || bad "worker.js does not load the reader"
 grep -q "export function cancel" "$BREP/loader.js" && grep -q "window.cadCancel" "$CORE/viewer.js" && ok "a load can be cancelled" || bad "no cancel"
 grep -q "indexedDB.open" "$BREP/loader.js" && grep -q "await sha256(buf)" "$BREP/loader.js" && ok "the tessellated GLB is cached under the file's SHA-256" || bad "no GLB cache"
-grep -q "type: 'progress'" "$CORE/viewer.js" && grep -q '"progress" ->' "$APP/app/src/main/java/com/diegonmarcos/hardtechcad/ui/ModelViewer.kt" && ok "progress reaches the host" || bad "progress is not forwarded"
+grep -q "type: 'progress'" "$CORE/viewer.js" && grep -q '"progress" ->' "$APP/app/src/commonMain/kotlin/com/diegonmarcos/hardtechcad/ui/ModelViewer.kt" && ok "progress reaches the host" || bad "progress is not forwarded"
 grep -q "function partsPanel" "$CORE/viewer.js" && grep -q "window.cadPartVisible" "$CORE/viewer.js" && ok "the viewer lists parts with per-part visibility" || bad "no parts tree"
 [ "$FAILS" -eq 0 ] && echo "ALL GREEN" || { echo "$FAILS failure(s)"; exit 1; }
