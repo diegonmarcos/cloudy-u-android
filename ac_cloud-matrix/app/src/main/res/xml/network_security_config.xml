@@ -30,5 +30,7 @@
         <domain includeSubdomains="true">home</domain>
         <domain includeSubdomains="true">lan</domain>
         <domain includeSubdomains="true">localdomain</domain>
+        <!-- #2498 the fleet ntfy, reached inside WireGuard (build.json push.stream_url) -->
+        <domain includeSubdomains="false">ntfy.mesh.diegonmarcos.com</domain>
     </domain-config>
 </network-security-config>
