@@ -56,9 +56,9 @@ old_refs="$(grep -rIn 'cloud-mobile' "$DATA" "$APP/build.json" 2>/dev/null | gre
 [ -n "$old_refs" ] && bad "cloud-mobile still referenced in cloud-drive data/build.json" || ok "no cloud-mobile path in cloud-drive data"
 
 echo "── R4 the build bakes and guards the copy ──"
-g="$APP/app/build.gradle"; k="$APP/app/src/main/java/com/diegonmarcos/clouddrive/Declarations.kt"
+g="$APP/app/build.gradle"; k="$APP/app/src/commonMain/kotlin/com/diegonmarcos/clouddrive/Declarations.kt"
 grep -q 'REPOS_SOT_B64' "$g" && grep -q 'storageDecl.repos_source' "$g" && grep -q 'reposSotSha != ' "$g" && grep -q 'marks pending_creation' "$g" && ok "build.gradle bakes REPOS_SOT_B64 and fails on pin / unlisted / pending" || bad "build.gradle does not bake + guard the registry"
-grep -q 'restrictToRegistry(parseGitFamily(decode(BuildConfig.GIT_REPOS_B64)), repoSot)' "$k" && ok "Declarations.gitFamily is filtered through the registry" || bad "gitFamily is not filtered through the registry"
+grep -q 'restrictToRegistry(parseGitFamily(decode(DriveBuild.GIT_REPOS_B64)), repoSot)' "$k" && ok "Declarations.gitFamily is filtered through the registry" || bad "gitFamily is not filtered through the registry"
 
 echo "── R5 the generator bites ──"
 cp -r "$APP" "$T/app"

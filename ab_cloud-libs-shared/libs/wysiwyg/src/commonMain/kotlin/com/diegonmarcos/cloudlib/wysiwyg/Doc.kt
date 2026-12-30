@@ -1,6 +1,8 @@
 package com.diegonmarcos.cloudlib.wysiwyg
 
-import java.util.concurrent.atomic.AtomicLong
+import kotlin.concurrent.atomics.AtomicLong
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.concurrent.atomics.incrementAndFetch
 
 enum class BlockKind { Paragraph, Heading, Bullet, Numbered, Quote, Code, Rule }
 
@@ -21,9 +23,10 @@ data class Block(
     fun content(): Block = copy(id = 0)
 }
 
+@OptIn(ExperimentalAtomicApi::class)
 object BlockIds {
-    private val n = AtomicLong(0)
-    fun next(): Long = n.incrementAndGet()
+    private val n = AtomicLong(0L)
+    fun next(): Long = n.incrementAndFetch()
 }
 
 /** A document: blocks in order. */

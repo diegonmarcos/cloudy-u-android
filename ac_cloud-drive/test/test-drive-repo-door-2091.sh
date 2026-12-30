@@ -23,7 +23,7 @@ W = {
   'door': rd(SRC + 'workspace/RepoDoor.kt'),
   'cfg': rd(SRC + 'configs/ConfigsScreen.kt'),
   'card': rd(SRC + 'configs/ConnectLinkCard.kt'),
-  'decls': rd(SRC + 'Declarations.kt'),
+  'decls': rd(SRC + '../../../../../commonMain/kotlin/com/diegonmarcos/clouddrive/Declarations.kt'),
   'keys': rd(SRC + 'workspace/DoorKeys.kt'),
   'gradle': rd(APP + 'app/build.gradle'),
 }

@@ -37,7 +37,7 @@ j2() {
 
 echo "── J1 declared ──"
 j1 "$BJ" 2>/dev/null && pass "ui.sync.git.jobs.workers in 1..4" || fail "jobs.workers"
-grep -q 'GitJobsDecl' "$APP/app/src/main/java/com/diegonmarcos/clouddrive/Declarations.kt" && grep -q 'o\["jobs"\]' "$APP/app/src/main/java/com/diegonmarcos/clouddrive/Declarations.kt" && pass "Declarations parses it" || fail "Declarations does not parse ui.sync.git.jobs"
+grep -q 'GitJobsDecl' "$APP/app/src/commonMain/kotlin/com/diegonmarcos/clouddrive/Declarations.kt" && grep -q 'o\["jobs"\]' "$APP/app/src/commonMain/kotlin/com/diegonmarcos/clouddrive/Declarations.kt" && pass "Declarations parses it" || fail "Declarations does not parse ui.sync.git.jobs"
 
 echo "── J2 one runner ──"
 if out=$(j2 "$C"); then pass "every job goes through GitJobs; the old runners are gone"; else fail "one runner:"; printf '%s\n' "$out"; fi

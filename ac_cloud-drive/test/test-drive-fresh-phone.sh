@@ -112,7 +112,7 @@ PY
 
 # f3 <drive-git-repos.json> <StoreSeed.kt dir's Declarations.kt>
 f3() {
-    python3 - "$1" "$SRC/Declarations.kt" "$BUILD_JSON" <<'PY'
+    python3 - "$1" "$SRC/../../../../../commonMain/kotlin/com/diegonmarcos/clouddrive/Declarations.kt" "$BUILD_JSON" <<'PY'
 import json, re, sys
 repos = json.load(open(sys.argv[1]))['repos']
 decl = open(sys.argv[2]).read()

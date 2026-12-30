@@ -36,7 +36,7 @@ FAILURES=0
 pass() { echo "  PASS  $*"; }
 fail() { echo "  FAIL  $*"; FAILURES=$((FAILURES + 1)); }
 
-d1() { python3 - "$1" "$2" "$SRC/Declarations.kt" <<'PY'
+d1() { python3 - "$1" "$2" "$SRC/../../../../../commonMain/kotlin/com/diegonmarcos/clouddrive/Declarations.kt" <<'PY'
 import json, re, sys
 g = json.load(open(sys.argv[1]))["ui"]["sync"]["git"]
 page = open(sys.argv[2]).read()
@@ -133,7 +133,7 @@ a1() {
     grep -qF '"open_logs" -> { logsTab = ' "$1" || { echo "    no top-bar item opens Logs (Activity Logs is its App tab, #1356)"; return 1; }
     python3 -c 'import json,sys; g=json.load(open(sys.argv[1]))["ui"]["sync"]["git"]["top_bar"]; assert any(i["kind"]=="open_logs" for grp in g["groups"] for i in grp["items"])' "$BJ" || { echo "    Activity Logs is not a declared top-bar item"; return 1; }
 }
-n1() { for t in 'heightIn(min = slot)' 'LocalNavBottomClearance provides slot' 'navBottomSlotShouldMeasure(collapse.collapsed, collapse.hidden)'; do grep -qF "$t" "$1" || { echo "    host lacks $t"; return 1; }; done; }
+n1() { for t in 'heightIn(min = slot)' 'LocalNavBottomClearance provides if (atBottom) slot else 0.dp' 'navBottomSlotShouldMeasure(collapse.collapsed, collapse.hidden)'; do grep -qF "$t" "$1" || { echo "    host lacks $t"; return 1; }; done; }
 
 echo "── D1 declared ──";   d1 "$BJ" "$PAGE" && pass "depth commands declared in both scopes, dispatched by kind" || fail "depth commands not data"
 echo "── D2 one clone ──";  d2 "$COORD" && pass "clones plan over every existing clone with renames folded in" || fail "one-clone rule missing"
@@ -176,6 +176,7 @@ sed 's/BulkDepth.planClones(/listOf(/' "$COORD" > "$TMP/c.kt"; d2 "$TMP/c.kt" >/
 python3 -c 'import json,sys; b=json.load(open(sys.argv[1])); b["ui"]["sync"]["git"]["filters"].append({"id":"bogus","options":[{"id":"all"},{"id":"meaningless","label":"?"}]}); json.dump(b,open(sys.argv[2],"w"))' "$BJ" "$TMP/b.json"
 BJ0="$BJ"; BJ="$TMP/b.json"; f1 "$FILT" "$PAGE" >/dev/null && fail "F1 passed an unhandled filter (vacuous)" || pass "undeclared filter meaning → F1 RED"; BJ="$BJ0"
 sed 's/heightIn(min = slot)/fillMaxWidth()/' "$HOST" > "$TMP/h.kt"; n1 "$TMP/h.kt" >/dev/null && fail "N1 passed a resizing slot (vacuous)" || pass "constant slot removed → N1 RED"
+sed 's/LocalNavBottomClearance provides if (atBottom) slot else 0\.dp/LocalNavBottomClearance provides 0.dp/' "$HOST" > "$TMP/h2.kt"; n1 "$TMP/h2.kt" >/dev/null && fail "N1 passed an unpublished clearance (vacuous)" || pass "slot clearance not published → N1 RED"
 d1 "$BJ" "$PAGE" >/dev/null && d2 "$COORD" >/dev/null && d3 "$WIRE" "$COORD" >/dev/null && f1 "$FILT" "$PAGE" >/dev/null && n1 "$HOST" >/dev/null && pass "unmutated tree is still green" || fail "the unmutated tree is red"
 
 echo

@@ -410,7 +410,7 @@
     "category": "app"
   },
   {
-    "name": "cloud-notes-web",
+    "name": "Cloud_Data-Apps_Cloud-Notes-Web",
     "service": "cloud-notes-web",
     "vm": "oci-A1-f_0",
     "public_url": "notes.diegonmarcos.com",
@@ -450,7 +450,7 @@
     "category": "app"
   },
   {
-    "name": "filebrowser_app",
+    "name": "Cloud_Data-Apps_FileBrowser",
     "service": "filebrowser",
     "vm": "oci-A1-f_0",
     "public_url": "app.diegonmarcos.com/filebrowser",
@@ -460,7 +460,7 @@
     "category": "app"
   },
   {
-    "name": "grist_app",
+    "name": "Cloud_Data-Apps_Grist",
     "service": "grist",
     "vm": "oci-A1-f_0",
     "public_url": "sheets.diegonmarcos.com",

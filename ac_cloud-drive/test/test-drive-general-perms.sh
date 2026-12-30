@@ -99,7 +99,7 @@ import re, sys
 app, src = sys.argv[1], sys.argv[2]
 assert "UI_GENERAL_B64" not in open(app + "/app/build.gradle").read(), "still baked"
 assert open(app + "/app/src/main/assets/seed/decl-general.json").read().strip(), "no seed"
-assert 'decl("decl-general")' in open(src + "/Declarations.kt").read(), "Declarations does not read it"
+assert 'decl("decl-general")' in open(src + "/../../../../../commonMain/kotlin/com/diegonmarcos/clouddrive/Declarations.kt").read(), "Declarations does not read it"
 d = open(src + "/configs/GeneralDecl.kt").read()
 m = d.split("fun status(", 1)[1]
 order = [m.index(k) for k in ("e.minSdk", "e.maxSdk", "e.oem", "e.requiresPackage", '"declared"', "granted == true")]
