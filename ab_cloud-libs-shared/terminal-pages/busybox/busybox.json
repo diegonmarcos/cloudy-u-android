@@ -1,0 +1,30 @@
+{
+  "_doc": "#2490 the web shell's applets: busybox compiled to wasm32-wasi by build-busybox-wasm.sh with these pinned public releases. 'components' are licence-inventory subjects (cloud-android-licence-inventory.py).",
+  "components": {
+    "busybox.net/busybox": {
+      "version": "1.36.1",
+      "url": "https://busybox.net/downloads/busybox-1.36.1.tar.bz2",
+      "sha256": "b8cc24c9574d809e7279c3be349795c5d5ceb6fdf19ca709f80cde50e47de314",
+      "licence": "GPL-2.0-only",
+      "shipped_as": "busybox.wasm"
+    },
+    "github.com/WebAssembly/wasi-sdk": {
+      "version": "27.0",
+      "url": "https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-27/wasi-sdk-27.0-x86_64-linux.tar.gz",
+      "sha256": "b7d4d944c88503e4f21d84af07ac293e3440b1b6210bfd7fe78e0afd92c23bc2",
+      "licence": "Apache-2.0 WITH LLVM-exception AND MIT",
+      "shipped_as": "the wasi-libc and compiler-rt linked into busybox.wasm"
+    }
+  },
+  "applets": [
+    "AWK", "BASE64", "BASENAME", "CAT", "CKSUM", "CLEAR", "CMP", "COMM", "CP", "CUT", "DATE", "DIRNAME", "DU", "ECHO", "ENV", "EXPR",
+    "FALSE", "FIND", "FOLD", "GREP", "EGREP", "FGREP", "HEAD", "HEXDUMP", "LS", "MD5SUM", "MKDIR", "MV", "NL", "OD", "PASTE", "PRINTENV",
+    "PRINTF", "PWD", "REV", "RM", "RMDIR", "SED", "SEQ", "SHA1SUM", "SHA256SUM", "SORT", "STAT", "TAC", "TAIL", "TEE", "TEST", "TEST1",
+    "TOUCH", "TR", "TRUE", "UNAME", "UNIQ", "WC", "XXD"
+  ],
+  "features": [
+    "LONG_OPTS", "SHOW_USAGE", "FEATURE_LS_FILETYPES", "FEATURE_LS_SORTFILES", "FEATURE_LS_TIMESTAMPS", "FEATURE_LS_RECURSIVE",
+    "FEATURE_LS_WIDTH", "FEATURE_FANCY_ECHO", "FEATURE_FANCY_HEAD", "FEATURE_FANCY_TAIL", "FEATURE_WC_LARGE", "FEATURE_GREP_CONTEXT",
+    "FEATURE_FIND_TYPE", "FEATURE_FIND_MAXDEPTH", "FEATURE_SORT_BIG", "FEATURE_TR_CLASSES"
+  ]
+}
