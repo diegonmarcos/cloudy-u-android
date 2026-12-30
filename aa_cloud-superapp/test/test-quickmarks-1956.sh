@@ -40,6 +40,7 @@ def checks(d):
         for f in g.get('folders', []):
             if not cg: continue
             t = [t for t in cg[0]['tiles'] if t.get('label') == ren.get(f['label'], f['label'])]
+            if (g['title'], f['label']) == ('AGI', 'AI'): continue   # #2503 the Cloud AI tile (a bare Telegram link) left; the phone AI folder of third-party AI apps stays
             n += 1
             if not t or t[0].get('icon') != f.get('icon_res'): ok = False
     r['icons'] = ok and n >= 40
