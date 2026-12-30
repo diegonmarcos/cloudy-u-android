@@ -126,13 +126,6 @@ android.defaultConfig {
     buildConfigField "String", "PUSH_GATEWAY_URL", "\"${pushDecl.gateway_url}\""
 }
 
-// #2498 the https page that stands for this app when it registers as a Matrix OAuth client: the fleet's base domain, taken from
-// the homeserver's declared public domain. The redirect scheme is the application id, which begins with that domain reversed.
-def matrixService = fleetServices.find { it.id == buildJson.chat.matrix_service }
-android.defaultConfig {
-    buildConfigField "String", "OAUTH_CLIENT_URI", "\"https://${matrixService.public_domain.tokenize('.').drop(1).join('.')}/\""
-}
-
 // The bridges deployed on the fleet, derived from cloudy-u-containers' declarations into commonMain (never a flag edited by hand).
 def fleetBridges = tasks.register('fleetBridges', Exec) {
     def out = layout.buildDirectory.dir('generated/bridges')
