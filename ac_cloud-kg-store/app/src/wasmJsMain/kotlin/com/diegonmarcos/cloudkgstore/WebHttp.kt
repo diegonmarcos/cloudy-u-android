@@ -1,3 +1,5 @@
+@file:OptIn(kotlin.js.ExperimentalWasmJsInterop::class)
+
 package com.diegonmarcos.cloudkgstore
 
 import com.diegonmarcos.cloudsearch.core.Http
