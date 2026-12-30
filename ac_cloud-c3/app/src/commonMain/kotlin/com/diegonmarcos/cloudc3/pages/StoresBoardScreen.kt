@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
@@ -192,10 +191,12 @@ fun StoresRowView(r: StoresBoard.Row, onClick: () -> Unit) {
             Column(Modifier.weight(1f)) {
                 Text(r.title, color = p.textPrimary, fontSize = KitStoreRow.title, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(r.reason, color = if (loud) ink(r.tone) else p.textSecondary, fontSize = KitStoreRow.caption, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            }
-            r.badges.forEach { badge ->
-                Text(badge, color = p.textSecondary, fontSize = KitStoreRow.caption, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(start = KitStoreRow.tight).widthIn(max = 96.dp).border(1.dp, p.hairline, RoundedCornerShape(KitStoreRow.gap)).padding(horizontal = KitStoreRow.tight))
+                if (r.badges.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState())) {
+                    r.badges.forEach { badge ->
+                        Text(badge, color = p.textSecondary, fontSize = KitStoreRow.caption, maxLines = 1,
+                            modifier = Modifier.padding(end = KitStoreRow.tight).border(1.dp, p.hairline, RoundedCornerShape(KitStoreRow.gap)).padding(horizontal = KitStoreRow.tight))
+                    }
+                }
             }
             if (r.metric.isNotBlank()) Text(r.metric, color = p.textSecondary, fontSize = KitStoreRow.caption, maxLines = 1, modifier = Modifier.padding(start = KitStoreRow.gap))
             Text("\u203A", color = p.textSecondary, fontSize = KitStoreRow.title, modifier = Modifier.padding(start = KitStoreRow.gap))
