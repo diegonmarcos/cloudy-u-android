@@ -1,6 +1,5 @@
 package com.diegonmarcos.cloudcalc.sound
 
-import com.diegonmarcos.cloudlib.cymatics.Cymatics
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.ln
@@ -8,16 +7,13 @@ import kotlin.math.pow
 
 /**
  * #1892 the sound meter's Cymatics figure: the live spectrum to the Chladni plate of libs:cymatics (the one pattern implementation,
- * shared with Cloud Canvas Play). The dominant frequency and the strongest partials pick the plate's modes (Cymatics.modeOf), the level
+ * shared with Cloud Canvas Play, reached through the host). The dominant frequency and the strongest partials pick the plate's modes, the level
  * sets the amplitude, and [Smoother] eases both between readings so the figure follows the sound without flicker. Pure, so the JVM suite
  * checks it: the same spectrum gives the same field, another dominant frequency gives another field, silence gives a flat plate.
  */
 object CymaticsMap {
     /** The plate's drive: partials as (Hz, relative level 0..1), strongest first, and the overall amplitude 0..1. */
-    data class Drive(val partials: List<Pair<Double, Double>>, val amplitude: Double) {
-        /** The plate mode (n, m) of every partial, strongest first. */
-        fun modes(): List<Pair<Int, Int>> = partials.map { Cymatics.modeOf(it.first) }
-    }
+    data class Drive(val partials: List<Pair<Double, Double>>, val amplitude: Double)
 
     val SILENT = Drive(emptyList(), 0.0)
 
@@ -68,9 +64,9 @@ object CymaticsMap {
      * Cymatics.blend, raised toward 1 as the amplitude falls (field = plate + (1 - amplitude) * (1 - plate)). No partials or no amplitude is a
      * flat plate (all 1), so silence draws no figure.
      */
-    fun field(drive: Drive, size: Int): FloatArray {
+    fun field(drive: Drive, size: Int, blend: (List<Pair<Double, Double>>, Int) -> FloatArray): FloatArray {
         if (drive.partials.isEmpty() || drive.amplitude <= 0.0) return FloatArray(size * size) { 1f }
-        val plate = Cymatics.blend(drive.partials, size)
+        val plate = blend(drive.partials, size)
         val slack = (1.0 - drive.amplitude).toFloat()
         return FloatArray(plate.size) { plate[it] + slack * (1f - plate[it]) }
     }

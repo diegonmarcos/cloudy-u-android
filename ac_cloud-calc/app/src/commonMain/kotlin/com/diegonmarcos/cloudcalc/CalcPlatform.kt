@@ -12,6 +12,9 @@ internal expect fun calcSig6(x: Double): String
 /** [s] lower-cased with accents and diacritics removed, for search. */
 internal expect fun calcFold(s: String): String
 
+/** build.json's top-level block [name], as the build bakes it (BuildConfig on the APK, the web documents). */
+internal expect fun calcDecl(name: String): String
+
 /** The bundled data file [name] (nutrition.json), the same file in the APK and the web build. */
 internal expect fun calcResource(name: String): String
 
