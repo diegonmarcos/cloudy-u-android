@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.ComponentName
 import android.view.ContextThemeWrapper
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -79,6 +80,11 @@ class ScanResultCardTest {
         show("WIFI home https://example.com", ScanButton("Join network", R.drawable.location) { pressed += "open" })
         compose.onNodeWithText("Scan Result").assertIsDisplayed()
         compose.onNodeWithTag("scan_result_text").assertTextEquals("WIFI home https://example.com")
+        // the address inside the value is still a link
+        val links = compose.onNodeWithTag("scan_result_text").fetchSemanticsNode().config[SemanticsActions.CustomActions]
+        assertEquals(listOf("Open https://example.com"), links.map { it.label })
+        compose.runOnUiThread { links.single().action() }
+        assertEquals("https://example.com", shadowOf(RuntimeEnvironment.getApplication()).nextStartedActivity.dataString)
         compose.onNodeWithContentDescription("Copy to clipboard").assertIsDisplayed().performClick()
         compose.onNodeWithContentDescription("Share QR Text").assertIsDisplayed().performClick()
         compose.onNodeWithContentDescription("Join network").assertIsDisplayed().performClick()
