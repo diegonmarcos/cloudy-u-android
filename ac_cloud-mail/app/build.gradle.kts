@@ -7,9 +7,14 @@ import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
+    // #2490 one Kotlin Multiplatform module for the APK and the web build: src/commonMain, androidMain (src/main), wasmJsMain
+    id("fleet.kmp.app")
     alias(libs.plugins.compose.compiler)
+    alias(libs.plugins.kotlin.serialization)
 }
+
+// #2490 the web build (-Pfleet.wasm=true): :app:wasmJsBrowserDistribution of this same module
+val webBuild = providers.gradleProperty("fleet.wasm").orNull == "true"
 
 // #1952 equal rows are skipped: see compose-stability.conf
 composeCompiler {
@@ -233,8 +238,6 @@ val fleetVersionName: String = extra["fleetVersionName"] as String
 
 android {
     namespace = "app.sterna"
-    // #2355 the wasm-pure logic lives in src/commonMain; wasm-logic/ compiles the same files for Kotlin/Wasm
-    sourceSets.getByName("main").kotlin.srcDir("src/commonMain/kotlin")
     compileSdk = 36
 
     defaultConfig {
@@ -427,10 +430,6 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = "17"
-    }
-
     buildFeatures {
         compose = true
         buildConfig = true
@@ -444,7 +443,23 @@ android {
     }
 }
 
-dependencies {
+// #2490 the web build's own wiring; public host names only: mail itself is read at runtime, nothing private is baked
+if (webBuild) {
+    apply(plugin = "org.jetbrains.compose")
+    @Suppress("UNCHECKED_CAST")
+    val endpoints = ((groovy.json.JsonSlurper().parse(rootDir.resolve("../aa_cloud-superapp/data/fleet-endpoints.json")) as Map<String, Any>)["fleet_endpoints"] as Map<String, Any>)["services"] as List<Map<String, Any>>
+    fun publicHost(id: String): String = endpoints.firstOrNull { it["id"] == id }?.get("public_domain") as String?
+        ?: error("fleet-endpoints.json declares no public_domain for the service '$id'")
+    extra["fleetWebDocs"] = mapOf("jmap_host" to publicHost("jmap"), "rss_host" to mailRssHost, "webmail_host" to mailWebmailUrl.removePrefix("https://"))
+    // the core modules are plain JVM / Android libraries: the web build compiles their shared sources itself
+    extensions.configure<org.jetbrains.kotlin.gradle.dsl.KotlinMultiplatformExtension> {
+        listOf("data", "imap", "jmap").forEach { sourceSets.getByName("commonMain").kotlin.srcDir("../core/$it/src/commonMain/kotlin") }
+    }
+    apply(from = "../../ab_cloud-libs-shared/web-host/fleet-web.gradle")   // Main.kt, index.html, the declarations
+}
+
+// The APK's libraries. The web build's modules are build.json::web.modules only, so these paths do not exist there.
+if (!webBuild) dependencies {
     implementation(project(":core:jmap"))
     implementation(project(":core:data"))
     // The fleet setup handler reads and edits the settings DataStore through the app's own instance.

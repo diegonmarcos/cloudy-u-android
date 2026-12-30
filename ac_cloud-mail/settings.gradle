@@ -1,12 +1,5 @@
 pluginManagement {
-    // #2490 the web build (-Pfleet.wasm=true) only: fleet.kmp.app for app/web.gradle
-    if (gradle.startParameter.projectProperties.get('fleet.wasm') == 'true') includeBuild('../ab_cloud-libs-shared/build-logic')
-    // #2490 the web build (-Pfleet.wasm=true) alone takes the fleet's Kotlin pin: its wasm libraries are built with it. The APK keeps gradle/libs.versions.toml.
-    resolutionStrategy {
-        eachPlugin {
-            if (gradle.startParameter.projectProperties.get('fleet.wasm') == 'true' && requested.id.id.startsWith('org.jetbrains.kotlin')) useVersion('2.3.20')
-        }
-    }
+    includeBuild('../ab_cloud-libs-shared/build-logic')   // #2490 fleet.kmp.app (app/build.gradle.kts)
     repositories {
         google {
             content {
@@ -42,7 +35,7 @@ rootProject.name = "cloud-mail"
 // neither of those two can see, and a module added to only one of them either
 // fails to build or ships without ever triggering a build.
 def buildJson = new groovy.json.JsonSlurper().parse(file('build.json'))
-// #2490 the web build compiles :app from web.gradle and only the multiplatform modules build.json::web.modules names.
+// #2490 the web build compiles :app and only the multiplatform modules build.json::web.modules names.
 def webBuild = providers.gradleProperty('fleet.wasm').getOrNull() == 'true'
 buildJson.modules.each { name, spec ->
     if (name.startsWith('_')) return  // skip _doc keys
@@ -53,4 +46,3 @@ buildJson.modules.each { name, spec ->
     // directory instead of copy-pasted per app).
     project(":${name}").projectDir = file(spec?.dir ?: name.replace(':', '/'))
 }
-if (webBuild) project(':app').buildFileName = 'web.gradle'

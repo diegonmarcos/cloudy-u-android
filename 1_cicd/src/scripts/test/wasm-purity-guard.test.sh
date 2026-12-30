@@ -28,6 +28,7 @@ MKT=$MOD/src/commonMain/kotlin/com/diegonmarcos/cloudcalc/num/Dec.kt
 APP=ac_cloud-c3
 KAPP=ac_cloud-calc   # #2463 the app and module on the fleet convention plugins
 BL=ab_cloud-libs-shared/build-logic
+DAPP=ac_cloud-mail   # #2490 an app applying the plugin in the Kotlin DSL
 AKT=$APP/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/Declarations.kt
 
 FAILURES=0
@@ -51,7 +52,7 @@ import json, sys
 p = sys.argv[1]; d = json.load(open(p))
 d["baseline"]["libs"] = {k: v for k, v in d["baseline"]["libs"].items() if k in ("ui-kit", "bottomnav")}
 d["baseline"]["total"] = sum(d["baseline"]["libs"].values())
-d["baseline"]["apps"] = {k: v for k, v in d["baseline"]["apps"].items() if k in ("ac_cloud-c3", "ac_cloud-calc")}   # the only apps the fleet holds; the real tree holds the rest
+d["baseline"]["apps"] = {k: v for k, v in d["baseline"]["apps"].items() if k in ("ac_cloud-c3", "ac_cloud-calc", "ac_cloud-mail")}   # the only apps the fleet holds; the real tree holds the rest
 d["baseline"]["modules"] = {k: v for k, v in d["baseline"]["modules"].items() if k == "ac_cloud-calc/num"}   # #2350 the one module the fleet holds
 json.dump(d, open(p, "w"), indent=2)
 PY
@@ -59,6 +60,7 @@ PY
     cp -r "$ROOT/$LIB/src" "$ROOT/$LIB/build.gradle" "$T/$LIB/"
     mkdir -p "$T/$LIB2/src/androidMain"; cp -r "$ROOT/$LIB2/src/commonMain" "$T/$LIB2/src/"; cp -r "$ROOT/$LIB2/src/androidMain/res" "$T/$LIB2/src/androidMain/"; cp "$ROOT/$LIB2/build.gradle" "$T/$LIB2/"   # #2216 its res: the generated R
     mkdir -p "$T/$KAPP/app/src"; cp -r "$ROOT/$KAPP/app/src/commonMain" "$T/$KAPP/app/src/"; cp "$ROOT/$KAPP/app/build.gradle" "$T/$KAPP/app/"; cp -r "$ROOT/$BL" "$T/$BL"
+    mkdir -p "$T/$DAPP/app/src"; cp -r "$ROOT/$DAPP/app/src/commonMain" "$T/$DAPP/app/src/"; cp "$ROOT/$DAPP/app/build.gradle.kts" "$T/$DAPP/app/"
     printf '{"libs": ["ui-kit", "bottomnav"]}\n' > "$T/ab_cloud-libs-shared/web/web.json"
     mkdir -p "$T/$APP/app/src" "$T/$APP/web"; cp -r "$ROOT/$APP/app/src/commonMain" "$T/$APP/app/src/"; cp "$ROOT/$APP/app/build.gradle" "$T/$APP/app/"; mkdir -p "$T/$APP/app/src/main/java"; echo "class MainActivity" > "$T/$APP/app/src/main/java/MainActivity.kt"; printf 'wasmJsMain { kotlin.srcDir("../app/src/commonMain/kotlin") }\n' > "$T/$APP/web/build.gradle.kts"   # #2216 step 6: the app held by baseline.apps; a synthetic web/ project (W3, W5), #2358 removed the real one
     touch "$T/ab_cloud-libs-shared/web/settings.gradle.kts" "$T/ac_cloud-fix/web/settings.gradle.kts"
@@ -142,6 +144,12 @@ mutate "a module declares fleet.kmp.lib apply false"   "$MOD/build.gradle" "s=s.
 mutate "the app drops fleet.kmp.app"                   "$KAPP/app/build.gradle" "s=s.replace(\"id 'fleet.kmp.app'\",'')" "W4 ac_cloud-calc"
 mutate "the app takes fleet.kmp.lib (no androidTarget)" "$KAPP/app/build.gradle" "s=s.replace(\"id 'fleet.kmp.app'\",\"id 'fleet.kmp.lib'\")" "W4 ac_cloud-calc"
 mutate "the app declares fleet.kmp.app apply false"    "$KAPP/app/build.gradle" "s=s.replace(\"id 'fleet.kmp.app'\",\"id 'fleet.kmp.app' apply false\")" "W4 ac_cloud-calc"
+G='id("fleet.kmp.app")'
+mutate "the Kotlin DSL app drops fleet.kmp.app"         "$DAPP/app/build.gradle.kts" "s=s.replace('$G','')" "W4 ac_cloud-mail"
+mutate "the Kotlin DSL app comments the plugin out"     "$DAPP/app/build.gradle.kts" "s=s.replace('$G','// $G')" "W4 ac_cloud-mail"
+mutate "the Kotlin DSL app takes fleet.kmp.lib"         "$DAPP/app/build.gradle.kts" "s=s.replace('$G','id(\"fleet.kmp.lib\")')" "W4 ac_cloud-mail"
+mutate "the Kotlin DSL app declares it apply false"     "$DAPP/app/build.gradle.kts" "s=s.replace('$G','$G apply false')" "W4 ac_cloud-mail"
+mutate "the Kotlin DSL app declares it .apply(false)"   "$DAPP/app/build.gradle.kts" "s=s.replace('$G','$G.apply(false)')" "W4 ac_cloud-mail"
 mutate "build-logic unmaps fleet.kmp.app"              "$BL/build.gradle" "s=s.replace(\"'fleet.KmpAppPlugin'\",\"'fleet.KmpLibPlugin'\")" "no longer maps fleet.kmp.app"
 mutate "build-logic unmaps fleet.kmp.lib"              "$BL/build.gradle" "s=s.replace(\"'fleet.KmpLibPlugin'\",\"'fleet.KmpAppPlugin'\")" "no longer maps fleet.kmp.lib"
 mutate "Kmp.groovy stops applying multiplatform"       "$BL/src/main/groovy/fleet/Kmp.groovy" "s=s.replace('org.jetbrains.kotlin.multiplatform','org.jetbrains.kotlin.jvm')" "no longer applies org.jetbrains.kotlin.multiplatform"

@@ -94,6 +94,7 @@
    },
    "ac_cloud-mail": {
     "fork": "mail",
+    "task": ":app:compileDebugKotlinAndroid",
     "env": {
      "ndk": "27.2.12479018",
      "rust_targets": [

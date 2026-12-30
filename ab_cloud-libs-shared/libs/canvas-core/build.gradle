@@ -40,4 +40,6 @@ dependencies {
     api 'androidx.compose.material3:material3'
     api project(':libs:ui-kit')
     implementation 'androidx.core:core-ktx:1.15.0'
+    // #2490 the canvas libs read and write their JSON with kotlinx.serialization (json/JsonRead.kt)
+    api 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'
 }

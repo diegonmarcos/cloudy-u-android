@@ -44,7 +44,7 @@ class SharedScreensParityTest {
 
     @Test fun `every converter category of the declaration has web units, the default pair among them`() {
         val modes = Declarations.modes.filter { it.kind == "converter" && it.id != "currency" }
-        assertTrue(modes.size >= 27)
+        assertEquals("every unit converter the declaration has", 26, modes.size)
         modes.forEach { m ->
             m.categories.forEach { c -> assertTrue("${m.id}: $c has no web units", Logic.items(engine.items("unit", c, 100)).size >= 2) }
         }

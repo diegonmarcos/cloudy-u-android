@@ -1184,7 +1184,7 @@
     {"id": "agent-door", "name": "Mail agent door", "kind": "agent door", "trigger": "called by Cloud Search agents", "summary": "AgentMailProvider: read-only messages and bodies for the draft agents (#913).", "open": "page:mail/inbox", "status": {"source": "provider_presence", "authority_suffix": "agentmail"}}
   ],
   "web": {
-    "_doc": "#2490 the web build is this app's own Kotlin Multiplatform module (commonMain + wasmJsMain), compiled by the WASM-MANAGED job of its Ship from the same commit as the APK (app/web.gradle). docs: the parts of this file the page reads (public); nothing else of it reaches the page, and mail is read from the fleet at runtime only. container: the fleet's webmail container, listed beside it (Home > Webmail opens it).",
+    "_doc": "#2490 the web build is this app's own Kotlin Multiplatform module (commonMain + wasmJsMain), compiled by the WASM-MANAGED job of its Ship from the same commit as the APK (app/build.gradle.kts, -Pfleet.wasm=true). docs: the parts of this file the page reads (public); nothing else of it reaches the page, and mail is read from the fleet at runtime only. container: the fleet's webmail container, listed beside it (Home > Webmail opens it).",
     "kind": "wasm",
     "module": ":app",
     "host": "ubuntu-latest",

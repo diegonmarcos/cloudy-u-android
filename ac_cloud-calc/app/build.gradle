@@ -441,7 +441,7 @@ internal val webStrings: Map<String, String> = ${(0..<strings.size()).collect { 
             // the shared screens (bases, the web engine's number format) use :tools, which reads :sound. WorldClockData stays out: it
             // calls :tools' per-target nfd, which common code cannot see, and no web screen reads it
             commonMain.kotlin.srcDirs('../tools/src/commonMain/kotlin', '../sound/src/commonMain/kotlin')
-            commonMain.kotlin.exclude('**/cloudcalc/tools/WorldClockData.kt')
+            commonMain.kotlin.exclude { it.file.name == 'WorldClockData.kt' }
             commonMain.dependencies { implementation 'com.ionspin.kotlin:bignum:0.3.10' }
             wasmJsMain.dependencies {
                 implementation 'org.jetbrains.kotlinx:kotlinx-datetime:0.7.1'

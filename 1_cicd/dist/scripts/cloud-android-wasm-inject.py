@@ -48,8 +48,8 @@ def inputs(root, app, cfg):
         if os.path.isdir(os.path.join(root, d, "src/commonMain")):
             out |= {"%s/%s" % (d, s) for s in ("src/commonMain", "src/wasmJsMain", "build.gradle", "build.gradle.kts")}
     module = os.path.join(root, app, cfg["web"]["module"].strip(":").replace(":", "/"))
-    # build.gradle, or web.gradle where the APK's script stays apart from the web build's (Cloud Mail)
-    scripts = [p for p in (os.path.join(module, f) for f in ("build.gradle", "web.gradle")) if os.path.isfile(p)]
+    # build.gradle(.kts), or web.gradle where the APK's script stays apart from the web build's (Cloud MyTerminal)
+    scripts = [p for p in (os.path.join(module, f) for f in ("build.gradle", "build.gradle.kts", "web.gradle")) if os.path.isfile(p)]
     if any("web-host/fleet-web.gradle" in open(p).read() for p in scripts):   # #2490 the shared page entry
         out.add("ab_cloud-libs-shared/web-host")
         out.add("ac_cloud-calc/app/src/wasmJsMain/composeResources/font")   # the fallback font it copies
