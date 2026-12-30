@@ -24,7 +24,7 @@ import kotlinx.serialization.json.put
 /** #2490 the Events finder's logic, the Kotlin twin of events-core.js and sources-decl.js route(): date ranges, city search,
  *  categories, filters, request building from data/event-finder.json, the parsers, robots.txt and the prefs. */
 
-internal fun JsonElement?.obj(): JsonObject = this as? JsonObject ?: JsonObject(emptyMap())
+internal fun JsonElement?.asObject(): JsonObject = this as? JsonObject ?: JsonObject(emptyMap())
 internal fun JsonElement?.arr(): List<JsonElement> = this as? JsonArray ?: emptyList()
 internal fun JsonElement?.str(): String = (this as? JsonPrimitive)?.takeIf { it !is JsonNull }?.content.orEmpty()
 internal fun JsonElement?.num(): Double = str().toDoubleOrNull() ?: 0.0
@@ -39,8 +39,8 @@ data class Category(val id: String, val label: String, val color: String, val ke
 data class Choice(val id: String, val label: String, val rule: String = "")
 
 data class Ticketer(val id: String, val label: String, val short: String, val color: String, val raw: JsonObject) {
-    val fetch: JsonObject get() = raw["fetch"].obj()
-    val needsKey: Boolean get() = raw["auth"].obj()["type"].str() == "key"
+    val fetch: JsonObject get() = raw["fetch"].asObject()
+    val needsKey: Boolean get() = raw["auth"].asObject()["type"].str() == "key"
     val enabledDefault: Boolean get() = raw["enabled_default"].flag()
 }
 
@@ -48,19 +48,19 @@ data class Ticketer(val id: String, val label: String, val short: String, val co
 data class Ramp(val caption: Float, val meta: Float, val body: Float, val title: Float, val scale: Float)
 
 class EventsConfig(raw: String) {
-    private val root = Json.parseToJsonElement(raw).obj()
-    val defaults = root["defaults"].obj()
-    val ramp = root["ramp"].obj().let { r ->
+    private val root = Json.parseToJsonElement(raw).asObject()
+    val defaults = root["defaults"].asObject()
+    val ramp = root["ramp"].asObject().let { r ->
         val t = r["text_scale"].num().toFloat()
         Ramp(r["caption"].num().toFloat() * t, r["meta"].num().toFloat() * t, r["body"].num().toFloat() * t, r["title"].num().toFloat() * t, r["scale"].num().toFloat())
     }
-    val categories = root["categories"].arr().map { it.obj() }.map { c ->
-        Category(c["id"].str(), c["label"].str(), c["color"].str(), c["keywords"].arr().map { it.str() }, c["map"].obj())
+    val categories = root["categories"].arr().map { it.asObject() }.map { c ->
+        Category(c["id"].str(), c["label"].str(), c["color"].str(), c["keywords"].arr().map { it.str() }, c["map"].asObject())
     }
-    val whens = root["when"].arr().map { it.obj() }.map { Choice(it["id"].str(), it["label"].str(), it["rule"].str()) }
-    val views = root["views"].arr().map { it.obj() }.map { Choice(it["id"].str(), it["label"].str()) }
-    val cities = root["cities"].arr().map { it.obj() }.map { City(it["id"].str(), it["name"].str(), it["country"].str(), it["countryName"].str(), it["slug"].str(), it) }
-    val ticketers = root["ticketers"].arr().map { it.obj() }.map { Ticketer(it["id"].str(), it["label"].str(), it["short"].str(), it["color"].str(), it) }
+    val whens = root["when"].arr().map { it.asObject() }.map { Choice(it["id"].str(), it["label"].str(), it["rule"].str()) }
+    val views = root["views"].arr().map { it.asObject() }.map { Choice(it["id"].str(), it["label"].str()) }
+    val cities = root["cities"].arr().map { it.asObject() }.map { City(it["id"].str(), it["name"].str(), it["country"].str(), it["countryName"].str(), it["slug"].str(), it) }
+    val ticketers = root["ticketers"].arr().map { it.asObject() }.map { Ticketer(it["id"].str(), it["label"].str(), it["short"].str(), it["color"].str(), it) }
 
     fun city(id: String): City = cities.firstOrNull { it.id == id } ?: cities.first { it.id == defaults["city"].str() }
     fun categoryLabel(id: String): String = categories.firstOrNull { it.id == id }?.label ?: id
@@ -88,10 +88,10 @@ data class EventsPrefs(val city: String, val category: String, val whenId: Strin
 /** The page's stored prefs, each value kept only while the declaration still has it. */
 fun eventsPrefs(cfg: EventsConfig, stored: String?): EventsPrefs {
     val d = cfg.defaults
-    val saved = runCatching { Json.parseToJsonElement(stored.orEmpty()).obj() }.getOrDefault(JsonObject(emptyMap()))
+    val saved = runCatching { Json.parseToJsonElement(stored.orEmpty()).asObject() }.getOrDefault(JsonObject(emptyMap()))
     fun pick(key: String, ids: List<String>) = saved[key].str().takeIf { it in ids } ?: d[key].str()
-    val custom = saved["custom"].obj()
-    val sources = saved["sources"].obj()
+    val custom = saved["custom"].asObject()
+    val sources = saved["sources"].asObject()
     return EventsPrefs(
         city = pick("city", cfg.cities.map { it.id }),
         category = pick("category", cfg.categories.map { it.id }),
@@ -104,7 +104,7 @@ fun eventsPrefs(cfg: EventsConfig, stored: String?): EventsPrefs {
 }
 
 fun skippedOf(stored: String?): Set<String> =
-    runCatching { Json.parseToJsonElement(stored.orEmpty()).obj().filterValues { it.flag() }.keys }.getOrDefault(emptySet())
+    runCatching { Json.parseToJsonElement(stored.orEmpty()).asObject().filterValues { it.flag() }.keys }.getOrDefault(emptySet())
 
 fun skippedJson(ids: Set<String>): String = JsonObject(ids.associateWith { JsonPrimitive(true) }).toString()
 
@@ -137,7 +137,7 @@ fun whenRange(rule: String, now: Long, cfg: JsonObject, from: String, to: String
             Range(startOf(today, zone), endOf(plus(today, (weekStart + 6 - dow + 7) % 7), zone))
         }
         "weekend" -> {
-            val w = cfg["weekend"].obj()
+            val w = cfg["weekend"].asObject()
             val first = w["start_day"].str().toIntOrNull() ?: 5
             val last = w["end_day"].str().toIntOrNull() ?: 0
             val length = (last - first + 7) % 7
@@ -255,7 +255,7 @@ fun requestVars(cfg: EventsConfig, city: City, range: Range, category: String, t
     val vars = mapOf(
         "from_iso" to iso(range.from), "to_iso" to iso(range.to),
         "city_slug" to city.slug.ifEmpty { slugify(city.name) }, "country_slug" to slugify(city.countryName), "country" to city.country.lowercase(),
-        "tld" to t.fetch["tld"].obj()[city.country].str(),
+        "tld" to t.fetch["tld"].asObject()[city.country].str(),
         "category_param" to cfg.categories.firstOrNull { it.id == category }?.map?.get(t.id).str(),
         "from_date" to day(range.from), "to_date" to day(range.to),
     ).mapValues { JsonPrimitive(it.value) }
@@ -274,11 +274,11 @@ fun buildRequest(cfg: EventsConfig, t: Ticketer, city: City, range: Range, zone:
         mapOf("from_date" to JsonPrimitive(dateKey(dayOf(range.from, zone))), "to_date" to JsonPrimitive(dateKey(dayOf(range.to, zone))))
     if (f["kind"].str() == "scrape" && f["tld"] is JsonObject && vars["tld"]?.content.isNullOrEmpty()) return Request(skip = "no site for ${city.country}")
     var url = fill(f["url"] ?: JsonPrimitive(""), vars).str()
-    val query = fill(f["query"].obj(), vars).obj().filterValues { it.str().isNotEmpty() }
+    val query = fill(f["query"].asObject(), vars).asObject().filterValues { it.str().isNotEmpty() }
     if (query.isNotEmpty()) {
         url += (if ('?' in url) "&" else "?") + query.entries.joinToString("&") { "${encodePart(it.key)}=${encodePart(it.value.str()).replace("%7Bkey%7D", "{key}")}" }
     }
-    val headers = fill(f["headers"].obj(), vars).obj()
+    val headers = fill(f["headers"].asObject(), vars).asObject()
     val json = buildJsonObject {
         put("method", f["method"].str().ifEmpty { "GET" })
         put("url", url)
