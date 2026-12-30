@@ -1,5 +1,6 @@
 package com.diegonmarcos.superapp.ai
 
+import kotlin.concurrent.Volatile
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -17,7 +18,7 @@ object AiFleetChat {
     @Volatile private var chat: AiChatState? = null
 
     fun chat(ctx: AiCtx, gatewayUrl: String): AiChatState =
-        chat ?: synchronized(this) { chat ?: build(ctx.applicationContext, gatewayUrl).also { chat = it } }
+        chat ?: aiLocked(this) { chat ?: build(aiAppContext(ctx), gatewayUrl).also { chat = it } }
 
     private fun build(ctx: AiCtx, gatewayUrl: String): AiChatState {
         val cfg = AiConfig.load(ctx)

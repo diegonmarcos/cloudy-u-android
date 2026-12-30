@@ -13,12 +13,12 @@ object AiContext {
     fun line(session: AiSession, limit: Long, s: AiStrings): String? {
         val u = used(session)
         if (u <= 0) return null
-        val pct = percent(u, limit) ?: return s.contextUsed.format(n(u))
-        return s.contextLine.format(n(u), n(limit), pct)
+        val pct = percent(u, limit) ?: return aiFormat(s.contextUsed, n(u))
+        return aiFormat(s.contextLine, n(u), n(limit), pct)
     }
 
     /** One answer's reported tokens ("812 in · 140 out"); "" when none were reported. */
-    fun answer(m: AiMsg, fmt: String): String = if (m.prompt + m.completion <= 0) "" else fmt.format(n(m.prompt), n(m.completion))
+    fun answer(m: AiMsg, fmt: String): String = if (m.prompt + m.completion <= 0) "" else aiFormat(fmt, n(m.prompt), n(m.completion))
 
     /**
      * The Context Breakdown: what the open session holds, from what is REPORTED or counted (no token estimate): the window, the reported

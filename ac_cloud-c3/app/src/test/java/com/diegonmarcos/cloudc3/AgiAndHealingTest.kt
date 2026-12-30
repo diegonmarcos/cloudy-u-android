@@ -13,6 +13,7 @@ import androidx.compose.ui.test.performScrollToNode
 import com.diegonmarcos.cloudc3.pages.AgiScreen
 import com.diegonmarcos.superapp.fleetdata.MlCatalog
 import com.diegonmarcos.cloudc3.pages.AgiSources
+import com.diegonmarcos.cloudc3.pages.agiMl
 import com.diegonmarcos.cloudc3.pages.AgiTags
 import com.diegonmarcos.cloudc3.pages.ContainersModel
 import com.diegonmarcos.cloudc3.pages.HealingTags
@@ -122,7 +123,7 @@ class AgiAndHealingTest {
     @Test fun `AGI Lite and Tiny draw every row of the ML catalogue`() {
         val catalog = MlCatalog.parse(File(FleetFixtures.moduleDir(), "../data/fleet/ml-catalog.json").readText())
         var id by mutableStateOf("agi_lite")
-        compose.setContent { CloudKitTheme(palette) { AgiScreen(id, index.getValue(id), AgiSources(emptyList(), emptyList(), emptyList(), emptyList(), null, catalog)) {} } }
+        compose.setContent { CloudKitTheme(palette) { AgiScreen(id, index.getValue(id), AgiSources(emptyList(), emptyList(), emptyList(), emptyList(), null, agiMl(File(FleetFixtures.moduleDir(), "../data/fleet/ml-catalog.json").readText()))) {} } }
         mapOf("agi_lite" to "lite", "agi_tiny" to "tiny").forEach { (page, tier) ->
             id = page
             compose.waitForIdle()

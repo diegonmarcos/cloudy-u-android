@@ -23,7 +23,7 @@ kotlin {
 
     sourceSets {
         wasmJsMain {
-            listOf("decisions", "text-tools", "ai", "terminal-core").forEach { lib ->
+            listOf("decisions", "text-tools", "terminal-core").forEach { lib ->
                 kotlin.srcDir("../../libs/$lib/src/commonMain/kotlin")
                 if (file("../../libs/$lib/src/wasmJsMain/kotlin").isDirectory) kotlin.srcDir("../../libs/$lib/src/wasmJsMain/kotlin")
             }
@@ -33,12 +33,14 @@ kotlin {
         commonMain {
             kotlin.srcDir("../../libs/platform/src/commonMain/kotlin")
             kotlin.srcDir("../../libs/ui-kit/src/commonMain/kotlin")
-            // #2490 libs:model-catalogue declares expects too
+            // #2490 libs:model-catalogue and libs:ai declare expects too
+            kotlin.srcDir("../../libs/ai/src/commonMain/kotlin")
             kotlin.srcDir("../../libs/model-catalogue/src/commonMain/kotlin")
         }
         wasmJsMain {
             kotlin.srcDir("../../libs/platform/src/wasmJsMain/kotlin")
             kotlin.srcDir("../../libs/model-catalogue/src/wasmJsMain/kotlin")
+            kotlin.srcDir("../../libs/ai/src/wasmJsMain/kotlin")
         }
         commonMain.dependencies {
             api(libs.compose.runtime)

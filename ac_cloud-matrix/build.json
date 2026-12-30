@@ -55,9 +55,9 @@
     }
   },
   "push": {
-    "_doc": "#2498 the embedded UnifiedPush distributor: push works with no distributor app installed. base_url is the fleet ntfy's own base-url (infra-obs_ntfy server.yml): the pushkey must start with it or ntfy rejects the Matrix push. stream_url is where the phone holds its subscription (ntfy on the mesh, plain http inside WireGuard). gateway_url is what the homeserver posts to (ntfy's Matrix gateway on the homeserver's own VM; continuwuity build.json push allows exactly that address).",
-    "base_url": "https://rss.diegonmarcos.com",
-    "stream_url": "http://ntfy.mesh.diegonmarcos.com:8090",
+    "_doc": "#2498 the embedded UnifiedPush distributor: push works with no distributor app installed. The addresses are not spelled here: base_service and stream_service name services of aa_cloud-superapp/data/fleet-endpoints.json. base_service's public URL is the fleet ntfy's own base-url (infra-obs_ntfy server.yml): the pushkey must start with it or ntfy rejects the Matrix push. stream_service's mesh URL is where the phone holds its subscription (plain http inside WireGuard). gateway_url is what the homeserver posts to (ntfy's Matrix gateway on the homeserver's own VM; continuwuity build.json push allows exactly that address).",
+    "base_service": "rss",
+    "stream_service": "ntfy",
     "gateway_url": "http://10.0.0.6:8090/_matrix/push/v1/notify"
   },
   "tests": {

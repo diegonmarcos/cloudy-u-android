@@ -211,6 +211,11 @@ if (findProperty('fleet.wasm') == 'true') {
 
     // What the APK reads from the runtime datasets and res/, as Kotlin for the browser: build.json::web.docs and every res/values colour and string.
     def kt = { s -> groovy.json.JsonOutput.toJson(s.toString()).replace('$', '\\$') }
+    // The browser's gateway address is not spelled in build.json: web.ai names the service, the fleet declaration holds its browser_url.
+    def fleetServices = new groovy.json.JsonSlurper().parse(file('../../aa_cloud-superapp/data/fleet-endpoints.json')).fleet_endpoints.services
+    def gateway = fleetServices.find { it.id == buildJson.web.ai.gateway_service }?.browser_url
+    if (!gateway) throw new GradleException("build.json::web.ai.gateway_service names no service with a browser_url in fleet-endpoints.json")
+    buildJson.web.ai.gateway_url = gateway
     def docs = buildJson.web.docs.collect { name, source ->
         def value = source.startsWith('build.json::')
             ? source.substring(12).tokenize('.').inject(buildJson) { node, key -> node?.get(key) }
@@ -267,6 +272,7 @@ ${strings.join('\n')}
                 implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'
                 implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0'
             }
+            wasmJsMain.dependencies { implementation project(':libs:ai') }   // the AI section's chat
             wasmJsMain.kotlin.srcDir(generate)
             // :tools-core is a plain-JVM module: the files the shared screens use (the model data, the ML catalogue) join commonMain
             commonMain.kotlin.srcDir(toolsData)

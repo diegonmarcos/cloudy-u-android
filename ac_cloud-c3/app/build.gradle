@@ -485,8 +485,24 @@ tasks.withType(Test).configureEach {
 // ── #2490 the web build (-Pfleet.wasm=true): :app:wasmJsBrowserDistribution, from the same src/commonMain as the APK ──
 if (findProperty('fleet.wasm') == 'true') {
     apply plugin: 'org.jetbrains.compose'   // puts skiko.mjs beside the page; the root declares the version
-    ext.fleetWebDocs = [AUTH_HOST: authHost]
+    // #2495 the Watchdog dashboard libs:watchdog packs into the APK: the same release asset, baked into the page. The phone's terminal env feeds it;
+    // nothing can feed a browser, and the page is told so through its own event channel instead of being left to look as if it were waiting.
+    def tools = buildJson.watchdog.tools
+    def dashboard = layout.buildDirectory.file('fleet-web-input/watchdog-app.html').get().asFile
+    dashboard.parentFile.mkdirs()
+    def fetch = ['gh', 'release', 'download', tools.tag, '--repo', tools.repo, '--pattern', tools.ui_asset, '--output', dashboard.absolutePath, '--clobber'].execute()
+    fetch.waitForProcessOutput(System.out, System.err)
+    if (fetch.exitValue() != 0) throw new GradleException("could not fetch ${tools.ui_asset} from ${tools.repo}@${tools.tag}")
+    ext.fleetWebDocs = [AUTH_HOST: authHost, 'watchdog-app.html': dashboard.getText('UTF-8') +
+        "<script>window.__wdEvent && window.__wdEvent('wait', 'no environment feeds a browser: machine data reaches the phone app only')</script>"]
     apply from: '../../ab_cloud-libs-shared/web-host/fleet-web.gradle'   // Main.kt, index.html, the declarations (build.json::web.docs)
+    // the pure-Kotlin model of the ml-catalog dataset lives beside Android files in libs:fleet-data-client: only it is compiled for the browser
+    def webShared = tasks.register('c3WebShared', Sync) {
+        from('../../ab_cloud-libs-shared/libs/fleet-data-client/src/main/java') { include '**/MlCatalog.kt' }
+        from('src/main/java') { include '**/pages/AgiMlAdapter.kt' }
+        into layout.buildDirectory.dir('generated/c3-web-shared')
+    }
+    kotlin.sourceSets.wasmJsMain.kotlin.srcDir(webShared)
     kotlin.sourceSets.commonMain {
         // the pure-Kotlin files two Android libraries keep in their own src/commonMain
         kotlin.srcDir('../../ab_cloud-libs-shared/libs/updater/src/commonMain/kotlin')

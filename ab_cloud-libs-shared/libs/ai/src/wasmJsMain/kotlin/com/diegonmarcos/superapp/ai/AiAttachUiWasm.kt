@@ -18,7 +18,7 @@ import org.jetbrains.skia.Image
 private val exports: CoroutineScope = MainScope()
 
 @Composable
-internal fun rememberAttachActions(chat: AiChatState, theme: AiTheme, attach: AiAttachHost): AiAttachActions {
+internal actual fun rememberAttachActions(chat: AiChatState, theme: AiTheme, attach: AiAttachHost): AiAttachActions {
     val scope = rememberCoroutineScope()
     fun take(mimes: List<String>) {
         if (!FleetPlatform.isInstalled) return
@@ -26,7 +26,7 @@ internal fun rememberAttachActions(chat: AiChatState, theme: AiTheme, attach: Ai
             val f = FleetPlatform.current.files.pick(mimes) ?: return@launch
             val name = AiMime.safeName(f.name)
             if (f.bytes.size > attach.maxBytes) {
-                chat.error = theme.strings.attachFailed.format("$name is larger than ${attach.maxBytes / 1_000_000} MB")
+                chat.error = aiFormat(theme.strings.attachFailed, "$name is larger than ${attach.maxBytes / 1_000_000} MB")
                 return@launch
             }
             val id = "web-" + Random.nextLong().toULong().toString(16)
@@ -40,9 +40,9 @@ internal fun rememberAttachActions(chat: AiChatState, theme: AiTheme, attach: Ai
     }
 }
 
-internal fun aiScreenWidth(@Suppress("UNUSED_PARAMETER") ctx: AiCtx): Int = 1080
+internal actual fun aiScreenWidth(@Suppress("UNUSED_PARAMETER") ctx: AiCtx): Int = 1080
 
-internal fun aiDecodeImage(path: String, @Suppress("UNUSED_PARAMETER") target: Int): ImageBitmap? = runCatching {
+internal actual fun aiDecodeImage(path: String, @Suppress("UNUSED_PARAMETER") target: Int): ImageBitmap? = runCatching {
     Image.makeFromEncoded(AiFile(path).readBytes()).toComposeImageBitmap()
 }.getOrNull()
 
@@ -53,6 +53,6 @@ private fun export(a: AiAttachment): Boolean {
     return true
 }
 
-internal fun aiSaveImage(@Suppress("UNUSED_PARAMETER") ctx: AiCtx, a: AiAttachment): String? = if (export(a)) "Downloads" else null
+internal actual fun aiSaveImage(@Suppress("UNUSED_PARAMETER") ctx: AiCtx, a: AiAttachment): String? = if (export(a)) "Downloads" else null
 
-internal fun aiShareImage(@Suppress("UNUSED_PARAMETER") ctx: AiCtx, a: AiAttachment): Boolean = export(a)
+internal actual fun aiShareImage(@Suppress("UNUSED_PARAMETER") ctx: AiCtx, a: AiAttachment): Boolean = export(a)

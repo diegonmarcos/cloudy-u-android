@@ -17,3 +17,5 @@ actual fun platformConfigsPage(id: String, onAppConfigs: () -> Unit) {
 actual fun platformAiPanel() {
     Text("The fleet AI chat needs the phone", Modifier.padding(16.dp))
 }
+
+actual fun platformAgiMl(text: String): AgiMl? = agiMl(text)

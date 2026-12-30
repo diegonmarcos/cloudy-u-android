@@ -581,7 +581,7 @@ jobs:
   # (the sidecar of Cloud-C3.html.zip).
   html_js:
     name: "Html-Js of the same commit (cloud-c3)"
-    needs: [wave]
+    needs: [wave, lint, lint_compile]
     if: needs.wave.outputs.go == 'true' && (github.event_name != 'workflow_dispatch' || inputs.create_release)
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -686,6 +686,7 @@ jobs:
           ab_cloud-libs-shared/libs/bottomnav/build.gradle
           ab_cloud-libs-shared/libs/bottomnav/src/commonMain
           ab_cloud-libs-shared/libs/bottomnav/src/wasmJsMain
+          ab_cloud-libs-shared/libs/fleet-data-client/src/main/java/com/diegonmarcos/superapp/fleetdata/MlCatalog.kt
           ab_cloud-libs-shared/libs/fleetconfig-model/build.gradle
           ab_cloud-libs-shared/libs/fleetconfig-model/src/commonMain
           ab_cloud-libs-shared/libs/fleetconfigs-xray/build.gradle
