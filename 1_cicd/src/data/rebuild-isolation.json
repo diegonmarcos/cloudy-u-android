@@ -55,6 +55,9 @@
     "ac_c3-morpheus": [
       "ab_cloud-libs-shared/build-logic/**"
     ],
+    "ad_Hardtech-BioMed": [
+      "ab_cloud-libs-shared/build-logic/**"
+    ],
     "ac_cloud-calc": [
       "ab_cloud-libs-shared/build-logic/**",
       "aa_cloud-superapp/build.json",

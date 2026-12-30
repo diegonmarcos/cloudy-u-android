@@ -17,9 +17,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import com.diegonmarcos.hardtechbiomed.Decl
-import com.diegonmarcos.hardtechbiomed.R
 import com.diegonmarcos.superapp.bottomnav.islandEntries
 import com.diegonmarcos.superapp.bottomnav.rememberAccountLauncher
 import com.diegonmarcos.fleet.platform.fleetPage
@@ -27,6 +25,7 @@ import com.diegonmarcos.superapp.navbarbottom.NavBarBottomHost
 import com.diegonmarcos.superapp.navbartop1.NavBarTopFirstRowScaffold
 import com.diegonmarcos.superapp.navbartop1.titleHierarchy
 import com.diegonmarcos.superapp.themebg.themeBackground
+import com.diegonmarcos.fleet.platform.fleetString
 
 /** The test tags the shell is driven by. */
 object Tags {
@@ -58,7 +57,7 @@ fun AppShell(start: String? = null) {
     if (fleetConfigsOpen) com.diegonmarcos.superapp.fleetconfigs.FleetConfigsScreen(com.diegonmarcos.superapp.fleetconfigs.FleetConfigsPage.General, dark = true, onDismiss = { fleetConfigsOpen = false }, onAppConfigs = { section = Decl.SECTION_ABOUT })
     Box(Modifier.fillMaxSize().themeBackground(dark = true).windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout))) {
         NavBarTopFirstRowScaffold(
-            title = sec?.label ?: stringResource(R.string.app_name),
+            title = sec?.label ?: fleetString("app_name"),
             hierarchy = sec?.let { titleHierarchy(it, null) }.orEmpty(),
             // #1483 every declared section (bar and off-bar) is a peer in the title dropdown: a user reaches every page from it
             sections = nav.sections,

@@ -1,6 +1,6 @@
 plugins {
     id 'com.android.application'
-    id 'org.jetbrains.kotlin.android'
+    id 'fleet.kmp.app'   // #2463 Kotlin Multiplatform: androidTarget, src/commonMain
     id 'org.jetbrains.kotlin.plugin.compose'
 }
 
@@ -181,14 +181,10 @@ android {
         }
     }
 
-    // #2352 the app's UI and logic live in src/commonMain: the APK and the generated web host compile the same files
-    sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
-
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = '17' }
 }
 
 // #1777 the anatomy viewer's three.js and OrbitControls (as Hardtech-CAD's MCAD viewer) are Cloud Nav's copies, shared BY REFERENCE (as CG-Omniverse does): copied
@@ -216,6 +212,7 @@ androidComponents {
 }
 
 dependencies {
+    commonMainImplementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'
     // #1777 the 3D scenes: the fleet's web view, the CAD viewer engine (viewer page, ModelCache), its glTF reader and libs:cgc-3d for the three.js loaders it reuses.
     implementation project(':libs:web-core')
     // #2352 the seams of the shared UI (AppRoot): HTTP, files, stores, actions, HostedWebView.

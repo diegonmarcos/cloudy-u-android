@@ -119,10 +119,10 @@ script = code(read(os.path.join(app, script_name)))
 manifest = read(os.path.join(app, "app/src/main/AndroidManifest.xml"))
 pkgdir = exp["pkg"].replace(".", "/")
 kt = os.path.join(app, "app/src/main/java", pkgdir)
-# #2352 a migrated app keeps its screens in src/commonMain and only the platform glue in src/main: one file set, keyed by package-relative path
+# #2352 a migrated app keeps its screens in src/commonMain and only the platform glue in src/main (src/androidMain, #2463): one file set, keyed by package-relative path
 ktc = os.path.join(app, "app/src/commonMain/kotlin", pkgdir)
 sources = {}
-for d in (kt, ktc):
+for d in (kt, os.path.join(app, "app/src/androidMain/kotlin", pkgdir), ktc):
     for base, _, files in os.walk(d):
         for f in sorted(files):
             if f.endswith(".kt"): sources[os.path.relpath(os.path.join(base, f), d)] = code(read(os.path.join(base, f)))

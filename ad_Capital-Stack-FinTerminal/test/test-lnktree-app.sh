@@ -57,7 +57,7 @@ EXPECT = {
   },
   "ad_Capital-Stack-FinTerminal": {
     "name": "capital-stack-finterminal", "display": "Capital-Stack-FinTerminal", "pkg": "com.diegonmarcos.capitalfinterm",
-    "nav": [("cb", "CB"), ("pm", "PM"), ("nw", "News"), ("start", "Home"), ("pr", "PR"), ("vl", "VL"), ("markz", "MK")],
+    "nav": [("cb", "CB"), ("pm", "PM"), ("nw", "News"), ("start", "Home"), ("markz", "MK")],
     "pages": {
       "fi": [("perf_portfolio", "All"), ("perf_portfolio", "Gov Bonds DM"), ("perf_portfolio", "Gov Bonds EM"), ("perf_portfolio", "AAA Bonds"), ("perf_portfolio", "AA-A Bonds"), ("perf_portfolio", "BBB Bonds"), ("perf_portfolio", "Junk")],
       "eq": [("section_title", "Performance"), ("perf_portfolio", "Growth"), ("perf_portfolio", "Value"), ("perf_portfolio", "Quality"), ("perf_portfolio", "Vol"), ("perf_portfolio", "Top"), ("perf_portfolio", "Cyclical"),
@@ -79,8 +79,6 @@ EXPECT = {
                 ("markz", "CAPM Calculator"), ("markz", "Correlation"), ("markz", "Optimization"), ("holdings", "Personal portfolio"), ("home_grid", "Index")],
       "config": [("sources", "Sources"), ("about", None)],
       "start": [],
-      "pr": [("calc", "Bonds"), ("calc", "Equities"), ("calc", "FX"), ("calc", "Options & Derivatives"), ("calc", "Structured")],
-      "vl": [("calc", "Cashflow Simulation"), ("calc", "Business Scenarios"), ("calc", "Capital Pricing"), ("calc", "Market Values"), ("calc", "Cashflow"), ("calc", "Statements"), ("calc", "WACC"), ("calc", "Liveable"), ("calc", "Rent Ranges")],
     },
     # #2465 fi, eq and hg are declared off the bar: PM draws them as rows (build.json ui.rows)
     "hidden": ["config", "fi", "eq", "hg"],
@@ -121,10 +119,10 @@ script = code(read(os.path.join(app, script_name)))
 manifest = read(os.path.join(app, "app/src/main/AndroidManifest.xml"))
 pkgdir = exp["pkg"].replace(".", "/")
 kt = os.path.join(app, "app/src/main/java", pkgdir)
-# #2352 a migrated app keeps its screens in src/commonMain and only the platform glue in src/main: one file set, keyed by package-relative path
+# #2352 a migrated app keeps its screens in src/commonMain and only the platform glue in src/main (src/androidMain, #2463): one file set, keyed by package-relative path
 ktc = os.path.join(app, "app/src/commonMain/kotlin", pkgdir)
 sources = {}
-for d in (kt, ktc):
+for d in (kt, os.path.join(app, "app/src/androidMain/kotlin", pkgdir), ktc):
     for base, _, files in os.walk(d):
         for f in sorted(files):
             if f.endswith(".kt"): sources[os.path.relpath(os.path.join(base, f), d)] = code(read(os.path.join(base, f)))

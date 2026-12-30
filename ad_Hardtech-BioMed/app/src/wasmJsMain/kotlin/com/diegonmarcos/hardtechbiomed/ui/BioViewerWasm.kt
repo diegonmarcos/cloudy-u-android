@@ -13,10 +13,10 @@ import kotlin.js.Promise
 private const val VIEWER_URL = "assets/cad/viewer.html"
 
 /** github.com's /raw/ redirect carries no CORS header: a browser reads the same public file from the raw host. */
-internal fun platformDataUrl(base: String): String =
+internal actual fun platformDataUrl(base: String): String =
     if (base.startsWith("https://github.com/")) base.replace("https://github.com/", "https://raw.githubusercontent.com/").replace("/raw/main/", "/main/") else base
 
-internal fun platformBioEngine(): BioEngine = WasmBioEngine()
+internal actual fun platformBioEngine(): BioEngine = WasmBioEngine()
 
 // the page is same-origin: once its functions exist, give it the host it posts to
 @JsFun("""(post) => { const f = document.querySelector('iframe[src$="assets/cad/viewer.html"]'); const w = f && f.contentWindow;

@@ -30,7 +30,6 @@ import com.diegonmarcos.fleet.platform.LocalAppPlatform
 import com.diegonmarcos.hardtechbiomed.BioContent
 import com.diegonmarcos.hardtechbiomed.BioParse
 import com.diegonmarcos.hardtechbiomed.BioStore
-import com.diegonmarcos.hardtechbiomed.BuildConfig
 import com.diegonmarcos.hardtechbiomed.Entry
 import com.diegonmarcos.hardtechbiomed.SceneTab
 import com.diegonmarcos.hardtechbiomed.Topic
@@ -38,6 +37,7 @@ import com.diegonmarcos.superapp.uikit.GroupTitle
 import com.diegonmarcos.superapp.uikit.KitCard
 import com.diegonmarcos.superapp.uikit.KitDensity
 import com.diegonmarcos.superapp.uikit.LocalKitPalette
+import com.diegonmarcos.hardtechbiomed.platformBaked
 
 /** The type scale of the scene pages: the kit ramp at its readable step (as Hardtech-CAD's CadType), colour only from the kit palette. */
 object BioType {
@@ -65,7 +65,7 @@ fun SceneScreen(entry: Entry) {
     val platform = LocalAppPlatform.current
     var load by remember { mutableStateOf<Load>(Load.Reading) }
     LaunchedEffect(Unit) {
-        val c = BioStore.contentText(platform, platformDataUrl(BuildConfig.MODELS_BASE))?.let { BioParse.parse(it) }
+        val c = BioStore.contentText(platform, platformDataUrl(platformBaked().modelsBase))?.let { BioParse.parse(it) }
         load = if (c == null) Load.Unavailable else Load.Ready(c)
     }
     val p = LocalKitPalette.current

@@ -41,13 +41,20 @@ import com.diegonmarcos.fleet.platform.LocalAppPlatform
 import com.diegonmarcos.fleet.platform.WebHost
 import com.diegonmarcos.fleet.platform.FleetClock
 import com.diegonmarcos.hardtechbiomed.BioParse
-import com.diegonmarcos.hardtechbiomed.BuildConfig
 import com.diegonmarcos.hardtechbiomed.ViewerHealth
 import com.diegonmarcos.superapp.uikit.LocalKitPalette
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
-import org.json.JSONObject
-import org.json.JSONTokener
+import com.diegonmarcos.hardtechbiomed.long
+import com.diegonmarcos.hardtechbiomed.number
+import com.diegonmarcos.hardtechbiomed.parseElement
+import com.diegonmarcos.hardtechbiomed.parseObject
+import com.diegonmarcos.hardtechbiomed.platformBaked
+import com.diegonmarcos.hardtechbiomed.str
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 /** The viewer's fixed height: the WebView fills it, so its surface is never a collapsed (zero-height) one. */
 private const val VIEWER_HEIGHT_DP = 340
@@ -89,7 +96,7 @@ class BioViewerController {
 
 /**
  * What the viewer needs from its host: the web view that runs libs:cad-core's page, the model file it opens and, on the phone, the measurement of
- * what reaches the screen. Twin: platformBioEngine() in src/main (the WebView) and src/wasmJsMain (an iframe of the same page).
+ * what reaches the screen. Twin: platformBioEngine() in src/androidMain (the WebView) and src/wasmJsMain (an iframe of the same page).
  */
 interface BioEngine : WebHost {
     /** The page's events, one JSON object each. */
@@ -124,7 +131,7 @@ private sealed class ViewState {
 }
 
 /**
- * The 3D stage of one model: libs:cad-core's viewer page (three.js) in the platform's [BioEngine], the model fetched ONCE at run time from [BuildConfig.MODELS_BASE]
+ * The 3D stage of one model: libs:cad-core's viewer page (three.js) in the platform's [BioEngine], the model fetched ONCE at run time from the declared model base
  * (verified by its sha256; never baked into the APK) and drawn by libs:cad-mesh. The WebView presentation fallback of Hardtech-CAD (#1658/#1664) is the
  * same here: a model painted but not on the screen steps to the 2D canvas, then to an app-drawn frame. [onPick] gets the part under a tap.
  */
@@ -138,7 +145,8 @@ fun BioViewer(
     val platform = LocalAppPlatform.current
     val prefs = remember(platform) { platform.kv(PREFS) }
     val engine = remember { platformBioEngine() }
-    val build = BuildConfig.VERSION_CODE.toString() + "-" + BuildConfig.GIT_SHORT_SHA
+    val baked = remember { platformBaked() }
+    val build = baked.versionCode.toString() + "-" + baked.gitShortSha
     var state by remember(path) { mutableStateOf<ViewState>(ViewState.Fetching) }
     var ready by remember { mutableStateOf(false) }
     var file by remember(path) { mutableStateOf<String?>(null) }
@@ -151,40 +159,40 @@ fun BioViewer(
     var present by remember { mutableStateOf(ViewerHealth.start(prefs.getString(PREF_PRESENT), prefs.getString(PREF_BUILD), build)) }
     var lastGesture by remember { mutableStateOf(0L) }
     var hostFrame by remember { mutableStateOf<ImageBitmap?>(null) }
-    val onEvent by rememberUpdatedState { e: JSONObject, _: String ->
-        when (e.optString("type")) {
+    val onEvent by rememberUpdatedState { e: JsonObject, _: String ->
+        when (e.str("type")) {
             "ready" -> {
                 ready = true
                 val pr = present
                 if (pr != ViewerHealth.Present.WEBGL) engine.evaluate("window.cadPresent&&window.cadPresent('${pr.js}')")
                 Unit
             }
-            "shown" -> { state = ViewState.Shown; triangles = e.optLong("triangles", -1); controller.shown = true; onShown() }
-            "painted" -> paint = Paint(e.optDouble("pct", -1.0), e.optInt("w"), e.optInt("h"), e.optString("gl"))
-            "progress" -> { progress = e.optString("text"); lastProgress = FleetClock.nowMs() }
-            "error" -> state = ViewState.Failed(e.optString("message"))
+            "shown" -> { state = ViewState.Shown; triangles = e.long("triangles", -1L); controller.shown = true; onShown() }
+            "painted" -> paint = Paint(e.number("pct", -1.0), e.long("w").toInt(), e.long("h").toInt(), e.str("gl"))
+            "progress" -> { progress = e.str("text"); lastProgress = FleetClock.nowMs() }
+            "error" -> state = ViewState.Failed(e.str("message"))
             else -> Unit
         }
         Unit
     }
     androidx.compose.runtime.SideEffect {
-        engine.onEvent = { json -> runCatching { JSONObject(json) }.getOrNull()?.let { onEvent(it, json) } }
+        engine.onEvent = { json -> parseObject(json)?.let { onEvent(it, json) } }
         engine.onRecovered = { ready = false; present = ViewerHealth.Present.WEBGL }
         controller.engine = engine
     }
     fun pollStage() {
-        engine.evaluate("JSON.stringify(window.cadDiag&&window.cadDiag())") { v -> decodeJs(v)?.let { stage = runCatching { JSONObject(it).optString("stage") }.getOrDefault("") } }
+        engine.evaluate("JSON.stringify(window.cadDiag&&window.cadDiag())") { v -> decodeJs(v)?.let { stage = parseObject(it)?.str("stage").orEmpty() } }
     }
     LaunchedEffect(path) {
         controller.shown = false
-        file = runCatching { engine.fetchModel(platformDataUrl(BuildConfig.MODELS_BASE), path, sha256) }
+        file = runCatching { engine.fetchModel(platformDataUrl(baked.modelsBase), path, sha256) }
             .onFailure { state = ViewState.Failed(it.message ?: it::class.simpleName.orEmpty()) }.getOrNull()
         if (file != null) state = ViewState.Loading
     }
     LaunchedEffect(ready, file) {
         val f = file ?: return@LaunchedEffect
         if (!ready) return@LaunchedEffect
-        val arg = JSONObject().put("lib", "mesh").put("url", f).put("format", "glb")
+        val arg = buildJsonObject { put("lib", "mesh"); put("url", f); put("format", "glb") }
         engine.evaluate("window.cadOpen&&window.cadOpen($arg)")
         kotlinx.coroutines.delay(20000)
         // The proof pulls this PNG (cache/cad-snapshot-<id>.png) with run-as: a WebView screenshot does not capture WebGL on an emulator.
@@ -256,8 +264,8 @@ fun BioViewer(
                     onTap = { o ->
                         val w = size.width.coerceAtLeast(1); val h = size.height.coerceAtLeast(1)
                         engine.evaluate("window.cadPick&&window.cadPick(${o.x / w},${o.y / h})") { v ->
-                            val j = decodeJs(v)?.let { runCatching { JSONObject(it) }.getOrNull() }
-                            onPick(j?.let { Picked(it.optString("name"), it.optString("label"), it.optString("system")) })
+                            val j = decodeJs(v)?.let { parseObject(it) }
+                            onPick(j?.let { Picked(it.str("name"), it.str("label"), it.str("system")) })
                         }
                     },
                 )
@@ -300,7 +308,7 @@ fun BioViewer(
 /** The string a WebView's evaluateJavascript hands back for a JS string result: a JSON string literal; null for "null" / blank. */
 internal fun decodeJs(v: String?): String? {
     if (v.isNullOrBlank() || v == "null") return null
-    return runCatching { JSONTokener(v).nextValue() as? String }.getOrNull()?.takeIf { it.isNotBlank() && it != "null" }
+    return (parseElement(v) as? JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf { it.isNotBlank() && it != "null" }
 }
 
 @Composable
@@ -308,3 +316,8 @@ internal fun BioRenderLine(controller: BioViewerController) {
     val p = LocalKitPalette.current
     Text(controller.status, color = p.textSecondary.copy(alpha = 0.75f), fontSize = BioType.caption, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("viewer_render"))
 }
+
+/** The base address the model files are read from on this target. */
+internal expect fun platformDataUrl(base: String): String
+
+internal expect fun platformBioEngine(): BioEngine
