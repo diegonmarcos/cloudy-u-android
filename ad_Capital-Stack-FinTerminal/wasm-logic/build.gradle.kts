@@ -45,3 +45,8 @@ kotlin {
         wasmJsTest.dependencies { implementation(kotlin("test")) }
     }
 }
+
+// A red browser test must say what it got: Karma's default names only the exception class.
+tasks.withType<AbstractTestTask>().configureEach {
+    testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
+}

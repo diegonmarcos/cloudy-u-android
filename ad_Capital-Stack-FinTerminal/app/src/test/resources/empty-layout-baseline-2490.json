@@ -1,0 +1,17 @@
+{
+ "yield_curves/sovereigns": "needs a key or a connector",
+ "world_bonds/spreads": "needs a key or a connector",
+ "world_equity_indices/world": "needs a key or a connector",
+ "fx/rt": "needs a key or a connector",
+ "onshore_usd_rates/term": "needs a key or a connector",
+ "news/gov": "needs a key or a connector",
+ "news/geo": "needs a key or a connector",
+ "news/ais": "needs a key or a connector",
+ "portfolio_risk/attrib": "needs a key or a connector",
+ "portfolio_risk/factors": "needs a key or a connector",
+ "portfolio_risk/stress": "needs a key or a connector",
+ "credit/cds": "needs a key or a connector",
+ "equity_quote/rt": "needs a key or a connector",
+ "earnings_calendar/rt": "needs a key or a connector",
+ "commodities/eia": "needs a key or a connector"
+}

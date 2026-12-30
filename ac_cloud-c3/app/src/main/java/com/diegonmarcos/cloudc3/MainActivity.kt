@@ -146,7 +146,8 @@ class MainActivity : AppCompatActivity(),
             // The fleet's shared first row (AppTopBarScaffold, ui.top_bar) over the page and the island.
             val tab = currentTab
             // Configs is off the island: Back from it returns to where the user came from.
-            BackHandler(enabled = tab != null && tab !in Declarations.nav.bottomNav) { openPlace(cameFromTarget()) }
+            // #2499 the opening section (Home) is off the bar: Back there leaves the app
+            BackHandler(enabled = tab != null && tab !in Declarations.nav.bottomNav && tab != Declarations.defaultTab) { openPlace(cameFromTarget()) }
             C3Chrome(
                 selectedTab = tab,
                 selectedPage = currentPage,

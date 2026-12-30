@@ -89,16 +89,16 @@ secs = {s.get("id"): s for s in (ui.get("sections") or [])}
 ids = ui.get("bottom_nav") or []
 tabs = [secs.get(i) or {"id": i} for i in ids]
 labels = [t.get("label") for t in tabs]
-want = ["Infra", "Network", "Projects", "Home", "AGI", "Stores", "Obsv"]  # #2270 AGI  # #2250 Topology moved under Infra > Diagrams  # #2012, #2047 Ops renamed Obsv, Services renamed Projects
+want = ["Infra", "Network", "Projects", "AGI", "Stores", "Obsv"]  # #2270 AGI  # #2250 Topology moved under Infra > Diagrams  # #2012, #2047 Ops renamed Obsv, Services renamed Projects
 bad = []
-if len(ids) != 7: bad.append("ui.bottom_nav declares %d tabs, not seven: %s" % (len(ids), ids))
+if len(ids) != 6: bad.append("ui.bottom_nav declares %d tabs, not six: %s" % (len(ids), ids))
 if labels != want: bad.append("ui.bottom_nav labels are %s, not %s in that order" % (labels, want))
 for i in ids:
     if i not in secs: bad.append("ui.bottom_nav names %r, which is no ui.sections id" % i)
-if len(ids) == 7 and ids[3] != "home":
-    bad.append("the CENTRE tab is %r, not home — every fleet shell puts Home centre" % ids[3])
-if ui.get("default_section") not in ids:
-    bad.append("ui.default_section %r is not a declared id %s" % (ui.get("default_section"), ids))
+if "home" in ids:
+    bad.append("home is on the bar — #2499 Home is in the shared first row only")
+if ui.get("default_section") not in secs:
+    bad.append("ui.default_section is %r, not a declared section" % ui.get("default_section"))
 if ui.get("default_section") != "home":
     bad.append("ui.default_section is %r, not home - the app opens on Home" % ui.get("default_section"))
 if "configs" in ids:
@@ -635,7 +635,7 @@ sys.exit(1 if bad else 0)
 PYTHON
 }
 
-t1 "$BJ"                              && pass "T1 ui.bottom_nav is the five declared tabs, in order, Home centre" || fail "T1 the tab declaration is wrong"
+t1 "$BJ"                              && pass "T1 ui.bottom_nav is the six declared tabs, in order, Home in the first row" || fail "T1 the tab declaration is wrong"
 t2 "$BJ" "$MAIN"                      && pass "T2 declaration <-> shell dispatch agree BOTH ways: no orphan either side" || fail "T2 declaration and dispatch disagree"
 t3 "$BJ" "$SRC"                       && pass "T3 no parallel list of tab ids" || fail "T3 a second list of tab ids exists"
 t4 "$BJ" "$DRAWABLE" "$SRC" "$UIICONS"         && pass "T4 every declared icon is a real drawable, and every drawable is declared" || fail "T4 an icon would draw blank, or a drawable is dead"
@@ -700,7 +700,7 @@ PY
 }
 
 m_sixth_tab()   { jqset "$1$A/build.json" 'd["ui"]["sections"].append(collections.OrderedDict([("id","extra"),("label","Extra"),("icon","ic_home")])); d["ui"]["bottom_nav"].append("extra")'; }
-m_home_offset() { jqset "$1$A/build.json" 't=d["ui"]["bottom_nav"]; t[2],t[3]=t[3],t[2]'; }
+m_home_offset() { jqset "$1$A/build.json" 'd["ui"]["bottom_nav"].insert(3,"home"); d["ui"]["bottom_nav"].pop()'; }
 m_drop_branch() { python3 - "$1$A/app/src/main/java/com/diegonmarcos/cloudc3/MainActivity.kt" <<'PY'
 import re,sys
 p=sys.argv[1]; s=open(p).read(); b=s
@@ -818,7 +818,7 @@ m_route_authless() { jqset "$1$A/data/routes.json" 'd[0]["auth_type"]="anything"
 m_decl_gone()    { jqset "$1$A/data/declarations.json" 'd.pop(next(iter(d)))'; }
 
 mutate "a SIXTH tab appears in the declaration"           c_t1 m_sixth_tab
-mutate "Home is moved off the centre position"            c_t1 m_home_offset
+mutate "Home goes back on the bar"                        c_t1 m_home_offset
 mutate "a declared tab loses its dispatch branch"         c_t2 m_drop_branch
 mutate "a screen is dispatched that nothing declares"     c_t2 m_orphan_branch
 mutate "a parallel list of tab ids is added"              c_t3 m_parallel

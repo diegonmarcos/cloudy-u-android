@@ -127,10 +127,13 @@ for view in ("pages:", "api:", "home:", "sshd:", "configs:", "'adb-shell':"):
 # #1682 the native app draws the same five bottom tabs (build.json::ui.bottom_nav, the shell's ids with '-' as '_') and opens on its
 # shell (ui.default_section is a bottom section), never straight onto one served page; Configs is behind the top bar's gear.
 ui = json.load(open(os.path.join(app, "build.json"))).get("ui") or {}
-if ui.get("bottom_nav") != ["pages", "api", "home", "sshd", "adb_shell"]:
-    bad.append("the native bottom nav (build.json::ui.bottom_nav) is %r, not Pages, API, Home, SSHd, ADB Shell" % ui.get("bottom_nav"))
-if ui.get("default_section") not in (ui.get("bottom_nav") or []):
+if ui.get("bottom_nav") != ["pages", "api", "sshd", "adb_shell"]:
+    bad.append("the native bottom nav (build.json::ui.bottom_nav) is %r, not Pages, API, SSHd, ADB Shell (#2499 Home is in the first row)" % ui.get("bottom_nav"))
+if ui.get("default_section") != "home" or "home" not in [x.get("id") for x in ui.get("sections") or []]:
     bad.append("the native app does not open on a bottom-nav section of its shell")
+home_kt = open(os.path.join(app, "src-tauri/gen/android/app/src/main/java/com/diegonmarcos/cloudwebserver/ui/HomePage.kt")).read()
+if "FleetHomeGrid(Decl.nav.sections" not in home_kt or any(k not in home_kt for k in ("SummaryTable(data)", "ExposureTable(h.tick, open)", "VpnTable(data, h.vpn)", "c3_home_export")):
+    bad.append("Home must draw the generated grid above all of its former tables (#2499)")
 if "configs" in (ui.get("bottom_nav") or []) or "configs" not in [x.get("id") for x in ui.get("sections") or []]:
     bad.append("Configs must be a declared section behind the top bar's gear, not a bottom tab")
 for b in bad:
