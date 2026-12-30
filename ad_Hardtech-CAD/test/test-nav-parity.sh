@@ -72,7 +72,7 @@ if len(ids) != len(set(ids)): bad.append("N7 a sub-page id is used twice: %s" % 
 for i in ids + [s["id"] for s in new["sections"] if not s.get("pages")]:
     if i not in new["stacks"]: bad.append("N7 page %s has no stack" % i)
 if "about" not in secs or "about" in new["bottom_nav"]: bad.append("N8 the hidden about section is missing or on the bar")
-kt = os.path.join(app, "app/src/main/java/com/diegonmarcos/hardtechcad")
+kt = os.path.join(app, "app/src/commonMain/kotlin/com/diegonmarcos/hardtechcad")
 shell = open(os.path.join(kt, "ui/AppShell.kt")).read()
 if "NavBarTopSecondRows(" not in shell: bad.append("N6 AppShell does not draw the sub-pages with the shared NavBarTopSecondRows")
 for dp, _, fs in os.walk(kt):
@@ -95,7 +95,7 @@ out="$(check "$APP")" && ok "N1-N8 hold on the real tree" || { bad "the real tre
 
 W="$(mktemp -d)"; trap 'rm -rf "$W"' EXIT
 mutant() {   # mutant <name> <python edit of d (build.json)> <needle>
-  rm -rf "${W:?}/app"; mkdir -p "$W/app"; cp -r "$APP/build.json" "$W/app/"; mkdir -p "$W/app/app/src/main/java/com/diegonmarcos"; cp -r "$APP/app/src/main/java/com/diegonmarcos/hardtechcad" "$W/app/app/src/main/java/com/diegonmarcos/"
+  rm -rf "${W:?}/app"; mkdir -p "$W/app"; cp -r "$APP/build.json" "$W/app/"; mkdir -p "$W/app/app/src/commonMain/kotlin/com/diegonmarcos"; cp -r "$APP/app/src/commonMain/kotlin/com/diegonmarcos/hardtechcad" "$W/app/app/src/commonMain/kotlin/com/diegonmarcos/"
   ( cd "$W/app" && python3 -c "import json;p='build.json';d=json.load(open(p));u=d['ui'];$2;json.dump(d,open(p,'w'),indent=2)" ) || { bad "mutant '$1' could not be planted"; return; }
   if o="$(check "$W/app" 2>&1)"; then bad "mutant '$1' stayed green"; elif grep -q -- "$3" <<<"$o"; then ok "mutant '$1' is red ($3)"; else bad "mutant '$1' is red for the wrong reason: $o"; fi
 }

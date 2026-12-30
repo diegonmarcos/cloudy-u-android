@@ -12,8 +12,7 @@
 #  3. the default groups are Friends, Family, Job, Favorites;
 #  4. the device source is behind READ_CONTACTS: declared in the manifest and perms.needs (contacts_read), read by the
 #     bridge only after hasContactsPermission(), asked only through Configs > Perms (PermsLink, never requestPermissions);
-#  5. FIELD PARITY with the version before #1671: every DOM id, page function and Api method of contacts.html, every
-#     @JavascriptInterface method of the bridge, and every earlier section id (people, import, about) is still there.
+#  5. #2490 the screens are Compose in src/commonMain (no WebView page); their field parity with the old contacts.html is PageParityTest's.
 # Then each mutation is planted in a scratch copy and the check must go RED.
 set -u
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -37,10 +36,11 @@ K = f"{A}/app/src/main/java/com/diegonmarcos/cloudcontacts"
 d = json.loads(rd(f"{A}/build.json") or "{}")
 ui = d.get("ui") or {}
 secs = {s.get("id"): s for s in ui.get("sections") or []}
-html = rd(f"{A}/app/src/main/assets/contacts.html")
-ma = rd(f"{K}/MainActivity.kt")
-br = rd(f"{K}/ContactsBridge.kt")
-fa = rd(f"{K}/facets/ContactFacets.kt")
+C = f"{A}/app/src/commonMain/kotlin/com/diegonmarcos/cloudcontacts"
+ma = rd(f"{C}/ui/ContactsApp.kt")
+br = rd(f"{K}/ContactsHostAndroid.kt")
+act = rd(f"{K}/MainActivity.kt")
+fa = rd(f"{C}/facets/ContactFacets.kt")
 
 # 1 nav
 ok(ui.get("bottom_nav") == ["groups", "business", "all", "people", "configs"] and ui.get("default_section") == "all",
@@ -48,25 +48,22 @@ ok(ui.get("bottom_nav") == ["groups", "business", "all", "people", "configs"] an
 web = ["groups", "business", "all", "people"]
 ok(all([p.get("id") for p in (secs.get(s) or {}).get("pages") or []] == [s] for s in web),
    "each of Groups / Business / All / People is one page", "a contacts section is not exactly its own one page")
-ok(all(f'id="tab-{s}"' in html for s in web + ["import", "about"]), "contacts.html has a panel for every section and Configs' own tabs",
-   "contacts.html lacks a tab-<id> panel")
+ok(all(f'"{s}"' in ma for s in ["groups", "business", "people", "import", "channels"]), "the Compose screens draw every section and Configs' own tabs",
+   "a section or Configs tab has no screen")
 cfg = [p.get("id") for p in (secs.get("configs") or {}).get("pages") or []]
 ok(cfg == ["import", "channels", "general", "perms", "about"], "Configs: Import, Channels (own) then General, Perms, About (fleet, #1852)",
    f"Configs pages are {cfg}")
 ok("FleetConfigsExtensions.withTail(" in ma and "FleetConfigsPageBody(" in ma and "isOptInTail(" in ma,
    "the Configs strip is the fleet default ({own} | Agents, Perms, Logcat, X-Ray App, About)", "the Configs strip is not drawn through withTail / FleetConfigsPageBody")
-ok(re.search(r'"import"\s*->\s*"import"', ma) and re.search(r'"channels"\s*->\s*"about"', ma),
-   "Configs > Import / Channels open the page's Import / channel-registry panels", "Configs' own tabs do not reach the page")
-ok("switchTab('$tab')" in ma or "switchTab('$id')" in ma, "a section tap runs the page's switchTab()", "the shell no longer drives switchTab()")
-# 2 facets on the page and the bridge
-for fn in ("renderGroups", "renderBusiness", "renderPersons", "groupTogglesHtml"):
-    ok(("function %s(" % fn) in html, f"contacts.html draws {fn}", f"contacts.html lost {fn}")
-ok("p.business" in html and "categories" in html and "origins" in html and "'cat:'" in html and "'org:'" in html,
-   "Business / People split and the People origin + category chips come from the bridge's fields", "the page no longer filters by business / origin")
-ok("setGroup" in html and "fun setGroup(" in br and "fun getGroups(" in br and "ContactFacets.encode(" in br and "ContactFacets.decode(" in br,
-   "a group toggle persists through Native.setGroup", "the group assignment is no longer persisted by the bridge")
-for f in ('"business"', '"origins"', '"categories"', '"groups"'):
-    ok(f"put({f}," in br, f"the bridge sends {f}", f"the bridge no longer sends {f}")
+ok('page == "import" -> ImportPage(' in ma and 'page == "channels" -> ChannelsPage(' in ma,
+   "Configs > Import / Channels open the Import / channel-registry screens", "Configs' own tabs do not reach their screens")
+ok(not os.path.exists(os.path.join(root, f"{A}/app/src/main/assets/contacts.html")) and "WebView" not in ma + act,
+   "no WebView page is left", "a WebView page is back")
+# 2 facets
+ok("it.business" in rd(f"{C}/ContactsData.kt") and '"cat:' in ma and '"org:' in ma,
+   "Business / People split and the People origin + category chips", "the screens no longer filter by business / origin")
+ok("fun toggle(" in ma and "ContactFacets.encode(" in ma and "ContactFacets.decode(" in ma and "host.groups = " in ma and '"contacts_groups"' in br,
+   "a group toggle persists in the contacts_groups prefs", "the group assignment is no longer persisted")
 # 3 default groups
 m = re.search(r'DEFAULT_GROUPS: List<String> = listOf\(([^)]*)\)', fa)
 ok(m and re.findall(r'"([^"]+)"', m.group(1)) == ["Friends", "Family", "Job", "Favorites"], "default groups Friends, Family, Job, Favorites",
@@ -75,19 +72,10 @@ ok(m and re.findall(r'"([^"]+)"', m.group(1)) == ["Friends", "Family", "Job", "F
 mf = rd(f"{A}/app/src/main/AndroidManifest.xml")
 ok("android.permission.READ_CONTACTS" in mf and "contacts_read" in (d.get("perms") or {}).get("needs", []),
    "READ_CONTACTS declared (manifest + perms.needs contacts_read)", "READ_CONTACTS / contacts_read is not declared")
-ok(re.search(r"if \(hasContactsPermission\(\)\) raw \+= DeviceContacts\.read\(ctx\)", br) is not None,
-   "the bridge reads the device contacts only while READ_CONTACTS is granted", "the device read is not gated on the permission")
-ok("PermsLink.open(" in ma and '"contacts_read"' in ma and "requestPermissions" not in ma + br,
+ok("if (permissionGranted()) raw += DeviceContacts.read(ctx)" in br,
+   "the device contacts are read only while READ_CONTACTS is granted", "the device read is not gated on the permission")
+ok("PermsLink.open(" in act and '"contacts_read"' in act and "requestPermissions" not in act + br,
    "the grant is asked from Configs > Perms (PermsLink), never by a runtime prompt here", "the grant is asked outside Configs > Perms")
-# 5 parity with pre-#1671
-IDS = ['about-content', 'app-main', 'bottom-nav', 'filter-chips', 'grant-contacts-btn', 'import-content', 'people-count', 'people-list', 'search-input', 'switchboard-body', 'switchboard-close-btn', 'switchboard-overlay', 'tab-about', 'tab-import', 'tab-people', 'toast']
-FNS = ['avatarStyle', 'callBridge', 'channelById', 'channelDotsHtml', 'channelTileHtml', 'classifySource', 'closeSwitchboard', 'copyToClipboard', 'decodeB64Json', 'esc', 'fallbackCopy', 'hasBridge', 'hashStr', 'initNav', 'initPeopleView', 'initSwitchboard', 'openSwitchboard', 'personMatchesGroup', 'personMatchesQuery', 'provenanceChipsHtml', 'rawRowsHtml', 'refreshPeople', 'refreshState', 'renderAbout', 'renderFilterChips', 'renderImport', 'renderPeopleCount', 'renderPeopleList', 'renderSwitchboard', 'sourceGroups', 'switchTab', 'toast', 'toastEl']
-API = ['getState', 'getPeople', 'getPerson', 'requestContacts', 'pickImport', 'removeSource', 'open', 'getAbout']
-gone = [i for i in IDS if f'id="{i}"' not in html and f"#{i}" not in html] + [f + "()" for f in FNS if ("function %s(" % f) not in html]
-api = html.split("var Api = {", 1)[1].split("};", 1)[0] if "var Api = {" in html else ""
-gone += ["Api." + a for a in API if not re.search(r"^\s*%s: function" % a, api, re.M)]
-gone += ["Native." + a for a in API if not re.search(r"@JavascriptInterface\s+fun %s\(" % a, br)]
-ok(not gone, "every DOM id, page function, Api and bridge method of the pre-#1671 version is still there", f"lost since pre-#1671: {gone}")
 ids = {p.get("id") for s in secs.values() for p in s.get("pages") or []}
 ok({"people", "import", "about"} <= ids, "the earlier pages People, Import, About are all still declared", "an earlier page (people / import / about) is gone")
 sys.exit(1 if fails else 0)
@@ -111,14 +99,15 @@ PY
   echo "  mutation caught: $1"
 }
 K="$A/app/src/main/java/com/diegonmarcos/cloudcontacts"
+C="$A/app/src/commonMain/kotlin/com/diegonmarcos/cloudcontacts"
 M=0
 mutate "nav order swapped" "$A/build.json" '"groups",
       "business",' '"business",
       "groups",' || M=1
-mutate "device read ungated" "$K/ContactsBridge.kt" 'if (hasContactsPermission()) raw += DeviceContacts.read(ctx)' 'raw += DeviceContacts.read(ctx)' || M=1
-mutate "a default group dropped" "$K/facets/ContactFacets.kt" '"Friends", "Family", "Job", "Favorites"' '"Friends", "Family", "Favorites"' || M=1
-mutate "Configs tail dropped" "$K/MainActivity.kt" 'FleetConfigsExtensions.withTail(configs.pages)' 'configs.pages' || M=1
-mutate "an old page function lost" "$A/app/src/main/assets/contacts.html" 'function renderPeopleCount(' 'function renderPeopleCountX(' || M=1
-mutate "group toggle not persisted" "$K/ContactsBridge.kt" 'ContactFacets.encode(next)' 'next.toString()' || M=1
+mutate "device read ungated" "$K/ContactsHostAndroid.kt" 'if (permissionGranted()) raw += DeviceContacts.read(ctx)' 'raw += DeviceContacts.read(ctx)' || M=1
+mutate "a default group dropped" "$C/facets/ContactFacets.kt" '"Friends", "Family", "Job", "Favorites"' '"Friends", "Family", "Favorites"' || M=1
+mutate "Configs tail dropped" "$C/ui/ContactsApp.kt" 'FleetConfigsExtensions.withTail(configs.pages)' 'configs.pages' || M=1
+mutate "Import screen unreachable" "$C/ui/ContactsApp.kt" 'page == "import" -> ImportPage(' 'page == "imports" -> ImportPage(' || M=1
+mutate "group toggle not persisted" "$C/ui/ContactsApp.kt" 'ContactFacets.encode(next)' 'next.toString()' || M=1
 [ "$M" = 0 ] || exit 1
 echo "test-contacts-nav: OK"

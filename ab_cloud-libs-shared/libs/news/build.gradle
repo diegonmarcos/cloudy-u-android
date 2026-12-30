@@ -1,7 +1,11 @@
+// Kotlin Multiplatform (#2490): the models and parsers are src/commonMain (tests in src/commonTest), the engine stays src/main/java.
 plugins {
     id 'com.android.library'
-    id 'org.jetbrains.kotlin.android'
+    id 'fleet.kmp.lib'
 }
+
+// fleet.kmp.lib applies this too; named here because the module IS multiplatform and the wasm purity guard (W4) reads it from the module
+apply plugin: 'org.jetbrains.kotlin.multiplatform'
 
 // NewsEngine ships inside Cloud-Lib-News.apk and cannot see the app's
 // BuildConfig, so the three config files are baked into THIS module. Paths are
@@ -65,10 +69,15 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = '17' }
 }
 
 dependencies {
+    commonMainApi 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'
+    commonMainImplementation 'org.jetbrains.kotlinx:kotlinx-datetime:0.7.1'
+    commonTestImplementation 'org.jetbrains.kotlin:kotlin-test:2.3.20'
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.jetbrains.kotlin:kotlin-test-junit:2.3.20'
+
     // api: NewsBackendService extends core's DataBackendService.
     api project(':libs:core')
     implementation project(':libs:fleetconfig-model')   // #1093 FleetHttpSeam
