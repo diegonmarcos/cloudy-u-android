@@ -55,12 +55,6 @@ object StoresMemory {
         return JsonObject(mapOf("count" to JsonPrimitive(kept.size), "entries" to JsonArray(kept))).toString()
     }
 
-    /** One way to am-api: the mesh leg carries no Authorization, the public leg the fleet bearer (and is left out without one). */
-    fun legs(meshUrl: String?, publicUrl: String?, bearer: String): List<Pair<String, String?>> = listOfNotNull(
-        meshUrl?.takeIf { it.isNotBlank() }?.let { it.trimEnd('/') to null },
-        publicUrl?.takeIf { it.isNotBlank() && bearer.isNotBlank() }?.let { it.trimEnd('/') to bearer },
-    )
-
     private fun epoch(iso: String): Long = if (iso.isBlank()) 0L else runCatching { kotlin.time.Instant.parse(iso).epochSeconds }.getOrDefault(0L)
 
     fun board(reads: Map<String, StoresBoard.Read>, now: Long): StoresBoard.Board {
@@ -97,6 +91,7 @@ object StoresMemory {
             "memory", "${rows.size} memory entries", statuses.map { it to it.replaceFirstChar { c -> c.uppercase() } }, rows,
             StoresBoard.stamp(listOf("am-api entries" to ENTRIES, "am-api schema" to SCHEMA), reads),
             note = "Metadata only: bodies are read in Cloud Me.", chips = types.map { it to it }, searchable = true,
+            status = SourceStatus.of(listOf("am-api entries" to ENTRIES, "am-api schema" to SCHEMA), reads),
         )
     }
 }
