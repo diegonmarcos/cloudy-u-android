@@ -37,7 +37,7 @@ class CalcClockHost : ClockHost() {
     }
 
     @Composable
-    override fun Theme(content: @Composable () -> Unit) = CalcTheme(content)
+    override fun Theme(content: @Composable () -> Unit) = CalcTheme(content = content)
 
     override val hasMap: Boolean get() = true
 

@@ -37,7 +37,8 @@ page.on("pageerror", (e) => bad.push(`page error at ${at}: ${e.message}`));
 const shown = () => page.evaluate(() => document.body.dataset.calcPage || "");
 const open = async (to) => {
   at = to;
-  await page.evaluate((h) => { location.hash = h; }, to);
+  // through the empty address: a click moves the app without moving the address, so the same hash must fire again
+  await page.evaluate((h) => { location.hash = ""; location.hash = h; }, to);
   await page.waitForFunction((h) => document.body.dataset.calcPage === h, to, { timeout: 20000 });
 };
 
