@@ -31,7 +31,7 @@ class C3BearerTest {
     @Test fun `the app declares the fleet bearer grant and asks for it through GrantRetry`() {
         var dir = File("").absoluteFile
         while (dir.parentFile != null && !File(dir, "build.json").isFile) dir = dir.parentFile
-        assertTrue("perms.grants names fleet.bearer", File(dir, "build.json").readText().contains("\"grants\": [\"cred.*\", \"fleet.bearer\"]"))
+        assertTrue("perms.grants names fleet.bearer, and fleet.endpoints for the transport of the log upload", File(dir, "build.json").readText().contains("\"grants\": [\"cred.*\", \"fleet.bearer\", \"fleet.endpoints\"]"))
         val src = File(dir, "app/src/main/java/com/diegonmarcos/cloudc3/cloud/C3Bearer.kt").src().readText()
         assertTrue(src.contains("GrantRetry.ensureBundle(ctx, GRANT)") && src.contains("const val GRANT = \"fleet.bearer\""))
     }
