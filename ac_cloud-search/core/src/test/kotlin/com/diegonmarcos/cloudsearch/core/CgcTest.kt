@@ -35,7 +35,7 @@ class CgcTest {
             ),
             pub.repos,
         )
-        assertEquals(listOf("cloud-me-pvt-data", "cloud-me-pvt-my-ai"), pvt.repos)
+        assertEquals(listOf("cloud-me-pvt-data", "cloud-me-pvt-my-ai", "cloudy-a-docs"), pvt.repos)
         assertTrue("no private repository is reachable through the public index", pub.repos.none { it in pvt.repos })
         assertNull(cfg.index("ghost"))
         assertTrue(cfg.threshold in 0.0..1.0)
