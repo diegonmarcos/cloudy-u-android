@@ -558,6 +558,7 @@ jobs:
           ac_c3-morpheus/build.json
           ac_c3-morpheus/gradle.properties
           ac_c3-morpheus/settings.gradle
+          ac_cloud-calc/app/src/wasmJsMain/composeResources/font
           INPUTS
           sh 1_cicd/dist/scripts/cloud-android-publish-gate.sh check "ac_c3-morpheus" "" --asset "C3-Morpheus.wasm.zip" --paths-from "$inputs"
 
