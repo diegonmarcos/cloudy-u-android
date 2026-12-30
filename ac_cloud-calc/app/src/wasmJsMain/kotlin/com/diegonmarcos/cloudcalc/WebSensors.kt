@@ -60,7 +60,10 @@ private external fun jsAskMotion(done: (Boolean) -> Unit)
     return () => navigator.geolocation.clearWatch(id);
   }
   return () => {}; }""")
-private external fun jsListen(kind: String, on: (JsAny) -> Unit): () -> Unit
+private external fun jsListen(kind: String, on: (JsAny) -> Unit): JsAny
+
+@JsFun("(stop) => stop()")
+private external fun jsStop(stop: JsAny)
 
 @JsFun("(a) => a.length")
 private external fun jsLength(values: JsAny): Int
@@ -122,8 +125,10 @@ internal class WebSensors : SensorHost {
 
     override val allowText: String get() = webStrings.getValue("sensor_allow")
 
-    override fun listen(d: Sensors.Decl, onValues: (DoubleArray) -> Unit): () -> Unit =
-        jsListen(kind(d)) { a -> onValues(DoubleArray(jsLength(a)) { jsValue(a, it) }) }
+    override fun listen(d: Sensors.Decl, onValues: (DoubleArray) -> Unit): () -> Unit {
+        val handle = jsListen(kind(d)) { a -> onValues(DoubleArray(jsLength(a)) { jsValue(a, it) }) }
+        return { jsStop(handle) }
+    }
 
     override fun all(): List<DeviceSensor> = catalog.sensors.filter { present(it) }.map { DeviceSensor(it.id, it.label, it.androidType, "Read through the browser's own API") }
 
