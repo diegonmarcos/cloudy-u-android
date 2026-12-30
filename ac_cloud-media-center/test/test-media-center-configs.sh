@@ -1,13 +1,12 @@
 #!/bin/sh
-# test-media-center-configs.sh — the header Settings button and the Configs /
-# Profile pages (web/assets/configs.js) work.
+# test-media-center-configs.sh — Settings (#2484: the parents Profile || Apps Configs, Default Configs | Source, UI in
+# web/settings, drawn by assets/settings.js and configs.js) works.
 #
-# Static, no build, no network, no browser: node runs the real page scripts
-# (sources-core.js + configs.js) in a vm against the committed web/*.html on a
-# small DOM stand-in, and clicks through them:
-#   - every page's header gets the round ⚙ button; tapping it opens the dropdown
-#   - its Profile and Configs entries lead to pages that exist and render
-#   - Configs has one section per media tab and each renders
+# Static, no build, no network, no browser: node runs the real page scripts in a vm against the committed web/*.html on
+# a small DOM stand-in, and clicks through them:
+#   - every page's first row is Home, AI, Settings and Settings opens on Profile
+#   - the old Profile and Configs addresses redirect into Settings
+#   - Apps Configs and Default Configs hold every Configs tab there was, and each renders
 #   - Movies inputs (servers, torrent settings, source on/off) persist
 #   - a user torrent source can be added and removed
 # Each run is then repeated on scratch copies with a planted defect, which
@@ -59,7 +58,11 @@ class Node_ {
     if (m[2] && !m[2].split('.').filter(Boolean).every((c) => cls.includes(c))) return false;
     return (m[3].match(/\[[^\]]+\]/g) || []).every((a) => { const p = /^\[([^=\]]+)(?:="?([^"\]]*)"?)?\]$/.exec(a); return p[2] === undefined ? this.hasAttribute(p[1]) : this.attrs[p[1]] === p[2]; });
   }
-  querySelectorAll(sel) { const out = []; const walk = (n) => n.children.forEach((c) => { if (c.matches(sel)) out.push(c); walk(c); }); walk(this); return out; }
+  querySelectorAll(sel) {
+    const parts = sel.trim().split(/\s+/), last = parts.pop(), out = [];
+    const under = (n) => { let x = n.parent; for (let i = parts.length - 1; i >= 0; i--) { while (x && x.tagName && !(x.tagName !== '#doc' && x.matches(parts[i]))) x = x.parent; if (!x || !x.tagName) return false; x = x.parent; } return true; };
+    const walk = (n) => n.children.forEach((c) => { if (c.matches(last) && under(c)) out.push(c); walk(c); }); walk(this); return out;
+  }
   querySelector(sel) { return this.querySelectorAll(sel)[0] || null; }
   closest(sel) { for (let x = this; x && x.tagName; x = x.parent) if (x.tagName !== '#doc' && x.matches(sel)) return x; return null; }
   addEventListener(t, f) { (this.listeners[t] = this.listeners[t] || []).push(f); }
@@ -86,60 +89,77 @@ function fire(target, type) {
 /* ── load a page the way the webview does ────────────────────────────── */
 const tick = () => new Promise((r) => setImmediate(r));
 function page(rel, storage, hash) {
-  const doc = new Node_('#doc'); parse(fs.readFileSync(path.join(web, rel), 'utf8'), doc);
+  const src = fs.readFileSync(path.join(web, rel), 'utf8');
+  const doc = new Node_('#doc'); parse(src.replace(/<script[\s\S]*?<\/script>/g, ''), doc);
   const body = doc.querySelector('body');
   doc.body = body; doc.createElement = (t) => new Node_(t); doc.head = doc.querySelector('head');
-  const win = { document: doc, localStorage: storage, navigator: { language: 'en-US' }, location: { hash: hash || '', href: '' }, history: { replaceState: (a, b, h) => { win.location.hash = h; } },
-    fetch: (u) => { const f = path.join(web, path.dirname(rel), u); return fs.existsSync(f) ? Promise.resolve({ ok: true, json: () => Promise.resolve(JSON.parse(fs.readFileSync(f, 'utf8'))) }) : Promise.reject(new Error('404 ' + u)); },
-    setTimeout, clearTimeout, console };
+  const win = { document: doc, localStorage: storage, navigator: { language: 'en-US', userAgent: 'Linux; Android 14', platform: 'Linux aarch64' }, location: { hash: hash || '', href: '' }, history: { replaceState: (a, b, h) => { win.location.hash = h; } },
+    fetch: (u) => { const f = path.join(web, path.dirname(rel), u); const read = () => fs.readFileSync(f, 'utf8'); return fs.existsSync(f) ? Promise.resolve({ ok: true, json: () => Promise.resolve(JSON.parse(read())), text: () => Promise.resolve(read()) }) : Promise.reject(new Error('404 ' + u)); },
+    addEventListener: () => {}, scrollTo: () => {}, setTimeout, clearTimeout, console };
   win.window = win; vm.createContext(win);
-  ['sources-core.js', 'media-sync.js', 'configs.js'].forEach((s) => vm.runInContext(fs.readFileSync(path.join(web, 'assets', s), 'utf8'), win, { filename: s }));
-  win.CmcConfig.boot();
+  const scripts = [...src.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => path.join(web, path.dirname(rel), m[1])).filter((f) => !/(pages|music)\.js$/.test(f));
+  scripts.forEach((f) => vm.runInContext(fs.readFileSync(f, 'utf8'), win, { filename: path.basename(f) }));
+  fire(doc, 'DOMContentLoaded');
   return { win, doc, body, main: doc.querySelector('main') };
 }
 function mem() { const m = {}; return { getItem: (k) => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); }, removeItem: (k) => { delete m[k]; }, _m: m }; }
 
 (async () => {
-  /* 1. the Settings button on every page, and its dropdown */
+  /* 1. the first row of every page, and the old addresses */
   const pages = ['index.html'].concat(fs.readdirSync(web).filter((d) => fs.existsSync(path.join(web, d, 'index.html'))).map((d) => d + '/index.html'));
-  ok(pages.length >= 10, 'every page found (' + pages.length + ')');
+  ok(pages.length >= 12, 'every page found (' + pages.length + ')');
   for (const rel of pages) {
-    const p = page(rel, mem());
-    const row = p.doc.querySelector('.top__row'), btn = row && row.querySelector('[data-cfgbtn]'), menu = row && row.querySelector('.cfgmenu');
-    ok(btn && menu && menu.hidden, rel + ': header has the ⚙ button, dropdown closed');
-    if (!btn) continue;
-    fire(btn, 'click');
-    ok(!menu.hidden && btn.getAttribute('aria-expanded') === 'true', rel + ': tapping ⚙ opens the dropdown');
-    const items = menu.querySelectorAll('a[data-menu]').map((a) => a.getAttribute('data-menu'));
-    ok(JSON.stringify(items) === '["profile","configs"]', rel + ': the dropdown holds Profile and Configs');
-    for (const a of menu.querySelectorAll('a[data-menu]')) {
-      const dest = path.normalize(path.join(path.dirname(rel), a.getAttribute('href')));
-      const html = fs.existsSync(path.join(web, dest)) ? fs.readFileSync(path.join(web, dest), 'utf8') : '';
-      ok(html.includes('data-page="' + a.getAttribute('data-menu') + '"'), rel + ': ' + a.getAttribute('data-menu') + ' entry navigates to ' + dest);
+    const old = /^(profile|configs)\//.exec(rel);
+    if (old) {
+      const html = fs.readFileSync(path.join(web, rel), 'utf8');
+      ok(html.includes("location.replace('../settings/index.html#" + (old[1] === 'profile' ? "profile')" : "' + (location.hash.slice(1) || 'apps'))")), rel + ': redirects into Settings');
+      continue;
     }
-    fire(p.main, 'click');
-    ok(menu.hidden, rel + ': tapping elsewhere closes it');
+    const p = page(rel, mem()), row = p.doc.querySelector('.row1');
+    const labels = row ? row.querySelectorAll('a[data-row]').map((a) => a.getAttribute('aria-label')) : [];
+    ok(JSON.stringify(labels) === '["Home","AI","Settings"]', rel + ': first row is Url | Home AI Settings');
+    for (const a of row ? row.querySelectorAll('a[data-row]') : []) {
+      const dest = path.normalize(path.join(path.dirname(rel), a.getAttribute('href').split('#')[0]));
+      ok(fs.existsSync(path.join(web, dest)), rel + ': ' + a.getAttribute('aria-label') + ' goes to ' + dest);
+    }
+    const url = p.doc.querySelector('[data-url]'), menu = p.doc.querySelector('[data-urlmenu]');
+    ok(url && menu && menu.hidden, rel + ': the Url dropdown starts closed');
+    if (!url) continue;
+    fire(url, 'click'); ok(!menu.hidden, rel + ': tapping the Url opens it');
+    fire(p.main, 'click'); ok(menu.hidden, rel + ': tapping elsewhere closes it');
   }
 
-  /* 2. Profile renders the fleet account entry */
-  const pr = page('profile/index.html', mem()); await tick(); await tick();
+  /* 2. Profile is the first Settings parent and keeps the fleet account entry */
+  const pr = page('settings/index.html', mem()); await tick(); await tick();
+  ok(pr.doc.querySelectorAll('[data-parent]').map((b) => b.getAttribute('data-parent')).join() === 'profile,apps,defaults,source,ui', 'settings: the parents in order');
   ok(pr.main.querySelector('[data-account]') && pr.main.querySelector('[data-account]').getAttribute('href').includes('com.diegonmarcos.cloudaccount'), 'profile: links out to cloud-account');
   ok(/TIDAL/.test(pr.main.textContent), 'profile: shows the linked media profiles');
 
-  /* 3. Configs: one section per media tab, each renders */
+  /* 3. Apps Configs and Default Configs: every tab there was, each renders */
   const store = mem();
-  const c = page('configs/index.html', store); await tick(); await tick();
-  const chipIds = c.doc.querySelectorAll('.chip').map((b) => b.getAttribute('data-chip'));
-  ok(JSON.stringify(chipIds) === '["music","videos","gallery","books","feed","movies","library","apify","general","notifications","agents","cache","perms","logcat","xray","remote","about"]', 'configs: a section per tab (' + chipIds.join(', ') + ')');
-  const kids = c.doc.querySelector('.chips').children, sep = kids.findIndex((k) => k.className === 'chipsep');
-  ok(sep > 0 && kids[sep].textContent === '' && kids[sep + 1].getAttribute('data-chip') === 'general' && kids.filter((k) => k.className === 'chipsep').length === 1, 'configs: the | separator sits right before the fleet tail (Agents)');
+  const c = page('settings/index.html', store, '#apps'); await tick(); await tick();
+  const ids = () => c.doc.querySelectorAll('.chip').map((b) => b.getAttribute('data-chip'));
+  const appIds = ids();
+  ok(JSON.stringify(appIds) === '["music","videos","gallery","books","feed","movies","library","apify"]', 'apps configs: the app\'s own tabs (' + appIds.join(', ') + ')');
+  fire(c.doc.querySelector('[data-parent="defaults"]'), 'click'); await tick();
+  const defIds = ids();
+  ok(JSON.stringify(defIds) === '["general","notifications","privacy","update","health","storage","cache","backup","export","perms","agents","logcat","xray","remote","about"]', 'default configs: the fleet pages in their groups (' + defIds.join(', ') + ')');
+  ok(c.win.CmcConfig.TABS.every((t) => appIds.concat(defIds).includes(t.id)), 'no Configs tab was lost');
   const nat = c.win.CmcConfig.nativeIntent('logcat');
-  ok(['notifications', 'agents', 'cache', 'logcat', 'xray', 'remote'].every((i) => c.doc.querySelector('.chip[data-chip="' + i + '"]').hasAttribute('data-native')) && /action=com\.diegonmarcos\.fleetconfigs\.OPEN;package=com\.diegonmarcos\.cloudmediacenter;S\.fleet_configs_page=logcat;/.test(nat), 'configs: Agents, Logcat and X-Ray App open the native pages through an intent: URI to this package');
-  for (const id of chipIds.filter((i) => !['notifications', 'agents', 'cache', 'logcat', 'xray', 'remote'].includes(i))) {
+  const native = ['notifications', 'agents', 'cache', 'logcat', 'xray', 'remote'];
+  ok(native.every((i) => c.doc.querySelector('.chip[data-chip="' + i + '"]').hasAttribute('data-native')) && /action=com\.diegonmarcos\.fleetconfigs\.OPEN;package=com\.diegonmarcos\.cloudmediacenter;S\.fleet_configs_page=logcat;/.test(nat), 'default configs: Agents, Logcat and X-Ray App open the native pages through an intent: URI to this package');
+  for (const id of appIds) {
+    fire(c.doc.querySelector('[data-parent="apps"]'), 'click');
     fire(c.doc.querySelector('.chip[data-chip="' + id + '"]'), 'click'); await tick();
     const fields = c.main.querySelectorAll('[data-key]');
-    ok(c.main.querySelector('.cfg[data-cfg="' + id + '"]') && (fields.length >= 1 || ["apify", "library", "general", 'perms', 'about'].includes(id)), 'configs: ' + id + ' renders its settings (' + fields.length + ' fields)');
+    ok(c.main.querySelector('.cfg[data-cfg="' + id + '"]') && (fields.length >= 1 || ['apify', 'library'].includes(id)), 'apps configs: ' + id + ' renders its settings (' + fields.length + ' fields)');
   }
+  for (const id of defIds) {
+    fire(c.doc.querySelector('[data-parent="defaults"]'), 'click');
+    fire(c.doc.querySelector('.chip[data-chip="' + id + '"]'), 'click'); await tick();
+    ok(c.main.querySelector('.cfg__sec') && c.main.textContent.length > 40, 'default configs: ' + id + ' renders');
+  }
+  fire(c.doc.querySelector('[data-parent="apps"]'), 'click');
   fire(c.doc.querySelector('.chip[data-chip="movies"]'), 'click'); await tick();
   const secs = c.main.querySelectorAll('[data-msec]').map((s) => s.getAttribute('data-msec'));
   ok(JSON.stringify(secs) === '["sources","playback","torrent"]', 'configs/movies: Sources, Playback, Torrents');
@@ -153,7 +173,7 @@ function mem() { const m = {}; return { getItem: (k) => (k in m ? m[k] : null), 
   const set = (k, v) => { const i = c.main.querySelector('[data-key="' + k + '"]'); if (i.getAttribute('type') === 'checkbox') i.checked = v; else i.value = v; fire(i, 'change'); };
   set('jellyfin.url', 'https://jf.example'); set('tmdb_key', 'k123'); set('region', 'pt'); set('torrent.max_conns', '20'); set('torrent.sequential', false); set('offline', true);
   const off = c.main.querySelector('[data-src-on="archive-torrent"]'); off.checked = false; fire(off, 'change');
-  const again = page('configs/index.html', store, '#movies'); await tick(); await tick();
+  const again = page('settings/index.html', store, '#movies'); await tick(); await tick();
   const saved = again.win.CmcConfig.loadTab('movies');
   ok(saved.jellyfin.url === 'https://jf.example' && saved.tmdb_key === 'k123' && saved.region === 'PT', 'configs/movies: server, key and region persist');
   ok(saved.torrent.max_conns === 20 && saved.torrent.sequential === false && saved.offline === true, 'configs/movies: torrent and playback settings persist');
@@ -176,7 +196,7 @@ function mem() { const m = {}; return { getItem: (k) => (k in m ? m[k] : null), 
 
   /* 6. the player's ⚙ opens Configs → Movies */
   const pl = fs.readFileSync(path.join(web, 'assets/player.js'), 'utf8');
-  ok(pl.includes('href="../configs/index.html#movies"'), "player: its ⚙ opens Configs → Movies");
+  ok(pl.includes('href="../settings/index.html#apps/movies"'), "player: its ⚙ opens Apps Configs → Movies");
   process.exit(fails.length ? 1 : 0);
 })().catch((e) => { console.log('  FAIL ' + (e.stack || e)); process.exit(1); });
 JS
@@ -202,7 +222,8 @@ PY
   trap - EXIT
 }
 echo "== mutations: each planted defect must turn it red =="
-plant "the ⚙ does not open" configs.js "set(menu.hidden); });" "});"
+plant "the Url dropdown does not open" shell.js "menu.hidden = !menu.hidden; return;" "return;"
+plant "a Settings parent does nothing" settings.js "go(b.getAttribute('data-parent')); });" "});"
 plant "Movies inputs are not saved" configs.js "saveTab(tab, cfg); return;" "return;"
 plant "a user source cannot be removed" configs.js "storeU(L.removeUserSource(users, d.getAttribute('data-udel'))); return;" "return;"
 plant "no Movies torrent section" configs.js "if (sec.id === 'torrent') html += '<h4>Built-in" "if (false) html += '<h4>Built-in"

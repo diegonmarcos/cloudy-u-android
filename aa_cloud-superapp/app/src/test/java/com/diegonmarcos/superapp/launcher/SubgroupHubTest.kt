@@ -51,8 +51,8 @@ class SubgroupHubTest : KitPageHarness() {
         // the Launcher hub (launcher-hub) is the second hub page.
         assertEquals(listOf("launcher-hub", "agents-watchdog"), config.allPages.filter { it.hubSections.isNotEmpty() }.map { it.id })
         assertEquals("Configs" to "", config.allPages.first { it.id == "agents-watchdog" }.let { it.group to it.subgroup })
-        // Watchdog is the extapp:c3-watchdog tile, also in Tools.
-        assertEquals("extapp:c3-watchdog", config.pages.first { it.id == "c3-watchdog" }.action)
+        // Watchdog is the extapp:cloud-c3#page:agi/agi_healing_watchdog tile, also in Tools.
+        assertEquals("extapp:cloud-c3#page:agi/agi_healing_watchdog", config.pages.first { it.id == "c3-watchdog" }.action)
         assertEquals("Dev" to "", config.pages.first { it.id == "c3-watchdog" }.let { it.group to it.subgroup })   // #2209 MOVE: Watchdog is a Dev page
         // The groups as declared.
         assertEquals(listOf("launcher-hub", "controls", "panels-ui", "app-folders", "onehand", "notify", "launcher-configs"), grp("Launcher").map { it.id })
@@ -122,7 +122,7 @@ class SubgroupHubTest : KitPageHarness() {
     @Test
     fun `H5 Cloud Apps Configs row reads Quick Actions, UI, NG Firewall, Store, Account, C3, Profile, About (1755)`() {
         // #1628 redefined the Cloud > Apps > Configs row (supersedes #1611): Quick Actions, UI | Firewall, WiFi |
-        // Store | Account, C3 | Watchdog | About. Watchdog now launches the C3-Watchdog APK (extapp:c3-watchdog)
+        // Store | Account, C3 | Watchdog | About. Watchdog now launches the C3-Watchdog APK (extapp:cloud-c3#page:agi/agi_healing_watchdog)
         // and a Firewall tile (page:config/firewall) is present. The config-section Agents hub page is a separate surface.
         // #2209 MOVE: the Cloud Setup group is Setup Device (Store, Account | Launcher, NG Firewall, Dev | Peer Control, Buds, Watch, Ring); C3 is the first tile of Setup C3, Profile an alias of Account, About a Configs page
         val row = Sections.all().flatMap { it.tileGroups }.single { it.title == "Setup Device" }.tiles.filter { !it.separator }
@@ -131,7 +131,7 @@ class SubgroupHubTest : KitPageHarness() {
             row.map { it.label })
         assertTrue("C3 is the first tile of Setup C3", Sections.all().flatMap { it.tileGroups }.single { it.title == "Setup C3" }.tiles.first().let { it.id == "c3" && it.target == "extapp:cloud-c3#page:home" })
         // #1755 Watchdog left this row (owner order) and stays visible on the Configs page, Profiling group (rule 16).
-        assertTrue("Watchdog launches the C3-Watchdog app from Configs > Profiling", config.pages.any { it.id == "c3-watchdog" && !it.hidden && it.group == "Dev" && it.action == "extapp:c3-watchdog" })
+        assertTrue("Watchdog launches the C3-Watchdog app from Configs > Profiling", config.pages.any { it.id == "c3-watchdog" && !it.hidden && it.group == "Dev" && it.action == "extapp:cloud-c3#page:agi/agi_healing_watchdog" })
         assertTrue("Profile and Account open the Account page of this app (#2159)", row.filter { it.label == "Profile" }.all { it.target == "page:config/profile" })
         assertTrue("NG Firewall opens the hub", row.any { it.label == "NG Firewall" && it.target == "page:config/ng-firewall" })
         // Rule 16: Firewall and Wi-Fi left this row but stay declared and visible (hub + Configs Network group).

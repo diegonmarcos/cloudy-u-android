@@ -8,6 +8,7 @@ APK="$1"; OUT="$2"; mkdir -p "$OUT"
 PKG=com.diegonmarcos.cloudwallet
 BUDGET=$(python3 -c 'import json;print(json.load(open("ac_cloud-wallet/build.json"))["tests"].get("memory",{}).get("max_pss_kb",0))')
 adb install -g -r "$APK" >/dev/null
+trap 'adb logcat -d > "$OUT/logcat.txt" 2>&1 || true' EXIT   # why a run is red: the app's own crash or error is in here
 pss() { adb shell dumpsys meminfo "$PKG" | tee "$OUT/meminfo-$1.txt" | awk '/TOTAL PSS:/&&!f{print $3; f=1} /^ *TOTAL /&&!f{t=$2} END{if(!f)print t}'; }  # reads to the end: an early exit kills tee (141)
 # tap the lowest node whose text or content-desc equals $1 (any case: the bottom bar, not a page's heading of the same name); 1 when none
 tap() {
@@ -59,6 +60,14 @@ for label in IDs Pay Home VCards Events; do
 done
 prof end
 [ "$visited" -ge 4 ] || { echo "::error::only $visited bottom-nav items found on screen"; exit 1; }
+# a changed font size recreates the activity (as a theme change or a rotation does): the bar must be drawn again. After the readings,
+# so no screen's figure counts it
+adb shell settings put system font_scale 1.15
+sleep 10
+tap IDs && again=1 || again=0
+sleep 4; adb exec-out screencap -p > "$OUT/recreated.png"
+adb shell settings put system font_scale 1.0
+[ "$again" = 1 ] || { echo "::error::no bottom bar after the activity was recreated"; exit 1; }
 apk_bytes=$(stat -c %s "$APK")
 {
   echo "### Cloud Wallet memory (emulator)"

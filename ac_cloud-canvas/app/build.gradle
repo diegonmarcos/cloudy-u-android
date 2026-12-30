@@ -320,3 +320,11 @@ if (findProperty('fleet.wasm') == 'true') {
     ext.fleetWebDocs = [palette: groovy.json.JsonOutput.toJson(palette)]
     apply from: '../../ab_cloud-libs-shared/web-host/fleet-web.gradle'   // Main.kt, index.html, the declarations
 }
+
+// #2490 the web dist has a size budget (build.json::web.size_budget_mb): source maps are for a debugger and the page never loads them
+if (findProperty('fleet.wasm') == 'true') {
+    def dist = layout.buildDirectory.dir('dist/wasmJs/productionExecutable')
+    tasks.matching { it.name == 'wasmJsBrowserDistribution' }.configureEach {
+        doLast { delete fileTree(dist) { include '**/*.map' } }
+    }
+}

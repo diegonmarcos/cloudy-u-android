@@ -43,7 +43,6 @@ APP="$(cd "$(dirname "$0")/.." && pwd)"          # → aa_cloud-superapp
 ROOT="$(cd "$APP/.." && pwd)"                    # → cloud-u-android
 BJ="$APP/build.json"
 FLEET="$APP/data/constellation-fleet.json"
-WT="$ROOT/ac_c3-watchtower"
 AGG="$APP/app/src/main/java/com/diegonmarcos/superapp/launcher/AggregatorFeeds.kt"   # the feed arms (#773: split out of the fragment)
 AGGMODEL="$APP/app/src/main/java/com/diegonmarcos/superapp/launcher/AggregatorModel.kt"
 NAV="$APP/app/src/main/java/com/diegonmarcos/superapp/launcher/LauncherNavController.kt"
@@ -71,7 +70,7 @@ eq "exactly one section with id 'c3'" "$N" "1"
 eq "visible page 3 is Morpheus"   "$(jq -r "$VIS | .[3].id" "$BJ")" "morpheus"
 eq "visible page 4 is watchtower" "$(jq -r "$VIS | .[4].id" "$BJ")" "watchtower"
 eq "its label is the owner's word" "$(jq -r "$VIS | .[4].label" "$BJ")" "WatchTower"
-eq "it dispatches the external app" "$(jq -r "$VIS | .[4].action" "$BJ")" "extapp:c3-watchtower"
+eq "it dispatches Cloud C3 Self Healing > WatchTower" "$(jq -r "$VIS | .[4].action" "$BJ")" "extapp:cloud-c3#page:agi/agi_healing_watchtower"
 eq "it is an ACTION tab, not a content page" "$(jq -r "$VIS | .[4].is_action" "$BJ")" "true"
 # A launch tab that grew a facet would claim a pane and change the strip.
 eq "it carries no facet" "$(jq -r "$VIS | .[4].facet // false" "$BJ")" "false"
@@ -116,58 +115,20 @@ grep -qF 'section.pages.size > SectionTabsFragment.MAX_PANES' "$NAVCODE" \
   && bad "the old page-COUNT gate is still present — a launch tab still costs a pane it never uses" \
   || ok "the old page-count gate is gone"
 
-echo "== T4: the package is ac_c3-watchtower's own, everywhere it is copied =="
-[ -f "$WT/build.json" ] || bad "ac_c3-watchtower/build.json not found at $WT"
-PKG="$(jq -r '.android.application_id // empty' "$WT/build.json")"
-case "$PKG" in
-  com.*) ok "ac_c3-watchtower/build.json::android.application_id = $PKG" ;;
-  *)     bad "could not read android.application_id from ac_c3-watchtower/build.json (got '$PKG')" ;;
-esac
-PKG_GR="$(sed -n "s/^[[:space:]]*namespace[[:space:]]*'\\(.*\\)'[[:space:]]*$/\\1/p" \
-          "$WT/app/build.gradle" 2>/dev/null | head -1)"
-eq "its app/build.gradle::namespace agrees" "$PKG_GR" "$PKG"
-
-EA='.ui.external_apps[] | select(.id == "c3-watchtower")'
-eq "exactly one ui.external_apps entry" "$(jq -r "[$EA] | length" "$BJ")" "1"
-eq "ui.external_apps.hub_package agrees"     "$(jq -r "$EA | .hub_package"     "$BJ")" "$PKG"
-eq "ui.external_apps.install_package agrees" "$(jq -r "$EA | .install_package" "$BJ")" "$PKG"
-# The generated fleet. Present here because regen.sh was RUN, not typed.
-if [ -f "$FLEET" ]; then
-    eq "constellation-fleet.json agrees" \
-       "$(jq -r '.apps[] | select(.id == "watchtower") | .package' "$FLEET")" "$PKG"
-else
-    bad "constellation-fleet.json not found — data/regen.sh was not run"
-fi
-# #170: identity lives in TWO hand-maintained places. Not three.
-DUP="$(jq -r --arg p "$PKG" '[.ui.phone_folders[].match_keywords // [] | .[]
-       | select(ascii_downcase == ("pkg:" + ($p | ascii_downcase)))] | length' "$BJ")"
-eq "no ui.phone_folders keyword restates the package" "$DUP" "0"
-EA_FOLDER="$(jq -r "$EA | .folder" "$BJ")"
-eq "its folder is a declared phone_folder ($EA_FOLDER)" \
-   "$(jq -r --arg f "$EA_FOLDER" '[.ui.phone_folders[] | select(.id == $f)] | length' "$BJ")" "1"
-
-echo "== T5: the not-installed path has something to install, for BOTH ABIs =="
-EA_URL="$(jq -r "$EA | .install_apk_url" "$BJ")"
-case "$EA_URL" in
-  https://*/C3-WatchTower.apk) ok "install_apk_url offers a real APK ($EA_URL)" ;;
-  *)                           bad "install_apk_url is not a C3-WatchTower.apk URL: '$EA_URL'" ;;
-esac
-# The magic recency route flaps with whatever shipped last — regen.sh's own
-# _doc measured it 404ing. The tag must be NAMED.
-case "$EA_URL" in
-  */releases/latest/download/*) bad "install_apk_url uses the magic /releases/latest/download/ route, which resolves by recency and flaps" ;;
-  */releases/download/*)        ok "install_apk_url names its tag explicitly" ;;
-  *)                            bad "install_apk_url is not a releases download URL: '$EA_URL'" ;;
-esac
-if [ -f "$FLEET" ]; then
-    A_ARM="$(jq -r '.apps[] | select(.id == "watchtower") | .assets["arm64-v8a"] // ""' "$FLEET")"
-    A_X86="$(jq -r '.apps[] | select(.id == "watchtower") | .assets["x86_64"]    // ""' "$FLEET")"
-    eq "fleet declares the arm64 asset"  "$A_ARM" "C3-WatchTower.apk"
-    eq "fleet declares the x86_64 asset" "$A_X86" "C3-WatchTower-x86_64.apk"
-    [ -n "$A_ARM" ] && [ "$A_ARM" != "$A_X86" ] \
-      && ok "the two variants are different files (a map that maps everything to one name is not an ABI map)" \
-      || bad "arm64 and x86_64 name the same asset — #43's hardcoded-arm64 shape, wearing a map"
-fi
+echo "== T4/T5: #2495 the WatchTower app is retired into Cloud C3 =="
+RET="$ROOT/ab_cloud-libs-shared/libs/appstore/src/main/assets/appstore-retired-apps.json"
+PKG="$(jq -r '.apps[] | select(.external_id == "c3-watchtower") | .package' "$RET")"
+[ -n "$PKG" ] && ok "the retired list names the old package ($PKG)" || bad "no retired entry for c3-watchtower"
+eq "a saved WatchTower launcher target opens the new page" \
+   "$(jq -r '.apps[] | select(.external_id == "c3-watchtower") | .replacement_target' "$RET")" "extapp:cloud-c3#page:agi/agi_healing_watchtower"
+eq "no ui.external_apps entry offers the retired APK" \
+   "$(jq -r '[.ui.external_apps[] | select(.id == "c3-watchtower")] | length' "$BJ")" "0"
+eq "the fleet no longer lists it" \
+   "$(jq -r --arg p "$PKG" '[.apps[] | select(.package == $p)] | length' "$FLEET")" "0"
+eq "Cloud C3 declares the page it moved to" \
+   "$(jq -r '[.. | objects | select(.id? == "agi_healing_watchtower")] | length' "$ROOT/ac_cloud-c3/build.json")" "1"
+grep -qF 'RetiredApps.redirect(' "$ROOT/aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp/ShellActivity.kt" \
+  && ok "launchExternalApp follows the redirect" || bad "launchExternalApp does not follow the redirect"
 
 echo "== T6: the Analytics card, and the Index row that jumps to it =="
 OBS='.ui.sections[] | select(.id == "c3") | .stack_observability[]'
@@ -229,7 +190,7 @@ case "$STATS_FN" in
 esac
 # And the card's declared handoff target must be the app, resolved through the
 # same ui.external_apps entry T4 pinned.
-eq "the card hands off to the WatchTower app" "$(jq -r "$CARD | .url" "$BJ")" "extapp:c3-watchtower"
+eq "the card hands off to Cloud C3 Self Healing > WatchTower" "$(jq -r "$CARD | .url" "$BJ")" "extapp:cloud-c3#page:agi/agi_healing_watchtower"
 
 echo
 echo "== RESULT: $PASS passed, $FAIL failed =="

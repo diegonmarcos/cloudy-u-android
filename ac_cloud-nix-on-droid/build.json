@@ -678,8 +678,8 @@
       "backends": [],
       "related": [
         {
-          "app": "ac_c3-watchdog",
-          "why": "Shows the dashboard drawn here."
+          "app": "ac_cloud-c3",
+          "why": "Shows the dashboard drawn here (AGI > Self Healing > Watchdog)."
         },
         {
           "app": "ac_cloud-termux",

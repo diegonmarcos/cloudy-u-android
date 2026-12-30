@@ -685,49 +685,6 @@
       ]
     },
     {
-      "id": "ac_c3-watchdog",
-      "scope": "in",
-      "wave": 3,
-      "ui": "compose",
-      "size": "S",
-      "screens_left": [],
-      "notes": "Smallest app in the fleet — the template migration for the per-app agents.",
-      "baseline": {
-        "view_screens": 0,
-        "layout_xml": 0,
-        "view_ui_files": 0,
-        "custom_views": 0
-      }
-    },
-    {
-      "id": "ac_c3-morpheus",
-      "scope": "in",
-      "wave": 3,
-      "ui": "compose",
-      "size": "S",
-      "screens_left": [],
-      "baseline": {
-        "view_screens": 0,
-        "layout_xml": 0,
-        "view_ui_files": 0,
-        "custom_views": 0
-      }
-    },
-    {
-      "id": "ac_c3-watchtower",
-      "scope": "in",
-      "wave": 3,
-      "ui": "compose",
-      "size": "S",
-      "screens_left": [],
-      "baseline": {
-        "view_screens": 0,
-        "layout_xml": 0,
-        "view_ui_files": 0,
-        "custom_views": 0
-      }
-    },
-    {
       "id": "ac_cloud-browser",
       "scope": "in",
       "wave": 3,

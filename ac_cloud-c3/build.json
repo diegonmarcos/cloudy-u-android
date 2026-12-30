@@ -1944,21 +1944,6 @@
     },
     "external_apps": [
       {
-        "id": "c3-watchdog",
-        "icon": "ic_p_c3_health",
-        "package": "com.diegonmarcos.watchdog"
-      },
-      {
-        "id": "c3-morpheus",
-        "icon": "ic_robot",
-        "package": "com.diegonmarcos.morpheus"
-      },
-      {
-        "id": "c3-watchtower",
-        "icon": "ic_p_c3_reports",
-        "package": "com.diegonmarcos.watchtower"
-      },
-      {
         "_doc": "The phone's local web server (ac_cloud-c3-webserver, #687) is a cloud-c3 sub-app, so it launches from HERE beside the three siblings and not from the SuperApp's Cloud > Apps > Configs grid (aa_cloud-superapp/test/test-c3-family-apps.sh T2 fails if it goes back there). Still installed from the Store: its fleet row is untouched. No label (#351): the tile prints the id with the family prefix dropped.",
         "id": "cloud-c3-webserver",
         "icon": "ic_p_sol_cloud",
@@ -2007,7 +1992,7 @@
           "label": "Watchdog",
           "icon": "ic_p_c3_health",
           "mode": "admin",
-          "action": "extapp:c3-watchdog",
+          "action": "page:agi/agi_healing_watchdog",
           "is_action": true,
           "_doc": "A LAUNCH tab, not a content tab: it carries no facet and no fragment, only the same `action` grammar Configs' Keyboard entry uses, so tapping it dispatches extapp:c3-watchdog and the C3 strip stays where it was. That reuses launchExternalApp verbatim — the app opens when com.diegonmarcos.watchdog is installed, and when it is NOT the user is told so and the APK from ui.external_apps[id=c3-watchdog].install_apk_url is offered, instead of a tab that does nothing. is_action is what stops it being counted as a page anywhere a page means content."
         },
@@ -2016,7 +2001,7 @@
           "label": "Morpheus",
           "icon": "ic_robot",
           "mode": "admin",
-          "action": "extapp:c3-morpheus",
+          "action": "page:agi/agi_healing_morpheus",
           "is_action": true,
           "_doc": "The second LAUNCH tab, identical in shape to Watchdog above: dispatches extapp:c3-morpheus (com.diegonmarcos.morpheus), falling back to installing ui.external_apps[id=c3-morpheus].install_apk_url. Morpheus shipped recently, so the not-installed path is the COMMON one here, not the edge case."
         },
@@ -2025,7 +2010,7 @@
           "label": "WatchTower",
           "icon": "ic_p_c3_reports",
           "mode": "admin",
-          "action": "extapp:c3-watchtower",
+          "action": "page:agi/agi_healing_watchtower",
           "is_action": true,
           "_doc": "The third LAUNCH tab, identical in shape to Watchdog and Morpheus above: no facet, no fragment, only an `action`, so tapping it dispatches extapp:c3-watchtower (com.diegonmarcos.watchtower) and the C3 strip stays where it was. Not installed -> the user is told so and ui.external_apps[id=c3-watchtower].install_apk_url is offered. is_action is what stops it being counted as a page anywhere a page means content. THE APP IS BRAND NEW, so the not-installed path is the ONLY path until the first ship run publishes, exactly as Morpheus's _doc records of its own first days.",
           "_doc_index": "INDEX 4, AFTER MORPHEUS, and the position is the requirement rather than a detail of it - the owner asked for it 'beside Morpheus'. It is also what leaves the `|` divider alone: SectionTabsFragment positions the divider with indexOfFirst { action.isNotBlank() }, which is Watchdog at index 2 both before and after this insertion. Inserting anywhere BEFORE index 2 would move the divider and silently restructure the whole strip. test/test-watchtower-tab.sh asserts the index and the divider, not merely that the tab exists.",
@@ -2136,7 +2121,7 @@
           "title": "Analytics",
           "subtitle": "Delivery over the last 30 runs per repo · green rate, failures, last green",
           "limit": 30,
-          "url": "extapp:c3-watchtower",
+          "url": "page:agi/agi_healing_watchtower",
           "repos": [
             {
               "owner": "diegonmarcos",
@@ -2748,14 +2733,6 @@
         }
       ],
       "related": [
-        {
-          "app": "ac_c3-watchdog",
-          "why": "The liveness dashboard."
-        },
-        {
-          "app": "ac_c3-morpheus",
-          "why": "Workflow orchestration."
-        },
         {
           "app": "aa_cloud-superapp",
           "why": "Holds the Account page and serves the account doors (the vault values, autofill, the mail sign-in browser trip) this app reads."

@@ -8,10 +8,10 @@
         "ab_cloud-libs-shared/libs/core/src/main/java/com/diegonmarcos/superapp/core/FleetAlerts.kt"
       ],
       "expect": {
-        "apps": 45,
+        "apps": 42,
         "libs": 0,
         "rootfs": 0,
-        "ship": 46,
+        "ship": 43,
         "refresh": 0
       }
     },
@@ -22,10 +22,10 @@
         "ab_cloud-libs-shared/libs/devtools/src/main/java/com/diegonmarcos/superapp/devtools/AppDebugServer.kt"
       ],
       "expect": {
-        "apps": 45,
+        "apps": 42,
         "libs": 0,
         "rootfs": 0,
-        "ship": 46,
+        "ship": 43,
         "refresh": 0
       }
     },
@@ -64,10 +64,10 @@
         "ab_cloud-libs-shared/libs/bottomnav/src/androidMain/java/com/diegonmarcos/superapp/bottomnav/BottomNav.kt"
       ],
       "expect": {
-        "apps": 44,
+        "apps": 41,
         "libs": 0,
         "rootfs": 0,
-        "ship": 45,
+        "ship": 42,
         "refresh": 0
       }
     },
@@ -76,9 +76,6 @@
       "files": [
         "1_cicd/src/scripts/cloud-android-ship-repo-workflow-engine.sh",
         "1_cicd/dist/scripts/cloud-android-ship-repo-workflow-engine.sh",
-        "1_cicd/src/cicd/ship-c3-morpheus.yml",
-        "1_cicd/src/cicd/ship-c3-watchdog.yml",
-        "1_cicd/src/cicd/ship-c3-watchtower.yml",
         "1_cicd/src/cicd/ship-cloud-tasks.yml",
         "1_cicd/src/cicd/ship-cloud-browser.yml",
         "1_cicd/src/cicd/ship-cloud-c3-webserver.yml",
@@ -110,9 +107,6 @@
         "1_cicd/src/cicd/ship-cloud-wallet.yml",
         "1_cicd/src/cicd/ship-garmin-watchface.yml",
         "1_cicd/src/cicd/ship-termux-boot.yml",
-        "1_cicd/dist/cicd/ship-c3-morpheus.yml",
-        "1_cicd/dist/cicd/ship-c3-watchdog.yml",
-        "1_cicd/dist/cicd/ship-c3-watchtower.yml",
         "1_cicd/dist/cicd/ship-cloud-tasks.yml",
         "1_cicd/dist/cicd/ship-cloud-browser.yml",
         "1_cicd/dist/cicd/ship-cloud-c3-webserver.yml",
@@ -144,9 +138,6 @@
         "1_cicd/dist/cicd/ship-cloud-wallet.yml",
         "1_cicd/dist/cicd/ship-garmin-watchface.yml",
         "1_cicd/dist/cicd/ship-termux-boot.yml",
-        ".github/workflows/ship-c3-morpheus.yml",
-        ".github/workflows/ship-c3-watchdog.yml",
-        ".github/workflows/ship-c3-watchtower.yml",
         ".github/workflows/ship-cloud-tasks.yml",
         ".github/workflows/ship-cloud-browser.yml",
         ".github/workflows/ship-cloud-c3-webserver.yml",
@@ -222,10 +213,10 @@
         "ab_cloud-libs-shared/libs/fleetconfig-model/src/main/java/com/diegonmarcos/superapp/fleetconfig/FleetPolicy.kt"
       ],
       "expect": {
-        "apps": 45,
+        "apps": 42,
         "libs": 0,
         "rootfs": 0,
-        "ship": 46,
+        "ship": 43,
         "refresh": 0
       }
     },

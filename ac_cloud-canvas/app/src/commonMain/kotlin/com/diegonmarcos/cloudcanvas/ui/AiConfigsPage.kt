@@ -57,17 +57,19 @@ fun AiConfigsPage(host: EnhanceHost, modifier: Modifier = Modifier) {
 
     Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("OpenRouter key", color = ink, fontSize = 15.sp)
-        Text(source, color = dim, fontSize = 12.sp)
-        OutlinedTextField(
-            value = entry, onValueChange = { entry = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-            label = { Text("Own key (overrides the fleet key)") }, visualTransformation = PasswordVisualTransformation(),
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { host.saveOwnKey(entry); entry = ""; tick++ }, enabled = entry.isNotBlank()) { Text("Save key") }
-            TextButton(onClick = { host.clearOwnKey(); tick++ }, enabled = host.hasOwnKey()) { Text("Use the fleet key") }
+        val unavailable = host.runUnavailable
+        if (unavailable != null) Text(unavailable, color = dim, fontSize = 12.sp) else {
+            Text(source, color = dim, fontSize = 12.sp)
+            OutlinedTextField(
+                value = entry, onValueChange = { entry = it }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                label = { Text("Own key (overrides the fleet key)") }, visualTransformation = PasswordVisualTransformation(),
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { host.saveOwnKey(entry); entry = ""; tick++ }, enabled = entry.isNotBlank()) { Text("Save key") }
+                TextButton(onClick = { host.clearOwnKey(); tick++ }, enabled = host.hasOwnKey()) { Text("Use the fleet key") }
+            }
+            Text("Stored encrypted on this phone, masked, never logged and never exported.", color = dim, fontSize = 11.sp)
         }
-        if (host.onDevice) Text("Stored encrypted on this phone, masked, never logged and never exported.", color = dim, fontSize = 11.sp)
-        else Text("Kept by this browser for this site only (or for this session where it may not store secrets), never logged and never exported.", color = dim, fontSize = 11.sp)
         // #2476 the setting behind the first-run prompt: allow or take back sending pictures through the fleet's engine
         host.pictureConsent?.let { consent -> TextButton(onClick = consent) { Text("Picture consent") } }
 

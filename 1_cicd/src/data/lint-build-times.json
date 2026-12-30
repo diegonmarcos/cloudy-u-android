@@ -1,21 +1,6 @@
 {
  "_doc": "#2208 P1c: median wall minutes of the last 30 successful runs per build workflow (gh api actions/workflows/<file>/runs, 2026-12-19). Orders the lint rollout; includes queue time.",
  "workflows": {
-  "ship-c3-morpheus.yml": {
-   "runs": 30,
-   "median_min": 19.1,
-   "max_min": 47.0
-  },
-  "ship-c3-watchdog.yml": {
-   "runs": 30,
-   "median_min": 19.0,
-   "max_min": 49.7
-  },
-  "ship-c3-watchtower.yml": {
-   "runs": 30,
-   "median_min": 22.2,
-   "max_min": 44.6
-  },
   "ship-capital-stack-finterminal.yml": {
    "runs": 30,
    "median_min": 21.6,

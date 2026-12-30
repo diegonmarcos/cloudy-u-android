@@ -109,6 +109,8 @@ dependencies {
     testImplementation 'org.robolectric:robolectric:4.16.1'
     testImplementation platform('androidx.compose:compose-bom:2025.11.01')
     testImplementation 'androidx.compose.ui:ui-test-junit4'
+    // #2489 WalletRecreate2489Test hosts a fragment the way the wallet's activity does
+    testImplementation project(':libs:ui-kit')
 }
 
 // #2050 Robolectric downloads android-all itself at test time (MavenArtifactFetcher), outside Gradle's

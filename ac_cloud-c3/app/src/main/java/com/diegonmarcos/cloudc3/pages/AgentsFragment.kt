@@ -36,20 +36,17 @@ import com.diegonmarcos.superapp.uikit.KitDensity
 import com.diegonmarcos.superapp.uikit.LocalKitPalette
 
 /**
- * #648 THE AGENTS PAGE (Apps tab, first page) - the C3 sibling APKs, and the local webserver.
- *
- * All three are already standalone fleet members with their own directory, build.json, ship
- * workflow and applicationId, so this tab LAUNCHES them and declares no page of its own.
- * Nothing here knows what any of the three DOES.
+ * #648 THE AGENTS PAGE (Apps tab, first page) - the C3 sibling APKs ui.external_apps declares (the local webserver).
+ * #2495 Morpheus, Watchdog and WatchTower stopped being apps: their pages are AGI > Self Healing in this app.
  *
  * Each row RESOLVES its package against the device rather than assuming it is installed —
- * AndroidManifest declares all three under <queries>, without which API 30+ reports an
+ * AndroidManifest declares it under <queries>, without which API 30+ reports an
  * uninstalled-looking null for an app that is present, and the row's "Not installed" would
  * be a lie. Resolution happens on every resume (the [resumes] key), because the usual reason
  * to come back to this tab is having just installed one.
  *
  * The printed name is DERIVED from the fleet name ([Declarations.ExternalAppDecl.display]):
- * c3-watchdog reads "Watchdog". No display label is stored anywhere (#351/#224).
+ * cloud-c3-webserver reads "Webserver". No display label is stored anywhere (#351/#224).
  *
  * 2026-10-15 owner decision: all apps must be Compose — this page is a ComposeView host.
  */
