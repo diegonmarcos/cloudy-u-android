@@ -3,21 +3,20 @@ package com.diegonmarcos.cloudagenda.data
 import android.content.ContentValues
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
-import com.diegonmarcos.cloudagenda.agent.AgentStore
-import java.time.LocalDate
+import com.diegonmarcos.cloudagenda.time.LocalDate
 import java.util.UUID
 
 /**
  * Every read and write of the tasks database. Synchronous (the controller calls it off the main thread), and every
  * multi-row write is one transaction. Deleting a project, list or task cascades through the foreign keys.
  */
-class TasksRepository(private val dbh: TasksDb, private val clock: () -> Long = System::currentTimeMillis) : AgentStore {
+class TasksRepository(private val dbh: TasksDb, private val clock: () -> Long = System::currentTimeMillis) : TasksStore {
 
     private val db: SQLiteDatabase get() = dbh.writableDatabase
 
     // ── reading ─────────────────────────────────────────────────────────────────────────────────────────
 
-    fun snapshot(): Snapshot {
+    override fun snapshot(): Snapshot {
         val samples = db.rawQuery("SELECT key FROM meta WHERE key LIKE ?", arrayOf("$SAMPLE_FLAG%")).use { c ->
             c.rows { c.getString(0).removePrefix(SAMPLE_FLAG) }.toSet()
         }
@@ -60,7 +59,7 @@ class TasksRepository(private val dbh: TasksDb, private val clock: () -> Long = 
 
     // ── projects and lists ──────────────────────────────────────────────────────────────────────────────
 
-    fun addProject(name: String): Project {
+    override fun addProject(name: String): Project {
         val p = Project(newId(), name.trim(), nextPosition("projects", null, null))
         db.insertOrThrow("projects", null, ContentValues().apply {
             put("id", p.id); put("name", p.name); put("position", p.position); put("created_at", clock())
@@ -68,16 +67,16 @@ class TasksRepository(private val dbh: TasksDb, private val clock: () -> Long = 
         return p
     }
 
-    fun renameProject(id: String, name: String) {
+    override fun renameProject(id: String, name: String) {
         db.update("projects", ContentValues().apply { put("name", name.trim()) }, "id = ?", arrayOf(id))
     }
 
-    fun deleteProject(id: String) {
+    override fun deleteProject(id: String) {
         db.delete("projects", "id = ?", arrayOf(id))
         db.delete("meta", "key = ?", arrayOf(SAMPLE_FLAG + id))
     }
 
-    fun addList(projectId: String, name: String): TaskList {
+    override fun addList(projectId: String, name: String): TaskList {
         val l = TaskList(newId(), projectId, name.trim(), nextPosition("lists", "project_id", projectId))
         db.insertOrThrow("lists", null, ContentValues().apply {
             put("id", l.id); put("project_id", projectId); put("name", l.name); put("position", l.position); put("created_at", clock())
@@ -85,18 +84,18 @@ class TasksRepository(private val dbh: TasksDb, private val clock: () -> Long = 
         return l
     }
 
-    fun renameList(id: String, name: String) {
+    override fun renameList(id: String, name: String) {
         db.update("lists", ContentValues().apply { put("name", name.trim()) }, "id = ?", arrayOf(id))
     }
 
-    fun deleteList(id: String) {
+    override fun deleteList(id: String) {
         db.delete("lists", "id = ?", arrayOf(id))
     }
 
     // ── tasks and subtasks ──────────────────────────────────────────────────────────────────────────────
 
     /** A new task (or, with [parentId], a subtask) with just a name; the editor fills in the rest. */
-    fun addTask(listId: String, name: String, parentId: String? = null): Task {
+    override fun addTask(listId: String, name: String, parentId: String?): Task {
         val t = Task(
             id = newId(), listId = listId, parentId = parentId, name = name.trim(),
             position = nextPosition("tasks", if (parentId == null) "list_id" else "parent_id", parentId ?: listId),
@@ -106,7 +105,7 @@ class TasksRepository(private val dbh: TasksDb, private val clock: () -> Long = 
     }
 
     /** Writes every field of [t], its attachments and its tag links; inserts the row when it is new. */
-    fun saveTask(t: Task) {
+    override fun saveTask(t: Task) {
         db.transaction {
             val updated = update("tasks", taskValues(t, created = false), "id = ?", arrayOf(t.id))
             if (updated == 0) insertOrThrow("tasks", null, taskValues(t, created = true))
@@ -123,18 +122,18 @@ class TasksRepository(private val dbh: TasksDb, private val clock: () -> Long = 
         }
     }
 
-    fun setStatus(id: String, status: TaskStatus) {
+    override fun setStatus(id: String, status: TaskStatus) {
         db.update("tasks", ContentValues().apply { put("status", status.id); put("updated_at", clock()) }, "id = ?", arrayOf(id))
     }
 
-    fun deleteTask(id: String) {
+    override fun deleteTask(id: String) {
         db.delete("tasks", "id = ?", arrayOf(id))
     }
 
     // ── tags (many-to-many with tasks) ──────────────────────────────────────────────────────────────────
 
     /** Creates the tag, or returns the existing one of that name (names are unique, case-insensitively). */
-    fun addTag(name: String, color: Long): Tag {
+    override fun addTag(name: String, color: Long): Tag {
         val n = name.trim()
         db.rawQuery("SELECT id, name, color FROM tags WHERE name = ? COLLATE NOCASE", arrayOf(n)).use { c ->
             if (c.moveToFirst()) return Tag(c.getString(0), c.getString(1), c.getLong(2))
@@ -145,7 +144,7 @@ class TasksRepository(private val dbh: TasksDb, private val clock: () -> Long = 
     }
 
     /** False when another tag already has that name. */
-    fun renameTag(id: String, name: String): Boolean {
+    override fun renameTag(id: String, name: String): Boolean {
         val n = name.trim()
         if (n.isEmpty()) return false
         db.rawQuery("SELECT id FROM tags WHERE name = ? COLLATE NOCASE AND id <> ?", arrayOf(n, id)).use { if (it.moveToFirst()) return false }
@@ -153,33 +152,33 @@ class TasksRepository(private val dbh: TasksDb, private val clock: () -> Long = 
         return true
     }
 
-    fun recolorTag(id: String, color: Long) {
+    override fun recolorTag(id: String, color: Long) {
         db.update("tags", ContentValues().apply { put("color", color) }, "id = ?", arrayOf(id))
     }
 
     /** Removes the tag from every task it was on. */
-    fun deleteTag(id: String) {
+    override fun deleteTag(id: String) {
         db.delete("tags", "id = ?", arrayOf(id))
     }
 
     // ── #1766 calendar import ───────────────────────────────────────────────────────────────────────────
 
     /** The task an earlier import of [uid] made (meta key `ical:<uid>`), or null when none or it was deleted since. */
-    fun taskForUid(uid: String): Task? {
+    override fun taskForUid(uid: String): Task? {
         if (uid.isBlank()) return null
         val id = db.rawQuery("SELECT value FROM meta WHERE key = ?", arrayOf(ICAL_KEY + uid)).use { c -> if (c.moveToFirst()) c.getString(0) else null } ?: return null
         return snapshot().task(id)
     }
 
     /** The list an import lands in by default: the first list of the project named Inbox (made, with a list Inbox, when absent). */
-    fun inboxListId(): String {
+    override fun inboxListId(): String {
         val s = snapshot()
         val project = s.projects.firstOrNull { it.name.equals("Inbox", true) } ?: addProject("Inbox")
         return s.listsOf(project.id).firstOrNull()?.id ?: addList(project.id, "Inbox").id
     }
 
     /** The first list of [projectId] (a list Events is made when the project has none). */
-    fun firstListOf(projectId: String): String = snapshot().listsOf(projectId).firstOrNull()?.id ?: addList(projectId, "Events").id
+    override fun firstListOf(projectId: String): String = snapshot().listsOf(projectId).firstOrNull()?.id ?: addList(projectId, "Events").id
 
     /**
      * Saves [events] as dated tasks of [listId]. An event whose UID was imported before is changed in place (its list, status and
@@ -205,7 +204,7 @@ class TasksRepository(private val dbh: TasksDb, private val clock: () -> Long = 
      * runs. Idempotent: it runs only when there is no project AND the marker is absent, so a user who later deletes
      * everything is not given the sample data back. Returns true when it seeded.
      */
-    fun seedIfEmpty(): Boolean = db.transaction {
+    override fun seedIfEmpty(): Boolean = db.transaction {
         val projects = rawQuery("SELECT COUNT(*) FROM projects", null).use { it.moveToFirst(); it.getInt(0) }
         val marked = rawQuery("SELECT 1 FROM meta WHERE key = ?", arrayOf(SEED_KEY)).use { it.moveToFirst() }
         if (projects > 0 || marked) {
@@ -229,7 +228,7 @@ class TasksRepository(private val dbh: TasksDb, private val clock: () -> Long = 
      * per sample id is written with the project, so a second call changes nothing and a deleted sample is not given back. Unlike
      * [seedIfEmpty] it also runs when the user already has projects. Dates are offsets from [today]. Returns the names it seeded.
      */
-    fun seedSamples(samples: List<SampleProject>, today: LocalDate): List<String> = db.transaction {
+    override fun seedSamples(samples: List<SampleProject>, today: LocalDate): List<String> = db.transaction {
         val seeded = ArrayList<String>()
         for (s in samples) {
             val marker = SAMPLE_SEED + s.id
@@ -271,7 +270,7 @@ class TasksRepository(private val dbh: TasksDb, private val clock: () -> Long = 
     }
 
     /** Saves the declaration. The last-run columns belong to the worker and are left alone. */
-    fun saveAgentConfig(a: AgentConfig) {
+    override fun saveAgentConfig(a: AgentConfig) {
         val v = ContentValues().apply {
             put("id", 1); put("enabled", if (a.enabled) 1 else 0); put("source", a.source.id); put("account", a.account.trim())
             put("jmap_url", a.jmapUrl.trim()); put("jmap_auth", a.jmapAuth.id); put("mailboxes", a.mailboxes.trim())
@@ -309,7 +308,7 @@ class TasksRepository(private val dbh: TasksDb, private val clock: () -> Long = 
         added
     }
 
-    fun proposals(status: ProposalStatus = ProposalStatus.PENDING): List<Proposal> = db.rawQuery(
+    override fun proposals(status: ProposalStatus): List<Proposal> = db.rawQuery(
         "SELECT id, kind, title, details, date_target, date_deadline, location, source_ref, source_subject, confidence, status, created_at, task_id " +
             "FROM proposals WHERE status = ? ORDER BY created_at DESC, title", arrayOf(status.id),
     ).use { c ->
@@ -327,7 +326,7 @@ class TasksRepository(private val dbh: TasksDb, private val clock: () -> Long = 
      * The user's decision. Approving creates the task in [listId] (and links the mail it came from); rejecting only
      * records the decision. Nothing is ever created without this call. Returns the new task, or null for a rejection.
      */
-    fun decideProposal(id: String, approve: Boolean, listId: String?): Task? = db.transaction {
+    override fun decideProposal(id: String, approve: Boolean, listId: String?): Task? = db.transaction {
         val p = proposals(ProposalStatus.PENDING).firstOrNull { it.id == id } ?: return@transaction null
         var created: Task? = null
         if (approve) {
@@ -361,10 +360,10 @@ class TasksRepository(private val dbh: TasksDb, private val clock: () -> Long = 
     }
 
     companion object {
-        const val SEED_KEY = "seed_project_zero"
-        const val SAMPLE_SEED = "seed_sample_"
-        const val SAMPLE_FLAG = "sample_project:"
-        const val ICAL_KEY = "ical:"
+        const val SEED_KEY = TasksStore.SEED_KEY
+        const val SAMPLE_SEED = TasksStore.SAMPLE_SEED
+        const val SAMPLE_FLAG = TasksStore.SAMPLE_FLAG
+        const val ICAL_KEY = TasksStore.ICAL_KEY
         fun newId(): String = UUID.randomUUID().toString()
     }
 }
