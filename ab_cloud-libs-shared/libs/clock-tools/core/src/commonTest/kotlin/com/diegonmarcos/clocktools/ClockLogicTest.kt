@@ -1,6 +1,5 @@
 package com.diegonmarcos.clocktools
 
-import DayOfWeek
 import com.diegonmarcos.clocktools.ClockLogic.Effect
 import com.diegonmarcos.clocktools.ClockLogic.MINUTE_MS
 import com.diegonmarcos.clocktools.ClockLogic.PhaseKind
