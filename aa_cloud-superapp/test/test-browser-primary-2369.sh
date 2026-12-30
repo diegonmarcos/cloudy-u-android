@@ -9,7 +9,8 @@ bj = json.load(open(sys.argv[1], encoding="utf-8"))
 def groups(d): return next(s for s in d["ui"]["sections"] if s["id"] == "cloud")["tile_groups"]
 # sha256 of every Cloud > Apps group's (title, tiles minus the moved one). #2495 re-pinned for one change: the Watch tile draws ic_wristwatch (was ic_watchtower)
 # Re-pinned for: Cloud - AGI a plain tile with a target (was a popup folder), the Cloud Inbox tile (#2498), Zirkusverse for Circusverse (#2500).
-OTHERS = "dfa07b7520197afee386b38cd65c56f14066ff1e23e3f097d94be423efef7d6c"
+# #2503 re-pinned for one change: the AGI tile ai-chat (a bare Telegram link) left (test-agi-tiles.sh)
+OTHERS = "ef76a3448f0876684df8b1ef01226118fbcaade587dfdbee9d422833cec7b6ec"
 MOVED = "e19d3b820a113ab74e0dc8fd6bf7e820e48f5c60260634d9e70d65456f021dcc"
 def digest(x): return hashlib.sha256(json.dumps(x, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 def check(d):

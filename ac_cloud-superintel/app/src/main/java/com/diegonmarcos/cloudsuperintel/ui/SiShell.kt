@@ -37,6 +37,9 @@ import com.diegonmarcos.cloudsuperintel.CgcLayout
 import com.diegonmarcos.cloudsuperintel.Decl
 import com.diegonmarcos.cloudsuperintel.R
 import com.diegonmarcos.cloudsuperintel.SiAi
+import com.diegonmarcos.cloudsuperintel.TopicsDecl
+import android.content.Intent
+import android.net.Uri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.diegonmarcos.superapp.ai.AiAttachHost
@@ -97,6 +100,7 @@ object SiTags {
     const val SECOND_ROW = "si_second_row"
     const val CGC_ROWS = "si_cgc_rows"
     const val PAGE_TEXT = "si_page_text"
+    const val NOTEBOOK_ROW = "si_notebook_row"
 }
 
 /** The chat page's look: the fleet AI default (Material colours) with Markdown answers on, in this app's words. */
@@ -130,14 +134,15 @@ fun SiShell() {
     val aiPages by produceState(AiData.readPages(ctx), ctx) { AiData.observePages(ctx).collect { if (it != null) value = it } }
     var section by rememberSaveable { mutableStateOf(nav.default()?.id ?: Decl.SECTION_SI) }
     var page by rememberSaveable { mutableStateOf<String?>(null) }
-    // #1630 Settings (the app's Configs) ends with the fleet-default tail: {own tabs} | Agents, Perms, Logcat, X-Ray App, About.
+    // #2503 the app's own Configs, drawn as Settings > Apps Configs: {Models, Backend} | the fleet-default tail (#1630).
     val sec = nav.section(section)?.let { s ->
-        if (s.id == Decl.SECTION_SETTINGS) s.copy(pages = com.diegonmarcos.superapp.fleetconfigs.FleetConfigsExtensions.withTail(s.pages)) else s
+        if (s.id == Decl.SECTION_CONFIGS) s.copy(pages = com.diegonmarcos.superapp.fleetconfigs.FleetConfigsExtensions.withTail(s.pages)) else s
     }
     // #2083 a page may be a container (Context > CGCs holds the persona chats): the page shown is its leaf, the top strip marks its top tab.
     val pageId = page?.takeIf { p -> sec?.path(p)?.isNotEmpty() == true }?.let { p -> sec?.page(p)?.leaf()?.id } ?: sec?.pages?.firstOrNull()?.leaf()?.id
     val topId = sec?.path(pageId)?.firstOrNull()?.id ?: pageId
     val inCgcs = sec?.id == Decl.SECTION_CONTEXT && topId == CgcLayout.PAGE
+    val inNotebook = sec?.id == Decl.SECTION_TOPICS && topId == Decl.PAGE_NOTEBOOK
     val theme = siAiTheme()
     // The chat the drawer, the Models page and the sessions follow: the open persona's, else the router's.
     val persona = personas.firstOrNull { it.id == pageId && (sec?.id == Decl.SECTION_SI || inCgcs) }
@@ -155,7 +160,11 @@ fun SiShell() {
     val entries = nav.islandEntries()
     // The (+) menu's Files, Image and Camera: their Perms rows are libs:perms' (build.json::perms.needs), shown as "Fix in Perms" while missing.
     val attachHost = remember { AiAttachHost(missing = { ids -> rememberPermsMissing(ids).map { it.id } }, fix = { ids -> PermsFixChip(ids, ATTACH_FEATURE) }) }
-    fun open(sectionId: String, pageId: String?) { section = sectionId; page = pageId }
+    // #2503 Topics > Telegram is the owner's group topic: opened outside (the Telegram app when installed, else the browser); the page stays.
+    val activity = LocalContext.current
+    fun open(sectionId: String, pageId: String?) {
+        if (pageId == Decl.PAGE_TELEGRAM) openTelegram(activity, TopicsDecl.baked.telegramUrl) else { section = sectionId; page = pageId }
+    }
     // The Cost window (#1854): the top-right icon opens it, and so does the SuperApp's AI badge (below).
     val windows = remember(aiPages) { siWindows(aiPages[PAGE_COST]) }
     var costFromLink by remember { mutableStateOf(false) }
@@ -180,7 +189,7 @@ fun SiShell() {
             sections = nav.sections,
             onNavigate = { e -> open(e.sectionId, if (e.depth == 0) null else e.id) },
             onAccount = rememberAccountLauncher(),
-            onConfigs = { open(Decl.SECTION_SETTINGS, null) },
+            onConfigs = { open(Decl.SECTION_CONFIGS, null) },
             onAi = { open(Decl.SECTION_SI, siDefault) },
             dark = true,
         ) {
@@ -195,12 +204,15 @@ fun SiShell() {
                 val pageBody: @Composable () -> Unit = {
                     Box(Modifier.fillMaxSize()) {
                         when (sec?.id) {
-                            Decl.SECTION_NOTEBOOK -> NotebookPage(notebooks, pageId.orEmpty(), theme, { page = it }, NotebookIds(Decl.PAGE_NB_NOTEBOOKS, Decl.PAGE_NB_SOURCES, Decl.PAGE_NB_CHAT, Decl.PAGE_NB_STUDIO))
                             // SI (the router tab) is the chat surface: the left rail is the user's chat SESSIONS, the personas are a
                             // strip under the header (the router is "General"), and the composer carries the full AI tooling
                             // ((+) attach, Task, Agent, Model, Effort, Mode, MCP, More; model catalogue; image in/out).
                             Decl.SECTION_SI -> SiForum(ctx, personas, theme, forumPersona, { forumPersona = it }, composerDecl, attachHost, windows, Modifier.imePadding().testTag(SiTags.CHAT))
-                            Decl.SECTION_TOPICS -> TopicsHost(Modifier.imePadding())
+                            Decl.SECTION_TOPICS -> if (inNotebook) Decl.notebook?.let { nb ->
+                                NavSectionLayout(nb, pageId, onSelect = { page = it.id }, modifier = Modifier.fillMaxSize().testTag(SiTags.NOTEBOOK_ROW)) {
+                                    NotebookPage(notebooks, pageId.orEmpty(), theme, { page = it }, NotebookIds(Decl.PAGE_NB_NOTEBOOKS, Decl.PAGE_NB_SOURCES, Decl.PAGE_NB_CHAT, Decl.PAGE_NB_STUDIO))
+                                }
+                            } else TopicsHost(Modifier.imePadding())
                             // The Context pages and the API page are data (assets/ai/pages.json, by page id): the screen kind and the sources, no name here.
             else -> if (inCgcs) Decl.cgcs?.let { cg ->
                                 // #2083 Context > CGCs: the experts keep their two rows (six groups), every expert the same shared single chat page over its own persona.
@@ -222,8 +234,9 @@ fun SiShell() {
                                 // #2217 the small models this phone can run locally when the C3 ML Routing gateway is off, per tier.
                                 Decl.PAGE_SPECIALISTS_LITE -> SpecialistsPage(com.diegonmarcos.cloudsuperintel.Specialists.LITE, theme, Modifier.fillMaxSize())
                                 Decl.PAGE_SPECIALISTS_TINY -> SpecialistsPage(com.diegonmarcos.cloudsuperintel.Specialists.TINY, theme, Modifier.fillMaxSize())
-                                "perms", "privacy", "update", "health", "storage", "backup", "export", "agents", "cache", "logcat", "xray", "remote", "notifications" -> com.diegonmarcos.superapp.fleetconfigs.FleetConfigsPageBody(pageId.orEmpty())   // #2031 Cache & Data
+                                "general", "perms", "privacy", "update", "health", "storage", "backup", "export", "agents", "cache", "logcat", "xray", "remote", "notifications" -> com.diegonmarcos.superapp.fleetconfigs.FleetConfigsPageBody(pageId.orEmpty())   // #2031 Cache & Data
                                 Decl.PAGE_MODELS -> TextPage(R.string.models_title, stringResource(R.string.models_body)) { AiSettingsPickers(chat, theme) }
+                                Decl.PAGE_ROUTER -> RouterPage(Modifier.fillMaxSize())
                                 Decl.PAGE_BACKEND -> TextPage(R.string.backend_title, stringResource(R.string.backend_body) + "\n\n" + stringResource(R.string.backend_gateway, BuildConfig.AI_GATEWAY_URL))
                                 Decl.PAGE_ABOUT -> TextPage(R.string.about_title, stringResource(R.string.about_body, BuildConfig.VERSION_NAME, BuildConfig.GIT_SHORT_SHA))
                             }
@@ -232,11 +245,16 @@ fun SiShell() {
                 }
                 // The section's child pages in the mode it declares or the user chose in Configs (one row, two rows, side menu).
                 if (sec != null && sec.pages.isNotEmpty()) {
-                    NavSectionLayout(sec, topId, onSelect = { page = it.id }, modifier = Modifier.fillMaxSize().testTag(SiTags.SECOND_ROW), content = pageBody)
+                    NavSectionLayout(sec, topId, onSelect = { open(sec.id, it.id) }, modifier = Modifier.fillMaxSize().testTag(SiTags.SECOND_ROW), content = pageBody)
                 } else pageBody()
             }
         }
     }
+}
+
+/** #2503 Open the declared group topic: Telegram claims the link when installed, else the browser does. */
+internal fun openTelegram(ctx: android.content.Context, url: String) {
+    if (url.isNotBlank()) runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }
 
 /** The pages.json key of the Cost window (the SuperApp badge's deep link names it too). */

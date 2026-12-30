@@ -6,7 +6,7 @@
 # The chat itself (page, streaming, sessions, Markdown) is libs:ai's and is proven there (AiProtocolTest,
 # AiMarkdownTest). This proves, from the sources alone, that this app only ASSEMBLES it, on the fleet's bars:
 #   B1  every section and page id Decl.kt dispatches on is declared by build.json::ui, and every declared page is dispatched (both ways);
-#       the bottom nav is Notebook, CGCs, SI, Models, Context (#1854; the Context pages, the API page and the Cost window are test-superintel-ais.sh's); the SI page and the CGCs pages are exactly the served personas.json (the router, and the experts with a group), the
+#       the bottom nav is Topics, SI, Models, Context (#2503, #1854; the Context pages, the API page and the Cost window are test-superintel-ais.sh's); the SI page and the CGCs pages are exactly the served personas.json (the router, and the experts with a group), the
 #       CGCs section is horizontal_two_rows with exactly the owner's six groups, each group exactly its personas' `group` (both ways)
 #   B2  the shell draws the shared bars: first-row scaffold (Profile -> Cloud Account launcher), second row, bottom nav host,
 #       theme-background; the nav libs are in build.json modules AND in the app's build script
@@ -43,14 +43,15 @@ manifest = read(os.path.join(app, "app/src/main/AndroidManifest.xml"))
 declared_sections = {s["id"] for s in bj["ui"]["sections"]}
 DATA_SECTIONS = ("si", "context")   # their pages are the ids of the served personas.json and the served pages.json (test-superintel-ais.sh), not Kotlin constants
 data_pages = set(json.loads(read(os.path.join(app, "../data/fleet/app/com.diegonmarcos.cloudsuperintel/pages.json")))["pages"])   # the API page (Models) is data too
-declared_pages = {p["id"] for s in bj["ui"]["sections"] if s["id"] not in DATA_SECTIONS for p in s["pages"] if p["id"] not in data_pages}
+def walk(ps): return [x for p in ps for x in [p] + walk(p.get("pages", []))]   # #2503 Topics > Notebook keeps its own child pages
+declared_pages = {p["id"] for s in bj["ui"]["sections"] if s["id"] not in DATA_SECTIONS for p in walk(s["pages"]) if p["id"] not in data_pages}
 named_sections = set(re.findall(r'SECTION_\w+\s*=\s*"([^"]+)"', decl))
 named_pages = set(re.findall(r'PAGE_\w+\s*=\s*"([^"]+)"', decl))
 for x in sorted(named_sections - declared_sections): bad.append("B1 Decl.kt names section %r that build.json::ui does not declare" % x)
 for x in sorted(named_pages - declared_pages): bad.append("B1 Decl.kt names page %r that build.json::ui does not declare" % x)
 for x in sorted(declared_pages - named_pages): bad.append("B1 page %r is declared but Decl.kt has no id for it (the shell would draw nothing)" % x)
 for x in sorted(set(bj["ui"]["bottom_nav"]) - declared_sections): bad.append("B1 bottom_nav id %r is no section" % x)
-if bj["ui"]["bottom_nav"] != ["notebook", "topics", "si", "models", "context"]: bad.append("B1 the bottom nav must be Notebook, Topics, SI, Models, Context, in that order")
+if bj["ui"]["bottom_nav"] != ["topics", "si", "models", "context"]: bad.append("B1 the bottom nav must be Topics, SI, Models, Context, in that order")
 def ids_of(section): return [p["id"] for s in bj["ui"]["sections"] if s["id"] == section for p in s["pages"]]
 def data(name): return json.loads(read(os.path.join(app, "../data/fleet/app/com.diegonmarcos.cloudsuperintel", name)))   # #1547 the personas and the notebook knobs are served datasets, not APK assets
 personas = data("personas.json")["personas"]
@@ -70,6 +71,17 @@ for s in bj["ui"]["sections"]:
         for q in p.get("pages", []):
             if not q.get("icon"): bad.append("B1 page %r has no icon (the second row draws one per tab)" % q["id"])
 
+# B10 #2503 the app's own Configs, the Topics row, the Telegram topic and the router
+def pages_of(i): return [p["id"] for s in bj["ui"]["sections"] if s["id"] == i for p in s["pages"]]
+if pages_of("configs") != ["models", "backend", "general", "perms", "about"]: bad.append("B10 Configs must be Models, Backend | General, Perms, About: every former Settings page and the shared tail")
+if pages_of("topics") != ["topics", "telegram", "notebook"]: bad.append("B10 Topics must be Local, Telegram, Notebook")
+nbp = [q["id"] for s in bj["ui"]["sections"] if s["id"] == "topics" for p in s["pages"] if p["id"] == "notebook" for q in p["pages"]]
+if nbp != ["nb_notebooks", "nb_sources", "nb_chat", "nb_studio"]: bad.append("B10 the Notebook page lost one of its pages")
+if not re.fullmatch(r"https://t\.me/c/\d+/\d+", bj["topics"].get("telegram", {}).get("url", "")): bad.append("B10 Topics > Telegram declares no group topic link")
+if "t.me/" in shell: bad.append("B10 the Telegram link is data, not Kotlin")
+if not [p for p in bj.get("api_providers", {}).get("providers", []) if p.get("id") == "c3-ml-router" and p.get("service") and p.get("auth") and p.get("endpoints") and p.get("routes")]: bad.append("B10 the C3 ML Router is not declared in api_providers")
+if "RouterPage(" not in shell: bad.append("B10 Models > Router is not drawn")
+
 # B2
 for need in ("NavBarTopFirstRowScaffold(", "NavSectionLayout(", "NavBarBottomHost(", "themeBackground(", "rememberAccountLauncher()", "titleHierarchy("):
     if need not in shell: bad.append("B2 SiShell does not call %s" % need)
@@ -86,7 +98,7 @@ if re.search(r"\b(LazyColumn|BasicTextField|OutlinedTextField)\b", shell): bad.a
 # B8 the AI tooling #1563 had dropped must stay (rule 16: never remove): the Models section (was Tools, #1854) on the bottom nav, the sessions rail and the
 # composer's tooling on the SI tab. A regression here is red, so the chat can never again replace the AI tools with a bare composer.
 if "models" not in bj["ui"]["bottom_nav"]: bad.append("B8 the Models section left the bottom nav")
-if [p["id"] for s in bj["ui"]["sections"] if s["id"] == "models" for p in s["pages"]] != ["tools_pickers", "tools_models", "tools_tasks", "specialists_lite", "specialists_tiny", "apis"]: bad.append("B8 Models must have Agents, Models, Tasks, Specialists Lite, Specialists Tiny, API")  # #2217 the two Specialists pages come right after Tasks
+if [p["id"] for s in bj["ui"]["sections"] if s["id"] == "models" for p in s["pages"]] != ["tools_pickers", "tools_models", "tools_tasks", "specialists_lite", "specialists_tiny", "apis", "router"]: bad.append("B8 Models must have Agents, Models, Tasks, Specialists Lite, Specialists Tiny, API, Router")  # #2217 the two Specialists pages come right after Tasks
 if "ModelsPage(" not in shell or "AiModelCatalogue(" not in code(os.path.join(kt, "ui/ModelsPage.kt")): bad.append("B8 the Models page is not the model catalogue with the OpenRouter table")
 if "windows = windows" not in shell or "siWindows(" not in shell: bad.append("B8 SiShell does not give the composer's top bar the Cost, Context and Files windows")
 for need in ("AiTaskCatalogue(", "AiSettingsPickers(", "AiAttachHost(", "ForumSessions(", "ForumTools(", "sessions = ForumSessions", "tools = ForumTools"):
@@ -185,6 +197,9 @@ mutant "shell loses the section layout" "sed -i 's/NavSectionLayout(/Foo(/' $KT/
 mutant "drawer loses the sessions"     "sed -i 's/AiSessionsPanel(/Foo(/' $KT/ui/SiShell.kt"                  "B3 SiShell lacks AiSessionsPanel("
 mutant "markdown off"                  "sed -i 's/markdown = true/markdown = false/' $KT/ui/SiShell.kt"        "B3 SiShell lacks markdown = true"
 mutant "bottom nav loses Topics"        "python3 -c \"import json;p='build.json';d=json.load(open(p));d['ui']['bottom_nav']=['notebook','si','topics'];json.dump(d,open(p,'w'))\"" "B1 the bottom nav must be"
+mutant "a Settings page is lost"        "python3 -c \"import json;p='build.json';d=json.load(open(p));[s['pages'].pop(0) for s in d['ui']['sections'] if s['id']=='configs'];json.dump(d,open(p,'w'))\"" "B10 Configs must be"
+mutant "Telegram link dropped"          "sed -i 's#https://t.me/c/#https://x.invalid/#' build.json"            "B10 Topics > Telegram declares no"
+mutant "router declaration dropped"     "sed -i 's/\"c3-ml-router\"/\"x\"/' build.json"                        "B10 the C3 ML Router is not declared"
 mutant "CGCs loses its two rows"       "sed -i 's/horizontal_two_rows/horizontal_one_row/' build.json"        "B1 the CGCs section is not horizontal_two_rows"
 mutant "a CGC group is renamed"        "sed -i 's/\"label\": \"Engineers\"/\"label\": \"Builders\"/' build.json"  "B1 the CGCs groups are not the owner's six"
 mutant "a persona leaves its group"    "sed -i 's/\"group\": \"business\"/\"group\": \"general\"/' ../data/fleet/app/com.diegonmarcos.cloudsuperintel/personas.json"  "B1 CGCs group"

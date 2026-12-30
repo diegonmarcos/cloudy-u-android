@@ -37,6 +37,7 @@ class CloudPageParity2329Test : KitPageHarness() {
             val title = g.getString("title")
             val was = g.getJSONArray("tiles").let { a -> (0 until a.length()).map { a.getString(it) } }
                 .filterNot { it == "browser" && title == "Data" }
+                .filterNot { it == "ai-chat" }   // #2503 the bare Telegram link left AGI (Cloud SI > Topics > Telegram)
                 .filterNot { it == "lnktree-sep-2" && title == "Projects" }   // #2500 Zirkusverse joins FinTerm, BioMed, CAD: the divider before it is gone, every tile stays
                 .map { if (it == "circusverse") "zirkusverse" else it }   // #2500 the placeholder became the Zirkusverse app
             assertEquals(title, was, now.getValue(title).filter { it in was })

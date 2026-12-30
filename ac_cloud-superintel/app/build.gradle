@@ -75,7 +75,13 @@ if (!feedService || !fleetMeshUrl(feedService) || !fleetUrl(feedService))
 def wakeService = (buildJson.topics?.wake?.service ?: '') as String
 if (!wakeService || !fleetMeshUrl(wakeService) || !fleetUrl(wakeService))
     throw new GradleException("build.json::topics.wake.service '${wakeService}' is not a fleet catalogue service with a mesh and a public address (ac_cloud-account/build.json::fleet_endpoints) (#2103)")
-def uiSectionsB64    = b64(buildJson.ui.sections.collect { it.id == 'topics' ? it + [data: buildJson.topics] : it })
+// #2503 the model APIs this app calls (build.json::api_providers, Models > Router) ride in the Models section's `data`, as `topics` does.
+def c3Router = buildJson.api_providers?.providers?.find { it.id == 'c3-ml-router' }
+def c3RouterService = (c3Router?.service ?: '') as String
+if (!c3RouterService || !fleetMeshUrl(c3RouterService) || !fleetUrl(c3RouterService))
+    throw new GradleException("build.json::api_providers c3-ml-router.service '${c3RouterService}' is not a fleet catalogue service with a mesh and a public address (#2503)")
+def sectionData = [topics: buildJson.topics, models: [api_providers: buildJson.api_providers]]
+def uiSectionsB64    = b64(buildJson.ui.sections.collect { sectionData.containsKey(it.id) ? it + [data: sectionData[it.id]] : it })
 def uiBottomNav      = buildJson.ui.bottom_nav.join(',')
 def uiDefaultSection = (buildJson.ui.default_section ?: buildJson.ui.bottom_nav[0]).toString()
 
@@ -117,10 +123,10 @@ android {
         buildConfigField "String", "AI_GATEWAY_URL",     "\"${aiGatewayUrl}\""
         buildConfigField "String", "EMBED_API_URL",      "\"${fleetMeshUrl('embeddings-api')}\""
         // #2217 the C3 ML Routing gateway's mesh base URL (Models > Specialists read its /v1/experts), same declaration.
-        buildConfigField "String", "ML_ROUTING_URL",     "\"${fleetMeshUrl('c3-ml-routing-api')}\""
+        buildConfigField "String", "ML_ROUTING_URL",     "\"${fleetMeshUrl(c3RouterService)}\""
         // #2217 A3 the gateway's public c3-pvt address (fleetUrl: c3-pvt.diegonmarcos.com/ai/ml behind cloudy-ai-api), the Specialists' second door
         // with the fleet bearer when the mesh does not answer.
-        buildConfigField "String", "ML_ROUTING_PUBLIC_URL", "\"${fleetUrl('c3-ml-routing-api')}\""
+        buildConfigField "String", "ML_ROUTING_PUBLIC_URL", "\"${fleetUrl(c3RouterService)}\""
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
 
