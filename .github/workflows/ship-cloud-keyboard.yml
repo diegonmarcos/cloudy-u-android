@@ -151,7 +151,7 @@ permissions:
   packages: write
 
 concurrency:
-  group: ship-cloud-keyboard-${{ github.ref }}
+  group: ship-cloud-keyboard-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:

@@ -30,7 +30,7 @@ permissions:
   contents: write   # gh release upload
 
 concurrency:
-  group: ship-@APP_NAME@-wasm-${{ github.ref }}
+  group: ship-@APP_NAME@-wasm-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:

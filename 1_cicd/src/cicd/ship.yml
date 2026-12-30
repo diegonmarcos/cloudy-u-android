@@ -15,7 +15,7 @@ on:
         type: string
 
 concurrency:
-  group: ship-${{ github.ref }}
+  group: ship-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: false
 
 jobs:

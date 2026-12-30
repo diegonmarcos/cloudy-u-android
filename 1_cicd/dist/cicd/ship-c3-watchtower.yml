@@ -169,7 +169,7 @@ permissions:
   packages: write   # for ghcr push (oras)
 
 concurrency:
-  group: ship-c3-watchtower-${{ github.ref }}
+  group: ship-c3-watchtower-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:

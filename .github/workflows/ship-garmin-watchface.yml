@@ -57,7 +57,7 @@ permissions:
   packages: write   # ghcr push (oras)
 
 concurrency:
-  group: ship-garmin-watchface-${{ github.ref }}
+  group: ship-garmin-watchface-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
