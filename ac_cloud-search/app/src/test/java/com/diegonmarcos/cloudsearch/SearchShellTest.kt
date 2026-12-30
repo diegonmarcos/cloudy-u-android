@@ -491,7 +491,7 @@ class SearchShellTest {
     @Test fun theIslandHoldsTheSevenTabsAndEachOpens() {
         launch()
         assertEquals(listOf("scrapers", "research", "cgc", "websearch", "image", "video", "models3d"), NAV_IDS)
-        assertEquals(listOf("Web KG Store", "Research", "CGC Search", "Search", "Image", "Videos", "3D Models"), NAV_IDS.map { com.diegonmarcos.cloudsearch.ui.NAV.section(it)!!.label })
+        assertEquals(listOf("Web KG Store", "Research", "Cloud CGC", "Search", "Image", "Videos", "3D Models"), NAV_IDS.map { com.diegonmarcos.cloudsearch.ui.NAV.section(it)!!.label })
         for (id in NAV_IDS) {
             compose.goTo(state, id)
             compose.waitForIdle()
