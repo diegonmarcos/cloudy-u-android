@@ -1,17 +1,17 @@
 package com.diegonmarcos.capitalfinterm
 
+import com.diegonmarcos.fleet.platform.FleetDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 import java.io.IOException
-import java.time.LocalDate
 
 /** The engine end to end on a fake network: requests are built from the declared endpoint, answers are derived into rows and charts. */
 class EngineTest {
     private val sources = Catalog.parse(DataFiles.sourcesJson)
     private val dashboards = Dashboards.parse(DataFiles.dashboardsJson)
-    private val today = LocalDate.of(2026, 10, 30)
+    private val today = FleetDate.of(2026, 10, 30)
 
     private fun panel(dash: String, id: String) = Dashboards.byId(dashboards, dash)!!.panels.first { it.id == id }
 
@@ -75,7 +75,7 @@ class EngineTest {
         val spot5 = curve.first { it.first == 5.0 }.second
         val fwd5 = Forward.rate(curve, 1.0, 5.0)
         val row = d.rows.first { it[0] == "5Y" }
-        assertEquals(listOf("5Y", String.format(java.util.Locale.ROOT, "%.2f", spot5), String.format(java.util.Locale.ROOT, "%.2f", fwd5), FinFormat.signed((fwd5 - spot5) * 100, 0)), row)
+        assertEquals(listOf("5Y", finFmt("%.2f", spot5), finFmt("%.2f", fwd5), FinFormat.signed((fwd5 - spot5) * 100, 0)), row)
         assertEquals(curve.size, d.rows.size)
         assertEquals(30, d.chart.size)
     }

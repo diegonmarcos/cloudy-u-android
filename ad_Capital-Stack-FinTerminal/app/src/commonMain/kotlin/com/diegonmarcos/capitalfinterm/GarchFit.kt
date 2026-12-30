@@ -1,8 +1,8 @@
 package com.diegonmarcos.capitalfinterm
 
-import java.security.MessageDigest
-import java.time.LocalDate
-import java.util.concurrent.ConcurrentHashMap
+import com.diegonmarcos.fleet.platform.FleetDate
+import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.ln
 import kotlin.math.sqrt
@@ -13,7 +13,7 @@ import kotlin.math.sqrt
  */
 data class GarchFit(
     val omega: Double, val alpha: Double, val beta: Double, val mu: Double, val logLik: Double, val n: Int,
-    val from: LocalDate?, val to: LocalDate?, val fitted: Boolean,
+    val from: FleetDate?, val to: FleetDate?, val fitted: Boolean,
     /** "fitted", "capped" (persistence at its cap), "targeted" (omega from the realised variance: the fit failed the sanity gate) or "defaults". */
     val basis: String = if (fitted) "fitted" else "defaults",
     /** Returns dropped as bad prints (splits, a jump reversed the next day) before the fit. */
@@ -38,6 +38,9 @@ data class GarchFit(
     fun vol(r: List<Double>, annual: Int): Double = sqrt(lastVariance(r) * annual) * 100
 }
 
+/** What a fit is cached by: the series and its parameters. */
+private data class FitKey(val closes: List<Pair<FleetDate, Double>>, val alpha: Double, val beta: Double, val minObs: Int)
+
 /**
  * #1832 the maximum-likelihood fit of GARCH(1,1) to an asset's own daily log returns. Gaussian quasi-likelihood; parameters reparametrised so the
  * constraints hold by construction (omega = exp(c) > 0; alpha + beta = 0.9999 sigmoid(a) < 1; alpha = share x persistence, beta = the rest, both >= 0);
@@ -56,8 +59,8 @@ object GarchFitter {
     const val GATE = 2.0
 
     /** How many optimiser runs happened (a cache hit does not count). */
-    @Volatile var fits: Int = 0; private set
-    private val cache = ConcurrentHashMap<String, GarchFit>()
+    var fits: Int = 0; private set
+    private val cache = platformCache<FitKey, GarchFit>()
 
     /** Trading days a year the realised vol is annualised with: the daily vol times sqrt(ANNUAL). */
     const val ANNUAL = 252
@@ -73,8 +76,8 @@ object GarchFitter {
         val r = logReturns(closes)
         val bad = BooleanArray(r.size)
         for (i in r.indices) {
-            if (Math.abs(r[i]) > MAX_ABS_RETURN) bad[i] = true
-            if (i + 1 < r.size && Math.abs(r[i]) > JUMP && r[i] * r[i + 1] < 0 && Math.abs(r[i] + r[i + 1]) < 0.25 * Math.abs(r[i])) { bad[i] = true; bad[i + 1] = true }
+            if (abs(r[i]) > MAX_ABS_RETURN) bad[i] = true
+            if (i + 1 < r.size && abs(r[i]) > JUMP && r[i] * r[i + 1] < 0 && abs(r[i] + r[i + 1]) < 0.25 * abs(r[i])) { bad[i] = true; bad[i + 1] = true }
         }
         return bad
     }
@@ -85,19 +88,10 @@ object GarchFitter {
         return r.filterIndexed { i, _ -> !bad[i] } to bad.count { it }
     }
 
-    /** A hash of the closes (dates and values) and the defaults: the cache key. */
-    fun dataHash(closes: List<Pair<LocalDate, Double>>, alpha: Double, beta: Double, minObs: Int): String {
-        val md = MessageDigest.getInstance("SHA-256")
-        md.update("$alpha|$beta|$minObs|".toByteArray())
-        for ((d, c) in closes) md.update("$d=${java.lang.Double.doubleToLongBits(c)};".toByteArray())
-        return md.digest().joinToString("") { "%02x".format(it) }
-    }
+    fun fit(closes: List<Pair<FleetDate, Double>>, defAlpha: Double, defBeta: Double, minObs: Int = MIN_OBS): GarchFit =
+        cache.getOrPut(FitKey(closes, defAlpha, defBeta, minObs)) { compute(closes, defAlpha, defBeta, minObs) }
 
-    /** The fit of an asset's own [closes] (oldest first); the defaults [defAlpha]/[defBeta] with variance targeting when there are fewer than [minObs] returns. */
-    fun fit(closes: List<Pair<LocalDate, Double>>, defAlpha: Double, defBeta: Double, minObs: Int = MIN_OBS): GarchFit =
-        cache.getOrPut(dataHash(closes, defAlpha, defBeta, minObs)) { compute(closes, defAlpha, defBeta, minObs) }
-
-    private fun compute(closes: List<Pair<LocalDate, Double>>, defAlpha: Double, defBeta: Double, minObs: Int): GarchFit {
+    private fun compute(closes: List<Pair<FleetDate, Double>>, defAlpha: Double, defBeta: Double, minObs: Int): GarchFit {
         val (r, dropped) = cleanReturns(closes.map { it.second })
         val from = closes.firstOrNull()?.first; val to = closes.lastOrNull()?.first
         val mu = if (r.isEmpty()) 0.0 else r.sum() / r.size
@@ -152,7 +146,7 @@ object GarchFitter {
         var ll = 0.0
         for (x in y) {
             if (!(v > 0)) return Double.NaN
-            ll -= 0.5 * (ln(2 * Math.PI) + ln(v) + x * x / v)
+            ll -= 0.5 * (ln(2 * PI) + ln(v) + x * x / v)
             v = omega + alpha * x * x + beta * v
         }
         return ll
@@ -170,7 +164,7 @@ object GarchFitter {
         }
         repeat(maxIter) {
             order()
-            if (Math.abs(fv[n] - fv[0]) < 1e-12 * (1 + Math.abs(fv[0]))) return pts[0]
+            if (abs(fv[n] - fv[0]) < 1e-12 * (1 + abs(fv[0]))) return pts[0]
             val c = DoubleArray(n) { j -> (0 until n).sumOf { pts[it][j] } / n }
             fun at(t: Double) = DoubleArray(n) { c[it] + t * (pts[n][it] - c[it]) }
             val xr = at(-1.0); val fr = f(xr)

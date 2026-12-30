@@ -43,7 +43,6 @@ import androidx.compose.ui.unit.sp
 import com.diegonmarcos.capitalfinterm.FinFormat
 import com.diegonmarcos.capitalfinterm.FinLogic
 import com.diegonmarcos.capitalfinterm.FinLogic.Col
-import java.util.Locale
 
 /**
  * Data table (spec 2.3, tag fin:table:<panel>): a 32dp surfaceRaised header in label type, sortable by tapping (numbers descending
@@ -233,7 +232,7 @@ fun FinNewsList(panelId: String, rows: List<List<String>>, links: List<String>, 
             val rest = r.drop(1).filterNot { FinLogic.missing(it) }
             Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).let { if (link.isNotEmpty()) it.clickable { onOpen(link) } else it }.padding(vertical = 8.dp),
                 verticalAlignment = Alignment.Top) {
-                val mono = (rest.firstOrNull { it.any(Char::isLetter) } ?: r.firstOrNull().orEmpty()).take(2).uppercase(Locale.ROOT)
+                val mono = (rest.firstOrNull { it.any(Char::isLetter) } ?: r.firstOrNull().orEmpty()).take(2).uppercase()
                 Box(Modifier.size(20.dp).background(p.surfaceRaised, androidx.compose.foundation.shape.RoundedCornerShape(4.dp)), contentAlignment = Alignment.Center) {
                     Text(mono, color = p.text2, style = FinType.caption.copy(fontSize = 9.sp))
                 }

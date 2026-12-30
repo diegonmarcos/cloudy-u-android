@@ -7,8 +7,13 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /** #2219 AGI > Context > Memory: metadata only. A sealed body must never be kept or rendered; each rule is checked against an answer that tries to carry one. */
+@RunWith(RobolectricTestRunner::class)   // the ops chain logs through android.util.Log
+@Config(sdk = [34])
 class StoresMemory2219Test {
     private val secret = "-----BEGIN AGE ENCRYPTED FILE----- SECRETBODY"
     private val answer = """{"count":2,"entries":[

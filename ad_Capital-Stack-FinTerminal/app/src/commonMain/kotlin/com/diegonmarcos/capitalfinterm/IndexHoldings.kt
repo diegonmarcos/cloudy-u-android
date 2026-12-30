@@ -1,10 +1,9 @@
 package com.diegonmarcos.capitalfinterm
 
-import java.util.Locale
+import com.diegonmarcos.capitalfinterm.json.JSONObject
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
-import org.json.JSONObject
 
 /** #1663 one constituent of an index: its ticker, its symbol at the quote source, its name and its weight in the index, in %. */
 data class IndexHolding(val ticker: String, val symbol: String, val name: String, val sector: String, val weight: Double)
@@ -121,8 +120,8 @@ object IndexHoldings {
         return known.sumOf { it.contribution!! } to known.sumOf { it.holding.weight }
     }
 
-    private fun f2(v: Double): String = String.format(Locale.ROOT, "%.2f", v)
-    private fun s2(v: Double?): String = v?.let { String.format(Locale.ROOT, "%+.2f", it) } ?: FinFormat.DASH
+    private fun f2(v: Double): String = finFmt("%.2f", v)
+    private fun s2(v: Double?): String = v?.let { finFmt("%+.2f", it) } ?: FinFormat.DASH
 
     /** The table's cells, one line per shown holding in weight order: [ticker and name, weight %, performance %, contribution pp], then the rest of the index when any. */
     fun table(rows: List<BreakdownRow>, restLabel: String): List<List<String>> {

@@ -1,6 +1,5 @@
 package com.diegonmarcos.capitalfinterm
 
-import java.util.Locale
 
 /**
  * #1832 the text of the volatility sub-page's tables, built here (not in the composable) so a test can freeze what the screen shows: the existing
@@ -20,7 +19,7 @@ object MarkzScreen {
     /** The one-line legend under the fit table: each short basis label spelled out in full. */
     fun garchLegend(d: MarkzDecl): String = listOf("capped", "targeted", "fitted", "defaults").joinToString(" · ") { d.word("st_g_s_$it") + " = " + d.word("st_g_$it") }
 
-    private fun sci(v: Double): String = if (v.isFinite()) String.format(Locale.US, "%.3e", v) else "n/a"
+    private fun sci(v: Double): String = if (v.isFinite()) finFmt("%.3e", v) else "n/a"
     private fun f(v: Double, n: Int): String = if (v.isFinite()) Markz.fixed(v, n) else "n/a"
 
     fun garchRows(d: MarkzDecl, vols: List<MarkzVols>, annual: Int): List<List<String>> {

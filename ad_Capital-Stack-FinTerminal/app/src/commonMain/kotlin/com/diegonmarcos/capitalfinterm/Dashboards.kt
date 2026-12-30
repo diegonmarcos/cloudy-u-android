@@ -1,6 +1,6 @@
 package com.diegonmarcos.capitalfinterm
 
-import org.json.JSONObject
+import com.diegonmarcos.capitalfinterm.json.JSONObject
 
 /** One panel of a dashboard (data/dashboards.json). It is live (`fetch`), a static layout (`alloc`) or a placeholder (`placeholder`). */
 data class Panel(

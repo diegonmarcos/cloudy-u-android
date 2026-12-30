@@ -173,7 +173,7 @@ object GitAuthChain {
      */
     fun resolve(
         chain: List<Rung>,
-        store: GitCredentialStore?,
+        store: GitSecretStore?,
         credentialId: String,
     ): Outcome {
         val steps = mutableListOf<Step>()
@@ -191,7 +191,7 @@ object GitAuthChain {
             val answer = try {
                 rung.attempt()
             } catch (t: Throwable) {
-                Answer.Unreachable(t.message ?: t.javaClass.simpleName)
+                Answer.Unreachable(t.message ?: t::class.simpleName ?: "error")
             }
             when (answer) {
                 is Answer.Credential -> {

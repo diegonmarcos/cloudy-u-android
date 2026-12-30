@@ -54,6 +54,8 @@ import com.diegonmarcos.capitalfinterm.IndexLink
 import com.diegonmarcos.capitalfinterm.Quote
 import com.diegonmarcos.capitalfinterm.QuotesDecl
 import com.diegonmarcos.capitalfinterm.QuotesStore
+import com.diegonmarcos.capitalfinterm.finFmt
+import com.diegonmarcos.capitalfinterm.json.JSONObject
 import com.diegonmarcos.capitalfinterm.ui.fin.FinCard
 import com.diegonmarcos.capitalfinterm.ui.fin.FinChip
 import com.diegonmarcos.capitalfinterm.ui.fin.FinDim
@@ -64,15 +66,13 @@ import com.diegonmarcos.capitalfinterm.ui.fin.LocalFinPalette
 import com.diegonmarcos.superapp.fleetdata.DataSource
 import com.diegonmarcos.superapp.fleetdata.FleetData
 import com.diegonmarcos.superapp.fleetdata.FleetDataReader
-import java.io.File
-import org.json.JSONObject
-import java.io.InputStream
-import java.net.HttpURLConnection
-import java.net.URL
-import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.InputStream
+import java.net.HttpURLConnection
+import java.net.URL
 
 /** #1663 test tags: the card of tappable indices on World Indices Equity, an index's breakdown page (+ key), its treemap, its state line. */
 const val INDEX_LINKS = "index_links"
@@ -202,8 +202,8 @@ private fun StateLine(text: String) {
 }
 
 private fun topLabel(n: Int): String = if (n <= 0) "All" else "Top $n"
-private fun pct(v: Double): String = String.format(Locale.ROOT, "%.1f", v)
-private fun signed(v: Double): String = String.format(Locale.ROOT, "%+.2f", v)
+private fun pct(v: Double): String = finFmt("%.1f", v)
+private fun signed(v: Double): String = finFmt("%+.2f", v)
 
 @Composable
 private fun Breakdown(
@@ -234,7 +234,7 @@ private fun Breakdown(
     }
     rows.getOrNull(picked)?.let { r ->
         Text(
-            IndexHoldings.label(r.holding) + "  ·  weight ${String.format(Locale.ROOT, "%.2f", r.holding.weight)} %  ·  $period " +
+            IndexHoldings.label(r.holding) + "  ·  weight ${finFmt("%.2f", r.holding.weight)} %  ·  $period " +
                 (r.perf?.let { signed(it) + " %" } ?: "n/a") + "  ·  contribution " + (r.contribution?.let { signed(it) + " pp" } ?: "n/a"),
             Modifier.testTag("index_picked"), color = p.text, style = FinType.body,
         )
@@ -324,7 +324,7 @@ private fun Treemap(rows: List<BreakdownRow>, scale: Double, width: Dp, picked: 
             if (mDp < 14f) return@forEachIndexed
             // a numeric exchange code (Tokyo 6857) says nothing on a tile: the company's first word stands in for it
             val ticker = tileName(row.holding)
-            val change = row.perf?.let { String.format(Locale.ROOT, "%+.2f%%", it) }
+            val change = row.perf?.let { finFmt("%+.2f%%", it) }
             // sizes from the tile: the badge a share of the short side, the text from the long ones
             val badge = (m * 0.42f).coerceIn(with(density) { 10.dp.toPx() }, with(density) { 34.dp.toPx() })
             val textPx = (m * 0.16f).coerceIn(with(density) { 8.dp.toPx() }, with(density) { 17.dp.toPx() })
@@ -364,7 +364,7 @@ private fun Legend(scale: Double) {
         stops.forEach { s ->
             val v = s * scale
             Box(Modifier.weight(1f).height(18.dp).clip(RoundedCornerShape(3.dp)).background(tileColor(if (s == 0.0) 0.0001 else v, scale)), contentAlignment = Alignment.Center) {
-                Text(if (s == 0.0) "0 %" else String.format(Locale.ROOT, "%+.1f %%", v), color = Color.White, style = FinType.caption.copy(fontSize = 9.sp))
+                Text(if (s == 0.0) "0 %" else finFmt("%+.1f %%", v), color = Color.White, style = FinType.caption.copy(fontSize = 9.sp))
             }
         }
     }

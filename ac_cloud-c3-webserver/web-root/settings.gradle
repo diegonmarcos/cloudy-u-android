@@ -1,6 +1,7 @@
 // #2490 the WEB root (build.json::web.root): `gradle -Pfleet.wasm=true :web:wasmJsBrowserDistribution`, run here, builds the page of this app from the web module (under native.kotlin.dir) and the fleet's
 // multiplatform libs. The APK has its own gradle root (src-tauri/gen/android), which includes that module too.
 pluginManagement {
+    includeBuild('../../ab_cloud-libs-shared/build-logic')   // #2490 fleet.kmp.lib (libs:platform)
     repositories {
         google()
         maven { name = "MavenCentralGoogleMirror"; url = "https://maven-central.storage-download.googleapis.com/maven2/" }

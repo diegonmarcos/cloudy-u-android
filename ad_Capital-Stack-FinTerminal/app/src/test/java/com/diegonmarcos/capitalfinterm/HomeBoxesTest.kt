@@ -1,13 +1,13 @@
 package com.diegonmarcos.capitalfinterm
 
-import java.io.File
-import org.json.JSONObject
+import com.diegonmarcos.capitalfinterm.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 /**
  * #1786 the Homepage boxes (data/home-boxes.json): EQ World Indices Equity lists the major economies' indices, every HG page lists its instruments with

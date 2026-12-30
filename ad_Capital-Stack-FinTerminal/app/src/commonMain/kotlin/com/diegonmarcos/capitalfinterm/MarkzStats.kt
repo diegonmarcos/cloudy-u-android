@@ -1,10 +1,9 @@
 package com.diegonmarcos.capitalfinterm
 
-import org.json.JSONObject
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneOffset
+import com.diegonmarcos.capitalfinterm.json.JSONObject
+import com.diegonmarcos.fleet.platform.FleetDate
 import kotlin.math.pow
+import kotlin.math.roundToLong
 import kotlin.math.sqrt
 
 /** #1832 one long-only portfolio of the optimiser: its weights (fractions, the assets' order), E(Rp) and sigma_p in percent, its Sharpe ratio. */
@@ -33,23 +32,23 @@ data class MarkzStatsResult(
  */
 object MarkzStats {
     /** A Yahoo chart answer (the quote source of data/quotes.json) -> its daily closes, one per UTC day (the last of a day wins), oldest first. */
-    fun closes(chart: String): List<Pair<LocalDate, Double>> = runCatching {
+    fun closes(chart: String): List<Pair<FleetDate, Double>> = runCatching {
         val r = JSONObject(chart).getJSONObject("chart").getJSONArray("result").getJSONObject(0)
         val ts = r.getJSONArray("timestamp")
         val cs = r.getJSONObject("indicators").getJSONArray("quote").getJSONObject(0).getJSONArray("close")
-        val m = java.util.TreeMap<LocalDate, Double>()
+        val m = LinkedHashMap<FleetDate, Double>()
         for (i in 0 until minOf(ts.length(), cs.length())) {
             if (cs.isNull(i)) continue
             val v = cs.getDouble(i)
             if (!v.isFinite() || v <= 0) continue
-            m[Instant.ofEpochSecond(ts.getLong(i)).atZone(ZoneOffset.UTC).toLocalDate()] = v
+            m[utcDate(ts.getLong(i))] = v
         }
-        m.entries.map { it.key to it.value }
+        m.entries.map { it.key to it.value }.sortedBy { it.first }
     }.getOrDefault(emptyList())
 
     /** The closes of every series on the days all of them have, oldest first: (days, closes per series). */
-    fun aligned(series: List<List<Pair<LocalDate, Double>>>): Pair<List<LocalDate>, List<List<Double>>> {
-        if (series.isEmpty() || series.any { it.isEmpty() }) return emptyList<LocalDate>() to series.map { emptyList<Double>() }
+    fun aligned(series: List<List<Pair<FleetDate, Double>>>): Pair<List<FleetDate>, List<List<Double>>> {
+        if (series.isEmpty() || series.any { it.isEmpty() }) return emptyList<FleetDate>() to series.map { emptyList<Double>() }
         val maps = series.map { it.toMap() }
         val days = maps.map { it.keys }.reduce { a, b -> a.intersect(b) }.sorted()
         return days to maps.map { m -> days.map { m.getValue(it) } }
@@ -116,7 +115,7 @@ object MarkzStats {
 
     /** Every long-only weight vector of [n] assets on a [step] grid summing to 1. */
     fun grid(n: Int, step: Double): List<List<Double>> {
-        val k = Math.round(1.0 / step).toInt()
+        val k = (1.0 / step).roundToLong().toInt()
         val out = ArrayList<List<Double>>()
         fun rec(prefix: List<Int>, left: Int) {
             if (prefix.size == n - 1) { out += (prefix + left).map { it.toDouble() / k }; return }
@@ -149,7 +148,7 @@ object MarkzStats {
      * percent, null = none): returns over the last [MarkzStatsDecl.windowDays] common days, the four volatilities, the correlation matrix, the
      * benchmark's annualised return over every common day. Null when fewer than three common days were read.
      */
-    fun compute(decl: MarkzStatsDecl, ids: List<String>, closes: List<List<Pair<LocalDate, Double>>>, implied: List<Double?>): MarkzStatsResult? {
+    fun compute(decl: MarkzStatsDecl, ids: List<String>, closes: List<List<Pair<FleetDate, Double>>>, implied: List<Double?>): MarkzStatsResult? {
         val (days, cl) = aligned(closes)
         if (days.size < 3) return null
         // one cleaned series for every model: a return that is a bad print in any series is dropped from all of them (the series stay aligned)

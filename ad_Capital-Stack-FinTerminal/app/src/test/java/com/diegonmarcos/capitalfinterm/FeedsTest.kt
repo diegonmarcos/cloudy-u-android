@@ -1,6 +1,6 @@
 package com.diegonmarcos.capitalfinterm
 
-import org.json.JSONObject
+import com.diegonmarcos.capitalfinterm.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue

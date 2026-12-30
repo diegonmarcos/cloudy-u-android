@@ -103,7 +103,8 @@ else:
 kt = os.path.join(app, "app/src/main/java/com/diegonmarcos/capitalfinterm")
 names = [r["name"] for r in roots.values()] + [c["name"] for c in cur] + [c["name"] for c in com]
 for fn in ("Quotes.kt", "QuotesStore.kt", "ui/QuotePages.kt"):
-    src = open(os.path.join(kt, fn), encoding="utf-8").read()
+    cm = os.path.join(app, "app/src/commonMain/kotlin/com/diegonmarcos/capitalfinterm", fn)  # #2490
+    src = open(cm if os.path.isfile(cm) else os.path.join(kt, fn), encoding="utf-8").read()
     for n in names:
         if '"%s"' % n in src: bad.append("Q5 %s names the declared %r" % (fn, n))
     if re.search(r"\b\d+(\.\d+)?\.sp\b", src): bad.append("Q5 %s has an sp literal" % fn)
@@ -147,7 +148,7 @@ mutant "a quote is a string"              "$J;d=L('data/quotes-snapshot.json');k
 mutant "a quote is invented for an undeclared symbol" "$J;d=L('data/quotes-snapshot.json');d['quotes']['FAKE=F']=dict(list(d['quotes'].values())[0]);D('data/quotes-snapshot.json',d)" "FAKE=F is not a declared symbol"
 mutant "a quote is invented for a root with no free source" "$J;d=L('data/quotes-snapshot.json');d['quotes']['FDAXZ26.EUX']=dict(list(d['quotes'].values())[0]);D('data/quotes-snapshot.json',d)" "Q4 a quote exists for FDAX"
 mutant "the snapshot loses its source"    "$J;d=L('data/quotes-snapshot.json');d['source']='';D('data/quotes-snapshot.json',d)" "the snapshot has no source"
-mutant "Kotlin names an instrument"       "$APPEND;a('$KT/Quotes.kt','\\nval x = \"Gold\"\\n')" "Q5 Quotes.kt names the declared 'Gold'"
+mutant "Kotlin names an instrument"       "$APPEND;a('app/src/commonMain/kotlin/com/diegonmarcos/capitalfinterm/Quotes.kt','\\nval x = \"Gold\"\\n')" "Q5 Quotes.kt names the declared 'Gold'"
 mutant "Kotlin types an sp literal"       "$APPEND;a('$KT/ui/QuotePages.kt','\\nval y = 12.sp\\n')" "Q5 ui/QuotePages.kt has an sp literal"
 mutant "Kotlin spells an address"         "$APPEND;a('$KT/QuotesStore.kt','\\nval u = \"https://example.test/\"\\n')" "Q5 QuotesStore.kt spells an address"
 [ "$FAILS" -eq 0 ] && echo "ALL GREEN" || { echo "$FAILS FAILED"; exit 1; }

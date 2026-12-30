@@ -1,20 +1,20 @@
 package com.diegonmarcos.capitalfinterm
 
-import java.io.IOException
-import java.time.LocalDate
-import org.json.JSONObject
+import com.diegonmarcos.capitalfinterm.json.JSONObject
+import com.diegonmarcos.fleet.platform.FleetDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.IOException
 
 /** #1539 the Portfolios and Performance pages: the Top 3, the performance math (simple returns for the windows, CAGR for 3y, the rebalancing rule) on fixture prices, and n/a instead of invented returns. */
 class PmPerformanceTest {
     private val perf = PmPortfolios.perf(DataFiles.pmJson)
     private val dashboards = Dashboards.parse(DataFiles.dashboardsJson)
     private val decl = PmPortfolios.parse(DataFiles.pmJson) { id -> Dashboards.byId(dashboards, id)?.entry ?: id }
-    private fun d(s: String) = LocalDate.parse(s)
+    private fun d(s: String) = FleetDate.parse(s)
     private fun series(vararg p: Pair<String, Double>) = PriceSeries(p.map { d(it.first) }, p.map { it.second })
 
     @Test fun top3AreTheThreeLargestNonZeroAllocationsWithTheDeclaredOrderBreakingTies() {
