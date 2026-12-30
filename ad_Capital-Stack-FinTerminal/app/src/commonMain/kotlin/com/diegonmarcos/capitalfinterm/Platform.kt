@@ -44,3 +44,6 @@ expect fun platformHttp(maxBytes: Int): Http
 
 /** The IANA id of the zone the device is in ("Europe/Madrid"). */
 expect fun platformZoneId(): String
+
+/** A GET of the private mesh: plain http is allowed to [hosts] only (WireGuard encrypts the hop). */
+expect fun platformMeshHttp(connectMs: Int, readMs: Int, hosts: Set<String>): Http

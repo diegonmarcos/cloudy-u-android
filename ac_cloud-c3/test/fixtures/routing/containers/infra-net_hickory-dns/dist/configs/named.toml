@@ -34,6 +34,127 @@ zone_type = "Primary"
 file = "diegonmarcos.com.zone"
 
 
+# ── Public pages (#1979): forwarded to public DNS, never the hub ──
+[[zones]]
+zone = "linktree.diegonmarcos.com"
+zone_type = "External"
+
+[zones.stores]
+type = "forward"
+
+[[zones.stores.name_servers]]
+ip = "1.1.1.1"
+connections = [
+  { protocol = { type = "udp" } },
+  { protocol = { type = "tcp" } }
+]
+
+
+[[zones.stores.name_servers]]
+ip = "8.8.8.8"
+connections = [
+  { protocol = { type = "udp" } },
+  { protocol = { type = "tcp" } }
+]
+
+
+
+[[zones]]
+zone = "www.diegonmarcos.com"
+zone_type = "External"
+
+[zones.stores]
+type = "forward"
+
+[[zones.stores.name_servers]]
+ip = "1.1.1.1"
+connections = [
+  { protocol = { type = "udp" } },
+  { protocol = { type = "tcp" } }
+]
+
+
+[[zones.stores.name_servers]]
+ip = "8.8.8.8"
+connections = [
+  { protocol = { type = "udp" } },
+  { protocol = { type = "tcp" } }
+]
+
+
+
+[[zones]]
+zone = "nexus.diegonmarcos.com"
+zone_type = "External"
+
+[zones.stores]
+type = "forward"
+
+[[zones.stores.name_servers]]
+ip = "1.1.1.1"
+connections = [
+  { protocol = { type = "udp" } },
+  { protocol = { type = "tcp" } }
+]
+
+
+[[zones.stores.name_servers]]
+ip = "8.8.8.8"
+connections = [
+  { protocol = { type = "udp" } },
+  { protocol = { type = "tcp" } }
+]
+
+
+
+[[zones]]
+zone = "suite.diegonmarcos.com"
+zone_type = "External"
+
+[zones.stores]
+type = "forward"
+
+[[zones.stores.name_servers]]
+ip = "1.1.1.1"
+connections = [
+  { protocol = { type = "udp" } },
+  { protocol = { type = "tcp" } }
+]
+
+
+[[zones.stores.name_servers]]
+ip = "8.8.8.8"
+connections = [
+  { protocol = { type = "udp" } },
+  { protocol = { type = "tcp" } }
+]
+
+
+
+[[zones]]
+zone = "maps.diegonmarcos.com"
+zone_type = "External"
+
+[zones.stores]
+type = "forward"
+
+[[zones.stores.name_servers]]
+ip = "1.1.1.1"
+connections = [
+  { protocol = { type = "udp" } },
+  { protocol = { type = "tcp" } }
+]
+
+
+[[zones.stores.name_servers]]
+ip = "8.8.8.8"
+connections = [
+  { protocol = { type = "udp" } },
+  { protocol = { type = "tcp" } }
+]
+
+
+
 # ── Root forwarder (everything else → declared upstream DNS) ──
 [[zones]]
 zone = "."

@@ -139,7 +139,7 @@ private fun Analytics(book: MoneyBook, decl: MoneyDecl, switch: @Composable () -
     val colors = remember(rows) { rows.map { it.category }.distinct().sorted().mapIndexed { i, c -> c to M.series[i % M.series.size] }.toMap() }
 
     Hero(switch) {
-        if (sample) SampleBadge("sample data")
+        if (sample) SampleBadge("SAMPLE \u00b7 no statement imported")
         BigAmount(currency, sum.total)
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Text("spent \u00b7 ${period.label} \u00b7 to ${w.end.short()}", color = M.soft, fontSize = 12.sp)
@@ -374,7 +374,7 @@ private fun Statements(book: MoneyBook, switch: @Composable () -> Unit, notice: 
     Hero(switch) {
         if (sample) SampleBadge()
         BigAmount(currency, -latest.sumOf { it.amount }, 52)
-        Text("$newest \u00b7 ${latest.size} payments \u00b7 ${months.size} statements" + if (sample) " \u00b7 sample data" else "", color = M.soft, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp, bottom = 8.dp))
+        Text("$newest \u00b7 ${latest.size} payments \u00b7 ${months.size} statements" + if (sample) " \u00b7 no statement imported" else "", color = M.soft, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp, bottom = 8.dp))
     }
     if (sample) SampleNotice(notice)
 

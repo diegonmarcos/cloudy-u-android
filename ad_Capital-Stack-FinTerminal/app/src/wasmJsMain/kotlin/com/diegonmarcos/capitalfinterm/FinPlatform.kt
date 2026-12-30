@@ -8,6 +8,8 @@ import com.diegonmarcos.fleet.platform.FleetContext
 import com.diegonmarcos.fleet.platform.FleetIOException
 import com.diegonmarcos.fleet.platform.FleetPlatform
 import com.diegonmarcos.fleet.platform.KvStore
+import kotlin.io.encoding.Base64
+import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlinx.datetime.TimeZone
 
 /* The browser actuals of commonMain's Platform.kt; Android's are in app/src/androidMain. */
@@ -65,3 +67,23 @@ actual fun platformHttp(maxBytes: Int): Http = object : Http {
 }
 
 actual fun platformZoneId(): String = TimeZone.currentSystemDefault().id
+
+/** No blocking GET on web yet: a mesh source reads as unreachable, which is what the page then says. */
+actual fun platformMeshHttp(connectMs: Int, readMs: Int, hosts: Set<String>): Http = platformHttp(0)
+
+/** The same values as BuildConfig, from the documents the web build bakes (app/build.gradle ext.fleetWebDocs). */
+@OptIn(ExperimentalEncodingApi::class)
+actual fun platformBaked(): FinBaked = FleetPlatform.current.docs.let { docs ->
+    fun b64(name: String) = Base64.encode(docs.require(name).encodeToByteArray())
+    FinBaked(
+        sectionsB64 = b64("ui.sections"),
+        bottomNav = docs.require("ui.bottom_nav"),
+        defaultSection = docs.require("ui.default_section"),
+        stacksB64 = b64("ui.stacks"),
+        redirectsB64 = b64("ui.redirects"),
+        targetsB64 = b64("ui.targets"),
+        navUiB64 = b64("ui.nav_ui"),
+        fleetMeshB64 = b64("fleet.mesh"),
+        gitShortSha = docs.require("git_short_sha"),
+    )
+}

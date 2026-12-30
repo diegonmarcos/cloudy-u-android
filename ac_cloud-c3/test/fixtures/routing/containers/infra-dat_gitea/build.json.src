@@ -57,7 +57,7 @@
         "cloud-me_vault",
         "cloud-me-pvt-vault"
       ],
-      "_exclude_doc": "Repo names to skip entirely (exact match against github-repos.json .repos[].name — see expandGiteaMirrors in 1_cloud-configs/src/derive/cloud-data-config-consolidated.ts). Empty = mirror every non-fork repo in the inventory. cloud-vault is hard-excluded as defense in depth: mirror privacy otherwise depends solely on the inventory's private:true flag, and that same derived-flag mechanism already republished cloud-data (also private) as a public mirror once before it existed (see _mirrors_doc above). A credential store must not depend on a single flag being right every time. cloud-me_vault is the SAME credential store under its current GitHub name: api.github.com/repos/diegonmarcos/cloud-vault answers 301 to repository id 1138187048, which is cloud-me_vault (measured 2026-10-01). Excluding only the old name let the renamed vault back into the derived mirror set as an empty private mirror, and GITHUB_MIRROR_TOKEN would have filled it. A rename must update this list; the flake also drops excluded names from the derived set, so a stale inventory cannot re-create one.",
+      "_exclude_doc": "Repo names to skip entirely (exact match against github-repos.json .repos[].name — see expandGiteaMirrors in 1_cloud-configs/src/derive/cloud-data-config-consolidated.ts). Empty = mirror every non-fork repo in the inventory. cloud-vault is hard-excluded as defense in depth: mirror privacy otherwise depends solely on the inventory's private:true flag, and that same derived-flag mechanism already republished cloud-data (also private) as a public mirror once before it existed (see _mirrors_doc above). A credential store must not depend on a single flag being right every time. cloud-me_vault is the SAME credential store under its current GitHub name: api.github.com/repos/diegonmarcos/cloud-vault answers 301 to repository id 1138187048, which is cloud-me_vault (measured 2026-10-01). Excluding only the old name let the renamed vault back into the derived mirror set as an empty private mirror, and GITHUB_TOKEN would have filled it. A rename must update this list; the flake also drops excluded names from the derived set, so a stale inventory cannot re-create one.",
       "retire_duplicates": {
         "cloud-u-android": "cloudy-u-android",
         "cloud-android": "cloudy-u-android",
@@ -76,7 +76,8 @@
     },
     "mirror_interval": "1h",
     "mirror_interval_overrides": {
-      "cloud-me-pvt-my-ai": "10m"
+      "cloud-me-pvt-my-ai": "10m",
+      "cloud-me-pvt-tasks": "10m"
     },
     "_mirror_interval_overrides_doc": "#2134: per-repo mirror interval, converged by PATCH in init-mirrors (converge_interval). cloud-me-pvt-my-ai is the memory store: am-api is its single writer, pushes to GitHub (pushInsteadOf) and reads the base back from this pull-mirror, so the global 1h let it work from a base up to an hour old. 10m is Gitea's floor (mirror.MIN_INTERVAL). am-api additionally re-bases on the push URL when a push is rejected (commitPush), so a stale mirror never loses a write.",
     "gate": {
@@ -127,6 +128,11 @@
           "path": "/data/gitea/gitea.db"
         }
       ]
+    },
+    "gate": {
+      "container_name": "gitea-gate",
+      "public": false,
+      "protocol": "http"
     }
   },
   "docker": {

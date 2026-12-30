@@ -21,6 +21,7 @@ class MainActivity : AppCompatActivity() {
         val platform = AndroidAppPlatform(this, MapDocs(emptyMap()), AndroidStores({ drafts }, { accounts }))
         FleetPlatform.install(platform)
         val push = FleetPush(applicationContext)
-        setContent { AppRoot(platform, null, push) }
+        val signIn = DoorSignIn(applicationContext)
+        setContent { AppRoot(platform, null, push, signIn) }
     }
 }

@@ -3,6 +3,7 @@ name: "Data -> Cloud C3 Deploys pages declarations"
 # #2464 data/deploy_engines.json (Stores > Deploys > Actions, the run watcher) and data/webapps_declared.json (Webapps-Wasm, Webapps-JS)
 # are derived from this and the sibling public repos. Every six hours and on dispatch the job regenerates them and commits what moved.
 # STALENESS GUARD: a push that touches a generator or one of the two files must carry exactly what the generator emits, else red.
+# routing_decl.json and test/fixtures/routing (what DeclEditTest holds it against) are written by one generator run and committed together.
 
 on:
   schedule:
@@ -17,6 +18,7 @@ on:
       - "ac_cloud-c3/data/webapps_declared.json"
       - "ac_cloud-c3/data/gen_routing_decl.py"
       - "ac_cloud-c3/data/routing_decl.json"
+      - "ac_cloud-c3/test/fixtures/routing/**"
       - "1_cicd/src/cicd/deploys-data-regen.yml"
 
 permissions:
@@ -60,8 +62,9 @@ jobs:
         if: github.event_name == 'push'
         run: |
           set -euo pipefail
-          git diff --exit-code -- ac_cloud-c3/data/deploy_engines.json ac_cloud-c3/data/webapps_declared.json ac_cloud-c3/data/routing_decl.json || {
-            echo "::error::deploy_engines.json, webapps_declared.json or routing_decl.json is stale or hand-edited: dispatch this workflow, or run the data/gen_*.py"
+          git add -N ac_cloud-c3/test/fixtures/routing   # a fixture the generator adds counts as a difference
+          git diff --exit-code -- ac_cloud-c3/data/deploy_engines.json ac_cloud-c3/data/webapps_declared.json ac_cloud-c3/data/routing_decl.json ac_cloud-c3/test/fixtures/routing || {
+            echo "::error::deploy_engines.json, webapps_declared.json or routing_decl.json (or its test fixtures) is stale or hand-edited: dispatch this workflow, or run the data/gen_*.py"
             exit 1
           }
       - name: Commit what moved
@@ -70,8 +73,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          f="ac_cloud-c3/data/deploy_engines.json ac_cloud-c3/data/webapps_declared.json ac_cloud-c3/data/routing_decl.json"
-          if git diff --quiet -- $f; then echo "declarations unchanged"; exit 0; fi
+          f="ac_cloud-c3/data/deploy_engines.json ac_cloud-c3/data/webapps_declared.json ac_cloud-c3/data/routing_decl.json ac_cloud-c3/test/fixtures/routing"
+          if [ -z "$(git status --porcelain -- $f)" ]; then echo "declarations unchanged"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add $f

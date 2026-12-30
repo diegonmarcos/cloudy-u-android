@@ -1,5 +1,6 @@
 {
   "name": "wireguard-mesh-ws-tunnel",
+  "configs_image": "wireguard-mesh-ws-tunnel-cfg",
   "taxonomy": {"group": "Infra Apps", "category": "Net-Mesh"},
   "description": "WireGuard-over-TCP/443 fallback for hostile networks (airport / hotel / corporate guest Wi-Fi blocking UDP). Sibling to bb-net_wireguard-mesh (the panel) — this folder owns the wstunnel-server that terminates WSS on gcp-proxy and forwards UDP to the kernel WG listener at 127.0.0.1:51820. UDP/51820 remains the primary transport; this kicks in only when clients can't reach UDP.",
   "category": "tools",

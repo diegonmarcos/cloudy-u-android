@@ -561,7 +561,7 @@
         "id": "accounts",
         "label": "Account tokens",
         "path": "shared_prefs/cloud_inbox_secure_accounts.xml",
-        "what": "The Matrix and Mattermost server, user id and session token of each connected account.",
+        "what": "The Matrix and Mattermost server, user id and session tokens of each connected account.",
         "refetch_cost": "A sign-in again.",
         "invalidation": "Removed on disconnect.",
         "survives_update": true
@@ -585,6 +585,7 @@
     "helpers": [],
     "first_run": "libs:perms",
     "grants": [
+      "matrix.oauth",
       "fleet.endpoints",
       "fleet.bearer"
     ]
