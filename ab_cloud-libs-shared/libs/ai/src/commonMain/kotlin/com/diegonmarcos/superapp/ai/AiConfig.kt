@@ -1,5 +1,7 @@
 package com.diegonmarcos.superapp.ai
 
+import kotlin.concurrent.Volatile
+
 
 /**
  * The shared contract (the served fleet/ai dataset) as the lib reads it: the gateway's paths and mode header,

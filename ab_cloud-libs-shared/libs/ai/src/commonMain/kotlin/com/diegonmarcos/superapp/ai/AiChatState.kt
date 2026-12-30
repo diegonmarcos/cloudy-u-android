@@ -7,7 +7,7 @@ import kotlinx.coroutines.CancellationException
 
 /** The chat's live state: the open session, the answer streaming in, what is being sent, the last error, the catalogue, the question waiting for the user. */
 class AiChatState(private val host: AiHost) {
-    var session by mutableStateOf(host.newSession(host.model, System.currentTimeMillis()))
+    var session by mutableStateOf(host.newSession(host.model, aiNow()))
     var sending by mutableStateOf(false)
     /** The answer so far, while it streams (empty when nothing has arrived or the host does not stream). */
     var streaming by mutableStateOf("")
@@ -127,7 +127,7 @@ class AiChatState(private val host: AiHost) {
     fun chooseAgent(id: String) { if (locked) return; agent = id; host.pickAgent(id) }
     fun pick(id: String) { if (locked) return; model = id; host.model = id }
     fun toggleWeb() { web = !web; host.web = web }
-    fun fresh() { session = host.newSession(model, System.currentTimeMillis()); attachments = emptyList(); error = null; citations = emptyList(); streaming = "" }
+    fun fresh() { session = host.newSession(model, aiNow()); attachments = emptyList(); error = null; citations = emptyList(); streaming = "" }
     fun open(s: AiSession) { session = s; error = null; citations = emptyList(); streaming = ""; if (s.model.isNotBlank()) model = s.model }
 
     /** Renames a stored session; the open one follows. A blank title is ignored. */
@@ -176,15 +176,15 @@ class AiChatState(private val host: AiHost) {
         streaming = ""
         citations = emptyList()
         val before = session
-        session = before.copy(messages = before.messages + AiMsg("user", ask, attachments = atts, at = System.currentTimeMillis()))
+        session = before.copy(messages = before.messages + AiMsg("user", ask, attachments = atts, at = aiNow()))
         val out = try {
-            aiIo { host.sendWith(before, ask, atts, model, web, System.currentTimeMillis(), sink) }
+            aiIo { host.sendWith(before, ask, atts, model, web, aiNow(), sink) }
         } catch (e: CancellationException) {
             sending = false
             decide(false)
             throw e
         } catch (e: Exception) {
-            AiOutcome(session, e.message ?: e.javaClass.simpleName, emptyList())
+            AiOutcome(session, e.message ?: e::class.simpleName.orEmpty(), emptyList())
         }
         session = out.session
         error = out.error

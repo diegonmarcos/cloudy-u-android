@@ -50,7 +50,7 @@ class AiC3mlBackend(
 
     /** Keeps the last response of this thread's call, so chat() can read the gateway's typed error. */
     private class Recording(private val inner: AiHttp) : AiHttp {
-        val last = ThreadLocal<AiHttp.Response?>()
+        val last = AiThreadLocal<AiHttp.Response?>()
         override val streams: Boolean get() = inner.streams
         override fun get(url: String, headers: Map<String, String>, timeoutMs: Int): AiHttp.Response = inner.get(url, headers, timeoutMs)
         override fun post(url: String, headers: Map<String, String>, body: String, timeoutMs: Int, onChunk: ((String) -> Unit)?): AiHttp.Response =

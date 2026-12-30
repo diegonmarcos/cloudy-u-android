@@ -1,5 +1,6 @@
 package com.diegonmarcos.superapp.ai
 
+import kotlin.concurrent.Volatile
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.json.JsonObject
 
@@ -163,7 +164,7 @@ class AiDesign private constructor(private val root: JsonObject) {
         @Volatile private var cached: AiDesign? = null
 
         /** The served design (#1562; the lib's seed asset until Cloud Store serves it), parsed once per process and again after [invalidate]. */
-        fun load(ctx: AiCtx): AiDesign = cached ?: synchronized(this) {
+        fun load(ctx: AiCtx): AiDesign = cached ?: aiLocked(this) {
             cached ?: AiServed.value(ctx, AiServed.DESIGN) { parse(it) }.also { cached = it; AiServed.watch(ctx) }
         }
 

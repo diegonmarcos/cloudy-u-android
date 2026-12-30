@@ -27,15 +27,15 @@ import kotlinx.coroutines.flow.map
  * parse never replaces a seed that parses (it is a refused update, not a crash and not an empty page). AiServedSeedTest pins every seed to its
  * served file; the guard names the five seeds in seed_allowlist.
  */
-object AiServed {
-    const val DESIGN = "ai-design"
-    const val TASKS = "ai-tasks"
-    const val CATALOGUE = "ai-catalogue"
-    const val TABS = "model-tabs"
-    const val SNAPSHOT = "models-snapshot"
+actual object AiServed {
+    actual const val DESIGN = "ai-design"
+    actual const val TASKS = "ai-tasks"
+    actual const val CATALOGUE = "ai-catalogue"
+    actual const val TABS = "model-tabs"
+    actual const val SNAPSHOT = "models-snapshot"
 
     /** dataset -> the bundled seed asset (the same path the lib and Cloud Code's resolver have always read). */
-    val SEED: Map<String, String> = mapOf(
+    actual val SEED: Map<String, String> = mapOf(
         DESIGN to "ai/ai-design.json", TASKS to "ai/ai-tasks.json", CATALOGUE to "ai/ai-catalogue.json",
         TABS to "ai/model-tabs.json", SNAPSHOT to "ai/models-snapshot.json",
     )
@@ -43,7 +43,7 @@ object AiServed {
     /** The dataset now: served and parsed, else the seed parsed. Never throws on a bad served copy; throws only if the seed itself is broken (a build error a test catches). */
     fun <T> state(ctx: Context, dataset: String, parse: (String) -> T): Seeded<T> = ServedDecl.get(ctx, dataset, SEED.getValue(dataset), own = false, parse = parse)
 
-    fun <T> value(ctx: Context, dataset: String, parse: (String) -> T): T =
+    actual fun <T> value(ctx: Context, dataset: String, parse: (String) -> T): T =
         state(ctx, dataset, parse).value ?: error("the seed of $dataset (${SEED[dataset]}) is missing or does not parse")
 
     /** The loading state as a flow: the seed first, then the served dataset on every update; a page collects this to show "built-in" until the served one lands. */
@@ -58,7 +58,7 @@ object AiServed {
      * Registers ONCE per process a content observer on the five served URIs that drops [AiDesign]'s parsed copy when Cloud Store syncs one, so the next
      * [AiDesign.load] reads the served dataset instead of the cold-start seed it parsed first. The reference is held here so it is not collected.
      */
-    fun watch(ctx: Context) {
+    actual fun watch(ctx: Context) {
         if (observer != null) return
         synchronized(this) {
             if (observer != null) return
@@ -76,7 +76,7 @@ object AiServed {
      * then the served one whenever Cloud Store syncs it. [load] runs off the main thread after an update; a [load] that throws keeps the value on screen.
      */
     @Composable
-    fun <T> rememberLive(ctx: Context, initial: () -> T, load: () -> T): State<T> {
+    actual fun <T> rememberLive(ctx: Context, initial: () -> T, load: () -> T): State<T> {
         val first = remember { initial() }
         return produceState(first, ctx) {
             changes(ctx).collect {
