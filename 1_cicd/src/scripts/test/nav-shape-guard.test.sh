@@ -233,7 +233,7 @@ green  "multi-page sections drawn by NavSectionLayout instead of PageTabs" "$KT"
 mutate "a colour handed to the section layout"    "$KT" "s+='\nfun f() { NavSectionLayout(section, null, {}, colors = c) { } }\n'" "passes \`colors\` to NavSectionLayout"
 # N11: ONE shared nav-bars lib; the retired per-bar libs stay gone
 mutate "the shared nav-bars lib loses the side menu layout"   "$UIBARS/src/commonMain/kotlin/com/diegonmarcos/superapp/navbartop2/NavSideMenu.kt" "s=s.replace('fun NavSectionLayout(','fun Gone(')" "N11 $UIBARS: NavSideMenu.kt no longer declares \`fun NavSectionLayout(\`"
-mutate "the shared nav-bars lib loses the Configs card"       "$UIBARS/src/main/kotlin/com/diegonmarcos/superapp/navbartop2/NavModeConfigCard.kt" "s=s.replace('fun NavModeConfigCard(','fun Gone(')" "N11 $UIBARS: NavModeConfigCard.kt no longer declares"
+mutate "the shared nav-bars lib loses the Configs card"       "$UIBARS/src/androidMain/kotlin/com/diegonmarcos/superapp/navbartop2/NavModeConfigCard.kt" "s=s.replace('fun NavModeConfigCard(','fun Gone(')" "N11 $UIBARS: NavModeConfigCard.kt no longer declares"
 mutate "the scroll machine loses a state"                      "$LIB/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavBar.kt" "s=s.replace('enum class ChromeScrollState','enum class Gone')" "N0 ab_cloud-libs-shared/libs/bottomnav: BottomNavBar.kt no longer declares \`enum class ChromeScrollState\`"
 mutate "an app names a retired per-bar lib"                    "$FIX/build.json" "$(J "d['modules']={'libs:nav-bar-bottom':{'dir':'x'}}")" "N11 $FIX: build.json modules name the retired libs:nav-bar-bottom"
 green  "a theme background read through stripSurface" "$FIX/build.json" "$(J "d['ui']['sections'][0]['background']='theme'")" \

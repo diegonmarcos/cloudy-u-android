@@ -17,7 +17,7 @@ bad() { FAIL=$((FAIL+1)); echo "  FAIL: $1"; }
 has() { grep -qE -- "$2" "$1" 2>/dev/null; }
 NAV="$ROOT/ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav"
 KIT="$ROOT/ab_cloud-libs-shared/libs/ui-kit/src/commonMain/kotlin/com/diegonmarcos/superapp/uikit"
-BARS="$ROOT/ab_cloud-libs-shared/libs/ui-nav-bars/src/main/kotlin/com/diegonmarcos/superapp"
+BARS="$ROOT/ab_cloud-libs-shared/libs/ui-nav-bars/src/androidMain/kotlin/com/diegonmarcos/superapp"
 RES="$APP/app/src/main/res"
 
 out="$(python3 - "$APP/build.json" "$RES" <<'PY'
@@ -55,7 +55,7 @@ has "$RES/values/themes.xml" '<style name="Theme\.Superapp"' && ok "T4 Theme.Sup
 for a in fade_in fade_out slide_in_up slide_out_down; do has "$RES/anim/$a.xml" 'android:duration="[0-9]+"' || bad "T4 anim/$a"; done
 
 for o in "navbarbottom/NavBarBottom.kt:BottomSpec" "navbartop1/NavBarTopFirstRow.kt:TopFirstRowSpec" "navbartop2/NavBarTopSecondRow.kt:SecondRowSpec" "navbartop2/NavSideMenu.kt:SideMenuSpec"; do
-  _p="$BARS/${o%%:*}"; [ -f "$_p" ] || _p="${BARS/\/src\/main\//\/src\/commonMain\/}/${o%%:*}"   # #2207 the second row moved to src/commonMain
+  _p="$BARS/${o%%:*}"; [ -f "$_p" ] || _p="${BARS/\/src\/androidMain\//\/src\/commonMain\/}/${o%%:*}"   # #2207 the second row moved to src/commonMain
   has "$_p" "object ${o##*:} \{" || bad "T5 ${o##*:} left ${o%%:*}"
 done
 _p="$ROOT/ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavSearchHtml.kt"; [ -f "$_p" ] || _p="${_p/\/src\/commonMain\//\/src\/main\/}"   # #2216 moved to src/commonMain
