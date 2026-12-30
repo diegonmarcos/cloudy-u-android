@@ -18,6 +18,8 @@ fs.mkdirSync(shots, { recursive: true });
 const { ui, web } = JSON.parse(fs.readFileSync(path.join(app, "build.json"), "utf8"));
 // web.walk_scenes: addresses that are not a ui page (one model's page), each of which must paint its 3D model
 const scenes = web?.walk_scenes || [];
+// web.walk_controls: {"<page>": [top, bottom]}, the band (fractions of the height) where that page draws controls next to a framed page
+const controls = web?.walk_controls || {};
 // one visit per address: a settings page may share its id with a section, and the address opens the section
 const pages = [...new Set(ui.sections.flatMap((s) => (s.pages && s.pages.length ? s.pages : [s]).map((p) => p.id)))].concat(scenes);
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".wasm": "application/wasm", ".json": "application/json", ".ttf": "font/ttf", ".glb": "model/gltf-binary" };
@@ -40,6 +42,34 @@ await context.route("**/*", (route) => {
   if (local && fs.existsSync(local)) return route.fulfill({ status: 200, headers: cors, contentType: TYPES[path.extname(local)] || "application/octet-stream", body: fs.readFileSync(local) });
   return route.fulfill({ status: 200, headers: cors, contentType: "application/json", body: "{}" });
 });
+
+// the share of the commonest colour in a PNG: 1 is a flat area
+async function flatShare(png, top, bottom) {
+  const page = await context.newPage();
+  const share = await page.evaluate(async ({ data, top, bottom }) => {
+    const img = new Image(); img.src = "data:image/png;base64," + data; await img.decode();
+    const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
+    const x = c.getContext("2d"); x.drawImage(img, 0, 0);
+    const d = x.getImageData(0, Math.round(c.height * top), c.width, Math.round(c.height * (bottom - top))).data, n = new Map();
+    for (let i = 0; i < d.length; i += 4) { const k = (d[i] << 16) | (d[i + 1] << 8) | d[i + 2]; n.set(k, (n.get(k) || 0) + 1); }
+    let most = 0; for (const v of n.values()) if (v > most) most = v;
+    return most / (d.length / 4);
+  }, { data: png.toString("base64"), top, bottom });
+  await page.close();
+  return share;
+}
+
+// A framed page can erase what is drawn around it once it has settled: wait for its canvas, then the declared band must not be flat
+async function controlsDrawn(page, [top, bottom]) {
+  for (const until = Date.now() + 60000; Date.now() < until; await page.waitForTimeout(1000)) {
+    const painted = await Promise.all(page.frames().slice(1).map((f) => f.evaluate(() => !!document.querySelector("canvas")).catch(() => false)));
+    if (painted.includes(true)) break;
+  }
+  await page.waitForTimeout(8000);
+  // the whole page is captured and the band cut from the picture: a clipped capture makes the page draw again
+  const share = await flatShare(await page.screenshot(), top, bottom);
+  return share < 0.99 ? null : `${Math.round(share * 100)}% of the band ${top}-${bottom} is one colour`;
+}
 
 // null once a viewer frame shows a painted model, else what the viewer last reported
 async function scene(page) {
@@ -74,11 +104,16 @@ for (const id of pages) {
     const sum = crypto.createHash("sha256").update(shot).digest("hex");
     if (seen.has(sum)) bad.push(`${id} draws exactly what ${seen.get(sum)} draws`);
     seen.set(sum, id);
+    if (controls[id]) {
+      const why = await controlsDrawn(page, controls[id]);
+      if (why) bad.push(`${id} drew no controls: ${why}`);
+    }
   } catch (e) { bad.push(`${id} did not open: ${e.message.split("\n")[0]}`); }
   await page.close();
 }
 
 await browser.close();
 for (const b of bad) console.log("FAIL " + b);
+for (const id of Object.keys(controls)) if (!pages.includes(id)) bad.push(`web.walk_controls names ${id}, which is no page`);
 console.log(`web walk of ${path.basename(app)}: ${pages.length} page(s), ${seen.size} distinct, ${bad.length} failure(s); shots in ${shots}`);
 process.exit(bad.length || !pages.length ? 1 : 0);
