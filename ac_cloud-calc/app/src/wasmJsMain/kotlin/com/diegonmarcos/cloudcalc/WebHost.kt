@@ -19,6 +19,8 @@ import kotlinx.serialization.json.jsonPrimitive
 /** The browser's [CalcHost]: what the shared screens ask that the APK answers from its libraries. */
 internal class WebHost(private val platform: AppPlatform) : CalcHost {
     val sound = WebSound(platform)
+    val recorder = WebRecorder(platform, sound)
+    val lf = WebLf(platform)
 
     /** The same served file the APK reads through Cloud Store, from the mode spec's web address; retried until it answers. */
     @Composable

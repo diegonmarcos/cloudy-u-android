@@ -540,7 +540,8 @@ tasks.withType(Test).configureEach {
 if (findProperty('fleet.wasm') == 'true') {
     apply plugin: 'org.jetbrains.compose'   // puts skiko.mjs beside the page; the root declares the version
     // the sections as the APK computes them (area labels, the vault rows' placeholders and Projects pages), and those rows' page files
-    ext.fleetWebDocs = ['sections.json': new String(uiSectionsB64.decodeBase64(), 'UTF-8'), 'repo_tree.json': new String(uiRepoTreeB64.decodeBase64(), 'UTF-8')] +
+    ext.fleetWebDocs = ['sections.json': new String(uiSectionsB64.decodeBase64(), 'UTF-8'), 'repo_tree.json': new String(uiRepoTreeB64.decodeBase64(), 'UTF-8'),
+                        'details.json': new File(vaultPagesDir, 'details.json').text] +
         (vaultPagesDir.listFiles()?.findAll { it.isDirectory() } ?: []).collectMany { dir ->
             dir.listFiles().collect { f -> ["page:${dir.name}/${f.name - '.json'}".toString(), f.getText('UTF-8')] }
         }.collectEntries()
