@@ -59,7 +59,7 @@
         "needle": "HomeGridBody(homeSections(sections)"
       },
       "ad_Capital-Stack-FinTerminal": {
-        "file": "ad_Capital-Stack-FinTerminal/app/src/main/java/com/diegonmarcos/capitalfinterm/ui/StartPage.kt",
+        "file": "ad_Capital-Stack-FinTerminal/app/src/commonMain/kotlin/com/diegonmarcos/capitalfinterm/ui/StartPage.kt",
         "needle": "HomeGridScreen(sections"
       }
     },

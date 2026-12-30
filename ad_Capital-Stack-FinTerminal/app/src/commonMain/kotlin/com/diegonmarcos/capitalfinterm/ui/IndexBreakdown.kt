@@ -36,7 +36,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalContext
+import com.diegonmarcos.fleet.platform.fleetContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.drawText
@@ -61,7 +61,7 @@ import com.diegonmarcos.capitalfinterm.ui.fin.FinTable
 import com.diegonmarcos.capitalfinterm.ui.fin.FinTitleRow
 import com.diegonmarcos.capitalfinterm.ui.fin.FinType
 import com.diegonmarcos.capitalfinterm.ui.fin.LocalFinPalette
-import kotlinx.coroutines.Dispatchers
+import com.diegonmarcos.fleet.platform.FleetDispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
@@ -95,7 +95,7 @@ fun IndexLinksCard(links: List<IndexLink>, onOpen: (IndexLink) -> Unit) {
  */
 @Composable
 fun IndexBreakdownPage(key: String, onBack: () -> Unit) {
-    val ctx = LocalContext.current
+    val ctx = fleetContext()
     val p = LocalFinPalette.current
     val link = remember(key) { runCatching { AssetData.dashboards(ctx).flatMap { it.breakdown }.firstOrNull { it.key == key } }.getOrNull() }
     val decl = remember { runCatching { QuotesStore.decl(ctx) }.getOrNull() }
@@ -110,7 +110,7 @@ fun IndexBreakdownPage(key: String, onBack: () -> Unit) {
     // the dataset: asked off the main thread, again every few seconds while Cloud Store has not served it
     LaunchedEffect(key) {
         while (baskets == null) {
-            baskets = withContext(Dispatchers.IO) { IndexHoldingsStore.load(ctx) }
+            baskets = withContext(FleetDispatchers.io) { IndexHoldingsStore.load(ctx) }
             asked += 1
             if (baskets == null) delay(3_000)
         }
@@ -124,7 +124,7 @@ fun IndexBreakdownPage(key: String, onBack: () -> Unit) {
         quotes = QuotesStore.liveQuotes()
         fetching = true
         for (batch in shown.map { it.symbol }.chunked(24)) {
-            withContext(Dispatchers.IO) { runCatching { QuotesStore.refresh(decl, batch, force = refresh > 0) } }
+            withContext(FleetDispatchers.io) { runCatching { QuotesStore.refresh(decl, batch, force = refresh > 0) } }
             quotes = QuotesStore.liveQuotes()
         }
         fetching = false
