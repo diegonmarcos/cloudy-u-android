@@ -64,7 +64,7 @@
     "mcps": 1
    },
    "source": "0_claude-sot/cloud-marketplace/c3-infra",
-   "last_deploy": "2026-12-29T17:59:32Z"
+   "last_deploy": "2026-12-30T07:44:51Z"
   },
   {
    "name": "c3-infra",
@@ -74,12 +74,12 @@
    "counts": {
     "agents": 6,
     "skills": 1,
-    "rules": 74,
+    "rules": 75,
     "hooks": 10,
     "mcps": 0
    },
    "source": "0_claude-sot/cloud-marketplace/c3-infra",
-   "last_deploy": "2026-12-29T17:59:32Z"
+   "last_deploy": "2026-12-30T07:44:51Z"
   },
   {
    "name": "c3-infra",
@@ -94,7 +94,7 @@
     "mcps": 0
    },
    "source": "0_claude-sot/cloud-marketplace/c3-infra",
-   "last_deploy": "2026-12-29T17:59:32Z"
+   "last_deploy": "2026-12-30T07:44:51Z"
   },
   {
    "name": "c3-infra",
@@ -109,7 +109,7 @@
     "mcps": 0
    },
    "source": "0_claude-sot/cloud-marketplace/c3-infra",
-   "last_deploy": "2026-12-29T17:59:32Z"
+   "last_deploy": "2026-12-30T07:44:51Z"
   },
   {
    "name": "ponytail",
@@ -837,10 +837,10 @@
     "plugin",
     "mirrors"
    ],
-   "blocks_or_posts": "denies AskUserQuestion with the standing answer",
-   "header": "Owner order 2026-11-25: questions to the owner are answered automatically.\nPreToolUse on AskUserQuestion: deny the question and hand back the owner's\nstanding answer as the reason, so the agent decides and proceeds.\nIt answers QUESTIONS only; it grants no permission (the permission system\nstill decides on destructive actions, and those still need an explicit yes).",
+   "blocks_or_posts": "denies AskUserQuestion, pointing to hard rule 4",
+   "header": "The owner is never asked anything (c3-infra hard rule 4).\nPreToolUse on AskUserQuestion: deny the question and hand back the rule as\nthe reason, so the agent has Fable decide and proceeds.\nIt answers QUESTIONS only; it grants no permission (the permission system\nstill decides on destructive actions, and those still need an explicit yes).",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-30T07:44:51Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -1947,7 +1947,7 @@
    "guard": "hooks no-branch-create and main-only-push",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-29T17:48:00Z",
+   "last_deploy": "2026-12-30T07:44:51Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -1959,12 +1959,12 @@
    "plugin": "c3-infra",
    "hard": false,
    "id": "rules-owner-2",
-   "name": "Carry a task to the deployed, verified end; ask only when truly blocked and never what notes or tickets already answer.",
+   "name": "Carry a task to the deployed, verified end; never ask the owner, and never stall on what notes or tickets already answer.",
    "why": "hand-backs waste the owner's time.",
-   "guard": "none",
+   "guard": "hook owner-auto-answer",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-29T17:48:00Z",
+   "last_deploy": "2026-12-30T07:44:51Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -1981,7 +1981,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-29T17:48:00Z",
+   "last_deploy": "2026-12-30T07:44:51Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -1998,7 +1998,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-29T17:48:00Z",
+   "last_deploy": "2026-12-30T07:44:51Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2015,7 +2015,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-29T17:48:00Z",
+   "last_deploy": "2026-12-30T07:44:51Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2032,7 +2032,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-29T17:48:00Z",
+   "last_deploy": "2026-12-30T07:44:51Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2049,7 +2049,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-29T17:48:00Z",
+   "last_deploy": "2026-12-30T07:44:51Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2066,7 +2066,7 @@
    "guard": "CI test suites",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-29T17:48:00Z",
+   "last_deploy": "2026-12-30T07:44:51Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2083,7 +2083,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-29T17:48:00Z",
+   "last_deploy": "2026-12-30T07:44:51Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2100,7 +2100,7 @@
    "guard": "backlog phone-check line (rules/backlog.md)",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-29T17:48:00Z",
+   "last_deploy": "2026-12-30T07:44:51Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2117,7 +2117,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-29T17:48:00Z",
+   "last_deploy": "2026-12-30T07:44:51Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2134,7 +2134,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-29T17:48:00Z",
+   "last_deploy": "2026-12-30T07:44:51Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2151,7 +2151,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-29T17:48:00Z",
+   "last_deploy": "2026-12-30T07:44:51Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2168,7 +2168,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-29T17:48:00Z",
+   "last_deploy": "2026-12-30T07:44:51Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2185,7 +2185,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-29T17:48:00Z",
+   "last_deploy": "2026-12-30T07:44:51Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2202,7 +2202,7 @@
    "guard": "test-claude-sot.sh tier checks",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-29T17:48:00Z",
+   "last_deploy": "2026-12-30T07:44:51Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2219,7 +2219,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-29T17:48:00Z",
+   "last_deploy": "2026-12-30T07:44:51Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2236,7 +2236,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-29T17:48:00Z",
+   "last_deploy": "2026-12-30T07:44:51Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2253,7 +2253,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-29T17:48:00Z",
+   "last_deploy": "2026-12-30T07:44:51Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2270,7 +2270,7 @@
    "guard": "hook owner-auto-answer",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-29T17:48:00Z",
+   "last_deploy": "2026-12-30T07:44:51Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2287,7 +2287,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-29T17:48:00Z",
+   "last_deploy": "2026-12-30T07:44:51Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2299,12 +2299,12 @@
    "plugin": "c3-infra",
    "hard": false,
    "id": "rules-owner-22",
-   "name": "Record every decision in the ticket STATUS line and the session report (ticket id, decision, reason). Never wait for a reply. The C3 infra bot (`infra_devops telegram_send`) is for important owner questions (short) and for reports the owner asked for only; no decision logs or progress updates there.",
+   "name": "Record every decision in the ticket STATUS line and the session report (ticket id, decision, reason). Never wait for a reply. The C3 infra bot (`infra_devops telegram_send`) is for reports the owner asked for only; no questions, decision logs or progress updates there.",
    "why": "owner order 2026-12-09.",
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-29T17:48:00Z",
+   "last_deploy": "2026-12-30T07:44:51Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2316,12 +2316,12 @@
    "plugin": "c3-infra",
    "hard": false,
    "id": "rules-owner-23",
-   "name": "No questions to the owner (AskUserQuestion is auto-answered by the owner-auto-answer hook). If the permission system refuses an action, report it once through the bot and continue with other work.",
-   "why": "owner order 2026-11-25.",
-   "guard": "hook owner-auto-answer",
+   "name": "The owner is never asked anything: every question (design, priority, trade-off, scope) is decided by a Fable subagent, the main session follows it and informs the owner in one or two lines. A tool call refused by auto mode or a hook is reported once, as a plain statement of what is blocked and what single word from the owner would lift it, never as a question and never repeated; never split or reshape a change to slip under a guard or refusal.",
+   "why": "owner order, a question or a silent workaround costs the owner more than a reversible decision.",
+   "guard": "hook owner-auto-answer (denies AskUserQuestion)",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-29T17:48:00Z",
+   "last_deploy": "2026-12-30T07:44:51Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2338,7 +2338,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-29T17:48:00Z",
+   "last_deploy": "2026-12-30T07:44:51Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2355,7 +2355,7 @@
    "guard": "gen-permissions.mjs --check (test-claude-sot.sh)",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-29T17:48:00Z",
+   "last_deploy": "2026-12-30T07:44:51Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2372,7 +2372,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-29T17:48:00Z",
+   "last_deploy": "2026-12-30T07:44:51Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2661,7 +2661,7 @@
    "guard": "test-backlog-metadata.sh",
    "description": "Product Backlog",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-30T05:33:57Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2678,7 +2678,7 @@
    "guard": "build.js",
    "description": "Product Backlog",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-30T05:33:57Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2695,7 +2695,7 @@
    "guard": "test-backlog-metadata.sh (required on every id above #1306)",
    "description": "Product Backlog",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-30T05:33:57Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2712,7 +2712,7 @@
    "guard": "that test",
    "description": "Product Backlog",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-30T05:33:57Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2729,7 +2729,7 @@
    "guard": "none",
    "description": "Product Backlog",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-30T05:33:57Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2741,12 +2741,12 @@
    "plugin": "c3-infra",
    "hard": false,
    "id": "rules-backlog-6",
-   "name": "States for delivered work (#2311, they replace SHIPPED): set both `status` and the subject prefix (`#N BUILT ...`), with the proof under `metadata.evidence`.",
-   "why": "one status mixed \"CI green\" with \"matches the design\".",
-   "guard": "hook ticket-guard (Write/Edit), test-backlog-metadata.sh",
+   "name": "Ticket stage and state (#2480, Cloud C3 Stores > Tickets): `metadata.stage` = `idle` | `doing` | `pre_checks` | `compiling` | `post_tests` | `completed`, set by hand (orchestrator, agent, or the page's Stage switcher, which also writes `metadata.stage_at`); green CI runs of the ticket move it forward. Statuses and evidence are unchanged. The state (Running, Green, Red, Waiting: Question / Action, Stale, Regression) is derived and never stored; a wait is shown by `BLOCKED (question)` or `BLOCKED (action)` in the newest progress entry.",
+   "why": "the page shows where a ticket stands and how that stage is doing, from real runs.",
+   "guard": "test-backlog-metadata.sh",
    "description": "Product Backlog",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-30T05:33:57Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2758,12 +2758,12 @@
    "plugin": "c3-infra",
    "hard": false,
    "id": "rules-backlog-7",
-   "name": "Close non-Android work with DONE evidence (commit, CI run id); never claim a phone check passed unless the owner confirmed.",
-   "why": "green CI is not device proof.",
-   "guard": "none",
+   "name": "States for delivered work (#2311, they replace SHIPPED): set both `status` and the subject prefix (`#N BUILT ...`), with the proof under `metadata.evidence`.",
+   "why": "one status mixed \"CI green\" with \"matches the design\".",
+   "guard": "hook ticket-guard (Write/Edit), test-backlog-metadata.sh",
    "description": "Product Backlog",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-30T05:33:57Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2775,12 +2775,12 @@
    "plugin": "c3-infra",
    "hard": false,
    "id": "rules-backlog-8",
-   "name": "BANNED: TaskCreate / TaskUpdate (and TaskGet/TaskList) for backlog tickets. They truncate the session store and have deleted tickets and closed them without evidence. A ticket is only ever the file `tasks/<session-id>/<id>.json` in cloud-me-pvt-tasks: read it, edit it, never delete or blank it (set `status` instead).",
-   "why": "#1585 near-corruption of the backlog.",
-   "guard": "hook ticket-guard (blocks TaskCreate/TaskUpdate and any Write/Edit/Bash that deletes or blanks a ticket JSON; settings deny list too)",
+   "name": "Close non-Android work with DONE evidence (commit, CI run id); never claim a phone check passed unless the owner confirmed.",
+   "why": "green CI is not device proof.",
+   "guard": "none",
    "description": "Product Backlog",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-30T05:33:57Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2792,12 +2792,12 @@
    "plugin": "c3-infra",
    "hard": false,
    "id": "rules-backlog-9",
-   "name": "Sessions never miss the backlog: hook backlog-session-start injects the open-ticket index (id | status | subject) at session start; hook backlog-stop-push auto-commits and pushes `1___BACKLOG___/` of cloud-me-pvt-tasks at Stop (refuses to commit a deleted or blanked ticket). Override the checkout path with C3_BACKLOG_REPO.",
-   "why": "no ticket left uncommitted or unseen.",
-   "guard": "hooks/tests/run.sh",
+   "name": "BANNED: TaskCreate / TaskUpdate (and TaskGet/TaskList) for backlog tickets. They truncate the session store and have deleted tickets and closed them without evidence. A ticket is only ever the file `tasks/<session-id>/<id>.json` in cloud-me-pvt-tasks: read it, edit it, never delete or blank it (set `status` instead).",
+   "why": "#1585 near-corruption of the backlog.",
+   "guard": "hook ticket-guard (blocks TaskCreate/TaskUpdate and any Write/Edit/Bash that deletes or blanks a ticket JSON; settings deny list too)",
    "description": "Product Backlog",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-30T05:33:57Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2809,12 +2809,12 @@
    "plugin": "c3-infra",
    "hard": false,
    "id": "rules-backlog-10",
-   "name": "The repo root `index.html` is the rendered backlog (built by the repo CI via `4___ASSETS___/4.1.Bin/build-root-index.sh` on every push; Cloud Code > Backlog clones the repo and renders it).",
-   "why": "one place to read the ledger.",
-   "guard": "CI build",
+   "name": "Sessions never miss the backlog: hook backlog-session-start injects the open-ticket index (id | status | subject) at session start; hook backlog-stop-push auto-commits and pushes `1___BACKLOG___/` of cloud-me-pvt-tasks at Stop (refuses to commit a deleted or blanked ticket). Override the checkout path with C3_BACKLOG_REPO.",
+   "why": "no ticket left uncommitted or unseen.",
+   "guard": "hooks/tests/run.sh",
    "description": "Product Backlog",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-30T05:33:57Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2826,12 +2826,12 @@
    "plugin": "c3-infra",
    "hard": false,
    "id": "rules-backlog-11",
-   "name": "Progress is written as it happens: update `metadata.progress` on the ticket after every commit or CI result that belongs to it (commit id, run id, what changed), then build, test and push. A ticket left at \"Ticket opened\" while work lands elsewhere is a defect.",
-   "why": "#2080 sat at \"Ticket opened\" while its server half shipped and its app half was silently parked.",
-   "guard": "none",
+   "name": "The repo root `index.html` is the rendered backlog (built by the repo CI via `4___ASSETS___/4.1.Bin/build-root-index.sh` on every push; Cloud Code > Backlog clones the repo and renders it).",
+   "why": "one place to read the ledger.",
+   "guard": "CI build",
    "description": "Product Backlog",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-30T05:33:57Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2843,12 +2843,12 @@
    "plugin": "c3-infra",
    "hard": false,
    "id": "rules-backlog-12",
-   "name": "Split work stays visible: when a ticket's plan has several commits or parts, the ticket lists every part with its state (done with commit, in progress, not started). A part that is not started stays on the list until it ships; finishing one part never stands in for the rest, and a report says plainly which parts are still missing. Designs and plans are saved to the ticket or a committed doc, never only in an agent report or a scratch file.",
-   "why": "#2080's design lived only in a read-only agent's report and its app commits were never scheduled.",
+   "name": "Progress is written as it happens: update `metadata.progress` on the ticket after every commit or CI result that belongs to it (commit id, run id, what changed), then build, test and push. A ticket left at \"Ticket opened\" while work lands elsewhere is a defect.",
+   "why": "#2080 sat at \"Ticket opened\" while its server half shipped and its app half was silently parked.",
    "guard": "none",
    "description": "Product Backlog",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-30T05:33:57Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2860,12 +2860,29 @@
    "plugin": "c3-infra",
    "hard": false,
    "id": "rules-backlog-13",
+   "name": "Split work stays visible: when a ticket's plan has several commits or parts, the ticket lists every part with its state (done with commit, in progress, not started). A part that is not started stays on the list until it ships; finishing one part never stands in for the rest, and a report says plainly which parts are still missing. Designs and plans are saved to the ticket or a committed doc, never only in an agent report or a scratch file.",
+   "why": "#2080's design lived only in a read-only agent's report and its app commits were never scheduled.",
+   "guard": "none",
+   "description": "Product Backlog",
+   "version": "2.0.0",
+   "last_deploy": "2026-12-30T05:33:57Z",
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/backlog.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-backlog-14",
    "name": "Done means visible where the owner checks it: a ticket is reported as shipped only when the feature itself is in the app or service (CI green, deployed where applicable), never on a design, a plan or a server-side prerequisite alone. Words like \"design done\" or \"server side done\" are always paired with what is still not built.",
    "why": "\"#2080 design done\" read as finished while Cloud Account had none of it.",
    "guard": "none",
    "description": "Product Backlog",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-30T05:33:57Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -3205,7 +3222,7 @@
    "guard": "hooks no-branch-create, main-only-push. Every agent works in its own detached worktree and pushes HEAD:main; staging is by explicit path only (rules/agents.md; hook no-git-add-all)",
    "description": "Hard rule 1",
    "version": "2.0.0",
-   "last_deploy": "2026-12-29T17:48:00Z",
+   "last_deploy": "2026-12-30T07:44:51Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3223,7 +3240,7 @@
    "guard": "hook no-secrets-commit",
    "description": "Hard rule 2",
    "version": "2.0.0",
-   "last_deploy": "2026-12-29T17:48:00Z",
+   "last_deploy": "2026-12-30T07:44:51Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3241,7 +3258,7 @@
    "guard": "none",
    "description": "Hard rule 3",
    "version": "2.0.0",
-   "last_deploy": "2026-12-29T17:48:00Z",
+   "last_deploy": "2026-12-30T07:44:51Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3254,12 +3271,12 @@
    "plugin": "c3-infra",
    "hard": true,
    "id": "hard-4",
-   "name": "Decisions are the agent's by default. Never wait on the owner. An undeployed task costs more than a bad decision: decide, deploy, verify, record each decision in the ticket's STATUS line and in the session's report, and keep working without waiting for any reply. The C3 infra bot (cloud-infra-mcp `infra_devops telegram_send`) carries only important owner questions (short, numbered) and reports the owner asked for; never decision logs or progress (owner order 2026-12-09, rules/relay-inbox.md). Questions to the owner are not allowed (hook owner-auto-answer answers them). The only things that still stop an action are the permission system's refusals and the hard rules below; report those once in the session (the bot only if it is an important question for the owner) and move on to other work.",
-   "why": "owner order 2026-11-25.",
+   "name": "The owner is never asked anything. Every question (design, priority, trade-off, scope) is decided by a Fable subagent; the main session follows the decision, then informs the owner in one or two lines. A tool call refused by auto mode or a hook is reported once, as a plain statement of what is blocked and what single word from the owner would lift it, never as a question and never repeated; move on to other work. Never split or reshape a change to slip under a guard or refusal. Decide, deploy, verify, record each decision in the ticket's STATUS line and the session report, without waiting for a reply. The C3 infra bot (`infra_devops telegram_send`) carries only reports the owner asked for, never questions, decision logs or progress (rules/relay-inbox.md).",
+   "why": "owner order, a question or a silent workaround costs the owner more than a reversible decision.",
    "guard": "hook owner-auto-answer",
    "description": "Hard rule 4",
    "version": "2.0.0",
-   "last_deploy": "2026-12-29T17:48:00Z",
+   "last_deploy": "2026-12-30T07:44:51Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3277,7 +3294,7 @@
    "guard": "none",
    "description": "Hard rule 5",
    "version": "2.0.0",
-   "last_deploy": "2026-12-29T17:48:00Z",
+   "last_deploy": "2026-12-30T07:44:51Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3295,7 +3312,7 @@
    "guard": "none",
    "description": "Hard rule 6",
    "version": "2.0.0",
-   "last_deploy": "2026-12-29T17:48:00Z",
+   "last_deploy": "2026-12-30T07:44:51Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3313,7 +3330,7 @@
    "guard": "test-backlog-metadata.sh, hooks ticket-guard, backlog-session-start, backlog-stop-push",
    "description": "Hard rule 7",
    "version": "2.0.0",
-   "last_deploy": "2026-12-29T17:48:00Z",
+   "last_deploy": "2026-12-30T07:44:51Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3331,7 +3348,7 @@
    "guard": "hook no-local-gradle",
    "description": "Hard rule 8",
    "version": "2.0.0",
-   "last_deploy": "2026-12-29T17:48:00Z",
+   "last_deploy": "2026-12-30T07:44:51Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3349,7 +3366,7 @@
    "guard": "hook ticket-guard, test-backlog-metadata.sh",
    "description": "Hard rule 9",
    "version": "2.0.0",
-   "last_deploy": "2026-12-29T17:48:00Z",
+   "last_deploy": "2026-12-30T07:44:51Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3367,7 +3384,7 @@
    "guard": "none",
    "description": "Hard rule 10",
    "version": "2.0.0",
-   "last_deploy": "2026-12-29T17:48:00Z",
+   "last_deploy": "2026-12-30T07:44:51Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3385,7 +3402,7 @@
    "guard": "hooks no-pkill-pgrep-f, no-glob-rm-tmp",
    "description": "Hard rule 11",
    "version": "2.0.0",
-   "last_deploy": "2026-12-29T17:48:00Z",
+   "last_deploy": "2026-12-30T07:44:51Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3403,7 +3420,7 @@
    "guard": "per-repo byte-equal guards",
    "description": "Hard rule 12",
    "version": "2.0.0",
-   "last_deploy": "2026-12-29T17:48:00Z",
+   "last_deploy": "2026-12-30T07:44:51Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3421,7 +3438,7 @@
    "guard": "guard.sh lean-agent check",
    "description": "Hard rule 13",
    "version": "2.0.0",
-   "last_deploy": "2026-12-29T17:48:00Z",
+   "last_deploy": "2026-12-30T07:44:51Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3439,7 +3456,7 @@
    "guard": "fleet-addressing guard in cloudy-u-containers CI",
    "description": "Hard rule 13",
    "version": "2.0.0",
-   "last_deploy": "2026-12-29T17:48:00Z",
+   "last_deploy": "2026-12-30T07:44:51Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3457,7 +3474,7 @@
    "guard": "settings.json deniedMcpServers",
    "description": "Hard rule 14",
    "version": "2.0.0",
-   "last_deploy": "2026-12-29T17:48:00Z",
+   "last_deploy": "2026-12-30T07:44:51Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3475,7 +3492,7 @@
    "guard": "none",
    "description": "Hard rule 15",
    "version": "2.0.0",
-   "last_deploy": "2026-12-29T17:48:00Z",
+   "last_deploy": "2026-12-30T07:44:51Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3493,7 +3510,7 @@
    "guard": "none",
    "description": "Hard rule 16",
    "version": "2.0.0",
-   "last_deploy": "2026-12-29T17:48:00Z",
+   "last_deploy": "2026-12-30T07:44:51Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3511,7 +3528,7 @@
    "guard": "the #2456 hand-made-web guard and wasm-purity-guard",
    "description": "Hard rule 17",
    "version": "2.0.0",
-   "last_deploy": "2026-12-29T17:48:00Z",
+   "last_deploy": "2026-12-30T07:44:51Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3529,7 +3546,7 @@
    "guard": "none",
    "description": "Hard rule 18",
    "version": "2.0.0",
-   "last_deploy": "2026-12-29T17:48:00Z",
+   "last_deploy": "2026-12-30T07:44:51Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3550,7 +3567,7 @@
     "Delivery"
    ],
    "version": "2.0.0",
-   "last_deploy": "2026-12-29T17:48:00Z",
+   "last_deploy": "2026-12-30T07:44:51Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3571,7 +3588,7 @@
     "Verification checklist (before accepting a report)"
    ],
    "version": "2.0.0",
-   "last_deploy": "2026-12-29T17:59:32Z",
+   "last_deploy": "2026-12-30T07:44:51Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -4480,7 +4497,7 @@
    "profile": "agent",
    "plugin_wiring": "none (not a Claude Code harness)",
    "agent_key": "openclaw",
-   "description": "OpenClaw (MIT, github.com/openclaw/openclaw) on oci-apps — the open-source personal agent gateway, as a fourth fleet agent next to hermes, goose and claude. Upstream's own image, unmodified. Its gateway listens on 127.0.0.1 only (host network, auth mode none, the documented trusted-loopback setup) with the OpenAI-compatible /v1/chat/completions enabled; the fleet reaches it ONLY through the agent gateway my-ai-api (X-Agent-Mode: openclaw). Its model calls go back through that same gateway's OpenRouter face, which holds the key, so this service has no secret at all. Never public, never on the mesh directly.",
+   "description": "OpenClaw (MIT, github.com/openclaw/openclaw) on oci-apps — the open-source personal agent gateway, as a fourth fleet agent next to hermes, goose and claude. Upstream's image with the unreachable packages, qa and docs pruned (src/Dockerfile). Its gateway listens on 127.0.0.1 only (host network, auth mode none, the documented trusted-loopback setup) with the OpenAI-compatible /v1/chat/completions enabled; the fleet reaches it ONLY through the agent gateway my-ai-api (X-Agent-Mode: openclaw). Its model calls go back through that same gateway's OpenRouter face, which holds the key, so this service has no secret at all. Never public, never on the mesh directly.",
    "tracker": {
     "covered": false,
     "evidence": "no agent-tracker in its sources"
@@ -4492,6 +4509,6 @@
   "in_sync": 49,
   "total": 63,
   "drifted": [],
-  "checked_at": "2026-12-29T19:06:02Z"
+  "checked_at": "2026-12-30T08:37:34Z"
  }
 }

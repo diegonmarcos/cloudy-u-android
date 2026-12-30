@@ -695,7 +695,7 @@ public fun NavSideRail(entries: List<BottomNavEntry>, selectedId: String?, onSel
                 horizontalArrangement = if (labelled) Arrangement.spacedBy(10.dp) else Arrangement.Center,
             ) {
                 Icon(e.icon, contentDescription = null, tint = if (e.tinted) ink else Color.Unspecified, modifier = Modifier.size(24.dp))
-                if (labelled) Text(e.label, color = ink, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (labelled) Text(e.label, color = ink, fontSize = 12.sp, maxLines = 2)
             }
         }
     }
