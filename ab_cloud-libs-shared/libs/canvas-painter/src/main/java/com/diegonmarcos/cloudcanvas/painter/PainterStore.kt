@@ -1,7 +1,10 @@
 package com.diegonmarcos.cloudcanvas.painter
 
 import java.io.File
-import org.json.JSONObject
+import com.diegonmarcos.cloudcanvas.json.jsonObjectOf
+import com.diegonmarcos.cloudcanvas.json.num
+import com.diegonmarcos.cloudcanvas.json.obj
+import com.diegonmarcos.cloudcanvas.json.str
 
 /**
  * The Painter page's storage (#1808): one JSON file, `<dir>/painter.json`, holding what the page encodes (assets/painter/grid.js
@@ -49,20 +52,20 @@ class PainterStore(private val dir: File) {
 
         /** Version 1, a known shape, mode and layout, a scale 15..100, a #rrggbb colour, an optional Hide-frames mode, and every painted key of its own shape with a colour. */
         fun valid(state: String): Boolean = runCatching {
-            val o = JSONObject(state)
-            if (o.optInt("v") != 1) return false
-            if (o.optString("shape") !in SHAPES || o.optString("mode") !in MODES || o.optString("layout") !in LAYOUTS) return false
-            val scale = o.optDouble("scale", Double.NaN)
+            val o = jsonObjectOf(state)
+            if (o.num("v")?.toInt() != 1) return false
+            if (o.str("shape") !in SHAPES || o.str("mode") !in MODES || o.str("layout") !in LAYOUTS) return false
+            val scale = o.num("scale") ?: Double.NaN
             if (scale.isNaN() || scale < 15 || scale > 100) return false
-            if (!COLOR.matches(o.optString("color"))) return false
-            if (o.has("frames") && o.optString("frames") !in FRAMES) return false
-            val painted = o.optJSONObject("painted") ?: return false
-            for (s in painted.keys()) {
+            if (!COLOR.matches(o.str("color"))) return false
+            if ("frames" in o && o.str("frames") !in FRAMES) return false
+            val painted = o.obj("painted") ?: return false
+            for (s in painted.keys) {
                 if (s !in SHAPES) return false
-                val m = painted.optJSONObject(s) ?: return false
-                for (k in m.keys()) {
+                val m = painted.obj(s) ?: return false
+                for (k in m.keys) {
                     if (!KEY.matches(k) || k.substringBefore(',') !in PREFIX.getValue(s)) return false
-                    if (!COLOR.matches(m.optString(k))) return false
+                    if (!COLOR.matches(m.str(k))) return false
                 }
             }
             true
@@ -70,7 +73,7 @@ class PainterStore(private val dir: File) {
 
         /** How many cells of [shape] are painted in [state] (0 for an invalid state). */
         fun activeCount(state: String, shape: String): Int = runCatching {
-            if (!valid(state)) 0 else JSONObject(state).getJSONObject("painted").optJSONObject(shape)?.length() ?: 0
+            if (!valid(state)) 0 else jsonObjectOf(state).obj("painted")?.obj(shape)?.size ?: 0
         }.getOrDefault(0)
     }
 }

@@ -1,7 +1,16 @@
 package com.diegonmarcos.cloudcanvas.audio
 
 import android.content.res.AssetManager
-import org.json.JSONObject
+import com.diegonmarcos.cloudcanvas.json.jsonObjectOf
+import com.diegonmarcos.cloudcanvas.json.num
+import com.diegonmarcos.cloudcanvas.json.obj
+import com.diegonmarcos.cloudcanvas.json.str
+import com.diegonmarcos.cloudcanvas.json.text
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlin.math.roundToInt
 
 /**
@@ -40,24 +49,26 @@ class SfDecl(
 ) {
     companion object {
         fun parse(json: String): SfDecl {
-            val o = JSONObject(json)
-            val bank = o.getJSONObject("bank")
-            val pr = o.getJSONObject("presets")
-            val dn = o.getJSONObject("drum_notes")
-            val st = o.getJSONObject("settings")
-            val out = o.optJSONObject("output")
-            val kinds = o.getJSONArray("kinds").let { a -> (0 until a.length()).map { a.getString(it) } }
+            val o = jsonObjectOf(json)
+            val bank = o.getValue("bank").jsonObject
+            val pr = o.getValue("presets").jsonObject
+            val dn = o.getValue("drum_notes").jsonObject
+            val st = o.getValue("settings").jsonObject
+            val out = o.obj("output")
+            val kinds = o.getValue("kinds").jsonArray.map { it.jsonPrimitive.content }
             return SfDecl(
-                o.getString("engine"), o.getString("engine_version"), o.getString("engine_licence"),
-                bank.getString("asset"), bank.getString("name"), bank.getString("version"), bank.getString("author"), bank.getString("licence"),
-                o.getInt("audio_groups"), o.getInt("midi_channels"), kinds,
-                pr.keys().asSequence().associateWith { k -> pr.getJSONObject(k).let { Preset(it.getInt("bank"), it.getInt("program"), it.getString("name")) } },
-                dn.keys().asSequence().associateWith { dn.getInt(it) },
-                st.keys().asSequence().map { it to st.getString(it) }.toList(),
-                (out?.optString("sharing_mode", "Exclusive") ?: "Exclusive") == "Exclusive",
-                out?.optInt("ring_bursts", 3) ?: 3,
+                o.text("engine"), o.text("engine_version"), o.text("engine_licence"),
+                bank.text("asset"), bank.text("name"), bank.text("version"), bank.text("author"), bank.text("licence"),
+                o.int("audio_groups"), o.int("midi_channels"), kinds,
+                pr.keys.associateWith { k -> pr.getValue(k).jsonObject.let { Preset(it.int("bank"), it.int("program"), it.text("name")) } },
+                dn.keys.associateWith { dn.int(it) },
+                st.keys.map { it to st.text(it) },
+                (out?.str("sharing_mode", "Exclusive") ?: "Exclusive") == "Exclusive",
+                out?.num("ring_bursts")?.toInt() ?: 3,
             )
         }
+
+        private fun JsonObject.int(key: String): Int = getValue(key).jsonPrimitive.int
 
         /** Where the configuration sits in the APK's assets. */
         const val ASSET = "soundfont/soundfont.json"

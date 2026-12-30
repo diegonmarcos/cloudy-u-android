@@ -3484,8 +3484,56 @@
       {
        "id": "agi_self_healing",
        "label": "Self Healing System",
-       "api": [],
-       "mcp": []
+       "children": [
+        {
+         "id": "agi_healing_system",
+         "label": "System",
+         "api": [],
+         "mcp": []
+        },
+        {
+         "id": "agi_healing_morpheus",
+         "label": "Morpheus",
+         "children": [
+          {
+           "id": "agi_morpheus_workflows",
+           "label": "Workflows",
+           "api": [],
+           "mcp": []
+          },
+          {
+           "id": "agi_morpheus_health",
+           "label": "Health",
+           "api": [],
+           "mcp": []
+          },
+          {
+           "id": "agi_morpheus_fleet",
+           "label": "Fleet",
+           "api": [],
+           "mcp": []
+          },
+          {
+           "id": "agi_morpheus_boards",
+           "label": "Boards",
+           "api": [],
+           "mcp": []
+          }
+         ]
+        },
+        {
+         "id": "agi_healing_watchdog",
+         "label": "Watchdog",
+         "api": [],
+         "mcp": []
+        },
+        {
+         "id": "agi_healing_watchtower",
+         "label": "WatchTower",
+         "api": [],
+         "mcp": []
+        }
+       ]
       }
      ]
     },

@@ -1,6 +1,10 @@
 package com.diegonmarcos.superapp.contacts
 
-import org.json.JSONArray
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 /** One action a channel can perform (chat/mail/call/…), with its URI
  *  TEMPLATE still containing `{placeholder}`s — see [Channels.forPerson]
@@ -36,34 +40,21 @@ data class PersonChannel(val config: ChannelConfig, val value: String, val actio
  */
 object Channels {
 
-    fun parse(json: String): List<ChannelConfig> {
-        val arr = JSONArray(json)
-        val out = ArrayList<ChannelConfig>(arr.length())
-        for (i in 0 until arr.length()) {
-            val o = arr.optJSONObject(i) ?: continue
-            val actionsArr = o.optJSONArray("actions")
-            val actions = ArrayList<ChannelAction>()
-            if (actionsArr != null) {
-                for (j in 0 until actionsArr.length()) {
-                    val a = actionsArr.optJSONObject(j) ?: continue
-                    actions.add(ChannelAction(a.optString("id"), a.optString("label"), a.optString("uri")))
-                }
-            }
-            out.add(
-                ChannelConfig(
-                    id = o.optString("id"),
-                    label = o.optString("label"),
-                    kind = o.optString("kind"),
-                    color = o.optString("color"),
-                    glyph = o.optString("glyph"),
-                    order = o.optInt("order"),
-                    pkg = if (o.has("package") && !o.isNull("package")) o.optString("package") else null,
-                    actions = actions,
-                )
+    fun parse(json: String): List<ChannelConfig> =
+        (Json.parseToJsonElement(json) as JsonArray).filterIsInstance<JsonObject>().map { o ->
+            fun JsonObject.text(key: String) = (this[key] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.content
+            ChannelConfig(
+                id = o.text("id").orEmpty(),
+                label = o.text("label").orEmpty(),
+                kind = o.text("kind").orEmpty(),
+                color = o.text("color").orEmpty(),
+                glyph = o.text("glyph").orEmpty(),
+                order = o.text("order")?.toIntOrNull() ?: 0,
+                pkg = o.text("package"),
+                actions = (o["actions"] as? JsonArray).orEmpty().filterIsInstance<JsonObject>()
+                    .map { a -> ChannelAction(a.text("id").orEmpty(), a.text("label").orEmpty(), a.text("uri").orEmpty()) },
             )
         }
-        return out
-    }
 
     fun forPerson(person: Person, registry: List<ChannelConfig>): List<PersonChannel> {
         return registry.mapNotNull { config ->

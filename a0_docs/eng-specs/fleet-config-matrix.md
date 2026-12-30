@@ -540,7 +540,7 @@ Coverage: 6 covered, 0 gaps.
 
 ## cloud-c3 — `com.diegonmarcos.cloudc3`
 
-Module `ac_cloud-c3`; libs: lib-ai, lib-analytics, lib-bottomnav, lib-core, lib-crash, lib-decisions-link, lib-devtools, lib-fleet-data-client, lib-fleet-endpoints, lib-fleet-endpoints-android, lib-fleet-notify, lib-fleetconfig-model, lib-fleetconfigs-agents, lib-fleetconfigs-logcat, lib-fleetconfigs-xray, lib-health-core-rs, lib-home-grid, lib-json-canvas, lib-location-client, lib-model-catalogue, lib-ops, lib-perms, lib-platform, lib-proj-home, lib-theme-background, lib-ui-icons, lib-ui-kit, lib-ui-nav-bars, lib-updater, lib-web-core.
+Module `ac_cloud-c3`; libs: lib-ai, lib-analytics, lib-bottomnav, lib-core, lib-crash, lib-decisions-link, lib-devtools, lib-fleet-data-client, lib-fleet-endpoints, lib-fleet-endpoints-android, lib-fleet-notify, lib-fleetconfig-model, lib-fleetconfigs-agents, lib-fleetconfigs-logcat, lib-fleetconfigs-xray, lib-health-core-rs, lib-home-grid, lib-json-canvas, lib-location-client, lib-model-catalogue, lib-ops, lib-perms, lib-platform, lib-proj-home, lib-theme-background, lib-ui-icons, lib-ui-kit, lib-ui-nav-bars, lib-updater, lib-watchdog, lib-web-core.
 
 | store | kind | class | migrates | doc |
 |---|---|---|---|---|
@@ -589,6 +589,7 @@ Module `ac_cloud-c3`; libs: lib-ai, lib-analytics, lib-bottomnav, lib-core, lib-
 | `updater_apk_cache_notes` | prefs | device | no | Notes about cached downloaded APKs. |
 | `updater_superseded_sessions` | prefs | device | no | #1551 PackageInstaller session ids this app abandoned because a newer session for the same package replaced them; their delayed INSTALL_FAILED_ABORTED answer is swallowed at the receiver. Device-local, ephemeral session ids; must not migrate to a new phone. |
 | `vpn_console` | prefs | device | no | #2015 Cloud C3 Network > VPN console (VpnPages VpnFragment): key 'baseline' holds the last probe run of the tier x layer matrix as JSON, the reference the next run is compared against. A measurement of this phone's own network paths, re-taken on demand, so it does not migrate. |
+| `watchtower_cache` | prefs | device | no | TTL cache of GitHub workflow-runs responses per repo (<owner>/<repo>/runs.ts/.body). |
 
 | file | class | doc |
 |---|---|---|

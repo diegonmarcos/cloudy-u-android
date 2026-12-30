@@ -21,6 +21,8 @@
         <package android:name="com.diegonmarcos.morpheus" />
         <package android:name="com.diegonmarcos.watchtower" />
         <package android:name="com.diegonmarcos.cloudwebserver" />
+        <!-- #2495 Self Healing > Morpheus > Fleet launches the SuperApp's fleet panel. -->
+        <package android:name="com.diegonmarcos.superapp" />
         <!-- #2327 Cloud Store: its door for GH_TOKEN_REPO, the last source of Stores > Tickets. -->
         <package android:name="com.diegonmarcos.cloudstore" />
     </queries>
