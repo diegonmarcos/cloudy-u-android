@@ -11,13 +11,11 @@ class Inbox(
     val known: List<Network>,
     private val bytes: Transfer = ::transfer,
     private val push: PushDoor? = null,
-    val signIn: SignInDoor? = null,
 ) {
     private val store = platform.secure("accounts")
 
     var matrix: Matrix? = store.getString("matrix.token")?.let {
-        fun kept(key: String) = store.getString("matrix.$key").orEmpty()
-        Matrix(platform.http, MatrixSession(kept("server"), kept("user"), it, kept("refresh"), kept("client"), kept("endpoint"), kept("revoke")), ::keep)
+        Matrix(platform.http, MatrixSession(store.getString("matrix.server").orEmpty(), store.getString("matrix.user").orEmpty(), it))
     }
         private set
     var mattermost: Mattermost? = store.getString("mattermost.token")?.let {
@@ -72,7 +70,7 @@ class Inbox(
     /** Tells each fleet server where this install listens, once per session; an account elsewhere cannot reach the fleet ntfy. */
     suspend fun registerPush() {
         val door = push ?: return
-        fleetMatrix()?.let { m -> once("matrix " + m.session.userId) { m.pusher(door.pushKey, door.gateway, true) } }
+        fleetMatrix()?.let { m -> once("matrix " + m.session.token) { m.pusher(door.pushKey, door.gateway, true) } }
         fleetMattermost()?.let { m -> once("mattermost " + m.session.token) { m.registerDevice("$PUSH_PLATFORM:${door.topic}") } }
         // A registration that failed offline keeps the listener: only having no fleet account stops it.
         door.listen(fleetMatrix() != null || fleetMattermost() != null)
@@ -92,25 +90,11 @@ class Inbox(
     }
 
     suspend fun connectMatrix(server: String, user: String, password: String): Boolean = run {
-        adopt(Matrix.login(platform.http, server, user, password))
-    }
-
-    /** Signs [server]'s account in through the browser; no password passes through this app. */
-    suspend fun signInMatrix(server: String): Boolean = run {
-        val door = signIn ?: throw ApiError(-1, "this device cannot sign in through a browser")
-        adopt(matrixSignIn(platform.http, server, door))
-    }
-
-    private fun keep(s: MatrixSession) {
-        listOf(
-            "server" to s.server, "user" to s.userId, "token" to s.token, "refresh" to s.refresh, "client" to s.client,
-            "endpoint" to s.tokenEndpoint, "revoke" to s.revokeEndpoint,
-        ).forEach { store.putString("matrix.${it.first}", it.second) }
-    }
-
-    private suspend fun adopt(s: MatrixSession) {
-        keep(s)
-        matrix = Matrix(platform.http, s, ::keep).also { it.sync() }
+        val s = Matrix.login(platform.http, server, user, password)
+        store.putString("matrix.server", s.server)
+        store.putString("matrix.user", s.userId)
+        store.putString("matrix.token", s.token)
+        matrix = Matrix(platform.http, s).also { it.sync() }
     }
 
     suspend fun connectMattermost(server: String, user: String, secret: String): Boolean = run {
@@ -123,15 +107,11 @@ class Inbox(
 
     /** Forgets the account here, after taking its push registration off the server. */
     suspend fun disconnect(account: String) {
-        val key = if (account == "matrix") matrix?.session?.userId else mattermost?.session?.token
-        if (pushed.remove("$account $key")) {
+        val token = if (account == "matrix") matrix?.session?.token else mattermost?.session?.token
+        if (pushed.remove("$account $token")) {
             run {
                 if (account == "matrix") push?.let { matrix?.pusher(it.pushKey, it.gateway, false) } else mattermost?.registerDevice("$PUSH_PLATFORM:")
             }
-        }
-        if (account == "matrix") {
-            matrix?.let { m -> run { matrixRevoke(platform.http, m.session) } }
-            listOf("refresh", "client", "endpoint", "revoke").forEach { store.remove("matrix.$it") }
         }
         store.remove("$account.token")
         if (account == "matrix") matrix = null else mattermost = null
