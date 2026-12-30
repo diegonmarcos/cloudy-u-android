@@ -1,29 +1,30 @@
 package com.diegonmarcos.cloudcanvas.ui
 
-import android.content.Context
-import android.content.Intent
-import android.graphics.BitmapFactory
-import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.text.font.FontFamily
 import com.diegonmarcos.cloudcanvas.draw.DocRenderer
 import com.diegonmarcos.cloudcanvas.draw.DrawModel
 import com.diegonmarcos.cloudcanvas.draw.ExportNames
 import com.diegonmarcos.cloudcanvas.draw.Op
 import com.diegonmarcos.cloudcanvas.draw.Pixels
-import com.diegonmarcos.cloudcanvas.draw.PngEncoder
 import com.diegonmarcos.cloudcanvas.draw.Pt
 import com.diegonmarcos.cloudcanvas.draw.RecentColors
 import com.diegonmarcos.cloudcanvas.draw.Tool
+import com.diegonmarcos.cloudcanvas.draw.encodePng
+import com.diegonmarcos.cloudcanvas.draw.imageFromArgb
+import com.diegonmarcos.fleet.platform.KvStore
+import kotlin.time.Clock
 
 /** The state of the Draw page: the document, its bitmaps, the tool settings and the view transform. Held by the shell so a drawing survives a page switch. */
-class DrawController(private val ctx: Context) {
+class DrawController(private val prefs: KvStore, fonts: FontFamily.Resolver) {
     val model = DrawModel()
-    val renderer = DocRenderer()
+    val renderer = DocRenderer(fonts)
 
     /** Bumped after every change of the document: the canvas reads it to redraw. */
     var version by mutableIntStateOf(0)
@@ -34,7 +35,7 @@ class DrawController(private val ctx: Context) {
     var size by mutableFloatStateOf(14f)
     var opacity by mutableFloatStateOf(1f)
     var filled by mutableStateOf(false)
-    var recent by mutableStateOf(RecentColors.decode(prefs().getString("recent", null)))
+    var recent by mutableStateOf(RecentColors.decode(prefs.getString("recent")))
     var message by mutableStateOf<String?>(null)
     var pendingText by mutableStateOf<Pt?>(null)
 
@@ -52,8 +53,6 @@ class DrawController(private val ctx: Context) {
     private var fitted = ""
 
     init { sync() }
-
-    private fun prefs() = ctx.getSharedPreferences("canvas_draw", Context.MODE_PRIVATE)
 
     fun sync() {
         renderer.sync(model.state)
@@ -131,7 +130,7 @@ class DrawController(private val ctx: Context) {
 
     private fun persistRecent() {
         recent = RecentColors(12, recent.list)
-        prefs().edit().putString("recent", recent.encode()).apply()
+        prefs.putString("recent", recent.encode())
     }
 
     fun commitText(text: String) {
@@ -149,10 +148,12 @@ class DrawController(private val ctx: Context) {
         if (!inside(p)) return
         val st = model.state
         var c = st.background
+        val one = IntArray(1)
         for (l in st.layers) {
             if (!l.visible) continue
-            val px = renderer.bitmap(l.id)?.getPixel(p.x.toInt(), p.y.toInt()) ?: continue
-            c = Pixels.over(c, px, l.opacity)
+            val bmp = renderer.bitmap(l.id) ?: continue
+            bmp.readPixels(one, p.x.toInt(), p.y.toInt(), 1, 1)
+            c = Pixels.over(c, one[0], l.opacity)
         }
         color = c or (0xFF shl 24)
     }
@@ -168,15 +169,9 @@ class DrawController(private val ctx: Context) {
     fun setLayerOpacity(id: Int, o: Float) { model.setOpacity(id, o); sync() }
     fun move(id: Int, to: Int) { model.move(id, to); sync() }
 
-    /** Opens a picture as a new layer to paint over, scaled down when it is large. */
-    fun openImage(uri: Uri) {
-        val bmp = runCatching {
-            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            ctx.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
-            var sample = 1
-            while (maxOf(bounds.outWidth, bounds.outHeight) / sample > 2048) sample *= 2
-            ctx.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample }) }
-        }.getOrNull()
+    /** Opens a picture as a new layer to paint over; [read] is the host's decoder (it scales a large one down). */
+    fun openImage(read: () -> ImageBitmap?) {
+        val bmp = read()
         if (bmp == null) { message = "That file could not be opened as a picture."; return }
         model.addLayer("Picture", listOf(Op.Image(bmp, bmp.width, bmp.height)))
         sync()
@@ -186,27 +181,28 @@ class DrawController(private val ctx: Context) {
     /** The flattened picture as PNG bytes: the visible layers over the background. */
     fun png(): ByteArray {
         val st = model.state
-        return PngEncoder.encode(st.width, st.height, renderer.flatten(st))
+        return encodePng(st.width, st.height, renderer.flatten(st))
     }
 
     /** The flattened picture as a bitmap (the Draw Enhancer's input). */
-    fun flattenBitmap(): android.graphics.Bitmap {
+    fun flattenBitmap(): ImageBitmap {
         val st = model.state
-        return android.graphics.Bitmap.createBitmap(renderer.flatten(st), st.width, st.height, android.graphics.Bitmap.Config.ARGB_8888)
+        return imageFromArgb(renderer.flatten(st), st.width, st.height)
     }
 
+    /** Writes the PNG under a timestamped name through the host's [write] and reports the outcome. */
+    inline fun exportTo(write: (String, ByteArray) -> Boolean) {
+        val name = ExportNames.png(Clock.System.now().epochSeconds)
+        message = if (write(name, png())) "Saved $name" else "The folder could not be written. Pick it again."
+    }
+
+    /** Hands the PNG to the host's share action. */
+    fun shareIntent(send: (ByteArray) -> Unit) = send(png())
+
     /** Adds a picture (the Enhancer's result) as a new layer on top, in one undoable step. */
-    fun addImageLayer(name: String, bmp: android.graphics.Bitmap) {
+    fun addImageLayer(name: String, bmp: ImageBitmap) {
         model.addLayer(name, listOf(Op.Image(bmp, bmp.width, bmp.height)))
         sync()
         message = "Added as layer $name."
     }
-
-    fun exportTo(tree: Uri) {
-        val name = ExportNames.png(System.currentTimeMillis() / 1000)
-        val out = Folders.write(ctx, tree, name, "image/png", png())
-        message = if (out != null) "Saved $name" else "The folder could not be written. Pick it again."
-    }
-
-    fun shareIntent(): Intent? = Folders.share(ctx, png(), "cloud-canvas.png", "image/png")
 }

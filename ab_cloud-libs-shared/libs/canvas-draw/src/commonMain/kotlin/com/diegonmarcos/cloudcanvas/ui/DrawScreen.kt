@@ -1,8 +1,5 @@
 package com.diegonmarcos.cloudcanvas.ui
 
-import android.graphics.Color as AColor
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -50,17 +47,13 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.asComposePath
-import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.diegonmarcos.cloudlib.canvas.core.R
 import com.diegonmarcos.cloudcanvas.draw.CanvasPresets
 import com.diegonmarcos.cloudcanvas.draw.DocRenderer
 import com.diegonmarcos.cloudcanvas.draw.Tool
@@ -97,6 +90,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.diegonmarcos.cloudcanvas.draw.Brushes
 import com.diegonmarcos.cloudcanvas.draw.ColorWheel
+import com.diegonmarcos.superapp.uikit.LocalKitPalette
+import kotlin.math.abs
 
 private val PALETTE = listOf(
     0xFF000000, 0xFFFFFFFF, 0xFFE53935, 0xFFFB8C00, 0xFFFDD835, 0xFF43A047,
@@ -112,7 +107,6 @@ private val PALETTE = listOf(
  */
 @Composable
 fun DrawScreen(ctl: DrawController, panel: String?, modifier: Modifier = Modifier) {
-    val ctx = LocalContext.current
     var showLayers by rememberSaveable { mutableStateOf(panel == "layers") }
     var showColor by remember { mutableStateOf(false) }
     var showSizes by remember { mutableStateOf(false) }
@@ -120,13 +114,10 @@ fun DrawScreen(ctl: DrawController, panel: String?, modifier: Modifier = Modifie
     var showLibrary by remember { mutableStateOf(false) }
     var showMenu by remember { mutableStateOf(false) }
     var fullscreen by rememberSaveable { mutableStateOf(false) }
-    val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        if (uri != null) { Folders.remember(ctx, "draw", uri); ctl.exportTo(uri) }
-    }
-    val openImage = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri -> if (uri != null) ctl.openImage(uri) }
+    val files = rememberDrawFiles(ctl)
     ctl.version // the toolbar reads the history state below
-    val ink = colorResource(R.color.app_text)
-    val chrome = colorResource(R.color.app_surface).copy(alpha = 0.92f)
+    val ink = LocalKitPalette.current.textPrimary
+    val chrome = LocalKitPalette.current.surface.copy(alpha = 0.92f)
 
     Box(modifier.fillMaxSize()) {
         // full bleed: the canvas under everything
@@ -141,10 +132,10 @@ fun DrawScreen(ctl: DrawController, panel: String?, modifier: Modifier = Modifie
                 Box {
                     ToolbarButton(Icons.Filled.Menu, "Menu", ink) { showMenu = true }
                     DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
-                        DropdownMenuItem(text = { Text("Open") }, onClick = { showMenu = false; openImage.launch("image/*") })
-                        DropdownMenuItem(text = { Text("Export PNG") }, onClick = { showMenu = false; val t = Folders.saved(ctx, "draw"); if (t == null) pickFolder.launch(null) else ctl.exportTo(t) })
-                        DropdownMenuItem(text = { Text("Folder") }, onClick = { showMenu = false; pickFolder.launch(null) })
-                        DropdownMenuItem(text = { Text("Share") }, onClick = { showMenu = false; ctl.shareIntent()?.let { ctx.startActivity(it) } })
+                        DropdownMenuItem(text = { Text("Open") }, onClick = { showMenu = false; files.open() })
+                        DropdownMenuItem(text = { Text("Export PNG") }, onClick = { showMenu = false; files.export() })
+                        DropdownMenuItem(text = { Text("Folder") }, onClick = { showMenu = false; files.folder() })
+                        DropdownMenuItem(text = { Text("Share") }, onClick = { showMenu = false; files.share() })
                         DropdownMenuItem(text = { Text("Canvas ${ctl.model.state.width}x${ctl.model.state.height}") }, onClick = { showMenu = false; showSizes = true })
                         DropdownMenuItem(text = { Text("Undo") }, enabled = ctl.model.canUndo, onClick = { showMenu = false; ctl.undo() })
                         DropdownMenuItem(text = { Text("Redo") }, enabled = ctl.model.canRedo, onClick = { showMenu = false; ctl.redo() })
@@ -170,8 +161,8 @@ fun DrawScreen(ctl: DrawController, panel: String?, modifier: Modifier = Modifie
             ToolbarButton(Icons.Filled.FullscreenExit, "Exit fullscreen", ink, modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).clip(CircleShape).background(chrome)) { fullscreen = false }
         }
         ctl.message?.let { m ->
-            Text(m, color = colorResource(R.color.app_on_accent), fontSize = 12.sp,
-                modifier = Modifier.align(Alignment.BottomCenter).padding(12.dp).background(colorResource(R.color.app_accent), CircleShape).padding(horizontal = 12.dp, vertical = 4.dp))
+            Text(m, color = LocalKitPalette.current.tileInk, fontSize = 12.sp,
+                modifier = Modifier.align(Alignment.BottomCenter).padding(12.dp).background(LocalKitPalette.current.accent, CircleShape).padding(horizontal = 12.dp, vertical = 4.dp))
         }
     }
     if (showColor) ColorDialog(ctl, onDone = { showColor = false })
@@ -206,7 +197,7 @@ private val WHEEL_COLORS = listOf(Color.Red, Color.Yellow, Color.Green, Color.Cy
 @Composable
 private fun ToolbarButton(icon: ImageVector, label: String, tint: Color, modifier: Modifier = Modifier, enabled: Boolean = true, selected: Boolean = false, onClick: () -> Unit) {
     IconButton(onClick = onClick, enabled = enabled, modifier = modifier) {
-        Icon(icon, contentDescription = label, tint = if (!enabled) tint.copy(alpha = 0.35f) else if (selected) colorResource(R.color.app_accent) else tint)
+        Icon(icon, contentDescription = label, tint = if (!enabled) tint.copy(alpha = 0.35f) else if (selected) LocalKitPalette.current.accent else tint)
     }
 }
 
@@ -224,7 +215,7 @@ private fun railIcon(t: Tool): ImageVector = when (t) {
 /** The vertical rail: the size bar and the opacity bar, then the freehand brushes ([Brushes.rail]). */
 @Composable
 private fun BrushRail(ctl: DrawController, chrome: Color, ink: Color, modifier: Modifier) {
-    val accent = colorResource(R.color.app_accent)
+    val accent = LocalKitPalette.current.accent
     Column(
         modifier.width(52.dp).clip(RoundedCornerShape(14.dp)).background(chrome).verticalScroll(rememberScrollState()).padding(vertical = 6.dp).testTag("draw_rail"),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -304,7 +295,7 @@ private fun BrushLibrary(ctl: DrawController, chrome: Color, ink: Color, modifie
             Slider(value = ctl.opacity, onValueChange = { ctl.opacity = it }, valueRange = 0.05f..1f)
             if (ctl.recent.list.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 ctl.recent.list.forEach { c ->
-                    Box(Modifier.size(24.dp).clip(CircleShape).background(Color(c)).border(1.dp, colorResource(R.color.app_outline), CircleShape).clickable { ctl.color = c })
+                    Box(Modifier.size(24.dp).clip(CircleShape).background(Color(c)).border(1.dp, LocalKitPalette.current.hairline, CircleShape).clickable { ctl.color = c })
                 }
             }
         }
@@ -349,7 +340,7 @@ private fun DrawCanvas(ctl: DrawController) {
             drawRect(Color(st.background), size = Size(st.width.toFloat(), st.height.toFloat()))
             for (l in st.layers) {
                 if (!l.visible) continue
-                ctl.renderer.bitmap(l.id)?.let { drawImage(it.asImageBitmap(), alpha = l.opacity) }
+                ctl.renderer.bitmap(l.id)?.let { drawImage(it, alpha = l.opacity) }
             }
             val ink = Color(ctl.color).copy(alpha = ctl.opacity)
             if (ctl.tool == Tool.Airbrush && ctl.live.isNotEmpty()) {
@@ -365,7 +356,7 @@ private fun DrawCanvas(ctl: DrawController) {
                 else if (pts.any { it.p != 1f }) for (i in 1 until pts.size) {
                     drawLine(c, Offset(pts[i - 1].x, pts[i - 1].y), Offset(pts[i].x, pts[i].y), maxOf(w * (pts[i - 1].p + pts[i].p) / 2f, 1f), StrokeCap.Round)
                 } else drawPath(
-                    DocRenderer.smoothPath(pts).asComposePath(), c,
+                    DocRenderer.smoothPath(pts), c,
                     style = Stroke(w, cap = if (ctl.tool == Tool.Marker) StrokeCap.Square else StrokeCap.Round, join = StrokeJoin.Round),
                 )
             }
@@ -373,7 +364,7 @@ private fun DrawCanvas(ctl: DrawController) {
             val b = ctl.shapeB
             if (ctl.tool.isShape && a != null && b != null) {
                 val tl = Offset(minOf(a.x, b.x), minOf(a.y, b.y))
-                val sz = Size(Math.abs(a.x - b.x), Math.abs(a.y - b.y))
+                val sz = Size(abs(a.x - b.x), abs(a.y - b.y))
                 val style = if (ctl.filled && ctl.tool != Tool.Line) androidx.compose.ui.graphics.drawscope.Fill else Stroke(ctl.size, cap = StrokeCap.Round)
                 when (ctl.tool) {
                     Tool.Line -> drawLine(ink, Offset(a.x, a.y), Offset(b.x, b.y), ctl.size, StrokeCap.Round)
@@ -389,10 +380,10 @@ private fun DrawCanvas(ctl: DrawController) {
 private fun LayersPanel(ctl: DrawController, modifier: Modifier, onClose: () -> Unit) {
     ctl.version
     val st = ctl.model.state
-    Card(modifier.fillMaxWidth().padding(8.dp).heightIn(max = 300.dp), colors = CardDefaults.cardColors(containerColor = colorResource(R.color.app_surface))) {
+    Card(modifier.fillMaxWidth().padding(8.dp).heightIn(max = 300.dp), colors = CardDefaults.cardColors(containerColor = LocalKitPalette.current.surface)) {
         Column(Modifier.padding(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Layers", color = colorResource(R.color.app_text), modifier = Modifier.weight(1f))
+                Text("Layers", color = LocalKitPalette.current.textPrimary, modifier = Modifier.weight(1f))
                 TextButton(onClick = { ctl.addLayer() }) { Text("Add layer") }
                 TextButton(onClick = onClose) { Text("Close") }
             }
@@ -401,12 +392,12 @@ private fun LayersPanel(ctl: DrawController, modifier: Modifier, onClose: () -> 
                 st.layers.reversed().forEach { l ->
                     val idx = st.layers.indexOfFirst { it.id == l.id }
                     Row(
-                        Modifier.fillMaxWidth().background(if (l.id == st.activeId) colorResource(R.color.app_surface_raised) else Color.Transparent).clickable { ctl.select(l.id) },
+                        Modifier.fillMaxWidth().background(if (l.id == st.activeId) LocalKitPalette.current.surfaceSelected else Color.Transparent).clickable { ctl.select(l.id) },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Checkbox(checked = l.visible, onCheckedChange = { ctl.setVisible(l.id, it) })
                         Column(Modifier.weight(1f)) {
-                            Text(l.name, color = colorResource(R.color.app_text), fontSize = 13.sp)
+                            Text(l.name, color = LocalKitPalette.current.textPrimary, fontSize = 13.sp)
                             Slider(value = l.opacity, onValueChange = { ctl.setLayerOpacity(l.id, it) }, valueRange = 0f..1f)
                         }
                         TextButton(onClick = { ctl.move(l.id, idx + 1) }, enabled = idx < st.layers.size - 1) { Text("Up") }
@@ -421,11 +412,11 @@ private fun LayersPanel(ctl: DrawController, modifier: Modifier, onClose: () -> 
 
 @Composable
 private fun ColorDialog(ctl: DrawController, onDone: () -> Unit) {
-    val hsv = remember { FloatArray(3).also { AColor.colorToHSV(ctl.color, it) } }
+    val hsv = remember { ColorWheel.hsvOf(ctl.color) }
     var h by remember { mutableStateOf(hsv[0]) }
     var s by remember { mutableStateOf(hsv[1]) }
     var v by remember { mutableStateOf(hsv[2]) }
-    val picked = AColor.HSVToColor(floatArrayOf(h, s, v))
+    val picked = Color.hsv(h.coerceIn(0f, 360f), s, v).toArgb()
     AlertDialog(
         onDismissRequest = onDone,
         title = { Text("Colour") },
@@ -451,14 +442,14 @@ private fun ColorDialog(ctl: DrawController, onDone: () -> Unit) {
                 Text("Brightness", fontSize = 11.sp); Slider(value = v, onValueChange = { v = it }, valueRange = 0f..1f)
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     PALETTE.forEach { c -> Box(Modifier.size(28.dp).clip(CircleShape).background(Color(c)).border(1.dp, Color.Gray, CircleShape).clickable {
-                        val f = FloatArray(3); AColor.colorToHSV(c, f); h = f[0]; s = f[1]; v = f[2]
+                        val f = ColorWheel.hsvOf(c); h = f[0]; s = f[1]; v = f[2]
                     }) }
                 }
                 if (ctl.recent.list.isNotEmpty()) {
                     Text("Recent", fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp))
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         ctl.recent.list.forEach { c -> Box(Modifier.size(28.dp).clip(CircleShape).background(Color(c)).border(1.dp, Color.Gray, CircleShape).clickable {
-                            val f = FloatArray(3); AColor.colorToHSV(c, f); h = f[0]; s = f[1]; v = f[2]
+                            val f = ColorWheel.hsvOf(c); h = f[0]; s = f[1]; v = f[2]
                         }) }
                     }
                 }

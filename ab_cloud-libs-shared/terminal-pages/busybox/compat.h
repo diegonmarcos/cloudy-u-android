@@ -66,6 +66,11 @@ int mkstemp(char *);
 char *mkdtemp(char *);
 char *mktemp(char *);
 
+#ifndef SOCK_RAW
+#define SOCK_RAW 3
+#define SOCK_RDM 4
+#define SOCK_SEQPACKET 10
+#endif
 #ifndef F_DUPFD
 #define F_DUPFD 0
 #endif

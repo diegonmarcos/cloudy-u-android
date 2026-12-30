@@ -162,6 +162,7 @@
    "detekt:InstanceOfCheckForException": 1
   },
   "ab_cloud-libs-shared/libs/net": {},
+  "ab_cloud-libs-shared/libs/news-core": {},
   "ab_cloud-libs-shared/libs/nfc": {},
   "ab_cloud-libs-shared/libs/ocr": {},
   "ab_cloud-libs-shared/libs/odf": {

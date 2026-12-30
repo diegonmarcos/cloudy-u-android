@@ -145,7 +145,7 @@ mut "the shell lost Decl"         S2 rm ac_cloud-canvas/app/$J/Decl.kt
 mut "a tool dropped"              S3 sed -i 's/, Eyedropper("Eyedropper")//' $C/canvas-draw/$K/draw/Model.kt
 mut "a drum pad dropped"          S3 sed -i 's/, Ride("Ride")//' $C/canvas-play/$K/audio/Synth.kt
 mut "a controller feature dropped" S3 sed -i 's/fun exportWav(/fun exportX(/' $C/canvas-play/$J/ui/PlayController.kt
-mut "a screen label dropped"      S3 sed -i 's/Text("Export PNG"/Text("Save"/' $C/canvas-draw/$J/ui/DrawScreen.kt
+mut "a screen label dropped"      S3 sed -i 's/Text("Export PNG"/Text("Save"/' $C/canvas-draw/$K/ui/DrawScreen.kt
 mut "a declaration dropped"       S3 sed -i 's/^object ExportNames {/private object ExportNames {/' $C/canvas-core/$K/draw/ExportNames.kt
 mut "an asset dropped"            S3 rm ac_cloud-canvas/app/src/main/assets/painter/grid.js
 mut "a whole lib dropped"         S3 python3 -I -c 'import json;p="ac_cloud-canvas/build.json";d=json.load(open(p));del d["modules"]["libs:canvas-painter"];json.dump(d,open(p,"w"))'

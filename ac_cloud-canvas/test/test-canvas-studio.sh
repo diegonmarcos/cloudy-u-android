@@ -117,14 +117,14 @@ P=ab_cloud-libs-shared/libs/canvas-play/src/main/java/com/diegonmarcos/cloudcanv
 DK=${D/src\/main\/java/src\/commonMain\/kotlin}
 PK=${P/src\/main\/java/src\/commonMain\/kotlin}
 T=ac_cloud-canvas/app/src/test/java/com/diegonmarcos/cloudcanvas
-mut "toolbar loses Redo"          U1 sed -i 's/"Redo", ink, enabled/"Again", ink, enabled/' $D/ui/DrawScreen.kt
-mut "menu loses Share"            U1 sed -i 's/text = { Text("Share") }/text = { Text("Send") }/' $D/ui/DrawScreen.kt
+mut "toolbar loses Redo"          U1 sed -i 's/"Redo", ink, enabled/"Again", ink, enabled/' $DK/ui/DrawScreen.kt
+mut "menu loses Share"            U1 sed -i 's/text = { Text("Share") }/text = { Text("Send") }/' $DK/ui/DrawScreen.kt
 mut "rail loses smudge"           U1 sed -i '/RailBrush("smudge"/d' $DK/draw/Brushes.kt
 mut "rail reordered"              U1 sed -i 's/RailBrush("pencil", "Pencil", Tool.Pencil),/RailBrush("ink0", "Pencil", Tool.Pencil),/' $DK/draw/Brushes.kt
-mut "no colour wheel"             U1 sed -i 's/ColorWheel.hueSat(/ColorWheelX.hueSat(/g' $D/ui/DrawScreen.kt
-mut "layers panel dropped"        U1 sed -i 's/LayersPanel(ctl, Modifier.align/Unit; Modifier.align/' $D/ui/DrawScreen.kt
+mut "no colour wheel"             U1 sed -i 's/ColorWheel.hueSat(/ColorWheelX.hueSat(/g' $DK/ui/DrawScreen.kt
+mut "layers panel dropped"        U1 sed -i 's/LayersPanel(ctl, Modifier.align/Unit; Modifier.align/' $DK/ui/DrawScreen.kt
 mut "an old tool moved"           U2 sed -i 's/Brush("Brush"), Pencil("Pencil")/Pencil("Pencil"), Brush("Brush")/' $DK/draw/Model.kt
-mut "smudge not rendered"         U2 sed -i 's/Tool.Smudge -> drawSmudge(c, bmp, op)/Tool.Smudge -> drawStroke(c, op)/' $D/draw/DocRenderer.kt
+mut "smudge not rendered"         U2 sed -i 's/Tool.Smudge -> drawSmudge(c, bmp, op)/Tool.Smudge -> drawStroke(c, op)/' $DK/draw/DocRenderer.kt
 mut "no arranger"                 U3 sed -i 's/Arranger(ctl, s, beat, Modifier/Box(Modifier/; s/private fun Arranger(/private fun Unused(/' $P/ui/PlayScreen.kt
 mut "no playhead"                 U3 sed -i 's/drawLine(Color.White, Offset(beat \* w, 0f)/drawLine(Color.Gray, Offset(0f, 0f)/g' $P/ui/PlayScreen.kt
 mut "no REC"                      U3 sed -i 's/"REC"/"Go"/' $P/ui/PlayScreen.kt
