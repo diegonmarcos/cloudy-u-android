@@ -1,5 +1,15 @@
 package com.diegonmarcos.superapp.navbarbottom
 
+import com.diegonmarcos.superapp.fleetconfigs.fleetViewMode
+import com.diegonmarcos.superapp.fleetconfigs.fleetPlacement
+import com.diegonmarcos.superapp.fleetconfigs.FleetViewMode
+import com.diegonmarcos.superapp.fleetconfigs.FleetNavPlacement
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.movableContentOf
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.fillMaxHeight
 import com.diegonmarcos.superapp.bottomnav.NavContext
 import com.diegonmarcos.superapp.bottomnav.navContext
 import com.diegonmarcos.superapp.bottomnav.ProfileRoutes
@@ -627,19 +637,64 @@ public fun NavBarBottomHost(
     // scroll-hide (the Hide policy): a hidden bar gives its room back, the page reads over it; every other policy keeps the slot (#1257)
     val slotGivenBack = collapse.policy == ChromeScrollPolicy.Hide && collapse.hidden
     val slot = if (ime || slotGivenBack) 0.dp else with(density) { expandedPx.toDp() }
-    androidx.compose.runtime.CompositionLocalProvider(LocalNavChromeCollapse provides collapse, LocalNavBottomClearance provides slot) {
-    Column(modifier.fillMaxSize().themeBackground(dark)) {
+    // #2484 Settings > UI: the bar at the bottom (default), at the top, or a rail on the left. The page moves with it, keeping its state.
+    val placement = fleetPlacement().value
+    val view = fleetViewMode().value
+    val latest by rememberUpdatedState(content)
+    val page = remember { movableContentOf { latest() } }
+    val atBottom = placement == FleetNavPlacement.Bottom
+    androidx.compose.runtime.CompositionLocalProvider(LocalNavChromeCollapse provides collapse, LocalNavBottomClearance provides if (atBottom) slot else 0.dp) {
+    if (placement == FleetNavPlacement.Left) {
+        Row(modifier.fillMaxSize().themeBackground(dark)) {
+            NavSideRail(entries, selectedId, onSelect, dark, labelled = view == FleetViewMode.Desktop)
+            Box(Modifier.weight(1f).fillMaxHeight().testTag(NAV_BAR_BOTTOM_CONTENT_TAG)) { page() }
+        }
+    } else if (placement == FleetNavPlacement.Top) {
+        Column(modifier.fillMaxSize().themeBackground(dark)) {
+            Box(Modifier.fillMaxWidth().consumeWindowInsets(insets.only(WindowInsetsSides.Bottom))) {
+                NavBarBottom(entries, selectedId, onSelect, dark, collapsed = false, hidden = false, pages = pages, pageNames = pageNames, wrap = wrap)
+            }
+            Box(Modifier.weight(1f).fillMaxWidth().testTag(NAV_BAR_BOTTOM_CONTENT_TAG)) { page() }
+        }
+    } else Column(modifier.fillMaxSize().themeBackground(dark)) {
         // The bar clears the bottom system bar itself, so the content must not clear it a second time (consumed for the content ONLY).
         Box(
             Modifier.weight(1f).fillMaxWidth()
                 .then(if (ime) Modifier else Modifier.consumeWindowInsets(insets.only(WindowInsetsSides.Bottom)))
                 .then(if (inherited == null) Modifier.chromeScroll(own) else Modifier)
                 .testTag(NAV_BAR_BOTTOM_CONTENT_TAG),
-        ) { content() }
+        ) { page() }
         Box(Modifier.fillMaxWidth().heightIn(min = slot).testTag(NAV_BAR_BOTTOM_SLOT_TAG), contentAlignment = Alignment.BottomCenter) {
             NavBarBottom(entries, selectedId, onSelect, dark, collapsed = collapse.collapsed, pages = pages, pageNames = pageNames, wrap = wrap,
                 modifier = Modifier.onSizeChanged { sz -> if (navBottomSlotShouldMeasure(collapse.collapsed, collapse.hidden)) expandedPx = sz.height })
         }
     }
+    }
+}
+
+/** #2484 the same entries as a rail down the left side (tablet and desktop view): icons, or icons with their names when [labelled]. */
+@Composable
+public fun NavSideRail(entries: List<BottomNavEntry>, selectedId: String?, onSelect: (BottomNavEntry) -> Unit, dark: Boolean, labelled: Boolean) {
+    val profile = LocalProfileRoute.current
+    Column(
+        Modifier.fillMaxHeight().width(if (labelled) 168.dp else 64.dp).platformTestTagsAsResourceId().background(BottomSpec.fill(dark))
+            .windowInsetsPadding(bottomNavInsets().only(WindowInsetsSides.Bottom)).verticalScroll(rememberScrollState())
+            .selectableGroup().testTag(BottomTags.BAR).padding(vertical = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        profile?.barTop = Float.NaN
+        entries.forEach { e ->
+            val on = e.id == selectedId
+            val ink = if (on) BottomSpec.selectedInk(dark) else BottomSpec.idleInk(dark)
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(selected = on, role = Role.Tab) { ProfileRoutes.closeAll(); onSelect(e) }
+                    .testTag(BottomTags.item(e.id)).semantics { contentDescription = e.label }.padding(horizontal = if (labelled) 14.dp else 0.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = if (labelled) Arrangement.spacedBy(10.dp) else Arrangement.Center,
+            ) {
+                Icon(e.icon, contentDescription = null, tint = if (e.tinted) ink else Color.Unspecified, modifier = Modifier.size(24.dp))
+                if (labelled) Text(e.label, color = ink, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
     }
 }

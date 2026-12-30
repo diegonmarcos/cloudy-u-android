@@ -496,4 +496,28 @@ done
 tf_stage; printf '\n// TabRow(selectedTabIndex = 0)\n' >> "$TF/$C3P/StoresScreens.kt"; out="$(tf_run)"; rc=$?
 [ "$rc" -eq 0 ] && ok "N16 a commented-out row stays green" || fail "N16 a comment tripped the guard"
 
+# ── N17 (#2484): the shared first row is Url | Home AI Settings ──
+FR="$WORK/fr"
+fr_run() {
+    rm -rf "$FR"; mkdir -p "$FR"; (cd "$ROOT" && cp --parents "$DATA" "$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["first_row"]["file"])' "$DATA")" "$FR")
+    [ -z "$1" ] || python3 - "$FR" "$DATA" "$1" <<'PY'
+import json, os, sys
+root, data, edit = sys.argv[1:4]
+p = os.path.join(root, json.load(open(os.path.join(root, data)))["first_row"]["file"])
+s = open(p).read(); t = eval(edit); assert t != s, "the break did not land"; open(p, "w").write(t)
+PY
+    python3 - "$GUARD" "$FR" <<'PY'
+import json, os, sys
+g, root = sys.argv[1:3]
+ns = {"__name__": "guard"}; exec(compile(open(g).read().split("if __name__")[0], g, "exec"), ns)
+bad = []; ns["check_first_row"](root, json.load(open(os.path.join(root, ns["DATA"]))), bad)
+print("\n".join("FAIL     " + b for b in bad)); sys.exit(1 if bad else 0)
+PY
+}
+fr_run "" >/dev/null && ok "N17 the real first row is Home AI Settings" || fail "N17 the real first row is red"
+for edit in 's.replace("TopFirstRowTags.HOME, colors", "TopFirstRowTags.PROFILE, colors")' 's.replace("PlainIcon(UiIcons.filled(\"Settings\")", "Gone(")'; do
+    out="$(fr_run "$edit")"; rc=$?
+    if [ "$rc" -eq 1 ] && grep -qF N17 <<<"$out"; then ok "N17 goes red: $edit"; else fail "N17 stayed green: $edit (rc=$rc)"; fi
+done
+
 [ "$FAILURES" -eq 0 ] && echo "nav-shape-guard.test: OK" || { echo "nav-shape-guard.test: $FAILURES FAILED"; exit 1; }

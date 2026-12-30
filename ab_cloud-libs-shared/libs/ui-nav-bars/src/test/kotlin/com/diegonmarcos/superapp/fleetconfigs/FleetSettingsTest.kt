@@ -85,4 +85,39 @@ class FleetSettingsTest {
         assertEquals(listOf("Bin-Apk Arm", "Bin-Apk X86", "Html-Wasm", "Bin-Deb X86"), found.keys.map { it.label })
         assertEquals("2026-02-03", found.values.first().date)
     }
+
+    @Test fun `view mode sets the placement until one is chosen here, and each value says where it comes from`() {
+        fun at(view: String?, place: String?) = resolvePlacement(place, resolveViewMode(view)).let { it.value to it.origin }
+        assertEquals(FleetNavPlacement.Bottom to FleetOrigin.FleetDefault, at(null, null))
+        assertEquals(FleetNavPlacement.Left to FleetOrigin.ViewMode, at("tablet", null))
+        assertEquals(FleetNavPlacement.Left to FleetOrigin.ViewMode, at("desktop", null))
+        assertEquals(FleetNavPlacement.Top to FleetOrigin.ThisApp, at("desktop", "top"))
+        assertEquals(FleetViewMode.Phone, resolveViewMode("nonsense").value)
+    }
+
+    @Test fun `a web build choice survives the store for both web kinds and nothing else is one`() {
+        val pub = FleetPublished("x", "https://x/a.zip", "2026-01-01", "0123456789abcdef")
+        for (kind in listOf(FleetBuildKind.HtmlWasm, FleetBuildKind.HtmlJs)) {
+            val kept = FleetWebChoice.of(buildPref(FleetBuildOption(kind, null), pub))
+            assertEquals(kind to "https://x/a.zip", kept?.let { it.kind to it.url })
+        }
+        assertNull(buildPref(FleetBuildOption(FleetBuildKind.BinApk, FleetArch.Arm), pub))
+        for (bad in listOf(null, "", "bin-apk|https://x|s", "html-wasm|http://x|s", "html-wasm")) assertNull(bad, FleetWebChoice.of(bad))
+    }
+
+    @Test fun `the web shell unpacks a published Html-Wasm or Html-Js build and refuses an entry outside it`() {
+        fun zip(vararg names: String): java.io.InputStream {
+            val out = java.io.ByteArrayOutputStream()
+            java.util.zip.ZipOutputStream(out).use { z -> names.forEach { z.putNextEntry(java.util.zip.ZipEntry(it)); z.write(1); z.closeEntry() } }
+            return out.toByteArray().inputStream()
+        }
+        val root = java.nio.file.Files.createTempDirectory("shell").toFile()
+        val wasm = FleetWebView.unpack(zip("index.html", "app.js", "app.wasm"), java.io.File(root, "wasm"))
+        assertTrue(java.io.File(wasm, "app.wasm").isFile)
+        val js = FleetWebView.unpack(zip("dist/index.html", "dist/app.js"), java.io.File(root, "js"))
+        assertEquals("dist", js.name)
+        assertTrue(runCatching { FleetWebView.unpack(zip("../escape"), java.io.File(root, "bad")) }.isFailure)
+        assertTrue(!java.io.File(root, "escape").exists())
+        root.deleteRecursively()
+    }
 }

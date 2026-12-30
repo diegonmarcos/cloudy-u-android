@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.diegonmarcos.superapp.bottomnav.navContext
 import com.diegonmarcos.superapp.themebg.ThemeColors
 
 /** #2484 the build kinds Source offers. [web] builds run on any architecture. */
@@ -59,7 +60,11 @@ public data class FleetBuildOption(val kind: FleetBuildKind, val arch: FleetArch
 }
 
 /** A published asset of this app in its release; [sha] is the source commit of its `.source` sidecar ("" = none published). */
-public data class FleetPublished(val name: String, val url: String, val date: String, val sha: String = "")
+public data class FleetPublished(val name: String, val url: String, val date: String, val sha: String = "", val version: String = "")
+
+/** The pref value that selecting [o] keeps: a web build's choice, null (the installed APK) for the native one. */
+public fun buildPref(o: FleetBuildOption, published: FleetPublished): String? =
+    if (o.kind.web) FleetWebChoice(o.kind, published.url, published.date + " " + published.sha.take(12)).store() else null
 
 /** Why [o] cannot run on [host] at all, or null when it can. */
 public fun incompatibleReason(host: FleetHost, o: FleetBuildOption): String? {
@@ -74,7 +79,7 @@ public fun incompatibleReason(host: FleetHost, o: FleetBuildOption): String? {
 
 /**
  * Why [o] cannot be selected, or null when it can: it must run on [host], be published, and, for a web build inside an installed
- * app, have the embedded web shell ([webShell]), which this build does not carry yet.
+ * app, have the embedded web shell ([webShell]).
  */
 public fun unavailableReason(host: FleetHost, o: FleetBuildOption, published: FleetPublished?, webShell: Boolean = false): String? =
     incompatibleReason(host, o)
@@ -110,6 +115,7 @@ public fun publishedBuilds(releaseJson: String, update: UpdateDecl): Map<FleetBu
 public object FleetSourceTags {
     public const val PAGE: String = "fleetsource_page"
     public const val PLATFORM: String = "fleetsource_platform"
+    public fun use(o: FleetBuildOption): String = option(o) + "_use"
     public fun option(o: FleetBuildOption): String = "fleetsource_" + o.kind.id + (o.arch?.let { "_" + it.label.lowercase() } ?: "")
 }
 
@@ -126,10 +132,21 @@ public fun FleetSourcePage(decl: FleetConfigsDecl, c: ThemeColors, host: FleetHo
                 published = found
                 // the sidecar's commit, one request per published asset of this app
                 published = found.mapValues { (_, p) -> p.copy(sha = platformReleaseCommit(p.url).orEmpty()) }
+                // the version that commit declares, one request per distinct commit
+                val versions = published.orEmpty().values.map { it.sha }.filter { it.isNotEmpty() }.distinct().associateWith { sha ->
+                    runCatching {
+                        jsonObject(platformHttpGet("https://raw.githubusercontent.com/${decl.update.repo}/$sha/${decl.update.appDir}/build.json"))
+                            .optJSONObject("android")?.optString("version_name").orEmpty()
+                    }.getOrDefault("")
+                }
+                published = published?.mapValues { (_, p) -> p.copy(version = versions[p.sha].orEmpty()) }
             },
             { e -> error = "Could not read the release: " + (e.message ?: e::class.simpleName) },
         )
     }
+    val ctx = navContext()
+    val chosen = FleetWebChoice.of(fleetPref(FleetPrefKeys.BUILD))
+    val shell = platformWebShellAvailable()
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).testTag(FleetSourceTags.PAGE).padding(horizontal = 10.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -142,14 +159,21 @@ public fun FleetSourcePage(decl: FleetConfigsDecl, c: ThemeColors, host: FleetHo
         }
         FleetBuildOption.ALL.forEach { o ->
             val p = published?.get(o)
-            val reason = unavailableReason(host, o, p)
+            val reason = unavailableReason(host, o, p, shell)
+            val selected = if (o.kind.web) chosen?.kind == o.kind else chosen == null && incompatibleReason(host, o) == null
             SectionCard(o.label, sectionIcon("storage"), c, Modifier.testTag(FleetSourceTags.option(o)), state = if (reason == null) "Running" else "Unavailable") {
                 if (p != null) {
                     KeyValue("Published", p.date.ifBlank { "date unknown" }, c)
                     KeyValue("Source commit", p.sha.ifBlank { "not published" }.take(12), c)
                     KeyValue("Asset", p.name, c)
+                    KeyValue("Version", p.version.ifBlank { "not declared" }, c)
                 } else if (published != null) Text("Not published.", color = c.inkDim, fontSize = 12.sp)
                 if (reason != null && (p != null || incompatibleReason(host, o) != null)) Body(reason, c)
+                // only an installed app switches: a browser page already is the web build
+                if (host.os == FleetOs.Android) {
+                    if (selected) Text("Selected", color = c.accent, fontSize = 12.sp)
+                    else if (reason == null && p != null) ActionButton("Use this build", c, FleetSourceTags.use(o)) { FleetPrefs.set(ctx, FleetPrefKeys.BUILD, buildPref(o, p)) }
+                }
             }
         }
     }

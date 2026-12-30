@@ -88,3 +88,14 @@ internal expect fun platformOs(): FleetOs
 internal expect fun platformTheme(ctx: NavContext): FleetTheme?
 
 internal expect fun platformSetTheme(ctx: NavContext, theme: FleetTheme)
+
+/** #2484 one of this app's own choices ([FleetPrefKeys]); null inherits. */
+internal expect fun platformUiPref(ctx: NavContext, key: String): String?
+
+internal expect fun platformSetUiPref(ctx: NavContext, key: String, value: String?)
+
+/** #2484 whether this build can run a published web build inside itself. */
+internal expect fun platformWebShellAvailable(): Boolean
+
+@Composable
+internal expect fun platformWebShell(choice: FleetWebChoice)

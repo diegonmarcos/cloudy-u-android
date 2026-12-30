@@ -917,12 +917,28 @@ def check_tab_free(root, spec, bad):
                     bad.append(f"N16 {os.path.relpath(p, root)}:{line_of(code, m.start())}: draws its own tab row ({f['id']}) — declare the pages in build.json ui.sections and let the shared navigation draw them")
 
 
+def check_first_row(root, spec, bad):
+    """N17 (#2484): the shared first row is Url | Home AI Settings: exactly these icons, in this order."""
+    row = spec.get("first_row")
+    if not row:
+        return
+    path = os.path.join(root, row["file"])
+    if not os.path.isfile(path):
+        bad.append(f"N17 {row['file']}: the shared first row is gone")
+        return
+    drawn = re.findall(r"\bPlainIcon\([^\n]*?TopFirstRowTags\.([A-Z_]+)", blank_comments(read(path)))
+    if drawn != row["icons"]:
+        bad.append(f"N17 {row['file']}: the first row draws {drawn}, not {row['icons']}")
+
+
 def main(argv):
     root = os.path.abspath(argv[0] if argv else ".")
     spec = json.load(open(os.path.join(root, DATA)))
     exempt = spec.get("exempt") or {}
     web_apps = {k: v for k, v in ((spec.get("web") or {}).get("apps") or {}).items() if not k.startswith("_")}
     bad = []
+
+    check_first_row(root, spec, bad)
 
     # N0
     lib = os.path.join(root, spec["lib"])

@@ -85,6 +85,13 @@ def fleetConfigsSource = tasks.register('fleetConfigsSource') {
 }
 kotlin.sourceSets.commonMain.kotlin.srcDir(fleetConfigsSource)
 
+// #2484 the embedded web shell (Settings > Source) needs the fleet's web view: compiled where the app links libs:web-core, else its twin
+// that says it cannot.
+def webShell = findProject(':libs:web-core') != null
+kotlin.sourceSets.matching { it.name == 'androidMain' }.configureEach {
+    kotlin.srcDir(webShell ? 'src/webShell/kotlin' : 'src/noWebShell/kotlin')
+}
+
 if (web) kotlin.sourceSets {
     // #2216 the browser twin reads the release sidecar through BuiltFrom, the one reader: the very file libs:fleetconfig-model compiles
     // for Android (that lib is not multiplatform, so its one pure file is compiled into this wasm klib).
@@ -113,6 +120,7 @@ dependencies {
         androidMainApi project(':libs:perms')
         androidMainImplementation project(':libs:fleetconfig-model')   // BuiltFrom: the one reader of the release .source sidecar
     }
+    if (findProject(':libs:web-core') != null) androidMainImplementation project(':libs:web-core')
     androidMainImplementation project.dependencies.platform('androidx.compose:compose-bom:2025.11.01')
     androidMainImplementation 'androidx.compose.ui:ui'
     androidMainImplementation 'androidx.compose.foundation:foundation'

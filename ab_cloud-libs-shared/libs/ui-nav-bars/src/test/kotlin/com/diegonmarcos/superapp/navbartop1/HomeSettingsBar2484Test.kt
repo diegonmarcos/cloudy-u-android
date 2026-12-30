@@ -6,6 +6,7 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.diegonmarcos.superapp.bottomnav.NavPage
 import com.diegonmarcos.superapp.bottomnav.NavSection
@@ -78,5 +79,20 @@ class HomeSettingsBar2484Test {
         tap(FleetSettingsTags.parent(FleetSettingsPage.AppsConfigs))
         assertEquals(1, configs)
         compose.onNodeWithTag(FleetSettingsTags.SCREEN).assertDoesNotExist()
+    }
+
+    @Test fun `the app's Configs section reads as the Apps Configs subpage of Settings, its page untouched`() {
+        val configsSection = NavSection("configs", "Configs", "settings")
+        compose.setContent {
+            NavBarTopFirstRowScaffold(
+                title = "Configs", hierarchy = titleHierarchy(configsSection, null), sections = sections + configsSection,
+                onNavigate = {}, onAccount = {}, onConfigs = { configs++ }, appName = "App",
+            ) { Text("every field of the app's configs") }
+        }
+        compose.onNodeWithTag(FleetSettingsTags.STRIP).assertIsDisplayed()
+        for (p in FleetSettingsPage.entries) compose.onNodeWithTag(FleetSettingsTags.stripParent(p)).assertExists()
+        compose.onNodeWithText("every field of the app's configs").assertIsDisplayed()
+        tap(FleetSettingsTags.stripParent(FleetSettingsPage.Source))
+        compose.onNodeWithTag(FleetSourceTags.PAGE).assertIsDisplayed()
     }
 }
