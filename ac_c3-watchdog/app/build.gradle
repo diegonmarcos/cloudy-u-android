@@ -1,6 +1,8 @@
-apply plugin: 'com.android.application'
-apply plugin: 'org.jetbrains.kotlin.android'
-apply plugin: 'org.jetbrains.kotlin.plugin.compose'
+plugins {
+    id 'com.android.application'
+    id 'fleet.kmp.app'   // #2463 Kotlin Multiplatform: androidTarget, src/commonMain
+    id 'org.jetbrains.kotlin.plugin.compose'
+}
 
 def buildJson = new groovy.json.JsonSlurper().parse(file("${rootDir}/build.json"))
 def a = buildJson.android
@@ -99,10 +101,6 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = '17' }
-
-    // #2294 the screen (AppRoot) lives in src/commonMain: the APK and the generated web host compile the same files
-    sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
 
     buildTypes {
         release {

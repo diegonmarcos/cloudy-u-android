@@ -3,6 +3,7 @@
 // libs:watchdog, shared BY REFERENCE from ab_cloud-libs-shared via its app  build.json  settings.gradle,
 // so the ssh bridge is one implementation and not a copy per app.
 pluginManagement {
+    includeBuild('../ab_cloud-libs-shared/build-logic')   // #2463 fleet.kmp.app / fleet.kmp.lib
     repositories {
         google()
         maven { name = "MavenCentralGoogleMirror"; url = "https://maven-central.storage-download.googleapis.com/maven2/" }

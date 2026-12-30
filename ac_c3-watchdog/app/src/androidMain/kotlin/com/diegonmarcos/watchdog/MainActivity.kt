@@ -12,6 +12,7 @@ import androidx.activity.compose.setContent
 import androidx.appcompat.app.AppCompatActivity
 import com.diegonmarcos.fleet.platform.AndroidAppPlatform
 import com.diegonmarcos.fleet.platform.AndroidStores
+import com.diegonmarcos.fleet.platform.FleetContext
 import com.diegonmarcos.fleet.platform.FleetPlatform
 import com.diegonmarcos.fleet.platform.MapDocs
 import com.diegonmarcos.fleet.platform.MemoryKvStore
@@ -57,7 +58,7 @@ class MainActivity : AppCompatActivity() {
 
 /** #2294 the Android twin: the app's own WebView over the packed dashboard asset, with its bridge and the chrome's scroll hooks. */
 @SuppressLint("SetJavaScriptEnabled")
-internal fun platformDashboardHost(ctx: Context, collapse: BottomNavCollapse, surfaceArgb: Int): WebHost = object : WebHost {
+internal actual fun platformDashboardHost(ctx: FleetContext, collapse: BottomNavCollapse, surfaceArgb: Int): WebHost = object : WebHost {
     override fun create(context: Any): Any = CloudWeb.create(context as Context, WebProfile.APP_PAGE).apply {
         val activity = ctx as MainActivity
         settings.useWideViewPort = false

@@ -8,9 +8,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import com.diegonmarcos.fleet.platform.HostedWebView
+import com.diegonmarcos.fleet.platform.fleetContext
 import com.diegonmarcos.fleet.platform.fleetPage
 import com.diegonmarcos.superapp.bottomnav.ChromeBarVisibility
 import com.diegonmarcos.superapp.bottomnav.NavChromeScroll
@@ -27,7 +27,7 @@ internal const val DASHBOARD_ASSET = "watchdog-app.html"
 @Composable
 internal fun DashboardScreen() {
     NavChromeScroll { collapse ->
-        val ctx = LocalContext.current
+        val ctx = fleetContext()
         val surface = LocalKitPalette.current.surface
         val host = remember(collapse) { platformDashboardHost(ctx, collapse, surface.toArgb()) }
         Box(Modifier.fillMaxSize().fleetPage("dashboard")) {

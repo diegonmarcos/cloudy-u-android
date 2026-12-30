@@ -49,6 +49,9 @@
     "ac_cloud-shopping": [
       "ab_cloud-libs-shared/build-logic/**"
     ],
+    "ac_c3-watchdog": [
+      "ab_cloud-libs-shared/build-logic/**"
+    ],
     "ac_cloud-calc": [
       "ab_cloud-libs-shared/build-logic/**",
       "aa_cloud-superapp/build.json",

@@ -35,7 +35,7 @@ jobs:
           # Cloud-C3-WebServer runs its JVM suite through its own build.sh (no build.json tests.unit), as its ship workflow does
           C3_UNIT = "cd {dir} && ./build.sh unit"
           MAIL = "ac_cloud-mail/app/src/main/kotlin/app/sterna/ui/message/MessageScreen.kt"
-          WATCHDOG = "ac_c3-watchdog/app/src/main/java/com/diegonmarcos/watchdog/MainActivity.kt"
+          WATCHDOG = "ac_c3-watchdog/app/src/androidMain/kotlin/com/diegonmarcos/watchdog/MainActivity.kt"
           WATCHDOG_SCREEN = "ac_c3-watchdog/app/src/commonMain/kotlin/com/diegonmarcos/watchdog/DashboardScreen.kt"
           MORPHEUS = "ac_c3-morpheus/app/src/main/java/com/diegonmarcos/morpheus/MainActivity.kt"
           MORPHEUS_SCREEN = "ac_c3-morpheus/app/src/commonMain/kotlin/com/diegonmarcos/morpheus/MorpheusScreen.kt"
