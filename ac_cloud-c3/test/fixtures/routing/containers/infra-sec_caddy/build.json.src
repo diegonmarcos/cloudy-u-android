@@ -789,6 +789,10 @@
       "cmd": "bash test/test-multi-sso.sh",
       "cwd": "src"
     },
+    "edge-errors-mesh-web": {
+      "cmd": "bash test/test-edge-errors-mesh-web.sh",
+      "cwd": "src"
+    },
     "authed-rate-limit": {
       "cmd": "bash test/test-authed-rate-limit.sh",
       "cwd": "src"

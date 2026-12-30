@@ -15,6 +15,7 @@ Caddy sources
   cloudy-u-containers infra-sec_caddy/dist/configs/Caddyfile                                                    (generated Caddyfile)
 
   python3 data/gen_routing_decl.py [--containers DIR] [--infra DIR]    write data/routing_decl.json (default: shallow clones)
+                                                                        and test/fixtures/routing from the same sources
   python3 data/gen_routing_decl.py --check ...                         exit 1 when the committed file differs
 No secret is read or carried: a DKIM / SES entry carries the NAME of its variable, never a value.
 """
@@ -22,6 +23,7 @@ import json, os, re, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "routing_decl.json")
+FIXTURES = os.path.join(HERE, "..", "test", "fixtures", "routing")
 CTX = 3
 REPOS = {"containers": "https://github.com/diegonmarcos/cloudy-u-containers.git",
          "infra": "https://github.com/diegonmarcos/cloudy-t-infra.git"}
@@ -524,6 +526,74 @@ def build(cont, infra):
     }
 
 
+# ───────────────────────── test fixtures ─────────────────────────
+
+# test/fixtures/routing is what DeclEditTest.kt and test/test_routing_decl.py hold the declaration against. It is written from the SAME sources in the same
+# run as routing_decl.json, so a change in the fleet moves both together. The services (and their Caddyfile blocks) the fixtures carry:
+FIXTURE_SERVICES = ["infra-ai_languagetool", "infra-dat_gitea", "infra-net_wireguard-mesh", "infra-net_wireguard-mesh-ws-tunnel",
+                    "infra-obs_dagu", "infra-obs_dbgate", "infra-sec_authelia", "infra-sec_crowdsec"]
+FIXTURE_DOC = "SYNTHETIC fixture: invented values only, never a copy of the live file (this repository is public). Entry counts match data/routing_decl.json."
+
+
+def synthetic_entry(r, n, domain):
+    """One Cloudflare entry with the same keys as [r] and invented values only; a field with no rule of its own reads "synthetic"."""
+    fake = {"name": "syn%d" % n, "key": "syn_%d" % n, "content": "target%d.example.invalid" % n, "target": "target%d.example.invalid" % n,
+            "var": "synthetic_var_%d" % n, "value": "ca.example.invalid", "flags": "0", "tag": "issue", "service": "_syn", "proto": "_tcp",
+            "domain": domain, "priority": 10, "weight": 1, "port": 443, "ttl": 300, "proxied": False}
+    return {k: fake.get(k, "synthetic") for k in r}
+
+
+def synthetic_cloudflare(cj):
+    domain = cj["domain"]
+    records, n = {}, 0
+    for lname, v in cj["dns_records"].items():
+        if lname.startswith("_"):
+            continue
+        out = []
+        for r in (v if isinstance(v, list) else [v]):
+            n += 1
+            out.append(synthetic_entry(r, n, domain))
+        records[lname] = out if isinstance(v, list) else out[0]
+    return {"_doc": FIXTURE_DOC, "domain": domain, "proxy_ip": "203.0.113.10", "proxy_ip6": "2001:db8::10", "dns_records": records}
+
+
+def fixtures(cont, infra):
+    """{ path under test/fixtures/routing: text }. A service declaration is stored as `build.json.src`: a fixture is not a fleet member of its own."""
+    out = {}
+    for d in FIXTURE_SERVICES + ["infra-net_hickory-dns", "infra-sec_caddy"]:
+        out["containers/%s/build.json.src" % d] = read(cont, d + "/build.json")
+    zdir = "infra-net_hickory-dns/dist/configs/zones"
+    for z in json.loads(read(cont, HICKORY))["dns"]["zones"]:
+        if os.path.exists(os.path.join(cont, zdir, z + ".zone")):
+            out["containers/%s/%s.zone" % (zdir, z)] = read(cont, "%s/%s.zone" % (zdir, z))
+    named = "infra-net_hickory-dns/dist/configs/named.toml"
+    out["containers/" + named] = read(cont, named)
+    hosts = set()
+    for d in FIXTURE_SERVICES:
+        pr = (json.loads(read(cont, d + "/build.json")).get("proxy") or {}).get("primary") or {}
+        hosts.add(pr.get("domain") or pr.get("parent_domain"))
+    blocks = caddyfile_blocks(read(cont, CADDYFILE))
+    kept = {b[0]: "\n".join(b[2]) for h, b in blocks.items() if h in hosts}
+    out["containers/" + CADDYFILE] = "\n".join(kept[a] for a in sorted(kept)) + "\n"
+    out["infra/" + CF] = json.dumps(synthetic_cloudflare(json.loads(read(infra, CF))), ensure_ascii=False, indent=2) + "\n"
+    bc = json.loads(read(infra, BUILD_CADDY))
+    out["infra/" + BUILD_CADDY] = json.dumps({k: bc.get(k, []) for k in ("routes", "path_routes", "l4_routes", "redirects", "well_known_routes")}, ensure_ascii=False, indent=1) + "\n"
+    return out
+
+
+def write_fixtures(cont, infra):
+    want = fixtures(cont, infra)
+    for root, _, names in os.walk(FIXTURES):
+        for f in names:
+            if os.path.relpath(os.path.join(root, f), FIXTURES) not in want:
+                os.remove(os.path.join(root, f))
+    for rel, text in want.items():
+        dst = os.path.join(FIXTURES, rel)
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        with open(dst, "w", encoding="utf-8") as f:
+            f.write(text)
+
+
 def same_declarations(a, b):
     """Two generated documents that differ only in the commits they were read at: `sources`, and the `sha` of each entry of a
     `files` map (the repo HEAD, the base of a Commit; a base whose declaration files did not move stays good)."""
@@ -564,6 +634,7 @@ def main(argv):
         return 0
     with open(OUT, "w", encoding="utf-8") as f:
         f.write(text)
+    write_fixtures(cont, infra)
     print("wrote %s: %d dns records, %d routes, %d gates" % (OUT, len(doc["dns"]["records"]), len(doc["caddy"]["routes"]), len(doc["caddy"]["gates"])))
     return 0
 

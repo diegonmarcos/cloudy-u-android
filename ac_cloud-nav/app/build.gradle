@@ -398,4 +398,14 @@ if (findProperty('fleet.wasm') == 'true') {
     apply from: '../../ab_cloud-libs-shared/web-host/fleet-web.gradle'   // Main.kt, index.html, the declarations
     // the browser's map, bundled into app.js (the APK's is MapLibre Native, libs:maps)
     kotlin.sourceSets.wasmJsMain.dependencies { implementation npm('maplibre-gl', '4.7.1') }
+    // the page's size budget: no source map is published (with MapLibre's it put the dist over)
+    tasks.matching { it.name == 'wasmJsBrowserDistribution' }.configureEach {
+        doLast {
+            def dist = layout.buildDirectory.dir('dist/wasmJs/productionExecutable').get().asFile
+            def script = new File(dist, 'app.js')
+            if (!script.isFile()) throw new GradleException("no app.js in ${dist}: the source map cannot be removed from the page")
+            script.setText(script.getText('UTF-8').replaceAll(/(?m)^\/\/# sourceMappingURL=.*$/, ''), 'UTF-8')
+            fileTree(dist).matching { include '**/*.map' }.each { it.delete() }
+        }
+    }
 }

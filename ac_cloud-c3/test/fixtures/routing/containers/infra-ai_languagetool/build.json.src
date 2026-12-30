@@ -37,7 +37,7 @@
       "container_name": "languagetool",
       "image": "erikvl87/languagetool:latest",
       "port": 8010,
-      "cloud_run_standby": {"state": "retired", "_doc": "#2128: the Cloud Run service (GCP project diegonmarcos-infra-prod, suspended) is retired/standby (declaration kept in cloudy-t-infra c_vps/vps_gcloud/src/terraform.json). The service runs on oci-apps again, listener 10.0.0.6:8010; the former gcp-idtoken-bridge upstream 10.0.0.1:8010 is gone (#2124). Replaces the #1686 cloud_run_bridge key, which put the container in compose profile cloud-run (stopped)."},
+      "cloud_run_standby": {"state": "retired", "_doc": "#2128: the Cloud Run service (GCP project diegonmarcos-infra-prod, shut down 2026-12-23, #2123) is retired/standby (declaration kept in cloudy-t-infra c_vps/vps_gcloud/src/terraform.json). The service runs on oci-apps again, listener 10.0.0.6:8010; the former gcp-idtoken-bridge upstream 10.0.0.1:8010 is gone (#2124). Replaces the #1686 cloud_run_bridge key, which put the container in compose profile cloud-run (stopped)."},
       "port_env": null,
       "dns": "languagetool.mesh.diegonmarcos.com",
       "public": false,

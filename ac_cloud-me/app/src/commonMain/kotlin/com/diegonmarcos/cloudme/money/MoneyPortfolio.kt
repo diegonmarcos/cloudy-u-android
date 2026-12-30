@@ -307,7 +307,7 @@ private fun Priced(book: MoneyBook, decl: MoneyDecl, switch: @Composable () -> U
     val (rows, sampleSpending) = remember { book.payments() }
     val all = Spend.window(rows, "all", null)
     Folio.incomeCover(income, rows.sumOf { it.amount } / Spend.months(all)).v?.let {
-        flags += Flag("good", "A year of income covers ${FleetFmt.fixed(it, 1)} months of your average spending", if (sampleSpending) "spending is the sample data" else "")
+        flags += Flag("good", "A year of income covers ${FleetFmt.fixed(it, 1)} months of your average spending", if (sampleSpending) "no statement imported: the spending is the SAMPLE record" else "")
     }
     Section("Flags", "portfolio$mark")
     Flags(flags, "Nothing to flag.")
