@@ -1,4 +1,4 @@
-package com.diegonmarcos.superapp.news
+package com.diegonmarcos.superapp.news.core
 
 /**
  * A small forward-only XML reader for feeds: start tags with their attributes, text (CDATA included)

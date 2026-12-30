@@ -1,4 +1,4 @@
-package com.diegonmarcos.superapp.news
+package com.diegonmarcos.superapp.news.core
 
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray

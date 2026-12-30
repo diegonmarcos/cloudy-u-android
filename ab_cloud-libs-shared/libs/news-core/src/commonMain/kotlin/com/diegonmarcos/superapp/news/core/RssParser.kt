@@ -1,4 +1,4 @@
-package com.diegonmarcos.superapp.news
+package com.diegonmarcos.superapp.news.core
 
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant

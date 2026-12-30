@@ -1,5 +1,11 @@
 package com.diegonmarcos.superapp.news
 
+import com.diegonmarcos.superapp.news.core.CalEvent
+import com.diegonmarcos.superapp.news.core.GdeltArticle
+import com.diegonmarcos.superapp.news.core.SavedEvent
+import com.diegonmarcos.superapp.news.core.TimelinePoint
+import com.diegonmarcos.superapp.news.core.ToneEntry
+import com.diegonmarcos.superapp.news.core.TopicSummary
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import org.json.JSONObject

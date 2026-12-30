@@ -1,5 +1,7 @@
 package com.diegonmarcos.superapp.news
 
+import com.diegonmarcos.superapp.news.core.CalEvent
+import com.diegonmarcos.superapp.news.core.SavedEvent
 import android.content.Context
 import org.json.JSONArray
 

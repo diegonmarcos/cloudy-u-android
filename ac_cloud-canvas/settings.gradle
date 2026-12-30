@@ -11,11 +11,37 @@ pluginManagement {
 }
 
 dependencyResolutionManagement {
-    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    // #2490 the web build downloads Node, Yarn and Binaryen: the Kotlin plugin adds its own project repositories for them, which
+    // PREFER_SETTINGS ignores in favour of the ones below.
+    def web = providers.gradleProperty('fleet.wasm').getOrNull() == 'true'
+    repositoriesMode.set(web ? RepositoriesMode.PREFER_SETTINGS : RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
         google()
         maven { name = "MavenCentralGoogleMirror"; url = "https://maven-central.storage-download.googleapis.com/maven2/" }
         mavenCentral()
+        if (web) {
+            ivy {
+                name = "Node.js distributions"
+                url = "https://nodejs.org/dist"
+                patternLayout { artifact("v[revision]/[artifact](-v[revision]-[classifier]).[ext]") }
+                metadataSources { artifact() }
+                content { includeModule("org.nodejs", "node") }
+            }
+            ivy {
+                name = "Yarn distributions"
+                url = "https://github.com/yarnpkg/yarn/releases/download"
+                patternLayout { artifact("v[revision]/[artifact](-v[revision]).[ext]") }
+                metadataSources { artifact() }
+                content { includeModule("com.yarnpkg", "yarn") }
+            }
+            ivy {
+                name = "Binaryen distributions"
+                url = "https://github.com/WebAssembly/binaryen/releases/download"
+                patternLayout { artifact("version_[revision]/[module]-version_[revision]-[classifier].[ext]") }
+                metadataSources { artifact() }
+                content { includeModule("com.github.webassembly", "binaryen") }
+            }
+        }
     }
 }
 

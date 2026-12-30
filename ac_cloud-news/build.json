@@ -30,6 +30,7 @@
     "log_sink_stream": "cloud-news"
   },
   "modules": {
+    "libs:news-core": {"dir": "../ab_cloud-libs-shared/libs/news-core", "type": "library", "_doc": "#2490 the news models, config parsers, RSS/Atom and ICS readers (Kotlin Multiplatform, not an engine); libs:news stays the engine."},
     "libs:web-core": {
       "_doc": "#1371 THE embedded web view: CloudWeb.create(ctx, WebProfile.X), profiles, GPU probe, render-process recovery, shared BY REFERENCE.",
       "dir": "../ab_cloud-libs-shared/libs/web-core",
@@ -80,6 +81,7 @@
       "type": "application",
       "depends_on": [
         "libs:web-core",
+        "libs:news-core",
         "libs:bottomnav",
 
         "libs:ui-icons",
