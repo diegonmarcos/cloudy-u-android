@@ -286,11 +286,8 @@ android {
     testOptions { unitTests { includeAndroidResources = true; returnDefaultValues = true } }
 }
 
-// #2490 the news models and readers are libs:news's own commonMain sources, compiled into this app: the engine APK stays the engine.
-kotlin.sourceSets.commonMain.kotlin.srcDir('../../ab_cloud-libs-shared/libs/news/src/commonMain/kotlin')
-
 dependencies {
-    commonMainImplementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'
+    commonMainImplementation project(':libs:news-core')   // #2490 the news models and readers, shared with the engine
     commonMainImplementation 'org.jetbrains.kotlinx:kotlinx-datetime:0.7.1'
     implementation project(':libs:web-core')   // #1371 the fleet's one web view (CloudWeb, WebProfile)
     implementation project(':libs:analytics')

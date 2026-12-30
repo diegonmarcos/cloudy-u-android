@@ -1,0 +1,31 @@
+// libs:news-core (#2490): the news models, config parsers, RSS/Atom and ICS readers, Kotlin Multiplatform (src/commonMain, tests in src/commonTest).
+// NOT an engine: libs:news (Cloud-Lib-News.apk) and the Cloud News app both compile it; the app never compiles the engine.
+plugins {
+    id 'com.android.library'
+    id 'fleet.kmp.lib'
+}
+
+// fleet.kmp.lib applies this too; named here because the module IS multiplatform and the wasm purity guard (W4) reads it from the module
+apply plugin: 'org.jetbrains.kotlin.multiplatform'
+
+android {
+    namespace 'com.diegonmarcos.superapp.news.core'
+    compileSdk 36
+
+    defaultConfig {
+        minSdk 26
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    commonMainApi 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'
+    commonMainImplementation 'org.jetbrains.kotlinx:kotlinx-datetime:0.7.1'
+    commonTestImplementation 'org.jetbrains.kotlin:kotlin-test:2.3.20'
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.jetbrains.kotlin:kotlin-test-junit:2.3.20'
+}

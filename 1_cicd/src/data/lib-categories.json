@@ -36,6 +36,7 @@
    "id": "core",
    "label": "Core & Logic",
    "members": [
+    "news-core",
     "core",
     "crash",
     "fleet-notify",

@@ -1,5 +1,6 @@
 package com.diegonmarcos.superapp.news
 
+import com.diegonmarcos.superapp.news.core.MediaChannelConfig
 import android.content.Context
 
 /**

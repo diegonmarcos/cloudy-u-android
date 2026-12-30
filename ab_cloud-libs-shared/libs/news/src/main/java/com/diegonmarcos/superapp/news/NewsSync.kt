@@ -1,5 +1,9 @@
 package com.diegonmarcos.superapp.news
 
+import com.diegonmarcos.superapp.news.core.DynamicChannels
+import com.diegonmarcos.superapp.news.core.NewsSourceConfig
+import com.diegonmarcos.superapp.news.core.NewsSourcesConfig
+import com.diegonmarcos.superapp.news.core.RssParser
 import android.content.Context
 
 /**

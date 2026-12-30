@@ -1,4 +1,4 @@
-package com.diegonmarcos.superapp.news
+package com.diegonmarcos.superapp.news.core
 
 import kotlin.concurrent.Volatile
 import kotlinx.serialization.json.JsonObject

@@ -34,7 +34,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.diegonmarcos.superapp.news.GdeltArticle
+import com.diegonmarcos.superapp.news.core.GdeltArticle
 
 /** One article: thumbnail, domain, title, tone and age, bookmark. */
 @Composable

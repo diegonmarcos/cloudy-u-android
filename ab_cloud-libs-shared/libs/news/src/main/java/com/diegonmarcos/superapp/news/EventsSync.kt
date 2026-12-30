@@ -1,5 +1,7 @@
 package com.diegonmarcos.superapp.news
 
+import com.diegonmarcos.superapp.news.core.EventCalendarConfig
+import com.diegonmarcos.superapp.news.core.IcsParser
 import android.content.Context
 import java.io.BufferedReader
 import java.io.InputStreamReader
