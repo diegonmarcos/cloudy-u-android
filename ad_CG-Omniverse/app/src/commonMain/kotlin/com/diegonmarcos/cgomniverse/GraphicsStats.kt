@@ -83,13 +83,13 @@ if(now-t>=1000){s.fps=Math.round(n*10000/(now-t))/10;n=0;t=now}requestAnimationF
 }
 
 /** `%,d` in the US locale. */
-private fun grouped(v: Long): String {
+internal fun grouped(v: Long): String {
     val s = v.toString().removePrefix("-")
     return (if (v < 0) "-" else "") + s.reversed().chunked(3).joinToString(",").reversed()
 }
 
 /** `String.format(Locale.US/ROOT, "%.[places]f", v)` (HALF_UP) without java, so the shared source compiles everywhere. */
-private fun fixed(v: Double, places: Int): String {
+internal fun fixed(v: Double, places: Int): String {
     if (!v.isFinite()) return v.toString()
     val scale = 10.0.pow(places)
     val digits = floor(abs(v) * scale + 0.5).toLong().toString().padStart(places + 1, '0')

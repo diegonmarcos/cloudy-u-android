@@ -68,6 +68,9 @@ android {
         buildConfigField "String", "UPDATE_B64", "\"${kbUpdateB64}\""
     }
 
+    // #2490 the settings store and its key names are shared with the web build
+    sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
+
     buildFeatures {
         compose = true
         // HeliBoard reads generated BuildConfig fields (version/applicationId).
