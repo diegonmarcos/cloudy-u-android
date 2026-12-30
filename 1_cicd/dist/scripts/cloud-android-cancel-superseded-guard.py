@@ -20,12 +20,19 @@ Checks every .github/workflows/*.yml under ROOT:
   4. (#2377) a push-triggered workflow whose dispatch takes a probe patch (input patch_path) keys its
      group on that input under workflow_dispatch, so no push and no other probe cancels a probe.
 
+  5. a Ship workflow that both a push and a dispatch start keys its group on github.event_name.
+     Actions keeps one PENDING run per group and cancels it when a newer one queues (cancel-in-progress
+     does not govern pending runs), so in a shared group a later push replaces a dispatched Ship.
+
 usage: cloud-android-cancel-superseded-guard.py [ROOT]      EXIT 0 ok, 1 violations, 2 usage
 """
 import glob, json, os, sys
 import yaml
 
 DATA = "1_cicd/src/data/cancel-superseded.json"
+# Named "Ship ..." but publishes nothing itself: every run surveys the whole fleet, so a replaced pending run loses
+# nothing, and one shared group is what stops two reconcilers dispatching the same app twice.
+ONE_QUEUE = {"reconcile-ships.yml"}
 
 
 def triggers(d):
@@ -73,6 +80,8 @@ def main(argv):
         if is_ship(f, d):
             if cancels_on_push(cip):
                 bad.append(f"{base}: a Ship workflow must never cancel in progress (cancel-in-progress: {cip!r})")
+            if base not in ONE_QUEUE and "push" in t and t & {"workflow_dispatch", "repository_dispatch"} and group and "github.event_name" not in group:
+                bad.append(f"{base}: a later push run replaces a pending dispatched Ship in group {group!r}: add ${{{{ github.event_name }}}} to it")
             continue
         if not t & {"push", "workflow_run"}:
             continue

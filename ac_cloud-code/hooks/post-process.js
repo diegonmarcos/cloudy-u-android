@@ -469,6 +469,14 @@ function removeConflictingResourceFiles(src, dest) {
  */
 function addComposeCompilerPlugin() {
   const prefix = execSync('npm prefix').toString().trim();
+  // #2484 the app module's own Kotlin (native/kotlin) is composable too: apply the plugin there, not only put it on the classpath
+  const appGradle = path.join(prefix, 'platforms/android/app/build.gradle');
+  const app = fs.readFileSync(appGradle, 'utf-8');
+  if (!app.includes('org.jetbrains.kotlin.plugin.compose')) {
+    const applied = app.replace(/apply plugin: ['"]com\.android\.application['"]/, (line) => `${line}\napply plugin: 'org.jetbrains.kotlin.plugin.compose'`);
+    if (applied === app) throw new Error('[Cordova Hook] the application plugin line was not found: the Compose compiler would be missing');
+    fs.writeFileSync(appGradle, applied, 'utf-8');
+  }
   const gradleFile = path.join(prefix, 'platforms/android/build.gradle');
   if (!fs.existsSync(gradleFile)) {
     console.warn('[Cordova Hook] ⚠️ root build.gradle not found');

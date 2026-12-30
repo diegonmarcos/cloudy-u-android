@@ -125,7 +125,7 @@ permissions:
   packages: write
 
 concurrency:
-  group: ship-cg-omniverse-${{ github.ref }}
+  group: ship-cg-omniverse-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:

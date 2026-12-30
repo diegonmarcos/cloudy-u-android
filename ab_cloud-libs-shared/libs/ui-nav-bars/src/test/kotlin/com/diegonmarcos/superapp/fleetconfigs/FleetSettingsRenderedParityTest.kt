@@ -11,6 +11,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -56,6 +57,9 @@ class FleetSettingsRenderedParityTest {
     private fun missing(before: Set<String>, after: Set<String>): Set<String> = before - after
 
     private fun parity(page: FleetConfigsPage, inline: Boolean) {
+        // the release facts both pages draw are read once, before either is drawn: a load that lands between the two draws
+        // would leave the first one's "Loading" line with nothing to match
+        runBlocking { FleetReleases.load(FleetConfigs.current) }
         var inSettings by mutableStateOf(false)
         compose.setContent {
             key(inSettings) {

@@ -138,7 +138,7 @@ permissions:
   packages: write
 
 concurrency:
-  group: ship-cloud-kg-store-${{ github.ref }}
+  group: ship-cloud-kg-store-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -517,6 +517,10 @@ jobs:
           ab_cloud-libs-shared/libs/fleetconfigs-xray/src/commonMain
           ab_cloud-libs-shared/libs/git-core/build.gradle
           ab_cloud-libs-shared/libs/git-core/src/commonMain
+          ab_cloud-libs-shared/libs/git-repos/build.gradle
+          ab_cloud-libs-shared/libs/git-repos/src/commonMain
+          ab_cloud-libs-shared/libs/git-ui/build.gradle
+          ab_cloud-libs-shared/libs/git-ui/src/commonMain
           ab_cloud-libs-shared/libs/model-catalogue/build.gradle
           ab_cloud-libs-shared/libs/model-catalogue/src/commonMain
           ab_cloud-libs-shared/libs/model-catalogue/src/main/assets

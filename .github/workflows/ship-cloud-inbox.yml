@@ -69,6 +69,7 @@ on:
       - "ab_cloud-libs-shared/libs/ui-icons/**"
       - "ab_cloud-libs-shared/libs/ui-kit/**"
       - "ab_cloud-libs-shared/libs/ui-nav-bars/**"
+      - "ab_cloud-libs-shared/libs/web-core/**"
       - "ac_cloud-inbox/**"
       - "!ab_cloud-libs-shared/libs/**/*.md"
       - "ab_cloud-libs-shared/libs/bottomnav/**/assets/**"
@@ -107,6 +108,8 @@ on:
       - "ab_cloud-libs-shared/libs/ui-kit/**/res/**"
       - "ab_cloud-libs-shared/libs/ui-nav-bars/**/assets/**"
       - "ab_cloud-libs-shared/libs/ui-nav-bars/**/res/**"
+      - "ab_cloud-libs-shared/libs/web-core/**/assets/**"
+      - "ab_cloud-libs-shared/libs/web-core/**/res/**"
       - "!ac_cloud-inbox/.claude/**"  # claude-excl
       - "!ab_cloud-libs-shared/libs/fleetconfig-model/src/main/assets/fleet-config.json"
 permissions:
@@ -114,7 +117,7 @@ permissions:
   packages: write   # for ghcr push (oras)
 
 concurrency:
-  group: ship-cloud-inbox-${{ github.ref }}
+  group: ship-cloud-inbox-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -540,7 +543,7 @@ jobs:
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw"
           npm init -y >/dev/null
-          npm install playwright@1.48.2
+          npm install playwright@1.66.1
           npx playwright install --with-deps chromium
           echo "PLAYWRIGHT_PATH=$RUNNER_TEMP/pw/node_modules/playwright" >> "$GITHUB_ENV"
 

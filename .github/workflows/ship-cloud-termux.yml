@@ -121,7 +121,7 @@ permissions:
   packages: write   # ghcr push (oras) — cloud-terminal mirror, arm64
 
 concurrency:
-  group: ship-cloud-termux-${{ github.ref }}
+  group: ship-cloud-termux-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -694,6 +694,7 @@ jobs:
           ab_cloud-libs-shared/libs/fleetconfig-model/src/commonMain
           ab_cloud-libs-shared/libs/fleetconfigs-xray/build.gradle
           ab_cloud-libs-shared/libs/fleetconfigs-xray/src/commonMain
+          ab_cloud-libs-shared/libs/gitsync/fonts/RobotoMono
           ab_cloud-libs-shared/libs/terminal-core/build.gradle
           ab_cloud-libs-shared/libs/terminal-core/src/commonMain
           ab_cloud-libs-shared/libs/theme-background/build.gradle

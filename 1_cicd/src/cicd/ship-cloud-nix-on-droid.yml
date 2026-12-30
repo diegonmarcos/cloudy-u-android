@@ -136,7 +136,7 @@ permissions:
   packages: write   # ghcr publish through ./.github/actions/publish-ghcr (#2178)
 
 concurrency:
-  group: ship-cloud-nix-on-droid-${{ github.ref }}
+  group: ship-cloud-nix-on-droid-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -608,6 +608,8 @@ jobs:
           cat > "$inputs" <<'INPUTS'
           aa_cloud-superapp/data/constellation-fleet.json
           ab_cloud-libs-shared/build-logic
+          ab_cloud-libs-shared/libs/gitsync/fonts/RobotoMono
+          ab_cloud-libs-shared/libs/terminal-core/src/commonMain
           ab_cloud-libs-shared/terminal-pages
           ab_cloud-libs-shared/web-host
           ac_cloud-nix-on-droid/app/src/main/res/values

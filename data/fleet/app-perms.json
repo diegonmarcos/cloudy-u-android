@@ -978,6 +978,11 @@
    "needs": [],
    "first_run": "libs:perms",
    "helpers": []
+  },
+  "com.diegonmarcos.zirkusverse": {
+   "needs": [],
+   "first_run": "libs:perms",
+   "helpers": []
   }
  }
 }

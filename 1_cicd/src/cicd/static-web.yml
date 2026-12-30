@@ -12,12 +12,14 @@ on:
       - "1_cicd/src/cicd/static-web.yml"
       - "ac_cloud-media-center/build.json"
       - "ac_cloud-media-center/web/**"
+      - "ad_CG-Zirkusverse/build.json"
+      - "ad_CG-Zirkusverse/web/**"
 
 permissions:
   contents: write   # the release assets
 
 concurrency:
-  group: static-web-${{ github.ref }}
+  group: static-web-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: false
 
 jobs:
