@@ -121,7 +121,7 @@ permissions:
   packages: write   # ghcr push (oras) — cloud-terminal mirror, arm64
 
 concurrency:
-  group: ship-cloud-termux-${{ github.ref }}
+  group: ship-cloud-termux-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:

@@ -8,6 +8,7 @@
 #   M5 Ship workflow with cancel-in-progress: true       M6 Ship cancelling on push by expression
 #   M7 exempt entry with no reason                       M8 exempt publisher that cancels
 #   M9 stale exempt entry (no such workflow)
+#   M12 Ship group shared by push and dispatch runs (a pending dispatched Ship is replaced)
 # python3 + PyYAML; no network, no build.
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../../.." && pwd)"
@@ -31,7 +32,7 @@ fixture() { # builds a green fixture: one check, one Ship, one exempt publisher
     rm -rf "$T"; mkdir -p "$T/.github/workflows" "$T/1_cicd/src/data"
     wf check.yml "check" "$CANCEL"
     wf ship-app.yml "Ship → App" "concurrency:
-  group: ship-\${{ github.ref }}
+  group: ship-\${{ github.ref }}-\${{ github.event_name }}
   cancel-in-progress: false"
     wf publish.yml "Build → zip" "concurrency:
   group: pub-\${{ github.ref }}
@@ -56,6 +57,7 @@ fixture; printf '{"exempt":{"publish.yml":""}}' > "$T/1_cicd/src/data/cancel-sup
 fixture; sed -i 's/cancel-in-progress: false/cancel-in-progress: true/' "$T/.github/workflows/publish.yml"; expect red "M8 exempt publisher cancels"
 fixture; printf '{"exempt":{"publish.yml":"publishes a release asset, never cancelled mid-flight","gone.yml":"a workflow that was deleted a while ago"}}' > "$T/1_cicd/src/data/cancel-superseded.json"; expect red "M9 stale exempt entry"
 fixture; wf ship-app.yml "Deploy → fleet" "";  expect green "a Ship-prefixed file with no concurrency is allowed (never cancelled)"
+fixture; sed -i 's/-\${{ github.event_name }}$//' "$T/.github/workflows/ship-app.yml"; expect red "M12 Ship push and dispatch runs share a group"
 
 # #2377 probes: the dispatch group of a patch-taking workflow differs from its push group and between patches
 PATCHED='    inputs:
@@ -84,6 +86,9 @@ else:
 open(p,'w').write(s)
 PY
 expect red "real tree, $ship cancels in progress"
+cp "$ROOT/.github/workflows/$ship" "$T/.github/workflows/$ship"
+sed -i 's/^\(  group: ship-.*\)-\${{ github.event_name }}$/\1/' "$T/.github/workflows/$ship"; expect red "real tree, $ship shares its group between push and dispatch"
+cp "$ROOT/.github/workflows/$ship" "$T/.github/workflows/$ship"
 
 for probe in wasm-platform-compile.yml; do
     sed -i "s/^  group: .*/  group: x-\${{ github.ref }}/" "$T/.github/workflows/$probe"; cp "$ROOT/.github/workflows/$ship" "$T/.github/workflows/$ship"

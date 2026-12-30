@@ -1,7 +1,6 @@
 package com.diegonmarcos.cloudlib.gitrepos
 
 import java.io.File
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 
@@ -11,20 +10,6 @@ import kotlinx.serialization.json.Json
  * beside the registry, newest first, capped so a year of hourly syncs cannot grow
  * without bound. Pure Kotlin over a File; the JVM suite (SyncHistoryTest) round-trips it.
  */
-@Serializable
-data class SyncEvent(
-    val epochSeconds: Long,
-    val repoId: String,
-    val repoName: String,
-    /** "manual" | "scheduled" */
-    val trigger: String,
-    val ok: Boolean,
-    val summary: String,
-    val details: String = "",
-) {
-    val conflicted: Boolean get() = !ok && summary.contains("conflict", ignoreCase = true)
-}
-
 class SyncHistory(private val file: File, private val cap: Int = CAP) {
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
     private val serializer = ListSerializer(SyncEvent.serializer())

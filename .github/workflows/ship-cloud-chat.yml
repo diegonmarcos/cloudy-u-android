@@ -96,7 +96,7 @@ permissions:
   packages: write   # ghcr push (oras)
 
 concurrency:
-  group: ship-cloud-chat-${{ github.ref }}
+  group: ship-cloud-chat-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:

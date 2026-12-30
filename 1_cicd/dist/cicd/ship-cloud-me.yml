@@ -197,7 +197,7 @@ permissions:
   packages: write
 
 concurrency:
-  group: ship-cloud-me-${{ github.ref }}
+  group: ship-cloud-me-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -607,6 +607,8 @@ jobs:
           ab_cloud-libs-shared/libs/fleetconfigs-xray/src/commonMain
           ab_cloud-libs-shared/libs/git-core/build.gradle
           ab_cloud-libs-shared/libs/git-core/src/commonMain
+          ab_cloud-libs-shared/libs/git-repos/build.gradle
+          ab_cloud-libs-shared/libs/git-repos/src/commonMain
           ab_cloud-libs-shared/libs/platform/build.gradle
           ab_cloud-libs-shared/libs/platform/src/commonMain
           ab_cloud-libs-shared/libs/platform/src/wasmJsMain

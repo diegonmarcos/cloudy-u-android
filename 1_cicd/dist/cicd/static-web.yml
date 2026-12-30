@@ -17,7 +17,7 @@ permissions:
   contents: write   # the release assets
 
 concurrency:
-  group: static-web-${{ github.ref }}
+  group: static-web-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: false
 
 jobs:
