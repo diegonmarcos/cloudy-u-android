@@ -2,9 +2,6 @@ package com.diegonmarcos.cgomniverse.ui
 
 import com.diegonmarcos.fleet.platform.LocalAppPlatform
 import com.diegonmarcos.fleet.platform.fleetString
-import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout

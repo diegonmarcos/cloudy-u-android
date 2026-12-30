@@ -360,8 +360,7 @@
    "ktlint:no-unused-imports": 1
   },
   "ad_CG-Omniverse": {
-   "ktlint:no-semi": 1,
-   "ktlint:no-unused-imports": 3
+   "ktlint:no-semi": 1
   },
   "ad_Capital-Stack-FinTerminal": {
    "ktlint:no-unused-imports": 2
