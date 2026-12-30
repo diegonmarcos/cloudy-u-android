@@ -6,7 +6,6 @@ import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import LocalDate
 
 /** #1851 the persisted aggregates keep every field the Explored tabs draw, and the steps of a date have one answer. */
 class AggregatesStoreTest {

@@ -13,7 +13,6 @@ import com.diegonmarcos.superapp.uikit.CloudKitTheme
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import LocalDate
 
 /** Timeline > Day (#1145): the basemap route map, icon glyphs on segments, the full address and the category of a visit. */
 @RunWith(AndroidJUnit4::class)

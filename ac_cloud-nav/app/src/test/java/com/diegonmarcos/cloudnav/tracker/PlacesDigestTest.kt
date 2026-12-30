@@ -5,7 +5,6 @@ import kotlinx.datetime.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import LocalDate
 
 /** tracker/places' digest: stays, not raw fixes; pass-throughs dropped; per local day, newest first. */
 class PlacesDigestTest {

@@ -9,7 +9,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import LocalDate
 
 /**
  * #1863 the Explored cache: a second open recomputes nothing, an import recomputes only the dates it touches, and what the cache

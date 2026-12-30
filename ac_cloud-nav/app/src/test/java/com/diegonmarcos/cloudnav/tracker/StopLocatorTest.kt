@@ -11,7 +11,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import LocalDate
 
 /** #1114: where a stop is, cheapest first (the order of #1108's Weather badge), and the Steps page as a view over the timeline. */
 class StopLocatorTest {
