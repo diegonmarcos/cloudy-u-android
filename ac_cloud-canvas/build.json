@@ -60,7 +60,18 @@
       ]
     },
     "walk_extra": [
-      "ai"
+      "ai",
+      "general",
+      "notifications",
+      "cache",
+      "storage",
+      "backup",
+      "export",
+      "perms",
+      "privacy",
+      "update",
+      "health",
+      "about"
     ],
     "docs": {
       "ui.sections": "build.json::ui.sections",

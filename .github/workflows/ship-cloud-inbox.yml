@@ -322,7 +322,15 @@ jobs:
           BYPASS_NIX: "1"
           VAULT_DIR: ${{ github.workspace }}/.vault
           SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
-        run: sh 1_cicd/dist/scripts/cloud-android-test-engine.sh unit "$WORK_DIR"
+          # #2498 the owner's test account for MatrixE2eTest. Absent: the test is skipped and the run says so; never a pass.
+          MATRIX_E2E_USER: ${{ secrets.MATRIX_E2E_USER }}
+          MATRIX_E2E_PASSWORD: ${{ secrets.MATRIX_E2E_PASSWORD }}
+        run: |
+          if [ -z "$MATRIX_E2E_USER" ] || [ -z "$MATRIX_E2E_PASSWORD" ]; then
+            echo "::warning title=Matrix e2e SKIPPED::MATRIX_E2E_USER / MATRIX_E2E_PASSWORD are not set (owner-only secrets): MatrixE2eTest did not run. This is not a pass."
+            echo "Matrix e2e: SKIPPED (no test account). Not verified." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          sh 1_cicd/dist/scripts/cloud-android-test-engine.sh unit "$WORK_DIR"
 
       - name: Determine variant
         if: steps.gate.outputs.skip != 'true'

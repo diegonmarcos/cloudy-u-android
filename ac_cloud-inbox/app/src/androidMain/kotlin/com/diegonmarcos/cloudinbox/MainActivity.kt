@@ -1,5 +1,6 @@
 package com.diegonmarcos.cloudinbox
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.appcompat.app.AppCompatActivity
@@ -21,6 +22,12 @@ class MainActivity : AppCompatActivity() {
         val platform = AndroidAppPlatform(this, MapDocs(emptyMap()), AndroidStores({ drafts }, { accounts }))
         FleetPlatform.install(platform)
         val push = FleetPush(applicationContext)
-        setContent { AppRoot(platform, null, push) }
+        val signIn = BrowserSignIn(applicationContext)
+        setContent { AppRoot(platform, null, push, signIn) }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        BrowserSignIn.deliver(intent)
     }
 }
