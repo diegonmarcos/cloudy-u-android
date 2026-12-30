@@ -19,6 +19,7 @@ import com.diegonmarcos.cloudcalc.ui.LocalCalcApi
 import com.diegonmarcos.cloudcalc.ui.LocalCalcHost
 import com.diegonmarcos.cloudcalc.ui.LocalCalcSession
 import com.diegonmarcos.cloudcalc.ui.LocalControlProbe
+import com.diegonmarcos.fleet.emoji.EmojiFallback
 import com.diegonmarcos.fleet.platform.FleetPlatform
 import com.diegonmarcos.fleet.platform.LocalAppPlatform
 import com.diegonmarcos.fleet.platform.MapDocs
@@ -66,13 +67,13 @@ fun main() {
             val resolver = LocalFontFamilyResolver.current
             var ready by remember { mutableStateOf(false) }
             LaunchedEffect(font) { resolver.preload(font); ready = true }
-            if (ready) CompositionLocalProvider(LocalCalcApi provides engine, LocalCalcSession provides session, LocalCalcHost provides host) { AppRoot(
+            if (ready) EmojiFallback { CompositionLocalProvider(LocalCalcApi provides engine, LocalCalcSession provides session, LocalCalcHost provides host) { AppRoot(
                 nav,
                 appName = webStrings.getValue("app_name"),
                 fontFamily = font,
                 // A page of converters starts with the box that finds any category, unit or alias.
                 pageHeader = { modes -> if (modes.any { it.kind in ConvertSearch.KINDS }) ConvertSearchBox(modes) },
-            ) { mode -> WebScreen(mode) } }
+            ) { mode -> WebScreen(mode) } } }
         }
     }
 }

@@ -15,8 +15,10 @@ class OrgJsonParityTest {
         when (old) {
             is org.json.JSONObject -> {
                 val o = new as JSONObject
-                assertEquals(path, old.keySet(), o.keys().asSequence().toSet())
-                for (k in old.keySet()) {
+                // keys(), not the library's keySet(): the suite compiles against Android's org.json
+                val keys = old.keys().asSequence().map { it.toString() }.toSet()
+                assertEquals(path, keys, o.keys().asSequence().toSet())
+                for (k in keys) {
                     val p = "$path.$k"
                     assertEquals(p, old.isNull(k), o.isNull(k))
                     assertEquals(p, old.optInt(k, -7), o.optInt(k, -7))

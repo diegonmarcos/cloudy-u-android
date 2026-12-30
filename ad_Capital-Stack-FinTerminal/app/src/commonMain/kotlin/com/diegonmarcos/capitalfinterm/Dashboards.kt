@@ -12,15 +12,15 @@ data class Panel(
     val columns: List<String>,
     val unit: String,
     val fetch: JSONObject?,
-    val placeholderColumns: List<String>,
-    val placeholderRows: Int,
+    val emptyColumns: List<String>,
+    val emptyRows: Int,
     /** The panel's whole declaration, for the options a derivation reads (chart_value, change_unit). */
     val raw: JSONObject,
 ) {
     val isLive: Boolean get() = fetch != null
-    /** A panel whose source has no key or connector yet (`placeholder: {reason, note}`): drawn as one 48dp key row (UI spec 2, checklist 1). */
-    val isPlaceholder: Boolean get() = fetch == null && raw.has("placeholder")
-    val isStatic: Boolean get() = fetch == null && !isPlaceholder && view == Dashboards.VIEW_ALLOC
+    /** A panel whose source has no key or connector yet (`empty_layout: {reason, note}`): drawn as one 48dp key row (UI spec 2, checklist 1). */
+    val isEmptyLayout: Boolean get() = fetch == null && raw.has("empty_layout")
+    val isStatic: Boolean get() = fetch == null && !isEmptyLayout && view == Dashboards.VIEW_ALLOC
 }
 
 /** One dashboard: the FinTerm entry it belongs to (tab id + entry title) and its panels. */
@@ -89,7 +89,7 @@ object Dashboards {
     /** The panels drawn as segments (source chips) of [panel]'s card: itself first, then those declared `segment_of` it. */
     fun segments(d: Dashboard, panel: Panel): List<Panel> = listOf(panel) + d.panels.filter { it.raw.optString("segment_of") == panel.id }
 
-    /** Live when every panel is live or static; partly when some are; else needs a key when a placeholder's source wants one. */
+    /** Live when every panel is live or static; partly when some are; else needs a key when an empty panel's source wants one. */
     fun status(d: Dashboard, sources: List<Source>): DashStatus {
         val live = d.panels.count { it.isLive || it.isStatic }
         if (live == d.panels.size && live > 0) return DashStatus.LIVE
@@ -100,12 +100,12 @@ object Dashboards {
     }
 
     private fun panel(o: JSONObject): Panel {
-        val ph = o.optJSONObject("placeholder")
+        val ph = o.optJSONObject("empty_layout")
         return Panel(
             id = Catalog.str(o, "id"), title = Catalog.str(o, "title"), source = Catalog.str(o, "source"), view = Catalog.str(o, "view"),
             derive = Catalog.str(o, "derive"), columns = list(o, "columns"), unit = Catalog.str(o, "unit"),
             fetch = o.optJSONObject("fetch"),
-            placeholderColumns = if (ph == null) emptyList() else list(ph, "columns"), placeholderRows = ph?.optInt("rows", 0) ?: 0, raw = o,
+            emptyColumns = if (ph == null) emptyList() else list(ph, "columns"), emptyRows = ph?.optInt("rows", 0) ?: 0, raw = o,
         )
     }
 

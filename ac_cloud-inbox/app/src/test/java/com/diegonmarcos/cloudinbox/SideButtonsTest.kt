@@ -14,8 +14,7 @@ import org.robolectric.annotation.Config
 
 /** #2498 both side buttons open their card with the declared entries, with no account connected. */
 @RunWith(RobolectricTestRunner::class)
-// A phone-sized window: the default 320x470dp one is smaller than any phone the app runs on.
-@Config(sdk = [34], application = Application::class, qualifiers = "w411dp-h891dp-xhdpi")
+@Config(sdk = [34], application = Application::class)
 class SideButtonsTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 

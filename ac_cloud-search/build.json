@@ -3417,26 +3417,6 @@
           }
         ]
       },
-      "selfhosted": {
-        "blurb": "Crawlers running on the fleet.",
-        "rows": [
-          {
-            "title": "scrappers-api /prices",
-            "meta": "JSON-LD offers, robots.txt gated",
-            "badge": "up"
-          },
-          {
-            "title": "cloudy-crawlee",
-            "meta": "Crawlee on the C3 VM",
-            "badge": "up"
-          },
-          {
-            "title": "playwright-pool",
-            "meta": "3 workers idle",
-            "badge": "idle"
-          }
-        ]
-      },
       "models3d": {
         "blurb": "Openly licensed 3D models.",
         "rows": [

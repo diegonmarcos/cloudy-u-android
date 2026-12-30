@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.window.ComposeViewport
+import com.diegonmarcos.fleet.emoji.EmojiFallback
 import com.diegonmarcos.fleet.platform.FleetPlatform
 import com.diegonmarcos.fleet.platform.KitUnavailable
 import com.diegonmarcos.fleet.platform.LocalAppPlatform
@@ -38,10 +39,12 @@ fun main() {
         CompositionLocalProvider(LocalAppPlatform provides platform) {
             var page by remember { mutableStateOf(jsHash()) }
             LaunchedEffect(Unit) { jsOnHash { page = jsHash() } }
-            AppRoot(platform, webStrings.getValue("app_name"), page, onOpen = { page = it }) { id ->
-                KitUnavailable(id, if (id == "settings") "The settings and permissions are the installed app's" else "This page is drawn from the repository clone the phone keeps; a browser has none")
+            EmojiFallback {
+                AppRoot(platform, webStrings.getValue("app_name"), page, onOpen = { page = it }) { id ->
+                    KitUnavailable(id, if (id == "settings") "The settings and permissions are the installed app's" else "This page is drawn from the repository clone the phone keeps; a browser has none")
+                }
+                LaunchedEffect(page) { jsShown(page) }
             }
-            LaunchedEffect(page) { jsShown(page) }
         }
     }
 }

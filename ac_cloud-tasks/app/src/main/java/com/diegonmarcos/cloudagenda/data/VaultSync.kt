@@ -6,17 +6,8 @@ import com.diegonmarcos.superapp.fleetconfig.FleetHttpSeam
 import com.diegonmarcos.superapp.fleetendpoints.android.FleetBoot
 import com.diegonmarcos.superapp.fleetendpoints.android.FleetEndpointsClient
 import com.diegonmarcos.superapp.fleetendpoints.android.FleetHttpInstall
-import org.json.JSONObject
 import java.io.File
 import kotlin.concurrent.thread
-
-/** #2475 where the private vault rows stand; [note] is what a tab shows while it has none. */
-enum class VaultState(val note: String) {
-    LOADING("Loading your vault folders from cloud-me-api."),
-    READY(""),
-    EMPTY("cloud-me-api holds no vault folders yet. Nothing is shown until it does."),
-    ERROR("The vault folders could not be read from cloud-me-api. Check Cloud Account and the network, then retry."),
-}
 
 /**
  * #2475 the vault's folder names are private and this APK is public, so they ship in neither: fetched at runtime from
@@ -49,7 +40,7 @@ object VaultSync {
         val url = "$base/me/repos/cloud-me_configs/file?path=" + Uri.encode(PATH)
         val r = FleetHttpSeam.exchange("GET", url, mapOf("Accept" to "text/plain"), null, 15_000, 30_000) ?: return VaultState.ERROR
         if (r.code == 404) return VaultState.EMPTY
-        if (r.code !in 200..299 || runCatching { JSONObject(r.body) }.isFailure) return VaultState.ERROR
+        if (r.code !in 200..299 || runCatching { dataObject(r.body) }.isFailure) return VaultState.ERROR
         val f = file(app)
         f.parentFile?.mkdirs()
         f.writeText(r.body)

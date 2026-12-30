@@ -26,6 +26,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.diegonmarcos.cloudcanvas.enhance.EnhanceHost
+import com.diegonmarcos.cloudcanvas.enhance.KeyState
 import com.diegonmarcos.cloudcanvas.enhance.Task
 import com.diegonmarcos.cloudcanvas.models.ImageModel
 import com.diegonmarcos.cloudcanvas.models.ImageModels
@@ -45,7 +46,14 @@ fun AiConfigsPage(host: EnhanceHost, modifier: Modifier = Modifier) {
     val dim = MaterialTheme.colorScheme.onSurfaceVariant
 
     LaunchedEffect(Unit) { models = ImageModels.parse(host.catalogue()) }
-    LaunchedEffect(tick) { source = host.keyLine() }
+    LaunchedEffect(tick) {
+        val r = host.keyState()
+        source = when (r.source) {
+            KeyState.Source.OWN -> "Using this app's own key " + r.key
+            KeyState.Source.FLEET -> "Using the fleet Account's OpenRouter key (held by the fleet's AI engine; this app never reads it)"
+            KeyState.Source.NONE -> "No key yet (" + r.why + ")"
+        }
+    }
 
     Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("OpenRouter key", color = ink, fontSize = 15.sp)

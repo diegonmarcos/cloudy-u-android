@@ -20,6 +20,7 @@ import com.diegonmarcos.cloudtoolssmallllms.data.AppRun
 import com.diegonmarcos.cloudtoolssmallllms.data.AppsState
 import com.diegonmarcos.cloudtoolssmallllms.data.ModelsData
 import com.diegonmarcos.cloudtoolssmallllms.data.StepRun
+import com.diegonmarcos.fleet.emoji.EmojiFallback
 import com.diegonmarcos.fleet.platform.AppPlatform
 import com.diegonmarcos.fleet.platform.FleetPlatform
 import com.diegonmarcos.fleet.platform.KitUnavailable
@@ -139,10 +140,12 @@ fun main() {
             val section = at.substringBefore('/').takeIf { nav.section(it) != null } ?: nav.default()?.id ?: nav.bottomNav.first()
             val pages = nav.section(section)?.pages.orEmpty()
             val page = pages.firstOrNull { it.id == at.substringAfter('/', "") }?.id ?: pages.firstOrNull()?.id
-            AppRoot(platform, nav, webStrings.getValue("app_name"), apps, section, page, onOpen = { s, p -> at = if (p == null) s else "$s/$p" }) { s ->
-                if (s == "ai") WebAi(chat) else NeedsPhone(nav.section(s)?.label ?: s, s)
+            EmojiFallback {
+                AppRoot(platform, nav, webStrings.getValue("app_name"), apps, section, page, onOpen = { s, p -> at = if (p == null) s else "$s/$p" }) { s ->
+                    if (s == "ai") WebAi(chat) else NeedsPhone(nav.section(s)?.label ?: s, s)
+                }
+                LaunchedEffect(section, page) { jsShown("$section/${page.orEmpty()}") }
             }
-            LaunchedEffect(section, page) { jsShown("$section/${page.orEmpty()}") }
         }
     }
 }
