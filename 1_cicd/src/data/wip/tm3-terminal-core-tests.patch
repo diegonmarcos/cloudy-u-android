@@ -1,3 +1,34 @@
+diff --git a/ab_cloud-libs-shared/libs/terminal-core/src/commonMain/kotlin/com/termux/terminal/TerminalEmulator.kt b/ab_cloud-libs-shared/libs/terminal-core/src/commonMain/kotlin/com/termux/terminal/TerminalEmulator.kt
+index 51061351a5..8965807619 100644
+--- a/ab_cloud-libs-shared/libs/terminal-core/src/commonMain/kotlin/com/termux/terminal/TerminalEmulator.kt
++++ b/ab_cloud-libs-shared/libs/terminal-core/src/commonMain/kotlin/com/termux/terminal/TerminalEmulator.kt
+@@ -608,10 +608,22 @@ class TerminalEmulator(
+                             4 -> bits = TextStyle.CHARACTER_ATTRIBUTE_UNDERLINE
+                             5 -> bits = TextStyle.CHARACTER_ATTRIBUTE_BLINK
+                             7 -> bits = TextStyle.CHARACTER_ATTRIBUTE_INVERSE // Negative image.
+-                            22 -> { bits = TextStyle.CHARACTER_ATTRIBUTE_BOLD; setOrClear = false } // No bold.
+-                            24 -> { bits = TextStyle.CHARACTER_ATTRIBUTE_UNDERLINE; setOrClear = false } // No underline.
+-                            25 -> { bits = TextStyle.CHARACTER_ATTRIBUTE_BLINK; setOrClear = false } // No blink.
+-                            27 -> { bits = TextStyle.CHARACTER_ATTRIBUTE_INVERSE; setOrClear = false } // Positive image.
++                            22 -> { // No bold.
++                                bits = TextStyle.CHARACTER_ATTRIBUTE_BOLD
++                                setOrClear = false
++                            }
++                            24 -> { // No underline.
++                                bits = TextStyle.CHARACTER_ATTRIBUTE_UNDERLINE
++                                setOrClear = false
++                            }
++                            25 -> { // No blink.
++                                bits = TextStyle.CHARACTER_ATTRIBUTE_BLINK
++                                setOrClear = false
++                            }
++                            27 -> { // Positive image.
++                                bits = TextStyle.CHARACTER_ATTRIBUTE_INVERSE
++                                setOrClear = false
++                            }
+                         }
+                         if (reverse && !setOrClear) {
+                             // Reverse attributes in rectangular area ignores non-(1,4,5,7) bits.
 diff --git a/ab_cloud-libs-shared/libs/terminal-core/src/commonTest/kotlin/com/termux/terminal/ApcTest.kt b/ab_cloud-libs-shared/libs/terminal-core/src/commonTest/kotlin/com/termux/terminal/ApcTest.kt
 index 4f3204b7e1..d52ac13e6c 100644
 --- a/ab_cloud-libs-shared/libs/terminal-core/src/commonTest/kotlin/com/termux/terminal/ApcTest.kt
@@ -2514,7 +2545,7 @@ index b535af8092..ded520067c 100644
  
  }
 diff --git a/ab_cloud-libs-shared/libs/terminal-core/src/commonTest/kotlin/com/termux/terminal/TerminalTestCase.kt b/ab_cloud-libs-shared/libs/terminal-core/src/commonTest/kotlin/com/termux/terminal/TerminalTestCase.kt
-index d5c3e6721d..a82fead3a4 100644
+index d5c3e6721d..f2cf984976 100644
 --- a/ab_cloud-libs-shared/libs/terminal-core/src/commonTest/kotlin/com/termux/terminal/TerminalTestCase.kt
 +++ b/ab_cloud-libs-shared/libs/terminal-core/src/commonTest/kotlin/com/termux/terminal/TerminalTestCase.kt
 @@ -70,7 +70,7 @@ abstract class TerminalTestCase {
@@ -2526,7 +2557,7 @@ index d5c3e6721d..a82fead3a4 100644
          // The tests aren't currently using the client, so a null client will suffice
          mTerminal = TerminalEmulator(mOutput, columns, rows, INITIAL_CELL_WIDTH_PIXELS, INITIAL_CELL_HEIGHT_PIXELS, rows * 2, null)
          return this
-@@ -82,7 +82,7 @@ abstract class TerminalTestCase {
+@@ -82,13 +82,16 @@ abstract class TerminalTestCase {
          for (i in rows.indices) assertLineIs(-i - 1, rows[i])
      }
  
@@ -2535,7 +2566,44 @@ index d5c3e6721d..a82fead3a4 100644
          val screen = mTerminal.getScreen()
          val lines = screen.mLines
  
-@@ -120,7 +120,7 @@ abstract class TerminalTestCase {
++        // TerminalRow does not override equals, so the set holds identities. Messages are built only on failure: this runs after every input, over up
++        // to 2000 history rows, and a slow test makes the headless browser's test runner drop the connection.
++        val seen = HashSet<TerminalRow>()
+         for (i in lines.indices) {
+             val line = lines[i] ?: continue
+-            assertTrue("Line exists at multiple places: $i", (0 until i).none { lines[it] === line })
++            if (!seen.add(line)) fail("Line exists at multiple places: $i")
+             val text = line.mText
+             val usedChars = line.getSpaceUsed()
+             var currentColumn = 0
+@@ -98,20 +101,20 @@ abstract class TerminalTestCase {
+                 val codePoint: Int
+                 if (c.isHighSurrogate()) {
+                     val lowSurrogate = text[++j]
+-                    assertTrue("High surrogate without following low surrogate", lowSurrogate.isLowSurrogate())
++                    if (!lowSurrogate.isLowSurrogate()) fail("High surrogate without following low surrogate")
+                     codePoint = 0x10000 + ((c.code - 0xD800) shl 10) + (lowSurrogate.code - 0xDC00)
+                 } else {
+-                    assertFalse("Low surrogate without preceding high surrogate", c.isLowSurrogate())
++                    if (c.isLowSurrogate()) fail("Low surrogate without preceding high surrogate")
+                     codePoint = c.code
+                 }
+-                assertTrue("Screen should never contain unassigned characters", mOutput.isAssigned(codePoint))
++                if (!mOutput.isAssigned(codePoint)) fail("Screen should never contain unassigned characters")
+                 val width = WcWidth.width(codePoint)
+-                assertFalse("The first column should not start with combining character", currentColumn == 0 && width < 0)
++                if (currentColumn == 0 && width < 0) fail("The first column should not start with combining character")
+                 if (width > 0) currentColumn += width
+                 j++
+             }
+-            assertEquals("Line whose width does not match screens. line=" + text.concatToString(0, line.getSpaceUsed()),
+-                screen.mColumns, currentColumn)
++            if (screen.mColumns != currentColumn)
++                fail("Line whose width does not match screens: $currentColumn, not ${screen.mColumns}. line=" + text.concatToString(0, usedChars))
+         }
+ 
+         assertEquals("The alt buffer should have have no history", mTerminal.mAltBuffer.mTotalRows, mTerminal.mAltBuffer.mScreenRows)
+@@ -120,7 +123,7 @@ abstract class TerminalTestCase {
          return this
      }
  
@@ -2544,7 +2612,7 @@ index d5c3e6721d..a82fead3a4 100644
          val l = mTerminal.getScreen().allocateFullLineIfNecessary(mTerminal.getScreen().externalToInternalRow(line))
          val chars = l.mText
          val textLen = l.getSpaceUsed()
-@@ -153,7 +153,7 @@ abstract class TerminalTestCase {
+@@ -153,7 +156,7 @@ abstract class TerminalTestCase {
          return this
      }
  
@@ -2553,7 +2621,7 @@ index d5c3e6721d..a82fead3a4 100644
          val chars = mTerminal.getScreen().mLines[mTerminal.getScreen().externalToInternalRow(line)]!!.mText
          var charIndex = 0
          for (i in codePoints.indices) {
-@@ -165,7 +165,7 @@ abstract class TerminalTestCase {
+@@ -165,7 +168,7 @@ abstract class TerminalTestCase {
          return this
      }
  
@@ -2562,7 +2630,7 @@ index d5c3e6721d..a82fead3a4 100644
          // +1 due to escape sequence being one based.
          enterString("\u001b[" + (row + 1) + ";" + (col + 1) + "H")
          assertCursorAt(row, col)
-@@ -182,7 +182,7 @@ abstract class TerminalTestCase {
+@@ -182,7 +185,7 @@ abstract class TerminalTestCase {
      /** For testing only. Encoded style according to [TextStyle]. */
      fun getStyleAt(externalRow: Int, column: Int): Long = mTerminal.getScreen().getStyleAt(externalRow, column)
  
@@ -2760,3 +2828,18 @@ index 2c8d5fff64..584db8a425 100644
  	}
  
  }
+diff --git a/ab_cloud-libs-shared/web/ai-libs/karma.config.d/timeouts.js b/ab_cloud-libs-shared/web/ai-libs/karma.config.d/timeouts.js
+new file mode 100644
+index 0000000000..69871c7d81
+--- /dev/null
++++ b/ab_cloud-libs-shared/web/ai-libs/karma.config.d/timeouts.js
+@@ -0,0 +1,9 @@
++// #2490 the terminal emulator tests block the page for seconds at a time (thousands of inputs, each checked over the whole history): give the
++// runner longer than its 2 s reconnect default before it gives up on the browser.
++config.set({
++    browserDisconnectTimeout: 30000,
++    browserNoActivityTimeout: 120000,
++    pingTimeout: 30000,
++});
++config.client = config.client || {};
++config.client.mocha = Object.assign({}, config.client.mocha, { timeout: 60000 });
