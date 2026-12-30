@@ -157,3 +157,21 @@ dependencies {
 dependencies {
     implementation project(':libs:ai-engine')
 }
+
+// ── cloud-code (#2484): the shared first row and inline Settings around the page ──
+// native/kotlin holds CloudCodeFrame (hooks/post-process.js calls it from MainActivity).
+android {
+    sourceSets {
+        main {
+            java.srcDirs += new File(rootProject.projectDir, '../../native/kotlin')
+        }
+    }
+}
+dependencies {
+    implementation project(':libs:bottomnav')
+    implementation project(':libs:theme-background')
+    implementation platform('androidx.compose:compose-bom:2025.11.01')
+    implementation 'androidx.compose.ui:ui'
+    implementation 'androidx.compose.foundation:foundation'
+    implementation 'androidx.compose.material3:material3'
+}

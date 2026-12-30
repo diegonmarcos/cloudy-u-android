@@ -30,6 +30,8 @@ for name in $(jq -r '.applets[], .features[]' "$HERE/busybox.json"); do
     if grep -q "^# CONFIG_$name is not set" .config; then sed -i "s/^# CONFIG_$name is not set/CONFIG_$name=y/" .config
     else echo "::warning::busybox has no option CONFIG_$name"; fi
 done
+# the web shell is Kotlin: no busybox sh or ash (allnoconfig still picks ash as "sh", with builtins WASI cannot give)
+sed -i -E 's/^CONFIG_(SH_IS_ASH|SH_IS_HUSH|BASH_IS_ASH|BASH_IS_HUSH|ASH|HUSH|SHELL_ASH|SHELL_HUSH)=y/# CONFIG_\1 is not set/; s/^# CONFIG_(SH_IS_NONE|BASH_IS_NONE) is not set/CONFIG_\1=y/' .config
 (yes "" || true) | make oldconfig >/dev/null
 
 # Kbuild hands its partial links "-nostdlib", which wasm-ld does not take

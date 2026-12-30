@@ -37,7 +37,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -88,7 +87,6 @@ import com.diegonmarcos.cloudcanvas.audio.oneDecimal
 import com.diegonmarcos.superapp.uikit.LocalKitPalette
 import kotlin.math.ceil
 import kotlin.math.floor
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private const val VIEW_INSTRUMENTS = "instruments"
@@ -111,7 +109,6 @@ private const val PANEL_CYMATICS = "cymatics"
 @Composable
 fun PlayScreen(ctl: PlayController, view: String?, modifier: Modifier = Modifier) {
     val s by ctl.engine.session.collectAsState()
-    val scope = rememberCoroutineScope()
     var progress by remember { mutableFloatStateOf(0f) }
     var beat by remember { mutableFloatStateOf(0f) }
     var micLevel by remember { mutableFloatStateOf(0f) }

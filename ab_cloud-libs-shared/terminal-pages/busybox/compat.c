@@ -48,6 +48,9 @@ NONE(int, tcgetattr, (int f, struct termios *t))
 NONE(int, tcsetattr, (int f, int a, const struct termios *t))
 NONE(int, statfs, (const char *p, struct statfs *s))
 
+NONE(int, pclose, (FILE *f))
+NONE(int, clock_settime, (clockid_t c, const struct timespec *t))
+FILE *popen(const char *command, const char *mode) { errno = ENOSYS; return NULL; }
 uid_t getuid(void) { return 0; }
 uid_t geteuid(void) { return 0; }
 gid_t getgid(void) { return 0; }

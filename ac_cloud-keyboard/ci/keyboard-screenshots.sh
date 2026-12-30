@@ -383,7 +383,8 @@ TABS="$(for e in $NP; do echo "${e%%/*}"; done | awk '!s[$0]++')"
 dumpui "$OUT/home-grid.xml" || true; shot "00-home-grid"
 grep -q 'fleethome:tile:keyboard:themes' "$OUT/home-grid.xml" && ok "Home draws the generated grid" || bad "Home is not the generated grid"
 grep -q 'text="Home"' "$OUT/home-grid.xml" && bad "a Home item is still drawn below the first row" || ok "no Home in the bottom bar"
-for _ in 1 2 3 4 5; do adb shell input swipe 540 1700 540 500 300; done; sleep 1
+# swipe inside the grid: below y=1700 is the bottom bar, which takes the gesture
+for _ in 1 2 3 4 5 6 7 8; do adb shell input swipe 540 1500 540 400 300; done; sleep 1
 dumpui "$OUT/home-grid-end.xml" || true; shot "00-home-grid-end"
 grep -q 'fleethome:tile:textboards:keylogger' "$OUT/home-grid-end.xml" && ok "the grid ends with Textboards" || bad "no Textboards tile at the end of the grid"
 LABELS="Home|Keylogger|Keyboard|HandWrite|Handwriting|Practice pad|Writer|Grabber|Text Selection|Screen Selection|Mediaboards|Textboards|Cloud Keyboard|Configs|Account|Search|More options|Back|Navigate up|Overview|Themes|Default|Dev|Settings|Appearance|Advanced|Preferences|Gesture typing|Gesture data|Languages|Secondary layouts|Toolbar|Enhancer|Drafter|Translator|Grammar|Voice Transcription|Configs Writer|Suggestions|Learning tools|Model|OCR|Routes|Writer theme|Writer enhancement|Writer translation|Writer grammar|Writer AI routing|Text enhancement|Draft Answer|Summarise|Translation|Grammar Check|Voice transcription settings|Dictionary|Personal dictionary|AI routing|Emojis|GIF|Stickers|Autocomplete|Text correction|Clipboard"
