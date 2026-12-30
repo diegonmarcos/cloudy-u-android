@@ -1,6 +1,6 @@
 plugins {
     id 'com.android.application'
-    id 'org.jetbrains.kotlin.android'
+    id 'fleet.kmp.app'   // #2490 Kotlin Multiplatform: androidTarget; the web page is this module's wasmJs build
     // #868 the host draws the Events page strip (MainActivity.PageStrip), a Compose function.
     id 'org.jetbrains.kotlin.plugin.compose'
 }
@@ -249,21 +249,20 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = '17' }
 }
 
 dependencies {
     implementation project(':libs:analytics')
     implementation project(':libs:core')
     implementation project(':libs:fleet-endpoints-android')   // FleetBoot: the bearer path of libs:core's log upload
-    implementation project(':libs:wallet')
+    commonMainImplementation project(':libs:wallet')
     implementation project(':libs:fleet-data-client')   // #1562 QrGallery reads the served personal/qrcodes (tier 1) directly
     // #868 NavDecl: MainActivity bakes build.json::ui into WalletHost.nav (libs:wallet links the island itself).
-    implementation project(':libs:bottomnav')
+    commonMainImplementation project(':libs:bottomnav')
     // 2026-10-16 owner decision: all apps must be Compose. MainActivity is a Compose screen under CloudKitTheme.
     implementation project(':libs:ui-kit')
     // #1352 Configs ▸ General / ▸ About (FleetConfigsButtons in the Config tab, libs:ui-nav-bars)
-    implementation project(':libs:ui-nav-bars')
+    commonMainImplementation project(':libs:ui-nav-bars')
     // #1630 fleet-default Configs tail: Agents, Logcat, X-Ray App register themselves on the shared strip.
     implementation project(':libs:fleetconfigs-agents')
     implementation project(':libs:fleetconfigs-logcat')
@@ -283,4 +282,12 @@ dependencies {
 
     androidTestImplementation 'androidx.test:runner:1.6.1'
     androidTestImplementation 'androidx.test.ext:junit:1.2.1'
+}
+
+// ── #2490 the web build (-Pfleet.wasm=true): :app:wasmJsBrowserDistribution, the same libs:wallet screens as the APK ──
+if (findProperty('fleet.wasm') == 'true') {
+    apply plugin: 'org.jetbrains.compose'   // puts skiko.mjs beside the page; the root declares the version
+    // values the page reads that the Gradle script computes, as the APK's BuildConfig holds them
+    ext.fleetWebDocs = [vcards: uiVcards, website: profileWebsite]
+    apply from: '../../ab_cloud-libs-shared/web-host/fleet-web.gradle'   // Main.kt, index.html, the declarations
 }

@@ -1,6 +1,6 @@
 plugins {
     id 'com.android.application'
-    id 'org.jetbrains.kotlin.android'
+    id 'fleet.kmp.app'   // #2490 Kotlin Multiplatform: androidTarget (src/main), src/commonMain; wasmJs for a -Pfleet.wasm=true build
     // #567 push 5 / #579: the whole chrome is Compose (DriveShell in MainActivity) and
     // EngineActivity hosts the four engine libraries' @Composable screens.
     id 'org.jetbrains.kotlin.plugin.compose'
@@ -681,14 +681,10 @@ android {
         // (Cloud-Lib-Rclone-Engine.apk, whose flavor extracts its own .so); this app execs nothing.
     }
 
-    // #2355 (#2351) wasm-pure Kotlin lives in src/commonMain: the APK compiles it here and the wasm-default "commonMain" job compiles it alone for Kotlin/Wasm
-    sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
-
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = '17' }
 }
 
 // ONE BouncyCastle in the APK: libs:mounts (sshj) brings the jdk18on artifacts and
@@ -825,4 +821,19 @@ dependencies {
 tasks.withType(Test).configureEach {
     systemProperty 'robolectric.dependency.repo.url', 'https://maven-central.storage-download.googleapis.com/maven2/'
     systemProperty 'robolectric.dependency.repo.id', 'MavenCentralGoogleMirror'
+}
+
+// #2490 the web build (-Pfleet.wasm=true): the same src/commonMain compiled for the browser, over the multiplatform libs only
+if (findProperty('fleet.wasm') == 'true') {
+    apply plugin: 'org.jetbrains.compose'   // the root declares the version
+    kotlin {
+        sourceSets {
+            commonMain.dependencies {
+                ['ui-kit', 'bottomnav', 'ui-nav-bars', 'ui-icons'].each { implementation project(":libs:$it") }
+                implementation 'org.jetbrains.compose.animation:animation:1.9.3'
+                implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'
+                implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0'
+            }
+        }
+    }
 }

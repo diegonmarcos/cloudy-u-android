@@ -150,6 +150,7 @@ internal fun deviceAvatarServices(): AvatarServices {
     return remember(ctx) {
         val keys = AvatarKeys(ctx)
         object : AvatarServices {
+            override val aiNeedsPhone: String? = null
             override fun changed() { BackupManager(ctx).dataChanged() }
             override fun hasKey(slot: String) = keys.has(slot)
             override fun saveKey(slot: String, raw: String) = keys.save(slot, raw)

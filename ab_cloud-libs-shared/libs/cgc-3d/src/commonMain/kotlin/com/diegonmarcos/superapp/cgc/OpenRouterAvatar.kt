@@ -48,7 +48,7 @@ class OpenRouterAvatar(private val keys: KeySource, private val http: HttpPort) 
         val r = try {
             relay.relay(ai.relayUse, request(spec, text, engine).toString())
         } catch (e: Exception) {
-            Relayed(false, reason = "network", why = e.javaClass.simpleName)
+            Relayed(false, reason = "network", why = e::class.simpleName.orEmpty())
         }
         if (r.made) return AiAnswer(read(spec, current, HttpReply(r.code, r.body), engine), AiAnswer.ROAD_ENGINE)
         return direct(spec, current, text, engine, r.why.ifBlank { r.reason }.ifBlank { "no_engine" })
@@ -71,7 +71,7 @@ class OpenRouterAvatar(private val keys: KeySource, private val http: HttpPort) 
         val reply = try {
             http.post(ai.endpoint, headers, request(spec, text, engine).toString())
         } catch (e: Exception) {
-            return AiResult.Network(e.javaClass.simpleName)
+            return AiResult.Network(e::class.simpleName.orEmpty())
         }
         return read(spec, current, reply, engine)
     }
@@ -126,7 +126,7 @@ class OpenRouterAvatar(private val keys: KeySource, private val http: HttpPort) 
             val ignored = mutableListOf<String>()
             for (key in o.keys.sorted()) {
                 val c = spec.categories.firstOrNull { norm(it.id) == norm(key) || norm(it.label) == norm(key) }
-                val raw = o.str(key)
+                val raw = o[key]?.text().orEmpty()
                 if (c == null || CgcConfig.soon(c, engine)) { ignored += key; continue }
                 val opt = c.options.firstOrNull { norm(it.id) == norm(raw) } ?: c.options.firstOrNull { norm(it.label) == norm(raw) }
                     ?: if (c.kind == CgcSpec.KIND_COLOR || c.kind == CgcSpec.KIND_TINT) nearest(c, raw) else null

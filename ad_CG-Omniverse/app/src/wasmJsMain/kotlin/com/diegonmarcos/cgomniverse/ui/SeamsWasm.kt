@@ -2,7 +2,6 @@ package com.diegonmarcos.cgomniverse.ui
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -39,7 +38,6 @@ import com.diegonmarcos.cgomniverse.LinkStatus
 import com.diegonmarcos.cgomniverse.ModelRef
 import com.diegonmarcos.cgomniverse.Store
 import com.diegonmarcos.cgomniverse.World
-import com.diegonmarcos.cgomniverse.modelConfig
 import com.diegonmarcos.fleet.platform.HostedWebView
 import com.diegonmarcos.fleet.platform.LocalAppPlatform
 import com.diegonmarcos.fleet.platform.WebHost

@@ -25,7 +25,7 @@ class CorrectionStore(ctx: Context) {
             for (c in cs) arr.put(JSONObject().put("t", c.type.name).put("s", c.startMs).put("e", c.endMs).put("at", c.atMs)
                 .put("sk", c.stayKind.name).apply {
                     if (c.mode != null) put("m", c.mode.name)
-                    c.place?.let { p -> put("p", DayJson.place(p)) }
+                    c.place?.let { p -> put("p", DayJson.place(p)?.toOrg()) }
                 })
             return arr
         }

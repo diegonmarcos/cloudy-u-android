@@ -36,8 +36,33 @@
     "log_sink_stream": "cloud-kg-store"
   },
   "web": {
-    "kind": "none",
-    "reason": "#2463: the web bridge is deleted (owner order); this app is listed in WebApps again when its Kotlin Multiplatform module builds its own wasm."
+    "_doc": "#2490 the web build is this app's own Kotlin Multiplatform module: the WASM-MANAGED job of its Ship runs :app:wasmJsBrowserDistribution from the same commit as the APK and publishes gh_asset. The shell and every page are the APK's commonMain; the fleet services and Cloud Search's sources are called with fetch (public route with the session; a browser page cannot call the mesh over plain http), Me reads the declared repository from me_raw, and only the installed-apps index needs the phone.",
+    "kind": "wasm",
+    "module": ":app",
+    "host": "ubuntu-latest",
+    "entry": "index.html",
+    "artifact": "Cloud-KG-Store.wasm.zip",
+    "gh_asset": "Cloud-KG-Store.wasm.zip",
+    "portal_slug": "cloud-kg-store",
+    "size_budget_mb": 25,
+    "me_raw": "https://raw.githubusercontent.com/{owner}/{repo}/{ref}/{entry}",
+    "docs": {
+      "ui.sections": "build.json::ui.sections",
+      "ui.bottom_nav": "build.json::ui.bottom_nav",
+      "ui.default_section": "build.json::ui.default_section"
+    },
+    "inputs": [
+      "../ac_cloud-search/build.json",
+      "../ac_cloud-search/core/src/commonMain",
+      "../ac_cloud-search/core/src/wasmJsMain",
+      "../ab_cloud-libs-shared/libs/ai/src/commonMain",
+      "../ab_cloud-libs-shared/libs/ai/src/wasmJsMain",
+      "../ab_cloud-libs-shared/libs/ai/src/main/assets",
+      "../ab_cloud-libs-shared/libs/model-catalogue/src/main/assets",
+      "../data/fleet/app/com.diegonmarcos.cloudkgstore/kg.json",
+      "../aa_cloud-superapp/data/fleet-endpoints.json",
+      "../1_cicd/src/data/debug-ports.json"
+    ]
   },
   "release": {
     "artifact": {
@@ -128,6 +153,8 @@
         "libs:theme-background",
         "libs:model-catalogue",
         "libs:ai",
+        "libs:platform",
+        "libs:location-client",
         "search-core"
       ]
     },
@@ -238,6 +265,16 @@
       "dir": "../ab_cloud-libs-shared/libs/theme-background",
       "type": "library",
       "_doc": "#1154 shared navigation and theme design, shared BY REFERENCE."
+    },
+    "libs:platform": {
+      "_doc": "#2490 the browser build's seams (fetch, storage, resources by name); the APK does not link it.",
+      "dir": "../ab_cloud-libs-shared/libs/platform",
+      "type": "library"
+    },
+    "libs:location-client": {
+      "_doc": "#2490 libs:platform's Android side names it; listed so settings.gradle resolves the path.",
+      "dir": "../ab_cloud-libs-shared/libs/location-client",
+      "type": "library"
     },
     "search-core": {
       "_doc": "#1207 shared BY REFERENCE: Cloud Search's plain-JVM core (its build.json::search reader, the source parsers and the cache-backed query engine, the CGC and MCP protocol, the fleet endpoint routing). The Web pages and the Repo pages use it; nothing is copied. Its own suite and PIT run in cloud-search's CI (this app's unit task is scoped to :app).",

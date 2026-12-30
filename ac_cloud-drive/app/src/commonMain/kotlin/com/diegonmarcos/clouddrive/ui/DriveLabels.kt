@@ -1,8 +1,19 @@
 package com.diegonmarcos.clouddrive.ui
 
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+
+/** The words the shared chrome prints, from res/values/strings.xml (the APK: ui/DriveLabelsAndroid.kt; the page: wasmJsMain). */
+@Composable
+expect fun platformDriveLabels(): DriveLabels
+
+/** res/values/colors.xml's colour of one status light. */
+@Composable
+expect fun platformStatusColor(state: StatusLight.State): Color
+
 /**
  * #2355 the words the shared chrome prints, from res/values/strings.xml. Each host defines the twins the chrome calls:
- * `platformDriveLabels()` and `platformStatusColor(state)` (the APK in ui/DriveLabelsAndroid.kt, the web page in web/).
+ * `platformDriveLabels()` and `platformStatusColor(state)` (the APK in ui/DriveLabelsAndroid.kt, the web page in wasmJsMain).
  */
 class DriveLabels(
     val on: String,

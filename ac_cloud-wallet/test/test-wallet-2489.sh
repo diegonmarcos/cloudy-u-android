@@ -44,7 +44,7 @@ for c in now['cards']:
         if key != 'accent' and re.search(r'\d{4}|\d\d/\d\d', str(value)): p.append('%s: %s holds private digits' % (c['id'], key))
 # nothing 3D left, and no dependency that would draw it
 banned = re.compile(r'card3d|wallet3d|filament|sceneview|cameraDistance|rotation[XY]\b|\.gl(b|tf)\b|LogStore')
-for base in (os.path.join(app, 'app'), os.path.join(lib, 'src/main'), os.path.join(lib, 'build.gradle')):
+for base in [os.path.join(app, 'app'), os.path.join(lib, 'build.gradle')] + [os.path.join(lib, 'src', s) for s in ('main', 'commonMain', 'androidMain', 'wasmJsMain')]:
     files = [base] if os.path.isfile(base) else [os.path.join(d, f) for d, _, fs in os.walk(base) if '/build/' not in d + '/' for f in fs]
     for f in files:
         if re.search(r'\.gl(b|tf)$|wallet3d', f): p.append('3D file left: ' + f)
@@ -85,7 +85,7 @@ mutate "an event loses its location" $W '"eventLocation"' '"eventPlace"'
 mutate "a document entry is dropped" $W '"id": "id_es_nie"' '"id": "id_es_nie_gone"'
 mutate "a specimen image goes missing" $W '"image": "es_dni_front"' '"image": "es_dni_none"'
 mutate "a card carries its number" $W '"account": "EUR"' '"account": "EUR", "number": "1234"'
-mutate "a 3D modifier comes back" ab_cloud-libs-shared/libs/wallet/src/main/java/com/diegonmarcos/superapp/wallet/WalletTicketUi.kt 'PageBg' 'PageBg.card3d()'
+mutate "a 3D modifier comes back" ab_cloud-libs-shared/libs/wallet/src/commonMain/kotlin/com/diegonmarcos/superapp/wallet/WalletTicketUi.kt 'PageBg' 'PageBg.card3d()'
 mutate "the images leave the licence inventory" licenses/inventory.json 'vendored:ab_cloud-libs-shared/libs/wallet/src/main/assets/wallet' 'vendored:none'
 mutate "the memory budget is removed" ac_cloud-wallet/build.json '"max_pss_kb"' '"max_kb"'
 echo
