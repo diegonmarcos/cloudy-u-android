@@ -14,7 +14,7 @@
      "apps": {
       "ac_cloud-canvas": 726,
       "ac_cloud-store": 163,
-      "ac_cloud-news": 4167,"ac_cloud-browser": 740, "ac_cloud-kg-store": 1218, "ac_cloud-wallet": 41, "ac_cloud-nav": 3009,
+      "ac_cloud-news": 4167,"ac_cloud-browser": 740, "ac_cloud-kg-store": 1218, "ac_cloud-wallet": 41, "ac_cloud-nav": 3050,
       "ac_cloud-contacts": 899,
       "ad_CG-Omniverse": 683,
       "ad_CG-Omniverse": 2316,
@@ -60,7 +60,7 @@
       "appstore": 623,
       "wysiwyg": 868,
       "wallet": 3430,
-      "maps": 687,
+      "maps": 850,
       "cgc-3d": 412,
       "cad-core": 293,
       "contacts": 411,
@@ -86,7 +86,7 @@
       "cymatics": 93,
       "keyboard": 251
     },
-    "total": 36750
+    "total": 36913
   },
   "_shim_doc": "#2463: the android-shim is deleted; shim_allowed is what a lib's commonMain may still import until that lib is a Kotlin Multiplatform module. It only shrinks (cloud-android-web-parity-guard.py S1).",
   "shim_allowed": [
