@@ -624,7 +624,6 @@ jobs:
           ac_cloud-search/core/build.gradle
           ac_cloud-search/core/src/commonMain
           ac_cloud-search/core/src/wasmJsMain
-          ac_cloud-wallet/web-fonts
           INPUTS
           sh 1_cicd/dist/scripts/cloud-android-publish-gate.sh check "ac_cloud-browser" "" --asset "Cloud-Browser.wasm.zip" --paths-from "$inputs"
 
