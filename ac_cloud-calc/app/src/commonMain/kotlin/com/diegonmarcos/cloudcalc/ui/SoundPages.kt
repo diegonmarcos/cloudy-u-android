@@ -105,8 +105,6 @@ interface SoundHost {
     @Composable fun AskAboutResult(modeId: String, calculation: String, result: String) {}
 }
 
-private suspend fun <T> io(block: () -> T): T = withContext(Dispatchers.Default) { block() }
-
 private fun JsonObject.number(key: String): Double? = get(key)?.takeIf { it !is JsonNull }?.jsonPrimitive?.content?.toDoubleOrNull()
 private fun JsonObject.text(key: String): String = get(key)?.takeIf { it !is JsonNull }?.jsonPrimitive?.content.orEmpty()
 
