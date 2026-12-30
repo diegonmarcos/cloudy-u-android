@@ -6,11 +6,11 @@
 package io.element.android.libraries.pushproviders.unifiedpush
 
 import android.content.Context
+import android.util.Base64
 import io.element.android.libraries.core.extensions.runCatchingExceptions
 import io.element.android.libraries.pushproviders.api.Distributor
 import org.json.JSONObject
 import java.security.SecureRandom
-import java.util.Base64
 
 /**
  * #2498 the embedded UnifiedPush distributor over the fleet's own ntfy: one unguessable topic per session, no third app, no Google.
@@ -61,7 +61,7 @@ object FleetNtfy {
         val event = JSONObject(line)
         if (event.optString("event") != "message") return null
         val text = event.optString("message")
-        val content = if (event.optString("encoding") == "base64") Base64.getDecoder().decode(text) else text.toByteArray()
+        val content = if (event.optString("encoding") == "base64") Base64.decode(text, Base64.DEFAULT) else text.toByteArray()
         Message(event.optString("id"), event.getString("topic"), content)
     }.getOrNull()
 }
