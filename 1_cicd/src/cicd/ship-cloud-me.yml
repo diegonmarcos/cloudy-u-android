@@ -629,9 +629,18 @@ jobs:
           ac_cloud-me/build.gradle
           ac_cloud-me/build.json
           ac_cloud-me/data/health/health_gym.json
-          ac_cloud-me/data/ui/buro/nav-value.json
-          ac_cloud-me/data/ui/buro/performance.json
-          ac_cloud-me/data/ui/pers/heritage.json
+          ac_cloud-me/data/ui
+          ac_cloud-me/data/web/geo-atlas.html
+          ac_cloud-me/data/web/geo-collections.html
+          ac_cloud-me/data/web/geo-globe.html
+          ac_cloud-me/data/web/geo-img
+          ac_cloud-me/data/web/geo-stats.html
+          ac_cloud-me/data/web/geo-timeline.html
+          ac_cloud-me/data/web/me-links.json
+          ac_cloud-me/data/web/repos-explorer.html
+          ac_cloud-me/data/web/repos-explorer.json
+          ac_cloud-me/data/web/repos-tree.html
+          ac_cloud-me/data/web/trackers
           ac_cloud-me/gradle.properties
           ac_cloud-me/settings.gradle
           INPUTS

@@ -8,48 +8,11 @@ import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.FilterQuality
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.google.zxing.EncodeHintType
-import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
-import com.google.zxing.qrcode.encoder.Encoder
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
@@ -64,26 +27,20 @@ import java.io.File
  * ships with the app, so a code can never disagree with its address. Download writes the same code as a PNG into the phone's Downloads.
  */
 object QrLinks {
-    /** One card: [id] is the me-links entry id; [url] is blank when the page names an entry the table does not hold (drawn as such, never guessed). */
-    data class Item(val id: String, val label: String, val url: String)
-
-    fun items(block: JSONObject, links: List<MeLinks.Entry>): List<Item> {
+    fun items(block: JSONObject, links: List<MeLinks.Entry>): List<QrItem> {
         val a = block.optJSONArray("items") ?: return emptyList()
         val byId = links.associateBy { it.id }
         return (0 until a.length()).mapNotNull { a.optJSONObject(it) }.mapNotNull { o ->
             val id = o.optString("link").takeIf { it.isNotBlank() } ?: return@mapNotNull null
             val e = byId[id]
-            Item(id, o.optString("label").ifBlank { e?.label ?: id }, e?.url.orEmpty())
+            QrItem(id, o.optString("label").ifBlank { e?.label ?: id }, e?.url.orEmpty())
         }
     }
 
-    /** The modules of the code of [text], row by row (true = dark), without the quiet zone. */
-    fun matrix(text: String): Array<BooleanArray> {
-        val m = Encoder.encode(text, ErrorCorrectionLevel.M, mapOf(EncodeHintType.CHARACTER_SET to "UTF-8")).matrix
-        return Array(m.height) { y -> BooleanArray(m.width) { x -> m.get(x, y).toInt() == 1 } }
-    }
+    /** The modules of the code of [text], row by row (true = dark), without the quiet zone: the one encoder of both targets ([QrCode]). */
+    fun matrix(text: String): Array<BooleanArray> = QrCode.matrix(text)
 
-    const val QUIET = 4
+    const val QUIET = QR_QUIET
 
     /** A square picture of the code: [size] pixels a side, [argb] row by row; every module is [scale] pixels and the quiet zone is [QUIET] modules. */
     class Raster(val size: Int, val scale: Int, val argb: IntArray)
@@ -134,62 +91,24 @@ object QrLinks {
         ExternalLinks.starter(ctx)(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 }
 
-/** The `qr_links` block: one card per declared item. [links] is the me-links table (the asset; a test hands its own). */
+/** The `qr_links` block: the shared cards ([QrCards]) with this phone's Open, Copy and Download. [links] is the me-links table (the asset; a test hands its own). */
 @Composable
 internal fun QrLinksBlock(o: JSONObject, links: List<MeLinks.Entry>? = null) {
     val ctx = LocalContext.current
     val items = remember(o, links) { QrLinks.items(o, links ?: MeLinks.load(ctx)) }
-    Column(Modifier.fillMaxWidth().testTag("me:qr:list")) { for (item in items) QrLinkCard(item) }
-}
-
-@Composable
-private fun QrLinkCard(item: QrLinks.Item) {
-    val ctx = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val shape = RoundedCornerShape(16.dp)
-    var note by remember(item.id) { mutableStateOf<String?>(null) }
-    val code = remember(item.url) { if (item.url.isBlank()) null else runCatching { QrLinks.bitmap(item.url, 720).asImageBitmap() }.getOrNull() }
     val copied = stringResource(R.string.qr_copied)
     val noApp = stringResource(R.string.ext_link_no_app)
     val failed = stringResource(R.string.qr_save_failed)
     val savedFmt = stringResource(R.string.qr_saved, "%s")
-    Column(
-        Modifier.padding(top = 12.dp).fillMaxWidth().clip(shape).background(colorResource(R.color.me_surface)).border(1.dp, colorResource(R.color.me_outline), shape)
-            .padding(16.dp).testTag("me:qr:${item.id}"),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(item.label, color = colorResource(R.color.me_text), fontSize = 17.sp, fontWeight = FontWeight.Bold)
-        if (code == null) {
-            Text(stringResource(R.string.qr_no_link), color = colorResource(R.color.me_text_dim), fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
-        } else {
-            Image(
-                code, contentDescription = stringResource(R.string.qr_code_of, item.label), filterQuality = FilterQuality.None,
-                modifier = Modifier.padding(top = 12.dp).size(224.dp).clip(RoundedCornerShape(12.dp)).background(Color.White).testTag("me:qr:${item.id}:code"),
-            )
-            Text(
-                item.url, color = colorResource(R.color.me_text_dim), fontSize = 13.sp, fontFamily = FontFamily.Monospace, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 10.dp).testTag("me:qr:${item.id}:url"),
-            )
-            Row(Modifier.padding(top = 10.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                val pad = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
-                Button(
-                    onClick = { note = if (QrLinks.open(ctx, item.url)) null else noApp }, contentPadding = pad, modifier = Modifier.weight(1f).testTag("me:qr:${item.id}:open"),
-                    colors = ButtonDefaults.buttonColors(containerColor = colorResource(R.color.me_primary), contentColor = colorResource(R.color.me_on_primary)),
-                ) { Text(stringResource(R.string.qr_open), fontSize = 13.sp, maxLines = 1) }
-                OutlinedButton(onClick = { if (ExternalLinks.copy(ctx, item.url)) note = copied }, contentPadding = pad, modifier = Modifier.weight(1f).testTag("me:qr:${item.id}:copy")) {
-                    Text(stringResource(R.string.qr_copy), color = colorResource(R.color.me_primary), fontSize = 13.sp, maxLines = 1)
-                }
-                OutlinedButton(
-                    onClick = {
-                        scope.launch {
-                            val where = withContext(Dispatchers.IO) { runCatching { QrLinks.save(ctx, QrLinks.fileName(item.label), QrLinks.png(item.url)) }.getOrNull() }
-                            note = if (where == null) failed else savedFmt.format(where)
-                        }
-                    },
-                    contentPadding = pad, modifier = Modifier.weight(1f).testTag("me:qr:${item.id}:download"),
-                ) { Text(stringResource(R.string.qr_download), color = colorResource(R.color.me_primary), fontSize = 13.sp, maxLines = 1) }
-            }
-        }
-        note?.let { Text(it, color = colorResource(R.color.me_text_dim), fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp).testTag("me:qr:${item.id}:note")) }
-    }
+    QrCards(
+        items,
+        QrActions(
+            open = { if (QrLinks.open(ctx, it.url)) null else noApp },
+            copy = { if (ExternalLinks.copy(ctx, it.url)) copied else null },
+            save = { item ->
+                val where = withContext(Dispatchers.IO) { runCatching { QrLinks.save(ctx, QrLinks.fileName(item.label), QrLinks.png(item.url)) }.getOrNull() }
+                if (where == null) failed else savedFmt.format(where)
+            },
+        ),
+    )
 }

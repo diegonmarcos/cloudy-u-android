@@ -5,7 +5,6 @@ import android.graphics.drawable.BitmapDrawable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,35 +14,25 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import coil.imageLoader
 import coil.request.ImageRequest
 import com.diegonmarcos.superapp.updater.Updater
@@ -96,37 +85,29 @@ fun StackScreen(stack: JSONArray, modifier: Modifier = Modifier) {
 
 @Composable
 private fun Block(o: JSONObject) {
+    // The blocks the web page draws too are commonMain (StackBlocks.kt); the drawables of their icons come from this app's resources.
+    val ctx = LocalContext.current
+    val shared = remember(o) { parseJson(o.toString()) as kotlinx.serialization.json.JsonObject }
+    val icons: @Composable (String) -> androidx.compose.ui.graphics.painter.Painter? = { name -> iconRes(ctx, name)?.let { painterResource(it) } }
+    if (o.optString("kind") in SHARED_BLOCK_KINDS) {
+        androidx.compose.runtime.CompositionLocalProvider(LocalBlockIcons provides icons) { SharedBlock(shared) }
+        return
+    }
     when (o.optString("kind")) {
-        "section_title" -> Heading(o.optString("title"))
-        "note" -> NoteCard(o.optString("title"), o.optString("body"))
-        "stats" -> StatsCard(o)
-        "cards" -> {
-            Titles(o)
-            val items = o.optJSONArray("items") ?: JSONArray()
-            for (i in 0 until items.length()) items.optJSONObject(i)?.let { ItemCard(it) }
-        }
-        "link_grid" -> {
-            Titles(o)
-            LinkGrid(o.optJSONArray("links") ?: JSONArray())
-        }
         "image_grid" -> {
-            Titles(o)
+            Titles(shared)
             ImageGrid(o.optJSONArray("images") ?: JSONArray())
         }
-        "bullets" -> BulletsCard(o)
-        "quote" -> QuoteCard(o)
-        "table" -> TableCard(o)
-        "link" -> LinkRow(o.optString("label"), o.optString("url"))
         // #2035 Websites: a QR card per declared me-links entry (code, address, Open, Copy, Download): see [QrLinksBlock]
         "qr_links" -> {
-            Titles(o)
+            Titles(shared)
             QrLinksBlock(o)
         }
         "about" -> AboutCard(o)
-        "permissions" -> PermissionsCard(o)
+        "permissions" -> PermissionsCard(shared)
         // Per section: one row, two rows or the side menu (persisted in nav_modes, part of the backup).
         "nav_modes" -> {
-            Titles(o)
+            Titles(shared)
             com.diegonmarcos.superapp.navbartop2.NavModeConfigCard(Sections.all().map { it.nav })
         }
         "ledger" -> LedgerBlock(o)
@@ -136,173 +117,6 @@ private fun Block(o: JSONObject) {
         // stack, which this renderer has no container for.
         "fragment" -> Unit
         else -> o.optString("title").takeIf { it.isNotBlank() }?.let { Heading(it) }
-    }
-}
-
-/** The optional heading and dim subtitle a grid or card list opens with. */
-@Composable
-private fun Titles(o: JSONObject) {
-    o.optString("title").takeIf { it.isNotBlank() }?.let { Heading(it) }
-    o.optString("subtitle").takeIf { it.isNotBlank() }?.let { Dim(it) }
-}
-
-// ── blocks ───────────────────────────────────────────────────────
-
-@Composable
-private fun StatsCard(o: JSONObject) {
-    MeCard {
-        o.optString("title").takeIf { it.isNotBlank() }?.let { CardTitle(it) }
-        o.optString("subtitle").takeIf { it.isNotBlank() }?.let { Dim(it) }
-        val rows = o.optJSONArray("rows") ?: JSONArray()
-        for (i in 0 until rows.length()) {
-            val r = rows.optJSONObject(i) ?: continue
-            KeyValueRow(r.optString("label"), r.optString("value"))
-        }
-    }
-}
-
-@Composable
-private fun BulletsCard(o: JSONObject) {
-    MeCard {
-        o.optString("title").takeIf { it.isNotBlank() }?.let { CardTitle(it) }
-        val items = o.optJSONArray("items") ?: JSONArray()
-        for (i in 0 until items.length()) {
-            val item = items.optJSONObject(i) ?: continue
-            val label = item.optString("label")
-            Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                if (label.isNotBlank()) {
-                    Text(label, color = colorResource(R.color.me_primary), fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                }
-                Text(item.optString("text"), color = colorResource(R.color.me_text), fontSize = 14.sp, lineHeight = 20.sp)
-            }
-        }
-    }
-}
-
-@Composable
-private fun QuoteCard(o: JSONObject) {
-    MeCard {
-        Text("\"${o.optString("text")}\"", color = colorResource(R.color.me_text), fontSize = 15.sp, lineHeight = 22.sp,
-            fontStyle = FontStyle.Italic)
-        o.optString("by").takeIf { it.isNotBlank() }?.let { Dim("\u2014 $it") }
-    }
-}
-
-/** `columns` header, then `rows`; a row flagged `group` is a bold subtotal that the rows under it belong to. */
-@Composable
-private fun TableCard(o: JSONObject) {
-    val cols = o.optJSONArray("columns") ?: JSONArray()
-    val rows = o.optJSONArray("rows") ?: JSONArray()
-    MeCard {
-        o.optString("title").takeIf { it.isNotBlank() }?.let { CardTitle(it) }
-        TableRow((0 until cols.length()).map { cols.optString(it) }, group = false, header = true)
-        for (i in 0 until rows.length()) {
-            val r = rows.optJSONObject(i) ?: continue
-            val cells = r.optJSONArray("cells") ?: continue
-            TableRow((0 until cells.length()).map { cells.optString(it) }, group = r.optBoolean("group"), header = false)
-        }
-        o.optJSONObject("link")?.let { LinkRow(it.optString("label"), it.optString("url")) }
-    }
-}
-
-@Composable
-private fun TableRow(cells: List<String>, group: Boolean, header: Boolean) {
-    val ink = colorResource(if (header) R.color.me_text_dim else R.color.me_text)
-    val weight = if (group || header) FontWeight.Bold else FontWeight.Normal
-    Row(Modifier.fillMaxWidth().padding(top = if (group) 12.dp else 6.dp, start = if (group || header) 0.dp else 12.dp)) {
-        cells.forEachIndexed { i, c ->
-            Text(c, color = ink, fontSize = 13.sp, fontWeight = weight, modifier = Modifier.weight(if (i == 0) (if (cells.size > 4) 1.6f else 2.4f) else 1f),   // #1976 the five-column Places table keeps its headings on one line
-                textAlign = if (i == 0) TextAlign.Start else TextAlign.End)
-        }
-    }
-}
-
-@Composable
-private fun LinkRow(label: String, url: String) {
-    val onTarget = LocalMeTarget.current
-    Text(label, color = colorResource(R.color.me_primary), fontSize = 14.sp, fontWeight = FontWeight.Bold,
-        modifier = Modifier.padding(top = 12.dp).clickable { onTarget(url) })
-}
-
-@Composable
-private fun ItemCard(o: JSONObject) {
-    val onTarget = LocalMeTarget.current
-    val accent = parseColor(o.optString("accent"), colorResource(R.color.me_primary))
-    val target = o.optString("target").takeIf { it.isNotBlank() }
-    MeCard(onClick = target?.let { t -> { onTarget(t) } }) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            // A card that declares an `icon` shows the drawing instead of the
-            // accent dot: the dot is a colour code for a card whose subject cannot
-            // be pictured, and where the subject CAN be — a gym movement — the
-            // picture is the thing the eye reads first and the dot is noise beside
-            // it. The accent still tints the figure, so the colour coding survives.
-            val icon = iconRes(LocalContext.current, o.optString("icon"))
-            if (icon != null) {
-                Image(painterResource(icon), null, Modifier.padding(end = 12.dp).size(40.dp), colorFilter = ColorFilter.tint(accent))
-            } else {
-                Box(Modifier.padding(end = 10.dp).size(10.dp).clip(CircleShape).background(accent))
-            }
-            CardTitle(o.optString("title"))
-        }
-        o.optString("subtitle").takeIf { it.isNotBlank() }?.let { Dim(it) }
-
-        // `body` is the long form — a role's description, a course's
-        // curriculum. Rendered like a note's body rather than as another dim
-        // subtitle, because paragraphs need the line spacing.
-        o.optString("body").takeIf { it.isNotBlank() }?.let { body ->
-            Text(unmark(body), color = colorResource(R.color.me_text_dim), fontSize = 13.sp, lineHeight = 19.sp,
-                modifier = Modifier.padding(top = 8.dp))
-        }
-
-        val meta = o.optJSONArray("meta") ?: JSONArray()
-        for (i in 0 until meta.length()) {
-            val m = meta.optJSONObject(i) ?: continue
-            KeyValueRow(m.optString("label"), m.optString("value"))
-        }
-
-        // Progress is optional and only drawn when declared, so a course
-        // without a percentage does not render a permanently empty bar.
-        if (o.has("progress")) {
-            LinearProgressIndicator(
-                progress = { o.optInt("progress", 0).coerceIn(0, 100) / 100f },
-                color = accent, modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
-            )
-        }
-    }
-}
-
-@Composable
-private fun LinkGrid(links: JSONArray) {
-    val tiles = (0 until links.length()).mapNotNull { links.optJSONObject(it) }
-    Column(Modifier.fillMaxWidth()) {
-        tiles.chunked(COLUMNS).forEach { rowTiles ->
-            Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                rowTiles.forEach { LinkTile(it, Modifier.weight(1f)) }
-                // Pad the last row so three tiles do not stretch to fill four slots.
-                repeat(COLUMNS - rowTiles.size) { Spacer(Modifier.weight(1f)) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun LinkTile(o: JSONObject, modifier: Modifier) {
-    val onTarget = LocalMeTarget.current
-    val target = o.optString("target")
-    Box(modifier.padding(horizontal = 3.dp)) {
-        Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(colorResource(R.color.me_surface))
-                .border(1.dp, colorResource(R.color.me_outline), RoundedCornerShape(14.dp))
-                .then(if (target.isNotBlank()) Modifier.clickable { onTarget(target) } else Modifier)
-                .padding(horizontal = 6.dp, vertical = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            iconRes(LocalContext.current, o.optString("icon"))?.let { res ->
-                Image(painterResource(res), null, Modifier.size(26.dp), colorFilter = ColorFilter.tint(colorResource(R.color.me_primary)))
-            }
-            Text(o.optString("label"), color = colorResource(R.color.me_text), fontSize = 12.sp,
-                textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
-        }
     }
 }
 
@@ -358,23 +172,14 @@ private fun AboutCard(o: JSONObject) {
 }
 
 @Composable
-private fun PermissionsCard(o: JSONObject) {
+private fun PermissionsCard(o: kotlinx.serialization.json.JsonObject) {
     // The page's own heading, then PermissionsList's summary and group cards; the one launcher lives in MainActivity.
     Titles(o)
     PermissionsList()
 }
 
 // ── small helpers ────────────────────────────────────────────────
-// MeCard, Heading, CardTitle, Dim, NoteCard and unmark are commonMain (MeCards.kt), shared with the web page.
-
-@Composable
-private fun KeyValueRow(label: String, value: String, modifier: Modifier = Modifier) {
-    Row(modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, color = colorResource(R.color.me_text_dim), fontSize = 13.sp, maxLines = 1)
-        Text(value, color = colorResource(R.color.me_text), fontSize = 13.sp, textAlign = TextAlign.End, maxLines = 1,
-            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 16.dp))
-    }
-}
+// MeCard, Heading, CardTitle, Dim, NoteCard and unmark are commonMain (MeCards.kt); KeyValueRow and the block renderers are StackBlocks.kt.
 
 private fun versionName(ctx: Context): String = runCatching {
     ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName ?: "—"
@@ -387,11 +192,4 @@ private fun iconRes(ctx: Context, name: String): Int? {
     return if (id == 0) null else id
 }
 
-/** `#RRGGBB` / `#AARRGGBB`, falling back to the theme accent — a bad
- *  colour string in JSON must not take a whole page down. */
-private fun parseColor(value: String, fallback: Color): Color =
-    if (value.isBlank()) fallback
-    else runCatching { Color(android.graphics.Color.parseColor(value)) }.getOrDefault(fallback)
-
-private const val COLUMNS = 4
 private const val PHOTO_COLUMNS = 3

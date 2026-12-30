@@ -69,9 +69,11 @@ def keys(o, pre=""):
 have = set(keys(c))
 for k in par["keys"]:
     if k not in have: E("D6", "ui.lnktree_cache.%s was declared at %s and is gone" % (k, par["sha"]))
+# #2490 EmbedUrl moved to commonMain (the web page loads the same URL): still there, so still counted
+moved = open(os.path.join(app, "app/src/commonMain/kotlin/com/diegonmarcos/cloudme/EmbedUrl.kt"), encoding="utf-8").read()
 for f, d in par["kotlin"].items():
     for nme in d["names"]:
-        if not re.search(r"\b(fun|val|var|object|class|interface)\s+(<[^>]+>\s*)?%s\b" % re.escape(nme), "".join(src.values())): E("D6", "%s: %s existed at %s and is gone" % (f, nme, par["sha"]))
+        if not re.search(r"\b(fun|val|var|object|class|interface)\s+(<[^>]+>\s*)?%s\b" % re.escape(nme), "".join(src.values()) + moved): E("D6", "%s: %s existed at %s and is gone" % (f, nme, par["sha"]))
     for l in d["log_lines"]:
         if l not in "".join(src.values()): E("D6", "log line %s existed at %s and is gone" % (l, par["sha"]))
 PY
@@ -80,7 +82,7 @@ n=0
 out="$(check "$PWD")"
 if [ -n "$out" ]; then echo "$out" | sed 's/^/FAIL  /'; n=1; fi
 mut() { # name, python mutation, expected key
-  T="$(mktemp -d)"; mkdir -p "$T/app/src/main/java/com/diegonmarcos"; cp build.json "$T/"; cp -r app/src/main/java/com/diegonmarcos/cloudme "$T/app/src/main/java/com/diegonmarcos/"
+  T="$(mktemp -d)"; mkdir -p "$T/app/src/main/java/com/diegonmarcos"; cp build.json "$T/"; cp -r app/src/main/java/com/diegonmarcos/cloudme "$T/app/src/main/java/com/diegonmarcos/"; mkdir -p "$T/app/src/commonMain/kotlin/com/diegonmarcos/cloudme"; cp app/src/commonMain/kotlin/com/diegonmarcos/cloudme/EmbedUrl.kt "$T/app/src/commonMain/kotlin/com/diegonmarcos/cloudme/"
   python3 -I -c "$2" "$T"
   if grep -q "^$3" <<<"$(check "$T")"; then :; else echo "FAIL  mutation stayed green: $1 (wanted $3)"; n=1; fi
   rm -rf "$T"

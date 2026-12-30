@@ -7,3 +7,14 @@ private external fun jsPick(cb: (String?) -> Unit)
 private external fun jsSave(name: String, text: String)
 
 internal actual val webFiles: WebFiles? = WebFiles(::jsPick, ::jsSave)
+
+@JsFun("""(rows, name) => { const m = rows.split('\n'), c = document.createElement('canvas'), k = 16; c.width = c.height = (m.length + 8) * k;
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#000';
+  m.forEach((r, y) => { for (let x = 0; x < r.length; x++) if (r[x] === '1') g.fillRect((x + 4) * k, (y + 4) * k, k, k); });
+  const a = document.createElement('a'); a.href = c.toDataURL('image/png'); a.download = name; a.click(); }""")
+private external fun jsSavePng(rows: String, name: String)
+
+internal actual fun webSavePng(matrix: Array<BooleanArray>, name: String): String? {
+    jsSavePng(matrix.joinToString("\n") { row -> row.joinToString("") { if (it) "1" else "0" } }, name)
+    return "Downloaded $name"
+}
