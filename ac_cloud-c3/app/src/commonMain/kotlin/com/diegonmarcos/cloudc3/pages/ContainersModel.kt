@@ -3,6 +3,7 @@ package com.diegonmarcos.cloudc3.pages
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.diegonmarcos.cloudc3.cloud.C3Clock
 import com.diegonmarcos.cloudc3.cloud.C3Data
 import com.diegonmarcos.cloudc3.cloud.C3Doc
 import kotlinx.serialization.json.Json
@@ -134,17 +135,40 @@ object ContainersSource {
 
     fun current(): ContainersModel.Catalog = live ?: bundled
 
-    /** Ask the API; null on success (or no change), else why the bundled/previous copy stays. */
-    suspend fun refresh(src: FleetLive): String? {
-        return when (val r = src.get("/configs/containers")) {
+    /** #2496 where the document shown came from, for the pages' source lines; null until a refresh was tried. */
+    var status by mutableStateOf<SourceStatus?>(null)
+        private set
+
+    /** #2496 the copy configs-sync publishes in the public data repo, the same document c3-infra-api serves. */
+    const val PUBLISHED_URL = "https://raw.githubusercontent.com/${StoresBoard.OWNER}/cloudy_db_infra-ops-obsv_configs-sync/main/containers-declared.json"
+
+    /**
+     * Ask the API; when it cannot answer, [published] reads the published copy (the copy built into the app ages: containers declared or renamed since
+     * the build would read "not declared"). Null on success (or no change), else why the previous/bundled copy stays.
+     */
+    suspend fun refresh(src: FleetLive, published: (suspend () -> String?)? = null): String? {
+        var via = ""
+        val why = when (val r = src.get("/configs/containers")) {
             is FleetLive.Result.Failed -> r.why
-            is FleetLive.Result.Body -> {
-                val parsed = ContainersModel.parse(r.text) ?: return "the API answered something that is not containers-declared.json"
-                val bad = ContainersModel.problems(parsed)
-                if (bad.isNotEmpty()) return "the served document is unsound: ${bad.first()}"
-                if (parsed != live) { live = parsed; version += 1 }
-                null
-            }
+            is FleetLive.Result.Body -> { via = r.via; take(r.text) }
         }
+        if (why == null) { status = SourceStatus("declaration", via, C3Clock.nowMs(), "", ""); return null }
+        val copy = published?.invoke()
+        if (copy != null && take(copy) == null) {
+            status = SourceStatus("declaration", "the published copy", C3Clock.nowMs(), "", "")
+            return null
+        }
+        val kept = status?.atMs ?: 0L
+        status = SourceStatus("declaration", if (kept > 0) status?.via.orEmpty() else "built-in copy", kept, SourceStatus.reason(why), why)
+        return why
+    }
+
+    /** Replaces the live copy by [text]; null when it was sound, else why not. */
+    private fun take(text: String): String? {
+        val parsed = ContainersModel.parse(text) ?: return "the answer is not containers-declared.json"
+        val bad = ContainersModel.problems(parsed)
+        if (bad.isNotEmpty()) return "the served document is unsound: ${bad.first()}"
+        if (parsed != live) { live = parsed; version += 1 }
+        return null
     }
 }

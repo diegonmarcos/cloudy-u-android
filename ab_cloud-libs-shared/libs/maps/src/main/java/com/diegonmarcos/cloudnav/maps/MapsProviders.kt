@@ -1,7 +1,6 @@
 package com.diegonmarcos.cloudnav.maps
 
 import android.util.Base64
-import org.json.JSONArray
 
 /**
  * Providers available to the Maps stack — reverse-geocoders (city +
@@ -24,46 +23,12 @@ import org.json.JSONArray
  *                Substituted at call time by [MapsProviderClient].
  */
 object MapsProviders {
-    data class Provider(
-        val id: String,
-        val label: String,
-        val kinds: List<String>,
-        val host: String,
-        val freeTier: String,
-        val requiresApiKey: Boolean,
-        val endpoint: String,
-        /** Forward-geocode (text → coordinates) URL template. Distinct
-         *  from [endpoint] (reverse/poi). Placeholders `{q}`/`{lat}`/
-         *  `{lon}`/`{key}`. Empty for providers that don't do search. */
-        val searchEndpoint: String,
-    )
-
-    /** Decode the base64 JSON blob baked at gradle-time into a typed
-     *  list. Returns empty on parse failure (very defensive — should
-     *  never happen because gradle would have failed first). */
-    fun loadFromBuildConfig(): List<Provider> = runCatching {
-        val json = String(Base64.decode(BuildConfig.UI_MAPS_PROVIDERS_B64, Base64.NO_WRAP))
-        val arr = JSONArray(json)
-        (0 until arr.length()).map { idx ->
-            val o = arr.getJSONObject(idx)
-            val kindArr = o.optJSONArray("kind")
-            val kinds = if (kindArr == null) emptyList() else
-                (0 until kindArr.length()).map { kindArr.getString(it) }
-            Provider(
-                id             = o.optString("id"),
-                label          = o.optString("label"),
-                kinds          = kinds,
-                host           = o.optString("host", "free-noauth"),
-                freeTier       = o.optString("free_tier", ""),
-                requiresApiKey = o.optBoolean("requires_api_key", false),
-                endpoint       = o.optString("endpoint", ""),
-                searchEndpoint = o.optString("search_endpoint", ""),
-            )
-        }
-    }.getOrDefault(emptyList())
+    /** The declared list, decoded from the base64 JSON baked at gradle time. */
+    fun loadFromBuildConfig(): List<MapsProvider> =
+        PlaceRequests.providers(String(Base64.decode(BuildConfig.UI_MAPS_PROVIDERS_B64, Base64.NO_WRAP)))
 
     /** Filter [all] to providers that can serve the given slot id
      *  (`"reverse"` or `"poi"`). */
-    fun forKind(all: List<Provider>, kind: String): List<Provider> =
+    fun forKind(all: List<MapsProvider>, kind: String): List<MapsProvider> =
         all.filter { it.kinds.contains(kind) }
 }

@@ -112,6 +112,7 @@ dependencies {
     api 'org.jetbrains.kotlinx:kotlinx-datetime:0.7.1'                 // TimeZone in the shared timeline rules' signatures
     api 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.10.0'      // TimelineJson returns a JsonObject
 
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0'   // runBlocking: PlaceGateway is suspend for the browser
     implementation 'androidx.core:core-ktx:1.13.1'
     implementation 'androidx.fragment:fragment-ktx:1.8.5'
     implementation 'androidx.appcompat:appcompat:1.7.0'

@@ -1,6 +1,5 @@
 package com.diegonmarcos.superapp.fleetconfigs
 
-import android.content.Context
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,30 +39,43 @@ internal object FleetWebView {
         return dir.walkTopDown().firstOrNull { it.name == "index.html" }?.parentFile ?: error("no index.html in the published build")
     }
 
-    private fun fetch(ctx: Context, choice: FleetWebChoice): File {
-        val home = File(ctx.filesDir, "webshell")
-        val dir = File(home, choice.kind.id + "-" + Integer.toHexString(choice.store().hashCode()))
+    private fun download(url: String): Pair<InputStream, () -> Unit> {
+        val c = URL(url).openConnection() as HttpURLConnection
+        c.connectTimeout = 8000; c.readTimeout = 30000
+        c.setRequestProperty("User-Agent", "cloud-fleet-configs")
+        if (c.responseCode !in 200..299) { val code = c.responseCode; c.disconnect(); error("HTTP $code") }
+        return c.inputStream to { c.disconnect() }
+    }
+
+    /**
+     * The unpacked directory of [choice] under [home]: [open]ed once per publication. When a newer one cannot be fetched, the copy of
+     * the same kind already there is served.
+     */
+    fun fetch(home: File, choice: FleetWebChoice, open: (String) -> Pair<InputStream, () -> Unit> = ::download): File {
+        val prefix = choice.kind.id + "-"
+        val dir = File(home, prefix + Integer.toHexString(choice.store().hashCode()))
         val done = File(dir, ".done")
         if (done.isFile) return File(done.readText())
         dir.deleteRecursively()
         dir.mkdirs()
-        val c = URL(choice.url).openConnection() as HttpURLConnection
-        c.connectTimeout = 8000; c.readTimeout = 30000
-        c.setRequestProperty("User-Agent", "cloud-fleet-configs")
-        val page = try {
-            if (c.responseCode !in 200..299) error("HTTP ${c.responseCode}")
-            unpack(c.inputStream, dir)
-        } finally { c.disconnect() }
+        val page = runCatching {
+            val (stream, close) = open(choice.url)
+            try { unpack(stream, dir) } finally { close() }
+        }.getOrElse { e ->
+            dir.deleteRecursively()
+            val older = home.listFiles()?.firstOrNull { it.name.startsWith(prefix) && File(it, ".done").isFile } ?: throw e
+            return File(File(older, ".done").readText())
+        }
         done.writeText(page.path)
         // one publication per kind: the one just fetched replaces the older ones
-        home.listFiles()?.filter { it != dir && it.name.startsWith(choice.kind.id + "-") }?.forEach { it.deleteRecursively() }
+        home.listFiles()?.filter { it != dir && it.name.startsWith(prefix) }?.forEach { it.deleteRecursively() }
         return page
     }
 
     @Composable
     fun Page(choice: FleetWebChoice) {
         val ctx = LocalContext.current
-        val page by produceState<Result<File>?>(null, choice) { value = withContext(Dispatchers.IO) { runCatching { fetch(ctx, choice) } } }
+        val page by produceState<Result<File>?>(null, choice) { value = withContext(Dispatchers.IO) { runCatching { fetch(File(ctx.filesDir, "webshell"), choice) } } }
         val result = page
         if (result == null) Text("Downloading the published build…", color = Color.Gray)
         else result.fold(

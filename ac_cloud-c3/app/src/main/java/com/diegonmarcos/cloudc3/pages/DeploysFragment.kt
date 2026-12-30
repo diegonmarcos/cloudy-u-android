@@ -46,6 +46,7 @@ class DeploysFragment : KitComposeFragment() {
                 savePref = { k, v -> prefs.edit().putString(k, v).apply() },
                 openUrl = { (activity as? C3HealthFragment.UrlClickListener)?.onUrlClicked(it) },
                 probe = { httpProbe(it) },
+                published = { com.diegonmarcos.cloudc3.cloud.C3Http.get(ContainersSource.PUBLISHED_URL).takeIf { it.code in 200..299 }?.body },
                 runWorkflow = { body, what ->
                     withContext(Dispatchers.IO) {
                         when (val o = OpsClient.dispatchShip(body, what, C3Bearer.token(ctx))) {

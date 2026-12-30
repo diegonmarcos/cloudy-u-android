@@ -144,7 +144,8 @@ private fun BoardHeader(ui: StoresUi, filter: String?, onFilter: (String?) -> Un
         if (b.note.isNotBlank()) Caption(b.note, p.warn, StoresBoardTags.NOTE)
         if (b.button.isNotBlank()) Text(b.button, color = p.tileInk, fontSize = KitStoreRow.body, fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(top = KitStoreRow.tight).background(p.accent, shape).clickable(onClick = onButton).padding(horizontal = KitStoreRow.padH, vertical = KitStoreRow.tight).testTag(StoresBoardTags.BUTTON))
-        if (b.stamp.errors.isNotEmpty()) Column(Modifier.testTag(StoresBoardTags.ERRORS)) {
+        if (b.status.isNotEmpty()) SourceLines(b.status, ui.now / 1000)
+        else if (b.stamp.errors.isNotEmpty()) Column(Modifier.testTag(StoresBoardTags.ERRORS)) {
             b.stamp.errors.take(MAX_ERRORS).forEach { Caption("refresh failed, $it", p.warn) }
             if (b.stamp.errors.size > MAX_ERRORS) Caption("and ${b.stamp.errors.size - MAX_ERRORS} more sources failed", p.warn)
         }

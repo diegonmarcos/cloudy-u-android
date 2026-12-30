@@ -1,5 +1,7 @@
 package com.diegonmarcos.cgomniverse.ui
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -47,7 +49,9 @@ internal actual fun PlatformAvatarScene(spec: AvatarSpec, bottomCss: () -> Int, 
             override fun create(context: Any): Any = error("a browser draws the iframe of url")
         }
     }
-    HostedWebView(host, modifier)
+    // the frame's hole in the canvas takes the size of the modifier chain's outside: padding goes on a box around it, or the
+    // controls below the scene are erased with it
+    Box(modifier) { HostedWebView(host, Modifier.fillMaxSize()) }
     LaunchedEffect(Unit) {
         val scene = object : AvatarScene {
             override fun run(js: String) { jsEval(js) }

@@ -20,9 +20,9 @@ class KeyboardNavChromeTest {
     @Test fun theBottomTabsAreInOrder() {
         // #1754 Grabber sits right after Writer; the four tabs that existed keep their relative order
         // #1781 HandWrite sits between Keyboard and Writer
-        // #1991 Home is the first icon of the bar
-        assertEquals(listOf("Home", "Keyboard", "HandWrite", "Writer", "Grabber", "Mediaboards", "Textboards"), KbTab.entries.map { it.label })
-        assertEquals(listOf("Keyboard", "Writer", "Mediaboards", "Textboards"), KbTab.entries.map { it.label }.filter { it != "Grabber" && it != "HandWrite" && it != "Home" })
+        // #2499 Home is no tab: it is the first row's icon and the generated grid
+        assertEquals(listOf("Keyboard", "HandWrite", "Writer", "Grabber", "Mediaboards", "Textboards"), KbTab.entries.map { it.label })
+        assertEquals(listOf("Keyboard", "Writer", "Mediaboards", "Textboards"), KbTab.entries.map { it.label }.filter { it != "Grabber" && it != "HandWrite" })
     }
 
     /** #1781 the HandWrite tab: its settings (languages, auto-commit delay, stroke width, model download) and the practice pad, both host pages. */

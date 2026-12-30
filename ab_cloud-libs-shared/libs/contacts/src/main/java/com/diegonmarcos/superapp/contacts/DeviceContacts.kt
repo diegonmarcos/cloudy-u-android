@@ -116,8 +116,9 @@ object DeviceContacts {
             return emptyList()
         }
 
-        return groups.values.map { g ->
+        return groups.map { (contactId, g) ->
             RawContact(
+                rawId = contactId.toString(),
                 source = sourceFor(g.accountType, g.accountName),
                 name = g.name,
                 phones = g.phones.toList(),

@@ -24,14 +24,6 @@ import androidx.compose.ui.unit.dp
 import com.diegonmarcos.cloudnav.maps.SearchHit
 import com.diegonmarcos.superapp.uikit.LocalKitPalette
 
-/** The candidates a forward search offers: the top `ui.search_choices`, never fewer than one. */
-object SearchChoices {
-    fun top(hits: List<SearchHit>, n: Int): List<SearchHit> = hits.take(n.coerceAtLeast(1))
-
-    /** A candidate's line in the picker: the title, over the subtitle when there is one. */
-    fun label(h: SearchHit): String = if (h.subtitle.isNullOrBlank()) h.title else "${h.title}\n${h.subtitle}"
-}
-
 object NavSearchTags {
     const val PICKER = "search:picker"
     const val CANCEL = "search:picker:cancel"

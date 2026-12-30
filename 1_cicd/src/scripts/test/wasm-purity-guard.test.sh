@@ -180,6 +180,9 @@ mutate "a still-Android lib (superapp.core) in the app's commonMain stays forbid
 mutate "a package that only starts like an allowed one (superapp.cadmesh) stays forbidden" "$AKT" "s=re.sub(r'(?m)^import .*$', 'import com.diegonmarcos.superapp.cadmesh.MeshOps', s, count=1)" "is not wasm-pure: import com.diegonmarcos."
 # #2490 libs:contacts is Kotlin Multiplatform (merge, channels, import in commonMain)
 green "an import of superapp.contacts in the app's commonMain" "$AKT" "s=re.sub(r'(?m)^import .*$', 'import com.diegonmarcos.superapp.contacts.MergeEngine', s, count=1)"
+# #2490 libs:appstore is Kotlin Multiplatform (fleet manifest, catalogue and the Store's shared pages in commonMain)
+green "an import of superapp.appstore in the app's commonMain" "$AKT" "s=re.sub(r'(?m)^import .*$', 'import com.diegonmarcos.superapp.appstore.FleetManifest', s, count=1)"
+mutate "a package that only starts like it (superapp.appstorex) stays forbidden" "$AKT" "s=re.sub(r'(?m)^import .*$', 'import com.diegonmarcos.superapp.appstorex.Page', s, count=1)" "is not wasm-pure: import com.diegonmarcos."
 # #2490 :search-core (Cloud Search's module, linked by reference; its commonMain is held by baseline.modules and compiled by search-logic-wasm.yml)
 green "an import of cloudsearch.core in the app's commonMain" "$AKT" "s=re.sub(r'(?m)^import .*$', 'import com.diegonmarcos.cloudsearch.core.SearchEngine', s, count=1)"
 mutate "a package that only starts like it (cloudsearch.coreui) stays forbidden" "$AKT" "s=re.sub(r'(?m)^import .*$', 'import com.diegonmarcos.cloudsearch.coreui.Page', s, count=1)" "is not wasm-pure: import com.diegonmarcos."

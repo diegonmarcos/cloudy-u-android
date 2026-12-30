@@ -271,7 +271,7 @@ fun HeritageScreen(
                     view == "json" -> JsonView(editor, { editor = it }, d, pick, export) { next -> apply(next, "Applied JSON changes") }
                     d == null -> Center {
                         Column(Modifier.testTag(HeritageTags.EMPTY).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text("No family tree on this phone", color = Ink, fontWeight = FontWeight.Bold)
+                            Text("No family tree here yet", color = Ink, fontWeight = FontWeight.Bold)
                             Text("heritage.data.json of cloud-me-pub-shared loads at start, or import the file.", color = Sub, fontSize = 12.sp, textAlign = TextAlign.Center)
                             Chip("Import data", on = true) { pick(false) }
                             Chip("Create New Family", on = false) { apply(HeritageDoc.blank()) }

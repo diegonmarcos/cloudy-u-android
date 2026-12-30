@@ -73,13 +73,42 @@ class DefaultRegisterUnifiedPushUseCaseTest {
         assertThat(result.isSuccess).isFalse()
     }
 
+    @Test
+    fun `the embedded distributor registers a pusher on the fleet ntfy without any distributor app`() = runTest {
+        val pushers = mutableListOf<Triple<String, String, String>>()
+        val endpoints = mutableListOf<String?>()
+        val useCase = createDefaultRegisterUnifiedPushUseCase(
+            endpointRegistrationHandler = EndpointRegistrationHandler(),
+            newGatewayHandler = FakeUnifiedPushNewGatewayHandler { endpoint, gateway, secret ->
+                pushers.add(Triple(endpoint, gateway, secret))
+                Result.success(Unit)
+            },
+            unifiedPushStore = FakeUnifiedPushStore(
+                storePushGatewayResult = { _, _ -> },
+                storeUpEndpointResult = { _, endpoint -> endpoints.add(endpoint) },
+            ),
+        )
+        assertThat(useCase.execute(FleetNtfy.distributor, A_SECRET).isSuccess).isTrue()
+        val (endpoint, gateway, secret) = pushers.single()
+        assertThat(secret).isEqualTo(A_SECRET)
+        // ntfy rejects a pushkey that is not under its own base-url
+        assertThat(endpoint).startsWith("https://rss.diegonmarcos.com/up")
+        assertThat(endpoint).endsWith("?up=1")
+        assertThat(gateway).endsWith("/_matrix/push/v1/notify")
+        assertThat(endpoints).containsExactly(endpoint)
+    }
+
     private fun TestScope.createDefaultRegisterUnifiedPushUseCase(
-        endpointRegistrationHandler: EndpointRegistrationHandler
+        endpointRegistrationHandler: EndpointRegistrationHandler,
+        newGatewayHandler: UnifiedPushNewGatewayHandler = FakeUnifiedPushNewGatewayHandler(),
+        unifiedPushStore: UnifiedPushStore = FakeUnifiedPushStore(),
     ): DefaultRegisterUnifiedPushUseCase {
         val context = InstrumentationRegistry.getInstrumentation().context
         return DefaultRegisterUnifiedPushUseCase(
             context = context,
             endpointRegistrationHandler = endpointRegistrationHandler,
+            newGatewayHandler = newGatewayHandler,
+            unifiedPushStore = unifiedPushStore,
         )
     }
 }

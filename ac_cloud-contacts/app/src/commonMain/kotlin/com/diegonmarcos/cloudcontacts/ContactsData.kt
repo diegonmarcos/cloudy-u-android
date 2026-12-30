@@ -18,6 +18,8 @@ data class Row(
     val categories: List<OriginCategory>,
     val groups: List<String>,
     val channels: List<PersonChannel>,
+    /** The lazy list key: unique over the list even if two people ever share an id. */
+    val key: String = person.id,
 )
 
 data class GroupRow(val name: String, val default: Boolean, val count: Int)
@@ -30,14 +32,15 @@ class ContactsData(
     /** Contacts per source key, unmerged. */
     val sources: Map<String, Int>,
 ) {
-    val rows: List<Row> = people.sortedBy { it.name.lowercase() }.map { p ->
+    val rows: List<Row> = unique(people.sortedBy { it.name.lowercase() }.map { p ->
         val facet = Facet(p.id, p.name, p.org, p.sources)
         val origins = ContactFacets.origins(facet)
         Row(
             p, initials(p.name), ContactFacets.isBusiness(facet), origins, origins.map { it.category }.distinct(),
             assigned[p.id].orEmpty().sorted(), Channels.forPerson(p, registry),
         )
-    }
+    })
+
     val groupNames: List<String> = ContactFacets.groupNames(assigned)
     val groups: List<GroupRow> = rows.map { it.person.id }.toSet().let { ids ->
         groupNames.map { g -> GroupRow(g, g in ContactFacets.DEFAULT_GROUPS, assigned.count { (id, gs) -> id in ids && g in gs }) }
@@ -68,6 +71,16 @@ class ContactsData(
     }
 
     companion object {
+        /** A repeated id gets its repeat number: a lazy list refuses two equal keys. */
+        fun unique(rows: List<Row>): List<Row> {
+            val seen = HashMap<String, Int>()
+            return rows.map { r ->
+                val n = seen.getOrElse(r.person.id) { 0 }
+                seen[r.person.id] = n + 1
+                if (n == 0) r else r.copy(key = "${r.person.id}#$n")
+            }
+        }
+
         /** A source key ("local", "gmail:me@x", "linkedin", ...) as the chip and provenance label. */
         fun classifySource(key: String): String = when {
             key == "local" -> "Phone"

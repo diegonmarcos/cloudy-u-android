@@ -18,7 +18,8 @@ fs.mkdirSync(shots, { recursive: true });
 const { ui, web } = JSON.parse(fs.readFileSync(path.join(app, "build.json"), "utf8"));
 // web.walk_scenes: addresses that are not a ui page (one model's page), each of which must paint its 3D model
 const scenes = web?.walk_scenes || [];
-const pages = ui.sections.flatMap((s) => (s.pages && s.pages.length ? s.pages : [s]).map((p) => p.id)).concat(scenes);
+// one visit per address: a settings page may share its id with a section, and the address opens the section
+const pages = [...new Set(ui.sections.flatMap((s) => (s.pages && s.pages.length ? s.pages : [s]).map((p) => p.id)))].concat(scenes);
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".wasm": "application/wasm", ".json": "application/json", ".ttf": "font/ttf", ".glb": "model/gltf-binary" };
 const BASE = "https://fleet.test/";   // a secure context, as published: crypto.subtle and the clipboard exist only there
 const RAW = "/diegonmarcos/cloudy-u-android/main/";

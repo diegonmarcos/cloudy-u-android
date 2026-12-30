@@ -157,8 +157,8 @@ data class SavedEvent(
             color          = o.str("color", "#888888"),
             title          = o.str("title", ""),
             location       = o.str("location", ""),
-            startUtcMillis = o.long("startUtcMillis", 0L),
-            endUtcMillis   = o.long("endUtcMillis", 0L),
+            startUtcMillis = o.long("startUtcMillis", o.long("start", 0L)),   // the page saves start/end
+            endUtcMillis   = o.long("endUtcMillis", o.long("end", 0L)),
             allDay         = o.bool("allDay", false),
         )
 

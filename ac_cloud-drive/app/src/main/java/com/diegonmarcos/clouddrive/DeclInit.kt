@@ -11,7 +11,7 @@ import android.net.Uri
  * dataset) are readable from every entry point without each one having to remember to initialise. It serves nothing.
  */
 class DeclInit : ContentProvider() {
-    override fun onCreate(): Boolean { Declarations.appContext = context?.applicationContext; return true }
+    override fun onCreate(): Boolean { DriveBuild.appContext = context?.applicationContext; return true }
     override fun query(uri: Uri, projection: Array<out String>?, selection: String?, selectionArgs: Array<out String>?, sortOrder: String?): Cursor? = null
     override fun getType(uri: Uri): String? = null
     override fun insert(uri: Uri, values: ContentValues?): Uri? = null

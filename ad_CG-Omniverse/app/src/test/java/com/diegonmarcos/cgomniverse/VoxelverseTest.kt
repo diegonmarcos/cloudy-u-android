@@ -36,7 +36,7 @@ class VoxelverseTest {
 
     @Test fun theVoxelverseTabIsPresentAndDrawn() {
         assertEquals("voxelverse", Pages.KIND_VOXELVERSE)
-        val shell = file("src/main/java/com/diegonmarcos/cgomniverse/ui/SectionPage.kt", "app/src/main/java/com/diegonmarcos/cgomniverse/ui/SectionPage.kt").readText()
+        val shell = file("src/commonMain/kotlin/com/diegonmarcos/cgomniverse/ui/SectionPage.kt", "app/src/commonMain/kotlin/com/diegonmarcos/cgomniverse/ui/SectionPage.kt").readText()
         assertTrue(shell.contains("Pages.KIND_VOXELVERSE -> return VoxelversePage()"))
     }
 

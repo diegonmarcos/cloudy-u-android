@@ -34,7 +34,7 @@ SRC="$APP/app/src/main/java/com/diegonmarcos/clouddrive"
 COORD="$SRC/sync/GitSyncCoordinator.kt"
 READER="$SRC/sync/GitStatusReader.kt"
 PAGE="$SRC/sync/GitReposScreen.kt"
-DECL="$SRC/Declarations.kt"
+DECL="$SRC/../../../../../commonMain/kotlin/com/diegonmarcos/clouddrive/Declarations.kt"
 API="$SRC/debugapi/DriveDebugApi.kt"
 JVM="$APP/app/src/test/java/com/diegonmarcos/clouddrive/sync/GitStatusReaderTest.kt"
 

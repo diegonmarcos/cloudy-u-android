@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# #2490 busybox for wasm32-wasi (the web shell's applets): one multi-call busybox.wasm, a fresh instance per command. Sources and toolchain
+# are the pinned releases of busybox.json. WASI has no fork, users, terminals or sockets: include/ holds the headers wasi-libc lacks and
+# compat.c answers those calls with "not available".
+#   build-busybox-wasm.sh <out-dir>     writes <out-dir>/busybox.wasm (kept and reused when already there)
+set -euo pipefail
+HERE="$(cd "$(dirname "$0")" && pwd)"
+mkdir -p "$1"
+OUT="$(cd "$1" && pwd)"
+[ -s "$OUT/busybox.wasm" ] && { echo "busybox.wasm already built in $OUT"; exit 0; }
+WORK="$(mktemp -d)"
+trap 'rm -rf "$WORK"' EXIT
+pin() { jq -er ".components[\"$1\"].$2" "$HERE/busybox.json"; }
+fetch() { curl -fsSL --retry 3 -o "$2" "$(pin "$1" url)"; echo "$(pin "$1" sha256)  $2" | sha256sum -c - >/dev/null; }
+fetch busybox.net/busybox "$WORK/busybox.tar.bz2"
+fetch github.com/WebAssembly/wasi-sdk "$WORK/wasi-sdk.tar.gz"
+mkdir "$WORK/sdk" "$WORK/src"
+tar -xzf "$WORK/wasi-sdk.tar.gz" -C "$WORK/sdk" --strip-components=1
+tar -xjf "$WORK/busybox.tar.bz2" -C "$WORK/src" --strip-components=1
+BIN="$WORK/sdk/bin"
+EMU="-D_WASI_EMULATED_SIGNAL -D_WASI_EMULATED_MMAN -D_WASI_EMULATED_PROCESS_CLOCKS -D_WASI_EMULATED_GETPID"
+FLAGS="--target=wasm32-wasip1 --sysroot=$WORK/sdk/share/wasi-sysroot $EMU -I$HERE/override -idirafter $HERE/include -include $HERE/compat.h"
+FLAGS="$FLAGS -Wno-implicit-function-declaration -Wno-int-conversion -Wno-ignored-optimization-argument -Wno-string-plus-int -Wno-unknown-warning-option"
+
+cd "$WORK/src"
+make allnoconfig >/dev/null
+for name in $(jq -r '.applets[], .features[]' "$HERE/busybox.json"); do
+    if grep -q "^# CONFIG_$name is not set" .config; then sed -i "s/^# CONFIG_$name is not set/CONFIG_$name=y/" .config
+    else echo "::warning::busybox has no option CONFIG_$name"; fi
+done
+(yes "" || true) | make oldconfig >/dev/null
+
+# every object first (-k: all the errors at once), then our own link: busybox's trylink probes GNU ld options wasm-ld has not got
+make -k -j"$(nproc)" CC="$BIN/clang $FLAGS" LD="$BIN/wasm-ld" AR="$BIN/llvm-ar" NM="$BIN/llvm-nm" STRIP="$BIN/llvm-strip" \
+    OBJCOPY=true HOSTCC=gcc SKIP_STRIP=y busybox_unstripped >"$WORK/make.log" 2>&1 || true
+objects="$(find . -name built-in.o -path './applets/*'; find . -name lib.a)"
+if grep -qE ' error:|Error [0-9]' "$WORK/make.log"; then
+    grep -E ' error:' "$WORK/make.log" | sed 's/^[^ ]* //' | sort | uniq -c | sort -rn | head -60
+    grep -E ' error:' "$WORK/make.log" | head -40
+fi
+# shellcheck disable=SC2086
+if ! "$BIN/clang" $FLAGS -Os "$HERE/compat.c" $objects \
+        -lwasi-emulated-signal -lwasi-emulated-mman -lwasi-emulated-process-clocks -lwasi-emulated-getpid \
+        -Wl,--gc-sections -Wl,-z,stack-size=1048576 -o "$OUT/busybox.wasm" >"$WORK/link.log" 2>&1; then
+    grep -E "error|undefined" "$WORK/link.log" | head -80
+    tail -30 "$WORK/make.log"
+    rm -f "$OUT/busybox.wasm"
+    exit 1
+fi
+"$BIN/llvm-strip" "$OUT/busybox.wasm"
+ls -l "$OUT/busybox.wasm"

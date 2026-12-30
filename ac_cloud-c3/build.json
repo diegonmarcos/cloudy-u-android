@@ -2527,6 +2527,13 @@
       "rust_targets": ["aarch64-linux-android", "x86_64-linux-android"]
     }
   },
+  "web_js": {
+    "_doc": "#2497 the Html-Js build of this app: the page committed at dir/entry (the source; change it there), packed and published as gh_asset (+ .sha256 + .source) by the html_js job of this app's Ship. It is not baked into the APK: Settings > Source downloads it once and renders it from app storage.",
+    "dir": "web-js",
+    "entry": "index.html",
+    "artifact": "Cloud-C3.html.zip",
+    "gh_asset": "Cloud-C3.html.zip"
+  },
   "web": {
     "_doc": "#2490 the web build is this app's own Kotlin Multiplatform module: the WASM-MANAGED job of its Ship runs <module>:wasmJsBrowserDistribution from the same commit as the APK and publishes gh_asset. docs: the documents the APK bakes into BuildConfig, each named by its C3Doc (wasmJsMain/PlatformDataSource.kt puts the composites together). walk: the pages the headless walk opens. The pages AppRoot does not draw yet are listed in its navigation and say so.",
     "kind": "wasm",

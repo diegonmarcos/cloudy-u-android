@@ -37,7 +37,7 @@ object InventoryScript {
     data class Parsed(val entries: List<Entry>, val malformed: Int, val skippedOutside: Int)
 
     /** A glob a `find -name` accepts: letters, digits, `. _ - * ?` only (never a quote, a slash or a space). */
-    fun safeGlob(g: String): Boolean = g.isNotBlank() && g.length <= 64 && g.all { it.isLetterOrDigit() || it in "._-*?" } && g != "*" && g != ".*"
+    fun safeGlob(g: String): Boolean = com.diegonmarcos.clouddrive.DeclRules.safeGlob(g)
 
     /**
      * The one script. [guestRoots] in guest form; a repository nests at most [maxDepth] folders under a root; every folder

@@ -54,8 +54,12 @@ object MergeEngine {
         val groups = LinkedHashMap<Int, MutableList<RawContact>>()
         raw.forEachIndexed { i, c -> groups.getOrPut(find(i)) { ArrayList() }.add(c) }
 
-        return groups.values
-            .map { buildPerson(it) }
+        // a contact with no name, phone or email has no merge key: it is told apart by its source's own id, else its place in that source
+        val place = HashMap<String, Int>()
+        val fallback = raw.map { c -> place.getOrElse(c.source) { 0 }.let { n -> place[c.source] = n + 1; if (c.rawId.isEmpty()) "index:${c.source}:$n" else "raw:${c.source}:${c.rawId}" } }
+
+        return groups.entries
+            .map { (root, members) -> buildPerson(members, fallback[root]) }
             .sortedBy { it.name.lowercase() }
     }
 
@@ -89,7 +93,7 @@ object MergeEngine {
     private fun normalizeName(n: String): String? =
         n.trim().lowercase().replace(Regex("\\s+"), " ").takeIf { it.isNotEmpty() }
 
-    private fun buildPerson(members: List<RawContact>): Person {
+    private fun buildPerson(members: List<RawContact>, fallback: String): Person {
         val name = members.map { it.name }.filter { it.isNotBlank() }
             .maxByOrNull { it.length } ?: ""
         val org = members.map { it.org }.firstOrNull { it.isNotBlank() } ?: ""
@@ -110,7 +114,7 @@ object MergeEngine {
         }
 
         val idSeed = members.flatMap { keysFor(it) }.distinct().sorted().joinToString("|")
-        val id = md5Hex(idSeed).take(12)
+        val id = md5Hex(idSeed.ifEmpty { fallback }).take(12)
 
         return Person(
             id = id,

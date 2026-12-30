@@ -192,13 +192,12 @@ private fun ContactsShell(host: ContactsHost, start: String?) {
     Box(Modifier.fillMaxSize().themeBackground(dark = true).statusBarsPadding()) {
         NavBarTopFirstRowScaffold(
             title = current?.label ?: fleetString("app_name"),
-            // #1483 every section, and under the open one its own pages, so the title dropdown lists the page a pick lands on
-            hierarchy = NAV.bottomSections().flatMap { s ->
-                if (configs != null && s.id == configs.id) {
-                    titleHierarchy(configs.copy(pages = configsPages), page)
-                } else {
-                    listOf(HierarchyEntry(s.id, s.label, 0, s.id, selected = s.id == section))
-                }
+            // the open section (and in Configs its pages): the title path starts at the first section entry, so only the open one is listed;
+            // #1483 every other section stays a peer in the title dropdown through [sections]
+            hierarchy = if (configs != null) {
+                titleHierarchy(configs.copy(pages = configsPages), page)
+            } else {
+                listOfNotNull(current?.let { HierarchyEntry(it.id, it.label, 0, it.id, selected = true) })
             },
             sections = NAV.sections,
             onNavigate = { e -> if (e.depth > 0 && e.sectionId == "configs") goConfigs(e.id) else go(e.sectionId) },
@@ -275,7 +274,7 @@ private fun ContactsPage(screen: Screen, section: String) {
     }
     val rows: LazyListScope.(List<com.diegonmarcos.cloudcontacts.Row>, Boolean, String, String) -> Unit = { list, tags, title, text ->
         if (data != null && list.isEmpty()) item { Empty(title, text) }
-        items(list, key = { it.person.id }) { PersonRow(screen, it, tags) }
+        items(list, key = { it.key }) { PersonRow(screen, it, tags) }
     }
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 20.dp).testTag("contacts_page:$section")) {
         screen.problem?.let { why ->
@@ -565,8 +564,8 @@ private fun ImportPage(screen: Screen) {
         item {
             Header("Import", "")
             Note(
-                "Bring in device contacts and export files from LinkedIn and Instagram. Everything merges into one people list — " +
-                    "nothing is ever uploaded anywhere.",
+                (if (screen.host.device) "Bring in device contacts and export files" else "Bring in export files") +
+                    " from LinkedIn and Instagram. Everything merges into one people list — nothing is ever uploaded anywhere.",
             )
             Spacer(Modifier.height(14.dp))
         }
@@ -632,10 +631,11 @@ private fun ChannelsPage(screen: Screen) {
             Line(Modifier.fillMaxWidth().padding(vertical = 10.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
                 Glyph(c, 28)
                 Text(c.label, Modifier.weight(1f), color = Ink, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
+                // a browser cannot ask what is installed
                 val state = when {
+                    !screen.host.device -> if (c.pkg.isNullOrEmpty()) "opens in the browser" else "on the phone"
                     screen.host.installed(c.pkg) -> "installed"
-                    screen.host.device -> "not installed"
-                    else -> "on the phone"
+                    else -> "not installed"
                 }
                 Text(state, color = Faint, fontSize = 11.sp)
             }

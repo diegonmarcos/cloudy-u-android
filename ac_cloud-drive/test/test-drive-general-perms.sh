@@ -75,7 +75,7 @@ py "every check and grant is dispatched by GeneralPerms / GeneralPermsSection; g
 import json, sys
 app, src = sys.argv[1], sys.argv[2]
 g = json.load(open(app + "/build.json"))["ui"]["general"]
-code = open(src + "/configs/GeneralPerms.kt").read() + open(src + "/configs/GeneralDecl.kt").read()
+code = open(src + "/configs/GeneralPerms.kt").read() + open(src + "/../../../../../commonMain/kotlin/com/diegonmarcos/clouddrive/configs/GeneralDecl.kt").read()
 for e in g["perms"]:
     if e["check"] not in ("declared", "oem"):
         assert '"%s" ->' % e["check"] in code, "%s: check %r is not dispatched" % (e["id"], e["check"])
@@ -89,7 +89,7 @@ assert 'e.grant == "runtime"' in code or 'e.grant == "runtime"' in open(src + "/
 PY
 
 echo "── G6 Kotlin holds no list ──"
-if grep -nE '"android\.(permission|settings)\.' "$SRC/configs/GeneralPerms.kt" "$SRC/configs/GeneralDecl.kt" "$SRC/configs/GeneralPage.kt"; then
+if grep -nE '"android\.(permission|settings)\.' "$SRC/configs/GeneralPerms.kt" "$SRC/../../../../../commonMain/kotlin/com/diegonmarcos/clouddrive/configs/GeneralDecl.kt" "$SRC/configs/GeneralPage.kt"; then
   fail "Kotlin names a permission or a settings action: it belongs in build.json::ui.general"
 else pass "no permission name or settings action in the Kotlin"; fi
 
@@ -99,8 +99,8 @@ import re, sys
 app, src = sys.argv[1], sys.argv[2]
 assert "UI_GENERAL_B64" not in open(app + "/app/build.gradle").read(), "still baked"
 assert open(app + "/app/src/main/assets/seed/decl-general.json").read().strip(), "no seed"
-assert 'decl("decl-general")' in open(src + "/Declarations.kt").read(), "Declarations does not read it"
-d = open(src + "/configs/GeneralDecl.kt").read()
+assert 'decl("decl-general")' in open(src + "/../../../../../commonMain/kotlin/com/diegonmarcos/clouddrive/Declarations.kt").read(), "Declarations does not read it"
+d = open(src + "/../../../../../commonMain/kotlin/com/diegonmarcos/clouddrive/configs/GeneralDecl.kt").read()
 m = d.split("fun status(", 1)[1]
 order = [m.index(k) for k in ("e.minSdk", "e.maxSdk", "e.oem", "e.requiresPackage", '"declared"', "granted == true")]
 assert order == sorted(order), "status mapping checks are out of order"

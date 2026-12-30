@@ -12,10 +12,13 @@
 
 plugins {
     id 'com.android.library'
-    id 'org.jetbrains.kotlin.android'
+    id 'fleet.kmp.lib'   // #2490 Kotlin Multiplatform: the models and data readers are src/commonMain, the phone's screens stay src/main/java
     // New store UI is Compose (the fleet ratchet): the progress row and the Search page.
     id 'org.jetbrains.kotlin.plugin.compose'
 }
+
+// fleet.kmp.lib applies this too; named here because the module IS multiplatform and the wasm purity guard (W4) reads it from the module
+apply plugin: 'org.jetbrains.kotlin.multiplatform'
 
 // The fleet manifest is baked HERE now rather than into the app: the store is
 // what reads it, and a module that owns a screen should own that screen's
@@ -173,10 +176,17 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = '17' }
 }
 
 dependencies {
+    // #2490 the shared half: the fleet manifest, catalogue and lib tables as the APK and the web build both read them.
+    commonMainImplementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'
+    commonMainImplementation 'org.jetbrains.compose.runtime:runtime:1.9.3'
+    // the shared pages: the fleet's Compose kit on both targets
+    commonMainImplementation 'org.jetbrains.compose.ui:ui:1.9.3'
+    commonMainImplementation 'org.jetbrains.compose.foundation:foundation:1.9.3'
+    commonMainImplementation 'org.jetbrains.compose.material3:material3:1.9.0'
+    commonMainImplementation project(':libs:ui-kit')
     implementation platform('androidx.compose:compose-bom:2025.11.01')
     implementation 'androidx.compose.ui:ui'
     implementation 'androidx.compose.foundation:foundation'

@@ -71,7 +71,7 @@ object WorkingDays {
             val seen = HashSet<String>()
             val chain = ArrayList<Region>()
             while (!id.isNullOrEmpty() && seen.add(id)) { val r = byId[id] ?: break; chain.add(r); id = r.extends.ifEmpty { null } }
-            chain.reversed().forEach { r -> r.rules.forEach { rule -> rule.on(year)?.let { d -> out.putIfAbsent(d, rule.name) } } }
+            chain.reversed().forEach { r -> r.rules.forEach { rule -> rule.on(year)?.let { d -> out.getOrPut(d) { rule.name } } } }
             return out
         }
 

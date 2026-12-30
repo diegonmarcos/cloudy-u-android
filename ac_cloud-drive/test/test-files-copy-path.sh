@@ -98,7 +98,7 @@ PYTHON
 
 echo "── C1 declared ──"
 c1 "$BUILD" "$ICONS" && pass "ui.files.row_actions[copy_path]: label, icon known to IconCatalog, snack without a path" || fail "copy_path is not declared properly"
-grep -q 'row_actions' "$SRC/Declarations.kt" && grep -q 'RowActionDecl' "$SRC/Declarations.kt" && pass "Declarations parses row_actions" || fail "Declarations does not parse row_actions"
+grep -q 'row_actions' "$SRC/../../../../../commonMain/kotlin/com/diegonmarcos/clouddrive/Declarations.kt" && grep -q 'RowActionDecl' "$SRC/../../../../../commonMain/kotlin/com/diegonmarcos/clouddrive/Declarations.kt" && pass "Declarations parses row_actions" || fail "Declarations does not parse row_actions"
 
 echo "── C2 one pure formatter ──"
 c2 "$FMT" && pass "PathFormatter: Local → path, Saf → content URI, Rclone → remote:path; pure" || fail "PathFormatter is incomplete"

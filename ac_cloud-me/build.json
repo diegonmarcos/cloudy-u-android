@@ -3284,19 +3284,42 @@
     "portal_slug": "cloud-me",
     "size_budget_mb": 20,
     "inputs": [
-      "data/ui/buro/nav-value.json",
-      "data/ui/buro/performance.json",
       "data/health/health_gym.json",
       "data/ui/pers/heritage.json"
     ],
+    "frame_refused": [
+      "github.com"
+    ],
+    "static_assets": {
+      "ui": [
+        "data/ui"
+      ],
+      "web": [
+        "data/web/me-links.json",
+        "data/web/geo-atlas.html",
+        "data/web/geo-collections.html",
+        "data/web/geo-globe.html",
+        "data/web/geo-stats.html",
+        "data/web/geo-timeline.html",
+        "data/web/repos-explorer.html",
+        "data/web/repos-explorer.json",
+        "data/web/repos-tree.html"
+      ],
+      "web/geo-img": [
+        "data/web/geo-img"
+      ],
+      "web/trackers": [
+        "data/web/trackers"
+      ]
+    },
     "testers": [
       "test-me-web.sh"
     ],
     "docs": {
       "sections.json": "build.json::ui.sections",
       "bottom_nav.json": "build.json::ui.bottom_nav",
-      "nav-value.json": "data/ui/buro/nav-value.json",
-      "performance.json": "data/ui/buro/performance.json",
+      "lnktree_cache.json": "build.json::ui.lnktree_cache",
+      "frame_refused.json": "build.json::web.frame_refused",
       "health_gym.json": "data/health/health_gym.json",
       "heritage.json": "data/ui/pers/heritage.json"
     }

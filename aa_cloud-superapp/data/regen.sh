@@ -95,7 +95,7 @@ regen_constellation() {
     # (web.gh_asset). The updater matches Build.SUPPORTED_ABIS against these keys,
     # so a key that is no ABI is never picked for an install; the cloud-web portal
     # (diegonmarcos.github.io Pages deploy; sources: cloudy-h-webapps-desk a_Portals/cloud-web) lists exactly the rows that
-    # carry it and fetches that zip.
+    # carry it and fetches that zip. #2497 `html_js` is the same for the committed page of build.json::web_js.
     local variant_assets='
         (. as $bj
          | [ (.release.variants // [])[]
@@ -104,7 +104,8 @@ regen_constellation() {
           | select(type == "string" and . != "")
           | { key: ., value: ($v.gh_asset // "") } ]
         | map(select(.value != "")) | from_entries
-        | . + (if ($bj.web // {}).kind == "wasm" and ($bj.web.module // "") != "" and ($bj.web.gh_asset // "") != "" then { wasm: $bj.web.gh_asset } else {} end))'
+        | . + (if ($bj.web // {}).kind == "wasm" and ($bj.web.module // "") != "" and ($bj.web.gh_asset // "") != "" then { wasm: $bj.web.gh_asset } else {} end)
+        + (if ($bj.web_js.gh_asset // "") != "" then { html_js: $bj.web_js.gh_asset } else {} end))'
 
     # ── OUR declared version, one jq expression for all three emitters (#631) ──
     # The store's identity line must show the FLEET's version, and the only

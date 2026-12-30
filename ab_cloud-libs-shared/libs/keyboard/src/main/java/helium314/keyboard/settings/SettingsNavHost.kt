@@ -88,7 +88,8 @@ fun SettingsNavHost(
         popExitTransition = { slideOutHorizontally(targetOffsetX = { +it * dir }, animationSpec = animation) }
     ) {
         composable(SettingsDestination.Home) { // #1622: icon-grid Home Page, the Config icon's new landing screen
-            HomeScreen(
+            val host = KeyboardSettingsExtras.home // #2499 the host app's generated Home grid
+            if (host != null) host { route -> navController.navigate(route) } else HomeScreen(
                 onOpen = { route -> navController.navigate(route) },
                 onClickBack = ::goBack,
             )

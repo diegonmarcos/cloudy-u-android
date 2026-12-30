@@ -1,6 +1,7 @@
 // Settings — gradle module graph.
 // Data-driven from build.json::modules (FIRE RULE #6: never hardcode lists).
 pluginManagement {
+    includeBuild('../ab_cloud-libs-shared/build-logic')   // #2490 fleet.kmp.lib (libs:appstore)
     repositories {
         google()
         maven { name = "MavenCentralGoogleMirror"; url = "https://maven-central.storage-download.googleapis.com/maven2/" }

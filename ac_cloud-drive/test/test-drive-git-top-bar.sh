@@ -24,7 +24,7 @@ FAILURES=0
 pass() { echo "  PASS  $*"; }
 fail() { echo "  FAIL  $*"; FAILURES=$((FAILURES + 1)); }
 
-t1() { python3 - "$1" "$2" "$SRC/Declarations.kt" <<'PY'
+t1() { python3 - "$1" "$2" "$SRC/../../../../../commonMain/kotlin/com/diegonmarcos/clouddrive/Declarations.kt" <<'PY'
 import json, re, sys
 g = json.load(open(sys.argv[1]))["ui"]["sync"]["git"]; page = open(sys.argv[2]).read(); decl = open(sys.argv[3]).read()
 known = set(re.search(r'val TOP_KINDS = setOf\(([^)]*)\)', decl).group(1).replace('"', '').replace(' ', '').split(','))

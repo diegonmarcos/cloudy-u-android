@@ -88,7 +88,8 @@ fun DeployOverview(ui: DeploysUi, onRefresh: () -> Unit) {
     val recent = ui.items.filter { it.kind == DeploysModel.Kind.CONTAINER }.flatMap { it.history }
     Column(Modifier.fillMaxSize().nestedScroll(rememberPullRefresh(onRefresh))) {
         Text("Containers overview \u00B7 as of ${ui.asOf}", color = p.textPrimary, fontSize = KitStoreRow.title, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = KitStoreRow.padH))
-        if (ui.note.isNotBlank()) Text(ui.note, color = p.warn, fontSize = KitStoreRow.caption, modifier = Modifier.padding(horizontal = KitStoreRow.padH))
+        if (ui.sources.isNotEmpty()) SourceLines(ui.sources, ui.nowS)
+        else if (ui.note.isNotBlank()) Text(ui.note, color = p.warn, fontSize = KitStoreRow.caption, modifier = Modifier.padding(horizontal = KitStoreRow.padH))
         SummaryStrip(ui.summary)
         Row(Modifier.fillMaxWidth().padding(horizontal = KitStoreRow.padH, vertical = KitStoreRow.tight)) {
             DeployContainers.OVERVIEW_COLS.forEach { (id, label) -> SortHead(sort, id, label, DeploysTags.sort(id), Modifier.weight(1f)) { sort = it } }
