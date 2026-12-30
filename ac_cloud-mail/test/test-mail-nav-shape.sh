@@ -58,7 +58,7 @@ if grep -rqE '\b(TabRow|ScrollableTabRow|PrimaryTabRow|TabLayout|NavigationBar)\
 has "$UI/inbox/InboxScreen.kt" 'NavBarTopSecondRow(' "the folder drawer's All|Unread strip is the shared NavBarTopSecondRow"
 
 echo "== N6: the tag pages select the #2214 codes =="
-python3 - "$APP/build.json" "$UI/tags/TagPages.kt" "$APP/app/src/commonMain/kotlin/app/sterna/ui/tags/SenderNav.kt" <<'PY' && ok "Proj/Pipes: every declared page selects its #2214 code first, its #2180 code kept behind it; Sender declares All only, its chips generated" || bad "the tag pages do not select the declared #2214 codes"
+python3 - "$APP/build.json" "$APP/app/src/commonMain/kotlin/app/sterna/ui/tags/TagPages.kt" "$APP/app/src/commonMain/kotlin/app/sterna/ui/tags/SenderNav.kt" <<'PY' && ok "Proj/Pipes: every declared page selects its #2214 code first, its #2180 code kept behind it; Sender declares All only, its chips generated" || bad "the tag pages do not select the declared #2214 codes"
 import json, re, sys
 ui = json.load(open(sys.argv[1], encoding="utf-8"))["ui"]
 kt = open(sys.argv[2], encoding="utf-8").read()

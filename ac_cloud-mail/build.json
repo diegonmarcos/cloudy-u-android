@@ -315,7 +315,7 @@
             "id": "webmail",
             "label": "Webmail",
             "icon": "language",
-            "_doc": "#1751 Home subpage: the fleet webmail page in an embedded WebView (route `webmail`, opened from a Home quickmark, not a bottom-nav item). Its address is NOT declared here: app/build.gradle.kts resolves build.json::web.target (cloud-webmail) in ac_cloud-c3/data/infra_slice.json (tools.<target>.domain) into BuildConfig.WEBMAIL_URL."
+            "_doc": "#1751 Home subpage: the fleet webmail page in an embedded WebView (route `webmail`, opened from a Home quickmark, not a bottom-nav item). Its address is NOT declared here: app/build.gradle.kts resolves build.json::web.container.target (cloud-webmail) in ac_cloud-c3/data/infra_slice.json (tools.<target>.domain) into BuildConfig.WEBMAIL_URL."
           }
         ]
       },
@@ -1184,8 +1184,24 @@
     {"id": "agent-door", "name": "Mail agent door", "kind": "agent door", "trigger": "called by Cloud Search agents", "summary": "AgentMailProvider: read-only messages and bodies for the draft agents (#913).", "open": "page:mail/inbox", "status": {"source": "provider_presence", "authority_suffix": "agentmail"}}
   ],
   "web": {
-    "kind": "container",
-    "target": "cloud-webmail"
+    "_doc": "#2490 the web build is this app's own Kotlin Multiplatform module (commonMain + wasmJsMain), compiled by the WASM-MANAGED job of its Ship from the same commit as the APK (app/web.gradle). docs: the parts of this file the page reads (public); nothing else of it reaches the page, and mail is read from the fleet at runtime only. container: the fleet's webmail container, listed beside it (Home > Webmail opens it).",
+    "kind": "wasm",
+    "module": ":app",
+    "host": "ubuntu-latest",
+    "entry": "index.html",
+    "artifact": "Cloud-Mail.wasm.zip",
+    "gh_asset": "Cloud-Mail.wasm.zip",
+    "portal_slug": "cloud-mail",
+    "size_budget_mb": 20,
+    "modules": ["libs:platform", "libs:ui-kit", "libs:bottomnav", "libs:ui-nav-bars", "libs:theme-background", "libs:ui-icons"],
+    "docs": {
+      "ui.sections": "build.json::ui.sections",
+      "ui.bottom_nav": "build.json::ui.bottom_nav",
+      "ui.default_section": "build.json::ui.default_section"
+    },
+    "container": {
+      "target": "cloud-webmail"
+    }
   },
   "configs_pages": {
     "_doc": "Configs > General and Configs > About (libs:ui-nav-bars fleetconfigs, rule 1_cicd/src/data/configs-pages.json, #1352 v2). general.sections: the anchors of the one General page, in order (perms, battery, storage, notifications, ui, language are required; app opens this app's own Configs; update is added after perms by default). about: the hand-written part of the extensive About: tagline, description, features, screens, guide, privacy, backends (ids of ac_cloud-account/build.json::fleet_endpoints, resolved to mesh URLs at build time), related fleet apps, credits for a fork. Permissions, data stores, crash/analytics libs, name, icon, version, build sha and date, repo, licence, origin, crash sink, debug API and changelog are derived, never typed here.",

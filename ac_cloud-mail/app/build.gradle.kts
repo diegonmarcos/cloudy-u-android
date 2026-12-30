@@ -157,14 +157,15 @@ fun calEnginePlaceholder(calEnginePackage: String): Map<String, Any> = mapOf("ca
 val mailCalEngineAction: String = (mailCalEngine["action"] as String).replace("{package}", calEnginePackage)
 
 // #1751 Home > Webmail: the WebView's address, from the fleet's own declaration and never typed in
-// here. build.json::web.target names the container; ac_cloud-c3/data/infra_slice.json holds its
+// here. build.json::web.container.target names the container; ac_cloud-c3/data/infra_slice.json holds its
 // public domain (tools.<target>.domain). An unknown target fails the build.
 @Suppress("UNCHECKED_CAST")
 val mailWebmailUrl: String = run {
-    val target = ((groovy.json.JsonSlurper().parse(rootProject.file("build.json")) as Map<String, Any>)["web"] as Map<String, Any>)["target"] as String
+    val web = (groovy.json.JsonSlurper().parse(rootProject.file("build.json")) as Map<String, Any>)["web"] as Map<String, Any>
+    val target = (web["container"] as Map<String, Any>)["target"] as String
     val tools = (groovy.json.JsonSlurper().parse(rootDir.resolve("../ac_cloud-c3/data/infra_slice.json")) as Map<String, Any>)["tools"] as Map<String, Any>
     val domain = (tools[target] as Map<String, Any>?)?.get("domain") as String?
-        ?: error("build.json::web.target '$target' has no domain in ac_cloud-c3/data/infra_slice.json::tools.")
+        ?: error("build.json::web.container.target '$target' has no domain in ac_cloud-c3/data/infra_slice.json::tools.")
     "https://$domain"
 }
 

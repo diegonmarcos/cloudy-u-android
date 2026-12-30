@@ -35,7 +35,7 @@ import com.diegonmarcos.cloudlib.web.WebProfile
  * Home > Webmail: the fleet's webmail page in an embedded WebView.
  *
  * The address is [BuildConfig.WEBMAIL_URL], baked at build time from the fleet's own declaration
- * (build.json::web.target looked up in ac_cloud-c3/data/infra_slice.json), so it is never typed
+ * (build.json::web.container.target looked up in ac_cloud-c3/data/infra_slice.json), so it is never typed
  * in here. The view is built by libs:web-core ([CloudWeb], BROWSER profile: sign-in popups, cookies);
  * system Back walks its history first and only then leaves the page.
  */

@@ -1,6 +1,5 @@
 package app.sterna.ui.rss
 
-import app.sterna.BuildConfig
 import app.sterna.core.data.rss.RssFeed
 import app.sterna.core.data.rss.RssItem
 import app.sterna.core.data.rss.RssParseFailure
@@ -57,7 +56,7 @@ internal fun platformIsFeedAddress(raw: String): Boolean =
 
 internal fun platformResolveArticleUrl(feedUrl: String, link: String): String? = resolved(feedUrl, link).ifEmpty { null }
 
-internal fun platformRssBase(): String = "https://${BuildConfig.RSS_HOST}"
+internal fun platformRssBase(): String = "https://${RssHost.web}"
 
 internal suspend fun platformFeedGet(platform: AppPlatform, url: String, accept: String): FleetReply =
     platform.http.send(FleetRequest(url, accept = accept, anonymous = true))

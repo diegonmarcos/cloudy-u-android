@@ -45,8 +45,10 @@ def inputs(root, app, cfg):
         d = os.path.normpath(os.path.join(app, (spec or {}).get("dir") or name.replace(":", "/")))
         if os.path.isdir(os.path.join(root, d, "src/commonMain")):
             out |= {"%s/%s" % (d, s) for s in ("src/commonMain", "src/wasmJsMain", "build.gradle", "build.gradle.kts")}
-    gradle = os.path.join(root, app, cfg["web"]["module"].strip(":").replace(":", "/"), "build.gradle")
-    if os.path.isfile(gradle) and "web-host/fleet-web.gradle" in open(gradle).read():   # #2490 the shared page entry
+    module = os.path.join(root, app, cfg["web"]["module"].strip(":").replace(":", "/"))
+    # build.gradle, or web.gradle where the APK's script stays apart from the web build's (Cloud Mail)
+    scripts = [p for p in (os.path.join(module, f) for f in ("build.gradle", "web.gradle")) if os.path.isfile(p)]
+    if any("web-host/fleet-web.gradle" in open(p).read() for p in scripts):   # #2490 the shared page entry
         out.add("ab_cloud-libs-shared/web-host")
     for sources in (cfg["web"].get("static_assets") or {}).values():
         out |= {os.path.normpath(os.path.join(app, f)) for f in sources}

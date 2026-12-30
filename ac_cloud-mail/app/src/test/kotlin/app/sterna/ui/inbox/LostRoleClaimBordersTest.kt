@@ -28,7 +28,7 @@ class LostRoleClaimBordersTest {
                     "internal fun isLostRoleClaim(role: String?): Boolean =",
                 "core/data/src/main/kotlin/app/sterna/core/data/mail/MailboxMapper.kt: " +
                     "lostRoleClaim = isLostRoleClaim(role),",
-                "core/jmap/src/main/kotlin/app/sterna/core/jmap/model/Mailbox.kt: " +
+                "core/jmap/src/commonMain/kotlin/app/sterna/core/jmap/model/Mailbox.kt: " +
                     "val lostRoleClaim: Boolean = false,",
             ),
             mentions("lostroleclaim"),

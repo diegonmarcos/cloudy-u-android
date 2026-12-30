@@ -42,8 +42,6 @@ internal object ListViewDefaults {
  * The combinable filters. UNREAD is the old funnel, now one filter among the others. ALL is the first
  * entry of the menu: "no filter", never stored, and choosing it lifts every other filter.
  */
-/** #2183 the tag pages' read row: every mail, unread mails only, or read mails only. */
-internal enum class TagReadScope { ALL, UNREAD, READ }
 
 internal enum class ListFilter {
     ALL, STARRED, UNREAD, ATTACHMENTS,
