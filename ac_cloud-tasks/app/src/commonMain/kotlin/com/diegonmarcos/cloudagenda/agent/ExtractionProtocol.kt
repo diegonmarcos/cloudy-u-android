@@ -2,9 +2,15 @@ package com.diegonmarcos.cloudagenda.agent
 
 import com.diegonmarcos.cloudagenda.data.ProposalDraft
 import com.diegonmarcos.cloudagenda.data.ProposalKind
-import org.json.JSONArray
-import org.json.JSONObject
-import java.time.LocalDate
+import com.diegonmarcos.cloudagenda.data.isNull
+import com.diegonmarcos.cloudagenda.data.objects
+import com.diegonmarcos.cloudagenda.data.optDouble
+import com.diegonmarcos.cloudagenda.data.optString
+import com.diegonmarcos.cloudagenda.time.LocalDate
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 
 /**
  * What the agent asks the model and how it reads the answer. Pure functions, so the wire is tested without a
@@ -17,6 +23,10 @@ object ExtractionProtocol {
     const val MAX_PER_MAIL = 5
     const val MAX_TITLE = 200
     const val MAX_DETAILS = 1000
+
+    /** A model's JSON: unquoted words and a trailing comma are read, as org.json read them. */
+    @OptIn(ExperimentalSerializationApi::class)
+    private val lenient = Json { isLenient = true; allowTrailingComma = true }
 
     fun prompt(kinds: List<ProposalKind>, subject: String, from: String, receivedOn: String, body: String): String = buildString {
         append("You read one email and extract items the recipient may want as tasks. ")
@@ -38,10 +48,9 @@ object ExtractionProtocol {
         val open = reply.indexOf('[')
         val close = reply.lastIndexOf(']')
         if (open < 0 || close <= open) return emptyList()
-        val array = runCatching { JSONArray(reply.substring(open, close + 1)) }.getOrNull() ?: return emptyList()
+        val array = runCatching { lenient.parseToJsonElement(reply.substring(open, close + 1)) as? JsonArray }.getOrNull() ?: return emptyList()
         val out = ArrayList<ProposalDraft>()
-        for (i in 0 until array.length()) {
-            val o = array.optJSONObject(i) ?: continue
+        for (o in array.objects()) {
             val kind = ProposalKind.of(str(o, "kind").trim().lowercase()) ?: continue
             if (kind !in wanted) continue
             val title = str(o, "title").trim().take(MAX_TITLE)
@@ -58,10 +67,10 @@ object ExtractionProtocol {
         return out
     }
 
-    /** A string field; JSON null (or absent) is "" on every org.json, where optString alone says "null" on some. */
-    private fun str(o: JSONObject, key: String): String = if (o.isNull(key)) "" else o.optString(key)
+    /** A string field; JSON null (or absent) is "". */
+    private fun str(o: JsonObject, key: String): String = if (o.isNull(key)) "" else o.optString(key)
 
-    private fun date(o: JSONObject, key: String): String? = if (o.isNull(key)) null else validDate(o.optString(key))
+    private fun date(o: JsonObject, key: String): String? = if (o.isNull(key)) null else validDate(o.optString(key))
 
     /** [s] as yyyy-MM-dd when it is a real date, else null. */
     fun validDate(s: String?): String? {

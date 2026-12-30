@@ -1,6 +1,8 @@
 package com.diegonmarcos.cloudagenda.time
 
 import com.diegonmarcos.fleet.platform.FleetDate
+import kotlin.time.Clock
+import kotlin.time.ExperimentalTime
 
 /** The browser's twin of the APK's java.time aliases: the slice the shared code uses, over libs:platform's [FleetDate]. */
 class LocalDate private constructor(private val d: FleetDate) : Comparable<LocalDate> {
@@ -45,3 +47,6 @@ data class YearMonth(val year: Int, val monthValue: Int) {
         fun from(d: LocalDate): YearMonth = YearMonth(d.year, d.monthValue)
     }
 }
+
+@OptIn(ExperimentalTime::class)
+fun nowMillis(): Long = Clock.System.now().toEpochMilliseconds()
