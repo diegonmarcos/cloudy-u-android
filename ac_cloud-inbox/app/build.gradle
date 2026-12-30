@@ -114,6 +114,18 @@ android {
     }
 }
 
+// #2498 the push addresses: the ONE declaration is ac_cloud-matrix/build.json::push (the fleet services it names, whose hosts
+// aa_cloud-superapp/data/fleet-endpoints.json holds, and the gateway the fleet homeserver posts to). Never spelled here.
+def pushDecl = new groovy.json.JsonSlurper().parse(file("${rootDir}/../ac_cloud-matrix/build.json")).push
+def fleetServices = new groovy.json.JsonSlurper().parse(file("${rootDir}/../aa_cloud-superapp/data/fleet-endpoints.json")).fleet_endpoints.services
+def ntfyBase = fleetServices.find { it.id == pushDecl.base_service }
+def ntfyStream = fleetServices.find { it.id == pushDecl.stream_service }
+android.defaultConfig {
+    buildConfigField "String", "PUSH_BASE_URL", "\"${ntfyBase.public_scheme}://${ntfyBase.public_domain}\""
+    buildConfigField "String", "PUSH_STREAM_URL", "\"${ntfyStream.mesh_scheme}://${ntfyStream.mesh_dns}:${ntfyStream.mesh_port}\""
+    buildConfigField "String", "PUSH_GATEWAY_URL", "\"${pushDecl.gateway_url}\""
+}
+
 // The bridges deployed on the fleet, derived from cloudy-u-containers' declarations into commonMain (never a flag edited by hand).
 def fleetBridges = tasks.register('fleetBridges', Exec) {
     def out = layout.buildDirectory.dir('generated/bridges')
