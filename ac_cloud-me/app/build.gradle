@@ -547,7 +547,15 @@ if (findProperty('fleet.wasm') == 'true') {
     apply from: '../../ab_cloud-libs-shared/web-host/fleet-web.gradle'   // Main.kt, index.html, the declarations
     // #2490 the page's size budget: no source map is published (1.7 MB of the dist), and the three Geo pages that embed one dataset
     // carry it once, in web/geo-data.js, which puts the same element back before the page's own script. The APK's assets are untouched.
-    tasks.configureEach { if (name.endsWith('Webpack') && hasProperty('sourceMaps')) sourceMaps = false }
+    tasks.matching { it.name == 'wasmJsBrowserDistribution' }.configureEach {
+        doLast {
+            def dist = layout.buildDirectory.dir('dist/wasmJs/productionExecutable').get().asFile
+            def script = new File(dist, 'app.js')
+            if (!script.isFile()) throw new GradleException("no app.js in ${dist}: the source map cannot be removed from the page")
+            script.setText(script.getText('UTF-8').replaceAll(/(?m)^\/\/# sourceMappingURL=.*$/, ''), 'UTF-8')
+            fileTree(dist).matching { include '**/*.map' }.each { it.delete() }
+        }
+    }
     tasks.named('fleetWebSource').configure {
         doLast {
             def pages = ['geo-globe.html', 'geo-stats.html', 'geo-timeline.html'].collect { new File(outputs.files.singleFile, "resources/web/$it") }

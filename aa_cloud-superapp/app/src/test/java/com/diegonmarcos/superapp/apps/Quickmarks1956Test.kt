@@ -79,6 +79,21 @@ class Quickmarks1956Test {
     }
 
     @Test fun `every folder icon equals the icon of the same tile on the Cloud page`() {
+        val (diffs, n) = iconDiffs(phone)
+        assertEquals(emptyList<String>(), diffs)
+        assertTrue("compared $n folders", n >= 40)
+    }
+
+    /** #2503 mutant: the one exemption is named (AGI/AI); any other folder without a Cloud tile still goes red, in AGI and elsewhere. */
+    @Test fun `any other folder without a Cloud tile is still a difference`() {
+        for ((group, folder) in listOf("AGI" to "Terminal", "Services · City" to "Money")) {
+            val broken = phone.map { JSONObject(it.toString()) }
+            objs(broken.first { it.getString("title") == group }.getJSONArray("folders")).first { it.getString("label") == folder }.put("label", "No Such Tile")
+            assertEquals(listOf("$group/No Such Tile has no Cloud tile"), iconDiffs(broken).first)
+        }
+    }
+
+    private fun iconDiffs(phone: List<JSONObject>): Pair<List<String>, Int> {
         // #2086 the Cloud Communication tile of Cloud Matrix reads 'Messagr'; the phone folder keeps its 'Messenger' label
         val rename = mapOf("Nav" to "Navigation", "Agenda" to "Tasks", "Messenger" to "Messagr")
         val diffs = mutableListOf<String>()
@@ -91,14 +106,14 @@ class Quickmarks1956Test {
             // #2369 the Cloud Browser tile moved to Primary; the phone folder stays in Data
             val tile = objs(tiles).firstOrNull { it.optString("label") == (rename[label] ?: label) }
                 ?: cloud.first { it.getString("title") == "Primary" }.getJSONArray("tiles").let(::objs).firstOrNull { it.optString("id") == "browser" && label == "Browser" }
-            // #2503 the Cloud AI tile (only a Telegram link) left AGI; the phone AI folder of third-party AI apps stays with its face
+            // #2503 NAMED exemption, one folder: AGI/AI (Claude, Perplexity, Gemini). Its Cloud tile was only a Telegram link and left AGI;
+            // the folder holds third-party phone apps nobody asked to remove, so it stays, and its face stays pinned.
             if (tile == null && g.getString("title") == "AGI" && label == "AI") { n++; if (f.optString("icon_res") != "ic_ai_chat") diffs += "AGI/AI lost its face"; continue }
             if (tile == null) { diffs += "${g.getString("title")}/$label has no Cloud tile"; continue }
             n++
             if (f.optString("icon_res") != tile.optString("icon")) diffs += "${g.getString("title")}/$label ${f.optString("icon_res")} != ${tile.optString("icon")}"
         }
-        assertEquals(emptyList<String>(), diffs)
-        assertTrue("compared $n folders", n >= 40)
+        return diffs to n
     }
 
     @Test fun `the folder face draws the declared Cloud icon and not the first installed app`() {

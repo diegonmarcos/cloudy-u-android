@@ -189,8 +189,6 @@
     "size_budget_mb": 20,
     "testers": ["test-wallet-web.sh"],
     "walk_extra": ["card", "qr"],
-    "fallback_fonts": ["web-fonts/NotoEmoji.ttf"],
-    "inputs": ["web-fonts"],
     "docs": {
       "ui.sections": "build.json::ui.sections",
       "ui.bottom_nav": "build.json::ui.bottom_nav",

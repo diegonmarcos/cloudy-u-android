@@ -37,12 +37,12 @@ class DocumentTasksStore(
     // ── reading ─────────────────────────────────────────────────────────────────────────────────────────
 
     override fun snapshot(): Snapshot {
-        val order = compareBy<Row<*>>({ it.position }, { it.created })
+        // each list in the ORDER BY of the matching TasksRepository query
         return Snapshot(
-            projects = state.projects.values.sortedWith(order.thenBy { it.value.name })
+            projects = state.projects.values.sortedWith(compareBy<Row<Project>>({ it.position }, { it.created }, { it.value.name }))
                 .map { it.value.copy(position = it.position, sample = TasksStore.SAMPLE_FLAG + it.value.id in state.meta) },
-            lists = state.lists.values.sortedWith(order.thenBy { it.value.name }).map { it.value },
-            tasks = state.tasks.values.sortedWith(order).map { it.value },
+            lists = state.lists.values.sortedWith(compareBy<Row<TaskList>>({ it.position }, { it.created }, { it.value.name })).map { it.value },
+            tasks = state.tasks.values.sortedWith(compareBy<Row<Task>>({ it.position }, { it.created })).map { it.value },
             tags = state.tags.values.sortedBy { it.name.lowercase() },
         )
     }
