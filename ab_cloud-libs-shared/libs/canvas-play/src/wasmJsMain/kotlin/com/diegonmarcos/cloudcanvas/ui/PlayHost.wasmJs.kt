@@ -13,7 +13,10 @@ import kotlinx.coroutines.launch
 fun rememberPlayController(demo: Boolean, defaultEngine: String): PlayController {
     val platform = LocalAppPlatform.current
     val scope = rememberCoroutineScope()
-    return remember { PlayController(WebPlayAudio(scope), platform.kv("canvas_play"), demo, defaultEngine) }
+    return remember {
+        val audio = WebPlayAudio(scope, platform.docs.require("audio.soundfont"), platform.docs.require("audio.soundfont.web_url"))
+        PlayController(audio, platform.kv("canvas_play"), demo, defaultEngine)
+    }
 }
 
 /** The browser: the WAV is rendered and downloaded. */

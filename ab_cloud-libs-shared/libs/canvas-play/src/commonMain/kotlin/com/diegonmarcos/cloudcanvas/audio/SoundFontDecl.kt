@@ -46,6 +46,12 @@ class SfDecl(
     val exclusive: Boolean,
     val ringBursts: Int,
 ) {
+    /** The same bank and layout played by another synthesizer, named as what it is. */
+    fun playedBy(name: String, version: String, licence: String): SfDecl = SfDecl(
+        name, version, licence, bankAsset, bankName, bankVersion, bankAuthor, bankLicence, groups, midiChannels, kinds, presets, drumNotes,
+        settings, exclusive, ringBursts,
+    )
+
     companion object {
         fun parse(json: String): SfDecl {
             val o = jsonObjectOf(json)

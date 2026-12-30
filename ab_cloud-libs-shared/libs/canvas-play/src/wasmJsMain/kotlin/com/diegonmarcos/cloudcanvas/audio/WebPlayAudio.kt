@@ -9,14 +9,16 @@ import kotlinx.coroutines.launch
 
 /**
  * [PlayAudio] in the browser: Web Audio. The engine renders into a script processor's blocks, the bundled Ogg samples are decoded by
- * decodeAudioData and a microphone take is captured from getUserMedia. There is no SoundFont synthesizer here yet, so Classic plays.
+ * decodeAudioData and a microphone take is captured from getUserMedia. The SoundFont engine is [Sf2Synth] over the bank of the phone,
+ * fetched from [bankUrl] when it is first needed and kept in the Cache API: it is no part of the page's download.
  */
-class WebPlayAudio(private val scope: CoroutineScope) : PlayAudio {
+class WebPlayAudio(private val scope: CoroutineScope, soundFontJson: String, private val bankUrl: String) : PlayAudio {
     private val context = jsContext()
     override val sampleRate: Int = jsRate(context)
     override var status: OutStatus? = null
         private set
-    override val soundFont: SfDecl? = null
+    override val soundFont: SfDecl = SfDecl.parse(soundFontJson).playedBy("Canvas SF2 synth", "1, no reverb or chorus", "")
+    private var bank: Sf2Bank? = null
     private var node: JsAny? = null
     private var loading = false
 
@@ -37,9 +39,18 @@ class WebPlayAudio(private val scope: CoroutineScope) : PlayAudio {
         status = null
     }
 
-    override fun openSoundFont(done: (SfBackend?, SfStatus) -> Unit) = done(null, SfStatus("", emptyMap(), "the browser has no SoundFont synthesizer"))
+    override fun openSoundFont(done: (SfBackend?, SfStatus) -> Unit) {
+        scope.launch {
+            val opened = runCatching {
+                val loaded = bank ?: Sf2Bank.parse(bytesOf(jsBank(bankUrl).await<JsAny>())).also { bank = it }
+                Sf2Synth.open(loaded, soundFont, sampleRate)
+            }.getOrElse { null to SfStatus("", emptyMap(), "the bank could not be downloaded") }
+            done(opened.first, opened.second)
+        }
+    }
 
-    override fun exportSoundFont(rate: Int): SfBackend? = null
+    /** The bank is in memory by the time an export can follow the first open. */
+    override fun exportSoundFont(rate: Int): SfBackend? = bank?.let { Sf2Synth.open(it, soundFont, rate).first }
 
     override fun loadSamples(done: (ok: Int, failed: Int) -> Unit) {
         if (loading) return
@@ -105,6 +116,31 @@ private class WebRecorder(private val context: JsAny, private val maxFrames: Int
         return buf.copyOf(len)
     }
 }
+
+/** The file in [words], four bytes a call. */
+private fun bytesOf(words: JsAny): ByteArray {
+    val size = jsByteLength(words)
+    val out = ByteArray(size)
+    var i = 0
+    while (i + 4 <= size) {
+        val w = jsWord(words, i shr 2)
+        out[i] = w.toByte(); out[i + 1] = (w shr 8).toByte(); out[i + 2] = (w shr 16).toByte(); out[i + 3] = (w shr 24).toByte()
+        i += 4
+    }
+    return out
+}
+
+@JsFun("""(u) => { const body = r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); };
+  const read = typeof caches === 'undefined' ? fetch(u).then(body) : caches.open('canvas-soundfont').then(c => c.match(u).then(hit => hit ? hit.arrayBuffer()
+    : fetch(u).then(r => { const keep = r.clone(); return body(r).then(b => c.put(u, keep).then(() => b, () => b)); })));
+  return read.then(b => ({ size: b.byteLength, words: new Int32Array(b, 0, b.byteLength >> 2) })); }""")
+private external fun jsBank(url: String): Promise<JsAny>
+
+@JsFun("(b) => b.size")
+private external fun jsByteLength(b: JsAny): Int
+
+@JsFun("(b, i) => b.words[i]")
+private external fun jsWord(b: JsAny, i: Int): Int
 
 @JsFun("() => new (window.AudioContext || window.webkitAudioContext)()")
 private external fun jsContext(): JsAny
