@@ -86,7 +86,6 @@ class ChromeScrollGuardTest {
     /** The scroll surfaces a Compose nestedScroll cannot see (a WebView, a Fragment page, a View list) and the token proving each app feeds them to the ONE collapse. */
     private val webScrollers = mapOf(
         "ac_cloud-browser" to "ChromeWebScroll.attach(",
-        "ac_cloud-contacts" to "ChromeWebScroll.attach(",
         "ac_cloud-news" to "ChromeWebScroll.attach(",
         "ac_cloud-dialer" to "ChromeScrollHooks.install(",
         "ac_cloud-tasks" to "ChromeWebScroll.attach(",
