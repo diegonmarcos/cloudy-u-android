@@ -23,9 +23,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -75,6 +73,8 @@ import com.diegonmarcos.superapp.navbartop1.NavBarTopFirstRowScaffold
 import com.diegonmarcos.superapp.navbartop1.titleHierarchy
 import com.diegonmarcos.superapp.navbartop2.NavBarTopSecondRow
 import com.diegonmarcos.superapp.themebg.themeBackground
+import com.diegonmarcos.superapp.uikit.CloudKitTheme
+import com.diegonmarcos.superapp.uikit.KitPalette
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
@@ -102,7 +102,8 @@ private fun channelColor(hex: String): Color =
 @Composable
 fun AppRoot(platform: AppPlatform, start: String?) {
     CompositionLocalProvider(LocalAppPlatform provides platform) {
-        MaterialTheme(darkColorScheme(background = Back, surface = Surface, onBackground = Ink, onSurface = Ink, primary = Ink, onPrimary = Back)) {
+        // the shared Configs pages (General, Perms, About) draw with libs:ui-kit, which needs its theme around them
+        CloudKitTheme(KitPalette(surface = Surface, surfaceSelected = Surface2, textPrimary = Ink, textSecondary = Dim, accent = Ink, hairline = Edge, tileInk = Back)) {
             ContactsShell(remember { contactsHost(platform) }, start)
         }
     }

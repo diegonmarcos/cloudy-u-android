@@ -12,7 +12,7 @@
   "app_exempt": [],
   "baseline": {
      "apps": {"ac_cloud-browser": 717, "ac_cloud-kg-store": 1211, "ac_cloud-wallet": 21, "ac_cloud-nav": 1354,
-      "ac_cloud-contacts": 886,
+      "ac_cloud-contacts": 887,
       "ad_CG-Omniverse": 683,
       "ad_CG-Omniverse": 2088,
       "ad_Hardtech-BioMed": 1043,
