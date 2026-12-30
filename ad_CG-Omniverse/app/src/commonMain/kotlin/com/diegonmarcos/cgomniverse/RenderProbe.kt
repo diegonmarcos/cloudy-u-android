@@ -1,7 +1,6 @@
 package com.diegonmarcos.cgomniverse
 
-import org.json.JSONObject
-import org.json.JSONTokener
+import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * #1657 why a Galaxy world shows nothing. Two measurements, neither a proxy: what the PAGE drew (in the page: animation frames,
@@ -123,15 +122,15 @@ object RenderProbe {
     /** [raw] is what evaluateJavascript returned for [READ]: a JSON string, itself quoted. Null when the page did not answer. */
     fun parse(raw: String?): Page? {
         val inner = raw?.takeIf { it.isNotEmpty() && it != "null" }?.let { r ->
-            runCatching { if (r.startsWith("\"")) JSONTokener(r).nextValue() as String else r }.getOrNull()
+            if (r.startsWith("\"")) (parseElement(r) as? JsonPrimitive)?.content else r
         } ?: return null
-        val o = runCatching { JSONObject(inner) }.getOrNull() ?: return null
+        val o = parseObject(inner) ?: return null
         if (!o.has("vw")) return null
         return Page(
-            o.optInt("vw"), o.optInt("vh"), o.optString("vis"), o.optInt("raf"), o.optBoolean("timer"), o.optBoolean("io"),
-            o.optInt("canvases"), o.optInt("drawn"), o.optInt("blank"), o.optInt("unreadable"), o.optInt("cw"), o.optInt("ch"),
-            o.optInt("videos"), o.optInt("vready"), o.optInt("vframes"), o.optInt("verr"), o.optInt("imgs"), o.optInt("ibroken"),
-            o.optInt("gl"), o.optInt("gpu"), o.optInt("d2"), o.optInt("glc"),
+            o.int("vw"), o.int("vh"), o.str("vis"), o.int("raf"), o.bool("timer"), o.bool("io"),
+            o.int("canvases"), o.int("drawn"), o.int("blank"), o.int("unreadable"), o.int("cw"), o.int("ch"),
+            o.int("videos"), o.int("vready"), o.int("vframes"), o.int("verr"), o.int("imgs"), o.int("ibroken"),
+            o.int("gl"), o.int("gpu"), o.int("d2"), o.int("glc"),
         )
     }
 

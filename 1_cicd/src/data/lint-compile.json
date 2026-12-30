@@ -33,7 +33,7 @@
     "task": ":app:compileDebugKotlin"
    },
    "ad_CG-Omniverse": {
-    "task": ":app:compileDebugKotlin"
+    "task": ":app:compileDebugKotlinAndroid"
    },
    "ad_Hardtech-BioMed": {
     "task": ":app:compileDebugKotlinAndroid"

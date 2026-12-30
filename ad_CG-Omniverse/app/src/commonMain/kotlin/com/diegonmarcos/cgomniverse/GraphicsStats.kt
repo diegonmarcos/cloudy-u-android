@@ -1,6 +1,6 @@
 package com.diegonmarcos.cgomniverse
 
-import org.json.JSONObject
+import kotlinx.serialization.json.JsonObject
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.pow
@@ -8,7 +8,7 @@ import kotlin.math.pow
 /**
  * The graphics stats HUD's data, for both screens. Avatar: cgc.js stats() (three.js renderer.info, exact). Galaxy: [PAGE_SCRIPT] injected
  * into a third-party world (a requestAnimationFrame loop for fps and frame time, a wrap of the WebGL draw calls for draw calls and
- * triangles: best effort, a page that blocks it or never draws shows n/a). Pure (org.json only) so the JVM suite holds the parsing and layout.
+ * triangles: best effort, a page that blocks it or never draws shows n/a). Pure (kotlinx.serialization only) so the JVM suite holds the parsing and layout.
  */
 object GraphicsStats {
     /** Every field is optional: a missing one is shown as n/a, never a crash. */
@@ -39,28 +39,28 @@ if(now-t>=1000){s.fps=Math.round(n*10000/(now-t))/10;n=0;t=now}requestAnimationF
     /** Evaluates to the page's stats object, or null when the script never ran (blocked page). */
     const val PAGE_READ = "(function(){var s=window.__cgcStats;return s?{fps:s.fps,ms:s.ms,calls:s.calls,tris:s.tris,hooked:s.hooked}:null})()"
 
-    private fun JSONObject.dbl(k: String): Double? = if (has(k) && !isNull(k)) optDouble(k).takeIf { !it.isNaN() } else null
-    private fun JSONObject.lng(k: String): Long? = dbl(k)?.toLong()
+    private fun JsonObject.dbl(k: String): Double? = number(k)?.takeIf { !it.isNaN() }
+    private fun JsonObject.lng(k: String): Long? = dbl(k)?.toLong()
 
     /** cgc.js stats() as returned by evaluateJavascript; anything else gives null. */
     fun parseAvatar(js: String?): Stats? {
-        val o = runCatching { JSONObject(js ?: return null) }.getOrNull() ?: return null
+        val o = parseObject(js ?: return null) ?: return null
         return Stats(
             fps = o.dbl("fps"), frameMs = o.dbl("frameMs"), drawCalls = o.lng("drawCalls"), triangles = o.lng("triangles"),
             vertices = o.lng("vertices"), geometries = o.lng("geometries"), textures = o.lng("textures"),
-            gpu = o.optString("gpu").ifEmpty { null },
+            gpu = o.str("gpu").ifEmpty { null },
             note = listOfNotNull(
-                if (o.optBoolean("lite")) "lite" else null,
-                o.optString("background").ifEmpty { null }?.let { "bg $it" },
-                o.optJSONArray("canvas")?.let { "${it.optInt(0)}x${it.optInt(1)}" },
+                if (o.bool("lite")) "lite" else null,
+                o.str("background").ifEmpty { null }?.let { "bg $it" },
+                o.array("canvas")?.let { "${it.intAt(0)}x${it.intAt(1)}" },
             ).joinToString(" ").ifEmpty { null },
         )
     }
 
     /** [PAGE_READ]'s result plus the GPU name the app's own probe measured; a null page result still shows the GPU. */
     fun parseWorld(js: String?, gpu: String?): Stats {
-        val o = runCatching { JSONObject(js ?: "") }.getOrNull()
-        val hooked = o?.optBoolean("hooked") == true
+        val o = parseObject(js ?: "")
+        val hooked = o?.bool("hooked") == true
         return Stats(
             fps = o?.dbl("fps"), frameMs = o?.dbl("ms"),
             drawCalls = if (hooked) o?.lng("calls") else null, triangles = if (hooked) o?.lng("tris") else null,

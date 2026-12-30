@@ -1,6 +1,6 @@
 plugins {
     id 'com.android.application'
-    id 'org.jetbrains.kotlin.android'
+    id 'fleet.kmp.app'   // #2490 Kotlin Multiplatform: androidTarget, src/commonMain
     id 'org.jetbrains.kotlin.plugin.compose'
 }
 
@@ -192,19 +192,9 @@ android {
         }
     }
 
-    // #2352 logic that no longer names Android, for the APK now and the web build when the app's screens follow
-    sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
-
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
-    }
-    kotlinOptions { jvmTarget = '17' }
-
-    // libs:cgc-3d's JVM suite (scene ops, OpenRouter mapping) runs in THIS app's unit task, the one the ship workflow runs and
-    // .github/workflows/cg-omniverse-avatar-proof.yml mutates: the consumer runs a shared lib's tests (theme-background's precedent).
-    sourceSets {
-        test { java.srcDirs += ['../../ab_cloud-libs-shared/libs/cgc-3d/src/test/kotlin'] }
     }
 }
 
@@ -233,7 +223,12 @@ androidComponents {
     }
 }
 
+// libs:cgc-3d's JVM suite (scene ops, OpenRouter mapping) runs in THIS app's unit task, the one the ship workflow runs and
+// .github/workflows/cg-omniverse-avatar-proof.yml mutates: the consumer runs a shared lib's tests (theme-background's precedent).
+kotlin.sourceSets.getByName('androidUnitTest').kotlin.srcDir('../../ab_cloud-libs-shared/libs/cgc-3d/src/test/kotlin')
+
 dependencies {
+    commonMainImplementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'
     implementation project(':libs:web-core')   // #1371 the fleet's one web view (CloudWeb, WebProfile)
     implementation project(':libs:core')
     implementation project(':libs:fleet-endpoints-android')   // FleetBoot: the bearer path of libs:core's log upload

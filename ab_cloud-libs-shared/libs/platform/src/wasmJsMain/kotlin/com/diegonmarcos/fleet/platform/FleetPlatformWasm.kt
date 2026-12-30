@@ -19,9 +19,17 @@ import org.w3c.dom.HTMLIFrameElement
 /** A browser has one thread and no blocking I/O: every call that would block is a suspend seam, so Default is IO's equal here. */
 internal actual fun platformIoDispatcher(): CoroutineDispatcher = Dispatchers.Default
 
+// Compose re-orders its interop elements with insertBefore, and a browser reloads an iframe re-inserted that way: a pane lost its page's
+// state right after showing it. moveBefore keeps the document alive. Not every browser has it yet: there a page that keeps state must notice the reload.
+@JsFun("""() => { if (window.__fleetMoves || !Element.prototype.moveBefore) return; window.__fleetMoves = true;
+  const insert = Node.prototype.insertBefore;
+  Node.prototype.insertBefore = function (n, ref) { if (n.parentNode === this && n.isConnected) { this.moveBefore(n, ref || null); return n; } return insert.call(this, n, ref); }; }""")
+private external fun jsKeepFrames()
+
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal actual fun platformWebPane(url: String, modifier: Modifier) {
+    jsKeepFrames()
     WebElementView(
         factory = {
             (document.createElement("iframe") as HTMLIFrameElement).apply {
@@ -39,6 +47,7 @@ internal actual fun platformWebPane(url: String, modifier: Modifier) {
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal actual fun platformHostedWeb(host: WebHost, modifier: Modifier) {
+    jsKeepFrames()
     val html = host.html
     val url = host.url
     WebElementView(
