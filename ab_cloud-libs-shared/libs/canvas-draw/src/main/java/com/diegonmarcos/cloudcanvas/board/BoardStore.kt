@@ -5,7 +5,6 @@ import com.diegonmarcos.cloudcanvas.json.jsonObjectOf
 import com.diegonmarcos.cloudcanvas.json.obj
 import com.diegonmarcos.cloudcanvas.json.str
 import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
