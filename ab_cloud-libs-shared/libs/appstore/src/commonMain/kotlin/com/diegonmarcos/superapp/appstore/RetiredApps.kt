@@ -1,8 +1,5 @@
 package com.diegonmarcos.superapp.appstore
 
-import android.content.Context
-import org.json.JSONObject
-
 /**
  * #1707 RETIRED APPS. An app removed from the fleet (its APK is no longer published) that is still installed on a phone is shown in the
  * Store as retired, with an Uninstall action and a pointer to where its function lives now, instead of silently vanishing.
@@ -18,24 +15,16 @@ object RetiredApps {
 
     /** Every well-formed entry of [json]; an unreadable document or a malformed entry yields nothing for it, never a crash. */
     fun parse(json: String?): List<Entry> {
-        val arr = runCatching { JSONObject(json ?: return emptyList()).optJSONArray("apps") }.getOrNull() ?: return emptyList()
-        return (0 until arr.length()).mapNotNull { i ->
-            val o = arr.optJSONObject(i) ?: return@mapNotNull null
-            val pkg = o.optString("package").trim()
+        val root = jsonDocument(json ?: return emptyList()) ?: return emptyList()
+        return root.objects("apps").mapNotNull { o ->
+            val pkg = o.str("package").trim()
             if (pkg.isEmpty()) return@mapNotNull null
             Entry(
-                pkg, o.optString("label").ifBlank { pkg }, o.optString("retired"),
-                o.optString("replacement_label"), o.optString("replacement_package"), o.optString("reason"),
+                pkg, o.str("label").ifBlank { pkg }, o.str("retired"),
+                o.str("replacement_label"), o.str("replacement_package"), o.str("reason"),
             )
         }
     }
-
-    fun load(ctx: Context): List<Entry> =
-        runCatching { ctx.assets.open(ASSET).bufferedReader().use { parse(it.readText()) } }.getOrDefault(emptyList())
-
-    /** The retired apps that are installed right now (the only ones the Store lists). */
-    fun installed(ctx: Context, all: List<Entry> = load(ctx)): List<Entry> =
-        all.filter { e -> runCatching { ctx.packageManager.getPackageInfo(e.pkg, 0); true }.getOrDefault(false) }
 
     /** The one meta line of a retired row. */
     fun meta(e: Entry): String = "retired" + if (e.retired.isNotBlank()) " ${e.retired}" else ""
