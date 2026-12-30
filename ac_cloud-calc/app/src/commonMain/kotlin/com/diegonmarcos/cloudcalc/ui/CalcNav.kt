@@ -49,8 +49,3 @@ open class CalcNav {
         }
     }
 }
-
-/** The mode [CalcChrome] shows on the current page: the chosen one, else the first of the strip. */
-fun CalcNav.shownMode(): Declarations.Mode? = ConfigsTail.order(tab, Declarations.modesOf(tab)).let { modes ->
-    modes.firstOrNull { it.id == modeByTab[tab] } ?: modes.firstOrNull()
-}
