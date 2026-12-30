@@ -22,6 +22,7 @@ import com.diegonmarcos.cloudcanvas.enhance.EnhanceClient
 import com.diegonmarcos.cloudcanvas.enhance.EnhanceFiles
 import com.diegonmarcos.cloudcanvas.enhance.EnhanceHost
 import com.diegonmarcos.cloudcanvas.enhance.EnhanceRequest
+import com.diegonmarcos.cloudcanvas.enhance.KeyState
 import com.diegonmarcos.cloudcanvas.enhance.PresetLibrary
 import com.diegonmarcos.cloudcanvas.ui.Folders
 import com.diegonmarcos.cloudlib.canvas.core.R
@@ -91,13 +92,9 @@ class AndroidEnhanceHost(
     override fun saveOwnKey(v: String) = settings.saveOwnKey(v)
     override fun clearOwnKey() = settings.clearOwnKey()
 
-    override suspend fun keyLine(): String = withContext(Dispatchers.IO) {
+    override suspend fun keyState(): KeyState = withContext(Dispatchers.IO) {
         val r = settings.resolve()
-        when (r.source) {
-            AiSettings.Source.OWN -> "Using this app's own key " + r.key
-            AiSettings.Source.FLEET -> "Using the fleet Account's OpenRouter key (held by the fleet's AI engine; this app never reads it)"
-            AiSettings.Source.NONE -> "No key yet (" + r.why + ")"
-        }
+        KeyState(KeyState.Source.valueOf(r.source.name), r.key, r.why)
     }
 
     override val pictureConsent: (() -> Unit)? = { EngineRoute.openConsent(ctx) }
