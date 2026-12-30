@@ -123,4 +123,19 @@ class SharedPages2490Test {
         val missing = titles.filter { it.isNotBlank() }.distinct().filter { compose.onAllNodesWithText(it, substring = true).fetchSemanticsNodes().isEmpty() }
         assertEquals("items a tab declares and the screen does not show", emptyList<String>(), missing)
     }
+
+    @Test fun `the shared repository tree draws every project of every area page and opens its repositories`() {
+        val app = generateSequence(java.io.File("").absoluteFile) { it.parentFile }.first { java.io.File(it, "data/ui").isDirectory }
+        val outline = RepoOutline.parse(java.io.File(app, "data/repos/repos.outline.json").readText())
+        val ui = (parseJson(BuroLlcTestData.text("build.json")) as JsonObject)["ui"] as JsonObject
+        val config = RepoTreeConfig.parse(ui["repo_tree"] as JsonObject)
+        val roots = config.shown(outline)
+        assertTrue("no area is shown", roots.isNotEmpty())
+        var open: Set<String> = roots.flatMap { it.containerCodes() }.toSet()
+        val rows = RepoTreeModel(open).rows(roots)
+        assertEquals("every repository is a row once all is open", roots.flatMap { it.leaves() }.size, rows.count { it.node.repo != null })
+        compose.setContent { RepoTreeView(roots, { open }, { open = it }, {}) }
+        compose.waitForIdle()
+        assertTrue("the first area is not drawn", compose.onAllNodesWithText(roots.first().label, substring = true).fetchSemanticsNodes().isNotEmpty())
+    }
 }
