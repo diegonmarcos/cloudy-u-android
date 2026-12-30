@@ -8,7 +8,7 @@ APK="$1"; OUT="$2"; mkdir -p "$OUT"
 PKG=com.diegonmarcos.cloudwallet
 BUDGET=$(python3 -c 'import json;print(json.load(open("ac_cloud-wallet/build.json"))["tests"].get("memory",{}).get("max_pss_kb",0))')
 adb install -g -r "$APK" >/dev/null
-pss() { adb shell dumpsys meminfo "$PKG" | tee "$OUT/meminfo-$1.txt" | awk '/TOTAL PSS:/{print $3; f=1; exit} /^ *TOTAL /&&!f{t=$2} END{if(!f)print t}'; }
+pss() { adb shell dumpsys meminfo "$PKG" | tee "$OUT/meminfo-$1.txt" | awk '/TOTAL PSS:/&&!f{print $3; f=1} /^ *TOTAL /&&!f{t=$2} END{if(!f)print t}'; }  # reads to the end: an early exit kills tee (141)
 # tap the lowest node whose text or content-desc equals $1 (any case: the bottom bar, not a page's heading of the same name); 1 when none
 tap() {
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || return 1
@@ -26,9 +26,29 @@ PY
 }
 adb shell am start -W -n "$PKG/.MainActivity" >/dev/null
 sleep 30
+# what is resident at the first screen, by mapping and by class (the profile the budget's figure is explained with)
+prof() {
+  adb root >/dev/null 2>&1 || true; adb wait-for-device
+  p=$(adb shell pidof "$PKG" | tr -d '\r')
+  adb shell cat "/proc/$p/smaps" > "$OUT/smaps-$1.txt" || true
+  adb shell am dumpheap "$p" /data/local/tmp/heap.hprof >/dev/null 2>&1 && sleep 5 && adb pull /data/local/tmp/heap.hprof "$OUT/heap-$1.hprof" >/dev/null || true
+  python3 - "$OUT/smaps-$1.txt" <<'PY' | tee "$OUT/maps-$1.txt" || true
+import re, sys, collections
+pss, swap, name = collections.Counter(), collections.Counter(), ""
+for line in open(sys.argv[1]):
+    if re.match(r"[0-9a-f]+-[0-9a-f]+ ", line):
+        parts = line.split(None, 5); name = parts[5].strip() if len(parts) > 5 else "[anonymous]"
+    elif line.startswith("Pss:"): pss[name] += int(line.split()[1])
+    elif line.startswith("SwapPss:"): swap[name] += int(line.split()[1])
+print("kB pss+swap / pss / swap / mapping")
+for n in sorted(set(pss) | set(swap), key=lambda n: -(pss[n] + swap[n]))[:45]:
+    print(pss[n] + swap[n], pss[n], swap[n], n)
+PY
+}
 peak=0; rows=""
 note() { v=$(pss "$1"); adb exec-out screencap -p > "$OUT/$1.png"; rows="$rows $1=$v"; [ "$v" -gt "$peak" ] && peak=$v; echo "$1: TOTAL PSS ${v} kB"; }
 note start
+prof start
 visited=0
 for label in IDs Pay Home VCards Events; do
   if tap "$label"; then
