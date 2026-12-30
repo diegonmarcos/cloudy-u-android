@@ -15,15 +15,15 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-/* The Android twins of what app/src/commonMain calls; the browser's are in app/src/wasmJsMain. */
+/* The Android actuals of commonMain's Platform.kt; the browser's are in app/src/wasmJsMain. */
 
 private const val CB_CACHE = "cb-refresh.json"
 
-fun platformAssetText(ctx: FleetContext, name: String): String = AssetData.read(ctx, name)
+actual fun platformAssetText(ctx: FleetContext, name: String): String = AssetData.read(ctx, name)
 
-fun platformCbCached(ctx: FleetContext): String? = File(ctx.applicationContext.filesDir, CB_CACHE).let { if (it.isFile) runCatching { it.readText() }.getOrNull() else null }
+actual fun platformCbCached(ctx: FleetContext): String? = File(ctx.applicationContext.filesDir, CB_CACHE).let { if (it.isFile) runCatching { it.readText() }.getOrNull() else null }
 
-fun platformCbRefresh(ctx: FleetContext, decl: CbDecl): CbSnapshot {
+actual fun platformCbRefresh(ctx: FleetContext, decl: CbDecl): CbSnapshot {
     val now = Date()
     val today = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(now)
     val year = Calendar.getInstance().get(Calendar.YEAR)
@@ -34,14 +34,14 @@ fun platformCbRefresh(ctx: FleetContext, decl: CbDecl): CbSnapshot {
     return snap
 }
 
-fun platformCbFailNote(decl: CbDecl): String = decl.word("na_long")
+actual fun platformCbFailNote(decl: CbDecl): String = decl.word("na_long")
 
-fun platformSecretBox(ctx: FleetContext): SecretBox = EncryptedSecretBox(ctx)
+actual fun platformSecretBox(ctx: FleetContext): SecretBox = EncryptedSecretBox(ctx)
 
 /** The holdings list: the app's one plain preference file, the name and keys it has always had. */
-fun platformHoldings(ctx: FleetContext): KvStore = SharedPreferencesStore(ctx.getSharedPreferences("holdings", Context.MODE_PRIVATE))
+actual fun platformHoldings(ctx: FleetContext): KvStore = SharedPreferencesStore(ctx.getSharedPreferences("holdings", Context.MODE_PRIVATE))
 
-fun platformFinFonts(): FinFontSet = FinFontSet(
+actual fun platformFinFonts(): FinFontSet = FinFontSet(
     condensed = FontFamily(
         Font(R.font.ibm_plex_sans_condensed_regular, FontWeight.Normal), Font(R.font.ibm_plex_sans_condensed_medium, FontWeight.Medium),
         Font(R.font.ibm_plex_sans_condensed_semibold, FontWeight.SemiBold), Font(R.font.ibm_plex_sans_condensed_semibold, FontWeight.Bold),

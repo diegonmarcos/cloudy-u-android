@@ -3,30 +3,16 @@
 // src/commonMain (rule 17, #2463), compiled into each app that hosts the page.
 
 // Kotlin Multiplatform (#2490): commonMain is the code (also compiled to Kotlin/Wasm).
-def lib_namespace = 'com.diegonmarcos.cloudlib.homegrid'
-// BEGIN fleet-kmp-android (#2463: byte-equal in every lib that carries it, cloud-android-kmp-lib-block-guard.py; set lib_namespace above it)
-// The consumer picks the AGP: AGP 9 only allows com.android.kotlin.multiplatform.library, AGP 8 only com.android.library.
-def agp9 = com.android.Version.ANDROID_GRADLE_PLUGIN_VERSION.tokenize('.')[0].toInteger() >= 9
-apply plugin: 'org.jetbrains.kotlin.multiplatform'
-apply plugin: agp9 ? 'com.android.kotlin.multiplatform.library' : 'com.android.library'
-apply plugin: 'org.jetbrains.kotlin.plugin.compose'
-
-kotlin {
-    def jvm17 = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
-    if (agp9) {
-        androidLibrary {
-            namespace = lib_namespace
-            compileSdk = 36
-            minSdk = 26
-            compilerOptions { jvmTarget.set(jvm17) }
-        }
-    } else {
-        androidTarget { compilerOptions { jvmTarget.set(jvm17) } }
-    }
+plugins {
+    id 'com.android.library'
+    id 'fleet.kmp.lib'
+    id 'org.jetbrains.kotlin.plugin.compose'
 }
+// fleet.kmp.lib applies this too; named here because the module IS multiplatform and the wasm purity guard (W4) reads it from the module
+apply plugin: 'org.jetbrains.kotlin.multiplatform'
 
-if (!agp9) android {
-    namespace lib_namespace
+android {
+    namespace 'com.diegonmarcos.cloudlib.homegrid'
     compileSdk 36
     defaultConfig { minSdk 26 }
     buildFeatures { compose = true }
@@ -35,7 +21,6 @@ if (!agp9) android {
         targetCompatibility JavaVersion.VERSION_17
     }
 }
-// END fleet-kmp-android
 
 // the web side only for a build that asks (libs:ui-kit says why)
 kotlin {

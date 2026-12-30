@@ -1,6 +1,6 @@
 plugins {
     id 'com.android.application'
-    id 'org.jetbrains.kotlin.android'
+    id 'fleet.kmp.app'   // #2490 Kotlin Multiplatform: androidTarget, src/commonMain
     id 'org.jetbrains.kotlin.plugin.compose'
 }
 
@@ -180,8 +180,6 @@ android {
         main { assets.srcDirs = ['src/main/assets', '../data'] }
     }
 
-    // #2389 the wasm-pure Kotlin (models and parsers so far) lives in src/commonMain; the APK compiles the same files
-    sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
 
     buildFeatures {
         buildConfig = true
@@ -220,7 +218,6 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = '17' }
 }
 
 dependencies {
@@ -259,7 +256,7 @@ dependencies {
 
     // #2389 the platform seams of src/commonMain (fleetFormat so far) and the JSON tree its parsers read.
     implementation project(':libs:platform')
-    implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'
+    commonMainImplementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'
 
     // Android's own org.json at runtime; the real library for the JVM suite.
     testImplementation 'org.json:json:20240303'

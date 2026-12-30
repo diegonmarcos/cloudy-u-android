@@ -102,7 +102,7 @@ fun BrowserWebApp(platform: AppPlatform, appName: String, palette: KitPalette, r
                         "favourites" -> FavouritesPage(state, open)
                         "search" -> SearchPage(state, open)
                         "weby" -> WebyWebPage(weby, open)
-                        "cloudy" -> CloudyWebPage(sub, state.decl.sites, open)
+                        "cloudy" -> CloudyWebPage(sub, state.decl.sites, platform.http, open)
                         "domains" -> when (sub) {
                             "history" -> HistoryPage(state, open)
                             "visited" -> VisitedPage(state, open)

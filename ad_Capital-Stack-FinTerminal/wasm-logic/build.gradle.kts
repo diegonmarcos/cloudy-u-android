@@ -24,6 +24,7 @@ kotlin {
         commonMain {
             kotlin.srcDir("../../ab_cloud-libs-shared/libs/platform/src/commonMain/kotlin")
             kotlin.srcDir("../../ab_cloud-libs-shared/libs/ui-kit/src/commonMain/kotlin")
+            kotlin.srcDir("../app/src/commonMain/kotlin")
         }
         commonMain.dependencies {
             implementation(libs.compose.runtime)
@@ -35,10 +36,8 @@ kotlin {
             implementation(libs.kotlinx.datetime)
             implementation(libs.bignum)
         }
-        // The app's commonMain calls its twins by name (platformAssetText, ...), not through expect/actual: the APK compiles the two as
-        // plain Kotlin until the app is a multiplatform module, so here they are one source set too.
+        // #2490 the app is a multiplatform module: its commonMain declares what it asks of a platform (Platform.kt), the actuals sit apart.
         wasmJsMain {
-            kotlin.srcDir("../app/src/commonMain/kotlin")
             kotlin.srcDir("../app/src/wasmJsMain/kotlin")
             kotlin.srcDir("../../ab_cloud-libs-shared/libs/platform/src/wasmJsMain/kotlin")
             dependencies { implementation(npm("@js-joda/timezone", "2.22.0")) }
