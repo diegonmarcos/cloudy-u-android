@@ -59,7 +59,19 @@
   "com.diegonmarcos.cgomniverse": {
    "needs": [],
    "first_run": "libs:perms",
-   "helpers": []
+   "helpers": [],
+   "grants": [
+    {
+     "id": "fleet.endpoints",
+     "label": "Fleet endpoints",
+     "why": "Reads the mesh and public endpoint pairs Cloud Account publishes, so the app finds the fleet servers."
+    },
+    {
+     "id": "fleet.bearer",
+     "label": "Fleet bearer",
+     "why": "The bearer token for the public fallback route, used when the mesh is not reachable."
+    }
+   ]
   },
   "com.diegonmarcos.cloudagenda": {
    "needs": [
@@ -435,7 +447,19 @@
   "com.diegonmarcos.cloudshopping": {
    "needs": [],
    "first_run": "libs:perms",
-   "helpers": []
+   "helpers": [],
+   "grants": [
+    {
+     "id": "fleet.endpoints",
+     "label": "Fleet endpoints",
+     "why": "Reads the mesh and public endpoint pairs Cloud Account publishes, so the app finds the fleet servers."
+    },
+    {
+     "id": "fleet.bearer",
+     "label": "Fleet bearer",
+     "why": "The bearer token for the public fallback route, used when the mesh is not reachable."
+    }
+   ]
   },
   "com.diegonmarcos.cloudstore": {
    "needs": [
@@ -503,7 +527,19 @@
     "body_sensors"
    ],
    "first_run": "libs:perms",
-   "helpers": []
+   "helpers": [],
+   "grants": [
+    {
+     "id": "fleet.endpoints",
+     "label": "Fleet endpoints",
+     "why": "Reads the mesh and public endpoint pairs Cloud Account publishes, so the app finds the fleet servers."
+    },
+    {
+     "id": "fleet.bearer",
+     "label": "Fleet bearer",
+     "why": "The bearer token for the public fallback route, used when the mesh is not reachable."
+    }
+   ]
   },
   "com.diegonmarcos.cloudvault": {
    "needs": [
@@ -714,7 +750,19 @@
   "com.diegonmarcos.hardtechbiomed": {
    "needs": [],
    "first_run": "libs:perms",
-   "helpers": []
+   "helpers": [],
+   "grants": [
+    {
+     "id": "fleet.endpoints",
+     "label": "Fleet endpoints",
+     "why": "Reads the mesh and public endpoint pairs Cloud Account publishes, so the app finds the fleet servers."
+    },
+    {
+     "id": "fleet.bearer",
+     "label": "Fleet bearer",
+     "why": "The bearer token for the public fallback route, used when the mesh is not reachable."
+    }
+   ]
   },
   "com.diegonmarcos.hardtechcad": {
    "needs": [],
