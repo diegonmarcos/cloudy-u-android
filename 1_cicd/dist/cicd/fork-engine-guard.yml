@@ -71,6 +71,8 @@ jobs:
       # publish not failed), a private mirror is still deleted (Ship Cloud Gallery 46933685521 failed on the parse error).
       - name: The GHCR gate of every fork engine survives a non-JSON token reply and still deletes a private mirror
         run: bash 1_cicd/src/scripts/test/test-fork-ghcr-gate.sh
+      - name: publish-fork retries GHCR's transient "manifest blob unknown", a bounded number of times, and nothing else
+        run: bash 1_cicd/src/scripts/test/test-fork-oras-retry.sh
       - name: The rolling release publish survives a concurrent ship (Keyboard, Keyboard Libs, Libs share release latest)
         run: bash 1_cicd/src/scripts/test/test-gh-release-race.sh
       # #628. The two terminal engines publish a SECOND signed, versioned APK

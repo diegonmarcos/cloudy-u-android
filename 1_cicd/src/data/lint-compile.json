@@ -108,7 +108,7 @@
       "aarch64-linux-android",
       "x86_64-linux-android"
      ],
-     "gradle": "8.13",
+     "gradle": "8.14",
      "gradle_cache": "setup-java"
     }
    },
