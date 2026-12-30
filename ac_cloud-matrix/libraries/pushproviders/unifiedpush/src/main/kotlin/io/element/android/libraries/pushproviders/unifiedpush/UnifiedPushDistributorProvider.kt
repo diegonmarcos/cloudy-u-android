@@ -26,7 +26,8 @@ class DefaultUnifiedPushDistributorProvider(
 ) : UnifiedPushDistributorProvider {
     override fun getDistributors(): List<Distributor> {
         val distributors = UnifiedPush.getDistributors(context)
-        return distributors.mapNotNull {
+        // #2498 the embedded fleet distributor is always there, and first: no distributor app is needed.
+        return listOf(FleetNtfy.distributor) + distributors.mapNotNull {
             if (it == context.packageName) {
                 // Exclude self
                 null

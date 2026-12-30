@@ -14,4 +14,6 @@ import dev.zacsweers.metro.ContributesTo
 @ContributesTo(AppScope::class)
 interface VectorUnifiedPushMessagingReceiverBindings {
     fun inject(receiver: VectorUnifiedPushMessagingReceiver)
+
+    fun inject(service: FleetNtfyService)
 }

@@ -65,6 +65,7 @@ class DefaultUnregisterUnifiedPushUseCase(
         unifiedPushStore.storeUpEndpoint(clientSecret, null)
         unifiedPushStore.storePushGateway(clientSecret, null)
         if (unregisterUnifiedPush) {
+            FleetNtfy.forget(context, clientSecret)
             UnifiedPush.unregister(context, clientSecret)
         }
     }
