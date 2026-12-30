@@ -34,7 +34,7 @@
     el = doc.createElement('div');
     el.className = 'player';
     el.innerHTML = '<div class="player__top"><b>' + esc(m.title) + '</b><span class="muted"> ' + esc(m.year || '') + '</span>' +
-      '<a class="icon" href="../configs/index.html#movies" aria-label="Movies config">⚙</a><button class="icon" data-act="close" aria-label="Close">✕</button></div>' +
+      '<a class="icon" href="../settings/index.html#apps/movies" aria-label="Movies config">⚙</a><button class="icon" data-act="close" aria-label="Close">✕</button></div>' +
       '<div class="player__stage"><p class="empty">Looking for this title in your sources…</p></div>' +
       '<div class="player__err" role="alert" hidden></div>' +
       '<div class="player__picker"><div class="player__list"></div>' +
