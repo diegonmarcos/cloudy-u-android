@@ -24,6 +24,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -49,6 +51,7 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.suspendCoroutine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
@@ -61,6 +64,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
     private var mediaPlayer: MediaPlayerOverlay? = null
     private lateinit var host: AndroidNewsHost
+    private lateinit var demo: DemoHost
     private val media = MediaState()
     private val events = EventsState()
     private val feed = FeedState()
@@ -101,6 +105,7 @@ class MainActivity : AppCompatActivity() {
         val mediaBridge = MediaBridge(this) { mediaPlayer }
         webView.addJavascriptInterface(mediaBridge, "MediaBridge")
         host = AndroidNewsHost(this, bridge, mediaBridge, { mediaPlayer }, pageStore()) { webView.evaluateJavascript("loadSavedList()", null) }
+        demo = DemoHost(host)
         onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 val p = mediaPlayer
@@ -156,10 +161,13 @@ class MainActivity : AppCompatActivity() {
     @Composable
     private fun NewsShell() {
         var section by remember { mutableStateOf(NAV.default()?.id ?: "feed") }
+        val scope = rememberCoroutineScope()
         var configsPage by remember { mutableStateOf("media") }
         // the page keeps the theme and the images switch; a shared tab reads both from it when it opens
         var pageLook by remember { mutableStateOf<PageLook?>(null) }
         LaunchedEffect(section) {
+            // the page's Configs may have changed the demo mode since the last tab
+            demo.forget()
             if (section != "media" && media.playing.isNotEmpty()) host.playerMode(true, media.slot)
             if (section == "media" && media.playing.isNotEmpty()) host.playerMode(false, media.slot)
             // the News tab is the first one shown: the page that holds its choices may still be loading
@@ -226,9 +234,17 @@ class MainActivity : AppCompatActivity() {
                     Box(Modifier.weight(1f).fillMaxWidth()) {
                         ChromeWebView(webView)
                         val look = pageLook
-                        if (section == "feed" && look != null) FeedScreen(host, feed, dark = look.dark, images = look.images, Modifier.testTag("news:feed"))
-                        if (section == "saved" && look != null) SavedScreen(host, dark = look.dark, images = look.images, Modifier.testTag("news:saved"))
-                        if (section == "events" && look != null) EventsScreen(host, events, dark = look.dark, images = look.images, Modifier.testTag("news:events"))
+                        // every tab but Media reads through [DemoHost]; the page's Media tab always reads YouTube itself
+                        if (look != null && section in DEMO_TABS) Column(Modifier.fillMaxSize()) {
+                            if (demo.on) DemoBanner(dark = look.dark) { scope.launch { demo.setMode("off") } }
+                            key(demo.generation) {
+                                when (section) {
+                                    "feed" -> FeedScreen(demo, feed, dark = look.dark, images = look.images, Modifier.testTag("news:feed"))
+                                    "saved" -> SavedScreen(demo, dark = look.dark, images = look.images, Modifier.testTag("news:saved"))
+                                    else -> EventsScreen(demo, events, dark = look.dark, images = look.images, Modifier.testTag("news:events"))
+                                }
+                            }
+                        }
                         if (section == "media" && look != null) MediaScreen(host, media, dark = look.dark, images = look.images, offered = look.youtube, Modifier.testTag("news:media"))
                         if (configsOpen && isFleetConfigsPage(configsPage)) {
                             Box(Modifier.fillMaxSize().background(ThemeBackground.colors(true).top).testTag("news:configs:page:$configsPage")) {
@@ -246,6 +262,7 @@ class MainActivity : AppCompatActivity() {
     companion object {
         /** #2490 the sections that are Compose screens of commonMain; the rest are still the page's tabs. */
         private val SHARED_TABS = setOf("events", "media", "feed", "saved")
+        private val DEMO_TABS = setOf("events", "feed", "saved")
 
         /** build.json::ui as baked into BuildConfig: the bottom nav's items (Media, Events, News, Saved, Configs) and their sections. */
         val NAV: NavDecl by lazy {

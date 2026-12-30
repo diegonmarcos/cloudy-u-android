@@ -23,7 +23,6 @@ enum class FeedView(val key: String, val label: String) {
 class FeedState {
     var view by mutableStateOf(FeedView.RSS)
     var trends by mutableStateOf(false)
-    var demoOn by mutableStateOf(false)
     var sources by mutableStateOf(emptyList<FeedSource>())
     var sourceId by mutableStateOf("")
     var channelId by mutableStateOf("")
@@ -44,7 +43,6 @@ class FeedState {
     /** #2093 a channel another app asked for; opened once the sources are read. */
     var linked by mutableStateOf<String?>(null)
 
-    internal var demo: DemoFeed? = null
     internal var deck = ""
     internal var job: Job? = null
 
@@ -52,25 +50,9 @@ class FeedState {
     fun has(capability: String): Boolean = source?.capabilities?.contains(capability) == true
 }
 
-/** What the screen does, over [host] or, in demo mode, over [DemoFeed]. */
-class FeedActions(val host: FeedHost, val s: FeedState, private val scope: CoroutineScope) {
-    private suspend fun call(method: String, vararg args: String): String {
-        if (!s.demoOn || method in DEMO_EXEMPT) return host.call(method, *args)
-        val demo = s.demo ?: DemoFeed(host::now).also { s.demo = it }
-        return demo.call(method, *args)
-    }
-
-    /** cn.demoMode: on, off, or auto, which is demo only when the engine has neither topics nor articles. */
-    private suspend fun resolveDemo() {
-        s.demoOn = when (host.stored(FeedKeys.DEMO)) {
-            "on" -> true
-            "off" -> false
-            else -> emptyAnswer("topics") && emptyAnswer("articles", "", FEED_PAGE.toString())
-        }
-    }
-
-    private suspend fun emptyAnswer(method: String, vararg args: String): Boolean =
-        (runCatching { bridgeAnswer(host.call(method, *args)) }.getOrNull() as? JsonArray).isNullOrEmpty()
+/** What the screen does; demo mode is [DemoHost]'s business. */
+class FeedActions(val host: DemoHost, val s: FeedState, private val scope: CoroutineScope) {
+    private suspend fun call(method: String, vararg args: String): String = host.call(method, *args)
 
     private suspend fun guarded(lead: String = SavedText.LOAD_FAILED, block: suspend () -> Unit): Boolean =
         runCatching { block() }.onSuccess { s.error = null }.onFailure {
@@ -115,7 +97,7 @@ class FeedActions(val host: FeedHost, val s: FeedState, private val scope: Corou
         s.busy = false
         val view = host.stored(FeedKeys.VIEW)
         s.view = FeedView.entries.firstOrNull { it.key == view } ?: FeedView.RSS
-        resolveDemo()
+        host.forget()
         readAll()
     }
 
@@ -124,14 +106,6 @@ class FeedActions(val host: FeedHost, val s: FeedState, private val scope: Corou
         s.linked = null
         s.trends = false
         if (s.source?.channels?.any { it.id == id } == true) setChannel(id)
-    }
-
-    fun demoOff() {
-        scope.launch {
-            host.store(FeedKeys.DEMO, "off")
-            s.demoOn = false
-            readAll()
-        }
     }
 
     fun view(v: FeedView) {
@@ -202,7 +176,6 @@ class FeedActions(val host: FeedHost, val s: FeedState, private val scope: Corou
             }
             s.busy = false
             s.refreshError = state.failure
-            s.demo?.refreshed()
             if (reloadSources) guarded { readSources() }
             s.settled = true
             guarded { readArticles() }
@@ -228,7 +201,7 @@ class FeedActions(val host: FeedHost, val s: FeedState, private val scope: Corou
         scope.launch { readTrends() }
     }
 
-    fun openArticle(url: String) { if (!s.demoOn) host.openExternal(url) }
+    fun openArticle(url: String) = host.openExternal(url)
 
     fun toggleSaved(a: GdeltArticle) {
         scope.launch {

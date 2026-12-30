@@ -49,7 +49,7 @@ import kotlinx.coroutines.flow.filterNotNull
 
 /** #2490 the News tab: source and channel rows, then the channel as RSS rows, posts or a card deck, or its trends. */
 @Composable
-fun FeedScreen(host: FeedHost, state: FeedState, dark: Boolean, images: Boolean, modifier: Modifier = Modifier) {
+fun FeedScreen(host: DemoHost, state: FeedState, dark: Boolean, images: Boolean, modifier: Modifier = Modifier) {
     val colors = remember(dark) { NewsColors(dark) }
     val scope = rememberCoroutineScope()
     val actions = remember(host, state) { FeedActions(host, state, scope) }
@@ -84,12 +84,6 @@ fun FeedScreen(host: FeedHost, state: FeedState, dark: Boolean, images: Boolean,
 
 @Composable
 private fun FeedHeader(state: FeedState, actions: FeedActions, colors: NewsColors) {
-    if (state.demoOn) {
-        Row(Modifier.fillMaxWidth().background(colors.errorBg).padding(horizontal = 24.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(FeedText.DEMO_BANNER, Modifier.weight(1f), color = colors.errorText, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-            Text(FeedText.DEMO_OFF, Modifier.clickable { actions.demoOff() }.padding(6.dp), color = colors.text, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-        }
-    }
     Row(
         Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 18.dp, bottom = 12.dp),
         horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically,
