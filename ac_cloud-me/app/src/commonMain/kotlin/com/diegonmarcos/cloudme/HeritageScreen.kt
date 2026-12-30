@@ -83,6 +83,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import com.diegonmarcos.fleet.platform.FleetReply
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -134,8 +135,15 @@ private fun Hsl.color() = Color.hsl(h, s / 100f, l / 100f)
 private fun Hsl.fill() = Color.hsl(h, min(65f, s * 0.65f) / 100f, max(14f, min(25f, l * 0.35f)) / 100f)
 private fun hexColor(hex: String) = Color(0xFF000000 or (hex.removePrefix("#").toLongOrNull(16) ?: 0L))
 
-/** The private repo's copy of the tree: [cached] is the last one read, [fetch] the current one (throws with the reason), [keep] caches it. */
+/** The published copy of the tree: [cached] is the last one read, [fetch] the current one (throws with the reason), [keep] caches it. */
 class HeritageSource(val cached: () -> String?, val fetch: suspend () -> String, val keep: (String) -> Unit)
+
+/** #2467 the published tree: [url] is public, read with no credential; [fallback] (the private copy, null where no credential reaches it) only when that fails. */
+suspend fun heritageFetch(url: String, get: suspend (String) -> FleetReply, fallback: suspend () -> String? = { null }): String {
+    val r = get(url)
+    if (r.ok) return r.body
+    return fallback() ?: error(if (r.code < 0) r.body else "HTTP ${r.code}")
+}
 
 /**
  * #2467 the Heritage page: the attachment's Tree, Fan and JSON views. [source] is read at start; [stored] holds the phone's
@@ -197,7 +205,7 @@ fun HeritageScreen(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            error = "Not loaded from cloud-me-pvt-data: ${e.message?.lineSequence()?.first()}"
+            error = "Not loaded from cloud-me-pub-shared: ${e.message?.lineSequence()?.first()}"
         }
         loading = false
     }
@@ -242,7 +250,7 @@ fun HeritageScreen(
                         Chip("Import data", on = false) { pick(false) }
                     }
                 } else Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { Chip("Import data", on = false) { pick(false) } }
-                Text("profiles/heritage.data.json (cloud-me-pvt-data), loaded at start. Edits are saved on this phone only.", color = Muted, fontSize = 10.sp)
+                Text("heritage.data.json (cloud-me-pub-shared), loaded at start. Edits are saved on this device only.", color = Muted, fontSize = 10.sp)
                 if (error.isNotEmpty()) Text(error, color = Danger, fontSize = 12.sp, modifier = Modifier.testTag(HeritageTags.STATUS))
                 val hits = if (d == null || query.isBlank() || hit != null && d.person(hit)?.label == query) emptyList() else {
                     val q = query.trim().lowercase()
@@ -264,7 +272,7 @@ fun HeritageScreen(
                     d == null -> Center {
                         Column(Modifier.testTag(HeritageTags.EMPTY).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text("No family tree on this phone", color = Ink, fontWeight = FontWeight.Bold)
-                            Text("profiles/heritage.data.json of cloud-me-pvt-data loads at start once GitHub is connected, or import the file.", color = Sub, fontSize = 12.sp, textAlign = TextAlign.Center)
+                            Text("heritage.data.json of cloud-me-pub-shared loads at start, or import the file.", color = Sub, fontSize = 12.sp, textAlign = TextAlign.Center)
                             Chip("Import data", on = true) { pick(false) }
                             Chip("Create New Family", on = false) { apply(HeritageDoc.blank()) }
                         }

@@ -16,7 +16,7 @@ import kotlinx.serialization.json.JsonPrimitive
 /**
  * #2467 Pers > Profiles > Heritage: the family-tree document and its two drawings. The document stays the JSON it was read as
  * (`{activeFamilyId, trees:{id:{name, focusId, people, families}}}`), so a key this build does not know survives every edit.
- * The values are private: they are read at run time from cloud-me-pvt-data profiles/heritage.data.json, never shipped.
+ * The values are public: they are read at run time from cloud-me-pub-shared heritage.data.json, never packed into the build.
  */
 data class HeritagePerson(val id: String, val json: JsonObject) {
     val firstName get() = json.str("firstName")

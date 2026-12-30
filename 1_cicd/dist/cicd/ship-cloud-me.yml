@@ -629,6 +629,7 @@ jobs:
           ac_cloud-me/data/health/health_gym.json
           ac_cloud-me/data/ui/buro/nav-value.json
           ac_cloud-me/data/ui/buro/performance.json
+          ac_cloud-me/data/ui/pers/heritage.json
           ac_cloud-me/gradle.properties
           ac_cloud-me/settings.gradle
           INPUTS
