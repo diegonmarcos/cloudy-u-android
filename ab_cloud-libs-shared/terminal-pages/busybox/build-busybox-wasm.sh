@@ -33,16 +33,18 @@ done
 # every object first (-k: all the errors at once), then our own link: busybox's trylink probes GNU ld options wasm-ld has not got
 make -k -j"$(nproc)" CC="$BIN/clang $FLAGS" LD="$BIN/wasm-ld" AR="$BIN/llvm-ar" NM="$BIN/llvm-nm" STRIP="$BIN/llvm-strip" \
     OBJCOPY=true HOSTCC=gcc SKIP_STRIP=y busybox_unstripped >"$WORK/make.log" 2>&1 || true
-objects="$(find . -name built-in.o -path './applets/*'; find . -name lib.a)"
+# every object that compiled, as one archive: only what the applets reach is linked, so a libbb file that needs sockets or a
+# terminal and did not compile is missed only if something calls it (the link then names it)
+find . -name '*.o' ! -name built-in.o ! -path './scripts/*' ! -path './applets/*' -print0 | xargs -0 "$BIN/llvm-ar" rcs "$WORK/all.a"
 if grep -qE ' error:|Error [0-9]' "$WORK/make.log"; then
-    grep -E ' error:' "$WORK/make.log" | sed 's/^[^ ]* //' | sort | uniq -c | sort -rn | head -60
-    grep -E ' error:' "$WORK/make.log" | head -40
+    echo "files that did not compile (fine when the link needs none of them):"
+    grep -E ' error:' "$WORK/make.log" | sort | uniq -c | sort -rn | head -60
 fi
 # shellcheck disable=SC2086
-if ! "$BIN/clang" $FLAGS -Os "$HERE/compat.c" $objects \
+if ! "$BIN/clang" $FLAGS -Os "$HERE/compat.c" applets/applets.o "$WORK/all.a" \
         -lwasi-emulated-signal -lwasi-emulated-mman -lwasi-emulated-process-clocks -lwasi-emulated-getpid \
         -Wl,--gc-sections -Wl,-z,stack-size=1048576 -o "$OUT/busybox.wasm" >"$WORK/link.log" 2>&1; then
-    grep -E "error|undefined" "$WORK/link.log" | head -80
+    grep -E 'error|undefined' "$WORK/link.log" | head -80
     tail -30 "$WORK/make.log"
     rm -f "$OUT/busybox.wasm"
     exit 1
