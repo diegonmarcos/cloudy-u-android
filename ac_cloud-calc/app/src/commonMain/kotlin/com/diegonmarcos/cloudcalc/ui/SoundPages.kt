@@ -231,7 +231,8 @@ fun SoundHistoryPage(@Suppress("UNUSED_PARAMETER") mode: Declarations.Mode, host
     val export = host.rememberSessionExport { note = it }
     val scope = rememberCoroutineScope()
     val savedText = fleetString("sound_saved")
-    LaunchedEffect(Unit) { sessions = host.sessions() }
+    // a store the device cannot open is said on the page, never left to end the app
+    LaunchedEffect(Unit) { runCatching { sessions = host.sessions() }.onFailure { note = it.message ?: it.toString() } }
 
     LaunchedEffect(running) {
         if (!running) return@LaunchedEffect
@@ -271,7 +272,7 @@ fun SoundHistoryPage(@Suppress("UNUSED_PARAMETER") mode: Declarations.Mode, host
                 val live = host.live ?: return@OutlinedButton
                 scope.launch {
                     note = runCatching { savedText.fleetFormat(host.save(live).joinToString()) }.getOrElse { it.message ?: it.toString() }
-                    sessions = host.sessions()
+                    runCatching { sessions = host.sessions() }.onFailure { note = it.message ?: it.toString() }
                 }
             }) { Text(fleetString("sound_save")) }
         }
