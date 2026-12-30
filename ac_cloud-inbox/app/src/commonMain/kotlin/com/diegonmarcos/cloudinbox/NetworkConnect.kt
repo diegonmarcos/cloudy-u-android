@@ -16,12 +16,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import com.diegonmarcos.superapp.bottomnav.rememberAccountLauncher
 import kotlinx.coroutines.launch
 
 /*
- * The one place a chat account of a server OTHER than the fleet's is connected with its own credential. The fleet's Matrix and
- * Mattermost are never signed in here: a fleet sign-in belongs to Cloud Me.
+ * The one place a chat account is connected. The fleet's servers are never given a password here: the fleet Matrix account signs
+ * in through the browser (MatrixSignIn.kt). Only a server other than the fleet's takes its own credential.
  */
 
 /** True for the fleet's own server of this account: no credential is ever asked for it. */
@@ -33,7 +32,6 @@ fun isFleetServer(server: String, fleet: String): Boolean {
 @Composable
 internal fun NetworkConnect(model: Inbox, n: Network, onClose: () -> Unit) {
     val scope = rememberCoroutineScope()
-    val openCloudMe = rememberAccountLauncher()
     val fleet = if (n.id == "matrix") MATRIX_SERVER else MATTERMOST_SERVER
     var server by remember { mutableStateOf("") }
     var user by remember { mutableStateOf("") }
@@ -44,8 +42,12 @@ internal fun NetworkConnect(model: Inbox, n: Network, onClose: () -> Unit) {
         title = { Text(n.label) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text("Fleet account: connect via Cloud Me.")
-                TextButton(openCloudMe) { Text("Open Cloud Me") }
+                if (n.id == "matrix" && model.signIn != null) {
+                    Text("Fleet account: sign in on the server's own page.")
+                    TextButton({ scope.launch { if (model.signInMatrix(fleet)) onClose() } }) { Text("Sign in") }
+                } else {
+                    Text(if (n.id == "matrix") "Fleet account: this device cannot sign in." else "Fleet account: this server offers no browser sign-in yet.")
+                }
                 Text("Another server:")
                 OutlinedTextField(server, { server = it }, label = { Text("Server address") }, singleLine = true)
                 if (external) {
