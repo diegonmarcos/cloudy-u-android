@@ -499,11 +499,11 @@ tf_stage; printf '\n// TabRow(selectedTabIndex = 0)\n' >> "$TF/$C3P/StoresScreen
 # ── N17 (#2484): the shared first row is Url | Home AI Settings ──
 FR="$WORK/fr"
 fr_run() {
-    rm -rf "$FR"; mkdir -p "$FR"; (cd "$ROOT" && cp --parents "$DATA" "$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["first_row"]["file"])' "$DATA")" "$FR")
-    [ -z "$1" ] || python3 - "$FR" "$DATA" "$1" <<'PY'
+    rm -rf "$FR"; mkdir -p "$FR"; (cd "$ROOT" && cp --parents "$DATA" $(python3 -c 'import json,sys;r=json.load(open(sys.argv[1]))["first_row"];print(r["file"], r["settings"])' "$DATA") "$FR")
+    [ -z "$1" ] || python3 - "$FR" "$DATA" "$1" "${2:-file}" <<'PY'
 import json, os, sys
-root, data, edit = sys.argv[1:4]
-p = os.path.join(root, json.load(open(os.path.join(root, data)))["first_row"]["file"])
+root, data, edit, which = sys.argv[1:5]
+p = os.path.join(root, json.load(open(os.path.join(root, data)))["first_row"][which])
 s = open(p).read(); t = eval(edit); assert t != s, "the break did not land"; open(p, "w").write(t)
 PY
     python3 - "$GUARD" "$FR" <<'PY'
@@ -518,6 +518,10 @@ fr_run "" >/dev/null && ok "N17 the real first row is Home AI Settings" || fail 
 for edit in 's.replace("TopFirstRowTags.HOME, colors", "TopFirstRowTags.PROFILE, colors")' 's.replace("PlainIcon(UiIcons.filled(\"Settings\")", "Gone(")'; do
     out="$(fr_run "$edit")"; rc=$?
     if [ "$rc" -eq 1 ] && grep -qF N17 <<<"$out"; then ok "N17 goes red: $edit"; else fail "N17 stayed green: $edit (rc=$rc)"; fi
+done
+for edit in 's.replace("NavBarTopSecondRow(", "OwnChips(")' 's + "\nfun x() { Dialog(onDismissRequest = {}) {} }"'; do
+    out="$(fr_run "$edit" settings)"; rc=$?
+    if [ "$rc" -eq 1 ] && grep -qF N17 <<<"$out"; then ok "N17 Settings goes red: $edit"; else fail "N17 Settings stayed green: $edit (rc=$rc)"; fi
 done
 
 [ "$FAILURES" -eq 0 ] && echo "nav-shape-guard.test: OK" || { echo "nav-shape-guard.test: $FAILURES FAILED"; exit 1; }

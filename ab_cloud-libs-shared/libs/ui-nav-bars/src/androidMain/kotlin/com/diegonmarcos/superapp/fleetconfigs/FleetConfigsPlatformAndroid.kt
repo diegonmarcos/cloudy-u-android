@@ -339,3 +339,8 @@ internal actual fun platformWebShellAvailable(): Boolean = FleetWebView.AVAILABL
 internal actual fun platformWebShell(choice: FleetWebChoice) {
     FleetWebView.Page(choice)
 }
+
+@Composable
+internal actual fun platformBack(onBack: () -> Unit) {
+    androidx.activity.compose.BackHandler(onBack = onBack)
+}

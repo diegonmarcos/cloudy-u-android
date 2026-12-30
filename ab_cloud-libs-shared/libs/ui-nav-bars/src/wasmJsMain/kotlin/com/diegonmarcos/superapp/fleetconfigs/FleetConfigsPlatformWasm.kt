@@ -217,3 +217,6 @@ internal actual fun platformWebShellAvailable(): Boolean = false
 
 @Composable
 internal actual fun platformWebShell(choice: FleetWebChoice) {}
+
+@Composable
+internal actual fun platformBack(onBack: () -> Unit) {}
