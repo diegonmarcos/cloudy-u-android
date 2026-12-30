@@ -12,7 +12,7 @@ import java.io.File
 
 /** #2490 the News tab in Compose keeps every field, action, word and demo datum of news.html's News tab. */
 class FeedTabParityTest {
-    private val page = File("src/main/assets/news.html").readText()
+    private val page = File("../tests/page/news.html").readText()
     private val screen = listOf("DemoHost", "FeedScreen", "FeedCards", "FeedTrends", "FeedState", "FeedData", "FeedPictures", "ArticleRow")
         .joinToString("") { File("src/commonMain/kotlin/com/diegonmarcos/cloudnews/$it.kt").readText() }
 

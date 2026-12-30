@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
+import { serveFleetFont } from "../../ab_cloud-libs-shared/web-host/walk-fonts.mjs";
 
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH || "playwright");
 const app = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -34,6 +35,12 @@ const CONTROLS = {
   sound_generator: ["sound_play"],
   // #2490 the shared World clock page (libs:clock-tools) with its map and globe
   worldclock: ["calc_world_clock"],
+  recorder: ["recorder_record", "recorder_elapsed"],
+  tracker_link: ["tracker_missing"],
+  ruler: ["ruler_canvas"],
+  protractor: ["protractor_canvas", "protractor_angle"],
+  lfrfid: ["lfrfid_page"],
+  ...Object.fromEntries(["sensor_group", "sensor_all", "sensor_compass", "sensor_seismo", "sensor_metal"].map((k) => [k, ["sensor_page"]])),
   // the fleet's shared Configs pages
   fleet_general: ["calc_fleet_general"],
   fleet_about: ["calc_fleet_about"],
@@ -62,6 +69,7 @@ await context.route("**/*", (route) => {
   if (!fs.existsSync(file)) return route.fulfill({ status: 404, body: "not in the dist" });
   return route.fulfill({ status: 200, contentType: TYPES[path.extname(file)] || "application/octet-stream", body: fs.readFileSync(file) });
 });
+await serveFleetFont(context);
 const page = await context.newPage();
 let at = "load";
 // printed the moment they happen as well as counted: a page that died can end this walk before the list at the foot is reached

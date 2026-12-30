@@ -2,7 +2,7 @@ package com.diegonmarcos.cloudnav.tracker
 
 import android.content.Context
 import com.diegonmarcos.cloudnav.maps.MapsDb
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 
 /**
  * #1851 ONE answer to "how many steps on this date": Health Connect's day total as the store holds it (`steps_daily`), else the day's

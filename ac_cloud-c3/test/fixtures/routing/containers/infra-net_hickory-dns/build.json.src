@@ -5,6 +5,7 @@
     "mem_reservation": "16M"
   },
   "name": "hickory-dns",
+  "configs_image": "hickory-dns-cfg",
   "taxonomy": {"group": "Infra Apps", "category": "Net-Mesh"},
   "description": "Internal DNS server for WireGuard mesh (per-service mesh zone)",
   "dns": {

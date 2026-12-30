@@ -127,7 +127,7 @@ class StepsRepository(private val ctx: Context) {
         val engine = when {
             !recog -> "physical-activity permission (ACTIVITY_RECOGNITION) is not granted, so the step counter cannot be read (Configs > Tracker)"
             !prefs.config.enabled -> "tracker engine is off (Configs > Tracker), so nothing is sampled"
-            else -> "tracker engine samples every 15 min, last sample " + (prefs.lastSampleMs.takeIf { it > 0 }?.let { StepsFormat.time(it, zone) } ?: "never")
+            else -> "tracker engine samples every 15 min, last sample " + (prefs.lastSampleMs.takeIf { it > 0 }?.let { StepsFormat.time(it, zone.toKotlinTimeZone()) } ?: "never")
         }
         val last = all.maxOfOrNull { it.endMs }
         val diag = StepsDiag(

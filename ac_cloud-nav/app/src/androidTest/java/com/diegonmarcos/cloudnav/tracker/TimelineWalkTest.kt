@@ -1,5 +1,6 @@
 package com.diegonmarcos.cloudnav.tracker
 
+import kotlinx.datetime.TimeZone
 import android.Manifest
 import android.content.Context
 import android.location.LocationListener
@@ -17,8 +18,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Assume
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.time.Instant
-import java.time.ZoneId
 
 /**
  * #1851 the emulator walk. The workflow `test-cloud-nav-walk` boots an emulator, starts this test with `walk=1`, and in parallel injects
@@ -67,7 +66,7 @@ class TimelineWalkTest {
         val fixes = db.fixesBetween(0L, now)
         assertTrue("the geo fixes reached the one store: ${fixes.size}", fixes.size >= 20)
         TimelineSync.run(ctx, now, 0L)
-        val zone = ZoneId.systemDefault()
+        val zone = TimeZone.currentSystemDefault()
         val segs = db.segmentsBetween(0L, now)
         val stays = segs.count { it.kind != TlKind.MOVE }; val moves = segs.filter { it.kind == TlKind.MOVE }
         assertTrue("several stays: $stays (${segs.map { it.kind }})", stays >= 3)
@@ -75,7 +74,7 @@ class TimelineWalkTest {
         assertTrue("nonzero km: ${moves.sumOf { it.distanceM }}", moves.sumOf { it.distanceM } > 3_000.0)
 
         // the Day page's list and Tracker > Timeline's rows for the day of the first fix
-        val date = Instant.ofEpochMilli(fixes.first().ts).atZone(zone).toLocalDate()
+        val date = dateOf(fixes.first().ts, zone)
         val a = DayTimeline.dayStart(date, zone); val b = minOf(DayTimeline.dayStart(date.plusDays(1), zone), now)
         val day = DayTimeline.build(TimelineSync.view(ctx, a - 12 * 3_600_000L, b), a, b)
         val rows = TrackerRows.timeline(TrackerDebugApiProvider.segments(ctx, date.toString(), now, zone).kx())

@@ -161,6 +161,8 @@ private fun WebRepoTree(platform: AppPlatform, area: String?) {
     }
 }
 
+private fun leaves(pages: List<NavPage>): List<String> = pages.flatMap { if (it.pages.isEmpty()) listOf(it.id) else leaves(it.pages) }
+
 /** A page's content file path under ui/: the section, then the chain of tabs down to the page. */
 internal fun pagePath(section: String, chain: List<NavPage>, page: String): String = (listOf(section) + chain.map { it.id }.ifEmpty { listOf(page) }).joinToString("/")
 
@@ -198,7 +200,7 @@ private fun PageBody(platform: AppPlatform, nav: NavDecl, path: String, title: S
             val (host, id) = single.str("section") to single.str("page")
             PageBody(platform, nav, pagePath(host, nav.section(host)?.path(id).orEmpty(), id), title)
         }
-        null -> Blocks(platform, blocks, title)
+        null -> Blocks(platform, blocks, title, remember { nav.section("inventory")?.let { sec -> leaves(sec.pages) }.orEmpty() })
         else -> {
             val reads = SIGNED_OUT_FRAGMENTS[single.str("id")]
             if (reads != null) SignedOut(title, path, reads) else NotInWeb(title, path)
@@ -210,13 +212,15 @@ internal fun embedRules(lnktreeCache: String): List<EmbedUrl.Rule> =
     ((parseJson(lnktreeCache) as JsonObject)["embed_query"] as? JsonObject)?.objs("rules").orEmpty().map { EmbedUrl.Rule(it.str("prefix"), it.str("param"), it.str("value")) }
 
 @Composable
-private fun Blocks(platform: AppPlatform, blocks: List<JsonObject>, title: String) {
+private fun Blocks(platform: AppPlatform, blocks: List<JsonObject>, title: String, inventoryPages: List<String>) {
     StackColumn(Modifier.fillMaxSize().verticalScroll(remember(blocks) { ScrollState(0) })) {
         if (blocks.isEmpty()) NoteCard("Nothing here yet", "")
         blocks.forEach { o ->
             when (o.str("kind")) {
                 in SHARED_BLOCK_KINDS -> SharedBlock(o)
-                "ledger" -> if (o.str("view") == "done_plan") key(o.str("title")) { ExperiencesView(o, remember { webLedgers(platform) }) } else NotInWeb(title, "ledger")
+                "ledger" -> key(o.str("title"), o.str("store")) {
+                    if (o.str("view") == "done_plan") ExperiencesView(o, remember { webLedgers(platform) }) else WebLedger(platform, o, inventoryPages)
+                }
                 "qr_links" -> {
                     Titles(o)
                     WebQrLinks(platform, o)
@@ -226,12 +230,6 @@ private fun Blocks(platform: AppPlatform, blocks: List<JsonObject>, title: Strin
         }
     }
 }
-
-/** The ledgers of the browser: the same stored text as the phone's stores, in this browser's local storage. */
-private fun webLedgers(platform: AppPlatform) = LedgerHost(
-    load = { LedgerData.fromJson(platform.kv(it).getString("data")) },
-    save = { store, d -> platform.kv(store).putString("data", d.toJson()) },
-)
 
 /** The Websites cards in the browser: Open is a new tab, Copy the clipboard, Download the code as a PNG file. */
 @Composable

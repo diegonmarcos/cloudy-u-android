@@ -1,7 +1,7 @@
 plugins {
     id 'com.android.application'
     id 'fleet.kmp.app'   // #2490 Kotlin Multiplatform: androidTarget, src/commonMain
-    // #1164 the chrome is Compose (the shared nav libs); the page itself stays a WebView.
+    // every tab is Compose (commonMain); the one WebView left in the shell is PageMigration's, never shown
     id 'org.jetbrains.kotlin.plugin.compose'
 }
 

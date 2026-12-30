@@ -1,10 +1,5 @@
 package com.diegonmarcos.cloudme
 
-import android.content.Context
-import android.graphics.BitmapFactory
-import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -22,32 +17,25 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.diegonmarcos.cloudme.health.HCard
-import com.diegonmarcos.cloudme.health.HHead
-import com.diegonmarcos.cloudme.health.HRow
-import com.diegonmarcos.cloudme.health.HText
 import com.diegonmarcos.cloudme.health.Pill
-import com.diegonmarcos.cloudme.health.accent
-import com.diegonmarcos.cloudme.health.dim
-import org.json.JSONArray
-import java.io.File
+import com.diegonmarcos.fleet.platform.fleetFormat
 import kotlin.math.max
 import kotlin.math.sqrt
 
@@ -58,35 +46,21 @@ object InventoryTags {
     fun thumb(collection: String, id: String) = "me:inv:thumb:$collection:$id"
 }
 
-/** #1861 Where the inventory pages come from (the declared ledgers of every inventory page) and where photos live. */
-object InventoryViewsData {
-    /** Every inventory page's ledger definitions, read from the bundled the inventory page files in data/ui. */
-    fun defs(ctx: Context): List<LedgerDef> = runCatching {
-        (ctx.assets.list("inventory") ?: emptyArray()).filter { it.endsWith(".json") }.sorted().flatMap { f ->
-            val a = JSONArray(ctx.assets.open("inventory/$f").bufferedReader().use { it.readText() })
-            (0 until a.length()).map { a.getJSONObject(it) }.filter { it.optString("kind") == "ledger" }.flatMap { blk ->
-                val l = blk.optJSONArray("ledgers") ?: JSONArray()
-                (0 until l.length()).map { LedgerDef.parse(l.getJSONObject(it)) }
-            }
-        }
-    }.getOrDefault(emptyList())
-
-    /** Copies the picked image into the app's own files dir and returns its path, or null when it cannot be read. */
-    fun copyPhoto(ctx: Context, uri: Uri): String? = runCatching {
-        val dir = File(ctx.filesDir, "inventory_photos").apply { mkdirs() }
-        val out = File(dir, "p${System.currentTimeMillis()}.img")
-        ctx.contentResolver.openInputStream(uri)!!.use { i -> out.outputStream().use { o -> i.copyTo(o) } }
-        out.absolutePath
-    }.getOrNull()
+/** An item's photo is a file of the device: the host reads it and picks a new one. */
+internal interface LedgerPhotos {
+    fun load(path: String): ImageBitmap?
+    /** Answers the function that picks an image and hands [onPicked] its stored path; null where this host cannot keep one. */
+    @Composable fun picker(onPicked: (String) -> Unit): (() -> Unit)?
 }
+
+internal val LocalLedgerPhotos = staticCompositionLocalOf<LedgerPhotos> { error("no LedgerPhotos: LedgerView provides them") }
 
 /** The left-hand image of an item row: its photo when it has one, else the category glyph. */
 @Composable
 internal fun ItemThumb(collection: String, r: Rec, sizeDp: Int = 44) {
     val path = r["photo"].orEmpty()
-    val bmp = remember(path) {
-        if (path.isBlank()) null else runCatching { BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = 4 })?.asImageBitmap() }.getOrNull()
-    }
+    val photos = LocalLedgerPhotos.current
+    val bmp = remember(path) { if (path.isBlank()) null else photos.load(path) }
     Box(Modifier.padding(end = 10.dp).size(sizeDp.dp).clip(RoundedCornerShape(8.dp)).background(Color(0x22888888))
         .testTag(InventoryTags.thumb(collection, r["id"].orEmpty())), contentAlignment = Alignment.Center) {
         if (bmp != null) Image(bmp, null, Modifier.size(sizeDp.dp), contentScale = ContentScale.Crop)
@@ -97,13 +71,11 @@ internal fun ItemThumb(collection: String, r: Rec, sizeDp: Int = 44) {
 /** The photo field of the add and edit form: pick one image, keep a copy in the app, show it, remove it. */
 @Composable
 internal fun PhotoField(label: String, path: String, category: String, collection: String, onChange: (String) -> Unit) {
-    val ctx = LocalContext.current
-    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
-        uri?.let { InventoryViewsData.copyPhoto(ctx, it) }?.let(onChange)
-    }
+    val pick = LocalLedgerPhotos.current.picker(onChange)
     Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         ItemThumb(collection, mapOf("photo" to path, "category" to category, "id" to "form"))
-        Pill(if (path.isBlank()) "Pick $label" else "Change $label", false) { pick.launch(arrayOf("image/*")) }
+        if (pick == null) Text("$label: pictures are picked and kept on the phone.", color = MeColors.textDim, fontSize = 12.sp)
+        else Pill(if (path.isBlank()) "Pick $label" else "Change $label", false) { pick() }
         if (path.isNotBlank()) Pill("Remove $label", false) { onChange("") }
     }
 }
@@ -117,25 +89,25 @@ internal fun InventoryViews(defs: List<LedgerDef>, data: LedgerData, currency: S
     var selected by remember { mutableStateOf<String?>(null) }
     var editing by remember { mutableStateOf(false) }
 
-    HCard(Modifier.testTag(InventoryTags.STORAGE)) {
-        HHead("Storage 3D")
-        HText("Every sized item of every inventory ledger as a box at its size: desk (Electronics), garment racks (cabides e cavaletes) for Clothing, floor bays for bikes, transport and large leisure, shelves for the rest, Others as the fallback. Drag to rotate, pinch to zoom, tap an item for its record.")
-        HRow("Items drawn", storage.count.toString())
-        if (storage.unsized > 0) HRow("Without a size", storage.unsized.toString())
-        HRow("Items volume", "%.2f m³".format(storage.itemVolumeM3))
-        HRow("Storage volume needed", "%.2f m³".format(storage.storageVolumeM3))
-        HRow("Footprint needed", "%.2f m² (room %.2f m²)".format(storage.footprintM2, storage.roomFootprintM2))
-        HRow("Weight", "%.1f kg".format(storage.weightKg))
-        storage.zones.forEach { z -> HRow(z.zone.label, "${z.boxes.size} items, ${z.w} x ${z.d} cm") }
+    LCard(Modifier.testTag(InventoryTags.STORAGE)) {
+        LHead("Storage 3D")
+        LText("Every sized item of every inventory ledger as a box at its size: desk (Electronics), garment racks (cabides e cavaletes) for Clothing, floor bays for bikes, transport and large leisure, shelves for the rest, Others as the fallback. Drag to rotate, pinch to zoom, tap an item for its record.")
+        LRow("Items drawn", storage.count.toString())
+        if (storage.unsized > 0) LRow("Without a size", storage.unsized.toString())
+        LRow("Items volume", "%.2f m³".fleetFormat(storage.itemVolumeM3))
+        LRow("Storage volume needed", "%.2f m³".fleetFormat(storage.storageVolumeM3))
+        LRow("Footprint needed", "%.2f m² (room %.2f m²)".fleetFormat(storage.footprintM2, storage.roomFootprintM2))
+        LRow("Weight", "%.1f kg".fleetFormat(storage.weightKg))
+        storage.zones.forEach { z -> LRow(z.zone.label, "${z.boxes.size} items, ${z.w} x ${z.d} cm") }
         Scene3D(remember(storage) { InventoryLayout.storageScene(storage) }, selected, 0xFF1B1F27) { selected = it; editing = false }
     }
-    HCard(Modifier.testTag(InventoryTags.APARTMENT)) {
-        HHead("Apartment 3D")
-        HText("Blueprint of the apartment: the living room in the centre, a room on each side and the entry door at the bottom. Housing and household items stand in their rooms. Drag to rotate, pinch to zoom, tap an item for its record.")
-        HRow("Items placed", apartment.count.toString())
-        HRow("Apartment", "%.1f x %.1f m".format(InventoryLayout.APARTMENT_W / 100.0, InventoryLayout.APARTMENT_D / 100.0))
-        if (apartment.overflow.isNotEmpty()) HRow("Too big for the room", apartment.overflow.size.toString())
-        apartment.rooms.forEach { r -> HRow(r.room.id.label, "${r.boxes.size} items") }
+    LCard(Modifier.testTag(InventoryTags.APARTMENT)) {
+        LHead("Apartment 3D")
+        LText("Blueprint of the apartment: the living room in the centre, a room on each side and the entry door at the bottom. Housing and household items stand in their rooms. Drag to rotate, pinch to zoom, tap an item for its record.")
+        LRow("Items placed", apartment.count.toString())
+        LRow("Apartment", "%.1f x %.1f m".fleetFormat(InventoryLayout.APARTMENT_W / 100.0, InventoryLayout.APARTMENT_D / 100.0))
+        if (apartment.overflow.isNotEmpty()) LRow("Too big for the room", apartment.overflow.size.toString())
+        apartment.rooms.forEach { r -> LRow(r.room.id.label, "${r.boxes.size} items") }
         Scene3D(remember(apartment) { InventoryLayout.apartmentScene(apartment) }, selected, 0xFF0B2545) { selected = it; editing = false }
     }
     val sel = selected
@@ -143,13 +115,13 @@ internal fun InventoryViews(defs: List<LedgerDef>, data: LedgerData, currency: S
         val c = sel.substringBefore(':'); val id = sel.substringAfter(':')
         val def = defs.firstOrNull { it.collection == c }
         val rec = rows[c].orEmpty().firstOrNull { it["id"] == id }
-        if (def != null && rec != null) HCard(Modifier.testTag(InventoryTags.DETAIL)) {
-            HHead("Record: ${rec["name"].orEmpty()}")
+        if (def != null && rec != null) LCard(Modifier.testTag(InventoryTags.DETAIL)) {
+            LHead("Record: ${rec["name"].orEmpty()}")
             if (editing) AddForm(def, rec, onCancel = { editing = false }, onSave = { onEdit(c, id, it); editing = false })
             else {
                 Row { ItemThumb(c, rec, 64); androidx.compose.foundation.layout.Column { RecLines(def, rec, currency) } }
                 Row {
-                    Pill("Edit", true, accent()) { editing = true }
+                    Pill("Edit", true, MeColors.primary) { editing = true }
                     Pill("Close", false) { selected = null }
                 }
             }

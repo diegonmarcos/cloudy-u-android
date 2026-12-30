@@ -2,8 +2,8 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
-const SD = require('../app/src/main/assets/sources-decl.js');
-const C = require('../app/src/main/assets/events-core.js');
+const SD = require('./page/sources-decl.js');
+const C = require('./page/events-core.js');
 const real = JSON.parse(fs.readFileSync(path.join(__dirname, '../data/source-decl.json'), 'utf8'));
 let n = 0;
 function t(name, fn) { fn(); n++; }

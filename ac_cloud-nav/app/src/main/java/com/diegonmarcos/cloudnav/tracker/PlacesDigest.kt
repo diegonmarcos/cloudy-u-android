@@ -1,9 +1,7 @@
 package com.diegonmarcos.cloudnav.tracker
 
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 
 /** One place the tracker saw the phone stay at: centroid, first and last fix, how many fixes, measured or predicted. */
 data class Stay(val startMs: Long, val endMs: Long, val lat: Double, val lon: Double, val fixes: Int, val predicted: Boolean, val label: String? = null)
@@ -51,21 +49,20 @@ object PlacesDigest {
      * the tracker's own record of where the phone stayed (and the only record when the raw points were never kept or
      * were cleared), so they come first; a stay derived from raw fixes is added only where no stop covers that time.
      */
-    fun byDay(fixes: List<PlaceFix>, zone: ZoneId, today: LocalDate, days: Int,
+    fun byDay(fixes: List<PlaceFix>, zone: TimeZone, today: LocalDate, days: Int,
               stops: List<StopFix> = emptyList(), nowMs: Long = System.currentTimeMillis()): List<Pair<LocalDate, List<Stay>>> =
         (0 until days).map { today.minusDays(it.toLong()) }.map { d ->
-            val from = d.atStartOfDay(zone).toInstant().toEpochMilli()
-            val to = d.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+            val from = d.startMs(zone)
+            val to = d.plusDays(1).startMs(zone)
             val recorded = stops.filter { it.startMs in from until to }.map { stay(it, nowMs) }
             val derived = stays(fixes.filter { it.ts in from until to })
                 .filter { f -> recorded.none { r -> f.startMs <= r.endMs && r.startMs <= f.endMs } }
             d to (recorded + derived).sortedBy { it.startMs }
         }
 
-    private val HM = DateTimeFormatter.ofPattern("HH:mm")
-    fun span(s: Stay, zone: ZoneId): String {
-        val a = Instant.ofEpochMilli(s.startMs).atZone(zone).format(HM)
-        val b = Instant.ofEpochMilli(s.endMs).atZone(zone).format(HM)
+    fun span(s: Stay, zone: TimeZone): String {
+        val a = StepsFormat.time(s.startMs, zone)
+        val b = StepsFormat.time(s.endMs, zone)
         return if (a == b) a else "$a–$b"
     }
 }

@@ -41,3 +41,6 @@ expect fun platformLocked(lock: Any, block: () -> Unit)
 
 /** The app's GET with no credential, answers bounded to [maxBytes]. */
 expect fun platformHttp(maxBytes: Int): Http
+
+/** The IANA id of the zone the device is in ("Europe/Madrid"). */
+expect fun platformZoneId(): String

@@ -2,7 +2,7 @@
   "launcher_icon": {"_doc": "The launcher icon, generated from this declaration by 1_cicd/src/scripts/cloud-android-launcher-icons.py (pattern + category colours + glyphs in 1_cicd/src/data/launcher-icons.json). Never edit the generated res files.", "glyph": "rss_feed", "category": "services", "res": "app/src/main/res"},
   "name": "cloud-news",
   "display_name": "Cloud News",
-  "description": "Diego's Cloud News — standalone Android news app. WebView UI over GDELT-backed topic feeds (economy, technology, geopolitics, climate, finance, AI, energy, health): per-topic article lists, tone/sentiment timelines, and rolling topic summaries against a self-hosted GDELT proxy. Build via Nix devShell, one APK out.",
+  "description": "Diego's Cloud News — standalone Android news app. Compose UI (phone and page) over GDELT-backed topic feeds (economy, technology, geopolitics, climate, finance, AI, energy, health): per-topic article lists, tone/sentiment timelines, and rolling topic summaries against a self-hosted GDELT proxy. Build via Nix devShell, one APK out.",
   "category": "android",
   "build": {
     "type": "gradle",
@@ -228,7 +228,7 @@
     }
   },
   "ui": {
-    "_doc": "#1164 THE navigation declaration (libs:bottomnav NavDecl) of the news.html WebView shell: ui.bottom_nav is the shared bottom nav, each section is one tab of the web UI and a tap runs its switchTab(). The first row (Profile top-right opens Cloud Account) and the scroll-collapse are the shared libs'; the WebView's scroll feeds the one collapse connection.",
+    "_doc": "#1164 THE navigation declaration (libs:bottomnav NavDecl) of the shell (NewsShell): ui.bottom_nav is the shared bottom nav, each section is one Compose tab. The first row (Profile top-right opens Cloud Account) and the scroll-collapse are the shared libs'.",
     "bottom_nav": [
       "media",
       "events",
@@ -455,9 +455,9 @@
       },
       {
         "id": "webview",
-        "label": "News pages (WebView)",
+        "label": "Retired page store (WebView)",
         "path": "app_webview",
-        "what": "The WebView profile of the news pages: site storage, cookies and service workers (libs:web-core).",
+        "what": "The WebView profile the retired news page wrote and the one-time copy of its choices reads, plus the video player's (libs:web-core).",
         "refetch_cost": "Pages load again from the network; settings kept only in the page are lost.",
         "invalidation": "WebView's own rules; Cache & Data > Site storage clears one origin.",
         "survives_update": true

@@ -12,10 +12,8 @@ import com.diegonmarcos.superapp.devtools.AppDebugServer
 import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.json.JSONObject
-import java.time.LocalDate
-import kotlinx.datetime.toJavaLocalDate
-import kotlinx.datetime.toKotlinLocalDate
-import java.time.ZoneId
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 
 /**
  * The tracker's data for the fleet: `tracker/steps`, `tracker/places`, `tracker/trips` and `tracker/timeline` on the fleet IPC door
@@ -59,14 +57,14 @@ class TrackerDebugApiProvider : ContentProvider() {
     companion object {
         const val GROUP = "tracker"
 
-        fun steps(ctx: Context, days: Int, zone: ZoneId = ZoneId.systemDefault()): JSONObject {
+        fun steps(ctx: Context, days: Int, zone: TimeZone = TimeZone.currentSystemDefault()): JSONObject {
             val ui = runBlocking { StepsRepository(ctx).load(zone) }   // reads Health Connect into the store first
-            val today = ui.today.toJavaLocalDate()
+            val today = ui.today
             val stored = StepsFromStore.read(ctx, today.minusDays(days - 1L), today)   // #1851 the same store Explored > Day reads
             val arr = JSONArray()
             for (i in days - 1 downTo 0) {
                 val d = today.minusDays(i.toLong())
-                arr.put(JSONObject().put("date", d.toString()).put("steps", stored[d.toString()] ?: ui.daily[d.toKotlinLocalDate()] ?: 0L))
+                arr.put(JSONObject().put("date", d.toString()).put("steps", stored[d.toString()] ?: ui.daily[d] ?: 0L))
             }
             return JSONObject()
                 .put("today", stored[ui.today.toString()] ?: ui.daily[ui.today] ?: ui.totals.day)
@@ -85,8 +83,8 @@ class TrackerDebugApiProvider : ContentProvider() {
         }
 
         /** `tracker/segments` (contract v1): the gapless day of [date] (default today; today ends at now), corrections applied. */
-        fun segments(ctx: Context, date: String?, nowMs: Long = System.currentTimeMillis(), zone: ZoneId = ZoneId.systemDefault()): JSONObject {
-            val d = runCatching { LocalDate.parse(date) }.getOrElse { LocalDate.now(zone) }
+        fun segments(ctx: Context, date: String?, nowMs: Long = System.currentTimeMillis(), zone: TimeZone = TimeZone.currentSystemDefault()): JSONObject {
+            val d = runCatching { LocalDate.parse(date.orEmpty()) }.getOrElse { today(zone) }
             val a = DayTimeline.dayStart(d, zone); val b = minOf(DayTimeline.dayStart(d.plusDays(1), zone), nowMs)
             val cs = CorrectionStore(ctx)
             val day = DayTimeline.build(TimelineSync.view(ctx, a - 12 * 3_600_000L, b), a, b, cs.all(), cs.memory())
@@ -94,8 +92,8 @@ class TrackerDebugApiProvider : ContentProvider() {
         }
 
         /** `tracker/daily` (contract v1): aggregates for the last [days] dates, oldest first. */
-        fun daily(ctx: Context, days: Int, nowMs: Long = System.currentTimeMillis(), zone: ZoneId = ZoneId.systemDefault()): JSONObject {
-            val today = LocalDate.now(zone)
+        fun daily(ctx: Context, days: Int, nowMs: Long = System.currentTimeMillis(), zone: TimeZone = TimeZone.currentSystemDefault()): JSONObject {
+            val today = today(zone)
             val dates = (days - 1 downTo 0).map { today.minusDays(it.toLong()) }
             val cs = CorrectionStore(ctx)
             val store = TimelineSync.view(ctx, DayTimeline.dayStart(dates.first(), zone) - 12 * 3_600_000L, nowMs)
@@ -103,8 +101,8 @@ class TrackerDebugApiProvider : ContentProvider() {
         }
 
         /** `tracker/trips` (contract v1): the last [days] dates grouped into trips by sleep city, home from [HomeStore] else detected. */
-        fun trips(ctx: Context, days: Int, nowMs: Long = System.currentTimeMillis(), zone: ZoneId = ZoneId.systemDefault()): JSONObject {
-            val today = LocalDate.now(zone)
+        fun trips(ctx: Context, days: Int, nowMs: Long = System.currentTimeMillis(), zone: TimeZone = TimeZone.currentSystemDefault()): JSONObject {
+            val today = today(zone)
             val dates = (days - 1 downTo 0).map { today.minusDays(it.toLong()) }
             val cs = CorrectionStore(ctx)
             val store = TimelineSync.view(ctx, DayTimeline.dayStart(dates.first(), zone) - 12 * 3_600_000L, nowMs)
@@ -115,10 +113,10 @@ class TrackerDebugApiProvider : ContentProvider() {
         fun location(ctx: Context, nowMs: Long = System.currentTimeMillis()): JSONObject =
             NavLocationWire.toJson(runCatching { StepsRepository(ctx).fixes(nowMs - NavLocationWire.WINDOW_MS, nowMs) }.getOrDefault(emptyList()), nowMs)
 
-        fun places(ctx: Context, days: Int, zone: ZoneId = ZoneId.systemDefault()): JSONObject {
+        fun places(ctx: Context, days: Int, zone: TimeZone = TimeZone.currentSystemDefault()): JSONObject {
             val repo = StepsRepository(ctx)
-            val today = LocalDate.now(zone)
-            val from = today.minusDays(days - 1L).atStartOfDay(zone).toInstant().toEpochMilli()
+            val today = today(zone)
+            val from = today.minusDays(days - 1L).startMs(zone)
             val now = System.currentTimeMillis()
             val fixes = repo.fixes(from, now)
             val stops = repo.stops(from, now)

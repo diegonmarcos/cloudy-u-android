@@ -8,6 +8,7 @@ import com.diegonmarcos.fleet.platform.FleetContext
 import com.diegonmarcos.fleet.platform.FleetIOException
 import com.diegonmarcos.fleet.platform.FleetPlatform
 import com.diegonmarcos.fleet.platform.KvStore
+import kotlinx.datetime.TimeZone
 
 /* The browser actuals of commonMain's Platform.kt; Android's are in app/src/androidMain. */
 
@@ -62,3 +63,5 @@ actual fun platformHttp(maxBytes: Int): Http = object : Http {
     override fun get(url: String): String = throw FleetIOException("live sources are not on web yet")
     override fun post(url: String): String = throw FleetIOException("live sources are not on web yet")
 }
+
+actual fun platformZoneId(): String = TimeZone.currentSystemDefault().id

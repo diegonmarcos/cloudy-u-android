@@ -1,7 +1,7 @@
 package com.diegonmarcos.cloudnav.tracker
 
-import kotlinx.datetime.toKotlinLocalDate
-import kotlinx.datetime.toKotlinTimeZone
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.LocalDate
 import com.diegonmarcos.cloudnav.maps.build
 import com.diegonmarcos.cloudnav.maps.TimelineBuilder
 import com.diegonmarcos.cloudnav.maps.TimelineViews
@@ -11,8 +11,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.LocalDate
-import java.time.ZoneOffset
+import LocalDate
 
 /** #1114: where a stop is, cheapest first (the order of #1108's Weather badge), and the Steps page as a view over the timeline. */
 class StopLocatorTest {
@@ -81,15 +80,15 @@ class StopLocatorTest {
     // ── Steps as a view over the timeline ───────────────────────────
 
     @Test fun `the Steps page's slices are the timeline's steps, per day`() {
-        val zone = ZoneOffset.UTC
-        val d = LocalDate.of(2026, 10, 14)
-        fun at(h: Int, plus: Long = 0) = d.plusDays(plus).atTime(h, 0).toInstant(zone).toEpochMilli()
+        val zone = TimeZone.UTC
+        val d = LocalDate(2026, 10, 14)
+        fun at(h: Int, plus: Long = 0) = d.plusDays(plus).epochMs(h, 0, zone)
         val segs = TimelineBuilder.build(
             listOf(TlStop(at(0), at(7), 40.4, -3.7, "Home"), TlStop(at(9), at(17), 40.43, -3.68, "Office")),
             emptyList(), listOf(TlSteps(at(7), at(9), 2400), TlSteps(at(10), at(11), 600), TlSteps(at(8, 1), at(9, 1), 1000)), at(18, 1), zone)
         val slices = TimelineViews.stepSlices(segs).map { StepSlice(it.startMs, it.endMs, it.count) }
-        val perDay = StepStats.perDay(slices, zone.toKotlinTimeZone())
-        assertEquals(3000L, perDay[d.toKotlinLocalDate()])
-        assertEquals(1000L, perDay[d.plusDays(1).toKotlinLocalDate()])
+        val perDay = StepStats.perDay(slices, zone)
+        assertEquals(3000L, perDay[d])
+        assertEquals(1000L, perDay[d.plusDays(1)])
     }
 }

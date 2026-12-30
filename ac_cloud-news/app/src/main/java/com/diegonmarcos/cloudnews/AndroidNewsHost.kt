@@ -6,37 +6,20 @@ import android.util.LruCache
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.net.URL
 
-/** The page's localStorage, read once to copy the choices it kept into the app's own store. */
-interface PageStore {
-    /** Returns when the page (and so its storage) can answer. */
-    suspend fun ready()
-    suspend fun get(key: String): String?
-}
-
-/** #2490 the phone's [NewsHost]: the engine calls go through [NewsBridge], the same door the page uses. */
+/** #2490 the phone's [NewsHost]: the engine calls go through [NewsBridge], its choices are [ChoiceStore]'s. */
 class AndroidNewsHost(
     context: Context,
     private val bridge: NewsBridge,
     private val media: MediaBridge,
     private val player: () -> MediaPlayerOverlay?,
-    private val page: PageStore,
-    private val onSavedChanged: () -> Unit,
+    private val choices: ChoiceStore,
 ) : AppHost {
     private val handles = context.getSharedPreferences("media_handles", Context.MODE_PRIVATE)
     private val images = LruCache<String, ImageBitmap>(64)
-    private val choices = context.getSharedPreferences("news_page", Context.MODE_PRIVATE)
-    private val copying = Mutex()
-    private val native = object : PageKeys {
-        override suspend fun stored(key: String): String? = choices.getString(key, null)
-        override suspend fun store(key: String, value: String) { choices.edit().putString(key, value).apply() }
-    }
-
     override suspend fun call(method: String, vararg args: String): String = withContext(Dispatchers.IO) {
         when (method) {
             "sources" -> bridge.sources()
@@ -86,7 +69,8 @@ class AndroidNewsHost(
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)?.asImageBitmap()?.also { images.put(url, it) }
     }
 
-    override fun savedChanged() = onSavedChanged()
+    /** Every tab reads the saved set again when it opens. */
+    override fun savedChanged() = Unit
 
     override fun config(): String = media.config()
 
@@ -102,23 +86,9 @@ class AndroidNewsHost(
 
     override fun hasEventKey(id: String): Boolean = JSONObject(bridge.eventHasKey(id)).optBoolean("has")
 
-    override suspend fun stored(key: String): String? {
-        copyOnce()
-        return native.stored(key)
-    }
+    override suspend fun stored(key: String): String? = choices.stored(key)
 
-    override suspend fun store(key: String, value: String) {
-        copyOnce()
-        native.store(key, value)
-    }
-
-    /** #2490 the page kept these in localStorage: copied under the same keys before the first read, once. */
-    private suspend fun copyOnce() = copying.withLock {
-        if (choices.getBoolean(COPIED, false)) return@withLock
-        page.ready()
-        PageStorage.copy(page::get, native)
-        choices.edit().putBoolean(COPIED, true).apply()
-    }
+    override suspend fun store(key: String, value: String) = choices.store(key, value)
 
     override fun configure(method: String, vararg args: String): String = when (method) {
         "setKey" -> media.setKey(args[0])
@@ -155,9 +125,5 @@ class AndroidNewsHost(
 
     override fun playerMode(mini: Boolean, slot: MediaSlot) {
         player()?.setMode(if (mini) MediaPlayerOverlay.MODE_MINI else MediaPlayerOverlay.MODE_INLINE, slot.left, slot.top, slot.width, slot.height)
-    }
-
-    private companion object {
-        const val COPIED = "copied_from_page"
     }
 }

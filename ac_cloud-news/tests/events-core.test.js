@@ -5,7 +5,7 @@
 const fs = require('fs');
 const path = require('path');
 const assert = require('assert');
-const C = require('../app/src/main/assets/events-core.js');
+const C = require('./page/events-core.js');
 
 const CFG = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'event-finder.json'), 'utf8'));
 const fx = (n) => fs.readFileSync(path.join(__dirname, 'fixtures', n), 'utf8');
@@ -42,7 +42,7 @@ t('data: cities are unique, have coordinates, and the default city exists', () =
 });
 t('data: scale ramp declared, css has no font-size literal', () => {
     assert.strictEqual(CFG.ramp.scale, 0.7); assert.strictEqual(CFG.ramp.text_scale, 0.78);
-    const css = fs.readFileSync(path.join(__dirname, '..', 'app', 'src', 'main', 'assets', 'events-finder.css'), 'utf8');
+    const css = fs.readFileSync(path.join(__dirname, 'page', 'events-finder.css'), 'utf8');
     assert.ok(!/font-size\s*:\s*[\d.]+(px|rem|em|pt|sp)/.test(css), 'font-size literal');
     assert.ok(!/\b(?!1px|0px)\d+(\.\d+)?px\b/.test(css.replace(/\/\*[\s\S]*?\*\//g, '')), 'px literal other than a hairline');
 });

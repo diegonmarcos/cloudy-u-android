@@ -9,16 +9,11 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
 import com.diegonmarcos.superapp.uikit.KitComposeFragment
 import com.diegonmarcos.superapp.uikit.KitPalette
-import java.time.LocalDate
-import java.time.format.TextStyle
-import java.util.Locale
 import kotlinx.coroutines.launch
-import kotlinx.datetime.toJavaLocalDate
-import kotlinx.datetime.toKotlinLocalDate
 
 /** Timeline > Steps ([StepsScreen]): Health Connect steps, with the on-device counter as a labelled fallback. */
 class StepsFragment : KitComposeFragment() {
-    private var ui by mutableStateOf(StepsUi(loading = true, today = LocalDate.now().toKotlinLocalDate()))
+    private var ui by mutableStateOf(StepsUi(loading = true, today = today()))
     private var period by mutableStateOf(Period.DAY)
 
     /** #1515 the Health Connect read grant lives in Configs > Perms (row health_connect); [onResume] reloads on return. */
@@ -42,8 +37,8 @@ class StepsFragment : KitComposeFragment() {
 
     /** The phone's own short weekday and month names. */
     private fun localeNames() = StepsNames(
-        weekday = { it.toJavaLocalDate().dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()) },
-        month = { it.toJavaLocalDate().month.getDisplayName(TextStyle.SHORT, Locale.getDefault()) },
+        weekday = { it.weekdayShort() },
+        month = { it.monthShort() },
     )
 
     private fun load() {

@@ -88,7 +88,11 @@ if [ "${1:-}" = "refuse-older" ]; then
     [ "${#published}" -eq 40 ] || { echo "[publish-gate] $asset.source names no commit: publishing"; exit 0; }
     run="${GITHUB_SHA:-$(git -C "$ROOT" rev-parse HEAD)}"
     [ "$run" != "$published" ] || { echo "[publish-gate] $asset on $tag is this commit: publishing"; exit 0; }
-    git -C "$ROOT" fetch -q --no-tags --filter=tree:0 origin "$published"   # commits only; brings every commit down to this one's
+    # Commits only, and all of them. NEVER recurse into submodules: that reads the trees of every fetched commit, one lazy fetch
+    # each, and the step hangs until the job is killed (run 52837711568).
+    deepen=""
+    [ "$(git -C "$ROOT" rev-parse --is-shallow-repository)" != true ] || deepen="--unshallow"
+    git -C "$ROOT" fetch -q --no-tags --no-recurse-submodules --filter=tree:0 $deepen origin "$run" "$published"
     rc=0; git -C "$ROOT" merge-base --is-ancestor "$run" "$published" || rc=$?
     case "$rc" in
         1) echo "[publish-gate] $run is not older than the published $published: publishing"; exit 0 ;;
