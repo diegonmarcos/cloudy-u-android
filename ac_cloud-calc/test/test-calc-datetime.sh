@@ -28,13 +28,13 @@ command -v python3 >/dev/null 2>&1 || { echo "ERROR python3 required"; exit 2; }
 
 J='app/src/main/java/com/diegonmarcos/cloudcalc'
 C='app/src/commonMain/kotlin/com/diegonmarcos/cloudcalc'   # #2350 the declaration the APK and the web page share
-FILES="build.json NOTICE.md app/build.gradle $J/WorkingDays.kt $J/DateForms.kt $C/Declarations.kt $J/ui/ModeScreens.kt $J/ui/DateFields.kt app/src/test/java/com/diegonmarcos/cloudcalc/WorkingDaysTest.kt"
+FILES="build.json NOTICE.md app/build.gradle $C/WorkingDays.kt $C/DateForms.kt $C/Declarations.kt $C/ui/FormScreens.kt $C/ui/DateFields.kt app/src/test/java/com/diegonmarcos/cloudcalc/WorkingDaysTest.kt"
 
 CHECK="$(mktemp)"
 cat > "$CHECK" <<'PY'
 import json, os, re, sys
 app = sys.argv[1]
-J = os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudcalc")
+J = os.path.join(app, "app/src/commonMain/kotlin/com/diegonmarcos/cloudcalc")
 bad = []
 def read(p):
     try:
@@ -92,12 +92,12 @@ if not hol or not os.path.isfile(holp(hol)):
     bad.append("D1 the datetime spec must name a holiday asset (a dataset under data/fleet/app/<package>), found %r" % hol)
 
 # D2
-ms = code(read(os.path.join(J, "ui/ModeScreens.kt")))
+ms = code(read(os.path.join(J, "ui/FormScreens.kt")))
 for t in ('"date" ->', '"toggle" ->', '"choice" ->'):
     if t not in ms:
-        bad.append("D2 ModeScreens.kt does not dispatch the field type %s" % t.split('"')[1])
+        bad.append("D2 FormScreens.kt does not dispatch the field type %s" % t.split('"')[1])
 if "DateForms.result(" not in ms:
-    bad.append("D2 ModeScreens.kt does not count the calc outputs with DateForms")
+    bad.append("D2 FormScreens.kt does not count the calc outputs with DateForms")
 dc = code(read(os.path.join(app, "app/src/commonMain/kotlin/com/diegonmarcos/cloudcalc", "Declarations.kt")))
 for k in ('"range_end"', '"default_from"', '"options_from"', '"label_on"', '"calc"'):
     if k not in dc:
@@ -193,8 +193,8 @@ mutate end-convention-unstated build.json 's.replace("Working days (end included
 mutate add-working-form-gone build.json 's.replace("\"id\": \"add_working\"", "\"id\": \"add_workingx\"")' "D1 the datetime mode has no form add_working"
 mutate bind-dangling build.json 's.replace("\"region\": \"region\"", "\"region\": \"area\"", 1)' "D1 form"
 mutate spec-asset-moved build.json 's.replace("datetime/holidays.json", "datetime/gone.json")' "D1 the datetime spec must name a holiday asset"
-mutate date-type-undispatched $J/ui/ModeScreens.kt 's.replace("\"date\" ->", "\"dat\" ->")' "D2 ModeScreens.kt does not dispatch the field type date"
-mutate calc-not-counted $J/ui/ModeScreens.kt 's.replace("DateForms.result(", "Logic.result(")' "D2 ModeScreens.kt does not count the calc outputs"
+mutate date-type-undispatched $C/ui/FormScreens.kt 's.replace("\"date\" ->", "\"dat\" ->")' "D2 FormScreens.kt does not dispatch the field type date"
+mutate calc-not-counted $C/ui/FormScreens.kt 's.replace("DateForms.result(", "Logic.result(")' "D2 FormScreens.kt does not count the calc outputs"
 mutate range-end-unparsed $C/Declarations.kt 's.replace("\"range_end\"", "\"range\"")' "D2 Declarations.kt does not parse \"range_end\""
 mutate assets-not-wired app/build.gradle 's.replace("assets.srcDirs += [\x27../data/assets\x27]", "")' "D2 app/build.gradle does not add the data/assets srcDir"
 mutate regions-collapsed $H 's.replace("\"id\": \"GB\"", "\"id\": \"IT\"").replace("\"id\": \"US\"", "\"id\": \"IT\"").replace("\"id\": \"DE\"", "\"id\": \"IT\"").replace("\"id\": \"FR\"", "\"id\": \"IT\"")' "D3 the holiday data declares 9 regions"
@@ -204,8 +204,8 @@ mutate good-friday-moved $H 's.replace("\"easter\": -2", "\"easter\": -1", 1)' "
 mutate extends-dangling $H 's.replace("\"extends\": \"ES\"", "\"extends\": \"XX\"", 1)' "D3 region ES-MD extends the undeclared XX"
 mutate rule-ambiguous $H 's.replace("{\n     \"name\": \"Jueves Santo\",\n     \"easter\": -3\n    }", "{\n     \"name\": \"Jueves Santo\",\n     \"easter\": -3,\n     \"day\": 1\n    }", 1)' "D3 a rule of"
 mutate data-phones-home $H 's.replace("\"_doc\": \"", "\"_doc\": \"see https://example.org ")' "D4 holidays.json names an address"
-mutate counter-reaches-android $J/WorkingDays.kt 's.replace("import java.time.DayOfWeek", "import android.util.Log\nimport java.time.DayOfWeek")' "D4 WorkingDays.kt imports Android"
-mutate calendar-uses-a-view $J/ui/DateFields.kt 's + "\nprivate fun v(c: android.content.Context) = android.widget.CalendarView(c)\n"' "D4 DateFields.kt builds a View widget"
+mutate counter-reaches-android $C/WorkingDays.kt 's.replace("import kotlinx.datetime.DayOfWeek", "import android.util.Log\nimport kotlinx.datetime.DayOfWeek")' "D4 WorkingDays.kt imports Android"
+mutate calendar-uses-a-view $C/ui/DateFields.kt 's + "\nprivate fun v(c: android.content.Context) = android.widget.CalendarView(c)\n"' "D4 DateFields.kt builds a View widget"
 mutate notice-section-gone NOTICE.md 's.replace("## Date & Time: working days and holidays", "## Date")' "D5 NOTICE.md has no Date & Time holiday section"
 mutate test-dropped app/src/test/java/com/diegonmarcos/cloudcalc/WorkingDaysTest.kt 's.replace("custom weekend", "weekday")' "D6 WorkingDaysTest has no test named like"
 

@@ -1,23 +1,19 @@
 package com.diegonmarcos.cloudcalc.ui
 
-import android.content.Context
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -43,25 +39,19 @@ import com.diegonmarcos.cloudcalc.audio.SoundStore
 import com.diegonmarcos.cloudcalc.sound.Dsp
 import com.diegonmarcos.cloudcalc.sound.Generator
 import com.diegonmarcos.cloudcalc.sound.Notes
-import com.diegonmarcos.cloudcalc.tools.Calendars
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlinx.datetime.toKotlinLocalDate
-import java.time.LocalDate
-import java.util.Locale
 import kotlin.math.ln
 
 /**
- * #1377 Calc ▸ Tools: the screens a form names with `view` (build.json::ui.modes[].forms[].view). The World clock and
- * the tone generator are the Clock's and Measure ▸ Sound's own pages; Calendars and FFT are drawn here. The maths is
- * the :tools and :sound modules'.
+ * #1377 Calc ▸ Tools: the form views that need the phone (build.json::ui.modes[].forms[].view). The World clock and
+ * the tone generator are the Clock's and Measure ▸ Sound's own pages; FFT is drawn here. The maths is
+ * the :tools and :sound modules'. Calendars and Cycles are shared screens (src/commonMain).
  */
 @Composable
-fun ToolView(mode: Declarations.Mode, view: String) {
+internal fun AndroidToolView(mode: Declarations.Mode, view: String) {
     when (view) {
         "world_clock" -> com.diegonmarcos.clocktools.ui.WorldClockScreen()
-        "calendars" -> CalendarsView()
-        "cycles" -> CyclesView()
         "fft" -> FftView()
         "tone" -> SoundGeneratorMode(mode)
         else -> Text("no view $view", Modifier.padding(CalcMetrics.gutter))
@@ -69,62 +59,8 @@ fun ToolView(mode: Declarations.Mode, view: String) {
 }
 
 object ToolTags {
-    const val CALENDARS = "tools_calendars"
     const val FFT = "tools_fft"
-    fun calendar(id: String) = "tools_calendar_$id"
     fun fftSource(id: String) = "tools_fft_$id"
-}
-
-/**
- * The Fin forms' currency: the user's last pick, else the locale's; the list is the device's ISO 4217 table (offline).
- * Kept in the app's declared `cloud_calc` store (fleet-config.json), under its own key.
- */
-object ToolPrefs {
-    private const val FILE = "cloud_calc"
-    private const val CURRENCY = "tools_currency"
-    fun currency(ctx: Context): String = ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE).getString(CURRENCY, null)
-        ?: runCatching { java.util.Currency.getInstance(Locale.getDefault()).currencyCode }.getOrDefault("EUR")
-    fun setCurrency(ctx: Context, code: String) = ctx.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().putString(CURRENCY, code).apply()
-    val currencies: List<Declarations.Option> by lazy {
-        java.util.Currency.getAvailableCurrencies().sortedBy { it.currencyCode }
-            .map { Declarations.Option(it.currencyCode, it.currencyCode + " · " + it.getDisplayName(Locale.getDefault())) }
-    }
-}
-
-// ── Time & Date ▸ Calendars ─────────────────────────────────────────────────────────────────
-
-/** The Chinese lunisolar date from android.icu (an astronomical table no plain-JVM module carries); null if ICU refuses. */
-private fun chineseOf(d: LocalDate): Calendars.Chinese? = runCatching {
-    val g = android.icu.util.GregorianCalendar(d.year, d.monthValue - 1, d.dayOfMonth)
-    val c = android.icu.util.ChineseCalendar().apply { timeInMillis = g.timeInMillis }
-    Calendars.Chinese(c.get(android.icu.util.Calendar.YEAR), c.get(android.icu.util.Calendar.MONTH) + 1,
-        c.get(android.icu.util.Calendar.IS_LEAP_MONTH) == 1, c.get(android.icu.util.Calendar.DAY_OF_MONTH))
-}.getOrNull()
-
-@Composable
-private fun CalendarsView() {
-    var text by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
-    val date = runCatching { LocalDate.parse(text.trim()) }.getOrNull()
-    val entries = remember(date) { date?.let { Calendars.all(it.toKotlinLocalDate(), chineseOf(it)) }.orEmpty() }
-    LazyColumn(Modifier.fillMaxSize().testTag(ToolTags.CALENDARS), contentPadding = PaddingValues(CalcMetrics.gutter)) {
-        item {
-            DateField(
-                label = "Date", text = text, onText = { text = it }, tag = CalcTags.INPUT + "_calendar",
-                rangeEnd = null, onEndText = {}, endTag = "", open = false, calendar = { false to null },
-            )
-            if (date == null) Text("Not a date: use YYYY-MM-DD", color = MaterialTheme.colorScheme.error)
-        }
-        items(entries, key = { it.id }) { e ->
-            Column(Modifier.fillMaxWidth().padding(vertical = CalcMetrics.small).testTag(ToolTags.calendar(e.id))) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(e.name, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                }
-                Text(e.value, style = MaterialTheme.typography.bodyLarge)
-                Text(e.note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            HorizontalDivider()
-        }
-    }
 }
 
 // ── Sound ▸ FFT ─────────────────────────────────────────────────────────────────────────────

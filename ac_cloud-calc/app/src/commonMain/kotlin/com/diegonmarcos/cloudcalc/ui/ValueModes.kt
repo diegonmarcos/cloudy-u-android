@@ -74,7 +74,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Engine calls block on a binder: always off the main thread. */
-private suspend fun <T> io(block: () -> T): T = withContext(FleetDispatchers.io) { block() }
+internal suspend fun <T> io(block: () -> T): T = withContext(FleetDispatchers.io) { block() }
 
 /** How long typing must pause before a live result is asked for. */
 private const val DEBOUNCE_MS = 150L

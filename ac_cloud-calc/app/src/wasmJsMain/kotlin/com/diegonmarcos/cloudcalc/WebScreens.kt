@@ -1,41 +1,29 @@
 package com.diegonmarcos.cloudcalc
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateMapOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import com.diegonmarcos.cloudcalc.tools.ToolCalcs
 import com.diegonmarcos.cloudcalc.ui.CalcMetrics
 import com.diegonmarcos.cloudcalc.ui.BaseConverterMode
 import com.diegonmarcos.cloudcalc.ui.CalcRoundingMode
 import com.diegonmarcos.cloudcalc.ui.CatalogMode
 import com.diegonmarcos.cloudcalc.ui.ConverterMode
+import com.diegonmarcos.cloudcalc.ui.DataConverterMode
+import com.diegonmarcos.cloudcalc.ui.FormMode
+import com.diegonmarcos.cloudcalc.ui.NutritionMode
 import com.diegonmarcos.cloudcalc.ui.ExpressionMode
 import com.diegonmarcos.cloudcalc.ui.HistoryMode
 import com.diegonmarcos.cloudcalc.ui.HomeMode
 import com.diegonmarcos.cloudcalc.ui.PlotMode
 import com.diegonmarcos.cloudcalc.ui.probed
-import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -46,15 +34,10 @@ import kotlinx.serialization.json.JsonPrimitive
 @JsFun("(at) => { document.body.dataset.calcPage = at; }")
 private external fun jsShown(at: String)
 
-@JsFun("() => new Date().toLocaleDateString('en-CA')")
-private external fun jsToday(): String
-
 /** What works in the browser, per mode kind: every kind the APK's ModeScreen draws has a line (test/test-calc-web.sh). */
 private val WORKS: Map<String, String> = buildMap {
     fun on(why: String, vararg kinds: String) = kinds.forEach { put(it, why) }
-    on("every field, and the results the app computes itself or that are plain arithmetic; the others are libqalculate's (APK).", "form")
-    on("the conversions, in double precision (the APK converts in exact decimals).", "data_converter")
-    on("this page's controls and declarations are listed. Rates, saved items and food data are in the APK.", "nutrition", "worldclock", "tracker_link")
+    on("this page's controls and declarations are listed. Rates and saved items are in the APK.", "worldclock", "tracker_link")
     on("this page's controls and declarations are listed. The LaTeX renderer is in the APK.", "latex_library", "latex_editor", "latex_graph")
     on("this page's controls and declarations are listed. The microphone tools are in the APK.", "meter", "sound_events", "sound_history", "sound_generator", "sound_identify", "recorder")
     on("this page's controls and declarations are listed. The camera and image engine are in the APK.", "camera_measure", "camera_level", "camera_identify", "camera_colour", "camera_text", "image_route", "ruler", "protractor")
@@ -63,8 +46,8 @@ private val WORKS: Map<String, String> = buildMap {
     on("this page's controls are listed. Device settings, permissions and logs are the phone's.", "fleet_general", "fleet_about", "fleet_agents", "fleet_cache")
 }
 
-/** The kinds the web draws with its own stand-in controls; every other kind that reaches the last branch is a listing only. */
-private val LISTED_ONLY: Set<String> get() = WORKS.keys - setOf("form", "data_converter")
+/** Every kind that reaches the last branch is a listing only. */
+private val LISTED_ONLY: Set<String> get() = WORKS.keys
 
 /** build.json sections a kind's screen reads besides its own mode declaration. */
 private fun docOf(kind: String): String? = when {
@@ -111,6 +94,9 @@ fun WebScreen(mode: Declarations.Mode) {
         "calc_rounding" -> CalcRoundingMode(mode)
         "sheet" -> WebSheet()
         "exchange" -> WebExchange(mode)
+        "form" -> FormMode(mode)
+        "data_converter" -> DataConverterMode(mode)
+        "nutrition" -> NutritionMode(mode)
         "bluetooth", "nfc", "wifi", "fleet_perms", "fleet_notifications", "fleet_logcat", "fleet_xray", "fleet_remote" -> WebUnavailable(mode)
         else -> {
             val declared = remember(mode.id) {
@@ -124,12 +110,6 @@ fun WebScreen(mode: Declarations.Mode) {
             val dump = if (mode.kind in LISTED_ONLY) Modifier.probed("web_text_dump") else Modifier
             LazyColumn(dump.fillMaxSize().padding(horizontal = CalcMetrics.gutter), verticalArrangement = Arrangement.spacedBy(CalcMetrics.small)) {
                 item { Text(note, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall) }
-                item {
-                    when (mode.kind) {
-                        "form" -> WebForms(mode)
-                        "data_converter" -> WebDataConverter(mode)
-                    }
-                }
                 if (labels.isNotEmpty()) item { Heading("Controls and texts of this page") }
                 items(labels) { Text(it, style = MaterialTheme.typography.bodySmall) }
                 item { Heading("Declaration") }
@@ -143,78 +123,3 @@ fun WebScreen(mode: Declarations.Mode) {
 
 @Composable
 private fun Heading(text: String) = Text(text, Modifier.padding(top = CalcMetrics.gap), style = MaterialTheme.typography.titleSmall)
-
-@Composable
-private fun Chips(options: List<Pair<String, String>>, selected: String, onSelect: (String) -> Unit) {
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(CalcMetrics.small)) {
-        items(options) { (value, label) -> FilterChip(selected = value == selected, onClick = { onSelect(value) }, label = { Text(label) }) }
-    }
-}
-
-@Composable
-private fun Input(label: String, value: String, onChange: (String) -> Unit) =
-    OutlinedTextField(value, onChange, Modifier.fillMaxWidth(), label = { Text(label) }, singleLine = true)
-
-/** [expr] by PlotExpr; null when it is not plain arithmetic. */
-private fun arithmetic(expr: String): String? = try {
-    val plain = expr.replace('×', '*').replace('÷', '/').replace('−', '-')
-    ToolCalcs.fmt(PlotExpr.compile(plain, emptyList()).eval(emptyMap()))
-} catch (x: PlotExpr.ExprException) {
-    null
-}
-
-@Composable
-private fun WebForms(mode: Declarations.Mode) {
-    if (mode.forms.isEmpty()) return
-    var formId by remember(mode.id) { mutableStateOf(mode.forms.first().id) }
-    val form = mode.forms.first { it.id == formId }
-    val values = remember(mode.id, formId) { mutableStateMapOf<String, String>().also { m -> form.fields.forEach { m[it.id] = it.default } } }
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(CalcMetrics.small)) {
-        Chips(mode.forms.map { it.id to it.label }, formId) { formId = it }
-        form.fields.forEach { f ->
-            val value = values[f.id].orEmpty()
-            when {
-                f.type == "toggle" -> Row(verticalAlignment = Alignment.CenterVertically) {
-                    Switch(value == "true", { values[f.id] = it.toString() })
-                    Text(f.label, Modifier.padding(start = CalcMetrics.gap))
-                }
-                f.options.isNotEmpty() -> { Text(f.label, style = MaterialTheme.typography.labelSmall); Chips(f.options.map { it.value to it.label }, value) { values[f.id] = it } }
-                else -> Input(f.label, value) { values[f.id] = it }
-            }
-        }
-        form.outputs.forEach { o ->
-            val result = if (o.calc.isEmpty()) {
-                arithmetic(form.fields.fold(o.expr) { e, f -> e.replace("{${f.id}}", values[f.id].orEmpty().trim()) })
-            } else try {
-                ToolCalcs.eval(o.calc, o.metric, { role -> values[form.bind[role] ?: role].orEmpty() }, "", LocalDate.parse(jsToday()))
-            } catch (e: IllegalArgumentException) {
-                "Not a valid value - ${e.message}"
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(o.label)
-                Text(result ?: "computed in the APK", color = MaterialTheme.colorScheme.primary)
-            }
-        }
-    }
-}
-
-@Composable
-private fun WebDataConverter(mode: Declarations.Mode) {
-    if (mode.unitSets.isEmpty()) return
-    var category by remember(mode.id) { mutableStateOf(mode.unitSets.first().category) }
-    val set = mode.unitSets.first { it.category == category }
-    var from by remember(mode.id, category) { mutableStateOf(set.from) }
-    var amount by remember(mode.id) { mutableStateOf("1") }
-    val base = amount.toDoubleOrNull()?.let { a -> set.unit(from)?.factorText?.toDoubleOrNull()?.times(a) }
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(CalcMetrics.small)) {
-        Chips(mode.unitSets.map { it.category to it.category }, category) { category = it }
-        Input(set.unit(from)?.label ?: from, amount) { amount = it }
-        set.units.forEach { u ->
-            val factor = u.factorText.toDoubleOrNull()
-            Row(Modifier.fillMaxWidth().clickable { from = u.name }, horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(u.label)
-                Text(if (base == null || factor == null) "" else ToolCalcs.fmt(base / factor), color = MaterialTheme.colorScheme.primary)
-            }
-        }
-    }
-}
