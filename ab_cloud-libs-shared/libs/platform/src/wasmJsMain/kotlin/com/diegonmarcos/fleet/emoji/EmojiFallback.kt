@@ -2,6 +2,7 @@
 
 package com.diegonmarcos.fleet.emoji
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -9,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.text.TextStyle
@@ -58,7 +60,12 @@ fun EmojiFallback(content: @Composable () -> Unit) {
     if (!done) return
     val probe = remember { jsHash() }
     if (probe == "__emoji" || probe == "__box") {
-        BasicText(if (probe == "__emoji") "\uD83D\uDE86" else "\uE000", style = TextStyle(color = Color.White, fontSize = 160.sp))
+        // on its own black ground: the page's canvas is white until the app's theme draws, where white glyphs are invisible
+        BasicText(
+            if (probe == "__emoji") "\uD83D\uDE86" else "\uE000",
+            modifier = Modifier.background(Color.Black),
+            style = TextStyle(color = Color.White, fontSize = 160.sp),
+        )
         LaunchedEffect(Unit) { jsProbeReady(probe) }
     } else {
         content()
