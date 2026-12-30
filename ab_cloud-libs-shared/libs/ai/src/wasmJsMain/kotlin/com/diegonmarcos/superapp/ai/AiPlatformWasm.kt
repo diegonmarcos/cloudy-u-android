@@ -12,6 +12,8 @@ import com.diegonmarcos.superapp.modelcatalogue.KvCatalogueStore
 import com.diegonmarcos.fleet.platform.MemoryKvStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
 
 /* #2367 the browser twins of src/main/kotlin/.../AiPlatformAndroid.kt and AiServed.kt. */
 
@@ -60,8 +62,9 @@ internal actual fun aiPutBarBoolean(@Suppress("UNUSED_PARAMETER") ctx: AiCtx, ke
 internal actual fun aiGroupsString(@Suppress("UNUSED_PARAMETER") ctx: AiCtx, key: String): String = prefs(GROUPS_PREFS).getString(key).orEmpty()
 internal actual fun aiPutGroupsString(@Suppress("UNUSED_PARAMETER") ctx: AiCtx, key: String, value: String) = prefs(GROUPS_PREFS).putString(key, value)
 
-private fun jsUuid(): String = js("crypto.randomUUID()")
-internal actual fun aiUuid(): String = jsUuid()
+// crypto.randomUUID exists on https pages only; Uuid.random works on any page
+@OptIn(ExperimentalUuidApi::class)
+internal actual fun aiUuid(): String = Uuid.random().toString()
 
 internal actual fun aiFormat(pattern: String, vararg args: Any?): String = FleetFmt.format(pattern, *args)
 
