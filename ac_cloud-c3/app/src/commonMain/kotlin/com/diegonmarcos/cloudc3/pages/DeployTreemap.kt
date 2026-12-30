@@ -109,7 +109,7 @@ fun DeployTreemapLegend(l: DeployMapModel.Legend, root: DeployMapModel.Node, val
     Row(Modifier.fillMaxWidth().clickable(onClick = onTap).padding(start = KitStoreRow.padH + (l.depth * 18).dp, end = KitStoreRow.padH, top = 4.dp, bottom = 4.dp).testTag(DeploysTags.legend(l.path.joinToString("/"))),
         verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(11.dp).background(blockColor(l.node, root.kids.map { it.name }.sorted(), l.depth)))
-        Text(l.path.joinToString(" > "), color = p.textPrimary, fontSize = KitStoreRow.caption, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = KitStoreRow.gap))
+        Text(l.path.joinToString(" > ") + if (l.node.role.isBlank()) "" else " \u00B7 ${l.node.role}", color = p.textPrimary, fontSize = KitStoreRow.caption, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = KitStoreRow.gap))
         Text(value, color = p.textPrimary, fontSize = KitStoreRow.caption, fontFamily = FontFamily.Monospace, textAlign = TextAlign.End, modifier = Modifier.width(84.dp))
         Text(l.share, color = p.textPrimary, fontSize = KitStoreRow.caption, fontFamily = FontFamily.Monospace, textAlign = TextAlign.End, modifier = Modifier.width(56.dp))
     }

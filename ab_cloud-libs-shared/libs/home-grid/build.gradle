@@ -2,47 +2,57 @@
 // the sections it is given (HomeSection / HomeGroup / HomeTile) and holds no declaration and no navigation of its own. Sources in
 // src/commonMain (rule 17, #2463), compiled into each app that hosts the page.
 
-plugins {
-    id 'com.android.library'
-}
-if (project.extensions.findByName('kotlin') == null) {
-    apply plugin: 'org.jetbrains.kotlin.android'
-}
+// Kotlin Multiplatform (#2490): commonMain is the code (also compiled to Kotlin/Wasm).
+def lib_namespace = 'com.diegonmarcos.cloudlib.homegrid'
+// BEGIN fleet-kmp-android (#2463: byte-equal in every lib that carries it, cloud-android-kmp-lib-block-guard.py; set lib_namespace above it)
+// The consumer picks the AGP: AGP 9 only allows com.android.kotlin.multiplatform.library, AGP 8 only com.android.library.
+def agp9 = com.android.Version.ANDROID_GRADLE_PLUGIN_VERSION.tokenize('.')[0].toInteger() >= 9
+apply plugin: 'org.jetbrains.kotlin.multiplatform'
+apply plugin: agp9 ? 'com.android.kotlin.multiplatform.library' : 'com.android.library'
 apply plugin: 'org.jetbrains.kotlin.plugin.compose'
 
-android {
-    namespace 'com.diegonmarcos.cloudlib.homegrid'
+kotlin {
+    def jvm17 = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+    if (agp9) {
+        androidLibrary {
+            namespace = lib_namespace
+            compileSdk = 36
+            minSdk = 26
+            compilerOptions { jvmTarget.set(jvm17) }
+        }
+    } else {
+        androidTarget { compilerOptions { jvmTarget.set(jvm17) } }
+    }
+}
+
+if (!agp9) android {
+    namespace lib_namespace
     compileSdk 36
-
-    defaultConfig {
-        minSdk 26
-    }
-
-    sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
-
-    buildFeatures {
-        compose = true
-    }
-
+    defaultConfig { minSdk 26 }
+    buildFeatures { compose = true }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
 }
+// END fleet-kmp-android
 
+// the web side only for a build that asks (libs:ui-kit says why)
 kotlin {
-    compilerOptions {
-        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
-    }
+    if (findProperty('fleet.wasm') == 'true') wasmJs { browser() }
 }
 
 dependencies {
-    api platform('androidx.compose:compose-bom:2025.11.01')
-    api 'androidx.compose.ui:ui'
-    api 'androidx.compose.foundation:foundation'
-    api 'androidx.compose.material3:material3'
-    // the fleet palette and the nav icon painter the strip chips use
-    implementation project(':libs:ui-kit')
-    api project(':libs:ui-nav-bars')   // #2484 the grid and HomeSection/HomeTile live there
+    // Compose Multiplatform versions: the ones of ab_cloud-libs-shared/web/gradle/libs.versions.toml.
+    commonMainApi 'org.jetbrains.compose.runtime:runtime:1.9.3'
+    commonMainApi 'org.jetbrains.compose.ui:ui:1.9.3'
+    commonMainApi 'org.jetbrains.compose.foundation:foundation:1.9.3'
+    commonMainApi 'org.jetbrains.compose.material3:material3:1.9.0'
+    commonMainImplementation project(':libs:ui-kit')
+    commonMainApi project(':libs:ui-nav-bars')   // #2484 the grid and HomeSection/HomeTile live there
 
+    androidMainApi project.dependencies.platform('androidx.compose:compose-bom:2025.11.01')
+    androidMainApi 'androidx.compose.ui:ui'
+    androidMainApi 'androidx.compose.foundation:foundation'
+    androidMainApi 'androidx.compose.material3:material3'
 }

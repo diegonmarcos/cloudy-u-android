@@ -205,8 +205,11 @@ object Tags {
     const val CHAT_STRIP = "search_chat_strip"
     /** #1161 the first row is libs:ui-nav-bars's: its tags are the row's own. */
     const val ISLAND = TopFirstRowTags.ISLAND
-    const val PROFILE = TopFirstRowTags.PROFILE
-    const val CONFIGS = TopFirstRowTags.CONFIGS
+    /** #2484 the first row is Url | Home AI Settings: Profile and Configs live inside Settings. */
+    const val HOME = TopFirstRowTags.HOME
+    const val SETTINGS = TopFirstRowTags.SETTINGS
+    /** #2484 the former Configs button is the Settings button (same tag), kept under its old name. */
+    const val CONFIGS = TopFirstRowTags.SETTINGS
     const val PROFILE_MENU = "search_profile_menu"
     const val CATEGORIES = "search_categories"
     const val FILTERS = "search_filters"

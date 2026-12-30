@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -167,7 +168,7 @@ private fun CollectionCard(def: LedgerDef, rows: List<Rec>, currency: String, on
                 if (def.fields.any { it.type == "image" }) ItemThumb(def.collection, r)
                 Column(Modifier.weight(1f)) {
                     RecLines(def, r, currency)
-                    LedgerSeed.badge(r)?.let { Text(it, color = accent(), fontSize = 11.sp, modifier = Modifier.testTag(LedgerSeed.tag(def.collection, id))) }
+                    if (LedgerSeed.isMock(r)) Text(stringResource(R.string.ledger_mock_badge), color = accent(), fontSize = 11.sp, modifier = Modifier.testTag(LedgerSeed.tag(def.collection, id)))
                 }
                 onMove?.let { mv -> Text(def.moveLabel, color = accent(), fontSize = 12.sp, modifier = Modifier.clickable { mv(id) }.padding(8.dp).testTag(LedgerTags.move(def.collection, id))) }
                 Text("Edit", color = dim(), fontSize = 12.sp, modifier = Modifier.clickable { editing = id }.padding(8.dp).testTag(LedgerTags.edit(def.collection, id)))

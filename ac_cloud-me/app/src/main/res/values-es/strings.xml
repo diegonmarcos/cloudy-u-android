@@ -116,4 +116,5 @@
     <string name="data_missing_gallery">Cloud Gallery: sin ruta IPC propia (ni álbumes, favoritos u ocultos); sus medios se leen del MediaStore que ella misma lee (ruta necesaria: gallery/media).</string>
     <string name="data_missing_drive">Cloud Drive: ninguna ruta IPC lista sus archivos (sus rutas de depuración son git, disk y log); se leen por su proveedor de documentos tras una elección en el selector del sistema (ruta necesaria: drive/files).</string>
     <string name="data_missing_store_files">Cloud Store: store/cache lista los APK en caché, pero los archivos quedan en su almacenamiento privado; una fila abre Cloud Store, no el archivo.</string>
+    <string name="ledger_mock_badge">datos de ejemplo</string>
 </resources>

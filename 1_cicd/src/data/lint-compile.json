@@ -45,7 +45,7 @@
     "task": ":app:compileDebugKotlin"
    },
    "ac_cloud-tools-small-llms": {
-    "task": ":app:compileDebugKotlin"
+    "task": ":app:compileDebugKotlinAndroid"
    },
    "ad_Hardtech-CAD": {
     "task": ":app:compileDebugKotlin"
@@ -128,7 +128,7 @@
     "env": {
      "sdk": "platforms;android-36 platforms;android-35 platforms;android-26 build-tools;35.0.0 build-tools;34.0.0 platform-tools"
     },
-    "task": ":app:compileDebugKotlin"
+    "task": ":app:compileDebugKotlinAndroid"
    },
    "ac_cloud-myterminal": {
     "env": {

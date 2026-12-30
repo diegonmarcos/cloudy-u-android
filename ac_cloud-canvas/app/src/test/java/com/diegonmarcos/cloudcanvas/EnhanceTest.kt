@@ -173,4 +173,20 @@ class EnhanceTest {
         assertEquals(Preset("a", "A", "", "p {size}", Task.DrawEnhance), l.presets[0])
         assertEquals(Choice("x", "X", "", 512), l.sizes[0])
     }
+
+    // #2490 field parity of the move to kotlinx.serialization: every field of the real dataset reads as org.json read it.
+    @Test fun everyDatasetFieldSurvivesTheSharedParser() {
+        val o = JSONObject(dataset())
+        fun rows(k: String) = o.getJSONArray(k).let { a -> (0 until a.length()).map { a.getJSONObject(it) } }
+        assertEquals(rows("presets").map { Preset(it.getString("id"), it.getString("label"), it.optString("summary"), it.getString("prompt"), Task.byId(it.optString("task"))) }, lib.presets)
+        assertEquals(rows("qualities").map { Choice(it.getString("id"), it.getString("label"), it.optString("hint")) }, lib.qualities)
+        assertEquals(rows("sizes").map { Choice(it.getString("id"), it.getString("label"), maxPx = it.getInt("max_px")) }, lib.sizes)
+        val limits = o.getJSONObject("limits")
+        assertEquals(limits.optInt("max_input_px", 2048), lib.maxInputPx)
+        assertEquals(limits.optInt("max_input_bytes", 6_000_000), lib.maxInputBytes)
+        assertEquals(limits.getJSONArray("cost_caps_usd").let { a -> (0 until a.length()).map { a.getDouble(it) } }, lib.costCapsUsd)
+        assertEquals(limits.optDouble("default_cost_cap_usd", 0.25), lib.defaultCostCapUsd, 0.0)
+        assertEquals(o.getJSONObject("defaults").optString("quality"), lib.defaultQuality)
+        assertEquals(o.getJSONObject("defaults").optString("size"), lib.defaultSize)
+    }
 }

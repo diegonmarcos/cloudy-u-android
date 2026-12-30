@@ -38,7 +38,7 @@ object DeploysModel {
     val SHARED_COLS = listOf(
         Col("dstate", "Declared state", 100), Col("live", "Live state", 84), Col("drift", "Drift", 180), Col("kind", "Kind", 92), Col("framework", "Framework", 130),
         Col("repo", "Repo / path", 190), Col("mesh", "IP:Port mesh", 150), Col("public", "IP:Port public", 150), Col("ram", "RAM", 56), Col("data", "Data", 62),
-        Col("image", "Size", 62), Col("disk", "Disk total", 70), Col("cpulim", "CPU limit", 62), Col("deploy", "Last deploy", 100),
+        Col("image", "Size", 62), Col("writable", "Writable", 70), Col("role", "Role", 70), Col("disk", "Disk total", 70), Col("cpulim", "CPU limit", 62), Col("deploy", "Last deploy", 100),
     )
     fun columns(page: Page, urls: Int = 1): List<Col> {
         val base = if (page == Page.DECLARED) DECLARED_COLS else DEPLOYED_COLS
@@ -124,6 +124,8 @@ object DeploysModel {
         val repo: String = "",
         /** #2481 the deploys of this item (epoch seconds to tone), what the sparkline and the age filter read. */
         val history: List<Pair<Long, Tone>> = emptyList(),
+        /** #2483 "host|image" of a container whose image size is known: rows with the same value share one image on disk. */
+        val imageRef: String = "",
     ) {
         fun text(col: String): String = cells[col]?.text.orEmpty()
     }
@@ -189,7 +191,7 @@ object DeploysModel {
         fun item(
             key: String, name: String, kind: Kind, host: String, runClass: String, path: List<String>, cells: Map<String, Cell>, flags: Set<String>,
             facts: List<Fact>, sections: List<Section> = emptyList(), url: String = "", meta: Map<String, String> = emptyMap(), extraSearch: String = "",
-            urls: List<String> = emptyList(), metrics: Map<String, Double> = emptyMap(), repo: String = "", history: List<Pair<Long, Tone>> = emptyList(),
+            urls: List<String> = emptyList(), metrics: Map<String, Double> = emptyMap(), repo: String = "", history: List<Pair<Long, Tone>> = emptyList(), imageRef: String = "",
         ) {
             val old = oldRows[key]?.also { used.add(key) }
             val tone = cells.values.map { it.tone }.let { t -> if (Tone.BAD in t) Tone.BAD else if (Tone.WARN in t) Tone.WARN else if (Tone.OK in t) Tone.OK else Tone.NONE }
@@ -198,7 +200,7 @@ object DeploysModel {
                 key, host, cells[if (page == Page.DECLARED) "deployed" else "drift"]?.text.orEmpty(), tone, name, old?.reason ?: facts.firstOrNull()?.value.orEmpty(), old?.metric.orEmpty(),
                 facts = (facts + old?.facts.orEmpty()).distinct(), sections = sections + old?.sections.orEmpty(), url = url.ifBlank { old?.url.orEmpty() }, meta = old?.meta.orEmpty() + meta,
             )
-            out += Item(key, name, kind, host, runClass, path, cells, flags, tone, detail, (listOf(name, host, extraSearch) + path + cells.values.map { it.text } + urls).joinToString(" ").lowercase(), urls, metrics, repo, (history + listOfNotNull(old?.atS?.takeIf { it > 0 }?.let { it to tone })).distinctBy { it.first })
+            out += Item(key, name, kind, host, runClass, path, cells, flags, tone, detail, (listOf(name, host, extraSearch) + path + cells.values.map { it.text } + urls).joinToString(" ").lowercase(), urls, metrics, repo, (history + listOfNotNull(old?.atS?.takeIf { it > 0 }?.let { it to tone })).distinctBy { it.first }, imageRef)
         }
 
         fun eventRows(host: String, names: Set<String>?) = events.filter { it.meta["host"].let { h -> h == host || h == "deploy log" } && (names == null || it.title.substringBefore("  ").trim() in names) }
@@ -292,7 +294,9 @@ object DeploysModel {
                     cells["uptodate"] = upToDate(i, e, box, svc, why, read, oldRows["svc:$hid:${e.name}"], nowS)
                     if (cells["uptodate"]!!.text.startsWith("OUTDATED")) flags += "outdated"
                 }
-                val disk = if (img == null && box?.volumeBytes == null) null else (img ?: 0L) + (box?.volumeBytes ?: 0L)
+                val disk = if (img == null && box?.volumeBytes == null) null else (img ?: 0L) + (box?.writableBytes ?: 0L) + (box?.volumeBytes ?: 0L)
+                cells["writable"] = Cell(box?.writableBytes?.let { bytes(it) } ?: na2(if (read) "docker gave no writable size" else why))
+                cells["role"] = Cell(role(e.image, e.name, e.dbEngine))
                 val cpus = fact(e, "cpus").toDoubleOrNull()
                 cells["disk"] = Cell(disk?.let { bytes(it) } ?: na2(if (read) "not on the host" else why))
                 cells["cpulim"] = Cell(cpus?.toString() ?: na2("no cpus declared"))
@@ -305,6 +309,7 @@ object DeploysModel {
                 val routes = listOf(e.publicUrl, meshRoute).filter { it.isNotBlank() }
                 val metrics = buildMap<String, Double> {
                     disk?.let { put("disk", it.toDouble()) }
+                    img?.let { put("image", it.toDouble()) }
                     (if (page == Page.DECLARED) limitBytes(fact(e, "mem_limit")) else if (running) box?.memBytes else 0L.takeIf { read })?.let { put("ram", it.toDouble()) }
                     (if (page == Page.DECLARED) cpus else box?.cpuPct)?.let { put("cpu", it) }
                 }
@@ -332,6 +337,7 @@ object DeploysModel {
                     url = if (e.folder.isBlank()) "" else "https://github.com/${StoresBoard.OWNER}/cloudy-u-containers/blob/main/${e.folder}/build.json",
                     meta = mapOf("hostId" to hid, "hostLabel" to label, "hostKind" to StoresPipeline.HostKind.VM.name, "item" to svc, "kind" to "container", "container" to e.name),
                     extraSearch = "${e.image} ${fact(e, "volumes")} ${e.category}", urls = routes, metrics = metrics, repo = "cloudy-u-containers", history = historyOf(label, setOf(svc, e.name)),
+                    imageRef = if (img == null) "" else "$hid|${e.image}",
                 )
             }
         }
@@ -354,17 +360,21 @@ object DeploysModel {
                         "uptodate" to Cell(na("not declared: nothing to compare with")), "drift" to if (known == null) Cell(NOT_DECLARED, Tone.BAD) else Cell(knownAs),
                         "dstate" to if (known == null) Cell("not declared", Tone.BAD) else Cell(knownAs), "live" to Cell(if (running) "running" else "stopped"), "kind" to Cell("Container"),
                         "repo" to Cell(na2(if (known == null) "not declared in any repo" else "$knownAs, no repo folder")), "framework" to Cell(na2("not declared")),
-                        "disk" to Cell(if (b.imageBytes == null && b.volumeBytes == null) na2("docker gave no size") else bytes((b.imageBytes ?: 0L) + (b.volumeBytes ?: 0L))),
+                        "disk" to Cell(if (b.imageBytes == null && b.volumeBytes == null) na2("docker gave no size") else bytes((b.imageBytes ?: 0L) + (b.writableBytes ?: 0L) + (b.volumeBytes ?: 0L))),
+                        "image" to Cell(b.imageBytes?.let { bytes(it) } ?: na2("docker gave no size")), "writable" to Cell(b.writableBytes?.let { bytes(it) } ?: na2("docker gave no writable size")),
+                        "role" to Cell(role(b.image, b.name)),
                     ),
                     setOfNotNull("drift".takeIf { known == null }, "not_declared".takeIf { known == null }, if (running) "running" else "idle"),
                     listOf(Fact("Image", b.image), Fact("Docker", "${b.state} ${b.status}".trim())),
                     meta = mapOf("hostId" to h.id, "hostLabel" to h.label, "hostKind" to h.kind.name, "item" to b.name, "kind" to "container", "container" to b.name),
                     extraSearch = b.image,
                     metrics = buildMap<String, Double> {
-                        if (b.imageBytes != null || b.volumeBytes != null) put("disk", ((b.imageBytes ?: 0L) + (b.volumeBytes ?: 0L)).toDouble())
+                        if (b.imageBytes != null || b.volumeBytes != null) put("disk", ((b.imageBytes ?: 0L) + (b.writableBytes ?: 0L) + (b.volumeBytes ?: 0L)).toDouble())
+                        b.imageBytes?.let { put("image", it.toDouble()) }
                         b.memBytes?.let { put("ram", it.toDouble()) }
                         b.cpuPct?.let { put("cpu", it) }
                     },
+                    imageRef = if (b.imageBytes == null) "" else "${h.id}|${b.image}",
                 )
             }
         }
@@ -661,8 +671,19 @@ object DeploysModel {
         )
     }
 
-    /** The sum the Disk map's blocks add up to: the containers' own "disk" numbers. */
-    fun diskTotal(containers: List<Item>): String = containers.mapNotNull { it.metrics["disk"] }.let { if (it.isEmpty()) "not available" else bytes(it.sum().toLong()) }
+    /** The sum the Disk map's blocks add up to: the containers' own "disk" numbers, a shared image counted once (#2483). */
+    fun diskTotal(containers: List<Item>): String = containers.mapNotNull { it.metrics["disk"] }.let { all ->
+        if (all.isEmpty()) "not available" else bytes((all.sum() - DeployMapModel.sharedImages(containers).sumOf { g -> g.drop(1).sumOf { it.metrics["image"] ?: 0.0 } }).toLong())
+    }
+
+    private val DATABASE_IMAGE = Regex("postgres|mariadb|mysql|redis|valkey|mongo|surreal|clickhouse")
+
+    /** #2483 what a container row is: a self-hosted CI runner, a database, or an app. */
+    fun role(image: String, name: String, dbEngine: String = ""): String = when {
+        "runner" in image.substringAfterLast('/') || "runner" in name -> "runner"
+        dbEngine.isNotBlank() || DATABASE_IMAGE.containsMatchIn(image.substringAfterLast('/')) -> "database"
+        else -> "app"
+    }
 
     // ── export ───────────────────────────────────────────────────────────────
 
