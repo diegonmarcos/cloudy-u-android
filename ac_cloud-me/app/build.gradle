@@ -375,6 +375,11 @@ android {
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
 
+    // #2498 the fleet Matrix server the Connect page signs in to: its public address, from the one fleet endpoint declaration.
+    def matrix = new groovy.json.JsonSlurper().parse(file("${rootDir}/../aa_cloud-superapp/data/fleet-endpoints.json"))
+        .fleet_endpoints.services.find { it.id == 'matrix' }
+    defaultConfig.buildConfigField "String", "MATRIX_SERVER_URL", "\"${matrix.public_scheme}://${matrix.public_domain}\""
+
     buildFeatures { buildConfig = true; compose = true }
 
     // #531 Robolectric resolves the real layout, theme and libs:bottomnav's dimens, and the CI

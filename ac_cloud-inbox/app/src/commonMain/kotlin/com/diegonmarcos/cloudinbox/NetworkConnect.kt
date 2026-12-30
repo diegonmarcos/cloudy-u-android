@@ -20,8 +20,8 @@ import com.diegonmarcos.superapp.bottomnav.rememberAccountLauncher
 import kotlinx.coroutines.launch
 
 /*
- * The one place a chat account of a server OTHER than the fleet's is connected with its own credential. The fleet's Matrix and
- * Mattermost are never signed in here: a fleet sign-in belongs to Cloud Me.
+ * The one place a chat account is connected. The fleet's servers are never given a password here: a fleet sign-in belongs to
+ * Cloud Me (MatrixSession.kt). Only a server other than the fleet's takes its own credential.
  */
 
 /** True for the fleet's own server of this account: no credential is ever asked for it. */
@@ -44,8 +44,13 @@ internal fun NetworkConnect(model: Inbox, n: Network, onClose: () -> Unit) {
         title = { Text(n.label) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text("Fleet account: connect via Cloud Me.")
-                TextButton(openCloudMe) { Text("Open Cloud Me") }
+                if (n.id == "matrix" && model.signIn != null) {
+                    Text("Fleet account: sign in through Cloud Me (Connect > Matrix), then come back here.")
+                    TextButton({ if (model.signInMatrix()) onClose() }) { Text("Sign in") }
+                } else {
+                    Text("Fleet account: connect via Cloud Me.")
+                    TextButton(openCloudMe) { Text("Open Cloud Me") }
+                }
                 Text("Another server:")
                 OutlinedTextField(server, { server = it }, label = { Text("Server address") }, singleLine = true)
                 if (external) {

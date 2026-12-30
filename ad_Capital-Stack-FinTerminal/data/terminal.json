@@ -70,7 +70,7 @@
   }
  ],
  "command": {
-  "placeholder": "FI, GDM, TOP",
+  "hint": "FI, GDM, TOP",
   "unknown": "No function {word}. 96) Functions lists every mnemonic; 97) Search finds a security.",
   "functions_title": "Functions",
   "functions_meta": "type a mnemonic and GO, or tap a line",

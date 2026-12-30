@@ -142,6 +142,19 @@
             </intent-filter>
         </activity>
 
+        <!-- #2498 the redirect of the Matrix sign-in Cloud Me runs (Connect > Matrix): Cloud Me's own scheme. -->
+        <activity
+            android:name=".MatrixRedirectActivity"
+            android:exported="true"
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="${applicationId}" />
+            </intent-filter>
+        </activity>
+
         <!-- Health Connect's privacy policy / rationale screen. Without the intent filter Health Connect
              (Android 13 and older) will not show this app's permission request at all. -->
         <activity

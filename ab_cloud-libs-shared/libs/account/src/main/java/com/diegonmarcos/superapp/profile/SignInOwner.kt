@@ -110,6 +110,15 @@ object SignInOwner {
         return SignInContract.parseSession(provider, true, r.getString(AccountData.KEY_VALUE), null, System.currentTimeMillis())
     }
 
+    /** #2498 the waiting Matrix session, once: Cloud Me's own, or asked of Cloud Me by the door; "" when none waits. */
+    fun matrixSession(ctx: Context): String {
+        if (isOwner(ctx)) return MatrixOAuthSessions.take()
+        val r = runCatching {
+            ctx.contentResolver.call(Uri.parse("content://${VaultStoreProvider.AUTHORITY}"), VaultStoreProvider.METHOD_MATRIX_SESSION, null, null)
+        }.getOrNull() ?: return ""
+        return if (r.getBoolean(AccountData.KEY_OK)) r.getString(AccountData.KEY_VALUE).orEmpty() else ""
+    }
+
     /** This host's own answer: a forge token it filed, else the last vault fetch and the way that made it. No secret leaves. */
     fun local(ctx: Context, provider: String): SignInContract.Status = runCatching {
         val vault = AccountVault(ctx)

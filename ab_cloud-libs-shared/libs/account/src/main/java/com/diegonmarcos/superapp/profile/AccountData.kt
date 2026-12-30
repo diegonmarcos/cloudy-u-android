@@ -314,6 +314,12 @@ object AccountData {
                     if (who != ctx.packageName && !AccountVault(ctx).grants.allow(who, com.diegonmarcos.superapp.fleetendpoints.MailOAuthContract.GRANT_REQUEST)) error("no grant for $who")
                     else if (method == com.diegonmarcos.superapp.fleetendpoints.MailOAuthContract.METHOD_CODE_START) MailOAuthCodeSessions.start(ctx, arg, who) else MailOAuthCodeSessions.finish(ctx, arg)
                 }
+                // #2498 the Matrix session Cloud Me signed in, taken once by a fleet app: grant `matrix.oauth`, default deny
+                MatrixOAuthSessions.METHOD_SESSION -> {
+                    val who = caller(ctx)
+                    if (who != ctx.packageName && !AccountVault(ctx).grants.allow(who, MatrixOAuthSessions.GRANT)) error("no grant for $who")
+                    else Bundle().apply { putBoolean(KEY_OK, true); putString(MatrixOAuthSessions.KEY_JSON, SignInOwner.matrixSession(ctx)) }
+                }
                 com.diegonmarcos.superapp.fleetendpoints.MailAccountsContract.METHOD -> {
                     val who = caller(ctx)
                     val vault = AccountVault(ctx)

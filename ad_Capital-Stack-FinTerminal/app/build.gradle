@@ -254,6 +254,12 @@ dependencies {
     // themes.xml's parent, Theme.Material3.Dark.NoActionBar, lives here.
     implementation 'com.google.android.material:material:1.12.0'
 
+    // #2490 what src/commonMain names beyond libs:platform, for every target (the browser sees commonMain dependencies only)
+    commonMainImplementation project(':libs:ui-kit')
+    commonMainImplementation project(':libs:bottomnav')
+    commonMainImplementation project(':libs:ui-nav-bars')
+    commonMainImplementation project(':libs:home-grid')
+    commonMainImplementation project(':libs:platform')
     // #2389 the platform seams of src/commonMain (fleetFormat so far) and the JSON tree its parsers read.
     implementation project(':libs:platform')
     commonMainImplementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'
@@ -261,4 +267,31 @@ dependencies {
     // Android's own org.json at runtime; the real library for the JVM suite.
     testImplementation 'org.json:json:20240303'
     testImplementation 'junit:junit:4.13.2'
+}
+
+// ── #2490 the web build (-Pfleet.wasm=true): the same src/commonMain as the APK, with the browser actuals of src/wasmJsMain ──
+if (findProperty('fleet.wasm') == 'true') {
+    apply plugin: 'org.jetbrains.compose'   // puts skiko.mjs beside the page and the tests; the root declares the version
+    kotlin {
+        wasmJs {
+            browser { testTask { useKarma { useChromeHeadless() } } }
+        }
+        sourceSets {
+            commonMain.dependencies {
+                implementation 'org.jetbrains.compose.runtime:runtime:1.9.3'
+                implementation 'org.jetbrains.compose.foundation:foundation:1.9.3'
+                implementation 'org.jetbrains.compose.material3:material3:1.9.0'
+                implementation 'org.jetbrains.compose.ui:ui:1.9.3'
+                implementation 'org.jetbrains.compose.material:material-icons-extended:1.7.3'
+                implementation 'org.jetbrains.kotlinx:kotlinx-datetime:0.7.1'
+                implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0'
+            }
+            wasmJsMain.dependencies { implementation npm('@js-joda/timezone', '2.22.0') }
+            wasmJsTest.dependencies { implementation 'org.jetbrains.kotlin:kotlin-test' }
+        }
+    }
+    // A red browser test must say what it got: Karma's default names only the exception class.
+    tasks.withType(AbstractTestTask).configureEach {
+        testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
+    }
 }

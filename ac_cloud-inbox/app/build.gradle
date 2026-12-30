@@ -138,6 +138,7 @@ kotlin.sourceSets.commonMain.kotlin.srcDir(fleetBridges.map { it.outputs.files.s
 dependencies {
     implementation project(':libs:core')
     implementation project(':libs:fleet-endpoints-android')
+    implementation project(':libs:perms')   // #2498 GrantRetry: the matrix.oauth grant is asked in the background
     implementation project(':libs:platform')
     implementation project(':libs:bottomnav')
     implementation project(':libs:ui-icons')
