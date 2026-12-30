@@ -38,6 +38,8 @@ data class DeploysPlatform(
     val probe: suspend (url: String) -> DeployWebapps.Probe = { DeployWebapps.Probe(null, "no HTTP check on this platform") },
     /** #2464 Run now: POST /workflows/dispatch with [body], answering what happened; null on a platform that holds no credential to send. */
     val runWorkflow: (suspend (body: String, what: String) -> String)? = null,
+    /** #2496 the published containers declaration, read when the API cannot answer; null = not read on this platform. */
+    val published: (suspend () -> String?)? = null,
     /** #2481 small settings of the pages (theme, subpage). */
     val loadPref: (String) -> String? = { null },
     val savePref: (String, String) -> Unit = { _, _ -> },
@@ -168,7 +170,7 @@ fun DeploysHost(
     val keys = DeploysPage.keys(hosts)
     LaunchedEffect(page, keys, visible) {
         if (!visible) return@LaunchedEffect
-        ContainersSource.refresh(platform.src)
+        ContainersSource.refresh(platform.src, platform.published)
         refresh(keys, false)
         while (true) {
             delay(DeploysPage.EVERY_MS)
@@ -177,12 +179,15 @@ fun DeploysHost(
         }
     }
     val input = remember(reads, version, now) { DeploysPage.input(reads, hosts, ContainersSource.current(), now) }
-    val ui = remember(page, input, busy, compare) { if (compare) DeploysPage.compareUi(input, reads, busy) else DeploysPage.ui(page, input, reads, busy) }
-    if (overview) return DeployOverview(ui) { scope.launch { ContainersSource.refresh(platform.src); refresh(keys, true); tick++ } }
+    val declaration = ContainersSource.status
+    val ui = remember(page, input, busy, compare, declaration) {
+        (if (compare) DeploysPage.compareUi(input, reads, busy) else DeploysPage.ui(page, input, reads, busy)).let { it.copy(sources = listOfNotNull(declaration) + it.sources) }
+    }
+    if (overview) return DeployOverview(ui) { scope.launch { ContainersSource.refresh(platform.src, platform.published); refresh(keys, true); tick++ } }
     DeploysScreen(
         ui, view,
         onView = { view = it; platform.saveView(page, it) },
-        onRefresh = { scope.launch { ContainersSource.refresh(platform.src); refresh(keys, true); tick++ } },
+        onRefresh = { scope.launch { ContainersSource.refresh(platform.src, platform.published); refresh(keys, true); tick++ } },
         hostNote = { DeploysModel.hostNote(input.installed, input.hosts, it) },
         onExport = platform.export,
         onLine = { act ->

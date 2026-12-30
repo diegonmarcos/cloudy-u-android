@@ -561,6 +561,7 @@ private fun deploysPlatform(platform: AppPlatform, live: FleetLive): DeploysPlat
         loadPref = { platform.kv("c3_deploys").getString(it) },
         savePref = { k, v -> platform.kv("c3_deploys").putString(k, v) },
         openUrl = { platform.actions.openUrl(it) },
+        published = { C3Http.get(ContainersSource.PUBLISHED_URL).takeIf { it.code in 200..299 }?.body },
         probe = { u ->
             runCatching { DeployWebapps.Probe(platform.http.send(FleetRequest("https://$u", method = "HEAD")).code) }
                 .getOrElse { DeployWebapps.Probe(null, it.message ?: "the browser cannot read this origin") }
