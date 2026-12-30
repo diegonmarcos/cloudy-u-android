@@ -143,7 +143,7 @@
       "ship_has_published_nothing_guard": true,
       "ship_runs_testers": true,
       "unit_task_declared": true,
-      "unit_test_sources": 1,
+      "unit_test_sources": 2,
       "workflow": "ship-cloud-contacts.yml"
     },
     "ac_cloud-dialer": {
@@ -197,7 +197,7 @@
       "ship_has_published_nothing_guard": true,
       "ship_runs_testers": true,
       "unit_task_declared": true,
-      "unit_test_sources": 982,
+      "unit_test_sources": 983,
       "workflow": "ship-cloud-mail.yml"
     },
     "ac_cloud-matrix": {

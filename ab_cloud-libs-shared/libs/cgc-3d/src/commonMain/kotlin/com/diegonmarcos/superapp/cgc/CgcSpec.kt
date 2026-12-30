@@ -1,7 +1,6 @@
 package com.diegonmarcos.superapp.cgc
 
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.json.JsonObject
 
 /**
  * One card of a category. What it does depends on the category's [CgcCategory.kind]:
@@ -76,47 +75,44 @@ data class CgcSpec(
 
         /** Parses the declaration; a malformed document gives an empty spec (the editor then shows nothing rather than crash). */
         fun parse(json: String): CgcSpec {
-            val o = runCatching { JSONObject(json) }.getOrNull() ?: return CgcSpec("{}", "", emptyList(), emptyMap(), null, emptyMap())
-            val cats = objects(o.optJSONArray("categories")).map { c ->
-                val kind = c.optString("kind")
+            val o = jsonOrNull(json) ?: return CgcSpec("{}", "", emptyList(), emptyMap(), null, emptyMap())
+            val cats = o.arr("categories").objects().map { c ->
+                val kind = c.str("kind")
                 CgcCategory(
-                    id = c.optString("id"),
-                    label = c.optString("label"),
-                    title = c.optString("title").ifEmpty { c.optString("label") },
-                    icon = c.optString("icon"),
+                    id = c.str("id"),
+                    label = c.str("label"),
+                    title = c.str("title").ifEmpty { c.str("label") },
+                    icon = c.str("icon"),
                     kind = kind,
-                    targets = strings(c.optJSONArray("targets")),
-                    options = objects(c.optJSONArray("options")).map { option(it) },
-                    soon = c.optBoolean("soon", false) || kind !in WIRED_KINDS,
+                    targets = c.arr("targets").strings().filter { it.isNotEmpty() },
+                    options = c.arr("options").objects().map { option(it) },
+                    soon = c.bool("soon") || kind !in WIRED_KINDS,
                 )
             }
-            val d = o.optJSONObject("default")
+            val d = o.obj("default")
             val defaults = cats.associate { c ->
-                c.id to (d?.optString(c.id)?.takeIf { id -> c.options.any { it.id == id } } ?: c.options.firstOrNull()?.id.orEmpty())
+                c.id to (d?.str(c.id)?.takeIf { id -> c.options.any { it.id == id } } ?: c.options.firstOrNull()?.id.orEmpty())
             }
-            val ai = o.optJSONObject("ai")?.let {
-                CgcAiDecl(it.optString("id"), it.optString("endpoint"), it.optString("model"), it.optString("key_slot"),
-                    it.optString("signup"), it.optString("referer"), it.optString("title"), it.optString("relay_use"))
+            val ai = o.obj("ai")?.let {
+                CgcAiDecl(it.str("id"), it.str("endpoint"), it.str("model"), it.str("key_slot"),
+                    it.str("signup"), it.str("referer"), it.str("title"), it.str("relay_use"))
             }
-            val ui = o.optJSONObject("ui")?.let { u -> u.keys().asSequence().filter { !it.startsWith("_") }.associateWith { u.optString(it) } } ?: emptyMap()
-            return CgcSpec(o.optJSONObject("scene")?.toString() ?: "{}", o.optString("engine"), cats, defaults, ai, ui)
+            val ui = o.obj("ui")?.let { u -> u.keys.filter { !it.startsWith("_") }.associateWith { u.str(it) } } ?: emptyMap()
+            return CgcSpec(o.obj("scene")?.toString() ?: "{}", o.str("engine"), cats, defaults, ai, ui)
         }
 
-        private fun option(o: JSONObject): CgcOption {
-            val vis = o.optJSONObject("visible")
-            val mor = o.optJSONObject("morphs")
+        private fun option(o: JsonObject): CgcOption {
+            val vis = o.obj("visible")
+            val mor = o.obj("morphs")
             return CgcOption(
-                id = o.optString("id"),
-                label = o.optString("label"),
-                clip = o.optString("clip").ifEmpty { null },
-                color = if (o.isNull("color")) null else o.optString("color").ifEmpty { null },
-                visible = vis?.keys()?.asSequence()?.associateWith { vis.optBoolean(it) } ?: emptyMap(),
-                morphs = mor?.keys()?.asSequence()?.associateWith { mor.optDouble(it, 0.0) } ?: emptyMap(),
-                thumb = o.optString("thumb").ifEmpty { null },
+                id = o.str("id"),
+                label = o.str("label"),
+                clip = o.str("clip").ifEmpty { null },
+                color = if (o.isNull("color")) null else o.str("color").ifEmpty { null },
+                visible = vis?.keys?.associateWith { vis.bool(it) } ?: emptyMap(),
+                morphs = mor?.keys?.associateWith { mor.str(it).toDoubleOrNull() ?: 0.0 } ?: emptyMap(),
+                thumb = o.str("thumb").ifEmpty { null },
             )
         }
-
-        private fun objects(a: JSONArray?): List<JSONObject> = if (a == null) emptyList() else (0 until a.length()).mapNotNull { a.optJSONObject(it) }
-        private fun strings(a: JSONArray?): List<String> = if (a == null) emptyList() else (0 until a.length()).map { a.optString(it) }.filter { it.isNotEmpty() }
     }
 }

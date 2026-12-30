@@ -1,52 +1,29 @@
 package com.diegonmarcos.superapp.cad
 
+import com.diegonmarcos.superapp.cad.CadLibraries.CORE_ROWS
 import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
 
-/** A derived file of a model: the view the app renders (a GLB) or another derivative (IFC). [tool] is its provenance. */
-data class ModelView(
-    val path: String, val format: String, val size: Long, val sha256: String,
-    val tool: String = "", val vertices: Long = -1, val triangles: Long = -1,
-    /** A view bundled in the APK (path under assets/): drawn from there, never fetched. Blank = fetched from the originals repo at [path]. */
-    val asset: String = "",
-    /** #1664 the preview image of the view (path under assets/, a JPEG rendered from the GLB by tools/make-thumbs.mjs); blank = none declared. */
-    val thumb: String = "",
-)
+/** #2490 the org.json readers as they were before the move to kotlinx.serialization: the oracle of [ParityTest]. */
+private object Legacy {
+    fun libraries(json: String): List<CadLibrary> {
+        val root = runCatching { JSONObject(json) }.getOrNull() ?: return emptyList()
+        return root.keys().asSequence().filterNot { it.startsWith("_") }.mapNotNull { id ->
+            val o = root.optJSONObject(id) ?: return@mapNotNull null
+            val fa = o.optJSONArray("formats")
+            val formats = (0 until (fa?.length() ?: 0)).mapNotNull { fa!!.optJSONObject(it) }.map { f ->
+                val e = f.optJSONArray("ext")
+                LibFormat((0 until (e?.length() ?: 0)).map { e!!.optString(it) }, f.optString("label"), f.optString("purpose"))
+            }
+            val c = o.optJSONObject("core")
+            CadLibrary(id, o.optString("title", id), o.optString("subtitle"), o.optString("default_model"), formats,
+                CORE_ROWS.associateWith { c?.optString(it).orEmpty() })
+        }.toList()
+    }
 
-/** A declared category of the model data (the Model filter): [id] is what a model names, [label] what the filter shows. */
-data class ModelCategory(val id: String, val label: String)
-
-data class Model(
-    val id: String,
-    val name: String,
-    val library: String,
-    val format: String,
-    val path: String,
-    val source: String,
-    val licence: String,
-    val size: Long,
-    val sha256: String,
-    val view: ModelView?,
-    val conversion: String,
-    /** #1542 the declared metadata the table and the model page show; every field is optional in the data (blank / -1 = not declared). */
-    val category: String = "",
-    val software: String = "",
-    val updated: String = "",
-    val units: String = "",
-    val vertices: Long = -1,
-    val triangles: Long = -1,
-    val bboxMin: List<Double> = emptyList(),
-    val bboxMax: List<Double> = emptyList(),
-    val materialCount: Int = -1,
-    val materials: List<String> = emptyList(),
-    val layerCount: Int = -1,
-    val layers: List<String> = emptyList(),
-    val componentCount: Int = -1,
-    val derived: List<ModelView> = emptyList(),
-    val log: List<String> = emptyList(),
-)
-
-/** models.json of the public LFS repo hardtech-db-models (#1404, schema 2 #1542). An entry missing id/path/format or with no valid sha256 is dropped. */
-object ModelManifest {
     private val SHA = Regex("^[0-9a-f]{64}$")
 
     fun parse(json: String): List<Model> {
@@ -88,4 +65,33 @@ object ModelManifest {
 
     private fun strs(a: org.json.JSONArray?): List<String> = (0 until (a?.length() ?: 0)).map { a!!.optString(it) }
     private fun nums(a: org.json.JSONArray?): List<Double> = (0 until (a?.length() ?: 0)).map { a!!.optDouble(it) }
+}
+
+/** #2490 field-equal: what the app's real documents read as, before and after. */
+class ParityTest {
+    private fun repo(path: String): File = generateSequence(File("").absoluteFile) { it.parentFile }.map { File(it, path) }.first { it.exists() }
+    private val manifest = repo("ad_Hardtech-CAD/app/src/main/assets/cad/models.json").readText()
+    private val build = JSONObject(repo("ad_Hardtech-CAD/build.json").readText())
+
+    /** A derived view, a bundled one, missing and null fields, numbers written as text. */
+    private val edge = """{"categories":[{"id":"a"},{"id":""},{"id":"b","label":"Bee"}],"models":[
+      {"id":"x","path":"p/x.STP","format":"STP","sha256":"${"A".repeat(64)}","size":"12","source":null,"stats":{"vertices":3},
+       "bbox":{"min":[0,1.5,"2"],"max":[1,2,3]},"materials":["m",2],"material_count":"2","view":{"asset":"cad/x.glb","sha256":"${"b".repeat(64)}"},
+       "derived":[{"path":"d/x.ifc","sha256":"${"c".repeat(64)}"},{"path":"bad"}],"conversion_log":["one"]},
+      {"id":"y","path":"y.glb","format":"glb","sha256":"short"}, 7]}"""
+
+    @Test fun manifestAndCategoriesReadTheSame() {
+        for (doc in listOf(manifest, edge, "not json", "[]", "{}")) {
+            assertEquals(Legacy.parse(doc), ModelManifest.parse(doc))
+            assertEquals(Legacy.categories(doc), ModelManifest.categories(doc))
+        }
+        assertTrue("the bundled manifest has models", ModelManifest.parse(manifest).isNotEmpty())
+    }
+
+    @Test fun librariesReadTheSame() {
+        val doc = build.getJSONObject("ui").getJSONObject("libraries").toString()
+        // org.json's JVM object has no key order, Android's and kotlinx's keep the document's
+        assertEquals(Legacy.libraries(doc).sortedBy { it.id }, CadLibraries.parse(doc).sortedBy { it.id })
+        assertTrue(CadLibraries.parse(doc).isNotEmpty())
+    }
 }
