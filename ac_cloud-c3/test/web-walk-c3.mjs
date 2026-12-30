@@ -53,4 +53,4 @@ for (const id of pages) {
 await browser.close();
 for (const b of bad) console.log("FAIL " + b);
 console.log(`web walk of Cloud C3: ${pages.length} page(s), ${seen.size} distinct, ${bad.length} failure(s); shots in ${shots}`);
-process.exit(bad.length || !pages.length ? 1 : 0);
+process.exitCode = bad.length || !pages.length ? 1 : 0;   // not process.exit(): it cuts the lines still being written to the CI log

@@ -70,7 +70,7 @@ abstract class TerminalTestCase {
         assertEquals(expectedResponse, mOutput.getOutputAndClear())
     }
 
-    protected fun withTerminalSized(columns: Int, rows: Int): TerminalTestCase {
+    fun withTerminalSized(columns: Int, rows: Int): TerminalTestCase {
         // The tests aren't currently using the client, so a null client will suffice
         mTerminal = TerminalEmulator(mOutput, columns, rows, INITIAL_CELL_WIDTH_PIXELS, INITIAL_CELL_HEIGHT_PIXELS, rows * 2, null)
         return this
@@ -82,13 +82,16 @@ abstract class TerminalTestCase {
         for (i in rows.indices) assertLineIs(-i - 1, rows[i])
     }
 
-    protected fun assertInvariants(): TerminalTestCase {
+    fun assertInvariants(): TerminalTestCase {
         val screen = mTerminal.getScreen()
         val lines = screen.mLines
 
+        // TerminalRow does not override equals, so the set holds identities. Messages are built only on failure: this runs after every input, over up
+        // to 2000 history rows, and a slow test makes the headless browser's test runner drop the connection.
+        val seen = HashSet<TerminalRow>()
         for (i in lines.indices) {
             val line = lines[i] ?: continue
-            assertTrue("Line exists at multiple places: $i", (0 until i).none { lines[it] === line })
+            if (!seen.add(line)) fail("Line exists at multiple places: $i")
             val text = line.mText
             val usedChars = line.getSpaceUsed()
             var currentColumn = 0
@@ -98,20 +101,20 @@ abstract class TerminalTestCase {
                 val codePoint: Int
                 if (c.isHighSurrogate()) {
                     val lowSurrogate = text[++j]
-                    assertTrue("High surrogate without following low surrogate", lowSurrogate.isLowSurrogate())
+                    if (!lowSurrogate.isLowSurrogate()) fail("High surrogate without following low surrogate")
                     codePoint = 0x10000 + ((c.code - 0xD800) shl 10) + (lowSurrogate.code - 0xDC00)
                 } else {
-                    assertFalse("Low surrogate without preceding high surrogate", c.isLowSurrogate())
+                    if (c.isLowSurrogate()) fail("Low surrogate without preceding high surrogate")
                     codePoint = c.code
                 }
-                assertTrue("Screen should never contain unassigned characters", mOutput.isAssigned(codePoint))
+                if (!mOutput.isAssigned(codePoint)) fail("Screen should never contain unassigned characters")
                 val width = WcWidth.width(codePoint)
-                assertFalse("The first column should not start with combining character", currentColumn == 0 && width < 0)
+                if (currentColumn == 0 && width < 0) fail("The first column should not start with combining character")
                 if (width > 0) currentColumn += width
                 j++
             }
-            assertEquals("Line whose width does not match screens. line=" + text.concatToString(0, line.getSpaceUsed()),
-                screen.mColumns, currentColumn)
+            if (screen.mColumns != currentColumn)
+                fail("Line whose width does not match screens: $currentColumn, not ${screen.mColumns}. line=" + text.concatToString(0, usedChars))
         }
 
         assertEquals("The alt buffer should have have no history", mTerminal.mAltBuffer.mTotalRows, mTerminal.mAltBuffer.mScreenRows)
@@ -120,7 +123,7 @@ abstract class TerminalTestCase {
         return this
     }
 
-    protected fun assertLineIs(line: Int, expected: String) {
+    fun assertLineIs(line: Int, expected: String) {
         val l = mTerminal.getScreen().allocateFullLineIfNecessary(mTerminal.getScreen().externalToInternalRow(line))
         val chars = l.mText
         val textLen = l.getSpaceUsed()
@@ -153,7 +156,7 @@ abstract class TerminalTestCase {
         return this
     }
 
-    protected fun assertLineStartsWith(line: Int, vararg codePoints: Int): TerminalTestCase {
+    fun assertLineStartsWith(line: Int, vararg codePoints: Int): TerminalTestCase {
         val chars = mTerminal.getScreen().mLines[mTerminal.getScreen().externalToInternalRow(line)]!!.mText
         var charIndex = 0
         for (i in codePoints.indices) {
@@ -165,7 +168,7 @@ abstract class TerminalTestCase {
         return this
     }
 
-    protected fun placeCursorAndAssert(row: Int, col: Int): TerminalTestCase {
+    fun placeCursorAndAssert(row: Int, col: Int): TerminalTestCase {
         // +1 due to escape sequence being one based.
         enterString("\u001b[" + (row + 1) + ";" + (col + 1) + "H")
         assertCursorAt(row, col)
@@ -182,7 +185,7 @@ abstract class TerminalTestCase {
     /** For testing only. Encoded style according to [TextStyle]. */
     fun getStyleAt(externalRow: Int, column: Int): Long = mTerminal.getScreen().getStyleAt(externalRow, column)
 
-    protected fun effectLine(vararg bits: Int): EffectLine = EffectLine(bits)
+    fun effectLine(vararg bits: Int): EffectLine = EffectLine(bits)
 
     fun assertEffectAttributesSet(vararg lines: EffectLine): TerminalTestCase {
         assertEquals(lines.size, mTerminal.getScreen().mScreenRows)

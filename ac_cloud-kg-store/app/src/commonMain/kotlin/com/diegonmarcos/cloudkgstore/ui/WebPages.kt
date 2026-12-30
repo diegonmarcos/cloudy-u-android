@@ -1,5 +1,6 @@
 package com.diegonmarcos.cloudkgstore.ui
 
+import com.diegonmarcos.cloudkgstore.str
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,58 +15,52 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import com.diegonmarcos.cloudkgstore.KgConfig
 import com.diegonmarcos.cloudkgstore.KgPage
-import com.diegonmarcos.cloudkgstore.KgServices
-import com.diegonmarcos.cloudkgstore.R
+import com.diegonmarcos.cloudkgstore.KgHost
 import com.diegonmarcos.cloudsearch.core.FeedItem
 import com.diegonmarcos.cloudsearch.core.Listing
 import com.diegonmarcos.cloudsearch.core.SearchEngine
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import java.time.Instant
-import java.time.ZoneOffset
 
 /** The Web section's pages. The sources, parsers, feeds and cities are Cloud Search's declaration, run by its linked core. */
 @Composable
-fun WebPage(page: KgPage, svc: KgServices) {
+fun WebPage(page: KgPage, host: KgHost) {
     when (page.kind) {
-        KgConfig.KIND_NEWS -> NewsPage(svc)
-        KgConfig.KIND_VERTICALS -> VerticalsPage(page, svc)
+        KgConfig.KIND_NEWS -> NewsPage(host)
+        KgConfig.KIND_VERTICALS -> VerticalsPage(page, host)
     }
 }
 
-private fun day(ms: Long?): String = ms?.let { Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate().toString() }.orEmpty()
+private fun day(host: KgHost, ms: Long?): String = ms?.let { host.day(it) }.orEmpty()
 
-private fun money(l: Listing): String =
-    l.price?.let { String.format(java.util.Locale.ROOT, "%.2f", it) + (l.currency?.let { c -> " $c" } ?: "") + (l.unit?.let { u -> "/$u" } ?: "") }.orEmpty()
+private fun money(host: KgHost, l: Listing): String =
+    l.price?.let { host.fixed2(it) + (l.currency?.let { c -> " $c" } ?: "") + (l.unit?.let { u -> "/$u" } ?: "") }.orEmpty()
 
 @Composable
-private fun statusLines(statuses: List<SearchEngine.SourceStatus>, svc: KgServices) {
+private fun statusLines(statuses: List<SearchEngine.SourceStatus>, host: KgHost) {
     statuses.forEach { s ->
         val text = when (s.state) {
-            SearchEngine.State.OK, SearchEngine.State.CACHED -> stringResource(R.string.web_source_ok, s.label, s.count)
-            SearchEngine.State.STALE -> stringResource(R.string.web_source_stale, s.label, s.count, s.detail)
-            SearchEngine.State.ERROR -> stringResource(R.string.web_source_error, s.label, s.detail)
-            SearchEngine.State.SKIPPED -> stringResource(R.string.web_source_skipped, s.label, s.detail)
-            SearchEngine.State.LINK -> stringResource(R.string.web_source_link, s.label)
-            SearchEngine.State.DISABLED -> stringResource(R.string.web_source_disabled, s.label, s.detail)
+            SearchEngine.State.OK, SearchEngine.State.CACHED -> str("web_source_ok", s.label, s.count)
+            SearchEngine.State.STALE -> str("web_source_stale", s.label, s.count, s.detail)
+            SearchEngine.State.ERROR -> str("web_source_error", s.label, s.detail)
+            SearchEngine.State.SKIPPED -> str("web_source_skipped", s.label, s.detail)
+            SearchEngine.State.LINK -> str("web_source_link", s.label)
+            SearchEngine.State.DISABLED -> str("web_source_disabled", s.label, s.detail)
         }
         val link = s.link
-        if (link != null) KgRow(text, s.detail, onClick = { svc.open(link) }) else KgNote(text, s.state == SearchEngine.State.ERROR)
+        if (link != null) KgRow(text, s.detail, onClick = { host.open(link) }) else KgNote(text, s.state == SearchEngine.State.ERROR)
     }
 }
 
 // ── Real Estate, Jobs, Business, Media, Shopping ──────────────────────────────────────────────────
 
 @Composable
-private fun VerticalsPage(page: KgPage, svc: KgServices) {
-    val cfg = svc.search
+private fun VerticalsPage(page: KgPage, host: KgHost) {
+    val cfg = host.search
     val verticals = page.verticals.mapNotNull { cfg.vertical(it) }
     if (verticals.isEmpty()) {
-        Column(Modifier.fillMaxSize()) { KgNote(stringResource(R.string.web_undeclared), true) }
+        Column(Modifier.fillMaxSize()) { KgNote(str("web_undeclared"), true) }
         return
     }
     val scope = rememberCoroutineScope()
@@ -79,7 +74,7 @@ private fun VerticalsPage(page: KgPage, svc: KgServices) {
     fun go() {
         busy = true
         scope.launch {
-            result = withContext(Dispatchers.IO) { runCatching { svc.engine.query(v.id, q, city) }.getOrNull() }
+            result = host.io { runCatching { host.engine.query(v.id, q, city) }.getOrNull() }
             busy = false
         }
     }
@@ -88,16 +83,16 @@ private fun VerticalsPage(page: KgPage, svc: KgServices) {
         KgChips(verticals.map { it.id to it.label }, v.id) { vid = it; result = null }
         if (usesCity) KgChips(cfg.cities.map { it.id to it.label }, city) { city = it }
         KgQueryBar(q, { q = it }, v.placeholder.ifBlank { v.title }, busy, ::go)
-        KgNote(if (busy) stringResource(R.string.status_busy) else result?.let { stringResource(R.string.web_count, it.listings.size) }.orEmpty())
+        KgNote(if (busy) str("status_busy") else result?.let { str("web_count", it.listings.size) }.orEmpty())
         LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
             items(result?.listings.orEmpty(), key = { it.key }) { l ->
                 KgRow(
                     l.title, l.subtitle,
-                    listOf(money(l), l.location.orEmpty(), day(l.date), l.source).filter { it.isNotBlank() }.joinToString(" · "),
-                    onClick = l.url?.let { u -> ({ svc.open(u) }) },
+                    listOf(money(host, l), l.location.orEmpty(), day(host, l.date), l.source).filter { it.isNotBlank() }.joinToString(" · "),
+                    onClick = l.url?.let { u -> ({ host.open(u) }) },
                 )
             }
-            item { Column { statusLines(result?.statuses.orEmpty(), svc) } }
+            item { Column { statusLines(result?.statuses.orEmpty(), host) } }
         }
     }
 }
@@ -105,10 +100,10 @@ private fun VerticalsPage(page: KgPage, svc: KgServices) {
 // ── News ──────────────────────────────────────────────────────────────────────────────────────────
 
 @Composable
-private fun NewsPage(svc: KgServices) {
-    val cfg = svc.search
+private fun NewsPage(host: KgHost) {
+    val cfg = host.search
     if (cfg.newsPages.isEmpty()) {
-        Column(Modifier.fillMaxSize()) { KgNote(stringResource(R.string.web_undeclared), true) }
+        Column(Modifier.fillMaxSize()) { KgNote(str("web_undeclared"), true) }
         return
     }
     val scope = rememberCoroutineScope()
@@ -120,7 +115,7 @@ private fun NewsPage(svc: KgServices) {
     fun load() {
         busy = true
         scope.launch {
-            result = withContext(Dispatchers.IO) { runCatching { svc.engine.feedOf(fid) }.getOrNull() }
+            result = host.io { runCatching { host.engine.feedOf(fid) }.getOrNull() }
             busy = false
         }
     }
@@ -129,12 +124,12 @@ private fun NewsPage(svc: KgServices) {
         KgChips(cfg.newsPages.map { it.id to it.id }, np.id) { pid = it; fid = cfg.newsPage(it)?.feeds?.firstOrNull().orEmpty(); result = null }
         KgChips(np.feeds.map { it to (cfg.feeds[it]?.label ?: it) }, fid) { fid = it; result = null }
         KgNote(np.blurb)
-        KgNote(if (busy) stringResource(R.string.status_busy) else result?.let { stringResource(R.string.web_count, it.items.size) }.orEmpty())
+        KgNote(if (busy) str("status_busy") else result?.let { str("web_count", it.items.size) }.orEmpty())
         LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
             items(result?.items.orEmpty()) { n: FeedItem ->
-                KgRow(n.title, n.text, listOf(day(n.date), n.feed).filter { it.isNotBlank() }.joinToString(" · "), onClick = n.url?.let { u -> ({ svc.open(u) }) })
+                KgRow(n.title, n.text, listOf(day(host, n.date), n.feed).filter { it.isNotBlank() }.joinToString(" · "), onClick = n.url?.let { u -> ({ host.open(u) }) })
             }
-            item { Column { statusLines(result?.statuses.orEmpty(), svc) } }
+            item { Column { statusLines(result?.statuses.orEmpty(), host) } }
         }
     }
 }

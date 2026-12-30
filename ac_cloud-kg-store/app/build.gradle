@@ -1,6 +1,6 @@
 plugins {
     id 'com.android.application'
-    id 'org.jetbrains.kotlin.android'
+    id 'fleet.kmp.app'   // #2490 Kotlin Multiplatform: androidTarget, src/commonMain, wasm
     id 'org.jetbrains.kotlin.plugin.compose'
 }
 
@@ -188,15 +188,14 @@ android {
         }
     }
 
-    // #2352 logic that no longer names Android, for the APK now and the web build when the app's screens follow
-    sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
-
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = '17' }
 }
+
+// #2490 the assistant page draws libs:ai, which is not a multiplatform module yet: the one file joins each host's sources
+kotlin.sourceSets.androidMain.kotlin.srcDir('src/assistant/kotlin')
 
 dependencies {
     implementation project(':libs:core')
@@ -220,6 +219,7 @@ dependencies {
     implementation project(':libs:ai')
     implementation project(':libs:model-catalogue')
     // #1207 Cloud Search's plain-JVM core, by reference: the declared sources and parsers, the query engine, the CGC and MCP protocol.
+    // (the web build compiles its shared sources instead, below)
     implementation project(':search-core')
 
     implementation platform('androidx.compose:compose-bom:2025.11.01')
@@ -248,4 +248,55 @@ dependencies {
 tasks.withType(Test).configureEach {
     systemProperty 'robolectric.dependency.repo.url', 'https://maven-central.storage-download.googleapis.com/maven2/'
     systemProperty 'robolectric.dependency.repo.id', 'MavenCentralGoogleMirror'
+}
+
+// ── #2490 the web build (-Pfleet.wasm=true): :app:wasmJsBrowserDistribution, from the same src/commonMain as the APK ──
+if (findProperty('fleet.wasm') == 'true') {
+    apply plugin: 'org.jetbrains.compose'   // puts skiko.mjs beside the page; the root declares the version
+
+    // what the APK reads from BuildConfig, Cloud Store's dataset and libs:ai's assets; every source is a file of this public repo
+    def json = { o -> groovy.json.JsonOutput.toJson(o) }
+    def decoded = { String b64 -> new String(b64.decodeBase64(), 'UTF-8') }
+    ext.fleetWebDocs = [
+        search        : json(searchDecl),
+        services      : decoded(fleetServicesB64),
+        apps          : decoded(fleetAppsB64),
+        ports         : decoded(debugPortsB64),
+        kg            : new File(rootDir, '../data/fleet/app/com.diegonmarcos.cloudkgstore/kg.json').getText('UTF-8'),
+        me            : json(meDecl),
+        me_raw        : buildJson.web.me_raw,
+        gateway_url   : aiGatewayUrl,
+        version_name  : android.defaultConfig.versionName,
+        git_sha       : shortSha,
+    ] + ['ai/ai-design.json', 'ai/ai-tasks.json', 'ai/ai-catalogue.json', 'ai/model-tabs.json', 'ai/models-snapshot.json'].collectEntries {
+        [("asset:${it}".toString()): new File(rootDir, "../ab_cloud-libs-shared/libs/ai/src/main/assets/${it}").getText('UTF-8')]
+    } + ['agents/agents.json', 'models/catalogue.json'].collectEntries {
+        [("asset:${it}".toString()): new File(rootDir, "../ab_cloud-libs-shared/libs/model-catalogue/src/main/assets/${it}").getText('UTF-8')]
+    }
+    apply from: '../../ab_cloud-libs-shared/web-host/fleet-web.gradle'   // Main.kt, index.html, strings, colours, declarations
+
+    // search-core's browser halves join commonMain beside src/webExpect, so the actuals need their keyword
+    def corePlatform = tasks.register('kgWebCorePlatform', Sync) {
+        from('../../ac_cloud-search/core/src/wasmJsMain/kotlin') {
+            filter { String line ->
+                line.replaceAll(/^internal fun /, 'internal actual fun ')
+                    .replaceAll(/^class Cache\(/, 'actual class Cache(')
+                    .replaceAll(/^    data class Entry\(val body: String, val at: Long\)/, '    actual data class Entry(actual val body: String, actual val at: Long)')
+                    .replaceAll(/^    fun (put|get)\(/, '    actual fun $1(')
+            }
+        }
+        into layout.buildDirectory.dir('generated/kg/wasmCore')
+    }
+
+    kotlin {
+        sourceSets {
+            commonMain.kotlin.srcDir('../../ac_cloud-search/core/src/commonMain/kotlin')
+            commonMain.kotlin.srcDir('src/webExpect/kotlin')
+            wasmJsMain.dependencies { implementation project(':libs:model-catalogue') }
+            wasmJsMain.kotlin.srcDir(corePlatform)
+            wasmJsMain.kotlin.srcDir('src/assistant/kotlin')
+            wasmJsMain.kotlin.srcDir('../../ab_cloud-libs-shared/libs/ai/src/commonMain/kotlin')
+            wasmJsMain.kotlin.srcDir('../../ab_cloud-libs-shared/libs/ai/src/wasmJsMain/kotlin')
+        }
+    }
 }
