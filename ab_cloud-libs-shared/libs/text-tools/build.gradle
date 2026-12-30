@@ -15,60 +15,29 @@
 // Deliberately dependency-free beyond core-ktx: every constellation app links this,
 // so anything added here is added to all of them.
 
-// Kotlin Multiplatform (#2490): commonMain is also compiled to Kotlin/Wasm. The Android sources stay in src/main (AGP 8 consumers only; an
-// AGP 9 consumer first moves them to src/androidMain).
-def lib_namespace = 'com.diegonmarcos.superapp.texttools'
-// BEGIN fleet-kmp-android (#2463: byte-equal in every lib that carries it, cloud-android-kmp-lib-block-guard.py; set lib_namespace above it)
-// The consumer picks the AGP: AGP 9 only allows com.android.kotlin.multiplatform.library, AGP 8 only com.android.library.
-def agp9 = com.android.Version.ANDROID_GRADLE_PLUGIN_VERSION.tokenize('.')[0].toInteger() >= 9
-apply plugin: 'org.jetbrains.kotlin.multiplatform'
-apply plugin: agp9 ? 'com.android.kotlin.multiplatform.library' : 'com.android.library'
-apply plugin: 'org.jetbrains.kotlin.plugin.compose'
-
-kotlin {
-    def jvm17 = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
-    if (agp9) {
-        androidLibrary {
-            namespace = lib_namespace
-            compileSdk = 36
-            minSdk = 26
-            compilerOptions { jvmTarget.set(jvm17) }
-        }
-    } else {
-        androidTarget { compilerOptions { jvmTarget.set(jvm17) } }
-    }
+plugins {
+    id 'com.android.library'
+    id 'org.jetbrains.kotlin.android'
 }
 
-if (!agp9) android {
-    namespace lib_namespace
+android {
+    namespace 'com.diegonmarcos.superapp.texttools'
     compileSdk 36
-    defaultConfig { minSdk 26 }
-    buildFeatures { compose = true }
+    defaultConfig {
+        minSdk 26
+    }
+    buildFeatures {
+        aidl true
+    }
+    // #2367 the contract (who holds the tools, the reply shape) lives in src/commonMain/kotlin so the web build compiles the same file
+    sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+    kotlinOptions { jvmTarget = '17' }
 }
-// END fleet-kmp-android
-
-// the web side only for a build that asks (libs:ui-kit says why)
-def web = findProperty('fleet.wasm') == 'true'
-kotlin {
-    if (web) wasmJs { browser() }
-}
-
-if (!agp9) {
-    android.sourceSets.main {
-        manifest.srcFile 'src/main/AndroidManifest.xml'
-        java.srcDirs += 'src/main/java'
-        aidl.srcDirs += 'src/main/aidl'
-    }
-    kotlin.sourceSets.androidMain.kotlin.srcDir('src/main/java')
-}
-if (!agp9) android.buildFeatures { aidl true }
 
 dependencies {
-    // the shared Android block applies the Compose compiler, which wants the runtime on the classpath
-    commonMainImplementation 'org.jetbrains.compose.runtime:runtime:1.9.3'
-    androidMainImplementation 'androidx.core:core-ktx:1.13.1'
+    implementation 'androidx.core:core-ktx:1.13.1'
 }
