@@ -4,11 +4,13 @@ import android.app.Application
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.diegonmarcos.superapp.ui.KitPageHarness
+import kotlinx.serialization.json.JsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -24,6 +26,23 @@ import org.robolectric.annotation.Config
 class HeritageTest : KitPageHarness() {
     private val fixture = javaClass.getResource("/heritage/family.json")!!.readText()
     private fun doc() = HeritageDoc.parse(fixture)
+
+    /** A source that serves [text] (null = unreachable) and remembers what was cached. */
+    private class Served(private val text: String?, var cache: String? = null) {
+        val source = HeritageSource({ cache }, { text ?: error("PrivateNoCredential 404") }, { cache = it })
+    }
+
+    private fun drawnFamilies(d: HeritageDoc) = treeLayout(d).edges.map { it.family }.toSet()
+
+    /** The fixture with its last family gone: the mutant the family check must catch. */
+    private fun familyDropped(): String {
+        val root = parseJson(fixture) as JsonObject
+        val trees = root["trees"] as JsonObject
+        val (id, tree) = trees.entries.first()
+        val families = (tree as JsonObject)["families"] as JsonObject
+        val cut = JsonObject(tree + ("families" to JsonObject(families - families.keys.last())))
+        return prettyJson(JsonObject(root + ("trees" to JsonObject(trees + (id to cut)))))
+    }
 
     @Test fun `the document round trips with no field lost`() {
         val d = doc()
@@ -87,6 +106,68 @@ class HeritageTest : KitPageHarness() {
         compose.onNodeWithTag(HeritageTags.EDITOR).assertExists()
         compose.onNodeWithText("Valid JSON · 78 people").assertExists()
         assertEquals("looking changes nothing", "", saved)
+    }
+
+    @Test fun `the published tree loads at start with no import`() {
+        val served = Served(fixture)
+        var saved: String? = null
+        var picked = false
+        showKit { HeritageScreen({ null }, { saved = it }, { picked = true }, {}, null, source = served.source) }
+        compose.onNodeWithText("78 people").assertExists()
+        for (id in doc().people.keys) compose.onNodeWithTag(HeritageTags.card(id)).assertExists()
+        compose.onNodeWithTag(HeritageTags.EMPTY).assertDoesNotExist()
+        assertEquals(fixture, served.cache)
+        assertNull("nothing edited, nothing stored as an edit", saved)
+        assertTrue(!picked)
+    }
+
+    @Test fun `unreachable shows the cached copy, and says so`() {
+        showKit { HeritageScreen({ null }, {}, {}, {}, null, source = Served(null, cache = fixture).source) }
+        compose.onNodeWithTag(HeritageTags.card("p_focus")).assertExists()
+        compose.onNodeWithTag(HeritageTags.STATUS).assertExists()
+    }
+
+    @Test fun `unreachable with no copy keeps Import and Create`() {
+        showKit { HeritageScreen({ null }, {}, {}, {}, null, source = Served(null).source) }
+        compose.onNodeWithTag(HeritageTags.EMPTY).assertExists()
+        compose.onNodeWithTag(HeritageTags.STATUS).assertExists()
+        compose.onNodeWithText("Create New Family").assertExists()
+        compose.onNodeWithText("78 people").assertDoesNotExist()
+    }
+
+    @Test fun `phone edits stay over a newer published tree`() {
+        val base = doc()
+        val mine = base.save("p_focus", HeritageEdit.of(base.person("p_focus")!!).copy(birthCity = "Phone City")).addChild("p_focus")
+        val theirs = base.save("a2", HeritageEdit.of(base.person("a2")!!).copy(birthCity = "New City")).delete("a32")!!
+        val merged = HeritageDoc.merge(base, mine.doc, theirs)
+        assertEquals("Phone City", merged.person("p_focus")!!.birthCity)
+        assertEquals("New City", merged.person("a2")!!.birthCity)
+        assertNotNull(merged.person(mine.id))
+        assertNull(merged.person("a32"))
+        assertEquals(parseJson(theirs.encode()), parseJson(HeritageDoc.merge(base, base, theirs).encode()))
+        var saved: String? = null
+        showKit { HeritageScreen({ mine.doc.encode() }, { saved = it }, {}, {}, null, source = Served(theirs.encode(), cache = fixture).source) }
+        compose.onNodeWithTag(HeritageTags.card(mine.id)).assertExists()
+        assertEquals(parseJson(merged.encode()), parseJson(saved!!))
+    }
+
+    @Test fun `every person, family and the isUnknownAncestor key reach the three views`() {
+        val d = doc()
+        val ids = d.families.map { it.id }.toSet()
+        assertEquals(36, ids.size)
+        assertEquals(ids, drawnFamilies(d))
+        assertTrue("a dropped family is caught", drawnFamilies(HeritageDoc.parse(familyDropped())) != ids)
+        val unknown = d.people.values.filter { it.unknownAncestor }.map { it.id }
+        assertTrue(unknown.isNotEmpty())
+        assertTrue("unknown ancestors are on the fan", fanSlots(d, 7).values.containsAll(unknown))
+        showKit { HeritageScreen({ null }, {}, {}, {}, null, source = Served(fixture).source) }
+        for (id in d.people.keys) compose.onNodeWithTag(HeritageTags.card(id)).assertExists()
+        compose.onNodeWithTag(HeritageTags.tab("fan")).performClick()
+        compose.onNodeWithTag(HeritageTags.FAN).assertIsDisplayed()
+        compose.onNodeWithTag(HeritageTags.tab("json")).performClick()
+        val json = compose.onNodeWithTag(HeritageTags.EDITOR).fetchSemanticsNode().config[SemanticsProperties.EditableText].text
+        assertEquals(78, json.split("\"isUnknownAncestor\"").size - 1)
+        for (id in d.people.keys + ids) assertTrue(id, "\"$id\"" in json)
     }
 
     @Test fun `an empty phone says so, imports a file and refuses a bad one`() {
