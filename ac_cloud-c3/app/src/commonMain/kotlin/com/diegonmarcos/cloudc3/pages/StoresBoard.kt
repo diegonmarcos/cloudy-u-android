@@ -70,6 +70,8 @@ object StoresBoard {
         val button: String = "",
         /** #2210 a second chip row under the state chips: (id, word); a row is in a chip when its meta["chip"] is the id. */
         val chips: List<Pair<String, String>> = emptyList(),
+        /** #2496 one status line per source; drawn instead of the refresh-failed lines. */
+        val status: List<SourceStatus> = emptyList(),
         /** #2210 the group headers fold and each group shows its first [FOLD_LIMIT] rows, then "+ N more". */
         val foldable: Boolean = false,
         /** #2210 view modes (id, word): "repo" regroups the rows by meta["repo"] into one table per repo; the first is the default (rows as given). */

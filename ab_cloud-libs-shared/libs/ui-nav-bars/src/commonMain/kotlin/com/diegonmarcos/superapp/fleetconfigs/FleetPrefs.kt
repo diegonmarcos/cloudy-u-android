@@ -55,6 +55,8 @@ public object FleetPrefKeys {
     public const val PLACEMENT: String = "nav_placement"
     public const val THEME: String = "theme"
     public const val BUILD: String = "build"
+    /** #2497 the web build Source last launched, kept so it opens without a network. */
+    public fun launched(kind: FleetBuildKind): String = "launched_" + kind.id
 }
 
 /** Bumped on every write, so what reads a choice redraws at once. */
