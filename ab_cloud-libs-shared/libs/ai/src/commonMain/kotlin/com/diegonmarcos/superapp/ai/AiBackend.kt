@@ -62,7 +62,7 @@ abstract class AiChatBackend(protected val cfg: AiConfig, protected val http: Ai
                 else AiReply(text.toString(), sse.citations.toList(), usage = sse.usage)
             }
         } catch (e: Exception) {
-            AiReply(null, error = e.message ?: e.javaClass.simpleName, transport = true)
+            AiReply(null, error = e.message ?: e::class.simpleName.orEmpty(), transport = true)
         }
     }
 }
@@ -160,7 +160,7 @@ class AiRelayBackend(cfg: AiConfig, relay: AiRelay) : AiChatBackend(cfg, RelayHt
     }
 
     private companion object {
-        val REFUSED = ThreadLocal<String?>()
+        val REFUSED = AiThreadLocal<String?>()
     }
 }
 

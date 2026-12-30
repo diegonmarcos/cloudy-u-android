@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # #2490 the web build carries the APK's sections: statically, every section build.json declares is either drawn by the shared AppRoot or
-# has a browser reason; and, when the wasm job hands over a built dist (CLOUD_WEB_DIST), test/web-pages.mjs opens every section and page
+# is drawn by the page itself or has a browser reason; and, when the wasm job hands over a built dist (CLOUD_WEB_DIST), test/web-pages.mjs opens every section and page
 # in headless Chromium (no server: requests are answered from the dist).
 set -uo pipefail
 APP="$(cd "$(dirname "$0")/.." && pwd)"
@@ -14,6 +14,7 @@ main = open(src + "/wasmJsMain/kotlin/com/diegonmarcos/cloudtoolssmallllms/Main.
 def missing(main_text):
     drawn = set(re.findall(r'(?m)^\s*"(\w+)" -> \w+Page\(', root))
     why = main_text[main_text.index("private fun reason"):main_text.index("private fun NeedsPhone")]
+    drawn |= set(re.findall(r'if \(s == "(\w+)"\) Web\w+\(', main_text))   # a section the web page draws itself (the AI chat)
     return sorted(declared - drawn - set(re.findall(r'(?m)^\s*"(\w+)" -> "', why)))
 if not declared or missing(main):
     sys.exit("FAIL the web says nothing about section(s) %s" % missing(main))

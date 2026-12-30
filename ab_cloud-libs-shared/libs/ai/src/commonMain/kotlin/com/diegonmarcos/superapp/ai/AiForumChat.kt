@@ -306,7 +306,7 @@ fun AiForumChat(
     onMore: (() -> Unit)? = null,
     onAttach: (() -> Unit)? = null,
     zone: AiZone = aiSystemZone(),
-    now: Long = System.currentTimeMillis(),
+    now: Long = aiNow(),
     /** Non-null: the left rail lists the user's chat sessions and the topics become a strip under the header. */
     sessions: ForumSessions? = null,
     /** Non-null: the composer carries the full AI tooling (see [ForumTools]). */
@@ -469,7 +469,7 @@ private fun SessionTopBar(
     val pill = RoundedCornerShape(metrics.headerRadius)
     val title = chat.session.title.ifBlank { strings.untitled }
     val who = listOf(topic.senderName, chat.model.substringAfterLast('/')).filter { it.isNotBlank() }.joinToString(" · ")
-    val sub = if (chat.sending) strings.thinking else listOf(who, strings.messages.format(chat.session.messages.size)).filter { it.isNotBlank() }.joinToString(" · ")
+    val sub = if (chat.sending) strings.thinking else listOf(who, aiFormat(strings.messages, chat.session.messages.size)).filter { it.isNotBlank() }.joinToString(" · ")
     var dialog by remember { mutableStateOf<Pair<String, String>?>(null) }
     var overflow by remember { mutableStateOf(false) }
     val limit = chat.models.firstOrNull { it.id == chat.model }?.context ?: 0
@@ -566,7 +566,7 @@ private fun ThreadHeader(
     val shape = RoundedCornerShape(bottomStart = metrics.headerRadius, bottomEnd = metrics.headerRadius)
     val title = if (sessionMode) chat.session.title.ifBlank { strings.untitled } else "# " + topic.label
     val who = listOf(topic.senderName, chat.model.substringAfterLast('/')).filter { it.isNotBlank() }.joinToString(" · ")
-    val sub = if (chat.sending) strings.thinking else listOf(who, strings.messages.format(count)).filter { it.isNotBlank() }.joinToString(" · ")
+    val sub = if (chat.sending) strings.thinking else listOf(who, aiFormat(strings.messages, count)).filter { it.isNotBlank() }.joinToString(" · ")
     Row(
         Modifier.fillMaxWidth().shadow(metrics.headerElevation, shape).clip(shape)
             .background(Brush.horizontalGradient(listOf(c.chatBar, c.tile)))
@@ -717,7 +717,7 @@ private fun MessageList(topic: ForumTopic, theme: AiTheme, strings: ForumStrings
         chat.error?.let { e ->
             item {
                 androidx.compose.material3.Text(
-                    strings.errorPrefix.format(e), color = c.negative, style = theme.type.style(theme.type.small),
+                    aiFormat(strings.errorPrefix, e), color = c.negative, style = theme.type.style(theme.type.small),
                     modifier = Modifier.fillMaxWidth().padding(m.small).testTag(ForumTags.ERROR), textAlign = TextAlign.Center,
                 )
             }
