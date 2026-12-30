@@ -1,3 +1,5 @@
+@file:OptIn(kotlin.js.ExperimentalWasmJsInterop::class)
+
 package com.diegonmarcos.cloudkgstore
 
 import androidx.compose.foundation.layout.Column
@@ -119,8 +121,9 @@ internal class KgHostWasm(private val platform: AppPlatform) : KgHost {
         val html = page
         Column(Modifier.fillMaxSize()) {
             if (html != null) {
+                val text: String = html
                 HostedWebView(object : WebHost {
-                    override val html = html
+                    override val html: String? = text
                     override fun create(context: Any): Any = context
                 }, Modifier.fillMaxWidth().weight(1f))
             } else {
