@@ -17,6 +17,8 @@ import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import com.diegonmarcos.superapp.core.BackgroundNet
+import com.diegonmarcos.superapp.core.BackgroundNetHttp
 import dev.zacsweers.metro.Inject
 import io.element.android.libraries.architecture.bindings
 import io.element.android.libraries.core.extensions.runCatchingExceptions
@@ -90,16 +92,20 @@ class FleetNtfyService : Service() {
         var backoff = 1_000L
         val prefs = FleetNtfy.prefs(this)
         while (mine == generation) {
+            var http: BackgroundNetHttp? = null
             try {
                 val url = FleetNtfy.streamUrl(subscriptions.keys, prefs.getString(FleetNtfy.SINCE, "").orEmpty())
-                val open = URL(url).openConnection() as HttpURLConnection
+                // Refused (an IOException) when the fleet's background network policy says no.
+                val counted = BackgroundNet.http(this, URL(url), JOB, false)
+                http = counted
+                val open = counted.connection
                 connection = open
                 open.instanceFollowRedirects = false
                 open.connectTimeout = CONNECT_TIMEOUT_MS
                 open.readTimeout = READ_TIMEOUT_MS
                 if (open.responseCode != HttpURLConnection.HTTP_OK) throw IOException("HTTP ${open.responseCode}")
                 backoff = 1_000L
-                open.inputStream.bufferedReader().useLines { lines ->
+                counted.input().bufferedReader().useLines { lines ->
                     lines.mapNotNull { FleetNtfy.parse(it) }.forEach { message ->
                         val clientSecret = subscriptions[message.topic] ?: return@forEach
                         prefs.edit().putString(FleetNtfy.SINCE, message.id).apply()
@@ -109,7 +115,7 @@ class FleetNtfyService : Service() {
             } catch (e: IOException) {
                 Timber.d("Fleet ntfy: stream lost (${e.message})")
             } finally {
-                connection?.disconnect()
+                http?.close()
             }
             if (mine != generation) return
             try {
@@ -148,6 +154,8 @@ class FleetNtfyService : Service() {
 
     companion object {
         private const val NOTIFICATION_ID = 0x2498
+        /** BackgroundNet job id, declared in build.json::background_network.jobs. */
+        private const val JOB = "push-stream"
         private const val CHANNEL = "fleet_ntfy"
         private const val CONNECT_TIMEOUT_MS = 10_000
         // ntfy sends a keepalive every 45 s: a longer silence is a dead stream.

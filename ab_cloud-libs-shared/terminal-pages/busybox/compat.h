@@ -3,9 +3,11 @@
 #ifndef __ASSEMBLER__   /* -include reaches libbb's .S files too */
 #include <fcntl.h>
 #include <signal.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <sys/stat.h>
 #include <sys/types.h>
+#include <time.h>
 #include <unistd.h>
 #include <__typedef_sigset_t.h>
 
@@ -64,6 +66,9 @@ mode_t umask(mode_t);
 int mkfifo(const char *, mode_t);
 int mknod(const char *, mode_t, dev_t);
 int mkstemp(char *);
+FILE *popen(const char *, const char *);
+int pclose(FILE *);
+int clock_settime(clockid_t, const struct timespec *);
 char *mkdtemp(char *);
 char *mktemp(char *);
 
