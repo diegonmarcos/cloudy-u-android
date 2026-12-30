@@ -51,8 +51,15 @@
     "sections": [{"id": "overview", "label": "Overview"}]
   },
   "web": {
-    "kind": "none",
-    "reason": "#2463: the web bridge is deleted (owner order); this app is listed in WebApps again when its Kotlin Multiplatform module builds its own wasm."
+    "_doc": "#2490 the web build is this app's own Kotlin Multiplatform module: the WASM-MANAGED job of its Ship runs <module>:wasmJsBrowserDistribution from the same commit as the APK and publishes gh_asset. docs: the parts of this file the page reads (public); nothing else of it reaches the page.",
+    "kind": "wasm",
+    "module": ":app",
+    "host": "ubuntu-latest",
+    "entry": "index.html",
+    "artifact": "C3-Watchtower.wasm.zip",
+    "gh_asset": "C3-Watchtower.wasm.zip",
+    "portal_slug": "c3-watchtower",
+    "size_budget_mb": 20
   },
   "modules": {
     "_doc": "settings.gradle iterates this (FIRE rule 6: never hardcode the list). No feature library: the app reads one JSON API over HTTPS and draws a list. libs:core (and the devtools it carries) is the one shared link, for #743 fleet mesh membership — without it this app is invisible to every other member and holds no CONSTELLATION_DATA. The ship path filter widens to exactly those two directories, both of which DO change this APK's manifest.",

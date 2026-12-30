@@ -35,8 +35,35 @@
     "log_sink_stream": "hardtech-biomed"
   },
   "web": {
-    "kind": "none",
-    "reason": "#2463: the web bridge is deleted (owner order); this app is listed in WebApps again when its Kotlin Multiplatform module builds its own wasm."
+    "_doc": "#2490 the web build is this app's own Kotlin Multiplatform module: the WASM-MANAGED job of its Ship runs <module>:wasmJsBrowserDistribution from the same commit as the APK and publishes gh_asset. docs: the parts of this file the page reads (public); nothing else of it reaches the page.",
+    "kind": "wasm",
+    "module": ":app",
+    "host": "ubuntu-latest",
+    "entry": "index.html",
+    "artifact": "Hardtech-BioMed.wasm.zip",
+    "gh_asset": "Hardtech-BioMed.wasm.zip",
+    "portal_slug": "hardtech-biomed",
+    "size_budget_mb": 20,
+    "docs": {
+      "ui.sections": "build.json::ui.sections",
+      "ui.bottom_nav": "build.json::ui.bottom_nav",
+      "ui.default_section": "build.json::ui.default_section",
+      "ui.stacks": "build.json::ui.stacks"
+    },
+    "static_assets": {
+      "assets/cad": [
+        "../ab_cloud-libs-shared/libs/cad-core/src/main/assets/cad",
+        "../ab_cloud-libs-shared/libs/cad-mesh/src/main/assets/cad"
+      ],
+      "assets/cgc": [
+        "../ab_cloud-libs-shared/libs/cgc-3d/src/main/assets/cgc"
+      ],
+      "assets/space": [
+        "../ac_cloud-nav/app/src/main/assets/space/three.module.min.js",
+        "../ac_cloud-nav/app/src/main/assets/space/three.core.min.js",
+        "../ac_cloud-nav/app/src/main/assets/space/OrbitControls.js"
+      ]
+    }
   },
   "release": {
     "artifact": {

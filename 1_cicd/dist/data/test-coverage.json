@@ -40,7 +40,7 @@
     },
     "ac_c3-morpheus": {
       "first_test": "WebView panel app: assert every panel endpoint in build.json is a mesh 10.0.0.x address \u2014 a public hostname is Authelia-gated and renders a login page on the phone.",
-      "shell_testers": 2,
+      "shell_testers": 3,
       "ship_has_published_nothing_guard": true,
       "ship_runs_testers": true,
       "unit_task_declared": true,
@@ -49,7 +49,7 @@
     },
     "ac_c3-watchdog": {
       "first_test": "Same shape as c3-morpheus: assert the dashboard endpoint is a mesh address and the WebView is not pointed at localhost, which inside the app means the phone.",
-      "shell_testers": 1,
+      "shell_testers": 2,
       "ship_has_published_nothing_guard": true,
       "ship_runs_testers": true,
       "unit_task_declared": true,
@@ -58,7 +58,7 @@
     },
     "ac_c3-watchtower": {
       "first_test": "Has 1 shell tester (test/test-watchtower-identity.sh): it reads the package id out of this app's own build.json, app/build.gradle, AndroidManifest.xml and MainActivity.kt and asserts all four agree \u2014 a typo in any one of them compiles, ships, installs, and leaves the SuperApp's C3 tab opening nothing. It also pins the two ABI variants to distinct asset names, asserts the repo list is read from build.json rather than hardcoded in Kotlin, and forbids /pub/analytics (ingest-only: it would render an empty screen that looks like a network fault). #2463 app/src/test/WatchtowerParityTest (build.json::tests.unit) runs the reduction and the rendered blocks over a canned workflow_runs payload against res/values, and holds AppConfig.ANALYTICS_JSON equal to build.json::analytics. NOT COVERED: nothing draws the composable or reaches GitHub (no instrumentation).",
-      "shell_testers": 3,
+      "shell_testers": 4,
       "ship_has_published_nothing_guard": true,
       "ship_runs_testers": true,
       "unit_task_declared": true,
@@ -292,7 +292,7 @@
     },
     "ac_cloud-shopping": {
       "first_test": "NEW APP (#1473). Has 2 shell testers: test-shopping-app.sh (the navigation against build.json::ui: one search bottom item, the shop section as a vertical_side_menu with the owner's five groups and ten pages; every page has data in assets/shop/shop.json with its own filter tabs, unique ids and catalog icons; the shell draws the shared bars and blanks the one bottom label from the data; rows are ui-kit KitStoreRow in the shared type ramp with no sp, colour or URL literal; no network permission; each rule with a planted mutation that must turn it red) and test-fleet-setup.sh; and a JVM suite in app/src/test (ShopTest: the mock data against the declared pages, every tab non-empty, the Feed aggregation, search, discount and price maths). Not tested: the Compose screens (no Robolectric or emulator suite).",
-      "shell_testers": 3,
+      "shell_testers": 4,
       "ship_has_published_nothing_guard": true,
       "ship_runs_testers": true,
       "unit_task_declared": true,
@@ -391,7 +391,7 @@
     },
     "ad_Hardtech-BioMed": {
       "first_test": "NEW APP (#1335, rebranded #1777 from the former simulation app). Has 5 shell testers: test-lnktree-app.sh (the declaration, the seven tabs Physiology | BioChem | BioMech | Anatomy | Genetic | Neuro | Immuno as scene pages, the shared bottom nav / kit / icons, no typed address, the declared kinds against the renderer, Compose only), test-biomed-nav.sh (nav shape and run-time-data wiring, 13 mutations proven red), test-no-sim2real.sh (no old identity outside the retirement records), test-assets-licensed.sh (every served asset is registered with an open licence) and test-fleet-setup.sh, plus a JVM suite (PagesTest, HoldingsTest, BioContentTest, ViewerHealthTest) run by the ship workflow; BioContentTest also checks that every topic of the served content lights real parts of its model.",
-      "shell_testers": 6,
+      "shell_testers": 7,
       "ship_has_published_nothing_guard": true,
       "ship_runs_testers": true,
       "unit_task_declared": true,
