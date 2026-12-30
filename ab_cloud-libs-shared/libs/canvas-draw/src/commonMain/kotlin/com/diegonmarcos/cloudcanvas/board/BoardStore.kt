@@ -1,3 +1,6 @@
+// @Synchronized locks on Android and means nothing on the browser's one thread; the common stub is deprecated for saying so.
+@file:Suppress("DEPRECATION_ERROR")
+
 package com.diegonmarcos.cloudcanvas.board
 
 import com.diegonmarcos.cloudcanvas.store.CanvasFiles

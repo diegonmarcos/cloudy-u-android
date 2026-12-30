@@ -20,27 +20,6 @@ object OboeNative {
     @JvmStatic external fun close(h: Long)
 }
 
-/** What the output is, for the Play page's engine line and files/audio-latency.txt. */
-data class OutStatus(
-    val path: String,
-    val rate: Int,
-    val burst: Int,
-    val bufferFrames: Int,
-    val ringFrames: Int,
-    val exclusive: Boolean,
-    val lowLatency: Boolean,
-    val float: Boolean,
-    val latencyMs: Double = -1.0,
-    val underruns: Long = 0,
-) {
-    /** One line: "Oboe AAudio, LowLatency, Exclusive, float, 48000 Hz, burst 96, 14.2 ms, 0 under-runs". */
-    fun line(): String = buildString {
-        append(path).append(", ").append(if (lowLatency) "LowLatency" else "default latency").append(", ").append(if (exclusive) "Exclusive" else "Shared")
-        append(", ").append(if (float) "float" else "16-bit").append(", ").append(rate).append(" Hz, burst ").append(burst)
-        append(", ").append(if (latencyMs >= 0) "%.1f ms".format(latencyMs) else "latency pending").append(", ").append(underruns).append(" under-runs")
-    }
-}
-
 /**
  * The low-latency output. #1809 first choice: an Oboe stream (LowLatency, Exclusive, float, stereo, at the device's native rate) fed
  * through libcanvasaudio.so's ring; fallback: the #1787 AudioTrack in PERFORMANCE_MODE_LOW_LATENCY (16-bit, two bursts of buffer) when
