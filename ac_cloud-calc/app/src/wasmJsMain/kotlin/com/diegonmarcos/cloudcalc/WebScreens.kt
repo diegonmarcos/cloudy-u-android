@@ -12,6 +12,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import com.diegonmarcos.cloudcalc.ui.LfRfidPage
+import com.diegonmarcos.cloudcalc.ui.ProtractorPage
+import com.diegonmarcos.cloudcalc.ui.RecorderPage
+import com.diegonmarcos.cloudcalc.ui.RulerPage
+import com.diegonmarcos.cloudcalc.ui.TrackerPage
 import com.diegonmarcos.cloudcalc.ui.CalcMetrics
 import com.diegonmarcos.cloudcalc.ui.BaseConverterMode
 import com.diegonmarcos.cloudcalc.ui.CalcRoundingMode
@@ -47,14 +53,15 @@ private external fun jsShown(at: String)
 /** What works in the browser, per mode kind: every kind the APK's ModeScreen draws has a line (test/test-calc-web.sh). */
 private val WORKS: Map<String, String> = buildMap {
     fun on(why: String, vararg kinds: String) = kinds.forEach { put(it, why) }
-    on("this page's controls and declarations are listed. Rates and saved items are in the APK.", "tracker_link")
     on("this page's controls and declarations are listed. The LaTeX renderer is in the APK.", "latex_library", "latex_editor", "latex_graph")
-    on("this page's controls and declarations are listed. The microphone tools are in the APK.", "sound_identify", "recorder")
-    on("this page's controls and declarations are listed. The camera and image engine are in the APK.", "camera_measure", "camera_level", "camera_identify", "camera_colour", "camera_text", "image_route", "ruler", "protractor")
-    on("this page's controls and declarations are listed. Sensors and radios need the phone.", "sensor_group", "sensor_all", "sensor_compass", "sensor_seismo", "sensor_metal", "light", "lfrfid")
+    on("this page's controls and declarations are listed. The microphone tools are in the APK.", "sound_identify")
+    on("this page's controls and declarations are listed. The camera and image engine are in the APK.", "camera_measure", "camera_level", "camera_identify", "camera_colour", "camera_text", "image_route")
+    on("this page's controls and declarations are listed. Sensors and radios need the phone.", "sensor_group", "sensor_all", "sensor_compass", "sensor_seismo", "sensor_metal", "light")
     on("this page's controls are listed. Decision models are called with a key held on the phone.", "jev", "jev_token", "jev_routing", "jev_models", "jev_test")
     on("this page's controls are listed. Device settings, permissions and logs are the phone's.", "fleet_agents", "fleet_cache")
 }
+
+private const val CSS_DPI = 96.0
 
 /** Every kind that reaches the last branch is a listing only. */
 private val LISTED_ONLY: Set<String> get() = WORKS.keys
@@ -111,6 +118,12 @@ fun WebScreen(mode: Declarations.Mode) {
         "data_converter" -> DataConverterMode(mode)
         "nutrition" -> NutritionMode(mode)
         "meter" -> MeterPage(mode, sound)
+        "recorder" -> RecorderPage(mode, (LocalCalcHost.current as WebHost).recorder)
+        "tracker_link" -> TrackerPage(mode, null, "Cloud Navigation's Tracker opens from the phone app; a page cannot launch it.", listWhenMissing = true)
+        // the browser's reference density: a page cannot read the screen's true one
+        "ruler" -> RulerPage(mode, CSS_DPI * LocalDensity.current.density, "Drawn at the browser's reference of 96 pixels per inch, which may differ from this screen: check it against a real ruler.")
+        "protractor" -> ProtractorPage()
+        "lfrfid" -> LfRfidPage(mode, (LocalCalcHost.current as WebHost).lf)
         // the fleet's shared General and About pages, as the APK draws them
         "fleet_general" -> Box(Modifier.fillMaxSize().probed("calc_fleet_general")) { FleetConfigsPageBody(FleetConfigsPage.General.id, onAppConfigs = { session.open("jev_token") }) }
         "fleet_about" -> Box(Modifier.fillMaxSize().probed("calc_fleet_about")) { FleetConfigsPageBody(FleetConfigsPage.About.id) }
