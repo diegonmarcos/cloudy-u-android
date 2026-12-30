@@ -188,11 +188,15 @@
     "portal_slug": "cloud-wallet",
     "size_budget_mb": 20,
     "testers": ["test-wallet-web.sh"],
+    "walk_extra": ["card", "qr"],
+    "fallback_fonts": ["web-fonts/NotoEmoji.ttf"],
+    "inputs": ["web-fonts"],
     "docs": {
       "ui.sections": "build.json::ui.sections",
       "ui.bottom_nav": "build.json::ui.bottom_nav",
       "ui.default_section": "build.json::ui.default_section",
-      "wallet": "app/src/main/assets/wallet.json"
+      "wallet": "app/src/main/assets/wallet.json",
+      "profile": "build.json::ui.profile_default"
     },
     "static_assets": {
       "wallet": ["../ab_cloud-libs-shared/libs/wallet/src/main/assets/wallet"]

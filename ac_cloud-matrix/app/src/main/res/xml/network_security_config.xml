@@ -13,6 +13,9 @@
 
     <!-- Allow clearText traffic on some specified host -->
     <domain-config cleartextTrafficPermitted="true">
+        <!-- BEGIN fleet-mesh-cleartext (generated from ac_cloud-account/build.json::fleet_endpoints by 1_cicd/src/scripts/cloud-android-fleet-nsc.py; do not edit) -->
+        <domain includeSubdomains="false">ntfy.mesh.diegonmarcos.com</domain>
+        <!-- END fleet-mesh-cleartext -->
         <!-- Localhost -->
         <domain includeSubdomains="true">localhost</domain>
         <domain includeSubdomains="true">127.0.0.1</domain>
@@ -30,7 +33,5 @@
         <domain includeSubdomains="true">home</domain>
         <domain includeSubdomains="true">lan</domain>
         <domain includeSubdomains="true">localdomain</domain>
-        <!-- #2498 the fleet ntfy, reached inside WireGuard (build.json push.stream_url) -->
-        <domain includeSubdomains="false">ntfy.mesh.diegonmarcos.com</domain>
     </domain-config>
 </network-security-config>

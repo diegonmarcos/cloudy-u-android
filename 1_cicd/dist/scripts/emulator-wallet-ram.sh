@@ -26,7 +26,8 @@ PY
 }
 adb shell am start -W -n "$PKG/.MainActivity" >/dev/null
 sleep 30
-# what is resident at the first screen, by mapping and by class (the profile the budget's figure is explained with)
+# what is resident, by mapping and by class (the profile the budget's figure is explained with). Taken AFTER the last reading: a heap
+# dump walks every class and collects, which faults pages into the process and would count in every screen read after it
 prof() {
   adb root >/dev/null 2>&1 || true; adb wait-for-device
   p=$(adb shell pidof "$PKG" | tr -d '\r')
@@ -48,7 +49,6 @@ PY
 peak=0; rows=""
 note() { v=$(pss "$1"); adb exec-out screencap -p > "$OUT/$1.png"; rows="$rows $1=$v"; [ "$v" -gt "$peak" ] && peak=$v; echo "$1: TOTAL PSS ${v} kB"; }
 note start
-prof start
 visited=0
 for label in IDs Pay Home VCards Events; do
   if tap "$label"; then
@@ -57,6 +57,7 @@ for label in IDs Pay Home VCards Events; do
     sleep 4; note "$label"; visited=$((visited + 1))
   fi
 done
+prof end
 [ "$visited" -ge 4 ] || { echo "::error::only $visited bottom-nav items found on screen"; exit 1; }
 apk_bytes=$(stat -c %s "$APK")
 {

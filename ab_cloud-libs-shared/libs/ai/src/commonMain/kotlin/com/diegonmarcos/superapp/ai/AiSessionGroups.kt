@@ -80,7 +80,7 @@ class AiSessionGroups(private val load: () -> String = { "" }, private val save:
     companion object {
         /** Groups kept in the app's SharedPreferences under [app]. */
         fun prefs(ctx: AiCtx, app: String): AiSessionGroups {
-            val app0 = ctx.applicationContext
+            val app0 = aiAppContext(ctx)
             val key = "groups." + app.ifBlank { "app" }
             return AiSessionGroups({ aiGroupsString(app0, key) }, { aiPutGroupsString(app0, key, it) })
         }

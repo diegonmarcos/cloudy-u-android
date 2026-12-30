@@ -131,7 +131,7 @@ object AiModelSearch {
             val id = m.optString("id").takeIf { it.isNotBlank() && !it.startsWith(GATEWAY_LOCAL_PREFIX) } ?: return@mapNotNull null
             val a = m.optObject("architecture")
             val p = m.optObject("pricing")
-            fun perMillion(k: String): Double? = p?.optString(k)?.toDoubleOrNull()?.takeIf { it >= 0 }?.let { Math.round(it * 1e12) / 1e6 }
+            fun perMillion(k: String): Double? = p?.optString(k)?.toDoubleOrNull()?.takeIf { it >= 0 }?.let { kotlin.math.floor(it * 1e12 + 0.5) / 1e6 }
             val pin = perMillion("prompt")
             val pout = perMillion("completion")
             if (pin == null && pout == null) return@mapNotNull null
@@ -172,11 +172,11 @@ class AiModelListCache(
     url: String, private val ttlMs: Long, private val fetch: CatalogueFetch, private val store: CatalogueStore?,
     private val labels: Map<String, String> = emptyMap(),
     private val sources: List<String> = listOf(url),
-    private val clock: () -> Long = System::currentTimeMillis,
+    private val clock: () -> Long = ::aiNow,
 ) {
     private var memory: Pair<Long, List<AiModelEntry>>? = null
 
-    @Synchronized fun get(): List<AiModelEntry>? {
+    @AiSynchronized fun get(): List<AiModelEntry>? {
         val now = clock()
         memory?.let { (at, list) -> if (now - at in 0 until ttlMs) return list }
         store?.get(KEY)?.let { hit ->

@@ -16,6 +16,12 @@ fs.mkdirSync(shots, { recursive: true });
 const ui = JSON.parse(fs.readFileSync(path.join(app, "build.json"), "utf8")).ui;
 const pages = ui.sections.flatMap((s) => (s.pages.length ? s.pages.map((p) => `${s.id}/${p.id}`) : [`${s.id}/`]));
 const DRAWN = ["models", "mls", "apps"];
+// the AI page calls the fleet gateway for real (build.json::web.ai): that one host is not cut off, and the edge turning away a
+// browser with no bearer is what it answers here
+const service = JSON.parse(fs.readFileSync(path.join(app, "build.json"), "utf8")).web.ai.gateway_service;
+const gateway = JSON.parse(fs.readFileSync(path.join(app, "..", "aa_cloud-superapp", "data", "fleet-endpoints.json"), "utf8")).fleet_endpoints.services.find((s) => s.id === service).browser_url;
+const fleet = new URL(gateway).hostname.split(".").slice(-2).join(".");
+const calls = [];
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".wasm": "application/wasm", ".json": "application/json" };
 const BASE = "http://tools.test/";
 const bad = [];
@@ -24,6 +30,7 @@ const browser = await chromium.launch({ args: ["--use-gl=swiftshader", "--enable
 const context = await browser.newContext({ viewport: { width: 412, height: 915 } });
 await context.route("**/*", (route) => {
   const url = new URL(route.request().url());
+  if (url.href.startsWith(gateway + "/")) return route.continue();
   if (!url.href.startsWith(BASE)) return route.abort();
   if (url.pathname === "/favicon.ico") return route.fulfill({ status: 204 });
   const file = path.join(dist, decodeURIComponent(url.pathname === "/" ? "/index.html" : url.pathname));
@@ -32,7 +39,8 @@ await context.route("**/*", (route) => {
 });
 const page = await context.newPage();
 let at = "load";
-page.on("console", (m) => { if (m.type() === "error") bad.push(`console error at ${at}: ${m.text()}`); });
+page.on("console", (m) => { if (m.type() === "error" && !`${m.text()} ${m.location().url}`.includes(fleet)) bad.push(`console error at ${at}: ${m.text()}`); });
+page.on("request", (r) => { if (r.url().startsWith(gateway + "/")) calls.push({ request: r, line: `${r.method()} ${r.url()}` }); });
 page.on("pageerror", (e) => bad.push(`page error at ${at}: ${e.message}`));
 
 const shown = () => page.evaluate(() => document.body.dataset.toolsPage || "");
@@ -75,6 +83,17 @@ for (const up of [36, 24, 48, 60]) {
 }
 for (const s of ui.bottom_nav) if (!reached.has(s)) bad.push(`the bottom bar never opened section ${s}`);
 
+// the AI section: the chat asks the gateway for its models as it opens
+try {
+  await open("ai/");
+  await page.waitForTimeout(8000);
+  await page.screenshot({ path: path.join(shots, "ai.png") });
+} catch (e) { bad.push(`ai did not open (shows ${await shown()})`); }
+if (!calls.length) bad.push("the AI page made no call to the fleet gateway");
+for (const c of calls) {
+  const answer = await c.request.response().catch(() => null);
+  console.log(`gateway call: ${c.line} -> ${answer ? "HTTP " + answer.status() : c.request.failure()?.errorText || "no answer yet"}`);
+}
 await browser.close();
 for (const b of bad) console.log("FAIL " + b);
 console.log(`web pages: ${opened}/${pages.length} page(s) opened, ${reached.size}/${ui.bottom_nav.length} sections by the bar, ${bad.length} failure(s); shots in ${shots}`);

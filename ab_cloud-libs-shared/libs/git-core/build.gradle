@@ -14,6 +14,9 @@ plugins {
     id 'info.solidsoft.pitest'
 }
 
+// #2490 the engine's pure models (no JGit, no java.io) live in src/commonMain/kotlin, so the web build compiles the very same files
+sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
+
 java {
     sourceCompatibility = JavaVersion.VERSION_17
     targetCompatibility = JavaVersion.VERSION_17

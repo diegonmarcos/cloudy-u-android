@@ -496,6 +496,13 @@ if (findProperty('fleet.wasm') == 'true') {
     ext.fleetWebDocs = [AUTH_HOST: authHost, 'watchdog-app.html': dashboard.getText('UTF-8') +
         "<script>window.__wdEvent && window.__wdEvent('wait', 'no environment feeds a browser: machine data reaches the phone app only')</script>"]
     apply from: '../../ab_cloud-libs-shared/web-host/fleet-web.gradle'   // Main.kt, index.html, the declarations (build.json::web.docs)
+    // the pure-Kotlin model of the ml-catalog dataset lives beside Android files in libs:fleet-data-client: only it is compiled for the browser
+    def webShared = tasks.register('c3WebShared', Sync) {
+        from('../../ab_cloud-libs-shared/libs/fleet-data-client/src/main/java') { include '**/MlCatalog.kt' }
+        from('src/main/java') { include '**/pages/AgiMlAdapter.kt' }
+        into layout.buildDirectory.dir('generated/c3-web-shared')
+    }
+    kotlin.sourceSets.wasmJsMain.kotlin.srcDir(webShared)
     kotlin.sourceSets.commonMain {
         // the pure-Kotlin files two Android libraries keep in their own src/commonMain
         kotlin.srcDir('../../ab_cloud-libs-shared/libs/updater/src/commonMain/kotlin')

@@ -2,8 +2,6 @@ package com.diegonmarcos.cloudc3.pages
 
 import android.content.Intent
 import android.os.Bundle
-import com.diegonmarcos.cloudc3.cloud.C3Doc
-import com.diegonmarcos.cloudc3.cloud.C3Data
 import android.widget.Toast
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
@@ -87,21 +85,8 @@ class StoresBoardFragment : KitComposeFragment() {
         val shipKey = StoresBoard.ship(shipLimit)
         val loadedRepos = StoresNet.RELEASE_REPOS + extraRepos
 
-        val keys: List<String> = when (page) {
-            "workflows" -> StoresBoard.workflowSources(wfIn).map { it.second }
-            "actions" -> StoresBoard.actionSources(wfIn).map { it.second } + DeployActions.sources(DeployActions.parse(C3Data.document(C3Doc.DEPLOY_ENGINES)))   // #2464 the build watcher's run lists
-            "commits" -> commitRepos.flatMap { r -> (1..commitPages).map { StoresBoard.commits(r, it, flow.commitPageSize) } } + shipKey + opened
-            "queues" -> listOf(shipKey, StoresBoard.CI_QUEUES)
-            "builds" -> StoresBoard.workflowSources(wfIn).map { it.second } + shipKey + (if (older) listOf(StoresBoard.SHIP_RUNS) else emptyList())   // #2208 the per-repo history moved here, then the per-service builds
-            "releases" -> loadedRepos.map { StoresBoard.releases(it) } + StoresBoard.PHONES
-            "bin" -> loadedRepos.map { StoresBoard.releasesAll(it) }
-            "images" -> listOf(shipKey) + vms.map { StoresBoard.installed(it) } + opened
-            // #2219 the manifest first, the shards it names after it; #2274 the text shards while searching, then the files of the opened tickets
-            "tickets_open", "tickets_all", "tickets_owner", "tickets_phone", "tickets_done" -> StoresTickets.keys(reads[StoresTickets.MANIFEST]?.body, page.removePrefix("tickets_"), query.isNotBlank()) + StoresTickets.RUN_KEYS + opened
-            "agents_active", "agents_idle", "agents_history" -> listOf(StoresAgents.SOURCE)
-            "memory" -> listOf(StoresMemory.SCHEMA, StoresMemory.ENTRIES)
-            else -> emptyList()
-        }
+        val pageIn = StoresPages.In(page, wfIn, flow, commitRepos, commitPages, shipKey, loadedRepos, vms, limit, older, query.isNotBlank(), opened)
+        val keys: List<String> = StoresPages.keys(pageIn, reads)
         val live = page in setOf("queues", "builds")
         LaunchedEffect(page, keys, isVisible) {
             StoresStore.prime(ctx, keys + StoresTickets.SWITCHED)
@@ -128,31 +113,7 @@ class StoresBoardFragment : KitComposeFragment() {
         val feedBody = (listOf(shipKey) + StoresBoard.SHIP_LIMITS.reversed().map { StoresBoard.ship(it) }).firstNotNullOfOrNull { reads[it]?.body }
         val feed = remember(feedBody) { feedBody?.let { ShipProgress.parse(it) } }
         val phones = remember(reads[StoresBoard.PHONES]?.body) { StoresBoard.parsePhones(reads[StoresBoard.PHONES]?.body) }
-        val board = remember(page, reads, version, limit, older, extraRepos.size, feed, commitPages, opened.size) {
-            when (page) {
-                "workflows" -> StoresBoard.workflows(wfIn, reads, now)
-                "actions" -> StoresBoard.actionsBoard(wfIn, reads, now, Declarations.ciTaxonomy)
-                "commits" -> StoresBoard.commitsBoard(reads, feed, now, commitRepos, commitPages, flow.commitPageSize, flow.commitPagesMax)
-                "queues" -> StoresBoard.queuesBoard(feed, reads[shipKey], now, shipKey, reads[StoresBoard.CI_QUEUES])
-                "builds" -> {
-                    // #2208 the per-repo history that was Workflows, as it was, then the per-service Ship builds under it
-                    val moved = StoresBoard.workflows(wfIn, reads, now)
-                    val svc = StoresBoard.buildsBoard(feed, reads[shipKey], shipKey, reads[StoresBoard.SHIP_RUNS], now, older, limit)
-                    val asWorkflowState = mapOf("building" to "running", "queued" to "queued", "failed" to "failed", "pushed" to "success")
-                    moved.copy(page = "builds", headline = moved.headline + "  ·  " + svc.headline, rows = moved.rows + svc.rows.map { it.copy(group = "Service builds", state = asWorkflowState[it.state] ?: "idle") }, more = svc.more, note = svc.note)
-                }
-                "releases" -> StoresBoard.releasesBoard(loadedRepos, declaredRepos(), reads, phones, now)
-                "bin" -> StoresBoard.binBoard(loadedRepos, reads, now)
-                "images" -> {
-                    val inst = vms.mapNotNull { id -> StoresHostApi.parseInstalled(reads[StoresBoard.installed(id)]?.body ?: "")?.let { id to it } }.toMap()
-                    StoresBoard.imagesBoard(StoresPipeline.imageBinaries(StoresLive.decls(), feed, inst), packages(), reads, listOf("/ship/progress" to shipKey) + vms.map { "$it installed" to StoresBoard.installed(it) }, now)
-                }
-                "tickets_open", "tickets_all", "tickets_owner", "tickets_phone", "tickets_done" -> StoresTickets.board(page.removePrefix("tickets_"), reads, now)
-                "agents_active", "agents_idle", "agents_history" -> StoresAgents.board(page.removePrefix("agents_"), reads, now)
-                "memory" -> StoresMemory.board(reads, now)
-                else -> StoresBoard.Board(page, "Unknown Stores page $page", emptyList(), emptyList(), StoresBoard.Stamp(0L, emptyList(), false))
-            }
-        }
+        val board = remember(page, reads, version, limit, older, extraRepos.size, feed, commitPages, opened.size) { StoresPages.board(pageIn, reads, feed, phones, now) }
         val ui = StoresUi(board, now, StoresStore.busy, note)
         val client = remember(ctx) { StoresActionClient(ctx) }
         DriftUi.shared.runAction = { r, dry -> client.run(r, dry) }
@@ -209,16 +170,6 @@ class StoresBoardFragment : KitComposeFragment() {
     private fun agents(): List<StoresBoard.Agent> = Declarations.externalApps.map { t ->
         StoresBoard.Agent(t.display, t.packageName, runCatching { requireContext().packageManager.getLaunchIntentForPackage(t.packageName) != null }.getOrDefault(false))
     }
-
-    /** The declared containers of the VMs the fleet topology declares: what the Containers page lists. */
-    private fun catalogue(): List<StoresBoard.Cat> {
-        val vmNames = Declarations.fleet.vms.flatMap { listOf(it.alias, it.id) }.filter { it.isNotBlank() }.toSet()
-        return ContainersSource.current().entries.filter { it.role != "repo" && it.host in vmNames }.map { StoresBoard.Cat(it.name, it.service.ifBlank { it.name }, it.host, it.image, it.role) }
-    }
-
-    private fun declaredRepos(): List<String> = Declarations.containerProjects.repos.map { it.name }.filter { it !in StoresNet.RELEASE_REPOS }.distinct()
-
-    private fun packages(): List<OrchRegistries.Pkg> = OrchRegistries.packages(ContainersSource.current().entries.map { it.image }, Declarations.containerProjects.repos.filter { it.role == "repo" }.map { it.name })
 
     /** The row's one action: Run now (a Dagu DAG), Sign in to Dagu, Open (a launchable C3 sibling). Nothing else runs from here. */
     private fun act(r: StoresBoard.Row, scope: kotlinx.coroutines.CoroutineScope, ctx: android.content.Context, say: (String) -> Unit, signIn: () -> Unit, refresh: () -> Unit) {

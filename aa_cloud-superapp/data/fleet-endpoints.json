@@ -35,8 +35,9 @@
     "id": "ai-gateway",
     "kind": "ai",
     "source": "cloud-u-containers/user-ai_my-ai-api/build.json",
-    "_doc": "#1162 The fleet agent gateway (my-ai-api, service cloud-agi-goose, WireGuard-only) libs:ai's AiGatewayBackend talks to; Cloud SuperIntel lists it in fleet-nsc.json so its cleartext entry is generated like every other mesh host.",
+    "_doc": "#1162 The fleet agent gateway (my-ai-api, service cloud-agi-goose, WireGuard-only) libs:ai's AiGatewayBackend talks to; Cloud SuperIntel lists it in fleet-nsc.json so its cleartext entry is generated like every other mesh host. browser_url is its route on the shared c3-pvt tier (cloudy-ai-api /ai/agents, fleet bearer), for a web page, which cannot use the mesh; the Android transport does not read it.",
     "mesh_dns": "my-ai-api.mesh.diegonmarcos.com",
+    "browser_url": "https://c3-pvt.diegonmarcos.com/ai/agents",
     "mesh_port": 3217,
     "mesh_scheme": "http",
     "policy": "mesh_only",
@@ -115,6 +116,7 @@
     "health": "/api/healthz"
    },
    {"id": "chat", "kind": "tools", "source": "cloudy-u-containers/user-comm_chat-mattermost/build.json", "_doc": "#2405 the Mattermost server of Cloud Chat. Mesh: the container's own plain-http endpoint; public: the web client behind the sign-in (Authelia session or fleet bearer), never handed the bearer.", "mesh_dns": "mattermost.mesh.diegonmarcos.com", "mesh_port": 8065, "mesh_scheme": "http", "public_domain": "chat.diegonmarcos.com", "public_scheme": "https", "auth": "sso", "policy": "mesh_first", "health": "/api/v4/system/ping"},
+   {"id": "matrix", "kind": "tools", "source": "cloudy-u-containers/user-comm_matrix-continuwuity/build.json", "_doc": "#2498 the fleet Matrix homeserver (continuwuity) Cloud Chat connects to. Public: the client-server API, which authenticates itself (no edge sign-in).", "mesh_dns": "matrix-continuwuity.mesh.diegonmarcos.com", "mesh_port": 8008, "mesh_scheme": "http", "public_domain": "matrix.diegonmarcos.com", "public_scheme": "https", "auth": "none", "policy": "mesh_first", "health": "/_matrix/client/versions"},
    {
     "id": "authelia",
     "kind": "auth",

@@ -20,12 +20,18 @@ android {
         buildConfig = true
     }
 
-    // #2498 the embedded distributor's addresses, declared in build.json::push.
+    // #2498 the embedded distributor's addresses: build.json::push names the fleet services, the fleet declaration holds their hosts.
     @Suppress("UNCHECKED_CAST")
     val push = (groovy.json.JsonSlurper().parse(rootProject.file("build.json")) as Map<String, Any>)["push"] as Map<String, String>
+    @Suppress("UNCHECKED_CAST")
+    val services = ((groovy.json.JsonSlurper().parse(rootProject.file("../aa_cloud-superapp/data/fleet-endpoints.json")) as Map<String, Any>)["fleet_endpoints"]
+        as Map<String, Any>)["services"] as List<Map<String, Any>>
+    fun service(key: String) = services.single { it["id"] == push.getValue(key) }
+    val base = service("base_service")
+    val stream = service("stream_service")
     defaultConfig {
-        buildConfigField("String", "FLEET_NTFY_BASE_URL", "\"${push.getValue("base_url")}\"")
-        buildConfigField("String", "FLEET_NTFY_STREAM_URL", "\"${push.getValue("stream_url")}\"")
+        buildConfigField("String", "FLEET_NTFY_BASE_URL", "\"${base["public_scheme"]}://${base["public_domain"]}\"")
+        buildConfigField("String", "FLEET_NTFY_STREAM_URL", "\"${stream["mesh_scheme"]}://${stream["mesh_dns"]}:${stream["mesh_port"]}\"")
         buildConfigField("String", "FLEET_NTFY_GATEWAY_URL", "\"${push.getValue("gateway_url")}\"")
     }
 }
@@ -56,6 +62,8 @@ dependencies {
     implementation(libs.serialization.json)
 
     implementation(libs.androidx.corektx)
+    // #2029 the fleet's background network gate (BackgroundNet).
+    implementation(project(":libs:core"))
 
     // UnifiedPush library
     api(libs.unifiedpush)

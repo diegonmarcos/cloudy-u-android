@@ -411,7 +411,7 @@ private fun Welcome(engines: List<AiEngine>, query: (AiEngine, String) -> String
                 var q by remember(e.id) { mutableStateOf("") }
                 theme.engineField(
                     e, q, { q = it },
-                    if (i == 0) s.searchTheWeb else s.searchWith.format(e.label),
+                    if (i == 0) s.searchTheWeb else aiFormat(s.searchWith, e.label),
                     AiTags.engine(e.id),
                 ) { if (q.isNotBlank()) { query(e, q.trim())?.let(host::openUrl); q = "" } }
             }
@@ -452,7 +452,7 @@ private fun Conversation(chat: AiChatState, theme: AiTheme, design: AiDesign) {
                     }
                 }
             }
-            chat.error?.let { e -> item { Text(theme.strings.chatError.format(e), color = c.negative, style = theme.type.style(theme.type.small)) } }
+            chat.error?.let { e -> item { Text(aiFormat(theme.strings.chatError, e), color = c.negative, style = theme.type.style(theme.type.small)) } }
         }
     }
 }

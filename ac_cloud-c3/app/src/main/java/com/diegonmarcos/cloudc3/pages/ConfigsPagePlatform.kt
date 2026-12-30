@@ -13,3 +13,5 @@ actual fun platformConfigsPage(id: String, onAppConfigs: () -> Unit) {
 actual fun platformAiPanel() {
     com.diegonmarcos.superapp.ai.AiFleetChatPanel(com.diegonmarcos.cloudc3.BuildConfig.AI_GATEWAY_URL)
 }
+
+actual fun platformAgiMl(text: String): AgiMl? = agiMl(text)

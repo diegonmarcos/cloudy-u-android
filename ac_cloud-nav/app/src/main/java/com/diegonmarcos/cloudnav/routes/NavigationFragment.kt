@@ -75,7 +75,7 @@ class NavigationFragment : KitComposeFragment() {
     private var mapFragment: MapsMapFragment? = null
     private var sensors: CockpitSensors? = null
     private val feed = CockpitFeed()
-    private val picker = ResultPicker()
+    private val picker = ResultPicker(com.diegonmarcos.cloudnav.maps.BuildConfig.UI_SEARCH_CHOICES)
 
     private var query by mutableStateOf("")
     private var maneuverText by mutableStateOf("Set a destination")

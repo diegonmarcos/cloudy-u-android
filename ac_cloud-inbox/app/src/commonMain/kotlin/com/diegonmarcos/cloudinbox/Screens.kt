@@ -1,0 +1,393 @@
+package com.diegonmarcos.cloudinbox
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.diegonmarcos.fleet.platform.FleetClock
+import com.diegonmarcos.fleet.platform.FleetDate
+import com.diegonmarcos.superapp.bottomnav.NavDecl
+import com.diegonmarcos.superapp.fleetconfigs.FleetHomeTags
+import com.diegonmarcos.superapp.fleetconfigs.homeSections
+import com.diegonmarcos.superapp.homegrid.HomeGridBody
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+@Composable
+private fun Heading(text: String, action: String = "", onAction: () -> Unit = {}) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(text, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+        if (action.isNotEmpty()) TextButton(onAction) { Text(action) }
+    }
+}
+
+@Composable
+private fun Note(text: String) {
+    Text(text, Modifier.fillMaxWidth().padding(24.dp), color = Muted, textAlign = TextAlign.Center)
+}
+
+/** The avatar with the network's badge on it. */
+@Composable
+private fun Avatar(name: String, network: Network?, size: Int = 46) {
+    Box(Modifier.size(size.dp)) {
+        Box(Modifier.fillMaxSize().clip(CircleShape).background(Panel), contentAlignment = Alignment.Center) {
+            Text(name.trimStart('#', '@', ' ').take(2).uppercase())
+        }
+        if (network != null) {
+            Box(Modifier.align(Alignment.BottomEnd).size(18.dp).clip(RoundedCornerShape(6.dp)).background(Color(network.color)), Alignment.Center) {
+                Text(network.badge, color = Color.White, style = MaterialTheme.typography.labelSmall)
+            }
+        }
+    }
+}
+
+private fun Inbox.network(id: String) = known.firstOrNull { it.id == id }
+
+@Composable
+internal fun MessagesScreen(model: Inbox, screen: Screen) {
+    val all = model.all()
+    val shown = inbox(all, screen.archive, screen.filter, screen.query, screen.workspace)
+    val space = model.spaces.firstOrNull { it.id == screen.workspace }?.name ?: model.workspaces.firstOrNull { it.id == screen.workspace }?.name
+    Column(Modifier.fillMaxSize().testTag("screen_messages")) {
+        Heading((space ?: if (screen.archive) "Archive" else "Inbox") + " ▾", "✎") { screen.go("accounts") }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(10.dp)).background(Panel)) {
+            listOf("Inbox" to false, "Archive" to true).forEach { (label, archive) ->
+                Text(
+                    label,
+                    Modifier.weight(1f).clickable { screen.archive = archive }.testTag("tab_${label.lowercase()}").padding(8.dp),
+                    color = if (screen.archive == archive) Accent else Muted, textAlign = TextAlign.Center,
+                )
+            }
+        }
+        if (screen.searching) {
+            OutlinedTextField(
+                screen.query, { screen.query = it }, Modifier.fillMaxWidth().padding(horizontal = 16.dp), singleLine = true,
+                label = { Text("Search") },
+                trailingIcon = {
+                    TextButton({
+                        screen.query = ""
+                        screen.searching = false
+                    }) { Text("✕") }
+                },
+            )
+        }
+        if (screen.filter != Filter.ALL) {
+            TextButton({ screen.filter = Filter.ALL }) { Text(screen.filter.label + "  ✕") }
+        }
+        if (model.problem.isNotEmpty()) Note(model.problem)
+        val pinned = all.filter { it.direct && !it.archived }.sortedByDescending { it.time }.take(8)
+        if (!screen.archive && pinned.isNotEmpty()) {
+            LazyRow(Modifier.padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                item { Spacer(Modifier.width(0.dp)) }
+                items(pinned) { c ->
+                    Column(Modifier.clickable { screen.open = c }, horizontalAlignment = Alignment.CenterHorizontally) {
+                        Avatar(c.name, model.network(c.network), 56)
+                        Text(c.name.take(10), color = Muted, style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+            }
+        }
+        if (all.isEmpty() && model.linked().isEmpty()) {
+            Note("No account connected.")
+            TextButton({ screen.go("accounts") }, Modifier.align(Alignment.CenterHorizontally)) { Text("Connect an account") }
+        }
+        LazyColumn(Modifier.fillMaxSize()) {
+            items(shown) { c -> ConversationRow(model, c) { screen.open = c } }
+        }
+    }
+}
+
+@Composable
+private fun ConversationRow(model: Inbox, c: Conversation, onOpen: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    Row(Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Avatar(c.name, model.network(c.network))
+        Column(Modifier.weight(1f)) {
+            Text(c.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
+            val preview = if (c.sender.isEmpty()) c.preview else "${c.sender}: ${c.preview}"
+            Text(preview, color = Muted, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall)
+        }
+        Column(horizontalAlignment = Alignment.End) {
+            if (c.time > 0) Text(whenText(c.time), color = Muted, style = MaterialTheme.typography.labelSmall)
+            if (c.unread > 0) {
+                Box(Modifier.clip(CircleShape).background(Accent).padding(horizontal = 7.dp, vertical = 2.dp)) {
+                    Text(c.unread.toString(), color = Color.Black, style = MaterialTheme.typography.labelSmall)
+                }
+            }
+            Text(
+                if (c.archived) "unarchive" else "archive",
+                Modifier.clickable { scope.launch { model.archive(c, !c.archived) } }.padding(top = 4.dp),
+                color = Muted, style = MaterialTheme.typography.labelSmall,
+            )
+        }
+    }
+}
+
+/** The time today, else the date. */
+private fun whenText(time: Long): String {
+    val day = FleetDate.ofEpochDay((time + FleetClock.offsetMs(time)).floorDiv(86_400_000L))
+    return if (day == FleetDate.now()) FleetClock.hm(time) else day.toString()
+}
+
+@Composable
+internal fun ConversationScreen(model: Inbox, screen: Screen, c: Conversation) {
+    val scope = rememberCoroutineScope()
+    var messages by remember(c.id) { mutableStateOf(emptyList<Message>()) }
+    var draft by remember(c.id) { mutableStateOf(model.draft(c)) }
+    var thread by remember(c.id) { mutableStateOf("") }
+    val list = rememberLazyListState()
+    suspend fun load() {
+        model.run { messages = model.history(c) }
+    }
+    LaunchedEffect(c.id) {
+        load()
+        messages.lastOrNull()?.let { model.run { model.markRead(c, it.id) } }
+        while (true) {
+            delay(4_000)
+            load()
+        }
+    }
+    LaunchedEffect(messages.size) { if (messages.isNotEmpty()) list.scrollToItem(messages.size - 1) }
+    Column(Modifier.fillMaxSize().testTag("screen_conversation")) {
+        Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            TextButton({ screen.open = null }, Modifier.testTag("conversation_back")) { Text("←") }
+            Column {
+                Text(c.name, style = MaterialTheme.typography.titleMedium)
+                Text("via " + (model.network(c.network)?.label ?: c.network), color = Muted, style = MaterialTheme.typography.labelSmall)
+            }
+        }
+        if (model.problem.isNotEmpty()) Note(model.problem)
+        LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = list) {
+            items(messages) { m -> Bubble(m, model.token(c)) { if (c.account == "mattermost") thread = m.id } }
+        }
+        if (thread.isNotEmpty()) TextButton({ thread = "" }) { Text("Replying in a thread  ✕") }
+        Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(
+                draft,
+                {
+                    draft = it
+                    model.keepDraft(c, it)
+                }, Modifier.weight(1f).testTag("compose"), label = { Text("Message") })
+            TextButton({
+                val text = draft.trim()
+                if (text.isNotEmpty()) {
+                    scope.launch {
+                        if (model.run { model.send(c, text, thread) }) {
+                            draft = ""
+                            model.keepDraft(c, "")
+                            thread = ""
+                            load()
+                        }
+                    }
+                }
+            }, Modifier.testTag("send")) { Text("Send") }
+        }
+    }
+}
+
+@Composable
+private fun Bubble(m: Message, token: String?, onReply: () -> Unit) {
+    Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 3.dp), if (m.mine) Alignment.CenterEnd else Alignment.CenterStart) {
+        Column(
+            Modifier.widthIn(max = 300.dp).clip(RoundedCornerShape(14.dp)).background(if (m.mine) Color(0xFF3B2D6B) else Panel)
+                .clickable(onClick = onReply).padding(10.dp),
+        ) {
+            if (!m.mine) Text(m.sender, color = Accent, style = MaterialTheme.typography.labelSmall)
+            if (m.replyTo.isNotEmpty()) Text("│ " + m.replyTo, color = Muted, maxLines = 2, style = MaterialTheme.typography.bodySmall)
+            if (m.image.isNotEmpty()) {
+                val bitmap by produceState<ImageBitmap?>(null, m.image) { value = loadImage(m.image, token) }
+                bitmap?.let { Image(it, m.text, Modifier.widthIn(max = 280.dp)) }
+            }
+            if (m.file.isNotEmpty()) Text("📎 " + m.file)
+            if (m.text.isNotEmpty()) Text(m.text)
+            if (m.reactions.isNotEmpty()) Text(m.reactions.entries.joinToString("  ") { "${it.key} ${it.value}" }, style = MaterialTheme.typography.labelSmall)
+            Text(whenText(m.time), color = Muted, style = MaterialTheme.typography.labelSmall)
+        }
+    }
+}
+
+@Composable
+internal fun AccountsScreen(model: Inbox, screen: Screen) {
+    val scope = rememberCoroutineScope()
+    var search by remember { mutableStateOf("") }
+    var picked by remember { mutableStateOf<Network?>(null) }
+    val linked = model.linked()
+    Column(Modifier.fillMaxSize().testTag("screen_accounts")) {
+        Heading("Accounts")
+        OutlinedTextField(search, { search = it }, Modifier.fillMaxWidth().padding(horizontal = 16.dp), singleLine = true, label = { Text("Search networks") })
+        LazyVerticalGrid(GridCells.Adaptive(84.dp), Modifier.fillMaxSize().padding(8.dp)) {
+            items(model.known.filter { it.label.contains(search, true) }) { n ->
+                val state = status(n, linked)
+                Column(
+                    Modifier.clickable { picked = n }.testTag("network_${n.id}").padding(8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(Modifier.size(52.dp).clip(RoundedCornerShape(13.dp)).background(Color(n.color)), Alignment.Center) { Text(n.badge, color = Color.White) }
+                    Text(n.label, maxLines = 1, style = MaterialTheme.typography.labelSmall)
+                    Text(state.label, color = if (state == NetworkStatus.CONNECTED) Color(0xFF34D399) else Muted, style = MaterialTheme.typography.labelSmall)
+                }
+            }
+        }
+    }
+    val n = picked ?: return
+    val state = status(n, linked)
+    when {
+        n.direct && state != NetworkStatus.CONNECTED -> NetworkConnect(model, n) { picked = null }
+        else -> AlertDialog(
+            onDismissRequest = { picked = null },
+            title = { Text(n.label) },
+            text = {
+                Text(
+                    when {
+                        n.direct -> "Connected."
+                        !n.deployed -> "No bridge for ${n.label} runs on the server yet."
+                        "matrix" !in linked -> "Connect the Matrix account first: the bridge signs in through it."
+                        else -> "The bridge bot sends the ${n.login} sign-in in its own conversation."
+                    },
+                )
+            },
+            confirmButton = {
+                if (n.direct) {
+                    TextButton({
+                        model.disconnect(n.id)
+                        picked = null
+                    }) { Text("Disconnect") }
+                } else if (n.deployed && "matrix" in linked) {
+                    TextButton({
+                        picked = null
+                        scope.launch {
+                            var room = ""
+                            model.run { room = model.matrix?.bridgeLogin(n).orEmpty() }
+                            if (room.isNotEmpty()) screen.open = Conversation("matrix", room, "${n.label} bridge", n.id)
+                        }
+                    }) { Text("Sign in") }
+                }
+            },
+            dismissButton = { TextButton({ picked = null }) { Text("Close") } },
+        )
+    }
+}
+
+@Composable
+private fun WorkspaceRow(model: Inbox, w: Workspace, onOpen: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(horizontal = 16.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Avatar(w.name, model.network(w.network), 40)
+        Column {
+            Text(w.name)
+            Text("${w.rooms} rooms", color = Muted, style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+private fun Screen.openWorkspace(w: Workspace) {
+    workspace = w.id
+    archive = false
+    go("messages")
+}
+
+/** Communities and groups across networks, one heading per network. */
+@Composable
+internal fun WorkspacesScreen(model: Inbox, screen: Screen) {
+    LazyColumn(Modifier.fillMaxSize().testTag("screen_workspaces")) {
+        item { Heading("Workspaces") }
+        if (model.workspaces.isEmpty()) item { Note("No team or community yet.") }
+        model.workspaces.groupBy { it.network }.forEach { (network, list) ->
+            item { Text(model.network(network)?.label ?: network, Modifier.padding(start = 16.dp, top = 8.dp), color = Muted) }
+            items(list) { w -> WorkspaceRow(model, w) { screen.openWorkspace(w) } }
+        }
+    }
+}
+
+/** The Matrix spaces, and the folders: the lists the filters make. */
+@Composable
+internal fun SpacesScreen(model: Inbox, screen: Screen) {
+    val scope = rememberCoroutineScope()
+    var naming by remember { mutableStateOf(false) }
+    var name by remember { mutableStateOf("") }
+    Column(Modifier.fillMaxSize().testTag("screen_spaces").verticalScroll(rememberScrollState())) {
+        Heading("Spaces", if (model.matrix != null) "+ New" else "") { naming = true }
+        if (model.spaces.isEmpty()) Note(if (model.matrix == null) "Connect the Matrix account to make spaces." else "No space yet.")
+        model.spaces.forEach { w -> WorkspaceRow(model, w) { screen.openWorkspace(w) } }
+        Text("Folders", Modifier.padding(start = 16.dp, top = 12.dp), color = Muted)
+        val all = model.all()
+        Filter.entries.forEach { f ->
+            Text(
+                "${f.label}  (${inbox(all, false, f).size})",
+                Modifier.fillMaxWidth().clickable {
+                    screen.filter = f
+                    screen.go("messages")
+                }.padding(horizontal = 16.dp, vertical = 10.dp),
+            )
+        }
+        Spacer(Modifier.height(12.dp))
+    }
+    if (naming) {
+        AlertDialog(
+            onDismissRequest = { naming = false },
+            title = { Text("New space") },
+            text = { OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true) },
+            confirmButton = {
+                TextButton({
+                    naming = false
+                    if (name.isNotBlank()) scope.launch { model.run { model.matrix?.createSpace(name.trim()) } }
+                }) { Text("Create") }
+            },
+            dismissButton = { TextButton({ naming = false }) { Text("Cancel") } },
+        )
+    }
+}
+
+/** The fleet's generated Home grid (#2484) over the declared sections. */
+@Composable
+internal fun HomeScreen(decl: NavDecl, onOpen: (String) -> Unit) {
+    Column(Modifier.fillMaxSize().testTag("screen_home").verticalScroll(rememberScrollState()).padding(12.dp)) {
+        HomeGridBody(homeSections(decl.bottomSections().filter { it.id != "home" }), FleetHomeTags, Accent, Color.White) { onOpen(it.section) }
+    }
+}

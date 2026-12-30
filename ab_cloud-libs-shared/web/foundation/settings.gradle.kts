@@ -2,6 +2,7 @@
 // and libs:terminal-core, compiled and tested alone in headless Chrome by wasm-platform-compile.yml. The repositories and the version catalog are
 // declared here.
 pluginManagement {
+    includeBuild("../../build-logic")   // #2490 fleet.kmp.lib (libs:platform)
     repositories {
         google()
         maven { name = "MavenCentralGoogleMirror"; url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
