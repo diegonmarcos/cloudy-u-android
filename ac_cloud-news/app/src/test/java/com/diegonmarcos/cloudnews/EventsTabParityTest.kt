@@ -46,6 +46,9 @@ private class FakeHost(
 /** The declaration with every Events source asked directly (the page's finder without an Apify route). */
 private val direct = config.ticketers.joinToString(",", """{"sources":[""", "]}") { """{"id":"${it.id}","area":"events","method":"direct"}""" }
 
+/** As events-core.test.js tells them apart: by the address (a scraper's User-Agent names robots.txt too). */
+private fun asksRobots(request: String) = "robots" in kotlinx.serialization.json.Json.parseToJsonElement(request).asObject()["url"].str()
+
 private fun answer(ok: Boolean, body: String, age: Int = 0) =
     buildJsonObject { put("ok", ok); put("status", if (ok) 200 else 500); put("body", body); put("age_ms", age); if (!ok) put("error", "down") }.toString()
 
@@ -205,9 +208,9 @@ class EventsTabParityTest {
 
     @Test fun `robots block a scraper, and a bad answer is an error row`() = runBlocking {
         fun only(id: String) = eventsPrefs(config, null).let { p -> p.copy(city = "london", sources = p.sources.mapValues { it.key == id }) }
-        val blocked = FakeHost { _, request -> answer(true, if ("robots" in request) "User-agent: *\nDisallow: /browse" else fixture("jsonld.html")) }
+        val blocked = FakeHost { _, request -> answer(true, if (asksRobots(request)) "User-agent: *\nDisallow: /browse" else fixture("jsonld.html")) }
         assertEquals("blocked", runFinder(blocked, config, only("dice"), false, zone).status.getValue("dice").state)
-        val open = FakeHost { _, request -> answer(true, if ("robots" in request) "" else fixture("jsonld.html")) }
+        val open = FakeHost { _, request -> answer(true, if (asksRobots(request)) "" else fixture("jsonld.html")) }
         assertEquals(3, runFinder(open, config, only("dice"), false, zone).status.getValue("dice").count)
         val broken = FakeHost { _, _ -> answer(true, "not json") }
         assertEquals("error", runFinder(broken, config, only("ticketmaster"), false, zone).status.getValue("ticketmaster").state)
