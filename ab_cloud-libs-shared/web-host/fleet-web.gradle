@@ -2,7 +2,9 @@
 // applied by app/build.gradle after `apply plugin: 'org.jetbrains.compose'`. It writes, from the declarations only, the page's entry point
 // (Main.kt: install the platform, call the SAME AppRoot MainActivity calls), its index.html, the app's res/values colours and strings, the
 // documents of build.json::web.docs (plus ext.fleetWebDocs, the values the build computes) and the files of build.json::web.static_assets.
-def buildJson = new groovy.json.JsonSlurper().parse(file('../build.json'))
+// ext.fleetAppDir: a module that is not a direct child of its app's directory says where that is
+def appDir = ext.has('fleetAppDir') ? ext.fleetAppDir : file('..')
+def buildJson = new groovy.json.JsonSlurper().parse(new File(appDir, 'build.json'))
 def web = buildJson.web
 def pkg = android.namespace
 
@@ -95,7 +97,7 @@ def html = """<!doctype html>
 """.toString()
 
 // web.static_assets: {"<folder in the page>": ["<dir or file, from the app's folder>"]}, the files the APK packs as assets
-def assets = (web.static_assets ?: [:]).collectEntries { dest, from -> [(dest): from.collect { file("../$it") }] }
+def assets = (web.static_assets ?: [:]).collectEntries { dest, from -> [(dest): from.collect { new File(appDir, it.toString()) }] }
 assets.values().flatten().each { if (!it.exists()) throw new GradleException("build.json::web.static_assets: ${it} does not exist") }
 
 def generate = tasks.register('fleetWebSource') {

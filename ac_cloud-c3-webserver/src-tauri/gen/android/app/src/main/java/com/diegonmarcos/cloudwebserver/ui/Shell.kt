@@ -15,9 +15,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import com.diegonmarcos.cloudwebserver.Core
 import com.diegonmarcos.cloudwebserver.Decl
 import com.diegonmarcos.cloudwebserver.LaunchTarget
+import com.diegonmarcos.cloudwebserver.device
 import com.diegonmarcos.superapp.bottomnav.islandEntries
 import com.diegonmarcos.superapp.bottomnav.rememberAccountLauncher
 import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsExtensions
@@ -67,10 +67,11 @@ fun WebserverShell() {
             NavBarBottomHost(entries = entries, selectedId = section, onSelect = { open(it.id) }, modifier = Modifier.testTag(Tags.SHELL)) {
                 val body: @Composable () -> Unit = {
                     Box(Modifier.fillMaxSize()) {
-                        when (val st = Core.state) {
-                            is Core.CoreState.Failed -> Column(Modifier.fillMaxSize().testTag(Tags.CORE_STATE)) {
-                                ErrorNote(st.reason)
-                                Note("The pages below read the server on 127.0.0.1:${Core.port}; they show what answers.")
+                        val failed = device.coreFailure
+                        when {
+                            failed != null -> Column(Modifier.fillMaxSize().testTag(Tags.CORE_STATE)) {
+                                ErrorNote(failed)
+                                Note("The pages below read the server on 127.0.0.1:${device.port}; they show what answers.")
                                 Box(Modifier.weight(1f)) { SectionBody(sec?.id, pageId, ::open) }
                             }
                             else -> SectionBody(sec?.id, pageId, ::open)

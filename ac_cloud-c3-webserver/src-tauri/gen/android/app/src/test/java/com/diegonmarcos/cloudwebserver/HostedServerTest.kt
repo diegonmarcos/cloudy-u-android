@@ -31,6 +31,8 @@ import java.io.File
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class)
 class HostedServerTest {
+    @org.junit.Before fun installDevice() { com.diegonmarcos.cloudwebserver.device = com.diegonmarcos.cloudwebserver.AndroidDevice }   // #2490 the app does this
+
     private val ctx: Context get() = RuntimeEnvironment.getApplication()
 
     private class Recorder : HostedServer.Engine {

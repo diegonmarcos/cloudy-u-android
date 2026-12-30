@@ -1057,9 +1057,47 @@
     "vault_secrets": "Shared/Providers/D_TOOLS-DEVICES/d2-android/signing.secrets.yaml"
   },
   "web": {
-    "_doc": "#2212 web.kind none: this app has no Kotlin/Wasm page; the reason is declared, the WebApps tile stays visible and grey.",
-    "kind": "none",
-    "reason": "its own native guard (test-c3-webserver-native.sh K2) allows Kotlin only under build.json::native.kotlin.dir and its suite needs the cloudy-u-linux checkout only its APK ship provides, so a web/ wasm root cannot ship beside it; the web UI it serves is already web (cloud-u-linux da_my-webserver)"
+    "_doc": "#2490 the web build is this app's own Kotlin Multiplatform module under native.kotlin.dir/web (commonMain = the platform seams and, by web.sources, the very page files the APK draws): the WASM-MANAGED job of its Ship runs gradle_path:wasmJsBrowserDistribution (in web.root, output web.dist) from the same commit as the APK and publishes gh_asset. The servers stay loopback-only: in the browser only the declared documents (web.docs) answer and every live call says it needs the phone. docs: the parts of this file the page reads (public); nothing else of it reaches the page. inputs: the sources outside the module the page's publish gate hashes. testers: the testers the wasm job runs (the APK Ship runs them all).",
+    "kind": "wasm",
+    "module": ":src-tauri:gen:android:app:src:main:java:com:diegonmarcos:cloudwebserver:web",
+    "gradle_path": ":web",
+    "dist": "build/web/dist/wasmJs/productionExecutable",
+    "root": "web-root",
+    "host": "ubuntu-latest",
+    "entry": "index.html",
+    "artifact": "Cloud-C3-Webserver.wasm.zip",
+    "gh_asset": "Cloud-C3-Webserver.wasm.zip",
+    "portal_slug": "cloud-c3-webserver",
+    "size_budget_mb": 20,
+    "inputs": ["web-root/settings.gradle", "web-root/build.gradle", "web-root/gradle.properties", "src-tauri/gen/android/app/src/main/java", "../ab_cloud-libs-shared/libs/platform/build.gradle", "../ab_cloud-libs-shared/libs/platform/src"],
+    "testers": ["test-c3-webserver-web.sh"],
+    "docs": {
+      "ui": "build.json::ui",
+      "subpages": "build.json::subpages",
+      "links": "build.json::links",
+      "runtime": "build.json::runtime"
+    },
+    "sources": {
+      "_doc": "Page files under native.kotlin.dir that are also commonMain of the web module: compiled into the APK through that module and into the browser page. Everything else under dir is the phone's (app module), except web/, the module itself.",
+      "files": [
+        "Api.kt",
+        "Decl.kt",
+        "commonMain/ui/**",
+        "ui/ApiPage.kt",
+        "ui/ConfigsPages.kt",
+        "ui/HomePage.kt",
+        "ui/HomeReport.kt",
+        "ui/Kit.kt",
+        "ui/Links.kt",
+        "ui/PagesPage.kt",
+        "ui/ServicePages.kt",
+        "ui/Shell.kt",
+        "ui/SshdClock.kt",
+        "ui/SshdPage.kt",
+        "ui/StatusPage.kt",
+        "ui/WebAdbShellPage.kt"
+      ]
+    }
   },
   "release": {
     "_doc": "Per-APK distribution, same data-driven block as every app here; build.sh oras-push and gh-release read it.",

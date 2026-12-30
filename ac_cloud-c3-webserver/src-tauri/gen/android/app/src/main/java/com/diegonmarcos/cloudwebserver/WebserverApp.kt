@@ -11,6 +11,7 @@ import android.app.Application
 class WebserverApp : Application() {
     override fun onCreate() {
         super.onCreate()
+        device = AndroidDevice   // #2490 what the shared pages (web module) draw on
         com.diegonmarcos.cloudwebserver.owner.AdbOwnerSide.install(this)
         // #2101 real liveness on the fleet door (`background/card`): the keep-alive service's own state and card, never a guess
         // #2109 while the SuperApp hosts this app (FleetHost, Keep alive OFF) and the keep-alive service does not run, the hosted card answers

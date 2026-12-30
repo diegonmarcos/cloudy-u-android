@@ -1,0 +1,66 @@
+// #2490 the shared pages of Cloud C3 Webserver as a Kotlin Multiplatform module, inside build.json::native.kotlin.dir (all of the app's Kotlin
+// lives there). commonMain = src/commonMain (the expect seams) plus the files build.json::web.sources names under dir, the SAME files the APK
+// draws; androidMain / wasmJsMain = the two sides of the seams. Included as :web by the APK's gradle root (src-tauri/gen/android, AGP 9) and
+// by the web root (build.json::web.root, -Pfleet.wasm=true).
+def web = findProperty('fleet.wasm') == 'true'
+def kotlinDir = projectDir.parentFile
+def appDir = generateSequence(kotlinDir) { it.parentFile }.find { new File(it, 'build.json').isFile() }
+def buildJson = new groovy.json.JsonSlurper().parse(new File(appDir, 'build.json'))
+// outside native.kotlin.dir: a build directory inside the app module's sources would be an input of its compile
+layout.buildDirectory.set(new File(appDir, 'build/web'))
+
+apply plugin: 'org.jetbrains.kotlin.multiplatform'
+apply plugin: 'org.jetbrains.kotlin.plugin.compose'
+if (!web) apply plugin: 'com.android.kotlin.multiplatform.library'
+
+def shared = tasks.register('sharedPages', Sync) {
+    from(kotlinDir) { include buildJson.web.sources.files }
+    into layout.buildDirectory.dir('generated/shared-pages')
+}
+
+kotlin {
+    if (web) {
+        wasmJs { browser() }
+    } else {
+        androidLibrary {
+            namespace = 'com.diegonmarcos.cloudwebserver.shared'
+            compileSdk = (buildJson.android.compile_sdk as int)
+            minSdk = (buildJson.android.min_sdk as int)
+            compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_1_8) }
+        }
+    }
+    sourceSets {
+        commonMain {
+            kotlin.srcDir(shared)
+            dependencies {
+                implementation project(':libs:bottomnav')
+                implementation project(':libs:theme-background')
+                implementation project(':libs:ui-kit')
+                implementation project(':libs:ui-nav-bars')
+                implementation 'org.jetbrains.compose.runtime:runtime:1.9.3'
+                implementation 'org.jetbrains.compose.runtime:runtime-saveable:1.9.3'
+                implementation 'org.jetbrains.compose.ui:ui:1.9.3'
+                implementation 'org.jetbrains.compose.foundation:foundation:1.9.3'
+                implementation 'org.jetbrains.compose.material3:material3:1.9.0'
+                implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0'
+                implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'
+            }
+        }
+        if (!web) {
+            androidMain {
+                dependencies {
+                    implementation project.dependencies.platform('androidx.compose:compose-bom:2025.11.01')
+                    implementation 'androidx.activity:activity-compose:1.10.1'
+                    implementation 'androidx.core:core-ktx:1.15.0'
+                }
+            }
+        }
+    }
+}
+
+if (web) {
+    apply plugin: 'org.jetbrains.compose'   // puts skiko.mjs beside the page; the root declares the version
+    ext.android = [namespace: buildJson.android.application_id]   // fleet-web.gradle writes the entry in this package
+    ext.fleetAppDir = appDir
+    apply from: new File(appDir, '../ab_cloud-libs-shared/web-host/fleet-web.gradle')   // Main.kt, index.html, the declared documents
+}

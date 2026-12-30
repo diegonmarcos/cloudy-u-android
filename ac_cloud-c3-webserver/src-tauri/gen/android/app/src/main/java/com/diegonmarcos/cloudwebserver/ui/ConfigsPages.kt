@@ -9,10 +9,9 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.diegonmarcos.cloudwebserver.Api
-import org.json.JSONObject
+import com.diegonmarcos.cloudwebserver.json.JSONObject
 
 /**
  * Configs > Server: the master switches (renderPower), what this app serves, its ports and DNS names, the private DNS, versions
@@ -84,7 +83,7 @@ private fun ConfigCards(cfg: JSONObject) {
 fun DevicePage() {
     val (tick, bump) = rememberTick()
     val about = rememberArr(Api.ABOUT, tick)
-    val ctx = LocalContext.current
+    val ctx = platformContext()
     PageColumn("c3_cfg_device") {
         Loaded(about, "device report") { g ->
             Card("Index", "c3_about_index") {
@@ -124,7 +123,7 @@ fun EnginesPage() {
 fun LinksPage() {
     val (tick, _) = rememberTick()
     val links = rememberObj(Api.LINKS, tick)
-    val ctx = LocalContext.current
+    val ctx = platformContext()
     var redraw by remember { mutableIntStateOf(0) }
     PageColumn("c3_cfg_links") {
         Loaded(links, "links") { l ->

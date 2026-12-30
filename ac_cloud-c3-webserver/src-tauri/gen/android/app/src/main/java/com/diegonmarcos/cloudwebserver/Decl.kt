@@ -11,12 +11,7 @@ import com.diegonmarcos.superapp.bottomnav.NavDecl
  * against build.json::ui in both directions).
  */
 object Decl {
-    val nav: NavDecl by lazy {
-        val bottom = BuildConfig.UI_BOTTOM_NAV
-        runCatching { NavDecl.parse(Core.uiSections() ?: error("no core"), bottom, BuildConfig.UI_DEFAULT_SECTION) }.getOrNull()
-            ?.takeIf { it.sections.isNotEmpty() }
-            ?: NavDecl.parse(org.json.JSONArray(bottom.split(',').filter { it.isNotBlank() }.map { org.json.JSONObject().put("id", it).put("label", it) }), bottom, BuildConfig.UI_DEFAULT_SECTION)
-    }
+    val nav: NavDecl by lazy { device.nav() }
 
     const val SECTION_PAGES = "pages"
     const val SECTION_API = "api"

@@ -27,13 +27,6 @@ import com.diegonmarcos.cloudlib.web.WebProfile
 import com.diegonmarcos.superapp.bottomnav.ChromeWebScroll
 import com.diegonmarcos.superapp.bottomnav.LocalNavChromeCollapse
 
-/** The controls a toolbar needs on an open frame (back, reload), filled in once the view exists. */
-class FrameHandle {
-    var view: WebView? = null
-    fun back(): Boolean = view?.takeIf { it.canGoBack() }?.let { runCatching { it.goBack() }; true } ?: false
-    fun reload() { view?.let { runCatching { it.reload() } } }
-}
-
 /**
  * #1682 P1 the browser frame of Pages > Pages and the preview of File Explorer: one libs:web-core web view (WebProfile.APP_PAGE: our
  * own loopback origin, `/__app__/root/<id>/...`, served same-origin by the Rust core) that fills the area between the toolbar and the
@@ -47,7 +40,7 @@ class FrameHandle {
  * both slots (cloud-android-webview-chrome-guard.py).
  */
 @Composable
-fun WebFrame(url: String, handle: FrameHandle, modifier: Modifier = Modifier, onLocation: (String) -> Unit = {}, onError: (String?) -> Unit = {}, onLink: ((String) -> Unit)? = null) {
+fun PhoneWebFrame(url: String, handle: FrameHandle, modifier: Modifier = Modifier, onLocation: (String) -> Unit = {}, onError: (String?) -> Unit = {}, onLink: ((String) -> Unit)? = null) {
     val link by rememberUpdatedState(onLink)
     val bg = MaterialTheme.colorScheme.surface.toArgb()
     var loaded by remember { mutableStateOf<String?>(null) }
@@ -94,11 +87,13 @@ fun WebFrame(url: String, handle: FrameHandle, modifier: Modifier = Modifier, on
                         }
                     }
                     handle.view = this
+                    handle.goBack = { (handle.view as? WebView)?.takeIf { it.canGoBack() }?.let { runCatching { it.goBack() }; true } ?: false }
+                    handle.doReload = { (handle.view as? WebView)?.let { runCatching { it.reload() } } }
                     ChromeWebScroll.attach(this, collapse)
                 }
             },
             update = { wv ->
-                ChromeWebScroll.attach(handle.view ?: wv, collapse)
+                ChromeWebScroll.attach(handle.view as? WebView ?: wv, collapse)
                 if (loaded != url) { loaded = url; runCatching { wv.loadUrl(url) }.onFailure { onError(it.message) } } },
             onRelease = { wv -> if (handle.view === wv) handle.view = null; runCatching { wv.stopLoading(); wv.destroy() } },
         )

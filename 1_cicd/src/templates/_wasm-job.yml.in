@@ -36,7 +36,7 @@
 
       - name: Build (@MODULE@:wasmJsBrowserDistribution)
         if: steps.wasm_gate.outputs.skip != 'true'
-        working-directory: @APP_DIR@
+        working-directory: @BUILD_DIR@
         env:
           YARN_IGNORE_PATH: "1"
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -67,7 +67,7 @@
           size=$(du -sm "$CLOUD_WEB_DIST" | cut -f1)
           echo "dist is ${size} MB (budget @BUDGET@ MB)"
           [ "$size" -le "@BUDGET@" ] || { echo "::error::the wasm dist is ${size} MB, over build.json::web.size_budget_mb @BUDGET@"; exit 1; }
-          sh 1_cicd/dist/scripts/cloud-android-test-engine.sh shell "@APP_DIR@"
+          @TESTS@
 
       - name: Upload the page screenshots the testers wrote
         if: always() && steps.wasm_gate.outputs.skip != 'true'
