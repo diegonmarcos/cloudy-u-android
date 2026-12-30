@@ -9,8 +9,51 @@
       "application_id": "com.diegonmarcos.cloudbrowser",
       "description": "Diego's Cloud Browser — standalone WebView-based browser Android app. Lifted from Cloud SuperApp's libs:browser into its own focused APK. Multi-tab session pers",
       "web": {
-        "kind": "none",
-        "reason": "#2463: the web bridge is deleted (owner order); this app is listed in WebApps again when its Kotlin Multiplatform module builds its own wasm."
+        "_doc": "#2490 the web build is this app's own Kotlin Multiplatform module: the WASM-MANAGED job of ship-cloud-browser.yml runs :app:wasmJsBrowserDistribution from the same commit as the APK and publishes gh_asset. It draws the APK's frame (src/commonMain shell) over tabs, bookmarks, history, search, Weby, Cloudy, Domains and Configs, each site in a frame. frame_refusers: hosts that send X-Frame-Options or CSP frame-ancestors, shown as a notice with Open in new tab instead of a blank pane; any other page keeps that action above the frame.",
+        "kind": "wasm",
+        "module": ":app",
+        "host": "ubuntu-latest",
+        "entry": "index.html",
+        "artifact": "Cloud-Browser.wasm.zip",
+        "gh_asset": "Cloud-Browser.wasm.zip",
+        "portal_slug": "cloud-browser",
+        "size_budget_mb": 20,
+        "frame_refusers": [
+          "github.com",
+          "google.com",
+          "duckduckgo.com",
+          "qwant.com",
+          "youtube.com",
+          "facebook.com",
+          "instagram.com",
+          "x.com",
+          "twitter.com",
+          "linkedin.com",
+          "whatsapp.com",
+          "reddit.com",
+          "slack.com",
+          "live.com",
+          "office.com",
+          "amazon.com",
+          "netflix.com",
+          "spotify.com"
+        ],
+        "testers": [
+          "test-browser-web.sh"
+        ],
+        "inputs": [
+          "../ac_cloud-search/build.json",
+          "../aa_cloud-superapp/build.json",
+          "../aa_cloud-superapp/data/phone-webapps.json",
+          "../ac_cloud-c3/data/repos_declared.json",
+          "../ac_cloud-c3/data/routes.json",
+          "../ac_cloud-c3-webserver/build.json",
+          "../ac_cloud-me/build.json",
+          "../ac_cloud-me/data",
+          "../ab_cloud-libs-shared/libs/repos/repos-github.sot.json",
+          "data",
+          "app/src/main/res/values/colors.xml"
+        ]
       }
     },
     {
@@ -307,8 +350,33 @@
       "application_id": "com.diegonmarcos.cloudkgstore",
       "description": "Cloud KG Store (#1207) - the fleet's knowledge-graph store and browser, three sections on the bottom nav: Cloud (two rows of groups: Application = Binary, Web/D",
       "web": {
-        "kind": "none",
-        "reason": "#2463: the web bridge is deleted (owner order); this app is listed in WebApps again when its Kotlin Multiplatform module builds its own wasm."
+        "_doc": "#2490 the web build is this app's own Kotlin Multiplatform module: the WASM-MANAGED job of its Ship runs :app:wasmJsBrowserDistribution from the same commit as the APK and publishes gh_asset. The shell and every page are the APK's commonMain; the fleet services and Cloud Search's sources are called with fetch (public route with the session; a browser page cannot call the mesh over plain http), Me reads the declared repository from me_raw, and only the installed-apps index needs the phone.",
+        "kind": "wasm",
+        "module": ":app",
+        "host": "ubuntu-latest",
+        "entry": "index.html",
+        "artifact": "Cloud-KG-Store.wasm.zip",
+        "gh_asset": "Cloud-KG-Store.wasm.zip",
+        "portal_slug": "cloud-kg-store",
+        "size_budget_mb": 25,
+        "me_raw": "https://raw.githubusercontent.com/{owner}/{repo}/{ref}/{entry}",
+        "docs": {
+          "ui.sections": "build.json::ui.sections",
+          "ui.bottom_nav": "build.json::ui.bottom_nav",
+          "ui.default_section": "build.json::ui.default_section"
+        },
+        "inputs": [
+          "../ac_cloud-search/build.json",
+          "../ac_cloud-search/core/src/commonMain",
+          "../ac_cloud-search/core/src/wasmJsMain",
+          "../ab_cloud-libs-shared/libs/ai/src/commonMain",
+          "../ab_cloud-libs-shared/libs/ai/src/wasmJsMain",
+          "../ab_cloud-libs-shared/libs/ai/src/main/assets",
+          "../ab_cloud-libs-shared/libs/model-catalogue/src/main/assets",
+          "../data/fleet/app/com.diegonmarcos.cloudkgstore/kg.json",
+          "../aa_cloud-superapp/data/fleet-endpoints.json",
+          "../1_cicd/src/data/debug-ports.json"
+        ]
       }
     },
     {
@@ -675,8 +743,29 @@
       "application_id": "com.diegonmarcos.cloudwallet",
       "description": "Diego's Cloud Wallet — standalone cards/passes/tickets Android app. Lifted from Cloud SuperApp's libs:wallet into its own focused APK. Compose-based deck UI: vC",
       "web": {
-        "kind": "none",
-        "reason": "#2463: the web bridge is deleted (owner order); this app is listed in WebApps again when its Kotlin Multiplatform module builds its own wasm."
+        "_doc": "#2490 the web build is this app's own module over libs:wallet's commonMain: the WASM-MANAGED job of its Ship runs :app:wasmJsBrowserDistribution from the same commit as the APK and publishes gh_asset. docs: what the page reads (all public mock data); static_assets: the images the APK packs.",
+        "kind": "wasm",
+        "module": ":app",
+        "host": "ubuntu-latest",
+        "entry": "index.html",
+        "artifact": "Cloud-Wallet.wasm.zip",
+        "gh_asset": "Cloud-Wallet.wasm.zip",
+        "portal_slug": "cloud-wallet",
+        "size_budget_mb": 20,
+        "testers": [
+          "test-wallet-web.sh"
+        ],
+        "docs": {
+          "ui.sections": "build.json::ui.sections",
+          "ui.bottom_nav": "build.json::ui.bottom_nav",
+          "ui.default_section": "build.json::ui.default_section",
+          "wallet": "app/src/main/assets/wallet.json"
+        },
+        "static_assets": {
+          "wallet": [
+            "../ab_cloud-libs-shared/libs/wallet/src/main/assets/wallet"
+          ]
+        }
       }
     },
     {

@@ -207,7 +207,7 @@ internal fun ModelViewer(m: Model, height: Dp = VIEWER_HEIGHT_DP.dp, full: Boole
         var last = -1
         while (true) {
             web?.evaluate("window.cadFrameShot&&window.cadFrameShot($last)") { v ->
-                val shot = decodeJs(v) ?: return@evaluateJavascript
+                val shot = decodeJs(v) ?: return@evaluate
                 runCatching {
                     engine.decodeFrame(Base64.decode(shot.substringAfter("base64,")))?.let { hostFrame = it; last = shot.substringBefore('|').toInt() }
                 }

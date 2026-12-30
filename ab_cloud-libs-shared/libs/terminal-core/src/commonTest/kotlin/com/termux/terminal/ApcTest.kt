@@ -13,12 +13,12 @@ class ApcTest : TerminalTestCase() {
         // silently just as xterm does. See https://sw.kovidgoyal.net/kitty/graphics-protocol/.
         withTerminalSized(2, 2)
             .enterString("\u001b_Gi=31,s=1,v=1,a=q,t=d,f=24;AAAA\u001b\\")
-            .assertLinesAre("  ", "  ");
+            .assertLinesAre("  ", "  ")
 
         // It is ok for the APC content to be non printable characters:
         withTerminalSized(12, 2)
             .enterString("hello \u001b_some\u0013\u001b_\\apc#end\u001b\\ world")
-            .assertLinesAre("hello  world", "            ");
+            .assertLinesAre("hello  world", "            ")
     }
 
 }

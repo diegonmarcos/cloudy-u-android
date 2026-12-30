@@ -50,7 +50,8 @@ object ContactFacets {
 
     /** Name endings that mark an organization even when the org field is empty ("Acme Ltd" saved as a name). */
     private val COMPANY_SUFFIX = Regex(
-        """(?i)(^|[\s,.])(ltd|limited|inc|incorporated|llc|llp|gmbh|s\.a|s\.l|s\.a\.s|srl|plc|corp|corporation|company|pty)\.?$""",
+        """(^|[\s,.])(ltd|limited|inc|incorporated|llc|llp|gmbh|s\.a|s\.l|s\.a\.s|srl|plc|corp|corporation|company|pty)\.?$""",
+        RegexOption.IGNORE_CASE,   // an inline (?i) is not valid in the browser's regex engine
     )
 
     private fun norm(s: String) = s.lowercase().replace(Regex("[^\\p{L}\\p{N}]+"), "")

@@ -67,7 +67,7 @@
     },
     "ac_cloud-browser": {
       "first_test": "COVERED NOW: app/src/test/BrowserFeaturesTest.kt asserts the behaviour of the seven tab features against the SHIPPED build.json::ui.browser - the four first-run tabs arrive pinned and in order, a second launch re-seeds nothing, a pinned tab REFUSES to close, a drag stamps an order that outlives recency, and a non-URL entry resolves to Qwant. test/test-browser-config-boundary.sh holds the #209 line: the shared libs:browser carries none of his URLs and its own default pins nothing, so no other consumer can inherit them. test/test-browser-features-wired.sh proves each feature is reachable from the UI rather than merely modelled. NOT COVERED: nothing instruments the WebView itself. No test loads a page, so a URL that 404s, a viewport that renders blank, or a drag that never fires on real hardware would all still ship green - those need the androidTest source set and a device, and this app has neither.",
-      "shell_testers": 48,
+      "shell_testers": 49,
       "ship_has_published_nothing_guard": true,
       "ship_runs_testers": true,
       "unit_task_declared": true,
@@ -184,7 +184,7 @@
     },
     "ac_cloud-kg-store": {
       "first_test": "NEW APP (#1207). Has 2 shell testers: test-kg-store-app.sh (the section ids Kotlin dispatches on and the page ids of assets/kg/kg.json against build.json::ui in both directions, Cloud as two rows of the groups Application and Repo with their five pages each, Phone and Web pages, the shared first row / second row / bottom nav / theme-background / Cloud Account launcher in the shell, the assistant is libs:ai's, no token handling and no spelled host or stand-in data anywhere, search-core and Cloud Search's declaration linked and baked by reference with no parser of this app's own, each rule with a planted mutation that must turn it red) and test-fleet-setup.sh; and a JVM suite in app/src/test (KgConfigTest holds kg.json to build.json::ui, to Cloud Search's verticals and code indexes and to the fleet declaration; KgFleetTest runs the fleet calls on a fake network: routes, the bearer only on the public route, a missing or unreachable service reported in words, MCP tools/list, CGC search on a saved real answer, rerank; WebPagesTest runs Cloud Search's declared sources through the linked core on its saved real responses; PhoneAppsTest the installed apps index). Not tested: the Compose screens (no Robolectric or emulator suite yet), PackageManager on a device and live fleet calls (mesh only, no CI access).",
-      "shell_testers": 4,
+      "shell_testers": 5,
       "ship_has_published_nothing_guard": true,
       "ship_runs_testers": true,
       "unit_task_declared": true,

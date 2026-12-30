@@ -39,7 +39,7 @@
     "task": ":app:compileDebugKotlinAndroid"
    },
    "ac_cloud-kg-store": {
-    "task": ":app:compileDebugKotlin"
+    "task": ":app:compileDebugKotlinAndroid"
    },
    "ac_cloud-wiki": {
     "task": ":app:compileDebugKotlinAndroid"
@@ -284,7 +284,7 @@
      ],
      "sdk": "platforms;android-36 platforms;android-35 platforms;android-26 build-tools;35.0.0 build-tools;34.0.0 platform-tools"
     },
-    "task": ":app:compileDebugKotlin"
+    "task": ":app:compileDebugKotlinAndroid"
    },
    "ac_cloud-c3-webserver": {
     "dir": "src-tauri/gen/android",

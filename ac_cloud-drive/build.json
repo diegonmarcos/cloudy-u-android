@@ -1394,6 +1394,16 @@
         "libs:repo-workspace"
       ]
     },
+    "libs:platform": {
+     "_doc": "#2490 the seam catalogue libs:ui-nav-bars reaches the browser through in the -Pfleet.wasm=true build.",
+     "dir": "../ab_cloud-libs-shared/libs/platform",
+     "type": "library"
+    },
+    "libs:location-client": {
+     "_doc": "#1770 libs:platform's Android side compiles against it (reads Cloud Nav's last fix, never starts one); the app does not depend on it.",
+     "dir": "../ab_cloud-libs-shared/libs/location-client",
+     "type": "library"
+    },
     "libs:shell-client": {
       "_doc_dir": "#1510 Manage ▸ Apps reads running state and RAM of OTHER apps through the SuperApp's shell broker (ps -A -o NAME, dumpsys meminfo; this app's entry in libs:shell-broker assets/shell-allowlist.json): Android 5.1+ shows an app only its own processes. A thin client: no adb channel, no pairing, no service. Shared BY REFERENCE.",
       "dir": "../ab_cloud-libs-shared/libs/shell-client",

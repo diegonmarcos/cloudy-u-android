@@ -239,7 +239,7 @@ a = 'FleetConfigsExtensions.withTail('; assert a in s; open(p, 'w').write(s.repl
 
 # #1697 T9 the shared-screen reach: an app whose gear opens its own page again, with nothing else opening the strip, is red
 mutant "Hardtech CAD's gear opens its About page again (no strip)" T9 "
-p = 'ad_Hardtech-CAD/app/src/main/java/com/diegonmarcos/hardtechcad/ui/AppShell.kt'; s = open(p).read()
+p = 'ad_Hardtech-CAD/app/src/commonMain/kotlin/com/diegonmarcos/hardtechcad/ui/AppShell.kt'; s = open(p).read()
 assert 'FleetConfigsScreen(' in s; open(p, 'w').write(s.replace('FleetConfigsScreen(', 'AboutOnly('))"
 mutant "Cloud Search's Configs opens only the Profile popover again" T9 "
 p = 'ac_cloud-search/app/src/main/java/com/diegonmarcos/cloudsearch/ui/SearchShell.kt'; s = open(p).read()
@@ -252,7 +252,7 @@ parity() { # FILE NEEDLE
     if [ -f "$ROOT/$1" ] && grep -qF -- "$2" "$ROOT/$1"; then ok "parity: $1 keeps its former Configs target"; else fail "parity: $1 lost its former Configs target ($2)"; fi
 }
 parity ad_CG-Omniverse/app/src/commonMain/kotlin/com/diegonmarcos/cgomniverse/ui/AppShell.kt 'onAppConfigs = { section = Decl.SECTION_ABOUT }'
-parity ad_Hardtech-CAD/app/src/main/java/com/diegonmarcos/hardtechcad/ui/AppShell.kt 'onAppConfigs = { section = Decl.SECTION_ABOUT }'
+parity ad_Hardtech-CAD/app/src/commonMain/kotlin/com/diegonmarcos/hardtechcad/ui/AppShell.kt 'onAppConfigs = { section = Decl.SECTION_ABOUT }'
 parity ad_Hardtech-BioMed/app/src/commonMain/kotlin/com/diegonmarcos/hardtechbiomed/ui/AppShell.kt 'onAppConfigs = { section = Decl.SECTION_ABOUT }'
 parity ad_Capital-Stack-FinTerminal/app/src/main/java/com/diegonmarcos/capitalfinterm/ui/AppShell.kt 'onAppConfigs = { section = Decl.SECTION_CONFIG }'
 parity ac_cloud-search/app/src/main/java/com/diegonmarcos/cloudsearch/ui/SearchShell.kt 'onAppConfigs = { state.toggle(Menu.PROFILE) }'
