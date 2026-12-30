@@ -22,7 +22,7 @@ class LedgerScrollGuardTest {
     private fun src(n: String) = File(main, n).let { if (it.exists()) it else File(main.path.replace("src/main/java", "src/commonMain/kotlin"), n) }.readText()
 
     @Test fun `the ledger block nests no vertical scroller`() {
-        assertEquals(emptyList<String>(), listOf("LedgerScreen.kt", "ExperiencesBlock.kt").filter { Regex("""verticalScroll\(|LazyColumn|LazyVerticalGrid|VerticalPager""").containsMatchIn(src(it)) })
+        assertEquals(emptyList<String>(), listOf("LedgerScreen.kt", "ExperiencesBlock.kt", "ExperiencesView.kt", "LedgerForm.kt").filter { Regex("""verticalScroll\(|LazyColumn|LazyVerticalGrid|VerticalPager""").containsMatchIn(src(it)) })
     }
 
     @Test fun `the stack renderer is the one vertical scroller and hosts the ledger kind`() {
