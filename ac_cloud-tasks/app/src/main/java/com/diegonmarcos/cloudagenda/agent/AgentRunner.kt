@@ -2,7 +2,6 @@ package com.diegonmarcos.cloudagenda.agent
 
 import com.diegonmarcos.cloudagenda.data.AgentConfig
 import com.diegonmarcos.cloudagenda.data.MailSourceKind
-import com.diegonmarcos.cloudagenda.data.ProposalDraft
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -17,13 +16,6 @@ object AgentStatus {
     const val JMAP_NOT_BUILT = "jmap_reader_not_built"
     const val OK = "ok"
     const val ERROR = "error"
-}
-
-/** What the runner reads and writes: the declaration, the run record, the proposals. TasksRepository is the real one. */
-interface AgentStore {
-    fun agentConfig(): AgentConfig
-    fun recordAgentRun(at: Long, status: String, detail: String)
-    fun addProposals(drafts: List<ProposalDraft>): Int
 }
 
 class RunResult(val status: String, val detail: String, val newProposals: Int = 0)
