@@ -182,8 +182,8 @@ internal fun NavigationModeRows() {
     }
 }
 
-/** Sections whose child pages come from the app's data at run time (Mail's folders and labels), offered whatever the declaration lists. */
-internal val NAV_DYNAMIC_SECTIONS = setOf("mail")
+/** Sections whose child pages come from the app's data at run time (Mail's folders and labels, Sender's generated rows #2488), offered whatever the declaration lists. */
+internal val NAV_DYNAMIC_SECTIONS = setOf("mail", "sender")
 
 /** The About rows hand a URL to the app's browser through [onOpenUrl] (the double-tap guard); no Context here. */
 @Composable
