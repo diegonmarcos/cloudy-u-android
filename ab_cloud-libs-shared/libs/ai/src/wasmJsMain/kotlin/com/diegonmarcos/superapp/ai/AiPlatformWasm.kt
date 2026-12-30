@@ -111,7 +111,7 @@ object AiAttachments {
 }
 
 /** The browser page draws with DejaVu, which has no emoji: each composer glyph it lacks takes a symbol it has. */
-internal fun aiGlyph(glyph: String): String = WEB_GLYPHS[glyph] ?: glyph
+internal actual fun aiGlyph(glyph: String): String = WEB_GLYPHS[glyph] ?: glyph
 
 private val WEB_GLYPHS = mapOf(
     "🤖" to "☺", "✨" to "✦", "🎚" to "☰", "🔌" to "⌘", "🎓" to "★", "📁" to "▤",

@@ -28,14 +28,14 @@ class RoutesModelTest {
     }
 
     private class FakeMap : RouteMap {
-        var pins = emptyList<Pair<Double, Double>>()
-        var route: List<DoubleArray>? = null
+        var shownPins = emptyList<Pair<Double, Double>>()
+        var line: List<DoubleArray>? = null
         override fun myLatLon() = 50.0 to 10.0
         override fun centerTarget() = 50.0 to 10.0
-        override fun setPins(points: List<Pair<Double, Double>>) { pins = points }
+        override fun setPins(points: List<Pair<Double, Double>>) { shownPins = points }
         override fun fitTo(points: List<Pair<Double, Double>>) {}
-        override fun setRoute(geometry: List<DoubleArray>) { route = geometry }
-        override fun clearRoute() { route = null }
+        override fun setRoute(geometry: List<DoubleArray>) { line = geometry }
+        override fun clearRoute() { line = null }
     }
 
     private val map = FakeMap()
@@ -48,7 +48,7 @@ class RoutesModelTest {
         assertEquals(listOf(RouteStops.YOUR_LOCATION, "Berlin"), model.stops.map { it.label })
         assertEquals("", model.query)
         assertEquals("W 2.5 km · 1 h 5 min", model.summary)
-        assertEquals(2, map.route?.size)
+        assertEquals(2, map.line?.size)
         model.choose("bus")
         assertEquals("B 2.5 km · 1 h 5 min  (est.)", model.summary)
         model.act(1, StopAction.UP)
@@ -62,14 +62,14 @@ class RoutesModelTest {
         assertEquals("Bonn", model.stops[1].label)
         model.act(1, StopAction.REMOVE)
         assertEquals(1, model.stops.size)
-        assertNull(map.route)
+        assertNull(map.line)
         assertEquals("Add a destination to see the route", model.summary)
     }
 
     @Test fun longPressMarksAndNamesTheStop() {
         model.addFromMap(52.0, 13.0)
         assertEquals("Gate", model.stops.last().label)
-        assertEquals(listOf(52.0 to 13.0), map.pins)
+        assertEquals(listOf(52.0 to 13.0), map.shownPins)
         assertEquals("Marked — tracing route…", notices.single())
     }
 

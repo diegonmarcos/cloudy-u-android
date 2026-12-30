@@ -38,6 +38,9 @@ internal expect class AiThreadLocal<T>() {
 
 internal expect fun aiNow(): Long
 
+/** A control glyph as this platform can draw it. */
+internal expect fun aiGlyph(glyph: String): String
+
 internal expect fun <R> aiLocked(lock: Any, block: () -> R): R
 
 internal expect fun aiAppContext(ctx: AiCtx): AiCtx
