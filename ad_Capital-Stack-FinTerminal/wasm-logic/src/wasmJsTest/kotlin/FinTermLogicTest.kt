@@ -49,7 +49,9 @@ class FinTermLogicTest {
     @Test
     fun exactFiguresPrintAsOnThePhone() {
         assertEquals("1.00", Markz.fixed(1.005, 2))
-        assertEquals("5.52", Markz.fixed(5.525, 2))
+        // 6.50 x 0.85 is 5.52499... in binary, the literal 5.525 is just above the half
+        assertEquals("5.52", Markz.fixed(6.50 * 0.85, 2))
+        assertEquals("5.53", Markz.fixed(5.525, 2))
         assertEquals("593,000.5", Markz.upTo(593000.5, 2))
     }
 

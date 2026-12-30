@@ -16,6 +16,8 @@ import com.diegonmarcos.cloudagenda.data.Attachment
 import com.diegonmarcos.cloudagenda.data.AttachmentKind
 import com.diegonmarcos.cloudagenda.data.MemoryNotesStore
 import com.diegonmarcos.cloudagenda.data.MockTasks
+import com.diegonmarcos.cloudagenda.data.loadAsset
+import com.diegonmarcos.cloudagenda.data.loadConfigs
 import com.diegonmarcos.cloudagenda.data.parse
 import com.diegonmarcos.cloudagenda.data.NotesDecl
 import com.diegonmarcos.cloudagenda.data.NotesModel
@@ -114,7 +116,7 @@ class FakeEnv(context: Context, seed: Boolean = true, samples: List<SampleProjec
     /** #1974 the backlog the Backlog, RoadMap and Assets pages read; a test sets it. */
     override val trip = com.diegonmarcos.cloudagenda.data.TripRoadmap.parse(java.io.File("src/main/assets/trip-roadmap.json").readText())
     override var backlog: com.diegonmarcos.cloudagenda.data.BacklogSource = com.diegonmarcos.cloudagenda.data.BacklogSource.EMPTY
-    override val notes = NotesModel(MemoryNotesStore(), NotesDecl.load(context))
+    override val notes = NotesModel(MemoryNotesStore(), NotesDecl.loadAsset(context))
     override val chat = AiChatState(FakeAiHost())
     override val agents: List<AiAgent> = listOf(AiAgent("hermes", "Hermes", "tools", "hermes"))
     override fun loadModels(): List<AiModel> = listOf(AiModel("m/one", "Model one"))

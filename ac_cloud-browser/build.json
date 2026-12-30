@@ -2739,9 +2739,6 @@
       "netflix.com",
       "spotify.com"
     ],
-    "fallback_fonts": [
-      "../ac_cloud-wallet/web-fonts/NotoEmoji.ttf"
-    ],
     "testers": [
       "test-browser-web.sh"
     ],
@@ -2756,8 +2753,7 @@
       "../ac_cloud-me/data",
       "../ab_cloud-libs-shared/libs/repos/repos-github.sot.json",
       "data",
-      "app/src/main/res/values/colors.xml",
-      "../ac_cloud-wallet/web-fonts"
+      "app/src/main/res/values/colors.xml"
     ]
   },
   "tests": {
