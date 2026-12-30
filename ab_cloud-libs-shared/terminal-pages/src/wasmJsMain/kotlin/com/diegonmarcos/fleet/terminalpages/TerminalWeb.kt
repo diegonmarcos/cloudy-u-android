@@ -28,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.platform.Font
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.ComposeViewport
+import com.diegonmarcos.fleet.emoji.EmojiFallback
 import androidx.compose.runtime.DisposableEffect
 
 @JsFun("() => location.hash.slice(1)")
@@ -125,8 +126,10 @@ fun runTerminalWeb(unavailable: Map<String, String> = emptyMap()) {
         jsOnInput { tabs.input(it) }
         val font = FontFamily(Font("mono", webFont(false)), Font("mono-bold", webFont(true), FontWeight.Bold))
         ComposeViewport("root") {
-            TerminalWebApp(start, tabs, font)
-            LaunchedEffect(Unit) { jsReady(start) }
+            EmojiFallback {
+                TerminalWebApp(start, tabs, font)
+                LaunchedEffect(Unit) { jsReady(start) }
+            }
         }
     }
 }
