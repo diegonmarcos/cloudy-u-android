@@ -99,3 +99,6 @@ internal expect fun platformWebShellAvailable(): Boolean
 
 @Composable
 internal expect fun platformWebShell(choice: FleetWebChoice)
+
+@Composable
+internal expect fun platformBack(onBack: () -> Unit)

@@ -14,11 +14,11 @@ class FxTest {
 
     @Test fun `the expected ECB date is the latest publication that has happened`() {
         // Wed 2026-10-07: before 16:00 CET Tuesday's file, after it Wednesday's.
-        assertEquals(LocalDate.of(2026, 10, 6), Fx.expectedDate(ms(2026, 10, 7, 10)))
-        assertEquals(LocalDate.of(2026, 10, 7), Fx.expectedDate(ms(2026, 10, 7, 17)))
+        assertEquals(com.diegonmarcos.fleet.platform.FleetDate.of(2026, 10, 6), Fx.expectedDate(ms(2026, 10, 7, 10)))
+        assertEquals(com.diegonmarcos.fleet.platform.FleetDate.of(2026, 10, 7), Fx.expectedDate(ms(2026, 10, 7, 17)))
         // The weekend and Monday morning still wait for Friday's file.
-        assertEquals(LocalDate.of(2026, 10, 2), Fx.expectedDate(ms(2026, 10, 4, 12)))
-        assertEquals(LocalDate.of(2026, 10, 2), Fx.expectedDate(ms(2026, 10, 5, 9)))
+        assertEquals(com.diegonmarcos.fleet.platform.FleetDate.of(2026, 10, 2), Fx.expectedDate(ms(2026, 10, 4, 12)))
+        assertEquals(com.diegonmarcos.fleet.platform.FleetDate.of(2026, 10, 2), Fx.expectedDate(ms(2026, 10, 5, 9)))
     }
 
     @Test fun `rates are stale only when older than that publication, or unknown`() {

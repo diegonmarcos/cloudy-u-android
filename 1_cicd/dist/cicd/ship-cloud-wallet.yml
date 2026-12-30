@@ -46,6 +46,8 @@ on:
       # app compiles is watched above: any change in it ships every consumer.
       # fleet-refresh.yml (schedule only) ships the app for a moved cross-app dir.
       #   input: "1_cicd/src/cicd/ship-cloud-wallet.yml"
+      #   input: "ac_cloud-me/build.json"
+      #   input: "ac_cloud-me/data/web/me-links.json"
       # ── end MANAGED-PATHS-HEADER ──
       - "ab_cloud-libs-shared/libs/analytics/**"
       - "ab_cloud-libs-shared/libs/bottomnav/**"

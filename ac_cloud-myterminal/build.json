@@ -66,6 +66,8 @@
       ],
       "comment": "Thin switcher + IPC broker. Original code (no upstream). Declares the signature permission, the unified IdeProvider (reads), the IIdeService AIDL (actions + push callbacks), the launcher switcher UI, and owns the shared workspace root (data/ide-endpoints.json::workspace.root_path). HUB-SHARING: the broker + updater are structurally identical to cloud-comms-hub \u2014 once both exist, extract them into a shared gradle module (see forks/../README) rather than maintaining two copies. cloud-comms scaffolded first, so cloud-myterminal consumes the extracted core; until that extraction lands, this hub mirrors the comms hub deliberately."
     },
+    "libs:platform": {"type": "library", "_doc": "#2490 the seam catalogue the shared pages and the web root use (FleetRes, KitUnavailable, AppPlatform).", "dir": "../ab_cloud-libs-shared/libs/platform"},
+    "libs:location-client": {"type": "library", "_doc": "#2490 libs:platform's Geo; listed so settings.gradle resolves the path.", "dir": "../ab_cloud-libs-shared/libs/location-client"},
     "libs:web-core": {
       "_doc": "#1371 THE embedded web view: CloudWeb.create(ctx, WebProfile.X), profiles, GPU probe, render-process recovery, shared BY REFERENCE.",
       "dir": "../ab_cloud-libs-shared/libs/web-core",
@@ -189,8 +191,20 @@
     }
   },
   "web": {
-    "kind": "none",
-    "reason": "#2463: the web bridge is deleted (owner order); this app is listed in WebApps again when its Kotlin Multiplatform module builds its own wasm."
+    "_doc": "#2490 the web build is this app's own module: the WASM-MANAGED job of its Ship runs :hub:wasmJsBrowserDistribution from the same commit as the APK and publishes gh_asset. Configs is the APK's page; the terminal needs the phone and says so. docs: the public parts the page reads.",
+    "kind": "wasm",
+    "module": ":hub",
+    "host": "ubuntu-latest",
+    "entry": "index.html",
+    "artifact": "Cloud-MyTerminal.wasm.zip",
+    "gh_asset": "Cloud-MyTerminal.wasm.zip",
+    "portal_slug": "cloud-myterminal",
+    "size_budget_mb": 20,
+    "testers": ["test-myterminal-web.sh"],
+    "docs": {
+      "terminal-targets": "data/terminal-targets.json",
+      "terminal-backend-default": "build.json::ui.terminal_backend_default"
+    }
   },
   "tests": {
     "_doc": "What CI runs to prove this app works. Read by 1_cicd/dist/scripts/cloud-android-test-engine.sh, which ship-cloud-myterminal.yml invokes before it builds. Until #675 this block was absent, so the shell phase printed COVERAGE-GAP and exited 0: the only question this app's pipeline asked was whether Gradle exited 0, and Gradle cannot see that the setup instructions named a port the SSH client never dialled, or that the backend switcher enumerated its two options in Kotlin.",

@@ -1,5 +1,10 @@
 package com.diegonmarcos.superapp.navbartop1
 
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.gestures.detectTapGestures
 import com.diegonmarcos.superapp.bottomnav.navContext
 import com.diegonmarcos.superapp.fleetconfigs.FleetReleases
 import com.diegonmarcos.superapp.fleetconfigs.FleetConfigs
@@ -107,8 +112,10 @@ import com.diegonmarcos.superapp.navbartop2.SubPageRequests
 import com.diegonmarcos.superapp.navbartop2.SecondRowIcons
 import com.diegonmarcos.superapp.fleetconfigs.FleetHomeScreen
 import com.diegonmarcos.superapp.fleetconfigs.FleetSettingsPage
-import com.diegonmarcos.superapp.fleetconfigs.FleetSettingsScreen
-import com.diegonmarcos.superapp.fleetconfigs.FleetSettingsStrip
+import com.diegonmarcos.superapp.fleetconfigs.FleetBackHandler
+import com.diegonmarcos.superapp.fleetconfigs.FleetSettingsBar
+import com.diegonmarcos.superapp.fleetconfigs.FleetSettingsBody
+import com.diegonmarcos.superapp.fleetconfigs.FleetSettingsRoute
 import com.diegonmarcos.superapp.fleetconfigs.FleetWebShell
 import com.diegonmarcos.superapp.fleetconfigs.appHomeSection
 import com.diegonmarcos.superapp.themebg.ThemeBackground
@@ -525,7 +532,7 @@ public fun NavBarTopFirstRowScaffold(
     // #2326 the Profile page: while open the row reads "{App} / Profile" with Back and the app's icon; any navigation leaves it.
     val profileOpen = ProfileRoutes.of(onAccount)?.isOpen == true
     val configs: () -> Unit = { ProfileRoutes.closeAll(); onConfigs() }
-    val hostAi: (() -> Unit)? = onAi?.let { ai -> { ProfileRoutes.closeAll(); ai() } }
+    val hostAi: (() -> Unit)? = onAi?.let { ai -> { ProfileRoutes.closeAll(); FleetSettingsRoute.close(); ai() } }
     val toolAction: (String) -> Unit = { id -> ProfileRoutes.closeAll(); onUrlUriAction(id) }
     // a section the app opened on its own (a deep link, its own Back) leaves the page too
     val openSection = hierarchy.firstOrNull { it.depth == 0 }?.sectionId.orEmpty()
@@ -543,7 +550,7 @@ public fun NavBarTopFirstRowScaffold(
     val requests = remember { SubPageRequests() }
     val leafState = remember { BreadcrumbLeafState() }
     // A pick below the bottom page asks the strips of the page it opens to select it (the app only switches the page).
-    val navigate: (HierarchyEntry) -> Unit = { e -> ProfileRoutes.closeAll(); if (e.depth > 0) requests.request(e.id); onNavigate(e) }
+    val navigate: (HierarchyEntry) -> Unit = { e -> ProfileRoutes.closeAll(); FleetSettingsRoute.close(); if (e.depth > 0) requests.request(e.id); onNavigate(e) }
     // The title path follows the page the strips show (a pick from a strip or the dropdown), not only the app's own state.
     val followed = hierarchyWithShown(hierarchy, requests.shownIds())
     // The Clean drawer: the page dropdown, the AI / Profile / Settings icons and the child-page dropdown (cleanDrawerModel).
@@ -557,22 +564,61 @@ public fun NavBarTopFirstRowScaffold(
     val urlUriPages = bottomPages ?: remember(hostCtx, bottom) { UrlUriBuildConfig.bottomPages(hostCtx).ifEmpty { bottom } }
     // #2484 Home: the app's own Home section when it declares one, else the grid generated from its declared pages.
     var homeOpen by rememberSaveable { mutableStateOf(false) }
-    var settingsOpen by rememberSaveable { mutableStateOf(false) }
-    var settingsAt by rememberSaveable { mutableStateOf(FleetSettingsPage.DefaultConfigs) }
-    // #2484 the host's Profile and Apps Configs are Settings subpages, however the app got there.
-    val subpage = if (profileOpen) FleetSettingsPage.Profile else if (openSection == "configs") FleetSettingsPage.AppsConfigs else null
     val homePages = mergedParentPages(urlUriPages, sections)
     val openHome: () -> Unit = {
         ProfileRoutes.closeAll()
+        FleetSettingsRoute.close()
         val own = appHomeSection(homePages)
         if (own != null) navigate(HierarchyEntry(own.id, own.label, 0, own.id, selected = false)) else homeOpen = true
     }
-    val openSettings: () -> Unit = { settingsAt = FleetSettingsPage.DefaultConfigs; settingsOpen = true }
+    // #2484 Settings is a state of this page, not a screen: the same first row, the parents on the same page bar, the pages inline.
+    var settingsAt by rememberSaveable { mutableStateOf<FleetSettingsPage?>(null) }
+    var settingsSection by rememberSaveable { mutableStateOf<String?>(null) }
+    DisposableEffect(hostCtx) {
+        FleetSettingsRoute.host(hostCtx)
+        onDispose { FleetSettingsRoute.unhost(hostCtx) }
+    }
+    val inlineConfigs = FleetSettingsRoute.inline
+    // a section change after the pick (a bottom bar tap, a dropdown pick, a deep link) leaves Settings
+    LaunchedEffect(settingsAt, openSection) {
+        if (settingsAt == null) settingsSection = null
+        else if (settingsSection == null) settingsSection = openSection
+        else if (openSection != settingsSection) settingsAt = null
+    }
+    var seenCloses by remember { mutableStateOf(FleetSettingsRoute.closes) }
+    LaunchedEffect(FleetSettingsRoute.closes) {
+        if (FleetSettingsRoute.closes != seenCloses) settingsAt = null
+        seenCloses = FleetSettingsRoute.closes
+    }
+    val pick: (FleetSettingsPage) -> Unit = { p ->
+        // the app's own Configs already on screen is left as it is
+        if (!(p == FleetSettingsPage.AppsConfigs && settingsAt == p && inlineConfigs != null)) {
+            FleetSettingsRoute.closeInline()
+            settingsSection = null
+            settingsAt = p
+            when (p) {
+                FleetSettingsPage.Profile -> onAccount()
+                FleetSettingsPage.AppsConfigs -> configs()
+                else -> ProfileRoutes.closeAll()
+            }
+        }
+    }
+    val openSettings: () -> Unit = { pick(FleetSettingsPage.DefaultConfigs) }
+    // what the parents bar marks; the app's own "configs" section and Profile are Settings subpages however they were reached
+    val subpage = when {
+        profileOpen -> FleetSettingsPage.Profile
+        settingsAt != null -> settingsAt
+        inlineConfigs != null -> FleetSettingsPage.DefaultConfigs
+        openSection == "configs" -> FleetSettingsPage.AppsConfigs
+        else -> null
+    }
+    val inSettings = !profileOpen && (inlineConfigs != null || subpage == FleetSettingsPage.DefaultConfigs ||
+        subpage == FleetSettingsPage.Source || subpage == FleetSettingsPage.Ui)
+    if (inSettings) FleetBackHandler { FleetSettingsRoute.closeInline(); settingsAt = null }
     if (homeOpen) FleetHomeScreen(homePages, dark, onDismiss = { homeOpen = false }) { t ->
         homeOpen = false
         navigate(HierarchyEntry(t.page, t.label, if (t.page == t.section) 0 else 1, t.section, selected = false))
     }
-    if (settingsOpen) FleetSettingsScreen(homePages, dark, onDismiss = { settingsOpen = false }, onProfile = onAccount, onAppConfigs = configs, initial = settingsAt)
     FleetWebShell(dark)
     val cleanDrawerBody: @Composable ColumnScope.(close: () -> Unit) -> Unit = { close ->
         CleanDrawerContent(
@@ -630,23 +676,46 @@ public fun NavBarTopFirstRowScaffold(
                     )
                 }
                 if (plan.hamburger && !profileOpen) NavBarTopCleanRow(ThemeBackground.colors(dark), labels, c, leading = urlUriControl) else NavBarTopFirstRow(
-                    if (profileOpen) "Profile" else title, ThemeBackground.colors(dark), labels, if (profileOpen) emptyList() else followed, navigate,
+                    if (profileOpen) "Profile" else if (inSettings) "Settings" else title, ThemeBackground.colors(dark), labels, if (profileOpen || inSettings) emptyList() else followed, navigate,
                     onAi = { if (hostAi != null) hostAi() else c.toggleAi() },
                     onHome = openHome, onSettings = openSettings, onTitleClick = if (profileOpen) null else onTitleClick,
-                    appName = appName, sections = sections, leaf = if (profileOpen) null else leaf ?: leafState.text,
+                    appName = appName, sections = sections, leaf = if (profileOpen || inSettings) null else leaf ?: leafState.text,
                     urlUri = UrlUriMenu(urlUriPages, urlUriDecl, urlUriHome, urlUriAi, onAccount, configs, toolAction),
                     extra = if (slot != null && !profileOpen) ({ close -> slot(close) }) else null,
                     leading = if (profileOpen) ({ ProfileLeading(ThemeBackground.colors(dark)) }) else null,
                     onConfigsUi = openGeneral, onConfigsAbout = openAbout,
                 )
                 }
-                if (subpage != null) FleetSettingsStrip(subpage, dark, onProfile = onAccount, onAppConfigs = configs) { p -> settingsAt = p; settingsOpen = true }
+                if (subpage != null) FleetSettingsBar(subpage, dark, pick)
                 }
             },
-            content = { CompositionLocalProvider(LocalSubPageRequests provides requests, LocalBreadcrumbLeaf provides leafState, content = content) },
+            content = {
+                Box(Modifier.fillMaxSize()) {
+                    CompositionLocalProvider(LocalSubPageRequests provides requests, LocalBreadcrumbLeaf provides leafState, content = content)
+                    if (inSettings) SettingsLayer {
+                        FleetSettingsBody(subpage ?: FleetSettingsPage.DefaultConfigs, inlineConfigs, homePages, dark, onAppConfigs = { pick(FleetSettingsPage.AppsConfigs) })
+                    }
+                }
+            },
         )
       }
     }
+    }
+}
+
+/** #2484 the inline Settings pages over the host's page, down to the bottom bar's top edge. */
+@Composable
+private fun BoxScope.SettingsLayer(body: @Composable () -> Unit) {
+    var top by remember { mutableFloatStateOf(0f) }
+    var height by remember { mutableFloatStateOf(0f) }
+    val density = LocalDensity.current
+    Box(Modifier.matchParentSize().onGloballyPositioned { top = it.positionInWindow().y; height = it.size.height.toFloat() }) {
+        val room = FleetSettingsRoute.barTop - top
+        Box(
+            (if (room > 0f && room < height) Modifier.fillMaxWidth().height(with(density) { room.toDp() }) else Modifier.fillMaxSize())
+                // the host's page under it takes no touch
+                .pointerInput(Unit) { detectTapGestures { } },
+        ) { body() }
     }
 }
 

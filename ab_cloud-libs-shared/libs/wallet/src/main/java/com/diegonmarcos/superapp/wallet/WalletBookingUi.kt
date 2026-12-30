@@ -92,7 +92,7 @@ private fun BookingStrip(booking: WalletStore.Card, onClick: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .card3d(corner = 14.dp, elevation = 10f)
+            .clip(RoundedCornerShape(14.dp))
             .background(Brush.linearGradient(listOf(accent, base)))
             .clickable(onClick = onClick)
             .padding(16.dp),
@@ -158,6 +158,7 @@ internal fun WalletBookingPage(booking: WalletStore.Card, onBack: () -> Unit) {
                 modifier = Modifier.clickable(onClick = onBack).padding(8.dp))
         }
         Spacer(modifier = Modifier.height(8.dp))
+        EventImages(booking)
 
         Column(
             modifier = Modifier

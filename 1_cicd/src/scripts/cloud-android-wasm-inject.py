@@ -51,6 +51,7 @@ def inputs(root, app, cfg):
     scripts = [p for p in (os.path.join(module, f) for f in ("build.gradle", "web.gradle")) if os.path.isfile(p)]
     if any("web-host/fleet-web.gradle" in open(p).read() for p in scripts):   # #2490 the shared page entry
         out.add("ab_cloud-libs-shared/web-host")
+        out.add("ac_cloud-calc/app/src/wasmJsMain/composeResources/font")   # the fallback font it copies
     for sources in (cfg["web"].get("static_assets") or {}).values():
         out |= {os.path.normpath(os.path.join(app, f)) for f in sources}
     out |= {os.path.normpath(os.path.join(app, f)) for f in cfg["web"].get("inputs") or []}   # #2490 sources outside the module

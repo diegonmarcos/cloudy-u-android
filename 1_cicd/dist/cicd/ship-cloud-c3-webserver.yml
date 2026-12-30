@@ -644,6 +644,7 @@ jobs:
           ac_cloud-c3-webserver/web-root/build.gradle
           ac_cloud-c3-webserver/web-root/gradle.properties
           ac_cloud-c3-webserver/web-root/settings.gradle
+          ac_cloud-calc/app/src/wasmJsMain/composeResources/font
           INPUTS
           sh 1_cicd/dist/scripts/cloud-android-publish-gate.sh check "ac_cloud-c3-webserver" "" --asset "Cloud-C3-Webserver.wasm.zip" --paths-from "$inputs"
 

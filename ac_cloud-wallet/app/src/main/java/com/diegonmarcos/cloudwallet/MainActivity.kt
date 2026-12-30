@@ -7,6 +7,10 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -14,6 +18,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.unit.dp
 import androidx.fragment.app.commit
 import com.diegonmarcos.cloudwallet.profile.BusinessCard
 import com.diegonmarcos.superapp.uikit.CloudKitTheme
@@ -22,11 +27,16 @@ import com.diegonmarcos.superapp.uikit.KitFragmentHostState
 import com.diegonmarcos.superapp.uikit.KitPalette
 import com.diegonmarcos.superapp.bottomnav.FleetChrome
 import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsButtons
+import com.diegonmarcos.superapp.fleetconfigs.FleetHomeTags
+import com.diegonmarcos.superapp.fleetconfigs.homeSections
+import com.diegonmarcos.superapp.homegrid.HomeGridBody
 import com.diegonmarcos.superapp.bottomnav.NavDecl
 import com.diegonmarcos.superapp.bottomnav.NavPage
+import com.diegonmarcos.superapp.bottomnav.NavSection
 import com.diegonmarcos.superapp.bottomnav.PageTabs
 import com.diegonmarcos.superapp.updater.Updater
 import com.diegonmarcos.superapp.updater.UpdateProgress
+import com.diegonmarcos.superapp.wallet.LinkVcard
 import com.diegonmarcos.superapp.wallet.WalletFragment
 import com.diegonmarcos.superapp.wallet.WalletHost
 
@@ -99,6 +109,18 @@ class MainActivity : AppCompatActivity(), WalletHost {
     }
 
     override fun onOpenVcard() { cardOpen = true }
+
+    override val linkVcards: List<LinkVcard> get() = LinkVcard.parse(BuildConfig.UI_VCARDS)
+
+    /** #2489 the Home tab: every page of the wallet as the fleet's icon grid (#2484). */
+    @Composable
+    override fun HomeGrid(sections: List<NavSection>, onOpen: (section: String, page: String) -> Unit) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp)) {
+            HomeGridBody(homeSections(sections), FleetHomeTags, colorResource(R.color.wallet_accent), colorResource(R.color.wallet_text)) {
+                onOpen(it.section, it.page)
+            }
+        }
+    }
 
     /** #1352 Configs ▸ General and ▸ About (libs:ui-nav-bars), at the top of the wallet's Config tab. */
     @Composable

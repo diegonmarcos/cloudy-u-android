@@ -109,3 +109,7 @@ object Nutrition {
     /** Display for macros and energy: one decimal, no trailing zeros. */
     fun show1(x: BigDecimal): String = x.setScale(1, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString().let { if (it == "-0") "0" else it }
 }
+
+/** [ConvertSearch.index] over the whole Nutrition table. */
+fun ConvertSearch.index(modes: List<Declarations.Mode>, food: Nutrition.Data?): List<ConvertSearch.Entry> =
+    index(modes, food?.foods.orEmpty().map { ConvertSearch.Food(it.id, it.name, it.aliases) })

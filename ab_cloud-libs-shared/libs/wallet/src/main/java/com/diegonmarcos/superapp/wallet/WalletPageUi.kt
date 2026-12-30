@@ -32,32 +32,12 @@ import androidx.compose.ui.unit.sp
 
 private val BgColor = Color(0xFF0B0414)
 
-/** Full-page card view — card on top, info panel beneath. Back button
+/** Full-page card view — front (and, for documents and VCards, back) on top, info panel beneath. Back button
  *  in the top bar returns to the deck (NOT to the host section). */
 @Composable
 internal fun WalletFullPage(card: WalletStore.Card, onBack: () -> Unit) {
     val ctx = LocalContext.current
-    // Brand from canonical QrcodesData; subtitle stays a short role
-    // label here too. WalletCardView is rendered with isExpanded=true
-    // below, which inflates the full multi-line identity inside the
-    // card body via QrcodesData.fullCardTagline().
-    val contact by QrcodesData.live(ctx)   // #1562 async: the served contact replaces the plain card once Cloud Account serves it
-    val resolved = remember(card.id, card.kind, contact) {
-        if (card.kind == "vcard" || card.kind == "vcard_imported") {
-            val q = contact
-            if (q != null) {
-                card.copy(
-                    brand   = q.displayName,
-                    tagline = when (card.kind) {
-                        "vcard"          -> "Profile Card"
-                        "vcard_imported" -> "vCard 3.0"
-                        else             -> card.tagline
-                    },
-                    number  = "",
-                )
-            } else card
-        } else card
-    }
+    val twoSided = card.category == "id" || card.category == "doc" || card.kind in vcardKinds
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -67,16 +47,23 @@ internal fun WalletFullPage(card: WalletStore.Card, onBack: () -> Unit) {
     ) {
         WalletTopBar(left = "← Back", onLeft = onBack)
         Spacer(modifier = Modifier.height(8.dp))
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .height(220.dp),
-        ) {
-            WalletCardView(card = resolved, isExpanded = true, modifier = Modifier.fillMaxSize())
+        val face = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).height(220.dp)
+        Box(modifier = face) {
+            WalletCardView(card = card, isExpanded = true, modifier = Modifier.fillMaxSize())
+        }
+        if (card.category == "id" || card.category == "doc") DocumentFace(card = card, back = true, modifier = face)
+        if (card.kind in vcardKinds) VcardFace(card = card, back = true, modifier = face)
+        if (twoSided && card.kind == "vcard") {
+            Text(
+                "Open business card",
+                color = Color(0xFF7C3AED),
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.clickable { (ctx as? WalletHost)?.onOpenVcard() }.padding(horizontal = 24.dp, vertical = 8.dp),
+            )
         }
         Spacer(modifier = Modifier.height(20.dp))
-        WalletInfoPanel(card = resolved)
+        WalletInfoPanel(card = card)
     }
 }
 
@@ -85,7 +72,20 @@ private fun WalletInfoPanel(card: WalletStore.Card) {
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
         Text("Info", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         Spacer(modifier = Modifier.height(12.dp))
+        val ctx = LocalContext.current
         WalletInfoRow("Type", card.kind.uppercase())
+        if (card.category == "id" || card.category == "doc") {
+            val holder = remember(ctx) { Specimens.load(ctx).holder }
+            val fields = remember(card.id) { MockDocument.fields(card.kind, card.id, holder) }
+            listOf("holder", "sex", "nationality", "birth", "birthplace", "issue", "expiry", "address", "authority", "support")
+                .forEach { WalletInfoRow(it.replaceFirstChar(Char::uppercase), fields.getValue(it)) }
+        }
+        if (card.network.isNotBlank()) {
+            val served by PayDetails.live(ctx)
+            WalletInfoRow("Network", card.network.uppercase())
+            WalletInfoRow("Account", card.account)
+            WalletInfoRow("Details", PayDetails.line(card, served))
+        }
         if (card.number.isNotBlank())  WalletInfoRow("Number",  card.number)
         if (card.barcode.isNotBlank()) WalletInfoRow("Barcode", card.barcode)
         WalletInfoRow("Added",     "—")

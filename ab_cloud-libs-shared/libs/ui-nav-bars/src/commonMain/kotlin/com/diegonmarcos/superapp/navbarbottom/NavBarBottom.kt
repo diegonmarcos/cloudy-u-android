@@ -4,6 +4,7 @@ import com.diegonmarcos.superapp.fleetconfigs.fleetViewMode
 import com.diegonmarcos.superapp.fleetconfigs.fleetPlacement
 import com.diegonmarcos.superapp.fleetconfigs.FleetViewMode
 import com.diegonmarcos.superapp.fleetconfigs.FleetNavPlacement
+import com.diegonmarcos.superapp.fleetconfigs.FleetSettingsRoute
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.movableContentOf
 import androidx.compose.foundation.verticalScroll
@@ -297,7 +298,8 @@ public fun NavBarBottom(
     // #2326 a tap on the bar leaves the Profile page; the bar says where it starts, so the page ends above it.
     val profile = LocalProfileRoute.current
     DisposableEffect(profile) { onDispose { profile?.barTop = Float.NaN } }
-    val select: (BottomNavEntry) -> Unit = { e -> ProfileRoutes.closeAll(); onSelect(e) }
+    val select: (BottomNavEntry) -> Unit = { e -> ProfileRoutes.closeAll(); FleetSettingsRoute.close(); onSelect(e) }
+    DisposableEffect(Unit) { onDispose { FleetSettingsRoute.barTop = Float.NaN } }
     // Clean mode (NavUiMode): compact and icons only, a smaller bar, so the reading area gets the room (sizes: NavTokens.clean*).
     val clean = !NavUiDecl.plan(currentNavUi().mode).bottomLabels
     val tokens = LocalNavTokens.current ?: NavTokens()
@@ -307,7 +309,7 @@ public fun NavBarBottom(
     Box(
         // the bar exposes its tags as resource ids wherever it is hosted (the runtime nav walk, cloud-android-nav-walk.py, reads them)
         modifier.platformTestTagsAsResourceId().fillMaxWidth()
-            .onGloballyPositioned { profile?.barTop = it.positionInWindow().y }
+            .onGloballyPositioned { profile?.barTop = it.positionInWindow().y; FleetSettingsRoute.barTop = it.positionInWindow().y }
             .windowInsetsPadding(bottomNavInsets().only(WindowInsetsSides.Bottom))
             .padding(bottom = if (clean) tokens.cleanBottomMargin else BottomSpec.BOTTOM_MARGIN, start = BottomSpec.SIDE_GUTTER, end = BottomSpec.SIDE_GUTTER)
             .padding(top = if (raised) BottomSpec.EMPHASIS_RAISE else 0.dp),
@@ -687,13 +689,13 @@ public fun NavSideRail(entries: List<BottomNavEntry>, selectedId: String?, onSel
             val on = e.id == selectedId
             val ink = if (on) BottomSpec.selectedInk(dark) else BottomSpec.idleInk(dark)
             Row(
-                Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(selected = on, role = Role.Tab) { ProfileRoutes.closeAll(); onSelect(e) }
+                Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(selected = on, role = Role.Tab) { ProfileRoutes.closeAll(); FleetSettingsRoute.close(); onSelect(e) }
                     .testTag(BottomTags.item(e.id)).semantics { contentDescription = e.label }.padding(horizontal = if (labelled) 14.dp else 0.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = if (labelled) Arrangement.spacedBy(10.dp) else Arrangement.Center,
             ) {
                 Icon(e.icon, contentDescription = null, tint = if (e.tinted) ink else Color.Unspecified, modifier = Modifier.size(24.dp))
-                if (labelled) Text(e.label, color = ink, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (labelled) Text(e.label, color = ink, fontSize = 12.sp, maxLines = 2)
             }
         }
     }

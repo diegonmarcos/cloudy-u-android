@@ -132,9 +132,9 @@ fi
 echo
 echo "== T3: the choice of backend is DATA — the switcher cycles the declared list =="
 
-CFG="$KT/ConfigsActivity.kt"
+CFG="$APP/hub/src/commonMain/kotlin/com/diegonmarcos/ide/ConfigsScreen.kt"
 if [ ! -f "$CFG" ]; then
-    bad "T3 ConfigsActivity.kt not found at $CFG — the switcher cannot be checked, and a check that cannot reach its subject must fail"
+    bad "T3 ConfigsScreen.kt not found at $CFG — the switcher cannot be checked, and a check that cannot reach its subject must fail"
 else
     # Scope to the switcher's own lambda, not the file. IdePrefs.BACKEND_* and
     # TerminalTargets both appear in several unrelated blocks here (the
@@ -142,25 +142,27 @@ else
     # either proves nothing about this block. Window: from the card that renders
     # cfg_terminal_backend to the start of the next card.
     BLOCK="$(awk '
-        /R\.string\.cfg_terminal_backend[^_]/ { inb = 1 }
+        /"cfg_terminal_backend"/ { inb = 1 }
         inb && /cfg_terminal_conn/            { exit }
         inb                                   { print }
     ' "$CFG")"
     if [ -z "$BLOCK" ]; then
-        bad "T3 could not isolate the backend-switcher block in ConfigsActivity.kt — re-scope this assertion rather than widening it to the file"
+        bad "T3 could not isolate the backend-switcher block in ConfigsScreen.kt — re-scope this assertion rather than widening it to the file"
     else
         USES_ALL=0
         BRANCHES=0
-        printf '%s\n' "$BLOCK" | grep -q 'TerminalTargets\.all()' && USES_ALL=1
+        printf '%s\n' "$BLOCK" | grep -q 's\.targets' && USES_ALL=1
         # A two-way Kotlin if/else over the two constants is the defect: the
         # preference stops being data the moment code enumerates the options.
         printf '%s\n' "$BLOCK" | grep -qE 'if[[:space:]]*\(.*BACKEND_|BACKEND_TERMUX.*else|else.*BACKEND_' && BRANCHES=1
         if [ "$USES_ALL" -eq 0 ]; then
-            bad "T3 the backend switcher does not read TerminalTargets.all() — it is not cycling the declared list, so a third entry in terminal-targets.json would be unreachable from the UI"
+            bad "T3 the backend switcher does not read ConfigsState.targets (TerminalTargets.all()) — it is not cycling the declared list, so a third entry in terminal-targets.json would be unreachable from the UI"
         elif [ "$BRANCHES" -eq 1 ]; then
             bad "T3 the backend switcher still branches on an IdePrefs.BACKEND_* constant. Two apps may PREFER different terminals, but the preference is data; code that enumerates the options is a second declaration of the list"
         else
-            ok "T3 switcher cycles TerminalTargets.all() with no constant-enumerating branch"
+            grep -q 'targets = TerminalTargets\.all()' "$KT/ConfigsActivity.kt" \
+                && ok "T3 switcher cycles TerminalTargets.all() with no constant-enumerating branch" \
+                || bad "T3 ConfigsActivity does not hand TerminalTargets.all() to the page"
         fi
     fi
 fi
@@ -211,7 +213,7 @@ fi
 
 # (c) The generator must exist and be fed by the declared list, or (b) passes on
 # a placeholder nothing fills.
-GENFILE="$(grep -rl 'cfg_terminal_setup_env_block' "$KT" || true)"
+GENFILE="$(grep -rl 'cfg_terminal_setup_env_block' "$APP/hub/src/commonMain/kotlin" "$KT" || true)"
 if [ -z "$GENFILE" ]; then
     bad "T4c no Kotlin reads R.string.cfg_terminal_setup_env_block — the placeholder in cfg_terminal_setup_steps is filled by nothing, so T4b would pass over instructions that render empty"
 elif [ "$(printf '%s\n' "$GENFILE" | wc -l)" -ne 1 ]; then
@@ -223,8 +225,8 @@ else
     # forward and went red on correct code. Eight lines either side, well inside
     # the engine's 40-line proximity cap.
     WIN="$(grep -B8 -A8 'cfg_terminal_setup_env_block' "$GENFILE")"
-    if printf '%s\n' "$WIN" | grep -q 'TerminalTargets\.all()'; then
-        ok "T4c the per-env setup block is generated over TerminalTargets.all() in $(basename "$GENFILE")"
+    if printf '%s\n' "$WIN" | grep -q 'targets\.joinToString'; then
+        ok "T4c the per-env setup block is generated over every declared target in $(basename "$GENFILE")"
     else
         bad "T4c the setup block is rendered without iterating TerminalTargets.all() — a hand-listed env is the port literal coming back under a new name"
     fi

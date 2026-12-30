@@ -2,6 +2,8 @@ package com.diegonmarcos.cloudcalc.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.diegonmarcos.cloudcalc.ConvertSearch
 import com.diegonmarcos.cloudcalc.Declarations
@@ -13,7 +15,9 @@ import androidx.activity.compose.BackHandler
 /** The APK's shell: the shared [CalcChrome] (src/commonMain) with the engine, the Android screens, the sheet drawer and Back. */
 @Composable
 fun CalcShell(api: CalcApi, state: CalcState) {
-    CompositionLocalProvider(LocalCalcApi provides api, LocalCalcState provides state) {
+    val ctx = LocalContext.current
+    val host = remember(ctx) { AndroidCalcHost(ctx) }
+    CompositionLocalProvider(LocalCalcApi provides api, LocalCalcState provides state, LocalCalcSession provides state, LocalCalcHost provides host) {
         CalcChrome(
             state = state,
             appName = stringResource(R.string.app_name),

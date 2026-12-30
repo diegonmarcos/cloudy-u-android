@@ -7,20 +7,13 @@ plugins {
     id 'org.jetbrains.kotlin.plugin.compose'
 }
 
-// Consumer-wins-with-fallback, same as libs/chat and libs/voice. This module is
-// shared BY REFERENCE into other repos (lib-apks ships it as its own APK), so it
-// reads the CONSUMING app's build.json first — a module-relative path always
-// resolves to this repo's and the consumer's config would be silently ignored.
-// ui.socials is superapp/wallet-owned content a wrapper repo has no reason to
-// redeclare, so an absent `ui` falls back to this module's home repo.
+// The CONSUMING app's build.json is read first (this module is shared BY REFERENCE into other repos); an absent `ui` falls back to
+// this module's home repo.
 def buildJson = new groovy.json.JsonSlurper().parse(file("${rootDir}/build.json"))
 if (buildJson.ui == null) buildJson = new groovy.json.JsonSlurper().parse(file('../../build.json'))
-def uiSocialsB64 = groovy.json.JsonOutput
-        .toJson(buildJson.ui.socials ?: [])
-        .bytes.encodeBase64().toString()
-// The `Me` pill's target. Empty default rather than a literal fallback: a
+// The Home grid's `Me` tile target. Empty default rather than a literal fallback: a
 // wrong package name would silently open nothing, while an empty one makes
-// the pill say the app is missing, which is the truth in that case.
+// the tile say the app is missing, which is the truth in that case.
 def uiMeAppPackage = (buildJson.ui.me_app_package ?: '').toString()
 
 android {
@@ -29,7 +22,6 @@ android {
     defaultConfig {
         minSdk 26
         consumerProguardFiles 'consumer-rules.pro'
-        buildConfigField "String", "UI_SOCIALS_B64", "\"${uiSocialsB64}\""
         buildConfigField "String", "UI_ME_APP_PACKAGE", "\"${uiMeAppPackage}\""
     }
     buildFeatures {

@@ -583,6 +583,7 @@ jobs:
           ab_cloud-libs-shared/libs/updater/build.gradle
           ab_cloud-libs-shared/libs/updater/src/commonMain
           ab_cloud-libs-shared/web-host
+          ac_cloud-calc/app/src/wasmJsMain/composeResources/font
           ac_cloud-mail/app
           ac_cloud-mail/build.gradle
           ac_cloud-mail/build.json

@@ -13,6 +13,10 @@ import androidx.compose.ui.window.ComposeViewport
 import com.diegonmarcos.cloudcalc.res.DejaVuSans
 import com.diegonmarcos.cloudcalc.res.Res
 import com.diegonmarcos.cloudcalc.ui.CalcNav
+import com.diegonmarcos.cloudcalc.ui.CalcSession
+import com.diegonmarcos.cloudcalc.ui.ConvertSearchBox
+import com.diegonmarcos.cloudcalc.ui.LocalCalcApi
+import com.diegonmarcos.cloudcalc.ui.LocalCalcSession
 import com.diegonmarcos.cloudcalc.ui.LocalControlProbe
 import com.diegonmarcos.fleet.platform.FleetPlatform
 import com.diegonmarcos.fleet.platform.LocalAppPlatform
@@ -49,8 +53,9 @@ fun main() {
     FleetPlatform.install(platform)
     ComposeViewport("root") {
         CompositionLocalProvider(LocalAppPlatform provides platform, LocalControlProbe provides ::record) {
-            val nav = remember { CalcNav().also { openAt(it, jsHash()) } }
-            val history = remember { WebHistory() }
+            val session = remember { CalcSession(platform.kv("calc")) }
+            val engine = remember { WebRates(platform).engine }
+            val nav: CalcNav = remember { session.also { openAt(it, jsHash()) } }
             LaunchedEffect(nav) { jsOnHash { openAt(nav, jsHash()) } }
             // The bundled font carries the glyphs (∈ √ ∫ ▾) the browser's default font lacks. Nothing is drawn until it is in: text laid out
             // before keeps its missing-glyph boxes.
@@ -59,11 +64,13 @@ fun main() {
             val resolver = LocalFontFamilyResolver.current
             var ready by remember { mutableStateOf(false) }
             LaunchedEffect(font) { resolver.preload(font); ready = true }
-            if (ready) AppRoot(
+            if (ready) CompositionLocalProvider(LocalCalcApi provides engine, LocalCalcSession provides session) { AppRoot(
                 nav,
                 appName = webStrings.getValue("app_name"),
                 fontFamily = font,
-            ) { mode -> WebScreen(nav, mode, history) }
+                // A page of converters starts with the box that finds any category, unit or alias.
+                pageHeader = { modes -> if (modes.any { it.kind in ConvertSearch.KINDS }) ConvertSearchBox(modes) },
+            ) { mode -> WebScreen(mode) } }
         }
     }
 }
