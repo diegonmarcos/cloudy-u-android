@@ -55,6 +55,9 @@ object StoresMemory {
         return JsonObject(mapOf("count" to JsonPrimitive(kept.size), "entries" to JsonArray(kept))).toString()
     }
 
+    /** What of an answer to [path] may be kept: the entries sanitised, the schema (names and docs) as served. */
+    fun kept(path: String, body: String): String? = if (path == "/entries") sanitize(body) else body
+
     private fun epoch(iso: String): Long = if (iso.isBlank()) 0L else runCatching { kotlin.time.Instant.parse(iso).epochSeconds }.getOrDefault(0L)
 
     fun board(reads: Map<String, StoresBoard.Read>, now: Long): StoresBoard.Board {
