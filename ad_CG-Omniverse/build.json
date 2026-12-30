@@ -38,8 +38,39 @@
     "log_sink_stream": "cg-omniverse"
   },
   "web": {
-    "kind": "none",
-    "reason": "#2463: the web bridge is deleted (owner order); this app is listed in WebApps again when its Kotlin Multiplatform module builds its own wasm."
+    "_doc": "#2490 the web build is this app's own Kotlin Multiplatform module: the WASM-MANAGED job of its Ship runs <module>:wasmJsBrowserDistribution from the same commit as the APK and publishes gh_asset. docs: the public declarations the page reads; static_assets: the scene pages the APK packs as assets.",
+    "kind": "wasm",
+    "module": ":app",
+    "host": "ubuntu-latest",
+    "entry": "index.html",
+    "artifact": "CG-Omniverse.wasm.zip",
+    "gh_asset": "CG-Omniverse.wasm.zip",
+    "portal_slug": "cg-omniverse",
+    "size_budget_mb": 20,
+    "docs": {
+      "ui.sections": "build.json::ui.sections",
+      "ui.bottom_nav": "build.json::ui.bottom_nav",
+      "ui.default_section": "build.json::ui.default_section",
+      "ui.stacks": "build.json::ui.stacks",
+      "store": "data/store.json",
+      "avatar": "data/avatar.json"
+    },
+    "static_assets": {
+      "assets/avatar": [
+        "app/src/main/assets/avatar"
+      ],
+      "assets/model": [
+        "app/src/main/assets/model"
+      ],
+      "assets/cgc": [
+        "../ab_cloud-libs-shared/libs/cgc-3d/src/main/assets/cgc"
+      ],
+      "assets/space": [
+        "../ac_cloud-nav/app/src/main/assets/space/three.module.min.js",
+        "../ac_cloud-nav/app/src/main/assets/space/three.core.min.js",
+        "../ac_cloud-nav/app/src/main/assets/space/OrbitControls.js"
+      ]
+    }
   },
   "release": {
     "artifact": {

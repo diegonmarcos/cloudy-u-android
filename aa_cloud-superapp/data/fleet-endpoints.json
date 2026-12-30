@@ -422,6 +422,19 @@
     "mesh_scheme": "http",
     "policy": "mesh_only",
     "health": "/health"
+   },
+   {
+     "id": "contacts",
+     "kind": "api",
+     "source": "cloudy-u-containers/user-prod_contacts-radicale/build.json",
+     "_doc": "#2490 the fleet's CardDAV server (Radicale). Cloud Contacts' web page reads the signed-in user's address books from the public address with the browser session; the phone reads its own address book and calls nothing here.",
+     "mesh_dns": "contacts.mesh.diegonmarcos.com",
+     "mesh_port": 5233,
+     "mesh_scheme": "http",
+     "public_domain": "contacts.diegonmarcos.com",
+     "public_scheme": "https",
+     "policy": "mesh_first",
+     "health": "/"
    }
   ],
   "ssh_hosts": [

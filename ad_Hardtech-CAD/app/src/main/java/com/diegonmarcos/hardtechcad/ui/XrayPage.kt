@@ -266,7 +266,6 @@ fun CadXrayPage(dark: Boolean = true) {
     var selected by remember { mutableStateOf<String?>(null) }
     var tick by remember { mutableIntStateOf(0) }
     var runs by remember { mutableIntStateOf(0) }
-    val dir = remember { File(ctx.cacheDir, "cad-models") }
 
     LaunchedEffect(runs) {
         egl = withContext(Dispatchers.Default) { EglProbe.run() }
@@ -385,8 +384,8 @@ fun CadXrayPage(dark: Boolean = true) {
                 liveModels.forEach { m -> Chip(m.id, accent, selected = selected == m.id) { selected = m.id } }
             }
             val sel = liveModels.firstOrNull { it.id == selected }
-            if (sel != null) ModelViewer(sel, dir)
-            else Column(Modifier.fillMaxWidth().height(160.dp).background(Color(0xFF0E1116)).border(1.dp, dim.copy(alpha = 0.3f), RoundedCornerShape(12.dp))) { ViewerProbe(dir, Modifier.fillMaxSize()) }
+            if (sel != null) ModelViewer(sel)
+            else Column(Modifier.fillMaxWidth().height(160.dp).background(Color(0xFF0E1116)).border(1.dp, dim.copy(alpha = 0.3f), RoundedCornerShape(12.dp))) { ViewerProbe(Modifier.fillMaxSize()) }
         }
         Card(card) {
             Text("Viewer sessions of this process (events as the page posted them)", color = dim, fontSize = KitStoreRow.caption)

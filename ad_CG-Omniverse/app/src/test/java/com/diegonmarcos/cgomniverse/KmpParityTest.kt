@@ -67,4 +67,10 @@ class KmpParityTest {
         val colours = declared("colors.xml", "color")
         assertEquals(emptyList<String>(), Regex("fleetColor\\(\"(\\w+)\"\\)").findAll(shared).map { it.groupValues[1] }.filter { it !in colours }.toList())
     }
+
+    @Test fun theApiCommitAnswerReadsAsTheFeedDoes() {
+        val api = """{"sha":"085009c8e52acc1469f9cb26914c1a242122c165","commit":{"author":{"date":"2026-11-17T22:26:51Z"},"message":"first line & more\\n\\nbody"}}"""
+        assertEquals(VoxCommit("085009c", "2026-11-17", "first line & more"), Voxelverse.commit(api))
+        assertEquals(null, Voxelverse.commit("{}"))
+    }
 }

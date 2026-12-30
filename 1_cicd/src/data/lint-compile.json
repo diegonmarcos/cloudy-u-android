@@ -9,7 +9,7 @@
     "task": ":app:compileDebugKotlin"
    },
    "ac_cloud-contacts": {
-    "task": ":app:compileDebugKotlin"
+    "task": ":app:compileDebugKotlinAndroid"
    },
    "ac_cloud-calc": {
     "task": ":app:compileDebugKotlinAndroid"
@@ -48,7 +48,7 @@
     "task": ":app:compileDebugKotlinAndroid"
    },
    "ad_Hardtech-CAD": {
-    "task": ":app:compileDebugKotlin"
+    "task": ":app:compileDebugKotlinAndroid"
    },
    "ac_cloud-me": {
     "task": ":app:compileDebugKotlinAndroid"

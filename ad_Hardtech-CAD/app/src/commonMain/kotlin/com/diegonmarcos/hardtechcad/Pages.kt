@@ -1,6 +1,5 @@
 package com.diegonmarcos.hardtechcad
 
-import org.json.JSONObject
 
 /**
  * One declared entry of a section's page (build.json::ui.stacks[<section>]). The page is DATA: Kotlin names no title, no
@@ -42,21 +41,20 @@ object Pages {
 
     /** The entries declared for [sectionId] in the stacks JSON (empty when the section declares none). */
     fun entries(stacks: String, sectionId: String): List<Entry> {
-        val arr = runCatching { JSONObject(stacks).optJSONArray(sectionId) }.getOrNull() ?: return emptyList()
-        return (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }.map { o ->
+        return jsonOrNull(stacks)?.arr(sectionId).objects().map { o ->
             Entry(
-                kind = o.optString("kind", KIND_ENTRY),
-                title = o.optString("title"),
-                subtitle = o.optString("subtitle"),
-                site = o.optString("site"),
-                registry = o.optString("registry"),
-                repo = o.optString("repo"),
-                path = o.optString("path"),
-                planned = o.optBoolean("planned", false),
-                note = o.optString("note"),
-                library = o.optString("library"),
-                section = o.optString("section"),
-                page = o.optString("page"),
+                kind = o.str("kind", KIND_ENTRY),
+                title = o.str("title"),
+                subtitle = o.str("subtitle"),
+                site = o.str("site"),
+                registry = o.str("registry"),
+                repo = o.str("repo"),
+                path = o.str("path"),
+                planned = o.bool("planned"),
+                note = o.str("note"),
+                library = o.str("library"),
+                section = o.str("section"),
+                page = o.str("page"),
             )
         }
     }
@@ -67,11 +65,11 @@ object Pages {
      */
     fun resolve(e: Entry, targets: String): String? {
         if (e.planned) return null
-        val t = runCatching { JSONObject(targets) }.getOrNull() ?: return null
-        if (e.site.isNotEmpty()) return t.optJSONObject("sites")?.optString(e.site)?.takeIf { it.isNotBlank() }
-        if (e.registry.isNotEmpty()) return t.optJSONObject("registry_sites")?.optString(e.registry)?.takeIf { it.isNotBlank() }
+        val t = jsonOrNull(targets) ?: return null
+        if (e.site.isNotEmpty()) return t.obj("sites")?.str(e.site)?.takeIf { it.isNotBlank() }
+        if (e.registry.isNotEmpty()) return t.obj("registry_sites")?.str(e.registry)?.takeIf { it.isNotBlank() }
         if (e.repo.isNotEmpty()) {
-            val base = t.optString("repo_base")
+            val base = t.str("repo_base")
             if (base.isBlank()) return null
             return base + e.repo + (if (e.path.isNotEmpty()) "/tree/main/" + e.path else "")
         }

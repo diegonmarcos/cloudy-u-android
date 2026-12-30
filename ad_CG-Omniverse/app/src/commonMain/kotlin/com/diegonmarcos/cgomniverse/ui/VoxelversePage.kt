@@ -84,9 +84,9 @@ fun VoxelversePage() {
     var st by remember { mutableStateOf(VoxState(null, null, null, live = false, loading = true)) }
     LaunchedEffect(tick) {
         st = VoxState(st.plan ?: VoxelverseRepo.saved(app, "plan.md"), st.commit ?: VoxelverseRepo.saved(app, "commit.atom"), st.engine, st.live, loading = true)
-        val plan = VoxelverseRepo.fetch(app, decl.planUrl, "plan.md")
-        val commit = VoxelverseRepo.fetch(app, decl.commitUrl, "commit.atom")
-        val marker = VoxelverseRepo.fetch(app, decl.markerUrl, "marker.txt")
+        val plan = VoxelverseRepo.fetch(app, readable(decl.planUrl), "plan.md")
+        val commit = VoxelverseRepo.fetch(app, readable(decl.commitUrl), "commit.atom")
+        val marker = VoxelverseRepo.fetch(app, readable(decl.markerUrl), "marker.txt")
         st = VoxState(plan ?: VoxelverseRepo.saved(app, "plan.md"), commit ?: VoxelverseRepo.saved(app, "commit.atom"),
             if (marker != null) true else if (commit != null) false else null, live = plan != null, loading = false)
     }

@@ -48,11 +48,12 @@ app, root = sys.argv[1], sys.argv[2]
 bj = json.load(open(os.path.join(app, "build.json")))
 ui = bj["ui"]
 # #1865 the source roots: the app module and every canvas library build.json::modules declares (by its dir)
-mains = [os.path.join(app, "app/src/main"), os.path.join(app, "app/src/commonMain")] + [os.path.normpath(os.path.join(app, s["dir"], "src/main")) for n, s in sorted(bj["modules"].items()) if n.startswith("libs:canvas-") and isinstance(s, dict) and s.get("dir")]
+mains = [os.path.join(app, "app/src/main"), os.path.join(app, "app/src/commonMain")] + [os.path.normpath(os.path.join(app, s["dir"], x)) for n, s in sorted(bj["modules"].items()) if n.startswith("libs:canvas-") and isinstance(s, dict) and s.get("dir") for x in ("src/main", "src/commonMain")]
 def kt(rel):  # the one source file at java/com/diegonmarcos/cloudcanvas/<rel>, wherever the split put it
     for m in mains:
-        f = os.path.join(m, "java/com/diegonmarcos/cloudcanvas", rel)
-        if os.path.isfile(f): return f
+        for d in ("java", "kotlin"):
+            f = os.path.join(m, d, "com/diegonmarcos/cloudcanvas", rel)
+            if os.path.isfile(f): return f
     return os.path.join(mains[0], "java/com/diegonmarcos/cloudcanvas", rel)
 def repo_rel(f): return os.path.relpath(f, os.path.dirname(os.path.abspath(app)))  # repo-relative: the app and its libs share one parent
 sec = [s["id"] for s in ui["sections"]]

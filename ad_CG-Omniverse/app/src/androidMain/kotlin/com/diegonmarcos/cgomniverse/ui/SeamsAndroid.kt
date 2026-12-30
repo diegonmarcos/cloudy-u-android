@@ -9,6 +9,8 @@ import com.diegonmarcos.cgomniverse.AvatarSpec
 import com.diegonmarcos.cgomniverse.ModelRef
 import com.diegonmarcos.cgomniverse.World
 
+internal actual fun readable(url: String): String = url
+
 @Composable
 internal actual fun PlatformWorldView(w: World, modifier: Modifier) = WorldView(w, modifier)
 
@@ -20,6 +22,8 @@ internal actual fun rememberBrowser(): (String) -> Unit {
     val ctx = LocalContext.current
     return { url -> Web.openInBrowser(ctx, url) }
 }
+
+internal actual val controlsOverScene: Boolean = true
 
 @Composable
 internal actual fun PlatformAvatarScene(spec: AvatarSpec, bottomCss: () -> Int, onScene: (AvatarScene?) -> Unit, onEvent: (String) -> Unit, modifier: Modifier) =
