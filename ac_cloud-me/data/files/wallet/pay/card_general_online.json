@@ -1,0 +1,12 @@
+{
+  "id": "card_general_online",
+  "kind": "virtual_debit",
+  "brand": "General-Online",
+  "tagline": "Revolut · Virtual",
+  "accent": 4281993738,
+  "network": "mastercard",
+  "account": "Online-General",
+  "image": "card_general_online",
+  "status": "ready",
+  "order": 3
+}

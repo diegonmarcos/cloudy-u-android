@@ -1,0 +1,12 @@
+{
+  "id": "card_general_physical",
+  "kind": "debit",
+  "brand": "General-Physical",
+  "tagline": "Revolut · Physical",
+  "accent": 4282009184,
+  "network": "visa",
+  "account": "Physical-General",
+  "image": "card_general_physical",
+  "status": "private",
+  "order": 4
+}

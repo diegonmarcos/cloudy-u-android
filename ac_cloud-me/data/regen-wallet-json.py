@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""data/files/wallet/** → ac_cloud-wallet/app/src/main/assets/wallet.json
+"""data/files/wallet/** + data/wallet-decl/*.json → ac_cloud-wallet/app/src/main/assets/wallet.json
 
 The file tree is the source. Cloud Wallet reads one bundled JSON because its
 decks want the whole set in memory at once, so that file is this tree flattened
@@ -16,6 +16,10 @@ import collections, json, os, sys
 
 HERE   = os.path.dirname(os.path.abspath(__file__))
 TREE   = os.path.join(HERE, "files", "wallet")
+# #2489 what only Cloud Wallet draws with (mock seed, specimen image layout): beside the tree, so Buro > Wallet does not list it
+DECL   = os.path.join(HERE, "wallet-decl")
+# #2489 Cloud Wallet generates these from the mock seed; the tree keeps its own for Buro > Wallet
+GENERATED = {"ids": ("number", "tagline"), "docs": ("number", "tagline")}
 TARGET = os.path.normpath(os.path.join(
     HERE, "..", "..", "ac_cloud-wallet", "app", "src", "main", "assets", "wallet.json"))
 
@@ -33,37 +37,45 @@ MAP = collections.OrderedDict([
 
 
 def collect(folder):
-    """Every .json under folder, ordered by id — which is the order the decks
-    show, and the only order a directory listing can promise."""
+    """Every .json under folder, ordered by its `order` (#2489, pay cards), then id —
+    which is the order the decks show."""
     root = os.path.join(TREE, folder.split("{")[0].rstrip("/"))
     out = []
     for dirpath, _, names in os.walk(root):
         for n in sorted(names):
             if n.endswith(".json"):
                 out.append(json.load(open(os.path.join(dirpath, n))))
-    return sorted(out, key=lambda r: r["id"])
+    return sorted(out, key=lambda r: (r.get("order", 0), r["id"]))
 
 
 def build():
     # ids/ holds id/ and doc/ side by side; each pattern takes only its own.
-    return collections.OrderedDict(
-        (key, collect(folder)) for key, folder in MAP.items()
-    )
+    doc = collections.OrderedDict()
+    for key, folder in MAP.items():
+        drop = GENERATED.get(key, ()) + ("order",)
+        doc[key] = [{k: v for k, v in r.items() if k not in drop} for r in collect(folder)]
+    return doc
+
+
+def decl(name):
+    return json.load(open(os.path.join(DECL, name + ".json")), object_pairs_hook=collections.OrderedDict)
 
 
 def main():
     doc = build()
     if not any(doc.values()):
         sys.exit(f"refusing to write an empty wallet.json — is {TREE} there?")
+    records = sum(len(v) for v in doc.values())
+    doc["mock"], doc["specimens"] = decl("mock"), decl("specimens")
     text = json.dumps(doc, indent=2, ensure_ascii=False) + "\n"
     if "--check" in sys.argv:
         current = open(TARGET).read()
         if current != text:
             sys.exit(f"DRIFT: {TARGET} does not match data/files/wallet/ — run {sys.argv[0]}")
-        print(f"wallet.json matches the tree ({sum(len(v) for v in doc.values())} records)")
+        print(f"wallet.json matches the tree ({records} records)")
         return
     open(TARGET, "w").write(text)
-    print(f"wrote {TARGET} ({sum(len(v) for v in doc.values())} records)")
+    print(f"wrote {TARGET} ({records} records)")
 
 
 main()
