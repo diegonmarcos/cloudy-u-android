@@ -153,7 +153,11 @@ internal fun WatchtowerScreen() {
             .verticalScroll(rememberScrollState())
             .padding(start = 16.dp, top = 20.dp, end = 16.dp, bottom = 28.dp),
     ) {
-        Text(title, color = p.textPrimary, style = MaterialTheme.typography.headlineSmall)
+        androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Text(title, color = p.textPrimary, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+            // #1352 Configs ▸ General / ▸ About (libs:ui-nav-bars)
+            ConfigsMenu(tint = p.accent)
+        }
         Text(fleetString("screen_subtitle").fleetFormat(cfg.windowRuns),
             color = p.textSecondary, style = MaterialTheme.typography.bodySmall)
         items.forEach { WtItemView(it, onRefresh = { pass++ }) }
