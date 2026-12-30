@@ -50,7 +50,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: ship-lib-calc-native-${{ github.ref }}
+  group: ship-lib-calc-native-${{ github.ref }}-${{ github.event_name }}
   # Not cancel-in-progress: a cancelled publish could leave a release holding
   # one ABI's asset and not the other's.
   cancel-in-progress: false

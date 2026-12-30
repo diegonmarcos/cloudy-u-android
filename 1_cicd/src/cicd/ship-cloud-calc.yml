@@ -162,7 +162,7 @@ permissions:
   packages: write
 
 concurrency:
-  group: ship-cloud-calc-${{ github.ref }}
+  group: ship-cloud-calc-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:

@@ -71,7 +71,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: ship-firestack-aar-${{ github.ref }}
+  group: ship-firestack-aar-${{ github.ref }}-${{ github.event_name }}
   # NOT cancel-in-progress. Cancelling mid-publish can leave a release created
   # with only some of its per-ABI assets attached, and a pin adopted from that
   # release would fail the checksum for the missing ABI only — on one matrix leg
