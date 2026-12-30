@@ -416,7 +416,7 @@ internal val webStrings: Map<String, String> = ${(0..<strings.size()).collect { 
 
     // #2490 WorldClockData (the catalogue and the map's maths) with the browser's nfd: it cannot be a common source, see below
     def worldData = tasks.register('calcWorldData', Sync) {
-        from('../tools/src/commonMain/kotlin') { include '**/WorldClockData.kt' }
+        from('../tools/src/commonMain/kotlin') { include 'com/diegonmarcos/cloudcalc/tools/WorldClockData.kt' }
         from('../tools/src/wasmJsMain/kotlin')
         into(layout.buildDirectory.dir('generated/calc/worldData'))
     }
