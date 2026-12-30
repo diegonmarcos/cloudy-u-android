@@ -34,7 +34,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.diegonmarcos.fleet.platform.FleetFile
+import com.diegonmarcos.superapp.bottomnav.NavPage
+import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsExtensions
 import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsPageBody
+import com.diegonmarcos.superapp.fleetconfigs.isFleetConfigsPage
+import com.diegonmarcos.superapp.navbartop2.NavBarTopSecondRow
 import com.diegonmarcos.superapp.uikit.LocalKitPalette
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -214,18 +218,15 @@ internal fun ViewerPage(state: CameraState, camera: CameraBackend, name: String,
     }
 }
 
-private val FLEET_TABS = listOf("general", "perms", "about")
-
 /** Every declared option category with every option: a control where the browser can do it, the reason where it cannot. */
 @Composable
 internal fun SettingsPage(state: CameraState, camera: CameraBackend, options: Options, open: String, onRoute: (String) -> Unit) {
     val current = open.ifEmpty { options.categories.firstOrNull()?.id.orEmpty() }
+    // the camera's own categories, then the fleet-default tail every app's Configs strip ends with
+    val tabs = remember(options) { FleetConfigsExtensions.withTail(options.categories.map { NavPage(it.id, it.short, "settings") }) }
     Column(Modifier.fillMaxSize()) {
-        ChipRow {
-            for (category in options.categories) Chip(category.short, selected = category.id == current) { onRoute("settings/${category.id}") }
-            for (id in FLEET_TABS) Chip(id.replaceFirstChar { it.uppercase() }, selected = id == current) { onRoute("settings/$id") }
-        }
-        if (current in FLEET_TABS) {
+        NavBarTopSecondRow(tabs, current, onSelect = { onRoute("settings/${it.id}") }, dark = true, underTopChrome = false)
+        if (isFleetConfigsPage(current)) {
             FleetConfigsPageBody(current, onAppConfigs = { onRoute("settings") })
             return@Column
         }
