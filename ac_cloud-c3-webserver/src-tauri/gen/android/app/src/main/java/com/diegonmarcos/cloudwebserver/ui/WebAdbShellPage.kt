@@ -10,7 +10,7 @@ import androidx.compose.runtime.setValue
 import com.diegonmarcos.cloudwebserver.Api
 import com.diegonmarcos.cloudwebserver.Decl
 import kotlinx.coroutines.launch
-import org.json.JSONObject
+import com.diegonmarcos.cloudwebserver.json.JSONObject
 
 /** #1713 the declared ADB Shell sub page ids (the fleet second row); an id nobody declares falls back to Status, never to a blank page. */
 fun adbPageId(page: String?): String = when (page) {
@@ -27,7 +27,7 @@ fun adbPageId(page: String?): String = when (page) {
 fun WebAdbShellPage(open: (String, String?) -> Unit, page: String? = null) {
     // #1682 P2b the owner side draws the one ADB Shell here once adb-owner.json names this app (src/owner); the shipped build
     // compiles the inactive stand-in (src/dormant, active = false) and keeps opening the owner's page below.
-    if (com.diegonmarcos.cloudwebserver.owner.AdbOwnerSide.active) { com.diegonmarcos.cloudwebserver.owner.AdbOwnerSide.Page(adbPageId(page)); return }
+    if (AdbOwnerSide.active) { AdbOwnerSide.Page(adbPageId(page)); return }
     val (tick, bump) = rememberTick()
     val link = rememberObj(Api.ADB_SHELL, tick)
     var said by rememberSaveable { mutableStateOf("") }

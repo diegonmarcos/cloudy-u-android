@@ -9,7 +9,7 @@ import com.diegonmarcos.cloudwebserver.ui.sshMesh
 import com.diegonmarcos.cloudwebserver.ui.sshRow
 import com.diegonmarcos.cloudwebserver.ui.sshState
 import com.diegonmarcos.cloudwebserver.ui.sshWord
-import org.json.JSONObject
+import com.diegonmarcos.cloudwebserver.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

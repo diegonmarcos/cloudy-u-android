@@ -105,6 +105,7 @@
     }
   },
   "web": {
+    "reason": "#2490 third-party fork (Element X): the Android app is not rewritten; the web build is Element Web, built from its own source in its container.",
     "kind": "container",
     "target": "matrix-element"
   },

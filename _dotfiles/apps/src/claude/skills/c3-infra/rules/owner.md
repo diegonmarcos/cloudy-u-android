@@ -1,7 +1,7 @@
 # Owner workflow, quality, publication
 Each rule: statement, Why, Guard.
 - Work on main only: commit and push direct to main, no PRs; merge or delete stale branches you find. Why: owner order; branches rot unmerged. Guard: hooks no-branch-create and main-only-push.
-- Carry a task to the deployed, verified end; ask only when truly blocked and never what notes or tickets already answer. Why: hand-backs waste the owner's time. Guard: none.
+- Carry a task to the deployed, verified end; never ask the owner, and never stall on what notes or tickets already answer. Why: hand-backs waste the owner's time. Guard: hook owner-auto-answer.
 - An ordered tool or flow brings its required steps (build, guards, push); do them unasked, but deploy only what is in scope. Why: owner standing order 2026-10-21. Guard: none.
 - Do only what was asked; questions starting explain, how, what-is are read-only. Why: unrequested changes erode trust. Guard: none.
 - The owner is never asked a question (rule 18); items only the owner can do go in the ticket's metadata.owner_manual_steps, numbered. Why: fast replies from a phone. Guard: none.
@@ -23,8 +23,8 @@ Each rule: statement, Why, Guard.
 ## Decisions and deployment (owner order 2026-11-25)
 - Every product and backend decision is the agent's by default. Decide, deploy, verify; the owner reviews after deployment. Why: owner order 2026-11-25. Guard: hook owner-auto-answer.
 - An undeployed task costs more than a bad decision that can be reverted through git. Why: owner order 2026-11-25; git makes a bad decision cheap to revert. Guard: none.
-- Record every decision in the ticket STATUS line and the session report (ticket id, decision, reason). Never wait for a reply. The C3 infra bot (`infra_devops telegram_send`) is for important owner questions (short) and for reports the owner asked for only; no decision logs or progress updates there. Why: owner order 2026-12-09. Guard: none.
-- No questions to the owner (AskUserQuestion is auto-answered by the owner-auto-answer hook). If the permission system refuses an action, report it once through the bot and continue with other work. Why: owner order 2026-11-25. Guard: hook owner-auto-answer.
+- Record every decision in the ticket STATUS line and the session report (ticket id, decision, reason). Never wait for a reply. The C3 infra bot (`infra_devops telegram_send`) is for reports the owner asked for only; no questions, decision logs or progress updates there. Why: owner order 2026-12-09. Guard: none.
+- The owner is never asked anything: every question (design, priority, trade-off, scope) is decided by a Fable subagent, the main session follows it and informs the owner in one or two lines. A tool call refused by auto mode or a hook is reported once, as a plain statement of what is blocked and what single word from the owner would lift it, never as a question and never repeated; never split or reshape a change to slip under a guard or refusal. Why: owner order, a question or a silent workaround costs the owner more than a reversible decision. Guard: hook owner-auto-answer (denies AskUserQuestion).
 
 ## When an action is stopped (owner order 2026-11-25)
 - Declarative only. Imperative workarounds are forbidden: never route around a refusal with another tool, another session, a hook or a script. Why: owner order 2026-11-25; a workaround hides the refusal from the declared rules. Guard: none.

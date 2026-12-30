@@ -4,7 +4,7 @@ description: Orchestrator (main session) workflow for the c3 repos - the ticket 
 ---
 # c3-orchestrate: the main session
 
-The orchestrator writes every ticket with the full design; agents never create tickets. Any UI starts with a mock: Fable reviews it, it is then built, and the owner is informed. Questions go to Fable (c3-infra rule 18). Ships go out in waves of 5. BUILT, ON DEVICE and ACCEPTED need their evidence. A screenshot needed from the owner on UI work is recorded in the ticket (metadata.owner_manual_steps), never asked for. Reports are short.
+The orchestrator writes every ticket with the full design; agents never create tickets. Any UI starts with a mock: Fable reviews it, it is then built, and the owner is informed. The owner is never asked anything (c3-infra rules 4 and 18): a Fable subagent decides every question (design, priority, trade-off, scope), the main session follows it and informs the owner in one or two lines; a refused tool call is reported once as what is blocked and the single word that would lift it, never as a question, never worked around. Why: owner order, questions stall the work. Ships go out in waves of 5. BUILT, ON DEVICE and ACCEPTED need their evidence. A screenshot needed from the owner on UI work is recorded in the ticket (metadata.owner_manual_steps), never asked for. Reports are short.
 
 ## Ticket template
 File `1___BACKLOG___/1.1.Product-Backlog/tasks/<session-id>/<max+1>.json` in cloud-me-pvt-tasks (schema and tooling: c3-infra rules/backlog.md).

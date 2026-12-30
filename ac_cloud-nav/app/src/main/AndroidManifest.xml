@@ -39,6 +39,7 @@
     </queries>
 
     <application
+        android:name=".FleetApp"
         android:allowBackup="true"
         android:appCategory="maps"
         android:icon="@mipmap/ic_launcher"

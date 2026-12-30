@@ -10,7 +10,7 @@ import com.diegonmarcos.cloudwebserver.ui.SubPageBody
 import com.diegonmarcos.cloudwebserver.ui.rememberActions
 import com.diegonmarcos.superapp.bottomnav.NavDecl
 import java.io.File
-import org.json.JSONObject
+import com.diegonmarcos.cloudwebserver.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -26,6 +26,8 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class)
 class AuthNativeTest {
+    @org.junit.Before fun installDevice() { com.diegonmarcos.cloudwebserver.device = com.diegonmarcos.cloudwebserver.AndroidDevice }   // #2490 the app does this
+
     @get:Rule val rule = createComposeRule()
 
     private fun buildJson(): JSONObject {

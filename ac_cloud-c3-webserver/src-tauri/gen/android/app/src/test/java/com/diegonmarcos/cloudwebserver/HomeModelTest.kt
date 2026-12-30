@@ -4,7 +4,7 @@ import com.diegonmarcos.cloudwebserver.ui.AdbLive
 import com.diegonmarcos.cloudwebserver.ui.HomeModel
 import com.diegonmarcos.cloudwebserver.ui.Lights
 import com.diegonmarcos.cloudwebserver.ui.SummaryState
-import org.json.JSONObject
+import com.diegonmarcos.cloudwebserver.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue

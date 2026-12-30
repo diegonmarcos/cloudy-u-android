@@ -1,13 +1,7 @@
 package com.diegonmarcos.cloudwebserver
 
-import kotlinx.coroutines.Dispatchers
+import com.diegonmarcos.cloudwebserver.json.JSONObject
 import kotlinx.coroutines.withContext
-import org.json.JSONArray
-import org.json.JSONObject
-import org.json.JSONTokener
-import java.net.HttpURLConnection
-import java.net.URL
-import java.net.URLEncoder
 
 /**
  * #1682 P1 the Compose UI's one door into the Rust core: the server's own loopback admin API (`http://127.0.0.1:<runtime.port>`),
@@ -46,23 +40,26 @@ object Api {
     /** #2156 how each service is exposed right now (read from the real listeners) and the mode changer (POST {service, mode, confirm?}). */
     const val EXPOSURE = "/__app__/api/exposure"
 
-    fun base(): String = "http://127.0.0.1:${Core.port}"
+    fun base(): String = "http://127.0.0.1:${device.port}"
 
     fun url(path: String): String = base() + path
 
-    fun enc(s: String): String = URLEncoder.encode(s, "UTF-8").replace("+", "%20")
+    fun enc(s: String): String = s.encodeToByteArray().joinToString("") { b ->
+        val c = (b.toInt() and 0xFF).toChar()
+        if (c in 'a'..'z' || c in 'A'..'Z' || c in '0'..'9' || c in "*-._") c.toString() else "%" + (b.toInt() and 0xFF).toString(16).uppercase().padStart(2, '0')
+    }
 
     /** `/__app__/root/<id>/<path>`, each segment encoded (the web shell's rootUrl). */
     fun rootPath(id: String, path: String): String =
         "/__app__/root/" + enc(id) + "/" + path.split('/').filter { it.isNotEmpty() }.joinToString("/") { enc(it) }
 
-    suspend fun get(path: String): Reply = withContext(Dispatchers.IO) { call("GET", path, null) }
+    suspend fun get(path: String): Reply = withContext(ioDispatcher) { call("GET", path, null) }
 
     /**
      * #1834 the API health route lives on the DIAGNOSTICS listener (runtime.diag.port, the `diag` row of [SERVING]), not on the admin
      * port [get] talks to: asking the admin port for it always failed, so Home read the API as down while :8003 answered.
      */
-    suspend fun getDiag(path: String, serving: JSONObject?): Reply = withContext(Dispatchers.IO) {
+    suspend fun getDiag(path: String, serving: JSONObject?): Reply = withContext(ioDispatcher) {
         val port = diagPort(serving) ?: return@withContext Reply.Err("no diag endpoint in $SERVING yet")
         call("GET", path, null, base().substringBeforeLast(':') + ":$port")
     }
@@ -78,43 +75,12 @@ object Api {
     }
 
     /** Blocking GET for the Performance benchmarks, which run on an IO thread and time THIS thread's CPU; never throws. */
-    internal fun getBlocking(path: String): Reply = call("GET", path, null)
+    fun getBlocking(path: String): Reply = call("GET", path, null)
 
-    suspend fun post(path: String, body: JSONObject): Reply = withContext(Dispatchers.IO) { call("POST", path, body) }
+    suspend fun post(path: String, body: JSONObject): Reply = withContext(ioDispatcher) { call("POST", path, body) }
 
-    private fun call(method: String, path: String, body: JSONObject?, origin: String = base()): Reply = try {
-        val c = URL(origin + path).openConnection() as HttpURLConnection
-        try {
-            c.requestMethod = method
-            c.connectTimeout = 3000
-            // #2156 the exposure route connects to every address of the phone and, on POST, waits for the rebind to show
-            c.readTimeout = if (path == EXPOSURE) 25000 else 8000
-            c.useCaches = false
-            c.setRequestProperty("cache-control", "no-store")
-            if (body != null) {
-                c.doOutput = true
-                c.setRequestProperty("content-type", "application/json")
-                c.setRequestProperty("x-c3-write", "1")
-                c.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
-            }
-            val code = c.responseCode
-            val text = (if (code in 200..299) c.inputStream else c.errorStream)?.use { it.readBytes().toString(Charsets.UTF_8) }.orEmpty()
-            val parsed = runCatching { JSONTokener(text).nextValue() }.getOrNull()
-            when {
-                code !in 200..299 -> Reply.Err((parsed as? JSONObject)?.optString("error")?.takeIf { it.isNotBlank() } ?: "$code $path")
-                parsed is JSONObject || parsed is JSONArray -> Reply.Ok(parsed)
-                else -> Reply.Err("$path answered no JSON")
-            }
-        } finally {
-            c.disconnect()
-        }
-    } catch (e: Exception) {
-        Reply.Err(
-            if (e is java.net.ConnectException) "the server is not answering on 127.0.0.1:${Core.port} (${e.message ?: "refused"})"
-            else e.message ?: e.javaClass.simpleName,
-        )
-    }
+    private fun call(method: String, path: String, body: JSONObject?, origin: String = base()): Reply = apiCall(method, path, body?.toString(), origin)
 }
 
 /** A link href as the server wrote it, made absolute against the admin origin (the web shell resolved it against the page). */
-fun Api.absolute(href: String): String = runCatching { java.net.URI(base() + "/").resolve(href.trim()).toString() }.getOrDefault(href)
+fun Api.absolute(href: String): String = resolveUrl(base() + "/", href)

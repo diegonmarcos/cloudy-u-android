@@ -9,11 +9,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalContext
 import com.diegonmarcos.cloudwebserver.Api
 import com.diegonmarcos.cloudwebserver.Decl
 import kotlinx.coroutines.launch
-import org.json.JSONObject
+import com.diegonmarcos.cloudwebserver.json.JSONObject
 
 /**
  * #2156 each service's own pages, declared in build.json::ui and drawn by the shared nav (no tab row of its own): Status = the table the
@@ -88,7 +87,7 @@ fun ExposureTable(tick: Int, open: (String, String?) -> Unit) {
 /** The full card of one service (or of every service when [only] is null): details and the mode changer with the confirmation step. */
 @Composable
 private fun ExposureCards(tick: Int, bump: () -> Unit, only: String?) {
-    val ctx = LocalContext.current
+    val ctx = platformContext()
     val scope = rememberCoroutineScope()
     var said by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }

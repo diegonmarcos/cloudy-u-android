@@ -357,7 +357,11 @@ class SearchShellTest {
     @Test fun themeToggleFlipsAndIsRemembered() {
         launch()
         val before = state.dark
-        compose.onNodeWithTag(Tags.CONFIGS).performClick()
+        // #2484 Cloud Search's own Configs (the theme toggle) is Settings > Apps Configs
+        compose.onNodeWithTag(Tags.SETTINGS).performClick()
+        val appsConfigs = com.diegonmarcos.superapp.fleetconfigs.FleetSettingsTags.parent(com.diegonmarcos.superapp.fleetconfigs.FleetSettingsPage.AppsConfigs)
+        waitFor(appsConfigs)
+        compose.onNodeWithTag(appsConfigs).performClick()
         waitFor(Tags.THEME)
         compose.onNodeWithTag(Tags.THEME).performClick()
         compose.runOnIdle { assertEquals(!before, state.dark) }

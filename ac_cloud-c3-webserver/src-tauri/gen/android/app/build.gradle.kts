@@ -166,7 +166,16 @@ kotlin {
 val adbOwnerSide: Boolean = (gradle as ExtensionAware).extensions.extraProperties.let { it.has("adbOwnerSide") && it.get("adbOwnerSide") == true }
 android.sourceSets.getByName("main").java.srcDir(if (adbOwnerSide) "src/owner/java" else "src/dormant/java")
 
+// #2490 the files build.json::web.sources names are compiled by the web module (project(":web"), the same files the browser page draws);
+// web/ under the source dir is that module itself: this module compiles none of them.
+@Suppress("UNCHECKED_CAST")
+val sharedPages = ((buildJson["web"] as Map<String, Any?>)["sources"] as Map<String, Any?>)["files"] as List<String>
+tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+    exclude((sharedPages + "web/**").map { "com/diegonmarcos/cloudwebserver/$it" })
+}
+
 dependencies {
+    implementation(project(":web"))
     // ADB-OWNER-SIDE BEGIN (test-shell-broker-guards.sh B1 reads the shipped variant: this block only links when adbOwnerSide)
     if (adbOwnerSide) {
         implementation(project(":libs:shizuku-adb-debug-tools"))
@@ -207,6 +216,7 @@ dependencies {
     implementation(project(":libs:fleetconfigs-agents"))
     implementation(project(":libs:fleetconfigs-logcat"))
     implementation(project(":libs:fleetconfigs-xray"))
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3")   // the fleet pin; the pages read JSON with it
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
     // #2006 Robolectric Compose tests of the native Auth sub-pages (API + SSHd)

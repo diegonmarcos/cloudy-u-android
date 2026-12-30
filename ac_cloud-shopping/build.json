@@ -48,7 +48,8 @@
     "docs": {
       "ui.sections": "build.json::ui.sections",
       "ui.bottom_nav": "build.json::ui.bottom_nav",
-      "ui.default_section": "build.json::ui.default_section"
+      "ui.default_section": "build.json::ui.default_section",
+      "shop": "app/src/debug/assets/shop/shop.json"
     }
   },
 

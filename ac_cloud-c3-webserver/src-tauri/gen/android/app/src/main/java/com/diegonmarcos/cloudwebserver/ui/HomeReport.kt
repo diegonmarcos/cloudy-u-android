@@ -1,6 +1,6 @@
 package com.diegonmarcos.cloudwebserver.ui
 
-import org.json.JSONObject
+import com.diegonmarcos.cloudwebserver.json.JSONObject
 
 /**
  * #1845 the whole Home page as Markdown (Export all to Md / Copy all): Summary, Pages, API, SSHD, ADB Shell, Server and VPN, every table with
@@ -14,7 +14,7 @@ object HomeReport {
     /** Every scalar field of a status object, in the server's order. */
     private fun scalars(o: JSONObject?): List<String> = o?.keys()?.asSequence()?.toList().orEmpty().mapNotNull { k ->
         val v = o?.opt(k)
-        if (v == null || v is JSONObject || v is org.json.JSONArray || JSONObject.NULL == v) null else bullet(k, v.toString())
+        if (v == null || v is JSONObject || v is com.diegonmarcos.cloudwebserver.json.JSONArray || JSONObject.NULL == v) null else bullet(k, v.toString())
     }
 
     private fun section(title: String, lines: List<String>) = "## $title\n\n" + lines.joinToString("\n") + "\n"
