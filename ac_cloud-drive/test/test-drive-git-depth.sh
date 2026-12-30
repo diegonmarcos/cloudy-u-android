@@ -36,7 +36,7 @@ FAILURES=0
 pass() { echo "  PASS  $*"; }
 fail() { echo "  FAIL  $*"; FAILURES=$((FAILURES + 1)); }
 
-d1() { python3 - "$1" "$2" "$SRC/Declarations.kt" <<'PY'
+d1() { python3 - "$1" "$2" "$SRC/../../../../../commonMain/kotlin/com/diegonmarcos/clouddrive/Declarations.kt" <<'PY'
 import json, re, sys
 g = json.load(open(sys.argv[1]))["ui"]["sync"]["git"]
 page = open(sys.argv[2]).read()

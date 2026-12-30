@@ -41,7 +41,7 @@ PY
 
 echo "── I1 declared ──"
 if out=$(i1 "$BJ" 2>&1); then pass "ui.sync.git.inventory: debris globs, auto_register, the classes documented"; else fail "inventory declaration: $out"; fi
-grep -q 'GitInventoryDecl' "$APP/app/src/main/java/com/diegonmarcos/clouddrive/Declarations.kt" && grep -q 'o\["inventory"\]' "$APP/app/src/main/java/com/diegonmarcos/clouddrive/Declarations.kt" && pass "Declarations parses it" || fail "Declarations does not parse ui.sync.git.inventory"
+grep -q 'GitInventoryDecl' "$APP/app/src/commonMain/kotlin/com/diegonmarcos/clouddrive/Declarations.kt" && grep -q 'o\["inventory"\]' "$APP/app/src/commonMain/kotlin/com/diegonmarcos/clouddrive/Declarations.kt" && pass "Declarations parses it" || fail "Declarations does not parse ui.sync.git.inventory"
 
 echo "── I2 one discovery ──"
 C="$SYNC/GitSyncCoordinator.kt"

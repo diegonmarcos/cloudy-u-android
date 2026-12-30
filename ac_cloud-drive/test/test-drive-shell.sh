@@ -75,7 +75,7 @@ SHELL_KT="$(mktemp)"; cat "$COMMON_UI/DriveShellFrame.kt" "$SRC/ui/DriveShell.kt
 CONFIGS="$SRC/configs/ConfigsScreen.kt"
 SYNC_KT="$SRC/sync/SyncScreen.kt"
 CATALOG="$SRC/ui/IconCatalog.kt"
-DECL="$SRC/Declarations.kt"
+DECL="$SRC/../../../../../commonMain/kotlin/com/diegonmarcos/clouddrive/Declarations.kt"
 LIGHT="$COMMON_UI/StatusLight.kt"
 THEME="$(mktemp)"; cat "$COMMON_UI/DriveThemeFrame.kt" "$SRC/ui/DriveTheme.kt" > "$THEME"
 COLORS="$APP/app/src/main/res/values/colors.xml"
@@ -164,7 +164,7 @@ PYTHON
 
 echo "── D1 tabs: declared ↔ dispatched ──"
 d1 "$BJ" "$MAIN" && pass "ui.bottom_nav sections are unique, labelled, iconed; MainActivity dispatches exactly them" || fail "tabs: declaration and dispatch disagree"
-if grep -qE 'BuildConfig\.UI_DEFAULT_SECTION' "$DECL" && grep -qE 'Declarations\.defaultTab' "$SHELL_KT"; then pass "the default tab is the declared one"; else fail "default tab not read from the declaration"; fi
+if grep -qE 'DriveBuild\.UI_DEFAULT_SECTION' "$DECL" && grep -qE 'Declarations\.defaultTab' "$SHELL_KT"; then pass "the default tab is the declared one"; else fail "default tab not read from the declaration"; fi
 # #1300 the owner's rule: the app opens on the Git page, declared (ui.default_section), never a restored last page
 if [ "$(jq -r '.ui.default_section' "$BJ")" = "git" ]; then pass "ui.default_section is git (the app opens on the Git page)"; else fail "ui.default_section is not git (#1300)"; fi
 if grep -qE 'SharedPreferences|prefs\.(get|put)[A-Za-z]*\(.*(tab|section|last)' "$SHELL_KT"; then fail "DriveShell persists a last page (#1300: cold start is always Git)"; else pass "DriveShell persists no last page"; fi
@@ -182,7 +182,7 @@ if grep -rqE '"ic_[a-z_]+"' "$SRC"; then fail "a drawable name is typed in Kotli
 
 echo "── D4 baked once, decoded once ──"
 for f in UI_SECTIONS_B64 UI_BOTTOM_NAV UI_DEFAULT_SECTION UI_ICON_DEFAULT; do
-    if grep -qE "buildConfigField \"String\", *\"$f\"" "$GRADLE" && grep -qE "BuildConfig\.$f" "$DECL"; then pass "$f baked and decoded"; else fail "$f not baked in build.gradle or not read in Declarations.kt"; fi
+    if grep -qE "buildConfigField \"String\", *\"$f\"" "$GRADLE" && grep -qE "DriveBuild\.$f" "$DECL"; then pass "$f baked and decoded"; else fail "$f not baked in build.gradle or not read in Declarations.kt"; fi
 done
 if grep -qE 'throw new GradleException\("build\.json::ui\.bottom_nav / ui\.sections must declare' "$GRADLE"; then pass "a missing ui.bottom_nav / ui.sections fails the build"; else fail "build.gradle does not refuse a missing ui.bottom_nav / ui.sections"; fi
 if grep -qE 'throw new GradleException\("build\.json::ui\.sections\[git\]\.pages must declare' "$GRADLE"; then pass "a missing ui.sections[git].pages fails the build"; else fail "build.gradle does not refuse a missing ui.sections[git].pages"; fi
@@ -190,7 +190,7 @@ if grep -qE 'throw new GradleException\("build\.json::ui\.sections\[git\]\.pages
 for d in decl-sync decl-files; do
     if grep -qE "decl\(\"$d\"\)" "$DECL" && [ -s "$APP/app/src/main/assets/seed/$d.json" ] && ! grep -qE "buildConfigField \"String\", *\"UI_(SYNC|FILES)_B64\"" "$GRADLE"; then pass "$d served, seeded, not baked"; else fail "$d is not read through decl(), has no seed, or is still baked"; fi
 done
-OTHER_BLOBS="$(grep -rlE 'BuildConfig\.[A-Z_]+_B64' "$SRC" | grep -v 'Declarations.kt' | grep -v 'EngineActivity.kt' || true)"
+OTHER_BLOBS="$(grep -rlE 'BuildConfig\.[A-Z_]+_B64' "$SRC" | grep -v 'DriveBuild.kt' | grep -v 'EngineActivity.kt' || true)"
 if [ -z "$OTHER_BLOBS" ]; then pass "no screen reads a BuildConfig blob directly"; else fail "BuildConfig blobs read outside Declarations/EngineActivity:"; printf '%s\n' "$OTHER_BLOBS" | sed 's/^/        /'; fi
 
 echo "── D5 the fleet island ──"
@@ -459,7 +459,7 @@ d12_fsync "$BJ" "$APPS_JSON" && pass "Fsync is a bottom-nav section (folder sync
 d12_rules "$RULES_JSON" && pass "no sync rule and no Unison pair is declared in the APK: the Fsync page is real state, Unison policy only" || fail "sample rules or pairs are declared again (#1173)"
 d12_machines "$BJ" "$CONN_JSON" && pass "every connection's machine kind is a class that renders it" || fail "a connection would vanish between Cloud-Containers and Cloud-Machines"
 for f in UI_VOLUMES_B64 UI_CONSTELLATION_B64 SYNC_RULES_B64; do
-    if grep -qE "buildConfigField \"String\", *\"$f\"" "$GRADLE" && grep -qE "BuildConfig\.$f" "$DECL"; then pass "$f baked and decoded"; else fail "$f not baked in build.gradle or not read in Declarations.kt"; fi
+    if grep -qE "buildConfigField \"String\", *\"$f\"" "$GRADLE" && grep -qE "DriveBuild\.$f" "$DECL"; then pass "$f baked and decoded"; else fail "$f not baked in build.gradle or not read in Declarations.kt"; fi
 done
 if grep -qE 'throw new GradleException\("build\.json::ui\.sections\[explorer\]\.pages\[cloud\]\.pages must declare' "$GRADLE"; then pass "a missing ui.sections[explorer].pages[cloud].pages fails the build"; else fail "build.gradle does not refuse a missing ui.sections[explorer].pages[cloud].pages"; fi
 if grep -qE 'connections: List<Declarations\.ConnectionDecl> = Declarations\.connections' "$SRC/sync/RcloneMountsScreens.kt"; then pass "Cloud-Containers is the SAME MountsSyncScreen, scoped — not a second mounts screen"; else fail "MountsSyncScreen is not scopeable: Volumes must reuse it, never copy it"; fi
