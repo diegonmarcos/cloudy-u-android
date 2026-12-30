@@ -312,11 +312,17 @@ if ui.get("bottom_nav") != ["scrapers", "research", "cgc", "websearch", "image",
     bad.append("S10 ui.bottom_nav is not scrapers, research, cgc, websearch, image, video, models3d")
 if [x.get("id") for x in ui.get("sections") or []][:7] != ui.get("bottom_nav"):
     bad.append("S10 ui.sections do not start with the island's items, in order")
-if [secs.get(i, {}).get("label") for i in ui.get("bottom_nav") or []] != ["Scrappers", "Research", "CGC Search", "Search", "Image", "Videos", "3D Models"]:
-    bad.append("S10 the island's labels are not Scrappers, Research, CGC Search, Search, Image, Videos, 3D Models")
+if [secs.get(i, {}).get("label") for i in ui.get("bottom_nav") or []] != ["Web KG Store", "Research", "CGC Search", "Search", "Image", "Videos", "3D Models"]:
+    bad.append("S10 the island's labels are not Web KG Store, Research, CGC Search, Search, Image, Videos, 3D Models")
+# #2502 Web KG Store is two rows: today's four pages, and Fetching, which the build fills from search.sources
+wk = secs.get("scrapers") or {}
+if wk.get("nav_mode") != "horizontal_two_rows" or [(g.get("id"), g.get("pages")) for g in wk.get("groups") or []] != [("scrappers", ["sitefiles", "apify", "cloudflare", "selfhosted"]), ("fetching", ["fetch_all"])]:
+    bad.append("S10 ui.sections[scrapers] is not the two rows Scrappers and Fetching, Fetching with no hand-listed site")
+if "def fetchSources = buildJson.search.sources.findAll" not in gradle:
+    bad.append("S10 app/build.gradle does not build the Fetching pages from search.sources")
 samples = bj.get("sample_pages", {}).get("pages") or {}
 for sid, ids in (("scrapers", ["sitefiles", "apify", "cloudflare", "selfhosted"]), ("models3d", ["models3d"])):
-    if [q.get("id") for q in (secs.get(sid) or {}).get("pages") or []] != ids:
+    if [q.get("id") for q in (secs.get(sid) or {}).get("pages") or [] if q.get("id") != "fetch_all"] != ids:
         bad.append("S10 ui.sections[%s] pages are not %s" % (sid, ", ".join(ids)))
     for i in ids:
         rows = (samples.get(i) or {}).get("rows") or []
@@ -670,6 +676,7 @@ mutate perms-need-back build.json 's.replace("\"needs\": []", "\"needs\": [\"coa
 mutate things-string-back app/src/main/res/values/strings.xml 's.replace("</resources>", "    <string name=\"things_blurb\">x</string>\n</resources>")' "S16 strings.xml still carries Things"
 mutate debug-things-back "$J/debugapi/SearchDebugApi.kt" 's.replace("AppDebugServer.Op(\"query\"", "AppDebugServer.Op(\"things\", \"\", \"x\"),\n                AppDebugServer.Op(\"query\"", 1)' "S7 /api/<group>/things is back"
 mutate vertical-undeclared-hidden build.json 's.replace("\"jobs\",\n        \"groceries\"", "\"groceries\"", 1)' "S16 ui.not_shown.verticals are not the ten"
+mutate fetching-hand-listed build.json 's.replace("\"fetch_all\"\n            ]", "\"fetch_all\", \"fetch_x\"\n            ]")' "S10 ui.sections[scrapers] is not the two rows"
 mutate cgc-service-undeclared build.json 's.replace("\"service\": \"cgc-pvt-mcp\"", "\"service\": \"cgc-ghost-mcp\"")' "S14 search.cgc index mecgc names service cgc-ghost-mcp"
 mutate private-index-opened build.json 's.replace("\"needs_account\": true", "\"needs_account\": false")' "S14 the private index mecgc does not wait"
 mutate repo-in-both-indexes build.json 's.replace("\"cloud-me-pvt-data\",\n            \"cloud-me-pvt-my-ai\"", "\"cloud-data\",\n            \"cloud-u-android\"")' "S14 a repository is in both"
