@@ -14,7 +14,7 @@ class ApiFleetLive(private val context: Context) : FleetLive {
     override suspend fun get(path: String): FleetLive.Result = withContext(Dispatchers.IO) {
         val bearer = com.diegonmarcos.cloudc3.cloud.C3Bearer.token(context)
         when (val r = OpsClient.get(path, bearer, path)) {
-            is OpsOutcome.Ok -> FleetLive.Result.Body(r.body)
+            is OpsOutcome.Ok -> FleetLive.Result.Body(r.body, r.via)
             is OpsOutcome.Failed -> FleetLive.Result.Failed(EnginesModel.failureWhy(r.kind.name, r.message))
         }
     }

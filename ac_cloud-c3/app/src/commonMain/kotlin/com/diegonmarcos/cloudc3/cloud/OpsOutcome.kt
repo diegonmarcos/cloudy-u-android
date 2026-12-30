@@ -8,6 +8,7 @@ enum class OpsKind { UNAUTHORIZED, FORBIDDEN, NOT_FOUND, SERVER, NETWORK, NO_TOK
 
 sealed class OpsOutcome {
     /** [body] is the whole response; [message] is the one-line summary a status line prints. */
-    data class Ok(val message: String, val body: String = "") : OpsOutcome()
+    /** [via] = the route that answered ("mesh" | "public"), "" when the client did not say. */
+    data class Ok(val message: String, val body: String = "", val via: String = "") : OpsOutcome()
     data class Failed(val kind: OpsKind, val message: String) : OpsOutcome()
 }

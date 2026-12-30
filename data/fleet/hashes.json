@@ -197,8 +197,8 @@
    "size": 3227
   },
   "shared/app-perms": {
-   "sha256": "ce5bd5f777429c08d254ab61a1fc711a1483e672d4be9ac2a9f51ddcab07df9b",
-   "size": 25556
+   "sha256": "61c74bcbb6e1dcf57fadd9ae016507d201abac29475f0fa0abe97127aa69a746",
+   "size": 25937
   },
   "shared/appstore-controls": {
    "sha256": "d5a8e343379627f935dd75c970495c9a6d0bb67d27a3bc7f6153bbfadab17666",
@@ -245,8 +245,8 @@
    "size": 2151
   },
   "shared/constellation-fleet": {
-   "sha256": "759e98db3bb547aa9359335b83799b3a7f3a018d016d3d83732eb7911e93affa",
-   "size": 60838
+   "sha256": "f0b6cc6e21afbe17c6b8da7143b86159f51bc8a1c6466a77657b07e62195f60c",
+   "size": 60907
   },
   "shared/data-sources": {
    "sha256": "a9c41ff73ca006b5bc222624ea4d60aaaa240eb8324c71ed72db66cdd458a344",

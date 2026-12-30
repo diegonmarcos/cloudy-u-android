@@ -41,6 +41,7 @@ object CalcTags {
     fun roundPreview(i: Int) = "calc_round_preview_$i"
     fun tab(id: String) = "calc_tab_$id"
     fun mode(id: String) = "calc_mode_$id"
+    const val FORMS = "calc_forms"
     /** #1377 a form chip of a form mode (Tools ▸ Time & Date ▸ Calendars …). */
     fun form(id: String) = "calc_form_$id"
     const val PAD = "calc_pad"

@@ -1,5 +1,6 @@
 package com.diegonmarcos.cloudnav.places
 
+import com.diegonmarcos.cloudnav.maps.SearchHit
 import android.os.Bundle
 import android.widget.Toast
 import androidx.compose.foundation.background
@@ -63,10 +64,10 @@ class PlacesFragment : KitComposeFragment() {
     private var mapFragment: MapsMapFragment? = null
     private var activeRadiusKm by mutableDoubleStateOf(0.0)   // search scope: City/Country/World
     private var query by mutableStateOf("")
-    private var currentHits by mutableStateOf<List<MapsProviderClient.SearchHit>>(emptyList())
+    private var currentHits by mutableStateOf<List<SearchHit>>(emptyList())
     private var resultsLabel by mutableStateOf("")
     private var sheet by mutableIntStateOf(SHEET_HIDDEN)
-    private var detail by mutableStateOf<MapsProviderClient.SearchHit?>(null)
+    private var detail by mutableStateOf<SearchHit?>(null)
 
     override fun palette(): KitPalette = TrackerInk.palette()
 
@@ -188,7 +189,7 @@ class PlacesFragment : KitComposeFragment() {
     }
 
     /** Drop pins, frame them, and populate + peek the results sheet. */
-    private fun showResults(hits: List<MapsProviderClient.SearchHit>, label: String, color: String) {
+    private fun showResults(hits: List<SearchHit>, label: String, color: String) {
         currentHits = hits
         resultsLabel = label
         val pins = hits.mapIndexed { i, h -> MapsMapFragment.Pin(h.lat, h.lon, color, title = h.title, id = i.toString()) }
@@ -243,8 +244,8 @@ object PlacesTags {
 /** The results list over the map: a handle and title that fold the list open, and one row per hit. */
 @Composable
 private fun ResultsSheet(
-    modifier: Modifier, title: String, hits: List<MapsProviderClient.SearchHit>, expanded: Boolean,
-    onToggle: () -> Unit, onClose: () -> Unit, onPick: (MapsProviderClient.SearchHit) -> Unit,
+    modifier: Modifier, title: String, hits: List<SearchHit>, expanded: Boolean,
+    onToggle: () -> Unit, onClose: () -> Unit, onPick: (SearchHit) -> Unit,
 ) {
     val p = LocalKitPalette.current
     Column(modifier.fillMaxWidth().testTag(PlacesTags.SHEET).clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))

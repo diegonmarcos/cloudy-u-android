@@ -28,6 +28,7 @@ import com.diegonmarcos.cloudcanvas.audio.SampleBank
 import com.diegonmarcos.cloudcanvas.audio.SampleLoader
 import com.diegonmarcos.cloudcanvas.audio.Wave
 import com.diegonmarcos.cloudcanvas.audio.WavEncoder
+import com.diegonmarcos.cloudcanvas.audio.load
 import com.diegonmarcos.cloudcanvas.draw.ExportNames
 
 /**
@@ -250,7 +251,7 @@ class PlayController(private val ctx: Context, demo: Boolean, defaultEngine: Str
     fun audioVolume(id: Int, v: Float) = engine.update { s -> s.copy(audio = s.audio.map { if (it.id == id) it.copy(volume = v.coerceIn(0f, 1f)) else it }) }
     fun clearAudio(id: Int) {
         val lane = engine.session.value.audio.firstOrNull { it.id == id } ?: return
-        lane.takes.forEach { engine.takePcm.remove(it.id) }
+        lane.takes.forEach { engine.takePcm.forget(it.id) }
         engine.update { s -> s.copy(audio = s.audio.map { if (it.id == id) it.copy(takes = emptyList()) else it }) }
     }
 

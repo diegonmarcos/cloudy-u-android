@@ -119,6 +119,12 @@ object StoresStore {
                             val kept = reads[k]
                             val got = TicketSources.read(tickets, k.removePrefix("gp:"), kept?.body, kept?.source.orEmpty(), kept?.etag.orEmpty())
                             put(app, k, got.body, if (got.body == null) got.tried.joinToString("; ") else null, got.source, got.etag, got.tried)
+                        } else if (k.startsWith("api:")) {
+                            // #2496 the route that answered is kept with the answer: the pages say mesh or public
+                            when (val r = ApiFleetLive(app).get(k.removePrefix("api:"))) {
+                                is FleetLive.Result.Body -> put(app, k, r.text, null, r.via)
+                                is FleetLive.Result.Failed -> put(app, k, null, r.why)
+                            }
                         } else { val (b, e) = fetch(app, k, force); put(app, k, b, e) }
                     }
                 }

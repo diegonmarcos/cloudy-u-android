@@ -36,6 +36,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import com.diegonmarcos.cloudcalc.DataUnits
+import com.diegonmarcos.cloudcalc.Dec
 import com.diegonmarcos.cloudcalc.Declarations
 import com.diegonmarcos.cloudcalc.Logic
 import com.diegonmarcos.cloudcalc.Nutrition
@@ -52,9 +53,9 @@ private const val OVEN_GAS = "gas mark"
 private val OVEN_UNITS = listOf(OVEN_C, OVEN_F, OVEN_GAS)
 
 @Composable
-internal fun NutritionMode(mode: Declarations.Mode) {
+fun NutritionMode(mode: Declarations.Mode) {
     val d = Nutrition.bundled
-    val state = LocalCalcState.current
+    val state = LocalCalcSession.current
     var category by rememberSaveable(mode.id) { mutableStateOf(mode.defaults["category"] ?: mode.categories.firstOrNull().orEmpty()) }
     val food = rememberSaveable(mode.id) { mutableStateOf(mode.defaults["food"] ?: d.foods.first().id) }
     val value = rememberSaveable(mode.id) { mutableStateOf(mode.defaults["value"] ?: "1") }
@@ -95,7 +96,7 @@ private fun nameOf(item: Logic.Item?, name: String): String = item?.title ?: nam
 private fun AmountField(value: MutableState<String>, keep: () -> Unit) {
     OutlinedTextField(
         value = value.value, onValueChange = { value.value = it },
-        modifier = Modifier.fillMaxWidth().testTag(CalcTags.INPUT),
+        modifier = Modifier.fillMaxWidth().probed(CalcTags.INPUT),
         label = { Text("Value") },
         textStyle = MaterialTheme.typography.titleMedium,
         singleLine = true,
@@ -122,7 +123,7 @@ private fun Keep(result: Logic.Result?, keep: () -> Unit) {
     }
 }
 
-private fun parsed(v: String, notNumber: String): Pair<java.math.BigDecimal?, Logic.Result?> {
+private fun parsed(v: String, notNumber: String): Pair<Dec?, Logic.Result?> {
     if (v.isBlank()) return null to null
     val x = DataUnits.parse(v)
     return x to if (x == null) Logic.Result(false, "", emptyList(), notNumber) else null
@@ -131,7 +132,7 @@ private fun parsed(v: String, notNumber: String): Pair<java.math.BigDecimal?, Lo
 /** Food quantity: an amount of one unit of a food in another, mass <-> volume through the food's density. */
 @Composable
 private fun QuantityBody(mode: Declarations.Mode, d: Nutrition.Data, food: MutableState<String>, value: MutableState<String>, from: MutableState<String>, to: MutableState<String>) {
-    val state = LocalCalcState.current
+    val state = LocalCalcSession.current
     val f = d.food(food.value) ?: d.foods.first()
     val fu = d.quantityUnit(from.value) ?: d.quantityUnits.first { it.name == "cup" }
     val tu = d.quantityUnit(to.value) ?: d.quantityUnits.first { it.name == "g" }
@@ -158,7 +159,7 @@ private fun QuantityBody(mode: Declarations.Mode, d: Nutrition.Data, food: Mutab
 /** Macros per portion: an amount of a food -> energy and macronutrients. */
 @Composable
 private fun MacrosBody(mode: Declarations.Mode, d: Nutrition.Data, food: MutableState<String>, value: MutableState<String>, from: MutableState<String>) {
-    val state = LocalCalcState.current
+    val state = LocalCalcSession.current
     val f = d.food(food.value) ?: d.foods.first()
     val u = d.quantityUnit(from.value) ?: d.quantityUnits.first { it.name == "g" }
     val (x, err) = parsed(value.value, "Not a number: ${value.value.trim()}")
@@ -190,7 +191,7 @@ private fun MacrosBody(mode: Declarations.Mode, d: Nutrition.Data, food: Mutable
 /** Energy: kcal <-> kJ (and cal, J). */
 @Composable
 private fun EnergyBody(mode: Declarations.Mode, d: Nutrition.Data, value: MutableState<String>, from: MutableState<String>, to: MutableState<String>) {
-    val state = LocalCalcState.current
+    val state = LocalCalcSession.current
     val fu = d.energy.firstOrNull { it.name == from.value } ?: d.energy.first { it.name == "kcal" }
     val tu = d.energy.firstOrNull { it.name == to.value } ?: d.energy.first { it.name == "kJ" }
     val (x, err) = parsed(value.value, "Not a number: ${value.value.trim()}")
@@ -215,7 +216,7 @@ private fun EnergyBody(mode: Declarations.Mode, d: Nutrition.Data, value: Mutabl
 /** Oven: °C, °F and gas mark from any one of them. */
 @Composable
 private fun OvenBody(mode: Declarations.Mode, d: Nutrition.Data, value: MutableState<String>, from: MutableState<String>) {
-    val state = LocalCalcState.current
+    val state = LocalCalcSession.current
     val u = from.value.takeIf { it in OVEN_UNITS } ?: OVEN_C
     val result = ovenResult(d, value.value, u)
     val keep: () -> Unit = {

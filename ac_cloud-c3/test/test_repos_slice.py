@@ -17,7 +17,7 @@ class Slice(unittest.TestCase):
     def test_every_repo_has_its_facts_and_a_declared_project(self):
         self.assertGreater(len(SL["repos"]), 20)
         for r in SL["repos"]:
-            self.assertEqual(set(r), {"name", "project", "group", "category", "code", "visibility", "default_branch", "pages_url", "github_url",
+            self.assertEqual(set(r) - {"linux_release"}, {"name", "project", "group", "category", "code", "visibility", "default_branch", "pages_url", "github_url",
                                       "lfs", "role", "github", "attached"})
             self.assertIn(r["project"], IDS)
             self.assertIn(r["visibility"], ("pub", "pvt"))

@@ -105,7 +105,14 @@ object DeploysPage {
             page, items, DeploysModel.summary(page, items, i) + health(i, items), asOf,
             if (page == DeploysModel.Page.DECLARED) "from cloudy-u-containers build.json" else "docker on each VM over the mesh \u00B7 every ${EVERY_MS / 1000} s",
             i.catalog.sourceCommit, busy, stamp.errors.joinToString("; "), nowS = i.now / 1000,
+            sources = SourceStatus.of(used.map { key -> label(key, i.hosts) to key }, reads),
         )
+    }
+
+    private fun label(key: String, hosts: List<StoresPipeline.Host>) = when (key) {
+        shipKey -> "ship progress"
+        StoresBoard.DEPLOYS -> "deploy log"
+        else -> "docker on " + (hosts.firstOrNull { StoresBoard.installed(it.id) == key }?.label ?: key)
     }
 
     /** #2481 counts by state, the last deploy and the failures of the last 24 h, from the deploy log rows. */
@@ -127,6 +134,7 @@ object DeploysPage {
         return deployed.copy(
             items = items, summary = DeploysModel.summary(DeploysModel.Page.DEPLOYED, items, i) + health(i, items), source = "declaration against docker on each VM",
             note = listOf(declared.note, deployed.note).filter { it.isNotBlank() }.distinct().joinToString("; "),
+            sources = (declared.sources + deployed.sources).distinctBy { it.label },
             cols = DeploysModel.compareColumns(DeploysModel.urlCount(items)), chips = DeploysModel.compareChips(), title = "Declared vs Deployed",
         )
     }

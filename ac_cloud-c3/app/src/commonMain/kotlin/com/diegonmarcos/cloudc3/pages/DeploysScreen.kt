@@ -57,6 +57,9 @@ object DeploysTags {
     fun link(key: String, i: Int) = "deploys_link_${key}_$i"
     const val LIST = "deploys_list"
     const val NOTE = "deploys_note"
+    fun source(label: String) = "deploys_source_$label"
+    fun sourceDetails(label: String) = "deploys_source_details_$label"
+    fun sourceError(label: String) = "deploys_source_error_$label"
     fun view(id: String) = "deploys_view_$id"
     fun chip(id: String) = "deploys_chip_${id.ifEmpty { "all" }}"
     fun host(id: String) = "deploys_vm_${id.ifEmpty { "all" }}"
@@ -83,6 +86,8 @@ data class DeploysExport(val fileName: String, val mime: String, val text: Strin
 data class DeploysUi(
     val page: DeploysModel.Page, val items: List<DeploysModel.Item>, val summary: List<Pair<String, String>>, val asOf: String, val source: String, val commit: String,
     val busy: Boolean = false, val note: String = "",
+    /** #2496 one status line per source of the page, drawn instead of [note]. */
+    val sources: List<SourceStatus> = emptyList(),
     /** #2464 null = the containers page; else the webapps shelf the page draws. */
     val shelf: DeployWebapps.Shelf? = null,
     /** #2481 a page with its own columns, chips and title (Declared vs Deployed, Bin-Apk, Bin-Deb); null = the page's own. */
@@ -225,7 +230,8 @@ fun DeploysScreen(
         }
         Text("${ui.source} \u00B7 as of ${ui.asOf}" + (if (ui.commit.isBlank()) "" else " \u00B7 commit ${ui.commit}"), color = p.textSecondary, fontSize = KitStoreRow.caption,
             modifier = Modifier.padding(horizontal = KitStoreRow.padH).testTag(DeploysTags.ASOF))
-        if (ui.note.isNotBlank()) Text(ui.note, color = p.warn, fontSize = KitStoreRow.caption, modifier = Modifier.padding(horizontal = KitStoreRow.padH).testTag(DeploysTags.NOTE))
+        if (ui.sources.isNotEmpty()) SourceLines(ui.sources, ui.nowS)
+        else if (ui.note.isNotBlank()) Text(ui.note, color = p.warn, fontSize = KitStoreRow.caption, modifier = Modifier.padding(horizontal = KitStoreRow.padH).testTag(DeploysTags.NOTE))
         Row(Modifier.fillMaxWidth().padding(horizontal = KitStoreRow.padH, vertical = KitStoreRow.tight)) {
             DeploysModel.VIEWS.forEach { (id, label) ->
                 Text(label, color = if (grouping == id) p.tileInk else p.textSecondary, fontSize = KitStoreRow.body, fontWeight = FontWeight.Bold,
