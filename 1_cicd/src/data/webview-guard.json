@@ -71,7 +71,6 @@
     {"app": "Cloud Nav", "usage": "3D terrain (MapLibre GL)", "profile": "WEB_WORLD", "file": "ac_cloud-nav/app/src/main/java/com/diegonmarcos/cloudnav/TerrainActivity.kt", "chrome": "none"},
     {"app": "Cloud News", "usage": "news.html shell", "profile": "APP_PAGE", "file": "ac_cloud-news/app/src/main/java/com/diegonmarcos/cloudnews/MainActivity.kt", "chrome": "bridge"},
     {"app": "Cloud News", "usage": "Media tab YouTube embed player (official nocookie embed, plays without a gesture)", "profile": "WEB_WORLD", "file": "ac_cloud-news/app/src/main/java/com/diegonmarcos/cloudnews/MediaPlayerOverlay.kt", "chrome": "none"},
-    {"app": "Cloud Contacts", "usage": "contacts.html shell", "profile": "APP_PAGE", "file": "ac_cloud-contacts/app/src/main/java/com/diegonmarcos/cloudcontacts/MainActivity.kt", "chrome": "bridge"},
     {"app": "Cloud Tasks", "usage": "legacy tasks.html", "profile": "APP_PAGE", "file": "ac_cloud-tasks/app/src/main/java/com/diegonmarcos/cloudagenda/ui/LegacyWeb.kt", "chrome": "bridge"},
     {"app": "Cloud Calc", "usage": "LaTeX and plot viewers", "profile": "APP_PAGE", "file": "ac_cloud-calc/app/src/main/java/com/diegonmarcos/cloudcalc/ui/LatexScreens.kt", "chrome": "bridge"},
     {"app": "Cloud MyTerminal", "usage": "terminal frontend", "profile": "APP_PAGE", "file": "ac_cloud-myterminal/hub/src/main/java/com/diegonmarcos/ide/MainActivity.kt", "chrome": "none"},

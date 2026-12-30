@@ -106,7 +106,7 @@ object ContactFacets {
 
     /** The group names to show: the defaults first, then any other group someone is assigned to (sorted). */
     fun groupNames(assigned: Map<String, Set<String>>): List<String> =
-        DEFAULT_GROUPS + assigned.values.flatten().toSortedSet().filter { it !in DEFAULT_GROUPS }
+        DEFAULT_GROUPS + assigned.values.flatten().distinct().sorted().filter { it !in DEFAULT_GROUPS }
 
     /** The members of [group] among [list]. */
     fun inGroup(list: List<Facet>, assigned: Map<String, Set<String>>, group: String): List<Facet> =

@@ -139,11 +139,11 @@
     },
     "ac_cloud-contacts": {
       "first_test": "Assert every channel type a person entry can declare is one the UI knows how to render \u2014 an unknown type is a silently blank row.",
-      "shell_testers": 2,
+      "shell_testers": 3,
       "ship_has_published_nothing_guard": true,
       "ship_runs_testers": true,
       "unit_task_declared": true,
-      "unit_test_sources": 2,
+      "unit_test_sources": 3,
       "workflow": "ship-cloud-contacts.yml"
     },
     "ac_cloud-dialer": {

@@ -9,7 +9,7 @@
     "task": ":app:compileDebugKotlin"
    },
    "ac_cloud-contacts": {
-    "task": ":app:compileDebugKotlin"
+    "task": ":app:compileDebugKotlinAndroid"
    },
    "ac_cloud-calc": {
     "task": ":app:compileDebugKotlinAndroid"
