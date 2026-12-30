@@ -10,7 +10,7 @@
     "generated": {
       "ac_cloud-inbox": {
         "file": "ac_cloud-inbox/app/src/commonMain/kotlin/com/diegonmarcos/cloudinbox/Screens.kt",
-        "needle": "HomeGridBody(homeSections("
+        "needle": "HomeGridBody(homeSections(decl.bottomSections()"
       },
       "ac_cloud-c3": {
         "file": "ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/HomeGrid.kt",
@@ -37,12 +37,6 @@
           "bar"
         ],
         "reason": "its bottom bar was declared with Home in the middle for this app (#2489); removing it is a design decision, not a fix of this guard"
-      },
-      "ac_cloud-inbox": {
-        "rules": [
-          "bar"
-        ],
-        "reason": "its bottom bar was declared with Home in the middle for this app (#2498); removing it is a design decision, not a fix of this guard"
       },
       "ad_Capital-Stack-FinTerminal": {
         "rules": [

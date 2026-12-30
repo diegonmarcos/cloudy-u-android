@@ -69,6 +69,7 @@ on:
       - "ab_cloud-libs-shared/libs/ui-icons/**"
       - "ab_cloud-libs-shared/libs/ui-kit/**"
       - "ab_cloud-libs-shared/libs/ui-nav-bars/**"
+      - "ab_cloud-libs-shared/libs/web-core/**"
       - "ac_cloud-inbox/**"
       - "!ab_cloud-libs-shared/libs/**/*.md"
       - "ab_cloud-libs-shared/libs/bottomnav/**/assets/**"
@@ -107,6 +108,8 @@ on:
       - "ab_cloud-libs-shared/libs/ui-kit/**/res/**"
       - "ab_cloud-libs-shared/libs/ui-nav-bars/**/assets/**"
       - "ab_cloud-libs-shared/libs/ui-nav-bars/**/res/**"
+      - "ab_cloud-libs-shared/libs/web-core/**/assets/**"
+      - "ab_cloud-libs-shared/libs/web-core/**/res/**"
       - "!ac_cloud-inbox/.claude/**"  # claude-excl
       - "!ab_cloud-libs-shared/libs/fleetconfig-model/src/main/assets/fleet-config.json"
 permissions:
