@@ -256,7 +256,7 @@ if (findProperty('fleet.wasm') == 'true') {
 
     // what the APK reads from BuildConfig, Cloud Store's dataset and libs:ai's assets; every source is a file of this public repo
     def json = { o -> groovy.json.JsonOutput.toJson(o) }
-    def decoded = { String b64 -> new String(b64.decodeBase64(), 'UTF-8') }
+    def decoded = { String encoded -> new String(encoded.decodeBase64(), 'UTF-8') }
     ext.fleetWebDocs = [
         search        : json(searchDecl),
         services      : decoded(fleetServicesB64),
