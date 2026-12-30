@@ -139,3 +139,6 @@ fun eventColor(color: String): Long {
         else -> 0xFF8B9096
     }
 }
+
+/** The page's deterministic colour hash of a name. */
+fun domainHash(s: String): UInt = s.fold(0u) { h, c -> h * 31u + c.code.toUInt() }

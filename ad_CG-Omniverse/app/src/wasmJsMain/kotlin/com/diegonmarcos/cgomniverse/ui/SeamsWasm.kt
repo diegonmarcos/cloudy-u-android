@@ -34,6 +34,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.diegonmarcos.cgomniverse.GalaxyWorld
 import com.diegonmarcos.cgomniverse.LinkStatus
 import com.diegonmarcos.cgomniverse.ModelRef
 import com.diegonmarcos.cgomniverse.Store
@@ -113,6 +114,20 @@ internal actual fun PlatformWorldView(w: World, modifier: Modifier) {
             key(w.id, generation) { Frame(Store.launchUrl(w), Modifier.fillMaxSize().testTag(Tags.WORLD_WEB)) }
         }
     }
+}
+
+/** A browser holds no copy of its own: the release zips send no CORS header and a page cannot read another site's files. */
+@Composable
+internal actual fun PlatformWorldOffline(galaxy: GalaxyWorld) {
+    Text(fleetString("galaxy_offline_phone"), style = MaterialTheme.typography.labelSmall, color = LocalKitPalette.current.textSecondary,
+        modifier = Modifier.testTag(Tags.galaxyOffline(galaxy.id)))
+}
+
+/** The page has no fleet data provider: the declared list is read. */
+@Composable
+internal actual fun rememberFleetDataset(name: String): suspend () -> String? = remember {
+    val none: suspend () -> String? = { null }
+    none
 }
 
 /** The same viewer page as the phone's, taking its model from the address. */

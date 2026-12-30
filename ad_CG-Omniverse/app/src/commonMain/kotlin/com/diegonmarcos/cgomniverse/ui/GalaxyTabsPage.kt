@@ -22,6 +22,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -29,8 +30,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.diegonmarcos.cgomniverse.Decl
-import com.diegonmarcos.cgomniverse.Tabs
+import com.diegonmarcos.superapp.navbartop2.NavBarTopSecondRow
 import com.diegonmarcos.fleet.platform.fleetFormat
 import com.diegonmarcos.fleet.platform.fleetString
 import com.diegonmarcos.superapp.uikit.LocalKitPalette
@@ -40,10 +40,17 @@ import com.diegonmarcos.superapp.uikit.LocalKitPalette
  * Store to pick one); the selected tab fills the rest of the page ([WorldView]). With no tab open it says how to open one.
  */
 @Composable
-fun GalaxyPage(tabs: Tabs.State, onSelect: (String) -> Unit, onClose: (String) -> Unit, onAdd: () -> Unit) {
+fun GalaxyPage(galaxy: GalaxyTabs) {
+    val tabs = galaxy.state
+    val onSelect = galaxy.select
+    val onClose = galaxy.close
+    val onAdd = galaxy.add
     val p = LocalKitPalette.current
-    val open = tabs.open.mapNotNull { id -> Decl.worlds.firstOrNull { it.id == id } }
+    val open = tabs.open.mapNotNull { id -> galaxy.worlds.firstOrNull { it.id == id } }
     Column(Modifier.fillMaxSize().testTag(Tags.GALAXY)) {
+        // #2501 the two sub-pages, in the fleet's shared second row; picking one (or tapping it again) shows its list
+        NavBarTopSecondRow(galaxy.pages, galaxy.page, onSelect = { galaxy.showPage(it.id) }, onReselect = { galaxy.showPage(it.id) },
+            dark = true, underTopChrome = false)
         Row(
             Modifier.fillMaxWidth().background(p.surface).horizontalScroll(rememberScrollState()).padding(horizontal = 4.dp)
                 .testTag(Tags.GALAXY_TABS),
@@ -71,15 +78,20 @@ fun GalaxyPage(tabs: Tabs.State, onSelect: (String) -> Unit, onClose: (String) -
             }
         }
         val cur = open.firstOrNull { it.id == tabs.selected }
-        if (cur == null) {
-            Box(Modifier.weight(1f).fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
+        if (cur == null || galaxy.listing) {
+            if (cur == null) Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
                 Text(fleetString("galaxy_none"), style = MaterialTheme.typography.bodyMedium, color = p.textSecondary,
                     modifier = Modifier.testTag(Tags.GALAXY_EMPTY))
             }
+            GalaxyListing(galaxy, Modifier.weight(1f).fillMaxWidth())
         } else {
             // #1701 a Type Model entry opens in the model viewer, every other world in the web view as before
             val model = cur.model
-            if (model != null) ModelView(cur, model, Modifier.weight(1f).fillMaxWidth()) else PlatformWorldView(cur, Modifier.weight(1f).fillMaxWidth())
+            if (model != null) ModelView(cur, model, Modifier.weight(1f).fillMaxWidth())
+            else CompositionLocalProvider(LocalGalaxyHost provides GalaxyHost(galaxy.list.firstOrNull { it.id == cur.id },
+                openWorld = { id -> galaxy.worlds.firstOrNull { it.id == id }?.let(galaxy.open) })) {
+                PlatformWorldView(cur, Modifier.weight(1f).fillMaxWidth())
+            }
         }
     }
 }
