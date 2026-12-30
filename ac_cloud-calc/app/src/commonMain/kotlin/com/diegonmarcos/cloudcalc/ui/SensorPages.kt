@@ -91,7 +91,8 @@ interface SensorHost {
 private fun spec(mode: Declarations.Mode): JsonObject = Json.parseToJsonElement(mode.spec).jsonObject
 private fun JsonObject.text(key: String): String = getValue(key).jsonPrimitive.content
 
-private val sensorNumber: (Double, Int) -> String = Sensors::format
+/** As Sensors.format writes a reading. */
+private fun sensorNumber(v: Double, decimals: Int): String = "%.${maxOf(decimals, 0)}f".fmt(v)
 
 private fun show(v: Double, decimals: Int): String = if (v.isNaN()) "—" else sensorNumber(v, decimals)
 
