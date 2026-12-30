@@ -29,6 +29,16 @@ class FleetCalls(private val http: Http, val endpoints: Map<String, FleetEndpoin
     fun related(cfg: CgcConfig, ix: CgcConfig.Index, repo: String, node: String): Result<CgcEdge> =
         ask(cfg, ix, Cgc.GRAPH_TOOL, Cgc.relationshipsArgs(repo, node)) { Cgc.edges(it) }
 
+    /** #2502 what the service's health path answers right now: up, the status it refused with, or unreachable. */
+    fun status(service: String, path: String): String {
+        val ep = endpoints[service] ?: return "undeclared"
+        val o = ep.attempt(bearer()) { r -> http.get(r.base + path, r.headers, STATUS_TIMEOUT_MS).code }
+        return when (o) {
+            is Outcome.Down -> "unreachable"
+            is Outcome.Ok -> if (o.value in 200..299) "up" else "HTTP ${o.value}"
+        }
+    }
+
     private fun <T> ask(cfg: CgcConfig, ix: CgcConfig.Index, tool: String, args: kotlinx.serialization.json.JsonObject, read: (String) -> com.diegonmarcos.cloudsearch.core.CgcAnswer<T>): Result<T> {
         val ep = endpoints[ix.service] ?: return Result(kind = Kind.UNAVAILABLE, detail = "${ix.service} is not in the fleet endpoints")
         val token = bearer()
@@ -53,5 +63,9 @@ class FleetCalls(private val http: Http, val endpoints: Map<String, FleetEndpoin
         val r = http.get(url, headers, timeoutMs)
         if (r.code !in 200..299) throw IllegalStateException("HTTP ${r.code}")
         return r.body
+    }
+
+    private companion object {
+        const val STATUS_TIMEOUT_MS = 8000
     }
 }

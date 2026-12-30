@@ -21,6 +21,7 @@ import com.diegonmarcos.cloudcanvas.enhance.AiChoices
 import com.diegonmarcos.cloudcanvas.enhance.EnhanceFiles
 import com.diegonmarcos.cloudcanvas.enhance.EnhanceHost
 import com.diegonmarcos.cloudcanvas.enhance.EnhanceRequest
+import com.diegonmarcos.cloudcanvas.enhance.KeyState
 import com.diegonmarcos.cloudcanvas.enhance.KeyValue
 import com.diegonmarcos.cloudcanvas.enhance.PresetLibrary
 import com.diegonmarcos.cloudcanvas.enhance.Secret
@@ -120,7 +121,8 @@ class WebEnhanceHost(private val platform: AppPlatform, override val errorColor:
     override fun hasOwnKey(): Boolean = ownKey() != null
     override fun saveOwnKey(v: String) { v.trim().takeIf { it.isNotEmpty() }?.let { secret.putString(KEY, it) } ?: secret.remove(KEY) }
     override fun clearOwnKey() = secret.remove(KEY)
-    override suspend fun keyLine(): String = ownKey()?.let { "Using this app's own key $it" } ?: "No key yet (add your own OpenRouter key: the browser has no fleet engine)"
+    override suspend fun keyState(): KeyState = ownKey()?.let { KeyState(KeyState.Source.OWN, it) }
+        ?: KeyState(KeyState.Source.NONE, why = "add your own OpenRouter key: the browser has no fleet engine")
     override val pictureConsent: (() -> Unit)? = null
     override fun openConfigs() = configs()
 }

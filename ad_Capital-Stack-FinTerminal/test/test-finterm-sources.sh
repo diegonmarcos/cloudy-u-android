@@ -80,7 +80,7 @@ for tab, title, did in entries:
         s = byid.get(p["source"])
         if s is None: bad.append("S2 panel %s/%s source %s is not declared" % (did, p["id"], p["source"]))
         elif not feeds(s, tab, title): bad.append("S2 panel %s/%s: source %s does not feed %s/%s" % (did, p["id"], p["source"], tab, title))
-        if not (p.get("fetch") or p.get("placeholder") or p.get("view") == "alloc"): bad.append("S2 panel %s/%s is neither live nor a placeholder" % (did, p["id"]))
+        if not (p.get("fetch") or p.get("empty_layout") or p.get("view") == "alloc"): bad.append("S2 panel %s/%s is neither live nor an empty layout" % (did, p["id"]))
 for s in S:
     for f in s["feeds"]:
         if f["tab"] not in tabs: bad.append("S2 source %s feeds the unknown tab %s" % (s["id"], f["tab"]))

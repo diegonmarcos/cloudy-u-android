@@ -197,7 +197,10 @@ private fun PageBody(platform: AppPlatform, nav: NavDecl, path: String, title: S
             PageBody(platform, nav, pagePath(host, nav.section(host)?.path(id).orEmpty(), id), title)
         }
         null -> Blocks(platform, blocks, title)
-        else -> NotInWeb(title, path)
+        else -> {
+            val reads = SIGNED_OUT_FRAGMENTS[single.str("id")]
+            if (reads != null) SignedOut(title, path, reads) else NotInWeb(title, path)
+        }
     }
 }
 
@@ -303,6 +306,17 @@ private fun writeLogs(logs: List<GymLog>): String = buildJsonArray {
 
 private fun readLogs(text: String?): List<GymLog> = (text?.let(::parseJson) as? JsonArray).orEmpty().filterIsInstance<JsonObject>().map {
     GymLog(it.str("date"), it.str("muscle"), it.str("weight").toDouble(), it.str("reps").toInt(), it.str("exercise"), it.str("t").toLong())
+}
+
+/** A page whose rows need the owner's sign-in: said plainly, with what it reads, and no row is drawn. */
+@Composable
+private fun SignedOut(title: String, what: String, reads: String) {
+    Column(Modifier.padding(16.dp)) {
+        Text(title, color = MeColors.text, fontSize = 17.sp)
+        Text("Signed out. This page reads $reads, which needs the Cloud Me web sign-in (not built yet). Open it in Cloud Me on Android.",
+            Modifier.padding(top = 8.dp), color = MeColors.textDim, fontSize = 13.sp)
+        Text(what, Modifier.padding(top = 8.dp), color = MeColors.textDim, fontSize = 11.sp)
+    }
 }
 
 /** A page or block whose screen is not shared code yet: said plainly, never stand-in content. */

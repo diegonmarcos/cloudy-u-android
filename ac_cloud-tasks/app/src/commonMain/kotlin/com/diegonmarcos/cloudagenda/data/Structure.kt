@@ -1,8 +1,14 @@
 package com.diegonmarcos.cloudagenda.data
 
-import android.content.Context
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.json.JsonObject
+
+/** #2475 where the private vault rows stand; [note] is what a tab shows while it has none. */
+enum class VaultState(val note: String) {
+    LOADING("Loading your vault folders from cloud-me-api."),
+    READY(""),
+    EMPTY("cloud-me-api holds no vault folders yet. Nothing is shown until it does."),
+    ERROR("The vault folders could not be read from cloud-me-api. Check Cloud Account and the network, then retry."),
+}
 
 /** A node of one tab's tree: a folder, an area, a project, a family. Only the items under a node are mock. */
 data class Node(val label: String, val children: List<Node> = emptyList())
@@ -33,33 +39,31 @@ class Structure(private val trees: Map<String, List<Node>>, val vault: VaultStat
         const val DECL = "cloud-me-tasks.json"
         val EMPTY = Structure(emptyMap())
 
-        private fun JSONArray.objects(): List<JSONObject> = (0 until length()).mapNotNull { optJSONObject(it) }
-
-        private fun chip(o: JSONObject): Node = Node(o.optString("label"), o.optJSONArray("children")?.objects().orEmpty().map { chip(it) })
+        private fun chip(o: JsonObject): Node = Node(o.optString("label"), o.optArray("children").objects().map { chip(it) })
 
         private fun row(vaultRows: String, id: String): List<Node> =
-            JSONObject(vaultRows).optJSONArray("rows")?.objects().orEmpty().firstOrNull { it.optString("id") == id }
-                ?.optJSONArray("chips")?.objects().orEmpty().map { chip(it) }
+            dataObject(vaultRows).optArray("rows").objects().firstOrNull { it.optString("id") == id }
+                ?.optArray("chips").objects().map { chip(it) }
 
-        private fun label(o: JSONObject) = o.optString("label").ifBlank { o.optString("name") }
+        private fun label(o: JsonObject) = o.optString("label").ifBlank { o.optString("name") }
 
-        private fun families(n: JSONObject): List<Node> =
-            n.optJSONArray("children")?.objects().orEmpty().filter { it.optString("kind") == "family" }.map { Node(label(it), families(it)) }
+        private fun families(n: JsonObject): List<Node> =
+            n.optArray("children").objects().filter { it.optString("kind") == "family" }.map { Node(label(it), families(it)) }
 
         /** The registry areas Cloud Me shows in lnktree > Proj (show_in lists lnktree), each with its projects and their families. */
         fun projects(outline: String): List<Node> =
-            JSONObject(outline).optJSONArray("areas")?.objects().orEmpty()
-                .filter { a -> a.optJSONArray("show_in")?.let { s -> (0 until s.length()).any { s.optString(it) == "lnktree" } } == true }
-                .map { a -> Node(label(a), a.optJSONArray("children")?.objects().orEmpty().filter { it.optString("kind") == "project" }.map { Node(label(it), families(it)) }) }
+            dataObject(outline).optArray("areas").objects()
+                .filter { a -> "lnktree" in a.optArray("show_in").strings() }
+                .map { a -> Node(label(a), a.optArray("children").objects().filter { it.optString("kind") == "project" }.map { Node(label(it), families(it)) }) }
 
         /** The declared pages that lead [groupId] in the tasks section of a build.json (or its baked subset), by label. */
         private fun lead(decl: String, groupId: String): Pair<String, List<Node>> {
-            val ui = JSONObject(decl).optJSONObject("ui") ?: return groupId to emptyList()
-            val sectionId = ui.optJSONObject("vault_rows")?.optString("section").orEmpty().ifBlank { "tasks" }
-            val s = ui.optJSONArray("sections")?.objects().orEmpty().firstOrNull { it.optString("id") == sectionId } ?: return groupId to emptyList()
-            val g = s.optJSONArray("groups")?.objects().orEmpty().firstOrNull { it.optString("id") == groupId } ?: return groupId to emptyList()
-            val pages = s.optJSONArray("pages")?.objects().orEmpty()
-            val ids = g.optJSONArray("pages")?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty()
+            val ui = dataObject(decl).optObject("ui") ?: return groupId to emptyList()
+            val sectionId = ui.optObject("vault_rows")?.optString("section").orEmpty().ifBlank { "tasks" }
+            val s = ui.optArray("sections").objects().firstOrNull { it.optString("id") == sectionId } ?: return groupId to emptyList()
+            val g = s.optArray("groups").objects().firstOrNull { it.optString("id") == groupId } ?: return groupId to emptyList()
+            val pages = s.optArray("pages").objects()
+            val ids = g.optArray("pages").strings()
             return g.optString("label", groupId) to ids.mapNotNull { id -> pages.firstOrNull { it.optString("id") == id }?.let { Node(it.optString("label")) } }
         }
 
@@ -75,11 +79,5 @@ class Structure(private val trees: Map<String, List<Node>>, val vault: VaultStat
             ), vault)
         }
 
-        /** The last synced vault rows with the shipped registry and declaration; with no rows, [state] says why. */
-        fun load(context: Context, state: VaultState = VaultState.LOADING): Structure = runCatching {
-            fun read(n: String) = context.assets.open(n).bufferedReader().use { it.readText() }
-            val rows = VaultSync.cached(context)
-            parse(rows.ifBlank { "{}" }, read(OUTLINE), read(DECL), if (rows.isBlank()) state else VaultState.READY)
-        }.getOrDefault(EMPTY)
     }
 }

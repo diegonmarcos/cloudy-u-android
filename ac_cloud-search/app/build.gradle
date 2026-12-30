@@ -81,6 +81,22 @@ def fetchingRows = fetchSources.collectEntries { id, s ->
 }
 fetchingRows.fetch_all = [blurb: 'Sites with their own API, fetched directly.', rows: fetchSources.collect { id, s ->
     [title: s.label, meta: s.url, badge: s.parser] }]
+// #2502 Scrappers > SelfHosted: data/selfhosted.json (tools/gen-selfhosted.py, from the container declarations), each service
+// joined to its fleet_endpoints row by the declaration file it names; the row's badge is that service's live health answer.
+def selfHosted = new groovy.json.JsonSlurper().parse(file('../data/selfhosted.json')).services
+def selfHostedDecl = new groovy.json.JsonSlurper().parse(new File(rootDir, '../aa_cloud-superapp/data/fleet-endpoints.json')).fleet_endpoints.services
+def selfHostedEndpoints = selfHosted.collectEntries { s ->
+    def sv = selfHostedDecl.find { it.source?.endsWith("/${s.folder}/build.json") }
+    if (sv == null) throw new GradleException("data/selfhosted.json::${s.service} has no row in fleet-endpoints.json - no address and no status")
+    [(s.service): sv]
+}
+fetchingRows.selfhosted = [blurb: 'Crawlers running on the fleet.', rows: selfHosted.collect { s ->
+    def sv = selfHostedEndpoints[s.service]
+    def mesh = "${sv.mesh_scheme ?: 'http'}://${sv.mesh_dns}${sv.mesh_port ? ':' + sv.mesh_port : ''}".toString()
+    def lines = [s.tagline, "Service: ${s.service}", "Engine: ${s.engine}", "Proxy: ${s.proxy}", "Stealth: ${s.stealth}", "Output: ${s.output}",
+                 s.note, "Endpoint: ${mesh}", s.link.label ? "${s.link.label}: ${s.link.detail}" : '']
+    [title: s.title, meta: lines.findAll { it }.join('\n'), badge: 'checking', url: s.link.url ?: mesh, probe: sv.id, health: sv.health ?: '/health']
+}]
 def samplePagesB64 = b64([pages: (buildJson.sample_pages?.pages ?: [:]) + fetchingRows])
 def uiBottomNav      = (buildJson.ui?.bottom_nav ?: []).join(',')
 def uiSectionsB64    = b64((buildJson.ui?.sections ?: []).collect { section ->
@@ -129,7 +145,7 @@ def fleetAppsB64 = b64(fleetManifest.apps.findAll { it.kind == 'app' }.collect {
 // #1184 The fleet services the two code indexes call (search.cgc.indexes[].service),
 // as aa_cloud-superapp/data/fleet-endpoints.json::fleet_endpoints declares them: mesh base, public base, policy. No host is spelled anywhere else.
 def fleetDecl = new groovy.json.JsonSlurper().parse(new File(rootDir, '../aa_cloud-superapp/data/fleet-endpoints.json')).fleet_endpoints.services
-def fleetUsed = (buildJson.search?.cgc?.indexes ?: []).collect { it.service }.findAll { it }
+def fleetUsed = (buildJson.search?.cgc?.indexes ?: []).collect { it.service }.findAll { it } + selfHostedEndpoints.values().collect { it.id }
 def fleetEndpointsB64 = b64(fleetUsed.unique().collect { id ->
     def sv = fleetDecl.find { it.id == id }
     if (sv == null) throw new GradleException("build.json::search names the fleet service '${id}', which aa_cloud-superapp/data/fleet-endpoints.json::fleet_endpoints does not declare")
