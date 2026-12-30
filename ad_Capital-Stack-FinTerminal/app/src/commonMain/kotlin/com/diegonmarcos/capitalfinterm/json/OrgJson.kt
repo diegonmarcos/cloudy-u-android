@@ -21,7 +21,7 @@ private fun wrap(e: JsonElement): Any = when (e) {
         e.isString -> e.content
         e.content == "true" -> true
         e.content == "false" -> false
-        else -> e.content.toIntOrNull() ?: e.content.toLongOrNull() ?: e.content.toDoubleOrNull() ?: e.content
+        else -> e.content.toIntOrNull() ?: e.content.toLongOrNull() ?: double(e.content) ?: e.content
     }
 }
 
@@ -41,9 +41,15 @@ private fun bool(v: Any?): Boolean? = when {
     else -> null
 }
 
+/**
+ * The texts read as numbers: decimals without a leading zero, as org.json reads them. A period ("91D") or a zero-padded identifier (a CIK,
+ * "0000320193") is a text, on both targets.
+ */
+private val DECIMAL = Regex("""[+-]?((0|[1-9]\d*)(\.\d*)?|\.\d+)([eE][+-]?\d+)?""")
+
 private fun double(v: Any?): Double? = when (v) {
     is Number -> v.toDouble()
-    is String -> v.toDoubleOrNull()
+    is String -> if (DECIMAL.matches(v)) v.toDouble() else null
     else -> null
 }
 

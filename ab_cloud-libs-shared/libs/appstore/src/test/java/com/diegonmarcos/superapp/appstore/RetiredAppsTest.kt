@@ -18,6 +18,16 @@ class RetiredAppsTest {
         assertTrue(RetiredApps.meta(e).startsWith("retired"))
     }
 
+    @Test fun theThreeAgentAppsRedirectIntoCloudC3SelfHealing() {
+        val all = RetiredApps.parse(asset())
+        for (a in listOf("morpheus", "watchdog", "watchtower")) {
+            assertEquals("extapp:cloud-c3#page:agi/agi_healing_$a", RetiredApps.redirect(all, "c3-$a"))
+            assertEquals("com.diegonmarcos.cloudc3", all.single { it.pkg == "com.diegonmarcos.$a" }.replacementPackage)
+        }
+        assertEquals(null, RetiredApps.redirect(all, "cloud-writer"))
+        assertEquals(null, RetiredApps.redirect(all, ""))
+    }
+
     @Test fun badInputYieldsNothingNotACrash() {
         assertTrue(RetiredApps.parse(null).isEmpty())
         assertTrue(RetiredApps.parse("not json").isEmpty())

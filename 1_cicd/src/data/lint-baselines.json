@@ -233,13 +233,6 @@
    "ktlint:no-unused-imports": 24
   },
   "ab_cloud-libs-shared/libs/wysiwyg": {},
-  "ac_c3-morpheus": {
-   "ktlint:no-unused-imports": 1
-  },
-  "ac_c3-watchdog": {
-   "ktlint:no-unused-imports": 1
-  },
-  "ac_c3-watchtower": {},
   "ac_cloud-browser": {
    "ktlint:no-unused-imports": 8
   },

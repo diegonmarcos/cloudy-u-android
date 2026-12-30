@@ -197,8 +197,8 @@
    "size": 3227
   },
   "shared/app-perms": {
-   "sha256": "4ec20e01802d34eaf4e223b25fa19ce18330e2b76d56e9149cab348eed5f1e57",
-   "size": 26525
+   "sha256": "2edafe02853fa2dbed5088e7064f92bd21ad9aca4290f05487525ad2e549950e",
+   "size": 26220
   },
   "shared/appstore-controls": {
    "sha256": "d5a8e343379627f935dd75c970495c9a6d0bb67d27a3bc7f6153bbfadab17666",
@@ -245,16 +245,16 @@
    "size": 2151
   },
   "shared/constellation-fleet": {
-   "sha256": "3a7ccffaf1c5d2536a7c021c3b817104fd349e46bf894b348d4c1c24a0744313",
-   "size": 62767
+   "sha256": "6f9b910fe81440115302a8b5e587ce21a72438cb2a081965670e21718827f006",
+   "size": 59864
   },
   "shared/data-sources": {
-   "sha256": "8f99953d45769a0be0ec19aa1680a8ab67263d44b05c8afaf35f47338ea1eb4e",
-   "size": 21211
+   "sha256": "030765da2a4454ccb584597d6a72f1724c00aa3acb67d8e983831420a1ca1673",
+   "size": 20697
   },
   "shared/device-access": {
-   "sha256": "3a5d0728426f71cf44cb5da099b0c296a190690521bbdafbfe4fdd493c17ba3a",
-   "size": 198684
+   "sha256": "87aaa7b784be9ce1b52ec15a0f6d7e5d20164e41a9d61dfaf89ac8bcd5f8662f",
+   "size": 191111
   },
   "shared/file-editor-languages": {
    "sha256": "8281ebd3e52a7ff0e63f9f54370345f65c20f3d51829c0b34204b8c0706d5d87",
@@ -281,12 +281,12 @@
    "size": 4814
   },
   "shared/launcher-folder-assignments/cloud": {
-   "sha256": "faef4db66561a8e9ad03b1787dd7ee798b14f38cbbf16129de10639a207e79e6",
-   "size": 5027
+   "sha256": "d935e1cb2bcfba8f6d6d62adaeb83082d7bb7037b5d0e4c6c2de4a5d6e5aec3b",
+   "size": 4745
   },
   "shared/launcher-folder-assignments/phone": {
-   "sha256": "2dea8a702ff4e590ce35e5dc3f52018134d3797f9b429f4f8380239599218942",
-   "size": 5309
+   "sha256": "e8b15b15b5ce79161c941237863c2c5540c2be08d63bbdb9ca573030b884ddba",
+   "size": 4998
   },
   "shared/launcher-folders/cloud": {
    "sha256": "1719d1fb76ccae4a12f2f9388bc9c4ebb273b70e00f8ee3052dffd251f785f35",

@@ -2,24 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="dark">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Configs · cloud-media-center</title>
-<link rel="stylesheet" href="../assets/app.css">
-<script src="../assets/pages.js"></script>
-<script src="../assets/sources-core.js"></script>
-<script src="../assets/media-sync.js"></script>
-<script src="../assets/configs.js"></script>
+<script>
+  // #2484 Configs is a page of Settings now; an old link keeps working
+  location.replace('../settings/index.html#' + (location.hash.slice(1) || 'apps'));
+</script>
 </head>
 <body data-page="configs">
-<header class="top">
-  <div class="top__row">
-    <a class="home-link" href="../index.html" aria-label="All media">⌂</a>
-    <h1>Configs<small>Settings for each tab, kept on this phone</small></h1>
-  </div>
-  <div class="chips" role="tablist" aria-label="Config sections"></div>
-</header>
-<main><p class="empty">Loading…</p></main>
-<nav class="tabs" aria-label="Pages"></nav>
+<p><a href="../settings/index.html#apps">Configs is in Settings</a></p>
 </body>
 </html>

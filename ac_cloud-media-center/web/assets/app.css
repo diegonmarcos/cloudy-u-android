@@ -1,28 +1,30 @@
 /* cloud-media-center — one stylesheet for the seven pages. Mobile first: a
-   single column on a phone, more columns only as the screen grows. */
+   single column on a phone, more columns only as the screen grows. #2484 every colour is a var() of theme.css (the fleet
+   Kotlin kit, data/kit.py), so Light and Dark follow Settings > UI. */
 :root {
-  --bg: #0b0e14; --surface: #141923; --surface-2: #1c2230; --line: #262d3d;
-  --text: #e6e9ef; --muted: #8b93a7; --accent: #f7768e; --accent-2: #7aa2f7;
+  --bg: var(--f-page-top); --surface: color-mix(in srgb, var(--f-ink) 6%, var(--f-page-top)); --surface-2: color-mix(in srgb, var(--f-ink) 12%, var(--f-page-top));
+  --line: color-mix(in srgb, var(--f-ink) 16%, var(--f-page-top));
+  --text: var(--f-ink); --muted: var(--f-ink-dim); --accent: var(--f-accent); --accent-2: var(--f-accent); --on-accent: var(--f-on-tab-selected);
   --radius: 14px; --gap: 12px;
   --safe-top: max(env(safe-area-inset-top, 0px), 28px);
   --safe-bottom: max(env(safe-area-inset-bottom, 0px), 12px);
-  color-scheme: dark;
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; background: var(--bg); color: var(--text);
+html { background: var(--f-page-bottom); }
+html, body { margin: 0; color: var(--text);
   font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   -webkit-tap-highlight-color: transparent; }
+body { min-height: 100vh; background: linear-gradient(180deg, var(--f-page-top), var(--f-page-bottom)) fixed; }
+.row1 svg, .tabs svg, .parents svg, .hline svg { width: 100%; height: 100%; display: block; }
 a { color: inherit; text-decoration: none; }
 img { display: block; max-width: 100%; }
 button { font: inherit; color: inherit; }
 
-.top { position: sticky; top: 0; z-index: 5; background: rgba(11,14,20,.92);
+.top { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--f-page-top) 92%, transparent);
   backdrop-filter: blur(12px); padding: var(--safe-top) 16px 8px; border-bottom: 1px solid var(--line); }
 .top__row { display: flex; align-items: center; gap: 10px; }
-.top h1 { font-size: 22px; margin: 0; flex: 1; letter-spacing: .2px; }
+.top h1 { font-size: 17px; margin: 0; flex: 1; letter-spacing: .2px; }
 .top h1 small { display: block; font-size: 12px; color: var(--muted); font-weight: 400; }
-.home-link { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center;
-  background: var(--surface-2); font-size: 18px; }
 .search { width: 100%; margin-top: 10px; padding: 10px 14px; border-radius: 999px; border: 1px solid var(--line);
   background: var(--surface); color: var(--text); font-size: 15px; outline: none; }
 .search:focus { border-color: var(--accent-2); }
@@ -31,13 +33,13 @@ button { font: inherit; color: inherit; }
 .chips::-webkit-scrollbar { display: none; }
 .chip { flex: none; padding: 7px 14px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line);
   color: var(--muted); font-size: 13px; white-space: nowrap; cursor: pointer; }
-.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #12141a; font-weight: 600; }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
 /* #2271 the Configs chips are two rows: the app's own, then the fleet's default */
 .chips:has(.chipsep) { flex-wrap: wrap; overflow-x: visible; }
 .chipsep { flex-basis: 100%; height: 0; }
 
-main { padding: 12px 16px calc(84px + var(--safe-bottom)); }
-.section-title { font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin: 18px 2px 10px; }
+main { padding: 12px 16px calc(var(--f-bar-height) + var(--f-bar-bottom) + 20px + var(--safe-bottom)); }
+.section-title { overflow-wrap: anywhere; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin: 18px 2px 10px; }
 .empty { color: var(--muted); text-align: center; padding: 40px 0; }
 
 .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); }
@@ -74,7 +76,7 @@ main { padding: 12px 16px calc(84px + var(--safe-bottom)); }
 .post { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; margin-bottom: var(--gap); }
 .post__kind { display: inline-block; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--accent-2); }
 .post h2 { font-size: 17px; margin: 6px 0; }
-.post p { margin: 6px 0; color: #c9cedb; white-space: pre-line; }
+.post p { margin: 6px 0; color: var(--text); white-space: pre-line; }
 .post__meta { color: var(--muted); font-size: 12px; }
 .post__tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .post__tags span { font-size: 11px; background: var(--surface-2); padding: 2px 8px; border-radius: 999px; color: var(--muted); }
@@ -82,7 +84,7 @@ main { padding: 12px 16px calc(84px + var(--safe-bottom)); }
 .post__body pre { background: var(--bg); padding: 10px; border-radius: 8px; overflow-x: auto; font-size: 12px; }
 .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 999px; border: 0;
   background: var(--surface-2); cursor: pointer; font-size: 13px; margin-top: 8px; margin-right: 6px; }
-.btn--accent { background: var(--accent); color: #12141a; font-weight: 600; }
+.btn--accent { background: var(--accent); color: var(--on-accent); font-weight: 600; }
 
 .sheet { position: fixed; inset: 0; z-index: 20; background: rgba(0,0,0,.55); display: flex; align-items: flex-end; }
 .sheet[hidden] { display: none; }
@@ -93,26 +95,11 @@ main { padding: 12px 16px calc(84px + var(--safe-bottom)); }
 .detail img { width: 110px; border-radius: 10px; flex: none; }
 .detail h2 { margin: 0 0 4px; font-size: 19px; }
 
-.tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: flex; overflow-x: auto;
-  background: rgba(20,25,35,.97); border-top: 1px solid var(--line); padding: 6px 4px var(--safe-bottom); scrollbar-width: none; }
-.tabs::-webkit-scrollbar { display: none; }
-.tabs a { flex: 1 1 0; min-width: 44px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px;
-  color: var(--muted); font-size: 11px; border-radius: 10px; }
-.tabs a span { font-size: 20px; line-height: 1; }
-.tabs a[aria-current="page"] { color: var(--accent); }
-
-.hub { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); }
-.hub a { border-radius: 18px; padding: 18px 14px; min-height: 120px; display: flex; flex-direction: column; justify-content: space-between;
-  background: linear-gradient(140deg, var(--c1), var(--c2)); color: #fff; }
-.hub a b { font-size: 18px; }
-.hub a span { font-size: 28px; }
-.hub a small { opacity: .85; font-size: 12px; }
-
 /* ── #2263 Music views: the segmented switch, folders and the genre chart ── */
 .chips[hidden] { display: none; }
 .seg { display: flex; margin-top: 10px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px; padding: 3px; gap: 3px; }
 .seg button { flex: 1; border: 0; background: none; border-radius: 999px; padding: 6px 0; font-size: 13px; color: var(--muted); cursor: pointer; }
-.seg button[aria-pressed="true"] { background: var(--accent); color: #12141a; font-weight: 600; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); font-weight: 600; }
 .fbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .fbar .btn { margin: 0; }
 .fbar + .fbar { margin: 6px 0 10px; gap: 8px; }
@@ -137,7 +124,7 @@ main { padding: 12px 16px calc(84px + var(--safe-bottom)); }
 .stream .bandlabel { fill: var(--text); font-size: 12px; font-weight: 700; text-anchor: middle; paint-order: stroke; stroke: var(--bg); stroke-width: 3; pointer-events: none; }
 .stream .dot { fill: var(--text); fill-opacity: .6; }
 .tag { position: absolute; height: 18px; display: flex; align-items: center; padding: 0 4px; border: 1px solid var(--line); border-radius: 3px;
-  background: rgba(230,233,239,.94); color: #12141a; font-size: 10px; white-space: nowrap; overflow: hidden; cursor: pointer; }
+  background: var(--f-ink); color: var(--f-page-top); font-size: 10px; white-space: nowrap; overflow: hidden; cursor: pointer; }
 .tag--more { background: var(--surface); color: var(--text); font-weight: 700; }
 .tip { position: absolute; z-index: 2; width: 180px; padding: 8px 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; font-size: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.5); }
 .tip[hidden] { display: none; }
@@ -167,7 +154,7 @@ main { padding: 12px 16px calc(84px + var(--safe-bottom)); }
 .bufbar i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; }
 .bufbar .buf { background: var(--line); } .bufbar .pos { background: var(--accent); }
 .player__status { font-size: 12px; padding: 4px 10px; min-height: 18px; }
-.player__err { margin: 6px 12px; padding: 8px 10px; border-radius: 10px; background: #3a1520; color: #ffd5dc; font-size: 13px; }
+.player__err { margin: 6px 12px; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--f-brand-1) 22%, var(--f-page-top)); color: var(--text); font-size: 13px; }
 .player__picker { flex: 1; overflow-y: auto; padding: 8px 12px; display: flex; flex-direction: column; gap: 6px; }
 .player__list { display: flex; flex-direction: column; gap: 4px; }
 .player .src { text-align: left; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font-size: 13px; }
@@ -185,16 +172,7 @@ main { padding: 12px 16px calc(84px + var(--safe-bottom)); }
 .player__usearch { display: flex; flex-direction: column; gap: 4px; }
 .player__usearch[hidden] { display: none; }
 
-/* ── header Settings button + Configs / Profile (assets/configs.js) ──── */
-.cfgwrap { position: relative; margin-left: auto; flex: none; }
-.cfgbtn { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2);
-  border: 0; font-size: 18px; cursor: pointer; }
-.cfgbtn[aria-expanded="true"] { background: var(--accent); color: #12141a; }
-.cfgmenu { position: absolute; right: 0; top: 42px; min-width: 150px; background: var(--surface); border: 1px solid var(--line);
-  border-radius: 12px; padding: 4px; display: flex; flex-direction: column; box-shadow: 0 10px 30px rgba(0,0,0,.5); z-index: 15; }
-.cfgmenu[hidden] { display: none; }
-.cfgmenu a { padding: 9px 12px; border-radius: 8px; font-size: 14px; }
-.cfgmenu a:active { background: var(--surface-2); }
+/* ── Configs / Profile (assets/configs.js), inline in Settings ──── */
 .player a.icon { display: grid; place-items: center; }
 .cfg { display: flex; flex-direction: column; gap: 10px; }
 .cfg__sec { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; display: flex; flex-direction: column; gap: 8px; }
@@ -231,6 +209,73 @@ body[data-size="large"] .grid { grid-template-columns: minmax(0, 1fr); }
 .srow__item { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; color: inherit; text-decoration: none; font-size: 13px; }
 .srow__item small { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 45%; }
 .subchip { padding: 7px 14px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); color: inherit; font: inherit; }
-.subchip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #12141a; font-weight: 600; }
+.subchip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
 .cfg__subs { display: flex; gap: 8px; padding: 6px 0; }
 .cfg__src { padding: 8px 0; border-bottom: 1px solid var(--surface-2); display: grid; gap: 6px; }
+
+/* ── #2484 the fleet frame (assets/shell.js) ──────────────────────────── */
+/* first row: Url | Home AI Settings (NavBarTopFirstRow / TopFirstRowSpec) */
+.row1 { position: relative; height: var(--f-row-height); display: flex; align-items: center; margin: 0 -10px; }
+.url { flex: 1; min-width: 0; }
+.url button { max-width: 100%; direction: rtl; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border: 0; border-radius: var(--f-row-island-radius);
+  padding: var(--f-row-island-pad-v) var(--f-row-island-pad-h); font-size: var(--f-row-title-size); font-weight: 600; background: var(--f-island); color: var(--f-on-island); cursor: pointer; }
+.row1 > a { width: var(--f-row-icon-target); height: var(--f-row-icon-target); flex: none; display: grid; place-items: center; }
+.row1 > a span { width: var(--f-row-icon); height: var(--f-row-icon); display: block; }
+.row1 > a.ai span { color: var(--f-brand-2); }
+.urlmenu { position: absolute; left: 0; top: 100%; z-index: 15; width: var(--f-row-dropdown-width); max-height: 70vh; overflow: auto; background: var(--f-island);
+  color: var(--f-on-island); border: 1px solid var(--f-island-border); border-radius: var(--f-strip-radius); }
+.urlmenu[hidden] { display: none; }
+.urlmenu h2 { margin: 0; padding: 10px 16px 4px; font-size: 11px; color: var(--f-accent-on-island); }
+.urlmenu a { display: block; padding: 9px 16px; font-size: var(--f-row-title-size); }
+.urlmenu a[aria-current] { color: var(--f-accent-on-island); font-weight: 700; }
+.urlmenu hr { border: 0; border-top: 1px solid var(--f-island-border); margin: 4px 0; }
+
+/* the Settings parents, on the page bar (SecondRowSpec) */
+.parents { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; background: var(--f-tab-strip); border-radius: var(--f-strip-radius); padding: 4px; margin-bottom: 6px; }
+.parents button { flex: none; display: flex; align-items: center; gap: 4px; height: var(--f-tab-height); padding: 0 var(--f-tab-pad-h); border: 0; border-radius: var(--f-tab-radius);
+  background: none; color: var(--muted); font-size: 12px; white-space: nowrap; cursor: pointer; }
+.parents button span { width: 16px; height: 16px; }
+.parents button[aria-selected="true"] { background: var(--f-tab-selected); color: var(--f-on-tab-selected); font-weight: 600; }
+.parents i { flex: none; color: var(--muted); font-style: normal; }
+.chipgroup { flex: none; align-self: center; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); }
+.cfg__sec h3 small { text-transform: none; letter-spacing: 0; font-weight: 400; }
+.cfg__sel { margin: 0; font-size: 12px; color: var(--accent); }
+.cfg__kv span { min-width: 0; overflow-wrap: anywhere; }
+.cfg .subchip { cursor: pointer; }
+.cfg__subs { flex-wrap: wrap; }
+
+/* Settings' two levels of pages are tall: its header scrolls away with the page instead of covering it */
+body[data-page="settings"] .top { position: static; }
+
+/* Home: the generated grid (HomeGridBody) */
+.hgrid h2 { margin: 14px 0 2px; font-size: 16px; color: var(--accent); }
+.hgrid h3 { margin: 8px 0 4px 4px; font-size: 14px; }
+.hline { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+.hline a { width: var(--f-home-tile-width); flex: none; display: flex; align-items: center; gap: 8px; padding: 6px 4px; min-height: 48px; }
+.hline a > span { width: 24px; height: 24px; flex: none; }
+.hline em { font-style: normal; font-size: 12px; min-width: 0; }
+.hline small { display: block; color: var(--muted); font-size: 11px; }
+
+/* the shared bottom bar (NavBarBottom / BottomSpec, SearchHtmlTokens): a glass pill, the selection in the accent, its icon lifted */
+.tabs { position: fixed; z-index: 10; left: var(--f-bar-side); right: var(--f-bar-side); max-width: var(--f-bar-max-width); margin: 0 auto;
+  bottom: calc(var(--f-bar-bottom) + env(safe-area-inset-bottom, 0px)); height: var(--f-bar-height); display: flex; align-items: stretch;
+  padding: 0 var(--f-bar-inner-pad); background: var(--f-nav-fill); border: 1px solid var(--f-nav-border); border-radius: var(--f-bar-radius); backdrop-filter: blur(12px); }
+.tabs a { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--f-nav-idle); }
+.tabs a span { width: var(--f-bar-icon); height: var(--f-bar-icon); transition: transform .2s; }
+.tabs a b { font-weight: 500; font-size: clamp(var(--f-bar-label-min), 2.6vw, var(--f-bar-label)); white-space: nowrap; }
+.tabs a[aria-current="page"] { color: var(--f-nav-accent); }
+.tabs a[aria-current="page"] span { transform: translateY(calc(var(--f-bar-lift) / -3)); }
+
+/* Settings > UI: navigation bar placement and view mode */
+body[data-placement="top"] { display: flex; flex-direction: column; }
+body[data-placement="top"] .tabs { position: sticky; top: var(--safe-top); bottom: auto; order: -2; flex: none; width: calc(100% - 2 * var(--f-bar-side)); margin: var(--safe-top) auto 0; }
+body[data-placement="top"] .top { order: -1; position: static; padding-top: 4px; }
+body[data-placement="top"] main { padding-bottom: calc(20px + var(--safe-bottom)); }
+body[data-placement="left"] { padding-left: 72px; }
+body[data-placement="left"] .tabs { left: 6px; right: auto; top: var(--safe-top); bottom: var(--safe-bottom); height: auto; width: 60px; flex-direction: column; padding: var(--f-bar-inner-pad) 0; }
+body[data-placement="left"] .tabs a b { display: none; }
+body[data-placement="left"] main { padding-bottom: calc(20px + var(--safe-bottom)); }
+body[data-placement="left"][data-view="desktop"] { padding-left: 168px; }
+body[data-placement="left"][data-view="desktop"] .tabs { width: 156px; }
+body[data-placement="left"][data-view="desktop"] .tabs a { flex-direction: row; justify-content: flex-start; padding: 0 12px; gap: 10px; }
+body[data-placement="left"][data-view="desktop"] .tabs a b { display: inline; }

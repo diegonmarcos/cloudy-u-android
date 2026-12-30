@@ -14,8 +14,8 @@ class KeyState(val source: Source, val key: Secret? = null, val why: String = ""
 
 /** Everything the Enhancers and Configs > AI ask of the device or the browser. */
 interface EnhanceHost {
-    /** True on the phone: what the page says about where the key is kept differs. */
-    val onDevice: Boolean
+    /** Why a run cannot be made here, shown beside the run button and in place of the key field; null where it can. */
+    val runUnavailable: String?
     /** The palette's error ink (colors.xml app_error). */
     val errorColor: Color
     /** The choices of Configs > AI: model per task, quality, size, cost cap. */

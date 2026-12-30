@@ -81,6 +81,8 @@ def fonts = tasks.register('terminalFonts', Copy) {
 
 def shared = "$rootDir/../ab_cloud-libs-shared/terminal-pages/src"
 def core = "$rootDir/../ab_cloud-libs-shared/libs/terminal-core/src/commonMain/kotlin"
+// the fleet's fetched emoji font (web-host/fonts), by the one composable every fleet page uses
+def emoji = "$rootDir/../ab_cloud-libs-shared/libs/platform/src/wasmJsMain/kotlin/com/diegonmarcos/fleet/emoji"
 kotlin {
     wasmJs {
         outputModuleName.set('app')
@@ -101,6 +103,8 @@ kotlin {
         }
         wasmJsMain {
             kotlin.srcDir("$shared/wasmJsMain/kotlin")
+            kotlin.srcDir(emoji)
+            dependencies { implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0' }
             kotlin.srcDir(generate.map { new File(it.outputs.files.singleFile, 'kotlin') })
             resources.srcDir(generate.map { new File(it.outputs.files.singleFile, 'resources') })
             resources.srcDir("$shared/wasmJsMain/resources")

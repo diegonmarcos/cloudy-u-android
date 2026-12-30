@@ -5,16 +5,10 @@
   "unshared": [],
   "unshared_count": 0,
   "ui_in_common": [
-    "ac_c3-morpheus",
-    "ac_c3-watchdog",
-    "ac_c3-watchtower",
     "ac_cloud-shopping",
     "ad_Hardtech-BioMed"
   ],
   "shared_source": [
-    "ac_c3-morpheus",
-    "ac_c3-watchdog",
-    "ac_c3-watchtower",
     "ac_cloud-c3",
     "ac_cloud-calc",
     "ac_cloud-mail",

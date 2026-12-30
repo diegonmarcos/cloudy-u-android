@@ -51,16 +51,7 @@
     "ac_cloud-kg-store": [
       "ac_cloud-search/core/**"
     ],
-    "ac_c3-watchtower": [
-      "ab_cloud-libs-shared/build-logic/**"
-    ],
     "ac_cloud-shopping": [
-      "ab_cloud-libs-shared/build-logic/**"
-    ],
-    "ac_c3-watchdog": [
-      "ab_cloud-libs-shared/build-logic/**"
-    ],
-    "ac_c3-morpheus": [
       "ab_cloud-libs-shared/build-logic/**"
     ],
     "ad_Hardtech-BioMed": [

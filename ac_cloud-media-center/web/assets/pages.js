@@ -9,15 +9,9 @@
 (function (root) {
   'use strict';
 
-  var PAGES = [
-    { id: 'music', label: 'Music', icon: '♪' },
-    { id: 'videos', label: 'Videos', icon: '▶' },
-    { id: 'gallery', label: 'Gallery', icon: '▦' },
-    { id: 'books', label: 'Books', icon: '❏' },
-    { id: 'feed', label: 'Feed', icon: '≡' },
-    { id: 'movies', label: 'Movies', icon: '◉' },
-    { id: 'documentaries', label: 'Docs', icon: '◎' }
-  ];
+  // THE page table: the bottom bar of the nav declaration (build.json::web_nav, generated into assets/nav.js)
+  var NAV = root.CMC_NAV || (typeof require === 'function' ? require('./nav.js') : null);
+  var PAGES = NAV.bottom_nav.map(function (id) { return NAV.sections.filter(function (s) { return s.id === id; })[0]; });
   // Library (the synced playlists of #1469, assets/media-sync.js) is Configs' Library tab; library/index.html stays as its full page.
 
   function esc(s) {
@@ -208,11 +202,8 @@
     documentaries: { title: 'Documentaries', sub: function (d) { var n = d.videos.length + d.films.length; return n + (n === 1 ? ' documentary' : ' documentaries'); }, chips: function () { return ['YouTube', 'Films']; }, render: renderDocumentaries, hint: 'Search documentaries' }
   };
 
-  function tabsHtml(current, prefix) {
-    return PAGES.map(function (p) {
-      return '<a href="' + prefix + p.id + '/index.html"' + (p.id === current ? ' aria-current="page"' : '') + '><span>' + p.icon + '</span>' + esc(p.label) + '</a>';
-    }).join('');
-  }
+  // the bottom bar is the fleet frame's (assets/shell.js); kept here for the testers that ask the page table for it
+  function tabsHtml(current, prefix) { return (root.CmcShell || require('./shell.js')).bar(prefix, current); }
 
   /* ── BOOT: the browser half ────────────────────────────────────────── */
   function openExternal(url) {
@@ -227,10 +218,7 @@
       var a = e.target.closest && e.target.closest('a[data-ext]');
       if (a) { e.preventDefault(); openExternal(a.getAttribute('href')); }
     });
-    var tabs = doc.querySelector('.tabs');
-    if (tabs) tabs.innerHTML = tabsHtml(page, page === 'home' ? '' : '../');
-    if (page === 'home') return;
-    if (!RENDER[page]) return;  // configs / profile: assets/configs.js draws them
+    if (!RENDER[page]) return;  // the frame, Home, AI and Settings: assets/shell.js and settings.js draw them
     var spec = RENDER[page], st = { q: '', section: '', cfg: root.CmcConfig ? root.CmcConfig.loadTab(page) : {} }, data = null;
     var main = doc.querySelector('main'), chips = doc.querySelector('.chips'), search = doc.querySelector('.search');
     var sub = doc.querySelector('.top h1 small'), sheet = doc.querySelector('.sheet');
