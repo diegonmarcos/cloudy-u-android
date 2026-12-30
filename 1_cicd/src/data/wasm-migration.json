@@ -15,7 +15,7 @@
       "ad_CG-Omniverse": 683,
       "ad_CG-Omniverse": 2083,
       "ad_Hardtech-BioMed": 1043,
-      "ad_Hardtech-CAD": 1773,
+      "ad_Hardtech-CAD": 1775,
       "ac_c3-morpheus": 365,
       "ac_c3-watchdog": 102,
       "ac_cloud-shopping": 374,
@@ -51,7 +51,7 @@
     "libs": {
       "news": 2081,
       "cgc-3d": 412,
-      "cad-core": 292,
+      "cad-core": 293,
       "contacts": 407,
       "terminal-core": 3783,
       "graph-view": 332,
@@ -74,7 +74,7 @@
       "cymatics": 93,
       "keyboard": 251
     },
-    "total": 26858
+    "total": 26859
   },
   "_shim_doc": "#2463: the android-shim is deleted; shim_allowed is what a lib's commonMain may still import until that lib is a Kotlin Multiplatform module. It only shrinks (cloud-android-web-parity-guard.py S1).",
   "shim_allowed": [
