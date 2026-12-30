@@ -115,15 +115,15 @@
   "owners": {
     "ac_cloud-wallet": {
       "files": {
-        "ab_cloud-libs-shared/libs/wallet/src/main/java/com/diegonmarcos/superapp/wallet/WalletFragment.kt": [
+        "ab_cloud-libs-shared/libs/wallet/src/commonMain/kotlin/com/diegonmarcos/superapp/wallet/WalletScreen.kt": [
           "LocalNavChromeCollapse provides collapse",
           "ChromeBarVisibility {"
         ],
-        "ab_cloud-libs-shared/libs/wallet/src/main/java/com/diegonmarcos/superapp/wallet/WalletTabsUi.kt": [
+        "ab_cloud-libs-shared/libs/wallet/src/commonMain/kotlin/com/diegonmarcos/superapp/wallet/WalletTabsUi.kt": [
           "bottomnav.ChromeBarVisibility("
         ]
       },
-      "why": "Cloud Wallet's UI is libs:wallet (WalletFragment); its bottom nav, Config gear and Events strip ride the shared hide state there"
+      "why": "Cloud Wallet's UI is libs:wallet (WalletScreen); its bottom nav, Config gear and Events strip ride the shared hide state there"
     }
   },
   "widgets": "\\b(?:CenterAlignedTopAppBar|LargeTopAppBar|MediumTopAppBar|SmallTopAppBar|TopAppBar|BitwardenTopAppBar|FloatingActionButton|ExtendedFloatingActionButton|SmallFloatingActionButton|LargeFloatingActionButton|BitwardenFloatingActionButton|BottomNavigationView|NavigationBar|NavigationRail|BottomAppBar|BitwardenBottomAppBar|TabLayout|TabRow|ScrollableTabRow|PrimaryTabRow|SecondaryTabRow|MaterialToolbar)\\b|androidx\\.appcompat\\.widget\\.Toolbar",

@@ -19,7 +19,6 @@ import android.webkit.WebView
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -77,14 +76,12 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import com.diegonmarcos.cgomniverse.Decl
 import com.diegonmarcos.cgomniverse.GraphicsStats
 import com.diegonmarcos.cgomniverse.OmniXray
 import com.diegonmarcos.cgomniverse.Offline
 import com.diegonmarcos.cgomniverse.R
 import com.diegonmarcos.cgomniverse.RenderProbe
 import com.diegonmarcos.cgomniverse.Store
-import com.diegonmarcos.cgomniverse.Tabs
 import com.diegonmarcos.cgomniverse.World
 import com.diegonmarcos.cloudlib.web.CloudChromeClient
 import com.diegonmarcos.cloudlib.web.CloudWeb

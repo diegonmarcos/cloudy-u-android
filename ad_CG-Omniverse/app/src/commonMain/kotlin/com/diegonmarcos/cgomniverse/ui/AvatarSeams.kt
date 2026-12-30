@@ -14,6 +14,8 @@ internal interface AvatarScene {
 
 /** What the editor asks of the device: backup, the person's own AI key, the AI call. */
 internal interface AvatarServices {
+    /** Why the AI call cannot be made on this target, said in the panel; null where it can. */
+    val aiNeedsPhone: String?
     /** The configuration changed (Android tells its backup). */
     fun changed()
     fun hasKey(slot: String): Boolean

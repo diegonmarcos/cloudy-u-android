@@ -78,7 +78,7 @@ class TrackerDebugApiProvider : ContentProvider() {
         fun timeline(ctx: Context, hours: Int, nowMs: Long = System.currentTimeMillis()): JSONObject {
             val from = nowMs - hours * 3_600_000L
             val segs = TimelineViews.lastHours(TimelineSync.view(ctx, from, nowMs), nowMs, hours)
-            return TimelineJson.toJson(segs, nowMs, hours)
+            return TimelineJson.toJson(segs, nowMs, hours).toOrg()
         }
 
         /** `tracker/segments` (contract v1): the gapless day of [date] (default today; today ends at now), corrections applied. */
@@ -87,7 +87,7 @@ class TrackerDebugApiProvider : ContentProvider() {
             val a = DayTimeline.dayStart(d, zone); val b = minOf(DayTimeline.dayStart(d.plusDays(1), zone), nowMs)
             val cs = CorrectionStore(ctx)
             val day = DayTimeline.build(TimelineSync.view(ctx, a - 12 * 3_600_000L, b), a, b, cs.all(), cs.memory())
-            return DayJson.segments(day, a, b)
+            return DayJson.segments(day, a, b).toOrg()
         }
 
         /** `tracker/daily` (contract v1): aggregates for the last [days] dates, oldest first. */
@@ -96,7 +96,7 @@ class TrackerDebugApiProvider : ContentProvider() {
             val dates = (days - 1 downTo 0).map { today.minusDays(it.toLong()) }
             val cs = CorrectionStore(ctx)
             val store = TimelineSync.view(ctx, DayTimeline.dayStart(dates.first(), zone) - 12 * 3_600_000L, nowMs)
-            return DayJson.daily(Aggregates.perDay(store, dates, nowMs, zone, cs.all(), cs.memory()))
+            return DayJson.daily(Aggregates.perDay(store, dates, nowMs, zone, cs.all(), cs.memory())).toOrg()
         }
 
         /** `tracker/trips` (contract v1): the last [days] dates grouped into trips by sleep city, home from [HomeStore] else detected. */
@@ -105,7 +105,7 @@ class TrackerDebugApiProvider : ContentProvider() {
             val dates = (days - 1 downTo 0).map { today.minusDays(it.toLong()) }
             val cs = CorrectionStore(ctx)
             val store = TimelineSync.view(ctx, DayTimeline.dayStart(dates.first(), zone) - 12 * 3_600_000L, nowMs)
-            return TripsJson.toJson(Trips.group(Aggregates.perDay(store, dates, nowMs, zone, cs.all(), cs.memory()), HomeStore(ctx).get()))
+            return TripsJson.toJson(Trips.group(Aggregates.perDay(store, dates, nowMs, zone, cs.all(), cs.memory()), HomeStore(ctx).get())).toOrg()
         }
 
         /** #1690 `tracker/location`: the newest measured fix of the last [NavLocationWire.WINDOW_MS] (predicted only when nothing measured). */

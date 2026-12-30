@@ -1,6 +1,7 @@
 package com.diegonmarcos.cloudnav.tracker
 
 import android.content.Context
+import com.diegonmarcos.cloudnav.maps.parse
 import com.diegonmarcos.cloudnav.maps.MapsDb
 import com.diegonmarcos.cloudnav.maps.TimelineSync
 import com.diegonmarcos.cloudnav.maps.TlSegment

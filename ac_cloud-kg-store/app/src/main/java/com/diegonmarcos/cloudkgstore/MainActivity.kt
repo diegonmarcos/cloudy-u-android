@@ -5,7 +5,6 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import com.diegonmarcos.cloudkgstore.ui.KgShell
-import com.diegonmarcos.cloudkgstore.ui.KgTheme
 import com.diegonmarcos.superapp.bottomnav.FleetChrome
 
 /** The one Activity: edge-to-edge through the fleet's FleetChrome; the bars clear their own insets. */
@@ -14,7 +13,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         FleetChrome.apply(this)
         shared(intent)
-        setContent { KgTheme { KgShell() } }
+        val host = KgHostAndroid(this)
+        setContent { KgShell(host) }
     }
 
     override fun onNewIntent(intent: Intent) {

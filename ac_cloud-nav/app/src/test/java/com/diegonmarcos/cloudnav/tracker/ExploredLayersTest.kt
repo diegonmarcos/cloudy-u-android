@@ -1,5 +1,6 @@
 package com.diegonmarcos.cloudnav.tracker
 
+import kotlinx.datetime.toKotlinLocalDate
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -12,12 +13,12 @@ class ExploredLayersTest {
     private val d0 = LocalDate.of(2026, 9, 1)
     private fun stat(i: Int, city: String, lat: Double, lon: Double, car: Double = 0.0): DayStats {
         val m = LinkedHashMap<Mode, ModeStat>(); if (car > 0) m[Mode.CAR] = ModeStat(car, 1000)
-        return DayStats(d0.plusDays(i.toLong()), 8 * 3_600_000L, city, DaySummary(1, m), lat, lon)
+        return DayStats(d0.plusDays(i.toLong()).toKotlinLocalDate(), 8 * 3_600_000L, city, DaySummary(1, m), lat, lon)
     }
     // six nights at home (10.0, 20.0), then two cities away, then home again
     private val stats = (0 until 6).map { stat(it, "Homeburg", 10.0, 20.0) } +
         listOf(stat(6, "Awayton", 11.0, 21.0, car = 80_000.0), stat(7, "Faraway", 12.0, 22.0, car = 90_000.0), stat(8, "Homeburg", 10.0, 20.0))
-    private val trips = TripsJson.toJson(Trips.group(stats))
+    private val trips = TripsJson.toJson(Trips.group(stats)).toOrg()
 
     private fun seg(lat: Double, lon: Double, name: String, city: String, state: String, country: String) =
         JSONObject().put("type", "stay").put("kind", "idle").put("start", 1).put("end", 2).put("confirmed", true).put("missing", false)

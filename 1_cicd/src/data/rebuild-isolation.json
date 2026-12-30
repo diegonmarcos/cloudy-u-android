@@ -45,6 +45,9 @@
       "aa_cloud-superapp/build.json",
       "aa_cloud-superapp/data/linktree.json"
     ],
+    "ac_cloud-kg-store": [
+      "ac_cloud-search/core/**"
+    ],
     "ac_c3-watchtower": [
       "ab_cloud-libs-shared/build-logic/**"
     ],
@@ -70,7 +73,7 @@
       "ab_cloud-libs-shared/libs/ui-kit/src/commonMain/**"
     ]
   },
-  "_doc_explicit_inputs": "Non-lib inputs an app watches on purpose. ab_cloud-libs-shared/build.json carries firestack.artifact (the prebuilt netstack aar pin SuperApp links): advancing the pin IS a change to what ships and touches no app dir.",
+  "_doc_explicit_inputs": "Non-lib inputs an app watches on purpose. ab_cloud-libs-shared/build.json carries firestack.artifact (the prebuilt netstack aar pin SuperApp links): advancing the pin IS a change to what ships and touches no app dir. #2490 Cloud KG Store compiles Cloud Search's search-core (APK and web page), so it watches it.",
   "own_extra_globs": ["1_cicd/src/scripts/cloud-*-engine.sh", "1_cicd/src/scripts/cloud-*-fork-engine.sh"],
   "_doc_own_extra_globs": "An app's fork/source engine script is the app's own code (single consumer), so it counts as owned."
 }

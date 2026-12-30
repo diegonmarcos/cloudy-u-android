@@ -245,8 +245,18 @@
       "application_id": "com.diegonmarcos.cloudcontacts",
       "description": "Diego's Cloud Contacts — standalone Android multi-channel people hub. NOT a dialer-first address book: each person is a set of reachable CHANNELS (WhatsApp, Tel",
       "web": {
-        "kind": "container",
-        "target": "contacts-radicale"
+        "_doc": "#2490 the web build is this app's own Kotlin Multiplatform module, published from the same commit as the APK. In the browser the contacts come from the fleet's CardDAV server (fleet-endpoints.json, service contacts) with the visitor's session; imports and groups stay in the browser. The server's own web container stays listed beside it.",
+        "kind": "wasm",
+        "module": ":app",
+        "host": "ubuntu-latest",
+        "entry": "index.html",
+        "artifact": "Cloud-Contacts.wasm.zip",
+        "gh_asset": "Cloud-Contacts.wasm.zip",
+        "portal_slug": "cloud-contacts",
+        "size_budget_mb": 20,
+        "container": {
+          "target": "contacts-radicale"
+        }
       }
     },
     {

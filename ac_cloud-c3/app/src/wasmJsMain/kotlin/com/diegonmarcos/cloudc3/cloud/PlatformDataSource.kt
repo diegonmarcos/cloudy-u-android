@@ -23,7 +23,9 @@ actual fun platformDataSource(): C3DataSource = object : C3DataSource {
     private fun csv(name: String) = (Json.parseToJsonElement(docs.require(name)) as JsonArray).joinToString(",") { it.jsonPrimitive.content }
 
     override fun document(doc: C3Doc): String = when (doc) {
-        C3Doc.UI_BOTTOM_NAV, C3Doc.C3_OPS_MESH_URLS -> csv(doc.name)
+        C3Doc.UI_BOTTOM_NAV -> csv(doc.name)
+        // the declared mesh legs are the phone's cleartext ones; a page served over https may only call https (mixed content is refused)
+        C3Doc.C3_OPS_MESH_URLS -> csv(doc.name).split(',').filter { it.startsWith("https://") }.joinToString(",")
         C3Doc.ORCH_FLOW -> JsonObject(obj(doc.name) + ("ci_taxonomy" to obj("CI_TAXONOMY"))).toString()
         C3Doc.CONTAINER_PROJECTS -> JsonObject(obj(doc.name) + ("lifecycle" to obj("CONTAINER_LIFECYCLE")) + ("category_tree" to obj("CATEGORY_TREE"))).toString()
         C3Doc.ALERT_CHANNELS -> JsonObject(obj(doc.name) + ("layout" to obj("ALERT_LAYOUT"))).toString()

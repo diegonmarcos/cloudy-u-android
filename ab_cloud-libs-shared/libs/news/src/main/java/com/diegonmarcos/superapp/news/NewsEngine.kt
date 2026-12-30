@@ -33,7 +33,7 @@ class NewsEngine(context: Context) {
     private val ALL_CHANNEL_ID = "__all::channels__"
 
     private val bakedTopics by lazy { NewsTopicsConfig.parseTopics(topicsJson) }
-    private val bakedApi    by lazy { NewsTopicsConfig.parseApi(topicsJson) }
+    private val bakedApi    by lazy { NewsTopicsConfig.parseApi(topicsJson, BuildConfig.NEWS_API_BASE) }
     private val sources     by lazy { NewsSourcesConfig.parseSources(sourcesJson) }
 
     private fun api(): NewsApiConfig = NewsConfigStore.effective(ctx, bakedApi)

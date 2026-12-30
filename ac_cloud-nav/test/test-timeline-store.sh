@@ -13,12 +13,14 @@ python3 - "$ROOT" <<'PY'
 import os, re, sys, tempfile, shutil
 root = sys.argv[1]
 T = "app/src/main/java/com/diegonmarcos/cloudnav/tracker/"
+C = "app/src/commonMain/kotlin/com/diegonmarcos/cloudnav/tracker/"     # #2490 the shared rules
+def at(top, f): return os.path.join(top, T if os.path.exists(os.path.join(top, T, f)) else C, f)
 FILES = ["DayScreen.kt", "DayFragment.kt", "TrackerScreens.kt", "TrackerFragments.kt", "StepsRepository.kt", "TrackerDebugApiProvider.kt", "StepsFromStore.kt", "DayView.kt"]
 fails = []
 def ok(c, good, bad):
     print(("  PASS: " + good) if c else ("  FAIL: " + bad))
     if not c: fails.append(bad)
-def load(top): return {f: open(os.path.join(top, T, f), errors="ignore").read() for f in FILES if os.path.exists(os.path.join(top, T, f))}
+def load(top): return {f: open(at(top, f), errors="ignore").read() for f in FILES if os.path.exists(at(top, f))}
 FIELDS = {
   "DayScreen.kt": ["Total km", "Total steps", "Time active", "Time stopped", "Map day", "Visits", "Geo code", "Accuracy", "Address", "Arrival",
                    "Departure", "Time spent", "Arrived by", "Visits today", "Data source", "Open in map", "Copy geo code", "Copy full address",
@@ -49,7 +51,7 @@ tmp = tempfile.mkdtemp()
 try:
     for f in FILES:
         d = os.path.join(tmp, T); os.makedirs(d, exist_ok=True)
-        if os.path.exists(os.path.join(root, T, f)): shutil.copy(os.path.join(root, T, f), os.path.join(d, f))
+        if os.path.exists(at(root, f)): shutil.copy(at(root, f), os.path.join(d, f))
     def mut(f, a, b):
         p = os.path.join(tmp, T, f); s = open(p).read(); open(p, "w").write(s.replace(a, b)); return s
     def restore(f, s): open(os.path.join(tmp, T, f), "w").write(s)

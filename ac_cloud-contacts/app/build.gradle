@@ -1,6 +1,6 @@
 plugins {
     id 'com.android.application'
-    id 'org.jetbrains.kotlin.android'
+    id 'fleet.kmp.app'   // #2490 Kotlin Multiplatform: androidTarget, src/commonMain, AppConfig from build.json
     // #1164 the chrome is Compose (the shared nav libs); the page itself stays a WebView.
     id 'org.jetbrains.kotlin.plugin.compose'
 }
@@ -85,7 +85,7 @@ def stackExtMap = [
 ]
 def stackSkipDirs = ["build", ".gradle", ".idea", "dist", ".result"]
 def stackStats = [:]
-[new File(repoRoot, "app/src/main"), new File(repoRoot, "libs"),
+[new File(repoRoot, "app/src/main"), new File(repoRoot, "app/src/commonMain"), new File(repoRoot, "app/src/wasmJsMain"), new File(repoRoot, "libs"),
  new File(repoRoot, "build.json"),   new File(repoRoot, "build.sh"),
  new File(repoRoot, "flake.nix"),    rootDir].each { root ->
     if (!root.exists()) return
@@ -223,11 +223,13 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = '17' }
 }
 
 dependencies {
-    implementation project(':libs:web-core')   // #1371 the fleet's one web view (CloudWeb, WebProfile)
+    commonMainImplementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'
+    // #2490 the seam catalogue AppRoot receives (AndroidAppPlatform): file picker, clipboard, http, stores
+    implementation project(':libs:platform')
+    commonMainImplementation project(':libs:contacts')   // the model, merge, channels and import: in the wasm too
     implementation project(':libs:analytics')
     implementation project(':libs:core')
     implementation project(':libs:updater')
@@ -260,4 +262,13 @@ dependencies {
 
     androidTestImplementation 'androidx.test:runner:1.6.1'
     androidTestImplementation 'androidx.test.ext:junit:1.2.1'
+}
+
+// ── #2490 the web build (-Pfleet.wasm=true): :app:wasmJsBrowserDistribution, from the same src/commonMain as the APK ──
+if (findProperty('fleet.wasm') == 'true') {
+    apply plugin: 'org.jetbrains.compose'   // puts skiko.mjs beside the page; the root declares the version
+    apply from: '../../ab_cloud-libs-shared/libs/fleet-urls.gradle'   // #1093 no host is spelled here
+    ext.fleetWebDocs = [carddav: ext.fleetUrl('contacts'), version: buildJson.android.version_name.toString(), sha: shortSha, buildTime: buildTimestamp,
+                        stackLanguages: groovy.json.JsonOutput.toJson(stackStats)]
+    apply from: '../../ab_cloud-libs-shared/web-host/fleet-web.gradle'   // Main.kt, index.html, the declarations
 }

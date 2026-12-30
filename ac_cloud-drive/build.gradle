@@ -3,7 +3,10 @@ plugins {
     id 'com.android.application' version '8.7.3' apply false
     id 'com.android.library'     version '8.7.3' apply false
     id 'org.jetbrains.kotlin.android'            version '2.3.20' apply false
+    id 'org.jetbrains.kotlin.multiplatform'      version '2.3.20' apply false
     id 'org.jetbrains.kotlin.plugin.serialization' version '2.3.20' apply false
+    // #2490 the web build (-Pfleet.wasm=true) only: the fleet's Compose Multiplatform pin
+    id 'org.jetbrains.compose'                     version '1.9.3' apply false
     // The four engine libraries (#567) and the host screen that shows them are
     // Compose (#565); a @Composable source set needs the compose compiler, resolved
     // from here the way libs:bottomnav resolves it from cloud-mail's root.

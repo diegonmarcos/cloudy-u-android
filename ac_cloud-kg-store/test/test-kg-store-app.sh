@@ -37,7 +37,10 @@ def code(p):
     return "\n".join(re.sub(r"(?<![:\"])//.*$", "", l) for l in t.splitlines())
 bj = json.loads(read(os.path.join(app, "build.json")))
 kt = os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudkgstore")
-decl, shell, ai, main = (code(os.path.join(kt, f)) for f in ("Decl.kt", "ui/KgShell.kt", "KgAi.kt", "MainActivity.kt"))
+ct = os.path.join(app, "app/src/commonMain/kotlin/com/diegonmarcos/cloudkgstore")   # #2490 the shared screens
+decl, shell = (code(os.path.join(ct, f)) for f in ("Decl.kt", "ui/KgShell.kt"))
+ai, main = (code(os.path.join(kt, f)) for f in ("KgAi.kt", "MainActivity.kt"))
+assistant = code(os.path.join(app, "app/src/assistant/kotlin/com/diegonmarcos/cloudkgstore/ui/KgAssistant.kt"))
 script = code(os.path.join(app, "app/build." + "gradle"))
 manifest = read(os.path.join(app, "app/src/main/AndroidManifest.xml"))
 kg = json.loads(read(os.environ.get("KG_JSON") or os.path.join(app, "..", "data/fleet/app/com.diegonmarcos.cloudkgstore/kg.json")))
@@ -77,7 +80,7 @@ if ui.get("scrapped", {}).get("source") != "../ac_cloud-browser/build.json" or u
 if "HEADLESS_B64" in script or "ME_REPO_B64" in script: bad.append("B8 the build script bakes the headless declaration or the Me repo declaration as base64 data (#1547)")
 for f, src in (("ME_OWNER", "meDecl.owner"), ("ME_REPO", "meDecl.repo"), ("ME_REF", "meDecl.ref"), ("ME_ENTRY", "meDecl.entry")):
     if not re.search(r'buildConfigField\s+"String",\s*"%s",[^\n]*%s' % (f, re.escape(src)), script): bad.append("B8 the build script does not give the Me tab %s from build.json::ui.me (#1656: it must work without served data)" % f)
-scr = code(os.path.join(app, "app/src/commonMain/kotlin/com/diegonmarcos/cloudkgstore/ScrappedDecl.kt"))   # #2352 shared
+scr = code(os.path.join(kt, "MeRepoAndroid.kt"))
 if not all("BuildConfig.%s" % f in scr for f in ("ME_OWNER", "ME_REPO", "ME_REF", "ME_ENTRY")): bad.append("B8 MeRepo.declared does not read the build's Me configuration")
 try:
     shared = json.loads(read(os.environ.get("BROWSER_JSON") or os.path.join(app, ui["scrapped"]["source"])))
@@ -87,7 +90,7 @@ except Exception as e:
     bad.append("B8 the referenced headless declaration cannot be read: %s" % e)
 if not shared or kg.get("scrapped", {}).get("headless") != shared: bad.append("B8 kg.json::scrapped.headless is not the referenced headless declaration (the Scrapped page would list another stack)")
 native0 = code(os.path.join(kt, "ui/NativePages.kt"))
-if "svc.kg.headless" not in native0: bad.append("B8 the Scrapped page does not read the kg dataset")
+if "host.kg.headless" not in code(os.path.join(ct, "ui/ScrappedPage.kt")): bad.append("B8 the Scrapped page does not read the kg dataset")
 if "MeRepo.declared" not in native0 or "svc.kg.me" in native0: bad.append("B8 the Me page does not read the build's own declaration (it would wait for served data, #1656)")
 if not ui.get("me", {}).get("owner") or not ui["me"].get("repo"): bad.append("B8 ui.me owner/repo are not declared")
 if any(re.search(r"token|secret|password|bearer", k, re.I) for k in ui.get("me", {})): bad.append("B8 ui.me carries a credential key")
@@ -108,14 +111,16 @@ for lib in ("libs:ui-nav-bars", "libs:theme-background", "libs:bottomnav", "libs
     if "project(':%s')" % lib not in script: bad.append("B2 the app's build script does not link %s" % lib)
 
 # B3
-for need in ("AiChatPage(", "AiSessionsPanel(", "TopBarDrawer", "markdown = true"):
-    if need not in shell + code(os.path.join(kt, "ui/KgShell.kt")): bad.append("B3 KgShell lacks %s" % need)
+for need in ("AiChatPage(", "AiSessionsPanel(", "markdown = true"):
+    if need not in assistant: bad.append("B3 KgAssistant lacks %s" % need)
+for need in ("TopBarDrawer", "host.Assistant(", "host.AssistantSessions("):
+    if need not in shell: bad.append("B3 KgShell lacks %s" % need)
 if re.search(r"\b(LazyColumn|BasicTextField|OutlinedTextField)\b", shell): bad.append("B3 KgShell draws list or input widgets of its own: the pages and the chat are elsewhere")
 
 # B4
 if "ai-gateway" not in script or "AI_GATEWAY_URL" not in script: bad.append("B4 the app's build script does not bake the gateway address")
 if "BuildConfig.AI_GATEWAY_URL" not in ai: bad.append("B4 KgAi does not read BuildConfig.AI_GATEWAY_URL")
-for dp, dn, fn in os.walk(os.path.join(app, "app/src/main")):
+for dp, dn, fn in [w for r in ("app/src/main", "app/src/commonMain") for w in os.walk(os.path.join(app, r))]:
     for f in fn:
         if f.endswith((".kt", ".java")):
             t = code(os.path.join(dp, f))
@@ -178,8 +183,10 @@ mutant() {   # mutant <name> <shell edit run in the copy> <needle expected in th
   if out="$(KG_JSON="$W/app/kg.json" BROWSER_JSON="$APP/../ac_cloud-browser/build.json" check "$W/app" 2>&1)"; then bad "mutant '$1' stayed green"; elif grep -q -- "$3" <<<"$out"; then ok "mutant '$1' is red ($3)"; else bad "mutant '$1' is red for the wrong reason: $out"; fi
 }
 KT=app/src/main/java/com/diegonmarcos/cloudkgstore
-mutant "section dropped from Decl"      "sed -i '/SECTION_API/d' $KT/Decl.kt"                                 "B1 section 'api' is declared"
-mutant "settings page dropped from Decl" "sed -i '/PAGE_ABOUT/d' $KT/Decl.kt"                                  "B1 Decl.kt PAGE_ ids"
+CT=app/src/commonMain/kotlin/com/diegonmarcos/cloudkgstore
+AS=app/src/assistant/kotlin/com/diegonmarcos/cloudkgstore/ui/KgAssistant.kt
+mutant "section dropped from Decl"      "sed -i '/SECTION_API/d' $CT/Decl.kt"                                 "B1 section 'api' is declared"
+mutant "settings page dropped from Decl" "sed -i '/PAGE_ABOUT/d' $CT/Decl.kt"                                  "B1 Decl.kt PAGE_ ids"
 mutant "a data page loses its entry"   "python3 -c \"import json;p='kg.json';d=json.load(open(p));d['pages'].pop('web_jobs');json.dump(d,open(p,'w'))\"" "B1 kg.json::pages and build.json::ui"
 mutant "bottom nav loses Me"            "python3 -c \"import json;p='build.json';d=json.load(open(p));d['ui']['bottom_nav']=['api','scrapped','home','cloud'];json.dump(d,open(p,'w'))\"" "B1 the bottom nav must be"
 mutant "scrapped loses its reference"   "sed -i 's#../ac_cloud-browser/build.json#x/build.json#' build.json"      "B8 ui.scrapped does not reference"
@@ -188,23 +195,23 @@ mutant "headless baked again"           "echo 'buildConfigField \"String\", \"HE
 mutant "headless copy drifts"           "python3 -c \"import json;p='kg.json';d=json.load(open(p));d['scrapped']['headless'].pop();json.dump(d,open(p,'w'))\"" "B8 kg.json::scrapped.headless is not"
 mutant "me waits for served data"        "sed -i 's/val decl = MeRepo.declared/val decl = svc.kg.me/' $KT/ui/NativePages.kt" "B8 the Me page does not read"
 mutant "me repo not configured"         "sed -i '/\"ME_REPO\"/d' $SCRIPT"                                    "B8 the build script does not give the Me tab ME_REPO"
-mutant "pages read a baked copy"        "sed -i 's/svc.kg.headless/emptyList<HeadlessService>()/' $KT/ui/NativePages.kt" "B8 the Scrapped page does not read"
+mutant "pages read a baked copy"        "sed -i 's/host.kg.headless/emptyList<HeadlessService>()/' $CT/ui/ScrappedPage.kt" "B8 the Scrapped page does not read"
 mutant "Cloud loses its two rows"       "sed -i 's/horizontal_two_rows/horizontal_one_row/' build.json"        "B1 the Cloud section is not horizontal_two_rows"
 mutant "a Cloud group is renamed"       "sed -i 's/\"label\": \"Application\"/\"label\": \"Apps\"/' build.json"  "B1 the Cloud groups are not"
 mutant "an API page is renamed"          "sed -i 's/\"label\": \"Real Estate\"/\"label\": \"Houses\"/' build.json"  "B1 the API pages are not"
-mutant "shell loses the section layout" "sed -i 's/NavSectionLayout(/Foo(/' $KT/ui/KgShell.kt"                 "B2 KgShell does not call NavSectionLayout("
+mutant "shell loses the section layout" "sed -i 's/NavSectionLayout(/Foo(/' $CT/ui/KgShell.kt"                 "B2 KgShell does not call NavSectionLayout("
 mutant "nav lib unlinked"               "sed -i \"s/project(':libs:theme-background')/project(':x')/\" $SCRIPT"  "B2 the app's build script does not link libs:theme-background"
-mutant "drawer loses the sessions"      "sed -i 's/AiSessionsPanel(/Foo(/' $KT/ui/KgShell.kt"                  "B3 KgShell lacks AiSessionsPanel("
-mutant "markdown off"                   "sed -i 's/markdown = true/markdown = false/' $KT/ui/KgShell.kt"        "B3 KgShell lacks markdown = true"
+mutant "drawer loses the sessions"      "sed -i 's/AiSessionsPanel(/Foo(/' $AS"                  "B3 KgAssistant lacks AiSessionsPanel("
+mutant "markdown off"                   "sed -i 's/markdown = true/markdown = false/' $AS"        "B3 KgAssistant lacks markdown = true"
 mutant "token read creeps in"           "echo 'val x = revealAiKey' >> $KT/KgAi.kt"                             "B4 KgAi.kt matches revealAiKey"
 mutant "bearer written to prefs"        "echo 'val y = prefs.putString(\"bearer\", t)' >> $KT/KgServices.kt"    "B4 KgServices.kt matches"
 mutant "gateway not baked"              "sed -i 's/AI_GATEWAY_URL/NOPE/g' $SCRIPT"                              "B4 the app's build script does not bake"
 mutant "account not visible"            "sed -i 's/com.diegonmarcos.cloudaccount/x.y/' app/src/main/AndroidManifest.xml" "B5 the manifest cannot see Cloud Account"
 mutant "installed apps not visible"     "sed -i 's/QUERY_ALL_PACKAGES/X/' app/src/main/AndroidManifest.xml"     "B5 the manifest lacks QUERY_ALL_PACKAGES"
-mutant "a host is spelled in Kotlin"    "echo 'val h = \"http://x.example\"' >> $KT/KgFleet.kt"                 "B6 KgFleet.kt spells a URL"
+mutant "a host is spelled in Kotlin"    "echo 'val h = \"http://x.example\"' >> $CT/KgFleet.kt"                 "B6 KgFleet.kt spells a URL"
 mutant "the missing sentence dropped"   "python3 -c \"import json;p='kg.json';d=json.load(open(p));d['pages']['app_mcp']['missing']='';json.dump(d,open(p,'w'))\"" "B6 an MCP page with no declared service"
 mutant "search-core copied"             "sed -i 's#../ac_cloud-search/core#core#' build.json"                  "B7 search-core is not linked by reference"
 mutant "search declaration not baked"   "sed -i 's#ac_cloud-search/build.json#x/build.json#' $SCRIPT"          "B7 the build script does not bake Cloud Search"
-mutant "own parser defined"             "echo 'object Parsers' >> $KT/KgFleet.kt"                              "B7 this app defines its own"
+mutant "own parser defined"             "echo 'object Parsers' >> $CT/KgFleet.kt"                              "B7 this app defines its own"
 
 [ "$FAILS" -eq 0 ] && echo "ALL GREEN" || { echo "$FAILS FAILED"; exit 1; }

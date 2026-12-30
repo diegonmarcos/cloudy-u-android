@@ -154,7 +154,7 @@ mutate "build-logic unmaps fleet.kmp.app"              "$BL/build.gradle" "s=s.r
 mutate "build-logic unmaps fleet.kmp.lib"              "$BL/build.gradle" "s=s.replace(\"'fleet.KmpLibPlugin'\",\"'fleet.KmpAppPlugin'\")" "no longer maps fleet.kmp.lib"
 mutate "Kmp.groovy stops applying multiplatform"       "$BL/src/main/groovy/fleet/Kmp.groovy" "s=s.replace('org.jetbrains.kotlin.multiplatform','org.jetbrains.kotlin.jvm')" "no longer applies org.jetbrains.kotlin.multiplatform"
 mutate "KmpAppPlugin stops calling androidTarget()"    "$BL/src/main/groovy/fleet/KmpAppPlugin.groovy" "s=s.replace('kotlin.androidTarget()','kotlin.jvm()')" "no longer calls androidTarget()"
-mutate "the app's Android build stops adding commonMain" "$APP/app/build.gradle" "s=s.replace(\"srcDirs += 'src/commonMain/kotlin'\",'')" "W4 ac_cloud-c3"
+mutate "the app's Android build stops adding commonMain" "$APP/app/build.gradle" "s=s.replace(\"id 'fleet.kmp.app'\",\"id 'fleet.kmp.app' apply false\")" "W4 ac_cloud-c3"
 mutate "the app's web build stops compiling commonMain" "$APP/web/build.gradle.kts" "s=s.replace('\"../app/src/commonMain/kotlin\"','\"nowhere\"')" "W3 ac_cloud-c3"
 mutate "String.format in the app's commonMain"    "$AKT" "s+='\nval f = \"%d\".format(1)\n'" "is not wasm-pure: .format("
 mutate "a JVM import in the app's commonMain"      "$AKT" "s='import java.util.UUID\n'+s" "is not wasm-pure: import java."
@@ -178,6 +178,11 @@ green "an import of superapp.cgc in the app's commonMain" "$AKT" "s=re.sub(r'(?m
 green "an import of superapp.cad in the app's commonMain" "$AKT" "s=re.sub(r'(?m)^import .*$', 'import com.diegonmarcos.superapp.cad.ModelTable', s, count=1)"
 mutate "a still-Android lib (superapp.core) in the app's commonMain stays forbidden" "$AKT" "s=re.sub(r'(?m)^import .*$', 'import com.diegonmarcos.superapp.core.BackgroundNet', s, count=1)" "is not wasm-pure: import com.diegonmarcos."
 mutate "a package that only starts like an allowed one (superapp.cadmesh) stays forbidden" "$AKT" "s=re.sub(r'(?m)^import .*$', 'import com.diegonmarcos.superapp.cadmesh.MeshOps', s, count=1)" "is not wasm-pure: import com.diegonmarcos."
+# #2490 libs:contacts is Kotlin Multiplatform (merge, channels, import in commonMain)
+green "an import of superapp.contacts in the app's commonMain" "$AKT" "s=re.sub(r'(?m)^import .*$', 'import com.diegonmarcos.superapp.contacts.MergeEngine', s, count=1)"
+# #2490 :search-core (Cloud Search's module, linked by reference; its commonMain is held by baseline.modules and compiled by search-logic-wasm.yml)
+green "an import of cloudsearch.core in the app's commonMain" "$AKT" "s=re.sub(r'(?m)^import .*$', 'import com.diegonmarcos.cloudsearch.core.SearchEngine', s, count=1)"
+mutate "a package that only starts like it (cloudsearch.coreui) stays forbidden" "$AKT" "s=re.sub(r'(?m)^import .*$', 'import com.diegonmarcos.cloudsearch.coreui.Page', s, count=1)" "is not wasm-pure: import com.diegonmarcos."
 mutate "superapp.perms.* in the app's commonMain stays forbidden" "$AKT" "s=re.sub(r'(?m)^import .*$', 'import com.diegonmarcos.superapp.perms.PermsPlan', s, count=1)" "is not wasm-pure: import com.diegonmarcos."
 stage; rm -rf "$T/$APP/app/src/commonMain"
 out="$(python3 "$GUARD" "$T")"; rc=$?
