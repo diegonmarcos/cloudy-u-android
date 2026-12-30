@@ -2,9 +2,6 @@ package com.diegonmarcos.capitalfinterm
 
 import com.diegonmarcos.capitalfinterm.json.JSONArray
 import com.diegonmarcos.capitalfinterm.json.JSONObject
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.Executors
-import java.util.concurrent.TimeUnit
 
 /**
  * #1539 the in-app refresh of the CB snapshot: on demand (never polled), against the same APIs and by the same rules as scripts/gen-cb-snapshot.py. It reads only the
@@ -12,7 +9,7 @@ import java.util.concurrent.TimeUnit
  * country an indicator has no answering rule for is simply absent (the page shows 'n/a (no free source)'); nothing is typed or estimated here.
  */
 class CbRefresh(private val http: Http, private val decl: CbDecl, private val today: String, private val currentYear: Int) {
-    private val memo = ConcurrentHashMap<String, String>()   // "" = the source did not answer
+    private val memo = platformCache<String, String>()   // "" = the source did not answer
     private val histFrom = currentYear - decl.historyYears
     private val fcTo = currentYear + decl.forecastYears - 1
     private val byId = decl.countries.associateBy { it.id }
@@ -111,14 +108,12 @@ class CbRefresh(private val http: Http, private val decl: CbDecl, private val to
         return null
     }
 
-    private fun years(m: Map<Int, Double>): JSONObject = JSONObject().also { o -> m.toSortedMap().forEach { (y, v) -> o.put(y.toString(), Math.round(v * 10000.0) / 10000.0) } }
+    private fun years(m: Map<Int, Double>): JSONObject = JSONObject().also { o -> m.entries.sortedBy { it.key }.forEach { (y, v) -> o.put(y.toString(), javaRound(v * 10000.0) / 10000.0) } }
 
     /** Fetches every declared source and returns the snapshot JSON (the data/cb-snapshot.json schema). */
     fun run(): String {
         val pairs = decl.countries.flatMap { c -> decl.indicators.values.flatMap { i -> i.rules.filter { it.covers(c.id) }.flatMap { r -> urls(r, c) } } }.distinctBy { it.first }
-        val pool = Executors.newFixedThreadPool(6)
-        pairs.forEach { (u, ua) -> pool.execute { text(u, ua) } }
-        pool.shutdown(); pool.awaitTermination(10, TimeUnit.MINUTES)
+        platformParallel(6, 10 * 60_000L, pairs.map { (u, ua) -> { text(u, ua); Unit } })
         val countries = JSONObject()
         for (c in decl.countries) {
             val series = JSONObject()
@@ -140,7 +135,7 @@ class CbRefresh(private val http: Http, private val decl: CbDecl, private val to
                     main = JSONObject().put("source", decl.sources.getValue(r.src).label).put("release", got.release).put("vintage", today).put("rule", n).put("unit", r.unit.ifEmpty { ind.unit }).put("hist", years(hist)).put("fc", years(fc))
                     if (r.note.isNotEmpty()) main.put("note", r.note)
                     val y = got.ytd
-                    if (y != null && y.year >= currentYear && !fc.containsKey(currentYear)) main.put("ytd", JSONObject().put("year", y.year).put("value", Math.round(y.value * 10000.0) / 10000.0).put("through", y.through))
+                    if (y != null && y.year >= currentYear && !fc.containsKey(currentYear)) main.put("ytd", JSONObject().put("year", y.year).put("value", javaRound(y.value * 10000.0) / 10000.0).put("through", y.through))
                 }
                 if (main != null) { if (proj.length() > 0) main.put("cb_projection", proj); series.put(ind.id, main) }
             }

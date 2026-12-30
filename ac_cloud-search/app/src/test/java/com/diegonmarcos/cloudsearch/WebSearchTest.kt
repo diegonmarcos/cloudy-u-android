@@ -126,6 +126,16 @@ class WebSearchTest {
             assertEquals("fetch_all", pages.getJSONObject(pages.length() - 1).getString("id"))
             pages.remove(pages.length() - 1)
         }
+        // #2502 CGC Search is Cloud CGC with one added group, Repos; every page and group it had is still there
+        now.filter { it.getString("id") == "cgc" }.forEach {
+            assertEquals("Cloud CGC", it.getString("label"))
+            it.put("label", "CGC Search")
+            listOf("groups", "pages").forEach { key ->
+                val a = it.getJSONArray(key)
+                assertEquals(if (key == "groups") "repos" else "cgc_repos", a.getJSONObject(a.length() - 1).getString("id"))
+                a.remove(a.length() - 1)
+            }
+        }
         old.zip(now).forEach { (a, b) -> assertEquals(a.getString("id"), canonical(a), canonical(b)) }
     }
 

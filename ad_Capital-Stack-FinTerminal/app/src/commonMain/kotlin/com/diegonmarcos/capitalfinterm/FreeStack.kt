@@ -2,8 +2,9 @@ package com.diegonmarcos.capitalfinterm
 
 import com.diegonmarcos.capitalfinterm.json.JSONArray
 import com.diegonmarcos.capitalfinterm.json.JSONObject
-import java.io.IOException
-import java.net.URLEncoder
+import com.diegonmarcos.fleet.platform.PureCodec
+import com.diegonmarcos.fleet.platform.FleetClock
+import com.diegonmarcos.fleet.platform.FleetIOException
 
 /** A keyed source's key: the fleet secret the container reads ([env]), the phone's Config > Sources slot ([slot]), the request header. */
 data class FreeKey(val env: String, val slot: String, val header: String, val signup: String, val reason: String)
@@ -32,7 +33,7 @@ data class Filing(val form: String, val date: String, val accession: String, val
 enum class FreeState { READY, NEEDS_KEY, FLAG_OFF }
 
 /** The key a keyed source needs is missing: carries the declared reason, never a key. */
-class NeedsKey(reason: String) : IOException(reason)
+class NeedsKey(reason: String) : FleetIOException(reason)
 
 /**
  * #1416 the free, non-real-time stack (FRED, OpenFIGI, FMP, SEC EDGAR, Yahoo flagged), read from universe.json `free_stack`: the parsers
@@ -96,11 +97,11 @@ object FreeStack {
     fun gapMs(perMin: Int): Long = 60_000L / maxOf(1, perMin)
 
     /** Spaces calls to one source by its declared budget: [acquire] waits until the gap since the previous call has passed. */
-    class RateGate(perMin: Int, private val clock: () -> Long = System::currentTimeMillis, private val sleep: (Long) -> Unit = { Thread.sleep(it) }) {
+    class RateGate(perMin: Int, private val clock: () -> Long = { FleetClock.nowMs() }, private val sleep: (Long) -> Unit = { platformSleep(it) }) {
         private val gap = gapMs(perMin)
         private var last: Long? = null
 
-        @Synchronized fun acquire() {
+        fun acquire() = platformLocked(this) {
             val prev = last
             if (prev != null) {
                 val wait = prev + gap - clock()
@@ -191,7 +192,7 @@ object FreeStack {
     /** Yahoo v8 chart: closes per timestamp (`px:`), `events.dividends` (`div:`) and `events.splits` (`split:` = numerator / denominator). */
     fun yahooChart(body: String, symbol: String): List<FreeObs> {
         val r = runCatching { JSONObject(body).getJSONObject("chart").getJSONArray("result").getJSONObject(0) }.getOrNull() ?: return emptyList()
-        fun day(ts: Long) = java.time.Instant.ofEpochSecond(ts).atZone(java.time.ZoneOffset.UTC).toLocalDate().toString()
+        fun day(ts: Long) = utcDate(ts).toString()
         val out = ArrayList<FreeObs>()
         val t = r.optJSONArray("timestamp")
         val close = r.optJSONObject("indicators")?.optJSONArray("quote")?.optJSONObject(0)?.optJSONArray("close")
@@ -217,7 +218,7 @@ object FreeStack {
 
     // ------------------------------------------------------------------ direct fetch (the APK's own path)
 
-    private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
+    private fun enc(s: String) = PureCodec.encode(s)
 
     /** endpoint + path + params with `{code}` / `{cik}` filled and every parameter percent-encoded. */
     fun url(s: FreeSource, path: String, slots: Map<String, String>): String {
@@ -230,7 +231,7 @@ object FreeStack {
     /** The headers of one request: the honest fleet User-Agent with its contact (never a browser's), and a keyed source's key header. */
     fun headers(s: FreeSource, contact: String, key: String?): Map<String, String> {
         val h = LinkedHashMap<String, String>()
-        h["User-Agent"] = UrlHttp.AGENT + (if (contact.isNotEmpty()) " ($contact)" else "")
+        h["User-Agent"] = FIN_AGENT + (if (contact.isNotEmpty()) " ($contact)" else "")
         if (s.key != null) h[s.key.header] = key ?: throw NeedsKey(s.key.reason)
         return h
     }

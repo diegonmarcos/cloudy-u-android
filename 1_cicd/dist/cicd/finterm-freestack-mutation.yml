@@ -57,7 +57,7 @@ jobs:
           SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
         run: |
           set -u
-          F=ad_Capital-Stack-FinTerminal/app/src/main/java/com/diegonmarcos/capitalfinterm/FreeStack.kt
+          F=ad_Capital-Stack-FinTerminal/app/src/commonMain/kotlin/com/diegonmarcos/capitalfinterm/FreeStack.kt
           sh 1_cicd/dist/scripts/cloud-android-test-engine.sh unit "$WORK_DIR" || { echo "::error::the real tree is red"; exit 1; }
           missed=0
           while IFS='|' read -r name from to; do
@@ -86,6 +86,6 @@ jobs:
           fs-key-fetch|h[s.key.header] = key ?: throw NeedsKey(s.key.reason)|h[s.key.header] = key ?: ""
           fs-yahoo-last|for (id in order) answers|for (id in emptyList<String>()) answers
           fs-yahoo-flag|s.flag != null && !flagOn -> FreeState.FLAG_OFF|false -> FreeState.FLAG_OFF
-          fs-ua|h["User-Agent"] = UrlHttp.AGENT + (if (contact.isNotEmpty()) " ($contact)" else "")|h["User-Agent"] = UrlHttp.AGENT
+          fs-ua|h["User-Agent"] = FIN_AGENT + (if (contact.isNotEmpty()) " ($contact)" else "")|h["User-Agent"] = FIN_AGENT
           MUT
           exit $missed

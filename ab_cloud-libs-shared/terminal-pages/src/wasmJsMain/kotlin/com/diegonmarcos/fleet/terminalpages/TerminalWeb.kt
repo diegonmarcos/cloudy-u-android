@@ -4,6 +4,8 @@
 
 package com.diegonmarcos.fleet.terminalpages
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,11 +25,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.platform.Font
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.ComposeViewport
+import com.diegonmarcos.fleet.emoji.EmojiFallback
 import androidx.compose.runtime.DisposableEffect
 
 @JsFun("() => location.hash.slice(1)")
@@ -125,8 +129,13 @@ fun runTerminalWeb(unavailable: Map<String, String> = emptyMap()) {
         jsOnInput { tabs.input(it) }
         val font = FontFamily(Font("mono", webFont(false)), Font("mono-bold", webFont(true), FontWeight.Bold))
         ComposeViewport("root") {
-            TerminalWebApp(start, tabs, font)
-            LaunchedEffect(Unit) { jsReady(start) }
+            // the canvas clears white and the emoji probe draws white: the page is dark under it
+            Box(Modifier.fillMaxSize().background(Color.Black)) {
+                EmojiFallback {
+                    TerminalWebApp(start, tabs, font)
+                    LaunchedEffect(Unit) { jsReady(start) }
+                }
+            }
         }
     }
 }

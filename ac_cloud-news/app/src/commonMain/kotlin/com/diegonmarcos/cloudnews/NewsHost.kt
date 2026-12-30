@@ -8,6 +8,9 @@ interface NewsHost {
     suspend fun call(method: String, vararg args: String): String
     fun openExternal(url: String)
 
+    /** Whether the answers of [call] are the demo's ([DemoHost]); what a tab keeps across visits is stale when this flips. */
+    suspend fun demo(): Boolean = false
+
     /** Epoch millis. */
     fun now(): Long
     /** A picture, sampled no smaller than [minSide] pixels on its short side. */
@@ -61,3 +64,6 @@ interface EventsHost : NewsHost, PageKeys {
     suspend fun apifyRun(source: String, actor: String, input: String, cacheHours: Double, force: Boolean): String
     fun hasEventKey(id: String): Boolean
 }
+
+/** Everything the tabs need, one object per platform; [DemoHost] wraps it. */
+interface AppHost : MediaHost, EventsHost, FeedHost, ConfigsHost

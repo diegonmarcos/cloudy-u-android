@@ -5,6 +5,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.platform.Font
 import com.diegonmarcos.capitalfinterm.ui.fin.FinFontSet
 import com.diegonmarcos.fleet.platform.FleetContext
+import com.diegonmarcos.fleet.platform.FleetIOException
 import com.diegonmarcos.fleet.platform.FleetPlatform
 import com.diegonmarcos.fleet.platform.KvStore
 
@@ -48,4 +49,16 @@ actual fun platformFinFonts(): FinFontSet {
         plain = FontFamily(face("roboto_regular", FontWeight.Normal), face("roboto_medium", FontWeight.Medium), face("roboto_medium", FontWeight.SemiBold)),
         mono = FontFamily(face("noto_sans_mono_regular", FontWeight.Normal), face("noto_sans_mono_medium", FontWeight.Medium), face("noto_sans_mono_medium", FontWeight.SemiBold)),
     )
+}
+
+actual fun platformParallel(threads: Int, waitMs: Long, tasks: List<() -> Unit>) = tasks.forEach { it() }
+
+actual fun platformSleep(ms: Long): Unit = throw UnsupportedOperationException("a browser page cannot block to pace requests")
+
+actual fun platformLocked(lock: Any, block: () -> Unit) = block()
+
+/** No blocking GET on web yet: every call answers as an unreachable source does. */
+actual fun platformHttp(maxBytes: Int): Http = object : Http {
+    override fun get(url: String): String = throw FleetIOException("live sources are not on web yet")
+    override fun post(url: String): String = throw FleetIOException("live sources are not on web yet")
 }

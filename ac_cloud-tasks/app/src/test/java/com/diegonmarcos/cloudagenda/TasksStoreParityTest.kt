@@ -35,7 +35,10 @@ class TasksStoreParityTest {
     private fun open() = DocumentTasksStore(document, { ++docTick }, { "id${++docId}" })
     private val doc: TasksStore = open()
 
-    /** Everything a store holds, with each store's own ids replaced by the order they are first seen in. */
+    /**
+     * Everything a store holds, with each store's own ids replaced by the order they are first seen in. Creation times are compared
+     * as the order of the rows, not as numbers: the two stores read their clock a different number of times.
+     */
     private fun dump(s: TasksStore): String {
         val snap = s.snapshot()
         val names = HashMap<String, String>()
@@ -50,7 +53,7 @@ class TasksStoreParityTest {
                         t.tagIds.map { n(it) }.sorted() + "|" + t.attachments.map { "${it.kind} ${it.uri} ${it.label}" },
                 )
             }
-            ProposalStatus.entries.forEach { st -> s.proposals(st).forEach { p -> appendLine("R ${p.copy(id = n(p.id), taskId = n(p.taskId))}") } }
+            ProposalStatus.entries.forEach { st -> s.proposals(st).forEach { p -> appendLine("R ${p.copy(id = n(p.id), taskId = n(p.taskId), createdAt = 0)}") } }
             appendLine(s.agentConfig())
         }
     }

@@ -3,7 +3,11 @@ package com.diegonmarcos.capitalfinterm
 import com.diegonmarcos.capitalfinterm.json.JSONArray
 import com.diegonmarcos.capitalfinterm.json.JSONObject
 import com.diegonmarcos.fleet.platform.FleetDate
-import java.io.IOException
+import com.diegonmarcos.fleet.platform.FleetIOException
+import kotlin.math.abs
+import kotlin.math.floor
+import kotlin.math.ln
+import kotlin.math.sqrt
 
 /**
  * The per-item tables (data/dashboards.json `derive`): `performance` (one row per symbol, columns from [Performance.row]),
@@ -35,7 +39,7 @@ object Tables {
 
     /** Nothing answered for any item: an error state (with the first reason), never a table of dashes. */
     private fun <T : Map<String, ItemGot>> some(m: T): T {
-        if (m.values.all { it.got.isEmpty }) throw IOException(m.values.firstOrNull()?.why ?: "no data")
+        if (m.values.all { it.got.isEmpty }) throw FleetIOException(m.values.firstOrNull()?.why ?: "no data")
         return m
     }
 
@@ -61,7 +65,7 @@ object Tables {
         G20_BONDS -> g20Bonds(panel, f, http, today, c)
         EmCalc.CALC, EmCalc.CARRY -> EmCalc.panel(panel, f, http, today, c)
         WORLD_BONDS -> spreads(load(panel.copy(derive = MATRIX), source, f, http, today, c), f)
-        else -> throw IOException("unknown derive ${panel.derive}")
+        else -> throw FleetIOException("unknown derive ${panel.derive}")
     }
 
     // ------------------------------------------------------------------ FX vs PPP (#1374)
@@ -75,9 +79,9 @@ object Tables {
         }
         val rows = f.getJSONArray("rows").let { a -> (0 until a.length()).map { a.getJSONObject(it) } }
         val win = f.optLong("window_days", 30)
-        val fxSrc = Catalog.byId(c.sources, Catalog.str(f, "fx_source")) ?: throw IOException("no FX source declared")
+        val fxSrc = Catalog.byId(c.sources, Catalog.str(f, "fx_source")) ?: throw FleetIOException("no FX source declared")
         val wb = f.getJSONObject("wb")
-        val wbSrc = Catalog.byId(c.sources, Catalog.str(wb, "source")) ?: throw IOException("no World Bank source declared")
+        val wbSrc = Catalog.byId(c.sources, Catalog.str(wb, "source")) ?: throw FleetIOException("no World Bank source declared")
         val ccys = rows.filter { it.optString("no_fx").isEmpty() }.map { it.optString("ccy") } // a currency the ECB does not quote is not asked
         val fx = HashMap<String, MutableList<Pair<String, Double>>>()
         val body = JSONObject(http.get(Requests.url(fxSrc.endpoint, "/v1/${today.minusDays(400)}..$today", listOf("base" to "USD", "symbols" to ccys.joinToString(",")))))
@@ -184,7 +188,7 @@ object Tables {
             val cc = r.optString("cc")
             r.optString("ccy") to FxMatrix.row(r, fx[r.optString("ccy")].orEmpty(), ppp[cc].orEmpty(), cpi[cc].orEmpty(), cpi["US"].orEmpty(), bm[r.optString("a3")].orEmpty(), bm[usA3].orEmpty(), win, lags)
         }
-        if (by.values.all { it.isNull("today") }) throw IOException(fails.firstOrNull() ?: "no FX rate answered")
+        if (by.values.all { it.isNull("today") }) throw FleetIOException(fails.firstOrNull() ?: "no FX rate answered")
         val out = JSONArray().put(FxMatrix.dxyRow(dxy, by, lags))
         rows.forEach { out.put(by[it.optString("ccy")]) }
         return fxMatrixTable(panel, f, out, used.joinToString(" + "), fails)
@@ -286,7 +290,7 @@ object Tables {
                 if (x.isNotEmpty()) used += s.name
             }.onFailure { fails += "${s.name}: ${it.message}" }
         }
-        if (y.isEmpty()) throw IOException(fails.firstOrNull() ?: "no 10Y yield answered")
+        if (y.isEmpty()) throw FleetIOException(fails.firstOrNull() ?: "no 10Y yield answered")
         val out = JSONArray()
         rows.forEach { r -> out.put(G20Bonds.row(r, y[r.optString("cc")].orEmpty().sortedBy { it.first }, fx[r.optString("ccy")].orEmpty(), cpi, today, win, minDaily)) }
         return g20Table(panel, f, out, used.joinToString(" + "), fails)
@@ -351,7 +355,7 @@ object Tables {
 
     /** fetch.primary.api (/v1/bonds/em-usd) through the mesh, one call; the mesh off or no answer is an error state. */
     fun emUsd(panel: Panel, f: JSONObject, http: Http, c: ModelCtx): PanelData {
-        val api = c.api ?: throw IOException("mesh off: the EM USD bond table is served by the FinTerm container only")
+        val api = c.api ?: throw FleetIOException("mesh off: the EM USD bond table is served by the FinTerm container only")
         val path = Catalog.str(f.optJSONObject("primary") ?: JSONObject(), "api")
         return emUsdTable(panel, http.get(api.base.trimEnd('/') + path), api.source.name)
     }
@@ -378,7 +382,7 @@ object Tables {
             listOf(cc, Catalog.str(r, "currency").ifEmpty { FinFormat.DASH },
                 y?.optDouble("value")?.takeIf { it.isFinite() }?.let { finFmt("%.2f", it) } ?: FinFormat.DASH) + cells
         }
-        if (rows.isEmpty()) throw IOException("${by}: no EM bond row")
+        if (rows.isEmpty()) throw FleetIOException("${by}: no EM bond row")
         val note = listOfNotNull(Catalog.str(o, "method").ifEmpty { null }, if (why.isEmpty()) null else "— " + why.joinToString(", ")).joinToString(" ")
         return PanelData(panel.columns, rows, emptyList(), emptyList(), asOf, note, servedBy = by)
     }
@@ -402,7 +406,7 @@ object Tables {
                     val g = Feeds.parse(Catalog.str(p, "parse").ifEmpty { "finterm_v1" }, http.get(Requests.url(c.api.base, Catalog.str(p, "api"), filled(p, sl), sl)), Feeds.Opt(f, sym))
                     if (!g.isEmpty) return ItemGot(g, c.api.source.name, "")
                     why += "${c.api.source.name}: empty"
-                } catch (e: IOException) {
+                } catch (e: FleetIOException) {
                     why += "${c.api.source.name}: no answer"
                 }
             }
@@ -423,7 +427,7 @@ object Tables {
                 val g = Feeds.parse(conn, http.get(Requests.url(s.endpoint, Catalog.str(spec, "path"), filled(spec, sl), sl)), Feeds.Opt(spec, sym, s.paths))
                 if (!g.isEmpty) return ItemGot(g, s.name, "")
                 why += "${s.name}: empty"
-            } catch (e: IOException) {
+            } catch (e: FleetIOException) {
                 why += "${s.name}: no answer"
             }
         }
@@ -470,10 +474,10 @@ object Tables {
         val s = closes.filter { it.second > 0.0 }.sortedBy { it.first }
         val asOf = s.lastOrNull()?.first ?: return null
         val y = s.filter { !it.first.isBefore(asOf.minusYears(1)) }.map { it.second }
-        val r = y.zipWithNext { a, b -> Math.log(b / a) }
+        val r = y.zipWithNext { a, b -> ln(b / a) }
         if (r.size < 20) return null
         val m = r.average()
-        return Math.sqrt(r.sumOf { (it - m) * (it - m) } / (r.size - 1) * 252.0)
+        return sqrt(r.sumOf { (it - m) * (it - m) } / (r.size - 1) * 252.0)
     }
 
     /** Largest peak-to-trough fall over the last year, as a negative fraction (0.0 when it only rose); null with no data. */
@@ -490,7 +494,7 @@ object Tables {
         .distinctBy { it.first }.sortedBy { it.first }
 
     fun fmt(col: String, v: Double?): String = if (col == COL_VOL && v != null && v.isFinite()) finFmt("%.2f%%", v * 100.0)
-        else if (Cagr.isLong(col) && (v == null || !v.isFinite())) Cagr.NA else Performance.format(v)
+        else if (Cagr.isLong(col) && (v == null || !v.isFinite())) Cagr.NA else Performance.percent(v)
 
     /** Rows: the declared label (full name, ticker in the detail) and last close, then each declared return column. */
     fun performance(panel: Panel, f: JSONObject, got: Map<String, ItemGot>): PanelData {
@@ -589,7 +593,7 @@ object Tables {
     /** The cell at [t]: spot = the point at that tenor (none: null); forward = [Forward.rate] from [start] years for [t] years. */
     fun cell(curve: List<Pair<Double, Double>>, t: Double, forward: Boolean, start: Double): Double? =
         if (forward) Forward.rate(curve, start, t).takeIf { curve.isNotEmpty() && it.isFinite() }
-        else curve.firstOrNull { Math.abs(it.first - t) < 0.02 }?.second
+        else curve.firstOrNull { abs(it.first - t) < 0.02 }?.second
 
     /** GDP-weighted mean over the countries that have a value (weights renormalised); null when none does. */
     fun weighted(values: List<Pair<Double, Double?>>): Double? {
@@ -717,7 +721,7 @@ object Tables {
             servedBy = got.values.map { it.by }.filter { it.isNotEmpty() }.distinct().joinToString(" + "))
     }
 
-    private fun fmtYears(y: Double) = if (y == Math.floor(y)) "${y.toInt()}y" else "${y}y"
+    private fun fmtYears(y: Double) = if (y == floor(y)) "${y.toInt()}y" else "${y}y"
 
     private fun strings(a: JSONArray?): List<String> = if (a == null) emptyList() else (0 until a.length()).map { a.optString(it) }
 }

@@ -152,7 +152,7 @@
       "ship_has_published_nothing_guard": true,
       "ship_runs_testers": true,
       "unit_task_declared": true,
-      "unit_test_sources": 5,
+      "unit_test_sources": 6,
       "workflow": "ship-cloud-inbox.yml"
     },
     "ac_cloud-keyboard": {
@@ -233,7 +233,7 @@
       "ship_has_published_nothing_guard": true,
       "ship_runs_testers": true,
       "unit_task_declared": true,
-      "unit_test_sources": 6,
+      "unit_test_sources": 7,
       "workflow": "ship-cloud-news.yml"
     },
     "ac_cloud-nix-on-droid": {
@@ -377,7 +377,7 @@
       "ship_has_published_nothing_guard": true,
       "ship_runs_testers": true,
       "unit_task_declared": true,
-      "unit_test_sources": 58,
+      "unit_test_sources": 59,
       "workflow": "ship-capital-stack-finterminal.yml"
     },
     "ad_Hardtech-BioMed": {

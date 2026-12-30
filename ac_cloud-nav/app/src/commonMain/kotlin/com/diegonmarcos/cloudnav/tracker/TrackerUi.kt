@@ -156,7 +156,7 @@ fun EngineSettingsScreen(ui: EngineUi, a: EngineActions) {
             TriggerRow(EngineTags.MOTION, "Estimate position every", c.motionEverySteps, "steps", c.motionBySteps, ui.hasStepSensor,
                 { a.onConfig(c.copy(motionBySteps = it)) },
                 { a.onConfig(c.copy(motionEverySteps = EngineConfig.step(EngineConfig.STEPS_MOTION, c.motionEverySteps, it))) })
-            Text("Estimates use steps × step length (now ${"%.2f".format(ui.stepLengthM)} m, learned from accurate fixes) and the compass heading. They are marked predicted, with an uncertainty radius.",
+            Text("Estimates use steps × step length (now ${fixed(ui.stepLengthM, 2)} m, learned from accurate fixes) and the compass heading. They are marked predicted, with an uncertainty radius.",
                 color = p.textSecondary, style = MaterialTheme.typography.bodySmall)
         }
 

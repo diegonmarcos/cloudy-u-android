@@ -2588,6 +2588,8 @@
       "stores_images",
       "stores_bin",
       "general",
+      "build",
+      "source",
       "about"
     ],
     "docs": {

@@ -141,6 +141,16 @@ class Matrix(private val http: FleetHttpEngine, val session: MatrixSession) {
         rooms[roomId]?.let { it.tags = if (on) it.tags + ARCHIVE_TAG else it.tags - ARCHIVE_TAG }
     }
 
+    /** The HTTP pusher of this install: ids only, so no message text passes the gateway. [on] false removes it. */
+    suspend fun pusher(pushKey: String, gateway: String, on: Boolean) {
+        val body = json(
+            "app_id" to "com.diegonmarcos.cloudinbox", "pushkey" to pushKey, "kind" to if (on) "http" else null,
+            "app_display_name" to "Cloud Inbox", "device_display_name" to "Cloud Inbox", "lang" to "en",
+            "data" to mapOf("url" to gateway, "format" to "event_id_only"),
+        )
+        send("POST", "/pushers/set", body)
+    }
+
     /** The direct room with the bridge's bot (made on first use), with the login command sent to it. */
     suspend fun bridgeLogin(n: Network): String {
         val bot = "@${n.bot}:" + session.userId.substringAfter(':')

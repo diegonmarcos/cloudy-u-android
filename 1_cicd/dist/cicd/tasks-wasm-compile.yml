@@ -1,0 +1,48 @@
+# #2490 Cloud Tasks' src/commonMain compiles for Kotlin/Wasm: the APK build only proves it for Android, so a JVM-only call in the shared code
+# would otherwise pass CI. Compile only, nothing is published.
+name: tasks-wasm-compile
+on:
+  push:
+    branches: [main]
+    paths:
+      - "ac_cloud-tasks/app/build.gradle"
+      - "ac_cloud-tasks/build.gradle"
+      - "ac_cloud-tasks/settings.gradle"
+      - "ac_cloud-tasks/build.json"
+      - "ac_cloud-tasks/app/src/commonMain/**"
+      - "ac_cloud-tasks/app/src/wasmJsMain/**"
+      - "ab_cloud-libs-shared/build-logic/**"
+      - "ab_cloud-libs-shared/libs/platform/src/commonMain/**"
+      - "ab_cloud-libs-shared/libs/platform/src/wasmJsMain/**"
+      - "ab_cloud-libs-shared/libs/platform/build.gradle"
+      - "ab_cloud-libs-shared/libs/ui-kit/src/commonMain/**"
+      - "1_cicd/src/cicd/tasks-wasm-compile.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: tasks-wasm-compile-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+      - name: Android build environment (JDK, SDK, Gradle with cache; throwaway keystore, nothing is signed)
+        uses: ./.github/actions/android-compile-env
+        with:
+          app: ac_cloud-tasks
+      - name: Compile the shared code and the web host for Kotlin/Wasm (:app:compileKotlinWasmJs)
+        working-directory: ac_cloud-tasks
+        env:
+          YARN_IGNORE_PATH: "1"
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.BITWARDEN_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
+          GITHUB_ACTOR: ${{ github.actor }}
+        run: gradle -Pfleet.wasm=true :app:compileKotlinWasmJs --no-daemon --no-configuration-cache --console=plain

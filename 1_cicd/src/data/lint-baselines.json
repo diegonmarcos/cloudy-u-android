@@ -242,7 +242,7 @@
   "ac_cloud-c3-webserver": {
    "detekt:InstanceOfCheckForException": 1,
    "ktlint:no-semi": 1,
-   "ktlint:no-unused-imports": 2
+   "ktlint:no-unused-imports": 1
   },
   "ac_cloud-calc": {
    "ktlint:no-unused-imports": 18
@@ -311,7 +311,7 @@
    "ktlint:no-unused-imports": 4
   },
   "ac_cloud-nav": {
-   "ktlint:no-unused-imports": 12,
+   "ktlint:no-unused-imports": 9,
    "ktlint:parse-or-internal-error": 1
   },
   "ac_cloud-news": {

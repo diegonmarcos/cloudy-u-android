@@ -526,7 +526,7 @@
         "Tap a bridged network to sign it in through its bot.",
         "Use the side buttons to filter or to jump to a space."
       ],
-      "privacy": "No ads and no third-party trackers. Messages stay on the owner's servers; the account tokens stay in this app's private storage. Encrypted Matrix messages are not decrypted here.",
+      "privacy": "No ads and no third-party trackers. Push goes through the fleet's own ntfy, never Google. Messages stay on the owner's servers; the account tokens stay in this app's private storage. Encrypted Matrix messages are not decrypted here.",
       "backends": [],
       "related": [
         {
@@ -538,8 +538,25 @@
     }
   },
   "background_network": {
+    "jobs": [
+      {
+        "id": "push-stream",
+        "metered": "allowed",
+        "max_attempts": 3,
+        "why": "#2498 PushService holds one ntfy JSON stream for this install's topic: a keepalive every 45 s and one small message per push; any network, or messages would only arrive on Wi-Fi."
+      }
+    ],
     "_doc": "#2030 This app's on-device stores, shown by name in Configs > Cache & Data (libs:ui-nav-bars FleetCacheStores); a folder over 1 MB that no store covers shows as undeclared. Rule: 1_cicd/src/data/cache-stores.json.",
     "stores": [
+      {
+        "id": "push",
+        "label": "Push topic",
+        "path": "shared_prefs/cloud_inbox_push.xml",
+        "what": "This install's random ntfy topic, whether it listens, and the id of the last message read.",
+        "refetch_cost": "None: a new topic is registered.",
+        "invalidation": "Kept.",
+        "survives_update": true
+      },
       {
         "id": "accounts",
         "label": "Account tokens",
@@ -562,7 +579,9 @@
   },
   "perms": {
     "_doc": "#1360 every grant this app needs, by libs:perms catalogue id (needs), and the fleet apps that do work for it with the grants THEY must hold (helpers). The ONE declaration: generated into assets/app-perms.json (cloud-android-perms-guard.py --write), drawn by Configs > General > Perms (libs:perms AppPermsSection) with live state, Grant / Open and Grant all, asked at first run (first_run), and reported as 'Missing permission X - Grant' when an operation fails (PermsGate). perms-guard fails when code uses a gated API or another app's engine that is not declared here, or when the manifest and this list disagree.",
-    "needs": [],
+    "needs": [
+      "notifications"
+    ],
     "helpers": [],
     "first_run": "libs:perms",
     "grants": [

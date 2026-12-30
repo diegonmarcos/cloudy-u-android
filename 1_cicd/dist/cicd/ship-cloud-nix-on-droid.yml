@@ -609,6 +609,7 @@ jobs:
           aa_cloud-superapp/data/constellation-fleet.json
           ab_cloud-libs-shared/build-logic
           ab_cloud-libs-shared/libs/gitsync/fonts/RobotoMono
+          ab_cloud-libs-shared/libs/platform/src/wasmJsMain/kotlin/com/diegonmarcos/fleet/emoji
           ab_cloud-libs-shared/libs/terminal-core/src/commonMain
           ab_cloud-libs-shared/terminal-pages
           ab_cloud-libs-shared/web-host

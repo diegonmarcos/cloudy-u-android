@@ -1,6 +1,6 @@
 pluginManagement {
-    // #2490 fleet.kmp.lib, for :shared (the web build only, until its checksums cover the APK build too)
-    if (providers.gradleProperty("fleet.wasm").orNull == "true") includeBuild("../ab_cloud-libs-shared/build-logic")
+    // #2490 fleet.kmp.lib, for :shared: the web build, and -Pfleet.shared=true until the APK build's checksums cover it
+    if (providers.gradleProperty("fleet.wasm").orNull == "true" || providers.gradleProperty("fleet.shared").orNull == "true") includeBuild("../ab_cloud-libs-shared/build-logic")
     repositories {
         google()
         maven { name = "MavenCentralGoogleMirror"; url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
@@ -41,7 +41,7 @@ dependencyResolutionManagement {
 }
 rootProject.name = "Camera"
 include(":app")
-if (providers.gradleProperty("fleet.wasm").orNull == "true") {
+if (providers.gradleProperty("fleet.wasm").orNull == "true" || providers.gradleProperty("fleet.shared").orNull == "true") {
     include(":shared")
     // :shared's seams (libs:platform, whose Android side names web-core)
     include(":libs:platform")

@@ -1,6 +1,6 @@
 plugins {
     id 'com.android.application'
-    id 'org.jetbrains.kotlin.android'
+    id 'fleet.kmp.app'   // #2502 Kotlin Multiplatform: androidTarget, src/commonMain (wasm target once web.kind is wasm)
     id 'org.jetbrains.kotlin.plugin.compose'
 }
 
@@ -249,10 +249,6 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = '17' }
-
-    // #2353 what the web build compiles too (web.shared): the APK and the generated web host read the same files
-    sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
 }
 
 dependencies {

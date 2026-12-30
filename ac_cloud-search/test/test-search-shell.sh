@@ -312,8 +312,8 @@ if ui.get("bottom_nav") != ["scrapers", "research", "cgc", "websearch", "image",
     bad.append("S10 ui.bottom_nav is not scrapers, research, cgc, websearch, image, video, models3d")
 if [x.get("id") for x in ui.get("sections") or []][:7] != ui.get("bottom_nav"):
     bad.append("S10 ui.sections do not start with the island's items, in order")
-if [secs.get(i, {}).get("label") for i in ui.get("bottom_nav") or []] != ["Web KG Store", "Research", "CGC Search", "Search", "Image", "Videos", "3D Models"]:
-    bad.append("S10 the island's labels are not Web KG Store, Research, CGC Search, Search, Image, Videos, 3D Models")
+if [secs.get(i, {}).get("label") for i in ui.get("bottom_nav") or []] != ["Web KG Store", "Research", "Cloud CGC", "Search", "Image", "Videos", "3D Models"]:
+    bad.append("S10 the island's labels are not Web KG Store, Research, Cloud CGC, Search, Image, Videos, 3D Models")
 # #2502 Web KG Store is two rows: today's four pages, and Fetching, which the build fills from search.sources
 wk = secs.get("scrapers") or {}
 if wk.get("nav_mode") != "horizontal_two_rows" or [(g.get("id"), g.get("pages")) for g in wk.get("groups") or []] != [("scrappers", ["sitefiles", "apify", "cloudflare", "selfhosted"]), ("fetching", ["fetch_all"])]:
@@ -368,7 +368,7 @@ for sid, ids in want_v.items():
     if [q.get("id") for q in (secs.get(sid) or {}).get("pages") or []] != ids:
         bad.append("S10 ui.sections[%s] pages are not %s" % (sid, ", ".join(ids)))
 # CGC is a two-row section: every page in exactly one group
-for sid, groups in (("cgc", [("cloud_cgc", ["cloud_semantic", "cloud_graph"]), ("me_cgc", ["me_semantic", "me_graph"])]),):
+for sid, groups in (("cgc", [("cloud_cgc", ["cloud_semantic", "cloud_graph"]), ("me_cgc", ["me_semantic", "me_graph"]), ("repos", ["cgc_repos"])]),):
     sec_ = secs.get(sid) or {}
     if sec_.get("nav_mode") != "horizontal_two_rows":
         bad.append("S10 ui.sections[%s] is not horizontal_two_rows" % sid)
@@ -687,7 +687,7 @@ mutate vertical-undeclared-hidden build.json 's.replace("\"jobs\",\n        \"gr
 mutate fetching-hand-listed build.json 's.replace("\"fetch_all\"\n            ]", "\"fetch_all\", \"fetch_x\"\n            ]")' "S10 ui.sections[scrapers] is not the two rows"
 mutate cgc-service-undeclared build.json 's.replace("\"service\": \"cgc-pvt-mcp\"", "\"service\": \"cgc-ghost-mcp\"")' "S14 search.cgc index mecgc names service cgc-ghost-mcp"
 mutate private-index-opened build.json 's.replace("\"needs_account\": true", "\"needs_account\": false")' "S14 the private index mecgc does not wait"
-mutate repo-in-both-indexes build.json 's.replace("\"cloud-me-pvt-data\",\n            \"cloud-me-pvt-my-ai\"", "\"cloud-data\",\n            \"cloud-u-android\"")' "S14 a repository is in both"
+mutate repo-in-both-indexes build.json 's.replace("\"cloud-me-pvt-data\",\n            \"cloud-me-pvt-my-ai\"", "\"cloud-data\",\n            \"cloudy-u-android\"")' "S14 a repository is in both"
 mutate cgc-section-undispatched "$J/ui/SearchShell.kt" 's.replace("\"cgc\" -> CgcSection(state)", "")' "S14 SearchShell does not dispatch Research and the CGC section"
 mutate graph-tool-dropped "$J/data/FleetCalls.kt" 's.replace("Cgc.GRAPH_TOOL", "\"x\"")' "S14 FleetCalls does not call both tools"
 mutate private-gate-dropped "$J/data/FleetCalls.kt" 's.replace("if (ix.needsAccount && token == null)", "if (false)")' "S14 FleetCalls does not hold the private index behind the Account sign-in"

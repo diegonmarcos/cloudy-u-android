@@ -695,6 +695,7 @@ jobs:
           ab_cloud-libs-shared/libs/fleetconfigs-xray/build.gradle
           ab_cloud-libs-shared/libs/fleetconfigs-xray/src/commonMain
           ab_cloud-libs-shared/libs/gitsync/fonts/RobotoMono
+          ab_cloud-libs-shared/libs/platform/src/wasmJsMain/kotlin/com/diegonmarcos/fleet/emoji
           ab_cloud-libs-shared/libs/terminal-core/build.gradle
           ab_cloud-libs-shared/libs/terminal-core/src/commonMain
           ab_cloud-libs-shared/libs/theme-background/build.gradle

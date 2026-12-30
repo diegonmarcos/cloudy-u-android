@@ -197,8 +197,8 @@
    "size": 3227
   },
   "shared/app-perms": {
-   "sha256": "2edafe02853fa2dbed5088e7064f92bd21ad9aca4290f05487525ad2e549950e",
-   "size": 26220
+   "sha256": "ed2c100786cf04454f8c090e27c005c299c5682f559be1465dc835beb2de4415",
+   "size": 26244
   },
   "shared/appstore-controls": {
    "sha256": "d5a8e343379627f935dd75c970495c9a6d0bb67d27a3bc7f6153bbfadab17666",
@@ -245,7 +245,7 @@
    "size": 2151
   },
   "shared/constellation-fleet": {
-   "sha256": "eae2a2c5fb2acff7e5449ca9c823d2e4d5450637097098803e152b18cc1a4d5b",
+   "sha256": "6f9b910fe81440115302a8b5e587ce21a72438cb2a081965670e21718827f006",
    "size": 59864
   },
   "shared/data-sources": {
@@ -261,8 +261,8 @@
    "size": 5135
   },
   "shared/fleet-perms": {
-   "sha256": "a5d5979fdb02d4fec3d1d9c1b0a1dea275e19dc08f472ad51c9023c2aaaf2a38",
-   "size": 9916
+   "sha256": "b43f64ea76ce25f944e9e637028ec7e325ed3793bd0d888ee4eaf70af340fffc",
+   "size": 10082
   },
   "shared/games-catalogue": {
    "sha256": "584603f76edfa07a590fa88cc3d05852fc931d84fe8dc0726d5cbbc230109d64",

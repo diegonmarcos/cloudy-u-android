@@ -6,14 +6,17 @@ import android.util.LruCache
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.net.URL
 
-/** The page's localStorage: while its Configs are the page's, both sides read and write the one copy. */
+/** The page's localStorage, read once to copy the choices it kept into the app's own store. */
 interface PageStore {
+    /** Returns when the page (and so its storage) can answer. */
+    suspend fun ready()
     suspend fun get(key: String): String?
-    suspend fun set(key: String, value: String)
 }
 
 /** #2490 the phone's [NewsHost]: the engine calls go through [NewsBridge], the same door the page uses. */
@@ -24,9 +27,15 @@ class AndroidNewsHost(
     private val player: () -> MediaPlayerOverlay?,
     private val page: PageStore,
     private val onSavedChanged: () -> Unit,
-) : MediaHost, EventsHost, FeedHost {
+) : AppHost {
     private val handles = context.getSharedPreferences("media_handles", Context.MODE_PRIVATE)
     private val images = LruCache<String, ImageBitmap>(64)
+    private val choices = context.getSharedPreferences("news_page", Context.MODE_PRIVATE)
+    private val copying = Mutex()
+    private val native = object : PageKeys {
+        override suspend fun stored(key: String): String? = choices.getString(key, null)
+        override suspend fun store(key: String, value: String) { choices.edit().putString(key, value).apply() }
+    }
 
     override suspend fun call(method: String, vararg args: String): String = withContext(Dispatchers.IO) {
         when (method) {
@@ -55,6 +64,10 @@ class AndroidNewsHost(
             "refresh" -> bridge.refresh()
             "refreshStatus" -> bridge.refreshStatus()
             "config" -> bridge.config()
+            "setConfig" -> bridge.setConfig(args[0])
+            "setTopicEnabled" -> bridge.setTopicEnabled(args[0], args[1])
+            "addTopic" -> bridge.addTopic(args[0], args[1])
+            "removeTopic" -> bridge.removeTopic(args[0])
             else -> error("unknown method $method")
         }
     }
@@ -89,9 +102,35 @@ class AndroidNewsHost(
 
     override fun hasEventKey(id: String): Boolean = JSONObject(bridge.eventHasKey(id)).optBoolean("has")
 
-    override suspend fun stored(key: String): String? = page.get(key)
+    override suspend fun stored(key: String): String? {
+        copyOnce()
+        return native.stored(key)
+    }
 
-    override suspend fun store(key: String, value: String) = page.set(key, value)
+    override suspend fun store(key: String, value: String) {
+        copyOnce()
+        native.store(key, value)
+    }
+
+    /** #2490 the page kept these in localStorage: copied under the same keys before the first read, once. */
+    private suspend fun copyOnce() = copying.withLock {
+        if (choices.getBoolean(COPIED, false)) return@withLock
+        page.ready()
+        PageStorage.copy(page::get, native)
+        choices.edit().putBoolean(COPIED, true).apply()
+    }
+
+    override fun configure(method: String, vararg args: String): String = when (method) {
+        "setKey" -> media.setKey(args[0])
+        "apifyConfig" -> bridge.apifyConfig()
+        "apifySetBackend" -> bridge.apifySetBackend(args[0])
+        "apifySetSelfUrl" -> bridge.apifySetSelfUrl(args[0])
+        "apifySetCfMode" -> bridge.apifySetCfMode(args[0])
+        "apifySetWorkerUrl" -> bridge.apifySetWorkerUrl(args[0])
+        "apifySetAccount" -> bridge.apifySetAccount(args[0])
+        "apifySetToken" -> bridge.apifySetToken(args[0], args[1])
+        else -> error("unknown method $method")
+    }
 
     override suspend fun fetch(url: String, force: Boolean): String = withContext(Dispatchers.IO) {
         val answer = media.fetchNow(url, if (force) "force" else "auto")
@@ -116,5 +155,9 @@ class AndroidNewsHost(
 
     override fun playerMode(mini: Boolean, slot: MediaSlot) {
         player()?.setMode(if (mini) MediaPlayerOverlay.MODE_MINI else MediaPlayerOverlay.MODE_INLINE, slot.left, slot.top, slot.width, slot.height)
+    }
+
+    private companion object {
+        const val COPIED = "copied_from_page"
     }
 }
