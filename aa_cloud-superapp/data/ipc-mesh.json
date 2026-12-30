@@ -3182,6 +3182,16 @@
    ],
    "endpoints": [
     {
+     "id": "op:buro/device-key",
+     "kind": "op",
+     "name": "buro/device-key",
+     "method": "fleet.ipc.v1",
+     "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA",
+     "level": "signature",
+     "source": "ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/App.kt",
+     "callers": []
+    },
+    {
      "permission": "com.diegonmarcos.cloud.permission.CONSTELLATION_DATA",
      "level": "signature",
      "source": "ac_cloud-me/app/src/main/AndroidManifest.xml",

@@ -3450,6 +3450,7 @@
     "background/act",
     "background/card",
     "background/report",
+    "buro/device-key",
     "diagnostics/crashes",
     "diagnostics/logcat",
     "docs",
