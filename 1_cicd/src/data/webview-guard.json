@@ -12,6 +12,7 @@
   ],
   "pending": [],
   "usages": [
+    {"app": "libs:ui-nav-bars", "usage": "#2484 the embedded web shell of Settings > Source: the app's own published Html-Wasm or Html-Js build, unpacked into app storage and served over WebViewAssetLoader", "profile": "APP_PAGE", "file": "ab_cloud-libs-shared/libs/ui-nav-bars/src/webShell/kotlin/com/diegonmarcos/superapp/fleetconfigs/FleetWebView.kt", "chrome": "none"},
     {
       "app": "libs:platform",
       "usage": "#2216 the WebPane seam of the shared UI (WebPane(url) in src/commonMain): a third-party page inside a screen (Cloud Me's Lnktree, News, Contacts once they flip); the same screen on the wasm draws an iframe of the same URL",

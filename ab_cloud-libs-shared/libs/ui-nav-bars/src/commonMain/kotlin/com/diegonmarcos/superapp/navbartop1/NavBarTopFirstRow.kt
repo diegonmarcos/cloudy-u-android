@@ -106,7 +106,10 @@ import com.diegonmarcos.superapp.fleetconfigs.fleetConfigsEntryLabel
 import com.diegonmarcos.superapp.navbartop2.SubPageRequests
 import com.diegonmarcos.superapp.navbartop2.SecondRowIcons
 import com.diegonmarcos.superapp.fleetconfigs.FleetHomeScreen
+import com.diegonmarcos.superapp.fleetconfigs.FleetSettingsPage
 import com.diegonmarcos.superapp.fleetconfigs.FleetSettingsScreen
+import com.diegonmarcos.superapp.fleetconfigs.FleetSettingsStrip
+import com.diegonmarcos.superapp.fleetconfigs.FleetWebShell
 import com.diegonmarcos.superapp.fleetconfigs.appHomeSection
 import com.diegonmarcos.superapp.themebg.ThemeBackground
 import com.diegonmarcos.superapp.themebg.ThemeColors
@@ -555,18 +558,22 @@ public fun NavBarTopFirstRowScaffold(
     // #2484 Home: the app's own Home section when it declares one, else the grid generated from its declared pages.
     var homeOpen by rememberSaveable { mutableStateOf(false) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
+    var settingsAt by rememberSaveable { mutableStateOf(FleetSettingsPage.DefaultConfigs) }
+    // #2484 the host's Profile and Apps Configs are Settings subpages, however the app got there.
+    val subpage = if (profileOpen) FleetSettingsPage.Profile else if (openSection == "configs") FleetSettingsPage.AppsConfigs else null
     val homePages = mergedParentPages(urlUriPages, sections)
     val openHome: () -> Unit = {
         ProfileRoutes.closeAll()
         val own = appHomeSection(homePages)
         if (own != null) navigate(HierarchyEntry(own.id, own.label, 0, own.id, selected = false)) else homeOpen = true
     }
-    val openSettings: () -> Unit = { settingsOpen = true }
+    val openSettings: () -> Unit = { settingsAt = FleetSettingsPage.DefaultConfigs; settingsOpen = true }
     if (homeOpen) FleetHomeScreen(homePages, dark, onDismiss = { homeOpen = false }) { t ->
         homeOpen = false
         navigate(HierarchyEntry(t.page, t.label, if (t.page == t.section) 0 else 1, t.section, selected = false))
     }
-    if (settingsOpen) FleetSettingsScreen(homePages, dark, onDismiss = { settingsOpen = false }, onProfile = onAccount, onAppConfigs = configs)
+    if (settingsOpen) FleetSettingsScreen(homePages, dark, onDismiss = { settingsOpen = false }, onProfile = onAccount, onAppConfigs = configs, initial = settingsAt)
+    FleetWebShell(dark)
     val cleanDrawerBody: @Composable ColumnScope.(close: () -> Unit) -> Unit = { close ->
         CleanDrawerContent(
             model = cleanModel, labels = labels,
@@ -612,7 +619,8 @@ public fun NavBarTopFirstRowScaffold(
             barVisible = barVisible && !collapse.collapsed,
             topRow = { c ->
                 val slot = c.actionsContent
-                Box((if (profileOpen) Modifier.background(ProfileCover.Top) else Modifier.background(underlay)).testTag(TopFirstRowTags.UNDERLAY)) {
+                Column((if (profileOpen) Modifier.background(ProfileCover.Top) else Modifier.background(underlay))) {
+                Box(Modifier.testTag(TopFirstRowTags.UNDERLAY)) {
                 val urlUriAi: () -> Unit = { if (hostAi != null) hostAi() else c.toggleAi() }
                 // The Clean row (no path popup) keeps the Url-Uri button; the Classic row's path dropdown carries the same groups (amendment 7).
                 val urlUriControl: @Composable () -> Unit = {
@@ -631,6 +639,8 @@ public fun NavBarTopFirstRowScaffold(
                     leading = if (profileOpen) ({ ProfileLeading(ThemeBackground.colors(dark)) }) else null,
                     onConfigsUi = openGeneral, onConfigsAbout = openAbout,
                 )
+                }
+                if (subpage != null) FleetSettingsStrip(subpage, dark, onProfile = onAccount, onAppConfigs = configs) { p -> settingsAt = p; settingsOpen = true }
                 }
             },
             content = { CompositionLocalProvider(LocalSubPageRequests provides requests, LocalBreadcrumbLeaf provides leafState, content = content) },

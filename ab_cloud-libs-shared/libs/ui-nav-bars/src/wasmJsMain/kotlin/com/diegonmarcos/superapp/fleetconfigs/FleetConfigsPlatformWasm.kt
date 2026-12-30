@@ -18,6 +18,7 @@ import com.diegonmarcos.fleet.platform.get
 import com.diegonmarcos.superapp.fleetconfig.BuiltFrom
 import com.diegonmarcos.superapp.themebg.ThemeColors
 import kotlinx.browser.document
+import kotlinx.browser.localStorage
 import kotlinx.browser.window
 import kotlinx.coroutines.await
 import kotlinx.coroutines.launch
@@ -205,3 +206,14 @@ internal actual fun platformOs(): FleetOs = FleetOs.Browser
 internal actual fun platformTheme(ctx: NavContext): FleetTheme? = null
 
 internal actual fun platformSetTheme(ctx: NavContext, theme: FleetTheme) {}
+
+internal actual fun platformUiPref(ctx: NavContext, key: String): String? = localStorage.getItem("nav_ui/$key")
+
+internal actual fun platformSetUiPref(ctx: NavContext, key: String, value: String?) {
+    if (value == null) localStorage.removeItem("nav_ui/$key") else localStorage.setItem("nav_ui/$key", value)
+}
+
+internal actual fun platformWebShellAvailable(): Boolean = false
+
+@Composable
+internal actual fun platformWebShell(choice: FleetWebChoice) {}

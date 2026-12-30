@@ -325,3 +325,17 @@ internal actual fun platformSetTheme(ctx: NavContext, theme: FleetTheme) {
     }
     (ctx.getSystemService(android.content.Context.UI_MODE_SERVICE) as? android.app.UiModeManager)?.setApplicationNightMode(mode)
 }
+
+internal actual fun platformUiPref(ctx: NavContext, key: String): String? =
+    ctx.getSharedPreferences("nav_ui", android.content.Context.MODE_PRIVATE).getString(key, null)
+
+internal actual fun platformSetUiPref(ctx: NavContext, key: String, value: String?) {
+    ctx.getSharedPreferences("nav_ui", android.content.Context.MODE_PRIVATE).edit().putString(key, value).apply()
+}
+
+internal actual fun platformWebShellAvailable(): Boolean = FleetWebView.AVAILABLE
+
+@Composable
+internal actual fun platformWebShell(choice: FleetWebChoice) {
+    FleetWebView.Page(choice)
+}
