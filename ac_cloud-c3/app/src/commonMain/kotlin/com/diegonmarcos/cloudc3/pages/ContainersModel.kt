@@ -48,7 +48,8 @@ object ContainersModel {
         val names: List<String> get() = entries.map { it.name }
     }
 
-    val OPS_FIELDS = listOf("run_class", "run_class_source", "idle_after_min", "mem_limit", "cpus", "framework", "volumes", "depends_on", "backup")
+    // #2485 old_name: the container name before it was renamed to its category path (both keep resolving)
+    val OPS_FIELDS = listOf("old_name", "run_class", "run_class_source", "idle_after_min", "mem_limit", "cpus", "framework", "volumes", "depends_on", "backup")
 
     val EMPTY = Catalog(emptyList(), emptyList())
 
