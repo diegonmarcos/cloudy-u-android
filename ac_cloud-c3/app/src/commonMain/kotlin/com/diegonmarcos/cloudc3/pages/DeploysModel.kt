@@ -566,7 +566,7 @@ object DeploysModel {
     /** Per Host: VM (free disk, RAM) > class. */
     private fun byHost(items: List<Item>, note: (String) -> String): List<Line2> = items.groupBy { it.host }.flatMap { (host, of) ->
         val head = Line2.Head(0, host, host, listOf("${of.size}", note(host)).filter { it.isNotBlank() }.joinToString(" \u00B7 "))
-        val groups = listOf("NONE" to "Not declared", "VM" to "VM") + CLASS_GROUPS + listOf("PHONE" to "Phone", "APP" to "Apps", "EVENT" to "Deploy events")
+        val groups = listOf("NONE" to "Not declared", "VM" to "VM") + CLASS_GROUPS + listOf("PHONE" to "Phone", "APP" to "Apps", "BIN" to "Binaries", "STATIC" to "Static pages", "EVENT" to "Deploy events")
         listOf<Line2>(head) + groups.flatMap { (cls, label) ->
             val rows = of.filter { it.runClass == cls }
             if (rows.isEmpty()) emptyList() else listOf<Line2>(Line2.Head(1, "$host/$label", label, "${rows.size}")) + rows.map { Line2.Of(it) }

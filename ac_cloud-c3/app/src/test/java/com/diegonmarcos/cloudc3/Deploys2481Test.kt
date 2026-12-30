@@ -4,6 +4,7 @@ import com.diegonmarcos.cloudc3.C3Nav.Target
 import com.diegonmarcos.cloudc3.pages.DeployActions
 import com.diegonmarcos.cloudc3.pages.DeployBins
 import com.diegonmarcos.cloudc3.pages.DeployContainers
+import com.diegonmarcos.cloudc3.pages.DeployWebapps
 import com.diegonmarcos.cloudc3.pages.DeploySort
 import com.diegonmarcos.cloudc3.pages.DeploysModel
 import com.diegonmarcos.cloudc3.pages.DeploysModel.Page
@@ -136,6 +137,16 @@ class Deploys2481Test {
         val deb = DeployBins.items(DeployBins.Kind.DEB, Deploys2481Fixture.binReads(), Deploys2481Fixture.NOW).single()
         assertEquals(listOf("c3-store", "0.1.0", "amd64", "c3-store_0.1.0_amd64.deb"), listOf(deb.name, deb.text("version"), deb.text("arch"), deb.text("asset")))
         for (c in DeployBins.columns(DeployBins.Kind.DEB)) assertTrue(c.id, deb.text(c.id).isNotBlank())
+    }
+
+    @Test
+    fun `every view draws every row of every page, the webapps and the binaries too`() {
+        val doc = DeployWebapps.parse(java.io.File(FleetFixtures.moduleDir(), "data/webapps_declared.json").readText())
+        val sets = DeployWebapps.Shelf.entries.map { DeployWebapps.items(Page.DEPLOYED, it, doc, emptyMap()) } +
+            DeployBins.Kind.entries.map { DeployBins.items(it, Deploys2481Fixture.binReads(), Deploys2481Fixture.NOW) } +
+            listOf(DeploysModel.items(Page.DEPLOYED, Deploys2481Fixture.input()))
+        for (items in sets) for ((view, _) in DeploysModel.VIEWS)
+            assertEquals(view, items.map { it.key }.sorted(), DeploysModel.ordered(DeploysModel.lines(items, view) { "" }).map { it.key }.sorted())
     }
 
     @Test
