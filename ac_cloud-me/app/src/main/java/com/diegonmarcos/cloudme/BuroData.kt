@@ -40,8 +40,11 @@ object BuroData {
     /** Swappable so a live loader (libs:gh + libs:fleet-data-client) or a test fake can replace the default. */
     @Volatile var source: BuroSource = BuroSource { _, _ -> BuroState.SignedOut }
 
-    /** The phone's own X25519 key for sealed packs (me-secrets). Null until the phone has generated and PUBLISHED one; a sealed pack then stays [BuroState.NoAccess]. */
+    /** The phone's own X25519 key for sealed packs (me-secrets), installed by [BuroDeviceKey]. Null when this phone cannot hold one; a sealed pack then stays [BuroState.NoAccess]. */
     @Volatile var deviceKey: DeviceKey? = null
+
+    /** The public half of [deviceKey] (base64 raw X25519), what a bake seals to. */
+    @Volatile var devicePublicKey: String? = null
 
     fun load(ctx: Context, pack: String): BuroState = runCatching { source.load(ctx, pack) }
         .getOrElse { BuroState.Error(it.message ?: "load failed") }
