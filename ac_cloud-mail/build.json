@@ -59,83 +59,14 @@
         "label": "Sender",
         "icon": "person",
         "background": "theme",
-        "_doc": "#2183 Sender: the mails by sender, grouped by sender (the existing grouped-by-sender list). One row: the declared sender categories of the 10___ SENDER family (#2214 codes 1A1..1C4 and 1Z9 in ac_cloud-mail's TagPages, the #2180 a___ codes aa..al, zz kept as their rollback fallback); Own Domains is the #2214 1C4 category (the owner's own domains, before #2214 inside Others). #2204 the State row (All | Unread | Read) is gone: Unread Groups, Unread Mails and Read Mails are filters of the list. The first page's id is the route.",
+        "_doc": "#2183 Sender: the mails by sender, grouped by sender. #2488 the rows and chips are GENERATED from the server's declared folder tree under 10___ SENDER (app/src/commonMain/.../ui/tags/SenderNav.kt): one row per 1A___..1Z___ folder, one chip per folder below it, All first; nothing is listed here. row_labels are the short names of the rows by folder code; a row not named there shows its folder's title.",
+        "row_labels": {"1A": "Institutions", "1B": "Cons & Media", "1C": "Tech & Corp", "1Z": "People & Unkn"},
         "nav_mode": "horizontal_two_rows",
         "pages": [
           {
             "id": "sender",
             "label": "All",
             "icon": "inbox"
-          },
-          {
-            "id": "sender-travel",
-            "label": "Travel",
-            "icon": "flight"
-          },
-          {
-            "id": "sender-gov",
-            "label": "Gov",
-            "icon": "account_balance"
-          },
-          {
-            "id": "sender-socials",
-            "label": "Socials",
-            "icon": "forum"
-          },
-          {
-            "id": "sender-finance",
-            "label": "Bank/Finance",
-            "icon": "payments"
-          },
-          {
-            "id": "sender-work",
-            "label": "Work",
-            "icon": "work"
-          },
-          {
-            "id": "sender-dev",
-            "label": "Dev & Tech",
-            "icon": "code"
-          },
-          {
-            "id": "sender-shopping",
-            "label": "Shopping",
-            "icon": "inventory_2"
-          },
-          {
-            "id": "sender-subscriptions",
-            "label": "Subscriptions",
-            "icon": "rss_feed"
-          },
-          {
-            "id": "sender-utilities",
-            "label": "Utilities",
-            "icon": "bolt"
-          },
-          {
-            "id": "sender-personal",
-            "label": "Personal",
-            "icon": "person"
-          },
-          {
-            "id": "sender-education",
-            "label": "Education",
-            "icon": "menu_book"
-          },
-          {
-            "id": "sender-house",
-            "label": "House",
-            "icon": "home"
-          },
-          {
-            "id": "sender-own",
-            "label": "Own Domains",
-            "icon": "dns"
-          },
-          {
-            "id": "sender-others",
-            "label": "Others",
-            "icon": "folder"
           }
         ],
         "groups": [
@@ -144,21 +75,7 @@
             "label": "Sender",
             "icon": "person",
             "pages": [
-              "sender",
-              "sender-travel",
-              "sender-gov",
-              "sender-socials",
-              "sender-finance",
-              "sender-work",
-              "sender-dev",
-              "sender-shopping",
-              "sender-subscriptions",
-              "sender-utilities",
-              "sender-personal",
-              "sender-education",
-              "sender-house",
-              "sender-own",
-              "sender-others"
+              "sender"
             ]
           }
         ]

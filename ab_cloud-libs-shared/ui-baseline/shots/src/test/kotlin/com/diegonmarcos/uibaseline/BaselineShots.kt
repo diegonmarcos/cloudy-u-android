@@ -1,6 +1,8 @@
 package com.diegonmarcos.uibaseline
 
 import com.diegonmarcos.testshots.Shots
+import app.sterna.ui.tags.SenderFolder
+import app.sterna.ui.tags.SenderNav
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -139,6 +141,27 @@ abstract class BaselineShots(private val device: String) {
     @Test fun fleetCalc() = fleet("ac_cloud-calc", "Cloud Calc", "calculator", "calc")
     @Test fun fleetTasks() = fleet("ac_cloud-tasks", "Cloud Tasks", "tasks", "calendar")
     @Test fun fleetC3() = fleet("ac_cloud-c3", "Cloud C3", "projects", "prj-unix-superapp")   // #2207 the Containers tab became Projects (#2047/#2171): a two-level section with a leaf page
+
+    /** #2488 Cloud Mail's Sender rows, generated from the declared folder tree by the file the app compiles (SenderNav.kt). */
+    @Test fun mailSenderRows() {
+        val ui = build("ac_cloud-mail").getJSONObject("ui")
+        val sections = ui.getJSONArray("sections")
+        val labels = (0 until sections.length()).map { sections.getJSONObject(it) }.first { it.getString("id") == SenderNav.ALL }.getJSONObject("row_labels")
+        val at = arrayOfNulls<String>(4)
+        val folders = File(repo, "ac_cloud-mail/app/src/test/resources/sender-tree-2488.txt").readLines()
+            .filter { it.isNotBlank() && !it.startsWith("#") }.mapIndexed { i, line ->
+                val (depth, name, unread, total) = line.split("|")
+                val d = depth.toInt()
+                at[d] = "f$i"
+                SenderFolder("f$i", if (d == 0) null else at[d - 1], name, unread.toInt(), total.toInt())
+            }
+        val base = NavDecl.parse(sections, ui.getJSONArray("bottom_nav").toString(), ui.optString("default_section")).section(SenderNav.ALL)!!
+        val section = SenderNav.section(base, folders, labels.keys().asSequence().associateWith { labels.getString(it) })
+        org.junit.Assert.assertEquals(listOf("Institutions", "Cons & Media", "Tech & Corp", "People & Unkn"), section.groups.map { it.label })
+        shot("mail-sender-rows") {
+            Column(Modifier.fillMaxSize().themeBackground(dark = true)) { NavBarTopSecondRows(section, SenderNav.ALL, {}, Modifier.fillMaxWidth(), underTopChrome = false) }
+        }
+    }
 
     /** A fleet app's chrome as its shell draws it: NavBarTopFirstRow, NavBarTopSecondRow, the page, NavBarBottom. */
     private fun fleet(dir: String, app: String, sectionId: String, pageId: String) {

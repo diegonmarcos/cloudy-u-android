@@ -18,6 +18,8 @@ tasks.register('copySuperappDrawables', Copy) {
 android {
     // #2445 the one screenshot helper of every JVM suite (ab_cloud-libs-shared/test-shots)
     sourceSets.test.java.srcDir('../../test-shots')
+    // #2488 Cloud Mail's generated Sender rows (the pure file the app compiles), drawn here over the declared tree
+    sourceSets.test.java.srcDir('../../../ac_cloud-mail/app/src/commonMain/kotlin/app/sterna/ui/tags')
     namespace 'com.diegonmarcos.uibaseline'
     compileSdk 36
     defaultConfig { minSdk 26 }

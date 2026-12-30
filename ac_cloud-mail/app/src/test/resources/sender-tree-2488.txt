@@ -1,0 +1,32 @@
+# #2488 the declared sender tree (user-comm_tools-stalwart mail-rules-general.json folder_children under 10___ SENDER).
+# <depth>|<folder name>|<unread>|<total>; depth 3 is a per-sender tag folder the server creates.
+0|10___ 📇 SENDER|0|0
+1|1A___ 🏛️ Institutions & Services|0|0
+2|1A1 💰 Finance & Banking|0|0
+3|sender-1a1.example|3|76
+2|1A2 🏛️ Gov & Legal|0|0
+3|sender-1a2.example|2|2
+2|1A3 ⚡ Utilities & Telecom|0|0
+3|sender-1a3.example|3|6
+2|1A4 🎓 Education & Health|0|0
+1|1B___ 🛍️ Consumer & Media|0|0
+2|1B1 🛍️ Retail & Commerce|0|0
+3|sender-1b1.example|2|2
+2|1B2 ✈️ Travel & Hospitality|0|0
+3|sender-1b2.example|3|10
+2|1B3 🏡 Property & Home|0|0
+3|sender-1b3.example|3|564
+2|1B4 📰 Media & Publishing|0|0
+3|sender-1b4.example|3|10
+1|1C___ 💻 Tech & Corporate|0|0
+2|1C1 💻 Dev, Cloud & SaaS|0|0
+3|sender-1c1.example|3|30593
+2|1C2 💬 Social Networks|0|0
+3|sender-1c2.example|3|10
+2|1C3 💼 B2B & Agencies|0|0
+2|1C4 🤖 Own Domains|0|0
+3|sender-1c4.example|3|228
+1|1Z___ 👤 People & Unknown|0|0
+2|1Z1 🧑‍🤝‍🧑 Personal & Human|0|0
+2|1Z9 🗣️ Unknown|0|0
+3|sender-1z9.example|3|220

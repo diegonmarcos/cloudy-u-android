@@ -6,6 +6,8 @@ import app.sterna.ui.inbox.ListView
 import app.sterna.ui.inbox.ListViewPrefs
 import app.sterna.ui.inbox.ListFilter
 import app.sterna.ui.inbox.TagReadScope
+import com.diegonmarcos.superapp.bottomnav.NavPage
+import com.diegonmarcos.superapp.bottomnav.NavSection
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
@@ -51,14 +53,8 @@ class TagPages2183Test {
     }
 
     @Test fun `row labels follow the ticket`() {
-        val sender = labels("sender")
-        assertEquals(
-            listOf("All", "Travel", "Gov", "Socials", "Bank/Finance", "Work", "Dev & Tech", "Shopping", "Subscriptions", "Utilities", "Personal", "Education", "House", "Own Domains", "Others"),
-            rows("sender")[0].map { sender.getValue(it) },
-        )
-        // #2204 the State row (All | Unread | Read) is gone: read and unread are filters of the list
-        assertEquals(1, rows("sender").size)
-        assertEquals(1, TagPages.SENDER.rows.size)
+        // #2488 Sender's chips are generated from the folder tree (SenderNav2488Test); only All is declared
+        assertEquals(listOf("All"), rows("sender")[0].map { labels("sender").getValue(it) })
         val proj = labels("proj")
         assertEquals(listOf("All", "Me", "Work", "C3", "Others"), rows("proj")[0].map { proj.getValue(it) })
         assertEquals(listOf("All", "Newsletters", "Alerts", "Informs", "Others"), rows("proj")[1].map { proj.getValue(it) })
@@ -95,17 +91,24 @@ class TagPages2183Test {
         box("iic", "IIc 📰 Newsletters"), box("iiib", "IIIb 🏷️ Ads"), box("junk", "Spam", role = "junk"),
     )
 
+    /** #2488 the pages as drawn over [on]: Sender generated from the folders, Proj and Pipes as declared. */
+    private fun pages(on: List<Mailbox>): List<TagPageSpec> {
+        val base = NavSection("sender", "Sender", "person", listOf(NavPage("sender", "All", "inbox")))
+        val sender = SenderNav.section(base, on.map { SenderFolder(it.id, it.parentId, it.name) }, emptyMap())
+        return listOf(TagPages.sender(sender), TagPages.PROJ, TagPages.PIPES)
+    }
+
     private fun ids(pageId: String, on: List<Mailbox> = tree): List<String> {
-        val spec = TagPages.ALL.first { s -> s.option(pageId) != null }
+        val spec = pages(on).first { s -> s.option(pageId) != null }
         return resolveTagIds(spec.option(pageId)!!.pick as TagPick.Tags, on)
     }
 
     @Test fun `a family title selects the whole family, a tag selects itself and what is filed below it`() {
         assertEquals(setOf("s", "s1a", "s1b", "s1c", "s1z", "tr", "sk", "fi", "bk", "own", "dm", "unk", "x"), ids("sender").toSet())
-        assertEquals(setOf("tr", "sk"), ids("sender-travel").toSet())
-        assertEquals(setOf("fi", "bk"), ids("sender-finance").toSet())
-        assertEquals("#2214 1C4 Own Domains is its own option, not inside Others", setOf("own", "dm"), ids("sender-own").toSet())
-        assertEquals(setOf("unk", "x"), ids("sender-others").toSet())
+        assertEquals(setOf("tr", "sk"), ids("sender-1B2").toSet())
+        assertEquals(setOf("fi", "bk"), ids("sender-1A1").toSet())
+        assertEquals("#2214 1C4 Own Domains is its own option, not inside Others", setOf("own", "dm"), ids("sender-1C4").toSet())
+        assertEquals(setOf("unk", "x"), ids("sender-1Z9").toSet())
         assertEquals("All of Proj is 2A Proj (was 00___ PROJ): Info and Bulk have rows of their own", setOf("p", "me", "buro", "work", "c3", "st", "build", "oth"), ids("proj").toSet())
         assertEquals(setOf("me", "buro"), ids("proj-me").toSet())
         assertEquals(setOf("work"), ids("proj-work").toSet())
@@ -127,9 +130,7 @@ class TagPages2183Test {
 
     @Test fun `every option names its 2214 code first, and no page reaches the META, PIPES-root or Archive folders`() {
         val want = mapOf(
-            "sender" to "10___", "sender-travel" to "1B2", "sender-gov" to "1A2", "sender-socials" to "1C2", "sender-finance" to "1A1", "sender-work" to "1C3",
-            "sender-dev" to "1C1", "sender-shopping" to "1B1", "sender-subscriptions" to "1B4", "sender-utilities" to "1A3", "sender-personal" to "1Z1",
-            "sender-education" to "1A4", "sender-house" to "1B3", "sender-own" to "1C4", "sender-others" to "1Z9",
+            "sender" to "10___",
             "proj" to "2A___", "proj-me" to "2A1___", "proj-work" to "2A2", "proj-c3" to "2A3___", "proj-others" to "2AZ",
             "proj-info-all" to "2B1", "proj-newsletters" to "2B1", "proj-alerts" to "2B2", "proj-informs" to "2B3", "proj-info-others" to "2BZ",
             "proj-bulk-all" to "2C1", "proj-ads" to "2C1", "proj-spam" to "2C2",
@@ -137,7 +138,7 @@ class TagPages2183Test {
         )
         val got = TagPages.ALL.flatMap { it.rows }.flatMap { it.options }.associate { it.pageId to (it.pick as TagPick.Tags).codes.first() }
         assertEquals(want, got)
-        for (o in TagPages.ALL.flatMap { it.rows }.flatMap { it.options }) {
+        for (o in pages(tree).flatMap { it.rows }.flatMap { it.options }) {
             val reached = resolveTagIds(o.pick as TagPick.Tags, tree).toSet()
             assertTrue("${o.pageId} reaches META", reached.none { it in setOf("meta", "h4", "fh") })
             assertTrue("${o.pageId} reaches Archive", "arch" !in reached)
@@ -147,13 +148,12 @@ class TagPages2183Test {
 
     @Test fun `on the 2180 tree (before the apply, or after a rollback) every page selects what it selected before 2214`() {
         assertEquals(setOf("s", "aa", "sk", "ad", "bk"), ids("sender", tree2180).toSet())
-        assertEquals(setOf("aa", "sk"), ids("sender-travel", tree2180).toSet())
+        assertEquals(setOf("aa", "sk"), ids("sender-aa", tree2180).toSet())
         assertEquals(setOf("p30", "p41"), ids("proj-c3", tree2180).toSet())
         assertEquals(setOf("ia"), ids("pipes", tree2180).toSet())
         assertEquals(setOf("iiib"), ids("proj-ads", tree2180).toSet())
         assertEquals(setOf("junk"), ids("proj-spam", tree2180).toSet())
         assertEquals(setOf("iiib", "junk"), ids("proj-bulk-all", tree2180).toSet())
-        assertEquals("Own Domains is new in 2214: nothing on the old tree", emptyList<String>(), ids("sender-own", tree2180))
     }
 
     @Test fun `a tag the server has not shipped yet selects nothing, so its row shows the empty state`() {

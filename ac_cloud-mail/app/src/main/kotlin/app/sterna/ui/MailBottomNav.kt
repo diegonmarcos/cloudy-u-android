@@ -55,7 +55,11 @@ fun BottomNavBar(nav: NavController, currentRoute: String, content: @Composable 
     }
     // #2183 Mail and Alerts left the bar: their routes still name their section in the title and the path, with no pill selected.
     val shownSection = selected ?: mailNav.sections.firstOrNull { it.pages.firstOrNull()?.id == currentRoute }?.id
-    val openSection = mailNav.section(shownSection)
+    // #2488 the Sender section as generated from the folder tree, so the path and the dropdown name its chips.
+    val shownNav = com.diegonmarcos.superapp.bottomnav.NavDecl(
+        mailNav.bottomNav, mailNav.sections.map { s -> app.sterna.ui.tags.SenderNavState.section?.takeIf { it.id == s.id } ?: s },
+    )
+    val openSection = shownNav.section(shownSection)
     val account = com.diegonmarcos.superapp.bottomnav.rememberAccountLauncher()
     val ai = rememberSuperAppAiLauncher()
     val entries = mailEntries()
@@ -71,7 +75,7 @@ fun BottomNavBar(nav: NavController, currentRoute: String, content: @Composable 
         title = stringResource(itemDescription(shownSection ?: "home")),
         // #2203 a section whose first page carries the section's own name (Home / Home) is one entry of the path, not two.
         hierarchy = openSection?.let { sec -> titleHierarchy(sec, sec.pages.firstOrNull { it.id == currentRoute }?.takeUnless { it.label == sec.label }?.id) }.orEmpty(),
-        sections = mailNav.sections,  // #1483 every declared section, bar and off-bar
+        sections = shownNav.sections,  // #1483 every declared section, bar and off-bar
         // a page entry of the dropdown that is a route of its own (Home > Webmail) opens that route; any other entry opens its section
         onNavigate = { e ->
             // #2183 a page of Sender, Proj or Pipes is a row option of its section's route, never a route: the section opens and its strips take the pick.

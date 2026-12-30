@@ -586,7 +586,7 @@ private fun pagingQuery(
     shape: ListShape = ListShape.NONE,
     memberScopes: Set<Pair<String, String>> = emptySet(),
 ): SimpleSQLiteQuery = SimpleSQLiteQuery(
-    pagingSql(scopes.size, sort, unreadOnly, shape, memberPairIndexes(scopes, memberScopes)),
+    pagingSql(scopes.size, sort, unreadOnly, shape, memberPairIndexes(scopes, memberScopes), compactScope(scopes)),
     scopeArgs(scopes, memberPairIndexes(scopes, memberScopes)).toTypedArray(),
 )
 
@@ -597,9 +597,17 @@ private fun pagingQuery(
  *  #1837: a pair listed in [memberPairs] (its index in the scope list; the folders the core's feed files extra messages in, see
  *  `EmailDao.observeExtraScopes`) ALSO selects the messages the server files in that mailbox through `email_mailboxes`. It binds
  *  four values instead of two (account, mailbox, account, mailbox): [scopeArgs] builds the binds for every clause. Every other
- *  pair, and every list with no such folder, is the legacy two-bind text, so its plan is unchanged (`ConversationIndexPlanSqlTest`). */
-internal fun folderScopeSql(scopeCount: Int, table: String, memberPairs: Set<Int> = emptySet()): String =
-    if (scopeCount == 0) "0" else List(scopeCount) { i ->
+ *  pair, and every list with no such folder, is the legacy two-bind text, so its plan is unchanged (`ConversationIndexPlanSqlTest`).
+ *
+ *  #2488 [oneAccount] (see [compactScope]): MANY folders of one account (the Sender page's All, ~220 tag folders) are two `IN` lists,
+ *  each served by an index, never one OR per folder with its own membership subquery: that text took minutes over 40 000 rows, so the
+ *  page stayed empty. */
+internal fun folderScopeSql(scopeCount: Int, table: String, memberPairs: Set<Int> = emptySet(), oneAccount: Boolean = false): String =
+    if (scopeCount == 0) "0" else if (oneAccount) {
+        fun marks(n: Int) = List(n) { "?" }.joinToString()
+        "($table.accountId = ? AND $table.mailboxId IN (${marks(scopeCount)}))" + if (memberPairs.isEmpty()) "" else
+            " OR ($table.accountId = ? AND $table.id IN (SELECT emailId FROM email_mailboxes WHERE accountId = ? AND mailboxId IN (${marks(memberPairs.size)})))"
+    } else List(scopeCount) { i ->
         if (i !in memberPairs) {
             "($table.accountId = ? AND $table.mailboxId = ?)"
         } else {
@@ -610,9 +618,20 @@ internal fun folderScopeSql(scopeCount: Int, table: String, memberPairs: Set<Int
 
 /** The binds of ONE [folderScopeSql] clause over [scopes]: (account, mailbox) per pair, twice for a pair in [memberPairs]. */
 internal fun scopeArgs(scopes: List<Pair<String, String>>, memberPairs: Set<Int> = emptySet()): List<String> =
-    scopes.flatMapIndexed { i, (account, mailbox) ->
+    if (compactScope(scopes)) {
+        val account = scopes.first().first
+        listOf(account) + scopes.map { it.second } +
+            if (memberPairs.isEmpty()) emptyList() else listOf(account, account) + memberPairs.sorted().map { scopes[it].second }
+    } else scopes.flatMapIndexed { i, (account, mailbox) ->
         if (i in memberPairs) listOf(account, mailbox, account, mailbox) else listOf(account, mailbox)
     }
+
+/** #2488 above this many folders, all of one account, a list's scope is written in [folderScopeSql]'s `IN` form. */
+internal const val COMPACT_SCOPE_FOLDERS = 16
+
+/** Whether [scopes] take the `IN` form: asked by [scopeArgs] and by every query builder, so text and binds cannot disagree. */
+internal fun compactScope(scopes: List<Pair<String, String>>): Boolean =
+    scopes.size > COMPACT_SCOPE_FOLDERS && scopes.all { it.first == scopes.first().first }
 
 /** The indexes in [scopes] of the pairs [memberScopes] names: what [folderScopeSql] takes as `memberPairs`. */
 internal fun memberPairIndexes(scopes: List<Pair<String, String>>, memberScopes: Set<Pair<String, String>>): Set<Int> =
@@ -627,6 +646,7 @@ internal fun pagingSql(
     unreadOnly: Boolean,
     shape: ListShape = ListShape.NONE,
     memberPairs: Set<Int> = emptySet(),
+    oneAccount: Boolean = false,
 ): String {
     val orderBy = when (sort) {
         SortOrder.DATE_DESC -> "sortKey DESC"
@@ -636,13 +656,13 @@ internal fun pagingSql(
         SortOrder.UNREAD_FIRST -> "seen ASC, sortKey DESC"
         SortOrder.FLAGGED_FIRST -> "flagged DESC, sortKey DESC"
     }
-    return "SELECT * FROM emails WHERE ${listRowsWhereSql(scopeCount, unreadOnly, shape, memberPairs)} ORDER BY $orderBy"
+    return "SELECT * FROM emails WHERE ${listRowsWhereSql(scopeCount, unreadOnly, shape, memberPairs, oneAccount)} ORDER BY $orderBy"
 }
 
 /** WHICH ROWS the flat list holds, sort excluded. ONE clause, shared by the two readers that must
  *  not disagree — [pagingSql] and [selectionIdsSql], what "Select all" takes (#126). */
-internal fun listRowsWhereSql(scopeCount: Int, unreadOnly: Boolean, shape: ListShape = ListShape.NONE, memberPairs: Set<Int> = emptySet()): String {
-    val scope = folderScopeSql(scopeCount, "emails", memberPairs)
+internal fun listRowsWhereSql(scopeCount: Int, unreadOnly: Boolean, shape: ListShape = ListShape.NONE, memberPairs: Set<Int> = emptySet(), oneAccount: Boolean = false): String {
+    val scope = folderScopeSql(scopeCount, "emails", memberPairs, oneAccount)
     val seenFilter = (if (unreadOnly) " AND seen = 0" else "") + shape.whereSql("emails")
     val notSnoozed = " AND ${notSnoozedSql("emails")}"
     return "($scope)$seenFilter$notSnoozed"
@@ -661,8 +681,8 @@ internal fun listCountSql(scopeCount: Int, shape: ListShape = ListShape.NONE): S
 
 /** The keys "Select all" may take: the same rows [pagingSql] draws, projected to (accountId, id).
  *  Bind order is [pagingQuery]'s. */
-internal fun selectionIdsSql(scopeCount: Int, unreadOnly: Boolean, shape: ListShape = ListShape.NONE, memberPairs: Set<Int> = emptySet()): String =
-    "SELECT accountId, id FROM emails WHERE ${listRowsWhereSql(scopeCount, unreadOnly, shape, memberPairs)}"
+internal fun selectionIdsSql(scopeCount: Int, unreadOnly: Boolean, shape: ListShape = ListShape.NONE, memberPairs: Set<Int> = emptySet(), oneAccount: Boolean = false): String =
+    "SELECT accountId, id FROM emails WHERE ${listRowsWhereSql(scopeCount, unreadOnly, shape, memberPairs, oneAccount)}"
 
 internal fun selectionIdsQuery(
     scopes: List<Pair<String, String>>,
@@ -670,7 +690,7 @@ internal fun selectionIdsQuery(
     shape: ListShape = ListShape.NONE,
     memberScopes: Set<Pair<String, String>> = emptySet(),
 ): SimpleSQLiteQuery = SimpleSQLiteQuery(
-    selectionIdsSql(scopes.size, unreadOnly, shape, memberPairIndexes(scopes, memberScopes)),
+    selectionIdsSql(scopes.size, unreadOnly, shape, memberPairIndexes(scopes, memberScopes), compactScope(scopes)),
     scopeArgs(scopes, memberPairIndexes(scopes, memberScopes)).toTypedArray(),
 )
 
@@ -752,7 +772,7 @@ internal fun conversationQuery(
     val chipClause = perClause + sent.flatMap { listOf(it.first, it.second) }
     val args = perClause + chipClause + perClause
     return SimpleSQLiteQuery(
-        conversationSql(scopes.size, sort, unreadOnly, sent.size, shape, memberPairIndexes(scopes, memberScopes)),
+        conversationSql(scopes.size, sort, unreadOnly, sent.size, shape, memberPairIndexes(scopes, memberScopes), compactScope(scopes)),
         args.toTypedArray(),
     )
 }
@@ -768,6 +788,7 @@ internal fun conversationSql(
     sentMailboxCount: Int = 0,
     shape: ListShape = ListShape.NONE,
     memberPairs: Set<Int> = emptySet(),
+    oneAccount: Boolean = false,
 ): String {
     // The grouping key: the conversation (thread id, else the message's own id) — or, when grouping by
     // SENDER, the lower-cased address (else the message's own id, which keeps an address-less row alone) —
@@ -779,9 +800,9 @@ internal fun conversationSql(
         else -> "COALESCE($t.threadId, $t.id)"
     }
     val shapeWhere = shape.whereSql("emails")
-    val scope = folderScopeSql(scopeCount, "emails", memberPairs)
+    val scope = folderScopeSql(scopeCount, "emails", memberPairs, oneAccount)
     val scopeC = scope
-    val scopeOuter = folderScopeSql(scopeCount, "e", memberPairs)
+    val scopeOuter = folderScopeSql(scopeCount, "e", memberPairs, oneAccount)
     val sentAlternatives = " OR (accountId = ? AND mailboxId = ?)".repeat(sentMailboxCount)
     val notSnoozed = notSnoozedSql("emails")
     val notSnoozedOuter = notSnoozedSql("e")

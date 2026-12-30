@@ -7,9 +7,9 @@
 #   N3  app/build.gradle.kts bakes UI_BOTTOM_NAV, UI_SECTIONS_B64 and UI_DEFAULT_SECTION from build.json::ui
 #   N4  the item table is DERIVED from NavDecl (no literal BottomNavItem list in Kotlin) and the island is fed from it
 #   N5  no hand-rolled tab widget in the app: the All|Unread folder tabs are the shared PageTabs
-#   N6  (#2214) the Sender, Proj and Pipes rows select the declared 10/20/30 tree: every declared page of the three sections has ONE
+#   N6  (#2214, #2488) the Proj and Pipes rows (Sender: All only, the rest generated from the folder tree) select the declared 10/20/30 tree: every declared page of the three sections has ONE
 #       TagOption in TagPages.kt, its FIRST code is the #2214 code of that page (1A1.., 2A1___.., 3A1..), the #2180 code it replaces is
-#       kept behind it (rollback), and Sender carries the new 1C4 Own Domains page
+#       kept behind it (rollback), and SenderNav.kt lists no category
 #   N7  (#2214 M9-M11) Intelligence is a declared section off the bar: three rows (Smart Folders, Search, OpenRouter) of three
 #       pages, the first page the served route `intel`, the others row options (no composable of their own), opened from the dropdown
 set -uo pipefail
@@ -58,15 +58,12 @@ if grep -rqE '\b(TabRow|ScrollableTabRow|PrimaryTabRow|TabLayout|NavigationBar)\
 has "$UI/inbox/InboxScreen.kt" 'NavBarTopSecondRow(' "the folder drawer's All|Unread strip is the shared NavBarTopSecondRow"
 
 echo "== N6: the tag pages select the #2214 codes =="
-python3 - "$APP/build.json" "$UI/tags/TagPages.kt" <<'PY' && ok "Sender/Proj/Pipes: every declared page selects its #2214 code first, its #2180 code kept behind it, Own Domains (1C4) declared" || bad "the tag pages do not select the declared #2214 codes"
+python3 - "$APP/build.json" "$UI/tags/TagPages.kt" "$APP/app/src/commonMain/kotlin/app/sterna/ui/tags/SenderNav.kt" <<'PY' && ok "Proj/Pipes: every declared page selects its #2214 code first, its #2180 code kept behind it; Sender declares All only, its chips generated" || bad "the tag pages do not select the declared #2214 codes"
 import json, re, sys
 ui = json.load(open(sys.argv[1], encoding="utf-8"))["ui"]
 kt = open(sys.argv[2], encoding="utf-8").read()
 want = {  # page -> (#2214 code, #2180 code or None)
-    "sender": ("10___", "a___"), "sender-travel": ("1B2", "aa"), "sender-gov": ("1A2", "ab"), "sender-socials": ("1C2", "ac"),
-    "sender-finance": ("1A1", "ad"), "sender-work": ("1C3", "ae"), "sender-dev": ("1C1", "af"), "sender-shopping": ("1B1", "ag"),
-    "sender-subscriptions": ("1B4", "ah"), "sender-utilities": ("1A3", "ai"), "sender-personal": ("1Z1", "aj"), "sender-education": ("1A4", "ak"),
-    "sender-house": ("1B3", "al"), "sender-own": ("1C4", None), "sender-others": ("1Z9", "zz"),
+    "sender": ("10___", "a___"),
     "proj": ("2A___", "00___"), "proj-me": ("2A1___", "10"), "proj-work": ("2A2", "20"), "proj-c3": ("2A3___", "30"), "proj-others": ("2AZ", "90"),
     "proj-info-all": ("2B1", "IIa"), "proj-newsletters": ("2B1", "IIc"), "proj-alerts": ("2B2", "IIa"), "proj-informs": ("2B3", "IIb"),
     "proj-info-others": ("2BZ", "IIIa"), "proj-bulk-all": ("2C1", "IIIb"), "proj-ads": ("2C1", "IIIb"), "proj-spam": ("2C2", None),
@@ -80,7 +77,9 @@ ok = sorted(declared) == sorted(want) and sorted(opts) == sorted(want)
 for page, (new, old) in want.items():
     codes = opts.get(page, [])
     ok = ok and codes[:1] == [new] and (old is None or old in codes[1:])
-ok = ok and "sender-own" in secs["sender"]["groups"][0]["pages"] and [p["label"] for p in secs["sender"]["pages"] if p["id"] == "sender-own"] == ["Own Domains"]
+# #2488 the Sender chips are generated from the folder tree: nothing but All is declared, and the generator names no category
+gen = open(sys.argv[3], encoding="utf-8").read()
+ok = ok and [p["id"] for p in secs["sender"]["pages"]] == ["sender"] and "SenderNav.codesOf(" in kt and not re.search(r'"1[A-Z][0-9]', gen)
 sys.exit(0 if ok else 1)
 PY
 

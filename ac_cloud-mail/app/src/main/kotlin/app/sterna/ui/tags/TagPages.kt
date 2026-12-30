@@ -2,6 +2,7 @@ package app.sterna.ui.tags
 
 import app.sterna.core.jmap.model.Mailbox
 import app.sterna.ui.inbox.TagReadScope
+import com.diegonmarcos.superapp.bottomnav.NavSection
 
 /**
  * #2183 the three tag pages of the bottom nav (Sender, Proj, Pipes) as DATA, so a test can execute the rule.
@@ -48,32 +49,17 @@ internal data class TagPageSpec(val section: String, val rows: List<TagRow>) {
 internal object TagPages {
     private fun tags(vararg codes: String, roles: List<String> = emptyList()) = TagPick.Tags(codes.toList(), roles)
 
-    val SENDER = TagPageSpec(
+    /**
+     * #2488 the Sender page before its folders are read: All only. The page on screen is [sender] of the generated section
+     * ([SenderNav]): its rows and chips come from the server's declared tree, never from a list here.
+     */
+    val SENDER = TagPageSpec("sender", listOf(TagRow("sender-category", listOf(TagOption("sender", tags("10___", "a___"))), allId = "sender")))
+
+    /** The Sender page of the generated [section]: one option per chip, selecting that folder and what is filed below it. */
+    fun sender(section: NavSection): TagPageSpec = TagPageSpec(
         "sender",
-        listOf(
-            TagRow(
-                "sender-category",
-                listOf(
-                    TagOption("sender", tags("10___", "a___")),
-                    TagOption("sender-travel", tags("1B2", "aa")),
-                    TagOption("sender-gov", tags("1A2", "ab")),
-                    TagOption("sender-socials", tags("1C2", "ac")),
-                    TagOption("sender-finance", tags("1A1", "ad")),
-                    TagOption("sender-work", tags("1C3", "ae")),
-                    TagOption("sender-dev", tags("1C1", "af")),
-                    TagOption("sender-shopping", tags("1B1", "ag")),
-                    TagOption("sender-subscriptions", tags("1B4", "ah")),
-                    TagOption("sender-utilities", tags("1A3", "ai")),
-                    TagOption("sender-personal", tags("1Z1", "aj")),
-                    TagOption("sender-education", tags("1A4", "ak")),
-                    TagOption("sender-house", tags("1B3", "al")),
-                    // #2214 1C4 Own Domains is new: before #2214 those senders were filed under zz Others, so it has no #2180 code.
-                    TagOption("sender-own", tags("1C4")),
-                    TagOption("sender-others", tags("1Z9", "zz")),
-                ),
-                allId = "sender",
-            ),
-        ),
+        // All means every row, so no row lights an All of its own beside a chip picked in another.
+        section.groups.map { g -> TagRow(g.id, g.pages.map { TagOption(it.id, TagPick.Tags(SenderNav.codesOf(it.id))) }, allId = null) },
     )
 
     val PROJ = TagPageSpec(
@@ -193,5 +179,6 @@ internal data class TagPageState(val active: String, val read: TagReadScope = Ta
         }
     }
 
-    fun tagPick(spec: TagPageSpec): TagPick.Tags? = spec.option(active)?.pick as? TagPick.Tags
+    /** #2488 a kept pick whose folder is gone falls back to the page's root: it must not leave the page on an empty list. */
+    fun tagPick(spec: TagPageSpec): TagPick.Tags? = (spec.option(active) ?: spec.option(spec.rootId))?.pick as? TagPick.Tags
 }
