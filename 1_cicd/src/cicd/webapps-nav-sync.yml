@@ -32,6 +32,7 @@ on:
       - "Ship → C3-Watchdog APK (build + push to GHCR via ORAS + attach to GH Release)"
       - "Ship → Cloud Calc APK (build + push to GHCR via ORAS + attach to GH Release)"
       - "Ship → Cloud Mail (build + publish to GHCR)"
+      - "Ship → Cloud Me APK (build + push to GHCR via ORAS + attach to GH Release)"
       - "Ship → Cloud Nix-on-Droid (build + attach to GH Release)"
       - "Ship → Cloud Shopping APK (build + push to GHCR via ORAS + attach to GH Release)"
       - "Ship → Cloud Terminal (build + attach to GH Release)"
