@@ -1,5 +1,7 @@
 package com.diegonmarcos.superapp.cad
 
+import com.diegonmarcos.fleet.platform.FleetFmt
+
 /** #1542 the Models table of Hardtech-CAD: its filters (derived from the declared data), its sort and its cell texts. Pure Kotlin. */
 object ModelTable {
     const val ALL = "all"
@@ -76,16 +78,16 @@ object ModelTable {
     /** 1234567 -> "1.2 MB"; the table is dense, so one decimal. */
     fun sizeText(bytes: Long): String = when {
         bytes < 0 -> "-"
-        bytes >= 1_000_000_000 -> "%.1f GB".format(java.util.Locale.ROOT, bytes / 1e9)
-        bytes >= 1_000_000 -> "%.1f MB".format(java.util.Locale.ROOT, bytes / 1e6)
-        bytes >= 1_000 -> "%.1f kB".format(java.util.Locale.ROOT, bytes / 1e3)
+        bytes >= 1_000_000_000 -> FleetFmt.fixed(bytes / 1e9, 1) + " GB"
+        bytes >= 1_000_000 -> FleetFmt.fixed(bytes / 1e6, 1) + " MB"
+        bytes >= 1_000 -> FleetFmt.fixed(bytes / 1e3, 1) + " kB"
         else -> "$bytes B"
     }
 
     fun countText(n: Long): String = when {
         n < 0 -> "-"
-        n >= 1_000_000 -> "%.1fM".format(java.util.Locale.ROOT, n / 1e6)
-        n >= 1_000 -> "%.1fk".format(java.util.Locale.ROOT, n / 1e3)
+        n >= 1_000_000 -> FleetFmt.fixed(n / 1e6, 1) + "M"
+        n >= 1_000 -> FleetFmt.fixed(n / 1e3, 1) + "k"
         else -> "$n"
     }
 
@@ -109,8 +111,8 @@ object ModelDetail {
         if (ModelTable.triangles(m) >= 0 || ModelTable.vertices(m) >= 0) row("geometry", ModelTable.vertices(m).toString() + " vertices, " + ModelTable.triangles(m) + " triangles")
         if (m.bboxMin.size == 3 && m.bboxMax.size == 3) {
             val d = m.bboxMax.zip(m.bboxMin) { hi, lo -> hi - lo }
-            row("dimensions", d.joinToString(" x ") { "%.2f".format(java.util.Locale.ROOT, it) } + (if (m.units.isNotBlank()) " " + m.units else ""))
-            row("bbox", "min " + m.bboxMin.joinToString(", ") { "%.2f".format(java.util.Locale.ROOT, it) } + "; max " + m.bboxMax.joinToString(", ") { "%.2f".format(java.util.Locale.ROOT, it) })
+            row("dimensions", d.joinToString(" x ") { FleetFmt.fixed(it, 2) } + (if (m.units.isNotBlank()) " " + m.units else ""))
+            row("bbox", "min " + m.bboxMin.joinToString(", ") { FleetFmt.fixed(it, 2) } + "; max " + m.bboxMax.joinToString(", ") { FleetFmt.fixed(it, 2) })
         }
         row("units", m.units)
         row("materials", names(m.materialCount, m.materials))
