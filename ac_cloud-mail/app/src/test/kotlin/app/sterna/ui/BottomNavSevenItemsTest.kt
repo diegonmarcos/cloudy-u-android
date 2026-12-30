@@ -18,9 +18,18 @@ class BottomNavSevenItemsTest {
 
     @Test fun `seven items, in the owner's order`() {
         assertEquals(
-            listOf("sender", "proj", "pipes", "home", "tasks", "contacts", "chat"),
+            listOf("sender", "proj", "pipes", "tasks", "contacts", "chat"),
             ui["bottom_nav"]!!.jsonArray.map { it.jsonPrimitive.content },
         )
+    }
+
+    @Test fun `Home draws the generated grid above everything it had`() {
+        val dir = listOf("src/main", "app/src/main").map { java.io.File(it) }.first { it.isDirectory }
+        val home = java.io.File(dir, "kotlin/app/sterna/ui/home/HomeScreen.kt").readText()
+        for (kept in listOf("header = homeGridHeader(", "Hero(ui.accounts, motionOn)", "ShortcutsRow(", "QuickmarksRow(", "SubpagesList(sections, HOME_SECTION_TAG)", "NoAccounts(")) {
+            assertEquals(kept, true, home.contains(kept))
+        }
+        assertEquals(true, java.io.File(dir, "kotlin/app/sterna/ui/home/HomeSections.kt").readText().contains("FleetHomeGrid(mailNav.sections"))
     }
 
     @Test fun `each item has its own label and a section that says what it does`() {

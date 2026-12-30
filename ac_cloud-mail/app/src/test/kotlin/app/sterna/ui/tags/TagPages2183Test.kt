@@ -38,7 +38,7 @@ class TagPages2183Test {
     // -- nav order and row contents ------------------------------------------------------------------------------
 
     @Test fun `the bar is Sender Proj Pipes Home Task Contacts Chat and the three pages are the first three`() {
-        assertEquals(listOf("sender", "proj", "pipes", "home", "tasks", "contacts", "chat"), ui["bottom_nav"]!!.jsonArray.map { it.jsonPrimitive.content })
+        assertEquals(listOf("sender", "proj", "pipes", "tasks", "contacts", "chat"), ui["bottom_nav"]!!.jsonArray.map { it.jsonPrimitive.content })
         assertEquals(listOf("sender", "proj", "pipes"), TagPages.ALL.map { it.section })
         assertEquals("Task", labels("tasks")["tasks"])
     }

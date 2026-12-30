@@ -47,7 +47,7 @@ def check(root):
     for b in bar:
         if b not in sections:
             bad.append("ui.bottom_nav id %r is not a ui.sections id" % b)
-    if ui.get("default_section") not in bar:
+    if ui.get("default_section") not in bar + ["home"]:   # #2499 Home is in the first row, not on the bar
         bad.append("ui.default_section is not on the bar")
     if "libs:bottomnav" not in (cfg.get("modules") or {}):
         bad.append("build.json::modules does not declare libs:bottomnav")
@@ -132,7 +132,7 @@ def ui_edit(fn):
 MUT = [
     ("sms leaves ui.bottom_nav", "build.json", ui_edit(lambda d: d["ui"]["bottom_nav"].remove("sms"))),
     ("the sms section is deleted", "build.json", ui_edit(lambda d: d["ui"].__setitem__("sections", [s for s in d["ui"]["sections"] if s["id"] != "sms"]))),
-    ("the bar is cut to one item", "build.json", ui_edit(lambda d: d["ui"].__setitem__("bottom_nav", ["home"]))),
+    ("the bar is cut to one item", "build.json", ui_edit(lambda d: d["ui"].__setitem__("bottom_nav", ["sms"]))),
     ("the default section leaves the bar", "build.json", ui_edit(lambda d: d["ui"].__setitem__("default_section", "nowhere"))),
     ("libs:bottomnav is no longer a module", "build.json", ui_edit(lambda d: d["modules"].pop("libs:bottomnav"))),
     ("settings no longer includes libs:bottomnav", "settings.gradle.kts", lambda s: s.replace('include(":libs:bottomnav")', "")),

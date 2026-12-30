@@ -477,7 +477,7 @@ class MainActivity : SimpleActivity() {
             hierarchy = if (configs != null) {
                 listOf(HierarchyEntry(CONFIGS, "Configs", 0, CONFIGS, selected = true))
             } else {
-                shown.filter { it.id == sectionId }.map { HierarchyEntry(it.id, it.label, 0, it.id, selected = true) }
+                listOfNotNull(DialerNav.decl.section(sectionId)?.let { HierarchyEntry(it.id, it.label, 0, it.id, selected = true) })
             },
             // #1483 every declared section (bar and off-bar) is a peer in the title dropdown: a user reaches every page from it
             sections = DialerNav.decl.sections,
@@ -558,7 +558,8 @@ class MainActivity : SimpleActivity() {
     }
 
     /** A tap on the bottom nav: show that section's page. */
-    private fun selectSection(sectionId: String) {
+    /** #2499 also what a tile of Home's generated grid taps. */
+    internal fun selectSection(sectionId: String) {
         if (sectionId == CONFIGS) {
             openConfigs()
             return

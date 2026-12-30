@@ -1,5 +1,6 @@
 package app.sterna.ui.home
 
+import com.diegonmarcos.superapp.fleetconfigs.FleetHomeGrid
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountTree
 import androidx.compose.material.icons.filled.Chat
@@ -50,3 +51,9 @@ internal fun homeSectionIcon(id: String): ImageVector = when (id) {
 @Composable
 internal fun homeSectionTiles(onOpenSection: (String) -> Unit): List<HomeAction> =
     homeSectionIds().map { id -> HomeAction(homeSectionIcon(id), stringResource(itemDescription(id))) { onOpenSection(id) } }
+
+/** #2499 the generated grid of every declared page, the top of Home; a tile opens its section as the bar would. */
+@Composable
+internal fun homeGridHeader(onOpenSection: (String) -> Unit): @Composable () -> Unit = {
+    FleetHomeGrid(mailNav.sections, app.sterna.ui.theme.LocalSternaDarkTheme.current) { onOpenSection(it.section) }
+}

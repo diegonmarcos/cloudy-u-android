@@ -14,6 +14,22 @@
       }
     },
     "generated": {
+      "ac_cloud-mail": {
+        "file": "ac_cloud-mail/app/src/main/kotlin/app/sterna/ui/home/HomeSections.kt",
+        "needle": "FleetHomeGrid(mailNav.sections"
+      },
+      "ac_cloud-dialer": {
+        "file": "ac_cloud-dialer/app/src/main/kotlin/org/fossify/phone/fragments/HomeFragment.kt",
+        "needle": "FleetHomeGrid(DialerNav.decl.sections"
+      },
+      "ac_cloud-gallery": {
+        "file": "ac_cloud-gallery/app/src/main/kotlin/com/diegonmarcos/mediacenter/shell/GalleryChrome.kt",
+        "needle": "FleetHomeGrid(nav.sections"
+      },
+      "ac_cloud-notes": {
+        "file": "ac_cloud-notes/packages/frontend/apps/android/App/app/src/main/java/app/cloudnotes/pro/NotesShell.kt",
+        "needle": "FleetHomeGrid(nav.decl.sections"
+      },
       "ac_cloud-calc": {
         "file": "ac_cloud-calc/app/src/commonMain/kotlin/com/diegonmarcos/cloudcalc/ui/HomeScreen.kt",
         "needle": "FleetHomeGrid(Declarations.nav.sections"
@@ -48,40 +64,12 @@
       }
     },
     "pending": {
-      "ac_cloud-dialer": {
-        "rules": [
-          "bar",
-          "grid"
-        ],
-        "reason": "its bottom bar still declares Home; the app's tab-order testers and parity baselines are not yet moved (#2499); its Home section is the app's own page, not the generated grid; moving that page's content is not yet done (#2499)"
-      },
-      "ac_cloud-gallery": {
-        "rules": [
-          "bar",
-          "grid"
-        ],
-        "reason": "its bottom bar still declares Home; the app's tab-order testers and parity baselines are not yet moved (#2499); its Home section is the app's own page, not the generated grid; moving that page's content is not yet done (#2499)"
-      },
-      "ac_cloud-mail": {
-        "rules": [
-          "bar",
-          "grid"
-        ],
-        "reason": "its bottom bar still declares Home; the app's tab-order testers and parity baselines are not yet moved (#2499); its Home section is the app's own page, not the generated grid; moving that page's content is not yet done (#2499)"
-      },
-      "ac_cloud-notes": {
-        "rules": [
-          "bar",
-          "grid"
-        ],
-        "reason": "its bottom bar still declares Home; the app's tab-order testers and parity baselines are not yet moved (#2499); its Home section is the app's own page, not the generated grid; moving that page's content is not yet done (#2499)"
-      },
       "ac_cloud-tasks": {
         "rules": [
           "bar",
           "grid"
         ],
-        "reason": "its bottom bar still declares Home; the app's tab-order testers and parity baselines are not yet moved (#2499); its Home section is the app's own page, not the generated grid; moving that page's content is not yet done (#2499)"
+        "reason": "ready, held because libs:clock-tools does not compile on main, so Cloud Tasks cannot be built or tested (#2499)"
       }
     }
   },

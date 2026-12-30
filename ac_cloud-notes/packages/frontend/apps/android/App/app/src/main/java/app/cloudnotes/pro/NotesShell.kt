@@ -1,5 +1,9 @@
 package app.cloudnotes.pro
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import com.diegonmarcos.superapp.fleetconfigs.appHomeSection
+import com.diegonmarcos.superapp.fleetconfigs.FleetHomeGrid
 import app.cloudnotes.pro.theme.ThemeMode
 import app.cloudnotes.pro.theme.CloudNotesTheme
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -226,6 +230,12 @@ internal class NotesShell(
                             underTopChrome = false,
                             surface = nav.decl.stripSurface(nav.sectionId, dark),
                         )
+                        // #2499 Home: the generated grid of every declared page above the web half's own Recent / Daily
+                        if (section != null && section.id == appHomeSection(nav.decl.sections)?.id) {
+                            Box(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp)) {
+                                FleetHomeGrid(nav.decl.sections, dark) { t -> if (t.page == t.section) nav.open(t.section) else nav.openPage(t.section, t.page) }
+                            }
+                        }
                         Box(Modifier.weight(1f).fillMaxWidth()) {
                             val collapse = LocalNavChromeCollapse.current
                             AndroidView(

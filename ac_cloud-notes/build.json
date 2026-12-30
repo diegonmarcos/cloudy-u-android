@@ -120,7 +120,6 @@
   "ui": {
     "_doc_nav": "#868 THE NAVIGATION IS ONE DECLARATION, drawn by the shared nav scaffold of #1164 (bottom nav = ui.bottom_nav, second row = ui.sections[].pages; NotesShell). Cloud Notes is 'Miro + Notion + Obsidian' in one app (a0_docs/eng-specs/cloud-notes-hybrid.md); the five bottom items are the five ways in: Home (recent, daily note) | Pages (Notion-style docs: all, tags, collections, new) | Canvas (Miro-style edgeless boards) | Graph (Obsidian-style: global, local, tags) | Search (find, ask/AI). Only ids live here: the web half (core/src/mobile/components/native-nav-routes.ts) maps every `<section>/<page>` to a Cloud Notes workbench route or action, and test/test-nav-routes.sh fails if the two drift. A page with a non-blank `action` is a LAUNCH tab (creates something) and leaves the strip where it was. Settings/Profile are not a bottom item: they are the first row's Configs and Profile icons (Profile launches Cloud Account, extapp:cloud-account), so the bar keeps five equal cells. Every section and page declares a libs:ui-icons catalog icon (SubPageIconGuardTest).",
     "bottom_nav": [
-      "home",
       "pages",
       "canvas",
       "graph",
