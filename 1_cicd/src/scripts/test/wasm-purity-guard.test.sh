@@ -173,6 +173,11 @@ mutate "painterResource back in IndexTiles (#2267)" "$ATILES" "s='import android
 mutate "an exemption entry"                 "$DATA" "d=json.loads(s); d['app_exempt'].append({'file':'$AKT','line':'import java.util.UUID','why':'x'}); s=json.dumps(d,indent=2)" "is not an approved line"
 green "an import of superapp.navbarbottom.NavBarBottom in the app's commonMain" "$AKT" "s=re.sub(r'(?m)^import .*$', 'import com.diegonmarcos.superapp.navbarbottom.NavBarBottom', s, count=1)"
 green "an import of superapp.fleetconfigs in the app's commonMain" "$AKT" "s=re.sub(r'(?m)^import .*$', 'import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsMenu', s, count=1)"
+# #2490 libs:cgc-3d and libs:cad-core are fleet.kmp.lib with commonMain: their two packages pass, a still-Android neighbour does not
+green "an import of superapp.cgc in the app's commonMain" "$AKT" "s=re.sub(r'(?m)^import .*$', 'import com.diegonmarcos.superapp.cgc.CgcSpec', s, count=1)"
+green "an import of superapp.cad in the app's commonMain" "$AKT" "s=re.sub(r'(?m)^import .*$', 'import com.diegonmarcos.superapp.cad.ModelTable', s, count=1)"
+mutate "a still-Android lib (superapp.core) in the app's commonMain stays forbidden" "$AKT" "s=re.sub(r'(?m)^import .*$', 'import com.diegonmarcos.superapp.core.BackgroundNet', s, count=1)" "is not wasm-pure: import com.diegonmarcos."
+mutate "a package that only starts like an allowed one (superapp.cadmesh) stays forbidden" "$AKT" "s=re.sub(r'(?m)^import .*$', 'import com.diegonmarcos.superapp.cadmesh.MeshOps', s, count=1)" "is not wasm-pure: import com.diegonmarcos."
 mutate "superapp.perms.* in the app's commonMain stays forbidden" "$AKT" "s=re.sub(r'(?m)^import .*$', 'import com.diegonmarcos.superapp.perms.PermsPlan', s, count=1)" "is not wasm-pure: import com.diegonmarcos."
 stage; rm -rf "$T/$APP/app/src/commonMain"
 out="$(python3 "$GUARD" "$T")"; rc=$?
