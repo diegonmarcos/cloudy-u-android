@@ -12,11 +12,11 @@ import java.io.File
  * git config file (JGit would happily write a token into .git/config's URL if
  * it were embedded there, and that file syncs with backups).
  */
-class GitCredentialStore(context: Context) {
+class GitCredentialStore(context: Context) : GitSecretStore {
     private val prefs: SharedPreferences = SafeEncryptedPrefs.prefs(context, FILE)
     private val knownHosts = File(context.filesDir, "git-sync/known_hosts")
 
-    fun setSecret(repoId: String, secret: String) = prefs.edit().putString(repoId, secret).apply()
+    override fun setSecret(repoId: String, secret: String) = prefs.edit().putString(repoId, secret).apply()
     /** #1445 the stored secret of [repoId] (libs:git-ui GitConnect's token); never log it. */
     fun secret(repoId: String): String? = prefs.getString(repoId, null)?.takeIf { it.isNotBlank() }
     fun clear(repoId: String) = prefs.edit().remove(repoId).apply()
