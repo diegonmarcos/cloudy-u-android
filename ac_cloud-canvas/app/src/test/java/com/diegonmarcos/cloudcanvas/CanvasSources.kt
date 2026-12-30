@@ -15,13 +15,13 @@ object CanvasSources {
         return dir!!
     }
 
-    /** app/src/main and each canvas library's src/main. */
+    /** app/src/main, app/src/commonMain and each canvas library's src/main. */
     fun mainDirs(): List<File> {
         val app = root()
         val modules = JSONObject(File(app, "build.json").readText()).getJSONObject("modules")
         val libs = modules.keys().asSequence().filter { it.startsWith("libs:canvas-") }.sorted()
             .map { File(app, modules.getJSONObject(it).getString("dir") + "/src/main").canonicalFile }.toList()
-        return listOf(File(app, "app/src/main")) + libs
+        return listOf(File(app, "app/src/main"), File(app, "app/src/commonMain")) + libs   // #2490 the shared sources are scanned too
     }
 
     /** Every Kotlin source of the app and of its canvas libraries. */

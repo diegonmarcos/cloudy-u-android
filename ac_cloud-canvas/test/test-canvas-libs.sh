@@ -121,7 +121,7 @@ S="$(mktemp -d)"; trap 'rm -rf "$S"' EXIT
 mut() {  # $1 = label, $2 = rule prefix expected, $3.. = edit of the scratch copy (run in the scratch repo root)
   local label="$1" want="$2"; shift 2
   rm -rf "$S/r"; mkdir -p "$S/r/ac_cloud-canvas/app/src" "$S/r/ab_cloud-libs-shared/libs" "$S/r/ab_cloud-libs-shared/lib-apks" "$S/r/1_cicd/src/data" "$S/r/aa_cloud-superapp/data"
-  cp -r "$APP/build.json" "$APP/test" "$S/r/ac_cloud-canvas/"; cp "$APP/app/build.gradle" "$S/r/ac_cloud-canvas/app/"; cp -r "$APP/app/src/main" "$S/r/ac_cloud-canvas/app/src/" 2>/dev/null
+  cp -r "$APP/build.json" "$APP/test" "$S/r/ac_cloud-canvas/"; cp "$APP/app/build.gradle" "$S/r/ac_cloud-canvas/app/"; cp -r "$APP/app/src/main" "$S/r/ac_cloud-canvas/app/src/" 2>/dev/null; cp -r "$APP/app/src/commonMain" "$S/r/ac_cloud-canvas/app/src/"
   rm -rf "$S/r/ac_cloud-canvas/app/src/main/assets"; cp -r "$ROOT"/ab_cloud-libs-shared/libs/canvas-* "$S/r/ab_cloud-libs-shared/libs/"
   # the asset inventory without copying the bank and the samples: empty files under the same names
   ( cd "$APP/app/src/main" && find assets -type f ) | while IFS= read -r f; do mkdir -p "$S/r/ac_cloud-canvas/app/src/main/$(dirname "$f")"; : > "$S/r/ac_cloud-canvas/app/src/main/$f"; done
