@@ -1,0 +1,260 @@
+package cld.camera.shared
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.diegonmarcos.fleet.platform.FleetFile
+import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsPageBody
+import com.diegonmarcos.superapp.uikit.LocalKitPalette
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+@Composable
+internal fun Chip(label: String, selected: Boolean = false, tag: String = "", onClick: () -> Unit) {
+    val p = LocalKitPalette.current
+    Text(
+        label, color = p.textPrimary, fontSize = 13.sp, maxLines = 1,
+        modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(if (selected) p.surfaceSelected else p.surface)
+            .clickable(onClick = onClick).testTag(tag).padding(horizontal = 14.dp, vertical = 9.dp),
+    )
+}
+
+@Composable
+private fun ChipRow(content: @Composable () -> Unit) {
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { content() }
+}
+
+@Composable
+private fun Line(title: String, sub: String = "", action: String = "", onAction: () -> Unit = {}, onClick: (() -> Unit)? = null) {
+    val p = LocalKitPalette.current
+    Row(Modifier.fillMaxWidth().let { if (onClick != null) it.clickable(onClick = onClick) else it }.padding(horizontal = 14.dp, vertical = 7.dp)) {
+        Column(Modifier.weight(1f)) {
+            Text(title, color = p.textPrimary, fontSize = 14.sp)
+            if (sub.isNotEmpty()) Text(sub, color = p.textSecondary, fontSize = 11.sp)
+        }
+        if (action.isNotEmpty()) Chip(action, onClick = onAction)
+    }
+}
+
+/** The viewfinder of [mode]: the preview, the option row, zoom and the shutter. */
+@Composable
+internal fun CapturePage(state: CameraState, camera: CameraBackend, options: Options, mode: String, family: String, onRoute: (String) -> Unit) {
+    val scope = rememberCoroutineScope()
+    var failure by remember { mutableStateOf("") }
+    var started by remember { mutableStateOf(false) }
+    var recording by remember { mutableStateOf(false) }
+    var note by remember { mutableStateOf("") }
+    var countdown by remember { mutableStateOf(0) }
+    var torch by remember { mutableStateOf(false) }
+    var zoom by remember { mutableStateOf(1f) }
+    var exposure by remember { mutableStateOf(0f) }
+    val video = family == "video"
+    val scanning = family == "qr_scan" || family == "scanner"
+
+    LaunchedEffect(state.front, video, state.audio) {
+        started = false
+        failure = camera.start(state.front, video && state.audio)
+        started = failure.isEmpty()
+    }
+    DisposableEffect(Unit) { onDispose { camera.stop() } }
+    LaunchedEffect(started, mode) {
+        while (started && scanning) {
+            val found = camera.scan()
+            if (found != null) {
+                note = found.removePrefix("!")
+                if (found.startsWith("!")) break
+            }
+            delay(600)
+        }
+    }
+
+    fun shoot() {
+        scope.launch {
+            if (video) {
+                if (!recording) {
+                    recording = camera.startRecording(state.videoMbps * 1_000_000)
+                    note = if (recording) "Recording" else "This browser cannot record video"
+                } else {
+                    recording = false
+                    val shot = camera.stopRecording()
+                    note = if (shot != null) "Saved ${state.save(shot)}" else "Nothing was recorded"
+                }
+            } else {
+                for (left in state.timer downTo 1) { countdown = left; delay(1000) }
+                countdown = 0
+                val shot = camera.photo(state.quality / 100f, state.front && state.mirror)
+                if (shot == null) {
+                    note = "No picture: the camera is not ready"
+                } else {
+                    val name = state.save(shot)
+                    note = "Saved $name"
+                    if (state.preview) onRoute("view/$name")
+                }
+            }
+        }
+    }
+
+    val caps = if (started) camera.caps() else CameraCaps()
+    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+        ChipRow {
+            for (category in options.categories) Chip(category.short, tag = "category:${category.id}") { onRoute("settings/${category.id}") }
+        }
+        when (mode) {
+            "objects", "vr" -> Line("Object detection and face filters", "They run the detector built into the installed app; the preview below is the plain camera.")
+            "face_retouch", "portrait", "night", "hdr", "auto" -> Line("Camera extension", "Vendor extensions belong to the phone's camera service; the browser captures a plain photo.")
+        }
+        Box(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) {
+            if (failure.isNotEmpty()) Text(failure, color = LocalKitPalette.current.textPrimary, modifier = Modifier.testTag("camera_failure"))
+            else camera.Preview(Modifier.fillMaxSize(), state.grid, state.front && state.mirror)
+        }
+        if (note.isNotEmpty()) Text(note, color = LocalKitPalette.current.textPrimary, fontSize = 13.sp, modifier = Modifier.padding(4.dp))
+        ChipRow {
+            if (caps.zoomMax > caps.zoomMin) for (z in options.zoomPresets.filter { it >= caps.zoomMin && it <= caps.zoomMax }) Chip("${z}x", selected = z == zoom) { zoom = z; camera.apply("zoom", z) }
+            if (caps.torch) Chip("Torch", selected = torch) { torch = !torch; camera.apply("torch", if (torch) 1f else 0f) }
+            if (caps.exposureMax > caps.exposureMin) {
+                Chip("EV -") { exposure = (exposure - 1f).coerceAtLeast(caps.exposureMin); camera.apply("exposureCompensation", exposure) }
+                Chip("EV +") { exposure = (exposure + 1f).coerceAtMost(caps.exposureMax); camera.apply("exposureCompensation", exposure) }
+            }
+            Chip("Grid", selected = state.grid) { state.toggleGrid() }
+            if (!video) Chip("Timer ${state.timer}s", selected = state.timer > 0) { state.cycleTimer() }
+            if (video) Chip("Audio", selected = state.audio) { state.toggleAudio() }
+        }
+        Row(Modifier.padding(8.dp), horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
+            Chip("Gallery (${state.captures.size})", tag = "gallery") { onRoute("gallery") }
+            val shutter = if (countdown > 0) "$countdown" else if (video) (if (recording) "Stop" else "Record") else if (scanning) "Capture" else "Shutter"
+            Chip(shutter, selected = true, tag = "shutter") { shoot() }
+            Chip("Flip", tag = "flip") { state.flip() }
+        }
+    }
+}
+
+@Composable
+private fun rememberPicture(state: CameraState, camera: CameraBackend, name: String): ImageBitmap? {
+    var bitmap by remember(name) { mutableStateOf<ImageBitmap?>(null) }
+    LaunchedEffect(name) { if (name.endsWith(".jpg")) bitmap = state.read(name)?.let(camera::decode) }
+    return bitmap
+}
+
+private fun nameOf(file: FleetFile): String = file.path.substringAfterLast('/')
+
+/** The captures of this browser, newest first. */
+@Composable
+internal fun GalleryPage(state: CameraState, camera: CameraBackend, onRoute: (String) -> Unit) {
+    val scope = rememberCoroutineScope()
+    LazyColumn(Modifier.fillMaxSize().testTag("gallery_list")) {
+        item { Line("Stored in this browser", "Pictures and videos stay in this site's private storage; Download copies one to the device.") }
+        if (state.captures.isEmpty()) item { Line("No captures yet", "Take a picture and it appears here") }
+        items(state.captures.toList()) { file ->
+            val name = nameOf(file)
+            Row(Modifier.fillMaxWidth().clickable { onRoute("view/$name") }.padding(8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                val picture = rememberPicture(state, camera, name)
+                if (picture != null) Image(picture, name, Modifier.size(64.dp), contentScale = ContentScale.Crop)
+                else Box(Modifier.size(64.dp).background(LocalKitPalette.current.surface), Alignment.Center) { Text(name.substringBefore('_'), color = LocalKitPalette.current.textSecondary) }
+                Column(Modifier.weight(1f)) {
+                    Text(name, color = LocalKitPalette.current.textPrimary, fontSize = 13.sp)
+                    Text("${file.size / 1024} KB", color = LocalKitPalette.current.textSecondary, fontSize = 11.sp)
+                }
+                Chip("Download") { scope.launch { state.download(name) } }
+            }
+        }
+    }
+}
+
+/** One capture: the picture (a video is downloaded to be played), older and newer, download and delete. */
+@Composable
+internal fun ViewerPage(state: CameraState, camera: CameraBackend, name: String, onRoute: (String) -> Unit) {
+    val scope = rememberCoroutineScope()
+    val names = state.captures.map(::nameOf)
+    val at = names.indexOf(name)
+    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) {
+            val picture = rememberPicture(state, camera, name)
+            if (picture != null) Image(picture, name, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+            else Text(if (at < 0) "No such capture" else if (name.endsWith(".jpg")) "Loading" else "A video: download it to play it", color = LocalKitPalette.current.textPrimary)
+        }
+        ChipRow {
+            Chip("Gallery") { onRoute("gallery") }
+            if (at > 0) Chip("Newer") { onRoute("view/${names[at - 1]}") }
+            if (at >= 0 && at < names.lastIndex) Chip("Older") { onRoute("view/${names[at + 1]}") }
+            if (at >= 0) {
+                Chip("Download") { scope.launch { state.download(name) } }
+                Chip("Delete") { scope.launch { state.delete(name); onRoute("gallery") } }
+            }
+        }
+    }
+}
+
+private val FLEET_TABS = listOf("general", "perms", "about")
+
+/** Every declared option category with every option: a control where the browser can do it, the reason where it cannot. */
+@Composable
+internal fun SettingsPage(state: CameraState, camera: CameraBackend, options: Options, open: String, onRoute: (String) -> Unit) {
+    val current = open.ifEmpty { options.categories.firstOrNull()?.id.orEmpty() }
+    Column(Modifier.fillMaxSize()) {
+        ChipRow {
+            for (category in options.categories) Chip(category.short, selected = category.id == current) { onRoute("settings/${category.id}") }
+            for (id in FLEET_TABS) Chip(id.replaceFirstChar { it.uppercase() }, selected = id == current) { onRoute("settings/$id") }
+        }
+        if (current in FLEET_TABS) {
+            FleetConfigsPageBody(current, onAppConfigs = { onRoute("settings") })
+            return@Column
+        }
+        val category = options.categories.firstOrNull { it.id == current }
+        LazyColumn(Modifier.fillMaxSize().testTag("settings:$current")) {
+            item { Line(category?.title ?: "No such category") }
+            items(category?.options.orEmpty()) { OptionLine(state, it, onRoute) }
+        }
+    }
+}
+
+@Composable
+private fun OptionLine(state: CameraState, option: OptionRow, onRoute: (String) -> Unit) {
+    fun on(value: Boolean) = if (value) "On" else "Off"
+    val viewfinder = { onRoute("camera") }
+    when (option.action) {
+        "grid" -> Line(option.name, "", on(state.grid), { state.toggleGrid() })
+        "timer" -> Line(option.name, "", "${state.timer}s", { state.cycleTimer() })
+        "audio" -> Line(option.name, "Recorded with the video", on(state.audio), { state.toggleAudio() })
+        "photo_quality" -> Line(option.name, "JPEG quality", "${state.quality}%", { state.cycleQuality() })
+        "video_quality" -> Line(option.name, "Video bit rate", "${state.videoMbps} Mbps", { state.cycleVideo() })
+        "save_image_preview" -> Line(option.name, "Open the picture after it is taken", on(state.preview), { state.togglePreview() })
+        "flip" -> Line(option.name, if (state.front) "Front camera" else "Back camera", "Flip", { state.flip() })
+        "self_illum" -> Line(option.name, "Mirror the front camera", on(state.mirror), { state.toggleMirror() })
+        "gallery" -> Line(option.name, "", "Open", { onRoute("gallery") })
+        "zoom", "torch", "exposure_comp" -> Line(option.name, "On the viewfinder, when this camera reports it", "Viewfinder", viewfinder)
+        "mode_auto", "mode_night", "mode_portrait", "hdr", "mode_scene" -> Line(option.name, "The phone's camera extensions", "Viewfinder", viewfinder)
+        "strip_exif" -> Line(option.name, "Always: a picture taken in a browser carries no EXIF data")
+        "" -> Line(option.name, option.reason.ifEmpty { "Always on in the installed app" })
+        else -> Line(option.name, "Set in the installed app")
+    }
+}

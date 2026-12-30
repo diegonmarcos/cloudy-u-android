@@ -42,7 +42,7 @@ cat = json.loads(read(os.path.join(app, "data/sources.json")))
 dash = json.loads(read(os.path.join(app, "data/dashboards.json")))
 ctl = json.loads(read(os.path.join(app, "data/control.json")))
 kt = {}
-for base in (os.path.join(app, "app/src/main/java"), os.path.join(app, "app/src/commonMain/kotlin")):
+for base in (os.path.join(app, "app/src/main/java"), os.path.join(app, "app/src/commonMain/kotlin"), os.path.join(app, "app/src/androidMain/kotlin")):
     for d, _, fs in os.walk(base):
         for f in fs:
             if f.endswith(".kt"): kt[os.path.relpath(os.path.join(d, f), base)] = code(read(os.path.join(d, f)))

@@ -224,6 +224,7 @@
    "lint-baseline-gen.yml": "DATA/Generated & regen",
    "lint-kotlin-learn.yml": "PIPELINE/Lint",
    "gradle-cache-seed.yml": "PIPELINE/Build",
+   "record-verification.yml": "SEC/Supply chain",
    "lint-libs-check.yml": "PIPELINE/Lint",
    "lint-libs-gen.yml": "PIPELINE/Lint",
    "office-clone-seed.yml": "DATA/Generated & regen",
