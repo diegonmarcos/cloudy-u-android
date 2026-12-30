@@ -17,6 +17,11 @@ import com.diegonmarcos.cloudcalc.ui.LfRfidPage
 import com.diegonmarcos.cloudcalc.ui.ProtractorPage
 import com.diegonmarcos.cloudcalc.ui.RecorderPage
 import com.diegonmarcos.cloudcalc.ui.RulerPage
+import com.diegonmarcos.cloudcalc.ui.SensorAllPage
+import com.diegonmarcos.cloudcalc.ui.SensorCompassPage
+import com.diegonmarcos.cloudcalc.ui.SensorGroupPage
+import com.diegonmarcos.cloudcalc.ui.SensorMetalPage
+import com.diegonmarcos.cloudcalc.ui.SensorSeismoPage
 import com.diegonmarcos.cloudcalc.ui.TrackerPage
 import com.diegonmarcos.cloudcalc.ui.CalcMetrics
 import com.diegonmarcos.cloudcalc.ui.BaseConverterMode
@@ -56,7 +61,7 @@ private val WORKS: Map<String, String> = buildMap {
     on("this page's controls and declarations are listed. The LaTeX renderer is in the APK.", "latex_library", "latex_editor", "latex_graph")
     on("this page's controls and declarations are listed. The microphone tools are in the APK.", "sound_identify")
     on("this page's controls and declarations are listed. The camera and image engine are in the APK.", "camera_measure", "camera_level", "camera_identify", "camera_colour", "camera_text", "image_route")
-    on("this page's controls and declarations are listed. Sensors and radios need the phone.", "sensor_group", "sensor_all", "sensor_compass", "sensor_seismo", "sensor_metal", "light")
+    on("this page's controls and declarations are listed. The light is the phone's torch and screen.", "light")
     on("this page's controls are listed. Decision models are called with a key held on the phone.", "jev", "jev_token", "jev_routing", "jev_models", "jev_test")
     on("this page's controls are listed. Device settings, permissions and logs are the phone's.", "fleet_agents", "fleet_cache")
 }
@@ -123,6 +128,11 @@ fun WebScreen(mode: Declarations.Mode) {
         // the browser's reference density: a page cannot read the screen's true one
         "ruler" -> RulerPage(mode, CSS_DPI * LocalDensity.current.density, "Drawn at the browser's reference of 96 pixels per inch, which may differ from this screen: check it against a real ruler.")
         "protractor" -> ProtractorPage()
+        "sensor_group" -> SensorGroupPage(mode, (LocalCalcHost.current as WebHost).sensors)
+        "sensor_all" -> SensorAllPage((LocalCalcHost.current as WebHost).sensors)
+        "sensor_compass" -> SensorCompassPage(mode, (LocalCalcHost.current as WebHost).sensors)
+        "sensor_seismo" -> SensorSeismoPage(mode, (LocalCalcHost.current as WebHost).sensors)
+        "sensor_metal" -> SensorMetalPage(mode, (LocalCalcHost.current as WebHost).sensors)
         "lfrfid" -> LfRfidPage(mode, (LocalCalcHost.current as WebHost).lf)
         // the fleet's shared General and About pages, as the APK draws them
         "fleet_general" -> Box(Modifier.fillMaxSize().probed("calc_fleet_general")) { FleetConfigsPageBody(FleetConfigsPage.General.id, onAppConfigs = { session.open("jev_token") }) }

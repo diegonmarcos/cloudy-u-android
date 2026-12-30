@@ -21,6 +21,7 @@ internal class WebHost(private val platform: AppPlatform) : CalcHost {
     val sound = WebSound(platform)
     val recorder = WebRecorder(platform, sound)
     val lf = WebLf(platform)
+    val sensors = WebSensors()
 
     /** The same served file the APK reads through Cloud Store, from the mode spec's web address; retried until it answers. */
     @Composable

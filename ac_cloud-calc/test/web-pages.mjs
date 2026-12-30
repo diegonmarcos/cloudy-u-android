@@ -39,6 +39,7 @@ const CONTROLS = {
   ruler: ["ruler_canvas"],
   protractor: ["protractor_canvas", "protractor_angle"],
   lfrfid: ["lfrfid_page"],
+  ...Object.fromEntries(["sensor_group", "sensor_all", "sensor_compass", "sensor_seismo", "sensor_metal"].map((k) => [k, ["sensor_page"]])),
   // the fleet's shared Configs pages
   fleet_general: ["calc_fleet_general"],
   fleet_about: ["calc_fleet_about"],
