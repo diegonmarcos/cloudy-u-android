@@ -1,6 +1,6 @@
 # Nav-bar mutation runs (#1355): each applies ONE deliberate break to libs:bottomnav's dropdown sizing or per-gesture scroll-hide
 # and runs the JVM suite that must catch it (Cloud Store's storeUnitTests, which includes :libs:bottomnav:testDebugUnitTest:
-# NavDropdownSizingTest, NavUiTest, NavDropdownInkTest). A RED run is the expected result; a green run means the suite is blind. Manual only.
+# NavDropdownSizingTest, NavUiTest, NavDropdownInkTest). GREEN = caught; RED = the mutant survived, its target is gone, or nothing was proved. Manual only.
 name: nav-mutation
 on:
   workflow_dispatch:
@@ -75,12 +75,13 @@ jobs:
         uses: ./.github/actions/install-pinned-tools
         with:
           tools: oras sops
-      - name: JVM unit tests (RED expected)
+      - name: JVM unit tests - green only when the mutant is killed
         env:
           BYPASS_NIX: "1"
           VAULT_DIR: ${{ github.workspace }}/.vault
           SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
-        run: sh 1_cicd/dist/scripts/cloud-android-test-engine.sh unit "$WORK_DIR"
+          MUTANT: ${{ inputs.name }}
+        run: bash 1_cicd/src/scripts/cloud-android-mutation-verdict.sh "$MUTANT" . -- sh 1_cicd/dist/scripts/cloud-android-test-engine.sh unit "$WORK_DIR"
       # the evidence: which nav test caught it
       - name: Failed tests
         if: always()

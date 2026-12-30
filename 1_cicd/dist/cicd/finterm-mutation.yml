@@ -1,6 +1,6 @@
 # Capital-Stack-FinTerminal mutation runs (mini-Bloomberg, model panels): each applies ONE deliberate break to the Kotlin of
-# ad_Capital-Stack-FinTerminal and runs its JVM unit suite. A RED run is the expected result (the suite catches the break); a green
-# run means the suite is blind to it. Manual only. The static rules (data, routes, S1-S8) are proven by test/test-finterm-sources.sh's
+# ad_Capital-Stack-FinTerminal and runs its JVM unit suite. The run is GREEN when the suite catches the break and RED when the mutant
+# survives, its target is gone, or nothing was proved (cloud-android-mutation-verdict.sh). Manual only. The static rules (data, routes, S1-S8) are proven by test/test-finterm-sources.sh's
 # own planted mutants on every Ship run.
 name: finterm-mutation
 on:
@@ -115,9 +115,10 @@ jobs:
         uses: ./.github/actions/install-pinned-tools
         with:
           tools: oras sops
-      - name: JVM unit tests (RED expected)
+      - name: JVM unit tests - green only when the mutant is killed
         env:
           BYPASS_NIX: "1"
           VAULT_DIR: ${{ github.workspace }}/.vault
           SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
-        run: sh 1_cicd/dist/scripts/cloud-android-test-engine.sh unit "$WORK_DIR"
+          MUTANT: ${{ inputs.name }}
+        run: bash 1_cicd/src/scripts/cloud-android-mutation-verdict.sh "$MUTANT" . -- sh 1_cicd/dist/scripts/cloud-android-test-engine.sh unit "$WORK_DIR"

@@ -31,6 +31,7 @@ kotlin {
             implementation(libs.compose.foundation)
             implementation(compose.material3)
             implementation(libs.compose.ui)
+            implementation("org.jetbrains.compose.material:material-icons-extended:1.7.3")
             implementation(libs.kotlinx.serialization.json)
             // #2361 libs:platform: FleetCalendar (+ the browser zone database) and FleetBig
             implementation(libs.kotlinx.datetime)

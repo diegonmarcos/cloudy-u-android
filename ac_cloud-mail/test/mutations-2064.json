@@ -115,7 +115,7 @@
       "cmd": "./build.sh test"
     },
     "tasks-mail-attached-twice": {
-      "file": "ac_cloud-tasks/app/src/main/java/com/diegonmarcos/cloudagenda/data/CalendarImport.kt",
+      "file": "ac_cloud-tasks/app/src/commonMain/kotlin/com/diegonmarcos/cloudagenda/data/ImportedEvent.kt",
       "from": "if (mailRef.isBlank() || existing.any { it.kind == AttachmentKind.MAIL && it.uri == mailRef }) existing",
       "to": "if (mailRef.isBlank()) existing",
       "suite": "2064",
