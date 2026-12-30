@@ -37,8 +37,17 @@ interface MediaHost : NewsHost {
     fun playerMode(mini: Boolean, slot: MediaSlot)
 }
 
+/** The page's stored choices, under its own keys. */
+interface PageKeys {
+    suspend fun stored(key: String): String?
+    suspend fun store(key: String, value: String)
+}
+
+/** What the News tab needs on top: the choices it keeps. */
+interface FeedHost : NewsHost, PageKeys
+
 /** What the Events tab needs on top: the declarations, the policed ticketer door, the Apify backend and the page's stored choices. */
-interface EventsHost : NewsHost {
+interface EventsHost : NewsHost, PageKeys {
     /** data/event-finder.json, verbatim. */
     fun eventConfig(): String
 
@@ -51,6 +60,4 @@ interface EventsHost : NewsHost {
     /** `{ok, items, age_ms, code, error}` of one actor run. */
     suspend fun apifyRun(source: String, actor: String, input: String, cacheHours: Double, force: Boolean): String
     fun hasEventKey(id: String): Boolean
-    suspend fun stored(key: String): String?
-    suspend fun store(key: String, value: String)
 }

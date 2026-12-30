@@ -48,6 +48,7 @@ import com.diegonmarcos.superapp.updater.Updater
 import kotlin.coroutines.resume
 import kotlin.coroutines.suspendCoroutine
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 /**
@@ -62,7 +63,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var host: AndroidNewsHost
     private val media = MediaState()
     private val events = EventsState()
+    private val feed = FeedState()
     private var expandPlayer: () -> Unit = {}
+    private var openFeed: () -> Unit = {}
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -106,11 +109,15 @@ class MainActivity : AppCompatActivity() {
         })
         // the scroll bridge must exist BEFORE the first load (a JavaScript interface added later only reaches later pages); the shell sets its target
         com.diegonmarcos.superapp.bottomnav.ChromeWebScroll.attach(webView, null)
-        // #2093 a row tap of the SuperApp's Inboxes board (`extapp:cloud-news#page:channel/<id>`) opens that channel of the feed: the page reads #channel= once it is ready
-        val linked = com.diegonmarcos.superapp.devtools.PageLink.consume(intent)?.takeIf { it.kind == "channel" }?.seg(0).orEmpty()
-        webView.loadUrl("file:///android_asset/news.html" + if (linked.isNotBlank()) "#channel=" + com.diegonmarcos.superapp.devtools.PageLink.enc(linked) else "")
+        // #2093 a row tap of the SuperApp's Inboxes board (`extapp:cloud-news#page:channel/<id>`) opens that channel of the feed
+        feed.linked = linkedChannel(intent)
+        webView.loadUrl("file:///android_asset/news.html")
         setContent { NewsShell() }
         Updater.start(this)
+    }
+
+    private suspend fun awaitPage() {
+        while (!suspendCoroutine { done -> webView.evaluateJavascript("typeof openLinkedChannel") { done.resume(it == "\"function\"") } }) delay(50)
     }
 
     private fun pageStore() = object : PageStore {
@@ -127,11 +134,16 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** #2093 the page is already up: switch its feed to the channel the tap named. */
+    private fun linkedChannel(intent: android.content.Intent?): String? =
+        com.diegonmarcos.superapp.devtools.PageLink.consume(intent)?.takeIf { it.kind == "channel" }?.seg(0)?.takeIf { it.isNotBlank() }
+
+    /** #2093 the app is already up: the News tab opens on the channel the tap named. */
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
-        val id = com.diegonmarcos.superapp.devtools.PageLink.consume(intent)?.takeIf { it.kind == "channel" }?.seg(0).orEmpty()
-        if (id.isNotBlank()) webView.evaluateJavascript("openLinkedChannel(" + org.json.JSONObject.quote(id) + ")", null)
+        linkedChannel(intent)?.let {
+            feed.linked = it
+            openFeed()
+        }
     }
 
     /** #2093 leaving the app starts the clock of the unread report: what arrives after this is new. */
@@ -150,6 +162,8 @@ class MainActivity : AppCompatActivity() {
         LaunchedEffect(section) {
             if (section != "media" && media.playing.isNotEmpty()) host.playerMode(true, media.slot)
             if (section == "media" && media.playing.isNotEmpty()) host.playerMode(false, media.slot)
+            // the News tab is the first one shown: the page that holds its choices may still be loading
+            if (section in SHARED_TABS) awaitPage()
             if (section in SHARED_TABS) webView.evaluateJavascript("currentTheme() + ' ' + imagesEnabled() + ' ' + SourcesUI.offered('media', 'youtube')") { v ->
                 val words = v.trim('"').split(' ')
                 pageLook = PageLook(dark = words.getOrNull(0) != "light", images = words.getOrNull(1) != "false", youtube = words.getOrNull(2) != "false")
@@ -167,6 +181,7 @@ class MainActivity : AppCompatActivity() {
             if (!isFleetConfigsPage(id)) webView.evaluateJavascript("switchConfigs('$id')", null)
         }
         expandPlayer = { go("media") }
+        openFeed = { go("feed") }
         val current = NAV.section(section)
         NavBarTopFirstRowScaffold(
             title = current?.label ?: getString(R.string.app_name),
@@ -211,6 +226,7 @@ class MainActivity : AppCompatActivity() {
                     Box(Modifier.weight(1f).fillMaxWidth()) {
                         ChromeWebView(webView)
                         val look = pageLook
+                        if (section == "feed" && look != null) FeedScreen(host, feed, dark = look.dark, images = look.images, Modifier.testTag("news:feed"))
                         if (section == "saved" && look != null) SavedScreen(host, dark = look.dark, images = look.images, Modifier.testTag("news:saved"))
                         if (section == "events" && look != null) EventsScreen(host, events, dark = look.dark, images = look.images, Modifier.testTag("news:events"))
                         if (section == "media" && look != null) MediaScreen(host, media, dark = look.dark, images = look.images, offered = look.youtube, Modifier.testTag("news:media"))
@@ -229,7 +245,7 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         /** #2490 the sections that are Compose screens of commonMain; the rest are still the page's tabs. */
-        private val SHARED_TABS = setOf("events", "media", "saved")
+        private val SHARED_TABS = setOf("events", "media", "feed", "saved")
 
         /** build.json::ui as baked into BuildConfig: the bottom nav's items (Media, Events, News, Saved, Configs) and their sections. */
         val NAV: NavDecl by lazy {

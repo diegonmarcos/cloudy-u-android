@@ -47,14 +47,16 @@
    "cat1": "Repos",
    "cat2": "Android",
    "cat3": "",
-   "framework": "",
-   "declared": false,
-   "kind": "none",
+   "framework": "Kotlin/Wasm · Compose Multiplatform",
+   "declared": true,
+   "kind": "wasm",
    "target": "",
-   "reason": "#2463: the web bridge is deleted (owner order); this app is listed in WebApps again when its Kotlin Multiplatform module builds its own wasm.",
-   "urls": [],
-   "sha": "",
-   "date": ""
+   "reason": "",
+   "urls": [
+    "diegonmarcos.github.io/cloud-web/apps/cloud-browser/"
+   ],
+   "sha": "fe1c550c",
+   "date": "2026-12-30T14:37:46Z"
   },
   {
    "name": "cloud-c3",
@@ -65,14 +67,16 @@
    "cat1": "Repos",
    "cat2": "Android",
    "cat3": "",
-   "framework": "",
-   "declared": false,
-   "kind": "none",
+   "framework": "Kotlin/Wasm · Compose Multiplatform",
+   "declared": true,
+   "kind": "wasm",
    "target": "",
-   "reason": "#2463: the web bridge is deleted (owner order); this app is listed in WebApps again when its Kotlin Multiplatform module builds its own wasm.",
-   "urls": [],
-   "sha": "",
-   "date": ""
+   "reason": "",
+   "urls": [
+    "diegonmarcos.github.io/cloud-web/apps/cloud-c3/"
+   ],
+   "sha": "2fcbb8b2",
+   "date": "2026-12-30T18:28:59Z"
   },
   {
    "name": "cloud-c3-webserver",
@@ -83,14 +87,16 @@
    "cat1": "Repos",
    "cat2": "Android",
    "cat3": "",
-   "framework": "",
-   "declared": false,
-   "kind": "none",
+   "framework": "Kotlin/Wasm · Compose Multiplatform",
+   "declared": true,
+   "kind": "wasm",
    "target": "",
-   "reason": "its own native guard (test-c3-webserver-native.sh K2) allows Kotlin only under build.json::native.kotlin.dir and its suite needs the cloudy-u-linux checkout only its APK ship provides, so a web/ wasm root cannot ship beside it; the web UI it serves is already web (cloud-u-linux da_my-webserver)",
-   "urls": [],
-   "sha": "",
-   "date": ""
+   "reason": "",
+   "urls": [
+    "diegonmarcos.github.io/cloud-web/apps/cloud-c3-webserver/"
+   ],
+   "sha": "6ac5375e",
+   "date": "2026-12-30T18:13:16Z"
   },
   {
    "name": "cloud-calc",
@@ -109,8 +115,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cloud-calc/"
    ],
-   "sha": "",
-   "date": ""
+   "sha": "4a07059c",
+   "date": "2026-12-30T15:45:05Z"
   },
   {
    "name": "cloud-camera",
@@ -121,14 +127,16 @@
    "cat1": "Repos",
    "cat2": "Android",
    "cat3": "",
-   "framework": "",
-   "declared": false,
-   "kind": "none",
+   "framework": "Kotlin/Wasm · Compose Multiplatform",
+   "declared": true,
+   "kind": "wasm",
    "target": "",
-   "reason": "#2463: the web bridge is deleted (owner order); this app is listed in WebApps again when its Kotlin Multiplatform module builds its own wasm.",
-   "urls": [],
-   "sha": "",
-   "date": ""
+   "reason": "",
+   "urls": [
+    "diegonmarcos.github.io/cloud-web/apps/cloud-camera/"
+   ],
+   "sha": "3cdc2449",
+   "date": "2026-12-30T18:23:26Z"
   },
   {
    "name": "cloud-canvas",
@@ -139,14 +147,16 @@
    "cat1": "Repos",
    "cat2": "Android",
    "cat3": "",
-   "framework": "",
-   "declared": false,
-   "kind": "none",
+   "framework": "Kotlin/Wasm · Compose Multiplatform",
+   "declared": true,
+   "kind": "wasm",
    "target": "",
-   "reason": "#2463: the web bridge is deleted (owner order); this app is listed in WebApps again when its Kotlin Multiplatform module builds its own wasm.",
-   "urls": [],
-   "sha": "",
-   "date": ""
+   "reason": "",
+   "urls": [
+    "diegonmarcos.github.io/cloud-web/apps/cloud-canvas/"
+   ],
+   "sha": "7c1c6901",
+   "date": "2026-12-30T18:19:26Z"
   },
   {
    "name": "cloud-chat",
@@ -161,7 +171,7 @@
    "declared": false,
    "kind": "container",
    "target": "mattermost",
-   "reason": "",
+   "reason": "#2490 third-party fork (Mattermost React Native app): the Android app is not rewritten; the web build is Mattermost's own web app, built from its source in its container.",
    "urls": [],
    "sha": "",
    "date": ""
@@ -177,9 +187,9 @@
    "cat3": "",
    "framework": "",
    "declared": false,
-   "kind": "none",
-   "target": "",
-   "reason": "#2463: the web bridge is deleted (owner order); this app is listed in WebApps again when its Kotlin Multiplatform module builds its own wasm.",
+   "kind": "container",
+   "target": "code-server",
+   "reason": "#2490 Cordova fork (Acode): its www/ needs native plugins and does not run in a browser; the web editor is the fleet's code-server, served by its container.",
    "urls": [],
    "sha": "",
    "date": ""
@@ -193,14 +203,16 @@
    "cat1": "Repos",
    "cat2": "Android",
    "cat3": "",
-   "framework": "",
-   "declared": false,
-   "kind": "container",
-   "target": "contacts-radicale",
+   "framework": "Kotlin/Wasm · Compose Multiplatform",
+   "declared": true,
+   "kind": "wasm",
+   "target": "",
    "reason": "",
-   "urls": [],
-   "sha": "",
-   "date": ""
+   "urls": [
+    "diegonmarcos.github.io/cloud-web/apps/cloud-contacts/"
+   ],
+   "sha": "90f4c5d3",
+   "date": "2026-12-30T14:15:02Z"
   },
   {
    "name": "cloud-dialer",
@@ -215,7 +227,7 @@
    "declared": false,
    "kind": "none",
    "target": "",
-   "reason": "#2463: the web bridge is deleted (owner order); this app is listed in WebApps again when its Kotlin Multiplatform module builds its own wasm.",
+   "reason": "#2490 telephony fork without an upstream web; its contact data is served by Cloud Contacts web.",
    "urls": [],
    "sha": "",
    "date": ""
@@ -251,10 +263,30 @@
    "declared": false,
    "kind": "container",
    "target": "photoprism_app",
-   "reason": "",
+   "reason": "#2490 third-party fork (ReFra gallery): the Android app is not rewritten; the web build is PhotoPrism's own web app, built from its source in its container.",
    "urls": [],
    "sha": "",
    "date": ""
+  },
+  {
+   "name": "cloud-inbox",
+   "slug": "cloud-inbox",
+   "repo": "cloudy-u-android",
+   "path": "ac_cloud-inbox",
+   "project": "Unix_Cloudy-C3",
+   "cat1": "Repos",
+   "cat2": "Android",
+   "cat3": "",
+   "framework": "Kotlin/Wasm · Compose Multiplatform",
+   "declared": true,
+   "kind": "wasm",
+   "target": "",
+   "reason": "",
+   "urls": [
+    "diegonmarcos.github.io/cloud-web/apps/cloud-inbox/"
+   ],
+   "sha": "c782c9b1",
+   "date": "2026-12-30T18:35:11Z"
   },
   {
    "name": "cloud-keyboard",
@@ -283,14 +315,16 @@
    "cat1": "Repos",
    "cat2": "Android",
    "cat3": "",
-   "framework": "",
-   "declared": false,
-   "kind": "none",
+   "framework": "Kotlin/Wasm · Compose Multiplatform",
+   "declared": true,
+   "kind": "wasm",
    "target": "",
-   "reason": "#2463: the web bridge is deleted (owner order); this app is listed in WebApps again when its Kotlin Multiplatform module builds its own wasm.",
-   "urls": [],
-   "sha": "",
-   "date": ""
+   "reason": "",
+   "urls": [
+    "diegonmarcos.github.io/cloud-web/apps/cloud-kg-store/"
+   ],
+   "sha": "f9da848f",
+   "date": "2026-12-30T18:21:41Z"
   },
   {
    "name": "cloud-mail",
@@ -301,14 +335,16 @@
    "cat1": "Repos",
    "cat2": "Android",
    "cat3": "",
-   "framework": "",
-   "declared": false,
-   "kind": "container",
-   "target": "cloud-webmail",
+   "framework": "Kotlin/Wasm · Compose Multiplatform",
+   "declared": true,
+   "kind": "wasm",
+   "target": "",
    "reason": "",
-   "urls": [],
-   "sha": "",
-   "date": ""
+   "urls": [
+    "diegonmarcos.github.io/cloud-web/apps/cloud-mail/"
+   ],
+   "sha": "40d0c99d",
+   "date": "2026-12-30T13:50:59Z"
   },
   {
    "name": "cloud-matrix",
@@ -323,7 +359,7 @@
    "declared": false,
    "kind": "container",
    "target": "matrix-element",
-   "reason": "",
+   "reason": "#2490 third-party fork (Element X): the Android app is not rewritten; the web build is Element Web, built from its own source in its container.",
    "urls": [],
    "sha": "",
    "date": ""
@@ -337,14 +373,16 @@
    "cat1": "Repos",
    "cat2": "Android",
    "cat3": "",
-   "framework": "",
-   "declared": false,
-   "kind": "none",
+   "framework": "Kotlin/Wasm · Compose Multiplatform",
+   "declared": true,
+   "kind": "wasm",
    "target": "",
-   "reason": "#2463: the web bridge is deleted (owner order); this app is listed in WebApps again when its Kotlin Multiplatform module builds its own wasm.",
-   "urls": [],
-   "sha": "",
-   "date": ""
+   "reason": "",
+   "urls": [
+    "diegonmarcos.github.io/cloud-web/apps/cloud-me/"
+   ],
+   "sha": "bdd9f091",
+   "date": "2026-12-30T18:28:23Z"
   },
   {
    "name": "cloud-media-center",
@@ -355,14 +393,16 @@
    "cat1": "Repos",
    "cat2": "Android",
    "cat3": "",
-   "framework": "",
-   "declared": false,
+   "framework": "HTML (static_dir)",
+   "declared": true,
    "kind": "none",
    "target": "",
    "reason": "no Kotlin/Wasm page: a Tauri 2 shell whose one webview shows static web pages; that same web/ is published as the web build (static_dir)",
-   "urls": [],
-   "sha": "",
-   "date": ""
+   "urls": [
+    "diegonmarcos.github.io/cloud-web/apps/cloud-media-center/"
+   ],
+   "sha": "d73f76ca",
+   "date": "2026-12-30T16:33:52Z"
   },
   {
    "name": "cloud-myterminal",
@@ -373,14 +413,16 @@
    "cat1": "Repos",
    "cat2": "Android",
    "cat3": "",
-   "framework": "",
-   "declared": false,
-   "kind": "none",
+   "framework": "Kotlin/Wasm · Compose Multiplatform",
+   "declared": true,
+   "kind": "wasm",
    "target": "",
-   "reason": "#2463: the web bridge is deleted (owner order); this app is listed in WebApps again when its Kotlin Multiplatform module builds its own wasm.",
-   "urls": [],
-   "sha": "",
-   "date": ""
+   "reason": "",
+   "urls": [
+    "diegonmarcos.github.io/cloud-web/apps/cloud-myterminal/"
+   ],
+   "sha": "2bfce69a",
+   "date": "2026-12-30T18:29:20Z"
   },
   {
    "name": "cloud-nav",
@@ -427,14 +469,16 @@
    "cat1": "Repos",
    "cat2": "Android",
    "cat3": "",
-   "framework": "",
-   "declared": false,
-   "kind": "none",
+   "framework": "Kotlin/Wasm · Compose Multiplatform",
+   "declared": true,
+   "kind": "wasm",
    "target": "",
-   "reason": "a native Nix-on-Droid userland and terminal (PTY over the device's processes and rootfs); there is no browser equivalent",
-   "urls": [],
-   "sha": "",
-   "date": ""
+   "reason": "",
+   "urls": [
+    "diegonmarcos.github.io/cloud-web/apps/cloud-terminal-nix/"
+   ],
+   "sha": "83671552",
+   "date": "2026-12-30T18:21:13Z"
   },
   {
    "name": "cloud-notes",
@@ -447,9 +491,9 @@
    "cat3": "",
    "framework": "",
    "declared": false,
-   "kind": "none",
-   "target": "",
-   "reason": "#2463: the web bridge is deleted (owner order); this app is listed in WebApps again when its Kotlin Multiplatform module builds its own wasm.",
+   "kind": "container",
+   "target": "cloud-notes-web",
+   "reason": "#2490 third-party editor fork in a Capacitor shell: the Android app is not rewritten; the web build is the editor's own browser build, served by its container.",
    "urls": [],
    "sha": "",
    "date": ""
@@ -467,7 +511,7 @@
    "declared": false,
    "kind": "none",
    "target": "",
-   "reason": "#2463: the web bridge is deleted (owner order); this app is listed in WebApps again when its Kotlin Multiplatform module builds its own wasm.",
+   "reason": "#2490 Collabora Online server is not deployed in the fleet.",
    "urls": [],
    "sha": "",
    "date": ""
@@ -499,14 +543,16 @@
    "cat1": "Repos",
    "cat2": "Android",
    "cat3": "",
-   "framework": "",
-   "declared": false,
-   "kind": "none",
+   "framework": "Kotlin/Wasm · Compose Multiplatform",
+   "declared": true,
+   "kind": "wasm",
    "target": "",
-   "reason": "#2463: the web bridge is deleted (owner order); this app is listed in WebApps again when its Kotlin Multiplatform module builds its own wasm.",
-   "urls": [],
-   "sha": "",
-   "date": ""
+   "reason": "",
+   "urls": [
+    "diegonmarcos.github.io/cloud-web/apps/cloud-shopping/"
+   ],
+   "sha": "5dfd70f9",
+   "date": "2026-12-30T12:40:45Z"
   },
   {
    "name": "cloud-store",
@@ -517,14 +563,16 @@
    "cat1": "Repos",
    "cat2": "Android",
    "cat3": "",
-   "framework": "",
-   "declared": false,
-   "kind": "none",
+   "framework": "Kotlin/Wasm · Compose Multiplatform",
+   "declared": true,
+   "kind": "wasm",
    "target": "",
-   "reason": "#2463: the web bridge is deleted (owner order); this app is listed in WebApps again when its Kotlin Multiplatform module builds its own wasm.",
-   "urls": [],
-   "sha": "",
-   "date": ""
+   "reason": "",
+   "urls": [
+    "diegonmarcos.github.io/cloud-web/apps/cloud-store/"
+   ],
+   "sha": "008b1b26",
+   "date": "2026-12-30T17:33:50Z"
   },
   {
    "name": "cloud-superintel",
@@ -571,14 +619,16 @@
    "cat1": "Repos",
    "cat2": "Android",
    "cat3": "",
-   "framework": "",
-   "declared": false,
-   "kind": "none",
+   "framework": "Kotlin/Wasm · Compose Multiplatform",
+   "declared": true,
+   "kind": "wasm",
    "target": "",
-   "reason": "a native Linux userland and terminal emulator (PTY over the device's processes and rootfs); there is no browser equivalent",
-   "urls": [],
-   "sha": "",
-   "date": ""
+   "reason": "",
+   "urls": [
+    "diegonmarcos.github.io/cloud-web/apps/cloud-terminal-termux/"
+   ],
+   "sha": "47c31a58",
+   "date": "2026-12-30T17:35:19Z"
   },
   {
    "name": "cloud-tools-small-llms",
@@ -589,14 +639,16 @@
    "cat1": "Repos",
    "cat2": "Android",
    "cat3": "",
-   "framework": "",
-   "declared": false,
-   "kind": "none",
+   "framework": "Kotlin/Wasm · Compose Multiplatform",
+   "declared": true,
+   "kind": "wasm",
    "target": "",
-   "reason": "#2463: the web bridge is deleted (owner order); this app is listed in WebApps again when its Kotlin Multiplatform module builds its own wasm.",
-   "urls": [],
-   "sha": "",
-   "date": ""
+   "reason": "",
+   "urls": [
+    "diegonmarcos.github.io/cloud-web/apps/cloud-tools-small-llms/"
+   ],
+   "sha": "4fcfbac0",
+   "date": "2026-12-30T17:03:07Z"
   },
   {
    "name": "cloud-vault",
@@ -609,9 +661,9 @@
    "cat3": "",
    "framework": "",
    "declared": false,
-   "kind": "none",
-   "target": "",
-   "reason": "#2463: the web bridge is deleted (owner order); this app is listed in WebApps again when its Kotlin Multiplatform module builds its own wasm.",
+   "kind": "container",
+   "target": "vaultwarden",
+   "reason": "#2490 third-party fork (Bitwarden): the Android app is not rewritten; the web build is the Vaultwarden web vault served by its container.",
    "urls": [],
    "sha": "",
    "date": ""
@@ -625,14 +677,16 @@
    "cat1": "Repos",
    "cat2": "Android",
    "cat3": "",
-   "framework": "",
-   "declared": false,
-   "kind": "none",
+   "framework": "Kotlin/Wasm · Compose Multiplatform",
+   "declared": true,
+   "kind": "wasm",
    "target": "",
-   "reason": "#2463: the web bridge is deleted (owner order); this app is listed in WebApps again when its Kotlin Multiplatform module builds its own wasm.",
-   "urls": [],
-   "sha": "",
-   "date": ""
+   "reason": "",
+   "urls": [
+    "diegonmarcos.github.io/cloud-web/apps/cloud-wallet/"
+   ],
+   "sha": "281fb2de",
+   "date": "2026-12-30T18:29:32Z"
   },
   {
    "name": "cloud-wiki",
@@ -643,14 +697,16 @@
    "cat1": "Repos",
    "cat2": "Android",
    "cat3": "",
-   "framework": "",
-   "declared": false,
-   "kind": "none",
+   "framework": "Kotlin/Wasm · Compose Multiplatform",
+   "declared": true,
+   "kind": "wasm",
    "target": "",
-   "reason": "#2463: the web bridge is deleted (owner order); this app is listed in WebApps again when its Kotlin Multiplatform module builds its own wasm.",
-   "urls": [],
-   "sha": "",
-   "date": ""
+   "reason": "",
+   "urls": [
+    "diegonmarcos.github.io/cloud-web/apps/cloud-wiki/"
+   ],
+   "sha": "16e93f4a",
+   "date": "2026-12-30T18:03:20Z"
   },
   {
    "name": "cg-omniverse",
@@ -661,14 +717,36 @@
    "cat1": "Repos",
    "cat2": "Android",
    "cat3": "",
-   "framework": "",
-   "declared": false,
+   "framework": "Kotlin/Wasm · Compose Multiplatform",
+   "declared": true,
+   "kind": "wasm",
+   "target": "",
+   "reason": "",
+   "urls": [
+    "diegonmarcos.github.io/cloud-web/apps/cg-omniverse/"
+   ],
+   "sha": "55c6b359",
+   "date": "2026-12-30T16:36:51Z"
+  },
+  {
+   "name": "cg-zirkusverse",
+   "slug": "CG-Zirkusverse",
+   "repo": "cloudy-u-android",
+   "path": "ad_CG-Zirkusverse",
+   "project": "Unix_Cloudy-C3",
+   "cat1": "Repos",
+   "cat2": "Android",
+   "cat3": "",
+   "framework": "HTML (static_dir)",
+   "declared": true,
    "kind": "none",
    "target": "",
-   "reason": "#2463: the web bridge is deleted (owner order); this app is listed in WebApps again when its Kotlin Multiplatform module builds its own wasm.",
-   "urls": [],
-   "sha": "",
-   "date": ""
+   "reason": "no Kotlin/Wasm page: a Tauri 2 shell whose one webview shows static web pages; that same web/ is published as the web build (static_dir)",
+   "urls": [
+    "diegonmarcos.github.io/cloud-web/apps/cg-zirkusverse/"
+   ],
+   "sha": "5e1d778f",
+   "date": "2026-12-30T16:33:39Z"
   },
   {
    "name": "capital-stack-finterminal",
@@ -697,14 +775,16 @@
    "cat1": "Repos",
    "cat2": "Android",
    "cat3": "",
-   "framework": "",
-   "declared": false,
-   "kind": "none",
+   "framework": "Kotlin/Wasm · Compose Multiplatform",
+   "declared": true,
+   "kind": "wasm",
    "target": "",
-   "reason": "#2463: the web bridge is deleted (owner order); this app is listed in WebApps again when its Kotlin Multiplatform module builds its own wasm.",
-   "urls": [],
-   "sha": "",
-   "date": ""
+   "reason": "",
+   "urls": [
+    "diegonmarcos.github.io/cloud-web/apps/hardtech-biomed/"
+   ],
+   "sha": "a3edb1ae",
+   "date": "2026-12-30T13:02:37Z"
   },
   {
    "name": "hardtech-cad",
@@ -715,14 +795,16 @@
    "cat1": "Repos",
    "cat2": "Android",
    "cat3": "",
-   "framework": "",
-   "declared": false,
-   "kind": "none",
+   "framework": "Kotlin/Wasm · Compose Multiplatform",
+   "declared": true,
+   "kind": "wasm",
    "target": "",
-   "reason": "#2463: the web bridge is deleted (owner order); this app is listed in WebApps again when its Kotlin Multiplatform module builds its own wasm.",
-   "urls": [],
-   "sha": "",
-   "date": ""
+   "reason": "",
+   "urls": [
+    "diegonmarcos.github.io/cloud-web/apps/hardtech-cad/"
+   ],
+   "sha": "c8119a46",
+   "date": "2026-12-30T13:53:59Z"
   }
  ],
  "js": [

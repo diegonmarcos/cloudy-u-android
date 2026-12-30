@@ -83,3 +83,11 @@ Rust-and-web rule does not allow yet.
 Testers: `test/test-media-center-legal.sh` (repo-wide denylist guard, the shared core, the player wiring), `test/test-media-center-pages.sh` (every page renders its data, the
 data's pins, the link rules, the Tauri wiring), `test/test-media-center-no-kotlin.sh`,
 `test/test-fleet-setup.sh`.
+
+## The fleet frame (#2484)
+
+Every page wears the shared first row (Url | Home AI Settings) and the shared bottom bar. Home is the generated icon
+grid; Settings holds Profile || Apps Configs, Default Configs | Source, UI inline (`web/settings/`); the old `profile/`
+and `configs/` addresses redirect there. The navigation is `build.json::web_nav` plus `configs_pages.top_nav`;
+`python3 data/kit.py` writes `web/assets/nav.js`, `theme.css` and `icons.js` from them and from the fleet Kotlin kit
+(`--check` fails on drift; never edit the three by hand).
