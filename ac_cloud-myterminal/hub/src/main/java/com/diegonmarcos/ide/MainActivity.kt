@@ -8,9 +8,11 @@ import android.webkit.WebChromeClient
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import androidx.appcompat.app.AppCompatActivity
+import androidx.activity.OnBackPressedCallback
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import com.diegonmarcos.fleet.platform.fleetColor
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -28,12 +30,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
@@ -51,10 +51,10 @@ import androidx.webkit.WebViewFeature
  * shim is not injected and the frontend falls back to its built-in transport.js.
  *
  * 2026-10-16 owner decision: all apps must be Compose. The shell is a ComposeView under
- * CloudKitTheme (Ui.composeView): the floating gear, the native browser overlay and its chrome are
- * composables; the two WebViews (terminal frontend, browser page) stay WebViews, hosted by AndroidView.
+ * CloudKitTheme (Ui.Theme): the fleet's shared first row ([HubShell]), Configs, the native browser overlay
+ * and its chrome are composables; the two WebViews (terminal frontend, browser page) stay WebViews, hosted by AndroidView.
  */
-class MainActivity : AppCompatActivity() {
+class MainActivity : ConfigsHostActivity() {
 
     private lateinit var webView: WebView
     private lateinit var ssh: SshBackend
@@ -63,6 +63,9 @@ class MainActivity : AppCompatActivity() {
     /** The native browser overlay: shown over the terminal, with its address bar text. */
     private var browserShown by mutableStateOf(false)
     private var browserAddr by mutableStateOf("")
+
+    /** Which of [HUB_SECTIONS] is shown. */
+    private var section by mutableStateOf(HUB_TERMINAL)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -98,7 +101,36 @@ class MainActivity : AppCompatActivity() {
             )
         }
 
-        setContent { Shell() }
+        section = intent.getStringExtra(EXTRA_SECTION) ?: savedInstanceState?.getString(EXTRA_SECTION) ?: HUB_TERMINAL
+        // Added before setContent: what the page composes (Settings, Home) takes Back before this does.
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                when {
+                    browserShown -> if (browserWeb.canGoBack()) browserWeb.goBack() else browserShown = false
+                    section != HUB_TERMINAL -> section = HUB_TERMINAL
+                    webView.canGoBack() -> webView.goBack()
+                    else -> {
+                        isEnabled = false
+                        onBackPressedDispatcher.onBackPressed()
+                    }
+                }
+            }
+        })
+
+        setContent {
+            HubShell(section, onSection = { section = it }) {
+                Box(Modifier.fillMaxSize()) {
+                    // The terminal stays composed under Configs: its WebView and session are never re-attached.
+                    Shell()
+                    if (section == HUB_CONFIGS) {
+                        Box(
+                            Modifier.fillMaxSize().background(fleetColor("ide_bg"))
+                                .pointerInput(Unit) { detectTapGestures { } },
+                        ) { ConfigsPage() }
+                    }
+                }
+            }
+        }
 
         // #2363 file this phone's engine token in Termux; the outcome is shown in Configs, never the value.
         Thread { EngineDelivery.deliver(applicationContext) }.also { it.isDaemon = true }.start()
@@ -108,16 +140,6 @@ class MainActivity : AppCompatActivity() {
     private fun Shell() {
         Box(Modifier.fillMaxSize()) {
             AndroidView(factory = { webView }, modifier = Modifier.fillMaxSize())
-            // Floating ⚙ → native Configs (terminal backend switcher, SSH connection
-            // editor, key pairing, setup steps). The WebView has no chrome, so this
-            // is the only entry point into ConfigsActivity.
-            Text(
-                "⚙", fontSize = 22.sp, color = colorResource(R.color.ide_lavender),
-                modifier = Modifier.align(Alignment.BottomEnd).padding(14.dp)
-                    .background(Color(0x99000000))
-                    .clickable { startActivity(android.content.Intent(this@MainActivity, ConfigsActivity::class.java)) }
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-            )
             // ── Native browser overlay ─────────────────────────────────────────────
             // Covers the whole frame (drawn last so it sits on top).
             if (browserShown) BrowserOverlay()
@@ -155,18 +177,14 @@ class MainActivity : AppCompatActivity() {
         browserShown = true
     }
 
-    override fun onBackPressed() {
-        if (browserShown) {
-            if (browserWeb.canGoBack()) browserWeb.goBack()
-            else browserShown = false
-            return
-        }
-        if (webView.canGoBack()) {
-            webView.goBack()
-        } else {
-            @Suppress("DEPRECATION")
-            super.onBackPressed()
-        }
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        intent.getStringExtra(EXTRA_SECTION)?.let { section = it }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(EXTRA_SECTION, section)
     }
 
     override fun onDestroy() {
@@ -176,6 +194,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     companion object {
+        /** Which of [HUB_SECTIONS] a launch lands on (the old Configs screen's redirect). */
+        const val EXTRA_SECTION = "section"
+
         /**
          * Injected before page scripts via WebViewCompat.addDocumentStartJavaScript.
          *

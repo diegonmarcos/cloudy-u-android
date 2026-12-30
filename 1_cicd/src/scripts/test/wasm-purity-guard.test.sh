@@ -154,7 +154,7 @@ mutate "build-logic unmaps fleet.kmp.app"              "$BL/build.gradle" "s=s.r
 mutate "build-logic unmaps fleet.kmp.lib"              "$BL/build.gradle" "s=s.replace(\"'fleet.KmpLibPlugin'\",\"'fleet.KmpAppPlugin'\")" "no longer maps fleet.kmp.lib"
 mutate "Kmp.groovy stops applying multiplatform"       "$BL/src/main/groovy/fleet/Kmp.groovy" "s=s.replace('org.jetbrains.kotlin.multiplatform','org.jetbrains.kotlin.jvm')" "no longer applies org.jetbrains.kotlin.multiplatform"
 mutate "KmpAppPlugin stops calling androidTarget()"    "$BL/src/main/groovy/fleet/KmpAppPlugin.groovy" "s=s.replace('kotlin.androidTarget()','kotlin.jvm()')" "no longer calls androidTarget()"
-mutate "the app's Android build stops adding commonMain" "$APP/app/build.gradle" "s=s.replace(\"srcDirs += 'src/commonMain/kotlin'\",'')" "W4 ac_cloud-c3"
+mutate "the app's Android build stops adding commonMain" "$APP/app/build.gradle" "s=s.replace(\"id 'fleet.kmp.app'\",\"id 'fleet.kmp.app' apply false\")" "W4 ac_cloud-c3"
 mutate "the app's web build stops compiling commonMain" "$APP/web/build.gradle.kts" "s=s.replace('\"../app/src/commonMain/kotlin\"','\"nowhere\"')" "W3 ac_cloud-c3"
 mutate "String.format in the app's commonMain"    "$AKT" "s+='\nval f = \"%d\".format(1)\n'" "is not wasm-pure: .format("
 mutate "a JVM import in the app's commonMain"      "$AKT" "s='import java.util.UUID\n'+s" "is not wasm-pure: import java."

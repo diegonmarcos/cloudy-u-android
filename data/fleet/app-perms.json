@@ -181,7 +181,19 @@
     "microphone"
    ],
    "first_run": "libs:perms",
-   "helpers": []
+   "helpers": [],
+   "grants": [
+    {
+     "id": "fleet.endpoints",
+     "label": "Fleet endpoints",
+     "why": "Reads the mesh and public endpoint pairs Cloud Account publishes, so the app finds the fleet servers."
+    },
+    {
+     "id": "fleet.bearer",
+     "label": "Fleet bearer",
+     "why": "The bearer token for the public fallback route, used when the mesh is not reachable."
+    }
+   ]
   },
   "com.diegonmarcos.cloudcontacts": {
    "needs": [

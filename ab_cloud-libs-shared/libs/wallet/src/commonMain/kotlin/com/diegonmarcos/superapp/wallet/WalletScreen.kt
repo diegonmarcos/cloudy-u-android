@@ -331,7 +331,8 @@ private fun WalletSystemConfigTab(onImported: () -> Unit) {
                 ConfigAction(
                     label    = "Import wallet.json",
                     sublabel = "Loads IDs, Docs and Passes from a local JSON file",
-                , onClick = pickJson)
+                    onClick  = pickJson,
+                )
             }
         }
         if (status.isNotBlank()) {
