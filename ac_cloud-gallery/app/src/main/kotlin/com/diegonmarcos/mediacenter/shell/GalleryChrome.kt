@@ -5,6 +5,7 @@
 
 package com.diegonmarcos.mediacenter.shell
 
+import com.diegonmarcos.superapp.fleetconfigs.FleetHomeGrid
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.Box
@@ -81,7 +82,14 @@ fun GalleryChrome(
     // screen (the former gear target) stays one tap away: General > App.
     var fleetConfigsOpen by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     if (fleetConfigsOpen) com.diegonmarcos.superapp.fleetconfigs.FleetConfigsScreen(com.diegonmarcos.superapp.fleetconfigs.FleetConfigsPage.General, dark = dark, onDismiss = { fleetConfigsOpen = false }, onAppConfigs = onConfigs)
-    CompositionLocalProvider(LocalGalleryPages provides pages) {
+    // #2499 Home: the generated grid of every declared page, drawn by HomeScreen above its own content
+    val homeGrid: @Composable () -> Unit = {
+        FleetHomeGrid(nav.sections, dark) { t ->
+            GalleryTab.ofId(t.section)?.let(onSelectTab)
+            if (t.page != t.section) pages.select(t.section, t.page)
+        }
+    }
+    CompositionLocalProvider(LocalGalleryPages provides pages, LocalHomeGrid provides homeGrid) {
         Box(
             Modifier.fillMaxSize().themeBackground(dark)
                 .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout))

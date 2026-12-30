@@ -30,7 +30,7 @@ class MainActivity : AppCompatActivity() {
         val anchor = View(this)
         mediaPlayer = MediaPlayerOverlay(this, anchor) { shell.go("media") }.also { it.onClosed = { shell.media.playing = "" } }
         val mediaBridge = MediaBridge(this)
-        val choices = ChoiceStore(getSharedPreferences(ChoiceStore.STORE, MODE_PRIVATE), { openMigrationPage(this) }) { reportMigration(this, it) }
+        val choices = ChoiceStore(getSharedPreferences("news_page", MODE_PRIVATE), { openMigrationPage(this) }) { reportMigration(this, it) }
         host = AndroidNewsHost(this, bridge, mediaBridge, { mediaPlayer }, choices)
         demo = DemoHost(host)
         onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {

@@ -5,6 +5,8 @@
 
 package com.diegonmarcos.mediacenter.shell
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import android.net.Uri
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -66,6 +68,9 @@ private const val ALBUM_COUNT = 12
  * state of the cloud backup (the app's sync table) and of the on-device indexes. One scroller
  * (the list); the rows inside it scroll sideways and are bounded.
  */
+/** #2499 the generated grid the chrome hands Home (it owns the tab navigation). */
+val LocalHomeGrid = androidx.compose.runtime.staticCompositionLocalOf<@Composable () -> Unit> { {} }
+
 @Composable
 fun HomeScreen(
     mediaState: State<MediaState<Media.UriMedia>>,
@@ -73,6 +78,7 @@ fun HomeScreen(
     @Suppress("UNUSED_PARAMETER") metadataState: State<MediaMetadataState>,
 ) {
     val eventHandler = LocalEventHandler.current
+    val homeGrid = LocalHomeGrid.current
     val home = hiltViewModel<HomeViewModel>()
     val objects = hiltViewModel<ObjectsViewModel>()
     val storyCardsViewModel = hiltViewModel<StoryCardsViewModel>()
@@ -92,7 +98,8 @@ fun HomeScreen(
     }
 
     if (media.isEmpty() && !mediaState.value.isLoading) {
-        Column {
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            homeGrid()
             sourceSelector()
             ShellEmptyState(
                 icon = Icons.Outlined.PhotoLibrary,
@@ -107,6 +114,7 @@ fun HomeScreen(
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+        item { homeGrid() }
         item { sourceSelector() }
         item {
             Text(

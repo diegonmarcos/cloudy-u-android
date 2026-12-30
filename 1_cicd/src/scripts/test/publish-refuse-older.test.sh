@@ -35,13 +35,14 @@ refuse() {
     git -C "$W/co" fetch -q --depth=1 origin "$2"; git -C "$W/co" checkout -q FETCH_HEAD
     case "$3" in -) ;; legacy) echo identity > "$W/sidecar" ;; *) printf 'identity\n%s\ncompile_seconds=1\n' "$3" > "$W/sidecar" ;; esac
     PATH="$W/bin:$PATH" SIDECAR="$W/sidecar" CLOUD_ANDROID_ROOT="$W/co" GITHUB_REPOSITORY=o/r GITHUB_SHA="$2" \
-        GIT_TRACE="$W/trace" sh "$1" refuse-older latest Cloud-Fix.wasm.zip >/dev/null 2>&1
+        GIT_TRACE="$W/trace" sh "$1" refuse-older latest Cloud-Fix.wasm.zip >"$W/out" 2>&1
 }
+older() { ! refuse "$@" && grep -q 'is older than' "$W/out"; }   # refused FOR BEING OLDER: a crashed fetch also exits 1
 fetches() { grep -c 'built-in: git fetch' "$W/trace"; }
 cases() {  # prints what is broken
     local b=""
-    refuse "$1" "$run" "$new"     && b="$b [older-published]"
-    refuse "$1" "$old" "$new"     && b="$b [much-older-published]"
+    older "$1" "$run" "$new"      || b="$b [older-not-refused: $(tail -n 3 "$W/out")]"
+    older "$1" "$old" "$new"      || b="$b [much-older-not-refused]"
     rm -f "$W/trace"
     refuse "$1" "$run" "$old"     || b="$b [newer-refused]"
     [ "$(fetches)" = 1 ]          || b="$b [lazy-fetches:$(fetches)]"
@@ -64,9 +65,9 @@ mutant "newer refused"                   's/        1) echo \(.*\): publishing";
 mutant "arguments swapped"               's/--is-ancestor "$run" "$published"/--is-ancestor "$published" "$run"/'
 mutant "equal refused"                   '/\[ "$run" != "$published" \]/d'
 mutant "missing .source refused"         's/publishing"; exit 0; }$/publishing"; exit 1; }/'
-mutant "history not fetched"             '/fetch -q --no-tags/d'
+mutant "history not fetched"             '/^    git -C "$ROOT" fetch -q --no-tags/d'
 mutant "recurses into submodules"        's/ --no-recurse-submodules//'
-mutant "unknown commit publishes"        's/origin "$run" "$published"$/& || exit 0/'
+mutant "unknown commit publishes"        's/origin "$published"$/& || exit 0/'
 
 # wiring: every job that swaps a .wasm.zip onto the release asks first
 for f in "$ROOT/1_cicd/src/templates/_wasm-job.yml.in" "$ROOT/1_cicd/src/cicd/static-web.yml" "$ROOT"/1_cicd/src/cicd/ship-*.yml; do

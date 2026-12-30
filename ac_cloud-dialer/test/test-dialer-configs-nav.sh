@@ -5,7 +5,7 @@
 #   P  the Configs pages are tabs of the top nav bar, declared in build.json::configs_pages.top_nav in the order
 #      General | Perms | SIM | Status | Usage | About, baked into BuildConfig and each drawn by DialerConfigsScreen.
 #   S  Status / SIM / Usage / SIMs use the shared Configs v2 rows and tables (no hand-made rows that overflow), Configs has back.
-#   B  the bottom nav is SMS | Keypad | Calls | Home | VoIP | SIMs | Contacts (#1528); Keypad, VoIP and SIMs are in-shell pages.
+#   B  the bottom nav is SMS | Keypad | Calls | VoIP | SIMs | Contacts (#1528); Keypad, VoIP and SIMs are in-shell pages.
 #   R  every compileOnly dependency of a linked lib that the app reaches is linked by the app (sha-61326f78 crashed with
 #      NoClassDefFoundError androidx.security.crypto.MasterKey$Builder: libs:crash linked security-crypto compileOnly; since #1474 libs:crash packages it, R1 stays for any lib that still does, R2 holds the app-level link).
 # Each assertion is then proven red by its own mutation of a copy of the tree.
@@ -40,10 +40,13 @@ check() { # $1 = app dir; prints FAIL lines, returns the number of failures
   grep -qE 'Text\(r\.(label|value)' "$SP" && bad "S3 a hand-made label/value row in the SIM pages"
   grep -q 'SimsOverviewPage(' "$MA" || bad "S4 the SIMs tab draws no SimsOverviewPage"
   # B
-  [ "$(jq -c '.ui.bottom_nav' "$d/build.json" 2>/dev/null)" = '["sms","keypad","recents","home","voip","sims","contacts"]' ] \
-    || bad "B1 ui.bottom_nav is not sms|keypad|recents|home|voip|sims|contacts"
-  [ "$(jq -c '[.ui.bottom_nav[] as $b | .ui.sections[] | select(.id == $b) | .label]' "$d/build.json" 2>/dev/null)" = '["SMS","Keypad","Calls","Home","VoIP","SIMs","Contacts"]' ] \
-    || bad "B2 bottom nav labels are not SMS|Keypad|Calls|Home|VoIP|SIMs|Contacts"
+  [ "$(jq -c '.ui.bottom_nav' "$d/build.json" 2>/dev/null)" = '["sms","keypad","recents","voip","sims","contacts"]' ] \
+    || bad "B1 ui.bottom_nav is not sms|keypad|recents|voip|sims|contacts (#2499 Home is in the first row)"
+  local hf="$d/app/src/main/kotlin/org/fossify/phone/fragments/HomeFragment.kt"
+  grep -q 'FleetHomeGrid(DialerNav.decl.sections' "$hf" && grep -q 'SimQrCards(c)' "$hf" && grep -q 'WhatsAppBlock(' "$hf" \
+    || bad "B1b Home does not draw the generated grid above its SIM cards and WhatsApp block (#2499)"
+  [ "$(jq -c '[.ui.bottom_nav[] as $b | .ui.sections[] | select(.id == $b) | .label]' "$d/build.json" 2>/dev/null)" = '["SMS","Keypad","Calls","VoIP","SIMs","Contacts"]' ] \
+    || bad "B2 bottom nav labels are not SMS|Keypad|Calls|VoIP|SIMs|Contacts"
   grep -q 'setOf(KEYPAD, VOIP, SIMS)' "$K/nav/DialerNav.kt" || bad "B3 Keypad / VoIP / SIMs are filtered out of the island (DialerNav.NON_PAGER)"
   grep -q 'KeypadPage(c, onCall' "$MA" && grep -q 'DialerNav.KEYPAD, DialerNav.VOIP, DialerNav.SIMS -> { selectedSection.value = sectionId' "$MA" || bad "B4 Keypad is not the in-shell keypad page"
   grep -q 'VoipPage(c)' "$MA" || bad "B5 the VoIP tab draws no VoipPage"
