@@ -65,4 +65,28 @@
     <string name="vox_viewer_title">Voxelverse engine: coming</string>
     <string name="vox_viewer_body">The voxel engine is written in Rust (Bevy on wgpu; web client first, Android later through Bevy\'s mobile targets). No buildable wasm or Android artifact exists yet, so there is nothing to embed. This page shows the repository\'s state and will launch the viewer when a build is published.</string>
     <string name="vox_gate">Gate</string>
+    <!-- #2501 Galaxy's Galaxys | Favs lists and the worlds' copies on the device -->
+    <string name="galaxy_list_loading">Reading the list...</string>
+    <string name="galaxy_list_live">List read just now</string>
+    <string name="galaxy_list_cached">Cached list: the published one did not answer</string>
+    <string name="galaxy_list_none">The list could not be read and no copy is cached</string>
+    <string name="galaxy_list_count">%1$d worlds</string>
+    <string name="galaxy_list_refresh">Read the list again</string>
+    <string name="galaxy_source_bundle">Our release bundle, served from the device</string>
+    <string name="galaxy_source_origin">Offline copy, downloaded from its own site</string>
+    <string name="galaxy_origin">Origin: %1$s</string>
+    <string name="galaxy_offline_phone">Copies on the device need the phone app; the browser opens the site itself</string>
+    <string name="galaxy_bundle_none">Not downloaded</string>
+    <string name="galaxy_bundle_held">Downloaded: %1$d MB, build %2$s</string>
+    <string name="galaxy_copy_none">No offline copy yet</string>
+    <string name="galaxy_copy_held">Offline copy: %1$d files, %2$d MB</string>
+    <string name="galaxy_copy_partial">Partial copy (stored as the world loaded): %1$d files, %2$d MB</string>
+    <string name="galaxy_copy_running">Downloading: %1$d files, %2$d MB</string>
+    <string name="galaxy_copy_busy">Another download is running</string>
+    <string name="galaxy_download">Download for offline</string>
+    <string name="galaxy_refresh_copy">Refresh copy</string>
+    <string name="galaxy_update_check">Check for update</string>
+    <string name="galaxy_working">Downloading...</string>
+    <string name="galaxy_bundle_failed">Download failed: %1$s</string>
+    <string name="galaxy_retry">Retry</string>
 </resources>

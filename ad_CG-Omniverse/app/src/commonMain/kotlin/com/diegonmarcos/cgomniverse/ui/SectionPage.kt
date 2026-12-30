@@ -36,7 +36,7 @@ fun SectionPage(sectionId: String, galaxy: GalaxyTabs) {
     val entries = remember(sectionId) { Pages.entries(Decl.stacks, sectionId) }
     when (entries.firstOrNull()?.kind) {
         Pages.KIND_AVATAR -> return AvatarPage()
-        Pages.KIND_GALAXY -> return GalaxyPage(galaxy.state, galaxy.select, galaxy.close, galaxy.add)
+        Pages.KIND_GALAXY -> return GalaxyPage(galaxy)
         Pages.KIND_STORE -> return StorePage(galaxy.open)
         Pages.KIND_VOXELVERSE -> return VoxelversePage()
     }

@@ -55,7 +55,9 @@ import com.diegonmarcos.superapp.updater.Updater
 class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
     private var mediaPlayer: MediaPlayerOverlay? = null
-    private lateinit var host: NewsHost
+    private lateinit var host: MediaHost
+    private val media = MediaState()
+    private var expandPlayer: () -> Unit = {}
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -86,10 +88,11 @@ class MainActivity : AppCompatActivity() {
         // NewsBridge.openExternal(), never opened in this WebView.
         val bridge = NewsBridge(this)
         webView.addJavascriptInterface(bridge, "NewsBridge")
-        host = AndroidNewsHost(bridge) { webView.evaluateJavascript("loadSavedList()", null) }
         // the Media tab: its own fetch door and the in-app YouTube player (same local-asset-only rule as above)
-        mediaPlayer = MediaPlayerOverlay(this, webView) { webView.evaluateJavascript("if (window.MediaUI) MediaUI.expand()", null) }
-        webView.addJavascriptInterface(MediaBridge(this) { mediaPlayer }, "MediaBridge")
+        mediaPlayer = MediaPlayerOverlay(this, webView) { expandPlayer() }.also { it.onClosed = { media.playing = "" } }
+        val mediaBridge = MediaBridge(this) { mediaPlayer }
+        webView.addJavascriptInterface(mediaBridge, "MediaBridge")
+        host = AndroidNewsHost(this, bridge, mediaBridge, { mediaPlayer }) { webView.evaluateJavascript("loadSavedList()", null) }
         onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 val p = mediaPlayer
@@ -124,15 +127,19 @@ class MainActivity : AppCompatActivity() {
         var section by remember { mutableStateOf(NAV.default()?.id ?: "feed") }
         var configsPage by remember { mutableStateOf("media") }
         // the page keeps the theme and the images switch; a shared tab reads both from it when it opens
-        var pageLook by remember { mutableStateOf<Pair<Boolean, Boolean>?>(null) }
+        var pageLook by remember { mutableStateOf<PageLook?>(null) }
         LaunchedEffect(section) {
-            if (section == "saved") webView.evaluateJavascript("currentTheme() + ' ' + imagesEnabled()") { v ->
-                pageLook = !v.contains("light") to !v.contains("false")
+            if (section != "media" && media.playing.isNotEmpty()) host.playerMode(true, media.slot)
+            if (section == "media" && media.playing.isNotEmpty()) host.playerMode(false, media.slot)
+            if (section in SHARED_TABS) webView.evaluateJavascript("currentTheme() + ' ' + imagesEnabled() + ' ' + SourcesUI.offered('media', 'youtube')") { v ->
+                val words = v.trim('"').split(' ')
+                pageLook = PageLook(dark = words.getOrNull(0) != "light", images = words.getOrNull(1) != "false", youtube = words.getOrNull(2) != "false")
             }
         }
         val go: (String) -> Unit = { id ->
             section = id
-            webView.evaluateJavascript("switchTab('$id')", null)
+            // a ported tab is drawn over the page, which is not asked to load it too
+            if (id !in SHARED_TABS) webView.evaluateJavascript("switchTab('$id')", null)
             if (id == "configs") webView.evaluateJavascript("switchConfigs('$configsPage')", null)
         }
         // #1470 Configs: Media | Events | News | Apify are the page's own groups (switchConfigs), General | Perms | About the fleet's shared pages.
@@ -140,6 +147,7 @@ class MainActivity : AppCompatActivity() {
             configsPage = id
             if (!isFleetConfigsPage(id)) webView.evaluateJavascript("switchConfigs('$id')", null)
         }
+        expandPlayer = { go("media") }
         val current = NAV.section(section)
         NavBarTopFirstRowScaffold(
             title = current?.label ?: getString(R.string.app_name),
@@ -184,7 +192,8 @@ class MainActivity : AppCompatActivity() {
                     Box(Modifier.weight(1f).fillMaxWidth()) {
                         ChromeWebView(webView)
                         val look = pageLook
-                        if (section == "saved" && look != null) SavedScreen(host, dark = look.first, images = look.second, Modifier.testTag("news:saved"))
+                        if (section == "saved" && look != null) SavedScreen(host, dark = look.dark, images = look.images, Modifier.testTag("news:saved"))
+                        if (section == "media" && look != null) MediaScreen(host, media, dark = look.dark, images = look.images, offered = look.youtube, Modifier.testTag("news:media"))
                         if (configsOpen && isFleetConfigsPage(configsPage)) {
                             Box(Modifier.fillMaxSize().background(ThemeBackground.colors(true).top).testTag("news:configs:page:$configsPage")) {
                                 FleetConfigsPageBody(configsPage, onAppConfigs = { pickConfigs("news") })
@@ -196,7 +205,12 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private data class PageLook(val dark: Boolean, val images: Boolean, val youtube: Boolean)
+
     companion object {
+        /** #2490 the sections that are Compose screens of commonMain; the rest are still the page's tabs. */
+        private val SHARED_TABS = setOf("media", "saved")
+
         /** build.json::ui as baked into BuildConfig: the bottom nav's items (Media, Events, News, Saved, Configs) and their sections. */
         val NAV: NavDecl by lazy {
             NavDecl.fromBuildConfig(BuildConfig.UI_SECTIONS_B64, BuildConfig.UI_BOTTOM_NAV, BuildConfig.UI_DEFAULT_SECTION)

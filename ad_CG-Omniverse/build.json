@@ -47,6 +47,8 @@
     "gh_asset": "CG-Omniverse.wasm.zip",
     "portal_slug": "cg-omniverse",
     "walk_controls": {"avatar": [0.6, 0.89]},
+    "walk_extra": ["galaxy"],
+    "walk_fixtures": {"/diegonmarcos/CG-galaxy/main/worlds.json": "test/fixtures/worlds.json"},
     "size_budget_mb": 20,
     "docs": {
       "ui.sections": "build.json::ui.sections",
@@ -151,6 +153,7 @@
       "type": "application",
       "depends_on": [
         "libs:web-core",
+        "libs:fleet-data-client",
     "libs:platform",
         "libs:core",
         "libs:bottomnav",
@@ -288,7 +291,10 @@
         "id": "galaxy",
         "label": "Galaxy",
         "icon": "public",
-        "pages": []
+        "pages": [
+          {"id": "galaxys", "label": "Galaxys", "icon": "public"},
+          {"id": "favs", "label": "Favs", "icon": "star"}
+        ]
       },
       {
         "id": "store",
@@ -319,7 +325,9 @@
       "galaxy": [
         {
           "kind": "galaxy",
-          "title": "Galaxy"
+          "title": "Galaxy",
+          "repo": "CG-galaxy",
+          "path": "worlds.json"
         }
       ],
       "store": [
@@ -437,6 +445,24 @@
         "what": "Assets of the Voxelverse pages, kept for offline use.",
         "refetch_cost": "One download per asset.",
         "invalidation": "Replaced when an asset changes.",
+        "survives_update": true
+      },
+      {
+        "id": "galaxy-worlds",
+        "label": "Galaxy bundles",
+        "path": "files/worlds",
+        "what": "#2501 Our galaxy worlds: each release bundle, unpacked and served from the device.",
+        "refetch_cost": "One download per world.",
+        "invalidation": "Replaced when the world's published sha256 changes.",
+        "survives_update": true
+      },
+      {
+        "id": "site-copies",
+        "label": "Offline site copies",
+        "path": "files/site-cache-v2",
+        "what": "#2501 Offline copies of worlds (the Favs, Galaxy Gaia, pinned worlds), downloaded from their own sites.",
+        "refetch_cost": "The site's files again.",
+        "invalidation": "Replaced by Refresh copy or a reload.",
         "survives_update": true
       },
       {

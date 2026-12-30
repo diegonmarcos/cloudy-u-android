@@ -11,6 +11,7 @@ on:
       - "ac_cloud-drive/build.gradle"
       - "ac_cloud-drive/settings.gradle"
       - "ac_cloud-drive/build.json"
+      - "ac_cloud-drive/test/check-web-drivebuild.py"
       - "ab_cloud-libs-shared/build-logic/**"
       - "ab_cloud-libs-shared/libs/ui-kit/src/commonMain/**"
       - "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/**"
@@ -49,3 +50,5 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.BITWARDEN_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
           GITHUB_ACTOR: ${{ github.actor }}
         run: gradle -Pfleet.wasm=true :app:compileKotlinWasmJs --no-daemon --no-configuration-cache --console=plain
+      - name: The generated page carries no private value
+        run: python3 ac_cloud-drive/test/check-web-drivebuild.py ac_cloud-drive/app/build/generated/drive-web/DriveBuild.kt
