@@ -9,7 +9,7 @@
 #                Prof > Contact > VCard Professional and Pers > Connect > VCard Personal | QR Codes, and their old ids resolve there through ui.renamed
 #   K5 kept      every page id of the three sections before #2035 (test/fixtures/nav-pages-2035.json) is still declared with its page file, or (#2048,
 #                the Lnktree rows removed by owner order) resolves through ui.renamed to a declared page that has its page file
-#   K6 wired     StackScreen draws qr_links with QrLinksBlock, the code comes from the zxing encoder, the app links zxing; every WebView client asks
+#   K6 wired     StackScreen draws qr_links with QrLinksBlock, the code comes from the shared encoder (commonMain QrCode, #2490); every WebView client asks
 #                ExternalLinks, the page draws the Back control and the no-app message, and the app hosts of WhatsApp and Telegram are declared
 # Each check is proven red by a mutation of a copy.   Usage: test-contact-2035.sh   |   test-contact-2035.sh --check DIR
 set -u
@@ -93,8 +93,9 @@ for sec, ids in base.items():
 K = "app/src/main/java/com/diegonmarcos/cloudme/"
 if '"qr_links" -> {' not in T(K + "StackScreen.kt") or "QrLinksBlock(o)" not in T(K + "StackScreen.kt"): E("K6", "StackScreen does not draw qr_links with QrLinksBlock")
 q = T(K + "QrLinks.kt")
-if "Encoder.encode(" not in q or "MeLinks.load(ctx)" not in q or "https://" in q: E("K6", "QrLinks does not generate the code from the declared me-links address")
-if "com.google.zxing:core" not in T("app/build.gradle"): E("K6", "the app does not link the QR encoder")
+if "QrCode.matrix(text)" not in q or "MeLinks.load(ctx)" not in q or "https://" in q: E("K6", "QrLinks does not generate the code from the declared me-links address")
+C = "app/src/commonMain/kotlin/com/diegonmarcos/cloudme/"
+if "fun matrix(text: String)" not in T(C + "QrCode.kt") or "QrCode.matrix(url)" not in T(C + "QrCards.kt"): E("K6", "the shared cards do not draw the shared encoder's code")
 if "ExternalLinks.override(view, request?.url?.toString()) { noApp = it }" not in T(K + "WebPage.kt"): E("K6", "the embedded page does not ask ExternalLinks before a navigation")
 if "WebBackButton(goHome" not in T(K + "WebPage.kt") or "ExternalLinkNotice(" not in T(K + "WebPage.kt"): E("K6", "the embedded page lost its Back control or its no-app message")
 if "ExternalLinks.override(" not in T(K + "RepoViewerScreen.kt"): E("K6", "the README viewer does not ask ExternalLinks")
@@ -114,7 +115,7 @@ T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 mut() { # name, expected key, python edit (argv[1] = the copy)
   rm -rf "$T/app"; mkdir -p "$T/app/data/web" "$T/app/app/src/main/java/com/diegonmarcos" "$T/app/test/fixtures"
   cp "$APP/build.json" "$T/app/"; cp -r "$APP/data/ui" "$T/app/data/"; cp "$APP/data/web/me-links.json" "$T/app/data/web/"; cp "$APP/app/build.gradle" "$T/app/app/"
-  cp -r "$APP/app/src/main/java/com/diegonmarcos/cloudme" "$T/app/app/src/main/java/com/diegonmarcos/"; cp "$APP/test/fixtures/nav-pages-2035.json" "$T/app/test/fixtures/"
+  cp -r "$APP/app/src/main/java/com/diegonmarcos/cloudme" "$T/app/app/src/main/java/com/diegonmarcos/"; mkdir -p "$T/app/app/src/commonMain"; cp -r "$APP/app/src/commonMain/kotlin" "$T/app/app/src/commonMain/"; cp "$APP/test/fixtures/nav-pages-2035.json" "$T/app/test/fixtures/"
   python3 -I -c "$3" "$T/app"; r=$(check "$T/app" | cut -f1 | sort -u | tr '\n' ' ')
   case " $r" in *" $2 "*) ok "mutation red ($2): $1";; *) bad "mutation stayed green: $1 (wanted $2, got '$r')";; esac; }
 BJ='import json,sys;p=sys.argv[1]+"/build.json";d=json.load(open(p,encoding="utf-8"));S={s["id"]:s for s in d["ui"]["sections"]};'

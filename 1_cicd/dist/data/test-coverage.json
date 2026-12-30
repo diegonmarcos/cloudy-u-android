@@ -215,7 +215,7 @@
       "ship_has_published_nothing_guard": true,
       "ship_runs_testers": true,
       "unit_task_declared": true,
-      "unit_test_sources": 163,
+      "unit_test_sources": 164,
       "workflow": "ship-cloud-me.yml"
     },
     "ac_cloud-media-center": {
@@ -242,7 +242,7 @@
       "ship_has_published_nothing_guard": true,
       "ship_runs_testers": true,
       "unit_task_declared": true,
-      "unit_test_sources": 29,
+      "unit_test_sources": 27,
       "workflow": "ship-cloud-nav.yml"
     },
     "ac_cloud-news": {
@@ -251,7 +251,7 @@
       "ship_has_published_nothing_guard": true,
       "ship_runs_testers": true,
       "unit_task_declared": true,
-      "unit_test_sources": 2,
+      "unit_test_sources": 3,
       "workflow": "ship-cloud-news.yml"
     },
     "ac_cloud-nix-on-droid": {
