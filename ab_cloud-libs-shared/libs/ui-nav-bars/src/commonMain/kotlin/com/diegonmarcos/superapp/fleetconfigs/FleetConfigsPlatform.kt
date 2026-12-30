@@ -80,3 +80,11 @@ internal expect suspend fun platformReleaseCommit(url: String): String?
 internal expect suspend fun platformHttpGet(url: String): String
 
 internal expect fun platformOpenFleetConfigsPage(ctx: NavContext, page: FleetConfigsPage): Boolean
+
+/** #2484 the operating system the app runs on (the architecture comes from [platformSupportedAbis]). */
+internal expect fun platformOs(): FleetOs
+
+/** #2484 this app's theme choice; null where an app cannot set its own theme. */
+internal expect fun platformTheme(ctx: NavContext): FleetTheme?
+
+internal expect fun platformSetTheme(ctx: NavContext, theme: FleetTheme)

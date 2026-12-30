@@ -72,6 +72,8 @@ class TasksPageTest {
     private fun openSettingsPage(id: String) {
         compose.onNodeWithTag(TopBarTags.CONFIGS).performClick()
         compose.waitForIdle()
+        compose.onNodeWithTag(com.diegonmarcos.superapp.fleetconfigs.FleetSettingsTags.parent(com.diegonmarcos.superapp.fleetconfigs.FleetSettingsPage.AppsConfigs)).performClick()
+        compose.waitForIdle()
         compose.onNodeWithTag(PageTabsTags.tab(id)).performClick()
         compose.waitForIdle()
     }
@@ -86,7 +88,7 @@ class TasksPageTest {
         compose.onNodeWithTag(TopBarTags.MENU).assertDoesNotExist()
         compose.onNodeWithTag(TopBarTags.TITLE).assertIsDisplayed()
         compose.onNodeWithTag(TopBarTags.AI).assertIsDisplayed()
-        compose.onNodeWithTag(TopBarTags.ACCOUNT).assertIsDisplayed()
+        compose.onNodeWithTag(com.diegonmarcos.superapp.navbartop1.TopFirstRowTags.HOME).assertIsDisplayed()
         compose.onNodeWithTag(TopBarTags.CONFIGS).assertIsDisplayed()
         for (id in listOf("inboxes", "files", "home", "tasks", "clock")) compose.onNodeWithTag(BottomNavTags.item(id)).assertIsDisplayed()
         compose.onNodeWithTag(BottomNavTags.item("library")).assertDoesNotExist()
@@ -370,9 +372,9 @@ class TasksPageTest {
 
     // ── Profile, Settings, theme, agent ─────────────────────────────────────────────────────────────────
 
-    @Test fun `Profile and Configs are plain icons in the first row (#1154)`() {
+    @Test fun `Home and Settings are plain icons in the first row (#1154 #2484)`() {
         launch()
-        compose.onNodeWithTag(TopBarTags.ACCOUNT).assertIsDisplayed()
+        compose.onNodeWithTag(com.diegonmarcos.superapp.navbartop1.TopFirstRowTags.HOME).assertIsDisplayed()
         compose.onNodeWithTag(TopBarTags.CONFIGS).assertIsDisplayed()
         compose.onNodeWithTag(TopBarTags.SETTINGS).assertDoesNotExist()
     }
@@ -380,6 +382,8 @@ class TasksPageTest {
     @Test fun `Settings then Configs opens the declared strip, and the Tasks island item returns`() {
         launch()
         compose.onNodeWithTag(TopBarTags.CONFIGS).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag(com.diegonmarcos.superapp.fleetconfigs.FleetSettingsTags.parent(com.diegonmarcos.superapp.fleetconfigs.FleetSettingsPage.AppsConfigs)).performClick()
         compose.waitForIdle()
         // The fleet Configs pattern (#1852): the app's own pages first, then General | Agents | Perms | Logcat | X-Ray App | About.
         // #2461 the app's own pages are under App configs, the fleet's under Default configs

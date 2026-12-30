@@ -199,3 +199,9 @@ internal actual fun platformOpenFleetConfigsPage(ctx: NavContext, page: FleetCon
 internal actual fun open(ctx: NavContext, url: String) {
     if (url.isNotBlank()) window.open(url, "_blank")
 }
+
+internal actual fun platformOs(): FleetOs = FleetOs.Browser
+
+internal actual fun platformTheme(ctx: NavContext): FleetTheme? = null
+
+internal actual fun platformSetTheme(ctx: NavContext, theme: FleetTheme) {}

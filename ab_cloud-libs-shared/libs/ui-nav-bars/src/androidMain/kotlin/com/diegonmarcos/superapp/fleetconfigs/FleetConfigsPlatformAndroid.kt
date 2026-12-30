@@ -305,3 +305,23 @@ internal actual fun open(ctx: NavContext, url: String) {
 internal fun open(ctx: Context, intent: Intent) {
     runCatching { ctx.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }
+
+internal actual fun platformOs(): FleetOs = FleetOs.Android
+
+// #2484 kept in the nav_ui store (already in the fleet manifest); UiModeManager keeps and applies the app's own night mode from Android 12
+internal actual fun platformTheme(ctx: NavContext): FleetTheme? {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return null
+    val id = ctx.getSharedPreferences("nav_ui", android.content.Context.MODE_PRIVATE).getString("theme", null)
+    return FleetTheme.entries.firstOrNull { it.id == id } ?: FleetTheme.System
+}
+
+internal actual fun platformSetTheme(ctx: NavContext, theme: FleetTheme) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+    ctx.getSharedPreferences("nav_ui", android.content.Context.MODE_PRIVATE).edit().putString("theme", theme.id).apply()
+    val mode = when (theme) {
+        FleetTheme.System -> android.app.UiModeManager.MODE_NIGHT_AUTO
+        FleetTheme.Light -> android.app.UiModeManager.MODE_NIGHT_NO
+        FleetTheme.Dark -> android.app.UiModeManager.MODE_NIGHT_YES
+    }
+    (ctx.getSystemService(android.content.Context.UI_MODE_SERVICE) as? android.app.UiModeManager)?.setApplicationNightMode(mode)
+}

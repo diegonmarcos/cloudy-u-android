@@ -193,7 +193,7 @@ class Home2182Test {
 
     @Test
     fun `the Home grid source draws each group as one horizontalScroll Row and never wraps`() {
-        val src = File(dir, "../ab_cloud-libs-shared/libs/home-grid/src/commonMain/kotlin/com/diegonmarcos/superapp/homegrid/HomeGrid.kt").readText()
+        val src = File(dir, "../ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain/kotlin/com/diegonmarcos/superapp/homegrid/HomeGrid.kt").readText()
         assertTrue(src.contains("horizontalScroll(rememberScrollState())"))
         assertTrue(src.contains("tags.row(s.id, g.title)"))
         assertTrue("no FlowRow", !src.contains("FlowRow("))

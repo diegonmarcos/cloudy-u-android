@@ -90,11 +90,11 @@ class NavBarTopFirstRowTest {
         val island = compose.onNodeWithTag(TopFirstRowTags.ISLAND).fetchSemanticsNode().boundsInRoot
         assertTrue("title starts at the left edge: ${island.left} in ${row.left}", island.left - row.left < TopFirstRowSpec.ICON_TARGET.value)
         assertTrue("title is not centred", (island.left + island.right) / 2 < (row.left + row.right) / 2)
-        val configs = compose.onNodeWithTag(TopFirstRowTags.CONFIGS).fetchSemanticsNode().boundsInRoot
+        val configs = compose.onNodeWithTag(TopFirstRowTags.SETTINGS).fetchSemanticsNode().boundsInRoot
         assertTrue(island.right <= configs.left)
         val ai = compose.onNodeWithTag(TopFirstRowTags.AI).fetchSemanticsNode().boundsInRoot
-        val profile = compose.onNodeWithTag(TopFirstRowTags.PROFILE).fetchSemanticsNode().boundsInRoot
-        assertTrue("AI, Profile, Configs left to right", ai.right <= profile.left + 0.5f && profile.right <= configs.left + 0.5f)
+        val home = compose.onNodeWithTag(TopFirstRowTags.HOME).fetchSemanticsNode().boundsInRoot
+        assertTrue("Home, AI, Settings left to right", home.right <= ai.left + 0.5f && ai.right <= configs.left + 0.5f)
         // Plain icons: each target is exactly the declared touch size, i.e. no larger circle/pill around it.
         assertEquals(TopFirstRowSpec.ICON_TARGET.value, configs.width, 0.5f)
     }
