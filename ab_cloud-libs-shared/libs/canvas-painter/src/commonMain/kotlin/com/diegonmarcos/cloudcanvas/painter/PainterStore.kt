@@ -1,38 +1,32 @@
 package com.diegonmarcos.cloudcanvas.painter
 
-import java.io.File
+import com.diegonmarcos.cloudcanvas.store.CanvasFiles
 import com.diegonmarcos.cloudcanvas.json.jsonObjectOf
 import com.diegonmarcos.cloudcanvas.json.num
 import com.diegonmarcos.cloudcanvas.json.obj
 import com.diegonmarcos.cloudcanvas.json.str
+import kotlin.jvm.Synchronized
 
 /**
  * The Painter page's storage (#1808): one JSON file, `<dir>/painter.json`, holding what the page encodes (assets/painter/grid.js
  * `encode`): `{v:1, shape, mode, layout, scale, color, frames?, painted:{<shape>:{...}}}`, the painted cells per shape (cell key ->
  * #rrggbb) plus the colour, mode, grid scale, 2D/3D choice and (#1823) the optional Hide-frames mode. Written whole or not at all (temp file + rename), so a kill mid-save
- * keeps the previous state. Only a well-formed state is accepted, so the page never loads garbage. Pure JVM: the page's bridge
+ * keeps the previous state. Only a well-formed state is accepted, so the page never loads garbage. Shared code over [CanvasFiles]: the page's bridge
  * (PainterScreen) calls it, the unit suite drives it directly.
  */
-class PainterStore(private val dir: File) {
-    private val file = File(dir, FILE)
-
-    init { dir.mkdirs() }
-
+class PainterStore(private val files: CanvasFiles) {
     /** The stored state, or null when nothing was saved yet (or the file is unreadable: the page then starts from its defaults). */
-    @Synchronized fun read(): String? = file.takeIf { it.isFile }?.let { f -> runCatching { f.readText() }.getOrNull()?.takeIf { valid(it) } }
+    @Synchronized fun read(): String? = runCatching { files.read(FILE) }.getOrNull()?.takeIf { valid(it) }
 
     /** Saves [state] after checking its shape (see [valid]). */
     @Synchronized fun write(state: String) {
         require(state.length <= MAX_CHARS) { "painter state too large" }
         require(valid(state)) { "not a painter state" }
-        dir.mkdirs()
-        val tmp = File(dir, "$FILE.tmp")
-        tmp.writeText(state)
-        if (!tmp.renameTo(file)) { file.delete(); require(tmp.renameTo(file)) { "could not replace $FILE" } }
+        files.write(FILE, state)
     }
 
     /** Drops the stored state (the page then shows the defaults). */
-    @Synchronized fun reset() { file.delete() }
+    @Synchronized fun reset() { files.delete(FILE) }
 
     companion object {
         const val FILE = "painter.json"

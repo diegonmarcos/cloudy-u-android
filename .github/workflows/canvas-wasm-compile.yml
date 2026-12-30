@@ -22,6 +22,9 @@ on:
       - "ab_cloud-libs-shared/libs/platform/src/commonMain/**"
       - "ab_cloud-libs-shared/libs/platform/src/wasmJsMain/**"
       - "ab_cloud-libs-shared/libs/platform/build.gradle"
+      - "ab_cloud-libs-shared/libs/canvas-core/src/wasmJsMain/**"
+      - "ab_cloud-libs-shared/libs/canvas-painter/src/commonMain/**"
+      - "ab_cloud-libs-shared/libs/canvas-painter/build.gradle"
       - "ab_cloud-libs-shared/libs/ui-kit/src/commonMain/**"
       - "1_cicd/src/cicd/canvas-wasm-compile.yml"
   workflow_dispatch:
@@ -52,4 +55,4 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.BITWARDEN_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
           GITHUB_ACTOR: ${{ github.actor }}
-        run: gradle -Pfleet.wasm=true :libs:canvas-core:compileKotlinWasmJs :libs:canvas-draw:compileKotlinWasmJs :libs:canvas-play:compileKotlinWasmJs :libs:cymatics:compileKotlinWasmJs --continue --no-daemon --no-configuration-cache --console=plain
+        run: gradle -Pfleet.wasm=true :libs:canvas-core:compileKotlinWasmJs :libs:canvas-draw:compileKotlinWasmJs :libs:canvas-painter:compileKotlinWasmJs :libs:canvas-play:compileKotlinWasmJs :libs:cymatics:compileKotlinWasmJs --continue --no-daemon --no-configuration-cache --console=plain
