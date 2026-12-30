@@ -54,7 +54,7 @@ private class AndroidExchangeHost(
     private val ctx: Context, private val api: CalcApi, mode: Declarations.Mode,
     override val locale: ExchangeLocale, private val geoCurrency: (Context) -> String?,
 ) : ExchangeHost {
-    private val prefs = ctx.getSharedPreferences(Exchange.PREFS, Context.MODE_PRIVATE)
+    private val prefs = ctx.getSharedPreferences("cloud_calc", Context.MODE_PRIVATE)
     private val spec = Exchange.spec(mode)
     private val store = Exchange.Store(prefs)
     private val rates = Exchange.Rates(api, Exchange.RateCache(prefs), spec.base, mode.options)
