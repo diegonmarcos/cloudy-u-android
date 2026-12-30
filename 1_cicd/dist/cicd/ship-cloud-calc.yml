@@ -538,6 +538,8 @@ jobs:
           ab_cloud-libs-shared/libs/bottomnav/build.gradle
           ab_cloud-libs-shared/libs/bottomnav/src/commonMain
           ab_cloud-libs-shared/libs/bottomnav/src/wasmJsMain
+          ab_cloud-libs-shared/libs/cymatics/build.gradle
+          ab_cloud-libs-shared/libs/cymatics/src/commonMain
           ab_cloud-libs-shared/libs/decisions/build.gradle
           ab_cloud-libs-shared/libs/decisions/src/commonMain
           ab_cloud-libs-shared/libs/decisions/src/wasmJsMain
