@@ -1,17 +1,21 @@
 package com.diegonmarcos.cloudnav.tracker
 
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Test
-import java.time.LocalDate
-import java.time.ZoneId
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.plus
+import kotlinx.datetime.toInstant
 
 class StepsLogicTest {
-    private val zone = ZoneId.of("UTC")
-    private val day = LocalDate.of(2026, 10, 14)  // a Wednesday
-    private fun at(h: Int, m: Int = 0, d: LocalDate = day) = d.atTime(h, m).atZone(zone).toInstant().toEpochMilli()
+    private val zone = TimeZone.UTC
+    private val day = LocalDate(2026, 10, 14)  // a Wednesday
+    private fun at(h: Int, m: Int = 0, d: LocalDate = day) = LocalDateTime(d.year, d.month, d.day, h, m).toInstant(zone).toEpochMilliseconds()
     private val from = at(0); private val to = at(23, 59)
 
     // ── stop / moving segmentation ───────────────────────────────────
@@ -25,7 +29,7 @@ class StepsLogicTest {
         val m = s[1]
         assertEquals(at(9), m.startMs); assertEquals(at(9, 30), m.endMs)
         assertEquals(3_000L, m.steps)
-        assertEquals(2_100.0, m.distanceM, 4.0)
+        assertEquals(2_100.0, m.distanceM, absoluteTolerance = 4.0)
         assertEquals(30 * 60_000L, m.durationMs)
     }
     @Test fun aShortPauseDoesNotSplitAWalk() {
@@ -48,7 +52,7 @@ class StepsLogicTest {
     }
     @Test fun locationDistanceBeatsStride() {
         val s = Segmenter.segment(listOf(StepSlice(at(9), at(9, 30), 3_000)), from, to, 0.7) { _, _ -> 1_234.0 }
-        assertEquals(1_234.0, s.first { it.kind == SegKind.MOVING }.distanceM, 0.0)
+        assertEquals(1_234.0, s.first { it.kind == SegKind.MOVING }.distanceM)
     }
     @Test fun segmentsTileTheWindowWithoutGaps() {
         val s = Segmenter.segment(listOf(StepSlice(at(9), at(9, 30), 3_000), StepSlice(at(15), at(15, 40), 4_000)), from, to)
@@ -58,12 +62,12 @@ class StepsLogicTest {
 
     // ── day / week / month aggregation ───────────────────────────────
     private val daily = mapOf(
-        LocalDate.of(2026, 10, 14) to 4_000L,  // Wed (today)
-        LocalDate.of(2026, 10, 12) to 3_000L,  // Mon
-        LocalDate.of(2026, 10, 11) to 9_000L,  // Sun: previous week
-        LocalDate.of(2026, 10, 1) to 1_000L,
-        LocalDate.of(2026, 9, 30) to 7_000L,   // previous month
-        LocalDate.of(2026, 10, 15) to 555L,    // future: ignored
+        LocalDate(2026, 10, 14) to 4_000L,  // Wed (today)
+        LocalDate(2026, 10, 12) to 3_000L,  // Mon
+        LocalDate(2026, 10, 11) to 9_000L,  // Sun: previous week
+        LocalDate(2026, 10, 1) to 1_000L,
+        LocalDate(2026, 9, 30) to 7_000L,   // previous month
+        LocalDate(2026, 10, 15) to 555L,    // future: ignored
     )
     @Test fun totalsForDayWeekMonth() {
         val t = StepStats.totals(daily, day)
@@ -72,22 +76,22 @@ class StepsLogicTest {
         assertEquals(4_000L + 3_000 + 9_000 + 1_000, t.month)
     }
     @Test fun perDayGroupsSlicesByStartDay() {
-        val m = StepStats.perDay(listOf(StepSlice(at(9), at(10), 100), StepSlice(at(20), at(21), 50), StepSlice(at(9, 0, day.plusDays(1)), at(10, 0, day.plusDays(1)), 7)), zone)
-        assertEquals(150L, m[day]); assertEquals(7L, m[day.plusDays(1)])
+        val m = StepStats.perDay(listOf(StepSlice(at(9), at(10), 100), StepSlice(at(20), at(21), 50), StepSlice(at(9, 0, day.plus(1, DateTimeUnit.DAY)), at(10, 0, day.plus(1, DateTimeUnit.DAY)), 7)), zone)
+        assertEquals(150L, m[day]); assertEquals(7L, m[day.plus(1, DateTimeUnit.DAY)])
     }
     @Test fun dayBucketsAreContiguousAndEndToday() {
         val b = StepStats.buckets(daily, Period.DAY, day, 5)
-        assertEquals(listOf(10, 11, 12, 13, 14), b.map { it.start.dayOfMonth })
+        assertEquals(listOf(10, 11, 12, 13, 14), b.map { it.start.day })
         assertEquals(listOf(0L, 9_000L, 3_000L, 0L, 4_000L), b.map { it.steps })
     }
     @Test fun weekBucketsStartOnMonday() {
         val b = StepStats.buckets(daily, Period.WEEK, day, 2)
-        assertEquals(listOf(LocalDate.of(2026, 10, 5), LocalDate.of(2026, 10, 12)), b.map { it.start })
+        assertEquals(listOf(LocalDate(2026, 10, 5), LocalDate(2026, 10, 12)), b.map { it.start })
         assertEquals(9_000L, b[0].steps)           // Sun Oct 11; Oct 1 belongs to the week of Sep 28
     }
     @Test fun monthBuckets() {
         val b = StepStats.buckets(daily, Period.MONTH, day, 2)
-        assertEquals(listOf(LocalDate.of(2026, 9, 1), LocalDate.of(2026, 10, 1)), b.map { it.start })
+        assertEquals(listOf(LocalDate(2026, 9, 1), LocalDate(2026, 10, 1)), b.map { it.start })
         assertEquals(7_000L, b[0].steps)
         assertEquals(4_000L + 3_000 + 9_000 + 1_000 + 555, b[1].steps)
     }
@@ -107,7 +111,7 @@ class StepsLogicTest {
         assertNull(p[DayPart.MORNING]); assertNotNull(p[DayPart.NOON]); assertNull(p[DayPart.NIGHT])
     }
     @Test fun windowsDoNotLeakAcrossMidnightOrDays() {
-        val other = PlaceFix(at(21, 0, day.plusDays(1)), 1.0, 1.0)
+        val other = PlaceFix(at(21, 0, day.plus(1, DateTimeUnit.DAY)), 1.0, 1.0)
         assertNull(DayPlacePicker.pick(day, zone, listOf(other))[DayPart.NIGHT])
     }
     @Test fun measuredBeatsPredictedWhenCloseEnough() {

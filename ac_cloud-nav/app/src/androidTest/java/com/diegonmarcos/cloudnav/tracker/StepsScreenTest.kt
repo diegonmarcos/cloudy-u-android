@@ -18,21 +18,25 @@ import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.time.LocalDate
-import java.time.ZoneId
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.minus
+import kotlinx.datetime.toInstant
 
 /** Timeline > Steps under the fleet palette: source label, totals, period switch + chart, day cards (places, events). */
 @RunWith(AndroidJUnit4::class)
 class StepsScreenTest {
     @get:Rule val rule = createComposeRule()
 
-    private val zone = ZoneId.of("UTC")
-    private val day = LocalDate.of(2026, 10, 14)
-    private fun at(h: Int, m: Int = 0) = day.atTime(h, m).atZone(zone).toInstant().toEpochMilli()
+    private val zone = TimeZone.UTC
+    private val day = LocalDate(2026, 10, 14)
+    private fun at(h: Int, m: Int = 0) = LocalDateTime(day.year, day.month, day.day, h, m).toInstant(zone).toEpochMilliseconds()
 
     private fun ui(status: SourceStatus = SourceStatus.READY, source: StepsSource = StepsSource.HEALTH_CONNECT) =
         StepsModel.build(
-            source, status, mapOf(day to 3_000L, day.minusDays(1) to 8_000L),
+            source, status, mapOf(day to 3_000L, day.minus(1, DateTimeUnit.DAY) to 8_000L),
             listOf(StepSlice(at(9), at(9, 30), 3_000)),
             listOf(PlaceFix(at(8), 47.0, 8.0, false, 10.0), PlaceFix(at(13, 5), 47.1, 8.1, true, 120.0)),
             zone, at(22), 0.7,

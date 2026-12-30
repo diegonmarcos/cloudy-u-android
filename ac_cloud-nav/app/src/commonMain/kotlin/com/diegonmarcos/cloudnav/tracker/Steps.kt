@@ -1,12 +1,18 @@
 package com.diegonmarcos.cloudnav.tracker
 
-import java.time.DayOfWeek
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToLong
+import kotlin.time.Instant
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.isoDayNumber
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
+import kotlinx.datetime.toLocalDateTime
 
 /** [count] steps taken between [startMs] and [endMs] (a Health Connect StepsRecord, or a tracker sample interval). */
 data class StepSlice(val startMs: Long, val endMs: Long, val count: Long)
@@ -83,7 +89,7 @@ object Segmenter {
             while (j < n && moving[j] == moving[i]) j++
             val a = fromMs + i * BIN_MS; val b = min(toMs, fromMs + j * BIN_MS)
             if (moving[i]) {
-                val steps = Math.round((i until j).sumOf { bins[it] })
+                val steps = (i until j).sumOf { bins[it] }.roundToLong()
                 if (steps >= MIN_RUN_STEPS) {
                     val d = distanceOf(a, b) ?: (steps * stepM)
                     out += Segment(SegKind.MOVING, a, b, steps, d)
@@ -103,13 +109,16 @@ data class Bucket(val start: LocalDate, val steps: Long)
 data class Totals(val day: Long, val week: Long, val month: Long)
 
 object StepStats {
-    fun weekStart(d: LocalDate): LocalDate = d.with(java.time.temporal.TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+    fun weekStart(d: LocalDate): LocalDate = d.minus(d.dayOfWeek.isoDayNumber - 1, DateTimeUnit.DAY)
+
+    /** The ISO week number of [d]: the week is the one of its Thursday. */
+    fun isoWeek(d: LocalDate): Int = (d.plus(4 - d.dayOfWeek.isoDayNumber, DateTimeUnit.DAY).dayOfYear - 1) / 7 + 1
 
     /** Per-day totals of [slices] in [zone] (a slice is attributed to the day it started). */
-    fun perDay(slices: List<StepSlice>, zone: ZoneId): Map<LocalDate, Long> {
-        val m = sortedMapOf<LocalDate, Long>()
-        for (s in slices) {
-            val d = Instant.ofEpochMilli(s.startMs).atZone(zone).toLocalDate()
+    fun perDay(slices: List<StepSlice>, zone: TimeZone): Map<LocalDate, Long> {
+        val m = LinkedHashMap<LocalDate, Long>()
+        for (s in slices.sortedBy { it.startMs }) {
+            val d = Instant.fromEpochMilliseconds(s.startMs).toLocalDateTime(zone).date
             m[d] = (m[d] ?: 0L) + s.count
         }
         return m
@@ -117,12 +126,12 @@ object StepStats {
 
     /** Today / this ISO week (Mon..Sun) / this calendar month, up to and including [today]. */
     fun totals(daily: Map<LocalDate, Long>, today: LocalDate): Totals {
-        val ws = weekStart(today); val ms = today.withDayOfMonth(1)
+        val ws = weekStart(today); val ms = LocalDate(today.year, today.month, 1)
         var w = 0L; var m = 0L
         for ((d, c) in daily) {
-            if (d.isAfter(today)) continue
-            if (!d.isBefore(ws)) w += c
-            if (!d.isBefore(ms)) m += c
+            if (d > today) continue
+            if (d >= ws) w += c
+            if (d >= ms) m += c
         }
         return Totals(daily[today] ?: 0L, w, m)
     }
@@ -131,14 +140,18 @@ object StepStats {
     fun buckets(daily: Map<LocalDate, Long>, period: Period, today: LocalDate, count: Int): List<Bucket> {
         val starts = (count - 1 downTo 0).map {
             when (period) {
-                Period.DAY -> today.minusDays(it.toLong())
-                Period.WEEK -> weekStart(today).minusWeeks(it.toLong())
-                Period.MONTH -> today.withDayOfMonth(1).minusMonths(it.toLong())
+                Period.DAY -> today.minus(it, DateTimeUnit.DAY)
+                Period.WEEK -> weekStart(today).minus(it, DateTimeUnit.WEEK)
+                Period.MONTH -> LocalDate(today.year, today.month, 1).minus(it, DateTimeUnit.MONTH)
             }
         }
         return starts.map { s ->
-            val e = when (period) { Period.DAY -> s; Period.WEEK -> s.plusDays(6); Period.MONTH -> s.plusMonths(1).minusDays(1) }
-            Bucket(s, daily.filterKeys { !it.isBefore(s) && !it.isAfter(e) }.values.sum())
+            val e = when (period) {
+                Period.DAY -> s
+                Period.WEEK -> s.plus(6, DateTimeUnit.DAY)
+                Period.MONTH -> s.plus(1, DateTimeUnit.MONTH).minus(1, DateTimeUnit.DAY)
+            }
+            Bucket(s, daily.filterKeys { it >= s && it <= e }.values.sum())
         }
     }
 }
@@ -156,12 +169,15 @@ enum class DayPart(val targetHour: Int, val fromHour: Int, val toHour: Int, val 
  */
 object DayPlacePicker {
     const val PREFER_MEASURED_MS = 30 * 60_000L
+    private const val HOUR_MS = 3_600_000L
 
-    fun pick(day: LocalDate, zone: ZoneId, fixes: List<PlaceFix>): Map<DayPart, PlaceFix?> =
-        DayPart.values().associateWith { part ->
-            val w0 = day.atStartOfDay(zone).plusHours(part.fromHour.toLong()).toInstant().toEpochMilli()
-            val w1 = day.atStartOfDay(zone).plusHours(part.toHour.toLong()).toInstant().toEpochMilli()
-            val target = day.atStartOfDay(zone).plusHours(part.targetHour.toLong()).toInstant().toEpochMilli()
+    fun pick(day: LocalDate, zone: TimeZone, fixes: List<PlaceFix>): Map<DayPart, PlaceFix?> =
+        DayPart.entries.associateWith { part ->
+            // hours elapsed since the local day began, so a clock change inside the day moves the wall time, not the length
+            val start = day.atStartOfDayIn(zone).toEpochMilliseconds()
+            val w0 = start + part.fromHour * HOUR_MS
+            val w1 = start + part.toHour * HOUR_MS
+            val target = start + part.targetHour * HOUR_MS
             val inWin = fixes.filter { it.ts in w0 until w1 }
             val nearest = inWin.minByOrNull { abs(it.ts - target) }
             if (nearest != null && nearest.predicted) {
