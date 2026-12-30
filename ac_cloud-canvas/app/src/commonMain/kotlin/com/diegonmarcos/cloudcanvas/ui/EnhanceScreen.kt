@@ -87,10 +87,11 @@ fun EnhanceScreen(ctl: EnhanceController, start: CanvasStart, modifier: Modifier
             color = dim, fontSize = 12.sp,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Button(onClick = { ctl.run(l) }, enabled = ctl.input != null && ctl.promptText.isNotBlank() && !ctl.running) { Text("Enhance") }
+            Button(onClick = { ctl.run(l) }, enabled = ctl.host.runUnavailable == null && ctl.input != null && ctl.promptText.isNotBlank() && !ctl.running) { Text("Enhance") }
             TextButton(onClick = { ctl.host.openConfigs() }) { Text("Configs > AI") }
             if (ctl.running) { CircularProgressIndicator(Modifier.size(24.dp)); Text("Enhancing, this can take a minute.", color = dim, fontSize = 12.sp) }
         }
+        ctl.host.runUnavailable?.let { Text(it, color = dim, fontSize = 12.sp) }
         ctl.error?.let { Text(it, color = ctl.host.errorColor, fontSize = 13.sp) }
         ctl.note?.let { Text(it, color = MaterialTheme.colorScheme.primary, fontSize = 13.sp) }
 

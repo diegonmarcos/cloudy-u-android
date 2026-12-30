@@ -90,6 +90,9 @@ pref = [(k[4:], f['id']) for f in folders for k in f['match_keywords'] if k.star
 for e in bj['external_apps']:
     for p in [e.get('hub_package'), e.get('alt_package'), e.get('install_package')] + list((e.get('forks') or {}).values()):
         if p: claims[p].add(e['folder'])
+# #2495 a retired app has no external_apps claim any more; the Store lists an installed copy as retired (appstore-retired-apps.json).
+retired = {e['package'] for e in json.load(open(root + '/ab_cloud-libs-shared/libs/appstore/src/main/assets/appstore-retired-apps.json'))['apps'] if e.get('external_id')}
+inv = [a for a in inv if a['package'] not in retired]
 bad = []
 def classify(p):
     # PhoneAppClassifier: folders walked in `order`, first keyword (pkg: or pkg^) wins; fleet apps are claimed by external_apps.

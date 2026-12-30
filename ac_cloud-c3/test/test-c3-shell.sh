@@ -232,11 +232,10 @@ ui = json.load(open(sys.argv[1], encoding="utf-8"))["ui"]
 manifest = open(sys.argv[2], encoding="utf-8").read()
 root = sys.argv[3]
 tiles = ui.get("external_apps") or []
-# The REQUIRED Apps-tab membership: the three C3 siblings and the cloud-c3-webserver
-# sub-app, which launches from here and not from the SuperApp's Configs grid. Each
-# app's directory is DERIVED (ac_<id>), never a second table.
-want = {i: "ac_" + i for i in ("c3-watchdog", "c3-morpheus", "c3-watchtower",
-                               "cloud-c3-webserver")}
+# The REQUIRED Apps-tab membership: the cloud-c3-webserver sub-app, which launches from here and
+# not from the SuperApp's Configs grid (#2495: the three agent apps are Self Healing pages now).
+# Its directory is DERIVED (ac_<id>), never a second table.
+want = {i: "ac_" + i for i in ("cloud-c3-webserver",)}
 ids = [t.get("id") for t in tiles]
 bad = []
 if sorted(ids) != sorted(want):
@@ -734,7 +733,7 @@ m_add_label()   { jqset "$1$A/build.json" 'd["ui"]["external_apps"][0]["label"]=
 m_drop_query()  { python3 - "$1$A/app/src/main/AndroidManifest.xml" <<'PY'
 import sys
 p=sys.argv[1]; s=open(p).read(); b=s
-s=s.replace('        <package android:name="com.diegonmarcos.watchdog" />\n','')
+s=s.replace('        <package android:name="com.diegonmarcos.cloudwebserver" />\n','')
 assert s!=b
 open(p,"w").write(s)
 PY

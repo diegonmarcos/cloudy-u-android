@@ -130,7 +130,7 @@ if "Setup Device" in by:
         if pid not in cpid or cpid[pid].get("hidden"):
             emit("T5", "page %r must stay declared and visible (reachable via the NG Firewall hub)" % pid)
     # #1755 Watchdog left this row; rule 16: it stays visible on the Configs page (Profiling group) on the same target.
-    if not (cpid.get("c3-watchdog", {}).get("action") == "extapp:c3-watchdog" and not cpid["c3-watchdog"].get("hidden")):
+    if not (cpid.get("c3-watchdog", {}).get("action") == "extapp:cloud-c3#page:agi/agi_healing_watchdog" and not cpid["c3-watchdog"].get("hidden")):
         emit("T5", "#1755 Watchdog left the row and is not visible on the Configs page")
     for retained in ("Launcher", "Profile", "Store"):   # #1929 Quick Actions and UI merged into Launcher
         if retained not in labels:

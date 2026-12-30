@@ -158,21 +158,6 @@
       "ticket": "#1783"
     },
     {
-      "glob": "ac_c3-morpheus/build.json",
-      "reason": "module declaration (libs:fleet-endpoints + libs:fleet-endpoints-android) that libs:bottomnav's new api dependency needs in this app's module graph; the same push already ships it through the lib",
-      "ticket": "#2140"
-    },
-    {
-      "glob": "ac_c3-watchdog/build.json",
-      "reason": "module declaration (libs:fleet-endpoints + libs:fleet-endpoints-android) that libs:bottomnav's new api dependency needs in this app's module graph; the same push already ships it through the lib",
-      "ticket": "#2140"
-    },
-    {
-      "glob": "ac_c3-watchtower/build.json",
-      "reason": "module declaration (libs:fleet-endpoints + libs:fleet-endpoints-android) that libs:bottomnav's new api dependency needs in this app's module graph; the same push already ships it through the lib",
-      "ticket": "#2140"
-    },
-    {
       "glob": "ac_cloud-browser/build.json",
       "reason": "module declaration (libs:fleet-endpoints + libs:fleet-endpoints-android) that libs:bottomnav's new api dependency needs in this app's module graph; the same push already ships it through the lib",
       "ticket": "#2140"

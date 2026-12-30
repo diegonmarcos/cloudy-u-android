@@ -39,66 +39,6 @@
    "date": ""
   },
   {
-   "name": "c3-morpheus",
-   "slug": "c3-morpheus",
-   "repo": "cloudy-u-android",
-   "path": "ac_c3-morpheus",
-   "project": "Unix_Cloudy-C3",
-   "cat1": "Repos",
-   "cat2": "Android",
-   "cat3": "",
-   "framework": "Kotlin/Wasm · Compose Multiplatform",
-   "declared": true,
-   "kind": "wasm",
-   "target": "",
-   "reason": "",
-   "urls": [
-    "diegonmarcos.github.io/cloud-web/apps/c3-morpheus/"
-   ],
-   "sha": "f694f428",
-   "date": "2026-12-30T10:12:48Z"
-  },
-  {
-   "name": "c3-watchdog",
-   "slug": "c3-watchdog",
-   "repo": "cloudy-u-android",
-   "path": "ac_c3-watchdog",
-   "project": "Unix_Cloudy-C3",
-   "cat1": "Repos",
-   "cat2": "Android",
-   "cat3": "",
-   "framework": "Kotlin/Wasm · Compose Multiplatform",
-   "declared": true,
-   "kind": "wasm",
-   "target": "",
-   "reason": "",
-   "urls": [
-    "diegonmarcos.github.io/cloud-web/apps/c3-watchdog/"
-   ],
-   "sha": "57faeee2",
-   "date": "2026-12-30T10:15:53Z"
-  },
-  {
-   "name": "c3-watchtower",
-   "slug": "c3-watchtower",
-   "repo": "cloudy-u-android",
-   "path": "ac_c3-watchtower",
-   "project": "Unix_Cloudy-C3",
-   "cat1": "Repos",
-   "cat2": "Android",
-   "cat3": "",
-   "framework": "Kotlin/Wasm · Compose Multiplatform",
-   "declared": true,
-   "kind": "wasm",
-   "target": "",
-   "reason": "",
-   "urls": [
-    "diegonmarcos.github.io/cloud-web/apps/c3-watchtower/"
-   ],
-   "sha": "3aa40c7c",
-   "date": "2026-12-30T10:28:27Z"
-  },
-  {
    "name": "cloud-browser",
    "slug": "cloud-browser",
    "repo": "cloudy-u-android",

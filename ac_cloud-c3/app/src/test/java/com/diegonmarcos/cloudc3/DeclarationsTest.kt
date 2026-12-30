@@ -73,28 +73,18 @@ class DeclarationsTest {
     }
 
     @Test
-    fun `the four Apps tiles parse with the sibling packages they declare`() {
+    fun `the Apps tile parses with the sibling package it declares`() {
         val apps = Declarations.parseExternalApps(uiText("external_apps"))
-        assertEquals("every declared Apps tile must parse", 4, apps.size)
-        assertEquals(listOf("c3-watchdog", "c3-morpheus", "c3-watchtower", "cloud-c3-webserver"), apps.map { it.id })
-        assertEquals(
-            listOf(
-                "com.diegonmarcos.watchdog",
-                "com.diegonmarcos.morpheus",
-                "com.diegonmarcos.watchtower",
-                "com.diegonmarcos.cloudwebserver",
-            ),
-            apps.map { it.packageName },
-        )
+        assertEquals("every declared Apps tile must parse", 1, apps.size)
+        assertEquals(listOf("cloud-c3-webserver"), apps.map { it.id })
+        assertEquals(listOf("com.diegonmarcos.cloudwebserver"), apps.map { it.packageName })
     }
 
     @Test
     fun `the tile's printed name is DERIVED from the fleet name, not declared`() {
-        // The owner asked for Watchdog / Morpheus / Watchtower; the fleet spells these
-        // c3-watchdog / c3-morpheus / c3-watchtower. Both are satisfied by deriving the
-        // printed name, which is why no `label` is stored: #351's one name, #224's revert.
+        // No `label` is stored: #351's one name, #224's revert.
         val apps = Declarations.parseExternalApps(uiText("external_apps"))
-        assertEquals(listOf("Watchdog", "Morpheus", "Watchtower", "Webserver"), apps.map { it.display })
+        assertEquals(listOf("Webserver"), apps.map { it.display })
     }
 
     @Test

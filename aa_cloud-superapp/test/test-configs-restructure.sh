@@ -17,7 +17,7 @@
 #   R6 Network = Firewall, DNS, Webserver, Cloud Mesh, Apps Access, ADB Shell, WiFi, Bluetooth; Bluetooth and its seven tabs
 #      belong to the Network group
 #   R7 Connect = Cloudy C3, Peer Control (Account moved to Configs, #1745); Apps = Store, Account (#1755); Profiling (was Tools) holds Watchdog (the c3-watchdog launch page →
-#      extapp:c3-watchdog); exactly six groups launcher/network/apps/connect/tools/configs, and no page wears Device/Setup/Fleet
+#      extapp:cloud-c3#page:agi/agi_healing_watchdog); exactly six groups launcher/network/apps/connect/tools/configs, and no page wears Device/Setup/Fleet
 #   R8 COVERAGE: every config page id of the tree before the restructure is still declared, retired or removed; every alias and
 #      retirement lands on a declared page; every declared page is in exactly one group
 # Static (no device, no build).
@@ -192,13 +192,13 @@ if run('Fleet') != ['Peer Control', 'Buds', 'Watch', 'Ring', 'Others']: probs.ap
 if run('Apps') != ['Store', 'Profile']: probs.append('Apps = %r' % run('Apps'))
 if 'Watchdog' not in run('Dev'): probs.append('Dev lacks Watchdog: %r' % run('Dev'))
 cw = by.get('c3-watchdog', {})
-if cw.get('action') != 'extapp:c3-watchdog': probs.append('c3-watchdog action = %r' % cw.get('action'))
+if cw.get('action') != 'extapp:cloud-c3#page:agi/agi_healing_watchdog': probs.append('c3-watchdog action = %r' % cw.get('action'))
 if by['c3'].get('action') != 'extapp:cloud-c3#page:home': probs.append('Cloudy C3 lost its extapp target')
 for stale in ('Device', 'Setup', 'Agents', 'Cloudy C3'):   # #2209 Fleet is a group again
     if any(p.get('group') == stale for p in sec['pages']): probs.append('a page still wears the group %r' % stale)
 print('; '.join(probs) or 'OK')
 PY
-)" "five groups launcher/network/apps/connect(labelled C3)/configs (#1943); C3 = Cloudy C3, Peer Control, Watchdog, X-Ray Device, Logcat Fleet; Apps = Store, Account (#1755); C3 holds Watchdog (c3-watchdog → extapp:c3-watchdog); no page wears Device/Setup/Fleet as a group"
+)" "five groups launcher/network/apps/connect(labelled C3)/configs (#1943); C3 = Cloudy C3, Peer Control, Watchdog, X-Ray Device, Logcat Fleet; Apps = Store, Account (#1755); C3 holds Watchdog (c3-watchdog → extapp:cloud-c3#page:agi/agi_healing_watchdog); no page wears Device/Setup/Fleet as a group"
 
 echo "== R8: coverage — nothing was dropped =="
 check "$(python3 - "$BJ" <<'PY'

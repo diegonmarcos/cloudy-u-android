@@ -163,7 +163,7 @@ _mut() {  # label file old new
 echo "── mutations ──"
 _mut "termux drops the versionName suffix (groovy, post-semver)" ac_cloud-termux/app/build.gradle \
      'versionName = "${versionName} (sha-${shortSha})"' 'versionName = "${versionName}"'
-_mut "morpheus GIT_SHORT_SHA gone" ac_c3-morpheus/app/build.gradle \
+_mut "keyboard GIT_SHORT_SHA gone" ac_cloud-keyboard/app/build.gradle \
      'buildConfigField "String", "GIT_SHORT_SHA", "\"${shortSha}\""' ''
 _mut "dialer GIT_SHORT_SHA back to the -P prop" ac_cloud-dialer/app/build.gradle.kts \
      'buildConfigField("String", "GIT_SHORT_SHA", "\"$gitShortSha\"")' 'buildConfigField("String", "GIT_SHORT_SHA", "\"${project.findProperty("GIT_SHORT_SHA") ?: "dev"}\"")'
