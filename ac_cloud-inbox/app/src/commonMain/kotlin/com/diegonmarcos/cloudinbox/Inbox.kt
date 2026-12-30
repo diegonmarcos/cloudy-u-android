@@ -11,11 +11,13 @@ class Inbox(
     val known: List<Network>,
     private val bytes: Transfer = ::transfer,
     private val push: PushDoor? = null,
+    val signIn: SignInDoor? = null,
 ) {
     private val store = platform.secure("accounts")
 
     var matrix: Matrix? = store.getString("matrix.token")?.let {
-        Matrix(platform.http, MatrixSession(store.getString("matrix.server").orEmpty(), store.getString("matrix.user").orEmpty(), it))
+        fun kept(key: String) = store.getString("matrix.$key").orEmpty()
+        Matrix(platform.http, MatrixSession(kept("server"), kept("user"), it, kept("refresh"), kept("client"), kept("endpoint"), kept("revoke")), ::keep)
     }
         private set
     var mattermost: Mattermost? = store.getString("mattermost.token")?.let {
@@ -58,11 +60,47 @@ class Inbox(
     }
 
     suspend fun refresh() {
+        takeSignIn()
         run { matrix?.sync() }
         val first = problem
         run { mattermost?.sync() }
         if (first.isNotEmpty()) problem = first
+        if (waited.isNotEmpty()) problem = waited
         registerPush()
+    }
+
+    private var looked = false
+    private var waited = ""
+
+    /** Takes the session Cloud Me signed in: once when the app starts, and on every refresh after a sign-in was asked for. */
+    suspend fun takeSignIn() {
+        val door = signIn ?: return
+        val asked = store.getString("matrix.asked") != null
+        if (matrix != null && !asked) return
+        if (looked && !asked) return
+        looked = true
+        waited = ""
+        try {
+            val session = door.take() ?: return
+            store.remove("matrix.asked")
+            adopt(session)
+        } catch (e: ApiError) {
+            // A look nobody asked for stays quiet: there may be no Cloud Me on this phone at all.
+            if (asked) waited = e.message.orEmpty()
+        }
+    }
+
+    /** Opens Cloud Me to sign the fleet account in; no password passes through this app. */
+    fun signInMatrix(): Boolean {
+        val door = signIn ?: return false
+        val why = door.open()
+        if (why != null) {
+            problem = why
+            return false
+        }
+        store.putString("matrix.asked", "1")
+        problem = ""
+        return true
     }
 
     private val pushed = mutableSetOf<String>()
@@ -70,7 +108,7 @@ class Inbox(
     /** Tells each fleet server where this install listens, once per session; an account elsewhere cannot reach the fleet ntfy. */
     suspend fun registerPush() {
         val door = push ?: return
-        fleetMatrix()?.let { m -> once("matrix " + m.session.token) { m.pusher(door.pushKey, door.gateway, true) } }
+        fleetMatrix()?.let { m -> once("matrix " + m.session.userId) { m.pusher(door.pushKey, door.gateway, true) } }
         fleetMattermost()?.let { m -> once("mattermost " + m.session.token) { m.registerDevice("$PUSH_PLATFORM:${door.topic}") } }
         // A registration that failed offline keeps the listener: only having no fleet account stops it.
         door.listen(fleetMatrix() != null || fleetMattermost() != null)
@@ -90,11 +128,22 @@ class Inbox(
     }
 
     suspend fun connectMatrix(server: String, user: String, password: String): Boolean = run {
-        val s = Matrix.login(platform.http, server, user, password)
-        store.putString("matrix.server", s.server)
-        store.putString("matrix.user", s.userId)
-        store.putString("matrix.token", s.token)
-        matrix = Matrix(platform.http, s).also { it.sync() }
+        adopt(Matrix.login(platform.http, server, user, password))
+    }
+
+    private fun keep(s: MatrixSession) {
+        listOf(
+            "server" to s.server, "user" to s.userId, "token" to s.token, "refresh" to s.refresh, "client" to s.client,
+            "endpoint" to s.tokenEndpoint, "revoke" to s.revokeEndpoint,
+        ).forEach { store.putString("matrix.${it.first}", it.second) }
+    }
+
+    private suspend fun adopt(s: MatrixSession) {
+        keep(s)
+        // Held before the first sync: a session is handed over once, so a sync that fails must not lose it.
+        val signed = Matrix(platform.http, s, ::keep)
+        matrix = signed
+        signed.sync()
     }
 
     suspend fun connectMattermost(server: String, user: String, secret: String): Boolean = run {
@@ -107,11 +156,15 @@ class Inbox(
 
     /** Forgets the account here, after taking its push registration off the server. */
     suspend fun disconnect(account: String) {
-        val token = if (account == "matrix") matrix?.session?.token else mattermost?.session?.token
-        if (pushed.remove("$account $token")) {
+        val key = if (account == "matrix") matrix?.session?.userId else mattermost?.session?.token
+        if (pushed.remove("$account $key")) {
             run {
                 if (account == "matrix") push?.let { matrix?.pusher(it.pushKey, it.gateway, false) } else mattermost?.registerDevice("$PUSH_PLATFORM:")
             }
+        }
+        if (account == "matrix") {
+            matrix?.let { m -> run { matrixRevoke(platform.http, m.session) } }
+            listOf("refresh", "client", "endpoint", "revoke").forEach { store.remove("matrix.$it") }
         }
         store.remove("$account.token")
         if (account == "matrix") matrix = null else mattermost = null
