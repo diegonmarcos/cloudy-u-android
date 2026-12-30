@@ -45,7 +45,6 @@
     "ac_cloud-vault/build.sh",
     "ac_cloud-wiki/build.sh",
     "ad_CG-Omniverse/build.sh",
-    "ad_Capital-Stack-FinTerminal/build.sh",
     "ad_Hardtech-BioMed/build.sh",
     "ad_Hardtech-CAD/build.sh"
   ]
