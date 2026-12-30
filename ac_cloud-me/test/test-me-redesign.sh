@@ -176,7 +176,7 @@ if not tbl or (tbl[0].get("link") or {}).get("url") != "https://nomadmania.com/p
     bad("achieves", "the NomadMania region table has no link to https://nomadmania.com/profile/73889")
 elif len(tbl[0].get("rows", [])) != 22:
     bad("achieves", f"the NomadMania table has {len(tbl[0].get('rows', []))} rows, the owner's text has 21 and #1976 adds the TOTAL row")
-stack = code(os.path.join(MAIN, "java/com/diegonmarcos/cloudme/StackScreen.kt"))
+stack = code(os.path.join(MAIN, "java/com/diegonmarcos/cloudme/StackScreen.kt")) + "\n" + code(os.path.join(MAIN, "../commonMain/kotlin/com/diegonmarcos/cloudme/StackBlocks.kt"))   # #2490 the blocks shared with the web page
 kinds = set(re.findall(r'^\s*"([a-z_]+)"(?:\s*,\s*"[a-z_]+")*\s*->', stack, flags=re.M))
 for pid, blocks in ach.items():
     for b in blocks:

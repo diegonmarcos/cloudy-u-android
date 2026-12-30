@@ -28,8 +28,8 @@ class Websites2035Test {
         assertEquals("qr_links", b.getString("kind"))
         assertFalse("the page file types an address", b.toString().contains("http"))
         assertEquals(
-            listOf(QrLinks.Item("lnktree-default", "Linktree", "https://linktree.diegonmarcos.com/"), QrLinks.Item("prof-professional", "Landpage", "https://diegonmarcos.com/"),
-                QrLinks.Item("social-linkedin", "LinkedIn", "https://linkedin.com/in/diegonmarcos")),
+            listOf(QrItem("lnktree-default", "Linktree", "https://linktree.diegonmarcos.com/"), QrItem("prof-professional", "Landpage", "https://diegonmarcos.com/"),
+                QrItem("social-linkedin", "LinkedIn", "https://linkedin.com/in/diegonmarcos")),
             QrLinks.items(b, links),
         )
     }
@@ -64,8 +64,8 @@ class Websites2035Test {
 
     @Test fun `an item naming an entry the table does not hold has no address, and is not guessed`() {
         val b = JSONObject("""{"kind":"qr_links","items":[{"link":"no-such-entry","label":"X"},{"label":"no link"},{"link":"lnktree-default"}]}""")
-        assertEquals(listOf(QrLinks.Item("no-such-entry", "X", ""), QrLinks.Item("lnktree-default", links.first { it.id == "lnktree-default" }.label, "https://linktree.diegonmarcos.com/")), QrLinks.items(b, links))
-        assertEquals(emptyList<QrLinks.Item>(), QrLinks.items(JSONObject("""{"kind":"qr_links"}"""), links))
+        assertEquals(listOf(QrItem("no-such-entry", "X", ""), QrItem("lnktree-default", links.first { it.id == "lnktree-default" }.label, "https://linktree.diegonmarcos.com/")), QrLinks.items(b, links))
+        assertEquals(emptyList<QrItem>(), QrLinks.items(JSONObject("""{"kind":"qr_links"}"""), links))
     }
 
     @Test fun `the downloaded file is named after the card`() {

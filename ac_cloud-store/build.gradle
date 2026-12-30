@@ -7,6 +7,9 @@ plugins {
     // Compose (#565): the shell is Compose; the store pages it hosts are
     // libs:appstore's Fragments, embedded through fragment-compose.
     id 'org.jetbrains.kotlin.plugin.compose'       version '2.3.20' apply false
+    id 'org.jetbrains.kotlin.multiplatform'        version '2.3.20' apply false
+    // #2490 the web build (-Pfleet.wasm=true) only: the fleet's Compose Multiplatform pin
+    id 'org.jetbrains.compose' version '1.9.3' apply false
 }
 
 // build.json::tests.unit.task. The test engine takes ONE task name, so the suites this app owns hang off one:
