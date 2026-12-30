@@ -20,6 +20,7 @@ class MainActivity : AppCompatActivity() {
         val accounts = SharedPreferencesStore(SafeEncryptedPrefs.prefs(this, "cloud_inbox_accounts"))
         val platform = AndroidAppPlatform(this, MapDocs(emptyMap()), AndroidStores({ drafts }, { accounts }))
         FleetPlatform.install(platform)
-        setContent { AppRoot(platform, null) }
+        val push = FleetPush(applicationContext)
+        setContent { AppRoot(platform, null, push) }
     }
 }

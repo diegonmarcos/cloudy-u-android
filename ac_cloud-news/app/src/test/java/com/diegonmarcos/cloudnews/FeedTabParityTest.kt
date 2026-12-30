@@ -174,6 +174,7 @@ class FeedTabParityTest {
         override suspend fun eventFetch(ticketer: String, request: String, force: Boolean) = ""
         override suspend fun apifyRun(source: String, actor: String, input: String, cacheHours: Double, force: Boolean) = ""
         override fun hasEventKey(id: String) = false
+        override fun configure(method: String, vararg args: String) = ""
     }
 
     @Test fun `one demo switch answers every tab, and the page's rule decides it`() = runBlocking {

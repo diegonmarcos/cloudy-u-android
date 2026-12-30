@@ -59,11 +59,12 @@ class FinTermLogicTest {
     fun jsonAndDatesReadAsOnThePhone() {
         val o = JSONObject("""{"a":"2.5","b":null,"c":[1,2.0],"d":1.50}""")
         assertEquals(2.5, o.optDouble("a"))
-        assertEquals("", o.optString("b"))
+        assertEquals("null", o.optString("b"))
         assertEquals("[1,2.0]", o.getJSONArray("c").toString())
         assertEquals("1.5", o.optString("d"))
-        assertEquals(-7.0, JSONObject("""{"p":"91D"}""").optDouble("p", -7.0))
-        assertEquals(-7, JSONObject("""{"cik":"0000320193"}""").optInt("cik", -7))
+        assertEquals(91.0, JSONObject("""{"p":"91D"}""").optDouble("p", -7.0))
+        assertEquals(320193, JSONObject("""{"cik":"0000320193"}""").optInt("cik", -7))
+        assertEquals(-7, JSONObject("""{"p":"91M"}""").optInt("p", -7))
         assertEquals("2026-12-30 00:00 2026-12-30", utcMinute(1_798_588_800L) + " " + utcDate(1_798_675_199L))
     }
 }

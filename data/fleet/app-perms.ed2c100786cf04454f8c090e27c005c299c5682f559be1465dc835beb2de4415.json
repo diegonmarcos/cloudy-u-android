@@ -288,7 +288,9 @@
    ]
   },
   "com.diegonmarcos.cloudinbox": {
-   "needs": [],
+   "needs": [
+    "notifications"
+   ],
    "first_run": "libs:perms",
    "helpers": [],
    "grants": [
