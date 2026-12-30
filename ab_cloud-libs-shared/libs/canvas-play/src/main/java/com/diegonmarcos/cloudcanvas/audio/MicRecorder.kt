@@ -10,8 +10,8 @@ import android.media.MediaRecorder
  * plays; [stop] returns what was captured (at most [maxFrames], one pass of the loop region). The caller holds the RECORD_AUDIO grant:
  * the Play page asks for it at runtime before it starts a take, and a missing grant or a busy microphone surfaces as [error].
  */
-class MicRecorder(private val sampleRate: Int, private val maxFrames: Int) {
-    @Volatile var error: String? = null
+class MicRecorder(private val sampleRate: Int, private val maxFrames: Int) : Recorder {
+    @Volatile override var error: String? = null
         private set
     @Volatile private var running = false
     private var thread: Thread? = null
@@ -19,11 +19,11 @@ class MicRecorder(private val sampleRate: Int, private val maxFrames: Int) {
     @Volatile private var len = 0
 
     /** The level of the last chunk read (0..1), for the REC meter. */
-    @Volatile var level: Float = 0f
+    @Volatile override var level: Float = 0f
         private set
 
     @SuppressLint("MissingPermission") // the Play page checks RECORD_AUDIO before calling start (PlayScreen's permission launcher)
-    fun start(): Boolean {
+    override fun start(): Boolean {
         error = null
         val min = AudioRecord.getMinBufferSize(sampleRate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_FLOAT)
         if (min <= 0) { error = "The microphone does not record at $sampleRate Hz"; return false }
@@ -62,7 +62,7 @@ class MicRecorder(private val sampleRate: Int, private val maxFrames: Int) {
     val recording: Boolean get() = running
 
     /** Stops the take and returns its samples (empty when nothing was captured). */
-    fun stop(): FloatArray {
+    override fun stop(): FloatArray {
         running = false
         runCatching { thread?.join(500) }
         thread = null

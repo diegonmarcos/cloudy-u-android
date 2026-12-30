@@ -46,6 +46,7 @@ on:
       - "Ship → Cloud Wallet APK (build + push to GHCR via ORAS + attach to GH Release)"
       - "Ship → Cloud Wiki APK (build + push to GHCR via ORAS + attach to GH Release)"
       - "Ship → Cloud-C3-WebServer APK (build + push to GHCR via ORAS + attach to GH Release)"
+      - "Ship → Cloud-Inbox APK (build + push to GHCR via ORAS + attach to GH Release)"
       - "Ship → Hardtech-BioMed APK (build + push to GHCR via ORAS + attach to GH Release)"
       - "Ship → Hardtech-CAD APK (build + push to GHCR via ORAS + attach to GH Release)"
       - "Ship → cloud-myterminal APK (build + push to GHCR via ORAS + attach to GH Release)"

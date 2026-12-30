@@ -55,10 +55,11 @@ class SharedPages2490Test {
     }
 
     private fun fields(o: JsonObject): List<String> {
-        val own = listOf("title", "subtitle", "label", "value", "text", "by").map { o.str(it) } + unmark(o.str("body"))
+        val own = listOf("title", "subtitle", "label", "value", "text", "by", "body").map { o.str(it) }
         val cells = o.list("cells").map { it.text } + o.list("columns").map { it.text }
         val nested = listOf("items", "rows", "links", "meta").flatMap { k -> o.objs(k).flatMap(::fields) } + ((o["link"] as? JsonObject)?.let(::fields) ?: emptyList())
-        return (own + cells + nested).filter { it.isNotBlank() }
+        // headings and bodies are drawn with their section markers as plain labels ([unmark])
+        return (own.map(::unmark) + cells + nested).filter { it.isNotBlank() }
     }
 
     @Test fun `every field of every shared block is drawn`() {
@@ -113,7 +114,9 @@ class SharedPages2490Test {
         assertTrue("no Achieves tab is declared", tabs.size >= 6)
         val store = HashMap<String, LedgerData>()
         val host = LedgerHost({ store[it] ?: LedgerData() }, { name, d -> store[name] = d })
-        compose.setContent { Column(Modifier.verticalScroll(rememberScrollState())) { tabs.forEach { ExperiencesView(it, host) } } }
+        val ink = androidx.compose.ui.graphics.Color.White
+        val palette = com.diegonmarcos.superapp.uikit.KitPalette(MeColors.surface, MeColors.surfaceHigh, ink, MeColors.textDim, MeColors.primary, MeColors.outline, MeColors.onPrimary)
+        compose.setContent { com.diegonmarcos.superapp.uikit.CloudKitTheme(palette) { Column(Modifier.verticalScroll(rememberScrollState())) { tabs.forEach { ExperiencesView(it, host) } } } }
         compose.waitForIdle()
         val titles = tabs.flatMap { tab ->
             val defs = tab.objs("ledgers").map { LedgerDef.parse(it) }
@@ -137,5 +140,19 @@ class SharedPages2490Test {
         compose.setContent { RepoTreeView(roots, { open }, { open = it }, {}) }
         compose.waitForIdle()
         assertTrue("the first area is not drawn", compose.onAllNodesWithText(roots.first().label, substring = true).fetchSemanticsNodes().isNotEmpty())
+    }
+
+    @Test fun `every hosted page resolves to a page file, under its containers`() {
+        val ui = (parseJson(BuroLlcTestData.text("build.json")) as JsonObject)["ui"] as JsonObject
+        val nav = com.diegonmarcos.superapp.bottomnav.NavDecl.parse((ui["sections"] as JsonArray).toString())
+        val files = pages().map { it.first }.toSet()
+        var seen = 0
+        for ((from, blocks) in pages()) for (b in blocks.filter { it.str("id") == "hosted_page" }) {
+            seen++
+            val (host, id) = b.str("section") to b.str("page")
+            val path = "data/ui/" + pagePath(host, nav.section(host)?.path(id).orEmpty(), id) + ".json"
+            assertTrue("$from hosts $path, which is no file", path in files)
+        }
+        assertTrue("no hosted page is declared", seen > 5)
     }
 }

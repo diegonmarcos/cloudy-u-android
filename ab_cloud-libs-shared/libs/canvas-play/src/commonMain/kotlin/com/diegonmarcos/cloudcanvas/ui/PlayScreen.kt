@@ -1,7 +1,5 @@
 package com.diegonmarcos.cloudcanvas.ui
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -45,14 +43,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.diegonmarcos.cloudlib.canvas.core.R
-import android.Manifest
-import android.content.pm.PackageManager
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -76,11 +69,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.core.content.ContextCompat
 import com.diegonmarcos.cloudcanvas.audio.Arrangement as Arr
 import com.diegonmarcos.cloudcanvas.audio.Cymatics
 import com.diegonmarcos.cloudlib.cymatics.CymaticsPlate
-import com.diegonmarcos.superapp.perms.PermsLink
 import com.diegonmarcos.cloudcanvas.audio.Pitch
 import com.diegonmarcos.cloudcanvas.audio.Session
 import com.diegonmarcos.cloudcanvas.audio.Drum
@@ -93,6 +84,10 @@ import com.diegonmarcos.cloudcanvas.audio.TouchVelocity
 import com.diegonmarcos.cloudcanvas.audio.Wave
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import com.diegonmarcos.cloudcanvas.audio.oneDecimal
+import com.diegonmarcos.superapp.uikit.LocalKitPalette
+import kotlin.math.ceil
+import kotlin.math.floor
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -115,21 +110,18 @@ private const val PANEL_CYMATICS = "cymatics"
  */
 @Composable
 fun PlayScreen(ctl: PlayController, view: String?, modifier: Modifier = Modifier) {
-    val ctx = LocalContext.current
     val s by ctl.engine.session.collectAsState()
     val scope = rememberCoroutineScope()
     var progress by remember { mutableFloatStateOf(0f) }
     var beat by remember { mutableFloatStateOf(0f) }
     var micLevel by remember { mutableFloatStateOf(0f) }
-    val ink = colorResource(R.color.app_text)
-    val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        if (uri != null) { Folders.remember(ctx, "play", uri); scope.launch { withContext(Dispatchers.Default) { ctl.exportWav(uri) } } }
-    }
-    // #1865 RECORD_AUDIO is needed the first time REC arms the microphone; the one place that asks is the Permissions page (#1274, libs:perms)
+    val ink = LocalKitPalette.current.textPrimary
+    val files = rememberPlayFiles(ctl)
+    // #1865 the microphone is asked for the first time REC arms it; [rememberMicGate] says whether this platform may record now
+    val micAllowed = rememberMicGate(ctl)
     fun pressRec() {
         val needsMic = ctl.armedAudio != 0 && !ctl.micRecording
-        if (needsMic && ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) { ctl.message = "Microphone permission is needed to record an audio track. Grant it in Configs > Perms."; PermsLink.open(ctx, "canvas-play", listOf("microphone")) }
-        else ctl.rec()
+        if (!needsMic || micAllowed()) ctl.rec()
     }
     DisposableEffect(Unit) {
         ctl.start()
@@ -168,20 +160,17 @@ fun PlayScreen(ctl: PlayController, view: String?, modifier: Modifier = Modifier
             TextButton(onClick = { ctl.engine.update { it.copy(bpm = (it.bpm + 5).coerceAtMost(220)) } }) { Text("+") }
             FilterChip(selected = s.metronome, onClick = { ctl.engine.update { it.copy(metronome = !it.metronome) } }, label = { Text("Metronome") })
             listOf(1, 2, 4).forEach { b -> FilterChip(selected = s.bars == b, onClick = { ctl.engine.update { it.copy(bars = b, region = null) } }, label = { Text("$b bar" + if (b > 1) "s" else "") }) }
-            AssistChip(onClick = {
-                val t = Folders.saved(ctx, "play")
-                if (t == null) pickFolder.launch(null) else scope.launch { withContext(Dispatchers.Default) { ctl.exportWav(t) } }
-            }, label = { Text("Export WAV") })
-            AssistChip(onClick = { pickFolder.launch(null) }, label = { Text("Folder") })
+            AssistChip(onClick = { files.export() }, label = { Text("Export WAV") })
+            AssistChip(onClick = { files.folder() }, label = { Text("Folder") })
         }
-        LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth(), color = colorResource(R.color.app_accent))
+        LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth(), color = LocalKitPalette.current.accent)
         // #1809 the sound engine: SoundFont (FluidSynth + GeneralUser GS) or Classic (#1787), and the engine, bank and output in use
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
             Text("Sound", color = ink, fontSize = 13.sp)
             EngineKind.entries.forEach { k -> FilterChip(selected = ctl.engineKind == k, onClick = { ctl.selectEngine(k) }, label = { Text(k.label) }, modifier = Modifier.testTag("canvas_play_engine_" + k.id)) }
         }
-        Text(ctl.engineLine(), color = colorResource(R.color.app_text_secondary), fontSize = 11.sp, modifier = Modifier.testTag("canvas_play_engine"))
-        ctl.message?.let { Text(it, color = colorResource(R.color.app_accent), fontSize = 12.sp) }
+        Text(ctl.engineLine(), color = LocalKitPalette.current.textSecondary, fontSize = 11.sp, modifier = Modifier.testTag("canvas_play_engine"))
+        ctl.message?.let { Text(it, color = LocalKitPalette.current.accent, fontSize = 12.sp) }
         // ── the arranger ────────────────────────────────────────────────────────────────────────────────────────────────────────────
         Arranger(ctl, s, beat, Modifier.weight(1f).fillMaxWidth())
         // ── the panel buttons ───────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -192,7 +181,7 @@ fun PlayScreen(ctl: PlayController, view: String?, modifier: Modifier = Modifier
             PanelButton(Icons.Filled.GridView, label = "Pads", on = ctl.panel == PANEL_PADS) { ctl.panel = PANEL_PADS; ctl.view = VIEW_INSTRUMENTS }
             PanelButton(Icons.Filled.BlurCircular, label = "Cymatics", on = ctl.panel == PANEL_CYMATICS) { ctl.panel = PANEL_CYMATICS }
             Text("Plays on " + (if (ctl.armedAudio != 0) "Audio ${ctl.armedAudio - Arr.AUDIO_BASE} (microphone)" else "Track ${s.selected}") + if (s.recording || ctl.micRecording) " (recording)" else "",
-                color = colorResource(R.color.app_text_secondary), fontSize = 12.sp)
+                color = LocalKitPalette.current.textSecondary, fontSize = 12.sp)
         }
         Box(Modifier.fillMaxWidth().height(250.dp)) {
             when (ctl.panel) {
@@ -205,7 +194,7 @@ fun PlayScreen(ctl: PlayController, view: String?, modifier: Modifier = Modifier
                         TextButton(onClick = { ctl.octave = (ctl.octave - 1).coerceAtLeast(1) }) { Text("Oct -") }
                         Text("C${ctl.octave}", color = ink, fontSize = 13.sp)
                         TextButton(onClick = { ctl.octave = (ctl.octave + 1).coerceAtMost(7) }) { Text("Oct +") }
-                        Text(ctl.soundLine(if (s.inst == Inst.Drums) Inst.Piano else s.inst, s.wave), color = colorResource(R.color.app_text_secondary), fontSize = 11.sp)
+                        Text(ctl.soundLine(if (s.inst == Inst.Drums) Inst.Piano else s.inst, s.wave), color = LocalKitPalette.current.textSecondary, fontSize = 11.sp)
                     }
                     Keyboard(ctl, s.copy(inst = if (s.inst == Inst.Drums) Inst.Piano else s.inst), (ctl.octave + 1) * 12, 200.dp)
                 }
@@ -222,20 +211,20 @@ private fun RecButton(on: Boolean, level: Float, modifier: Modifier, onClick: ()
             Modifier.size(28.dp).clip(CircleShape).background(if (on) Color(0xFFE53935) else Color(0xFFD9D9D9))
                 .border((1 + 4 * level).dp, if (on) Color(0xFFFFCDD2) else Color(0xFF777777), CircleShape),
         )
-        Text("REC", fontSize = 10.sp, color = colorResource(R.color.app_text))
+        Text("REC", fontSize = 10.sp, color = LocalKitPalette.current.textPrimary)
     }
 }
 
 @Composable
 private fun PanelButton(icon: ImageVector, label: String, on: Boolean, onClick: () -> Unit) {
-    val accent = colorResource(R.color.app_accent)
+    val accent = LocalKitPalette.current.accent
     Column(Modifier.clickable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
-            Modifier.size(40.dp).clip(CircleShape).border(2.dp, if (on) accent else colorResource(R.color.app_outline), CircleShape)
+            Modifier.size(40.dp).clip(CircleShape).border(2.dp, if (on) accent else LocalKitPalette.current.hairline, CircleShape)
                 .background(if (on) accent.copy(alpha = 0.2f) else Color.Transparent),
             contentAlignment = Alignment.Center,
-        ) { Icon(icon, contentDescription = label, tint = if (on) accent else colorResource(R.color.app_text)) }
-        Text(label, fontSize = 9.sp, color = if (on) accent else colorResource(R.color.app_text))
+        ) { Icon(icon, contentDescription = label, tint = if (on) accent else LocalKitPalette.current.textPrimary) }
+        Text(label, fontSize = 9.sp, color = if (on) accent else LocalKitPalette.current.textPrimary)
     }
 }
 
@@ -249,8 +238,8 @@ private const val HEADER_DP = 64
  */
 @Composable
 private fun Arranger(ctl: PlayController, s: Session, beat: Float, modifier: Modifier) {
-    val ink = colorResource(R.color.app_text)
-    val accent = colorResource(R.color.app_accent)
+    val ink = LocalKitPalette.current.textPrimary
+    val accent = LocalKitPalette.current.accent
     val loopBeats = s.bars * 4
     val region = s.loopRegion()
     val instRows = Arr.rows(s.mixer, emptyList())
@@ -268,7 +257,7 @@ private fun Arranger(ctl: PlayController, s: Session, beat: Float, modifier: Mod
                 Modifier.weight(1f).fillMaxSize().testTag("canvas_play_ruler")
                     .pointerInput(loopBeats) {
                         detectTapGestures(
-                            onTap = { o -> val b = Math.floor((o.x / size.width * loopBeats).toDouble() / 4) * 4; ctl.setRegion(b, b + 4) },
+                            onTap = { o -> val b = floor((o.x / size.width * loopBeats).toDouble() / 4) * 4; ctl.setRegion(b, b + 4) },
                             onLongPress = { ctl.setRegion(null, null) },
                         )
                     }
@@ -280,7 +269,7 @@ private fun Arranger(ctl: PlayController, s: Session, beat: Float, modifier: Mod
                             if (dragFrom >= 0f) {
                                 val a = (minOf(dragFrom, ch.position.x) / size.width * loopBeats).toDouble()
                                 val b = (maxOf(dragFrom, ch.position.x) / size.width * loopBeats).toDouble()
-                                ctl.setRegion(Math.floor(a), Math.ceil(b))
+                                ctl.setRegion(floor(a), ceil(b))
                             }
                         }
                     },
@@ -350,7 +339,7 @@ private fun Arranger(ctl: PlayController, s: Session, beat: Float, modifier: Mod
  */
 @Composable
 private fun CymaticsView(ctl: PlayController, s: Session) {
-    val ink = colorResource(R.color.app_text)
+    val ink = LocalKitPalette.current.textPrimary
     val grid = 96
     var pattern by remember { mutableStateOf(FloatArray(0)) }
     var drive by remember { mutableStateOf<List<Pair<Double, Double>>>(emptyList()) }
@@ -369,16 +358,16 @@ private fun CymaticsView(ctl: PlayController, s: Session) {
         CymaticsPlate(pattern, grid, Modifier.fillMaxHeight().aspectRatio(1f))
         Column(Modifier.padding(start = 8.dp).verticalScroll(rememberScrollState())) {
             Text("Cymatics", color = ink, fontSize = 14.sp)
-            Text(if (s.playing) "Looping Play: the plate follows the music" else "Play a note: the plate shows its standing wave", color = colorResource(R.color.app_text_secondary), fontSize = 11.sp)
-            drive.forEach { (hz, lv) -> Text("%.1f Hz  %s  %d%%".format(hz, Pitch.name(Pitch.note(hz)), (lv * 100).toInt()), color = ink, fontSize = 12.sp) }
-            if (drive.isEmpty()) Text("No sound yet", color = colorResource(R.color.app_text_secondary), fontSize = 11.sp)
+            Text(if (s.playing) "Looping Play: the plate follows the music" else "Play a note: the plate shows its standing wave", color = LocalKitPalette.current.textSecondary, fontSize = 11.sp)
+            drive.forEach { (hz, lv) -> Text("${oneDecimal(hz)} Hz  ${Pitch.name(Pitch.note(hz))}  ${(lv * 100).toInt()}%", color = ink, fontSize = 12.sp) }
+            if (drive.isEmpty()) Text("No sound yet", color = LocalKitPalette.current.textSecondary, fontSize = 11.sp)
         }
     }
 }
 
 @Composable
 private fun InstrumentsView(ctl: PlayController, s: com.diegonmarcos.cloudcanvas.audio.Session) {
-    val ink = colorResource(R.color.app_text)
+    val ink = LocalKitPalette.current.textPrimary
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.horizontalScroll(rememberScrollState())) {
             Inst.entries.forEach { i -> FilterChip(selected = s.inst == i, onClick = { ctl.engine.update { it.copy(inst = i) } }, label = { Text(i.label) }) }
@@ -389,9 +378,9 @@ private fun InstrumentsView(ctl: PlayController, s: com.diegonmarcos.cloudcanvas
                 TextButton(onClick = { ctl.octave = (ctl.octave + 1).coerceAtMost(7) }) { Text("Oct +") }
             }
         }
-        Text("Plays on Track ${s.selected}" + if (s.recording) " (recording)" else "", color = colorResource(R.color.app_text_secondary), fontSize = 12.sp)
+        Text("Plays on Track ${s.selected}" + if (s.recording) " (recording)" else "", color = LocalKitPalette.current.textSecondary, fontSize = 12.sp)
         // #1787 which sound plays: the sampled instrument once decoded, the synthesized one meanwhile
-        Text(ctl.soundLine(s.inst, s.wave), color = colorResource(R.color.app_text_secondary), fontSize = 11.sp, modifier = Modifier.testTag("canvas_play_sound"))
+        Text(ctl.soundLine(s.inst, s.wave), color = LocalKitPalette.current.textSecondary, fontSize = 11.sp, modifier = Modifier.testTag("canvas_play_sound"))
         if (s.inst == Inst.Drums) DrumPads(ctl) else Keyboard(ctl, s, (ctl.octave + 1) * 12)
     }
 }
@@ -419,7 +408,7 @@ private fun KeyBox(ctl: PlayController, s: com.diegonmarcos.cloudcanvas.audio.Se
     var down by remember { mutableStateOf(false) }
     Box(
         modifier
-            .background(if (down) colorResource(R.color.app_accent) else color, RoundedCornerShape(bottomStart = 6.dp, bottomEnd = 6.dp))
+            .background(if (down) LocalKitPalette.current.accent else color, RoundedCornerShape(bottomStart = 6.dp, bottomEnd = 6.dp))
             .border(1.dp, Color(0xFF555555), RoundedCornerShape(bottomStart = 6.dp, bottomEnd = 6.dp))
             .pointerInput(note, s.inst, s.wave) {
                 awaitEachGesture {
@@ -447,8 +436,8 @@ private fun DrumPads(ctl: PlayController) {
                     var down by remember { mutableStateOf(false) }
                     Box(
                         Modifier.weight(1f).height(110.dp)
-                            .background(if (down) colorResource(R.color.app_accent) else colorResource(R.color.app_surface_raised), RoundedCornerShape(10.dp))
-                            .border(1.dp, colorResource(R.color.app_outline), RoundedCornerShape(10.dp))
+                            .background(if (down) LocalKitPalette.current.accent else LocalKitPalette.current.surfaceSelected, RoundedCornerShape(10.dp))
+                            .border(1.dp, LocalKitPalette.current.hairline, RoundedCornerShape(10.dp))
                             .pointerInput(drum) {
                                 awaitEachGesture {
                                     val d = awaitFirstDown()
@@ -461,7 +450,7 @@ private fun DrumPads(ctl: PlayController) {
                                 }
                             },
                         contentAlignment = Alignment.Center,
-                    ) { Text(drum.label, color = colorResource(R.color.app_text), fontSize = 13.sp) }
+                    ) { Text(drum.label, color = LocalKitPalette.current.textPrimary, fontSize = 13.sp) }
                 }
             }
         }
@@ -470,7 +459,7 @@ private fun DrumPads(ctl: PlayController) {
 
 @Composable
 private fun MixerView(ctl: PlayController, s: com.diegonmarcos.cloudcanvas.audio.Session) {
-    val ink = colorResource(R.color.app_text)
+    val ink = LocalKitPalette.current.textPrimary
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
             Text("${s.mixer.tracks.size} tracks", color = ink, fontSize = 13.sp)
@@ -484,8 +473,8 @@ private fun MixerView(ctl: PlayController, s: com.diegonmarcos.cloudcanvas.audio
             val sel = s.selected == t.id
             Card(
                 Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = if (sel) colorResource(R.color.app_surface_raised) else colorResource(R.color.app_surface)),
-                border = if (sel) androidx.compose.foundation.BorderStroke(1.5.dp, colorResource(R.color.app_accent)) else null,
+                colors = CardDefaults.cardColors(containerColor = if (sel) LocalKitPalette.current.surfaceSelected else LocalKitPalette.current.surface),
+                border = if (sel) androidx.compose.foundation.BorderStroke(1.5.dp, LocalKitPalette.current.accent) else null,
             ) {
                 Column(Modifier.padding(horizontal = 8.dp, vertical = 2.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
@@ -506,7 +495,7 @@ private fun MixerView(ctl: PlayController, s: com.diegonmarcos.cloudcanvas.audio
         }
         s.audio.forEach { lane ->
             val armed = ctl.armedAudio == lane.id
-            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = if (armed) colorResource(R.color.app_surface_raised) else colorResource(R.color.app_surface))) {
+            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = if (armed) LocalKitPalette.current.surfaceSelected else LocalKitPalette.current.surface)) {
                 Column(Modifier.padding(horizontal = 8.dp, vertical = 2.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
                         Text("Audio ${lane.id - Arr.AUDIO_BASE}  (${lane.takes.size} takes)", color = ink, fontSize = 13.sp)

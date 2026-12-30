@@ -168,6 +168,14 @@
       "until": "permanent"
     },
     {
+      "path": "ac_cloud-inbox/app/src/commonMain/kotlin/com/diegonmarcos/cloudinbox/NetworkConnect.kt",
+      "rules": [
+        "credential-prompt"
+      ],
+      "why": "#2498 per-network chat account connect (third-party or external server), not a fleet sign-in",
+      "until": "permanent"
+    },
+    {
       "path": "ac_cloud-matrix/",
       "rules": [
         "credential-prompt",

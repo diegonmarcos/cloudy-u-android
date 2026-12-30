@@ -1204,7 +1204,7 @@
       "_doc_kotlin_binding": "#522: the committed UniFFI binding, asserted against the SHIPPED .so by test-launch-payload.sh. #469 hand-edited this file to drop hashcash_mint and cut two lines too many, leaving `uniffi_cloud_notes_mobile_native_fn_func_new_doc_storage_pool` CALLED but never DECLARED and an orphan `): Pointer` in the interface body \u2014 committed Kotlin that does not parse. Nothing noticed, because Gradle regenerates the file from the built .so before javaCompile (the generate<Variant>UniFFIBindings task, which #469 believed was a no-op). A committed source that is never the source that builds is a trap with a fuse on it."
     }
   },
-  "web": {"kind": "container", "target": "cloud-notes-web", "reason": "#2490 third-party fork (AFFiNE/BlockSuite editor in a Capacitor shell): the Android app is not rewritten; the web build is the editor's own browser build, served by its container."},
+  "web": {"kind": "container", "target": "cloud-notes-web", "reason": "#2490 third-party editor fork in a Capacitor shell: the Android app is not rewritten; the web build is the editor's own browser build, served by its container."},
   "tests": {
     "_doc": "Shell testers under ac_cloud-notes/test/ that prove licence-cleanliness and app identity WITHOUT a build. Read by cloud-android-test-engine.sh::tests.shell.",
     "shell": {

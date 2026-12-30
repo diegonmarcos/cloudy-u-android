@@ -1,0 +1,154 @@
+plugins {
+    id 'com.android.application'
+    id 'fleet.kmp.app'   // #2463 Kotlin Multiplatform: androidTarget, src/commonMain
+    id 'org.jetbrains.kotlin.plugin.compose'
+}
+
+def buildJson = new groovy.json.JsonSlurper().parse(file("${rootDir}/build.json"))
+def a = buildJson.android
+
+// versionCode MUST move on every build, or nothing lands.
+//
+// Android refuses to replace an installed APK with one whose versionCode is
+// not higher, and the fleet updater compares versions to decide there is
+// anything to offer. A constant 1 therefore makes every fix look like it did
+// not ship: the store says "installed", the install button does nothing, and
+// the bug you are staring at is a build from days ago.
+//
+// Version code: minutes since 2026-01-01 UTC over a 3,000,000 base.
+//
+// This used to be build.json's version_code plus GITHUB_RUN_NUMBER, which is
+// per-WORKFLOW. Every app here ships from its own ship-*.yml with its own
+// independent counter, so the moment an app was built by a different workflow
+// than the one that produced the installed APK -- or a workflow was re-created,
+// or a dispatch cancelled a push-triggered run via the concurrency group -- the
+// number handed out was SMALLER than the last published one and Android refused
+// the update with "Update version code 190 is older than current 192". A build
+// counter can only be monotonic for the one counter that issued it.
+//
+// Wall clock only ever moves forward and is identical for every workflow, every
+// runner and every trigger, so this cannot go backwards again. Same encoding as
+// ac_cloud-mail and ab_cloud-libs-shared/lib-apks, so the whole fleet is
+// comparable: ~3.35M in Sep 2026, far above any version code in the field and
+// inside the 2^31 limit for centuries. COMMS_BUILD_TIMESTAMP is honoured when
+// CI provides one so the code matches the release tag; otherwise build time.
+// #1783 P5: deterministic version. The SOURCE commit time (FLEET_SOURCE_TIME 'yyyyMMdd.HHmmss' UTC, else COMMS_BUILD_TIMESTAMP,
+// else the HEAD commit's committer time, else the wall clock for a local build): the same commit always builds the same code,
+// floored at 3462240 (1_cicd/src/data/version-floor.json, above every code published before) so an installed app is never offered a lower one.
+def fleetSourceTime = { ->
+    def fmt = java.time.format.DateTimeFormatter.ofPattern('yyyyMMdd.HHmmss')
+    def stamp = System.getenv('FLEET_SOURCE_TIME') ?: System.getenv('COMMS_BUILD_TIMESTAMP')
+    if (stamp) {
+        try { return java.time.LocalDateTime.parse(stamp, fmt) } catch (ignored) { }
+    }
+    try {
+        def ct = providers.exec {
+            commandLine 'git', 'show', '-s', '--format=%ct', 'HEAD'
+            ignoreExitValue = true
+        }.standardOutput.asText.get().trim()
+        if (ct) return java.time.LocalDateTime.ofEpochSecond(Long.parseLong(ct), 0, java.time.ZoneOffset.UTC)
+    } catch (ignored) { }
+    return java.time.LocalDateTime.now(java.time.ZoneOffset.UTC)
+}()
+// #2049 counted in 1-second ticks (version-floor.json::rule.tick_seconds): two commits made in the same tick share a code.
+def codeFinal = { ->
+    def base = java.time.LocalDateTime.of(2026, 1, 1, 0, 0)
+    long mins = Math.floorDiv(java.time.Duration.between(base, fleetSourceTime).getSeconds(), 1L)
+    return (int) Math.max(3462240L, 3000000L + mins)
+}()
+// #2049 the fleet version rule (1_cicd/src/data/version-floor.json::rule): versionName = "<declared MAJOR.MINOR>.<minute>", the minute
+// being the one versionCode counts (codeFinal - 3000000), so every published build bumps it. An undeclared version fails the build.
+def fleetVersionName = { declared ->
+    def m = ((declared ?: '') as String) =~ /^v?(\d+)(?:\.(\d+))?/
+    if (!m.find()) throw new GradleException("#2049 build.json::android.version_name is not declared (semantic MAJOR.MINOR[.PATCH]): '${declared}'")
+    return "${m.group(1)}.${m.group(2) ?: '0'}.${codeFinal - 3000000}"
+}
+
+// #826 the build commit, baked into versionName "(sha-xxxxxxxx)" + BuildConfig.GIT_SHORT_SHA so
+// Store Details (libs/appstore BuiltFrom) and About can name the installed build. Same
+// derivation as the rest of the fleet: GITHUB_SHA first, `git rev-parse` locally. versionCode
+// is untouched — identity on the fleet's update path stays what it was.
+def shortSha = (System.getenv('GITHUB_SHA')
+                ?: providers.exec {
+                       commandLine 'git', 'rev-parse', '--short=8', 'HEAD'
+                       ignoreExitValue = true
+                   }.standardOutput.asText.get().trim())
+                .take(8)
+
+android {
+    namespace 'com.diegonmarcos.cloudinbox'
+    compileSdk a.compile_sdk
+
+    defaultConfig {
+        applicationId a.application_id
+        resValue "string", "app_name", buildJson.display_name
+        minSdk        a.min_sdk
+        targetSdk     a.target_sdk
+        versionCode   codeFinal
+        versionName   "${fleetVersionName(a.version_name)} (sha-${shortSha})"
+        buildConfigField "String", "GIT_SHORT_SHA", "\"${shortSha}\""
+        buildConfigField "String", "UI_BOTTOM_NAV", "\"${buildJson.ui.bottom_nav.join(',')}\""
+        buildConfigField "String", "UI_SECTIONS_B64", "\"${groovy.json.JsonOutput.toJson(buildJson.ui.sections).bytes.encodeBase64()}\""
+        ndk { abiFilters a.abi_filters as String[] }
+    }
+
+    buildFeatures {
+        buildConfig = true
+        compose = true
+    }
+
+    // #2045 the hide-on-scroll test renders the real MainActivity under Robolectric (the libs:bottomnav test stack)
+    testOptions { unitTests { includeAndroidResources = true } }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            // JSch reflects over its own algorithm classes; shrinking it needs
+            // rules that do not exist yet, and a monitor that crashes on
+            // connect is worse than one that ships a slightly larger APK.
+        }
+    }
+}
+
+// The bridges deployed on the fleet, derived from cloudy-u-containers' declarations into commonMain (never a flag edited by hand).
+def fleetBridges = tasks.register('fleetBridges', Exec) {
+    def out = layout.buildDirectory.dir('generated/bridges')
+    outputs.dir(out)
+    outputs.upToDateWhen { false }
+    commandLine 'python3', "${rootDir}/test/bridges.py", 'write', "${out.get().asFile}/Deployed.kt"
+}
+kotlin.sourceSets.commonMain.kotlin.srcDir(fleetBridges.map { it.outputs.files.singleFile })
+
+dependencies {
+    implementation project(':libs:core')
+    implementation project(':libs:fleet-endpoints-android')
+    implementation project(':libs:platform')
+    implementation project(':libs:bottomnav')
+    implementation project(':libs:ui-icons')
+    implementation project(':libs:ui-nav-bars')
+    commonMainImplementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'
+    commonMainImplementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0'
+    implementation 'androidx.activity:activity-compose:1.9.3'
+    implementation 'androidx.core:core-ktx:1.13.1'
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.16.1'
+    testImplementation platform('androidx.compose:compose-bom:2025.11.01')
+    testImplementation 'androidx.compose.ui:ui-test-junit4'
+}
+
+tasks.withType(Test).configureEach {
+    systemProperty 'robolectric.dependency.repo.url', 'https://maven-central.storage-download.googleapis.com/maven2/'
+    systemProperty 'robolectric.dependency.repo.id', 'MavenCentralGoogleMirror'
+}
+
+// ── #2463 the web build (-Pfleet.wasm=true): :app:wasmJsBrowserDistribution, from the same src/commonMain as the APK ──
+if (findProperty('fleet.wasm') == 'true') {
+    apply plugin: 'org.jetbrains.compose'   // puts skiko.mjs beside the page; the root declares the version
+    apply from: '../../ab_cloud-libs-shared/web-host/fleet-web.gradle'   // Main.kt, index.html, the declarations
+}
