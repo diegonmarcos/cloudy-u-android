@@ -65,7 +65,7 @@ mut('a quickmark dropped', 'parity', lambda ph, cl: mv(ph, 'Me', 'Me-Pers', 'com
 mut('Gemini dropped', 'gemini', lambda ph, cl: mv(ph, 'AGI', 'AI', 'com.google.android.apps.bard', None))
 mut('GitHub back in Code', 'github', lambda ph, cl: mv(ph, 'Data', 'Drive', 'com.github.android', ('AGI', 'Code')))
 mut('LinkedIn dropped from Jobs & Business (#1960)', 'jobs', lambda ph, cl: mv(ph, 'Services · City', 'Jobs & Business', 'com.linkedin.android', None))
-mut('another AGI folder has no Cloud tile (#2503)', 'icons', lambda ph, cl: fo(ph, 'AGI', 'Code').__setitem__('label', 'No Such Tile'))
+mut('another AGI folder has no Cloud tile (#2503)', 'icons', lambda ph, cl: fo(ph, 'AGI', 'Terminal').__setitem__('label', 'No Such Tile'))
 mut('a Services folder has no Cloud tile (#2503)', 'icons', lambda ph, cl: fo(ph, 'Services · City', 'Money').__setitem__('label', 'No Such Tile'))
 mut('Me-Prj icon swapped', 'icons', lambda ph, cl: fo(ph, 'Me', 'Me-Prj').__setitem__('icon_res', 'ic_file_stack'))
 print('== test-quickmarks-1956: %d failed ==' % fail)
