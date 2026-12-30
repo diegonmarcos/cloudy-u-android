@@ -21,8 +21,6 @@
     "ac_cloud-mail": "registers the pairs Cloud Account pushes to it (EndpointNetworkWatch installs the transport)"
   },
   "pending": {
-    "ac_c3-morpheus": "retired by #2495: delete this line together with the app",
-    "ac_c3-watchdog": "retired by #2495: delete this line together with the app",
-    "ac_c3-watchtower": "retired by #2495: delete this line together with the app"
+    
   }
 }

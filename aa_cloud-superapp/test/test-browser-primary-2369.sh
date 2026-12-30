@@ -7,8 +7,8 @@ python3 - "$APP/build.json" <<'PY'
 import copy, hashlib, json, sys
 bj = json.load(open(sys.argv[1], encoding="utf-8"))
 def groups(d): return next(s for s in d["ui"]["sections"] if s["id"] == "cloud")["tile_groups"]
-# sha256 of every Cloud > Apps group's (title, tiles minus the moved one). #2495 re-pinned for one change: the Watch tile draws ic_wristwatch (was ic_watchtower)
-OTHERS = "dc0bf7c21df77438a40e642617cb41dc5877fd4cc2915f916e796ddbe53a2494"
+# sha256 of every Cloud > Apps group's (title, tiles minus the moved one). #2495 re-pinned for one change: the Watch tile draws ic_wristwatch (was ic_watchtower), and the three agent tiles of Setup C3 (and the rule before them) left with their apps
+OTHERS = "60548f5c0914801a613df5b3d074d7d6e1f2dbafe845862a62326fdcae99bead"
 MOVED = "e19d3b820a113ab74e0dc8fd6bf7e820e48f5c60260634d9e70d65456f021dcc"
 def digest(x): return hashlib.sha256(json.dumps(x, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 def check(d):

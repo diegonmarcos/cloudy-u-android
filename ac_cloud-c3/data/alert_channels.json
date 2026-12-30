@@ -277,8 +277,8 @@
       "name": "c3-morpheus",
       "label": "c3-morpheus",
       "group": "Apps",
-      "desc": "com.diegonmarcos.morpheus in ac_c3-morpheus - backends: c3-infra-api",
-      "source": "cloudy-u-android ac_c3-morpheus (api/declared-apks.json)",
+      "desc": "com.diegonmarcos.cloudc3 in ac_cloud-c3 - backends: c3-infra-api",
+      "source": "cloudy-u-android ac_cloud-c3 (api/declared-apks.json)",
       "topic_key": "app:c3-morpheus",
       "legacy_ids": [],
       "probes": [
@@ -286,10 +286,6 @@
           "kind": "http",
           "url": "http://c3-infra-api.mesh.diegonmarcos.com:8081/health",
           "via": "backend:c3-infra-api"
-        },
-        {
-          "kind": "release",
-          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/C3-Morpheus.apk"
         },
         {
           "kind": "crash_rate",
@@ -312,8 +308,8 @@
       "name": "c3-watchdog",
       "label": "c3-watchdog",
       "group": "Apps",
-      "desc": "com.diegonmarcos.watchdog in ac_c3-watchdog - backends: c3-infra-api",
-      "source": "cloudy-u-android ac_c3-watchdog (api/declared-apks.json)",
+      "desc": "com.diegonmarcos.cloudc3 in ac_cloud-c3 - backends: c3-infra-api",
+      "source": "cloudy-u-android ac_cloud-c3 (api/declared-apks.json)",
       "topic_key": "app:c3-watchdog",
       "legacy_ids": [],
       "probes": [
@@ -321,10 +317,6 @@
           "kind": "http",
           "url": "http://c3-infra-api.mesh.diegonmarcos.com:8081/health",
           "via": "backend:c3-infra-api"
-        },
-        {
-          "kind": "release",
-          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/C3-Watchdog.apk"
         },
         {
           "kind": "crash_rate",
@@ -347,8 +339,8 @@
       "name": "c3-watchtower",
       "label": "c3-watchtower",
       "group": "Apps",
-      "desc": "com.diegonmarcos.watchtower in ac_c3-watchtower - backends: c3-infra-api",
-      "source": "cloudy-u-android ac_c3-watchtower (api/declared-apks.json)",
+      "desc": "com.diegonmarcos.cloudc3 in ac_cloud-c3 - backends: c3-infra-api",
+      "source": "cloudy-u-android ac_cloud-c3 (api/declared-apks.json)",
       "topic_key": "app:c3-watchtower",
       "legacy_ids": [],
       "probes": [
@@ -356,10 +348,6 @@
           "kind": "http",
           "url": "http://c3-infra-api.mesh.diegonmarcos.com:8081/health",
           "via": "backend:c3-infra-api"
-        },
-        {
-          "kind": "release",
-          "url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/C3-WatchTower.apk"
         },
         {
           "kind": "crash_rate",

@@ -38,6 +38,9 @@
           "netflix.com",
           "spotify.com"
         ],
+        "fallback_fonts": [
+          "../ac_cloud-wallet/web-fonts/NotoEmoji.ttf"
+        ],
         "testers": [
           "test-browser-web.sh"
         ],
@@ -52,7 +55,8 @@
           "../ac_cloud-me/data",
           "../ab_cloud-libs-shared/libs/repos/repos-github.sot.json",
           "data",
-          "app/src/main/res/values/colors.xml"
+          "app/src/main/res/values/colors.xml",
+          "../ac_cloud-wallet/web-fonts"
         ]
       }
     },
@@ -181,63 +185,6 @@
       }
     },
     {
-      "name": "cloud-c3-morpheus",
-      "module": "ac_c3-morpheus",
-      "application_id": "com.diegonmarcos.morpheus",
-      "description": "c3-morpheus on a phone: the cloud's workflow orchestrator. Four panels — the Dagu workflow list, the probe registry that declares what 'healthy' means, the flee",
-      "web": {
-        "_doc": "#2490 the web build is this app's own Kotlin Multiplatform module: the WASM-MANAGED job of its Ship runs <module>:wasmJsBrowserDistribution from the same commit as the APK and publishes gh_asset. docs: the parts of this file the page reads (public); nothing else of it reaches the page.",
-        "kind": "wasm",
-        "module": ":app",
-        "host": "ubuntu-latest",
-        "entry": "index.html",
-        "artifact": "C3-Morpheus.wasm.zip",
-        "gh_asset": "C3-Morpheus.wasm.zip",
-        "portal_slug": "c3-morpheus",
-        "size_budget_mb": 20,
-        "docs": {
-          "surfaces.dagu_url": "build.json::surfaces.dagu_url",
-          "surfaces.paca_url": "build.json::surfaces.paca_url",
-          "surfaces.paca_direct": "build.json::surfaces.paca_direct",
-          "surfaces.superapp_package": "build.json::surfaces.superapp_package"
-        }
-      }
-    },
-    {
-      "name": "cloud-c3-watchdog",
-      "module": "ac_c3-watchdog",
-      "application_id": "com.diegonmarcos.watchdog",
-      "description": "The c3-watchdog panel as an Android app: a WebView showing the REAL dashboard, drawn by c3-watchdog-tui inside nix-on-droid and transcribed to HTML.",
-      "web": {
-        "_doc": "#2490 the web build is this app's own Kotlin Multiplatform module: the WASM-MANAGED job of its Ship runs <module>:wasmJsBrowserDistribution from the same commit as the APK and publishes gh_asset. docs: the parts of this file the page reads (public); nothing else of it reaches the page.",
-        "kind": "wasm",
-        "module": ":app",
-        "host": "ubuntu-latest",
-        "entry": "index.html",
-        "artifact": "C3-Watchdog.wasm.zip",
-        "gh_asset": "C3-Watchdog.wasm.zip",
-        "portal_slug": "c3-watchdog",
-        "size_budget_mb": 20
-      }
-    },
-    {
-      "name": "cloud-c3-watchtower",
-      "module": "ac_c3-watchtower",
-      "application_id": "com.diegonmarcos.watchtower",
-      "description": "c3-watchtower on a phone: ANALYTICS over the cloud's delivery pipeline. Watchdog watches what is running, Morpheus decides what runs, WatchTower counts what ran",
-      "web": {
-        "_doc": "#2490 the web build is this app's own Kotlin Multiplatform module: the WASM-MANAGED job of its Ship runs <module>:wasmJsBrowserDistribution from the same commit as the APK and publishes gh_asset. docs: the parts of this file the page reads (public); nothing else of it reaches the page.",
-        "kind": "wasm",
-        "module": ":app",
-        "host": "ubuntu-latest",
-        "entry": "index.html",
-        "artifact": "C3-Watchtower.wasm.zip",
-        "gh_asset": "C3-Watchtower.wasm.zip",
-        "portal_slug": "c3-watchtower",
-        "size_budget_mb": 20
-      }
-    },
-    {
       "name": "cloud-calc",
       "module": "ac_cloud-calc",
       "application_id": "com.diegonmarcos.cloudcalc",
@@ -358,6 +305,23 @@
         "reason": "#2490 third-party fork (ReFra gallery): the Android app is not rewritten; the web build is PhotoPrism's own web app, built from its source in its container.",
         "kind": "container",
         "target": "photoprism_app"
+      }
+    },
+    {
+      "name": "cloud-inbox",
+      "module": "ac_cloud-inbox",
+      "application_id": "com.diegonmarcos.cloudinbox",
+      "description": "#2498 one dark inbox for every network: Matrix, the networks bridged into it, and Mattermost. The Kotlin Multiplatform successor of Cloud Chat; the Mattermost a",
+      "web": {
+        "_doc": "#2490 the web build is this app's own Kotlin Multiplatform module: the WASM-MANAGED job of its Ship runs <module>:wasmJsBrowserDistribution from the same commit as the APK and publishes gh_asset. docs: the parts of this file the page reads (public); nothing else of it reaches the page.",
+        "kind": "wasm",
+        "module": ":app",
+        "host": "ubuntu-latest",
+        "entry": "index.html",
+        "artifact": "Cloud-Inbox.wasm.zip",
+        "gh_asset": "Cloud-Inbox.wasm.zip",
+        "portal_slug": "cloud-inbox",
+        "size_budget_mb": 20
       }
     },
     {
@@ -698,7 +662,7 @@
       "application_id": "cld.termux.nix",
       "description": null,
       "web": {
-        "_doc": "#2490 the web build is this app's :web module: the shared Compose settings pages (ab_cloud-libs-shared/terminal-pages) with the app's own res/values strings, and the terminal page saying it needs the phone. The WASM-MANAGED job of the Ship named in workflow builds it (-Pfleet.wasm=true configures :web only) and publishes gh_asset. testers: the testers that job runs (the APK job runs the whole suite). inputs: sources outside :web that the page is built from. pages: what the headless walk opens (#<id>).",
+        "_doc": "#2490 the web build is this app's :web module: the shared Compose settings pages (ab_cloud-libs-shared/terminal-pages) with the app's own res/values strings, and the terminal page: the shared screen buffer and a shell running busybox compiled to WASI. The WASM-MANAGED job of the Ship named in workflow builds it (-Pfleet.wasm=true configures :web only) and publishes gh_asset. testers: the testers that job runs (the APK job runs the whole suite). inputs: sources outside :web that the page is built from. pages: what the headless walk opens (#<id>).",
         "kind": "wasm",
         "module": ":web",
         "host": "ubuntu-latest",
@@ -714,12 +678,44 @@
         "inputs": [
           "../ab_cloud-libs-shared/terminal-pages",
           "../ab_cloud-libs-shared/web-host",
+          "../ab_cloud-libs-shared/libs/terminal-core/src/commonMain",
+          "../ab_cloud-libs-shared/libs/gitsync/fonts/RobotoMono",
           "app/src/main/res/values",
           "termux-shared/src/main/res/values"
         ],
         "pages": [
           {
-            "id": "terminal"
+            "id": "terminal",
+            "type": [
+              [
+                "echo a b | wc -w",
+                "2"
+              ],
+              [
+                "cd /tmp && pwd",
+                "/tmp"
+              ],
+              [
+                "ls / | tr '\\n' ' '",
+                "bin dev home tmp"
+              ],
+              [
+                "false; echo code $?",
+                "code 1"
+              ],
+              [
+                "echo hi > f && cat f",
+                "hi"
+              ],
+              [
+                "type ls",
+                "ls is /bin/ls"
+              ],
+              [
+                "nix build",
+                "nix: nix itself needs the phone: its store and builds run in the Android app."
+              ]
+            ]
           },
           {
             "id": "settings"
@@ -745,7 +741,7 @@
       "application_id": null,
       "description": null,
       "web": {
-        "_doc": "#2490 the web build is this app's :web module: the shared Compose settings pages (ab_cloud-libs-shared/terminal-pages) with the app's own res/values strings, and the terminal page saying it needs the phone. The WASM-MANAGED job of the Ship named in workflow builds it (-Pfleet.wasm=true configures :web only) and publishes gh_asset. testers: the testers that job runs (the APK job runs the whole suite). inputs: sources outside :web that the page is built from. pages: what the headless walk opens (#<id>).",
+        "_doc": "#2490 the web build is this app's :web module: the shared Compose settings pages (ab_cloud-libs-shared/terminal-pages) with the app's own res/values strings, and the terminal page: the shared screen buffer and a shell running busybox compiled to WASI. The WASM-MANAGED job of the Ship named in workflow builds it (-Pfleet.wasm=true configures :web only) and publishes gh_asset. testers: the testers that job runs (the APK job runs the whole suite). inputs: sources outside :web that the page is built from. pages: what the headless walk opens (#<id>).",
         "kind": "wasm",
         "module": ":web",
         "host": "ubuntu-latest",
@@ -761,12 +757,40 @@
         "inputs": [
           "../ab_cloud-libs-shared/terminal-pages",
           "../ab_cloud-libs-shared/web-host",
+          "../ab_cloud-libs-shared/libs/terminal-core/src/commonMain",
+          "../ab_cloud-libs-shared/libs/gitsync/fonts/RobotoMono",
           "app/src/main/res/values",
           "termux-shared/src/main/res/values"
         ],
         "pages": [
           {
-            "id": "terminal"
+            "id": "terminal",
+            "type": [
+              [
+                "echo a b | wc -w",
+                "2"
+              ],
+              [
+                "cd /tmp && pwd",
+                "/tmp"
+              ],
+              [
+                "ls / | tr '\\n' ' '",
+                "bin dev home tmp"
+              ],
+              [
+                "false; echo code $?",
+                "code 1"
+              ],
+              [
+                "echo hi > f && cat f",
+                "hi"
+              ],
+              [
+                "type ls",
+                "ls is /bin/ls"
+              ]
+            ]
           },
           {
             "id": "settings"

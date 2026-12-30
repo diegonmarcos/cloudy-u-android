@@ -886,11 +886,6 @@
     "phone_state": "The repo manifest asks for READ_PHONE_STATE; the published build does not carry it (fork materialisation drops it), so the check skips this row."
    }
   },
-  "com.diegonmarcos.morpheus": {
-   "needs": [],
-   "first_run": "libs:perms",
-   "helpers": []
-  },
   "com.diegonmarcos.superapp": {
    "needs": [
     "notifications",
@@ -968,16 +963,6 @@
      "why": "The credentials you filed in Cloud Account for this app (API keys, tokens), read one by one."
     }
    ]
-  },
-  "com.diegonmarcos.watchdog": {
-   "needs": [],
-   "first_run": "libs:perms",
-   "helpers": []
-  },
-  "com.diegonmarcos.watchtower": {
-   "needs": [],
-   "first_run": "libs:perms",
-   "helpers": []
   }
  }
 }

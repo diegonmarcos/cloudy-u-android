@@ -4528,8 +4528,6 @@
   "ab_cloud-libs-shared/libs/webengine/src/main/java/com/diegonmarcos/cloudlib/webengine/NamedProfiles.kt": [
    "webapps"
   ],
-  "ac_c3-watchtower/app/src/androidMain/kotlin/com/diegonmarcos/watchtower/ConfigsMenuAndroid.kt": [],
-  "ac_c3-watchtower/app/src/commonMain/kotlin/com/diegonmarcos/watchtower/ConfigsMenu.kt": [],
   "ac_cloud-c3-webserver/src-tauri/gen/android/app/src/main/java/com/diegonmarcos/cloudwebserver/ui/ConfigsPages.kt": [
    " (+ the guarded link opener)",
    " }}  ·  ${e.str(",

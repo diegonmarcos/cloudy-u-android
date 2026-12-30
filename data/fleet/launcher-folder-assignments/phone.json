@@ -93,21 +93,6 @@
       "order": 1
     },
     {
-      "package": "com.diegonmarcos.watchdog",
-      "folder": "sys_dev",
-      "order": 1
-    },
-    {
-      "package": "com.diegonmarcos.morpheus",
-      "folder": "sys_dev",
-      "order": 2
-    },
-    {
-      "package": "com.diegonmarcos.watchtower",
-      "folder": "sys_dev",
-      "order": 3
-    },
-    {
       "package": "com.diegonmarcos.cloudc3",
       "folder": "sys_dev",
       "order": 4

@@ -85,7 +85,7 @@ class GhActionsTest {
     @Test fun workflowFileFollowsTheModuleFolder() {
         val base = "https://github.com/diegonmarcos/cloudy-u-android/tree/main/"
         assertEquals("ship-cloud-store.yml", GhActions.shipWorkflow(base + "ac_cloud-store"))
-        assertEquals("ship-c3-morpheus.yml", GhActions.shipWorkflow(base + "ac_c3-morpheus"))
+        assertEquals("ship-cloud-c3.yml", GhActions.shipWorkflow(base + "ac_cloud-c3"))
         assertEquals("ship-cg-omniverse.yml", GhActions.shipWorkflow(base + "ad_CG-Omniverse"))
         assertEquals("ship-termux-boot.yml", GhActions.shipWorkflow(base + "a_solutions/ae-tool_termux-boot"))
         assertEquals("ship-cloud-libs.yml", GhActions.shipWorkflow(base + "ab_cloud-libs-shared/libs/gh"))

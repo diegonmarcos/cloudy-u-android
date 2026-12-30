@@ -190,6 +190,48 @@
      "transport": "git",
      "visibility": "private",
      "data": "the owner's mail identity list (Domains)"
+    },
+    {
+     "repo": "cloudy-u-android",
+     "role": "reads",
+     "transport": "git",
+     "visibility": "public",
+     "data": "CI runs (GitHub API), Self Healing > WatchTower"
+    },
+    {
+     "repo": "cloudy-t-infra",
+     "role": "reads",
+     "transport": "git",
+     "visibility": "public",
+     "data": "CI runs (GitHub API), Self Healing > WatchTower"
+    },
+    {
+     "repo": "cloudy-u-containers",
+     "role": "reads",
+     "transport": "git",
+     "visibility": "public",
+     "data": "CI runs (GitHub API), Self Healing > WatchTower"
+    },
+    {
+     "repo": "cloudy-u-linux",
+     "role": "reads",
+     "transport": "git",
+     "visibility": "public",
+     "data": "CI runs (GitHub API), Self Healing > WatchTower"
+    },
+    {
+     "repo": "diegonmarcos.github.io",
+     "role": "reads",
+     "transport": "git",
+     "visibility": "public",
+     "data": "CI runs (GitHub API), Self Healing > WatchTower"
+    },
+    {
+     "repo": "cloud-me-pvt-configs",
+     "role": "reads",
+     "transport": "mesh",
+     "visibility": "private",
+     "data": "probe registry (mirrored from cloudy-u-linux), Self Healing > Morpheus"
     }
    ]
   },
@@ -484,46 +526,6 @@
     }
    ]
   },
-  "com.diegonmarcos.watchtower": {
-   "app": "ac_c3-watchtower",
-   "data_sources": [
-    {
-     "repo": "cloudy-u-android",
-     "role": "reads",
-     "transport": "git",
-     "visibility": "public",
-     "data": "CI runs (GitHub API)"
-    },
-    {
-     "repo": "cloudy-t-infra",
-     "role": "reads",
-     "transport": "git",
-     "visibility": "public",
-     "data": "CI runs (GitHub API)"
-    },
-    {
-     "repo": "cloudy-u-containers",
-     "role": "reads",
-     "transport": "git",
-     "visibility": "public",
-     "data": "CI runs (GitHub API)"
-    },
-    {
-     "repo": "cloudy-u-linux",
-     "role": "reads",
-     "transport": "git",
-     "visibility": "public",
-     "data": "CI runs (GitHub API)"
-    },
-    {
-     "repo": "diegonmarcos.github.io",
-     "role": "reads",
-     "transport": "git",
-     "visibility": "public",
-     "data": "CI runs (GitHub API)"
-    }
-   ]
-  },
   "com.diegonmarcos.cloudstore": {
    "app": "ac_cloud-store",
    "data_sources": [
@@ -590,25 +592,6 @@
      "transport": "web",
      "visibility": "public",
      "data": "3D body models"
-    }
-   ]
-  },
-  "com.diegonmarcos.morpheus": {
-   "app": "ac_c3-morpheus",
-   "data_sources": [
-    {
-     "repo": "cloudy-u-android",
-     "role": "reads",
-     "transport": "web",
-     "visibility": "public",
-     "data": "fleet default datasets and reference data (data/fleet)"
-    },
-    {
-     "repo": "cloud-me-pvt-configs",
-     "role": "reads",
-     "transport": "mesh",
-     "visibility": "private",
-     "data": "probe registry (mirrored from cloudy-u-linux)"
     }
    ]
   },
@@ -712,18 +695,6 @@
      "transport": "web",
      "visibility": "public",
      "data": "fleet tool binaries released there, built into the app"
-    }
-   ]
-  },
-  "com.diegonmarcos.watchdog": {
-   "app": "ac_c3-watchdog",
-   "data_sources": [
-    {
-     "repo": "cloudy-u-linux",
-     "role": "reads",
-     "transport": "web",
-     "visibility": "public",
-     "data": "the dashboard page and probe tools released there, built into the app"
     }
    ]
   },

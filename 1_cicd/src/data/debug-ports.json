@@ -18,9 +18,6 @@
   ],
   "ports": {
     "com.diegonmarcos.superapp": 38140,
-    "com.diegonmarcos.morpheus": 38141,
-    "com.diegonmarcos.watchdog": 38142,
-    "com.diegonmarcos.watchtower": 38143,
     "com.diegonmarcos.cloudagenda": 38144,
     "com.diegonmarcos.cloudbrowser": 38145,
     "com.diegonmarcos.cloudwebserver": 38146,

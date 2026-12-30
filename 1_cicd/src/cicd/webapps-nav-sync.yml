@@ -27,9 +27,6 @@ on:
     types: [completed]
     branches: [main]
     workflows:
-      - "Ship → C3-Morpheus APK (build + push to GHCR via ORAS + attach to GH Release)"
-      - "Ship → C3-WatchTower APK (build + push to GHCR via ORAS + attach to GH Release)"
-      - "Ship → C3-Watchdog APK (build + push to GHCR via ORAS + attach to GH Release)"
       - "Ship → CG-Omniverse APK (build + push to GHCR via ORAS + attach to GH Release)"
       - "Ship → Cloud Browser APK (build + push to GHCR via ORAS + attach to GH Release)"
       - "Ship → Cloud C3 APK (build + push to GHCR via ORAS + attach to GH Release)"

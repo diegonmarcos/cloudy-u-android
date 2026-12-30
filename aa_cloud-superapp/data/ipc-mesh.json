@@ -329,6 +329,7 @@
      "gallery",
      "hardtech-biomed",
      "hardtech-cad",
+     "inbox",
      "keyboard",
      "keyboard-engines",
      "kg-store",
@@ -352,7 +353,6 @@
      "matrix",
      "me",
      "media-center",
-     "morpheus",
      "myterminal",
      "nav",
      "news",
@@ -368,8 +368,6 @@
      "tools-small-llms",
      "vault",
      "wallet",
-     "watchdog",
-     "watchtower",
      "wiki"
     ]
    }
@@ -659,6 +657,7 @@
      "gallery",
      "hardtech-biomed",
      "hardtech-cad",
+     "inbox",
      "keyboard",
      "keyboard-engines",
      "kg-store",
@@ -682,7 +681,6 @@
      "matrix",
      "me",
      "media-center",
-     "morpheus",
      "myterminal",
      "nav",
      "news",
@@ -698,8 +696,6 @@
      "tools-small-llms",
      "vault",
      "wallet",
-     "watchdog",
-     "watchtower",
      "wiki"
     ]
    },
@@ -741,6 +737,7 @@
      "gallery",
      "hardtech-biomed",
      "hardtech-cad",
+     "inbox",
      "keyboard",
      "kg-store",
      "lib-rootfs-nixdroid",
@@ -749,7 +746,6 @@
      "matrix",
      "me",
      "media-center",
-     "morpheus",
      "myterminal",
      "nav",
      "news",
@@ -765,8 +761,6 @@
      "tools-small-llms",
      "vault",
      "wallet",
-     "watchdog",
-     "watchtower",
      "wiki"
     ]
    },
@@ -869,6 +863,7 @@
      "gallery",
      "hardtech-biomed",
      "hardtech-cad",
+     "inbox",
      "keyboard",
      "keyboard-engines",
      "kg-store",
@@ -892,7 +887,6 @@
      "matrix",
      "me",
      "media-center",
-     "morpheus",
      "myterminal",
      "nav",
      "news",
@@ -908,8 +902,6 @@
      "tools-small-llms",
      "vault",
      "wallet",
-     "watchdog",
-     "watchtower",
      "wiki"
     ]
    }
@@ -1184,6 +1176,7 @@
      "gallery",
      "hardtech-biomed",
      "hardtech-cad",
+     "inbox",
      "keyboard",
      "keyboard-engines",
      "kg-store",
@@ -1193,7 +1186,6 @@
      "matrix",
      "me",
      "media-center",
-     "morpheus",
      "myterminal",
      "nav",
      "news",
@@ -1209,8 +1201,6 @@
      "tools-small-llms",
      "vault",
      "wallet",
-     "watchdog",
-     "watchtower",
      "wiki"
     ]
    }
@@ -1312,7 +1302,6 @@
      "matrix",
      "me",
      "media-center",
-     "morpheus",
      "myterminal",
      "nav",
      "news",
@@ -1328,8 +1317,6 @@
      "tools-small-llms",
      "vault",
      "wallet",
-     "watchdog",
-     "watchtower",
      "wiki"
     ]
    }
@@ -1385,8 +1372,7 @@
      "com.diegonmarcos.watchdog.WANTS"
     ],
     "callers": [
-     "c3",
-     "watchdog"
+     "c3"
     ]
    }
   ]
@@ -1537,6 +1523,7 @@
       "gallery",
       "hardtech-biomed",
       "hardtech-cad",
+      "inbox",
       "keyboard",
       "keyboard-engines",
       "kg-store",
@@ -1560,7 +1547,6 @@
       "matrix",
       "me",
       "media-center",
-      "morpheus",
       "myterminal",
       "nav",
       "news",
@@ -1576,8 +1562,6 @@
       "tools-small-llms",
       "vault",
       "wallet",
-      "watchdog",
-      "watchtower",
       "wiki"
      ]
     },
@@ -1607,6 +1591,7 @@
       "gallery",
       "hardtech-biomed",
       "hardtech-cad",
+      "inbox",
       "keyboard",
       "kg-store",
       "lib-rootfs-nixdroid",
@@ -1615,7 +1600,6 @@
       "matrix",
       "me",
       "media-center",
-      "morpheus",
       "myterminal",
       "nav",
       "news",
@@ -1631,8 +1615,6 @@
       "tools-small-llms",
       "vault",
       "wallet",
-      "watchdog",
-      "watchtower",
       "wiki"
      ]
     },
@@ -1662,6 +1644,7 @@
       "gallery",
       "hardtech-biomed",
       "hardtech-cad",
+      "inbox",
       "keyboard",
       "keyboard-engines",
       "kg-store",
@@ -1685,7 +1668,6 @@
       "matrix",
       "me",
       "media-center",
-      "morpheus",
       "myterminal",
       "nav",
       "news",
@@ -1701,8 +1683,6 @@
       "tools-small-llms",
       "vault",
       "wallet",
-      "watchdog",
-      "watchtower",
       "wiki"
      ]
     },
@@ -1867,52 +1847,6 @@
    ]
   },
   {
-   "id": "morpheus",
-   "pkg": "com.diegonmarcos.morpheus",
-   "label": "c3-morpheus",
-   "kind": "app",
-   "dir": "ac_c3-morpheus",
-   "door": true,
-   "libs": [
-    "core",
-    "devtools",
-    "fleetconfig-model",
-    "perms"
-   ],
-   "endpoints": []
-  },
-  {
-   "id": "watchdog",
-   "pkg": "com.diegonmarcos.watchdog",
-   "label": "c3-watchdog",
-   "kind": "app",
-   "dir": "ac_c3-watchdog",
-   "door": true,
-   "libs": [
-    "core",
-    "devtools",
-    "fleetconfig-model",
-    "perms",
-    "watchdog"
-   ],
-   "endpoints": []
-  },
-  {
-   "id": "watchtower",
-   "pkg": "com.diegonmarcos.watchtower",
-   "label": "c3-watchtower",
-   "kind": "app",
-   "dir": "ac_c3-watchtower",
-   "door": true,
-   "libs": [
-    "core",
-    "devtools",
-    "fleetconfig-model",
-    "perms"
-   ],
-   "endpoints": []
-  },
-  {
    "id": "browser",
    "pkg": "com.diegonmarcos.cloudbrowser",
    "label": "cloud-browser",
@@ -1976,6 +1910,7 @@
       "gallery",
       "hardtech-biomed",
       "hardtech-cad",
+      "inbox",
       "keyboard",
       "kg-store",
       "lib-rootfs-nixdroid",
@@ -1984,7 +1919,6 @@
       "matrix",
       "me",
       "media-center",
-      "morpheus",
       "myterminal",
       "nav",
       "news",
@@ -2000,8 +1934,6 @@
       "tools-small-llms",
       "vault",
       "wallet",
-      "watchdog",
-      "watchtower",
       "wiki"
      ]
     },
@@ -2152,6 +2084,7 @@
       "gallery",
       "hardtech-biomed",
       "hardtech-cad",
+      "inbox",
       "keyboard",
       "kg-store",
       "lib-rootfs-nixdroid",
@@ -2160,7 +2093,6 @@
       "matrix",
       "me",
       "media-center",
-      "morpheus",
       "myterminal",
       "nav",
       "news",
@@ -2176,8 +2108,6 @@
       "tools-small-llms",
       "vault",
       "wallet",
-      "watchdog",
-      "watchtower",
       "wiki"
      ]
     },
@@ -2573,7 +2503,9 @@
       "mattermost://",
       "mmauthbeta://"
      ],
-     "callers": []
+     "callers": [
+      "inbox"
+     ]
     }
    ]
   },
@@ -3005,6 +2937,21 @@
    ]
   },
   {
+   "id": "inbox",
+   "pkg": "com.diegonmarcos.cloudinbox",
+   "label": "cloud-inbox",
+   "kind": "app",
+   "dir": "ac_cloud-inbox",
+   "door": true,
+   "libs": [
+    "core",
+    "devtools",
+    "fleetconfig-model",
+    "perms"
+   ],
+   "endpoints": []
+  },
+  {
    "id": "keyboard",
    "pkg": "com.diegonmarcos.cloudkeyboard",
    "label": "cloud-keyboard",
@@ -3157,6 +3104,7 @@
       "capital-stack-finterminal",
       "drive",
       "gallery",
+      "inbox",
       "mail",
       "me",
       "notes",
@@ -3674,6 +3622,7 @@
       "gallery",
       "hardtech-biomed",
       "hardtech-cad",
+      "inbox",
       "keyboard",
       "keyboard-engines",
       "kg-store",
@@ -3697,7 +3646,6 @@
       "matrix",
       "me",
       "media-center",
-      "morpheus",
       "myterminal",
       "nav",
       "news",
@@ -3712,8 +3660,6 @@
       "tools-small-llms",
       "vault",
       "wallet",
-      "watchdog",
-      "watchtower",
       "wiki"
      ]
     },

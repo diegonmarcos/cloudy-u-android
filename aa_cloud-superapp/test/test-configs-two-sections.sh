@@ -83,7 +83,7 @@ want = {
     ('Dev', ''):      ['X-Ray Device', 'Watchdog', '|', 'Logcat Fleet', 'Obsv Logs'],   # #2209 MOVE from the C3 group (X-Ray Device and Watchdog under Dev; Logcat Fleet stays until Cloud C3 ships its Obsv > Logs)
     ('Fleet', ''):    ['Peer Control', '|', 'Buds', 'Watch', 'Ring', 'Others'],   # #2209 Peer Control moved here from C3; the four paired-device pages are new
     ('C3', ''):       ['Cloudy C3', '|', 'Cloud-Infra', 'Cloud-Network', 'Cloud-Projects', 'Cloud-AGI', 'Cloud-Stores', 'Cloud-Obsv'],  # #2209 the app + the deep links into its pages; # #1943 Connect renamed C3, Profiling merged in (nothing dropped)
-    #  # #1755 Tools renamed Profiling, Agents moved to Configs; Watchdog -> extapp:c3-watchdog; the | before the observability pair; Agents is the in-app hub (the owner's dual listing, kept once here)
+    #  # #1755 Tools renamed Profiling, Agents moved to Configs; Watchdog -> extapp:cloud-c3#page:agi/agi_healing_watchdog; the | before the observability pair; Agents is the in-app hub (the owner's dual listing, kept once here)
     ('Configs', ''):  ['Profile', '|', 'Perms', 'Agents', 'Logcat app', 'X-Ray App', 'Remote Control', 'About'],  # #1755 Profile | Perms, Agents, Logcat app, X-Ray App, About; #1943 shown as the Launcher page's Configs section
 }
 problems = ['%s%s = %r' % (g, ' ▸ ' + s if s else '', members(g, s))
@@ -351,7 +351,7 @@ BEFORE = {'network', 'bluetooth-analyze', 'bluetooth-locate', 'presets', 'contro
           'battery',    # added on purpose: Configs ▸ About ▸ Battery, the battery SoT's stats page (hidden, page:config/battery)
           'remote-control',  # #2301 added on purpose: Configs ▸ Launcher ▸ Remote Control, beside X-Ray App
           'data-usage',  # #2032 added on purpose: X-Ray Device ▸ Data usage, the Data Usage page (hidden, page:config/data-usage)
-          'c3-watchdog',  # #1610 added on purpose: Setup ▸ Configs ▸ Watchdog (the C3-Watchdog launch page -> extapp:c3-watchdog)
+          'c3-watchdog',  # #1610 added on purpose: Setup ▸ Configs ▸ Watchdog (the C3-Watchdog launch page -> extapp:cloud-c3#page:agi/agi_healing_watchdog)
           'sync-clipboard', 'saving-mode', 'focus-mode',  # #1610 added on purpose: the three Actions-row entries (Focus Mode opens the #1596 focus page)
           'focus',  # #1596 added on purpose: the hidden Focus Mode switch page (page:config/focus, FocusModeFragment)
           'tools-sep-1',  # #1623 added on purpose: the Tools group | separator (Watchdog | X-Ray Device, Logcat Fleet, Agents)

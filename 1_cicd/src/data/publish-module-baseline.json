@@ -2,9 +2,6 @@
  "_doc": "Ratchet for cloud-android-publish-module-guard.py: hand-rolled push/login/release lines still outside 1_cicd/src/actions/publish-ghcr, per file. Only ever goes DOWN (migrate the site, then `python3 1_cicd/src/scripts/cloud-android-publish-module-guard.py --write-baseline`). New files are not allowed to appear here.",
  "files": {
   "1_cicd/src/cicd/build-nixdroid-bootstrap.yml": 2,
-  "1_cicd/src/cicd/ship-c3-morpheus.yml": 2,
-  "1_cicd/src/cicd/ship-c3-watchdog.yml": 2,
-  "1_cicd/src/cicd/ship-c3-watchtower.yml": 2,
   "1_cicd/src/cicd/ship-cloud-browser.yml": 1,
   "1_cicd/src/cicd/ship-cloud-c3-webserver.yml": 2,
   "1_cicd/src/cicd/ship-cloud-c3.yml": 1,

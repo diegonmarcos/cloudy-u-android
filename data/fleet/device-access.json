@@ -661,303 +661,6 @@
    ]
   },
   {
-   "id": "morpheus",
-   "pkg": "com.diegonmarcos.morpheus",
-   "label": "Cloud C3 Morpheus",
-   "kind": "app",
-   "door": true,
-   "port": 38141,
-   "engines": [],
-   "ops": [
-    "background/act",
-    "background/card",
-    "background/report",
-    "diagnostics/crashes",
-    "diagnostics/logcat",
-    "docs",
-    "fleet/peers",
-    "fleet/wake",
-    "fleetalert/raise",
-    "net/dns",
-    "net/resolve",
-    "process/self",
-    "screen/<ScreenGate.ACTION>",
-    "screen/<ScreenGate.SCREENSHOT>",
-    "screen/<ScreenGate.UI_TREE>",
-    "system/info",
-    "system/ping"
-   ],
-   "routes": [],
-   "declared": {},
-   "ipc": [
-    {
-     "route": "logs",
-     "path": "/ipc/morpheus/logs",
-     "method": "GET",
-     "kind": "provider",
-     "authority": "com.diegonmarcos.morpheus.logexport",
-     "methods": [
-      "meta",
-      "logs",
-      "crashes",
-      "export"
-     ],
-     "acl": "logs.read",
-     "status": "active",
-     "mcp_tool": "obs.debug.phone_logs",
-     "legacy_route": null,
-     "class": "fleet",
-     "what": "the app's recent logcat and crash ring, as JSON"
-    },
-    {
-     "route": "screen/screenshot",
-     "path": "/ipc/morpheus/screen/screenshot",
-     "method": "POST",
-     "kind": "provider",
-     "authority": "com.diegonmarcos.morpheus.screen",
-     "methods": [
-      "screenshot"
-     ],
-     "acl": "screen.access",
-     "status": "active",
-     "mcp_tool": "phone.app_screenshot",
-     "legacy_route": null,
-     "class": "fleet",
-     "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}"
-    },
-    {
-     "route": "screen/ui_tree",
-     "path": "/ipc/morpheus/screen/ui_tree",
-     "method": "POST",
-     "kind": "provider",
-     "authority": "com.diegonmarcos.morpheus.screen",
-     "methods": [
-      "ui_tree"
-     ],
-     "acl": "screen.access",
-     "status": "active",
-     "mcp_tool": "phone.app_ui_tree",
-     "legacy_route": null,
-     "class": "fleet",
-     "what": "#2300 the semantic UI tree of the current screen {max_nodes}"
-    },
-    {
-     "route": "screen/action",
-     "path": "/ipc/morpheus/screen/action",
-     "method": "POST",
-     "kind": "provider",
-     "authority": "com.diegonmarcos.morpheus.screen",
-     "methods": [
-      "action"
-     ],
-     "acl": "screen.access",
-     "status": "active",
-     "mcp_tool": "phone.app_action",
-     "legacy_route": null,
-     "class": "fleet",
-     "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}"
-    }
-   ]
-  },
-  {
-   "id": "watchdog",
-   "pkg": "com.diegonmarcos.watchdog",
-   "label": "Cloud C3 Watchdog",
-   "kind": "app",
-   "door": true,
-   "port": 38142,
-   "engines": [],
-   "ops": [
-    "background/act",
-    "background/card",
-    "background/report",
-    "diagnostics/crashes",
-    "diagnostics/logcat",
-    "docs",
-    "fleet/peers",
-    "fleet/wake",
-    "fleetalert/raise",
-    "net/dns",
-    "net/resolve",
-    "process/self",
-    "screen/<ScreenGate.ACTION>",
-    "screen/<ScreenGate.SCREENSHOT>",
-    "screen/<ScreenGate.UI_TREE>",
-    "system/info",
-    "system/ping"
-   ],
-   "routes": [],
-   "declared": {},
-   "ipc": [
-    {
-     "route": "logs",
-     "path": "/ipc/watchdog/logs",
-     "method": "GET",
-     "kind": "provider",
-     "authority": "com.diegonmarcos.watchdog.logexport",
-     "methods": [
-      "meta",
-      "logs",
-      "crashes",
-      "export"
-     ],
-     "acl": "logs.read",
-     "status": "active",
-     "mcp_tool": "obs.debug.phone_logs",
-     "legacy_route": null,
-     "class": "fleet",
-     "what": "the app's recent logcat and crash ring, as JSON"
-    },
-    {
-     "route": "screen/screenshot",
-     "path": "/ipc/watchdog/screen/screenshot",
-     "method": "POST",
-     "kind": "provider",
-     "authority": "com.diegonmarcos.watchdog.screen",
-     "methods": [
-      "screenshot"
-     ],
-     "acl": "screen.access",
-     "status": "active",
-     "mcp_tool": "phone.app_screenshot",
-     "legacy_route": null,
-     "class": "fleet",
-     "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}"
-    },
-    {
-     "route": "screen/ui_tree",
-     "path": "/ipc/watchdog/screen/ui_tree",
-     "method": "POST",
-     "kind": "provider",
-     "authority": "com.diegonmarcos.watchdog.screen",
-     "methods": [
-      "ui_tree"
-     ],
-     "acl": "screen.access",
-     "status": "active",
-     "mcp_tool": "phone.app_ui_tree",
-     "legacy_route": null,
-     "class": "fleet",
-     "what": "#2300 the semantic UI tree of the current screen {max_nodes}"
-    },
-    {
-     "route": "screen/action",
-     "path": "/ipc/watchdog/screen/action",
-     "method": "POST",
-     "kind": "provider",
-     "authority": "com.diegonmarcos.watchdog.screen",
-     "methods": [
-      "action"
-     ],
-     "acl": "screen.access",
-     "status": "active",
-     "mcp_tool": "phone.app_action",
-     "legacy_route": null,
-     "class": "fleet",
-     "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}"
-    }
-   ]
-  },
-  {
-   "id": "watchtower",
-   "pkg": "com.diegonmarcos.watchtower",
-   "label": "Cloud C3 Watchtower",
-   "kind": "app",
-   "door": true,
-   "port": 38143,
-   "engines": [],
-   "ops": [
-    "background/act",
-    "background/card",
-    "background/report",
-    "diagnostics/crashes",
-    "diagnostics/logcat",
-    "docs",
-    "fleet/peers",
-    "fleet/wake",
-    "fleetalert/raise",
-    "net/dns",
-    "net/resolve",
-    "process/self",
-    "screen/<ScreenGate.ACTION>",
-    "screen/<ScreenGate.SCREENSHOT>",
-    "screen/<ScreenGate.UI_TREE>",
-    "system/info",
-    "system/ping"
-   ],
-   "routes": [],
-   "declared": {},
-   "ipc": [
-    {
-     "route": "logs",
-     "path": "/ipc/watchtower/logs",
-     "method": "GET",
-     "kind": "provider",
-     "authority": "com.diegonmarcos.watchtower.logexport",
-     "methods": [
-      "meta",
-      "logs",
-      "crashes",
-      "export"
-     ],
-     "acl": "logs.read",
-     "status": "active",
-     "mcp_tool": "obs.debug.phone_logs",
-     "legacy_route": null,
-     "class": "fleet",
-     "what": "the app's recent logcat and crash ring, as JSON"
-    },
-    {
-     "route": "screen/screenshot",
-     "path": "/ipc/watchtower/screen/screenshot",
-     "method": "POST",
-     "kind": "provider",
-     "authority": "com.diegonmarcos.watchtower.screen",
-     "methods": [
-      "screenshot"
-     ],
-     "acl": "screen.access",
-     "status": "active",
-     "mcp_tool": "phone.app_screenshot",
-     "legacy_route": null,
-     "class": "fleet",
-     "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}"
-    },
-    {
-     "route": "screen/ui_tree",
-     "path": "/ipc/watchtower/screen/ui_tree",
-     "method": "POST",
-     "kind": "provider",
-     "authority": "com.diegonmarcos.watchtower.screen",
-     "methods": [
-      "ui_tree"
-     ],
-     "acl": "screen.access",
-     "status": "active",
-     "mcp_tool": "phone.app_ui_tree",
-     "legacy_route": null,
-     "class": "fleet",
-     "what": "#2300 the semantic UI tree of the current screen {max_nodes}"
-    },
-    {
-     "route": "screen/action",
-     "path": "/ipc/watchtower/screen/action",
-     "method": "POST",
-     "kind": "provider",
-     "authority": "com.diegonmarcos.watchtower.screen",
-     "methods": [
-      "action"
-     ],
-     "acl": "screen.access",
-     "status": "active",
-     "mcp_tool": "phone.app_action",
-     "legacy_route": null,
-     "class": "fleet",
-     "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}"
-    }
-   ]
-  },
-  {
    "id": "browser",
    "pkg": "com.diegonmarcos.cloudbrowser",
    "label": "Cloud Browser",
@@ -3021,6 +2724,105 @@
      "method": "POST",
      "kind": "provider",
      "authority": "com.diegonmarcos.mediacenter.screen",
+     "methods": [
+      "action"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_action",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 act on one of the app's own nodes {action, ref|tag|text|desc|role, nth, value, direction}"
+    }
+   ]
+  },
+  {
+   "id": "inbox",
+   "pkg": "com.diegonmarcos.cloudinbox",
+   "label": "Cloud Chat",
+   "kind": "app",
+   "door": true,
+   "port": 38250,
+   "engines": [],
+   "ops": [
+    "background/act",
+    "background/card",
+    "background/report",
+    "diagnostics/crashes",
+    "diagnostics/logcat",
+    "docs",
+    "fleet/peers",
+    "fleet/wake",
+    "fleetalert/raise",
+    "net/dns",
+    "net/resolve",
+    "process/self",
+    "screen/<ScreenGate.ACTION>",
+    "screen/<ScreenGate.SCREENSHOT>",
+    "screen/<ScreenGate.UI_TREE>",
+    "system/info",
+    "system/ping"
+   ],
+   "routes": [],
+   "declared": {},
+   "ipc": [
+    {
+     "route": "logs",
+     "path": "/ipc/inbox/logs",
+     "method": "GET",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudinbox.logexport",
+     "methods": [
+      "meta",
+      "logs",
+      "crashes",
+      "export"
+     ],
+     "acl": "logs.read",
+     "status": "active",
+     "mcp_tool": "obs.debug.phone_logs",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "the app's recent logcat and crash ring, as JSON"
+    },
+    {
+     "route": "screen/screenshot",
+     "path": "/ipc/inbox/screen/screenshot",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudinbox.screen",
+     "methods": [
+      "screenshot"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_screenshot",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 a base64 image of the app's own visible window {scale, quality, format}"
+    },
+    {
+     "route": "screen/ui_tree",
+     "path": "/ipc/inbox/screen/ui_tree",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudinbox.screen",
+     "methods": [
+      "ui_tree"
+     ],
+     "acl": "screen.access",
+     "status": "active",
+     "mcp_tool": "phone.app_ui_tree",
+     "legacy_route": null,
+     "class": "fleet",
+     "what": "#2300 the semantic UI tree of the current screen {max_nodes}"
+    },
+    {
+     "route": "screen/action",
+     "path": "/ipc/inbox/screen/action",
+     "method": "POST",
+     "kind": "provider",
+     "authority": "com.diegonmarcos.cloudinbox.screen",
      "methods": [
       "action"
      ],

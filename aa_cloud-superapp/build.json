@@ -3729,10 +3729,7 @@
             "_doc_2209": "#2209 P3 THE GROUP IS Setup Device, in the owner order Store, Account | Launcher, NG Firewall, Dev | Peer Control (Buds, Watch and Ring open the paired-device pages page:config/buds, watch and ring). Dev opens X-Ray Device, the first of the two Dev pages (X-Ray Device, Watchdog: page:config/xray and page:config/c3-watchdog on the Configs page). Left the row and stay reachable (rule 16): Profile (alias of Account, same page:config/profile), About (page:config/app-about on the Configs grid and the About page of the Configs section), C3 (first tile of the Setup C3 group below, same extapp:cloud-c3 target). Pinned by test-setup-2209.sh.",
             "_doc_store_apps": "#1704 Store-only members: c3 apps that have no tile on this row (the Cloud tab of the Store files every app by this declaration, never in an Others group). Same group, same category, no tile drawn. Parity: test-store-cloud-categories.sh.",
             "store_apps": [
-              "c3-webserver",
-              "morpheus",
-              "watchtower",
-              "watchdog"
+              "c3-webserver"
             ],
             "_doc_row_order": "#1628 OWNER ORDER (2026-11, supersedes #1611): the Cloud > Apps > Configs row reads exactly Quick Actions, UI | NG Firewall | Store, Account | C3 | Profile, About (#1745 supersedes the #1628 Firewall, WiFi and Account placement) - seven tile groups divided by six '|' separators. Groups: [Quick Actions, UI] [Firewall, WiFi] [Store] [Account, C3] [Watchdog] [About]. Each tile maps to a real existing page/app id (no page invented): Quick Actions=page:config/controls, UI=page:config/panels-ui, Firewall=page:config/firewall, WiFi=page:config/wifi, Store=extapp:cloud-store, Account=extapp:cloud-account, C3=extapp:cloud-c3, Watchdog=extapp:c3-watchdog, About=page:config/app-about. #1611's five tiles (Quick Actions, Watchdog, Account, C3, Store) are all retained; UI, Firewall, WiFi, About added. test-c3-is-an-app.sh finds this group by its CONTENT (a group holding both Store and Quick Actions labels), so the reorder keeps it identifiable. Pinned by test-configs-apps-row.sh. #1755 the group heading is now Setup (title only; was Configs); (owner order) final row: Quick Actions, UI | NG Firewall | Store, Account | C3 | Profile, About; Profile = extapp:cloud-account; Watchdog left the row and stays on the Configs page (Profiling group).",
             "tiles": [
@@ -3900,31 +3897,6 @@
                 "label": "Cloud - Obsv",
                 "icon": "ic_p_c3_health",
                 "target": "extapp:cloud-c3#page:ops/alerts"
-              },
-              {
-                "_doc": "#2275 rule between the Cloud C3 deep links and the C3 family's own apps.",
-                "id": "setup-c3-sep-apps",
-                "label": "|",
-                "separator": true
-              },
-              {
-                "_doc": "#2275 the C3 apps that had no Cloud > Apps tile, so their web build had nothing to badge. Each icon is the app's own launcher glyph (<app>/build.json::launcher_icon.tile). The Store keeps filing them under Setup Device (its store_apps claim them first). Cloud C3 Webserver stays untiled: it is a cloud-c3 sub-app (#687).",
-                "id": "setup-c3-app-morpheus",
-                "label": "Morpheus",
-                "icon": "ic_tile_c3_morpheus",
-                "target": "extapp:c3-morpheus"
-              },
-              {
-                "id": "setup-c3-app-watchtower",
-                "label": "Watchtower",
-                "icon": "ic_tile_c3_watchtower",
-                "target": "extapp:c3-watchtower"
-              },
-              {
-                "id": "setup-c3-app-watchdog",
-                "label": "Watchdog",
-                "icon": "ic_tile_c3_watchdog",
-                "target": "extapp:c3-watchdog"
               }
             ]
           },
@@ -6304,7 +6276,7 @@
             "label": "Watchdog",
             "icon": "ic_p_c3_health",
             "mode": "admin",
-            "action": "extapp:c3-watchdog",
+            "action": "extapp:cloud-c3#page:agi/agi_healing_watchdog",
             "is_action": true,
             "_doc": "A LAUNCH tab, not a content tab: it carries no facet and no fragment, only the same `action` grammar Configs' Keyboard entry uses, so tapping it dispatches extapp:c3-watchdog and the C3 strip stays where it was. That reuses launchExternalApp verbatim — the app opens when com.diegonmarcos.watchdog is installed, and when it is NOT the user is told so and the APK from ui.external_apps[id=c3-watchdog].install_apk_url is offered, instead of a tab that does nothing. is_action is what stops it being counted as a page anywhere a page means content."
           },
@@ -6313,7 +6285,7 @@
             "label": "Morpheus",
             "icon": "ic_robot",
             "mode": "admin",
-            "action": "extapp:c3-morpheus",
+            "action": "extapp:cloud-c3#page:agi/agi_healing_morpheus",
             "is_action": true,
             "_doc": "The second LAUNCH tab, identical in shape to Watchdog above: dispatches extapp:c3-morpheus (com.diegonmarcos.morpheus), falling back to installing ui.external_apps[id=c3-morpheus].install_apk_url. Morpheus shipped recently, so the not-installed path is the COMMON one here, not the edge case."
           },
@@ -6322,7 +6294,7 @@
             "label": "WatchTower",
             "icon": "ic_p_c3_reports",
             "mode": "admin",
-            "action": "extapp:c3-watchtower",
+            "action": "extapp:cloud-c3#page:agi/agi_healing_watchtower",
             "is_action": true,
             "_doc": "The third LAUNCH tab, identical in shape to Watchdog and Morpheus above: no facet, no fragment, only an `action`, so tapping it dispatches extapp:c3-watchtower (com.diegonmarcos.watchtower) and the C3 strip stays where it was. Not installed -> the user is told so and ui.external_apps[id=c3-watchtower].install_apk_url is offered. is_action is what stops it being counted as a page anywhere a page means content. THE APP IS BRAND NEW, so the not-installed path is the ONLY path until the first ship run publishes, exactly as Morpheus's _doc records of its own first days.",
             "_doc_index": "INDEX 4, AFTER MORPHEUS, and the position is the requirement rather than a detail of it - the owner asked for it 'beside Morpheus'. It is also what leaves the `|` divider alone: SectionTabsFragment positions the divider with indexOfFirst { action.isNotBlank() }, which is Watchdog at index 2 both before and after this insertion. Inserting anywhere BEFORE index 2 would move the divider and silently restructure the whole strip. test/test-watchtower-tab.sh asserts the index and the divider, not merely that the tab exists.",
@@ -6439,7 +6411,7 @@
             "title": "Analytics",
             "subtitle": "Delivery over the last 30 runs per repo · green rate, failures, last green",
             "limit": 30,
-            "url": "extapp:c3-watchtower",
+            "url": "extapp:cloud-c3#page:agi/agi_healing_watchtower",
             "repos": [
               {
                 "owner": "diegonmarcos",
@@ -7487,7 +7459,7 @@
             "parent": "Device",
             "label": "Watchdog",
             "icon": "ic_watchtower",
-            "action": "extapp:c3-watchdog",
+            "action": "extapp:cloud-c3#page:agi/agi_healing_watchdog",
             "group": "Dev",
             "subgroup": ""
           },
@@ -12093,34 +12065,6 @@
         "hub_package": "com.diegonmarcos.cloudvault",
         "install_package": "com.diegonmarcos.cloudvault",
         "install_apk_url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/Cloud-Vault.apk",
-        "forks": {}
-      },
-      {
-        "_doc": "C3-Watchdog — standalone watchdog app (ac_c3-watchdog). Added so the Cloud Tools Primary tile can use extapp:c3-watchdog like every other tile in that group; with no entry here launchExternalApp has no package to open and no APK to offer.",
-        "id": "c3-watchdog",
-        "folder": "sys_dev",
-        "hub_package": "com.diegonmarcos.watchdog",
-        "install_package": "com.diegonmarcos.watchdog",
-        "install_apk_url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/C3-Watchdog.apk",
-        "forks": {}
-      },
-      {
-        "_doc": "C3-Morpheus — standalone morpheus app (ac_c3-morpheus). Added so the C3 tab strip can use extapp:c3-morpheus; with no entry here launchExternalApp has no package to open and no APK to offer. The applicationId stays com.diegonmarcos.morpheus (the directory and GHCR image carry the c3- prefix, the package id does not). install_apk_url mirrors ac_c3-morpheus/build.json::release.gh_release.asset_name (C3-Morpheus.apk, the arm64 rolling-latest asset — the x86_64 build publishes separately as C3-Morpheus-x86_64.apk, which no phone needs).",
-        "id": "c3-morpheus",
-        "folder": "sys_dev",
-        "hub_package": "com.diegonmarcos.morpheus",
-        "install_package": "com.diegonmarcos.morpheus",
-        "install_apk_url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/C3-Morpheus.apk",
-        "forks": {}
-      },
-      {
-        "_doc": "C3-WatchTower — standalone analytics app (ac_c3-watchtower). Added so the C3 tab strip's third launch tab can use extapp:c3-watchtower; Sections.externalApp() reads ONLY this array, so without an entry here the tab snacks 'Unknown app: c3-watchtower' AFTER the tap rather than offering the APK. The applicationId is com.diegonmarcos.watchtower: the directory and the GHCR image carry the c3- prefix, the package id does not — the same split ac_c3-watchdog (com.diegonmarcos.watchdog) and ac_c3-morpheus (com.diegonmarcos.morpheus) already record. install_apk_url mirrors ac_c3-watchtower/build.json::release.gh_release.asset_name (C3-WatchTower.apk, the arm64 rolling-latest asset; the x86_64 build publishes separately as C3-WatchTower-x86_64.apk, and ShellActivity re-resolves this flat URL through the fleet's per-ABI assets map via AbiUpdateTag before installing, so the name here is the fallback rather than the decision). BRAND NEW APP: until the first ship run publishes, the not-installed path is the ONLY path.",
-        "_doc_identity_copies": "#170 — an app's identity still lives in TWO hand-maintained places: this entry and ac_c3-watchtower/build.json. NOTHING WAS ADDED HERE TO MAKE THAT THREE. data/constellation-fleet.json looks like a third copy and is not: it is generated by data/regen.sh, which scans sibling build.json files for .android.application_id + .release.ghcr, so it was produced by running the script and never typed. No ui.phone_folders keyword restates the package either — PhoneFolders derives the pkg: keyword from `folder`, and a literal keyword there would be a second owner of the same fact.",
-        "id": "c3-watchtower",
-        "folder": "sys_dev",
-        "hub_package": "com.diegonmarcos.watchtower",
-        "install_package": "com.diegonmarcos.watchtower",
-        "install_apk_url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/C3-WatchTower.apk",
         "forks": {}
       },
       {

@@ -24,6 +24,36 @@
       "replacement_label": "Cloud SuperApp > Setup > Apps > Account",
       "replacement_package": "com.diegonmarcos.superapp",
       "reason": "The Account page is a page of the Cloud SuperApp now (Connect and Sync, read from Cloud Me), and the SuperApp serves every door the fleet used (accountdata, autofill, Cloud Mail's sign-in browser trip, the Account link). No update is published any more."
+    },
+    {
+      "package": "com.diegonmarcos.morpheus",
+      "label": "C3 Morpheus",
+      "retired": "2026-12-30",
+      "replacement_label": "Cloud C3 > AGI > Self Healing > Morpheus",
+      "replacement_package": "com.diegonmarcos.cloudc3",
+      "external_id": "c3-morpheus",
+      "replacement_target": "extapp:cloud-c3#page:agi/agi_healing_morpheus",
+      "reason": "Merged into Cloud C3: AGI > Self Healing > Morpheus has its pages. No update is published any more."
+    },
+    {
+      "package": "com.diegonmarcos.watchdog",
+      "label": "C3 Watchdog",
+      "retired": "2026-12-30",
+      "replacement_label": "Cloud C3 > AGI > Self Healing > Watchdog",
+      "replacement_package": "com.diegonmarcos.cloudc3",
+      "external_id": "c3-watchdog",
+      "replacement_target": "extapp:cloud-c3#page:agi/agi_healing_watchdog",
+      "reason": "Merged into Cloud C3: AGI > Self Healing > Watchdog has its pages. No update is published any more."
+    },
+    {
+      "package": "com.diegonmarcos.watchtower",
+      "label": "C3 WatchTower",
+      "retired": "2026-12-30",
+      "replacement_label": "Cloud C3 > AGI > Self Healing > WatchTower",
+      "replacement_package": "com.diegonmarcos.cloudc3",
+      "external_id": "c3-watchtower",
+      "replacement_target": "extapp:cloud-c3#page:agi/agi_healing_watchtower",
+      "reason": "Merged into Cloud C3: AGI > Self Healing > WatchTower has its pages. No update is published any more."
     }
   ]
 }
