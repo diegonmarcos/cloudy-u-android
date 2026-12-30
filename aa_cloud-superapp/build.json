@@ -3342,7 +3342,7 @@
               {
                 "_doc": "#2498 the new Cloud Chat (ac_cloud-inbox), beside the Mattermost one until parity; then it takes that tile and the fork retires.",
                 "id": "inbox",
-                "label": "Cloud Chat",
+                "label": "Cloud Inbox",
                 "icon": "ic_p_chat_inbox",
                 "target": "extapp:cloud-inbox"
               },
