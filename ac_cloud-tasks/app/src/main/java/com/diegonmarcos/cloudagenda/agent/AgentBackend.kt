@@ -7,8 +7,6 @@ import com.diegonmarcos.superapp.ai.AiHttp
 import com.diegonmarcos.superapp.ai.AiMsg
 import com.diegonmarcos.superapp.ai.AiRequest
 import com.diegonmarcos.superapp.ai.AiUrlHttp
-import org.json.JSONArray
-import org.json.JSONObject
 
 /** Whether anything is there to do the extraction. */
 sealed interface BackendStatus {
@@ -66,21 +64,6 @@ class GatewayAgentBackend(
     companion object {
         const val HEALTH_TIMEOUT_MS = 5000
 
-        /** The mode ids of a /health body, in whichever of the usual shapes it has; null when none is recognisable. */
-        fun liveModes(body: String): Set<String>? {
-            val root = runCatching { JSONObject(body) }.getOrNull() ?: return null
-            val modes = root.opt("modes") ?: return null
-            return when (modes) {
-                is JSONArray -> (0 until modes.length()).mapNotNull { i ->
-                    when (val e = modes.opt(i)) {
-                        is String -> e
-                        is JSONObject -> e.optString("id").ifBlank { null }
-                        else -> null
-                    }
-                }.toSet()
-                is JSONObject -> modes.keys().asSequence().toSet()
-                else -> null
-            }
-        }
+        fun liveModes(body: String): Set<String>? = GatewayHealth.liveModes(body)
     }
 }

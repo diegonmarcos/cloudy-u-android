@@ -9,17 +9,40 @@ import kotlin.math.abs
  * [finFmt] is String.format(Locale.US, ...), [finFixedExact] is BigDecimal(v).setScale(n, HALF_UP).toPlainString().
  */
 
-/** The shortest decimal form of |v| as its digits and the count of digits before the point (may be negative). */
+/**
+ * The shortest decimal form of |v| (finite) as its digits and the count of digits before the point (may be negative). Computed here from the bits
+ * (Burger and Dybvig), never from Double.toString, which Kotlin/Wasm prints its own way.
+ */
 private fun shortest(v: Double): Pair<String, Int> {
-    val s = abs(v).toString()
-    val e = s.indexOfAny(charArrayOf('e', 'E'))
-    val mantissa = if (e < 0) s else s.substring(0, e)
-    val exponent = if (e < 0) 0 else s.substring(e + 1).toInt()
-    val dot = mantissa.indexOf('.')
-    val whole = if (dot < 0) mantissa else mantissa.substring(0, dot)
-    val digits = whole + if (dot < 0) "" else mantissa.substring(dot + 1)
-    val zeros = digits.indexOfFirst { it != '0' }.let { if (it < 0) digits.length else it }
-    return digits.substring(zeros) to whole.length - zeros + exponent
+    val bits = abs(v).toRawBits()
+    val e = (bits ushr 52).toInt()
+    val fraction = bits and 0xfffffffffffffL
+    val f = if (e == 0) fraction else fraction or (1L shl 52)
+    if (f == 0L) return "" to 1
+    val power = (if (e == 0) 1 else e) - 1075
+    // v = r / s; up and down are half the gap to the neighbouring doubles (the lower gap is half as wide at a power of two).
+    val edge = if (e > 1 && fraction == 0L) 1 else 0
+    var r = BigInteger.fromLong(f) shl (maxOf(power, 0) + 1 + edge)
+    var s = BigInteger.ONE shl (maxOf(-power, 0) + 1 + edge)
+    var up = BigInteger.ONE shl (maxOf(power, 0) + edge)
+    var down = BigInteger.ONE shl maxOf(power, 0)
+    val even = f and 1L == 0L
+    fun over(x: BigInteger, y: BigInteger) = if (even) x >= y else x > y
+    var point = 0
+    while (over(r + up, s)) { s *= BigInteger.TEN; point++ }
+    while (!over((r + up) * BigInteger.TEN, s)) { r *= BigInteger.TEN; up *= BigInteger.TEN; down *= BigInteger.TEN; point-- }
+    val digits = StringBuilder()
+    while (true) {
+        r *= BigInteger.TEN; up *= BigInteger.TEN; down *= BigInteger.TEN
+        val d = r / s
+        r -= d * s
+        val low = if (even) r <= down else r < down
+        val high = over(r + up, s)
+        var digit = d.toString()[0] - '0'
+        if (high && (!low || r + r >= s)) digit++
+        digits.append(digit)
+        if (low || high) return digits.toString() to point
+    }
 }
 
 /** [digits] cut to its first [keep] digits, rounded half up on the next one; a carry gives one digit more. */

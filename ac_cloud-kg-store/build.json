@@ -303,7 +303,6 @@
     "bottom_nav": [
       "api",
       "scrapped",
-      "home",
       "me",
       "cloud"
     ],

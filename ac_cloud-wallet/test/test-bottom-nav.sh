@@ -93,8 +93,9 @@ gradle = open(os.path.join(app, 'app/build.gradle')).read()
 p = []
 secs = {s['id']: s for s in ui.get('sections', [])}
 bar = ui.get('bottom_nav', [])
-if bar != ['ids', 'pay', 'home', 'vcards', 'events']:
-    p.append('ui.bottom_nav is %r, not IDs/Pay/Home/VCards/Events' % bar)
+if bar != ['ids', 'pay', 'vcards', 'events']:
+    p.append('ui.bottom_nav is %r, not IDs/Pay/VCards/Events (#2499 Home is in the first row)' % bar)
+if 'NavBarTopFirstRowScaffold(' not in shared or 'WalletFrame(nav, current, open, content)' not in act: p.append('the wallet has no first row: Home would be unreachable')
 for b in bar:
     if b not in secs: p.append('bottom_nav id %s is not a ui.sections id' % b)
 if ui.get('default_section') not in bar: p.append('ui.default_section is not on the bar')
@@ -140,11 +141,13 @@ open(p, 'w', encoding='utf-8').write(s.replace(old, new, 1))
 PY
     if WALLET_MUT=1 WALLET_APP="$d/ac_cloud-wallet" WALLET_LIB="$d/ab_cloud-libs-shared/libs/wallet" bash "$0" >/dev/null 2>&1; then bad "mutation survived: $1"; else ok "mutation caught: $1"; fi
   }
-  mutate "a bar item leaves ui.bottom_nav" ac_cloud-wallet/build.json '"bottom_nav": ["ids", "pay", "home", "vcards", "events"]' '"bottom_nav": ["ids", "pay", "home", "vcards"]'
+  mutate "a bar item leaves ui.bottom_nav" ac_cloud-wallet/build.json '"bottom_nav": ["ids", "pay", "vcards", "events"]' '"bottom_nav": ["ids", "pay", "vcards"]'
   mutate "the default section leaves the bar" ac_cloud-wallet/build.json '"default_section": "pay"' '"default_section": "config"'
   mutate "an Events page is dropped from the declaration" ac_cloud-wallet/build.json '{"id": "passes", "label": "Passes", "icon": ""},' ''
   mutate "Me grows pages" ac_cloud-wallet/build.json '{"id": "me", "label": "Me", "icon": "me", "pages": []}' '{"id": "me", "label": "Me", "icon": "me", "pages": [{"id": "x", "label": "X"}]}'
-  mutate "Me goes back on the bar" ac_cloud-wallet/build.json '"bottom_nav": ["ids", "pay", "home", "vcards", "events"]' '"bottom_nav": ["ids", "pay", "me", "vcards", "events"]'
+  mutate "Me goes back on the bar" ac_cloud-wallet/build.json '"bottom_nav": ["ids", "pay", "vcards", "events"]' '"bottom_nav": ["ids", "pay", "me", "vcards", "events"]'
+  mutate "Home goes back on the bar" ac_cloud-wallet/build.json '"bottom_nav": ["ids", "pay", "vcards", "events"]' '"bottom_nav": ["ids", "pay", "home", "vcards", "events"]'
+  mutate "the wallet loses its first row" ac_cloud-wallet/app/src/main/java/com/diegonmarcos/cloudwallet/MainActivity.kt 'WalletFrame(nav, current, open, content)' 'content()'
   mutate "the Home grid is hand-listed" ac_cloud-wallet/app/src/commonMain/kotlin/com/diegonmarcos/cloudwallet/WalletHomeGrid.kt 'homeSections(sections)' 'listOf()'
   mutate "the bar is a Kotlin enum again" "$K/WalletTabsUi.kt" 'internal fun walletTabOf(' 'internal enum class WalletNavItem { IDs }
 internal fun walletTabOf('

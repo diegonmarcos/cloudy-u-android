@@ -110,6 +110,11 @@ class MainActivity : AppCompatActivity(), WalletHost {
 
     override val linkVcards: List<LinkVcard> get() = LinkVcard.parse(BuildConfig.UI_VCARDS)
 
+    @Composable
+    override fun Frame(current: String, open: (section: String) -> Unit, content: @Composable () -> Unit) {
+        WalletFrame(nav, current, open, content)
+    }
+
     /** #2489 the Home tab. */
     @Composable
     override fun HomeGrid(sections: List<NavSection>, onOpen: (section: String, page: String) -> Unit) {

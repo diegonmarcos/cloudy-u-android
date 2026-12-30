@@ -1,5 +1,6 @@
 package com.diegonmarcos.capitalfinterm
 
+import com.diegonmarcos.capitalfinterm.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -27,13 +28,13 @@ class DashboardsUiTest {
         assertEquals(listOf("ust", "ust_official"), Dashboards.segments(yc, yc.panels.first { it.id == "ust" }).map { it.id })
         val fx = d("fx")
         val order = Dashboards.drawOrder(fx)
-        assertTrue(order.takeLastWhile { it.isPlaceholder }.isNotEmpty())
-        assertTrue(order.dropLastWhile { it.isPlaceholder }.none { it.isPlaceholder })
+        assertTrue(order.takeLastWhile { it.isEmptyLayout }.isNotEmpty())
+        assertTrue(order.dropLastWhile { it.isEmptyLayout }.none { it.isEmptyLayout })
     }
 
     @Test fun aKeyRowDeclaredFirstIsStillDrawnLast() {
         val d = Dashboards.parse("""{"dashboards":[{"id":"x","entry":"X","tab":"fi","panels":[
-            {"id":"k","title":"K","source":"s","view":"table","placeholder":{"reason":"needs a key"}},
+            {"id":"k","title":"K","source":"s","view":"table","empty_layout":{"reason":"needs a key"}},
             {"id":"a","title":"A","source":"s","view":"table","fetch":{"provider":"p"}},
             {"id":"b","title":"B","source":"s","view":"table","fetch":{"provider":"p"},"segment_of":"a"}]}]}""").single()
         assertEquals(listOf("a", "k"), Dashboards.drawOrder(d).map { it.id })
@@ -57,9 +58,16 @@ class DashboardsUiTest {
         assertTrue(d("world_equity_indices").panels.any { it.source == "cboe" })
     }
 
-    @Test fun noPlaceholderDeclaresADashedLayout() {
-        for (dd in dashboards) for (p in dd.panels) if (p.isPlaceholder) {
-            assertTrue("${dd.id}/${p.id} still declares placeholder columns", p.placeholderColumns.isEmpty() && p.placeholderRows == 0)
+    @Test fun noEmptyLayoutDeclaresADashedLayout() {
+        for (dd in dashboards) for (p in dd.panels) if (p.isEmptyLayout) {
+            assertTrue("${dd.id}/${p.id} still declares columns", p.emptyColumns.isEmpty() && p.emptyRows == 0)
         }
+    }
+
+    /** #2490 the key was renamed to `empty_layout`: every panel that declared one still does, with its reason (frozen before the rename). */
+    @Test fun everyEmptyLayoutPanelKeepsItsReason() {
+        val before = JSONObject(DataFiles.resource("empty-layout-baseline-2490.json"))
+        val now = dashboards.flatMap { d -> d.panels.filter { it.isEmptyLayout }.map { "${d.id}/${it.id}" to it.raw.getJSONObject("empty_layout").getString("reason") } }.toMap()
+        assertEquals(before.keys().asSequence().associateWith { before.getString(it) }, now)
     }
 }

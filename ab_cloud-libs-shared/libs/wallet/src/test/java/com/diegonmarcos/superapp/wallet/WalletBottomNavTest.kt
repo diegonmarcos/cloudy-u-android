@@ -141,7 +141,7 @@ class WalletBottomNavTest {
 
     @Test
     fun `the bar is the declared bottom_nav, in order, and the wallet knows every one`() {
-        assertEquals(listOf("ids", "pay", "home", "vcards", "events"), items.map { it.name })
+        assertEquals(listOf("ids", "pay", "vcards", "events"), items.map { it.name })
         assertTrue("an item has no wallet destination: ${items.filter { it.tab == null }.map { it.name }}",
             items.all { it.tab != null })
         assertEquals("the wallet opens on ui.default_section", WalletTab.Pay, nav.default()?.id?.let(::walletTabOf))

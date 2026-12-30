@@ -14,11 +14,11 @@
      "apps": {
       "ac_cloud-canvas": 723,
       "ac_cloud-store": 163,
-      "ac_cloud-news": 1950,"ac_cloud-browser": 740, "ac_cloud-kg-store": 1211, "ac_cloud-wallet": 21, "ac_cloud-nav": 2686,
+      "ac_cloud-news": 1950,"ac_cloud-browser": 740, "ac_cloud-kg-store": 1218, "ac_cloud-wallet": 41, "ac_cloud-nav": 2686,
       "ac_cloud-contacts": 899,
       "ad_CG-Omniverse": 683,
       "ad_CG-Omniverse": 2316,
-      "ad_Capital-Stack-FinTerminal": 7080,
+      "ad_Capital-Stack-FinTerminal": 7103,
       "ad_Hardtech-BioMed": 1043,
       "ad_Hardtech-CAD": 1775,
       "ac_c3-morpheus": 365,
@@ -26,8 +26,8 @@
       "ac_cloud-shopping": 374,
       "ac_c3-watchtower": 468,
       "ac_cloud-tools-small-llms": 871,
-      "ac_cloud-tasks": 662,
-      "ac_cloud-me": 4411,
+      "ac_cloud-tasks": 1225,
+      "ac_cloud-me": 4440,
       "ac_cloud-search": 12,
       "ac_cloud-wiki": 916,
       "ac_cloud-calc": 6943,
@@ -36,7 +36,7 @@
       "ac_cloud-drive": 2866,
       "aa_cloud-superapp": 2377,
       "ac_cloud-mail": 3015,
-      "ac_cloud-inbox": 1099},
+      "ac_cloud-inbox": 1101},
     "modules": {"ac_cloud-camera/shared": 440, 
       "ac_cloud-gallery/app": 4400,
       "ac_cloud-vault/ui": 5524,
@@ -62,7 +62,7 @@
       "news-core": 2081,
       "appstore": 617,
       "wysiwyg": 868,
-      "wallet": 3420,
+      "wallet": 3430,
       "maps": 687,
       "cgc-3d": 412,
       "cad-core": 293,
@@ -89,7 +89,7 @@
       "cymatics": 93,
       "keyboard": 251
     },
-    "total": 36734
+    "total": 36744
   },
   "_shim_doc": "#2463: the android-shim is deleted; shim_allowed is what a lib's commonMain may still import until that lib is a Kotlin Multiplatform module. It only shrinks (cloud-android-web-parity-guard.py S1).",
   "shim_allowed": [

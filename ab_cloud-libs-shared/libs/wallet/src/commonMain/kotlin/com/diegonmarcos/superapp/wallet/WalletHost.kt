@@ -39,6 +39,11 @@ interface WalletHost {
     /** #2489 the Home tab: the #2484 icon grid of [sections], drawn by the host (libs:ui-nav-bars). */
     @Composable
     fun HomeGrid(sections: List<NavSection>, onOpen: (section: String, page: String) -> Unit) {}
+
+    /** #2499 the host's chrome around the wallet: the fleet's first row (Url | Home AI Settings), which carries Home now that the bar does
+     *  not. [current] is the section shown, [open] shows one. A host that draws no chrome keeps the default. */
+    @Composable
+    fun Frame(current: String, open: (section: String) -> Unit, content: @Composable () -> Unit) { content() }
 }
 
 /** The host of the composition, for the screens below WalletScreen. */
