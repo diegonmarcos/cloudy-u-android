@@ -298,7 +298,7 @@ object Engine {
     private suspend fun fredSeries(source: Source, f: JSONObject, http: Http, today: FleetDate, route: PrimaryRoute?, fallback: Source?): List<FredSeries> {
         val specs = f.getJSONArray("series")
         val lookback = f.optInt("lookback_days", 30)
-        val tasks: List<() -> FredSeries?> = (0 until specs.length()).map { i ->
+        val tasks: List<suspend () -> FredSeries?> = (0 until specs.length()).map<Int, suspend () -> FredSeries?> { i ->
             val spec = specs.getJSONObject(i)
             return@map task@{
                 val id = spec.getString("id")
