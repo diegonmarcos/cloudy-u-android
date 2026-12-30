@@ -23,7 +23,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import com.diegonmarcos.capitalfinterm.platformCache
+import com.diegonmarcos.fleet.platform.FleetContext
+import com.diegonmarcos.fleet.platform.fleetContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -49,7 +51,7 @@ import com.diegonmarcos.capitalfinterm.ui.fin.FinDim
 import com.diegonmarcos.capitalfinterm.ui.fin.FinPanelHead
 import com.diegonmarcos.capitalfinterm.ui.fin.FinType
 import com.diegonmarcos.capitalfinterm.ui.fin.LocalFinPalette
-import kotlinx.coroutines.Dispatchers
+import com.diegonmarcos.fleet.platform.FleetDispatchers
 import kotlinx.coroutines.withContext
 
 /** #1786 the test tags: a quote box's body (+ page id), its Show all toggle (+ page id), a CB overview box (+ box id) and its toggle. */
@@ -61,8 +63,8 @@ const val CB_OVERVIEW = "cb_overview"
 
 /** The Homepage boxes' declaration, read once. */
 object HomeBoxesStore {
-    @Volatile private var cache: HomeBoxesDecl? = null
-    fun decl(ctx: android.content.Context): HomeBoxesDecl? = cache ?: runCatching { HomeBoxes.parse(AssetData.read(ctx, HomeBoxes.ASSET)) }.getOrNull()?.also { cache = it }
+    private val cache = platformCache<Unit, HomeBoxesDecl>()
+    fun decl(ctx: FleetContext): HomeBoxesDecl? = cache[Unit] ?: runCatching { HomeBoxes.parse(AssetData.read(ctx, HomeBoxes.ASSET)) }.getOrNull()?.also { cache[Unit] = it }
 }
 
 /** What a Homepage's quote boxes know: the declaration, the quote source's declaration and the quotes so far (the baked snapshot, then live answers). */
@@ -71,15 +73,15 @@ class BoxQuotes(val decl: HomeBoxesDecl?, val quotesDecl: QuotesDecl?, val quote
 /** The quotes of [wanted] (the shown rows of every box of a Homepage): the snapshot at once, then the quote source a batch at a time (within its TTL). */
 @Composable
 fun rememberBoxQuotes(wanted: List<String>): BoxQuotes {
-    val ctx = LocalContext.current
+    val ctx = fleetContext()
     val decl = remember { HomeBoxesStore.decl(ctx) }
     val qd = remember { runCatching { QuotesStore.decl(ctx) }.getOrNull() }
     var quotes by remember { mutableStateOf<Map<String, Quote>>(emptyMap()) }
-    LaunchedEffect(Unit) { quotes = withContext(Dispatchers.IO) { runCatching { QuotesStore.snapshot(ctx).quotes }.getOrDefault(emptyMap()) } + QuotesStore.liveQuotes() }
+    LaunchedEffect(Unit) { quotes = withContext(FleetDispatchers.io) { runCatching { QuotesStore.snapshot(ctx).quotes }.getOrDefault(emptyMap()) } + QuotesStore.liveQuotes() }
     LaunchedEffect(wanted) {
         if (qd == null || wanted.isEmpty()) return@LaunchedEffect
         for (batch in wanted.chunked(16)) {
-            withContext(Dispatchers.IO) { runCatching { QuotesStore.refresh(qd, batch, force = false) } }
+            withContext(FleetDispatchers.io) { runCatching { QuotesStore.refresh(qd, batch, force = false) } }
             quotes = quotes + QuotesStore.liveQuotes()
         }
     }
@@ -132,20 +134,20 @@ private fun dirOf(v: Double?): FinFormat.Dir = if (v == null || v == 0.0) FinFor
  */
 @Composable
 fun CbOverview(onOpen: (String) -> Unit) {
-    val ctx = LocalContext.current
+    val ctx = fleetContext()
     val decl = remember { HomeBoxesStore.decl(ctx) } ?: return
     var cbDecl by remember { mutableStateOf<CbDecl?>(null) }
     var snap by remember { mutableStateOf<CbSnapshot?>(null) }
     var live by remember { mutableStateOf<SovLive?>(null) }
     LaunchedEffect(Unit) {
-        withContext(Dispatchers.IO) { runCatching { cbDecl = CbStore.decl(ctx); snap = CbStore.snapshot(ctx) } }
+        withContext(FleetDispatchers.io) { runCatching { cbDecl = CbStore.decl(ctx); snap = CbStore.snapshot(ctx) } }
     }
     // #1786 the live sources of the boxes (the FinTerm API sovereign curves), asked once the declaration is read; the snapshot shows meanwhile
     LaunchedEffect(cbDecl) {
         val d = cbDecl ?: return@LaunchedEffect
         val wanted = decl.cbBoxes.flatMap { b -> b.columns.map { it.indicator } }
         if (SovCurvesApi.liveRules(d, wanted).isEmpty()) return@LaunchedEffect
-        live = withContext(Dispatchers.IO) { runCatching { SovCurvesStore.load(ctx, d, wanted, decl.word("live_off_mesh"), decl.word("live_no_answer")) }.getOrNull() }
+        live = withContext(FleetDispatchers.io) { runCatching { SovCurvesStore.load(ctx, d, wanted, decl.word("live_off_mesh"), decl.word("live_no_answer")) }.getOrNull() }
     }
     val p = LocalFinPalette.current
     Column(Modifier.fillMaxWidth().testTag(CB_OVERVIEW), verticalArrangement = Arrangement.spacedBy(FinDim.gap)) {
