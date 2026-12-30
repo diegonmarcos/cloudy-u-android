@@ -83,6 +83,7 @@
     "fork": "camera",
     "env": {
      "java": "17\n21\n",
+     "gradle": "9.6.1",
      "sdk": "platform-tools"
     }
    },

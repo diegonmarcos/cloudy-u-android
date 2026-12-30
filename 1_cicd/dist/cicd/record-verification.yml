@@ -1,0 +1,75 @@
+name: "Record → Gradle verification checksums of an app's web build"
+
+# On demand. An app with dependency verification (gradle/verification-metadata.xml) needs a checksum for every new artifact and the fleet
+# runs no local Gradle: this run resolves the web build and records them. Nothing is committed or published: the file is an artifact of the
+# run, reviewed and committed by hand, and the run fails if any recorded checksum was changed or removed (additions only).
+
+on:
+  workflow_dispatch:
+    inputs:
+      app:
+        description: the app directory
+        type: choice
+        options: [ac_cloud-camera]
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: record-verification-${{ inputs.app }}
+  cancel-in-progress: true
+
+jobs:
+  record:
+    name: "record: ${{ inputs.app }}"
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+      - name: Android build environment (throwaway keystore, nothing is signed)
+        uses: ./.github/actions/android-compile-env
+        with:
+          app: ${{ inputs.app }}
+      - name: Resolve and build the web page, recording checksums
+        env:
+          APP: ${{ inputs.app }}
+          YARN_IGNORE_PATH: "1"
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          cp "$APP/gradle/verification-metadata.xml" "$RUNNER_TEMP/before.xml"
+          (cd "$APP" && ./gradlew -Pfleet.wasm=true --write-verification-metadata sha512 :shared:wasmJsBrowserDistribution --no-daemon --no-configuration-cache --console=plain)
+      - name: Additions only
+        if: always()
+        env:
+          APP: ${{ inputs.app }}
+        run: |
+          set -euo pipefail
+          python3 - "$RUNNER_TEMP/before.xml" "$APP/gradle/verification-metadata.xml" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          def sums(path):
+              ns = "{https://schema.gradle.org/dependency-verification}"
+              out = set()
+              for c in ET.parse(path).getroot().iter(ns + "component"):
+                  for a in c.iter(ns + "artifact"):
+                      for h in a:
+                          out.add((c.get("group"), c.get("name"), c.get("version"), a.get("name"), h.tag.split("}")[1], h.get("value")))
+              return out
+          before, after = sums(sys.argv[1]), sums(sys.argv[2])
+          gone = before - after
+          print("recorded before: %d, after: %d, added: %d, changed or removed: %d" % (len(before), len(after), len(after - before), len(gone)))
+          for row in sorted(gone)[:20]:
+              print("GONE", *row[:4])
+          sys.exit(1 if gone else 0)
+          PY
+      - name: Upload the recorded file
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verification-metadata
+          path: ${{ inputs.app }}/gradle/verification-metadata.xml
