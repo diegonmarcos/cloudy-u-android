@@ -239,6 +239,7 @@
     "bottom_nav": [
       "messages",
       "workspaces",
+      "home",
       "accounts",
       "spaces"
     ],

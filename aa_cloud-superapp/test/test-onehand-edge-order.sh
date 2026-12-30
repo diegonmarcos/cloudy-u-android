@@ -180,6 +180,9 @@ for _s in d['ui']['sections']:
             if isinstance(_t, dict) and not _t.get('separator') and _t.get('target'):
                 _tiles.add(_key(_t['target']))
 
+for _t in oh.get('gesture_tiles', []):   # #2503 as build.gradle harvests them
+    _tiles.add(_key(_t['target']))
+
 def resolve_target(value):
     '''The tile/section catalogue, same rule as the engine. None = unresolvable.'''
     if _key(value) in _tiles: return True
@@ -226,12 +229,11 @@ echo "== T5: AI's URI was kept, not re-derived =="
 # The working target is the Cloud > Apps tile's. Both are read from data here,
 # so this compares two live strings rather than a copy of one of them.
 SAME=$(q "
-tile = [t['target'] for s in d['ui']['sections'] for g in s.get('tile_groups', [])
-        for t in leaves(g.get('tiles', [])) if 'Cloud_agent_claude_bot' in t.get('target', '')]
+tile = [t['target'] for t in d['onehand'].get('gesture_tiles', []) if 'Cloud_agent_claude_bot' in t.get('target', '')]
 print('yes' if len(tile) == 1 and h['left']['gestures']['top_outer'] == 'action:' + tile[0] else 'no')")
 [ "$SAME" = "yes" ] \
-  && ok "the edge gesture is 'action:' + the exact Cloud > Apps tile target, byte for byte" \
-  || bad "the AI gesture and the Cloud > Apps tile no longer carry the same bot URI"
+  && ok "the edge gesture is 'action:' + the exact onehand.gesture_tiles target, byte for byte" \
+  || bad "the AI gesture and onehand.gesture_tiles no longer carry the same bot URI"
 q "print('yes' if h['left']['gestures']['top_outer'].startswith('action:intent://') else 'no')" \
   | grep -q yes \
   && ok "it travels as an action: payload, the only form GestureAction.parse forwards verbatim" \

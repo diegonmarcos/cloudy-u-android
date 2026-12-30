@@ -91,6 +91,8 @@ ohBuildJson.ui?.sections?.each { sec ->
     sec.tile_groups?.each { g -> if (g.tiles instanceof List) lists << g.tiles }
     lists.each { tl -> ohHarvest(tl) }
 }
+// #2503 a sector destination that is no tile on any page still has its declared label and glyph (onehand.gesture_tiles).
+if (ohCfg.gesture_tiles) ohHarvest(ohCfg.gesture_tiles as List)
 // `section:<id>` falls through to the SECTION itself. That is the only place
 // Drive's glyph exists: Drive is the SuperApp's OWN section, so there is no
 // installed application for the launcher to borrow an icon from.

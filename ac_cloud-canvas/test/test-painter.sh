@@ -65,7 +65,7 @@ if 'frames: "off"' not in grid: print("P4 Hide frames no longer defaults to off 
 if '["#ffffff", "#ef4444", "#22c55e", "#3b82f6", "#eab308", "#a855f7"]' not in grid: print("P4 the colours are not the six of the prototype, white first")
 if "max-width: 512px" not in css: print("P4 the dock is not capped at 512px")
 if "safe-area-inset-top" not in css or "safe-area-inset-bottom" not in css or "viewport-fit=cover" not in html: print("P4 the page ignores the insets")
-shell = open(os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudcanvas/ui/CanvasShell.kt")).read()
+shell = open(os.path.join(app, "app/src/commonMain/kotlin/com/diegonmarcos/cloudcanvas/ui/CanvasShell.kt")).read()
 if "WindowInsets.statusBars" not in shell: print("P4 the shell no longer clears the status bar")
 cur = json.load(open(os.path.join(root, "licenses/curated.json")))
 dirs = cur.get("directories", {})
@@ -99,10 +99,10 @@ OUT="$(check "$APP" "$ROOT")"
 S="$(mktemp -d)"; trap 'rm -rf "$S"' EXIT
 mut() {  # $1 = label, $2 = rule prefix expected, $3.. = edit of the scratch copy
   local label="$1" want="$2"; shift 2
-  rm -rf "$S/app" "$S/root"; mkdir -p "$S/app/app/src/main" "$S/app/app/src/test" "$S/app/app/src/main/java/com/diegonmarcos/cloudcanvas/ui" "$S/root/licenses"
+  rm -rf "$S/app" "$S/root"; mkdir -p "$S/app/app/src/main" "$S/app/app/src/test" "$S/app/app/src/commonMain/kotlin/com/diegonmarcos/cloudcanvas/ui" "$S/root/licenses"
   cp -r "$APP/app/src/main/assets" "$S/app/app/src/main/"; rm -rf "$S/app/app/src/main/assets/samples"
   cp -r "$APP/app/src/test/." "$S/app/app/src/test/"; cp -r "$APP/tools" "$APP/test" "$S/app/"; cp "$APP/build.json" "$S/app/"
-  cp "$APP/app/src/main/java/com/diegonmarcos/cloudcanvas/ui/CanvasShell.kt" "$S/app/app/src/main/java/com/diegonmarcos/cloudcanvas/ui/"
+  cp "$APP/app/src/commonMain/kotlin/com/diegonmarcos/cloudcanvas/ui/CanvasShell.kt" "$S/app/app/src/commonMain/kotlin/com/diegonmarcos/cloudcanvas/ui/"
   cp "$ROOT/licenses/curated.json" "$S/root/licenses/"
   ( cd "$S/app" && "$@" )
   if check "$S/app" "$S/root" | grep -q "^$want"; then ok "mutation '$label' is caught ($want)"; else bad "mutation '$label' went undetected"; fi

@@ -64,10 +64,10 @@ enhsec = [x for x in ui["sections"] if x["id"] == "enhance"]
 if not enhsec or [(p["id"], p.get("label")) for p in enhsec[0].get("pages", [])] != [("enhance", "Draw Enhancer"), ("music", "Music Enhancer")]: print("T1 the Enhancers section's pages are not Draw Enhancer, Music Enhancer")
 boardsec = [x for x in ui["sections"] if x["id"] == "board"]
 if not boardsec or boardsec[0].get("pages", []) != [] or not boardsec[0].get("icon"): print("T1 the Board entry is missing, has no icon, or declares a page of its own (the id board is Draw's page; ids are unique app-wide)")
-if "Decl.SECTION_BOARD -> BoardScreen(board" not in open(os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudcanvas/ui/CanvasShell.kt")).read(): print("T1 the Board entry does not open the Board page")
+if "Decl.SECTION_BOARD -> host.board(" not in open(os.path.join(app, "app/src/commonMain/kotlin/com/diegonmarcos/cloudcanvas/ui/CanvasShell.kt")).read(): print("T1 the Board entry does not open the Board page")
 if any(b not in sec for b in ui["bottom_nav"]): print("T1 a bottom_nav id is not a section")
 if ui["default_section"] != "draw": print("T1 default_section is not draw")
-decl = open(os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudcanvas/Decl.kt")).read()
+decl = open(os.path.join(app, "app/src/commonMain/kotlin/com/diegonmarcos/cloudcanvas/Decl.kt")).read()
 for want in ("SECTION_DRAW = \"draw\"", "SECTION_PLAY = \"play\"", "SECTION_ENHANCE = \"enhance\"", "PAGE_MUSIC = \"music\"", "SECTION_BOARD = \"board\"", "PAGE_ENHANCE = \"enhance\"",
              "PAGE_DRAW = \"draw\"", "PAGE_BOARD = \"board\"", "SECTION_PAINTER = \"painter\"", "PAGE_PAINTER = \"painter\""):
     if want not in decl: print("T1 Decl.kt lacks " + want)
@@ -222,7 +222,7 @@ mut "painter bridge open to every frame" T2 sed -i 's/if (isMainFrame) //' ../ab
 mut "painter not registered" T2 sed -i 's#ab_cloud-libs-shared/libs/canvas-painter/src/main/java/com/diegonmarcos/cloudcanvas/ui/PainterScreen.kt#ac_cloud-canvas/y.kt#' ../root/1_cicd/src/data/webview-guard.json
 # #1808 nav
 mut "board entry dropped" T1 python3 -I -c 'import json;d=json.load(open("build.json"));b=d["ui"]["bottom_nav"];b.remove("board");json.dump(d,open("build.json","w"))'
-mut "board entry shows draw" T1 sed -i 's/Decl.SECTION_BOARD -> BoardScreen(board/Decl.SECTION_BOARD -> DrawScreen(draw/' app/src/main/java/com/diegonmarcos/cloudcanvas/ui/CanvasShell.kt
+mut "board entry shows draw" T1 sed -i 's/Decl.SECTION_BOARD -> host.board(/Decl.SECTION_BOARD -> DrawScreen(draw/' app/src/commonMain/kotlin/com/diegonmarcos/cloudcanvas/ui/CanvasShell.kt
 mut "music enhancer page dropped" T1 python3 -I -c 'import json;d=json.load(open("build.json"));s=[x for x in d["ui"]["sections"] if x["id"]=="enhance"][0];s["pages"]=s["pages"][:1];json.dump(d,open("build.json","w"))'
 mut "enhancers relabelled" T1 python3 -I -c 'import json;d=json.load(open("build.json"));s=[x for x in d["ui"]["sections"] if x["id"]=="enhance"][0];s["label"]="Draw Enhancer";json.dump(d,open("build.json","w"))'
 mut "parity test removed" T5 sed -i 's/fun everyEarlierPageIsStillDeclaredWithItsFields/fun x/' app/src/test/java/com/diegonmarcos/cloudcanvas/NavShapeTest.kt

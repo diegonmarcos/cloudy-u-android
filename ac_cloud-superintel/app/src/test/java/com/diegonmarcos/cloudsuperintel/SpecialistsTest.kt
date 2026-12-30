@@ -118,7 +118,7 @@ class SpecialistsTest {
         val secs = bj.getJSONObject("ui").getJSONArray("sections")
         val models = (0 until secs.length()).map { secs.getJSONObject(it) }.single { it.getString("id") == Decl.SECTION_MODELS }
         val pages = models.getJSONArray("pages").let { a -> (0 until a.length()).map { a.getJSONObject(it).getString("id") } }
-        assertEquals(listOf(Decl.PAGE_TOOLS_PICKERS, Decl.PAGE_TOOLS_MODELS, Decl.PAGE_TOOLS_TASKS, Decl.PAGE_SPECIALISTS_LITE, Decl.PAGE_SPECIALISTS_TINY, "apis"), pages)
+        assertEquals(listOf(Decl.PAGE_TOOLS_PICKERS, Decl.PAGE_TOOLS_MODELS, Decl.PAGE_TOOLS_TASKS, Decl.PAGE_SPECIALISTS_LITE, Decl.PAGE_SPECIALISTS_TINY, "apis", Decl.PAGE_ROUTER), pages)
         val group = models.getJSONArray("groups").let { a -> (0 until a.length()).map { a.getJSONObject(it) } }.single { it.getString("id") == "agents_models_tasks" }
         assertEquals(JSONArray(listOf(Decl.PAGE_TOOLS_PICKERS, Decl.PAGE_TOOLS_MODELS, Decl.PAGE_TOOLS_TASKS, Decl.PAGE_SPECIALISTS_LITE, Decl.PAGE_SPECIALISTS_TINY)).toString(), group.getJSONArray("pages").toString())
     }

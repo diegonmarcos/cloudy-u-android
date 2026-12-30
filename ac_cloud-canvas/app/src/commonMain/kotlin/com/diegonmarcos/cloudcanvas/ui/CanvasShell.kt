@@ -1,10 +1,6 @@
 package com.diegonmarcos.cloudcanvas.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
@@ -16,20 +12,15 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.colorResource
-import com.diegonmarcos.cloudlib.canvas.core.R
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import com.diegonmarcos.cloudcanvas.CanvasStart
 import com.diegonmarcos.cloudcanvas.Decl
-import com.diegonmarcos.superapp.bottomnav.islandEntries
+import com.diegonmarcos.superapp.bottomnav.NavDecl
 import com.diegonmarcos.superapp.bottomnav.rememberAccountLauncher
-import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsEntries
-import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsPage
+import com.diegonmarcos.superapp.bottomnav.islandEntries
 import com.diegonmarcos.superapp.navbarbottom.NavBarBottom
 import com.diegonmarcos.superapp.navbartop2.NavBarTopSecondRow
 import com.diegonmarcos.superapp.navbartop2.SecondRowIcons
@@ -49,6 +40,16 @@ object Tags {
     const val PAINTER = "canvas_painter"
 }
 
+/** What the shell asks of its host (the APK's AndroidCanvas, the page's AppRoot): one slot per page and the gear. */
+class CanvasHost(
+    val draw: @Composable (Modifier) -> Unit,
+    val board: @Composable (Modifier) -> Unit,
+    val painter: @Composable (Modifier) -> Unit,
+    val play: @Composable (Modifier) -> Unit,
+    val enhance: @Composable (Modifier) -> Unit,
+    val configs: () -> Unit,
+)
+
 /**
  * The shell: the shared first row (Profile opens Cloud Account, the gear opens the fleet's Configs General | Perms | About) over the page of the
  * selected section, and the shared bottom nav Draw | Painter | Board | Play | Enhancers (#1808). Which sections exist is build.json::ui, read through [Decl.nav]. Both pages keep their
@@ -57,20 +58,12 @@ object Tags {
  * Draw Enhancer | Music Enhancer.
  */
 @Composable
-fun CanvasShell(start: CanvasStart = CanvasStart()) {
-    val ctx = LocalContext.current
-    val decl = Decl.nav
+fun CanvasShell(start: CanvasStart, decl: NavDecl, host: CanvasHost) {
     var selected by rememberSaveable { mutableStateOf(start.section?.takeIf { decl.section(it) != null } ?: decl.default()?.id ?: Decl.SECTION_DRAW) }
     val section = decl.section(selected) ?: return
     // the open page of each section with sibling pages (Draw: draw | board), kept across section switches
     var pages by rememberSaveable { mutableStateOf(mapOf<String, String>().let { m -> start.page?.let { m + (selected to it) } ?: m }) }
     val page = pages[selected]?.takeIf { p -> section.pages.any { it.id == p } } ?: section.pages.firstOrNull()?.id
-    val draw = rememberDrawController()
-    val play = rememberPlayController(start.demo, com.diegonmarcos.cloudcanvas.BuildConfig.AUDIO_DEFAULT_ENGINE)
-    val enhance = remember { EnhanceController(ctx.applicationContext, draw) }
-    val board = remember { BoardController(ctx.applicationContext).also { it.startTool = start.tool } }
-    val painter = remember { PainterController(ctx.applicationContext).also { it.query = start.painter } }
-
     Box(Modifier.fillMaxSize().themeBackground(dark = true).windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout))) {
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -83,7 +76,7 @@ fun CanvasShell(start: CanvasStart = CanvasStart()) {
                         else if (e.depth >= 1 && decl.section(e.sectionId)?.pages?.any { it.id == e.id } == true) { selected = e.sectionId; pages = pages + (e.sectionId to e.id) }
                     },
                     onAccount = rememberAccountLauncher(),
-                    onConfigs = { FleetConfigsEntries.open(ctx, FleetConfigsPage.General) },
+                    onConfigs = host.configs,
                     dark = true,
                 ) {
                     Column(Modifier.fillMaxSize().testTag(Tags.SHELL)) {
@@ -98,13 +91,13 @@ fun CanvasShell(start: CanvasStart = CanvasStart()) {
                         )
                         Box(Modifier.weight(1f).fillMaxWidth()) {
                             when (selected) {
-                                Decl.SECTION_PAINTER -> PainterScreen(painter, Modifier.testTag(Tags.PAINTER))
+                                Decl.SECTION_PAINTER -> host.painter(Modifier.testTag(Tags.PAINTER))
                                 // #1808 nav: Board's own entry shows the same Board page (one controller) as Draw > Board
-                                Decl.SECTION_BOARD -> BoardScreen(board, Modifier.testTag(Tags.BOARD))
-                                Decl.SECTION_PLAY -> PlayScreen(play, start.view, Modifier.testTag(Tags.PLAY))
+                                Decl.SECTION_BOARD -> host.board(Modifier.testTag(Tags.BOARD))
+                                Decl.SECTION_PLAY -> host.play(Modifier.testTag(Tags.PLAY))
                                 // #1808 nav: Enhancers, second row Draw Enhancer | Music Enhancer
-                                Decl.SECTION_ENHANCE -> if (page == Decl.PAGE_MUSIC) MusicScreen(Modifier.testTag(Tags.MUSIC)) else EnhanceScreen(enhance, start, Modifier.testTag(Tags.ENHANCE))
-                                else -> if (page == Decl.PAGE_BOARD) BoardScreen(board, Modifier.testTag(Tags.BOARD)) else DrawScreen(draw, start.panel, Modifier.testTag(Tags.DRAW))
+                                Decl.SECTION_ENHANCE -> if (page == Decl.PAGE_MUSIC) MusicScreen(Modifier.testTag(Tags.MUSIC)) else host.enhance(Modifier.testTag(Tags.ENHANCE))
+                                else -> if (page == Decl.PAGE_BOARD) host.board(Modifier.testTag(Tags.BOARD)) else host.draw(Modifier.testTag(Tags.DRAW))
                             }
                         }
                     }

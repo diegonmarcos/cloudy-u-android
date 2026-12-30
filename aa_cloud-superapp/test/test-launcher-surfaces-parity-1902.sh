@@ -79,6 +79,7 @@ def surface(name, bj, ph, cl):
                     if z is None or where.get('zirkusverse') != gt or (z.get('label'), z.get('icon'), z.get('target'), z.get('coming_soon')) != ('Zirkusverse', old['icon'], 'extapp:cg-zirkusverse', None): f.append('Cloud tile circusverse is not the Zirkusverse app tile with its icon')
                     continue
                 if n is None and old['id'] in ME_OWNER_REMOVED: continue
+                if n is None and old['id'] == 'ai-chat': continue   # #2503 owner: the AGI tile that was only a Telegram link left (test-agi-tiles.sh; its target is Cloud SI > Topics > Telegram)
                 if n is None and old['id'] in ME_MOVED:
                     if ME_MOVED[old['id']] not in now or where.get(ME_MOVED[old['id']]) != 'Setup Device': f.append('Cloud Me tile %s left the Me row but is not in Setup as %s' % (old['id'], ME_MOVED[old['id']]))
                     continue

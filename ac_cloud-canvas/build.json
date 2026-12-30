@@ -36,8 +36,38 @@
     "log_sink_stream": "cloud-canvas"
   },
   "web": {
-    "kind": "none",
-    "reason": "#2463: the web bridge is deleted (owner order); this app is listed in WebApps again when its Kotlin Multiplatform module builds its own wasm."
+    "_doc": "#2490 the web build is this app's own Kotlin Multiplatform module: the WASM-MANAGED job of ship-cloud-canvas.yml runs <module>:wasmJsBrowserDistribution from the same commit as the APK and publishes gh_asset. Board and Painter are not in the page yet and say so.",
+    "kind": "wasm",
+    "module": ":app",
+    "host": "ubuntu-latest",
+    "entry": "index.html",
+    "artifact": "Cloud-Canvas.wasm.zip",
+    "gh_asset": "Cloud-Canvas.wasm.zip",
+    "portal_slug": "cloud-canvas",
+    "size_budget_mb": 20,
+    "testers": [
+      "test-canvas-web.sh"
+    ],
+    "static_assets": {
+      "samples": [
+        "app/src/main/assets/samples"
+      ],
+      "models": [
+        "../ab_cloud-libs-shared/libs/model-catalogue/src/main/assets/models/catalogue.json"
+      ],
+      "data": [
+        "../data/fleet/app/com.diegonmarcos.cloudcanvas/enhance-presets.json"
+      ]
+    },
+    "walk_extra": [
+      "ai"
+    ],
+    "docs": {
+      "ui.sections": "build.json::ui.sections",
+      "ui.bottom_nav": "build.json::ui.bottom_nav",
+      "ui.default_section": "build.json::ui.default_section",
+      "audio.default_engine": "build.json::audio.default_engine"
+    }
   },
   "release": {
     "artifact": {

@@ -140,7 +140,7 @@ public fun NavBarTopSecondRows(
         // ONE shared surface for every group row (not a box per row).
         Column(
             Modifier.fillMaxWidth().testTag(SecondRowGroupTags.BOX)
-                .clip(strip).background(palette.tabStrip, strip).border(1.dp, palette.islandBorder, strip)
+                .clip(strip).background(palette.top, strip).background(palette.tabStrip, strip).border(1.dp, palette.islandBorder, strip)
                 .padding(vertical = SecondRowSpec.STRIP_PAD_V),
         ) {
             groups.forEach { g ->

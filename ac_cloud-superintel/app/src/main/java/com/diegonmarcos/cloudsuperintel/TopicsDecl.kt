@@ -28,6 +28,8 @@ data class TopicsDecl(
     val feedService: String = "",
     /** #2103 P5 the largest attachment the feed stores (the relay's MAX_FILE): the app's limit for a C3 Bot chat is the same. */
     val feedMaxFileBytes: Int = 0,
+    /** #2503 the group topic Topics > Telegram opens; blank = none declared. */
+    val telegramUrl: String = "",
 ) {
     /** #2092 The bot's name as the notes say it (the default group's name, else the direct chat's label): declared, never spelled in Kotlin. */
     val botName: String get() = groups.firstOrNull()?.gn ?: dmLabel
@@ -51,7 +53,7 @@ data class TopicsDecl(
             }
             val feed = o.optJSONObject("feed")
             TopicsDecl(m.getString("prefix"), m.getInt("v"), m.optString("channel_pattern", "{g}--{t}"), dm.getString("user"), dm.optString("label", dm.getString("user")), dm.optJSONArray("folders").strings(), folders, groups,
-                feed?.optString("public_base").orEmpty(), feed?.optString("path").orEmpty(), feed?.optString("service").orEmpty(), feed?.optInt("max_file_bytes") ?: 0)
+                feed?.optString("public_base").orEmpty(), feed?.optString("path").orEmpty(), feed?.optString("service").orEmpty(), feed?.optInt("max_file_bytes") ?: 0, o.optJSONObject("telegram")?.optString("url").orEmpty())
         }.getOrDefault(EMPTY)
 
         /** The Topics section's `data` of the baked ui.sections array (build.json::topics). */
