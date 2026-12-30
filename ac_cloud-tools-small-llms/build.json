@@ -217,8 +217,23 @@
     }
   },
   "web": {
-    "kind": "none",
-    "reason": "#2463: the web bridge is deleted (owner order); this app is listed in WebApps again when its Kotlin Multiplatform module builds its own wasm."
+    "_doc": "#2490 the web build is this app's own Kotlin Multiplatform module: the WASM-MANAGED job of ship-cloud-tools-small-llms.yml runs :app:wasmJsBrowserDistribution from the same commit as the APK and publishes gh_asset. Models, MLs and Apps are the APK's commonMain pages; AI, Store, Sensors and Settings act on the phone and say so. docs: the public files the page reads.",
+    "kind": "wasm",
+    "module": ":app",
+    "host": "ubuntu-latest",
+    "entry": "index.html",
+    "artifact": "Cloud-Tools-Small-LLMs.wasm.zip",
+    "gh_asset": "Cloud-Tools-Small-LLMs.wasm.zip",
+    "portal_slug": "cloud-tools-small-llms",
+    "size_budget_mb": 20,
+    "docs": {
+      "tools-models": "../data/fleet/app/com.diegonmarcos.cloudtoolssmallllms/tools-models.json",
+      "constellation-fleet": "../aa_cloud-superapp/data/constellation-fleet.json",
+      "ml-pages": "build.json::ui.ml_pages",
+      "ui.sections": "build.json::ui.sections",
+      "ui.bottom_nav": "build.json::ui.bottom_nav",
+      "ui.default_section": "build.json::ui.default_section"
+    }
   },
   "tests": {
     "_doc": "Read by 1_cicd/dist/scripts/cloud-android-test-engine.sh, which the ship workflow runs before it builds.",

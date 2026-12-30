@@ -1,25 +1,12 @@
 package com.diegonmarcos.cloudtoolssmallllms.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,8 +17,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import com.diegonmarcos.cloudtoolssmallllms.Decl
 import androidx.compose.ui.res.stringResource
@@ -40,13 +25,6 @@ import com.diegonmarcos.superapp.ai.AiChatPage
 import com.diegonmarcos.superapp.ai.AiStrings
 import com.diegonmarcos.superapp.ai.AiTheme
 import com.diegonmarcos.superapp.ai.materialAiTheme
-import com.diegonmarcos.superapp.bottomnav.islandEntries
-import com.diegonmarcos.superapp.bottomnav.rememberAccountLauncher
-import com.diegonmarcos.superapp.navbarbottom.NavBarBottomHost
-import com.diegonmarcos.superapp.navbartop1.NavBarTopFirstRowScaffold
-import com.diegonmarcos.superapp.navbartop1.titleHierarchy
-import com.diegonmarcos.superapp.navbartop2.NavSectionLayout
-import com.diegonmarcos.superapp.themebg.themeBackground
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Spacer
@@ -63,10 +41,10 @@ fun ToolsShell(model: ToolsModel) {
     LaunchedEffect(Unit) { model.refreshStore() }
     // Apps' Try in AI sets the task from outside: the composer's Task control follows it.
     LaunchedEffect(model.chatTask) { if (model.chat.task != model.chatTask) model.chat.chooseTask(model.chatTask) }
-    ToolsChrome(model.section, model.page, onOpen = { s, p -> model.section = s; model.page = p }) { section, pageId ->
+    Chrome(model.section, model.page, onOpen = { s, p -> model.section = s; model.page = p }) { section, pageId ->
         fun open(sectionId: String, page: String?) { model.section = sectionId; model.page = page }
         when (section) {
-            Decl.SECTION_APPS -> AppsPage(model, pageId ?: Decl.PAGE_APPS_GRID)
+            Decl.SECTION_APPS -> AppsPage(model, pageId ?: Decl.PAGE_APPS_GRID) { BackHandler(onBack = it) }
             Decl.SECTION_MODELS -> ModelsPage(model.models, pageId ?: Decl.PAGE_SMALL, model.view) { model.view = it }
             Decl.SECTION_AI -> AiChatPage(model.chat, theme, Modifier.imePadding().testTag(Tags.CHAT), aboveInput = { TaskRow(model) }, header = {
                 Chip(stringResource(R.string.backend_auto), selected = model.backend == ToolsModel.AUTO, tag = Tags.BACKEND_AUTO) { model.chooseBackend(ToolsModel.AUTO) }
@@ -76,7 +54,7 @@ fun ToolsShell(model: ToolsModel) {
                 Chip(stringResource(R.string.backend_local), selected = model.backend == ToolsModel.LOCAL, tag = Tags.BACKEND_LOCAL) { model.chooseBackend(ToolsModel.LOCAL) }
                 if (model.backend != ToolsModel.OPENROUTER && model.loadedNames().isEmpty()) {
                     Spacer(Modifier.width(ToolsMetrics.small))
-                    Chip(stringResource(R.string.backend_load_in_store), icon = "tasks") { open(Decl.SECTION_STORE, Decl.PAGE_LOADED) }
+                    Chip(stringResource(R.string.backend_load_in_store), icon = IconCatalog.vector("tasks")) { open(Decl.SECTION_STORE, Decl.PAGE_LOADED) }
                 }
             })
             Decl.SECTION_STORE -> StorePage(model, pageId ?: Decl.PAGE_INSTALLED)
@@ -100,7 +78,7 @@ fun ToolsShell(model: ToolsModel) {
 fun ToolsLoadingShell() {
     var section by remember { mutableStateOf(Decl.nav.default()?.id ?: Decl.nav.bottomNav.firstOrNull().orEmpty()) }
     var page by remember { mutableStateOf<String?>(null) }
-    ToolsChrome(section, page, onOpen = { s, p -> section = s; page = p }) { s, pageId ->
+    Chrome(section, page, onOpen = { s, p -> section = s; page = p }) { s, pageId ->
         if (s == Decl.SECTION_SETTINGS && pageId in setOf("perms", "about", "privacy", "update", "health", "storage", "backup", "export", "agents", "cache", "logcat", "xray", "remote", "notifications")) {
             com.diegonmarcos.superapp.fleetconfigs.FleetConfigsPageBody(pageId!!)
         } else {
@@ -111,48 +89,21 @@ fun ToolsLoadingShell() {
     }
 }
 
-/**
- * The shared chrome around one page: the first row (Profile opens Cloud Account, the gear opens Settings, the AI button the chat), the
- * bottom nav, and the section's child pages in their declared mode (NavSectionLayout). [body] draws the page for (section, page).
- */
+/** The shared [ToolsChrome] with what only the phone adds: its declared nav and the fleet's Configs tail on Settings. */
 @Composable
-private fun ToolsChrome(section: String, page: String?, onOpen: (String, String?) -> Unit, body: @Composable (String, String?) -> Unit) {
-    val nav = Decl.nav
-    // #1630 Settings (the app's Configs) is one page of its own, then the fleet-default tail: Settings | Agents, Perms, Logcat, X-Ray App, About.
-    val sec = nav.section(section)?.let { s ->
-        if (s.id != Decl.SECTION_SETTINGS) s
-        else s.copy(pages = com.diegonmarcos.superapp.fleetconfigs.FleetConfigsExtensions.withTail(
-            s.pages.ifEmpty { listOf(com.diegonmarcos.superapp.bottomnav.NavPage("settings", "Settings", "settings")) }))
-    }
-    val pageId = page?.takeIf { p -> sec?.pages?.any { it.id == p } == true } ?: sec?.pages?.firstOrNull()?.id
-    val entries = nav.islandEntries()
-
-    Box(Modifier.fillMaxSize().themeBackground(dark = true).windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout))) {
-        NavBarTopFirstRowScaffold(
-            title = sec?.label ?: stringResource(R.string.app_name),
-            hierarchy = sec?.let { titleHierarchy(it, pageId) }.orEmpty(),
-            // #1483 every declared section (bar and off-bar) is a peer in the title dropdown: a user reaches every page from it
-            sections = nav.sections,
-            onNavigate = { e -> onOpen(e.sectionId, if (e.depth == 0) null else e.id) },
-            onAccount = rememberAccountLauncher(),
-            onConfigs = { onOpen(Decl.SECTION_SETTINGS, null) },
-            onAi = { onOpen(Decl.SECTION_AI, null) },
-            dark = true,
-        ) {
-            NavBarBottomHost(
-                entries = entries,
-                selectedId = section,
-                onSelect = { onOpen(it.id, null) },
-                modifier = Modifier.testTag(Tags.SHELL),
-            ) {
-                val pageBody: @Composable () -> Unit = { Box(Modifier.fillMaxSize()) { body(section, pageId) } }
-                // The section's child pages in the mode it declares or the user chose in Settings (one row, two rows, side menu).
-                if (sec != null && sec.pages.isNotEmpty()) {
-                    NavSectionLayout(sec, pageId, onSelect = { onOpen(section, it.id) }, modifier = Modifier.fillMaxSize().testTag(Tags.SECOND_ROW), content = pageBody)
-                } else pageBody()
-            }
-        }
-    }
+private fun Chrome(section: String, page: String?, onOpen: (String, String?) -> Unit, body: @Composable (String, String?) -> Unit) {
+    ToolsChrome(
+        nav = Decl.nav, section = section, page = page, appName = stringResource(R.string.app_name), onOpen = onOpen,
+        // #1630 Settings (the app's Configs) is one page of its own, then the fleet-default tail: Settings | Agents, Perms, Logcat, X-Ray App, About.
+        pages = { s ->
+            if (s.id != Decl.SECTION_SETTINGS) s
+            else s.copy(pages = com.diegonmarcos.superapp.fleetconfigs.FleetConfigsExtensions.withTail(
+                s.pages.ifEmpty { listOf(com.diegonmarcos.superapp.bottomnav.NavPage("settings", "Settings", "settings")) }))
+        },
+        onConfigs = { onOpen(Decl.SECTION_SETTINGS, null) },
+        onAi = { onOpen(Decl.SECTION_AI, null) },
+        body = body,
+    )
 }
 
 /** The AI page's note for the task in force and the Stronger chip (the medium model at once); the TASK itself is the shared composer's Task control. */
@@ -173,21 +124,3 @@ fun toolsAiTheme(): AiTheme = materialAiTheme(AiStrings(
     askAnything = stringResource(R.string.chat_hint), send = stringResource(R.string.chat_send),
     thinking = stringResource(R.string.chat_working), chatError = stringResource(R.string.chat_failed),
 ))
-
-/** A small rounded chip: the data-dense control every page uses (task, model, cost, choices). */
-@Composable
-fun Chip(text: String, selected: Boolean = false, icon: String? = null, tag: String? = null, onClick: (() -> Unit)? = null) {
-    val bg = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant
-    val fg = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
-    var m = Modifier.height(ToolsMetrics.chipHeight).clip(RoundedCornerShape(ToolsMetrics.corner)).background(bg)
-        .border(ToolsMetrics.hairline, if (selected) Color.Transparent else MaterialTheme.colorScheme.outline, RoundedCornerShape(ToolsMetrics.corner))
-    if (onClick != null) m = m.clickable(onClick = onClick)
-    if (tag != null) m = m.testTag(tag)
-    Row(m.padding(horizontal = ToolsMetrics.gap), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-        if (icon != null) {
-            Icon(IconCatalog.vector(icon), contentDescription = null, tint = fg, modifier = Modifier.size(ToolsMetrics.icon))
-            Spacer(Modifier.width(ToolsMetrics.small))
-        }
-        Text(text, style = MaterialTheme.typography.labelMedium, color = fg, maxLines = 1)
-    }
-}

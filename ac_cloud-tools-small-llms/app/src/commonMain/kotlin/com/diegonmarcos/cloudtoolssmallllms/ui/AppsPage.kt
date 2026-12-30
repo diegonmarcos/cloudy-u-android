@@ -1,6 +1,5 @@
 package com.diegonmarcos.cloudtoolssmallllms.ui
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -40,14 +39,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.diegonmarcos.cloudtoolssmallllms.Decl
-import com.diegonmarcos.cloudtoolssmallllms.R
 import com.diegonmarcos.cloudtoolssmallllms.data.AppDef
+import com.diegonmarcos.cloudtoolssmallllms.data.AppsState
 import com.diegonmarcos.cloudtoolssmallllms.data.ModelsData
 import com.diegonmarcos.cloudtoolssmallllms.data.Step
+import com.diegonmarcos.fleet.platform.FleetFmt
+import com.diegonmarcos.fleet.platform.fleetFormat
+import com.diegonmarcos.fleet.platform.fleetString
 import com.diegonmarcos.superapp.uiicons.UiIcons
 import com.diegonmarcos.superapp.uikit.KitStoreCaption
 import com.diegonmarcos.superapp.uikit.KitStoreDot
@@ -55,26 +55,26 @@ import com.diegonmarcos.superapp.uikit.KitStoreName
 import com.diegonmarcos.superapp.uikit.KitStoreRow
 import com.diegonmarcos.superapp.uikit.KitStoreRowLine
 
-private fun gb(v: Double): String = java.lang.String.format(java.util.Locale.US, "%.1f", v)
+private fun gb(v: Double): String = FleetFmt.fixed(v, 1)
 
-/** Apps ([page] = grid or list): what the small and medium models can build; a tap opens the app's pipeline. */
+/** Apps ([page] = apps_grid or apps_list): what the small and medium models can build; a tap opens the app's pipeline. [back] is the host's Back. */
 @Composable
-fun AppsPage(model: ToolsModel, page: String) {
+fun AppsPage(model: AppsState, page: String, back: @Composable (() -> Unit) -> Unit = {}) {
     val data = model.models
     val open = data.apps.firstOrNull { it.id == model.appId }
     when {
-        open != null -> { BackHandler { model.closeApp() }; AppDetail(model, data, open) }
+        open != null -> { back { model.closeApp() }; AppDetail(model, data, open) }
         else -> Column(Modifier.fillMaxSize()) {
             AppFilters(model, data)
             val apps = data.appsIn(model.appFilter)
-            if (page == Decl.PAGE_APPS_LIST) AppsList(model, data, apps) else AppsGrid(model, data, apps)
+            if (page == "apps_list") AppsList(model, data, apps) else AppsGrid(model, data, apps)
         }
     }
 }
 
 /** The top filter All | Hybrids | Models Only | ML Only (tools-models.json::app_filters): one chip each, the open one selected. */
 @Composable
-private fun AppFilters(model: ToolsModel, data: ModelsData) {
+private fun AppFilters(model: AppsState, data: ModelsData) {
     Row(
         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = KitStoreRow.padH, vertical = KitStoreRow.tight).testTag(Tags.APP_FILTERS),
         horizontalArrangement = Arrangement.spacedBy(ToolsMetrics.small), verticalAlignment = Alignment.CenterVertically,
@@ -85,10 +85,10 @@ private fun AppFilters(model: ToolsModel, data: ModelsData) {
 
 /** Compact totals of an app, all computed from the data: 4-bit RAM, 16-bit disk and the number of models. */
 @Composable
-private fun totalsCompact(data: ModelsData, a: AppDef): String = stringResource(R.string.app_totals_compact, gb(data.appRamQ4(a)), gb(data.appDiskFp16(a)), data.appModels(a).size)
+private fun totalsCompact(data: ModelsData, a: AppDef): String = fleetString("app_totals_compact").fleetFormat(gb(data.appRamQ4(a)), gb(data.appDiskFp16(a)), data.appModels(a).size)
 
 @Composable
-private fun AppsGrid(model: ToolsModel, data: ModelsData, apps: List<AppDef>) {
+private fun AppsGrid(model: AppsState, data: ModelsData, apps: List<AppDef>) {
     LazyVerticalGrid(
         GridCells.Adaptive(150.dp), Modifier.fillMaxSize().testTag(Tags.APPS), contentPadding = PaddingValues(ToolsMetrics.gutter),
         horizontalArrangement = Arrangement.spacedBy(ToolsMetrics.gap), verticalArrangement = Arrangement.spacedBy(ToolsMetrics.gap),
@@ -102,7 +102,7 @@ private fun AppsGrid(model: ToolsModel, data: ModelsData, apps: List<AppDef>) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(UiIcons.vector(a.icon), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
                     Spacer(Modifier.weight(1f))
-                    if (data.phoneCapable(a)) Text(stringResource(R.string.app_phone_icon))
+                    if (data.phoneCapable(a)) Text(fleetString("app_phone_icon"))
                 }
                 Text(a.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                 Text(totalsCompact(data, a), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -117,7 +117,7 @@ private fun pipelineText(a: AppDef): String {
     val parts = ArrayList<String>()
     for (st in a.pipeline) {
         val t = stepText(st)
-        parts += if (st.escalation) stringResource(R.string.app_escalation_mark, t) else t
+        parts += if (st.escalation) fleetString("app_escalation_mark").fleetFormat(t) else t
     }
     return parts.joinToString(" → ")
 }
@@ -126,7 +126,7 @@ private fun stepText(s: Step): String = if (s.models.isEmpty()) s.note.orEmpty()
 
 /** Dense list (ui-kit KitStoreRow, the Cloud Store's row): category headers, then per app its class glyph, name over its pipeline, and the compact totals at the end. */
 @Composable
-private fun AppsList(model: ToolsModel, data: ModelsData, apps: List<AppDef>) {
+private fun AppsList(model: AppsState, data: ModelsData, apps: List<AppDef>) {
     val scheme = MaterialTheme.colorScheme
     LazyColumn(Modifier.fillMaxSize().testTag(Tags.APPS_LIST)) {
         data.appCategories.forEach { c ->
@@ -143,7 +143,7 @@ private fun AppsList(model: ToolsModel, data: ModelsData, apps: List<AppDef>) {
                 Column(Modifier.testTag(Tags.appRow(a.id))) {
                     KitStoreRowLine(onClick = { model.appId = a.id }) {
                         KitStoreDot(data.classGlyph(a), scheme.primary)
-                        if (data.phoneCapable(a)) { Text(stringResource(R.string.app_phone_icon), fontSize = KitStoreRow.body); Spacer(Modifier.width(ToolsMetrics.small)) }
+                        if (data.phoneCapable(a)) { Text(fleetString("app_phone_icon"), fontSize = KitStoreRow.body); Spacer(Modifier.width(ToolsMetrics.small)) }
                         Column(Modifier.weight(1f)) {
                             KitStoreName(a.name, color = scheme.onSurface)
                             KitStoreCaption(pipelineText(a), color = scheme.onSurfaceVariant)
@@ -163,7 +163,7 @@ private fun AppsList(model: ToolsModel, data: ModelsData, apps: List<AppDef>) {
  * the pipeline, RAM, disk and phone badge, the input, Run, the per-step status while it runs and the final result.
  */
 @Composable
-private fun AppDetail(model: ToolsModel, data: ModelsData, a: AppDef) {
+private fun AppDetail(model: AppsState, data: ModelsData, a: AppDef) {
     var info by rememberSaveable(a.id) { mutableStateOf(false) }
     val labels = a.ui.inputs.ifEmpty { listOf("") }
     val values = remember(a.id) { mutableStateListOf(*Array(labels.size) { "" }) }
@@ -175,22 +175,22 @@ private fun AppDetail(model: ToolsModel, data: ModelsData, a: AppDef) {
                 Icon(UiIcons.vector(a.icon), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
                 Spacer(Modifier.width(ToolsMetrics.gap))
                 Text(a.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                TextButton(onClick = { model.closeApp() }) { Text(stringResource(R.string.apps_back)) }
+                TextButton(onClick = { model.closeApp() }) { Text(fleetString("apps_back")) }
             }
             Text(a.description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(stringResource(R.string.app_template, tpl?.label.orEmpty(), tpl?.flow.orEmpty()), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag(Tags.APP_TEMPLATE))
+            Text(fleetString("app_template").fleetFormat(tpl?.label.orEmpty(), tpl?.flow.orEmpty()), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag(Tags.APP_TEMPLATE))
             Row(Modifier.clickable { info = !info }.padding(vertical = ToolsMetrics.gap).testTag(Tags.APP_INFO), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(if (info) R.string.app_info_hide else R.string.app_info_show), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                Text(fleetString(if (info) "app_info_hide" else "app_info_show"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(ToolsMetrics.gap))
-                Text(stringResource(R.string.app_totals, gb(data.appRamQ4(a)), gb(data.appDiskFp16(a)), data.appModels(a).size), style = MaterialTheme.typography.labelSmall, modifier = Modifier.testTag(Tags.APP_TOTALS))
-                if (data.phoneCapable(a)) { Spacer(Modifier.width(ToolsMetrics.small)); Text(stringResource(R.string.app_phone_icon)) }
+                Text(fleetString("app_totals").fleetFormat(gb(data.appRamQ4(a)), gb(data.appDiskFp16(a)), data.appModels(a).size), style = MaterialTheme.typography.labelSmall, modifier = Modifier.testTag(Tags.APP_TOTALS))
+                if (data.phoneCapable(a)) { Spacer(Modifier.width(ToolsMetrics.small)); Text(fleetString("app_phone_icon")) }
             }
         }
         if (info) {
             itemsSteps(a, data)
             item {
-                Text(stringResource(R.string.app_models_used, data.appModels(a).joinToString(", ") { it.model }), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Chip(stringResource(if (data.phoneCapable(a)) R.string.app_phone_yes else R.string.app_phone_no), selected = data.phoneCapable(a), tag = Tags.PHONE_BADGE)
+                Text(fleetString("app_models_used").fleetFormat(data.appModels(a).joinToString(", ") { it.model }), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Chip(fleetString(if (data.phoneCapable(a)) "app_phone_yes" else "app_phone_no"), selected = data.phoneCapable(a), tag = Tags.PHONE_BADGE)
             }
         }
         item {
@@ -203,12 +203,12 @@ private fun AppDetail(model: ToolsModel, data: ModelsData, a: AppDef) {
                     )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(ToolsMetrics.gap), verticalAlignment = Alignment.CenterVertically) {
-                    Chip(stringResource(R.string.app_run), selected = true, tag = Tags.APP_RUN) {
+                    Chip(fleetString("app_run"), selected = true, tag = Tags.APP_RUN) {
                         model.runApp(a, if (labels.size == 1) values[0] else labels.indices.joinToString("\n\n") { labels[it] + ":\n" + values[it] })
                     }
                     val first = data.appModels(a).firstOrNull { it.chat }
                     if (first != null) TextButton(onClick = { model.tryInAi(first.model) }, modifier = Modifier.testTag(Tags.TRY_IN_AI)) {
-                        Text(stringResource(R.string.app_try_in_ai, first.model))
+                        Text(fleetString("app_try_in_ai").fleetFormat(first.model))
                     }
                 }
             }
@@ -239,12 +239,12 @@ private fun LazyListScope.itemsSteps(a: AppDef, data: ModelsData) {
                 if (m != null) Icon(UiIcons.vector(m.icon), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(ToolsMetrics.icon))
                 Spacer(Modifier.width(ToolsMetrics.gap))
                 Text("${i + 1}. ${m?.label ?: s.macro}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                Chip(stringResource(if (data.backend(a, s) == ToolsModel.LOCAL) R.string.backend_local else R.string.backend_openrouter), tag = Tags.stepBackend(i))
+                Chip(fleetString(if (data.backend(a, s) == "local") "backend_local" else "backend_openrouter"), tag = Tags.stepBackend(i))
             }
             Column(verticalArrangement = Arrangement.spacedBy(ToolsMetrics.small)) {
                 s.note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                if (s.alternatives) Text(stringResource(R.string.app_alternatives), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (s.escalation) Text(stringResource(R.string.app_escalation), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
+                if (s.alternatives) Text(fleetString("app_alternatives"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (s.escalation) Text(fleetString("app_escalation"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
                 s.models.forEach { id -> Chip(id + (data.row(id)?.let { " · " + gb(it.ramQ4) + " GB" } ?: "")) }
             }
         }

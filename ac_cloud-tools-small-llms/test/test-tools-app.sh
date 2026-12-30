@@ -230,15 +230,15 @@ for f in sources("app/src/main", "app/src/commonMain", "tools-core/src/main", "t
     if re.search(r"CostsPage|SECTION_COSTS|Ledger\b|saveLedger", code(f)): bad.append("A9 %s still names the Costs page or its ledger" % os.path.relpath(f, app))
 if os.path.exists(os.path.join(kt, "ui/CostsPage.kt")): bad.append("A9 ui/CostsPage.kt still exists")
 if "libs:ui-kit" not in bj["modules"] or "project(':libs:ui-kit')" not in code(os.path.join(app, "app/build." + "gradle")): bad.append("A9 libs:ui-kit (KitStoreRow) is not linked")
-shell = code(os.path.join(kt, "ui/ToolsShell.kt"))
+shell = code(os.path.join(kt, "ui/ToolsShell.kt")) + code(os.path.join(shared_kt, "ui/ToolsChrome.kt"))   # #2490 the chrome is commonMain
 for need in ("NavBarTopFirstRowScaffold(", "NavSectionLayout(", "NavBarBottomHost(", "themeBackground(", "rememberAccountLauncher()", "titleHierarchy(", "AiChatPage(", "AppsPage(", "ModelsPage(", "MlsPage(", "SensorsPage("):
     if need not in shell: bad.append("A9 ToolsShell does not call %s" % need)
-apg = code(os.path.join(kt, "ui/AppsPage.kt"))
+apg = code(os.path.join(shared_kt, "ui/AppsPage.kt"))
 for need in ("appRamQ4(", "appDiskFp16(", "appModels(", "phoneCapable(", "AppsList(", "AppsGrid(", "app_totals", "app_phone_icon", "appCategories", "s.escalation", "s.alternatives"):
     if need not in apg: bad.append("A9 AppsPage lacks %s (list view, computed totals, badges)" % need)
 for need in ("OutlinedTextField(", "model.runApp(", "stepStatus(", "app_info_show", "APP_RESULT"):
     if need not in apg: bad.append("A9 the app page lacks %s (own UI: input, run, per-step status, result, collapsible header)" % need)
-if len(re.findall(r"app_totals, gb\(data\.appRamQ4\(a\)\), gb\(data\.appDiskFp16\(a\)\)", apg)) < 1 or len(re.findall(r"totalsCompact\(data, a\)", apg)) < 2: bad.append("A9 the grid, the list and the detail do not all show the computed totals")
+if len(re.findall(r"""app_totals"\)\.fleetFormat\(gb\(data\.appRamQ4\(a\)\), gb\(data\.appDiskFp16\(a\)\)""", apg)) < 1 or len(re.findall(r"totalsCompact\(data, a\)", apg)) < 2: bad.append("A9 the grid, the list and the detail do not all show the computed totals")
 pages = code(os.path.join(shared_kt, "ui/ModelsPages.kt"))
 for v in ("TABLE", "GRID", "DETAIL", "MACRO"):
     if not re.search(r"ModelsView\.%s\s*->\s*Models%s\(" % (v, v.title()), pages): bad.append("A9 the %s view is not drawn" % v)
@@ -364,12 +364,12 @@ mutate "model data loses its guidance" 'sub(M + "/../data/fleet/app/com.diegonma
 mutate "overhead note dropped" 'sub(M + "/../data/fleet/app/com.diegonmarcos.cloudtoolssmallllms/tools-models.json", "\"overhead_pct\": 20", "\"overhead_pct\": 0")'
 mutate "retrieval model becomes a chat model" 'sub(M + "/../data/fleet/app/com.diegonmarcos.cloudtoolssmallllms/tools-models.json", "\"chat\": false", "\"chat\": true")'
 mutate "app names an unknown model" 'sub(M + "/../data/fleet/app/com.diegonmarcos.cloudtoolssmallllms/tools-models.json", "\"bge-m3\"\n", "\"bge-m4\"\n")'
-mutate "shell loses the second row" 'sub(K + "/ui/ToolsShell.kt", "NavSectionLayout(", "Foo(")'
-mutate "apps lose the computed totals" 'sub(K + "/ui/AppsPage.kt", "app_totals, gb(data.appRamQ4(a)), gb(data.appDiskFp16(a))", "app_totals, \"0\", \"0\"")'
+mutate "shell loses the second row" 'sub(C + "/ui/ToolsChrome.kt", "NavSectionLayout(", "Foo(")'
+mutate "apps lose the computed totals" 'sub(C + "/ui/AppsPage.kt", "gb(data.appRamQ4(a)), gb(data.appDiskFp16(a)), data.appModels(a).size), style", "\"0\", \"0\", data.appModels(a).size), style")'
 mutate "app has no ui template" 'sub(M + "/../data/fleet/app/com.diegonmarcos.cloudtoolssmallllms/tools-models.json", "\"template\": \"rag_search\"", "\"template\": \"nope\"")'
 mutate "runner does not call the model" 'sub(K + "/ui/ToolsModel.kt", "call(placed.second", "callz(placed.second")'
 mutate "runner loses per-step status" 'sub(K + "/ui/ToolsModel.kt", "status = \"running\"", "status = \"busy\"")'
-mutate "app page loses its input" 'sub(K + "/ui/AppsPage.kt", "OutlinedTextField(", "Foo(")'
+mutate "app page loses its input" 'sub(C + "/ui/AppsPage.kt", "OutlinedTextField(", "Foo(")'
 mutate "app loses its category" 'sub(M + "/../data/fleet/app/com.diegonmarcos.cloudtoolssmallllms/tools-models.json", "\"category\": \"search\"", "\"category\": \"nowhere\"")'
 mutate "apps list page dropped" 'sub(M + "/build.json", "\"id\": \"apps_list\"", "\"id\": \"apps_listz\"")'
 mutate "shell loses the apps page" 'sub(K + "/ui/ToolsShell.kt", "AppsPage(model, pageId ?: Decl.PAGE_APPS_GRID)", "Unit")'
@@ -393,7 +393,7 @@ mutate "MLs group not the Store's" 'sub(M + "/build.json", "\"libs-t-ml\"", "\"l
 mutate "MLs data baked again" 'sub(M + "/app/build.gradle", "def uiMlPagesB64", "copy { from(\"x\") }\ndef uiMlPagesB64")'
 mutate "filter loses a class" 'sub(M + "/../data/fleet/app/com.diegonmarcos.cloudtoolssmallllms/tools-models.json", "\"label\": \"ML Only\"", "\"label\": \"ML\"")'
 mutate "an app is unclassified" 'sub(M + "/../data/fleet/app/com.diegonmarcos.cloudtoolssmallllms/tools-models.json", "\"class\": \"hybrid\",\n      \"ui\"", "\"class\": \"none\",\n      \"ui\"")'
-mutate "apps page loses the filter" 'sub(K + "/ui/AppsPage.kt", "AppFilters(model, data)\n", "")'
+mutate "apps page loses the filter" 'sub(C + "/ui/AppsPage.kt", "AppFilters(model, data)\n", "")'
 
 mutate "Sensors page dropped from the shell" 'sub(K + "/ui/ToolsShell.kt", "SensorsPage(pageId ?: Decl.PAGE_SENSORS_INBUILT, model.sensorsJson)", "Unit")'
 mutate "live listener at the fast rate" 'sub(K + "/data/SensorHw.kt", "SensorManager.SENSOR_DELAY_UI", "SensorManager.SENSOR_DELAY_FASTEST")'
