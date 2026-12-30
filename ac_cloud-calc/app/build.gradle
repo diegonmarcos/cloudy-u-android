@@ -421,6 +421,7 @@ internal val webStrings: Map<String, String> = ${(0..<strings.size()).collect { 
         sourceSets {
             commonMain.dependencies {
                 implementation project(':libs:platform')
+                implementation project(':libs:ui-kit')   // the palette KitUnavailable draws with
                 implementation project(':libs:bottomnav')
                 implementation project(':libs:ui-nav-bars')
                 implementation project(':libs:theme-background')

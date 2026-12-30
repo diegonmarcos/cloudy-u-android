@@ -2,12 +2,16 @@ package com.diegonmarcos.cloudcalc
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import com.diegonmarcos.cloudcalc.ui.probed
 import com.diegonmarcos.fleet.platform.DeviceFeature
 import com.diegonmarcos.fleet.platform.KitUnavailable
 import com.diegonmarcos.fleet.platform.UnavailableTags
+import com.diegonmarcos.superapp.uikit.KitPalette
+import com.diegonmarcos.superapp.uikit.LocalKitPalette
 
 /** Why a page of this kind cannot exist in a browser: what it acts on is the phone's. */
 private fun reason(kind: String): String = when (kind) {
@@ -25,5 +29,10 @@ private fun reason(kind: String): String = when (kind) {
 /** The fleet's one "this needs the phone" drawing, for a page with nothing a browser can do. */
 @Composable
 fun WebUnavailable(mode: Declarations.Mode) {
-    Box(Modifier.fillMaxSize().probed(UnavailableTags.PANE)) { KitUnavailable(mode.label, reason(mode.kind)) }
+    // the kit's drawing reads a kit palette, which this app's theme does not provide: hand it the theme's own colours
+    val c = MaterialTheme.colorScheme
+    val palette = KitPalette(c.surface, c.surfaceVariant, c.onSurface, c.onSurfaceVariant, c.primary, c.outline, c.onPrimary)
+    CompositionLocalProvider(LocalKitPalette provides palette) {
+        Box(Modifier.fillMaxSize().probed(UnavailableTags.PANE)) { KitUnavailable(mode.label, reason(mode.kind)) }
+    }
 }
