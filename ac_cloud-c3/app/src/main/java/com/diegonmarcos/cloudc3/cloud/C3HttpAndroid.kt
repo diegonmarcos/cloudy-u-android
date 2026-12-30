@@ -6,7 +6,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /** #2207 stage B: the Android engine of [C3Http], moved unchanged out of StoresNet.get (same timeouts, same user agent). */
-fun platformHttp(): C3HttpEngine = object : C3HttpEngine {
+actual fun platformHttp(): C3HttpEngine = object : C3HttpEngine {
     override suspend fun get(url: String, bearer: String?, accept: String?, ifNoneMatch: String?): C3Reply = withContext(Dispatchers.IO) {
         val c = URL(url).openConnection() as HttpURLConnection
         try {

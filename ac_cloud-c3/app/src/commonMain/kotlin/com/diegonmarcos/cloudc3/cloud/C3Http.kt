@@ -12,6 +12,9 @@ interface C3HttpEngine {
     suspend fun get(url: String, bearer: String?, accept: String?, ifNoneMatch: String?): C3Reply
 }
 
+/** The engine of this target (Android: C3HttpAndroid.kt; the browser: src/wasmJsMain). */
+expect fun platformHttp(): C3HttpEngine
+
 object C3Http {
     private val engine: C3HttpEngine by lazy { platformHttp() }
     suspend fun get(url: String, bearer: String? = null, accept: String? = null, ifNoneMatch: String? = null): C3Reply = engine.get(url, bearer, accept, ifNoneMatch)

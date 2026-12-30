@@ -36,6 +36,14 @@ import com.diegonmarcos.superapp.bottomnav.NavPage
 import com.diegonmarcos.superapp.navbartop2.NavBarTopSecondRow
 import com.diegonmarcos.superapp.uikit.LocalKitPalette
 
+/** The Actions tab of this target's container sheet. */
+@Composable
+expect fun platformContainerActions(
+    name: String, vm: String, service: String,
+    pub: Services.PublicService?, priv: Services.PrivateService?, openUrl: String,
+    onOpenUrl: (String) -> Unit, onDismiss: () -> Unit,
+)
+
 /**
  * What a container icon opens on the C3 page.
  *

@@ -46,10 +46,12 @@ on:
       # app compiles is watched above: any change in it ships every consumer.
       # fleet-refresh.yml (schedule only) ships the app for a moved cross-app dir.
       #   input: "1_cicd/src/cicd/ship-cg-omniverse.yml"
+      #   input: "ab_cloud-libs-shared/build-logic/**"
       #   input: "ac_cloud-nav/app/src/main/assets/space/OrbitControls.js"
       #   input: "ac_cloud-nav/app/src/main/assets/space/three.core.min.js"
       #   input: "ac_cloud-nav/app/src/main/assets/space/three.module.min.js"
       # ── end MANAGED-PATHS-HEADER ──
+      # #2463 the fleet.kmp.app convention plugin (settings.gradle includeBuild)
       # the Avatar scene's three.js + OrbitControls, copied into the APK from Cloud Nav's assets by app/build.gradle (copyThreeAssets)
       - "ab_cloud-libs-shared/libs/bottomnav/**"
       - "ab_cloud-libs-shared/libs/cgc-3d/**"

@@ -39,7 +39,7 @@ private data class Status(val text: String, val ok: Boolean?)
 // ── Actions ──────────────────────────────────────────────────────────
 
 @Composable
-fun platformContainerActions(
+actual fun platformContainerActions(
     name: String, vm: String, service: String,
     pub: Services.PublicService?, priv: Services.PrivateService?, openUrl: String,
     onOpenUrl: (String) -> Unit, onDismiss: () -> Unit,

@@ -1,6 +1,7 @@
 plugins {
     id 'com.android.application'
-    id 'org.jetbrains.kotlin.android'
+    // #2490 Kotlin Multiplatform: the APK and the web page are this one module (src/commonMain, src/main, src/wasmJsMain)
+    id 'fleet.kmp.app'
     // #648 the whole chrome is Compose (C3Shell in MainActivity), over the fleet's
     // bottom-nav island — the same toolchain ac_cloud-drive's shell compiles against.
     id 'org.jetbrains.kotlin.plugin.compose'
@@ -284,8 +285,6 @@ def depPattern = ~/\b(implementation|api|compileOnly|runtimeOnly)\s*[\(\s]\s*['"
 android {
     // #2445 the one screenshot helper of every JVM suite (ab_cloud-libs-shared/test-shots)
     sourceSets.test.java.srcDir('../../ab_cloud-libs-shared/test-shots')
-    // #2216 step 6: the wasm-pure files live in src/commonMain/kotlin; the APK and the wasm compile the same directory (the lib pattern)
-    sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
     namespace 'com.diegonmarcos.cloudc3'
     compileSdk 36
 
@@ -404,7 +403,6 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = '17' }
 }
 
 dependencies {
@@ -482,4 +480,19 @@ dependencies {
 tasks.withType(Test).configureEach {
     systemProperty 'robolectric.dependency.repo.url', 'https://maven-central.storage-download.googleapis.com/maven2/'
     systemProperty 'robolectric.dependency.repo.id', 'MavenCentralGoogleMirror'
+}
+
+// ── #2490 the web build (-Pfleet.wasm=true): :app:wasmJsBrowserDistribution, from the same src/commonMain as the APK ──
+if (findProperty('fleet.wasm') == 'true') {
+    apply plugin: 'org.jetbrains.compose'   // puts skiko.mjs beside the page; the root declares the version
+    apply from: '../../ab_cloud-libs-shared/web-host/fleet-web.gradle'   // Main.kt, index.html, the declarations (build.json::web.docs)
+    kotlin.sourceSets.commonMain {
+        // the pure-Kotlin files two Android libraries keep in their own src/commonMain
+        kotlin.srcDir('../../ab_cloud-libs-shared/libs/updater/src/commonMain/kotlin')
+        kotlin.srcDir('../../ab_cloud-libs-shared/libs/fleetconfigs-xray/src/commonMain/kotlin')
+        dependencies {
+            implementation project(':libs:home-grid')
+            implementation 'org.jetbrains.compose.runtime:runtime-saveable:1.9.3'
+        }
+    }
 }

@@ -52,6 +52,9 @@ interface C3DataSource {
     fun document(doc: C3Doc): String
 }
 
+/** The documents of this target (Android: PlatformDataSource.kt over BuildConfig; the browser: build.json::web.docs). */
+expect fun platformDataSource(): C3DataSource
+
 object C3Data {
     val source: C3DataSource by lazy { platformDataSource() }
     fun document(doc: C3Doc): String = source.document(doc)
