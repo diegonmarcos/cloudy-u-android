@@ -113,10 +113,7 @@
       "_doc": "#1164 shared navigation and theme design, shared BY REFERENCE."
     }
   },
-  "web": {
-    "kind": "none",
-    "reason": "#2463: the web bridge is deleted (owner order); this app is listed in WebApps again when its Kotlin Multiplatform module builds its own wasm."
-  },
+  "web": {"kind": "none", "reason": "#2490 telephony fork without an upstream web; its contact data is served by Cloud Contacts web."},
   "tests": {
     "_doc": "Read by 1_cicd/dist/scripts/cloud-android-test-engine.sh, which the ship workflow runs before it builds. shell = test/test-*.sh (static assertions incl. test-no-fake-app-check.sh and the SMS role/nav testers); unit = the JVM suites in app/src/test (foss flavor, the only one we ship).",
     "shell": {

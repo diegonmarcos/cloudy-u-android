@@ -281,6 +281,7 @@
    "perms-guard.yml": "SEC/Access",
    "perms-mutation.yml": "TESTS/Mutation",
    "phone-apps-page-guard.yml": "GUARDS/Repo rules",
+   "settings-parity.yml": "GUARDS/Repo rules",
    "prebuild-compile-check.yml": "PIPELINE/Lint",
    "prebuild-js-lint-check.yml": "PIPELINE/Lint",
    "prebuild-lint-ratchet.yml": "PIPELINE/Lint",
@@ -721,6 +722,10 @@
    "group": "ops"
   },
   "ops_private-repo-jobs.yaml": {
+   "category": "OPS/Dagu jobs",
+   "group": "ops"
+  },
+  "ops_repo-clone-cleanup.yaml": {
    "category": "OPS/Dagu jobs",
    "group": "ops"
   },

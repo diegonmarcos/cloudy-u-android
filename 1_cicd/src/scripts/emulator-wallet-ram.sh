@@ -8,16 +8,17 @@ PKG=com.diegonmarcos.cloudwallet
 BUDGET=$(python3 -c 'import json;print(json.load(open("ac_cloud-wallet/build.json"))["tests"].get("memory",{}).get("max_pss_kb",0))')
 adb install -g -r "$APK" >/dev/null
 pss() { adb shell dumpsys meminfo "$PKG" | tee "$OUT/meminfo-$1.txt" | awk '/TOTAL PSS:/{print $3; f=1; exit} /^ *TOTAL /&&!f{t=$2} END{if(!f)print t}'; }
-# tap the node whose text or content-desc equals $1 (any case); 1 when it is not on screen
+# tap the lowest node whose text or content-desc equals $1 (any case: the bottom bar, not a page's heading of the same name); 1 when none
 tap() {
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || return 1
   adb pull /sdcard/ui.xml "$OUT/ui.xml" >/dev/null 2>&1 || return 1
   xy=$(python3 - "$OUT/ui.xml" "$1" <<'PY'
 import re, sys, xml.etree.ElementTree as ET
-for n in ET.parse(sys.argv[1]).iter("node"):
-    if sys.argv[2].lower() in (n.get("text", "").lower(), n.get("content-desc", "").lower()):
-        x1, y1, x2, y2 = map(int, re.findall(r"\d+", n.get("bounds")))
-        print((x1 + x2) // 2, (y1 + y2) // 2); break
+found = [list(map(int, re.findall(r"\d+", n.get("bounds")))) for n in ET.parse(sys.argv[1]).iter("node")
+         if sys.argv[2].lower() in (n.get("text", "").lower(), n.get("content-desc", "").lower())]
+if found:
+    x1, y1, x2, y2 = max(found, key=lambda b: b[1])
+    print((x1 + x2) // 2, (y1 + y2) // 2)
 PY
 )
   [ -n "$xy" ] && adb shell input tap $xy

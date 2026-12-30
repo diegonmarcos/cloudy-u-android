@@ -60,6 +60,11 @@ jobs:
           bash 1_cicd/src/scripts/test/publish-identity-cache-neutral.test.sh
           python3 1_cicd/src/scripts/cloud-android-lint-coverage-guard.py compile --root .
 
+      - name: One GitHub credential - no embedded token, no new credential name, the retire list only shrinks (#2491)
+        run: |
+          python3 1_cicd/src/scripts/cloud-android-github-credential-guard.py --mutants
+          python3 1_cicd/src/scripts/cloud-android-github-credential-guard.py
+
       - name: Install actionlint (pinned, sha256 verified)
         uses: ./.github/actions/install-pinned-tools
         with:

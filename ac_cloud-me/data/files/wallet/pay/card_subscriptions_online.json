@@ -1,0 +1,12 @@
+{
+  "id": "card_subscriptions_online",
+  "kind": "virtual_debit",
+  "brand": "Subscriptions-Online",
+  "tagline": "Revolut · Virtual",
+  "accent": 4280944288,
+  "network": "mastercard",
+  "account": "Online-Subscriptions",
+  "image": "card_subscriptions_online",
+  "status": "ready",
+  "order": 6
+}

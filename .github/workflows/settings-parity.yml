@@ -1,0 +1,33 @@
+name: "Settings parity — every Profile and Configs field of before Settings is still drawn (#2484)"
+
+# Settings took in the Profile and Configs pages. 1_cicd/src/data/settings-parity-2484.json holds every text of their sources as they
+# were before; a reorganisation may move one to another file, never drop it. The script also proves a missing field is reported.
+
+on:
+  push:
+    paths:
+      - "**/fleetconfigs/**"
+      - "**/configs/**"
+      - "**/*Profile*.kt"
+      - "**/*Configs*.kt"
+      - "1_cicd/src/cicd/settings-parity.yml"
+      - "1_cicd/src/data/settings-parity-2484.json"
+      - "1_cicd/src/scripts/test/settings-parity-2484.py"
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: settings-parity-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  parity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Every Profile and Configs text of before Settings is still in the Profile and Configs sources
+        run: python3 1_cicd/src/scripts/test/settings-parity-2484.py

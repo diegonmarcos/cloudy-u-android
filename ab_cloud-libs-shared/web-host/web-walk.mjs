@@ -1,6 +1,7 @@
 // #2490 headless walk of an app's built page (Playwright, run by the app's test-*-web.sh): every page of build.json::ui opens through its
 // address (#<page>), composes, draws something that differs from the other pages, and logs no error. No server and no network: requests are
-// answered from the dist, a file of this public repo from the checkout, anything else with an empty JSON object.
+// answered from the dist, a file of this public repo from the checkout, anything else with an empty JSON object. A page whose ui.stacks holds a
+// `scene` entry must also render its 3D model: the viewer's own diagnostics (window.__cad in the iframe) say shown and painted.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -37,6 +38,21 @@ await context.route("**/*", (route) => {
   return route.fulfill({ status: 200, headers: cors, contentType: "application/json", body: "{}" });
 });
 
+// null once a viewer frame shows a painted model, else what the viewer last reported
+async function scene(page) {
+  let last = "no viewer frame";
+  for (const until = Date.now() + 120000; Date.now() < until; await page.waitForTimeout(1000)) {
+    for (const frame of page.frames()) {
+      const s = await frame.evaluate(() => window.__cad && { stage: window.__cad.stage, error: window.__cad.lastError, shown: window.__cad.shownMs,
+        painted: window.__cad.shownMs >= 0 && window.cadPaint ? window.cadPaint().pct : -1 }).catch(() => null);
+      if (!s) continue;
+      if (s.shown >= 0 && s.painted >= 0.1) return null;
+      last = JSON.stringify(s);
+    }
+  }
+  return last;
+}
+
 const seen = new Map();
 for (const id of pages) {
   const page = await context.newPage();
@@ -45,6 +61,10 @@ for (const id of pages) {
   try {
     await page.goto(`${BASE}#${id}`);
     await page.waitForFunction((h) => document.body.dataset.fleetReady === h, id, { timeout: 90000 });
+    if ((ui.stacks?.[id] || []).some((e) => e.kind === "scene")) {
+      const why = await scene(page);
+      if (why) bad.push(`${id} never rendered its 3D scene: ${why}`);
+    }
     await page.waitForTimeout(2500);
     const shot = await page.screenshot({ path: path.join(shots, `${path.basename(app)}-${id}.png`) });
     if (shot.length < 6000) bad.push(`${id} drew a blank page (${shot.length} bytes of screenshot)`);

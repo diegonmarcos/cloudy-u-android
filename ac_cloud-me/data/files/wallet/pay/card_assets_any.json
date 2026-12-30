@@ -1,0 +1,12 @@
+{
+  "id": "card_assets_any",
+  "kind": "virtual_debit",
+  "brand": "Assets-Any",
+  "tagline": "Revolut · Virtual",
+  "accent": 4279371322,
+  "network": "mastercard",
+  "account": "EUR",
+  "image": "card_assets_any",
+  "status": "private",
+  "order": 5
+}

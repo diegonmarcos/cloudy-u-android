@@ -29,8 +29,8 @@ def catalogueLib = new File(projectDir, '../../ab_cloud-libs-shared/libs/model-c
 // #2490 the lib is multiplatform and this module is plain JVM, which has no expect/actual: the suite compiles the shared sources without
 // the `expect` file and the JVM twins without their `actual` word.
 def catalogueSources = tasks.register('catalogueSources', Sync) {
-    from(new File(catalogueLib, 'src/commonMain/kotlin')) { exclude '**/CataloguePlatform.kt' }
-    from(new File(catalogueLib, 'src/main/kotlin'))
+    from(new File(catalogueLib, 'src/commonMain/kotlin/com/diegonmarcos/superapp/modelcatalogue')) { exclude 'CataloguePlatform.kt' }
+    from(new File(catalogueLib, 'src/main/kotlin/com/diegonmarcos/superapp/modelcatalogue'))
     filter { String line -> line.replaceFirst(/^internal actual /, 'internal ') }
     into layout.buildDirectory.dir('generated/catalogue')
 }

@@ -55,6 +55,10 @@ second copy to edit:
 ./data/regen-wallet-json.py --check    # drift check, run by test/
 ```
 
+`wallet-decl/{mock,specimens}.json` (beside the tree, so Buro › Wallet does not list them) hold the mock seed
+and the specimen image layout the script adds to `wallet.json`; the script also leaves the ids' and docs' `number` and
+`tagline` out of it (Cloud Wallet generates them from the seed, #2489).
+
 Edit a record here, run the script, commit both. `test/test-ui-pages.sh` fails
 if they disagree, which is what stops the two apps from telling different
 stories about the same card.
