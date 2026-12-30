@@ -13,6 +13,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import com.diegonmarcos.cloudcalc.audio.SoundDecl
 import com.diegonmarcos.cloudcalc.audio.SoundFlow
+import com.diegonmarcos.cloudcalc.audio.Knobs
+import com.diegonmarcos.cloudcalc.audio.Live
 import com.diegonmarcos.cloudcalc.audio.SoundStore
 import com.diegonmarcos.cloudcalc.debugapi.SoundDebugApi
 import com.diegonmarcos.cloudcalc.decide.JevStore
@@ -143,7 +145,7 @@ class SoundAppTest {
     @Test fun `the calibration and temperature knobs reach the reading`() {
         grantMic(); micHears(1000.0)
         val plain = SoundDebugApi.analyze(app, mapOf("ms" to "500"))
-        SoundStore.setKnobs(app, SoundStore.Knobs(calibrationDb = 94.0, a4Hz = 440.0, temperatureC = 0.0))
+        SoundStore.setKnobs(app, Knobs(calibrationDb = 94.0, a4Hz = 440.0, temperatureC = 0.0))
         val cal = SoundDebugApi.analyze(app, mapOf("ms" to "500"))
         assertEquals(plain.getDouble("level_db") + 94.0, cal.getDouble("level_db"), 0.2)
         assertTrue(cal.getBoolean("calibrated"))
@@ -248,7 +250,7 @@ class SoundAppTest {
     }
 
     @Test fun `a History session saves CSV and WAV, and the WAV reads back`() {
-        val live = SoundStore.Live(sr, 10, sr, 4, 8)
+        val live = Live(sr, 10, sr, 4, 8)
         live.add(Session.Sample(0.1, -20.0, -21.0, -20.2, 440.0, 440.0, "A4", 0.78))
         val g = SoundFlow.generate(app, Generator.Spec(Generator.TONE, "sine", 440.0, 0.0, 0.5, 200), play = false)
         live.keep(g.pcm)

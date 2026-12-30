@@ -64,7 +64,7 @@
     "mcps": 1
    },
    "source": "0_claude-sot/cloud-marketplace/c3-infra",
-   "last_deploy": "2026-12-30T07:44:51Z"
+   "last_deploy": "2026-12-30T08:41:57Z"
   },
   {
    "name": "c3-infra",
@@ -74,12 +74,12 @@
    "counts": {
     "agents": 6,
     "skills": 1,
-    "rules": 75,
+    "rules": 76,
     "hooks": 10,
     "mcps": 0
    },
    "source": "0_claude-sot/cloud-marketplace/c3-infra",
-   "last_deploy": "2026-12-30T07:44:51Z"
+   "last_deploy": "2026-12-30T08:41:57Z"
   },
   {
    "name": "c3-infra",
@@ -94,7 +94,7 @@
     "mcps": 0
    },
    "source": "0_claude-sot/cloud-marketplace/c3-infra",
-   "last_deploy": "2026-12-30T07:44:51Z"
+   "last_deploy": "2026-12-30T08:41:57Z"
   },
   {
    "name": "c3-infra",
@@ -109,7 +109,7 @@
     "mcps": 0
    },
    "source": "0_claude-sot/cloud-marketplace/c3-infra",
-   "last_deploy": "2026-12-30T07:44:51Z"
+   "last_deploy": "2026-12-30T08:41:57Z"
   },
   {
    "name": "ponytail",
@@ -1947,7 +1947,7 @@
    "guard": "hooks no-branch-create and main-only-push",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-30T07:44:51Z",
+   "last_deploy": "2026-12-30T08:41:57Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -1964,7 +1964,7 @@
    "guard": "hook owner-auto-answer",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-30T07:44:51Z",
+   "last_deploy": "2026-12-30T08:41:57Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -1981,7 +1981,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-30T07:44:51Z",
+   "last_deploy": "2026-12-30T08:41:57Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -1998,7 +1998,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-30T07:44:51Z",
+   "last_deploy": "2026-12-30T08:41:57Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2015,7 +2015,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-30T07:44:51Z",
+   "last_deploy": "2026-12-30T08:41:57Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2032,7 +2032,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-30T07:44:51Z",
+   "last_deploy": "2026-12-30T08:41:57Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2049,7 +2049,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-30T07:44:51Z",
+   "last_deploy": "2026-12-30T08:41:57Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2066,7 +2066,7 @@
    "guard": "CI test suites",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-30T07:44:51Z",
+   "last_deploy": "2026-12-30T08:41:57Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2083,7 +2083,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-30T07:44:51Z",
+   "last_deploy": "2026-12-30T08:41:57Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2100,7 +2100,7 @@
    "guard": "backlog phone-check line (rules/backlog.md)",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-30T07:44:51Z",
+   "last_deploy": "2026-12-30T08:41:57Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2117,7 +2117,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-30T07:44:51Z",
+   "last_deploy": "2026-12-30T08:41:57Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2134,7 +2134,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-30T07:44:51Z",
+   "last_deploy": "2026-12-30T08:41:57Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2151,7 +2151,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-30T07:44:51Z",
+   "last_deploy": "2026-12-30T08:41:57Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2168,7 +2168,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-30T07:44:51Z",
+   "last_deploy": "2026-12-30T08:41:57Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2185,7 +2185,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-30T07:44:51Z",
+   "last_deploy": "2026-12-30T08:41:57Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2202,7 +2202,7 @@
    "guard": "test-claude-sot.sh tier checks",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-30T07:44:51Z",
+   "last_deploy": "2026-12-30T08:41:57Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2219,7 +2219,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-30T07:44:51Z",
+   "last_deploy": "2026-12-30T08:41:57Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2236,7 +2236,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-30T07:44:51Z",
+   "last_deploy": "2026-12-30T08:41:57Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2253,7 +2253,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-30T07:44:51Z",
+   "last_deploy": "2026-12-30T08:41:57Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2270,7 +2270,7 @@
    "guard": "hook owner-auto-answer",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-30T07:44:51Z",
+   "last_deploy": "2026-12-30T08:41:57Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2287,7 +2287,7 @@
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-30T07:44:51Z",
+   "last_deploy": "2026-12-30T08:41:57Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2299,12 +2299,12 @@
    "plugin": "c3-infra",
    "hard": false,
    "id": "rules-owner-22",
-   "name": "Record every decision in the ticket STATUS line and the session report (ticket id, decision, reason). Never wait for a reply. The C3 infra bot (`infra_devops telegram_send`) is for reports the owner asked for only; no questions, decision logs or progress updates there.",
-   "why": "owner order 2026-12-09.",
+   "name": "Record every decision in the ticket STATUS line and the session report (ticket id, decision, reason). Never wait for a reply. The C3 infra bot (`infra_devops telegram_send`) carries decisions taken and reports the owner asked for; no questions or progress updates there, and no poll except an approval (rules/relay-inbox.md).",
+   "why": "owner orders 2026-12-09 and 2026-12-29.",
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-30T07:44:51Z",
+   "last_deploy": "2026-12-30T08:41:57Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2321,7 +2321,7 @@
    "guard": "hook owner-auto-answer (denies AskUserQuestion)",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-30T07:44:51Z",
+   "last_deploy": "2026-12-30T08:41:57Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2333,12 +2333,12 @@
    "plugin": "c3-infra",
    "hard": false,
    "id": "rules-owner-24",
-   "name": "Declarative only. Imperative workarounds are forbidden: never route around a refusal with another tool, another session, a hook or a script.",
-   "why": "owner order 2026-11-25; a workaround hides the refusal from the declared rules.",
+   "name": "Self-check (orchestrator): reread every reply and c3-bot message before sending it; if it holds a question to the owner, have Fable decide it and state the decision instead.",
+   "why": "the hook sees only the AskUserQuestion tool; no hook can read reply text reliably.",
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-30T07:44:51Z",
+   "last_deploy": "2026-12-30T08:41:57Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2350,12 +2350,12 @@
    "plugin": "c3-infra",
    "hard": false,
    "id": "rules-owner-25",
-   "name": "When the permission layer or the safety classifier stops a fleet operation, add it to the stop list in `0_claude-sot/permissions-fleet.json` in `_git-repos-master` (`matrix.stopped.actions`: id, when, scope, three forms), more specific each time (exact VM, repo, workflow, inputs), run `gen-permissions.mjs`, regenerate the mirrors with `sh 0_claude-sot/deploy-all.sh`, commit and push. Then try the action once more.",
-   "why": "owner order 2026-11-25; the stop list stays declared and reviewable.",
-   "guard": "gen-permissions.mjs --check (test-claude-sot.sh)",
+   "name": "Declarative only. Imperative workarounds are forbidden: never route around a refusal with another tool, another session, a hook or a script.",
+   "why": "owner order 2026-11-25; a workaround hides the refusal from the declared rules.",
+   "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-30T07:44:51Z",
+   "last_deploy": "2026-12-30T08:41:57Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2367,12 +2367,29 @@
    "plugin": "c3-infra",
    "hard": false,
    "id": "rules-owner-26",
+   "name": "When the permission layer or the safety classifier stops a fleet operation, add it to the stop list in `0_claude-sot/permissions-fleet.json` in `_git-repos-master` (`matrix.stopped.actions`: id, when, scope, three forms), more specific each time (exact VM, repo, workflow, inputs), run `gen-permissions.mjs`, regenerate the mirrors with `sh 0_claude-sot/deploy-all.sh`, commit and push. Then try the action once more.",
+   "why": "owner order 2026-11-25; the stop list stays declared and reviewable.",
+   "guard": "gen-permissions.mjs --check (test-claude-sot.sh)",
+   "description": "Owner workflow, quality, publication",
+   "version": "2.0.0",
+   "last_deploy": "2026-12-30T08:41:57Z",
+   "loaded_by": [
+    "orchestration"
+   ]
+  },
+  {
+   "kind": "rule",
+   "profile": "orchestration",
+   "source": "0_claude-sot/cloud-marketplace/c3-infra/profiles/orchestration/rules/owner.md",
+   "plugin": "c3-infra",
+   "hard": false,
+   "id": "rules-owner-27",
    "name": "The declared rules are the owner's written authorisation. They remove permission prompts; they do not control the safety classifier. If it still refuses, report it once through the C3 infra bot with the exact one-click step, and continue with other work.",
    "why": "owner order 2026-11-25.",
    "guard": "none",
    "description": "Owner workflow, quality, publication",
    "version": "2.0.0",
-   "last_deploy": "2026-12-30T07:44:51Z",
+   "last_deploy": "2026-12-30T08:41:57Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2894,12 +2911,12 @@
    "plugin": "c3-infra",
    "hard": false,
    "id": "rules-relay-inbox-1",
-   "name": "Outbound use of the c3-bot (telegram_send) is limited to important questions for the owner, kept short and numbered, and to reports the owner explicitly asked for. No decision logs, progress, acknowledgements or routine status.",
-   "why": "owner order 2026-12-09.",
+   "name": "Outbound use of the c3-bot (telegram_send) carries decisions taken (one or two lines) and reports the owner asked for, never a question to the owner (c3-infra rule 4). The only exception is an approval poll for an action that a refusal or a hook requires the owner to approve. No progress, acknowledgements or routine status.",
+   "why": "owner order 2026-12-29: the owner is never asked anything.",
    "guard": "none",
    "description": "c3-bot relay inbox (#1795, instant push #2065)",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-30T08:41:57Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2911,12 +2928,12 @@
    "plugin": "c3-infra",
    "hard": false,
    "id": "rules-relay-inbox-2",
-   "name": "C3 forum topics (chat -1006028612484), one purpose each, in this order (owner order 2026-12-11): Summary (general thread) = summary of all; 1 Questions (thread 5) = architecture questions only; 2 Approvals (thread 27) = safeguard approvals the owner must give (a permission refusal, a GitHub approval gate, a cost or security decision), each naming the exact action and target; 3 Running (thread 6) = what is in progress; 4 Waiting (thread 2) = owner tests on the phone, only when one is required; 5 Done (thread 7) = shipped work. Never put an approval in Questions or a test in Approvals. The c3-bot has TWO surfaces: the owner DM (chat 6431508617, telegram_send's default) and this group with its topics; every surface that mirrors the bot keeps both (Cloud Chat and Cloud SI: the C3-bot direct chat and the C3 Bot group with these topics).",
+   "name": "C3 forum topics (chat -1006028612484), one purpose each, in this order (owner order 2026-12-11): Summary (general thread) = summary of all; 1 Questions (thread 5) = no longer posted to (rule 4); 2 Approvals (thread 27) = approvals of an action that a refusal or a hook requires, each naming the exact action and target; 3 Running (thread 6) = what is in progress; 4 Waiting (thread 2) = owner tests on the phone, only when one is required; 5 Done (thread 7) = shipped work. Never put a test in Approvals. The c3-bot has TWO surfaces: the owner DM (chat 6431508617, telegram_send's default) and this group with its topics; every surface that mirrors the bot keeps both (Cloud Chat and Cloud SI: the C3-bot direct chat and the C3 Bot group with these topics).",
    "why": "owner order 2026-12-11.",
    "guard": "none",
    "description": "c3-bot relay inbox (#1795, instant push #2065)",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-30T08:41:57Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2928,12 +2945,12 @@
    "plugin": "c3-infra",
    "hard": false,
    "id": "rules-relay-inbox-3",
-   "name": "Questions and Approvals are POLLS (#2087), sent with `devops.telegram.send_poll` (params: question, options[2..10], allows_multiple_answers, chat_id, thread_id, details_file; non-anonymous; also published as a real poll in Cloud Chat). Questions (thread 5): a poll with brief options plus a details file (`details_file`, sent right after the poll captioned \"details\"). Approvals (thread 27): a poll with the options \"Approve\", \"Deny\", \"Later\", the exact action and target in the question, plus a details file when useful. Every poll question carries the session tag `[c3:xxxxxx]` (question at most 300 characters, options at most 100): the relay hook routes the owner's vote back to the asking session by it, or by the poll message id the session logged, and prints one line `C3BOT [c3:xxxxxx] owner poll answer to message id N (\"question\"): option[, option]` (`owner poll answer (Cloud Chat)` for a vote cast in Cloud Chat, `owner poll answer (Cloud SI)` for one cast in Cloud SI, `message id ?` when the id is unknown). Act on the vote; do not ask again in text.",
+   "name": "Polls are only for approvals (thread 27), of an action that a refusal or a hook requires the owner to approve. The poll is stated as \"approve X: yes/no\" with the options \"yes\" and \"no\", and nothing else: no design, priority, trade-off or scope question, which Fable decides (rule 4). Send it with `devops.telegram.send_poll` (#2087; params: question, options[2..10], allows_multiple_answers, chat_id, thread_id, details_file; non-anonymous; also published as a real poll in Cloud Chat). Every poll question carries the session tag `[c3:xxxxxx]` (question at most 300 characters, options at most 100): the relay hook routes the owner's vote back to the asking session by it, or by the poll message id the session logged, and prints one line `C3BOT [c3:xxxxxx] owner poll answer to message id N (\"question\"): option[, option]` (`owner poll answer (Cloud Chat)` for a vote cast in Cloud Chat, `owner poll answer (Cloud SI)` for one cast in Cloud SI, `message id ?` when the id is unknown). Act on the vote; do not ask again in text.",
    "why": "owner order 2026-12-11, a tap answers faster than typing and names the exact choice.",
    "guard": "hooks/tests/relay-inbox.sh (poll cases), cloudy-u-containers test-telegram-poll.mts, relay polls tests and parity",
    "description": "c3-bot relay inbox (#1795, instant push #2065)",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-30T08:41:57Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2950,7 +2967,7 @@
    "guard": "test-claude-sot.sh, hooks/tests/relay-inbox.sh",
    "description": "c3-bot relay inbox (#1795, instant push #2065)",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-30T08:41:57Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2967,7 +2984,7 @@
    "guard": "hooks/tests/relay-inbox.sh",
    "description": "c3-bot relay inbox (#1795, instant push #2065)",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-30T08:41:57Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -2984,7 +3001,7 @@
    "guard": "hooks/tests/relay-inbox.sh (watch cases), relay readscope.test.js (long-poll wakes in under 2 s)",
    "description": "c3-bot relay inbox (#1795, instant push #2065)",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-30T08:41:57Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -3001,7 +3018,7 @@
    "guard": "hooks/tests/relay-inbox.sh",
    "description": "c3-bot relay inbox (#1795, instant push #2065)",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-30T08:41:57Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -3018,7 +3035,7 @@
    "guard": "cloudy-u-containers infra-ops_c3bot-relay test/readscope.test.js",
    "description": "c3-bot relay inbox (#1795, instant push #2065)",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-30T08:41:57Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -3035,7 +3052,7 @@
    "guard": "hook no-secrets-commit",
    "description": "c3-bot relay inbox (#1795, instant push #2065)",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-30T08:41:57Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -3052,7 +3069,7 @@
    "guard": "hooks/tests/relay-inbox.sh (no send_later, no loop)",
    "description": "c3-bot relay inbox (#1795, instant push #2065)",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-30T08:41:57Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -3069,7 +3086,7 @@
    "guard": "hooks/tests/relay-inbox.sh (no send_later, no loop text)",
    "description": "c3-bot relay inbox (#1795, instant push #2065)",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-30T08:41:57Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -3086,7 +3103,7 @@
    "guard": "hooks/tests/relay-inbox.sh (RENEW cases)",
    "description": "c3-bot relay inbox (#1795, instant push #2065)",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-30T08:41:57Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -3103,7 +3120,7 @@
    "guard": "hooks/tests/relay-inbox.sh",
    "description": "c3-bot relay inbox (#1795, instant push #2065)",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-30T08:41:57Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -3120,7 +3137,7 @@
    "guard": "hooks/tests/relay-inbox.sh checks argv and output",
    "description": "c3-bot relay inbox (#1795, instant push #2065)",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-30T08:41:57Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -3137,7 +3154,7 @@
    "guard": "hooks/tests/relay-inbox.sh (one winner, reply routing)",
    "description": "c3-bot relay inbox (#1795, instant push #2065)",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-30T08:41:57Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -3154,7 +3171,7 @@
    "guard": "hooks/tests/relay-inbox.sh",
    "description": "c3-bot relay inbox (#1795, instant push #2065)",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-30T08:41:57Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -3171,7 +3188,7 @@
    "guard": "relay test in cloudy-u-containers infra-ops_c3bot-relay",
    "description": "c3-bot relay inbox (#1795, instant push #2065)",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-30T08:41:57Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -3188,7 +3205,7 @@
    "guard": "hooks/tests/relay-inbox.sh (shared host case)",
    "description": "c3-bot relay inbox (#1795, instant push #2065)",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-30T08:41:57Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -3205,7 +3222,7 @@
    "guard": "hooks/tests/relay-inbox.sh",
    "description": "c3-bot relay inbox (#1795, instant push #2065)",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-30T08:41:57Z",
    "loaded_by": [
     "orchestration"
    ]
@@ -3222,7 +3239,7 @@
    "guard": "hooks no-branch-create, main-only-push. Every agent works in its own detached worktree and pushes HEAD:main; staging is by explicit path only (rules/agents.md; hook no-git-add-all)",
    "description": "Hard rule 1",
    "version": "2.0.0",
-   "last_deploy": "2026-12-30T07:44:51Z",
+   "last_deploy": "2026-12-30T08:41:57Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3240,7 +3257,7 @@
    "guard": "hook no-secrets-commit",
    "description": "Hard rule 2",
    "version": "2.0.0",
-   "last_deploy": "2026-12-30T07:44:51Z",
+   "last_deploy": "2026-12-30T08:41:57Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3258,7 +3275,7 @@
    "guard": "none",
    "description": "Hard rule 3",
    "version": "2.0.0",
-   "last_deploy": "2026-12-30T07:44:51Z",
+   "last_deploy": "2026-12-30T08:41:57Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3271,12 +3288,12 @@
    "plugin": "c3-infra",
    "hard": true,
    "id": "hard-4",
-   "name": "The owner is never asked anything. Every question (design, priority, trade-off, scope) is decided by a Fable subagent; the main session follows the decision, then informs the owner in one or two lines. A tool call refused by auto mode or a hook is reported once, as a plain statement of what is blocked and what single word from the owner would lift it, never as a question and never repeated; move on to other work. Never split or reshape a change to slip under a guard or refusal. Decide, deploy, verify, record each decision in the ticket's STATUS line and the session report, without waiting for a reply. The C3 infra bot (`infra_devops telegram_send`) carries only reports the owner asked for, never questions, decision logs or progress (rules/relay-inbox.md).",
+   "name": "The owner is never asked anything. Every question (design, priority, trade-off, scope) is decided by a Fable subagent; the main session follows the decision, then informs the owner in one or two lines. A tool call refused by auto mode or a hook is reported once, as a plain statement of what is blocked and what single word from the owner would lift it, never as a question and never repeated; move on to other work. Never split or reshape a change to slip under a guard or refusal. Decide, deploy, verify, record each decision in the ticket's STATUS line and the session report, without waiting for a reply. The C3 infra bot (`infra_devops telegram_send`) carries decisions taken and reports the owner asked for, never a question or progress; its only poll is \"approve X: yes/no\" for an action a refusal or hook requires the owner to approve (rules/relay-inbox.md).",
    "why": "owner order, a question or a silent workaround costs the owner more than a reversible decision.",
    "guard": "hook owner-auto-answer",
    "description": "Hard rule 4",
    "version": "2.0.0",
-   "last_deploy": "2026-12-30T07:44:51Z",
+   "last_deploy": "2026-12-30T08:41:57Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3294,7 +3311,7 @@
    "guard": "none",
    "description": "Hard rule 5",
    "version": "2.0.0",
-   "last_deploy": "2026-12-30T07:44:51Z",
+   "last_deploy": "2026-12-30T08:41:57Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3312,7 +3329,7 @@
    "guard": "none",
    "description": "Hard rule 6",
    "version": "2.0.0",
-   "last_deploy": "2026-12-30T07:44:51Z",
+   "last_deploy": "2026-12-30T08:41:57Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3330,7 +3347,7 @@
    "guard": "test-backlog-metadata.sh, hooks ticket-guard, backlog-session-start, backlog-stop-push",
    "description": "Hard rule 7",
    "version": "2.0.0",
-   "last_deploy": "2026-12-30T07:44:51Z",
+   "last_deploy": "2026-12-30T08:41:57Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3348,7 +3365,7 @@
    "guard": "hook no-local-gradle",
    "description": "Hard rule 8",
    "version": "2.0.0",
-   "last_deploy": "2026-12-30T07:44:51Z",
+   "last_deploy": "2026-12-30T08:41:57Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3366,7 +3383,7 @@
    "guard": "hook ticket-guard, test-backlog-metadata.sh",
    "description": "Hard rule 9",
    "version": "2.0.0",
-   "last_deploy": "2026-12-30T07:44:51Z",
+   "last_deploy": "2026-12-30T08:41:57Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3384,7 +3401,7 @@
    "guard": "none",
    "description": "Hard rule 10",
    "version": "2.0.0",
-   "last_deploy": "2026-12-30T07:44:51Z",
+   "last_deploy": "2026-12-30T08:41:57Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3402,7 +3419,7 @@
    "guard": "hooks no-pkill-pgrep-f, no-glob-rm-tmp",
    "description": "Hard rule 11",
    "version": "2.0.0",
-   "last_deploy": "2026-12-30T07:44:51Z",
+   "last_deploy": "2026-12-30T08:41:57Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3420,7 +3437,7 @@
    "guard": "per-repo byte-equal guards",
    "description": "Hard rule 12",
    "version": "2.0.0",
-   "last_deploy": "2026-12-30T07:44:51Z",
+   "last_deploy": "2026-12-30T08:41:57Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3438,7 +3455,7 @@
    "guard": "guard.sh lean-agent check",
    "description": "Hard rule 13",
    "version": "2.0.0",
-   "last_deploy": "2026-12-30T07:44:51Z",
+   "last_deploy": "2026-12-30T08:41:57Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3456,7 +3473,7 @@
    "guard": "fleet-addressing guard in cloudy-u-containers CI",
    "description": "Hard rule 13",
    "version": "2.0.0",
-   "last_deploy": "2026-12-30T07:44:51Z",
+   "last_deploy": "2026-12-30T08:41:57Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3474,7 +3491,7 @@
    "guard": "settings.json deniedMcpServers",
    "description": "Hard rule 14",
    "version": "2.0.0",
-   "last_deploy": "2026-12-30T07:44:51Z",
+   "last_deploy": "2026-12-30T08:41:57Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3492,7 +3509,7 @@
    "guard": "none",
    "description": "Hard rule 15",
    "version": "2.0.0",
-   "last_deploy": "2026-12-30T07:44:51Z",
+   "last_deploy": "2026-12-30T08:41:57Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3510,7 +3527,7 @@
    "guard": "none",
    "description": "Hard rule 16",
    "version": "2.0.0",
-   "last_deploy": "2026-12-30T07:44:51Z",
+   "last_deploy": "2026-12-30T08:41:57Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3528,7 +3545,7 @@
    "guard": "the #2456 hand-made-web guard and wasm-purity-guard",
    "description": "Hard rule 17",
    "version": "2.0.0",
-   "last_deploy": "2026-12-30T07:44:51Z",
+   "last_deploy": "2026-12-30T08:41:57Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3546,7 +3563,7 @@
    "guard": "none",
    "description": "Hard rule 18",
    "version": "2.0.0",
-   "last_deploy": "2026-12-30T07:44:51Z",
+   "last_deploy": "2026-12-30T08:41:57Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -3567,7 +3584,7 @@
     "Delivery"
    ],
    "version": "2.0.0",
-   "last_deploy": "2026-12-30T07:44:51Z",
+   "last_deploy": "2026-12-30T08:41:57Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -4509,6 +4526,6 @@
   "in_sync": 49,
   "total": 63,
   "drifted": [],
-  "checked_at": "2026-12-30T08:37:34Z"
+  "checked_at": "2026-12-30T16:36:56Z"
  }
 }

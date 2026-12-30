@@ -46,3 +46,10 @@ internal actual fun calcChinese(d: LocalDate): Calendars.Chinese? = runCatching 
     Calendars.Chinese(c.get(android.icu.util.Calendar.YEAR), c.get(android.icu.util.Calendar.MONTH) + 1,
         c.get(android.icu.util.Calendar.IS_LEAP_MONTH) == 1, c.get(android.icu.util.Calendar.DAY_OF_MONTH))
 }.getOrNull()
+
+internal actual fun calcDecl(name: String): String = declText(
+    when (name) {
+        "sound" -> BuildConfig.SOUND_CONFIG_B64
+        else -> error("no declaration $name")
+    },
+)
