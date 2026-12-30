@@ -10,6 +10,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import com.diegonmarcos.cloudc3.pages.C3NestedRows
+import com.diegonmarcos.cloudc3.pages.C3PageState
+import com.diegonmarcos.cloudc3.pages.C3PagedRows
+import com.diegonmarcos.cloudc3.pages.C3ParentRows
+import com.diegonmarcos.cloudc3.pages.NestedPages
+import com.diegonmarcos.cloudc3.pages.asRows
+import com.diegonmarcos.cloudc3.pages.platformAiPanel
+import com.diegonmarcos.superapp.bottomnav.NavPage
+import com.diegonmarcos.superapp.bottomnav.TopBarSettings
+import com.diegonmarcos.superapp.bottomnav.rememberAccountLauncher
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -228,22 +239,98 @@ private val PAGE_MARKS: Map<String, Modifier> by lazy {
 }
 
 /**
- * #2358 web.entry: one declared page of build.json::ui drawn by the APK's own shared screens (partial mode #2351: the generated host draws the
- * navigation and lists every page not in web.screens_on_web as on the APK only). A link inside a page moves here; [start] moving resets it.
+ * #2358 #2490 web.entry: the app in the browser. The first row, the bottom island and the drawer are the APK's own [C3Chrome]; under it the section's
+ * declared rows ([C3SectionPages]) and, per page, the APK's own shared screens. [start] is a deep link ("" or null = ui.default_section).
  */
 @Composable
 fun AppRoot(platform: AppPlatform, start: String?) {
     if (!FleetPlatform.isInstalled) FleetPlatform.install(platform)
-    var page by remember(start) {
+    var place by remember(start) {
         DeployContainers.request(start)   // #2481 an old Cont-Declared / Cont-Deployed link opens its subpage
-        mutableStateOf(start?.let { C3Nav.resolvePath(Declarations.nav, Declarations.aliases, it)?.page } ?: start ?: "home")
+        val asked = C3Nav.resolvePath(Declarations.nav, Declarations.aliases, start) ?: C3Nav.start(Declarations.nav, Declarations.aliases)
+        mutableStateOf(NavHierarchy.place(Declarations.hierarchy, asked ?: C3Nav.Target(Declarations.defaultTab)))
+    }
+    // the page the rows resolved to, for the drawer and the title path; the serial re-keys the rows on every navigation
+    var shown by remember(place) { mutableStateOf(place.page) }
+    var serial by remember { mutableStateOf(0) }
+    val go: (C3Nav.Target) -> Unit = { to -> place = NavHierarchy.place(Declarations.hierarchy, to); serial++ }
+    val open: (String) -> Unit = { target ->
+        DeployContainers.request(target)
+        C3Nav.resolvePath(Declarations.nav, Declarations.aliases, target)?.let(go)
     }
     CompositionLocalProvider(LocalAppPlatform provides platform) {
         CloudKitTheme(palette()) {
-            Box(Modifier.fillMaxSize().themeBackground(dark = true).then(PAGE_MARKS[page] ?: Modifier)) {
-                val open: (String) -> Unit = { target -> DeployContainers.request(target); C3Nav.resolvePath(Declarations.nav, Declarations.aliases, target)?.let { page = it.page ?: it.section } }
-                if (page in PAGE_MARKS) Body(page, platform, open) else ApkOnly(page, platform)
+            Box(Modifier.fillMaxSize().themeBackground(dark = true)) {
+                C3Chrome(
+                    selectedTab = place.section,
+                    selectedPage = shown,
+                    onOpen = go,
+                    onAccount = rememberAccountLauncher(),
+                    onConfigs = { go(C3Nav.Target(TopBarSettings.CONFIGS)) },
+                    aiPanel = { platformAiPanel() },
+                ) {
+                    key(place, serial) {
+                        C3SectionPages(place.section, place.page, onShown = { shown = it }) { page ->
+                            Box(Modifier.fillMaxSize().then(PAGE_MARKS[page] ?: Modifier)) {
+                                if (page in PAGE_MARKS) Body(page, platform, open) else ApkOnly(page, platform)
+                            }
+                        }
+                    }
+                }
             }
+        }
+    }
+}
+
+/**
+ * The declared rows of a section, as the APK's paged tabs draw them (the shared [C3PagedRows], [C3NestedRows] and [C3ParentRows]): [page] draws the
+ * deepest selected page. A section without pages (Home) is its own page.
+ */
+@Composable
+private fun C3SectionPages(sectionId: String, want: String?, onShown: (String) -> Unit, page: @Composable (String) -> Unit) {
+    val section = Declarations.nav.section(sectionId)
+    if (section == null || section.pages.isEmpty()) {
+        page(sectionId)
+        return
+    }
+    val parents = remember(sectionId) { C3ParentRows(sectionId) }
+    val state = remember(sectionId) {
+        C3PageState({ section.pages }) { id -> id?.let(parents::follow) }.also { state ->
+            state.select(want ?: section.pages.first().id)
+            if (state.selected == null) state.select(section.pages.first().id)
+            if (want != null) parents.restore(want, hasSelection = state.has(want)) { state.select(it) }
+        }
+    }
+    Column(Modifier.fillMaxSize()) {
+        parents.Strip { state.select(it) }
+        val hosts = parents.hosts
+        if (hosts.isNotBlank()) {
+            // Infra > Diagrams draws the hosted section whole, with its own rows
+            Box(Modifier.weight(1f)) { C3SectionPages(hosts, parents.hostedPage.ifBlank { null }, onShown, page) }
+        } else {
+            val rows = parents.section()
+            val grouped = rows.asRows()
+            C3PagedRows(declared = section.pages, state = state, grouped = grouped) { id, leaf, leafPage, deep, modifier ->
+                Box(modifier) {
+                    if (leaf != null && leafPage != null && leafPage.pages.isNotEmpty()) C3Nested(leafPage.pages, leaf, deep, onShown, page)
+                    else {
+                        val shown = leaf ?: id
+                        LaunchedEffect(shown) { onShown(shown) }
+                        key(shown) { page(shown) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** #2047 a nested page's own strip, to any depth. */
+@Composable
+private fun C3Nested(kids: List<NavPage>, pageId: String, deep: String?, onShown: (String) -> Unit, page: @Composable (String) -> Unit) {
+    C3NestedRows(kids, pageId, deep, onShown) { cur, modifier ->
+        Box(modifier) {
+            if (cur.pages.isNotEmpty()) C3Nested(cur.pages, cur.id, deep?.takeIf { NestedPages.holds(cur.pages, it) }, onShown, page)
+            else key(cur.id) { page(cur.id) }
         }
     }
 }

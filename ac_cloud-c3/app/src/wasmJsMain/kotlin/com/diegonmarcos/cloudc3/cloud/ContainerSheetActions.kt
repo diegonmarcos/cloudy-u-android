@@ -9,7 +9,7 @@ import com.diegonmarcos.fleet.platform.LocalAppPlatform
 
 /** #2358 the browser Actions tab: open and copy work; what needs the fleet bearer the phone holds is declared as needing the device. */
 @Composable
-fun platformContainerActions(
+actual fun platformContainerActions(
     name: String, vm: String, service: String,
     pub: Services.PublicService?, priv: Services.PrivateService?, openUrl: String,
     onOpenUrl: (String) -> Unit, onDismiss: () -> Unit,

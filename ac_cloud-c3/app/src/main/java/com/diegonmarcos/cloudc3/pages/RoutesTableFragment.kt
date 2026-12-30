@@ -36,7 +36,7 @@ class PrefsRoutesStateStore(context: Context) : RoutesStateStore {
 
 /** The Android [RoutesTableIo]: the system clipboard and share sheet, the Storage Access Framework document picker, the system Back. */
 @Composable
-fun platformRoutesTableIo(): RoutesTableIo {
+actual fun platformRoutesTableIo(): RoutesTableIo {
     val ctx = LocalContext.current
     var csv by remember { mutableStateOf("") }
     val saver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
