@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,12 +18,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -36,6 +39,10 @@ internal fun BankCardView(
     isExpanded: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    if (card.image.isNotEmpty()) {
+        ArtCard(card, modifier)
+        return
+    }
     val base  = Color(card.accent.toULong().toLong())
     val light = Color(
         red   = (base.red   + 0.18f).coerceAtMost(1f),
@@ -139,6 +146,27 @@ private fun ChipIcon() {
     }
 }
 
+/** #2489 a pay card as its own art, with the name, the linked account and the private line read at runtime. */
+@Composable
+private fun ArtCard(card: WalletStore.Card, modifier: Modifier) {
+    val ctx = LocalContext.current
+    val served by PayDetails.live(ctx)
+    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+        Box(Modifier.aspectRatio(CARD_RATIO).clip(RoundedCornerShape(16.dp))) {
+            AssetImage(card.image, Modifier.fillMaxSize())
+            Column(
+                modifier = Modifier.align(Alignment.BottomStart).padding(10.dp)
+                    .clip(RoundedCornerShape(8.dp)).background(Color(0x99000000)).padding(horizontal = 8.dp, vertical = 4.dp),
+            ) {
+                Text(card.brand, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Text("${PayDetails.line(card, served)} · ${card.account}", color = Color.White, fontSize = 11.sp)
+            }
+        }
+    }
+}
+
+private const val CARD_RATIO = 1.586f
+
 // ─── Transit pass ────────────────────────────────────────────────────────────
 
 @Composable
@@ -159,6 +187,7 @@ internal fun TransitPassView(
             .clip(RoundedCornerShape(20.dp))
             .background(Brush.verticalGradient(listOf(dark, accent))),
     ) {
+        PlainImage(card.kind, back = false, modifier = Modifier.fillMaxSize())
         Column(modifier = Modifier.fillMaxSize()) {
             // Header band
             Row(
@@ -238,6 +267,7 @@ internal fun MembershipCardView(
             .clip(RoundedCornerShape(20.dp))
             .background(Brush.linearGradient(listOf(accent, light, accent))),
     ) {
+        PlainImage(card.kind, back = false, modifier = Modifier.fillMaxSize())
         // Diagonal gloss strip top-right
         Box(
             modifier = Modifier

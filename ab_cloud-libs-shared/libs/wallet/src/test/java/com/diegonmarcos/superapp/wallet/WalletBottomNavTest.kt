@@ -88,7 +88,6 @@ class WalletBottomNavTest {
     private var tab by mutableStateOf(WalletTab.Pay)
     private var collapsed by mutableStateOf(false)
     private val picked = mutableListOf<WalletTab>()
-    private var meLaunches = 0
     private lateinit var host: View
 
     private val res get() = RuntimeEnvironment.getApplication().resources
@@ -104,7 +103,6 @@ class WalletBottomNavTest {
                     nav = nav,
                     selected = tab,
                     onSelect = { picked += it; tab = it },
-                    onOpenMe = { meLaunches++ },
                     collapsed = collapsed,
                     modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
                 )
@@ -143,9 +141,9 @@ class WalletBottomNavTest {
 
     @Test
     fun `the bar is the declared bottom_nav, in order, and the wallet knows every one`() {
-        assertEquals(listOf("ids", "pay", "me", "vcards", "events"), items.map { it.name })
-        assertTrue("an item has no wallet destination and is not Me: ${items.filter { it.tab == null }.map { it.name }}",
-            items.filter { it.tab == null }.map { it.name } == listOf("me"))
+        assertEquals(listOf("ids", "pay", "home", "vcards", "events"), items.map { it.name })
+        assertTrue("an item has no wallet destination: ${items.filter { it.tab == null }.map { it.name }}",
+            items.all { it.tab != null })
         assertEquals("the wallet opens on ui.default_section", WalletTab.Pay, nav.default()?.id?.let(::walletTabOf))
     }
 
@@ -186,22 +184,13 @@ class WalletBottomNavTest {
     }
 
     @Test
-    fun `a tab tap moves the pill, Me launches and the pill stays`() {
+    fun `a tab tap moves the pill`() {
         show(WalletTab.Pay)
-        val target = items.last { it.tab != null && it.tab != WalletTab.Pay }
+        val target = items.last { it.tab != WalletTab.Pay }
         compose.onNodeWithTag(BottomNavTags.item(target.name), useUnmergedTree = true).performClick()
         compose.waitForIdle()
         assertEquals("a tap on ${target.name} did not select its tab", listOf(target.tab), picked)
         assertTrue("the pill did not move to ${target.name}", same(probe(paint(), target), pill))
-
-        val me = items.first { it.tab == null }
-        compose.onNodeWithTag(BottomNavTags.item(me.name), useUnmergedTree = true).performClick()
-        compose.waitForIdle()
-        assertEquals("${me.name} did not launch", 1, meLaunches)
-        assertEquals("${me.name} selected a tab inside the wallet", listOf(target.tab), picked)
-        val bmp = paint()
-        assertTrue("the pill left ${target.name}", same(probe(bmp, target), pill))
-        assertTrue("${me.name} lit up", same(probe(bmp, me), fill))
     }
 
     @Test

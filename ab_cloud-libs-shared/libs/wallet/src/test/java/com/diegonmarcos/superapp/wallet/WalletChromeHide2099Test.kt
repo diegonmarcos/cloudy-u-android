@@ -68,7 +68,7 @@ class WalletChromeHide2099Test {
             CompositionLocalProvider(LocalNavChromeCollapse provides collapse) {
                 Column(Modifier.fillMaxSize()) {
                     Box(Modifier.weight(1f).fillMaxWidth().testTag("content"))
-                    WalletBottomNav(nav = nav, selected = WalletTab.Pay, onSelect = {}, onOpenMe = {}, collapsed = collapse.collapsed)
+                    WalletBottomNav(nav = nav, selected = WalletTab.Pay, onSelect = {}, collapsed = collapse.collapsed)
                 }
             }
         }

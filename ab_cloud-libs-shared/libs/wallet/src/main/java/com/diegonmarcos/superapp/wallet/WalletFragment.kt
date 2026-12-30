@@ -1,8 +1,5 @@
 package com.diegonmarcos.superapp.wallet
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -30,12 +27,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,7 +37,6 @@ import com.diegonmarcos.superapp.bottomnav.BottomNavCollapse
 import com.diegonmarcos.superapp.bottomnav.NavDecl
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -121,7 +113,8 @@ private fun WalletScreen(modeState: MutableState<WalletMode>) {
         val (vc, rest) = raw.partition { it.kind == "vcard" }
         vc + rest
     }
-    var cards by remember { mutableStateOf(orderedCards(WalletStore.all(ctx))) }
+    val links = remember(ctx) { (ctx as? WalletHost)?.linkVcards.orEmpty().map { it.card() } }
+    var cards by remember { mutableStateOf(orderedCards(WalletStore.all(ctx) + links)) }
     var mode  by modeState
     // #868 the bar and the Events strip are build.json::ui, as the host baked it; the wallet opens on
     // ui.default_section.
@@ -133,17 +126,16 @@ private fun WalletScreen(modeState: MutableState<WalletMode>) {
     var bookingsShowArchive by remember { mutableStateOf(false) }
     var showAddSheet        by remember { mutableStateOf(false) }
 
-    val refresh: () -> Unit = { cards = orderedCards(WalletStore.all(ctx)) }
+    val refresh: () -> Unit = { cards = orderedCards(WalletStore.all(ctx) + links) }
 
     // ── Tab filtering ──────────────────────────────────────────────────────
     val bankingKinds = setOf("credit", "debit", "virtual_debit")
-    val vcardKinds   = setOf("vcard", "vcard_imported")
     val passKinds    = setOf("transit", "gym")
 
     val cardsForTab = remember(cards, tab, ticketsSub, ticketsShowArchive, bookingsShowArchive) {
         when (tab) {
             WalletTab.Pay   -> cards.filter { !it.isTicket && it.category.isEmpty() && it.kind in bankingKinds }
-            WalletTab.IDs     -> cards.filter { it.category == "id" || it.category == "doc" || it.kind in vcardKinds }
+            WalletTab.IDs     -> idCards(cards, CountryFilter.All)
             WalletTab.Tickets -> when (ticketsSub) {
                 TicketsSubTab.Events   -> cards.filter {
                     it.isTicket && (if (ticketsShowArchive) it.isPastTicket else !it.isPastTicket)
@@ -154,9 +146,8 @@ private fun WalletScreen(modeState: MutableState<WalletMode>) {
                 TicketsSubTab.Passes   -> cards.filter { !it.isTicket && it.kind in passKinds }
                 TicketsSubTab.Calendar -> cards.filter { it.isTicket }
             }
-            // Vcards holds no WalletStore cards at all — its deck is declared
-            // in build.json::ui.socials, so there is nothing here to filter.
-            WalletTab.Vcards  -> emptyList()
+            WalletTab.Vcards  -> vcardCards(cards, CountryFilter.All)
+            WalletTab.Home    -> emptyList()
             WalletTab.Config  -> emptyList()
         }
     }
@@ -173,13 +164,9 @@ private fun WalletScreen(modeState: MutableState<WalletMode>) {
     val onOpenVcard: () -> Unit = { (ctx as? WalletHost)?.onOpenVcard() }
 
     /**
-     * The "Me" pill leaves this app: cloud-me owns the personal-administration
-     * surface (Buro / Agenda / Me / Projects / Studying) that the wallet
-     * deliberately does not. Package comes from build.json
-     * (ui.me_app_package), not a literal — repointing it must be a JSON edit.
-     *
-     * Not installed is the ordinary case, not an error: the constellation is
-     * installed piecemeal. Say so and stay put rather than throwing.
+     * The Home grid's "Me" tile leaves this app: cloud-me owns the personal-administration
+     * surface the wallet deliberately does not. Package comes from build.json
+     * (ui.me_app_package), not a literal. Not installed is the ordinary case, not an error.
      */
     val onOpenMe: () -> Unit = {
         val pkg = BuildConfig.UI_ME_APP_PACKAGE
@@ -192,6 +179,17 @@ private fun WalletScreen(modeState: MutableState<WalletMode>) {
             android.widget.Toast
                 .makeText(ctx, "Cloud Me is not installed", android.widget.Toast.LENGTH_SHORT)
                 .show()
+        }
+    }
+
+    val onHomeTile: (String, String) -> Unit = { section, page ->
+        val target = walletTabOf(section)
+        if (target == null) {
+            onOpenMe()
+        } else {
+            tab = target
+            mode = WalletMode.Idle
+            if (target == WalletTab.Tickets) ticketsSub = walletSubTabOf(page)
         }
     }
 
@@ -251,7 +249,15 @@ private fun WalletScreen(modeState: MutableState<WalletMode>) {
                         }
                     }
                     else -> when (tab) {
-                        WalletTab.Vcards -> WalletVcardsTab()
+                        WalletTab.Vcards -> WalletDocumentsTab(
+                            cards = cardsForTab,
+                            vcards = true,
+                            onCardTap = { mode = WalletMode.Full(it.id) },
+                        )
+                        WalletTab.Home -> (ctx as? WalletHost)?.HomeGrid(
+                            nav.sections.filter { it.id != WalletTab.Home.section },
+                            onHomeTile,
+                        )
                         WalletTab.Config -> WalletSystemConfigTab(onImported = refresh)
 
                         WalletTab.Tickets -> when (ticketsSub) {
@@ -299,8 +305,9 @@ private fun WalletScreen(modeState: MutableState<WalletMode>) {
                             }
                         }
 
-                        WalletTab.IDs -> WalletIdsTab(
-                            allIds    = cardsForTab,
+                        WalletTab.IDs -> WalletDocumentsTab(
+                            cards     = cardsForTab,
+                            vcards    = false,
                             onCardTap = { mode = WalletMode.Full(it.id) },
                         )
 
@@ -333,7 +340,6 @@ private fun WalletScreen(modeState: MutableState<WalletMode>) {
                     nav = nav,
                     selected = tab,
                     collapsed = collapse.collapsed,
-                    onOpenMe = onOpenMe,
                     onSelect = { next ->
                         if (next != tab) {
                             tab  = next
@@ -437,93 +443,6 @@ private fun WalletSystemConfigTab(onImported: () -> Unit) {
                 }
             }
         }
-        item { Spacer(modifier = Modifier.height(8.dp)) }
-        item { LogcatSection() }
-    }
-}
-
-@Composable
-private fun LogcatSection() {
-    val lines by LogStore.lines.collectAsState()
-    val ctx = LocalContext.current
-    ConfigSection(title = "Debug Log (WebView)") {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                "${lines.size} lines",
-                color = Color(0x88FFFFFF),
-                fontSize = 12.sp,
-                modifier = Modifier.weight(1f),
-            )
-            Text(
-                "Copy",
-                color = Color(0xFF7C3AED),
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier
-                    .clickable {
-                        val clip = lines.joinToString("\n")
-                        val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                        cm.setPrimaryClip(ClipData.newPlainText("wallet_log", clip))
-                    }
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
-            )
-            Text(
-                "Clear",
-                color = Color(0xFFFF6B6B),
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier
-                    .clickable { LogStore.clear() }
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
-            )
-        }
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .height(320.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .background(Color(0xFF060606)),
-        ) {
-            SelectionContainer {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(8.dp),
-                ) {
-                    if (lines.isEmpty()) {
-                        Text(
-                            "No logs yet — open the 3D-r card view.",
-                            color = Color(0x44FFFFFF),
-                            fontSize = 11.sp,
-                            fontFamily = FontFamily.Monospace,
-                        )
-                    } else {
-                        lines.forEach { line ->
-                            Text(
-                                line,
-                                color = when {
-                                    line.startsWith("[ERROR]") -> Color(0xFFFF6B6B)
-                                    line.startsWith("[WARN]")  -> Color(0xFFFFD93D)
-                                    line.startsWith("[NAV]")   -> Color(0xFF64B5F6)
-                                    else                      -> Color(0xFF8AFF8A)
-                                },
-                                fontSize = 10.sp,
-                                fontFamily = FontFamily.Monospace,
-                                lineHeight = 14.sp,
-                            )
-                        }
-                    }
-                }
-            }
-        }
-        Spacer(Modifier.height(8.dp))
     }
 }
 
