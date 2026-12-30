@@ -16,15 +16,19 @@ object Launch {
     fun worldFromLink(scheme: String?, host: String?, path: String?): String? =
         if (scheme == SCHEME && host == HOST_WORLD) path?.trim('/')?.takeIf { it.isNotEmpty() } else null
 
-    data class Start(val section: String, val worldId: String?)
+    /** [page] = the sub-page asked for by its id (#2501: galaxys, favs), else null. */
+    data class Start(val section: String, val worldId: String?, val page: String? = null)
 
-    fun resolve(section: String?, world: String?, sections: Set<String>, worlds: Set<String>, default: String): Start {
+    /** [pages] = sub-page id to the section that declares it; a sub-page id names its section. */
+    fun resolve(section: String?, world: String?, sections: Set<String>, worlds: Set<String>, default: String, pages: Map<String, String> = emptyMap()): Start {
         val w = world?.takeIf { it in worlds }
+        val page = section?.takeIf { w == null && it !in sections && it in pages }
         val s = when {
             w != null -> Decl.SECTION_GALAXY
             section != null && section in sections -> section
+            page != null -> pages.getValue(page)
             else -> default
         }
-        return Start(s, w)
+        return Start(s, w, page)
     }
 }

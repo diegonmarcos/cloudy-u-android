@@ -45,6 +45,8 @@ class MediaPlayerOverlay(private val act: Activity, private val host: WebView, p
     private var fullscreenCb: WebChromeClient.CustomViewCallback? = null
     private var fsHolder: FrameLayout? = null
     private var videoId = ""
+    /** #2490 the shared Media tab hears that the player closed. */
+    var onClosed: () -> Unit = {}
     private var mode = MODE_INLINE
     private var rect = intArrayOf(0, 0, 0, 0)
     @Volatile private var lastPos = 0.0
@@ -118,6 +120,7 @@ class MediaPlayerOverlay(private val act: Activity, private val host: WebView, p
         web.loadUrl("about:blank")
         frame.visibility = View.GONE
         videoId = ""
+        onClosed()
         act.window.decorView.post { host.evaluateJavascript("if (window.MediaUI) MediaUI.onPlayerClosed()", null) }
     }
 

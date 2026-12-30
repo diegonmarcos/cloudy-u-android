@@ -691,7 +691,16 @@ class LoggedInFlowNode(
             ) { contentModifier ->
                 Box(modifier = contentModifier) {
                     val ftueState by ftueService.state.collectAsState()
-                    BackstackView(transitionHandler = rememberLoggedInFlowTransitionHandler(backstack))
+                    val stack by backstack.elements.collectAsState()
+                    val active = stack.lastOrNull { it.targetState == ACTIVE }?.key?.navTarget
+                    FleetChrome(
+                        shown = active is NavTarget.Home || active is NavTarget.Settings,
+                        inSettings = active is NavTarget.Settings,
+                        onChats = { if (active is NavTarget.Settings) backstack.pop() },
+                        onSettings = { backstack.push(NavTarget.Settings()) },
+                    ) {
+                        BackstackView(transitionHandler = rememberLoggedInFlowTransitionHandler(backstack))
+                    }
                     if (ftueState is FtueState.Complete) {
                         PermanentChild(permanentNavModel = permanentNavModel, navTarget = NavTarget.LoggedInPermanent)
                     }
