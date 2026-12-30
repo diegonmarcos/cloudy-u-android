@@ -1,6 +1,7 @@
 package com.diegonmarcos.superapp.contacts
 
-import java.security.MessageDigest
+import kotlin.math.abs
+import kotlin.math.sin
 
 /**
  * Folds RawContacts from every source (device, Gmail, LinkedIn, Instagram,
@@ -98,17 +99,17 @@ object MergeEngine {
         val emails = LinkedHashMap<String, String>()
         val urls = LinkedHashSet<String>()
         val handles = LinkedHashMap<String, String>()
-        val sources = sortedSetOf<String>()
+        val sources = LinkedHashSet<String>()
 
         members.forEach { c ->
             sources.add(c.source)
-            c.phones.forEach { p -> normalizePhone(p)?.let { phones.putIfAbsent(it, p) } }
-            c.emails.forEach { e -> normalizeEmail(e)?.let { emails.putIfAbsent(it, e) } }
+            c.phones.forEach { p -> normalizePhone(p)?.let { phones.getOrPut(it) { p } } }
+            c.emails.forEach { e -> normalizeEmail(e)?.let { emails.getOrPut(it) { e } } }
             urls.addAll(c.urls)
-            c.handles.forEach { (k, v) -> handles.putIfAbsent(k, v) }
+            c.handles.forEach { (k, v) -> handles.getOrPut(k) { v } }
         }
 
-        val idSeed = members.flatMap { keysFor(it) }.toSortedSet().joinToString("|")
+        val idSeed = members.flatMap { keysFor(it) }.distinct().sorted().joinToString("|")
         val id = md5Hex(idSeed).take(12)
 
         return Person(
@@ -116,7 +117,7 @@ object MergeEngine {
             name = name,
             org = org,
             title = title,
-            sources = sources.toList(),
+            sources = sources.sorted(),
             phones = phones.values.toList(),
             emails = emails.values.toList(),
             urls = urls.toList(),
@@ -124,8 +125,43 @@ object MergeEngine {
         )
     }
 
-    private fun md5Hex(s: String): String {
-        val digest = MessageDigest.getInstance("MD5").digest(s.toByteArray(Charsets.UTF_8))
-        return digest.joinToString("") { "%02x".format(it) }
+    /** MD5 as hex, in common code: the id keys the saved group assignments, so it must stay what java.security.MessageDigest gave. */
+    internal fun md5Hex(s: String): String {
+        val input = s.encodeToByteArray()
+        val blocks = (input.size + 8) / 64 + 1
+        val data = input.copyOf(blocks * 64)
+        data[input.size] = 0x80.toByte()
+        val bits = input.size.toLong() * 8
+        for (i in 0 until 8) data[data.size - 8 + i] = (bits ushr (8 * i)).toByte()
+        val shifts = intArrayOf(7, 12, 17, 22, 5, 9, 14, 20, 4, 11, 16, 23, 6, 10, 15, 21)
+        val k = IntArray(64) { (abs(sin(it + 1.0)) * 4294967296.0).toLong().toInt() }
+        val h = intArrayOf(0x67452301, 0xefcdab89.toInt(), 0x98badcfe.toInt(), 0x10325476)
+        for (block in 0 until blocks) {
+            val m = IntArray(16) { w -> (0 until 4).fold(0) { acc, i -> acc or ((data[block * 64 + w * 4 + i].toInt() and 0xff) shl (8 * i)) } }
+            var a = h[0]
+            var b = h[1]
+            var c = h[2]
+            var d = h[3]
+            for (i in 0 until 64) {
+                val f: Int
+                val g: Int
+                when (i / 16) {
+                    0 -> { f = (b and c) or (b.inv() and d); g = i }
+                    1 -> { f = (d and b) or (d.inv() and c); g = (5 * i + 1) % 16 }
+                    2 -> { f = b xor c xor d; g = (3 * i + 5) % 16 }
+                    else -> { f = c xor (b or d.inv()); g = (7 * i) % 16 }
+                }
+                val next = b + (a + f + k[i] + m[g]).rotateLeft(shifts[(i / 16) * 4 + i % 4])
+                a = d
+                d = c
+                c = b
+                b = next
+            }
+            h[0] += a
+            h[1] += b
+            h[2] += c
+            h[3] += d
+        }
+        return h.joinToString("") { word -> (0 until 4).joinToString("") { ((word ushr (8 * it)) and 0xff).toString(16).padStart(2, '0') } }
     }
 }

@@ -1,8 +1,10 @@
 package com.diegonmarcos.superapp.contacts
 
-import org.json.JSONArray
-import org.json.JSONObject
-import org.json.JSONTokener
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * Turns a social-network export file into [RawContact]s.
@@ -19,7 +21,7 @@ object SocialImport {
     data class Result(val source: String, val contacts: List<RawContact>)
 
     fun parse(text: String): Result? = try {
-        val body = text.removePrefix("﻿").trim()
+        val body = text.removePrefix("\uFEFF").trim()
         when {
             body.isEmpty() -> null
             body[0] == '[' || body[0] == '{' -> fromInstagram(body)
@@ -95,12 +97,10 @@ object SocialImport {
     // ---- Instagram --------------------------------------------------------
 
     private fun fromInstagram(body: String): Result? {
-        val entries = ArrayList<JSONObject>()
-        when (val root = JSONTokener(body).nextValue()) {
-            is JSONArray -> collectEntries(root, entries)
-            is JSONObject -> root.keys().forEach { k ->
-                (root.opt(k) as? JSONArray)?.let { collectEntries(it, entries) }
-            }
+        val entries = ArrayList<JsonObject>()
+        when (val root = Json.parseToJsonElement(body)) {
+            is JsonArray -> collectEntries(root, entries)
+            is JsonObject -> root.values.forEach { v -> (v as? JsonArray)?.let { collectEntries(it, entries) } }
             else -> return null
         }
         if (entries.isEmpty()) return null
@@ -119,23 +119,21 @@ object SocialImport {
         return Result("instagram", out)
     }
 
-    private fun collectEntries(arr: JSONArray, into: MutableList<JSONObject>) {
-        for (i in 0 until arr.length()) {
-            val o = arr.optJSONObject(i) ?: continue
-            if (o.has("string_list_data") || o.has("title")) into += o
-        }
+    private fun collectEntries(arr: JsonArray, into: MutableList<JsonObject>) {
+        arr.filterIsInstance<JsonObject>().forEach { if ("string_list_data" in it || "title" in it) into += it }
     }
 
-    private fun usernameOf(entry: JSONObject): String? {
-        val items = entry.optJSONArray("string_list_data")
+    private fun JsonObject.text(key: String): String = (this[key] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.content.orEmpty().trim()
+
+    private fun usernameOf(entry: JsonObject): String? {
+        val items = entry["string_list_data"] as? JsonArray
         var href = ""
-        if (items != null) for (i in 0 until items.length()) {
-            val item = items.optJSONObject(i) ?: continue
-            val v = item.optString("value").trim()
+        for (item in items.orEmpty().filterIsInstance<JsonObject>()) {
+            val v = item.text("value")
             if (v.isNotEmpty()) return v
-            if (href.isEmpty()) href = item.optString("href").trim()
+            if (href.isEmpty()) href = item.text("href")
         }
-        val title = entry.optString("title").trim()
+        val title = entry.text("title")
         if (title.isNotEmpty()) return title
         val tail = href.trimEnd('/').substringAfterLast('/').substringBefore('?').trim()
         return tail.ifEmpty { null }
