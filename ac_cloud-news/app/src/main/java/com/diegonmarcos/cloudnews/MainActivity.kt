@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -54,6 +55,7 @@ import com.diegonmarcos.superapp.updater.Updater
 class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
     private var mediaPlayer: MediaPlayerOverlay? = null
+    private lateinit var host: NewsHost
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -82,7 +84,9 @@ class MainActivity : AppCompatActivity() {
         // would gain the same Java-callable surface as our own UI. Article
         // links are therefore handed to the system browser via
         // NewsBridge.openExternal(), never opened in this WebView.
-        webView.addJavascriptInterface(NewsBridge(this), "NewsBridge")
+        val bridge = NewsBridge(this)
+        webView.addJavascriptInterface(bridge, "NewsBridge")
+        host = AndroidNewsHost(bridge) { webView.evaluateJavascript("loadSavedList()", null) }
         // the Media tab: its own fetch door and the in-app YouTube player (same local-asset-only rule as above)
         mediaPlayer = MediaPlayerOverlay(this, webView) { webView.evaluateJavascript("if (window.MediaUI) MediaUI.expand()", null) }
         webView.addJavascriptInterface(MediaBridge(this) { mediaPlayer }, "MediaBridge")
@@ -119,6 +123,13 @@ class MainActivity : AppCompatActivity() {
     private fun NewsShell() {
         var section by remember { mutableStateOf(NAV.default()?.id ?: "feed") }
         var configsPage by remember { mutableStateOf("media") }
+        // the page keeps the theme and the images switch; a shared tab reads both from it when it opens
+        var pageLook by remember { mutableStateOf<Pair<Boolean, Boolean>?>(null) }
+        LaunchedEffect(section) {
+            if (section == "saved") webView.evaluateJavascript("currentTheme() + ' ' + imagesEnabled()") { v ->
+                pageLook = !v.contains("light") to !v.contains("false")
+            }
+        }
         val go: (String) -> Unit = { id ->
             section = id
             webView.evaluateJavascript("switchTab('$id')", null)
@@ -172,6 +183,8 @@ class MainActivity : AppCompatActivity() {
                     }
                     Box(Modifier.weight(1f).fillMaxWidth()) {
                         ChromeWebView(webView)
+                        val look = pageLook
+                        if (section == "saved" && look != null) SavedScreen(host, dark = look.first, images = look.second, Modifier.testTag("news:saved"))
                         if (configsOpen && isFleetConfigsPage(configsPage)) {
                             Box(Modifier.fillMaxSize().background(ThemeBackground.colors(true).top).testTag("news:configs:page:$configsPage")) {
                                 FleetConfigsPageBody(configsPage, onAppConfigs = { pickConfigs("news") })

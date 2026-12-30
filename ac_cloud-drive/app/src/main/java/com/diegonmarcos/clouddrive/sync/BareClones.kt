@@ -33,7 +33,7 @@ object BareClones {
     }
 
     /** The declared bare root must be a plain relative folder. */
-    fun validRoot(root: String): Boolean = root.isNotBlank() && !root.startsWith("/") && root.split('/').all { SAFE.matches(it) && it != ".." && it != "." }
+    fun validRoot(root: String): Boolean = com.diegonmarcos.clouddrive.DeclRules.validRoot(root)
 
     /** <gitRoot>/<root>/<owner>/<canonical repo>.git; null when a segment is unsafe. */
     fun path(gitRoot: String, root: String, url: String, name: String, canonical: (String) -> String): String? {

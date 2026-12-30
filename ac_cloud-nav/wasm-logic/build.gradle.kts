@@ -14,10 +14,12 @@ kotlin {
     sourceSets {
         wasmJsMain {
             kotlin.srcDir("../app/src/commonMain/kotlin")
+            kotlin.srcDir("../app/src/wasmJsMain/kotlin")   // the browser's requests and stores
             kotlin.srcDir("../../ab_cloud-libs-shared/libs/maps/src/commonMain/kotlin")
             dependencies {
                 implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.10.0")
                 implementation("org.jetbrains.kotlinx:kotlinx-datetime:0.7.1")
+                implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0")
             }
         }
         wasmJsTest {

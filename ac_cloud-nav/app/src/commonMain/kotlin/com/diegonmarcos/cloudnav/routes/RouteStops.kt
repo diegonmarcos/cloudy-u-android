@@ -1,5 +1,7 @@
 package com.diegonmarcos.cloudnav.routes
 
+import com.diegonmarcos.cloudnav.tracker.fixed
+
 /** One stop of the Routes list: a label and, once resolved, its place. The first stop starts as the user's own location. */
 data class Stop(val label: String, val latLon: Pair<Double, Double>?)
 
@@ -24,7 +26,7 @@ object RouteStops {
         return out
     }
 
-    fun droppedPinLabel(lat: Double, lon: Double) = "Dropped pin (%.4f, %.4f)".format(java.util.Locale.US, lat, lon)
+    fun droppedPinLabel(lat: Double, lon: Double) = "Dropped pin (${fixed(lat, 4)}, ${fixed(lon, 4)})"
 
     /** The summary line while there is no route to draw. */
     fun idleSummary(stops: List<Stop>) =

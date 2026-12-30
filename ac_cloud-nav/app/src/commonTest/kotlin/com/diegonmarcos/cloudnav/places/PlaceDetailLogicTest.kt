@@ -3,10 +3,10 @@ package com.diegonmarcos.cloudnav.places
 import com.diegonmarcos.cloudnav.PoiField
 import com.diegonmarcos.cloudnav.SearchChoices
 import com.diegonmarcos.cloudnav.maps.SearchHit
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.test.Test
 
 /** The Places detail card's data (rows, distance, leftover tags) and the search picker's candidates. */
 class PlaceDetailLogicTest {
@@ -26,7 +26,7 @@ class PlaceDetailLogicTest {
 
     @Test fun distanceIsAddedWhenTheOriginIsKnown() {
         val near = PlaceDetailLogic.build(hit(emptyMap()), 40.0, -3.0 + 0.0045, fields)   // ~380 m
-        assertTrue(near.meta, near.meta.startsWith("Fast food  ·  ") && near.meta.endsWith(" m away"))
+        assertTrue(near.meta.startsWith("Fast food  ·  ") && near.meta.endsWith(" m away"), near.meta)
         val far = PlaceDetailLogic.build(hit(emptyMap(), type = null), 41.0, -3.0, fields)  // ~111 km
         assertEquals("111.2 km away", far.meta)
     }

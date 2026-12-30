@@ -29,6 +29,8 @@ and anything under licenses/curated.json::scan_skip_prefixes excluded):
                    tree, so nothing else would ever record them. The licence is the one declared
                    beside the pin (linux_tools.licence), checked against the fetched repository's
                    LICENSE at that commit when the pin moves.
+  fetched:<name>   every pinned release terminal-pages/busybox/busybox.json::components names (#2490: busybox and the
+                   wasi-sdk whose libc is linked into it); the licence is declared beside the pin.
 
 Keys carry no version, so a version bump never fails the gate; a NEW
 coordinate, package, vendored directory, binary or top-level directory does.
@@ -58,6 +60,7 @@ CONFIG_RE = re.compile(r"^\s*(implementation|api|compileOnly|runtimeOnly|kapt|ks
                        r"(?:test|androidTest|debug|release|testFixtures|[a-z]+)(?:Implementation|Api|CompileOnly|RuntimeOnly))\b")
 COORD_RE = re.compile(r"[\"']([A-Za-z0-9_.\-]+\.[A-Za-z0-9_.\-]+):([A-Za-z0-9_.\-]+)(?::([^\"'\s@]+))?(?:@\w+)?[\"']")
 LIC_NAMES = re.compile(r"(^|/)(LICEN[CS]E|COPYING|NOTICE)(\.(md|txt|rst|html)|-(MIT|APACHE|COMMERCIAL|GPL|BSD|LGPL|MPL)[^/]*)?$", re.I)
+BUSYBOX = "ab_cloud-libs-shared/terminal-pages/busybox/busybox.json"
 SPDX = {  # licence names as POMs / registries write them -> SPDX
     "the apache software license, version 2.0": "Apache-2.0", "apache license, version 2.0": "Apache-2.0",
     "apache 2.0": "Apache-2.0", "apache-2.0": "Apache-2.0", "the apache license, version 2.0": "Apache-2.0",
@@ -185,6 +188,10 @@ def discover(root):
             add(f"fetched:{lt.get('repo', '?')}:{spec.get('path', name)}", declared_in=store,
                 version=str(lt.get("ref", ""))[:12], scope="shipped")
 
+    if BUSYBOX in files:   # #2490 pinned releases the web build fetches and ships (the web shell's applets)
+        for name, spec in sorted(load(root, BUSYBOX).get("components", {}).items()):
+            add(f"fetched:{name}", declared_in=BUSYBOX, version=spec.get("version", ""), scope="shipped")
+
     pkgs, internal = [], set()
     for f in files:
         if os.path.basename(f) == "package.json" and "/node_modules/" not in f:
@@ -299,6 +306,7 @@ def resolve_npm(key, e):
 
 
 def refresh(root, offline):
+    busybox = load(root, BUSYBOX).get("components", {}) if os.path.exists(os.path.join(root, BUSYBOX)) else {}
     cur, ups, subj = discover(root)
     dirs = cur.get("directories", {})
     up_by_path = {m["path"]: m for m in ups}
@@ -325,6 +333,8 @@ def refresh(root, offline):
                 dp = deepest(list(dirs) + list(up_by_path), path)
                 lic = (up_by_path[dp]["licence"] if dp in up_by_path else dirs[dp]["licence"]) if dp else "NOASSERTION"
                 out.update({"licence": lic, "licence_source": f"inherits {dp}" if dp else "no containing entry"})
+        elif kind == "fetched" and k.split(":", 1)[1] in busybox:
+            out.update({"licence": busybox[k.split(":", 1)[1]]["licence"], "licence_source": BUSYBOX + "::components"})
         elif kind == "fetched":
             lic = (load(root, "ab_cloud-terminal-store/store.json").get("linux_tools") or {}).get("licence", {})
             out.update({"licence": lic.get("spdx") or "NOASSERTION",

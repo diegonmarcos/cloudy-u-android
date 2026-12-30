@@ -1,8 +1,8 @@
 package com.diegonmarcos.cloudnav.maps
 
+import android.content.Context
 import android.util.Base64
-import java.net.HttpURLConnection
-import java.net.URL
+import kotlinx.coroutines.runBlocking
 import kotlin.math.roundToInt
 
 /**
@@ -24,26 +24,8 @@ object MapsRouting {
 
     /** Compute a route through [stops] ([lat,lon] each, ≥2) for [mode]. Returns
      *  null on failure / too few stops. */
-    fun route(mode: RouteMode, stops: List<DoubleArray>): RouteResult? {
-        if (stops.size < 2) return null
-        if (mode.engine == "geodesic") return RouteEngine.geodesic(mode, stops)
-        val body = httpGet(RouteEngine.valhallaUrl(BuildConfig.UI_ROUTING_ENDPOINT, mode, stops)) ?: return null
-        return RouteEngine.valhalla(mode, stops, body)
-    }
-
-    private fun httpGet(url: String): String? = runCatching {
-        val conn = (URL(url).openConnection() as HttpURLConnection).apply {
-            requestMethod = "GET"
-            connectTimeout = 12000
-            readTimeout = 30000
-            setRequestProperty("User-Agent", "CloudNav/${BuildConfig.VERSION_NAME}")
-            setRequestProperty("Accept", "application/json")
-        }
-        try {
-            if (conn.responseCode !in 200..299) return null
-            conn.inputStream.bufferedReader().use { it.readText() }
-        } finally { conn.disconnect() }
-    }.getOrNull()
+    fun route(ctx: Context, mode: RouteMode, stops: List<DoubleArray>): RouteResult? =
+        runBlocking { androidPlaces(ctx, UrlPlaceHttp("CloudNav/${BuildConfig.VERSION_NAME}", 12000, 30000)).route(mode, stops) }
 
     /** Decode a Google/Valhalla encoded polyline at precision 6 → [lat,lon]. */
     fun decodePolyline6(encoded: String): List<DoubleArray> = RouteEngine.decodePolyline6(encoded)
