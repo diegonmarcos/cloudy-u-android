@@ -10,8 +10,12 @@ import com.diegonmarcos.cloudsearch.core.FleetEndpoint
 import com.diegonmarcos.cloudsearch.core.Http
 import com.diegonmarcos.cloudsearch.core.McpClient
 import com.diegonmarcos.cloudsearch.core.Outcome
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.json.add
 
 /**
  * One fleet service as app/build.gradle bakes it (BuildConfig.FLEET_SERVICES_B64) from ac_cloud-account/build.json::fleet_endpoints:
@@ -24,12 +28,10 @@ data class KgService(val id: String, val kind: String, val health: String, val p
 
     companion object {
         fun parse(json: String): Map<String, KgService> = runCatching {
-            val a = JSONArray(json)
-            (0 until a.length()).map { a.getJSONObject(it) }.associate { o ->
-                val paths = o.optJSONArray("route_paths")?.let { r -> (0 until r.length()).map { r.getString(it) } } ?: emptyList()
-                o.getString("id") to KgService(
-                    o.getString("id"), o.optString("kind"), o.optString("health"), paths,
-                    FleetEndpoint(o.getString("id"), o.optString("mesh_url"), o.optString("public_url"), o.optString("policy", "mesh_first")),
+            jsonArray(json).objects().associate { o ->
+                o.str("id") to KgService(
+                    o.str("id"), o.optStr("kind"), o.optStr("health"), o.strings("route_paths"),
+                    FleetEndpoint(o.str("id"), o.optStr("mesh_url"), o.optStr("public_url"), o.optStr("policy", "mesh_first")),
                 )
             }
         }.getOrDefault(emptyMap())
@@ -43,10 +45,9 @@ data class KgApp(
 ) {
     companion object {
         fun parse(json: String): List<KgApp> = runCatching {
-            val a = JSONArray(json)
-            (0 until a.length()).map { a.getJSONObject(it) }.map {
-                KgApp(it.getString("id"), it.optString("label"), it.optString("display_name"), it.getString("package"), it.optString("version_name"),
-                    it.optString("image"), it.optString("asset"), it.optString("release_url"), it.optString("repo_url"))
+            jsonArray(json).objects().map {
+                KgApp(it.str("id"), it.optStr("label"), it.optStr("display_name"), it.str("package"), it.optStr("version_name"),
+                    it.optStr("image"), it.optStr("asset"), it.optStr("release_url"), it.optStr("repo_url"))
             }
         }.getOrDefault(emptyList())
     }
@@ -62,8 +63,8 @@ object KgApps {
 
     /** package -> debug port, from the baked 1_cicd/src/data/debug-ports.json::ports. */
     fun ports(json: String): Map<String, Int> = runCatching {
-        val o = JSONObject(json)
-        o.keys().asSequence().filterNot { it.startsWith("_") }.associateWith { o.getInt(it) }
+        val o = jsonObject(json)
+        o.keys.filterNot { it.startsWith("_") }.associateWith { o.int(it) }
     }.getOrDefault(emptyMap())
 
     /** An app and its declared debug port; null = none declared (the page says so). */
@@ -126,16 +127,18 @@ class KgCalls(
 
     private fun listTools(service: String, url: String, headers: Map<String, String>): List<Tool> {
         val h = headers + mapOf("Accept" to "application/json, text/event-stream")
-        val init = post(url, h, rpc(1, "initialize", JSONObject().put("protocolVersion", "2025-03-26").put("capabilities", JSONObject())
-            .put("clientInfo", JSONObject().put("name", "cloud-kg-store").put("version", "1"))))
+        val init = post(url, h, rpc(1, "initialize", buildJsonObject {
+            put("protocolVersion", "2025-03-26"); put("capabilities", JsonObject(emptyMap()))
+            put("clientInfo", buildJsonObject { put("name", "cloud-kg-store"); put("version", "1") })
+        }))
         McpClient.result(init.body, 1)
         val sid = init.headers["mcp-session-id"]
         val h2 = if (sid.isNullOrBlank()) h else h + ("Mcp-Session-Id" to sid)
-        post(url, h2, JSONObject().put("jsonrpc", "2.0").put("method", "notifications/initialized").toString())
-        val list = JSONObject(McpClient.result(post(url, h2, rpc(2, "tools/list", JSONObject())).body, 2).toString()).optJSONArray("tools") ?: JSONArray()
-        return (0 until list.length()).map { list.getJSONObject(it) }.map { t ->
-            val props = t.optJSONObject("inputSchema")?.optJSONObject("properties")
-            Tool(service, t.getString("name"), t.optString("description").trim(), props?.keys()?.asSequence()?.toList().orEmpty())
+        post(url, h2, buildJsonObject { put("jsonrpc", "2.0"); put("method", "notifications/initialized") }.toString())
+        val list = McpClient.result(post(url, h2, rpc(2, "tools/list", JsonObject(emptyMap()))).body, 2).optArr("tools") ?: JsonArray(emptyList())
+        return list.objects().map { t ->
+            val props = t.optObj("inputSchema")?.optObj("properties")
+            Tool(service, t.str("name"), t.optStr("description").trim(), props?.keys?.toList().orEmpty())
         }
     }
 
@@ -145,7 +148,7 @@ class KgCalls(
         return r
     }
 
-    private fun rpc(id: Int, method: String, params: JSONObject) = JSONObject().put("jsonrpc", "2.0").put("id", id).put("method", method).put("params", params).toString()
+    private fun rpc(id: Int, method: String, params: JsonObject) = buildJsonObject { put("jsonrpc", "2.0"); put("id", id); put("method", method); put("params", params) }.toString()
 
     /** The service's health path, as one honest line (the code and, for a CGC service, its own checks). */
     fun health(ix: CgcConfig.Index): Result<String> {
@@ -169,7 +172,7 @@ class KgCalls(
     fun related(ix: CgcConfig.Index, repo: String, node: String): Result<CgcEdge> =
         ask(ix, Cgc.GRAPH_TOOL, Cgc.relationshipsArgs(repo, node)) { Cgc.edges(it) }
 
-    private fun <T> ask(ix: CgcConfig.Index, tool: String, args: kotlinx.serialization.json.JsonObject, read: (String) -> CgcAnswer<T>): Result<T> {
+    private fun <T> ask(ix: CgcConfig.Index, tool: String, args: JsonObject, read: (String) -> CgcAnswer<T>): Result<T> {
         val s = services[ix.service] ?: return unknown(ix.service)
         val token = bearer()
         if (ix.needsAccount && token == null) return Result(kind = Kind.UNAVAILABLE, detail = "Cloud Account has no fleet sign-in")
@@ -192,7 +195,10 @@ class KgCalls(
     fun rerank(r: KgPage.Rerank, query: String, docs: List<String>): Result<Double> {
         if (docs.isEmpty()) return Result(kind = Kind.EMPTY)
         val s = services[r.service] ?: return unknown(r.service)
-        val body = JSONObject().put("model", r.model).put("query", query).put("documents", JSONArray(docs)).put("top_n", docs.size).put("return_documents", false)
+        val body = buildJsonObject {
+            put("model", r.model); put("query", query); putJsonArray("documents") { docs.forEach { add(it) } }
+            put("top_n", docs.size); put("return_documents", false)
+        }
         return when (val o = s.endpoint.attempt(bearer()) { route ->
             val res = http.post(route.base + r.path, route.headers, body.toString(), timeoutMs)
             if (res.code !in 200..299) throw IllegalStateException("HTTP ${res.code}")
@@ -213,13 +219,12 @@ class KgCalls(
 
         /** `{results:[{index, relevance_score}]}` -> one score per document, in document order; throws when a document has none. */
         fun scores(body: String, count: Int): List<Double> {
-            val res = JSONObject(body).getJSONArray("results")
+            val res = jsonObject(body).arr("results").objects()
             val out = arrayOfNulls<Double>(count)
-            for (i in 0 until res.length()) {
-                val o = res.getJSONObject(i)
-                val at = o.getInt("index")
+            for (o in res) {
+                val at = o.int("index")
                 require(at in 0 until count) { "rerank index out of range" }
-                out[at] = o.getDouble("relevance_score")
+                out[at] = o.str("relevance_score").toDouble()
             }
             return out.map { requireNotNull(it) { "rerank left a document without a score" } }
         }

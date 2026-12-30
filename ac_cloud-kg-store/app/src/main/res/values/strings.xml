@@ -91,4 +91,8 @@
     <string name="web_source_skipped">%1$s: %2$s</string>
     <string name="web_source_link">%1$s: opens its own search</string>
     <string name="web_source_disabled">%1$s: not read (%2$s)</string>
+    <string name="phone_apps_title">Installed apps</string>
+    <string name="phone_apps_device">The index is read from Android\'s PackageManager: it needs the phone.</string>
+    <string name="web_me_loading">Reading %1$s from GitHub…</string>
+    <string name="web_me_failed">%1$s did not answer: %2$s</string>
 </resources>
