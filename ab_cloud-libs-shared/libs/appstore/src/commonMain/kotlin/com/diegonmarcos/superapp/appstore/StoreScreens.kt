@@ -92,16 +92,28 @@ fun StoreFactsPage(facts: List<StoreFacts.Fact>, summary: String, open: (String)
     }
 }
 
-/** The one install verb of a row where no APK can be installed from here: download the APK of an ABI, or the web build's zip. */
+/**
+ * The install verbs of a row where no APK can be installed from here, the platform's first: in a browser ([preferWeb]) "Open web build"
+ * at the declared address, elsewhere the APK of each ABI; every other download stays listed.
+ */
 @Composable
-private fun StoreAppActions(app: FleetManifest.App, release: List<ReleaseAsset>, open: (String) -> Unit) {
+private fun StoreAppActions(app: FleetManifest.App, release: List<ReleaseAsset>, web: String, preferWeb: Boolean, open: (String) -> Unit) {
+    if (preferWeb) StoreLink("Open web build", web, open)
     if (app.blocked || app.releaseUrl.isEmpty()) return
     val base = app.releaseUrl.removeSuffix(app.asset)
     for (name in (app.assets.values + app.asset).filter { it.isNotEmpty() }.distinct()) StoreLink("Download APK $name", base + name, open)
+    if (!preferWeb) StoreLink("Open web build", web, open)
     for ((kind, name) in app.webAssets) StoreLink("Download web build ($kind)", base + name, open)
     for (a in StoreFacts.assetsOf(app, release)) {
         Text("${a.name} · ${a.size} bytes · ${a.updated}", color = LocalKitPalette.current.textSecondary, fontSize = 11.sp)
     }
+}
+
+/** The declared web addresses, once read; none until then or when they cannot be. */
+@Composable
+private fun rememberWebUrls(docs: StoreDocuments): Map<String, String> {
+    val read = rememberStoreDoc(docs, StoreDoc.WEB_APPS)
+    return remember(read) { read?.text?.let(StoreFacts::webUrls).orEmpty() }
 }
 
 private fun appLine(app: FleetManifest.App, published: ReleaseAsset?): String = listOfNotNull(
@@ -109,11 +121,11 @@ private fun appLine(app: FleetManifest.App, published: ReleaseAsset?): String = 
     app.webAssets.keys.takeIf { it.isNotEmpty() }?.let { "web: " + it.joinToString(", ") },
 ).joinToString(" · ")
 
-private fun LazyListScope.appRows(apps: List<FleetManifest.App>, release: List<ReleaseAsset>, open: (String) -> Unit) {
+private fun LazyListScope.appRows(apps: List<FleetManifest.App>, release: List<ReleaseAsset>, web: Map<String, String>, preferWeb: Boolean, open: (String) -> Unit) {
     items(apps.size) { i ->
         val app = apps[i]
         StoreFactRow(app.id, app.displayName, appLine(app, release.firstOrNull { it.name == app.asset }), StoreFacts.detail(app)) {
-            StoreAppActions(app, release, open)
+            StoreAppActions(app, release, StoreFacts.webUrlOf(app, web), preferWeb, open)
         }
     }
 }
@@ -129,7 +141,8 @@ fun shelved(manifest: FleetManifest, group: FleetManifest.Group): List<Pair<Stri
 
 /** Cloud > Releases: the fleet by declared group and shelf, each app's fields, published files and downloads. */
 @Composable
-fun StoreReleasesPage(docs: StoreDocuments, open: (String) -> Unit) {
+fun StoreReleasesPage(docs: StoreDocuments, preferWeb: Boolean, open: (String) -> Unit) {
+    val web = rememberWebUrls(docs)
     val release = rememberStoreDoc(docs, StoreDoc.RELEASE)
     val assets = remember(release) { release?.text?.let(StoreFacts::releaseAssets).orEmpty() }
     StoreLoaded(docs, StoreDoc.FLEET, FleetManifest::parse) { manifest ->
@@ -142,7 +155,7 @@ fun StoreReleasesPage(docs: StoreDocuments, open: (String) -> Unit) {
                 item { KitSectionHeader(group.blurb.ifEmpty { group.label }, "${group.members.size} rows") }
                 for ((heading, apps) in shelved(manifest, group)) {
                     item { KitSectionHeader(heading, "${apps.size}", eyebrow = true) }
-                    appRows(apps, assets, open)
+                    appRows(apps, assets, web, preferWeb, open)
                 }
                 val refs = manifest.references.filter { it.group == group.id }
                 items(refs.size) { i ->
@@ -171,7 +184,8 @@ private fun StoreBuildTimeLibs(docs: StoreDocuments, ml: Boolean) {
 
 /** Search > Cloudy: the fleet apps matching a query. */
 @Composable
-fun StoreFleetSearchPage(docs: StoreDocuments, open: (String) -> Unit) {
+fun StoreFleetSearchPage(docs: StoreDocuments, preferWeb: Boolean, open: (String) -> Unit) {
+    val web = rememberWebUrls(docs)
     StoreLoaded(docs, StoreDoc.FLEET, FleetManifest::parse) { manifest ->
         var query by remember { mutableStateOf("") }
         val q = query.trim().lowercase()
@@ -180,7 +194,7 @@ fun StoreFleetSearchPage(docs: StoreDocuments, open: (String) -> Unit) {
             KitSearchBar(query, { query = it }, {}, Modifier.padding(8.dp), placeholder = "Search the fleet")
             StorePageList {
                 item { KitSectionHeader("Fleet releases", "${hits.size} of ${manifest.storeApps.size}") }
-                appRows(hits, emptyList(), open)
+                appRows(hits, emptyList(), web, preferWeb, open)
             }
         }
     }
