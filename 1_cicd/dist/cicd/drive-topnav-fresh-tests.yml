@@ -114,7 +114,7 @@ jobs:
             suite; set -- $(verdict)
             sub "$file" "$b" "$a"   # restore the file for the next mutant
             if [ "$2" -gt 0 ]; then echo "RED (caught): $name ($2 of $1 failed)"
-            elif [ "$2" -lt 0 ]; then echo "::error::mutant $name did not compile (no XML): not a verdict"; stayed=$((stayed + 1))
+            elif [ "$2" -lt 0 ]; then grep -E "^e: |What went wrong|FAILED|Exception|problems" -A4 /tmp/suite.log | head -40; echo "::error::mutant $name did not compile (no XML): not a verdict"; stayed=$((stayed + 1))
             else echo "::error::mutant stayed GREEN: $name"; stayed=$((stayed + 1)); fi
           done <<'MUTANTS'
           stamp-frozen@ac_cloud-drive/app/src/main/java/com/diegonmarcos/clouddrive/sync/ListingRefresh.kt@GitListingCache.Slot(repos, nowMs, complete@GitListingCache.Slot(repos, 1L, complete

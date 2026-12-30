@@ -86,7 +86,7 @@ class WheelPresetsTest {
         assertEquals(3661L, TimerPresets.parse("1:01:01"))
         assertEquals(99 * 3600L + 59 * 60 + 59, TimerPresets.parse("99:59:59"))
         for (bad in listOf("", "10", "00:00:00", "0:60", "00:10:60", "1:2:3:4", "aa:10", "100:00:00", "10:", ":10", "-1:10")) {
-            assertNull(bad, TimerPresets.parse(bad))
+            assertNull(TimerPresets.parse(bad), bad)
         }
     }
 

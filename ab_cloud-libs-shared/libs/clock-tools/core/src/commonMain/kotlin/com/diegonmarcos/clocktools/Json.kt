@@ -27,6 +27,8 @@ internal class JSONObject private constructor(private val map: LinkedHashMap<Str
     private fun need(key: String): JsonElement = requireNotNull(map[key]) { "No value for $key" }
 
     fun getString(key: String): String = text(need(key))
+    fun getBoolean(key: String): Boolean =
+        requireNotNull((need(key) as? JsonPrimitive)?.content?.lowercase()?.toBooleanStrictOrNull()) { "$key is not a boolean" }
     fun optString(key: String, fallback: String = ""): String = map[key]?.let(::text) ?: fallback
     fun getLong(key: String): Long = requireNotNull(long(need(key))) { "$key is not a number" }
     fun optLong(key: String, fallback: Long = 0L): Long = map[key]?.let(::long) ?: fallback

@@ -255,7 +255,7 @@ android {
 dependencies {
     commonMainImplementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'   // #2490 commonMain parses the enhance presets and answers
     // #2490 the shell and the Enhancers are commonMain: the multiplatform libs they draw with, for the APK and the page alike
-    ['bottomnav', 'ui-icons', 'ui-nav-bars', 'theme-background', 'ui-kit', 'canvas-core', 'canvas-draw', 'canvas-play', 'platform'].each {
+    ['bottomnav', 'ui-icons', 'ui-nav-bars', 'theme-background', 'ui-kit', 'canvas-core', 'canvas-draw', 'canvas-painter', 'canvas-play', 'platform'].each {
         commonMainImplementation project(":libs:$it")
     }
     commonMainImplementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0'

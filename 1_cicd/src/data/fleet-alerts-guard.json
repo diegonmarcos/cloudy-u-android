@@ -147,6 +147,12 @@
       "why": "Ongoing indexing progress bar (setOngoing(true)). The backup FAILURE goes through FleetAlerts."
     },
     {
+      "path": "ac_cloud-inbox/app/src/androidMain/kotlin/com/diegonmarcos/cloudinbox/FleetPush.kt",
+      "kind": "domain_messages",
+      "notify_calls": 1,
+      "why": "#2498 the user's own Matrix and Mattermost messages (and Mattermost's session notice), received on this install's ntfy topic; not alerts about the fleet."
+    },
+    {
       "path": "ac_cloud-mail/app/src/main/kotlin/app/sterna/push/Notifications.kt",
       "kind": "domain_messages",
       "notify_calls": 4,

@@ -21,7 +21,7 @@ name: "Test -> Clock #1970 / #1986 / #1987 (rule-16 parity, reference look, ring
 #            Android (Robolectric) in every Ship Cloud Tasks. The walk adds the snoozed card and the refused-grants banners.
 #   2034     clock-tools/test/clock-2034.sh (#2034): the World clock's day/night map and 3D globe under the list (tap a city to
 #            add it, tap a pin to remove it, one zone list), AGSL globe with the CPU fallback, bundled public-domain textures;
-#            6 tests, 20 mutations (t6: every row's day bar uses the city the map pins). EarthSunTest (jvm job) holds the
+#            7 tests, 21 mutations (t6: every row's day bar uses the city the map pins; t7: #2490 the move to commonMain kept every control). EarthSunTest (jvm job) holds the
 #            sun, twilight, hit-testing and globe rules with 12 planted mutants, WorldClockTest 2 more (a row's sun from the
 #            zone table, the host's place first); Cloud Tasks' ClockWorld2034Test runs the map, the globe and the rows'
 #            real sunrise / sunset on Android (Robolectric) in every Ship Cloud Tasks.
@@ -235,7 +235,7 @@ jobs:
           muts = [c for c in cases if c.get("classname") == "mutations"]
           red = [c.get("name") + ": " + c.find("failure").get("message") for c in cases if c.find("failure") is not None]
           for c in cases: print(("FAIL " if c.find("failure") is not None else "ok   ") + c.get("classname") + "/" + c.get("name"))
-          if len(tests) != 6 or len(muts) != 20: red.append("expected 6 tests and 20 mutations, got %d and %d" % (len(tests), len(muts)))
+          if len(tests) != 7 or len(muts) != 21: red.append("expected 7 tests and 21 mutations, got %d and %d" % (len(tests), len(muts)))
           if red: print("\n".join(red)); sys.exit(1)
           PY
       - uses: actions/upload-artifact@v4
