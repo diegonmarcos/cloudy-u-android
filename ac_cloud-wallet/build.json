@@ -211,7 +211,7 @@
       "max_pss_kb": 78238
     },
     "unit": {
-      "_doc": "WalletBottomNavTest (libs:wallet src/test) renders the real WalletBottomNav under Robolectric: item order, the light pill on the selected tab only, Home as a destination of its own, Config lighting nothing, and the island's width and clearance from libs:bottomnav's own dimens.",
+      "_doc": "WalletBottomNavTest (libs:wallet src/test) renders the real WalletBottomNav under Robolectric: item order, the light pill on the selected tab only, Home as a destination of its own, Config lighting nothing, and the island's width and clearance from libs:bottomnav's own dimens. WalletRecreate2489Test recreates an activity shaped like the wallet's and requires its page on screen again.",
       "task": ":libs:wallet:testDebugUnitTest",
       "enabled": true
     }
