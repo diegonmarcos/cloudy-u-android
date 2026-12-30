@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import com.diegonmarcos.fleet.platform.AppPlatform
 import com.diegonmarcos.fleet.platform.KitUnavailable
+import com.diegonmarcos.fleet.platform.PlatformTarget
 import com.diegonmarcos.fleet.platform.fleetString
 import com.diegonmarcos.superapp.appstore.FleetManifest
 import com.diegonmarcos.superapp.appstore.StoreCataloguePage
@@ -27,6 +28,8 @@ import kotlinx.serialization.json.JsonPrimitive
 @Composable
 internal fun StorePageContent(section: String, page: String?, docs: StoreDocuments, platform: AppPlatform) {
     val open: (String) -> Unit = { platform.actions.openUrl(it) }
+    // #2484 Settings > Source: in a browser the selected kind is the web build (no APK can be chosen there)
+    val preferWeb = platform.target == PlatformTarget.BROWSER
     @Composable
     fun facts(doc: StoreDoc, summary: String, rows: (String) -> List<StoreFacts.Fact>) =
         StoreLoaded(docs, doc, { rows(it) }) { StoreFactsPage(it, summary, open) }
@@ -36,7 +39,7 @@ internal fun StorePageContent(section: String, page: String?, docs: StoreDocumen
         StoreFactsPage(rows, summary, open)
     }
     when (if (section == "settings") "settings/$page" else page ?: section) {
-        "releases" -> StoreReleasesPage(docs, open)
+        "releases" -> StoreReleasesPage(docs, preferWeb, open)
         "queue" -> KitUnavailable("Queue", "Downloads and installs run in the phone's package installer.")
         "workflow", "apps" -> facts(StoreDoc.RUNS, "App Ship runs") { text -> StoreFacts.runs(text).filter { it.title.startsWith("Ship") } }
         "running" -> facts(StoreDoc.RUNS, "Runs queued or in progress") { text -> StoreFacts.runs(text).filter { it.subtitle.startsWith("queued") || it.subtitle.startsWith("in_progress") || it.subtitle.startsWith("pending") } }
@@ -48,7 +51,7 @@ internal fun StorePageContent(section: String, page: String?, docs: StoreDocumen
         "drive", "overview", "processes" -> KitUnavailable("Drive", "This page measures the storage and processes of the phone it runs on.")
         "installed" -> KitUnavailable("Installed", "Only a phone can list the apps installed on it.")
         "declared" -> facts(StoreDoc.DECLARED_APPS, "Apps the SuperApp declares", StoreFacts::declaredApps)
-        "search-cloudy" -> StoreFleetSearchPage(docs, open)
+        "search-cloudy" -> StoreFleetSearchPage(docs, preferWeb, open)
         "search-android" -> StoreCataloguePage(docs, emptyMap(), open)
         "search-games" -> StoreCataloguePage(docs, mapOf("category" to "games"), open)
         "search-torrent" -> KitUnavailable("Torrent search", "Torrent indexers are searched by the engine on the phone.")

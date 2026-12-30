@@ -7,7 +7,7 @@
     "res": "app/src/main/res"
   },
   "name": "cloud-inbox",
-  "display_name": "Cloud Chat",
+  "display_name": "Cloud Inbox",
   "description": "#2498 one dark inbox for every network: Matrix, the networks bridged into it, and Mattermost. The Kotlin Multiplatform successor of Cloud Chat; the Mattermost and Element X forks stay installed until it reaches parity.",
   "category": "android",
   "build": {
@@ -239,7 +239,6 @@
     "bottom_nav": [
       "messages",
       "workspaces",
-      "home",
       "accounts",
       "spaces"
     ],
@@ -312,6 +311,11 @@
       "type": "library",
       "_doc": "#743 fleet mesh membership. core DEFINES and REQUESTS CONSTELLATION_DATA and carries libs:devtools by `api` (FleetTokenProvider, FleetMemberReceiver, the MESH_MEMBER package query), so linking it is what makes this app a mesh member every other app can see and reach. Shared BY REFERENCE, like every app's core.",
       "dir": "../ab_cloud-libs-shared/libs/core"
+    },
+    "libs:web-core": {
+      "dir": "../ab_cloud-libs-shared/libs/web-core",
+      "type": "library",
+      "_doc": "libs:platform's WebPane; listed so settings.gradle resolves the path."
     },
     "libs:ui-kit": {
       "type": "library",
@@ -490,7 +494,7 @@
     },
     "about": {
       "tagline": "One inbox for every network",
-      "description": "Cloud Chat shows the conversations of the fleet's Matrix server, of the messengers bridged into it and of Mattermost in one dark list, each marked with its network. It opens without any account: each one is connected from Accounts when wanted, so messaging with people on many services runs through servers the owner controls.",
+      "description": "Cloud Inbox shows the conversations of the fleet's Matrix server, of the messengers bridged into it and of Mattermost in one dark list, each marked with its network. It opens without any account: each one is connected from Accounts when wanted, so messaging with people on many services runs through servers the owner controls.",
       "features": [
         "One inbox with Inbox and Archive",
         "Filters: groups, DMs, unanswered, drafts, unread, all",

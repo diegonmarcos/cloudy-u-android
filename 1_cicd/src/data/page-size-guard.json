@@ -12,6 +12,7 @@
     "ab_cloud-libs-shared/lib-apks": "the exec flavors (rclone, unison, gh) set useLegacyPackaging in androidComponents so the engine binaries are on disk to exec",
     "ac_cloud-c3-webserver": "the native app (src-tauri/gen/android, #1682) sets useLegacyPackaging to keep the APK at its compressed size",
     "ac_cloud-media-center": "Tauri gen/android sets useLegacyPackaging to keep the APK at its compressed size",
+    "ad_CG-Zirkusverse": "Tauri gen/android sets useLegacyPackaging to keep the APK at its compressed size",
     "ac_cloud-code": "the Cordova hook hooks/post-process.js enableLegacyJni() writes useLegacyPackaging = true"
   },
   "_doc_exempt_libs": "Per WORK_DIR, per APK entry: a library measured 4 KB-aligned on 2026-11-01 (the fleet's 'latest' release, scanned entry by entry) that this change does not rebuild, with the reason. Each one is a follow-up, not a permanent pass; a NEW 4 KB library anywhere still fails. Empty is the goal.",

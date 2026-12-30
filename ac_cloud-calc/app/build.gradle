@@ -433,6 +433,7 @@ internal val webStrings: Map<String, String> = ${(0..<strings.size()).collect { 
                 implementation 'org.jetbrains.compose.material:material-icons-extended:1.7.3'
                 implementation 'org.jetbrains.compose.components:components-resources:1.9.3'   // the bundled math font
                 implementation project(':num')
+                implementation project(':libs:cymatics')   // the meter's plate
                 implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'
                 implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0'
             }

@@ -1,0 +1,988 @@
+{
+ "schemaVersion": 1,
+ "_doc": "GENERATED from every app's build.json::perms by 1_cicd/src/scripts/cloud-android-perms-guard.py --write. DO NOT EDIT. ONE runtime dataset keyed by package (it replaces the 40 baked assets/app-perms.json copies, #1547): Cloud Store serves it as shared/app-perms, libs:perms (AppPerms) reads it through libs:fleet-data-client: the Perms page rows, Grant all, first run and PermsGate.",
+ "apps": {
+  "cld.camera": {
+   "needs": [
+    "notifications",
+    "camera",
+    "microphone"
+   ],
+   "first_run": "libs:perms",
+   "helpers": []
+  },
+  "cld.termux": {
+   "needs": [
+    "notifications",
+    "storage_read",
+    "storage_write",
+    "all_files",
+    "overlay",
+    "install_unknown",
+    "usage_access",
+    "battery_opt"
+   ],
+   "first_run": "libs:perms",
+   "helpers": []
+  },
+  "cld.termux.nix": {
+   "needs": [
+    "notifications",
+    "storage_read",
+    "storage_write",
+    "all_files",
+    "overlay",
+    "install_unknown",
+    "usage_access",
+    "battery_opt"
+   ],
+   "first_run": "libs:perms",
+   "helpers": []
+  },
+  "com.diegonmarcos.capitalfinterm": {
+   "needs": [],
+   "first_run": "libs:perms",
+   "helpers": [],
+   "grants": [
+    {
+     "id": "fleet.endpoints",
+     "label": "Fleet endpoints",
+     "why": "Reads the mesh and public endpoint pairs Cloud Account publishes, so the app finds the fleet servers."
+    },
+    {
+     "id": "fleet.bearer",
+     "label": "Fleet bearer",
+     "why": "The bearer token for the public fallback route, used when the mesh is not reachable."
+    }
+   ]
+  },
+  "com.diegonmarcos.cgomniverse": {
+   "needs": [],
+   "first_run": "libs:perms",
+   "helpers": [],
+   "grants": [
+    {
+     "id": "fleet.endpoints",
+     "label": "Fleet endpoints",
+     "why": "Reads the mesh and public endpoint pairs Cloud Account publishes, so the app finds the fleet servers."
+    },
+    {
+     "id": "fleet.bearer",
+     "label": "Fleet bearer",
+     "why": "The bearer token for the public fallback route, used when the mesh is not reachable."
+    }
+   ]
+  },
+  "com.diegonmarcos.cloudagenda": {
+   "needs": [
+    "notifications",
+    "install_unknown",
+    "exact_alarm",
+    "calendar_read",
+    "calendar_write",
+    "dnd_access",
+    "full_screen_intent",
+    "turn_screen_on"
+   ],
+   "first_run": "libs:perms",
+   "helpers": [],
+   "grants": [
+    {
+     "id": "fleet.endpoints",
+     "label": "Fleet endpoints",
+     "why": "Reads the mesh and public endpoint pairs Cloud Account publishes, so the app finds the fleet servers."
+    },
+    {
+     "id": "fleet.bearer",
+     "label": "Fleet bearer",
+     "why": "The bearer token for the public fallback route, used when the mesh is not reachable."
+    },
+    {
+     "id": "cred.*",
+     "label": "App credentials",
+     "why": "The credentials you filed in Cloud Account for this app (API keys, tokens), read one by one."
+    }
+   ]
+  },
+  "com.diegonmarcos.cloudbrowser": {
+   "needs": [
+    "notifications",
+    "fine_location",
+    "coarse_location",
+    "bt_scan",
+    "bt_connect",
+    "camera",
+    "microphone",
+    "storage_write",
+    "install_unknown",
+    "battery_opt"
+   ],
+   "first_run": "libs:perms",
+   "helpers": [],
+   "grants": [
+    {
+     "id": "autocomplete.read",
+     "label": "Autocomplete data",
+     "why": "Reads the autofill and autocomplete data Cloud Account publishes, for the keyboard and the browser."
+    }
+   ]
+  },
+  "com.diegonmarcos.cloudc3": {
+   "needs": [
+    "notifications",
+    "install_unknown",
+    "read_logs"
+   ],
+   "first_run": "libs:perms",
+   "helpers": [],
+   "grants": [
+    {
+     "id": "cred.*",
+     "label": "App credentials",
+     "why": "The credentials you filed in Cloud Account for this app (API keys, tokens), read one by one."
+    },
+    {
+     "id": "fleet.bearer",
+     "label": "Fleet bearer",
+     "why": "The bearer token for the public fallback route, used when the mesh is not reachable."
+    },
+    {
+     "id": "fleet.endpoints",
+     "label": "Fleet endpoints",
+     "why": "Reads the mesh and public endpoint pairs Cloud Account publishes, so the app finds the fleet servers."
+    }
+   ]
+  },
+  "com.diegonmarcos.cloudcalc": {
+   "needs": [
+    "notifications",
+    "fine_location",
+    "coarse_location",
+    "nearby_wifi",
+    "bt_scan",
+    "bt_connect",
+    "camera",
+    "usb_host",
+    "microphone",
+    "activity_recognition",
+    "body_sensors",
+    "exact_alarm",
+    "calendar_read",
+    "calendar_write",
+    "dnd_access",
+    "full_screen_intent",
+    "turn_screen_on"
+   ],
+   "first_run": "libs:perms",
+   "helpers": [],
+   "grants": [
+    {
+     "id": "fleet.endpoints",
+     "label": "Fleet endpoints",
+     "why": "Reads the mesh and public endpoint pairs Cloud Account publishes, so the app finds the fleet servers."
+    },
+    {
+     "id": "fleet.bearer",
+     "label": "Fleet bearer",
+     "why": "The bearer token for the public fallback route, used when the mesh is not reachable."
+    }
+   ]
+  },
+  "com.diegonmarcos.cloudcanvas": {
+   "needs": [
+    "microphone"
+   ],
+   "first_run": "libs:perms",
+   "helpers": [],
+   "grants": [
+    {
+     "id": "fleet.endpoints",
+     "label": "Fleet endpoints",
+     "why": "Reads the mesh and public endpoint pairs Cloud Account publishes, so the app finds the fleet servers."
+    },
+    {
+     "id": "fleet.bearer",
+     "label": "Fleet bearer",
+     "why": "The bearer token for the public fallback route, used when the mesh is not reachable."
+    }
+   ]
+  },
+  "com.diegonmarcos.cloudcontacts": {
+   "needs": [
+    "notifications",
+    "contacts_read",
+    "contacts_write",
+    "install_unknown"
+   ],
+   "first_run": "libs:perms",
+   "helpers": []
+  },
+  "com.diegonmarcos.clouddrive": {
+   "needs": [
+    "notifications",
+    "storage_read",
+    "storage_write",
+    "all_files",
+    "usb_host",
+    "install_unknown",
+    "usage_access",
+    "battery_opt"
+   ],
+   "first_run": "libs:perms",
+   "helpers": [
+    {
+     "package": "cld.termux",
+     "label": "cloud-terminal-termux",
+     "needs": [
+      "all_files"
+     ],
+     "why": "Git, rsync and the shared store run inside Cloud Termux: without its All files access every clone and sync fails"
+    }
+   ],
+   "grants": [
+    {
+     "id": "fleet.endpoints",
+     "label": "Fleet endpoints",
+     "why": "Reads the mesh and public endpoint pairs Cloud Account publishes, so the app finds the fleet servers."
+    },
+    {
+     "id": "fleet.bearer",
+     "label": "Fleet bearer",
+     "why": "The bearer token for the public fallback route, used when the mesh is not reachable."
+    },
+    {
+     "id": "drive.credentials",
+     "label": "Drive credentials",
+     "why": "The storage remotes and keys (rclone, SSH, mounts) filed in Cloud Account, for sync and backup."
+    },
+    {
+     "id": "drive.rclone",
+     "label": "Drive rclone remotes",
+     "why": "The rclone remote configuration filed in Cloud Account, for cloud sync."
+    },
+    {
+     "id": "ssh.private",
+     "label": "SSH private key",
+     "why": "The SSH private key filed in Cloud Account, for git and server sync."
+    },
+    {
+     "id": "drive.mounts",
+     "label": "Drive mounts",
+     "why": "The mount definitions filed in Cloud Account."
+    },
+    {
+     "id": "drive.write",
+     "label": "Drive write-back",
+     "why": "Stores or removes a remote or mount in Cloud Account from the app."
+    },
+    {
+     "id": "drive.unison",
+     "label": "Unison profiles",
+     "why": "The Unison sync profiles filed in Cloud Account."
+    },
+    {
+     "id": "cred.*",
+     "label": "App credentials",
+     "why": "The credentials you filed in Cloud Account for this app (API keys, tokens), read one by one."
+    }
+   ]
+  },
+  "com.diegonmarcos.cloudinbox": {
+   "needs": [],
+   "first_run": "libs:perms",
+   "helpers": [],
+   "grants": [
+    {
+     "id": "fleet.endpoints",
+     "label": "Fleet endpoints",
+     "why": "Reads the mesh and public endpoint pairs Cloud Account publishes, so the app finds the fleet servers."
+    },
+    {
+     "id": "fleet.bearer",
+     "label": "Fleet bearer",
+     "why": "The bearer token for the public fallback route, used when the mesh is not reachable."
+    }
+   ]
+  },
+  "com.diegonmarcos.cloudkeyboard": {
+   "needs": [
+    "notifications",
+    "microphone",
+    "contacts_read",
+    "all_files",
+    "accessibility"
+   ],
+   "first_run": "libs:perms",
+   "helpers": [],
+   "grants": [
+    {
+     "id": "autocomplete.read",
+     "label": "Autocomplete data",
+     "why": "Reads the autofill and autocomplete data Cloud Account publishes, for the keyboard and the browser."
+    }
+   ]
+  },
+  "com.diegonmarcos.cloudkgstore": {
+   "needs": [],
+   "first_run": "libs:perms",
+   "helpers": [],
+   "grants": [
+    {
+     "id": "fleet.endpoints",
+     "label": "Fleet endpoints",
+     "why": "Reads the mesh and public endpoint pairs Cloud Account publishes, so the app finds the fleet servers."
+    },
+    {
+     "id": "fleet.bearer",
+     "label": "Fleet bearer",
+     "why": "The bearer token for the public fallback route, used when the mesh is not reachable."
+    },
+    {
+     "id": "cred.*",
+     "label": "App credentials",
+     "why": "The credentials you filed in Cloud Account for this app (API keys, tokens), read one by one."
+    }
+   ]
+  },
+  "com.diegonmarcos.cloudlib.rootfsnixdroid": {
+   "needs": [],
+   "first_run": "libs:perms",
+   "helpers": [],
+   "why": "A rootfs payload carrier APK (assets only, hasCode=false): it requests no permission and is bound by the app, never opened, so it has nothing to grant."
+  },
+  "com.diegonmarcos.cloudlib.rootfstermux": {
+   "needs": [],
+   "first_run": "libs:perms",
+   "helpers": [],
+   "why": "A rootfs payload carrier APK (assets only, hasCode=false): it requests no permission and is bound by the app, never opened, so it has nothing to grant."
+  },
+  "com.diegonmarcos.cloudme": {
+   "needs": [
+    "notifications",
+    "calendar_read",
+    "activity_recognition",
+    "body_sensors",
+    "health_connect",
+    "all_files",
+    "overlay",
+    "install_unknown",
+    "exact_alarm",
+    "usage_access",
+    "battery_opt"
+   ],
+   "first_run": "own:MePerms.kt",
+   "helpers": [],
+   "grants": [
+    {
+     "id": "fleet.endpoints",
+     "label": "Fleet endpoints",
+     "why": "Reads the mesh and public endpoint pairs Cloud Account publishes, so the app finds the fleet servers."
+    },
+    {
+     "id": "fleet.bearer",
+     "label": "Fleet bearer",
+     "why": "The bearer token for the public fallback route, used when the mesh is not reachable."
+    },
+    {
+     "id": "autocomplete.read",
+     "label": "Autocomplete data",
+     "why": "Reads the autofill and autocomplete data Cloud Account publishes, for the keyboard and the browser."
+    },
+    {
+     "id": "cred.*",
+     "label": "App credentials",
+     "why": "The credentials you filed in Cloud Account for this app (API keys, tokens), read one by one."
+    }
+   ]
+  },
+  "com.diegonmarcos.cloudmediacenter": {
+   "needs": [],
+   "first_run": "libs:perms",
+   "helpers": []
+  },
+  "com.diegonmarcos.cloudnav": {
+   "needs": [
+    "notifications",
+    "fine_location",
+    "coarse_location",
+    "background_location",
+    "activity_recognition",
+    "health_connect",
+    "install_unknown",
+    "usage_access",
+    "battery_opt",
+    "samsung_never_sleeping"
+   ],
+   "first_run": "libs:perms",
+   "helpers": [],
+   "grants": [
+    {
+     "id": "fleet.endpoints",
+     "label": "Fleet endpoints",
+     "why": "Reads the mesh and public endpoint pairs Cloud Account publishes, so the app finds the fleet servers."
+    },
+    {
+     "id": "fleet.bearer",
+     "label": "Fleet bearer",
+     "why": "The bearer token for the public fallback route, used when the mesh is not reachable."
+    }
+   ]
+  },
+  "com.diegonmarcos.cloudnews": {
+   "needs": [
+    "notifications",
+    "install_unknown"
+   ],
+   "first_run": "libs:perms",
+   "helpers": [],
+   "grants": [
+    {
+     "id": "fleet.endpoints",
+     "label": "Fleet endpoints",
+     "why": "Reads the mesh and public endpoint pairs Cloud Account publishes, so the app finds the fleet servers."
+    },
+    {
+     "id": "fleet.bearer",
+     "label": "Fleet bearer",
+     "why": "The bearer token for the public fallback route, used when the mesh is not reachable."
+    }
+   ]
+  },
+  "com.diegonmarcos.cloudnotes": {
+   "needs": [
+    "storage_read",
+    "all_files",
+    "install_unknown",
+    "storage_write"
+   ],
+   "first_run": "libs:perms",
+   "helpers": [
+    {
+     "package": "cld.termux",
+     "label": "cloud-terminal-termux",
+     "needs": [
+      "all_files"
+     ],
+     "why": "The vault is opened through Cloud Termux's shared-store provider: without its All files access the vault cannot be read or saved"
+    }
+   ],
+   "apk_variance": {
+    "install_unknown": "Merged into the built APK from the Notes frontend tree materialised at build time; the repo's own manifest cannot show it.",
+    "storage_write": "Merged into the built APK from the Notes frontend tree materialised at build time; the repo's own manifest cannot show it.",
+    "android.permission.REQUEST_INSTALL_PACKAGES": "Part of the install_unknown row, merged at build time.",
+    "android.permission.WRITE_EXTERNAL_STORAGE": "Part of the storage_write row, merged at build time."
+   }
+  },
+  "com.diegonmarcos.cloudsearch": {
+   "needs": [],
+   "first_run": "libs:perms",
+   "helpers": [],
+   "grants": [
+    {
+     "id": "fleet.endpoints",
+     "label": "Fleet endpoints",
+     "why": "Reads the mesh and public endpoint pairs Cloud Account publishes, so the app finds the fleet servers."
+    },
+    {
+     "id": "fleet.bearer",
+     "label": "Fleet bearer",
+     "why": "The bearer token for the public fallback route, used when the mesh is not reachable."
+    }
+   ]
+  },
+  "com.diegonmarcos.cloudshopping": {
+   "needs": [],
+   "first_run": "libs:perms",
+   "helpers": [],
+   "grants": [
+    {
+     "id": "fleet.endpoints",
+     "label": "Fleet endpoints",
+     "why": "Reads the mesh and public endpoint pairs Cloud Account publishes, so the app finds the fleet servers."
+    },
+    {
+     "id": "fleet.bearer",
+     "label": "Fleet bearer",
+     "why": "The bearer token for the public fallback route, used when the mesh is not reachable."
+    }
+   ]
+  },
+  "com.diegonmarcos.cloudstore": {
+   "needs": [
+    "notifications",
+    "install_unknown",
+    "usage_access",
+    "battery_opt",
+    "all_files"
+   ],
+   "first_run": "libs:perms",
+   "helpers": [],
+   "grants": [
+    {
+     "id": "fleet.endpoints",
+     "label": "Fleet endpoints",
+     "why": "Reads the mesh and public endpoint pairs Cloud Account publishes, so the app finds the fleet servers."
+    },
+    {
+     "id": "fleet.bearer",
+     "label": "Fleet bearer",
+     "why": "The bearer token for the public fallback route, used when the mesh is not reachable."
+    },
+    {
+     "id": "cred.*",
+     "label": "App credentials",
+     "why": "The credentials you filed in Cloud Account for this app (API keys, tokens), read one by one."
+    }
+   ]
+  },
+  "com.diegonmarcos.cloudsuperintel": {
+   "needs": [
+    "camera",
+    "media_images",
+    "notifications",
+    "install_unknown"
+   ],
+   "first_run": "libs:perms",
+   "helpers": [],
+   "grants": [
+    {
+     "id": "fleet.endpoints",
+     "label": "Fleet endpoints",
+     "why": "Reads the mesh and public endpoint pairs Cloud Account publishes, so the app finds the fleet servers."
+    },
+    {
+     "id": "fleet.bearer",
+     "label": "Fleet bearer",
+     "why": "The bearer token for the public fallback route, used when the mesh is not reachable."
+    },
+    {
+     "id": "cred.*",
+     "label": "App credentials",
+     "why": "The credentials you filed in Cloud Account for this app (API keys, tokens), read one by one."
+    }
+   ]
+  },
+  "com.diegonmarcos.cloudtoolssmallllms": {
+   "needs": [
+    "fine_location",
+    "coarse_location",
+    "bt_scan",
+    "bt_connect",
+    "usb_host",
+    "activity_recognition",
+    "body_sensors"
+   ],
+   "first_run": "libs:perms",
+   "helpers": [],
+   "grants": [
+    {
+     "id": "fleet.endpoints",
+     "label": "Fleet endpoints",
+     "why": "Reads the mesh and public endpoint pairs Cloud Account publishes, so the app finds the fleet servers."
+    },
+    {
+     "id": "fleet.bearer",
+     "label": "Fleet bearer",
+     "why": "The bearer token for the public fallback route, used when the mesh is not reachable."
+    }
+   ]
+  },
+  "com.diegonmarcos.cloudvault": {
+   "needs": [
+    "notifications",
+    "camera",
+    "accessibility"
+   ],
+   "first_run": "libs:perms",
+   "helpers": [],
+   "grants": [
+    {
+     "id": "fleet.endpoints",
+     "label": "Fleet endpoints",
+     "why": "Reads the mesh and public endpoint pairs Cloud Account publishes, so the app finds the fleet servers."
+    }
+   ]
+  },
+  "com.diegonmarcos.cloudwallet": {
+   "needs": [
+    "notifications",
+    "camera",
+    "install_unknown"
+   ],
+   "first_run": "libs:perms",
+   "helpers": [],
+   "grants": [
+    {
+     "id": "fleet.endpoints",
+     "label": "Fleet endpoints",
+     "why": "Reads the mesh and public endpoint pairs Cloud Account publishes, so the app finds the fleet servers."
+    },
+    {
+     "id": "fleet.bearer",
+     "label": "Fleet bearer",
+     "why": "The bearer token for the public fallback route, used when the mesh is not reachable."
+    }
+   ]
+  },
+  "com.diegonmarcos.cloudwebserver": {
+   "needs": [
+    "notifications",
+    "storage_read",
+    "fine_location",
+    "coarse_location",
+    "nearby_wifi",
+    "bt_scan",
+    "bt_connect",
+    "camera",
+    "microphone",
+    "contacts_read",
+    "phone_state",
+    "sms_read",
+    "media_images",
+    "media_video",
+    "media_audio",
+    "health_connect",
+    "all_files",
+    "overlay",
+    "write_settings",
+    "install_unknown",
+    "usage_access",
+    "dnd_access",
+    "battery_opt",
+    "background_run",
+    "samsung_unrestricted",
+    "samsung_never_sleeping",
+    "write_secure_settings",
+    "background_location",
+    "bt_advertise",
+    "contacts_write",
+    "calendar_read",
+    "calendar_write",
+    "phone_numbers",
+    "activity_recognition",
+    "body_sensors",
+    "exact_alarm",
+    "send_sms",
+    "storage_write",
+    "accessibility",
+    "keep_unused",
+    "full_screen_intent",
+    "turn_screen_on"
+   ],
+   "first_run": "libs:perms",
+   "helpers": [],
+   "grants": [
+    {
+     "id": "fleet.endpoints",
+     "label": "Fleet endpoints",
+     "why": "Reads the mesh and public endpoint pairs Cloud Account publishes, so the app finds the fleet servers."
+    },
+    {
+     "id": "fleet.bearer",
+     "label": "Fleet bearer",
+     "why": "The bearer token for the public fallback route, used when the mesh is not reachable."
+    }
+   ]
+  },
+  "com.diegonmarcos.cloudwiki": {
+   "needs": [],
+   "first_run": "libs:perms",
+   "helpers": [],
+   "grants": [
+    {
+     "id": "fleet.endpoints",
+     "label": "Fleet endpoints",
+     "why": "Reads the mesh and public endpoint pairs Cloud Account publishes, so the app finds the fleet servers."
+    },
+    {
+     "id": "fleet.bearer",
+     "label": "Fleet bearer",
+     "why": "The bearer token for the public fallback route, used when the mesh is not reachable."
+    }
+   ]
+  },
+  "com.diegonmarcos.code": {
+   "needs": [
+    "notifications",
+    "microphone",
+    "storage_read",
+    "storage_write",
+    "media_images",
+    "media_video",
+    "media_audio",
+    "all_files",
+    "usage_access"
+   ],
+   "first_run": "libs:perms",
+   "helpers": []
+  },
+  "com.diegonmarcos.comms.chat": {
+   "needs": [
+    "notifications",
+    "bt_connect",
+    "camera",
+    "microphone",
+    "media_audio",
+    "storage_read",
+    "storage_write"
+   ],
+   "first_run": "libs:perms",
+   "helpers": [],
+   "grants": [
+    {
+     "id": "cred.*",
+     "label": "App credentials",
+     "why": "The credentials you filed in Cloud Account for this app (API keys, tokens), read one by one."
+    }
+   ]
+  },
+  "com.diegonmarcos.comms.dialer": {
+   "needs": [
+    "notifications",
+    "microphone",
+    "contacts_read",
+    "contacts_write",
+    "phone_state",
+    "sms_read",
+    "overlay",
+    "install_unknown",
+    "phone_numbers",
+    "usage_access",
+    "send_sms",
+    "fine_location",
+    "coarse_location"
+   ],
+   "first_run": "own:DialerAskActivity.kt",
+   "helpers": [],
+   "vault_grants": [
+    {
+     "grant": "sim.secrets",
+     "owner": "com.diegonmarcos.cloudaccount",
+     "why": "Cloud Dialer keeps each SIM's PIN and PUK in the Cloud Account vault. The grant is asked from this app's own Configs > Perms page (a background call, Cloud Account opens nothing); every SIMs page n/a line that needs a permission or this grant links to its row there."
+    }
+   ]
+  },
+  "com.diegonmarcos.comms.mail": {
+   "needs": [
+    "notifications",
+    "contacts_read",
+    "camera",
+    "install_unknown"
+   ],
+   "first_run": "libs:perms",
+   "helpers": [],
+   "grants": [
+    {
+     "id": "fleet.endpoints",
+     "label": "Fleet endpoints",
+     "why": "Reads the mesh and public endpoint pairs Cloud Account publishes, so the app finds the fleet servers."
+    },
+    {
+     "id": "fleet.bearer",
+     "label": "Fleet bearer",
+     "why": "The bearer token for the public fallback route, used when the mesh is not reachable."
+    },
+    {
+     "id": "mail.endpoints",
+     "label": "Mail endpoints",
+     "why": "The mail servers' mesh and public addresses Cloud Account holds."
+    },
+    {
+     "id": "mail.accounts",
+     "label": "Mail accounts",
+     "why": "The mail accounts filed in Cloud Account, so the app signs in without retyping them."
+    },
+    {
+     "id": "mail.oauth",
+     "label": "Mail sign-in (OAuth)",
+     "why": "Lets Cloud Account run the mail provider's OAuth grant on this app's behalf, in the background."
+    },
+    {
+     "id": "cred.*",
+     "label": "App credentials",
+     "why": "The credentials you filed in Cloud Account for this app (API keys, tokens), read one by one."
+    }
+   ]
+  },
+  "com.diegonmarcos.comms.matrix": {
+   "needs": [
+    "notifications",
+    "fine_location",
+    "coarse_location",
+    "camera",
+    "microphone",
+    "install_unknown",
+    "battery_opt"
+   ],
+   "first_run": "libs:perms",
+   "helpers": []
+  },
+  "com.diegonmarcos.hardtechbiomed": {
+   "needs": [],
+   "first_run": "libs:perms",
+   "helpers": [],
+   "grants": [
+    {
+     "id": "fleet.endpoints",
+     "label": "Fleet endpoints",
+     "why": "Reads the mesh and public endpoint pairs Cloud Account publishes, so the app finds the fleet servers."
+    },
+    {
+     "id": "fleet.bearer",
+     "label": "Fleet bearer",
+     "why": "The bearer token for the public fallback route, used when the mesh is not reachable."
+    }
+   ]
+  },
+  "com.diegonmarcos.hardtechcad": {
+   "needs": [],
+   "first_run": "libs:perms",
+   "helpers": [],
+   "grants": [
+    {
+     "id": "fleet.endpoints",
+     "label": "Fleet endpoints",
+     "why": "Reads the mesh and public endpoint pairs Cloud Account publishes, so the app finds the fleet servers."
+    },
+    {
+     "id": "fleet.bearer",
+     "label": "Fleet bearer",
+     "why": "The bearer token for the public fallback route, used when the mesh is not reachable."
+    }
+   ]
+  },
+  "com.diegonmarcos.ide": {
+   "needs": [
+    "notifications",
+    "install_unknown",
+    "battery_opt"
+   ],
+   "first_run": "libs:perms",
+   "helpers": [],
+   "grants": [
+    {
+     "id": "cred.*",
+     "label": "App credentials",
+     "why": "The credentials you filed in Cloud Account for this app (API keys, tokens), read one by one."
+    }
+   ]
+  },
+  "com.diegonmarcos.mediacenter": {
+   "needs": [
+    "notifications",
+    "fine_location",
+    "phone_state",
+    "media_images",
+    "media_video",
+    "storage_read",
+    "storage_write",
+    "all_files",
+    "coarse_location"
+   ],
+   "first_run": "libs:perms",
+   "helpers": [],
+   "apk_variance": {
+    "coarse_location": "The built APK asks for it (merged from the Gallery fork tree materialised at build time); the repo's own manifest cannot show it.",
+    "phone_state": "The repo manifest asks for READ_PHONE_STATE; the published build does not carry it (fork materialisation drops it), so the check skips this row."
+   }
+  },
+  "com.diegonmarcos.morpheus": {
+   "needs": [],
+   "first_run": "libs:perms",
+   "helpers": []
+  },
+  "com.diegonmarcos.superapp": {
+   "needs": [
+    "notifications",
+    "fine_location",
+    "coarse_location",
+    "nearby_wifi",
+    "bt_scan",
+    "bt_connect",
+    "camera",
+    "microphone",
+    "contacts_read",
+    "phone_state",
+    "sms_read",
+    "media_images",
+    "media_video",
+    "media_audio",
+    "health_connect",
+    "all_files",
+    "overlay",
+    "write_settings",
+    "install_unknown",
+    "usage_access",
+    "notification_listener",
+    "accessibility",
+    "dnd_access",
+    "device_admin",
+    "vpn",
+    "battery_opt",
+    "write_secure_settings",
+    "background_location",
+    "bt_advertise",
+    "contacts_write",
+    "calendar_read",
+    "calendar_write",
+    "phone_numbers",
+    "storage_read",
+    "storage_write",
+    "activity_recognition",
+    "body_sensors",
+    "exact_alarm",
+    "send_sms",
+    "keep_unused",
+    "full_screen_intent",
+    "turn_screen_on"
+   ],
+   "first_run": "own:FirstRunPerms.kt",
+   "helpers": [],
+   "apk_variance": {
+    "battery_opt": "The flavor the published APK is built from does not carry REQUEST_IGNORE_BATTERY_OPTIMIZATIONS; another flavor of the repo manifests does, so the check skips this row."
+   },
+   "grants": [
+    {
+     "id": "fleet.endpoints",
+     "label": "Fleet endpoints",
+     "why": "Reads the mesh and public endpoint pairs Cloud Account publishes, so the app finds the fleet servers."
+    },
+    {
+     "id": "fleet.bearer",
+     "label": "Fleet bearer",
+     "why": "The bearer token for the public fallback route, used when the mesh is not reachable."
+    },
+    {
+     "id": "account.export",
+     "label": "Profile export",
+     "why": "Takes the one-shot copy of the Cloud Account profile (name, email, avatar)."
+    },
+    {
+     "id": "autocomplete.read",
+     "label": "Autocomplete data",
+     "why": "Reads the autofill and autocomplete data Cloud Account publishes, for the keyboard and the browser."
+    },
+    {
+     "id": "cred.*",
+     "label": "App credentials",
+     "why": "The credentials you filed in Cloud Account for this app (API keys, tokens), read one by one."
+    }
+   ]
+  },
+  "com.diegonmarcos.watchdog": {
+   "needs": [],
+   "first_run": "libs:perms",
+   "helpers": []
+  },
+  "com.diegonmarcos.watchtower": {
+   "needs": [],
+   "first_run": "libs:perms",
+   "helpers": []
+  },
+  "com.diegonmarcos.zirkusverse": {
+   "needs": [],
+   "first_run": "libs:perms",
+   "helpers": []
+  }
+ }
+}

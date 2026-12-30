@@ -69,7 +69,9 @@ ${docs.join('\n')}
 
     kotlin {
         wasmJs {
-            outputModuleName.set('app')   // index.html loads app.js
+            outputModuleName.set('app')
+            // index.html loads app.js; webpack would name the bundle after the module's directory (shared.js)
+            browser { commonWebpackConfig { outputFileName = 'app.js' } }
             binaries.executable()
         }
         sourceSets {

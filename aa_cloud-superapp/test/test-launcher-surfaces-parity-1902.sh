@@ -74,6 +74,10 @@ def surface(name, bj, ph, cl):
         for gt, tl in SNAP['cloud_quickmarks'].items():
             for old in tl:
                 n = now.get(old['id'])
+                if old['id'] == 'circusverse':   # #2500 the Circusverse placeholder is the Zirkusverse app now: same row and icon, a label, a target and no coming_soon
+                    z = now.get('zirkusverse')
+                    if z is None or where.get('zirkusverse') != gt or (z.get('label'), z.get('icon'), z.get('target'), z.get('coming_soon')) != ('Zirkusverse', old['icon'], 'extapp:cg-zirkusverse', None): f.append('Cloud tile circusverse is not the Zirkusverse app tile with its icon')
+                    continue
                 if n is None and old['id'] in ME_OWNER_REMOVED: continue
                 if n is None and old['id'] in ME_MOVED:
                     if ME_MOVED[old['id']] not in now or where.get(ME_MOVED[old['id']]) != 'Setup Device': f.append('Cloud Me tile %s left the Me row but is not in Setup as %s' % (old['id'], ME_MOVED[old['id']]))

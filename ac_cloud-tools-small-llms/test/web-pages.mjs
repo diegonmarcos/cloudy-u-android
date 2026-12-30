@@ -72,15 +72,17 @@ for (const p of pages) {
 // the bottom bar: from the first page, click along the foot of the window until every section of ui.bottom_nav has been reached
 const start = pages.find((p) => p.startsWith(`${ui.bottom_nav[0]}/`));
 const reached = new Set([ui.bottom_nav[0]]);
-for (const up of [36, 24, 48, 60]) {
-  for (let x = 16; x < 412 && reached.size < ui.bottom_nav.length; x += 20) {
-    await open(start);
-    await page.mouse.click(x, 915 - up);
-    await page.waitForTimeout(250);
-    const section = (await shown()).split("/")[0];
-    if (ui.bottom_nav.includes(section)) reached.add(section);
+try {
+  for (const up of [36, 24, 48, 60]) {
+    for (let x = 16; x < 412 && reached.size < ui.bottom_nav.length; x += 20) {
+      await open(start);
+      await page.mouse.click(x, 915 - up);
+      await page.waitForTimeout(250);
+      const section = (await shown()).split("/")[0];
+      if (ui.bottom_nav.includes(section)) reached.add(section);
+    }
   }
-}
+} catch (e) { bad.push(`the bottom bar walk stopped at ${at} (shows ${await shown()})`); }
 for (const s of ui.bottom_nav) if (!reached.has(s)) bad.push(`the bottom bar never opened section ${s}`);
 
 // the AI section: the chat asks the gateway for its models as it opens

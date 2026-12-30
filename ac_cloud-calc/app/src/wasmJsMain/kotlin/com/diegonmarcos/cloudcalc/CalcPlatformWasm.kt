@@ -55,3 +55,5 @@ internal actual fun calcChinese(d: LocalDate): Calendars.Chinese? {
     val cycleYear = (parts[0].toInt() - 1984).mod(60) + 1
     return Calendars.Chinese(cycleYear, parts[1].takeWhile { it.isDigit() }.toInt(), parts[1].any { !it.isDigit() }, parts[2].toInt())
 }
+
+internal actual fun calcDecl(name: String): String = webDocs.getValue(name)
