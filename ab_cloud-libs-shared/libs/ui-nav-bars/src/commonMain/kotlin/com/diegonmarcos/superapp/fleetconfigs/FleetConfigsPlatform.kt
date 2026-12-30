@@ -77,6 +77,9 @@ internal expect fun platformSupportedAbis(): List<String>
 
 internal expect suspend fun platformReleaseCommit(url: String): String?
 
+/** #2497 the sidecar of a release asset (name or URL), as BuiltFrom names it. */
+internal expect fun platformSidecarUrl(asset: String): String
+
 internal expect suspend fun platformHttpGet(url: String): String
 
 internal expect fun platformOpenFleetConfigsPage(ctx: NavContext, page: FleetConfigsPage): Boolean

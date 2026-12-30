@@ -192,7 +192,7 @@
     "_doc_binds": "enter.sh binds each stage file (relative to the login's own directory, the #644 cloud-store idiom) onto its guest path; install-in-rootfs.sh creates the mountpoints so proot's file-bind always lands."
   },
   "web": {
-    "_doc": "#2490 the web build is this app's :web module: the shared Compose settings pages (ab_cloud-libs-shared/terminal-pages) with the app's own res/values strings, and the terminal page saying it needs the phone. The WASM-MANAGED job of the Ship named in workflow builds it (-Pfleet.wasm=true configures :web only) and publishes gh_asset. testers: the testers that job runs (the APK job runs the whole suite). inputs: sources outside :web that the page is built from. pages: what the headless walk opens (#<id>).",
+    "_doc": "#2490 the web build is this app's :web module: the shared Compose settings pages (ab_cloud-libs-shared/terminal-pages) with the app's own res/values strings, and the terminal page: the shared screen buffer and a shell running busybox compiled to WASI. The WASM-MANAGED job of the Ship named in workflow builds it (-Pfleet.wasm=true configures :web only) and publishes gh_asset. testers: the testers that job runs (the APK job runs the whole suite). inputs: sources outside :web that the page is built from. pages: what the headless walk opens (#<id>).",
     "kind": "wasm",
     "module": ":web",
     "host": "ubuntu-latest",
@@ -203,8 +203,8 @@
     "portal_slug": "cloud-terminal-termux",
     "size_budget_mb": 30,
     "testers": ["test-terminal-pages.sh"],
-    "inputs": ["../ab_cloud-libs-shared/terminal-pages", "../ab_cloud-libs-shared/web-host", "app/src/main/res/values", "termux-shared/src/main/res/values"],
-    "pages": [{ "id": "terminal" }, { "id": "settings" }, { "id": "termux" }, { "id": "debugging" }, { "id": "terminal_io" }, { "id": "terminal_view" }]
+    "inputs": ["../ab_cloud-libs-shared/terminal-pages", "../ab_cloud-libs-shared/web-host", "../ab_cloud-libs-shared/libs/terminal-core/src/commonMain", "../ab_cloud-libs-shared/libs/gitsync/fonts/RobotoMono", "app/src/main/res/values", "termux-shared/src/main/res/values"],
+    "pages": [{ "id": "terminal", "type": [["echo a b | wc -w", "2"], ["cd /tmp && pwd", "/tmp"], ["ls / | tr '\\n' ' '", "bin dev home tmp"], ["false; echo code $?", "code 1"], ["echo hi > f && cat f", "hi"], ["type ls", "ls is /bin/ls"]] }, { "id": "settings" }, { "id": "termux" }, { "id": "debugging" }, { "id": "terminal_io" }, { "id": "terminal_view" }]
   },
   "release": {
     "ghcr": {

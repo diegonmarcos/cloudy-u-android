@@ -10,7 +10,7 @@ private class FakeHost : ShellHost {
     val files = mutableMapOf<String, ByteArray>()
     override val applets = setOf("echo", "cat", "wc", "false", "true")
 
-    override fun run(argv: List<String>, env: Map<String, String>, cwd: String, stdin: ByteArray): AppletResult {
+    override fun run(argv: List<String>, env: Map<String, String>, cwd: String, stdin: ByteArray, tty: Boolean): AppletResult {
         fun done(status: Int, out: String = "", err: String = "") = AppletResult(status, out.encodeToByteArray(), err.encodeToByteArray())
         val args = argv.drop(1)
         return when (argv[0]) {

@@ -3,6 +3,7 @@ package com.diegonmarcos.superapp.fleetconfigs
 import com.diegonmarcos.superapp.bottomnav.NavGroup
 import com.diegonmarcos.superapp.bottomnav.NavPage
 import com.diegonmarcos.superapp.bottomnav.NavSection
+import com.diegonmarcos.superapp.fleetconfig.BuiltFrom
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -106,14 +107,14 @@ class FleetSettingsTest {
     }
 
     @Test fun `every asset kind of a fixture release gets a Published row with its commit and version`() {
-        val found = rows(c3Assets + c3Assets.map { "$it.source" })
+        val found = rows(c3Assets + c3Assets.map { BuiltFrom.sidecarUrl(it) })
         assertEquals(setOf("Bin-Apk Arm", "Bin-Apk X86", "Html-Wasm", "Html-Js", "Bin-Deb X86", "Bin-Deb Arm"), found.keys)
         assertEquals(setOf("aaaaaaaaaaaa" to "0.3.0"), found.values.toSet())
-        assertEquals("9.9.9", rows(c3Assets + c3Assets.map { "$it.source" }, installed = "a".repeat(12)).getValue("Bin-Apk Arm").second)
+        assertEquals("9.9.9", rows(c3Assets + c3Assets.map { BuiltFrom.sidecarUrl(it) }, installed = "a".repeat(12)).getValue("Bin-Apk Arm").second)
     }
 
     @Test fun `mutant - a missing sidecar and a renamed x86 asset are seen`() {
-        val sidecars = (c3Assets - "Cloud-C3.html.zip").map { "$it.source" }
+        val sidecars = (c3Assets - "Cloud-C3.html.zip").map { BuiltFrom.sidecarUrl(it) }
         assertEquals("no .source sidecar", rows(c3Assets + sidecars).getValue("Html-Js").first)
         val renamed = c3Assets.map { if (it == "Cloud-C3-x86_64.apk") "Cloud-C3-WebServer-x86_64.apk" else it }
         assertTrue("Bin-Apk X86" !in rows(renamed))

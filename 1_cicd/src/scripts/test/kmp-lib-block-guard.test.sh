@@ -30,5 +30,18 @@ fresh; sed -i '/fleet-kmp-android/d' "$T/r/$L/two/build.gradle"; expect 1 "outsi
 fresh; convert ac_a; expect 0 "1 app(s) on fleet.kmp.app: HELD" "one consumer of two converted: still deferred"
 fresh; convert ac_a; convert ac_b; expect 1 "B2 one: all 2 consumers" "every consumer converted, the block remains"
 
+# B3: an AGP 9 module (Cloud Camera's :shared) no module map names
+agp9() {  # agp9 <lib build script body>
+    fresh; mkdir -p "$T/r/$L/three" "$T/r/ac_b/shared"
+    printf "%s\n" "$1" > "$T/r/$L/three/build.gradle"
+    printf "plugins {\n    id 'com.android.kotlin.multiplatform.library'\n}\ndependencies { implementation project(':libs:three') }\n" > "$T/r/ac_b/shared/build.gradle"
+}
+agp9 "plugins { id 'fleet.kmp.lib' apply false }
+apply plugin: 'fleet.kmp.lib'"; expect 0 "HELD" "a lib that leaves the Android plugin to fleet.kmp.lib holds under AGP 9"
+agp9 "plugins {
+    id 'com.android.library'
+    id 'fleet.kmp.lib'
+}"; expect 1 "B3 three: applies com.android.library" "a multiplatform lib hardwired to com.android.library under an AGP 9 consumer"
+
 [ "$FAILS" = 0 ] || { echo "kmp-lib-block-guard.test: $FAILS case(s) failed"; exit 1; }
 echo "kmp-lib-block-guard.test: all cases passed"
