@@ -34,6 +34,11 @@ const CONTROLS = {
   sound_generator: ["sound_play"],
   // #2490 the shared World clock page (libs:clock-tools) with its map and globe
   worldclock: ["calc_world_clock"],
+  recorder: ["recorder_record", "recorder_elapsed"],
+  tracker_link: ["tracker_missing"],
+  ruler: ["ruler_canvas"],
+  protractor: ["protractor_canvas", "protractor_angle"],
+  lfrfid: ["lfrfid_page"],
   // the fleet's shared Configs pages
   fleet_general: ["calc_fleet_general"],
   fleet_about: ["calc_fleet_about"],

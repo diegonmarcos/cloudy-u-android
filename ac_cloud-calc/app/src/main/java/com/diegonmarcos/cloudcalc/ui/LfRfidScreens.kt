@@ -14,47 +14,33 @@ import android.hardware.usb.UsbManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.diegonmarcos.cloudcalc.Declarations
-import com.diegonmarcos.cloudcalc.measure.LfCommands
 import com.diegonmarcos.cloudcalc.measure.LfLibrary
 import com.diegonmarcos.cloudcalc.measure.LfParse
 import com.diegonmarcos.cloudcalc.measure.LfReader
 import com.diegonmarcos.cloudcalc.measure.LfSerial
 import com.diegonmarcos.cloudcalc.measure.UsbChip
 import com.diegonmarcos.cloudcalc.measure.LfTag
-import com.diegonmarcos.cloudcalc.measure.LfType
 import com.diegonmarcos.cloudcalc.measure.Em4100
 import com.diegonmarcos.superapp.bluetooth.BtSerial
 import com.diegonmarcos.superapp.bluetooth.BtSerialLink
 import com.diegonmarcos.superapp.perms.PermsNeeds
 import com.diegonmarcos.superapp.perms.PermsUsb
 import com.diegonmarcos.superapp.perms.rememberPermsAsk
-import org.json.JSONObject
 
 // #1407 Measure > LF-RFID-Tags. The phone's NFC radio is 13.56 MHz only, so 125/134 kHz tags go through a USB-OTG reader.
 // LfLink opens a reader over USB (CDC-ACM, CH340, CP210x: :measure's LfSerial init transfers), Bluetooth SPP or BLE UART (Nordic UART);
@@ -189,22 +175,7 @@ object LfLink {
 }
 
 @Composable
-fun LfRfidMode(mode: Declarations.Mode) {
-    val ctx = LocalContext.current
-    remember { LfLink.load(ctx.applicationContext); 0 }
-    Column(Modifier.fillMaxSize().padding(CalcMetrics.gutter).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("125/134 kHz tags need an external reader: the phone's NFC radio only speaks 13.56 MHz.", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        ReaderCard()
-        when (JSONObject(mode.spec).optString("tab")) {
-            "edit" -> LfEditor()
-            "library" -> LfLibraryPane()
-            else -> LfRead()
-        }
-    }
-}
-
-@Composable
-private fun ReaderCard() {
+private fun AndroidReaderCard() {
     val ctx = LocalContext.current
     var btMissing by remember { mutableStateOf(PermsNeeds.missing(ctx, "bluetooth")) }
     var list by remember { mutableStateOf(LfLink.endpoints(ctx, btMissing.isEmpty())) }
@@ -226,97 +197,34 @@ private fun ReaderCard() {
 }
 
 @Composable
-private fun TagView(t: LfTag) {
-    Text("${t.type.label}  ${t.id}", style = MaterialTheme.typography.titleMedium, fontFamily = FontFamily.Monospace)
-    t.fields.forEach { (k, v) -> Text("$k: $v", fontSize = 13.sp) }
-    t.blocks.forEachIndexed { i, b -> Text("Block $i  $b", fontFamily = FontFamily.Monospace, fontSize = 13.sp) }
-}
-
-@Composable
-private fun LfRead() {
+fun LfRfidMode(mode: Declarations.Mode) {
     val ctx = LocalContext.current
-    val r = LfLink.reader
-    if (r == LfReader.PROXMARK3) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Button(onClick = { LfLink.send(LfCommands.search(r)) }) { Text("Search") }
-        OutlinedButton(onClick = { LfLink.send(LfCommands.EM_READER) }) { Text("EM") }
-        OutlinedButton(onClick = { LfLink.send(LfCommands.HID_READER) }) { Text("HID") }
-        OutlinedButton(onClick = { LfLink.send(LfCommands.FDX_READER) }) { Text("FDX") }
-        OutlinedButton(onClick = { LfLink.send(LfCommands.T55XX_DETECT); LfLink.send(LfCommands.T55XX_DUMP) }) { Text("T5577") }
-    }
-    if (r == LfReader.FLIPPER) Button(onClick = { LfLink.send(LfCommands.search(r)) }) { Text("Read") }
-    if (r == LfReader.EM_SERIAL) Text("Hold an EM4100 tag on the reader.", fontSize = 12.sp)
-    LfLink.lastTag?.let { t ->
-        TagView(t)
-        Button(onClick = { LfLink.library.add(t.copy(name = "Tag ${LfLink.library.size + 1}")); LfLink.save(ctx) }) { Text("Save to library") }
-    }
-    LfLink.log.takeLast(12).forEach { Text(it, fontFamily = FontFamily.Monospace, fontSize = 10.sp) }
+    val host = remember { LfLink.load(ctx.applicationContext); AndroidLfHost(ctx) }
+    LfRfidPage(mode, host)
 }
 
-@Composable
-private fun LfEditor() {
-    val r = LfLink.reader
-    val blocks = remember { mutableStateListOf(*(LfLink.lastTag?.blocks?.takeIf { it.isNotEmpty() } ?: listOf("00148040", "00000000", "00000000")).toTypedArray()) }
-    var pwd by remember { mutableStateOf("") }
-    var confirm by remember { mutableStateOf<Pair<String, List<String>>?>(null) }
-    var error by remember { mutableStateOf("") }
-    fun ask(what: String, build: () -> List<String>) = runCatching { confirm = what to build() }.onFailure { error = it.message ?: "invalid" }
-    if (r?.canWrite != true) Text("Writing needs a Proxmark3 (T5577) or a Flipper Zero; RDM6300-style readers are read-only.", fontSize = 12.sp)
-    Text("T5577 blocks", style = MaterialTheme.typography.titleSmall)
-    blocks.forEachIndexed { i, b ->
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            OutlinedTextField(b, { blocks[i] = it.uppercase().take(8) }, Modifier.weight(1f), label = { Text("Block $i") }, singleLine = true)
-            TextButton(onClick = { ask("Write block $i", build = { listOf(LfCommands.t55xxWrite(i, blocks[i], pwd.ifEmpty { null })) }) }, enabled = r == LfReader.PROXMARK3) { Text("Write") }
-        }
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (blocks.size < 8) OutlinedButton(onClick = { blocks.add("00000000") }) { Text("Add block") }
-        OutlinedTextField(pwd, { pwd = it.uppercase().take(8) }, Modifier.weight(1f), label = { Text("Password (optional)") }, singleLine = true)
-    }
-    LfLink.lastTag?.takeIf { it.type != LfType.T5577 }?.let { t ->
-        Text("Last read: ${t.type.label} ${t.id}", fontSize = 13.sp)
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (r != null && r.canWrite) Button(onClick = { ask("Clone ${t.type.label} ${t.id} to a T5577", build = { listOf(LfCommands.clone(r, t)) }) }) { Text("Clone") }
-            if (r == LfReader.FLIPPER) OutlinedButton(onClick = { ask("Emulate ${t.id}", build = { listOf(LfCommands.emulate(t)) }) }) { Text("Emulate") }
-        }
-    }
-    if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
-    confirm?.let { (what, cmds) ->
-        AlertDialog(onDismissRequest = { confirm = null }, title = { Text("$what?") },
-            text = { Text("This overwrites the tag on the reader. Sends:\n" + cmds.joinToString("\n"), fontFamily = FontFamily.Monospace) },
-            confirmButton = { TextButton(onClick = { cmds.forEach(LfLink::send); confirm = null; error = "" }) { Text("Write") } },
-            dismissButton = { TextButton(onClick = { confirm = null }) { Text("Cancel") } })
-    }
-}
+/** The APK's reader link: USB, Bluetooth SPP or BLE UART through [LfLink], the library in this app's preferences. */
+internal class AndroidLfHost(private val ctx: Context) : LfHost {
+    override val reader get() = LfLink.reader
+    override var lastTag: LfTag?
+        get() = LfLink.lastTag
+        set(value) { LfLink.lastTag = value }
+    override val log: List<String> get() = LfLink.log
+    override val library: List<LfTag> get() = LfLink.library
 
-@Composable
-private fun LfLibraryPane() {
-    val ctx = LocalContext.current
-    var msg by remember { mutableStateOf("") }
-    val import = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        uri ?: return@rememberLauncherForActivityResult
-        runCatching {
-            val text = ctx.contentResolver.openInputStream(uri)!!.bufferedReader().use { it.readText() }
-            val tags = if (text.trimStart().startsWith("[")) LfLibrary.fromJson(text) else LfLibrary.fromCsv(text)
-            LfLink.library.addAll(tags); LfLink.save(ctx); msg = "Imported ${tags.size} tags"
-        }.onFailure { msg = "Import failed: ${it.message}" }
-    }
-    fun share(body: String, type: String) = ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_TEXT, body), "Export LF tags"))
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        OutlinedButton(onClick = { share(LfLibrary.toJson(LfLink.library.toList()), "application/json") }) { Text("Export JSON") }
-        OutlinedButton(onClick = { share(LfLibrary.toCsv(LfLink.library.toList()), "text/csv") }) { Text("Export CSV") }
-        OutlinedButton(onClick = { import.launch("*/*") }) { Text("Import") }
-    }
-    if (msg.isNotEmpty()) Text(msg, fontSize = 12.sp)
-    if (LfLink.library.isEmpty()) Text("No saved tags yet. Read a tag and tap Save to library.", fontSize = 12.sp)
-    LfLink.library.toList().forEachIndexed { i, t ->
-        Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-            Text(t.name, style = MaterialTheme.typography.titleSmall)
-            TagView(t)
-            Row {
-                TextButton(onClick = { LfLink.lastTag = t }) { Text("Load") }
-                TextButton(onClick = { LfLink.library.removeAt(i); LfLink.save(ctx) }) { Text("Delete") }
-            }
+    @Composable override fun ReaderCard() = AndroidReaderCard()
+    override fun send(cmd: String) = LfLink.send(cmd)
+    override fun add(tags: List<LfTag>) { LfLink.library.addAll(tags); LfLink.save(ctx) }
+    override fun removeAt(index: Int) { LfLink.library.removeAt(index); LfLink.save(ctx) }
+    override fun share(body: String, mime: String) =
+        ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType(mime).putExtra(Intent.EXTRA_TEXT, body), "Export LF tags"))
+
+    @Composable override fun rememberImport(onText: (Result<String>) -> Unit): () -> Unit {
+        val import = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+            uri ?: return@rememberLauncherForActivityResult
+            onText(runCatching { ctx.contentResolver.openInputStream(uri)!!.bufferedReader().use { it.readText() } })
         }
+        return { import.launch("*/*") }
     }
 }
 
