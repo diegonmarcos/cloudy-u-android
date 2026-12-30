@@ -27,22 +27,23 @@ from xml.sax.saxutils import quoteattr
 ROOT, JUNIT = os.environ["ROOT"], os.environ.get("JUNIT_OUT", "")
 LIB = "ab_cloud-libs-shared/libs/clock-tools/"
 K = LIB + "src/main/java/com/diegonmarcos/clocktools/"
-C = LIB + "core/src/main/kotlin/com/diegonmarcos/clocktools/"
+M = LIB + "src/commonMain/kotlin/com/diegonmarcos/clocktools/"   # #2490 the page both targets draw
+C = LIB + "core/src/commonMain/kotlin/com/diegonmarcos/clocktools/"
 A = LIB + "src/main/assets/clocktools/"
 FILES = {
-    "world": K + "ui/WorldClock.kt", "earth": K + "ui/WorldEarth.kt", "sun": C + "EarthSun.kt",
+    "world": (M + "ui/WorldPage.kt", K + "ui/WorldClock.kt"), "earth": (M + "ui/WorldEarthView.kt", K + "ui/WorldEarth.kt"), "sun": C + "EarthSun.kt",
     "strings": LIB + "src/main/res/values/strings.xml", "strings_es": LIB + "src/main/res/values-es/strings.xml",
     "licence": A + "LICENSE-earth.txt", "zones": A + "zone-coords.tsv",
     "robo": "ac_cloud-tasks/app/src/test/java/com/diegonmarcos/cloudagenda/ClockWorld2034Test.kt",
-    "jvm": LIB + "core/src/test/kotlin/com/diegonmarcos/clocktools/EarthSunTest.kt",
-    "table": C + "WorldTable.kt", "wtest": LIB + "core/src/test/kotlin/com/diegonmarcos/clocktools/WorldClockTest.kt",
+    "jvm": LIB + "core/src/commonTest/kotlin/com/diegonmarcos/clocktools/EarthSunTest.kt",
+    "table": C + "WorldTable.kt", "wtest": LIB + "core/src/commonTest/kotlin/com/diegonmarcos/clocktools/WorldClockTest.kt",
 }
 BINARIES = [A + "earth-day.jpg", A + "earth-night.jpg"]
 
 def load(root):
     out = {}
     for k, p in FILES.items():
-        with open(os.path.join(root, p), encoding="utf-8") as h: out[k] = h.read()
+        out[k] = "\n".join(open(os.path.join(root, q), encoding="utf-8").read() for q in (p if isinstance(p, tuple) else (p,)))
     out["binaries"] = "\n".join(p for p in BINARIES if os.path.isfile(os.path.join(root, p)) and os.path.getsize(os.path.join(root, p)) > 50_000)
     return out
 
@@ -58,18 +59,19 @@ def body(src, fun):
 
 def need(where, text, tokens, what): return ["%s lacks %s: %s" % (where, what, t) for t in tokens if t not in text]
 
-ITEM = 'item(key = "earth") { WorldEarth(zones, home, ref, cat, onZones = { setZones(it) }) }'
+ITEM = 'item(key = "earth") { WorldEarth(zones, home, ref, cat, text, host.earth, onZones = { setZones(it) }) }'
 
 def t1_under(f):
-    w = code(f["world"]); ws = body(w, "WorldClockScreen")
+    w = code(f["world"]); ws = body(w, "WorldClockPage")
     bad = []
     if ITEM not in ws: bad.append("WorldClockScreen does not draw the map and globe item")
     else:
         if ws.find(ITEM) < ws.find("ClockTags.ADD_CITY"): bad.append("the map is not under the list (it comes before Add city)")
-    if "fun setZones(z: List<String>) { ClockEngine.setZones(ctx, z) }" not in ws: bad.append("the list's one zone writer is gone")
+    if "fun setZones(z: List<String>) { host.setZones(z) }" not in ws: bad.append("the list's one zone writer is gone")
+    if "override fun setZones(zones: List<String>) { ClockEngine.setZones(ctx, zones) }" not in w: bad.append("the phone no longer writes the list through ClockEngine")
     e = code(f["earth"])
     bad += need("WorldEarth", body(e, "WorldEarth"), ["val chosen = remember(home, zones) { (listOf(home) + zones).distinct() }",
-        "val next = EarthSun.toggle(zones, p)", "if (next != zones) onZones(next)", "EarthGlobe(day, night, sun, ref, pins,", "DayNightMap(day, night, sun, ref, pins, catalogue.size,"], "a part")
+        "val next = EarthSun.toggle(zones, p)", "if (next != zones) onZones(next)", "EarthGlobe(source, text, day, night, sun, ref, pins,", "DayNightMap(source, day, night, sun, ref, pins, catalogue.size,"], "a part")
     return bad
 
 def t2_map(f):
@@ -84,7 +86,7 @@ def t2_map(f):
 def t3_tap(f):
     e = code(f["earth"]); we = body(e, "WorldEarth"); m = body(e, "DayNightMap")
     bad = need("WorldEarth", we, ["EarthSun.pick(removable, catalogue, chosen, x, y, w, h, radius)", "val removable = remember(pins, zones) { pins.filter { it.zone in zones } }",
-        "is EarthSun.Pick.Add -> added.format(p.city.name)", "is EarthSun.Pick.Remove -> removed.format(p.city.name)", "EarthTags.PICKED"], "a tap part")
+        'is EarthSun.Pick.Add -> added.replace("%1\\$s", p.city.name)', 'is EarthSun.Pick.Remove -> removed.replace("%1\\$s", p.city.name)', "EarthTags.PICKED"], "a tap part")
     bad += need("DayNightMap", m, ["detectTapGestures { o -> tap(o.x.toDouble(), o.y.toDouble(), size.width.toDouble(), size.height.toDouble(), radius) }"], "the tap")
     bad += need("earthCatalogue", body(e, "earthCatalogue"), ["if (places.isNotEmpty()) places.map { EarthSun.City(it.zone, it.name, it.lat, it.lon) }",
         "else zoneTable.map { (z, p) -> EarthSun.City(z, ClockLogic.city(z), p.lat, p.lon) }"], "a source")
@@ -96,10 +98,12 @@ def t3_tap(f):
 
 def t4_globe(f):
     e = code(f["earth"]); g = body(e, "EarthGlobe"); sh = body(e, "GlobeShader")
-    bad = need("EarthGlobe", g, ["Build.VERSION.SDK_INT < 33) null", "runCatching { GlobeShader(day, night) }.getOrNull()",
+    bad = need("AndroidEarth", e, ["Build.VERSION.SDK_INT < 33) return null", "return runCatching { GlobeShader(day.asAndroidBitmap(), night.asAndroidBitmap()) }.getOrNull()",
+                              ], "the GPU path")
+    bad += need("EarthGlobe", g, [
         "EarthSun.renderGlobe(n, cpuDay, 512, 256, cpuNight, 512, 256,", "detectDragGestures(", "yaw.animateDecay(", "Brush.radialGradient(",
         "EarthSun.project(p.lat, p.lon, yaw.value.toDouble(), pitch.value.toDouble())", "if (v[2] > 0.05)", "EarthTags.SPIN", "EarthTags.GLOBE",
-        "if (gpu != null && Build.VERSION.SDK_INT >= 33)", "yaw.snapTo(yaw.value - (t - last) / 1e9f * 6f)"], "a globe part")
+        "if (gpu != null) {", "source.globe(day, night)", "yaw.snapTo(yaw.value - (t - last) / 1e9f * 6f)"], "a globe part")
     bad += need("GlobeShader", sh, ["RuntimeShader(GLOBE_AGSL)", 'setInputShader("day"', 'setInputShader("night"', 'setFloatUniform("sun"'], "a shader part")
     if "@RequiresApi(33)\nprivate class GlobeShader" not in e: bad.append("the shader class is not marked @RequiresApi(33)")
     agsl = f["earth"][f["earth"].find("GLOBE_AGSL"):]
@@ -134,19 +138,37 @@ ROWS = "WorldTable.rows(home, zones, ref, coords = { z -> WorldTable.coords(z, {
 def t6_row_sun(f):
     # follow-up: a row's day bar uses the point the map pins (host place, else the bundled zone table), the 06-18 h
     # estimate only when neither has the zone
-    ws = body(code(f["world"]), "WorldClockScreen")
-    bad = need("WorldClockScreen", ws, [ROWS, 'val zoneTable = rememberLoaded("clock-zone-coords") { EarthAssets.zones(ctx).takeIf { it.isNotEmpty() } } ?: emptyMap()',
+    ws = body(code(f["world"]), "WorldClockPage")
+    bad = need("WorldClockScreen", ws, [ROWS, 'val zoneTable = rememberLoaded("clock-zone-coords") { host.earth.zones().takeIf { it.isNotEmpty() } } ?: emptyMap()',
         "val rows = remember(home, zones, ref / ClockLogic.MINUTE_MS, cat, zoneTable) {"], "the row's coordinates")
     bad += need("WorldTable.coords", f["table"], ["fun coords(zone: String, host: (String) -> LatLon?, table: Map<String, LatLon>): LatLon? = host(zone) ?: table[zone]"], "the rule")
     bad += need("ClockWorld2034Test", f["robo"], ['onAllNodesWithText("Daylight estimated", substring = true).assertCountEquals(0)', 'onNodeWithText("Sunrise 06:3", substring = true)'], "a row check")
     bad += need("WorldClockTest", f["wtest"], ["WorldTable.coords(z, { null }, table)", "assertEquals(WorldTable.Sky.ESTIMATED, rows[2].bar.sky)"], "a JVM check")
     return bad
 
-TESTS = [("t1_under_the_list", t1_under), ("t2_day_night_map", t2_map), ("t3_tap_to_pin", t3_tap), ("t4_globe", t4_globe), ("t5_offline_assets", t5_assets),
+# #2490 the page before the move (ui/WorldClock.kt and ui/WorldEarth.kt): every word, test tag and control it had
+OLD_STRINGS = ["reference", "live", "now", "tomorrow", "yesterday", "default_city", "add_city", "change_default", "search_city", "ok", "cancel",
+               "pick_time", "polar_day", "polar_night", "sun_estimated", "sun", "earth_map_title", "earth_map_hint", "earth_added", "earth_removed",
+               "earth_already", "earth_globe_title", "earth_globe_hint", "earth_auto_rotate"]
+OLD_PAGE_TAGS = ["ClockTags.WORLD", "ClockTags.WORLD_DIAL", "ClockTags.REF_DATE", "ClockTags.REF_TIME", "ClockTags.REF_NOW", "ClockTags.row(",
+                 "ClockTags.EDIT_DEFAULT", "ClockTags.setDefault(", "ClockTags.bar(", "ClockTags.ADD_CITY", "CITY_LIST_TAG", "EarthTags.SECTION",
+                 "EarthTags.MAP", "EarthTags.PICKED", "EarthTags.GLOBE", "EarthTags.SPIN"]
+OLD_CONTROLS = ["AnalogDial(", "DatePickerDialog(", "DatePicker(state)", "TimeInput(state)", "ZonePicker(", "DayBar(", "OutlinedTextField(", "FilterChip(",
+                'Text("☆")', 'Text("✎")', 'Text("↑")', 'Text("↓")', 'Text("✕")', "☀ day", "☾ night", "host.map?.let", "detectTapGestures", "detectDragGestures"]
+
+def t7_parity(f):
+    page = code(f["world"]) + code(f["earth"]); words = page[page.find("class WorldText("):]
+    bad = ["the phone no longer hands over R.string.clock_%s" % n for n in OLD_STRINGS if "R.string.clock_%s)" % n not in page]
+    bad += ["the browser's words lack clock_%s" % n for n in OLD_STRINGS if 's("clock_%s")' % n not in words]
+    bad += need("the page", page, OLD_PAGE_TAGS, "a test tag") + need("the page", page, OLD_CONTROLS, "a control")
+    return bad
+
+TESTS = [("t7_parity", t7_parity), ("t1_under_the_list", t1_under), ("t2_day_night_map", t2_map), ("t3_tap_to_pin", t3_tap), ("t4_globe", t4_globe), ("t5_offline_assets", t5_assets),
          ("t6_row_sun", t6_row_sun)]
 
 MUTATIONS = [  # name, the test it must turn red, file key, old text, new text
     ("m1-no-earth-item", "t1_under_the_list", "world", ITEM, "item { }"),
+    ("m21-no-date-input", "t7_parity", "world", "TimeInput(state)", "Unit"),
     ("m2-map-writes-nothing", "t1_under_the_list", "earth", "if (next != zones) onZones(next)", "Unit"),
     ("m3-home-not-chosen", "t1_under_the_list", "earth", "val chosen = remember(home, zones) { (listOf(home) + zones).distinct() }", "val chosen = remember(home, zones) { zones }"),
     ("m4-no-night-mask", "t2_day_night_map", "earth", "blendMode = BlendMode.DstIn", "blendMode = BlendMode.SrcOver"),
@@ -154,7 +176,7 @@ MUTATIONS = [  # name, the test it must turn red, file key, old text, new text
     ("m6-pin-without-time", "t2_day_night_map", "earth", 'return c.name + " " + WorldTable.hhmm(t.hour * 60 + t.minute)', "return c.name"),
     ("m7-tap-ignored", "t3_tap_to_pin", "earth", "detectTapGestures { o -> tap(o.x.toDouble(), o.y.toDouble(), size.width.toDouble(), size.height.toDouble(), radius) }", "detectTapGestures { }"),
     ("m8-pins-never-removed", "t3_tap_to_pin", "sun", "        if (pin != null && (near == null || pin.second <= near.second)) return Pick.Remove(pin.first)\n", ""),
-    ("m9-no-confirmation", "t3_tap_to_pin", "earth", "is EarthSun.Pick.Add -> added.format(p.city.name)", "is EarthSun.Pick.Add -> null"),
+    ("m9-no-confirmation", "t3_tap_to_pin", "earth", 'is EarthSun.Pick.Add -> added.replace("%1\\$s", p.city.name)', "is EarthSun.Pick.Add -> null"),
     ("m10-no-zone-table", "t3_tap_to_pin", "earth", "else zoneTable.map { (z, p) -> EarthSun.City(z, ClockLogic.city(z), p.lat, p.lon) }", "else emptyList()"),
     ("m11-no-cpu-fallback", "t4_globe", "earth", "EarthSun.renderGlobe(n, cpuDay, 512, 256, cpuNight, 512, 256,", "IntArray(n * n).takeIf { false } ?: EarthSun.renderGlobe(0, cpuDay, 512, 256, cpuNight, 512, 256,"),
     ("m12-no-atmosphere", "t4_globe", "earth", "Brush.radialGradient(", "Brush.linearGradient("),
@@ -177,7 +199,7 @@ for n, r in results.items():
 for name, target, key, old, new in MUTATIONS:
     f = dict(base)
     if old not in f[key]:
-        msg = "mutation text not found in %s (tester out of date)" % FILES.get(key, key); print("FAIL " + name + ": " + msg); fails += 1
+        msg = "mutation text not found in %s (tester out of date)" % str(FILES.get(key, key)); print("FAIL " + name + ": " + msg); fails += 1
         cases.append(("mutations", name, msg)); continue
     f[key] = f[key].replace(old, new, 1)
     red = [n for n, r in run(f).items() if r]

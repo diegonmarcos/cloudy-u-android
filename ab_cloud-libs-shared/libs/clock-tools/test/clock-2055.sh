@@ -23,12 +23,12 @@ from xml.sax.saxutils import quoteattr
 ROOT, JUNIT = os.environ["ROOT"], os.environ.get("JUNIT_OUT", "")
 LIB = "ab_cloud-libs-shared/libs/clock-tools/"
 K = LIB + "src/main/java/com/diegonmarcos/clocktools/"
-C = LIB + "core/src/main/kotlin/com/diegonmarcos/clocktools/"
+C = LIB + "core/src/commonMain/kotlin/com/diegonmarcos/clocktools/"
 FILES = {
     "service": K + "ClockService.kt", "engine": K + "ClockEngine.kt", "screens": K + "ui/ClockScreens.kt", "next": C + "NextCard.kt",
     "strings": LIB + "src/main/res/values/strings.xml", "strings_es": LIB + "src/main/res/values-es/strings.xml",
     "robo": "ac_cloud-tasks/app/src/test/java/com/diegonmarcos/cloudagenda/ClockNext2055Test.kt",
-    "jvm": LIB + "core/src/test/kotlin/com/diegonmarcos/clocktools/NextCardTest.kt",
+    "jvm": LIB + "core/src/commonTest/kotlin/com/diegonmarcos/clocktools/NextCardTest.kt",
     "jvm_job": ".github/workflows/test-clock-1970.yml",
     "walk": LIB + "test/clock-2055-walk.sh",
 }

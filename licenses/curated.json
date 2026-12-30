@@ -79,7 +79,12 @@
   }
  },
  "directories": {
-  "ab_cloud-libs-shared/web-host/fonts": {"licence": "OFL-1.1", "kind": "vendored-asset", "what": "#2489 Noto Emoji (Google, monochrome, unmodified), the emoji fallback of every app's web page, fetched at run time from this repository; SIL OFL 1.1, text in OFL.txt. Not part of the APK.", "source_url": "https://github.com/google/fonts/tree/main/ofl/notoemoji"},
+  "ab_cloud-libs-shared/web-host/fonts": {
+   "licence": "OFL-1.1",
+   "kind": "vendored-asset",
+   "what": "#2489 Noto Emoji (Google, monochrome, unmodified), the emoji fallback of every app's web page, fetched at run time from this repository; SIL OFL 1.1, text in OFL.txt. Not part of the APK.",
+   "source_url": "https://github.com/google/fonts/tree/main/ofl/notoemoji"
+  },
   ".claude": {
    "licence": "LicenseRef-NoLicenseGranted",
    "kind": "repo-meta",
@@ -429,7 +434,12 @@
    "what": "Hardtech-BioMed app (Physiology, BioChem, BioMech, Anatomy, Genetic, Neuro and Immuno 3D scenes behind Cloud > Lnktree; the former simulation app, rebranded #1777)",
    "proposed": "PROPOSED (owner decides): PolyForm-Noncommercial-1.0.0"
   },
-  "ac_cloud-inbox": {"licence": "LicenseRef-NoLicenseGranted", "kind": "own", "what": "Cloud Chat app (Matrix, bridged messengers and Mattermost)", "proposed": "PROPOSED (owner decides): PolyForm-Noncommercial-1.0.0"},
+  "ac_cloud-inbox": {
+   "licence": "LicenseRef-NoLicenseGranted",
+   "kind": "own",
+   "what": "Cloud Chat app (Matrix, bridged messengers and Mattermost)",
+   "proposed": "PROPOSED (owner decides): PolyForm-Noncommercial-1.0.0"
+  },
   "ac_cloud-shopping": {
    "licence": "LicenseRef-NoLicenseGranted",
    "kind": "own",
@@ -525,10 +535,10 @@
    "proposed": "PROPOSED (owner decides): PolyForm-Noncommercial-1.0.0"
   },
   "docs": {
-    "licence": "LicenseRef-NoLicenseGranted",
-    "kind": "own",
-    "what": "owner-written developer docs (the commonMain app template, #2361)",
-    "proposed": "PROPOSED (owner decides): PolyForm-Noncommercial-1.0.0"
+   "licence": "LicenseRef-NoLicenseGranted",
+   "kind": "own",
+   "what": "owner-written developer docs (the commonMain app template, #2361)",
+   "proposed": "PROPOSED (owner decides): PolyForm-Noncommercial-1.0.0"
   },
   "licenses": {
    "licence": "LicenseRef-NoLicenseGranted",
@@ -603,23 +613,9 @@
   "ac_cloud-canvas/app/src/main/assets/board": {
    "licence": "MIT",
    "kind": "vendored",
-   "what": "#1787 Quickdraw (@quickdrawjs/core, MIT) vendored offline for Cloud Canvas > Draw > Board, pinned in PIN.json; fonts OFL-1.1 (per asset); quickdraw/index.html and quickdraw/cloud-board-bridge.js are own code",
+   "what": "#1787 #2490 attribution for Cloud Canvas > Board, a Kotlin port of Quickdraw (@quickdrawjs/core, MIT) in libs:canvas-draw: LICENSE and NOTICE.md",
    "source_url": "https://registry.npmjs.org/@quickdrawjs/core/-/core-0.3.0.tgz",
-   "attribution": "Quickdraw (https://github.com/quickdrawjs/quickdraw), MIT; shown in Cloud Canvas Configs > About > Credits and by the engine's corner mark"
-  },
-  "ac_cloud-canvas/app/src/main/assets/painter/vendor/three": {
-   "licence": "MIT",
-   "kind": "vendored",
-   "what": "#1808 three.js r128 (three@0.128.0: build/three.min.js and examples/js/controls/OrbitControls.js) vendored offline for Cloud Canvas > Painter, pinned in painter/vendor/PIN.json (tools/vendor-painter.py)",
-   "source_url": "https://registry.npmjs.org/three/-/three-0.128.0.tgz",
-   "attribution": "three.js (https://threejs.org), MIT, Copyright (c) 2010-2021 three.js authors; shown in Cloud Canvas Configs > About > Credits"
-  },
-  "ac_cloud-canvas/app/src/main/assets/painter/vendor/inter": {
-   "licence": "OFL-1.1",
-   "kind": "vendored-asset",
-   "what": "#1808 the Inter typeface (@fontsource/inter 5.3.0, latin subset, weights 400/500/600/700, woff2) bundled for Cloud Canvas > Painter, pinned in painter/vendor/PIN.json",
-   "source_url": "https://registry.npmjs.org/@fontsource/inter/-/inter-5.3.0.tgz",
-   "attribution": "Inter, Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter), SIL OFL 1.1; shown in Cloud Canvas Configs > About > Credits"
+   "attribution": "Quickdraw (https://github.com/quickdrawjs/quickdraw), MIT; shown in Cloud Canvas Configs > About > Credits and by the Board page's corner mark"
   },
   "ac_cloud-canvas/app/src/main/assets/soundfont": {
    "licence": "LicenseRef-GeneralUser-GS-2.0",
@@ -661,7 +657,10 @@
   }
  },
  "assets": {
-  "ab_cloud-libs-shared/web-host/fonts/NotoEmoji.ttf": {"licence": "OFL-1.1", "licence_source": "ab_cloud-libs-shared/web-host/fonts/OFL.txt (google/fonts ofl/notoemoji, unmodified). sha256 de6c18832938afc99caf132b39d6a30a19bac7f2e812e28db2535b4608d27551"},
+  "ab_cloud-libs-shared/web-host/fonts/NotoEmoji.ttf": {
+   "licence": "OFL-1.1",
+   "licence_source": "ab_cloud-libs-shared/web-host/fonts/OFL.txt (google/fonts ofl/notoemoji, unmodified). sha256 de6c18832938afc99caf132b39d6a30a19bac7f2e812e28db2535b4608d27551"
+  },
   "ac_cloud-calc/app/src/wasmJsMain/composeResources/font/DejaVuSans.ttf": {
    "licence": "Bitstream-Vera AND LicenseRef-DejaVu-changes-public-domain",
    "licence_source": "DejaVu Sans 2.37 (Debian fonts-dejavu-core 2.37-8, unmodified; https://dejavu-fonts.github.io/License.html): the DejaVu fonts licence, a Bitstream Vera derivative; the text ships beside the page (ac_cloud-calc/app/src/wasmJsMain/resources/DejaVuSans.licence.txt). sha256 ae7b7855e115a5966d8b1b3f80f254ccc117ec86f9965e202ee2940453837280"
@@ -971,14 +970,6 @@
    "licence_source": "Gradle wrapper (build tool, not packaged in an APK)"
   },
   "ac_cloud-wallet/web/gradle/wrapper/gradle-wrapper.jar": {
-   "licence": "Apache-2.0",
-   "licence_source": "Gradle wrapper (build tool, not packaged in an APK)"
-  },
-  "ad_Hardtech-CAD/web/gradle/wrapper/gradle-wrapper.jar": {
-   "licence": "Apache-2.0",
-   "licence_source": "Gradle wrapper (build tool, not packaged in an APK)"
-  },
-  "ad_Hardtech-BioMed/web/gradle/wrapper/gradle-wrapper.jar": {
    "licence": "Apache-2.0",
    "licence_source": "Gradle wrapper (build tool, not packaged in an APK)"
   },
@@ -1903,42 +1894,6 @@
    "licence_source": "Shantell Sans (Arrow Type) is published under the SIL Open Font License 1.1; shipped by tldraw 5.2.3 on its CDN, pinned in vendor/tldraw/PIN.json (not shipped)",
    "source_url": "https://cdn.tldraw.com/5.2.3/fonts/Shantell_Sans-Informal_Regular_Italic.woff2",
    "attribution": "Shantell Sans (Arrow Type), SIL OFL 1.1"
-  },
-  "ac_cloud-canvas/app/src/main/assets/board/quickdraw/src/fonts/libre-baskerville-latin-500.woff2": {
-   "licence": "OFL-1.1",
-   "licence_source": "Libre Baskerville is published under the SIL Open Font License 1.1 (board/quickdraw/src/fonts/OFL.txt); shipped by @quickdrawjs/core 0.3.0, pinned in board/PIN.json",
-   "source_url": "https://registry.npmjs.org/@quickdrawjs/core/-/core-0.3.0.tgz#package/src/fonts/libre-baskerville-latin-500.woff2",
-   "attribution": "Libre Baskerville (Pablo Impallari, Rodrigo Fuenzalida), SIL OFL 1.1"
-  },
-  "ac_cloud-canvas/app/src/main/assets/board/quickdraw/src/fonts/libre-baskerville-latin-ext-500.woff2": {
-   "licence": "OFL-1.1",
-   "licence_source": "Libre Baskerville is published under the SIL Open Font License 1.1 (board/quickdraw/src/fonts/OFL.txt); shipped by @quickdrawjs/core 0.3.0, pinned in board/PIN.json",
-   "source_url": "https://registry.npmjs.org/@quickdrawjs/core/-/core-0.3.0.tgz#package/src/fonts/libre-baskerville-latin-ext-500.woff2",
-   "attribution": "Libre Baskerville (Pablo Impallari, Rodrigo Fuenzalida), SIL OFL 1.1"
-  },
-  "ac_cloud-canvas/app/src/main/assets/painter/vendor/inter/inter-latin-400-normal.woff2": {
-   "licence": "OFL-1.1",
-   "licence_source": "Inter is published under the SIL Open Font License 1.1 (painter/vendor/inter/LICENSE); from @fontsource/inter 5.3.0, pinned in painter/vendor/PIN.json",
-   "source_url": "https://registry.npmjs.org/@fontsource/inter/-/inter-5.3.0.tgz#package/files/inter-latin-400-normal.woff2",
-   "attribution": "Inter (The Inter Project Authors, https://github.com/rsms/inter), SIL OFL 1.1"
-  },
-  "ac_cloud-canvas/app/src/main/assets/painter/vendor/inter/inter-latin-500-normal.woff2": {
-   "licence": "OFL-1.1",
-   "licence_source": "Inter is published under the SIL Open Font License 1.1 (painter/vendor/inter/LICENSE); from @fontsource/inter 5.3.0, pinned in painter/vendor/PIN.json",
-   "source_url": "https://registry.npmjs.org/@fontsource/inter/-/inter-5.3.0.tgz#package/files/inter-latin-500-normal.woff2",
-   "attribution": "Inter (The Inter Project Authors, https://github.com/rsms/inter), SIL OFL 1.1"
-  },
-  "ac_cloud-canvas/app/src/main/assets/painter/vendor/inter/inter-latin-600-normal.woff2": {
-   "licence": "OFL-1.1",
-   "licence_source": "Inter is published under the SIL Open Font License 1.1 (painter/vendor/inter/LICENSE); from @fontsource/inter 5.3.0, pinned in painter/vendor/PIN.json",
-   "source_url": "https://registry.npmjs.org/@fontsource/inter/-/inter-5.3.0.tgz#package/files/inter-latin-600-normal.woff2",
-   "attribution": "Inter (The Inter Project Authors, https://github.com/rsms/inter), SIL OFL 1.1"
-  },
-  "ac_cloud-canvas/app/src/main/assets/painter/vendor/inter/inter-latin-700-normal.woff2": {
-   "licence": "OFL-1.1",
-   "licence_source": "Inter is published under the SIL Open Font License 1.1 (painter/vendor/inter/LICENSE); from @fontsource/inter 5.3.0, pinned in painter/vendor/PIN.json",
-   "source_url": "https://registry.npmjs.org/@fontsource/inter/-/inter-5.3.0.tgz#package/files/inter-latin-700-normal.woff2",
-   "attribution": "Inter (The Inter Project Authors, https://github.com/rsms/inter), SIL OFL 1.1"
   },
   "ac_cloud-canvas/app/src/main/assets/soundfont/GeneralUser-GS.sf2": {
    "licence": "LicenseRef-GeneralUser-GS-2.0",

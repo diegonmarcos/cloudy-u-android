@@ -5,6 +5,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFontFamilyResolver
+import com.diegonmarcos.cloudcanvas.board.BoardStore
+import com.diegonmarcos.cloudcanvas.painter.PainterStore
+import java.io.File
 import com.diegonmarcos.cloudcanvas.BuildConfig
 import com.diegonmarcos.cloudcanvas.CanvasStart
 import com.diegonmarcos.cloudcanvas.Decl
@@ -22,8 +26,9 @@ fun AndroidCanvas(start: CanvasStart) {
     val play = rememberPlayController(start.demo, BuildConfig.AUDIO_DEFAULT_ENGINE)
     val host = remember { AndroidEnhanceHost(ctx.applicationContext) { ctx.startActivity(Intent(ctx, FleetConfigsActivity::class.java).putExtra(FleetConfigsActivity.EXTRA_PAGE, "ai")) } }
     val enhance = remember { EnhanceController(host, draw, scope) }
-    val board = remember { BoardController(ctx.applicationContext).also { it.startTool = start.tool } }
-    val painter = remember { PainterController(ctx.applicationContext).also { it.query = start.painter } }
+    val fonts = LocalFontFamilyResolver.current
+    val board = remember { BoardController(BoardStore(File(ctx.applicationContext.filesDir, "boards")), fonts, start.tool) }
+    val painter = remember { PainterController(PainterStore(File(ctx.applicationContext.filesDir, "painter")), start.painter) }
     CanvasShell(start, Decl.nav, CanvasHost(
         draw = { DrawScreen(draw, start.panel, it) },
         board = { BoardScreen(board, it) },

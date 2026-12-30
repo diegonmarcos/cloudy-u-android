@@ -66,7 +66,7 @@
   "ab_cloud-libs-shared/libs/cgc-3d": {},
   "ab_cloud-libs-shared/libs/chat": {},
   "ab_cloud-libs-shared/libs/clock-tools": {
-   "ktlint:no-unused-imports": 17
+   "ktlint:no-unused-imports": 14
   },
   "ab_cloud-libs-shared/libs/contacts": {},
   "ab_cloud-libs-shared/libs/core": {},

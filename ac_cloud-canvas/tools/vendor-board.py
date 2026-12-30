@@ -1,41 +1,16 @@
 #!/usr/bin/env python3
 """
-vendor-board — #1787 the Board page's offline whiteboard engines, vendored and pinned.
+vendor-board — #1787 the fleet's tldraw build, kept pinned in vendor/tldraw and NOT shipped.
 
-  vendor-board.py fetch quickdraw [APP_DIR]   re-vendor Quickdraw (shipped: app/src/main/assets/board)
-  vendor-board.py fetch tldraw    [APP_DIR]   re-vendor the fleet's tldraw build (kept, NOT shipped: vendor/tldraw)
-  vendor-board.py check           [APP_DIR]   offline: both copies match their PIN.json (every pinned file present with its
-                                              sha256, nothing unpinned beside the declared own files)
+  vendor-board.py fetch tldraw [APP_DIR]   re-vendor it
+  vendor-board.py check        [APP_DIR]   offline: the copy matches its PIN.json (every pinned file present with its sha256,
+                                           nothing unpinned beside the declared own files)
 
-THE SHIPPED ENGINE IS QUICKDRAW (MIT). The brief was the fleet's tldraw build (diegonmarcos/cloudy-h-webapps-desk c_Suite/tldraw,
-published at https://diegonmarcos.github.io/tldraw/), with quickdraw as the fallback if bundling tldraw failed. It does fail:
-tldraw 5.x has no "watermark without a key" mode any more. Its LicenseProvider classifies a production build with no key as
-`unlicensed-production` and, after 5 seconds, replaces the whole editor with `<div data-testid="tl-license-expired">` (the
-published Suite page is blank for the same reason). Running it would mean patching tldraw's licence enforcement, which is not
-done. Quickdraw (https://github.com/quickdrawjs/quickdraw, npm @quickdrawjs/core) is MIT, needs no key, has zero
-dependencies and is plain browser ESM, so it is vendored as published, with no build step.
-
-The tldraw copy is kept pinned in vendor/tldraw (outside the APK) with its patches recorded, so Board can move back to it the
-day the Suite build carries a licence key for the app's origin (https://appassets.androidplatform.net).
-
-WHY VENDORED and not fetched by the CI build: a build-time fetch would make the APK depend on what a registry or Pages
-serves that minute and break the publish gate's source identity (the same commit must build the same APK). A pinned copy
-with its hashes is reproducible and works with no network on the phone; re-pinning is one run of `fetch`.
-
-QUICKDRAW (app/src/main/assets/board):
-  quickdraw/src/**            @quickdrawjs/core <version> `src/` from the npm tarball (integrity-checked), byte for byte
-  LICENSE                     the MIT licence from the project's repository
-  quickdraw/index.html, quickdraw/cloud-board-bridge.js, PIN.json, NOTICE.md   own code (#1787)
-
-TLDRAW (vendor/tldraw), patches recorded in its PIN.json: analytics removed from index.html, the bridge loaded, IndexedDB
-persistence off, the editor published as window.tldrawEditor.
+Why it is not shipped: tldraw 5.x classifies a production build with no licence key as `unlicensed-production` and, after 5
+seconds, replaces the whole editor. Board is a Kotlin port of Quickdraw (MIT) instead (libs:canvas-draw, board/), so there is no
+vendored engine in the APK any more (#2490). The copy is kept with its patches recorded for the day the Suite build carries a key.
 """
-import base64, hashlib, io, json, os, re, ssl, sys, tarfile, urllib.request
-
-QD_PKG = "@quickdrawjs/core"
-QD_META = "https://registry.npmjs.org/@quickdrawjs%2Fcore"
-QD_LICENSE = "https://cdn.jsdelivr.net/gh/quickdrawjs/quickdraw/LICENSE"
-QD_OWN = ["quickdraw/index.html", "quickdraw/cloud-board-bridge.js", "PIN.json", "NOTICE.md"]
+import hashlib, io, json, os, re, ssl, sys, tarfile, urllib.request
 
 PAGES = "https://diegonmarcos.github.io/tldraw/"
 CDN = "https://cdn.tldraw.com"
@@ -56,7 +31,7 @@ def get(url):
 
 
 def dirs(app):
-    return {"quickdraw": os.path.join(app, "app/src/main/assets/board"), "tldraw": os.path.join(app, "vendor/tldraw")}
+    return {"tldraw": os.path.join(app, "vendor/tldraw")}
 
 
 def writer(out, files):
@@ -70,33 +45,6 @@ def writer(out, files):
             e["patch"] = patch
         files[rel] = e
     return put
-
-
-def fetch_quickdraw(out):
-    files = {}
-    put = writer(out, files)
-    meta = json.loads(get(QD_META))
-    version = meta["dist-tags"]["latest"]
-    v = meta["versions"][version]
-    assert v.get("license") == "MIT", "the package is no longer MIT: " + str(v.get("license"))
-    assert not v.get("dependencies"), "the package gained dependencies; vendoring src/ alone is no longer enough"
-    tgz = get(v["dist"]["tarball"])
-    assert hashlib.sha512(tgz).digest() == base64.b64decode(v["dist"]["integrity"].split("-", 1)[1]), "tarball integrity"
-    with tarfile.open(fileobj=io.BytesIO(tgz)) as t:
-        for m in t.getmembers():
-            if m.isfile() and m.name.startswith("package/src/"):
-                put("quickdraw/" + m.name[len("package/"):], t.extractfile(m).read(), v["dist"]["tarball"] + "#" + m.name)
-    put("LICENSE", get(QD_LICENSE), QD_LICENSE)
-    pin = {
-        "_doc": "#1787 the pinned offline copy of Quickdraw for Cloud Canvas > Draw > Board. Written by ac_cloud-canvas/tools/vendor-board.py fetch quickdraw, checked by its check mode (test-canvas-app.sh T7). Do not edit by hand: re-run fetch.",
-        "engine": "quickdraw",
-        "source": {"package": QD_PKG, "version": version, "tarball": v["dist"]["tarball"], "integrity": v["dist"]["integrity"], "repo": "https://github.com/quickdrawjs/quickdraw"},
-        "licence": "MIT (the package and LICENSE); fonts in quickdraw/src/fonts: Libre Baskerville, SIL OFL 1.1 (quickdraw/src/fonts/OFL.txt)",
-        "own": QD_OWN,
-        "files": files,
-    }
-    open(os.path.join(out, "PIN.json"), "w").write(json.dumps(pin, indent=1) + "\n")
-    print("vendored quickdraw %s: %d files" % (version, len(files)))
 
 
 def fetch_tldraw(out):
@@ -159,16 +107,16 @@ def check_one(out):
 
 if __name__ == "__main__":
     a = sys.argv[1:]
-    if not a or a[0] not in ("fetch", "check") or (a[0] == "fetch" and (len(a) < 2 or a[1] not in ("quickdraw", "tldraw"))):
+    if not a or a[0] not in ("fetch", "check") or (a[0] == "fetch" and (len(a) < 2 or a[1] != "tldraw")):
         print(__doc__)
         sys.exit(2)
     rest = a[2:] if a[0] == "fetch" else a[1:]
     app = os.path.abspath(rest[0] if rest else os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
     d = dirs(app)
     if a[0] == "fetch":
-        (fetch_quickdraw if a[1] == "quickdraw" else fetch_tldraw)(d[a[1]])
+        fetch_tldraw(d["tldraw"])
         sys.exit(0)
-    bad = check_one(d["quickdraw"]) + check_one(d["tldraw"])
+    bad = check_one(d["tldraw"])
     for b in bad:
         print("PIN " + b)
     sys.exit(1 if bad else 0)
