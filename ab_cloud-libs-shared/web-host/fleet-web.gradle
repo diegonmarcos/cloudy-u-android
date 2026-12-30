@@ -17,6 +17,8 @@ def quote = { String s -> groovy.json.JsonOutput.toJson(s).replace('$', '\\$') }
 def kt = { s -> def t = s.toString(); t.length() <= 16000 ? quote(t) : 'arrayOf(' + t.toList().collate(16000).collect { quote(it.join()) }.join(', ') + ').joinToString("")' }
 
 def docs = (web.docs ?: [:]).collectEntries { name, source ->
+    // "build.json::a.b" is a part of the declaration; anything else is a file of the app
+    if (!source.toString().startsWith('build.json::')) return [(name): file("../$source").getText('UTF-8')]
     def value = source.toString().replace('build.json::', '').tokenize('.').inject(buildJson) { node, key -> node?.get(key) }
     if (value == null) throw new GradleException("build.json::web.docs.$name points at '$source', which is not declared")
     [(name): value instanceof List || value instanceof Map ? groovy.json.JsonOutput.toJson(undoc(value)) : value.toString()]
@@ -109,7 +111,7 @@ def generate = tasks.register('fleetWebSource') {
         new File(root, 'resources').mkdirs()
         new File(root, 'kotlin/WebMain.kt').setText(inputs.properties['source'], 'UTF-8')
         new File(root, 'resources/index.html').setText(inputs.properties['html'], 'UTF-8')
-        assets.each { dest, from -> from.each { f -> copy { from f; into new File(root, "resources/$dest") } } }
+        assets.each { dest, sources -> sources.each { f -> copy { from f; into new File(root, "resources/$dest") } } }
     }
 }
 
