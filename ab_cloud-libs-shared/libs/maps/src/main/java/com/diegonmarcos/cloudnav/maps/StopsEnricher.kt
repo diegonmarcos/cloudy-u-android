@@ -89,7 +89,7 @@ object StopsEnricher {
         val db = MapsDb.get(ctx)
         val key = "%.4f,%.4f".format(stop.lat, stop.lon)
         val cached = db.cachedReverse(key)
-        val result: MapsProviderClient.ReverseResult? = if (cached != null) {
+        val result: ReverseResult? = if (cached != null) {
             // Cache hit — deserialise. Cached blob is the raw provider
             // JSON; re-parse via the same path.
             parseCached(cached)
@@ -116,11 +116,11 @@ object StopsEnricher {
         )
     }
 
-    /** Restore a [MapsProviderClient.ReverseResult] from the cached
+    /** Restore a [ReverseResult] from the cached
      *  blob we wrote on first lookup. */
-    private fun parseCached(blob: String): MapsProviderClient.ReverseResult? = runCatching {
+    private fun parseCached(blob: String): ReverseResult? = runCatching {
         val o = org.json.JSONObject(blob)
-        MapsProviderClient.ReverseResult(
+        ReverseResult(
             placeName    = o.optString("place_name").takeIf { it.isNotEmpty() && it != "null" },
             neighborhood = o.optString("neighborhood").takeIf { it.isNotEmpty() && it != "null" },
             city         = o.optString("city").takeIf { it.isNotEmpty() && it != "null" },

@@ -21,7 +21,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import com.diegonmarcos.cloudnav.maps.MapsProviderClient.SearchHit
+import com.diegonmarcos.cloudnav.maps.SearchHit
 import com.diegonmarcos.superapp.uikit.LocalKitPalette
 
 /** The candidates a forward search offers: the top `ui.search_choices`, never fewer than one. */
