@@ -1,23 +1,26 @@
-package com.termux.terminal;
+package com.termux.terminal
+
+import kotlin.test.*
 
 /**
- * "\033P" is a device control string.
+ * "\u001bP" is a device control string.
  */
-public class DeviceControlStringTest extends TerminalTestCase {
+class DeviceControlStringTest : TerminalTestCase() {
 
-	private static String hexEncode(String s) {
-		StringBuilder result = new StringBuilder();
-		for (int i = 0; i < s.length(); i++)
-			result.append(String.format("%02X", (int) s.charAt(i)));
+	private fun hexEncode(s: String): String {
+		var result = StringBuilder();
+		for (i in 0 until s.length)
+			result.append(s[i].code.toString(16).uppercase().padStart(2, '0'))
 		return result.toString();
 	}
 
-	private void assertCapabilityResponse(String cap, String expectedResponse) {
-		String input = "\033P+q" + hexEncode(cap) + "\033\\";
-		assertEnteringStringGivesResponse(input, "\033P1+r" + hexEncode(cap) + "=" + hexEncode(expectedResponse) + "\033\\");
+	private fun assertCapabilityResponse(cap: String, expectedResponse: String) {
+		var input = "\u001bP+q" + hexEncode(cap) + "\u001b\\";
+		assertEnteringStringGivesResponse(input, "\u001bP1+r" + hexEncode(cap) + "=" + hexEncode(expectedResponse) + "\u001b\\");
 	}
 
-	public void testReportColorsAndName() {
+	@Test
+	fun testReportColorsAndName() {
 		// Request Termcap/Terminfo String. The string following the "q" is a list of names encoded in
 		// hexadecimal (2 digits per character) separated by ; which correspond to termcap or terminfo key
 		// names.
@@ -34,14 +37,16 @@ public class DeviceControlStringTest extends TerminalTestCase {
 		enterString("B").assertLinesAre("AB ", "   ", "   ");
 	}
 
-	public void testReportKeys() {
+	@Test
+	fun testReportKeys() {
 		withTerminalSized(3, 3);
-		assertCapabilityResponse("kB", "\033[Z");
+		assertCapabilityResponse("kB", "\u001b[Z");
 	}
 
-	public void testReallyLongDeviceControlString() {
-		withTerminalSized(3, 3).enterString("\033P");
-		for (int i = 0; i < 10000; i++) {
+	@Test
+	fun testReallyLongDeviceControlString() {
+		withTerminalSized(3, 3).enterString("\u001bP");
+		for (i in 0 until 10000) {
 			enterString("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
 		}
 		// The terminal should ignore the overlong DCS sequence and continue printing "aaa." and fill at least the first two lines with

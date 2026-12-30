@@ -30,6 +30,13 @@ import java.util.UUID;
  */
 public final class TerminalSession extends TerminalOutput {
 
+    /** #2490 the shared emulator only knows the Basic Multilingual Plane's tables; Android's Character knows the rest. */
+    @Override
+    public boolean isAssigned(int codePoint) {
+        int type = Character.getType(codePoint);
+        return type != Character.UNASSIGNED && type != Character.SURROGATE;
+    }
+
     private static final int MSG_NEW_INPUT = 1;
     private static final int MSG_PROCESS_EXITED = 4;
 

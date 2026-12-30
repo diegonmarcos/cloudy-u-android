@@ -1,11 +1,13 @@
-package com.termux.terminal;
+package com.termux.terminal
 
+import kotlin.test.*
 
-public class HistoryTest extends TerminalTestCase {
+class HistoryTest : TerminalTestCase() {
 
-	public void testHistory() {
-		final int rows = 3;
-		final int cols = 3;
+	@Test
+	fun testHistory() {
+		var rows = 3;
+		var cols = 3;
 		withTerminalSized(cols, rows).enterString("111222333444555666777888999");
 		assertCursorAt(2, 2);
 		assertLinesAre("777", "888", "999");
@@ -18,11 +20,12 @@ public class HistoryTest extends TerminalTestCase {
 		assertHistoryStartsWith("666", "555");
 	}
 
-	public void testHistoryWithScrollRegion() {
+	@Test
+	fun testHistoryWithScrollRegion() {
 		// "CSI P_s ; P_s r" - set Scrolling Region [top;bottom] (default = full size of window) (DECSTBM).
 		withTerminalSized(3, 4).enterString("111222333444");
 		assertLinesAre("111", "222", "333", "444");
-		enterString("\033[2;3r");
+		enterString("\u001b[2;3r");
 		// NOTE: "DECSTBM moves the cursor to column 1, line 1 of the page."
 		assertCursorAt(0, 0);
 		enterString("\nCDEFGH").assertLinesAre("111", "CDE", "FGH", "444");

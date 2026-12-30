@@ -1,30 +1,35 @@
-package com.termux.terminal;
+package com.termux.terminal
 
-public class ScreenBufferTest extends TerminalTestCase {
+import kotlin.test.*
 
-	public void testBasics() {
-		TerminalBuffer screen = new TerminalBuffer(5, 3, 3);
+class ScreenBufferTest : TerminalTestCase() {
+
+	@Test
+	fun testBasics() {
+		var screen = TerminalBuffer(5, 3, 3);
 		assertEquals("", screen.getTranscriptText());
-		screen.setChar(0, 0, 'a', 0);
+		screen.setChar(0, 0, 'a'.code, 0L);
 		assertEquals("a", screen.getTranscriptText());
-		screen.setChar(0, 0, 'b', 0);
+		screen.setChar(0, 0, 'b'.code, 0L);
 		assertEquals("b", screen.getTranscriptText());
-		screen.setChar(2, 0, 'c', 0);
+		screen.setChar(2, 0, 'c'.code, 0L);
 		assertEquals("b c", screen.getTranscriptText());
-		screen.setChar(2, 2, 'f', 0);
+		screen.setChar(2, 2, 'f'.code, 0L);
 		assertEquals("b c\n\n  f", screen.getTranscriptText());
-		screen.blockSet(0, 0, 2, 2, 'X', 0);
+		screen.blockSet(0, 0, 2, 2, 'X'.code, 0L);
 	}
 
-	public void testBlockSet() {
-		TerminalBuffer screen = new TerminalBuffer(5, 3, 3);
-		screen.blockSet(0, 0, 2, 2, 'X', 0);
+	@Test
+	fun testBlockSet() {
+		var screen = TerminalBuffer(5, 3, 3);
+		screen.blockSet(0, 0, 2, 2, 'X'.code, 0L);
 		assertEquals("XX\nXX", screen.getTranscriptText());
-		screen.blockSet(1, 1, 2, 2, 'Y', 0);
+		screen.blockSet(1, 1, 2, 2, 'Y'.code, 0L);
 		assertEquals("XX\nXYY\n YY", screen.getTranscriptText());
 	}
 
-	public void testGetSelectedText() {
+	@Test
+	fun testGetSelectedText() {
 		withTerminalSized(5, 3).enterString("ABCDEFGHIJ").assertLinesAre("ABCDE", "FGHIJ", "     ");
 		assertEquals("AB", mTerminal.getSelectedText(0, 0, 1, 0));
 		assertEquals("BC", mTerminal.getSelectedText(1, 0, 2, 0));
@@ -38,7 +43,8 @@ public class ScreenBufferTest extends TerminalTestCase {
 		assertEquals("ABCDE\nFG", mTerminal.getSelectedText(0, 0, 1, 1));
 	}
 
-	public void testGetSelectedTextJoinFullLines() {
+	@Test
+	fun testGetSelectedTextJoinFullLines() {
 		withTerminalSized(5, 3).enterString("ABCDE\r\nFG");
 		assertEquals("ABCDEFG", mTerminal.getScreen().getSelectedText(0, 0, 1, 1, true, true));
 
@@ -46,7 +52,8 @@ public class ScreenBufferTest extends TerminalTestCase {
 		assertEquals("ABC\nFG", mTerminal.getScreen().getSelectedText(0, 0, 1, 1, true, true));
 	}
 
-	public void testGetWordAtLocation() {
+	@Test
+	fun testGetWordAtLocation() {
 		withTerminalSized(5, 3).enterString("ABCDEFGHIJ\r\nKLMNO");
 		assertEquals("ABCDEFGHIJKLMNO", mTerminal.getScreen().getWordAtLocation(0, 0));
 		assertEquals("ABCDEFGHIJKLMNO", mTerminal.getScreen().getWordAtLocation(4, 1));
