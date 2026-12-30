@@ -98,7 +98,7 @@ object LibraryTree {
             val topic = data?.topic(p.id)
             val hub = data?.hub(p.id)
             val kind = when {
-                p.id == HOME || p.id == Decl.PAGE_GRAPH -> TreeNode.Kind.VIEW
+                p.id == HOME || p.id == Wiki.PAGE_GRAPH -> TreeNode.Kind.VIEW
                 topic != null || p.id == Chronos.PARENT -> TreeNode.Kind.TOPIC
                 p.pages.isNotEmpty() -> TreeNode.Kind.HUB
                 else -> TreeNode.Kind.PROJECT
