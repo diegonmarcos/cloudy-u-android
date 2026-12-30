@@ -3796,7 +3796,7 @@
                 "_doc": "#2209 P3 Watch -> page:config/watch (the paired watch devices, BtDevicesFragment)",
                 "id": "configs-watch",
                 "label": "Watch",
-                "icon": "ic_watchtower",
+                "icon": "ic_wristwatch",
                 "target": "page:config/watch"
               },
               {
