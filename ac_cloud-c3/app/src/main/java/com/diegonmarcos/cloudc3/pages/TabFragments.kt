@@ -127,11 +127,12 @@ class StoresFragment : PagedFragment() {
         "stores_releases" -> StoresBoardFragment.newInstance("releases")
         "stores_images" -> StoresBoardFragment.newInstance("images")
         "stores_bin" -> StoresBoardFragment.newInstance("bin")
-        "stores_deployments" -> DeploysFragment.newInstance(DeploysModel.Page.DECLARED)   // #2459 the ids stay: aliases and links
-        "stores_drift" -> DeploysFragment.newInstance(DeploysModel.Page.DEPLOYED)
-        "stores_wasm" -> DeploysFragment.of(DeployWebapps.Shelf.WASM.id)   // #2464
-        "stores_js" -> DeploysFragment.of(DeployWebapps.Shelf.JS.id)
         "stores_deploy_actions" -> DeploysFragment.of(DeploysFragment.ACTIONS)
+        "stores_deployments" -> DeploysFragment.of(DeploysFragment.CONTAINERS)   // #2481 Declared and Deployed are its subpages
+        "stores_js" -> DeploysFragment.of(DeployWebapps.Shelf.JS.id)   // #2464
+        "stores_wasm" -> DeploysFragment.of(DeployWebapps.Shelf.WASM.id)
+        "stores_bin_apk" -> DeploysFragment.of(DeployBins.Kind.APK.id)
+        "stores_bin_deb" -> DeploysFragment.of(DeployBins.Kind.DEB.id)
         else -> null
     }
 }

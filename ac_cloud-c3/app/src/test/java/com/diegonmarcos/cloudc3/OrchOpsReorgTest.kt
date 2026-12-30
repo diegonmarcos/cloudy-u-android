@@ -89,7 +89,7 @@ class OrchOpsReorgTest {
     fun `Stores is the second bottom tab with the orchestration pages, Dagu, the release table and the GHCR table`() {
         assertEquals(listOf("infra", "network", "projects", "home", "agi", "stores", "ops"), nav.bottomNav)
         assertNull("observ is off the bar and no longer a section", nav.section("observ"))
-        assertEquals(listOf("stores_tickets_open", "stores_tickets_all", "stores_tickets_owner", "stores_tickets_phone", "stores_tickets_done", "stores_agents_active", "stores_agents_idle", "stores_agents_history", "stores_commits", "stores_workflows", "stores_queues", "stores_builds", "stores_releases", "stores_images", "stores_bin", "stores_deployments", "stores_drift", "stores_wasm", "stores_js", "stores_deploy_actions"), nav.section("stores")!!.pages.map { it.id })
+        assertEquals(listOf("stores_tickets_open", "stores_tickets_all", "stores_tickets_owner", "stores_tickets_phone", "stores_tickets_done", "stores_agents_active", "stores_agents_idle", "stores_agents_history", "stores_commits", "stores_workflows", "stores_queues", "stores_builds", "stores_releases", "stores_images", "stores_bin", "stores_deploy_actions", "stores_deployments", "stores_js", "stores_wasm", "stores_bin_apk", "stores_bin_deb"), nav.section("stores")!!.pages.map { it.id })
     }
 
     @Test
@@ -111,7 +111,7 @@ class OrchOpsReorgTest {
         assertEquals(listOf("stores_agents_active", "stores_agents_idle", "stores_agents_history"), st.groups[1].pages.map { it.id })
         assertEquals(listOf("stores_commits", "stores_workflows", "stores_queues", "stores_builds"), st.groups[2].pages.map { it.id })
         assertEquals(listOf("stores_releases", "stores_images", "stores_bin"), st.groups[3].pages.map { it.id })
-        assertEquals(listOf("stores_deployments", "stores_drift", "stores_wasm", "stores_js", "stores_deploy_actions"), st.groups[4].pages.map { it.id })
+        assertEquals(listOf("stores_deploy_actions", "stores_deployments", "stores_js", "stores_wasm", "stores_bin_apk", "stores_bin_deb"), st.groups[4].pages.map { it.id })
         assertEquals("every page is in exactly one group", st.pages.map { it.id }, st.groups.flatMap { g -> g.pages.map { it.id } })
         // a dataset (what a page shows) is on exactly one Stores page: no second page lists the same thing
         val leafObjs = orchSection()["pages"]!!.jsonArray.map { it.jsonObject }

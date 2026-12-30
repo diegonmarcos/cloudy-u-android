@@ -26,9 +26,7 @@ import com.diegonmarcos.cloudc3.pages.ContainersSource
 import com.diegonmarcos.cloudc3.pages.DeployActionsHost
 import com.diegonmarcos.cloudc3.pages.DeployWebapps
 import com.diegonmarcos.cloudc3.pages.DeployWebappsHost
-import com.diegonmarcos.cloudc3.pages.DeploysHost
 import com.diegonmarcos.fleet.platform.FleetRequest
-import com.diegonmarcos.cloudc3.pages.DeploysModel
 import com.diegonmarcos.cloudc3.pages.DeploysPage
 import com.diegonmarcos.cloudc3.pages.DeploysPlatform
 import com.diegonmarcos.cloudc3.pages.FleetLive
@@ -55,6 +53,12 @@ import com.diegonmarcos.cloudc3.pages.TopologyViewPage
 import com.diegonmarcos.cloudc3.pages.platformConfigsPage
 import com.diegonmarcos.cloudc3.pages.platformRoutesTableIo
 import com.diegonmarcos.cloudc3.pages.releaseRunsOf
+import com.diegonmarcos.cloudc3.pages.StoresNet
+import com.diegonmarcos.cloudc3.pages.DeployTheme
+import com.diegonmarcos.cloudc3.pages.DeployContainersHost
+import com.diegonmarcos.cloudc3.pages.DeployContainers
+import com.diegonmarcos.cloudc3.pages.DeployBinsHost
+import com.diegonmarcos.cloudc3.pages.DeployBins
 import com.diegonmarcos.fleet.platform.AppPlatform
 import com.diegonmarcos.fleet.platform.FleetPlatform
 import com.diegonmarcos.fleet.platform.FleetRoute
@@ -208,10 +212,11 @@ private val PAGE_MARKS: Map<String, Modifier> by lazy {
     "topo_svc_mail_map" to Modifier.fleetPage("topo_svc_mail_map"),
     "topo_psvc_all" to Modifier.fleetPage("topo_psvc_all"),
     "stores_deployments" to Modifier.fleetPage("stores_deployments"),
-    "stores_drift" to Modifier.fleetPage("stores_drift"),
     "stores_wasm" to Modifier.fleetPage("stores_wasm"),
     "stores_js" to Modifier.fleetPage("stores_js"),
     "stores_deploy_actions" to Modifier.fleetPage("stores_deploy_actions"),
+    "stores_bin_apk" to Modifier.fleetPage("stores_bin_apk"),
+    "stores_bin_deb" to Modifier.fleetPage("stores_bin_deb"),
     "obs_logs" to Modifier.fleetPage("obs_logs"),
     "plugins" to Modifier.fleetPage("plugins"),
     "general" to Modifier.fleetPage("general"),
@@ -229,11 +234,14 @@ private val PAGE_MARKS: Map<String, Modifier> by lazy {
 @Composable
 fun AppRoot(platform: AppPlatform, start: String?) {
     if (!FleetPlatform.isInstalled) FleetPlatform.install(platform)
-    var page by remember(start) { mutableStateOf(start ?: "home") }
+    var page by remember(start) {
+        DeployContainers.request(start)   // #2481 an old Cont-Declared / Cont-Deployed link opens its subpage
+        mutableStateOf(start?.let { C3Nav.resolvePath(Declarations.nav, Declarations.aliases, it)?.page } ?: start ?: "home")
+    }
     CompositionLocalProvider(LocalAppPlatform provides platform) {
         CloudKitTheme(palette()) {
             Box(Modifier.fillMaxSize().themeBackground(dark = true).then(PAGE_MARKS[page] ?: Modifier)) {
-                val open: (String) -> Unit = { target -> C3Nav.resolvePath(Declarations.nav, Declarations.aliases, target)?.let { page = it.page ?: it.section } }
+                val open: (String) -> Unit = { target -> DeployContainers.request(target); C3Nav.resolvePath(Declarations.nav, Declarations.aliases, target)?.let { page = it.page ?: it.section } }
                 if (page in PAGE_MARKS) Body(page, platform, open) else ApkOnly(page, platform)
             }
         }
@@ -350,11 +358,7 @@ private fun SinglePage(pageId: String, platform: AppPlatform, live: FleetLive, o
         "topo_svc_mail_map" -> OpsMapPage("mail", live)
         "plugins" -> OpsMapPage("hier_plugins", live)
         "obs_logs" -> OpsLogsPage(live)
-        "stores_deployments" -> Deploys(DeploysModel.Page.DECLARED, platform, live)
-        "stores_drift" -> Deploys(DeploysModel.Page.DEPLOYED, platform, live)
-        "stores_wasm" -> DeployWebappsHost(DeployWebapps.Shelf.WASM, true, deploysPlatform(platform, live))
-        "stores_js" -> DeployWebappsHost(DeployWebapps.Shelf.JS, true, deploysPlatform(platform, live))
-        "stores_deploy_actions" -> Deploys(null, platform, live)
+        "stores_deployments", "stores_deploy_actions", "stores_wasm", "stores_js", "stores_bin_apk", "stores_bin_deb" -> Deploys(pageId, platform, live)
         "general", "perms", "about" -> platformConfigsPage(pageId) { go("build") }
         "prj-table" -> InfraPage(InfraSections.PROJECTS, live)   // #2250 the table moved from Infra to Projects > Docs > Table
         "mail_tables" -> MailStackPage("tables", live)
@@ -368,24 +372,43 @@ private fun SinglePage(pageId: String, platform: AppPlatform, live: FleetLive, o
     }
 }
 
-/** #2459 Declared and Deployed: the shared pages over reads kept for this visit. The gated container actions are the app's. */
+/** #2459 #2481 The Deploys pages over reads kept for this visit. The gated container actions are the app's. */
 @Composable
-private fun Deploys(page: DeploysModel.Page?, platform: AppPlatform, live: FleetLive) {
+private fun Deploys(page: String, platform: AppPlatform, live: FleetLive) {
     var reads by remember { mutableStateOf<Map<String, StoresBoard.Read>>(emptyMap()) }
     var busy by remember { mutableStateOf(false) }
     val host = deploysPlatform(platform, live)
-    val refresh: suspend (List<String>, Boolean) -> Unit = { keys, _ ->
+    val refresh: suspend (List<String>, Boolean) -> Unit = { keys, force ->
         busy = true
-        for (key in keys) {
-            val (body, error) = if (key == StoresBoard.PHONES) DeploysPage.phones(live) else when (val r = live.get(key.removePrefix("api:"))) {
-                is FleetLive.Result.Body -> r.text to null
-                is FleetLive.Result.Failed -> null to r.why
-            }
+        for (key in keys.filter { force || reads[it]?.body == null }) {
+            val (body, error) = webRead(key, live, force)
             reads = reads + (key to StoresBoard.keep(reads[key], body, error, C3Clock.nowMs()))
         }
         busy = false
     }
-    if (page == null) DeployActionsHost(reads, busy, true, host, refresh) else DeploysHost(page, reads, busy, visible = true, host, refresh = refresh)
+    DeployTheme(host) {
+        when (page) {
+            "stores_deploy_actions" -> DeployActionsHost(reads, busy, true, host, refresh)
+            "stores_wasm" -> DeployWebappsHost(DeployWebapps.Shelf.WASM, true, host)
+            "stores_js" -> DeployWebappsHost(DeployWebapps.Shelf.JS, true, host)
+            "stores_bin_apk" -> DeployBinsHost(DeployBins.Kind.APK, reads, busy, true, host, refresh)
+            "stores_bin_deb" -> DeployBinsHost(DeployBins.Kind.DEB, reads, busy, true, host, refresh)
+            else -> DeployContainersHost(reads, busy, visible = true, host, refresh = refresh)
+        }
+    }
+}
+
+/** One source of a Deploys page read in the browser; (null, why) when it could not be. */
+private suspend fun webRead(key: String, live: FleetLive, force: Boolean): Pair<String?, String?> = when {
+    key == StoresBoard.PHONES -> DeploysPage.phones(live)
+    key.startsWith("ghall:") -> StoresNet.allReleasesText(key.removePrefix("ghall:"), force).let { (b, why) -> b to why.ifBlank { null } }
+    key.startsWith("gh:") -> StoresNet.githubText(key.removePrefix("gh:"), force).let { (b, why) -> b to why.ifBlank { null } }
+    key.startsWith("ghcr:") -> StoresBoard.encodeTags(StoresNet.ghcrTags(key.removePrefix("ghcr:"))) to null
+    key.startsWith("src:") -> C3Http.get(key.removePrefix("src:")).let { r -> if (r.code in 200..299) r.body to null else null to StoresNet.whyFailed(r) }
+    else -> when (val r = live.get(key.removePrefix("api:"))) {
+        is FleetLive.Result.Body -> r.text to null
+        is FleetLive.Result.Failed -> null to r.why
+    }
 }
 
 /** What the Deploys pages need of the browser: a probe the page's own origin rules may refuse, and says so. */
@@ -397,6 +420,8 @@ private fun deploysPlatform(platform: AppPlatform, live: FleetLive): DeploysPlat
         loadView = { platform.kv("c3_deploys").getString(it.id) },
         saveView = { p, v -> platform.kv("c3_deploys").putString(p.id, v) },
         export = { io.saveCsv(it.fileName, it.text) },
+        loadPref = { platform.kv("c3_deploys").getString(it) },
+        savePref = { k, v -> platform.kv("c3_deploys").putString(k, v) },
         openUrl = { platform.actions.openUrl(it) },
         probe = { u ->
             runCatching { DeployWebapps.Probe(platform.http.send(FleetRequest("https://$u", method = "HEAD")).code) }

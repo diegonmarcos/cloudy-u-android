@@ -168,8 +168,8 @@ class Deploys2464Test {
     }
 
     @Test
-    fun `the containers pages are Cont-Declared and Cont-Deployed with a repo view, and the CPU and framework declarations are read`() {
-        assertEquals(listOf("Cont-Declared", "Cont-Deployed"), Page.entries.map { it.title })
+    fun `the containers subpages are Declared and Deployed with a repo view, and the CPU and framework declarations are read`() {
+        assertEquals(listOf("Declared", "Deployed"), Page.entries.map { it.title })
         assertEquals(listOf("category", "host", "repo"), DeploysModel.VIEWS.map { it.first })
         assertTrue(ContainersModel.OPS_FIELDS.containsAll(listOf("cpus", "framework")))
         val heads = DeploysModel.lines(items, "repo") { "" }.filterIsInstance<DeploysModel.Line2.Head>().map { it.label }
@@ -183,8 +183,8 @@ class Deploys2464Test {
         val ui = kotlinx.serialization.json.Json.parseToJsonElement(java.io.File(dir, "build.json").readText()).jsonObject["ui"]!!.jsonObject
         val nav = NavDecl.parse(ui["sections"]!!.toString(), ui["bottom_nav"]!!.jsonArray.joinToString(",") { it.jsonPrimitive.content }, ui["default_section"]!!.jsonPrimitive.content)
         val aliases = Declarations.parseAliases(ui["aliases"]!!.toString())
-        for ((path, page) in listOf("stores/declared" to "stores_deployments", "stores/cont-declared" to "stores_deployments", "stores/deployed" to "stores_drift",
-            "stores/cont-deployed" to "stores_drift", "stores/stores_deployments" to "stores_deployments", "stores/stores_wasm" to "stores_wasm")) {
+        for ((path, page) in listOf("stores/declared" to "stores_deployments", "stores/cont-declared" to "stores_deployments", "stores/deployed" to "stores_deployments",
+            "stores/cont-deployed" to "stores_deployments", "stores/stores_drift" to "stores_deployments", "stores/stores_bin_apk" to "stores_bin_apk", "stores/stores_deployments" to "stores_deployments", "stores/stores_wasm" to "stores_wasm")) {
             assertEquals(path, Target("stores", page), C3Nav.resolvePath(nav, aliases, path))
         }
     }

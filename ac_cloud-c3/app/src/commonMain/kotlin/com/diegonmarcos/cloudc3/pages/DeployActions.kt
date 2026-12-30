@@ -63,13 +63,42 @@ object DeployActions {
     const val RUNNING = "running"
     const val NONE = "no run read"
 
-    data class Row(val engine: Engine, val result: String, val lastRunAt: Long?, val runId: String, val commit: String, val url: String, val nextS: Long?)
+    data class Row(val engine: Engine, val result: String, val lastRunAt: Long?, val runId: String, val commit: String, val url: String, val nextS: Long?,
+        /** #2481 the recent runs of the engine (epoch seconds to tone). */
+        val history: List<Pair<Long, StoresBoard.Tone>> = emptyList())
 
     private fun result(status: String, conclusion: String) = when {
         status == "waiting" -> WAITING
         status != "completed" -> RUNNING
         conclusion == "success" -> OK
         else -> FAILED
+    }
+
+    fun tone(result: String): StoresBoard.Tone = when (result) { OK -> StoresBoard.Tone.OK; FAILED -> StoresBoard.Tone.BAD; NONE -> StoresBoard.Tone.NONE; else -> StoresBoard.Tone.WARN }
+
+    /** #2481 the sortable columns of the Actions table: id to label. */
+    val SORTS = listOf("name" to "Engine", "type" to "Type", "last" to "Last run", "result" to "Result")
+
+    fun sorted(rows: List<Row>, sort: String, now: Long): List<Row> = if (sort.isEmpty()) rows else DeploySort.byText(rows, sort.startsWith("-")) { r ->
+        when (sort.removePrefix("-")) {
+            "name" -> r.engine.name
+            "type" -> r.engine.type
+            // by time: the age in seconds, so ascending puts the latest run first
+            "last" -> r.lastRunAt?.let { "${now / 1000 - it} s" }.orEmpty()
+            else -> "${DeployConsole.severity(tone(r.result))}"
+        }
+    }
+
+    /** #2481 the summary strip of the Actions page. */
+    fun summary(rows: List<Row>, running: List<Running>, now: Long): List<Pair<String, String>> {
+        val nowS = now / 1000
+        val last = rows.mapNotNull { it.lastRunAt }.maxOrNull()
+        return listOf(
+            "State ok" to rows.count { it.result == OK }.toString(), "State failed" to rows.count { it.result == FAILED }.toString(),
+            "In progress" to running.count { it.status == "in progress" }.toString(), "Queued" to running.count { it.status == "queued" }.toString(),
+            "Last deploy" to (last?.let { "${DeploysModel.age(nowS, it)} ago" } ?: "no run read"),
+            "Failed 24 h" to rows.sumOf { r -> r.history.count { it.second == StoresBoard.Tone.BAD && nowS - it.first < DeployConsole.DAY_S } }.toString(),
+        )
     }
 
     /** repo -> its recent runs; a repo that was not read is not in the map. */
@@ -88,7 +117,8 @@ object DeployActions {
                 Row(e, res, dag?.startedMs?.takeIf { it > 0 }?.div(1000), "", "", "", next)
             } else {
                 val run = runs[e.repo]?.filter { it.file == e.file }?.maxByOrNull { it.startS ?: 0L }
-                Row(e, run?.let { result(it.status, it.conclusion) } ?: NONE, run?.startS, run?.id?.toString().orEmpty(), run?.sha?.take(7).orEmpty(), run?.url.orEmpty(), next)
+                Row(e, run?.let { result(it.status, it.conclusion) } ?: NONE, run?.startS, run?.id?.toString().orEmpty(), run?.sha?.take(7).orEmpty(), run?.url.orEmpty(), next,
+                    runs[e.repo]?.filter { it.file == e.file }.orEmpty().mapNotNull { r -> r.startS?.let { it to tone(result(r.status, r.conclusion)) } })
             }
         }
     }

@@ -333,6 +333,7 @@ class MainActivity : AppCompatActivity(),
                     else        -> null
                 }
                 // A page that MOVED (ui.aliases) or any declared page/section id opens in its tab.
+                com.diegonmarcos.cloudc3.pages.DeployContainers.request(page)
                 val place = if (fragment == null) C3Nav.resolvePath(Declarations.nav, Declarations.aliases, page) else null
                 if (place != null) {
                     openPlace(place)

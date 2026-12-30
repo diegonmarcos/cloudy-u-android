@@ -402,6 +402,16 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
+      # #2481 a screenshot of every Stores > Deploys page over seeded sources (DeployShots2481Test)
+      - name: Upload the Deploys screenshots (#2481)
+        if: always() && steps.gate.outputs.skip != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: c3-2481-screenshots-${{ matrix.abi }}
+          path: ac_cloud-c3/app/build/c3-2481/*.png
+          if-no-files-found: error
+          retention-days: 90
+
       - name: Determine variant
         if: steps.gate.outputs.skip != 'true'
         id: variant
