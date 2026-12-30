@@ -3340,6 +3340,13 @@
                 "target": "extapp:cloud-chat"
               },
               {
+                "_doc": "#2498 the new Cloud Chat (ac_cloud-inbox), beside the Mattermost one until parity; then it takes that tile and the fork retires.",
+                "id": "inbox",
+                "label": "Cloud Chat",
+                "icon": "ic_p_chat_inbox",
+                "target": "extapp:cloud-inbox"
+              },
+              {
                 "id": "element",
                 "label": "Messagr",
                 "icon": "ic_p_chat_matrix",
@@ -11998,6 +12005,15 @@
         "hub_package": "com.diegonmarcos.cloudagenda",
         "install_package": "com.diegonmarcos.cloudagenda",
         "install_apk_url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/Cloud-Tasks.apk",
+        "forks": {}
+      },
+      {
+        "_doc": "#2498 the new Cloud Chat (ac_cloud-inbox).",
+        "id": "cloud-inbox",
+        "folder": "prod_chat",
+        "hub_package": "com.diegonmarcos.cloudinbox",
+        "install_package": "com.diegonmarcos.cloudinbox",
+        "install_apk_url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/Cloud-Inbox.apk",
         "forks": {}
       },
       {

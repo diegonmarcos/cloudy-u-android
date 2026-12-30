@@ -307,13 +307,8 @@ object CloudyWebApps {
     const val FILE_EXPLORERS = "File Explorers"
     const val LOCAL_PAGES = "Pages"
 
-    /** link id -> address, from app-links.json (`{links:[{id,href}]}`); a link with no href is absent. */
-    fun links(json: String?): Map<String, String> {
-        val a = runCatching { JSONObject(json ?: return emptyMap()).optJSONArray("links") }.getOrNull() ?: return emptyMap()
-        val out = HashMap<String, String>()
-        for (i in 0 until a.length()) { val o = a.optJSONObject(i) ?: continue; o.optString("href").takeIf { it.isNotBlank() && it != "null" }?.let { out[o.optString("id")] = it } }
-        return out
-    }
+    /** link id -> address, from app-links.json: [appLinks] (src/commonMain, shared with the web page). */
+    fun links(json: String?): Map<String, String> = appLinks(json)
 
     /**
      * #1856 Cloudy > WebApps: the Cloud SuperApp > Cloud page's own rows. One top-level section per Cloud Store category (the SuperApp's Cloud tile groups: same

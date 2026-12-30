@@ -1,22 +1,17 @@
 package com.diegonmarcos.cloudcanvas.ui
 
-import android.content.Context
-import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.diegonmarcos.cloudcanvas.audio.Arrangement
 import com.diegonmarcos.cloudcanvas.audio.AudioLane
-import com.diegonmarcos.cloudcanvas.audio.AudioOut
 import com.diegonmarcos.cloudcanvas.audio.LoopClock
 import com.diegonmarcos.cloudcanvas.audio.LoopRegion
-import com.diegonmarcos.cloudcanvas.audio.MicRecorder
 import com.diegonmarcos.cloudcanvas.audio.Pitch
 import com.diegonmarcos.cloudcanvas.audio.Spectrum
 import com.diegonmarcos.cloudcanvas.audio.Drum
 import com.diegonmarcos.cloudcanvas.audio.EngineKind
-import com.diegonmarcos.cloudcanvas.audio.FluidSynthBackend
 import com.diegonmarcos.cloudcanvas.audio.GmMap
 import com.diegonmarcos.cloudcanvas.audio.SfDecl
 import com.diegonmarcos.cloudcanvas.audio.SfStatus
@@ -25,30 +20,34 @@ import com.diegonmarcos.cloudcanvas.audio.MixEngine
 import com.diegonmarcos.cloudcanvas.audio.NoteEvent
 import com.diegonmarcos.cloudcanvas.audio.OfflineMix
 import com.diegonmarcos.cloudcanvas.audio.SampleBank
-import com.diegonmarcos.cloudcanvas.audio.SampleLoader
 import com.diegonmarcos.cloudcanvas.audio.Wave
 import com.diegonmarcos.cloudcanvas.audio.WavEncoder
-import com.diegonmarcos.cloudcanvas.audio.load
+import com.diegonmarcos.cloudcanvas.audio.PlayAudio
+import com.diegonmarcos.cloudcanvas.audio.Recorder
+import com.diegonmarcos.cloudcanvas.audio.SfBackend
+import com.diegonmarcos.cloudcanvas.audio.oneDecimal
 import com.diegonmarcos.cloudcanvas.draw.ExportNames
+import com.diegonmarcos.fleet.platform.KvStore
+import kotlin.concurrent.Volatile
+import kotlin.time.Clock
 
 /**
  * The state of the Play page: the engine (mixer + transport), the low-latency output and the page's own view state. Held by the shell.
  * #1809 which sound plays is [engineKind]: SoundFont (FluidSynth + GeneralUser GS, the default) or Classic (the #1787 samples and
  * synthesized voices), chosen on the page and remembered. Classic also plays while the SoundFont bank loads and if it cannot start.
  */
-class PlayController(private val ctx: Context, demo: Boolean, defaultEngine: String) {
-    val audio = AudioOut(ctx)
+class PlayController(output: PlayAudio, private val prefs: KvStore, demo: Boolean, defaultEngine: String) {
+    val audio: PlayAudio = output
     val engine = MixEngine(audio.sampleRate)
-    private val prefs = ctx.getSharedPreferences("canvas_play", Context.MODE_PRIVATE)
-    private val decl: SfDecl? = runCatching { SfDecl.load(ctx.assets) }.getOrNull()
+    private val decl: SfDecl? = audio.soundFont
 
     /** The engine the user picked ([defaultEngine], the shell hands build.json::audio.default_engine baked in the app, until they pick). */
-    var engineKind by mutableStateOf(EngineKind.of(prefs.getString("engine", null) ?: defaultEngine))
+    var engineKind by mutableStateOf(EngineKind.of(prefs.getString("engine") ?: defaultEngine))
         private set
     /** The SoundFont engine's state: null while loading, the resolved presets, or why it cannot play. */
     var sfStatus by mutableStateOf<SfStatus?>(null)
         private set
-    private var sf: FluidSynthBackend? = null
+    private var sf: SfBackend? = null
     @Volatile private var sfLoading = false
     /** Bumped twice a second while the page is open, so the engine line shows the output's latency as it is measured. */
     var outTick by mutableIntStateOf(0)
@@ -70,7 +69,7 @@ class PlayController(private val ctx: Context, demo: Boolean, defaultEngine: Str
     /** #1809 picks the engine, remembers it and switches the live mixer to it (notes already sounding are released). */
     fun selectEngine(k: EngineKind) {
         engineKind = k
-        prefs.edit().putString("engine", k.id).apply()
+        prefs.putString("engine", k.id)
         applyEngine()
     }
 
@@ -81,14 +80,13 @@ class PlayController(private val ctx: Context, demo: Boolean, defaultEngine: Str
             engine.sf = null   // the synthesized voices play during the second the bank takes to load
             if (sfLoading) return
             sfLoading = true
-            Thread({
-                val (b, st) = FluidSynthBackend.open(ctx.assets, decl, audio.sampleRate)
+            audio.openSoundFont { b, st ->
                 sf = b
                 sfStatus = st
                 sfLoading = false
                 if (b != null && engineKind == EngineKind.SoundFont) { engine.sfDecl = decl; engine.sf = b }
                 else if (b == null) { message = "SoundFont engine unavailable (${st.error}): Classic plays"; loadClassic() }
-            }, "canvas-soundfont").apply { priority = Thread.NORM_PRIORITY - 1 }.start()
+            }
         } else {
             engine.sf = null
             loadClassic()
@@ -97,7 +95,7 @@ class PlayController(private val ctx: Context, demo: Boolean, defaultEngine: Str
 
     /** #1787 the sampled piano and kit decode once per process in the background; the synthesized voices play meanwhile. */
     private fun loadClassic() {
-        SampleLoader.loadAsync(ctx) { ok, failed -> samplesReady = ok; if (failed > 0) message = "$failed sample(s) could not be decoded: those notes stay synthesized" }
+        audio.loadSamples { ok, failed -> samplesReady = ok; if (failed > 0) message = "$failed sample(s) could not be decoded: those notes stay synthesized" }
     }
 
     /** True when the SoundFont engine is the one playing right now. */
@@ -135,7 +133,7 @@ class PlayController(private val ctx: Context, demo: Boolean, defaultEngine: Str
         return when (inst) {
             Inst.Piano -> if (bank?.piano?.isNotEmpty() == true) "Sampled grand piano: Salamander Grand Piano V3 (Alexander Holm, CC-BY 3.0)" else "Piano samples loading: synthesized piano meanwhile"
             Inst.Drums -> if (bank?.drums?.isNotEmpty() == true) "Sampled acoustic kit: MuldjordKit (Lars Muldjord, CC-BY 4.0); Clap is synthesized" else "Drum samples loading: synthesized kit meanwhile"
-            Inst.Synth -> "Synthesizer: oscillators computed on the phone"
+            Inst.Synth -> "Synthesizer: oscillators computed on this device"
         }
     }
 
@@ -174,21 +172,20 @@ class PlayController(private val ctx: Context, demo: Boolean, defaultEngine: Str
         }
     }
 
-    /** Renders two passes of the loop offline and writes the WAV into the chosen folder. Runs on the caller's (background) thread. */
-    fun exportWav(tree: Uri) {
+    /** Renders two passes of the loop offline and hands the WAV to the host's [write]. Runs on the caller's (background) thread. */
+    fun exportWav(write: (String, ByteArray) -> Boolean) {
         val s = engine.session.value
         // #1809 the export plays through the engine the page plays: a SoundFont synth of its own at 44.1 kHz, or the Classic voices
         val d = decl
-        val sfx = if (soundFontPlaying && d != null) FluidSynthBackend.open(ctx.assets, d, 44100).first else null
+        val sfx = if (soundFontPlaying && d != null) audio.exportSoundFont(44100) else null
         val pcm = try { OfflineMix.render(s, 44100, repeats = 2, sf = sfx, decl = d, takes = HashMap(engine.takePcm), takesRate = audio.sampleRate) } finally { sfx?.close() }
-        val name = ExportNames.wav(System.currentTimeMillis() / 1000)
-        val out = Folders.write(ctx, tree, name, "audio/wav", WavEncoder.encode(pcm, 44100, 2))
-        message = if (out != null) "Saved $name" else "The folder could not be written. Pick it again."
+        val name = ExportNames.wav(Clock.System.now().epochSeconds)
+        message = if (write(name, WavEncoder.encode(pcm, 44100, 2))) "Saved $name" else "The folder could not be written. Pick it again."
     }
 
     // ── #1865 the studio: audio tracks, Record, Looping Play, Cymatics ─────────────────────────────────────────────────────────────
     private var nextTakeId = 1
-    private var mic: MicRecorder? = null
+    private var mic: Recorder? = null
     private var micStartBeat = 0.0
     private var micLane = 0
     /** True while a microphone take is being captured. */
@@ -218,7 +215,7 @@ class PlayController(private val ctx: Context, demo: Boolean, defaultEngine: Str
         val s = engine.session.value
         val region = s.loopRegion()
         val frames = LoopClock(s.bpm, s.bars, audio.sampleRate, 4, region.startBeat, region.endBeat).regionFrames
-        val r = MicRecorder(audio.sampleRate, frames.toInt().coerceAtLeast(1))
+        val r = audio.recorder(frames.toInt().coerceAtLeast(1))
         if (!engine.session.value.playing) engine.play()
         micStartBeat = engine.loopBeat()
         micLane = armedAudio
@@ -241,7 +238,7 @@ class PlayController(private val ctx: Context, demo: Boolean, defaultEngine: Str
         val lenBeats = pcm.size / (audio.sampleRate * 60.0 / s.bpm)
         val take = Arrangement.AudioTake(id, micLane, micStartBeat, lenBeats, "Take $id")
         engine.update { cur -> cur.copy(audio = cur.audio.map { if (it.id == micLane) it.copy(takes = it.takes + take) else it }) }
-        message = "Take $id: %.1f beats on Audio %d".format(lenBeats, micLane - Arrangement.AUDIO_BASE)
+        message = "Take $id: ${oneDecimal(lenBeats)} beats on Audio ${micLane - Arrangement.AUDIO_BASE}"
     }
 
     /** The microphone level while a take records (0..1). */

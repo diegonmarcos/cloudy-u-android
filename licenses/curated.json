@@ -423,6 +423,7 @@
    "what": "Hardtech-BioMed app (Physiology, BioChem, BioMech, Anatomy, Genetic, Neuro and Immuno 3D scenes behind Cloud > Lnktree; the former simulation app, rebranded #1777)",
    "proposed": "PROPOSED (owner decides): PolyForm-Noncommercial-1.0.0"
   },
+  "ac_cloud-inbox": {"licence": "LicenseRef-NoLicenseGranted", "kind": "own", "what": "Cloud Chat app (Matrix, bridged messengers and Mattermost)", "proposed": "PROPOSED (owner decides): PolyForm-Noncommercial-1.0.0"},
   "ac_cloud-shopping": {
    "licence": "LicenseRef-NoLicenseGranted",
    "kind": "own",

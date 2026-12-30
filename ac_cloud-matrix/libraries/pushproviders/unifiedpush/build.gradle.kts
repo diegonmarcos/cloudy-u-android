@@ -62,6 +62,8 @@ dependencies {
     implementation(libs.serialization.json)
 
     implementation(libs.androidx.corektx)
+    // #2029 the fleet's background network gate (BackgroundNet).
+    implementation(project(":libs:core"))
 
     // UnifiedPush library
     api(libs.unifiedpush)

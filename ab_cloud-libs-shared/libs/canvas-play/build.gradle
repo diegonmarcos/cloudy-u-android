@@ -44,6 +44,13 @@ dependencies {
     commonMainApi project(':libs:cymatics')
     // the engine's session flow and live-note channel (audio/Engine.kt)
     commonMainApi 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.7.3'
+    // #2490 the Play page and its controller are shared code: Compose Multiplatform, the fleet's kit and libs:platform's settings store
+    commonMainApi project(':libs:platform')
+    commonMainImplementation project(':libs:ui-kit')
+    commonMainImplementation 'org.jetbrains.compose.ui:ui:1.9.3'
+    commonMainImplementation 'org.jetbrains.compose.foundation:foundation:1.9.3'
+    commonMainImplementation 'org.jetbrains.compose.material3:material3:1.9.0'
+    commonMainImplementation 'org.jetbrains.compose.material:material-icons-extended:1.7.3'
     // #1274 the one place that asks for a permission: REC opens the Permissions page on the microphone need
     implementation project(':libs:perms')
     // #1865 the studio's transport, panel and track glyphs
