@@ -13,12 +13,7 @@ android {
     defaultConfig { minSdk 26 }
 }
 
-// The APK compiles src/commonMain as part of its Android sources, so the web build compiles the same directory in its own compilation.
-kotlin {
-    sourceSets {
-        commonMain.kotlin.setSrcDirs([])
-        wasmJsMain.kotlin.srcDir('src/commonMain/kotlin')
-    }
-}
-
 apply from: '../../ab_cloud-libs-shared/web-host/fleet-web.gradle'   // Main.kt, index.html, the declarations
+
+// this module is :hub, and the page's index.html (fleet-web.gradle) and the wasm job both want app.js
+kotlin { wasmJs { browser { commonWebpackConfig { outputFileName = 'app.js' } } } }

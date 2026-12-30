@@ -15,6 +15,10 @@ on:
     types: [fleet-refresh-ac_cloud-termux]
   workflow_dispatch:
     inputs:
+      push_oras:
+        description: "Push APK and rootfs companion to GHCR via ORAS"
+        type: boolean
+        default: true
       create_release:
         description: "Publish the web build (.wasm.zip); the APK job publishes whenever its own gate moves"
         type: boolean
@@ -493,7 +497,7 @@ jobs:
             | oras login ghcr.io -u "${{ github.actor }}" --password-stdin
 
       - name: Push APK to GHCR via ORAS (public, arm64)
-        if: ${{ steps.gate.outputs.skip != 'true' && matrix.abi == 'arm64' }}
+        if: ${{ (github.event_name != 'workflow_dispatch' || inputs.push_oras) && steps.gate.outputs.skip != 'true' && matrix.abi == 'arm64' }}
         working-directory: ${{ env.WORK_DIR }}
         env:
           BYPASS_NIX: "1"
@@ -504,7 +508,7 @@ jobs:
         run: ./build.sh oras-push
 
       - name: Is the GHCR package publicly pullable
-        if: ${{ always() && steps.gate.outputs.skip != 'true' && matrix.abi == 'arm64' }}
+        if: ${{ always() && (github.event_name != 'workflow_dispatch' || inputs.push_oras) && steps.gate.outputs.skip != 'true' && matrix.abi == 'arm64' }}
         continue-on-error: true
         run: sh 1_cicd/dist/scripts/cloud-android-ghcr-visibility.sh diegonmarcos cloud-terminal
 
@@ -542,7 +546,7 @@ jobs:
 
 
       - name: Mirror the already-released companion to GHCR when the package is absent (#2178)
-        if: ${{ steps.gate.outputs.skip != 'true' && matrix.abi == 'arm64' && hashFiles('ac_cloud-termux/dist/Cloud-Lib-Rootfs-Termux.apk') == '' }}
+        if: ${{ (github.event_name != 'workflow_dispatch' || inputs.push_oras) && steps.gate.outputs.skip != 'true' && matrix.abi == 'arm64' && hashFiles('ac_cloud-termux/dist/Cloud-Lib-Rootfs-Termux.apk') == '' }}
         continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -559,7 +563,7 @@ jobs:
           : > ac_cloud-termux/dist/Cloud-Lib-Rootfs-Termux.apk.mirrored
 
       - name: Publish the rootfs companion to GHCR (public; only when its inputs moved and it was built)
-        if: ${{ steps.gate.outputs.skip != 'true' && matrix.abi == 'arm64' && hashFiles('ac_cloud-termux/dist/Cloud-Lib-Rootfs-Termux.apk') != '' }}
+        if: ${{ (github.event_name != 'workflow_dispatch' || inputs.push_oras) && steps.gate.outputs.skip != 'true' && matrix.abi == 'arm64' && hashFiles('ac_cloud-termux/dist/Cloud-Lib-Rootfs-Termux.apk') != '' }}
         continue-on-error: true
         uses: ./.github/actions/publish-ghcr
         with:

@@ -23,13 +23,20 @@ kotlin {
 sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
 
 // The registry suite prices every task against the fleet's ONE catalogue: libs:model-catalogue's
-// logic package (ModelCatalogue.parse, no UI import in it) and its catalogue.json, compiled into
-// the TEST source set by reference (Cloud Code compiles the same directory into its app), never a copy.
+// logic (ModelCatalogue.parse) and its catalogue.json, compiled into the TEST source set by reference
+// (Cloud Code compiles the same directory into its app), never a copy kept in the repo.
 def catalogueLib = new File(projectDir, '../../ab_cloud-libs-shared/libs/model-catalogue')
+// #2490 the lib is multiplatform and this module is plain JVM, which has no expect/actual: the suite compiles the shared sources without
+// the `expect` file and the JVM twins without their `actual` word.
+def catalogueSources = tasks.register('catalogueSources', Sync) {
+    from(new File(catalogueLib, 'src/commonMain/kotlin')) { exclude '**/CataloguePlatform.kt' }
+    from(new File(catalogueLib, 'src/main/kotlin'))
+    filter { String line -> line.replaceFirst(/^internal actual /, 'internal ') }
+    into layout.buildDirectory.dir('generated/catalogue')
+}
 sourceSets {
     test {
-        kotlin.srcDirs += new File(catalogueLib, 'src/main/kotlin/com/diegonmarcos/superapp/modelcatalogue')
-        kotlin.srcDirs += new File(catalogueLib, 'src/commonMain/kotlin/com/diegonmarcos/superapp/modelcatalogue')   // #2367 the logic moved there; src/main holds its JVM twins
+        kotlin.srcDir(catalogueSources)
         resources.srcDirs += new File(catalogueLib, 'src/main/assets')
     }
 }
@@ -42,6 +49,7 @@ dependencies {
     // org.json only in the suite: it builds and edits the declarations the code parses.
     testImplementation 'org.json:json:20240303'
     testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0'   // #2490 the catalogue's IO dispatcher
 }
 
 pitest {
