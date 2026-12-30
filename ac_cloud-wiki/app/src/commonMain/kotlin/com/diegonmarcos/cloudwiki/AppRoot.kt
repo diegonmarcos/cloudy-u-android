@@ -22,67 +22,60 @@ import com.diegonmarcos.fleet.platform.FleetRequest
 import com.diegonmarcos.fleet.platform.fleetPage
 import com.diegonmarcos.fleet.platform.fleetString
 import com.diegonmarcos.superapp.bottomnav.NavDecl
+import com.diegonmarcos.superapp.bottomnav.rememberAccountLauncher
+import com.diegonmarcos.superapp.navbartop1.NavBarTopFirstRowScaffold
+import com.diegonmarcos.superapp.navbartop1.titleHierarchy
+import com.diegonmarcos.superapp.navbartop2.NavSectionLayout
 import com.diegonmarcos.superapp.themebg.themeBackground
 import com.diegonmarcos.superapp.uikit.KitStoreCaption
 import com.diegonmarcos.superapp.uikit.KitStoreRow
 import com.diegonmarcos.superapp.uikit.LocalKitPalette
 
-/** The pages of the web (build.json::web.screens_on_web), each with its mark: the parity run and the parity guard read them. */
-private val MARKS: Map<String, Modifier> = mapOf(
-    "math" to Modifier.fleetPage("math"),
-    "cs" to Modifier.fleetPage("cs"),
-    "physics" to Modifier.fleetPage("physics"),
-    "astronomy" to Modifier.fleetPage("astronomy"),
-    "eng" to Modifier.fleetPage("eng"),
-    "medicine" to Modifier.fleetPage("medicine"),
-    "anthropology" to Modifier.fleetPage("anthropology"),
-    "beliefs" to Modifier.fleetPage("beliefs"),
-    "art" to Modifier.fleetPage("art"),
-    "theater" to Modifier.fleetPage("theater"),
-    "music" to Modifier.fleetPage("music"),
-    "movies" to Modifier.fleetPage("movies"),
-    "graph" to Modifier.fleetPage("graph"),
-    "sacred-sciences" to Modifier.fleetPage("sacred-sciences"),
-    "harmonics" to Modifier.fleetPage("harmonics"),
-    "symbolic-architecture" to Modifier.fleetPage("symbolic-architecture"),
-    "divination" to Modifier.fleetPage("divination"),
-    "alchemy" to Modifier.fleetPage("alchemy"),
-    "ceremonial-magic" to Modifier.fleetPage("ceremonial-magic"),
-    "folk-magic" to Modifier.fleetPage("folk-magic"),
-    "talismans" to Modifier.fleetPage("talismans"),
-    "western-esoteric" to Modifier.fleetPage("western-esoteric"),
-    "eastern-esoteric" to Modifier.fleetPage("eastern-esoteric"),
-    "mystery-schools" to Modifier.fleetPage("mystery-schools"),
-)
+/** The pages this root draws from the dataset: every topic and hub of the side menu, and the graph. The others are the host's. */
+private val DRAWN_ELSEWHERE = setOf(Chronos.PARENT, "sacred", "settings")
 
 /**
- * #2352 the root of the generated web page (partial mode: the topics and the graph, build.json::web.screens_on_web). The pages are the content
- * repo's own generated wiki.json (build.json::web.dataset_url): the phone clones that repo, a browser reads the one file. The screens are the
- * ones the APK draws (LibraryPage). Home, the Chronos simulators and Sacred Geometry need the clone and stay on the APK.
+ * #2352 the app outside the phone: the APK's theme, first row and section layout over its own pages (LibraryPage: hubs, topics, graph).
+ * The pages are the content repo's own generated wiki.json (build.json::web.dataset_url): the phone clones that repo, a browser reads the one
+ * file. [onPhone] draws the pages that need that clone (the Chronos simulators, Sacred Geometry).
  */
 @Composable
-fun AppRoot(platform: AppPlatform, page: String) {
-    val wiki = remember {
-        NavDecl.parse(platform.docs.document("ui.sections").orEmpty(), "", Chronos.SECTION).section(Chronos.SECTION)
-    } ?: return
+fun AppRoot(platform: AppPlatform, appName: String, page: String?, onOpen: (String) -> Unit, onPhone: @Composable (String) -> Unit) {
+    val decl = remember { NavDecl.parse(platform.docs.document("ui.sections").orEmpty(), "", Chronos.SECTION) }
+    val declared = decl.section(Chronos.SECTION) ?: return
+    val wiki = remember(declared) { withChronos(declared, Chronos.parse(platform.docs.document("ui.sections").orEmpty())) }
     var data by remember { mutableStateOf<WikiData?>(null) }
     var failure by remember { mutableStateOf<String?>(null) }
-    // a tapped result or graph node moves within this page; the generated navigation's own pick wins again
-    var current by remember(page) { mutableStateOf(page) }
     val nav = remember { WikiNav() }
     LaunchedEffect(Unit) {
         val reply = platform.http.send(FleetRequest(platform.docs.document("dataset_url").orEmpty(), anonymous = true))
         val parsed = if (reply.ok) Wiki.parse(reply.body).takeIf { it.topics.isNotEmpty() } else null
         if (parsed != null) data = parsed else failure = if (reply.ok) "no topics in the answer" else "HTTP ${reply.code}"
     }
+    val current = page?.takeIf { p -> p in DRAWN_ELSEWHERE || wiki.allPages().any { it.id == p } } ?: wiki.pages.first().id
     AppTheme {
-        Box(Modifier.fillMaxSize().themeBackground(dark = true).then(MARKS[page] ?: Modifier)) {
-            val loaded = data
-            if (loaded != null) LibraryPage(loaded, wiki, current, nav, onTopic = { current = it })
-            else KitStoreCaption(
-                failure?.let { fleetString("web_failed").replace("%1\$s", it) } ?: fleetString("web_loading"),
-                Modifier.fillMaxWidth().padding(KitStoreRow.padH).testTag(Tags.LOADING), color = LocalKitPalette.current.textSecondary, align = TextAlign.Center,
-            )
+        Box(Modifier.fillMaxSize().themeBackground(dark = true)) {
+            NavBarTopFirstRowScaffold(
+                title = wiki.allPages().firstOrNull { it.id == current }?.label ?: appName,
+                hierarchy = titleHierarchy(wiki, current),
+                sections = decl.sections,
+                onNavigate = { e -> if (e.depth > 0) onOpen(e.id) },
+                onAccount = rememberAccountLauncher(),
+                onConfigs = { onOpen("settings") },
+                dark = true,
+            ) {
+                NavSectionLayout(wiki, current, onSelect = { onOpen(it.id) }, modifier = Modifier.fillMaxSize().testTag(Tags.MENU)) {
+                    Box(Modifier.fillMaxSize().fleetPage(current)) {
+                        val loaded = data
+                        if (current in DRAWN_ELSEWHERE) onPhone(current)
+                        else if (loaded != null) LibraryPage(loaded, wiki, current, nav, onTopic = onOpen)
+                        else KitStoreCaption(
+                            failure?.let { fleetString("web_failed").replace("%1\$s", it) } ?: fleetString("web_loading"),
+                            Modifier.fillMaxWidth().padding(KitStoreRow.padH).testTag(Tags.LOADING), color = LocalKitPalette.current.textSecondary, align = TextAlign.Center,
+                        )
+                    }
+                }
+            }
         }
     }
 }

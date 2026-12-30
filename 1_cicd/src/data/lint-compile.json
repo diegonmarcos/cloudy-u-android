@@ -42,7 +42,7 @@
     "task": ":app:compileDebugKotlin"
    },
    "ac_cloud-wiki": {
-    "task": ":app:compileDebugKotlin"
+    "task": ":app:compileDebugKotlinAndroid"
    },
    "ac_cloud-tools-small-llms": {
     "task": ":app:compileDebugKotlinAndroid"

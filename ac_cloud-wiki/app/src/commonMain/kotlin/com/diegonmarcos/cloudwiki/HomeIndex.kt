@@ -1,12 +1,15 @@
 package com.diegonmarcos.cloudwiki
 
+import com.diegonmarcos.fleet.platform.FleetFmt
 import com.diegonmarcos.superapp.graphview.GEdge
 import com.diegonmarcos.superapp.graphview.GNode
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.max
+import kotlin.math.pow
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 /**
  * #1891 Home, the index visualiser of the whole library: one [WikiTree] (every parent, hub, topic, dataset page, Chronos simulator and
@@ -75,8 +78,8 @@ object HomeIndex {
     /** A byte count as the Table prints it: 812, 1.4k, 2.1M. */
     fun size(chars: Int): String = when {
         chars < 1000 -> chars.toString()
-        chars < 1_000_000 -> String.format(java.util.Locale.ROOT, "%.1fk", chars / 1000.0)
-        else -> String.format(java.util.Locale.ROOT, "%.1fM", chars / 1_000_000.0)
+        chars < 1_000_000 -> FleetFmt.fixed(chars / 1000.0, 1) + "k"
+        else -> FleetFmt.fixed(chars / 1_000_000.0, 1) + "M"
     }
 
     /** The graph's nodes: one per tree node, clustered by its parent group, carrying its tags. */
@@ -111,11 +114,11 @@ object Planetary {
     const val ROOT_RADIUS = 26.0
     const val TILT = 0.42
 
-    fun bodyRadius(level: Int): Double = max(2.0, ROOT_RADIUS * Math.pow(0.55, level.toDouble()))
+    fun bodyRadius(level: Int): Double = max(2.0, ROOT_RADIUS * 0.55.pow(level))
 
     /** The orbit radius of the children of a node at [level] with [count] of them: wide enough for them to sit apart. */
     fun orbitRadius(level: Int, count: Int): Double {
-        val base = ROOT_ORBIT * Math.pow(SHRINK, (level + 1).toDouble())
+        val base = ROOT_ORBIT * SHRINK.pow(level + 1)
         val needed = count * bodyRadius(level + 1) * 3.0 / (2 * PI)
         return max(base, needed)
     }
@@ -154,7 +157,7 @@ object Planetary {
     }
 
     /** The extent of [bodies]: the largest distance of any body's edge from the centre. */
-    fun extent(bodies: List<Body>): Double = bodies.maxOfOrNull { Math.sqrt(it.x * it.x + it.y * it.y + it.z * it.z) + it.radius } ?: 1.0
+    fun extent(bodies: List<Body>): Double = bodies.maxOfOrNull { sqrt(it.x * it.x + it.y * it.y + it.z * it.z) + it.radius } ?: 1.0
 }
 
 /** #1891 the orbit camera of the planetary view (the approach of #1861's Inventory 3D, Compose Canvas): yaw turns, pitch tilts, zoom scales. */

@@ -50,8 +50,20 @@
     "log_sink_stream": "cloud-wiki"
   },
   "web": {
-    "kind": "none",
-    "reason": "#2463: the web bridge is deleted (owner order); this app is listed in WebApps again when its Kotlin Multiplatform module builds its own wasm."
+    "_doc": "#2490 the web build is this app's own Kotlin Multiplatform module: the WASM-MANAGED job of ship-cloud-wiki.yml runs :app:wasmJsBrowserDistribution from the same commit as the APK and publishes gh_asset. The hubs, topics and graph are the APK's commonMain pages; Chronos and Sacred Geometry need the repository clone the phone keeps and say so. dataset_url: the content repo's generated wiki.json, read at run time.",
+    "kind": "wasm",
+    "module": ":app",
+    "host": "ubuntu-latest",
+    "entry": "index.html",
+    "artifact": "Cloud-Wiki.wasm.zip",
+    "gh_asset": "Cloud-Wiki.wasm.zip",
+    "portal_slug": "cloud-wiki",
+    "size_budget_mb": 20,
+    "dataset_url": "https://raw.githubusercontent.com/diegonmarcos/Projects-Library-KG/main/wiki.json",
+    "docs": {
+      "ui.sections": "build.json::ui.sections",
+      "dataset_url": "build.json::web.dataset_url"
+    }
   },
   "release": {
     "artifact": {
