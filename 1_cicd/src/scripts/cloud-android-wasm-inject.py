@@ -11,7 +11,9 @@ injection, whose job names it needs.
 
 The page's publish gate hashes: the app module (src/wasmJsMain included), the app root's Gradle files and build.json, src/commonMain,
 src/wasmJsMain and build.gradle of every module of build.json::modules that has a commonMain, build-logic, the fleet manifest, the shared
-page entry (ab_cloud-libs-shared/web-host) where the app uses it, and the web.static_assets sources.
+page entry (ab_cloud-libs-shared/web-host) where the app uses it, the web.static_assets sources and the web.inputs paths.
+web.root (default the app dir) is the gradle root the page is built from, web.gradle_path the module's path in it (default
+web.module, which is its directory), web.dist the page's directory (default <module>/build/...); web.testers narrows the wasm job's shell testers.
 """
 import glob, json, os, re, sys
 
@@ -51,8 +53,16 @@ def inputs(root, app, cfg):
         out.add("ab_cloud-libs-shared/web-host")
     for sources in (cfg["web"].get("static_assets") or {}).values():
         out |= {os.path.normpath(os.path.join(app, f)) for f in sources}
+    out |= {os.path.normpath(os.path.join(app, f)) for f in cfg["web"].get("inputs") or []}   # #2490 sources outside the module
     here = sorted(p for p in out if os.path.exists(os.path.join(root, p)))
     return [p for p in here if not any(p.startswith(o + "/") for o in here)]
+
+
+def tests(app, web):
+    """The app's whole shell suite, or (#2490) only the testers web.testers names: the APK job runs the suite with its own toolchain."""
+    if not web.get("testers"):
+        return 'sh 1_cicd/dist/scripts/cloud-android-test-engine.sh shell "%s"' % app
+    return "\n          ".join('bash "%s/test/%s"' % (app, t) for t in web["testers"])
 
 
 def job(root, app, cfg, text):
@@ -62,11 +72,13 @@ def job(root, app, cfg, text):
         raise SystemExit("%s/build.json: a web.module block needs %s" % (app, ", ".join(missing)))
     has = [j for j in ("wave", "lint", "lint_compile") if re.search(r"^  %s:$" % j, text, re.M)]
     values = {
-        "APP_DIR": app, "APP_NAME": cfg["name"], "MODULE": web["module"], "BUILD_HOST": web["host"], "WASM_ASSET": web["gh_asset"],
+        "APP_DIR": app, "APP_NAME": cfg["name"], "MODULE": web.get("gradle_path") or web["module"], "BUILD_HOST": web["host"], "WASM_ASSET": web["gh_asset"],
         "PORTAL_SLUG": web["portal_slug"], "ENTRY": web["entry"], "BUDGET": str(web["size_budget_mb"]),
-        "DIST": "%s/%s/build/dist/wasmJs/productionExecutable" % (app, web["module"].strip(":").replace(":", "/")),
+        "DIST": "%s/%s" % (app, web.get("dist") or "%s/build/dist/wasmJs/productionExecutable" % web["module"].strip(":").replace(":", "/")),
         "NEEDS": "    needs: [%s]" % ", ".join(has) if has else "",
         "GO": "needs.wave.outputs.go == 'true' && " if "wave" in has else "",
+        "TESTS": tests(app, web),
+        "BUILD_DIR": os.path.normpath(os.path.join(app, web.get("root") or ".")),   # #2490 the gradle root of the web build
         "WEB_INPUT_PATHS": "\n".join("          %s" % p for p in inputs(root, app, cfg)),
     }
     out = open(os.path.join(root, TEMPLATE)).read()

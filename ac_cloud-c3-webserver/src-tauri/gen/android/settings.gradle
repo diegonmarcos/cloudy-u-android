@@ -1,4 +1,7 @@
 include ':app'
+// #2490 the pages shared with the web build (../../../web): the APK draws them from this module.
+include ':web'
+project(':web').projectDir = file('app/src/main/java/com/diegonmarcos/cloudwebserver/web')
 
 // cloud-c3-webserver: fleet mesh membership. The shared modules come from the
 // app's ONE build.json::modules (three levels up: gen/android ->

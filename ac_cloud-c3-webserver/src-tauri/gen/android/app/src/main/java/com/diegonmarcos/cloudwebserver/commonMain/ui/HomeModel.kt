@@ -1,6 +1,6 @@
 package com.diegonmarcos.cloudwebserver.ui
 
-import org.json.JSONObject
+import com.diegonmarcos.cloudwebserver.json.JSONObject
 
 /** #1834 what the ADB owner side reads live (null = not readable: this build links no ADB channel, or not read yet). */
 /** [keepAlive] = the EFFECTIVE ADB keep-alive (parent Server ON AND the switch ON, #2118), the real state the lights show. */

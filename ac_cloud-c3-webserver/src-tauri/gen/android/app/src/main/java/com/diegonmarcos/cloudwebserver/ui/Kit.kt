@@ -1,9 +1,5 @@
 package com.diegonmarcos.cloudwebserver.ui
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -39,7 +35,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -48,8 +43,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.diegonmarcos.cloudwebserver.Api
 import kotlinx.coroutines.launch
-import org.json.JSONArray
-import org.json.JSONObject
+import com.diegonmarcos.cloudwebserver.json.JSONArray
+import com.diegonmarcos.cloudwebserver.json.JSONObject
 
 /** Reads [path] (a JSON object) and re-reads it whenever [tick] moves; no polling of its own (battery: the user refreshes). */
 @Composable
@@ -172,7 +167,7 @@ fun Acts(content: @Composable () -> Unit) {
 }
 
 /** A refresh counter for a page plus the POST runner: runs [Api.post], toasts the outcome, then bumps the counter. */
-class Actions(private val ctx: Context, private val scope: kotlinx.coroutines.CoroutineScope, private val bump: () -> Unit) {
+class Actions(private val ctx: PlatformContext, private val scope: kotlinx.coroutines.CoroutineScope, private val bump: () -> Unit) {
     fun post(path: String, body: JSONObject, ok: (JSONObject?) -> String = { "Done" }) {
         scope.launch {
             when (val r = Api.post(path, body)) {
@@ -193,7 +188,7 @@ class Actions(private val ctx: Context, private val scope: kotlinx.coroutines.Co
 
 @Composable
 fun rememberActions(onDone: () -> Unit): Actions {
-    val ctx = LocalContext.current
+    val ctx = platformContext()
     val scope = rememberCoroutineScope()
     return remember(ctx, scope) { Actions(ctx, scope, onDone) }
 }
@@ -202,7 +197,7 @@ fun rememberActions(onDone: () -> Unit): Actions {
 @Composable
 fun ActButton(a: JSONObject?, actions: Actions, tag: String = "") {
     if (a == null) return
-    val ctx = LocalContext.current
+    val ctx = platformContext()
     val disabled = a.optBoolean("disabled", false)
     Act(a.optString("label", "Run"), tag, enabled = true) { if (disabled) toast(ctx, a.optString("why", "not available")) else actions.run(a) }
 }
@@ -212,15 +207,4 @@ fun ActButton(a: JSONObject?, actions: Actions, tag: String = "") {
 fun rememberTick(): Pair<Int, () -> Unit> {
     var t by remember { mutableIntStateOf(0) }
     return t to { t++ }
-}
-
-fun toast(ctx: Context, text: String) {
-    runCatching { Toast.makeText(ctx, text, Toast.LENGTH_SHORT).show() }
-}
-
-fun copyText(ctx: Context, label: String, text: String) {
-    runCatching {
-        (ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText(label, text))
-        toast(ctx, "Copied")
-    }.onFailure { toast(ctx, "Copy failed: ${it.message}") }
 }

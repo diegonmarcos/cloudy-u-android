@@ -34,6 +34,7 @@ on:
       - "Ship → Cloud Mail (build + publish to GHCR)"
       - "Ship → Cloud Shopping APK (build + push to GHCR via ORAS + attach to GH Release)"
       - "Ship → Cloud Tools Small LLMs APK (build + push to GHCR via ORAS + attach to GH Release)"
+      - "Ship → Cloud-C3-WebServer APK (build + push to GHCR via ORAS + attach to GH Release)"
       - "Ship → Hardtech-BioMed APK (build + push to GHCR via ORAS + attach to GH Release)"
       - "Ship → the web build of an app whose UI is already web (#2352)"
 

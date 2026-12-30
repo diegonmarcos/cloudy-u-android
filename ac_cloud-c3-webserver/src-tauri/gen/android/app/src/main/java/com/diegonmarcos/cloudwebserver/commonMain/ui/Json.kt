@@ -1,7 +1,7 @@
 package com.diegonmarcos.cloudwebserver.ui
 
-import org.json.JSONArray
-import org.json.JSONObject
+import com.diegonmarcos.cloudwebserver.json.JSONArray
+import com.diegonmarcos.cloudwebserver.json.JSONObject
 
 // ── JSON helpers: every read is optional, a missing key is a "-" on screen, never an exception ────────────────────────────
 

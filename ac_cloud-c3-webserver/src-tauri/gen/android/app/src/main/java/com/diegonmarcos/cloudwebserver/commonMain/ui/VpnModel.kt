@@ -1,6 +1,6 @@
 package com.diegonmarcos.cloudwebserver.ui
 
-import org.json.JSONObject
+import com.diegonmarcos.cloudwebserver.json.JSONObject
 
 /** #1845 one declared mesh (build.json::vpn.meshes, equal to the SuperApp's ui.mesh_page.meshes: the same two meshes the VPN page probes). */
 data class VpnMeshDecl(val id: String, val label: String, val cidr: String, val hub: String, val resolver: String, val name: String, val serviceUrl: String)

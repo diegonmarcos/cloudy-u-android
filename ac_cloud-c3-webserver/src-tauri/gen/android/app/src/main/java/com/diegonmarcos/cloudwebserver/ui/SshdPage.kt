@@ -15,12 +15,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.diegonmarcos.cloudwebserver.Api
 import com.diegonmarcos.cloudwebserver.Decl
-import org.json.JSONObject
+import com.diegonmarcos.cloudwebserver.json.JSONObject
 
 /**
  * The SSHd section (the web shell's renderSshd, /__app__/api/sshd, declared in build.json::ssh_doors): Keep alive with its live state,
@@ -38,7 +37,7 @@ fun SshdPage() {
     val (tick, bump) = rememberTick()
     val d = rememberObj(Api.SSHD, tick)
     val actions = rememberActions(bump)
-    val ctx = LocalContext.current
+    val ctx = platformContext()
     PageColumn("c3_sshd") {
         Acts { Act("Refresh", "c3_sshd_refresh") { bump() } }
         Loaded(d, "sshd") { data ->
@@ -81,7 +80,7 @@ fun StateDot(s: SshState, off: Boolean = false) {
 /** One server: a compact row (dot, name, status word, port, mesh yes/no, uptime) that expands to the checks, facts and actions. */
 @Composable
 private fun Door(d: JSONObject, cidrs: List<String>, actions: Actions, bump: () -> Unit) {
-    val ctx = LocalContext.current
+    val ctx = platformContext()
     val id = d.optString("id")
     var open by remember(id) { mutableStateOf(false) }
     val row = sshRow(d)

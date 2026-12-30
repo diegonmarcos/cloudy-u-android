@@ -1,8 +1,8 @@
 package com.diegonmarcos.cloudwebserver
 
 import com.diegonmarcos.cloudwebserver.ui.ExposureModel
-import org.json.JSONArray
-import org.json.JSONObject
+import com.diegonmarcos.cloudwebserver.json.JSONArray
+import com.diegonmarcos.cloudwebserver.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull

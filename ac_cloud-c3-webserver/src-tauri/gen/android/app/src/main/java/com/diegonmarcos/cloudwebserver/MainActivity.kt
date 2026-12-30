@@ -69,15 +69,11 @@ class MainActivity : ComponentActivity() {
 
 /**
  * #1682 P4 the section a launch intent asks for. The ADB owner's ShellArmActivity (libs:shell-broker) starts this activity with the
- * launcher deep-link extra `shortcut_action = page:config/adb-shell`; here that is the ADB Shell section (the owner page). A compose state,
- * so a new intent into the running singleTask activity switches the page too.
+ * launcher deep-link extra `shortcut_action = page:config/adb-shell`; here that is the ADB Shell section (the owner page). [LaunchTarget]
+ * is a compose state, so a new intent into the running singleTask activity switches the page too.
  */
-object LaunchTarget {
-    var section by androidx.compose.runtime.mutableStateOf<String?>(null)
-    var page by androidx.compose.runtime.mutableStateOf<String?>(null)
-    fun from(i: Intent?) {
-        if (i?.getStringExtra("shortcut_action") == "page:config/adb-shell") section = Decl.SECTION_ADB_SHELL
-        // #1835 the SuperApp's About mirror links here
-        if (i?.getBooleanExtra("c3_open_fleet_token", false) == true) { section = Decl.SECTION_CONFIGS; page = Decl.PAGE_FLEET_TOKEN }
-    }
+fun LaunchTarget.from(i: Intent?) {
+    if (i?.getStringExtra("shortcut_action") == "page:config/adb-shell") section = Decl.SECTION_ADB_SHELL
+    // #1835 the SuperApp's About mirror links here
+    if (i?.getBooleanExtra("c3_open_fleet_token", false) == true) { section = Decl.SECTION_CONFIGS; page = Decl.PAGE_FLEET_TOKEN }
 }

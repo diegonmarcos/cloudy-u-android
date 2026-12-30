@@ -10,19 +10,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.diegonmarcos.cloudwebserver.Api
 import com.diegonmarcos.cloudwebserver.Decl
-import com.diegonmarcos.cloudwebserver.owner.AdbOwnerSide
 import com.diegonmarcos.superapp.uikit.KitDensity
-import kotlinx.coroutines.Dispatchers
+import com.diegonmarcos.cloudwebserver.formatTime
+import com.diegonmarcos.cloudwebserver.ioDispatcher
+import com.diegonmarcos.cloudwebserver.nowMs
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.json.JSONArray
-import org.json.JSONObject
+import com.diegonmarcos.cloudwebserver.json.JSONArray
+import com.diegonmarcos.cloudwebserver.json.JSONObject
 
 /**
  * #1834 Home = a Summary (three real status lights per service and the three bulk actions) and then ONE TABLE PER SERVICE (Pages, API,
@@ -61,7 +61,7 @@ class HomeData(
 /** The mcp tools of the api-mcp sub page: every row head is one tool. */
 fun mcpTools(mcp: JSONObject?): List<String> = mcp.objs("groups").flatMap { g -> g.objs("rows").map { it.str("head") } }
 
-private fun edit(ctx: android.content.Context, go: () -> Unit) { if (UiMode.edit) go() else toast(ctx, "View only: switch Mode to Edit to change this") }
+private fun edit(ctx: PlatformContext, go: () -> Unit) { if (UiMode.edit) go() else toast(ctx, "View only: switch Mode to Edit to change this") }
 
 /** #1836 the status block every service table starts with (HomeModel.statusRows). */
 @Composable
@@ -86,7 +86,7 @@ val SUMMARY_SERVICES = listOf(
  */
 @Composable
 fun SummaryTable(h: HomeData) {
-    val ctx = LocalContext.current
+    val ctx = platformContext()
     val scope = rememberCoroutineScope()
     var probed by remember { mutableStateOf("") }
     var started by remember { mutableStateOf("") }
@@ -112,7 +112,7 @@ fun SummaryTable(h: HomeData) {
             "API" -> h.setMany(HomeModel.svcSet("api", to))
             "SSHD" -> h.setMany(HomeModel.svcSet("sshd", to))
             else -> if (!h.live.owner) toast(ctx, "ADB Shell: this build links no ADB channel; open its page")
-                else scope.launch { started = "ADB: " + withContext(Dispatchers.IO) { runCatching { if (to) AdbOwnerSide.startServer(ctx) else AdbOwnerSide.stopServer(ctx) }.getOrElse { "failed (${it.javaClass.simpleName})" } }; h.bump() }
+                else scope.launch { started = "ADB: " + withContext(ioDispatcher) { runCatching { if (to) AdbOwnerSide.startServer(ctx) else AdbOwnerSide.stopServer(ctx) }.getOrElse { "failed (${it::class.simpleName})" } }; h.bump() }
         }
     }
     DenseCard("Summary", "c3_status_summary", badges = { when (state) {
@@ -140,7 +140,7 @@ fun SummaryTable(h: HomeData) {
                 if (anyOn) h.askOff(true)
                 else {
                     h.setPower("server", true)
-                    if (h.live.owner) scope.launch { started = "ADB: " + withContext(Dispatchers.IO) { runCatching { AdbOwnerSide.startServer(ctx) }.getOrElse { "start failed (${it.javaClass.simpleName})" } }; h.bump() }
+                    if (h.live.owner) scope.launch { started = "ADB: " + withContext(ioDispatcher) { runCatching { AdbOwnerSide.startServer(ctx) }.getOrElse { "start failed (${it::class.simpleName})" } }; h.bump() }
                 }
             }
         }
@@ -160,7 +160,7 @@ fun SummaryTable(h: HomeData) {
         }
         DActMsg("Probe All", "c3_all_probe", if (probed.isEmpty()) HomeModel.probeMsg(h.served, h.health, h.sshd, h.adb, h.live) else probed) {
             h.bump()
-            probed = "probed ${java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(java.util.Date())}: " + HomeModel.probeMsg(h.served, h.health, h.sshd, h.adb, h.live)
+            probed = "probed ${formatTime("HH:mm:ss", nowMs())}: " + HomeModel.probeMsg(h.served, h.health, h.sshd, h.adb, h.live)
         }
     }
 }
@@ -214,7 +214,7 @@ fun PagesTable(h: HomeData) {
 /** API: start/stop (the Server), keep alive, the health probe, version, uptime, the MCP catalogue, the mesh, DNS and the topology. */
 @Composable
 fun ApiTable(h: HomeData) {
-    val ctx = LocalContext.current
+    val ctx = platformContext()
     val pw = h.pw
     val health = h.health
     val ok = health?.optBoolean("ok") == true
@@ -245,7 +245,7 @@ fun ApiTable(h: HomeData) {
 /** SSHD: each door with its verdict and Start / Stop / Restart / Re-check, the SSH door switch and follow, keep alive, addresses. */
 @Composable
 fun SshdTable(h: HomeData) {
-    val ctx = LocalContext.current
+    val ctx = platformContext()
     val actions = rememberActions(h.bump)
     val d = h.sshd
     val pw = h.pw
@@ -290,7 +290,7 @@ fun SshdTable(h: HomeData) {
 /** ADB Shell: the owner's status table (lib reads) with its keep-alive switch, Start / Stop server, Probe, the loopback server and endpoint. */
 @Composable
 fun AdbTable(h: HomeData, tick: Int) {
-    val ctx = LocalContext.current
+    val ctx = platformContext()
     val scope = rememberCoroutineScope()
     var said by remember { mutableStateOf("") }
     val adb = h.adb
@@ -301,13 +301,13 @@ fun AdbTable(h: HomeData, tick: Int) {
         if (h.live.owner) {
             // #2118 the toggle shows its position; greyed with the reason while Server (its parent) is off; caption = keeper running + last re-arm.
             SwitchRow("Keep wireless debugging alive", h.live.switchOn ?: (h.live.keepAlive == true), "ON lets the app bring the ADB server up by itself (app start, boot, a command that finds it down) and keeps Wireless debugging on; OFF never starts it, never turns Wireless debugging on and never asks for pairing by itself. Tapping Start still may. " +
-                HomeModel.adbKeepAliveNote(h.live) { java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.US).format(java.util.Date(it)) },
+                HomeModel.adbKeepAliveNote(h.live) { formatTime("yyyy-MM-dd HH:mm", it) },
                 "c3_adb_keep_alive", disabledWhy = if (h.live.parentOn == false) "Server is off" else "") { to ->
                 runCatching { AdbOwnerSide.setKeepAlive(ctx, to) }; h.bump()
             }
             DActs {
                 DAct(if (up == true) "Stop server" else "Start server", "c3_adb_toggle") {
-                    edit(ctx) { scope.launch { said = withContext(Dispatchers.IO) { runCatching { if (up == true) AdbOwnerSide.stopServer(ctx) else AdbOwnerSide.startServer(ctx) }.getOrElse { "failed (${it.javaClass.simpleName})" } }; h.bump() } }
+                    edit(ctx) { scope.launch { said = withContext(ioDispatcher) { runCatching { if (up == true) AdbOwnerSide.stopServer(ctx) else AdbOwnerSide.startServer(ctx) }.getOrElse { "failed (${it::class.simpleName})" } }; h.bump() } }
                 }
                 DAct("Probe", "c3_adb_probe") { h.bump() }
             }
@@ -325,7 +325,7 @@ fun AdbTable(h: HomeData, tick: Int) {
 /** #1836 Server: the process itself (the master switch of the services above): start / stop / restart, pid, uptime, the ports it has bound, keep-alive. */
 @Composable
 fun ServerTable(h: HomeData) {
-    val ctx = LocalContext.current
+    val ctx = platformContext()
     val pw = h.pw
     val on = pw?.optBoolean("server") == true
     val running = pw?.optBoolean("running") == true

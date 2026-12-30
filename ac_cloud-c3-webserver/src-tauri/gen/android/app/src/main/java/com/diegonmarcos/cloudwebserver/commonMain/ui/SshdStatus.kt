@@ -1,6 +1,6 @@
 package com.diegonmarcos.cloudwebserver.ui
 
-import org.json.JSONObject
+import com.diegonmarcos.cloudwebserver.json.JSONObject
 
 /**
  * #1746 the SSHd page's REAL status, as the server reports it (server/src/sshd_status.rs): the verdict is computed there from live

@@ -135,7 +135,7 @@ object HostedServer {
 
     /** The Stop action (the card's button, or the door's `act`): Server OFF through the app's own admin route, then the binding is let go. Blocking. */
     fun stop(ctx: Context) {
-        runCatching { kotlinx.coroutines.runBlocking { Api.post(Api.POWER, org.json.JSONObject().put("server", false)) } }
+        runCatching { kotlinx.coroutines.runBlocking { Api.post(Api.POWER, com.diegonmarcos.cloudwebserver.json.JSONObject().put("server", false)) } }
         runCatching { FleetHost.release(ctx, KEY) }
         runCatching { BackgroundApps.retract(ctx, KeepAliveService.NOTIFICATION_ID) }
     }

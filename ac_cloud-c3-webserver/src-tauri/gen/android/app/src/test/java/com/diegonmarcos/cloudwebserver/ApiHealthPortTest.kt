@@ -1,6 +1,6 @@
 package com.diegonmarcos.cloudwebserver
 
-import org.json.JSONObject
+import com.diegonmarcos.cloudwebserver.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
