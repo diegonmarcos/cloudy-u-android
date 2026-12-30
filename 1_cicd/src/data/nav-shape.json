@@ -8,6 +8,10 @@
       "aa_cloud-superapp": "the launcher: its Home is the launcher itself (app grid, widgets and docks), reached from its own bar"
     },
     "generated": {
+      "ac_cloud-inbox": {
+        "file": "ac_cloud-inbox/app/src/commonMain/kotlin/com/diegonmarcos/cloudinbox/Screens.kt",
+        "needle": "HomeGridBody(homeSections("
+      },
       "ac_cloud-c3": {
         "file": "ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/HomeGrid.kt",
         "needle": "HomeSection(s.id"
@@ -32,7 +36,13 @@
         "rules": [
           "bar"
         ],
-        "reason": "its bottom bar still declares Home; the app's tab-order testers and parity baselines are not yet moved (#2499)"
+        "reason": "its bottom bar was declared with Home in the middle for this app (#2489); removing it is a design decision, not a fix of this guard"
+      },
+      "ac_cloud-inbox": {
+        "rules": [
+          "bar"
+        ],
+        "reason": "its bottom bar was declared with Home in the middle for this app (#2498); removing it is a design decision, not a fix of this guard"
       },
       "ad_Capital-Stack-FinTerminal": {
         "rules": [

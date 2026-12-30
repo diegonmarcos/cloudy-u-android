@@ -112,7 +112,7 @@ private fun logRender(msg: String) { runCatching { android.util.Log.i("CgoRender
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun WorldView(w: World, modifier: Modifier = Modifier) {
+internal fun WorldView(w: World, modifier: Modifier = Modifier, local: LocalWorld? = null, offlineCopy: Boolean = false, openWorld: (String) -> Unit = {}) {
     val ctx = LocalContext.current
     val p = LocalKitPalette.current
     var web by remember { mutableStateOf<WebView?>(null) }
@@ -128,11 +128,12 @@ fun WorldView(w: World, modifier: Modifier = Modifier) {
     // an explicit reload of a pinned world is the one thing that refetches it (cache-first otherwise, never expiring)
     var refreshing by remember(w.id) { mutableStateOf(false) }
     val host = Uri.parse(w.url).host.orEmpty()
-    val pinned = Pinned.isPinned(ctx, w.id)
+    // #2501 a world served from its release bundle needs no pin; one with a downloaded offline copy is shown from it
+    val pinned = local == null && (offlineCopy || Pinned.isPinned(ctx, w.id))
     // #1711 this load is shown from the pinned copy: the live document did not arrive (offline, or the site not answering), or
     // it arrived and started no scene
-    var fromCopy by remember(w.id) { mutableStateOf(false) }
-    var copyWhy by remember(w.id) { mutableStateOf("") }
+    var fromCopy by remember(w.id) { mutableStateOf(offlineCopy) }
+    var copyWhy by remember(w.id) { mutableStateOf(if (offlineCopy) "downloaded for offline use" else "") }
     // the attempt (a load this view started itself: the first one, a reload, a presentation change) whose document arrived, and
     // when the document now shown arrived. Not taken from onPageStarted: a WebView reports that only once the document commits
     // (measured on WebView 113 and 133), so through it a live site that never answers would never be noticed
@@ -271,7 +272,7 @@ fun WorldView(w: World, modifier: Modifier = Modifier) {
         Row(Modifier.fillMaxWidth().background(p.surface).padding(horizontal = 4.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).padding(start = 10.dp)) {
                 Text(w.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = p.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(Uri.parse(w.url).host.orEmpty() + (if (fromCopy) " · pinned copy" else ""), style = MaterialTheme.typography.labelSmall, color = p.textSecondary, maxLines = 1)
+                Text(Uri.parse(w.url).host.orEmpty() + (if (local != null) " · our bundle, on this device" else if (fromCopy) " · pinned copy" else ""), style = MaterialTheme.typography.labelSmall, color = p.textSecondary, maxLines = 1)
             }
             if (w.vr) {
                 IconButton(
@@ -329,11 +330,14 @@ fun WorldView(w: World, modifier: Modifier = Modifier) {
                         wv.webViewClient = object : CloudWebClient(WebProfile.WEB_WORLD) {
                             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                                 val s = request.url.scheme.orEmpty()
+                                // #2501 a bundle's link to a sibling galaxy (/galaxy-earth/) opens that world's own tab
+                                val sibling = local?.siblingOf(request.url.host, request.url.path)
+                                if (sibling != null && request.isForMainFrame) { openWorld(sibling); return true }
                                 if (s == "http" || s == "https") return false
                                 Web.openInBrowser(c, request.url.toString()); return true
                             }
                             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
-                                (if (pinned) Pinned.intercept(c, host, request, refreshing, fromCopy) else null) ?: super.shouldInterceptRequest(view, request)
+                                local?.intercept(request) ?: (if (pinned) Pinned.intercept(c, host, request, refreshing, fromCopy) else null) ?: super.shouldInterceptRequest(view, request)
                             override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
                                 // a new document: the wait for its scene starts over (reported at the latest when the document commits)
                                 error = null; finishedAt = 0L; seenOnScreen = false; committedAt = System.currentTimeMillis()
@@ -383,7 +387,7 @@ fun WorldView(w: World, modifier: Modifier = Modifier) {
                                 view.destroy(); error = crashed; return true
                             }
                         }
-                        wv.loadUrl(Store.launchUrl(w, cpu))
+                        wv.loadUrl(local?.url ?: Store.launchUrl(w, cpu))
                         web = wv
                     }
                 }, modifier = Modifier.fillMaxSize().testTag(Tags.WORLD_WEB))
