@@ -21,7 +21,9 @@ USAGE  cloud-android-wasm-staleness-guard.py [--root R] [--sidecars DIR] [--runs
        Actions API (the test uses both)
 EXIT   0 fresh - 1 stale
 """
-import argparse, glob, json, os, re, subprocess, sys, time
+import argparse, glob, json, os, re, subprocess, sys, tempfile, time
+
+IDENTITY = os.path.join(os.path.dirname(os.path.abspath(__file__)), "cloud-android-source-identity.sh")
 
 
 def git(root, *a):
@@ -35,9 +37,24 @@ def trigger_paths(text):
     return [e for e in entries if not e.startswith("!")]
 
 
-def module_paths(root, text, triggers):
+def test_sets(root, app, paths):
+    """The test source sets the publish identity leaves out of [paths], asked of the identity script itself so both always agree
+    (a set a module's build file routes into main stays counted)."""
+    here = [p for p in paths if git(root, "cat-file", "-e", "HEAD:" + p).returncode == 0]
+    if not here:
+        return []
+    with tempfile.NamedTemporaryFile("w") as f:
+        f.write("\n".join(here) + "\n"); f.flush()
+        r = subprocess.run(["sh", IDENTITY, "test-sets", app, "--paths-from", f.name], capture_output=True, text=True,
+                           env=dict(os.environ, CLOUD_ANDROID_ROOT=root))
+    if r.returncode:
+        sys.exit("FAIL %s: cloud-android-source-identity.sh test-sets: %s" % (app, r.stderr.strip()))
+    return r.stdout.split()
+
+
+def module_paths(root, app, text, triggers):
     """#2463 what the page's job is built from AND the Ship watches: its gate's input list (the heredoc in the WASM-MANAGED job), within the
-    trigger paths, minus test source sets. The Ship's other triggers (APK testers, engine libs) move no byte of the page."""
+    trigger paths, minus the test source sets the publish identity drops. The Ship's other triggers (APK testers, engine libs) move no byte of the page."""
     m = re.search(r"cat > \"\$inputs\" <<'INPUTS'\n(.*?)\n *INPUTS\n", text, re.S)
     roots = [t[:-3] for t in triggers if t.endswith("/**")] + [t for t in triggers if "*" not in t]
     watched = []
@@ -48,7 +65,7 @@ def module_paths(root, text, triggers):
             watched += [r for r in roots if r.startswith(p + "/")]
     if not watched:
         return []
-    return [":(glob)" + p + ("/**" if os.path.isdir(os.path.join(root, p)) else "") for p in watched] + [":(exclude,glob)**/src/test/**", ":(exclude,glob)**/src/androidTest/**"]
+    return [":(glob)" + p + ("/**" if os.path.isdir(os.path.join(root, p)) else "") for p in watched] + [":(exclude,glob)%s/**" % d for d in test_sets(root, app, watched)]
 
 
 def ship_runs(wf, runs_dir):
@@ -117,7 +134,7 @@ def main():
         text = open(wf).read() if os.path.isfile(wf) else ""
         paths = trigger_paths(text)
         if web.get("module"):
-            paths = module_paths(root, text, paths)
+            paths = module_paths(root, app, text, paths)
         if not paths:
             bad.append("S3 %s: no trigger paths in %s" % (app, os.path.relpath(wf, root))); continue
         n += 1

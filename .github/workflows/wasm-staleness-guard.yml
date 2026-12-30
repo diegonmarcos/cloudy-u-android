@@ -17,6 +17,7 @@ on:
       - "1_cicd/src/cicd/wasm-staleness-guard.yml"
       - "1_cicd/src/scripts/cloud-android-wasm-staleness-guard.py"
       - "1_cicd/src/scripts/test/wasm-staleness-guard.test.sh"
+      - "1_cicd/src/scripts/cloud-android-source-identity.sh"
       - "1_cicd/src/scripts/cloud-android-web-parity-guard.py"
       - "1_cicd/src/scripts/test/web-parity-guard.test.sh"
       - "1_cicd/src/scripts/cloud-android-wasm-inject.py"

@@ -110,6 +110,7 @@ jobs:
           ac_cloud-mod/app
           INPUTS
 Y
+echo 'plugins { }' > "$M/ac_cloud-mod/app/build.gradle"   # the identity drops a test set only of a module with a build file
 echo a > "$M/ac_cloud-mod/app/src/main/a.kt"; echo a > "$M/ac_cloud-mod/app/src/test/t.kt"; echo a > "$M/ac_cloud-mod/test/x.sh"
 git -C "$M" init -q . && git -C "$M" add -A && GIT_COMMITTER_DATE="2020-01-01T00:00:00" git -C "$M" commit -qm one --date="2020-01-01T00:00:00"
 printf 'identity\n%s\n' "$(git -C "$M" rev-parse HEAD)" > "$MS/Cloud-Mod.wasm.zip.source"
@@ -118,6 +119,20 @@ change() { echo "$RANDOM$2" >> "$M/$1"; git -C "$M" commit -qam "$2" --date="202
 mrun >/dev/null && ok "module page: fresh passes" || fail "module page: fresh is red"
 change ac_cloud-mod/test/x.sh tester; change ac_cloud-mod/app/src/test/t.kt unit
 mrun >/dev/null && ok "module page: a tester or unit-test edit does not make it stale" || fail "module page: a test edit made it stale"
+# a test set the module's build file routes into main ships, so it counts
+stamp() { printf 'identity\n%s\n' "$(git -C "$M" rev-parse HEAD)" > "$MS/Cloud-Mod.wasm.zip.source"; }
+cp "$M/ac_cloud-mod/app/build.gradle" "$W/plain.gradle"
+echo "android { sourceSets { main.java.srcDirs += 'src/test' } }" >> "$M/ac_cloud-mod/app/build.gradle"; git -C "$M" commit -qam route --date="2020-01-02T00:00:00"; stamp
+change ac_cloud-mod/app/src/test/t.kt routed
+out="$(mrun)"; [[ $? -ne 0 && "$out" == *"S3 ac_cloud-mod"* ]] && ok "module page: an edit of a test set routed into main is red" || fail "module page: routed test set not counted: $out"
+cp "$(dirname "$GUARD")/cloud-android-source-identity.sh" "$W/"   # the mutant guards sit beside it
+python3 - "$GUARD" "$W/m4.py" <<'PY'
+import sys
+s = open(sys.argv[1]).read(); o = 'for d in test_sets(root, app, watched)]'; assert o in s
+open(sys.argv[2], "w").write(s.replace(o, 'for d in ["**/src/test", "**/src/androidTest"]]'))
+PY
+G="$W/m4.py" mrun >/dev/null && ok "red: routed test set excluded by a hardcoded list" || fail "mutant: a hardcoded exclusion list still counts the routed set"
+cp "$W/plain.gradle" "$M/ac_cloud-mod/app/build.gradle"; git -C "$M" commit -qam unroute --date="2020-01-02T00:00:00"; stamp
 change ac_cloud-mod/app/src/main/a.kt app
 out="$(mrun)"; [[ $? -ne 0 && "$out" == *"S3 ac_cloud-mod"* ]] && ok "module page: an app edit after the published commit is red" || fail "module page: S3 not caught: $out"
 python3 - "$GUARD" "$W/m3.py" <<'PY'

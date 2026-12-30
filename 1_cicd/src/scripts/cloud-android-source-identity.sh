@@ -65,6 +65,7 @@
 #   cloud-android-source-identity.sh paths   <app-dir>   # inputs, one per line
 #   cloud-android-source-identity.sh explain <app-dir>   # per-path object ids
 #   cloud-android-source-identity.sh compute <app-dir>   # the 64-hex identity
+#   cloud-android-source-identity.sh test-sets <app-dir> # the test source sets left out of it
 #     ... [--paths-from FILE]                            # scope to one asset
 set -eu
 
@@ -84,7 +85,7 @@ while [ $# -gt 0 ]; do
 done
 
 [ -n "$CMD" ] && [ -n "$APP" ] || {
-    echo "usage: $(basename "$0") paths|explain|compute <app-dir> [--paths-from FILE]" >&2; exit 2; }
+    echo "usage: $(basename "$0") paths|explain|compute|test-sets <app-dir> [--paths-from FILE]" >&2; exit 2; }
 
 # Checked HERE, not where the file is read. `compute` runs `_explain |
 # sha256sum`, which puts _paths in a subshell, so an `exit 3` down there kills
@@ -550,5 +551,7 @@ case "$CMD" in
     paths)   _paths >"$PATHS_TMP"; LC_ALL=C sort -u "$PATHS_TMP" ;;
     explain) _explain ;;
     compute) _explain | sha256sum | cut -d' ' -f1 ;;
+    # the test source sets this identity drops from its inputs (the wasm staleness guard excludes exactly these)
+    test-sets) _paths >"$PATHS_TMP"; LC_ALL=C sort -u "$PATHS_TMP" | while IFS= read -r p; do _test_sets "$p"; done | LC_ALL=C sort -u ;;
     *)       echo "unknown command: $CMD" >&2; exit 2 ;;
 esac
