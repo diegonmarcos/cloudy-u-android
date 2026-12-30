@@ -2,6 +2,7 @@ package com.diegonmarcos.cloudc3
 
 import com.diegonmarcos.cloudc3.cloud.FleetDown
 import com.diegonmarcos.cloudc3.pages.ContainersModel
+import com.diegonmarcos.cloudc3.pages.DeployBins
 import com.diegonmarcos.cloudc3.pages.DeploysModel
 import com.diegonmarcos.cloudc3.pages.FleetModel
 import com.diegonmarcos.cloudc3.pages.ShipProgress
@@ -48,7 +49,7 @@ object Deploys2481Fixture {
         "built":{"version_code":20,"version_name":"2.0"},"installed":{"version_code":$installedCode,"version_name":"1.9"},"fetch":{"state":"ok"},"download":{"state":"none"},"install":{"state":"installed"},"verify":{"state":"ok","installed_version_code":$installedCode,"built_version_code":20}}]}"""
 
     fun binReads(installedCode: Int = 19): Map<String, StoresBoard.Read> = mapOf(
-        StoresBoard.releasesAll("cloudy-u-android") to StoresBoard.Read(release("latest", listOf(asset("Cloud-C3.apk", 48_000_000), asset("Cloud-C3-x86_64.apk", 52_000_000), asset("Cloud-C3.apk.source", 80))), NOW),
+        DeployBins.Kind.APK.releasesKey("cloudy-u-android") to StoresBoard.Read(release("latest", listOf(asset("Cloud-C3.apk", 48_000_000), asset("Cloud-C3-x86_64.apk", 52_000_000), asset("Cloud-C3.apk.source", 80))), NOW),
         StoresBoard.releasesAll("cloudy-u-desktop") to StoresBoard.Read(release("c3-store-app-f9ff1ece9bca", listOf(asset("c3-store_0.1.0_amd64.deb", 9_000_000))), NOW),
         StoresBoard.sidecar("https://example.invalid/Cloud-C3.apk.source") to StoresBoard.Read("https://example.invalid\n$SHA\n", NOW),
         StoresBoard.ghRuns("cloudy-u-android") to StoresBoard.Read("""{"workflow_runs":[{"id":555,"run_number":7,"name":"Ship","status":"completed","conclusion":"success","head_sha":"$SHA","html_url":"https://example.invalid/run/555","path":".github/workflows/ship-cloud-c3.yml","run_started_at":"2026-12-14T09:00:00Z"}]}""", NOW),

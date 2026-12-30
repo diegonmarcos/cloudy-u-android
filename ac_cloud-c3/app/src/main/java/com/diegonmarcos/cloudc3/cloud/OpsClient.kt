@@ -177,9 +177,8 @@ object OpsClient {
         for (leg in legs) {
             val out: OpsOutcome = if (leg.bearer && bearer.isBlank()) {
                 OpsOutcome.Failed(OpsKind.NO_TOKEN,
-                    "No Authelia token on this device. Configs → Profile → Config import, or the " +
-                    "Dagu login, supplies one; the public route is behind forward_auth and cannot be " +
-                    "called without it.")
+                    "No fleet bearer on this phone (fleet.bearer, held by Cloud Me): sign in there; the public " +
+                    "route is behind forward_auth and cannot be called without it.")
             } else {
                 val url = leg.base + path
                 Log.i(TAG, "$method $url (${if (leg.bearer) "token ${bearer.length} chars, not logged" else "no token, mesh"})")
@@ -189,7 +188,7 @@ object OpsClient {
                     OpsOutcome.Failed(OpsKind.NETWORK, "Could not reach $url — ${t.javaClass.simpleName}")
                 }
             }
-            if (out is OpsOutcome.Ok) { Log.i(TAG, "answered via ${leg.name}"); return out }
+            if (out is OpsOutcome.Ok) { Log.i(TAG, "answered via ${leg.name}"); return out.copy(via = if (leg.bearer) "public" else "mesh") }
             out as OpsOutcome.Failed
             seen += leg to out
             if (method == "POST" && out.kind != OpsKind.NETWORK && leg !== legs.last() && !(leg.bearer)) return fail(out.kind, out.message)

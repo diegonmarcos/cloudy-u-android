@@ -110,6 +110,11 @@ def derive(reg, pages, cp):
             a = next((x for x in r["attached"] if x["project"] == pid), None)
             if a: a["path"] = a["path"] or it.get("path", "")
             else: r["attached"].append({"project": pid, "path": it.get("path", ""), "via": "declared"})
+    # #2496 the repos whose release workflows publish Linux binaries (data/gen_linux_release_repos.py): Deploys > Bin-Deb reads their releases
+    linux = json.load(open(os.path.join(HERE, "linux_release_repos.json"), encoding="utf-8"))["repos"]
+    for r in repos:
+        if r["github"] in linux:
+            r["linux_release"] = True
     return {"_meta": {"generated_by": "data/gen_repos_slice.py", "source": "git-repos-master 0_registry/projects-repos.json + front-html pages.json"},
             "projects": {k: {"families": v} for k, v in fam.items()}, "repos": repos}
 
