@@ -39,7 +39,7 @@ private fun resolved(feedUrl: String, link: String): String = js(
     "(() => { try { const u = new URL(link, feedUrl); return (u.protocol === 'http:' || u.protocol === 'https:') ? u.href : ''; } catch (e) { return ''; } })()",
 )
 
-internal fun platformParseFeed(body: String): RssParseResult {
+internal actual fun platformParseFeed(body: String): RssParseResult {
     val json = feedJson(body)
     if (json.isEmpty()) return RssParseResult.Failed(RssParseFailure.NOT_A_FEED)
     val feed = Json.parseToJsonElement(json).jsonObject
@@ -50,13 +50,13 @@ internal fun platformParseFeed(body: String): RssParseResult {
     return RssParseResult.Ok(RssFeed(feed.field("title"), feed.field("link"), feed.field("description"), items))
 }
 
-internal fun platformIsFeedAddress(raw: String): Boolean =
+internal actual fun platformIsFeedAddress(raw: String): Boolean =
     (raw.trim().startsWith("http://", ignoreCase = true) || raw.trim().startsWith("https://", ignoreCase = true)) &&
         resolved(raw.trim(), "").isNotEmpty()
 
-internal fun platformResolveArticleUrl(feedUrl: String, link: String): String? = resolved(feedUrl, link).ifEmpty { null }
+internal actual fun platformResolveArticleUrl(feedUrl: String, link: String): String? = resolved(feedUrl, link).ifEmpty { null }
 
-internal fun platformRssBase(): String = "https://${RssHost.web}"
+internal actual fun platformRssBase(): String = "https://${RssHost.web}"
 
-internal suspend fun platformFeedGet(platform: AppPlatform, url: String, accept: String): FleetReply =
+internal actual suspend fun platformFeedGet(platform: AppPlatform, url: String, accept: String): FleetReply =
     platform.http.send(FleetRequest(url, accept = accept, anonymous = true))

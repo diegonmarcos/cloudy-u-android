@@ -61,9 +61,10 @@ BUILD_LOGIC_HOLDS = (
 
 
 def fleet_plugin(text, plugin):
-    """Does this gradle file apply the fleet convention plugin (an `id` line of its plugins block, not `apply false`)?"""
+    """Does this gradle file apply the fleet convention plugin (an `id` line of its plugins block, Groovy or Kotlin DSL, not `apply false`)?"""
     text = COMMENT.sub(lambda m: re.sub(r"[^\n]", " ", m.group(0)), text)
-    return any(re.match(r"""^\s*id ['"]%s['"]""" % re.escape(plugin), l) and "apply false" not in l for l in text.split("\n"))
+    line = re.compile(r"""^\s*id(?: |\()['"]%s['"]""" % re.escape(plugin))
+    return any(line.match(l) and not re.search(r"apply(?: |\s*\(\s*)false", l) for l in text.split("\n"))
 STRING = re.compile(r'"""(?:.|\n)*?"""|"(?:\\.|[^"\\\n])*"')
 
 

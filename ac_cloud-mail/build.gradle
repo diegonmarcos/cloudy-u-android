@@ -14,6 +14,6 @@ plugins {
     alias(libs.plugins.kotlin.serialization) apply false
     alias(libs.plugins.compose.compiler) apply false
     alias(libs.plugins.ksp) apply false
-    // #2490 the web build (-Pfleet.wasm=true) only: the fleet's Compose Multiplatform pin, which the multiplatform libs apply by id
+    // #2490 the fleet's Compose Multiplatform pin, applied by id by the web build (-Pfleet.wasm=true)
     id 'org.jetbrains.compose' version '1.9.3' apply false
 }
