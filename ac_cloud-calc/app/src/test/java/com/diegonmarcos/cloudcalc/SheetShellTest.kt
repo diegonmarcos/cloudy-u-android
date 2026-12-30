@@ -292,7 +292,7 @@ class SheetShellTest {
         val cm = ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
         assertEquals("1\t2\nx\t", cm.primaryClip!!.getItemAt(0).text.toString().trimEnd('\n', '\r'))
         assertEquals("", st.wb.raw("Sheet1", 0, 0)); assertEquals("", st.wb.raw("Sheet1", 1, 0))   // cut clears the range
-        compose.runOnIdle { st.select(3, 4); st.paste(ctx) }
+        compose.runOnIdle { st.select(3, 4); st.paste(com.diegonmarcos.cloudcalc.sheetui.AndroidSheetClipboard(ctx)) }
         assertEquals("1", st.wb.raw("Sheet1", 3, 4)); assertEquals("=D5*2", st.wb.raw("Sheet1", 4, 4))
         assertEquals("x", st.wb.raw("Sheet1", 3, 5))
         compose.runOnIdle { st.undo() }
