@@ -104,7 +104,7 @@ class StoresBoardFragment : KitComposeFragment() {
         }
         val live = page in setOf("queues", "builds")
         LaunchedEffect(page, keys, isVisible) {
-            StoresStore.prime(ctx, keys)
+            StoresStore.prime(ctx, keys + StoresTickets.SWITCHED)
             if (!isVisible) return@LaunchedEffect
             if (page in setOf("images", "workflows", "actions", "builds")) runCatching { ContainersSource.refresh(ApiFleetLive(ctx)) }
             if (live) {
@@ -184,6 +184,9 @@ class StoresBoardFragment : KitComposeFragment() {
             },
             onOpenUrl = { openUrl(it) },
             onQuery = { query = it },
+            onChoose = { r, stage ->
+                scope.launch { note = "switching #${r.meta["ticket"]} to $stage..."; note = StoresStore.switchStage(ctx, r.meta["ticket"].orEmpty(), r.meta["file"].orEmpty(), stage) }
+            },
             top = { if (page == "actions") BuildWatcher(reads) { openUrl(it) } },
             extra = { r ->
                 val paths = r.meta["assets"].orEmpty().split('\n').filter { StoresTickets.isImage(it) || StoresTickets.isHtml(it) }

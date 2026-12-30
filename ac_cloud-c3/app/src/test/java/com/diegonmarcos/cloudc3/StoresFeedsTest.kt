@@ -120,75 +120,118 @@ class StoresFeedsTest {
         assertEquals(listOf("2"), ids("owner")); assertEquals(listOf("3"), ids("phone")); assertEquals(listOf("1"), ids("done"))
     }
 
-    // ── #2480 one derived status plus derived flags ──
+    // ── #2480 a stored, hand-switchable stage and a derived state ──
 
-    private val nowMs = 1_800_000_000_000L // 2027-01-15
+    private val nowMs = 1_800_000_000_000L // 2027-01-15T08:00Z
 
     private fun run(id: Int, file: String, title: String, sha: String, status: String, conclusion: String, at: String = "2027-01-14T10:00:00Z") =
         """{"id":$id,"run_number":$id,"name":"w","display_title":"$title","status":"$status","conclusion":"$conclusion","head_sha":"$sha","path":".github/workflows/$file","run_started_at":"$at","updated_at":"$at"}"""
 
     private val ciRuns = listOf(
-        run(1, "wasm-purity-guard.yml", "#3 work", "aaaaaaa1", "in_progress", ""),
+        run(1, "wasm-purity-guard.yml", "#3 work", "aaaaaaa1", "completed", "success"),
         run(2, "ship-cloud-c3.yml", "#4 work", "aaaaaaa2", "queued", ""),
-        run(3, "test-c3-infra-emulator.yml", "#5 work", "aaaaaaa3", "in_progress", ""),
+        run(3, "test-c3-infra-emulator.yml", "#5 work", "aaaaaaa3", "completed", "success"),
         run(4, "ship-cloud-c3.yml", "#6 work", "aaaaaaa4", "completed", "failure"),
         run(5, "lint.yml", "merge", "bbbbbbb5", "completed", "success", "2027-01-10T10:00:00Z"),
         run(6, "lint.yml", "someone else", "ccccccc6", "completed", "failure", "2027-01-12T10:00:00Z"),
+        run(7, "wasm-purity-guard.yml", "#7 work", "aaaaaaa7", "completed", "success"),
+        run(8, "ship-cloud-c3.yml", "#7 work", "aaaaaaa7", "completed", "failure"),
+        run(9, "test-c3-infra-emulator.yml", "#18 work", "aaaaaaa8", "completed", "success"),
     )
 
-    /** id, stored status, the status group and the flags it must derive; [extra] is more of its index entry. */
-    private data class Case(val id: Int, val status: String, val group: String, val flags: List<String> = emptyList(), val extra: String = "")
+    /** id, stored status, the stage and the state it must show; [links] its relations, [extra] more of its index entry. */
+    private data class Case(val id: Int, val status: String, val stage: String, val state: String, val links: List<String> = emptyList(), val extra: String = "")
 
     private val cases = listOf(
-        Case(1, "pending", "0 Idle"), Case(2, "in_progress", "1 Doing"), Case(3, "in_progress", "2 Pre-checks"), Case(4, "in_progress", "3 Compiling"),
-        Case(5, "BUILT", "4 Post-tests"), Case(6, "in_progress", "3 Compiling", listOf("red")),
-        Case(7, "BUILT", "4 Post-tests"), Case(8, "BUILT", "5 Completed", extra = ""","runId":"123456""""),
-        Case(9, "BUILT", "5 Completed", listOf("regression"), ""","commit":"bbbbbbb5""""),
-        Case(10, "owner-pending", "1 Doing", listOf("action")), Case(11, "in_progress", "1 Doing", listOf("question"), ""","progressLast":"BLOCKED (question): which one""""),
-        Case(12, "in_progress", "1 Doing", listOf("stale"), ""","statusDate":"2027-01-01""""),
-        Case(13, "completed", "5 Completed", listOf("blocked", "blocks", "duplicate"), ""","blockedBy":["1"],"blocks":["2"],"progressLast":"duplicate of #1""""),
-        Case(14, "ON DEVICE", "5 Completed"), Case(15, "ACCEPTED", "5 Completed"), Case(16, "DONE", "5 Completed"), Case(17, "blocked", "Other status"),
+        Case(1, "pending", "0 Idle", "green"), Case(2, "in_progress", "1 Doing", "green"),
+        Case(3, "in_progress", "3 Compiling", "green"), // the pre-checks are green: moved past them
+        Case(4, "in_progress", "3 Compiling", "running", extra = ""","stage":"compiling""""),
+        Case(5, "BUILT", "5 Completed", "green"), // post-tests green
+        Case(6, "in_progress", "3 Compiling", "red", extra = ""","stage":"compiling""""), // a red never moves forward
+        Case(7, "in_progress", "3 Compiling", "red"), // past the green pre-checks, held at the red build
+        Case(8, "BUILT", "4 Post-tests", "green", extra = ""","state":"red""""), // a state written on the ticket is not read
+        Case(9, "completed", "5 Completed", "regression", extra = ""","commit":"bbbbbbb5""""),
+        Case(10, "owner-pending", "1 Doing", "action"), Case(11, "in_progress", "1 Doing", "question", extra = ""","progressLast":"BLOCKED (question): which one""""),
+        Case(12, "in_progress", "1 Doing", "stale", extra = ""","statusDate":"2027-01-01""""),
+        Case(13, "completed", "5 Completed", "green", listOf("blocked", "blocks", "duplicate"), ""","blockedBy":["1"],"blocks":["2"],"progressLast":"duplicate of #1""""),
+        Case(14, "ON DEVICE", "5 Completed", "green"), Case(15, "ACCEPTED", "5 Completed", "green"), Case(16, "DONE", "5 Completed", "green"),
+        Case(17, "blocked", "0 Idle", "green"),
+        Case(18, "pending", "2 Pre-checks", "green", extra = ""","stage":"pre_checks","stageAt":"2027-01-15T00:00:00Z""""), // switched by hand after its green run
     )
 
-    private fun grouped(): StoresBoard.Board {
+    private fun grouped(switched: String? = null): StoresBoard.Board {
         val entries = cases.map { """{"id":"${it.id}","subject":"#${it.id} t","status":"${it.status}","projectName":"Cloudy","project":"1.1"${it.extra}}""" }
         val shard = """{"schema":"tickets-index/v1","shard":"000","count":${entries.size},"tickets":[${entries.joinToString(",")}]}"""
         val ci = StoresBoard.ghRuns("cloudy-u-android") to StoresBoard.Read("""{"workflow_runs":[${ciRuns.joinToString(",")}]}""", nowMs)
-        return StoresTickets.board("all", reads + (StoresTickets.shardKey("tickets-index/000.json") to StoresBoard.Read(contents(shard), 1_000L)) + ci, nowMs)
+        val hand = if (switched == null) emptyMap() else mapOf(StoresTickets.SWITCHED to StoresBoard.Read(switched, nowMs))
+        return StoresTickets.board("all", reads + (StoresTickets.shardKey("tickets-index/000.json") to StoresBoard.Read(contents(shard), 1_000L)) + ci + hand, nowMs)
     }
 
-    /** What the grouped page lost against the flat one: a ticket not in exactly one group, the wrong group or flags, a row without its raw status. */
-    private fun groupingFaults(b: StoresBoard.Board): List<String> {
+    /** What the staged page lost: a ticket not in exactly one stage, the wrong stage or state, a row without its state chip, raw status, links or switcher. */
+    private fun stageFaults(b: StoresBoard.Board): List<String> {
         val groups = StoresBoard.sectioned(b.sections, StoresBoard.grouped(b.rows))
         val listed = groups.flatMap { g -> g.second.map { g.first to it } }
+        val words = StoresTickets.STAGE_STATES.toMap()
         return cases.flatMap { c ->
             val at = listed.filter { it.second.id == "ticket:${c.id}" }
             if (at.size != 1) listOf("${c.id} in ${at.size} groups") else at.single().let { (name, r) ->
                 listOfNotNull(
-                    "${c.id} in $name".takeIf { name != c.group },
-                    "${c.id} flags ${r.meta["flags"]}".takeIf { r.meta["flags"].orEmpty().split(' ').filter { it.isNotBlank() }.sorted() != c.flags.sorted() },
-                    "${c.id} lost its status chip".takeIf { c.status !in r.badges || c.status !in r.chips },
-                    "${c.id} lost a flag badge".takeIf { r.badges.size != c.flags.size + 1 },
+                    "${c.id} in $name".takeIf { name != c.stage },
+                    "${c.id} is ${r.meta["f_state"]}".takeIf { r.meta["f_state"] != c.state },
+                    "${c.id} has no state chip".takeIf { r.badges.firstOrNull() != words[c.state] },
+                    "${c.id} lost its status".takeIf { c.status !in r.badges || c.status !in r.chips },
+                    "${c.id} lost a link".takeIf { r.badges.size != c.links.size + 2 },
+                    "${c.id} has no switcher".takeIf { r.choices != StoresTickets.STAGES || StoresTickets.STAGES.toMap()[r.choice] != name },
                 )
             }
         } + listOfNotNull("counts do not sum to the total".takeIf { groups.sumOf { it.second.size } != cases.size })
     }
 
     @Test
-    fun `status and flags are derived from the commit and its CI runs and nothing of the flat page is lost`() {
+    fun `every ticket has a stage and a derived state and nothing of the flat page is lost`() {
         val b = grouped()
-        assertEquals(emptyList<String>(), groupingFaults(b))
-        assertEquals(StoresTickets.GROUPS + "Other status", StoresBoard.sectioned(b.sections, StoresBoard.grouped(b.rows)).map { it.first })
+        assertEquals(emptyList<String>(), stageFaults(b))
+        assertEquals(StoresTickets.GROUPS, StoresBoard.sectioned(b.sections, StoresBoard.grouped(b.rows)).map { it.first })
+        assertEquals(listOf("stage", "state"), b.filters.map { it.first })
         // the project grouping of the previous page is still a view, and no raw status, filter pill or flag went away
         assertEquals(listOf("Cloudy"), b.rows.map { it.meta["project"] }.distinct())
         assertEquals(cases.map { it.status }, b.rows.map { r -> r.facts.first { it.key == "status" }.value })
         assertEquals(StoresTickets.STATES.map { it.first }.filter { s -> b.rows.any { it.state == s } }, b.states.map { it.first })
         assertEquals(emptyList<String>(), listOf("high", "batched", "running", "idle", "blocked") - StoresTickets.FLAGS.map { it.first }.toSet())
         assertEquals(1, b.rows.first { it.id == "ticket:6" }.sections.single { it.title == "CI runs" }.lines.size)
-        // mutants: a dropped status, a wrong group, a missing chip
-        assertTrue(groupingFaults(b.copy(rows = b.rows.drop(1))).isNotEmpty())
-        assertTrue(groupingFaults(b.copy(rows = b.rows.map { if (it.id == "ticket:1") it.copy(group = StoresTickets.GROUPS[1]) else it })).isNotEmpty())
-        assertTrue(groupingFaults(b.copy(rows = b.rows.map { it.copy(badges = emptyList()) })).isNotEmpty())
+        fun mutated(id: Int, change: (StoresBoard.Row) -> StoresBoard.Row) = stageFaults(b.copy(rows = b.rows.map { if (it.id == "ticket:$id") change(it) else it }))
+        // mutants: a dropped ticket, a wrong stage, a missing chip, a hand-set state, a stage with no state, a red that moves forward, a hand switch ignored
+        assertTrue(stageFaults(b.copy(rows = b.rows.drop(1))).isNotEmpty())
+        assertTrue(mutated(1) { it.copy(group = StoresTickets.GROUPS[1]) }.isNotEmpty())
+        assertTrue(mutated(1) { it.copy(badges = emptyList()) }.isNotEmpty())
+        assertTrue(mutated(8) { it.copy(meta = it.meta + ("f_state" to "red")) }.isNotEmpty())
+        assertTrue(mutated(2) { it.copy(meta = it.meta - "f_state") }.isNotEmpty())
+        assertTrue(mutated(6) { it.copy(group = StoresTickets.GROUPS[4]) }.isNotEmpty())
+        assertTrue(mutated(18) { it.copy(group = StoresTickets.GROUPS[5]) }.isNotEmpty())
+    }
+
+    @Test
+    fun `a stage switched by hand holds, forwards and backwards, until the index is newer`() {
+        fun at(b: StoresBoard.Board, id: Int) = b.rows.first { it.id == "ticket:$id" }.group
+        val switched = StoresTickets.withSwitch(StoresTickets.withSwitch(null, "1", "post_tests", "2027-01-15T01:00:00Z"), "5", "doing", "2027-01-15T01:00:00Z")
+        val b = grouped(switched)
+        assertEquals("4 Post-tests", at(b, 1))
+        assertEquals("1 Doing", at(b, 5)) // its green runs are older than the switch
+        assertEquals("2 Pre-checks", at(grouped(StoresTickets.withSwitch(null, "18", "idle", "2027-01-14T00:00:00Z")), 18)) // the index entry is newer
+    }
+
+    @Test
+    fun `switching a stage rewrites only the stage of that ticket's file`() {
+        val before = Json.parseToJsonElement(doc).jsonObject
+        val after = Json.parseToJsonElement(StoresTickets.switched(doc, "4", "compiling", "2027-01-15T00:00:00Z")!!).jsonObject
+        assertEquals(before.keys, after.keys)
+        assertEquals(before.filterKeys { it != "metadata" }, after.filterKeys { it != "metadata" })
+        val meta = after.getValue("metadata").jsonObject
+        assertEquals(before.getValue("metadata").jsonObject, meta.filterKeys { it != "stage" && it != "stage_at" })
+        assertEquals("\"compiling\"", meta.getValue("stage").toString())
+        assertEquals(null, StoresTickets.switched(doc, "5", "compiling", "x"))
+        assertEquals(null, StoresTickets.switched(doc, "4", "deploy", "x"))
+        assertEquals(null, StoresTickets.switched("", "4", "compiling", "x"))
     }
 
     private val shard9 = """{"schema":"tickets-index/v1","shard":"000","count":2,"tickets":[
