@@ -39,10 +39,10 @@ if grep -qE ' error:|Error [0-9]' "$WORK/make.log"; then
     grep -E ' error:' "$WORK/make.log" | head -40
 fi
 # shellcheck disable=SC2086
-if ! "$BIN/clang" $FLAGS -Os "$HERE/compat.c" -Wl,--start-group $objects -Wl,--end-group \
+if ! "$BIN/clang" $FLAGS -Os "$HERE/compat.c" $objects \
         -lwasi-emulated-signal -lwasi-emulated-mman -lwasi-emulated-process-clocks -lwasi-emulated-getpid \
         -Wl,--gc-sections -Wl,-z,stack-size=1048576 -o "$OUT/busybox.wasm" >"$WORK/link.log" 2>&1; then
-    grep -E 'error|undefined' "$WORK/link.log" | head -80
+    grep -E "error|undefined" "$WORK/link.log" | head -80
     tail -30 "$WORK/make.log"
     rm -f "$OUT/busybox.wasm"
     exit 1
