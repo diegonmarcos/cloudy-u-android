@@ -41,7 +41,14 @@ dependencyResolutionManagement {
 }
 rootProject.name = "Camera"
 include(":app")
-if (providers.gradleProperty("fleet.wasm").orNull == "true") include(":shared")
+if (providers.gradleProperty("fleet.wasm").orNull == "true") {
+    include(":shared")
+    // :shared's seams (libs:platform, whose Android side names web-core)
+    include(":libs:platform")
+    project(":libs:platform").projectDir = file("../ab_cloud-libs-shared/libs/platform")
+    include(":libs:web-core")
+    project(":libs:web-core").projectDir = file("../ab_cloud-libs-shared/libs/web-core")
+}
 
 // Task #461 — the ONE shared image-scan engine (ZXing barcode decode + ML Kit
 // OCR + typed-payload parsing), shared BY REFERENCE from ab_cloud-libs-shared.
