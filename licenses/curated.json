@@ -79,6 +79,7 @@
   }
  },
  "directories": {
+  "ac_cloud-wallet/web-fonts": {"licence": "OFL-1.1", "kind": "vendored-asset", "what": "#2489 Noto Emoji (Google, monochrome, unmodified), the emoji fallback of the Cloud Wallet web page; SIL OFL 1.1, text in OFL.txt. Not part of the APK.", "source_url": "https://github.com/google/fonts/tree/main/ofl/notoemoji"},
   ".claude": {
    "licence": "LicenseRef-NoLicenseGranted",
    "kind": "repo-meta",
@@ -653,6 +654,7 @@
   }
  },
  "assets": {
+  "ac_cloud-wallet/web-fonts/NotoEmoji.ttf": {"licence": "OFL-1.1", "licence_source": "ac_cloud-wallet/web-fonts/OFL.txt (google/fonts ofl/notoemoji, unmodified). sha256 de6c18832938afc99caf132b39d6a30a19bac7f2e812e28db2535b4608d27551"},
   "ac_cloud-calc/app/src/wasmJsMain/composeResources/font/DejaVuSans.ttf": {
    "licence": "Bitstream-Vera AND LicenseRef-DejaVu-changes-public-domain",
    "licence_source": "DejaVu Sans 2.37 (Debian fonts-dejavu-core 2.37-8, unmodified; https://dejavu-fonts.github.io/License.html): the DejaVu fonts licence, a Bitstream Vera derivative; the text ships beside the page (ac_cloud-calc/app/src/wasmJsMain/resources/DejaVuSans.licence.txt). sha256 ae7b7855e115a5966d8b1b3f80f254ccc117ec86f9965e202ee2940453837280"

@@ -36,12 +36,12 @@ object NavSearchTags {
  * auto-taking the first hit). One candidate is taken directly. A page holds one of these and
  * calls [Host] once in its composition. The caller handles the empty case before offering.
  */
-class ResultPicker {
+class ResultPicker(private val choices: Int) {
     private var pending by mutableStateOf<Pair<List<SearchHit>, (SearchHit) -> Unit>?>(null)
 
     fun offer(hits: List<SearchHit>, onPick: (SearchHit) -> Unit) {
         if (hits.isEmpty()) return
-        val top = SearchChoices.top(hits, com.diegonmarcos.cloudnav.maps.BuildConfig.UI_SEARCH_CHOICES)
+        val top = SearchChoices.top(hits, choices)
         if (top.size == 1) onPick(top[0]) else pending = top to onPick
     }
 

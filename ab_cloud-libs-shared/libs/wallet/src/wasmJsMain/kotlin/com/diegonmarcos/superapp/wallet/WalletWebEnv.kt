@@ -1,5 +1,16 @@
 package com.diegonmarcos.superapp.wallet
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.unit.dp
+import io.github.alexzhirkevich.qrose.options.QrBrush
+import io.github.alexzhirkevich.qrose.options.QrColors
+import io.github.alexzhirkevich.qrose.options.QrErrorCorrectionLevel
+import io.github.alexzhirkevich.qrose.options.brush
 import androidx.compose.foundation.Image
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
@@ -53,9 +64,30 @@ class WalletWebEnv(
     }.getOrNull()?.also { images[name] = it }
 
     @Composable
-    override fun QrImage(payload: String, description: String, modifier: Modifier) {
-        Image(rememberQrCodePainter(payload), contentDescription = description, modifier = modifier)
+    override fun QrImage(payload: String, description: String, modifier: Modifier, ink: QrInk) {
+        val dark = QrBrush.brush { size ->
+            if (ink.stops.size == 1) SolidColor(ink.stops[0]) else Brush.linearGradient(ink.stops, end = Offset(size, size))
+        }
+        val painter = rememberQrCodePainter(
+            payload,
+            colors = QrColors(dark = dark),
+            errorCorrectionLevel = if (ink.high) QrErrorCorrectionLevel.High else QrErrorCorrectionLevel.Low,
+        )
+        // the quiet zone is the white ground around the modules
+        Image(painter, contentDescription = description, modifier = modifier.background(Color.White).padding((ink.margin * 2).dp))
     }
+
+    /** Chosen pictures are files on the phone. */
+    override suspend fun localImage(path: String): ImageBitmap? = null
+
+    /** The personal dataset lives with Cloud Account on the phone: not served to a page. */
+    @Composable
+    override fun qrManifest(): State<Served?> = remember { mutableStateOf(Served(null)) }
+
+    override val hasSystemBack = false
+
+    @Composable
+    override fun BackHandler(onBack: () -> Unit) = Unit
 
     override fun openUrl(url: String) = jsOpen(url)
     override fun openMap(place: String) = jsOpen("https://www.openstreetmap.org/search?query=" + jsEncode(place))
