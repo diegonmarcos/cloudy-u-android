@@ -84,7 +84,7 @@
         <option name="Picture Profiles / Film Simulations" reason="No picture profiles" />
         <option name="Fine-Tune Sliders" reason="No tone sliders" />
         <option name="Color Space" reason="Fixed to the camera's color space" />
-        <option name="Creative Filters / Digital Effects" reason="No creative color filters; the VR page has face and object filters" />
+        <option name="Creative Filters / Digital Effects" action="filters" />
     </category>
     <category
         id="drive"

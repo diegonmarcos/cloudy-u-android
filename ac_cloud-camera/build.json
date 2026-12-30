@@ -243,7 +243,7 @@
         "label": "VR",
         "icon": "vr",
         "pages": [],
-        "_doc": "#1839 the Filters page (the VR mode, face and object filters) left the bottom nav for a Filters icon on the Camera page; it is still a declared section so every CameraMode stays declared and the swipe order still reaches it. Nothing of it was removed."
+        "_doc": "#1839 the Filters page (the VR mode, face and object filters) left the bottom nav; #2487 it is opened from the Color tool (Creative Filters), no longer from a viewfinder icon; it is still a declared section so every CameraMode stays declared and the swipe order still reaches it. Nothing of it was removed."
       },
       {
         "id": "scanner",

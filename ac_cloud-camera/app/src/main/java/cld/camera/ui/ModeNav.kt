@@ -62,12 +62,9 @@ class ModeNav(
         )
     }
 
-    /** The bar's sections first, then the declared sections the bar does not carry (the Filters/VR mode: its button is on the Camera page). */
+    /** The bar's sections first, then the declared sections the bar does not carry (the Filters/VR mode: the Color tool opens it). */
     private val allSections: List<NavSection> =
         decl.bottomSections() + decl.sections.filter { s -> decl.bottomSections().none { it.id == s.id } }
-
-    /** Called whenever the highlight moves (the host shows or hides the Filters button with it). */
-    var onSelected: ((CameraMode?) -> Unit)? = null
 
     private var available: List<CameraMode> = emptyList()
 
@@ -191,7 +188,6 @@ class ModeNav(
         }
         strip.selectedId = mode?.let { idOf(it) }
         strip.visibility = if (pages.size >= 2) View.VISIBLE else View.GONE
-        onSelected?.invoke(mode)
     }
 
     // ── the declaration, read once ───────────────────────────────────────────────────────

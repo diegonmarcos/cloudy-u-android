@@ -69,7 +69,7 @@ class NavLayoutTest {
         // The nav is data: build.json::ui.bottom_nav (the unit task runs in the app module, build.json is its parent).
         val ui = org.json.JSONObject(java.io.File("../build.json").readText()).getJSONObject("ui")
         val bar = ui.getJSONArray("bottom_nav")
-        // #1839 Scanner takes the bar's fifth slot; VR (the Filters screen) stays a declared section, opened by the Camera page's Filters icon.
+        // #1839 Scanner takes the bar's fifth slot; VR (the Filters screen) stays a declared section, opened from the Color tool (#2487).
         assertEquals(listOf("qr_scan", "objects", "photo", "video", "scanner"), (0 until bar.length()).map { bar.getString(it) })
         // Every ui section id a bar item opens resolves to a mode: the section itself or the photo family's pages.
         val ids = ui.getJSONArray("sections").let { a -> (0 until a.length()).map { a.getJSONObject(it).getString("id") } }

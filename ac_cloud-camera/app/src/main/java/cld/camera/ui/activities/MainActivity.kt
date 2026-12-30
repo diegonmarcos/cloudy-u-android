@@ -209,8 +209,6 @@ open class MainActivity : AppCompatActivity(),
 
     lateinit var threeButtons: LinearLayout
 
-    lateinit var filtersIcon: ImageView
-
     private lateinit var exposurePlusIcon: ImageView
     private lateinit var exposureNegIcon: ImageView
 
@@ -805,14 +803,6 @@ open class MainActivity : AppCompatActivity(),
             // #1839 the island's Scanner slot opens the Scanner page (its own activity), not a camera mode.
             onLaunch = { startActivity(ScannerActivity.intent(this)) },
         ) { mode -> finalizeMode(mode) }
-
-        // #1839 Filters: the VR page left the island; this button on the Camera page opens the same screen. Hidden on the page itself
-        // and wherever the mode is not offered (the lock-screen camera).
-        filtersIcon = binding.filtersOption
-        filtersIcon.setOnClickListener { if (!videoCapturer.isRecording) finalizeMode(CameraMode.VR) }
-        modeNav.onSelected = { mode ->
-            filtersIcon.visibility = if (CameraMode.VR in modeNav.modes && mode != CameraMode.VR) View.VISIBLE else View.GONE
-        }
 
         timerView = binding.timer
         previewView.previewStreamState.observe(this) { state: StreamState ->

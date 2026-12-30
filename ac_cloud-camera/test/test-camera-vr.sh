@@ -4,7 +4,7 @@
 # ╚══════════════════════════════════════════════════════════════════╝
 #
 # What this certifies, statically (the JVM suite in app/src/test runs the anchor maths, the catalogue and the LUT):
-#   R1 VR is a mode of the camera, declared in build.json::ui (id vr; since #1839 opened by the Filters button on the Camera page, not a bar item), entered and left by the
+#   R1 VR is a mode of the camera, declared in build.json::ui (id vr; since #2487 opened from the Color tool (Creative Filters), not a bar item), entered and left by the
 #      mode switch; the shutter saves the composited photo, Record the composited video.
 #   R2 the analysis is ONE ImageAnalysis, STRATEGY_KEEP_ONLY_LATEST, installed only through AnalyzerLifecycle; hiding
 #      the page or pausing the activity stops it, stops a recording and RELEASES the models.
@@ -36,6 +36,7 @@ LIB = "../ab_cloud-libs-shared/libs/ml-l-vision-mlkit"
 V = LIB + "/src/main/java/com/diegonmarcos/superapp/vision"
 FILES = {
     "ctl": J + "/vr/VrController.kt", "rec": J + "/vr/VrRecorder.kt", "snap": J + "/vr/VrSnapshot.kt",
+    "menu": "app/src/main/res/xml/camera_options.xml", "options": J + "/ui/CameraOptions.kt",
     "cam": J + "/CamConfig.kt", "main": J + "/ui/activities/MainActivity.kt", "layout": "app/src/main/res/layout/activity_main.xml",
     "build": "build.json", "filters": "../data/fleet/app/cld.camera/vr-filters.json", "libgradle": LIB + "/build.gradle",
     "comp": V + "/VrCompositor.kt", "anchors": V + "/FilterAnchors.kt", "catalog": V + "/FilterCatalog.kt", "lut": V + "/ColorLut.kt",
@@ -64,7 +65,7 @@ def checks(f):
     except ValueError:
         return ["build.json / vr-filters.json / inventory.json is unreadable"]
     ui = b["ui"]
-    need("R1 VR is a declared section, opened by the Filters button on the Camera page (#1839)", "vr" in [s["id"] for s in ui["sections"]] and "filters_option" in f["layout"] and "finalizeMode(CameraMode.VR)" in c["main"])
+    need("R1 VR is a declared section, opened from the Color tool (#2487)", "vr" in [s["id"] for s in ui["sections"]] and 'action="filters"' in f["menu"] and '"filters" to modeControl(CameraMode.VR)' in c["options"])
     need("R1 CameraMode has VR", re.search(r"\bVR\(", c["cam"]) is not None)
     need("R1 the mode switch enters and leaves VR", "mActivity.vr.enter()" in c["cam"] and "vrIfStarted?.leave()" in c["cam"] and "isVrMode = mode == CameraMode.VR" in c["cam"])
     need("R1 the shutter saves the composited photo", re.search(r"isVrMode\)\s*\{\s*vr\.snapshot\(\)", c["main"]) is not None)
@@ -137,7 +138,7 @@ print("PASS     VR: mode, analyzer lifecycle, bundled local ML, declared filters
 
 M = [
     ("VR is no longer a declared section", "build", edit_json("build", lambda d: d["ui"].__setitem__("sections", [s for s in d["ui"]["sections"] if s["id"] != "vr"]))),
-    ("the Filters button opens nothing", "main", lambda t: t.replace("finalizeMode(CameraMode.VR)", "")),
+    ("the Color tool opens nothing", "options", lambda t: t.replace("modeControl(CameraMode.VR)", "")),
     ("the mode switch forgets VR", "cam", lambda t: t.replace("mActivity.vr.enter()", "")),
     ("the shutter stops saving the composited photo", "main", lambda t: t.replace("vr.snapshot()", "")),
     ("the analysis keeps every frame", "ctl", lambda t: t.replace("STRATEGY_KEEP_ONLY_LATEST", "STRATEGY_BLOCK_PRODUCER")),

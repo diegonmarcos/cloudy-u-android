@@ -11,7 +11,7 @@
 #      still on the bar in the same order; the only change of the bar is Scanner in the Filters slot; the default is unchanged.
 #   P2 the Filters screen keeps every view it had (vr_view, vr_panel, vr_status, vr_filters, vr_record), every string, the
 #      CameraMode.VR entry, the controller / recorder / snapshot files and the declared filters (all 15 ids, same kinds).
-#   P3 the Filters button on the Camera page opens THAT screen (finalizeMode(CameraMode.VR)); VR stays on the swipe order.
+#   P3 #2487 the Color tool (not a viewfinder icon) opens THAT screen (modeControl(CameraMode.VR)); VR stays on the swipe order.
 #   P4 Scanner is the fifth bar item, opens ScannerActivity (declared in the manifest, with its FileProvider), has its icon,
 #      and its permission goes through libs:perms (no raw ACTION_*_SETTINGS); page ids stay unique (N12).
 # Each check is then run against planted mutations; a mutation that leaves every check green fails this tester.
@@ -50,6 +50,8 @@ FILES = {
     "main": SRC + "ui/activities/MainActivity.kt",
     "nav": SRC + "ui/ModeNav.kt",
     "cam": SRC + "CamConfig.kt",
+    "menu": "app/src/main/res/xml/camera_options.xml",
+    "options": SRC + "ui/CameraOptions.kt",
     "manifest": "app/src/main/AndroidManifest.xml",
     "scanner": SRC + "scanner/ScannerActivity.kt",
     "filters": "../data/fleet/app/cld.camera/vr-filters.json",
@@ -131,8 +133,9 @@ def checks(f):
         need("P2 the declared filter %s is still declared" % fid, fid in have)
     # P3
     main = code(f["main"])
-    need("P3 the Filters button exists on the Camera page", "filters_option" in views)
-    need("P3 the Filters button opens the VR screen", "finalizeMode(CameraMode.VR)" in main and "filtersIcon.setOnClickListener" in main)
+    need("P3 no Filters icon on the viewfinder (#2487)", "filters_option" not in views)
+    need("P3 the Color tool lists the Filters screen", 'action="filters"' in f["menu"])
+    need("P3 the Color tool opens the VR screen", '"filters" to modeControl(CameraMode.VR)' in code(f["options"]))
     need("P3 VR stays reachable by the swipe order", "allSections" in code(f["nav"]) and "decl.sections.filter" in code(f["nav"]))
     # P4
     need("P4 Scanner is a declared section", "scanner" in secs and secs["scanner"].get("icon") == "scanner")
@@ -163,7 +166,7 @@ for x in fails:
     print("FAIL     " + x)
 if fails:
     sys.exit(1)
-print("PASS     bottom nav and Filters screen: every baseline field present, Filters button wired, Scanner in the fifth slot")
+print("PASS     bottom nav and Filters screen: every baseline field present, Filters screen in the Color tool, Scanner in the fifth slot")
 
 M = [
     ("the VR section is dropped", "build", edit_json(lambda d: d["ui"].__setitem__("sections", [s for s in d["ui"]["sections"] if s["id"] != "vr"]))),
@@ -178,8 +181,9 @@ M = [
     ("a Filters string is removed", "strings", lambda t: t.replace('name="vr_pick"', 'name="vr_pick_gone"')),
     ("CameraMode loses VR", "cam", lambda t: t.replace("VR(ExtensionMode.NONE, R.string.vr_mode)", "")),
     ("a declared filter is removed", "filters", edit_json(lambda d: d["filters"].pop(0))),
-    ("the Filters button opens nothing", "main", lambda t: t.replace("finalizeMode(CameraMode.VR)", "")),
-    ("the Filters button is gone", "layout", lambda t: t.replace('android:id="@+id/filters_option"', 'android:id="@+id/other"')),
+    ("the Color tool opens nothing", "options", lambda t: t.replace("modeControl(CameraMode.VR)", "")),
+    ("the Color tool loses Filters", "menu", lambda t: t.replace('action="filters"', 'reason="x"')),
+    ("the viewfinder icon comes back", "layout", lambda t: t.replace('android:id="@+id/vr_record"', 'android:id="@+id/vr_record" android:tag="x"').replace("</RelativeLayout>", '<ImageButton android:id="@+id/filters_option" /></RelativeLayout>', 1)),
     ("VR drops off the swipe order", "nav", lambda t: t.replace("allSections", "bottomOnly")),
     ("the island stops opening the Scanner", "main", lambda t: t.replace("ScannerActivity.intent(this)", "null")),
     ("the manifest forgets the Scanner", "manifest", lambda t: t.replace(".scanner.ScannerActivity", ".scanner.Gone")),

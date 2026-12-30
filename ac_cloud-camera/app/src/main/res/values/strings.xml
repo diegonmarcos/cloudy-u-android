@@ -337,8 +337,7 @@
     <string name="scan_contents_barcode_label">Barcode: </string>
     <string name="scan_contents_failed">Could not read this photo.</string>
 
-    <!-- #1839 Scanner (bottom nav) and the Filters button on the Camera page. -->
+    <!-- #1839 Scanner (bottom nav). -->
     <string name="scanner_mode">Scanner</string>
-    <string name="filters_open">Filters</string>
     <string name="option_unavailable">Not available: %1$s</string>
 </resources>

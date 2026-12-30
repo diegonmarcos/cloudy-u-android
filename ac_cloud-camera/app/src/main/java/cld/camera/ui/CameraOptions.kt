@@ -228,6 +228,8 @@ class CameraOptions(private val activity: MainActivity, private val catalog: Cam
         "sound_route" to idleControl({
             "${SoundConfig.routes()[SoundPrefs.route(activity)]}, ${RecognitionPrefs.model(activity)}"
         }) { tap(R.id.sound_route_setting) },
+        // #2487 the VR page (face and object filters), opened here since the viewfinder's top-right icon was removed.
+        "filters" to modeControl(CameraMode.VR),
         "configs_general" to idleControl("Opens Configs") { FleetConfigsEntries.open(activity, FleetConfigsPage.General) },
         "configs_about" to idleControl("Opens About") { FleetConfigsEntries.open(activity, FleetConfigsPage.About) },
     )
@@ -341,11 +343,11 @@ class CameraOptions(private val activity: MainActivity, private val catalog: Cam
             "photo_quality", "aspect", "zoom", "video_quality", "audio", "eis", "grid", "level", "geotag", "storage",
             "gallery", "sounds", "strip_exif", "flip", "storage_reset",
             "voice_shutter", "identify", "save_image_preview", "save_video_preview", "image_route", "sound_route",
-            "configs_general", "configs_about",
+            "configs_general", "configs_about", "filters",
         )
 
         /** What still means something while the screen is a code scanner. */
-        private val QR_ACTIONS = setOf("torch", "zoom", "sounds", "strip_exif", "geotag", "gallery", "level")
+        private val QR_ACTIONS = setOf("torch", "zoom", "sounds", "strip_exif", "geotag", "gallery", "level", "filters")
     }
 }
 

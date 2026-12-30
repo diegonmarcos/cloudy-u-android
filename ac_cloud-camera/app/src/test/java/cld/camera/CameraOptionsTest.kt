@@ -93,6 +93,33 @@ class CameraOptionsTest {
         assertEquals(listOf(5.98f), picked)
     }
 
+    /** #2487 the viewfinder's top-right Settings (sliders) icon is gone: the only thing left in that corner is Capture's cancel. */
+    @Test fun viewfinderHasNoTopRightSettingsControl() {
+        val android = "http://schemas.android.com/apk/res/android"
+        val layout = javax.xml.parsers.DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }
+            .newDocumentBuilder().parse(File("src/main/res/layout/activity_main.xml"))
+        val nodes = layout.getElementsByTagName("*").let { all -> (0 until all.length).map { all.item(it) as org.w3c.dom.Element } }
+        val topRight = nodes.filter {
+            it.getAttributeNS(android, "layout_alignParentTop") == "true" && it.getAttributeNS(android, "layout_alignParentEnd") == "true"
+        }
+        val ids = topRight.map { corner ->
+            val inside = corner.getElementsByTagName("*").let { all -> (0 until all.length).map { all.item(it) as org.w3c.dom.Element } }
+            (listOf(corner) + inside).map { it.getAttributeNS(android, "id") }.filter { it.isNotEmpty() }
+        }
+        assertEquals(listOf(listOf("@+id/cancel_button")), ids)
+    }
+
+    /** #2487 field parity: what the removed icon opened (the face and object filters page and its controls) is still reached. */
+    @Test fun theRemovedIconsPageIsStillReachedFromTheColorTool() {
+        val color = catalog.categories.single { it.id == "color" }
+        assertEquals("filters", color.options.single { it.name == "Creative Filters / Digital Effects" }.action)
+        assertTrue("filters" in CameraOptions.ACTIONS)
+        val source = File("src/main/java/cld/camera/ui/CameraOptions.kt").readText()
+        assertTrue("\"filters\" to modeControl(CameraMode.VR)" in source)
+        val layout = File("src/main/res/layout/activity_main.xml").readText()
+        listOf("vr_view", "vr_panel", "vr_status", "vr_filters", "vr_record").forEach { assertTrue(it, "@+id/$it\"" in layout) }
+    }
+
     /** Every control of the two former menus is in the one menu that is left. */
     @Test fun oneMenuHoldsEveryControlOfBothFormerMenus() {
         val menu = LayoutInflater.from(context).inflate(R.layout.settings, null)
