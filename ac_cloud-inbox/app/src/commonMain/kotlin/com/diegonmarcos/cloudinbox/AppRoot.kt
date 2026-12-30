@@ -68,18 +68,18 @@ internal class Screen(start: String) {
 
 /** THE root on both targets. There is no sign-in gate: the app opens on the inbox with or without an account. */
 @Composable
-fun AppRoot(platform: AppPlatform, start: String?, push: PushDoor? = null, signIn: SignInDoor? = null) {
+fun AppRoot(platform: AppPlatform, start: String?, push: PushDoor? = null) {
     CompositionLocalProvider(LocalAppPlatform provides platform) {
         MaterialTheme(darkColorScheme(primary = Accent, background = Color(0xFF0B1020), surface = Color(0xFF0B1020), surfaceContainer = Panel)) {
-            Shell(platform, start, push, signIn)
+            Shell(platform, start, push)
         }
     }
 }
 
 @Composable
-private fun Shell(platform: AppPlatform, start: String?, push: PushDoor?, signIn: SignInDoor?) {
+private fun Shell(platform: AppPlatform, start: String?, push: PushDoor?) {
     val decl = remember { NavDecl.parse(AppConfig.SECTIONS, AppConfig.BOTTOM_NAV, AppConfig.DEFAULT_SECTION) }
-    val model = remember { Inbox(platform, networks(AppConfig.NETWORKS, DEPLOYED_SERVICES), push = push, signIn = signIn) }
+    val model = remember { Inbox(platform, networks(AppConfig.NETWORKS, DEPLOYED_SERVICES), push = push) }
     val screen = remember { Screen(start?.takeIf { decl.section(it) != null } ?: AppConfig.DEFAULT_SECTION) }
     var configs by remember { mutableStateOf(false) }
 

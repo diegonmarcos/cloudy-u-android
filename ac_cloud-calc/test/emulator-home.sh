@@ -31,13 +31,14 @@ for i in 1 2 3; do
   dump | grep -q "package=\"$PKG\"" && break
 done
 dump | grep -q "package=\"$PKG\"" || fail "Calc never came to the front"
-tap '^Home$' || fail "no Home in the bottom bar: $(texts)"
+# #2499 Home is the first row's icon; its page is the generated grid above the tool tree
+tap '^Home$' || fail "no Home in the first row: $(texts)"
 sleep 3; dump >/dev/null
-for w in 'CALCULATIONS' 'CALC' 'DECIMALS' 'OTHERS'; do has "$w" || fail "Home top lacks $w: $(texts)"; done
+grep -q 'fleethome:' "$OUT/ui.xml" || fail "Home does not draw the generated grid: $(texts)"
 shot 01-home-top
 # Home is taller than the screen: scroll one page at a time, shoot each page, and collect every label seen on the way.
 ALL="$OUT/all-texts.txt"; : > "$ALL"
-for i in 1 2 3 4 5 6 7 8 9 10; do swipe 80 30; sleep 1; dump >/dev/null; texts | tr ';' '\n' >> "$ALL"; shot "03-home-scroll-$i"; done
-for w in 'TOOLKIT' 'MEASURE' 'WIRELESS' 'SENSORS' 'TOOLS'; do grep -qix "$w" "$ALL" || fail "Home lacks $w: $(sort -u "$ALL" | tr '\n' ';')"; done
+for i in $(seq 1 20); do swipe 80 30; sleep 1; dump >/dev/null; texts | tr ';' '\n' >> "$ALL"; shot "03-home-scroll-$i"; done
+for w in 'CALCULATIONS' 'CALC' 'DECIMALS' 'OTHERS' 'TOOLKIT' 'MEASURE' 'WIRELESS' 'SENSORS' 'TOOLS'; do grep -qix "$w" "$ALL" || fail "Home lacks $w: $(sort -u "$ALL" | tr '\n' ';')"; done
 adb logcat -d -v threadtime > "$OUT/logcat.txt" 2>/dev/null
 echo "Home walk: nested headings and leaf tiles shown"

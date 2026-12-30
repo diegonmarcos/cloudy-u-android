@@ -1,5 +1,6 @@
 package com.diegonmarcos.capitalfinterm.ui.fin
 
+import com.diegonmarcos.fleet.platform.fleetContext
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -42,7 +43,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -59,7 +59,7 @@ import com.diegonmarcos.capitalfinterm.FinSearchIndex
 @Composable
 fun FinSearch(catalogue: List<FinSearchIndex.Item>, onDismiss: () -> Unit, remote: (suspend (String) -> List<FinSearchIndex.Item>)? = null, onPick: (FinSearchIndex.Item) -> Unit) {
     val p = LocalFinPalette.current
-    val ctx = LocalContext.current
+    val ctx = fleetContext()
     var query by rememberSaveable { mutableStateOf("") }
     var recent by remember { mutableStateOf(FinPrefs.recent(ctx)) }
     val focus = remember { FocusRequester() }

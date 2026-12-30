@@ -210,7 +210,8 @@
    "screenshot-baseline.yml",
    "ship-garmin-watchface.yml",
    "ship-termux-boot.yml",
-   "gradle-cache-seed.yml"
+   "gradle-cache-seed.yml",
+   "record-verification.yml"
   ]
  },
  "mirror": {

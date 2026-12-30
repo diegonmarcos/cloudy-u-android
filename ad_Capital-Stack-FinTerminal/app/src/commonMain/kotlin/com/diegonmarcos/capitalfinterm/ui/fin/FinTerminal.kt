@@ -1,5 +1,7 @@
 package com.diegonmarcos.capitalfinterm.ui.fin
 
+import com.diegonmarcos.fleet.platform.FleetClock
+import com.diegonmarcos.capitalfinterm.platformZoneId
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -45,9 +47,6 @@ import androidx.compose.ui.unit.dp
 import com.diegonmarcos.capitalfinterm.FinFormat
 import com.diegonmarcos.capitalfinterm.finFmt
 import kotlinx.coroutines.delay
-import java.time.LocalTime
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 
 /**
  * #1722 the terminal-style chrome and panels (the design reference: black canvas, an amber command line with GO, red function-menu buttons, a market
@@ -157,12 +156,11 @@ fun FinMenuButton(id: String, number: String, label: String, onClick: () -> Unit
 @Composable
 private fun FinClock() {
     val p = LocalFinPalette.current
-    val fmt = remember { DateTimeFormatter.ofPattern("HH:mm:ss") }
-    var now by remember { mutableStateOf(LocalTime.now()) }
-    LaunchedEffect(Unit) { while (true) { now = LocalTime.now(); delay(1000) } }
+    var now by remember { mutableStateOf(FleetClock.nowMs()) }
+    LaunchedEffect(Unit) { while (true) { now = FleetClock.nowMs(); delay(1000) } }
     Column(horizontalAlignment = Alignment.End) {
-        Text(now.format(fmt), color = p.text, style = FinType.label, maxLines = 1)
-        Text(runCatching { ZoneId.systemDefault().id.substringAfterLast('/') }.getOrDefault(""), color = p.text2, style = FinType.caption.copy(lineHeight = FinType.label.lineHeight), maxLines = 1)
+        Text(FleetClock.hms(now), color = p.text, style = FinType.label, maxLines = 1)
+        Text(runCatching { platformZoneId().substringAfterLast('/') }.getOrDefault(""), color = p.text2, style = FinType.caption.copy(lineHeight = FinType.label.lineHeight), maxLines = 1)
     }
 }
 

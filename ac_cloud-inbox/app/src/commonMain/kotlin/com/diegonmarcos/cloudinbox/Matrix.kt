@@ -1,31 +1,16 @@
 package com.diegonmarcos.cloudinbox
 
 import com.diegonmarcos.fleet.platform.FleetHttpEngine
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.JsonElement
 
-data class MatrixSession(
-    val server: String,
-    val userId: String,
-    val token: String,
-    /** A browser sign-in's refresh token and where it is exchanged; empty for a password session, whose token does not expire. */
-    val refresh: String = "",
-    val client: String = "",
-    val tokenEndpoint: String = "",
-    val revokeEndpoint: String = "",
-) {
+data class MatrixSession(val server: String, val userId: String, val token: String) {
     override fun toString(): String = "MatrixSession($userId)"
 }
 
 private const val ARCHIVE_TAG = "com.diegonmarcos.archive"
 
 /** The Matrix client-server API (v3) of one account. End-to-end encryption is not done: an encrypted event says so. */
-class Matrix(private val http: FleetHttpEngine, session: MatrixSession, private val renewed: (MatrixSession) -> Unit = {}) {
-    var session = session
-        private set
-    private val renewing = Mutex()
-
+class Matrix(private val http: FleetHttpEngine, val session: MatrixSession) {
     private class Room(val id: String) {
         val state = LinkedHashMap<String, JsonElement>()
         var timeline: List<JsonElement> = emptyList()
@@ -42,25 +27,8 @@ class Matrix(private val http: FleetHttpEngine, session: MatrixSession, private 
 
     private fun url(path: String) = session.server.trimEnd('/') + "/_matrix/client/v3" + path
     private fun room(id: String) = "/rooms/" + encode(id)
-    private suspend fun get(path: String) = request("GET", path)
-    private suspend fun send(method: String, path: String, body: String) = request(method, path, body)
-
-    /** One authorized call; an expired browser sign-in is refreshed once and the call repeated. */
-    private suspend fun request(method: String, path: String, body: String? = null): JsonElement {
-        val used = session.token
-        return try {
-            parseJson(http.call(method, url(path), used, body).body)
-        } catch (e: ApiError) {
-            if (e.code != 401 || session.refresh.isEmpty()) throw e
-            renewing.withLock {
-                if (session.token == used) {
-                    session = matrixRefresh(http, session)
-                    renewed(session)
-                }
-            }
-            parseJson(http.call(method, url(path), session.token, body).body)
-        }
-    }
+    private suspend fun get(path: String) = parseJson(http.call("GET", url(path), session.token).body)
+    private suspend fun send(method: String, path: String, body: String) = parseJson(http.call(method, url(path), session.token, body).body)
 
     /** One sync: the first is the whole account, the next ones what changed since. */
     suspend fun sync() {

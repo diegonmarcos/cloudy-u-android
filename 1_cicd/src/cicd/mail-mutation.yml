@@ -1,6 +1,6 @@
 # Cloud Mail mutation runs: each applies ONE deliberate break to the list's default grouping (By sender)
-# and runs the mail JVM suite that must catch it (ListViewControlsTest). A RED run is the expected
-# result; a green run means the suite is blind. Manual only.
+# and runs the mail JVM suite that must catch it (ListViewControlsTest). GREEN = caught; RED = the mutant
+# survived, its target is gone, or nothing was proved (cloud-android-mutation-verdict.sh). Manual only.
 name: mail-mutation
 on:
   workflow_dispatch:
@@ -66,12 +66,13 @@ jobs:
         uses: ./.github/actions/install-pinned-tools
         with:
           tools: oras sops
-      - name: JVM unit tests (RED expected)
+      - name: JVM unit tests - green only when the mutant is killed
         env:
           BYPASS_NIX: "1"
           VAULT_DIR: ${{ github.workspace }}/.vault
           SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
-        run: sh 1_cicd/dist/scripts/cloud-android-test-engine.sh unit "$WORK_DIR"
+          MUTANT: ${{ inputs.name }}
+        run: bash 1_cicd/src/scripts/cloud-android-mutation-verdict.sh "$MUTANT" . -- sh 1_cicd/dist/scripts/cloud-android-test-engine.sh unit "$WORK_DIR"
       # the evidence: which mail test caught it
       - name: Failed tests
         if: always()
