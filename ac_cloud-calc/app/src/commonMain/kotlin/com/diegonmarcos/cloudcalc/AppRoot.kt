@@ -17,10 +17,11 @@ fun AppRoot(
     appName: String,
     fontFamily: FontFamily? = null,
     extras: @Composable () -> Unit = {},
+    pageHeader: @Composable (List<Declarations.Mode>) -> Unit = {},
     modeScreen: @Composable (Declarations.Mode) -> Unit,
 ) {
     CalcTheme(fontFamily) {
-        Surface(Modifier.fillMaxSize()) { CalcChrome(state, appName, modeScreen, extras) }
+        Surface(Modifier.fillMaxSize()) { CalcChrome(state, appName, modeScreen, extras, pageHeader) }
     }
 }
 

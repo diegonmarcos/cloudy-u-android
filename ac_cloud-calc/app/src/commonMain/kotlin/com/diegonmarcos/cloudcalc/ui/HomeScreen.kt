@@ -10,18 +10,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.diegonmarcos.cloudcalc.Declarations
-import com.diegonmarcos.superapp.launcher.CHIP_GAP
-import com.diegonmarcos.superapp.launcher.CompactTileCore
-import com.diegonmarcos.superapp.launcher.TileGroupHeader
-import com.diegonmarcos.superapp.launcher.TileSubgroupHeader
-import com.diegonmarcos.superapp.uikit.CloudKitTheme
 import com.diegonmarcos.superapp.uikit.KitPalette
 
 /**
@@ -31,17 +25,18 @@ import com.diegonmarcos.superapp.uikit.KitPalette
  */
 @Composable
 fun HomeMode() {
-    val state = LocalCalcState.current
+    val state = LocalCalcSession.current
+    val host = LocalCalcHost.current
     val c = MaterialTheme.colorScheme
     val palette = KitPalette(c.surfaceVariant, c.surfaceVariant, c.onSurface, c.onSurfaceVariant, c.primary, c.outline, c.onPrimary)
-    CloudKitTheme(palette) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp).testTag(CalcTags.HOME)) {
-            Declarations.homeTree.forEach { HomeNode(it, 0) { l -> open(state, l) } }
+    host.HomeTheme(palette) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp).probed(CalcTags.HOME)) {
+            Declarations.homeTree.forEach { HomeNode(host, it, 0) { l -> open(state, l) } }
         }
     }
 }
 
-private fun open(state: CalcState, l: Declarations.HomeLeaf) {
+private fun open(state: CalcSession, l: Declarations.HomeLeaf) {
     state.showSection(Declarations.sectionOf(l.page))
     state.tab = l.page
     l.mode?.let { state.modeByTab[l.page] = it }
@@ -49,9 +44,9 @@ private fun open(state: CalcState, l: Declarations.HomeLeaf) {
 
 /** #1909 the generic recursive renderer of Declarations.homeTree: a heading per group, indented one step per depth, its tiles and sub-groups under it. */
 @Composable
-private fun HomeNode(node: Declarations.HomeGroup, depth: Int, onOpen: (Declarations.HomeLeaf) -> Unit) {
+private fun HomeNode(host: CalcHost, node: Declarations.HomeGroup, depth: Int, onOpen: (Declarations.HomeLeaf) -> Unit) {
     val indent = Modifier.padding(start = (INDENT * depth).dp)
-    if (depth == 0) TileGroupHeader(node.label, indent) else TileSubgroupHeader(node.label, Modifier.padding(start = (INDENT * (depth - 1)).dp))
+    if (depth == 0) host.GroupHeader(node.label, indent) else host.SubgroupHeader(node.label, Modifier.padding(start = (INDENT * (depth - 1)).dp))
     // Consecutive tiles of a group form one block; a sub-group breaks the block.
     val rows = mutableListOf<Any>()
     node.items.forEach { item ->
@@ -60,17 +55,15 @@ private fun HomeNode(node: Declarations.HomeGroup, depth: Int, onOpen: (Declarat
         } else rows += if (item is Declarations.HomeLeaf) mutableListOf(item) else item
     }
     rows.forEach { r ->
-        if (r is Declarations.HomeGroup) HomeNode(r, depth + 1, onOpen)
+        if (r is Declarations.HomeGroup) HomeNode(host, r, depth + 1, onOpen)
         else {
             @Suppress("UNCHECKED_CAST") val leaves = r as List<Declarations.HomeLeaf>
             Column(Modifier.padding(start = (INDENT * (depth + 1)).dp).testTag(CalcTags.homeGroup(node.id))) {
                 leaves.chunked(Declarations.tileColumns).forEach { row ->
-                    Row(Modifier.fillMaxWidth().padding(vertical = CHIP_GAP / 2), horizontalArrangement = Arrangement.spacedBy(CHIP_GAP)) {
+                    Row(Modifier.fillMaxWidth().padding(vertical = host.tileGap / 2), horizontalArrangement = Arrangement.spacedBy(host.tileGap)) {
                         row.forEach { l ->
                             Box(Modifier.weight(1f)) {
-                                CompactTileCore(l.id, l.label, { onOpen(l) }, Modifier.fillMaxWidth()) { m, tint ->
-                                    Icon(IconCatalog.vector(l.icon), contentDescription = null, tint = tint, modifier = m)
-                                }
+                                host.Tile(l.id, l.label, IconCatalog.vector(l.icon), { onOpen(l) }, Modifier.fillMaxWidth())
                             }
                         }
                         repeat(Declarations.tileColumns - row.size) { Spacer(Modifier.weight(1f)) }

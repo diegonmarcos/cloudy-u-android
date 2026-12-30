@@ -2,6 +2,7 @@ package com.diegonmarcos.cloudcalc
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import com.diegonmarcos.cloudcalc.ui.LocalCalcSession
 import com.diegonmarcos.cloudcalc.ui.ExchangeHost
 import com.diegonmarcos.cloudcalc.ui.ExchangePage
 import com.diegonmarcos.fleet.platform.AppPlatform
@@ -128,8 +129,9 @@ private class BrowserExchangeHost(private val platform: AppPlatform, mode: Decla
 }
 
 @Composable
-fun WebExchange(mode: Declarations.Mode, history: WebHistory) {
+fun WebExchange(mode: Declarations.Mode) {
+    val history = LocalCalcSession.current
     val platform = LocalAppPlatform.current
     val host = remember(mode.id) { BrowserExchangeHost(platform, mode) }
-    ExchangePage(mode, host, null, {}) { k -> history.entries.add(0, "${k.amount} ${k.from} to ${k.to} = ${k.result} ${k.to}") }
+    ExchangePage(mode, host, null, {}) { k -> history.remember(Logic.Entry(mode.id, "${k.amount} ${k.from} to ${k.to}", "${k.result} ${k.to}"), 200) }
 }

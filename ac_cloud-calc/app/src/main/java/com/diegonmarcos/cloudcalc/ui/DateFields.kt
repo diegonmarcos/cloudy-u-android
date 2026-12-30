@@ -52,20 +52,6 @@ object DateTags {
     fun toggle(id: String) = "calc_switch_$id"
 }
 
-/** A choice field: the button shows the picked option's label, the menu lists them all. */
-@Composable
-internal fun ChoiceField(label: String, options: List<Declarations.Option>, value: String, tag: String, onPick: (String) -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    Box(Modifier.fillMaxWidth().padding(vertical = CalcMetrics.small)) {
-        OutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth().testTag(tag)) {
-            Text(label + ": " + (options.firstOrNull { it.value == value }?.label ?: value), modifier = Modifier.weight(1f), textAlign = TextAlign.Start)
-        }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            options.forEach { o -> DropdownMenuItem(text = { Text(o.label) }, onClick = { onPick(o.value); open = false }, modifier = Modifier.testTag("${tag}_${o.value}")) }
-        }
-    }
-}
-
 /** A toggle field: "true" / "false". */
 @Composable
 internal fun ToggleField(label: String, value: Boolean, tag: String, onChange: (Boolean) -> Unit) {

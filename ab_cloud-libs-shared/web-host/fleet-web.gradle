@@ -20,7 +20,7 @@ def kt = { s -> def t = s.toString(); t.length() <= 16000 ? quote(t) : 'arrayOf(
 
 def docs = (web.docs ?: [:]).collectEntries { name, source ->
     // "build.json::a.b" is a part of the declaration; anything else is a file of the app
-    if (!source.toString().startsWith('build.json::')) return [(name): file("../$source").getText('UTF-8')]
+    if (!source.toString().startsWith('build.json::')) return [(name): new File(appDir, source.toString()).getText('UTF-8')]
     def value = source.toString().replace('build.json::', '').tokenize('.').inject(buildJson) { node, key -> node?.get(key) }
     if (value == null) throw new GradleException("build.json::web.docs.$name points at '$source', which is not declared")
     [(name): value instanceof List || value instanceof Map ? groovy.json.JsonOutput.toJson(undoc(value)) : value.toString()]
@@ -125,7 +125,7 @@ def assets = (web.static_assets ?: [:]).collectEntries { dest, from -> [(dest): 
 assets.values().flatten().each { if (!it.exists()) throw new GradleException("build.json::web.static_assets: ${it} does not exist") }
 
 // the fleet's one vendored web font (DejaVu, licensed beside it), reused by reference
-def fallbackFont = file('../../ac_cloud-calc/app/src/wasmJsMain/composeResources/font/DejaVuSans.ttf')
+def fallbackFont = new File(appDir, '../ac_cloud-calc/app/src/wasmJsMain/composeResources/font/DejaVuSans.ttf')
 
 def generate = tasks.register('fleetWebSource') {
     inputs.file(fallbackFont)

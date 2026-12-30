@@ -35,7 +35,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.PlatformTextInputMethodRequest
 import androidx.compose.ui.platform.PlatformTextInputInterceptor
@@ -58,11 +57,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.sp
-import androidx.core.content.ContextCompat
 import com.diegonmarcos.cloudcalc.Declarations
 import com.diegonmarcos.cloudcalc.Edit
 import com.diegonmarcos.cloudcalc.Editor
-import com.diegonmarcos.cloudcalc.R
+import com.diegonmarcos.fleet.platform.FleetResources
+import com.diegonmarcos.fleet.platform.fleetString
 import kotlinx.coroutines.awaitCancellation
 
 /** What a key is for; it picks the key's colours (CalcPad.kt PadPalette), and is exposed as the key's semantics. */
@@ -108,13 +107,9 @@ class PadPalette(private val fills: Map<PadRole, Color>, private val inks: Map<P
         private val names = mapOf(PadRole.DIGIT to "digit", PadRole.FUNCTION to "function", PadRole.OPERATOR to "operator",
             PadRole.CLEAR to "clear", PadRole.DELETE to "delete", PadRole.EVALUATE to "evaluate")
 
-        fun of(ctx: android.content.Context, dark: Boolean): PadPalette {
+        fun of(res: FleetResources, dark: Boolean): PadPalette {
             val p = if (dark) "pad_" else "pad_light_"
-            fun col(n: String): Color {
-                val id = ctx.resources.getIdentifier(p + n, "color", ctx.packageName)
-                require(id != 0) { "colors.xml declares no $p$n" }
-                return Color(ContextCompat.getColor(ctx, id))
-            }
+            fun col(n: String): Color = requireNotNull(res.color(p + n)) { "colors.xml declares no $p$n" }
             return PadPalette(names.mapValues { col(it.value) }, names.mapValues { col("on_" + it.value) }, col("panel"), col("rim"))
         }
     }
@@ -152,7 +147,7 @@ fun PadKey(k: Declarations.Key, palette: PadPalette, onClick: () -> Unit, modifi
 /** The keypad: rows share the height, keys share each row's width, so it fills whatever area it is given. */
 @Composable
 fun PadGrid(rows: List<List<Declarations.Key>>, palette: PadPalette, modifier: Modifier = Modifier, onKey: (Declarations.Key) -> Unit) {
-    Column(modifier.fillMaxWidth().testTag(CalcTags.PAD)) {
+    Column(modifier.fillMaxWidth().probed(CalcTags.PAD)) {
         rows.forEach { row ->
             Row(Modifier.fillMaxWidth().weight(1f)) {
                 row.forEach { k -> PadKey(k, palette, { onKey(k) }, Modifier.weight(1f).fillMaxHeight()) }
@@ -163,7 +158,7 @@ fun PadGrid(rows: List<List<Declarations.Key>>, palette: PadPalette, modifier: M
 
 /** How many times the platform asked this app for a soft-keyboard session and was refused (read by the tests). */
 object NoSoftKeyboard {
-    @Volatile var refused: Int = 0
+    var refused: Int = 0
 }
 
 /**
@@ -195,7 +190,7 @@ fun ExpressionField(value: TextFieldValue, onValueChange: (TextFieldValue) -> Un
                 val s = Editor.sanitize(Edit.of(v.text, v.selection.start, v.selection.end))
                 onValueChange(if (s.text == v.text) v else TextFieldValue(s.text, androidx.compose.ui.text.TextRange(s.start, s.end)))
             },
-            modifier = modifier.fillMaxWidth().onFocusChanged { if (it.isFocused) keyboard?.hide() }.testTag(CalcTags.INPUT),
+            modifier = modifier.fillMaxWidth().onFocusChanged { if (it.isFocused) keyboard?.hide() }.probed(CalcTags.INPUT),
             textStyle = MaterialTheme.typography.headlineMedium.copy(color = MaterialTheme.colorScheme.onBackground, textAlign = TextAlign.End),
             visualTransformation = VisualTransformation { t -> TransformedText(CalcPad.coloured(t.text, palette), OffsetMapping.Identity) },
             cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
@@ -203,7 +198,7 @@ fun ExpressionField(value: TextFieldValue, onValueChange: (TextFieldValue) -> Un
                 Box(Modifier.fillMaxWidth().background(palette.panel, RoundedCornerShape(CalcMetrics.corner))
                     .border(BorderStroke(CalcMetrics.hairline, palette.rim), RoundedCornerShape(CalcMetrics.corner))
                     .padding(CalcMetrics.gutter), contentAlignment = Alignment.CenterEnd) {
-                    if (value.text.isEmpty()) Text(androidx.compose.ui.res.stringResource(R.string.expression_hint),
+                    if (value.text.isEmpty()) Text(fleetString("expression_hint"),
                         color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
                     inner()
                 }

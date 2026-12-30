@@ -141,7 +141,7 @@ def buildLastSecs   = buildHistorySecs.isEmpty() ? -1L : (buildHistorySecs[0] as
 def buildSampleSize = buildHistorySecs.size()
 
 android {
-    // #2353 platform-free logic, compiled by the APK and (when MyTerminal gets one) the web build
+    // #2353 platform-free logic and pages, compiled by the APK and by the web build (web.gradle)
     sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
 
     namespace 'com.diegonmarcos.ide'
@@ -277,6 +277,9 @@ dependencies {
     // #2363 AccountClient: this phone's engine token comes from Cloud Account.
     implementation project(':libs:fleet-endpoints-android')
     implementation project(':libs:ui-kit')   // CloudKitTheme + KitPalette: Ui.kt's theme
+    // #2490 what src/commonMain compiles against: the theme and resource seams and the declaration parser.
+    implementation project(':libs:platform')
+    implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'
     // #1352 Configs ▸ General / ▸ About (libs:ui-nav-bars; brings libs:perms for every settings screen)
     implementation project(':libs:ui-nav-bars')
     // #1630 fleet-default Configs tail: Agents, Logcat, X-Ray App register themselves on the shared strip.

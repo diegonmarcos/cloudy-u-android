@@ -438,7 +438,9 @@ internal val webStrings: Map<String, String> = ${(0..<strings.size()).collect { 
             commonMain.kotlin.srcDir('../sheet/src/commonMain/kotlin')
             commonMain.dependencies { implementation 'org.jetbrains.kotlinx:kotlinx-datetime:0.7.1' }
             // :tools and :sound are plain-JVM modules: the browser compiles their shared sources (the finance, base and date maths)
-            wasmJsMain.kotlin.srcDirs('../tools/src/commonMain/kotlin', '../tools/src/wasmJsMain/kotlin', '../sound/src/commonMain/kotlin')
+            commonMain.kotlin.srcDir('../tools/src/commonMain/kotlin')   // the shared screens (bases, the web engine's number format) use it
+            commonMain.dependencies { implementation 'com.ionspin.kotlin:bignum:0.3.10' }
+            wasmJsMain.kotlin.srcDirs('../tools/src/wasmJsMain/kotlin', '../sound/src/commonMain/kotlin')
             wasmJsMain.dependencies {
                 implementation 'org.jetbrains.kotlinx:kotlinx-datetime:0.7.1'
                 implementation 'com.ionspin.kotlin:bignum:0.3.10'

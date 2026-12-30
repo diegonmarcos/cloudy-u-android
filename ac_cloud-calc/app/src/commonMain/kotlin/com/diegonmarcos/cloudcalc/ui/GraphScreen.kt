@@ -56,7 +56,7 @@ fun GraphScreen(modeId: String, p: Declarations.Plot, hint: String, note: String
         OutlinedTextField(
             value = expr, onValueChange = { expr = it },
             label = { Text(hint) },
-            modifier = Modifier.fillMaxWidth().testTag(CalcTags.INPUT), singleLine = true,
+            modifier = Modifier.fillMaxWidth().probed(CalcTags.INPUT), singleLine = true,
         )
         Row(horizontalArrangement = Arrangement.spacedBy(CalcMetrics.gap)) {
             OutlinedTextField(value = xmin, onValueChange = { xmin = it }, label = { Text("x min") }, modifier = Modifier.weight(1f), singleLine = true)

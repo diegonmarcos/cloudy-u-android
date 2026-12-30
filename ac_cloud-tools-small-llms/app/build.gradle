@@ -158,6 +158,7 @@ android {
 
 dependencies {
     implementation project(':libs:core')
+    implementation project(':libs:fleet-endpoints-android')   // FleetBoot: the bearer path of libs:core's log upload
     // #2353 the seam catalogue AppRoot receives, fleetPage and FleetFmt; every generated web root compiles it into the wasm
     implementation project(':libs:platform')
     // #1547 runtime data: FleetData.observe/get (no baked asset)

@@ -24,9 +24,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
-import com.diegonmarcos.cloudcalc.Logic
 import com.diegonmarcos.cloudcalc.R
-import com.diegonmarcos.cloudcalc.Rounding
 import androidx.compose.ui.unit.dp
 import com.diegonmarcos.superapp.fleetconfigs.FleetAboutPage
 import com.diegonmarcos.superapp.fleetconfigs.FleetConfigs
@@ -71,37 +69,3 @@ fun FleetTailMode(id: String) {
     com.diegonmarcos.superapp.fleetconfigs.FleetConfigsPageBody(id)
 }
 
-/**
- * #2240 Configs ▸ Calc: how the Calc page's results are rounded for display - the mode (the declared choices: round up toward +∞,
- * round down toward −∞, truncate toward zero) and the maximum number of decimals inside the declared limits; build.json's
- * configs_calc spec gives the default (truncate at 7). The preview lines show the declared sample values as they will read.
- */
-@Composable
-fun CalcRoundingMode(@Suppress("UNUSED_PARAMETER") mode: com.diegonmarcos.cloudcalc.Declarations.Mode) {
-    val state = LocalCalcState.current
-    val spec = Rounding.spec
-    var typed by remember { mutableStateOf(state.rounding.decimals.toString()) }
-    val bad = Rounding.decimals(typed, spec) == null
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(CalcMetrics.gutter).testTag(CalcTags.ROUND_PAGE)) {
-        Text(stringResource(R.string.calc_rounding_doc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        ChoiceField(stringResource(R.string.calc_rounding_mode), spec.options, state.rounding.mode.id, CalcTags.ROUND_MODE) { id ->
-            Rounding.mode(id)?.let { state.rounding = state.rounding.copy(mode = it) }
-        }
-        OutlinedTextField(
-            value = typed,
-            onValueChange = { v -> typed = v.filter(Char::isDigit).take(3); Rounding.decimals(typed, spec)?.let { state.rounding = state.rounding.copy(decimals = it) } },
-            label = { Text(stringResource(R.string.calc_rounding_decimals)) },
-            supportingText = { Text(stringResource(R.string.calc_rounding_limits, spec.minDecimals, spec.maxDecimals)) },
-            isError = bad,
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            modifier = Modifier.fillMaxWidth().padding(vertical = CalcMetrics.small).testTag(CalcTags.ROUND_DECIMALS),
-        )
-        spec.preview.forEachIndexed { i, v ->
-            Row(Modifier.fillMaxWidth().padding(vertical = CalcMetrics.small), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(v, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text("= " + Logic.shown(v, rounding = state.rounding), Modifier.testTag(CalcTags.roundPreview(i)), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.End)
-            }
-        }
-    }
-}

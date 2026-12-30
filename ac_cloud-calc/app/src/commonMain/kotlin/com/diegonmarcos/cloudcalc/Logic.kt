@@ -1,7 +1,13 @@
 package com.diegonmarcos.cloudcalc
 
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 /**
  * Every rule a mode applies that is not drawing — pure functions, so the JVM suite holds each
@@ -12,14 +18,14 @@ object Logic {
     fun lastWord(text: String): String = text.takeLastWhile { it.isLetterOrDigit() || it == '_' }
         .let { if (it.firstOrNull()?.isLetter() == true) it else "" }
 
-    private val PLACEHOLDER = Regex("""\{(\w+)\}""")
+    private val TEMPLATE_FIELD = Regex("""\{(\w+)\}""")
 
     /** The field ids a form expression names, in order. */
-    fun placeholders(template: String): List<String> = PLACEHOLDER.findAll(template).map { it.groupValues[1] }.toList()
+    fun templateFields(template: String): List<String> = TEMPLATE_FIELD.findAll(template).map { it.groupValues[1] }.toList()
 
     /** A form expression with every {field} replaced by that field's trimmed value. */
     fun fill(template: String, values: Map<String, String>): String =
-        PLACEHOLDER.replace(template) { values[it.groupValues[1]]?.trim().orEmpty() }
+        TEMPLATE_FIELD.replace(template) { values[it.groupValues[1]]?.trim().orEmpty() }
 
     /**
      * What the engine parses: the pretty operator glyphs a keyboard, a paste or a reused entry may carry
@@ -40,19 +46,19 @@ object Logic {
 
     /** A mode's eval options with [overrides] applied (a chip pick, a base column). */
     fun options(base: String, overrides: Map<String, Int>): String =
-        JSONObject(base.ifBlank { "{}" }).apply { overrides.forEach { (k, v) -> put(k, v) } }.toString()
+        JsonObject(obj(base.ifBlank { "{}" }).orEmpty() + overrides.mapValues { JsonPrimitive(it.value) }).toString()
 
     data class Result(val ok: Boolean, val text: String, val messages: List<String>, val error: String)
 
     /** The engine's eval answer, or its {"error"} when the engine is not ready. */
     fun result(json: String): Result {
-        val o = runCatching { JSONObject(json) }.getOrElse { return Result(false, "", emptyList(), json) }
-        val msgs = o.optJSONArray("messages") ?: JSONArray()
+        val o = obj(json) ?: return Result(false, "", emptyList(), json)
+        val msgs = o["messages"] as? JsonArray
         return Result(
-            ok = o.optBoolean("ok", false),
-            text = o.optString("result"),
-            messages = (0 until msgs.length()).map { msgs.getJSONObject(it).optString("text") },
-            error = o.optString("error"),
+            ok = o.flag("ok"),
+            text = o.str("result"),
+            messages = msgs.orEmpty().map { (it as? JsonObject)?.str("text").orEmpty() },
+            error = o.str("error"),
         )
     }
 
@@ -69,27 +75,24 @@ object Logic {
 
     /** The current value of eval option [key]: an override, else the mode's own, else [def]. */
     fun optionValue(options: String, key: String, def: Int): Int =
-        runCatching { JSONObject(options.ifBlank { "{}" }).optInt(key, def) }.getOrDefault(def)
+        obj(options.ifBlank { "{}" })?.int(key) ?: def
 
     data class Item(val name: String, val title: String, val kind: String, val category: String)
 
     /** The engine's complete/items rows; an {"error"} answer is no rows. */
     fun items(json: String): List<Item> = runCatching {
-        val a = JSONArray(json)
-        (0 until a.length()).map { a.getJSONObject(it).let { o -> Item(o.getString("name"), o.optString("title"), o.optString("kind"), o.optString("category")) } }
+        (Json.parseToJsonElement(json) as JsonArray).map { e -> (e as JsonObject).let { o -> Item(o.need("name"), o.str("title"), o.str("kind"), o.str("category")) } }
     }.getOrDefault(emptyList())
 
     data class Plot(val xs: List<Double>, val ys: List<Double?>, val error: String)
 
     /** The engine's plot answer: a y that is not a finite real arrives as null and stays a gap. */
     fun plot(json: String): Plot {
-        val o = runCatching { JSONObject(json) }.getOrElse { return Plot(emptyList(), emptyList(), json) }
-        val xs = o.optJSONArray("x") ?: JSONArray()
-        val ys = o.optJSONArray("y") ?: JSONArray()
+        val o = obj(json) ?: return Plot(emptyList(), emptyList(), json)
         return Plot(
-            (0 until xs.length()).map { xs.optDouble(it) },
-            (0 until ys.length()).map { if (ys.isNull(it)) null else ys.optDouble(it).takeIf { v -> v.isFinite() } },
-            o.optString("error"),
+            (o["x"] as? JsonArray).orEmpty().map { (it as? JsonPrimitive)?.content?.toDoubleOrNull() ?: Double.NaN },
+            (o["y"] as? JsonArray).orEmpty().map { (it as? JsonPrimitive)?.content?.toDoubleOrNull()?.takeIf { v -> v.isFinite() } },
+            o.str("error"),
         )
     }
 
@@ -102,17 +105,39 @@ object Logic {
     /** The history kind of a currency conversion kept by Exchange; its [Entry.meta] is [exchangeMeta]'s JSON. */
     const val KIND_EXCHANGE = "exchange"
 
-    fun exchangeMeta(from: String, amount: String, to: String, rate: Double?, source: String, asOfMs: Long): String =
-        JSONObject().put("from", from).put("amount", amount).put("to", to).put("rate", rate ?: JSONObject.NULL).put("source", source).put("asof", asOfMs).toString()
+    fun exchangeMeta(from: String, amount: String, to: String, rate: Double?, source: String, asOfMs: Long): String = buildJsonObject {
+        put("from", from); put("amount", amount); put("to", to)
+        if (rate == null) put("rate", JsonNull) else put("rate", rate)
+        put("source", source); put("asof", asOfMs)
+    }.toString()
 
-    fun encode(history: List<Entry>): String = JSONArray().apply {
+    fun encode(history: List<Entry>): String = buildJsonArray {
         history.forEach { e ->
-            put(JSONObject().put("mode", e.mode).put("expr", e.expr).put("result", e.result).apply { if (e.decision.isNotEmpty()) put("decision", e.decision); if (e.ts != 0L) put("ts", e.ts); if (e.kind.isNotEmpty()) put("kind", e.kind); if (e.meta.isNotEmpty()) put("meta", e.meta) })
+            add(buildJsonObject {
+                put("mode", e.mode); put("expr", e.expr); put("result", e.result)
+                if (e.decision.isNotEmpty()) put("decision", e.decision)
+                if (e.ts != 0L) put("ts", e.ts)
+                if (e.kind.isNotEmpty()) put("kind", e.kind)
+                if (e.meta.isNotEmpty()) put("meta", e.meta)
+            })
         }
     }.toString()
 
     fun decode(json: String?): List<Entry> = runCatching {
-        val a = JSONArray(json ?: "[]")
-        (0 until a.length()).map { a.getJSONObject(it).let { o -> Entry(o.getString("mode"), o.getString("expr"), o.getString("result"), o.optString("decision"), o.optLong("ts", 0L), o.optString("kind"), o.optString("meta")) } }
+        (Json.parseToJsonElement(json ?: "[]") as JsonArray).map { e ->
+            (e as JsonObject).let { o -> Entry(o.need("mode"), o.need("expr"), o.need("result"), o.str("decision"), o.str("ts").toLongOrNull() ?: 0L, o.str("kind"), o.str("meta")) }
+        }
     }.getOrDefault(emptyList())
 }
+
+/** [text] as a JSON object, null when it is not one. */
+internal fun obj(text: String): JsonObject? = runCatching { Json.parseToJsonElement(text) as? JsonObject }.getOrNull()
+/** The value of [key] as text ("" when absent or null), as org.json's optString reads it. */
+internal fun JsonObject.str(key: String): String = when (val v = get(key)) {
+    null, JsonNull -> ""
+    is JsonPrimitive -> v.content
+    else -> v.toString()
+}
+internal fun JsonObject.need(key: String): String = requireNotNull(get(key)) { "no $key" }.let { str(key) }
+internal fun JsonObject.int(key: String): Int? = str(key).toDoubleOrNull()?.toInt()
+internal fun JsonObject.flag(key: String): Boolean = str(key).equals("true", ignoreCase = true)

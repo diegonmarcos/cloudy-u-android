@@ -1,0 +1,16 @@
+// #2490 the web build of :hub (-Pfleet.wasm=true, see ../settings.gradle): :hub:wasmJsBrowserDistribution, from the same src/commonMain as
+// the APK. The APK is build.gradle.
+plugins {
+    id 'com.android.application'
+    id 'fleet.kmp.app'
+    id 'org.jetbrains.kotlin.plugin.compose'
+    id 'org.jetbrains.compose'
+}
+
+android {
+    namespace 'com.diegonmarcos.ide'
+    compileSdk 35
+    defaultConfig { minSdk 26 }
+}
+
+apply from: '../../ab_cloud-libs-shared/web-host/fleet-web.gradle'   // Main.kt, index.html, the declarations

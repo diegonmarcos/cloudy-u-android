@@ -32,7 +32,7 @@ object Editor {
     fun backspace(e: Edit): Edit {
         if (e.hasSelection) return Edit.at(e.before + e.after, e.lo)
         if (e.lo == 0) return e
-        val n = if (e.lo >= 2 && Character.isLowSurrogate(e.text[e.lo - 1]) && Character.isHighSurrogate(e.text[e.lo - 2])) 2 else 1
+        val n = if (e.lo >= 2 && e.text[e.lo - 1].isLowSurrogate() && e.text[e.lo - 2].isHighSurrogate()) 2 else 1
         return Edit.at(e.text.removeRange(e.lo - n, e.lo), e.lo - n)
     }
 

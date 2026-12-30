@@ -52,12 +52,12 @@ fun BaseConverterMode(@Suppress("UNUSED_PARAMETER") mode: Declarations.Mode) {
     var bits by rememberSaveable { mutableStateOf(32) }
     val custom = customText.toIntOrNull()?.takeIf { it in Bases.MIN..Bases.MAX }
     val fields = listOfNotNull("bin" to 2, "oct" to 8, "dec" to 10, "hex" to 16, custom?.let { "custom" to it })
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(CalcMetrics.gutter).testTag(BaseTags.SCREEN),
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(CalcMetrics.gutter).probed(BaseTags.SCREEN),
         verticalArrangement = Arrangement.spacedBy(CalcMetrics.gap)) {
         fields.forEach { (key, base) ->
             val pattern = twos && base != 10
             val typed = editing?.takeIf { it.first == key }?.second
-            val shown = typed ?: if (pattern && value.isInteger) Bases.twos(value, base, bits) ?: "" else Bases.format(value, base)
+            val shown = typed ?: if (pattern && value.isInteger) Bases.twos(value, base, bits) ?: "" else Bases.render(value, base)
             val bad = typed != null && read(typed, base, pattern, bits) == null
             OutlinedTextField(
                 value = shown,

@@ -14,6 +14,14 @@ on:
     types: [fleet-refresh-ac_cloud-nix-on-droid]
   workflow_dispatch:
     inputs:
+      push_oras:
+        description: "Push APK and rootfs companion to GHCR via ORAS"
+        type: boolean
+        default: true
+      create_release:
+        description: "Publish the web build (.wasm.zip); the APK job publishes whenever its own gate moves"
+        type: boolean
+        default: true
       force_publish:
         description: "Bypass the publish gates (app and companion) and rebuild and republish: repairs a published asset that no longer matches its declared version (#2178)"
         type: boolean
@@ -453,7 +461,7 @@ jobs:
 
 
       - name: Publish APK to GHCR (public, through the publish module)
-        if: ${{ steps.gate.outputs.skip != 'true' }}
+        if: ${{ (github.event_name != 'workflow_dispatch' || inputs.push_oras) && steps.gate.outputs.skip != 'true' }}
         uses: ./.github/actions/publish-ghcr
         with:
           kind: oras
@@ -462,7 +470,7 @@ jobs:
           tags: ${{ matrix.abi == 'arm64' && format('latest {0}', github.sha) || 'latest-x86_64' }}
 
       - name: Mirror the already-released companion to GHCR when the package is absent (#2178)
-        if: ${{ steps.gate.outputs.skip != 'true' && matrix.abi == 'arm64' && hashFiles('ac_cloud-nix-on-droid/dist/Cloud-Lib-Rootfs-Nixdroid.apk') == '' }}
+        if: ${{ (github.event_name != 'workflow_dispatch' || inputs.push_oras) && steps.gate.outputs.skip != 'true' && matrix.abi == 'arm64' && hashFiles('ac_cloud-nix-on-droid/dist/Cloud-Lib-Rootfs-Nixdroid.apk') == '' }}
         continue-on-error: true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -479,7 +487,7 @@ jobs:
           : > ac_cloud-nix-on-droid/dist/Cloud-Lib-Rootfs-Nixdroid.apk.mirrored
 
       - name: Publish the rootfs companion to GHCR (public; only when its inputs moved and it was built)
-        if: ${{ steps.gate.outputs.skip != 'true' && matrix.abi == 'arm64' && hashFiles('ac_cloud-nix-on-droid/dist/Cloud-Lib-Rootfs-Nixdroid.apk') != '' }}
+        if: ${{ (github.event_name != 'workflow_dispatch' || inputs.push_oras) && steps.gate.outputs.skip != 'true' && matrix.abi == 'arm64' && hashFiles('ac_cloud-nix-on-droid/dist/Cloud-Lib-Rootfs-Nixdroid.apk') != '' }}
         continue-on-error: true
         uses: ./.github/actions/publish-ghcr
         with:

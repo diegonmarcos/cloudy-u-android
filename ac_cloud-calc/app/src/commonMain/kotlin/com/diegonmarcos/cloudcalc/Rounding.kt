@@ -1,9 +1,8 @@
 package com.diegonmarcos.cloudcalc
 
-import org.json.JSONArray
-import org.json.JSONObject
-import java.math.BigDecimal
-import java.math.RoundingMode
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * #2240 Configs ▸ Calc result rounding: at most [Setting.decimals] decimals on every SHOWN result of the Calc page's modes
@@ -18,10 +17,10 @@ object Rounding {
     /** The ui.modes kind of Configs ▸ Calc; its `spec` is [Spec]. */
     const val KIND = "calc_rounding"
 
-    enum class Mode(val id: String, val java: RoundingMode) {
-        ROUND_UP("round_up", RoundingMode.CEILING),
-        ROUND_DOWN("round_down", RoundingMode.FLOOR),
-        TRUNCATE("truncate", RoundingMode.DOWN),
+    enum class Mode(val id: String) {
+        ROUND_UP("round_up"),
+        ROUND_DOWN("round_down"),
+        TRUNCATE("truncate"),
     }
 
     data class Setting(val mode: Mode, val decimals: Int)
@@ -37,17 +36,17 @@ object Rounding {
     fun mode(id: String?): Mode? = Mode.values().firstOrNull { it.id == id }
 
     fun parse(spec: String): Spec {
-        val o = runCatching { JSONObject(spec) }.getOrElse { JSONObject() }
-        val opts = (o.optJSONArray("modes") ?: JSONArray()).let { a -> (0 until a.length()).map { a.getJSONObject(it) } }
-            .map { Declarations.Option(it.getString("value"), it.getString("label")) }
-        val pages = (o.optJSONArray("pages") ?: JSONArray()).let { a -> (0 until a.length()).map { a.getString(it) } }
-        val preview = (o.optJSONArray("preview") ?: JSONArray()).let { a -> (0 until a.length()).map { a.getString(it) } }
-        val min = o.optInt("min_decimals", 0)
-        val max = o.optInt("max_decimals", 15).coerceAtLeast(min)
+        val o = obj(spec) ?: JsonObject(emptyMap())
+        fun list(key: String) = (o[key] as? JsonArray).orEmpty()
+        val opts = list("modes").map { it as JsonObject }.map { Declarations.Option(it.need("value"), it.need("label")) }
+        val pages = list("pages").map { (it as JsonPrimitive).content }
+        val preview = list("preview").map { (it as JsonPrimitive).content }
+        val min = o.int("min_decimals") ?: 0
+        val max = (o.int("max_decimals") ?: 15).coerceAtLeast(min)
         return Spec(
             opts.ifEmpty { Mode.values().map { Declarations.Option(it.id, it.id) } },
-            mode(o.optString("default_mode")) ?: Mode.TRUNCATE,
-            o.optInt("default_decimals", 7).coerceIn(min, max), min, max, pages, preview,
+            mode(o.str("default_mode")) ?: Mode.TRUNCATE,
+            (o.int("default_decimals") ?: 7).coerceIn(min, max), min, max, pages, preview,
         )
     }
 
@@ -80,12 +79,13 @@ object Rounding {
         val binary = sign.isNotEmpty() && before != null && (before.isLetterOrDigit() || before in OPERAND_END)
         val outside = sign.isEmpty() && before != null && before in "-−"
         val negative = sign.isNotEmpty() || outside
-        val r = BigDecimal((if (negative) "-" else "") + whole + "." + frac).setScale(s.decimals, s.mode.java).stripTrailingZeros()
-        val magnitude = (if (r.signum() == 0) BigDecimal.ZERO else r.abs()).toPlainString()
+        // the rounded magnitude of the signed number, trailing zeros dropped
+        val magnitude = Decimals.round(whole, frac, negative, s.decimals, s.mode)
+        val zero = magnitude.all { it == '0' || it == '.' }
         val body = when {
             outside -> magnitude
             binary -> sign + magnitude
-            negative && r.signum() < 0 -> sign + magnitude
+            negative && !zero -> sign + magnitude
             else -> magnitude
         }
         body + exp

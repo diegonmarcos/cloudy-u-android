@@ -615,6 +615,10 @@ public fun NavBarTopFirstRowScaffold(
     val inSettings = !profileOpen && (inlineConfigs != null || subpage == FleetSettingsPage.DefaultConfigs ||
         subpage == FleetSettingsPage.Source || subpage == FleetSettingsPage.Ui)
     if (inSettings) FleetBackHandler { FleetSettingsRoute.closeInline(); settingsAt = null }
+    if (homeOpen) FleetHomeScreen(homePages, dark, onDismiss = { homeOpen = false }) { t ->
+        homeOpen = false
+        navigate(HierarchyEntry(t.page, t.label, if (t.page == t.section) 0 else 1, t.section, selected = false))
+    }
     FleetWebShell(dark)
     val cleanDrawerBody: @Composable ColumnScope.(close: () -> Unit) -> Unit = { close ->
         CleanDrawerContent(
@@ -686,7 +690,7 @@ public fun NavBarTopFirstRowScaffold(
                 }
             },
             content = {
-                Box(propagateMinConstraints = true) {
+                Box(Modifier.fillMaxSize()) {
                     CompositionLocalProvider(LocalSubPageRequests provides requests, LocalBreadcrumbLeaf provides leafState, content = content)
                     if (inSettings) SettingsLayer {
                         FleetSettingsBody(subpage ?: FleetSettingsPage.DefaultConfigs, inlineConfigs, homePages, dark, onAppConfigs = { pick(FleetSettingsPage.AppsConfigs) })
