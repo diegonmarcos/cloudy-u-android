@@ -51,7 +51,7 @@ fi
 if ! "$BIN/clang" $FLAGS -Os "$HERE/compat.c" libbb/appletlib.o "$WORK/all.a" \
         -lwasi-emulated-signal -lwasi-emulated-mman -lwasi-emulated-process-clocks -lwasi-emulated-getpid \
         -Wl,--gc-sections -Wl,-z,stack-size=1048576 -o "$OUT/busybox.wasm" >"$WORK/link.log" 2>&1; then
-    grep -E 'error|undefined' "$WORK/link.log" | head -80 || true
+    head -120 "$WORK/link.log"
     tail -30 "$WORK/make.log"
     rm -f "$OUT/busybox.wasm"
     exit 1
