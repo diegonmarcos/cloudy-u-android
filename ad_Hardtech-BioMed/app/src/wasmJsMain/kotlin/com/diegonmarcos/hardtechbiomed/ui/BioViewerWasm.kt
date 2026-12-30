@@ -27,13 +27,6 @@ private const val JS_FRAME = """const find = (r) => { let f = r.querySelector('i
 @JsFun("(u) => new URL(u, document.baseURI).href")
 private external fun jsAbsolute(url: String): String
 
-// Compose re-orders its interop elements with insertBefore, and a browser reloads an iframe re-inserted that way: the viewer lost its
-// model right after showing it. moveBefore keeps the document alive (not in every browser yet, hence the recovery in the engine).
-@JsFun("""() => { if (window.__fleetMoves || !Element.prototype.moveBefore) return; window.__fleetMoves = true;
-  const insert = Node.prototype.insertBefore;
-  Node.prototype.insertBefore = function (n, ref) { if (n.parentNode === this && n.isConnected) { this.moveBefore(n, ref || null); return n; } return insert.call(this, n, ref); }; }""")
-private external fun jsKeepFrames()
-
 /** The viewer page is loaded and has no host: the first load, or a reload. */
 @JsFun("""() => { $JS_FRAME return !!(w && w.cadOpen && w.__cad && !w.CadHost); }""")
 private external fun jsUnattached(): Boolean
@@ -54,7 +47,7 @@ private external fun jsEval(js: String): String?
 private external fun jsModel(url: String, sha: String): Promise<JsString>
 
 /** The same viewer page in an iframe ([url], drawn by HostedWebView); the model is fetched, verified and handed over as a blob address. */
-private class WasmBioEngine : BioEngine {
+private class WasmBioEngine : BioEngine {   // libs:platform moves the iframe without reloading it; the loop below covers a browser that cannot
     private val scope = MainScope()
     private var model: String? = null
     override var onEvent: (String) -> Unit = {}
@@ -62,7 +55,6 @@ private class WasmBioEngine : BioEngine {
     override val url: String = jsAbsolute(VIEWER_URL)
 
     init {
-        jsKeepFrames()
         scope.launch {
             var attached = false
             while (true) {
