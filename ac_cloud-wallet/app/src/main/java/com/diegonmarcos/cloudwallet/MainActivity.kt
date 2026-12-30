@@ -1,5 +1,9 @@
 package com.diegonmarcos.cloudwallet
 
+import androidx.compose.runtime.remember
+import com.diegonmarcos.superapp.wallet.BusinessCard
+import com.diegonmarcos.superapp.wallet.WalletAndroidEnv
+import com.diegonmarcos.superapp.wallet.WalletColors
 import com.diegonmarcos.superapp.bottomnav.NavPage
 import com.diegonmarcos.superapp.bottomnav.NavSection
 import com.diegonmarcos.superapp.bottomnav.PageTabs
@@ -19,7 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.colorResource
 import androidx.fragment.app.commit
-import com.diegonmarcos.cloudwallet.profile.BusinessCard
+import com.diegonmarcos.cloudwallet.profile.ProfilePrefs
 import com.diegonmarcos.superapp.uikit.CloudKitTheme
 import com.diegonmarcos.superapp.uikit.KitFragmentHost
 import com.diegonmarcos.superapp.uikit.KitFragmentHostState
@@ -70,7 +74,9 @@ class MainActivity : AppCompatActivity(), WalletHost {
                     KitFragmentHost(R.id.fragment_container, Modifier.fillMaxSize()) { WalletFragment.newInstance() }
                     if (cardOpen) {
                         BackHandler { cardOpen = false }
-                        BusinessCard()
+                        val env = remember { WalletAndroidEnv(this@MainActivity) }
+                        val profile = remember { ProfilePrefs(this@MainActivity).toWalletProfile() }
+                        BusinessCard(env, profile, walletColors(), onClose = { cardOpen = false })
                     }
                 }
             }
@@ -119,6 +125,19 @@ class MainActivity : AppCompatActivity(), WalletHost {
     override fun PageStrip(pages: List<NavPage>, selectedId: String?, onSelect: (NavPage) -> Unit) {
         PageTabs(pages = pages, selectedId = selectedId, onSelect = onSelect, underTopChrome = false)
     }
+
+    @Composable
+    private fun walletColors() = WalletColors(
+        bg = colorResource(R.color.wallet_bg),
+        card = colorResource(R.color.wallet_card),
+        text = colorResource(R.color.wallet_text),
+        accent = colorResource(R.color.wallet_accent),
+        error = colorResource(R.color.wallet_error),
+        tile = colorResource(R.color.wallet_tile),
+        scrim = colorResource(R.color.wallet_scrim),
+        avatar = colorResource(R.color.wallet_avatar),
+        frameStart = colorResource(R.color.wallet_frame_start),
+    )
 
     private fun handleUpdateState(state: UpdateProgress.State) {
         val tag = "update_overlay"

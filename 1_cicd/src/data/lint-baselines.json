@@ -119,6 +119,7 @@
    "ktlint:no-unused-imports": 4
   },
   "ab_cloud-libs-shared/libs/health-core-rs": {},
+  "ab_cloud-libs-shared/libs/home-grid": {},
   "ab_cloud-libs-shared/libs/json-canvas": {},
   "ab_cloud-libs-shared/libs/json-viewer": {},
   "ab_cloud-libs-shared/libs/kde-connect": {
@@ -177,7 +178,6 @@
    "ktlint:no-unused-imports": 6
   },
   "ab_cloud-libs-shared/libs/platform": {},
-  "ab_cloud-libs-shared/libs/home-grid": {},
   "ab_cloud-libs-shared/libs/proj-home": {},
   "ab_cloud-libs-shared/libs/rclone": {},
   "ab_cloud-libs-shared/libs/repo-workspace": {},
@@ -190,13 +190,13 @@
   "ab_cloud-libs-shared/libs/shell-broker": {},
   "ab_cloud-libs-shared/libs/shell-client": {},
   "ab_cloud-libs-shared/libs/shell-rish": {},
-  "ab_cloud-libs-shared/libs/terminal-core": {},
   "ab_cloud-libs-shared/libs/shizuku-adb-debug-tools": {
    "ktlint:no-unused-imports": 1
   },
   "ab_cloud-libs-shared/libs/sysdns": {
    "ktlint:no-unused-imports": 1
   },
+  "ab_cloud-libs-shared/libs/terminal-core": {},
   "ab_cloud-libs-shared/libs/text-tools": {},
   "ab_cloud-libs-shared/libs/theme-background": {},
   "ab_cloud-libs-shared/libs/tile-grid": {},
@@ -353,9 +353,7 @@
   "ac_cloud-vault": {
    "detekt:NotImplementedDeclaration": 1
   },
-  "ac_cloud-wallet": {
-   "ktlint:no-unused-imports": 1
-  },
+  "ac_cloud-wallet": {},
   "ac_cloud-wiki": {
    "ktlint:no-unused-imports": 1
   },

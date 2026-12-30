@@ -1,5 +1,13 @@
 package com.diegonmarcos.cloudwallet
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import com.diegonmarcos.superapp.wallet.BusinessCard
+import com.diegonmarcos.superapp.wallet.WalletColors
+import com.diegonmarcos.superapp.wallet.WalletProfile
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,6 +39,13 @@ import com.diegonmarcos.superapp.wallet.WalletWebEnv
 @Composable
 fun AppRoot(platform: AppPlatform, start: String?) {
     val docs = platform.docs
+    // the business card (and its QR gallery) over the wallet, as on the phone; #card and #qr open them by address
+    var card by remember { mutableStateOf(start == "card" || start == "qr") }
+    val profile = remember {
+        val json = Json.parseToJsonElement(docs.require("profile")).jsonObject
+        fun field(key: String) = json[key]?.jsonPrimitive?.content.orEmpty()
+        WalletProfile(field("name"), field("initials"), field("company"), field("location"), field("website"), field("titles"))
+    }
     val env = remember {
         val store = platform.kv("wallet_store")
         val prefs = object : WalletPrefs {
@@ -47,8 +62,7 @@ fun AppRoot(platform: AppPlatform, start: String?) {
             override val nav = NavDecl.parse(docs.require("ui.sections"), docs.require("ui.bottom_nav"), docs.require("ui.default_section"))
             override val linkVcards = LinkVcard.parse(docs.require("vcards"))
 
-            /** The business card screen is the phone's; its link, the website QR's target, opens here. */
-            override fun onOpenVcard() = env.openUrl("https://" + docs.require("website"))
+            override fun onOpenVcard() { card = true }
             override fun onCheckForUpdates() = Unit
 
             @Composable
@@ -73,7 +87,15 @@ fun AppRoot(platform: AppPlatform, start: String?) {
                     TextButton({ env.openMe() }) { Text("Open Cloud Me", color = fleetColor("wallet_accent")) }
                 }
             } else {
-                WalletScreen(mode, env, host, start)
+                WalletScreen(mode, env, host, start.takeIf { it != "card" && it != "qr" })
+                if (card) {
+                    val colors = WalletColors(
+                        bg = fleetColor("wallet_bg"), card = fleetColor("wallet_card"), text = fleetColor("wallet_text"),
+                        accent = fleetColor("wallet_accent"), error = fleetColor("wallet_error"), tile = fleetColor("wallet_tile"),
+                        scrim = fleetColor("wallet_scrim"), avatar = fleetColor("wallet_avatar"), frameStart = fleetColor("wallet_frame_start"),
+                    )
+                    BusinessCard(env, profile, colors, onClose = { card = false }, openGallery = start == "qr")
+                }
             }
         }
     }
