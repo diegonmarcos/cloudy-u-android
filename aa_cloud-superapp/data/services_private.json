@@ -315,7 +315,7 @@
     "vm": "oci-A1-f_0",
     "private_dns": "borg-server:2224",
     "port": 2224,
-    "protocol": "http",
+    "protocol": "tcp",
     "category": "data",
     "db_engine": null
   },
@@ -325,6 +325,16 @@
     "vm": "oci-A1-f_0",
     "private_dns": "bup-server:2223",
     "port": 2223,
+    "protocol": "tcp",
+    "category": "data",
+    "db_engine": null
+  },
+  {
+    "name": "gitea-gate",
+    "service": "gitea",
+    "vm": "oci-A1-f_0",
+    "private_dns": "gitea-gate",
+    "port": null,
     "protocol": "http",
     "category": "data",
     "db_engine": null
@@ -456,16 +466,6 @@
     "private_dns": "capital-stack-news-rss-api:8091",
     "port": 8091,
     "protocol": "http",
-    "category": "tools",
-    "db_engine": null
-  },
-  {
-    "name": "capital-stack-news-github-rss-api",
-    "service": "ntfy",
-    "vm": "oci-A1-f_0",
-    "private_dns": "capital-stack-news-github-rss-api",
-    "port": null,
-    "protocol": "tcp",
     "category": "tools",
     "db_engine": null
   },
@@ -856,6 +856,16 @@
     "private_dns": "cloudy-ai-agents-api.mesh.diegonmarcos.com:3217",
     "port": 3217,
     "protocol": "http",
+    "category": "agi",
+    "db_engine": null
+  },
+  {
+    "name": "cloud-agi-bots",
+    "service": "cloudy-ai-agents-api",
+    "vm": "oci-A1-f_0",
+    "private_dns": "cloud-agi-bots",
+    "port": null,
+    "protocol": "none",
     "category": "agi",
     "db_engine": null
   },

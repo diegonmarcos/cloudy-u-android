@@ -46,7 +46,10 @@ on:
       # app compiles is watched above: any change in it ships every consumer.
       # fleet-refresh.yml (schedule only) ships the app for a moved cross-app dir.
       #   input: "1_cicd/src/cicd/ship-cloud-news.yml"
+      #   input: "ab_cloud-libs-shared/libs/news/**"
+      #   input: "ab_cloud-libs-shared/libs/news/src/commonMain/**"
       # ── end MANAGED-PATHS-HEADER ──
+      - "ab_cloud-libs-shared/build-logic/**"
       - "ab_cloud-libs-shared/libs/analytics/**"
       - "ab_cloud-libs-shared/libs/apify/**"
       - "ab_cloud-libs-shared/libs/bottomnav/**"

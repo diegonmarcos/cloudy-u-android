@@ -221,9 +221,10 @@ class RoutesFragment : KitComposeFragment() {
             return
         }
         val mode = modes.firstOrNull { it.id == activeModeId } ?: return
+        val ctx = context ?: return
         summary = "Routing…"
         Thread {
-            val r = MapsRouting.route(mode, coords)
+            val r = MapsRouting.route(ctx, mode, coords)
             ui {
                 if (r == null) { summary = "No ${mode.label.lowercase()} route found"; map.clearRoute(); return@ui }
                 map.setRoute(r.geometry)
@@ -243,10 +244,11 @@ class RoutesFragment : KitComposeFragment() {
             return
         }
         statsNote = null
+        val ctx = context ?: return
         modes.forEach { mode ->
             stats[mode.id] = "…"
             Thread {
-                val r = MapsRouting.route(mode, coords)
+                val r = MapsRouting.route(ctx, mode, coords)
                 ui {
                     stats[mode.id] = if (r == null) "—" else
                         "${MapsRouting.fmtDistance(r.distanceKm)} · ${MapsRouting.fmtDuration(r.durationSec)}" +

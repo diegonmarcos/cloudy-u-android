@@ -6,25 +6,51 @@
 // Shared BY REFERENCE; lib-apks excludes it (compiled into its consumers, nothing to install). TESTED in src/test (JVM,
 // no emulator) inside the consuming app's `gradle test`; the model, the ops and the codecs are plain Kotlin.
 
-plugins {
-    id 'com.android.library'
-    id 'org.jetbrains.kotlin.android'
-    id 'org.jetbrains.kotlin.plugin.compose'
+// Kotlin Multiplatform (#2490): everything is commonMain (also compiled to Kotlin/Wasm); there is nothing platform-specific.
+def lib_namespace = 'com.diegonmarcos.cloudlib.wysiwyg'
+// BEGIN fleet-kmp-android (#2463: byte-equal in every lib that carries it, cloud-android-kmp-lib-block-guard.py; set lib_namespace above it)
+// The consumer picks the AGP: AGP 9 only allows com.android.kotlin.multiplatform.library, AGP 8 only com.android.library.
+def agp9 = com.android.Version.ANDROID_GRADLE_PLUGIN_VERSION.tokenize('.')[0].toInteger() >= 9
+apply plugin: 'org.jetbrains.kotlin.multiplatform'
+apply plugin: agp9 ? 'com.android.kotlin.multiplatform.library' : 'com.android.library'
+apply plugin: 'org.jetbrains.kotlin.plugin.compose'
+
+kotlin {
+    def jvm17 = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+    if (agp9) {
+        androidLibrary {
+            namespace = lib_namespace
+            compileSdk = 36
+            minSdk = 26
+            compilerOptions { jvmTarget.set(jvm17) }
+        }
+    } else {
+        androidTarget { compilerOptions { jvmTarget.set(jvm17) } }
+    }
 }
 
-android {
-    namespace 'com.diegonmarcos.cloudlib.wysiwyg'
+if (!agp9) android {
+    namespace lib_namespace
     compileSdk 36
-
-    defaultConfig {
-        minSdk 26
+    defaultConfig { minSdk 26 }
+    buildFeatures { compose = true }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
     }
+}
+// END fleet-kmp-android
 
-    buildFeatures {
-        compose = true
-    }
+// the web side only for a build that asks (libs:ui-kit says why)
+def web = findProperty('fleet.wasm') == 'true'
+kotlin {
+    if (web) wasmJs { browser() }
+}
 
-    testOptions {
+// The JVM suite stays where every guard and ship filter knows unit tests: src/test.
+if (!agp9) {
+    kotlin.sourceSets.androidUnitTest.kotlin.srcDir('src/test/java')
+    android.testOptions {
         unitTests {
             returnDefaultValues = true
             all {
@@ -35,27 +61,23 @@ android {
             }
         }
     }
-
-    compileOptions {
-        sourceCompatibility JavaVersion.VERSION_17
-        targetCompatibility JavaVersion.VERSION_17
-    }
-}
-
-kotlin {
-    compilerOptions {
-        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
-    }
 }
 
 dependencies {
-    implementation platform('androidx.compose:compose-bom:2025.11.01')
-    implementation 'androidx.compose.ui:ui'
-    implementation 'androidx.compose.foundation:foundation'
-    implementation 'androidx.compose.material3:material3'
-    implementation 'androidx.compose.material:material-icons-extended'
+    // Compose Multiplatform versions: the ones of the fleet.kmp.lib libs.
+    commonMainImplementation 'org.jetbrains.compose.runtime:runtime:1.9.3'
+    commonMainImplementation 'org.jetbrains.compose.ui:ui:1.9.3'
+    commonMainImplementation 'org.jetbrains.compose.foundation:foundation:1.9.3'
+    commonMainImplementation 'org.jetbrains.compose.material3:material3:1.9.0'
+    commonMainImplementation 'org.jetbrains.compose.material:material-icons-extended:1.7.3'
     // KitDensity: the fleet's dense spacing and type ramp (no dp or sp literal in this module).
-    implementation project(':libs:ui-kit')
+    commonMainImplementation project(':libs:ui-kit')
 
-    testImplementation 'junit:junit:4.13.2'
+    androidMainImplementation project.dependencies.platform('androidx.compose:compose-bom:2025.11.01')
+    androidMainImplementation 'androidx.compose.ui:ui'
+    androidMainImplementation 'androidx.compose.foundation:foundation'
+    androidMainImplementation 'androidx.compose.material3:material3'
+    androidMainImplementation 'androidx.compose.material:material-icons-extended'
+
+    if (!agp9) testImplementation 'junit:junit:4.13.2'
 }

@@ -73,7 +73,7 @@ rowsids = [f["id"] for f in cat["filters"]]
 if rowsids == ["category", "licence", "play_integrity", "game_dimension", "source"] and [len(f["values"]) for f in cat["filters"]] == [4, 2, 4, 2, 4]: ok("five filter rows declared in the catalogue (4, 2, 4, 2, 4 chips after All)")
 else: bad("filter rows are not the five")
 page = rd("ab_cloud-libs-shared/libs/appstore/src/main/java/com/diegonmarcos/superapp/appstore/StoreSearchPage.kt")
-flt = rd("ab_cloud-libs-shared/libs/appstore/src/main/java/com/diegonmarcos/superapp/appstore/StorePhoneFilter.kt")
+flt = rd("ab_cloud-libs-shared/libs/appstore/src/commonMain/kotlin/com/diegonmarcos/superapp/appstore/StorePhoneFilter.kt")
 if "StorePhoneFilter.tag(row.id, v.id)" in page and 'fun tag(row: String, value: String) = "store-search:phone-filter:$row:$value"' in flt and "ALL, cat.allLabel" in page: ok("every chip (All first) has the tag store-search:phone-filter:<row>:<value>")
 else: bad("chip tags missing")
 if "games-catalogue" in rd("ac_cloud-store/app/src/main/assets/games/games.js") and os.path.exists(os.path.join(root, "data/fleet/games-catalogue.json")): ok("games-catalogue.json is kept for Cloud Store's Search > Games page (moved from Cloud Media Center, #1895)")

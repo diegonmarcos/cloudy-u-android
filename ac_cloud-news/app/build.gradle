@@ -1,6 +1,6 @@
 plugins {
     id 'com.android.application'
-    id 'org.jetbrains.kotlin.android'
+    id 'fleet.kmp.app'   // #2490 Kotlin Multiplatform: androidTarget, src/commonMain
     // #1164 the chrome is Compose (the shared nav libs); the page itself stays a WebView.
     id 'org.jetbrains.kotlin.plugin.compose'
 }
@@ -283,11 +283,15 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = '17' }
     testOptions { unitTests { includeAndroidResources = true; returnDefaultValues = true } }
 }
 
+// #2490 the news models and readers are libs:news's own commonMain sources, compiled into this app: the engine APK stays the engine.
+kotlin.sourceSets.commonMain.kotlin.srcDir('../../ab_cloud-libs-shared/libs/news/src/commonMain/kotlin')
+
 dependencies {
+    commonMainImplementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'
+    commonMainImplementation 'org.jetbrains.kotlinx:kotlinx-datetime:0.7.1'
     implementation project(':libs:web-core')   // #1371 the fleet's one web view (CloudWeb, WebProfile)
     implementation project(':libs:analytics')
     implementation project(':libs:core')
