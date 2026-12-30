@@ -51,7 +51,8 @@ object AutoClonedCleanup {
             (o["labels"] as? JsonObject)?.entries?.mapNotNull { (k, v) -> (v as? JsonPrimitive)?.contentOrNull?.let { k to it } }?.toMap().orEmpty())
     }.getOrDefault(Decl())
 
-    val decl: Decl get() = Declarations.autoClonedCleanup
+    /** build.json ui.sync.git.auto_cloned_cleanup: the folders the retired seed cloned by itself (More ▸ Remove auto-cloned copies). */
+    val decl: Decl by lazy { runCatching { parse(Declarations.decl("decl-sync")) }.getOrDefault(Decl()) }
 
     /** The registered clones that are auto-cloned copies: a declared name, directly in the store's git folder. Pure. */
     fun candidates(repos: List<ManagedRepo>, names: Collection<String>, gitRoot: String, canonical: (String) -> String = { it }): List<ManagedRepo> {
