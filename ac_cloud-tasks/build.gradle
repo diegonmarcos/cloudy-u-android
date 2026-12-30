@@ -3,6 +3,9 @@ plugins {
     id 'com.android.application' version '8.7.3' apply false
     id 'com.android.library'     version '8.7.3' apply false
     id 'org.jetbrains.kotlin.android'            version '2.3.20' apply false
+    // #2490 app/ is a Kotlin Multiplatform module (fleet.kmp.app); Compose Multiplatform is applied for the web build only
+    id 'org.jetbrains.kotlin.multiplatform'      version '2.3.20' apply false
+    id 'org.jetbrains.compose'                   version '1.9.3' apply false
     id 'org.jetbrains.kotlin.plugin.serialization' version '2.3.20' apply false
     // 2026-10-15 owner decision: all apps must be Compose. libs:updater's overlay is a ComposeView, so the
     // compose compiler must be resolvable from this root (it ships at Kotlin's version).

@@ -153,6 +153,16 @@
       "dir": "../ab_cloud-libs-shared/libs/ui-kit",
       "type": "library"
     },
+    "libs:platform": {
+      "_doc": "#2490 the web build's FleetDate and browser platform, shared BY REFERENCE. Linked by wasmJsMain only.",
+      "dir": "../ab_cloud-libs-shared/libs/platform",
+      "type": "library"
+    },
+    "libs:location-client": {
+      "_doc": "#2490 libs:platform's Android side names it, so settings.gradle must resolve the path. The APK does not link it.",
+      "dir": "../ab_cloud-libs-shared/libs/location-client",
+      "type": "library"
+    },
     "libs:ai": {
       "_doc_dir": "The AI dropdown: the fleet's AI chat (libs:ai) over the fleet agent gateway (my-ai-api, mesh only), sessions kept in the app's files dir so the history is permanent. Shared BY REFERENCE. This app holds no OpenRouter token and reads none (decisions-use guard D5): the gateway holds the fleet key. Its mesh address is baked as BuildConfig.AI_GATEWAY_URL by libs/ai/ai-gateway.gradle. The mail agent's extraction calls the same gateway.",
       "dir": "../ab_cloud-libs-shared/libs/ai",
