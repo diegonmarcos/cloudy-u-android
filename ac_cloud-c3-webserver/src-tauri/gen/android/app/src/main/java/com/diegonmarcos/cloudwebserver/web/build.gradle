@@ -4,7 +4,8 @@
 // by the web root (build.json::web.root, -Pfleet.wasm=true).
 def web = findProperty('fleet.wasm') == 'true'
 def kotlinDir = projectDir.parentFile
-def appDir = generateSequence(kotlinDir) { it.parentFile }.find { new File(it, 'build.json').isFile() }
+def appDir = kotlinDir
+while (!new File(appDir, 'build.json').isFile()) appDir = appDir.parentFile
 def buildJson = new groovy.json.JsonSlurper().parse(new File(appDir, 'build.json'))
 // outside native.kotlin.dir: a build directory inside the app module's sources would be an input of its compile
 layout.buildDirectory.set(new File(appDir, 'build/web'))
