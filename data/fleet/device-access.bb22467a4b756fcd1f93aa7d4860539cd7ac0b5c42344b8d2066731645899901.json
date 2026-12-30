@@ -94,215 +94,215 @@
    "cloud-superapp-mcp",
    "cloudy-android-mcp"
   ],
-  "node": "infra/personal/gadgets",
+  "node": "infra/hosts_users/gadgets",
   "tools": [
    {
     "tool": "peers.mesh_health",
     "legacy": "superapp_mesh_health",
-    "tree": "c3_infra personal.gadgets.peers_mesh_health",
+    "tree": "c3_infra hosts_users.gadgets.peers_mesh_health",
     "door": "debug",
     "routes": []
    },
    {
     "tool": "peers.mesh_tools",
     "legacy": "superapp_mesh_tools",
-    "tree": "c3_infra personal.gadgets.peers_mesh_tools",
+    "tree": "c3_infra hosts_users.gadgets.peers_mesh_tools",
     "door": "debug",
     "routes": []
    },
    {
     "tool": "peers.mesh_call",
     "legacy": "superapp_mesh_call",
-    "tree": "c3_infra personal.gadgets.peers_mesh_call",
+    "tree": "c3_infra hosts_users.gadgets.peers_mesh_call",
     "door": "debug",
     "routes": []
    },
    {
     "tool": "peers.apps",
     "legacy": "superapp_apps",
-    "tree": "c3_infra personal.gadgets.peers_apps",
+    "tree": "c3_infra hosts_users.gadgets.peers_apps",
     "door": "debug",
     "routes": []
    },
    {
     "tool": "peers.logcat",
     "legacy": "superapp_logcat",
-    "tree": "c3_infra personal.gadgets.peers_logcat",
+    "tree": "c3_infra hosts_users.gadgets.peers_logcat",
     "door": "debug",
     "routes": []
    },
    {
     "tool": "peers.crashes",
     "legacy": "superapp_crashes",
-    "tree": "c3_infra personal.gadgets.peers_crashes",
+    "tree": "c3_infra hosts_users.gadgets.peers_crashes",
     "door": "debug",
     "routes": []
    },
    {
     "tool": "peers.docs",
     "legacy": "superapp_docs",
-    "tree": "c3_infra personal.gadgets.peers_docs",
+    "tree": "c3_infra hosts_users.gadgets.peers_docs",
     "door": "debug",
     "routes": []
    },
    {
     "tool": "peers.wake",
     "legacy": "superapp_wake",
-    "tree": "c3_infra personal.gadgets.peers_wake",
+    "tree": "c3_infra hosts_users.gadgets.peers_wake",
     "door": "debug",
     "routes": []
    },
    {
     "tool": "peers.call",
     "legacy": "superapp_call",
-    "tree": "c3_infra personal.gadgets.peers_call",
+    "tree": "c3_infra hosts_users.gadgets.peers_call",
     "door": "debug",
     "routes": []
    },
    {
     "tool": "peers.shell",
     "legacy": "superapp_shell",
-    "tree": "c3_infra personal.gadgets.peers_shell",
+    "tree": "c3_infra hosts_users.gadgets.peers_shell",
     "door": "debug",
     "routes": []
    },
    {
     "tool": "peers.logcat_full",
     "legacy": "superapp_logcat_full",
-    "tree": "c3_infra personal.gadgets.peers_logcat_full",
+    "tree": "c3_infra hosts_users.gadgets.peers_logcat_full",
     "door": "debug",
     "routes": []
    },
    {
     "tool": "peers.grant",
     "legacy": "superapp_grant",
-    "tree": "c3_infra personal.gadgets.peers_grant",
+    "tree": "c3_infra hosts_users.gadgets.peers_grant",
     "door": "debug",
     "routes": []
    },
    {
     "tool": "peers.force_stop",
     "legacy": "superapp_force_stop",
-    "tree": "c3_infra personal.gadgets.peers_force_stop",
+    "tree": "c3_infra hosts_users.gadgets.peers_force_stop",
     "door": "debug",
     "routes": []
    },
    {
     "tool": "peers.input",
     "legacy": "superapp_input",
-    "tree": "c3_infra personal.gadgets.peers_input",
+    "tree": "c3_infra hosts_users.gadgets.peers_input",
     "door": "debug",
     "routes": []
    },
    {
     "tool": "peers.screencap",
     "legacy": "superapp_screencap",
-    "tree": "c3_infra personal.gadgets.peers_screencap",
+    "tree": "c3_infra hosts_users.gadgets.peers_screencap",
     "door": "debug",
     "routes": []
    },
    {
     "tool": "peers.adb_pair",
     "legacy": "superapp_adb_pair",
-    "tree": "c3_infra personal.gadgets.peers_adb_pair",
+    "tree": "c3_infra hosts_users.gadgets.peers_adb_pair",
     "door": "debug",
     "routes": []
    },
    {
     "tool": "peers.adb_autoconnect",
     "legacy": "superapp_adb_autoconnect",
-    "tree": "c3_infra personal.gadgets.peers_adb_autoconnect",
+    "tree": "c3_infra hosts_users.gadgets.peers_adb_autoconnect",
     "door": "debug",
     "routes": []
    },
    {
     "tool": "peers.adb_status",
     "legacy": "superapp_adb_status",
-    "tree": "c3_infra personal.gadgets.peers_adb_status",
+    "tree": "c3_infra hosts_users.gadgets.peers_adb_status",
     "door": "debug",
     "routes": []
    },
    {
     "tool": "peers.webview_read",
     "legacy": "superapp_webview_read",
-    "tree": "c3_infra personal.gadgets.peers_webview_read",
+    "tree": "c3_infra hosts_users.gadgets.peers_webview_read",
     "door": "debug",
     "routes": []
    },
    {
     "tool": "peers.webview_click",
     "legacy": "superapp_webview_click",
-    "tree": "c3_infra personal.gadgets.peers_webview_click",
+    "tree": "c3_infra hosts_users.gadgets.peers_webview_click",
     "door": "debug",
     "routes": []
    },
    {
     "tool": "peers.webview_fill",
     "legacy": "superapp_webview_fill",
-    "tree": "c3_infra personal.gadgets.peers_webview_fill",
+    "tree": "c3_infra hosts_users.gadgets.peers_webview_fill",
     "door": "debug",
     "routes": []
    },
    {
     "tool": "peers.webview_navigate",
     "legacy": "superapp_webview_navigate",
-    "tree": "c3_infra personal.gadgets.peers_webview_navigate",
+    "tree": "c3_infra hosts_users.gadgets.peers_webview_navigate",
     "door": "debug",
     "routes": []
    },
    {
     "tool": "peers.webview_tabs",
     "legacy": "superapp_webview_tabs",
-    "tree": "c3_infra personal.gadgets.peers_webview_tabs",
+    "tree": "c3_infra hosts_users.gadgets.peers_webview_tabs",
     "door": "debug",
     "routes": []
    },
    {
     "tool": "peers.webview_scroll",
     "legacy": "superapp_webview_scroll",
-    "tree": "c3_infra personal.gadgets.peers_webview_scroll",
+    "tree": "c3_infra hosts_users.gadgets.peers_webview_scroll",
     "door": "debug",
     "routes": []
    },
    {
     "tool": "peers.webview_screenshot",
     "legacy": "superapp_webview_screenshot",
-    "tree": "c3_infra personal.gadgets.peers_webview_screenshot",
+    "tree": "c3_infra hosts_users.gadgets.peers_webview_screenshot",
     "door": "debug",
     "routes": []
    },
    {
     "tool": "peers.webview_status",
     "legacy": "superapp_webview_status",
-    "tree": "c3_infra personal.gadgets.peers_webview_status",
+    "tree": "c3_infra hosts_users.gadgets.peers_webview_status",
     "door": "debug",
     "routes": []
    },
    {
     "tool": "peers.webview_stop",
     "legacy": "superapp_webview_stop",
-    "tree": "c3_infra personal.gadgets.peers_webview_stop",
+    "tree": "c3_infra hosts_users.gadgets.peers_webview_stop",
     "door": "debug",
     "routes": []
    },
    {
     "tool": "peers.opendive_run_goal",
     "legacy": "superapp_opendive_run_goal",
-    "tree": "c3_infra personal.gadgets.peers_opendive_run_goal",
+    "tree": "c3_infra hosts_users.gadgets.peers_opendive_run_goal",
     "door": "debug",
     "routes": []
    },
    {
     "tool": "peers.webbrain_run_goal",
     "legacy": "superapp_webbrain_run_goal",
-    "tree": "c3_infra personal.gadgets.peers_webbrain_run_goal",
+    "tree": "c3_infra hosts_users.gadgets.peers_webbrain_run_goal",
     "door": "debug",
     "routes": []
    },
    {
     "tool": "obs.debug.phone_public",
     "legacy": null,
-    "tree": "c3_infra personal.gadgets.obs_debug_phone_public",
+    "tree": "c3_infra hosts_users.gadgets.obs_debug_phone_public",
     "door": "mesh",
     "routes": [
      {
@@ -315,7 +315,7 @@
    {
     "tool": "obs.debug.phone_mesh",
     "legacy": null,
-    "tree": "c3_infra personal.gadgets.obs_debug_phone_mesh",
+    "tree": "c3_infra hosts_users.gadgets.obs_debug_phone_mesh",
     "door": "mesh",
     "routes": [
      {
@@ -334,7 +334,7 @@
    {
     "tool": "obs.debug.phone_logs",
     "legacy": null,
-    "tree": "c3_infra personal.gadgets.obs_debug_phone_logs",
+    "tree": "c3_infra hosts_users.gadgets.obs_debug_phone_logs",
     "door": "mesh",
     "routes": [
      {

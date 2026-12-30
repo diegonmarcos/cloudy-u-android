@@ -83,75 +83,75 @@
     },
     {
      "tool": "browser.read",
-     "tree": "c3_infra apis.api_scraper.browser_read",
-     "route": "/infra/apis/api_scraper (no API route: MCP only)",
-     "node": "infra/apis/api_scraper"
+     "tree": "c3_infra prov_services.api_scraper.browser_read",
+     "route": "/infra/prov_services/api_scraper (no API route: MCP only)",
+     "node": "infra/prov_services/api_scraper"
     },
     {
      "tool": "browser.ocr",
-     "tree": "c3_infra apis.api_scraper.browser_ocr",
-     "route": "/infra/apis/api_scraper (no API route: MCP only)",
-     "node": "infra/apis/api_scraper"
+     "tree": "c3_infra prov_services.api_scraper.browser_ocr",
+     "route": "/infra/prov_services/api_scraper (no API route: MCP only)",
+     "node": "infra/prov_services/api_scraper"
     },
     {
      "tool": "browser.json",
-     "tree": "c3_infra apis.api_scraper.browser_json",
-     "route": "/infra/apis/api_scraper (no API route: MCP only)",
-     "node": "infra/apis/api_scraper"
+     "tree": "c3_infra prov_services.api_scraper.browser_json",
+     "route": "/infra/prov_services/api_scraper (no API route: MCP only)",
+     "node": "infra/prov_services/api_scraper"
     },
     {
      "tool": "browser.usage",
-     "tree": "c3_infra apis.api_scraper.browser_usage",
-     "route": "/infra/apis/api_scraper (no API route: MCP only)",
-     "node": "infra/apis/api_scraper"
+     "tree": "c3_infra prov_services.api_scraper.browser_usage",
+     "route": "/infra/prov_services/api_scraper (no API route: MCP only)",
+     "node": "infra/prov_services/api_scraper"
     },
     {
      "tool": "browser.run",
-     "tree": "c3_infra apis.api_scraper.browser_run",
-     "route": "/infra/apis/api_scraper (no API route: MCP only)",
-     "node": "infra/apis/api_scraper"
+     "tree": "c3_infra prov_services.api_scraper.browser_run",
+     "route": "/infra/prov_services/api_scraper (no API route: MCP only)",
+     "node": "infra/prov_services/api_scraper"
     },
     {
      "tool": "obs.debug.cf_api",
-     "tree": "c3_infra domains_row.domains.obs_debug_cf_api",
-     "route": "/infra/domains_row/domains <- /cloud-data/cloudflare-dns",
-     "node": "infra/domains_row/domains"
+     "tree": "c3_infra prov_domains.domains.obs_debug_cf_api",
+     "route": "/infra/prov_domains/domains <- /cloud-data/cloudflare-dns",
+     "node": "infra/prov_domains/domains"
     },
     {
      "tool": "obs.debug.cf_cloudflared",
-     "tree": "c3_infra domains_row.domains.obs_debug_cf_cloudflared",
-     "route": "/infra/domains_row/domains <- /cloud-data/cloudflare-dns",
-     "node": "infra/domains_row/domains"
+     "tree": "c3_infra prov_domains.domains.obs_debug_cf_cloudflared",
+     "route": "/infra/prov_domains/domains <- /cloud-data/cloudflare-dns",
+     "node": "infra/prov_domains/domains"
     },
     {
      "tool": "devops.cf.api_write",
-     "tree": "c3_infra domains_row.domains.devops_cf_api_write",
-     "route": "/infra/domains_row/domains <- /cloud-data/cloudflare-dns",
-     "node": "infra/domains_row/domains"
+     "tree": "c3_infra prov_domains.domains.devops_cf_api_write",
+     "route": "/infra/prov_domains/domains <- /cloud-data/cloudflare-dns",
+     "node": "infra/prov_domains/domains"
     },
     {
      "tool": "devops.cf.tunnel_route_dns",
-     "tree": "c3_infra domains_row.domains.devops_cf_tunnel_route_dns",
-     "route": "/infra/domains_row/domains <- /cloud-data/cloudflare-dns",
-     "node": "infra/domains_row/domains"
+     "tree": "c3_infra prov_domains.domains.devops_cf_tunnel_route_dns",
+     "route": "/infra/prov_domains/domains <- /cloud-data/cloudflare-dns",
+     "node": "infra/prov_domains/domains"
     },
     {
      "tool": "devops.cf.tunnel_route_ip",
-     "tree": "c3_infra domains_row.domains.devops_cf_tunnel_route_ip",
-     "route": "/infra/domains_row/domains <- /cloud-data/cloudflare-dns",
-     "node": "infra/domains_row/domains"
+     "tree": "c3_infra prov_domains.domains.devops_cf_tunnel_route_ip",
+     "route": "/infra/prov_domains/domains <- /cloud-data/cloudflare-dns",
+     "node": "infra/prov_domains/domains"
     },
     {
      "tool": "devops.cf.cloudflared_write",
-     "tree": "c3_infra domains_row.domains.devops_cf_cloudflared_write",
-     "route": "/infra/domains_row/domains <- /cloud-data/cloudflare-dns",
-     "node": "infra/domains_row/domains"
+     "tree": "c3_infra prov_domains.domains.devops_cf_cloudflared_write",
+     "route": "/infra/prov_domains/domains <- /cloud-data/cloudflare-dns",
+     "node": "infra/prov_domains/domains"
     },
     {
      "tool": "devops.cf.wrangler_write",
-     "tree": "c3_infra bare.node_python.devops_cf_wrangler_write",
-     "route": "/infra/bare/node_python (no API route: MCP only)",
-     "node": "infra/bare/node_python"
+     "tree": "c3_infra hosts_container.node_python.devops_cf_wrangler_write",
+     "route": "/infra/hosts_container/node_python (no API route: MCP only)",
+     "node": "infra/hosts_container/node_python"
     },
     {
      "tool": "devops.build.service",
@@ -227,75 +227,75 @@
     },
     {
      "tool": "obs.finops.oci_instances",
-     "tree": "c3_infra bare.providers.obs_finops_oci_instances",
-     "route": "/infra/bare/providers <- /cloud/oci/* /cloud/gcp/*",
-     "node": "infra/bare/providers"
+     "tree": "c3_infra prov_services.providers.obs_finops_oci_instances",
+     "route": "/infra/prov_services/providers <- /cloud/oci/* /cloud/gcp/*",
+     "node": "infra/prov_services/providers"
     },
     {
      "tool": "obs.finops.gcp_instances",
-     "tree": "c3_infra bare.providers.obs_finops_gcp_instances",
-     "route": "/infra/bare/providers <- /cloud/oci/* /cloud/gcp/*",
-     "node": "infra/bare/providers"
+     "tree": "c3_infra prov_services.providers.obs_finops_gcp_instances",
+     "route": "/infra/prov_services/providers <- /cloud/oci/* /cloud/gcp/*",
+     "node": "infra/prov_services/providers"
     },
     {
      "tool": "obs.finops.oci_resources",
-     "tree": "c3_infra bare.providers.obs_finops_oci_resources",
-     "route": "/infra/bare/providers <- /cloud/oci/* /cloud/gcp/*",
-     "node": "infra/bare/providers"
+     "tree": "c3_infra prov_services.providers.obs_finops_oci_resources",
+     "route": "/infra/prov_services/providers <- /cloud/oci/* /cloud/gcp/*",
+     "node": "infra/prov_services/providers"
     },
     {
      "tool": "obs.finops.gcp_resources",
-     "tree": "c3_infra bare.providers.obs_finops_gcp_resources",
-     "route": "/infra/bare/providers <- /cloud/oci/* /cloud/gcp/*",
-     "node": "infra/bare/providers"
+     "tree": "c3_infra prov_services.providers.obs_finops_gcp_resources",
+     "route": "/infra/prov_services/providers <- /cloud/oci/* /cloud/gcp/*",
+     "node": "infra/prov_services/providers"
     },
     {
      "tool": "obs.finops.oci_costs",
-     "tree": "c3_infra bare.providers.obs_finops_oci_costs",
-     "route": "/infra/bare/providers <- /cloud/oci/* /cloud/gcp/*",
-     "node": "infra/bare/providers"
+     "tree": "c3_infra prov_services.providers.obs_finops_oci_costs",
+     "route": "/infra/prov_services/providers <- /cloud/oci/* /cloud/gcp/*",
+     "node": "infra/prov_services/providers"
     },
     {
      "tool": "obs.finops.oci_costs_history",
-     "tree": "c3_infra bare.providers.obs_finops_oci_costs_history",
-     "route": "/infra/bare/providers <- /cloud/oci/* /cloud/gcp/*",
-     "node": "infra/bare/providers"
+     "tree": "c3_infra prov_services.providers.obs_finops_oci_costs_history",
+     "route": "/infra/prov_services/providers <- /cloud/oci/* /cloud/gcp/*",
+     "node": "infra/prov_services/providers"
     },
     {
      "tool": "obs.finops.gcp_costs",
-     "tree": "c3_infra bare.providers.obs_finops_gcp_costs",
-     "route": "/infra/bare/providers <- /cloud/oci/* /cloud/gcp/*",
-     "node": "infra/bare/providers"
+     "tree": "c3_infra prov_services.providers.obs_finops_gcp_costs",
+     "route": "/infra/prov_services/providers <- /cloud/oci/* /cloud/gcp/*",
+     "node": "infra/prov_services/providers"
     },
     {
      "tool": "obs.finops.gcp_costs_history",
-     "tree": "c3_infra bare.providers.obs_finops_gcp_costs_history",
-     "route": "/infra/bare/providers <- /cloud/oci/* /cloud/gcp/*",
-     "node": "infra/bare/providers"
+     "tree": "c3_infra prov_services.providers.obs_finops_gcp_costs_history",
+     "route": "/infra/prov_services/providers <- /cloud/oci/* /cloud/gcp/*",
+     "node": "infra/prov_services/providers"
     },
     {
      "tool": "obs.finops.gcp_costs_by_vm",
-     "tree": "c3_infra bare.providers.obs_finops_gcp_costs_by_vm",
-     "route": "/infra/bare/providers <- /cloud/oci/* /cloud/gcp/*",
-     "node": "infra/bare/providers"
+     "tree": "c3_infra prov_services.providers.obs_finops_gcp_costs_by_vm",
+     "route": "/infra/prov_services/providers <- /cloud/oci/* /cloud/gcp/*",
+     "node": "infra/prov_services/providers"
     },
     {
      "tool": "obs.finops.aws_instances",
-     "tree": "c3_infra bare.providers.obs_finops_aws_instances",
-     "route": "/infra/bare/providers <- /cloud/oci/* /cloud/gcp/*",
-     "node": "infra/bare/providers"
+     "tree": "c3_infra prov_services.providers.obs_finops_aws_instances",
+     "route": "/infra/prov_services/providers <- /cloud/oci/* /cloud/gcp/*",
+     "node": "infra/prov_services/providers"
     },
     {
      "tool": "obs.finops.aws_resources",
-     "tree": "c3_infra bare.providers.obs_finops_aws_resources",
-     "route": "/infra/bare/providers <- /cloud/oci/* /cloud/gcp/*",
-     "node": "infra/bare/providers"
+     "tree": "c3_infra prov_services.providers.obs_finops_aws_resources",
+     "route": "/infra/prov_services/providers <- /cloud/oci/* /cloud/gcp/*",
+     "node": "infra/prov_services/providers"
     },
     {
      "tool": "obs.finops.aws_costs",
-     "tree": "c3_infra bare.providers.obs_finops_aws_costs",
-     "route": "/infra/bare/providers <- /cloud/oci/* /cloud/gcp/*",
-     "node": "infra/bare/providers"
+     "tree": "c3_infra prov_services.providers.obs_finops_aws_costs",
+     "route": "/infra/prov_services/providers <- /cloud/oci/* /cloud/gcp/*",
+     "node": "infra/prov_services/providers"
     },
     {
      "tool": "obs.finops.cloud_summary",
@@ -311,39 +311,39 @@
     },
     {
      "tool": "obs.finops.vps",
-     "tree": "c3_infra bare.providers.obs_finops_vps",
-     "route": "/infra/bare/providers <- /cloud/oci/* /cloud/gcp/*",
-     "node": "infra/bare/providers"
+     "tree": "c3_infra prov_services.providers.obs_finops_vps",
+     "route": "/infra/prov_services/providers <- /cloud/oci/* /cloud/gcp/*",
+     "node": "infra/prov_services/providers"
     },
     {
      "tool": "obs.finops.services",
-     "tree": "c3_infra bare.providers.obs_finops_services",
-     "route": "/infra/bare/providers <- /cloud/oci/* /cloud/gcp/*",
-     "node": "infra/bare/providers"
+     "tree": "c3_infra prov_services.providers.obs_finops_services",
+     "route": "/infra/prov_services/providers <- /cloud/oci/* /cloud/gcp/*",
+     "node": "infra/prov_services/providers"
     },
     {
      "tool": "obs.finops.assets",
-     "tree": "c3_infra bare.providers.obs_finops_assets",
-     "route": "/infra/bare/providers <- /cloud/oci/* /cloud/gcp/*",
-     "node": "infra/bare/providers"
+     "tree": "c3_infra prov_services.providers.obs_finops_assets",
+     "route": "/infra/prov_services/providers <- /cloud/oci/* /cloud/gcp/*",
+     "node": "infra/prov_services/providers"
     },
     {
      "tool": "devops.front.build",
-     "tree": "c3_infra bare.node_python.devops_front_build",
-     "route": "/infra/bare/node_python (no API route: MCP only)",
-     "node": "infra/bare/node_python"
+     "tree": "c3_infra hosts_container.node_python.devops_front_build",
+     "route": "/infra/hosts_container/node_python (no API route: MCP only)",
+     "node": "infra/hosts_container/node_python"
     },
     {
      "tool": "devops.front.dev_server",
-     "tree": "c3_infra bare.node_python.devops_front_dev_server",
-     "route": "/infra/bare/node_python (no API route: MCP only)",
-     "node": "infra/bare/node_python"
+     "tree": "c3_infra hosts_container.node_python.devops_front_dev_server",
+     "route": "/infra/hosts_container/node_python (no API route: MCP only)",
+     "node": "infra/hosts_container/node_python"
     },
     {
      "tool": "devops.front.deploy",
-     "tree": "c3_infra bare.node_python.devops_front_deploy",
-     "route": "/infra/bare/node_python (no API route: MCP only)",
-     "node": "infra/bare/node_python"
+     "tree": "c3_infra hosts_container.node_python.devops_front_deploy",
+     "route": "/infra/hosts_container/node_python (no API route: MCP only)",
+     "node": "infra/hosts_container/node_python"
     },
     {
      "tool": "obs.health.cloud",
@@ -431,23 +431,23 @@
     },
     {
      "tool": "peers.mesh_health",
-     "tree": "c3_infra personal.gadgets.peers_mesh_health",
-     "route": "/infra/personal/gadgets (no API route: MCP only)",
-     "node": "infra/personal/gadgets",
+     "tree": "c3_infra hosts_users.gadgets.peers_mesh_health",
+     "route": "/infra/hosts_users/gadgets (no API route: MCP only)",
+     "node": "infra/hosts_users/gadgets",
      "legacy": "superapp_mesh_health"
     },
     {
      "tool": "peers.mesh_tools",
-     "tree": "c3_infra personal.gadgets.peers_mesh_tools",
-     "route": "/infra/personal/gadgets (no API route: MCP only)",
-     "node": "infra/personal/gadgets",
+     "tree": "c3_infra hosts_users.gadgets.peers_mesh_tools",
+     "route": "/infra/hosts_users/gadgets (no API route: MCP only)",
+     "node": "infra/hosts_users/gadgets",
      "legacy": "superapp_mesh_tools"
     },
     {
      "tool": "peers.mesh_call",
-     "tree": "c3_infra personal.gadgets.peers_mesh_call",
-     "route": "/infra/personal/gadgets (no API route: MCP only)",
-     "node": "infra/personal/gadgets",
+     "tree": "c3_infra hosts_users.gadgets.peers_mesh_call",
+     "route": "/infra/hosts_users/gadgets (no API route: MCP only)",
+     "node": "infra/hosts_users/gadgets",
      "legacy": "superapp_mesh_call"
     },
     {
@@ -530,27 +530,27 @@
     },
     {
      "tool": "obs.debug.vm_network",
-     "tree": "c3_infra bare.machines.obs_debug_vm_network",
-     "route": "/infra/bare/machines <- /vms/:/start /vms/:/stop /vms/:/reset /vms/:/backup +1",
-     "node": "infra/bare/machines"
+     "tree": "c3_infra hosts_kernel.machines.obs_debug_vm_network",
+     "route": "/infra/hosts_kernel/machines <- /vms/:/start /vms/:/stop /vms/:/reset /vms/:/backup +1",
+     "node": "infra/hosts_kernel/machines"
     },
     {
      "tool": "obs.debug.vm_top",
-     "tree": "c3_infra bare.machines.obs_debug_vm_top",
-     "route": "/infra/bare/machines <- /vms/:/start /vms/:/stop /vms/:/reset /vms/:/backup +1",
-     "node": "infra/bare/machines"
+     "tree": "c3_infra hosts_kernel.machines.obs_debug_vm_top",
+     "route": "/infra/hosts_kernel/machines <- /vms/:/start /vms/:/stop /vms/:/reset /vms/:/backup +1",
+     "node": "infra/hosts_kernel/machines"
     },
     {
      "tool": "obs.debug.vm_disk",
-     "tree": "c3_infra bare.machines.obs_debug_vm_disk",
-     "route": "/infra/bare/machines <- /vms/:/start /vms/:/stop /vms/:/reset /vms/:/backup +1",
-     "node": "infra/bare/machines"
+     "tree": "c3_infra hosts_kernel.machines.obs_debug_vm_disk",
+     "route": "/infra/hosts_kernel/machines <- /vms/:/start /vms/:/stop /vms/:/reset /vms/:/backup +1",
+     "node": "infra/hosts_kernel/machines"
     },
     {
      "tool": "obs.debug.vm_journal",
-     "tree": "c3_infra bare.machines.obs_debug_vm_journal",
-     "route": "/infra/bare/machines <- /vms/:/start /vms/:/stop /vms/:/reset /vms/:/backup +1",
-     "node": "infra/bare/machines"
+     "tree": "c3_infra hosts_kernel.machines.obs_debug_vm_journal",
+     "route": "/infra/hosts_kernel/machines <- /vms/:/start /vms/:/stop /vms/:/reset /vms/:/backup +1",
+     "node": "infra/hosts_kernel/machines"
     },
     {
      "tool": "obs.debug.test",
@@ -560,9 +560,9 @@
     },
     {
      "tool": "obs.debug.vm_status",
-     "tree": "c3_infra bare.machines.obs_debug_vm_status",
-     "route": "/infra/bare/machines <- /vms/:/start /vms/:/stop /vms/:/reset /vms/:/backup +1",
-     "node": "infra/bare/machines"
+     "tree": "c3_infra hosts_kernel.machines.obs_debug_vm_status",
+     "route": "/infra/hosts_kernel/machines <- /vms/:/start /vms/:/stop /vms/:/reset /vms/:/backup +1",
+     "node": "infra/hosts_kernel/machines"
     },
     {
      "tool": "obs.debug.report",
@@ -644,21 +644,21 @@
     },
     {
      "tool": "devops.ssh.check",
-     "tree": "c3_infra bare.machines.devops_ssh_check",
-     "route": "/infra/bare/machines <- /vms/:/start /vms/:/stop /vms/:/reset /vms/:/backup +1",
-     "node": "infra/bare/machines"
+     "tree": "c3_infra hosts_kernel.machines.devops_ssh_check",
+     "route": "/infra/hosts_kernel/machines <- /vms/:/start /vms/:/stop /vms/:/reset /vms/:/backup +1",
+     "node": "infra/hosts_kernel/machines"
     },
     {
      "tool": "devops.ssh.exec",
-     "tree": "c3_infra bare.machines.devops_ssh_exec",
-     "route": "/infra/bare/machines <- /vms/:/start /vms/:/stop /vms/:/reset /vms/:/backup +1",
-     "node": "infra/bare/machines"
+     "tree": "c3_infra hosts_kernel.machines.devops_ssh_exec",
+     "route": "/infra/hosts_kernel/machines <- /vms/:/start /vms/:/stop /vms/:/reset /vms/:/backup +1",
+     "node": "infra/hosts_kernel/machines"
     },
     {
      "tool": "devops.ssh.ps",
-     "tree": "c3_infra bare.machines.devops_ssh_ps",
-     "route": "/infra/bare/machines <- /vms/:/start /vms/:/stop /vms/:/reset /vms/:/backup +1",
-     "node": "infra/bare/machines"
+     "tree": "c3_infra hosts_kernel.machines.devops_ssh_ps",
+     "route": "/infra/hosts_kernel/machines <- /vms/:/start /vms/:/stop /vms/:/reset /vms/:/backup +1",
+     "node": "infra/hosts_kernel/machines"
     },
     {
      "tool": "devops.docker.ps",
@@ -758,63 +758,63 @@
     },
     {
      "tool": "devops.docker.system_df",
-     "tree": "c3_infra bare.storage.devops_docker_system_df",
-     "route": "/infra/bare/storage (no API route: MCP only)",
-     "node": "infra/bare/storage"
+     "tree": "c3_infra st_shared.storage.devops_docker_system_df",
+     "route": "/infra/st_shared/storage (no API route: MCP only)",
+     "node": "infra/st_shared/storage"
     },
     {
      "tool": "devops.docker.volume_ls",
-     "tree": "c3_infra bare.storage.devops_docker_volume_ls",
-     "route": "/infra/bare/storage (no API route: MCP only)",
-     "node": "infra/bare/storage"
+     "tree": "c3_infra st_shared.storage.devops_docker_volume_ls",
+     "route": "/infra/st_shared/storage (no API route: MCP only)",
+     "node": "infra/st_shared/storage"
     },
     {
      "tool": "devops.docker.volume_rm",
-     "tree": "c3_infra bare.storage.devops_docker_volume_rm",
-     "route": "/infra/bare/storage (no API route: MCP only)",
-     "node": "infra/bare/storage"
+     "tree": "c3_infra st_shared.storage.devops_docker_volume_rm",
+     "route": "/infra/st_shared/storage (no API route: MCP only)",
+     "node": "infra/st_shared/storage"
     },
     {
      "tool": "devops.docker.image_prune",
-     "tree": "c3_infra bare.storage.devops_docker_image_prune",
-     "route": "/infra/bare/storage (no API route: MCP only)",
-     "node": "infra/bare/storage"
+     "tree": "c3_infra st_shared.storage.devops_docker_image_prune",
+     "route": "/infra/st_shared/storage (no API route: MCP only)",
+     "node": "infra/st_shared/storage"
     },
     {
      "tool": "devops.vm.grow_root",
-     "tree": "c3_infra bare.machines.devops_vm_grow_root",
-     "route": "/infra/bare/machines <- /vms/:/start /vms/:/stop /vms/:/reset /vms/:/backup +1",
-     "node": "infra/bare/machines"
+     "tree": "c3_infra hosts_kernel.machines.devops_vm_grow_root",
+     "route": "/infra/hosts_kernel/machines <- /vms/:/start /vms/:/stop /vms/:/reset /vms/:/backup +1",
+     "node": "infra/hosts_kernel/machines"
     },
     {
      "tool": "devops.vm.start",
-     "tree": "c3_infra bare.machines.devops_vm_start",
-     "route": "/infra/bare/machines <- /vms/:/start /vms/:/stop /vms/:/reset /vms/:/backup +1",
-     "node": "infra/bare/machines"
+     "tree": "c3_infra hosts_kernel.machines.devops_vm_start",
+     "route": "/infra/hosts_kernel/machines <- /vms/:/start /vms/:/stop /vms/:/reset /vms/:/backup +1",
+     "node": "infra/hosts_kernel/machines"
     },
     {
      "tool": "devops.vm.stop",
-     "tree": "c3_infra bare.machines.devops_vm_stop",
-     "route": "/infra/bare/machines <- /vms/:/start /vms/:/stop /vms/:/reset /vms/:/backup +1",
-     "node": "infra/bare/machines"
+     "tree": "c3_infra hosts_kernel.machines.devops_vm_stop",
+     "route": "/infra/hosts_kernel/machines <- /vms/:/start /vms/:/stop /vms/:/reset /vms/:/backup +1",
+     "node": "infra/hosts_kernel/machines"
     },
     {
      "tool": "devops.vm.reset",
-     "tree": "c3_infra bare.machines.devops_vm_reset",
-     "route": "/infra/bare/machines <- /vms/:/start /vms/:/stop /vms/:/reset /vms/:/backup +1",
-     "node": "infra/bare/machines"
+     "tree": "c3_infra hosts_kernel.machines.devops_vm_reset",
+     "route": "/infra/hosts_kernel/machines <- /vms/:/start /vms/:/stop /vms/:/reset /vms/:/backup +1",
+     "node": "infra/hosts_kernel/machines"
     },
     {
      "tool": "devops.vm.console",
-     "tree": "c3_infra bare.machines.devops_vm_console",
-     "route": "/infra/bare/machines <- /vms/:/start /vms/:/stop /vms/:/reset /vms/:/backup +1",
-     "node": "infra/bare/machines"
+     "tree": "c3_infra hosts_kernel.machines.devops_vm_console",
+     "route": "/infra/hosts_kernel/machines <- /vms/:/start /vms/:/stop /vms/:/reset /vms/:/backup +1",
+     "node": "infra/hosts_kernel/machines"
     },
     {
      "tool": "devops.vm.drain",
-     "tree": "c3_infra bare.machines.devops_vm_drain",
-     "route": "/infra/bare/machines <- /vms/:/start /vms/:/stop /vms/:/reset /vms/:/backup +1",
-     "node": "infra/bare/machines"
+     "tree": "c3_infra hosts_kernel.machines.devops_vm_drain",
+     "route": "/infra/hosts_kernel/machines <- /vms/:/start /vms/:/stop /vms/:/reset /vms/:/backup +1",
+     "node": "infra/hosts_kernel/machines"
     },
     {
      "tool": "devops.container.start",
@@ -854,203 +854,203 @@
     },
     {
      "tool": "peers.apps",
-     "tree": "c3_infra personal.gadgets.peers_apps",
-     "route": "/infra/personal/gadgets (no API route: MCP only)",
-     "node": "infra/personal/gadgets",
+     "tree": "c3_infra hosts_users.gadgets.peers_apps",
+     "route": "/infra/hosts_users/gadgets (no API route: MCP only)",
+     "node": "infra/hosts_users/gadgets",
      "legacy": "superapp_apps"
     },
     {
      "tool": "peers.logcat",
-     "tree": "c3_infra personal.gadgets.peers_logcat",
-     "route": "/infra/personal/gadgets (no API route: MCP only)",
-     "node": "infra/personal/gadgets",
+     "tree": "c3_infra hosts_users.gadgets.peers_logcat",
+     "route": "/infra/hosts_users/gadgets (no API route: MCP only)",
+     "node": "infra/hosts_users/gadgets",
      "legacy": "superapp_logcat"
     },
     {
      "tool": "peers.crashes",
-     "tree": "c3_infra personal.gadgets.peers_crashes",
-     "route": "/infra/personal/gadgets (no API route: MCP only)",
-     "node": "infra/personal/gadgets",
+     "tree": "c3_infra hosts_users.gadgets.peers_crashes",
+     "route": "/infra/hosts_users/gadgets (no API route: MCP only)",
+     "node": "infra/hosts_users/gadgets",
      "legacy": "superapp_crashes"
     },
     {
      "tool": "peers.docs",
-     "tree": "c3_infra personal.gadgets.peers_docs",
-     "route": "/infra/personal/gadgets (no API route: MCP only)",
-     "node": "infra/personal/gadgets",
+     "tree": "c3_infra hosts_users.gadgets.peers_docs",
+     "route": "/infra/hosts_users/gadgets (no API route: MCP only)",
+     "node": "infra/hosts_users/gadgets",
      "legacy": "superapp_docs"
     },
     {
      "tool": "peers.wake",
-     "tree": "c3_infra personal.gadgets.peers_wake",
-     "route": "/infra/personal/gadgets (no API route: MCP only)",
-     "node": "infra/personal/gadgets",
+     "tree": "c3_infra hosts_users.gadgets.peers_wake",
+     "route": "/infra/hosts_users/gadgets (no API route: MCP only)",
+     "node": "infra/hosts_users/gadgets",
      "legacy": "superapp_wake"
     },
     {
      "tool": "peers.call",
-     "tree": "c3_infra personal.gadgets.peers_call",
-     "route": "/infra/personal/gadgets (no API route: MCP only)",
-     "node": "infra/personal/gadgets",
+     "tree": "c3_infra hosts_users.gadgets.peers_call",
+     "route": "/infra/hosts_users/gadgets (no API route: MCP only)",
+     "node": "infra/hosts_users/gadgets",
      "legacy": "superapp_call"
     },
     {
      "tool": "peers.shell",
-     "tree": "c3_infra personal.gadgets.peers_shell",
-     "route": "/infra/personal/gadgets (no API route: MCP only)",
-     "node": "infra/personal/gadgets",
+     "tree": "c3_infra hosts_users.gadgets.peers_shell",
+     "route": "/infra/hosts_users/gadgets (no API route: MCP only)",
+     "node": "infra/hosts_users/gadgets",
      "legacy": "superapp_shell"
     },
     {
      "tool": "peers.logcat_full",
-     "tree": "c3_infra personal.gadgets.peers_logcat_full",
-     "route": "/infra/personal/gadgets (no API route: MCP only)",
-     "node": "infra/personal/gadgets",
+     "tree": "c3_infra hosts_users.gadgets.peers_logcat_full",
+     "route": "/infra/hosts_users/gadgets (no API route: MCP only)",
+     "node": "infra/hosts_users/gadgets",
      "legacy": "superapp_logcat_full"
     },
     {
      "tool": "peers.grant",
-     "tree": "c3_infra personal.gadgets.peers_grant",
-     "route": "/infra/personal/gadgets (no API route: MCP only)",
-     "node": "infra/personal/gadgets",
+     "tree": "c3_infra hosts_users.gadgets.peers_grant",
+     "route": "/infra/hosts_users/gadgets (no API route: MCP only)",
+     "node": "infra/hosts_users/gadgets",
      "legacy": "superapp_grant"
     },
     {
      "tool": "peers.force_stop",
-     "tree": "c3_infra personal.gadgets.peers_force_stop",
-     "route": "/infra/personal/gadgets (no API route: MCP only)",
-     "node": "infra/personal/gadgets",
+     "tree": "c3_infra hosts_users.gadgets.peers_force_stop",
+     "route": "/infra/hosts_users/gadgets (no API route: MCP only)",
+     "node": "infra/hosts_users/gadgets",
      "legacy": "superapp_force_stop"
     },
     {
      "tool": "peers.input",
-     "tree": "c3_infra personal.gadgets.peers_input",
-     "route": "/infra/personal/gadgets (no API route: MCP only)",
-     "node": "infra/personal/gadgets",
+     "tree": "c3_infra hosts_users.gadgets.peers_input",
+     "route": "/infra/hosts_users/gadgets (no API route: MCP only)",
+     "node": "infra/hosts_users/gadgets",
      "legacy": "superapp_input"
     },
     {
      "tool": "peers.screencap",
-     "tree": "c3_infra personal.gadgets.peers_screencap",
-     "route": "/infra/personal/gadgets (no API route: MCP only)",
-     "node": "infra/personal/gadgets",
+     "tree": "c3_infra hosts_users.gadgets.peers_screencap",
+     "route": "/infra/hosts_users/gadgets (no API route: MCP only)",
+     "node": "infra/hosts_users/gadgets",
      "legacy": "superapp_screencap"
     },
     {
      "tool": "peers.adb_pair",
-     "tree": "c3_infra personal.gadgets.peers_adb_pair",
-     "route": "/infra/personal/gadgets (no API route: MCP only)",
-     "node": "infra/personal/gadgets",
+     "tree": "c3_infra hosts_users.gadgets.peers_adb_pair",
+     "route": "/infra/hosts_users/gadgets (no API route: MCP only)",
+     "node": "infra/hosts_users/gadgets",
      "legacy": "superapp_adb_pair"
     },
     {
      "tool": "peers.adb_autoconnect",
-     "tree": "c3_infra personal.gadgets.peers_adb_autoconnect",
-     "route": "/infra/personal/gadgets (no API route: MCP only)",
-     "node": "infra/personal/gadgets",
+     "tree": "c3_infra hosts_users.gadgets.peers_adb_autoconnect",
+     "route": "/infra/hosts_users/gadgets (no API route: MCP only)",
+     "node": "infra/hosts_users/gadgets",
      "legacy": "superapp_adb_autoconnect"
     },
     {
      "tool": "peers.adb_status",
-     "tree": "c3_infra personal.gadgets.peers_adb_status",
-     "route": "/infra/personal/gadgets (no API route: MCP only)",
-     "node": "infra/personal/gadgets",
+     "tree": "c3_infra hosts_users.gadgets.peers_adb_status",
+     "route": "/infra/hosts_users/gadgets (no API route: MCP only)",
+     "node": "infra/hosts_users/gadgets",
      "legacy": "superapp_adb_status"
     },
     {
      "tool": "peers.webview_read",
-     "tree": "c3_infra personal.gadgets.peers_webview_read",
-     "route": "/infra/personal/gadgets (no API route: MCP only)",
-     "node": "infra/personal/gadgets",
+     "tree": "c3_infra hosts_users.gadgets.peers_webview_read",
+     "route": "/infra/hosts_users/gadgets (no API route: MCP only)",
+     "node": "infra/hosts_users/gadgets",
      "legacy": "superapp_webview_read"
     },
     {
      "tool": "peers.webview_click",
-     "tree": "c3_infra personal.gadgets.peers_webview_click",
-     "route": "/infra/personal/gadgets (no API route: MCP only)",
-     "node": "infra/personal/gadgets",
+     "tree": "c3_infra hosts_users.gadgets.peers_webview_click",
+     "route": "/infra/hosts_users/gadgets (no API route: MCP only)",
+     "node": "infra/hosts_users/gadgets",
      "legacy": "superapp_webview_click"
     },
     {
      "tool": "peers.webview_fill",
-     "tree": "c3_infra personal.gadgets.peers_webview_fill",
-     "route": "/infra/personal/gadgets (no API route: MCP only)",
-     "node": "infra/personal/gadgets",
+     "tree": "c3_infra hosts_users.gadgets.peers_webview_fill",
+     "route": "/infra/hosts_users/gadgets (no API route: MCP only)",
+     "node": "infra/hosts_users/gadgets",
      "legacy": "superapp_webview_fill"
     },
     {
      "tool": "peers.webview_navigate",
-     "tree": "c3_infra personal.gadgets.peers_webview_navigate",
-     "route": "/infra/personal/gadgets (no API route: MCP only)",
-     "node": "infra/personal/gadgets",
+     "tree": "c3_infra hosts_users.gadgets.peers_webview_navigate",
+     "route": "/infra/hosts_users/gadgets (no API route: MCP only)",
+     "node": "infra/hosts_users/gadgets",
      "legacy": "superapp_webview_navigate"
     },
     {
      "tool": "peers.webview_tabs",
-     "tree": "c3_infra personal.gadgets.peers_webview_tabs",
-     "route": "/infra/personal/gadgets (no API route: MCP only)",
-     "node": "infra/personal/gadgets",
+     "tree": "c3_infra hosts_users.gadgets.peers_webview_tabs",
+     "route": "/infra/hosts_users/gadgets (no API route: MCP only)",
+     "node": "infra/hosts_users/gadgets",
      "legacy": "superapp_webview_tabs"
     },
     {
      "tool": "peers.webview_scroll",
-     "tree": "c3_infra personal.gadgets.peers_webview_scroll",
-     "route": "/infra/personal/gadgets (no API route: MCP only)",
-     "node": "infra/personal/gadgets",
+     "tree": "c3_infra hosts_users.gadgets.peers_webview_scroll",
+     "route": "/infra/hosts_users/gadgets (no API route: MCP only)",
+     "node": "infra/hosts_users/gadgets",
      "legacy": "superapp_webview_scroll"
     },
     {
      "tool": "peers.webview_screenshot",
-     "tree": "c3_infra personal.gadgets.peers_webview_screenshot",
-     "route": "/infra/personal/gadgets (no API route: MCP only)",
-     "node": "infra/personal/gadgets",
+     "tree": "c3_infra hosts_users.gadgets.peers_webview_screenshot",
+     "route": "/infra/hosts_users/gadgets (no API route: MCP only)",
+     "node": "infra/hosts_users/gadgets",
      "legacy": "superapp_webview_screenshot"
     },
     {
      "tool": "peers.webview_status",
-     "tree": "c3_infra personal.gadgets.peers_webview_status",
-     "route": "/infra/personal/gadgets (no API route: MCP only)",
-     "node": "infra/personal/gadgets",
+     "tree": "c3_infra hosts_users.gadgets.peers_webview_status",
+     "route": "/infra/hosts_users/gadgets (no API route: MCP only)",
+     "node": "infra/hosts_users/gadgets",
      "legacy": "superapp_webview_status"
     },
     {
      "tool": "peers.webview_stop",
-     "tree": "c3_infra personal.gadgets.peers_webview_stop",
-     "route": "/infra/personal/gadgets (no API route: MCP only)",
-     "node": "infra/personal/gadgets",
+     "tree": "c3_infra hosts_users.gadgets.peers_webview_stop",
+     "route": "/infra/hosts_users/gadgets (no API route: MCP only)",
+     "node": "infra/hosts_users/gadgets",
      "legacy": "superapp_webview_stop"
     },
     {
      "tool": "peers.opendive_run_goal",
-     "tree": "c3_infra personal.gadgets.peers_opendive_run_goal",
-     "route": "/infra/personal/gadgets (no API route: MCP only)",
-     "node": "infra/personal/gadgets",
+     "tree": "c3_infra hosts_users.gadgets.peers_opendive_run_goal",
+     "route": "/infra/hosts_users/gadgets (no API route: MCP only)",
+     "node": "infra/hosts_users/gadgets",
      "legacy": "superapp_opendive_run_goal"
     },
     {
      "tool": "peers.webbrain_run_goal",
-     "tree": "c3_infra personal.gadgets.peers_webbrain_run_goal",
-     "route": "/infra/personal/gadgets (no API route: MCP only)",
-     "node": "infra/personal/gadgets",
+     "tree": "c3_infra hosts_users.gadgets.peers_webbrain_run_goal",
+     "route": "/infra/hosts_users/gadgets (no API route: MCP only)",
+     "node": "infra/hosts_users/gadgets",
      "legacy": "superapp_webbrain_run_goal"
     },
     {
      "tool": "obs.debug.phone_public",
-     "tree": "c3_infra personal.gadgets.obs_debug_phone_public",
-     "route": "/infra/personal/gadgets (no API route: MCP only)",
-     "node": "infra/personal/gadgets"
+     "tree": "c3_infra hosts_users.gadgets.obs_debug_phone_public",
+     "route": "/infra/hosts_users/gadgets (no API route: MCP only)",
+     "node": "infra/hosts_users/gadgets"
     },
     {
      "tool": "obs.debug.phone_mesh",
-     "tree": "c3_infra personal.gadgets.obs_debug_phone_mesh",
-     "route": "/infra/personal/gadgets (no API route: MCP only)",
-     "node": "infra/personal/gadgets"
+     "tree": "c3_infra hosts_users.gadgets.obs_debug_phone_mesh",
+     "route": "/infra/hosts_users/gadgets (no API route: MCP only)",
+     "node": "infra/hosts_users/gadgets"
     },
     {
      "tool": "obs.debug.phone_logs",
-     "tree": "c3_infra personal.gadgets.obs_debug_phone_logs",
-     "route": "/infra/personal/gadgets (no API route: MCP only)",
-     "node": "infra/personal/gadgets"
+     "tree": "c3_infra hosts_users.gadgets.obs_debug_phone_logs",
+     "route": "/infra/hosts_users/gadgets (no API route: MCP only)",
+     "node": "infra/hosts_users/gadgets"
     },
     {
      "tool": "plugin.plugin.list",
@@ -1186,21 +1186,21 @@
     },
     {
      "tool": "devops.vm.read_file",
-     "tree": "c3_infra bare.machines.devops_vm_read_file",
-     "route": "/infra/bare/machines <- /vms/:/start /vms/:/stop /vms/:/reset /vms/:/backup +1",
-     "node": "infra/bare/machines"
+     "tree": "c3_infra hosts_kernel.machines.devops_vm_read_file",
+     "route": "/infra/hosts_kernel/machines <- /vms/:/start /vms/:/stop /vms/:/reset /vms/:/backup +1",
+     "node": "infra/hosts_kernel/machines"
     },
     {
      "tool": "devops.vm.read_tree",
-     "tree": "c3_infra bare.machines.devops_vm_read_tree",
-     "route": "/infra/bare/machines <- /vms/:/start /vms/:/stop /vms/:/reset /vms/:/backup +1",
-     "node": "infra/bare/machines"
+     "tree": "c3_infra hosts_kernel.machines.devops_vm_read_tree",
+     "route": "/infra/hosts_kernel/machines <- /vms/:/start /vms/:/stop /vms/:/reset /vms/:/backup +1",
+     "node": "infra/hosts_kernel/machines"
     },
     {
      "tool": "devops.vm.write_file",
-     "tree": "c3_infra bare.machines.devops_vm_write_file",
-     "route": "/infra/bare/machines <- /vms/:/start /vms/:/stop /vms/:/reset /vms/:/backup +1",
-     "node": "infra/bare/machines"
+     "tree": "c3_infra hosts_kernel.machines.devops_vm_write_file",
+     "route": "/infra/hosts_kernel/machines <- /vms/:/start /vms/:/stop /vms/:/reset /vms/:/backup +1",
+     "node": "infra/hosts_kernel/machines"
     },
     {
      "tool": "devops.docker.env_tz",
