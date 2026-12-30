@@ -41,6 +41,7 @@ object VCards {
             org = all("ORG").firstOrNull()?.trimEnd(';').orEmpty(),
             title = all("TITLE").firstOrNull().orEmpty(),
             urls = all("URL"),
+            rawId = all("UID").firstOrNull().orEmpty(),
         )
     }
 }
