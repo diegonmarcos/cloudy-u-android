@@ -14,8 +14,8 @@ package com.diegonmarcos.superapp.fleetconfig
  * Anything that does not parse is "unknown" — never a guess.
  *
  * #2216 pure Kotlin in src/commonMain, so the APK and the wasm compile this one file: the URL rule and the parsing live
- * only here. The transport is each platform's: the APK's blocking GET is [fetchReleaseSidecar] (src/main BuiltFromFetch.kt),
- * the browser's is libs:ui-nav-bars' wasm platformReleaseCommit over libs:platform's fetch.
+ * only here. The APK fetches it with [fetchReleaseSidecar] (src/main BuiltFromFetch.kt); the browser twin does not request it,
+ * because the release download sends no CORS header (libs:ui-nav-bars' wasm platformReleaseCommit answers null).
  */
 object BuiltFrom {
     const val UNKNOWN = "unknown"
