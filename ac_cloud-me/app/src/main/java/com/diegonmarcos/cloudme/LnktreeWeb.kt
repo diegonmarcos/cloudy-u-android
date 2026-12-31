@@ -144,7 +144,7 @@ object LnktreeCache {
      * startup action (staged refetch, swapped in atomically; no swap of the shown page); a file the copy lacks is added to the page's
      * manifest and stored. Nothing here runs for a fresh, complete copy.
      */
-    private fun ttlBackground(ctx: Context, s: LnktreeCacheStore, pageId: String, url: String, pageUrl: String, user: Boolean = false) {
+    fun ttlBackground(ctx: Context, s: LnktreeCacheStore, pageId: String, url: String, pageUrl: String, user: Boolean = false) {
         // #2238 a pull-down's refill has a key and a thread of its own: it has just deleted the page's documents, so it must not be dropped (or queued) behind the page's
         // still-running fill, which has already stored its main document and will not store it again (the offline copy stayed gone)
         val key = if (user) "user $pageId $url" else "$pageId $url"

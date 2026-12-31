@@ -138,11 +138,11 @@ private fun hexColor(hex: String) = Color(0xFF000000 or (hex.removePrefix("#").t
 /** The published copy of the tree: [cached] is the last one read, [fetch] the current one (throws with the reason), [keep] caches it. */
 class HeritageSource(val cached: () -> String?, val fetch: suspend () -> String, val keep: (String) -> Unit)
 
-/** #2467 the published tree: [url] is public, read with no credential; [fallback] (the private copy, null where no credential reaches it) only when that fails. */
-suspend fun heritageFetch(url: String, get: suspend (String) -> FleetReply, fallback: suspend () -> String? = { null }): String {
+/** #2467 the published tree on the web build: [url] is public, read with no credential. */
+suspend fun heritageFetch(url: String, get: suspend (String) -> FleetReply): String {
     val r = get(url)
     if (r.ok) return r.body
-    return fallback() ?: error(if (r.code < 0) r.body else "HTTP ${r.code}")
+    error(if (r.code < 0) r.body else "HTTP ${r.code}")
 }
 
 /**
