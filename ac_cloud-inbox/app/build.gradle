@@ -153,8 +153,8 @@ dependencies {
     implementation 'org.matrix.rustcomponents:crypto-android:26.12.17'
     // #2498 the sound of a call: the WebRTC project's own library as published for Android; BSD-3-Clause.
     implementation 'io.github.webrtc-sdk:android:144.7559.09'
-    // #2498 HKDF for Matrix secret storage: Google's Tink, at the version security-crypto already packages; Apache-2.0.
-    implementation 'com.google.crypto.tink:tink-android:1.8.0'
+    // #2498 Matrix secret storage and encrypted attachments: matrix-sdk-crypto's own types behind UniFFI, built from vault/ by cargo.
+    implementation project(':vault')
     implementation 'androidx.activity:activity-compose:1.9.3'
     implementation 'androidx.core:core-ktx:1.13.1'
     implementation 'androidx.appcompat:appcompat:1.7.0'
@@ -164,6 +164,17 @@ dependencies {
     testImplementation platform('androidx.compose:compose-bom:2025.11.01')
     testImplementation 'androidx.compose.ui:ui-test-junit4'
     debugImplementation 'androidx.compose.ui:ui-test-manifest'   // createComposeRule's ComponentActivity
+}
+
+// #2498 the JVM tests load :vault's build for the runner: it, and the desktop JNA (the version crypto-android resolves to)
+configurations.create('jnaHost') { transitive = false }
+dependencies {
+    jnaHost 'net.java.dev.jna:jna:5.18.1'
+    testImplementation files(configurations.jnaHost)
+}
+tasks.withType(Test).configureEach {
+    dependsOn ':vault:cargoHostBuild'
+    systemProperty 'jna.library.path', new File(project(':vault').layout.buildDirectory.get().asFile, 'cargo-host/debug').absolutePath
 }
 
 tasks.withType(Test).configureEach {

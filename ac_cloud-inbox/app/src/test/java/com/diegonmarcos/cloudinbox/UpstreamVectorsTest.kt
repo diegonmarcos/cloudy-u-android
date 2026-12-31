@@ -4,6 +4,7 @@ import java.math.BigInteger
 import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.PBEKeySpec
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -11,8 +12,8 @@ import org.junit.Test
 
 /*
  * #2498 the test vectors of the maintained implementation, matrix-rust-sdk's matrix-sdk-crypto (Apache-2.0):
- * secret_storage.rs (from_account_data_and_base58, from_account_data_and_passphrase) and attachments.rs (real_decrypt,
- * decrypt_invalid_hash). The key is derived here with the platform; the app's code opens the account data and the file.
+ * secret_storage.rs (from_account_data_and_base58, from_account_data_and_passphrase, base58_parsing) and attachments.rs
+ * (real_decrypt, decrypt_invalid_hash). The key is derived here with the platform; the app's code opens the account data and the file.
  */
 class UpstreamVectorsTest {
     private val cipher = SpecCipher()
@@ -47,6 +48,20 @@ class UpstreamVectorsTest {
         val salt = "IuLnH7S85YtZmkkBJKwNUKxWF42g9O1H"
         assertEquals(true, opens(description, pbkdf2("It's a secret to everybody", salt, 10)))
         assertEquals(false, opens(description, pbkdf2("It's a secret to nobody", salt, 10)))
+    }
+
+    @Test fun `base58 parsing`() {
+        val decoded = intArrayOf(
+            159, 189, 70, 187, 52, 81, 113, 198, 246, 2, 44, 154, 37, 213, 104, 27, 165, 78, 236,
+            106, 108, 73, 83, 243, 173, 192, 185, 110, 157, 145, 173, 163,
+        ).map { it.toByte() }.toByteArray()
+        assertArrayEquals(decoded, cipher.recoveryKey("EsT           pRvZTnjck8    YrhRAtw XLS84Nr2r9S9LGAWDaExVAPBvLRK   "))
+        listOf(
+            "EsTpRvZTnjck8YrhRAtwXLS84Nr2r9S9LGAWDaExVAPBvLRk", // parity
+            "AATpRvZTnjck8YrhRAtwXLS84Nr2r9S9LGAWDaExVAPBvLRk", // prefix
+            "AATpRvZTnjck8YrhRAtwXLS84Nr2r9S9", // length
+            "AATpRvZTnjck8YrhRAtwXLS84Nr0OIl", // not base58
+        ).forEach { assertNull(it, cipher.recoveryKey(it)) }
     }
 
     private val data = intArrayOf(

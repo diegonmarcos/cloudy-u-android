@@ -30,7 +30,7 @@ def hostBuild = tasks.register('cargoHostBuild', Exec) {
     inputs.files(crate)
     outputs.dir(hostDir)
     environment 'CARGO_TARGET_DIR', hostDir.absolutePath
-    commandLine 'cargo', 'build', '--features', 'bindgen'
+    commandLine 'cargo', 'build', '--locked', '--features', 'bindgen'
 }
 
 def bindgen = tasks.register('uniffiBindgen', Exec) {
@@ -89,7 +89,7 @@ def rustTasks = abis.findAll { abi, triple -> abi in wanted }.collect { abi, tri
         environment "AR_${triple.replace('-', '_')}", "${ndk}/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ar"
         // 16 KB page size (Android 15+): LOAD segments aligned to 16 KB whatever the NDK default is (page-size guard).
         environment "CARGO_TARGET_${envTriple}_RUSTFLAGS", '-C link-arg=-Wl,-z,max-page-size=16384'
-        commandLine 'cargo', 'build', '--release', '--lib', '--target', triple
+        commandLine 'cargo', 'build', '--locked', '--release', '--lib', '--target', triple
         def built = new File(targetDir, "${triple}/release/libinbox_vault.so")
         def out = new File(jniOut, abi)
         doFirst {

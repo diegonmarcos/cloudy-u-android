@@ -116,7 +116,8 @@ private class OlmCrypto(private val machine: OlmMachine) : CryptoEngine, TrustEn
     }
 
     override suspend fun keyBytes(text: String, salt: String, rounds: Int): ByteArray? = withContext(Dispatchers.IO) {
-        val key = if (salt.isEmpty()) parsed(text) else runCatching { BackupRecoveryKey.fromPassphrase(text, salt, rounds) }.getOrNull()
+        if (salt.isEmpty()) return@withContext SpecCipher().recoveryKey(text)
+        val key = runCatching { BackupRecoveryKey.fromPassphrase(text, salt, rounds) }.getOrNull()
         key?.let { Base64.decode(it.toBase64(), Base64.DEFAULT) }
     }
 

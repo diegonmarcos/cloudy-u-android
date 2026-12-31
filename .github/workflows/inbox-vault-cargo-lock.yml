@@ -96,9 +96,9 @@ jobs:
           GITHUB_ACTOR: ${{ github.actor }}
         run: |
           t=$(date +%s)
-          gradle -Pinbox.vault=true :vault:testDebugUnitTest --no-daemon --build-cache --console=plain
+          gradle :vault:testDebugUnitTest --no-daemon --build-cache --console=plain
           echo "host build, bindings, test: $(( $(date +%s) - t )) s"
-          gradle -Pinbox.vault=true :vault:assembleRelease --no-daemon --build-cache --console=plain
+          gradle :vault:assembleRelease --no-daemon --build-cache --console=plain
           echo "with both ABIs: $(( $(date +%s) - t )) s"
           ls -l vault/build/rustJniLibs/*/
 
