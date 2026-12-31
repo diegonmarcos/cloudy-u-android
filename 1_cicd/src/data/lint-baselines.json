@@ -50,6 +50,7 @@
    "ktlint:no-unused-imports": 22
   },
   "ab_cloud-libs-shared/libs/browser-core-rs": {},
+  "ab_cloud-libs-shared/libs/c3-stores": {},
   "ab_cloud-libs-shared/libs/cad-3dm": {},
   "ab_cloud-libs-shared/libs/cad-brep": {},
   "ab_cloud-libs-shared/libs/cad-core": {},
@@ -251,7 +252,7 @@
    "detekt:InstanceOfCheckForException": 3,
    "detekt:PrintStackTrace": 4,
    "ktlint:no-semi": 3,
-   "ktlint:no-unused-imports": 8
+   "ktlint:no-unused-imports": 6
   },
   "ac_cloud-canvas": {},
   "ac_cloud-chat": {
@@ -287,9 +288,6 @@
   "ac_cloud-keyboard": {
    "ktlint:no-unused-imports": 4
   },
-  "ac_cloud-kg-store": {
-   "ktlint:no-unused-imports": 5
-  },
   "ac_cloud-mail": {
    "detekt:InstanceOfCheckForException": 19,
    "ktlint:no-unused-imports": 101
@@ -300,7 +298,7 @@
    "ktlint:parse-or-internal-error": 1
   },
   "ac_cloud-me": {
-   "ktlint:no-unused-imports": 25,
+   "ktlint:no-unused-imports": 10,
    "ktlint:parse-or-internal-error": 1
   },
   "ac_cloud-media-center": {
@@ -315,7 +313,7 @@
    "ktlint:parse-or-internal-error": 1
   },
   "ac_cloud-news": {
-   "ktlint:no-unused-imports": 5
+   "ktlint:no-unused-imports": 1
   },
   "ac_cloud-nix-on-droid": {},
   "ac_cloud-notes": {
@@ -325,7 +323,7 @@
   },
   "ac_cloud-office": {},
   "ac_cloud-search": {
-   "ktlint:no-unused-imports": 53
+   "ktlint:no-unused-imports": 42
   },
   "ac_cloud-shopping": {},
   "ac_cloud-store": {

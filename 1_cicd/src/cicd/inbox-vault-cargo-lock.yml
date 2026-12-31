@@ -1,0 +1,127 @@
+name: "Maintenance -> Cloud Inbox :vault: build it and its test; its Cargo.lock and licence entries committed by the bot"
+
+# #2498 ac_cloud-inbox/vault: no cargo runs outside CI, so its lock is generated HERE, the licence entries of every crate are added
+# (the pattern of mail-core-cargo-lock.yml, #1837), the licence guard must pass, and the module must build: its bindings, the
+# libraries for both ABIs and its JVM test. Only then is anything committed (one explicit path list, [skip ci]). Dispatch only.
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: inbox-vault-cargo-lock
+  cancel-in-progress: false
+
+jobs:
+  lock:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+
+      - name: Android build environment (JDK, SDK, Gradle with cache; throwaway keystore, nothing is signed)
+        uses: ./.github/actions/android-compile-env
+        with:
+          app: ac_cloud-inbox
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,x86_64-linux-android
+
+      - name: Generate the lock and the licence entries
+        run: |
+          set -euo pipefail
+          crate=ac_cloud-inbox/vault
+          cp licenses/inventory.json "$RUNNER_TEMP/inventory.before.json"
+          [ -f "$crate/Cargo.lock" ] || (cd "$crate" && cargo generate-lockfile)
+          (cd "$crate" && cargo metadata --format-version 1 --all-features --locked > "$RUNNER_TEMP/meta.json")
+          python3 -I - "$crate/Cargo.lock" "$RUNNER_TEMP/meta.json" <<'PY'
+          import json, sys
+          lock, meta = sys.argv[1], sys.argv[2]
+          p = "licenses/curated.json"
+          cur = json.load(open(p, encoding="utf-8"))
+          if lock not in cur["cargo_lockfiles"]:
+              cur["cargo_lockfiles"].append(lock)
+          for pk in json.load(open(meta))["packages"]:
+              if not pk.get("source"):
+                  continue                                  # the workspace's own crate is own code
+              lic = (pk.get("license") or "").replace("/", " OR ").strip()
+              if not lic:
+                  sys.exit("crate %s declares no licence (license_file only): decide it by hand in curated.json" % pk["name"])
+              old = cur["cargo_licences"].get(pk["name"])
+              if old and old["licence"] != lic:
+                  print("note: %s keeps its curated licence %r (cargo metadata says %r)" % (pk["name"], old["licence"], lic))
+                  continue
+              cur["cargo_licences"][pk["name"]] = {"licence": lic}
+          cur["cargo_licences"] = dict(sorted(cur["cargo_licences"].items()))
+          with open(p, "w", encoding="utf-8") as h:
+              json.dump(cur, h, indent=1, ensure_ascii=False)
+              h.write("\n")
+          PY
+          # the inventory discovers lock files with `git ls-files`: an untracked lock is invisible to it (and to `check`)
+          git add -N -- "$crate/Cargo.lock"
+          python3 1_cicd/src/scripts/cloud-android-licence-inventory.py refresh . --offline
+          python3 -I - "$RUNNER_TEMP/inventory.before.json" <<'PY'
+          import json, sys
+          old = json.load(open(sys.argv[1], encoding="utf-8"))
+          p = "licenses/inventory.json"
+          new = json.load(open(p, encoding="utf-8"))
+          # keep every existing entry as committed; only the crates the new lock adds are taken from the offline refresh
+          new["entries"] = {k: (old["entries"][k] if k in old["entries"] else v) for k, v in new["entries"].items()}
+          with open(p, "w", encoding="utf-8") as h:
+              json.dump(new, h, indent=1, sort_keys=False, ensure_ascii=False)
+              h.write("\n")
+          PY
+          python3 1_cicd/src/scripts/cloud-android-licence-inventory.py check .
+          git --no-pager diff --stat
+
+      - name: The lock as resolved (kept even when the build below fails)
+        uses: actions/upload-artifact@v4
+        with:
+          name: inbox-vault-cargo-lock
+          path: ac_cloud-inbox/vault/Cargo.lock
+
+      - name: Build the module and run its test
+        working-directory: ac_cloud-inbox
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.BITWARDEN_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
+          GITHUB_ACTOR: ${{ github.actor }}
+        run: |
+          t=$(date +%s)
+          gradle :vault:testDebugUnitTest --no-daemon --build-cache --console=plain
+          echo "host build, bindings, test: $(( $(date +%s) - t )) s"
+          gradle :vault:assembleRelease --no-daemon --build-cache --console=plain
+          echo "with both ABIs: $(( $(date +%s) - t )) s"
+          ls -l vault/build/rustJniLibs/*/
+
+      - name: Commit and push (the generated-files bot pattern)
+        run: |
+          set -euo pipefail
+          paths="ac_cloud-inbox/vault/Cargo.lock licenses/curated.json licenses/inventory.json"
+          if git diff --quiet -- $paths && [ -z "$(git status --porcelain -- $paths)" ]; then echo "already committed and complete"; exit 0; fi
+          git add -- $paths
+          git -c user.name="github-actions[bot]" -c user.email="noreply@anthropic.com" \
+            commit -m "ci(generated): Cloud Inbox vault Cargo.lock and its licence inventory entries via run ${GITHUB_RUN_ID} [skip ci]"
+          pushed=0
+          for try in 1 2 3 4 5; do
+            if git push origin HEAD:main; then pushed=1; break; fi
+            echo "push $try lost the race; re-applying on the new main"
+            sleep $((try * 5))
+            git diff --name-only HEAD~1 HEAD > "$RUNNER_TEMP/derived.list"
+            tar cf "$RUNNER_TEMP/derived.tar" -T "$RUNNER_TEMP/derived.list"
+            git fetch --depth=1 origin main
+            git reset -q --hard origin/main
+            tar xf "$RUNNER_TEMP/derived.tar"
+            git add -- $paths
+            git -c user.name="github-actions[bot]" -c user.email="noreply@anthropic.com" \
+              commit -q -m "ci(generated): Cloud Inbox vault Cargo.lock and its licence inventory entries via run ${GITHUB_RUN_ID} [skip ci]"
+          done
+          [ "$pushed" = 1 ] || { echo "::error::could not push after 5 tries"; exit 1; }

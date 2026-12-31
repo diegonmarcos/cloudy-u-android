@@ -54,8 +54,9 @@ class DeclarationsTest {
         assertEquals(sections.first().id, Declarations.sectionOf("no-such-tab"))
     }
 
-    @Test fun `the bar reads Calc, Sheet, Home, Measure, Tools and Configs is the one page off it`() {
-        assertEquals(listOf("Calc", "Sheet", "Home", "Measure", "Tools"), Declarations.sections.map { it.label })
+    @Test fun `the bar reads Calc, Sheet, Measure, Tools, Home is in the first row and Configs is off the bar`() {
+        assertEquals(listOf("Calc", "Sheet", "Measure", "Tools"), Declarations.sections.map { it.label })
+        assertEquals("Home is a declared section off the bar", "Home", Declarations.nav.section("home")?.label)
         val configs = Declarations.configsTab
         assertEquals("configs", configs?.id)
         assertTrue("Configs is not on the bar", Declarations.sections.none { it.id == configs?.section })

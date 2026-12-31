@@ -142,10 +142,13 @@
     "health_mail-reconcile": {
       "cmd": "python3 src/dags/test_health_mail-reconcile.py"
     },
+    "ops_repo-clone-cleanup": {"cmd": "python3 src/dags/test_ops_repo-clone-cleanup.py", "_doc": "#2492 one-off cleanup: only what has a copy elsewhere is removed, archived first where it is not a cache; a dry run changes nothing; mutants red."},
+    "ops_retire-paca": {"cmd": "python3 src/dags/test_ops_retire-paca.py", "_doc": "paca retirement one-shot: no container removed unless the backup restored from the store matches; named volumes are only listed and read."},
     "health_service-endpoints": {"cmd": "python3 src/dags/test_health_service-endpoints.py"},
     "alert-message-format": {"cmd": "python3 src/dags/test_alert-message-format.py"},
     "ops_backup-offsite": {"cmd": "python3 src/dags/test_ops_backup-offsite.py"},
     "ops_git-drive-backup": {"cmd": "python3 src/dags/test_ops_git-drive-backup.py"},
+    "dev_commits-feed": {"cmd": "python3 src/dags/test_dev_commits-feed.py", "_doc": "#2243 #2478 commits channel by head SHA and the compare API, each commit once; mutants red."},
     "ops_backup-mail": {"cmd": "python3 src/dags/test_ops_backup-mail.py", "_doc": "#2235 #2473 mail-store backup to Drive; mutants red."},
     "health_ntfy-mattermost-sync": {"cmd": "python3 src/dags/test_health_ntfy-mattermost-sync.py"},
     "report-routing": {"cmd": "python3 src/dags/test_report-routing.py", "_doc": "#2348 ops reports and the deploy digest go to info_digest, never an alert topic; declared VMs, no placeholder; retired proof DAGs stay gone; mutants red."},

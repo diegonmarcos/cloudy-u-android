@@ -55,8 +55,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cloud-browser/"
    ],
-   "sha": "12716c5d",
-   "date": "2026-12-30T19:14:47Z"
+   "sha": "122ab0c3",
+   "date": "2026-12-30T20:27:56Z"
   },
   {
    "name": "cloud-c3",
@@ -75,8 +75,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cloud-c3/"
    ],
-   "sha": "d62e9238",
-   "date": "2026-12-30T19:21:58Z"
+   "sha": "6abaa1b6",
+   "date": "2026-12-30T23:48:36Z"
   },
   {
    "name": "cloud-c3-webserver",
@@ -95,8 +95,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cloud-c3-webserver/"
    ],
-   "sha": "1cb412a7",
-   "date": "2026-12-30T19:02:15Z"
+   "sha": "a8b7066a",
+   "date": "2026-12-30T22:58:43Z"
   },
   {
    "name": "cloud-calc",
@@ -115,8 +115,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cloud-calc/"
    ],
-   "sha": "2a53806a",
-   "date": "2026-12-30T18:59:59Z"
+   "sha": "830698b1",
+   "date": "2026-12-30T20:46:27Z"
   },
   {
    "name": "cloud-camera",
@@ -135,8 +135,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cloud-camera/"
    ],
-   "sha": "3cdc2449",
-   "date": "2026-12-30T18:23:26Z"
+   "sha": "7754cb95",
+   "date": "2026-12-30T23:34:47Z"
   },
   {
    "name": "cloud-canvas",
@@ -155,8 +155,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cloud-canvas/"
    ],
-   "sha": "c83bf6db",
-   "date": "2026-12-30T18:39:42Z"
+   "sha": "7e4577a3",
+   "date": "2026-12-30T22:45:42Z"
   },
   {
    "name": "cloud-chat",
@@ -211,8 +211,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cloud-contacts/"
    ],
-   "sha": "90f4c5d3",
-   "date": "2026-12-30T14:15:02Z"
+   "sha": "846fea7a",
+   "date": "2026-12-30T21:03:12Z"
   },
   {
    "name": "cloud-dialer",
@@ -241,14 +241,16 @@
    "cat1": "Repos",
    "cat2": "Android",
    "cat3": "",
-   "framework": "",
-   "declared": false,
-   "kind": "none",
+   "framework": "Kotlin/Wasm · Compose Multiplatform",
+   "declared": true,
+   "kind": "wasm",
    "target": "",
-   "reason": "#2463: the web bridge is deleted (owner order); this app is listed in WebApps again when its Kotlin Multiplatform module builds its own wasm.",
-   "urls": [],
-   "sha": "",
-   "date": ""
+   "reason": "",
+   "urls": [
+    "diegonmarcos.github.io/cloud-web/apps/cloud-drive/"
+   ],
+   "sha": "030ff7ef",
+   "date": "2026-12-30T23:45:38Z"
   },
   {
    "name": "cloud-gallery",
@@ -285,8 +287,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cloud-inbox/"
    ],
-   "sha": "b32ac890",
-   "date": "2026-12-30T19:19:24Z"
+   "sha": "270af26a",
+   "date": "2026-12-30T23:20:43Z"
   },
   {
    "name": "cloud-keyboard",
@@ -323,8 +325,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cloud-kg-store/"
    ],
-   "sha": "f9da848f",
-   "date": "2026-12-30T18:21:41Z"
+   "sha": "f85ec622",
+   "date": "2026-12-30T22:45:40Z"
   },
   {
    "name": "cloud-mail",
@@ -343,8 +345,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cloud-mail/"
    ],
-   "sha": "40d0c99d",
-   "date": "2026-12-30T13:50:59Z"
+   "sha": "6a35e592",
+   "date": "2026-12-30T22:56:15Z"
   },
   {
    "name": "cloud-matrix",
@@ -381,8 +383,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cloud-me/"
    ],
-   "sha": "bdd9f091",
-   "date": "2026-12-30T18:28:23Z"
+   "sha": "c8dc1c79",
+   "date": "2026-12-30T23:21:14Z"
   },
   {
    "name": "cloud-media-center",
@@ -401,8 +403,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cloud-media-center/"
    ],
-   "sha": "f5bae4dc",
-   "date": "2026-12-30T19:09:05Z"
+   "sha": "3fea9c0f",
+   "date": "2026-12-30T21:47:44Z"
   },
   {
    "name": "cloud-myterminal",
@@ -421,8 +423,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cloud-myterminal/"
    ],
-   "sha": "2bfce69a",
-   "date": "2026-12-30T18:29:20Z"
+   "sha": "757c2e55",
+   "date": "2026-12-30T21:05:14Z"
   },
   {
    "name": "cloud-nav",
@@ -433,14 +435,16 @@
    "cat1": "Repos",
    "cat2": "Android",
    "cat3": "",
-   "framework": "",
-   "declared": false,
-   "kind": "none",
+   "framework": "Kotlin/Wasm · Compose Multiplatform",
+   "declared": true,
+   "kind": "wasm",
    "target": "",
-   "reason": "#2463: the web bridge is deleted (owner order); this app is listed in WebApps again when its Kotlin Multiplatform module builds its own wasm.",
-   "urls": [],
-   "sha": "",
-   "date": ""
+   "reason": "",
+   "urls": [
+    "diegonmarcos.github.io/cloud-web/apps/cloud-nav/"
+   ],
+   "sha": "4a37ba56",
+   "date": "2026-12-30T23:35:24Z"
   },
   {
    "name": "cloud-news",
@@ -451,14 +455,16 @@
    "cat1": "Repos",
    "cat2": "Android",
    "cat3": "",
-   "framework": "",
-   "declared": false,
-   "kind": "none",
+   "framework": "Kotlin/Wasm · Compose Multiplatform",
+   "declared": true,
+   "kind": "wasm",
    "target": "",
-   "reason": "#2463: the web bridge is deleted (owner order); this app is listed in WebApps again when its Kotlin Multiplatform module builds its own wasm.",
-   "urls": [],
-   "sha": "",
-   "date": ""
+   "reason": "",
+   "urls": [
+    "diegonmarcos.github.io/cloud-web/apps/cloud-news/"
+   ],
+   "sha": "f58c2fd4",
+   "date": "2026-12-30T22:58:30Z"
   },
   {
    "name": "cloud-terminal-nix",
@@ -477,8 +483,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cloud-terminal-nix/"
    ],
-   "sha": "83671552",
-   "date": "2026-12-30T18:21:13Z"
+   "sha": "3c2f1ff2",
+   "date": "2026-12-30T20:01:10Z"
   },
   {
    "name": "cloud-notes",
@@ -551,8 +557,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cloud-shopping/"
    ],
-   "sha": "5dfd70f9",
-   "date": "2026-12-30T12:40:45Z"
+   "sha": "a45a3d26",
+   "date": "2026-12-30T20:57:55Z"
   },
   {
    "name": "cloud-store",
@@ -571,8 +577,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cloud-store/"
    ],
-   "sha": "008b1b26",
-   "date": "2026-12-30T17:33:50Z"
+   "sha": "7578a387",
+   "date": "2026-12-30T21:15:56Z"
   },
   {
    "name": "cloud-superintel",
@@ -627,8 +633,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cloud-terminal-termux/"
    ],
-   "sha": "47c31a58",
-   "date": "2026-12-30T17:35:19Z"
+   "sha": "2fb7b857",
+   "date": "2026-12-30T20:00:27Z"
   },
   {
    "name": "cloud-tools-small-llms",
@@ -647,8 +653,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cloud-tools-small-llms/"
    ],
-   "sha": "4fcfbac0",
-   "date": "2026-12-30T17:03:07Z"
+   "sha": "9d5f48fd",
+   "date": "2026-12-30T22:40:56Z"
   },
   {
    "name": "cloud-vault",
@@ -685,8 +691,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cloud-wallet/"
    ],
-   "sha": "281fb2de",
-   "date": "2026-12-30T18:29:32Z"
+   "sha": "d355305b",
+   "date": "2026-12-30T20:31:50Z"
   },
   {
    "name": "cloud-wiki",
@@ -705,8 +711,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cloud-wiki/"
    ],
-   "sha": "16e93f4a",
-   "date": "2026-12-30T18:03:20Z"
+   "sha": "3b323e28",
+   "date": "2026-12-30T22:46:21Z"
   },
   {
    "name": "cg-omniverse",
@@ -725,8 +731,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cg-omniverse/"
    ],
-   "sha": "55c6b359",
-   "date": "2026-12-30T16:36:51Z"
+   "sha": "4871bc4a",
+   "date": "2026-12-30T20:35:52Z"
   },
   {
    "name": "cg-zirkusverse",
@@ -745,8 +751,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cg-zirkusverse/"
    ],
-   "sha": "5e1d778f",
-   "date": "2026-12-30T16:33:39Z"
+   "sha": "303900c5",
+   "date": "2026-12-30T21:49:09Z"
   },
   {
    "name": "capital-stack-finterminal",
@@ -783,8 +789,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/hardtech-biomed/"
    ],
-   "sha": "a3edb1ae",
-   "date": "2026-12-30T13:02:37Z"
+   "sha": "e23b188f",
+   "date": "2026-12-30T20:32:22Z"
   },
   {
    "name": "hardtech-cad",
@@ -803,8 +809,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/hardtech-cad/"
    ],
-   "sha": "c8119a46",
-   "date": "2026-12-30T13:53:59Z"
+   "sha": "56ade9f4",
+   "date": "2026-12-30T20:33:12Z"
   }
  ],
  "js": [

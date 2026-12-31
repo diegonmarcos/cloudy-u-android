@@ -6,6 +6,10 @@
          SuperApp's DNS menu applies). -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- #2502 Phone > Apps is an index of EVERY installed app (package, version, permissions, components): on Android 11+
+         PackageManager shows only the packages named in <queries> without this permission. -->
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+
     <queries>
         <!-- Where results open (build.json::open_with, resolved from the fleet manifest): without
              this line cloud-browser is invisible on API 30+ and every link would go elsewhere. -->

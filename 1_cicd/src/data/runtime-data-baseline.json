@@ -326,7 +326,6 @@
   "ac_cloud-gallery/app/build.gradle.kts": 1,
   "ac_cloud-inbox/app/build.gradle": 1,
   "ac_cloud-keyboard/app/build.gradle": 1,
-  "ac_cloud-kg-store/app/build.gradle": 5,
   "ac_cloud-mail/app/build.gradle.kts": 4,
   "ac_cloud-me/app/build.gradle": 7,
   "ac_cloud-myterminal/hub/build.gradle": 6,

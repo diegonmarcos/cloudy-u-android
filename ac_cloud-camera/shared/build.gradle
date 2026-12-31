@@ -14,6 +14,8 @@ kotlin {
         namespace = 'cld.camera.shared'
         compileSdk = 37
         minSdk = 29
+        // the APK and its unit tests run on Java 17: without this the classes take the build JDK's version
+        compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
     }
     sourceSets {
         commonMain.dependencies {
@@ -26,6 +28,7 @@ kotlin {
             implementation 'org.jetbrains.compose.runtime:runtime:1.9.3'
             implementation 'org.jetbrains.compose.ui:ui:1.9.3'
             implementation 'org.jetbrains.compose.foundation:foundation:1.9.3'
+            implementation 'org.jetbrains.compose.animation:animation:1.9.3'
             implementation 'org.jetbrains.compose.material3:material3:1.9.0'
             implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.10.0'
             implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0'

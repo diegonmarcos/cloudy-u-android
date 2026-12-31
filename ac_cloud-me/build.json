@@ -3302,24 +3302,54 @@
         "data/web/geo-stats.html",
         "data/web/geo-timeline.html",
         "data/web/repos-explorer.html",
-        "data/web/repos-explorer.json",
         "data/web/repos-tree.html"
-      ],
-      "web/geo-img": [
-        "data/web/geo-img"
       ],
       "repos": [
         "data/repos/repos.outline.json"
+      ],
+      "health": [
+        "data/health/health_home.json",
+        "data/health/health_formulas.json",
+        "data/health/health_plan.json",
+        "data/health/health_workout.json"
       ],
       "web/trackers": [
         "data/web/trackers"
       ]
     },
+    "remote_images": {
+      "_doc": "#2490 size budget: the APK packs data/web/geo-img, the web page does not. The build points the Collections page's photo folder (`var P='geo-img/'`) at `base`, the same folder of this public repository at the commit being built ({ref}), so the photos are read at run time as data. A page that no longer names the folder fails the build.",
+      "page": "web/geo-collections.html",
+      "folder": "data/web/geo-img",
+      "base": "https://raw.githubusercontent.com/diegonmarcos/cloudy-u-android/{ref}/ac_cloud-me/data/web/geo-img/"
+    },
+    "unavailable": [
+      {"page": "acct-providers", "seam": "KEYSTORE", "reason": "This page reads and writes the credential store that only this phone holds, and hands values to the other apps over their IPC doors."},
+      {"page": "acct-keys", "seam": "KEYSTORE", "reason": "This page reads and writes the credential store that only this phone holds, and hands values to the other apps over their IPC doors."},
+      {"page": "acct-tokens", "seam": "KEYSTORE", "reason": "This page reads and writes the credential store that only this phone holds, and hands values to the other apps over their IPC doors."},
+      {"page": "acct-grants", "seam": "KEYSTORE", "reason": "This page reads and writes the credential store that only this phone holds, and hands values to the other apps over their IPC doors."},
+      {"page": "acct-import", "seam": "FILES", "reason": "This page reads and writes the credential store that only this phone holds, and hands values to the other apps over their IPC doors."},
+      {"page": "backup", "seam": "FILES", "reason": "The encrypted backup is written to a drive or folder picked on the phone, with a key held in the phone's Keystore."},
+      {"page": "ha-backup", "seam": "FILES", "reason": "The encrypted backup is written to a drive or folder picked on the phone, with a key held in the phone's Keystore."},
+      {"page": "devices-mesh", "seam": "IPC", "reason": "This page works on this phone and its peers: it reads the fleet's devices through the phone's own network and the credential store on it."},
+      {"page": "devices-peer-control", "seam": "IPC", "reason": "This page works on this phone and its peers: it reads the fleet's devices through the phone's own network and the credential store on it."},
+      {"page": "devices-backup", "seam": "IPC", "reason": "This page works on this phone and its peers: it reads the fleet's devices through the phone's own network and the credential store on it."},
+      {"page": "devices-setup", "seam": "IPC", "reason": "This page works on this phone and its peers: it reads the fleet's devices through the phone's own network and the credential store on it."},
+      {"page": "connect", "seam": "IPC", "reason": "Connecting a provider runs the sign-in on the phone and asks Cloud Drive and the credential store there which repos the phone reaches."},
+      {"page": "profile-repos", "seam": "IPC", "reason": "This page lists, pulls and clones the repositories Cloud Drive holds on the phone, over the apps' IPC door."},
+      {"page": "sync", "seam": "IPC", "reason": "Syncing writes the declared values into each app on the phone over IPC and reads them back."},
+      {"page": "pf-connect", "seam": "IPC", "reason": "Connecting a provider runs the sign-in on the phone and asks Cloud Drive and the credential store there which repos the phone reaches."},
+      {"page": "pf-repos-all", "seam": "IPC", "reason": "This page lists, pulls and clones the repositories Cloud Drive holds on the phone, over the apps' IPC door."},
+      {"page": "pf-repos-cloudme", "seam": "IPC", "reason": "This page lists, pulls and clones the repositories Cloud Drive holds on the phone, over the apps' IPC door."},
+      {"page": "pf-sync", "seam": "IPC", "reason": "Syncing writes the declared values into each app on the phone over IPC and reads them back."},
+      {"page": "cache", "seam": "STORAGE", "reason": "This page measures and clears what Cloud Me has cached on the phone."}
+    ],
     "testers": [
       "test-me-web.sh"
     ],
     "docs": {
       "sections.json": "build.json::ui.sections",
+      "unavailable.json": "build.json::web.unavailable",
       "bottom_nav.json": "build.json::ui.bottom_nav",
       "lnktree_cache.json": "build.json::ui.lnktree_cache",
       "frame_refused.json": "build.json::web.frame_refused",

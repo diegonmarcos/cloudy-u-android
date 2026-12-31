@@ -34,7 +34,7 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 APP="$(cd "$HERE/.." && pwd)"
 FAILURES=0
 for f in build.json core/src/commonMain/kotlin/com/diegonmarcos/cloudsearch/core/agents/Runner.kt core/src/commonMain/kotlin/com/diegonmarcos/cloudsearch/core/agents/Llm.kt \
-         app/src/main/java/com/diegonmarcos/cloudsearch/ui/AgentsPages.kt app/src/main/java/com/diegonmarcos/cloudsearch/data/AgentData.kt; do
+         app/src/commonMain/kotlin/com/diegonmarcos/cloudsearch/ui/AgentsPages.kt app/src/main/java/com/diegonmarcos/cloudsearch/data/AgentData.kt; do
     [ -f "$APP/$f" ] || { echo "ERROR missing source: $APP/$f - this tester is unrun, not passing"; exit 1; }
 done
 CHECK="$(mktemp)"
@@ -47,11 +47,21 @@ bad = []
 K = os.path.join(app, "app", "src", "main", "java", "com", "diegonmarcos", "cloudsearch")
 C, CJVM, CWEB = [os.path.join(app, "core", "src", s, "kotlin", "com", "diegonmarcos", "cloudsearch", "core") for s in ("commonMain", "main", "wasmJsMain")]
 
+# #2502 the app's Kotlin lives in four roots: the phone's (src/main, src/androidMain), the shared commonMain, and src/assistant (libs:ai)
+roots = [K] + [os.path.join(app, "app", "src", s, "kotlin", "com", "diegonmarcos", "cloudsearch") for s in ("commonMain", "assistant", "androidMain")]
+
+def af(rel):
+    return next((p for p in (os.path.join(r, rel) for r in roots) if os.path.isfile(p)), os.path.join(K, rel))
+
+def app_kts():
+    return sorted(p for r in roots for p in glob.glob(os.path.join(r, "**", "*.kt"), recursive=True))
+
 def code(p):
     return "\n".join(l for l in open(p, encoding="utf-8").read().split("\n") if not re.match(r"\s*(\*|//|/\*)", l))
 
 agent_core = sorted(glob.glob(os.path.join(C, "agents", "*.kt")) + [os.path.join(C, "Cloud.kt")])
-agent_app = [os.path.join(K, x) for x in ("ui/AgentsPages.kt", "ui/ReportsPages.kt", "ui/CloudPages.kt", "data/AgentData.kt", "data/AgentService.kt", "debugapi/SearchDebugApi.kt")]
+agent_app = [af(x) for x in ("ui/AgentsPages.kt", "ui/ReportsPages.kt", "ui/CloudPages.kt", "data/AgentData.kt", "data/AgentService.kt", "debugapi/SearchDebugApi.kt",
+                             "data/AgentServiceAndroid.kt", "data/AgentStores.kt")]
 agent_all = agent_core + agent_app
 
 # D1
@@ -73,17 +83,21 @@ for p in agent_all:
 
 # D2
 posts = []
-for p in sorted(glob.glob(os.path.join(K, "**", "*.kt"), recursive=True)) + sorted(p for d in (C, CJVM, CWEB) for p in glob.glob(os.path.join(d, "**", "*.kt"), recursive=True)):
+for p in app_kts() + sorted(p for d in (C, CJVM, CWEB) for p in glob.glob(os.path.join(d, "**", "*.kt"), recursive=True)):
     for m in re.finditer(r'\.post\(([^,]*),', code(p)):
         posts.append((os.path.relpath(p, app), m.group(1).strip()))
 want = [("app/src/main/java/com/diegonmarcos/cloudsearch/data/SearchAi.kt", "url"), ("core/src/commonMain/kotlin/com/diegonmarcos/cloudsearch/core/agents/Llm.kt", "ai.chatUrl"),
         ("core/src/commonMain/kotlin/com/diegonmarcos/cloudsearch/core/Cgc.kt", "url")]
+# #2502 the Cloud pages' three, each sent only by a person's tap (never by an agent: core cannot see app code): the API Data / API Debug
+# console on a declared fleet service, the MCP tools/list client, and the reranker of API Semantic.
+kg_fleet = "app/src/commonMain/kotlin/com/diegonmarcos/cloudsearch/kg/KgFleet.kt"
+want += [(kg_fleet, "url"), (kg_fleet, "url"), (kg_fleet, "route.base + r.path")]
 if sorted(posts) != sorted(want):
-    bad.append("D2 the POSTs in the app are %s; only the agents' model call to ai.chatUrl, the chat's one Http door (libs:ai's backends) and the code indexes' MCP client are allowed" % posts)
+    bad.append("D2 the POSTs in the app are %s; only the agents' model call to ai.chatUrl, the chat's one Http door (libs:ai's backends), the code indexes' MCP client and the Cloud pages' three are allowed" % posts)
 cgc_ = code(os.path.join(C, "Cgc.kt")) if os.path.isfile(os.path.join(C, "Cgc.kt")) else ""
 if 'const val SEARCH_TOOL = "cgc.octocode.search"' not in cgc_ or 'const val GRAPH_TOOL = "cgc.octocode.graphrag"' not in cgc_ or re.search(r"octocode\.index|cgc\.[a-z]+\.(write|delete|update|put)", cgc_):
     bad.append("D2 the code indexes' MCP client calls a tool other than the two read-only search tools")
-sai = os.path.join(K, "data", "SearchAi.kt")
+sai = af("data/SearchAi.kt")
 sai_code = code(sai) if os.path.isfile(sai) else ""
 if "AiGatewayBackend(cfg, BuildConfig.AGENT_GATEWAY_URL, http)" not in sai_code or "direct = AiRelayBackend(" not in sai_code:
     bad.append("D2 the chat's POSTs do not go through libs:ai's two backends (OpenRouter through the AI-key owner engine #1801, and the fleet gateway at the baked address)")
@@ -126,7 +140,7 @@ if iface("PageSource", eng) != ["text"]:
 rep = code(os.path.join(C, "agents", "Reports.kt"))
 if iface("ReportSink", rep) != ["publish"]:
     bad.append("D4 ReportSink is not exactly publish: %s" % iface("ReportSink", rep))
-data = code(os.path.join(K, "data", "AgentData.kt"))
+data = code(af("data/AgentData.kt"))
 starts = re.findall(r"startActivity\(([^)]*)\)", data)
 if starts != ["i", "i"] and starts != ["i"] + ["i"]:
     # BrowserDoor.open starts the declared open intent; Launch.app starts a launcher intent. Nothing else.
@@ -139,8 +153,8 @@ for p in agent_app:
         bad.append("D4 %s starts an activity — only AgentData.kt's two doors may" % os.path.basename(p))
 
 # D5
-pages = code(os.path.join(K, "ui", "AgentsPages.kt"))
-for need in ("R.string.agents_copy", "R.string.agents_open_listing", "svc.browser.open(item.url, group)", "clip.setText("):
+pages = code(af("ui/AgentsPages.kt"))
+for need in ('"agents_copy"', '"agents_open_listing"', "svc.browser.open(item.url, group)", "clip.setText("):
     if need not in pages:
         bad.append("D5 the review list lacks %s" % need)
 strings = open(os.path.join(app, "app", "src", "main", "res", "values", "strings.xml"), encoding="utf-8").read()
@@ -167,22 +181,22 @@ for kind in ("MAIL_QUERY", "MAIL_READ", "LINK_FOUND", "PAGE_READ", "LLM_CALL", "
         bad.append("D6 the run does not audit %s" % kind)
 
 # D7
-holders = sorted(os.path.relpath(p, K) for p in glob.glob(os.path.join(K, "**", "*.kt"), recursive=True) if "revealAiKey" in code(p))
+holders = sorted(os.path.relpath(p, app) for p in app_kts() if "revealAiKey" in code(p))
 if holders:
     bad.append("D7 revealAiKey must be called by nothing in this app (#1801 the AI-key owner engine holds the key), found in %s" % holders)
-svc = code(os.path.join(K, "data", "AgentService.kt"))
+svc = code(af("data/AgentService.kt")) + "\n" + code(af("data/AgentServiceAndroid.kt"))
 if "Account.relay(" not in svc or "RelayLlm" not in svc:
     bad.append("D7 AgentService does not relay the model call through the AI-key owner engine (Account.relay)")
 for p in agent_all:
     t = code(p)
     if re.search(r"\bLog\.[a-z]\(|println\(|printStackTrace", t):
         bad.append("D7 %s logs — a key or a message must never reach logcat" % os.path.basename(p))
-    if os.path.basename(p) not in ("Llm.kt", "AgentService.kt") and re.search(r"\btoken\b|apiKey|Bearer", t) and os.path.basename(p) not in ("AgentsPages.kt", "SearchDebugApi.kt"):
+    if os.path.basename(p) not in ("Llm.kt", "AgentService.kt", "AgentServiceAndroid.kt") and re.search(r"\btoken\b|apiKey|Bearer", t) and os.path.basename(p) not in ("AgentsPages.kt", "SearchDebugApi.kt"):
         bad.append("D7 %s handles the key — only Llm.kt (header) and AgentService.kt (the read) may" % os.path.basename(p))
 llm = code(os.path.join(C, "agents", "Llm.kt"))
 if "Chat.headers(ai, t)" not in llm or re.search(r"put\([^)]*\bt\b|\bto\s+t\b", llm.replace("put(\"usage\"", "")):
     bad.append("D7 the key goes anywhere but Chat.headers (the Authorization header)")
-if re.search(r"putString\([^)]*(token|key)", data + svc, re.I):
+if re.search(r"(putString|\bput)\([^)]*(token|key\b)", data + svc + code(af("data/AgentStores.kt")), re.I):
     bad.append("D7 the key is stored")
 
 # D8
@@ -205,6 +219,11 @@ mutate() {  # name, file, python expression over s, expected fragment
     local name="$1" rel="$2" expr="$3" want="$4" copy="$WORK/$1"
     mkdir -p "$copy"
     cp -r "$APP/build.json" "$APP/app" "$APP/core" "$copy/"
+    case "$rel" in
+        "$J"/*) for root in "$J" "app/src/commonMain/kotlin/com/diegonmarcos/cloudsearch" "app/src/assistant/kotlin/com/diegonmarcos/cloudsearch"; do
+                    [ -f "$copy/$root/${rel#"$J"/}" ] && { rel="$root/${rel#"$J"/}"; break; }
+                done ;;
+    esac
     if ! python3 - "$copy/$rel" "$expr" <<'PY'
 import sys
 p, expr = sys.argv[1], sys.argv[2]
@@ -244,7 +263,7 @@ mutate page-gets-a-form "$C/agents/Engines.kt" 's.replace("fun text(url: String,
 mutate sink-gets-a-send "$C/agents/Reports.kt" 's.replace("fun publish(report: Report)\n}", "fun publish(report: Report)\n    fun share(report: Report)\n}")' "D4 ReportSink is not exactly"
 mutate extra-start "$J/ui/CloudPages.kt" 's + "\nprivate fun go(c: android.content.Context) = c.startActivity(android.content.Intent())\n"' "D4 CloudPages.kt starts an activity"
 mutate open-bypasses-door "$J/data/AgentData.kt" 's.replace("Ipc.openExtras(b, url, group)", "mapOf<String, String>()")' "D4 the browser is not opened through the declared action"
-mutate copy-removed "$J/ui/AgentsPages.kt" 's.replace("R.string.agents_copy", "R.string.agents_dismiss")' "D5 the review list lacks R.string.agents_copy"
+mutate copy-removed "$J/ui/AgentsPages.kt" 's.replace("\"agents_copy\"", "\"agents_dismiss\"")' "D5 the review list lacks \"agents_copy\""
 mutate open-listing-removed "$J/ui/AgentsPages.kt" 's.replace("svc.browser.open(item.url, group)", "Unit")' "D5 the review list lacks svc.browser.open"
 mutate send-button-string app/src/main/res/values/strings.xml 's.replace(">Copy message<", ">Send message<")' "D5 string agents_copy"
 mutate send-string-name app/src/main/res/values/strings.xml 's.replace("agents_dismiss", "agents_submit_dismiss")' "D5 string agents_submit_dismiss is named like"
@@ -254,10 +273,10 @@ mutate audit-carries-body "$C/agents/Runner.kt" 's.replace("audit.add(clock(), A
 mutate audit-carries-page "$C/agents/Runner.kt" 's.replace("\"chars=${page.text.length} title=${page.title}\")", "page.text)")' "D6 an audit line carries content"
 mutate draft-not-audited "$C/agents/Runner.kt" 's.replace("AuditEvent.DRAFT", "AuditEvent.RUN_END")' "D6 the run does not audit DRAFT"
 mutate second-key-door "$J/ui/AgentsPages.kt" 's + "\nprivate fun k(c: com.diegonmarcos.superapp.texttools.TextToolsClient) = c.revealAiKey(\"openrouter\")\n"' "D7 revealAiKey must be called by nothing in this app"
-mutate agents-key-door "$J/data/AgentService.kt" 's.replace("Account.relay(s.app, body)", "Account.token(s.app, \"openrouter\").let { com.diegonmarcos.cloudsearch.data.Account.relay(s.app, body) }").replace("RelayLlm", "OpenRouterLlm")' "D7 AgentService does not relay"
+mutate agents-key-door "$J/data/AgentServiceAndroid.kt" 's.replace("Account.relay(s.app, body)", "Account.token(s.app, \"openrouter\")").replace("RelayLlm", "OpenRouterLlm")' "D7 AgentService does not relay"
 mutate key-logged "$J/data/AgentService.kt" 's.replace("val out = runner.run(", "android.util.Log.d(\"k\", \"x\"); val out = runner.run(")' "D7 AgentService.kt logs"
 mutate key-in-body "$C/agents/Llm.kt" 's.replace("\"max_tokens\" to req.maxTokens,", "\"max_tokens\" to req.maxTokens, \"key\" to t,")' "D7 the key goes anywhere but Chat.headers"
-mutate key-stored "$J/data/AgentData.kt" 's.replace("fun resetTemplate(id: String)", "fun keep(token: String) = p.edit().putString(\"token\", token).apply()\n    fun resetTemplate(id: String)")' "D7 the key is stored"
+mutate key-stored "$J/data/AgentStores.kt" 's.replace("fun resetTemplate(id: String)", "fun keep(token: String) = p.put(\"token\", token)\n    fun resetTemplate(id: String)")' "D7 the key is stored"
 mutate key-in-runner "$C/agents/Runner.kt" 's.replace("fun run(input: Input): Outcome {", "private val token = \"\"\n\n    fun run(input: Input): Outcome {")' "D7 Runner.kt handles the key"
 mutate tall-agents-page "$J/ui/AgentsPages.kt" 's + "\nprivate val tall = androidx.compose.ui.Modifier.heightIn(min = 200.dp)\n"' "D8 AgentsPages.kt inflates a minimum height"
 mutate tall-reports-page "$J/ui/ReportsPages.kt" 's + "\nprivate val tall = androidx.compose.ui.Modifier.defaultMinSize(minHeight = 200.dp)\n"' "D8 ReportsPages.kt inflates a minimum height"

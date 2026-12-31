@@ -35,3 +35,5 @@ buildJson.modules.each { name, _spec ->
     def path = _spec?.dir ?: name.replace(':', '/')
     project(":${name}").projectDir = file(path)
 }
+
+include ':vault'   // #2498 matrix-sdk-crypto behind UniFFI (Rust, built by cargo in CI); this app's own, so not a build.json module

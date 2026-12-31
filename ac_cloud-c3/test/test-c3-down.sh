@@ -24,7 +24,7 @@ FAILURES=0
 pass() { echo "  PASS  $1"; }
 fail() { echo "  FAIL  $1"; FAILURES=$((FAILURES + 1)); }
 
-d1() { python3 - "$(at "$1/$REL/cloud/FleetDown.kt")" "$1/$REL/pages/DownContainersCard.kt" "$1/$REL/pages/HealthPages.kt" "$1/$REL/pages/SimplePages.kt" <<'PY'
+d1() { python3 - "$(at "$1/$REL/cloud/FleetDown.kt")" "$1/$REL/pages/DownContainersCard.kt" "$(at "$1/$REL/pages/HealthPages.kt")" "$1/$REL/pages/SimplePages.kt" <<'PY'
 import re, sys
 model, home, health, grid_home = (open(p).read() for p in sys.argv[1:5])
 if "HealthBoard.CONTAINERS -> ({ item { DownContainersCard() } })" not in health: print("    Health > Containers does not draw the down-containers card"); sys.exit(1)
@@ -73,8 +73,9 @@ echo "── mutation proof: each check must be able to go RED ──"
 WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
 MUT_FAIL=0
 mutate() { # <name> <check-fn> <file-rel> <python-replace-old> <python-replace-new>
-    local name="$1" check="$2" f="$(at "$WORK/a/$REL/$3")"
-    rm -rf "$WORK/a"; mkdir -p "$WORK/a"; cp -r "$APP/app" "$WORK/a/app"
+    local name="$1" check="$2" f
+    rm -rf "$WORK/a"; mkdir -p "$WORK/a"; cp -r "$APP/app" "$WORK/a/app"; c3lib "$WORK/a"
+    f="$(at "$WORK/a/$REL/$3")"
     if ! "$check" "$WORK/a" >/dev/null 2>&1; then echo "  VOID    $name — the unmutated copy is already red"; MUT_FAIL=$((MUT_FAIL + 1)); return; fi
     if ! python3 - "$f" "$4" "$5" <<'PY'
 import sys

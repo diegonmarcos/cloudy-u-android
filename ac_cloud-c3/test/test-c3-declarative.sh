@@ -417,6 +417,7 @@ mutate() { # <name> <check-fn> <setup-fn>
     local name="$1" check="$2" setup="$3"
     rm -rf "$WORK/t"; mkdir -p "$WORK/t"
     cp -r "$APP/build.json" "$APP/data" "$APP/app" "$APP/test" "$WORK/t/" 2>/dev/null
+    c3lib "$WORK/t"
     local COPY="$WORK/t"
     if ! "$check" "$COPY" >/dev/null 2>&1; then
         echo "  VOID  $name - the unmutated COPY is already red"; MUT_FAIL=$((MUT_FAIL + 1)); return

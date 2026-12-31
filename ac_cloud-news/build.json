@@ -2,7 +2,7 @@
   "launcher_icon": {"_doc": "The launcher icon, generated from this declaration by 1_cicd/src/scripts/cloud-android-launcher-icons.py (pattern + category colours + glyphs in 1_cicd/src/data/launcher-icons.json). Never edit the generated res files.", "glyph": "rss_feed", "category": "services", "res": "app/src/main/res"},
   "name": "cloud-news",
   "display_name": "Cloud News",
-  "description": "Diego's Cloud News — standalone Android news app. WebView UI over GDELT-backed topic feeds (economy, technology, geopolitics, climate, finance, AI, energy, health): per-topic article lists, tone/sentiment timelines, and rolling topic summaries against a self-hosted GDELT proxy. Build via Nix devShell, one APK out.",
+  "description": "Diego's Cloud News — standalone Android news app. Compose UI (phone and page) over GDELT-backed topic feeds (economy, technology, geopolitics, climate, finance, AI, energy, health): per-topic article lists, tone/sentiment timelines, and rolling topic summaries against a self-hosted GDELT proxy. Build via Nix devShell, one APK out.",
   "category": "android",
   "build": {
     "type": "gradle",
@@ -72,6 +72,9 @@
       "type": "library",
       "_doc": "#1164 shared navigation and theme design, shared BY REFERENCE."
     },
+    "libs:platform": {"dir": "../ab_cloud-libs-shared/libs/platform", "type": "library", "_doc": "#2490 the seam catalogue AppRoot receives; the generated web root compiles it into the wasm."},
+    "libs:location-client": {"dir": "../ab_cloud-libs-shared/libs/location-client", "type": "library", "_doc": "libs:platform's Geo; listed so settings.gradle resolves the path."},
+    "libs:ui-kit": {"dir": "../ab_cloud-libs-shared/libs/ui-kit", "type": "library", "_doc": "libs:platform's Compose kit; listed so settings.gradle resolves the path."},
     "libs:decisions-link": {
       "type": "library",
       "dir": "../ab_cloud-libs-shared/libs/decisions-link"
@@ -225,7 +228,7 @@
     }
   },
   "ui": {
-    "_doc": "#1164 THE navigation declaration (libs:bottomnav NavDecl) of the news.html WebView shell: ui.bottom_nav is the shared bottom nav, each section is one tab of the web UI and a tap runs its switchTab(). The first row (Profile top-right opens Cloud Account) and the scroll-collapse are the shared libs'; the WebView's scroll feeds the one collapse connection.",
+    "_doc": "#1164 THE navigation declaration (libs:bottomnav NavDecl) of the shell (NewsShell): ui.bottom_nav is the shared bottom nav, each section is one Compose tab. The first row (Profile top-right opens Cloud Account) and the scroll-collapse are the shared libs'.",
     "bottom_nav": [
       "media",
       "events",
@@ -301,9 +304,35 @@
       }
     ]
   },
+  "app_config": {
+    "_doc": "#2490 the values commonMain reads (AppConfig); nothing else of this file reaches the page",
+    "DISPLAY_NAME": "display_name",
+    "UI_SECTIONS": "ui.sections",
+    "UI_BOTTOM_NAV": "ui.bottom_nav",
+    "UI_DEFAULT_SECTION": "ui.default_section"
+  },
   "web": {
-    "kind": "none",
-    "reason": "#2463: the web bridge is deleted (owner order); this app is listed in WebApps again when its Kotlin Multiplatform module builds its own wasm."
+    "_doc": "#2490 the web build is this app's own Kotlin Multiplatform module, published from the same commit as the APK. The page does the news engine's work itself over the declarations below (BrowserHost); fleet services are reached with the visitor's session, and a site that refuses cross-site pages is named as such.",
+    "kind": "wasm",
+    "module": ":app",
+    "host": "ubuntu-latest",
+    "entry": "index.html",
+    "artifact": "Cloud-News.wasm.zip",
+    "gh_asset": "Cloud-News.wasm.zip",
+    "portal_slug": "cloud-news",
+    "size_budget_mb": 20,
+    "testers": ["test-news-web.sh"],
+    "docs": {
+      "ui.sections": "build.json::ui.sections",
+      "ui.bottom_nav": "build.json::ui.bottom_nav",
+      "ui.default_section": "build.json::ui.default_section",
+      "sources": "data/sources.json",
+      "topics": "data/topics.json",
+      "media": "data/media.json",
+      "events": "data/events.json",
+      "event-finder": "data/event-finder.json",
+      "source-decl": "data/source-decl.json"
+    }
   },
   "tests": {
     "unit": {
@@ -426,9 +455,9 @@
       },
       {
         "id": "webview",
-        "label": "News pages (WebView)",
+        "label": "Retired page store (WebView)",
         "path": "app_webview",
-        "what": "The WebView profile of the news pages: site storage, cookies and service workers (libs:web-core).",
+        "what": "The WebView profile the retired news page wrote and the one-time copy of its choices reads, plus the video player's (libs:web-core).",
         "refetch_cost": "Pages load again from the network; settings kept only in the page are lost.",
         "invalidation": "WebView's own rules; Cache & Data > Site storage clears one origin.",
         "survives_update": true

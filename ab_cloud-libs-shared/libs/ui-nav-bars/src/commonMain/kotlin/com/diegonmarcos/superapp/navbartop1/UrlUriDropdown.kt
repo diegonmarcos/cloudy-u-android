@@ -150,7 +150,7 @@ internal fun rememberUrlUriContent(
     onAction: (String) -> Unit,
 ): UrlUriContent {
     val ctx = navContext()
-    val here = hierarchy.firstOrNull { it.depth == 0 }
+    val here = hierarchy.openSection()
     val currentDepth = hierarchy.filter { it.selected }.maxOfOrNull { it.depth } ?: 0
     val model = remember(sections, here?.sectionId, decl, currentDepth) { urlUriModel(sections, here?.sectionId, decl, canUp = currentDepth > 0 || sections.size > 1) }
     fun go(id: String, label: String) {

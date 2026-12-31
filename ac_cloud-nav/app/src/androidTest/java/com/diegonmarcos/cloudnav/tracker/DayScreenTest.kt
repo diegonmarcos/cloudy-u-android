@@ -1,5 +1,7 @@
 package com.diegonmarcos.cloudnav.tracker
 
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.LocalDate
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -11,17 +13,15 @@ import com.diegonmarcos.superapp.uikit.CloudKitTheme
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.time.LocalDate
-import java.time.ZoneId
 
 /** Timeline > Day (#1145): the basemap route map, icon glyphs on segments, the full address and the category of a visit. */
 @RunWith(AndroidJUnit4::class)
 class DayScreenTest {
     @get:Rule val rule = createComposeRule()
 
-    private val zone = ZoneId.of("UTC")
-    private val date = LocalDate.of(2026, 10, 14)
-    private fun at(h: Int) = date.atTime(h, 0).atZone(zone).toInstant().toEpochMilli()
+    private val zone = TimeZone.UTC
+    private val date = LocalDate(2026, 10, 14)
+    private fun at(h: Int) = date.epochMs(h, 0, zone)
 
     private val home = Place(47.0, 8.0, "Home", "Seestrasse 1", "8000", null, "Zurich", "Zurich", "Switzerland", PoiCategory.HOME.name)
     private val cafe = Place(47.01, 8.01, "Cafe Central", "Bahnhofstrasse 14", "8001", null, "Zurich", "Zurich", "Switzerland", PoiCategory.FOOD.name)

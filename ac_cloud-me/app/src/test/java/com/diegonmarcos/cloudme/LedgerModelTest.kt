@@ -1,6 +1,7 @@
 package com.diegonmarcos.cloudme
 
 import android.app.Application
+import com.diegonmarcos.fleet.platform.FleetBig
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -9,7 +10,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import java.math.BigDecimal
 
 /** The pure half of Buro / LLC user data: the store value, its JSON, and what a form may save. */
 @RunWith(RobolectricTestRunner::class)
@@ -60,10 +60,10 @@ class LedgerModelTest {
     }
 
     @Test fun `money accepts a comma and refuses words`() {
-        assertEquals(BigDecimal("12.5"), LedgerModel.money(" 12,5 "))
+        assertEquals(FleetBig.of("12.5"), LedgerModel.money(" 12,5 "))
         assertEquals(null, LedgerModel.money("twelve"))
         assertEquals(null, LedgerModel.money(""))
-        assertEquals("1234.50 EUR", LedgerModel.fmt(BigDecimal("1234.5"), "EUR"))
+        assertEquals("1234.50 EUR", LedgerModel.fmt(FleetBig.of("1234.5"), "EUR"))
     }
 
     @Test fun `a date is a real calendar day`() {

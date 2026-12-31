@@ -1,5 +1,7 @@
 package com.diegonmarcos.cloudnav.tracker
 
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.LocalDate
 import com.diegonmarcos.cloudnav.maps.TlKind
 import com.diegonmarcos.cloudnav.maps.TlSegment
 import org.junit.Assert.assertEquals
@@ -8,13 +10,11 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.LocalDate
-import java.time.ZoneOffset
 
 class DayTimelineTest {
-    private val zone = ZoneOffset.UTC
-    private val d = LocalDate.of(2026, 10, 20)
-    private fun at(h: Int, m: Int = 0, day: LocalDate = d) = day.atTime(h, m).toInstant(zone).toEpochMilli()
+    private val zone = TimeZone.UTC
+    private val d = LocalDate(2026, 10, 20)
+    private fun at(h: Int, m: Int = 0, day: LocalDate = d) = day.epochMs(h, m, zone)
     private val from = at(0); private val to = at(0, 0, d.plusDays(1))
     private val homeLat = 40.4168; private val homeLon = -3.7038
 

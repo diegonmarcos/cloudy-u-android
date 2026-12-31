@@ -118,6 +118,10 @@
     "default_on": true
   },
   "release": {
+    "variants": [
+      {"id": "arm64-v8a", "abis": ["arm64-v8a"], "supported_abis": ["arm64-v8a"], "artifact_debug": "Cloud-MyTerminal.apk", "gh_asset": "Cloud-MyTerminal.apk", "ghcr_tag_suffix": "", "update_tag": "latest"},
+      {"id": "x86_64", "abis": ["x86_64"], "supported_abis": ["x86_64"], "artifact_debug": "Cloud-MyTerminal-x86_64.apk", "gh_asset": "Cloud-MyTerminal-x86_64.apk", "ghcr_tag_suffix": "-x86_64", "update_tag": "latest-x86_64"}
+    ],
     "_doc": "Per-APK distribution for the HUB \u2014 SAME data-driven pattern as aa_cloud-superapp / ea_cloud-comms build.json::release. build.sh oras-push + gh-release read this block; the GHA workflow (1_cicd/src/cicd/ship-cloud-myterminal.yml) only invokes those engine commands, no hardcoded registry/tag strings. The three forks publish their own OCI artifacts under their own build systems. {sha} \u2192 git short sha, {version_name} \u2192 android.version_name.",
     "abis": {
       "_doc": "ABI build axis. The hub is pure-JVM (ABI-agnostic); the ONLY native-bearing bundled app is the patched Amaze fork (Rust :file_operations). `build.sh build [abi]` / `build-fork <k> [abi]` / `bundle-forks [abi]` select one. `default:true` is what bare `build` / the CI artifact use; non-default abis get a -<abi> artifact suffix. rust_target = the rust-android-gradle cargo target key (passed as -PcloudIdeRustTargets).",

@@ -393,12 +393,12 @@ jobs:
       # Edit 1_cicd/src/scripts/cloud-android-publish-guard.sh, never this block.
       - name: A run that published nothing must not be green
         if: ${{ !cancelled() }}
-        run: sh 1_cicd/dist/scripts/cloud-android-publish-guard.sh "ac_cloud-dialer" "${{ steps.publish.outcome }}" "${{ steps.gate.outputs.skip }}" "${{ steps.gate.outputs.skip != 'true' && matrix.combo.abi == 'arm64-v8a' }}" "${{ github.event_name }}"
+        run: sh 1_cicd/dist/scripts/cloud-android-publish-guard.sh "ac_cloud-dialer" "${{ steps.publish.outcome }}" "${{ steps.gate.outputs.skip }}" "${{ steps.gate.outputs.skip != 'true' && matrix.combo.abi == 'arm64-v8a' }}" "${{ github.event_name }}" "${{ matrix.combo.abi == 'arm64-v8a' }}"
       # ── end MANAGED-PUBLISH-GUARD ──
 
 
       - name: Stamp source identity on the published assets
-        if: steps.gate.outputs.skip != 'true'
+        if: ${{ steps.gate.outputs.skip != 'true' && matrix.combo.abi == 'arm64-v8a' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: sh 1_cicd/dist/scripts/cloud-android-publish-gate.sh stamp "$WORK_DIR" "${{ matrix.combo.abi }}"

@@ -1,5 +1,6 @@
 package com.diegonmarcos.clouddrive.sync
 
+import com.diegonmarcos.clouddrive.Declarations
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,6 +21,9 @@ import com.diegonmarcos.clouddrive.ui.StatusLightRow
 
 /** What one connection row prints. */
 data class ConnectionLine(val name: String, val kind: String, val endpoint: String, val status: String, val reason: String, val notes: String)
+
+/** The fields of a declared connection the row prints (#2355: the row is commonMain). */
+fun Declarations.ConnectionDecl.line() = ConnectionLine(name, kind, endpoint, status, reason, notes)
 
 /**
  * #604 ONE declared connection as a row. Extracted so Volumes ▸ Cloud-Machines draws the

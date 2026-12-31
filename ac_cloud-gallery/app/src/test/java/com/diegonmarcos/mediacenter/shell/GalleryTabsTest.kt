@@ -26,16 +26,16 @@ class GalleryTabsTest {
     private fun ids(a: JsonArray) = a.map { it.jsonPrimitive.content }
 
     @Test
-    fun theBarIsExactlyTheOwnersSevenInTheirOrder() {
+    fun theBarIsTheOwnersOrderWithHomeInTheFirstRow() {
         assertEquals(
-            listOf("screenshots", "downloads", "camera", "home", "all", "maps", "objects"),
+            listOf("screenshots", "downloads", "camera", "all", "maps", "objects"),
             ids(ui.getValue("bottom_nav").jsonArray),
         )
     }
 
     @Test
     fun theTabsInCodeAreTheTabsInTheDeclaration() {
-        assertEquals(ids(ui.getValue("bottom_nav").jsonArray), GalleryTab.ORDER)
+        assertEquals(ids(ui.getValue("bottom_nav").jsonArray), GalleryTab.ORDER - "home")
     }
 
     @Test
@@ -45,6 +45,17 @@ class GalleryTabsTest {
             val section = sections[tab.id] ?: throw AssertionError("no ui.sections entry for ${tab.id}")
             assertTrue("${tab.id} has no label", section.getValue("label").jsonPrimitive.content.isNotBlank())
             assertTrue("${tab.id} has no icon", section.getValue("icon").jsonPrimitive.content.isNotBlank())
+        }
+    }
+
+    @Test
+    fun homeDrawsTheGeneratedGridAboveItsOwnContent() {
+        val dir = listOf("src/main", "app/src/main", "ac_cloud-gallery/app/src/main").map(::File).first { it.isDirectory }
+        val shell = File(dir, "kotlin/com/diegonmarcos/mediacenter/shell")
+        assertTrue(File(shell, "GalleryChrome.kt").readText().contains("FleetHomeGrid(nav.sections, dark)"))
+        val home = File(shell, "HomeScreen.kt").readText()
+        for (kept in listOf("item { homeGrid() }", "item { sourceSelector() }", "shell_home_recent", "shell_home_highlights", "SyncCard(sync)", "IndexCard(index)", "AlbumCard(album)")) {
+            assertTrue(kept, home.contains(kept))
         }
     }
 

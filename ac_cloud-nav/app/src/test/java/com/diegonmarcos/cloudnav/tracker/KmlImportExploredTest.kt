@@ -1,7 +1,7 @@
 package com.diegonmarcos.cloudnav.tracker
 
-import kotlinx.datetime.toKotlinTimeZone
-import kotlinx.datetime.toJavaLocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.LocalDate
 import com.diegonmarcos.cloudnav.maps.parse
 import com.diegonmarcos.cloudnav.maps.TlKind
 import com.diegonmarcos.cloudnav.maps.TlSegment
@@ -17,9 +17,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.ByteArrayInputStream
 import java.time.Instant
-import java.time.LocalDate
 import java.time.OffsetDateTime
-import java.time.ZoneId
 import java.util.Locale
 
 /**
@@ -78,11 +76,11 @@ class MemSql : SqlExec {
  * keeping every earlier field (rule 16). Each was red on the previous code (the importer skipped a .kml.xml file).
  */
 class KmlImportExploredTest {
-    private val zone: ZoneId = ZoneId.of("Europe/Madrid")
-    private val tokyo: ZoneId = ZoneId.of("Asia/Tokyo")
-    private val first = LocalDate.of(2025, 2, 28)
+    private val zone: TimeZone = TimeZone.of("Europe/Madrid")
+    private val tokyo: TimeZone = TimeZone.of("Asia/Tokyo")
+    private val first = LocalDate(2025, 2, 28)
     /** The history ends months before today, as an old export does. */
-    private val today = LocalDate.of(2025, 9, 30)
+    private val today = LocalDate(2025, 9, 30)
     private val now = DayTimeline.dayStart(today, zone) + 10 * 3_600_000L
 
     private fun res(p: String): ByteArray = javaClass.classLoader!!.getResourceAsStream(p)!!.use { it.readBytes() }
@@ -92,10 +90,12 @@ class KmlImportExploredTest {
 
     private val imported: Imported by lazy {
         val bytes = res("kml/Synthetic.kml.xml"); val sql = MemSql()
+        val kz = this@KmlImportExploredTest.zone
+        val zone = java.time.ZoneId.of(kz.id)   // the importer is libs:maps' Android side and takes java.time
         val s = TakeoutImporter.run(FileSource("Synthetic.kml.xml", bytes.size.toLong()) { ByteArrayInputStream(bytes) }, sql, 1L, zone)
         TakeoutRebuild.run(sql, zone, now, geo = gaz)
         val segs = sql.segments()
-        Imported(s, segs, AggregatesStore.explore(MemoryDigestBackend(), segs, first, today, now, zone, emptyList(), emptyList(), null))
+        Imported(s, segs, AggregatesStore.explore(MemoryDigestBackend(), segs, first, today, now, kz, emptyList(), emptyList(), null))
     }
 
     private fun sleepDay(city: String) = imported.explored.stats.first { it.sleepCity == city }
@@ -137,22 +137,22 @@ class KmlImportExploredTest {
         val st = sleepDay("Dunmore Bay")
         val sleep = DaySegments.sleepOf(st, emptyList(), gaz, zone)
         assertNotNull("the sleep place is known", sleep)
-        assertEquals("Dunmore Bay", sleep!!.city); assertEquals(tokyo.toKotlinTimeZone(), sleep.zone)
-        val l = DaySegments.dayLight(st.date.toJavaLocalDate(), sleep, emptyList(), zone)
-        assertEquals(tokyo.toKotlinTimeZone(), l.zone)
-        assertEquals("the strip is the city's own 24 h", st.date.toJavaLocalDate().atStartOfDay(tokyo).toInstant().toEpochMilli(), l.from)
+        assertEquals("Dunmore Bay", sleep!!.city); assertEquals(tokyo, sleep.zone)
+        val l = DaySegments.dayLight(st.date, sleep, emptyList(), zone)
+        assertEquals(tokyo, l.zone)
+        assertEquals("the strip is the city's own 24 h", st.date.startMs(tokyo), l.from)
         assertTrue(l.daylight.known)
-        val rise = Instant.ofEpochMilli(l.daylight.sunriseMs!!).atZone(tokyo).toLocalTime(); val set = Instant.ofEpochMilli(l.daylight.sunsetMs!!).atZone(tokyo).toLocalTime()
+        val rise = Instant.ofEpochMilli(l.daylight.sunriseMs!!).atZone(java.time.ZoneId.of(tokyo.id)).toLocalTime(); val set = Instant.ofEpochMilli(l.daylight.sunsetMs!!).atZone(java.time.ZoneId.of(tokyo.id)).toLocalTime()
         assertTrue("sunrise $rise in local time", rise.hour in 5..6)
         assertTrue("sunset $set in local time", set.hour in 17..18)
         val h = sleepDay("Aldoria")
-        assertEquals("a home day keeps the home city's clock", zone.toKotlinTimeZone(), DaySegments.dayLight(h.date.toJavaLocalDate(), DaySegments.sleepOf(h, emptyList(), gaz, zone), emptyList(), zone).zone)
+        assertEquals("a home day keeps the home city's clock", zone, DaySegments.dayLight(h.date, DaySegments.sleepOf(h, emptyList(), gaz, zone), emptyList(), zone).zone)
     }
 
     @Test fun `the Day header leads with the sleep city and keeps every earlier field (rule 16)`() {
         val st = sleepDay("Dunmore Bay")
         val sleep = DaySegments.sleepOf(st, emptyList(), gaz, zone)
-        val day = DayTimeline.build(imported.segments, DayTimeline.dayStart(st.date.toJavaLocalDate(), zone), DayTimeline.dayStart(st.date.toJavaLocalDate().plusDays(1), zone))
+        val day = DayTimeline.build(imported.segments, DayTimeline.dayStart(st.date, zone), DayTimeline.dayStart(st.date.plusDays(1), zone))
         val bar = DayDetails.bar(day, StepsTotal(1234, null))
         val f = DayHeader.fields(bar, sleep)
         assertEquals("City" to "Dunmore Bay", f.first())

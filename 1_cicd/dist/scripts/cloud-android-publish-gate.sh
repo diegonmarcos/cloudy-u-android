@@ -16,7 +16,8 @@
 #   stamp <app-dir> [variant-id]
 #       last step of a job that DID publish: uploads <asset>.source carrying
 #       the identity those bytes were built from (line 1) and the full 40-hex
-#       git commit they were built from (line 2).
+#       git commit they were built from (line 2), and `private=<hash>` of the
+#       fleet-private inputs baked in, when the app has any.
 #   verify-source <file>
 #       exit 0 only when line 2 of a .source file is 40 hex AND names a commit
 #       in this repository. stamp refuses to upload a sidecar that fails it.
@@ -89,7 +90,10 @@ if [ "${1:-}" = "refuse-older" ]; then
     [ "${#published}" -eq 40 ] || { echo "[publish-gate] $asset.source names no commit: publishing"; exit 0; }
     run="${GITHUB_SHA:-$(git -C "$ROOT" rev-parse HEAD)}"
     [ "$run" != "$published" ] || { echo "[publish-gate] $asset on $tag is this commit: publishing"; exit 0; }
-    git -C "$ROOT" fetch -q --no-tags --filter=tree:0 origin "$published"   # commits only; brings every commit down to this one's
+    # Commits only, down to this one's. NEVER recurse into submodules: that reads the trees of every fetched commit, one lazy
+    # fetch each, and the step hangs until the job is killed (run 52837711568). NEVER --unshallow with the filter: git 2.56
+    # dies in pack-objects (should_include_obj), run 52845321428.
+    git -C "$ROOT" fetch -q --no-tags --no-recurse-submodules --filter=tree:0 origin "$published"
     rc=0; git -C "$ROOT" merge-base --is-ancestor "$run" "$published" || rc=$?
     case "$rc" in
         1) echo "[publish-gate] $run is not older than the published $published: publishing"; exit 0 ;;
@@ -179,6 +183,11 @@ else
 fi
 ASSET="$(_asset_resolved)"
 TAG="$(_tag)"
+# The fleet-private inputs are outside git, so lib-usage cannot see them move: their hash is compared on its own.
+PRIVATE=""
+if [ -z "$PATHS_FROM" ]; then
+    PRIVATE="$(sh "$SELF_DIR/cloud-android-source-identity.sh" private "$APP")" || PRIVATE="unreadable-$(date +%s)"
+fi
 
 case "$CMD" in
 
@@ -211,6 +220,7 @@ check)
     fi
     prev="$(head -n 1 "$tmp/$ASSET.source" | tr -d '[:space:]')"
     prev_commit="$(sed -n 2p "$tmp/$ASSET.source" | tr -d '[:space:]')"
+    prev_private="$(sed -n 's/^private=//p' "$tmp/$ASSET.source" | tr -d '[:space:]')"
     rm -rf "$tmp"
 
     if [ "$prev" = "$IDENTITY" ]; then
@@ -230,7 +240,9 @@ check)
     # too. Judge the REAL diff between the commit the published APK was built from (line 2 of the sidecar; a merge commit is
     # never judged by itself) and this one, against the app's generated lib usage map. Only a lib-usage `skip` skips; anything
     # unknown (no commit on the sidecar, shallow history, no decision, a per-asset --paths-from gate) publishes as before.
-    if [ -z "$PATHS_FROM" ] && [ "${LIB_USAGE_GATE:-1}" = "1" ] && [ -n "$prev_commit" ] && [ -f "$SELF_DIR/cloud-android-lib-usage.py" ]; then
+    if [ "$PRIVATE" != "$prev_private" ]; then
+        log "fleet-private inputs differ from the published ones — lib usage not consulted"
+    elif [ -z "$PATHS_FROM" ] && [ "${LIB_USAGE_GATE:-1}" = "1" ] && [ -n "$prev_commit" ] && [ -f "$SELF_DIR/cloud-android-lib-usage.py" ]; then
         verdict="$(python3 "$SELF_DIR/cloud-android-lib-usage.py" decide "$APP" --root "$ROOT" --base "$prev_commit" --head HEAD 2>/dev/null || echo 'rebuild: decider failed')"
         log "lib usage: $(printf '%s\n' "$verdict" | head -n 1)"
         printf '%s\n' "$verdict" | sed -n '2,12p' | awk '{ print "    " $0 }'
@@ -265,6 +277,7 @@ stamp)
     _started="$(gh api "repos/${GITHUB_REPOSITORY:-}/actions/runs/${GITHUB_RUN_ID:-0}" --jq .run_started_at 2>/dev/null || true)"
     _secs="$(compile_seconds "$_started" "$(date -u +%s)")"
     if [ -n "$_secs" ]; then printf 'compile_seconds=%s\n' "$_secs" >> "$tmp/$ASSET.source"; fi
+    if [ -n "$PRIVATE" ]; then printf 'private=%s\n' "$PRIVATE" >> "$tmp/$ASSET.source"; fi
     if ! _verify_source "$tmp/$ASSET.source"; then
         rm -rf "$tmp"; log "refusing to stamp $ASSET.source: it would name no real commit"; exit 1
     fi

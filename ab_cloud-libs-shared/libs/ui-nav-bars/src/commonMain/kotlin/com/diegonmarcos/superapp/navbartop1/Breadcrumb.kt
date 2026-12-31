@@ -26,6 +26,15 @@ public data class TitleNav(
 }
 
 /**
+ * The section that is open, for a hierarchy that lists several at depth 0 (Cloud News: one per tab): the selected one;
+ * else the one above the selected page (a pick below a section deselects it); else the first. Pure.
+ */
+internal fun List<HierarchyEntry>.openSection(): HierarchyEntry? =
+    firstOrNull { it.depth == 0 && it.selected }
+        ?: take(indexOfFirst { it.depth > 0 && it.selected }.coerceAtLeast(0)).lastOrNull { it.depth == 0 }
+        ?: firstOrNull { it.depth == 0 }
+
+/**
  * [hierarchy] is [titleHierarchy] of the open section (empty when the app has no pages to list); [sections] are the
  * app's bottom sections (the siblings of a section, and where the app crumb goes: its first). [title] stands for the
  * section when [hierarchy] is empty. [leaf] is a page-less last segment such as the open message's subject. Pure.
@@ -37,7 +46,7 @@ public fun titleNav(
     sections: List<NavSection> = emptyList(),
     leaf: String? = null,
 ): TitleNav {
-    val section = hierarchy.firstOrNull { it.depth == 0 }
+    val section = hierarchy.openSection()
     val declared = sections.map { HierarchyEntry(it.id, it.label, 0, it.id, selected = it.id == section?.sectionId) }
     // a section the app did not hand in (e.g. Settings, opened from the top bar, not from the island) is still a peer of the others
     val sectionPeers = if (declared.isNotEmpty() && section != null && declared.none { it.id == section.sectionId }) {

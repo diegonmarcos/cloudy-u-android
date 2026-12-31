@@ -54,6 +54,16 @@
       "external_id": "c3-watchtower",
       "replacement_target": "extapp:cloud-c3#page:agi/agi_healing_watchtower",
       "reason": "Merged into Cloud C3: AGI > Self Healing > WatchTower has its pages. No update is published any more."
+    },
+    {
+      "package": "com.diegonmarcos.cloudkgstore",
+      "label": "Cloud KG Store",
+      "retired": "2026-12-31",
+      "replacement_label": "Cloud Search > Web KG Store",
+      "replacement_package": "com.diegonmarcos.cloudsearch",
+      "external_id": "cloud-kg-store",
+      "replacement_target": "extapp:cloud-search",
+      "reason": "Merged into Cloud Search: its API, Me, Cloud and Phone pages are there, and its headless browsers under Web KG Store. No update is published any more."
     }
   ]
 }

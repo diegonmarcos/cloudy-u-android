@@ -9,8 +9,8 @@ import java.io.File
 
 /** #2490 Configs in Compose keeps every group, field, action and word of the page's Configs, and every stored key. */
 class ConfigsTabParityTest {
-    private val page = File("src/main/assets/news.html").readText()
-    private val words = listOf("news.html", "sources-ui.js", "media-ui.js").joinToString("") { File("src/main/assets/$it").readText() }
+    private val page = File("../tests/page/news.html").readText()
+    private val words = listOf("news.html", "sources-ui.js", "media-ui.js").joinToString("") { File("../tests/page/$it").readText() }
         .replace("\\'", "'")
     private val screen = File("src/commonMain/kotlin/com/diegonmarcos/cloudnews/ConfigsScreen.kt").readText()
     private val declared = File("../data/source-decl.json").readText()
@@ -78,7 +78,7 @@ class ConfigsTabParityTest {
         assertEquals(old + (FeedKeys.DEMO to "off"), now)
         assertEquals(listOf("cn.theme", "cn.imagesEnabled", "cn.feedView", "cn.demoMode", "cn.recentChannels", "ef.prefs", "ef.skipped", "sd.prefs"), PageStorage.KEYS)
         // every key the page writes is one that moves
-        Regex("'((?:cn|ef|sd)\\.[A-Za-z]+)'").findAll(words + File("src/main/assets/events-core.js").readText()).map { it.groupValues[1] }.toSet()
+        Regex("'((?:cn|ef|sd)\\.[A-Za-z]+)'").findAll(words + File("../tests/page/events-core.js").readText()).map { it.groupValues[1] }.toSet()
             .forEach { assertTrue("$it stays behind", it in PageStorage.KEYS) }
         assertTrue(PageStorage.dark(null, false))
         assertFalse(PageStorage.dark("system", false))

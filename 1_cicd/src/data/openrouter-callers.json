@@ -577,7 +577,7 @@
    "transport": "tests, docs, CI, generators or settings: no runtime call"
   },
   {
-   "path": "ac_cloud-search/app/src/main/java/com/diegonmarcos/cloudsearch/data/AgentService.kt",
+   "path": "ac_cloud-search/app/src/commonMain/kotlin/com/diegonmarcos/cloudsearch/data/AgentService.kt",
    "class": "direct",
    "app": "Cloud Search",
    "transport": "agents through OpenRouterLlm with tokenOf()",

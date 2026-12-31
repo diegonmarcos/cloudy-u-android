@@ -1,5 +1,6 @@
 package com.diegonmarcos.capitalfinterm
 
+import kotlinx.coroutines.runBlocking
 import com.diegonmarcos.capitalfinterm.json.JSONObject
 import com.diegonmarcos.fleet.platform.FleetDate
 import org.junit.Assert.assertEquals
@@ -18,9 +19,9 @@ class EmCalcTest {
     private val live = EmCalc.Live(0.1498, 0.027, 0.0363, 1234569.80 / 224925.27, 1234569.80 / 200000.0, "", emptyList())
     private val inputs = EmCalc.Inputs()
 
-    private class Fake(val answer: (String) -> String?) : Http {
-        override fun get(url: String): String = answer(url) ?: throw IOException("no route")
-        override fun post(url: String): String = throw IOException("no post")
+    private class Fake(val answer: suspend (String) -> String?) : Http {
+        override suspend fun get(url: String): String = answer(url) ?: throw IOException("no route")
+        override suspend fun post(url: String): String = throw IOException("no post")
     }
 
     @Test fun realYieldIsTheFisherRatioNotTheDifference() {
@@ -142,13 +143,13 @@ class EmCalcTest {
             else -> null
         }
     }
-    private fun load(d: String, p: String, http: Http): PanelData {
+    private suspend fun load(d: String, p: String, http: Http): PanelData {
         val dash = Dashboards.byId(dashboards, d)!!
         val panel = dash.panels.first { it.id == p }
         return Engine.load(panel, sources.first { it.id == panel.source }, http, today, model = ModelCtx(sources, dash, null, UserLists(), "2026-10-30T12:00Z"))
     }
 
-    @Test fun theCalculatorPanelOnLiveFeedsDrawsTheMatrixWithItsCentreBold() {
+    @Test fun theCalculatorPanelOnLiveFeedsDrawsTheMatrixWithItsCentreBold() = runBlocking<Unit> {
         val d = load("pm_d1_em_bonds", "calc", fake())
         assertEquals(listOf("", "Gross Yield", "12.73%", "13.48%", "14.23%", "14.98%", "15.73%", "16.48%", "17.23%"), d.columns)
         assertEquals(9, d.rows.size)
@@ -163,7 +164,7 @@ class EmCalcTest {
         assertTrue(d.servedBy.contains("DBnomics") && d.note.contains("rounded to 250") && d.note.contains("CPI 2026-05"))
     }
 
-    @Test fun theInputsPanelShowsTheNavInThreeCurrenciesTheTaxesAndTheCurves() {
+    @Test fun theInputsPanelShowsTheNavInThreeCurrenciesTheTaxesAndTheCurves() = runBlocking<Unit> {
         val d = load("pm_d1_em_bonds", "inputs", fake())
         val m = d.rows.associate { it[0] to it[1] }
         assertEquals("200,000.00", m["NAV (Gross) eur"])
@@ -173,7 +174,7 @@ class EmCalcTest {
         assertEquals("Now", m["Center"]); assertEquals("5.0%", m["Exch step"]); assertTrue(m["Yield step"]!!.contains("75 bps"))
     }
 
-    @Test fun theCarryPanelReusesTheEngineAndTheBreakevenWipesTheCarryOut() {
+    @Test fun theCarryPanelReusesTheEngineAndTheBreakevenWipesTheCarryOut() = runBlocking<Unit> {
         val d = load("pm_d0_carry", "carry", fake())
         val m = d.rows.associate { it[0] to it[1] }
         assertEquals("12.28%", m["Carry (high-yielder - funding)"])
@@ -188,7 +189,7 @@ class EmCalcTest {
         assertNotEquals(m["Net EUR per month if BRL -10% in 12M"], m["Net EUR per month if BRL +10% in 12M"])
     }
 
-    @Test fun frankfurterDownFallsBackToTheEcbRatesOnDbnomics() {
+    @Test fun frankfurterDownFallsBackToTheEcbRatesOnDbnomics() = runBlocking<Unit> {
         val base = fake()
         val http = Fake { u ->
             when {
@@ -204,7 +205,7 @@ class EmCalcTest {
         assertTrue(d.note.contains("Frankfurter unavailable") && d.servedBy == "DBnomics")
     }
 
-    @Test fun noFeedsIsAnErrorStateNamingTheReason() {
+    @Test fun noFeedsIsAnErrorStateNamingTheReason() = runBlocking<Unit> {
         try { load("pm_d1_em_bonds", "calc", Fake { null }); throw AssertionError("expected an error") } catch (e: IOException) { assertTrue(e.message!!.contains("no Brazil 10Y yield")) }
     }
 }

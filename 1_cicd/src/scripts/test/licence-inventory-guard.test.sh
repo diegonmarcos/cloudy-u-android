@@ -108,4 +108,46 @@ expect 0 "licence file inside a declared upstream module"
 fixture; echo x > app/licence-guard.yml; git add -A
 expect 0 "a file merely named like a licence is not a vendored directory"
 
+# ── a full refresh rewrites only what moved; a registry that does not answer never records NOASSERTION ──
+fixture
+printf 'dependencies {\n    implementation "org.a:kept:1.0"\n    implementation "org.a:moves:from-bom"\n}\n' > libs/x/build.gradle
+git add -A
+if python3 - "$inv" <<'P'
+import functools, importlib.util, io, json, sys, urllib.error
+spec = importlib.util.spec_from_file_location("inv", sys.argv[1]); inv = importlib.util.module_from_spec(spec); spec.loader.exec_module(inv)
+cur = json.load(open("licenses/curated.json")); cur["maven_repos"] = ["https://repo.invalid"]; json.dump(cur, open("licenses/curated.json", "w"))
+state = {"mode": "ok", "release": "1.0", "asked": []}
+def opener(request, timeout=0):
+    url = request.full_url
+    state["asked"].append(url)
+    if state["mode"] != "ok":
+        raise urllib.error.HTTPError(url, int(state["mode"]), "x", {}, None)
+    if url.endswith("maven-metadata.xml"):
+        return io.BytesIO(f"<m><release>{state['release']}</release></m>".encode())
+    if url.endswith(".pom"):
+        return io.BytesIO(b"<project><licenses><license><name>MIT</name></license></licenses></project>")
+    return io.BytesIO(b'{"license":"MIT","version":"%s"}' % state["release"].encode())
+# the real helper, so its retries are exercised; only the wire is faked
+inv.cloud_ci_fetch.ci_fetch = functools.partial(inv.cloud_ci_fetch.ci_fetch, opener=opener, sleep=lambda s: None)
+read = lambda: open("licenses/inventory.json").read()
+def want(cond, what):
+    if not cond: sys.exit("refresh: " + what)
+want(inv.refresh(".", False) == 0, "first run failed")
+first = read()
+want(json.loads(first)["entries"]["maven:org.a:kept"]["licence"] == "MIT", "not resolved")
+state.update(release="2.0", asked=[])
+want(inv.refresh(".", False) == 0 and read() == first and not state["asked"], "an upstream release rewrote a recorded entry")
+for code in ("429", "503"):
+    state["mode"] = code
+    want(inv.refresh(".", False, True) == 0 and read() == first, f"HTTP {code} under --recheck changed a recorded licence")
+cur["maven_repos"] = ["https://repo.invalid"]
+open("libs/x/build.gradle", "a").write('dependencies {\n    implementation "org.a:new:3.0"\n}\n')
+want(inv.refresh(".", False) == 1 and read() == first, "an unreachable new subject was written")
+state["mode"] = "404"
+want(inv.refresh(".", False) == 0, "404 must still refresh")
+want(json.loads(read())["entries"]["maven:org.a:new"]["licence"] == "NOASSERTION", "404 is not NOASSERTION")
+P
+then echo "ok   a full refresh keeps recorded licences, fails on no answer, records only a real absence"
+else echo "FAIL full refresh"; fail=1; fi
+
 exit $fail

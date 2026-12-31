@@ -10,7 +10,7 @@
 #   R2 the identify request turns ocr and barcode off — they already ran.
 #   R3 the route and model are the USER'S (RecognitionPrefs), never a literal:
 #      OpenRouter is reached only when More settings picked it.
-#   R4 More settings has the "Image recognition route" row, wired to a picker
+#   R4 the tool strip (the former More settings) has the "Image recognition route" option, wired to a picker
 #      over the DECLARED routes that saves through RecognitionPrefs.set, and a
 #      model picker fed by the engine's live catalogue (through the scanner: C3 of
 #      test-camera-scan-engine.sh keeps ImageScanEngine behind that one door).
@@ -35,7 +35,9 @@ FILES = {
     "gallery": os.path.join(J, "ui/activities/InAppGallery.kt"),
     "settings": os.path.join(J, "ui/activities/MoreSettings.kt"),
     "provider": os.path.join(J, "debugapi/ImageDebugApiProvider.kt"),
-    "layout": os.path.join(APP, "app/src/main/res/layout/more_settings.xml"),
+    "options": os.path.join(J, "ui/CameraOptions.kt"),
+    "layout": os.path.join(APP, "app/src/main/res/xml/camera_options.xml"),
+    "list": os.path.join(APP, "shared/src/commonMain/kotlin/cld/camera/shared/CameraViewState.kt"),
     "manifest": os.path.join(APP, "app/src/main/AndroidManifest.xml"),
     "gradle": os.path.join(APP, "app/build.gradle.kts"),
     "build": os.path.join(APP, "build.json"),
@@ -97,19 +99,21 @@ def checks(s):
          not re.search(r'"openrouter"|OPENROUTER', fn(sc, "scan") + fn(sc, "identifyRequest") + req + ga))
 
     try:
-        root = ET.fromstring(s["layout"])
-        ids = {e.get(ANDROID + "id") for e in root.iter()}
+        actions = {e.get("action") for e in ET.fromstring(s["layout"].encode()).iter("option")}
     except ET.ParseError:
-        ids = set()
-    need("R4 the settings row exists", "@+id/image_route_setting" in ids and "@+id/image_route_subtitle" in ids)
-    need("R4 the row opens the picker", re.search(r"binding\.imageRouteSetting\.setOnClickListener\s*\{\s*pickImageRoute\(\)\s*\}", se) is not None)
+        actions = set()
+    need("R4 the settings row exists", "image_route" in actions
+         and 'PanelControl("imageRoute", "image_route", "image_route_setting image_route_subtitle", "image_route_title")' in code(s["list"]))
+    need("R4 the row opens the picker", re.search(
+        r'"image_route" to idleControl\(\{[^\n]*\n[^\n]*\n\s*\}\)\s*\{\s*settings\.more\.pickImageRoute\(\)\s*\}', code(s["options"])) is not None)
     pick = fn(se, "pickImageRoute")
     need("R4 the picker lists the declared routes", "RecognitionConfig.routes()" in pick)
     need("R4 the picker saves the choice", "RecognitionPrefs.set(" in pick)
     need("R4 OpenRouter asks for a model", re.search(r"RecognitionConfig\.OPENROUTER\)\s*pickImageModel\(\)", pick) is not None)
     model = fn(se, "pickImageModel")
     need("R4 the model picker reads the live catalogue", "ImageContentScanner(activity.applicationContext).models()" in model and ".decisionModels(" in fn(sc, "models"))
-    need("R4 the model picker saves OpenRouter + the model", re.search(r"RecognitionPrefs\.set\(activity,\s*RecognitionConfig\.OPENROUTER,\s*field\.text", model) is not None)
+    need("R4 the model picker saves OpenRouter + the model", re.search(r"RecognitionPrefs\.set\(activity,\s*RecognitionConfig\.OPENROUTER,\s*model\)", model) is not None
+         and re.search(r"modelPickerView\([^\n]*\{\s*model = it\s*\}", model) is not None)
 
     try:
         man = ET.fromstring(s["manifest"])
@@ -150,9 +154,11 @@ MUTATIONS = [
     ("ocr-twice", "scanner", '.put("ocr", false)', '.put("ocr", true)'),
     ("hardcoded-route", "scanner", "route ?: RecognitionPrefs.route(ctx)", "route ?: \"openrouter\""),
     ("default-model", "scanner", "RecognitionPrefs.model(ctx))", "RecognitionConfig.defaultModel())"),
-    ("row-gone", "layout", 'android:id="@+id/image_route_setting"', 'android:id="@+id/image_route_settings"'),
-    ("row-dead", "settings", "binding.imageRouteSetting.setOnClickListener { pickImageRoute() }", "binding.imageRouteSetting.setOnClickListener { }"),
+    ("row-gone", "layout", 'action="image_route"', 'action="image_routes"'),
+    ("row-unlisted", "list", '"image_route_setting image_route_subtitle"', '"image_route_settings image_route_subtitle"'),
+    ("row-dead", "options", "settings.more.pickImageRoute()", "Unit"),
     ("choice-lost", "settings", "else { RecognitionPrefs.set(activity, routes[i].key", "else { (routes[i].key"),
+    ("model-not-read", "settings", "{ model = it }", "{ }"),
     ("no-model-step", "settings", "RecognitionConfig.OPENROUTER) pickImageModel()", "RecognitionConfig.OPENROUTER) showImageRoute()"),
     ("no-catalogue", "settings", "ImageContentScanner(activity.applicationContext).models()", "emptyList<String>()"),
     ("scan-openrouter", "scanner", "RecognitionConfig.request(route ?: RecognitionPrefs.route(ctx)", "RecognitionConfig.request(route ?: RecognitionConfig.OPENROUTER"),

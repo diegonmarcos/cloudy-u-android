@@ -81,11 +81,6 @@
    "median_min": 46.9,
    "max_min": 105.0
   },
-  "ship-cloud-kg-store.yml": {
-   "runs": 30,
-   "median_min": 18.4,
-   "max_min": 43.9
-  },
   "ship-cloud-libs.yml": {
    "runs": 30,
    "median_min": 10.6,

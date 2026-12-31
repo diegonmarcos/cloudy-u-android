@@ -333,7 +333,6 @@
      "inbox",
      "keyboard",
      "keyboard-engines",
-     "kg-store",
      "lib-analytics-sink",
      "lib-cal",
      "lib-calc",
@@ -662,7 +661,6 @@
      "inbox",
      "keyboard",
      "keyboard-engines",
-     "kg-store",
      "lib-analytics-sink",
      "lib-cal",
      "lib-calc",
@@ -742,7 +740,6 @@
      "hardtech-cad",
      "inbox",
      "keyboard",
-     "kg-store",
      "lib-rootfs-nixdroid",
      "lib-rootfs-termux",
      "mail",
@@ -870,7 +867,6 @@
      "inbox",
      "keyboard",
      "keyboard-engines",
-     "kg-store",
      "lib-analytics-sink",
      "lib-cal",
      "lib-calc",
@@ -1184,7 +1180,6 @@
      "inbox",
      "keyboard",
      "keyboard-engines",
-     "kg-store",
      "lib-rootfs-nixdroid",
      "lib-rootfs-termux",
      "mail",
@@ -1301,7 +1296,6 @@
      "hardtech-biomed",
      "hardtech-cad",
      "keyboard",
-     "kg-store",
      "lib-rootfs-nixdroid",
      "lib-rootfs-termux",
      "mail",
@@ -1533,7 +1527,6 @@
       "inbox",
       "keyboard",
       "keyboard-engines",
-      "kg-store",
       "lib-analytics-sink",
       "lib-cal",
       "lib-calc",
@@ -1601,7 +1594,6 @@
       "hardtech-cad",
       "inbox",
       "keyboard",
-      "kg-store",
       "lib-rootfs-nixdroid",
       "lib-rootfs-termux",
       "mail",
@@ -1656,7 +1648,6 @@
       "inbox",
       "keyboard",
       "keyboard-engines",
-      "kg-store",
       "lib-analytics-sink",
       "lib-cal",
       "lib-calc",
@@ -1922,7 +1913,6 @@
       "hardtech-cad",
       "inbox",
       "keyboard",
-      "kg-store",
       "lib-rootfs-nixdroid",
       "lib-rootfs-termux",
       "mail",
@@ -2097,7 +2087,6 @@
       "hardtech-cad",
       "inbox",
       "keyboard",
-      "kg-store",
       "lib-rootfs-nixdroid",
       "lib-rootfs-termux",
       "mail",
@@ -3020,21 +3009,6 @@
    ]
   },
   {
-   "id": "kg-store",
-   "pkg": "com.diegonmarcos.cloudkgstore",
-   "label": "cloud-kg-store",
-   "kind": "app",
-   "dir": "ac_cloud-kg-store",
-   "door": true,
-   "libs": [
-    "core",
-    "devtools",
-    "fleetconfig-model",
-    "perms"
-   ],
-   "endpoints": []
-  },
-  {
    "id": "mail",
    "pkg": "com.diegonmarcos.comms.mail",
    "label": "cloud-mail",
@@ -3164,6 +3138,20 @@
      "callers": [
       "aa_cloud-superapp"
      ]
+    },
+    {
+     "permission": null,
+     "level": "none",
+     "source": "ac_cloud-me/app/src/main/AndroidManifest.xml",
+     "component": ".MatrixRedirectActivity",
+     "id": "deep_link:.MatrixRedirectActivity",
+     "kind": "deep_link",
+     "name": "MatrixRedirectActivity",
+     "actions": [],
+     "uris": [
+      "com.diegonmarcos.cloudme://"
+     ],
+     "callers": []
     }
    ]
   },
@@ -3637,7 +3625,6 @@
       "inbox",
       "keyboard",
       "keyboard-engines",
-      "kg-store",
       "lib-analytics-sink",
       "lib-cal",
       "lib-calc",
@@ -3999,7 +3986,22 @@
     "fleetconfig-model",
     "perms"
    ],
-   "endpoints": []
+   "endpoints": [
+    {
+     "permission": null,
+     "level": "none",
+     "source": "ac_cloud-tools-small-llms/app/src/main/AndroidManifest.xml",
+     "component": ".MainActivity",
+     "id": "deep_link:.MainActivity",
+     "kind": "deep_link",
+     "name": "MainActivity",
+     "actions": [],
+     "uris": [
+      "cloudtools://page"
+     ],
+     "callers": []
+    }
+   ]
   },
   {
    "id": "vault",

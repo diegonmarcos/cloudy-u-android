@@ -1,16 +1,16 @@
 package com.diegonmarcos.cloudnav.tracker
 
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.LocalDate
-import java.time.ZoneOffset
 
 /** tracker/places' digest: stays, not raw fixes; pass-throughs dropped; per local day, newest first. */
 class PlacesDigestTest {
-    private val zone = ZoneOffset.UTC
-    private val day = LocalDate.of(2026, 10, 16)
-    private fun at(h: Int, m: Int) = day.atTime(h, m).toInstant(zone).toEpochMilli()
+    private val zone = TimeZone.UTC
+    private val day = LocalDate(2026, 10, 16)
+    private fun at(h: Int, m: Int) = day.epochMs(h, m, zone)
 
     @Test fun `two dwells with a pass-through between them are two stays`() {
         val home = (0..6).map { PlaceFix(at(8, it * 5), 40.4168, -3.7038, accuracyM = 20.0) }        // 30 min
@@ -46,7 +46,7 @@ class PlacesDigestTest {
         val now = at(23, 0)
         val stops = (0..6).flatMap { back ->
             val d = day.minusDays(back.toLong())
-            fun t(h: Int) = d.atTime(h, 0).toInstant(zone).toEpochMilli()
+            fun t(h: Int) = d.epochMs(h, 0, zone)
             listOf(StopFix(t(8), t(9), 40.4168, -3.7038, "Home"), StopFix(t(10), t(18), 40.45, -3.69, null))
         }
         val days = PlacesDigest.byDay(emptyList(), zone, day, 7, stops, now)

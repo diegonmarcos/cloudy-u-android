@@ -35,7 +35,8 @@ FILES = {
     "cam_scanner": os.path.join(CAM, "java/cld/camera/analyzer/ImageContentScanner.kt"),
     "cam_sound": os.path.join(CAM, "java/cld/camera/analyzer/SoundIdentifier.kt"),
     "cam_settings": os.path.join(CAM, "java/cld/camera/ui/activities/MoreSettings.kt"),
-    "cam_layout": os.path.join(CAM, "res/layout/more_settings.xml"),
+    "cam_layout": os.path.join(CAM, "res/xml/camera_options.xml"),
+    "cam_options": os.path.join(CAM, "java/cld/camera/ui/CameraOptions.kt"),
     "cam_api": os.path.join(CAM, "java/cld/camera/debugapi/ImageDebugApiProvider.kt"),
     "calc_flow": os.path.join(CALC, "audio/SoundFlow.kt"),
     "calc_vision": os.path.join(CALC, "camera/Vision.kt"),
@@ -89,9 +90,9 @@ def checks(s):
     need("W2 Calc's photos are routed", "RecognitionRoutes.image(ctx, request(ctx, route, context)) { engine(ctx).recognize(photo, it) }" in code(s["calc_vision"]))
     # W3
     st = code(s["cam_settings"])
-    need("W3 Camera has a sound switch", "binding.soundRouteSetting.setOnClickListener { pickSoundRoute() }" in st and "SoundPrefs.set(activity, routes[i].key)" in st)
+    need("W3 Camera has a sound switch", "settings.more.pickSoundRoute()" in code(s["cam_options"]) and "fun pickSoundRoute()" in st and "SoundPrefs.set(activity, routes[i].key)" in st)
     need("W3 Camera's sound switch lists the declared routes", "val routes = SoundConfig.routes().entries.toList()" in st)
-    need("W3 Camera's layout has both items", 'android:id="@+id/sound_route_setting"' in s["cam_layout"] and 'android:id="@+id/image_route_setting"' in s["cam_layout"])
+    need("W3 Camera's tool strip has both items", 'action="sound_route"' in s["cam_layout"] and 'action="image_route"' in s["cam_layout"])
     sc = code(s["calc_screen"])
     need("W3 Calc's sound screen saves the pick and uses it", "SoundPrefs.set(ctx, id)" in sc and "SoundFlow.identifyRouted(ctx, pcm, cfg.sampleRate, r, knobs, route)" in sc)
     need("W3 Calc says which route answered", "RecognitionRoutes.answeredBy(id.result, SoundConfig.routes())" in sc)
@@ -126,8 +127,8 @@ MUTATIONS = [
     ("cam-sound-fixed", "cam_sound", "SoundRouting.identify(route ?: SoundPrefs.route(ctx)", "SoundRouting.identify(route ?: SoundConfig.ML"),
     ("calc-no-token-check", "calc_flow", "JevStore.token(ctx).present", "true"),
     ("calc-photo-direct", "calc_vision", "RecognitionRoutes.image(ctx, request(ctx, route, context)) { engine(ctx).recognize(photo, it) }", "engine(ctx).recognize(photo, request(ctx, route, context))"),
-    ("cam-no-sound-switch", "cam_settings", "binding.soundRouteSetting.setOnClickListener { pickSoundRoute() }", "Unit"),
-    ("cam-layout-gone", "cam_layout", 'android:id="@+id/sound_route_setting"', 'android:id="@+id/sound_route_gone"'),
+    ("cam-no-sound-switch", "cam_options", "settings.more.pickSoundRoute()", "Unit"),
+    ("cam-layout-gone", "cam_layout", 'action="sound_route"', 'action="sound_route_gone"'),
     ("calc-route-ignored", "calc_screen", "SoundFlow.identifyRouted(ctx, pcm, cfg.sampleRate, r, knobs, route)", "SoundFlow.identifyRouted(ctx, pcm, cfg.sampleRate, r, knobs, SoundConfig.ML)"),
     ("calc-silent-route", "calc_screen", "RecognitionRoutes.answeredBy(id.result, SoundConfig.routes())", '""'),
     ("cam-sound-route-op", "cam_api", '"route" -> soundRoute(app, q)', '"routes" -> soundRoute(app, q)'),

@@ -48,7 +48,7 @@ data class SearchConfig(
     data class ChipSpec(val id: String, val label: String, val flag: String, val tag: String)
     data class Vertical(
         val id: String, val label: String, val title: String, val blurb: String, val icon: String,
-        val placeholder: String, val subpages: List<String>, val sources: List<String>, val chips: List<ChipSpec>,
+        val hint: String, val subpages: List<String>, val sources: List<String>, val chips: List<ChipSpec>,
         val feeds: List<String>, val feedKeywords: List<String>, val calculators: List<String>, val analysis: String,
         val series: List<String>, val chart: String, val chartPoints: Int, val chartColor: String,
         /** The agents this vertical leads to (the Me and LLC pages link their matching agents). */
@@ -162,7 +162,7 @@ data class SearchConfig(
                 verticals = objects(o.getJSONArray("verticals")).map { v ->
                     Vertical(
                         id = v.getString("id"), label = v.getString("label"), title = v.getString("title"),
-                        blurb = v.optString("blurb"), icon = v.getString("icon"), placeholder = v.optString("placeholder"),
+                        blurb = v.optString("blurb"), icon = v.getString("icon"), hint = v.optString("placeholder"),
                         subpages = strings(v.getJSONArray("subpages")), sources = strings(v.optJSONArray("sources")),
                         chips = objects(v.optJSONArray("chips")).map { ChipSpec(it.getString("id"), it.getString("label"), it.optString("flag"), it.optString("tag")) },
                         feeds = strings(v.optJSONArray("feeds")), feedKeywords = strings(v.optJSONArray("feed_keywords")),

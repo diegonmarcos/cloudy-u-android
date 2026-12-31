@@ -41,7 +41,7 @@ manifest = read(os.path.join(app, "app/src/main/AndroidManifest.xml"))
 
 # B1
 declared_sections = {s["id"] for s in bj["ui"]["sections"]}
-DATA_SECTIONS = ("si", "context")   # their pages are the ids of the served personas.json and the served pages.json (test-superintel-ais.sh), not Kotlin constants
+DATA_SECTIONS = ("si", "context", "code", "cloudtools")   # their pages are data, not Kotlin constants: the served personas.json and pages.json (test-superintel-ais.sh), and #2503 Cloud Code's nav (test-superintel-code.sh) and Cloud Tools' (test-superintel-tools.sh)
 data_pages = set(json.loads(read(os.path.join(app, "../data/fleet/app/com.diegonmarcos.cloudsuperintel/pages.json")))["pages"])   # the API page (Models) is data too
 def walk(ps): return [x for p in ps for x in [p] + walk(p.get("pages", []))]   # #2503 Topics > Notebook keeps its own child pages
 declared_pages = {p["id"] for s in bj["ui"]["sections"] if s["id"] not in DATA_SECTIONS for p in walk(s["pages"]) if p["id"] not in data_pages}
@@ -50,6 +50,7 @@ named_pages = set(re.findall(r'PAGE_\w+\s*=\s*"([^"]+)"', decl))
 for x in sorted(named_sections - declared_sections): bad.append("B1 Decl.kt names section %r that build.json::ui does not declare" % x)
 for x in sorted(named_pages - declared_pages): bad.append("B1 Decl.kt names page %r that build.json::ui does not declare" % x)
 for x in sorted(declared_pages - named_pages): bad.append("B1 page %r is declared but Decl.kt has no id for it (the shell would draw nothing)" % x)
+if "code" in declared_sections and "Decl.SECTION_CODE -> CodePage(" not in shell: bad.append("B1 the Code section is declared but the shell draws none of its pages")
 for x in sorted(set(bj["ui"]["bottom_nav"]) - declared_sections): bad.append("B1 bottom_nav id %r is no section" % x)
 if bj["ui"]["bottom_nav"] != ["topics", "si", "models", "context"]: bad.append("B1 the bottom nav must be Topics, SI, Models, Context, in that order")
 def ids_of(section): return [p["id"] for s in bj["ui"]["sections"] if s["id"] == section for p in s["pages"]]
@@ -196,6 +197,7 @@ mutant "page dropped from Decl"        "sed -i '/PAGE_MODELS/d' $KT/Decl.kt"    
 mutant "shell loses the section layout" "sed -i 's/NavSectionLayout(/Foo(/' $KT/ui/SiShell.kt"                 "B2 SiShell does not call NavSectionLayout("
 mutant "drawer loses the sessions"     "sed -i 's/AiSessionsPanel(/Foo(/' $KT/ui/SiShell.kt"                  "B3 SiShell lacks AiSessionsPanel("
 mutant "markdown off"                  "sed -i 's/markdown = true/markdown = false/' $KT/ui/SiShell.kt"        "B3 SiShell lacks markdown = true"
+mutant "the Code section is not drawn" "sed -i 's/Decl.SECTION_CODE -> CodePage(/Decl.SECTION_CODE -> Nothing(/' app/src/main/java/com/diegonmarcos/cloudsuperintel/ui/SiShell.kt" "B1 the Code section is declared but the shell draws none"
 mutant "bottom nav loses Topics"        "python3 -c \"import json;p='build.json';d=json.load(open(p));d['ui']['bottom_nav']=['notebook','si','topics'];json.dump(d,open(p,'w'))\"" "B1 the bottom nav must be"
 mutant "a Settings page is lost"        "python3 -c \"import json;p='build.json';d=json.load(open(p));[s['pages'].pop(0) for s in d['ui']['sections'] if s['id']=='configs'];json.dump(d,open(p,'w'))\"" "B10 Configs must be"
 mutant "Telegram link dropped"          "sed -i 's#https://t.me/c/#https://x.invalid/#' build.json"            "B10 Topics > Telegram declares no"

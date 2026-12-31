@@ -1,5 +1,6 @@
 package com.diegonmarcos.cloudnav.tracker
 
+import kotlinx.datetime.number
 import android.app.DatePickerDialog
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -17,8 +18,8 @@ import com.diegonmarcos.superapp.uikit.KitPalette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.time.LocalDate
-import java.time.ZoneId
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 
 /**
  * Explored > Trips: the Trip dashboards over THE timeline store (#1863 order: Day, Week, Month | World, Cities, Places, Trips, Insights |
@@ -29,8 +30,8 @@ import java.time.ZoneId
  * background at most every [INGEST_EVERY_MS]; the row counts are read when the Export/Import tab opens.
  */
 class DayFragment : KitComposeFragment() {
-    private val zone: ZoneId = ZoneId.systemDefault()
-    private var ui by mutableStateOf(DayUi(LocalDate.now(), LocalDate.now(), loading = true))
+    private val zone: TimeZone = TimeZone.currentSystemDefault()
+    private var ui by mutableStateOf(DayUi(today(), today(), loading = true))
     private var tab by mutableStateOf(DayTab.DAY)
     private val dayLoads = LatestOnly()
     /** The date, generation and time the shown day was built for: a resume rebuilds it only when one of them moved. */
@@ -68,7 +69,7 @@ class DayFragment : KitComposeFragment() {
 
     override fun onResume() {
         super.onResume()
-        val today = LocalDate.now(zone)
+        val today = today(zone)
         val r = repo()
         r.open(zone, today)   // #1887 stale-while-revalidate: a refresh starts only when the snapshot is missing, stale or invalidated
         val live = ui.date == today && System.currentTimeMillis() - dayBuiltMs > LIVE_DAY_MS
@@ -102,7 +103,7 @@ class DayFragment : KitComposeFragment() {
     private fun changed() {
         val r = repo()
         r.invalidate()
-        r.open(zone, LocalDate.now(zone))
+        r.open(zone, today(zone))
         load(ui.date)
     }
 
@@ -112,7 +113,7 @@ class DayFragment : KitComposeFragment() {
             onDate = { load(it) },
             onPickDate = {
                 val d = ui.date
-                DatePickerDialog(requireContext(), { _, y, m, day -> LocalDate.of(y, m + 1, day).takeIf { !it.isAfter(ui.today) }?.let { load(it) } }, d.year, d.monthValue - 1, d.dayOfMonth).show()
+                DatePickerDialog(requireContext(), { _, y, m, day -> LocalDate(y, m + 1, day).takeIf { !it.isAfter(ui.today) }?.let { load(it) } }, d.year, d.month.number - 1, d.day).show()
             },
             onConfirm = { correct(Edits.confirm(it)) },
             onEditPlace = { s, name -> correct(Edits.editPlace(s, name)) },
@@ -156,7 +157,7 @@ class DayFragment : KitComposeFragment() {
     /** #1887 the shown day: painted from one 48 h window, the latest date only; its unnamed places are named after the paint. */
     private fun load(date: LocalDate) {
         val app = requireContext().applicationContext
-        val today = LocalDate.now(zone)
+        val today = today(zone)
         val gen = repo().generation
         ui = ui.copy(date = date, today = today, loading = true)
         dayLoads.launch(viewLifecycleOwner.lifecycleScope, Dispatchers.IO, { runCatching { compute(app, date, today) }.getOrNull() }) { next ->
@@ -228,7 +229,7 @@ class DayFragment : KitComposeFragment() {
     private fun dataActions() = DataActions(
         onExport = { fmt, range ->
             pendingExport = fmt to range
-            val d = range?.let { java.time.Instant.ofEpochMilli(it.first).atZone(zone).toLocalDate() to java.time.Instant.ofEpochMilli(it.second - 1).atZone(zone).toLocalDate() }
+            val d = range?.let { dateOf(it.first, zone) to dateOf(it.second - 1, zone) }
             pickExport.launch(ExploredExport.fileName(d?.first, d?.second, if (fmt == ExportFormat.KMZ) "kmz" else "json"))
         },
         onRestore = { pickRestore.launch(arrayOf("application/json", "*/*")) },
@@ -254,9 +255,9 @@ class DayFragment : KitComposeFragment() {
         onPickRange = { cb ->
             val d = ui.date
             DatePickerDialog(requireContext(), { _, y, m, day ->
-                val from = LocalDate.of(y, m + 1, day)
-                DatePickerDialog(requireContext(), { _, y2, m2, d2 -> val to = LocalDate.of(y2, m2 + 1, d2); cb(minOf(from, to), maxOf(from, to)) }, y, m, day).show()
-            }, d.year, d.monthValue - 1, d.dayOfMonth).show()
+                val from = LocalDate(y, m + 1, day)
+                DatePickerDialog(requireContext(), { _, y2, m2, d2 -> val to = LocalDate(y2, m2 + 1, d2); cb(minOf(from, to), maxOf(from, to)) }, y, m, day).show()
+            }, d.year, d.month.number - 1, d.day).show()
         },
         onDeleteAll = { background("Delete all") { app -> ExploredStore.deleteAll(app); "Deleted all location data and the cache" } },
         onRefresh = { background("Refresh") { app -> ExploredStore.refresh(app, System.currentTimeMillis(), zone); "Recomputed every day from the stored data" } },

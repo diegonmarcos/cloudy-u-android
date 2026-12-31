@@ -500,6 +500,7 @@
         "One inbox with Inbox and Archive",
         "Filters: groups, DMs, unanswered, drafts, unread, all",
         "Matrix and Mattermost accounts",
+        "End-to-end encrypted Matrix rooms, with a key backup on the server",
         "Bridged networks signed in through their bridge bot",
         "Teams, spaces and threads"
       ],
@@ -526,7 +527,7 @@
         "Tap a bridged network to sign it in through its bot.",
         "Use the side buttons to filter or to jump to a space."
       ],
-      "privacy": "No ads and no third-party trackers. Push goes through the fleet's own ntfy, never Google. Messages stay on the owner's servers; the account tokens stay in this app's private storage. Encrypted Matrix messages are not decrypted here.",
+      "privacy": "No ads and no third-party trackers. Push goes through the fleet's own ntfy, never Google. Messages stay on the owner's servers; the account tokens stay in this app's private storage. End-to-end encrypted Matrix rooms are read and written on the phone by the Matrix Rust crypto library; their keys stay on the phone, with an encrypted backup on the account's server that the backup's own key opens, or the account's recovery key once that key is kept in secret storage. Devices are verified by comparing emoji or with the recovery key.",
       "backends": [],
       "related": [
         {
@@ -561,8 +562,17 @@
         "id": "accounts",
         "label": "Account tokens",
         "path": "shared_prefs/cloud_inbox_secure_accounts.xml",
-        "what": "The Matrix and Mattermost server, user id and session token of each connected account.",
+        "what": "The Matrix and Mattermost server, user id and session tokens of each connected account.",
         "refetch_cost": "A sign-in again.",
+        "invalidation": "Removed on disconnect.",
+        "survives_update": true
+      },
+      {
+        "id": "matrix_crypto",
+        "label": "Encryption keys",
+        "path": "files/matrix_crypto",
+        "what": "The end-to-end keys of this phone's Matrix device, encrypted: its identity and the room keys it was given.",
+        "refetch_cost": "Room keys come back from the server's key backup with its recovery key; without it, older encrypted messages stay unreadable.",
         "invalidation": "Removed on disconnect.",
         "survives_update": true
       },
@@ -580,11 +590,13 @@
   "perms": {
     "_doc": "#1360 every grant this app needs, by libs:perms catalogue id (needs), and the fleet apps that do work for it with the grants THEY must hold (helpers). The ONE declaration: generated into assets/app-perms.json (cloud-android-perms-guard.py --write), drawn by Configs > General > Perms (libs:perms AppPermsSection) with live state, Grant / Open and Grant all, asked at first run (first_run), and reported as 'Missing permission X - Grant' when an operation fails (PermsGate). perms-guard fails when code uses a gated API or another app's engine that is not declared here, or when the manifest and this list disagree.",
     "needs": [
-      "notifications"
+      "notifications",
+      "microphone"
     ],
     "helpers": [],
     "first_run": "libs:perms",
     "grants": [
+      "matrix.oauth",
       "fleet.endpoints",
       "fleet.bearer"
     ]

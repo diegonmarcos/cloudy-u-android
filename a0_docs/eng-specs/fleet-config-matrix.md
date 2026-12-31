@@ -42,21 +42,20 @@ provider stores with no handler registered in the app's own code, and declared f
 | cloud-terminal-nix | `cld.termux.nix` | 12 | 7 | 63% |
 | cloud-notes | `com.diegonmarcos.cloudnotes` | 9 | 0 | 100% |
 | cloud-office | `com.diegonmarcos.cloudoffice` | 5 | 0 | 100% |
-| cloud-search | `com.diegonmarcos.cloudsearch` | 12 | 0 | 100% |
+| cloud-search | `com.diegonmarcos.cloudsearch` | 15 | 1 | 93% |
 | cloud-store | `com.diegonmarcos.cloudstore` | 14 | 0 | 100% |
 | cloud-terminal-termux | `cld.termux` | 12 | 7 | 63% |
 | cloud-vault | `com.diegonmarcos.cloudvault` | 5 | 1 | 83% |
 | cloud-wallet | `com.diegonmarcos.cloudwallet` | 9 | 0 | 100% |
 | cloud-shopping | `com.diegonmarcos.cloudshopping` | 5 | 0 | 100% |
 | cloud-wiki | `com.diegonmarcos.cloudwiki` | 6 | 1 | 85% |
-| cloud-superintel | `com.diegonmarcos.cloudsuperintel` | 17 | 0 | 100% |
-| cloud-kg-store | `com.diegonmarcos.cloudkgstore` | 10 | 1 | 90% |
+| cloud-superintel | `com.diegonmarcos.cloudsuperintel` | 18 | 0 | 100% |
 | cloud-tools-small-llms | `com.diegonmarcos.cloudtoolssmallllms` | 15 | 0 | 100% |
 | cg-omniverse | `com.diegonmarcos.cgomniverse` | 8 | 0 | 100% |
 | capital-stack-finterminal | `com.diegonmarcos.capitalfinterm` | 6 | 0 | 100% |
 | hardtech-cad | `com.diegonmarcos.hardtechcad` | 5 | 0 | 100% |
 | hardtech-biomed | `com.diegonmarcos.hardtechbiomed` | 5 | 0 | 100% |
-| **fleet** | | **508** | **30** | **94%** |
+| **fleet** | | **502** | **30** | **94%** |
 
 ## cloud-superapp — `com.diegonmarcos.superapp`
 
@@ -264,7 +263,7 @@ Coverage: 6 covered, 0 gaps.
 
 ## cloud-tasks — `com.diegonmarcos.cloudagenda`
 
-Module `ac_cloud-tasks`; libs: lib-ai, lib-analytics, lib-bottomnav, lib-clock-tools, lib-core, lib-crash, lib-databackend, lib-decisions-link, lib-devtools, lib-fleet-data-client, lib-fleet-endpoints, lib-fleet-endpoints-android, lib-fleet-notify, lib-fleetconfig-model, lib-fleetconfigs-agents, lib-fleetconfigs-logcat, lib-fleetconfigs-xray, lib-model-catalogue, lib-perms, lib-repo-workspace, lib-theme-background, lib-ui-icons, lib-ui-kit, lib-ui-nav-bars, lib-updater, lib-web-core, lib-wysiwyg.
+Module `ac_cloud-tasks`; libs: lib-ai, lib-analytics, lib-bottomnav, lib-clock-tools, lib-core, lib-crash, lib-databackend, lib-decisions-link, lib-devtools, lib-fleet-data-client, lib-fleet-endpoints, lib-fleet-endpoints-android, lib-fleet-notify, lib-fleetconfig-model, lib-fleetconfigs-agents, lib-fleetconfigs-logcat, lib-fleetconfigs-xray, lib-location-client, lib-model-catalogue, lib-perms, lib-platform, lib-repo-workspace, lib-theme-background, lib-ui-icons, lib-ui-kit, lib-ui-nav-bars, lib-updater, lib-web-core, lib-wysiwyg.
 
 | store | kind | class | migrates | doc |
 |---|---|---|---|---|
@@ -506,7 +505,7 @@ Coverage: 4 covered, 0 gaps.
 
 ## cloud-c3 — `com.diegonmarcos.cloudc3`
 
-Module `ac_cloud-c3`; libs: lib-ai, lib-analytics, lib-bottomnav, lib-core, lib-crash, lib-decisions-link, lib-devtools, lib-fleet-data-client, lib-fleet-endpoints, lib-fleet-endpoints-android, lib-fleet-notify, lib-fleetconfig-model, lib-fleetconfigs-agents, lib-fleetconfigs-logcat, lib-fleetconfigs-xray, lib-health-core-rs, lib-home-grid, lib-json-canvas, lib-location-client, lib-model-catalogue, lib-ops, lib-perms, lib-platform, lib-proj-home, lib-theme-background, lib-ui-icons, lib-ui-kit, lib-ui-nav-bars, lib-updater, lib-watchdog, lib-web-core.
+Module `ac_cloud-c3`; libs: lib-ai, lib-analytics, lib-bottomnav, lib-c3-stores, lib-core, lib-crash, lib-decisions-link, lib-devtools, lib-fleet-data-client, lib-fleet-endpoints, lib-fleet-endpoints-android, lib-fleet-notify, lib-fleetconfig-model, lib-fleetconfigs-agents, lib-fleetconfigs-logcat, lib-fleetconfigs-xray, lib-health-core-rs, lib-home-grid, lib-json-canvas, lib-location-client, lib-model-catalogue, lib-ops, lib-perms, lib-platform, lib-proj-home, lib-theme-background, lib-ui-icons, lib-ui-kit, lib-ui-nav-bars, lib-updater, lib-watchdog, lib-web-core.
 
 | store | kind | class | migrates | doc |
 |---|---|---|---|---|
@@ -1338,7 +1337,7 @@ Coverage: 15 covered, 0 gaps.
 
 ## cloud-news — `com.diegonmarcos.cloudnews`
 
-Module `ac_cloud-news`; libs: lib-analytics, lib-apify, lib-bottomnav, lib-core, lib-crash, lib-databackend, lib-decisions-link, lib-devtools, lib-fleet-data-client, lib-fleet-endpoints, lib-fleet-endpoints-android, lib-fleet-notify, lib-fleetconfig-model, lib-fleetconfigs-agents, lib-fleetconfigs-logcat, lib-fleetconfigs-xray, lib-news-core, lib-perms, lib-theme-background, lib-ui-icons, lib-ui-nav-bars, lib-updater, lib-web-core.
+Module `ac_cloud-news`; libs: lib-analytics, lib-apify, lib-bottomnav, lib-core, lib-crash, lib-databackend, lib-decisions-link, lib-devtools, lib-fleet-data-client, lib-fleet-endpoints, lib-fleet-endpoints-android, lib-fleet-notify, lib-fleetconfig-model, lib-fleetconfigs-agents, lib-fleetconfigs-logcat, lib-fleetconfigs-xray, lib-location-client, lib-news-core, lib-perms, lib-platform, lib-theme-background, lib-ui-icons, lib-ui-kit, lib-ui-nav-bars, lib-updater, lib-web-core.
 
 | store | kind | class | migrates | doc |
 |---|---|---|---|---|
@@ -1509,12 +1508,13 @@ Coverage: 5 covered, 0 gaps.
 
 ## cloud-search — `com.diegonmarcos.cloudsearch`
 
-Module `ac_cloud-search`; libs: lib-ai, lib-bottomnav, lib-core, lib-crash, lib-decisions-link, lib-devtools, lib-fleet-data-client, lib-fleet-endpoints, lib-fleet-endpoints-android, lib-fleetconfig-model, lib-fleetconfigs-agents, lib-fleetconfigs-logcat, lib-fleetconfigs-xray, lib-model-catalogue, lib-perms, lib-theme-background, lib-ui-icons, lib-ui-nav-bars, lib-web-core, lib-webengine.
+Module `ac_cloud-search`; libs: lib-ai, lib-bottomnav, lib-core, lib-crash, lib-decisions-link, lib-devtools, lib-fleet-data-client, lib-fleet-endpoints, lib-fleet-endpoints-android, lib-fleetconfig-model, lib-fleetconfigs-agents, lib-fleetconfigs-logcat, lib-fleetconfigs-xray, lib-git-core, lib-git-repos, lib-git-sync, lib-git-ui, lib-local-serve, lib-location-client, lib-model-catalogue, lib-perms, lib-platform, lib-theme-background, lib-ui-icons, lib-ui-kit, lib-ui-nav-bars, lib-web-core, lib-webengine.
 
 | store | kind | class | migrates | doc |
 |---|---|---|---|---|
 | `ai_composer` | prefs | config | yes | The shared AI chat's config bar: whether it is collapsed to its one compact chip, one boolean per app (key ai_composer_collapsed.<app>). A user layout choice, so it migrates with the app's settings. |
 | `ai_session_groups` | prefs | config | yes | The shared AI chat's user-made session folders, one SharedPreferences entry per app (key = app): the groups the user created (id, name, collapsed), which session belongs to which group, and which sessions are archived. The folder names and layout are a user organization choice, so they migrate with the app's settings; the member session ids are local and simply do not match on a new phone until those sessions exist again. |
+| `ai_sessions` | file | config | yes | libs:ai's chat history file (text and attachment names, never a token), carried whole so a new phone keeps the conversations. |
 | `alert_channel_gate` | prefs | device | no | #2119 libs:core AlertChannel: the on-phone gate in front of an app's own alert channel (the same-title window and rate limit state, key `state`), so a repeating alert is posted once per window; per phone, never migrated. |
 | `app_profile_sync` | prefs | device | no | Settings > Profile: the time and result of the last Sync now run on this phone (#2264, libs:bottomnav AppProfileSync). Sync state of this device; it holds no credential and never migrates. |
 | `c3_web_notification_urls` | prefs | device | no | #2457 libs:webengine WebNotifications: the page address (channel) of each notification this phone showed, keyed by a hash of the address, so a tap opens it; only meaningful beside the notifications on this phone. |
@@ -1527,6 +1527,7 @@ Module `ac_cloud-search`; libs: lib-ai, lib-bottomnav, lib-core, lib-crash, lib-
 | `fleet_setup_status` | prefs | device | no | #873 the last `apply` the setup provider (`<package>.fleetsetup`) served: which store, when, whether it committed. It records this phone's progress, never configuration. |
 | `fleetcfg_cache_data` | prefs | device | no | #2031 Configs > Cache & Data (libs:ui-nav-bars FleetCachePage): the last good reading of each row (folder sizes, file counts, newest dates, Android storage figures, WebView origins) with its time, shown at once on reopen. A derived measurement of this phone's own disk, re-read on every open, so it does not migrate. |
 | `fleetcfg_strip` | prefs | device | no | #2461 the Configs strip (libs:ui-nav-bars NavBarTopSecondRow): the last parent shown (App configs or Default configs) and each parent's last page. A view position on this phone, not a setting, so it does not migrate. |
+| `git-sync-credentials` | encrypted | secret | yes | Encrypted git credentials (tokens/passwords/keys). |
 | `location_use_ledger` | prefs | device | no | #1666 libs:perms LocationUse: the last location-class access per call site (API, trigger, time), listed by X-Ray App's Location use section. A record of this install's own accesses; a new phone starts empty, so it never migrates. |
 | `nav_modes` | prefs | config | yes | #1189 the user's per-section choice of how child pages are navigated (one row, two rows, side menu; overrides the build.json declaration) and whether the side menu is expanded or the rail. Written by the shared nav bars (NavModePrefs) from each app's Configs; part of the app's settings, so it migrates and backs up with them. |
 | `nav_ui` | prefs | config | yes | The user's nav UI choice for this app (Configs > UI): the nav mode, Classic or Clean, and the scroll-hide toggle (a downward scroll hides every bar until an upward one). Written by the shared Configs card (NavUiPrefs, libs:ui-nav-bars NavUiConfigCard); part of the app's settings, so it migrates and backs up with them. The app's declared default is build.json::ui.nav_ui. |
@@ -1548,9 +1549,12 @@ Module `ac_cloud-search`; libs: lib-ai, lib-bottomnav, lib-core, lib-crash, lib-
 | `filesDir/chat-sessions.json` | config | AI chat history (never carries the token); carried to a new phone through the search_chat_sessions store |
 | `filesDir/agents` | config | Agents run log and reports (runs.json, reports.json); carried to a new phone through the search_agents_state store |
 | `filesDir/things` | device | cached Things answers (OpenStreetMap stores per area, Open Prices, the store-site price service, geocoded cities), refetched from the sources |
+| `filesDir/ai-sessions.json` | config | The chat history of Cloud > Assistant > Ask (libs:ai's file session store; never carries a token); carried to a new phone through the ai_sessions store |
 | `filesDir/xray-perf.tsv` | device | #1728 X-Ray App > Performance: the bounded ring buffer of recorded operation runs (wall, thread CPU, items, bytes, GC), persisted so a report survives the process; timings only, never migrated. |
+| `filesDir/git-sync/repos.json` | config | Registered repos to sync |
+| `filesDir/git-sync/known_hosts` | device | Pinned git SSH host keys |
 
-Coverage: 12 covered, 0 gaps.
+Coverage: 15 covered, 1 gaps — file:filesDir/git-sync/repos.json.
 
 ## cloud-store — `com.diegonmarcos.cloudstore`
 
@@ -1819,7 +1823,7 @@ Coverage: 6 covered, 1 gaps — file:filesDir/git-sync/repos.json.
 
 ## cloud-superintel — `com.diegonmarcos.cloudsuperintel`
 
-Module `ac_cloud-superintel`; libs: lib-ai, lib-ai-engine, lib-ai-usage, lib-appstore, lib-bottomnav, lib-chat, lib-core, lib-crash, lib-decisions-link, lib-devtools, lib-fleet-data-client, lib-fleet-endpoints, lib-fleet-endpoints-android, lib-fleet-notify, lib-fleetconfig-model, lib-fleetconfigs-agents, lib-fleetconfigs-logcat, lib-fleetconfigs-xray, lib-model-catalogue, lib-perms, lib-shared-store, lib-shell-client, lib-theme-background, lib-ui-icons, lib-ui-kit, lib-ui-nav-bars, lib-updater, lib-usb-drive.
+Module `ac_cloud-superintel`; libs: lib-ai, lib-ai-engine, lib-ai-usage, lib-appstore, lib-bottomnav, lib-chat, lib-core, lib-crash, lib-decisions-link, lib-devtools, lib-fleet-data-client, lib-fleet-endpoints, lib-fleet-endpoints-android, lib-fleet-notify, lib-fleetconfig-model, lib-fleetconfigs-agents, lib-fleetconfigs-logcat, lib-fleetconfigs-xray, lib-location-client, lib-model-catalogue, lib-perms, lib-platform, lib-shared-store, lib-shell-client, lib-theme-background, lib-ui-icons, lib-ui-kit, lib-ui-nav-bars, lib-updater, lib-usb-drive, lib-web-core.
 
 | store | kind | class | migrates | doc |
 |---|---|---|---|---|
@@ -1853,6 +1857,7 @@ Module `ac_cloud-superintel`; libs: lib-ai, lib-ai-engine, lib-ai-usage, lib-app
 | `screen_control` | prefs | device | no | #2300 the app's own switch for remote screenshot, screen description and self-actions (Configs > Remote Control). Consent is per device. |
 | `si_topics_wake` | prefs | device | no | #2092/#2103 Cloud SI push wake: the id of the last ntfy wake seen (since=), so a reconnect catches the wakes it missed. Per device; the topic itself is an App credential from Cloud Account, never stored here. |
 | `silent_readiness` | prefs | device | no | #1675 Whether this phone can update fleet apps silently (installer of record, target SDK) and the per-app will-prompt reason last computed: device state, never a setting. |
+| `site_mirror` | prefs | config | yes | #1523 Offline site mirror: the user's pinned-site list (the declared pins until the user changes it); a user setting that follows the user to a new phone, while the cached pages themselves are device-local. |
 | `specialists` | prefs | device | no | #2217 Cloud SI > Models > Specialists Lite / Tiny (DeviceSpecialists): the storage quota in bytes (quota_bytes, default 500 MB) the on-phone specialist installs must stay under. A budget for this phone's free space, no credential; a new phone starts at the default, so it does not migrate. |
 | `store_activity` | prefs | device | no | #1517 Store activity panel: whether the panel is expanded and the finished list open; per-install UI state, never migrates. |
 | `store_alert_card` | prefs | device | no | #2125 libs:core StoreAlertCard: the lines of Cloud Store's install / update alerts (pass summary, install results) that the Store keeps instead of posting an Android notification; the SuperApp's Cloud Store card shows them as State lines. Per install: the current alerts only, replaced or removed as they are raised or withdrawn. |
@@ -1879,47 +1884,7 @@ Module `ac_cloud-superintel`; libs: lib-ai, lib-ai-engine, lib-ai-usage, lib-app
 | `filesDir/ai-sessions.json` | config | The chat history of the sessions drawer (libs:ai's file session store; never carries a token); carried to a new phone through the ai_sessions store |
 | `filesDir/xray-perf.tsv` | device | #1728 X-Ray App > Performance: the bounded ring buffer of recorded operation runs (wall, thread CPU, items, bytes, GC), persisted so a report survives the process; timings only, never migrated. |
 
-Coverage: 17 covered, 0 gaps.
-
-## cloud-kg-store — `com.diegonmarcos.cloudkgstore`
-
-Module `ac_cloud-kg-store`; libs: lib-ai, lib-bottomnav, lib-core, lib-crash, lib-devtools, lib-fleet-data-client, lib-fleet-endpoints, lib-fleet-endpoints-android, lib-fleetconfig-model, lib-fleetconfigs-agents, lib-fleetconfigs-logcat, lib-fleetconfigs-xray, lib-git-core, lib-git-repos, lib-git-sync, lib-git-ui, lib-local-serve, lib-location-client, lib-model-catalogue, lib-perms, lib-platform, lib-theme-background, lib-ui-icons, lib-ui-kit, lib-ui-nav-bars, lib-web-core.
-
-| store | kind | class | migrates | doc |
-|---|---|---|---|---|
-| `ai_composer` | prefs | config | yes | The shared AI chat's config bar: whether it is collapsed to its one compact chip, one boolean per app (key ai_composer_collapsed.<app>). A user layout choice, so it migrates with the app's settings. |
-| `ai_session_groups` | prefs | config | yes | The shared AI chat's user-made session folders, one SharedPreferences entry per app (key = app): the groups the user created (id, name, collapsed), which session belongs to which group, and which sessions are archived. The folder names and layout are a user organization choice, so they migrate with the app's settings; the member session ids are local and simply do not match on a new phone until those sessions exist again. |
-| `ai_sessions` | file | config | yes | libs:ai's chat history file (text and attachment names, never a token), carried whole so a new phone keeps the conversations. |
-| `alert_channel_gate` | prefs | device | no | #2119 libs:core AlertChannel: the on-phone gate in front of an app's own alert channel (the same-title window and rate limit state, key `state`), so a repeating alert is posted once per window; per phone, never migrated. |
-| `app_profile_sync` | prefs | device | no | Settings > Profile: the time and result of the last Sync now run on this phone (#2264, libs:bottomnav AppProfileSync). Sync state of this device; it holds no credential and never migrates. |
-| `dev_control` | prefs | config (keys: token→device) | yes | Dev-control server enable and port; token is a credential. |
-| `dev_verifier` | prefs | device | no | libs:perms DevVerifier: the last reading of the developer-options / debugging state on THIS phone (state, until, short detail, when read). A device observation, meaningless on another phone. |
-| `fleet_datasync_budget` | prefs | device | no | #1382 core DataSyncBudget: the spans (start:end ms) this app held a dataSync foreground service in the last 24 h, so user-initiated work stops asking under Android 15's 6 h cap. Per phone and per install: it never moves. |
-| `fleet_setup_status` | prefs | device | no | #873 the last `apply` the setup provider (`<package>.fleetsetup`) served: which store, when, whether it committed. It records this phone's progress, never configuration. |
-| `fleetcfg_cache_data` | prefs | device | no | #2031 Configs > Cache & Data (libs:ui-nav-bars FleetCachePage): the last good reading of each row (folder sizes, file counts, newest dates, Android storage figures, WebView origins) with its time, shown at once on reopen. A derived measurement of this phone's own disk, re-read on every open, so it does not migrate. |
-| `fleetcfg_strip` | prefs | device | no | #2461 the Configs strip (libs:ui-nav-bars NavBarTopSecondRow): the last parent shown (App configs or Default configs) and each parent's last page. A view position on this phone, not a setting, so it does not migrate. |
-| `git-sync-credentials` | encrypted | secret | yes | Encrypted git credentials (tokens/passwords/keys). |
-| `location_use_ledger` | prefs | device | no | #1666 libs:perms LocationUse: the last location-class access per call site (API, trigger, time), listed by X-Ray App's Location use section. A record of this install's own accesses; a new phone starts empty, so it never migrates. |
-| `nav_modes` | prefs | config | yes | #1189 the user's per-section choice of how child pages are navigated (one row, two rows, side menu; overrides the build.json declaration) and whether the side menu is expanded or the rail. Written by the shared nav bars (NavModePrefs) from each app's Configs; part of the app's settings, so it migrates and backs up with them. |
-| `nav_ui` | prefs | config | yes | The user's nav UI choice for this app (Configs > UI): the nav mode, Classic or Clean, and the scroll-hide toggle (a downward scroll hides every bar until an upward one). Written by the shared Configs card (NavUiPrefs, libs:ui-nav-bars NavUiConfigCard); part of the app's settings, so it migrates and backs up with them. The app's declared default is build.json::ui.nav_ui. |
-| `navbar_bottom_pages` | prefs | device | no | #2043 the page of icons a paged bottom nav shows (libs:ui-nav-bars NavBarBottom, build.json::ui.bottom_nav_paging): one int per declared split (key = the split's ids), so the bar comes back on the page it showed. A view position on this phone, not a setting, so it does not migrate; an app with a one-page bar never writes it. |
-| `notification_store` | prefs | content | no | Stored in-app notification log (info/warn/error). |
-| `perm_ask_tracker` | prefs | device | no | Set of permissions already asked on this install; permission-asked tracker. #1274 libs:perms PermAskLog shares it with the app's PermAskTracker (one record of what was asked). |
-| `safe_encrypted_prefs_reset` | prefs | device | no | #1106 which encrypted prefs files SafeEncryptedPrefs had to reset (a Keystore master key that no longer matches the file, after a shared-uid migration or a restored backup), so the app can tell the user to sign in again until they acknowledge it. Describes this phone's Keystore, never configuration. |
-| `screen_control` | prefs | device | no | #2300 the app's own switch for remote screenshot, screen description and self-actions (Configs > Remote Control). Consent is per device. |
-| `site_mirror` | prefs | config | yes | #1523 Offline site mirror: the user's pinned-site list (the declared pins until the user changes it); a user setting that follows the user to a new phone, while the cached pages themselves are device-local. |
-| `store_alert_card` | prefs | device | no | #2125 libs:core StoreAlertCard: the lines of Cloud Store's install / update alerts (pass summary, install results) that the Store keeps instead of posting an Android notification; the SuperApp's Cloud Store card shows them as State lines. Per install: the current alerts only, replaced or removed as they are raised or withdrawn. |
-| `store_notify` | prefs | config | yes | Cloud Store > Configs > Notifications: which Store messages (update available, install done, failures) are posted on which channel (system notification, in-app feed); the owner's switches, everything on until turned off, so it moves with the phone. |
-
-| file | class | doc |
-|---|---|---|
-| `filesDir/results` | device | cached answers of the Web pages' sources (Cloud Search's declared sources, read through its linked core), refetched from the sources |
-| `filesDir/ai-sessions.json` | config | The assistant's chat history (libs:ai's file session store; never carries a token); carried to a new phone through the ai_sessions store |
-| `filesDir/xray-perf.tsv` | device | #1728 X-Ray App > Performance: the bounded ring buffer of recorded operation runs (wall, thread CPU, items, bytes, GC), persisted so a report survives the process; timings only, never migrated. |
-| `filesDir/git-sync/repos.json` | config | Registered repos to sync |
-| `filesDir/git-sync/known_hosts` | device | Pinned git SSH host keys |
-
-Coverage: 10 covered, 1 gaps — file:filesDir/git-sync/repos.json.
+Coverage: 18 covered, 0 gaps.
 
 ## cloud-tools-small-llms — `com.diegonmarcos.cloudtoolssmallllms`
 

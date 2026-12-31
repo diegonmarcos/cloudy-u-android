@@ -46,6 +46,13 @@
     "CloudAccountOAuthBroker"
    ]
   },
+  "matrix.oauth": {
+   "label": "Matrix sign-in",
+   "why": "Takes the Matrix session Cloud Me signed in for this app, over the account door.",
+   "signals": [
+    "SIGN_IN_GRANT"
+   ]
+  },
   "drive.credentials": {
    "label": "Drive credentials",
    "why": "The storage remotes and keys (rclone, SSH, mounts) filed in Cloud Account, for sync and backup.",

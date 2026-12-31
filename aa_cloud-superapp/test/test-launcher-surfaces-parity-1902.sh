@@ -56,6 +56,7 @@ def surface(name, bj, ph, cl):
         dsf = {x['id']: x for x in ph['folders']}
         for old in SNAP['phone_all_apps']['folders']:
             n = fo.get(old['id'])
+            if old['id'] == 'svc_kgstore' and n is None: continue   # #2502 retired Cloud KG Store (its pages are Cloud Search's)
             if n is None: f.append('All Apps folder %s is gone' % old['id']); continue
             if n['label'][1:] != old['label'][1:] and old['label'][0] in '=@.~+*#_': f.append('All Apps folder %s is renamed %r -> %r' % (old['id'], old['label'], n['label']))
             lost = [k for k in old['keywords'] if k not in n['match_keywords']]
@@ -100,6 +101,7 @@ def surface(name, bj, ph, cl):
                         launcher = {'page:config/' + p['id'] for p in S['config']['pages'] if p.get('group') == 'Launcher'}
                         if h[0].get('target') != 'page:config/launcher-hub' or old['target'] not in launcher: f.append('Cloud tile %s merged into %s but its page %s is not reachable from the Launcher group' % (old['id'], h[0]['id'], old['target']))
                         continue
+                    if old['id'] == 'kg-store': continue   # #2502 retired Cloud KG Store (its pages are Cloud Search's)
                     f.append('Cloud %s tile %s is gone' % (gt, old['id'])); continue
                 if gt == 'Me':   # #1903 renames: the id and the icon stay, the label and target are the new ones
                     if old['id'] in ME_TILE:
@@ -148,7 +150,7 @@ def surface(name, bj, ph, cl):
         if 'Services' in sp: f.append('the old Services section is still declared')
         fo = {x['id']: x for x in ui['phone_folders']}
         if fo['media_social']['label'] != sp.get(LEIS, '?') + 'Social': f.append('media_social is not a Leisure folder')
-        for x in ('svc_search', 'svc_kgstore'):
+        for x in ('svc_search',):
             if not fo[x]['label'].startswith(sp['AGI']): f.append('%s is not an AGI folder' % x)
         if [g['title'] for g in S['cloud']['tile_groups']] != ['Primary', 'Communication', 'Data', 'Me', CITY, LEIS, 'AGI', 'Setup Device', 'Setup C3', 'Projects']: f.append('Cloud quickmark groups are not the ten sections (#2209: Setup became Setup Device + Setup C3)')
         if [g['title'] for g in S['phone']['phone_app_groups']] != ['Primary', 'Communication', 'Data', 'Me', CITY, LEIS, 'AGI', 'Setup', 'Projects']: f.append('Phone quickmark groups are not the nine sections')

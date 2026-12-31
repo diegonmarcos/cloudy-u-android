@@ -1,8 +1,9 @@
 #!/bin/sh
 # #2433 Camera: the tools strip holds every option; no top-left settings chevron, no mode-chips row. Static half:
-#   P1 FIELD PARITY: every control of the former settings panel (res/layout/settings.xml + more_settings.xml, and the
-#      fleet Configs buttons added in code) names the strip action(s) that have its effect, and each action is declared in
-#      res/xml/camera_options.xml and wired in ui/CameraOptions.kt. A control with no row here fails.
+#   P1 FIELD PARITY: every control of the former settings panel (and the fleet Configs buttons it added in code) is on
+#      the shared control list (shared CameraViewState.kt::PANEL_CONTROLS) with the strip action(s) that have its effect,
+#      each declared in res/xml/camera_options.xml and wired in ui/CameraOptions.kt. A control with no row here fails,
+#      and so does a value of CameraViewState that no control of the list names.
 #   P2 the Modes tool shows ModeNav's page strip (the former chips): every build.json::ui photo page, from any mode.
 #   P3 the chevron and the chips row are not drawn, and nothing opens the former panel.
 # Every check is then run against planted defects; a defect that leaves every check green fails this tester.
@@ -35,6 +36,8 @@ CONTROLS = {
     "storage_location_setting": "storage", "storage_location_field": "storage", "refresh_storage_location": "storage_reset",
 }
 IN_CODE = ["configs_general", "configs_about"]
+# held by CameraViewState beside a control's own value
+NOT_A_CONTROL = {"videoQualities", "selfIlluminationWasOn", "voiceShutterDescription"}
 
 
 def code(t):
@@ -47,15 +50,19 @@ def checks(s):
     def need(label, ok):
         if not ok:
             bad.append(label)
-    found = set()
-    for key in ("settings", "more"):
-        for e in ET.fromstring(s[key].encode()).iter():
-            tag, vid = e.tag.rsplit(".", 1)[-1], e.get(A + "id", "").split("/")[-1]
-            if tag in ("ToggleButton", "Spinner", "MaterialSwitch", "Button", "EditText") or e.get(A + "clickable") == "true" \
-                    or vid in ("flash_toggle_option", "grid_toggle_option", "identify_live"):
-                found.add(vid)
-    need("P1 panel controls with no strip action: %s" % sorted(found - set(CONTROLS)), found <= set(CONTROLS))
+    listed = {}
+    for body in re.findall(r"PanelControl\(((?:\s*\"[^\"]*\",?)+)\s*\)", code(s["list"])):
+        field, actions, ids = re.findall(r'"([^"]*)"', body)[:3]
+        for vid in ids.split():
+            listed[vid] = (field, actions)
+    found = set(listed) & set(CONTROLS)
     need("P1 panel controls that vanished: %s" % sorted(set(CONTROLS) - found), set(CONTROLS) <= found)
+    for vid in sorted(found):
+        need("P1 %s keeps its strip action(s)" % vid, listed[vid][1] == CONTROLS[vid])
+    values = {v for v in re.findall(r"^    var (\w+)", code(s["list"]), re.M)
+              if not v.endswith(("Shown", "Enabled")) and v not in NOT_A_CONTROL}
+    named = {f for f, _ in listed.values() if f}
+    need("P1 values with no listed control: %s" % sorted(values ^ named), bool(values) and values == named)
     root = ET.fromstring(s["xml"].encode())
     declared = {o.get("action") for o in root.iter("option")}
     options = code(s["options"])
@@ -64,12 +71,14 @@ def checks(s):
         need("P1 %s is declared in the strip" % action, action in declared)
         need("P1 %s is wired" % action, action in wired)
     need("P1 the Configs entries open the fleet pages", "FleetConfigsPage.General)" in options and "FleetConfigsPage.About)" in options)
-    need("P1 the panel is synced before a tool is read", "dialog.sync()" in options)
+    need("P1 the panel is synced before a tool is read", "settings.sync()" in options)
     pages = [p["id"] for sec in json.loads(s["build"])["ui"]["sections"] if sec["id"] == "photo" for p in sec["pages"]]
     need("P2 the six photo pages are declared", pages == ["auto", "face_retouch", "portrait", "night", "hdr", "camera"])
     modes = [c for c in root.findall("category") if c.get("id") == "modes"]
     need("P2 the Modes tool declares the photo pages", len(modes) == 1 and modes[0].get("pages") == "photo")
-    need("P2 the Modes tool shows the strip", "if (category.pages != null) builder.setView(modePicker(activity, activity.modeStrip)" in options)
+    need("P2 the Modes tool shows the strip", "if (category.pages != null) content.addView(modePicker(activity, activity.modeStrip)" in options
+         and "builder.setView(content)" in options)
+    need("P2 the tools draw the shared option list", "content.addView(" in options and "optionListView(builder.context, rows," in options)
     for label, token in (("copies every page", "pages = strip.pages"), ("highlights the current one", "selectedId = strip.selectedId"),
                          ("picks as the strip did", "strip.onSelect(it)")):
         need("P2 the picker %s" % label, token in options)
@@ -78,7 +87,8 @@ def checks(s):
     layout = code(s["layout"])
     need("P3 no settings chevron", "settings_option" not in layout and "settings_icon" not in layout)
     need("P3 no mode-chips row", "PageTabsView" not in layout)
-    need("P3 nothing opens the former panel", not re.search(r"settingsDialog\??\.show\(", s["all"]))
+    need("P3 nothing opens the former panel", "SettingsDialog" not in s["all"] and "settingsDialog" not in s["all"]
+         and not any(os.path.exists(os.path.join(APP, M, "res/layout", n)) for n in ("settings.xml", "more_settings.xml")))
     return bad
 
 
@@ -87,7 +97,7 @@ def read(rel):
 
 
 src = {
-    "settings": read(M + "res/layout/settings.xml"), "more": read(M + "res/layout/more_settings.xml"),
+    "list": read("shared/src/commonMain/kotlin/cld/camera/shared/CameraViewState.kt"),
     "layout": read(M + "res/layout/activity_main.xml"), "xml": read(M + "res/xml/camera_options.xml"),
     "options": read(M + "java/cld/camera/ui/CameraOptions.kt"), "modenav": read(M + "java/cld/camera/ui/ModeNav.kt"),
     "build": read("build.json"),
@@ -99,8 +109,9 @@ for f in bad:
 print("  %d failure(s)" % len(bad))
 
 MUTATIONS = [
-    ("an option only the removed panel has", "more", '<TextView\n        android:id="@+id/more_settings_title"',
-     '<com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/new_switch" />\n    <TextView\n        android:id="@+id/more_settings_title"'),
+    ("an option only the removed panel has", "list", "    var geoTagging = false", "    var newSwitch = false\n    var geoTagging = false"),
+    ("a control is dropped from the list", "list", '"location_toggle"', '"location_gone"'),
+    ("a control names another action", "list", '"torch", "torch", "torch_toggle_option"', '"torch", "flip", "torch_toggle_option"'),
     ("a strip option is dropped", "xml", '<option name="Voice Shutter" action="voice_shutter" />', ""),
     ("an action loses its control", "options", '"sound_route" to idleControl', '"sound_rout" to idleControl'),
     ("a Configs entry is dropped", "xml", '<option name="Configs: About" action="configs_about" />', ""),
@@ -108,11 +119,13 @@ MUTATIONS = [
     ("the chips row is drawn again", "layout", "</RelativeLayout>", "<com.diegonmarcos.superapp.bottomnav.PageTabsView /></RelativeLayout>"),
     ("a mode is missing from Modes", "build", '"id": "face_retouch"', '"id": "face_gone"'),
     ("Modes loses the pages", "xml", 'pages="photo"', ""),
-    ("the tool does not show the strip", "options", "builder.setView(modePicker(", "builder.hashCode(modePicker("),
+    ("the tool does not show the strip", "options", "content.addView(modePicker(", "content.hashCode(modePicker("),
+    ("the strip is never put in the dialog", "options", "builder.setView(content)", "builder"),
+    ("the tools draw their own list", "options", "optionListView(builder.context, rows,", "ownList(rows,"),
     ("pages vanish outside the photo family", "modenav", "allSections.firstOrNull { it.pages.isNotEmpty() }?.pages", "section?.pages"),
     ("the picker picks nothing", "options", "strip.onSelect(it)", "Unit"),
-    ("the panel is opened again", "all", "dialog.sync()", "activity.settingsDialog.show()"),
-    ("the panel is not synced", "options", "dialog.sync()", "dialog.hashCode()"),
+    ("the panel is opened again", "all", "settings.sync()", "activity.settingsDialog.show()"),
+    ("the values are not synced", "options", "settings.sync()", "settings.hashCode()"),
 ]
 mut = 0
 for name, key, old, new in MUTATIONS:

@@ -1,5 +1,6 @@
 package com.diegonmarcos.capitalfinterm
 
+import kotlinx.coroutines.runBlocking
 import com.diegonmarcos.capitalfinterm.json.JSONObject
 import com.diegonmarcos.fleet.platform.FleetDate
 import org.junit.Assert.assertEquals
@@ -20,8 +21,8 @@ class PriorityTest {
 
     private class Net(val answer: (String) -> String?) : Http {
         val asked: MutableList<String> = java.util.Collections.synchronizedList(ArrayList<String>())
-        override fun get(url: String): String { asked += url; return answer(url) ?: throw IOException("no route") }
-        override fun post(url: String): String = throw IOException("no post")
+        override suspend fun get(url: String): String { asked += url; return answer(url) ?: throw IOException("no route") }
+        override suspend fun post(url: String): String = throw IOException("no post")
     }
 
     @Test fun cloudFincepIsRankedFirstForEveryEntryAndPublicBeforeKeyed() {
@@ -39,7 +40,7 @@ class PriorityTest {
         assertEquals(1, sources.count { it.primary })
     }
 
-    @Test fun theRouteIsOnlyOfferedWhenTheMeshAnswers() {
+    @Test fun theRouteIsOnlyOfferedWhenTheMeshAnswers() = runBlocking<Unit> {
         val panel = ust.panels.first { it.id == "ust" }
         assertNotNull(Priority.route(panel, ust, sources, mesh) { true })
         assertNull(Priority.route(panel, ust, sources, mesh) { false })
@@ -55,7 +56,7 @@ class PriorityTest {
 
     private fun topic(id: String) = """{"series_id":"$id","observations":[{"date":"2026-10-27","value":5.0},{"date":"2026-10-28","value":5.5},{"date":"2026-10-29","value":null}]}"""
 
-    @Test fun whenReachableTheFleetServesEverySeriesAndThePublicSourceIsNotAsked() {
+    @Test fun whenReachableTheFleetServesEverySeriesAndThePublicSourceIsNotAsked() = runBlocking<Unit> {
         val panel = ust.panels.first { it.id == "ust" }
         val route = Priority.route(panel, ust, sources, mesh) { true }!!
         val net = Net { u -> if (u.startsWith("http://fin.mesh.test:8340/api/v1/topics/econ:fred:")) topic(u.substringAfterLast(':').removeSuffix("/peek")) else null }
@@ -66,7 +67,7 @@ class PriorityTest {
         assertEquals("5.50", d.rows.first()[1])
     }
 
-    @Test fun aTopicTheFleetHasNotPublishedFallsBackToThePublicSourceSeriesBySeries() {
+    @Test fun aTopicTheFleetHasNotPublishedFallsBackToThePublicSourceSeriesBySeries() = runBlocking<Unit> {
         val panel = ust.panels.first { it.id == "ust" }
         val route = Priority.route(panel, ust, sources, mesh) { true }!!
         val net = Net { u -> if (u.startsWith("http://fin.mesh.test")) (if (u.contains("DGS10/")) topic("DGS10") else null) else fredCsv(u) }
@@ -76,7 +77,7 @@ class PriorityTest {
         assertTrue(net.asked.any { it.contains("fredgraph") || it.contains("cosd=") })
     }
 
-    @Test fun withNoRouteTheFleetIsNeverAsked() {
+    @Test fun withNoRouteTheFleetIsNeverAsked() = runBlocking<Unit> {
         val panel = ust.panels.first { it.id == "ust" }
         val net = Net(::fredCsv)
         val d = Engine.load(panel, sources.first { it.id == "fred" }, net, today, null)
@@ -125,7 +126,7 @@ class PriorityTest {
         }
     }
 
-    @Test fun whenFredAnswersNothingTheSecondSourceServesEverySeriesAndIsAskedAfterFred() {
+    @Test fun whenFredAnswersNothingTheSecondSourceServesEverySeriesAndIsAskedAfterFred() = runBlocking<Unit> {
         val panel = ust.panels.first { it.id == "ust" }
         val fred = sources.first { it.id == "fred" }
         val dbn = sources.first { it.id == "dbnomics" }
@@ -146,7 +147,7 @@ class PriorityTest {
         }
     }
 
-    @Test fun aSeriesFredServesIsNotAskedOfDbnomicsAndTheMixIsNamedBoth() {
+    @Test fun aSeriesFredServesIsNotAskedOfDbnomicsAndTheMixIsNamedBoth() = runBlocking<Unit> {
         val panel = ust.panels.first { it.id == "ust" }
         val fred = sources.first { it.id == "fred" }
         val dbn = sources.first { it.id == "dbnomics" }
@@ -158,14 +159,14 @@ class PriorityTest {
         assertEquals(10, net.asked.count { it.startsWith(dbn.endpoint) })
     }
 
-    @Test fun withoutAFallbackSourceDbnomicsIsNeverAsked() {
+    @Test fun withoutAFallbackSourceDbnomicsIsNeverAsked() = runBlocking<Unit> {
         val panel = ust.panels.first { it.id == "ust" }
         val net = Net(::fredCsv)
         Engine.load(panel, sources.first { it.id == "fred" }, net, today, null, null)
         assertFalse(net.asked.any { it.contains("db.nomics") })
     }
 
-    @Test fun aSeriesWithNoDbnomicsCodeHasNoSecondSourceAndIsReportedUnavailable() {
+    @Test fun aSeriesWithNoDbnomicsCodeHasNoSecondSourceAndIsReportedUnavailable() = runBlocking<Unit> {
         val dash = dashboards.first { it.id == "onshore_usd_rates" }
         val panel = dash.panels.first { it.id == "benchmarks" }
         val fred = sources.first { it.id == "fred" }

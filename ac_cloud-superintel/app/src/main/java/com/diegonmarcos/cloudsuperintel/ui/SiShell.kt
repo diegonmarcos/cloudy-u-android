@@ -162,7 +162,13 @@ fun SiShell() {
     val attachHost = remember { AiAttachHost(missing = { ids -> rememberPermsMissing(ids).map { it.id } }, fix = { ids -> PermsFixChip(ids, ATTACH_FEATURE) }) }
     // #2503 Topics > Telegram is the owner's group topic: opened outside (the Telegram app when installed, else the browser); the page stays.
     val activity = LocalContext.current
+    val code = remember { com.diegonmarcos.cloudsuperintel.CodeLinks.fromSections(String(java.util.Base64.getDecoder().decode(BuildConfig.UI_SECTIONS_B64))) }
+    val tools = remember { com.diegonmarcos.cloudsuperintel.ToolsDecl.fromSections(String(java.util.Base64.getDecoder().decode(BuildConfig.UI_SECTIONS_B64))) }
     fun open(sectionId: String, pageId: String?) {
+        // #2503 Tools > Store and Sensors open in Cloud Tools, as a Code page opens in Cloud Code.
+        if (sectionId == Decl.SECTION_TOOLS) tools.links.pages.firstOrNull { it.id == pageId }?.let { openCodeLink(activity, tools.app, it.link) }
+        // #2503 picking a Code page goes to that page of Cloud Code; this side keeps the page's row, which says so when it is not installed.
+        if (sectionId == Decl.SECTION_CODE) code.pages.firstOrNull { it.id == pageId }?.let { openCodeLink(activity, code.app, it.link) }
         if (pageId == Decl.PAGE_TELEGRAM) openTelegram(activity, TopicsDecl.baked.telegramUrl) else { section = sectionId; page = pageId }
     }
     // The Cost window (#1854): the top-right icon opens it, and so does the SuperApp's AI badge (below).
@@ -213,6 +219,18 @@ fun SiShell() {
                                     NotebookPage(notebooks, pageId.orEmpty(), theme, { page = it }, NotebookIds(Decl.PAGE_NB_NOTEBOOKS, Decl.PAGE_NB_SOURCES, Decl.PAGE_NB_CHAT, Decl.PAGE_NB_STUDIO))
                                 }
                             } else TopicsHost(Modifier.imePadding())
+                            Decl.SECTION_CODE -> CodePage(code, pageId.orEmpty(), Modifier.fillMaxSize())
+                            // #2503 Cloud Tools' pages: a drawn entry keeps its own strip of sub-pages; a linked one is its row into Cloud Tools.
+                            Decl.SECTION_TOOLS -> sec?.pages?.firstOrNull { it.id == topId }?.let { top ->
+                                val entry = tools.entries.firstOrNull { it.id == top.id }
+                                if (entry == null || entry.kind == com.diegonmarcos.cloudsuperintel.ToolsDecl.KIND_LINK) {
+                                    CodePage(tools.links, top.id, Modifier.fillMaxSize(), R.string.tools_opens, R.string.tools_missing)
+                                } else {
+                                    NavSectionLayout(com.diegonmarcos.superapp.bottomnav.NavSection(top.id, top.label, top.icon, top.pages), pageId, onSelect = { page = it.id }, modifier = Modifier.fillMaxSize().testTag(ToolsTags.ROW)) {
+                                        ToolsPages(tools, entry, pageId.orEmpty(), Modifier.fillMaxSize())
+                                    }
+                                }
+                            }
                             // The Context pages and the API page are data (assets/ai/pages.json, by page id): the screen kind and the sources, no name here.
             else -> if (inCgcs) Decl.cgcs?.let { cg ->
                                 // #2083 Context > CGCs: the experts keep their two rows (six groups), every expert the same shared single chat page over its own persona.

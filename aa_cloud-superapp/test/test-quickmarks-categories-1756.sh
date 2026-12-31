@@ -75,7 +75,7 @@ want = {
  '~': ['Me', 'Health Trackers', 'Gov & ID', 'Telecom', 'Home & Housing', 'Nutrition', 'Learning'],  # #1806 Health + Outdoor & Sport = Health Trackers
  '+': ['Money', 'Shopping', 'Health', 'Real Estate', 'Jobs & Business', 'City Mobility', 'Transports', 'Hotels'],  # #1902 ui.services_order, Services · City
  '%': ['News', 'Events', 'Media Center', 'Social', 'Games'],  # #1902 Services · Leisure
- '*': ['AI', 'Code', 'Tools', 'Terminal', 'Search', 'KG Store'],  # #1902 Search and KG Store end AGI '#': ['SuperApp', 'Omniverse', 'FinTerm', 'CAD', 'BioMed'],
+ '*': ['AI', 'Code', 'Tools', 'Terminal', 'Search'],  # #1902 Search ends AGI (#2502 retired Cloud KG Store (its pages are Cloud Search's)) '#': ['SuperApp', 'Omniverse', 'FinTerm', 'CAD', 'BioMed'],
  '_': ['Store', 'Account', 'C3 & Dev', 'Diagnostics', 'Network', 'Security', 'Settings'],
 }
 for pre, labs in want.items():
@@ -238,9 +238,10 @@ for tid, o in snap.items():
     if tid in PAGE_ONLY: check(PAGE_ONLY[tid] in cfgpages, 'Cloud tile %s left the row and its page %s is still on the Configs grid (#2209)' % (tid, PAGE_ONLY[tid])); continue
     if tid not in now and MOVED.get(tid) in now: continue
     if tid not in now and aliased.get(tid) in now: continue
+    if tid not in now and tid == 'kg-store': continue   # #2502 retired Cloud KG Store (its pages are Cloud Search's)
     if tid not in now: check(False, 'Cloud tile %s is gone' % tid)
     elif now[tid] != ICON_SWAP.get(tid, o['icon']): check(False, 'Cloud tile %s icon changed %s -> %s' % (tid, o['icon'], now[tid]))
-check(all(now.get(tid) == ICON_SWAP.get(tid, o['icon']) for tid, o in snap.items() if tid not in MOVED and tid not in aliased and tid not in OWNER_REMOVED and tid not in PAGE_ONLY), 'all %d Cloud tile icons are identical to origin/main (the #2058 aliases excepted: their tiles were replaced)' % len(snap))
+check(all(now.get(tid) == ICON_SWAP.get(tid, o['icon']) for tid, o in snap.items() if tid not in MOVED and tid not in aliased and tid not in OWNER_REMOVED and tid not in PAGE_ONLY and tid != 'kg-store'), 'all %d Cloud tile icons are identical to origin/main (the #2058 aliases excepted: their tiles were replaced)' % len(snap))
 # #1778 / #2500 the Projects row reads Wiki | SuperApp, Omniverse | FinTerm, BioMed, CAD, Zirkusverse: every tile that was there keeps its icon (checked above),
 # and Zirkusverse (formerly the greyed-out Circusverse) is a live app tile with that icon.
 proj = [g for g in cloud if g['title'] == 'Projects'][0]['tiles']

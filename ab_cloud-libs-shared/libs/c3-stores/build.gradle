@@ -1,0 +1,35 @@
+// libs:c3-stores (#2503): Cloud C3's Stores pages (Tickets, Agents, Pipeline, Releases, Deploys) and the models they draw, moved unchanged out of the
+// C3 app so another app hosts the very same ones. It holds no document of its own: the host app supplies them through C3DataSource (META-INF/services).
+// Sources in src/commonMain (rule 17): C3's web build compiles the same files.
+plugins {
+    id 'com.android.library'
+    id 'org.jetbrains.kotlin.android'
+    id 'org.jetbrains.kotlin.plugin.compose'
+    id 'org.jetbrains.kotlin.plugin.serialization'
+}
+
+android {
+    namespace 'com.diegonmarcos.cloudlib.c3stores'
+    compileSdk 36
+    defaultConfig { minSdk 26 }
+    sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
+    buildFeatures { compose = true }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions { jvmTarget = '17' }
+}
+
+dependencies {
+    api project(':libs:platform')
+    api project(':libs:ui-kit')
+    api project(':libs:bottomnav')
+    api project(':libs:updater')
+    api platform('androidx.compose:compose-bom:2025.11.01')
+    api 'androidx.compose.ui:ui'
+    api 'androidx.compose.foundation:foundation'
+    api 'androidx.compose.material3:material3'
+    api 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3'
+}

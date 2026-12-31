@@ -699,6 +699,25 @@ step_build_fork() {
 }
 
 # ── publish-fork <key> ─────────────────────────────────────────────────
+# GHCR now and then refuses a push with "manifest blob unknown": it does not yet see a blob it has just accepted,
+# and the same push succeeds a moment later. Only that answer is retried, a bounded number of times
+# (ORAS_PUSH_ATTEMPTS, default 3); every other failure returns at once with the command's own status.
+_oras_push_retry() {
+  local attempts="${ORAS_PUSH_ATTEMPTS:-3}" pause="${ORAS_PUSH_RETRY_SECONDS:-10}" n=1 rc out
+  out="$(mktemp)"
+  while :; do
+    rc=0
+    "$@" 2>&1 | tee "$out" || rc=$?
+    [ "$rc" -ne 0 ] || break
+    [ "$n" -lt "$attempts" ] && grep -qiE 'manifest[ _]blob[ _]unknown' "$out" || break
+    log "publish: manifest blob unknown (attempt $n of $attempts), retrying in $((pause * n))s"
+    sleep "$((pause * n))"
+    n=$((n + 1))
+  done
+  rm -f "$out"
+  return "$rc"
+}
+
 # Push a built fork APK to GHCR as an OCI artifact (image from
 # build.json::forks.<key>.image; registry/namespace shared with release.ghcr).
 # Tags: latest + sha-{sha}. The hub's bundle-forks + FleetUpdater consume this.
@@ -742,7 +761,7 @@ step_publish_fork() {
   for tag in latest "sha-${sha:0:8}"; do
     ref="$registry/$namespace/$image:${tag}${suffix}"
     log "publish-fork[$key]: oras push $ref"
-    ( cd "$DIST_DIR" && in_nix oras push "${creds[@]}" "$ref" "cloud-comms-${key}.apk:$media_type" \
+    ( cd "$DIST_DIR" && _oras_push_retry in_nix oras push "${creds[@]}" "$ref" "cloud-comms-${key}.apk:$media_type" \
         --artifact-type "$media_type" )
   done
   _ghcr_gate_public "$namespace" "$image" "${tag}${suffix}" "$registry"
@@ -1016,7 +1035,7 @@ _verify_release_asset() {
 _publish_release_asset() {
   local tag="$1" f="$2"
   _sha256_sidecar "$f"
-  in_nix gh release upload "$tag" "$f" "$f.sha256" --clobber
+  in_nix sh "${GITHUB_WORKSPACE:-$(git -C "$SCRIPT_DIR" rev-parse --show-toplevel)}/1_cicd/dist/scripts/cloud-android-release-swap.sh" "$tag" "$f" "$f.sha256"
   _verify_release_asset "$tag" "$f"
 }
 

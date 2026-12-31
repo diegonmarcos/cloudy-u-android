@@ -17,7 +17,7 @@ class CbRefresh(private val http: Http, private val decl: CbDecl, private val to
     private val oecdAreas = decl.countries.mapNotNull { it.oecd }.joinToString("+")
     private val oecdMeasures = decl.indicators.values.flatMap { it.rules }.filter { it.src == "oecd_eo" }.map { it.series }.distinct().sorted().joinToString("+")
 
-    private fun text(url: String, ua: String = ""): String? {
+    private suspend fun text(url: String, ua: String = ""): String? {
         memo[url]?.let { return it.ifEmpty { null } }
         var body = ""
         for (attempt in 0 until 2) {
@@ -59,7 +59,7 @@ class CbRefresh(private val http: Http, private val decl: CbDecl, private val to
 
     private fun scaled(a: Map<Int, Double>, s: Double) = if (s == 1.0) a else a.mapValues { it.value * s }
 
-    private fun fetch(rule: CbRule, c: CbCountry): Got? {
+    private suspend fun fetch(rule: CbRule, c: CbCountry): Got? {
         val tr = rule.transform == "yoy"
         when (rule.src) {
             "imf" -> {
@@ -111,9 +111,9 @@ class CbRefresh(private val http: Http, private val decl: CbDecl, private val to
     private fun years(m: Map<Int, Double>): JSONObject = JSONObject().also { o -> m.entries.sortedBy { it.key }.forEach { (y, v) -> o.put(y.toString(), javaRound(v * 10000.0) / 10000.0) } }
 
     /** Fetches every declared source and returns the snapshot JSON (the data/cb-snapshot.json schema). */
-    fun run(): String {
+    suspend fun run(): String {
         val pairs = decl.countries.flatMap { c -> decl.indicators.values.flatMap { i -> i.rules.filter { it.covers(c.id) }.flatMap { r -> urls(r, c) } } }.distinctBy { it.first }
-        platformParallel(6, 10 * 60_000L, pairs.map { (u, ua) -> { text(u, ua); Unit } })
+        platformParallel(6, 10 * 60_000L, pairs.map { (u, ua) -> suspend { text(u, ua); Unit } })
         val countries = JSONObject()
         for (c in decl.countries) {
             val series = JSONObject()

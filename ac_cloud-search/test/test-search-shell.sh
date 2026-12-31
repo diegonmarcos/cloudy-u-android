@@ -56,9 +56,9 @@
 #       Templates.fill and opened through SearchAi's opener = Browser.open; AiChatPage itself draws the engine boxes (Welcome, a
 #       box per engine) and the chat (Conversation + Composer); and SearchShellTest keeps the UI test
 #       that asserts both parts inside that one page.
-#   S16 (#1472) News, Shopping and Brokers are removed from the app and cannot come back: no island item, section, page kind, menu entry,
-#       debug route, deep link, location permission or string of theirs; their verticals are declared only in build.json::ui.not_shown
-#       (Cloud KG Store's Web pages read the same declaration).
+#   S16 (#1472, reversed for the verticals by #2502 on owner direction) News, Shopping and Brokers do not return as sections, island
+#       items, sub-page screens (analysis, feed, calculators, Things), debug routes, location permission or strings; their verticals are
+#       listed by the API section's pages and nowhere else.
 #   MUT each property, broken on a copy (and the edit proven to have landed), goes red.
 #
 # Reads ac_cloud-search and, for S12, the one lib it hosts its Search page from
@@ -69,17 +69,19 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 APP="$(cd "$HERE/.." && pwd)"
 LIB="$(cd "$APP/../ab_cloud-libs-shared/libs/ai" && pwd)"
 K='app/src/main/java/com/diegonmarcos/cloudsearch'
+S='app/src/commonMain/kotlin/com/diegonmarcos/cloudsearch'
 # #2353 the core is split: src/commonMain (compiled by the APK and for the browser), src/main (what only the JVM has), src/wasmJsMain.
 C='core/src/commonMain/kotlin/com/diegonmarcos/cloudsearch/core'
 M='core/src/main/kotlin/com/diegonmarcos/cloudsearch/core'
 for f in build.json app/src/main/AndroidManifest.xml core/pap/Lohnsteuer2026.xml core/tools/pap2kt.py \
          "$M/tax/Lohnsteuer2026.kt" "$C/Listing.kt" "$M/Calculators.kt" "$M/Engine.kt" "$C/Market.kt" \
-         "$K/ui/SearchShell.kt" "$K/ui/IconCatalog.kt" "$K/data/Account.kt" "$K/debugapi/SearchDebugApi.kt"; do
+         "$S/ui/SearchShell.kt" "$S/ui/IconCatalog.kt" "$K/data/Account.kt" "$K/debugapi/SearchDebugApi.kt"; do
     [ -f "$APP/$f" ] || { echo "ERROR missing source: $APP/$f — this tester is unrun, not passing"; exit 1; }
 done
 
 export ACCT_JSON="$APP/../aa_cloud-superapp/data/fleet-endpoints.json"
 export NSC_JSON="$APP/../1_cicd/src/data/fleet-nsc.json"
+export KG_JSON="$APP/../data/fleet/app/com.diegonmarcos.cloudsearch/kg.json"
 CHECK="$(mktemp)"
 trap 'rm -f "$CHECK"; rm -rf "${WORK:-}"' EXIT
 cat > "$CHECK" <<'PY'
@@ -89,6 +91,12 @@ app = sys.argv[1]
 splib = sys.argv[2]
 bad = []
 src = os.path.join(app, "app", "src", "main", "java", "com", "diegonmarcos", "cloudsearch")
+# #2502 the app's Kotlin lives in four roots: the phone's (src/main, src/androidMain), the shared commonMain, and src/assistant (libs:ai, both targets)
+roots = [src] + [os.path.join(app, "app", "src", s, "kotlin", "com", "diegonmarcos", "cloudsearch") for s in ("commonMain", "assistant", "androidMain")]
+
+def af(*rel):
+    """An app file by its package path, in whichever root holds it."""
+    return next((p for p in (os.path.join(r, *rel) for r in roots) if os.path.isfile(p)), os.path.join(src, *rel))
 core = os.path.join(app, "core", "src", "main", "kotlin", "com", "diegonmarcos", "cloudsearch", "core")
 
 def code(p):
@@ -96,8 +104,7 @@ def code(p):
     return "\n".join(l for l in open(p, encoding="utf-8").read().split("\n")
                      if not re.match(r"\s*(\*|//|/\*)", l))
 
-shared = os.path.join(app, "app", "src", "commonMain", "kotlin", "com", "diegonmarcos", "cloudsearch")
-kts = sorted(p for d in (src, shared) for p in glob.glob(os.path.join(d, "**", "*.kt"), recursive=True))
+kts = sorted(p for d in roots for p in glob.glob(os.path.join(d, "**", "*.kt"), recursive=True))
 common, browser = [os.path.join(app, "core", "src", s, "kotlin", "com", "diegonmarcos", "cloudsearch", "core") for s in ("commonMain", "wasmJsMain")]
 cks = sorted(p for d in (core, common, browser) for p in glob.glob(os.path.join(d, "**", "*.kt"), recursive=True))
 
@@ -118,14 +125,16 @@ elif gen.stdout.rstrip("\n") != committed.rstrip("\n"):
     bad.append("S1 tax/Lohnsteuer2026.kt differs from what pap2kt.py makes of core/pap/Lohnsteuer2026.xml — regenerate it, never edit it")
 
 # S2
-shell = code(os.path.join(src, "ui", "SearchShell.kt"))
+shell = code(af("ui", "SearchShell.kt"))
 m = re.search(r"when \(kind\) \{(.*?)\n        \}", shell, re.S)
 dispatched = set(re.findall(r'^\s*"(\w+)" ->', m.group(1), re.M)) if m else set()
 if not dispatched:
     bad.append("S2 SearchShell has no `when (kind)` this tester can read")
 # #1472 the kinds the shown verticals use: the verticals in ui.not_shown stay declared for Cloud KG Store and are drawn by no page here
 not_shown = set(((bj.get("ui") or {}).get("not_shown") or {}).get("verticals") or [])
-declared = {p["kind"] for v in S["verticals"] if v["id"] not in not_shown for p in S["subpages"] if p["id"] in v["subpages"]}
+# #2502 the sub-pages this app draws no screen for (ui.not_shown.subpages; S16 holds the list)
+undrawn = set(((bj.get("ui") or {}).get("not_shown") or {}).get("subpages") or [])
+declared = {p["kind"] for v in S["verticals"] if v["id"] not in not_shown for p in S["subpages"] if p["id"] in v["subpages"] and p["id"] not in undrawn}
 for k in sorted(declared - dispatched):
     bad.append("S2 subpage kind %s is declared but no page draws it" % k)
 for k in sorted(dispatched - declared):
@@ -137,7 +146,7 @@ for v in S["verticals"]:
             bad.append("S2 vertical %s names subpage %s, which is not declared" % (v["id"], p))
 
 # S3
-ic = code(os.path.join(src, "ui", "IconCatalog.kt"))
+ic = code(af("ui", "IconCatalog.kt"))
 icons = set(re.findall(r'^\s*"([\w-]+)" ->', ic, re.M))
 declared_icons = [("vertical", v["id"], v.get("icon")) for v in S["verticals"]]
 declared_icons += [("engine", e["id"], e.get("icon")) for e in S["engines"]]
@@ -203,13 +212,13 @@ if "android.permission.INTERNET" not in manifest:
 holders = sorted(os.path.relpath(p, src) for p in kts if "revealAiKey" in code(p))
 if holders:
     bad.append("S6 revealAiKey must be called by nothing in this app (the AI-key owner engine holds the key), found in %s" % holders)
-if "DecisionsLink.relay(ctx, USE, ENDPOINT, body)" not in code(os.path.join(src, "data", "Account.kt")):
+if "DecisionsLink.relay(ctx, USE, ENDPOINT, body)" not in code(af("data", "Account.kt")):
     bad.append("S6 data/Account.kt does not relay the chat through the AI-key owner engine")
 for rel in ("data/Account.kt", "data/SearchAi.kt"):
     t = code(os.path.join(src, rel))
     if re.search(r"\bLog\.[a-z]\(|println\(|printStackTrace", t):
         bad.append("S6 %s logs — the token must never reach logcat" % rel)
-acct = code(os.path.join(src, "data", "Account.kt"))
+acct = code(af("data", "Account.kt"))
 if re.search(r"SharedPreferences|getSharedPreferences|putString|writeText|FileOutputStream", acct):
     bad.append("S6 data/Account.kt stores something — the fleet Account is the token's only store")
 
@@ -251,13 +260,14 @@ for d in sorted(on_disk):
         bad.append("S9 res/drawable/%s.xml was not written by phosphor2vd.py — hand-drawn icons drift from the set" % d)
 named = set()
 for p in kts:
-    named |= set(re.findall(r"R\.drawable\.(ph_\w+)", code(p)))
+    named |= set(re.findall(r'"(ph_\w+)"', code(p)))
 for d in sorted(named - on_disk):
     bad.append("S9 Kotlin draws R.drawable.%s, which phosphor.json does not generate" % d)
 
 # S10 (#868: the app's chrome is its own glass theme and top bar, but its bottom nav and sub-page strips are the fleet's)
 deps = bj["modules"]["app"]["depends_on"]
-if "libs:ui-kit" in deps or "libs:ui-kit" in bj["modules"]:
+# #2502 libs:ui-kit is in the module graph for libs:git-ui (Me) only: the app itself neither depends on it nor imports it
+if "libs:ui-kit" in deps or "project(':libs:ui-kit')" in open(os.path.join(app, "app", "build.gradle"), encoding="utf-8").read():
     bad.append("S10 build.json links libs:ui-kit — Cloud Search draws its own chrome from the owner's mockup")
 if "libs:bottomnav" not in deps or "libs:bottomnav" not in bj["modules"]:
     bad.append("S10 build.json does not link libs:bottomnav — the bottom nav and sub-page strips are the fleet's")
@@ -265,7 +275,7 @@ for p in kts:
     hit = re.search(r"import com\.diegonmarcos\.superapp\.uikit\.", code(p))
     if hit:
         bad.append("S10 %s imports the fleet uikit — the app's own Glass.kt draws its chrome" % os.path.basename(p))
-glass = code(os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudsearch/ui/Glass.kt"))
+glass = code(af("ui", "Glass.kt"))
 if re.search(r"fun\s+(BottomNav|SubNav)\b", glass):
     bad.append("S10 Glass.kt draws its own BottomNav/SubNav — the bar is libs:bottomnav's BottomNavIsland, the strip its PageTabs")
 # #1161 the bar is libs:ui-nav-bars's NavBarBottomHost (the shared pattern, no variant), fed by the baked NavDecl.
@@ -275,11 +285,11 @@ if re.search(r"\b(BottomNavIsland|SearchHtmlIsland)\s*\(", shell):
     bad.append("S10 SearchShell also draws BottomNavIsland / SearchHtmlIsland - one bar, the shared NavBarBottomHost")
 if not re.search(r"NavBarTopFirstRowScaffold\(", shell) or "rememberAccountLauncher()" not in shell:
     bad.append("S10 SearchShell does not draw the shared first row (NavBarTopFirstRowScaffold) with Profile on the fleet Account launcher")
-if "NavDecl.fromBuildConfig(BuildConfig.UI_SECTIONS_B64, BuildConfig.UI_BOTTOM_NAV, BuildConfig.UI_DEFAULT_SECTION, BuildConfig.UI_STYLE)" not in shell:
+if "NavDecl.fromBuildConfig(BuildConfig.UI_SECTIONS_B64, BuildConfig.UI_BOTTOM_NAV, BuildConfig.UI_DEFAULT_SECTION, BuildConfig.UI_STYLE)" not in code(af("ui", "NavAndroid.kt")):
     bad.append("S10 SearchShell's NAV is not NavDecl.fromBuildConfig of the four baked fields")
 if (bj.get("ui") or {}).get("style") not in (None, "", "fleet"):
     bad.append("S10 build.json ui.style is not fleet - Cloud Search wears the shared nav pattern (#1161), no variant")
-vpages = code(os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudsearch/ui/VerticalPages.kt"))
+vpages = code(af("ui", "VerticalPages.kt"))
 if not re.search(r"NavBarTopSecondRow\(\s*pages = NAV\.section\(state\.sectionOf\(v\.id\)\)\?\.page\(v\.id\)", vpages):
     bad.append("S10 the vertical pages do not draw their sub-pages with NavBarTopSecondRow from the vertical's page in the NavDecl")
 if not re.search(r"NavSectionLayout\(\s*section = decl,\s*selectedId = state\.vertical", shell) or not re.search(r"in state\.verticalSections -> VerticalsSection\(state, state\.section, v\)", shell):
@@ -287,7 +297,7 @@ if not re.search(r"NavSectionLayout\(\s*section = decl,\s*selectedId = state\.ve
 # #913b Chat holds Search and the fleet searches that were the Cloud page: its strip is NavBarTopSecondRow, its pages dispatch to CloudPage.
 if not re.search(r"NavBarTopSecondRow\(\s*pages = NAV\.section\(\"chat\"\)", shell) or "else CloudPage(state, state.chatPage)" not in shell:
     bad.append("S10 SearchShell does not draw Chat's strip (Search + Apps, Messages, Code) with NavBarTopSecondRow and CloudPage")
-cloudp = code(os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudsearch/ui/CloudPages.kt"))
+cloudp = code(af("ui", "CloudPages.kt"))
 for kind, fn in (("messages", "MessagesPage"), ("code", "CodePage")):
     if not re.search(r'"%s" -> %s\(state, cloud\)' % (kind, fn), cloudp):
         bad.append("S10 CloudPage does not open %s (%s) - a moved Cloud page is unreachable" % (kind, fn))
@@ -340,7 +350,9 @@ if "SAMPLE_PAGES_B64" not in gradle:
     bad.append("S10 app/build.gradle does not bake SAMPLE_PAGES_B64")
 labels = {q["id"]: q["label"] for q in bj["search"]["subpages"]}
 chat_v = [v for v in vs if any(kinds_.get(x) == "assistant" for x in v["subpages"])] if (kinds_ := {sp["id"]: sp["kind"] for sp in S["subpages"]}) else []
-rest_v = [v for v in vs if v not in chat_v and v["id"] not in not_shown]
+# #2502 the verticals an API page lists (media apart: those stay the Image, Videos and Media sections') are no section's page
+api_only = {v for k, p in json.load(open(os.environ["KG_JSON"], encoding="utf-8"))["pages"].items() if k != "web_media" for v in p.get("verticals") or []}
+rest_v = [v for v in vs if v not in chat_v and v["id"] not in not_shown and v["id"] not in api_only]
 VSEC = ("image", "video", "media")
 vert_pages = [q for sid in VSEC for q in (secs.get(sid) or {}).get("pages") or []]
 if sorted(q.get("id") for q in vert_pages) != sorted(v["id"] for v in rest_v):
@@ -427,19 +439,19 @@ if "FLEET_ENDPOINTS_B64" not in gradle:
     bad.append("S14 app/build.gradle does not bake FLEET_ENDPOINTS_B64")
 if not all(re.search(r'"%s" -> %s\(state\)' % (k, f), shell) for k, f in (("research", "ResearchSection"), ("cgc", "CgcSection"))):
     bad.append("S14 SearchShell does not dispatch Research and the CGC section")
-fcalls = code(os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudsearch/data/FleetCalls.kt"))
+fcalls = code(af("data", "FleetCalls.kt"))
 if "Cgc.SEARCH_TOOL" not in fcalls or "Cgc.GRAPH_TOOL" not in fcalls:
     bad.append("S14 FleetCalls does not call both tools (Semantic and Graph RAG)")
 if "if (ix.needsAccount && token == null)" not in fcalls:
     bad.append("S14 FleetCalls does not hold the private index behind the Account sign-in")
 nsc = json.load(open(os.environ["NSC_JSON"], encoding="utf-8"))["apps"]
 mine = [a for a in nsc if a["nsc"].startswith("ac_cloud-search/")]
-if not mine or not {"cgc-pub-mcp", "cgc-pvt-mcp", "browser-headless", "scrapper-api", "steel-browser"} == set(mine[0]["services"]):
-    bad.append("S14 fleet-nsc.json does not list Cloud Search with exactly its two code indexes and three SelfHosted services")
+if not mine or not {"cgc-pub-mcp", "cgc-pvt-mcp", "browser-headless", "scrapper-api", "steel-browser", "ai-gateway", "embeddings-api", "c3-infra-api", "cloud-me-api", "c3-public-api"} == set(mine[0]["services"]):
+    bad.append("S14 fleet-nsc.json does not list Cloud Search with exactly its two code indexes, three SelfHosted services and the Cloud pages' five")
 if "android:networkSecurityConfig=\"@xml/network_security_config\"" not in open(os.path.join(app, "app/src/main/AndroidManifest.xml"), encoding="utf-8").read():
     bad.append("S14 the manifest does not point at the generated network security config")
 for rel in ("core/Cgc.kt", "core/Endpoints.kt", "app/data/FleetCalls.kt", "app/ui/CgcPages.kt"):
-    path = cf(rel[5:]) if rel.startswith("core/") else os.path.join(src, rel[4:])
+    path = cf(rel[5:]) if rel.startswith("core/") else af(*rel[4:].split("/"))
     t = code(path) if os.path.isfile(path) else ""
     if not t:
         bad.append("S14 %s is missing" % rel)
@@ -500,13 +512,16 @@ if len(holders) != 1:
 for v in holders:
     if len(v["subpages"]) != 1:
         bad.append("S12 vertical %s declares subpages %s — the Search tab is ONE page (engines + chat), not a split" % (v["id"], v["subpages"]))
-ap = code(os.path.join(src, "ui", "AssistantPages.kt"))
+ap = code(af("ui", "AssistantPages.kt"))
 lp = code(os.path.join(splib, "src", "commonMain", "kotlin", "com", "diegonmarcos", "superapp", "ai", "AiPage.kt"))
-host = code(os.path.join(src, "data", "SearchAi.kt"))
+host = code(af("data", "SearchAi.kt"))
 def body(fn, text):
     m = re.search(r"fun %s\(.*?\n\}" % fn, text, re.S)
     return m.group(0) if m else ""
-page, shared, welcome = body("AssistantPage", ap), body("AiChatPage", lp), body("Welcome", lp)
+shared, welcome = body("AiChatPage", lp), body("Welcome", lp)
+# the page is SearchAssistant.Page, a member: its body ends at the class's indentation
+page_ = re.search(r"fun Page\(v: SearchConfig\.Vertical\).*?\n    \}", ap, re.S)
+page = page_.group(0) if page_ else ""
 if "AiChatPage(" not in page:
     bad.append("S12 AssistantPage does not draw libs:ai's AiChatPage")
 if not re.search(r"engines = state\.cfg\.engines\.map", page) or "Templates.fill(" not in page:
@@ -523,22 +538,34 @@ if not re.search(r"@Test fun theSearchTabIsOnePageWithTheEnginesAndTheChat\(\)",
         or 'hasAnyAncestor(hasTestTag(Tags.page("assistant")))' not in ui_test:
     bad.append("S12 SearchShellTest lost theSearchTabIsOnePageWithTheEnginesAndTheChat, the UI test of the one page")
 
-# S16 (#1472) News, Shopping and Brokers are gone from this app, and cannot come back: no section, island item, page kind, menu entry,
-# debug route, deep link, location permission or string of theirs. Their verticals stay DECLARED (build.json::ui.not_shown) only
-# because Cloud KG Store's Web pages read this one declaration through the linked core; this app shows none of them.
+# S16 (#1472, partly reversed by #2502) the News, Shopping and Brokers SECTIONS, with their analysis, feed, calculator and Things
+# screens, cannot come back: no section, island item, page kind, menu entry,
+# debug route, deep link, location permission or string of theirs. Their verticals are listed again, by the API section's pages.
 GONE = ("news", "shopping", "brokers")
 for sid in GONE:
     if sid in secs or sid in (ui.get("bottom_nav") or []):
         bad.append("S16 ui.bottom_nav or ui.sections names %s - News, Shopping and Brokers are removed" % sid)
-hidden = set((ui.get("not_shown") or {}).get("verticals") or [])
-if hidden != {"house", "jobs", "groceries", "things", "commercial", "business", "suppliers", "services", "electronics", "clothing"}:
-    bad.append("S16 ui.not_shown.verticals are not the ten News/Shopping/Brokers verticals Cloud KG Store still reads")
+# #2502 owner direction reverses #1472 for the verticals: the ten are listed by the pages of the parked API section (dataset kg),
+# one page each, and by no other section; only the analysis, feed, calculator and Things screens stay excluded.
+BACK = {"web_realestate": ["house", "commercial"], "web_jobs": ["jobs"], "web_shopping": ["groceries", "electronics", "clothing", "things"],
+        "web_business": ["business", "suppliers", "services"], "web_media": ["image", "video", "movies", "books"]}
+ns = ui.get("not_shown") or {}
+if ns.get("verticals") != []:
+    bad.append("S16 ui.not_shown.verticals is not empty - every vertical is shown again (#2502)")
+if ns.get("subpages") != ["analysis", "feed", "calculators", "things"]:
+    bad.append("S16 ui.not_shown.subpages is not analysis, feed, calculators, things")
+kg = json.load(open(os.environ["KG_JSON"], encoding="utf-8"))["pages"]
+if {k: p.get("verticals") for k, p in kg.items() if p.get("kind") == "verticals"} != BACK:
+    bad.append("S16 the API pages do not list exactly the declared verticals (web_media, web_shopping, web_realestate, web_jobs, web_business)")
+if [q.get("id") for q in (secs.get("api") or {}).get("pages") or []] != ["web_news", "web_media", "web_shopping", "web_realestate", "web_jobs", "web_business"]:
+    bad.append("S16 the API section is not News, Media, Shopping, Real Estate, Jobs, Business")
+hidden = {v for k, l in BACK.items() if k != "web_media" for v in l}
 placed = {q.get("id") for x in ui.get("sections") or [] for q in x.get("pages") or []}
 for v in hidden & placed:
-    bad.append("S16 vertical %s is in a ui.sections page - it is declared for Cloud KG Store only" % v)
+    bad.append("S16 vertical %s is in a ui.sections page - it is listed by its API page only" % v)
 for v in S["verticals"]:
     if v["id"] not in hidden and v["id"] not in placed and not any(kinds_.get(x) == "assistant" for x in v["subpages"]):
-        bad.append("S16 vertical %s is neither shown by a section nor listed in ui.not_shown" % v["id"])
+        bad.append("S16 vertical %s is neither shown by a section nor listed by an API page" % v["id"])
 if "shownVerticals" not in shell or not re.search(r"state\.shownVerticals\.forEach \{ v ->\s*MenuItem\(v\.title, Tags\.drawer", shell):
     bad.append("S16 the categories menu does not list shownVerticals only - a removed vertical would open from the menu")
 if not re.search(r"v !in shown", api):
@@ -547,7 +574,7 @@ for rel in ("data/Locator.kt", "data/ThingsArea.kt", "ui/ThingsPage.kt"):
     if os.path.exists(os.path.join(src, rel)):
         bad.append("S16 %s is back - it served News, Shopping or Brokers alone" % rel)
 allapp = "\n".join(code(p) for p in kts)
-for sym in ("NewsSection", "NewsPage", "FeedPage", "ThingsPage", "CalculatorsPage", "AnalysisPage", "ThingsEngine", "Locator.", "ResearchConfig", "openAgent(\"", "agentLink"):
+for sym in ("NewsSection", "FeedPage", "ThingsPage", "CalculatorsPage", "AnalysisPage", "ThingsEngine", "Locator.", "ResearchConfig", "openAgent(\"", "agentLink"):
     if sym in allapp:
         bad.append("S16 the app code names %s - News, Shopping and Brokers are removed from it" % sym)
 if re.search(r'ACCESS_(COARSE|FINE|BACKGROUND)_LOCATION', open(os.path.join(app, "app", "src", "main", "AndroidManifest.xml"), encoding="utf-8").read()):
@@ -580,6 +607,11 @@ mutate() {  # name, file (relative to the app), python expression over s, expect
     mkdir -p "$copy"
     cp -r "$APP/build.json" "$APP/app" "$APP/core" "$APP/data" "$copy/"
     cp -r "$LIB" "$copy/ai"
+    case "$rel" in
+        "$J"/*) for root in "$J" "$S" "${S/commonMain/assistant}" "${S/commonMain/androidMain}"; do
+                    [ -f "$copy/$root/${rel#"$J"/}" ] && { rel="$root/${rel#"$J"/}"; break; }
+                done ;;
+    esac
     if ! python3 - "$copy/$rel" "$expr" <<'PY'
 import sys
 p, expr = sys.argv[1], sys.argv[2]
@@ -610,17 +642,17 @@ mutate series-parser-missing "$C/Market.kt" 's.replace("\"jsonstat\" -> jsonStat
 mutate dead-series-parser "$C/Market.kt" 's.replace("\"sdmx_json\" -> sdmxJson(body)", "\"sdmx_json\" -> sdmxJson(body)\n        \"csv\" -> sdmxJson(body)")' "S4 Series.parse has parser csv"
 mutate calc-missing "$M/Calculators.kt" 's.replace("\"max_rent\" -> Result(", "\"max_rentx\" -> Result(")' "S4 calculator max_rent is declared"
 mutate kind-without-page "$J/ui/SearchShell.kt" 's.replace("\"listing\" -> ListingPage(v)", "")' "S2 subpage kind listing is declared"
-mutate dead-page "$J/ui/SearchShell.kt" 's.replace("\"assistant\" -> AssistantPage(v)", "\"assistant\" -> AssistantPage(v)\n            \"atlas\" -> AssistantPage(v)")' "S2 SearchShell draws kind atlas"
+mutate dead-page "$J/ui/SearchShell.kt" 's.replace("\"assistant\" -> LocalState.current.assistant.Page(v)", "\"assistant\" -> LocalState.current.assistant.Page(v)\n            \"atlas\" -> LocalState.current.assistant.Page(v)")' "S2 SearchShell draws kind atlas"
 mutate icon-misspelt build.json 's.replace("\"icon\": \"globe\"", "\"icon\": \"globz\"")' "S3 vertical image icon"
 mutate engine-icon-misspelt build.json 's.replace("\"icon\": \"bird\"", "\"icon\": \"birb\"")' "S3 engine duckduckgo icon"
 mutate accent-missing build.json 's.replace("\"accent\": \"engine_brave\"", "\"accent\": \"engine_bravo\"")' "S3 engine brave colour"
 mutate phosphor-unlisted app/tools/phosphor.json 's.replace("\"warning\", ", "")' "S9 res/drawable/ph_warning.xml is not in phosphor.json"
 mutate phosphor-listed-missing app/tools/phosphor.json 's.replace("\"wallet\",", "\"wallet\", \"rocket\",")' "S9 phosphor.json lists ph_rocket"
 mutate hand-drawn-icon app/src/main/res/drawable/ph_x.xml 's.replace("GENERATED by app/tools/phosphor2vd.py", "drawn by hand")' "S9 res/drawable/ph_x.xml was not written"
-mutate icon-not-generated "$J/ui/SearchShell.kt" 's.replace("R.drawable.ph_caret_down", "R.drawable.ph_caret_up")' "S9 Kotlin draws R.drawable.ph_caret_up"
+mutate icon-not-generated "$J/ui/SearchShell.kt" 's.replace("\"ph_caret_down\"", "\"ph_caret_up\"")' "S9 Kotlin draws R.drawable.ph_caret_up"
 mutate fleet-nav-unlinked build.json 's.replace("\"libs:decisions-link\",\n        \"libs:bottomnav\",", "\"libs:decisions-link\",")' "S10 build.json does not link libs:bottomnav"
 mutate fleet-kit-linked build.json 's.replace("\"libs:decisions-link\",\n        \"libs:bottomnav\",", "\"libs:decisions-link\",\n        \"libs:bottomnav\",\n        \"libs:ui-kit\",")' "S10 build.json links libs:ui-kit"
-mutate fleet-kit-imported "$J/ui/SearchTheme.kt" 's.replace("import com.diegonmarcos.cloudsearch.R\n", "import com.diegonmarcos.cloudsearch.R\nimport com.diegonmarcos.superapp.uikit.KitCard\n")' "S10 SearchTheme.kt imports the fleet uikit"
+mutate fleet-kit-imported "$J/ui/SearchTheme.kt" 's.replace("import androidx.compose.runtime.Composable\n", "import androidx.compose.runtime.Composable\nimport com.diegonmarcos.superapp.uikit.KitCard\n")' "S10 SearchTheme.kt imports the fleet uikit"
 mutate own-nav-back "$J/ui/Glass.kt" 's + "\n@androidx.compose.runtime.Composable\nfun BottomNav() {}\n"' "S10 Glass.kt draws its own BottomNav/SubNav"
 mutate island-dropped "$J/ui/SearchShell.kt" 's.replace("NavBarBottomHost(\n                    entries = NAV.islandEntries", "NavRail(\n                    entries = NAV.islandEntries")' "S10 SearchShell does not draw NavBarBottomHost"
 mutate fleet-island-back "$J/ui/SearchShell.kt" 's + "\nfun again() { BottomNavIsland(entries = e, selectedId = null, onSelect = {}) }\n"' "S10 SearchShell also draws BottomNavIsland"
@@ -677,13 +709,15 @@ mutate locator-back "$J/data/Account.kt" 's + "\nprivate val l = Locator.reader\
 mutate news-section-back "$J/ui/FeedPages.kt" 's + "\n@androidx.compose.runtime.Composable\nfun NewsSection() {}\n"' "S16 the app code names NewsSection"
 mutate categories-unfiltered "$J/ui/SearchShell.kt" 's.replace("state.shownVerticals.forEach { v ->", "state.cfg.verticals.forEach { v ->")' "S16 the categories menu does not list shownVerticals only"
 mutate debug-unfiltered "$J/debugapi/SearchDebugApi.kt" 's.replace("if (v !in shown)", "if (false)")' "S16 the debug routes answer a vertical this app does not show"
-mutate hidden-vertical-placed build.json 's.replace("\"id\": \"books\",\n            \"label\": \"Books\",\n            \"icon\": \"menu_book\"\n          }", "\"id\": \"books\",\n            \"label\": \"Books\",\n            \"icon\": \"menu_book\"\n          },\n          {\n            \"id\": \"jobs\",\n            \"label\": \"Jobs\",\n            \"icon\": \"work\"\n          }")' "S16 vertical jobs is in a ui.sections page"
+mutate hidden-vertical-placed build.json 's.replace("\"id\": \"books\",\n            \"label\": \"Books\",\n            \"icon\": \"menu_book\"\n          }", "\"id\": \"books\",\n            \"label\": \"Books\",\n            \"icon\": \"menu_book\"\n          },\n          {\n            \"id\": \"jobs\",\n            \"label\": \"Jobs\",\n            \"icon\": \"work\"\n          }")' "S16 vertical jobs is in a ui.sections page - it is listed by its API page only"
 mutate shopping-back build.json 's.replace("\"bottom_nav\": [\n      \"scrapers\",", "\"bottom_nav\": [\n      \"shopping\",\n      \"scrapers\",")' "S10 ui.bottom_nav is not scrapers"
 mutate location-permission-back app/src/main/AndroidManifest.xml 's.replace("<queries>", "<uses-permission android:name=\"android.permission.ACCESS_COARSE_LOCATION\" />\n    <queries>", 1)' "S16 the manifest declares a location permission"
 mutate perms-need-back build.json 's.replace("\"needs\": []", "\"needs\": [\"coarse_location\"]", 1)' "S16 build.json::perms.needs is not empty"
 mutate things-string-back app/src/main/res/values/strings.xml 's.replace("</resources>", "    <string name=\"things_blurb\">x</string>\n</resources>")' "S16 strings.xml still carries Things"
 mutate debug-things-back "$J/debugapi/SearchDebugApi.kt" 's.replace("AppDebugServer.Op(\"query\"", "AppDebugServer.Op(\"things\", \"\", \"x\"),\n                AppDebugServer.Op(\"query\"", 1)' "S7 /api/<group>/things is back"
-mutate vertical-undeclared-hidden build.json 's.replace("\"jobs\",\n        \"groceries\"", "\"groceries\"", 1)' "S16 ui.not_shown.verticals are not the ten"
+mutate vertical-hidden-again build.json 's.replace("\"verticals\": [],", "\"verticals\": [\"jobs\"],", 1)' "S16 ui.not_shown.verticals is not empty"
+mutate excluded-subpage-dropped build.json 's.replace("\"analysis\",\n        \"feed\",", "\"feed\",", 1)' "S16 ui.not_shown.subpages is not"
+mutate api-page-gone build.json 's.replace("\"id\": \"web_jobs\"", "\"id\": \"web_work\"", 1)' "S16 the API section is not"
 mutate fetching-hand-listed build.json 's.replace("\"fetch_all\"\n            ]", "\"fetch_all\", \"fetch_x\"\n            ]")' "S10 ui.sections[scrapers] is not the two rows"
 mutate cgc-service-undeclared build.json 's.replace("\"service\": \"cgc-pvt-mcp\"", "\"service\": \"cgc-ghost-mcp\"")' "S14 search.cgc index mecgc names service cgc-ghost-mcp"
 mutate private-index-opened build.json 's.replace("\"needs_account\": true", "\"needs_account\": false")' "S14 the private index mecgc does not wait"

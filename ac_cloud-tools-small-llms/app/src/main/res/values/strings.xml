@@ -11,43 +11,8 @@
     <string name="chat_copy">Copy</string>
     <string name="chat_copied">Copied</string>
 
-
-    <string name="models_count">%1$d models</string>
-    <string name="models_overhead">RAM figures assume about %1$d%% overhead on top of the weights (KV cache, engine, activations). Sizes in GB, approximate.</string>
-    <string name="col_role">Role</string>
-    <string name="col_macro">Macro</string>
-    <string name="col_task">Task</string>
-    <string name="view_table">Table</string>
-    <string name="view_grid">Grid</string>
-    <string name="view_detail">Details</string>
-    <string name="view_macro">Macro</string>
     <string name="app_steps_ram">%1$d steps</string>
     <string name="app_total_ram">Total %1$s GB RAM at 4-bit</string>
-    <string name="app_totals">4-bit RAM %1$s GB · 16-bit disk %2$s GB · %3$d models</string>
-    <string name="app_totals_compact">%1$s GB RAM · %2$s GB disk · %3$d models</string>
-    <string name="app_models_used">Models: %1$s</string>
-    <string name="app_phone_icon">📱</string>
-    <string name="app_escalation_mark">↑ %1$s</string>
-    <string name="app_phone_yes">Phone-capable</string>
-    <string name="app_phone_no">Needs a bigger machine</string>
-    <string name="app_try_in_ai">Try in AI: %1$s</string>
-    <string name="app_alternatives">One of these runs</string>
-    <string name="app_escalation">Escalation: only when the step before is not enough</string>
-    <string name="app_template">%1$s: %2$s</string>
-    <string name="app_info_show">Pipeline, RAM and disk</string>
-    <string name="app_info_hide">Hide pipeline</string>
-    <string name="app_run">Run</string>
-    <string name="apps_back">All apps</string>
-    <string name="col_model">Model</string>
-    <string name="col_params">Params</string>
-    <string name="col_disk">16-bit disk</string>
-    <string name="col_ram16">16-bit RAM</string>
-    <string name="col_ram8">8-bit RAM</string>
-    <string name="col_ram4">4-bit RAM</string>
-    <string name="card_params_ram">%1$s · %2$s GB at 4-bit</string>
-    <string name="detail_memory">16-bit: %1$s GB disk, %2$s GB RAM · 8-bit: %3$s GB RAM · 4-bit: %4$s GB RAM</string>
-    <string name="detail_quant">Quantization: 4-bit needs about %1$s GB RAM, 8-bit about %2$s GB.</string>
-
 
     <string name="store_refresh">Refresh</string>
     <string name="store_busy">Working: %1$s</string>
@@ -70,13 +35,8 @@
     <string name="settings_pin">Advanced: pin model</string>
     <string name="settings_pin_auto">Auto: the task picks the model</string>
     <string name="settings_pin_note">A pinned model answers every chat turn instead of the task\'s small and medium ones.</string>
-    <string name="backend_openrouter">OpenRouter</string>
-    <string name="backend_local">Local</string>
     <string name="backend_load_in_store">Load a model in Store</string>
-    <string name="mls_count">%1$d libs, as the Cloud Store declares them</string>
-    <string name="mls_unavailable">The ML list is unavailable (%1$s).</string>
     <string name="data_loading">Loading data from Cloud Store. If this stays, install or open Cloud Store once.</string>
-    <string name="mls_dot">○</string>
 
     <!-- Sensors (#1538): the field templates; every sensor, hardware and profile name is assets/sensors.json -->
     <string name="yes">yes</string>

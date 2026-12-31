@@ -24,6 +24,7 @@
 
 import "./cloud.scss";
 import fsOperation from "fileSystem";
+import { addIntentHandler } from "handlers/intent";
 import toast from "components/toast";
 import openFolder from "lib/openFolder";
 import openFile from "lib/openFile";
@@ -34,7 +35,7 @@ import FileTree from "components/fileTree";
 import { renderMarkdown } from "pages/markdownPreview/renderer";
 import nav from "./nav.json";
 import targets from "./targets.gen.json";
-import { buildTabs, menuFor, resolveTarget, select, viewOf } from "./tabs";
+import { buildTabs, linkTarget, menuFor, resolveTarget, select, viewOf } from "./tabs";
 import { mountBars } from "./bars-dom";
 import { pageOfFile } from "./bars";
 import { listAgents, listRepos } from "./seams";
@@ -860,4 +861,11 @@ export default function mount() {
 		}
 	}
 	showTab(nav.default_tab);
+	// #2503 SuperIntel's Code pages are acode://page/<id> links; registered before main.js reads the launch intent.
+	addIntentHandler((link) => {
+		const to = linkTarget(tabs, nav.redirects, link);
+		if (!to) return;
+		showTab(to.tab, to.page || undefined);
+		link.preventDefault();
+	});
 }

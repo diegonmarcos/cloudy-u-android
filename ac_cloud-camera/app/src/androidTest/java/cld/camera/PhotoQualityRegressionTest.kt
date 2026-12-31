@@ -23,8 +23,7 @@ class PhotoQualityRegressionTest {
     val screenAwake = ScreenAwakeRule()
 
     /**
-     * NumInputFilter cannot veto a deletion: the empty replacement it returns to reject an edit is
-     * the very edit a deletion asks for. Deleting the leading digit of "10" therefore leaves "0"
+     * The quality field always takes a deletion. Deleting the leading digit of "10" therefore leaves "0"
      * behind, and committing that stored a quality ImageCapture refuses, crashing the next bind
      * with "jpegQuality is out of range of [1, 100]".
      */
@@ -37,7 +36,7 @@ class PhotoQualityRegressionTest {
             val stored = camConfig.photoQuality
 
             scenario.onActivity {
-                it.settingsDialog.moreSettings.commitPhotoQuality("0")
+                it.viewSettings.more.commitPhotoQuality("0")
                 assertEquals(stored, camConfig.photoQuality)
             }
         }
@@ -54,7 +53,7 @@ class PhotoQualityRegressionTest {
 
             try {
                 scenario.onActivity {
-                    it.settingsDialog.moreSettings.commitPhotoQuality("77")
+                    it.viewSettings.more.commitPhotoQuality("77")
                     assertEquals(77, camConfig.photoQuality)
                 }
             } finally {

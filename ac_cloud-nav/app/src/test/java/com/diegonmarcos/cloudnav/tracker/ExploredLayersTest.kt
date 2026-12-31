@@ -1,19 +1,18 @@
 package com.diegonmarcos.cloudnav.tracker
 
-import kotlinx.datetime.toKotlinLocalDate
+import kotlinx.datetime.LocalDate
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.LocalDate
 
 /** #1156 Explored > Maps: the Trips data (tracker/trips + tracker/segments JSON) becomes pins, routes and drawn areas. */
 class ExploredLayersTest {
-    private val d0 = LocalDate.of(2026, 9, 1)
+    private val d0 = LocalDate(2026, 9, 1)
     private fun stat(i: Int, city: String, lat: Double, lon: Double, car: Double = 0.0): DayStats {
         val m = LinkedHashMap<Mode, ModeStat>(); if (car > 0) m[Mode.CAR] = ModeStat(car, 1000)
-        return DayStats(d0.plusDays(i.toLong()).toKotlinLocalDate(), 8 * 3_600_000L, city, DaySummary(1, m), lat, lon)
+        return DayStats(d0.plusDays(i.toLong()), 8 * 3_600_000L, city, DaySummary(1, m), lat, lon)
     }
     // six nights at home (10.0, 20.0), then two cities away, then home again
     private val stats = (0 until 6).map { stat(it, "Homeburg", 10.0, 20.0) } +

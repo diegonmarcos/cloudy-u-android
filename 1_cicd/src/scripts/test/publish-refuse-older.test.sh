@@ -10,7 +10,11 @@ W="$(mktemp -d)"; trap 'rm -rf "$W"' EXIT
 g() { git -C "$W/origin" -c user.name=t -c user.email=t@t "$@"; }
 git init -q -b main "$W/origin"
 g config uploadpack.allowFilter true; g config uploadpack.allowAnySHA1InWant true
-for n in old run new; do g commit -q --allow-empty -m "$n"; eval "$n=\$(g rev-parse HEAD)"; done
+# a submodule, as the real repository has: a fetch that recurses lazily fetches the trees of every commit
+printf '[submodule "s"]\n\tpath = s\n\turl = ../nowhere\n' > "$W/origin/.gitmodules"; g add .gitmodules
+g update-index --add --cacheinfo 160000,1111111111111111111111111111111111111111,s; g commit -qm base
+for i in 1 2 3 4 5; do echo "$i" > "$W/origin/f"; g add f; g commit -qm "c$i"; done
+for n in old run new; do echo "$n" > "$W/origin/f"; g add f; g commit -qm "$n"; eval "$n=\$(g rev-parse HEAD)"; done
 
 mkdir -p "$W/bin"
 cat > "$W/bin/gh" <<'GH'
@@ -31,13 +35,17 @@ refuse() {
     git -C "$W/co" fetch -q --depth=1 origin "$2"; git -C "$W/co" checkout -q FETCH_HEAD
     case "$3" in -) ;; legacy) echo identity > "$W/sidecar" ;; *) printf 'identity\n%s\ncompile_seconds=1\n' "$3" > "$W/sidecar" ;; esac
     PATH="$W/bin:$PATH" SIDECAR="$W/sidecar" CLOUD_ANDROID_ROOT="$W/co" GITHUB_REPOSITORY=o/r GITHUB_SHA="$2" \
-        sh "$1" refuse-older latest Cloud-Fix.wasm.zip >/dev/null 2>&1
+        GIT_TRACE="$W/trace" sh "$1" refuse-older latest Cloud-Fix.wasm.zip >"$W/out" 2>&1
 }
+older() { ! refuse "$@" && grep -q 'is older than' "$W/out"; }   # refused FOR BEING OLDER: a crashed fetch also exits 1
+fetches() { grep -c 'built-in: git fetch' "$W/trace"; }
 cases() {  # prints what is broken
     local b=""
-    refuse "$1" "$run" "$new"     && b="$b [older-published]"
-    refuse "$1" "$old" "$new"     && b="$b [much-older-published]"
+    older "$1" "$run" "$new"      || b="$b [older-not-refused: $(tail -n 3 "$W/out")]"
+    older "$1" "$old" "$new"      || b="$b [much-older-not-refused]"
+    rm -f "$W/trace"
     refuse "$1" "$run" "$old"     || b="$b [newer-refused]"
+    [ "$(fetches)" = 1 ]          || b="$b [lazy-fetches:$(fetches)]"
     refuse "$1" "$run" "$run"     || b="$b [equal-refused]"
     refuse "$1" "$run" -          || b="$b [missing-source-refused]"
     refuse "$1" "$run" legacy     || b="$b [legacy-source-refused]"
@@ -57,8 +65,9 @@ mutant "newer refused"                   's/        1) echo \(.*\): publishing";
 mutant "arguments swapped"               's/--is-ancestor "$run" "$published"/--is-ancestor "$published" "$run"/'
 mutant "equal refused"                   '/\[ "$run" != "$published" \]/d'
 mutant "missing .source refused"         's/publishing"; exit 0; }$/publishing"; exit 1; }/'
-mutant "history not fetched"             '/fetch -q --no-tags/d'
-mutant "unknown commit publishes"        's/origin "$published"  .*/origin "$published" || exit 0/'
+mutant "history not fetched"             '/^    git -C "$ROOT" fetch -q --no-tags/d'
+mutant "recurses into submodules"        's/ --no-recurse-submodules//'
+mutant "unknown commit publishes"        's/origin "$published"$/& || exit 0/'
 
 # wiring: every job that swaps a .wasm.zip onto the release asks first
 for f in "$ROOT/1_cicd/src/templates/_wasm-job.yml.in" "$ROOT/1_cicd/src/cicd/static-web.yml" "$ROOT"/1_cicd/src/cicd/ship-*.yml; do

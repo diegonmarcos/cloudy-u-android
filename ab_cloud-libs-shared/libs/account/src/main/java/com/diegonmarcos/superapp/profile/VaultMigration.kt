@@ -357,6 +357,8 @@ class VaultStoreProvider : android.content.ContentProvider() {
             // #2091 the sign-in state and the live session Cloud Me holds as the sign-in owner: Cloud Account relays them to the fleet (its provider is the wire the grants name)
             METHOD_SIGNIN_STATUS -> ok(SignInOwner.local(ctx, arg?.trim().orEmpty()).json().toString())
             METHOD_SESSION -> ok(SessionLease.answer(arg?.trim().orEmpty(), true, SessionProbe.probe()).json().toString())
+            // #2498 the Matrix session Cloud Me signed in, handed to the door once
+            METHOD_MATRIX_SESSION -> ok(MatrixOAuthSessions.take())
             else -> err("unknown method")
         }
     }
@@ -376,5 +378,6 @@ class VaultStoreProvider : android.content.ContentProvider() {
         const val METHOD_WRITE = "vault_write"
         const val METHOD_SIGNIN_STATUS = "signin_status"
         const val METHOD_SESSION = "signin_session"
+        const val METHOD_MATRIX_SESSION = "matrix_session"
     }
 }

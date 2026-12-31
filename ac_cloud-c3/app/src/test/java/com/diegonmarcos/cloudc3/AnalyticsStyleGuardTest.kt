@@ -14,8 +14,11 @@ class AnalyticsStyleGuardTest {
     private fun module() = FleetFixtures.moduleDir()
     private val files by lazy {
         listOf("app/src/main/java/com/diegonmarcos/cloudc3/pages/AnalyticsScreens.kt", "app/src/main/java/com/diegonmarcos/cloudc3/pages/AnalyticsConsole.kt",
-            "../ab_cloud-libs-shared/libs/ops/src/main/java/com/diegonmarcos/superapp/ops/charts/OpsCharts.kt",
-            "../ab_cloud-libs-shared/libs/ops/src/main/java/com/diegonmarcos/superapp/ops/charts/OpsTable.kt").map { File(module(), it).src() }
+            // the page is shared with the browser: its phone host and both platform halves hold to the same rules
+            "app/src/main/java/com/diegonmarcos/cloudc3/pages/AnalyticsFragment.kt", "app/src/main/java/com/diegonmarcos/cloudc3/pages/AnalyticsPlatform.kt",
+            "app/src/wasmJsMain/kotlin/com/diegonmarcos/cloudc3/pages/AnalyticsPlatform.kt",
+            "../ab_cloud-libs-shared/libs/ops/src/commonMain/kotlin/com/diegonmarcos/superapp/ops/charts/OpsCharts.kt",
+            "../ab_cloud-libs-shared/libs/ops/src/commonMain/kotlin/com/diegonmarcos/superapp/ops/charts/OpsTable.kt").map { File(module(), it).src() }
     }
 
     private val rules = listOf(

@@ -44,7 +44,7 @@ data class ModelCtx(
  */
 object Engine {
     /** Fetches and derives [panel] from [source]. Throws FleetIOException when nothing came back. */
-    fun load(panel: Panel, source: Source, http: Http, today: FleetDate, route: PrimaryRoute? = null, fallback: Source? = null, model: ModelCtx? = null): PanelData {
+    suspend fun load(panel: Panel, source: Source, http: Http, today: FleetDate, route: PrimaryRoute? = null, fallback: Source? = null, model: ModelCtx? = null): PanelData {
         val f = panel.fetch ?: throw FleetIOException("panel ${panel.id} has no fetch")
         val data = when (panel.derive) {
             in MODEL_DERIVES -> model(panel, source, f, http, today, model ?: ModelCtx(emptyList(), null))
@@ -74,7 +74,7 @@ object Engine {
      * A model panel: the container's /v1 answer first (fetch.primary.api, when the mesh answers); else the panel's own source, then each declared
      * fallback in order (a fallback must feed the entry). merge = every route that answers is combined (calendars); else the first that answers wins.
      */
-    private fun model(panel: Panel, source: Source, f: JSONObject, http: Http, today: FleetDate, c: ModelCtx): PanelData {
+    private suspend fun model(panel: Panel, source: Source, f: JSONObject, http: Http, today: FleetDate, c: ModelCtx): PanelData {
         if (panel.derive in Tables.DERIVES) return Tables.load(panel, source, f, http, today, c)
         var got = Got()
         var by = ""
@@ -133,7 +133,7 @@ object Engine {
     }
 
     /** One route: one request, or one per item when the path or a parameter carries {each}; an item that fails is skipped, all failing is an error. */
-    private fun fetchRoute(s: Source, spec: JSONObject, http: Http, today: FleetDate, user: UserLists): Got {
+    private suspend fun fetchRoute(s: Source, spec: JSONObject, http: Http, today: FleetDate, user: UserLists): Got {
         val items = eachOf(spec, today, user)
         val path = Catalog.str(spec, "path")
         val ps = params(spec)
@@ -256,7 +256,7 @@ object Engine {
         val prev: Obs? get() = obs.getOrNull(obs.size - 2)
     }
 
-    private fun fredPanel(panel: Panel, source: Source, f: JSONObject, http: Http, today: FleetDate, route: PrimaryRoute?, fallback: Source?): PanelData {
+    private suspend fun fredPanel(panel: Panel, source: Source, f: JSONObject, http: Http, today: FleetDate, route: PrimaryRoute?, fallback: Source?): PanelData {
         val series = fredSeries(source, f, http, today, route, fallback)
         val names = listOfNotNull(
             route?.source?.name?.takeIf { series.any { it.viaPrimary } },
@@ -295,10 +295,10 @@ object Engine {
         }
     }
 
-    private fun fredSeries(source: Source, f: JSONObject, http: Http, today: FleetDate, route: PrimaryRoute?, fallback: Source?): List<FredSeries> {
+    private suspend fun fredSeries(source: Source, f: JSONObject, http: Http, today: FleetDate, route: PrimaryRoute?, fallback: Source?): List<FredSeries> {
         val specs = f.getJSONArray("series")
         val lookback = f.optInt("lookback_days", 30)
-        val tasks: List<() -> FredSeries?> = (0 until specs.length()).map { i ->
+        val tasks: List<suspend () -> FredSeries?> = (0 until specs.length()).map<Int, suspend () -> FredSeries?> { i ->
             val spec = specs.getJSONObject(i)
             return@map task@{
                 val id = spec.getString("id")
@@ -325,7 +325,7 @@ object Engine {
             }
         }
         val out = arrayOfNulls<FredSeries>(tasks.size)
-        platformParallel(6, 0L, tasks.mapIndexed { i, task -> { out[i] = task() } })
+        platformParallel(6, 0L, tasks.mapIndexed { i, task -> suspend { out[i] = task() } })
         val got = out.filterNotNull()
         if (got.isEmpty()) throw FleetIOException("no data")
         return got
@@ -335,7 +335,7 @@ object Engine {
      * The second-priority source of a FRED series (the Fed H.15 / H.10 mirror on DBnomics, which allows browser requests): the series declares
      * its DBnomics code as `dbnomics` ("<provider>/<dataset>/<series>"); a series without one has no second source. Missing values ("NA") are dropped.
      */
-    fun dbnomicsObs(src: Source, spec: JSONObject, http: Http): List<Obs> {
+    suspend fun dbnomicsObs(src: Source, spec: JSONObject, http: Http): List<Obs> {
         val code = Catalog.str(spec, "dbnomics")
         if (code.isEmpty()) return emptyList()
         val s = Providers.dbnomics(http.get(Requests.url(src.endpoint, "/series/$code", listOf("observations" to "1", "metadata" to "0")))).firstOrNull() ?: return emptyList()
@@ -373,7 +373,7 @@ object Engine {
 
     // -------------------------------------------------------------- DBnomics
 
-    private fun perSeries(panel: Panel, source: Source, f: JSONObject, http: Http): PanelData {
+    private suspend fun perSeries(panel: Panel, source: Source, f: JSONObject, http: Http): PanelData {
         val body = http.get(Requests.url(source.endpoint, f.optString("path"), params(f)))
         val labels = f.optJSONObject("labels")
         val found = Providers.dbnomics(body).mapNotNull { s ->
@@ -387,7 +387,7 @@ object Engine {
 
     // ------------------------------------------------------------- IMF, World Bank
 
-    private fun imf(panel: Panel, source: Source, f: JSONObject, http: Http): PanelData {
+    private suspend fun imf(panel: Panel, source: Source, f: JSONObject, http: Http): PanelData {
         val body = http.get(Requests.url(source.endpoint, f.optString("path"), params(f)))
         val names = f.optJSONObject("country_names")
         val nameMap = HashMap<String, String>()
@@ -396,7 +396,7 @@ object Engine {
         return PanelData(panel.columns, got.map { listOf(it.name, num(it.value, 1), it.year) }, emptyList(), emptyList(), got.maxOfOrNull { it.year }.orEmpty(), "")
     }
 
-    private fun worldBank(panel: Panel, source: Source, f: JSONObject, http: Http): PanelData {
+    private suspend fun worldBank(panel: Panel, source: Source, f: JSONObject, http: Http): PanelData {
         val url = Requests.url(source.endpoint, f.optString("path"), params(f), mapOf("countries" to strings(f.optJSONArray("countries")).joinToString(";")))
         val got = Providers.worldBank(http.get(url)).sortedByDescending { it.value }
         return PanelData(panel.columns, got.map { listOf(it.name, num(it.value, 1), it.year) }, emptyList(), emptyList(), got.maxOfOrNull { it.year }.orEmpty(), "")
@@ -404,7 +404,7 @@ object Engine {
 
     // ----------------------------------------------------------------- GDELT
 
-    private fun articles(panel: Panel, source: Source, f: JSONObject, http: Http): PanelData {
+    private suspend fun articles(panel: Panel, source: Source, f: JSONObject, http: Http): PanelData {
         val got = Providers.gdelt(http.get(Requests.url(source.endpoint, f.optString("path"), params(f))))
         return PanelData(panel.columns, got.map { listOf(it.title, it.domain, it.seen) }, got.map { it.url }, emptyList(), got.maxOfOrNull { it.seen }.orEmpty(), "")
     }

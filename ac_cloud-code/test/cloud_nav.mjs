@@ -134,3 +134,9 @@ out(/openFile\(`\$\{dir\}\$\{current\}`/.test(index) && /openFolder\(gitPath\(re
 const configXml = read("config.xml");
 out(/<uses-permission android:name="android\.permission\.MANAGE_EXTERNAL_STORAGE" \/>/.test(configXml), "config.xml declares MANAGE_EXTERNAL_STORAGE — without it targetSdk 36 cannot read the store");
 out(/system\.manageAllFiles\(/.test(index), "the Backlog's cannot-read branch offers the all-files grant");
+
+// #2503 SuperIntel's Code pages are acode://page/<id> links: every bar and Parent Page id lands on itself, anything else is left alone.
+const landing = (module, action) => tabs.linkTarget(model, nav.redirects, { module, action })?.tab ?? null;
+out(model.length > 0 && model.every((t) => landing("page", t.id) === t.id), "acode://page/<id> lands on every tab and Parent Page");
+out(landing("page", "no-such-page") === null && landing("plugin", "editor") === null, "other acode:// links and unknown ids are not taken");
+out(/addIntentHandler\(\(link\) => \{\s*const to = linkTarget\(tabs, nav\.redirects, link\);/.test(index), "mount() registers the page link handler");

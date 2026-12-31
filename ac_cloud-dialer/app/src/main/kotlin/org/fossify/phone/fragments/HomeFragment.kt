@@ -1,5 +1,7 @@
 package org.fossify.phone.fragments
 
+import org.fossify.phone.nav.DialerNav
+import com.diegonmarcos.superapp.fleetconfigs.FleetHomeGrid
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -196,6 +198,8 @@ private fun HomeSimTools(activity: SimpleActivity) {
     val c = ThemeBackground.colors(dark)
     var number by rememberSaveable { mutableStateOf("") }
     Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // #2499 Home: the generated grid of every declared page, above the SIM cards and the call log cards
+        FleetHomeGrid(DialerNav.decl.sections, dark) { t -> (activity as? MainActivity)?.selectSection(t.section) }
         SimQrCards(c)
         WhatsAppBlock(c, number, onNumber = { number = it }, editable = true, onCall = { n -> activity.startCallWithProviderChooser(n, n) })
     }

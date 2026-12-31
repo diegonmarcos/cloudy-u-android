@@ -81,8 +81,12 @@ ext.fleetConfigsB64 = { ->
     // #1352 v2: the rest of About, derived so build.json carries only what a person has to write.
     def specFile = new File(repoRoot, '1_cicd/src/data/configs-pages.json')
     def spec = specFile.isFile() ? slurp.parse(specFile) : [:]
+    // A web page is public (Cloud-<App>.wasm.zip): its build reads no fleet-private dataset and bakes no backend address
+    // (cloud-android-wasm-public.py fails the Ship otherwise). The APK's build is unchanged.
+    def webBuild = findProperty('fleet.wasm') == 'true'
+    if (webBuild) about.backends = about.backends.collect { it + [mesh: ''] }
     def catFile = new File(repoRoot, 'fleet-private-data/perms-catalogue.json')   // #1566 fleet-private: CI materialises it
-    def catalogue = catFile.isFile() ? (slurp.parse(catFile).entries ?: []) : []
+    def catalogue = !webBuild && catFile.isFile() ? (slurp.parse(catFile).entries ?: []) : []
     def permWhy = { String id -> (cp.about?.perms_why ?: [:])[id] ?: (spec.perm_why ?: [:])[id] ?: '' }
     def permUse = { String id, String helper ->
         def e = catalogue.find { it.id == id }
@@ -93,7 +97,7 @@ ext.fleetConfigsB64 = { ->
         (perms.helpers ?: []).collectMany { h -> (h.needs ?: []).collect { permUse(it, h.label ?: h.pkg ?: '') } }
     // data stores: the app's entry in the fleet-config manifest (libs:fleetconfig-model), the new-phone migration list
     def fcFile = new File(repoRoot, 'fleet-private-data/fleet-config.json')
-    def fcApp = fcFile.isFile() ? (slurp.parse(fcFile).apps ?: [:]).values().find { it.module == appDir } : null
+    def fcApp = !webBuild && fcFile.isFile() ? (slurp.parse(fcFile).apps ?: [:]).values().find { it.module == appDir } : null
     about.stores = (fcApp?.items ?: []).collect { [id: it.id ?: '', path: it.path ?: '', class: it['class'] ?: '', doc: it.doc ?: ''] }
     // crash / analytics libraries the app links (its module graph), with what each sends where (configs-pages.json::diagnostics)
     def modules = (app.modules ?: [:]).keySet()

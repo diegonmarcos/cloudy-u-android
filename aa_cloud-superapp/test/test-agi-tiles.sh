@@ -79,15 +79,15 @@ C_, L_ = "Services \u00b7 City", "Services \u00b7 Leisure"
 check(all(x in titles for x in ("AGI", C_, L_, "Projects", "Me", "Setup Device", "Setup C3")) and titles.index("Setup C3") == titles.index("Setup Device") + 1 and titles.index("AGI") == titles.index(L_) + 1 and titles.index(L_) == titles.index(C_) + 1 and titles.index(C_) == titles.index("Me") + 1 and titles.index("Projects") == titles.index("Setup C3") + 1,
       "#1916 Services \u00b7 City sits right after Me, Services \u00b7 Leisure after City, AGI after Leisure, Projects right after Setup C3, which follows Setup Device (#2209: Setup became Setup Device + Setup C3) (%s)" % titles)
 
-print("== T1: the AGI row is SI | Code Tools | MyTerminal Terminal | Search KG Store (#1162, #1207, #1476, #1902), '|' being the group separators ==")
+print("== T1: the AGI row is SI | Code Tools | MyTerminal Terminal | Search (#1162, #1207, #1476, #1902, #2502), '|' being the group separators ==")
 got = [t.get("label") for t in tiles]
-want = ["SI", "|", "Code", "Tools", "|", "MyTerm.", "Terminal", "Termux", "|", "Search", "KG Store"]
+want = ["SI", "|", "Code", "Tools", "|", "MyTerm.", "Terminal", "Termux", "|", "Search"]
 check(got == want, "AGI captions are %s (want %s)" % (got, want))
 ids = [t.get("id") for t in tiles]
-check([i for i in ids if not str(i).startswith("agi-sep-")] == ["si", "code", "tools-small-llms", "drive", "ai-tmx", "ai-termux", "search", "kg-store"], "AGI tile ids are %s" % ids)
+check([i for i in ids if not str(i).startswith("agi-sep-")] == ["si", "code", "tools-small-llms", "drive", "ai-tmx", "ai-termux", "search"], "AGI tile ids are %s" % ids)
 check([t.get("label") for t in tiles if t.get("separator")] == ["|", "|", "|"] and all(t.get("label") == "|" for t in tiles if t.get("separator")),
       "the three separators are declared separator:true tiles captioned '|' (GroupedTilesFragment draws a bare character)")
-check([t.get("label") for t in tiles[-2:]] == ["Search", "KG Store"] and tiles[-3].get("separator") is True, "Search and KG Store end AGI after a divider (#1902: they left Services)")
+check(tiles[-1].get("label") == "Search" and tiles[-2].get("separator") is True, "Search ends AGI after a divider (#1902 it left Services; #2502 retired Cloud KG Store (its pages are Cloud Search's))")
 check(not any(t.get("label") in ("B-LLM", "S-LLM") or t.get("id") in ("b-llm", "s-llm") for t in tiles),
       "no B-LLM or S-LLM tile is left in AGI")
 check(not any(isinstance(t.get("tiles"), list) for t in tiles), "no AGI tile is a folder")
@@ -119,7 +119,7 @@ def fleet_for(directory):
     hits = [a for a in fleet if a.get("kind") == "app"
             and a.get("repo_url", "").rstrip("/").endswith("/" + directory)]
     return hits[0] if len(hits) == 1 else None
-for label, directory in (("SI", "ac_cloud-superintel"), ("KG Store", "ac_cloud-kg-store"), ("Search", "ac_cloud-search"), ("Tools", "ac_cloud-tools-small-llms"), ("Terminal", "ac_cloud-nix-on-droid"),
+for label, directory in (("SI", "ac_cloud-superintel"), ("Search", "ac_cloud-search"), ("Tools", "ac_cloud-tools-small-llms"), ("Terminal", "ac_cloud-nix-on-droid"),
                          ("MyTerm.", "ac_cloud-myterminal"), ("Code", "ac_cloud-code")):
     tile, entry = by.get(label), fleet_for(directory)
     check(entry is not None, "fleet manifest has exactly one app built from %s" % directory)
@@ -138,7 +138,7 @@ def glyph_in(tile, fg):
     return bool(tp) and all(('pathData="%s"' % p) in read(fg) for p in tp)
 
 print("== T3: the Code, Search and Tools glyphs exist and are their apps' own launcher foregrounds ==")
-for label in ("SI", "KG Store", "Search", "Code", "Tools"):
+for label in ("SI", "Search", "Code", "Tools"):
     icon = (by.get(label) or {}).get("icon", "")
     check(bool(icon) and os.path.isfile(os.path.join(app, "app/src/main/res/drawable", icon + ".xml")),
           "%s's icon %r is a drawable in this app (iconResFor would fall back to ic_link_tile in silence)" % (label, icon))

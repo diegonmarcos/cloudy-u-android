@@ -15,7 +15,7 @@ const fs = require('fs');
 const path = require('path');
 const assert = require('assert');
 
-const HTML = path.join(__dirname, '..', 'app', 'src', 'main', 'assets', 'news.html');
+const HTML = path.join(__dirname, 'page', 'news.html');
 
 function load() {
     const src = fs.readFileSync(HTML, 'utf8');

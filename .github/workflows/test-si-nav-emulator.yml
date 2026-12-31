@@ -117,7 +117,11 @@ jobs:
           adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard || true
           sleep 30
           adb install -r -g app-under-test.apk || { echo "::error::adb install failed"; exit 2; }
-          dump() { for t in 1 2 3 4; do adb shell rm -f /sdcard/ui.xml; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb exec-out cat /sdcard/ui.xml > out/ui.xml; grep -q "<hierarchy" out/ui.xml && break; sleep 2; done; cp out/ui.xml "out/$1.xml"; adb exec-out screencap -p > "out/shots/$1.png"; }
+          # the emulator's own launcher stops answering and its "isn't responding" dialog then covers the app for the rest of the run: the dialogs
+          # are switched off, one already up is waited out before the screen is read, and an ANR of the app itself (events log) still fails
+          adb shell settings put global hide_error_dialogs 1
+          read_ui() { for t in 1 2 3 4; do adb shell rm -f /sdcard/ui.xml; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb exec-out cat /sdcard/ui.xml > out/ui.xml; grep -q "<hierarchy" out/ui.xml && break; sleep 2; done; }
+          dump() { for a in 1 2 3 4 5; do read_ui; grep -q 'android:id/aerr_wait' out/ui.xml || break; adb shell input tap $(python3 -I ui.py find out/ui.xml Wait); sleep 5; done; cp out/ui.xml "out/$1.xml"; adb exec-out screencap -p > "out/shots/$1.png"; }
           tap() { xy=$(python3 -I ui.py find out/ui.xml "$1" "${2:-0}"); [ -n "$xy" ] && adb shell input tap $xy; }
           has() { [ -n "$(python3 -I ui.py find out/ui.xml "$1")" ]; }
           adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1 || adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null
@@ -150,14 +154,16 @@ jobs:
           tap SI -1; sleep 4; dump 04-si
           win() { # $1 icon description, $2 window title, $3 subtitle prefix, $4 shot
             tap "$1" 0; sleep 4; dump "$4"
-            [ "$(python3 -I ui.py starts out/ui.xml "$3")" = 1 ] && check ok "the $2 window opens ($3...)" || check bad "the $2 window opens ($3...)"
+            opened=$(python3 -I ui.py starts out/ui.xml "$3")
+            [ "$opened" = 1 ] && check ok "the $2 window opens ($3...)" || check bad "the $2 window opens ($3...)"
             adb shell input keyevent KEYCODE_BACK; sleep 2; dump "$4-closed"
-            [ "$(python3 -I ui.py starts out/ui.xml "$3")" = 0 ] && check ok "the $2 window closes" || check bad "the $2 window closes"
+            [ "$opened" = 1 ] && [ "$(python3 -I ui.py starts out/ui.xml "$3")" = 0 ] && check ok "the $2 window closes" || check bad "the $2 window closes"
           }
           win "Usage & Cost" Cost "Claude and OpenRouter side by side" 05-window-cost
           win "Context Breakdown" Context "What fills the model" 06-window-context
           win "Files in this chat" Files "The files in this chat" 07-window-files
           timeout 60 adb logcat -d -v threadtime "*:E" > out/logcat-errors.txt || true
+          timeout 60 adb logcat -d -b events -v brief | grep am_anr | grep -F $PKG > out/anr.txt && check bad "the app answered throughout (no ANR of its own)" || check ok "the app answered throughout (no ANR of its own)"
           echo "fails=$fails" | tee -a out/verdict.txt
           [ "$fails" = 0 ]
           SH
@@ -186,6 +192,7 @@ jobs:
             out/shots/*.png
             out/*.xml
             out/*.diff
+            out/anr.txt
             out/verdict.txt
             out/logcat-errors.txt
           if-no-files-found: warn

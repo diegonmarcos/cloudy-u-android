@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
+import { serveFleetFont } from "../../ab_cloud-libs-shared/web-host/walk-fonts.mjs";
 
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH || "playwright");
 const app = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -34,6 +35,15 @@ const CONTROLS = {
   sound_generator: ["sound_play"],
   // #2490 the shared World clock page (libs:clock-tools) with its map and globe
   worldclock: ["calc_world_clock"],
+  recorder: ["recorder_record", "recorder_elapsed"],
+  tracker_link: ["tracker_missing"],
+  ruler: ["ruler_canvas"],
+  protractor: ["protractor_canvas", "protractor_angle"],
+  lfrfid: ["lfrfid_page"],
+  ...Object.fromEntries(["sensor_group", "sensor_all", "sensor_compass", "sensor_seismo", "sensor_metal"].map((k) => [k, ["sensor_page"]])),
+  // the fleet's shared Configs pages
+  fleet_general: ["calc_fleet_general"],
+  fleet_about: ["calc_fleet_about"],
   // nothing a browser can do: the one "needs the phone" drawing, never the listing
   ...Object.fromEntries(["bluetooth", "nfc", "wifi", "fleet_perms", "fleet_notifications", "fleet_logcat", "fleet_xray", "fleet_remote"].map((k) => [k, ["platform_unavailable"]])),
 };
@@ -59,10 +69,13 @@ await context.route("**/*", (route) => {
   if (!fs.existsSync(file)) return route.fulfill({ status: 404, body: "not in the dist" });
   return route.fulfill({ status: 200, contentType: TYPES[path.extname(file)] || "application/octet-stream", body: fs.readFileSync(file) });
 });
+await serveFleetFont(context);
 const page = await context.newPage();
 let at = "load";
-page.on("console", (m) => { if (m.type() === "error") bad.push(`console error at ${at}: ${m.text()}`); });
-page.on("pageerror", (e) => bad.push(`page error at ${at}: ${e.message}`));
+// printed the moment they happen as well as counted: a page that died can end this walk before the list at the foot is reached
+const failed = (line) => { bad.push(line); console.log("ERR " + line); };
+page.on("console", (m) => { if (m.type() === "error") failed(`console error at ${at}: ${m.text()}`); });
+page.on("pageerror", (e) => failed(`page error at ${at}: ${e.message}\n${e.stack || ""}`));
 
 const shown = () => page.evaluate(() => document.body.dataset.calcPage || "");
 const open = async (to) => {
@@ -90,7 +103,10 @@ for (const p of pages) {
           .catch(async () => bad.push(`${p.tab}/${mode} lacks its controls; drawn: ${await page.evaluate(() => document.body.dataset.calcControls)}`));
         checked.add(kindOf[mode]);
       }
-    } catch (e) { bad.push(`${p.tab}/${mode} did not open (shows ${await shown()})`); }
+    } catch (e) {
+      failed(`${p.tab}/${mode} did not open (shows ${await shown()})`);
+      await page.screenshot({ path: path.join(shots, `failed-${p.tab}-${mode}.png`) }).catch(() => {});
+    }
   }
 }
 
@@ -98,7 +114,7 @@ for (const p of pages) {
 const home = pages.find((p) => p.section === ui.bottom_nav[0]);
 const start = `${home.tab}/${home.modes[0]}`;
 const reached = new Set([home.section]);
-for (const up of [36, 24, 48, 60]) {
+try { for (const up of [36, 24, 48, 60]) {
   for (let x = 16; x < 412 && reached.size < ui.bottom_nav.length; x += 20) {
     await open(start);
     await page.mouse.click(x, 915 - up);
@@ -107,7 +123,7 @@ for (const up of [36, 24, 48, 60]) {
     const section = pages.find((p) => p.tab === tab)?.section;
     if (ui.bottom_nav.includes(section)) reached.add(section);
   }
-}
+} } catch (e) { failed(`the bottom-bar walk stopped: ${e.message}`); }
 for (const s of ui.bottom_nav) if (!reached.has(s)) bad.push(`the bottom bar never opened section ${s}`);
 for (const kind of Object.keys(CONTROLS)) if (!checked.has(kind)) bad.push(`no mode of the ported kind ${kind} was checked`);
 if (!requested.some((r) => r.endsWith(".ttf"))) bad.push("the bundled math font was never loaded");

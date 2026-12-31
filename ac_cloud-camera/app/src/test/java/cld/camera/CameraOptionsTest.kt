@@ -1,17 +1,12 @@
 package cld.camera
 
 import android.app.Application
-import android.view.ContextThemeWrapper
-import android.view.LayoutInflater
-import android.view.View
-import android.widget.LinearLayout
+import cld.camera.shared.PANEL_CONTROLS
+import cld.camera.shared.PANEL_SECTIONS
+import cld.camera.shared.ZoomPresets
 import cld.camera.ui.CameraOptions
 import cld.camera.ui.CameraOptionsCatalog
-import cld.camera.ui.ZoomPresetRow
-import cld.camera.ui.ZoomPresets
-import cld.camera.ui.buildCameraOptionsRow
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -21,12 +16,11 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.io.File
 
-/** #2319 the option row is the declared categories, the zoom presets follow the camera, and the one menu holds both. */
+/** #2319 the declared categories and zoom presets, and the one menu that holds both; ViewfinderChromeTest draws the two rows. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class)
 class CameraOptionsTest {
     private val app = RuntimeEnvironment.getApplication()
-    private val context = ContextThemeWrapper(ContextThemeWrapper(app, R.style.Theme_App), R.style.Theme_SettingsDialog)
     private val catalog = CameraOptionsCatalog.load(app.resources)
     private val reference = File("../camera-settings-reference.md").readLines()
 
@@ -57,21 +51,6 @@ class CameraOptionsTest {
         ).forEach { assertTrue(it, it in actions) }
     }
 
-    @Test fun rowIsGeneratedFromTheDeclaredCategories() {
-        val row = LinearLayout(context)
-        val picked = mutableListOf<String>()
-        buildCameraOptionsRow(row, catalog) { picked.add(it.id) }
-        assertEquals(catalog.categories.size, row.childCount)
-        for (i in 0 until row.childCount) {
-            val category = catalog.categories[i]
-            assertEquals(category.id, row.getChildAt(i).tag)
-            assertEquals(category.title, row.getChildAt(i).contentDescription)
-            assertTrue(category.id, category.icon != 0)
-            row.getChildAt(i).performClick()
-        }
-        assertEquals(catalog.categories.map { it.id }, picked)
-    }
-
     @Test fun zoomPresetsMapAndClamp() {
         assertEquals(listOf("0.5x", "1x", "2x", "4x", "6x"), catalog.zoomPresets.map(ZoomPresets::label))
         assertTrue(!ZoomPresets.supported(0.5f, 1f, 8f))
@@ -81,16 +60,6 @@ class CameraOptionsTest {
         assertEquals(1f, ZoomPresets.clamp(0.5f, 1f, 4f))
         assertEquals(2f, ZoomPresets.active(1.98f, catalog.zoomPresets))
         assertNull(ZoomPresets.active(3f, catalog.zoomPresets))
-    }
-
-    @Test fun zoomRowDisablesUnsupportedAndHighlightsTheActivePreset() {
-        val picked = mutableListOf<Float>()
-        val row = ZoomPresetRow(LinearLayout(context), catalog.zoomPresets) { picked.add(it) }
-        row.update(2f, 1f, 5.98f)
-        assertEquals(listOf(false, true, true, true, true), row.buttons.map { it.isEnabled })
-        assertEquals(listOf(false, false, true, false, false), row.buttons.map { it.isSelected })
-        row.buttons.last().performClick()
-        assertEquals(listOf(5.98f), picked)
     }
 
     /** #2487 the viewfinder's top-right Settings (sliders) icon is gone: the only thing left in that corner is Capture's cancel. */
@@ -120,17 +89,25 @@ class CameraOptionsTest {
         listOf("vr_view", "vr_panel", "vr_status", "vr_filters", "vr_record").forEach { assertTrue(it, "@+id/$it\"" in layout) }
     }
 
-    /** Every control of the two former menus is in the one menu that is left. */
+    /** Every control of the two former menus is on the shared control list, each with a declared action of the strip. */
     @Test fun oneMenuHoldsEveryControlOfBothFormerMenus() {
-        val menu = LayoutInflater.from(context).inflate(R.layout.settings, null)
+        val listed = PANEL_CONTROLS.associateBy { it.ids }
+        val ids = (PANEL_CONTROLS + PANEL_SECTIONS).flatMap { it.ids.split(' ') }.toSet()
         listOf(
-            R.id.location_toggle, R.id.aspect_ratio_toggle, R.id.torch_toggle_option, R.id.flash_toggle_option,
-            R.id.grid_toggle_option, R.id.self_illumination_switch, R.id.video_quality_spinner, R.id.include_audio_switch,
-            R.id.enable_eis_switch, R.id.wait_for_focus_lock_switch, R.id.voice_shutter_switch, R.id.focus_timeout_spinner,
-            R.id.timer_spinner, R.id.identify_live, R.id.more_settings_title, R.id.gyroscope_setting_switch,
-            R.id.camera_sounds_switch, R.id.zsl_setting_toggle, R.id.save_image_as_preview_toggle, R.id.photo_quality,
-            R.id.image_route_setting, R.id.sound_route_setting, R.id.highest_res_setting_toggle, R.id.remove_exif_toggle,
-            R.id.save_video_as_preview_toggle, R.id.storage_location_field, R.id.refresh_storage_location,
-        ).forEach { assertNotNull(app.resources.getResourceEntryName(it), menu.findViewById<View>(it)) }
+            "location_toggle", "aspect_ratio_toggle", "torch_toggle_option", "flash_toggle_option",
+            "grid_toggle_option", "self_illumination_switch", "video_quality_spinner", "include_audio_switch",
+            "enable_eis_switch", "wait_for_focus_lock_switch", "voice_shutter_switch", "focus_timeout_spinner",
+            "timer_spinner", "identify_live", "more_settings_title", "gyroscope_setting_switch",
+            "camera_sounds_switch", "zsl_setting_toggle", "save_image_as_preview_toggle", "photo_quality",
+            "image_route_setting", "sound_route_setting", "highest_res_setting_toggle", "remove_exif_toggle",
+            "save_video_as_preview_toggle", "storage_location_field", "refresh_storage_location",
+        ).forEach { assertTrue(it, it in ids) }
+        val declared = catalog.categories.flatMap { c -> c.options.mapNotNull { it.action } }.toSet()
+        listed.values.forEach { control ->
+            control.actions.split(' ').forEach {
+                assertTrue(it, it in declared)
+                assertTrue(it, it in CameraOptions.ACTIONS)
+            }
+        }
     }
 }

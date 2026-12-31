@@ -191,7 +191,6 @@
    "ship-cloud-wallet.yml",
    "ship-hardtech-biomed.yml",
    "ship-cloud-contacts.yml",
-   "ship-cloud-kg-store.yml",
    "ship-cloud-wiki.yml",
    "ship-cloud-tools-small-llms.yml",
    "ship-hardtech-cad.yml",
@@ -210,7 +209,8 @@
    "screenshot-baseline.yml",
    "ship-garmin-watchface.yml",
    "ship-termux-boot.yml",
-   "gradle-cache-seed.yml"
+   "gradle-cache-seed.yml",
+   "record-verification.yml"
   ]
  },
  "mirror": {

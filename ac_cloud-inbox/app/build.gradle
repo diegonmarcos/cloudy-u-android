@@ -89,7 +89,11 @@ android {
         buildConfigField "String", "GIT_SHORT_SHA", "\"${shortSha}\""
         buildConfigField "String", "UI_BOTTOM_NAV", "\"${buildJson.ui.bottom_nav.join(',')}\""
         buildConfigField "String", "UI_SECTIONS_B64", "\"${groovy.json.JsonOutput.toJson(buildJson.ui.sections).bytes.encodeBase64()}\""
-        ndk { abiFilters a.abi_filters as String[] }
+        // The release variant's ABIs (build.json::release.variants[].abis, exported by build.sh); unset = android.abi_filters.
+        ndk {
+            def abiOverride = System.getenv('CLOUDNAV_ABIS')
+            abiFilters.addAll(abiOverride?.trim() ? abiOverride.split(',').collect { it.trim() } : a.abi_filters as List)
+        }
     }
 
     buildFeatures {
@@ -138,12 +142,19 @@ kotlin.sourceSets.commonMain.kotlin.srcDir(fleetBridges.map { it.outputs.files.s
 dependencies {
     implementation project(':libs:core')
     implementation project(':libs:fleet-endpoints-android')
+    implementation project(':libs:perms')   // #2498 GrantRetry: the matrix.oauth grant is asked in the background
     implementation project(':libs:platform')
     implementation project(':libs:bottomnav')
     implementation project(':libs:ui-icons')
     implementation project(':libs:ui-nav-bars')
     commonMainImplementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'
     commonMainImplementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0'
+    // #2498 end-to-end encryption: the Matrix project's own Rust crypto (Olm, Megolm, key backup) as published bindings; Apache-2.0.
+    implementation 'org.matrix.rustcomponents:crypto-android:26.12.17'
+    // #2498 the sound of a call: the WebRTC project's own library as published for Android; BSD-3-Clause.
+    implementation 'io.github.webrtc-sdk:android:144.7559.09'
+    // #2498 Matrix secret storage and encrypted attachments: matrix-sdk-crypto's own types behind UniFFI, built from vault/ by cargo.
+    implementation project(':vault')
     implementation 'androidx.activity:activity-compose:1.9.3'
     implementation 'androidx.core:core-ktx:1.13.1'
     implementation 'androidx.appcompat:appcompat:1.7.0'
@@ -155,9 +166,22 @@ dependencies {
     debugImplementation 'androidx.compose.ui:ui-test-manifest'   // createComposeRule's ComponentActivity
 }
 
+// #2498 the JVM tests load :vault's build for the runner: it, and the desktop JNA (the version crypto-android resolves to)
+configurations.create('jnaHost') { transitive = false }
+dependencies {
+    jnaHost 'net.java.dev.jna:jna:5.18.1'
+    testImplementation files(configurations.jnaHost)
+}
+tasks.withType(Test).configureEach {
+    dependsOn ':vault:cargoHostBuild'
+    systemProperty 'jna.library.path', new File(project(':vault').layout.buildDirectory.get().asFile, 'cargo-host/debug').absolutePath
+}
+
 tasks.withType(Test).configureEach {
     systemProperty 'robolectric.dependency.repo.url', 'https://maven-central.storage-download.googleapis.com/maven2/'
     systemProperty 'robolectric.dependency.repo.id', 'MavenCentralGoogleMirror'
+    // #2498 MatrixE2eTest skips without the account: a cached skipped run must not stand in once the account exists.
+    inputs.property 'matrixE2eAccount', System.getenv('MATRIX_E2E_USER') ? true : false
 }
 
 // ── #2463 the web build (-Pfleet.wasm=true): :app:wasmJsBrowserDistribution, from the same src/commonMain as the APK ──

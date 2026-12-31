@@ -6,7 +6,7 @@
 # What this certifies, statically (this app has no JVM suite; CI builds it; the engines'
 # own suites and lib-apks/test/test-ml-goldens.sh run the models):
 #   I1 Identify is reachable: IdentifyActivity in the manifest, not exported, opened by the
-#      settings dialog's Identify button, every label a string resource.
+#      tool strip's Identify option, every label a string resource.
 #   I2 live frames go through the ONE door (ImageContentScanner.detectLive, stream mode), no
 #      closer together than recognition.json's detect.interval_ms, the analysis output rotated
 #      upright and the frame recycled.
@@ -33,14 +33,16 @@ APP = os.environ["APP_DIR"]
 J = os.path.join(APP, "app/src/main/java/cld/camera")
 FILES = {
     "activity": os.path.join(J, "identify/IdentifyActivity.kt"),
-    "overlay": os.path.join(J, "identify/DetectionOverlay.kt"),
-    "mapping": os.path.join(J, "identify/BoxMapping.kt"),
+    "overlay": os.path.join(APP, "shared/src/commonMain/kotlin/cld/camera/shared/IdentifyScreen.kt"),
+    "mapping": os.path.join(APP, "shared/src/commonMain/kotlin/cld/camera/identify/BoxMapping.kt"),
     "snapshot": os.path.join(J, "identify/IdentifySnapshot.kt"),
     "scanner": os.path.join(J, "analyzer/ImageContentScanner.kt"),
     "sound": os.path.join(J, "analyzer/SoundIdentifier.kt"),
     "provider": os.path.join(J, "debugapi/ImageDebugApiProvider.kt"),
-    "dialog": os.path.join(J, "ui/SettingsDialog.kt"),
-    "dialog_layout": os.path.join(APP, "app/src/main/res/layout/settings.xml"),
+    "dialog": os.path.join(J, "ui/ViewSettings.kt"),
+    "options": os.path.join(J, "ui/CameraOptions.kt"),
+    "options_xml": os.path.join(APP, "app/src/main/res/xml/camera_options.xml"),
+    "list": os.path.join(APP, "shared/src/commonMain/kotlin/cld/camera/shared/CameraViewState.kt"),
     "strings": os.path.join(APP, "app/src/main/res/values/strings.xml"),
     "manifest": os.path.join(APP, "app/src/main/AndroidManifest.xml"),
     "gradle": os.path.join(APP, "app/build.gradle.kts"),
@@ -71,9 +73,12 @@ def checks(s):
         acts = []
     need("I1 IdentifyActivity is in the manifest", len(acts) == 1)
     need("I1 IdentifyActivity is not exported", bool(acts) and acts[0].get(ANDROID + "exported") == "false")
-    need("I1 the settings dialog has an Identify button", 'android:id="@+id/identify_live"' in s["dialog_layout"])
-    need("I1 the button opens Identify", re.search(r"identifyButton\.setOnClickListener\s*\{[^}]*IdentifyActivity\.start\(", dg, re.S) is not None)
-    used = set(re.findall(r"R\.string\.(identify_\w+)", a + dg + s["dialog_layout"].replace("@string/", "R.string.")))
+    need("I1 the tool strip has an Identify option", 'action="identify"' in s["options_xml"]
+         and 'PanelControl("", "identify", "identify_live", "identify_title")' in code(s["list"]))
+    need("I1 the option opens Identify",
+         re.search(r'"identify" to idleControl\([^)]*\)\s*\{\s*settings\.openIdentify\(\)\s*\}', code(s["options"])) is not None
+         and re.search(r"fun openIdentify\(\)\s*\{[^}]*IdentifyActivity\.start\(", dg, re.S) is not None)
+    used = set(re.findall(r"R\.string\.(identify_\w+)", a + dg)) | set(re.findall(r'"(identify_title)"', code(s["list"])))
     declared = set(re.findall(r'<string name="(identify_\w+)"', s["strings"]))
     need("I1 every Identify string is declared (%s)" % sorted(used - declared), bool(used) and used <= declared)
     # I2
@@ -91,7 +96,8 @@ def checks(s):
     need("I4 the overlay maps through BoxMapping.toView", "BoxMapping.toView(it.x, it.y, it.w, it.h, frameW, frameH, width, height)" in ov)
     need("I4 the mapping covers the view (max of the ratios)", "val scale = maxOf(viewW.toFloat() / frameW, viewH.toFloat() / frameH)" in mp)
     need("I4 the mapping centres the overflow", "val dx = (viewW - frameW * scale) / 2f" in mp and "val dy = (viewH - frameH * scale) / 2f" in mp)
-    need("I4 a tap goes to the box under it", "BoxMapping.hit(rects, event.x, event.y)" in ov and "onBox(boxes[i])" in ov)
+    need("I4 a tap goes to the box under it", "BoxMapping.hit(rects, at.x, at.y)" in ov and "onBox(i)" in ov
+         and "live?.boxes?.getOrNull(i)?.let(::showBox)" in a)
     # I5
     need("I5 a snapshot is identified on the user's route", "scanner.recognize(jpeg, null)" in sn)
     need("I5 the description and the JSON go into the photo's EXIF",
@@ -130,7 +136,9 @@ print("  %d failure(s)" % len(bad))
 MUTATIONS = [
     ("exported", "manifest", 'android:name=".identify.IdentifyActivity"\n            android:theme="@style/Theme.App"\n            android:screenOrientation="portrait"\n            android:exported="false"',
      'android:name=".identify.IdentifyActivity"\n            android:theme="@style/Theme.App"\n            android:screenOrientation="portrait"\n            android:exported="true"'),
-    ("button-dead", "dialog", "IdentifyActivity.start(mActivity)", "Unit"),
+    ("button-dead", "dialog", "IdentifyActivity.start(activity)", "Unit"),
+    ("option-dead", "options", "settings.openIdentify()", "Unit"),
+    ("option-gone", "options_xml", 'action="identify"', 'action="identity"'),
     ("string-missing", "strings", '<string name="identify_snapshot">', '<string name="identify_snap">'),
     ("engine-direct", "activity", "scanner.detectLive(frame, m)", "ImageScanEngine(this).detect(frame, RecognitionConfig.detectRequest(m, true))"),
     ("not-live", "scanner", "RecognitionConfig.detectRequest(mode, live = true)", "RecognitionConfig.detectRequest(mode, live = false)"),

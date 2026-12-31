@@ -1,5 +1,7 @@
 package com.diegonmarcos.cloudnav.tracker
 
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.LocalDate
 import com.diegonmarcos.cloudnav.maps.TlKind
 import com.diegonmarcos.cloudnav.maps.TlSegment
 import kotlinx.coroutines.Dispatchers
@@ -11,8 +13,6 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.LocalDate
-import java.time.ZoneId
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
@@ -22,9 +22,9 @@ import java.util.concurrent.TimeUnit
  * tab reads one 48 h window and folds no aggregate, and only the latest date's load is applied. Each was red on the previous code.
  */
 class ExploredRepositoryTest {
-    private val zone: ZoneId = ZoneId.of("Europe/Berlin")
+    private val zone: TimeZone = TimeZone.of("Europe/Berlin")
     private val H = 3_600_000L
-    private val d0 = LocalDate.of(2026, 10, 1)
+    private val d0 = LocalDate(2026, 10, 1)
     private val days = 20
     private val dates = (0 until days).map { d0.plusDays(it.toLong()) }
     private val today = d0.plusDays(days + 1L)
@@ -61,7 +61,7 @@ class ExploredRepositoryTest {
         override val backend = CountingBackend()
         @Volatile var segmentReads = 0
         @Volatile var persisted = 0
-        override fun windowStart(today: LocalDate, zone: ZoneId): LocalDate = d0
+        override fun windowStart(today: LocalDate, zone: TimeZone): LocalDate = d0
         override fun segments(fromMs: Long, toMs: Long): List<TlSegment> {
             segmentReads++
             gate?.await(5, TimeUnit.SECONDS)

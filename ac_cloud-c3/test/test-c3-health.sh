@@ -75,7 +75,7 @@ fails=0
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 stage() {
   rm -rf "$T/r" "$T/pages" && mkdir -p "$T/r" "$T/pages" && cp "$A/build.json" "$T/r/" \
-    && cp "$A/$P/pages/TabFragments.kt" "$(at "$A/$P/pages/HealthBoard.kt")" "$A/$P/pages/HealthStore.kt" "$A/$P/pages/HealthPages.kt" "$A/$P/cloud/OpsClient.kt" "$T/r/" \
+    && cp "$A/$P/pages/TabFragments.kt" "$(at "$A/$P/pages/HealthBoard.kt")" "$A/$P/pages/HealthStore.kt" "$(at "$A/$P/pages/HealthPages.kt")" "$A/$P/cloud/OpsClient.kt" "$T/r/" \
     && for f in "$A/"{$P,app/src/commonMain/kotlin/com/diegonmarcos/cloudc3}/pages/{Health,Xray,Engines,Probes}*.kt; do [ -e "$f" ] && : > "$T/pages/$(basename "$f")"; done; true
 }
 stage

@@ -3,8 +3,9 @@ package com.diegonmarcos.cloudc3.cloud
 import com.diegonmarcos.cloudc3.BuildConfig
 import com.diegonmarcos.cloudc3.Declarations
 
-/** #2203 the Android source of [C3Data]: the documents baked into BuildConfig at build time, unchanged. The wasm page declares its own platformDataSource(). */
-actual fun platformDataSource(): C3DataSource = object : C3DataSource {
+/** #2203 the Android source of [C3Data]: the documents baked into BuildConfig at build time, unchanged. The wasm page declares its own platformDataSource().
+ *  #2503 the provider libs:c3-stores finds through META-INF/services. */
+class C3BuildDocs : C3DataSource {
     override fun document(doc: C3Doc): String = when (doc) {
         C3Doc.CONTAINERS_DECLARED -> Declarations.decodeChunks(BuildConfig.CONTAINERS_DECLARED_B64)
         C3Doc.UI_SECTIONS -> Declarations.decodeChunks(BuildConfig.UI_SECTIONS_B64)

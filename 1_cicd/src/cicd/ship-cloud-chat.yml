@@ -8,7 +8,18 @@ on:
   # ── MANAGED-REFRESH-TRIGGER (#836): fleet-refresh.yml dispatches this app ──
   repository_dispatch:
     types: [fleet-refresh-ac_cloud-chat]
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      push_oras:
+        description: "Push APK to GHCR via ORAS"
+        required: false
+        type: boolean
+        default: true
+      create_release:
+        description: "Create GitHub Release and publish to the rolling 'latest' release"
+        required: false
+        type: boolean
+        default: true
   push:
     branches: [main]
     paths:
@@ -402,13 +413,13 @@ jobs:
           retention-days: 30
 
       - name: Login to GHCR
-        if: steps.gate.outputs.skip != 'true'
+        if: ${{ steps.gate.outputs.skip != 'true' && (github.event_name != 'workflow_dispatch' || inputs.push_oras) }}
         run: |
           echo "${{ secrets.GITHUB_TOKEN }}" \
             | oras login ghcr.io -u "${{ github.actor }}" --password-stdin
 
       - name: Publish fork APK to GHCR
-        if: steps.gate.outputs.skip != 'true'
+        if: ${{ steps.gate.outputs.skip != 'true' && (github.event_name != 'workflow_dispatch' || inputs.push_oras) }}
         working-directory: ${{ env.WORK_DIR }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -418,7 +429,7 @@ jobs:
         run: ./build.sh publish-fork "$FORK"
 
       - name: Create GitHub Release (RSS update notification)
-        if: ${{ steps.gate.outputs.skip != 'true' && (success() && matrix.combo.abi == 'arm64-v8a') }}
+        if: ${{ steps.gate.outputs.skip != 'true' && (success() && matrix.combo.abi == 'arm64-v8a') && (github.event_name != 'workflow_dispatch' || inputs.create_release) }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -443,7 +454,7 @@ jobs:
         # expression as an argument, and a status function is only legal inside an
         # `if:` — leaving it made six ship workflows fail to parse at all, which
         # GitHub reports by showing the run under the FILENAME instead of the name.
-        if: ${{ steps.gate.outputs.skip != 'true' && matrix.combo.abi == 'arm64-v8a' }}
+        if: ${{ steps.gate.outputs.skip != 'true' && (github.event_name != 'workflow_dispatch' || inputs.create_release) }}
         working-directory: ${{ env.WORK_DIR }}
         env:
           BYPASS_NIX: "1"
@@ -462,12 +473,12 @@ jobs:
       # Edit 1_cicd/src/scripts/cloud-android-publish-guard.sh, never this block.
       - name: A run that published nothing must not be green
         if: ${{ !cancelled() }}
-        run: sh 1_cicd/dist/scripts/cloud-android-publish-guard.sh "ac_cloud-chat" "${{ steps.publish.outcome }}" "${{ steps.gate.outputs.skip }}" "${{ steps.gate.outputs.skip != 'true' && matrix.combo.abi == 'arm64-v8a' }}" "${{ github.event_name }}"
+        run: sh 1_cicd/dist/scripts/cloud-android-publish-guard.sh "ac_cloud-chat" "${{ steps.publish.outcome }}" "${{ steps.gate.outputs.skip }}" "${{ steps.gate.outputs.skip != 'true' && (github.event_name != 'workflow_dispatch' || inputs.create_release) }}" "${{ github.event_name }}"
       # ── end MANAGED-PUBLISH-GUARD ──
 
 
       - name: Stamp source identity on the published assets
-        if: steps.gate.outputs.skip != 'true'
+        if: ${{ steps.gate.outputs.skip != 'true' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: sh 1_cicd/dist/scripts/cloud-android-publish-gate.sh stamp "$WORK_DIR" "${{ matrix.combo.abi }}"

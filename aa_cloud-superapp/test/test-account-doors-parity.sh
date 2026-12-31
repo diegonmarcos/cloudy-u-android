@@ -114,7 +114,6 @@ CHK=(
   "$LIBS/fleet-data-client/src/main/java/com/diegonmarcos/superapp/fleetdata/FleetDataRouting.kt|listOf(ACCOUNT_NEW, ACCOUNT)"
   "$ACCOUNT_LAUNCH|listOf(newIntent(), intent())"
   "$ROOT/ac_cloud-search/app/src/main/java/com/diegonmarcos/cloudsearch/data/FleetBearer.kt|listOf(NEW_ACCOUNT_AUTHORITY, ACCOUNT_AUTHORITY)"
-  "$ROOT/ac_cloud-kg-store/app/src/main/java/com/diegonmarcos/cloudkgstore/KgServices.kt|listOf(NEW_ACCOUNT_AUTHORITY, ACCOUNT_AUTHORITY)"
   "$ROOT/ac_cloud-c3-webserver/src-tauri/gen/android/app/src/main/java/com/diegonmarcos/cloudwebserver/FleetTokenAndroid.kt|listOf(NEW_ACCOUNT_URI, ACCOUNT_URI)"
   "$ROOT/ac_cloud-dialer/app/src/main/kotlin/org/fossify/phone/sim/SimSecretVault.kt|listOf(NEW_AUTHORITY, AUTHORITY)"
   "$ROOT/ac_cloud-keyboard/../ab_cloud-libs-shared/libs/keyboard/src/main/java/helium314/keyboard/latin/autocomplete/AutocompleteSync.kt|AutocompleteContract.AUTHORITIES"

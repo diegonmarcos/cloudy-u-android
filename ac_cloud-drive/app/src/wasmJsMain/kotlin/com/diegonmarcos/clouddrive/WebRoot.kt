@@ -4,8 +4,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -15,7 +13,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.diegonmarcos.clouddrive.sync.ProjectsPage
 import com.diegonmarcos.clouddrive.ui.DriveColors
 import com.diegonmarcos.clouddrive.ui.DriveShellFrame
@@ -32,9 +29,6 @@ import com.diegonmarcos.superapp.bottomnav.rememberAccountLauncher
 import com.diegonmarcos.superapp.navbarbottom.NavBarBottomHost
 import com.diegonmarcos.superapp.navbartop1.NavBarTopFirstRowScaffold
 import com.diegonmarcos.superapp.uiicons.UiIcons
-
-/** What a page whose code is not in commonMain yet says (the page only: the APK has every page). */
-private const val PENDING = "this page is in the Android app only for now"
 
 /**
  * #2490 the web page's root (called by the entry point web-host/fleet-web.gradle writes): the APK's theme and shell
@@ -60,7 +54,7 @@ fun AppRoot(platform: AppPlatform, start: String?) {
     }
 }
 
-/** The app's own shell; a page that is not in commonMain yet says so. */
+/** The app's own shell. */
 @Composable
 private fun Shell(start: String?) {
     val nav = Declarations.nav
@@ -112,9 +106,10 @@ private fun TabPage(tabId: String, addressed: String?) {
     }
     Column(Modifier.fillMaxSize()) {
         if (pages.size > 1) PageTabs(pages, picked ?: pages.first().id, onSelect = { picked = it.id })
-        Box(Modifier.weight(1f).fillMaxWidth().padding(12.dp)) {
-            val name = listOfNotNull(section?.label, pages.firstOrNull { it.id == picked }?.label).joinToString(" · ")
-            Text("$name: $PENDING", style = MaterialTheme.typography.bodyMedium)
-        }
+        // the section itself shows its first page (the marked tab) under the section's own name, so its address and the page's differ
+        val open = pages.firstOrNull { it.id == picked } ?: pages.firstOrNull()
+        val name = listOfNotNull(section?.label, pages.firstOrNull { it.id == picked }?.label).joinToString(" · ")
+        val shared = webPage(tabId, open?.id.orEmpty(), name) { picked = it }
+        Box(Modifier.weight(1f).fillMaxWidth()) { shared?.invoke() }
     }
 }

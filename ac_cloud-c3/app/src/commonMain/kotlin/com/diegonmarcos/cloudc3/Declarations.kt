@@ -163,7 +163,7 @@ object Declarations {
     val home: com.diegonmarcos.cloudc3.pages.HomeLive.Decl by lazy { com.diegonmarcos.cloudc3.pages.HomeLive.parse(doc(C3Doc.UI_HOME)) }
 
     /** The Containers > Table rows: data/infra_slice.json::routes. */
-    val routes: List<RoutesTableModel.Row> by lazy { RoutesTableModel.parse(element(doc(C3Doc.ROUTES))) }
+    val routes: List<RoutesTableModel.Row> get() = com.diegonmarcos.cloudc3.pages.StoresDecls.routes
 
     /** Per-container declarations for the Table's More page (data/declarations.json), keyed by container name. */
     val declarations: JsonObject by lazy { element(doc(C3Doc.DECLARATIONS)) as? JsonObject ?: JsonObject(emptyMap()) }
@@ -179,7 +179,7 @@ object Declarations {
     val opsBaseUrl: String get() = doc(C3Doc.C3_OPS_BASE_URL)
 
     /** The Infra section's data: data/fleet_slice.json, derived by data/gen_fleet_slice.py from the fleet's own declarations. */
-    val fleet: FleetModel.Slice by lazy { FleetModel.parse(doc(C3Doc.FLEET_SLICE)) }
+    val fleet: FleetModel.Slice get() = com.diegonmarcos.cloudc3.pages.StoresDecls.fleet
 
     /** ui.private_sources (build.json): WHERE the owner's private data lives; the content is never baked (pages/PrivateData.kt). */
     val privateSources: Map<String, com.diegonmarcos.cloudc3.pages.PrivateData.Source> by lazy {
@@ -197,9 +197,7 @@ object Declarations {
     }
 
     /** data/api_providers.json::fleet_endpoints (#1718): the fleet services with their public and mesh URLs, Infra > APIs > C3 Endpoints. */
-    val fleetEndpoints: com.diegonmarcos.cloudc3.pages.FleetEndpoints.Decl by lazy {
-        com.diegonmarcos.cloudc3.pages.FleetEndpoints.parse(doc(C3Doc.API_PROVIDERS))
-    }
+    val fleetEndpoints: com.diegonmarcos.cloudc3.pages.FleetEndpoints.Decl get() = com.diegonmarcos.cloudc3.pages.StoresDecls.fleetEndpoints
 
     /** data/api_providers.json::mcp_catalogue (#1725): the C3 MCP servers, their tools and c3-api routes, Infra > APIs > C3 MCP. */
     val c3Mcp: com.diegonmarcos.cloudc3.pages.C3Mcp.Decl by lazy {
@@ -208,10 +206,8 @@ object Declarations {
 
     /** data/orch_flow.json (#1954): the Stores > Home pipeline stages and pipelines. */
     /** #2210 Group > Category of every declared action, from the CI taxonomy baked inside the orch-flow blob. */
-    val ciTaxonomy: com.diegonmarcos.cloudc3.pages.ActionTaxonomy.Taxonomy by lazy {
-        com.diegonmarcos.cloudc3.pages.ActionTaxonomy.parse(runCatching { (element(doc(C3Doc.ORCH_FLOW)) as? JsonObject)?.get("ci_taxonomy")?.toString() }.getOrNull())
-    }
-    val orchFlow: com.diegonmarcos.cloudc3.pages.OrchFlow.Decl by lazy { com.diegonmarcos.cloudc3.pages.OrchFlow.parse(doc(C3Doc.ORCH_FLOW)) }
+    val ciTaxonomy: com.diegonmarcos.cloudc3.pages.ActionTaxonomy.Taxonomy get() = com.diegonmarcos.cloudc3.pages.StoresDecls.ciTaxonomy
+    val orchFlow: com.diegonmarcos.cloudc3.pages.OrchFlow.Decl get() = com.diegonmarcos.cloudc3.pages.StoresDecls.orchFlow
 
     /** data/ops_maps.json (#1480): the Ops maps, and the wg-mesh snapshot (data/mesh.json) the Network map reads. */
     val opsMaps: JsonObject by lazy { element(doc(C3Doc.OPS_MAPS)) as? JsonObject ?: JsonObject(emptyMap()) }
@@ -239,11 +235,7 @@ object Declarations {
     val meshPeers: com.diegonmarcos.cloudc3.pages.VpnPeers.Decl by lazy { com.diegonmarcos.cloudc3.pages.VpnPeers.parse(doc(C3Doc.MESH_PEERS)) }
 
     /** data/container_projects.json: which project each container belongs to (Containers sub-pages). */
-    val containerProjects: com.diegonmarcos.cloudc3.pages.ContainerProjects.Decl by lazy {
-        com.diegonmarcos.cloudc3.pages.ContainerProjects.parse(doc(C3Doc.CONTAINER_PROJECTS), doc(C3Doc.REPOS_DECLARED)).let { d ->
-            d.copy(hostIds = com.diegonmarcos.cloudc3.pages.ContainerHosts.derive(fleet, com.diegonmarcos.cloudc3.pages.ContainersSource.bundled, d.vm.hostOrder).map { it.id })  // #1971 derived, not typed
-        }
-    }
+    val containerProjects: com.diegonmarcos.cloudc3.pages.ContainerProjects.Decl get() = com.diegonmarcos.cloudc3.pages.StoresDecls.containerProjects
 
     /** Renamed section ids (old -> new) and moved page ids (old -> "section/page"). */
     data class Aliases(val sections: Map<String, String> = emptyMap(), val pages: Map<String, String> = emptyMap())

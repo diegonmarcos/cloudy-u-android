@@ -20,5 +20,5 @@ object CbStore {
     }
 
     /** Fetches every declared source now (blocking: call off the main thread), caches the answer and returns it. */
-    fun refresh(ctx: FleetContext, decl: CbDecl): CbSnapshot = platformCbRefresh(ctx, decl)
+    suspend fun refresh(ctx: FleetContext, decl: CbDecl): CbSnapshot = platformCbRefresh(ctx, decl)
 }

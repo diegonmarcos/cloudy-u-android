@@ -6,6 +6,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
+import { serveFleetFont } from "../../ab_cloud-libs-shared/web-host/walk-fonts.mjs";
 
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH || "playwright");
 const app = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -33,6 +34,7 @@ await context.route("**/*", (route) => {
   if (!fs.existsSync(file)) return route.fulfill({ status: 404, body: "not in the dist" });
   return route.fulfill({ status: 200, contentType: TYPES[path.extname(file)] || "application/octet-stream", body: fs.readFileSync(file) });
 });
+await serveFleetFont(context);
 const page = await context.newPage();
 let at = "load";
 page.on("console", (m) => { if (m.type() === "error") bad.push(`console error at ${at}: ${m.text()}`); });

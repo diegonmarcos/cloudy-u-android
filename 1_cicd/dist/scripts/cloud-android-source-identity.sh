@@ -66,6 +66,7 @@
 #   cloud-android-source-identity.sh paths   <app-dir>   # inputs, one per line
 #   cloud-android-source-identity.sh explain <app-dir>   # per-path object ids
 #   cloud-android-source-identity.sh compute <app-dir>   # the 64-hex identity
+#   cloud-android-source-identity.sh private <app-dir>   # hash of its fleet-private lines only
 #   cloud-android-source-identity.sh test-sets <app-dir> # the test source sets left out of it
 #     ... [--paths-from FILE]                            # scope to one asset
 set -eu
@@ -86,7 +87,7 @@ while [ $# -gt 0 ]; do
 done
 
 [ -n "$CMD" ] && [ -n "$APP" ] || {
-    echo "usage: $(basename "$0") paths|explain|compute|test-sets <app-dir> [--paths-from FILE]" >&2; exit 2; }
+    echo "usage: $(basename "$0") paths|explain|compute|private|test-sets <app-dir> [--paths-from FILE]" >&2; exit 2; }
 
 # Checked HERE, not where the file is read. `compute` runs `_explain |
 # sha256sum`, which puts _paths in a subshell, so an `exit 3` down there kills
@@ -493,12 +494,59 @@ _fleet_identity() {
     done <"$RAW_TMP"
     [ "$_cov" -eq 1 ] || return 0
     _sc=""; [ -z "$PATHS_FROM" ] || _sc="--scoped"
-    python3 -I "$ROOT/1_cicd/src/scripts/cloud-android-fleet-slice.py" --root "$ROOT" --rev HEAD identity "$APP" $_sc 2>/dev/null || {
+    python3 -I "$ROOT/1_cicd/src/scripts/cloud-android-fleet-slice.py" --root "$ROOT" --rev HEAD identity "$APP" $_sc || {
         # fail towards publishing: a moving line, never a silently skipped update
         echo "$APP: fleet slice identity failed - publishing" >&2
         printf '%s  fleet-slice-failed\n' "$(date +%s%N)"
     }
 }
+
+# ── #1566 fleet-private datasets an APK bakes (fleet-private-paths.json::baked) ──
+# Untracked, so no tree sha sees them: one `<sha256>  private:<dataset>` line each, for the apps that bake it. Never the content.
+# Not for a --paths-from scope: a web page and a lib APK bake none.
+_private_datasets() {
+    [ -z "$PATHS_FROM" ] || return 0
+    _map="$ROOT/1_cicd/src/data/fleet-private-paths.json"
+    [ -f "$_map" ] || return 0
+    _rows="$(jq -r '.datasets as $d | (.baked // {}) | keys[] | "\(.)\t\($d[.])"' "$_map")" || {
+        echo "$APP: cannot read fleet-private-paths.json - publishing" >&2
+        printf '%s  private-datasets-failed\n' "$(date +%s%N)"; return 0; }
+    printf '%s\n' "$_rows" | while IFS="$(printf '\t')" read -r ds rel; do
+        [ -n "$ds" ] && _bakes "$ds" || continue
+        if [ -f "$ROOT/$rel" ]; then
+            printf '%s  private:%s\n' "$(sha256sum <"$ROOT/$rel" | cut -d' ' -f1)" "$ds"
+        else
+            echo "$APP: $rel is not materialised - publishing" >&2
+            printf '%s  private-missing:%s\n' "$(date +%s%N)" "$ds"
+        fi
+    done
+    return 0
+}
+
+_baked() { jq -r --arg d "$1" ".baked[\$d]$2 // empty" "$ROOT/1_cicd/src/data/fleet-private-paths.json"; }
+
+_bakes() {
+    _re="$(_baked "$1" .app_ref)"
+    if [ -n "$_re" ]; then
+        _specs="$(_baked "$1" '.app_files[]')"
+        set -f
+        # shellcheck disable=SC2046
+        set -- $(printf '%s\n' "$_specs" | sed "s|^|:(glob)$APP/**/|")
+        set +f
+        git -C "$ROOT" grep -hE "$_re" HEAD -- "$@" 2>/dev/null | grep -qvE '^[[:space:]]*(//|\*|/\*)'
+        return
+    fi
+    _in="$(_baked "$1" .input)"; _cov=1
+    while IFS= read -r p; do
+        case "$_in" in "$p"|"$p"/*) _cov=0 ;; esac
+    done <"$RAW_TMP"
+    [ "$_cov" -eq 0 ] || return 1
+    _q="$(_baked "$1" .build_json)"
+    jq -e "$_q" "$ROOT/$APP/build.json" >/dev/null 2>&1
+}
+
+# Every line of the identity that comes from fleet-private data.
+_private_lines() { _private_datasets; _fleet_identity; }
 
 # ── #2208 P1c: the pre-build lint is not in the APK ────────────────
 # The lint partial (1_cicd/src/templates/_lint.yml.in) injects, into a ship workflow, one fenced block
@@ -545,13 +593,16 @@ _explain() {
     done
     # Sorted with the rest so the order of the declaration cannot change the
     # identity of an otherwise identical build.
-    { _external; _fleet_identity; } | LC_ALL=C sort -u
+    { _external; _private_lines; } | LC_ALL=C sort -u
 }
 
 case "$CMD" in
     paths)   _paths >"$PATHS_TMP"; LC_ALL=C sort -u "$PATHS_TMP" ;;
     explain) _explain ;;
     compute) _explain | sha256sum | cut -d' ' -f1 ;;
+    # one hash over the fleet-private lines (nothing when the app has none): the publish gate keeps it in the .source sidecar
+    private) _paths >"$PATHS_TMP"; _priv="$(_private_lines | LC_ALL=C sort -u)"
+             [ -z "$_priv" ] || printf '%s\n' "$_priv" | sha256sum | cut -d' ' -f1 ;;
     # the test source sets this identity drops from its inputs (the wasm staleness guard excludes exactly these)
     test-sets) _paths >"$PATHS_TMP"; LC_ALL=C sort -u "$PATHS_TMP" | while IFS= read -r p; do _test_sets "$p"; done | LC_ALL=C sort -u ;;
     *)       echo "unknown command: $CMD" >&2; exit 2 ;;

@@ -10,7 +10,8 @@ def groups(d): return next(s for s in d["ui"]["sections"] if s["id"] == "cloud")
 # sha256 of every Cloud > Apps group's (title, tiles minus the moved one). #2495 re-pinned for one change: the Watch tile draws ic_wristwatch (was ic_watchtower); and the three agent tiles of Setup C3 (and the rule before them) left with their apps
 # Re-pinned for: Cloud - AGI a plain tile with a target (was a popup folder), the Cloud Inbox tile (#2498), Zirkusverse for Circusverse (#2500).
 # #2503 re-pinned for one change: the AGI tile ai-chat (a bare Telegram link) left (test-agi-tiles.sh)
-OTHERS = "51abf53beba0cf65a89e41dbf68e77d3a07fea4c84fa216e4145cc1be54bfdcc"
+# #2502 re-pinned for one change: the AGI tile kg-store left with its app (the digest is the previous rows less that one tile)
+OTHERS = "99cb6e6d62ce851ee9f87d9df090ce90bb083063da09f77987bc82748fddcf09"
 MOVED = "e19d3b820a113ab74e0dc8fd6bf7e820e48f5c60260634d9e70d65456f021dcc"
 def digest(x): return hashlib.sha256(json.dumps(x, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 def check(d):

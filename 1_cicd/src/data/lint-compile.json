@@ -10,6 +10,10 @@
    },
    "ac_cloud-inbox": {
     "env": {
+     "rust_targets": [
+      "aarch64-linux-android",
+      "x86_64-linux-android"
+     ],
      "sdk": "platforms;android-35 platforms;android-34 platforms;android-26 build-tools;35.0.0 build-tools;34.0.0 platform-tools"
     },
     "task": ":app:compileDebugKotlinAndroid"
@@ -42,9 +46,6 @@
     "task": ":app:compileDebugKotlinAndroid"
    },
    "ad_Hardtech-BioMed": {
-    "task": ":app:compileDebugKotlinAndroid"
-   },
-   "ac_cloud-kg-store": {
     "task": ":app:compileDebugKotlinAndroid"
    },
    "ac_cloud-wiki": {
@@ -108,7 +109,7 @@
       "aarch64-linux-android",
       "x86_64-linux-android"
      ],
-     "gradle": "8.13",
+     "gradle": "8.14",
      "gradle_cache": "setup-java"
     }
    },
@@ -302,18 +303,9 @@
     },
     "prepare": [
      "b=build.json; a=\"$(jq -r .toolchain.tauri_cli.asset $b)\"; v=\"$(jq -r .toolchain.tauri_cli.version $b)\"; u=\"$(jq -r .toolchain.tauri_cli.url $b | sed \"s|{version}|$v|; s|{asset}|$a|\")\"; curl -fsSL -o \"$RUNNER_TEMP/$a\" \"$u\" && echo \"$(jq -r .toolchain.tauri_cli.sha256 $b)  $RUNNER_TEMP/$a\" | sha256sum -c - && tar -C \"$HOME/.cargo/bin\" -xzf \"$RUNNER_TEMP/$a\" cargo-tauri",
-     "t=$(date +%s); export CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0; cd src-tauri && NDK_HOME=\"$ANDROID_NDK_HOME\" cargo tauri android build --debug --apk --ci --target aarch64 && echo \"tauri android build: $(( $(date +%s) - t )) s\""
+     "t=$(date +%s); export CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0; w=src-tauri/gen/android/gradlew; cp -p $w \"$RUNNER_TEMP/gradlew.real\" && printf '#!/bin/sh\\nexit 0\\n' > $w && (cd src-tauri && NDK_HOME=\"$ANDROID_NDK_HOME\" cargo tauri android build --debug --apk --ci --target aarch64) && mv \"$RUNNER_TEMP/gradlew.real\" $w && echo \"tauri generate + cargo build, gradle stubbed: $(( $(date +%s) - t )) s\""
     ],
-    "task": ":app:compileUniversalDebugKotlin",
-    "prep_cache": {
-     "paths": [
-      "src-tauri/target"
-     ],
-     "files": [
-      "src-tauri/Cargo.lock"
-     ],
-     "skip_prepare": false
-    }
+    "task": ":app:compileUniversalDebugKotlin"
    },
    "ac_cloud-media-center": {
     "dir": "src-tauri/gen/android",
@@ -703,7 +695,8 @@
     "root": "ac_cloud-c3",
     "libs": [
      "health-core-rs",
-     "home-grid"
+     "home-grid",
+     "c3-stores"
     ]
    }
   },

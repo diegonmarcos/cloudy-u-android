@@ -256,9 +256,15 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
-          # No cmake/ndk — this app has no native build.
-          # Pins mirror ac_cloud-inbox/flake.nix + build.json.
-          packages: "platforms;android-35 platforms;android-34 platforms;android-26 build-tools;35.0.0 build-tools;34.0.0 platform-tools"
+          # Pins mirror ac_cloud-inbox/flake.nix + build.json; the NDK links ac_cloud-inbox/vault's Rust library (#2498).
+          packages: "platforms;android-35 platforms;android-34 platforms;android-26 build-tools;35.0.0 build-tools;34.0.0 platform-tools ndk;27.2.12479018"
+
+      # #2498 ac_cloud-inbox/vault is built by cargo, for the unit tests (the runner) and for the APK (the ABIs).
+      - name: Point the build at the NDK
+        run: echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,x86_64-linux-android
 
       - name: Set up Gradle 8.10.2 (cached)
         # v6, not v3: v3 bundles the old @actions/cache client, which talks to the
@@ -322,7 +328,15 @@ jobs:
           BYPASS_NIX: "1"
           VAULT_DIR: ${{ github.workspace }}/.vault
           SOPS_AGE_KEY: ${{ secrets.SOPS_AGE_KEY }}
-        run: sh 1_cicd/dist/scripts/cloud-android-test-engine.sh unit "$WORK_DIR"
+          # #2498 the owner's test account for MatrixE2eTest. Absent: the test is skipped and the run says so; never a pass.
+          MATRIX_E2E_USER: ${{ secrets.MATRIX_E2E_USER }}
+          MATRIX_E2E_PASSWORD: ${{ secrets.MATRIX_E2E_PASSWORD }}
+        run: |
+          if [ -z "$MATRIX_E2E_USER" ] || [ -z "$MATRIX_E2E_PASSWORD" ]; then
+            echo "::warning title=Matrix e2e SKIPPED::MATRIX_E2E_USER / MATRIX_E2E_PASSWORD are not set (owner-only secrets): MatrixE2eTest did not run. This is not a pass."
+            echo "Matrix e2e: SKIPPED (no test account). Not verified." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          sh 1_cicd/dist/scripts/cloud-android-test-engine.sh unit "$WORK_DIR"
 
       - name: Determine variant
         if: steps.gate.outputs.skip != 'true'
@@ -489,6 +503,7 @@ jobs:
           set -euo pipefail
           inputs="$RUNNER_TEMP/web-inputs.txt"
           cat > "$inputs" <<'INPUTS'
+          1_cicd/src/scripts/cloud-android-wasm-public.py
           aa_cloud-superapp/data/constellation-fleet.json
           ab_cloud-libs-shared/build-logic
           ab_cloud-libs-shared/libs/bottomnav/build.gradle
@@ -509,6 +524,7 @@ jobs:
           ab_cloud-libs-shared/libs/ui-kit/build.gradle
           ab_cloud-libs-shared/libs/ui-kit/src/commonMain
           ab_cloud-libs-shared/libs/ui-nav-bars/build.gradle
+          ab_cloud-libs-shared/libs/ui-nav-bars/fleet-configs.gradle
           ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain
           ab_cloud-libs-shared/libs/ui-nav-bars/src/wasmJsMain
           ab_cloud-libs-shared/web-host
@@ -536,6 +552,13 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.BITWARDEN_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
           GITHUB_ACTOR: ${{ github.actor }}
         run: gradle -Pfleet.wasm=true :app:wasmJsBrowserDistribution --no-daemon --no-configuration-cache --console=plain
+
+      - name: "Public page: rewrite fleet addresses, then fail on anything private (cloud-android-wasm-public.py)"
+        if: steps.wasm_gate.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
+          python3 1_cicd/src/scripts/cloud-android-wasm-public.py scrub "ac_cloud-inbox/app/build/dist/wasmJs/productionExecutable"
+          python3 1_cicd/src/scripts/cloud-android-wasm-public.py check "ac_cloud-inbox/app/build/dist/wasmJs/productionExecutable" --root .
 
       - name: Install Playwright Chromium (the testers and the page screenshot drive it)
         if: steps.wasm_gate.outputs.skip != 'true'

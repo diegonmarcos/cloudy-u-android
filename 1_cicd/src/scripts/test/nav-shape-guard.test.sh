@@ -476,8 +476,8 @@ sp_stage; echo '// the old Role.Tab row and TabRow(…) are gone' >> "$SP/$SPLIB
 [ "$rc" -eq 0 ] && ok "N15 a comment naming Role.Tab stays green" || { fail "N15 a comment tripped the guard"; printf '%s\n' "$out" | tail -3; }
 
 # ── N16 (#2149): the Cloud C3 Stores sources draw no tab row of their own ──
-TF="$WORK/tf"; C3P=ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages
-tf_stage() { rm -rf "$TF"; mkdir -p "$TF"; (cd "$ROOT" && cp --parents -r ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages "$C3P" "$DATA" "$TF"); }
+TF="$WORK/tf"; C3P=ab_cloud-libs-shared/libs/c3-stores/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages   # #2503 the Stores sources
+tf_stage() { rm -rf "$TF"; mkdir -p "$TF"; (cd "$ROOT" && cp --parents -r ac_cloud-c3/app/src/main/java/com/diegonmarcos/cloudc3/pages ac_cloud-c3/app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages "$C3P" "$DATA" "$TF"); }
 tf_run() {
     python3 - "$GUARD" "$TF" <<'PY'
 import json, os, sys

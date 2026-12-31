@@ -2,7 +2,7 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
-const M = require('../app/src/main/assets/media-core.js');
+const M = require('./page/media-core.js');
 const fx = (n) => fs.readFileSync(path.join(__dirname, 'fixtures', n), 'utf8');
 const real = JSON.parse(fs.readFileSync(path.join(__dirname, '../data/media.json'), 'utf8'));
 const NOW = Date.parse('2026-11-03T08:30:00Z');

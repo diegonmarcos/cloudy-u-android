@@ -254,6 +254,12 @@ dependencies {
     // themes.xml's parent, Theme.Material3.Dark.NoActionBar, lives here.
     implementation 'com.google.android.material:material:1.12.0'
 
+    // #2490 what src/commonMain names beyond libs:platform, for every target (the browser sees commonMain dependencies only)
+    commonMainImplementation project(':libs:ui-kit')
+    commonMainImplementation project(':libs:bottomnav')
+    commonMainImplementation project(':libs:ui-nav-bars')
+    commonMainImplementation project(':libs:home-grid')
+    commonMainImplementation project(':libs:platform')
     // #2389 the platform seams of src/commonMain (fleetFormat so far) and the JSON tree its parsers read.
     implementation project(':libs:platform')
     commonMainImplementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'
@@ -261,4 +267,50 @@ dependencies {
     // Android's own org.json at runtime; the real library for the JVM suite.
     testImplementation 'org.json:json:20240303'
     testImplementation 'junit:junit:4.13.2'
+}
+
+// ── #2490 the web build (-Pfleet.wasm=true): the same src/commonMain as the APK, with the browser actuals of src/wasmJsMain ──
+if (findProperty('fleet.wasm') == 'true') {
+    apply plugin: 'org.jetbrains.compose'   // puts skiko.mjs beside the page and the tests; the root declares the version
+    // #2490 the dataset schema check is libs:fleet-data-client's own file (that lib is Android only): the browser compiles that one file
+    def schemaCheck = tasks.register('fleetSchemaSource', Sync) {
+        from('../../ab_cloud-libs-shared/libs/fleet-data-client/src/main/java') { include '**/SchemaCheck.kt' }
+        into layout.buildDirectory.dir('generated/fleet-schema')
+    }
+    kotlin {
+        wasmJs {
+            browser { testTask { useKarma { useChromeHeadless() } } }
+        }
+        sourceSets {
+            commonMain.dependencies {
+                implementation 'org.jetbrains.compose.runtime:runtime:1.9.3'
+                implementation 'org.jetbrains.compose.foundation:foundation:1.9.3'
+                implementation 'org.jetbrains.compose.material3:material3:1.9.0'
+                implementation 'org.jetbrains.compose.ui:ui:1.9.3'
+                implementation 'org.jetbrains.compose.material:material-icons-extended:1.7.3'
+                implementation 'org.jetbrains.kotlinx:kotlinx-datetime:0.7.1'
+                implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0'
+            }
+            wasmJsMain.kotlin.srcDir(schemaCheck)
+            wasmJsMain.dependencies { implementation npm('@js-joda/timezone', '2.22.0') }
+            wasmJsTest.dependencies {
+                implementation 'org.jetbrains.kotlin:kotlin-test'
+                implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0'
+            }
+        }
+    }
+    // A red browser test must say what it got: Karma's default names only the exception class.
+    tasks.withType(AbstractTestTask).configureEach {
+        testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
+    }
+
+    // the values the build computes (BuildConfig's on Android), for platformBaked and Decl
+    def json = { Object o -> groovy.json.JsonOutput.toJson(o) }
+    ext.fleetWebDocs = [
+        'ui.sections': json(uiSectionsGen), 'ui.bottom_nav': uiBottomNav, 'ui.default_section': uiDefaultSection, 'ui.stacks': json(uiStacks),
+        'ui.redirects': json(buildJson.ui.redirects ?: []), 'ui.targets': json([sites: targetSites, registry_sites: targetRegistry, repo_base: (appUrls.repo_base ?: '')]),
+        'ui.nav_ui': json(buildJson.ui.nav_ui ?: [:]), 'fleet.mesh': json(meshUrls), 'git_short_sha': shortSha,
+        'application_id': android.defaultConfig.applicationId, 'version_name': android.defaultConfig.versionName,
+    ]
+    apply from: '../../ab_cloud-libs-shared/web-host/fleet-web.gradle'   // Main.kt (calls AppRoot), index.html, the declarations, the fonts
 }

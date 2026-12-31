@@ -83,7 +83,7 @@ class CommandLineTest {
         assertTrue(t.monitor.all { it.symbol.isNotBlank() && it.label.isNotBlank() && it.decimals in 0..6 })
         assertEquals(listOf(Terminal.MENU_FUNCTIONS, Terminal.MENU_SEARCH, Terminal.MENU_SOURCES), t.menu.map { it.id })
         assertTrue(t.menu.all { it.number.endsWith(")") && it.label.isNotBlank() })
-        for (k in listOf("placeholder", "unknown", "functions_title", "home")) assertTrue(k, t.commandWord(k).isNotBlank())
+        for (k in listOf("hint", "unknown", "functions_title", "home")) assertTrue(k, t.commandWord(k).isNotBlank())
         for (k in listOf("live", "waiting", "pricing", "currency")) assertTrue(k, t.statusWord(k).isNotBlank())
         assertTrue(Terminal.unknown(t, "XYZ").contains("XYZ"))
         assertEquals("No function XYZ.", Terminal.unknown(null, "XYZ"))

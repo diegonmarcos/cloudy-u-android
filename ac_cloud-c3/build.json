@@ -49,6 +49,20 @@
         "gh_asset": "Cloud-C3.apk",
         "ghcr_tag_suffix": "",
         "update_tag": "latest"
+      },
+      {
+        "id": "x86_64",
+        "abis": [
+          "x86_64"
+        ],
+        "supported_abis": [
+          "x86_64",
+          "x86"
+        ],
+        "artifact_debug": "Cloud-C3-x86_64.apk",
+        "gh_asset": "Cloud-C3-x86_64.apk",
+        "ghcr_tag_suffix": "-x86_64",
+        "update_tag": "latest-x86_64"
       }
     ],
     "auto_update": {
@@ -87,6 +101,11 @@
     }
   },
   "modules": {
+    "libs:c3-stores": {
+      "type": "library",
+      "_doc": "#2503 the Stores and Deploys pages moved out of this app; its web build compiles the same src/commonMain.",
+      "dir": "../ab_cloud-libs-shared/libs/c3-stores"
+    },
     "libs:platform": {"dir": "../ab_cloud-libs-shared/libs/platform", "type": "library", "_doc": "#2358 AppRoot's AppPlatform and fleetPage; the generated web root compiles it into the wasm."},
     "libs:location-client": {"dir": "../ab_cloud-libs-shared/libs/location-client", "type": "library", "_doc": "#2358 libs:platform's Geo; listed so settings.gradle resolves the path."},
     "libs:fleet-endpoints": {
@@ -120,7 +139,7 @@
         "libs:ui-icons",
         "libs:ui-nav-bars", "libs:fleetconfigs-agents", "libs:fleetconfigs-logcat", "libs:fleetconfigs-xray",
         "libs:theme-background",
-        "libs:ops",
+        "libs:ops", "libs:c3-stores",
         "libs:ui-kit", "libs:fleet-data-client",
         "libs:ai",
         "libs:health-core-rs",
@@ -2534,7 +2553,7 @@
     ],
     "inputs": [
       "data",
-      "../ab_cloud-libs-shared/libs/fleet-data-client/src/main/java/com/diegonmarcos/superapp/fleetdata/MlCatalog.kt"
+      "../ab_cloud-libs-shared/libs/fleet-data-client/src/main/java/com/diegonmarcos/superapp/fleetdata/MlCatalog.kt", "../ab_cloud-libs-shared/libs/c3-stores/src"
     ],
     "walk": [
       "home",
@@ -2565,6 +2584,29 @@
       "stores_wasm",
       "stores_bin_apk",
       "obs_logs",
+      "analytics",
+      "ops_health_summary",
+      "ops_health_infra_overview",
+      "ops_health_infra_host",
+      "ops_health_infra_consumers",
+      "ops_health_infra_profiler",
+      "ops_health_network_topology",
+      "ops_health_network_paths",
+      "ops_health_network_layers",
+      "ops_health_network_profiler",
+      "ops_health_stores",
+      "ops_health_webs",
+      "ops_health_apps",
+      "ops_health_containers",
+      "ops_health_sec",
+      "ops_health_engines",
+      "net_health_containers",
+      "alerts_apps",
+      "alerts_websites",
+      "alerts_infra",
+      "alerts_network",
+      "alerts_stores",
+      "alerts_obsv",
       "agi_healing_system",
       "agi_healing_watchdog",
       "agi_morpheus_workflows",

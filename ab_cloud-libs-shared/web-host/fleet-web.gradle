@@ -2,6 +2,8 @@
 // applied by app/build.gradle after `apply plugin: 'org.jetbrains.compose'`. It writes, from the declarations only, the page's entry point
 // (Main.kt: install the platform, call the SAME AppRoot MainActivity calls), its index.html, the app's res/values colours and strings, the
 // documents of build.json::web.docs (plus ext.fleetWebDocs, the values the build computes) and the files of build.json::web.static_assets.
+// ext.fleetWebPacked = true: the documents and the fallback font are not compiled into the wasm / copied raw but written gzip-packed beside the
+// page (docs.bin, fallback.bin) and unpacked by the browser before the first frame: the dist budget (web.size_budget_mb) counts the packed size.
 // ext.fleetAppDir: a module that is not a direct child of its app's directory says where that is
 def appDir = ext.has('fleetAppDir') ? ext.fleetAppDir : file('..')
 def buildJson = new groovy.json.JsonSlurper().parse(new File(appDir, 'build.json'))
@@ -15,6 +17,7 @@ undoc = { o ->
     return o
 }
 def quote = { String s -> groovy.json.JsonOutput.toJson(s).replace('$', '\\$') }
+def packed = ext.has('fleetWebPacked') && ext.fleetWebPacked
 // a literal over 16k characters is written in pieces
 def kt = { s -> def t = s.toString(); t.length() <= 16000 ? quote(t) : 'arrayOf(' + t.toList().collate(16000).collect { quote(it.join()) }.join(', ') + ').joinToString("")' }
 
@@ -26,6 +29,10 @@ def docs = (web.docs ?: [:]).collectEntries { name, source ->
     [(name): value instanceof List || value instanceof Map ? groovy.json.JsonOutput.toJson(undoc(value)) : value.toString()]
 }
 docs.putAll((ext.has('fleetWebDocs') ? ext.fleetWebDocs : [:]).collectEntries { k, v -> [(k.toString()): v.toString()] })
+
+// docs.bin, unpacked: one line naming every document and its length in characters, then the documents as they are. No second level of escaping,
+// so cloud-android-wasm-public.py reads the same bytes it read in the wasm
+def docsPack = packed ? groovy.json.JsonOutput.toJson(docs.collect { k, v -> [k.toString(), v.toString().length()] }) + '\n' + docs.values().join('') : ''
 
 def values = { String xml, String tag ->
     def f = file("src/main/res/values/${xml}.xml")
@@ -68,7 +75,12 @@ import com.diegonmarcos.fleet.platform.WasmFleetResources
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlin.js.Promise
-import kotlinx.coroutines.await
+${packed ? '''import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonPrimitive
+''' : ''}import kotlinx.coroutines.await
 
 @JsFun("() => location.hash.slice(1)")
 private external fun jsHash(): String
@@ -80,8 +92,28 @@ private external fun jsReady(s: String)
 @JsFun("(u) => fetch(u).then(r => r.arrayBuffer()).then(b => { const d = new Uint8Array(b); let s = ''; for (let i = 0; i < d.length; i++) s += String.fromCharCode(d[i]); return btoa(s); })")
 private external fun jsBytes(url: String): Promise<JsString>
 
-@OptIn(ExperimentalEncodingApi::class)
+${packed ? '''@JsFun("(u) => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).text(); })")
+private external fun jsPackedText(url: String): Promise<JsString>
+
+@JsFun("(u) => fetch(u).then(r => { if (!r.ok) throw new Error(u + ' ' + r.status); return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); }).then(b => { const d = new Uint8Array(b); let s = ''; for (let i = 0; i < d.length; i++) s += String.fromCharCode(d[i]); return btoa(s); })")
+private external fun jsPackedBytes(url: String): Promise<JsString>
+
+private fun unpack(pack: String): Map<String, String> {
+    var at = pack.indexOf(Char(10))
+    val names = Json.parseToJsonElement(pack.substring(0, at)).jsonArray
+    at += 1
+    return names.associate { row ->
+        val (name, length) = row.jsonArray.map { it.jsonPrimitive.content }
+        name to pack.substring(at, at + length.toInt()).also { at += it.length }
+    }
+}
+
 fun main() {
+    MainScope().launch { start(unpack(jsPackedText("docs.bin").await<JsString>().toString())) }
+}
+
+''' : ''}@OptIn(ExperimentalEncodingApi::class)
+${packed ? 'private fun start(webDocs: Map<String, String>)' : 'fun main()'} {
     WasmFleetResources.strings = webStrings
     WasmFleetResources.colors = webColors
     val platform = WasmAppPlatform(MapDocs(webDocs))
@@ -92,7 +124,7 @@ fun main() {
         val resolver = LocalFontFamilyResolver.current
         var fonts by remember { mutableStateOf(false) }
         LaunchedEffect(Unit) {
-            resolver.preload(FontFamily(Font("fleet-fallback", Base64.decode(jsBytes("fallback.ttf").await<JsString>().toString()))))
+            resolver.preload(FontFamily(Font("fleet-fallback", Base64.decode(${packed ? 'jsPackedBytes("fallback.bin")' : 'jsBytes("fallback.ttf")'}.await<JsString>().toString()))))
             fonts = true
         }
         if (fonts) EmojiFallback {
@@ -102,7 +134,7 @@ fun main() {
     }
 }
 
-${table('webDocs', 'String', docs.collect { k, v -> "    ${kt(k)} to ${kt(v)}," })}
+${packed ? '' : table('webDocs', 'String', docs.collect { k, v -> "    ${kt(k)} to ${kt(v)}," })}
 ${table('webStrings', 'String', strings.collect { "    ${kt(it[0])} to ${kt(it[1])}," })}
 ${table('webColors', 'Long', colors.collect { k, v -> "    ${kt(k)} to ${argb(v)}," })}""".toString()
 
@@ -132,6 +164,7 @@ def generate = tasks.register('fleetWebSource') {
     inputs.file(fallbackFont)
     inputs.property('source', source)
     inputs.property('html', html)
+    inputs.property('docs', docsPack)
     inputs.files(assets.values().flatten())
     def out = layout.buildDirectory.dir('generated/fleet-web')
     outputs.dir(out)
@@ -142,7 +175,11 @@ def generate = tasks.register('fleetWebSource') {
         new File(root, 'resources').mkdirs()
         new File(root, 'kotlin/WebMain.kt').setText(inputs.properties['source'], 'UTF-8')
         new File(root, 'resources/index.html').setText(inputs.properties['html'], 'UTF-8')
-        copy { from fallbackFont; into new File(root, 'resources'); rename { 'fallback.ttf' } }
+        def pack = { String name, byte[] bytes -> new File(root, "resources/$name").withOutputStream { o -> def z = new java.util.zip.GZIPOutputStream(o); z.write(bytes); z.close() } }
+        if (inputs.properties['docs']) {
+            pack('docs.bin', inputs.properties['docs'].toString().getBytes('UTF-8'))
+            pack('fallback.bin', fallbackFont.bytes)
+        } else copy { from fallbackFont; into new File(root, 'resources'); rename { 'fallback.ttf' } }
         assets.each { dest, sources -> sources.each { f -> copy { from f; into new File(root, "resources/$dest") } } }
     }
 }

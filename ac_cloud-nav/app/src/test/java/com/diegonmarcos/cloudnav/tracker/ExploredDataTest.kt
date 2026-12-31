@@ -1,5 +1,7 @@
 package com.diegonmarcos.cloudnav.tracker
 
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.LocalDate
 import com.diegonmarcos.cloudnav.maps.TlKind
 import com.diegonmarcos.cloudnav.maps.TlSegment
 import org.junit.Assert.assertEquals
@@ -9,15 +11,13 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.ByteArrayInputStream
-import java.time.LocalDate
-import java.time.ZoneId
 import java.util.zip.ZipInputStream
 import javax.xml.parsers.DocumentBuilderFactory
 
 /** #1863 Export / Import page logic: JSON round-trip, KMZ validity, duplicates, delete by dates, refresh parity, table sorting; each with mutations. */
 class ExploredDataTest {
-    private val zone: ZoneId = ZoneId.of("Europe/Berlin")
-    private val d0 = LocalDate.of(2026, 11, 2)
+    private val zone: TimeZone = TimeZone.of("Europe/Berlin")
+    private val d0 = LocalDate(2026, 11, 2)
     private val H = 3_600_000L
     private fun at(day: Int, h: Double) = DayTimeline.dayStart(d0.plusDays(day.toLong()), zone) + Math.round(h * H)
 
@@ -166,8 +166,8 @@ class ExploredDataTest {
 
     @Test fun `tables sort by any column both ways, nulls last`() {
         val rows = listOf(
-            WorldRow("Europe", "Deutschland", 3, 10, 40, 900L, 1200.0, 9000, LocalDate.of(2026, 11, 20)),
-            WorldRow("Asia", "Japan", 2, 4, 5, 300L, 5000.0, 20000, LocalDate.of(2026, 3, 2)),
+            WorldRow("Europe", "Deutschland", 3, 10, 40, 900L, 1200.0, 9000, LocalDate(2026, 11, 20)),
+            WorldRow("Asia", "Japan", 2, 4, 5, 300L, 5000.0, 20000, LocalDate(2026, 3, 2)),
             WorldRow("Europe", "Portugal", 1, 5, 7, 500L, 300.0, 4000, null))
         for (c in TableSort.WORLD) {
             val asc = TableSort.sort(rows, c, true); val desc = TableSort.sort(rows, c, false)

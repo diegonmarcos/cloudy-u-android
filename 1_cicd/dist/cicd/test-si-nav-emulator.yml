@@ -1,9 +1,10 @@
-name: "Test -> Cloud SI nav and windows (emulator: Models | Context strips with the group divider, the Cost, Context and Files windows)"
+name: "Test -> Cloud SI nav and windows (emulator: the declared bottom bar, the Models and Context strips with their group dividers, the Cost, Context and Files windows)"
 
 # #1854: install an already built Cloud SuperIntel x86_64 debug APK (the artifact of a Ship run, input run_id) on an API-34 emulator and walk
-# the new bottom nav: Models (Agents, Models, Tasks | API) and Context (Plugins | MCP-KG, MCP-Tools, Hooks, Skills) with exactly one "|" on each
-# strip between the declared groups, then the three top-right windows of the SI chat (Cost, Context, Files). Each step is a PASS/FAIL row in
-# verdict.txt (uiautomator dump + PNG); any FAIL fails the job. Dispatch only; nothing is published.
+# its nav against the DECLARATION at that run's commit (ac_cloud-superintel/build.json::ui, #2503): the bottom bar holds exactly the declared
+# sections in the declared order, the Models and Context strips hold their declared pages in order with one "|" at each declared group boundary
+# (the strip scrolls sideways, so it is read frame by frame), then the three top-right windows of the SI chat (Cost, Context, Files). Each step
+# is a PASS/FAIL row in verdict.txt (uiautomator dump + PNG); any FAIL fails the job. Dispatch only; nothing is published.
 
 on:
   workflow_dispatch:
@@ -22,6 +23,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
+      - name: The commit the Ship run built
+        id: ship
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "sha=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/${{ inputs.run_id }}" --jq .head_sha)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.ship.outputs.sha }}
+          sparse-checkout: ac_cloud-superintel/build.json
+          sparse-checkout-cone-mode: false
+
       - name: Download the APK of the Ship run
         env:
           GH_TOKEN: ${{ github.token }}
@@ -60,8 +73,38 @@ jobs:
               else:
                   n = int(sys.argv[4]) if len(sys.argv) > 4 else 0
                   print("%d %d" % ((hits[n]["_b"][0] + hits[n]["_b"][2]) // 2, (hits[n]["_b"][1] + hits[n]["_b"][3]) // 2) if hits else "")
+          elif cmd == "at":
+              y = int(arg)
+              for a in sorted((a for a in ns if a.get("text", "").strip() and a["_b"][1] <= y <= a["_b"][3]), key=lambda a: a["_b"][0]): print(a["text"].strip())
           elif cmd == "starts":
               print(1 if any(a.get("text", "").strip().startswith(arg) for a in ns) else 0)
+          elif cmd == "row":
+              # the texts on the horizontal row that holds the LOWEST (bottom) or highest (top) node reading LABEL, left to right, one per line
+              hits = [a for a in ns if a.get("text", "").strip() == arg]
+              if hits:
+                  h = hits[-1 if sys.argv[4] == "bottom" else 0]["_b"]; y = (h[1] + h[3]) // 2
+                  row = [a for a in ns if a.get("text", "").strip() and a["_b"][1] <= y <= a["_b"][3]]
+                  for a in sorted(row, key=lambda a: a["_b"][0]): print(a["text"].strip())
+          PY
+          cat > decl.py <<'PY'
+          # decl.py bar -> the bottom bar's labels; decl.py strip SECTION -> that section's pages in order, "|" at each declared group boundary
+          import json, sys
+          ui = json.load(open("ac_cloud-superintel/build.json", encoding="utf-8"))["ui"]
+          by = {s["id"]: s for s in ui["sections"]}
+          if sys.argv[1] == "bar":
+              for i in ui["bottom_nav"]: print(by[i]["label"])
+          else:
+              s = by[sys.argv[2]]; label = {p["id"]: p["label"] for p in s["pages"]}
+              for n, g in enumerate(s.get("groups") or [{"pages": [p["id"] for p in s["pages"]]}]):
+                  if n: print("|")
+                  for i in g["pages"]: print(label[i])
+          PY
+          cat > merge.py <<'PY'
+          # merge.py SEEN FRAME -> SEEN grown by FRAME, a later view of the same sideways strip (longest suffix of SEEN that starts FRAME)
+          import sys
+          seen, frame = (open(f, encoding="utf-8").read().split("\n")[:-1] for f in sys.argv[1:3])
+          k = next((k for k in range(min(len(seen), len(frame)), -1, -1) if seen[len(seen) - k:] == frame[:k]), 0)
+          open(sys.argv[1], "w", encoding="utf-8").write("".join(x + "\n" for x in seen + frame[k:]))
           PY
           cat > walk.sh <<'SH'
           #!/bin/bash
@@ -74,41 +117,53 @@ jobs:
           adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard || true
           sleep 30
           adb install -r -g app-under-test.apk || { echo "::error::adb install failed"; exit 2; }
-          dump() { for t in 1 2 3 4; do adb shell rm -f /sdcard/ui.xml; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb exec-out cat /sdcard/ui.xml > out/ui.xml; grep -q "<hierarchy" out/ui.xml && break; sleep 2; done; cp out/ui.xml "out/$1.xml"; adb exec-out screencap -p > "out/shots/$1.png"; }
+          # the emulator's own launcher stops answering and its "isn't responding" dialog then covers the app for the rest of the run: the dialogs
+          # are switched off, one already up is waited out before the screen is read, and an ANR of the app itself (events log) still fails
+          adb shell settings put global hide_error_dialogs 1
+          read_ui() { for t in 1 2 3 4; do adb shell rm -f /sdcard/ui.xml; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb exec-out cat /sdcard/ui.xml > out/ui.xml; grep -q "<hierarchy" out/ui.xml && break; sleep 2; done; }
+          dump() { for a in 1 2 3 4 5; do read_ui; grep -q 'android:id/aerr_wait' out/ui.xml || break; adb shell input tap $(python3 -I ui.py find out/ui.xml Wait); sleep 5; done; cp out/ui.xml "out/$1.xml"; adb exec-out screencap -p > "out/shots/$1.png"; }
           tap() { xy=$(python3 -I ui.py find out/ui.xml "$1" "${2:-0}"); [ -n "$xy" ] && adb shell input tap $xy; }
           has() { [ -n "$(python3 -I ui.py find out/ui.xml "$1")" ]; }
           adb shell am start -n "$PKG/.MainActivity" >/dev/null 2>&1 || adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null
           sleep 15; dump 00-launch
-          # bottom nav: Notebook, CGCs, SI, Models, Context; Cost left it (it is a top-right window now)
-          for l in Notebook CGCs SI Models Context; do has "$l" && check ok "bottom nav has $l" || check bad "bottom nav has $l"; done
-          has Cost && check bad "Cost is not in the bottom nav" || check ok "Cost is not in the bottom nav"
-          # a strip: open the section, every page present left to right, exactly one "|" and it sits between the declared groups
-          strip() { # $1 section, $2 shot, $3 the page before the "|", $4 the page after it, rest: every page in order
-            sec=$1; shotn=$2; before=$3; after=$4; shift 4
-            tap "$sec" -1; sleep 3; dump "$shotn"
-            prev=-1; okorder=ok
-            for p in "$@"; do x=$(python3 -I ui.py xs out/ui.xml "$p" | awk '{print $1}'); if [ -z "$x" ]; then check bad "$sec strip shows $p"; okorder=bad; else check ok "$sec strip shows $p"; [ "$x" -gt "$prev" ] || okorder=bad; prev=$x; fi; done
-            check $okorder "$sec strip pages are in the declared order"
-            bars=$(python3 -I ui.py xs out/ui.xml "|"); n=$(echo $bars | wc -w)
-            [ "$n" = 1 ] && check ok "$sec strip draws exactly one '|'" || check bad "$sec strip draws exactly one '|' (got $n)"
-            bx=$(echo $bars | awk '{print $1}'); bf=$(python3 -I ui.py xs out/ui.xml "$before" | awk '{print $1}'); af=$(python3 -I ui.py xs out/ui.xml "$after" | awk '{print $1}')
-            if [ -n "$bx" ] && [ -n "$bf" ] && [ -n "$af" ] && [ "$bf" -lt "$bx" ] && [ "$bx" -lt "$af" ]; then check ok "$sec '|' sits between $before and $after"; else check bad "$sec '|' sits between $before and $after"; fi
+          # the bottom nav: exactly the declared sections, left to right
+          python3 -I decl.py bar > out/bar.want
+          python3 -I ui.py row out/ui.xml "$(head -1 out/bar.want)" bottom > out/bar.got
+          diff -u out/bar.want out/bar.got > out/bar.diff && check ok "bottom bar is $(paste -sd' ' out/bar.want)" || check bad "bottom bar is $(paste -sd' ' out/bar.want) (got: $(paste -sd' ' out/bar.got))"
+          # a section strip: every declared page in order with the "|" at each declared group boundary, read while swiping it sideways
+          strip() { # $1 section id, $2 bottom nav label, $3 shot
+            tap "$2" -1; sleep 3; dump "$3"
+            python3 -I decl.py strip "$1" > "out/$1.want"
+            first=$(head -1 "out/$1.want"); : > "out/$1.got"
+            y=$(python3 -I ui.py find out/ui.xml "$first" | awk '{print $2}')
+            if [ -z "$y" ]; then check bad "$2 strip shows $first"; return; fi
+            w=$(adb shell wm size | tail -1 | sed 's/.*: //; s/x.*//' | tr -d '\r')
+            for i in 0 1 2 3 4 5 6 7; do
+              # the frame is read by the strip's own height: its first page may have scrolled out of it
+              python3 -I ui.py at out/ui.xml "$y" > out/frame
+              cmp -s out/frame out/last && break
+              cp out/frame out/last; python3 -I merge.py "out/$1.got" out/frame
+              adb shell input swipe $((w * 3 / 4)) "$y" $((w / 4)) "$y" 600; sleep 2; dump "$3-$i"
+            done
+            rm -f out/last
+            diff -u "out/$1.want" "out/$1.got" > "out/$1.diff" && check ok "$2 strip is $(paste -sd' ' "out/$1.want")" || check bad "$2 strip is $(paste -sd' ' "out/$1.want") (got: $(paste -sd' ' "out/$1.got"))"
           }
-          strip Models 01-models Tasks API Agents Models Tasks API
-          strip Context 02-context Plugins MCP-KG Plugins MCP-KG MCP-Tools Hooks Skills
-          for p in MCP-Tools Hooks Skills; do tap "$p" 0; sleep 2; dump "03-context-$p"; done
+          strip models Models 01-models
+          strip context Context 02-context
           # the three top-right windows of the SI chat
           tap SI -1; sleep 4; dump 04-si
           win() { # $1 icon description, $2 window title, $3 subtitle prefix, $4 shot
             tap "$1" 0; sleep 4; dump "$4"
-            [ "$(python3 -I ui.py starts out/ui.xml "$3")" = 1 ] && check ok "the $2 window opens ($3...)" || check bad "the $2 window opens ($3...)"
+            opened=$(python3 -I ui.py starts out/ui.xml "$3")
+            [ "$opened" = 1 ] && check ok "the $2 window opens ($3...)" || check bad "the $2 window opens ($3...)"
             adb shell input keyevent KEYCODE_BACK; sleep 2; dump "$4-closed"
-            [ "$(python3 -I ui.py starts out/ui.xml "$3")" = 0 ] && check ok "the $2 window closes" || check bad "the $2 window closes"
+            [ "$opened" = 1 ] && [ "$(python3 -I ui.py starts out/ui.xml "$3")" = 0 ] && check ok "the $2 window closes" || check bad "the $2 window closes"
           }
           win "Usage & Cost" Cost "Claude and OpenRouter side by side" 05-window-cost
           win "Context Breakdown" Context "What fills the model" 06-window-context
           win "Files in this chat" Files "The files in this chat" 07-window-files
           timeout 60 adb logcat -d -v threadtime "*:E" > out/logcat-errors.txt || true
+          timeout 60 adb logcat -d -b events -v brief | grep am_anr | grep -F $PKG > out/anr.txt && check bad "the app answered throughout (no ANR of its own)" || check ok "the app answered throughout (no ANR of its own)"
           echo "fails=$fails" | tee -a out/verdict.txt
           [ "$fails" = 0 ]
           SH
@@ -136,6 +191,8 @@ jobs:
           path: |
             out/shots/*.png
             out/*.xml
+            out/*.diff
+            out/anr.txt
             out/verdict.txt
             out/logcat-errors.txt
           if-no-files-found: warn

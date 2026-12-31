@@ -59,6 +59,13 @@ class LocalDate private constructor(private val epochDay: Long) : Comparable<Loc
     fun toEpochDay(): Long = epochDay
     fun plusDays(n: Long): LocalDate = LocalDate(epochDay + n)
     fun minusDays(n: Long): LocalDate = LocalDate(epochDay - n)
+
+    /** The same day [n] months away, clamped to that month's end (java.time's rule). */
+    fun plusMonths(n: Long): LocalDate {
+        val m = YearMonth(year, monthValue).plusMonths(n)
+        return m.atDay(minOf(dayOfMonth, m.lengthOfMonth()))
+    }
+
     fun isBefore(o: LocalDate): Boolean = epochDay < o.epochDay
     fun isAfter(o: LocalDate): Boolean = epochDay > o.epochDay
     fun atStartOfDay(): LocalDateTime = LocalDateTime.ofEpochSecond(epochDay * DAY_SECONDS)

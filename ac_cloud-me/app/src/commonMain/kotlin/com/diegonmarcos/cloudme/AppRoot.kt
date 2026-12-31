@@ -23,14 +23,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.diegonmarcos.cloudme.health.GymBoard
-import com.diegonmarcos.cloudme.health.GymDecl
-import com.diegonmarcos.cloudme.health.GymLog
+import com.diegonmarcos.cloudme.health.WebHealth
 import com.diegonmarcos.cloudme.money.WebMoney
 import com.diegonmarcos.fleet.platform.AppPlatform
 import com.diegonmarcos.fleet.platform.FleetClock
-import com.diegonmarcos.fleet.platform.FleetDate
 import com.diegonmarcos.fleet.platform.FleetRequest
+import com.diegonmarcos.fleet.platform.KitUnavailable
 import com.diegonmarcos.fleet.platform.LocalAppPlatform
 import com.diegonmarcos.fleet.platform.fleetPage
 import com.diegonmarcos.fleet.platform.fleetString
@@ -43,9 +41,6 @@ import com.diegonmarcos.superapp.uikit.CloudKitTheme
 import com.diegonmarcos.superapp.uikit.KitPalette
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.buildJsonArray
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
 
 /** The web host's file picker and download. Android draws its pages with its own Activity launchers, so it has none. */
 internal class WebFiles(val pick: (onText: (String?) -> Unit) -> Unit, val save: (name: String, text: String) -> Unit)
@@ -53,6 +48,9 @@ internal class WebFiles(val pick: (onText: (String?) -> Unit) -> Unit, val save:
 internal expect val webFiles: WebFiles?
 
 /** The browser draws [matrix] with its quiet zone and downloads it as [name]; answers the line to show. Android saves through MediaStore instead. */
+/** The browser tells [FleetClock] its zone; on the phone MainActivity does. */
+internal expect fun installLocalZone()
+
 internal expect fun webSavePng(matrix: Array<BooleanArray>, name: String): String?
 
 /** The kit's palette over the app's colours, as MainActivity gives it on the phone. */
@@ -71,6 +69,7 @@ fun AppRoot(platform: AppPlatform, start: String?) {
         primary = MeColors.primary, onPrimary = MeColors.onPrimary, background = MeColors.bg, surface = MeColors.surface,
         onSurface = MeColors.text, onSurfaceVariant = MeColors.textDim, surfaceVariant = MeColors.surfaceHigh, outline = MeColors.outline,
     )
+    remember { installLocalZone() }
     val nav = remember { NavDecl.parse(platform.docs.require("sections.json"), platform.docs.require("bottom_nav.json")) }
     val home = remember {
         nav.sections.firstOrNull { it.path(start).isNotEmpty() } ?: nav.section(start) ?: nav.default()!!
@@ -161,6 +160,8 @@ private fun WebRepoTree(platform: AppPlatform, area: String?) {
     }
 }
 
+private fun leaves(pages: List<NavPage>): List<String> = pages.flatMap { if (it.pages.isEmpty()) listOf(it.id) else leaves(it.pages) }
+
 /** A page's content file path under ui/: the section, then the chain of tabs down to the page. */
 internal fun pagePath(section: String, chain: List<NavPage>, page: String): String = (listOf(section) + chain.map { it.id }.ifEmpty { listOf(page) }).joinToString("/")
 
@@ -180,6 +181,7 @@ private fun PageBody(platform: AppPlatform, nav: NavDecl, path: String, title: S
         if (why.isNotEmpty()) Text("Could not load this page: $why", Modifier.padding(16.dp), color = MeColors.textDim, fontSize = 13.sp)
         return
     }
+    val phoneOnly = remember { unavailableReasons(platform.docs.require("unavailable.json")) }[path.substringAfterLast('/')]
     val blocks = remember(text) { (parseJson(text) as JsonArray).filterIsInstance<JsonObject>() }
     val single = blocks.singleOrNull()?.takeIf { it.str("kind") == "fragment" }
     when (single?.str("id")) {
@@ -191,47 +193,66 @@ private fun PageBody(platform: AppPlatform, nav: NavDecl, path: String, title: S
         }
         "heritage" -> WebHeritage(platform)
         "money" -> WebMoney(platform, path.substringBefore('/'), path.substringAfterLast('/'))
-        "health_full" -> WebGym(platform)
+        "health_full" -> WebHealth(platform, webFiles, path.substringAfterLast('/'))
         "repo_tree" -> WebRepoTree(platform, single.str("area"))
+        // the calendar engine is an Android library app: the views are drawn, and say that nothing was read
+        "tasks" -> {
+            val open = single.str("open")
+            val label = fleetString("tasks_open_external").replace("%1\$s", open.removePrefix("extapp:").substringBefore('/'))
+            TasksContent(emptyList(), CAL_ENGINE_NOTICE, openTarget = open, openLabel = label, nothing = "Not read in the browser")
+        }
+        "agenda" -> Column(Modifier.padding(16.dp)) { AgendaNotice(title, CAL_ENGINE_NOTICE) }
         // the named page of another section: its file sits under its containers' folders, as on the phone
         "hosted_page" -> {
             val (host, id) = single.str("section") to single.str("page")
             PageBody(platform, nav, pagePath(host, nav.section(host)?.path(id).orEmpty(), id), title)
         }
-        null -> Blocks(platform, blocks, title)
+        null -> Blocks(platform, blocks, title, phoneOnly, remember { nav.section("inventory")?.let { sec -> leaves(sec.pages) }.orEmpty() })
         else -> {
             val reads = SIGNED_OUT_FRAGMENTS[single.str("id")]
-            if (reads != null) SignedOut(title, path, reads) else NotInWeb(title, path)
+            when {
+                phoneOnly != null -> KitUnavailable(title, phoneOnly)
+                reads != null -> SignedOut(title, path, reads)
+                else -> NotInWeb(title, path)
+            }
         }
     }
 }
+
+private const val CAL_ENGINE_NOTICE =
+    "Events and tasks come from the calendar engine, an app on the phone, so the browser reads none. Open this page in Cloud Me on Android."
+
+/** build.json::web.unavailable as page id to reason: the pages that are the phone itself, with why. */
+internal fun unavailableReasons(declared: String): Map<String, String> =
+    (parseJson(declared) as JsonArray).filterIsInstance<JsonObject>().associate { it.str("page") to it.str("reason") }
 
 internal fun embedRules(lnktreeCache: String): List<EmbedUrl.Rule> =
     ((parseJson(lnktreeCache) as JsonObject)["embed_query"] as? JsonObject)?.objs("rules").orEmpty().map { EmbedUrl.Rule(it.str("prefix"), it.str("param"), it.str("value")) }
 
 @Composable
-private fun Blocks(platform: AppPlatform, blocks: List<JsonObject>, title: String) {
+private fun Blocks(platform: AppPlatform, blocks: List<JsonObject>, title: String, phoneOnly: String?, inventoryPages: List<String>) {
     StackColumn(Modifier.fillMaxSize().verticalScroll(remember(blocks) { ScrollState(0) })) {
         if (blocks.isEmpty()) NoteCard("Nothing here yet", "")
         blocks.forEach { o ->
             when (o.str("kind")) {
                 in SHARED_BLOCK_KINDS -> SharedBlock(o)
-                "ledger" -> if (o.str("view") == "done_plan") key(o.str("title")) { ExperiencesView(o, remember { webLedgers(platform) }) } else NotInWeb(title, "ledger")
+                "ledger" -> key(o.str("title"), o.str("store")) {
+                    if (o.str("view") == "done_plan") ExperiencesView(o, remember { webLedgers(platform) }) else WebLedger(platform, o, inventoryPages)
+                }
                 "qr_links" -> {
                     Titles(o)
                     WebQrLinks(platform, o)
+                }
+                // a gated screen that shares its page with other blocks (Memory under its note)
+                "fragment" -> when {
+                    phoneOnly != null -> KitUnavailable(title, phoneOnly)
+                    else -> SIGNED_OUT_FRAGMENTS[o.str("id")]?.let { SignedOut(title, o.str("id"), it) } ?: NotInWeb(title, o.str("id"))
                 }
                 else -> NotInWeb(title, o.str("kind"))
             }
         }
     }
 }
-
-/** The ledgers of the browser: the same stored text as the phone's stores, in this browser's local storage. */
-private fun webLedgers(platform: AppPlatform) = LedgerHost(
-    load = { LedgerData.fromJson(platform.kv(it).getString("data")) },
-    save = { store, d -> platform.kv(store).putString("data", d.toJson()) },
-)
 
 /** The Websites cards in the browser: Open is a new tab, Copy the clipboard, Download the code as a PNG file. */
 @Composable
@@ -278,36 +299,6 @@ private fun WebHeritage(platform: AppPlatform) {
         incoming = incoming,
         source = source,
     )
-}
-
-/** Health > Gym, the one Health section whose code is shared; the rest of Health reads Health Connect on the phone. */
-@Composable
-private fun WebGym(platform: AppPlatform) {
-    val decl = remember { GymDecl.parse(platform.docs.require("health_gym.json")) }
-    val kv = remember { platform.kv("health") }
-    var bodyweight by remember { mutableStateOf(kv.getString("bodyweight")?.toDoubleOrNull() ?: decl.defaultBodyweight) }
-    var logs by remember { mutableStateOf(readLogs(kv.getString("logs"))) }
-    Column(Modifier.fillMaxSize().verticalScroll(remember { ScrollState(0) })) {
-        Text("Gym only: the rest of Health reads Health Connect, which needs the phone. Logs stay in this browser.",
-            Modifier.padding(horizontal = 12.dp, vertical = 4.dp), color = MeColors.textDim, fontSize = 12.sp)
-        GymBoard(
-            decl, bodyweight, logs, FleetDate.now().toString(), FleetClock::nowMs,
-            onBodyweight = { bodyweight = it; kv.putString("bodyweight", it.toString()) },
-            onLogs = { logs = it; kv.putString("logs", writeLogs(it)) },
-        )
-    }
-}
-
-private fun writeLogs(logs: List<GymLog>): String = buildJsonArray {
-    logs.forEach { l ->
-        add(buildJsonObject {
-            put("date", l.date); put("muscle", l.muscle); put("weight", l.weight); put("reps", l.reps); put("exercise", l.exercise); put("t", l.t)
-        })
-    }
-}.toString()
-
-private fun readLogs(text: String?): List<GymLog> = (text?.let(::parseJson) as? JsonArray).orEmpty().filterIsInstance<JsonObject>().map {
-    GymLog(it.str("date"), it.str("muscle"), it.str("weight").toDouble(), it.str("reps").toInt(), it.str("exercise"), it.str("t").toLong())
 }
 
 /** A page whose rows need the owner's sign-in: said plainly, with what it reads, and no row is drawn. */

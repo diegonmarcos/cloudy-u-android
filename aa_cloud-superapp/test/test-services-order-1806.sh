@@ -24,7 +24,7 @@ CITY, LEIS = 'Services · City', 'Services · Leisure'
 # #1902 the Services order is declared in sections: City and Leisure (Services), and the tail of AGI (Search | KG Store, they left Services)
 WANT = {CITY: [['Money'], ['Shopping', 'Health', 'Real Estate', 'Jobs & Business'], ['City Mobility', 'Transports', 'Hotels']],
         LEIS: [['News'], ['Events', 'Media Center', 'Social', 'Games']],
-        'AGI': [['Search', 'KG Store']]}
+        'AGI': [['Search']]}   # #2502 retired Cloud KG Store (its pages are Cloud Search's)
 PREFIX = {CITY: '+', LEIS: '%', 'AGI': '*'}
 
 def sp_by_prefix(sp, pre): return next(t for t, p in sp.items() if p == pre)
@@ -110,7 +110,7 @@ def run(bj, ds, fav):
         ME_MOVED = {'tools-account': 'configs-account', 'me-sep-3': None, 'me-sep-2': None, 'me-sep-1': None, 'myduties': None}   # #2086 owner order: the last rule and Me-Invent. left the Me row   # #2058 the Me row has one rule (a layout item)
         ALIASED = {a: t['id'] for t in allc.values() for a in t.get('aliases', [])}   # #2058 Me-Pers, Me-Prof, Me-Prj -> Me-Lnktree, Me-LLC -> Me-Buro (test-me-tiles-2058.sh proves their pages are on the bar page the alias opens)
         ME_RETARGET = {'myhealth': 'extapp:cloud-me#page:pers/pers-profiles', 'myexperiences': 'extapp:cloud-me#page:prof/prof-professional', 'myroadmap': 'extapp:cloud-me#page:lnktree/pj-home', 'myburo': 'extapp:cloud-me#page:buro/accounts', 'me': 'extapp:cloud-me#page:lnktree/lt-lnktree-site'}   # #2050; #2058 Me-Lnktree opens the Lnktree bar page
-        gone = [t['id'] for t in tl if t['id'] not in allc and ALIASED.get(t['id']) not in allc and not (t['id'] in ME_MOVED and (ME_MOVED[t['id']] is None or ME_MOVED[t['id']] in allc))]
+        gone = [t['id'] for t in tl if t['id'] not in allc and ALIASED.get(t['id']) not in allc and not (t['id'] in ME_MOVED and (ME_MOVED[t['id']] is None or ME_MOVED[t['id']] in allc)) and t['id'] != 'kg-store']   # #2502 retired Cloud KG Store (its pages are Cloud Search's)
         check(not gone, 'every Cloud %s tile is still there (%d)%s' % (gt, len(tl), ' GONE %s' % gone if gone else ''))
         moved = [t['id'] for t in tl if t['id'] in allc and (allc[t['id']].get('icon') != {'me': 'ic_tree', 'myroadmap': 'ic_vcard'}.get(t['id'], t['icon']) or   # #1931 Lnktree and Me-Prj swapped icons
                   allc[t['id']].get('target') != ME_RETARGET.get(t['id'], t['target']))]
@@ -119,7 +119,7 @@ def run(bj, ds, fav):
     nowq['Services'] = [p for t_ in (CITY, LEIS, 'AGI') for p in [p_['pkg'] for f in pg[t_] for p_ in f['packages']]]  # #1902 the old Services group is City + Leisure + the AGI tail
     for gt, fl in PREV['phone_app_groups'].items():
         was = [p for f in fl for p in f['packages']]
-        gone = [p for p in was if p not in nowq.get(gt, []) and p != 'com.amazon.avod.thirdpartyclient']   # #1956 the one owner-named removal: Prime Video leaves the Media Center folder
+        gone = [p for p in was if p not in nowq.get(gt, []) and p not in ('com.amazon.avod.thirdpartyclient', 'com.diegonmarcos.cloudkgstore')]   # #1956 the one owner-named removal: Prime Video leaves the Media Center folder
         check(not gone, 'every Phone %s quickmark app is still a %s quickmark (%d)%s' % (gt, gt, len(was), ' GONE %s' % gone if gone else ''))
     nowkw = {}
     for f in folders:
@@ -130,7 +130,7 @@ def run(bj, ds, fav):
     check(not gone, 'every All Apps + and ~ keyword is still declared (%d)%s' % (len(was), ' GONE %s' % gone if gone else ''))
     check(all(len(v) == 1 for v in nowkw.values()), 'no keyword is declared by two folders')
     ids = {f['id'] for f in folders}
-    gone = [f['id'] for f in PREV['phone_folders'] if f['id'] not in ids and f['id'] != 'hlth_outdoor']
+    gone = [f['id'] for f in PREV['phone_folders'] if f['id'] not in ids and f['id'] not in ('hlth_outdoor', 'svc_kgstore')]
     check(not gone and 'hlth_outdoor' not in ids, 'every previous folder id survives (hlth_outdoor merged into svc_health)%s' % (' GONE %s' % gone if gone else ''))
     meta = [m for f in PREV['phone_folders'] for m in f['match_metadata'] if not any(mm == m for mm, _ in nowmeta)]
     check(not meta, 'every metadata rule is still declared%s' % (' GONE %s' % meta if meta else ''))
@@ -183,7 +183,7 @@ agirow = lambda bj: [g for s in bj['ui']['sections'] if s['id'] == 'cloud' for g
 mut('Social tile retargeted', lambda bj, ds, fav: [t_.__setitem__('target', 'page:phone/apps') for t_ in leisrow(bj) if t_['id'] == 'social'])
 mut('Social quickmark stops opening the folder', lambda bj, ds, fav: [f_.pop('opens_folder') for s_ in bj['ui']['sections'] if s_['id'] == 'phone' for g_ in s_['phone_app_groups'] if g_['title'] == LEIS for f_ in g_['folders'] if f_['label'] == 'Social'])
 mut('Search tile back in a Services row', lambda bj, ds, fav: leisrow(bj).append(agirow(bj).pop(-2)))
-mut('KG Store label loses the AGI prefix', lambda bj, ds, fav: [f_.__setitem__('label', '+KG Store') for f_ in bj['ui']['phone_folders'] if f_['id'] == 'svc_kgstore'])
+mut('Search folder loses the AGI prefix', lambda bj, ds, fav: [f_.__setitem__('label', '+Search') for f_ in bj['ui']['phone_folders'] if f_['id'] == 'svc_search'])
 mut('Social folder keeps the Communication prefix', lambda bj, ds, fav: [f_.__setitem__('label', '@Social') for f_ in bj['ui']['phone_folders'] if f_['id'] == 'media_social'])
 mut('the dataset forgets a section move', lambda bj, ds, fav: [f_.__setitem__('section', 'Tools \u00b7 Communication') for f_ in ds['folders'] if f_['id'] == 'media_social'])
 print('== RESULT: %d failed ==' % len(fails))

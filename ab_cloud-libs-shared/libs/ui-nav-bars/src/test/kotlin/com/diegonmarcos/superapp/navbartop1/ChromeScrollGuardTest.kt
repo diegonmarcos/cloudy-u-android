@@ -13,7 +13,7 @@ import org.junit.Test
  */
 class ChromeScrollGuardTest {
     private val apps = listOf(
-        "ac_cloud-mail", "ac_cloud-me", "ac_cloud-drive", "ac_cloud-nav", "ac_cloud-store", "ac_cloud-c3", "ac_cloud-tasks", "ac_cloud-contacts", "ac_cloud-news", "ac_cloud-search", "ac_cloud-browser", "ac_cloud-dialer", "ac_cloud-superintel", "ac_cloud-kg-store", "ac_cloud-notes", "ac_cloud-tools-small-llms", "ac_cloud-calc", "ac_cloud-gallery", "ad_Capital-Stack-FinTerminal", "ac_cloud-shopping",
+        "ac_cloud-mail", "ac_cloud-me", "ac_cloud-drive", "ac_cloud-nav", "ac_cloud-store", "ac_cloud-c3", "ac_cloud-tasks", "ac_cloud-contacts", "ac_cloud-news", "ac_cloud-search", "ac_cloud-browser", "ac_cloud-dialer", "ac_cloud-superintel", "ac_cloud-notes", "ac_cloud-tools-small-llms", "ac_cloud-calc", "ac_cloud-gallery", "ad_Capital-Stack-FinTerminal", "ac_cloud-shopping",
     )
 
     /** #1356 ui.sections[id=<section>].title_row in a build.json text: false only when declared false (default true). */
@@ -86,7 +86,6 @@ class ChromeScrollGuardTest {
     /** The scroll surfaces a Compose nestedScroll cannot see (a WebView, a Fragment page, a View list) and the token proving each app feeds them to the ONE collapse. */
     private val webScrollers = mapOf(
         "ac_cloud-browser" to "ChromeWebScroll.attach(",
-        "ac_cloud-news" to "ChromeWebScroll.attach(",
         "ac_cloud-dialer" to "ChromeScrollHooks.install(",
         "ac_cloud-tasks" to "ChromeWebScroll.attach(",
         "ac_cloud-me" to "ChromeWebScroll.attach(",
@@ -95,7 +94,7 @@ class ChromeScrollGuardTest {
     )
 
     /** Apps whose WebViews are secondary screens (own Activity, dialog, editor or print helper), never the page under the chrome. */
-    private val secondaryWebViewsOnly = setOf("ac_cloud-nav", "ac_cloud-mail", "ac_cloud-calc", "ac_cloud-drive")
+    private val secondaryWebViewsOnly = setOf("ac_cloud-nav", "ac_cloud-mail", "ac_cloud-calc", "ac_cloud-drive", "ac_cloud-news")
 
     @Test fun `every WebView page under the chrome feeds the one collapse connection`() {
         val webView = Regex("""\bWebView\(""")

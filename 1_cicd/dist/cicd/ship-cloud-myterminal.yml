@@ -460,14 +460,14 @@ jobs:
       # gh-release on the x86 leg would fail — no unsuffixed apk in dist/.
       - name: Publish to GitHub Releases
         id: publish
-        if: ${{ steps.gate.outputs.skip != 'true' && (matrix.abi == 'arm64-v8a' && (github.event_name != 'workflow_dispatch' || inputs.create_release)) }}
+        if: ${{ steps.gate.outputs.skip != 'true' && (github.event_name != 'workflow_dispatch' || inputs.create_release) }}
         working-directory: ${{ env.WORK_DIR }}
         env:
           BYPASS_NIX: "1"
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_SHA: ${{ github.sha }}
           GITHUB_REF: ${{ github.ref }}
-        run: ./build.sh gh-release
+        run: ./build.sh gh-release "${{ matrix.abi }}"
 
       # ── MANAGED-PUBLISH-GUARD: injected by cloud-android-ship-repo-workflow-engine.sh ──
       # Runs on everything but a cancellation, and is HANDED the two facts it
@@ -480,12 +480,12 @@ jobs:
       # Edit 1_cicd/src/scripts/cloud-android-publish-guard.sh, never this block.
       - name: A run that published nothing must not be green
         if: ${{ !cancelled() }}
-        run: sh 1_cicd/dist/scripts/cloud-android-publish-guard.sh "ac_cloud-myterminal" "${{ steps.publish.outcome }}" "${{ steps.gate.outputs.skip }}" "${{ steps.gate.outputs.skip != 'true' && (matrix.abi == 'arm64-v8a' && (github.event_name != 'workflow_dispatch' || inputs.create_release)) }}" "${{ github.event_name }}" "${{ matrix.abi == 'arm64-v8a' }}"
+        run: sh 1_cicd/dist/scripts/cloud-android-publish-guard.sh "ac_cloud-myterminal" "${{ steps.publish.outcome }}" "${{ steps.gate.outputs.skip }}" "${{ steps.gate.outputs.skip != 'true' && (github.event_name != 'workflow_dispatch' || inputs.create_release) }}" "${{ github.event_name }}"
       # ── end MANAGED-PUBLISH-GUARD ──
 
 
       - name: Stamp source identity on the published assets
-        if: steps.gate.outputs.skip != 'true'
+        if: ${{ steps.gate.outputs.skip != 'true' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: sh 1_cicd/dist/scripts/cloud-android-publish-gate.sh stamp "$WORK_DIR" "${{ matrix.abi }}"
@@ -515,6 +515,7 @@ jobs:
           set -euo pipefail
           inputs="$RUNNER_TEMP/web-inputs.txt"
           cat > "$inputs" <<'INPUTS'
+          1_cicd/src/scripts/cloud-android-wasm-public.py
           aa_cloud-superapp/data/constellation-fleet.json
           ab_cloud-libs-shared/build-logic
           ab_cloud-libs-shared/libs/bottomnav/build.gradle
@@ -535,6 +536,7 @@ jobs:
           ab_cloud-libs-shared/libs/ui-kit/build.gradle
           ab_cloud-libs-shared/libs/ui-kit/src/commonMain
           ab_cloud-libs-shared/libs/ui-nav-bars/build.gradle
+          ab_cloud-libs-shared/libs/ui-nav-bars/fleet-configs.gradle
           ab_cloud-libs-shared/libs/ui-nav-bars/src/commonMain
           ab_cloud-libs-shared/libs/ui-nav-bars/src/wasmJsMain
           ab_cloud-libs-shared/web-host
@@ -562,6 +564,13 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.BITWARDEN_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
           GITHUB_ACTOR: ${{ github.actor }}
         run: gradle -Pfleet.wasm=true :hub:wasmJsBrowserDistribution --no-daemon --no-configuration-cache --console=plain
+
+      - name: "Public page: rewrite fleet addresses, then fail on anything private (cloud-android-wasm-public.py)"
+        if: steps.wasm_gate.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
+          python3 1_cicd/src/scripts/cloud-android-wasm-public.py scrub "ac_cloud-myterminal/hub/build/dist/wasmJs/productionExecutable"
+          python3 1_cicd/src/scripts/cloud-android-wasm-public.py check "ac_cloud-myterminal/hub/build/dist/wasmJs/productionExecutable" --root .
 
       - name: Install Playwright Chromium (the testers and the page screenshot drive it)
         if: steps.wasm_gate.outputs.skip != 'true'

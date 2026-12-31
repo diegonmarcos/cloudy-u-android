@@ -629,6 +629,7 @@ def category(f):
 def decide(root, paths, base, head="HEAD", usage_cache=None):
     """-> (rebuild: bool, reason: str, detail: list). `paths` are the app's identity paths."""
     repo_head = Repo(root, head)
+    base_repo = None
     try:
         changed = changed_files(root, base, head)
         ps = [p.rstrip("/") for p in paths]
@@ -640,7 +641,6 @@ def decide(root, paths, base, head="HEAD", usage_cache=None):
         notes = []
         silent = never_ships(root)
         u = None
-        base_repo = None
         for st, f in mine:
             l = lib_of(f)
             if not l:

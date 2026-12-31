@@ -1,5 +1,7 @@
 package com.diegonmarcos.cloudnav.tracker
 
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.LocalDate
 import com.diegonmarcos.cloudnav.maps.TlKind
 import com.diegonmarcos.cloudnav.maps.TlSegment
 import org.junit.Assert.assertEquals
@@ -7,16 +9,14 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.LocalDate
-import java.time.ZoneId
 
 /**
  * #1863 the Explored cache: a second open recomputes nothing, an import recomputes only the dates it touches, and what the cache
  * serves equals a full recompute (stats, Places, Cities, World), before and after the import. Each check is shown to bite.
  */
 class ExploredCacheTest {
-    private val zone: ZoneId = ZoneId.of("Europe/Berlin")
-    private val d0 = LocalDate.of(2026, 10, 1)
+    private val zone: TimeZone = TimeZone.of("Europe/Berlin")
+    private val d0 = LocalDate(2026, 10, 1)
     private val days = 12
     private val dates = (0 until days).map { d0.plusDays(it.toLong()) }
     private val H = 3_600_000L

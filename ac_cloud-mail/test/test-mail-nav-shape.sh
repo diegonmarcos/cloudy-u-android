@@ -27,7 +27,7 @@ import json, re, sys
 ui = json.load(open(sys.argv[1], encoding="utf-8"))["ui"]
 app = open(sys.argv[2], encoding="utf-8").read()
 bar, secs = ui["bottom_nav"], {s["id"]: s for s in ui["sections"]}
-ok = bar == ["sender", "proj", "pipes", "home", "tasks", "contacts", "chat"] and all(x in secs for x in ("mail", "rss", "video")) and ui["default_section"] in bar and all(b in secs for b in bar)
+ok = bar == ["sender", "proj", "pipes", "tasks", "contacts", "chat"] and "home" in secs and all(x in secs for x in ("mail", "rss", "video")) and ui["default_section"] in bar + ["home"] and all(b in secs for b in bar)
 launches = []
 for b in bar:
     p = secs[b]["pages"][0]

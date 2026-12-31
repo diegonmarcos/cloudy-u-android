@@ -657,6 +657,7 @@ mutate() { # <name> <check-fn> <setup-fn>
     local name="$1" check="$2" setup="$3"
     rm -rf "$WORK/t"; mkdir -p "$WORK/t"
     cp -r "$APP" "$WORK/t/ac_cloud-c3"
+    c3lib "$WORK/t/ac_cloud-c3"
     for sib in $(jq -r '.ui.external_apps[].id | "ac_" + .' "$APP/build.json"); do
         mkdir -p "$WORK/t/$sib"
         [ -f "$ROOT/$sib/build.json" ] && cp "$ROOT/$sib/build.json" "$WORK/t/$sib/build.json"

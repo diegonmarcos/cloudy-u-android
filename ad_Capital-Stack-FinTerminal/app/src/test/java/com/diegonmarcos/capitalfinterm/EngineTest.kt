@@ -1,5 +1,6 @@
 package com.diegonmarcos.capitalfinterm
 
+import kotlinx.coroutines.runBlocking
 import com.diegonmarcos.fleet.platform.FleetDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -18,12 +19,12 @@ class EngineTest {
     /** A fake network answering by a predicate on the address, recording every address asked. */
     private class Fake(val answer: (String) -> String?) : Http {
         val asked: MutableList<String> = java.util.Collections.synchronizedList(ArrayList<String>())
-        override fun get(url: String): String {
+        override suspend fun get(url: String): String {
             asked += url
             return answer(url) ?: throw IOException("no route")
         }
 
-        override fun post(url: String): String = throw IOException("no post")
+        override suspend fun post(url: String): String = throw IOException("no post")
     }
 
     private val yields = mapOf("DGS1MO" to 4.0, "DGS3MO" to 4.1, "DGS6MO" to 4.2, "DGS1" to 4.3, "DGS2" to 4.4, "DGS3" to 4.5, "DGS5" to 4.6,
@@ -35,7 +36,7 @@ class EngineTest {
         return "observation_date,$id\n2026-10-27,${v - 0.1}\n2026-10-28,$v\n"
     }
 
-    @Test fun yieldCurveIsBuiltFromOneRequestPerSeriesAtTheDeclaredEndpoint() {
+    @Test fun yieldCurveIsBuiltFromOneRequestPerSeriesAtTheDeclaredEndpoint() = runBlocking<Unit> {
         val fred = Catalog.byId(sources, "fred")!!
         val http = Fake(::fredAnswer)
         val d = Engine.load(panel("yield_curves", "ust"), fred, http, today)
@@ -50,14 +51,14 @@ class EngineTest {
         assertEquals(5.1, d.chart.last().y, 1e-9)
     }
 
-    @Test fun aSeriesThatFailsIsNotedAndTheRestStillDraw() {
+    @Test fun aSeriesThatFailsIsNotedAndTheRestStillDraw() = runBlocking<Unit> {
         val fred = Catalog.byId(sources, "fred")!!
         val d = Engine.load(panel("yield_curves", "ust"), fred, Fake { if ("DGS30" in it) null else fredAnswer(it) }, today)
         assertEquals(10, d.chart.size)
         assertEquals("1 series unavailable", d.note)
     }
 
-    @Test fun nothingBackIsAnErrorNotAnEmptyChart() {
+    @Test fun nothingBackIsAnErrorNotAnEmptyChart() = runBlocking<Unit> {
         val fred = Catalog.byId(sources, "fred")!!
         try {
             Engine.load(panel("yield_curves", "ust"), fred, Fake { null }, today)
@@ -67,7 +68,7 @@ class EngineTest {
         }
     }
 
-    @Test fun forwardRatesAreDerivedFromTheFredCurve() {
+    @Test fun forwardRatesAreDerivedFromTheFredCurve() = runBlocking<Unit> {
         val fred = Catalog.byId(sources, "fred")!!
         val d = Engine.load(panel("forward_rates", "fwd"), fred, Fake(::fredAnswer), today)
         val curve = yields.map { (k, v) -> (if (k.endsWith("MO")) k.removePrefix("DGS").removeSuffix("MO").toDouble() / 12 else k.removePrefix("DGS").toDouble()) to v }.sortedBy { it.first }
@@ -80,7 +81,7 @@ class EngineTest {
         assertEquals(30, d.chart.size)
     }
 
-    @Test fun fxCrossMatrixIsConsistentWithTheSpotRates() {
+    @Test fun fxCrossMatrixIsConsistentWithTheSpotRates() = runBlocking<Unit> {
         val fred = Catalog.byId(sources, "fred")!!
         val spot = mapOf("DEXUSEU" to 1.12, "DEXUSUK" to 1.34, "DEXUSAL" to 0.70, "DEXJPUS" to 150.0, "DEXSZUS" to 0.80, "DEXCAUS" to 1.40, "DEXCHUS" to 6.7)
         val http = Fake { u -> Regex("[?&]id=([A-Z]+)").find(u)?.groupValues?.get(1)?.let { id -> spot[id]?.let { "observation_date,$id\n2026-10-22,$it\n2026-10-23,$it\n" } } }
@@ -93,7 +94,7 @@ class EngineTest {
         assertEquals("168.00", d.rows.first { it[0] == "EUR" }[5])
     }
 
-    @Test fun worldBondsReadDbnomicsThroughTheDeclaredPathAndParams() {
+    @Test fun worldBondsReadDbnomicsThroughTheDeclaredPathAndParams() = runBlocking<Unit> {
         val dbn = Catalog.byId(sources, "dbnomics")!!
         val body = """{"series":{"docs":[{"series_code":"USA.M.IRLT.PA._Z._Z._Z","series_name":"US","period":["2026-04","2026-05"],"value":[4.1,4.3]},
             {"series_code":"JPN.M.IRLT.PA._Z._Z._Z","series_name":"JP","period":["2026-05"],"value":[1.7]}]}}"""
@@ -105,7 +106,7 @@ class EngineTest {
         assertEquals("2026-05", d.asOf)
     }
 
-    @Test fun newsRowsCarryTheirLinks() {
+    @Test fun newsRowsCarryTheirLinks() = runBlocking<Unit> {
         val gd = Catalog.byId(sources, "gdelt")!!
         val body = """{"articles":[{"url":"https://a.example/x","title":"Yields rise","domain":"a.example","seendate":"20261030T120500Z"}]}"""
         val d = Engine.load(panel("news", "gdelt"), gd, Fake { body }, today)
@@ -125,7 +126,7 @@ class EngineTest {
         assertEquals(70.0, a.chart.first().y, 0.0)
     }
 
-    @Test fun theCacheAnswersTwiceFromOneRequest() {
+    @Test fun theCacheAnswersTwiceFromOneRequest() = runBlocking<Unit> {
         var now = 0L
         val inner = Fake { "x" }
         val c = CachedHttp(inner, 1000L) { now }

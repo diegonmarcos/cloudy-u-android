@@ -4,9 +4,8 @@ import com.diegonmarcos.cloudnav.maps.TlSegment
 import org.json.JSONArray
 import org.json.JSONObject
 import java.security.MessageDigest
-import kotlinx.datetime.toKotlinLocalDate
-import java.time.LocalDate
-import java.time.ZoneId
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 
 /** A stay a ranking counts (named, not missing): what Places / Cities / World fold. */
 data class StayPart(val label: String, val city: String?, val country: String?, val ms: Long)
@@ -60,7 +59,7 @@ object ExploredCache {
     /** Counts every digest computed in this process (the JVM test proves a second open adds nothing). */
     @Volatile var computeCount = 0L
 
-    fun isLive(d: LocalDate, nowMs: Long, zone: ZoneId): Boolean = DayTimeline.dayStart(d.plusDays(1), zone) + WIDE_MS > nowMs
+    fun isLive(d: LocalDate, nowMs: Long, zone: TimeZone): Boolean = DayTimeline.dayStart(d.plusDays(1), zone) + WIDE_MS > nowMs
 
     /** The store's rows a date is computed from: those overlapping its sleep window [start - 12 h, end + 12 h). [sorted] by start. */
     class Slicer(store: List<TlSegment>) {
@@ -78,10 +77,10 @@ object ExploredCache {
         }
     }
 
-    fun window(d: LocalDate, zone: ZoneId): Pair<Long, Long> = DayTimeline.dayStart(d, zone) - WIDE_MS to DayTimeline.dayStart(d.plusDays(1), zone) + WIDE_MS
+    fun window(d: LocalDate, zone: TimeZone): Pair<Long, Long> = DayTimeline.dayStart(d, zone) - WIDE_MS to DayTimeline.dayStart(d.plusDays(1), zone) + WIDE_MS
 
     /** Every input of a date: its rows (all fields), the corrections that touch its window, the remembered places, the schema. */
-    fun checksum(d: LocalDate, slice: List<TlSegment>, corrections: List<Correction>, memory: List<Remembered>, zone: ZoneId): String {
+    fun checksum(d: LocalDate, slice: List<TlSegment>, corrections: List<Correction>, memory: List<Remembered>, zone: TimeZone): String {
         val (a, b) = window(d, zone)
         val md = MessageDigest.getInstance("SHA-256")
         fun add(s: String) { md.update(s.toByteArray(Charsets.UTF_8)); md.update(0) }
@@ -106,7 +105,7 @@ object ExploredCache {
     }
 
     /** The full computation of one date (the same [Aggregates.dayOf] a full recompute runs). */
-    fun compute(slice: List<TlSegment>, d: LocalDate, sum: String, nowMs: Long, zone: ZoneId, corrections: List<Correction>, memory: List<Remembered>): DayDigest {
+    fun compute(slice: List<TlSegment>, d: LocalDate, sum: String, nowMs: Long, zone: TimeZone, corrections: List<Correction>, memory: List<Remembered>): DayDigest {
         computeCount++
         val (stats, day) = Aggregates.dayOf(slice, d, nowMs, zone, corrections, memory)
         val a = DayTimeline.dayStart(d, zone); val e = DayTimeline.dayStart(d.plusDays(1), zone)
@@ -121,7 +120,7 @@ object ExploredCache {
      * One open: read the stored digests, keep each whose checksum still matches, compute the rest (and every [dirty] date), store
      * what was computed (live dates excepted). [dates] in order; the result keeps that order.
      */
-    fun refresh(backend: DigestBackend, store: List<TlSegment>, dates: List<LocalDate>, nowMs: Long, zone: ZoneId,
+    fun refresh(backend: DigestBackend, store: List<TlSegment>, dates: List<LocalDate>, nowMs: Long, zone: TimeZone,
                 corrections: List<Correction> = emptyList(), memory: List<Remembered> = emptyList(), dirty: Set<LocalDate> = emptySet(),
                 cancelled: () -> Boolean = { false }): CacheResult {
         val stored = runCatching { backend.load() }.getOrDefault(emptyMap())
@@ -147,14 +146,14 @@ object ExploredCache {
     }
 
     /** The dates an edit of [fromMs, toMs) touches (a date's sleep window reaches 12 h either side): drop their digests. */
-    fun dirtyDates(fromMs: Long, toMs: Long, zone: ZoneId): List<LocalDate> {
+    fun dirtyDates(fromMs: Long, toMs: Long, zone: TimeZone): List<LocalDate> {
         if (toMs <= fromMs) return emptyList()
-        val first = java.time.Instant.ofEpochMilli(fromMs - WIDE_MS).atZone(zone).toLocalDate()
-        val last = java.time.Instant.ofEpochMilli(toMs + WIDE_MS).atZone(zone).toLocalDate()
+        val first = dateOf(fromMs - WIDE_MS, zone)
+        val last = dateOf(toMs + WIDE_MS, zone)
         return generateSequence(first) { it.plusDays(1) }.takeWhile { !it.isAfter(last) }.toList()
     }
 
-    fun markDirty(backend: DigestBackend, fromMs: Long, toMs: Long, zone: ZoneId) = backend.remove(dirtyDates(fromMs, toMs, zone))
+    fun markDirty(backend: DigestBackend, fromMs: Long, toMs: Long, zone: TimeZone) = backend.remove(dirtyDates(fromMs, toMs, zone))
 
     // --- the stored form ---
 
@@ -178,7 +177,7 @@ object ExploredCache {
         val modes = LinkedHashMap<Mode, ModeStat>()
         j.getJSONArray("modes").let { a -> for (i in 0 until a.length()) { val r = a.getJSONArray(i); modes[Mode.parse(r.getString(0))] = ModeStat(r.getDouble(1), r.getLong(2)) } }
         val date = LocalDate.parse(j.getString("date"))
-        val stats = DayStats(date.toKotlinLocalDate(), j.getLong("sleep_ms"), j.strOrNull("sleep_city"), DaySummary(j.getInt("visits"), modes), j.dblOrNull("sleep_lat"), j.dblOrNull("sleep_lon"))
+        val stats = DayStats(date, j.getLong("sleep_ms"), j.strOrNull("sleep_city"), DaySummary(j.getInt("visits"), modes), j.dblOrNull("sleep_lat"), j.dblOrNull("sleep_lon"))
         val stays = j.getJSONArray("stays").let { a -> (0 until a.length()).map { a.getJSONArray(it) }.map { StayPart(it.getString(0), it.str(1), it.str(2), it.getLong(3)) } }
         val moves = j.getJSONArray("moves").let { a -> (0 until a.length()).map { a.getJSONArray(it) }.map { MovePart(it.str(0), it.str(1), it.getDouble(2), it.getLong(3)) } }
         val blocks = j.getJSONArray("blocks").let { a -> (0 until a.length()).map { a.getJSONArray(it) }.map {
@@ -231,7 +230,7 @@ object ExploredFold {
         for (d in ds) {
             for (s in d.stays) { val c = s.country ?: continue
                 val a = m.getOrPut(c) { Acc() }; a.days += d.date; a.places += s.label + "|" + (s.city ?: ""); s.city?.let { a.cities += it }; a.ms += s.ms
-                if (a.last == null || d.date.isAfter(a.last)) a.last = d.date }
+                if (a.last == null || d.date > a.last!!) a.last = d.date }
             for (mv in d.moves) { val c = mv.country ?: continue; val a = m.getOrPut(c) { Acc() }; a.dist += mv.distanceM; a.steps += mv.steps }
         }
         return m.map { (c, a) -> WorldRow(Continents.of(c), c, a.cities.size, a.places.size, a.days.size, a.ms, a.dist, a.steps, a.last) }.sortedByDescending { it.totalMs }
@@ -243,7 +242,7 @@ object ExploredFold {
             for (s in d.stays) { val c = s.city ?: continue
                 val a = m.getOrPut(c) { Acc() }; if (a.country == null) a.country = s.country
                 a.days += d.date; a.places += s.label; a.ms += s.ms
-                if (a.last == null || d.date.isAfter(a.last)) a.last = d.date }
+                if (a.last == null || d.date > a.last!!) a.last = d.date }
             for (mv in d.moves) { val c = mv.city ?: continue; val a = m.getOrPut(c) { Acc() }; if (a.country == null) a.country = mv.country; a.dist += mv.distanceM; a.steps += mv.steps }
         }
         return m.map { (c, a) -> CityRow(Continents.of(a.country), a.country ?: "", c, a.places.size, a.days.size, a.ms, a.dist, a.steps, a.last) }.sortedByDescending { it.totalMs }

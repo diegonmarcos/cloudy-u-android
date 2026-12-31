@@ -35,7 +35,7 @@ private const val SETTINGS = "settings"
 /**
  * The camera outside the phone, over the same declarations the APK reads: the modes of build.json::ui on the island and their strip, the
  * option categories of res/xml/camera_options.xml in the settings, the captures and one capture. [route] is a mode id, `gallery`,
- * `view/<name>`, `settings` or `settings/<category>`; [onRoute] writes it back. The first row is Url | Home AI Settings (no viewfinder
+ * `view/<name>` (`view/<name>/info` for its details), `settings` or `settings/<category>`; [onRoute] writes it back. The first row is Url | Home AI Settings (no viewfinder
  * settings icon).
  */
 @Composable
@@ -59,7 +59,7 @@ fun CameraApp(platform: AppPlatform, camera: CameraBackend, appName: String, rou
         Column(Modifier.fillMaxSize().themeBackground(dark = true)) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 NavBarTopFirstRowScaffold(
-                    title = when (page) { GALLERY -> "Gallery"; VIEW -> arg; SETTINGS -> "Settings"; else -> decl.section(family.orEmpty())?.label ?: appName },
+                    title = when (page) { GALLERY -> "Gallery"; VIEW -> arg.substringBefore('/'); SETTINGS -> "Settings"; else -> decl.section(family.orEmpty())?.label ?: appName },
                     hierarchy = emptyList(),
                     onNavigate = { e -> onRoute(if (e.depth == 0) e.sectionId else e.id) },
                     sections = decl.sections,

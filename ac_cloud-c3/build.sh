@@ -344,6 +344,10 @@ _export_variant_abis() {
   if [ -n "$csv" ]; then
     export CLOUDC3_ABIS="$csv"
     log "Variant ${CLOUDC3_VARIANT:-}: ABIs=$csv"
+  elif [ -n "${CLOUDC3_VARIANT:-}" ]; then
+    # An undeclared variant falls back to the default asset name: a matrix leg would overwrite Cloud-C3.apk with its own build.
+    errlog "variant ${CLOUDC3_VARIANT} is not declared in build.json::release.variants"
+    exit 1
   fi
   return 0
 }
@@ -600,7 +604,7 @@ _verify_release_asset() {
 _publish_release_asset() {
   local tag="$1" f="$2"
   _sha256_sidecar "$f"
-  in_nix gh release upload "$tag" "$f" "$f.sha256" --clobber
+  in_nix sh "${GITHUB_WORKSPACE:-$(git -C "$SCRIPT_DIR" rev-parse --show-toplevel)}/1_cicd/dist/scripts/cloud-android-release-swap.sh" "$tag" "$f" "$f.sha256"
   _verify_release_asset "$tag" "$f"
 }
 

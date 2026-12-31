@@ -24,6 +24,9 @@ on:
       - "1_cicd/src/scripts/cloud-android-ship-repo-workflow-engine.sh"
       - "1_cicd/src/scripts/test/wasm-inject.test.sh"
       - "1_cicd/src/templates/_wasm-job.yml.in"
+      - "1_cicd/src/scripts/cloud-android-wasm-public.py"
+      - "1_cicd/src/scripts/test/wasm-public.test.sh"
+      - "1_cicd/src/cicd/ship-*.yml"
       - "*/build.json"
       - "*/web/**"
       - "*/ui/**"
@@ -57,6 +60,8 @@ jobs:
         run: bash 1_cicd/src/scripts/test/wasm-staleness-guard.test.sh
       - name: "#2463 the wasm job of a module-built page: own gate, fence, refused with publishing off (with mutants)"
         run: bash 1_cicd/src/scripts/test/wasm-inject.test.sh
+      - name: "A public page carries no fleet address and nothing fleet-private: the guard fails on each mutant, and every wasm publisher runs it"
+        run: bash 1_cicd/src/scripts/test/wasm-public.test.sh
       - name: The wasm pages that claim parity are the Android app (nav, screens, no sample data, declared routes); #2216 the freeze (no new shell, no new mock page, no growing hand list), the shim cap, and every shared app (G2 G5 G7)
         run: |
           bash 1_cicd/src/scripts/test/web-parity-guard.test.sh

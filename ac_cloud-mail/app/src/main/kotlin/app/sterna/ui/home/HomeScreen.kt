@@ -133,6 +133,7 @@ fun HomeScreen(
             },
             modifier = Modifier.padding(padding),
             sections = homeSectionTiles(app.sterna.ui.LocalOpenSection.current),
+            header = homeGridHeader(app.sterna.ui.LocalOpenSection.current),
         )
     }
 }
@@ -148,16 +149,26 @@ fun HomeScreen(
  * composition and end on their own, so an idle Home draws no frames and costs nothing.
  */
 @Composable
-internal fun HomeContent(ui: HomeUi, onOpen: (HomeDestination) -> Unit, modifier: Modifier = Modifier, sections: List<HomeAction> = emptyList()) {
+internal fun HomeContent(
+    ui: HomeUi,
+    onOpen: (HomeDestination) -> Unit,
+    modifier: Modifier = Modifier,
+    sections: List<HomeAction> = emptyList(),
+    header: @Composable () -> Unit = {},
+) {
     // Until the account list has been read there are no statistics to draw (an empty state that flashes on the way to two accounts of
     // statistics reads as "your accounts are gone"), but the declared sections are on screen from the first frame (#2203).
     if (!ui.loaded) {
-        if (sections.isNotEmpty()) Column(modifier.fillMaxSize().verticalScroll(rememberScrollState())) { SubpagesList(sections, HOME_SECTION_TAG) }
+        if (sections.isNotEmpty()) Column(modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            header()
+            SubpagesList(sections, HOME_SECTION_TAG)
+        }
         return
     }
     if (ui.accounts.isEmpty()) {
         if (sections.isEmpty()) NoAccounts(modifier.fillMaxSize())
         else Column(modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            header()
             SubpagesList(sections, HOME_SECTION_TAG)
             NoAccounts(Modifier.fillMaxWidth().height(MailMetrics.s48 * 4))
         }
@@ -165,6 +176,7 @@ internal fun HomeContent(ui: HomeUi, onOpen: (HomeDestination) -> Unit, modifier
     }
     val motionOn = rememberMotionEnabled()
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        header()
         Hero(ui.accounts, motionOn)
         ShortcutsRow(actionsOf(HomeDestination.Kind.SHORTCUT, onOpen))
         QuickmarksRow(actionsOf(HomeDestination.Kind.QUICKMARK, onOpen))

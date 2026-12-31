@@ -3,116 +3,69 @@ package cld.camera
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
-import android.widget.ImageView
-import androidx.recyclerview.widget.RecyclerView
+import androidx.compose.runtime.mutableStateListOf
 import cld.camera.capturer.getVideoThumbnail
-import cld.camera.databinding.GallerySlideBinding
-import cld.camera.ui.ZoomableImageView
+import cld.camera.shared.GallerySlideItem
 import cld.camera.ui.activities.InAppGallery
 import cld.camera.ui.activities.VideoPlayer
-import cld.camera.ui.fragment.GallerySlide
 import cld.camera.util.executeIfAlive
+import kotlin.coroutines.resume
+import kotlin.coroutines.suspendCoroutine
 import kotlin.math.max
 
+/** #2490 the captures behind the shared GalleryScreen's pages. */
 class GallerySliderAdapter(
     private val gActivity: InAppGallery,
-    val items: ArrayList<CapturedItem>
-) : RecyclerView.Adapter<GallerySlide>() {
+    captured: List<CapturedItem>
+) {
 
-    var atLeastOneBindViewHolderCall = false
+    val items = mutableStateListOf<CapturedItem>().apply { addAll(captured) }
 
-    private val layoutInflater: LayoutInflater = LayoutInflater.from(gActivity)
-
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): GallerySlide {
-        return GallerySlide(GallerySlideBinding.inflate(layoutInflater, parent, false))
-    }
-
-    override fun getItemId(position: Int): Long {
-        return items[position].hashCode().toLong()
-    }
-
-    override fun onBindViewHolder(holder: GallerySlide, position: Int) {
-        val mediaPreview: ZoomableImageView = holder.binding.slidePreview
-//        Log.d("GallerySliderAdapter", "postiion $position, preview ${System.identityHashCode(mediaPreview)}")
-        val playButton: ImageView = holder.binding.playButton
-        val item = items[position]
-
-        mediaPreview.setGalleryActivity(gActivity)
-        mediaPreview.disableZooming()
-        mediaPreview.setOnClickListener(null)
-        // Clearing the listener leaves behind the clickability the last item bound here needed
-        mediaPreview.isClickable = false
-        mediaPreview.contentDescription = gActivity.getString(R.string.preview)
-        mediaPreview.visibility = View.INVISIBLE
-        mediaPreview.setImageBitmap(null)
-
-        val placeholderText = holder.binding.placeholderText.root
-        if (atLeastOneBindViewHolderCall) {
-            placeholderText.visibility = View.VISIBLE
-            placeholderText.setText("…")
+    /** One page per item; a capture listed twice still gets a key of its own. */
+    fun slides(): List<GallerySlideItem> {
+        val seen = HashMap<String, Int>()
+        return items.map { item ->
+            val uri = item.uri.toString()
+            val again = seen.merge(uri, 1, Int::plus)!! - 1
+            val resId = if (item.type == ITEM_TYPE_IMAGE) {
+                R.string.inaccessible_image
+            } else { R.string.inaccessible_video }
+            GallerySlideItem(
+                key = if (again == 0) uri else "$uri#$again",
+                video = item.type == ITEM_TYPE_VIDEO,
+                unreadable = gActivity.getString(resId, item.dateString),
+            )
         }
-        atLeastOneBindViewHolderCall = true
+    }
 
-        playButton.visibility = View.GONE
-
-        holder.currentPostion = position
-
-        gActivity.asyncImageLoader.executeIfAlive {
-            val bitmap: Bitmap? = try {
-                if (item.type == ITEM_TYPE_VIDEO) {
-                    getVideoThumbnail(gActivity, item.uri)
-                } else {
-                    val source = ImageDecoder.createSource(gActivity.contentResolver, item.uri)
-                    ImageDecoder.decodeBitmap(source, ImageDownscaler)
-                }
-            } catch (e: Exception) { null }
-
-            gActivity.mainExecutor.execute {
-                if (holder.currentPostion == position) {
-                    if (bitmap != null) {
-                        placeholderText.visibility = View.GONE
-                        mediaPreview.visibility = View.VISIBLE
-                        mediaPreview.setImageBitmap(bitmap)
-
-                        if (item.type == ITEM_TYPE_VIDEO) {
-                            playButton.visibility = View.VISIBLE
-                            // Tapping the preview is what opens the player; the button drawn over
-                            // it is only the affordance, so the preview carries the label
-                            mediaPreview.contentDescription =
-                                gActivity.getString(R.string.play_video)
-
-                            mediaPreview.setOnClickListener {
-                                val curItem = getCurrentItem() ?: return@setOnClickListener
-                                if (curItem.type == ITEM_TYPE_VIDEO) {
-                                    val intent = Intent(gActivity, VideoPlayer::class.java)
-                                    intent.putExtra(VideoPlayer.VIDEO_URI, curItem.uri)
-                                    intent.putExtra(
-                                        VideoPlayer.IN_SECURE_MODE, gActivity.isSecureMode
-                                    )
-
-                                    gActivity.startActivity(intent)
-                                }
-                            }
-                        } else if (item.type == ITEM_TYPE_IMAGE) {
-                            mediaPreview.enableZooming()
-                        }
-                    } else  {
-                        mediaPreview.visibility = View.INVISIBLE
-
-                        val resId = if (item.type == ITEM_TYPE_IMAGE) {
-                            R.string.inaccessible_image
-                        } else { R.string.inaccessible_video }
-
-                        placeholderText.visibility = View.VISIBLE
-                        placeholderText.setText(gActivity.getString(resId, item.dateString))
+    /** The picture of the page under [key], a video's first frame; null when it cannot be read. */
+    suspend fun load(key: String): Bitmap? {
+        val index = slides().indexOfFirst { it.key == key }
+        val item = items.getOrNull(index) ?: return null
+        return suspendCoroutine { waiting ->
+            gActivity.asyncImageLoader.executeIfAlive {
+                val bitmap: Bitmap? = try {
+                    if (item.type == ITEM_TYPE_VIDEO) {
+                        getVideoThumbnail(gActivity, item.uri)
+                    } else {
+                        val source = ImageDecoder.createSource(gActivity.contentResolver, item.uri)
+                        ImageDecoder.decodeBitmap(source, ImageDownscaler)
                     }
-                } else {
-                    bitmap?.recycle()
-                }
+                } catch (e: Exception) { null }
+                waiting.resume(bitmap)
             }
+        }
+    }
+
+    /** Opens the player for the video on [page]. */
+    fun play(page: Int) {
+        val curItem = items.getOrNull(page) ?: return
+        if (curItem.type == ITEM_TYPE_VIDEO) {
+            val intent = Intent(gActivity, VideoPlayer::class.java)
+            intent.putExtra(VideoPlayer.VIDEO_URI, curItem.uri)
+            intent.putExtra(VideoPlayer.IN_SECURE_MODE, gActivity.isSecureMode)
+
+            gActivity.startActivity(intent)
         }
     }
 
@@ -130,16 +83,10 @@ class GallerySliderAdapter(
             )
             gActivity.finish()
         }
-
-        notifyItemRemoved(index)
     }
 
     fun getCurrentItem(): CapturedItem? {
-        return items.getOrNull(gActivity.gallerySlider.currentItem)
-    }
-
-    override fun getItemCount(): Int {
-        return items.size
+        return items.getOrNull(gActivity.screen.current.coerceAtMost(items.size - 1))
     }
 }
 

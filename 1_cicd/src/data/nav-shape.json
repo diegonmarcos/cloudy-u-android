@@ -14,6 +14,22 @@
       }
     },
     "generated": {
+      "ac_cloud-mail": {
+        "file": "ac_cloud-mail/app/src/main/kotlin/app/sterna/ui/home/HomeSections.kt",
+        "needle": "FleetHomeGrid(mailNav.sections"
+      },
+      "ac_cloud-dialer": {
+        "file": "ac_cloud-dialer/app/src/main/kotlin/org/fossify/phone/fragments/HomeFragment.kt",
+        "needle": "FleetHomeGrid(DialerNav.decl.sections"
+      },
+      "ac_cloud-gallery": {
+        "file": "ac_cloud-gallery/app/src/main/kotlin/com/diegonmarcos/mediacenter/shell/GalleryChrome.kt",
+        "needle": "FleetHomeGrid(nav.sections"
+      },
+      "ac_cloud-notes": {
+        "file": "ac_cloud-notes/packages/frontend/apps/android/App/app/src/main/java/app/cloudnotes/pro/NotesShell.kt",
+        "needle": "FleetHomeGrid(nav.decl.sections"
+      },
       "ac_cloud-calc": {
         "file": "ac_cloud-calc/app/src/commonMain/kotlin/com/diegonmarcos/cloudcalc/ui/HomeScreen.kt",
         "needle": "FleetHomeGrid(Declarations.nav.sections"
@@ -25,10 +41,6 @@
       "ac_cloud-c3-webserver": {
         "file": "ac_cloud-c3-webserver/src-tauri/gen/android/app/src/main/java/com/diegonmarcos/cloudwebserver/ui/HomePage.kt",
         "needle": "FleetHomeGrid(Decl.nav.sections"
-      },
-      "ac_cloud-kg-store": {
-        "file": "ac_cloud-kg-store/app/src/commonMain/kotlin/com/diegonmarcos/cloudkgstore/ui/ScrappedPage.kt",
-        "needle": "FleetHomeGrid(sections"
       },
       "ac_cloud-inbox": {
         "file": "ac_cloud-inbox/app/src/commonMain/kotlin/com/diegonmarcos/cloudinbox/Screens.kt",
@@ -43,45 +55,17 @@
         "needle": "HomeGridBody(homeSections(sections)"
       },
       "ad_Capital-Stack-FinTerminal": {
-        "file": "ad_Capital-Stack-FinTerminal/app/src/main/java/com/diegonmarcos/capitalfinterm/ui/StartPage.kt",
+        "file": "ad_Capital-Stack-FinTerminal/app/src/commonMain/kotlin/com/diegonmarcos/capitalfinterm/ui/StartPage.kt",
         "needle": "HomeGridScreen(sections"
       }
     },
     "pending": {
-      "ac_cloud-dialer": {
-        "rules": [
-          "bar",
-          "grid"
-        ],
-        "reason": "its bottom bar still declares Home; the app's tab-order testers and parity baselines are not yet moved (#2499); its Home section is the app's own page, not the generated grid; moving that page's content is not yet done (#2499)"
-      },
-      "ac_cloud-gallery": {
-        "rules": [
-          "bar",
-          "grid"
-        ],
-        "reason": "its bottom bar still declares Home; the app's tab-order testers and parity baselines are not yet moved (#2499); its Home section is the app's own page, not the generated grid; moving that page's content is not yet done (#2499)"
-      },
-      "ac_cloud-mail": {
-        "rules": [
-          "bar",
-          "grid"
-        ],
-        "reason": "its bottom bar still declares Home; the app's tab-order testers and parity baselines are not yet moved (#2499); its Home section is the app's own page, not the generated grid; moving that page's content is not yet done (#2499)"
-      },
-      "ac_cloud-notes": {
-        "rules": [
-          "bar",
-          "grid"
-        ],
-        "reason": "its bottom bar still declares Home; the app's tab-order testers and parity baselines are not yet moved (#2499); its Home section is the app's own page, not the generated grid; moving that page's content is not yet done (#2499)"
-      },
       "ac_cloud-tasks": {
         "rules": [
           "bar",
           "grid"
         ],
-        "reason": "its bottom bar still declares Home; the app's tab-order testers and parity baselines are not yet moved (#2499); its Home section is the app's own page, not the generated grid; moving that page's content is not yet done (#2499)"
+        "reason": "ready, held because libs:clock-tools does not compile on main, so Cloud Tasks cannot be built or tested (#2499)"
       }
     }
   },
@@ -538,7 +522,7 @@
     "ac_cloud-termux": "Exempt by class (#868 nav plan): terminal emulator; its UI is the terminal."
   },
   "_doc_tab_free_sources": "#2149 N16: Cloud C3 Stores' pages are declared in build.json and drawn by the shared navigation; their sources hold no tab row of their own.",
-  "tab_free_sources": [{"app": "ac_cloud-c3", "dirs": ["app/src/main/java/com/diegonmarcos/cloudc3/pages", "app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages"], "files": "^(Stores.*|ShipPages)\\.kt$", "min_files": 10, "forbidden": [{"id": "TabRow", "re": "\\b(Scrollable|Primary|Secondary)?TabRow\\b"}, {"id": "TabLayout", "re": "\\bTabLayout\\b"}, {"id": "ViewerSwitch", "re": "\\bViewerSwitch\\("}, {"id": "local Tab composable", "re": "fun\\s+\\w*Tab\\w*\\s*\\(.*onClick"}, {"id": "view chips", "re": "(VIEWS|HOST_TABS|views|tabs)\\.forEach\\s*\\{[^}]*Chip\\("}]}],
+  "tab_free_sources": [{"app": "ac_cloud-c3", "dirs": ["app/src/main/java/com/diegonmarcos/cloudc3/pages", "app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages", "../ab_cloud-libs-shared/libs/c3-stores/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages"], "files": "^(Stores.*|ShipPages)\\.kt$", "min_files": 10, "forbidden": [{"id": "TabRow", "re": "\\b(Scrollable|Primary|Secondary)?TabRow\\b"}, {"id": "TabLayout", "re": "\\bTabLayout\\b"}, {"id": "ViewerSwitch", "re": "\\bViewerSwitch\\("}, {"id": "local Tab composable", "re": "fun\\s+\\w*Tab\\w*\\s*\\(.*onClick"}, {"id": "view chips", "re": "(VIEWS|HOST_TABS|views|tabs)\\.forEach\\s*\\{[^}]*Chip\\("}]}],
   "_doc_external_page_targets": "#2091 a `page:<section>/<page>` literal in an app's source that opens a page of ANOTHER fleet app (Cloud Account and Cloud Drive link to Cloud Me > Profile > Connect through Cloud Me's `shortcut_action` grammar). N4 accepts it only when it is listed here for that app with the target app, and checks the target app's build.json ui.sections declares that section and page. Never a way to name a page that exists nowhere.",
   "external_page_targets": {
     "aa_cloud-superapp": {"page:me-profile/connect": "ac_cloud-me", "page:me-profile/sync": "ac_cloud-me", "page:me-profile/sync-import-configs": "ac_cloud-me"},
