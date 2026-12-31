@@ -82,6 +82,7 @@ import cld.camera.objects.ObjectsController
 import cld.camera.ui.ModeNav
 import cld.camera.vr.VrController
 import cld.camera.scanner.ScannerActivity
+import cld.camera.shared.ChromeRotation
 import cld.camera.shared.ScanButton
 import cld.camera.shared.scanResultView
 import cld.camera.ui.CameraOptions
@@ -198,6 +199,8 @@ open class MainActivity : AppCompatActivity(),
     lateinit var previewLoader: ProgressBar
     private var isZooming = false
 
+    /** How far the shared viewfinder chrome's icons are turned to stay upright. */
+    private val chromeRotation = ChromeRotation()
     lateinit var zoomPresets: ZoomPresetRow
     lateinit var zoomBar: ZoomBar
     lateinit var zoomBarPanel: LinearLayout
@@ -1056,8 +1059,8 @@ open class MainActivity : AppCompatActivity(),
         val catalog = CameraOptionsCatalog.load(resources)
         optionCategories = catalog.categories
         cameraOptions = CameraOptions(this, catalog)
-        buildCameraOptionsRow(binding.cameraOptionsRow, catalog) { cameraOptions.open(it) }
-        zoomPresets = ZoomPresetRow(binding.zoomPresets, catalog.zoomPresets) { ratio ->
+        buildCameraOptionsRow(binding.cameraOptionsScroll, catalog, chromeRotation) { cameraOptions.open(it) }
+        zoomPresets = ZoomPresetRow(binding.zoomPresets, catalog.zoomPresets, chromeRotation) { ratio ->
             resetAutoSleep()
             camConfig.camera?.cameraControl?.setZoomRatio(ratio)
         }
@@ -1518,9 +1521,7 @@ open class MainActivity : AppCompatActivity(),
         rotateView(exposureNegIcon, iconRotation)
         rotateView(zoomInIcon, iconRotation)
         rotateView(zoomOutIcon, iconRotation)
-        for (row in listOf(binding.cameraOptionsRow, binding.zoomPresets)) {
-            for (i in 0 until row.childCount) rotateView(row.getChildAt(i), iconRotation)
-        }
+        chromeRotation.degrees = iconRotation
 
         rotateView(micOffIcon, iconRotation)
         rotateView(muteToggle, iconRotation)
