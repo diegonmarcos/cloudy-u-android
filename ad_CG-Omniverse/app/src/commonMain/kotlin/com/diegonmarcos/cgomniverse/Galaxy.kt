@@ -93,15 +93,17 @@ object GalaxyList {
     }
 }
 
-/** #2510 the Galaxy card's rows: build.json's, each followed by the worlds the runtime list adds to its group. */
+/**
+ * #2510 the Galaxy card's rows. build.json declares the rows (and a tab each always has); the worlds are the runtime list (the APK
+ * bakes none): a row is its group's worlds in list order, then the declared tabs the list does not name.
+ */
 object GalaxyRows {
     fun section(declared: NavSection, list: List<GalaxyWorld>): NavSection {
-        val known = declared.pages.map { it.id }.toSet()
-        val extra = list.filter { w -> w.id !in known && declared.groups.any { it.id == w.group } }
-            .map { it.group to NavPage(it.id, it.name, declared.icon) }
-        return declared.copy(
-            pages = declared.pages + extra.map { it.second },
-            groups = declared.groups.map { g -> g.copy(pages = g.pages + extra.filter { it.first == g.id }.map { it.second }) },
-        )
+        val known = declared.pages.associateBy { it.id }
+        val listed = list.map { it.id }.toSet()
+        val groups = declared.groups.map { g ->
+            g.copy(pages = list.filter { it.group == g.id }.map { known[it.id] ?: NavPage(it.id, it.name, declared.icon) } + g.pages.filter { it.id !in listed })
+        }
+        return declared.copy(pages = groups.flatMap { it.pages }, groups = groups)
     }
 }

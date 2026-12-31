@@ -293,16 +293,11 @@
         "icon": "public",
         "nav_mode": "horizontal_two_rows",
         "groups": [
-         {"id": "galaxys", "label": "Galaxies", "icon": "public", "pages": ["galaxy", "galaxy-earth", "galaxy-gaia", "galaxy-x1"]},
-         {"id": "favs", "label": "Favs", "icon": "star", "pages": ["cyber-city-orion", "floor796", "messenger"]}
+         {"id": "galaxys", "label": "Galaxies", "icon": "public", "pages": ["galaxy"]},
+         {"id": "favs", "label": "Favs", "icon": "star", "pages": ["messenger"]}
         ],
         "pages": [
          {"id": "galaxy", "label": "Galaxy", "icon": "public"},
-         {"id": "galaxy-earth", "label": "Galaxy Earth", "icon": "public"},
-         {"id": "galaxy-gaia", "label": "Galaxy Gaia", "icon": "public"},
-         {"id": "galaxy-x1", "label": "Galaxy X1", "icon": "public"},
-         {"id": "cyber-city-orion", "label": "Cyber City Orion", "icon": "star"},
-         {"id": "floor796", "label": "floor796", "icon": "star"},
          {"id": "messenger", "label": "Messenger", "icon": "star"}
         ]
       },

@@ -156,8 +156,8 @@ fun AppShell(startSection: String? = null, startWorld: String? = null, incoming:
     val catalogue = remember(list) { GalaxyList.catalogue(Decl.worlds, list) }
     val declared = nav.section(Decl.SECTION_GALAXY)
     val rows = remember(list) { declared?.let { GalaxyRows.section(it, list) } }
-    // a tab's page id is its world's id: `section <world id>` opens that world, list read or not
-    val tabIds = declared?.pages.orEmpty().map { it.id }.toSet()
+    // a tab's page id is its world's id: `section <world id>` opens that world
+    val tabIds = rows?.pages.orEmpty().map { it.id }.toSet()
     val start = remember {
         val sections = nav.sections.map { it.id }.toSet()
         Launch.resolve(startSection, startWorld ?: startSection?.takeIf { it !in sections && it in tabIds }, sections, catalogue.map { it.id }.toSet() + tabIds,

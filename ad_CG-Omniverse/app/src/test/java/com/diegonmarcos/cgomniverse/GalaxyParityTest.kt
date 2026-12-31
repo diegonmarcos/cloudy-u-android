@@ -26,29 +26,23 @@ class GalaxyParityTest {
         assertEquals(tabs, Tabs.default(worlds, tabs).open)
     }
 
-    @Test fun theCardDeclaresGalaxiesAndFavsAndNoOtherRow() {
+    /** The rows are build.json's, their worlds the published list's (the APK bakes none, GalaxyListTest). */
+    @Test fun theCardHasGalaxiesAndFavsAndNoOtherRow() {
         val s = galaxy()
         assertEquals("horizontal_two_rows", s.getString("nav_mode"))
-        val labels = s.getJSONArray("pages").objects().associate { it.getString("id") to it.getString("label") }
-        val rows = s.getJSONArray("groups").objects().map { g ->
-            Triple(g.getString("id"), g.getString("label"), g.getJSONArray("pages").let { a -> (0 until a.length()).map { labels.getValue(a.getString(it)) } })
+        val pages = s.getJSONArray("pages").objects().map { NavPage(it.getString("id"), it.getString("label"), it.getString("icon")) }
+        val groups = s.getJSONArray("groups").objects().map { g ->
+            NavGroup(g.getString("id"), g.getString("label"), g.getJSONArray("pages").let { a -> (0 until a.length()).map { i -> pages.first { it.id == a.getString(i) } } })
         }
+        val declared = NavSection("galaxy", "Galaxy", "public", pages, rows = SecondRowMode.ManyRows, groups = groups)
+        val rows = GalaxyRows.section(declared, GalaxyList.parse(source("../test/fixtures/worlds.json")))
         assertEquals(listOf(
-            Triple("galaxys", "Galaxies", listOf("Galaxy", "Galaxy Earth", "Galaxy Gaia", "Galaxy X1")),
-            Triple("favs", "Favs", listOf("Cyber City Orion", "floor796", "Messenger")),
-        ), rows)
-        // every world the published list names has a declared tab in its own group, with its name
-        GalaxyList.parse(source("../test/fixtures/worlds.json")).filter { it.id in labels }.forEach { assertEquals(it.name, labels[it.id]) }
-        listOf("galaxy", "galaxy-earth", "galaxy-gaia", "galaxy-x1", "floor796", "cyber-city-orion").forEach { assertTrue(it, it in labels) }
-    }
-
-    @Test fun aWorldTheListAddsJoinsItsRow() {
-        val a = NavPage("galaxy", "Galaxy", "public")
-        val s = NavSection("galaxy", "Galaxy", "public", listOf(a), rows = SecondRowMode.ManyRows, groups = listOf(NavGroup("galaxys", "Galaxies", listOf(a))))
-        val list = listOf(GalaxyWorld("galaxy", "Galaxy", "galaxys", "https://h.example/a/", "origin"), GalaxyWorld("new", "New", "galaxys", "https://h.example/n/", "origin"))
-        val rows = GalaxyRows.section(s, list)
-        assertEquals(listOf("galaxy", "new"), rows.groups.single().pages.map { it.id })
-        assertEquals(listOf("galaxy", "new"), rows.pages.map { it.id })
+            "Galaxies" to listOf("Galaxy", "Galaxy Earth", "Galaxy Gaia", "Galaxy X1"),
+            "Favs" to listOf("floor796", "Cyber City Orion", "Messenger"),
+        ), rows.groups.map { g -> g.label to g.pages.map { it.label } })
+        assertEquals(rows.groups.flatMap { it.pages }, rows.pages)
+        // before the list is read the declared tabs stand alone
+        assertEquals(pages, GalaxyRows.section(declared, emptyList()).pages)
     }
 
     @Test fun everyStoreFilterIsATabOfItsRow() {
