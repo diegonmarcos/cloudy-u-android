@@ -608,6 +608,120 @@
         ]
       },
       {
+        "id": "code",
+        "label": "Code",
+        "icon": "code",
+        "_doc": "GENERATED from ac_cloud-code/build.json::ui by tools/derive-code-pages.py; do not edit by hand.",
+        "link_app": "com.diegonmarcos.code",
+        "pages": [
+          {
+            "id": "code_workspace",
+            "label": "Workspace",
+            "icon": "folder_open",
+            "link": "acode://page/workspace",
+            "pages": [],
+            "links": []
+          },
+          {
+            "id": "code_editor",
+            "label": "Editor",
+            "icon": "code",
+            "link": "acode://page/editor",
+            "pages": [],
+            "links": []
+          },
+          {
+            "id": "code_agent",
+            "label": "Agent",
+            "icon": "psychology",
+            "link": "acode://page/agent",
+            "pages": [],
+            "links": [
+              {
+                "id": "code_agent_chat",
+                "label": "Chat",
+                "icon": "chat",
+                "link": "acode://page/chat"
+              },
+              {
+                "id": "code_agent_bat",
+                "label": "Batches",
+                "icon": "documents",
+                "link": "acode://page/bat"
+              },
+              {
+                "id": "code_agent_mdl",
+                "label": "Models",
+                "icon": "apps",
+                "link": "acode://page/mdl"
+              }
+            ]
+          },
+          {
+            "id": "code_changes",
+            "label": "Changes",
+            "icon": "compare_arrows",
+            "link": "acode://page/changes",
+            "pages": [],
+            "links": []
+          },
+          {
+            "id": "code_run",
+            "label": "Run",
+            "icon": "play_circle",
+            "link": "acode://page/run",
+            "pages": [],
+            "links": [
+              {
+                "id": "code_run_browser",
+                "label": "Browser",
+                "icon": "public",
+                "link": "acode://page/browser"
+              },
+              {
+                "id": "code_run_myterminal",
+                "label": "MyTerminal",
+                "icon": "terminal",
+                "link": "acode://page/myterminal"
+              }
+            ]
+          },
+          {
+            "id": "code_backlog",
+            "label": "Backlog",
+            "icon": "description",
+            "link": "acode://page/backlog",
+            "pages": [],
+            "links": [
+              {
+                "id": "code_backlog_sts",
+                "label": "Status",
+                "icon": "checklist",
+                "link": "acode://page/sts"
+              },
+              {
+                "id": "code_backlog_prj",
+                "label": "Project",
+                "icon": "folder",
+                "link": "acode://page/prj"
+              },
+              {
+                "id": "code_backlog_pry",
+                "label": "Priority",
+                "icon": "report",
+                "link": "acode://page/pry"
+              },
+              {
+                "id": "code_backlog_eff",
+                "label": "Effort",
+                "icon": "bolt",
+                "link": "acode://page/eff"
+              }
+            ]
+          }
+        ]
+      },
+      {
         "id": "configs",
         "label": "Settings",
         "icon": "settings",

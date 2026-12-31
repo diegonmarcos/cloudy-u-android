@@ -268,6 +268,8 @@
     <string name="sp_catalog_missing">The ML catalogue is not served yet (Cloud Store serves it): only the gateway rows are listed.</string>
     <string name="sp_quota_set">Quota set to %1$s</string>
     <!-- #2503 Models > Router -->
+    <string name="code_opens">Each page opens in Cloud Code</string>
+    <string name="code_missing">Cloud Code is not installed: get it from the Cloud Store</string>
     <string name="router_checking">Checking the router</string>
     <string name="router_no_door">No address is declared or reachable from this build</string>
     <string name="router_up">up</string>

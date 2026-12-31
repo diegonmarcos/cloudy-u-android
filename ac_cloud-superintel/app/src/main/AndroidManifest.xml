@@ -23,6 +23,8 @@
     <!-- Profile at the top right opens Cloud Account (com.diegonmarcos.cloudaccount.OPEN, libs:bottomnav AccountLaunch). -->
     <queries>
         <package android:name="com.diegonmarcos.cloudaccount" />
+        <!-- #2503 the Code section opens Cloud Code's pages and says when it is not installed. -->
+        <package android:name="com.diegonmarcos.code" />
     </queries>
 
     <!-- #2103 SiApp starts the fleet endpoints (FleetBoot: Cloud Account's published mesh/public pairs on the shared transport). -->

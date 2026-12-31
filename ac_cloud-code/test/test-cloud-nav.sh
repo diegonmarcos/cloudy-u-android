@@ -307,6 +307,13 @@ blobs="$(find "$ROOT" -path "$ROOT/node_modules" -prune -o -path "$ROOT/platform
 [ -z "$blobs" ] && ok "no prebuilt native binaries or rootfs images are vendored" \
   || fail "prebuilt binaries vendored without source: $blobs"
 
+# #2503 SuperIntel's Code pages are generated from this app's nav declaration: a change here regenerates them in the same commit.
+if python3 -I "$ROOT/../ac_cloud-superintel/tools/derive-code-pages.py" --check >/dev/null; then
+  ok "SuperIntel's Code pages match this nav (ac_cloud-superintel/tools/derive-code-pages.py)"
+else
+  fail "SuperIntel's Code pages drifted from ui: run ac_cloud-superintel/tools/derive-code-pages.py"
+fi
+
 if [ "$FAIL" -eq 0 ]; then
   printf '  cloud-code nav tester: ALL PASS\n'
 else

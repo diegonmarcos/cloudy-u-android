@@ -71,6 +71,15 @@ export function resolveTarget(tabs, redirects, id) {
 }
 
 /**
+ * #2503 Where an `acode://page/<id>` link lands (another fleet app opening one of Code's pages): {tab, page}, or null
+ * for any other acode:// link or an unknown id.
+ * @param {{module: string, action: string}} link the intent handler's event
+ */
+export function linkTarget(tabs, redirects, link) {
+	return link.module === "page" ? resolveTarget(tabs, redirects, link.action) : null;
+}
+
+/**
  * Width each tab gets on a viewport, and whether that clears the touch floor.
  */
 export function tabWidth(viewportPx, tabCount) {
