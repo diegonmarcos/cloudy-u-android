@@ -86,7 +86,10 @@ data class RingReport(
         return AlarmAlert.plan(AlarmAlert.State(notificationsEnabled, channelImportance, canFullScreen), fullScreenAttached).shows
     }
 
-    internal fun toJson(): JSONObject = JSONObject()
+    /** The report as its stored JSON text; the phone's log line prints it. */
+    fun toJson(): String = toJsonObject().toString()
+
+    internal fun toJsonObject(): JSONObject = JSONObject()
         .put("at", at).put("key", key).put("label", label).put("host", host).put("version", version).put("version_code", versionCode)
         .put("sdk", sdk).put("device", device).put("notifications_enabled", notificationsEnabled).put("channel_importance", channelImportance)
         .put("can_full_screen", canFullScreen).put("full_screen_attached", fullScreenAttached).put("posted", posted).put("checked", checked)
@@ -121,7 +124,7 @@ data class RingReport(
             screenWoke = o.optBoolean("screen_woke"),
         )
 
-        fun encode(list: List<RingReport>): String = JSONArray().apply { list.take(KEEP).forEach { put(it.toJson()) } }.toString()
+        fun encode(list: List<RingReport>): String = JSONArray().apply { list.take(KEEP).forEach { put(it.toJsonObject()) } }.toString()
 
         fun decode(s: String?): List<RingReport> = runCatching {
             val a = JSONArray(s ?: return emptyList())

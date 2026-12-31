@@ -51,7 +51,7 @@ class RingReportTest {
         val r = ok.copy(versionCode = 32_000_000, sdk = 36, device = "samsung SM-A376B", exactAlarms = false, batteryUnrestricted = false,
             activityTried = true, stoppedBy = RingReport.BY_VOLUME_DOWN, stoppedAt = 2000)
         assertEquals(listOf(r), RingReport.decode(RingReport.encode(listOf(r))))
-        val o = r.toJson()
+        val o = r.toJsonObject()
         assertEquals("OK", o.getString("step"))
         assertEquals("FULL_SCREEN", o.getString("shows"))
         assertEquals("com.diegonmarcos.cloudagenda", o.getString("host"))

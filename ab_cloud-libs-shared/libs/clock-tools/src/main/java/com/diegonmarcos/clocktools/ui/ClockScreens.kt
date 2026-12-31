@@ -127,6 +127,11 @@ import com.diegonmarcos.clocktools.ClockLogic
 import com.diegonmarcos.clocktools.ClockNotifications
 import com.diegonmarcos.clocktools.NextCard
 import com.diegonmarcos.clocktools.ClockTools
+import com.diegonmarcos.clocktools.dayBit
+import com.diegonmarcos.clocktools.daysText
+import com.diegonmarcos.clocktools.nextAlarm
+import com.diegonmarcos.clocktools.sleepWindow
+import com.diegonmarcos.clocktools.week
 import com.diegonmarcos.clocktools.R
 import com.diegonmarcos.clocktools.Stopwatch
 import com.diegonmarcos.clocktools.TimerState
