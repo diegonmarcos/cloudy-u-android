@@ -233,6 +233,8 @@ private fun Blocks(platform: AppPlatform, blocks: List<JsonObject>, title: Strin
                     Titles(o)
                     WebQrLinks(platform, o)
                 }
+                // a gated screen that shares its page with other blocks (Memory under its note)
+                "fragment" -> SIGNED_OUT_FRAGMENTS[o.str("id")]?.let { SignedOut(title, o.str("id"), it) } ?: NotInWeb(title, o.str("id"))
                 else -> NotInWeb(title, o.str("kind"))
             }
         }
