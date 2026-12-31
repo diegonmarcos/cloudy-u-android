@@ -97,6 +97,7 @@ class TrustTest {
         val seen = mutableListOf<FleetRequest>()
         val data = mutableMapOf<String, String>()
         var published = false
+        var asksSignIn = false
         override suspend fun send(request: FleetRequest): FleetReply {
             seen += request
             val path = URLDecoder.decode(request.url.removePrefix(API).substringBefore('?'), "UTF-8")
@@ -109,7 +110,7 @@ class TrustTest {
                 }
                 path == "/keys/query" -> FleetReply(200, if (published) """{"master_keys":{"@me:h":{}}}""" else "{}")
                 path == "/keys/device_signing/upload" ->
-                    if ("\"auth\"" !in body) FleetReply(401, """{"session":"u1","flows":[{"stages":["m.login.password"]}]}""")
+                    if (asksSignIn) FleetReply(401, """{"session":"u1","params":{"m.oauth":{"url":"https://m.example.org/account"}}}""")
                     else FleetReply(200, "{}").also { published = true }
                 path == "/sync" -> FleetReply(200, """{"next_batch":"n1"}""")
                 path == "/room_keys/version" -> FleetReply(200, """{"version":"1","algorithm":"m.megolm_backup.v1.curve25519-aes-sha2","auth_data":{"public_key":"public"}}""")
@@ -125,21 +126,27 @@ class TrustTest {
     private val matrix = Matrix(server, MatrixSession(SERVER, "@me:h", "t", device = "D1"), Door(engine), MemoryKvStore())
     private suspend fun trust() = matrix.trust()!!
 
-    @Test fun `cross-signing is published with the password and its keys leave only sealed`() = runBlocking {
+    @Test fun `cross-signing is published by the session and its keys leave only sealed`() = runBlocking {
         val trust = trust()
         assertEquals(Signing.NONE, trust.signing())
-        val asked = runCatching { trust.setUp("", "", "backup-key") }.exceptionOrNull() as ApiError
-        assertEquals(MatrixTrust.PASSWORD_ASKED, asked.message)
-        assertTrue(server.data.isEmpty())
-        assertEquals(RECOVERY, trust.setUp("", "hunter2", "backup-key"))
+        assertEquals(RECOVERY, trust.setUp("", "backup-key"))
         assertEquals(Signing.HERE, trust.signing())
         assertTrue(server.data.keys.containsAll(SIGNING_SECRETS + BACKUP_SECRET + "m.secret_storage.default_key"))
         val clear = SIGNING_KEYS.values + "base64-of-backup-key" + RECOVERY
         assertTrue(server.seen.none { r -> clear.any { it in r.body.orEmpty() } })
     }
 
+    @Test fun `a server that wants a sign-in is refused, with no password sent and nothing stored`() = runBlocking {
+        server.asksSignIn = true
+        val refused = runCatching { trust().setUp("", "backup-key") }.exceptionOrNull() as ApiError
+        assertEquals(MatrixTrust.SIGN_IN_ASKED + " https://m.example.org/account", refused.message)
+        assertEquals(1, server.seen.count { "device_signing" in it.url })
+        assertTrue(server.seen.none { "password" in it.body.orEmpty() })
+        assertTrue(server.data.isEmpty())
+    }
+
     @Test fun `the recovery key opens the stored secrets on another device, a wrong one does not`() = runBlocking {
-        trust().setUp("", "hunter2", "backup-key")
+        trust().setUp("", "backup-key")
         engine.held = false
         engine.log.clear()
         assertEquals(Signing.ELSEWHERE, trust().signing())

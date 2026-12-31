@@ -8,7 +8,6 @@
     "ac_cloud-calc/build.sh",
     "ac_cloud-camera/build.sh",
     "ac_cloud-canvas/build.sh",
-    "ac_cloud-drive/build.sh",
     "ac_cloud-kg-store/build.sh",
     "ac_cloud-mail/build.sh",
     "ac_cloud-me/build.sh",
