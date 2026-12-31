@@ -265,7 +265,7 @@
     },
     "ac_cloud-search": {
       "first_test": "#779 NEW APP; #1472 re-cut to the tabs Scrappers, Research, CGC Search, Image, Videos, 3D Models (News, Shopping and Brokers removed). Has 1 shell tester (test-search-shell.sh: declared subpage kinds vs the page dispatch both ways; the icon vocabulary; every enabled source's parser is a dispatch branch and no branch is dead; one network door (core/Engine.kt UrlHttp) and one token door (data/Account.kt, never logging or storing); the debug routes; no sample data or colour literal ships; the six-tab island and its sample pages; S16 keeps News, Shopping, Brokers, the Things/Calculators/Analysis/Feed pages and the location permission from coming back - each guard proven red by a planted mutation) and JVM suites: core (PIT-gated) - ParsersTest (Openverse, Internet Archive, TVMaze and Open Library, each against a response saved from the real source), FiltersTest, EngineTest (cache TTL, stale-offline fallback, errors, a real local HTTP server for UrlHttp), ChatTest, ConfigTest (this build.json, and every dangling reference refused), the agents and CGC suites; app - SearchShellTest (Robolectric: every vertical reached, the six tabs and their sample pages, an image listing from a fake source, the chat refusing to send without a token, the theme toggle, the debug routes). NOT COVERED: the live sources themselves (an API that changes shape fails on the phone first; /api/search/query shows it), the OpenRouter round trip with a real token, and how the glass design looks on a real screen.",
-      "shell_testers": 5,
+      "shell_testers": 4,
       "ship_has_published_nothing_guard": true,
       "ship_runs_testers": true,
       "unit_task_declared": true,
