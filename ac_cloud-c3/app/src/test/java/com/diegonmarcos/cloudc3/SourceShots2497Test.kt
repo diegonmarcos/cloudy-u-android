@@ -15,6 +15,7 @@ import com.diegonmarcos.superapp.fleetconfigs.FleetBuildOption
 import com.diegonmarcos.superapp.fleetconfigs.FleetConfigs
 import com.diegonmarcos.superapp.fleetconfigs.FleetHost
 import com.diegonmarcos.superapp.fleetconfigs.FleetOs
+import com.diegonmarcos.superapp.fleetconfigs.FleetReply
 import com.diegonmarcos.superapp.fleetconfigs.FleetSourcePage
 import com.diegonmarcos.superapp.fleetconfigs.FleetSourceTags
 import com.diegonmarcos.superapp.fleetconfigs.UpdateDecl
@@ -83,6 +84,8 @@ class SourceShots2497Test {
                     decl, c, FleetHost(FleetOs.Android, FleetArch.Arm),
                     get = { if ("releases/tags" in it) release else """{"android":{"version_name":"0.3.0-dev"}}""" },
                     commitOf = { "85fb17c4bd3a54c360ce21eecf5d152cf3c4dcd5" },
+                    // on Android each asset's own sidecar is asked (no release JSON): the three published ones answer, every other one is a 404
+                    probe = { url -> if (names.any { url.endsWith("/$it.source") }) FleetReply(200, "85fb17c4bd3a54c360ce21eecf5d152cf3c4dcd5") else FleetReply(404) },
                 )
             }
         }
