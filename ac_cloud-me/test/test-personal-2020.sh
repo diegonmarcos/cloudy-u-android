@@ -90,7 +90,7 @@ mut P2 "a new Pers page exists that the portfolio does not represent" "${BJ}P['p
 mut P2 "the portfolio drops an existing Pers page (Theater)" "${SN}d['entries']=[e for e in d['entries'] if e['id']!='theater'];$WP"
 mut P2 "the portfolio keeps an entry that is no Pers page" "${SN}d['entries'].append({'id':'ghost','group':'refs','label':'Ghost','visibility':'public','target':'page:pers/ghost'});$WP"
 mut P2 "an entry opens another section" "${SN}X['shelf']['target']='page:buro/shelf';$WP"
-mut P2 "an entry sits under another row than the nav's" "${SN}X['dms-top']['group']='profiles';$WP"
+mut P2 "an entry sits under another row than the nav's" "${SN}X['pers-vcard-personal']['group']='profiles';$WP"
 mut P2 "the moved DD loses its alias to Buro (#2050)" "${BJ}d['ui']['renamed']['pages'].pop('pers/dd');$WP"
 mut P2 "the moved DD aliases to a page that is gone (#2050)" "${BJ}d['ui']['renamed']['pages']['pers/dd']='buro/gone';$WP"
 mut P3 "Health is published" "${SN}X['trk-health']['visibility']='public';$WP"

@@ -33,7 +33,6 @@ import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsButtons
 import com.diegonmarcos.superapp.bottomnav.NavDecl
 import com.diegonmarcos.superapp.updater.Updater
 import com.diegonmarcos.superapp.updater.UpdateProgress
-import com.diegonmarcos.superapp.wallet.LinkVcard
 import com.diegonmarcos.superapp.wallet.WalletFragment
 
 /**
@@ -108,7 +107,6 @@ class MainActivity : AppCompatActivity(), WalletHost {
 
     override fun onOpenVcard() { cardOpen = true }
 
-    override val linkVcards: List<LinkVcard> get() = LinkVcard.parse(BuildConfig.UI_VCARDS)
 
     @Composable
     override fun Frame(current: String, open: (section: String) -> Unit, content: @Composable () -> Unit) {

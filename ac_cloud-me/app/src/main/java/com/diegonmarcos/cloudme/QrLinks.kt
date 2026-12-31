@@ -1,5 +1,6 @@
 package com.diegonmarcos.cloudme
 
+import com.diegonmarcos.superapp.vcard.QrCode
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent

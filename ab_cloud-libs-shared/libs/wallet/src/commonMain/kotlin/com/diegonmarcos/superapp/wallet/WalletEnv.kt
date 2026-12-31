@@ -20,6 +20,8 @@ interface WalletEnv {
     val prefs: WalletPrefs
     /** assets/wallet.json of the app, the one declaration of the mock records. */
     val walletJson: String
+    /** #2514 libs:vcard's declaration of the two VCards. */
+    val vcardsJson: String get() = ""
     val versionName: String
     val packageName: String
 

@@ -34,8 +34,6 @@ interface WalletHost {
      *  there (libs:ui-nav-bars); a host without them (the SuperApp) draws nothing. */
     @Composable
     fun ConfigExtra() {}
-    /** #2489 the VCards Cloud Me's Lnktree > Connect pages declare. */
-    val linkVcards: List<LinkVcard> get() = emptyList()
     /** #2489 the Home tab: the #2484 icon grid of [sections], drawn by the host (libs:ui-nav-bars). */
     @Composable
     fun HomeGrid(sections: List<NavSection>, onOpen: (section: String, page: String) -> Unit) {}

@@ -42,6 +42,7 @@ class WalletAndroidEnv(private val ctx: Context) : WalletEnv {
         override fun clear() { store.edit().clear().apply() }
     }
 
+    override val vcardsJson: String by lazy { com.diegonmarcos.superapp.vcard.vcardDeclaration(ctx) }
     override val walletJson: String by lazy {
         runCatching { ctx.assets.open("wallet.json").bufferedReader().use { it.readText() } }.getOrDefault("{}")
     }

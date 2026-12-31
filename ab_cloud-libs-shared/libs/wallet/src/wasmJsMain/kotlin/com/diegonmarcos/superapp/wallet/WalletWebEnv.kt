@@ -52,6 +52,7 @@ private external fun jsEncode(s: String): String
 class WalletWebEnv(
     override val prefs: WalletPrefs,
     override val walletJson: String,
+    override val vcardsJson: String,
     private val openMeApp: () -> Unit,
 ) : WalletEnv {
     override val versionName = "web"

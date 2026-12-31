@@ -61,8 +61,8 @@ class WebUi2035Test {
         assertEquals(1, closed)
     }
 
-    @Test fun `the Websites page draws a card per site with its code, its address and Open, Copy, Download`() {
-        val block = org.json.JSONArray(BuroLlcTestData.text("data/ui/prof/contact-websites.json")).getJSONObject(0)
+    @Test fun `a qr_links block draws a card per site with its code, its address and Open, Copy, Download`() {
+        val block = org.json.JSONObject("""{"kind":"qr_links","items":[{"link":"lnktree-default"},{"link":"prof-professional"},{"link":"social-linkedin"}]}""")
         val links = MeLinks.parse(BuroLlcTestData.text("data/web/me-links.json"))
         compose.setContent { androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) { QrLinksBlock(block, links) } }
         compose.waitForIdle()

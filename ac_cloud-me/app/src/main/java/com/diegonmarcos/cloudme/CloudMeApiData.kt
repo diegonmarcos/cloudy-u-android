@@ -52,9 +52,13 @@ object CloudMeApiData {
             asset.endsWith(".json") && asset.startsWith("wallet/") -> flat(asset)
             asset.startsWith("health_") && asset.endsWith(".json") && !asset.contains('/') -> flat(asset)
             asset in setOf("repos.outline.json", "roadmap-tree.json", "vault-rows.json") -> "repos-$asset"
+            asset == PERSONAL_VCARD -> asset
             else -> null
         }
     }
+
+    /** #2514 the contact's private values (the served dataset personal/qrcodes): cloud-me-api or the cached copy, never baked. */
+    const val PERSONAL_VCARD = "qrcodes.json"
 
     private fun cacheFile(ctx: Context, remote: String) = File(File(ctx.filesDir, CACHE), remote)
 
@@ -64,7 +68,7 @@ object CloudMeApiData {
             val f = cacheFile(ctx, r)
             if (f.isFile) runCatching { f.readText() }.getOrNull()?.takeIf { it.isNotBlank() }?.let { return it }
         }
-        if (asset in PRIVATE_ASSETS) return ""
+        if (asset in PRIVATE_ASSETS || asset == PERSONAL_VCARD) return ""
         return ctx.assets.open(asset).bufferedReader().use { it.readText() }
     }
 
@@ -75,7 +79,7 @@ object CloudMeApiData {
             if (n.contains('.')) listOf(q) else walk(q)
         }
         val flat = (ctx.assets.list("") ?: emptyArray()).toList()
-        return (walk("wallet") + flat + PRIVATE_ASSETS).filter { remoteName(it) != null }
+        return (walk("wallet") + flat + PRIVATE_ASSETS + PERSONAL_VCARD).filter { remoteName(it) != null }
     }
 
     fun url(base: String, remote: String): String = "$base/me/repos/$REPO/file?path=" + Uri.encode("$DIR/$remote")

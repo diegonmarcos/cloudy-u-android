@@ -178,27 +178,6 @@
       "label": "VCard Personal",
       "visibility": "external",
       "target": "page:pers/pers-vcard-personal"
-    },
-    {
-      "id": "dms-top",
-      "group": "connect",
-      "label": "DMs",
-      "visibility": "public",
-      "target": "page:pers/dms-top"
-    },
-    {
-      "id": "pers-websites",
-      "group": "connect",
-      "label": "Websites",
-      "visibility": "external",
-      "target": "page:pers/pers-websites"
-    },
-    {
-      "id": "pers-qrcode",
-      "group": "connect",
-      "label": "QR Codes",
-      "visibility": "external",
-      "target": "page:pers/pers-qrcode"
     }
   ]
 }

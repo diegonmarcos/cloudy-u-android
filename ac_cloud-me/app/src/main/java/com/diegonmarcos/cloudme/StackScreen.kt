@@ -1,5 +1,8 @@
 package com.diegonmarcos.cloudme
 
+import com.diegonmarcos.superapp.vcard.VCardView
+import com.diegonmarcos.superapp.vcard.VCards
+import com.diegonmarcos.superapp.vcard.vcardDeclaration
 import android.content.Context
 import android.graphics.drawable.BitmapDrawable
 import androidx.compose.foundation.Image
@@ -103,6 +106,7 @@ private fun Block(o: JSONObject) {
             Titles(shared)
             QrLinksBlock(o)
         }
+        "vcard" -> VCardBlock(o.optString("id"))
         "about" -> AboutCard(o)
         "permissions" -> PermissionsCard(shared)
         // Per section: one row, two rows or the side menu (persisted in nav_modes, part of the backup).
@@ -118,6 +122,17 @@ private fun Block(o: JSONObject) {
         "fragment" -> Unit
         else -> o.optString("title").takeIf { it.isNotBlank() }?.let { Heading(it) }
     }
+}
+
+/** #2514 the two-sided VCard [id]: public values from libs:vcard's declaration, private ones from the served dataset (read again when a sync ends). */
+@Composable
+private fun VCardBlock(id: String) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val synced = CloudMeApiData.version
+    androidx.compose.runtime.LaunchedEffect(Unit) { CloudMeApiData.sync(ctx) }
+    val data = remember(synced) { CloudMeApiData.text(ctx, CloudMeApiData.PERSONAL_VCARD).ifBlank { null } }
+    val card = remember(data) { VCards.parse(vcardDeclaration(ctx), data).firstOrNull { it.id == id } } ?: return
+    VCardView(card, notice = if (data == null) "Phone, address and birthday are not synced yet: they come from your account." else null)
 }
 
 /** A square photo grid, three across — the shape a picture feed has. Coil

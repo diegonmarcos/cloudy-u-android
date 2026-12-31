@@ -1,4 +1,4 @@
-package com.diegonmarcos.cloudme
+package com.diegonmarcos.superapp.vcard
 
 /**
  * #2490 the QR code of the Websites cards, encoded in common code so the APK and the web page draw the same one (byte mode, error

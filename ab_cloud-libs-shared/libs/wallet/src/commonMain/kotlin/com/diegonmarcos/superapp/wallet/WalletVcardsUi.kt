@@ -1,7 +1,6 @@
 package com.diegonmarcos.superapp.wallet
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -13,6 +12,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import com.diegonmarcos.superapp.vcard.VCardView
+import com.diegonmarcos.superapp.vcard.VCards
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -21,33 +24,39 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+/** #2514 the VCards tab: the two two-sided cards of libs:vcard (the ones Cloud Me shows), over the served contact. */
+@Composable
+internal fun WalletVcardsTab() {
+    val env = LocalWalletEnv.current
+    val served by env.qrManifest()
+    val cards = remember(served) { if (env.vcardsJson.isBlank()) emptyList() else VCards.parse(env.vcardsJson, served?.text) }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        cards.forEach { VCardView(it, notice = if (served?.text == null) "Phone, address and birthday are not served yet: they come from your account." else null) }
+    }
+}
+
 /**
- * #2489 one side of a VCard on a plain image: the front names it, the back is its QR code — the Lnktree page for a declared
- * Connect VCard (tap opens it), the served contact's vCard for the business and imported ones.
+ * #2489 one side of a stored VCard record on a plain image: the front names it, the back is the served contact's vCard code.
  */
 @Composable
 internal fun VcardFace(card: WalletStore.Card, back: Boolean, modifier: Modifier = Modifier) {
     val env = LocalWalletEnv.current
     val contact by env.contact()   // #1562 async: the served contact replaces the plain card once Cloud Account serves it
-    val own = card.kind != "vcard_link"
     Box(modifier.clip(RoundedCornerShape(16.dp))) {
         PlainImage("vcard", back = back, modifier = Modifier.fillMaxSize())
         if (back) {
-            val payload = if (own) contact?.let(::vcardPayload).orEmpty() else card.barcode
-            val open = if (own) Modifier else Modifier.clickable { env.openUrl(card.barcode) }
+            val payload = contact?.let(::vcardPayload).orEmpty()
             if (payload.isNotBlank()) {
-                env.QrImage(payload, "vCard QR", Modifier.align(Alignment.Center).size(150.dp).then(open).background(Color.White).padding(4.dp))
+                env.QrImage(payload, "vCard QR", Modifier.align(Alignment.Center).size(150.dp).background(Color.White).padding(4.dp))
             } else {
                 Text("Contact not served yet", color = Color.White, fontSize = 13.sp, modifier = Modifier.align(Alignment.Center))
             }
         } else {
             Column(Modifier.fillMaxSize().padding(20.dp)) {
-                Text(contact?.displayName?.takeIf { own } ?: card.brand, color = Color.White, fontSize = 18.sp,
-                    fontWeight = FontWeight.SemiBold)
-                Text(if (own) card.brand else "Lnktree · Connect", color = Color(0xCCFFFFFF), fontSize = 13.sp)
+                Text(contact?.displayName ?: card.brand, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                Text(card.brand, color = Color(0xCCFFFFFF), fontSize = 13.sp)
                 Spacer(Modifier.weight(1f))
-                Text(contact?.fullCardTagline()?.takeIf { own } ?: card.tagline, color = Color(0xCCFFFFFF), fontSize = 10.sp,
-                    lineHeight = 13.sp, maxLines = 6)
+                Text(contact?.fullCardTagline() ?: card.tagline, color = Color(0xCCFFFFFF), fontSize = 10.sp, lineHeight = 13.sp, maxLines = 6)
             }
         }
     }

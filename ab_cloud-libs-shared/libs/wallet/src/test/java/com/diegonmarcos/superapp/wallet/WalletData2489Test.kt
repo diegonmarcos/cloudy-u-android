@@ -45,15 +45,9 @@ class WalletData2489Test {
     }
 
     @Test
-    fun `VCards hold the business and imported ones and the declared links, under every filter`() {
-        val links = LinkVcard.parse("a|VCard Personal|https://x/p;b|VCard Professional|https://x/q").map { it.card() }
-        for (filter in CountryFilter.entries) {
-            assertEquals(
-                listOf("vcard_imported_1", "vcard_profile", "a", "b"),
-                vcardCards(cards + links, filter).map { it.id },
-            )
-        }
-        assertTrue(idCards(cards + links, CountryFilter.All).none { it.kind in vcardKinds })
+    fun `VCards hold the business and imported records, under every filter`() {
+        for (filter in CountryFilter.entries) assertEquals(listOf("vcard_imported_1", "vcard_profile"), vcardCards(cards, filter).map { it.id })
+        assertTrue(idCards(cards, CountryFilter.All).none { it.kind in vcardKinds })
     }
 
     @Test

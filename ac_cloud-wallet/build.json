@@ -48,6 +48,7 @@
       "depends_on": [
         "libs:core",
         "libs:wallet",
+        "libs:vcard",
         "libs:updater",
         "libs:bottomnav",
         "libs:ui-icons",
@@ -74,6 +75,7 @@
       "dir": "../ab_cloud-libs-shared/libs/fleetconfig-model",
       "type": "library"
     },
+    "libs:vcard": {"dir": "../ab_cloud-libs-shared/libs/vcard", "type": "library", "_doc": "#2514 the two two-sided VCards, shared with Cloud Me; libs:wallet draws them on its VCards tab."},
     "libs:wallet": {
       "dir": "../ab_cloud-libs-shared/libs/wallet",
       "type": "library"
@@ -194,7 +196,8 @@
       "ui.bottom_nav": "build.json::ui.bottom_nav",
       "ui.default_section": "build.json::ui.default_section",
       "wallet": "app/src/main/assets/wallet.json",
-      "profile": "build.json::ui.profile_default"
+      "profile": "build.json::ui.profile_default",
+      "vcards.json": "../ab_cloud-libs-shared/libs/vcard/data/vcards.json"
     },
     "static_assets": {
       "wallet": ["../ab_cloud-libs-shared/libs/wallet/src/main/assets/wallet"]

@@ -1,5 +1,6 @@
 package com.diegonmarcos.cloudme
 
+import com.diegonmarcos.superapp.vcard.QrCode
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border

@@ -1,5 +1,8 @@
 package com.diegonmarcos.cloudme
 
+import com.diegonmarcos.superapp.vcard.QrCode
+import com.diegonmarcos.superapp.vcard.VCardView
+import com.diegonmarcos.superapp.vcard.VCards
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -238,6 +241,11 @@ private fun Blocks(platform: AppPlatform, blocks: List<JsonObject>, title: Strin
                 in SHARED_BLOCK_KINDS -> SharedBlock(o)
                 "ledger" -> key(o.str("title"), o.str("store")) {
                     if (o.str("view") == "done_plan") ExperiencesView(o, remember { webLedgers(platform) }) else WebLedger(platform, o, inventoryPages)
+                }
+                // #2514 the browser has no sign-in (#2494): the card draws its public values
+                "vcard" -> {
+                    val card = remember(o) { VCards.parse(platform.docs.require(VCards.ASSET), null).firstOrNull { it.id == o.str("id") } }
+                    if (card != null) VCardView(card, notice = "Phone, address and birthday show in Cloud Me on Android: the browser has no sign-in.")
                 }
                 "qr_links" -> {
                     Titles(o)

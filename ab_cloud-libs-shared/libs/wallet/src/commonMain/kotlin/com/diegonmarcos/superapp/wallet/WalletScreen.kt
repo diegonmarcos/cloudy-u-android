@@ -62,8 +62,7 @@ private fun WalletContent(modeState: MutableState<WalletMode>, env: WalletEnv, h
         val (vc, rest) = raw.partition { it.kind == "vcard" }
         vc + rest
     }
-    val links = remember(host) { host?.linkVcards.orEmpty().map { it.card() } }
-    var cards by remember { mutableStateOf(orderedCards(WalletStore.all(env) + links)) }
+    var cards by remember { mutableStateOf(orderedCards(WalletStore.all(env))) }
     var mode  by modeState
     // #868 the bar and the Events strip are build.json::ui, as the host baked it; the wallet opens on
     // ui.default_section.
@@ -80,7 +79,7 @@ private fun WalletContent(modeState: MutableState<WalletMode>, env: WalletEnv, h
     var bookingsShowArchive by remember { mutableStateOf(false) }
     var showAddSheet        by remember { mutableStateOf(false) }
 
-    val refresh: () -> Unit = { cards = orderedCards(WalletStore.all(env) + links) }
+    val refresh: () -> Unit = { cards = orderedCards(WalletStore.all(env)) }
 
     // ── Tab filtering ──────────────────────────────────────────────────────
     val bankingKinds = setOf("credit", "debit", "virtual_debit")
@@ -189,11 +188,7 @@ private fun WalletContent(modeState: MutableState<WalletMode>, env: WalletEnv, h
                         }
                     }
                     else -> when (tab) {
-                        WalletTab.Vcards -> WalletDocumentsTab(
-                            cards = cardsForTab,
-                            vcards = true,
-                            onCardTap = { mode = WalletMode.Full(it.id) },
-                        )
+                        WalletTab.Vcards -> WalletVcardsTab()
                         WalletTab.Home -> host?.HomeGrid(
                             nav.sections.filter { it.id != WalletTab.Home.section },
                             onHomeTile,

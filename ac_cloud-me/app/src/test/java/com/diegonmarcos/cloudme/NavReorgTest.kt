@@ -45,8 +45,8 @@ class NavReorgTest {
     @Test fun `Pers is Profiles Media Astro over Achieves Geo to By 50 over Trackers Nav Health Money Media, with Health holding the whole former Health section`() {
         val pers = Sections.byId("pers")!!
         // #1976 one flat strip of pages, drawn as the two declared rows (nav_mode horizontal_two_rows, groups)
-        assertEquals(listOf("Personal", "DMs", "Media", "Social", "Astro", "Prakriti", "Heritage", "Geo", "Endurance", "Personal Growth", "Community", "By 30", "By 40", "By 50", "Nav", "Health", "Money", "Media", "Shelf", "Vinyl", "Bar", "Menu", "Theater", "Articles", "VCard Personal", "Websites", "QR Codes")   /* #2048 the Connect pages */, pers.pages.map { it.label })
-        assertEquals(listOf(listOf("Profiles", "personal-hub", "pers-profiles", "social", "astro", "prakriti", "heritage"), listOf("Achieves", "geo", "endurance", "growth", "community", "by30", "by40", "by50"), listOf("Trackers", "trk-nav", "trk-health", "trk-money", "trk-media"), listOf("Refs", "shelf", "vinyl", "bar", "menu", "theater", "articles"), listOf("Connect", "pers-vcard-personal", "dms-top", "pers-websites", "pers-qrcode")),   // #2022 DMs moved to the Connect row; #2048 VCard Personal | DMs | Websites | QR Codes
+        assertEquals(listOf("Personal", "Media", "Social", "Astro", "Prakriti", "Heritage", "Geo", "Endurance", "Personal Growth", "Community", "By 30", "By 40", "By 50", "Nav", "Health", "Money", "Media", "Shelf", "Vinyl", "Bar", "Menu", "Theater", "Articles", "VCard Personal")   /* #2048 the Connect pages */, pers.pages.map { it.label })
+        assertEquals(listOf(listOf("Profiles", "personal-hub", "pers-profiles", "social", "astro", "prakriti", "heritage"), listOf("Achieves", "geo", "endurance", "growth", "community", "by30", "by40", "by50"), listOf("Trackers", "trk-nav", "trk-health", "trk-money", "trk-media"), listOf("Refs", "shelf", "vinyl", "bar", "menu", "theater", "articles"), listOf("Connect", "pers-vcard-personal")),   // #2022 DMs moved to the Connect row; #2048 VCard Personal | DMs | Websites | QR Codes
             pers.nav.rowGroups().map { g -> listOf(g.label) + g.pages.map { it.id } })
         // Media is ONE flat strip, Personal (the mySocials home of the others) first, no Instagram / Social grouping level
         assertEquals(listOf("personal", "story", "ig0", "ig1", "ig2", "face0", "pinterest", "youtube", "tidal", "linkedin", "orkut", "icq", "dms"), ids(pers.page("pers-profiles")!!.pages))
@@ -139,7 +139,8 @@ class NavReorgTest {
             ("buro" to "ids") to ("id" to "ids"), ("buro" to "personal-dd") to ("id" to "personal-dd"), ("buro" to "summary") to ("id" to "ids"), ("buro" to "dd") to ("id" to "personal-dd"),
             ("buro" to "totp") to ("secrets" to "totp"), ("buro" to "certs") to ("secrets" to "certs"), ("buro" to "paycards") to ("money" to "paycards"), ("buro" to "repos") to ("declarative" to "repos"), ("buro" to "backup") to ("declarative" to "backup"), ("buro" to "account") to ("id" to "account"), ("lnktree" to "health") to ("pers" to "health-profile"),
             ("lnktree" to "lt-professional") to ("prof" to "prof-linkedin"), ("lnktree" to "lt-astro") to ("pers" to "astro"), ("lnktree" to "lt-social") to ("pers" to "social"),
-            ("lnktree" to "lt-vcard-professional") to ("prof" to "contact-vcard-professional"), ("lnktree" to "lt-vcard-personal") to ("pers" to "pers-vcard-personal"), ("lnktree" to "lt-qrcode") to ("pers" to "pers-qrcode"), ("lnktree" to "qrcode") to ("pers" to "pers-qrcode"),
+            ("lnktree" to "lt-vcard-professional") to ("prof" to "contact-vcard-professional"), ("lnktree" to "lt-vcard-personal") to ("pers" to "pers-vcard-personal"), ("lnktree" to "lt-qrcode") to ("pers" to "pers-vcard-personal"), ("lnktree" to "qrcode") to ("pers" to "pers-vcard-personal"),
+            ("pers" to "dms-top") to ("pers" to "pers-vcard-personal"), ("pers" to "pers-websites") to ("pers" to "pers-vcard-personal"), ("pers" to "pers-qrcode") to ("pers" to "pers-vcard-personal"), ("prof" to "contact-websites") to ("prof" to "contact-vcard-professional"),
             ("proj" to "pj-home") to ("lnktree" to "pj-home"), ("proj" to "pj-cg-omniverse") to ("lnktree" to "pj-cg-omniverse"),
             ("lnktree" to "lnktree-site") to ("lnktree" to "lt-lnktree-site"), ("proj" to "lnktree-site") to ("lnktree" to "lt-lnktree-site"), ("proj" to "area-unix") to ("lnktree" to "pj-unix"), ("proj" to "area-front") to ("lnktree" to "pj-projects"), ("lnktree" to "area-unix") to ("lnktree" to "lt-area-unix"),
             ("lnktree" to null) to ("lnktree" to null), ("socials" to null) to ("lnktree" to null), ("proj" to null) to ("lnktree" to null),
@@ -179,10 +180,6 @@ class NavReorgTest {
             Triple("prof", "stark", "https://diegonmarcos.github.io/stark/"), Triple("prof", "terrariumsai", "https://diegonmarcos.github.io/terrariumsai/"), Triple("prof", "kombuchaspirits", "https://diegonmarcos.github.io/kombuchaspirits/"), Triple("prof", "wellness-retreats", "https://diegonmarcos.github.io/wellness-retreats/"), Triple("prof", "creativelab-sauna", "https://diegonmarcos.github.io/creativelab-sauna/"), Triple("prof", "education-sustainability", "https://diegonmarcos.github.io/education-sustainability/"),
             Triple("pers", "personal", "https://diegonmarcos.github.io/mySocials/"), Triple("pers", "ig0", "https://diegonmarcos.github.io/mySocials/instagram-diegocnmarcos_.html"),
             Triple("pers", "astro", "https://diegonmarcos.github.io/myAstro/"), Triple("pers", "prakriti", "https://diegonmarcos.github.io/pakriti/"), Triple("lnktree", "lt-lnktree-site", "https://linktree.diegonmarcos.com/"),
-            // #2048 the linktree QR Codes and VCard Personal pages are Pers > Connect
-            Triple("pers", "pers-qrcode", "https://linktree.diegonmarcos.com/qrcode.html"), Triple("pers", "pers-vcard-personal", "https://linktree.diegonmarcos.com/vcard-personal.html"),
-            // #2035 the professional vCard page a second time: Prof > Contact
-            Triple("prof", "contact-vcard-professional", "https://linktree.diegonmarcos.com/vcard-professional.html"),
         )
         for ((section, page, url) in want) {
             val chain = Sections.byId(section)!!.path(page).map { it.id }
@@ -198,7 +195,7 @@ class NavReorgTest {
             val chain = Sections.byId(s)!!.path(p).map { it.id }
             LnktreePages.fromStack(p, JSONArray(BuroLlcTestData.text("data/ui/$s/${chain.joinToString("/")}.json")), cfg)
         }
-        assertEquals(setOf("leafy", "nexus", "stark", "terrariumsai", "kombuchaspirits", "wellness-retreats", "creativelab-sauna", "education-sustainability", "personal", "ig0", "astro", "prakriti", "lt-lnktree-site", "pers-qrcode", "pers-vcard-personal", "contact-vcard-professional"), cached.map { it.id }.toSet())
+        assertEquals(setOf("leafy", "nexus", "stark", "terrariumsai", "kombuchaspirits", "wellness-retreats", "creativelab-sauna", "education-sustainability", "personal", "ig0", "astro", "prakriti", "lt-lnktree-site"), cached.map { it.id }.toSet())
         assertTrue(cfg.cachedSections().containsAll(listOf("pers", "prof", "lnktree")))   // #1951 every section with https pages is cached
     }
 }

@@ -93,6 +93,7 @@ on:
       - "ab_cloud-libs-shared/libs/ui-nav-bars/**"
       - "ab_cloud-libs-shared/libs/updater/**"
       - "ab_cloud-libs-shared/libs/usb-drive/**"
+      - "ab_cloud-libs-shared/libs/vcard/**"
       - "ab_cloud-libs-shared/libs/web-core/**"
       - "ac_cloud-me/**"
       - "!ab_cloud-libs-shared/libs/**/*.md"
@@ -188,6 +189,8 @@ on:
       - "ab_cloud-libs-shared/libs/updater/**/res/**"
       - "ab_cloud-libs-shared/libs/usb-drive/**/assets/**"
       - "ab_cloud-libs-shared/libs/usb-drive/**/res/**"
+      - "ab_cloud-libs-shared/libs/vcard/**/assets/**"
+      - "ab_cloud-libs-shared/libs/vcard/**/res/**"
       - "ab_cloud-libs-shared/libs/web-core/**/assets/**"
       - "ab_cloud-libs-shared/libs/web-core/**/res/**"
       - "!ac_cloud-me/.claude/**"  # claude-excl
@@ -635,6 +638,10 @@ jobs:
           ab_cloud-libs-shared/libs/ui-nav-bars/src/wasmJsMain
           ab_cloud-libs-shared/libs/updater/build.gradle
           ab_cloud-libs-shared/libs/updater/src/commonMain
+          ab_cloud-libs-shared/libs/vcard/build.gradle
+          ab_cloud-libs-shared/libs/vcard/data
+          ab_cloud-libs-shared/libs/vcard/src/commonMain
+          ab_cloud-libs-shared/libs/vcard/src/wasmJsMain
           ab_cloud-libs-shared/web-host
           ac_cloud-calc/app/src/wasmJsMain/composeResources/font
           ac_cloud-me/app

@@ -28,7 +28,6 @@ import com.diegonmarcos.superapp.bottomnav.NavDecl
 import com.diegonmarcos.superapp.bottomnav.NavPage
 import com.diegonmarcos.superapp.bottomnav.NavSection
 import com.diegonmarcos.superapp.bottomnav.PageTabs
-import com.diegonmarcos.superapp.wallet.LinkVcard
 import com.diegonmarcos.superapp.wallet.WalletHost
 import com.diegonmarcos.superapp.wallet.WalletMode
 import com.diegonmarcos.superapp.wallet.WalletPrefs
@@ -55,12 +54,11 @@ fun AppRoot(platform: AppPlatform, start: String?) {
             override fun putInt(key: String, value: Int) = store.putInt(key, value)
             override fun clear() = store.keys().forEach { store.remove(it) }
         }
-        WalletWebEnv(prefs, docs.require("wallet"), openMeApp = { platform.actions.openFleetApp("cloud-me") })
+        WalletWebEnv(prefs, docs.require("wallet"), docs.require("vcards.json"), openMeApp = { platform.actions.openFleetApp("cloud-me") })
     }
     val host = remember {
         object : WalletHost {
             override val nav = NavDecl.parse(docs.require("ui.sections"), docs.require("ui.bottom_nav"), docs.require("ui.default_section"))
-            override val linkVcards = LinkVcard.parse(docs.require("vcards"))
 
             override fun onOpenVcard() { card = true }
             override fun onCheckForUpdates() = Unit

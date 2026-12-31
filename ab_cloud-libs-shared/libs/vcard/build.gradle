@@ -1,0 +1,36 @@
+// libs:vcard (#2514): THE two-sided VCard of the fleet (Cloud Me Prof / Pers > Contact, Cloud Wallet VCards): the card, its QR codes, the .vcf and
+// the download-all zip. data/vcards.json declares both cards; the private values (phone, street, birthday) are NOT here: they come at runtime from
+// the served dataset personal/qrcodes. Kotlin Multiplatform: everything is src/commonMain but copy / save / share / brightness.
+plugins {
+    id 'com.android.library'
+    id 'fleet.kmp.lib'
+    id 'org.jetbrains.kotlin.plugin.compose'
+}
+
+// fleet.kmp.lib applies this too; named here because the module IS multiplatform and the wasm purity guard (W4) reads it from the module
+apply plugin: 'org.jetbrains.kotlin.multiplatform'
+
+android {
+    namespace 'com.diegonmarcos.superapp.vcard'
+    compileSdk 36
+    defaultConfig { minSdk 26 }
+    buildFeatures { compose = true }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    sourceSets.main.assets.srcDirs += file('data')
+}
+
+kotlin {
+    sourceSets {
+        commonMain.dependencies {
+            api 'org.jetbrains.compose.runtime:runtime:1.9.3'
+            api 'org.jetbrains.compose.ui:ui:1.9.3'
+            api 'org.jetbrains.compose.foundation:foundation:1.9.3'
+            implementation 'org.jetbrains.compose.material3:material3:1.9.0'
+            implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'
+            implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0'
+        }
+    }
+}
