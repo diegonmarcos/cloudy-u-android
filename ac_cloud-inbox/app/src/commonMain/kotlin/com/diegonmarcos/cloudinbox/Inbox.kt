@@ -13,6 +13,7 @@ class Inbox(
     private val push: PushDoor? = null,
     val signIn: SignInDoor? = null,
     private val keys: CryptoDoor? = null,
+    val calls: Calls? = null,
 ) {
     private val store = platform.secure("accounts")
 
@@ -21,6 +22,11 @@ class Inbox(
         account(MatrixSession(kept("server"), kept("user"), it, kept("refresh"), kept("client"), kept("endpoint"), kept("revoke"), kept("device")))
     }
         private set
+
+    init {
+        calls?.line = { matrix }
+    }
+
     private fun account(s: MatrixSession) = Matrix(platform.http, s, keys, platform.kv("matrix.sync"), ::keep)
 
     var mattermost: Mattermost? = store.getString("mattermost.token")?.let {
@@ -65,6 +71,7 @@ class Inbox(
     suspend fun refresh() {
         takeSignIn()
         run { matrix?.sync() }
+        calls?.take()
         val first = problem
         run { mattermost?.sync() }
         if (first.isNotEmpty()) problem = first

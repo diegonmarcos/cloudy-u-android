@@ -45,6 +45,12 @@
   },
   "posters": [
     {
+      "path": "ac_cloud-inbox/app/src/androidMain/kotlin/com/diegonmarcos/cloudinbox/AndroidCalls.kt",
+      "kind": "domain_calls",
+      "notify_calls": 1,
+      "why": "#2498 the ringing card of an incoming voice call (the live call's own card is its foreground service's). The person calling, not an alert about the fleet."
+    },
+    {
       "path": "ac_cloud-c3-webserver/src-tauri/gen/android/app/src/main/java/com/diegonmarcos/cloudwebserver/C3AccessibilityService.kt",
       "kind": "ongoing_controls",
       "notify_calls": 1,

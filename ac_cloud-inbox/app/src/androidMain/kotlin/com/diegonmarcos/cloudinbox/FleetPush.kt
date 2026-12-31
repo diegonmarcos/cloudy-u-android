@@ -6,14 +6,18 @@ import android.app.Service
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
 import android.content.pm.ServiceInfo
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.util.Log
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import com.diegonmarcos.fleet.platform.SharedPreferencesStore
 import com.diegonmarcos.superapp.core.BackgroundNet
 import com.diegonmarcos.superapp.core.BackgroundNetHttp
 import com.diegonmarcos.superapp.crash.SafeEncryptedPrefs
@@ -22,6 +26,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.security.SecureRandom
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonElement
 
 private const val PREFS = "cloud_inbox_push"
 private const val TAG = "cloudinbox-push"
@@ -127,6 +132,7 @@ class PushService : Service() {
     }
 
     private fun show(note: PushNote) {
+        if (note.roomId.isNotEmpty()) Handler(Looper.getMainLooper()).post { wake?.invoke() }
         val manager = NotificationManagerCompat.from(this)
         val id = note.key.hashCode()
         if (note.clear) return manager.cancel(id)
@@ -155,8 +161,27 @@ class PushService : Service() {
         val token = accounts.getString("matrix.token", null) ?: return null
         val url = server.trimEnd('/') + "/_matrix/client/v3/rooms/" + encode(note.roomId) + "/event/" + encode(note.eventId)
         val event = parseJson(runBlocking { transfer(url, token, null, "") }?.decodeToString() ?: return null)
+        val sender = event["sender"].str.removePrefix("@").substringBefore(':')
+        if (event["type"].str == "m.call.invite" || sealedCall(accounts, note.roomId, event)) {
+            return note.copy(title = "Incoming call", text = sender)
+        }
         val body = event["content"]["body"].str.ifEmpty { return null }
-        return note.copy(title = event["sender"].str.removePrefix("@").substringBefore(':'), text = body)
+        return note.copy(title = sender, text = body)
+    }
+
+    /** Whether an encrypted event is a call invite, when this phone already holds its key. */
+    private fun sealedCall(accounts: SharedPreferences, room: String, event: JsonElement): Boolean {
+        if (event["type"].str != "m.room.encrypted") return false
+        val user = accounts.getString("matrix.user", null) ?: return false
+        val device = accounts.getString("matrix.device", null) ?: return false
+        return try {
+            val engine = OlmDoor(this, SharedPreferencesStore(accounts)).open(user, device)
+            val clear = runBlocking { engine.decrypt(room, event.toString()) } ?: return false
+            parseJson(clear)["type"].str == "m.call.invite"
+        } catch (e: ApiError) {
+            Log.d(TAG, "not read: ${e.message}")
+            false
+        }
     }
 
     private fun open(): PendingIntent =
@@ -177,6 +202,8 @@ class PushService : Service() {
     companion object {
         @Volatile var running = false
             private set
+        /** Told on the main thread when a push names a room: an incoming call is looked for at once. */
+        var wake: (() -> Unit)? = null
         private const val SERVICE_ID = 0x2498
         /** BackgroundNet job id, declared in build.json::background_network.jobs. */
         private const val JOB = "push-stream"

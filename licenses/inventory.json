@@ -39,24 +39,26 @@
    "Apache-2.0 WITH LLVM-exception AND MIT": 1
   },
   "maven": {
-   "Apache-2.0": 267,
-   "MIT": 29,
-   "NOASSERTION": 15,
+   "Apache-2.0": 271,
+   "MIT": 30,
    "LicenseRef-Google-MLKit-Terms": 14,
-   "BSD-3-Clause": 6,
+   "NOASSERTION": 7,
+   "BSD-3-Clause": 7,
    "EPL-2.0": 4,
    "BSD-2-Clause AND Apache-2.0": 3,
    "GNU Affero General Public License (AGPL) version 3.0 AND Element Commercial License": 3,
+   "Bouncy Castle Licence": 3,
    "BSD": 3,
    "LicenseRef-Android-SDK": 2,
    "Apache-2.0 AND BSD-3-Clause": 2,
-   "Bouncy Castle Licence": 2,
    "Other": 1,
    "BSD-2-Clause": 1,
    "UnRar License": 1,
+   "BSD-3-Clause AND ISC": 1,
    "LicenseRef-Google-Play-Services-Terms": 1,
    "LicenseRef-Google-Play-Core-SDK-Terms": 1,
    "LicenseRef-Google-ARCore-Terms": 1,
+   "EPL 2.0 AND GPL2 w/ CPE AND EDL 1.0": 1,
    "ColorPicker License": 1,
    "EPL-1.0": 1,
    "LGPL-2.1-or-later AND Apache-2.0": 1,
@@ -912,10 +914,13 @@
     "ab_cloud-libs-shared/libs/fleetconfigs-agents",
     "ab_cloud-libs-shared/libs/fleetconfigs-logcat",
     "ab_cloud-libs-shared/libs/fleetconfigs-xray",
+    "ab_cloud-libs-shared/libs/location-client",
     "ab_cloud-libs-shared/libs/news-core",
     "ab_cloud-libs-shared/libs/perms",
+    "ab_cloud-libs-shared/libs/platform",
     "ab_cloud-libs-shared/libs/theme-background",
     "ab_cloud-libs-shared/libs/ui-icons",
+    "ab_cloud-libs-shared/libs/ui-kit",
     "ab_cloud-libs-shared/libs/ui-nav-bars",
     "ab_cloud-libs-shared/libs/updater",
     "ab_cloud-libs-shared/libs/web-core"
@@ -9083,6 +9088,7 @@
    "scope": "build",
    "licence": "Apache-2.0",
    "licence_source": "curated.maven_group_licences[com.android.tools]",
+   "note": "build tooling",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "gitsync"
   },
@@ -9103,6 +9109,7 @@
    "scope": "shipped",
    "licence": "Apache-2.0",
    "licence_source": "curated.maven_group_licences[com.android.tools]",
+   "note": "build tooling",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "maven:com.apollographql.adapters:apollo-adapters-core": {
@@ -9148,8 +9155,8 @@
    ],
    "version": "4.4.2",
    "scope": "catalog",
-   "licence": "NOASSERTION",
-   "licence_source": "no POM found for com.apollographql.apollo:apollo-runtime:4.4.2 in curated.maven_repos",
+   "licence": "MIT",
+   "licence_source": "POM 4.4.2",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "notes"
   },
@@ -9480,13 +9487,12 @@
    "kind": "maven",
    "declared_in": [
     "ab_cloud-libs-shared/libs/account/build.gradle",
-    "ab_cloud-libs-shared/libs/git-core/build.gradle",
     "ac_cloud-myterminal/hub/build.gradle"
    ],
    "version": "0.2.17",
    "scope": "shipped",
-   "licence": "NOASSERTION",
-   "licence_source": "no POM found for com.github.mwiede:jsch:0.2.17 in curated.maven_repos",
+   "licence": "BSD-3-Clause AND ISC",
+   "licence_source": "POM 0.2.17",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "maven:com.github.skydoves:colorpicker-compose": {
@@ -9548,6 +9554,7 @@
    "scope": "shipped",
    "licence": "LicenseRef-Google-Play-Services-Terms",
    "licence_source": "curated.maven_group_licences[com.google.android.gms]",
+   "note": "proprietary Play Services client libraries",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "maven:com.google.android.material:material": {
@@ -9622,6 +9629,7 @@
    "scope": "shipped",
    "licence": "LicenseRef-Google-ARCore-Terms",
    "licence_source": "curated.maven_group_licences[com.google.ar]",
+   "note": "proprietary; Google APIs ToS + ARCore Additional Terms (see ac_cloud-calc/NOTICE.md)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "maven:com.google.auto.service:auto-service": {
@@ -9888,6 +9896,7 @@
    "scope": "shipped",
    "licence": "LicenseRef-Google-MLKit-Terms",
    "licence_source": "curated.maven_group_licences[com.google.mlkit]",
+   "note": "proprietary binary SDK under the ML Kit Terms of Service - not GPL-compatible if linked into a GPL app",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "maven:com.google.mlkit:face-detection": {
@@ -9899,6 +9908,7 @@
    "scope": "shipped",
    "licence": "LicenseRef-Google-MLKit-Terms",
    "licence_source": "curated.maven_group_licences[com.google.mlkit]",
+   "note": "proprietary binary SDK under the ML Kit Terms of Service - not GPL-compatible if linked into a GPL app",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "maven:com.google.mlkit:genai-summarization": {
@@ -9910,6 +9920,7 @@
    "scope": "shipped",
    "licence": "LicenseRef-Google-MLKit-Terms",
    "licence_source": "curated.maven_group_licences[com.google.mlkit]",
+   "note": "proprietary binary SDK under the ML Kit Terms of Service - not GPL-compatible if linked into a GPL app",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "maven:com.google.mlkit:image-labeling": {
@@ -9921,6 +9932,7 @@
    "scope": "shipped",
    "licence": "LicenseRef-Google-MLKit-Terms",
    "licence_source": "curated.maven_group_licences[com.google.mlkit]",
+   "note": "proprietary binary SDK under the ML Kit Terms of Service - not GPL-compatible if linked into a GPL app",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "maven:com.google.mlkit:language-id": {
@@ -9932,6 +9944,7 @@
    "scope": "shipped",
    "licence": "LicenseRef-Google-MLKit-Terms",
    "licence_source": "curated.maven_group_licences[com.google.mlkit]",
+   "note": "proprietary binary SDK under the ML Kit Terms of Service - not GPL-compatible if linked into a GPL app",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "maven:com.google.mlkit:object-detection": {
@@ -9943,6 +9956,7 @@
    "scope": "shipped",
    "licence": "LicenseRef-Google-MLKit-Terms",
    "licence_source": "curated.maven_group_licences[com.google.mlkit]",
+   "note": "proprietary binary SDK under the ML Kit Terms of Service - not GPL-compatible if linked into a GPL app",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "maven:com.google.mlkit:object-detection-custom": {
@@ -9954,6 +9968,7 @@
    "scope": "shipped",
    "licence": "LicenseRef-Google-MLKit-Terms",
    "licence_source": "curated.maven_group_licences[com.google.mlkit]",
+   "note": "proprietary binary SDK under the ML Kit Terms of Service - not GPL-compatible if linked into a GPL app",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "maven:com.google.mlkit:segmentation-selfie": {
@@ -9965,6 +9980,7 @@
    "scope": "shipped",
    "licence": "LicenseRef-Google-MLKit-Terms",
    "licence_source": "curated.maven_group_licences[com.google.mlkit]",
+   "note": "proprietary binary SDK under the ML Kit Terms of Service - not GPL-compatible if linked into a GPL app",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "maven:com.google.mlkit:text-recognition": {
@@ -9978,6 +9994,7 @@
    "scope": "shipped",
    "licence": "LicenseRef-Google-MLKit-Terms",
    "licence_source": "curated.maven_group_licences[com.google.mlkit]",
+   "note": "proprietary binary SDK under the ML Kit Terms of Service - not GPL-compatible if linked into a GPL app",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "maven:com.google.mlkit:text-recognition-chinese": {
@@ -9989,6 +10006,7 @@
    "scope": "shipped",
    "licence": "LicenseRef-Google-MLKit-Terms",
    "licence_source": "curated.maven_group_licences[com.google.mlkit]",
+   "note": "proprietary binary SDK under the ML Kit Terms of Service - not GPL-compatible if linked into a GPL app",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "maven:com.google.mlkit:text-recognition-devanagari": {
@@ -10000,6 +10018,7 @@
    "scope": "shipped",
    "licence": "LicenseRef-Google-MLKit-Terms",
    "licence_source": "curated.maven_group_licences[com.google.mlkit]",
+   "note": "proprietary binary SDK under the ML Kit Terms of Service - not GPL-compatible if linked into a GPL app",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "maven:com.google.mlkit:text-recognition-japanese": {
@@ -10011,6 +10030,7 @@
    "scope": "shipped",
    "licence": "LicenseRef-Google-MLKit-Terms",
    "licence_source": "curated.maven_group_licences[com.google.mlkit]",
+   "note": "proprietary binary SDK under the ML Kit Terms of Service - not GPL-compatible if linked into a GPL app",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "maven:com.google.mlkit:text-recognition-korean": {
@@ -10022,6 +10042,7 @@
    "scope": "shipped",
    "licence": "LicenseRef-Google-MLKit-Terms",
    "licence_source": "curated.maven_group_licences[com.google.mlkit]",
+   "note": "proprietary binary SDK under the ML Kit Terms of Service - not GPL-compatible if linked into a GPL app",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "maven:com.google.mlkit:translate": {
@@ -10033,6 +10054,7 @@
    "scope": "shipped",
    "licence": "LicenseRef-Google-MLKit-Terms",
    "licence_source": "curated.maven_group_licences[com.google.mlkit]",
+   "note": "proprietary binary SDK under the ML Kit Terms of Service - not GPL-compatible if linked into a GPL app",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "maven:com.google.protobuf:protobuf-javalite": {
@@ -10078,8 +10100,8 @@
    ],
    "version": "1.4.5",
    "scope": "catalog",
-   "licence": "NOASSERTION",
-   "licence_source": "no POM found for com.google.truth:truth:1.4.5 in curated.maven_repos",
+   "licence": "Apache-2.0",
+   "licence_source": "POM 1.4.5",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "matrix"
   },
@@ -10124,8 +10146,8 @@
    ],
    "version": "9.0.23",
    "scope": "catalog",
-   "licence": "NOASSERTION",
-   "licence_source": "no POM found for com.googlecode.libphonenumber:libphonenumber:9.0.23 in curated.maven_repos",
+   "licence": "Apache-2.0",
+   "licence_source": "POM 9.0.23",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "dialer"
   },
@@ -10160,8 +10182,8 @@
    ],
    "version": "0.14.0",
    "scope": "catalog",
-   "licence": "NOASSERTION",
-   "licence_source": "no POM found for com.hierynomus:smbj:0.14.0 in curated.maven_repos",
+   "licence": "Apache-2.0",
+   "licence_source": "POM 0.14.0",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "gallery"
   },
@@ -10190,6 +10212,7 @@
    "scope": "catalog",
    "licence": "Apache-2.0",
    "licence_source": "curated.maven_group_licences[com.ionspin.kotlin]",
+   "note": "kotlin-multiplatform-bignum (github.com/ionspin/kotlin-multiplatform-bignum), Cloud Calc's BigInteger on both targets",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "maven:com.jakewharton.timber:timber": {
@@ -10466,8 +10489,8 @@
    ],
    "version": "1.6.7",
    "scope": "shipped",
-   "licence": "NOASSERTION",
-   "licence_source": "no POM found for com.sun.mail:android-mail:1.6.7 in curated.maven_repos",
+   "licence": "EPL 2.0 AND GPL2 w/ CPE AND EDL 1.0",
+   "licence_source": "POM 1.6.7",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "maven:com.termux:termux-am-library": {
@@ -10965,6 +10988,17 @@
    "licence_source": "POM 1.43.0",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
+  "maven:io.github.webrtc-sdk:android": {
+   "kind": "maven",
+   "declared_in": [
+    "ac_cloud-inbox/app/build.gradle"
+   ],
+   "version": "144.7559.09",
+   "scope": "shipped",
+   "licence": "BSD-3-Clause",
+   "licence_source": "POM 144.7559.09",
+   "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
+  },
   "maven:io.github.zxing-cpp:android": {
    "kind": "maven",
    "declared_in": [
@@ -10996,8 +11030,8 @@
    ],
    "version": "1.23.8",
    "scope": "catalog",
-   "licence": "NOASSERTION",
-   "licence_source": "no POM found for io.gitlab.arturbosch.detekt:detekt-formatting:1.23.8 in curated.maven_repos",
+   "licence": "Apache-2.0",
+   "licence_source": "POM 1.23.8",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "vault"
   },
@@ -11358,8 +11392,8 @@
    ],
    "version": "1.81",
    "scope": "shipped",
-   "licence": "NOASSERTION",
-   "licence_source": "no POM found for org.bouncycastle:bcprov-jdk15to18:1.81 in curated.maven_repos",
+   "licence": "Bouncy Castle Licence",
+   "licence_source": "POM 1.81",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "maven:org.bouncycastle:bcutil-jdk15to18": {
@@ -11390,7 +11424,6 @@
    "kind": "maven",
    "declared_in": [
     "ab_cloud-libs-shared/libs/account/build.gradle",
-    "ab_cloud-libs-shared/libs/git-core/build.gradle",
     "ab_cloud-libs-shared/libs/git-repos/build.gradle",
     "ac_cloud-drive/app/build.gradle"
    ],
@@ -11403,8 +11436,7 @@
   "maven:org.eclipse.jgit:org.eclipse.jgit.ssh.jsch": {
    "kind": "maven",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/account/build.gradle",
-    "ab_cloud-libs-shared/libs/git-core/build.gradle"
+    "ab_cloud-libs-shared/libs/account/build.gradle"
    ],
    "version": "6.10.1.202505221210-r",
    "scope": "shipped",
@@ -11457,6 +11489,7 @@
    "scope": "shipped",
    "licence": "Apache-2.0",
    "licence_source": "curated.maven_group_licences[org.jetbrains.compose]",
+   "note": "Compose Multiplatform (Kotlin/Wasm web build)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "maven:org.jetbrains.compose.components:components-resources": {
@@ -11469,6 +11502,7 @@
    "scope": "catalog",
    "licence": "Apache-2.0",
    "licence_source": "curated.maven_group_licences[org.jetbrains.compose]",
+   "note": "Compose Multiplatform (Kotlin/Wasm web build)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "maven:org.jetbrains.compose.foundation:foundation": {
@@ -11477,12 +11511,14 @@
     "ab_cloud-libs-shared/libs/wallet/build.gradle",
     "ab_cloud-libs-shared/web/gradle/libs.versions.toml",
     "ac_cloud-c3-webserver/src-tauri/gen/android/app/src/main/java/com/diegonmarcos/cloudwebserver/web/build.gradle",
-    "ac_cloud-camera/shared/build.gradle"
+    "ac_cloud-camera/shared/build.gradle",
+    "ad_Capital-Stack-FinTerminal/app/build.gradle"
    ],
    "version": "1.9.3",
    "scope": "shipped",
    "licence": "Apache-2.0",
    "licence_source": "curated.maven_group_licences[org.jetbrains.compose]",
+   "note": "Compose Multiplatform (Kotlin/Wasm web build)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "maven:org.jetbrains.compose.material3:material3": {
@@ -11490,23 +11526,27 @@
    "declared_in": [
     "ab_cloud-libs-shared/libs/wallet/build.gradle",
     "ac_cloud-c3-webserver/src-tauri/gen/android/app/src/main/java/com/diegonmarcos/cloudwebserver/web/build.gradle",
-    "ac_cloud-camera/shared/build.gradle"
+    "ac_cloud-camera/shared/build.gradle",
+    "ad_Capital-Stack-FinTerminal/app/build.gradle"
    ],
    "version": "1.9.0",
    "scope": "shipped",
    "licence": "Apache-2.0",
    "licence_source": "curated.maven_group_licences[org.jetbrains.compose]",
+   "note": "Compose Multiplatform (Kotlin/Wasm web build)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "maven:org.jetbrains.compose.material:material-icons-extended": {
    "kind": "maven",
    "declared_in": [
-    "ac_cloud-calc/app/build.gradle"
+    "ac_cloud-calc/app/build.gradle",
+    "ad_Capital-Stack-FinTerminal/app/build.gradle"
    ],
    "version": "1.7.3",
    "scope": "shipped",
    "licence": "Apache-2.0",
    "licence_source": "curated.maven_group_licences[org.jetbrains.compose]",
+   "note": "Compose Multiplatform (Kotlin/Wasm web build)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "maven:org.jetbrains.compose.runtime:runtime": {
@@ -11515,12 +11555,14 @@
     "ab_cloud-libs-shared/libs/wallet/build.gradle",
     "ab_cloud-libs-shared/web/gradle/libs.versions.toml",
     "ac_cloud-c3-webserver/src-tauri/gen/android/app/src/main/java/com/diegonmarcos/cloudwebserver/web/build.gradle",
-    "ac_cloud-camera/shared/build.gradle"
+    "ac_cloud-camera/shared/build.gradle",
+    "ad_Capital-Stack-FinTerminal/app/build.gradle"
    ],
    "version": "1.9.3",
    "scope": "shipped",
    "licence": "Apache-2.0",
    "licence_source": "curated.maven_group_licences[org.jetbrains.compose]",
+   "note": "Compose Multiplatform (Kotlin/Wasm web build)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "maven:org.jetbrains.compose.runtime:runtime-saveable": {
@@ -11533,6 +11575,7 @@
    "scope": "shipped",
    "licence": "Apache-2.0",
    "licence_source": "curated.maven_group_licences[org.jetbrains.compose]",
+   "note": "Compose Multiplatform (Kotlin/Wasm web build)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "maven:org.jetbrains.compose.ui:ui": {
@@ -11541,12 +11584,14 @@
     "ab_cloud-libs-shared/libs/wallet/build.gradle",
     "ab_cloud-libs-shared/web/gradle/libs.versions.toml",
     "ac_cloud-c3-webserver/src-tauri/gen/android/app/src/main/java/com/diegonmarcos/cloudwebserver/web/build.gradle",
-    "ac_cloud-camera/shared/build.gradle"
+    "ac_cloud-camera/shared/build.gradle",
+    "ad_Capital-Stack-FinTerminal/app/build.gradle"
    ],
    "version": "1.9.3",
    "scope": "shipped",
    "licence": "Apache-2.0",
    "licence_source": "curated.maven_group_licences[org.jetbrains.compose]",
+   "note": "Compose Multiplatform (Kotlin/Wasm web build)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "maven:org.jetbrains.compose.ui:ui-test": {
@@ -11558,6 +11603,7 @@
    "scope": "catalog",
    "licence": "Apache-2.0",
    "licence_source": "curated.maven_group_licences[org.jetbrains.compose]",
+   "note": "Compose Multiplatform (Kotlin/Wasm web build)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "maven:org.jetbrains.compose:compose-gradle-plugin": {
@@ -11570,6 +11616,7 @@
    "scope": "build",
    "licence": "Apache-2.0",
    "licence_source": "curated.maven_group_licences[org.jetbrains.compose]",
+   "note": "Compose Multiplatform (Kotlin/Wasm web build)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "nix-on-droid"
   },
@@ -11661,10 +11708,11 @@
   "maven:org.jetbrains.kotlin:kotlin-test-junit": {
    "kind": "maven",
    "declared_in": [
+    "ab_cloud-libs-shared/libs/clock-tools/core/build.gradle",
     "ab_cloud-libs-shared/libs/news-core/build.gradle"
    ],
-   "version": "2.3.20",
    "scope": "test",
+   "version": "2.3.20",
    "licence": "Apache-2.0",
    "licence_source": "curated.maven_group_licences[org.jetbrains.kotlin]",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
@@ -11761,7 +11809,8 @@
     "ac_cloud-tools-small-llms/app/build.gradle",
     "ac_cloud-tools-small-llms/tools-core/build.gradle",
     "ac_cloud-vault/gradle/libs.versions.toml",
-    "ac_cloud-wiki/app/build.gradle"
+    "ac_cloud-wiki/app/build.gradle",
+    "ad_Capital-Stack-FinTerminal/app/build.gradle"
    ],
    "version": "1.9.0",
    "scope": "shipped",
@@ -11790,7 +11839,8 @@
     "ac_cloud-gallery/gradle/libs.versions.toml",
     "ac_cloud-mail/gradle/libs.versions.toml",
     "ac_cloud-matrix/gradle/libs.versions.toml",
-    "ac_cloud-vault/gradle/libs.versions.toml"
+    "ac_cloud-vault/gradle/libs.versions.toml",
+    "ad_Capital-Stack-FinTerminal/app/build.gradle"
    ],
    "version": "1.8.1",
    "scope": "test",
@@ -11801,6 +11851,8 @@
   "maven:org.jetbrains.kotlinx:kotlinx-datetime": {
    "kind": "maven",
    "declared_in": [
+    "ab_cloud-libs-shared/libs/clock-tools/build.gradle",
+    "ab_cloud-libs-shared/libs/clock-tools/core/build.gradle",
     "ab_cloud-libs-shared/libs/maps/build.gradle",
     "ab_cloud-libs-shared/libs/wallet/build.gradle",
     "ab_cloud-libs-shared/web/gradle/libs.versions.toml",
@@ -11809,7 +11861,8 @@
     "ac_cloud-calc/tools/build.gradle",
     "ac_cloud-calc/wasm-logic/build.gradle.kts",
     "ac_cloud-matrix/gradle/libs.versions.toml",
-    "ac_cloud-notes/packages/frontend/apps/android/App/gradle/libs.versions.toml"
+    "ac_cloud-notes/packages/frontend/apps/android/App/gradle/libs.versions.toml",
+    "ad_Capital-Stack-FinTerminal/app/build.gradle"
    ],
    "version": "0.7.1",
    "scope": "shipped",
@@ -11820,11 +11873,11 @@
   "maven:org.jetbrains.kotlinx:kotlinx-serialization-json": {
    "kind": "maven",
    "declared_in": [
+    "ab_cloud-libs-shared/libs/clock-tools/core/build.gradle",
     "ab_cloud-libs-shared/libs/decisions/build.gradle",
     "ab_cloud-libs-shared/libs/editor-core/build.gradle",
     "ab_cloud-libs-shared/libs/file-editor/build.gradle",
     "ab_cloud-libs-shared/libs/fleet-data-client/build.gradle",
-    "ab_cloud-libs-shared/libs/git-core/build.gradle",
     "ab_cloud-libs-shared/libs/git-repos/build.gradle",
     "ab_cloud-libs-shared/libs/git-sync/build.gradle",
     "ab_cloud-libs-shared/libs/json-viewer/build.gradle",
@@ -11899,13 +11952,11 @@
     "ab_cloud-libs-shared/libs/calc/build.gradle",
     "ab_cloud-libs-shared/libs/cgc-3d/build.gradle",
     "ab_cloud-libs-shared/libs/chat/build.gradle",
-    "ab_cloud-libs-shared/libs/clock-tools/core/build.gradle",
     "ab_cloud-libs-shared/libs/decisions-core/build.gradle",
     "ab_cloud-libs-shared/libs/decisions-engine/build.gradle",
     "ab_cloud-libs-shared/libs/decisions-link/build.gradle",
     "ab_cloud-libs-shared/libs/firewall/build.gradle",
     "ab_cloud-libs-shared/libs/fleet-endpoints/build.gradle",
-    "ab_cloud-libs-shared/libs/git-core/build.gradle",
     "ab_cloud-libs-shared/libs/git-sync/build.gradle",
     "ab_cloud-libs-shared/libs/headless-browser/build.gradle",
     "ab_cloud-libs-shared/libs/keyboard/build.gradle",
@@ -12222,7 +12273,6 @@
   "maven:org.slf4j:slf4j-nop": {
    "kind": "maven",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/git-core/build.gradle",
     "ab_cloud-libs-shared/libs/mounts-engine/build.gradle",
     "ab_cloud-libs-shared/libs/rclone-engine/build.gradle"
    ],

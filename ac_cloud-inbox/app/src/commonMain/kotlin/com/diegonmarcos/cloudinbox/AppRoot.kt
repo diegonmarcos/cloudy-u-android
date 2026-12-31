@@ -68,18 +68,25 @@ internal class Screen(start: String) {
 
 /** THE root on both targets. There is no sign-in gate: the app opens on the inbox with or without an account. */
 @Composable
-fun AppRoot(platform: AppPlatform, start: String?, push: PushDoor? = null, signIn: SignInDoor? = null, keys: CryptoDoor? = null) {
+fun AppRoot(
+    platform: AppPlatform,
+    start: String?,
+    push: PushDoor? = null,
+    signIn: SignInDoor? = null,
+    keys: CryptoDoor? = null,
+    calls: Calls? = null,
+) {
     CompositionLocalProvider(LocalAppPlatform provides platform) {
         MaterialTheme(darkColorScheme(primary = Accent, background = Color(0xFF0B1020), surface = Color(0xFF0B1020), surfaceContainer = Panel)) {
-            Shell(platform, start, push, signIn, keys)
+            Shell(platform, start, push, signIn, keys, calls)
         }
     }
 }
 
 @Composable
-private fun Shell(platform: AppPlatform, start: String?, push: PushDoor?, signIn: SignInDoor?, keys: CryptoDoor?) {
+private fun Shell(platform: AppPlatform, start: String?, push: PushDoor?, signIn: SignInDoor?, keys: CryptoDoor?, calls: Calls?) {
     val decl = remember { NavDecl.parse(AppConfig.SECTIONS, AppConfig.BOTTOM_NAV, AppConfig.DEFAULT_SECTION) }
-    val model = remember { Inbox(platform, networks(AppConfig.NETWORKS, DEPLOYED_SERVICES), push = push, signIn = signIn, keys = keys) }
+    val model = remember { Inbox(platform, networks(AppConfig.NETWORKS, DEPLOYED_SERVICES), push = push, signIn = signIn, keys = keys, calls = calls) }
     val screen = remember { Screen(start?.takeIf { decl.section(it) != null } ?: AppConfig.DEFAULT_SECTION) }
     var configs by remember { mutableStateOf(false) }
 
@@ -103,6 +110,7 @@ private fun Shell(platform: AppPlatform, start: String?, push: PushDoor?, signIn
             .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout)),
     ) {
         Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            model.calls?.let { CallPanel(it) }
             Box(Modifier.weight(1f)) {
                 val open = screen.open
                 if (open != null) ConversationScreen(model, screen, open) else when (screen.section) {

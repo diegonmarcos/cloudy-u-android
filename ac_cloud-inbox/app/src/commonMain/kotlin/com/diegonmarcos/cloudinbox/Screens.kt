@@ -199,9 +199,14 @@ internal fun ConversationScreen(model: Inbox, screen: Screen, c: Conversation) {
     Column(Modifier.fillMaxSize().testTag("screen_conversation")) {
         Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
             TextButton({ screen.open = null }, Modifier.testTag("conversation_back")) { Text("←") }
-            Column {
+            Column(Modifier.weight(1f)) {
                 Text(c.name, style = MaterialTheme.typography.titleMedium)
                 Text("via " + (model.network(c.network)?.label ?: c.network), color = Muted, style = MaterialTheme.typography.labelSmall)
+            }
+            // A bridged contact cannot take a Matrix call: only a direct Matrix room offers one.
+            val calls = model.calls
+            if (calls != null && c.account == "matrix" && c.network == "matrix" && c.direct) {
+                TextButton({ scope.launch { calls.start(c.id, c.name) } }, Modifier.testTag("call")) { Text("Call") }
             }
         }
         if (model.problem.isNotEmpty()) Note(model.problem)
