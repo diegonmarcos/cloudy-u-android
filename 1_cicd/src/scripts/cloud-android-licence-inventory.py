@@ -59,8 +59,11 @@ says so ("transitive": "not resolved"). Not legal advice.
 
 EXIT  0 ok - 1 missing entries - 2 usage
 """
-import concurrent.futures as cf, json, os, re, subprocess, sys, time, tomllib, urllib.error, urllib.request
+import concurrent.futures as cf, json, os, re, subprocess, sys, tomllib
 import xml.etree.ElementTree as ET
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import cloud_ci_fetch  # noqa: E402 — the one way CI reads over HTTPS (#2443): it retries 429, 5xx and dropped connections
 
 CONFIG_RE = re.compile(r"^\s*(implementation|api|compileOnly|runtimeOnly|kapt|ksp|annotationProcessor|"
                        r"coreLibraryDesugaring|classpath|lintChecks|detektPlugins|"
@@ -226,20 +229,13 @@ class Unreachable(Exception):
 
 
 def fetch(url, timeout=20):
-    """The bytes at url, None when the server says there is nothing there; Unreachable after retries otherwise."""
-    why = ""
-    for wait in (1, 3, 9, 0):
-        try:
-            with urllib.request.urlopen(url, timeout=timeout) as r:
-                return r.read()
-        except urllib.error.HTTPError as e:
-            if 400 <= e.code < 500 and e.code not in (403, 408, 429):
-                return None
-            why = f"HTTP {e.code}"
-        except Exception as e:
-            why = type(e).__name__
-        time.sleep(wait)
-    raise Unreachable(f"{url}: {why}")
+    """The bytes at url, None when the server says there is nothing there; Unreachable otherwise (after the helper's retries)."""
+    try:
+        return cloud_ci_fetch.ci_fetch(url, timeout=timeout)
+    except cloud_ci_fetch.FetchError as e:
+        if e.code and 400 <= e.code < 500 and e.code not in (403, 408, 429):
+            return None
+        raise Unreachable(str(e))
 
 
 def first(repos, path):

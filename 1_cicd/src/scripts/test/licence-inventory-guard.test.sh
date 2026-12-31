@@ -113,12 +113,12 @@ fixture
 printf 'dependencies {\n    implementation "org.a:kept:1.0"\n    implementation "org.a:moves:from-bom"\n}\n' > libs/x/build.gradle
 git add -A
 if python3 - "$inv" <<'P'
-import importlib.util, io, json, sys, urllib.error, urllib.request
+import functools, importlib.util, io, json, sys, urllib.error
 spec = importlib.util.spec_from_file_location("inv", sys.argv[1]); inv = importlib.util.module_from_spec(spec); spec.loader.exec_module(inv)
-inv.time.sleep = lambda s: None
 cur = json.load(open("licenses/curated.json")); cur["maven_repos"] = ["https://repo.invalid"]; json.dump(cur, open("licenses/curated.json", "w"))
 state = {"mode": "ok", "release": "1.0", "asked": []}
-def urlopen(url, timeout=0):
+def opener(request, timeout=0):
+    url = request.full_url
     state["asked"].append(url)
     if state["mode"] != "ok":
         raise urllib.error.HTTPError(url, int(state["mode"]), "x", {}, None)
@@ -127,7 +127,8 @@ def urlopen(url, timeout=0):
     if url.endswith(".pom"):
         return io.BytesIO(b"<project><licenses><license><name>MIT</name></license></licenses></project>")
     return io.BytesIO(b'{"license":"MIT","version":"%s"}' % state["release"].encode())
-urllib.request.urlopen = urlopen
+# the real helper, so its retries are exercised; only the wire is faked
+inv.cloud_ci_fetch.ci_fetch = functools.partial(inv.cloud_ci_fetch.ci_fetch, opener=opener, sleep=lambda s: None)
 read = lambda: open("licenses/inventory.json").read()
 def want(cond, what):
     if not cond: sys.exit("refresh: " + what)
