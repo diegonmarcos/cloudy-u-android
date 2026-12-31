@@ -27,6 +27,7 @@ import com.wireguard.crypto.KeyFormatException;
 import com.wireguard.util.NonNullForAll;
 
 import java.net.InetAddress;
+import java.util.List;
 import java.util.Collections;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
@@ -102,6 +103,39 @@ public final class GoBackend implements Backend {
         }
     }
 
+    public static boolean protectSocket(final java.net.DatagramSocket socket) {
+        final VpnService service = vpnService.getNow(null);
+        return service != null && service.protect(socket);
+    }
+
+    /** #2516 the local DNS: its loopback port, the addresses handed to apps, the fleet resolvers left untouched. */
+    private static volatile int dnsPort;
+    private static volatile List<String> dnsAddresses = Collections.emptyList();
+    private static volatile String dnsDirect = "";
+
+    /** Empty {@code addresses} = no local DNS. True when a running tunnel must be rebuilt to take it. */
+    public static boolean setDnsRouter(final int port, final List<String> addresses, final String direct) {
+        final boolean changed = port != dnsPort || !addresses.equals(dnsAddresses) || !direct.equals(dnsDirect);
+        dnsPort = port;
+        dnsAddresses = addresses;
+        dnsDirect = direct;
+        return changed;
+    }
+
+    /** #2516 Rebuild the running tunnel so it takes the current local DNS; no-op when down. */
+    public void reapply() throws Exception {
+        final Tunnel tunnel = currentTunnel;
+        final Config config = currentConfig;
+        if (tunnel == null) return;
+        switching = true;
+        try {
+            setStateInternal(tunnel, null, State.DOWN);
+        } finally {
+            switching = false;
+        }
+        setStateInternal(tunnel, config, State.UP);
+    }
+
     /** #1881: the firestack engine when selected, else null (the libwg-go JNI path below). */
     @Nullable private static volatile MeshEngine engine;
 
@@ -136,6 +170,8 @@ public final class GoBackend implements Backend {
     }
 
     @Nullable private static native String wgGetConfig(int handle);
+
+    private static native void wgDnsRouter(int port, String direct);
 
     private static native int wgGetSocketV4(int handle);
 
@@ -347,8 +383,24 @@ public final class GoBackend implements Backend {
             for (final InetNetwork addr : config.getInterface().getAddresses())
                 builder.addAddress(addr.getAddress(), addr.getMask());
 
-            for (final InetAddress addr : config.getInterface().getDnsServers())
-                builder.addDnsServer(addr.getHostAddress());
+            // #2516 the local DNS replaces the profile's servers: apps are handed it and nothing else.
+            boolean ipv6 = false;
+            for (final InetNetwork addr : config.getInterface().getAddresses())
+                ipv6 |= addr.getAddress() instanceof java.net.Inet6Address;
+            final boolean routed = engine == null && !dnsAddresses.isEmpty();
+            if (routed) {
+                for (final String address : dnsAddresses) {
+                    final boolean six = address.indexOf(':') >= 0;
+                    if (six && !ipv6) continue;
+                    builder.addDnsServer(address);
+                    builder.addRoute(address, six ? 128 : 32);
+                }
+            } else {
+                for (final InetAddress addr : config.getInterface().getDnsServers())
+                    builder.addDnsServer(addr.getHostAddress());
+            }
+            if (engine == null)
+                wgDnsRouter(routed ? dnsPort : 0, dnsDirect);
 
             for (final String dnsSearchDomain : config.getInterface().getDnsSearchDomains())
                 builder.addSearchDomain(dnsSearchDomain);

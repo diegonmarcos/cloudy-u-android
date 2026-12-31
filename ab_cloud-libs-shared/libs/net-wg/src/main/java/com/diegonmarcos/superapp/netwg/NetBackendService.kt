@@ -163,6 +163,14 @@ class NetBackendService : Service() {
 
         override fun getIdleStatus(): String = idleStatus()
 
+        override fun setDnsRouter(specJson: String?): String = synchronized(slot) {
+            idlePrefs.edit().putString(KEY_ROUTER, specJson.orEmpty()).commit()
+            if (applyRouter()) runCatching { backend.reapply() }.onFailure { Log.w(TAG, "tunnel not rebuilt for the local DNS", it) }
+            LocalDnsRouter.status()
+        }
+
+        override fun getDnsRouterStatus(): String = LocalDnsRouter.status()
+
         override fun methods(): Array<String> = methodNames()
 
         /** Only the service's own package can ask Android; a client that asked for itself was told
@@ -184,7 +192,22 @@ class NetBackendService : Service() {
     /** The wire INetBackend declares, by name (the engine tester holds this list to the AIDL file). */
     fun methodNames(): Array<String> = arrayOf(
         "getState", "setState", "getStatisticsRaw", "getVersion", "isAlwaysOn", "isLockdownEnabled",
+        "setDnsRouter", "getDnsRouterStatus",
         "setIdleTunnel", "getIdleStatus", "needsConsent", "setRelay", "getRelayStatus", "probeRelay")
+
+    /** #2516 Load the stored local DNS into the engine; true when a running tunnel has to be rebuilt. */
+    private fun applyRouter(): Boolean {
+        val spec = LocalDnsRouter.parse(idlePrefs.getString(KEY_ROUTER, ""))
+        LocalDnsRouter.spec = spec
+        if (spec == null) return GoBackend.setDnsRouter(0, emptyList(), "")
+        val port = LocalDnsRouter.port(LocalDnsRouter.Protect({ GoBackend.protectSocket(it) }, { GoBackend.protectSocket(it) }))
+        return GoBackend.setDnsRouter(port, spec.addresses, spec.mesh.joinToString(",") { it.ip })
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        synchronized(slot) { applyRouter() }
+    }
 
     override fun onBind(intent: Intent?): IBinder = binder
 
@@ -199,6 +222,7 @@ class NetBackendService : Service() {
             protect = { GoBackend.protectSocket(it) },
             verifyHost = { host, session -> HttpsURLConnection.getDefaultHostnameVerifier().verify(host, session) },
         )
+        const val KEY_ROUTER = "router"
         const val KEY_NAME = "name"
         const val KEY_CONFIG = "config"
     }

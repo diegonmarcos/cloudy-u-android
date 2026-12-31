@@ -14,6 +14,7 @@ extern int wgGetSocketV4(int handle);
 extern int wgGetSocketV6(int handle);
 extern char *wgGetConfig(int handle);
 extern char *wgVersion();
+extern void wgDnsRouter(int port, struct go_string direct);
 
 JNIEXPORT jint JNICALL Java_com_wireguard_android_backend_GoBackend_wgTurnOn(JNIEnv *env, jclass c, jstring ifname, jint tun_fd, jstring settings)
 {
@@ -68,4 +69,15 @@ JNIEXPORT jstring JNICALL Java_com_wireguard_android_backend_GoBackend_wgVersion
 	ret = (*env)->NewStringUTF(env, version);
 	free(version);
 	return ret;
+}
+
+JNIEXPORT void JNICALL Java_com_wireguard_android_backend_GoBackend_wgDnsRouter(JNIEnv *env, jclass c, jint port, jstring direct)
+{
+	const char *direct_str = (*env)->GetStringUTFChars(env, direct, 0);
+	size_t direct_len = (*env)->GetStringUTFLength(env, direct);
+	wgDnsRouter(port, (struct go_string){
+		.str = direct_str,
+		.n = direct_len
+	});
+	(*env)->ReleaseStringUTFChars(env, direct, direct_str);
 }

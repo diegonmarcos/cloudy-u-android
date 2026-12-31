@@ -21,6 +21,7 @@ import (
 	"unsafe"
 
 	"golang.org/x/sys/unix"
+	"golang.zx2c4.com/wireguard/android/dnsrouter"
 	"golang.zx2c4.com/wireguard/conn"
 	"golang.zx2c4.com/wireguard/device"
 	"golang.zx2c4.com/wireguard/ipc"
@@ -51,6 +52,15 @@ type TunnelHandle struct {
 }
 
 var tunnelHandles map[int32]TunnelHandle
+
+// #2516 the local DNS the next wgTurnOn forces the tunnel's lookups to; port 0 = none.
+var dnsPort int32
+var dnsDirect string
+
+//export wgDnsRouter
+func wgDnsRouter(port int32, direct string) {
+	dnsPort, dnsDirect = port, strings.Clone(direct)
+}
 
 func init() {
 	tunnelHandles = make(map[int32]TunnelHandle)
@@ -88,6 +98,13 @@ func wgTurnOn(interfaceName string, tunFd int32, settings string) int32 {
 	}
 
 	logger.Verbosef("Attaching to interface %v", name)
+	if dnsPort > 0 {
+		if routed, err := dnsrouter.Wrap(tun, int(dnsPort), dnsDirect); err != nil {
+			logger.Errorf("DNS router: %v", err)
+		} else {
+			tun = routed
+		}
+	}
 	device := device.NewDevice(tun, conn.NewStdNetBind(), logger)
 
 	err = device.IpcSet(settings)

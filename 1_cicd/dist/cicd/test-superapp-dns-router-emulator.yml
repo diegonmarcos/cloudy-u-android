@@ -1,0 +1,82 @@
+# #2516 Cloud Store resolves ghcr.io through the local DNS of the VPN engine. Manual only; run after the Cloud Libs and SuperApp Ships.
+name: "Test -> SuperApp local DNS router (emulator)"
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Ship cloud-superapp run id whose x86_64 APK artifact to test (empty = the newest successful Ship run)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  dns-router:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+
+      - name: Fetch the SuperApp APK
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ inputs.run_id }}
+        run: |
+          set -eu
+          [ -n "$RUN_ID" ] || RUN_ID=$(gh run list -R "$REPO" -w ship-cloud-superapp.yml --status success -L 1 --json databaseId --jq '.[0].databaseId')
+          echo "Ship run: $RUN_ID"
+          sh 1_cicd/dist/scripts/cloud-android-superapp-apk.sh "$RUN_ID" apk/superapp.apk
+          for a in Cloud-Lib-Net-Wg.apk Cloud-Store-x86_64.apk; do
+            gh release download latest -R "$REPO" -p "$a" -p "$a.sha256" -D apk
+            echo "$(cut -d' ' -f1 "apk/$a.sha256")  apk/$a" | sha256sum -c -
+          done
+          ls -l apk
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+
+      - name: Boot emulator + local DNS (attempt 1)
+        id: try1
+        continue-on-error: true
+        timeout-minutes: 16
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_6
+          target: google_apis
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          disable-animations: true
+          script: bash aa_cloud-superapp/test/emulator-dns-router.sh apk/superapp.apk out apk/Cloud-Lib-Net-Wg.apk apk/Cloud-Store-x86_64.apk
+
+      - name: Boot emulator + local DNS (attempt 2)
+        if: steps.try1.outcome != 'success'
+        timeout-minutes: 16
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_6
+          target: google_apis
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          disable-animations: true
+          script: bash aa_cloud-superapp/test/emulator-dns-router.sh apk/superapp.apk out apk/Cloud-Lib-Net-Wg.apk apk/Cloud-Store-x86_64.apk
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dns-router-evidence
+          path: out/
+          if-no-files-found: warn

@@ -81,4 +81,13 @@ interface INetBackend {
 
     /** One TLS + upgrade handshake against RelaySpec JSON, from the engine's protected socket: RelayProbe JSON. */
     String probeRelay(String specJson);
+
+    /**
+     * #2516 The one local DNS (netwg.LocalDnsRouter spec JSON; blank = off): the engine keeps it, hands
+     * apps its addresses on every tunnel it raises and rebuilds a running one. Returns getDnsRouterStatus().
+     */
+    String setDnsRouter(String specJson);
+
+    /** {"on", "address", "queries", "failed"}. */
+    String getDnsRouterStatus();
 }

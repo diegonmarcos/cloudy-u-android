@@ -10092,6 +10092,11 @@
       "failover": { "probe_name": "maddy.mesh.diegonmarcos.com", "interval_s": 30, "timeout_ms": 800, "timeout_max_ms": 4000, "fail_after": 3, "recover_after": 3, "min_reapply_s": 120 },
       "test_names": { "public": "github.com", "mesh": "maddy.mesh.diegonmarcos.com" },
       "lookup_timeout_ms": 2500,
+      "_doc_router_2516": "#2516 THE LOCAL DNS, forced on every app (supersedes #741). The VPN engine hands apps only `address` (Android refuses a loopback DNS server on a VPN and an app cannot bind :53, so the addresses live in the tunnel), takes every plain lookup off the tunnel and answers it itself: mesh names at mesh_resolvers only; other names at the preset's upstreams in order, moving on after mesh_timeout_ms or SERVFAIL. `dot` is the certificate name of a public server asked over DNS-over-TLS.",
+      "router": {
+        "address": ["10.255.255.53", "fd53::53"],
+        "dot": {"1.1.1.1": "one.one.one.one", "1.0.0.1": "one.one.one.one", "8.8.8.8": "dns.google", "8.8.4.4": "dns.google"}
+      },
       "_doc_summary_urls": "#2504 The URLs DNS Local Router > Summary resolves, each BY NAME (through the fleet DNS bridge, then a connection to the answer) and BY IP (the declared address, no lookup), so a DNS failure is told from a dead host: one famous public URL, one of the owner's public ones and the owner's private (mesh) ones. A fleet URL names its `service` and `side` (public or mesh) in data/fleet-endpoints.json, which gives its host, port and TLS; only the well-known public one spells `name`, `port` and `tls` here. `ip` must be an IP literal; `tls` checks the certificate against `name`, false is a TCP connect (the mesh names serve plain http).",
       "summary_urls": [
         { "label": "Well-known public", "name": "one.one.one.one", "ip": "1.1.1.1", "port": 443, "tls": true },
