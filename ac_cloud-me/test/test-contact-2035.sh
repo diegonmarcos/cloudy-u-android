@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tester (#2035): the Contact rows and the link hand-over.
-#   K1 Prof      the rows are Profiles, LLCs, Contact; Contact = VCard Professional | Websites (after LLCs, every older page kept: rule 16)
+#   K1 Prof      the rows are Profiles, Designers, Products, Experiences, NGO, Contact; Contact = VCard Professional | Websites (last, every older page kept: rule 16)
 #   K2 vCard     contact-vcard-professional is one web fragment on the SAME address as Lnktree > Contact > VCard Professional; its me-links entry is a
 #                mirror_of that entry and takes its address from it (source.entry), so the address is written once
 #   K3 Websites  contact-websites is one qr_links block; every item names a me-links entry by id and types no address; the three sites are the
@@ -30,8 +30,8 @@ def page(sec, pid):
     try: return J("data/ui/%s/%s.json" % (sec, pid))
     except (OSError, ValueError): return []
 prof = secs["prof"]
-if [(g["id"], g["label"], g["pages"]) for g in prof.get("groups", [])][1:] != [("companies", "LLCs", ["leafy", "nexus", "stark", "terrariumsai"]), ("contact", "Contact", ["contact-vcard-professional", "contact-websites"])] or len(prof.get("groups", [])) != 3:
-    E("K1", "the Prof rows are not Profiles, LLCs, Contact (VCard Professional | Websites)")
+if [(g["id"], g["label"], g["pages"]) for g in prof.get("groups", [])][1:] != [("companies", "Designers", ["leafy", "nexus", "stark"]), ("products", "Products", ["terrariumsai", "kombuchaspirits"]), ("experiences", "Experiences", ["wellness-retreats", "creativelab-sauna"]), ("ngo", "NGO", ["education-sustainability"]), ("contact", "Contact", ["contact-vcard-professional", "contact-websites"])] or len(prof.get("groups", [])) != 6:
+    E("K1", "the Prof rows are not Profiles, Designers, Products, Experiences, NGO, Contact (VCard Professional | Websites)")
 lab = {p["id"]: p.get("label") for p in prof["pages"]}
 if (lab.get("contact-vcard-professional"), lab.get("contact-websites")) != ("VCard Professional", "Websites"): E("K1", "the Contact pages are not labelled VCard Professional and Websites")
 v = page("prof", "contact-vcard-professional"); lt = [{"url": links.get("lnktree-vcard-professional", {}).get("url")}]   # #2048 the Lnktree copy is gone: the declared address
@@ -123,7 +123,7 @@ WB='json.dump(d,open(p,"w",encoding="utf-8"),ensure_ascii=False)'
 PF='import json,sys;p=sys.argv[1]+"/data/ui/prof/%s.json";d=json.load(open(p,encoding="utf-8"));'
 KT='import sys;p=sys.argv[1]+"/app/src/main/java/com/diegonmarcos/cloudme/%s";s=open(p,encoding="utf-8").read();'
 WS=';open(p,"w",encoding="utf-8").write(s)'
-mut "the Contact row is before LLCs" K1 "${BJ}g=S['prof']['groups'];g.insert(1,g.pop());$WB"
+mut "the Contact row is before NGO" K1 "${BJ}g=S['prof']['groups'];g.insert(1,g.pop());$WB"
 mut "the Contact row is dropped" K1 "${BJ}S['prof']['groups'].pop();$WB"
 mut "Websites is before VCard Professional" K1 "${BJ}S['prof']['groups'][-1]['pages'].reverse();$WB"
 mut "the Contact row is labelled VCards" K1 "${BJ}S['prof']['groups'][-1]['label']='VCards';$WB"

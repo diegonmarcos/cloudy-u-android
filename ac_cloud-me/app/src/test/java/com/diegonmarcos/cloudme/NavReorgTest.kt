@@ -79,9 +79,9 @@ class NavReorgTest {
 
     @Test fun `Prof is Profiles then Leaf y Nexus z Stark x and Proj is Lnktree then the areas, Lnktree first and default`() {
         val prof = Sections.byId("prof")!!
-        assertEquals(listOf("Professional", "LinkedIn", "Portfolio", "Developer", "CV", "Leaf.y", "Nexus.z", "Stark.x", "TerrariumSai", "VCard Professional", "Websites"), prof.pages.map { it.label })   // #2022 the Profiles container is surfaced as direct tabs   // #1937 More (and Professional, Work, Study) removed by owner order
-        assertEquals(listOf("prof-professional", "prof-linkedin", "prof-portfolio", "prof-developer", "prof-cv") + listOf("leafy", "nexus", "stark", "terrariumsai") + listOf("contact-vcard-professional", "contact-websites"), ids(prof.pages))
-        assertEquals(listOf(listOf("Profiles") + listOf("prof-professional", "prof-linkedin", "prof-portfolio", "prof-developer", "prof-cv"), listOf("LLCs", "leafy", "nexus", "stark", "terrariumsai"), listOf("Contact", "contact-vcard-professional", "contact-websites")), prof.nav.rowGroups().map { g -> listOf(g.label) + g.pages.map { it.id } })   // #2022
+        assertEquals(listOf("Professional", "LinkedIn", "Portfolio", "Developer", "CV", "Leaf.y", "Nexus.z", "Stark.x", "TerrariumSai", "KOMbucha&Spirits", "Wellness&Retreats", "CreativeLab&Sauna", "Education & Sustainability", "VCard Professional", "Websites"), prof.pages.map { it.label })   // #2022 the Profiles container is surfaced as direct tabs   // #1937 More (and Professional, Work, Study) removed by owner order
+        assertEquals(listOf("prof-professional", "prof-linkedin", "prof-portfolio", "prof-developer", "prof-cv") + listOf("leafy", "nexus", "stark", "terrariumsai", "kombuchaspirits", "wellness-retreats", "creativelab-sauna", "education-sustainability") + listOf("contact-vcard-professional", "contact-websites"), ids(prof.pages))
+        assertEquals(listOf(listOf("Profiles") + listOf("prof-professional", "prof-linkedin", "prof-portfolio", "prof-developer", "prof-cv"), listOf("Designers", "leafy", "nexus", "stark"), listOf("Products", "terrariumsai", "kombuchaspirits"), listOf("Experiences", "wellness-retreats", "creativelab-sauna"), listOf("NGO", "education-sustainability"), listOf("Contact", "contact-vcard-professional", "contact-websites")), prof.nav.rowGroups().map { g -> listOf(g.label) + g.pages.map { it.id } })   // #2022
         assertEquals("prof-web still resolves (old container route)", "prof" to "prof-professional", LegacyRoutes.resolve("prof", "prof-web"))
         for (gone in listOf("prof-profiles", "professional", "work", "study", "cv", "roadmap")) assertTrue("$gone is removed", prof.path(gone).isEmpty())
         assertEquals("prof-professional", leafOf("prof", null))   // #1948 Prof opens on Profiles > Professional
@@ -94,7 +94,7 @@ class NavReorgTest {
         assertEquals("the Lnktree bottom-nav entry opens on the Lnktree site", "lt-lnktree-site", leafOf("lnktree", null))
         // the groups are the declared rows: Prof is `Profiles | Leaf.y, Nexus.z, Stark.x`, Proj is `Lnktree` over the areas
         fun groups(s: String) = arr(ui.getJSONArray("sections")).first { it.getString("id") == s }.getJSONArray("groups").let { g -> arr(g).associate { it.getString("id") to (0 until it.getJSONArray("pages").length()).map { i -> it.getJSONArray("pages").getString(i) } } }
-        assertEquals(mapOf("profiles" to listOf("prof-professional", "prof-linkedin", "prof-portfolio", "prof-developer", "prof-cv"), "companies" to listOf("leafy", "nexus", "stark", "terrariumsai"), "contact" to listOf("contact-vcard-professional", "contact-websites")), groups("prof"))   // #2035 the Contact row after LLCs
+        assertEquals(mapOf("profiles" to listOf("prof-professional", "prof-linkedin", "prof-portfolio", "prof-developer", "prof-cv"), "companies" to listOf("leafy", "nexus", "stark"), "products" to listOf("terrariumsai", "kombuchaspirits"), "experiences" to listOf("wellness-retreats", "creativelab-sauna"), "ngo" to listOf("education-sustainability"), "contact" to listOf("contact-vcard-professional", "contact-websites")), groups("prof"))   // #2035 the Contact row after LLCs
         // #2048 owner order: Lnktree is the rows Lnktree (the site) and Projects (the former Proj pages, then the six registry area trees)
         assertEquals(listOf("lnktree", "projects"), groups("lnktree").keys.toList())
         val areas = listOf("lt-area-unix", "lt-area-cg", "lt-area-capital", "lt-area-hardtech", "lt-area-lecole42", "lt-area-front")
@@ -176,7 +176,7 @@ class NavReorgTest {
     @Test fun `each tile opens its own site and the URL is declared data in its page file`() {
         val want = listOf(
             Triple("prof", "leafy", "https://diegonmarcos.github.io/leafy/"), Triple("prof", "nexus", "https://diegonmarcos.github.io/nexus/"),
-            Triple("prof", "stark", "https://diegonmarcos.github.io/stark/"), Triple("prof", "terrariumsai", "https://diegonmarcos.github.io/terrariumsai/"),
+            Triple("prof", "stark", "https://diegonmarcos.github.io/stark/"), Triple("prof", "terrariumsai", "https://diegonmarcos.github.io/terrariumsai/"), Triple("prof", "kombuchaspirits", "https://diegonmarcos.github.io/kombuchaspirits/"), Triple("prof", "wellness-retreats", "https://diegonmarcos.github.io/wellness-retreats/"), Triple("prof", "creativelab-sauna", "https://diegonmarcos.github.io/creativelab-sauna/"), Triple("prof", "education-sustainability", "https://diegonmarcos.github.io/education-sustainability/"),
             Triple("pers", "personal", "https://diegonmarcos.github.io/mySocials/"), Triple("pers", "ig0", "https://diegonmarcos.github.io/mySocials/instagram-diegocnmarcos_.html"),
             Triple("pers", "astro", "https://diegonmarcos.github.io/myAstro/"), Triple("pers", "prakriti", "https://diegonmarcos.github.io/pakriti/"), Triple("lnktree", "lt-lnktree-site", "https://linktree.diegonmarcos.com/"),
             // #2048 the linktree QR Codes and VCard Personal pages are Pers > Connect
@@ -198,7 +198,7 @@ class NavReorgTest {
             val chain = Sections.byId(s)!!.path(p).map { it.id }
             LnktreePages.fromStack(p, JSONArray(BuroLlcTestData.text("data/ui/$s/${chain.joinToString("/")}.json")), cfg)
         }
-        assertEquals(setOf("leafy", "nexus", "stark", "terrariumsai", "personal", "ig0", "astro", "prakriti", "lt-lnktree-site", "pers-qrcode", "pers-vcard-personal", "contact-vcard-professional"), cached.map { it.id }.toSet())
+        assertEquals(setOf("leafy", "nexus", "stark", "terrariumsai", "kombuchaspirits", "wellness-retreats", "creativelab-sauna", "education-sustainability", "personal", "ig0", "astro", "prakriti", "lt-lnktree-site", "pers-qrcode", "pers-vcard-personal", "contact-vcard-professional"), cached.map { it.id }.toSet())
         assertTrue(cfg.cachedSections().containsAll(listOf("pers", "prof", "lnktree")))   // #1951 every section with https pages is cached
     }
 }

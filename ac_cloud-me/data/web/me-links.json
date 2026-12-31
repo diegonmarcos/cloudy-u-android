@@ -413,6 +413,62 @@
       "sot_url": "https://diegonmarcos.github.io/terrariumsai/"
     },
     {
+      "id": "prof-kombuchaspirits",
+      "section": "prof",
+      "kind": "company",
+      "label": "KOMbucha&Spirits",
+      "source": {
+        "literal": "https://diegonmarcos.github.io/kombuchaspirits/"
+      },
+      "path": [
+        "kombuchaspirits"
+      ],
+      "url": "https://diegonmarcos.github.io/kombuchaspirits/",
+      "sot_url": "https://diegonmarcos.github.io/kombuchaspirits/"
+    },
+    {
+      "id": "prof-wellness-retreats",
+      "section": "prof",
+      "kind": "company",
+      "label": "Wellness&Retreats",
+      "source": {
+        "literal": "https://diegonmarcos.github.io/wellness-retreats/"
+      },
+      "path": [
+        "wellness-retreats"
+      ],
+      "url": "https://diegonmarcos.github.io/wellness-retreats/",
+      "sot_url": "https://diegonmarcos.github.io/wellness-retreats/"
+    },
+    {
+      "id": "prof-creativelab-sauna",
+      "section": "prof",
+      "kind": "company",
+      "label": "CreativeLab&Sauna",
+      "source": {
+        "literal": "https://diegonmarcos.github.io/creativelab-sauna/"
+      },
+      "path": [
+        "creativelab-sauna"
+      ],
+      "url": "https://diegonmarcos.github.io/creativelab-sauna/",
+      "sot_url": "https://diegonmarcos.github.io/creativelab-sauna/"
+    },
+    {
+      "id": "prof-education-sustainability",
+      "section": "prof",
+      "kind": "company",
+      "label": "Education & Sustainability",
+      "source": {
+        "literal": "https://diegonmarcos.github.io/education-sustainability/"
+      },
+      "path": [
+        "education-sustainability"
+      ],
+      "url": "https://diegonmarcos.github.io/education-sustainability/",
+      "sot_url": "https://diegonmarcos.github.io/education-sustainability/"
+    },
+    {
       "id": "lnktree-default",
       "section": "lnktree",
       "kind": "site",

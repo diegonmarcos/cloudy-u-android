@@ -19,6 +19,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: 1_cicd/dist/scripts
       - name: Fetch the Cloud SuperApp APK
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -27,16 +30,7 @@ jobs:
         run: |
           set -eu
           case "$W_RUN" in ''|*[!0-9]*) echo "::error::superapp_run_id must be digits"; exit 1 ;; esac
-          mkdir -p apk
-          gh api "repos/$REPO/actions/runs/$W_RUN/artifacts" --paginate --jq '.artifacts[] | select(.name|startswith("Cloud-SuperApp")) | .name' |
-          while read -r name; do gh run download "$W_RUN" -R "$REPO" -n "$name" -D "apk/$name"; done
-          pick=""
-          for want in x86_64 universal ''; do
-            pick=$(find apk -name '*.apk' | sort | grep -i -- "$want" | head -1 || true)
-            [ -n "$pick" ] && break
-          done
-          [ -n "$pick" ] || { echo "::error::no Cloud SuperApp APK"; exit 1; }
-          cp "$pick" superapp.apk
+          sh 1_cicd/dist/scripts/cloud-android-superapp-apk.sh "$W_RUN" superapp.apk
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

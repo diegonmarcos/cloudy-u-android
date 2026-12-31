@@ -1,0 +1,135 @@
+{
+ "_doc": "#2505 the Prof row LLCs at d3a477ea49, before it became Designers and TerrariumSai moved to Products: its group, page declarations, page files and me-links entries. Read by test/test-prof-rows-2505.sh.",
+ "group": {
+  "id": "companies",
+  "label": "LLCs",
+  "icon": "ic_world",
+  "pages": [
+   "leafy",
+   "nexus",
+   "stark",
+   "terrariumsai"
+  ]
+ },
+ "pages": [
+  {
+   "id": "leafy",
+   "label": "Leaf.y",
+   "icon": "ic_world"
+  },
+  {
+   "id": "nexus",
+   "label": "Nexus.z",
+   "icon": "ic_world"
+  },
+  {
+   "id": "stark",
+   "label": "Stark.x",
+   "icon": "ic_world"
+  },
+  {
+   "id": "terrariumsai",
+   "label": "TerrariumSai",
+   "icon": "ic_world"
+  }
+ ],
+ "files": {
+  "leafy": [
+   {
+    "kind": "fragment",
+    "id": "web",
+    "url": "https://diegonmarcos.github.io/leafy/",
+    "_doc": "Leaf.y (sources: front-endeavours a_Companies/leafy) : the published site, embedded by its https URL (same page the browser opens).",
+    "link": "https://diegonmarcos.github.io/leafy/"
+   }
+  ],
+  "nexus": [
+   {
+    "kind": "fragment",
+    "id": "web",
+    "url": "https://diegonmarcos.github.io/nexus/",
+    "_doc": "Nexus.z (sources: front-endeavours a_Companies/nexus) : the published site, embedded by its https URL (same page the browser opens).",
+    "link": "https://diegonmarcos.github.io/nexus/"
+   }
+  ],
+  "stark": [
+   {
+    "kind": "fragment",
+    "id": "web",
+    "url": "https://diegonmarcos.github.io/stark/",
+    "_doc": "Stark.x (sources: front-endeavours a_Companies/stark) : the published site, embedded by its https URL (same page the browser opens).",
+    "link": "https://diegonmarcos.github.io/stark/"
+   }
+  ],
+  "terrariumsai": [
+   {
+    "kind": "fragment",
+    "id": "web",
+    "url": "https://diegonmarcos.github.io/terrariumsai/",
+    "_doc": "#2470 TerrariumSai, terrarium, bonsai and moss art work (sources: Projects-endeavours a_Companies/terrariumsai) : the published site, embedded by its https URL (same page the browser opens).",
+    "link": "https://diegonmarcos.github.io/terrariumsai/"
+   }
+  ]
+ },
+ "entries": {
+  "nexus": {
+   "id": "prof-nexus",
+   "section": "prof",
+   "kind": "company",
+   "label": "Nexus.z",
+   "source": {
+    "file": "cloud-me-pub-profiles-_lnktree/Lnktree/linktree/src/data/professional-profiles.json",
+    "pointer": "/slides/0/sections/2/items/0/url"
+   },
+   "path": [
+    "nexus"
+   ],
+   "url": "https://diegonmarcos.github.io/nexus/",
+   "sot_url": "https://diegonmarcos.github.io/nexus/"
+  },
+  "leafy": {
+   "id": "prof-leafy",
+   "section": "prof",
+   "kind": "company",
+   "label": "Leaf.y",
+   "source": {
+    "file": "cloud-me-pub-profiles-_lnktree/Lnktree/linktree/src/data/professional-profiles.json",
+    "pointer": "/slides/0/sections/2/items/1/url"
+   },
+   "path": [
+    "leafy"
+   ],
+   "url": "https://diegonmarcos.github.io/leafy/",
+   "sot_url": "https://diegonmarcos.github.io/leafy/"
+  },
+  "stark": {
+   "id": "prof-stark",
+   "section": "prof",
+   "kind": "company",
+   "label": "Stark.x",
+   "source": {
+    "file": "cloud-me-pub-profiles-_lnktree/Lnktree/linktree/src/data/professional-profiles.json",
+    "pointer": "/slides/0/sections/2/items/2/url"
+   },
+   "path": [
+    "stark"
+   ],
+   "url": "https://diegonmarcos.github.io/stark/",
+   "sot_url": "https://diegonmarcos.github.io/stark/"
+  },
+  "terrariumsai": {
+   "id": "prof-terrariumsai",
+   "section": "prof",
+   "kind": "company",
+   "label": "TerrariumSai",
+   "source": {
+    "literal": "https://diegonmarcos.github.io/terrariumsai/"
+   },
+   "path": [
+    "terrariumsai"
+   ],
+   "url": "https://diegonmarcos.github.io/terrariumsai/",
+   "sot_url": "https://diegonmarcos.github.io/terrariumsai/"
+  }
+ }
+}

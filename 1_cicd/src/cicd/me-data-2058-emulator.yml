@@ -24,7 +24,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          sparse-checkout: ac_cloud-me/test
+          sparse-checkout: |
+            ac_cloud-me/test
+            1_cicd/dist/scripts
 
       - name: Fetch the APK
         env:
@@ -45,7 +47,7 @@ jobs:
             cp "$pick" "$3"
           }
           fetch "$ME_RUN" Cloud-Me me.apk
-          fetch "$SA_RUN" Cloud-SuperApp superapp.apk
+          sh 1_cicd/dist/scripts/cloud-android-superapp-apk.sh "$SA_RUN" superapp.apk
 
       - name: Enable KVM
         run: |

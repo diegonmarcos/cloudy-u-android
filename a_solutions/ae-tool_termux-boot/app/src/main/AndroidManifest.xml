@@ -28,6 +28,8 @@
         android:label="@string/app_name"
         android:supportsRtl="true"
         tools:ignore="GoogleAppIndexingWarning">
+        <!-- Adopt feature flag: this fork links no shared libs, so it declares it itself. -->
+        <meta-data android:name="com.diegonmarcos.cloud.feature.ADOPT" android:value="true" />
 
         <activity
             android:name=".BootActivity"

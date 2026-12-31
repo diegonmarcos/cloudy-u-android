@@ -10,7 +10,6 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import com.diegonmarcos.fleet.platform.FleetReply
 import com.diegonmarcos.superapp.ui.KitPageHarness
 import kotlinx.serialization.json.JsonObject
 import org.junit.Assert.assertEquals
@@ -31,7 +30,7 @@ class HeritageTest : KitPageHarness() {
 
     /** A source that serves [text] (null = unreachable) and remembers what was cached. */
     private class Served(private val text: String?, var cache: String? = null) {
-        val source = HeritageSource({ cache }, { text ?: error("PrivateNoCredential 404") }, { cache = it })
+        val source = HeritageSource({ cache }, { text ?: error("HTTP 404") }, { cache = it })
     }
 
     private fun drawnFamilies(d: HeritageDoc) = treeLayout(d).edges.map { it.family }.toSet()
@@ -126,12 +125,36 @@ class HeritageTest : KitPageHarness() {
     @Test fun `the public source loads with no credential on the phone`() {
         val block = org.json.JSONArray(java.io.File("../data/ui/pers/heritage.json").readText()).getJSONObject(0)
         val url = block.getString("url")
-        assertTrue(url, url.startsWith("https://raw.githubusercontent.com/diegonmarcos/cloud-me-pub-shared/"))
+        LnktreeCache.store(androidx.test.core.app.ApplicationProvider.getApplicationContext()).clearPage("heritage")
         val asked = java.util.concurrent.CopyOnWriteArrayList<String>()
-        showKit { HeritagePage(url, get = { asked += it; FleetReply(200, fixture) }) }
+        showKit { HeritagePage(url, get = { asked += it; Fetched("application/json", null, 200, fixture.toByteArray()) }) }
         compose.waitUntil(10_000) { compose.onAllNodesWithTag(HeritageTags.card("p_focus")).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag(HeritageTags.STATUS).assertDoesNotExist()
         assertEquals(listOf(url), asked.toList())
+    }
+
+    /** True when a page file declares what the sibling Profiles pages declare: a file of the published site that the page cache holds. */
+    private fun followsSiblings(page: String, block: String): Boolean {
+        val cfg = LnktreeCacheConfig.parse(org.json.JSONObject(java.io.File("../build.json").readText()).getJSONObject("ui").getJSONObject("lnktree_cache"))
+        val got = LnktreePages.fromStack(page, org.json.JSONArray(block), cfg)
+        return got != null && got.url.startsWith("https://diegonmarcos.github.io/")
+    }
+
+    @Test fun `heritage has the source and loader of its sibling pages`() {
+        fun block(id: String) = java.io.File("../data/ui/pers/$id.json").readText()
+        for (id in listOf("astro", "prakriti", "heritage")) assertTrue(id, followsSiblings(id, block(id)))
+        val mutant = block("heritage").replace("https://diegonmarcos.github.io/", "https://raw.githubusercontent.com/diegonmarcos/cloud-me-pub-shared/main/b_MyData/")
+        assertTrue("the old raw source must be caught", !followsSiblings("heritage", mutant))
+
+        // the loader: LnktreeResolver.serve over a LnktreeCacheStore; a young copy is served with no request
+        val cfg = LnktreeCacheConfig.parse(org.json.JSONObject(java.io.File("../build.json").readText()).getJSONObject("ui").getJSONObject("lnktree_cache"))
+        val store = LnktreeCacheStore(java.nio.file.Files.createTempDirectory("heritage").toFile())
+        val url = "https://diegonmarcos.github.io/myheritage/heritage.data.json"
+        var asked = 0
+        val get = { _: String -> asked++; Fetched("application/json", null, 200, fixture.toByteArray()) }
+        repeat(2) { assertEquals(fixture, heritageRead(url, cfg, store, get) { asked += 100 }) }
+        assertEquals(1, asked)
+        assertEquals(fixture, heritageRead(url, cfg, store, { null }) {})
     }
 
     @Test fun `unreachable shows the cached copy, and says so`() {

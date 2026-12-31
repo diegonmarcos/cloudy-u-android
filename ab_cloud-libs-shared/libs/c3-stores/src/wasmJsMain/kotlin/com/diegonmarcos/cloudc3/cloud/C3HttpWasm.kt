@@ -7,7 +7,7 @@ import com.diegonmarcos.fleet.platform.FleetPlatform
 import com.diegonmarcos.fleet.platform.FleetRequest
 
 /** #2207 the browser engine of [C3Http]: the platform's fetch, with the session cookie for the fleet's own hosts and without it for third-party public APIs; unreachable is code -1. */
-fun platformHttp(): C3HttpEngine = object : C3HttpEngine {
+actual fun platformHttp(): C3HttpEngine = object : C3HttpEngine {
     override suspend fun get(url: String, bearer: String?, accept: String?, ifNoneMatch: String?): C3Reply {
         // a page served over https may not call the phone's plain-http mesh addresses: the declared https leg is asked instead, and without one the
         // answer is unreachable and the callers go on to their next source
