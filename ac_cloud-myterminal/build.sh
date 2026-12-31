@@ -565,8 +565,11 @@ step_gh_release() {
   asset="$(_resolve_template "$(_json '.release.gh_release.asset_name')")"
   rolling_tag="$(_json '.release.gh_release.rolling_tag')"
 
-  src_release="$DIST_DIR/$(_json '.release.artifact.release')"
-  src_debug="$DIST_DIR/$(_json '.release.artifact.debug')"
+  # a non-default abi builds and uploads under its suffixed name (release.variants[].gh_asset)
+  local suffix; suffix="$(_abi_fields "${1:-}" | cut -d'|' -f2)"
+  asset="${asset%.apk}${suffix}.apk"
+  src_release="$(_json '.release.artifact.release')"; src_release="$DIST_DIR/${src_release%.apk}${suffix}.apk"
+  src_debug="$(_json '.release.artifact.debug')";     src_debug="$DIST_DIR/${src_debug%.apk}${suffix}.apk"
   dst="$DIST_DIR/$asset"
   if   [ -f "$src_release" ] && [ "$src_release" != "$dst" ]; then cp "$src_release" "$dst"
   elif [ -f "$src_debug" ]   && [ "$src_debug"   != "$dst" ]; then cp "$src_debug"   "$dst"
@@ -631,7 +634,7 @@ case "$CMD" in
   oras-push)        step_oras_push ;;
   oras-pull)        step_oras_pull "$@" ;;
   phone-install)    step_phone_install "$@" ;;
-  gh-release)       step_gh_release ;;
+  gh-release)       step_gh_release "${2:-}" ;;
   help|*)
     sed -n '2,/^set -euo/p' "$0" | sed 's/^# *//; /^set/d; /^$/d'
     ;;
