@@ -15,6 +15,8 @@ import org.jetbrains.skia.Image
 )
 private external fun jsBytes(url: String, token: String): Promise<JsString>
 
+internal actual fun decodeImage(bytes: ByteArray): ImageBitmap? = runCatching { Image.makeFromEncoded(bytes).toComposeImageBitmap() }.getOrNull()
+
 internal actual suspend fun loadImage(url: String, token: String?): ImageBitmap? {
     val bytes = Base64.decode(jsBytes(url, token.orEmpty()).await<JsString>().toString())
     return if (bytes.isEmpty()) null else runCatching { Image.makeFromEncoded(bytes).toComposeImageBitmap() }.getOrNull()

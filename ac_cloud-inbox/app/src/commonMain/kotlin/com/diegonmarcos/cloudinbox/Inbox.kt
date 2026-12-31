@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.diegonmarcos.fleet.platform.AppPlatform
+import com.diegonmarcos.fleet.platform.PickedFile
 
 /** The connected accounts and what they hold. Nothing here needs an account: with none, every list is empty and the app is usable. */
 class Inbox(
@@ -27,7 +28,7 @@ class Inbox(
         calls?.line = { matrix }
     }
 
-    private fun account(s: MatrixSession) = Matrix(platform.http, s, keys, platform.kv("matrix.sync"), ::keep)
+    private fun account(s: MatrixSession) = Matrix(platform.http, s, keys, platform.kv("matrix.sync"), ::keep).also { it.bytes = bytes }
 
     var mattermost: Mattermost? = store.getString("mattermost.token")?.let {
         Mattermost(platform.http, MattermostSession(store.getString("mattermost.server").orEmpty(), store.getString("mattermost.user").orEmpty(), it), bytes)
@@ -41,6 +42,11 @@ class Inbox(
     var spaces by mutableStateOf(emptyList<Workspace>())
         private set
     var problem by mutableStateOf("")
+    /** The comparison with another device or person that is going on. */
+    var verification by mutableStateOf<Verification?>(null)
+        private set
+    var signing by mutableStateOf(Signing.UNKNOWN)
+        private set
 
     fun linked(): Set<String> = buildSet {
         if (matrix != null) add("matrix")
@@ -72,6 +78,7 @@ class Inbox(
         takeSignIn()
         run { matrix?.sync() }
         calls?.take()
+        lookForVerification()
         val first = problem
         run { mattermost?.sync() }
         if (first.isNotEmpty()) problem = first
@@ -165,6 +172,82 @@ class Inbox(
         mattermost = Mattermost(platform.http, s, bytes).also { it.sync() }
     }
 
+    private suspend fun lookForVerification() {
+        run { verification = matrix?.trust()?.verification() }
+    }
+
+    /** One turn of a running comparison: what the other side sent, and what it moved on. */
+    suspend fun verificationStep() {
+        run { matrix?.sync() }
+        lookForVerification()
+    }
+
+    private suspend fun trusting(block: suspend (MatrixTrust) -> Unit): Boolean = run {
+        block(matrix?.trust() ?: throw ApiError(-1, "verification needs the Android app"))
+    }
+
+    suspend fun lookAtSigning() {
+        trusting { signing = it.signing() }
+    }
+
+    /** Sets up cross-signing; the new recovery key to write down ("" when the account's own was used), null when refused. */
+    suspend fun setUpSigning(recoveryKey: String): String? {
+        var made: String? = null
+        trusting {
+            made = it.setUp(recoveryKey, matrix?.recoveryKey())
+            signing = it.signing()
+        }
+        return made
+    }
+
+    /** Opens the account with its recovery key: secret storage when it has one, else the key backup alone. What happened, null when refused. */
+    suspend fun unlock(key: String): String? {
+        var said: String? = null
+        trusting {
+            said = if (it.stored()) it.unlock(key) else (matrix?.restoreKeys(key) ?: 0).toString() + " room keys restored."
+            signing = it.signing()
+        }
+        return said
+    }
+
+    suspend fun verifyOwnDevices() {
+        trusting { it.verifyOwnDevices() }
+        lookForVerification()
+    }
+
+    /** Asks the other person of a direct room to compare emoji. */
+    suspend fun verifyPerson(c: Conversation) {
+        trusting {
+            val user = matrix?.partner(c.id).orEmpty()
+            if (user.isEmpty()) throw ApiError(-1, "this room has no single other person to verify")
+            it.verifyUser(user, c.id)
+        }
+        lookForVerification()
+    }
+
+    suspend fun verified(c: Conversation): Boolean {
+        var yes = false
+        trusting { trust -> matrix?.partner(c.id)?.takeIf { it.isNotEmpty() }?.let { yes = trust.verified(it) } }
+        return yes
+    }
+
+    suspend fun answerVerification(yes: Boolean) {
+        val v = verification ?: return
+        trusting {
+            when {
+                !yes -> it.cancel(v)
+                v.phase == VerifyPhase.ASKED -> it.accept(v)
+                v.phase == VerifyPhase.COMPARE -> it.confirm(v)
+            }
+        }
+        lookForVerification()
+    }
+
+    suspend fun dismissVerification() {
+        trusting { it.dismiss() }
+        verification = null
+    }
+
     /** Forgets the account here, after taking its push registration off the server. */
     suspend fun disconnect(account: String) {
         val key = if (account == "matrix") matrix?.session?.userId else mattermost?.session?.token
@@ -208,15 +291,37 @@ class Inbox(
     /** Picks a file and posts it with [text]; false when nothing was picked or the server refused. */
     suspend fun attach(c: Conversation, text: String, root: String = ""): Boolean {
         val file = platform.files.pick() ?: return false
-        return run { mattermost?.sendFile(c.id, file, text, root) }
+        return run {
+            if (c.account == "matrix") {
+                matrix?.sendFile(c.id, file)
+                // Matrix names the file in its event; words typed with it follow as their own message.
+                if (text.isNotEmpty()) matrix?.send(c.id, text)
+            } else {
+                mattermost?.sendFile(c.id, file, text, root)
+            }
+        }
     }
 
     /** Hands a downloaded file to the share sheet (the browser: a download). */
     suspend fun download(file: Attachment) {
-        run {
-            val got = mattermost?.download(file) ?: return@run
-            if (!platform.files.export(got)) throw ApiError(-1, "nothing on this device could take ${file.name}")
-        }
+        run { hand(mattermost?.download(file) ?: return@run) }
+    }
+
+    /** [download] for a Matrix attachment, opened first when it was sealed. */
+    suspend fun download(file: Attachment, sealed: String) {
+        run { hand(matrix?.attachment(file, sealed) ?: return@run) }
+    }
+
+    private suspend fun hand(got: PickedFile) {
+        if (!platform.files.export(got)) throw ApiError(-1, "nothing on this device could take ${got.name}")
+    }
+
+    /** The clear bytes of an encrypted picture; null when it cannot be fetched or opened. */
+    suspend fun picture(m: Message): ByteArray? = try {
+        m.files.firstOrNull()?.let { matrix?.attachment(it, m.sealed)?.bytes }
+    } catch (e: ApiError) {
+        problem = e.message.orEmpty()
+        null
     }
 
     suspend fun markRead(c: Conversation, last: String) {
