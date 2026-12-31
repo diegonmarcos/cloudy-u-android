@@ -159,14 +159,6 @@
          "repos": [
           {
            "code": "1.1.3.2.1",
-           "name": "cloud-me-pub-stack",
-           "registry_name": "cloud-me-pub-stack",
-           "url": "https://github.com/diegonmarcos/cloud-me-pub-stack",
-           "private": false,
-           "description": "penguins does have wings, but those are divers and swimmers!"
-          },
-          {
-           "code": "1.1.3.2.2",
            "name": "cloudy-u-linux",
            "registry_name": "cloudy-u-linux",
            "url": "https://github.com/diegonmarcos/cloudy-u-linux",
@@ -286,6 +278,24 @@
            "url": "https://github.com/diegonmarcos/cloud-me-pub-shared",
            "private": false,
            "description": "Front group b_MyData (split from front-projects, #1072)"
+          }
+         ]
+        },
+        {
+         "code": "1.2.1.3",
+         "kind": "family",
+         "name": "Stack",
+         "label": "Stack",
+         "icon": "",
+         "description": "",
+         "repos": [
+          {
+           "code": "1.2.1.3.1",
+           "name": "cloud-me-pub-stack",
+           "registry_name": "cloud-me-pub-stack",
+           "url": "https://github.com/diegonmarcos/cloud-me-pub-stack",
+           "private": false,
+           "description": "penguins does have wings, but those are divers and swimmers!"
           }
          ]
         }

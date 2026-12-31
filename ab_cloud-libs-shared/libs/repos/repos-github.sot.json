@@ -221,26 +221,6 @@
     },
     {
       "family": "Linux",
-      "name": "cloud-me-pub-stack",
-      "url": "https://github.com/diegonmarcos/cloud-me-pub-stack",
-      "role": "",
-      "visibility": "public",
-      "project": "Cloudy",
-      "field": "Unix",
-      "developer": "Leaf.y",
-      "code": "1.1.3.2.1",
-      "area_code": "1",
-      "project_code": "1.1",
-      "family_code": "1.1.3",
-      "subfamily": "Linux Desktop User",
-      "subfamily_code": "1.1.3.2",
-      "registry_name": "cloud-me-pub-stack",
-      "hub": "cloudy-___",
-      "farm": "1.1.Cloudy",
-      "description": "penguins does have wings, but those are divers and swimmers!"
-    },
-    {
-      "family": "Linux",
       "name": "cloudy-u-linux",
       "url": "https://github.com/diegonmarcos/cloudy-u-linux",
       "role": "",
@@ -248,7 +228,7 @@
       "project": "Cloudy",
       "field": "Unix",
       "developer": "Leaf.y",
-      "code": "1.1.3.2.2",
+      "code": "1.1.3.2.1",
       "area_code": "1",
       "project_code": "1.1",
       "family_code": "1.1.3",
@@ -464,6 +444,25 @@
       "hub": "cloud-me-pub-___",
       "farm": "1.2.Cloud-me/Pub",
       "description": "Front group b_MyData (split from front-projects, #1072)"
+    },
+    {
+      "family": "Stack",
+      "name": "cloud-me-pub-stack",
+      "url": "https://github.com/diegonmarcos/cloud-me-pub-stack",
+      "role": "",
+      "visibility": "public",
+      "project": "Cloud-Me",
+      "field": "Unix",
+      "developer": "Leaf.y",
+      "subcategory": "Pub",
+      "code": "1.2.1.3.1",
+      "area_code": "1",
+      "project_code": "1.2",
+      "family_code": "1.2.1.3",
+      "registry_name": "cloud-me-pub-stack",
+      "hub": "cloud-me-pub-___",
+      "farm": "1.2.Cloud-me/Pub",
+      "description": "penguins does have wings, but those are divers and swimmers!"
     },
     {
       "family": "Hub",
@@ -1563,7 +1562,7 @@
           "description": "The cloudy project: fleet infrastructure, services, devices, data and docs.",
           "hub": "cloudy-___",
           "farm": "1.1.Cloudy",
-          "repos_count": 13,
+          "repos_count": 12,
           "children": [
             {
               "code": "1.1.1",
@@ -1636,7 +1635,7 @@
               "description": "Linux containers and the Linux desktop user environment.",
               "hub": null,
               "farm": "1.1.Cloudy",
-              "repos_count": 4,
+              "repos_count": 3,
               "children": [
                 {
                   "code": "1.1.3.1",
@@ -1662,9 +1661,8 @@
                   "description": "Desktop environment and user tooling (my-ai, my-account, my-konsole, dotfiles engine).",
                   "hub": null,
                   "farm": "1.1.Cloudy",
-                  "repos_count": 2,
+                  "repos_count": 1,
                   "repos": [
-                    "cloud-me-pub-stack",
                     "cloudy-u-linux"
                   ]
                 }
@@ -1698,7 +1696,7 @@
           "description": "The owner's personal cloud: public profiles and shared data, private configs, data and secrets.",
           "hub": "cloud-me-___",
           "farm": "1.2.Cloud-me",
-          "repos_count": 17,
+          "repos_count": 18,
           "children": [
             {
               "code": "1.2.1",
@@ -1709,7 +1707,7 @@
               "description": "Public half of Cloud-Me.",
               "hub": "cloud-me-pub-___",
               "farm": "1.2.Cloud-me/Pub",
-              "repos_count": 8,
+              "repos_count": 9,
               "children": [
                 {
                   "code": "1.2.1.1",
@@ -1741,6 +1739,20 @@
                   "repos_count": 1,
                   "repos": [
                     "cloud-me-pub-shared"
+                  ]
+                },
+                {
+                  "code": "1.2.1.3",
+                  "kind": "family",
+                  "name": "Stack",
+                  "label": "Stack",
+                  "developer": "Leaf.y",
+                  "description": "",
+                  "hub": null,
+                  "farm": "1.2.Cloud-me/Pub",
+                  "repos_count": 1,
+                  "repos": [
+                    "cloud-me-pub-stack"
                   ]
                 }
               ]

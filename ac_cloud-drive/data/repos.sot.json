@@ -1363,20 +1363,6 @@
       "doc": "The PUBLIC cgc code-knowledge-graph pipeline (pub surface: octocode indexes of the public repos -> GHCR -> cloud-cgc-pub-mcp), split out of cloudy-u-containers / cloud-infra; split-outs are named <parent>_<name>. Holds the pipeline code and the reusable cgc-db-index.yml the private half calls by sha."
     },
     {
-      "name": "cloud-me-pub-stack",
-      "farm": "1.1.Cloudy",
-      "group": "a_cloud",
-      "hub": "cloudy-___",
-      "url": "git@github.com:diegonmarcos/cloud-me-pub-stack.git",
-      "private": false,
-      "renamed_from": [
-        "cloud-infra-desktop",
-        "cloud-u-desktop",
-        "cloudy-u-desktop"
-      ],
-      "doc": "Workstation + device configuration, nix flakes, the superapp. Holds the Claude SoT (da_my-ai/src/data/claude)."
-    },
-    {
       "name": "cloudy-u-linux",
       "farm": "1.1.Cloudy",
       "group": "a_cloud",
@@ -1530,6 +1516,20 @@
         "cloud-me-others"
       ],
       "doc": "Sources of the b_MyData group, split from front-projects (#1072); snapshot copy, paths mirror the original layout."
+    },
+    {
+      "name": "cloud-me-pub-stack",
+      "farm": "1.2.Cloud-me/Pub",
+      "group": "a_cloud",
+      "hub": "cloud-me-pub-___",
+      "url": "git@github.com:diegonmarcos/cloud-me-pub-stack.git",
+      "private": false,
+      "renamed_from": [
+        "cloud-infra-desktop",
+        "cloud-u-desktop",
+        "cloudy-u-desktop"
+      ],
+      "doc": "Workstation + device configuration, nix flakes, the superapp. Holds the Claude SoT (da_my-ai/src/data/claude)."
     },
     {
       "name": "cloud-me-pvt-___",

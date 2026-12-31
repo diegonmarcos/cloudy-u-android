@@ -25,6 +25,7 @@
    "families": [
     "Profiles",
     "Shared",
+    "Stack",
     "AI Memory",
     "CGC",
     "Configs",
@@ -325,38 +326,11 @@
    ]
   },
   {
-   "name": "cloud-me-pub-stack",
-   "project": "pj-unix-cloudy",
-   "group": "Repos",
-   "category": "Linux",
-   "code": "1.1.3.2.1",
-   "visibility": "pub",
-   "default_branch": "",
-   "pages_url": "",
-   "github_url": "https://github.com/diegonmarcos/cloud-me-pub-stack",
-   "lfs": false,
-   "role": "repo",
-   "github": "cloud-me-pub-stack",
-   "attached": [
-    {
-     "project": "pj-unix-cloudy",
-     "path": "",
-     "via": "code"
-    },
-    {
-     "project": "pj-unix-linux",
-     "path": "",
-     "via": "declared"
-    }
-   ],
-   "linux_release": true
-  },
-  {
    "name": "cloudy-u-linux",
    "project": "pj-unix-cloudy",
    "group": "Repos",
    "category": "Linux",
-   "code": "1.1.3.2.2",
+   "code": "1.1.3.2.1",
    "visibility": "pub",
    "default_branch": "",
    "pages_url": "",
@@ -555,6 +529,33 @@
      "via": "code"
     }
    ]
+  },
+  {
+   "name": "cloud-me-pub-stack",
+   "project": "pj-unix-cloudme",
+   "group": "Stack",
+   "category": "Pub",
+   "code": "1.2.1.3.1",
+   "visibility": "pub",
+   "default_branch": "",
+   "pages_url": "",
+   "github_url": "https://github.com/diegonmarcos/cloud-me-pub-stack",
+   "lfs": false,
+   "role": "repo",
+   "github": "cloud-me-pub-stack",
+   "attached": [
+    {
+     "project": "pj-unix-cloudme",
+     "path": "",
+     "via": "code"
+    },
+    {
+     "project": "pj-unix-linux",
+     "path": "",
+     "via": "declared"
+    }
+   ],
+   "linux_release": true
   },
   {
    "name": "cloud-me-pvt-my-ai",
