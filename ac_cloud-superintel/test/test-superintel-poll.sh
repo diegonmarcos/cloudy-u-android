@@ -20,7 +20,7 @@ bad = []
 def read(*p):
     with open(os.path.join(*p), encoding="utf-8") as f: return f.read()
 kt = os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudsuperintel")
-ch = os.path.join(lib, "src/main/java/com/diegonmarcos/superapp/chat")
+ch = os.path.join(lib, "src/commonMain/kotlin/com/diegonmarcos/superapp/chat")
 scr = read(kt, "ui/TopicsScreen.kt"); bub = read(kt, "ui/PollBubble.kt"); model = read(kt, "TopicsModel.kt"); be = read(kt, "ChatBackend.kt"); host = read(kt, "ui/TopicsHost.kt")
 # Q1
 if "if (m.poll != null) PollBody(" not in scr or "else Text(m.text" not in scr: bad.append("Q1 the bubble must draw a poll with PollBody and every other message with its text")
@@ -57,7 +57,7 @@ out="$(check "$APP" "$LIB")" && ok "Q1-Q5 hold on the real tree" || { bad "the r
 
 W="$(mktemp -d)"; trap 'rm -rf "$W"' EXIT
 KT=app/src/main/java/com/diegonmarcos/cloudsuperintel
-CH=src/main/java/com/diegonmarcos/superapp/chat
+CH=src/commonMain/kotlin/com/diegonmarcos/superapp/chat
 mutant() {   # mutant <name> <edit run in the copy of the app (cwd $W/app; the lib copy is $W/lib)> <needle expected in the output>
   rm -rf "$W/app" "$W/lib"; mkdir -p "$W/app"; cp -r "$APP/app" "$W/app/app"; cp -r "$LIB" "$W/lib"
   ( cd "$W/app" && eval "$2" )

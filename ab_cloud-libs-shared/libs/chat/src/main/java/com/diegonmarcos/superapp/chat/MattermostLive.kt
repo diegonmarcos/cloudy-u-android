@@ -19,12 +19,12 @@ class MattermostLive(
     private val onEvent: (MattermostEvent) -> Unit,
     private val onState: (connected: Boolean) -> Unit = {},
     private val http: OkHttpClient = OkHttpClient.Builder().pingInterval(30, TimeUnit.SECONDS).readTimeout(0, TimeUnit.MILLISECONDS).build(),
-) : AutoCloseable {
+) : ChatLiveSocket {
     @Volatile private var closed = false
     @Volatile private var socket: WebSocket? = null
     private var attempt = 0
 
-    fun start(): MattermostLive { connect(); return this }
+    override fun start(): MattermostLive { connect(); return this }
 
     private fun connect() {
         if (closed) return
@@ -48,6 +48,6 @@ class MattermostLive(
 
     companion object {
         /** 1 s, 2 s, 4 s ... capped at 30 s. */
-        fun backoffMs(attempt: Int): Long = minOf(30_000L, 1_000L shl attempt.coerceIn(0, 5))
+        fun backoffMs(attempt: Int): Long = liveBackoffMs(attempt)
     }
 }

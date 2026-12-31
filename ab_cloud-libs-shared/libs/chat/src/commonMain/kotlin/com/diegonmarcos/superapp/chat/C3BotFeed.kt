@@ -1,10 +1,8 @@
 package com.diegonmarcos.superapp.chat
 
-import org.json.JSONArray
-import org.json.JSONObject
-import java.io.IOException
-import java.net.HttpURLConnection
-import java.net.URL
+import com.diegonmarcos.superapp.chat.json.*
+import kotlin.io.encoding.Base64
+import kotlin.io.encoding.ExperimentalEncodingApi
 
 /**
  * #2092 THE C3 BOT FEED: the c3-bot's third, direct delivery path (beside Telegram and Cloud Chat). Every c3-bot message reaches the
@@ -83,17 +81,17 @@ object C3BotFeedJson {
     /** #2103 The item as the feed writes it ([item] reads it back unchanged): the app's durable copy of the feed is stored in this shape. */
     fun toJson(i: FeedItem): JSONObject {
         val o = JSONObject().put("seq", i.seq).put("id", i.id).put("ts", i.atMs).put("rev", i.rev).put("kind", i.kind).put("surface", i.surface)
-            .put("chat_id", i.chatId).put("thread_id", i.threadId ?: JSONObject.NULL).put("from", i.from).put("text", i.text)
+            .put("chat_id", i.chatId).put("thread_id", i.threadId ?: jsonNull).put("from", i.from).put("text", i.text)
         i.topic?.let { o.put("topic", it) }; i.topicLabel?.let { o.put("topic_label", it) }; i.replyTo?.let { o.put("reply_to", it) }
         i.poll?.let { p ->
             o.put("poll", JSONObject().put("poll_id", p.pollId).put("telegram_poll_id", p.telegramPollId ?: "").put("question", p.question)
-                .put("options", JSONArray(p.options)).put("multiple", p.multiple).put("chosen", JSONArray(p.chosen)))
+                .put("options", jsonArray(p.options)).put("multiple", p.multiple).put("chosen", jsonArray(p.chosen)))
         }
         i.file?.let { f -> o.put("file", JSONObject().put("name", f.name).put("size", f.size).put("mime", f.mime).put("caption", f.caption).put("expired", f.expired)) }
-        if (i.reactions.isNotEmpty()) o.put("reactions", JSONArray(i.reactions))
-        if (i.reactors.isNotEmpty()) o.put("reactors", JSONArray(i.reactors.map { JSONObject().put("emoji", it.emoji).put("by", JSONArray(it.by)) }))
+        if (i.reactions.isNotEmpty()) o.put("reactions", jsonArray(i.reactions))
+        if (i.reactors.isNotEmpty()) o.put("reactors", jsonArray(i.reactors.map { JSONObject().put("emoji", it.emoji).put("by", jsonArray(it.by)) }))
         i.editedAtMs?.let { o.put("edited_at", it) }
-        if (i.versions.isNotEmpty()) o.put("versions", JSONArray(i.versions.map { JSONObject().put("rev", it.rev).put("ts", it.atMs).put("text", it.text) }))
+        if (i.versions.isNotEmpty()) o.put("versions", jsonArray(i.versions.map { JSONObject().put("rev", it.rev).put("ts", it.atMs).put("text", it.text) }))
         if (i.deleted) o.put("deleted", true)
         i.deletedAtMs?.let { o.put("deleted_at", it) }
         i.deletedBy?.let { o.put("deleted_by", it) }
@@ -143,7 +141,7 @@ class FeedException(
     val code: Int, message: String, val body: String = "", val location: String = "",
     /** #2103 the bearer is not on the phone: no request was made (the delivery state, never a server refusal). */
     val missingBearer: Boolean = false,
-) : IOException(message) {
+) : ChatIOException(message) {
     /** #2103 A 3xx: the edge sent the sign-in page instead of the feed (no bearer, or one it does not accept). Never followed. */
     val signIn: Boolean get() = code in 300..399
 }
@@ -154,30 +152,16 @@ class FeedReply(val code: Int, val body: ByteArray, val location: String = "")
 /**
  * #2103 How the feed client reaches one base. The app hands the fleet's shared transport (libs:fleet-endpoints `FleetHttp.routed`: mesh
  * first through `EndpointRouter`, the public leg as fallback); [PlainFeedTransport] is one direct leg. Either way the caller's headers (the
- * bearer) go on every leg and a redirect is NEVER followed. BLOCKS; an [IOException] when nothing answered.
+ * bearer) go on every leg and a redirect is NEVER followed. BLOCKS; an [ChatIOException] when nothing answered.
  */
 fun interface FeedTransport {
     fun exchange(method: String, url: String, headers: Map<String, String>, body: ByteArray?, contentType: String?, readTimeoutMs: Int): FeedReply
 }
 
-/** #2103 One direct leg over HttpURLConnection, redirects off (HttpURLConnection follows them by default and would read a sign-in page). */
+/** #2103 One direct leg of this platform ([plainFeedExchange]): a redirect is never read as the feed. */
 object PlainFeedTransport : FeedTransport {
-    override fun exchange(method: String, url: String, headers: Map<String, String>, body: ByteArray?, contentType: String?, readTimeoutMs: Int): FeedReply {
-        val c = URL(url).openConnection() as HttpURLConnection
-        try {
-            c.instanceFollowRedirects = false
-            c.requestMethod = method; c.connectTimeout = 8_000; c.readTimeout = readTimeoutMs
-            headers.forEach { (k, v) -> c.setRequestProperty(k, v) }
-            if (body != null) {
-                c.doOutput = true; c.setFixedLengthStreamingMode(body.size)
-                if (contentType != null) c.setRequestProperty("Content-Type", contentType)
-                c.outputStream.use { it.write(body) }
-            }
-            val code = c.responseCode
-            val bytes = (if (code in 200..299) c.inputStream else c.errorStream)?.use { it.readBytes() } ?: ByteArray(0)
-            return FeedReply(code, bytes, c.getHeaderField("Location").orEmpty())
-        } finally { c.disconnect() }
-    }
+    override fun exchange(method: String, url: String, headers: Map<String, String>, body: ByteArray?, contentType: String?, readTimeoutMs: Int): FeedReply =
+        plainFeedExchange(method, url, headers, body, contentType, readTimeoutMs)
 }
 
 /**
@@ -187,6 +171,7 @@ object PlainFeedTransport : FeedTransport {
  * the earlier base's HTTP refusal is the error, since it names the fault). [bearer] is read per call and sent as `Authorization: Bearer`
  * on every base and every leg when there is one (#2200 the mesh leg needs none: blank = no header); nothing here stores or logs it. No redirect is ever followed.
  */
+@OptIn(ExperimentalEncodingApi::class)
 class C3BotFeedClient(
     private val bases: List<String>,
     private val transport: FeedTransport = PlainFeedTransport,
@@ -203,18 +188,18 @@ class C3BotFeedClient(
                 if (isLast) throw e
                 if (e.code !in 500..599 && e.code != 0) refusal = e
                 last = e
-            } catch (e: IOException) { last = e }
+            } catch (e: ChatIOException) { last = e }
         }
         throw refusal ?: (last as? FeedException) ?: FeedException(0, "The feed did not answer")
     }
 
     /** GET feed?after=&wait=: items changed after [after] (long-poll [waitS] seconds when none). */
     override fun read(after: Long, waitS: Int, limit: Int): FeedPage =
-        C3BotFeedJson.page(over("?after=$after&wait=$waitS&limit=$limit") { get(it, (waitS + 15) * 1000).toString(Charsets.UTF_8) })
+        C3BotFeedJson.page(over("?after=$after&wait=$waitS&limit=$limit") { get(it, (waitS + 15) * 1000).decodeToString() })
 
     /** POST feed/answer: my vote on a feed poll (option indexes; empty retracts). */
     override fun answer(pollId: String, optionIds: List<Int>) {
-        over("/answer") { post(it, JSONObject().put("poll_id", pollId).put("option_ids", JSONArray(optionIds)).toString()) }
+        over("/answer") { post(it, JSONObject().put("poll_id", pollId).put("option_ids", jsonArray(optionIds)).toString()) }
     }
 
     /** POST feed/send: the owner writes (the DM when [topic] is null, else that group topic by key); returns the stored item's id. */
@@ -227,12 +212,12 @@ class C3BotFeedClient(
 
     /** POST feed/send/file: the raw bytes with the item fields in the query (the caption is base64, so any text survives the URL). */
     override fun sendFile(name: String, mime: String, bytes: ByteArray, caption: String, topic: String?, replyTo: String?, id: String): String {
-        fun e(v: String) = java.net.URLEncoder.encode(v, "UTF-8")
+        fun e(v: String) = formEncode(v)
         val q = StringBuilder("?id=${e(id)}&filename=${e(name)}&mime=${e(mime)}")
         if (topic != null) q.append("&topic=${e(topic)}")
         if (replyTo != null) q.append("&reply_to=${e(replyTo)}")
-        if (caption.isNotEmpty()) q.append("&caption=${e(java.util.Base64.getEncoder().encodeToString(caption.toByteArray(Charsets.UTF_8)))}")
-        return over("/send/file$q") { exec(it, "POST", null, 60_000, bytes).toString(Charsets.UTF_8) }.let { JSONObject(it).optString("id", id) }
+        if (caption.isNotEmpty()) q.append("&caption=${e(Base64.Default.encode(caption.encodeToByteArray()))}")
+        return over("/send/file$q") { exec(it, "POST", null, 60_000, bytes).decodeToString() }.let { JSONObject(it).optString("id", id) }
     }
 
     override fun react(id: String, emoji: String, on: Boolean) {
@@ -241,11 +226,11 @@ class C3BotFeedClient(
 
     /** #2103 P3 GET feed?before=: the history just older than [before] (no wait); same bases, bearer and no-redirect rule as every call. */
     override fun older(before: Long, limit: Int): FeedPage =
-        C3BotFeedJson.page(over("?before=$before&limit=$limit") { get(it, 20_000).toString(Charsets.UTF_8) })
+        C3BotFeedJson.page(over("?before=$before&limit=$limit") { get(it, 20_000).decodeToString() })
 
     /** #2103 P8 GET feed/search?q=: the server's search over the stored feed, newest first. */
     override fun search(q: String, limit: Int): List<FeedItem> =
-        C3BotFeedJson.page(over("/search?q=${java.net.URLEncoder.encode(q, "UTF-8")}&limit=$limit") { get(it, 20_000).toString(Charsets.UTF_8) }).items
+        C3BotFeedJson.page(over("/search?q=${formEncode(q)}&limit=$limit") { get(it, 20_000).decodeToString() }).items
 
     /** #2103 P4 POST feed/read: my read mark of one chat (the DM when [chatId] is null). */
     override fun markRead(chatId: String?, threadId: Int?, seq: Long) {
@@ -269,7 +254,7 @@ class C3BotFeedClient(
     override fun file(id: String): ByteArray = over("/file/$id") { get(it, 60_000) }
 
     private fun get(url: String, readTimeoutMs: Int): ByteArray = exec(url, "GET", null, readTimeoutMs)
-    private fun post(url: String, body: String): String = exec(url, "POST", body, 20_000).toString(Charsets.UTF_8)
+    private fun post(url: String, body: String): String = exec(url, "POST", body, 20_000).decodeToString()
 
     private fun exec(url: String, method: String, body: String?, readTimeoutMs: Int, raw: ByteArray? = null): ByteArray {
         // #2200 the private mesh is token-free: with no bearer the request still goes (mesh first, no Authorization header) and the mesh leg
@@ -278,10 +263,10 @@ class C3BotFeedClient(
         val headers = if (tok.isBlank()) mapOf("Accept" to "application/json") else mapOf("Accept" to "application/json", "Authorization" to "Bearer $tok")
         val r = when {
             raw != null -> transport.exchange(method, url, headers, raw, "application/octet-stream", readTimeoutMs)
-            body != null -> transport.exchange(method, url, headers, body.toByteArray(Charsets.UTF_8), "application/json", readTimeoutMs)
+            body != null -> transport.exchange(method, url, headers, body.encodeToByteArray(), "application/json", readTimeoutMs)
             else -> transport.exchange(method, url, headers, null, null, readTimeoutMs)
         }
-        if (r.code !in 200..299) throw FeedException(r.code, "Feed HTTP ${r.code}", r.body.toString(Charsets.UTF_8).take(300), r.location,
+        if (r.code !in 200..299) throw FeedException(r.code, "Feed HTTP ${r.code}", r.body.decodeToString().take(300), r.location,
             missingBearer = tok.isBlank() && (r.code in 300..399 || r.code in 401..403))
         return r.body
     }

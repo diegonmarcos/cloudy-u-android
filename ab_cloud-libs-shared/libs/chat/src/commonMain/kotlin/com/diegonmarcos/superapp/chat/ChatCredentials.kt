@@ -1,6 +1,6 @@
 package com.diegonmarcos.superapp.chat
 
-import android.content.Context
+import kotlin.concurrent.Volatile
 
 /**
  * #1693 THE HOST HOOKS for the Mattermost login: the email and password are typed once in Cloud Account (App credentials) and the
@@ -18,9 +18,9 @@ object ChatCredentials {
 
     const val UNWIRED = "Enter the Mattermost login and password in Cloud Account > App credentials, then sign in again"
 
-    @Volatile var read: (Context, String) -> Cred = { _, _ -> Cred("", UNWIRED) }
+    @Volatile var read: (ChatContext, String) -> Cred = { _, _ -> Cred("", UNWIRED) }
     /** Opens Cloud Account at App credentials; null when it opened, else the reason. */
-    @Volatile var open: (Context) -> String? = { UNWIRED }
+    @Volatile var open: (ChatContext) -> String? = { UNWIRED }
 
     /** The pure rule the fragment applies to what it read: both present, else the first sentence naming the fix. */
     fun usable(login: Cred, password: Cred): String? = when {

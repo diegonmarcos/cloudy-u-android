@@ -1,17 +1,12 @@
 package com.diegonmarcos.superapp.chat
 
-import org.json.JSONArray
-import org.json.JSONObject
-import java.io.IOException
-import java.net.HttpURLConnection
-import java.net.URL
+import com.diegonmarcos.superapp.chat.json.*
 
 /**
  * Minimal Mattermost REST API v4 client — enough to drive the
  * Comms/Mattermost page (login + list categories + list channels +
- * derive unread counts). Plain [HttpURLConnection] + [org.json] —
- * no OkHttp / Retrofit deps, the SuperApp already pulls org.json
- * via the Android framework.
+ * derive unread counts). Plain HttpURLConnection + org.json on Android,
+ * behind the [restExchange] and JSON seams (the browser has its own).
  *
  * Threading: every method blocks. Callers MUST run on a background
  * thread (we use a plain Thread inside MattermostFragment;
@@ -31,25 +26,18 @@ class MattermostClient(private val serverUrl: String, private val token: String)
             put("login_id", loginId)
             put("password", password)
         }.toString()
-        val conn = open("POST", "/api/v4/users/login", body, includeAuth = false)
-        try {
-            val code = conn.responseCode
-            if (code !in 200..299) {
-                val err = conn.errorStream?.bufferedReader()?.readText().orEmpty()
-                throw IOException("login failed: HTTP $code · $err")
-            }
-            val tk = conn.getHeaderField("Token")
-                ?: throw IOException("login response missing Token header")
-            val resp = JSONObject(conn.inputStream.bufferedReader().readText())
-            return LoginResult(
-                token = tk,
-                user = MattermostUser(
-                    id = resp.optString("id"),
-                    username = resp.optString("username"),
-                    email = resp.optString("email"),
-                ),
-            )
-        } finally { conn.disconnect() }
+        val r = exchange("POST", "/api/v4/users/login", body.encodeToByteArray(), includeAuth = false)
+        if (r.code !in 200..299) throw ChatIOException("login failed: HTTP ${r.code} · ${r.body.decodeToString()}")
+        val tk = r.token ?: throw ChatIOException("login response missing Token header")
+        val resp = JSONObject(r.body.decodeToString())
+        return LoginResult(
+            token = tk,
+            user = MattermostUser(
+                id = resp.optString("id"),
+                username = resp.optString("username"),
+                email = resp.optString("email"),
+            ),
+        )
     }
 
     /** GET /api/v4/users/me/teams — list every team the user is a
@@ -157,7 +145,7 @@ class MattermostClient(private val serverUrl: String, private val token: String)
     fun createPost(channelId: String, message: String, rootId: String = "", fileIds: List<String> = emptyList(), props: JSONObject? = null): MattermostPost =
         MattermostJson.post(JSONObject(sendJson("POST", "/api/v4/posts", JSONObject().put("channel_id", channelId).put("message", message).apply {
             if (rootId.isNotEmpty()) put("root_id", rootId)   // #2092 a reply
-            if (fileIds.isNotEmpty()) put("file_ids", JSONArray(fileIds))   // #2092 attachments uploaded with [uploadFile]
+            if (fileIds.isNotEmpty()) put("file_ids", jsonArray(fileIds))   // #2092 attachments uploaded with [uploadFile]
             if (props != null) put("props", props)
         }.toString())))
 
@@ -180,7 +168,7 @@ class MattermostClient(private val serverUrl: String, private val token: String)
 
     /** #2103 P9 POST /api/v4/users/ids — the users with their bot flag and props (their published device keys). */
     fun users(ids: Collection<String>): List<MattermostUser> =
-        if (ids.isEmpty()) emptyList() else MattermostJson.users(sendJson("POST", "/api/v4/users/ids", JSONArray(ids.toList()).toString()))
+        if (ids.isEmpty()) emptyList() else MattermostJson.users(sendJson("POST", "/api/v4/users/ids", jsonArray(ids.toList()).toString()))
 
     /** #2103 P9 PUT /api/v4/users/me/patch — sets one of my user props, keeping the others (the patch replaces the whole props map). */
     fun setMyProp(key: String, value: String) {
@@ -210,25 +198,17 @@ class MattermostClient(private val serverUrl: String, private val token: String)
 
     /** #2092 POST /api/v4/files?channel_id=&filename= (the raw body is the file) — returns the new file's id. */
     fun uploadFile(channelId: String, filename: String, bytes: ByteArray): String {
-        val q = "channel_id=" + java.net.URLEncoder.encode(channelId, "UTF-8") + "&filename=" + java.net.URLEncoder.encode(filename, "UTF-8")
-        val conn = open("POST", "/api/v4/files?$q", null, includeAuth = true)
-        try {
-            conn.doOutput = true; conn.setRequestProperty("Content-Type", "application/octet-stream")
-            conn.outputStream.use { it.write(bytes) }
-            val code = conn.responseCode
-            if (code !in 200..299) throw IOException("POST /api/v4/files failed: HTTP $code")
-            return JSONObject(conn.inputStream.bufferedReader().readText()).getJSONArray("file_infos").getJSONObject(0).getString("id")
-        } finally { conn.disconnect() }
+        val q = "channel_id=" + formEncode(channelId) + "&filename=" + formEncode(filename)
+        val r = exchange("POST", "/api/v4/files?$q", bytes, includeAuth = true, contentType = "application/octet-stream")
+        if (r.code !in 200..299) throw ChatIOException("POST /api/v4/files failed: HTTP ${r.code}")
+        return JSONObject(r.body.decodeToString()).getJSONArray("file_infos").getJSONObject(0).getString("id")
     }
 
     /** #2092 GET /api/v4/files/{id} — an attachment's bytes. */
     fun fileBytes(fileId: String): ByteArray {
-        val conn = open("GET", "/api/v4/files/$fileId", null, includeAuth = true)
-        try {
-            val code = conn.responseCode
-            if (code !in 200..299) throw IOException("GET /api/v4/files failed: HTTP $code")
-            return conn.inputStream.use { it.readBytes() }
-        } finally { conn.disconnect() }
+        val r = exchange("GET", "/api/v4/files/$fileId", null, includeAuth = true)
+        if (r.code !in 200..299) throw ChatIOException("GET /api/v4/files failed: HTTP ${r.code}")
+        return r.body
     }
 
     /** #2087 POST /api/v4/posts/{post_id}/actions/{action_id} — press an interactive button as the signed-in user (a poll vote: one action per option). */
@@ -238,7 +218,7 @@ class MattermostClient(private val serverUrl: String, private val token: String)
 
     /** POST /api/v4/users/ids — user id to username. */
     fun usernames(ids: Collection<String>): Map<String, String> =
-        if (ids.isEmpty()) emptyMap() else MattermostJson.usernames(sendJson("POST", "/api/v4/users/ids", JSONArray(ids.toList()).toString()))
+        if (ids.isEmpty()) emptyMap() else MattermostJson.usernames(sendJson("POST", "/api/v4/users/ids", jsonArray(ids.toList()).toString()))
 
     /** POST /api/v4/channels/members/me/view — mark the channel read. */
     fun markViewed(channelId: String) {
@@ -248,45 +228,23 @@ class MattermostClient(private val serverUrl: String, private val token: String)
     // ─────────────────────────── internals ───────────────────────────
 
     private fun sendJson(method: String, path: String, body: String): String {
-        val conn = open(method, path, body, includeAuth = true)
-        try {
-            val code = conn.responseCode
-            if (code !in 200..299) {
-                val err = conn.errorStream?.bufferedReader()?.readText().orEmpty()
-                throw IOException("$method $path failed: HTTP $code · $err")
-            }
-            return conn.inputStream.bufferedReader().readText()
-        } finally { conn.disconnect() }
+        val r = exchange(method, path, body.encodeToByteArray(), includeAuth = true)
+        if (r.code !in 200..299) throw ChatIOException("$method $path failed: HTTP ${r.code} · ${r.body.decodeToString()}")
+        return r.body.decodeToString()
     }
 
     private fun getJson(path: String): String {
-        val conn = open("GET", path, null, includeAuth = true)
-        try {
-            val code = conn.responseCode
-            if (code !in 200..299) {
-                val err = conn.errorStream?.bufferedReader()?.readText().orEmpty()
-                throw IOException("GET $path failed: HTTP $code · $err")
-            }
-            return conn.inputStream.bufferedReader().readText()
-        } finally { conn.disconnect() }
+        val r = exchange("GET", path, null, includeAuth = true)
+        if (r.code !in 200..299) throw ChatIOException("GET $path failed: HTTP ${r.code} · ${r.body.decodeToString()}")
+        return r.body.decodeToString()
     }
 
-    private fun open(method: String, path: String, body: String?, includeAuth: Boolean): HttpURLConnection {
+    private fun exchange(method: String, path: String, body: ByteArray?, includeAuth: Boolean, contentType: String = "application/json"): RestReply {
         val base = serverUrl.trimEnd('/')
-        val conn = URL("$base$path").openConnection() as HttpURLConnection
-        conn.requestMethod = method
-        conn.connectTimeout = 15_000
-        conn.readTimeout = 15_000
-        conn.setRequestProperty("Accept", "application/json")
-        if (includeAuth && token.isNotBlank()) {
-            conn.setRequestProperty("Authorization", "Bearer $token")
-        }
-        if (body != null) {
-            conn.doOutput = true
-            conn.setRequestProperty("Content-Type", "application/json")
-            conn.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
-        }
-        return conn
+        val headers = mutableListOf("Accept" to "application/json")
+        if (includeAuth && token.isNotBlank()) headers += "Authorization" to "Bearer $token"
+        if (body != null) headers += "Content-Type" to contentType
+        return restExchange(method, "$base$path", headers, body)
     }
 
     /** Login return type — carries both the session token (header) and

@@ -72,7 +72,8 @@ for need in ("TopicsFileCache(", "TopicsNotifier(", "CompositeBackend(", "FeedBa
 if "notifications" not in bj.get("perms", {}).get("needs", []): bad.append("F6 perms.needs lacks notifications")
 # F7
 if "override fun attach(" not in feed or "api.sendFile(" not in feed: bad.append("F7 FeedBackend does not send an attachment through the feed")
-fc = read(os.path.join(app, "..", "ab_cloud-libs-shared/libs/chat/src/main/java/com/diegonmarcos/superapp/chat/C3BotFeed.kt"))
+fc = read(os.path.join(app, "..", "ab_cloud-libs-shared/libs/chat/src/commonMain/kotlin/com/diegonmarcos/superapp/chat/C3BotFeed.kt"))
+leg = read(os.path.join(app, "..", "ab_cloud-libs-shared/libs/chat/src/main/java/com/diegonmarcos/superapp/chat/ChatPlatformAndroid.kt"))
 if '"/send/file$q"' not in fc: bad.append("F7 the feed client does not post to the send/file route")
 # F8
 lib = os.path.join(app, "..", "ab_cloud-libs-shared/libs")
@@ -82,7 +83,7 @@ if "C3BotFeedClient(bases, FleetFeedTransport()) { bearer().first }" not in feed
 if re.search(r"listOf\(BuildConfig\.FEED_MESH_URL", feed): bad.append("F8 FeedBackend builds its own mesh list again")
 if "FleetHttp.routed(" not in fleet_feed or "idempotent = true" not in fleet_feed: bad.append("F8 FleetFeedTransport does not go through FleetHttp.routed")
 if "fun routed(" not in fleet_http or ".followRedirects(false).followSslRedirects(false).addNetworkInterceptor(FleetBearerInterceptor" not in fleet_http or "route == EndpointRoute.MESH && r.code !in 200..299" not in fleet_http: bad.append("F8 FleetHttp.routed follows redirects or does not let a mesh 4xx fall through")
-if "c.instanceFollowRedirects = false" not in fc: bad.append("F8 the plain feed leg follows redirects")
+if "plainFeedExchange(method, url" not in fc or "c.instanceFollowRedirects = false\n        c.requestMethod" not in leg: bad.append("F8 the plain feed leg follows redirects")
 manifest = read(os.path.join(app, "app/src/main/AndroidManifest.xml")); siapp = read(os.path.join(kt, "SiApp.kt"))
 if 'android:name=".SiApp"' not in manifest or "FleetBoot.start(this)" not in siapp: bad.append("F8 Cloud SI does not start the fleet endpoints (SiApp, FleetBoot)")
 if not re.search(r'com\.diegonmarcos\.cloudsuperintel" to listOf\(FleetEndpointsContract\.GRANT_ENDPOINTS\)', vault): bad.append("F8 Cloud Account does not seed fleet.endpoints for Cloud SI")
@@ -117,10 +118,11 @@ mutant() {   # mutant <name> <shell edit run in the copy> <needle expected in th
   rm -rf "$W/app" "$W/ab_cloud-libs-shared"; cp -r "$APP" "$W/app"
   CAT=ab_cloud-libs-shared/libs/fleet-endpoints/src/main/kotlin/com/diegonmarcos/superapp/fleetendpoints/AppCredentialsContract.kt
   VLT=ab_cloud-libs-shared/libs/account/src/main/java/com/diegonmarcos/superapp/settings/AccountVault.kt
-  FCL=ab_cloud-libs-shared/libs/chat/src/main/java/com/diegonmarcos/superapp/chat/C3BotFeed.kt
+  FCL=ab_cloud-libs-shared/libs/chat/src/commonMain/kotlin/com/diegonmarcos/superapp/chat/C3BotFeed.kt
+  FLG=ab_cloud-libs-shared/libs/chat/src/main/java/com/diegonmarcos/superapp/chat/ChatPlatformAndroid.kt
   FHT=ab_cloud-libs-shared/libs/fleet-endpoints/src/main/kotlin/com/diegonmarcos/superapp/fleetendpoints/FleetHttp.kt
   FUB=ab_cloud-libs-shared/libs/fleet-endpoints/fleet-url-baseline.txt
-  mkdir -p "$W/$(dirname "$CAT")" "$W/$(dirname "$VLT")" "$W/$(dirname "$FCL")" "$W/$(dirname "$FHT")"; cp "$APP/../$CAT" "$W/$CAT"; cp "$APP/../$VLT" "$W/$VLT"; cp "$APP/../$FCL" "$W/$FCL"; cp "$APP/../$FHT" "$W/$FHT"; cp "$APP/../$FUB" "$W/$FUB"
+  mkdir -p "$W/$(dirname "$CAT")" "$W/$(dirname "$VLT")" "$W/$(dirname "$FCL")" "$W/$(dirname "$FHT")" "$W/$(dirname "$FLG")"; cp "$APP/../$FLG" "$W/$FLG"; cp "$APP/../$CAT" "$W/$CAT"; cp "$APP/../$VLT" "$W/$VLT"; cp "$APP/../$FCL" "$W/$FCL"; cp "$APP/../$FHT" "$W/$FHT"; cp "$APP/../$FUB" "$W/$FUB"
   ( cd "$W/app" && eval "$2" )
   if out="$(check "$W/app" 2>&1)"; then bad "mutant '$1' stayed green"; elif grep -q -- "$3" <<<"$out"; then ok "mutant '$1' is red ($3)"; else bad "mutant '$1' is red for the wrong reason: $out"; fi
 }
@@ -144,7 +146,7 @@ mutant "a blank bearer stops the feed"    "sed -i 's/        return try {\$/    
 mutant "the declared channels need the feed" "sed -i 's/val mirrorOwnsGroup =/val mirrorOwnsGroupX =/' $KT/CompositeBackend.kt" "F10 CompositeBackend lists the declared"
 mutant "routed follows redirects"          "sed -i 's/.followRedirects(false).followSslRedirects(false).addNetworkInterceptor/.addNetworkInterceptor/' ../$FHT" "F8 FleetHttp.routed follows redirects"
 mutant "a mesh 4xx stops"                  "sed -i 's/route == EndpointRoute.MESH \&\& r.code !in 200..299/false/' ../$FHT"            "F8 FleetHttp.routed follows redirects or does not let a mesh 4xx fall through"
-mutant "the plain leg follows redirects"   "sed -i 's/c.instanceFollowRedirects = false/c.instanceFollowRedirects = true/' ../$FCL"      "F8 the plain feed leg follows redirects"
+mutant "the plain leg follows redirects"   "sed -i 's/c.instanceFollowRedirects = false/c.instanceFollowRedirects = true/' ../$FLG"      "F8 the plain feed leg follows redirects"
 mutant "no FleetBoot at start"             "sed -i 's/FleetBoot.start(this)/Unit/' $KT/SiApp.kt"                                      "F8 Cloud SI does not start the fleet endpoints"
 mutant "the endpoints grant is not seeded" "sed -i '/cloudsuperintel\" to listOf(FleetEndpointsContract.GRANT_ENDPOINTS)/d' ../$VLT"   "F8 Cloud Account does not seed fleet.endpoints"
 mutant "the baseline says pending"         "sed -i 's/public_base\trouted/public_base\tpending/' ../$FUB"                             "F8 the fleet URL baseline"

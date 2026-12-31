@@ -22,7 +22,7 @@ import androidx.security.crypto.EncryptedSharedPreferences
  *   • userId     — id of the logged-in user; needed for the per-user
  *                  category + members endpoints.
  */
-class MattermostPrefs(context: Context) {
+actual class MattermostPrefs actual constructor(context: Context) {
 
     private val sp: SharedPreferences = try {
         SafeEncryptedPrefs.prefs(context.applicationContext, "mattermost_prefs")
@@ -32,23 +32,23 @@ class MattermostPrefs(context: Context) {
             "mattermost_prefs_fallback", Context.MODE_PRIVATE)
     }
 
-    var serverUrl: String
+    actual var serverUrl: String
         get() = sp.getString("server_url", BuildConfig.MATTERMOST_DEFAULT_SERVER)
             ?: BuildConfig.MATTERMOST_DEFAULT_SERVER
         set(value) { sp.edit().putString("server_url", value).apply() }
 
-    var token: String
+    actual var token: String
         get() = sp.getString("token", "") ?: ""
         set(value) { sp.edit().putString("token", value).apply() }
 
-    var userId: String
+    actual var userId: String
         get() = sp.getString("user_id", "") ?: ""
         set(value) { sp.edit().putString("user_id", value).apply() }
 
-    fun isLoggedIn(): Boolean = token.isNotBlank() && userId.isNotBlank()
+    actual fun isLoggedIn(): Boolean = token.isNotBlank() && userId.isNotBlank()
 
     /** Wipe everything — used by the "Sign out" action. */
-    fun clear() {
+    actual fun clear() {
         sp.edit().clear().apply()
     }
 }

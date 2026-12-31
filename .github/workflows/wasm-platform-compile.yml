@@ -30,6 +30,7 @@ on:
       - "ab_cloud-libs-shared/libs/text-tools/**"
       - "ab_cloud-libs-shared/libs/decisions/**"
       - "ab_cloud-libs-shared/libs/terminal-core/**"
+      - "ab_cloud-libs-shared/libs/chat/**"
       - "ab_cloud-libs-shared/libs/ui-kit/src/commonMain/**"
       - "ab_cloud-libs-shared/libs/ui-kit/build.gradle"
       - "ab_cloud-libs-shared/libs/ui-kit/src/androidMain/**"
@@ -93,7 +94,7 @@ jobs:
       - name: libs:platform and libs:terminal-core compile for wasm, and their tests pass in headless Chrome
         env:
           YARN_IGNORE_PATH: "1"
-        run: cd ab_cloud-libs-shared/web/foundation && ../gradlew :android-shim:wasmJsBrowserTest :libs:platform:wasmJsBrowserTest :ai-libs:wasmJsBrowserTest :libs:ui-kit:compileKotlinWasmJs :libs:ui-kit:compileReleaseKotlinAndroid :libs:ui-icons:compileKotlinWasmJs :libs:ui-icons:compileReleaseKotlinAndroid :libs:bottomnav:compileKotlinWasmJs :libs:theme-background:compileKotlinWasmJs :libs:theme-background:compileReleaseKotlinAndroid :libs:ui-nav-bars:compileKotlinWasmJs :dist-probe:wasmJsBrowserDistribution --continue --no-daemon --console=plain
+        run: cd ab_cloud-libs-shared/web/foundation && ../gradlew :android-shim:wasmJsBrowserTest :libs:platform:wasmJsBrowserTest :ai-libs:wasmJsBrowserTest :libs:ui-kit:compileKotlinWasmJs :libs:ui-kit:compileReleaseKotlinAndroid :libs:ui-icons:compileKotlinWasmJs :libs:ui-icons:compileReleaseKotlinAndroid :libs:bottomnav:compileKotlinWasmJs :libs:theme-background:compileKotlinWasmJs :libs:theme-background:compileReleaseKotlinAndroid :libs:ui-nav-bars:compileKotlinWasmJs :libs:chat:wasmJsBrowserTest :dist-probe:wasmJsBrowserDistribution --continue --no-daemon --console=plain
 
   android:
     name: "libs:platform compiles as an Android library; Cloud Shopping compiles with the nav libs"

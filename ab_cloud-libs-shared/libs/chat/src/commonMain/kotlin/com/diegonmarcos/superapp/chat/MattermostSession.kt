@@ -1,7 +1,5 @@
 package com.diegonmarcos.superapp.chat
 
-import android.content.Context
-
 /**
  * #2083 One signed-in Mattermost session for an app that reads the chat without a login form (Cloud SI's Topics): the SAME path the
  * SuperApp's chat page takes. The server is [MattermostPrefs.serverUrl] (BuildConfig.MATTERMOST_DEFAULT_SERVER from build.json, or what
@@ -19,7 +17,7 @@ object MattermostSession {
      * BLOCKS. Tries [servers] in order (the caller puts the mesh address first, then the public one; blank entries are skipped; the
      * stored server URL is the last resort): a stored token that still answers wins, else a login with Cloud Account's credentials.
      */
-    fun connect(ctx: Context, servers: List<String>): Result {
+    fun connect(ctx: ChatContext, servers: List<String>): Result {
         val prefs = MattermostPrefs(ctx)
         val candidates = (servers + prefs.serverUrl).map { it.trim().trimEnd('/') }.filter { it.isNotEmpty() }.distinct()
         if (candidates.isEmpty()) return Result.Failed("No chat server is declared")

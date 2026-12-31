@@ -1,10 +1,18 @@
+// libs:chat (#2490): Kotlin Multiplatform. src/commonMain holds the models, the Mattermost client, the polls, the C3 Bot feed and the wake protocol;
+// src/main the Android halves of its seams, the UI and the end-to-end encryption; src/wasmJsMain the browser halves.
 plugins {
     id 'com.android.library'
-    id 'org.jetbrains.kotlin.android'
+    id 'fleet.kmp.lib'
     // 2026-10-16 owner decision: all apps must be Compose. MattermostFragment is a ComposeView under CloudKitTheme;
     // the compiler is resolved from each consuming root build (declared `apply false` there).
     id 'org.jetbrains.kotlin.plugin.compose'
 }
+
+// fleet.kmp.lib applies this too; named here because the module IS multiplatform and the wasm purity guard (W4) reads it from the module
+apply plugin: 'org.jetbrains.kotlin.multiplatform'
+
+// the web side only for a build that asks (libs:ui-kit says why)
+def web = findProperty('fleet.wasm') == 'true'
 
 // Inject build.json::ui.sections[chat].pages[mattermost].mattermost_default_server
 // into BuildConfig so the login form pre-fills the server URL without
@@ -18,7 +26,9 @@ plugins {
 // superapp-owned content that a wrapper repo has no reason to redeclare, so when
 // the consumer does not define it we fall back to this module's home repo (same
 // pattern as libs/voice).
-def buildJson = new groovy.json.JsonSlurper().parse(file("${rootDir}/build.json"))
+// the wasm foundation root (web/foundation) has no build.json
+def rootJson = file("${rootDir}/build.json")
+def buildJson = rootJson.exists() ? new groovy.json.JsonSlurper().parse(rootJson) : [:]
 if (buildJson.ui == null) buildJson = new groovy.json.JsonSlurper().parse(file('../../build.json'))
 def mmServerOf = { j -> j?.ui?.sections?.find { it.id == 'chat' }?.pages?.find { it.id == 'mattermost' }?.mattermost_default_server ?: '' }
 // #2083 a consumer whose own `ui` has no chat section (Cloud SI reads the chat without a login page) takes the home repo's server, same value the SuperApp uses.
@@ -42,22 +52,37 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = '17' }
+}
+
+kotlin {
+    if (web) wasmJs {
+        // the browser tests run in headless Chrome (Karma), as libs:platform's do
+        browser { testTask { useKarma { useChromeHeadless() } } }
+    }
+    if (web) sourceSets {
+        wasmJsMain.dependencies { implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.10.0' }
+    }
 }
 
 dependencies {
+    // the Compose compiler plugin needs the runtime on every target
+    commonMainImplementation 'org.jetbrains.compose.runtime:runtime:1.9.3'
+    commonTestImplementation 'org.jetbrains.kotlin:kotlin-test:2.3.20'
+
     // MattermostFragment is a ComposeView; the BOM is the one every Compose module in the fleet resolves.
-    implementation platform('androidx.compose:compose-bom:2025.11.01')
-    implementation 'androidx.compose.ui:ui'
-    implementation 'androidx.compose.foundation:foundation'
-    implementation 'androidx.compose.material3:material3'
-    implementation project(':libs:core')
-    api project(':libs:ui-kit')   // CloudKitTheme
-    implementation 'com.squareup.okhttp3:okhttp:4.12.0'   // #2083 MattermostLive's websocket (the version libs:fleet-endpoints and libs:mail resolve)
-    implementation 'androidx.core:core-ktx:1.13.1'
-    implementation 'androidx.fragment:fragment-ktx:1.8.5'
+    androidMainImplementation project.dependencies.platform('androidx.compose:compose-bom:2025.11.01')
+    androidMainImplementation 'androidx.compose.ui:ui'
+    androidMainImplementation 'androidx.compose.foundation:foundation'
+    androidMainImplementation 'androidx.compose.material3:material3'
+    // The wasm foundation root holds no libs:core: it compiles only the web side of this lib.
+    if (findProject(':libs:core') != null) androidMainImplementation project(':libs:core')
+    androidMainApi project(':libs:ui-kit')   // CloudKitTheme
+    androidMainImplementation 'com.squareup.okhttp3:okhttp:4.12.0'   // #2083 MattermostLive's websocket (the version libs:fleet-endpoints and libs:mail resolve)
+    androidMainImplementation 'androidx.core:core-ktx:1.13.1'
+    androidMainImplementation 'androidx.fragment:fragment-ktx:1.8.5'
     // EncryptedSharedPreferences for token storage — same dep libs/mail uses.
-    implementation 'androidx.security:security-crypto:1.1.0-alpha06'
+    androidMainImplementation 'androidx.security:security-crypto:1.1.0-alpha06'
     testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.jetbrains.kotlin:kotlin-test-junit:2.3.20'
     testImplementation 'org.json:json:20240303'   // #2083 MattermostJsonTest parses with the real org.json, not the android.jar stubs
 }

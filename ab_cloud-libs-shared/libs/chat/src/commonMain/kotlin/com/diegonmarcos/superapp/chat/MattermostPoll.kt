@@ -1,6 +1,6 @@
 package com.diegonmarcos.superapp.chat
 
-import org.json.JSONObject
+import com.diegonmarcos.superapp.chat.json.*
 import kotlin.math.roundToInt
 
 /**

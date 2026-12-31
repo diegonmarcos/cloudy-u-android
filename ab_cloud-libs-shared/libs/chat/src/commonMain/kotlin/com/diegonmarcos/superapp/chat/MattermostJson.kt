@@ -1,7 +1,6 @@
 package com.diegonmarcos.superapp.chat
 
-import org.json.JSONArray
-import org.json.JSONObject
+import com.diegonmarcos.superapp.chat.json.*
 
 /** #2083 Pure parsers of the REST v4 and websocket shapes Cloud SI reads (no network, no Android: JVM tests hold them). */
 object MattermostJson {

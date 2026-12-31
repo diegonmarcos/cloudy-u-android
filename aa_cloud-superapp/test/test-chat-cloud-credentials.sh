@@ -4,13 +4,14 @@
 set -uo pipefail
 ROOT="${CLOUD_ANDROID_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && while [ "$PWD" != "/" ] && [ ! -e "$PWD/.git" ]; do cd ..; done; printf '%s' "$PWD")}"
 CH=ab_cloud-libs-shared/libs/chat/src/main/java/com/diegonmarcos/superapp/chat
+CM=ab_cloud-libs-shared/libs/chat/src/commonMain/kotlin/com/diegonmarcos/superapp/chat
 APP=aa_cloud-superapp/app/src/main/java/com/diegonmarcos/superapp/App.kt
 check() {
-python3 - "$1" "$CH" "$APP" <<'PY'
+python3 - "$1" "$CH" "$APP" "$CM" <<'PY'
 import os, sys
-R, CH, APP = sys.argv[1:4]
+R, CH, APP, CM = sys.argv[1:5]
 rd = lambda p: open(os.path.join(R, p), encoding="utf-8").read()
-frag, cred, app = rd(CH + "/MattermostFragment.kt"), rd(CH + "/ChatCredentials.kt"), rd(APP)
+frag, cred, app = rd(CH + "/MattermostFragment.kt"), rd(CM + "/ChatCredentials.kt"), rd(APP)
 fails = 0
 def ok(c, good, bad):
     global fails
@@ -25,7 +26,7 @@ PY
 echo "-- real tree --"; check "$ROOT"; REAL=$?
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT; M=0
 mutate() {  # label file old new
-  rm -rf "$TMP/r"; mkdir -p "$TMP/r/$(dirname "$CH")" "$TMP/r/$(dirname "$APP")"; cp -r "$ROOT/$CH" "$TMP/r/$CH"; cp "$ROOT/$APP" "$TMP/r/$APP"
+  rm -rf "$TMP/r"; mkdir -p "$TMP/r/$(dirname "$CH")" "$TMP/r/$(dirname "$CM")" "$TMP/r/$(dirname "$APP")"; cp -r "$ROOT/$CH" "$TMP/r/$CH"; cp -r "$ROOT/$CM" "$TMP/r/$CM"; cp "$ROOT/$APP" "$TMP/r/$APP"
   python3 - "$TMP/r/$2" "$3" "$4" <<'PY'
 import sys
 p, a, b = sys.argv[1:4]; s = open(p, encoding="utf-8").read(); assert a in s, "anchor missing: " + a; open(p, "w", encoding="utf-8").write(s.replace(a, b))
@@ -36,7 +37,7 @@ echo "-- mutations --"
 mutate "a password field is back" "$CH/MattermostFragment.kt" 'Header("Mattermost — Sign in")' 'Header("x"); val v = PasswordVisualTransformation()'
 mutate "the page stops reading the password" "$CH/MattermostFragment.kt" 'ChatCredentials.ID_PASSWORD' 'ID_OTHER'
 mutate "the link is dropped" "$CH/MattermostFragment.kt" 'ChatCredentials.open(ctx)' 'null'
-mutate "the id drifts from the catalogue" "$CH/ChatCredentials.kt" '"mattermost.password"' '"mm.pw"'
-mutate "the log form leaks" "$CH/ChatCredentials.kt" '<redacted>' '$value'
+mutate "the id drifts from the catalogue" "$CM/ChatCredentials.kt" '"mattermost.password"' '"mm.pw"'
+mutate "the log form leaks" "$CM/ChatCredentials.kt" '<redacted>' '$value'
 mutate "the SuperApp stops wiring the read" "$APP" 'AccountClient.credential(' 'Other.credential('
 [ "$REAL" = 0 ] && [ "$M" = 0 ] && { echo "OK"; exit 0; }; echo "RED"; exit 1

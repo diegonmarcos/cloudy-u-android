@@ -64,5 +64,7 @@ include(":libs:theme-background")
 project(":libs:theme-background").projectDir = file("../../libs/theme-background")
 include(":libs:ui-nav-bars")
 project(":libs:ui-nav-bars").projectDir = file("../../libs/ui-nav-bars")
+include(":libs:chat")   // #2490 the chat client and C3 Bot feed: its wasm half
+project(":libs:chat").projectDir = file("../../libs/chat")
 project(":android-shim").projectDir = file("../android-shim")
 project(":ai-libs").projectDir = file("../ai-libs")

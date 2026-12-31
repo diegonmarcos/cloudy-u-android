@@ -1,11 +1,6 @@
 package com.diegonmarcos.superapp.chat
 
-import org.json.JSONObject
-import java.io.IOException
-import java.net.HttpURLConnection
-import java.net.URL
-import java.net.URLEncoder
-import java.util.concurrent.atomic.AtomicBoolean
+import com.diegonmarcos.superapp.chat.json.*
 
 /**
  * #2092 / #2103 PUSH WAKE OVER THE FLEET'S OWN NTFY (UnifiedPush style; no Firebase, no Google push dependency). The c3bot-relay publishes
@@ -34,7 +29,7 @@ object NtfyWake {
     /** The legs for [topic], mesh first; a blank base is no leg; [since] is the last message id seen ("" = only new ones). */
     fun legs(meshBase: String, publicBase: String, topic: String, since: String = ""): List<Leg> {
         if (!TOPIC.matches(topic)) return emptyList()
-        val q = if (since.isNotBlank()) "?since=" + URLEncoder.encode(since, "UTF-8") else ""
+        val q = if (since.isNotBlank()) "?since=" + formEncode(since) else ""
         return listOfNotNull(
             meshBase.trim().trimEnd('/').takeIf { it.isNotEmpty() }?.let { Leg("$it/$topic/json$q", false) },
             publicBase.trim().trimEnd('/').takeIf { it.isNotEmpty() }?.let { Leg("$it/$topic/json$q", true) },
@@ -60,23 +55,14 @@ object NtfyWake {
         }
     }.getOrNull()
 
-    /** Reads one stream until it ends; BLOCKS. [onLine] gets every line. An [IOException] when the leg did not answer or refused. */
+    /** Reads one stream until it ends; BLOCKS. [onLine] gets every line. An [ChatIOException] when the leg did not answer or refused. */
     fun interface Stream {
         fun open(url: String, headers: Map<String, String>, onLine: (String) -> Unit)
     }
 
-    /** The plain leg over HttpURLConnection: redirects never followed (a redirect is the edge's sign-in page), a non-200 is a refusal. */
+    /** The plain leg of this platform ([openPlainStream]): redirects never followed (a redirect is the edge's sign-in page), a non-200 is a refusal. */
     object HttpStream : Stream {
-        override fun open(url: String, headers: Map<String, String>, onLine: (String) -> Unit) {
-            val c = URL(url).openConnection() as HttpURLConnection
-            try {
-                c.instanceFollowRedirects = false; c.connectTimeout = 10_000; c.readTimeout = READ_TIMEOUT_MS
-                headers.forEach { (k, v) -> c.setRequestProperty(k, v) }
-                val code = c.responseCode
-                if (code != 200) throw IOException("wake stream HTTP $code")
-                c.inputStream.bufferedReader(Charsets.UTF_8).useLines { lines -> lines.forEach(onLine) }
-            } finally { c.disconnect() }
-        }
+        override fun open(url: String, headers: Map<String, String>, onLine: (String) -> Unit) = openPlainStream(url, headers, onLine)
     }
 
     /**
@@ -90,9 +76,9 @@ object NtfyWake {
         private val topic: () -> String, private val bearer: () -> String,
         private val since: () -> String, private val saveSince: (String) -> Unit,
         private val onWake: (Long) -> Unit, private val onState: (Boolean) -> Unit = {},
-        private val stream: Stream = HttpStream, private val sleep: (Long) -> Unit = { Thread.sleep(it) },
+        private val stream: Stream = HttpStream, private val sleep: (Long) -> Unit = { sleepMs(it) },
     ) {
-        val stop = AtomicBoolean(false)
+        val stop = AtomicFlag(false)
 
         /** One round: true when a leg opened (and has now ended). */
         fun round(): Boolean {
@@ -108,10 +94,10 @@ object NtfyWake {
                             Event.Open, Event.Keepalive -> { if (!opened) { opened = true; onState(true) } }
                             null -> {}
                         }
-                        if (stop.get()) throw IOException("stopped")
+                        if (stop.get()) throw ChatIOException("stopped")
                     }
                     return true
-                } catch (e: IOException) {
+                } catch (e: ChatIOException) {
                     if (stop.get()) return false
                 }
             }
@@ -119,6 +105,7 @@ object NtfyWake {
         }
 
         fun run() {
+            if (!canHoldStream) { onState(false); return }   // a browser cannot hold a blocking loop: the wake is phone only
             var attempt = 0
             while (!stop.get()) {
                 if (!TOPIC.matches(topic()) || legs(meshBase, publicBase, topic()).isEmpty()) return
