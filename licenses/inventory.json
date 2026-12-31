@@ -14,15 +14,24 @@
    "LicenseRef-GeneralUser-GS-2.0": 1
   },
   "cargo": {
-   "MIT OR Apache-2.0": 67,
+   "MIT OR Apache-2.0": 156,
+   "MIT": 53,
+   "Apache-2.0 OR MIT": 28,
    "Unicode-3.0": 18,
-   "MIT": 14,
-   "Apache-2.0 OR MIT": 9,
-   "Unlicense OR MIT": 4,
-   "MPL-2.0": 2,
+   "MPL-2.0": 15,
+   "Apache-2.0": 8,
+   "Unlicense OR MIT": 7,
+   "Zlib OR Apache-2.0 OR MIT": 4,
+   "BSD-3-Clause": 4,
+   "Zlib": 3,
+   "MPL-2.0+": 2,
+   "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT": 2,
    "BSD-2-Clause OR Apache-2.0 OR MIT": 2,
    "CC0-1.0 OR Apache-2.0 OR Apache-2.0 WITH LLVM-exception": 1,
    "CC0-1.0 OR MIT-0 OR Apache-2.0": 1,
+   "MIT OR Apache-2.0 OR BSD-1-Clause": 1,
+   "MIT OR Apache-2.0 OR LGPL-2.1-or-later": 1,
+   "Apache-2.0 WITH LLVM-exception": 1,
    "(MIT OR Apache-2.0) AND Unicode-3.0": 1
   },
   "dir": {
@@ -969,10 +978,16 @@
     "ab_cloud-libs-shared/libs/fleetconfigs-agents",
     "ab_cloud-libs-shared/libs/fleetconfigs-logcat",
     "ab_cloud-libs-shared/libs/fleetconfigs-xray",
+    "ab_cloud-libs-shared/libs/git-core",
+    "ab_cloud-libs-shared/libs/git-repos",
+    "ab_cloud-libs-shared/libs/git-sync",
+    "ab_cloud-libs-shared/libs/git-ui",
+    "ab_cloud-libs-shared/libs/local-serve",
     "ab_cloud-libs-shared/libs/model-catalogue",
     "ab_cloud-libs-shared/libs/perms",
     "ab_cloud-libs-shared/libs/theme-background",
     "ab_cloud-libs-shared/libs/ui-icons",
+    "ab_cloud-libs-shared/libs/ui-kit",
     "ab_cloud-libs-shared/libs/ui-nav-bars",
     "ab_cloud-libs-shared/libs/web-core",
     "ab_cloud-libs-shared/libs/webengine",
@@ -1062,8 +1077,10 @@
     "ab_cloud-libs-shared/libs/fleetconfigs-agents",
     "ab_cloud-libs-shared/libs/fleetconfigs-logcat",
     "ab_cloud-libs-shared/libs/fleetconfigs-xray",
+    "ab_cloud-libs-shared/libs/location-client",
     "ab_cloud-libs-shared/libs/model-catalogue",
     "ab_cloud-libs-shared/libs/perms",
+    "ab_cloud-libs-shared/libs/platform",
     "ab_cloud-libs-shared/libs/shared-store",
     "ab_cloud-libs-shared/libs/shell-client",
     "ab_cloud-libs-shared/libs/theme-background",
@@ -1071,7 +1088,10 @@
     "ab_cloud-libs-shared/libs/ui-kit",
     "ab_cloud-libs-shared/libs/ui-nav-bars",
     "ab_cloud-libs-shared/libs/updater",
-    "ab_cloud-libs-shared/libs/usb-drive"
+    "ab_cloud-libs-shared/libs/usb-drive",
+    "ab_cloud-libs-shared/libs/web-core",
+    "ac_cloud-tools-small-llms/tools-data",
+    "ac_cloud-tools-small-llms/tools-pages"
    ]
   },
   "ac_cloud-tasks": {
@@ -1159,7 +1179,9 @@
     "ab_cloud-libs-shared/libs/ui-kit",
     "ab_cloud-libs-shared/libs/ui-nav-bars",
     "ab_cloud-libs-shared/libs/web-core",
-    "ac_cloud-tools-small-llms/tools-core"
+    "ac_cloud-tools-small-llms/tools-core",
+    "ac_cloud-tools-small-llms/tools-data",
+    "ac_cloud-tools-small-llms/tools-pages"
    ]
   },
   "ac_cloud-vault": {
@@ -4727,6 +4749,28 @@
    "licence": "Apache-2.0",
    "licence_source": "Roboto (googlefonts/roboto-2) is published by Google under the Apache License 2.0"
   },
+  "cargo:aead": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.6.1",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:aes": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.9.4",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
   "cargo:ahash": {
    "kind": "cargo",
    "declared_in": [
@@ -4736,6 +4780,17 @@
    "version": "0.8.12",
    "scope": "shipped",
    "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:aho-corasick": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "1.1.5",
+   "scope": "shipped",
+   "licence": "Unlicense OR MIT",
    "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
    "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
   },
@@ -4750,12 +4805,177 @@
    "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
    "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
   },
+  "cargo:anstyle": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "1.0.15",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:anyhow": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "1.0.105",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:archery": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "1.2.3",
+   "scope": "shipped",
+   "licence": "MIT",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
   "cargo:arrayvec": {
    "kind": "cargo",
    "declared_in": [
     "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock"
    ],
    "version": "0.7.8",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:as_variant": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "1.3.0",
+   "scope": "shipped",
+   "licence": "MPL-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:askama": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.16.1",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:askama_derive": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.16.1",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:askama_macros": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.16.1",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:askama_parser": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.16.1",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:assign": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "1.1.1",
+   "scope": "shipped",
+   "licence": "MIT",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:async-trait": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.1.95",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:autocfg": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "1.5.2",
+   "scope": "shipped",
+   "licence": "Apache-2.0 OR MIT",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:base16ct": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "1.0.0",
+   "scope": "shipped",
+   "licence": "Apache-2.0 OR MIT",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:base64": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.23.1",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:base64ct": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "1.8.3",
+   "scope": "shipped",
+   "licence": "Apache-2.0 OR MIT",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:basic-toml": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.1.10",
    "scope": "shipped",
    "licence": "MIT OR Apache-2.0",
    "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
@@ -4795,6 +5015,61 @@
    "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
    "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
   },
+  "cargo:block-padding": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.4.2",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:bs58": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.5.1",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:bumpalo": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "3.20.4",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:bytemuck": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "1.25.2",
+   "scope": "shipped",
+   "licence": "Zlib OR Apache-2.0 OR MIT",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:byteorder": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "1.5.1",
+   "scope": "shipped",
+   "licence": "Unlicense OR MIT",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
   "cargo:bytes": {
    "kind": "cargo",
    "declared_in": [
@@ -4805,6 +5080,50 @@
    "version": "1.12.1",
    "scope": "shipped",
    "licence": "MIT",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:camino": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "1.2.6",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:cargo-platform": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.3.5",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:cargo_metadata": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.23.1",
+   "scope": "shipped",
+   "licence": "MIT",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:cbc": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.2.1",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
    "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
    "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
   },
@@ -4847,6 +5166,105 @@
    "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
    "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
   },
+  "cargo:chacha20": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.10.2",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:chacha20poly1305": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.11.0",
+   "scope": "shipped",
+   "licence": "Apache-2.0 OR MIT",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:cipher": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.5.3",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:clap": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "4.6.10",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:clap_builder": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "4.6.10",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:clap_derive": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "4.6.9",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:clap_lex": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "1.1.2",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:cmov": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.5.4",
+   "scope": "shipped",
+   "licence": "Apache-2.0 OR MIT",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:codespan-reporting": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.13.1",
+   "scope": "shipped",
+   "licence": "Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
   "cargo:combine": {
    "kind": "cargo",
    "declared_in": [
@@ -4860,6 +5278,28 @@
    "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
    "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
   },
+  "cargo:const-oid": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.10.3",
+   "scope": "shipped",
+   "licence": "Apache-2.0 OR MIT",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:const_panic": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.2.17",
+   "scope": "shipped",
+   "licence": "Zlib",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
   "cargo:constant_time_eq": {
    "kind": "cargo",
    "declared_in": [
@@ -4868,6 +5308,17 @@
    "version": "0.4.2",
    "scope": "shipped",
    "licence": "CC0-1.0 OR MIT-0 OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:cpubits": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.1.1",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
    "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
    "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
   },
@@ -4901,6 +5352,83 @@
    "version": "0.38.0",
    "scope": "shipped",
    "licence": "MPL-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:ctr": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.10.1",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:ctutils": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.4.9",
+   "scope": "shipped",
+   "licence": "Apache-2.0 OR MIT",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:curve25519-dalek": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "5.1.1",
+   "scope": "shipped",
+   "licence": "BSD-3-Clause",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:curve25519-dalek-derive": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.1.1",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:date_header": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "1.0.5",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:der": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.8.3",
+   "scope": "shipped",
+   "licence": "Apache-2.0 OR MIT",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:deranged": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.5.9",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
    "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
    "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
   },
@@ -4948,6 +5476,39 @@
    "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
    "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
   },
+  "cargo:ed25519": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "3.0.0",
+   "scope": "shipped",
+   "licence": "Apache-2.0 OR MIT",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:ed25519-dalek": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "3.0.0",
+   "scope": "shipped",
+   "licence": "BSD-3-Clause",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:either": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "1.19.0",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
   "cargo:equivalent": {
    "kind": "cargo",
    "declared_in": [
@@ -4956,6 +5517,39 @@
    "version": "1.0.3",
    "scope": "shipped",
    "licence": "Apache-2.0 OR MIT",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:errno": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.3.15",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:eyeball": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.8.8",
+   "scope": "shipped",
+   "licence": "MPL-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:eyeball-im": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.9.1",
+   "scope": "shipped",
+   "licence": "MPL-2.0",
    "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
    "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
   },
@@ -4994,6 +5588,17 @@
    "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
    "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
   },
+  "cargo:fiat-crypto": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.3.0",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0 OR BSD-1-Clause",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
   "cargo:find-msvc-tools": {
    "kind": "cargo",
    "declared_in": [
@@ -5018,12 +5623,133 @@
    "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
    "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
   },
+  "cargo:fs-err": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "3.3.3",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:futures-channel": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.3.34",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:futures-core": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.3.34",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:futures-executor": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.3.34",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:futures-sink": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.3.34",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:futures-task": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.3.34",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:futures-util": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.3.34",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
   "cargo:generic-array": {
    "kind": "cargo",
    "declared_in": [
     "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock"
    ],
    "version": "0.14.7",
+   "scope": "shipped",
+   "licence": "MIT",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:getrandom": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.4.4",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:glob": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.3.4",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:gloo-timers": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.4.1",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:goblin": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.8.2",
    "scope": "shipped",
    "licence": "MIT",
    "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
@@ -5064,12 +5790,89 @@
    "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
    "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
   },
+  "cargo:heck": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.5.0",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:hkdf": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.13.0",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:hmac": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.13.0",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:hpke": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.15.3",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
   "cargo:html5ever": {
    "kind": "cargo",
    "declared_in": [
     "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
    ],
    "version": "0.40.1",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:http": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "1.6.0",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:http-auth": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.1.10",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:hybrid-array": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.4.16",
    "scope": "shipped",
    "licence": "MIT OR Apache-2.0",
    "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
@@ -5174,6 +5977,28 @@
    "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
    "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
   },
+  "cargo:imbl": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "7.1.0",
+   "scope": "shipped",
+   "licence": "MPL-2.0+",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:imbl-sized-chunks": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.2.0",
+   "scope": "shipped",
+   "licence": "MPL-2.0+",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
   "cargo:indexmap": {
    "kind": "cargo",
    "declared_in": [
@@ -5182,6 +6007,28 @@
    "version": "2.14.2",
    "scope": "shipped",
    "licence": "Apache-2.0 OR MIT",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:inout": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.2.6",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:itertools": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.15.0",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
    "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
    "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
   },
@@ -5236,6 +6083,61 @@
    "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
    "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
   },
+  "cargo:js-sys": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.3.109",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:js_int": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.2.2",
+   "scope": "shipped",
+   "licence": "MIT",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:js_option": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.2.0",
+   "scope": "shipped",
+   "licence": "MIT",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:konst": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.4.3",
+   "scope": "shipped",
+   "licence": "Zlib",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:lazy_static": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "1.5.1",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
   "cargo:libc": {
    "kind": "cargo",
    "declared_in": [
@@ -5257,6 +6159,17 @@
    "version": "0.28.0",
    "scope": "shipped",
    "licence": "MIT",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:linux-raw-sys": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.12.1",
+   "scope": "shipped",
+   "licence": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
    "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
    "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
   },
@@ -5328,6 +6241,50 @@
    "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
    "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
   },
+  "cargo:matrix-pickle": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.2.3",
+   "scope": "shipped",
+   "licence": "Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:matrix-pickle-derive": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.2.3",
+   "scope": "shipped",
+   "licence": "Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:matrix-sdk-common": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.21.0",
+   "scope": "shipped",
+   "licence": "Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:matrix-sdk-crypto": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.21.0",
+   "scope": "shipped",
+   "licence": "Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
   "cargo:memchr": {
    "kind": "cargo",
    "declared_in": [
@@ -5341,6 +6298,28 @@
    "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
    "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
   },
+  "cargo:mime": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.3.18",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:minimal-lexical": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.2.1",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
   "cargo:new_debug_unreachable": {
    "kind": "cargo",
    "declared_in": [
@@ -5349,6 +6328,50 @@
    "version": "1.0.6",
    "scope": "shipped",
    "licence": "MIT",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:nom": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "7.1.3",
+   "scope": "shipped",
+   "licence": "MIT",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:nu-ansi-term": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.50.3",
+   "scope": "shipped",
+   "licence": "MIT",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:num-conv": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.2.2",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:num-traits": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.2.19",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
    "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
    "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
   },
@@ -5381,6 +6404,17 @@
     "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
    ],
    "version": "0.9.12",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:pbkdf2": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.13.0",
    "scope": "shipped",
    "licence": "MIT OR Apache-2.0",
    "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
@@ -5441,6 +6475,28 @@
    "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
    "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
   },
+  "cargo:pin-project-lite": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.2.19",
+   "scope": "shipped",
+   "licence": "Apache-2.0 OR MIT",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:pkcs8": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.11.0",
+   "scope": "shipped",
+   "licence": "Apache-2.0 OR MIT",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
   "cargo:pkg-config": {
    "kind": "cargo",
    "declared_in": [
@@ -5450,6 +6506,28 @@
    "version": "0.3.34",
    "scope": "shipped",
    "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:plain": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.2.3",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:poly1305": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.9.1",
+   "scope": "shipped",
+   "licence": "Apache-2.0 OR MIT",
    "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
    "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
   },
@@ -5464,6 +6542,17 @@
    "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
    "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
   },
+  "cargo:powerfmt": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.2.1",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
   "cargo:precomputed-hash": {
    "kind": "cargo",
    "declared_in": [
@@ -5472,6 +6561,17 @@
    "version": "0.1.1",
    "scope": "shipped",
    "licence": "MIT",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:proc-macro-crate": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "3.5.0",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
    "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
    "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
   },
@@ -5488,6 +6588,28 @@
    "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
    "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
   },
+  "cargo:prost": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.14.6",
+   "scope": "shipped",
+   "licence": "Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:prost-derive": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.14.6",
+   "scope": "shipped",
+   "licence": "Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
   "cargo:quote": {
    "kind": "cargo",
    "declared_in": [
@@ -5498,6 +6620,61 @@
    "version": "1.0.47",
    "scope": "shipped",
    "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:r-efi": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "7.2.0",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0 OR LGPL-2.1-or-later",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:rand": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.10.5",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:rand_core": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.9.5",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:rand_xoshiro": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.7.0",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:readlock": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.1.11",
+   "scope": "shipped",
+   "licence": "MPL-2.0",
    "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
    "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
   },
@@ -5512,6 +6689,160 @@
    "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
    "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
   },
+  "cargo:regex": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "1.13.2",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:regex-automata": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.4.19",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:regex-syntax": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.8.12",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:rmp": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.8.15",
+   "scope": "shipped",
+   "licence": "MIT",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:rmp-serde": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "1.3.1",
+   "scope": "shipped",
+   "licence": "MIT",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:ruma": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.18.0",
+   "scope": "shipped",
+   "licence": "MIT",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:ruma-client-api": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.26.0",
+   "scope": "shipped",
+   "licence": "MIT",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:ruma-common": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.21.0",
+   "scope": "shipped",
+   "licence": "MIT",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:ruma-events": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.36.0",
+   "scope": "shipped",
+   "licence": "MIT",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:ruma-federation-api": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.17.0",
+   "scope": "shipped",
+   "licence": "MIT",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:ruma-html": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.10.0",
+   "scope": "shipped",
+   "licence": "MIT",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:ruma-identifiers-validation": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.14.1",
+   "scope": "shipped",
+   "licence": "MIT",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:ruma-macros": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.20.3",
+   "scope": "shipped",
+   "licence": "MIT",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:ruma-signatures": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.23.0",
+   "scope": "shipped",
+   "licence": "MIT",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
   "cargo:rusqlite": {
    "kind": "cargo",
    "declared_in": [
@@ -5521,6 +6852,61 @@
    "version": "0.31.0",
    "scope": "shipped",
    "licence": "MIT",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:rustc-hash": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "2.1.5",
+   "scope": "shipped",
+   "licence": "Apache-2.0 OR MIT",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:rustc_version": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.4.1",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:rustix": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "1.1.7",
+   "scope": "shipped",
+   "licence": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:rustversion": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "1.0.23",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:safe_arch": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.7.4",
+   "scope": "shipped",
+   "licence": "Zlib OR Apache-2.0 OR MIT",
    "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
    "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
   },
@@ -5548,6 +6934,39 @@
    "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
    "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
   },
+  "cargo:scroll": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.12.0",
+   "scope": "shipped",
+   "licence": "MIT",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:scroll_derive": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.12.1",
+   "scope": "shipped",
+   "licence": "MIT",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:semver": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "1.0.28",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
   "cargo:serde": {
    "kind": "cargo",
    "declared_in": [
@@ -5555,6 +6974,17 @@
     "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
    ],
    "version": "1.0.229",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:serde_bytes": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.11.19",
    "scope": "shipped",
    "licence": "MIT OR Apache-2.0",
    "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
@@ -5584,6 +7014,17 @@
    "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
    "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
   },
+  "cargo:serde_html_form": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.4.2",
+   "scope": "shipped",
+   "licence": "MIT",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
   "cargo:serde_json": {
    "kind": "cargo",
    "declared_in": [
@@ -5596,6 +7037,28 @@
    "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
    "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
   },
+  "cargo:serde_spanned": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "1.1.3",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:serdect": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.4.3",
+   "scope": "shipped",
+   "licence": "Apache-2.0 OR MIT",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
   "cargo:sha2": {
    "kind": "cargo",
    "declared_in": [
@@ -5604,6 +7067,17 @@
    "version": "0.10.9",
    "scope": "shipped",
    "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:sharded-slab": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.1.7",
+   "scope": "shipped",
+   "licence": "MIT",
    "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
    "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
   },
@@ -5620,6 +7094,17 @@
    "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
    "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
   },
+  "cargo:signature": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "3.0.0",
+   "scope": "shipped",
+   "licence": "Apache-2.0 OR MIT",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
   "cargo:siphasher": {
    "kind": "cargo",
    "declared_in": [
@@ -5628,6 +7113,17 @@
    "version": "1.0.4",
    "scope": "shipped",
    "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:slab": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.4.12",
+   "scope": "shipped",
+   "licence": "MIT",
    "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
    "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
   },
@@ -5643,12 +7139,45 @@
    "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
    "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
   },
+  "cargo:smawk": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.3.3",
+   "scope": "shipped",
+   "licence": "MIT",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:spki": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.8.1",
+   "scope": "shipped",
+   "licence": "Apache-2.0 OR MIT",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
   "cargo:stable_deref_trait": {
    "kind": "cargo",
    "declared_in": [
     "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
    ],
    "version": "1.2.1",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:static_assertions": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "1.1.0",
    "scope": "shipped",
    "licence": "MIT OR Apache-2.0",
    "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
@@ -5676,6 +7205,28 @@
    "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
    "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
   },
+  "cargo:strsim": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.11.1",
+   "scope": "shipped",
+   "licence": "MIT",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:subtle": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "2.6.1",
+   "scope": "shipped",
+   "licence": "BSD-3-Clause",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
   "cargo:syn": {
    "kind": "cargo",
    "declared_in": [
@@ -5700,6 +7251,28 @@
    "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
    "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
   },
+  "cargo:target-lexicon": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.13.6",
+   "scope": "shipped",
+   "licence": "Apache-2.0 WITH LLVM-exception",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:tempfile": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "3.27.0",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
   "cargo:tendril": {
    "kind": "cargo",
    "declared_in": [
@@ -5708,6 +7281,28 @@
    "version": "0.5.1",
    "scope": "shipped",
    "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:termcolor": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "1.4.1",
+   "scope": "shipped",
+   "licence": "Unlicense OR MIT",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:textwrap": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.16.4",
+   "scope": "shipped",
+   "licence": "MIT",
    "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
    "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
   },
@@ -5737,6 +7332,50 @@
    "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
    "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
   },
+  "cargo:thread_local": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "1.1.10",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:time": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.3.55",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:time-core": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.1.9",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:time-macros": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.2.32",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
   "cargo:tinystr": {
    "kind": "cargo",
    "declared_in": [
@@ -5745,6 +7384,160 @@
    "version": "0.8.5",
    "scope": "shipped",
    "licence": "Unicode-3.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:tinyvec": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "1.13.3",
+   "scope": "shipped",
+   "licence": "Zlib OR Apache-2.0 OR MIT",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:tokio": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "1.55.1",
+   "scope": "shipped",
+   "licence": "MIT",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:tokio-macros": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "2.7.2",
+   "scope": "shipped",
+   "licence": "MIT",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:tokio-stream": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.1.19",
+   "scope": "shipped",
+   "licence": "MIT",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:tokio-util": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.7.20",
+   "scope": "shipped",
+   "licence": "MIT",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:toml": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "1.2.3+spec-1.1.0",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:toml_datetime": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "1.1.3+spec-1.1.0",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:toml_edit": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.25.22+spec-1.1.0",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:toml_parser": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "1.1.7+spec-1.1.0",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:toml_writer": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "1.2.0+spec-1.1.0",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:tracing": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.1.45",
+   "scope": "shipped",
+   "licence": "MIT",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:tracing-attributes": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.1.32",
+   "scope": "shipped",
+   "licence": "MIT",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:tracing-core": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.1.37",
+   "scope": "shipped",
+   "licence": "MIT",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:tracing-subscriber": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.3.24",
+   "scope": "shipped",
+   "licence": "MIT",
    "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
    "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
   },
@@ -5759,6 +7552,28 @@
    "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
    "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
   },
+  "cargo:typewit": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "1.15.2",
+   "scope": "shipped",
+   "licence": "Zlib",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:ulid": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "3.0.0",
+   "scope": "shipped",
+   "licence": "MIT",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
   "cargo:unicode-ident": {
    "kind": "cargo",
    "declared_in": [
@@ -5769,6 +7584,127 @@
    "version": "1.0.27",
    "scope": "shipped",
    "licence": "(MIT OR Apache-2.0) AND Unicode-3.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:unicode-width": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.2.3",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:uniffi": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.33.0",
+   "scope": "shipped",
+   "licence": "MPL-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:uniffi_bindgen": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.33.0",
+   "scope": "shipped",
+   "licence": "MPL-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:uniffi_core": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.33.0",
+   "scope": "shipped",
+   "licence": "MPL-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:uniffi_internal_macros": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.33.0",
+   "scope": "shipped",
+   "licence": "MPL-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:uniffi_macros": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.33.0",
+   "scope": "shipped",
+   "licence": "MPL-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:uniffi_meta": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.33.0",
+   "scope": "shipped",
+   "licence": "MPL-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:uniffi_parse_rs": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.33.0",
+   "scope": "shipped",
+   "licence": "MPL-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:uniffi_pipeline": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.33.0",
+   "scope": "shipped",
+   "licence": "MPL-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:uniffi_udl": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.33.0",
+   "scope": "shipped",
+   "licence": "MPL-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:universal-hash": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.6.1",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
    "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
    "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
   },
@@ -5805,6 +7741,17 @@
    "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
    "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
   },
+  "cargo:uuid": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "1.30.1",
+   "scope": "shipped",
+   "licence": "Apache-2.0 OR MIT",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
   "cargo:vcpkg": {
    "kind": "cargo",
    "declared_in": [
@@ -5830,6 +7777,17 @@
    "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
    "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
   },
+  "cargo:vodozemac": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.12.0",
+   "scope": "shipped",
+   "licence": "Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
   "cargo:walkdir": {
    "kind": "cargo",
    "declared_in": [
@@ -5843,6 +7801,72 @@
    "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
    "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
   },
+  "cargo:wasm-bindgen": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.2.132",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:wasm-bindgen-macro": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.2.132",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:wasm-bindgen-macro-support": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.2.132",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:wasm-bindgen-shared": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.2.132",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:web-sys": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.3.109",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:web-time": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "1.1.0",
+   "scope": "shipped",
+   "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
   "cargo:web_atoms": {
    "kind": "cargo",
    "declared_in": [
@@ -5851,6 +7875,39 @@
    "version": "0.3.0",
    "scope": "shipped",
    "licence": "MIT OR Apache-2.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:weedle2": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "5.0.0",
+   "scope": "shipped",
+   "licence": "MIT",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:wide": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "0.7.33",
+   "scope": "shipped",
+   "licence": "Zlib OR Apache-2.0 OR MIT",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:wildmatch": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "2.7.0",
+   "scope": "shipped",
+   "licence": "MIT",
    "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
    "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
   },
@@ -5997,6 +8054,17 @@
    "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
    "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
   },
+  "cargo:winnow": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "1.0.5",
+   "scope": "shipped",
+   "licence": "MIT",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
   "cargo:writeable": {
    "kind": "cargo",
    "declared_in": [
@@ -6005,6 +8073,17 @@
    "version": "0.6.4",
    "scope": "shipped",
    "licence": "Unicode-3.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:x25519-dalek": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "3.0.0",
+   "scope": "shipped",
+   "licence": "BSD-3-Clause",
    "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
    "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
   },
@@ -6073,6 +8152,28 @@
    "version": "0.1.8",
    "scope": "shipped",
    "licence": "Unicode-3.0",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:zeroize": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "1.9.2",
+   "scope": "shipped",
+   "licence": "Apache-2.0 OR MIT",
+   "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
+   "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
+  },
+  "cargo:zeroize_derive": {
+   "kind": "cargo",
+   "declared_in": [
+    "ac_cloud-inbox/vault/Cargo.lock"
+   ],
+   "version": "1.5.0",
+   "scope": "shipped",
+   "licence": "Apache-2.0 OR MIT",
    "licence_source": "licenses/curated.json::cargo_licences (the SPDX expression the crate declares, read with cargo metadata)",
    "transitive": "resolved: Cargo.lock lists the whole closure and every crate in it is a subject"
   },
