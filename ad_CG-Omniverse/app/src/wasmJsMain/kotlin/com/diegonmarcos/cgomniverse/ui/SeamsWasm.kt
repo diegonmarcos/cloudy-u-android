@@ -38,6 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.diegonmarcos.cgomniverse.Framing
+import com.diegonmarcos.cgomniverse.GalaxyList
 import com.diegonmarcos.cgomniverse.GalaxyWorld
 import com.diegonmarcos.cgomniverse.LinkStatus
 import com.diegonmarcos.cgomniverse.ModelRef
@@ -123,11 +124,12 @@ internal actual fun PlatformWorldView(w: World, modifier: Modifier) {
     val p = LocalKitPalette.current
     var wayback by remember(w.id) { mutableStateOf(false) }
     var generation by remember(w.id) { mutableIntStateOf(0) }
+    val own = LocalGalaxyHost.current.world?.group == GalaxyList.GALAXYS
     val cache = LocalAppPlatform.current.kv(FRAMING_CACHE)
     var refused by remember(w.id) { mutableStateOf(cache.getString(w.url) != null) }
     LaunchedEffect(w.id) {
         if (jsLeftFor() != w.id) jsMarkLeft("")
-        if (!refused && w.url.startsWith("https://") && Framing.unframable(w, refused = true)) {   // ours are never asked
+        if (!own && !refused && w.url.startsWith("https://")) {
             val (xfo, csp) = jsFramingHeaders(w.url).await<JsString>().toString().split('\n', limit = 2)
             if (Framing.refuses(xfo, csp)) {
                 cache.putString(w.url, "1")
@@ -155,7 +157,7 @@ internal actual fun PlatformWorldView(w: World, modifier: Modifier) {
             style = MaterialTheme.typography.labelSmall, color = p.textSecondary, modifier = Modifier.fillMaxWidth().background(p.surface).padding(horizontal = 14.dp, vertical = 4.dp),
         )
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            if (!wayback && Framing.unframable(w, refused)) Unframable(w, Modifier.fillMaxSize())
+            if (!wayback && Framing.unframable(w, own, refused)) Unframable(w, Modifier.fillMaxSize())
             else key(w.id, generation, wayback) { Frame(if (wayback) w.wayback else Store.launchUrl(w), Modifier.fillMaxSize().testTag(Tags.WORLD_WEB)) }
         }
     }

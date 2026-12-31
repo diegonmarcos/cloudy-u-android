@@ -17,10 +17,11 @@ class FramingTest {
     }
 
     @Test fun framableStaysFramedAndUnframableNavigates() {
-        assertFalse(Framing.unframable(world("https://a.example/")))
-        assertTrue(Framing.unframable(world("https://a.example/", ""","framable":false""")))
-        assertTrue(Framing.unframable(world("https://a.example/"), refused = true))
-        assertFalse(Framing.unframable(world("https://diegonmarcos.github.io/galaxy/", ""","framable":false"""), refused = true))
+        val flagged = world("https://a.example/", ""","framable":false""")
+        assertFalse(Framing.unframable(world("https://a.example/"), own = false))
+        assertTrue(Framing.unframable(flagged, own = false))
+        assertTrue(Framing.unframable(world("https://a.example/"), own = false, refused = true))
+        assertFalse(Framing.unframable(flagged, own = true, refused = true))
     }
 
     @Test fun theListKeepsTheFlag() {
