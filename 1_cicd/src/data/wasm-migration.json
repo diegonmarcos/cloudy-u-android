@@ -34,7 +34,7 @@
       "aa_cloud-superapp": 2377,
       "ac_cloud-mail": 3015,
       "ac_cloud-inbox": 2787},
-    "modules": {"ac_cloud-camera/shared": 1489, 
+    "modules": {"ac_cloud-camera/shared": 1490, 
       "ac_cloud-gallery/app": 4400,
       "ac_cloud-vault/ui": 5524,
       "ac_cloud-mail/core/data": 506,
