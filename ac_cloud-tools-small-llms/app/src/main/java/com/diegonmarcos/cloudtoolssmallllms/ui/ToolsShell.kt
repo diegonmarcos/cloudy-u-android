@@ -49,9 +49,9 @@ fun ToolsShell(model: ToolsModel) {
             Decl.SECTION_AI -> AiChatPage(model.chat, theme, Modifier.imePadding().testTag(Tags.CHAT), aboveInput = { TaskRow(model) }, header = {
                 Chip(stringResource(R.string.backend_auto), selected = model.backend == ToolsModel.AUTO, tag = Tags.BACKEND_AUTO) { model.chooseBackend(ToolsModel.AUTO) }
                 Spacer(Modifier.width(ToolsMetrics.small))
-                Chip(stringResource(R.string.backend_openrouter), selected = model.backend == ToolsModel.OPENROUTER, tag = Tags.BACKEND_OPENROUTER) { model.chooseBackend(ToolsModel.OPENROUTER) }
+                Chip(stringResource(com.diegonmarcos.cloudtoolssmallllms.pages.R.string.backend_openrouter), selected = model.backend == ToolsModel.OPENROUTER, tag = Tags.BACKEND_OPENROUTER) { model.chooseBackend(ToolsModel.OPENROUTER) }
                 Spacer(Modifier.width(ToolsMetrics.small))
-                Chip(stringResource(R.string.backend_local), selected = model.backend == ToolsModel.LOCAL, tag = Tags.BACKEND_LOCAL) { model.chooseBackend(ToolsModel.LOCAL) }
+                Chip(stringResource(com.diegonmarcos.cloudtoolssmallllms.pages.R.string.backend_local), selected = model.backend == ToolsModel.LOCAL, tag = Tags.BACKEND_LOCAL) { model.chooseBackend(ToolsModel.LOCAL) }
                 if (model.backend != ToolsModel.OPENROUTER && model.loadedNames().isEmpty()) {
                     Spacer(Modifier.width(ToolsMetrics.small))
                     Chip(stringResource(R.string.backend_load_in_store), icon = IconCatalog.vector("tasks")) { open(Decl.SECTION_STORE, Decl.PAGE_LOADED) }

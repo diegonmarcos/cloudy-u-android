@@ -280,4 +280,11 @@
     <string name="router_auth">Auth: %1$s</string>
     <string name="router_routes">Routes</string>
     <string name="router_endpoints">Endpoints</string>
+    <!-- #2503 Tools: Cloud Tools' pages. What only Cloud Tools can do says so here. -->
+    <string name="tools_loading">Loading the Cloud Tools data from Cloud Store. If this stays, install or open Cloud Store once.</string>
+    <string name="tools_no_runtime">SuperIntel has no on-device runtime: apps are browsed here and run in Cloud Tools.</string>
+    <string name="tools_open_app">Open Cloud Tools</string>
+    <string name="tools_step_not_run">not run: SuperIntel has no on-device runtime, open Cloud Tools to run it</string>
+    <string name="tools_opens">These pages act on Cloud Tools\' runtime and sensors, and open there.</string>
+    <string name="tools_missing">These pages open in Cloud Tools, which is not installed. Install it from Cloud Store.</string>
 </resources>

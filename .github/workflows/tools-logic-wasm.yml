@@ -10,6 +10,7 @@ on:
     paths:
       - "ac_cloud-tools-small-llms/wasm-logic/**"
       - "ac_cloud-tools-small-llms/tools-core/src/commonMain/**"
+      - "ac_cloud-tools-small-llms/tools-data/src/commonMain/**"
       - "ac_cloud-tools-small-llms/tools-core/src/wasmJsMain/**"
       - "ab_cloud-libs-shared/libs/decisions/src/commonMain/**"
       - "1_cicd/src/cicd/tools-logic-wasm.yml"

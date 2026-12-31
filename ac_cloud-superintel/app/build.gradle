@@ -204,6 +204,9 @@ dependencies {
     implementation project(':libs:model-catalogue')
     // #1499 the AIs and Cost pages: the Cloud Store's dense row (libs:ui-kit) and the usage table read the SuperApp's Notify AI badge shares (libs:ai-usage).
     implementation project(':libs:ui-kit')
+    // #2503 the Tools section: Cloud Tools' Models, MLs and Apps pages and their data classes, the same modules Cloud Tools compiles.
+    implementation project(':tools-data')
+    implementation project(':tools-pages')
     implementation project(':libs:ai-usage')
     // The (+) menu's Camera and Image rows live on Configs > Perms (libs:perms); the chat shows the compact "Fix in Perms" chip while one is missing.
     implementation project(':libs:perms')

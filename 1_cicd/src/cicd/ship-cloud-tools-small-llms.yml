@@ -531,6 +531,10 @@ jobs:
           ac_cloud-tools-small-llms/tools-core/build.gradle
           ac_cloud-tools-small-llms/tools-core/src/commonMain
           ac_cloud-tools-small-llms/tools-core/src/wasmJsMain
+          ac_cloud-tools-small-llms/tools-data/build.gradle
+          ac_cloud-tools-small-llms/tools-data/src/commonMain
+          ac_cloud-tools-small-llms/tools-pages/build.gradle
+          ac_cloud-tools-small-llms/tools-pages/src/commonMain
           INPUTS
           sh 1_cicd/dist/scripts/cloud-android-publish-gate.sh check "ac_cloud-tools-small-llms" "" --asset "Cloud-Tools-Small-LLMs.wasm.zip" --paths-from "$inputs"
 
