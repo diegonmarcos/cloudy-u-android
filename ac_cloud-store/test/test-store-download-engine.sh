@@ -4,7 +4,7 @@
 #  E1 only the user's own buttons mint a UserAction (StoreActivityPanel); no other UI file stops engine work
 #  E2 the engine package is pure JVM and never reads the process-wide cancel flag
 #  E3 a tab switch asks (force = false), starts no second updates-first chain, and its check path never names the engine
-#  E4 the transfer goes through the engine (StoreStages.fetch) and its legs keep Fleet's order mesh, release, ghcr
+#  E4 the transfer goes through the engine (StoreStages.fetch) and its legs keep Fleet's order release, mesh, ghcr
 #  E5 the declared limits exist: 2 concurrent, a retry cap, the 30 s floor via RetryBackoff, LRU pruning that skips parts
 set -u
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -57,10 +57,14 @@ ok(not re.search(r"\b(StoreEngine|DownloadEngine|engineOrNull)\b", chk), "E3 Sto
 st = code(A + "StoreStages.kt")
 ok("StoreEngine.fetch(ctx, app)" in st and "StoreJobs.runner.download(app.pkg)" not in st, "E4 StoreStages.fetch hands the transfer to the engine", "E4 StoreStages.fetch does not use the engine")
 legs = code(U + "source/EngineLegs.kt")
-order = re.findall(r'Leg\("(\w+)"\)', legs)
-ok(order == ["mesh", "release", "ghcr"], "E4 the engine's legs are mesh, release, ghcr", "E4 the legs are " + str(order))
+leg_order = lambda src: re.findall(r'Leg\("(\w+)"\)', src)
+want = ["release", "mesh", "ghcr"]
+order = leg_order(legs)
+ok(order == want, "E4 the engine's legs are release, mesh, ghcr", "E4 the legs are " + str(order))
+mutant = legs.replace('Leg("release")', 'Leg("x")').replace('Leg("mesh")', 'Leg("release")').replace('Leg("x")', 'Leg("mesh")')
+ok(leg_order(mutant) != want, "E4 a mesh-first mutant is refused", "E4 the leg-order check accepts a mesh-first mutant")
 fk = code(U + "Fleet.kt")
-ok("listOf(MeshMirrorSource, ReleaseSource, GhcrSource)" in fk, "E4 Fleet's declared source order is unchanged", "E4 Fleet's source order moved: update EngineLegs with it")
+ok("listOf(ReleaseSource, MeshMirrorSource, GhcrSource)" in fk, "E4 Fleet's declared source order is unchanged", "E4 Fleet's source order moved: update EngineLegs with it")
 
 # E5
 b = json.load(open(os.path.join(R, "ac_cloud-store/build.json")))

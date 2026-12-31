@@ -26,6 +26,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.diegonmarcos.cloudlib.sysdns.FleetDnsBridge
+import com.diegonmarcos.superapp.bottomnav.NavPage
+import com.diegonmarcos.superapp.bottomnav.PageTabs
 import com.diegonmarcos.superapp.firewall.FirewallController
 import com.diegonmarcos.superapp.settings.ConfigButton
 import com.diegonmarcos.superapp.settings.ConfigCaption
@@ -45,8 +47,10 @@ import java.text.DateFormat
 import java.util.Date
 
 /**
- * #740 Configs ▸ Setup ▸ Network ▸ DNS. Three blocks, every word of the
- * choices from `build.json::ui.dns` through [FleetDns.decl]:
+ * #740 Configs ▸ Setup ▸ Network ▸ DNS Local Router (#2504: three subpages, [DnsTab]). Every word of the
+ * choices from `build.json::ui.dns` through [FleetDns.decl].
+ *  Summary: the ADB state, each DNS server, and each declared URL by name and by IP ([DnsSummary]).
+ *  Router: blocks 1, 2, the mesh DNS settings and 3's status. Probes: 3's tests, 4, 5, Copy all and Export.
  *  1. Android Private DNS — a replica of Android's own menu showing what the
  *     phone is set to and what the active network really uses; changed through
  *     the privileged shell channel when armed, else Android's settings open.
@@ -105,7 +109,7 @@ class DnsFragment : KitComposeFragment() {
                 })
         }
         model = m
-        LaunchedEffect(Unit) { m.refreshAndroid(); m.refreshStatus() }
+        LaunchedEffect(Unit) { m.refreshAndroid(); m.refreshStatus(); m.refreshSummary() }
         DnsPage(m)
     }
 
@@ -120,6 +124,8 @@ private fun c3copy(ctx: Context, text: String) {
 
 private fun toast(ctx: Context, msg: String) { Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show() }
 
+internal enum class DnsTab(val label: String, val icon: String) { SUMMARY("Summary", "info"), ROUTER("Router", "public"), PROBES("Probes", "search") }
+
 /** Everything the DNS page remembers while it is on screen, and the work behind each button. */
 internal class DnsModel(
     private val ctx: Context,
@@ -131,6 +137,11 @@ internal class DnsModel(
 ) {
     val decl get() = FleetDns.decl
     val prefs = FleetDns.Prefs(ctx)
+
+    var tab by mutableStateOf(DnsTab.SUMMARY)
+    var adb by mutableStateOf("Checking…")
+    var serverStatus by mutableStateOf("Probing…")
+    var resolution by mutableStateOf("Resolving…")
 
     var androidText by mutableStateOf("Reading…")
     var androidMode by mutableStateOf<String?>(null)
@@ -150,6 +161,14 @@ internal class DnsModel(
 
     private fun <T> background(work: () -> T, done: (T) -> Unit) {
         scope.launch { done(withContext(Dispatchers.IO) { work() }) }
+    }
+
+    /** #2504 Summary: each read on its own, so a slow one does not hold the others back. */
+    fun refreshSummary() {
+        adb = "Checking…"; serverStatus = "Probing…"; resolution = "Resolving…"
+        background({ runCatching { DnsSummary.adbText(ctx) }.getOrElse { "ADB state unreadable: ${it.message}" } }) { adb = it }
+        background({ runCatching { DnsOverview.serverStatus(ctx) }.getOrElse { "Probe failed: ${it.message}" } }) { serverStatus = it }
+        background({ runCatching { DnsSummary.resolution(decl.summaryUrls, decl.timeoutMs) }.getOrElse { "Failed: ${it.message}" } }) { resolution = it }
     }
 
     fun onConsentResult(resultCode: Int) {
@@ -344,68 +363,102 @@ internal class DnsModel(
 
 @Composable
 private fun DnsPage(m: DnsModel) {
-    val decl = m.decl
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        ConfigColumn {
-            // ── 1. Android Private DNS ──────────────────────────────────────
-            ConfigHeader("Android Private DNS")
-            ConfigCaption(m.androidText)
-            decl.androidModes.forEach { (modeId, label) ->
-                ConfigRadioRow(label, selected = m.androidMode == modeId, tag = modeId) { m.androidMode = modeId }
-            }
-            OutlinedTextField(value = m.hostname, onValueChange = { m.hostname = it }, singleLine = true,
-                placeholder = { Text(decl.hostnameSuggestions.joinToString(" · ")) },
-                modifier = Modifier.testTag("dns:host").fillMaxWidth())
-            ConfigButton("Apply to Android") { m.applyAndroid() }
-
-            // ── 2. Fleet DNS ────────────────────────────────────────────────
-            ConfigHeader("Fleet DNS")
-            ConfigCaption("Applied once, at the VPN every fleet app resolves through: the Cloud Mesh tunnel while it is up, and without the mesh a DNS-only tunnel that routes nothing (the fleet resolver is unreachable then, so Private with fallbacks uses its fallbacks alone and Private only fails lookups). Mesh names (${decl.meshZones.joinToString(", ") { "*.$it" }}) go to the fleet resolver whenever the mesh is up.")
-            decl.presets.forEach { p ->
-                ConfigRadioRow(
-                    if (p.available) "${p.label}\n${p.subtitle}" else "${p.label} — unavailable\n${p.unavailableReason}",
-                    selected = p.id == m.presetId, enabled = p.available, tag = p.id,
-                ) { m.pickPreset(p.id) }
-            }
-            val current = FleetDns.effective(decl, m.presetId)
-            if (current.fallbackAllowed) {
-                ConfigCaption("Fallbacks, in the order you tick them: " +
-                    m.fallbacks.mapNotNull { decl.preset(it)?.label }.joinToString(" → ").ifEmpty { "none" })
-                for (fid in current.fallbackChoices) {
-                    val f = decl.preset(fid) ?: continue
-                    ConfigCheckRow(if (f.available) f.label else "${f.label} — unavailable", checked = fid in m.fallbacks,
-                        enabled = f.available, tag = fid) { on -> m.toggleFallback(fid, on) }
-                }
-            }
-
-            // ── 3. Status ───────────────────────────────────────────────────
-            ConfigHeader("Status")
-            ConfigReadout(m.statusText, ink = if (m.statusOk) Color.White else null,
-                plate = if (m.statusOk) Color(0x33000000) else Color(0x55DC2626))
-            if (m.needsConsent) {
-                ConfigButton("Allow the VPN for ${FleetDns.engineLabel(androidx.compose.ui.platform.LocalContext.current)}",
-                    plate = Color(0xFFDC2626)) { m.requestConsent() }
-            }
-            ConfigButton("Test lookup") { m.testLookup() }
-            ConfigReadout(m.results)
-            // #1899 the same question with no DNS in it: the declared sites by fixed IP, inside the VPN and direct
-            ConfigButton("Test reachability by IP") { m.testReach() }
-            ConfigCaption("No name is resolved: each site is reached at its fixed address (a TLS handshake checked against its certificate name, and a TCP connect), on the normal path every fleet app uses and on a socket bound outside the VPN. Reachable by IP while lookups fail means DNS is the only issue; unreachable by IP means the network or the VPN.")
-            ConfigReadout(m.reach, modifier = Modifier.testTag("dns:reach"),
-                plate = if (m.reachOk) Color(0x33000000) else Color(0x55DC2626))
-
-            // ── 4. Bridges · 5. DNS servers ─────────────────────────────────
-            ConfigHeader("Bridges")
-            ConfigCaption("How each fleet app resolves, as that app reports it (/api/net/dns), with what it talks to. Terminals go through their 127.0.0.1 bridge to Android's resolver; apps that resolve by themselves are flagged.")
-            ConfigReadout(m.bridges)
-            ConfigHeader("DNS servers")
-            ConfigCaption("Every server the presets, the mesh and Android name: protocol, role, which preset uses it, reachable now (a test query) and which one answers.")
-            ConfigReadout(m.servers)
-            ConfigButton("Scan bridges and servers") { m.scan() }
-            // #1924 the whole page as text, the same helper as the VPN page's Copy all / Export to Md
-            ConfigButton("Copy all") { m.copyAll() }
-            ConfigButton("Export to Markdown") { m.exportMarkdown() }
+        PageTabs(DnsTab.entries.map { NavPage(it.name, it.label, it.icon) }, m.tab.name,
+            onSelect = { m.tab = DnsTab.valueOf(it.id) }, underTopChrome = false, flushTop = true)
+        when (m.tab) {
+            DnsTab.SUMMARY -> SummaryPage(m)
+            DnsTab.ROUTER -> RouterPage(m)
+            DnsTab.PROBES -> ProbesPage(m)
         }
     }
 }
 
+@Composable
+private fun SummaryPage(m: DnsModel) = ConfigColumn {
+    ConfigHeader("ADB")
+    ConfigCaption("Some changes here (Android Private DNS) need the ADB channel.")
+    ConfigReadout(m.adb)
+    ConfigHeader("Server status")
+    ConfigReadout(m.serverStatus)
+    ConfigHeader("Resolution")
+    ConfigCaption("Each URL by name, through the fleet DNS bridge, and by its fixed IP with no lookup.")
+    ConfigReadout(m.resolution)
+    ConfigButton("Check again") { m.refreshSummary() }
+}
+
+@Composable
+private fun RouterPage(m: DnsModel) = ConfigColumn {
+    val decl = m.decl
+    // ── 1. Android Private DNS ──────────────────────────────────────
+    ConfigHeader("Android Private DNS")
+    ConfigCaption(m.androidText)
+    decl.androidModes.forEach { (modeId, label) ->
+        ConfigRadioRow(label, selected = m.androidMode == modeId, tag = modeId) { m.androidMode = modeId }
+    }
+    OutlinedTextField(value = m.hostname, onValueChange = { m.hostname = it }, singleLine = true,
+        placeholder = { Text(decl.hostnameSuggestions.joinToString(" · ")) },
+        modifier = Modifier.testTag("dns:host").fillMaxWidth())
+    ConfigButton("Apply to Android") { m.applyAndroid() }
+
+    // ── 2. Fleet DNS ────────────────────────────────────────────────
+    ConfigHeader("Fleet DNS")
+    ConfigCaption("Applied once, at the VPN every fleet app resolves through: the Cloud Mesh tunnel while it is up, and without the mesh a DNS-only tunnel that routes nothing (the fleet resolver is unreachable then, so Private with fallbacks uses its fallbacks alone and Private only fails lookups). Mesh names (${decl.meshZones.joinToString(", ") { "*.$it" }}) go to the fleet resolver whenever the mesh is up.")
+    decl.presets.forEach { p ->
+        ConfigRadioRow(
+            if (p.available) "${p.label}\n${p.subtitle}" else "${p.label} — unavailable\n${p.unavailableReason}",
+            selected = p.id == m.presetId, enabled = p.available, tag = p.id,
+        ) { m.pickPreset(p.id) }
+    }
+    val current = FleetDns.effective(decl, m.presetId)
+    if (current.fallbackAllowed) {
+        ConfigCaption("Fallbacks, in the order you tick them: " +
+            m.fallbacks.mapNotNull { decl.preset(it)?.label }.joinToString(" → ").ifEmpty { "none" })
+        for (fid in current.fallbackChoices) {
+            val f = decl.preset(fid) ?: continue
+            ConfigCheckRow(if (f.available) f.label else "${f.label} — unavailable", checked = fid in m.fallbacks,
+                enabled = f.available, tag = fid) { on -> m.toggleFallback(fid, on) }
+        }
+    }
+
+    // ── Mesh DNS ────────────────────────────────────────────────────
+    ConfigHeader("Mesh DNS")
+    ConfigReadout("Mesh resolvers: ${decl.meshResolvers.joinToString(", ")}\n" +
+        "Mesh zones: ${decl.meshZones.joinToString(", ") { "*.$it" }}\n" +
+        "Private names: ${decl.privateNames.joinToString(", ")}\n" +
+        "Public names while the mesh is up: ${decl.publicResolvers.joinToString(", ")}\n" +
+        "Mesh answer limit: ${decl.meshTimeoutMs} ms")
+
+    // ── 3. Status ───────────────────────────────────────────────────
+    ConfigHeader("Status")
+    ConfigReadout(m.statusText, ink = if (m.statusOk) Color.White else null,
+        plate = if (m.statusOk) Color(0x33000000) else Color(0x55DC2626))
+    if (m.needsConsent) {
+        ConfigButton("Allow the VPN for ${FleetDns.engineLabel(androidx.compose.ui.platform.LocalContext.current)}",
+            plate = Color(0xFFDC2626)) { m.requestConsent() }
+    }
+}
+
+@Composable
+private fun ProbesPage(m: DnsModel) = ConfigColumn {
+    ConfigHeader("Name lookup")
+    ConfigButton("Test lookup") { m.testLookup() }
+    ConfigReadout(m.results)
+    // #1899 the same question with no DNS in it: the declared sites by fixed IP, inside the VPN and direct
+    ConfigButton("Test reachability by IP") { m.testReach() }
+    ConfigCaption("No name is resolved: each site is reached at its fixed address (a TLS handshake checked against its certificate name, and a TCP connect), on the normal path every fleet app uses and on a socket bound outside the VPN. Reachable by IP while lookups fail means DNS is the only issue; unreachable by IP means the network or the VPN.")
+    ConfigReadout(m.reach, modifier = Modifier.testTag("dns:reach"),
+        plate = if (m.reachOk) Color(0x33000000) else Color(0x55DC2626))
+
+    // ── 4. Bridges · 5. DNS servers ─────────────────────────────────
+    ConfigHeader("Bridges")
+    ConfigCaption("How each fleet app resolves, as that app reports it (/api/net/dns), with what it talks to. Terminals go through their 127.0.0.1 bridge to Android's resolver; apps that resolve by themselves are flagged.")
+    ConfigReadout(m.bridges)
+    ConfigHeader("DNS servers")
+    ConfigCaption("Every server the presets, the mesh and Android name: protocol, role, which preset uses it, reachable now (a test query) and which one answers.")
+    ConfigReadout(m.servers)
+    ConfigButton("Scan bridges and servers") { m.scan() }
+    // #1924 the whole page as text, the same helper as the VPN page's Copy all / Export to Md
+    ConfigButton("Copy all") { m.copyAll() }
+    ConfigButton("Export to Markdown") { m.exportMarkdown() }
+}

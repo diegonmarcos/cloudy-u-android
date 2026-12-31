@@ -103,8 +103,8 @@ class StoreDownloadFailureTest {
         }
     }
 
-    @Test fun `legs are the declared mesh leg first, then release and ghcr (#837, #1093) - nothing else`() {
-        assertEquals(listOf("mesh", "release", "ghcr"), Fleet.sourceOrder)
+    @Test fun `legs are the public release first, then the mesh mirror and ghcr (#837, #2504) - nothing else`() {
+        assertEquals(listOf("release", "mesh", "ghcr"), Fleet.sourceOrder)
     }
 
     @Test fun `resolver summary names servers, VPN and active Private DNS`() {
