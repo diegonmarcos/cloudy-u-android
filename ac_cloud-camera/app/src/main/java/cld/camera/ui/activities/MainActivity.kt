@@ -93,7 +93,7 @@ import cld.camera.ui.buildCameraOptionsRow
 import cld.camera.ui.CustomGrid
 import cld.camera.ui.QROverlay
 import cld.camera.ui.QRToggle
-import cld.camera.ui.SettingsDialog
+import cld.camera.ui.ViewSettings
 import cld.camera.ui.seekbar.ExposureBar
 import cld.camera.ui.seekbar.ZoomBar
 import cld.camera.ui.showIgnoringShortEdgeMode
@@ -103,7 +103,6 @@ import cld.camera.util.executeIfAlive
 import cld.camera.util.resolveActivity
 import cld.camera.util.setBlurBitmapCompat
 import cld.camera.voice.VoiceShutterController
-import com.google.android.material.color.DynamicColors
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.imageview.ShapeableImageView
@@ -220,7 +219,7 @@ open class MainActivity : AppCompatActivity(),
 
     lateinit var mainOverlay: ImageView
 
-    lateinit var settingsDialog: SettingsDialog
+    lateinit var viewSettings: ViewSettings
 
     private lateinit var cameraOptions: CameraOptions
     private lateinit var optionCategories: List<CameraOptionCategory>
@@ -399,9 +398,9 @@ open class MainActivity : AppCompatActivity(),
         Log.i(TAG, "Selected location: ${data?.encodedPath!!}")
     }
 
-    /** #2319 the storage folder picker of the merged menu; registered here because a dialog cannot. */
+    /** #2319 the storage folder picker; registered here because a dialog cannot. */
     val storageTreePicker = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        settingsDialog.moreSettings.onTreePicked(it)
+        viewSettings.more.onTreePicked(it)
     }
 
     private fun showAudioPermissionDeniedDialog(onDisableAudio: () -> Unit = {}) {
@@ -1051,8 +1050,7 @@ open class MainActivity : AppCompatActivity(),
         cbText = binding.captureButtonText
         cbCross = binding.captureButtonCross
 
-        val themedContext = DynamicColors.wrapContextIfAvailable(this, R.style.Theme_SettingsDialog)
-        settingsDialog = SettingsDialog(this, themedContext)
+        viewSettings = ViewSettings(this)
 
         // #2319 the option icon row and the zoom presets, both drawn from res/xml/camera_options.xml.
         val catalog = CameraOptionsCatalog.load(resources)
@@ -1520,7 +1518,6 @@ open class MainActivity : AppCompatActivity(),
         rotateView(exposureNegIcon, iconRotation)
         rotateView(zoomInIcon, iconRotation)
         rotateView(zoomOutIcon, iconRotation)
-        rotateView(settingsDialog.settingsFrame, iconRotation)
         for (row in listOf(binding.cameraOptionsRow, binding.zoomPresets)) {
             for (i in 0 until row.childCount) rotateView(row.getChildAt(i), iconRotation)
         }
@@ -1617,7 +1614,6 @@ open class MainActivity : AppCompatActivity(),
     private fun onSwipeBottom() {
         if (isZooming || cdTimer.isRunning) return
         wasSwiping = true
-        if (settingsDialog.isShowing) return
 
         if (camConfig.isQRMode) {
             if (!camConfig.scanAllCodes) {
@@ -1636,8 +1632,6 @@ open class MainActivity : AppCompatActivity(),
         if (this is VideoOnlyActivity) return
 
         wasSwiping = true
-        if (settingsDialog.isShowing) return
-
 
         val i = modeNav.selectedIndex - 1
 
@@ -1650,7 +1644,6 @@ open class MainActivity : AppCompatActivity(),
     private fun onSwipeTop() {
         if (isZooming || cdTimer.isRunning || videoCapturer.isRecording) return
         wasSwiping = true
-        settingsDialog.slideDialogUp()
     }
 
     private fun onSwipeLeft() {
@@ -1659,7 +1652,6 @@ open class MainActivity : AppCompatActivity(),
         if (this is VideoOnlyActivity) return
 
         wasSwiping = true
-        if (settingsDialog.isShowing) return
 
         val i = modeNav.selectedIndex + 1
         modeNav.modeAt(i)?.let {

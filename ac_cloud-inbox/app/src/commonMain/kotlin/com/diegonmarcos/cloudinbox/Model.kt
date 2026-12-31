@@ -34,6 +34,8 @@ data class Message(
     val files: List<Attachment> = emptyList(),
     /** The reactions this account added: tapping one again takes it back. */
     val myReactions: Set<String> = emptySet(),
+    /** What opens an encrypted attachment (Matrix's `file` object); empty = it lies in clear. */
+    val sealed: String = "",
 )
 
 data class Attachment(val id: String, val name: String, val mime: String)

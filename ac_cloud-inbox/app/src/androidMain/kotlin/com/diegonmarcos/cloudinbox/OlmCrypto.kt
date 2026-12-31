@@ -10,19 +10,26 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import org.matrix.rustcomponents.sdk.crypto.BackupRecoveryKey
+import org.matrix.rustcomponents.sdk.crypto.CrossSigningKeyExport
 import org.matrix.rustcomponents.sdk.crypto.DeviceLists
 import org.matrix.rustcomponents.sdk.crypto.EncryptionSettings
 import org.matrix.rustcomponents.sdk.crypto.EventEncryptionAlgorithm
 import org.matrix.rustcomponents.sdk.crypto.HistoryVisibility
 import org.matrix.rustcomponents.sdk.crypto.OlmMachine
+import org.matrix.rustcomponents.sdk.crypto.OutgoingVerificationRequest
 import org.matrix.rustcomponents.sdk.crypto.ProgressListener
 import org.matrix.rustcomponents.sdk.crypto.Request
 import org.matrix.rustcomponents.sdk.crypto.RequestType
+import org.matrix.rustcomponents.sdk.crypto.Sas
+import org.matrix.rustcomponents.sdk.crypto.SasState
+import org.matrix.rustcomponents.sdk.crypto.VerificationRequest
+import org.matrix.rustcomponents.sdk.crypto.VerificationRequestState
 import uniffi.matrix_sdk_crypto.DecryptionSettings
 import uniffi.matrix_sdk_crypto.TrustRequirement
 
 private const val ROTATE_MS = 604_800_000L
 private const val ROTATE_MESSAGES = 100L
+private val METHODS = listOf("m.sas.v1")
 
 // Devices are not verified here, so a message from an unverified device is read and a key is shared with it.
 private val READ_ANY = DecryptionSettings(TrustRequirement.UNTRUSTED)
@@ -33,6 +40,8 @@ private val READ_ANY = DecryptionSettings(TrustRequirement.UNTRUSTED)
  */
 class OlmDoor(context: Context, private val secrets: SecureStore) : CryptoDoor {
     private val root = File(context.filesDir, "matrix_crypto")
+
+    override val cipher: MatrixCipher = SpecCipher()
 
     private fun folder(userId: String, deviceId: String) = File(
         root,
@@ -69,8 +78,119 @@ class OlmDoor(context: Context, private val secrets: SecureStore) : CryptoDoor {
 }
 
 /** matrix-sdk-crypto's OlmMachine in the app's words. Its calls block, so each runs off the screen's thread. */
-private class OlmCrypto(private val machine: OlmMachine) : CryptoEngine {
+private class OlmCrypto(private val machine: OlmMachine) : CryptoEngine, TrustEngine {
     fun close() = machine.close()
+
+    override val trust: TrustEngine get() = this
+
+    override suspend fun signing() = olm { machine.crossSigningStatus().let { SigningState(it.hasMaster, it.hasSelfSigning, it.hasUserSigning) } }
+
+    override suspend fun bootstrap() = olm {
+        val made = machine.bootstrapCrossSigning()
+        val keys = made.uploadSigningKeysRequest
+        SigningUpload(
+            made.uploadKeysRequest?.asRequest(),
+            JSONObject()
+                .put("master_key", JSONObject(keys.masterKey))
+                .put("self_signing_key", JSONObject(keys.selfSigningKey))
+                .put("user_signing_key", JSONObject(keys.userSigningKey))
+                .toString(),
+            CryptoRequest("signatures", CryptoRequest.Kind.SIGNATURE_UPLOAD, made.uploadSignatureRequest.body),
+        )
+    }
+
+    override suspend fun signingSecrets() = olm {
+        val keys = machine.exportCrossSigningKeys() ?: throw IllegalStateException("no signing keys")
+        SIGNING_SECRETS.zip(listOf(keys.masterKey, keys.selfSigningKey, keys.userSigningKey))
+            .mapNotNull { (name, value) -> value?.let { name to it } }.toMap()
+    }
+
+    override suspend fun importSigningSecrets(secrets: Map<String, String>) = olm {
+        val (master, self, user) = SIGNING_SECRETS.map { secrets[it] }
+        machine.importCrossSigningKeys(CrossSigningKeyExport(master, self, user))
+    }
+
+    override suspend fun signOwnDevice() = olm {
+        listOf(machine.verifyIdentity(machine.userId()), machine.verifyDevice(machine.userId(), machine.deviceId()))
+            .mapIndexed { i, r -> CryptoRequest("own-signature-$i", CryptoRequest.Kind.SIGNATURE_UPLOAD, r.body) }
+    }
+
+    override suspend fun keyBytes(text: String, salt: String, rounds: Int): ByteArray? = withContext(Dispatchers.IO) {
+        val key = if (salt.isEmpty()) parsed(text) else runCatching { BackupRecoveryKey.fromPassphrase(text, salt, rounds) }.getOrNull()
+        key?.let { Base64.decode(it.toBase64(), Base64.DEFAULT) }
+    }
+
+    override suspend fun backupSecret(recoveryKey: String) = olm { parsed(recoveryKey)?.toBase64() }
+
+    override suspend fun backupKey(secret: String) = olm { runCatching { BackupRecoveryKey.fromBase64(secret).toBase58() }.getOrNull() }
+
+    override suspend fun isVerified(user: String) = olm { machine.isIdentityVerified(user) }
+
+    override suspend fun roomRequest(user: String) = olm {
+        machine.verificationRequestContent(user, METHODS) ?: throw IllegalStateException("that person has no signing keys")
+    }
+
+    override suspend fun roomRequestSent(user: String, room: String, eventId: String) {
+        olm { machine.requestVerification(user, room, eventId, METHODS) }
+    }
+
+    override suspend fun requestOwn() = olm { machine.requestSelfVerification(METHODS)?.request?.asRequest() }
+
+    override suspend fun roomEvent(room: String, event: String) = olm { machine.receiveVerificationEvent(event, room) }
+
+    override suspend fun verifications(user: String) = olm { machine.getVerificationRequests(user).map { described(it) } }
+
+    private fun comparison(user: String, flow: String): Sas? = machine.getVerification(user, flow)?.asSas()
+
+    private fun described(request: VerificationRequest): Verification {
+        val user = request.otherUserId()
+        val flow = request.flowId()
+        val ours = request.weStarted()
+        val sas = comparison(user, flow)
+        var emoji = emptyList<Int>()
+        val phase = if (sas != null) {
+            when (val state = sas.state()) {
+                is SasState.KeysExchanged -> VerifyPhase.COMPARE.also { emoji = state.emojis.orEmpty() }
+                is SasState.Done -> VerifyPhase.DONE
+                is SasState.Cancelled -> VerifyPhase.CANCELLED
+                is SasState.Started -> if (sas.weStarted()) VerifyPhase.WAITING else VerifyPhase.OFFERED
+                else -> VerifyPhase.WAITING
+            }
+        } else {
+            when (request.state()) {
+                is VerificationRequestState.Requested -> if (ours) VerifyPhase.WAITING else VerifyPhase.ASKED
+                is VerificationRequestState.Ready -> VerifyPhase.READY
+                is VerificationRequestState.Done -> VerifyPhase.DONE
+                is VerificationRequestState.Cancelled -> VerifyPhase.CANCELLED
+            }
+        }
+        return Verification(flow, user, phase, ours, emoji)
+    }
+
+    private fun OutgoingVerificationRequest.asRequest(): CryptoRequest = when (this) {
+        is OutgoingVerificationRequest.ToDevice -> CryptoRequest(requestId, CryptoRequest.Kind.TO_DEVICE, body, type = eventType)
+        is OutgoingVerificationRequest.InRoom -> CryptoRequest(requestId, CryptoRequest.Kind.ROOM_MESSAGE, content, type = eventType, room = roomId)
+    }
+
+    private fun request(v: Verification) = machine.getVerificationRequest(v.user, v.flow)
+
+    override suspend fun accept(v: Verification) = olm { listOfNotNull(request(v)?.accept(METHODS)?.asRequest()) }
+
+    override suspend fun startComparison(v: Verification) = olm { listOfNotNull(request(v)?.startSasVerification()?.request?.asRequest()) }
+
+    override suspend fun acceptComparison(v: Verification) = olm { listOfNotNull(comparison(v.user, v.flow)?.accept()?.asRequest()) }
+
+    override suspend fun confirm(v: Verification) = olm {
+        val done = comparison(v.user, v.flow)?.confirm()
+        done?.requests.orEmpty().map { it.asRequest() } +
+            listOfNotNull(done?.signatureRequest?.let { CryptoRequest("sas-signature", CryptoRequest.Kind.SIGNATURE_UPLOAD, it.body) })
+    }
+
+    override suspend fun cancel(v: Verification) = olm {
+        val sas = comparison(v.user, v.flow)
+        val made = if (sas != null) sas.cancel("m.user") else request(v)?.cancel()
+        listOfNotNull(made?.asRequest())
+    }
 
     /** A library failure is shown by its kind only: its text may quote what it was working on. */
     private suspend fun <T> olm(block: () -> T): T = withContext(Dispatchers.IO) {

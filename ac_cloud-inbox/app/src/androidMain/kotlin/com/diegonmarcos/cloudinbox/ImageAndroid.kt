@@ -9,6 +9,8 @@ import java.net.URL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+internal actual fun decodeImage(bytes: ByteArray): ImageBitmap? = BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
+
 internal actual suspend fun loadImage(url: String, token: String?): ImageBitmap? = withContext(Dispatchers.IO) {
     try {
         val c = URL(url).openConnection() as HttpURLConnection

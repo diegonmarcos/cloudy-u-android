@@ -2,7 +2,9 @@ package com.diegonmarcos.cloudinbox
 
 import com.diegonmarcos.fleet.platform.FleetClock
 import com.diegonmarcos.fleet.platform.FleetHttpEngine
+import com.diegonmarcos.fleet.platform.FleetRequest
 import com.diegonmarcos.fleet.platform.KvStore
+import com.diegonmarcos.fleet.platform.PickedFile
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.JsonElement
@@ -41,6 +43,11 @@ class Matrix(
     private val syncing = Mutex()
     private val opening = Mutex()
     private var caughtUp = false
+    /** Where attachments go and come from. */
+    internal var bytes: Transfer = ::transfer
+    private val verifiers = mutableSetOf<String>()
+    private val fed = mutableSetOf<String>()
+    private var trustOf: MatrixTrust? = null
 
     private class Room(val id: String) {
         val state = LinkedHashMap<String, JsonElement>()
@@ -85,12 +92,14 @@ class Matrix(
         val got = get("/sync?timeout=0&filter=$filter" + if (since.isEmpty()) "" else "&since=" + encode(since))
         // The keys first: a to-device message is gone from the server once the next sync starts after it.
         engine?.receive(got, missed(got["next_batch"].str))
+        verifiers += got["to_device"]["events"].arr.filter { it["type"].str == "m.key.verification.request" }.map { it["sender"].str }
         apply(got)
         if (engine != null) {
             kept?.putString(SYNCED, since)
             // After the rooms are applied: a request the server refuses is shown, and never stops the list from loading.
             engine.send()
             decryptTimelines(engine)
+            feedVerification(engine)
             engine.keepBackup()
         }
     }
@@ -133,6 +142,37 @@ class Matrix(
         r.timeline = r.timeline.map { engine.decrypt(r.id, it) }
     }
 
+    /** The verification events that arrived in rooms, each given to the library once while they are fresh. */
+    private suspend fun feedVerification(crypto: MatrixCrypto) {
+        val trust = crypto.trust ?: return
+        rooms.values.toList().forEach { r ->
+            r.timeline.forEach { e ->
+                val request = e["type"].str == "m.room.message" && e["content"]["msgtype"].str == "m.key.verification.request"
+                if (!request && !e["type"].str.startsWith("m.key.verification.")) return@forEach
+                if (FleetClock.nowMs() - e["origin_server_ts"].long > VERIFY_MS || !fed.add(e["event_id"].str)) return@forEach
+                if (request && e["sender"].str != session.userId) verifiers += e["sender"].str
+                trust.roomEvent(r.id, e.toString())
+            }
+        }
+    }
+
+    /** Cross-signing, verification and secret storage of this session; null where there is no encryption. */
+    suspend fun trust(): MatrixTrust? {
+        val crypto = engine() ?: return null
+        val engine = crypto.trust ?: return null
+        return trustOf ?: MatrixTrust(crypto, engine, keys?.cipher, session.userId, verifiers, ::restoreKeys, ::request, ::raw, ::post)
+            .also { trustOf = it }
+    }
+
+    /** One call whose refusal is read, not thrown: the server asks more of the person in its body. */
+    private suspend fun raw(path: String, body: String): Pair<Int, String> {
+        val reply = http.send(FleetRequest(url(path), "POST", session.token, "application/json", body, "application/json", anonymous = true))
+        return reply.code to reply.body
+    }
+
+    /** The other member of a direct room of two; empty when there is not exactly one. */
+    fun partner(roomId: String): String = rooms[roomId]?.heroes?.filter { it != session.userId }?.singleOrNull().orEmpty()
+
     val encryption: Boolean get() = keys != null
     val deviceId: String get() = session.device
     val backup: Backup get() = crypto?.backup ?: Backup.Unknown
@@ -150,6 +190,7 @@ class Matrix(
     /** Ends the session's encryption: its keys leave this device. */
     fun forgetKeys() {
         crypto = null
+        trustOf = null
         if (session.device.isNotEmpty()) keys?.forget(session.userId, session.device)
         kept?.remove(SYNCED)
     }
@@ -229,14 +270,18 @@ class Matrix(
         return events.filter { (it["type"].str == "m.room.message" || it["type"].str == "m.room.encrypted") && it["content"].obj.isNotEmpty() }.map { e ->
             val content = e["content"]
             val type = content["msgtype"].str
-            // An encrypted attachment has no plain address: it is named, not fetched.
-            val sealed = content["file"] != null
+            // An encrypted attachment's address is beside the key that opens it.
+            val sealed = content["file"]?.toString().orEmpty()
+            val mxc = content["file"]?.get("url").str.ifEmpty { content["url"].str }
+            val attached = type == "m.image" || type == "m.file" || type == "m.audio" || type == "m.video"
             val reply = content["m.relates_to"]["m.in_reply_to"]["event_id"].str
             Message(
                 e["event_id"].str, localpart(e["sender"].str), text(e), e["origin_server_ts"].long, e["sender"].str == session.userId,
                 replyTo = byId[reply]?.let { text(it) }.orEmpty(),
-                image = if (type == "m.image" && !sealed) media(content["url"].str) else "",
-                file = if (type == "m.file" || type == "m.audio" || type == "m.video" || (sealed && type == "m.image")) content["body"].str else "",
+                image = if (type == "m.image") media(mxc) else "",
+                file = if (attached && type != "m.image") content["body"].str else "",
+                files = if (attached && mxc.isNotEmpty()) listOf(Attachment(mxc, content["body"].str, content["info"]["mimetype"].str)) else emptyList(),
+                sealed = sealed,
                 reactions = reactions[e["event_id"].str].orEmpty().groupingBy { it["content"]["m.relates_to"]["key"].str }.eachCount(),
             )
         }.sortedBy { it.time }
@@ -275,13 +320,15 @@ class Matrix(
 
     /** Sends in clear only to a room in clear: an encrypted room gets an encrypted event or nothing. */
     override suspend fun sendEvent(roomId: String, type: String, content: String) {
+        post(roomId, type, content)
+    }
+
+    /** [sendEvent], with the id the server gave the event. */
+    private suspend fun post(roomId: String, type: String, content: String): String {
         txn++
         val id = "ci${since.hashCode()}x${content.hashCode()}x$txn"
         val sealing = sealing(roomId)
-        if (sealing == null) {
-            send("PUT", room(roomId) + "/send/$type/$id", content)
-            return
-        }
+        if (sealing == null) return send("PUT", room(roomId) + "/send/$type/$id", content)["event_id"].str
         val engine = engine() ?: throw ApiError(-1, "this room is end-to-end encrypted: send from the Android app")
         val listed = get(room(roomId) + "/members")["chunk"].arr
             .filter { it["content"]["membership"].str.let { m -> m == "join" || m == "invite" } }
@@ -292,7 +339,45 @@ class Matrix(
             rooms[roomId]?.content("m.room.history_visibility")?.get("history_visibility").str,
             type, content,
         )
-        send("PUT", room(roomId) + "/send/m.room.encrypted/$id", sealed)
+        return send("PUT", room(roomId) + "/send/m.room.encrypted/$id", sealed)["event_id"].str
+    }
+
+    /** Uploads [file] and posts it; in an encrypted room the server gets the ciphertext and never the name. */
+    suspend fun sendFile(roomId: String, file: PickedFile) {
+        val sealed = if (sealing(roomId) == null) {
+            null
+        } else {
+            (keys?.cipher ?: throw ApiError(-1, "this room is end-to-end encrypted: send from the Android app")).sealFile(file.bytes)
+        }
+        val base = session.server.trimEnd('/') + "/_matrix/media/v3/upload"
+        val reply = if (sealed == null) {
+            bytes(base + "?filename=" + encode(file.name), session.token, file.bytes, file.mime)
+        } else {
+            bytes(base, session.token, sealed.bytes, "application/octet-stream")
+        } ?: throw ApiError(-1, "the server did not take ${file.name}")
+        val uri = parseJson(reply.decodeToString())["content_uri"].str.ifEmpty { throw ApiError(-1, "the server did not take ${file.name}") }
+        val kind = listOf("image", "audio", "video").firstOrNull { file.mime.startsWith("$it/") } ?: "file"
+        val address: Pair<String, Any?> = if (sealed == null) {
+            "url" to uri
+        } else {
+            "file" to mapOf(
+                "v" to "v2", "url" to uri, "iv" to sealed.iv, "hashes" to mapOf("sha256" to sealed.sha256),
+                "key" to mapOf("kty" to "oct", "alg" to "A256CTR", "ext" to true, "k" to sealed.key, "key_ops" to listOf("encrypt", "decrypt")),
+            )
+        }
+        val info = mapOf("mimetype" to file.mime, "size" to file.bytes.size)
+        sendEvent(roomId, "m.room.message", json("msgtype" to "m.$kind", "body" to file.name, "info" to info, address))
+    }
+
+    /** The bytes of a message's attachment, opened when it was sealed. */
+    suspend fun attachment(file: Attachment, sealed: String): PickedFile {
+        val got = bytes(media(file.id), session.token, null, "") ?: throw ApiError(-1, "${file.name} could not be downloaded")
+        if (sealed.isEmpty()) return PickedFile(file.name, file.mime, got)
+        val info = parseJson(sealed)
+        val cipher = keys?.cipher ?: throw ApiError(-1, "an encrypted file opens in the Android app")
+        val clear = cipher.openFile(got, info["key"]["k"].str, info["iv"].str, info["hashes"]["sha256"].str)
+            ?: throw ApiError(-1, "${file.name} is not the file that was sent: it was not opened")
+        return PickedFile(file.name, file.mime, clear)
     }
 
     suspend fun markRead(roomId: String, eventId: String) {
@@ -333,6 +418,7 @@ class Matrix(
 
     companion object {
         private const val SYNCED = "synced"
+        private const val VERIFY_MS = 600_000L
 
         suspend fun login(http: FleetHttpEngine, server: String, user: String, password: String): MatrixSession {
             val body = json(

@@ -153,6 +153,8 @@ dependencies {
     implementation 'org.matrix.rustcomponents:crypto-android:26.12.17'
     // #2498 the sound of a call: the WebRTC project's own library as published for Android; BSD-3-Clause.
     implementation 'io.github.webrtc-sdk:android:144.7559.09'
+    // #2498 HKDF for Matrix secret storage: Google's Tink, at the version security-crypto already packages; Apache-2.0.
+    implementation 'com.google.crypto.tink:tink-android:1.8.0'
     implementation 'androidx.activity:activity-compose:1.9.3'
     implementation 'androidx.core:core-ktx:1.13.1'
     implementation 'androidx.appcompat:appcompat:1.7.0'

@@ -37,7 +37,7 @@ class PhotoQualityRegressionTest {
             val stored = camConfig.photoQuality
 
             scenario.onActivity {
-                it.settingsDialog.moreSettings.commitPhotoQuality("0")
+                it.viewSettings.more.commitPhotoQuality("0")
                 assertEquals(stored, camConfig.photoQuality)
             }
         }
@@ -54,7 +54,7 @@ class PhotoQualityRegressionTest {
 
             try {
                 scenario.onActivity {
-                    it.settingsDialog.moreSettings.commitPhotoQuality("77")
+                    it.viewSettings.more.commitPhotoQuality("77")
                     assertEquals(77, camConfig.photoQuality)
                 }
             } finally {
