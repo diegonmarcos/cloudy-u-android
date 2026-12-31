@@ -5,6 +5,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.diegonmarcos.fleet.platform.AppPlatform
 import com.diegonmarcos.fleet.platform.PickedFile
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.launch
 
 /** The connected accounts and what they hold. Nothing here needs an account: with none, every list is empty and the app is usable. */
 class Inbox(
@@ -15,6 +20,8 @@ class Inbox(
     val signIn: SignInDoor? = null,
     private val keys: CryptoDoor? = null,
     val calls: Calls? = null,
+    /** For work that must finish whatever happens to the screen that asked for it. */
+    private val lasting: CoroutineScope = MainScope(),
 ) {
     private val store = platform.secure("accounts")
 
@@ -46,6 +53,14 @@ class Inbox(
     var verification by mutableStateOf<Verification?>(null)
         private set
     var signing by mutableStateOf(Signing.UNKNOWN)
+        private set
+    /** True when the account has secret storage: its recovery key then is not the backup's. */
+    var secretStored by mutableStateOf(false)
+        private set
+    /** How the last setup of cross-signing ended; "" while none has. */
+    var setUpSaid by mutableStateOf("")
+        private set
+    var settingUp by mutableStateOf(false)
         private set
 
     fun linked(): Set<String> = buildSet {
@@ -192,17 +207,42 @@ class Inbox(
     }
 
     suspend fun lookAtSigning() {
-        trusting { signing = it.signing() }
-    }
-
-    /** Sets up cross-signing; the new recovery key to write down ("" when the account's own was used), null when refused. */
-    suspend fun setUpSigning(recoveryKey: String): String? {
-        var made: String? = null
         trusting {
-            made = it.setUp(recoveryKey, matrix?.recoveryKey())
+            secretStored = it.stored()
             signing = it.signing()
         }
-        return made
+    }
+
+    /** A new recovery key to be written down; nothing is on the server until [setUpSigning] is given it. */
+    suspend fun newRecoveryKey(): String? {
+        var key: String? = null
+        trusting { key = it.newKey() }
+        return key
+    }
+
+    /**
+     * Sets up cross-signing, or finishes a setup, under [recoveryKey] (see [MatrixTrust.setUp]). It runs to its end whatever
+     * becomes of the screen that asked. The job's value of [setUpSaid] tells how it went; [problem] is "" when it worked.
+     */
+    fun setUpSigning(recoveryKey: String, replace: Boolean = false): Job {
+        settingUp = true
+        setUpSaid = ""
+        return lasting.launch {
+            val ok = try {
+                trusting {
+                    val left = it.setUp(recoveryKey, matrix?.backupKey(), replace)
+                    setUpSaid = "Cross-signing is set up. $left".trim()
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                problem = "Cross-signing was not set up (" + e::class.simpleName + ")."
+                false
+            }
+            if (!ok) setUpSaid = problem
+            settingUp = false
+            lookAtSigning()
+        }
     }
 
     /** Opens the account with its recovery key: secret storage when it has one, else the key backup alone. What happened, null when refused. */
@@ -272,10 +312,10 @@ class Inbox(
         publish()
     }
 
-    /** The recovery key of the Matrix key backup, to be written down. */
-    suspend fun recoveryKey(): String? {
+    /** The key of the Matrix key backup: it restores room keys, and is not the account's recovery key once there is secret storage. */
+    suspend fun backupKey(): String? {
         var key: String? = null
-        run { key = matrix?.recoveryKey() }
+        run { key = matrix?.backupKey() }
         return key
     }
 

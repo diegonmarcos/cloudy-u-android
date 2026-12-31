@@ -177,7 +177,8 @@ class Matrix(
     val deviceId: String get() = session.device
     val backup: Backup get() = crypto?.backup ?: Backup.Unknown
 
-    suspend fun recoveryKey(): String? = engine()?.recoveryKey()
+    /** The key of the key backup this device holds. */
+    suspend fun backupKey(): String? = engine()?.backupKey()
 
     /** Takes the room keys of the account's backup with its recovery key; the number taken. */
     suspend fun restoreKeys(key: String): Long {

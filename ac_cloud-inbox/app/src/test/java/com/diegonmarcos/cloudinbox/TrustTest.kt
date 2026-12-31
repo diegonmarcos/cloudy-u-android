@@ -1,5 +1,6 @@
 package com.diegonmarcos.cloudinbox
 
+import com.diegonmarcos.fleet.platform.AppPlatform
 import com.diegonmarcos.fleet.platform.FixtureAppPlatform
 import com.diegonmarcos.fleet.platform.FleetHttpEngine
 import com.diegonmarcos.fleet.platform.FleetReply
@@ -7,7 +8,14 @@ import com.diegonmarcos.fleet.platform.FleetRequest
 import com.diegonmarcos.fleet.platform.MemoryKvStore
 import com.diegonmarcos.fleet.platform.PickedFile
 import java.net.URLDecoder
+import java.security.MessageDigest
 import java.util.Base64
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -27,6 +35,7 @@ class TrustTest {
     private class Engine : CryptoEngine, TrustEngine {
         val log = mutableListOf<String>()
         var held = false
+        var made = 0
         var imported = emptyMap<String, String>()
         var going: Verification? = null
         override val trust: TrustEngine get() = this
@@ -43,8 +52,8 @@ class TrustTest {
         override suspend fun encrypt(room: String, type: String, content: String) = """{"ciphertext":"sealed"}"""
         override suspend fun decrypt(room: String, event: String): String? = null
         override suspend fun savedBackup() = RecoveryKey("backup-key", "1")
-        override suspend fun newRecoveryKey() = RECOVERY
-        override suspend fun publicKey(key: String) = "public"
+        override suspend fun newRecoveryKey() = if (made++ == 0) RECOVERY else "next-key"
+        override suspend fun publicKey(key: String) = if (key == "backup-key") "public" else "another"
         override suspend fun sign(message: String) = "{}"
         override suspend fun enableBackup(key: RecoveryKey) = Unit
         override suspend fun disableBackup() = Unit
@@ -54,10 +63,15 @@ class TrustTest {
         override suspend fun importBackup(keys: String, version: String) = 0L
 
         override suspend fun signing() = SigningState(held, held, held)
+        var gate: CompletableDeferred<Unit>? = null
         override suspend fun bootstrap() = SigningUpload(
             null, """{"master_key":{"usage":["master"]}}""",
             CryptoRequest("s", CryptoRequest.Kind.SIGNATURE_UPLOAD, "{}"),
-        ).also { held = true }
+        ).also {
+            gate?.await()
+            held = true
+            log += "bootstrap"
+        }
 
         override suspend fun signingSecrets() = SIGNING_KEYS
         override suspend fun importSigningSecrets(secrets: Map<String, String>) {
@@ -66,7 +80,7 @@ class TrustTest {
         }
 
         override suspend fun signOwnDevice() = listOf(CryptoRequest("o", CryptoRequest.Kind.SIGNATURE_UPLOAD, "{}")).also { log += "signed own device" }
-        override suspend fun keyBytes(text: String, salt: String, rounds: Int) = if (text.endsWith("-key")) ByteArray(32) { text.length.toByte() } else null
+        override suspend fun keyBytes(text: String, salt: String, rounds: Int) = if (text.endsWith("-key")) MessageDigest.getInstance("SHA-256").digest(text.encodeToByteArray()) else null
         override suspend fun backupSecret(recoveryKey: String) = "base64-of-$recoveryKey"
         override suspend fun backupKey(secret: String) = secret.removePrefix("base64-of-")
         override suspend fun isVerified(user: String) = held
@@ -99,11 +113,14 @@ class TrustTest {
         val data = mutableMapOf<String, String>()
         var published = false
         var asksSignIn = false
+        var fails: (String) -> Boolean = { false }
+        fun writes() = seen.filter { it.method == "PUT" || "device_signing" in it.url || "signatures" in it.url }
         override suspend fun send(request: FleetRequest): FleetReply {
             seen += request
             val path = URLDecoder.decode(request.url.removePrefix(API).substringBefore('?'), "UTF-8")
             val body = request.body.orEmpty()
             return when {
+                request.method == "PUT" && fails(path) -> FleetReply(500, """{"error":"the server broke"}""")
                 "/account_data/" in path -> {
                     val type = path.substringAfter("/account_data/")
                     if (request.method == "PUT") FleetReply(200, "{}").also { data[type] = body }
@@ -130,7 +147,10 @@ class TrustTest {
     @Test fun `cross-signing is published by the session and its keys leave only sealed`() = runBlocking {
         val trust = trust()
         assertEquals(Signing.NONE, trust.signing())
-        assertEquals(RECOVERY, trust.setUp("", "backup-key"))
+        val key = trust.newKey()
+        assertEquals(RECOVERY, key)
+        assertTrue("a key that is only shown reached the server", server.writes().isEmpty())
+        assertEquals("", trust.setUp(key, "backup-key"))
         assertEquals(Signing.HERE, trust.signing())
         assertTrue(server.data.keys.containsAll(SIGNING_SECRETS + BACKUP_SECRET + "m.secret_storage.default_key"))
         val clear = SIGNING_KEYS.values + "base64-of-backup-key" + RECOVERY
@@ -139,7 +159,7 @@ class TrustTest {
 
     @Test fun `a server that wants a sign-in is refused, with no password sent and nothing stored`() = runBlocking {
         server.asksSignIn = true
-        val refused = runCatching { trust().setUp("", "backup-key") }.exceptionOrNull() as ApiError
+        val refused = runCatching { trust().setUp(RECOVERY, "backup-key") }.exceptionOrNull() as ApiError
         assertEquals(MatrixTrust.SIGN_IN_ASKED + " https://m.example.org/account", refused.message)
         assertEquals(1, server.seen.count { "device_signing" in it.url })
         assertTrue(server.seen.none { "password" in it.body.orEmpty() })
@@ -147,7 +167,7 @@ class TrustTest {
     }
 
     @Test fun `the recovery key opens the stored secrets on another device, a wrong one does not`() = runBlocking {
-        trust().setUp("", "backup-key")
+        trust().setUp(RECOVERY, "backup-key")
         engine.held = false
         engine.log.clear()
         assertEquals(Signing.ELSEWHERE, trust().signing())
@@ -157,6 +177,113 @@ class TrustTest {
         assertEquals("This device is now verified by your account. 0 room keys restored.", trust().unlock(RECOVERY))
         assertEquals(SIGNING_KEYS, engine.imported)
         assertTrue("signed own device" in engine.log)
+    }
+
+    private fun puts() = server.seen.filter { it.method == "PUT" && "/account_data/" in it.url }
+        .map { URLDecoder.decode(it.url.substringAfter("/account_data/"), "UTF-8") }
+
+    private fun defaultKey() = parseJson(server.data.getValue("m.secret_storage.default_key"))["key"].str
+    private fun keysOf(secret: String) = parseJson(server.data.getValue(secret))["encrypted"].obj.keys
+
+    @Test fun `the new key is made the default only once every secret is stored under it`() = runBlocking {
+        trust().setUp(RECOVERY, "backup-key")
+        assertEquals("m.secret_storage.default_key", puts().last())
+        assertTrue(puts().containsAll(SIGNING_SECRETS + BACKUP_SECRET))
+    }
+
+    @Test fun `a setup that stops after publishing is finished with the same signing keys`() = runBlocking {
+        server.fails = { it.endsWith("m.cross_signing.self_signing") }
+        assertTrue(runCatching { trust().setUp(RECOVERY, "backup-key") }.exceptionOrNull() is ApiError)
+        assertTrue("a half-filled secret storage became the default", "m.secret_storage.default_key" !in server.data)
+        assertEquals(Signing.UNSTORED, trust().signing())
+        server.fails = { false }
+        trust().setUp("next-key", "backup-key")
+        assertEquals("the published keys were replaced", 1, engine.log.count { it == "bootstrap" })
+        assertEquals(1, server.seen.count { "device_signing" in it.url })
+        assertEquals(Signing.HERE, trust().signing())
+        engine.held = false
+        assertEquals("This device is now verified by your account. 0 room keys restored.", trust().unlock("next-key"))
+    }
+
+    @Test fun `published signing keys this device does not hold are never replaced`() = runBlocking {
+        server.published = true
+        val refused = runCatching { trust().setUp(RECOVERY, null) }.exceptionOrNull() as ApiError
+        assertTrue(refused.message!!.contains("verify with another device"))
+        assertTrue("bootstrap" !in engine.log)
+        assertTrue(server.data.isEmpty())
+    }
+
+    @Test fun `a new recovery key replaces the old one, which then opens nothing`() = runBlocking {
+        trust().setUp(RECOVERY, "backup-key")
+        val old = defaultKey()
+        trust().setUp("next-key", "backup-key", replace = true)
+        val now = defaultKey()
+        assertTrue(old != now)
+        (SIGNING_SECRETS + BACKUP_SECRET).forEach { assertEquals(it, setOf(now), keysOf(it)) }
+        assertEquals(1, engine.log.count { it == "bootstrap" })
+        engine.held = false
+        assertTrue(runCatching { trust().unlock(RECOVERY) }.exceptionOrNull() is ApiError)
+        assertTrue(engine.imported.isEmpty())
+        trust().unlock("next-key")
+        assertEquals(SIGNING_KEYS, engine.imported)
+    }
+
+    @Test fun `a new recovery key that cannot be stored leaves the old one working`() = runBlocking {
+        trust().setUp(RECOVERY, "backup-key")
+        val old = defaultKey()
+        server.fails = { it.endsWith("m.cross_signing.user_signing") }
+        assertTrue(runCatching { trust().setUp("next-key", "backup-key", replace = true) }.isFailure)
+        assertEquals(old, defaultKey())
+        engine.held = false
+        trust().unlock(RECOVERY)
+        assertEquals(SIGNING_KEYS, engine.imported)
+    }
+
+    @Test fun `a backup key that is not the server's is not stored, and the unlock says no room keys came`() = runBlocking {
+        val left = trust().setUp(RECOVERY, "stale-key")
+        assertEquals("This device's backup key is not the server backup's, so it was not stored.", left)
+        assertTrue(BACKUP_SECRET !in server.data)
+        engine.held = false
+        assertEquals(
+            "This device is now verified by your account. Room keys were not restored: secret storage holds no backup key.",
+            trust().unlock(RECOVERY),
+        )
+    }
+
+    @Test fun `the backup key typed in place of the recovery key restores the room keys alone`() = runBlocking {
+        trust().setUp(RECOVERY, "backup-key")
+        engine.held = false
+        assertEquals(
+            "That is the key backup's key, not the account's recovery key: 0 room keys restored, this device is not verified.",
+            trust().unlock("backup-key"),
+        )
+        assertTrue(engine.imported.isEmpty())
+    }
+
+    @Test fun `a setup goes on when whoever asked for it is gone`() = runBlocking {
+        val kept = mapOf("secure:accounts" to mapOf("matrix.server" to SERVER, "matrix.user" to "@me:h", "matrix.token" to "t", "matrix.device" to "D1"))
+        val platform = object : AppPlatform by FixtureAppPlatform(emptyMap(), kvInitial = kept) {
+            override val http: FleetHttpEngine = server
+        }
+        val lasting = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        val model = Inbox(platform, emptyList(), keys = Door(engine), lasting = lasting)
+        val gate = CompletableDeferred<Unit>()
+        engine.gate = gate
+        val screen = launch(Dispatchers.Unconfined) { model.setUpSigning(RECOVERY).join() }
+        assertTrue(model.settingUp)
+        screen.cancel()
+        gate.complete(Unit)
+        lasting.coroutineContext.job.children.forEach { it.join() }
+        assertTrue(!model.settingUp)
+        assertTrue(model.setUpSaid, model.setUpSaid.startsWith("Cross-signing is set up."))
+    }
+
+    @Test fun `the new key is confirmed by its last four characters`() {
+        assertTrue(confirmsKey("EsTx abcd WXYZ", " wxyz".uppercase()))
+        assertTrue(confirmsKey("EsTx abcd WXYZ", "WX YZ"))
+        assertTrue(!confirmsKey("EsTx abcd WXYZ", "wxyz"))
+        assertTrue(!confirmsKey("EsTx abcd WXYZ", ""))
+        assertTrue(!confirmsKey("", ""))
     }
 
     @Test fun `asking a person goes into the room, and a request we made starts the comparison by itself`() = runBlocking {

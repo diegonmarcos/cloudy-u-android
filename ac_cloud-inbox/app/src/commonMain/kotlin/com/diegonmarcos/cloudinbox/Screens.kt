@@ -26,6 +26,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
@@ -46,9 +47,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import com.diegonmarcos.fleet.platform.FleetClock
 import com.diegonmarcos.fleet.platform.FleetDate
 import com.diegonmarcos.superapp.bottomnav.NavDecl
@@ -418,17 +422,40 @@ internal fun AccountsScreen(model: Inbox, screen: Screen) {
     }
 }
 
-/** The connected Matrix account: its encryption, the key backup's recovery key, and Disconnect. */
+/** A dialog that shows keys: its window is left out of screenshots and the recent-apps picture. */
+internal expect fun secureDialog(): DialogProperties
+
+/** The person shows the new key was written down: its last four characters, typed back. */
+internal fun confirmsKey(key: String, typed: String): Boolean {
+    val whole = key.filterNot { it.isWhitespace() }
+    return whole.length >= 4 && typed.filterNot { it.isWhitespace() } == whole.takeLast(4)
+}
+
+/** The connected Matrix account: its encryption, cross-signing and recovery key, the key backup's key, and Disconnect. */
 @Composable
 private fun MatrixAccount(model: Inbox, matrix: Matrix, onClose: () -> Unit) {
     val scope = rememberCoroutineScope()
-    var shown by remember { mutableStateOf("") }
+    var backupKey by remember { mutableStateOf("") }
     var typed by remember { mutableStateOf("") }
     var said by remember { mutableStateOf("") }
+    // A new recovery key that is shown and not yet sent anywhere.
+    var fresh by remember { mutableStateOf("") }
+    var replacing by remember { mutableStateOf(false) }
+    var proof by remember { mutableStateOf("") }
     val backup = matrix.backup
     if (matrix.encryption) LaunchedEffect(matrix) { model.lookAtSigning() }
+    fun offerKey(replace: Boolean) {
+        scope.launch {
+            val made = model.newRecoveryKey()
+            if (made == null) said = model.problem
+            fresh = made.orEmpty()
+            replacing = replace
+            proof = ""
+        }
+    }
     AlertDialog(
         onDismissRequest = onClose,
+        properties = secureDialog(),
         title = { Text("Matrix") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()).testTag("matrix_account")) {
@@ -440,28 +467,48 @@ private fun MatrixAccount(model: Inbox, matrix: Matrix, onClose: () -> Unit) {
                     Note(
                         when (backup) {
                             is Backup.On -> "Key backup on the server: ${backup.backedUp} of ${backup.total} room keys."
-                            Backup.Locked -> "The account already has a key backup. Its recovery key opens it here."
+                            Backup.Locked -> "The account already has a key backup. The recovery key, or the backup's own key, opens it here."
                             Backup.Unknown -> "Key backup: not checked yet."
                         },
                     )
                     if (backup is Backup.On) {
-                        TextButton({ scope.launch { shown = model.recoveryKey().orEmpty() } }, Modifier.testTag("recovery_show")) { Text("Show recovery key") }
-                        if (shown.isNotEmpty()) {
-                            SelectionContainer { Text(shown, Modifier.testTag("recovery_key")) }
-                            Note("Keep it somewhere safe: without it a new device cannot read the backup.")
+                        TextButton({ scope.launch { backupKey = model.backupKey().orEmpty() } }, Modifier.testTag("backup_key_show")) { Text("Show key backup key") }
+                        if (backupKey.isNotEmpty()) {
+                            SelectionContainer { Text(backupKey, Modifier.testTag("backup_key")) }
+                            Note("It restores the backed-up room keys only. It is not the account's recovery key.")
                         }
                     }
+                    val signing = model.signing
                     Note(
-                        when (model.signing) {
+                        when (signing) {
                             Signing.HERE -> "Cross-signing: this device is verified by your account."
+                            Signing.UNSTORED -> "Cross-signing: the keys are published but not yet kept in secret storage. Finish the setup."
                             Signing.ELSEWHERE -> "Cross-signing: this device is not verified yet. Compare emoji with another device, or enter the recovery key."
                             Signing.NONE -> "Cross-signing is not set up for this account."
                             Signing.UNKNOWN -> "Cross-signing: not checked yet."
                         },
                     )
-                    val locked = backup == Backup.Locked || model.signing == Signing.ELSEWHERE
-                    if (locked || model.signing == Signing.NONE) {
-                        OutlinedTextField(typed, { typed = it }, Modifier.testTag("recovery_input"), label = { Text("Recovery key or security phrase") })
+                    val toSetUp = signing == Signing.NONE || signing == Signing.UNSTORED
+                    val locked = backup == Backup.Locked || signing == Signing.ELSEWHERE
+                    if (fresh.isNotEmpty()) {
+                        Note("Your new recovery key. Write it down and keep it safe: nothing is sent until you confirm it.")
+                        SelectionContainer { Text(fresh, Modifier.testTag("recovery_key")) }
+                        SecretField(proof, { proof = it }, "Its last four characters", "recovery_confirm_input")
+                        TextButton(
+                            {
+                                val key = fresh
+                                val replace = replacing
+                                scope.launch {
+                                    model.setUpSigning(key, replace).join()
+                                    if (model.problem.isEmpty()) fresh = ""
+                                }
+                            },
+                            Modifier.testTag("recovery_confirm"),
+                            enabled = confirmsKey(fresh, proof) && !model.settingUp,
+                        ) { Text("I wrote it down") }
+                        TextButton({ fresh = "" }, Modifier.testTag("recovery_cancel")) { Text("Cancel the new key") }
+                    } else if (locked || (toSetUp && model.secretStored)) {
+                        SecretField(typed, { typed = it }, "Recovery key or security phrase", "recovery_input")
                     }
                     if (locked) {
                         TextButton({
@@ -472,24 +519,27 @@ private fun MatrixAccount(model: Inbox, matrix: Matrix, onClose: () -> Unit) {
                             }
                         }, Modifier.testTag("recovery_restore")) { Text("Unlock") }
                     }
-                    if (model.signing == Signing.NONE) {
-                        TextButton({
-                            scope.launch {
-                                val made = model.setUpSigning(typed)
-                                said = if (made == null) model.problem else "Cross-signing is set up."
-                                if (made != null) {
-                                    typed = ""
-                                    shown = made
-                                }
-                            }
-                        }, Modifier.testTag("signing_set_up")) { Text("Set up cross-signing") }
-                    } else {
+                    if (toSetUp) {
+                        TextButton(
+                            {
+                                said = ""
+                                if (model.secretStored) model.setUpSigning(typed) else offerKey(false)
+                            },
+                            Modifier.testTag("signing_set_up"),
+                            enabled = !model.settingUp,
+                        ) { Text(if (signing == Signing.NONE) "Set up cross-signing" else "Finish setting up") }
+                    }
+                    if (model.secretStored && (toSetUp || signing == Signing.HERE)) {
+                        TextButton({ offerKey(true) }, Modifier.testTag("recovery_rekey"), enabled = !model.settingUp) { Text("Make a new recovery key") }
+                    }
+                    if (signing != Signing.NONE) {
                         TextButton({
                             onClose()
                             scope.launch { model.verifyOwnDevices() }
                         }, Modifier.testTag("verify_devices")) { Text("Verify with another device") }
                     }
-                    if (shown.isNotEmpty() && backup !is Backup.On) SelectionContainer { Text(shown, Modifier.testTag("recovery_key")) }
+                    if (model.settingUp) Note("Setting up cross-signing.")
+                    if (model.setUpSaid.isNotEmpty()) Note(model.setUpSaid)
                     if (said.isNotEmpty()) Note(said)
                 }
             }
@@ -501,6 +551,16 @@ private fun MatrixAccount(model: Inbox, matrix: Matrix, onClose: () -> Unit) {
             }) { Text("Disconnect") }
         },
         dismissButton = { TextButton(onClose) { Text("Close") } },
+    )
+}
+
+/** A key typed in: masked, and kept out of the keyboard's learning. */
+@Composable
+private fun SecretField(value: String, onChange: (String) -> Unit, label: String, tag: String) {
+    OutlinedTextField(
+        value, onChange, Modifier.testTag(tag), label = { Text(label) }, singleLine = true,
+        visualTransformation = PasswordVisualTransformation(),
+        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password),
     )
 }
 
