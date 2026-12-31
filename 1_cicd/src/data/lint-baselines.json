@@ -50,6 +50,7 @@
    "ktlint:no-unused-imports": 22
   },
   "ab_cloud-libs-shared/libs/browser-core-rs": {},
+  "ab_cloud-libs-shared/libs/c3-stores": {},
   "ab_cloud-libs-shared/libs/cad-3dm": {},
   "ab_cloud-libs-shared/libs/cad-brep": {},
   "ab_cloud-libs-shared/libs/cad-core": {},

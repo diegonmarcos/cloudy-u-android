@@ -279,7 +279,7 @@ object MailStack {
     }
     data class Plan(val nodes: List<NodePrim>, val edges: List<EdgePrim>, val bounds: Rect)
 
-    internal fun anchors(f: Rect, t: Rect): List<Offset> {
+    fun anchors(f: Rect, t: Rect): List<Offset> {
         val dx = ((t.l - f.r).coerceAtLeast(40f)) * 0.5f
         return if (t.l >= f.r - 1f) listOf(Offset(f.r, f.cy), Offset(f.r + dx, f.cy), Offset(t.l - dx, t.cy), Offset(t.l, t.cy))
         else if (t.t >= f.b) { val m = (t.t - f.b) / 2f + 10f; listOf(Offset(f.cx, f.b), Offset(f.cx, f.b + m), Offset(t.cx, t.t - m), Offset(t.cx, t.t)) }

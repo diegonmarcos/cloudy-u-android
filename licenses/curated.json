@@ -1905,16 +1905,71 @@
  "cargo_lockfiles": [
   "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock",
   "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
-  "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
+  "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock",
+  "ac_cloud-inbox/vault/Cargo.lock"
  ],
  "cargo_licences": {
+  "aead": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "aes": {
+   "licence": "MIT OR Apache-2.0"
+  },
   "ahash": {
    "licence": "MIT OR Apache-2.0"
+  },
+  "aho-corasick": {
+   "licence": "Unlicense OR MIT"
   },
   "ammonia": {
    "licence": "MIT OR Apache-2.0"
   },
+  "anstyle": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "anyhow": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "archery": {
+   "licence": "MIT"
+  },
   "arrayvec": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "as_variant": {
+   "licence": "MPL-2.0"
+  },
+  "askama": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "askama_derive": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "askama_macros": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "askama_parser": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "assign": {
+   "licence": "MIT"
+  },
+  "async-trait": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "autocfg": {
+   "licence": "Apache-2.0 OR MIT"
+  },
+  "base16ct": {
+   "licence": "Apache-2.0 OR MIT"
+  },
+  "base64": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "base64ct": {
+   "licence": "Apache-2.0 OR MIT"
+  },
+  "basic-toml": {
    "licence": "MIT OR Apache-2.0"
   },
   "bitflags": {
@@ -1926,8 +1981,35 @@
   "block-buffer": {
    "licence": "MIT OR Apache-2.0"
   },
+  "block-padding": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "bs58": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "bumpalo": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "bytemuck": {
+   "licence": "Zlib OR Apache-2.0 OR MIT"
+  },
+  "byteorder": {
+   "licence": "Unlicense OR MIT"
+  },
   "bytes": {
    "licence": "MIT"
+  },
+  "camino": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "cargo-platform": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "cargo_metadata": {
+   "licence": "MIT"
+  },
+  "cbc": {
+   "licence": "MIT OR Apache-2.0"
   },
   "cc": {
    "licence": "MIT OR Apache-2.0"
@@ -1938,11 +2020,47 @@
   "cfg-if": {
    "licence": "MIT OR Apache-2.0"
   },
+  "chacha20": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "chacha20poly1305": {
+   "licence": "Apache-2.0 OR MIT"
+  },
+  "cipher": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "clap": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "clap_builder": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "clap_derive": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "clap_lex": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "cmov": {
+   "licence": "Apache-2.0 OR MIT"
+  },
+  "codespan-reporting": {
+   "licence": "Apache-2.0"
+  },
   "combine": {
    "licence": "MIT"
   },
+  "const-oid": {
+   "licence": "Apache-2.0 OR MIT"
+  },
+  "const_panic": {
+   "licence": "Zlib"
+  },
   "constant_time_eq": {
    "licence": "CC0-1.0 OR MIT-0 OR Apache-2.0"
+  },
+  "cpubits": {
+   "licence": "MIT OR Apache-2.0"
   },
   "cpufeatures": {
    "licence": "MIT OR Apache-2.0"
@@ -1952,6 +2070,27 @@
   },
   "cssparser": {
    "licence": "MPL-2.0"
+  },
+  "ctr": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "ctutils": {
+   "licence": "Apache-2.0 OR MIT"
+  },
+  "curve25519-dalek": {
+   "licence": "BSD-3-Clause"
+  },
+  "curve25519-dalek-derive": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "date_header": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "der": {
+   "licence": "Apache-2.0 OR MIT"
+  },
+  "deranged": {
+   "licence": "MIT OR Apache-2.0"
   },
   "digest": {
    "licence": "MIT OR Apache-2.0"
@@ -1965,8 +2104,26 @@
   "dtoa-short": {
    "licence": "MPL-2.0"
   },
+  "ed25519": {
+   "licence": "Apache-2.0 OR MIT"
+  },
+  "ed25519-dalek": {
+   "licence": "BSD-3-Clause"
+  },
+  "either": {
+   "licence": "MIT OR Apache-2.0"
+  },
   "equivalent": {
    "licence": "Apache-2.0 OR MIT"
+  },
+  "errno": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "eyeball": {
+   "licence": "MPL-2.0"
+  },
+  "eyeball-im": {
+   "licence": "MPL-2.0"
   },
   "fallible-iterator": {
    "licence": "MIT OR Apache-2.0"
@@ -1977,13 +2134,49 @@
   "fastrand": {
    "licence": "Apache-2.0 OR MIT"
   },
+  "fiat-crypto": {
+   "licence": "MIT OR Apache-2.0 OR BSD-1-Clause"
+  },
   "find-msvc-tools": {
    "licence": "MIT OR Apache-2.0"
   },
   "form_urlencoded": {
    "licence": "MIT OR Apache-2.0"
   },
+  "fs-err": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "futures-channel": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "futures-core": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "futures-executor": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "futures-sink": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "futures-task": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "futures-util": {
+   "licence": "MIT OR Apache-2.0"
+  },
   "generic-array": {
+   "licence": "MIT"
+  },
+  "getrandom": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "glob": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "gloo-timers": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "goblin": {
    "licence": "MIT"
   },
   "hashbrown": {
@@ -1995,7 +2188,28 @@
   "hashlink": {
    "licence": "MIT OR Apache-2.0"
   },
+  "heck": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "hkdf": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "hmac": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "hpke": {
+   "licence": "MIT OR Apache-2.0"
+  },
   "html5ever": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "http": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "http-auth": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "hybrid-array": {
    "licence": "MIT OR Apache-2.0"
   },
   "icu_collections": {
@@ -2025,8 +2239,20 @@
   "idna_adapter": {
    "licence": "Apache-2.0 OR MIT"
   },
+  "imbl": {
+   "licence": "MPL-2.0+"
+  },
+  "imbl-sized-chunks": {
+   "licence": "MPL-2.0+"
+  },
   "indexmap": {
    "licence": "Apache-2.0 OR MIT"
+  },
+  "inout": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "itertools": {
+   "licence": "MIT OR Apache-2.0"
   },
   "itoa": {
    "licence": "MIT OR Apache-2.0"
@@ -2040,11 +2266,29 @@
   "jni-sys-macros": {
    "licence": "MIT OR Apache-2.0"
   },
+  "js-sys": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "js_int": {
+   "licence": "MIT"
+  },
+  "js_option": {
+   "licence": "MIT"
+  },
+  "konst": {
+   "licence": "Zlib"
+  },
+  "lazy_static": {
+   "licence": "MIT OR Apache-2.0"
+  },
   "libc": {
    "licence": "MIT OR Apache-2.0"
   },
   "libsqlite3-sys": {
    "licence": "MIT"
+  },
+  "linux-raw-sys": {
+   "licence": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT"
   },
   "litemap": {
    "licence": "Unicode-3.0"
@@ -2064,11 +2308,41 @@
   "markup5ever": {
    "licence": "MIT OR Apache-2.0"
   },
+  "matrix-pickle": {
+   "licence": "Apache-2.0"
+  },
+  "matrix-pickle-derive": {
+   "licence": "Apache-2.0"
+  },
+  "matrix-sdk-common": {
+   "licence": "Apache-2.0"
+  },
+  "matrix-sdk-crypto": {
+   "licence": "Apache-2.0"
+  },
   "memchr": {
    "licence": "Unlicense OR MIT"
   },
+  "mime": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "minimal-lexical": {
+   "licence": "MIT OR Apache-2.0"
+  },
   "new_debug_unreachable": {
    "licence": "MIT"
+  },
+  "nom": {
+   "licence": "MIT"
+  },
+  "nu-ansi-term": {
+   "licence": "MIT"
+  },
+  "num-conv": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "num-traits": {
+   "licence": "MIT OR Apache-2.0"
   },
   "once_cell": {
    "licence": "MIT OR Apache-2.0"
@@ -2077,6 +2351,9 @@
    "licence": "MIT OR Apache-2.0"
   },
   "parking_lot_core": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "pbkdf2": {
    "licence": "MIT OR Apache-2.0"
   },
   "percent-encoding": {
@@ -2094,26 +2371,122 @@
   "phf_shared": {
    "licence": "MIT"
   },
+  "pin-project-lite": {
+   "licence": "Apache-2.0 OR MIT"
+  },
+  "pkcs8": {
+   "licence": "Apache-2.0 OR MIT"
+  },
   "pkg-config": {
    "licence": "MIT OR Apache-2.0"
+  },
+  "plain": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "poly1305": {
+   "licence": "Apache-2.0 OR MIT"
   },
   "potential_utf": {
    "licence": "Unicode-3.0"
   },
+  "powerfmt": {
+   "licence": "MIT OR Apache-2.0"
+  },
   "precomputed-hash": {
    "licence": "MIT"
+  },
+  "proc-macro-crate": {
+   "licence": "MIT OR Apache-2.0"
   },
   "proc-macro2": {
    "licence": "MIT OR Apache-2.0"
   },
+  "prost": {
+   "licence": "Apache-2.0"
+  },
+  "prost-derive": {
+   "licence": "Apache-2.0"
+  },
   "quote": {
    "licence": "MIT OR Apache-2.0"
+  },
+  "r-efi": {
+   "licence": "MIT OR Apache-2.0 OR LGPL-2.1-or-later"
+  },
+  "rand": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "rand_core": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "rand_xoshiro": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "readlock": {
+   "licence": "MPL-2.0"
   },
   "redox_syscall": {
    "licence": "MIT"
   },
+  "regex": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "regex-automata": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "regex-syntax": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "rmp": {
+   "licence": "MIT"
+  },
+  "rmp-serde": {
+   "licence": "MIT"
+  },
+  "ruma": {
+   "licence": "MIT"
+  },
+  "ruma-client-api": {
+   "licence": "MIT"
+  },
+  "ruma-common": {
+   "licence": "MIT"
+  },
+  "ruma-events": {
+   "licence": "MIT"
+  },
+  "ruma-federation-api": {
+   "licence": "MIT"
+  },
+  "ruma-html": {
+   "licence": "MIT"
+  },
+  "ruma-identifiers-validation": {
+   "licence": "MIT"
+  },
+  "ruma-macros": {
+   "licence": "MIT"
+  },
+  "ruma-signatures": {
+   "licence": "MIT"
+  },
   "rusqlite": {
    "licence": "MIT"
+  },
+  "rustc-hash": {
+   "licence": "Apache-2.0 OR MIT"
+  },
+  "rustc_version": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "rustix": {
+   "licence": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT"
+  },
+  "rustversion": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "safe_arch": {
+   "licence": "Zlib OR Apache-2.0 OR MIT"
   },
   "same-file": {
    "licence": "Unlicense OR MIT"
@@ -2121,7 +2494,19 @@
   "scopeguard": {
    "licence": "MIT OR Apache-2.0"
   },
+  "scroll": {
+   "licence": "MIT"
+  },
+  "scroll_derive": {
+   "licence": "MIT"
+  },
+  "semver": {
+   "licence": "MIT OR Apache-2.0"
+  },
   "serde": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "serde_bytes": {
    "licence": "MIT OR Apache-2.0"
   },
   "serde_core": {
@@ -2130,22 +2515,49 @@
   "serde_derive": {
    "licence": "MIT OR Apache-2.0"
   },
+  "serde_html_form": {
+   "licence": "MIT"
+  },
   "serde_json": {
    "licence": "MIT OR Apache-2.0"
+  },
+  "serde_spanned": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "serdect": {
+   "licence": "Apache-2.0 OR MIT"
   },
   "sha2": {
    "licence": "MIT OR Apache-2.0"
   },
+  "sharded-slab": {
+   "licence": "MIT"
+  },
   "shlex": {
    "licence": "MIT OR Apache-2.0"
+  },
+  "signature": {
+   "licence": "Apache-2.0 OR MIT"
   },
   "siphasher": {
    "licence": "MIT OR Apache-2.0"
   },
+  "slab": {
+   "licence": "MIT"
+  },
   "smallvec": {
    "licence": "MIT OR Apache-2.0"
   },
+  "smawk": {
+   "licence": "MIT"
+  },
+  "spki": {
+   "licence": "Apache-2.0 OR MIT"
+  },
   "stable_deref_trait": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "static_assertions": {
    "licence": "MIT OR Apache-2.0"
   },
   "string_cache": {
@@ -2154,14 +2566,32 @@
   "string_cache_codegen": {
    "licence": "MIT OR Apache-2.0"
   },
+  "strsim": {
+   "licence": "MIT"
+  },
+  "subtle": {
+   "licence": "BSD-3-Clause"
+  },
   "syn": {
    "licence": "MIT OR Apache-2.0"
   },
   "synstructure": {
    "licence": "MIT"
   },
+  "target-lexicon": {
+   "licence": "Apache-2.0 WITH LLVM-exception"
+  },
+  "tempfile": {
+   "licence": "MIT OR Apache-2.0"
+  },
   "tendril": {
    "licence": "MIT OR Apache-2.0"
+  },
+  "termcolor": {
+   "licence": "Unlicense OR MIT"
+  },
+  "textwrap": {
+   "licence": "MIT"
   },
   "thiserror": {
    "licence": "MIT OR Apache-2.0"
@@ -2169,14 +2599,107 @@
   "thiserror-impl": {
    "licence": "MIT OR Apache-2.0"
   },
+  "thread_local": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "time": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "time-core": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "time-macros": {
+   "licence": "MIT OR Apache-2.0"
+  },
   "tinystr": {
    "licence": "Unicode-3.0"
+  },
+  "tinyvec": {
+   "licence": "Zlib OR Apache-2.0 OR MIT"
+  },
+  "tokio": {
+   "licence": "MIT"
+  },
+  "tokio-macros": {
+   "licence": "MIT"
+  },
+  "tokio-stream": {
+   "licence": "MIT"
+  },
+  "tokio-util": {
+   "licence": "MIT"
+  },
+  "toml": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "toml_datetime": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "toml_edit": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "toml_parser": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "toml_writer": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "tracing": {
+   "licence": "MIT"
+  },
+  "tracing-attributes": {
+   "licence": "MIT"
+  },
+  "tracing-core": {
+   "licence": "MIT"
+  },
+  "tracing-subscriber": {
+   "licence": "MIT"
   },
   "typenum": {
    "licence": "MIT OR Apache-2.0"
   },
+  "typewit": {
+   "licence": "Zlib"
+  },
+  "ulid": {
+   "licence": "MIT"
+  },
   "unicode-ident": {
    "licence": "(MIT OR Apache-2.0) AND Unicode-3.0"
+  },
+  "unicode-width": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "uniffi": {
+   "licence": "MPL-2.0"
+  },
+  "uniffi_bindgen": {
+   "licence": "MPL-2.0"
+  },
+  "uniffi_core": {
+   "licence": "MPL-2.0"
+  },
+  "uniffi_internal_macros": {
+   "licence": "MPL-2.0"
+  },
+  "uniffi_macros": {
+   "licence": "MPL-2.0"
+  },
+  "uniffi_meta": {
+   "licence": "MPL-2.0"
+  },
+  "uniffi_parse_rs": {
+   "licence": "MPL-2.0"
+  },
+  "uniffi_pipeline": {
+   "licence": "MPL-2.0"
+  },
+  "uniffi_udl": {
+   "licence": "MPL-2.0"
+  },
+  "universal-hash": {
+   "licence": "MIT OR Apache-2.0"
   },
   "url": {
    "licence": "MIT OR Apache-2.0"
@@ -2187,17 +2710,50 @@
   "utf_types": {
    "licence": "Apache-2.0 OR MIT"
   },
+  "uuid": {
+   "licence": "Apache-2.0 OR MIT"
+  },
   "vcpkg": {
    "licence": "MIT OR Apache-2.0"
   },
   "version_check": {
    "licence": "MIT OR Apache-2.0"
   },
+  "vodozemac": {
+   "licence": "Apache-2.0"
+  },
   "walkdir": {
    "licence": "Unlicense OR MIT"
   },
+  "wasm-bindgen": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "wasm-bindgen-macro": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "wasm-bindgen-macro-support": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "wasm-bindgen-shared": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "web-sys": {
+   "licence": "MIT OR Apache-2.0"
+  },
+  "web-time": {
+   "licence": "MIT OR Apache-2.0"
+  },
   "web_atoms": {
    "licence": "MIT OR Apache-2.0"
+  },
+  "weedle2": {
+   "licence": "MIT"
+  },
+  "wide": {
+   "licence": "Zlib OR Apache-2.0 OR MIT"
+  },
+  "wildmatch": {
+   "licence": "MIT"
   },
   "winapi-util": {
    "licence": "Unlicense OR MIT"
@@ -2232,8 +2788,14 @@
   "windows_x86_64_msvc": {
    "licence": "MIT OR Apache-2.0"
   },
+  "winnow": {
+   "licence": "MIT"
+  },
   "writeable": {
    "licence": "Unicode-3.0"
+  },
+  "x25519-dalek": {
+   "licence": "BSD-3-Clause"
   },
   "yoke": {
    "licence": "Unicode-3.0"
@@ -2252,6 +2814,12 @@
   },
   "zerofrom-derive": {
    "licence": "Unicode-3.0"
+  },
+  "zeroize": {
+   "licence": "Apache-2.0 OR MIT"
+  },
+  "zeroize_derive": {
+   "licence": "Apache-2.0 OR MIT"
   },
   "zerotrie": {
    "licence": "Unicode-3.0"

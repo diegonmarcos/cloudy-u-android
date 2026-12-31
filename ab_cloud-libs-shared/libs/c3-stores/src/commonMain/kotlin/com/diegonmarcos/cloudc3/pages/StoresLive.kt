@@ -1,6 +1,5 @@
 package com.diegonmarcos.cloudc3.pages
 
-import com.diegonmarcos.cloudc3.Declarations
 
 /* #2207 stage B: StoresNotes and StoresLive, moved unchanged out of StoresScreens.kt (the old Android Stores screens) so the shared Stores board that names them compiles on the wasm page. */
 
@@ -13,7 +12,7 @@ object StoresNotes {
 
 object StoresLive {
     fun hosts(reporting: Set<String> = emptySet()): List<StoresPipeline.Host> {
-        val s = Declarations.fleet
+        val s = StoresDecls.fleet
         return StoresPipeline.hosts(
             s.vms.map { it.id to it.alias },
             s.devices.filter { it.os.orEmpty().contains("Android", ignoreCase = true) || it.kind.equals("notebook", ignoreCase = true) }

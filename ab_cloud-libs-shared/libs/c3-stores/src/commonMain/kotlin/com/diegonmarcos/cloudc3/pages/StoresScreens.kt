@@ -68,14 +68,14 @@ object StoresTags {
 }
 
 @Composable
-internal fun sColor(h: H): Color {
+fun sColor(h: H): Color {
     val p = LocalKitPalette.current
     return when (h) { H.OK -> p.ok; H.WARN -> p.warn; H.BAD -> p.bad; else -> p.textSecondary }
 }
 
 /** A thin determinate bar: [fraction] of the width filled. */
 @Composable
-internal fun FractionBar(fraction: Float, color: Color) {
+fun FractionBar(fraction: Float, color: Color) {
     val p = LocalKitPalette.current
     Box(Modifier.fillMaxWidth().height(4.dp).background(p.hairline, RoundedCornerShape(2.dp))) {
         Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).height(4.dp).background(color, RoundedCornerShape(2.dp)))
@@ -84,7 +84,7 @@ internal fun FractionBar(fraction: Float, color: Color) {
 
 /** A row of filter chips (a filter of THIS page's rows, never a way to move between pages: the pages are the shared nav's). */
 @Composable
-internal fun FilterChips(options: List<Pair<String, String>>, selected: String, group: String, onPick: (String) -> Unit) {
+fun FilterChips(options: List<Pair<String, String>>, selected: String, group: String, onPick: (String) -> Unit) {
     val p = LocalKitPalette.current
     Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 2.dp)) {
         options.forEach { (id, label) ->
@@ -96,7 +96,7 @@ internal fun FilterChips(options: List<Pair<String, String>>, selected: String, 
 }
 
 @Composable
-internal fun QueryField(value: String, hint: String, onChange: (String) -> Unit) {
+fun QueryField(value: String, hint: String, onChange: (String) -> Unit) {
     val p = LocalKitPalette.current
     Box(Modifier.fillMaxWidth().padding(vertical = 2.dp).border(1.dp, p.hairline, RoundedCornerShape(6.dp)).padding(horizontal = 8.dp, vertical = 6.dp)) {
         if (value.isEmpty()) Text(hint, color = p.textSecondary, fontSize = KitDensity.caption)
@@ -107,7 +107,7 @@ internal fun QueryField(value: String, hint: String, onChange: (String) -> Unit)
 
 /** Summary line, refresh, and every real error of the page's sources beside the (last) data: a source that cannot answer says why, never a zero. */
 @Composable
-internal fun PageHeader(summary: String, errors: List<String>, loading: Boolean, at: Long, onRefresh: () -> Unit) {
+fun PageHeader(summary: String, errors: List<String>, loading: Boolean, at: Long, onRefresh: () -> Unit) {
     val p = LocalKitPalette.current
     Column(Modifier.fillMaxWidth().padding(bottom = 4.dp)) {
         Row(Modifier.fillMaxWidth()) {
@@ -312,7 +312,7 @@ class DriftUi {
 }
 
 @Composable
-internal fun ActionRow(itemKind: String, host: StoresPipeline.Host, item: String, pkg: String, ui: DriftUi) {
+fun ActionRow(itemKind: String, host: StoresPipeline.Host, item: String, pkg: String, ui: DriftUi) {
     val p = LocalKitPalette.current
     val kinds = StoresActions.available(host.kind, itemKind)
     if (kinds.isEmpty()) return
@@ -329,7 +329,7 @@ internal fun ActionRow(itemKind: String, host: StoresPipeline.Host, item: String
  * where not), and Confirm. The gate decision and the run id are shown as the answer; nothing here can skip a gate, it only calls the paths StoresActions names.
  */
 @Composable
-internal fun ActionDialog(req: StoresActions.Request, ui: DriftUi) {
+fun ActionDialog(req: StoresActions.Request, ui: DriftUi) {
     val p = LocalKitPalette.current
     val plan = StoresActions.plan(req)
     var result by remember(req) { mutableStateOf<StoresActions.Outcome?>(null) }

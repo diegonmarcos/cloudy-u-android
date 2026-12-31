@@ -691,7 +691,8 @@
     "root": "ac_cloud-c3",
     "libs": [
      "health-core-rs",
-     "home-grid"
+     "home-grid",
+     "c3-stores"
     ]
    }
   },

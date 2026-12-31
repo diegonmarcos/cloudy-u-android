@@ -349,7 +349,7 @@ class StoresFeedsTest {
         val app = FleetFixtures.moduleDir()
         // the dispatch lives in the shared StoresPages (the fragment and the web page both draw from it)
         assertTrue(File(app, "app/src/main/java/com/diegonmarcos/cloudc3/pages/StoresBoardFragment.kt").src().readText().contains("StoresPages.board("))
-        val frag = File(app, "app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/pages/StoresPages.kt").readText()
+        val frag = File(app, "app/src/main/java/com/diegonmarcos/cloudc3/pages/StoresPages.kt").src().readText()
         listOf("tickets_open", "tickets_all", "tickets_owner", "tickets_phone", "tickets_done", "agents_active", "agents_idle", "agents_history").forEach { assertTrue("$it is built", frag.contains("\"$it\"")) }
     }
 }

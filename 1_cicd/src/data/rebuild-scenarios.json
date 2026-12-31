@@ -481,7 +481,7 @@
     {
       "id": "ac_cloud-c3 wasmJsMain (#876: the page ships alone)",
       "files": [
-        "ac_cloud-c3/app/src/wasmJsMain/kotlin/com/diegonmarcos/cloudc3/cloud/C3HttpWasm.kt"
+        "ac_cloud-c3/app/src/wasmJsMain/kotlin/com/diegonmarcos/cloudc3/pages/RoutesTablePlatform.kt"
       ],
       "expect": {
         "apps": 0,

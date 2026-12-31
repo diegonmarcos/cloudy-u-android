@@ -179,12 +179,12 @@ object StoresBoard {
     }
 
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
-    internal fun JsonObject.s(k: String) = (this[k] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.contentOrNull.orEmpty()
-    internal fun JsonObject.l(k: String): Long? = (this[k] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.longOrNull
-    internal fun JsonObject.b(k: String): Boolean = (this[k] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.booleanOrNull ?: false
-    internal fun JsonObject.a(k: String) = (this[k] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
-    internal fun obj(body: String?): JsonObject? = body?.let { runCatching { json.parseToJsonElement(it) as? JsonObject }.getOrNull() }
-    internal fun arr(body: String?): List<JsonObject>? = body?.let { b -> runCatching { (json.parseToJsonElement(b) as? JsonArray)?.mapNotNull { it as? JsonObject } }.getOrNull() }
+    fun JsonObject.s(k: String) = (this[k] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.contentOrNull.orEmpty()
+    fun JsonObject.l(k: String): Long? = (this[k] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.longOrNull
+    fun JsonObject.b(k: String): Boolean = (this[k] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.booleanOrNull ?: false
+    fun JsonObject.a(k: String) = (this[k] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
+    fun obj(body: String?): JsonObject? = body?.let { runCatching { json.parseToJsonElement(it) as? JsonObject }.getOrNull() }
+    fun arr(body: String?): List<JsonObject>? = body?.let { b -> runCatching { (json.parseToJsonElement(b) as? JsonArray)?.mapNotNull { it as? JsonObject } }.getOrNull() }
 
     private fun iso(t: String): Long? = StoresPipeline.isoS(t)
 

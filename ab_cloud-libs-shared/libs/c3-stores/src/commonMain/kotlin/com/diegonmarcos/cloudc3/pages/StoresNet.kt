@@ -4,7 +4,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.diegonmarcos.cloudc3.Declarations
 import com.diegonmarcos.cloudc3.cloud.C3Http
 import com.diegonmarcos.cloudc3.cloud.C3Reply
 import kotlinx.serialization.json.Json
@@ -49,7 +48,7 @@ object StoresNet {
         // #2201 git-proxy-api first, over its declared mesh URL (no token on the mesh); api.github.com only when the proxy cannot answer
         var proxyWhy = ""
         val call = GitProxy.route(path)
-        val base = call?.let { GitProxy.meshBase(Declarations.fleetEndpoints) }
+        val base = call?.let { GitProxy.meshBase(StoresDecls.fleetEndpoints) }
         if (call != null && base != null) {
             val p = get(base + GitProxy.direct(call.path), accept = "application/json")
             val mapped = if (p.code in 200..299) GitProxy.asGithub(call, p.body) else null
@@ -65,7 +64,7 @@ object StoresNet {
 
     /** #2201 one git-proxy-api read over the declared mesh URL (no token): the body (null when none) and the reason ("" when read). Used by the CI queues, which have no direct GitHub fallback. */
     suspend fun gitProxyText(path: String): Pair<String?, String> = run {
-        val base = GitProxy.meshBase(Declarations.fleetEndpoints) ?: return@run null to "git-proxy-api is not declared in the fleet endpoints"
+        val base = GitProxy.meshBase(StoresDecls.fleetEndpoints) ?: return@run null to "git-proxy-api is not declared in the fleet endpoints"
         val r = get(base + GitProxy.direct(path), accept = "application/json")
         if (r.code in 200..299) r.body to "" else null to "git-proxy-api: " + gitProxyWhy(r)
     }

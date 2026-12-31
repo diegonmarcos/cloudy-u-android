@@ -1,6 +1,5 @@
 package com.diegonmarcos.cloudc3.pages
 
-import com.diegonmarcos.cloudc3.Declarations
 import com.diegonmarcos.cloudc3.cloud.C3Data
 import com.diegonmarcos.cloudc3.cloud.C3Doc
 import com.diegonmarcos.superapp.updater.report.PhoneStoreReport
@@ -34,7 +33,7 @@ object StoresPages {
     fun board(i: In, reads: Map<String, StoresBoard.Read>, feed: ShipProgress.Feed?, phones: Map<String, PhoneStoreReport.Report>, now: Long): StoresBoard.Board = with(i) {
         when (page) {
             "workflows" -> StoresBoard.workflows(wfIn, reads, now)
-            "actions" -> StoresBoard.actionsBoard(wfIn, reads, now, Declarations.ciTaxonomy)
+            "actions" -> StoresBoard.actionsBoard(wfIn, reads, now, StoresDecls.ciTaxonomy)
             "commits" -> StoresBoard.commitsBoard(reads, feed, now, commitRepos, commitPages, flow.commitPageSize, flow.commitPagesMax)
             "queues" -> StoresBoard.queuesBoard(feed, reads[shipKey], now, shipKey, reads[StoresBoard.CI_QUEUES])
             "builds" -> {
@@ -57,7 +56,7 @@ object StoresPages {
         }
     }
 
-    private fun declaredRepos(): List<String> = Declarations.containerProjects.repos.map { it.name }.filter { it !in StoresNet.RELEASE_REPOS }.distinct()
+    private fun declaredRepos(): List<String> = StoresDecls.containerProjects.repos.map { it.name }.filter { it !in StoresNet.RELEASE_REPOS }.distinct()
 
-    private fun packages(): List<OrchRegistries.Pkg> = OrchRegistries.packages(ContainersSource.current().entries.map { it.image }, Declarations.containerProjects.repos.filter { it.role == "repo" }.map { it.name })
+    private fun packages(): List<OrchRegistries.Pkg> = OrchRegistries.packages(ContainersSource.current().entries.map { it.image }, StoresDecls.containerProjects.repos.filter { it.role == "repo" }.map { it.name })
 }

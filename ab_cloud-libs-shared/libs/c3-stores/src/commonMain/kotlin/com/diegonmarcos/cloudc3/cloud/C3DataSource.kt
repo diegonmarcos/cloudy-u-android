@@ -1,10 +1,10 @@
 package com.diegonmarcos.cloudc3.cloud
 
 /**
- * #2203 stage B: the documents the app bakes in, asked for by name. The screens and models in the wasm-shared files
- * (app/src/commonMain) never read BuildConfig or android.util.Base64; they ask [C3Data]. One source per target,
- * found through [platformDataSource]: this app declares it in PlatformDataSource.kt (BuildConfig), the wasm page
- * declares the same function in web/src/wasmJsMain (the declared fleet routes, data/routing_decl.json).
+ * #2203 stage B: the documents the pages draw, asked for by name. The screens and models never read BuildConfig or android.util.Base64; they ask [C3Data].
+ * #2503 this is the ONE provider interface of libs:c3-stores: the host app supplies the documents. An Android app names its [C3DataSource] class in
+ * META-INF/services/com.diegonmarcos.cloudc3.cloud.C3DataSource (PlatformDataSourceAndroid.kt finds it); Cloud C3's wasm page declares
+ * platformDataSource() in its own src/wasmJsMain (build.json::web.docs).
  */
 /** [text] of every document is the DECODED text (the build-time documents of app/build.gradle, or what the wasm page reads from its declared route). */
 enum class C3Doc {
@@ -51,9 +51,6 @@ interface C3DataSource {
     /** The document's JSON text. */
     fun document(doc: C3Doc): String
 }
-
-/** The documents of this target (Android: PlatformDataSource.kt over BuildConfig; the browser: build.json::web.docs). */
-expect fun platformDataSource(): C3DataSource
 
 object C3Data {
     val source: C3DataSource by lazy { platformDataSource() }

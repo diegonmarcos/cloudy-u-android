@@ -15,7 +15,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import com.diegonmarcos.cloudc3.Declarations
 import com.diegonmarcos.cloudc3.cloud.C3Clock
 import com.diegonmarcos.cloudc3.cloud.C3Data
 import com.diegonmarcos.cloudc3.cloud.C3Doc
@@ -48,11 +47,11 @@ data class DeploysPlatform(
 /** The sources of the two pages and the page they make of the answers. */
 object DeploysPage {
     const val EVERY_MS = 60_000L
-    internal val ANSI = Regex("\u001B\\[[0-9;]*m")
+    val ANSI = Regex("\u001B\\[[0-9;]*m")
     private val shipKey = StoresBoard.ship(StoresBoard.SHIP_LIMITS_MAX)
 
     fun hosts(reads: Map<String, StoresBoard.Read>): List<StoresPipeline.Host> {
-        StoresBoard.apiHostId = { h -> Declarations.fleet.vms.firstOrNull { it.alias == h || it.id == h }?.id ?: h }
+        StoresBoard.apiHostId = { h -> StoresDecls.fleet.vms.firstOrNull { it.alias == h || it.id == h }?.id ?: h }
         return StoresLive.hosts(StoresBoard.parsePhones(reads[StoresBoard.PHONES]?.body).keys)
     }
 
@@ -81,16 +80,16 @@ object DeploysPage {
         val phones = StoresBoard.parsePhones(reads[StoresBoard.PHONES]?.body)
         // data/container_lifecycle.json, baked beside the projects declaration: what is meant not to run
         val lifecycle = FleetDown.lifecycleFrom(StoresBoard.obj(C3Data.document(C3Doc.CONTAINER_PROJECTS))?.get("lifecycle")?.toString().orEmpty())
-        val projects = Declarations.containerProjects
+        val projects = StoresDecls.containerProjects
         val projectOf = { e: ContainersModel.Entry -> projects.projectOf(e)?.label ?: DeploysModel.UNASSIGNED }
         // Cat1 is the group the Projects page draws the container in (group_remap, registry families)
         val groups = ContainerProjects.full(projects, catalog).entries.filter { it.role != "repo" }.associate { it.name to it.group }
         return DeploysModel.Input(
-            catalog, hosts, Declarations.fleet.vms,
+            catalog, hosts, StoresDecls.fleet.vms,
             vms.mapNotNull { h -> StoresHostApi.parseInstalled(reads[StoresBoard.installed(h.id)]?.body ?: "")?.let { h.id to it } }.toMap(),
             vms.mapNotNull { h -> (if (h.probed) reads[StoresBoard.installed(h.id)]?.error else StoresPipeline.NOT_PROBED)?.let { h.id to it } }.toMap(),
             vms.flatMap { h -> DeploysModel.wakers(reads[StoresBoard.installed(h.id)]?.body).entries }.associate { it.key to it.value },
-            StoresBoard.deploysBoard(hosts, catalog.entries.map { StoresPipeline.Decl(it.name, it.image, it.host, it.role) }, feed, reads, phones, shipKey, now, lifecycle, Declarations.orchFlow.deployRepos),
+            StoresBoard.deploysBoard(hosts, catalog.entries.map { StoresPipeline.Decl(it.name, it.image, it.host, it.role) }, feed, reads, phones, shipKey, now, lifecycle, StoresDecls.orchFlow.deployRepos),
             feed, phones, lifecycle, projectOf,
             // the VM rows sit under the project most infra containers belong to (no project is named in code)
             catalog.entries.filter { it.group == ContainersModel.INFRA }.groupingBy(projectOf).eachCount().maxByOrNull { it.value }?.key ?: DeploysModel.UNASSIGNED,
