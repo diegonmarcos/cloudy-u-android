@@ -7,12 +7,8 @@ import android.content.pm.PackageManager
 import android.graphics.Color
 import android.os.Bundle
 import android.os.SystemClock
-import android.view.Gravity
 import android.view.ViewGroup
-import android.widget.Button
 import android.widget.FrameLayout
-import android.widget.LinearLayout
-import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -28,6 +24,11 @@ import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
 import cld.camera.R
+import cld.camera.shared.IdentifyMode
+import cld.camera.shared.IdentifyState
+import cld.camera.shared.SeenBox
+import cld.camera.shared.identifyView
+import com.google.android.material.color.MaterialColors
 import cld.camera.analyzer.ImageContentScanner
 import cld.camera.analyzer.SoundIdentifier
 import com.diegonmarcos.superapp.image.mlkit.Recognition
@@ -50,9 +51,8 @@ import kotlin.concurrent.thread
  */
 class IdentifyActivity : AppCompatActivity() {
     private lateinit var preview: PreviewView
-    private lateinit var overlay: DetectionOverlay
-    private lateinit var status: TextView
-    private val buttons = LinkedHashMap<String, Button>()
+    /** #2490 the boxes, status line, mode buttons and shutter are the shared IdentifyScreen. */
+    private val screen = IdentifyState()
 
     private val scanner by lazy { ImageContentScanner(this) }
     private val sound by lazy { SoundIdentifier(this) }
@@ -82,44 +82,31 @@ class IdentifyActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         title = getString(R.string.identify_title)
         preview = PreviewView(this).apply { scaleType = PreviewView.ScaleType.FILL_CENTER }
-        overlay = DetectionOverlay(this) { showBox(it) }
-        status = TextView(this).apply {
-            setTextColor(Color.WHITE); setBackgroundColor(0x99000000.toInt())
-            val p = (12 * resources.displayMetrics.density).toInt(); setPadding(p, p / 2, p, p / 2)
-            setText(R.string.identify_starting)
-        }
-        val modes = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-        (RecognitionConfig.detectModes() + SOUND).forEach { m ->
-            val b = Button(this).apply { text = label(m); isAllCaps = false; setOnClickListener { select(m) } }
-            buttons[m] = b
-            modes.addView(b)
-        }
-        val shutter = Button(this).apply { setText(R.string.identify_snapshot); setOnClickListener { snapshot() } }
-        val bottom = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(0x66000000)
-            addView(status, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-            addView(modes)
-            addView(shutter, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        }
+        screen.status = getString(R.string.identify_starting)
+        val modes = (RecognitionConfig.detectModes() + SOUND).map { IdentifyMode(it, label(it)) }
+        val chrome = identifyView(
+            this, screen, modes, getString(R.string.identify_snapshot),
+            MaterialColors.getColor(this, androidx.appcompat.R.attr.colorPrimary, Color.LTGRAY),
+            MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnPrimary, Color.BLACK),
+            onMode = ::select, onShutter = ::snapshot, onBox = { i -> live?.boxes?.getOrNull(i)?.let(::showBox) },
+        )
         val root = FrameLayout(this)
         val full = { FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT) }
         root.addView(preview, full())
-        root.addView(overlay, full())
-        root.addView(bottom, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM))
+        root.addView(chrome, full())
         setContentView(root)
         select(mode)
 
         if (granted(Manifest.permission.CAMERA)) { cameraStarted = true; startCamera() }
-        else { askedCamera = true; status.setText(R.string.identify_camera_denied); openPerms("Identify: camera", "camera") }
+        else { askedCamera = true; screen.status = getString(R.string.identify_camera_denied); openPerms("Identify: camera", "camera") }
         // The handshake costs a package lookup and a bind; say what is missing before the first frame does.
-        io.execute { val why = scanner.detectStatus(); if (why != null) runOnUiThread { status.text = why } }
+        io.execute { val why = scanner.detectStatus(); if (why != null) runOnUiThread { screen.status = why } }
     }
 
     override fun onResume() {
         super.onResume()
         if (askedCamera && !cameraStarted && granted(Manifest.permission.CAMERA)) { cameraStarted = true; startCamera() }
-        if (askedMic && !granted(Manifest.permission.RECORD_AUDIO)) { askedMic = false; status.setText(R.string.identify_mic_denied); return }
+        if (askedMic && !granted(Manifest.permission.RECORD_AUDIO)) { askedMic = false; screen.status = getString(R.string.identify_mic_denied); return }
         if (mode == SOUND) startListening()
     }
 
@@ -143,9 +130,9 @@ class IdentifyActivity : AppCompatActivity() {
     private fun select(m: String) {
         mode = m
         live = null
-        overlay.clear()
-        buttons.forEach { (k, b) -> b.alpha = if (k == m) 1f else 0.55f }
-        if (m == SOUND) startListening() else { listening = false; status.setText(R.string.identify_looking) }
+        screen.clear()
+        screen.mode = m
+        if (m == SOUND) startListening() else { listening = false; screen.status = getString(R.string.identify_looking) }
     }
 
     private fun startCamera() {
@@ -167,7 +154,7 @@ class IdentifyActivity : AppCompatActivity() {
             runCatching {
                 provider.unbindAll()
                 provider.bindToLifecycle(this, CameraSelector.DEFAULT_BACK_CAMERA, pv, frames, shot)
-            }.onFailure { status.text = getString(R.string.identify_camera_failed, it.message ?: it.toString()) }
+            }.onFailure { screen.status = getString(R.string.identify_camera_failed, it.message ?: it.toString()) }
         }, ContextCompat.getMainExecutor(this))
     }
 
@@ -190,12 +177,12 @@ class IdentifyActivity : AppCompatActivity() {
 
     private fun show(r: Recognition) {
         if (!r.ok) {
-            overlay.clear()
-            status.text = r.error ?: getString(R.string.identify_failed)
+            screen.clear()
+            screen.status = r.error ?: getString(R.string.identify_failed)
             return
         }
-        overlay.show(r)
-        status.text = when {
+        screen.show(r.boxes.map { SeenBox(it.label, it.p, it.x, it.y, it.w, it.h, it.id) }, r.width, r.height)
+        screen.status = when {
             r.mode == TEXT -> r.text.ifBlank { getString(R.string.identify_nothing) }
             r.labels.isEmpty() -> getString(R.string.identify_nothing)
             else -> ImageContentScanner.labels(r)
@@ -205,19 +192,19 @@ class IdentifyActivity : AppCompatActivity() {
     /** Sound mode: listen for the declared capture length, name what was heard, again, until the mode changes. */
     private fun startListening() {
         if (!granted(Manifest.permission.RECORD_AUDIO)) {
-            if (!askedMic) { askedMic = true; openPerms("Identify: sound", "microphone") } else status.setText(R.string.identify_mic_denied)
+            if (!askedMic) { askedMic = true; openPerms("Identify: sound", "microphone") } else screen.status = getString(R.string.identify_mic_denied)
             return
         }
         askedMic = false
         if (listening) return
         listening = true
-        status.setText(R.string.identify_listening)
+        screen.status = getString(R.string.identify_listening)
         thread(name = "identify-sound", isDaemon = true) {
             while (listening && mode == SOUND) {
                 val r = runCatching { sound.listen().first }.getOrElse { Recognition.failed(SoundConfig.ML, it.message ?: it.toString()) }
                 if (r.ok) { heard = r; heardAt = SystemClock.elapsedRealtime() }
                 runOnUiThread {
-                    if (mode == SOUND) status.text = if (!r.ok) r.error.orEmpty() else r.labels.joinToString(", ") { "${it.label} ${Math.round(it.p * 100)}%" }
+                    if (mode == SOUND) screen.status = if (!r.ok) r.error.orEmpty() else r.labels.joinToString(", ") { "${it.label} ${Math.round(it.p * 100)}%" }
                         .ifBlank { getString(R.string.identify_nothing) } + "\n" + RecognitionRoutes.answeredBy(r, SoundConfig.routes())
                 }
                 // A missing engine or a refused microphone does not get better by asking again at once.
@@ -237,7 +224,7 @@ class IdentifyActivity : AppCompatActivity() {
     /** The shutter: a full-resolution photo, identified on the user's route, saved with everything identified. */
     private fun snapshot() {
         val shot = capture ?: return
-        status.setText(R.string.identify_saving)
+        screen.status = getString(R.string.identify_saving)
         val tmp = File.createTempFile("identify", ".jpg", cacheDir)
         val atShot = live
         val ambient = heard?.takeIf { SystemClock.elapsedRealtime() - heardAt <= AMBIENT_FRESH_MS }
