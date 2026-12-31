@@ -211,7 +211,7 @@ for name in create_release push_oras; do
         { defaults_on "$TMP_MUT" >/dev/null && bad "MUT $name defaults off: still green" || ok; }
 done
 
-# ── 5. one <asset>.source, one stamping leg, and that leg publishes the asset; a GHCR-only leg reads and stamps its own ──
+# ── 5. one <asset>.source, one stamping leg, and that leg publishes the asset ──
 # Both chat legs stamped cloud-comms-chat.apk.source and the x86_64 leg, which publishes no release asset, could win.
 one_stamper() {
     python3 - "$@" <<'PY'
@@ -232,43 +232,50 @@ for wf in sys.argv[1:]:
         rel = json.load(open(app + "/build.json"))["release"]
         own = {v["id"]: v.get("gh_asset") for v in rel.get("variants") or []}
         publish = next(s for s in steps if s.get("id") == "publish")
-        gate = next(s for s in steps if s.get("id") == "gate")
         owner = {}
-        def ghcr_only(step, abi):  # the default leg(s) named by the step's --ghcr-only expression keep <asset>.source
-            m = re.search(r"abi != '([^']+)' && '--ghcr-only'", str(step.get("run")))
-            return bool(m) and abi != m.group(1)
-        # an `(abi == X || ...)` group narrows nothing by leg
-        cond = re.sub(r"\(matrix[\w.]*\.abi == '[^']+' \|\|[^()]*\)", "", str(stamps[0].get("if")))
         for abi in legs:
-            if ghcr_only(gate, abi) != ghcr_only(stamps[0], abi):
-                bad.append(f"{wf}: leg {abi} checks one sidecar and stamps another")
-            if not selects(cond, abi):
-                if not selects(publish.get("if"), abi) and "--asset" not in str(gate.get("run")) and len(owner) and not own.get(abi):
-                    bad.append(f"{wf}: leg {abi} has no sidecar of its own and checks the default leg's")
+            if not selects(stamps[0].get("if"), abi):
                 continue
             seen += 1
             asset = own.get(abi) or rel["gh_release"]["asset_name"]
-            if ghcr_only(stamps[0], abi):
-                if selects(publish.get("if"), abi):
-                    bad.append(f"{wf}: leg {abi} publishes a release asset and is stamped as GHCR only")
-                asset += "." + abi
             if asset in owner:
                 bad.append(f"{wf}: legs {owner[asset]} and {abi} both stamp {asset}.source")
             owner[asset] = abi
-            if not ghcr_only(stamps[0], abi) and not selects(publish.get("if"), abi):
+            if not selects(publish.get("if"), abi):
                 bad.append(f"{wf}: leg {abi} stamps {asset}.source and does not publish it")
 print("\n".join(bad))
 sys.exit(1 if bad or not seen else 0)
 PY
 }
 out=$(one_stamper .github/workflows/ship-*.yml) && ok || bad "$out"
-for mut in "every leg stamps <asset>.source:/publish-gate\.sh stamp/" "a GHCR leg checks the default leg's sidecar:/publish-gate\.sh check/"; do
-    for wf in chat myterminal; do
-        sed "${mut#*:}s/ \${{ matrix[a-z.]* != 'arm64-v8a' && '--ghcr-only' || '' }}//" ".github/workflows/ship-cloud-$wf.yml" > "$TMP_MUT"
-        cmp -s ".github/workflows/ship-cloud-$wf.yml" "$TMP_MUT" && bad "MUT $wf ${mut%%:*}: did not apply" || \
-            { one_stamper "$TMP_MUT" >/dev/null && bad "MUT $wf ${mut%%:*}: still green" || ok; }
-    done
+sed "/^        id: publish\$/,+9s/^\(        if: .*\) }}\$/\1 \&\& matrix.combo.abi == 'arm64-v8a' }}/" .github/workflows/ship-cloud-chat.yml > "$TMP_MUT"
+cmp -s .github/workflows/ship-cloud-chat.yml "$TMP_MUT" && bad "MUT x86_64 stamps what it does not publish: did not apply" || \
+    { one_stamper "$TMP_MUT" >/dev/null && bad "MUT x86_64 stamps what it does not publish: still green" || ok; }
+
+# ── 6. Chat and MyTerminal: each ABI leg uploads its own release.variants name ──
+# uploads <build.sh> <function> <app> <abi>: runs the real publish function on a fake dist/, prints the uploaded file name
+uploads() {
+    ( set -eu
+      d="$(mktemp -d)"; trap 'rm -rf "$d"' EXIT
+      app="$3"; DIST_DIR="$d"; COMMS_BUNDLE_ABI="$4"; GITHUB_REF=""
+      for f in cloud-comms-chat Cloud-MyTerminal Cloud-MyTerminal-x86_64; do : > "$d/$f.apk"; done
+      _json() { jq -r "$1 // empty" "$app/build.json"; }
+      prefer_host() { "$@"; }; _resolve_template() { printf '%s' "$1"; }; in_nix() { :; }; log() { :; }; errlog() { echo "$*" >&2; }
+      _publish_release_asset() { basename "$2"; }
+      SCRIPT_DIR="$app"
+      eval "$(sed -n "/^_abi_fields() {/,/^}/p;/^$2() {/,/^}/p" "$1")"
+      if [ "$2" = step_gh_release_fork ]; then "$2" gh-release-fork chat; else "$2" "$4"; fi )
+}
+for want in "arm64-v8a:cloud-comms-chat.apk" "x86_64:cloud-comms-chat-x86_64.apk"; do
+    got=$(uploads ac_cloud-chat/build.sh step_gh_release_fork ac_cloud-chat "${want%%:*}")
+    [ "$got" = "${want#*:}" ] && ok || bad "chat ${want%%:*} uploads '$got', not ${want#*:}"
 done
+for want in "arm64-v8a:Cloud-MyTerminal.apk" "x86_64:Cloud-MyTerminal-x86_64.apk"; do
+    got=$(uploads ac_cloud-myterminal/build.sh step_gh_release ac_cloud-myterminal "${want%%:*}")
+    [ "$got" = "${want#*:}" ] && ok || bad "myterminal ${want%%:*} uploads '$got', not ${want#*:}"
+done
+sed 's/if \[ "$abi" != "arm64-v8a" \]; then cp/if false; then cp/' ac_cloud-chat/build.sh > "$TMP_MUT"
+[ "$(uploads "$TMP_MUT" step_gh_release_fork ac_cloud-chat x86_64)" = cloud-comms-chat.apk ] && ok || bad "MUT chat x86_64 over the arm64 name: not caught"
 
 echo "── publish guard: $pass passed, $fail failed ──"
 [ "$fail" -eq 0 ]

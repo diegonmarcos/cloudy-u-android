@@ -1,7 +1,9 @@
 package com.diegonmarcos.cloudme
 
 import android.app.Application
-import androidx.compose.ui.test.junit4.createComposeRule
+import android.content.ComponentName
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -10,8 +12,13 @@ import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.RuleChain
+import org.junit.rules.TestRule
 import org.junit.runner.RunWith
+import org.junit.runners.model.Statement
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /**
@@ -20,9 +27,21 @@ import org.robolectric.annotation.Config
  * view draws an answer through a fetch of the test's own.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], application = Application::class)
+@Config(sdk = [34], application = Application::class, qualifiers = "w1600dp-h2000dp")
 class MemoryParity2490Test {
-    @get:Rule val compose = createComposeRule()
+    private val compose = createAndroidComposeRule<ComponentActivity>()
+
+    /** The test application declares no activity: the host of the compose rule is added before the rule starts it. */
+    @get:Rule
+    val rules: RuleChain = RuleChain.outerRule(TestRule { base, _ ->
+        object : Statement() {
+            override fun evaluate() {
+                val app = RuntimeEnvironment.getApplication()
+                shadowOf(app.packageManager).addActivityIfNotPresent(ComponentName(app, ComponentActivity::class.java))
+                base.evaluate()
+            }
+        }
+    }).around(compose)
 
     private val full = """{"id":"r/_repo/reference_a b","pointer":"p","scope":"S1","repo":"r","child":"c","role":"ops","type":"reference","slug":"a","name":"Alpha",
         "description":"first","status":"proposed","sensitivity":"sealed","owner_confirmed":true,"tags":["x","y"],"key":"k","claim":3000,"created":"2026-01-01T00:00:00Z",

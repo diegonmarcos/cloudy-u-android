@@ -28,6 +28,7 @@ import com.diegonmarcos.cloudme.money.WebMoney
 import com.diegonmarcos.fleet.platform.AppPlatform
 import com.diegonmarcos.fleet.platform.FleetClock
 import com.diegonmarcos.fleet.platform.FleetRequest
+import com.diegonmarcos.fleet.platform.KitUnavailable
 import com.diegonmarcos.fleet.platform.LocalAppPlatform
 import com.diegonmarcos.fleet.platform.fleetPage
 import com.diegonmarcos.fleet.platform.fleetString
@@ -180,6 +181,7 @@ private fun PageBody(platform: AppPlatform, nav: NavDecl, path: String, title: S
         if (why.isNotEmpty()) Text("Could not load this page: $why", Modifier.padding(16.dp), color = MeColors.textDim, fontSize = 13.sp)
         return
     }
+    val phoneOnly = remember { unavailableReasons(platform.docs.require("unavailable.json")) }[path.substringAfterLast('/')]
     val blocks = remember(text) { (parseJson(text) as JsonArray).filterIsInstance<JsonObject>() }
     val single = blocks.singleOrNull()?.takeIf { it.str("kind") == "fragment" }
     when (single?.str("id")) {
@@ -205,10 +207,14 @@ private fun PageBody(platform: AppPlatform, nav: NavDecl, path: String, title: S
             val (host, id) = single.str("section") to single.str("page")
             PageBody(platform, nav, pagePath(host, nav.section(host)?.path(id).orEmpty(), id), title)
         }
-        null -> Blocks(platform, blocks, title, remember { nav.section("inventory")?.let { sec -> leaves(sec.pages) }.orEmpty() })
+        null -> Blocks(platform, blocks, title, phoneOnly, remember { nav.section("inventory")?.let { sec -> leaves(sec.pages) }.orEmpty() })
         else -> {
             val reads = SIGNED_OUT_FRAGMENTS[single.str("id")]
-            if (reads != null) SignedOut(title, path, reads) else NotInWeb(title, path)
+            when {
+                phoneOnly != null -> KitUnavailable(title, phoneOnly)
+                reads != null -> SignedOut(title, path, reads)
+                else -> NotInWeb(title, path)
+            }
         }
     }
 }
@@ -216,11 +222,15 @@ private fun PageBody(platform: AppPlatform, nav: NavDecl, path: String, title: S
 private const val CAL_ENGINE_NOTICE =
     "Events and tasks come from the calendar engine, an app on the phone, so the browser reads none. Open this page in Cloud Me on Android."
 
+/** build.json::web.unavailable as page id to reason: the pages that are the phone itself, with why. */
+internal fun unavailableReasons(declared: String): Map<String, String> =
+    (parseJson(declared) as JsonArray).filterIsInstance<JsonObject>().associate { it.str("page") to it.str("reason") }
+
 internal fun embedRules(lnktreeCache: String): List<EmbedUrl.Rule> =
     ((parseJson(lnktreeCache) as JsonObject)["embed_query"] as? JsonObject)?.objs("rules").orEmpty().map { EmbedUrl.Rule(it.str("prefix"), it.str("param"), it.str("value")) }
 
 @Composable
-private fun Blocks(platform: AppPlatform, blocks: List<JsonObject>, title: String, inventoryPages: List<String>) {
+private fun Blocks(platform: AppPlatform, blocks: List<JsonObject>, title: String, phoneOnly: String?, inventoryPages: List<String>) {
     StackColumn(Modifier.fillMaxSize().verticalScroll(remember(blocks) { ScrollState(0) })) {
         if (blocks.isEmpty()) NoteCard("Nothing here yet", "")
         blocks.forEach { o ->
@@ -234,7 +244,10 @@ private fun Blocks(platform: AppPlatform, blocks: List<JsonObject>, title: Strin
                     WebQrLinks(platform, o)
                 }
                 // a gated screen that shares its page with other blocks (Memory under its note)
-                "fragment" -> SIGNED_OUT_FRAGMENTS[o.str("id")]?.let { SignedOut(title, o.str("id"), it) } ?: NotInWeb(title, o.str("id"))
+                "fragment" -> when {
+                    phoneOnly != null -> KitUnavailable(title, phoneOnly)
+                    else -> SIGNED_OUT_FRAGMENTS[o.str("id")]?.let { SignedOut(title, o.str("id"), it) } ?: NotInWeb(title, o.str("id"))
+                }
                 else -> NotInWeb(title, o.str("kind"))
             }
         }
