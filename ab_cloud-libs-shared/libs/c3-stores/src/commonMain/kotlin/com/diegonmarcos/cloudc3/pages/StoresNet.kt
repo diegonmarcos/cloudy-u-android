@@ -114,7 +114,7 @@ object StoresNet {
     }
 
     /** The repos whose release assets make the binaries list: the Android APKs, the desktop builds and CLIs, the infra and containers repos. */
-    val RELEASE_REPOS = listOf("cloudy-u-android", "cloudy-u-desktop", "cloudy-t-infra", "cloudy-u-containers")
+    val RELEASE_REPOS = listOf("cloudy-u-android", "cloudy-u-desktop", "cloudy-u-linux", "cloudy-t-infra", "cloudy-u-containers")
 
     suspend fun assets(repos: List<String> = RELEASE_REPOS, force: Boolean = false): Loaded<StoresPipeline.AssetIn> = run {
         val errs = mutableListOf<String>()
