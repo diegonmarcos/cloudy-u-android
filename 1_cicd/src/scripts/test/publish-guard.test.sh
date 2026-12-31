@@ -120,7 +120,7 @@ for wf in .github/workflows/ship-*.yml; do
     ok
 
     python3 - "$wf" <<'PY' || bad "$name: the guard is not handed its publish step's \`if:\` verbatim"
-import sys
+import re, sys
 lines = open(sys.argv[1]).read().split("\n")
 want = []
 for i, l in enumerate(lines):
@@ -145,6 +145,10 @@ got = []
 for l in lines:
     if l.startswith("        run: sh ") and "cloud-android-publish-guard.sh " in l:
         parts = l.split('"')
+        # an ABI term in the condition must also arrive as `feeds`, or the other ABI leg reads as publishing turned off
+        abi = re.search(r"matrix(?:\.\w+)*\.abi\s*==\s*'[^']+'", parts[7])
+        if abi and (len(parts) < 12 or abi.group(0) not in parts[11]):
+            sys.exit(1)
         # ... "<app>" "<outcome>" "<gate-skip>" "<selected>" "<event>"
         got.append(parts[7].replace("${{", "").replace("}}", "").strip())
 sys.exit(0 if got == want and all(g for g in got) else 1)

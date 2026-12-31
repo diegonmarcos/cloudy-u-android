@@ -80,13 +80,20 @@ fun GalleryToolbar(buttons: List<GalleryButton>, ink: Color, moreLabel: String, 
 fun DeleteConfirm(
     title: String, description: String, delete: String, cancel: String, ink: Color, accent: Color,
     modifier: Modifier = Modifier, onDelete: () -> Unit, onCancel: () -> Unit,
+) = Confirm("delete", title, description, delete, cancel, ink, accent, modifier, onYes = onDelete, onNo = onCancel)
+
+/** A question with a yes and a no, under [tag]. */
+@Composable
+fun Confirm(
+    tag: String, title: String, description: String, yes: String, no: String, ink: Color, accent: Color,
+    modifier: Modifier = Modifier, onYes: () -> Unit, onNo: () -> Unit,
 ) {
-    Column(modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 12.dp).testTag("delete_confirm")) {
+    Column(modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 12.dp).testTag("${tag}_confirm")) {
         Text(title, color = ink, fontSize = 22.sp)
         Text(description, color = ink, fontSize = 14.sp, modifier = Modifier.padding(top = 16.dp))
         Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.End) {
-            TextButton(onClick = onCancel, modifier = Modifier.testTag("delete_cancel")) { Text(cancel, color = accent) }
-            TextButton(onClick = onDelete, modifier = Modifier.testTag("delete_yes")) { Text(delete, color = accent) }
+            TextButton(onClick = onNo, modifier = Modifier.testTag("${tag}_cancel")) { Text(no, color = accent) }
+            TextButton(onClick = onYes, modifier = Modifier.testTag("${tag}_yes")) { Text(yes, color = accent) }
         }
     }
 }

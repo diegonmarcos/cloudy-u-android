@@ -17,7 +17,11 @@ st = json.load(open(S)); a = sys.argv[1:]
 def save(): json.dump(st, open(S, "w"))
 def log(x): open(L, "a").write(x + " live=" + ",".join(sorted(v["name"] for v in st["assets"].values())) + "\n")
 if a[:2] == ["release", "upload"]:
-    if any("--clobber" in x for x in a): sys.exit(9)
+    if any("--clobber" in x for x in a):
+        if not os.environ.get("MOCK_REAL_CLOBBER"): sys.exit(9)
+        # the real gh: the live asset is deleted first, then the upload
+        gone = os.path.basename(a[3])
+        st["assets"] = {i: v for i, v in st["assets"].items() if v["name"] != gone}; save(); sys.stderr.write("HTTP 500\n"); sys.exit(1)
     p = a[3]; n = os.path.basename(p)
     if n in [v["name"] for v in st["assets"].values()]: sys.exit(1)
     body = open(p).read() + ("x" if os.environ.get("MOCK_CORRUPT") else "")
@@ -237,7 +241,27 @@ ren "$SW" 2 && clean new-bytes && ok "HTTP 500 on two renames: retried, publishe
 ren "$SW" 5; rc=$?; [ "$rc" != 0 ] && clean old-bytes && ok "HTTP 500 on the swap-in and twice on the restore: the old asset is restored" || fail "live asset lost, rc=$rc $(names)"
 sed 's|^        \[ -z "\$back" \] \|\| _settle .*$|        :|' "$SW" > "$W/mut-norestore500.sh"
 ren "$W/mut-norestore500.sh" 3; [ "$(body app.apk)" = MISSING ] && ok "mutant: without the restore a failed swap leaves the live asset missing (red)" || fail "mutant norestore500 not caught: $(names)"
-grep -q 'cloud-android-release-swap.sh' "$ROOT/ad_Capital-Stack-FinTerminal/build.sh" && ok "FinTerminal publishes through the swap" || fail "FinTerminal publishes without the swap"
+# run 52874000565: Cloud Drive's own build.sh still clobbered, so the swap's retries never ran and Cloud-Drive.apk left the release.
+# The publish function of EVERY app build.sh that is off the clobber baseline is run for real against a GitHub that answers 500.
+publish500() {   # <build.sh>: true when the failed publish is reported and the live asset is still there
+    one
+    # its own bash, so the app's `set -e` holds: inside an `a || b` caller bash would ignore it
+    MOCK_FAIL_UPLOADS=9 MOCK_REAL_CLOBBER=1 GITHUB_WORKSPACE="$ROOT" PATH="$W/nosleep:$PATH" bash -c '
+        set -euo pipefail; SCRIPT_DIR="$(dirname "$1")"
+        in_nix() { "$@"; }; _sha256_sidecar() { printf s > "$1.sha256"; }; _verify_release_asset() { :; }
+        eval "$(sed -n "/^_publish_release_asset() {/,/^}/p" "$1")"
+        _publish_release_asset tag "$2"' _ "$1" "$W/app.apk" >"$W/out" 2>&1
+    [ $? != 0 ] && [ "$(body app.apk)" = old-bytes ]
+}
+ran=0; bad=""
+for b in "$ROOT"/a*/build.sh; do
+    grep -q '^_publish_release_asset() {' "$b" || continue
+    jq -e --arg f "${b#"$ROOT"/}" '.files | index($f)' "$ROOT/1_cicd/src/data/release-clobber-baseline.json" >/dev/null && continue
+    ran=$((ran + 1)); publish500 "$b" || bad="$bad ${b#"$ROOT"/}"
+done
+[ "$ran" -gt 0 ] && [ -z "$bad" ] && ok "HTTP 500 on upload: the publish of each of $ran migrated build.sh fails with the live asset still there" || fail "live asset lost or failure swallowed ($ran run):$bad"
+sed 's|^  in_nix sh .*release-swap\.sh" "\$tag" \(.*\)$|  in_nix gh release upload "$tag" \1 --clobber|' "$ROOT/ad_Capital-Stack-FinTerminal/build.sh" > "$W/mut-clob.sh"
+publish500 "$W/mut-clob.sh" && fail "mutant clobber-publish not caught" || { [ "$(body app.apk)" = MISSING ] && ok "mutant: a build.sh publish with the old --clobber line leaves the live asset missing (red)" || fail "mutant clobber-publish failed for another reason: $(cat "$W/out")"; }
 
 echo
 [ "$FAILURES" -eq 0 ] && { echo "== RESULT(#1783 atomic release swap): held =="; exit 0; }
