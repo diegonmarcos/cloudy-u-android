@@ -239,7 +239,7 @@ private fun EdgeRow(i: Int, other: String, type: String, onClick: () -> Unit) {
 private fun OpenChips(state: SearchState, key: String, ix: CgcConfig.Index, repo: String, path: String, line: Int?, drivePkg: String?) {
     Row(horizontalArrangement = Arrangement.spacedBy(Metrics.gap)) {
         Chip(str("cgc_open_web"), CgcTags.web(key), icon = "ph_arrow_square_out") { state.services.open(ix.web(repo, path, line)) }
-        if (drivePkg != null) Chip(str("cgc_open_drive"), CgcTags.drive(key)) { state.services.launch(drivePkg) }
+        if (drivePkg != null && state.services.installed(drivePkg) != null) Chip(str("cgc_open_drive"), CgcTags.drive(key)) { state.services.launch(drivePkg) }
     }
 }
 

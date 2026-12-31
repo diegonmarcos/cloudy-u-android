@@ -126,7 +126,7 @@ class EngineTest {
         assertEquals(70.0, a.chart.first().y, 0.0)
     }
 
-    @Test fun theCacheAnswersTwiceFromOneRequest() {
+    @Test fun theCacheAnswersTwiceFromOneRequest() = runBlocking<Unit> {
         var now = 0L
         val inner = Fake { "x" }
         val c = CachedHttp(inner, 1000L) { now }

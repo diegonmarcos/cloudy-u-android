@@ -67,11 +67,11 @@ private fun AppsPage(state: SearchState, cloud: CloudConfig) {
         items(shown, key = { it.id }) { a ->
             val installed = remember(a.pkg) { state.services.installed(a.pkg) }
             GlassCard(Modifier.testTag(CloudTags.app(a.id)), onClick = {
-                note = if (state.services.launch(a.pkg)) "" else state.services.text("cloud_not_installed", a.label)
+                note = if (state.services.launch(a.pkg)) "" else state.services.text(if (installed == null) "cloud_needs_phone" else "cloud_not_installed", a.label)
             }) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Metrics.gap)) {
                     Text(a.label, Modifier.weight(1f), color = g.text, style = Type.style(Type.body, FontWeight.SemiBold))
-                    Badge(str(if (installed) "cloud_installed" else "cloud_missing"), if (installed) g.positive else g.text2)
+                    Badge(str(when (installed) { true -> "cloud_installed"; false -> "cloud_missing"; null -> "cloud_on_phone" }), if (installed == true) g.positive else g.text2)
                 }
                 Text(a.pkg, color = g.text2, style = Type.style(Type.tiny))
             }
@@ -136,7 +136,7 @@ private fun CodePage(state: SearchState, cloud: CloudConfig) {
                 Row(horizontalArrangement = Arrangement.spacedBy(Metrics.gap)) {
                     Chip(str("cloud_code_search"), CloudTags.SEARCH, accent = true, icon = "ph_arrow_square_out") { cloud.codeUrl(q)?.let { state.services.open(it) } }
                     Chip(str("cloud_code_open"), CloudTags.app("code")) {
-                        note = if (pkg != null && state.services.launch(pkg)) "" else state.services.text("cloud_not_installed", cloud.codeOpenFleet)
+                        note = if (pkg != null && state.services.launch(pkg)) "" else state.services.text(if (pkg != null && state.services.installed(pkg) == null) "cloud_needs_phone" else "cloud_not_installed", cloud.codeOpenFleet)
                     }
                 }
                 if (note.isNotBlank()) Text(note, color = g.negative, style = Type.style(Type.tiny))

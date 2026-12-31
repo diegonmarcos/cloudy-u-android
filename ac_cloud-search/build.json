@@ -206,9 +206,42 @@
     "fleet": "browser"
   },
   "web": {
-    "kind": "none",
-    "reason": "#2463: the web bridge is deleted (owner order); this app is listed in WebApps again when its Kotlin Multiplatform module builds its own wasm."
+    "_doc": "#2502 the web build is this app's own Kotlin Multiplatform module: the WASM-MANAGED job of its Ship runs :app:wasmJsBrowserDistribution from the same commit as the APK and publishes gh_asset. The shell and every page are the APK's commonMain; the fleet services and the search sources are called with fetch (public route with the session; a browser page cannot call the mesh over plain http); an agent run and the installed apps need the phone, and the page says so.",
+    "kind": "wasm",
+    "module": ":app",
+    "host": "ubuntu-latest",
+    "entry": "index.html",
+    "artifact": "Cloud-Search.wasm.zip",
+    "gh_asset": "Cloud-Search.wasm.zip",
+    "portal_slug": "cloud-search",
+    "size_budget_mb": 25,
+    "ai": {
+      "gateway_service": "ai-gateway"
+    },
+    "_doc_modules": "Modules only the web build compiles (settings.gradle includes them under -Pfleet.wasm=true): libs:platform is the browser's fetch, storage and resources by name; libs:ui-kit and libs:location-client are what libs:platform itself names. The APK links none of them.",
+    "modules": {
+      "libs:platform": "../ab_cloud-libs-shared/libs/platform",
+      "libs:ui-kit": "../ab_cloud-libs-shared/libs/ui-kit",
+      "libs:location-client": "../ab_cloud-libs-shared/libs/location-client"
+    },
+    "inputs": [
+      "core/src/commonMain",
+      "core/src/wasmJsMain",
+      "core/src/webExpect",
+      "../ab_cloud-libs-shared/libs/ai/src/commonMain",
+      "../ab_cloud-libs-shared/libs/ai/src/wasmJsMain",
+      "../ab_cloud-libs-shared/libs/ai/src/main/assets",
+      "../ab_cloud-libs-shared/libs/model-catalogue/src/main/assets",
+      "../ab_cloud-libs-shared/libs/platform",
+      "../ab_cloud-libs-shared/libs/ui-kit",
+      "../ab_cloud-libs-shared/libs/bottomnav",
+      "../ab_cloud-libs-shared/libs/ui-nav-bars",
+      "../ab_cloud-libs-shared/web-host",
+      "../aa_cloud-superapp/data/fleet-endpoints.json",
+      "../aa_cloud-superapp/data/constellation-fleet.json"
+    ]
   },
+
   "tests": {
     "_doc": "Read by 1_cicd/dist/scripts/cloud-android-test-engine.sh, which the ship workflow runs before it builds.",
     "shell": {

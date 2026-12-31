@@ -39,7 +39,7 @@
    "Apache-2.0 WITH LLVM-exception AND MIT": 1
   },
   "maven": {
-   "Apache-2.0": 265,
+   "Apache-2.0": 267,
    "MIT": 29,
    "NOASSERTION": 15,
    "LicenseRef-Google-MLKit-Terms": 14,
@@ -11648,6 +11648,16 @@
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
+  "maven:org.jetbrains.kotlin:kotlin-test": {
+   "kind": "maven",
+   "declared_in": [
+    "ad_Capital-Stack-FinTerminal/app/build.gradle"
+   ],
+   "scope": "shipped",
+   "licence": "Apache-2.0",
+   "licence_source": "curated.maven_group_licences[org.jetbrains.kotlin]",
+   "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
+  },
   "maven:org.jetbrains.kotlin:kotlin-test-junit": {
    "kind": "maven",
    "declared_in": [
@@ -12124,6 +12134,17 @@
    "licence_source": "POM 3.0.2",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "matrix"
+  },
+  "maven:org.matrix.rustcomponents:crypto-android": {
+   "kind": "maven",
+   "declared_in": [
+    "ac_cloud-inbox/app/build.gradle"
+   ],
+   "version": "26.12.17",
+   "scope": "shipped",
+   "licence": "Apache-2.0",
+   "licence_source": "POM 26.12.17",
+   "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "maven:org.matrix.rustcomponents:sdk-android": {
    "kind": "maven",

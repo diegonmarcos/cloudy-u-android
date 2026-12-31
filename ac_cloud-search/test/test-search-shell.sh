@@ -624,7 +624,7 @@ mutate series-parser-missing "$C/Market.kt" 's.replace("\"jsonstat\" -> jsonStat
 mutate dead-series-parser "$C/Market.kt" 's.replace("\"sdmx_json\" -> sdmxJson(body)", "\"sdmx_json\" -> sdmxJson(body)\n        \"csv\" -> sdmxJson(body)")' "S4 Series.parse has parser csv"
 mutate calc-missing "$M/Calculators.kt" 's.replace("\"max_rent\" -> Result(", "\"max_rentx\" -> Result(")' "S4 calculator max_rent is declared"
 mutate kind-without-page "$J/ui/SearchShell.kt" 's.replace("\"listing\" -> ListingPage(v)", "")' "S2 subpage kind listing is declared"
-mutate dead-page "$J/ui/SearchShell.kt" 's.replace("\"assistant\" -> AssistantPage(v)", "\"assistant\" -> AssistantPage(v)\n            \"atlas\" -> AssistantPage(v)")' "S2 SearchShell draws kind atlas"
+mutate dead-page "$J/ui/SearchShell.kt" 's.replace("\"assistant\" -> LocalState.current.assistant.Page(v)", "\"assistant\" -> LocalState.current.assistant.Page(v)\n            \"atlas\" -> LocalState.current.assistant.Page(v)")' "S2 SearchShell draws kind atlas"
 mutate icon-misspelt build.json 's.replace("\"icon\": \"globe\"", "\"icon\": \"globz\"")' "S3 vertical image icon"
 mutate engine-icon-misspelt build.json 's.replace("\"icon\": \"bird\"", "\"icon\": \"birb\"")' "S3 engine duckduckgo icon"
 mutate accent-missing build.json 's.replace("\"accent\": \"engine_brave\"", "\"accent\": \"engine_bravo\"")' "S3 engine brave colour"

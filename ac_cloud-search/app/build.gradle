@@ -251,6 +251,63 @@ android {
     }
 }
 
+// ── #2502 the web build (-Pfleet.wasm=true): :app:wasmJsBrowserDistribution, from the same src/commonMain as the APK ──
+if (findProperty('fleet.wasm') == 'true') {
+    apply plugin: 'org.jetbrains.compose'   // puts skiko.mjs beside the page; the root declares the version
+
+    // what the APK reads from BuildConfig, res/drawable and libs' assets; every source is a file of this public repo
+    def json = { o -> groovy.json.JsonOutput.toJson(o) }
+    def decoded = { String encoded -> new String(encoded.decodeBase64(), 'UTF-8') }
+    // the chat's gateway for a browser: the public route the fleet declaration holds for the gateway service (a page cannot call the mesh)
+    def webGateway = fleetDecl.find { it.id == buildJson.web.ai.gateway_service }?.browser_url
+    if (!webGateway) throw new GradleException("build.json::web.ai.gateway_service names no service with a browser_url in fleet-endpoints.json")
+    ext.fleetWebDocs = [
+        search            : json(buildJson.search),
+        agents            : json(buildJson.agents ?: [:]),
+        'ui.sections_b64' : uiSectionsB64,
+        'ui.bottom_nav'   : uiBottomNav,
+        'ui.default'      : uiDefaultSection,
+        'ui.style'        : uiStyle,
+        dark_default      : darkDefault.toString(),
+        samples           : decoded(samplePagesB64),
+        fleet_apps        : decoded(fleetAppsB64),
+        endpoints         : decoded(fleetEndpointsB64),
+        web_search_url    : webSearchUrl,
+        git_sha           : shortSha,
+        gateway_url       : webGateway,
+    ] + ['ai/ai-design.json', 'ai/ai-tasks.json', 'ai/ai-catalogue.json', 'ai/model-tabs.json', 'ai/models-snapshot.json'].collectEntries {
+        [("asset:${it}".toString()): new File(rootDir, "../ab_cloud-libs-shared/libs/ai/src/main/assets/${it}").getText('UTF-8')]
+    } + ['agents/agents.json', 'models/catalogue.json'].collectEntries {
+        [("asset:${it}".toString()): new File(rootDir, "../ab_cloud-libs-shared/libs/model-catalogue/src/main/assets/${it}").getText('UTF-8')]
+    } + fileTree('src/main/res/drawable') { include 'ph_*.xml' }.files.sort().collectEntries {
+        [("drawable:${it.name - '.xml'}".toString()): it.getText('UTF-8')]
+    }
+    apply from: '../../ab_cloud-libs-shared/web-host/fleet-web.gradle'   // Main.kt, index.html, strings, colours, declarations
+
+    // search-core's browser halves join commonMain beside src/webExpect, so the actuals need their keyword
+    def corePlatform = tasks.register('searchWebCorePlatform', Sync) {
+        from('../core/src/wasmJsMain/kotlin') {
+            filter { String line ->
+                line.replaceAll(/^internal fun /, 'internal actual fun ')
+                    .replaceAll(/^class Cache\(/, 'actual class Cache(')
+                    .replaceAll(/^    data class Entry\(val body: String, val at: Long\)/, '    actual data class Entry(actual val body: String, actual val at: Long)')
+                    .replaceAll(/^    fun (put|get)\(/, '    actual fun $1(')
+            }
+        }
+        into layout.buildDirectory.dir('generated/search/wasmCore')
+    }
+
+    kotlin {
+        sourceSets {
+            commonMain.kotlin.srcDir('../core/src/commonMain/kotlin')
+            commonMain.kotlin.srcDir('../core/src/webExpect/kotlin')
+            wasmJsMain.dependencies { implementation project(':libs:ai'); implementation project(':libs:model-catalogue') }
+            wasmJsMain.kotlin.srcDir(corePlatform)
+            wasmJsMain.kotlin.srcDir('src/assistant/kotlin')
+        }
+    }
+}
+
 // #2502 libs:ai's page is drawn by one directory that joins each target's sources (the web build's block adds it to wasmJsMain)
 kotlin.sourceSets.androidMain.kotlin.srcDir('src/assistant/kotlin')
 

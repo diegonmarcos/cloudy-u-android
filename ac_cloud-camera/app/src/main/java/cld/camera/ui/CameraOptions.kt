@@ -2,9 +2,7 @@ package cld.camera.ui
 
 import android.content.Context
 import android.view.View
-import android.view.ViewGroup
-import android.widget.ArrayAdapter
-import android.widget.TextView
+import android.widget.LinearLayout
 import androidx.appcompat.app.AlertDialog
 import androidx.camera.core.AspectRatio
 import androidx.camera.core.CameraSelector
@@ -12,6 +10,8 @@ import androidx.camera.core.ImageCapture
 import cld.camera.CamConfig
 import cld.camera.CameraMode
 import cld.camera.R
+import cld.camera.shared.OptionState
+import cld.camera.shared.optionListView
 import cld.camera.ui.activities.CaptureActivity
 import cld.camera.ui.activities.MainActivity
 import cld.camera.ui.activities.SecureActivity
@@ -241,30 +241,22 @@ class CameraOptions(private val activity: MainActivity, private val catalog: Cam
     fun open(category: CameraOptionCategory) {
         // #2433 the panel is never shown: bring its views up to date before one is read or tapped.
         dialog.sync()
-        val statuses = category.options.map(::status)
-        val adapter = object : ArrayAdapter<CameraOption>(
-            activity, android.R.layout.simple_list_item_2, android.R.id.text1, category.options
-        ) {
-            override fun areAllItemsEnabled() = false
-
-            override fun isEnabled(position: Int) = statuses[position].enabled
-
-            override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
-                val view = super.getView(position, convertView, parent)
-                view.findViewById<TextView>(android.R.id.text1).text = category.options[position].name
-                view.findViewById<TextView>(android.R.id.text2).text = statuses[position].text
-                view.alpha = if (statuses[position].enabled) 1f else 0.45f
-                return view
-            }
-        }
+        val rows = category.options.map { option -> status(option).let { OptionState(option.name, it.text, it.enabled) } }
         val builder = MaterialAlertDialogBuilder(activity)
             .setTitle(category.title)
-            .setAdapter(adapter) { _, i -> category.options[i].action?.let { controls[it]?.run?.invoke() } }
             .setNegativeButton(R.string.cancel, null)
-        // #2433 the former mode chips: the same strip ModeNav fills (current page highlighted, unusable ones dimmed with their reason).
         var shown: AlertDialog? = null
-        if (category.pages != null) builder.setView(modePicker(activity, activity.modeStrip) { shown?.dismiss() })
-        shown = builder.showIgnoringShortEdgeMode()
+        val content = LinearLayout(builder.context).apply { orientation = LinearLayout.VERTICAL }
+        // #2433 the former mode chips: the same strip ModeNav fills (current page highlighted, unusable ones dimmed with their reason).
+        if (category.pages != null) content.addView(modePicker(activity, activity.modeStrip) { shown?.dismiss() })
+        // #2490 the rows are the shared OptionList, the same the web settings draw
+        content.addView(
+            optionListView(builder.context, rows, dialogInk(builder.context)) { i ->
+                shown?.dismiss()
+                category.options[i].action?.let { controls[it]?.run?.invoke() }
+            },
+        )
+        shown = builder.setView(content).showIgnoringShortEdgeMode()
     }
 
     private fun status(option: CameraOption): Status {
@@ -275,13 +267,7 @@ class CameraOptions(private val activity: MainActivity, private val catalog: Cam
     }
 
     private fun pick(title: String, items: List<String>, checked: Int, onPick: (Int) -> Unit) {
-        MaterialAlertDialogBuilder(activity)
-            .setTitle(title)
-            .setSingleChoiceItems(items.toTypedArray(), checked) { d, i ->
-                d.dismiss()
-                onPick(i)
-            }
-            .showIgnoringShortEdgeMode()
+        choiceDialog(activity, title, items, checked, onPick)
     }
 
     private fun tap(id: Int) {

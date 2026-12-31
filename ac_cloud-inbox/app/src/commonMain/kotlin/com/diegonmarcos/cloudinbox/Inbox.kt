@@ -21,7 +21,7 @@ class Inbox(
         account(MatrixSession(kept("server"), kept("user"), it, kept("refresh"), kept("client"), kept("endpoint"), kept("revoke"), kept("device")))
     }
         private set
-    private fun account(s: MatrixSession) = Matrix(platform.http, s, ::keep, keys, platform.kv("matrix.sync"))
+    private fun account(s: MatrixSession) = Matrix(platform.http, s, keys, platform.kv("matrix.sync"), ::keep)
 
     var mattermost: Mattermost? = store.getString("mattermost.token")?.let {
         Mattermost(platform.http, MattermostSession(store.getString("mattermost.server").orEmpty(), store.getString("mattermost.user").orEmpty(), it), bytes)

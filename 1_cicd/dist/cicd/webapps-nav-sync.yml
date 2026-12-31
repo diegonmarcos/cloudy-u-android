@@ -42,6 +42,7 @@ on:
       - "Ship → Cloud Nav APK*"
       - "Ship → Cloud News APK*"
       - "Ship → Cloud Nix-on-Droid*"
+      - "Ship → Cloud Search APK*"
       - "Ship → Cloud Shopping APK*"
       - "Ship → Cloud Store APK*"
       - "Ship → Cloud Terminal*"

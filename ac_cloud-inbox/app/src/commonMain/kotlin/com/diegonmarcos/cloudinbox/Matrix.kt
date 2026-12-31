@@ -27,10 +27,11 @@ private const val ARCHIVE_TAG = "com.diegonmarcos.archive"
 class Matrix(
     private val http: FleetHttpEngine,
     session: MatrixSession,
-    private val renewed: (MatrixSession) -> Unit = {},
     private val keys: CryptoDoor? = null,
     /** Where the last sync ended, kept across starts so that no device change of another member is missed. */
     private val kept: KvStore? = null,
+    /** Told of a renewed session, to keep it. Last, so that a caller may give it as a block. */
+    private val renewed: (MatrixSession) -> Unit = {},
 ) {
     var session = session
         private set
