@@ -40,6 +40,7 @@ eq("one ABI behind", st([side(lib), side(base)]), ("stale", lib))
 eq("no sidecar", st([None]), ("no-baseline", None))
 eq("no asset", st([]), ("no-baseline", None))
 eq("unknown commit", st([side("0" * 40)]), ("no-baseline", None))
+eq("the oldest published app is queued first", [x[0] for x in r.oldest_first(repo, [("a",), ("b",)], {"a": [side(other)], "b": [side(base)]})], ["b", "a"])
 def run(i, concl, sha="new", ev="push", status="completed"):
     return {"id": i, "status": status, "conclusion": concl, "head_sha": sha, "event": ev}
 has = lambda sha: sha == "new"
@@ -183,6 +184,7 @@ open(sys.argv[2], "w").write(s.replace(sys.argv[3], sys.argv[4], 1))
 PY
     if run "$WORK/m.py" >/dev/null 2>&1; then echo "FAIL   $1 stayed green"; FAILURES=1; else echo "ok     red: $1"; fi
 }
+mutant "queue in name order"          'return sorted(rows, key=age)'            'return rows'
 mutant "identity ignored"            'if lines[0] == identity:'            'if False:'
 mutant "lib usage ignored"           'or not decide(base)'                  ''
 mutant "unwatched files counted"     'fan.fires("paths", patterns, [f]) and ' ''

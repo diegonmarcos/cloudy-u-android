@@ -14,7 +14,7 @@ the app is dispatched.
 
 WAVES: a push that would start more app ships than the budget (fanout-budget.json) starts none of them (`hold`, the `wave`
 job of every app ship); `apps` queues every stale app and dispatches one wave, waits for it to be green, then the next. A
-failed app is left out of the queue and raises one error; the rest still ship. A failure inside a wave stops the later waves
+failed app is left out of the queue (ordered oldest published first) and raises one error; the rest still ship. A failure inside a wave stops the later waves
 of that run. TIMEOUT (#2451): a run cut by its job timeout gets ONE automatic retry; a second timeout of the same source is
 failed like any other red.
 
@@ -100,6 +100,15 @@ def stale(root, app, patterns, sidecars, identity, paths, decide):
     if not sidecars:
         return "no-baseline", None
     return ("stale", worst) if worst else ("current", None)
+
+
+def oldest_first(root, rows, built):
+    """Queue order: the app published longest ago first (built = {app: its sidecars}). In name order, apps made stale again by
+    each new push refill every wave and the ones at the end of the list are never dispatched."""
+    def age(row):
+        return min((int(git(root, "rev-list", "--count", b.split()[1]).stdout or 0)
+                    for b in built.get(row[0], []) if b and len(b.split()) > 1), default=0)
+    return sorted(rows, key=age)
 
 
 def judged(runs, contains, off):
@@ -200,7 +209,7 @@ def report(rows):
 def survey(root, repo):
     """(rows [(app, workflow, event, state, latest)], reads that failed) of every queueable ship."""
     usage = _load("cloud-android-lib-usage")
-    cache, rows, bad = {}, [], 0
+    cache, rows, built, bad = {}, [], {}, 0
     for app, wf, event, patterns in ships(root):
         names, tag = assets(root, app)
         if tag not in cache:
@@ -228,7 +237,8 @@ def survey(root, repo):
                 has = lambda sha: ancestor(root, latest, sha)
                 state = verdict(read_cuts(repo, runs, has), has, lambda i: publishing_off(repo, i))
         rows.append((app, wf, event, state, latest))
-    return rows, bad
+        built[app] = sidecars
+    return oldest_first(root, rows, built), bad
 
 
 def drive(look, ship, size, pause):
