@@ -85,8 +85,8 @@ prompts
 wake; adb shell am start -n "$PKG/.MainActivity" --es shortcut_action "page:config/dns" >/dev/null; sleep 8
 prompts
 cap dns-1-top
-tab "Router"; page_text; cp "$OUT/page.txt" "$OUT/dns-1-router.txt"
-tab "Probes"; page_text; sort -u "$OUT/dns-1-router.txt" "$OUT/page.txt" > "$OUT/dns-1-page.txt"
+tab "ROUTER"; page_text; cp "$OUT/page.txt" "$OUT/dns-1-router.txt"
+tab "PROBES"; page_text; sort -u "$OUT/dns-1-router.txt" "$OUT/page.txt" > "$OUT/dns-1-page.txt"
 # nothing the page had is gone: every heading and button, by its exact text
 for w in "Android Private DNS" "Apply to Android" "Fleet DNS" "Status" "Test lookup" "Bridges" "DNS servers" "Scan bridges and servers"; do
   grep -qxF -- "$w" "$OUT/dns-1-page.txt" || { echo "::error::'$w' is missing on the DNS page"; fail=1; }

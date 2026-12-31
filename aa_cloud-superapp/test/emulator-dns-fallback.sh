@@ -68,9 +68,9 @@ wake; adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 >/dev/nul
 prompts
 wake; adb shell am start -n "$PKG/.MainActivity" --es shortcut_action "page:config/dns" >/dev/null; sleep 8
 prompts
-tab "Router"; tap "Private with fallbacks"
+tab "ROUTER"; tap "Private with fallbacks"
 sleep 4
-tab "Probes"; tap "Test lookup"
+tab "PROBES"; tap "Test lookup"
 got=0
 for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
   sleep 5; page_text
@@ -88,7 +88,7 @@ esac
 case "$plan" in *"FAILED"*|*"via 10."*) echo "::error::the fleet plan failed or named a mesh address: $plan"; fail=1 ;; esac
 
 # Public open: the Status card names its real servers and no mesh address
-tab "Router"; tap "Public open"
+tab "ROUTER"; tap "Public open"
 sleep 6
 page_text; cp "$OUT/page.txt" "$OUT/dns-fb-public.txt"
 srv=$(grep -F "Preset servers in use:" "$OUT/page.txt" | head -1)
@@ -99,7 +99,7 @@ case "$srv" in
 esac
 case "$srv" in *"10.0.0."*|*"10.1.0."*) echo "::error::Public open lists a mesh address: $srv"; fail=1 ;; esac
 grep -qF "Mesh resolver:" "$OUT/page.txt" || { echo "::error::the Status card has no mesh health verdict"; fail=1; }
-tab "Probes"; page_text
+tab "PROBES"; page_text
 for w in "Copy all" "Export to Markdown"; do
   grep -qxF -- "$w" "$OUT/page.txt" || { echo "::error::no '$w' button on the DNS page"; fail=1; }
 done

@@ -13,8 +13,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -28,6 +26,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.diegonmarcos.cloudlib.sysdns.FleetDnsBridge
+import com.diegonmarcos.superapp.bottomnav.NavPage
+import com.diegonmarcos.superapp.bottomnav.PageTabs
 import com.diegonmarcos.superapp.firewall.FirewallController
 import com.diegonmarcos.superapp.settings.ConfigButton
 import com.diegonmarcos.superapp.settings.ConfigCaption
@@ -124,7 +124,7 @@ private fun c3copy(ctx: Context, text: String) {
 
 private fun toast(ctx: Context, msg: String) { Toast.makeText(ctx, msg, Toast.LENGTH_SHORT).show() }
 
-internal enum class DnsTab(val label: String) { SUMMARY("Summary"), ROUTER("Router"), PROBES("Probes") }
+internal enum class DnsTab(val label: String, val icon: String) { SUMMARY("Summary", "info"), ROUTER("Router", "public"), PROBES("Probes", "search") }
 
 /** Everything the DNS page remembers while it is on screen, and the work behind each button. */
 internal class DnsModel(
@@ -364,11 +364,8 @@ internal class DnsModel(
 @Composable
 private fun DnsPage(m: DnsModel) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        TabRow(selectedTabIndex = m.tab.ordinal, containerColor = Color.Transparent, contentColor = Color.White) {
-            DnsTab.entries.forEach { t ->
-                Tab(selected = m.tab == t, onClick = { m.tab = t }, text = { Text(t.label) }, modifier = Modifier.testTag("dns:tab:${t.name}"))
-            }
-        }
+        PageTabs(DnsTab.entries.map { NavPage(it.name, it.label, it.icon) }, m.tab.name,
+            onSelect = { m.tab = DnsTab.valueOf(it.id) }, underTopChrome = false, flushTop = true)
         when (m.tab) {
             DnsTab.SUMMARY -> SummaryPage(m)
             DnsTab.ROUTER -> RouterPage(m)
