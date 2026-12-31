@@ -20,6 +20,15 @@ class DnsSummaryTest {
         assertTrue("by name: x" in DnsSummary.block(u, "x", "y") && "by IP:   y" in DnsSummary.block(u, "x", "y"))
     }
 
+    @Test fun aFleetUrlTakesItsHostFromTheDeclaredEndpoints() {
+        val decl = """{"services":[{"id":"svc","mesh_dns":"svc.mesh.diegonmarcos.com","mesh_port":8081,"mesh_scheme":"http",
+            "public_domain":"svc.invalid","public_scheme":"https"}]}"""
+        val urls = DnsSummary.parse(JSONArray("""[{"label":"p","service":"svc","side":"public","ip":"192.0.2.1"},
+            {"label":"m","service":"svc","side":"mesh","ip":"192.0.2.2"}]"""))
+        assertEquals(listOf(Triple("svc.invalid", 443, true), Triple("svc.mesh.diegonmarcos.com", 8081, false)),
+            DnsSummary.resolveHosts(urls, decl).map { Triple(it.name, it.port, it.tls) })
+    }
+
     @Test(expected = IllegalArgumentException::class) fun aNameIsNotAnAddress() {
         DnsSummary.parse(JSONArray("""[{"label":"l","name":"a.example","ip":"a.example","port":443}]"""))
     }

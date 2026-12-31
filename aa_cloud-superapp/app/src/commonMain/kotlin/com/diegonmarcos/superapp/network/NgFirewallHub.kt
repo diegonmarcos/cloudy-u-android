@@ -7,7 +7,7 @@ package com.diegonmarcos.superapp.network
  * wrapped behind the hub. Pure Kotlin (no Android types): the order, the targets and the "nothing was lost" claim are
  * testable on the JVM. Drawn by [NgFirewallHubFragment].
  *
- * Network group on the Configs page, in order: NG Firewall (this hub) | Wi-Fi, Bluetooth, DNS, VPN | Firewall, OS Perms | Webserver,
+ * Network group on the Configs page, in order: NG Firewall (this hub) | Wi-Fi, Bluetooth, DNS Local Router, VPN | Firewall, OS Perms | Webserver,
  * Proxy. Bluetooth sits right after Wi-Fi (the owner groups them as Wireless).
  */
 object NgFirewallHub {
@@ -33,7 +33,7 @@ object NgFirewallHub {
 
     val WIFI = Item("wifi", "Wi-Fi", "ic_wifi", TARGET_WIFI, "wifi")
     val BLUETOOTH = Item("bluetooth", "Bluetooth", "ic_bluetooth", TARGET_BLUETOOTH, "bluetooth")
-    val DNS = Item("dns", "DNS", "ic_world", TARGET_DNS, "dns")
+    val DNS = Item("dns", "DNS Local Router", "ic_world", TARGET_DNS, "dns")
     val VPN = Item("vpn", "VPN", "ic_wg", TARGET_VPN, "wg")
     val FIREWALL = Item("firewall", "Firewall", "ic_lock", TARGET_FIREWALL, "firewall")
     val PERMS = Item("perms", "OS Perms", "ic_act_key", TARGET_PERMS, "os-perms")

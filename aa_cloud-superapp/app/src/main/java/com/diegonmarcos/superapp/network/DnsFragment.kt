@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.diegonmarcos.cloudlib.sysdns.FleetDnsBridge
+import com.diegonmarcos.superapp.BuildConfig
 import com.diegonmarcos.superapp.bottomnav.NavPage
 import com.diegonmarcos.superapp.bottomnav.PageTabs
 import com.diegonmarcos.superapp.firewall.FirewallController
@@ -168,7 +169,8 @@ internal class DnsModel(
         adb = "Checking…"; serverStatus = "Probing…"; resolution = "Resolving…"
         background({ runCatching { DnsSummary.adbText(ctx) }.getOrElse { "ADB state unreadable: ${it.message}" } }) { adb = it }
         background({ runCatching { DnsOverview.serverStatus(ctx) }.getOrElse { "Probe failed: ${it.message}" } }) { serverStatus = it }
-        background({ runCatching { DnsSummary.resolution(decl.summaryUrls, decl.timeoutMs) }.getOrElse { "Failed: ${it.message}" } }) { resolution = it }
+        background({ runCatching { DnsSummary.resolution(DnsSummary.resolveHosts(decl.summaryUrls,
+            String(android.util.Base64.decode(BuildConfig.FLEET_ENDPOINTS_B64, android.util.Base64.DEFAULT))), decl.timeoutMs) }.getOrElse { "Failed: ${it.message}" } }) { resolution = it }
     }
 
     fun onConsentResult(resultCode: Int) {
