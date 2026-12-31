@@ -498,6 +498,29 @@ if (findProperty('fleet.wasm') == 'true') {
         VERSION_NAME: "${fleetVersionName(buildJson.android.version_name)} (sha-${shortSha})", GIT_SHORT_SHA: shortSha, BUILD_TIMESTAMP: buildTimestamp,
         'watchdog-app.html': dashboard.getText('UTF-8') +
         "<script>window.__wdEvent && window.__wdEvent('wait', 'no environment feeds a browser: machine data reaches the phone app only')</script>"]
+    // #2490 the dist budget (web.size_budget_mb): the declarations are baked without the whitespace between JSON tokens (text inside strings is
+    // untouched), and the production bundle ships no source map (test/test-c3-web.sh refuses one)
+    def compactJson = { String json ->
+        def out = new StringBuilder(json.length())
+        boolean text = false, escaped = false
+        for (int i = 0; i < json.length(); i++) {
+            char c = json.charAt(i)
+            if (text) {
+                out.append(c)
+                if (escaped) escaped = false
+                else if (c == ('\\' as char)) escaped = true
+                else if (c == ('"' as char)) text = false
+            } else if (!Character.isWhitespace(c)) {
+                out.append(c)
+                if (c == ('"' as char)) text = true
+            }
+        }
+        out.toString()
+    }
+    buildJson.web.docs.findAll { it.value.endsWith('.json') && !it.value.startsWith('build.json::') }.each { name, source ->
+        ext.fleetWebDocs[name] = compactJson(file("../$source").getText('UTF-8'))
+    }
+    tasks.matching { it.name.endsWith('Webpack') }.configureEach { sourceMaps = false }
     apply from: '../../ab_cloud-libs-shared/web-host/fleet-web.gradle'   // Main.kt, index.html, the declarations (build.json::web.docs)
     // the pure-Kotlin model of the ml-catalog dataset lives beside Android files in libs:fleet-data-client: only it is compiled for the browser
     def webShared = tasks.register('c3WebShared', Sync) {
