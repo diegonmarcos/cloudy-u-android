@@ -108,6 +108,10 @@
    "sha256": "da8b8b42d90afa14dba5803bcbd52e9b9bd3641698970fda7edcfbccdfeeeb09",
    "size": 462
   },
+  "app/com.diegonmarcos.cloudsearch/kg": {
+   "sha256": "c5240d27653a7136290545da6aef92feea5901c631cdb42cf3c558e03951be82",
+   "size": 4496
+  },
   "app/com.diegonmarcos.cloudsuperintel/agents": {
    "sha256": "b0f230b0637ed23ac237358efaeaa3e0f8cdfabd9eaea7bd2bd6ba9038c5c19e",
    "size": 7271

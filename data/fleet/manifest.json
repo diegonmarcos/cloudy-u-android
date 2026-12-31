@@ -273,7 +273,8 @@
       "api-accounts"
     ],
     "com.diegonmarcos.cloudsearch": [
-      "composer"
+      "composer",
+      "kg"
     ],
     "com.diegonmarcos.cloudtoolssmallllms": [
       "composer",

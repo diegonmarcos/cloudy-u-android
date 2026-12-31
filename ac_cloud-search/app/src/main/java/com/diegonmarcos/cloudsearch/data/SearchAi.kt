@@ -4,6 +4,7 @@ import com.diegonmarcos.cloudsearch.BuildConfig
 import com.diegonmarcos.superapp.ai.AiAgents
 import com.diegonmarcos.superapp.ai.AiConfig
 import com.diegonmarcos.superapp.ai.AiDesign
+import com.diegonmarcos.superapp.ai.AiFileSessions
 import com.diegonmarcos.superapp.ai.AiGatewayBackend
 import com.diegonmarcos.superapp.ai.AiHost
 import com.diegonmarcos.superapp.ai.AiHttp
@@ -24,7 +25,7 @@ import com.diegonmarcos.superapp.ai.AiStandardHost
  * app's one network seam, so the shell tests fake the network as before (that client hands over whole answers).
  */
 object SearchAi {
-    fun host(s: Services): AiHost {
+    fun host(s: Services, sessions: AiFileSessions = s.sessions, system: String = ""): AiHost {
         val cfg = AiConfig.load(s.app)
         val http = object : AiHttp {
             override fun get(url: String, headers: Map<String, String>, timeoutMs: Int): AiHttp.Response =
@@ -47,12 +48,13 @@ object SearchAi {
         // #1801 no key on this side: the chat body goes to the fleet's AI-key owner engine, which adds the key.
         val relay = AiRelay { body -> Account.relay(s.app, body).let { r -> if (r.ok) AiRelayed(r.code, r.body) else AiRelayed(0, "", r.why) } }
         return AiStandardHost(
-            cfg, s.sessions, prefs,
+            cfg, sessions, prefs,
             direct = AiRelayBackend(cfg, relay),
             gateway = AiGatewayBackend(cfg, BuildConfig.AGENT_GATEWAY_URL, http),
             agents = AiAgents.load(s.app),
             modelSource = { s.models.models().map { AiModel(it.id, it.name, it.nativeWeb, it.free) } },
             opener = { Browser.open(s.app, it) },
+            system = system,
             design = AiDesign.load(s.app),
         )
     }
