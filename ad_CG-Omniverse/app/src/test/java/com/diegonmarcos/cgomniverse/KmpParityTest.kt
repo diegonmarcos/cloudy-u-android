@@ -31,6 +31,7 @@ class KmpParityTest {
                         it.optString("software"), it.optString("units", "m"), it.optInt("parts"), it.optInt("triangles"))
                 },
                 renderGraceMs = o.optLong("render_grace_s", 0L) * 1000L,
+                framable = o.optBoolean("framable", true),
             )
         }, read)
     }
