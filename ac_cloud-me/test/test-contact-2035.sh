@@ -101,9 +101,9 @@ T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 VC=../ab_cloud-libs-shared/libs/vcard
 copy() { rm -rf "$T/app"; mkdir -p "$T/app/data/web" "$T/app/app/src/main/java/com/diegonmarcos" "$T/app/test/fixtures"
   cp "$APP/build.json" "$T/app/"; cp -r "$APP/data/ui" "$T/app/data/"; cp "$APP/data/web/me-links.json" "$T/app/data/web/"; cp "$APP/app/build.gradle" "$T/app/app/"
-  cp -r "$APP/app/src/main/java/com/diegonmarcos/cloudme" "$T/app/app/src/main/java/com/diegonmarcos/"; mkdir -p "$T/app/app/src/commonMain"; cp -r "$APP/app/src/commonMain/kotlin" "$T/app/app/src/commonMain/"; cp "$APP/test/fixtures/nav-pages-2035.json" "$T/app/test/fixtures/"; cp "$APP/$VC/data/vcards.json" "$T/app/"; mkdir -p "$T/app/qr"; cp "$APP/$VC/src/commonMain/kotlin/com/diegonmarcos/superapp/vcard/QrCode.kt" "$T/app/qr/"; }
+  cp -r "$APP/app/src/main/java/com/diegonmarcos/cloudme" "$T/app/app/src/main/java/com/diegonmarcos/"; mkdir -p "$T/app/app/src/commonMain"; cp -r "$APP/app/src/commonMain/kotlin" "$T/app/app/src/commonMain/"; cp "$APP/test/fixtures/nav-pages-2035.json" "$T/app/test/fixtures/"; cp "$APP/$VC/src/main/assets/vcards.json" "$T/app/"; mkdir -p "$T/app/qr"; cp "$APP/$VC/src/commonMain/kotlin/com/diegonmarcos/superapp/vcard/QrCode.kt" "$T/app/qr/"; }
 if [ "${1:-}" = --check ]; then if [ -n "${2:-}" ] && [ -f "$2/vcards.json" ]; then d="$2"; else APP="${2:-$APP}"; copy; d="$T/app"; fi; o=$(check "$d"); [ -z "$o" ] && exit 0; echo "$o"; exit 1; fi
-copy; out=$(check "$T/app"); if [ -z "$out" ]; then ok "K1-K6 Prof Contact row, the professional VCard and its links, Lnktree rows Lnktree and Projects (#2048), every older page kept or aliased, the hand-over wired"; else bad "$out"; fi
+copy; out=$(check "$T/app" 2>&1); if [ -z "$out" ]; then ok "K1-K6 Prof Contact row, the professional VCard and its links, Lnktree rows Lnktree and Projects (#2048), every older page kept or aliased, the hand-over wired"; else bad "$out"; fi
 mut() { # name, expected key, python edit (argv[1] = the copy)
   copy
   python3 -I -c "$3" "$T/app"; r=$(check "$T/app" | cut -f1 | sort -u | tr '\n' ' ')

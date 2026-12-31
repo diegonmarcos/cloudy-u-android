@@ -197,7 +197,7 @@
       "ui.default_section": "build.json::ui.default_section",
       "wallet": "app/src/main/assets/wallet.json",
       "profile": "build.json::ui.profile_default",
-      "vcards.json": "../ab_cloud-libs-shared/libs/vcard/data/vcards.json"
+      "vcards.json": "../ab_cloud-libs-shared/libs/vcard/src/main/assets/vcards.json"
     },
     "static_assets": {
       "wallet": ["../ab_cloud-libs-shared/libs/wallet/src/main/assets/wallet"]

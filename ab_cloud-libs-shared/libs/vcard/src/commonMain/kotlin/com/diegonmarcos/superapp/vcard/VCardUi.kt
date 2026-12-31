@@ -168,8 +168,9 @@ private fun Front(card: VCard, onCode: (VCardCode) -> Unit) {
     val all = remember(card) { codes(card).first() }
     BoxWithConstraints(Modifier.fillMaxSize().padding(12.dp)) {
         val qr = maxWidth * 0.24f
+        val text = maxWidth - qr - 8.dp   // read here: inside the Column the box's width is out of scope
         Column(Modifier.fillMaxSize()) {
-            Column(Modifier.width(maxWidth - qr - 8.dp).height(qr + 4.dp)) {
+            Column(Modifier.width(text).height(qr + 4.dp)) {
                 Text(card.label, color = Color.White.copy(alpha = 0.8f), fontSize = 8.sp, fontWeight = FontWeight.Bold, fontStyle = FontStyle.Italic)
                 Line(card.name, 15.sp.value, bold = true)
                 card.titles.forEach { Line(it, 9f) }

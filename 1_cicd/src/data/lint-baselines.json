@@ -213,6 +213,7 @@
   "ab_cloud-libs-shared/libs/updater": {
    "ktlint:no-unused-imports": 16
   },
+  "ab_cloud-libs-shared/libs/vcard": {},
   "ab_cloud-libs-shared/libs/usb-drive": {},
   "ab_cloud-libs-shared/libs/voice": {
    "ktlint:no-unused-imports": 1

@@ -41,7 +41,7 @@ import java.util.zip.ZipInputStream
 class VCard2514Test {
     @get:Rule val compose = createComposeRule()
 
-    private val declaration = BuroLlcTestData.text("ab_cloud-libs-shared/libs/vcard/data/vcards.json")
+    private val declaration = BuroLlcTestData.text("ab_cloud-libs-shared/libs/vcard/src/main/assets/vcards.json")
     private val dataset = """{"contact":{"tel":"+00 000 000 000","birthday":"2000-01-02","address":{"street":"Test Street 1","postalCode":"00000","city":"Testcity","country":"Testland"}}}"""
     private fun cards(declared: String = declaration, data: String? = dataset) = VCards.parse(declared, data)
     private fun card(id: String) = cards().single { it.id == id }

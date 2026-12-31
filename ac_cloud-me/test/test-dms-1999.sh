@@ -23,9 +23,9 @@ if "dms" not in [t["id"] for t in byid.get("pers-profiles", {}).get("pages", [])
 PY
 }
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
-copy() { rm -rf "$T/app"; mkdir -p "$T/app/data"; cp "$APP/build.json" "$T/app/"; cp -r "$APP/data/ui" "$T/app/data/"; cp "$APP/../ab_cloud-libs-shared/libs/vcard/data/vcards.json" "$T/app/"; }
+copy() { rm -rf "$T/app"; mkdir -p "$T/app/data"; cp "$APP/build.json" "$T/app/"; cp -r "$APP/data/ui" "$T/app/data/"; cp "$APP/../ab_cloud-libs-shared/libs/vcard/src/main/assets/vcards.json" "$T/app/" || exit 1; }
 if [ "${1:-}" = --check ]; then if [ -z "${2:-}" ] || [ ! -f "$2/vcards.json" ]; then APP="${2:-$APP}"; copy; set -- --check "$T/app"; fi; o=$(check "$2"); [ -z "$o" ] && exit 0; echo "$o"; exit 1; fi
-copy; out=$(check "$T/app"); if [ -z "$out" ]; then ok "D: the Profiles row, every DM channel on the personal card, Media keeps its DMs tab"; else bad "$out"; fi
+copy; out=$(check "$T/app" 2>&1); if [ -z "$out" ]; then ok "D: the Profiles row, every DM channel on the personal card, Media keeps its DMs tab"; else bad "$out"; fi
 mut() { copy
   python3 -c "$2" "$T/app"; r=$(check "$T/app"); if [ -n "$r" ]; then ok "mutation red: $1"; else bad "mutation stayed green: $1"; fi; }
 BJ='import json,sys;p=sys.argv[1]+"/build.json";d=json.load(open(p,encoding="utf-8"));P=[s for s in d["ui"]["sections"] if s["id"]=="pers"][0];G=P["groups"][0]["pages"];'

@@ -3376,7 +3376,7 @@
     "testers": [
       "test-me-web.sh"
     ],
-    "docs": {"vcards.json": "../ab_cloud-libs-shared/libs/vcard/data/vcards.json", 
+    "docs": {"vcards.json": "../ab_cloud-libs-shared/libs/vcard/src/main/assets/vcards.json", 
       "sections.json": "build.json::ui.sections",
       "unavailable.json": "build.json::web.unavailable",
       "bottom_nav.json": "build.json::ui.bottom_nav",

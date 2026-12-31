@@ -491,7 +491,7 @@ mutant tree "the app Configs screen is back on the bar (#2050)" "$J \"$BJ;U['bot
 mutant tree "Repos goes back into Buro (#2050)" "$J \"$BJ;S['buro']['pages'].append(S['declarative']['pages'].pop(0));$W_\""
 mutant parity "the old buro/backup link loses its alias (#2050)" "$J \"$BJ;U['renamed']['pages'].pop('buro/backup');$W_\""
 mutant parity "a moved Secrets page has no alias (#2050)" "$J \"$BJ;U['renamed']['pages'].pop('buro/totp');$W_\""
-mutant parity "the bar loses Money (#2050)" "$J \"$BJ;U['bottom_nav'].remove('money');U['bottom_nav_paging']['pages'][1].remove('money');$W_\""
+mutant parity "the bar loses Money (#2050)" "$J \"$BJ;U['bottom_nav'].remove('money');U['bottom_nav_paging']['pages'][2].remove('money');$W_\""
 mutant parity "a ledger field is dropped from a moved Personal Archives tab" "$J \"import json;f='data/ui/pers/by40.json';d=json.load(open(f));l=d[0]['ledgers'][0];l['fields']=l['fields'][1:];json.dump(d,open(f,'w'))\""
 mutant renamed "a removed Prof page id (work) no longer resolves to Profiles (#1937)" "$J \"$BJ;U['renamed']['pages'].pop('prof/work');$W_\""
 mutant parity "an old experiences id (cv) resolves elsewhere than Profiles (#1937)" "$J \"$BJ;U['renamed']['pages']['experiences/cv']='pers/geo';$W_\""

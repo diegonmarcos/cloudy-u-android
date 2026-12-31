@@ -40,7 +40,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: ac_cloud-me
+          sparse-checkout: |
+            ac_cloud-me
+            ab_cloud-libs-shared/libs/vcard
       - name: Tester (real tree green, every mutation red)
         if: ${{ inputs.name == '' }}
         run: |

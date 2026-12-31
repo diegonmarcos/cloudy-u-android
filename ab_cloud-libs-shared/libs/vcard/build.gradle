@@ -1,5 +1,5 @@
 // libs:vcard (#2514): THE two-sided VCard of the fleet (Cloud Me Prof / Pers > Contact, Cloud Wallet VCards): the card, its QR codes, the .vcf and
-// the download-all zip. data/vcards.json declares both cards; the private values (phone, street, birthday) are NOT here: they come at runtime from
+// the download-all zip. src/main/assets/vcards.json declares both cards; the private values (phone, street, birthday) are NOT here: they come at runtime from
 // the served dataset personal/qrcodes. Kotlin Multiplatform: everything is src/commonMain but copy / save / share / brightness.
 plugins {
     id 'com.android.library'
@@ -19,7 +19,6 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
-    sourceSets.main.assets.srcDirs += file('data')
 }
 
 kotlin {

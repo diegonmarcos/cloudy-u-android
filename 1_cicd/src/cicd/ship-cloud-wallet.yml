@@ -538,7 +538,6 @@ jobs:
           ab_cloud-libs-shared/libs/updater/build.gradle
           ab_cloud-libs-shared/libs/updater/src/commonMain
           ab_cloud-libs-shared/libs/vcard/build.gradle
-          ab_cloud-libs-shared/libs/vcard/data
           ab_cloud-libs-shared/libs/vcard/src/commonMain
           ab_cloud-libs-shared/libs/vcard/src/wasmJsMain
           ab_cloud-libs-shared/libs/wallet/build.gradle

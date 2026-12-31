@@ -574,7 +574,7 @@
      "fleet-data-ui",
      "health",
      "json-canvas",
-     "proj-home"
+     "proj-home", "vcard"
     ]
    },
    "cad": {
