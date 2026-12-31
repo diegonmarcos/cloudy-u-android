@@ -853,6 +853,20 @@ for wf in sorted(glob.glob(os.path.join(root, "1_cicd/src/cicd/ship-*.yml"))):
         # Rendered only where the condition has one; every other workflow keeps the five-argument form.
         mabi = re.search(r"matrix(?:\.\w+)*\.abi\s*==\s*'[^']+'", cond)
         feeds = (' "${{ %s }}"' % mabi.group(0)) if mabi else ""
+        # Both ABI legs resolve one <asset>.source unless build.json::release.variants splits it, so only the
+        # leg that feeds the release may stamp it: the other would write its identity over an asset it never built.
+        for j in range(end, jend):
+            if mabi and 'cloud-android-publish-gate.sh stamp "$WORK_DIR"' in lines[j]:
+                k = j - 1
+                while k > end and not lines[k].startswith("        if:"):
+                    k -= 1
+                v = lines[k].split("if:", 1)[-1].strip()
+                if v.startswith("${{") and v.endswith("}}"):
+                    v = v[3:-2].strip()
+                if not lines[k].startswith("        if:"):
+                    bad.append("%s: the .source stamp step has no `if:`" % name)
+                elif mabi.group(0) not in v:
+                    lines[k] = "        if: ${{ %s && %s }}" % ("(%s)" % v if "||" in v else v, mabi.group(0))
         guard = ["", BEG] + DOC + [
             "      - name: A run that published nothing must not be green",
             "        if: ${{ !cancelled() }}",

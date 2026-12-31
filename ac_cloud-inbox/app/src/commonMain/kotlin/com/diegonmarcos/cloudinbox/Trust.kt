@@ -26,6 +26,9 @@ interface MatrixCipher {
 
     /** The iv and mac a storage key is recognised by. */
     fun keyCheck(key: ByteArray, iv: String = ""): SealedSecret
+
+    /** True only when [iv] and [mac] are whole and are [key]'s check; compared in constant time. */
+    fun opens(key: ByteArray, iv: String, mac: String): Boolean
     fun sealFile(bytes: ByteArray): SealedFile
 
     /** Null when the ciphertext is not the one announced. */
@@ -97,11 +100,20 @@ interface TrustEngine {
 }
 
 /** The account's cross-signing as the server and this device have it. */
-enum class Signing { UNKNOWN, NONE, ELSEWHERE, HERE }
+enum class Signing {
+    UNKNOWN, NONE,
+
+    /** Published, and this device holds the private keys, but secret storage does not hold them: a setup to finish. */
+    UNSTORED, ELSEWHERE, HERE,
+}
 
 private const val AES_HMAC = "m.secret_storage.v1.aes-hmac-sha2"
 private const val DEFAULT_KEY = "m.secret_storage.default_key"
 private const val KEY_PREFIX = "m.secret_storage.key."
+private const val PBKDF2 = "m.pbkdf2"
+private const val KEY_BITS = 256L
+/** Twenty times what clients write (500 000): a description asking for more would hold the phone for minutes. */
+internal const val MAX_ROUNDS = 10_000_000L
 internal const val BACKUP_SECRET = "m.megolm_backup.v1"
 internal val SIGNING_SECRETS = listOf("m.cross_signing.master", "m.cross_signing.self_signing", "m.cross_signing.user_signing")
 
@@ -127,19 +139,35 @@ class SecretStorage(private val cipher: MatrixCipher, private val user: String, 
         return id to description
     }
 
+    /** True when the default key keeps every one of [names]. */
+    suspend fun holds(names: List<String>): Boolean {
+        val id = default()?.first ?: return false
+        return names.all { read(it)?.get("encrypted")?.get(id) != null }
+    }
+
     /** The default key, opened with the recovery key or security phrase [text]. */
     suspend fun unlock(engine: TrustEngine, text: String): StorageKey {
         val (id, description) = default() ?: throw ApiError(404, "this account has no secret storage")
         if (description["algorithm"].str != AES_HMAC) throw ApiError(-1, "the account's secret storage uses a format this app does not know")
-        val phrase = description["passphrase"]
-        val candidates = listOfNotNull(
-            engine.keyBytes(text.filterNot { it.isWhitespace() }),
-            phrase?.let { engine.keyBytes(text, it["salt"].str, it["iterations"].long.toInt()) },
-        )
-        val mac = description["mac"].str.trimEnd('=')
-        val bytes = candidates.firstOrNull { mac.isEmpty() || cipher.keyCheck(it, description["iv"].str).mac == mac }
+        val iv = description["iv"].str
+        val mac = description["mac"].str
+        // The specification lets a description leave its check out; any text would then pass as the key, so it is not opened.
+        if (iv.isEmpty() || mac.isEmpty()) throw ApiError(-1, "the account's secret storage has no check for its key: it is not opened")
+        val bytes = engine.keyBytes(text.filterNot { it.isWhitespace() })?.takeIf { cipher.opens(it, iv, mac) }
+            ?: description["passphrase"]?.let { derived(engine, text, it) }?.takeIf { cipher.opens(it, iv, mac) }
             ?: throw ApiError(-1, "that key does not open this account's secret storage")
         return StorageKey(id, bytes)
+    }
+
+    /** The key [phrase] describes for the security phrase [text], within what this app is willing to compute. */
+    private suspend fun derived(engine: TrustEngine, text: String, phrase: JsonElement): ByteArray? {
+        val rounds = phrase["iterations"].long
+        val bits = phrase["bits"]?.long ?: KEY_BITS
+        val salt = phrase["salt"].str
+        if (phrase["algorithm"].str != PBKDF2 || bits != KEY_BITS || salt.isEmpty() || rounds !in 1..MAX_ROUNDS) {
+            throw ApiError(-1, "the account's security phrase is described in a way this app does not accept")
+        }
+        return engine.keyBytes(text, salt, rounds.toInt())
     }
 
     /** The secret [name]; null when it is not stored under this key. */
@@ -154,15 +182,28 @@ class SecretStorage(private val cipher: MatrixCipher, private val user: String, 
         // The same secret under another key stays readable by whoever holds that one.
         val others = read(name)?.get("encrypted").obj
         val entry = JsonObject(mapOf("iv" to JsonPrimitive(sealed.iv), "ciphertext" to JsonPrimitive(sealed.ciphertext), "mac" to JsonPrimitive(sealed.mac)))
-        call("PUT", path(name), json("encrypted" to JsonObject(others + (key.id to entry))))
+        put(name, others + (key.id to entry))
     }
 
-    /** Makes the account's secret storage, under a new key, and makes it the default. */
-    suspend fun create(id: String, bytes: ByteArray): StorageKey {
+    private suspend fun put(name: String, encrypted: Map<String, JsonElement>) {
+        call("PUT", path(name), json("encrypted" to JsonObject(encrypted)))
+    }
+
+    /**
+     * Makes secret storage under a new key holding [secrets], and only then makes it the default: a failure on the way leaves the
+     * account as it was. The key it replaces stops opening the secrets written here; any other stays as it is under the old one.
+     */
+    suspend fun create(id: String, bytes: ByteArray, secrets: Map<String, String>): StorageKey {
+        val replaced = default()?.first
         val check = cipher.keyCheck(bytes)
         call("PUT", path(KEY_PREFIX + id), json("name" to "Cloud Inbox", "algorithm" to AES_HMAC, "iv" to check.iv, "mac" to check.mac))
+        val key = StorageKey(id, bytes)
+        store(key, secrets)
         call("PUT", path(DEFAULT_KEY), json("key" to id))
-        return StorageKey(id, bytes)
+        if (replaced != null) {
+            secrets.keys.forEach { name -> put(name, read(name)?.get("encrypted").obj - replaced) }
+        }
+        return key
     }
 }
 
@@ -194,42 +235,66 @@ class MatrixTrust(
 
     private fun storage() = SecretStorage(cipher ?: throw ApiError(-1, "secret storage opens in the Android app"), me, call)
 
-    suspend fun signing(): Signing {
-        val published = call("POST", "/keys/query", json("device_keys" to mapOf(me to emptyList<String>())))["master_keys"][me] != null
-        if (!published) return Signing.NONE
+    private suspend fun published(): Boolean =
+        call("POST", "/keys/query", json("device_keys" to mapOf(me to emptyList<String>())))["master_keys"][me] != null
+
+    /** True when this device holds the private half of the published signing keys. */
+    private suspend fun held(): Boolean {
         crypto.refresh(me)
-        return if (engine.signing().complete && engine.isVerified(me)) Signing.HERE else Signing.ELSEWHERE
+        return engine.signing().complete
     }
+
+    suspend fun signing(): Signing {
+        if (!published()) return Signing.NONE
+        val held = held()
+        if (held && cipher != null && !storage().holds(SIGNING_SECRETS)) return Signing.UNSTORED
+        return if (held && engine.isVerified(me)) Signing.HERE else Signing.ELSEWHERE
+    }
+
+    /** A new recovery key, to be written down before [setUp] is given it: nothing of it is on the server yet. */
+    suspend fun newKey(): String = crypto.newRecoveryKey()
 
     /**
-     * Makes the account's signing keys, publishes them and keeps them in secret storage with the backup key. An account that has
-     * secret storage already is opened with [recoveryKey]; otherwise one is made and its recovery key returned, to be written down.
+     * Makes and publishes the account's signing keys, or takes the published ones this device holds, and keeps them in secret
+     * storage with the backup key [saved]. An account that has secret storage already is opened with [recoveryKey]; one without,
+     * or with [replace], gets a new secret storage under [recoveryKey] (a [newKey]). Run again after a failure, it finishes.
+     * What it left out, else "".
      */
-    suspend fun setUp(recoveryKey: String, saved: String?): String {
+    suspend fun setUp(recoveryKey: String, saved: String?, replace: Boolean = false): String {
         val storage = storage()
-        val held = if (storage.default() == null) {
-            null
+        if (recoveryKey.isBlank()) throw ApiError(-1, "Enter the recovery key first.")
+        val held = if (replace || storage.default() == null) null else storage.unlock(engine, recoveryKey)
+        val bytes = held?.bytes ?: engine.keyBytes(recoveryKey.filterNot { it.isWhitespace() })
+            ?: throw ApiError(-1, "That is not a recovery key.")
+        if (published()) {
+            if (!held()) throw ApiError(-1, "This account's signing keys are not on this device: verify with another device first.")
+            crypto.perform(engine.signOwnDevice())
         } else {
-            if (recoveryKey.isBlank()) throw ApiError(-1, "This account has secret storage already: enter its recovery key first.")
-            storage.unlock(engine, recoveryKey)
+            val upload = engine.bootstrap()
+            crypto.perform(listOfNotNull(upload.deviceKeys))
+            publish(upload.signingKeys)
+            crypto.perform(listOf(upload.signatures))
         }
-        val upload = engine.bootstrap()
-        crypto.perform(listOfNotNull(upload.deviceKeys))
-        publish(upload.signingKeys)
-        crypto.perform(listOf(upload.signatures))
-        val backup = saved?.let { engine.backupSecret(it) }
+        val (backup, left) = backupToStore(saved)
         val secrets = engine.signingSecrets() + listOfNotNull(backup?.let { BACKUP_SECRET to it })
-        if (held != null) {
-            storage.store(held, secrets)
-            return ""
-        }
-        val made = newKey()
-        val key = storage.create("ci" + Random.nextLong().toULong().toString(36), requireNotNull(engine.keyBytes(made)))
-        storage.store(key, secrets)
-        return made
+        if (held != null) storage.store(held, secrets) else storage.create("ci" + Random.nextLong().toULong().toString(36), bytes, secrets)
+        return left
     }
 
-    private suspend fun newKey(): String = crypto.newRecoveryKey()
+    /** [saved] as secret storage keeps it, only when it is the key of the server's backup; else null and why. */
+    private suspend fun backupToStore(saved: String?): Pair<String?, String> {
+        val server = try {
+            call("GET", "/room_keys/version", null)
+        } catch (e: ApiError) {
+            if (e.code != 404) throw e
+            return null to ""
+        }
+        if (saved == null) return null to "The key backup's key is not on this device, so it was not stored."
+        if (crypto.publicKey(saved) != server["auth_data"]["public_key"].str) {
+            return null to "This device's backup key is not the server backup's, so it was not stored."
+        }
+        return engine.backupSecret(saved) to ""
+    }
 
     /**
      * The fleet's server takes an account's first signing keys from its signed-in session. One that asks for more is refused
@@ -247,10 +312,22 @@ class MatrixTrust(
     /** True when the account keeps its secrets in secret storage: its recovery key then opens them all. */
     suspend fun stored(): Boolean = storage().default() != null
 
-    /** Takes the signing keys and the backup key out of secret storage, signs this device, and restores the room keys. */
+    /**
+     * Takes the signing keys and the backup key out of secret storage, signs this device, and restores the room keys. A backup
+     * key typed in place of the recovery key restores the room keys alone.
+     */
     suspend fun unlock(text: String): String {
         val storage = storage()
-        val key = storage.unlock(engine, text)
+        val key = try {
+            storage.unlock(engine, text)
+        } catch (refused: ApiError) {
+            val taken = try {
+                restore(text)
+            } catch (_: ApiError) {
+                throw refused
+            }
+            return "That is the key backup's key, not the account's recovery key: $taken room keys restored, this device is not verified."
+        }
         val signing = SIGNING_SECRETS.mapNotNull { name -> storage.secret(key, name)?.let { name to it } }.toMap()
         var said = "This account's secret storage holds no signing keys."
         if (signing.size == SIGNING_SECRETS.size) {
@@ -259,8 +336,19 @@ class MatrixTrust(
             crypto.perform(engine.signOwnDevice())
             said = "This device is now verified by your account."
         }
-        val backup = storage.secret(key, BACKUP_SECRET)?.let { engine.backupKey(it) } ?: return said
-        return said + " " + restore(backup) + " room keys restored."
+        return said + " " + restored(storage, key)
+    }
+
+    private suspend fun restored(storage: SecretStorage, key: StorageKey): String = try {
+        val secret = storage.secret(key, BACKUP_SECRET)
+        val backup = secret?.let { engine.backupKey(it) }
+        when {
+            secret == null -> "Room keys were not restored: secret storage holds no backup key."
+            backup == null -> "Room keys were not restored: what secret storage holds is not a backup key."
+            else -> restore(backup).toString() + " room keys restored."
+        }
+    } catch (e: ApiError) {
+        "Room keys were not restored: " + e.message
     }
 
     suspend fun verifyOwnDevices() {

@@ -130,6 +130,8 @@ class MatrixCrypto(private val engine: CryptoEngine, private val call: suspend (
 
     suspend fun newRecoveryKey(): String = engine.newRecoveryKey()
 
+    suspend fun publicKey(key: String): String? = engine.publicKey(key)
+
     /** Sends what the library is waiting to send: device and one-time keys, key queries, to-device messages. */
     suspend fun send() = turn.withLock { flush() }
 
@@ -219,8 +221,8 @@ class MatrixCrypto(private val engine: CryptoEngine, private val call: suspend (
         backup = Backup.On(0, 0)
     }
 
-    /** The recovery key this device holds, to be written down; null without one. */
-    suspend fun recoveryKey(): String? = turn.withLock { engine.savedBackup()?.key }
+    /** The key of the key backup this device holds; null without one. */
+    suspend fun backupKey(): String? = turn.withLock { engine.savedBackup()?.key }
 
     /** Opens the server's backup with [key], takes every room key in it and backs up to it from now on. The number taken. */
     suspend fun restore(key: String): Long = turn.withLock {
