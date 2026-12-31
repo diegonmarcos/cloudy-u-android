@@ -64,7 +64,7 @@
     "mcps": 1
    },
    "source": "0_claude-sot/cloud-marketplace/c3-infra",
-   "last_deploy": "2026-12-31T07:39:17Z"
+   "last_deploy": "2026-12-31T15:57:04Z"
   },
   {
    "name": "c3-infra",
@@ -79,7 +79,7 @@
     "mcps": 0
    },
    "source": "0_claude-sot/cloud-marketplace/c3-infra",
-   "last_deploy": "2026-12-31T07:39:17Z"
+   "last_deploy": "2026-12-31T15:57:04Z"
   },
   {
    "name": "c3-infra",
@@ -94,7 +94,7 @@
     "mcps": 0
    },
    "source": "0_claude-sot/cloud-marketplace/c3-infra",
-   "last_deploy": "2026-12-31T07:39:17Z"
+   "last_deploy": "2026-12-31T15:57:04Z"
   },
   {
    "name": "c3-infra",
@@ -109,7 +109,7 @@
     "mcps": 0
    },
    "source": "0_claude-sot/cloud-marketplace/c3-infra",
-   "last_deploy": "2026-12-31T07:39:17Z"
+   "last_deploy": "2026-12-31T15:57:04Z"
   },
   {
    "name": "ponytail",
@@ -1254,7 +1254,7 @@
    "guard": "fleet-addressing guard in CI",
    "description": "Addressing and exposure (tickets #1100, #1104, #1116, #1117, #1123)",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-31T15:57:04Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1272,7 +1272,7 @@
    "guard": ".claude/mcp-connect.mjs does mesh then public",
    "description": "Addressing and exposure (tickets #1100, #1104, #1116, #1117, #1123)",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-31T15:57:04Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1290,7 +1290,7 @@
    "guard": "fleet-addressing guard rejects wildcard public routes",
    "description": "Addressing and exposure (tickets #1100, #1104, #1116, #1117, #1123)",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-31T15:57:04Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1308,7 +1308,7 @@
    "guard": "fleet-addressing guard",
    "description": "Addressing and exposure (tickets #1100, #1104, #1116, #1117, #1123)",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-31T15:57:04Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1326,7 +1326,7 @@
    "guard": "guard rejecting public-TLD mesh names (ticket #1123)",
    "description": "Addressing and exposure (tickets #1100, #1104, #1116, #1117, #1123)",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-31T15:57:04Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1344,7 +1344,7 @@
    "guard": "none",
    "description": "Addressing and exposure (tickets #1100, #1104, #1116, #1117, #1123)",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-31T15:57:04Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1362,7 +1362,7 @@
    "guard": "sec_scan, obs_debug_test routes",
    "description": "Addressing and exposure (tickets #1100, #1104, #1116, #1117, #1123)",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-31T15:57:04Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1375,12 +1375,12 @@
    "plugin": "c3-infra",
    "hard": false,
    "id": "rules-addressing-8",
-   "name": "Never bypass the OS resolver (Hickory); Caddy itself uses raw WG-IP fallback routes.",
+   "name": "Never bypass the OS resolver (Hickory); Caddy itself uses raw WG-IP fallback routes. On Android the OS resolver is one local DNS served by the mesh VPN engine and forced on every app (cloudy-u-android #2516, supersedes #741): apps still just ask Android.",
    "why": "resolver bypass breaks mesh names.",
-   "guard": "none",
+   "guard": "cloudy-u-android dns-resolver-guard",
    "description": "Addressing and exposure (tickets #1100, #1104, #1116, #1117, #1123)",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-31T15:57:04Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -1398,7 +1398,7 @@
    "guard": "test-vault-offline-unlock.sh, emulator job",
    "description": "Addressing and exposure (tickets #1100, #1104, #1116, #1117, #1123)",
    "version": "2.0.0",
-   "last_deploy": "2026-12-25T06:42:30Z",
+   "last_deploy": "2026-12-31T15:57:04Z",
    "loaded_by": [
     "orchestration",
     "agent"
@@ -4588,6 +4588,6 @@
   "in_sync": 49,
   "total": 63,
   "drifted": [],
-  "checked_at": "2026-12-31T11:30:46Z"
+  "checked_at": "2026-12-31T18:59:29Z"
  }
 }
