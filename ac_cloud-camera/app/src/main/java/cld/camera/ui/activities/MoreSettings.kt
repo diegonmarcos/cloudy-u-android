@@ -1,24 +1,30 @@
 package cld.camera.ui.activities
 
 import android.content.Intent
-import android.text.InputType
+import android.graphics.Color
 import android.view.View
-import android.widget.EditText
+import android.view.WindowManager
 import androidx.activity.result.ActivityResult
+import androidx.appcompat.app.AlertDialog
 import cld.camera.CamConfig
 import cld.camera.CapturedItems
-import cld.camera.NumInputFilter
 import cld.camera.R
 import cld.camera.analyzer.ImageContentScanner
 import cld.camera.shared.CameraViewState
+import cld.camera.shared.PHOTO_QUALITY_RANGE
+import cld.camera.shared.confirmView
+import cld.camera.shared.modelPickerView
 import cld.camera.shared.photoQualityOf
+import cld.camera.shared.photoQualityView
 import cld.camera.ui.choiceDialog
+import cld.camera.ui.dialogInk
 import cld.camera.ui.showIgnoringShortEdgeMode
 import cld.camera.util.storageLocationToUiString
 import com.diegonmarcos.superapp.image.mlkit.RecognitionConfig
 import com.diegonmarcos.superapp.image.mlkit.RecognitionPrefs
 import com.diegonmarcos.superapp.sound.SoundConfig
 import com.diegonmarcos.superapp.sound.SoundPrefs
+import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
 /**
@@ -48,21 +54,33 @@ class MoreSettings(private val activity: MainActivity, private val state: Camera
     }
 
     fun revertStorageLocation() {
-        val dialog = MaterialAlertDialogBuilder(activity)
-        dialog.setTitle(R.string.are_you_sure)
-        dialog.setMessage(R.string.revert_to_default_directory)
-        dialog.setPositiveButton(R.string.yes) { _, _ ->
-            val defaultLocation = CamConfig.SettingValues.Default.STORAGE_LOCATION
-            if (camConfig.storageLocation != defaultLocation) {
-                activity.showMessage(activity.getString(R.string.reverted_to_default_directory))
-                camConfig.storageLocation = defaultLocation
-                showStorageLocation()
-            } else {
-                activity.showMessage(activity.getString(R.string.already_using_default_directory))
-            }
+        val builder = MaterialAlertDialogBuilder(activity)
+        var shown: AlertDialog? = null
+        builder.setView(
+            confirmView(
+                builder.context, "revert", activity.getString(R.string.are_you_sure),
+                activity.getString(R.string.revert_to_default_directory), activity.getString(R.string.yes),
+                activity.getString(R.string.no), dialogInk(builder.context),
+                MaterialColors.getColor(builder.context, androidx.appcompat.R.attr.colorPrimary, Color.WHITE),
+                onYes = {
+                    shown?.dismiss()
+                    revertToDefaultLocation()
+                },
+                onNo = { shown?.dismiss() },
+            ),
+        )
+        shown = builder.showIgnoringShortEdgeMode()
+    }
+
+    private fun revertToDefaultLocation() {
+        val defaultLocation = CamConfig.SettingValues.Default.STORAGE_LOCATION
+        if (camConfig.storageLocation != defaultLocation) {
+            activity.showMessage(activity.getString(R.string.reverted_to_default_directory))
+            camConfig.storageLocation = defaultLocation
+            showStorageLocation()
+        } else {
+            activity.showMessage(activity.getString(R.string.already_using_default_directory))
         }
-        dialog.setNegativeButton(R.string.no, null)
-        dialog.showIgnoringShortEdgeMode()
     }
 
     /** Reads every value from where it is stored; recording hides the section, as the old screen could not be opened then. */
@@ -131,28 +149,29 @@ class MoreSettings(private val activity: MainActivity, private val state: Camera
         }
     }
 
-    /** The menu's window takes no keyboard focus, so the number is typed in its own dialog; every way out commits. */
+    /** The number is typed in its own dialog; every way out commits it. */
     fun editPhotoQuality() {
-        val field = EditText(activity).apply {
-            inputType = InputType.TYPE_CLASS_NUMBER
-            setText(camConfig.photoQuality.toString())
-            filters = arrayOf(NumInputFilter(activity) { activity.showMessage(it) })
-            setSelection(text.length)
-        }
-        MaterialAlertDialogBuilder(activity)
-            .setTitle(R.string.image_quality)
-            .setView(field)
+        var text = camConfig.photoQuality.toString()
+        val builder = MaterialAlertDialogBuilder(activity).setTitle(R.string.image_quality)
+        val field = photoQualityView(
+            builder.context, text, dialogInk(builder.context),
+            onOutOfRange = {
+                activity.showMessage(
+                    activity.getString(R.string.photo_quality_number_limit, PHOTO_QUALITY_RANGE.first, PHOTO_QUALITY_RANGE.last),
+                )
+            },
+        ) { text = it }
+        builder.setView(field)
             .setPositiveButton(R.string.ok, null)
-            .setOnDismissListener { commitPhotoQuality(field.text.toString()) }
+            .setOnDismissListener { commitPhotoQuality(text) }
             .showIgnoringShortEdgeMode()
-        field.requestFocus()
+            .allowKeyboard()
     }
 
     fun commitPhotoQuality(text: String) {
-        // NumInputFilter keeps out-of-range values from being typed, but it cannot stop them being
-        // deleted into place: the empty replacement it returns to reject an edit is the very edit a
-        // deletion asks for, so deleting the leading digit of "10" leaves "0" behind. Committing
-        // that made ImageCapture reject the quality and crash the next bind.
+        // The field keeps out-of-range values from being typed, but a deletion is always taken: deleting
+        // the leading digit of "10" leaves "0" behind. Committing that made ImageCapture reject the
+        // quality and crash the next bind.
         val quality = photoQualityOf(text)
         if (quality == null) {
             activity.showMessage(activity.getString(R.string.invalid_photo_quality_value))
@@ -199,22 +218,27 @@ class MoreSettings(private val activity: MainActivity, private val state: Camera
 
     /** The model picker: the engine's live decision-model catalogue to tap, or any slug typed. */
     private fun pickImageModel() {
-        val field = EditText(activity).apply { setText(RecognitionPrefs.model(activity)); setSingleLine() }
+        var model = RecognitionPrefs.model(activity)
         Thread {
             val slugs = runCatching { ImageContentScanner(activity.applicationContext).models() }.getOrDefault(emptyList())
             activity.runOnUiThread {
                 if (activity.isFinishing || activity.isDestroyed) return@runOnUiThread
-                MaterialAlertDialogBuilder(activity)
-                    .setTitle(R.string.image_route_model)
-                    .setView(field)
-                    .setSingleChoiceItems(slugs.toTypedArray(), slugs.indexOf(field.text.toString())) { _, i -> field.setText(slugs[i]) }
+                val builder = MaterialAlertDialogBuilder(activity).setTitle(R.string.image_route_model)
+                builder.setView(modelPickerView(builder.context, model, slugs, dialogInk(builder.context)) { model = it })
                     .setPositiveButton(android.R.string.ok) { _, _ ->
-                        RecognitionPrefs.set(activity, RecognitionConfig.OPENROUTER, field.text.toString())
+                        RecognitionPrefs.set(activity, RecognitionConfig.OPENROUTER, model)
                         showImageRoute()
                     }
                     .setNegativeButton(android.R.string.cancel, null)
                     .showIgnoringShortEdgeMode()
+                    .allowKeyboard()
             }
         }.start()
+    }
+
+    /** A dialog whose view is composed does not ask for the keyboard on its own. */
+    private fun AlertDialog.allowKeyboard() {
+        window?.clearFlags(WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM)
+        window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
     }
 }
