@@ -1,6 +1,6 @@
 package com.diegonmarcos.cloudsuperintel
 
-import org.json.JSONObject
+import com.diegonmarcos.superapp.chat.json.*
 
 /** A channel as the chat client lists it: only what the marker needs. */
 data class ChannelInfo(val id: String, val name: String, val purpose: String)

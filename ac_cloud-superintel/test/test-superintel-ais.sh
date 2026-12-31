@@ -63,7 +63,7 @@ if "if (r.sample) null else src.get(" not in apis_kt: bad.append("A2 reveal does
 # A3
 SHAPES = [r"sk-ant-[A-Za-z0-9_-]{8,}", r"sk-or-[A-Za-z0-9_-]{8,}", r"sk-[A-Za-z0-9]{20,}", r"gh[pousr]_[A-Za-z0-9]{20,}", r"AKIA[0-9A-Z]{16}",
           r"xox[abprs]-[A-Za-z0-9-]{10,}", r"eyJ[A-Za-z0-9_-]{15,}\.[A-Za-z0-9_-]{15,}", r"Bearer\s+[A-Za-z0-9._-]{16,}", r"-----BEGIN [A-Z ]*PRIVATE KEY-----"]
-for dp, dn, fn in os.walk(os.path.join(app, "app/src/main")):
+for dp, dn, fn in [w for s_ in ("main", "commonMain") for w in os.walk(os.path.join(app, "app/src", s_))]:
     for f in fn:
         if f.endswith((".json", ".kt", ".xml", ".gradle")):
             t = read(os.path.join(dp, f))

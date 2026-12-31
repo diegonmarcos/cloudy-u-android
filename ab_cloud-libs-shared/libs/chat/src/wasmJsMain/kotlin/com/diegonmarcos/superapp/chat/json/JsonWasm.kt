@@ -92,6 +92,8 @@ actual fun JSONObject.optBoolean(name: String, fallback: Boolean): Boolean = boo
 actual fun JSONObject.optJSONObject(name: String): JSONObject? = map[name] as? JSONObject
 actual fun JSONObject.optJSONArray(name: String): JSONArray? = map[name] as? JSONArray
 actual fun JSONObject.getString(name: String): String = required(string(map[name]), name)
+actual fun JSONObject.getInt(name: String): Int = required(int(map[name]), name)
+actual fun JSONObject.getJSONObject(name: String): JSONObject = required(optJSONObject(name), name)
 actual fun JSONObject.getJSONArray(name: String): JSONArray = required(optJSONArray(name), name)
 
 actual fun JSONArray.put(value: Any?): JSONArray { list.add(wrap(value)); return this }

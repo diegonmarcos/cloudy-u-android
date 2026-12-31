@@ -42,7 +42,7 @@ feed = read(os.path.join(kt, "FeedBackend.kt")); comp = read(os.path.join(kt, "C
 # F1
 f = bj.get("topics", {}).get("feed", {})
 if f.get("path") != "/c3bot/feed" or not str(f.get("public_base", "")).startswith("https://") or f.get("service") != "c3-public-api": bad.append("F1 build.json::topics.feed does not declare the c3-public-api service, the https public_base and the /c3bot/feed path")
-for dp, dn, fn in os.walk(os.path.join(app, "app/src/main")):
+for dp, dn, fn in [w for s_ in ("main", "commonMain") for w in os.walk(os.path.join(app, "app/src", s_))]:
     for n in fn:
         if not n.endswith(".kt"): continue
         txt = read(os.path.join(dp, n))

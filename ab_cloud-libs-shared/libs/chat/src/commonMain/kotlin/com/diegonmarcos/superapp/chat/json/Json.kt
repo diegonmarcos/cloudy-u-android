@@ -37,6 +37,8 @@ expect fun JSONObject.optBoolean(name: String, fallback: Boolean): Boolean
 expect fun JSONObject.optJSONObject(name: String): JSONObject?
 expect fun JSONObject.optJSONArray(name: String): JSONArray?
 expect fun JSONObject.getString(name: String): String
+expect fun JSONObject.getInt(name: String): Int
+expect fun JSONObject.getJSONObject(name: String): JSONObject
 expect fun JSONObject.getJSONArray(name: String): JSONArray
 
 expect fun JSONArray.put(value: Any?): JSONArray

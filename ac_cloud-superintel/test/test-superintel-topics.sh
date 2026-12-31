@@ -48,7 +48,7 @@ if t.get("dm", {}).get("user") != "c3-bot": bad.append("T2 the direct chat is no
 
 # T3 / T4
 names = ["Questions", "Waiting", "Running", "c3-bot", "C3 Bot", "cloud-chat-group", "c3-bot--"]
-for dp, dn, fn in os.walk(os.path.join(app, "app/src/main")):
+for dp, dn, fn in [w for s_ in ("main", "commonMain") for w in os.walk(os.path.join(app, "app/src", s_))]:
     for f in fn:
         if not f.endswith(".kt"): continue
         txt = read(os.path.join(dp, f))
@@ -63,7 +63,7 @@ if "libs:chat" not in bj["modules"] or "project(':libs:chat')" not in script: ba
 be = read(os.path.join(kt, "ChatBackend.kt"))
 for need in ("MattermostSession.connect(", "MattermostLive(", "AccountClient.credential("):
     if need not in be: bad.append("T5 ChatBackend.kt does not use %s" % need)
-for dp, dn, fn in os.walk(os.path.join(app, "app/src/main")):
+for dp, dn, fn in [w for s_ in ("main", "commonMain") for w in os.walk(os.path.join(app, "app/src", s_))]:
     for f in fn:
         if f.endswith(".kt") and re.match(r"(Topic|Chat)", f) and re.search(r"HttpURLConnection|OkHttpClient|newWebSocket|java\.net\.URL\(", read(os.path.join(dp, f))): bad.append("T5 %s has its own HTTP or websocket client: the chat is libs:chat's" % f)
 cat = os.path.join(app, "..", "ab_cloud-libs-shared/libs/fleet-endpoints/src/main/kotlin/com/diegonmarcos/superapp/fleetendpoints/AppCredentialsContract.kt")

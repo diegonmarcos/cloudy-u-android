@@ -1,7 +1,6 @@
 package com.diegonmarcos.cloudsuperintel
 
-import org.json.JSONArray
-import org.json.JSONObject
+import com.diegonmarcos.superapp.chat.json.*
 
 /**
  * #2103 P3 THE OUTBOX of Topics: a message the owner wrote is kept here until its server takes it, shown in its chat as mine with its
@@ -13,7 +12,7 @@ object TopicsOutbox {
 
     data class Item(val id: String, val channelId: String, val text: String, val replyTo: String, val atMs: Long, val attempts: Int, val state: String)
 
-    fun encode(items: List<Item>): String = JSONObject().put("v", 1).put("items", JSONArray(items.map {
+    fun encode(items: List<Item>): String = JSONObject().put("v", 1).put("items", jsonArray(items.map {
         JSONObject().put("id", it.id).put("channel", it.channelId).put("text", it.text).put("reply_to", it.replyTo).put("at", it.atMs).put("attempts", it.attempts).put("state", it.state)
     })).toString()
 

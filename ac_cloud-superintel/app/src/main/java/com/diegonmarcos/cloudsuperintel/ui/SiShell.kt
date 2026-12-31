@@ -38,6 +38,7 @@ import com.diegonmarcos.cloudsuperintel.Decl
 import com.diegonmarcos.cloudsuperintel.R
 import com.diegonmarcos.cloudsuperintel.SiAi
 import com.diegonmarcos.cloudsuperintel.TopicsDecl
+import com.diegonmarcos.cloudsuperintel.baked
 import android.content.Intent
 import android.net.Uri
 import kotlinx.coroutines.Dispatchers

@@ -1,7 +1,6 @@
 package com.diegonmarcos.cloudsuperintel
 
-import org.json.JSONArray
-import org.json.JSONObject
+import com.diegonmarcos.superapp.chat.json.*
 
 /** One topic as a channel's marker line (grammar v1, ticket #2082) or as the default group declares it. */
 data class TopicMarker(
@@ -64,11 +63,6 @@ data class TopicsDecl(
         }
 
         val EMPTY = TopicsDecl("", 0, "{g}--{t}", "", "", emptyList(), emptyList(), emptyList())   // blank prefix: no line is a marker
-
-        /** The declaration baked into the APK. */
-        val baked: TopicsDecl by lazy {
-            runCatching { fromSections(String(java.util.Base64.getDecoder().decode(BuildConfig.UI_SECTIONS_B64))) }.getOrDefault(EMPTY)
-        }
 
         private fun JSONArray?.objects(): List<JSONObject> = if (this == null) emptyList() else (0 until length()).map { getJSONObject(it) }
         private fun JSONArray?.strings(): List<String> = if (this == null) emptyList() else (0 until length()).map { getString(it) }
