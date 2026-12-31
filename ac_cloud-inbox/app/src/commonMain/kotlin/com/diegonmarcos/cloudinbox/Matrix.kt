@@ -177,7 +177,8 @@ class Matrix(
     val deviceId: String get() = session.device
     val backup: Backup get() = crypto?.backup ?: Backup.Unknown
 
-    suspend fun recoveryKey(): String? = engine()?.recoveryKey()
+    /** The key of the key backup this device holds. */
+    suspend fun backupKey(): String? = engine()?.backupKey()
 
     /** Takes the room keys of the account's backup with its recovery key; the number taken. */
     suspend fun restoreKeys(key: String): Long {
@@ -375,6 +376,9 @@ class Matrix(
         if (sealed.isEmpty()) return PickedFile(file.name, file.mime, got)
         val info = parseJson(sealed)
         val cipher = keys?.cipher ?: throw ApiError(-1, "an encrypted file opens in the Android app")
+        if (info["v"].str != "v2" || info["key"]["alg"].str != "A256CTR") {
+            throw ApiError(-1, "${file.name} is encrypted in a way this app does not know: it was not opened")
+        }
         val clear = cipher.openFile(got, info["key"]["k"].str, info["iv"].str, info["hashes"]["sha256"].str)
             ?: throw ApiError(-1, "${file.name} is not the file that was sent: it was not opened")
         return PickedFile(file.name, file.mime, clear)
