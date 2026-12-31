@@ -27,6 +27,8 @@ data class World(
     val model: ModelRef? = null,
     /** #1694 how long (ms) the render check waits for this world before it calls a flat screen a failure; 0 = [RenderProbe.GRACE_MS] (world-rules.json grace_s). */
     val renderGraceMs: Long = 0L,
+    /** False when the site's headers refuse to be framed (data/probe-links.py via gen-store.py): the web page opens it in the tab ([Framing]). */
+    val framable: Boolean = true,
 )
 
 /**
@@ -135,6 +137,7 @@ object Store {
                 launchQueryCpu = if (o.has("launch_query_cpu")) o.str("launch_query_cpu") else null,
                 model = m,
                 renderGraceMs = o.long("render_grace_s") * 1000L,
+                framable = !o.has("framable") || o.bool("framable"),
             )
         }
     }

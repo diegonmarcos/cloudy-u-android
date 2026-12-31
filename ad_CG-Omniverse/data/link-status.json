@@ -9,22 +9,31 @@
     "https://activetheory.net/": {
       "status": "online",
       "checked": "2026-10-31",
-      "detail": "HTTP 200"
+      "detail": "HTTP 200",
+      "framable": false
     },
     "https://beinternetawesome.withgoogle.com/en_us/interland": {
       "status": "online",
       "checked": "2026-10-31",
-      "detail": "HTTP 200"
+      "detail": "HTTP 200",
+      "framable": false
     },
     "https://bruno-simon.com/": {
       "status": "online",
       "checked": "2026-10-31",
       "detail": "HTTP 200"
     },
+    "https://floor796.com": {
+      "status": "online",
+      "checked": "2026-12-31",
+      "detail": "HTTP 200",
+      "framable": false
+    },
     "https://lusion.co/": {
       "status": "online",
       "checked": "2026-10-31",
-      "detail": "HTTP 200"
+      "detail": "HTTP 200",
+      "framable": false
     },
     "https://messenger.abeto.co/": {
       "status": "online",
@@ -54,7 +63,8 @@
     "https://persepolis.getty.edu/": {
       "status": "online",
       "checked": "2026-10-31",
-      "detail": "HTTP 200"
+      "detail": "HTTP 200",
+      "framable": false
     },
     "https://staratlas.com/": {
       "status": "online",

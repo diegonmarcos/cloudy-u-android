@@ -113,6 +113,7 @@ def generate(text, links=None, rules=None, models=None):
         })
     if not entries: raise SystemExit("fwa.md: no rows")
     for e in entries:
+        if links.get(e["url"], {}).get("framable") is False: e["framable"] = False
         r = rules.get(e["id"])
         if r is None: continue
         if r.get("grace_s"): e["render_grace_s"] = r["grace_s"]   # #1694 how long the render check waits for a heavy world (applies even when the query rule is off)

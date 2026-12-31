@@ -8,7 +8,7 @@ no such host) or `unverified` (the probe could not tell: an egress proxy refused
 from the proxy or a refused tunnel, a TLS failure, anything unknown). Unverified is never reported as offline. gen-store.py merges
 these into store.json; the Store shows Offline and Unverified badges from them. Re-run it to refresh the dates.
 """
-import concurrent.futures, datetime, json, os, socket, ssl, sys, urllib.error, urllib.request
+import concurrent.futures, datetime, json, os, re, socket, ssl, sys, urllib.error, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "link-status.json")
@@ -16,6 +16,16 @@ UA = "Mozilla/5.0 (Linux; Android 14) CG-Omniverse link check"
 
 
 GONE = (404, 410)
+REFUSES = set()   # urls whose headers refuse framing: the web page opens those in the tab instead
+
+
+def refuses_framing(headers):
+    """A frame-ancestors directive overrides X-Frame-Options."""
+    if headers is None: return False
+    csp = ";".join(getattr(headers, "get_all", lambda k: [headers.get(k) or ""])("content-security-policy") or [])
+    ancestors = [d.split()[1:] for d in re.split("[;,]", csp.lower()) if d.split()[:1] == ["frame-ancestors"]]
+    if ancestors: return any("*" not in a and "https:" not in a for a in ancestors)
+    return bool(headers.get("x-frame-options"))
 
 
 def classify_http(code):
@@ -27,11 +37,13 @@ def probe(url, timeout):
     req = urllib.request.Request(url, headers={"User-Agent": UA}, method="GET")
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
+            if refuses_framing(getattr(r, "headers", None)): REFUSES.add(url)
             return classify_http(r.status)
     except urllib.error.HTTPError as e:
         body = (e.read(400) or b"").decode("utf-8", "replace").lower()
         if e.code in (407,) or (e.code in (403, 405) and "proxy" in (body + str(e.headers).lower())):
             return "unverified", "proxy %d" % e.code
+        if refuses_framing(e.headers): REFUSES.add(url)
         return classify_http(e.code)
     except urllib.error.URLError as e:
         r = e.reason
@@ -61,7 +73,7 @@ def main():
     with concurrent.futures.ThreadPoolExecutor(8) as ex:
         results = dict(zip(urls, ex.map(lambda u: probe(u, timeout), urls)))
     out = {"_doc": "Written by data/probe-links.py - DO NOT EDIT by hand. status online|offline|unverified per Store link, checked = probe date.",
-           "links": {u: {"status": s, "checked": today, "detail": d} for u, (s, d) in sorted(results.items())}}
+           "links": {u: {"status": s, "checked": today, "detail": d, **({"framable": False} if u in REFUSES else {})} for u, (s, d) in sorted(results.items())}}
     open(OUT, "w", encoding="utf-8").write(json.dumps(out, indent=2, ensure_ascii=False) + "\n")
     for u, (s, d) in sorted(results.items(), key=lambda x: x[1][0]):
         print("%-8s %-60s %s" % (s, u, d))

@@ -22,6 +22,7 @@ data class GalaxyWorld(
     val bundle: String = "",
     val sha256: String = "",
     val credit: String = "",
+    val framable: Boolean = true,
 ) {
     val isBundle: Boolean get() = source == GalaxyList.BUNDLE && bundle.startsWith("https://") && sha256.startsWith("https://")
 }
@@ -52,6 +53,7 @@ object GalaxyList {
             GalaxyWorld(
                 id = it.str("id"), name = it.str("name"), group = it.str("group"), url = it.str("url"), source = it.str("source"),
                 bundle = it.str("bundle"), sha256 = it.str("sha256"), credit = it.str("credit"),
+                framable = !it.has("framable") || it.bool("framable"),
             )
         }.filter { ID.matches(it.id) && it.url.startsWith("https://") && (it.group == GALAXYS || it.group == FAVS) }.distinctBy { it.id }
     }
@@ -63,7 +65,7 @@ object GalaxyList {
             list.forEach { w ->
                 add(buildJsonObject {
                     put("id", w.id); put("name", w.name); put("group", w.group); put("url", w.url); put("source", w.source)
-                    put("bundle", w.bundle); put("sha256", w.sha256); put("credit", w.credit)
+                    put("bundle", w.bundle); put("sha256", w.sha256); put("credit", w.credit); put("framable", w.framable)
                 })
             }
         })
@@ -88,7 +90,7 @@ object GalaxyList {
     fun catalogue(store: List<World>, list: List<GalaxyWorld>): List<World> {
         val have = store.map { it.id }.toSet()
         return store + list.filter { it.id !in have }.map {
-            World(id = it.id, name = it.name, url = it.url, type = "Website", dimension = "3D", framework = "", stack = emptyList(), vr = false, description = "")
+            World(id = it.id, name = it.name, url = it.url, type = "Website", dimension = "3D", framework = "", stack = emptyList(), vr = false, description = "", framable = it.framable)
         }
     }
 }

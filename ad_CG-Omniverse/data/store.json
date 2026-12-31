@@ -36,7 +36,8 @@
       "description": "The breathtaking portfolio of creative studio Lusion, featuring mind-bending real-time rendering.",
       "status": "online",
       "checked": "2026-10-31",
-      "wayback": "https://web.archive.org/web/2020/https://lusion.co/"
+      "wayback": "https://web.archive.org/web/2020/https://lusion.co/",
+      "framable": false
     },
     {
       "id": "pioneer-corn-revolutionized",
@@ -162,7 +163,8 @@
       "description": "The benchmark-setting portfolio site for one of the world's best digital production agencies.",
       "status": "online",
       "checked": "2026-10-31",
-      "wayback": "https://web.archive.org/web/2020/https://activetheory.net/"
+      "wayback": "https://web.archive.org/web/2020/https://activetheory.net/",
+      "framable": false
     },
     {
       "id": "the-cool-club-x-fwa",
@@ -214,9 +216,10 @@
       ],
       "vr": false,
       "description": "A huge hand-drawn animated sci-fi scene of life on the 796th floor of a space station, explored by panning and zooming.",
-      "status": "unverified",
-      "checked": "",
+      "status": "online",
+      "checked": "2026-12-31",
       "wayback": "https://web.archive.org/web/2020/https://floor796.com",
+      "framable": false,
       "render_grace_s": 240
     },
     {
@@ -307,7 +310,8 @@
       "description": "A beautifully designed, multi-level 3D web game by Google teaching kids internet safety.",
       "status": "online",
       "checked": "2026-10-31",
-      "wayback": "https://web.archive.org/web/2020/https://beinternetawesome.withgoogle.com/en_us/interland"
+      "wayback": "https://web.archive.org/web/2020/https://beinternetawesome.withgoogle.com/en_us/interland",
+      "framable": false
     },
     {
       "id": "kode-sports-club",
@@ -467,7 +471,8 @@
       "description": "A stunning WebGL/WebVR historical reconstruction of the ancient city, supported by the Getty.",
       "status": "online",
       "checked": "2026-10-31",
-      "wayback": "https://web.archive.org/web/2020/https://persepolis.getty.edu/"
+      "wayback": "https://web.archive.org/web/2020/https://persepolis.getty.edu/",
+      "framable": false
     },
     {
       "id": "bear-71-vr",
