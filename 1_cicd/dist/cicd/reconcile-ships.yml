@@ -1,8 +1,8 @@
-name: "Ship reconcile (#2304/#2317: stale apps in waves of 5, halt on the first failure; #2307: one re-run of a stale red verify)"
+name: "Ship reconcile (#2304/#2317: stale apps in waves of 5, a failed app is left out; #2307: one re-run of a stale red verify)"
 
 # A push that would start more app ships than the fan-out budget (5) starts none of them (the `wave` job of every ship). This
 # queues every app whose published build commit misses a change to its watched and hashed inputs, dispatches at most 5, waits
-# for them to be green, then the next 5. The first failure halts the queue and raises one error. It runs on every push, after
+# for them to be green, then the next 5. A failed app is left out and raises one error; a red wave ends that run. It runs on every push, after
 # the lib ship and every three hours. Logic and tests: cloud-android-ship-reconcile.py, ship-reconcile.test.sh.
 # Same repository only, so GITHUB_TOKEN is enough (repository_dispatch and workflow_dispatch are its two allowed triggers).
 
