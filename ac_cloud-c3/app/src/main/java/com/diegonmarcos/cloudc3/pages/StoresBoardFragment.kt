@@ -103,7 +103,7 @@ class StoresBoardFragment : KitComposeFragment() {
             } else {
                 StoresStore.refresh(ctx, keys, force = false)
                 // #2435 a clone Drive is making: ask again until it is there
-                while (page.startsWith("tickets_") && TicketSources.clone(StoresStore.reads[TicketSources.DRIVE_STATE]?.body)?.cloning == true) {
+                while ((page.startsWith("tickets_") || page.startsWith("roadmap_")) && TicketSources.clone(StoresStore.reads[TicketSources.DRIVE_STATE]?.body)?.cloning == true) {
                     delay(CLONE_POLL_MS)
                     StoresStore.refresh(ctx, keys, force = true)
                 }
@@ -202,7 +202,7 @@ class StoresBoardFragment : KitComposeFragment() {
     companion object {
         private const val ARG_PAGE = "stores_page"
         private const val CLONE_POLL_MS = 5_000L
-        /** [page] is one of workflows, commits, queues, builds, containers, releases, images, tickets_open, tickets_all, tickets_owner, tickets_phone, tickets_done, agents_active, agents_idle, agents_history. */
+        /** [page] is one of workflows, commits, queues, builds, containers, releases, images, tickets_summary, tickets_hold, tickets_backlog, tickets_history, roadmap_items, roadmap_project, roadmap_repo, roadmap_category, roadmap_family, roadmap_scope, roadmap_priority, roadmap_timeline, agents_active, agents_idle, agents_history. */
         fun newInstance(page: String) = StoresBoardFragment().apply { arguments = Bundle().apply { putString(ARG_PAGE, page) } }
     }
 }

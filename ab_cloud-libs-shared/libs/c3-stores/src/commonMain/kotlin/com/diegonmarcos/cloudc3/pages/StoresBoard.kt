@@ -57,7 +57,16 @@ object StoresBoard {
         val choices: List<Pair<String, String>> = emptyList(), val choice: String = "",
         /** #2330 rows nested under this one (an agent session's subagents): drawn below it, counted like rows. */
         val children: List<Row> = emptyList(),
+        /** #2509 a progress bar under the row: (kind of [BAR_KINDS], count); empty = none. */
+        val bar: List<Pair<String, Int>> = emptyList(),
     )
+
+    /** #2509 one tappable count: a tap lists the rows whose meta["f_<key of its group>"] holds [id]. */
+    data class Tile(val id: String, val label: String, val count: Int, val tone: Tone = Tone.NONE)
+    data class TileGroup(val key: String, val title: String, val note: String, val tiles: List<Tile>)
+
+    /** #2509 the kinds of a progress bar segment, in the order they are drawn. */
+    val BAR_KINDS = listOf("done", "doing", "idle", "hold")
 
     /** One read of one source: [body] is the answer (the kept copy when [error] is set), [at] when that body was taken (ms), [error] the real failure of the last refresh. */
     data class Read(
@@ -97,6 +106,11 @@ object StoresBoard {
         val sections: List<String> = emptyList(),
         /** #2480 more toggle rows: (key, (id, word)); a row is in one when its meta["f_<key>"] is the id. One of each can be on. */
         val filters: List<Pair<String, List<Pair<String, String>>>> = emptyList(),
+        /** #2509 sections of tappable counts drawn above the list; while there are any, rows are listed only once one is picked or a search is typed. */
+        val tiles: List<TileGroup> = emptyList(),
+        /** #2509 true: a view does not regroup the rows, it lists those whose meta["v"] is its id; [view] is the one shown first. */
+        val split: Boolean = false,
+        val view: String = "",
     ) {
         /** #2330 every row of the page, the nested ones too. */
         val all: List<Row> get() = rows.flatMap { listOf(it) + it.children }

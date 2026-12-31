@@ -3615,36 +3615,84 @@
    "label": "Stores",
    "children": [
     {
+     "id": "roadmaps",
+     "label": "RoadMaps",
+     "children": [
+      {
+       "id": "stores_roadmap_items",
+       "label": "Items",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "stores_roadmap_project",
+       "label": "By project",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "stores_roadmap_repo",
+       "label": "By repo",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "stores_roadmap_category",
+       "label": "By category",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "stores_roadmap_family",
+       "label": "By family",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "stores_roadmap_scope",
+       "label": "By scope",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "stores_roadmap_priority",
+       "label": "By priority",
+       "api": [],
+       "mcp": []
+      },
+      {
+       "id": "stores_roadmap_timeline",
+       "label": "Timeline",
+       "api": [],
+       "mcp": []
+      }
+     ]
+    },
+    {
      "id": "tickets",
      "label": "Tickets",
      "children": [
       {
-       "id": "stores_tickets_open",
-       "label": "Open",
+       "id": "stores_tickets_summary",
+       "label": "Summary",
        "api": [],
        "mcp": []
       },
       {
-       "id": "stores_tickets_all",
-       "label": "All",
+       "id": "stores_tickets_hold",
+       "label": "On Hold",
        "api": [],
        "mcp": []
       },
       {
-       "id": "stores_tickets_owner",
-       "label": "Owner-pending",
+       "id": "stores_tickets_backlog",
+       "label": "Backlog",
        "api": [],
        "mcp": []
       },
       {
-       "id": "stores_tickets_phone",
-       "label": "Awaiting phone check",
-       "api": [],
-       "mcp": []
-      },
-      {
-       "id": "stores_tickets_done",
-       "label": "Completed",
+       "id": "stores_tickets_history",
+       "label": "History",
        "api": [],
        "mcp": []
       }

@@ -178,9 +178,10 @@ class StoresFeedsTest {
                 listOfNotNull(
                     "${c.id} in $name".takeIf { name != c.stage },
                     "${c.id} is ${r.meta["f_state"]}".takeIf { r.meta["f_state"] != c.state },
-                    "${c.id} has no state chip".takeIf { r.badges.firstOrNull() != words[c.state] },
-                    "${c.id} lost its status".takeIf { c.status !in r.badges || c.status !in r.chips },
-                    "${c.id} lost a link".takeIf { r.badges.size != c.links.size + 2 },
+                    "${c.id} has no state chip".takeIf { "STATE ${words[c.state]}" !in r.badges },
+                    "${c.id} has no stage badge".takeIf { "STAGE ${name.substringAfter(' ')}" !in r.badges },
+                    "${c.id} lost its status".takeIf { "STATUS ${c.status}" !in r.badges || c.status !in r.chips },
+                    "${c.id} lost a link".takeIf { r.badges.size != c.links.size + 4 },
                     "${c.id} has no switcher".takeIf { r.choices != StoresTickets.STAGES || StoresTickets.STAGES.toMap()[r.choice] != name },
                 )
             }
@@ -192,7 +193,7 @@ class StoresFeedsTest {
         val b = grouped()
         assertEquals(emptyList<String>(), stageFaults(b))
         assertEquals(StoresTickets.GROUPS, StoresBoard.sectioned(b.sections, StoresBoard.grouped(b.rows)).map { it.first })
-        assertEquals(listOf("stage", "state"), b.filters.map { it.first })
+        assertEquals(listOf("page", "stage", "state"), b.filters.map { it.first })
         // the project grouping of the previous page is still a view, and no raw status, filter pill or flag went away
         assertEquals(listOf("Cloudy"), b.rows.map { it.meta["project"] }.distinct())
         assertEquals(cases.map { it.status }, b.rows.map { r -> r.facts.first { it.key == "status" }.value })

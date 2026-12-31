@@ -69,6 +69,8 @@ object StoresBoardTags {
     fun flag(id: String) = "stores_flag_$id"
     fun pick(key: String, id: String) = "stores_pick_${key}_$id"
     fun switch(row: String) = "stores_switch_$row"
+    fun bar(row: String) = "stores_bar_$row"
+    fun tile(key: String, id: String) = "stores_tile_${key}_$id"
     const val SEARCH = "stores_search"
     const val BUTTON = "stores_button"
     fun row(id: String) = "stores_row_$id"
@@ -150,13 +152,13 @@ private fun BoardHeader(ui: StoresUi, filter: String?, onFilter: (String?) -> Un
             if (b.stamp.errors.size > MAX_ERRORS) Caption("and ${b.stamp.errors.size - MAX_ERRORS} more sources failed", p.warn)
         }
         if (ui.note.isNotBlank()) Caption(ui.note, p.warn, StoresBoardTags.ACTION_NOTE)
-        Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = KitStoreRow.gap)) {
+        if (b.tiles.isEmpty() && !b.split) Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = KitStoreRow.gap)) {
             CountPill("All ${b.states.sumOf { b.count(it.first) }}", filter == null, StoresBoardTags.filter(null)) { onFilter(null) }
             b.states.forEach { (id, word) -> CountPill("$word ${b.count(id)}", filter == id, StoresBoardTags.filter(id)) { onFilter(if (filter == id) null else id) } }
         }
         // #2210 the view modes (All | By repo)
         if (b.views.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = KitStoreRow.tight)) {
-            b.views.forEach { (id, word) -> CountPill(word, (view ?: b.views.first().first) == id, StoresBoardTags.view(id)) { onView(id) } }
+            b.views.forEach { (id, word) -> CountPill(word, (view ?: b.view.ifBlank { b.views.first().first }) == id, StoresBoardTags.view(id)) { onView(id) } }
         }
         // #2210 the group chips (Pipeline, Tests, Guards, ...) under the state chips
         if (b.chips.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = KitStoreRow.tight)) {
@@ -168,8 +170,10 @@ private fun BoardHeader(ui: StoresUi, filter: String?, onFilter: (String?) -> Un
         }
         b.filters.forEach { (key, words) ->
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = KitStoreRow.tight)) {
+                // #2509 the stage sub-tabs and the ticket lists start with All
+                if (key == "stage" || key == "page") CountPill("All ${b.all.size}", picked[key] == null, StoresBoardTags.pick(key, "all")) { onPick(picked - key) }
                 words.forEach { (id, word) ->
-                    CountPill("$word ${b.all.count { it.meta["f_$key"] == id }}", picked[key] == id, StoresBoardTags.pick(key, id)) { onPick(if (picked[key] == id) picked - key else picked + (key to id)) }
+                    CountPill("$word ${b.all.count { id in it.meta["f_$key"].orEmpty().split(' ') }}", picked[key] == id, StoresBoardTags.pick(key, id)) { onPick(if (picked[key] == id) picked - key else picked + (key to id)) }
                 }
             }
         }
@@ -203,14 +207,16 @@ fun StoresRowView(r: StoresBoard.Row, onChoose: (String) -> Unit = {}, onClick: 
             Column(Modifier.weight(1f)) {
                 Text(r.title, color = p.textPrimary, fontSize = KitStoreRow.title, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(r.reason, color = if (loud) ink(r.tone) else p.textSecondary, fontSize = KitStoreRow.caption, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (r.bar.isNotEmpty()) StageBar(r.bar, StoresBoardTags.bar(r.id))
                 if (r.badges.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState())) {
-                    r.badges.forEach { badge ->
-                        Text(badge, color = p.textSecondary, fontSize = KitStoreRow.caption, maxLines = 1,
+                    // #2509 STAGE is the switcher itself when the row has one
+                    r.badges.filterNot { r.choices.isNotEmpty() && it.startsWith("STAGE ") }.forEach { badge ->
+                        Text(badge, color = when { badge.startsWith("STATE ") -> ink(r.tone); badge.startsWith("STAGE ") || badge == "STATUS on_hold" -> p.accent; else -> p.textSecondary }, fontSize = KitStoreRow.caption, maxLines = 1,
                             modifier = Modifier.padding(end = KitStoreRow.tight).border(1.dp, p.hairline, RoundedCornerShape(KitStoreRow.gap)).padding(horizontal = KitStoreRow.tight))
                     }
                     if (r.choices.isNotEmpty()) Box {
                         var menu by remember { mutableStateOf(false) }
-                        Text(r.choices.firstOrNull { it.first == r.choice }?.second.orEmpty() + " \u25BE", color = p.accent, fontSize = KitStoreRow.caption, maxLines = 1,
+                        Text("STAGE " + r.choices.firstOrNull { it.first == r.choice }?.second.orEmpty() + " \u25BE", color = p.accent, fontSize = KitStoreRow.caption, maxLines = 1,
                             modifier = Modifier.border(1.dp, p.accent, RoundedCornerShape(KitStoreRow.gap)).clickable { menu = true }.padding(horizontal = KitStoreRow.tight).testTag(StoresBoardTags.switch(r.id)))
                         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                             r.choices.forEach { (id, word) -> DropdownMenuItem(text = { Text(word) }, onClick = { menu = false; if (id != r.choice) onChoose(id) }) }
@@ -222,6 +228,39 @@ fun StoresRowView(r: StoresBoard.Row, onChoose: (String) -> Unit = {}, onClick: 
             Text("\u203A", color = p.textSecondary, fontSize = KitStoreRow.title, modifier = Modifier.padding(start = KitStoreRow.gap))
         }
         Box(Modifier.fillMaxWidth().padding(start = KitStoreRow.padH).height(1.dp).background(p.hairline))
+    }
+}
+
+@Composable
+private fun StageBar(bar: List<Pair<String, Int>>, tag: String) {
+    val p = LocalKitPalette.current
+    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).testTag(tag)) {
+        bar.filter { it.second > 0 }.forEach { (kind, n) ->
+            Box(Modifier.weight(n.toFloat()).height(8.dp).background(when (kind) { "done" -> p.ok; "doing" -> p.accent; "hold" -> p.warn; else -> p.textSecondary }))
+        }
+    }
+}
+
+/** #2509 one section of the summary: a title, what it counts, and three tappable counts to a line. */
+@Composable
+private fun TileSection(g: StoresBoard.TileGroup, on: String?, onPick: (String) -> Unit) {
+    val p = LocalKitPalette.current
+    val shape = RoundedCornerShape(KitStoreRow.gap)
+    Column(Modifier.fillMaxWidth().padding(horizontal = KitStoreRow.padH, vertical = KitStoreRow.tight)) {
+        Text(g.title, color = p.accent, fontSize = KitStoreRow.meta, fontWeight = FontWeight.Bold)
+        Caption(g.note)
+        g.tiles.chunked(3).forEach { line ->
+            Row(Modifier.fillMaxWidth().padding(top = KitStoreRow.tight)) {
+                line.forEach { t ->
+                    Column(Modifier.weight(1f).padding(end = KitStoreRow.tight).background(if (on == t.id) p.surfaceSelected else p.surface, shape)
+                        .border(1.dp, if (on == t.id) p.accent else p.hairline, shape).clickable { onPick(t.id) }.padding(KitStoreRow.gap).testTag(StoresBoardTags.tile(g.key, t.id))) {
+                        Text(t.count.toString(), color = if (t.tone == StoresBoard.Tone.NONE) p.textPrimary else ink(t.tone), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                        Text(t.label, color = p.textSecondary, fontSize = KitStoreRow.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+                repeat(3 - line.size) { Box(Modifier.weight(1f)) }
+            }
+        }
     }
 }
 
@@ -325,9 +364,13 @@ fun StoresBoardScreen(
     // the first view is the rows as given; every other one regroups by its meta key, in the order of meta["ord_<view>"] when the rows carry it
     val regroup = view != null && view != b.views.firstOrNull()?.first
     val groupKey = view ?: b.views.firstOrNull()?.first
-    val shown = remember(b.rows, filter, chip, flag, picked, regroup, groupKey, query) {
+    // #2509 the view of a split board picks its rows; a tiles board lists nothing until a count is picked or a search typed
+    val part = view ?: b.view.ifBlank { b.views.firstOrNull()?.first.orEmpty() }
+    val unpicked = b.tiles.isNotEmpty() && picked.isEmpty() && query.isBlank()
+    val shown = remember(b.rows, filter, chip, flag, picked, regroup, groupKey, query, part) {
         val from = if (groupKey in b.flatViews) b.all.map { it.copy(children = emptyList()) } else b.rows
-        val kept = StoresBoard.nested(from, filter, query) { (chip == null || it.meta["chip"] == chip) && (flag == null || flag in it.meta["flags"].orEmpty().split(' ')) && picked.all { (k, v) -> it.meta["f_$k"] == v } }
+        val kept = if (unpicked) emptyList() else StoresBoard.nested(from, filter, query) { (chip == null || it.meta["chip"] == chip) && (flag == null || flag in it.meta["flags"].orEmpty().split(' ')) && picked.all { (k, v) -> v in it.meta["f_$k"].orEmpty().split(' ') } && (!b.split || b.views.isEmpty() || it.meta["v"] == part) }
+        if (b.split) return@remember StoresBoard.grouped(kept)
         val moved = kept.map { if (regroup) it.copy(group = it.meta[groupKey] ?: it.state) else it }
         val groups = StoresBoard.grouped(if (regroup) moved.sortedBy { it.meta["ord_$groupKey"].orEmpty() } else moved)
         if (regroup) groups else StoresBoard.sectioned(b.sections, groups)
@@ -336,6 +379,9 @@ fun StoresBoardScreen(
         BoardHeader(ui, filter, { filter = it }, onRefresh, { onLine("button") }, chip, { chip = it }, view, { view = it }, query, { query = it; onQuery(it) }, flag, { flag = it }, picked, { picked = it })
         LazyColumn(Modifier.fillMaxWidth().weight(1f).testTag(StoresBoardTags.LIST)) {
             item { top() }
+            b.tiles.forEach { g ->
+                item { TileSection(g, picked[g.key]) { id -> picked = if (picked[g.key] == id) emptyMap() else mapOf(g.key to id) } }
+            }
             shown.forEach { (group, rows) ->
                 if (group.isNotBlank()) item { GroupHeader(group, rows, b.states, b.foldable, group in folded, !regroup && b.sections.isNotEmpty()) { folded = if (group in folded) folded - group else folded + group } }
                 val hidden = b.foldable && group in folded
@@ -350,7 +396,7 @@ fun StoresBoardScreen(
                         modifier = Modifier.fillMaxWidth().clickable { expanded = expanded + group }.padding(horizontal = KitStoreRow.padH, vertical = KitStoreRow.tight).testTag(StoresBoardTags.group(group) + ":more"))
                 }
             }
-            if (shown.all { it.second.isEmpty() }) item {
+            if (!unpicked && shown.all { it.second.isEmpty() }) item {
                 Text(if (b.rows.isEmpty()) b.empty.ifBlank { "Nothing to list yet." } else "No row is in this state.", color = LocalKitPalette.current.textSecondary, fontSize = KitStoreRow.body,
                     modifier = Modifier.padding(KitStoreRow.padH).testTag(StoresBoardTags.EMPTY))
             }

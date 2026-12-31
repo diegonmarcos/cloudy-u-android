@@ -23,7 +23,8 @@ object StoresPages {
             "bin" -> loadedRepos.map { StoresBoard.releasesAll(it) }
             "images" -> listOf(shipKey) + vms.map { StoresBoard.installed(it) } + opened
             // #2219 the manifest first, the shards it names after it; #2274 the text shards while searching, then the files of the opened tickets
-            "tickets_open", "tickets_all", "tickets_owner", "tickets_phone", "tickets_done" -> StoresTickets.keys(reads[StoresTickets.MANIFEST]?.body, page.removePrefix("tickets_"), searching) + StoresTickets.RUN_KEYS + opened
+            "tickets_summary", "tickets_hold", "tickets_backlog", "tickets_history", "tickets_open", "tickets_all", "tickets_owner", "tickets_phone", "tickets_done" -> StoresTickets.keys(reads[StoresTickets.MANIFEST]?.body, page.removePrefix("tickets_"), searching) + StoresTickets.RUN_KEYS + opened
+            in StoresRoadmap.PAGES -> StoresTickets.keys(reads[StoresTickets.MANIFEST]?.body, "history", false) + StoresTickets.RUN_KEYS + opened
             "agents_active", "agents_idle", "agents_history" -> listOf(StoresAgents.SOURCE)
             "memory" -> listOf(StoresMemory.SCHEMA, StoresMemory.ENTRIES)
             else -> emptyList()
@@ -49,7 +50,8 @@ object StoresPages {
                 val inst = vms.mapNotNull { id -> StoresHostApi.parseInstalled(reads[StoresBoard.installed(id)]?.body ?: "")?.let { id to it } }.toMap()
                 StoresBoard.imagesBoard(StoresPipeline.imageBinaries(StoresLive.decls(), feed, inst), packages(), reads, listOf("/ship/progress" to shipKey) + vms.map { "$it installed" to StoresBoard.installed(it) }, now)
             }
-            "tickets_open", "tickets_all", "tickets_owner", "tickets_phone", "tickets_done" -> StoresTickets.board(page.removePrefix("tickets_"), reads, now)
+            "tickets_summary", "tickets_hold", "tickets_backlog", "tickets_history", "tickets_open", "tickets_all", "tickets_owner", "tickets_phone", "tickets_done" -> StoresTickets.board(page.removePrefix("tickets_"), reads, now)
+            in StoresRoadmap.PAGES -> StoresRoadmap.board(page.removePrefix("roadmap_"), reads, now)
             "agents_active", "agents_idle", "agents_history" -> StoresAgents.board(page.removePrefix("agents_"), reads, now)
             "memory" -> StoresMemory.board(reads, now)
             else -> StoresBoard.Board(page, "Unknown Stores page $page", emptyList(), emptyList(), StoresBoard.Stamp(0L, emptyList(), false))

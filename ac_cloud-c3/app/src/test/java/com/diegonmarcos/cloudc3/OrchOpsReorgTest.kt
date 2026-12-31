@@ -89,7 +89,7 @@ class OrchOpsReorgTest {
     fun `Stores is the second bottom tab with the orchestration pages, Dagu, the release table and the GHCR table`() {
         assertEquals(listOf("infra", "network", "projects", "agi", "stores", "ops"), nav.bottomNav)
         assertNull("observ is off the bar and no longer a section", nav.section("observ"))
-        assertEquals(listOf("stores_tickets_open", "stores_tickets_all", "stores_tickets_owner", "stores_tickets_phone", "stores_tickets_done", "stores_agents_active", "stores_agents_idle", "stores_agents_history", "stores_commits", "stores_workflows", "stores_queues", "stores_builds", "stores_releases", "stores_images", "stores_bin", "stores_deploy_actions", "stores_deployments", "stores_js", "stores_wasm", "stores_bin_apk", "stores_bin_deb"), nav.section("stores")!!.pages.map { it.id })
+        assertEquals(listOf("stores_tickets_summary", "stores_tickets_hold", "stores_tickets_backlog", "stores_tickets_history", "stores_roadmap_items", "stores_roadmap_project", "stores_roadmap_repo", "stores_roadmap_category", "stores_roadmap_family", "stores_roadmap_scope", "stores_roadmap_priority", "stores_roadmap_timeline", "stores_agents_active", "stores_agents_idle", "stores_agents_history", "stores_commits", "stores_workflows", "stores_queues", "stores_builds", "stores_releases", "stores_images", "stores_bin", "stores_deploy_actions", "stores_deployments", "stores_js", "stores_wasm", "stores_bin_apk", "stores_bin_deb"), nav.section("stores")!!.pages.map { it.id })
     }
 
     @Test
@@ -97,7 +97,7 @@ class OrchOpsReorgTest {
         assertFalse("orch_infrastructure is back in Stores", nav.section("stores")!!.pages.any { it.id == "orch_infrastructure" })
         assertEquals(Target("containers", "all_table"), C3Nav.resolve(nav, aliases, "orch_infrastructure"))
         assertEquals(Target("containers", "all_table"), C3Nav.resolve(nav, aliases, "infrastructure"))
-        assertEquals("Stores has the nine #2208 pages plus the five of Tickets and Agents (#2219) and three more Tickets pages (#2274), plus the Deploys tabs Actions, Containers, Webapps-Js, Webapps-Wasm, Bin-Apk and Bin-Deb (#2481)", 21, nav.section("stores")!!.pages.size)
+        assertEquals("Stores has the nine #2208 pages plus the five of Tickets and Agents (#2219) and three more Tickets pages (#2274), plus the Deploys tabs Actions, Containers, Webapps-Js, Webapps-Wasm, Bin-Apk and Bin-Deb (#2481); #2509 made the five Tickets pages four and added the eight of RoadMaps", 28, nav.section("stores")!!.pages.size)
     }
 
     private fun orchSection() = ui()["sections"]!!.jsonArray.map { it.jsonObject }.first { it["id"]!!.jsonPrimitive.content == "stores" }
@@ -106,13 +106,14 @@ class OrchOpsReorgTest {
     @Test
     fun `#2168 every Stores page appears exactly once, in three groups Pipeline, Releases and Deployments`() {
         val st = nav.section("stores")!!
-        assertEquals(listOf("Tickets", "Agents", "Pipeline", "Releases", "Deploys"), st.groups.map { it.label })
-        assertEquals(listOf("stores_tickets_open", "stores_tickets_all", "stores_tickets_owner", "stores_tickets_phone", "stores_tickets_done"), st.groups[0].pages.map { it.id })
-        assertEquals(listOf("stores_agents_active", "stores_agents_idle", "stores_agents_history"), st.groups[1].pages.map { it.id })
-        assertEquals(listOf("stores_commits", "stores_workflows", "stores_queues", "stores_builds"), st.groups[2].pages.map { it.id })
-        assertEquals(listOf("stores_releases", "stores_images", "stores_bin"), st.groups[3].pages.map { it.id })
-        assertEquals(listOf("stores_deploy_actions", "stores_deployments", "stores_js", "stores_wasm", "stores_bin_apk", "stores_bin_deb"), st.groups[4].pages.map { it.id })
-        assertEquals("every page is in exactly one group", st.pages.map { it.id }, st.groups.flatMap { g -> g.pages.map { it.id } })
+        assertEquals(listOf("RoadMaps", "Tickets", "Agents", "Pipeline", "Releases", "Deploys"), st.groups.map { it.label })
+        assertEquals(listOf("stores_roadmap_items", "stores_roadmap_project", "stores_roadmap_repo", "stores_roadmap_category", "stores_roadmap_family", "stores_roadmap_scope", "stores_roadmap_priority", "stores_roadmap_timeline"), st.groups[0].pages.map { it.id })
+        assertEquals(listOf("stores_tickets_summary", "stores_tickets_hold", "stores_tickets_backlog", "stores_tickets_history"), st.groups[1].pages.map { it.id })
+        assertEquals(listOf("stores_agents_active", "stores_agents_idle", "stores_agents_history"), st.groups[2].pages.map { it.id })
+        assertEquals(listOf("stores_commits", "stores_workflows", "stores_queues", "stores_builds"), st.groups[3].pages.map { it.id })
+        assertEquals(listOf("stores_releases", "stores_images", "stores_bin"), st.groups[4].pages.map { it.id })
+        assertEquals(listOf("stores_deploy_actions", "stores_deployments", "stores_js", "stores_wasm", "stores_bin_apk", "stores_bin_deb"), st.groups[5].pages.map { it.id })
+        assertEquals("every page is in exactly one group", st.pages.map { it.id }.sorted(), st.groups.flatMap { g -> g.pages.map { it.id } }.sorted())
         // a dataset (what a page shows) is on exactly one Stores page: no second page lists the same thing
         val leafObjs = orchSection()["pages"]!!.jsonArray.map { it.jsonObject }
         assertTrue("every Stores page declares what it shows", leafObjs.all { it["datasets"]?.jsonArray?.isNotEmpty() == true })
@@ -122,7 +123,7 @@ class OrchOpsReorgTest {
 
     @Test
     fun `#2168 Workflows is the first page (the pipeline lanes and the flow map moved onto it from the deleted Home), and its flow is declared`() {
-        assertEquals("#2208 Pipeline starts at Commits, Actions is the second page", listOf("stores_commits", "stores_workflows"), nav.section("stores")!!.pages.drop(8).take(2).map { it.id })
+        assertEquals("#2208 Pipeline starts at Commits, Actions is the second page", listOf("stores_commits", "stores_workflows"), nav.section("stores")!!.pages.drop(15).take(2).map { it.id })
         val flow = Declarations.orchFlow
         assertEquals(listOf("sources", "workflows", "builds", "registries", "deploys", "running"), flow.stages.map { it.id })
         assertEquals("Home is gone, its id resolves to Builds (the pipeline lanes and flow map moved there, #2208)", Target("stores", "stores_builds"), C3Nav.resolve(nav, aliases, "stores_home"))

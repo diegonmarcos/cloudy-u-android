@@ -44,16 +44,18 @@ class StoresNavShapeTest {
         val stores = ui["sections"]!!.jsonArray.map { it.jsonObject }.first { it["id"]!!.jsonPrimitive.content == "stores" }
         assertEquals("horizontal_two_rows", stores["nav_mode"]!!.jsonPrimitive.content)
         val groups = stores["groups"]!!.jsonArray.map { it.jsonObject }
-        assertEquals(listOf("Tickets", "Agents", "Pipeline", "Releases", "Deploys"), groups.map { it["label"]!!.jsonPrimitive.content })
+        assertEquals(listOf("RoadMaps", "Tickets", "Agents", "Pipeline", "Releases", "Deploys"), groups.map { it["label"]!!.jsonPrimitive.content })
         fun gp(o: JsonObject) = o["pages"]!!.jsonArray.map { it.jsonPrimitive.content }
-        assertEquals(listOf("stores_tickets_open", "stores_tickets_all", "stores_tickets_owner", "stores_tickets_phone", "stores_tickets_done"), gp(groups[0]))
-        assertEquals(listOf("stores_agents_active", "stores_agents_idle", "stores_agents_history"), gp(groups[1]))
-        assertEquals(listOf("stores_commits", "stores_workflows", "stores_queues", "stores_builds"), gp(groups[2]))
-        assertEquals(listOf("stores_releases", "stores_images", "stores_bin"), gp(groups[3]))
-        assertEquals(listOf("stores_deploy_actions", "stores_deployments", "stores_js", "stores_wasm", "stores_bin_apk", "stores_bin_deb"), gp(groups[4]))
+        assertEquals(listOf("stores_roadmap_items", "stores_roadmap_project", "stores_roadmap_repo", "stores_roadmap_category", "stores_roadmap_family", "stores_roadmap_scope", "stores_roadmap_priority", "stores_roadmap_timeline"), gp(groups[0]))
+        assertEquals(listOf("stores_tickets_summary", "stores_tickets_hold", "stores_tickets_backlog", "stores_tickets_history"), gp(groups[1]))
+        assertEquals(listOf("stores_agents_active", "stores_agents_idle", "stores_agents_history"), gp(groups[2]))
+        assertEquals(listOf("stores_commits", "stores_workflows", "stores_queues", "stores_builds"), gp(groups[3]))
+        assertEquals(listOf("stores_releases", "stores_images", "stores_bin"), gp(groups[4]))
+        assertEquals(listOf("stores_deploy_actions", "stores_deployments", "stores_js", "stores_wasm", "stores_bin_apk", "stores_bin_deb"), gp(groups[5]))
         val flat = stores["pages"]!!.jsonArray.map { it.jsonObject }
-        assertEquals(groups.flatMap { gp(it) }, flat.map { it["id"]!!.jsonPrimitive.content })
-        assertEquals(listOf("Open", "All", "Owner-pending", "Awaiting phone check", "Completed", "Active", "Idle", "History", "Commits", "Actions", "Queue", "Builds", "All", "Images", "Bin", "Actions", "Containers", "Webapps-Js", "Webapps-Wasm", "Bin-Apk", "Bin-Deb"), flat.map { it["label"]!!.jsonPrimitive.content })
+        // #2509 the flat list starts with Tickets (its first page is where Stores opens), RoadMaps is the row above it
+        assertEquals((listOf(groups[1], groups[0]) + groups.drop(2)).flatMap { gp(it) }, flat.map { it["id"]!!.jsonPrimitive.content })
+        assertEquals(listOf("Summary", "On Hold", "Backlog", "History", "Items", "By project", "By repo", "By category", "By family", "By scope", "By priority", "Timeline", "Active", "Idle", "History", "Commits", "Actions", "Queue", "Builds", "All", "Images", "Bin", "Actions", "Containers", "Webapps-Js", "Webapps-Wasm", "Bin-Apk", "Bin-Deb"), flat.map { it["label"]!!.jsonPrimitive.content })
         assertTrue("no page nests pages: the groups are the rows", flat.all { it["pages"] == null })
         val dispatch = File(pagesDir, "TabFragments.kt").src().readText().substringAfter("class StoresFragment").substringBefore("\n}\n")
         for (leaf in flat.map { it["id"]!!.jsonPrimitive.content }) assertTrue("$leaf is dispatched", dispatch.contains("\"$leaf\""))

@@ -146,7 +146,7 @@
           "agi_hooks",
           "agi_memory",
           "agi_agents_active",
-          "stores_tickets_open",
+          "stores_tickets_summary",
           "stores_commits",
           "stores_workflows",
           "stores_queues",

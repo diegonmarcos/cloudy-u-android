@@ -590,7 +590,7 @@ def _all(ps):
     for p in ps or []:
         yield p["id"]
         for q in _all(p.get("pages")): yield q
-_want = ["stores_tickets_open", "stores_tickets_all", "stores_tickets_owner", "stores_tickets_phone", "stores_tickets_done", "stores_agents_active", "stores_agents_idle", "stores_agents_history", "stores_commits", "stores_workflows", "stores_queues", "stores_builds", "stores_releases", "stores_images", "stores_bin", "stores_deploy_actions", "stores_deployments", "stores_js", "stores_wasm", "stores_bin_apk", "stores_bin_deb"]   # #2464
+_want = ["stores_tickets_summary", "stores_tickets_hold", "stores_tickets_backlog", "stores_tickets_history", "stores_roadmap_items", "stores_roadmap_project", "stores_roadmap_repo", "stores_roadmap_category", "stores_roadmap_family", "stores_roadmap_scope", "stores_roadmap_priority", "stores_roadmap_timeline", "stores_agents_active", "stores_agents_idle", "stores_agents_history", "stores_commits", "stores_workflows", "stores_queues", "stores_builds", "stores_releases", "stores_images", "stores_bin", "stores_deploy_actions", "stores_deployments", "stores_js", "stores_wasm", "stores_bin_apk", "stores_bin_deb"]   # #2464
 _have = list(_all((secs.get("stores") or {}).get("pages")))
 if pids("stores") != _want: bad.append("Stores pages are %s, not the #2219 Tickets and Agents plus the #2208 nine (nav shape: test_stores_2168.py)" % pids("stores"))
 for _id in _want:

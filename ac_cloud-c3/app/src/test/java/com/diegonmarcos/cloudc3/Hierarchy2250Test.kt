@@ -115,7 +115,8 @@ class Hierarchy2250Test {
     // ── P ────────────────────────────────────────────────────────────────────────────────────────────────────────────────
     private val before = Json.parseToJsonElement(javaClass.classLoader!!.getResource("nav/nav2250_before.json")!!.readText()).jsonObject
     /** The moved pages, old place -> new place: the projects table, and #2481 Deployed, now a subpage of Containers (its id stays an alias). */
-    private val moved = mapOf(("infra" to "projects") to ("projects" to "prj-table"), ("stores" to "stores_drift") to ("stores" to "stores_deployments"))
+    private val moved = mapOf(("infra" to "projects") to ("projects" to "prj-table"), ("stores" to "stores_drift") to ("stores" to "stores_deployments"),
+        ("stores" to "stores_tickets_open") to ("stores" to "stores_tickets_backlog"), ("stores" to "stores_tickets_all") to ("stores" to "stores_tickets_history"))
 
     @Test
     fun `every page of the previous layout is still declared with its label, icon, kind and project`() {
@@ -130,7 +131,7 @@ class Hierarchy2250Test {
             // #2469 the Storage page is one page per storage kind: its id now lists the Object Buckets
             val was = if (key == ("infra" to "projects")) "📋 Table" else if (key == ("infra" to "storage")) "Object Buckets" else Notify2436.label(id, Unix2276.label(id, old.s("label")))
             // #2459 #2481 Declared and Deployed are the subpages of Containers (every link to the old pages still resolves)
-            assertEquals("$key label", mapOf("stores_deployments" to "Containers")[id] ?: was, now.label)
+            assertEquals("$key label", mapOf("stores_deployments" to "Containers", "stores_tickets_backlog" to "Backlog", "stores_tickets_history" to "History")[id] ?: was, now.label)
             if (sec == "projects" && key !in moved) {
                 assertEquals("$key kind", old.s("kind"), ProjectsNav.str(index[id], "kind"))
                 assertEquals("$key project", Notify2436.project(id, old.s("project")), ProjectsNav.str(index[id], "project"))

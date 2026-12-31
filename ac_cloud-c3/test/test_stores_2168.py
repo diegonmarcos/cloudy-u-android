@@ -35,12 +35,15 @@ def text(p):
 
 
 WANT_GROUPS = [
-    ("tickets", "Tickets", [("stores_tickets_open", "Open"), ("stores_tickets_all", "All"), ("stores_tickets_owner", "Owner-pending"), ("stores_tickets_phone", "Awaiting phone check"), ("stores_tickets_done", "Completed")]),   # #2219 #2274
+    ("roadmaps", "RoadMaps", [("stores_roadmap_items", "Items"), ("stores_roadmap_project", "By project"), ("stores_roadmap_repo", "By repo"), ("stores_roadmap_category", "By category"), ("stores_roadmap_family", "By family"), ("stores_roadmap_scope", "By scope"), ("stores_roadmap_priority", "By priority"), ("stores_roadmap_timeline", "Timeline")]),   # #2509
+    ("tickets", "Tickets", [("stores_tickets_summary", "Summary"), ("stores_tickets_hold", "On Hold"), ("stores_tickets_backlog", "Backlog"), ("stores_tickets_history", "History")]),   # #2219 #2509
     ("agents", "Agents", [("stores_agents_active", "Active"), ("stores_agents_idle", "Idle"), ("stores_agents_history", "History")]),   # #2219
     ("workflows", "Pipeline", [("stores_commits", "Commits"), ("stores_workflows", "Actions"), ("stores_queues", "Queue"), ("stores_builds", "Builds")]),
     ("releases", "Releases", [("stores_releases", "All"), ("stores_images", "Images"), ("stores_bin", "Bin")]),
     ("deployments", "Deploys", [("stores_deploy_actions", "Actions"), ("stores_deployments", "Containers"), ("stores_js", "Webapps-Js"), ("stores_wasm", "Webapps-Wasm"), ("stores_bin_apk", "Bin-Apk"), ("stores_bin_deb", "Bin-Deb")]),   # #2481
 ]
+# #2509 the rows follow the groups (RoadMaps above Tickets), the flat list starts with the Tickets pages: its first page is where Stores opens
+WANT_FLAT = [WANT_GROUPS[1], WANT_GROUPS[0]] + WANT_GROUPS[2:]
 BOARD_FILES = ["StoresBoard.kt", "StoresBoardScreen.kt", "StoresBoardFragment.kt", "StoresStore.kt", "StoresFeeds.kt"]
 STRIP_WORDS = ("NavBarTopSecondRow", "NavBarTopSecondRows", "PageTabs", "TabRow", "ScrollableTabRow", "FilterChips(", "ViewerSwitch(", "TabLayout")
 DELETED = ("stores_workflow_apps", "stores_home", "stores_agents")
@@ -73,7 +76,7 @@ def nav_problems(bj):
     if [(g["id"], g["label"], g["pages"]) for g in st.get("groups", [])] != [(i, l, [p for p, _ in ps]) for i, l, ps in WANT_GROUPS]:
         bad.append("S1 the groups are not Pipeline (Commits Actions Queue Builds), Releases (All Images Bin), Deployments (Deployments History)")
     top = {p["id"]: p for p in st.get("pages", [])}
-    if list(top) != [p for _, _, ps in WANT_GROUPS for p, _ in ps]:
+    if list(top) != [p for _, _, ps in WANT_FLAT for p, _ in ps]:
         bad.append("S1 the flat page list is %s" % list(top))
     for _, _, ps in WANT_GROUPS:
         for pid, label in ps:
@@ -98,7 +101,7 @@ def source_problems(srcs, dispatch):
         for w in STRIP_WORDS:
             if w in code:
                 bad.append("S2 %s draws %s" % (name, w))
-    declared = [p for _, _, ps in WANT_GROUPS for p, _ in ps]
+    declared = [p for _, _, ps in WANT_FLAT for p, _ in ps]
     got = re.findall(r'"(stores_[a-z_]+)"\s*->', dispatch)
     if got != declared:
         bad.append("S2 StoresFragment dispatches %s, not the declared pages" % got)

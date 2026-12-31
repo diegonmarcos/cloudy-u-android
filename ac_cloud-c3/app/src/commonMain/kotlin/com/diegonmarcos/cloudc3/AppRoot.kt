@@ -371,7 +371,7 @@ private val AGI_PAGES = listOf("agi_ml_router", "agi_claude", "agi_gemini", "agi
 private val BOARDS = mapOf("agi_memory" to "memory") +
     listOf("agents_active", "agents_idle", "agents_history").flatMap { listOf("agi_$it" to it, "stores_$it" to it) } +
     // the ids and boards of StoresFragment
-    listOf("tickets_open", "tickets_all", "tickets_owner", "tickets_phone", "tickets_done", "commits", "queues", "builds", "releases", "images", "bin").associateBy { "stores_$it" } +
+    listOf("tickets_summary", "tickets_hold", "tickets_backlog", "tickets_history", "roadmap_items", "roadmap_project", "roadmap_repo", "roadmap_category", "roadmap_family", "roadmap_scope", "roadmap_priority", "roadmap_timeline", "commits", "queues", "builds", "releases", "images", "bin").associateBy { "stores_$it" } +
     ("stores_workflows" to "actions")
 
 /** Whether the browser draws [page] (a page it does not draw says so); the parity suite holds the APK's pages against it. */

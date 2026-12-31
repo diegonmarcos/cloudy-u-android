@@ -39,7 +39,7 @@ class WebParity2490Test {
     @Test
     fun `every Stores page is drawn in the browser`() {
         val pages = Declarations.nav.section("stores")?.pages.orEmpty().flatMap { leaves(it) }
-        assertTrue("the declaration lost Stores pages: $pages", pages.containsAll(listOf("stores_tickets_open", "stores_commits", "stores_releases", "stores_bin_apk")))
+        assertTrue("the declaration lost Stores pages: $pages", pages.containsAll(listOf("stores_tickets_summary", "stores_roadmap_items", "stores_commits", "stores_releases", "stores_bin_apk")))
         drawn(pages)
     }
 

@@ -125,7 +125,7 @@ class DeclarationsTest {
             Declarations.containersPages.map { it.id }.map { listOf("${it}_topology", "${it}_table") },
             Declarations.containersPages.map { p -> p.pages.map { it.id } })
         assertEquals("#2219 Stores = Tickets | Agents | Pipeline | Releases | Deploys as rows (groups), twenty-one pages (#2481)",
-            listOf("stores_tickets_open", "stores_tickets_all", "stores_tickets_owner", "stores_tickets_phone", "stores_tickets_done", "stores_agents_active", "stores_agents_idle", "stores_agents_history", "stores_commits", "stores_workflows", "stores_queues", "stores_builds", "stores_releases", "stores_images", "stores_bin", "stores_deploy_actions", "stores_deployments", "stores_js", "stores_wasm", "stores_bin_apk", "stores_bin_deb"), pageIds("stores"))
+            listOf("stores_tickets_summary", "stores_tickets_hold", "stores_tickets_backlog", "stores_tickets_history", "stores_roadmap_items", "stores_roadmap_project", "stores_roadmap_repo", "stores_roadmap_category", "stores_roadmap_family", "stores_roadmap_scope", "stores_roadmap_priority", "stores_roadmap_timeline", "stores_agents_active", "stores_agents_idle", "stores_agents_history", "stores_commits", "stores_workflows", "stores_queues", "stores_builds", "stores_releases", "stores_images", "stores_bin", "stores_deploy_actions", "stores_deployments", "stores_js", "stores_wasm", "stores_bin_apk", "stores_bin_deb"), pageIds("stores"))
         assertEquals("#1852/#2472 Configs is the app's own Build card, Source and Plugins, then General | Perms | About", listOf("build", "source", "plugins", "general", "perms", "about"), pageIds("configs"))
     }
 

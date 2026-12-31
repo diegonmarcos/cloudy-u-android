@@ -88,7 +88,29 @@ object StoresTickets {
     fun shards(manifestBody: String?) = refs(manifestBody, "shards")
 
     /** The search text shards a page needs: Completed the done ones, All both, the other pages the open ones. */
-    fun textShards(manifestBody: String?, page: String) = refs(manifestBody, "text").filter { page == "all" || it.kind == (if (page == "done") "done" else "open") }
+    fun textShards(manifestBody: String?, page: String) = refs(manifestBody, "text").filter { page in listOf("all", "history", "summary") || it.kind == (if (page == "done") "done" else "open") }
+
+    /** #2509 one roadmap item (data/roadmap.json): [target] is YYYY-MM, "" until the owner sets one. */
+    data class Item(val id: String, val title: String, val target: String, val order: Int, val depends: List<String>)
+
+    /** #2509 what the manifest declares: the roadmap items, the stage a status stands in and the groupings (data/ticket-board.json). */
+    data class Declared(val items: List<Item> = emptyList(), val statusStage: Map<String, String> = STATUS_STAGE, val views: List<Pair<String, String>> = ROADMAP_VIEWS) {
+        fun title(id: String) = items.firstOrNull { it.id == id }?.title
+    }
+
+    /** What an index without a board declaration stands for; any status not named is idle. */
+    val STATUS_STAGE = mapOf("in_progress" to "doing", "owner_pending" to "doing", "built" to "post_tests", "completed" to "completed", "accepted" to "completed", "on_device" to "completed", "shipped" to "completed")
+    val ROADMAP_VIEWS = listOf("items" to "Items", "project" to "By project", "repo" to "By repo", "category" to "By category", "family" to "By family", "scope" to "By scope", "priority" to "By priority",
+        "group" to "By status group", "batch" to "By batch", "effort" to "By effort", "model" to "By model")
+
+    fun declared(manifestBody: String?): Declared {
+        val m = parseObject(decode(manifestBody)) ?: return Declared()
+        val items = (m["roadmap"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.let { o -> Item(o.s("id"), o.s("title"), o.s("target"), o.n("order"), o.strs("depends")) } }.sortedBy { it.order }
+        val board = m["board"] as? JsonObject
+        val stages = (board?.get("status_stage") as? JsonObject)?.mapValues { word(it.value) }
+        val views = (board?.get("views") as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.let { o -> o.s("id") to o.s("label") } }
+        return Declared(items, stages ?: STATUS_STAGE, views.ifEmpty { ROADMAP_VIEWS })
+    }
 
     /** The source keys the page reads: the manifest, the shards it names, and while a search is typed the text shards. */
     fun keys(manifestBody: String?, page: String = "all", searching: Boolean = false): List<String> =
@@ -103,6 +125,7 @@ object StoresTickets {
         val effort: String = "", val complexity: String = "", val agentModel: String = "", val agentSlot: String = "", val batch: String = "",
         val icon: String = "", val note: String = "", val tags: List<String> = emptyList(), val file: String = "",
         val commit: String = "", val stage: String = "", val stageAt: String = "",
+        val roadmap: String = "", val holdReason: String = "", val easyWin: Boolean = false, val awaitingPhoneCheck: Boolean = false,
     ) {
         val state get() = stateOf(status)
         val open get() = state != "completed" && state != "accepted"
@@ -120,7 +143,7 @@ object StoresTickets {
                 t.s("family"), t.s("familyName"), t.strs("repos"), t.strs("blocks"), t.strs("blockedBy"), t.s("progressLast"), t.n("progressCount"), t.s("created"), t.s("updated"),
                 t.s("statusDate"), t.b("shipped"), t.b("ownerPending"), t.s("effort"), t.s("complexity"), t.s("agentModel"), t.s("agentSlot"), t.s("batch"),
                 t.s("icon"), t.s("note"), t.strs("tags"), t.s("file"),
-                t.s("commit"), t.s("stage"), t.s("stageAt"))
+                t.s("commit"), t.s("stage"), t.s("stageAt"), t.s("roadmap"), t.s("holdReason"), t.b("easyWin"), t.b("awaitingPhoneCheck"))
         } }
     }
 
@@ -129,7 +152,7 @@ object StoresTickets {
         if (o == null || o.s("schema") != TEXT_SCHEMA) emptyMap() else (o["tickets"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.let { t -> t.s("id") to t.s("text").lowercase() } }.toMap()
     }
 
-    val STATES = listOf("in_progress" to "In progress", "pending" to "Pending", "owner_pending" to "Owner-pending", "built" to "Built", "on_device" to "On device", "accepted" to "Accepted", "shipped" to "Awaiting phone check", "completed" to "Completed", "other" to "Other status")
+    val STATES = listOf("in_progress" to "In progress", "pending" to "Pending", "owner_pending" to "Owner-pending", "on_hold" to "On hold", "built" to "Built", "on_device" to "On device", "accepted" to "Accepted", "shipped" to "Awaiting phone check", "completed" to "Completed", "other" to "Other status")
 
     fun stateOf(status: String): String = when {
         status == "completed" || status == "DONE" -> "completed"
@@ -138,7 +161,7 @@ object StoresTickets {
         status == "ACCEPTED" -> "accepted"
         status.startsWith("SHIPPED") -> "shipped"
         status == "owner-pending" -> "owner_pending"
-        status == "in_progress" || status == "pending" -> status
+        status == "in_progress" || status == "pending" || status == "on_hold" -> status
         else -> "other"
     }
 
@@ -210,16 +233,16 @@ object StoresTickets {
     private val ACTION = Regex("BLOCKED \\(action\\)", RegexOption.IGNORE_CASE)
     private val DUPLICATE = Regex("duplicate of #\\d+", RegexOption.IGNORE_CASE)
 
-    /** The stage of a ticket that stores none, from its stored status. */
-    private fun fallback(t: Ticket) = when (t.state) { "in_progress", "owner_pending" -> 1; "built" -> 4; "completed", "accepted", "on_device", "shipped" -> 5; else -> 0 }
+    /** The stage of a ticket that stores none, from its stored status and the declared mapping. */
+    private fun fallback(t: Ticket, mapping: Map<String, String>) = STAGES.indexOfFirst { it.first == mapping[t.state] }.coerceAtLeast(0)
 
     /**
      * #2480 The stored stage (metadata.stage, or a newer [hand] switch made here) is the ticket's; CI only moves it forward: past the latest check stage whose runs, and
      * every earlier one's, are green. Runs older than the last hand switch do not count. A red or running stage never moves. The state is derived from the same runs.
      */
-    fun derive(t: Ticket, ci: Runs, nowS: Long, hand: Pair<String, String>? = null): Derived {
+    fun derive(t: Ticket, ci: Runs, nowS: Long, hand: Pair<String, String>? = null, mapping: Map<String, String> = STATUS_STAGE): Derived {
         val (set, at) = hand?.takeIf { it.second > t.stageAt } ?: (t.stage to t.stageAt)
-        val base = STAGES.indexOfFirst { it.first == set }.takeIf { it >= 0 } ?: fallback(t)
+        val base = STAGES.indexOfFirst { it.first == set }.takeIf { it >= 0 } ?: fallback(t, mapping)
         val linked = ci.of(t)
         val since = StoresPipeline.isoS(at) ?: 0L
         val current = linked.filter { verdict(it.second) != "" && (it.second.startS ?: 0L) >= since }
@@ -249,12 +272,17 @@ object StoresTickets {
     fun inPage(page: String, t: Ticket): Boolean = when (page) {
         "open" -> t.open
         "owner" -> t.open && (t.state == "owner_pending" || t.ownerPending)
-        "phone" -> t.open && (t.state == "built" || t.state == "on_device" || t.state == "shipped" || t.shipped)
+        "phone" -> t.open && (t.state == "built" || t.state == "on_device" || t.state == "shipped" || t.shipped || t.awaitingPhoneCheck)
         "done" -> !t.open
+        "hold" -> t.state == "on_hold"
+        "backlog" -> t.open && t.state != "on_hold"
         else -> true
     }
 
-    val PAGES = listOf("open" to "Open tickets", "all" to "All tickets", "owner" to "Owner-pending tickets", "phone" to "Tickets awaiting phone check", "done" to "Completed tickets")
+    val PAGES = listOf("open" to "Open tickets", "all" to "All tickets", "owner" to "Owner-pending tickets", "phone" to "Tickets awaiting phone check", "done" to "Completed tickets", "summary" to "Summary", "hold" to "On Hold", "backlog" to "Backlog \u00B7 Opened", "history" to "History")
+
+    /** #2509 the former Tickets pages, kept as the chips of History. */
+    val LISTS = listOf("open" to "Open", "owner" to "Owner-pending", "phone" to "Awaiting phone check", "done" to "Completed")
 
     /** The backlog site's cuts; the first is the default. */
     val VIEWS = listOf("group" to "By status group", "project" to "By project", "repo" to "By repo", "status" to "By status", "scope" to "By scope", "priority" to "By priority", "batch" to "By batch", "effort" to "By effort", "model" to "By model")
@@ -262,9 +290,9 @@ object StoresTickets {
     val MODELS = listOf("haiku_low-effort", "sonnet_low-effort", "sonnet_high-effort", "opus_high-effort", "fable-high_effort")
 
     val FLAGS = listOf("high" to "High priority", "batched" to "Easy wins (batched)", "running" to "Agent running", "idle" to "Idle",
-        "blocked" to "Blocked by", "blocks" to "Blocks", "duplicate" to "Duplicate")
-    fun flags(t: Ticket, d: Derived) = d.links + listOfNotNull("high".takeIf { t.priority == "high" }, "batched".takeIf { t.batch.isNotBlank() }, "running".takeIf { t.icon == "\uD83D\uDFE2" },
-        "idle".takeIf { t.icon == "\uD83D\uDFE1" })
+        "blocked" to "Blocked by", "blocks" to "Blocks", "duplicate" to "Duplicate", "owner" to "Owner-pending", "phone" to "Awaiting phone check")
+    fun flags(t: Ticket, d: Derived) = d.links + listOfNotNull("high".takeIf { t.priority == "high" }, "batched".takeIf { t.batch.isNotBlank() || t.easyWin }, "running".takeIf { t.icon == "\uD83D\uDFE2" },
+        "idle".takeIf { t.icon == "\uD83D\uDFE1" }, "owner".takeIf { inPage("owner", t) }, "phone".takeIf { inPage("phone", t) })
 
     private fun tone(state: String) = when (state) { "green" -> Tone.OK; "red", "regression" -> Tone.BAD; else -> Tone.WARN }
 
@@ -272,9 +300,9 @@ object StoresTickets {
     private fun ordinal(list: List<String>, v: String) = list.indexOf(v).let { if (it < 0) list.size else it }.toString().padStart(2, '0')
 
     /** The row of a ticket: every field of the entry is a fact or the reason, the last progress entry is a section of its own. */
-    fun row(t: Ticket, text: String = "", d: Derived = derive(t, Runs(emptyList()), 0L)): Row = Row(
+    fun row(t: Ticket, text: String = "", d: Derived = derive(t, Runs(emptyList()), 0L), road: String = ""): Row = Row(
         id = "ticket:${t.id}", group = d.section, state = t.state, tone = tone(d.state), choices = STAGES, choice = STAGES[d.stage].first,
-        title = t.subject.ifBlank { "#${t.id}" }, reason = t.progressLast.ifBlank { "no progress entry" }.take(240),
+        title = t.subject.ifBlank { "#${t.id}" }, reason = (if (t.state == "on_hold") "Hold: ${t.holdReason.ifBlank { "no reason recorded" }}" else t.progressLast.ifBlank { "no progress entry" }).take(240),
         metric = t.statusDate.ifBlank { t.updated }, atS = 0L,
         facts = listOf(
             Fact("id", t.id), Fact("ticket", t.ticket.ifBlank { "-" }), Fact("status", t.status), Fact("priority", t.priority), Fact("area", "${t.area} ${t.areaName}"), Fact("project", "${t.project} ${t.projectName}"),
@@ -285,17 +313,21 @@ object StoresTickets {
             Fact("agent slot", t.agentSlot.ifBlank { "-" }), Fact("batch", t.batch.ifBlank { "-" }), Fact("assignment", "${t.icon} ${t.note}".trim().ifBlank { "-" }),
             Fact("tags", t.tags.joinToString(", ").ifBlank { "-" }), Fact("ticket file", t.file.ifBlank { "-" }),
             Fact("stage", d.section), Fact("state", d.word), Fact("stage switched", t.stageAt.ifBlank { "-" }), Fact("commit", t.commit.ifBlank { "-" }),
+            Fact("roadmap", road.ifBlank { "No roadmap" }), Fact("hold reason", t.holdReason.ifBlank { "-" }),
         ),
         sections = listOf(Section("Last progress entry", listOf(Line(Tone.NONE, t.progressLast.ifBlank { "none recorded" }))),
             Section("CI runs", d.runs.map { (repo, r) -> Line(when (verdict(r)) { "failed" -> Tone.BAD; "running" -> Tone.WARN; "success" -> Tone.OK; else -> Tone.NONE }, "$repo ${r.file} #${r.number}  ${StoresBoard.runState(r)}", url = r.url) })),
-        badges = (listOf(d.word, t.status) + d.links.map { f -> FLAGS.first { it.first == f }.second }).filter { it.isNotBlank() },
+        badges = listOf("STATUS ${t.status}", "STAGE ${STAGES[d.stage].second.substringAfter(' ')}", "STATE ${d.word}", if (road.isBlank()) "No roadmap" else "RoadMap: $road") + d.links.map { f -> FLAGS.first { it.first == f }.second },
         chips = listOfNotNull(t.status.takeIf { it.isNotBlank() }, "area ${t.area} ${t.areaName}", "project ${t.project} ${t.projectName}", t.family.takeIf { it.isNotBlank() }?.let { "family $it ${t.familyName}" }) + t.repos,
         meta = mapOf(
             "chip" to t.project, "project" to t.projectName.ifBlank { t.project }, "repo" to (t.repos.firstOrNull() ?: "no repo"), "status" to t.status, "scope" to scopeLabel(t), "priority" to "${t.priority} priority",
             "batch" to t.batch.ifBlank { "not batched" }, "effort" to "${t.effort.ifBlank { "unknown" }} effort", "model" to t.agentModel.ifBlank { "unknown model" },
             "ord_status" to ordinal(STATES.map { it.first }, t.state), "ord_scope" to "${t.area}.${t.project}", "ord_priority" to if (t.priority == "high") "0" else "1",
             "ord_batch" to if (t.batch.isBlank()) "~" else t.batch, "ord_effort" to ordinal(EFFORTS, t.effort), "ord_model" to ordinal(MODELS, t.agentModel),
-            "flags" to flags(t, d).joinToString(" "), "f_stage" to STAGES[d.stage].first, "f_state" to d.state, "search" to searchText(t) + if (text.isBlank()) "" else " $text", "file" to t.file, "ticket" to t.id,
+            "flags" to flags(t, d).joinToString(" "), "f_stage" to STAGES[d.stage].first, "f_state" to d.state, "f_page" to LISTS.map { it.first }.filter { inPage(it, t) }.joinToString(" "),
+            // #2509 the summary's counts: an on hold ticket is in no stage, a completed one in no state
+            "f_status" to t.state, "f_sumstage" to if (t.state == "on_hold") "" else STAGES[d.stage].first, "f_sumstate" to if (t.open) d.state else "", "f_flag" to flags(t, d).joinToString(" "),
+            "search" to searchText(t) + road.lowercase().let { if (it.isBlank()) "" else " $it" } + t.holdReason.lowercase().let { if (it.isBlank()) "" else " $it" } + if (text.isBlank()) "" else " $text", "file" to t.file, "ticket" to t.id,
         ),
     )
 
@@ -385,6 +417,23 @@ object StoresTickets {
         clone?.takeIf { !it.cloned && !it.cloning && it.error.isNotBlank() }?.let { "Cloud Drive: ${it.error}" },
     )
 
+    /** #2509 the summary's four sections of counts, each over the f_ value a tap filters by. */
+    fun tiles(rows: List<Row>): List<StoresBoard.TileGroup> {
+        fun count(key: String, id: String) = rows.count { id in it.meta["f_$key"].orEmpty().split(' ') }
+        fun of(key: String, words: List<Pair<String, String>>, tone: (String) -> Tone) = words.map { StoresBoard.Tile(it.first, it.second, count(key, it.first), tone(it.first)) }
+        val status = listOf("pending" to "pending", "in_progress" to "in_progress", "built" to "BUILT", "on_device" to "ON DEVICE", "accepted" to "ACCEPTED", "on_hold" to "on_hold", "completed" to "completed")
+        val rest = STATES.filter { s -> status.none { it.first == s.first } && count("status", s.first) > 0 }
+        return listOf(
+            StoresBoard.TileGroup("status", "Status", "the ticket record (status field; delivered states need evidence)",
+                of("status", status + rest) { if (it == "built" || it == "completed") Tone.OK else Tone.NONE }),
+            StoresBoard.TileGroup("sumstage", "Stage", "where the work is (metadata.stage)",
+                of("sumstage", STAGES.map { it.first to it.second.substringAfter(' ') }) { if (it == "completed") Tone.OK else Tone.NONE }),
+            StoresBoard.TileGroup("sumstate", "State", "how the stage is doing (derived from real CI runs, never stored)", of("sumstate", STAGE_STATES) { tone(it) }),
+            StoresBoard.TileGroup("flag", "Flags", "declared on the ticket or derived by the backlog",
+                of("flag", listOf("high" to "High priority", "batched" to "Easy win", "blocked" to "Blocked by", "blocks" to "Blocks", "owner" to "Owner-pending", "phone" to "Awaiting phone check")) { if (it == "high") Tone.BAD else Tone.NONE }),
+        )
+    }
+
     /** [reads] holds the manifest, the shards, the text shards and the files of the opened tickets under their keys. */
     fun board(page: String, reads: Map<String, Read>, now: Long): Board {
         val manifest = reads[MANIFEST]
@@ -398,8 +447,9 @@ object StoresTickets {
         textRefs.forEach { texts.putAll(parseText(reads[shardKey(it.file)]?.body)) }
         val ci = runs(reads)
         val hand = switches(reads[SWITCHED]?.body)
-        val derived = tickets.associate { it.id to derive(it, ci, nowS, hand[it.id]) }
-        val rows = tickets.associate { t -> t.id to detail(row(t, texts[t.id].orEmpty(), derived.getValue(t.id)), t, byId, reads) }
+        val decl = declared(manifest?.body)
+        val derived = tickets.associate { it.id to derive(it, ci, nowS, hand[it.id], decl.statusStage) }
+        val rows = tickets.associate { t -> t.id to detail(row(t, texts[t.id].orEmpty(), derived.getValue(t.id), decl.title(t.roadmap).orEmpty()), t, byId, reads) }
         val unreadRuns = RUN_REPOS.filter { reads[StoresBoard.ghRuns(it)]?.let { r -> r.body == null && r.error != null } == true }
         val shown = tickets.filter { inPage(page, it) }
         val stamp = StoresBoard.stamp(listOf("ticket index" to MANIFEST) + refs.map { it.file to shardKey(it.file) }, reads)
@@ -415,8 +465,13 @@ object StoresTickets {
         val unread = tickets.isEmpty() && (manifest?.body == null || missing > 0)
         return Board(
             page = "tickets_$page",
-            headline = if (unread) "$word (not read)" else "$word (${shown.size}" + (if (page == "all") ")" else " of ${tickets.size})"),
+            headline = when {
+                unread -> "$word (not read)"
+                page == "summary" -> "$word: ${tickets.size} tickets \u00B7 ${tickets.count { inPage("backlog", it) }} opened (Backlog) \u00B7 ${tickets.count { inPage("hold", it) }} on hold"
+                else -> "$word (${shown.size}" + (if (page == "all" || page == "history") ")" else " of ${tickets.size})")
+            },
             states = STATES.filter { s -> shown.any { it.state == s.first } },
+            tiles = if (page == "summary" && tickets.isNotEmpty()) tiles(shown.map { rows.getValue(it.id) }) else emptyList(),
             rows = shown.map { rows.getValue(it.id) }, linked = rows.values.toList(),
             // the chain's own lines say what failed, one per source: not the same reason once per file
             stamp = if (sources.isEmpty()) stamp else stamp.copy(errors = emptyList()), sources = sources,
@@ -425,10 +480,17 @@ object StoresTickets {
                 failed.isNotEmpty() -> "No ticket can be shown. " + failed.joinToString("; ")
                 manifest?.body == null -> "Reading the ticket index..."
                 else -> ""
-            }, foldable = true, chips = projects,
-            flags = FLAGS.filter { f -> shown.any { f.first in flags(it, derived.getValue(it.id)) } },
-            views = VIEWS, searchable = true, sections = if (tickets.isEmpty()) emptyList() else GROUPS,
-            filters = listOf("stage" to STAGES, "state" to STAGE_STATES),
+            }, foldable = true, chips = if (page == "summary") emptyList() else projects,
+            flags = if (page == "summary") emptyList() else FLAGS.filter { f -> shown.any { f.first in flags(it, derived.getValue(it.id)) } },
+            views = if (page == "summary") emptyList() else VIEWS, searchable = true,
+            // the stage sections: the ones the page can hold (no Completed in the backlog)
+            sections = when { tickets.isEmpty() || page == "summary" || page == "hold" -> emptyList(); page == "backlog" -> GROUPS.dropLast(1); else -> GROUPS },
+            filters = when (page) {
+                "summary" -> emptyList()
+                "history", "all" -> listOf("page" to LISTS, "stage" to STAGES, "state" to STAGE_STATES)
+                "backlog" -> listOf("stage" to STAGES.dropLast(1), "state" to STAGE_STATES)
+                else -> listOf("stage" to STAGES, "state" to STAGE_STATES)
+            },
             button = if (clone != null && !clone.cloned && !clone.signedIn) "Sign in to GitHub in Cloud Drive" else "",
             note = when {
                 manifest?.body == null -> "the ticket index is not read yet"

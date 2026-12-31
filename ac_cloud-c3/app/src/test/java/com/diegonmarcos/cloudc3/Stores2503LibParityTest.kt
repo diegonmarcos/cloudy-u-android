@@ -35,7 +35,7 @@ class Stores2503LibParityTest {
     @Test fun `every board page the app declares is still built by the shared builder`() {
         val pages = listOf(
             "workflows", "actions", "commits", "queues", "builds", "releases", "bin", "images", "memory",
-            "tickets_open", "tickets_all", "tickets_owner", "tickets_phone", "tickets_done", "agents_active", "agents_idle", "agents_history",
+            "tickets_summary", "tickets_hold", "tickets_backlog", "tickets_history", "roadmap_items", "roadmap_timeline", "tickets_open", "tickets_all", "tickets_owner", "tickets_phone", "tickets_done", "agents_active", "agents_idle", "agents_history",
         )
         val flow = StoresDecls.orchFlow
         val shipKey = StoresBoard.ship(6)
