@@ -10,6 +10,8 @@ import com.diegonmarcos.cloudsearch.BuildConfig
 import com.diegonmarcos.cloudsearch.Decl
 import com.diegonmarcos.cloudsearch.Assistant
 import com.diegonmarcos.cloudsearch.KeyStatus
+import com.diegonmarcos.cloudsearch.kg.KgAndroid
+import com.diegonmarcos.cloudsearch.kg.KgHost
 import com.diegonmarcos.cloudsearch.ui.SearchAssistant
 import com.diegonmarcos.superapp.ai.AiChatState
 import com.diegonmarcos.cloudsearch.SearchServices
@@ -46,6 +48,7 @@ class Services(ctx: Context, val http: Http) : SearchServices {
     override val fleet: FleetCalls by lazy {
         FleetCalls(http, FleetEndpoint.parse(String(android.util.Base64.decode(BuildConfig.FLEET_ENDPOINTS_B64, android.util.Base64.DEFAULT), Charsets.UTF_8))) { FleetBearer.token(app) }
     }
+    override val kg: KgHost by lazy { KgHost(this, KgAndroid(this)) }
     override val saved = SavedStore(SharedKv(ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)))
     override val prefs = Prefs(ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE), cfg)
     /** libs:ai's file store: the same chat-sessions.json and JSON shape the app always wrote. */

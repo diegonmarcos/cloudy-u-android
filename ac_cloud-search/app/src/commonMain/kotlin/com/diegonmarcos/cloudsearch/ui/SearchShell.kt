@@ -1,6 +1,8 @@
 package com.diegonmarcos.cloudsearch.ui
 
 import androidx.compose.foundation.verticalScroll
+import com.diegonmarcos.cloudsearch.kg.KgPages
+import com.diegonmarcos.cloudsearch.kg.KgSection
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -100,6 +102,8 @@ class SearchState(val services: SearchServices) {
      * Engines (#1197), Apps, Messages and Code (once the Cloud page).
      */
     var chatPage by mutableStateOf(chatVertical)
+    /** The page each API, Cloud, Me and Phone section shows ([KgPages.SECTIONS]). */
+    val kgPage = mutableStateMapOf<String, String>()
     /** The agent whose screen (config, runs, results, drafts) is open on the Agents page, or null for the list. */
     var agentOpen by mutableStateOf<String?>(null)
     /** The report open in the Reports detail view, or null for the list. */
@@ -278,6 +282,7 @@ private fun Chrome(state: SearchState, v: SearchConfig.Vertical) {
         state.section == "chat" -> state.chatPage
         state.section == "research" -> state.researchPage
         state.section in state.sampleSections -> state.samplePage[state.section] ?: section?.pages?.firstOrNull()?.id
+        state.section in KgPages.SECTIONS -> state.kgPage[state.section] ?: section?.pages?.firstOrNull()?.id
         state.section == "cgc" -> state.cgcPage
         // #1199 the page ids are unique now, so the path follows the sub-page the state holds, not a strip that may be scrolled out of the list
         state.section in state.verticalSections -> if (v.subpages.size > 1) state.navId(v, state.subpageOf(v)) else state.vertical
@@ -318,6 +323,7 @@ private fun Chrome(state: SearchState, v: SearchConfig.Vertical) {
             "chat" -> ChatSection(state, v)
             "research" -> ResearchSection(state)
             "cgc" -> CgcSection(state)
+            in KgPages.SECTIONS -> KgSection(state, state.section)
             in state.sampleSections -> SampleSection(state, state.section)
             in state.verticalSections -> VerticalsSection(state, state.section, v)
             else -> {
@@ -331,6 +337,8 @@ private fun Chrome(state: SearchState, v: SearchConfig.Vertical) {
 /** A pick in the title dropdown: the bottom page, or one of its pages (a vertical, a Search, Research or CGC page). */
 private fun navigateTo(state: SearchState, e: HierarchyEntry) {
     if (e.depth == 0) { state.openSection(e.sectionId); return }
+    // the parked sections of KG Store's pages: a page (a group id in Cloud falls back to the section's first page)
+    if (e.sectionId in KgPages.SECTIONS) { state.openSection(e.sectionId); state.kgPage[e.sectionId] = e.id; return }
     if (e.depth > 2) return
     if (e.depth == 2) {
         // a sub-page of a vertical: open the vertical, then the sub-page its unique id names

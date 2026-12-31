@@ -40,6 +40,8 @@ import com.diegonmarcos.cloudsearch.data.Prefs
 import com.diegonmarcos.cloudsearch.data.ReportStore
 import com.diegonmarcos.cloudsearch.data.RunStore
 import com.diegonmarcos.cloudsearch.data.SavedStore
+import com.diegonmarcos.cloudsearch.kg.KgHost
+import com.diegonmarcos.cloudsearch.kg.KgPages
 import com.diegonmarcos.cloudsearch.ui.Chip
 import com.diegonmarcos.cloudsearch.ui.LocalGlass
 import com.diegonmarcos.cloudsearch.ui.Metrics
@@ -121,7 +123,11 @@ internal class WebServices(private val platform: AppPlatform) : SearchServices {
     }
 
     // libs:ai's browser halves: the packed seed assets, sessions in local storage, the gateway's public route
-    override fun newAssistant(): Assistant {
+    override fun newAssistant(): Assistant = SearchAssistant(newChat("ai-sessions.json", ""), AiPublicFetch)
+
+    override val kg: KgHost by lazy { KgHost(this, KgWeb(platform, http, cfg) { newChat("kg-ai-sessions.json", it) }) }
+
+    private fun newChat(sessions: String, system: String): AiChatState {
         AiWeb.gatewayUrl = webDoc("gateway_url")
         AiWeb.assets = ASSETS.associateWith { webDoc("asset:$it").encodeToByteArray() }
         val ctx = AiWeb.context
@@ -138,11 +144,11 @@ internal class WebServices(private val platform: AppPlatform) : SearchServices {
                 set(v) { prefs.agent = v }
         }
         val chatHost = AiStandardHost(
-            config, AiFileSessions(AiFile("ai-sessions.json")), chatPrefs,
+            config, AiFileSessions(AiFile(sessions)), chatPrefs,
             gateway = AiGatewayBackend(config, AiWeb.gatewayUrl, AiUrlHttp), agents = AiAgents.load(ctx),
-            opener = { open(it) }, design = AiDesign.load(ctx),
+            opener = { open(it) }, system = system, design = AiDesign.load(ctx),
         )
-        return SearchAssistant(AiChatState(chatHost), AiPublicFetch)
+        return AiChatState(chatHost)
     }
 
     override suspend fun <T> io(block: () -> T): T = http.replaying(block)
@@ -202,6 +208,7 @@ internal fun SearchState.openAddress(id: String) {
         "chat" -> { openSection(section); chatPage = id }
         "research" -> { openSection(section); researchPage = id }
         "cgc" -> { openSection(section); cgcPage = id }
+        in KgPages.SECTIONS -> { openSection(section); kgPage[section] = id }
         in sampleSections -> { openSection(section); samplePage[section] = id }
         in verticalSections -> open(id)
     }

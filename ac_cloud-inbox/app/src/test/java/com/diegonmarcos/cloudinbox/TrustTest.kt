@@ -1,5 +1,6 @@
 package com.diegonmarcos.cloudinbox
 
+import com.diegonmarcos.fleet.platform.FixtureAppPlatform
 import com.diegonmarcos.fleet.platform.FleetHttpEngine
 import com.diegonmarcos.fleet.platform.FleetReply
 import com.diegonmarcos.fleet.platform.FleetRequest
@@ -173,6 +174,14 @@ class TrustTest {
         assertEquals(VerifyPhase.DONE, trust.verification()?.phase)
         trust.dismiss()
         assertEquals(null, trust.verification())
+    }
+
+    @Test fun `a sync that fails stays on screen after the look for a verification`() = runBlocking {
+        val account = mapOf("matrix.server" to SERVER, "matrix.user" to "@me:h", "matrix.token" to "t", "matrix.device" to "D1")
+        val platform = FixtureAppPlatform(emptyMap(), kvInitial = mapOf("secure:accounts" to account))
+        val model = Inbox(platform, emptyList(), keys = Door(engine))
+        model.refresh()
+        assertTrue("the failed sync is not shown", model.problem.isNotEmpty())
     }
 
     @Test fun `an attachment of an encrypted room is uploaded as ciphertext and opens again`() = runBlocking {

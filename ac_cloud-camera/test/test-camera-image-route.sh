@@ -112,7 +112,8 @@ def checks(s):
     need("R4 OpenRouter asks for a model", re.search(r"RecognitionConfig\.OPENROUTER\)\s*pickImageModel\(\)", pick) is not None)
     model = fn(se, "pickImageModel")
     need("R4 the model picker reads the live catalogue", "ImageContentScanner(activity.applicationContext).models()" in model and ".decisionModels(" in fn(sc, "models"))
-    need("R4 the model picker saves OpenRouter + the model", re.search(r"RecognitionPrefs\.set\(activity,\s*RecognitionConfig\.OPENROUTER,\s*field\.text", model) is not None)
+    need("R4 the model picker saves OpenRouter + the model", re.search(r"RecognitionPrefs\.set\(activity,\s*RecognitionConfig\.OPENROUTER,\s*model\)", model) is not None
+         and re.search(r"modelPickerView\([^\n]*\{\s*model = it\s*\}", model) is not None)
 
     try:
         man = ET.fromstring(s["manifest"])
@@ -157,6 +158,7 @@ MUTATIONS = [
     ("row-unlisted", "list", '"image_route_setting image_route_subtitle"', '"image_route_settings image_route_subtitle"'),
     ("row-dead", "options", "settings.more.pickImageRoute()", "Unit"),
     ("choice-lost", "settings", "else { RecognitionPrefs.set(activity, routes[i].key", "else { (routes[i].key"),
+    ("model-not-read", "settings", "{ model = it }", "{ }"),
     ("no-model-step", "settings", "RecognitionConfig.OPENROUTER) pickImageModel()", "RecognitionConfig.OPENROUTER) showImageRoute()"),
     ("no-catalogue", "settings", "ImageContentScanner(activity.applicationContext).models()", "emptyList<String>()"),
     ("scan-openrouter", "scanner", "RecognitionConfig.request(route ?: RecognitionPrefs.route(ctx)", "RecognitionConfig.request(route ?: RecognitionConfig.OPENROUTER"),

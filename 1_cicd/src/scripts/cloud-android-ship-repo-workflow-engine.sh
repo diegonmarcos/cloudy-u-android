@@ -850,7 +850,7 @@ for wf in sorted(glob.glob(os.path.join(root, "1_cicd/src/cicd/ship-*.yml"))):
 
         # #1783: the ABI part of the publish condition says whether THIS leg feeds the release at all.
         # Rendered only where the condition has one; every other workflow keeps the five-argument form.
-        mabi = re.search(r"matrix\.abi\s*==\s*'[^']+'", cond)
+        mabi = re.search(r"matrix(?:\.\w+)*\.abi\s*==\s*'[^']+'", cond)
         feeds = (' "${{ %s }}"' % mabi.group(0)) if mabi else ""
         guard = ["", BEG] + DOC + [
             "      - name: A run that published nothing must not be green",

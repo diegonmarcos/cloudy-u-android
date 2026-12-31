@@ -41,8 +41,19 @@ def strip(x, c):
     return x
 
 
+def materialised(root, manifest):
+    """#1566: a fleet-private manifest is untracked; the APK bakes the copy CI materialises (fleet-private-paths.json)."""
+    paths = os.path.join(root, "1_cicd/src/data/fleet-private-paths.json")
+    if not os.path.exists(paths):
+        return None
+    return json.load(open(paths))["datasets"].get(os.path.splitext(os.path.basename(manifest))[0])
+
+
 def load(root, rev, manifest):
-    if rev:
+    private = materialised(root, manifest)
+    if private:
+        raw = open(os.path.join(root, private)).read()
+    elif rev:
         raw = subprocess.run(["git", "-C", root, "show", f"{rev}:{manifest}"], capture_output=True, text=True, check=True).stdout
     else:
         raw = open(os.path.join(root, manifest)).read()
