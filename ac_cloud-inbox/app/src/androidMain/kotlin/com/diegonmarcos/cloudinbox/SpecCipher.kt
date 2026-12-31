@@ -56,6 +56,12 @@ internal class SpecCipher(private val random: SecureRandom = SecureRandom()) : M
 
     override fun keyCheck(key: ByteArray, iv: String) = seal(key, "", ByteArray(KEY), iv)
 
+    override fun opens(key: ByteArray, iv: String, mac: String): Boolean {
+        if (decode(iv)?.size != BLOCK) return false
+        val expected = decode(mac)?.takeIf { it.size == KEY } ?: return false
+        return MessageDigest.isEqual(decode(keyCheck(key, iv).mac), expected)
+    }
+
     override fun sealFile(bytes: ByteArray): SealedFile {
         val key = bytes(KEY)
         // Eight random bytes, then the counter from zero.

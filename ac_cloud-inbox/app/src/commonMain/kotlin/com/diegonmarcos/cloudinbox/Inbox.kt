@@ -11,6 +11,16 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
 
+private const val NAME_LENGTH = 120
+
+/** [name] as a plain file name: what follows the last separator, without control characters; "attachment" when nothing is left. */
+internal fun baseName(name: String): String {
+    val last = name.substringAfterLast('/').substringAfterLast('\\').filterNot { it.isISOControl() }.trim()
+    if (last.isEmpty() || last.all { it == '.' }) return "attachment"
+    // The end is kept: the extension says what opens it.
+    return last.takeLast(NAME_LENGTH)
+}
+
 /** The connected accounts and what they hold. Nothing here needs an account: with none, every list is empty and the app is usable. */
 class Inbox(
     private val platform: AppPlatform,
@@ -357,8 +367,17 @@ class Inbox(
         run { hand(matrix?.attachment(file, sealed) ?: return@run) }
     }
 
+    /** The sender chose the name: only its base name reaches this device's files, and a file it cannot write is said. */
     private suspend fun hand(got: PickedFile) {
-        if (!platform.files.export(got)) throw ApiError(-1, "nothing on this device could take ${got.name}")
+        val file = PickedFile(baseName(got.name), got.mime, got.bytes)
+        val taken = try {
+            platform.files.export(file)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            throw ApiError(-1, "${file.name} could not be saved (" + e::class.simpleName + ")")
+        }
+        if (!taken) throw ApiError(-1, "nothing on this device could take ${file.name}")
     }
 
     /** The clear bytes of an encrypted picture; null when it cannot be fetched or opened. */

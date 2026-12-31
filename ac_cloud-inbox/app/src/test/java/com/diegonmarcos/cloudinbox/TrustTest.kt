@@ -1,6 +1,8 @@
 package com.diegonmarcos.cloudinbox
 
 import com.diegonmarcos.fleet.platform.AppPlatform
+import com.diegonmarcos.fleet.platform.FleetFiles
+import com.diegonmarcos.fleet.platform.MemoryFiles
 import com.diegonmarcos.fleet.platform.FixtureAppPlatform
 import com.diegonmarcos.fleet.platform.FleetHttpEngine
 import com.diegonmarcos.fleet.platform.FleetReply
@@ -17,6 +19,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -36,6 +40,8 @@ class TrustTest {
         val log = mutableListOf<String>()
         var held = false
         var made = 0
+        val derived = mutableListOf<Int>()
+        private fun derive(salt: String, rounds: Int): ByteArray? = null.also { if (salt.isNotEmpty()) derived += rounds }
         var imported = emptyMap<String, String>()
         var going: Verification? = null
         override val trust: TrustEngine get() = this
@@ -80,7 +86,7 @@ class TrustTest {
         }
 
         override suspend fun signOwnDevice() = listOf(CryptoRequest("o", CryptoRequest.Kind.SIGNATURE_UPLOAD, "{}")).also { log += "signed own device" }
-        override suspend fun keyBytes(text: String, salt: String, rounds: Int) = if (text.endsWith("-key")) MessageDigest.getInstance("SHA-256").digest(text.encodeToByteArray()) else null
+        override suspend fun keyBytes(text: String, salt: String, rounds: Int) = derive(salt, rounds) ?: if (text.endsWith("-key")) MessageDigest.getInstance("SHA-256").digest(text.encodeToByteArray()) else null
         override suspend fun backupSecret(recoveryKey: String) = "base64-of-$recoveryKey"
         override suspend fun backupKey(secret: String) = secret.removePrefix("base64-of-")
         override suspend fun isVerified(user: String) = held
@@ -286,6 +292,73 @@ class TrustTest {
         assertTrue(!confirmsKey("", ""))
     }
 
+    private suspend fun refusedAfter(change: (Map<String, JsonElement>) -> Map<String, JsonElement>): String {
+        trust().setUp(RECOVERY, "backup-key")
+        val type = "m.secret_storage.key." + defaultKey()
+        server.data[type] = JsonObject(change(parseJson(server.data.getValue(type)).obj)).toString()
+        engine.held = false
+        val refused = runCatching { trust().unlock("a-wrong-key") }.exceptionOrNull() as ApiError
+        assertTrue(engine.imported.isEmpty())
+        val before = server.writes().size
+        assertTrue(runCatching { trust().setUp(RECOVERY, "backup-key") }.isFailure)
+        assertEquals("something was written under a key nothing checked", before, server.writes().size)
+        return refused.message!!
+    }
+
+    @Test fun `a key description without its check opens nothing`() = runBlocking {
+        for (field in listOf("iv", "mac")) {
+            server.data.clear()
+            server.published = false
+            assertTrue(field, refusedAfter { it - field }.contains("no check"))
+        }
+    }
+
+    @Test fun `a security phrase is derived only as it is specified, and within bounds`() = runBlocking {
+        fun phrase(algorithm: String = "m.pbkdf2", rounds: Long = 500_000, bits: Int = 256) =
+            parseJson(json("algorithm" to algorithm, "salt" to "s", "iterations" to rounds, "bits" to bits))
+        val bad = listOf(phrase(algorithm = "m.scrypt"), phrase(bits = 128), phrase(rounds = 0), phrase(rounds = MAX_ROUNDS + 1), phrase(rounds = 1L shl 33))
+        for (p in bad) {
+            server.data.clear()
+            server.published = false
+            engine.made = 0
+            assertTrue(refusedAfter { it + ("passphrase" to p) }.contains("does not accept"))
+        }
+        assertTrue("a refused description was computed", engine.derived.isEmpty())
+        val type = "m.secret_storage.key." + defaultKey()
+        server.data[type] = JsonObject(parseJson(server.data.getValue(type)).obj + ("passphrase" to phrase())).toString()
+        assertTrue(runCatching { trust().unlock("a-wrong-key") }.isFailure)
+        assertEquals(listOf(500_000), engine.derived)
+    }
+
+    @Test fun `the name a sender gave a file cannot leave the folder it is saved in`() = runBlocking {
+        assertEquals("passwd", baseName("../../etc/passwd"))
+        assertEquals("evil.sh", baseName("/data/x/evil.sh"))
+        assertEquals("evil.exe", baseName("C:\\temp\\evil.exe"))
+        assertEquals("ab.txt", baseName("a\u0000b\n.txt"))
+        assertEquals("attachment", baseName(".."))
+        assertEquals("attachment", baseName("photos/"))
+        assertEquals(".env", baseName(".env"))
+        assertTrue(baseName("a".repeat(500) + ".jpg").let { it.length <= 120 && it.endsWith(".jpg") })
+    }
+
+    @Test fun `a file that cannot be saved is said, not thrown`() = runBlocking {
+        val kept = mapOf("secure:accounts" to mapOf("matrix.server" to SERVER, "matrix.user" to "@me:h", "matrix.token" to "t", "matrix.device" to "D1"))
+        val names = mutableListOf<String>()
+        val platform = object : AppPlatform by FixtureAppPlatform(emptyMap(), kvInitial = kept) {
+            override val http: FleetHttpEngine = server
+            override val files: FleetFiles = object : FleetFiles by MemoryFiles() {
+                override suspend fun export(file: PickedFile): Boolean {
+                    names += file.name
+                    throw IllegalArgumentException("path leaves the app's files")
+                }
+            }
+        }
+        val model = Inbox(platform, emptyList(), bytes = { _, _, _, _ -> byteArrayOf(1) }, keys = Door(engine))
+        model.download(Attachment("mxc://h/abc", "../../x.txt", "text/plain"), "")
+        assertEquals(listOf("x.txt"), names)
+        assertEquals("x.txt could not be saved (IllegalArgumentException)", model.problem)
+    }
+
     @Test fun `asking a person goes into the room, and a request we made starts the comparison by itself`() = runBlocking {
         val trust = trust()
         trust.verifyUser("@b:h", "!d:h")
@@ -332,8 +405,15 @@ class TrustTest {
         assertTrue(server.seen.none { "holiday" in it.body.orEmpty() })
         val sealed = SpecCipher().sealFile(photo)
         uploaded = sealed.bytes
-        val info = json("url" to "mxc://h/abc", "iv" to sealed.iv, "hashes" to mapOf("sha256" to sealed.sha256), "key" to mapOf("k" to sealed.key))
+        val info = json(
+            "v" to "v2", "url" to "mxc://h/abc", "iv" to sealed.iv, "hashes" to mapOf("sha256" to sealed.sha256),
+            "key" to mapOf("alg" to "A256CTR", "k" to sealed.key),
+        )
         assertArrayEquals(photo, matrix.attachment(Attachment("mxc://h/abc", "holiday.jpg", "image/jpeg"), info).bytes)
+        for (other in listOf(info.replace("\"v2\"", "\"v1\""), info.replace("A256CTR", "A128CTR"))) {
+            val refused = runCatching { matrix.attachment(Attachment("mxc://h/abc", "x", ""), other) }.exceptionOrNull() as ApiError
+            assertTrue(refused.message!!.contains("does not know"))
+        }
         uploaded = Base64.getDecoder().decode("AAAA")
         assertTrue(runCatching { matrix.attachment(Attachment("mxc://h/abc", "x", ""), info) }.exceptionOrNull() is ApiError)
     }

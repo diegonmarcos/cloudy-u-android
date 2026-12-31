@@ -26,6 +26,9 @@ interface MatrixCipher {
 
     /** The iv and mac a storage key is recognised by. */
     fun keyCheck(key: ByteArray, iv: String = ""): SealedSecret
+
+    /** True only when [iv] and [mac] are whole and are [key]'s check; compared in constant time. */
+    fun opens(key: ByteArray, iv: String, mac: String): Boolean
     fun sealFile(bytes: ByteArray): SealedFile
 
     /** Null when the ciphertext is not the one announced. */
@@ -107,6 +110,10 @@ enum class Signing {
 private const val AES_HMAC = "m.secret_storage.v1.aes-hmac-sha2"
 private const val DEFAULT_KEY = "m.secret_storage.default_key"
 private const val KEY_PREFIX = "m.secret_storage.key."
+private const val PBKDF2 = "m.pbkdf2"
+private const val KEY_BITS = 256L
+/** Twenty times what clients write (500 000): a description asking for more would hold the phone for minutes. */
+internal const val MAX_ROUNDS = 10_000_000L
 internal const val BACKUP_SECRET = "m.megolm_backup.v1"
 internal val SIGNING_SECRETS = listOf("m.cross_signing.master", "m.cross_signing.self_signing", "m.cross_signing.user_signing")
 
@@ -142,15 +149,25 @@ class SecretStorage(private val cipher: MatrixCipher, private val user: String, 
     suspend fun unlock(engine: TrustEngine, text: String): StorageKey {
         val (id, description) = default() ?: throw ApiError(404, "this account has no secret storage")
         if (description["algorithm"].str != AES_HMAC) throw ApiError(-1, "the account's secret storage uses a format this app does not know")
-        val phrase = description["passphrase"]
-        val candidates = listOfNotNull(
-            engine.keyBytes(text.filterNot { it.isWhitespace() }),
-            phrase?.let { engine.keyBytes(text, it["salt"].str, it["iterations"].long.toInt()) },
-        )
-        val mac = description["mac"].str.trimEnd('=')
-        val bytes = candidates.firstOrNull { mac.isEmpty() || cipher.keyCheck(it, description["iv"].str).mac == mac }
+        val iv = description["iv"].str
+        val mac = description["mac"].str
+        // The specification lets a description leave its check out; any text would then pass as the key, so it is not opened.
+        if (iv.isEmpty() || mac.isEmpty()) throw ApiError(-1, "the account's secret storage has no check for its key: it is not opened")
+        val bytes = engine.keyBytes(text.filterNot { it.isWhitespace() })?.takeIf { cipher.opens(it, iv, mac) }
+            ?: description["passphrase"]?.let { derived(engine, text, it) }?.takeIf { cipher.opens(it, iv, mac) }
             ?: throw ApiError(-1, "that key does not open this account's secret storage")
         return StorageKey(id, bytes)
+    }
+
+    /** The key [phrase] describes for the security phrase [text], within what this app is willing to compute. */
+    private suspend fun derived(engine: TrustEngine, text: String, phrase: JsonElement): ByteArray? {
+        val rounds = phrase["iterations"].long
+        val bits = phrase["bits"]?.long ?: KEY_BITS
+        val salt = phrase["salt"].str
+        if (phrase["algorithm"].str != PBKDF2 || bits != KEY_BITS || salt.isEmpty() || rounds !in 1..MAX_ROUNDS) {
+            throw ApiError(-1, "the account's security phrase is described in a way this app does not accept")
+        }
+        return engine.keyBytes(text, salt, rounds.toInt())
     }
 
     /** The secret [name]; null when it is not stored under this key. */
