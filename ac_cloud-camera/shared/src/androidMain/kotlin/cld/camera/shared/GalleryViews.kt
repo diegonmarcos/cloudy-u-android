@@ -1,6 +1,7 @@
 package cld.camera.shared
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.view.View
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -30,4 +31,25 @@ fun deleteConfirmView(
     onDelete: () -> Unit, onCancel: () -> Unit,
 ): View = ComposeView(context).apply {
     setContent { DeleteConfirm(title, description, delete, cancel, Color(ink), Color(accent), onDelete = onDelete, onCancel = onCancel) }
+}
+
+/** The phone's colors of [GalleryScreen], as ARGB. */
+class GalleryColors(val background: Int, val shade: Int, val messageField: Int, val messageInk: Int)
+
+/** [GalleryScreen] as the content of the phone's gallery; [slides] is read in composition, so a changing list redraws. */
+fun galleryScreenView(
+    context: Context, state: GalleryScreenState, slides: () -> List<GallerySlideItem>, preview: String, playVideo: String, playIcon: Int,
+    colors: GalleryColors, events: GalleryEvents, load: suspend (String) -> Bitmap?,
+): View {
+    val words = GalleryWords(preview, playVideo, BitmapPainter(context.getDrawable(playIcon)!!.toBitmap().asImageBitmap()))
+    return ComposeView(context).apply {
+        setContent {
+            MaterialTheme(darkColorScheme()) {
+                GalleryScreen(
+                    slides(), state, words, Color(colors.background), Color(colors.shade), Color(colors.messageField),
+                    Color(colors.messageInk), events,
+                ) { load(it)?.asImageBitmap() }
+            }
+        }
+    }
 }
