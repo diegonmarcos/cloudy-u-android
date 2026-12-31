@@ -103,6 +103,9 @@ for (const p of pages) {
       if (kindOf[mode] === "worldclock") {
         await page.mouse.move(206, 600);
         for (let i = 0; i < 20 && !requested.some((r) => r.endsWith("earth-night.jpg")); i++) { await page.mouse.wheel(0, 800); await page.waitForTimeout(250); }
+        // and back up: scrolling down collapses the bars the bottom-bar walk clicks
+        for (let i = 0; i < 20; i++) await page.mouse.wheel(0, -800);
+        await page.waitForTimeout(500);
       }
       const want = CONTROLS[kindOf[mode]];
       if (want) {

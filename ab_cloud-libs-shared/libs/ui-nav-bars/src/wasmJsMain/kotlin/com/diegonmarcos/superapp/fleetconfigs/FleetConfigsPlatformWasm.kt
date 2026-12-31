@@ -13,6 +13,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
 import com.diegonmarcos.fleet.platform.FleetFmt
 import com.diegonmarcos.fleet.platform.FleetPlatform
+import com.diegonmarcos.fleet.platform.FleetRequest
 import com.diegonmarcos.fleet.platform.KitUnavailable
 import com.diegonmarcos.fleet.platform.get
 import com.diegonmarcos.superapp.fleetconfig.BuiltFrom
@@ -196,7 +197,8 @@ internal actual fun platformStoreSizes(stores: List<CacheStoreDecl>): Map<String
 
 /** A GitHub REST read over fetch. */
 internal actual suspend fun platformHttpGet(url: String): String {
-    val r = FleetPlatform.current.http.get(url, accept = "application/vnd.github+json")
+    // GitHub answers with a wildcard CORS origin, which a browser refuses on a request carrying the session
+    val r = FleetPlatform.current.http.send(FleetRequest(url, accept = "application/vnd.github+json", anonymous = url.startsWith("https://api.github.com/")))
     if (!r.ok) error("HTTP ${r.code}")
     return r.body
 }
