@@ -3307,6 +3307,12 @@
       "repos": [
         "data/repos/repos.outline.json"
       ],
+      "health": [
+        "data/health/health_home.json",
+        "data/health/health_formulas.json",
+        "data/health/health_plan.json",
+        "data/health/health_workout.json"
+      ],
       "web/trackers": [
         "data/web/trackers"
       ]

@@ -1,14 +1,20 @@
 package com.diegonmarcos.cloudme.health
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -19,20 +25,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.diegonmarcos.cloudme.R
+import com.diegonmarcos.cloudme.MeColors
+import com.diegonmarcos.fleet.platform.FleetClock
+import com.diegonmarcos.fleet.platform.FleetDate
+import com.diegonmarcos.fleet.platform.fleetFormat
 import com.diegonmarcos.superapp.uiicons.UiIcons
-import java.text.SimpleDateFormat
-import java.time.LocalDate
-import java.time.LocalTime
-import java.time.temporal.IsoFields
-import java.util.Date
-import java.util.Locale
 
 /** What every page gets: the declared content, the user's data, a way to change it (persisted), and a way to open another page. */
 class HealthEnv(
@@ -43,11 +50,16 @@ class HealthEnv(
     val pageLabel: (String) -> String,
     /** A Tracked metric the Tracked page opens on (the hero tile's "+ log water"). */
     val openMetric: String? = null,
+    /** Where lab results and logs are kept, as the pages say it. */
+    val labNote: String = "on this phone and travel with the fleet backup",
+    val logNote: String = "stays on this phone and travels with the fleet backup",
+    /** Mass, height and body fat the device already knows (Health Connect on the phone), to prefill Anthropometrics. */
+    val body: suspend () -> Triple<Double?, Double?, Double?> = { Triple(null, null, null) },
 )
 
-private fun today() = LocalDate.now().toString()
-private fun fmtDate(t: Long) = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(t))
-private fun nowMinutes() = LocalTime.now().let { it.hour * 60 + it.minute }
+private fun today() = FleetDate.now().toString()
+private fun fmtDate(t: Long) = FleetClock.ymdHms(t).take(10)
+private fun nowMinutes() = minutesOfDay()
 private fun String.dec(): Double? = toDoubleOrNull()
 private fun dstr(v: Double?): String = v?.let { HealthFormulas.num(it) }.orEmpty()
 
@@ -57,7 +69,7 @@ fun HomePage(e: HealthEnv) {
     HTitle(h.title, h.subtitle)
     SectionLabel("Trackers")
     TwoColumns(listOf("tracked" to "steps", "activities" to "active", "hr" to "heart", "sleep" to "sleep", "bodycomp" to "weight", "workout" to "calories")) { (page, color), mod ->
-        HCard(mod.testTag("me:health:home:tracker:$page"), onClick = { e.go(page) }) { MetricHead(MetricColor.of(color), e.pageLabel(page)) }
+        HCard(mod.testTag("me:health:home:tracker:$page"), onClick = { e.go(page) }) { PlanHead(PlanColor.of(color), e.pageLabel(page)) }
     }
     SectionLabel("Plan")
     h.clusters.forEachIndexed { i, cl ->
@@ -76,14 +88,9 @@ fun HomePage(e: HealthEnv) {
 
 @Composable
 fun BioPage(e: HealthEnv) {
-    val ctx = LocalContext.current
     val f = e.content.formulas
     val latest = e.user.latestMeasure()
-    val hc by produceState(Triple<Double?, Double?, Double?>(null, null, null)) {
-        val wf = HealthHc.guarded(ctx, HealthHc.BODY) { c -> HealthHc.weight(c, 365).lastOrNull()?.value to HealthHc.bodyFat(c, 365).lastOrNull()?.value }
-        val h = HealthHc.guarded(ctx, HealthHc.HEIGHT) { c -> HealthHc.height(c)?.value }
-        value = Triple((wf as? HcState.Ready)?.data?.first, (h as? HcState.Ready)?.data, (wf as? HcState.Ready)?.data?.second)
-    }
+    val hc by produceState(Triple<Double?, Double?, Double?>(null, null, null)) { value = e.body() }
     var mass by remember(latest, hc) { mutableStateOf(dstr(latest?.massKg ?: hc.first)) }
     var height by remember(latest, hc) { mutableStateOf(dstr(latest?.heightCm ?: hc.second)) }
     var bf by remember(latest, hc) { mutableStateOf(dstr(latest?.bfPct ?: hc.third)) }
@@ -102,12 +109,12 @@ fun BioPage(e: HealthEnv) {
         HHead("Diagnostics")
         if (a == null) HText("Enter mass, height and body fat to see LBM, FFMI, BMR and TDEE.")
         else {
-            HRow("LBM", "%.1f kg".format(Locale.US, a.lbm))
-            HRow("FFMI", "%.1f  (${a.ffmiBand})".format(Locale.US, a.ffmi))
+            HRow("LBM", "%.1f kg".fleetFormat(a.lbm))
+            HRow("FFMI", "%.1f  (%s)".fleetFormat(a.ffmi, a.ffmiBand))
             HRow("BMR", "${a.bmr} kcal")
             HRow("TDEE", "${a.tdee} kcal")
             Pill("Save to history", true) {
-                e.update { it.withMeasurement(Measurement(System.currentTimeMillis(), mass.dec(), height.dec(), bf.dec())) }
+                e.update { it.withMeasurement(Measurement(FleetClock.nowMs(), mass.dec(), height.dec(), bf.dec())) }
             }
         }
     }
@@ -116,7 +123,7 @@ fun BioPage(e: HealthEnv) {
         if (e.user.measurements.isEmpty()) HText("No saved measurements yet.")
         e.user.measurements.takeLast(8).reversed().forEach { m ->
             val r = HealthFormulas.anthro(f, m.massKg, m.heightCm, m.bfPct, activity)
-            HRow(fmtDate(m.t), "${dstr(m.massKg)} kg, ${dstr(m.bfPct)} %" + (r?.let { "  LBM %.1f".format(Locale.US, it.lbm) } ?: ""))
+            HRow(fmtDate(m.t), "${dstr(m.massKg)} kg, ${dstr(m.bfPct)} %" + (r?.let { "  LBM %.1f".fleetFormat(it.lbm) } ?: ""))
         }
     }
 }
@@ -133,7 +140,7 @@ fun CircadianPage(e: HealthEnv) {
             HHead("${s.label} (${s.unit})")
             LineChart(listOf(ChartSeries(pts, accent())), plan.timeline.map { it.minutes.toDouble() })
             Row(Modifier.fillMaxWidth()) { listOf("00:00", "06:00", "12:00", "18:00", "24:00").forEach { Text(it, color = dim(), fontSize = 11.sp, modifier = Modifier.weight(1f)) } }
-            HRow("Now (%02d:%02d)".format(now / 60, now % 60), "%.0f %s".format(Locale.US, HealthFormulas.circadianAt(s.points, now.toDouble()), s.unit))
+            HRow("Now (%02d:%02d)".fleetFormat(now / 60, now % 60), "%.0f %s".fleetFormat(HealthFormulas.circadianAt(s.points, now.toDouble()), s.unit))
         }
     }
     HealthFormulas.nextEvent(plan, now)?.let { n -> HCard { HHead("Next in your protocol"); HRow(n.time, n.title) } }
@@ -141,7 +148,7 @@ fun CircadianPage(e: HealthEnv) {
 
 @Composable
 fun BiomarkersPage(e: HealthEnv) {
-    HTitle("Target biomarkers", "Plan targets and your lab results. Results are stored on this phone and travel with the fleet backup.")
+    HTitle("Target biomarkers", "Plan targets and your lab results. Results are stored ${e.labNote}.")
     e.content.plan.biomarkers.forEach { b ->
         val hist = e.user.labsFor(b.id)
         val last = hist.lastOrNull()
@@ -155,10 +162,10 @@ fun BiomarkersPage(e: HealthEnv) {
                 val st = HealthFormulas.biomarkerStatus(b, last.value)
                 val col = if (st == HealthFormulas.Status.InRange) Good else Bad
                 HRow("Latest (${fmtDate(last.t)})", "${HealthFormulas.num(last.value)} ${b.unit}  ${st.name}", col)
-                hist.getOrNull(hist.size - 2)?.let { HRow("Change since previous", "%+.1f".format(Locale.US, last.value - it.value) + " ${b.unit}") }
+                hist.getOrNull(hist.size - 2)?.let { HRow("Change since previous", "%+.1f".fleetFormat(last.value - it.value) + " ${b.unit}") }
             }
             NumField("New result (${b.unit})", entry, { entry = it })
-            entry.dec()?.let { v -> Pill("Save result", true) { e.update { it.withLab(LabResult(b.id, v, System.currentTimeMillis())) } } }
+            entry.dec()?.let { v -> Pill("Save result", true) { e.update { it.withLab(LabResult(b.id, v, FleetClock.nowMs())) } } }
             hist.takeLast(6).reversed().forEach { HRow(fmtDate(it.t), "${HealthFormulas.num(it.value)} ${b.unit}") }
         }
     }
@@ -205,7 +212,7 @@ fun MatrixPage(e: HealthEnv) {
     val now = nowMinutes()
     HTitle("Master clinical matrix", "Window, meal, pharmacology and rule, derived from the timeline.")
     OutlinedTextField(q, { q = it }, singleLine = true, label = { Text("Filter") }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-        colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(focusedTextColor = ink(), unfocusedTextColor = ink(), cursorColor = accent(), focusedBorderColor = accent(), unfocusedBorderColor = colorResource(R.color.me_outline), focusedLabelColor = accent(), unfocusedLabelColor = dim()))
+        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = ink(), unfocusedTextColor = ink(), cursorColor = accent(), focusedBorderColor = accent(), unfocusedBorderColor = MeColors.outline, focusedLabelColor = accent(), unfocusedLabelColor = dim()))
     val rows = e.content.plan.timeline.map { ev ->
         listOf("${ev.window} (${ev.time})", ev.items.joinToString(", ") { it.name }.ifBlank { "-" }, ev.supplements.joinToString(", ") { it.name }.ifBlank { "None" }, ev.rule)
     }.filter { r -> q.isBlank() || r.any { it.contains(q, ignoreCase = true) } }
@@ -270,7 +277,7 @@ fun ThermalPage(e: HealthEnv) {
         Slide(min, f.saunaMin.toFloat()..f.saunaMax.toFloat(), (f.saunaMax - f.saunaMin) / f.saunaStep - 1) { min = it }
         HRow("Sodium chloride lost", "~${s.naclMg} mg")
         HRow("Of which sodium", "~${s.sodiumMg} mg")
-        HRow("Table salt to replace", "%.2f teaspoon".format(Locale.US, s.saltTeaspoons))
+        HRow("Table salt to replace", "%.2f teaspoon".fleetFormat(s.saltTeaspoons))
     }
     HCard {
         HHead("Fluid to replace")
@@ -289,7 +296,7 @@ fun HemoPage(e: HealthEnv) {
     HCard {
         HHead("Exertion: ${x.toInt()} % of VO2max")
         Slide(x, 0f..100f, 19) { x = it }
-        HRow("Gut blood flow", "%.0f %% of resting".format(Locale.US, HealthFormulas.gutFlowPercent(f, x.toDouble())))
+        HRow("Gut blood flow", "%.0f %% of resting".fleetFormat(HealthFormulas.gutFlowPercent(f, x.toDouble())))
         LineChart(listOf(ChartSeries(f.hemoCurve, accent())), listOf(x.toDouble()), yMin = 0.0, yMax = 100.0)
     }
     HHead("Meal to training gaps in your plan")
@@ -307,8 +314,7 @@ fun HemoPage(e: HealthEnv) {
 fun ShopPage(e: HealthEnv) {
     val plan = e.content.plan
     val needs = HealthFormulas.shopping(plan)
-    val d = LocalDate.now()
-    val week = "${d.get(IsoFields.WEEK_BASED_YEAR)}-W${d.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR)}"
+    val week = isoWeek(FleetDate.now()).let { "${it.first}-W${it.second}" }
     var extra by remember { mutableStateOf("") }
     val total = needs.size + e.user.shopExtra.size
     val bought = needs.count { "$week:${it.item.id}" in e.user.shopChecked } + e.user.shopExtra.count { "$week:+$it" in e.user.shopChecked }
@@ -330,8 +336,103 @@ fun ShopPage(e: HealthEnv) {
             Tick(t, key in e.user.shopChecked) { e.update { u -> u.copy(shopChecked = u.toggled(u.shopChecked, key)) } }
         }
         OutlinedTextField(extra, { extra = it }, singleLine = true, label = { Text("Add an item") }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-            colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(focusedTextColor = ink(), unfocusedTextColor = ink(), cursorColor = accent(), focusedBorderColor = accent(), unfocusedBorderColor = colorResource(R.color.me_outline), focusedLabelColor = accent(), unfocusedLabelColor = dim()))
+            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = ink(), unfocusedTextColor = ink(), cursorColor = accent(), focusedBorderColor = accent(), unfocusedBorderColor = MeColors.outline, focusedLabelColor = accent(), unfocusedLabelColor = dim()))
         if (extra.isNotBlank()) Pill("Add", true) { e.update { u -> u.copy(shopExtra = u.shopExtra + extra.trim()) }; extra = "" }
         if (e.user.shopExtra.isNotEmpty()) Pill("Clear extra items") { e.update { u -> u.copy(shopExtra = emptyList()) } }
+    }
+}
+
+@Composable
+fun WorkoutBoard(e: HealthEnv) {
+    val today = FleetDate.now()
+    val day = today.toString()
+    val monday = today.minusDays((today.dayOfWeek.value - 1).toLong())
+    val loggedThisWeek = e.user.workout.filter { it.done && runCatching { !FleetDate.parse(it.date).isBefore(monday) }.getOrDefault(false) }.map { it.date }.distinct().size
+    val planDays = e.content.workout.size.coerceAtLeast(1)
+    HTitle("Workout plan", "Tick what you did today and log the load. Your log ${e.logNote}.")
+    HCard(Modifier.testTag("me:health:workout:week")) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(96.dp), contentAlignment = Alignment.Center) {
+                Ring(loggedThisWeek.toFloat() / planDays, PlanColor.active, Modifier.fillMaxSize())
+                Text("$loggedThisWeek/$planDays", color = ink(), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            }
+            Column(Modifier.padding(start = 16.dp)) {
+                Text("THIS WEEK", color = dim(), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("$loggedThisWeek of $planDays plan days logged", color = ink(), fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                val total = e.user.workout.filter { it.done }.map { it.date }.distinct().size
+                Text("$total sessions logged in total", color = dim(), fontSize = 12.sp)
+            }
+        }
+    }
+    e.content.workout.forEachIndexed { i, d ->
+        val doneToday = d.exercises.count { ex -> e.user.workout.any { it.date == day && it.day == d.id && it.exercise == ex.id && it.done } }
+        val color = listOf(PlanColor.active, PlanColor.distance, PlanColor.calories, PlanColor.hrv, PlanColor.heart)[i % 5]
+        HCard(Modifier.testTag("me:health:workout:day:${d.id}")) {
+            PlanHead(color, d.label, "$doneToday/${d.exercises.size} today")
+            PlanBar(doneToday.toFloat() / d.exercises.size.coerceAtLeast(1), color)
+            d.exercises.forEach { ex ->
+                val entry = e.user.workout.firstOrNull { it.date == day && it.day == d.id && it.exercise == ex.id }
+                val last = e.user.workout.filter { it.day == d.id && it.exercise == ex.id && it.loadKg != null && it.date != day }.maxByOrNull { it.date }
+                Tick("${ex.name}: ${ex.scheme}" + if (ex.note.isNotBlank()) " (${ex.note})" else "", entry?.done == true) { on ->
+                    e.update { it.withWorkout(WorkoutEntry(day, d.id, ex.id, on, entry?.loadKg)) }
+                }
+                if (ex.load) {
+                    var kg by remember(entry?.loadKg) { mutableStateOf(entry?.loadKg?.let { HealthFormulas.num(it) }.orEmpty()) }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        NumField("Load (kg)", kg, { kg = it }, Modifier.weight(1f).padding(end = 8.dp))
+                        Pill("Save", kg.toDoubleOrNull() != null, color) { kg.toDoubleOrNull()?.let { v -> e.update { it.withWorkout(WorkoutEntry(day, d.id, ex.id, entry?.done == true, v)) } } }
+                    }
+                    last?.let { HText("Last logged ${it.date}: ${HealthFormulas.num(it.loadKg ?: 0.0)} kg") }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun DossierBoard(e: HealthEnv, tracker: List<String>, intro: String, exportLabel: String, exportNote: String, error: String, onExport: (List<DossierSection>) -> Unit) {
+    val include = e.user.dossierSections ?: HealthDossier.ALL_SECTIONS.toSet()
+    var notes by remember(e.user.dossierNotes) { mutableStateOf(e.user.dossierNotes) }
+    val sections = HealthDossier.build(e.content, e.user, include, tracker)
+    HTitle("Physician dossier", intro)
+    HCard {
+        HHead("Include")
+        HealthDossier.ALL_SECTIONS.forEach { id ->
+            Tick(HealthDossier.TITLES.getValue(id), id in include) { on -> e.update { it.copy(dossierSections = if (on) include + id else include - id) } }
+        }
+        TextBox("Notes for the physician", notes, { notes = it })
+        Pill("Save notes", notes != e.user.dossierNotes) { e.update { it.copy(dossierNotes = notes) } }
+    }
+    sections.forEach { s -> HCard { HHead(s.title); s.lines.forEach { HText(it, ink()) } } }
+    HCard {
+        Pill(exportLabel, true) { onExport(HealthDossier.build(e.content, e.user, include, tracker)) }
+        if (error.isNotBlank()) HText(error, Bad)
+        HText(exportNote)
+    }
+}
+
+/** Minutes since midnight in the zone the platform installed in [FleetClock]. */
+internal fun minutesOfDay(): Int = FleetClock.hm(FleetClock.nowMs()).let { it.substringBefore(':').toInt() * 60 + it.substringAfter(':').toInt() }
+
+/** ISO week-based year and week number: the week belongs to the year of its Thursday. */
+internal fun isoWeek(d: FleetDate): Pair<Int, Int> = d.plusDays((4 - d.dayOfWeek.value).toLong()).let { it.year to (it.dayOfYear - 1) / 7 + 1 }
+
+/** A single progress ring on its track. */
+@Composable
+private fun Ring(fraction: Float, color: Color, modifier: Modifier) {
+    Canvas(modifier) {
+        val stroke = 10.dp.toPx()
+        val side = size.minDimension - stroke
+        val topLeft = Offset((size.width - side) / 2, (size.height - side) / 2)
+        drawArc(MeColors.surfaceHigh, 0f, 360f, false, topLeft, Size(side, side), style = Stroke(stroke))
+        drawArc(color, -90f, 360f * fraction.coerceIn(0f, 1f), false, topLeft, Size(side, side), style = Stroke(stroke, cap = StrokeCap.Round))
+    }
+}
+
+/** The share of a day's exercises done, as one thin bar. */
+@Composable
+private fun PlanBar(fraction: Float, color: Color) {
+    Box(Modifier.fillMaxWidth().padding(top = 8.dp).height(6.dp).clip(RoundedCornerShape(3.dp)).background(MeColors.surfaceHigh)) {
+        Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).height(6.dp).background(color))
     }
 }

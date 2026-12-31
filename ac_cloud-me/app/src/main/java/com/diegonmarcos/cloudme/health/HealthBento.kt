@@ -59,11 +59,9 @@ import java.time.DayOfWeek
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
-import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
-import java.time.temporal.IsoFields
 import java.time.temporal.TemporalAdjusters
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -122,7 +120,6 @@ internal suspend fun readHealthSummary(ctx: Context): HealthSummary {
     return HealthSummary(days, why, synced, resting, hrv, night, sessions, weight, fat)
 }
 
-private const val NONE = "—"
 private val PageInk = Color(0xFFF1F3F8)
 internal val PageBg = Color(0xFF07080D)
 private val heroDay = DateTimeFormatter.ofPattern("EEEE · d MMM", Locale.US)
@@ -228,9 +225,6 @@ private val TILE_LOOK: Map<String, Triple<Long, Long, String>> = mapOf(
     "gym" to Triple(0xFFB45309, 0xFF3A1C04, "🏋"),
 )
 
-/** A tile's headline: the big figure, its unit and one line under it. */
-internal data class Face(val big: String, val unit: String = "", val sub: String = "")
-
 /** The Trackers tiles' headlines, from Health Connect (and the measurements saved on Anthropometrics). */
 internal fun trackerFace(id: String, s: HealthSummary?, user: HealthUserData): Face = when (id) {
     "tracked" -> {
@@ -261,42 +255,6 @@ internal fun trackerFace(id: String, s: HealthSummary?, user: HealthUserData): F
     else -> Face(NONE, sub = "no figure for this section")
 }
 
-/** The Performance tile's headline: how many muscles have a working set logged today. */
-internal fun gymFace(u: HealthUserData): Face = GymMath.day(u.gymLogs, LocalDate.now().toString()).size.let { Face("$it", "muscles", if (it == 0) "no set logged today" else "logged today") }
-
-/** The Plan tiles' headlines, from the plan files and the user's own store. [pages] is how many sections the chapter holds. */
-internal fun planFace(id: String, c: HealthContent, u: HealthUserData, pages: Int): Face {
-    val plan = c.plan
-    val now = LocalTime.now().let { it.hour * 60 + it.minute }
-    val day = LocalDate.now()
-    return when (id) {
-        "home" -> Face("$pages plans", sub = "${c.home.clusters.size} clusters · ${plan.timeline.count { "$day:${it.id}" in u.done }} of ${plan.timeline.size} done today")
-        "bio" -> u.latestMeasure()?.let { m ->
-            Face(m.massKg?.let { "${HealthFormulas.num(it)} kg" } ?: NONE, sub = listOfNotNull(m.heightCm?.let { "${HealthFormulas.num(it)} cm" }, m.bfPct?.let { "${HealthFormulas.num(it)} % fat" }).joinToString(" · "))
-        } ?: Face(NONE, sub = "no measurement saved")
-        "circadian" -> HealthFormulas.nextEvent(plan, now)?.let { Face(it.time, sub = "next · ${it.window}") } ?: Face(NONE, sub = "the plan has no window")
-        "biomarkers" -> {
-            val last = plan.biomarkers.mapNotNull { b -> u.labsFor(b.id).lastOrNull()?.let { b to it.value } }
-            val out = last.count { (b, v) -> HealthFormulas.biomarkerStatus(b, v) != HealthFormulas.Status.InRange }
-            Face("${plan.biomarkers.size}", sub = if (last.isEmpty()) "labs · no result entered" else "labs · $out out of range")
-        }
-        "timeline" -> Face("${plan.timeline.count { "$day:${it.id}" in u.done }}/${plan.timeline.size}", sub = "done today")
-        "objectives" -> Face("${plan.objectives.size}", sub = "goals")
-        "matrix" -> Face("${plan.timeline.size}", sub = "windows mapped")
-        "culinary" -> Face("${plan.culinary.size}", sub = "methods")
-        "clash" -> Face("${plan.timeline.count { HealthFormulas.clashForWindow(plan.clash, it)?.level in setOf("antagonism", "suboptimal") }}", sub = "timing conflicts")
-        "thermal" -> Face("sauna", sub = "sodium · fluid")
-        "hemo" -> HealthFormulas.mealGaps(c.formulas, plan).let { g -> if (g.isEmpty()) Face(NONE, sub = "no meal before training") else Face("${g.count { it.ok }}/${g.size}", sub = "meal gaps clear") }
-        "shop" -> Face("${HealthFormulas.shopping(plan).size + u.shopExtra.size}", sub = "items")
-        "dossier" -> Face("PDF", sub = "full health report")
-        "workout" -> {
-            val monday = day.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
-            val logged = u.workout.filter { it.done && runCatching { !LocalDate.parse(it.date).isBefore(monday) }.getOrDefault(false) }.map { it.date }.distinct().size
-            Face("Wk ${day.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR)}", sub = "$logged of ${c.workout.size} plan days logged")
-        }
-        else -> Face(NONE, sub = "no figure for this section")
-    }
-}
 
 /**
  * One bento tile: the section [id] closed (a tap opens it) or, with [open], expanded in place: a close button, what the closed tile

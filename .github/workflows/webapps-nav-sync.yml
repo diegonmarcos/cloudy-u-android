@@ -29,6 +29,7 @@ on:
     # PATTERNS, not whole names: `+` is a filter-pattern operator (held by workflow-run-names.test.sh)
     workflows:
       - "Ship → CG-Omniverse APK*"
+      - "Ship → Capital-Stack-FinTerminal APK*"
       - "Ship → Cloud Browser APK*"
       - "Ship → Cloud C3 APK*"
       - "Ship → Cloud Calc APK*"

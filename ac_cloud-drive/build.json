@@ -1587,7 +1587,7 @@
     "_doc_engine_flag": "#579 `engine: true` marks a module as one of the FOUR ENGINE LIBRARIES (the host contract: one @Composable <X>Screen(target, onOpenFile, onClose), a title string, the module boundary). Until #579 every Compose library this app linked WAS an engine, so test-drive-engine-modules.sh discovered engines as 'Compose library'; libs:bottomnav (the fleet's nav island, chrome not tooling) is the first Compose library here that is not one, so the role is now declared, not inferred."
   },
   "web": {
-    "_doc": "#2490 the web build is this app's own Kotlin Multiplatform module: the WASM-MANAGED job of its Ship runs :app:wasmJsBrowserDistribution from the same commit as the APK and publishes gh_asset. The shell, the nav, Projects, AI, Git, Rclone, Explorer Cloud and Configs Mounts are the APK's commonMain (the lists read at runtime, web.runtime); a page whose code is not there yet says so.",
+    "_doc": "#2490 the web build is this app's own Kotlin Multiplatform module: the WASM-MANAGED job of its Ship runs :app:wasmJsBrowserDistribution from the same commit as the APK and publishes gh_asset. The pages the APK and the page share are commonMain or the fleet's shared libs (runtime/WebCoverage names them; the lists are read at runtime, web.runtime); every other page needs the phone and is named in web.unavailable.",
     "kind": "wasm",
     "module": ":app",
     "host": "ubuntu-latest",
@@ -1596,6 +1596,19 @@
     "gh_asset": "Cloud-Drive.wasm.zip",
     "portal_slug": "cloud-drive",
     "size_budget_mb": 25,
+    "unavailable": [
+      {"page": "local", "seam": "FILES", "reason": "This page browses and changes the files of the phone's storage, which a web page cannot reach."},
+      {"page": "overview", "seam": "STORAGE", "reason": "This page measures the phone's volumes, apps and recent files."},
+      {"page": "local_apps", "seam": "PACKAGES", "reason": "This page lists the apps installed on the phone and what each one stores."},
+      {"page": "local_data", "seam": "FILES", "reason": "This page scans the phone's storage and ranks what takes the space."},
+      {"page": "editor", "seam": "FILES", "reason": "The editor opens and saves files of the phone's storage."},
+      {"page": "folders", "seam": "SYNC_ENGINE", "reason": "Folder sync runs on the phone: the pairs, their engine and their history live there."},
+      {"page": "agents", "seam": "BACKGROUND", "reason": "The agents run as background jobs of the phone over its own files."},
+      {"page": "fuse", "seam": "FUSE", "reason": "Mounting a remote needs the phone's mount helper; a browser mounts nothing."},
+      {"page": "drive", "seam": "APP_SETTINGS", "reason": "These are the installed app's own settings, kept on the phone."},
+      {"page": "git", "seam": "KEYSTORE", "reason": "Git sign-ins and host settings are kept in the phone's keystore and app storage."},
+      {"page": "webserver", "seam": "PACKAGES", "reason": "This page opens Cloud C3 WebServer, another app of the phone."}
+    ],
     "testers": ["test-drive-web.sh"],
     "inputs": [
       "../1_cicd/src/data/debug-ports.json",
@@ -1619,6 +1632,8 @@
       "signed_out": "Signed out. The fleet sign-in happens in Cloud Me; this browser holds no fleet bearer, so nothing private was asked for.",
       "failed": "Not read",
       "actions": "The actions on this list are in the Android app only for now.",
+      "fsync_account": "Server keys and hosts are held by Cloud Account on the phone; the page reads the declared list only.",
+      "about_mesh": "mesh address: read it in the Android app",
       "ai_agents": "Agent picker: Android app only, the gateway accepts no agent header from a web page."
     },
     "docs": {
