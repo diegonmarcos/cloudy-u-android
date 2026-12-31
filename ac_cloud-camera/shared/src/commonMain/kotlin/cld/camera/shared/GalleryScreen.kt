@@ -217,6 +217,7 @@ private fun GalleryPage(
         GalleryZoom(
             onZoomed = { state.zoomedKey = slide.key; now.value.hideUi() },
             onUnzoomed = { state.zoomedKey = null; now.value.showUi(); now.value.unzoomed() },
+            onMoved = { state.scale = it.scale; state.offset = Offset(it.x, it.y) },
         )
     }
     DisposableEffect(slide.key) {
@@ -230,12 +231,6 @@ private fun GalleryPage(
     }
     SideEffect {
         if (picture != null) zoom.layout(box.width.toFloat(), box.height.toFloat(), picture.width.toFloat(), picture.height.toFloat())
-    }
-    LaunchedEffect(zoom) {
-        snapshotFlow { zoom.scale to Offset(zoom.x, zoom.y) }.drop(1).collect { (scale, offset) ->
-            state.scale = scale
-            state.offset = offset
-        }
     }
     val scope = rememberCoroutineScope()
     val video = slide.video && picture != null

@@ -10,7 +10,11 @@ import kotlin.math.min
  * Where one capture sits in its page: fitted and centred at scale 1, up to [MAX]. The content never leaves a gap it could fill, a drag
  * only moves an axis that overflows, and while the content still fits one axis a zoom grows from the middle instead of the fingers.
  */
-class GalleryZoom(private val onZoomed: () -> Unit = {}, private val onUnzoomed: () -> Unit = {}) {
+class GalleryZoom(
+    private val onZoomed: () -> Unit = {}, private val onUnzoomed: () -> Unit = {},
+    /** A finger or a double tap moved the capture. */
+    private val onMoved: (GalleryZoom) -> Unit = {},
+) {
     var scale by mutableStateOf(1f)
         private set
     var x by mutableStateOf(0f)
@@ -55,6 +59,7 @@ class GalleryZoom(private val onZoomed: () -> Unit = {}, private val onUnzoomed:
         x = px + (x - px) * factor
         y = py + (y - py) * factor
         bound()
+        onMoved(this)
         if (next != 1f && !zoomed) {
             zoomed = true
             onZoomed()
@@ -70,6 +75,7 @@ class GalleryZoom(private val onZoomed: () -> Unit = {}, private val onUnzoomed:
         if (width * scale > viewWidth) x += dx
         if (height * scale > viewHeight) y += dy
         bound()
+        onMoved(this)
     }
 
     private fun bound() {

@@ -48,7 +48,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -554,13 +557,18 @@ private fun MatrixAccount(model: Inbox, matrix: Matrix, onClose: () -> Unit) {
     )
 }
 
-/** A key typed in: masked, and kept out of the keyboard's learning. */
+/** A dot for every character: the key is not read off the screen. The dialog that holds it is secure ([secureDialog]). */
+private object Dots : VisualTransformation {
+    override fun filter(text: AnnotatedString) = TransformedText(AnnotatedString("\u2022".repeat(text.length)), OffsetMapping.Identity)
+}
+
+/** An account key typed in (it opens what is already on the server, it is no credential of a session): dotted, never autocorrected. */
 @Composable
 private fun SecretField(value: String, onChange: (String) -> Unit, label: String, tag: String) {
     OutlinedTextField(
         value, onChange, Modifier.testTag(tag), label = { Text(label) }, singleLine = true,
-        visualTransformation = PasswordVisualTransformation(),
-        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password),
+        visualTransformation = Dots,
+        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Ascii),
     )
 }
 
