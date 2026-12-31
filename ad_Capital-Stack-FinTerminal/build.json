@@ -204,8 +204,47 @@
     }
   },
   "web": {
-    "kind": "none",
-    "reason": "#2463: the web bridge is deleted (owner order); this app is listed in WebApps again when its Kotlin Multiplatform module builds its own wasm."
+    "_doc": "#2490 the web build is this app's own Kotlin Multiplatform module (src/commonMain plus src/wasmJsMain), published from the same commit as the APK: the same shell and pages. The page asks the declared sources itself with fetch and no credential; a source that refuses cross-site pages, and the plain-http private mesh, show as unreachable.",
+    "kind": "wasm",
+    "module": ":app",
+    "host": "ubuntu-latest",
+    "entry": "index.html",
+    "artifact": "Capital-Stack-FinTerminal.wasm.zip",
+    "gh_asset": "Capital-Stack-FinTerminal.wasm.zip",
+    "portal_slug": "capital-stack-finterminal",
+    "size_budget_mb": 20,
+    "testers": [
+      "test-finterm-web.sh"
+    ],
+    "static_assets": {
+      "fonts": [
+        "app/src/main/res/font"
+      ]
+    },
+    "inputs": [
+      "data",
+      "../aa_cloud-superapp/build.json",
+      "../aa_cloud-superapp/data/linktree.json",
+      "../ab_cloud-libs-shared/libs/fleet-data-client/src/main/java/com/diegonmarcos/superapp/fleetdata/SchemaCheck.kt"
+    ],
+    "docs": {
+      "cb-countries.json": "data/cb-countries.json",
+      "cb-indicators.json": "data/cb-indicators.json",
+      "cb-snapshot.json": "data/cb-snapshot.json",
+      "central-banks.json": "data/central-banks.json",
+      "control.json": "data/control.json",
+      "dashboards.json": "data/dashboards.json",
+      "home-boxes.json": "data/home-boxes.json",
+      "markz.json": "data/markz.json",
+      "pm-performance.json": "data/pm-performance.json",
+      "pm.json": "data/pm.json",
+      "portfolios.json": "data/portfolios.json",
+      "quotes-snapshot.json": "data/quotes-snapshot.json",
+      "quotes.json": "data/quotes.json",
+      "sources.json": "data/sources.json",
+      "terminal.json": "data/terminal.json",
+      "universe.json": "data/universe.json"
+    }
   },
   "tests": {
     "_doc": "Read by 1_cicd/dist/scripts/cloud-android-test-engine.sh, which the ship workflow runs before it builds.",

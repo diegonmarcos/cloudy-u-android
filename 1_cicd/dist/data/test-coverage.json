@@ -265,7 +265,7 @@
     },
     "ac_cloud-search": {
       "first_test": "#779 NEW APP; #1472 re-cut to the tabs Scrappers, Research, CGC Search, Image, Videos, 3D Models (News, Shopping and Brokers removed). Has 1 shell tester (test-search-shell.sh: declared subpage kinds vs the page dispatch both ways; the icon vocabulary; every enabled source's parser is a dispatch branch and no branch is dead; one network door (core/Engine.kt UrlHttp) and one token door (data/Account.kt, never logging or storing); the debug routes; no sample data or colour literal ships; the six-tab island and its sample pages; S16 keeps News, Shopping, Brokers, the Things/Calculators/Analysis/Feed pages and the location permission from coming back - each guard proven red by a planted mutation) and JVM suites: core (PIT-gated) - ParsersTest (Openverse, Internet Archive, TVMaze and Open Library, each against a response saved from the real source), FiltersTest, EngineTest (cache TTL, stale-offline fallback, errors, a real local HTTP server for UrlHttp), ChatTest, ConfigTest (this build.json, and every dangling reference refused), the agents and CGC suites; app - SearchShellTest (Robolectric: every vertical reached, the six tabs and their sample pages, an image listing from a fake source, the chat refusing to send without a token, the theme toggle, the debug routes). NOT COVERED: the live sources themselves (an API that changes shape fails on the phone first; /api/search/query shows it), the OpenRouter round trip with a real token, and how the glass design looks on a real screen.",
-      "shell_testers": 5,
+      "shell_testers": 6,
       "ship_has_published_nothing_guard": true,
       "ship_runs_testers": true,
       "unit_task_declared": true,
@@ -373,7 +373,7 @@
     },
     "ad_Capital-Stack-FinTerminal": {
       "first_test": "NEW APP (#1335, Lnktree family). Has 3 shell testers: test-lnktree-app.sh (the declaration, the FI | EQ | EX | NW | PM | MY-PM tabs with a dashboard entry each, the hidden Config section, the shared bottom nav / kit / icons, no typed address, the declared kinds against the renderer, Compose only; mutations proven red), test-finterm-sources.sh (the source catalog, every FinTerm entry mapped to a declared source, Cloud-Fincept first with the public fallback, keys only through SafeEncryptedPrefs and never logged, the container control mesh-only with confirmation for Stop and Restart, no hard-coded address; 24 mutations proven red) and test-fleet-setup.sh, plus a JVM suite run by the ship workflow (57 tests: catalog parsing, the FRED CSV parser on a fixture, the forward-rate derivation, DBnomics / World Bank / IMF / GDELT parsers, the engine on a fake network, source priority and fallback, the control states and confirmation, the key store). Not tested: the Compose screens and live sources (no Robolectric or emulator suite yet).",
-      "shell_testers": 8,
+      "shell_testers": 9,
       "ship_has_published_nothing_guard": true,
       "ship_runs_testers": true,
       "unit_task_declared": true,
