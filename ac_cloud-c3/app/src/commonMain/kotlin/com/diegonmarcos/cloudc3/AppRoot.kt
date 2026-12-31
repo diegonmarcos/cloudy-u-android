@@ -98,6 +98,9 @@ import com.diegonmarcos.superapp.uikit.KitEmptyState
 import com.diegonmarcos.superapp.uikit.KitPalette
 import com.diegonmarcos.superapp.uikit.LocalKitPalette
 
+/** Obsv > Health: every declared page and view under ops_health that is a board page (Apps by Proj and by Host are not). */
+private val HEALTH_PAGES: List<String> by lazy { Declarations.nav.section("ops")?.allPages().orEmpty().map { it.id }.filter { healthPage(it) != null } + "net_health_containers" }
+
 /** #2358 the pages this root draws (build.json::web.screens_on_web names them), each as the page mark the parity run reads. */
 /** Obsv > Alerts: the section each declared Channels page lists. */
 private val ALERT_PAGES: Map<String, String> by lazy { Alerts.decl(Declarations.uiSectionsJson).pages.associate { it.id to it.section } }
@@ -258,6 +261,8 @@ private val PAGE_MARKS: Map<String, Modifier> by lazy {
         (listOf("agi_healing_system", "self_healing", "agi_healing_watchdog", "agi_healing_watchtower") + MorpheusTab.entries.map { it.page }).associateWith { Modifier.fleetPage(it) } +
         // #2490 AGI > Models, Context, Memory and Agents
         (AGI_PAGES + BOARDS.keys + ALERT_PAGES.keys).associateWith { Modifier.fleetPage(it) } +
+        // #2490 Obsv > Health and its Infra and Network views
+        HEALTH_PAGES.associateWith { Modifier.fleetPage(it) } +
         // the API pages: their ids are declared in data/api_providers.json
         Declarations.apiProviders.groups.associate { it.page to Modifier.fleetPage(it.page) }
 }
@@ -481,6 +486,8 @@ private fun SinglePage(pageId: String, platform: AppPlatform, live: FleetLive, o
         "topo_svc_mail_map" -> OpsMapPage("mail", live)
         "plugins" -> OpsMapPage("hier_plugins", live)
         "obs_logs" -> OpsLogsPage(live)
+        "net_health_containers" -> WebHealth(HealthBoard.CONTAINERS, "", platform, live, go)
+        in HEALTH_PAGES -> healthPage(pageId)!!.let { (p, v) -> WebHealth(p, v, platform, live, go) }
         in ALERT_PAGES -> AlertsWebPage(ALERT_PAGES.getValue(pageId), platform, live)
         "stores_deployments", "stores_deploy_actions", "stores_wasm", "stores_js", "stores_bin_apk", "stores_bin_deb" -> Deploys(pageId, platform, live)
         "general", "perms", "about" -> platformConfigsPage(pageId) { go("build") }

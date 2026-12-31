@@ -61,4 +61,26 @@ class WebParity2490Test {
         assertTrue("the declaration lost a Channels page: $pages", pages.containsAll(listOf("alerts_apps", "alerts_websites", "alerts_infra", "alerts_network", "alerts_stores", "alerts_obsv")))
         drawn(pages)
     }
+
+    @Test
+    fun `every Obsv Health page and view is drawn in the browser, and Home Health Containers`() {
+        val pages = under("ops", "ops_health").filterNot { it.startsWith("ops_health_apps_") }
+        assertTrue("the declaration lost a Health page: $pages", pages.containsAll(listOf("ops_health_summary", "ops_health_infra_overview", "ops_health_infra_profiler",
+            "ops_health_network_topology", "ops_health_network_paths", "ops_health_stores", "ops_health_containers", "ops_health_engines")))
+        drawn(pages + "net_health_containers")
+        assertEquals("Apps by Proj and Apps by Host are the catalogue, not a board", null, healthPage("ops_health_apps_proj"))
+        assertEquals("infra" to "host", healthPage("ops_health_infra_host"))
+    }
+
+    @Test
+    fun `the down-containers card of the browser draws every line the phone's card draws`() {
+        val dir = generateSequence(java.io.File("").absoluteFile) { it.parentFile }.first { java.io.File(it, "build.json").isFile }
+        val web = java.io.File(dir, "app/src/wasmJsMain/kotlin/com/diegonmarcos/cloudc3/pages/DownContainersCardPlatform.kt").readText()
+        val phone = java.io.File(dir, "app/src/main/java/com/diegonmarcos/cloudc3/pages/DownContainersCard.kt").readText()
+        val strings = Regex("R\\.string\\.(down_[a-z_]+)").findAll(phone).map { it.groupValues[1] }.toSet()
+        assertTrue("$strings", strings.size >= 12)
+        assertEquals("lines the phone draws and the browser does not", emptyList<String>(), strings.filterNot { "\"$it\"" in web })
+        val reports = Regex("FleetDown\\.Report\\.(\\w+)\\s*->").findAll(phone).map { it.groupValues[1] }.toSet()
+        assertEquals("outcomes the browser's card drops", emptyList<String>(), reports.filterNot { Regex("FleetDown\\.Report\\.$it\\s*->").containsMatchIn(web) })
+    }
 }
