@@ -3,6 +3,7 @@
 - Never hardcode secrets; secrets files are always encrypted (sops). Why: several repos are public. Guard: gitleaks, hook no-secrets-commit.
 - Public requests are geo-fenced to Europe and the USA at Cloudflare/Caddy; auth surfaces included (ticket #1102). Why: cuts hostile traffic. Guard: edge config tests.
 - Fleet MCPs reach the fleet mesh-first, else public with a bearer (FLEET_BEARER / AUTHELIA_BEARER_TOKEN from the environment's own secrets), never OAuth. Why: owner decision 31. Guard: .claude/mcp-connect.mjs.
+- Every GitHub API call and git push uses the owner's GitHub token from the owner's vault (cloud-me_vault), and no other GitHub credential: not the session's built-in GitHub access, not an app token, not a token found anywhere else. Read it at the moment of use into the command's own `GH_TOKEN` environment (never printed, never written to a file or a log, never passed as an argument). If the vault cannot be read, stop and report; do not fall back to another credential. Why: owner order 2026-12-31, one credential the owner controls. Guard: none.
 - The GitHub MCP is denied; use gh or the router's `github.*` tools. Why: token cost and a second credential path. Guard: settings.json deniedMcpServers.
 - Rotate any credential that touched a third-party host (for example the vault master password after the .app leak). Why: exposure is permanent. Guard: none.
 
