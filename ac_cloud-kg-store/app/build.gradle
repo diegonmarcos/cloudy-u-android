@@ -291,7 +291,7 @@ if (findProperty('fleet.wasm') == 'true') {
     kotlin {
         sourceSets {
             commonMain.kotlin.srcDir('../../ac_cloud-search/core/src/commonMain/kotlin')
-            commonMain.kotlin.srcDir('src/webExpect/kotlin')
+            commonMain.kotlin.srcDir('../../ac_cloud-search/core/src/webExpect/kotlin')
             wasmJsMain.dependencies { implementation project(':libs:ai'); implementation project(':libs:model-catalogue') }
             wasmJsMain.kotlin.srcDir(corePlatform)
             wasmJsMain.kotlin.srcDir('src/assistant/kotlin')

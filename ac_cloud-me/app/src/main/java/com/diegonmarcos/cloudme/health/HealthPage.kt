@@ -58,9 +58,17 @@ fun HealthPage(pageId: String, modifier: Modifier = Modifier) {
             update = { f -> user = f(user).also { HealthUserStore.save(ctx, it) } },
             go = { onTarget("page:pers/$it") },
             pageLabel = { healthLabel(ctx, it) },
+            body = { deviceBody(ctx) },
         )
         HealthBody(pageId, env)
     }
+}
+
+/** Mass, height and body fat as Health Connect holds them, to prefill Anthropometrics. */
+private suspend fun deviceBody(ctx: android.content.Context): Triple<Double?, Double?, Double?> {
+    val wf = HealthHc.guarded(ctx, HealthHc.BODY) { c -> HealthHc.weight(c, 365).lastOrNull()?.value to HealthHc.bodyFat(c, 365).lastOrNull()?.value }
+    val h = HealthHc.guarded(ctx, HealthHc.HEIGHT) { c -> HealthHc.height(c)?.value }
+    return Triple((wf as? HcState.Ready)?.data?.first, (h as? HcState.Ready)?.data, (wf as? HcState.Ready)?.data?.second)
 }
 
 /** The Health tab's own label. */
@@ -120,6 +128,7 @@ fun HealthFullPage(tab: String, modifier: Modifier = Modifier) {
             go = show,
             pageLabel = { healthLabel(ctx, it) },
             openMetric = metric,
+            body = { deviceBody(ctx) },
         )
         fun placed(id: String) = Modifier.onGloballyPositioned { tops[id] = (it.positionInRoot().y - viewport + scroll.value).roundToInt() }
         HealthHero(summary, metrics)

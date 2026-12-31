@@ -291,48 +291,9 @@ fun SleepPage(e: HealthEnv) {
 
 @Composable
 fun WorkoutPage(e: HealthEnv) {
-    val day = LocalDate.now().toString()
     val today = LocalDate.now(zone)
-    val monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
-    val loggedThisWeek = e.user.workout.filter { it.done && runCatching { !LocalDate.parse(it.date).isBefore(monday) }.getOrDefault(false) }.map { it.date }.distinct().size
     val planDays = e.content.workout.size.coerceAtLeast(1)
-    HTitle("Workout plan", "Tick what you did today and log the load. Your log stays on this phone and travels with the fleet backup.")
-    HCard(Modifier.testTag("me:health:workout:week")) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            GoalRings(listOf(RingSpec(loggedThisWeek.toFloat() / planDays, MetricColor.active)), 96.dp, 10.dp) {
-                Text("$loggedThisWeek/$planDays", color = ink(), fontSize = 18.sp, fontWeight = FontWeight.Bold)
-            }
-            Column(Modifier.padding(start = 16.dp)) {
-                Text("THIS WEEK", color = dim(), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                Text("$loggedThisWeek of $planDays plan days logged", color = ink(), fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                val total = e.user.workout.filter { it.done }.map { it.date }.distinct().size
-                Text("$total sessions logged in total", color = dim(), fontSize = 12.sp)
-            }
-        }
-    }
-    e.content.workout.forEachIndexed { i, d ->
-        val doneToday = d.exercises.count { ex -> e.user.workout.any { it.date == day && it.day == d.id && it.exercise == ex.id && it.done } }
-        val color = listOf(MetricColor.active, MetricColor.distance, MetricColor.calories, MetricColor.hrv, MetricColor.heart)[i % 5]
-        HCard(Modifier.testTag("me:health:workout:day:${d.id}")) {
-            MetricHead(color, d.label, "$doneToday/${d.exercises.size} today")
-            SegmentBar(listOf(color to doneToday.toDouble(), Color.Transparent to (d.exercises.size - doneToday).toDouble()), 6.dp)
-            d.exercises.forEach { ex ->
-                val entry = e.user.workout.firstOrNull { it.date == day && it.day == d.id && it.exercise == ex.id }
-                val last = e.user.workout.filter { it.day == d.id && it.exercise == ex.id && it.loadKg != null && it.date != day }.maxByOrNull { it.date }
-                Tick("${ex.name}: ${ex.scheme}" + if (ex.note.isNotBlank()) " (${ex.note})" else "", entry?.done == true) { on ->
-                    e.update { it.withWorkout(WorkoutEntry(day, d.id, ex.id, on, entry?.loadKg)) }
-                }
-                if (ex.load) {
-                    var kg by remember(entry?.loadKg) { mutableStateOf(entry?.loadKg?.let { HealthFormulas.num(it) }.orEmpty()) }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        NumField("Load (kg)", kg, { kg = it }, Modifier.weight(1f).padding(end = 8.dp))
-                        Pill("Save", kg.toDoubleOrNull() != null, color) { kg.toDoubleOrNull()?.let { v -> e.update { it.withWorkout(WorkoutEntry(day, d.id, ex.id, entry?.done == true, v)) } } }
-                    }
-                    last?.let { HText("Last logged ${it.date}: ${HealthFormulas.num(it.loadKg ?: 0.0)} kg") }
-                }
-            }
-        }
-    }
+    WorkoutBoard(e)
     SectionLabel("Recorded by your devices")
     HealthData(
         HealthHc.ACTIVITY, HealthSources.forPage("workout"), Unit,
@@ -384,29 +345,15 @@ suspend fun trackerSummary(ctx: android.content.Context): List<String> {
 fun DossierPage(e: HealthEnv) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
-    val include = e.user.dossierSections ?: HealthDossier.ALL_SECTIONS.toSet()
-    var notes by remember(e.user.dossierNotes) { mutableStateOf(e.user.dossierNotes) }
-    var msg by remember { mutableStateOf("") }
     val tracker by produceState(emptyList<String>()) { value = trackerSummary(ctx) }
-    val sections = HealthDossier.build(e.content, e.user, include, tracker)
-    HTitle("Physician dossier", "A clinical summary for medical review, exported as a PDF.")
-    HCard {
-        HHead("Include")
-        HealthDossier.ALL_SECTIONS.forEach { id ->
-            Tick(HealthDossier.TITLES.getValue(id), id in include) { on -> e.update { it.copy(dossierSections = if (on) include + id else include - id) } }
+    var msg by remember { mutableStateOf("") }
+    DossierBoard(
+        e, tracker, "A clinical summary for medical review, exported as a PDF.", "Export PDF",
+        "The PDF opens in the fleet's PDF reader (Cloud Drive), where it can be printed or shared.", msg,
+    ) { sections ->
+        scope.launch {
+            val ok = HealthDossier.export(ctx, "Physician dossier ${LocalDate.now()}", sections)
+            msg = if (ok) "" else "No app on this phone can open a PDF. Install Cloud Drive."
         }
-        TextBox("Notes for the physician", notes, { notes = it })
-        Pill("Save notes", notes != e.user.dossierNotes) { e.update { it.copy(dossierNotes = notes) } }
-    }
-    sections.forEach { s -> HCard { HHead(s.title); s.lines.forEach { HText(it, ink()) } } }
-    HCard {
-        Pill("Export PDF", true) {
-            scope.launch {
-                val ok = HealthDossier.export(ctx, "Physician dossier ${LocalDate.now()}", HealthDossier.build(e.content, e.user, include, tracker))
-                msg = if (ok) "" else "No app on this phone can open a PDF. Install Cloud Drive."
-            }
-        }
-        if (msg.isNotBlank()) HText(msg, Bad)
-        HText("The PDF opens in the fleet's PDF reader (Cloud Drive), where it can be printed or shared.")
     }
 }

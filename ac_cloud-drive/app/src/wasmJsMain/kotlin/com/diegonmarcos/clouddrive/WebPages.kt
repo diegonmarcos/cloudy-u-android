@@ -6,13 +6,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import com.diegonmarcos.clouddrive.ui.DriveTags
+import com.diegonmarcos.clouddrive.configs.ConfigsFsyncList
 import com.diegonmarcos.clouddrive.runtime.Listed
 import com.diegonmarcos.clouddrive.runtime.ListedWords
 import com.diegonmarcos.clouddrive.runtime.RuntimeDecl
@@ -21,13 +22,16 @@ import com.diegonmarcos.clouddrive.runtime.RuntimeLists
 import com.diegonmarcos.clouddrive.runtime.RuntimeRows
 import com.diegonmarcos.clouddrive.runtime.TextRow
 import com.diegonmarcos.clouddrive.sync.CloudRepos
-import com.diegonmarcos.clouddrive.sync.ConnectionLine
 import com.diegonmarcos.clouddrive.sync.ConnectionRow
 import com.diegonmarcos.clouddrive.sync.GitHostsDecl
+import com.diegonmarcos.clouddrive.sync.line
+import com.diegonmarcos.clouddrive.ui.DriveTags
 import com.diegonmarcos.fleet.platform.AppPlatform
 import com.diegonmarcos.fleet.platform.FleetRequest
 import com.diegonmarcos.fleet.platform.FleetRoute
+import com.diegonmarcos.fleet.platform.KitUnavailable
 import com.diegonmarcos.fleet.platform.LocalAppPlatform
+import com.diegonmarcos.fleet.platform.fleetString
 import com.diegonmarcos.superapp.ai.AiChatPage
 import com.diegonmarcos.superapp.ai.AiChatState
 import com.diegonmarcos.superapp.ai.AiConfig
@@ -40,14 +44,22 @@ import com.diegonmarcos.superapp.ai.AiStandardHost
 import com.diegonmarcos.superapp.ai.AiWeb
 import com.diegonmarcos.superapp.ai.AiWebAccess
 import com.diegonmarcos.superapp.ai.materialAiTheme
+import com.diegonmarcos.superapp.fleetconfigs.FleetAboutPage
+import com.diegonmarcos.superapp.fleetconfigs.FleetConfigs
+import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsPageBody
+import com.diegonmarcos.superapp.themebg.ThemeBackground
+import com.diegonmarcos.superapp.uiicons.UiIcons
+import com.diegonmarcos.superapp.uikit.KitPalette
+import com.diegonmarcos.superapp.uikit.LocalKitPalette
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 /*
- * #2490 the pages the browser draws from the APK's own shared code. A page is here only when what it shows is real in a browser; every other
- * page says it is in the Android app (WebRoot). Addresses and dataset names come from build.json::web and the fleet declaration, as docs.
+ * #2490 the pages the browser draws from the APK's own shared code (runtime/WebCoverage). A page is drawn only when what it shows is real in a
+ * browser; every other page says it needs the phone, with its declared reason. Addresses and dataset names come from build.json::web and the fleet declaration, as docs.
  */
 
 private fun AppPlatform.json(name: String): JsonObject = Json.parseToJsonElement(docs.require(name)).jsonObject
@@ -107,7 +119,7 @@ private fun <T> runtimeList(dataset: (RuntimeDecl) -> String, parse: (String) ->
 private fun Connections(title: String, container: Boolean) {
     val state = runtimeList({ it.connections }) { RuntimeLists.connections(it, container) }
     RuntimeListPage(title, state, words(), word("actions")) { c ->
-        ConnectionRow(ConnectionLine(c.name, c.kind, c.endpoint, c.status, c.reason, c.notes))
+        ConnectionRow(c.line())
     }
 }
 
@@ -128,7 +140,7 @@ private fun CloudList(title: String) {
 
 /** The page at [tab] / [page] when the browser has it, else null. */
 @Composable
-internal fun webPage(tab: String, page: String, title: String): (@Composable () -> Unit)? = when ("$tab/$page") {
+internal fun webPage(tab: String, page: String, title: String, openPage: (String) -> Unit): (@Composable () -> Unit)? = when ("$tab/$page") {
     "ai/" -> ({ WebAi() })
     "git/cloud" -> ({ CloudList(title) })
     "git/me" -> ({
@@ -141,5 +153,53 @@ internal fun webPage(tab: String, page: String, title: String): (@Composable () 
     })
     "explorer/cloud" -> ({ Connections(title, container = false) })
     "configs/mounts" -> ({ Connections(title, container = true) })
-    else -> null
+    "configs/fsync" -> ({ FsyncServers() })
+    // the fleet's shared Configs pages (libs:ui-nav-bars), as the APK's ConfigsScreen calls them
+    "configs/general", "configs/perms" -> ({ FleetConfigsPageBody(page, onAppConfigs = { openPage("drive") }) })
+    "configs/about" -> ({ About() })
+    else -> needsPhone(page.ifEmpty { tab })?.let { reason -> { NeedsPhone(title, reason) } }
+}
+
+/** Why the page cannot be in a browser: build.json::web.unavailable, the declaration the fleet's parity check reads. */
+@Composable
+private fun needsPhone(page: String): String? {
+    val declared = LocalAppPlatform.current.json("web_unavailable")
+    return (declared[page] as? JsonPrimitive)?.content
+}
+
+/** The fleet's one drawing of "this needs the phone", in the app theme's colours (the kit reads a palette this theme does not provide). */
+@Composable
+private fun NeedsPhone(title: String, reason: String) {
+    val c = MaterialTheme.colorScheme
+    CompositionLocalProvider(LocalKitPalette provides KitPalette(c.surface, c.surfaceVariant, c.onSurface, c.onSurfaceVariant, c.primary, c.outline, c.onPrimary)) {
+        KitUnavailable(title, reason)
+    }
+}
+
+/** Configs ▸ Fsync: the APK's list over the connections read at runtime. */
+@Composable
+private fun FsyncServers() {
+    val kinds = Declarations.parseFsyncKinds(LocalAppPlatform.current.docs.require("web_fsync"))
+    val state = runtimeList({ it.connections }) { RuntimeLists.fsyncServers(Declarations.parseConnections(it), kinds) }
+    val says = words()
+    ConfigsFsyncList(
+        header = fleetString("configs_fsync_servers"),
+        body = fleetString("configs_fsync_body"),
+        emptyText = when (state) {
+            Listed.Loading -> says.loading
+            Listed.SignedOut -> says.signedOut
+            is Listed.Failed -> "${says.failed}: ${state.why}"
+            is Listed.Rows -> fleetString("configs_fsync_empty")
+        },
+        emptyIcon = UiIcons.filled("Storage"),
+        rows = (state as? Listed.Rows)?.rows.orEmpty().map { it.line() },
+    ) { Text(word("fsync_account"), Modifier.padding(12.dp), style = MaterialTheme.typography.labelSmall) }
+}
+
+/** Configs ▸ About: the shared page. The public page shows no mesh address, so each backend says where to read it. */
+@Composable
+private fun About() {
+    val decl = FleetConfigs.current
+    val mesh = word("about_mesh")
+    FleetAboutPage(decl.copy(about = decl.about.copy(backends = decl.about.backends.map { it.copy(mesh = mesh) })), ThemeBackground.colors(true))
 }

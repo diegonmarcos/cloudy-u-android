@@ -22,7 +22,7 @@ def lost(src):
     bad = []
     for kind in ("strings", "drawables", "colors"):
         bad += ["%s %s is no longer named" % (kind[:-1], n) for n in was[kind] if renamed.get(n, n) not in literals and "R.%s.%s" % (kind[:-1], n) not in src]
-    bad += ["composable %s is gone" % n for n in was["composables"] if n not in names]
+    bad += ["composable %s is gone" % n for n in was["composables"] if was["replaced"].get(n, n) not in names]
     bad += ["function %s is gone" % n for n in was["functions"] if was["replaced"].get(n, n) not in names]
     bad += ["literal %r is gone" % n for n in was["literals"] if renamed.get(n, n) not in literals]
     return bad

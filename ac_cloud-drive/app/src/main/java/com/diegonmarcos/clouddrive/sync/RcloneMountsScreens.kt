@@ -93,6 +93,3 @@ fun MountsSyncScreen(
 /** A declared connection as the shared row draws it. */
 @Composable
 fun ConnectionRow(c: Declarations.ConnectionDecl) = ConnectionRow(c.line())
-
-/** The fields of a declared connection the row prints (#2355: the row is commonMain). */
-fun Declarations.ConnectionDecl.line() = ConnectionLine(name, kind, endpoint, status, reason, notes)

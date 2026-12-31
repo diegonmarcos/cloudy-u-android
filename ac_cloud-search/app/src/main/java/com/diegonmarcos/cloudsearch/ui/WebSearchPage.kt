@@ -227,11 +227,11 @@ fun WebSearchPage(state: SearchState) {
                 )
             }
             // #2400 Back: the page's own history first, then the tab the Search tab was opened from
-            BarButton(R.drawable.ph_arrow_left, stringResource(R.string.web_back), WebSearchTags.BACK) {
+            BarButton("ph_arrow_left", stringResource(R.string.web_back), WebSearchTags.BACK) {
                 if (!model.back()) state.openSection(state.beforeWebSearch)
             }
-            BarButton(R.drawable.ph_arrow_clockwise, stringResource(R.string.web_reload), WebSearchTags.RELOAD) { model.reload() }
-            BarButton(R.drawable.ph_arrow_square_out, stringResource(R.string.web_open), WebSearchTags.OPEN) {
+            BarButton("ph_arrow_clockwise", stringResource(R.string.web_reload), WebSearchTags.RELOAD) { model.reload() }
+            BarButton("ph_arrow_square_out", stringResource(R.string.web_open), WebSearchTags.OPEN) {
                 if (!model.openOutside(ctx)) Toast.makeText(ctx, noBrowser, Toast.LENGTH_SHORT).show()
             }
         }
@@ -242,7 +242,7 @@ fun WebSearchPage(state: SearchState) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Metrics.gap),
         ) {
-            Ph(R.drawable.ph_lock_simple, Metrics.iconXs, status)
+            Ph("ph_lock_simple", Metrics.iconXs, status)
             Text(WebSearchDecl.host, Modifier.weight(1f), color = g.text, style = Type.style(Type.small), maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
                 "● " + stringResource(if (model.offline) R.string.web_offline else R.string.web_live),
@@ -262,7 +262,7 @@ fun WebSearchPage(state: SearchState) {
 }
 
 @Composable
-private fun BarButton(icon: Int, label: String, tag: String, onClick: () -> Unit) {
+private fun BarButton(icon: String, label: String, tag: String, onClick: () -> Unit) {
     Box(
         Modifier.size(44.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClick).testTag(tag),
         contentAlignment = Alignment.Center,

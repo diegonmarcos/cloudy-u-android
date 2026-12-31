@@ -2,7 +2,7 @@ package com.diegonmarcos.cloudsearch.core
 
 /*
  * #2490 the web build only: search-core is a plain-JVM module, so its shared files join this app's commonMain and what they ask of
- * the platform is declared here. The actuals are core/src/wasmJsMain/PlatformWasm.kt, copied by app/build.gradle with `actual` added.
+ * the platform is declared here. The actuals are core/src/wasmJsMain/PlatformWasm.kt, copied by the app's build with `actual` added.
  */
 
 internal expect fun urlEncode(s: String): String

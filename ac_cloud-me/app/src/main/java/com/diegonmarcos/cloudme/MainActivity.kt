@@ -7,7 +7,6 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
@@ -118,6 +117,8 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Health and Fin are re-added by KitFragmentHost once Compose has a container for them.
+        // Health's dates and the plan's windows are the device zone's
+        com.diegonmarcos.fleet.platform.FleetClock.offsetMs = { java.util.TimeZone.getDefault().getOffset(it).toLong() }
         super.onCreate(KitFragmentHostState.withoutFragments(savedInstanceState))
         FleetChrome.apply(this)
         LegacyRoutes.load(this) // #1901 ui.renamed first: the saved section and every deep link below resolve through it

@@ -23,13 +23,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.diegonmarcos.cloudme.health.GymBoard
-import com.diegonmarcos.cloudme.health.GymDecl
-import com.diegonmarcos.cloudme.health.GymLog
+import com.diegonmarcos.cloudme.health.WebHealth
 import com.diegonmarcos.cloudme.money.WebMoney
 import com.diegonmarcos.fleet.platform.AppPlatform
 import com.diegonmarcos.fleet.platform.FleetClock
-import com.diegonmarcos.fleet.platform.FleetDate
 import com.diegonmarcos.fleet.platform.FleetRequest
 import com.diegonmarcos.fleet.platform.LocalAppPlatform
 import com.diegonmarcos.fleet.platform.fleetPage
@@ -43,9 +40,6 @@ import com.diegonmarcos.superapp.uikit.CloudKitTheme
 import com.diegonmarcos.superapp.uikit.KitPalette
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.buildJsonArray
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
 
 /** The web host's file picker and download. Android draws its pages with its own Activity launchers, so it has none. */
 internal class WebFiles(val pick: (onText: (String?) -> Unit) -> Unit, val save: (name: String, text: String) -> Unit)
@@ -53,6 +47,9 @@ internal class WebFiles(val pick: (onText: (String?) -> Unit) -> Unit, val save:
 internal expect val webFiles: WebFiles?
 
 /** The browser draws [matrix] with its quiet zone and downloads it as [name]; answers the line to show. Android saves through MediaStore instead. */
+/** The browser tells [FleetClock] its zone; on the phone MainActivity does. */
+internal expect fun installLocalZone()
+
 internal expect fun webSavePng(matrix: Array<BooleanArray>, name: String): String?
 
 /** The kit's palette over the app's colours, as MainActivity gives it on the phone. */
@@ -71,6 +68,7 @@ fun AppRoot(platform: AppPlatform, start: String?) {
         primary = MeColors.primary, onPrimary = MeColors.onPrimary, background = MeColors.bg, surface = MeColors.surface,
         onSurface = MeColors.text, onSurfaceVariant = MeColors.textDim, surfaceVariant = MeColors.surfaceHigh, outline = MeColors.outline,
     )
+    remember { installLocalZone() }
     val nav = remember { NavDecl.parse(platform.docs.require("sections.json"), platform.docs.require("bottom_nav.json")) }
     val home = remember {
         nav.sections.firstOrNull { it.path(start).isNotEmpty() } ?: nav.section(start) ?: nav.default()!!
@@ -193,7 +191,7 @@ private fun PageBody(platform: AppPlatform, nav: NavDecl, path: String, title: S
         }
         "heritage" -> WebHeritage(platform)
         "money" -> WebMoney(platform, path.substringBefore('/'), path.substringAfterLast('/'))
-        "health_full" -> WebGym(platform)
+        "health_full" -> WebHealth(platform, webFiles, path.substringAfterLast('/'))
         "repo_tree" -> WebRepoTree(platform, single.str("area"))
         // the named page of another section: its file sits under its containers' folders, as on the phone
         "hosted_page" -> {
@@ -276,36 +274,6 @@ private fun WebHeritage(platform: AppPlatform) {
         incoming = incoming,
         source = source,
     )
-}
-
-/** Health > Gym, the one Health section whose code is shared; the rest of Health reads Health Connect on the phone. */
-@Composable
-private fun WebGym(platform: AppPlatform) {
-    val decl = remember { GymDecl.parse(platform.docs.require("health_gym.json")) }
-    val kv = remember { platform.kv("health") }
-    var bodyweight by remember { mutableStateOf(kv.getString("bodyweight")?.toDoubleOrNull() ?: decl.defaultBodyweight) }
-    var logs by remember { mutableStateOf(readLogs(kv.getString("logs"))) }
-    Column(Modifier.fillMaxSize().verticalScroll(remember { ScrollState(0) })) {
-        Text("Gym only: the rest of Health reads Health Connect, which needs the phone. Logs stay in this browser.",
-            Modifier.padding(horizontal = 12.dp, vertical = 4.dp), color = MeColors.textDim, fontSize = 12.sp)
-        GymBoard(
-            decl, bodyweight, logs, FleetDate.now().toString(), FleetClock::nowMs,
-            onBodyweight = { bodyweight = it; kv.putString("bodyweight", it.toString()) },
-            onLogs = { logs = it; kv.putString("logs", writeLogs(it)) },
-        )
-    }
-}
-
-private fun writeLogs(logs: List<GymLog>): String = buildJsonArray {
-    logs.forEach { l ->
-        add(buildJsonObject {
-            put("date", l.date); put("muscle", l.muscle); put("weight", l.weight); put("reps", l.reps); put("exercise", l.exercise); put("t", l.t)
-        })
-    }
-}.toString()
-
-private fun readLogs(text: String?): List<GymLog> = (text?.let(::parseJson) as? JsonArray).orEmpty().filterIsInstance<JsonObject>().map {
-    GymLog(it.str("date"), it.str("muscle"), it.str("weight").toDouble(), it.str("reps").toInt(), it.str("exercise"), it.str("t").toLong())
 }
 
 /** A page whose rows need the owner's sign-in: said plainly, with what it reads, and no row is drawn. */

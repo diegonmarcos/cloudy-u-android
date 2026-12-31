@@ -87,5 +87,5 @@ plant "the Month range is gone"                 'sub(H + "/TrackedHc.kt", ", MON
 plant "the Year range is gone"                  'sub(H + "/TrackedHc.kt", ", YEAR(\"Year\", \"Y\", 365)", "")'
 plant "Health opens on Index again"             'import json; d = json.load(open(T + "/build.json")); x = [s for s in d["ui"]["sections"] if s["id"] == "pers"][0]; t = x["details"]; a = [q["id"] for q in t].index("tracked"); t[a], t[a + 1] = t[a + 1], t[a]; json.dump(d, open(T + "/build.json", "w"))'
 plant "the Plan row comes first again"          'import json; d = json.load(open(T + "/build.json")); x = [s for s in d["ui"]["sections"] if s["id"] == "pers"][0]; x["details"].sort(key=lambda q: q["group"] != "Plan"); json.dump(d, open(T + "/build.json", "w"))'
-plant "a page draws its own Canvas"             'sub(H + "/HealthTracked.kt", "@Composable\ninternal fun SectionLabel", "@Composable\nprivate fun Own() = androidx.compose.foundation.Canvas(Modifier) {}\n\n@Composable\ninternal fun SectionLabel")'
+plant "a page draws its own Canvas"             'sub(H + "/HealthTracked.kt", "@Composable\nprivate fun MetricTile", "@Composable\nprivate fun Own() = androidx.compose.foundation.Canvas(Modifier) {}\n\n@Composable\nprivate fun MetricTile")'
 echo; [ "$FAILS" -eq 0 ] && { echo "OK me health tracked"; exit 0; } || { echo "FAILED $FAILS"; exit 1; }

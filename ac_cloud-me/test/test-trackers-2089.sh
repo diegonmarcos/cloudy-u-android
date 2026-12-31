@@ -69,7 +69,7 @@ for need in ('Sections.details(ctx, "pers").filter { it.tab == tab }', 'sections
 # K8
 kd = os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudme/health")
 bento = open(os.path.join(kd, "HealthBento.kt"), encoding="utf-8").read()
-plans = open(os.path.join(kd, "HealthPlanPages.kt"), encoding="utf-8").read()
+plans = open(os.path.join(app, "app/src/commonMain/kotlin/com/diegonmarcos/cloudme/health/HealthPlanPages.kt"), encoding="utf-8").read()
 rows = bento[bento.find("internal val HEALTH_ROWS"):bento.find("private val TILE_LOOK")]
 placed = re.findall(r'"([\w-]+)" to \d', rows)
 if sorted(placed) != sorted(d["id"] for d in hd): bad("bento", f"HEALTH_ROWS places {placed}, not every section once")
@@ -208,7 +208,7 @@ W="$(mktemp -d)"; trap 'rm -rf "$W"' EXIT
 mkdir -p "$W/base/aa_cloud-superapp" "$W/base/ac_cloud-tasks/app/src/main/assets" "$W/base/ac_cloud-calc"
 cp "$REPO/aa_cloud-superapp/build.json" "$W/base/aa_cloud-superapp/"; cp "$REPO/ac_cloud-tasks/app/src/main/assets/trip-roadmap.json" "$W/base/ac_cloud-tasks/app/src/main/assets/"; cp "$REPO/ac_cloud-calc/build.json" "$W/base/ac_cloud-calc/"
 ( cd "$REPO" && tar cf - ac_cloud-me/build.json ac_cloud-me/app/build.gradle ac_cloud-me/app/src/main/AndroidManifest.xml ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/TrackersDebugApiProvider.kt \
-   ac_cloud-me/data/ui ac_cloud-me/data/web/trackers ac_cloud-me/data/health ac_cloud-me/data/regen-trackers-money-2089.py ac_cloud-me/data/web/personal-portfolio.json ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/SectionScreen.kt ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/health/HealthPage.kt ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/money ac_cloud-me/app/src/commonMain/kotlin/com/diegonmarcos/cloudme/money ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/health/HealthBento.kt ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/health/HealthPlanPages.kt ac_cloud-me/test/fixtures/trackers-before-2089.json ) | tar xf - -C "$W/base"
+   ac_cloud-me/data/ui ac_cloud-me/data/web/trackers ac_cloud-me/data/health ac_cloud-me/data/regen-trackers-money-2089.py ac_cloud-me/data/web/personal-portfolio.json ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/SectionScreen.kt ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/health/HealthPage.kt ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/money ac_cloud-me/app/src/commonMain/kotlin/com/diegonmarcos/cloudme/money ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/health/HealthBento.kt ac_cloud-me/app/src/commonMain/kotlin/com/diegonmarcos/cloudme/health/HealthPlanPages.kt ac_cloud-me/test/fixtures/trackers-before-2089.json ) | tar xf - -C "$W/base"
 mutant() { # id description command-run-in-the-ac_cloud-me-copy
   local id="$1" desc="$2" cmd="$3" d="$W/m"
   rm -rf "$d"; cp -r "$W/base" "$d"
