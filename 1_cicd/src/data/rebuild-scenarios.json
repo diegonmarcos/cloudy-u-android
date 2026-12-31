@@ -33,7 +33,7 @@
       "_doc_2217_a3": "#2217 A3 (Cloud SI Store lib install): ac_cloud-superintel now compiles libs:appstore + libs:updater (Models > Specialists installs the Store's lib APKs), so it ships with this lib: +1 app, +1 ship. Measured with cloud_android_ci_fanout.py --builds on the same tree.",
       "id": "libs/appstore (#831's lib)",
       "files": [
-        "ab_cloud-libs-shared/libs/appstore/src/main/java/com/diegonmarcos/superapp/appstore/LibDownloader.kt"
+        "ab_cloud-libs-shared/libs/appstore/src/main/java/com/diegonmarcos/superapp/appstore/dl/DownloadEngine.kt"
       ],
       "expect": {
         "apps": 4,
@@ -61,7 +61,7 @@
       "id": "libs/bottomnav (39 consumers via libs:ui-nav-bars, #1360)",
       "_doc": "#1630 40 -> 42 apps (ship ceiling 41 -> 43): Cloud Chat and Cloud Office link libs:ui-nav-bars for the fleet Configs tail (24e8e5a92, 1bb3090a8), and libs:ui-nav-bars compiles libs:bottomnav, so a bottom-nav edit now rebuilds those two as well. A static lib edit starts every app that compiles it: the count follows the consumers, it is not a widened trigger. #1780 +1 app (ship ceiling +1): the new Cloud Canvas app compiles this lib, a real consumer. #2498 +1 app (ship ceiling +1): the new ac_cloud-inbox app compiles this lib, a real consumer; no trigger list widened. Then +1 more for the new ad_CG-Zirkusverse app, a real consumer too. #2502 -1 app: ac_cloud-kg-store retired into Cloud Search",
       "files": [
-        "ab_cloud-libs-shared/libs/bottomnav/src/androidMain/java/com/diegonmarcos/superapp/bottomnav/BottomNav.kt"
+        "ab_cloud-libs-shared/libs/bottomnav/src/commonMain/kotlin/com/diegonmarcos/superapp/bottomnav/BottomNavBar.kt"
       ],
       "expect": {
         "apps": 40,
