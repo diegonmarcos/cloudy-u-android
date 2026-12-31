@@ -69,7 +69,9 @@ def checks(s):
     need("P2 the six photo pages are declared", pages == ["auto", "face_retouch", "portrait", "night", "hdr", "camera"])
     modes = [c for c in root.findall("category") if c.get("id") == "modes"]
     need("P2 the Modes tool declares the photo pages", len(modes) == 1 and modes[0].get("pages") == "photo")
-    need("P2 the Modes tool shows the strip", "if (category.pages != null) builder.setView(modePicker(activity, activity.modeStrip)" in options)
+    need("P2 the Modes tool shows the strip", "if (category.pages != null) content.addView(modePicker(activity, activity.modeStrip)" in options
+         and "builder.setView(content)" in options)
+    need("P2 the tools draw the shared option list", "content.addView(" in options and "optionListView(builder.context, rows," in options)
     for label, token in (("copies every page", "pages = strip.pages"), ("highlights the current one", "selectedId = strip.selectedId"),
                          ("picks as the strip did", "strip.onSelect(it)")):
         need("P2 the picker %s" % label, token in options)
@@ -108,7 +110,9 @@ MUTATIONS = [
     ("the chips row is drawn again", "layout", "</RelativeLayout>", "<com.diegonmarcos.superapp.bottomnav.PageTabsView /></RelativeLayout>"),
     ("a mode is missing from Modes", "build", '"id": "face_retouch"', '"id": "face_gone"'),
     ("Modes loses the pages", "xml", 'pages="photo"', ""),
-    ("the tool does not show the strip", "options", "builder.setView(modePicker(", "builder.hashCode(modePicker("),
+    ("the tool does not show the strip", "options", "content.addView(modePicker(", "content.hashCode(modePicker("),
+    ("the strip is never put in the dialog", "options", "builder.setView(content)", "builder"),
+    ("the tools draw their own list", "options", "optionListView(builder.context, rows,", "ownList(rows,"),
     ("pages vanish outside the photo family", "modenav", "allSections.firstOrNull { it.pages.isNotEmpty() }?.pages", "section?.pages"),
     ("the picker picks nothing", "options", "strip.onSelect(it)", "Unit"),
     ("the panel is opened again", "all", "dialog.sync()", "activity.settingsDialog.show()"),

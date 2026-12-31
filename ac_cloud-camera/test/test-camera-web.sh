@@ -9,7 +9,7 @@ import sys
 src = sys.argv[1] + "/shared/src/commonMain/kotlin/cld/camera/shared/"
 pages = open(src + "CameraPages.kt").read()
 app = open(src + "CameraApp.kt").read()
-missing = [n for n in ('else -> Line(option.name, "Set in the installed app")', "FleetConfigsExtensions.withTail(", "items(category?.options.orEmpty())") if n not in pages]
+missing = [n for n in ('else -> fixed("Set in the installed app")', "FleetConfigsExtensions.withTail(", "category?.options.orEmpty().map { webOption(", "OptionList(rows.map { it.first }") if n not in pages]
 missing += [n for n in ("NavBarTopFirstRowScaffold(", "NavBarBottom(", "CapturePage(", "GalleryPage(", "ViewerPage(") if n not in app]
 if missing:
     sys.exit("FAIL the shared screens lack %s" % missing)
