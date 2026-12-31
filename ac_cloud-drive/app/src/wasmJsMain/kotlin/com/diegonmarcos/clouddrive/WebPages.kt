@@ -155,8 +155,8 @@ internal fun webPage(tab: String, page: String, title: String, openPage: (String
     "configs/mounts" -> ({ Connections(title, container = true) })
     "configs/fsync" -> ({ FsyncServers() })
     // the fleet's shared Configs pages (libs:ui-nav-bars), as the APK's ConfigsScreen calls them
-    "configs/general", "configs/perms" -> ({ FleetConfigsPageBody(page, onAppConfigs = { openPage("drive") }) })
-    "configs/about" -> ({ About() })
+    "configs/general", "configs/perms" -> ({ Kit { FleetConfigsPageBody(page, onAppConfigs = { openPage("drive") }) } })
+    "configs/about" -> ({ Kit { About() } })
     else -> needsPhone(page.ifEmpty { tab })?.let { reason -> { NeedsPhone(title, reason) } }
 }
 
@@ -167,14 +167,16 @@ private fun needsPhone(page: String): String? {
     return (declared[page] as? JsonPrimitive)?.content
 }
 
-/** The fleet's one drawing of "this needs the phone", in the app theme's colours (the kit reads a palette this theme does not provide). */
+/** The kit's palette in the app theme's colours: the shared pages' kit drawings need one and this theme provides none. */
 @Composable
-private fun NeedsPhone(title: String, reason: String) {
+private fun Kit(content: @Composable () -> Unit) {
     val c = MaterialTheme.colorScheme
-    CompositionLocalProvider(LocalKitPalette provides KitPalette(c.surface, c.surfaceVariant, c.onSurface, c.onSurfaceVariant, c.primary, c.outline, c.onPrimary)) {
-        KitUnavailable(title, reason)
-    }
+    CompositionLocalProvider(LocalKitPalette provides KitPalette(c.surface, c.surfaceVariant, c.onSurface, c.onSurfaceVariant, c.primary, c.outline, c.onPrimary), content = content)
 }
+
+/** The fleet's one drawing of "this needs the phone". */
+@Composable
+private fun NeedsPhone(title: String, reason: String) = Kit { KitUnavailable(title, reason) }
 
 /** Configs ▸ Fsync: the APK's list over the connections read at runtime. */
 @Composable
