@@ -117,9 +117,6 @@
     <string name="configs_agent_screenshots">Screenshot agent</string>
     <string name="configs_agent_screenshots_body">Reads every new screenshot on this phone (text and labels) and writes the result for other fleet apps.</string>
     <string name="configs_agent_screenshots_on">Run the screenshot agent</string>
-    <string name="configs_fsync_servers">Servers, APIs and SFTPs</string>
-    <string name="configs_fsync_body">The hosts the folder sync rules can use, from the declared connections. Keys and hosts are owned by Cloud Account.</string>
-    <string name="configs_fsync_empty">No server, API or SFTP is declared</string>
     <string name="configs_mounts_providers">Providers</string>
     <string name="configs_mounts_none">No mount provider is declared.</string>
     <string name="configs_mounts_others">%1$d other rclone remote(s) on this phone</string>

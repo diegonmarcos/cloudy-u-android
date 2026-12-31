@@ -859,6 +859,8 @@ if (findProperty('fleet.wasm') == 'true') {
         web_ai: json([gateway_url: gateway, chat_path: buildJson.web.ai.chat_path]),
         web_runtime: json([base: "${lists.public_scheme ?: 'https'}://${lists.public_domain}${lists.public_path ?: ''}".toString(), path: buildJson.web.runtime.path,
                            datasets: buildJson.web.runtime.datasets.findAll { k, v -> !k.startsWith('_') }]),
+        web_unavailable: json(buildJson.web.unavailable.collectEntries { [(it.page): it.reason] }),
+        web_fsync: json([config_fsync: buildJson.ui.sync.config_fsync]),
         web_words: json(buildJson.web.words.findAll { k, v -> !k.startsWith('_') }),
         web_git_cloud: json([base_url: buildJson.ui.sync.git.api.base_url, cloud_list: buildJson.ui.sync.cloud_list]),
     ]
@@ -870,7 +872,7 @@ if (findProperty('fleet.wasm') == 'true') {
             commonMain.kotlin.srcDir('../../ab_cloud-libs-shared/libs/git-repos/src/commonMain/kotlin')
             commonMain.kotlin.srcDir('../../ab_cloud-libs-shared/libs/git-ui/src/commonMain/kotlin')
             commonMain.dependencies {
-                ['ui-kit', 'bottomnav', 'ui-nav-bars', 'ui-icons', 'git-sync', 'platform', 'ai'].each { implementation project(":libs:$it") }
+                ['ui-kit', 'bottomnav', 'ui-nav-bars', 'ui-icons', 'git-sync', 'platform', 'ai', 'theme-background'].each { implementation project(":libs:$it") }
                 implementation 'org.jetbrains.compose.animation:animation:1.9.3'
                 implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'
                 implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0'
