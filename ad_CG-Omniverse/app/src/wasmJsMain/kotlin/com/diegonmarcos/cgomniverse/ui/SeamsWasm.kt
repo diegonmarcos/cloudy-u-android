@@ -51,7 +51,6 @@ import com.diegonmarcos.fleet.platform.fleetString
 import com.diegonmarcos.superapp.uikit.LocalKitPalette
 import kotlin.js.Promise
 import kotlinx.coroutines.await
-import kotlinx.coroutines.delay
 
 /** A page of the web in the space left to it (libs:platform draws the iframe). */
 @Composable
@@ -85,33 +84,17 @@ private const val FRAMING_CACHE = "framing"
 @JsFun("(u) => fetch(u, { method: 'HEAD', credentials: 'omit' }).then(r => (r.headers.get('x-frame-options') || '') + '\\n' + (r.headers.get('content-security-policy') || '')).catch(() => '\\n')")
 private external fun jsFramingHeaders(url: String): Promise<JsString>
 
-/** The world this browser tab was last left for, kept across the Back that returns (sessionStorage). */
-@JsFun("() => sessionStorage.getItem('omniverse.left') || ''")
-private external fun jsLeftFor(): String
-
-@JsFun("(id) => { if (id) sessionStorage.setItem('omniverse.left', id); else sessionStorage.removeItem('omniverse.left'); }")
-private external fun jsMarkLeft(id: String)
-
 /** The same tab goes to [url]; Back comes back to Galaxy (#galaxy, the saved tabs). */
 @JsFun("(url) => { history.replaceState(null, '', '#galaxy'); location.assign(url); }")
 private external fun jsLeave(url: String)
 
-/** A world whose site refuses the frame: says so and takes this tab there; after Back it waits for the button. */
+/** A world whose site refuses the frame: says so, and takes this tab there only on the button, never by itself. */
 @Composable
 private fun Unframable(w: World, modifier: Modifier) {
     val p = LocalKitPalette.current
-    val returned = remember(w.id) { jsLeftFor() == w.id }
-    fun leave() { jsMarkLeft(w.id); jsLeave(Store.launchUrl(w)) }
-    LaunchedEffect(w.id) {
-        if (!returned) {
-            delay(2000)   // time to read the notice
-            leave()
-        }
-    }
     Column(modifier.padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text("This site can't be shown inside Omniverse; opening it in this tab. Use Back to return.",
-            style = MaterialTheme.typography.bodyMedium, color = p.textPrimary)
-        TextButton(onClick = ::leave) { Text("Open in this tab", color = p.accent) }
+        Text("This site can't be shown inside Omniverse", style = MaterialTheme.typography.bodyMedium, color = p.textPrimary)
+        TextButton(onClick = { jsLeave(Store.launchUrl(w)) }) { Text("Open in this tab", color = p.accent) }
     }
 }
 
@@ -128,7 +111,6 @@ internal actual fun PlatformWorldView(w: World, modifier: Modifier) {
     val cache = LocalAppPlatform.current.kv(FRAMING_CACHE)
     var refused by remember(w.id) { mutableStateOf(cache.getString(w.url) != null) }
     LaunchedEffect(w.id) {
-        if (jsLeftFor() != w.id) jsMarkLeft("")
         if (!own && !refused && w.url.startsWith("https://")) {
             val (xfo, csp) = jsFramingHeaders(w.url).await<JsString>().toString().split('\n', limit = 2)
             if (Framing.refuses(xfo, csp)) {

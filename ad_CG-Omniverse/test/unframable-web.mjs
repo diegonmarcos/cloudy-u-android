@@ -1,5 +1,5 @@
-// A framable world stays framed; an unframable one takes the same tab there and Back returns to Galaxy. The mutant plants a
-// refusal on the framable world's headers, which must flip it to navigating. No network: every request is answered here.
+// A framable world stays framed; an unframable one never takes the tab by itself, only on its button, and Back returns to Galaxy.
+// Mutants: a refusing header on the framable world stops framing it; a planted self-navigation turns the no-tap rule red. No network: every request is answered here.
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
@@ -54,16 +54,40 @@ await check("framable stays framed", "cyber-city-orion", false, async (page) => 
   if (!page.url().startsWith(BASE)) throw new Error(`left for ${page.url()}`);
 });
 
-await check("unframable navigates, Back returns", "floor796", false, async (page) => {
-  await at(page, UNFRAMABLE);
-  await page.goBack();
+// the page must still be Galaxy after it has had time to leave by itself
+async function staysWithoutTap(page) {
   await page.waitForFunction(() => document.body.dataset.fleetReady === "galaxy", null, { timeout: 90000 });
-  await page.waitForTimeout(5000);
-  if (page.url() !== `${BASE}#galaxy`) throw new Error(`Back did not stay in Galaxy: ${page.url()}`);
+  await page.waitForTimeout(8000);
+  if (page.url() !== `${BASE}#galaxy`) throw new Error(`left without a tap for ${page.url()}`);
+}
+
+// the page is one canvas: tap down the middle of the card until the button takes the tab (nothing else there navigates)
+async function tapButton(page) {
+  for (let y = 300; y <= 800 && page.url().startsWith(BASE); y += 16) {
+    await page.mouse.click(206, y);
+    await page.waitForTimeout(150);
+  }
+  await at(page, UNFRAMABLE);
+}
+
+await check("unframable waits for the tap, Back returns", "floor796", false, async (page) => {
+  await staysWithoutTap(page);
   if (await page.locator(`iframe[src*="floor796"]`).count()) throw new Error("the refused site was framed");
+  await tapButton(page);
+  await page.goBack();
+  await staysWithoutTap(page);
 });
 
-await check("mutant: a refusing header flips the framable world", "cyber-city-orion", true, (page) => at(page, FRAMABLE));
+await check("mutant: a page that leaves by itself is caught", "floor796", false, async (page) => {
+  await page.evaluate((url) => setTimeout(() => location.assign(url), 3000), UNFRAMABLE);
+  const caught = await staysWithoutTap(page).then(() => false, () => true);
+  if (!caught) throw new Error("the no-tap rule stayed green");
+});
+
+await check("mutant: a refusing header stops the framing", "cyber-city-orion", true, async (page) => {
+  await staysWithoutTap(page);
+  if (await page.locator(`iframe[src*="orion.adrianred"]`).count()) throw new Error("the refusing site was framed");
+});
 
 await browser.close();
 for (const b of bad) console.log("FAIL " + b);
