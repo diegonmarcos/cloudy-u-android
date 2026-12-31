@@ -138,6 +138,11 @@ jobs:
             git add -- "ac_cloud-c3/data/$f"
           done
 
+          # Cloud Browser's Favourites catalog is derived from the two services files and cloud_services.json: without this the
+          # refresh left it stale and turned the browser's ship red (test-browser-favourites-catalog.sh C1).
+          python3 ac_cloud-browser/tools/gen-favourites-catalog.py
+          git add -- ac_cloud-browser/app/src/main/assets/favourites_catalog.json
+
           # The expected steady state. Only a real upstream change commits.
           if git diff --cached --quiet; then
             echo "::notice::topology snapshots already current — nothing to commit"

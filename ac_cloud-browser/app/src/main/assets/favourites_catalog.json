@@ -315,11 +315,6 @@
       "group": "Cloudy Private/Other"
     },
     {
-      "name": "c3-public-go-api",
-      "url": "http://c3-public-go-api:8100",
-      "group": "Cloudy Private/Other"
-    },
-    {
       "name": "c3bot-relay-go",
       "url": "http://c3bot-relay-go:3129",
       "group": "Cloudy Private/Other"
@@ -400,6 +395,21 @@
       "group": "Cloudy Private/Other"
     },
     {
+      "name": "Cloud_Inboxes_Mautrix-Instagram",
+      "url": "http://matrix-mautrix-instagram.mesh.diegonmarcos.com:29330",
+      "group": "Cloudy Private/Other"
+    },
+    {
+      "name": "Cloud_Inboxes_Mautrix-Messenger",
+      "url": "http://matrix-mautrix-messenger.mesh.diegonmarcos.com:29319",
+      "group": "Cloudy Private/Other"
+    },
+    {
+      "name": "Cloud_Inboxes_Mautrix-Signal",
+      "url": "http://matrix-mautrix-signal.mesh.diegonmarcos.com:29328",
+      "group": "Cloudy Private/Other"
+    },
+    {
       "name": "cloudy-ai-api",
       "url": "http://cloudy-ai-api.mesh.diegonmarcos.com:4185",
       "group": "Cloudy Private/Other"
@@ -427,11 +437,6 @@
     {
       "name": "cloudy-ai-tokens-go-api",
       "url": "http://cloudy-ai-tokens-go-api:4188",
-      "group": "Cloudy Private/Other"
-    },
-    {
-      "name": "cloudy-all-go-api",
-      "url": "http://cloudy-all-go-api:8096",
       "group": "Cloudy Private/Other"
     },
     {
@@ -495,6 +500,31 @@
       "group": "Cloudy Private/Other"
     },
     {
+      "name": "Infra_Ops_API-MCP_C3-Public-Go-API",
+      "url": "http://Infra_Ops_API-MCP_C3-Public-Go-API:8100",
+      "group": "Cloudy Private/Other"
+    },
+    {
+      "name": "Infra_Ops_API-MCP_Cloudy-All-Go-API",
+      "url": "http://Infra_Ops_API-MCP_Cloudy-All-Go-API:8096",
+      "group": "Cloudy Private/Other"
+    },
+    {
+      "name": "Infra_Ops_API-MCP_Ntfy-Go-Notify-Broker",
+      "url": "http://Infra_Ops_API-MCP_Ntfy-Go-Notify-Broker:8193",
+      "group": "Cloudy Private/Other"
+    },
+    {
+      "name": "Infra_Ops_API-MCP_Ntfy-Go-RSS-Gateway",
+      "url": "http://Infra_Ops_API-MCP_Ntfy-Go-RSS-Gateway:8091",
+      "group": "Cloudy Private/Other"
+    },
+    {
+      "name": "Infra_Ops_API-MCP_Ntfy-Go-Topic-Scanner",
+      "url": "http://Infra_Ops_API-MCP_Ntfy-Go-Topic-Scanner:8192",
+      "group": "Cloudy Private/Other"
+    },
+    {
       "name": "introspect-proxy-go",
       "url": "http://introspect-proxy-go:4186",
       "group": "Cloudy Private/Other"
@@ -527,21 +557,6 @@
     {
       "name": "motis-api",
       "url": "http://motis-api.mesh.diegonmarcos.com:8093",
-      "group": "Cloudy Private/Other"
-    },
-    {
-      "name": "ntfy-go-notify-broker",
-      "url": "http://ntfy-go-notify-broker:8193",
-      "group": "Cloudy Private/Other"
-    },
-    {
-      "name": "ntfy-go-rss-gateway",
-      "url": "http://ntfy-go-rss-gateway:8091",
-      "group": "Cloudy Private/Other"
-    },
-    {
-      "name": "ntfy-go-topic-scanner",
-      "url": "http://ntfy-go-topic-scanner:8192",
       "group": "Cloudy Private/Other"
     },
     {
