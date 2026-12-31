@@ -256,9 +256,15 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
-          # No cmake/ndk — this app has no native build.
-          # Pins mirror ac_cloud-inbox/flake.nix + build.json.
-          packages: "platforms;android-35 platforms;android-34 platforms;android-26 build-tools;35.0.0 build-tools;34.0.0 platform-tools"
+          # Pins mirror ac_cloud-inbox/flake.nix + build.json; the NDK links ac_cloud-inbox/vault's Rust library (#2498).
+          packages: "platforms;android-35 platforms;android-34 platforms;android-26 build-tools;35.0.0 build-tools;34.0.0 platform-tools ndk;27.2.12479018"
+
+      # #2498 ac_cloud-inbox/vault is built by cargo, for the unit tests (the runner) and for the APK (the ABIs).
+      - name: Point the build at the NDK
+        run: echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,x86_64-linux-android
 
       - name: Set up Gradle 8.10.2 (cached)
         # v6, not v3: v3 bundles the old @actions/cache client, which talks to the

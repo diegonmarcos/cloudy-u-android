@@ -6,6 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** #2498 the attachment and secret-storage formats. The file vectors are the Matrix Android SDK's (AttachmentEncryptionTest, Apache-2.0). */
@@ -61,7 +62,9 @@ class AttachmentTest {
         assertNull(cipher.openSecret(ByteArray(32) { 8 }, "m.cross_signing.master", sealed))
         assertNull(cipher.openSecret(key, "m.cross_signing.master", sealed.copy(ciphertext = "AAAA")))
         val check = cipher.keyCheck(key)
-        assertEquals(check, cipher.keyCheck(key, check.iv))
+        assertTrue(cipher.opens(key, check.iv, check.mac))
+        assertFalse(cipher.opens(ByteArray(32) { 8 }, check.iv, check.mac))
+        assertFalse(cipher.opens(key, check.iv, ""))
         assertEquals("bit 63 of the counter block is cleared", 0, Base64.getDecoder().decode(check.iv)[8].toInt() and 0x80)
     }
 }

@@ -7,8 +7,8 @@ import kotlinx.serialization.json.JsonPrimitive
 
 /*
  * #2498 who is who: cross-signing, device and user verification, and the account's secret storage (Matrix's
- * m.secret_storage.v1.aes-hmac-sha2). Signing keys, signatures and the emoji comparison are matrix-sdk-crypto's. The library has
- * no secret storage, so its format is followed here over [MatrixCipher], which is the platform's AES and HMAC and Tink's HKDF.
+ * m.secret_storage.v1.aes-hmac-sha2). Signing keys, signatures, the emoji comparison, the sealing of a secret and of a file are
+ * matrix-sdk-crypto's ([MatrixCipher]); what the account data holds and when it is written is here.
  */
 
 /** A secret as account data keeps it; every field unpadded base64. */
@@ -19,13 +19,13 @@ class SealedFile(val bytes: ByteArray, val key: String, val iv: String, val sha2
 
 /** The two formats Matrix specifies and the crypto library leaves to the client. None on the web. */
 interface MatrixCipher {
-    fun sealSecret(key: ByteArray, name: String, secret: String, iv: String = ""): SealedSecret
+    fun sealSecret(key: ByteArray, name: String, secret: String): SealedSecret
 
     /** Null when [key] did not seal it, or it was altered. */
     fun openSecret(key: ByteArray, name: String, secret: SealedSecret): String?
 
     /** The iv and mac a storage key is recognised by. */
-    fun keyCheck(key: ByteArray, iv: String = ""): SealedSecret
+    fun keyCheck(key: ByteArray): SealedSecret
 
     /** True only when [iv] and [mac] are whole and are [key]'s check; compared in constant time. */
     fun opens(key: ByteArray, iv: String, mac: String): Boolean

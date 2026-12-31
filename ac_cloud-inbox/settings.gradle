@@ -36,5 +36,4 @@ buildJson.modules.each { name, _spec ->
     project(":${name}").projectDir = file(path)
 }
 
-// #2498 :vault (Rust, built by cargo in CI) is proven on its own before the app takes it: only -Pinbox.vault=true includes it.
-if (startParameter.projectProperties['inbox.vault'] == 'true') include ':vault'
+include ':vault'   // #2498 matrix-sdk-crypto behind UniFFI (Rust, built by cargo in CI); this app's own, so not a build.json module
