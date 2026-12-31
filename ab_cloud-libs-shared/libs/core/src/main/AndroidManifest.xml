@@ -38,6 +38,10 @@
     </queries>
 
     <application>
+        <!-- Feature flag: Cloud Store "Adopt all" (silent install and update, no adb). Declared HERE so every app that links
+             libs:core has it; held by 1_cicd/src/scripts/cloud-android-adopt-guard.py. -->
+        <meta-data android:name="com.diegonmarcos.cloud.feature.ADOPT" android:value="true" />
+
         <!-- Crash telemetry, on by default for every app that links libs:core.
              A provider's onCreate runs BEFORE Application.onCreate, so this
              also covers a crash IN Application.onCreate — the one a user

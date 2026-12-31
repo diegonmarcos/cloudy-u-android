@@ -15,7 +15,7 @@ import kotlinx.serialization.json.jsonPrimitive
 @JsFun("(at) => new Date(at).getTimezoneOffset()")
 private external fun timezoneOffsetMinutes(atMs: Double): Int
 
-fun platformDataSource(): C3DataSource = object : C3DataSource {
+actual fun platformDataSource(): C3DataSource = object : C3DataSource {
     // the clock texts read the browser's zone, as MainActivity installs the device's
     init {
         C3Clock.offsetMs = { at -> -timezoneOffsetMinutes(at.toDouble()) * 60_000L }

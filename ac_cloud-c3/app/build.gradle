@@ -538,6 +538,7 @@ if (findProperty('fleet.wasm') == 'true') {
         kotlin.srcDir('../../ab_cloud-libs-shared/libs/fleetconfigs-xray/src/commonMain/kotlin')
         kotlin.srcDir('../../ab_cloud-libs-shared/libs/ops/src/commonMain/kotlin')   // #2105 the chart kit
         kotlin.srcDir('../../ab_cloud-libs-shared/libs/c3-stores/src/commonMain/kotlin')   // #2503 Stores and Deploys
+        kotlin.srcDir('../../ab_cloud-libs-shared/libs/c3-stores/src/webCommon/kotlin')   // #2503 its expect declarations
         dependencies {
             implementation project(':libs:home-grid')
             implementation 'org.jetbrains.compose.runtime:runtime-saveable:1.9.3'

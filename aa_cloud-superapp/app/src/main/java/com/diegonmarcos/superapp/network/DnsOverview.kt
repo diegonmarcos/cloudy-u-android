@@ -186,6 +186,21 @@ object DnsOverview {
         )
     }
 
+    /** #2504 Each declared server and whether it answers now, without sweeping the fleet (Summary). Off the main thread. */
+    fun serverStatus(ctx: Context): String {
+        val d = FleetDns.decl
+        val a = FleetDns.readAndroid(ctx)
+        val servers = servers(d, FleetDns.fleetResolvers(ctx), networkDns(ctx), a.activeServers,
+            a.privateDnsServer ?: a.specifier.takeIf { a.mode == "hostname" })
+        val pool = Executors.newFixedThreadPool(servers.size.coerceIn(1, 16))
+        val probes = try {
+            servers.map { s -> pool.submit(Callable { probe(s, d.timeoutMs) }) }.map { it.get() }
+        } finally { pool.shutdownNow() }
+        return servers.zip(probes).joinToString("\n") { (s, p) ->
+            "${if (p.reachable) "✓" else "✗"} ${s.address} (${s.protocol}) " + if (p.reachable) "${p.ms} ms" else p.result
+        }.ifEmpty { "no DNS server declared" }
+    }
+
     // ── collect ──────────────────────────────────────────────────────────
 
     /** DNS of every non-VPN network with internet: what Android falls back to (Mirror). */
