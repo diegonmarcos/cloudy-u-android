@@ -149,7 +149,7 @@ class TicketSourcesTest {
             }
         }
         val pages = StoresTickets.PAGES.associate { it.first to StoresTickets.board(it.first, reads(), 2_000L) }
-        assertEquals(mapOf("open" to 22, "all" to 52, "owner" to 9, "phone" to 5, "done" to 30), pages.mapValues { it.value.rows.size })
+        assertEquals(mapOf("open" to 22, "all" to 52, "owner" to 9, "phone" to 5, "done" to 30, "summary" to 52, "hold" to 0, "backlog" to 22, "history" to 52), pages.mapValues { it.value.rows.size })
         val all = pages.getValue("all")
         assertEquals("All tickets (52)", all.headline)
         assertEquals(listOf(30, 8, 7, 5, 2), listOf("completed", "owner_pending", "in_progress", "built", "pending").map { all.count(it) })
