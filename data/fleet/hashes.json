@@ -245,12 +245,12 @@
    "size": 59244
   },
   "shared/data-sources": {
-   "sha256": "030765da2a4454ccb584597d6a72f1724c00aa3acb67d8e983831420a1ca1673",
-   "size": 20697
+   "sha256": "d92058854a38b667fe07deecf2c6d3d51536dbec533ddf02ec68688fe1a9aae4",
+   "size": 20407
   },
   "shared/device-access": {
-   "sha256": "87aaa7b784be9ce1b52ec15a0f6d7e5d20164e41a9d61dfaf89ac8bcd5f8662f",
-   "size": 191111
+   "sha256": "0dc89521a15dc5f62caf86ffbe271fa4a792a80133f9047d5e1f8ae7d0a3646b",
+   "size": 188577
   },
   "shared/file-editor-languages": {
    "sha256": "8281ebd3e52a7ff0e63f9f54370345f65c20f3d51829c0b34204b8c0706d5d87",

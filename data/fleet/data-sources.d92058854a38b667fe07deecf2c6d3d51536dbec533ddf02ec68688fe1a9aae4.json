@@ -409,6 +409,13 @@
      "transport": "web",
      "visibility": "public",
      "data": "fleet default datasets and reference data (data/fleet)"
+    },
+    {
+     "repo": "lib-chronos",
+     "role": "reads",
+     "transport": "git",
+     "visibility": "public",
+     "data": "library board (Me tab, own clone)"
     }
    ]
   },
@@ -440,25 +447,6 @@
      "transport": "git",
      "visibility": "public",
      "data": "wiki pages and simulators (own read-only clone)"
-    },
-    {
-     "repo": "cloudy-u-android",
-     "role": "reads",
-     "transport": "web",
-     "visibility": "public",
-     "data": "fleet default datasets and reference data (data/fleet)"
-    }
-   ]
-  },
-  "com.diegonmarcos.cloudkgstore": {
-   "app": "ac_cloud-kg-store",
-   "data_sources": [
-    {
-     "repo": "lib-chronos",
-     "role": "reads",
-     "transport": "git",
-     "visibility": "public",
-     "data": "library board (Me tab, own clone)"
     },
     {
      "repo": "cloudy-u-android",
