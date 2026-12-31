@@ -16,6 +16,9 @@ GitHub's semantics, implemented here and nowhere else:
   - `*` never crosses `/`, `**` does, `?` is one non-`/` character
   - a `branches` list that does not name main means no run
 
+#2507: an app counts as rebuilt only when the gate's lib-usage decider (#2181) agrees: a lib file the app never
+reaches ships no APK. --files / --scenarios assume a body-only edit; --commit / --range judge the real diff.
+
 #796: a run that starts is not a rebuild. Every ship job opens with the
 publish gate, which hashes the app's build inputs (cloud-android-source-identity
 .sh) and skips the whole job when nothing in that set moved. `--builds` answers
@@ -35,7 +38,7 @@ USAGE
   and (#836) the apps fleet-refresh.yml would ship later instead
 EXIT 0 always (it measures; the guards assert)
 """
-import functools, glob, json, os, re, subprocess, sys
+import functools, glob, importlib.util, json, os, re, subprocess, sys
 
 import yaml
 
@@ -66,6 +69,7 @@ def glob_re(pattern):
     return re.compile(out + r"\Z")
 
 
+@functools.lru_cache(maxsize=None)  # one parse per workflow, not one per scenario
 def triggers(path):
     """(kind, patterns) for a push to main: kind in all/paths/ignore/none."""
     y = yaml.safe_load(open(path)) or {}
@@ -183,7 +187,32 @@ def companions(root, app):
     return tuple(out)
 
 
-def builds(root, wf_dir, hit, files):
+@functools.lru_cache(maxsize=None)
+def usage_engine():
+    """cloud-android-lib-usage.py, the publish gate's own lib-usage decider (#2181)."""
+    spec = importlib.util.spec_from_file_location(
+        "lib_usage", os.path.join(os.path.dirname(os.path.abspath(__file__)), "cloud-android-lib-usage.py"))
+    mod = importlib.util.module_from_spec(spec)
+    sys.dont_write_bytecode = True
+    spec.loader.exec_module(mod)
+    mod.identity_paths = functools.lru_cache(maxsize=None)(mod.identity_paths)
+    return mod
+
+
+def used_by(root, app, files, span=None):
+    """#2507: False only when the gate's lib-usage decider says no changed file reaches `app`. With `span`
+    (base, head) it judges that real diff; bare files are judged as body-only edits. Derived live from the
+    sources, never from the committed lib-usage.json. Anything it cannot establish rebuilds."""
+    try:
+        lu = usage_engine()
+        paths = lu.identity_paths(root, app)
+        base, head = span or ("HEAD", "HEAD")
+        return not paths or lu.decide(root, paths, base, head, files=None if span else list(files))[0]
+    except Exception:  # noqa: BLE001  (unknown rebuilds, as in the gate)
+        return True
+
+
+def builds(root, wf_dir, hit, files, span=None):
     """{apps: [...], libs: [...], rootfs: [...]} — what the gates would rebuild."""
     out = {"apps": [], "libs": [], "rootfs": []}
     for h in hit:
@@ -200,7 +229,7 @@ def builds(root, wf_dir, hit, files):
                     out["libs"].append(m)
             continue
         p = identity_paths(root, app)
-        if p is None or under(files, p):
+        if p is None or (under(files, p) and used_by(root, app, files, span)):
             out["apps"].append(app)
         for cid, paths in companions(root, app):
             if not paths or under(files, paths):
@@ -251,7 +280,7 @@ def changed(spec, root):
 
 def main(argv):
     wf_dir, files, names, as_json, root = ".github/workflows", [], False, False, "."
-    want_builds, scenarios = False, None
+    want_builds, scenarios, span = False, None, None
     i = 0
     while i < len(argv):
         a = argv[i]
@@ -266,8 +295,10 @@ def main(argv):
         elif a == "--json":
             as_json = True
         elif a == "--commit":
-            files = changed(f"{argv[i + 1]}^..{argv[i + 1]}", root); i += 2; continue
+            span = (argv[i + 1] + "^", argv[i + 1])
+            files = changed("..".join(span), root); i += 2; continue
         elif a == "--range":
+            span = tuple(argv[i + 1].split("..", 1)) if ".." in argv[i + 1] else (argv[i + 1], "HEAD")
             files = changed(argv[i + 1], root); i += 2; continue
         elif a == "--files":
             files = argv[i + 1:]; break
@@ -284,7 +315,7 @@ def main(argv):
     hit = sorted(os.path.basename(w) for w in glob.glob(os.path.join(wf_dir, "*.yml"))
                  if fires(*triggers(w), files))
     ship = [h for h in hit if h.startswith("ship")]
-    b = builds(root, wf_dir, hit, files) if want_builds else None
+    b = builds(root, wf_dir, hit, files, span) if want_builds else None
     if b is not None:
         b["refresh"] = refreshed(wf_dir, files, root)
     if as_json:

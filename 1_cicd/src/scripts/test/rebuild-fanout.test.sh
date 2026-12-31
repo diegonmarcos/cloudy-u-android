@@ -132,6 +132,27 @@ for M in M1 M2; do
     fi
 done
 
+# #2507 M3: a usage filter that loses the USED files must go red -- a used file still rebuilds its consumers
+mrows="$(cd "$ROOT" && python3 - "$SCENARIOS" <<'PY'
+import json, sys, tempfile
+sys.path.insert(0, "1_cicd/src/scripts"); sys.dont_write_bytecode = True
+import cloud_android_ci_fanout as fan
+lu = fan.usage_engine()
+real = lu.build_usage
+lu.build_usage = lambda repo, paths: dict(real(repo, paths), used=set())
+spec = json.load(open(sys.argv[1]))
+spec["scenarios"] = [s for s in spec["scenarios"] if s["id"].startswith(("libs/core ", "#881 contract"))]
+with tempfile.NamedTemporaryFile("w", suffix=".json") as f:
+    json.dump(spec, f); f.flush()
+    rows = fan.scenarios_table(".", "1_cicd/src/cicd", f.name)
+assert len(rows) == 2
+print(json.dumps(rows))
+PY
+)" || mrows=""
+if [ -z "$mrows" ]; then fail "mutant M3: simulator failed"
+elif compare "$mrows" >/dev/null; then fail "mutant M3 stayed green — a consumer of a used lib file can be dropped unnoticed"
+else ok "mutant M3 (the used files dropped from the lib usage) goes red"; fi
+
 # ── the real tree ────────────────────────────────────────────────────────
 rows="$(cd "$ROOT" && python3 "$SIM" --wf 1_cicd/src/cicd --scenarios "$SCENARIOS" --json)" || { fail "simulator failed"; rows="[]"; }
 if compare "$rows"; then ok "every scenario rebuilds exactly what rebuild-scenarios.json expects"; else fail "a scenario moved off its expectation (see above)"; fi

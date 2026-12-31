@@ -194,6 +194,21 @@ sed -i 's/val tries = 3/val tries = 5/' $L/account/src/main/java/com/fx/account/
 sed -i 's/return "nav"/return "n2"/' $L/bottomnav/src/androidMain/kotlin/com/fx/bottomnav/Helper.kt
 expect "door code plus a used file in one change" rebuild "used by the app"
 
+# #2507 the fan-out engine's unpushed edit: decide(files=...) at HEAD..HEAD judges bare files as body-only edits
+bare() {  # bare <label> <True|False = rebuild> <file>
+    local got
+    got="$(python3 -B -c '
+import importlib.util, sys
+s = importlib.util.spec_from_file_location("lu", sys.argv[1]); m = importlib.util.module_from_spec(s); s.loader.exec_module(m)
+print(m.decide(sys.argv[2], open(sys.argv[2] + "/paths.txt").read().split(), "HEAD", files=[sys.argv[3]])[0])' "$TOOL" "$R" "$3")"
+    if [ "$got" = "$2" ]; then ok "bare file: $1"; else fail "bare file: $1: wanted rebuild=$2, got $got"; fi
+}
+bare "a used file rebuilds its consumer" True $L/bottomnav/src/androidMain/kotlin/com/fx/bottomnav/Helper.kt
+bare "an unused file does not" False $L/bottomnav/src/androidMain/kotlin/com/fx/bottomnav/Unused.kt
+bare "a lib manifest rebuilds" True $L/account/src/main/AndroidManifest.xml
+bare "a lib resource rebuilds" True $L/account/src/main/res/values/strings.xml
+bare "a file that is not there rebuilds" True $L/account/src/main/java/com/fx/account/Gone.kt
+
 # 7 merge commits are judged by their real diff against the last built commit
 git checkout -q -b side "$BASE"
 sed -i 's/val tries = 3/val tries = 6/' $L/account/src/main/java/com/fx/account/DoorCode.kt
