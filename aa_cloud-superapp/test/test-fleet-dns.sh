@@ -80,8 +80,8 @@ EOF
 echo "$out" | sed 's/^/    /'
 echo "$out" | grep -qE '^MESH ng-firewall,wifi,bluetooth,dns,wg,' && ok "DNS is the tile right after Wi-Fi and Bluetooth, before VPN (was Cloud Mesh), in the Network group (#1737)" \
   || bad "config/dns is not declared right after wifi, bluetooth and before wg in the Network group"
-echo "$out" | grep -qx 'LABEL DNS False' && ok "the page reads DNS and is a visible tile" \
-  || bad "config/dns is missing, hidden or not labelled DNS"
+echo "$out" | grep -qx 'LABEL DNS Local Router False' && ok "#2504 the page reads DNS Local Router and is a visible tile" \
+  || bad "config/dns is missing, hidden or not labelled DNS Local Router"
 grep -qE 'pageId == "dns" +-> com\.diegonmarcos\.superapp\.network\.DnsFragment\.newInstance\(\)' "$PAGES" \
   && ok "SectionPages routes config/dns to DnsFragment" \
   || bad "no SectionPages branch opens DnsFragment for config/dns — the tile would open the placeholder"
@@ -377,6 +377,16 @@ for x in fields:
 for x in ('ConfigHeader("Android Private DNS")', 'ConfigHeader("Fleet DNS")', 'ConfigHeader("Status")', 'ConfigHeader("Bridges")', 'ConfigHeader("DNS servers")',
           'ConfigButton("Test lookup") { m.testLookup() }', 'ConfigReadout(m.results)', 'ConfigButton("Scan bridges and servers") { m.scan() }'):
     if x not in fields: pr.append('bj: ui.dns.page_fields no longer guards %s' % x)
+# #2504 field parity across the three subpages: each earlier field is drawn by exactly one, and each subpage is reachable
+def body(name):
+    i = frag.find('private fun %s(m: DnsModel)' % name)
+    return '' if i < 0 else frag[i:frag.find('\n}', i)]
+subpages = {n: body(n + 'Page') for n in ('Summary', 'Router', 'Probes')}
+for n in subpages:
+    if 'DnsTab.%s -> %sPage(m)' % (n.upper(), n) not in frag: pr.append('frag: the %s subpage is not reachable from its tab' % n)
+for x in fields:
+    where = [n for n, b in subpages.items() if x in b]
+    if len(where) != 1: pr.append('frag: a field of the old page is on %d subpages: %s' % (len(where), x))
 # the new section: after Test lookup's read-out, before Bridges
 order = ['ConfigButton("Test lookup") { m.testLookup() }', 'ConfigReadout(m.results)', 'ConfigButton("Test reachability by IP") { m.testReach() }',
          'ConfigReadout(m.reach, modifier = Modifier.testTag("dns:reach")', 'ConfigHeader("Bridges")']
@@ -432,10 +442,12 @@ while IFS='|' read -r role expr; do
   args=(); for r in "${R8[@]}"; do [ "${r%%=*}" = "$role" ] && args+=("$role=$mut") || args+=("$r"); done
   if d8 "${args[@]}" >/dev/null; then bad "D8-mutation NOT caught — $role: ${expr:0:80}"; else ok "D8-mutation caught — $role: ${expr:0:70}"; fi
 done <<'MUTANTS'
-frag|s.replace('            ConfigReadout(m.results)\n', '')
-frag|s.replace('            ConfigHeader("DNS servers")\n', '')
+frag|s.replace('    ConfigReadout(m.results)\n', '')
+frag|s.replace('    ConfigHeader("DNS servers")\n', '')
+frag|s.replace('DnsTab.PROBES -> ProbesPage(m)', 'DnsTab.PROBES -> Unit')
+frag|s.replace('private fun RouterPage(', 'private fun OrphanPage(')
 frag|s.replace('ConfigButton("Apply to Android") { m.applyAndroid() }', '')
-frag|s.replace('            ConfigReadout(m.bridges)\n', '')
+frag|s.replace('    ConfigReadout(m.bridges)\n', '')
 frag|s.replace('ConfigButton("Test reachability by IP") { m.testReach() }', '')
 frag|s.replace('reachOk = it.verdict.ok', 'reachOk = true')
 bj|s.replace('        "ConfigReadout(m.servers)",\n', '')
