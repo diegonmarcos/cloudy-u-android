@@ -77,7 +77,8 @@ for b in "$ROOT"/a*/build.sh; do
     [ "$(run "$WORK/b.sh" '{"token":"t"}' '401')" = "rc=0 deleted=1" ] && ok "$n: a private mirror is still deleted" || bad "$n: a private mirror is no longer deleted"
 done
 # the scan itself must find the fleet's copies (an empty glob would pass vacuously)
-[ "$copies" -ge 40 ] && ok "$copies app build.sh copies of the gate checked" || bad "only $copies app build.sh copies of the gate found (expected 40 or more)"
+# 39 since #2502: ac_cloud-kg-store (and its build.sh) was retired into Cloud Search
+[ "$copies" -ge 39 ] && ok "$copies app build.sh copies of the gate checked" || bad "only $copies app build.sh copies of the gate found (expected 39 or more)"
 # mutation of the app-copy check: one copy reverted to the former pipeline must be red
 first=$(grep -l '^_ghcr_gate_public() {' "$ROOT"/a*/build.sh | head -1)
 extract "$first" > "$WORK/b.sh"
