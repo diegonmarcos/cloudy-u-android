@@ -172,7 +172,7 @@ jobs:
           muts = [c for c in cases if c.get("classname") == "mutations"]
           red = [c.get("name") + ": " + c.find("failure").get("message") for c in cases if c.find("failure") is not None]
           for c in cases: print(("FAIL " if c.find("failure") is not None else "ok   ") + c.get("classname") + "/" + c.get("name"))
-          if len(tests) != 7 or len(muts) != 26: red.append("expected 7 tests and 26 mutations, got %d and %d" % (len(tests), len(muts)))
+          if len(tests) != 7 or len(muts) != 27: red.append("expected 7 tests and 27 mutations, got %d and %d" % (len(tests), len(muts)))
           if red: print("\n".join(red)); sys.exit(1)
           PY
       - name: "#2055 the persistent next-alarm card: tests and their mutations (writes JUnit XML)"
