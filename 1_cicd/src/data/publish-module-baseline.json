@@ -42,7 +42,7 @@
   "1_cicd/src/scripts/cloud-code-engine.sh": 3,
   "1_cicd/src/scripts/cloud-dialer-fork-engine.sh": 8,
   "1_cicd/src/scripts/cloud-gallery-fork-engine.sh": 8,
-  "1_cicd/src/scripts/cloud-mail-engine.sh": 9,
+  "1_cicd/src/scripts/cloud-mail-engine.sh": 8,
   "1_cicd/src/scripts/cloud-matrix-fork-engine.sh": 8,
   "1_cicd/src/scripts/cloud-nix-on-droid-fork-engine.sh": 8,
   "1_cicd/src/scripts/cloud-notes-engine.sh": 3,
