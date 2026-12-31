@@ -96,6 +96,18 @@ mk "$T/e2.apk" "$A/libold.so:4096:stored" "$A/libnew.so:4096:stored"
 expect 1 "MUT an exemption does not cover a NEW 4 KB lib in the same app" app/exempt "$T/e2.apk" "FAIL   $A/libnew.so"
 expect 1 "MUT an exemption is per app" app/drive "$T/e1.apk" "FAIL   $A/libold.so"
 
+# #2498 an APK named for x86_64 must carry x86_64 libraries (Cloud-Inbox-x86_64.apk shipped arm64-v8a only)
+mk "$T/a1-x86_64.apk" "$X/libpdfium.so:16384:stored"
+expect 0 "an x86_64 APK with its x86_64 libs passes" app/drive "$T/a1-x86_64.apk"
+mk "$T/a2-x86_64.apk" "$A/libmatrix_sdk_crypto_ffi.so:16384:stored"
+expect 1 "MUT an x86_64 APK carrying arm64-v8a libraries only" app/drive "$T/a2-x86_64.apk" "no lib/x86_64/ library"
+mk "$T/a3-x86_64.apk" "$A/libone.so:16384:stored" "$A/libmatrix_sdk_crypto_ffi.so:16384:stored" "$X/libone.so:16384:stored"
+expect 1 "MUT an x86_64 APK missing one library it ships for arm64" app/drive "$T/a3-x86_64.apk" "libmatrix_sdk_crypto_ffi.so is missing"
+mk "$T/a4-x86_64.apk"
+expect 0 "an x86_64 APK with no native code passes" app/drive "$T/a4-x86_64.apk"
+mk "$T/a5.apk" "$A/libpdfium.so:16384:stored"
+expect 0 "an arm64-only APK not named x86_64 is out of the ABI check" app/drive "$T/a5.apk"
+
 outp="$(CI=true ANDROID_HOME="$T/nosdk" ANDROID_SDK_ROOT= PATH="/usr/bin:/bin" python3 -I "$GUARD" app/drive "$T/clean.apk" 2>&1)"
 if [ $? -ne 0 ] && grep -q "zipalign not found" <<<"$outp"; then ok "MUT on CI a missing zipalign is a failure, not a skip"
 elif command -v zipalign >/dev/null 2>&1; then ok "zipalign on PATH here: the CI-missing case cannot be staged"
