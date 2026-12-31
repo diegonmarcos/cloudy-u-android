@@ -219,7 +219,7 @@
    "ktlint:no-unused-imports": 1
   },
   "ab_cloud-libs-shared/libs/wallet": {
-   "ktlint:no-unused-imports": 3
+   "ktlint:no-unused-imports": 2
   },
   "ab_cloud-libs-shared/libs/watchdog": {},
   "ab_cloud-libs-shared/libs/web-core": {

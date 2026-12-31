@@ -566,6 +566,7 @@
      "odf"
     ]
    },
+   "vcard": {"root": "ac_cloud-me", "libs": ["vcard"]},
    "me": {
     "root": "ac_cloud-me",
     "libs": [
@@ -574,7 +575,7 @@
      "fleet-data-ui",
      "health",
      "json-canvas",
-     "proj-home", "vcard"
+     "proj-home"
     ]
    },
    "cad": {
