@@ -54,6 +54,24 @@ for t in "$@"; do
         printf '#!/bin/sh\nexec java -jar "%s/%s.jar" "$@"\n' "$dest" "$t" > "$tmp/$t.launcher"
         bin="$tmp/$t.launcher"
     fi
+    # GHCR can accept a blob and then refuse its manifest ("manifest blob unknown", run 52873952339), which lost that
+    # publish. `"retry": "<subcommand>"` wraps the tool so that one subcommand is tried three times; a persistent
+    # failure still exits non-zero.
+    retry="$(jq -r --arg t "$t" '.[$t].retry // empty' "$pins")"
+    if [ -n "$retry" ]; then
+        $sudo install -m 0755 "$bin" "$dest/$t.bin"
+        cat > "$tmp/$t.retry" <<EOF
+#!/bin/sh
+[ "\$1" = "$retry" ] || exec "$dest/$t.bin" "\$@"
+for pause in \${RETRY_PAUSES:-10 30}; do
+    "$dest/$t.bin" "\$@" && exit 0
+    echo "::warning::$t $retry failed; retrying in \${pause}s" >&2
+    sleep "\$pause"
+done
+exec "$dest/$t.bin" "\$@"
+EOF
+        bin="$tmp/$t.retry"
+    fi
     $sudo install -m 0755 "$bin" "$dest/$t"
     # shellcheck disable=SC2086 -- check is one or more argv words from tools.json
     "$dest/$t" $check

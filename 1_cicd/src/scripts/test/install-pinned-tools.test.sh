@@ -80,6 +80,19 @@ run_case() {
 run_case http500   "http://127.0.0.1:$PORT/missing" "$GOOD_SHA" fail
 run_case badsha    "http://127.0.0.1:$PORT/good"    "$(printf '0%.0s' $(seq 64))" fail
 run_case good      "http://127.0.0.1:$PORT/good"    "$GOOD_SHA" ok
+# "retry": the named subcommand survives two failures and still fails on a persistent one.
+printf '#!/bin/sh\n[ "$1" = push ] || exit 0\necho x >> "$TRIES"\n[ "$(wc -l < "$TRIES")" -ge "$PASS_AT" ]\n' > "$WORK/srv/flaky"
+FLAKY_SHA="$(sha256sum "$WORK/srv/flaky" | cut -d' ' -f1)"
+mkdir -p "$WORK/dest-retry"
+printf '{"tool":{"url":"file://%s","sha256":"%s","check":"version","retry":"push"}}\n' "$WORK/srv/flaky" "$FLAKY_SHA" > "$WORK/pins-retry.json"
+INSTALL_TOOLS_PINS="$WORK/pins-retry.json" INSTALL_TOOLS_DEST="$WORK/dest-retry" bash "$INSTALL" tool >/dev/null 2>&1
+for c in "3 0" "4 1"; do
+    : > "$WORK/tries"
+    TRIES="$WORK/tries" PASS_AT="${c% *}" RETRY_PAUSES="0 0" "$WORK/dest-retry/tool" push >/dev/null 2>&1
+    rc=$?
+    if [ "$rc" -eq "${c#* }" ] && [ "$(wc -l < "$WORK/tries")" -eq 3 ]; then ok "retry: good on try ${c% *} exits $rc after 3 tries"
+    else fail "retry: good on try ${c% *} exited $rc after $(wc -l < "$WORK/tries") tries"; fi
+done
 # A name tools.json does not declare is an error, not an install of "null".
 INSTALL_TOOLS_PINS="$WORK/pins-good.json" INSTALL_TOOLS_DEST="$WORK/dest-good" \
     bash "$INSTALL" nosuchtool >/dev/null 2>&1 \
