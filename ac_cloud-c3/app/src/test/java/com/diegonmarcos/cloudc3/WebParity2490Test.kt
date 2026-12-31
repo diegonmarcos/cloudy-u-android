@@ -54,4 +54,11 @@ class WebParity2490Test {
         assertTrue("the declaration lost Configs pages: $pages", pages.containsAll(listOf("build", "source", "plugins", "general", "perms", "about")))
         drawn(pages)
     }
+
+    @Test
+    fun `every Obsv Alerts channel page is drawn in the browser`() {
+        val pages = under("ops", "alerts")
+        assertTrue("the declaration lost a Channels page: $pages", pages.containsAll(listOf("alerts_apps", "alerts_websites", "alerts_infra", "alerts_network", "alerts_stores", "alerts_obsv")))
+        drawn(pages)
+    }
 }

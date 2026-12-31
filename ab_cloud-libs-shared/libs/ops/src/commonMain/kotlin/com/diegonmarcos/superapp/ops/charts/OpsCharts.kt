@@ -42,6 +42,9 @@ import com.diegonmarcos.superapp.uikit.KitPalette
 import com.diegonmarcos.superapp.uikit.KitState
 import com.diegonmarcos.superapp.uikit.KitStatePill
 import com.diegonmarcos.superapp.uikit.LocalKitPalette
+import kotlin.math.abs
+import kotlin.math.floor
+import kotlin.math.pow
 
 /**
  * #2105 THE shared chart kit of the fleet's operations consoles (first user: Cloud C3 > Obsv > Analytics). Drawn once here, never
@@ -186,7 +189,7 @@ fun OpsDonut(slices: List<OpsSlice>, centerValue: String, centerLabel: String, m
             }
         }
         OpsLegend(slices.map { it.name to it.color }, Modifier.padding(start = KitDensity.medium).weight(1f),
-            values = slices.map { "%.1f%%".format(OpsChartMath.share(it.value, total)) })
+            values = slices.map { opsFixed(OpsChartMath.share(it.value, total)) + "%" })
     }
 }
 
@@ -202,7 +205,7 @@ fun OpsKpiCard(label: String, value: String, deltaPct: Double?, spark: List<Doub
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (deltaPct != null) {
                 val good = if (lowerIsBetter) deltaPct <= 0 else deltaPct >= 0
-                Text((if (deltaPct >= 0) "▲ " else "▼ ") + "%.1f%%".format(kotlin.math.abs(deltaPct)), color = if (good) p.ok else p.bad, fontSize = KitDensity.caption,
+                Text((if (deltaPct >= 0) "▲ " else "▼ ") + opsFixed(abs(deltaPct)) + "%", color = if (good) p.ok else p.bad, fontSize = KitDensity.caption,
                     fontWeight = FontWeight.SemiBold)
             } else Text("–", color = p.textSecondary, fontSize = KitDensity.caption)
             if (previous != null) Text("  $previous", color = p.textSecondary, fontSize = KitDensity.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -228,7 +231,7 @@ fun OpsBarList(rows: List<OpsBar>, modifier: Modifier = Modifier, color: Color =
                         modifier = Modifier.align(Alignment.CenterStart).padding(horizontal = 6.dp))
                 }
                 Text(r.value, color = p.textPrimary, fontSize = KitDensity.body, fontWeight = FontWeight.SemiBold, modifier = Modifier.width(64.dp).padding(start = 6.dp), maxLines = 1)
-                Text("%.1f%%".format(r.share), color = p.textSecondary, fontSize = KitDensity.caption, modifier = Modifier.width(46.dp), maxLines = 1)
+                Text(opsFixed(r.share) + "%", color = p.textSecondary, fontSize = KitDensity.caption, modifier = Modifier.width(46.dp), maxLines = 1)
             }
         }
     }
@@ -264,8 +267,20 @@ fun OpsPanel(title: String, modifier: Modifier = Modifier, subtitle: String? = n
 
 /** 1234 -> "1,234"; 12345 -> "12.3k"; 1.2e6 -> "1.2M": the axis and card number. */
 fun opsCompact(v: Double): String = when {
-    v >= 1_000_000 -> "%.1fM".format(v / 1_000_000)
-    v >= 10_000 -> "%.1fk".format(v / 1_000)
-    v % 1.0 == 0.0 || v >= 100 -> "%,d".format(v.toLong())
-    else -> "%.1f".format(v)
+    v >= 1_000_000 -> opsFixed(v / 1_000_000) + "M"
+    v >= 10_000 -> opsFixed(v / 1_000) + "k"
+    v % 1.0 == 0.0 || v >= 100 -> opsGrouped(v.toLong())
+    else -> opsFixed(v)
 }
+
+/** java's `%.[n]f` (US locale) without java: these files also compile for the browser. */
+fun opsFixed(v: Double, n: Int = 1): String {
+    val scale = 10.0.pow(n)
+    val digits = floor(abs(v) * scale + 0.5).toLong().toString().padStart(n + 1, '0')
+    val sign = if (v < 0 || (v == 0.0 && 1.0 / v < 0)) "-" else ""
+    return sign + digits.dropLast(n) + if (n > 0) "." + digits.takeLast(n) else ""
+}
+
+/** java's `%,d`. */
+private fun opsGrouped(v: Long): String =
+    (if (v < 0) "-" else "") + abs(v).toString().reversed().chunked(3).joinToString(",").reversed()

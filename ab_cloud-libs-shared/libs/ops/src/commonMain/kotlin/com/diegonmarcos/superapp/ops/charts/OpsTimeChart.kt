@@ -40,12 +40,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.diegonmarcos.superapp.uikit.KitDensity
 import com.diegonmarcos.superapp.uikit.LocalKitPalette
-import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.log10
 import kotlin.math.pow
+import kotlin.math.round
 
 /**
  * #2106 THE shared time-series chart of the fleet (first user: Cloud SuperApp > Notify > Boards > Weather > Charts, a meteogram in the
@@ -101,7 +101,7 @@ object OpsTimeMath {
 
     /** A tick as written on the axis: whole numbers without decimals, else one decimal. */
     fun tick(v: Double): String =
-        if (abs(v - Math.rint(v)) < 1e-6) String.format(Locale.US, "%.0f", v) else String.format(Locale.US, "%.1f", v)
+        opsFixed(v, if (abs(v - round(v)) < 1e-6) 0 else 1)
 }
 
 /** Which value axis a series is drawn on. */
