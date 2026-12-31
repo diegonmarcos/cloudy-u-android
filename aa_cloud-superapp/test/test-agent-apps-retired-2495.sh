@@ -3,6 +3,7 @@
 # their packages, folders, ship workflows or launcher ids, outside the redirects and the records of the retirement:
 #   R1  no live reference (with a mutant per kind of reference that must go red)
 #   R2  the redirects are whole: retired list -> Cloud C3 page that build.json declares, and Cloud C3 ui.aliases for the old ids
+#   R3  no listing users see carries any app of the Store's retired list (with a mutant per listing shape that must go red)
 # Prose is not a reference: documents, comments and `_doc` values are skipped. The broadcast actions
 # com.diegonmarcos.watchdog.{WANTS,PUSH,LOG} name libs:watchdog's protocol, not a package, and do not match (a `.` follows).
 set -u
@@ -105,6 +106,51 @@ for a in ("morpheus", "watchdog", "watchtower"):
         print("FAIL R2 Cloud C3 declares no page agi_healing_" + a)
         fail = 1
 
-print("FAIL" if fail else "PASS no live reference to the three retired apps; redirects whole")
+# R3: the listings. A retired app is one of its package, its launcher id, its web page name or its name, anywhere in them.
+with open(root + "/ab_cloud-libs-shared/libs/appstore/src/main/assets/appstore-retired-apps.json", encoding="utf-8") as f:
+    entries = json.load(f)["apps"]
+ids = {e["external_id"] for e in entries if e.get("external_id")}
+gone = ids | {"cloud-" + i for i in ids} | {"extapp:" + i for i in ids}
+gone |= {e["package"] for e in entries} | {e["label"] for e in entries} | {e["label"].lower().replace(" ", "-") for e in entries}
+
+
+def strings(v):
+    if isinstance(v, dict):
+        for k, x in v.items():
+            if not k.startswith(("_", "//")):
+                yield k
+                yield from strings(x)
+    elif isinstance(v, list):
+        for x in v:
+            yield from strings(x)
+    elif isinstance(v, str):
+        yield v
+
+
+def listed(doc):
+    return sorted(set(strings(doc)) & gone)
+
+
+def ui_apps(doc):
+    return doc["ui"]["external_apps"]
+
+
+LISTINGS = [("aa_cloud-superapp/data/constellation-fleet.json", None), ("aa_cloud-superapp/data/lib-consumers.json", None),
+            ("2_configs/apk-manifest.json", None), ("ac_cloud-c3/data/webapps_declared.json", None),
+            ("aa_cloud-superapp/build.json", ui_apps), ("ac_cloud-c3/build.json", ui_apps)]
+LISTINGS += [(p, None) for p in files if re.match(r"data/fleet/(constellation-fleet|phone-webapps|store-phone-recommendations)\.", p)]
+for p, pick in LISTINGS:
+    with open(root + "/" + p, encoding="utf-8") as f:
+        doc = json.load(f)
+    for hit in listed(pick(doc) if pick else doc):
+        print("FAIL R3 %s lists the retired %r" % (p, hit))
+        fail = 1
+for label, doc in {"a web page row": {"js": [{"name": "cloud-c3-morpheus"}]}, "a fleet row": {"apps": [{"package": "com.diegonmarcos.watchdog"}]},
+                   "a launcher entry": [{"id": "c3-watchtower"}], "a consumer key": {"C3 Watchdog": []}}.items():
+    if not listed(doc):
+        print("FAIL mutant survived: " + label)
+        fail = 1
+
+print("FAIL" if fail else "PASS no live reference to the three retired apps; redirects whole; no listing carries a retired app")
 sys.exit(fail)
 PY
