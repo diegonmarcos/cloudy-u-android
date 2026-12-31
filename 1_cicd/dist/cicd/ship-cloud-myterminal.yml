@@ -279,7 +279,7 @@ jobs:
         id: gate
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: sh 1_cicd/dist/scripts/cloud-android-publish-gate.sh check "$WORK_DIR" "${{ matrix.abi }}"
+        run: sh 1_cicd/dist/scripts/cloud-android-publish-gate.sh check "$WORK_DIR" "${{ matrix.abi }}" ${{ matrix.abi != 'arm64-v8a' && '--ghcr-only' || '' }}
 
       - name: Set up JDK 17
         if: steps.gate.outputs.skip != 'true'
@@ -485,10 +485,11 @@ jobs:
 
 
       - name: Stamp source identity on the published assets
-        if: ${{ steps.gate.outputs.skip != 'true' && matrix.abi == 'arm64-v8a' }}
+        # x86_64 publishes to GHCR only and stamps its own sidecar, when it pushed
+        if: ${{ steps.gate.outputs.skip != 'true' && (matrix.abi == 'arm64-v8a' || github.event_name != 'workflow_dispatch' || inputs.push_oras) }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: sh 1_cicd/dist/scripts/cloud-android-publish-gate.sh stamp "$WORK_DIR" "${{ matrix.abi }}"
+        run: sh 1_cicd/dist/scripts/cloud-android-publish-gate.sh stamp "$WORK_DIR" "${{ matrix.abi }}" ${{ matrix.abi != 'arm64-v8a' && '--ghcr-only' || '' }}
   # ── WASM-MANAGED: injected by cloud-android-wasm-inject.py from 1_cicd/src/templates/_wasm-job.yml.in and ac_cloud-myterminal/build.json::web; edit those, never this block ──
   # #2463 the Kotlin/Wasm of the same commit, built by the app's own module (:hub) and published beside the APK. It has its own publish gate
   # (the sidecar of Cloud-MyTerminal.wasm.zip), never waits for the APK's, and does not run on a dispatch that turned publishing off. Not part of the APK

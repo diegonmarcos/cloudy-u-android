@@ -15,7 +15,8 @@
 #   stamp <app-dir> [variant-id]
 #       last step of a job that DID publish: uploads <asset>.source carrying
 #       the identity those bytes were built from (line 1) and the full 40-hex
-#       git commit they were built from (line 2).
+#       git commit they were built from (line 2), and `private=<hash>` of the
+#       fleet-private inputs baked in, when the app has any.
 #   verify-source <file>
 #       exit 0 only when line 2 of a .source file is 40 hex AND names a commit
 #       in this repository. stamp refuses to upload a sidecar that fails it.
@@ -23,6 +24,11 @@
 #       run before uploading: exit 1 when this run's commit is an ancestor of the
 #       commit <asset>.source names (a late queued run would put an older build
 #       over a newer one). REST only; fetches the published commit's history.
+#
+# A LEG THAT PUBLISHES NO RELEASE ASSET: --ghcr-only (with a variant id)
+#   Chat's and MyTerminal's x86_64 legs push only to GHCR. Judged against the
+#   default leg's <asset>.source they skipped that push whenever the other leg
+#   had stamped first. Such a leg reads and stamps its own <asset>.<variant>.source.
 #
 # ONE JOB, MANY ASSETS: --asset NAME --paths-from FILE
 #   ship-cloud-libs builds every module under ab_cloud-libs-shared/libs/ as its
@@ -108,10 +114,12 @@ if [ $# -ge 2 ]; then shift 2; else shift $#; fi
 VARIANT=""
 ASSET_OVERRIDE=""
 PATHS_FROM=""
+GHCR_ONLY=""
 while [ $# -gt 0 ]; do
     case "$1" in
         --asset)      ASSET_OVERRIDE="${2:-}"; shift 2 ;;
         --paths-from) PATHS_FROM="${2:-}";     shift 2 ;;
+        --ghcr-only)  GHCR_ONLY=1;             shift ;;
         --*)          echo "unknown option: $1" >&2; exit 2 ;;
         *)            VARIANT="$1";            shift ;;
     esac
@@ -124,6 +132,8 @@ done
 [ -z "$ASSET_OVERRIDE" ] || [ -n "$PATHS_FROM" ] || {
     echo "--asset needs --paths-from: gating one asset of many against the" \
          "whole app identity republishes all of them" >&2; exit 2; }
+
+[ -z "$GHCR_ONLY" ] || [ -n "$VARIANT" ] || { echo "--ghcr-only needs a variant id: its sidecar is named after it" >&2; exit 2; }
 
 BJ="$ROOT/$APP/build.json"
 log() { printf '[publish-gate] %s\n' "$1"; }
@@ -180,7 +190,13 @@ else
     IDENTITY="$(sh "$SELF_DIR/cloud-android-source-identity.sh" compute "$APP")"
 fi
 ASSET="$(_asset_resolved)"
+[ -z "$GHCR_ONLY" ] || [ -z "$ASSET" ] || ASSET="$ASSET.$VARIANT"
 TAG="$(_tag)"
+# The fleet-private inputs are outside git, so lib-usage cannot see them move: their hash is compared on its own.
+PRIVATE=""
+if [ -z "$PATHS_FROM" ]; then
+    PRIVATE="$(sh "$SELF_DIR/cloud-android-source-identity.sh" private "$APP")" || PRIVATE="unreadable-$(date +%s)"
+fi
 
 case "$CMD" in
 
@@ -203,8 +219,10 @@ check)
 
     names="$(gh release view "$TAG" --json assets --jq '.assets[].name' 2>/dev/null || true)"
     has() { printf '%s\n' "$names" | grep -qxF "$1"; }
-    if ! has "$ASSET"; then       publish "$ASSET absent from release $TAG — publishing"; fi
-    if ! has "$ASSET.sha256"; then publish "$ASSET.sha256 sidecar missing on $TAG — publishing"; fi
+    if [ -z "$GHCR_ONLY" ]; then
+        if ! has "$ASSET"; then       publish "$ASSET absent from release $TAG — publishing"; fi
+        if ! has "$ASSET.sha256"; then publish "$ASSET.sha256 sidecar missing on $TAG — publishing"; fi
+    fi
     if ! has "$ASSET.source"; then publish "$ASSET.source identity sidecar missing on $TAG — publishing"; fi
 
     tmp="$(mktemp -d)"
@@ -213,6 +231,7 @@ check)
     fi
     prev="$(head -n 1 "$tmp/$ASSET.source" | tr -d '[:space:]')"
     prev_commit="$(sed -n 2p "$tmp/$ASSET.source" | tr -d '[:space:]')"
+    prev_private="$(sed -n 's/^private=//p' "$tmp/$ASSET.source" | tr -d '[:space:]')"
     rm -rf "$tmp"
 
     if [ "$prev" = "$IDENTITY" ]; then
@@ -232,7 +251,9 @@ check)
     # too. Judge the REAL diff between the commit the published APK was built from (line 2 of the sidecar; a merge commit is
     # never judged by itself) and this one, against the app's generated lib usage map. Only a lib-usage `skip` skips; anything
     # unknown (no commit on the sidecar, shallow history, no decision, a per-asset --paths-from gate) publishes as before.
-    if [ -z "$PATHS_FROM" ] && [ "${LIB_USAGE_GATE:-1}" = "1" ] && [ -n "$prev_commit" ] && [ -f "$SELF_DIR/cloud-android-lib-usage.py" ]; then
+    if [ "$PRIVATE" != "$prev_private" ]; then
+        log "fleet-private inputs differ from the published ones — lib usage not consulted"
+    elif [ -z "$PATHS_FROM" ] && [ "${LIB_USAGE_GATE:-1}" = "1" ] && [ -n "$prev_commit" ] && [ -f "$SELF_DIR/cloud-android-lib-usage.py" ]; then
         verdict="$(python3 "$SELF_DIR/cloud-android-lib-usage.py" decide "$APP" --root "$ROOT" --base "$prev_commit" --head HEAD 2>/dev/null || echo 'rebuild: decider failed')"
         log "lib usage: $(printf '%s\n' "$verdict" | head -n 1)"
         printf '%s\n' "$verdict" | sed -n '2,12p' | awk '{ print "    " $0 }'
@@ -252,7 +273,8 @@ stamp)
     # A manual dispatch that turned publishing off must not stamp: the release still holds the old bytes, and every later
     # push would skip against a lie. Every other run that reaches this step replaced them, a dispatch included: skipping all
     # dispatches left Cloud-Tasks' sidecars naming an older commit than the published APKs (run 52594351909).
-    if publishing_off; then log "workflow_dispatch with create_release=false: nothing published, not stamping"; exit 0; fi
+    # create_release says nothing about a GHCR-only leg: its workflow stamps it only when it pushed.
+    [ -n "$GHCR_ONLY" ] || if publishing_off; then log "workflow_dispatch with create_release=false: nothing published, not stamping"; exit 0; fi
     tmp="$(mktemp -d)"
     # The SAME value the APK baked (#826): every app's build.gradle derives
     # versionName "(sha-…)" + BuildConfig.GIT_SHORT_SHA from GITHUB_SHA first,
@@ -267,6 +289,7 @@ stamp)
     _started="$(gh api "repos/${GITHUB_REPOSITORY:-}/actions/runs/${GITHUB_RUN_ID:-0}" --jq .run_started_at 2>/dev/null || true)"
     _secs="$(compile_seconds "$_started" "$(date -u +%s)")"
     if [ -n "$_secs" ]; then printf 'compile_seconds=%s\n' "$_secs" >> "$tmp/$ASSET.source"; fi
+    if [ -n "$PRIVATE" ]; then printf 'private=%s\n' "$PRIVATE" >> "$tmp/$ASSET.source"; fi
     if ! _verify_source "$tmp/$ASSET.source"; then
         rm -rf "$tmp"; log "refusing to stamp $ASSET.source: it would name no real commit"; exit 1
     fi

@@ -58,6 +58,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlinx.coroutines.Job
@@ -184,7 +185,8 @@ fun GalleryPager(
     ) { page ->
         val slide = slides[page]
         Box(
-            Modifier.fillMaxSize().graphicsLayer {
+            // under the page before it: the next one, invisible over this one at rest, must not take its touches
+            Modifier.fillMaxSize().zIndex(-page.toFloat()).graphicsLayer {
                 // the page coming in from the right rises from behind the one leaving
                 val position = (page - pager.currentPage) - pager.currentPageOffsetFraction
                 if (position > 1f) alpha = 0f

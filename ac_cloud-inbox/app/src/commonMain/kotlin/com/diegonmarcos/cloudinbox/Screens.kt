@@ -562,14 +562,20 @@ private object Dots : VisualTransformation {
     override fun filter(text: AnnotatedString) = TransformedText(AnnotatedString("\u2022".repeat(text.length)), OffsetMapping.Identity)
 }
 
+/** The keyboard neither learns what is typed inside [content] nor suggests it. */
+@Composable
+internal expect fun Unlearned(content: @Composable () -> Unit)
+
 /** An account key typed in (it opens what is already on the server, it is no credential of a session): dotted, never autocorrected. */
 @Composable
-private fun SecretField(value: String, onChange: (String) -> Unit, label: String, tag: String) {
-    OutlinedTextField(
-        value, onChange, Modifier.testTag(tag), label = { Text(label) }, singleLine = true,
-        visualTransformation = Dots,
-        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Ascii),
-    )
+internal fun SecretField(value: String, onChange: (String) -> Unit, label: String, tag: String) {
+    Unlearned {
+        OutlinedTextField(
+            value, onChange, Modifier.testTag(tag), label = { Text(label) }, singleLine = true,
+            visualTransformation = Dots,
+            keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Ascii),
+        )
+    }
 }
 
 @Composable

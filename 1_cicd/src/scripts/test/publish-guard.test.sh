@@ -211,7 +211,7 @@ for name in create_release push_oras; do
         { defaults_on "$TMP_MUT" >/dev/null && bad "MUT $name defaults off: still green" || ok; }
 done
 
-# ── 5. one <asset>.source, one stamping leg, and that leg publishes the asset ──
+# ── 5. one <asset>.source, one stamping leg, and that leg publishes the asset; a GHCR-only leg reads and stamps its own ──
 # Both chat legs stamped cloud-comms-chat.apk.source and the x86_64 leg, which publishes no release asset, could win.
 one_stamper() {
     python3 - "$@" <<'PY'
@@ -232,25 +232,43 @@ for wf in sys.argv[1:]:
         rel = json.load(open(app + "/build.json"))["release"]
         own = {v["id"]: v.get("gh_asset") for v in rel.get("variants") or []}
         publish = next(s for s in steps if s.get("id") == "publish")
+        gate = next(s for s in steps if s.get("id") == "gate")
         owner = {}
+        def ghcr_only(step, abi):  # the default leg(s) named by the step's --ghcr-only expression keep <asset>.source
+            m = re.search(r"abi != '([^']+)' && '--ghcr-only'", str(step.get("run")))
+            return bool(m) and abi != m.group(1)
+        # an `(abi == X || ...)` group narrows nothing by leg
+        cond = re.sub(r"\(matrix[\w.]*\.abi == '[^']+' \|\|[^()]*\)", "", str(stamps[0].get("if")))
         for abi in legs:
-            if not selects(stamps[0].get("if"), abi):
+            if ghcr_only(gate, abi) != ghcr_only(stamps[0], abi):
+                bad.append(f"{wf}: leg {abi} checks one sidecar and stamps another")
+            if not selects(cond, abi):
+                if not selects(publish.get("if"), abi) and "--asset" not in str(gate.get("run")) and len(owner) and not own.get(abi):
+                    bad.append(f"{wf}: leg {abi} has no sidecar of its own and checks the default leg's")
                 continue
             seen += 1
             asset = own.get(abi) or rel["gh_release"]["asset_name"]
+            if ghcr_only(stamps[0], abi):
+                if selects(publish.get("if"), abi):
+                    bad.append(f"{wf}: leg {abi} publishes a release asset and is stamped as GHCR only")
+                asset += "." + abi
             if asset in owner:
                 bad.append(f"{wf}: legs {owner[asset]} and {abi} both stamp {asset}.source")
             owner[asset] = abi
-            if not selects(publish.get("if"), abi):
+            if not ghcr_only(stamps[0], abi) and not selects(publish.get("if"), abi):
                 bad.append(f"{wf}: leg {abi} stamps {asset}.source and does not publish it")
 print("\n".join(bad))
 sys.exit(1 if bad or not seen else 0)
 PY
 }
 out=$(one_stamper .github/workflows/ship-*.yml) && ok || bad "$out"
-sed "/^      - name: Stamp source identity/,+1s/ && matrix\.combo\.abi == 'arm64-v8a'//" .github/workflows/ship-cloud-chat.yml > "$TMP_MUT"
-cmp -s .github/workflows/ship-cloud-chat.yml "$TMP_MUT" && bad "MUT every leg stamps: did not apply" || \
-    { one_stamper "$TMP_MUT" >/dev/null && bad "MUT every leg stamps: still green" || ok; }
+for mut in "every leg stamps <asset>.source:/publish-gate\.sh stamp/" "a GHCR leg checks the default leg's sidecar:/publish-gate\.sh check/"; do
+    for wf in chat myterminal; do
+        sed "${mut#*:}s/ \${{ matrix[a-z.]* != 'arm64-v8a' && '--ghcr-only' || '' }}//" ".github/workflows/ship-cloud-$wf.yml" > "$TMP_MUT"
+        cmp -s ".github/workflows/ship-cloud-$wf.yml" "$TMP_MUT" && bad "MUT $wf ${mut%%:*}: did not apply" || \
+            { one_stamper "$TMP_MUT" >/dev/null && bad "MUT $wf ${mut%%:*}: still green" || ok; }
+    done
+done
 
 echo "── publish guard: $pass passed, $fail failed ──"
 [ "$fail" -eq 0 ]

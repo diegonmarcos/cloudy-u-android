@@ -82,18 +82,18 @@ class Memory2098Test {
 
     @Test fun `memory reads the mesh first without a credential, then the public route with the fleet bearer`() {
         val seen = mutableListOf<Pair<String, String?>>()
-        val keep = MemoryModel.http
+        val keep = MemoryClient.http
         try {
-            MemoryModel.http = { url, h -> seen += url to h["Authorization"]; if (url.startsWith("http://m")) null else 200 to "{}" }
-            val ok = MemoryModel.read("http://m", "https://p/am-api", "t", "/entries")
+            MemoryClient.http = { url, h -> seen += url to h["Authorization"]; if (url.startsWith("http://m")) null else 200 to "{}" }
+            val ok = MemoryClient.read("http://m", "https://p/am-api", "t", "/entries")
             assertEquals(listOf("http://m/entries" to null, "https://p/am-api/entries" to "Bearer t"), seen)
             assertEquals("{}", ok.body)
             seen.clear()
-            val none = MemoryModel.read("http://m", "https://p/am-api", "", "/entries")
+            val none = MemoryClient.read("http://m", "https://p/am-api", "", "/entries")
             assertEquals(listOf("http://m/entries" to null), seen)
             assertNull(none.body)
             assertEquals("am-api mesh: unreachable; public: no fleet bearer", none.note)
-        } finally { MemoryModel.http = keep }
+        } finally { MemoryClient.http = keep }
     }
 
     @Test fun `the mesh host of am-api is allowed plain http`() {
@@ -105,20 +105,22 @@ class Memory2098Test {
 
     @Test fun `the phone only GETs, says it is the read-only client, and refuses write paths`() {
         val seen = mutableListOf<Pair<String, Map<String, String>>>()
-        val keep = MemoryModel.http
+        val keep = MemoryClient.http
         try {
-            MemoryModel.http = { url, h -> seen += url to h; 200 to "{}" }
-            assertEquals(200 to "{}", MemoryModel.get("https://c3-pvt.diegonmarcos.com/am-api/", "/entries"))
+            MemoryClient.http = { url, h -> seen += url to h; 200 to "{}" }
+            assertEquals(200 to "{}", MemoryClient.get("https://c3-pvt.diegonmarcos.com/am-api/", "/entries"))
             assertEquals("https://c3-pvt.diegonmarcos.com/am-api/entries", seen.single().first)
             assertEquals("android", seen.single().second["X-AM-Client"])
             for (w in listOf("/promote", "/reject", "/supersede", "/rollback", "/sweep", "/entryx")) {
-                try { MemoryModel.get("http://x", w); fail("$w must be refused") } catch (e: IllegalArgumentException) { assertTrue(e.message.orEmpty().contains("not a read path")) }
+                try { MemoryClient.get("http://x", w); fail("$w must be refused") } catch (e: IllegalArgumentException) { assertTrue(e.message.orEmpty().contains("not a read path")) }
             }
-            MemoryModel.get("http://x", "/entry?id=a%2Fb")
+            MemoryClient.get("http://x", "/entry?id=a%2Fb")
             assertEquals("http://x/entry?id=a%2Fb", seen.last().first)
-        } finally { MemoryModel.http = keep }
+        } finally { MemoryClient.http = keep }
         assertEquals("GET", MemoryModel.METHOD)
-        for (f in listOf("ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/MemoryModel.kt", "ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/MemoryScreen.kt")) {
+        val sources = listOf("commonMain/kotlin/com/diegonmarcos/cloudme/MemoryModel.kt", "commonMain/kotlin/com/diegonmarcos/cloudme/MemoryView.kt",
+            "main/java/com/diegonmarcos/cloudme/MemoryClient.kt", "main/java/com/diegonmarcos/cloudme/MemoryScreen.kt")
+        for (f in sources.map { "ac_cloud-me/app/src/$it" }) {
             val src = BuroLlcTestData.text(f)
             for (m in listOf("\"POST\"", "\"PUT\"", "\"PATCH\"", "\"DELETE\"", "setRequestMethod")) assertFalse("$f must not write ($m)", src.contains(m))
         }
