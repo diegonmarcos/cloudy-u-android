@@ -625,12 +625,15 @@ def category(f):
     return "unmapped lib file"
 
 
-def decide(root, paths, base, head="HEAD", usage_cache=None):
-    """-> (rebuild: bool, reason: str, detail: list). `paths` are the app's identity paths."""
+def decide(root, paths, base, head="HEAD", usage_cache=None, files=None):
+    """-> (rebuild: bool, reason: str, detail: list). `paths` are the app's identity paths.
+    #2507 `files`: judge these instead of the base..head diff, as edits of their content (deleted when not at head);
+    with base == head that is the fan-out engine's unpushed body-only edit."""
     repo_head = Repo(root, head)
     base_repo = None
     try:
-        changed = changed_files(root, base, head)
+        changed = changed_files(root, base, head) if files is None else \
+            [("M" if f in repo_head.tree else "D", f) for f in files]
         ps = [p.rstrip("/") for p in paths]
         mine = [(s, f) for s, f in changed if any(f == p or f.startswith(p + "/") for p in ps)]
         isdoc = doc_only(root)

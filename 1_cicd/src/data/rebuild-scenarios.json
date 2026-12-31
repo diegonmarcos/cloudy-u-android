@@ -1,5 +1,5 @@
 {
-  "_doc": "#796 THE change sets the fleet is measured by: for each, cloud_android_ci_fanout.py --scenarios prints how many workflow runs GitHub starts and -- the number that costs 30 minutes and a phone update each -- how many app APKs, lib APKs and rootfs companions the publish gates would actually rebuild. `expect` is what 1_cicd/src/scripts/test/rebuild-fanout.test.sh (mesh-membership-guard, every push) holds the tree to, both ways: more rebuilt than expected is a fan-out regression (a lib newly compiled into apps, a trigger list widened, a slice that stopped being per-root); fewer is progress that must be locked in by lowering the number in the same commit, so it cannot creep back. `ship` is a ceiling only (a guard added or removed changes `runs`, which is reported, not held). Files are paths as a push would list them; they need not exist (a new file in a watched directory fires the same triggers as an edited one). Every entry names a real cause from the 30 days to 2026-10-03: #783 (core), #792 (devtools, the port table), #791 (sysdns, one engine), #790 (one app), #771 (rootfs declaration), and the 17 verify-rootfs.sh edits that each republished 437 MB. #836: `refresh` is how many apps fleet-refresh.yml ships LATER for the change (their deferred shared-lib inputs moved; they are NOT started per push), held both ways like the rest. A static shared lib edit starts EVERY app that compiles it (an edit under libs:bottomnav alone once left Cloud Store unshipped) plus the one lib-APK builder run. #870 (owner rule, see rebuild-isolation.json): only RUNTIME ENGINES ship a Cloud-Lib APK (discovered by the ENGINE CONTRACT manifest scan, cloud-android-lib-apks-engines.py), so an engine lib change = 1 lib APK, 0 apps; a static lib change = every app that compiles it, 0 libs (`refresh` is only for deferred cross-app dirs, so it is 0 here); a shared manifest change = 0 apps. cloud-android-rebuild-isolation-guard.py asserts this independently of the counts.",
+  "_doc": "#796 THE change sets the fleet is measured by: for each, cloud_android_ci_fanout.py --scenarios prints how many workflow runs GitHub starts and -- the number that costs 30 minutes and a phone update each -- how many app APKs, lib APKs and rootfs companions the publish gates would actually rebuild. `expect` is what 1_cicd/src/scripts/test/rebuild-fanout.test.sh (mesh-membership-guard, every push) holds the tree to, both ways: more rebuilt than expected is a fan-out regression (a lib newly compiled into apps, a trigger list widened, a slice that stopped being per-root); fewer is progress that must be locked in by lowering the number in the same commit, so it cannot creep back. `ship` is a ceiling only (a guard added or removed changes `runs`, which is reported, not held). Files are paths as a push would list them; they need not exist (a new file in a watched directory fires the same triggers as an edited one). Every entry names a real cause from the 30 days to 2026-10-03: #783 (core), #792 (devtools, the port table), #791 (sysdns, one engine), #790 (one app), #771 (rootfs declaration), and the 17 verify-rootfs.sh edits that each republished 437 MB. #836: `refresh` is how many apps fleet-refresh.yml ships LATER for the change (their deferred shared-lib inputs moved; they are NOT started per push), held both ways like the rest. A static shared lib edit starts EVERY app that compiles it (an edit under libs:bottomnav alone once left Cloud Store unshipped) plus the one lib-APK builder run. #870 (owner rule, see rebuild-isolation.json): only RUNTIME ENGINES ship a Cloud-Lib APK (discovered by the ENGINE CONTRACT manifest scan, cloud-android-lib-apks-engines.py), so an engine lib change = 1 lib APK, 0 apps; a static lib change = every app that compiles it, 0 libs (`refresh` is only for deferred cross-app dirs, so it is 0 here); a shared manifest change = 0 apps. cloud-android-rebuild-isolation-guard.py asserts this independently of the counts. #2507: `apps` counts only the apps the gate's lib-usage decider (#2181) rebuilds for a body-only edit of the file (a used file, manifest, resource, build file or missing file still rebuilds): libs/core 41 -> 23, databackend 8 -> 7, decisions-link 18 -> 11, account 3 -> 2.",
   "scenarios": [
     {
       "id": "libs/core (one source file)",
@@ -8,7 +8,7 @@
         "ab_cloud-libs-shared/libs/core/src/main/java/com/diegonmarcos/superapp/core/FleetAlerts.kt"
       ],
       "expect": {
-        "apps": 41,
+        "apps": 23,
         "libs": 0,
         "rootfs": 0,
         "ship": 42,
@@ -185,7 +185,7 @@
         "ab_cloud-libs-shared/libs/databackend/src/main/java/com/diegonmarcos/superapp/core/DataBackendClient.kt"
       ],
       "expect": {
-        "apps": 8,
+        "apps": 7,
         "libs": 0,
         "rootfs": 0,
         "ship": 9,
@@ -387,7 +387,7 @@
       "_doc_2217": "#2217 A5 (Omniverse, 5c599b5079) 16 -> 17 apps (ship 17 -> 18): CG Omniverse's describe-your-avatar asks through the Decisions Engine relay first (relay use omniverse_avatar), so ad_CG-Omniverse now compiles the contract; its build.json modules and lib-consumers.json name it. Measured by the mesh membership guard on run 51210988752: the 16 before plus ad_CG-Omniverse.",
       "_doc_2217_a3": "#2217 A3 (Cloud SI Store lib install) 17 -> 18 apps (ship 18 -> 19): Models > Specialists installs the Store's lib APKs through libs:appstore + libs:updater, so ac_cloud-superintel now compiles decisions-link with them (the module rows Cloud Me declares). Measured with cloud_android_ci_fanout.py --builds on the same tree: the 17 before plus ac_cloud-superintel.",
       "files": ["ab_cloud-libs-shared/libs/decisions-link/src/main/java/com/diegonmarcos/superapp/decisions/link/DecisionsLink.kt"],
-      "expect": { "apps": 18, "libs": 0, "rootfs": 0, "ship": 19, "refresh": 0 }
+      "expect": { "apps": 11, "libs": 0, "rootfs": 0, "ship": 19, "refresh": 0 }
     },
     {
       "id": "#871 engine lib: libs/ops-engine (the Dagu calls that left the SuperApp and C3)",
@@ -415,7 +415,7 @@
         "ab_cloud-libs-shared/libs/account/src/main/java/com/diegonmarcos/superapp/profile/AccountData.kt"
       ],
       "expect": {
-        "apps": 3,
+        "apps": 2,
         "libs": 0,
         "rootfs": 0,
         "ship": 4,
