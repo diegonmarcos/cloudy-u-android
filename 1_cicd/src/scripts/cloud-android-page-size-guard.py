@@ -98,6 +98,24 @@ def find_zipalign():
     return cands[0] if cands else shutil.which("zipalign")
 
 
+def abi_gaps(apk_name, names):
+    """An APK named for x86_64 that would not install or load on an x86_64-only device (#2498: Cloud-Inbox-x86_64.apk shipped
+    arm64-v8a libraries only). Every library it ships for arm64-v8a must also be there for x86_64; no native code at all is fine."""
+    if "x86_64" not in os.path.basename(apk_name):
+        return []
+    libs = {}
+    for n in names:
+        parts = n.split("/")
+        if len(parts) == 3 and parts[0] == "lib" and parts[2].endswith(".so"):
+            libs.setdefault(parts[1], set()).add(parts[2])
+    if not libs:
+        return []
+    have = libs.get("x86_64", set())
+    if not have:
+        return ["no lib/x86_64/ library, only %s" % ", ".join(sorted(libs))]
+    return ["lib/x86_64/%s is missing (shipped for arm64-v8a)" % n for n in sorted(libs.get("arm64-v8a", set()) - have)]
+
+
 def main(argv):
     if len(argv) < 3:
         sys.exit("usage: cloud-android-page-size-guard.py <app-dir> <apk> [<apk> ...]")
@@ -122,6 +140,9 @@ def main(argv):
         tmp = tempfile.mkdtemp(prefix="page-size-")
         try:
             with zipfile.ZipFile(apk) as z, open(apk, "rb") as fh:
+                for gap in abi_gaps(apk, z.namelist()):
+                    print("  FAIL   x86_64 APK: %s" % gap)
+                    bad += 1
                 libs = [i for i in z.infolist() if lib_re.match(i.filename)]
                 if not libs:
                     print("  (no native libraries for %s)" % ",".join(abis))
@@ -174,7 +195,7 @@ def main(argv):
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
     if bad:
-        print("page-size-guard: %d problem(s). Fix the library (16 KB-aligned build) or the packaging; "
+        print("page-size-guard: %d problem(s). Fix the library (16 KB-aligned build), the packaging or the ABI filter; "
               "an exemption needs a reason in 1_cicd/src/data/page-size-guard.json." % bad)
         return 1
     print("page-size-guard: OK")

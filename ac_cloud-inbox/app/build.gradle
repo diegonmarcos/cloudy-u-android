@@ -89,7 +89,11 @@ android {
         buildConfigField "String", "GIT_SHORT_SHA", "\"${shortSha}\""
         buildConfigField "String", "UI_BOTTOM_NAV", "\"${buildJson.ui.bottom_nav.join(',')}\""
         buildConfigField "String", "UI_SECTIONS_B64", "\"${groovy.json.JsonOutput.toJson(buildJson.ui.sections).bytes.encodeBase64()}\""
-        ndk { abiFilters a.abi_filters as String[] }
+        // The release variant's ABIs (build.json::release.variants[].abis, exported by build.sh); unset = android.abi_filters.
+        ndk {
+            def abiOverride = System.getenv('CLOUDNAV_ABIS')
+            abiFilters.addAll(abiOverride?.trim() ? abiOverride.split(',').collect { it.trim() } : a.abi_filters as List)
+        }
     }
 
     buildFeatures {

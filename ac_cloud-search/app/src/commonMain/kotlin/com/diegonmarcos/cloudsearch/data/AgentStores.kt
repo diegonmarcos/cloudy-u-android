@@ -5,7 +5,6 @@ import com.diegonmarcos.cloudsearch.core.agents.Report
 import com.diegonmarcos.cloudsearch.core.agents.ReportBook
 import com.diegonmarcos.cloudsearch.core.agents.ReportSink
 import com.diegonmarcos.cloudsearch.core.agents.RunRecord
-import kotlin.jvm.Synchronized
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
@@ -85,7 +84,7 @@ class AgentPrefs(private val p: Kv, private val cfg: AgentsConfig, private val d
     /** US dollars spent today by every agent run, from the model calls' recorded costs. */
     fun spentToday(now: Long): Double = p.getFloat("agents_spent_" + dayKey(now), 0f).toDouble()
 
-    @Synchronized fun addSpend(now: Long, usd: Double) {
+    @StoreLock fun addSpend(now: Long, usd: Double) {
         val key = "agents_spent_" + dayKey(now)
         // Yesterday's figures are not kept.
         p.edit(mapOf(key to (p.getFloat(key, 0f) + usd).toFloat()), p.all.keys.filter { it.startsWith("agents_spent_") && it != key })
@@ -95,8 +94,8 @@ class AgentPrefs(private val p: Kv, private val cfg: AgentsConfig, private val d
 }
 
 class RunStore(private val f: TextFile) {
-    @Synchronized fun all(): List<RunRecord> = RunRecord.listFromJson(f.read())
-    @Synchronized fun add(r: RunRecord) {
+    @StoreLock fun all(): List<RunRecord> = RunRecord.listFromJson(f.read())
+    @StoreLock fun add(r: RunRecord) {
         val next = (listOf(r) + all().filterNot { it.id == r.id }).sortedByDescending { it.startedAt }.take(RunRecord.MAX_RUNS)
         f.write(kotlinx.serialization.json.JsonArray(next.map { it.toJson() }).toString())
     }
@@ -104,12 +103,12 @@ class RunStore(private val f: TextFile) {
 
 /** The reports agents publish: the local store and the [ReportSink] an agent writes through. */
 class ReportStore(private val f: TextFile) : ReportSink {
-    @Synchronized private fun book() = ReportBook.fromJson(f.read())
-    @Synchronized private fun save(b: ReportBook) = f.write(b.toJson().toString())
+    @StoreLock private fun book() = ReportBook.fromJson(f.read())
+    @StoreLock private fun save(b: ReportBook) = f.write(b.toJson().toString())
 
-    @Synchronized override fun publish(report: Report) { val b = book(); b.publish(report); save(b) }
-    @Synchronized fun newestFirst(): List<Report> = book().newestFirst()
-    @Synchronized fun get(id: String): Report? = book().get(id)
-    @Synchronized fun setItemStatus(reportId: String, itemId: String, status: String) { val b = book(); b.setItemStatus(reportId, itemId, status); save(b) }
-    @Synchronized fun delete(id: String) { val b = book(); b.delete(id); save(b) }
+    @StoreLock override fun publish(report: Report) { val b = book(); b.publish(report); save(b) }
+    @StoreLock fun newestFirst(): List<Report> = book().newestFirst()
+    @StoreLock fun get(id: String): Report? = book().get(id)
+    @StoreLock fun setItemStatus(reportId: String, itemId: String, status: String) { val b = book(); b.setItemStatus(reportId, itemId, status); save(b) }
+    @StoreLock fun delete(id: String) { val b = book(); b.delete(id); save(b) }
 }
