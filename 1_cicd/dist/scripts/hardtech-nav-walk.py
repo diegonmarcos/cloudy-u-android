@@ -3,7 +3,7 @@
 """#1777 emulator walk of the Hardtech apps' navigation (run by 1_cicd/src/cicd/hardtech-nav-screens.yml, adb on the PATH).
 
 usage: hardtech-nav-walk.py cad|biomed PACKAGE
-cad    : Models (MCAD, BIM, SolidWorks), Home, Sim2Real (SAP2000, MATLAB, Ansys): one screen each.
+cad    : Models (All, Mechanics, FreeCAD, AutoCAD), Home, Sim2Real (Sailytics, MATLAB, MuJoCo): one screen each.
 biomed : the seven tabs; per tab it waits for the viewer's own state line ('Rendered: ...' / 'Not rendered: ...'), takes the screen and the
          WebGL canvas snapshot (cache/cad-snapshot-<model>.png through run-as), lights one topic and takes the screen again.
 Screens go to ./screens/. A tab whose model is not rendered fails the walk (exit 1) so the proof cannot pass on a blank stage.
@@ -86,13 +86,13 @@ os.makedirs(OUT, exist_ok=True)
 launch()
 rc = 0
 if kind == "cad":
-    shot("01-models-mcad")
-    for i, p in enumerate(["BIM", "SolidWorks"], 2):
-        tap(p); shot("0%d-models-%s" % (i, p.lower()), 1)
-    tap("Home"); shot("04-home", 2)
-    open("%s/04-texts.txt" % OUT, "w").write("\n".join(texts()))
-    tap("Sim2Real"); shot("05-sim2real-sap2000", 2)
-    for i, p in enumerate(["MATLAB", "Ansys"], 6):
+    shot("01-models-all")
+    for i, p in enumerate(["Mechanics (2)", "FreeCAD", "AutoCAD"], 2):
+        tap(p); shot("0%d-models-%s" % (i, p.split()[0].lower()), 1)
+    tap("Home"); shot("05-home", 2)
+    open("%s/05-texts.txt" % OUT, "w").write("\n".join(texts()))
+    tap("Sim2Real"); shot("06-sim2real-sailytics", 20)
+    for i, p in enumerate(["MATLAB", "MuJoCo"], 7):
         tap(p); shot("0%d-sim2real-%s" % (i, p.lower()), 1)
     open("%s/08-texts.txt" % OUT, "w").write("\n".join(texts()))
 else:

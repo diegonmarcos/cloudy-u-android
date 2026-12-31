@@ -44,7 +44,7 @@ for s in base["sections"]:
         if p.get("label") != old.get("label") and old["id"] != "bim": bad.append("N2 sub-page %s is labelled %r, was %r" % (old["id"], p.get("label"), old.get("label")))
         if p.get("icon") != old.get("icon"): bad.append("N2 sub-page %s has icon %r, was %r" % (old["id"], p.get("icon"), old.get("icon")))
 rows = {"models": [("Models", "all boats civil mechanics"), ("Libraries", "lib-boats lib-architecture"), ("Tools", "freecad autocad solidworks rhino sketchup bim blender-mcp")],
-        "sim2real": [("Marine", "sailytics"), ("Robotics", "mujoco gazebo"), ("Structures", "sap2000 ansys freecad-fem"), ("Fluids", "openfoam ansys"),
+        "sim2real": [("Marine", "sailytics"), ("Robotics", "mujoco gazebo"), ("Structures", "sap2000 ansys freecad-fem"), ("Fluids", "openfoam ansys-fluids"),
                      ("Reality", "measurements matlab sim-vs-real calibration")]}
 for sec, want in rows.items():
     got = [(g["label"], " ".join(g["pages"])) for g in secs.get(sec, {}).get("groups", [])]

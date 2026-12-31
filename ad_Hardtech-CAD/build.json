@@ -480,6 +480,11 @@
             "icon": "insights"
           },
           {
+            "id": "ansys-fluids",
+            "label": "Ansys",
+            "icon": "speed"
+          },
+          {
             "id": "measurements",
             "label": "Measurements",
             "icon": "assessment"
@@ -535,7 +540,7 @@
             "icon": "insights",
             "pages": [
               "openfoam",
-              "ansys"
+              "ansys-fluids"
             ]
           },
           {
@@ -1238,6 +1243,13 @@
         },
         {
           "kind": "nav",
+          "title": "Ansys (Fluids)",
+          "subtitle": "Finite element and fluid simulation",
+          "section": "sim2real",
+          "page": "ansys-fluids"
+        },
+        {
+          "kind": "nav",
           "title": "Measurements",
           "subtitle": "Readings taken on the real object",
           "section": "sim2real",
@@ -1268,6 +1280,43 @@
       "about": [
         {
           "kind": "about"
+        }
+      ],
+      "ansys-fluids": [
+        {
+          "title": "Ansys",
+          "subtitle": "Finite element and fluid simulation",
+          "planned": true,
+          "note": "Planned: coming. No connector is shipped yet; this page describes the intended integration."
+        },
+        {
+          "kind": "section_title",
+          "title": "Planned integration"
+        },
+        {
+          "kind": "info",
+          "title": "Role in Sim2Real",
+          "subtitle": "Runs finite element and flow simulations on a model brought from Models (a STEP solid) and returns stress, temperature or velocity fields for the 3D viewer, closing the loop between a design and its measured behaviour."
+        },
+        {
+          "kind": "info",
+          "title": "How the tool is reached",
+          "subtitle": "Ansys products are scripted through the open PyAnsys Python packages, which talk to the solver over gRPC on a licensed host; a fleet agent would start the session, run the study and hand back the result files. No licence or solver is bundled in the app and none is needed on the phone."
+        },
+        {
+          "kind": "info",
+          "title": "Inputs and outputs",
+          "subtitle": "In: STEP geometry, material and boundary-condition tables as JSON. Out: field results as VTK or GLB, and summary tables as CSV."
+        },
+        {
+          "kind": "info",
+          "title": "Open-source alternative",
+          "subtitle": "CalculiX and Elmer (finite element) and OpenFOAM (fluid flow) are open-source solvers that would be the first targets while the commercial connector is built."
+        },
+        {
+          "kind": "info",
+          "title": "Status",
+          "subtitle": "Planned. The HardTech-Stack-CAD-Simulators repository holds no connector for this tool yet; the page will switch to a live connection when one ships."
         }
       ]
     },

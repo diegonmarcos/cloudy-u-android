@@ -26,7 +26,7 @@ class SimNavTest {
             "Marine" to listOf("sailytics"),
             "Robotics" to listOf("mujoco", "gazebo"),
             "Structures" to listOf("sap2000", "ansys", "freecad-fem"),
-            "Fluids" to listOf("openfoam", "ansys"),
+            "Fluids" to listOf("openfoam", "ansys-fluids"),
             "Reality" to listOf("measurements", "matlab", "sim-vs-real", "calibration"),
         ), rows("sim2real"))
     }
