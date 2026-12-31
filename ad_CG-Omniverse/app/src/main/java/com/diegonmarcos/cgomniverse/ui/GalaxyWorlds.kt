@@ -104,10 +104,7 @@ private fun BundleWorld(w: World, g: GalaxyWorld, host: GalaxyHost, modifier: Mo
                 Text(stringResource(R.string.galaxy_working), color = p.textSecondary)
             } else {
                 Text(stringResource(R.string.galaxy_bundle_failed, why), color = p.textSecondary)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    KitButton(onClick = { attempt++ }) { Text(stringResource(R.string.galaxy_retry)) }
-                    KitOutlinedButton(onClick = { Web.openInBrowser(ctx, w.url) }) { Text(stringResource(R.string.open_in_browser)) }
-                }
+                KitButton(onClick = { attempt++ }) { Text(stringResource(R.string.galaxy_retry)) }
             }
         }
     }

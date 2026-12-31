@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.OpenInBrowser
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.ViewInAr
 import androidx.compose.material3.Icon
@@ -41,7 +40,6 @@ import com.diegonmarcos.superapp.uikit.LocalKitPalette
  */
 @Composable
 fun ModelView(w: World, m: ModelRef, modifier: Modifier = Modifier) {
-    val openInBrowser = rememberBrowser()
     val p = LocalKitPalette.current
     var generation by remember(w.id) { mutableIntStateOf(0) }
     Column(modifier.background(Color.Black).testTag(Tags.MODEL)) {
@@ -53,9 +51,6 @@ fun ModelView(w: World, m: ModelRef, modifier: Modifier = Modifier) {
             }
             IconButton(onClick = { generation++ }, modifier = Modifier.testTag(Tags.MODEL_RELOAD)) {
                 Icon(Icons.Filled.Refresh, fleetString("world_reload"), tint = p.textPrimary)
-            }
-            IconButton(onClick = { openInBrowser(w.url) }, modifier = Modifier.testTag(Tags.MODEL_SOURCE)) {
-                Icon(Icons.Filled.OpenInBrowser, fleetString("open_browser"), tint = p.textPrimary)
             }
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {

@@ -254,7 +254,7 @@ class RenderProbeTest {
         val g = galaxySources()
         listOf(
             "Tags.WORLD_DESKTOP" to "Icons.Filled.DesktopWindows", "Tags.WORLD_DIAG" to "Icons.Filled.BugReport", "Tags.WORLD_STATS" to "Icons.Filled.Speed",
-            "Tags.WORLD_RELOAD" to "Icons.Filled.Refresh", "Tags.WORLD_BROWSER" to "Icons.Filled.OpenInBrowser", "Tags.WORLD_VR" to "Icons.Filled.ViewInAr",
+            "Tags.WORLD_RELOAD" to "Icons.Filled.Refresh", "Tags.WORLD_VR" to "Icons.Filled.ViewInAr",
         ).forEach { (tag, icon) -> assertTrue("$tag / $icon", g.contains("testTag($tag)") && g.contains(icon)) }
         listOf("Tags.GALAXY_TABS", "Tags.GALAXY_ADD", "Tags.WORLD_STATS_HUD", "Tags.WORLD_GPU", "Tags.WORLD_OFFLINE", "Tags.WORLD_OFFLINE_WAYBACK",
             "Tags.WORLD_FALLBACK", "Tags.WORLD_DIAG_SHEET", "Store.launchUrl(w, cpu)", "Pinned.intercept(", "PageDiag.SCRIPT", "\"Console errors (")

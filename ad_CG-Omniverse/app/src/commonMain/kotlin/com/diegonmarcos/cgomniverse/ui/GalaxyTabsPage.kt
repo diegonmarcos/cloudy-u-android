@@ -30,7 +30,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.diegonmarcos.superapp.navbartop2.NavBarTopSecondRow
+import com.diegonmarcos.superapp.navbartop2.NavBarTopSecondRows
 import com.diegonmarcos.fleet.platform.fleetFormat
 import com.diegonmarcos.fleet.platform.fleetString
 import com.diegonmarcos.superapp.uikit.LocalKitPalette
@@ -48,10 +48,13 @@ fun GalaxyPage(galaxy: GalaxyTabs) {
     val p = LocalKitPalette.current
     val open = tabs.open.mapNotNull { id -> galaxy.worlds.firstOrNull { it.id == id } }
     Column(Modifier.fillMaxSize().testTag(Tags.GALAXY)) {
-        // #2501 the two sub-pages, in the fleet's shared second row; picking one (or tapping it again) shows its list
-        NavBarTopSecondRow(galaxy.pages, galaxy.page, onSelect = { galaxy.showPage(it.id) }, onReselect = { galaxy.showPage(it.id) },
-            dark = true, underTopChrome = false)
-        Row(
+        // #2510 Cloud Me's card: Galaxies | Favs rows, a tab opens its world below; a row's label opens its overview (cards, offline copies)
+        galaxy.rows?.let { rows ->
+            NavBarTopSecondRows(rows, if (galaxy.listing) null else tabs.selected, onSelect = { galaxy.pick(it.id) }, onReselect = { galaxy.pick(it.id) },
+                dark = true, underTopChrome = false, onGroupIndex = { g -> galaxy.showPage(g.id); true })
+        }
+        // the embedded browser's own tab strip: only while a world is open
+        if (open.isNotEmpty()) Row(
             Modifier.fillMaxWidth().background(p.surface).horizontalScroll(rememberScrollState()).padding(horizontal = 4.dp)
                 .testTag(Tags.GALAXY_TABS),
             verticalAlignment = Alignment.CenterVertically,

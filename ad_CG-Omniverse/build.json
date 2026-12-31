@@ -47,7 +47,7 @@
     "gh_asset": "CG-Omniverse.wasm.zip",
     "portal_slug": "cg-omniverse",
     "walk_controls": {"avatar": [0.6, 0.89]},
-    "walk_extra": ["galaxy"],
+    "walk_extra": ["galaxy", "galaxys", "favs"],
     "walk_fixtures": {"/diegonmarcos/CG-galaxy/main/worlds.json": "test/fixtures/worlds.json"},
     "size_budget_mb": 20,
     "docs": {
@@ -291,9 +291,19 @@
         "id": "galaxy",
         "label": "Galaxy",
         "icon": "public",
+        "nav_mode": "horizontal_two_rows",
+        "groups": [
+         {"id": "galaxys", "label": "Galaxies", "icon": "public", "pages": ["galaxy", "galaxy-earth", "galaxy-gaia", "galaxy-x1"]},
+         {"id": "favs", "label": "Favs", "icon": "star", "pages": ["cyber-city-orion", "floor796", "messenger"]}
+        ],
         "pages": [
-          {"id": "galaxys", "label": "Galaxys", "icon": "public"},
-          {"id": "favs", "label": "Favs", "icon": "star"}
+         {"id": "galaxy", "label": "Galaxy", "icon": "public"},
+         {"id": "galaxy-earth", "label": "Galaxy Earth", "icon": "public"},
+         {"id": "galaxy-gaia", "label": "Galaxy Gaia", "icon": "public"},
+         {"id": "galaxy-x1", "label": "Galaxy X1", "icon": "public"},
+         {"id": "cyber-city-orion", "label": "Cyber City Orion", "icon": "star"},
+         {"id": "floor796", "label": "floor796", "icon": "star"},
+         {"id": "messenger", "label": "Messenger", "icon": "star"}
         ]
       },
       {

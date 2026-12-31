@@ -1,5 +1,7 @@
 package com.diegonmarcos.cgomniverse
 
+import com.diegonmarcos.superapp.bottomnav.NavPage
+import com.diegonmarcos.superapp.bottomnav.NavSection
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
@@ -88,5 +90,18 @@ object GalaxyList {
         return store + list.filter { it.id !in have }.map {
             World(id = it.id, name = it.name, url = it.url, type = "Website", dimension = "3D", framework = "", stack = emptyList(), vr = false, description = "")
         }
+    }
+}
+
+/** #2510 the Galaxy card's rows: build.json's, each followed by the worlds the runtime list adds to its group. */
+object GalaxyRows {
+    fun section(declared: NavSection, list: List<GalaxyWorld>): NavSection {
+        val known = declared.pages.map { it.id }.toSet()
+        val extra = list.filter { w -> w.id !in known && declared.groups.any { it.id == w.group } }
+            .map { it.group to NavPage(it.id, it.name, declared.icon) }
+        return declared.copy(
+            pages = declared.pages + extra.map { it.second },
+            groups = declared.groups.map { g -> g.copy(pages = g.pages + extra.filter { it.first == g.id }.map { it.second }) },
+        )
     }
 }

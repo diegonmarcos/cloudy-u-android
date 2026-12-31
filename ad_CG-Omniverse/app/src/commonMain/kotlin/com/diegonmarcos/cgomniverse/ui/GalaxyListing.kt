@@ -34,7 +34,6 @@ import com.diegonmarcos.superapp.uikit.LocalKitPalette
 @Composable
 internal fun GalaxyListing(galaxy: GalaxyTabs, modifier: Modifier) {
     val p = LocalKitPalette.current
-    val openInBrowser = rememberBrowser()
     val rows = galaxy.list.filter { it.group == galaxy.page }
     Column(modifier.verticalScroll(rememberScrollState()).padding(horizontal = 12.dp).testTag(Tags.GALAXY_LIST),
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -51,12 +50,12 @@ internal fun GalaxyListing(galaxy: GalaxyTabs, modifier: Modifier) {
                 Icon(Icons.Filled.Refresh, fleetString("galaxy_list_refresh"), tint = p.textPrimary)
             }
         }
-        rows.forEach { g -> GalaxyRow(g, open = { galaxy.worlds.firstOrNull { it.id == g.id }?.let(galaxy.open) }, origin = { openInBrowser(g.url) }) }
+        rows.forEach { g -> GalaxyRow(g, open = { galaxy.pick(g.id) }) }
     }
 }
 
 @Composable
-private fun GalaxyRow(g: GalaxyWorld, open: () -> Unit, origin: () -> Unit) {
+private fun GalaxyRow(g: GalaxyWorld, open: () -> Unit) {
     val p = LocalKitPalette.current
     KitCard(Modifier.fillMaxWidth().testTag(Tags.galaxyRow(g.id))) {
         Column(Modifier.fillMaxWidth().clickable(onClick = open).padding(vertical = 2.dp)) {
@@ -66,8 +65,8 @@ private fun GalaxyRow(g: GalaxyWorld, open: () -> Unit, origin: () -> Unit) {
                 style = MaterialTheme.typography.labelSmall, color = p.textSecondary)
         }
         if (g.group == GalaxyList.FAVS && g.credit.isNotEmpty()) Text(g.credit, style = MaterialTheme.typography.labelSmall, color = p.textSecondary)
-        Text(fleetString("galaxy_origin").fleetFormat(g.url), style = MaterialTheme.typography.labelSmall, color = p.accent,
-            modifier = Modifier.clickable(onClick = origin).padding(vertical = 4.dp).testTag(Tags.galaxyOrigin(g.id)))
+        Text(fleetString("galaxy_origin").fleetFormat(g.url), style = MaterialTheme.typography.labelSmall, color = p.textSecondary,
+            modifier = Modifier.padding(vertical = 4.dp).testTag(Tags.galaxyOrigin(g.id)))
         PlatformWorldOffline(g)
     }
 }

@@ -26,7 +26,8 @@ import com.diegonmarcos.cgomniverse.GalaxyList
 import com.diegonmarcos.cgomniverse.GalaxyWorld
 import com.diegonmarcos.cgomniverse.Pages
 import com.diegonmarcos.fleet.platform.FleetRequest
-import com.diegonmarcos.superapp.bottomnav.NavPage
+import com.diegonmarcos.superapp.bottomnav.NavSection
+import com.diegonmarcos.cgomniverse.GalaxyRows
 import com.diegonmarcos.cgomniverse.Launch
 import com.diegonmarcos.cgomniverse.Tabs
 import com.diegonmarcos.cgomniverse.World
@@ -47,7 +48,9 @@ class GalaxyTabs(
     /** #2501 the runtime galaxy list, the catalogue the tabs draw from, and the Galaxys | Favs sub-pages. */
     val list: List<GalaxyWorld> = emptyList(),
     val worlds: List<World> = emptyList(),
-    val pages: List<NavPage> = emptyList(),
+    /** #2510 the Galaxies | Favs rows of the card, and a tap on one of their tabs. */
+    val rows: NavSection? = null,
+    val pick: (String) -> Unit = {},
     val page: String = GalaxyList.GALAXYS,
     val listing: Boolean = false,
     val status: GalaxyStatus = GalaxyStatus.LOADING,
@@ -89,7 +92,6 @@ object Tags {
     const val MODEL = "model"
     const val MODEL_WEB = "model_web"
     const val MODEL_RELOAD = "model_reload"
-    const val MODEL_SOURCE = "model_source"
     const val MODEL_PHOTO = "model_photo"
     const val WORLD_WEB = "world_web"
     const val WORLD_RELOAD = "world_reload"
@@ -100,14 +102,10 @@ object Tags {
     const val WORLD_STATS = "world_stats"
     const val WORLD_STATS_HUD = "world_stats_hud"
     const val WORLD_GPU = "world_gpu"
-    const val WORLD_GPU_BROWSER = "world_gpu_browser"
     const val WORLD_GPU_STAY = "world_gpu_stay"
-    const val WORLD_BROWSER = "world_browser"
     const val WORLD_VR = "world_vr"
     const val WORLD_FALLBACK = "world_fallback"
-    const val WORLD_FALLBACK_BROWSER = "world_fallback_browser"
     const val WORLD_OFFLINE = "world_offline"
-    const val WORLD_OFFLINE_BROWSER = "world_offline_browser"
     const val WORLD_OFFLINE_WAYBACK = "world_offline_wayback"
     const val WORLD_RENDER_LOADING = "world_render_loading"
     const val WORLD_RENDER_NONE = "world_render_none"
@@ -117,11 +115,9 @@ object Tags {
     fun entry(title: String): String = "entry:$title"
     fun avatarGroup(id: String): String = "avatar_group:$id"
     fun avatarOption(group: String, id: String): String = "avatar_option:$group:$id"
-    fun chip(group: String, chip: String): String = "chip:$group:$chip"
     fun world(id: String): String = "world:$id"
     fun modelFacts(id: String): String = "model_facts:$id"
     fun openGalaxy(id: String): String = "open_galaxy:$id"
-    fun openBrowser(id: String): String = "open_browser:$id"
     fun galaxyTab(id: String): String = "galaxy_tab:$id"
     fun galaxyTabClose(id: String): String = "galaxy_tab_close:$id"
 }
@@ -158,10 +154,14 @@ fun AppShell(startSection: String? = null, startWorld: String? = null, incoming:
         } else status = if (list.isEmpty()) GalaxyStatus.NONE else GalaxyStatus.CACHED
     }
     val catalogue = remember(list) { GalaxyList.catalogue(Decl.worlds, list) }
-    val pages = nav.section(Decl.SECTION_GALAXY)?.pages.orEmpty()
+    val declared = nav.section(Decl.SECTION_GALAXY)
+    val rows = remember(list) { declared?.let { GalaxyRows.section(it, list) } }
+    // a tab's page id is its world's id: `section <world id>` opens that world, list read or not
+    val tabIds = declared?.pages.orEmpty().map { it.id }.toSet()
     val start = remember {
-        Launch.resolve(startSection, startWorld, nav.sections.map { it.id }.toSet(), catalogue.map { it.id }.toSet(),
-            nav.default()?.id ?: Decl.SECTION_ABOUT, pages.associate { it.id to Decl.SECTION_GALAXY })
+        val sections = nav.sections.map { it.id }.toSet()
+        Launch.resolve(startSection, startWorld ?: startSection?.takeIf { it !in sections && it in tabIds }, sections, catalogue.map { it.id }.toSet() + tabIds,
+            nav.default()?.id ?: Decl.SECTION_ABOUT, declared?.groups.orEmpty().associate { it.id to Decl.SECTION_GALAXY })
     }
     var section by rememberSaveable { mutableStateOf(start.section) }
     var page by rememberSaveable { mutableStateOf(start.page ?: GalaxyList.GALAXYS) }
@@ -181,7 +181,12 @@ fun AppShell(startSection: String? = null, startWorld: String? = null, incoming:
         select = { id -> tabs = Tabs.open(tabs, id); listing = false },
         close = { id -> tabs = Tabs.close(tabs, id) },
         add = { section = Decl.SECTION_STORE },
-        list = list, worlds = catalogue, pages = pages, page = page, listing = listing, status = status,
+        list = list, worlds = catalogue, rows = rows, page = page,
+        // a tab opens its world under the card; one the list has not brought yet shows its row's overview
+        pick = { id ->
+            if (catalogue.any { it.id == id }) { tabs = Tabs.open(tabs, id); listing = false }
+            else rows?.groups?.firstOrNull { g -> g.pages.any { it.id == id } }?.let { page = it.id; listing = true }
+        }, listing = listing, status = status,
         showPage = { id -> page = id; listing = true },
         refresh = { reads++ },
     )

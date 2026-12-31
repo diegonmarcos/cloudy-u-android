@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.OpenInBrowser
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.ViewInAr
 import androidx.compose.material3.Icon
@@ -23,8 +22,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,7 +39,6 @@ import com.diegonmarcos.cgomniverse.ModelRef
 import com.diegonmarcos.cgomniverse.Store
 import com.diegonmarcos.cgomniverse.World
 import com.diegonmarcos.fleet.platform.HostedWebView
-import com.diegonmarcos.fleet.platform.LocalAppPlatform
 import com.diegonmarcos.fleet.platform.WebHost
 import com.diegonmarcos.fleet.platform.fleetString
 import com.diegonmarcos.superapp.uikit.LocalKitPalette
@@ -71,20 +69,14 @@ internal actual fun readable(url: String): String {
     }
 }
 
-@Composable
-internal actual fun rememberBrowser(): (String) -> Unit {
-    val actions = LocalAppPlatform.current.actions
-    return { url -> actions.openUrl(url) }
-}
-
 /**
- * One world in a browser: its own frame under a bar with reload, VR and open-in-a-tab, and the Store's link verdict with its Wayback copy.
+ * One world in a browser: its own frame under a bar with reload and the Store's link verdict with its Wayback copy.
  * Desktop mode, page diagnostics, graphics stats and the pinned offline copy act on the page from outside it, which only the phone can do.
  */
 @Composable
 internal actual fun PlatformWorldView(w: World, modifier: Modifier) {
     val p = LocalKitPalette.current
-    val openInBrowser = rememberBrowser()
+    var wayback by remember(w.id) { mutableStateOf(false) }
     var generation by remember(w.id) { mutableIntStateOf(0) }
     Column(modifier.background(Color.Black).testTag(Tags.WORLD)) {
         Row(Modifier.fillMaxWidth().background(p.surface).padding(horizontal = 4.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -93,25 +85,20 @@ internal actual fun PlatformWorldView(w: World, modifier: Modifier) {
                 Text(w.url.substringAfter("://").substringBefore('/'), style = MaterialTheme.typography.labelSmall, color = p.textSecondary, maxLines = 1)
             }
             if (w.status != LinkStatus.ONLINE) StatusBadge(w)
-            if (w.vr) IconButton(onClick = { openInBrowser(w.url) }, modifier = Modifier.testTag(Tags.WORLD_VR)) {
-                Icon(Icons.Filled.ViewInAr, fleetString("world_xr_browser"), tint = p.accent)
-            }
-            if (w.status == LinkStatus.OFFLINE && w.wayback.isNotEmpty()) IconButton(onClick = { openInBrowser(w.wayback) }, modifier = Modifier.testTag(Tags.WORLD_OFFLINE_WAYBACK)) {
-                Icon(Icons.Filled.History, fleetString("open_wayback"), tint = p.textPrimary)
+            // the archived copy, in the same frame
+            if (w.status == LinkStatus.OFFLINE && w.wayback.isNotEmpty()) IconButton(onClick = { wayback = !wayback }, modifier = Modifier.testTag(Tags.WORLD_OFFLINE_WAYBACK)) {
+                Icon(Icons.Filled.History, fleetString("open_wayback"), tint = if (wayback) p.accent else p.textPrimary)
             }
             IconButton(onClick = { generation++ }, modifier = Modifier.testTag(Tags.WORLD_RELOAD)) {
                 Icon(Icons.Filled.Refresh, fleetString("world_reload"), tint = p.textPrimary)
             }
-            IconButton(onClick = { openInBrowser(w.url) }, modifier = Modifier.testTag(Tags.WORLD_BROWSER)) {
-                Icon(Icons.Filled.OpenInBrowser, fleetString("open_browser"), tint = p.textPrimary)
-            }
         }
         Text(
-            "A site that refuses to be framed stays blank here: open it in a tab. Desktop mode, diagnostics, graphics stats and the pinned offline copy need the phone.",
+            "A site that refuses to be framed stays blank here. Desktop mode, diagnostics, graphics stats and the pinned offline copy need the phone.",
             style = MaterialTheme.typography.labelSmall, color = p.textSecondary, modifier = Modifier.fillMaxWidth().background(p.surface).padding(horizontal = 14.dp, vertical = 4.dp),
         )
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            key(w.id, generation) { Frame(Store.launchUrl(w), Modifier.fillMaxSize().testTag(Tags.WORLD_WEB)) }
+            key(w.id, generation, wayback) { Frame(if (wayback) w.wayback else Store.launchUrl(w), Modifier.fillMaxSize().testTag(Tags.WORLD_WEB)) }
         }
     }
 }

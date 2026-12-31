@@ -170,6 +170,22 @@ object Store {
     }
 
     /** Tapping All selects every chip of the group, or clears the group when every chip already is. */
+    /** #2510 the Store card's tab ids: `chip:<group>:<chip>`, "All" first in every row. */
+    const val ALL = "All"
+    fun tabs(g: FilterGroup): List<Pair<String, String>> = (listOf(ALL) + g.chips).map { "chip:${g.name}:$it" to it }
+
+    /** The tabs drawn selected: every picked chip, and "All" where the whole row is picked. */
+    fun picked(sel: Map<FilterGroup, Set<String>>): Set<String> = FilterGroup.entries.flatMap { g ->
+        tabs(g).filter { (_, chip) -> if (chip == ALL) isAll(sel, g) else chip in sel[g].orEmpty() }.map { it.first }
+    }.toSet()
+
+    /** A tap on the card's tab [id]; an unknown id changes nothing. */
+    fun pick(sel: Map<FilterGroup, Set<String>>, id: String): Map<FilterGroup, Set<String>> {
+        val g = FilterGroup.entries.firstOrNull { group -> tabs(group).any { it.first == id } } ?: return sel
+        val chip = tabs(g).first { it.first == id }.second
+        return if (chip == ALL) toggleAll(sel, g) else toggle(sel, g, chip)
+    }
+
     fun toggleAll(sel: Map<FilterGroup, Set<String>>, group: FilterGroup): Map<FilterGroup, Set<String>> =
         sel + (group to (if (isAll(sel, group)) emptySet() else group.chips.toSet()))
 

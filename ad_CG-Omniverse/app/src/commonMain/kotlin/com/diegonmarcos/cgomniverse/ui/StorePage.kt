@@ -9,7 +9,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -22,10 +21,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.OpenInBrowser
 import androidx.compose.material.icons.filled.Public
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -47,10 +43,13 @@ import com.diegonmarcos.cgomniverse.FilterGroup
 import com.diegonmarcos.cgomniverse.LinkStatus
 import com.diegonmarcos.cgomniverse.Store
 import com.diegonmarcos.cgomniverse.World
+import com.diegonmarcos.superapp.bottomnav.NavGroup
+import com.diegonmarcos.superapp.bottomnav.NavPage
+import com.diegonmarcos.superapp.bottomnav.SecondRowMode
+import com.diegonmarcos.superapp.navbartop2.NavBarTopSecondRows
 import com.diegonmarcos.superapp.uikit.KitButton
 import com.diegonmarcos.superapp.uikit.KitCard
 import com.diegonmarcos.superapp.uikit.KitEmptyState
-import com.diegonmarcos.superapp.uikit.KitOutlinedButton
 import com.diegonmarcos.superapp.uikit.LocalKitPalette
 
 /** The VR badge's colour: the one place it is spelled. */
@@ -62,31 +61,35 @@ private val UNVERIFIED_TINT = Color(0xFFE0B04F)
 /** The Store: every world of data/store.json, three multi-select filter rows (all selected at first) and a card per world. */
 @Composable
 fun StorePage(onOpenInGalaxy: (World) -> Unit) {
-    val openInBrowser = rememberBrowser()
     val worlds = Decl.worlds
     var sel by remember { mutableStateOf(Store.allSelected()) }
     val shown = remember(sel) { Store.filter(worlds, sel) }
     val p = LocalKitPalette.current
+    val section = Decl.nav.section(Decl.SECTION_STORE) ?: return
+    val groups = FilterGroup.entries.map { g ->
+        NavGroup(g.name, fleetString(groupLabel(g)), Store.tabs(g).map { (id, chip) -> NavPage(id, if (chip == Store.ALL) fleetString("filter_all") else chip, groupIcon(g)) })
+    }
+    val rows = section.copy(rows = SecondRowMode.ManyRows, groups = groups, pages = groups.flatMap { it.pages })
+    Column(Modifier.fillMaxSize()) {
+    // #2510 the three filters are the fleet card's rows (Cloud Me's), multi-select: every picked chip is drawn selected
+    NavBarTopSecondRows(rows, null, onSelect = { sel = Store.pick(sel, it.id) }, onReselect = { sel = Store.pick(sel, it.id) },
+        dark = true, underTopChrome = false, selectedIds = Store.picked(sel))
     LazyColumn(
-        Modifier.fillMaxSize().testTag(Tags.STORE),
+        Modifier.weight(1f).fillMaxWidth().testTag(Tags.STORE),
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item(key = "filters") {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                FilterGroup.entries.forEach { g ->
-                    FilterRow(fleetString(groupLabel(g)), g, sel, onAll = { sel = Store.toggleAll(sel, g) }, onChip = { sel = Store.toggle(sel, g, it) })
-                }
-                Text(
-                    fleetString("store_count").fleetFormat(shown.size, worlds.size), style = MaterialTheme.typography.labelMedium,
-                    color = p.textSecondary, modifier = Modifier.padding(top = 4.dp).testTag(Tags.STORE_COUNT),
-                )
-            }
+            Text(
+                fleetString("store_count").fleetFormat(shown.size, worlds.size), style = MaterialTheme.typography.labelMedium,
+                color = p.textSecondary, modifier = Modifier.padding(top = 4.dp).testTag(Tags.STORE_COUNT),
+            )
         }
         items(shown, key = { it.id }) { w ->
-            WorldCard(w, onGalaxy = { onOpenInGalaxy(w) }, onBrowser = { openInBrowser(w.url) })
+            WorldCard(w, onGalaxy = { onOpenInGalaxy(w) })
         }
         if (shown.isEmpty()) item(key = "empty") { KitEmptyState(null, fleetString("store_empty")) }
+    }
     }
 }
 
@@ -96,27 +99,10 @@ private fun groupLabel(g: FilterGroup): String = when (g) {
     FilterGroup.DEVICE -> "filter_device"
 }
 
-@Composable
-private fun FilterRow(label: String, g: FilterGroup, sel: Map<FilterGroup, Set<String>>, onAll: () -> Unit, onChip: (String) -> Unit) {
-    val p = LocalKitPalette.current
-    // the label stays at the left; the chips wrap onto as many lines as they need, so every one is on screen (a
-    // horizontally scrolled row hid the last chips past the edge: Type's "Others", Device's "VR Glasses")
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = p.textSecondary,
-            modifier = Modifier.width(72.dp).padding(top = 14.dp))
-        FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Chip(fleetString("filter_all"), Store.isAll(sel, g), Tags.chip(g.name, "All"), onAll)
-            g.chips.forEach { c -> Chip(c, c in sel[g].orEmpty(), Tags.chip(g.name, c)) { onChip(c) } }
-        }
-    }
-}
-
-@Composable
-private fun Chip(label: String, selected: Boolean, tag: String, onClick: () -> Unit) {
-    FilterChip(
-        selected = selected, onClick = onClick, label = { Text(label) }, modifier = Modifier.testTag(tag),
-        leadingIcon = if (selected) ({ Icon(Icons.Filled.Check, null) }) else null,
-    )
+private fun groupIcon(g: FilterGroup): String = when (g) {
+    FilterGroup.TYPE -> "apps"
+    FilterGroup.DIMENSION -> "layers"
+    FilterGroup.DEVICE -> "devices"
 }
 
 /** A small rounded label; [tint] when it carries a meaning (VR). */
@@ -151,7 +137,7 @@ fun StatusBadge(w: World) {
 }
 
 @Composable
-private fun WorldCard(w: World, onGalaxy: () -> Unit, onBrowser: () -> Unit) {
+private fun WorldCard(w: World, onGalaxy: () -> Unit) {
     val p = LocalKitPalette.current
     KitCard(Modifier.testTag(Tags.world(w.id))) {
         val model = w.model
@@ -166,9 +152,6 @@ private fun WorldCard(w: World, onGalaxy: () -> Unit, onBrowser: () -> Unit) {
         Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             KitButton(onClick = onGalaxy, modifier = Modifier.testTag(Tags.openGalaxy(w.id))) {
                 Icon(Icons.Filled.Public, null); Spacer(Modifier.width(6.dp)); Text(fleetString("open_galaxy"))
-            }
-            KitOutlinedButton(onClick = onBrowser, modifier = Modifier.testTag(Tags.openBrowser(w.id))) {
-                Icon(Icons.Filled.OpenInBrowser, null); Spacer(Modifier.width(6.dp)); Text(fleetString("open_browser"))
             }
         }
     }

@@ -2,14 +2,11 @@ package com.diegonmarcos.cgomniverse.ui
 
 import android.graphics.Bitmap
 import android.net.Uri
-import android.os.Build
 import com.diegonmarcos.cloudlib.web.GpuPageModel
 import com.diegonmarcos.cloudlib.web.PageConsole
 import com.diegonmarcos.cloudlib.web.PageDiag
 import com.diegonmarcos.cloudlib.web.PinPolicy
 import com.diegonmarcos.cloudlib.web.SiteGpuChoice
-import com.diegonmarcos.cloudlib.web.WorldRoute
-import com.diegonmarcos.cloudlib.web.WorldRouting
 import android.webkit.PermissionRequest
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceError
@@ -39,7 +36,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.DesktopWindows
-import androidx.compose.material.icons.filled.OpenInBrowser
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.ViewInAr
@@ -103,12 +99,11 @@ import kotlinx.coroutines.withTimeoutOrNull
 private fun logRender(msg: String) { runCatching { android.util.Log.i("CgoRender", msg) } }
 
 /**
- * One world, filling its tab: a WebView with WebGL on and hardware acceleration, a bar with desktop mode, reload and open-in-browser, and
- * for a VR entry the WebXR state this WebView reports (Android's WebView has no immersive WebXR today, so a VR world offers the
- * browser for it). Back walks the page's history (and is the app's again once there is none). A main-frame error (an unreachable host, a blocked scheme) or a
- * crashed renderer replaces the page with a fallback card: Open in browser, or Reload. A world that is offline ([Offline]: no page
- * within the load watchdog, the host never answering, or HTTP 404/410) gets the offline card instead: Open in browser, its Wayback
- * Machine copy, or Reload.
+ * One world, filling its tab: a WebView with WebGL on and hardware acceleration, a bar with desktop mode and reload, and
+ * for a VR entry the WebXR state this WebView reports (Android's WebView has no immersive WebXR today, and the card says so). Back walks the page's history (and is the app's again once there is none). A main-frame error (an unreachable host, a blocked scheme) or a
+ * crashed renderer replaces the page with a fallback card with Reload. A world that is offline ([Offline]: no page
+ * within the load watchdog, the host never answering, or HTTP 404/410) gets the offline card instead: its Wayback
+ * Machine copy (loaded here), or Reload.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -154,12 +149,9 @@ internal fun WorldView(w: World, modifier: Modifier = Modifier, local: LocalWorl
     var caps by remember { mutableStateOf(GpuProbe.last) }
     LaunchedEffect(Unit) { GpuProbe.probe(ctx) { caps = it } }
     val crashed = stringResource(R.string.world_crashed)
-    // per-site WebGPU choice: AUTO sends a WebGPU world to Cloud-Browser once the probe has measured no adapter here
+    // #2510 a WebGPU world on a view without WebGPU says so in a card and stays in the app; dismissing it is remembered per world
     var gpuChoice by remember(w.id) { mutableStateOf(Web.gpuChoice(ctx, w.id)) }
-    val route = WorldRouting.route(gpuChoice, Web.needsWebGpu(w), caps)
-    LaunchedEffect(w.id, route) {
-        if (route == WorldRoute.CLOUD_BROWSER && gpuChoice == SiteGpuChoice.AUTO && Web.routed.add(w.id)) Web.openInBrowser(ctx, w.url)
-    }
+    var xrNote by remember(w.id) { mutableStateOf(false) }
 
     // Page diagnostics (#1537): measured in the page itself, plus the console errors it logged (PageConsole)
     var showDiag by remember(w.id) { mutableStateOf(false) }
@@ -276,9 +268,9 @@ internal fun WorldView(w: World, modifier: Modifier = Modifier, local: LocalWorl
             }
             if (w.vr) {
                 IconButton(
-                    onClick = { if (xr != true) Web.openInBrowser(ctx, w.url) },
+                    onClick = { xrNote = !xrNote },
                     modifier = Modifier.testTag(Tags.WORLD_VR),
-                ) { Icon(Icons.Filled.ViewInAr, stringResource(if (xr == true) R.string.world_xr_ready else R.string.world_xr_browser), tint = if (xr == true) p.ok else p.accent) }
+                ) { Icon(Icons.Filled.ViewInAr, stringResource(if (xr == true) R.string.world_xr_ready else R.string.world_xr_note), tint = if (xr == true) p.ok else p.accent) }
             }
             IconButton(onClick = { desktop = !desktop; Web.setDesktop(ctx, w.id, desktop); error = null; offline = false; finished = false; attempt++ }, modifier = Modifier.testTag(Tags.WORLD_DESKTOP)) {
                 Icon(Icons.Filled.DesktopWindows, stringResource(R.string.world_desktop), tint = if (desktop) p.accent else p.textSecondary)
@@ -292,24 +284,17 @@ internal fun WorldView(w: World, modifier: Modifier = Modifier, local: LocalWorl
             IconButton(onClick = reload, modifier = Modifier.testTag(Tags.WORLD_RELOAD)) {
                 Icon(Icons.Filled.Refresh, stringResource(R.string.world_reload), tint = p.textPrimary)
             }
-            IconButton(onClick = { Web.openInBrowser(ctx, w.url) }, modifier = Modifier.testTag(Tags.WORLD_BROWSER)) {
-                Icon(Icons.Filled.OpenInBrowser, stringResource(R.string.open_browser), tint = p.textPrimary)
-            }
         }
         if (progress in 1..99 && !offline) LinearProgressIndicator(progress = { progress / 100f }, modifier = Modifier.fillMaxWidth(), color = p.accent)
-        if (w.vr && xr == false) Text(stringResource(R.string.world_xr_note), style = MaterialTheme.typography.labelSmall, color = p.textSecondary,
+        if (w.vr && (xr == false || xrNote)) Text(stringResource(if (xr == true) R.string.world_xr_ready else R.string.world_xr_note), style = MaterialTheme.typography.labelSmall, color = p.textSecondary,
             modifier = Modifier.fillMaxWidth().background(p.surface).padding(horizontal = 14.dp, vertical = 4.dp))
-        // what this WebView can draw with: the measured reason, and the actions (Cloud-Browser, or stay here), remembered per site
-        caps?.takeIf { !it.webgpuUsable && Web.needsWebGpu(w) }?.let { c ->
-            Column(Modifier.fillMaxWidth().background(p.surface).padding(start = 14.dp, end = 4.dp, bottom = 4.dp).testTag(Tags.WORLD_GPU)) {
-                Text(stringResource(R.string.world_gpu_missing, c.summary(), GpuPageModel.banner(c, Build.TYPE != "user")),
-                    style = MaterialTheme.typography.labelSmall, color = p.textSecondary)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    KitButton(onClick = { gpuChoice = SiteGpuChoice.CLOUD_BROWSER; Web.setGpuChoice(ctx, w.id, gpuChoice); Web.openInBrowser(ctx, w.url) },
-                        modifier = Modifier.testTag(Tags.WORLD_GPU_BROWSER)) { Text(stringResource(R.string.open_cloud_browser)) }
-                    KitOutlinedButton(onClick = { gpuChoice = SiteGpuChoice.IN_APP; Web.setGpuChoice(ctx, w.id, gpuChoice) },
-                        modifier = Modifier.testTag(Tags.WORLD_GPU_STAY)) { Text(stringResource(R.string.world_gpu_stay)) }
-                }
+        // what this WebView can draw with: the measured reason, shown here; the world is never sent elsewhere
+        caps?.takeIf { !it.webgpuUsable && Web.needsWebGpu(w) && gpuChoice != SiteGpuChoice.IN_APP }?.let { c ->
+            KitCard(Modifier.fillMaxWidth().padding(8.dp).testTag(Tags.WORLD_GPU)) {
+                Text(stringResource(R.string.world_gpu_title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = p.textPrimary)
+                Text(stringResource(R.string.world_gpu_missing, c.summary()), style = MaterialTheme.typography.labelSmall, color = p.textSecondary)
+                KitOutlinedButton(onClick = { gpuChoice = SiteGpuChoice.IN_APP; Web.setGpuChoice(ctx, w.id, gpuChoice) },
+                    modifier = Modifier.testTag(Tags.WORLD_GPU_STAY)) { Text(stringResource(R.string.world_gpu_stay)) }
             }
         }
         // the world's content area: the rest of the tab below the bars, its measured size fed to the render check (#1657)
@@ -334,7 +319,7 @@ internal fun WorldView(w: World, modifier: Modifier = Modifier, local: LocalWorl
                                 val sibling = local?.siblingOf(request.url.host, request.url.path)
                                 if (sibling != null && request.isForMainFrame) { openWorld(sibling); return true }
                                 if (s == "http" || s == "https") return false
-                                Web.openInBrowser(c, request.url.toString()); return true
+                                return true   // #2510 no hand-off to another app
                             }
                             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
                                 local?.intercept(request) ?: (if (pinned) Pinned.intercept(c, host, request, refreshing, fromCopy) else null) ?: super.shouldInterceptRequest(view, request)
@@ -423,7 +408,6 @@ internal fun WorldView(w: World, modifier: Modifier = Modifier, local: LocalWorl
                 Row(Modifier.padding(top = 8.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     KitButton(onClick = { showDiag = true }, modifier = Modifier.testTag(Tags.WORLD_RENDER_DIAG)) { Text(stringResource(R.string.world_render_diag)) }
                     KitOutlinedButton(onClick = reload) { Text(stringResource(R.string.world_reload)) }
-                    KitOutlinedButton(onClick = { Web.openInBrowser(ctx, w.url) }) { Text(stringResource(R.string.open_cloud_browser)) }
                     KitOutlinedButton(onClick = { renderHidden = true }) { Text(stringResource(R.string.world_render_hide)) }
                 }
             }
@@ -437,13 +421,10 @@ internal fun WorldView(w: World, modifier: Modifier = Modifier, local: LocalWorl
                             color = p.textSecondary, modifier = Modifier.padding(top = 6.dp))
                         if (w.checked.isNotEmpty()) Text(stringResource(R.string.world_offline_checked, w.status.name.lowercase(), w.checked),
                             style = MaterialTheme.typography.labelSmall, color = p.textSecondary, modifier = Modifier.padding(top = 6.dp))
-                        Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            KitButton(onClick = { Web.openInBrowser(ctx, w.url) }, modifier = Modifier.testTag(Tags.WORLD_OFFLINE_BROWSER)) {
-                                Icon(Icons.Filled.OpenInBrowser, null); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.open_in_browser))
-                            }
-                            if (w.wayback.isNotEmpty()) KitOutlinedButton(onClick = { Web.openInBrowser(ctx, w.wayback) }, modifier = Modifier.testTag(Tags.WORLD_OFFLINE_WAYBACK)) {
-                                Icon(Icons.Filled.History, null); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.open_wayback))
-                            }
+                        // the archived copy loads in this same view
+                        if (w.wayback.isNotEmpty()) KitButton(onClick = { error = null; offline = false; finished = false; attempt++; web?.loadUrl(w.wayback) },
+                            modifier = Modifier.padding(top = 14.dp).testTag(Tags.WORLD_OFFLINE_WAYBACK)) {
+                            Icon(Icons.Filled.History, null); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.open_wayback))
                         }
                         KitOutlinedButton(onClick = reload, modifier = Modifier.padding(top = 8.dp)) {
                             Icon(Icons.Filled.Refresh, null); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.world_reload))
@@ -459,13 +440,8 @@ internal fun WorldView(w: World, modifier: Modifier = Modifier, local: LocalWorl
                         Text(stringResource(R.string.world_fallback_body, w.name), style = MaterialTheme.typography.bodyMedium,
                             color = p.textSecondary, modifier = Modifier.padding(top = 6.dp))
                         Text(msg, style = MaterialTheme.typography.labelSmall, color = p.textSecondary, modifier = Modifier.padding(top = 6.dp))
-                        Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            KitButton(onClick = { Web.openInBrowser(ctx, w.url) }, modifier = Modifier.testTag(Tags.WORLD_FALLBACK_BROWSER)) {
-                                Icon(Icons.Filled.OpenInBrowser, null); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.open_in_browser))
-                            }
-                            KitOutlinedButton(onClick = reload) {
-                                Icon(Icons.Filled.Refresh, null); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.world_reload))
-                            }
+                        KitOutlinedButton(onClick = reload, modifier = Modifier.padding(top = 14.dp)) {
+                            Icon(Icons.Filled.Refresh, null); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.world_reload))
                         }
                     }
                 }

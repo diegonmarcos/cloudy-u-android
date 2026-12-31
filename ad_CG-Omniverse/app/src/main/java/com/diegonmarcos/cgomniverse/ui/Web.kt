@@ -23,11 +23,6 @@ object Web {
     /** The bundled Avatar scene, served by CloudWeb.assetLoader so its ES modules load (a file:// page may not import modules). */
     val AVATAR_URL: String = CloudWeb.assetUrl("avatar/index.html")
 
-    /** Links open in Cloud-Browser, the fleet's one browser; never an external app. */
-    fun openInBrowser(ctx: Context, url: String) {
-        CloudWeb.openInCloudBrowser(ctx, url)
-    }
-
     /**
      * #1657 the pixels the screen really shows in [wv]'s area below [RenderProbe.SAMPLE_TOP]: a PixelCopy of the window, so the
      * WebView's GPU layers (canvas, video, WebGL) count exactly as the user sees them. Null when the window cannot be read.
@@ -54,10 +49,7 @@ object Web {
     /** A world declares a WebGPU stack (store.json stack / framework). */
     fun needsWebGpu(w: World): Boolean = w.stack.any { it.equals("WebGPU", true) } || w.framework.contains("WebGPU", true)
 
-    /** Worlds already auto-routed this process, so a tab re-select does not relaunch the browser. */
-    val routed = mutableSetOf<String>()
-
-    /** Per-site WebGPU choice (AUTO / IN_APP / CLOUD_BROWSER), remembered on the device. */
+    /** Per-site WebGPU choice (IN_APP once the WebGPU card was dismissed), remembered on the device. */
     fun gpuChoice(ctx: Context, worldId: String): SiteGpuChoice = SiteGpuChoice.parse(prefs(ctx).getString("gpu.$worldId", null))
     fun setGpuChoice(ctx: Context, worldId: String, c: SiteGpuChoice) = prefs(ctx).edit().putString("gpu.$worldId", c.name).apply()
 

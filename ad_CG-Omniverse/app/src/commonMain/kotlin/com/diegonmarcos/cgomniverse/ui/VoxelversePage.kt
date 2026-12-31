@@ -4,9 +4,6 @@ import com.diegonmarcos.fleet.platform.AppPlatform
 import com.diegonmarcos.fleet.platform.FleetRequest
 import com.diegonmarcos.fleet.platform.LocalAppPlatform
 import com.diegonmarcos.fleet.platform.fleetString
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -27,9 +23,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.diegonmarcos.cgomniverse.Voxelverse
 import com.diegonmarcos.cgomniverse.VoxelverseDecl
@@ -37,6 +31,10 @@ import com.diegonmarcos.cgomniverse.Decl
 import com.diegonmarcos.cgomniverse.Pages
 import com.diegonmarcos.superapp.uikit.GroupTitle
 import com.diegonmarcos.superapp.uikit.KitCard
+import com.diegonmarcos.superapp.bottomnav.NavGroup
+import com.diegonmarcos.superapp.bottomnav.NavPage
+import com.diegonmarcos.superapp.bottomnav.SecondRowMode
+import com.diegonmarcos.superapp.navbartop2.NavBarTopSecondRows
 import com.diegonmarcos.superapp.uikit.KitOutlinedButton
 import com.diegonmarcos.superapp.uikit.LocalKitPalette
 
@@ -46,7 +44,6 @@ object VoxTags {
     const val PLAN = "voxelverse_plan"
     const val VIEWER = "voxelverse_viewer"
     const val STATUS = "voxelverse_status"
-    fun sub(id: String): String = "voxelverse_sub:$id"
 }
 
 /** What the page shows: the plan document and the repo's status, as fetched (or the device's saved copy when offline). */
@@ -80,6 +77,7 @@ fun VoxelversePage() {
     val decl = rememberDecl()
     val subs = listOf("plan" to fleetString("vox_plan"), "viewer" to fleetString("vox_viewer"))
     var sub by rememberSaveable { mutableStateOf("plan") }
+    val tabs = subs.map { (id, label) -> NavPage(id, label, "layers") }
     var tick by remember { mutableStateOf(0) }
     var st by remember { mutableStateOf(VoxState(null, null, null, live = false, loading = true)) }
     LaunchedEffect(tick) {
@@ -91,15 +89,10 @@ fun VoxelversePage() {
             if (marker != null) true else if (commit != null) false else null, live = plan != null, loading = false)
     }
     Column(Modifier.fillMaxSize().testTag(VoxTags.PAGE)) {
-        Row(Modifier.fillMaxWidth().background(p.surface).padding(horizontal = 8.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            subs.forEach { (id, label) ->
-                val on = id == sub
-                Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
-                    color = if (on) p.textPrimary else p.textSecondary,
-                    modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(if (on) p.surfaceSelected else p.surface)
-                        .then(if (on) Modifier.border(1.dp, p.accent, RoundedCornerShape(10.dp)) else Modifier)
-                        .clickable { sub = id }.padding(horizontal = 16.dp, vertical = 8.dp).testTag(VoxTags.sub(id)))
-            }
+        // #2510 Plan | Viewer as the fleet card's row (Cloud Me's)
+        Decl.nav.section("voxelverse")?.let { s ->
+            NavBarTopSecondRows(s.copy(rows = SecondRowMode.ManyRows, pages = tabs, groups = listOf(NavGroup(s.id, s.label, tabs, s.icon))), sub,
+                onSelect = { sub = it.id }, dark = true, underTopChrome = false)
         }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (sub == "viewer") ViewerSubpage(decl, st) else PlanSubpage(decl, st) { tick++ }
@@ -121,8 +114,6 @@ private fun StatusCard(decl: VoxelverseDecl, st: VoxState, onRefresh: (() -> Uni
             if (st.engine != null) Text(if (st.engine) decl.t("engine_present") else decl.t("plan_only"), style = MaterialTheme.typography.bodySmall, color = p.textSecondary)
             Text(decl.t("source") + ": " + decl.repoName + "/" + decl.planPath, style = MaterialTheme.typography.labelSmall, color = p.textSecondary)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                val openInBrowser = rememberBrowser()
-                KitOutlinedButton(onClick = { openInBrowser(decl.planWebUrl) }) { Text(decl.t("open_source")) }
                 if (onRefresh != null) KitOutlinedButton(onClick = onRefresh) { Text(decl.t("refresh")) }
             }
         }
@@ -184,7 +175,7 @@ private fun ViewerSubpage(decl: VoxelverseDecl, st: VoxState) {
 /** The declaration of this page: the repo and plan path of build.json ui.stacks.voxelverse (resolved by Pages through the SuperApp's repo_base) and the string resources. */
 @Composable
 private fun rememberDecl(): VoxelverseDecl {
-    val keys = listOf("goals", "architecture", "risks", "milestones", "status", "source", "open_source", "refresh", "loading", "live", "cached", "unavailable",
+    val keys = listOf("goals", "architecture", "risks", "milestones", "status", "source", "refresh", "loading", "live", "cached", "unavailable",
         "last_commit", "no_commit", "plan_only", "engine_present", "viewer_title", "viewer_body", "gate")
     val text = keys.associateWith { fleetString("vox_$it") }
     return remember(text) {

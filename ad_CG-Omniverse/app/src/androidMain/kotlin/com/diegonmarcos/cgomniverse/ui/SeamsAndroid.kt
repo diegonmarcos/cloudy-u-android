@@ -33,12 +33,6 @@ internal actual fun rememberFleetDataset(name: String): suspend () -> String? {
 @Composable
 internal actual fun PlatformModelStage(w: World, m: ModelRef, modifier: Modifier, onGone: () -> Unit) = ModelStageView(w, m, modifier, onGone)
 
-@Composable
-internal actual fun rememberBrowser(): (String) -> Unit {
-    val ctx = LocalContext.current
-    return { url -> Web.openInBrowser(ctx, url) }
-}
-
 internal actual val controlsOverScene: Boolean = true
 
 @Composable
