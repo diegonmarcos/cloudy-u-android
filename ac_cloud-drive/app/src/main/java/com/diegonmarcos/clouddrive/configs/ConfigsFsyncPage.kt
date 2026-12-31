@@ -6,6 +6,7 @@ import androidx.compose.ui.res.stringResource
 import com.diegonmarcos.clouddrive.Declarations
 import com.diegonmarcos.clouddrive.DriveActions
 import com.diegonmarcos.clouddrive.R
+import com.diegonmarcos.clouddrive.runtime.RuntimeLists
 import com.diegonmarcos.clouddrive.storage.StorageCoordinator
 import com.diegonmarcos.clouddrive.sync.AccountLine
 import com.diegonmarcos.clouddrive.sync.line
@@ -20,7 +21,7 @@ import com.diegonmarcos.clouddrive.ui.IconCatalog
 @Composable
 fun ConfigsFsyncPage(storage: StorageCoordinator, actions: DriveActions, modifier: Modifier = Modifier) {
     val kinds = Declarations.fsyncConnectionKinds
-    val rows = Declarations.connections.filter { it.kind in kinds }
+    val rows = RuntimeLists.fsyncServers(Declarations.connections, kinds)
     ConfigsFsyncList(
         header = stringResource(R.string.configs_fsync_servers),
         body = stringResource(R.string.configs_fsync_body),

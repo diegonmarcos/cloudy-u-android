@@ -35,10 +35,6 @@ import com.diegonmarcos.superapp.ai.AiStrings
 import com.diegonmarcos.superapp.ai.AiTheme
 import com.diegonmarcos.superapp.ai.AiType
 
-/** The Search page's AI Chat: the shell's assistant, which this file draws with libs:ai. */
-@Composable
-fun AssistantPage(v: SearchConfig.Vertical) = LocalState.current.assistant.Page(v)
-
 /** [Assistant] over libs:ai, on the platform's chat host and its one network door for the catalogue's prices. */
 class SearchAssistant(val chat: AiChatState, private val catalogueFetch: CatalogueFetch) : Assistant {
     override val sending: Boolean get() = chat.sending

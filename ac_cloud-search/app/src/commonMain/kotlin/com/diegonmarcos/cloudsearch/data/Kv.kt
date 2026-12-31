@@ -20,3 +20,8 @@ interface TextFile {
     fun read(): String
     fun write(text: String)
 }
+
+/** One store call at a time: @Synchronized on the phone, nothing in a browser, which has one thread. */
+@Target(AnnotationTarget.FUNCTION)
+@Retention(AnnotationRetention.SOURCE)
+expect annotation class StoreLock()

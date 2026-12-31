@@ -408,7 +408,7 @@ private fun Page(v: SearchConfig.Vertical, kind: String) {
     Box(Modifier.fillMaxSize().testTag(Tags.page(kind))) {
         when (kind) {
             "listing" -> ListingPage(v)
-            "assistant" -> AssistantPage(v)
+            "assistant" -> LocalState.current.assistant.Page(v)
             else -> Text(str("no_renderer", kind), Modifier.padding(Metrics.gutter))
         }
     }

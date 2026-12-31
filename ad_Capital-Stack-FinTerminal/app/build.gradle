@@ -303,4 +303,14 @@ if (findProperty('fleet.wasm') == 'true') {
     tasks.withType(AbstractTestTask).configureEach {
         testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
     }
+
+    // the values the build computes (BuildConfig's on Android), for platformBaked and Decl
+    def json = { Object o -> groovy.json.JsonOutput.toJson(o) }
+    ext.fleetWebDocs = [
+        'ui.sections': json(uiSectionsGen), 'ui.bottom_nav': uiBottomNav, 'ui.default_section': uiDefaultSection, 'ui.stacks': json(uiStacks),
+        'ui.redirects': json(buildJson.ui.redirects ?: []), 'ui.targets': json([sites: targetSites, registry_sites: targetRegistry, repo_base: (appUrls.repo_base ?: '')]),
+        'ui.nav_ui': json(buildJson.ui.nav_ui ?: [:]), 'fleet.mesh': json(meshUrls), 'git_short_sha': shortSha,
+        'application_id': android.defaultConfig.applicationId, 'version_name': android.defaultConfig.versionName,
+    ]
+    apply from: '../../ab_cloud-libs-shared/web-host/fleet-web.gradle'   // Main.kt (calls AppRoot), index.html, the declarations, the fonts
 }

@@ -1,26 +1,12 @@
 package com.diegonmarcos.cloudme.health
 
-import android.content.Context
-import android.content.Intent
-import android.graphics.Paint
-import android.graphics.Typeface
-import android.graphics.pdf.PdfDocument
-import androidx.core.content.FileProvider
-import java.io.File
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
+import com.diegonmarcos.fleet.platform.FleetClock
+import com.diegonmarcos.fleet.platform.fleetFormat
 
 data class DossierSection(val id: String, val title: String, val lines: List<String>)
 
-/**
- * The physician dossier: a plain-text report assembled from the declared plan, the user's own entries and the
- * Health Connect readings the page was handed, exported as a PDF. The PDF is WRITTEN with the platform's
- * PdfDocument (no renderer) and OPENED through the manifest by the fleet's one PDF engine, Cloud Drive's reader
- * (one-pdf-engine guard): this app ships no PDF renderer.
- */
+/** The physician dossier: a plain-text report assembled from the declared plan, the user's own entries and the tracker lines the page was handed. */
 object HealthDossier {
-    const val AUTHORITY_SUFFIX = ".health.files"
     val ALL_SECTIONS = listOf("profile", "labs", "plan", "trackers", "notes")
     val TITLES = mapOf("profile" to "Anthropometrics", "labs" to "Biomarkers", "plan" to "Protocol", "trackers" to "Tracker summary", "notes" to "Notes for the physician")
 
@@ -34,7 +20,7 @@ object HealthDossier {
                 a == null -> listOf("Latest entry is incomplete: mass, height and body fat are all needed.")
                 else -> listOf(
                     "Mass ${HealthFormulas.num(m.massKg ?: 0.0)} kg, height ${HealthFormulas.num(m.heightCm ?: 0.0)} cm, body fat ${HealthFormulas.num(m.bfPct ?: 0.0)} %",
-                    "Lean body mass %.1f kg, FFMI %.1f (%s)".format(Locale.US, a.lbm, a.ffmi, a.ffmiBand),
+                    "Lean body mass %.1f kg, FFMI %.1f (%s)".fleetFormat(a.lbm, a.ffmi, a.ffmiBand),
                     "BMR ${a.bmr} kcal, TDEE ${a.tdee} kcal",
                 )
             })
@@ -59,7 +45,7 @@ object HealthDossier {
         return out
     }
 
-    private fun date(t: Long) = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(t))
+    private fun date(t: Long) = FleetClock.ymdHms(t).take(10)
 
     /** Greedy word wrap to [maxChars]. */
     fun wrap(line: String, maxChars: Int): List<String> {
@@ -73,51 +59,5 @@ object HealthDossier {
         }
         if (cur.isNotEmpty()) out += cur.toString()
         return out
-    }
-
-    /** Writes [sections] as an A4 PDF to [file]; returns the page count. */
-    fun writePdf(file: File, heading: String, sections: List<DossierSection>): Int {
-        val w = 595; val h = 842; val margin = 48f
-        val title = Paint().apply { textSize = 18f; typeface = Typeface.DEFAULT_BOLD }
-        val sub = Paint().apply { textSize = 12f; typeface = Typeface.DEFAULT_BOLD }
-        val body = Paint().apply { textSize = 10f }
-        val doc = PdfDocument()
-        var pageNo = 0
-        var page: PdfDocument.Page? = null
-        var y = 0f
-        fun newPage() {
-            page?.let { doc.finishPage(it) }
-            pageNo++
-            page = doc.startPage(PdfDocument.PageInfo.Builder(w, h, pageNo).create())
-            y = margin
-        }
-        fun line(text: String, p: Paint, step: Float) {
-            if (page == null || y + step > h - margin) newPage()
-            page!!.canvas.drawText(text, margin, y + step - 3f, p)
-            y += step
-        }
-        newPage()
-        line(heading, title, 26f)
-        for (s in sections) {
-            y += 8f
-            line(s.title, sub, 18f)
-            for (l in s.lines) for (part in wrap(l, 95)) line(part, body, 14f)
-        }
-        page?.let { doc.finishPage(it) }
-        file.parentFile?.mkdirs()
-        file.outputStream().use { doc.writeTo(it) }
-        doc.close()
-        return pageNo
-    }
-
-    /** Writes the PDF into the app cache and hands it to whichever app answers VIEW application/pdf (Cloud Drive's reader). */
-    fun export(ctx: Context, heading: String, sections: List<DossierSection>, fileName: String = "dossier.pdf"): Boolean {
-        val file = File(File(ctx.cacheDir, "health"), fileName)
-        writePdf(file, heading, sections)
-        val uri = FileProvider.getUriForFile(ctx, ctx.packageName + AUTHORITY_SUFFIX, file)
-        val view = Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/pdf").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        return runCatching {
-            ctx.startActivity(Intent.createChooser(view, heading).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
-        }.isSuccess
     }
 }

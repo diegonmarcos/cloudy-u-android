@@ -869,4 +869,8 @@
     <string name="commit_no_diff_text">(no textual diff)</string>
     <string name="git_rename_remote_title">Rename %1$s/%2$s on the platform</string>
     <string name="git_rename_remote_confirm">Rename</string>
+    <!-- #2490 Configs > Fsync, drawn by the APK and the web page (fleet-web.gradle reads this file only) -->
+    <string name="configs_fsync_servers">Servers, APIs and SFTPs</string>
+    <string name="configs_fsync_body">The hosts the folder sync rules can use, from the declared connections. Keys and hosts are owned by Cloud Account.</string>
+    <string name="configs_fsync_empty">No server, API or SFTP is declared</string>
 </resources>

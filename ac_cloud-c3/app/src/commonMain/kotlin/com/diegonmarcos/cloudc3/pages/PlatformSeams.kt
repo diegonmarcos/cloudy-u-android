@@ -20,3 +20,7 @@ expect val platformDrawsHtml: Boolean
 
 @Composable
 expect fun platformHtmlMock(html: String, modifier: Modifier)
+
+/** #2490 the system Back gesture of an in-page detail view; a browser has none to hand the page, which draws its own Back. */
+@Composable
+expect fun PlatformBackHandler(enabled: Boolean, onBack: () -> Unit)

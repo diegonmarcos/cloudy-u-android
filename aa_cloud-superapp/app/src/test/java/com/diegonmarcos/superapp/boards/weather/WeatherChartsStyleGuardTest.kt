@@ -18,7 +18,7 @@ class WeatherChartsStyleGuardTest {
         listOf("src/main/java/com/diegonmarcos/superapp/boards/weather/WeatherChartsView.kt",
             "src/main/java/com/diegonmarcos/superapp/boards/weather/WeatherCharts.kt",
             "src/main/java/com/diegonmarcos/superapp/boards/weather/WeatherSea.kt",
-            "../../ab_cloud-libs-shared/libs/ops/src/main/java/com/diegonmarcos/superapp/ops/charts/OpsTimeChart.kt").map { File(app, it) }
+            "../../ab_cloud-libs-shared/libs/ops/src/commonMain/kotlin/com/diegonmarcos/superapp/ops/charts/OpsTimeChart.kt").map { File(app, it) }
     }
 
     private val rules = listOf(

@@ -37,6 +37,9 @@ object RuntimeLists {
     fun connections(text: String, container: Boolean): List<Declarations.ConnectionDecl> =
         Declarations.parseConnections(text).filter { (it.machine == Declarations.MACHINE_CONTAINER) == container }
 
+    /** Configs ▸ Fsync, on the APK and the page: the declared connections whose kind a folder rule can use (ui.sync.config_fsync). */
+    fun fsyncServers(all: List<Declarations.ConnectionDecl>, kinds: List<String>): List<Declarations.ConnectionDecl> = all.filter { it.kind in kinds }
+
     fun remotes(text: String): List<Declarations.RemoteDecl> = Declarations.parseRemotes(text)
 
     fun repos(text: String): List<Declarations.RepoSotEntry> = Declarations.parseRepoSot(text).listed

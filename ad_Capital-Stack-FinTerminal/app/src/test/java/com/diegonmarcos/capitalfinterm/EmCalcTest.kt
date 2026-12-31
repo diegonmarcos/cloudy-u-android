@@ -19,7 +19,7 @@ class EmCalcTest {
     private val live = EmCalc.Live(0.1498, 0.027, 0.0363, 1234569.80 / 224925.27, 1234569.80 / 200000.0, "", emptyList())
     private val inputs = EmCalc.Inputs()
 
-    private class Fake(val answer: (String) -> String?) : Http {
+    private class Fake(val answer: suspend (String) -> String?) : Http {
         override suspend fun get(url: String): String = answer(url) ?: throw IOException("no route")
         override suspend fun post(url: String): String = throw IOException("no post")
     }

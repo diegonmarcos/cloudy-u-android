@@ -66,7 +66,7 @@ class Services(ctx: Context, val http: Http) : SearchServices {
     override fun newAssistant(): Assistant = SearchAssistant(AiChatState(ai), catalogueFetch)
 
     override fun open(url: String) = Browser.open(app, url)
-    override fun installed(pkg: String): Boolean = app.packageManager.getLaunchIntentForPackage(pkg) != null
+    override fun installed(pkg: String): Boolean? = app.packageManager.getLaunchIntentForPackage(pkg) != null
     override fun launch(pkg: String): Boolean = Launch.app(app, pkg)
     override fun keyStatus(provider: String): KeyStatus = Account.token(app, provider).let { KeyStatus(it.present, it.why) }
     override fun openKeySettings(provider: String): Boolean = Account.openSettings(app, provider)

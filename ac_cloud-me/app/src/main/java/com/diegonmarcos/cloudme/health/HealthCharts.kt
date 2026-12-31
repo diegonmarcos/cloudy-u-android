@@ -282,46 +282,6 @@ internal fun MockBanner(why: String) {
     }
 }
 
-/** Two tiles per row, the odd one out keeping half width. */
-@Composable
-internal fun <T> TwoColumns(items: List<T>, gap: Dp = 10.dp, tile: @Composable (T, Modifier) -> Unit) {
-    items.chunked(2).forEach { pair ->
-        Row(Modifier.fillMaxWidth()) {
-            tile(pair[0], Modifier.weight(1f))
-            Box(Modifier.width(gap))
-            if (pair.size == 2) tile(pair[1], Modifier.weight(1f)) else Box(Modifier.weight(1f))
-        }
-    }
-}
-
-/** Kept for the plan pages (Circadian, Hemodynamics): a free x/y line chart with vertical markers. */
-data class ChartSeries(val points: List<Pair<Double, Double>>, val color: Color)
-
-@Composable
-internal fun LineChart(series: List<ChartSeries>, markers: List<Double> = emptyList(), height: Int = 160, yMin: Double? = null, yMax: Double? = null) {
-    val g = grid()
-    val all = series.flatMap { it.points }
-    if (all.isEmpty()) return
-    val x0 = all.minOf { it.first }; val x1 = all.maxOf { it.first }
-    val lo = yMin ?: all.minOf { it.second }; val hi = (yMax ?: all.maxOf { it.second }).let { if (it <= lo) lo + 1 else it }
-    Canvas(Modifier.fillMaxWidth().height(height.dp).padding(top = 8.dp)) {
-        val w = size.width; val h = size.height
-        fun px(x: Double) = if (x1 == x0) w / 2 else ((x - x0) / (x1 - x0) * w).toFloat()
-        fun py(y: Double) = (h - ((y - lo) / (hi - lo) * h)).toFloat()
-        gridLines(g, h)
-        markers.filter { it in x0..x1 }.forEach { drawLine(Warn, Offset(px(it), 0f), Offset(px(it), h), 2f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 6f))) }
-        series.forEach { s ->
-            val pts = s.points.sortedBy { it.first }
-            if (pts.size == 1) drawCircle(s.color, 5f, Offset(px(pts[0].first), py(pts[0].second)))
-            else {
-                val p = Path()
-                pts.forEachIndexed { i, (x, y) -> if (i == 0) p.moveTo(px(x), py(y)) else p.lineTo(px(x), py(y)) }
-                drawPath(p, s.color, style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round))
-            }
-        }
-    }
-}
-
 /** #2408 the hero's three concentric rings, as the mock draws them in a 300 box: (fraction, colour) from the outside in, radius / width 130/18, 104/16, 80/14. */
 @Composable
 internal fun HeroRings(rings: List<Pair<Float, Color>>, modifier: Modifier = Modifier) {
