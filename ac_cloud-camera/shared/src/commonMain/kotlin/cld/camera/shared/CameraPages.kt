@@ -222,6 +222,11 @@ internal fun GalleryPage(state: CameraState, camera: CameraBackend, onRoute: (St
     }
 }
 
+/** What a browser can do with a capture: its details, a copy on the device, and deleting it. */
+private val WEB_ACTIONS = listOf(
+    GalleryButton(GalleryAction.DELETE, "Delete"), GalleryButton(GalleryAction.INFO, "Info"), GalleryButton(GalleryAction.SHARE, "Download"),
+)
+
 /** One capture: the picture (a video is downloaded to be played), older and newer, download and delete. */
 @Composable
 internal fun ViewerPage(state: CameraState, camera: CameraBackend, arg: String, onRoute: (String) -> Unit) {
@@ -231,6 +236,8 @@ internal fun ViewerPage(state: CameraState, camera: CameraBackend, arg: String, 
     val scope = rememberCoroutineScope()
     val names = state.captures.map(::nameOf)
     val at = names.indexOf(name)
+    var deleting by remember(name) { mutableStateOf(false) }
+    val ink = LocalKitPalette.current.textPrimary
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) {
             val picture = rememberPicture(state, camera, name)
@@ -249,10 +256,21 @@ internal fun ViewerPage(state: CameraState, camera: CameraBackend, arg: String, 
             Chip("Gallery") { onRoute("gallery") }
             if (at > 0) Chip("Newer") { onRoute("view/${names[at - 1]}") }
             if (at >= 0 && at < names.lastIndex) Chip("Older") { onRoute("view/${names[at + 1]}") }
-            if (at >= 0) {
-                Chip("Info", selected = info) { onRoute(if (info) "view/$name" else "view/$name/info") }
-                Chip("Download") { scope.launch { state.download(name) } }
-                Chip("Delete") { scope.launch { state.delete(name); onRoute("gallery") } }
+        }
+        if (at >= 0 && deleting) {
+            DeleteConfirm(
+                "Are you sure?", "Do you really want to delete this file ($name)?", "Delete", "Cancel", ink, LocalKitPalette.current.accent,
+                onDelete = { deleting = false; scope.launch { state.delete(name); onRoute("gallery") } },
+                onCancel = { deleting = false },
+            )
+        } else if (at >= 0) {
+            GalleryToolbar(WEB_ACTIONS, ink, "More Options") {
+                when (it) {
+                    GalleryAction.INFO -> onRoute(if (info) "view/$name" else "view/$name/info")
+                    GalleryAction.SHARE -> scope.launch { state.download(name) }
+                    GalleryAction.DELETE -> deleting = true
+                    GalleryAction.EDIT, GalleryAction.EDIT_WITH, GalleryAction.SCAN_CONTENTS -> Unit
+                }
             }
         }
     }

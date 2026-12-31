@@ -183,17 +183,20 @@ if os.path.isfile(engine_shared):
     check("C4 the shared engine still has recognizeText", "fun recognizeText" in engine)
 
 # ── C5: the gallery overflow menu item reaches the scanner ──
-menu_xml = os.path.join(APP, "app/src/main/res/menu/gallery.xml")
-menu = read(menu_xml)
-check("C5 gallery menu declares @+id/scan_contents",
-      re.search(r'android:id="\s*@\+id/scan_contents\s*"', menu) is not None,
+actions = read(os.path.join(APP, "shared/src/commonMain/kotlin/cld/camera/shared/GalleryActions.kt"))
+check("C5 the gallery declares the SCAN_CONTENTS action",
+      re.search(r'enum class GalleryAction\b.*?\bSCAN_CONTENTS\(true\)', actions, re.S) is not None,
       "without the item the user cannot ask for a scan")
+entries = src(os.path.join(APP, "app/src/main/java/cld/camera/ui/activities/GalleryEntries.kt"))
+check("C5 the phone offers it under its name",
+      "GalleryAction.entries.map" in entries and re.search(r'GalleryAction\.SCAN_CONTENTS\s*->\s*R\.string\.scan_contents\b', entries) is not None,
+      "an action the phone's toolbar leaves out cannot be asked for")
 activity = src(os.path.join(APP, "app/src/main/java/cld/camera/ui/activities/InAppGallery.kt"))
-check("C5 InAppGallery handles R.id.scan_contents",
-      re.search(r'R\.id\.scan_contents', activity) is not None,
-      "a menu item nobody handles is decoration")
-check("C5 the R.id.scan_contents branch CALLS the scan path",
-      re.search(r'R\.id\.scan_contents\s*->\s*\{.*?scanCurrentMediaContents\(\)\s*\n', activity, re.S) is not None,
+check("C5 the toolbar is built from those entries and handled",
+      re.search(r'galleryToolbarView\([^\n]*galleryEntries\(this\)[^\n]*::onGalleryAction\)', activity) is not None,
+      "a toolbar nobody installs is decoration")
+check("C5 the SCAN_CONTENTS branch CALLS the scan path",
+      re.search(r'GalleryAction\.SCAN_CONTENTS\s*->\s*scanCurrentMediaContents\(\)', activity) is not None,
       "a menu item whose branch never calls the scanner is dead wiring that compiles")
 check("C5 the scan path is still defined on the activity",
       "fun scanCurrentMediaContents" in activity,

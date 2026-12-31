@@ -20,12 +20,13 @@ import android.provider.MediaStore.MediaColumns
 import android.provider.OpenableColumns
 import android.util.Log
 import android.util.Size
-import android.view.Menu
-import android.view.MenuItem
+import android.view.Gravity
 import android.view.View
 import android.widget.RelativeLayout
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.ActionBar
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.os.BundleCompat
@@ -33,8 +34,6 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import androidx.core.view.get
-import androidx.core.view.size
 import androidx.viewpager2.widget.ViewPager2
 import androidxc.exifinterface.media.ExifInterface
 import cld.camera.AutoFinishOnSleep
@@ -50,8 +49,12 @@ import cld.camera.editCapturedItem
 import cld.camera.shareCapturedItem
 import cld.camera.shared.FileDetailLabels
 import cld.camera.shared.FileDetails
+import cld.camera.shared.GalleryAction
+import cld.camera.shared.deleteConfirmView
 import cld.camera.shared.fileDetailRows
 import cld.camera.shared.fileDetailsView
+import cld.camera.shared.galleryToolbarView
+import cld.camera.ui.dialogInk
 import cld.camera.util.formatVideoDuration
 import cld.camera.util.getParcelableArrayListExtra
 import cld.camera.util.getParcelableExtra
@@ -83,6 +86,8 @@ class InAppGallery : AppCompatActivity() {
         private set
 
     private lateinit var rootView: View
+
+    private var toolbar: View? = null
 
     private val autoFinisher = AutoFinishOnSleep(this)
 
@@ -161,54 +166,31 @@ class InAppGallery : AppCompatActivity() {
         return true
     }
 
-    override fun onCreateOptionsMenu(menu: Menu): Boolean {
-        menuInflater.inflate(R.menu.gallery, menu)
-        return super.onCreateOptionsMenu(menu)
+    /** #2490 the actions are the shared GalleryToolbar, in the action bar where the menu's icons were. */
+    private fun installToolbar() {
+        val bar = supportActionBar ?: return
+        val view = galleryToolbarView(bar.themedContext, galleryEntries(this), Color.WHITE, getString(R.string.more_options), ::onGalleryAction)
+        toolbar = view
+        bar.setCustomView(view, ActionBar.LayoutParams(ActionBar.LayoutParams.WRAP_CONTENT, ActionBar.LayoutParams.MATCH_PARENT, Gravity.END))
+        bar.setDisplayShowCustomEnabled(true)
+        refreshToolbar()
     }
 
-    override fun onPrepareOptionsMenu(menu: Menu): Boolean {
-        // Every item is a media action; none of them apply until the scan has delivered items
-        val hasMedia = gallerySliderAdapter != null
-        for (i in 0 until menu.size) {
-            menu[i].isVisible = hasMedia
-        }
-        return super.onPrepareOptionsMenu(menu)
+    // Every action is a media action; none of them apply until the scan has delivered items
+    fun refreshToolbar() {
+        toolbar?.visibility = if (gallerySliderAdapter != null) View.VISIBLE else View.GONE
     }
 
-    override fun onOptionsItemSelected(item: MenuItem): Boolean {
+    val toolbarShown: Boolean get() = toolbar?.visibility == View.VISIBLE
 
-        return when (item.itemId) {
-            R.id.edit_icon -> {
-                editCurrentMedia()
-                true
-            }
-
-            R.id.edit_with -> {
-                editCurrentMedia(withDefault = false)
-                true
-            }
-
-            R.id.delete_icon -> {
-                deleteCurrentMedia()
-                true
-            }
-
-            R.id.info -> {
-                showCurrentMediaDetails()
-                true
-            }
-
-            R.id.share_icon -> {
-                shareCurrentMedia()
-                true
-            }
-
-            R.id.scan_contents -> {
-                scanCurrentMediaContents()
-                true
-            }
-
-            else -> super.onOptionsItemSelected(item)
+    fun onGalleryAction(action: GalleryAction) {
+        when (action) {
+            GalleryAction.EDIT -> editCurrentMedia()
+            GalleryAction.EDIT_WITH -> editCurrentMedia(withDefault = false)
+            GalleryAction.DELETE -> deleteCurrentMedia()
+            GalleryAction.INFO -> showCurrentMediaDetails()
+            GalleryAction.SHARE -> shareCurrentMedia()
+            GalleryAction.SCAN_CONTENTS -> scanCurrentMediaContents()
         }
     }
 
@@ -228,33 +210,43 @@ class InAppGallery : AppCompatActivity() {
     private fun deleteCurrentMedia() {
         val curItem = getCurrentItem() ?: return
 
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.delete_title)
-            .setMessage(getString(R.string.delete_description, curItem.uiName()))
-            .setPositiveButton(R.string.delete) { _, _ ->
-                var res = false
+        val builder = MaterialAlertDialogBuilder(this)
+        var shown: AlertDialog? = null
+        builder.setView(
+            deleteConfirmView(
+                builder.context, getString(R.string.delete_title), getString(R.string.delete_description, curItem.uiName()),
+                getString(R.string.delete), getString(R.string.cancel), dialogInk(builder.context),
+                MaterialColors.getColor(builder.context, androidx.appcompat.R.attr.colorPrimary, Color.WHITE),
+                onDelete = {
+                    shown?.dismiss()
+                    deleteItem(curItem)
+                },
+                onCancel = { shown?.dismiss() },
+            ),
+        )
+        shown = builder.show()
+    }
 
-                val uri = curItem.uri
-                try {
-                    if (uri.authority == MediaStore.AUTHORITY) {
-                        res = contentResolver.delete(uri, null, null) > 0
-                    } else {
-                        res = DocumentsContract.deleteDocument(contentResolver, uri)
-                    }
-                } catch (e: Exception) {
-                    e.printStackTrace()
-                }
+    private fun deleteItem(curItem: CapturedItem) {
+        var res = false
 
-                if (res) {
-                    showMessage(getString(R.string.deleted_successfully))
-                    gallerySliderAdapter?.removeItem(curItem)
-                } else {
-                    showMessage(getString(R.string.deleting_unexpected_error))
-                }
+        val uri = curItem.uri
+        try {
+            if (uri.authority == MediaStore.AUTHORITY) {
+                res = contentResolver.delete(uri, null, null) > 0
+            } else {
+                res = DocumentsContract.deleteDocument(contentResolver, uri)
             }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
+        } catch (e: Exception) {
+            Log.e("InAppGallery", "unable to delete $uri", e)
+        }
 
+        if (res) {
+            showMessage(getString(R.string.deleted_successfully))
+            gallerySliderAdapter?.removeItem(curItem)
+        } else {
+            showMessage(getString(R.string.deleting_unexpected_error))
+        }
     }
 
     /**
@@ -744,6 +736,7 @@ class InAppGallery : AppCompatActivity() {
         }
 
         supportActionBar?.setBackgroundDrawable(null)
+        installToolbar()
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.shade) { view, insets ->
             val systemBars =
@@ -795,7 +788,7 @@ class InAppGallery : AppCompatActivity() {
                 gallerySliderAdapter = it
                 gallerySlider.adapter = it
             }
-            invalidateOptionsMenu()
+            refreshToolbar()
         } else {
             val adapterItems = existingAdapter.items
             adapterItems.ensureCapacity(items.size)
