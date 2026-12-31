@@ -6,7 +6,7 @@ import androidx.compose.runtime.Composable
 private external fun writeClipboard(text: String)
 
 @JsFun("(name, mime, text) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: mime })); a.download = name; a.click(); URL.revokeObjectURL(a.href); }")
-private external fun download(name: String, mime: String, text: String)
+internal external fun download(name: String, mime: String, text: String)
 
 /** The browser [RoutesTableIo]: the clipboard, a download for CSV and for a shared text. */
 @Composable

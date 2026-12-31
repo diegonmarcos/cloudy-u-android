@@ -231,6 +231,14 @@ kept() { dead "$live,$young"; run "$1"; [ "$(names)" = app.apk,app.apk.old-333 ]
 kept "$SW" && ok "a .old renamed just now (a swap still running) is left alone" || fail "young .old touched: $(names)"
 mut noage 's|-ge \$((\${SWAP_STALE_MIN:-10} \* 60))|-ge -999999|' && { kept "$W/mut-noage.sh" && fail "mutant noage not caught" || ok "mutant: without the age check a running swap loses its .old (red)"; }
 
+# a push and a dispatch Ship of one app overlap: the other run's .swap upload is young and must survive this run's sweep
+inflight="\"5\":{\"name\":\"app.apk.swap-555\",\"body\":\"other\",\"updated_at\":\"$NOW\"}"
+alive() { dead "$live,$inflight"; run "$1"; [ "$(names)" = app.apk,app.apk.swap-555 ]; }
+alive "$SW" && ok "another run's in-flight .swap upload is left alone" || fail "in-flight upload deleted: $(names)"
+mut swapage '/-ge \$((\${SWAP_STALE_MIN:-10} \* 60))/{s/|| continue$/|| [ "$sn" = "$name.swap-$sx" ] || continue/}' && { alive "$W/mut-swapage.sh" && fail "mutant swapage not caught" || ok "mutant: sweeping .swap regardless of age deletes another run's upload (red)"; }
+# two runners can have the same pid: the suffix carries the run id
+one; GITHUB_RUN_ID=777 sh "$SW" tag "$W/app.apk" >/dev/null 2>&1; grep -qE '^UPLOAD app\.apk\.swap-777[0-9]+ ' "$W/log" && ok "the temporary name carries the run id" || fail "suffix has no run id: $(cat "$W/log")"
+
 # run 52857669237: HTTP 500 during the swap must never leave the live asset missing
 h500() { one; SWAP_SFX=4242 MOCK_FAIL_UPLOADS="$2" sh "$1" tag "$W/app.apk" >"$W/out" 2>&1; }
 h500 "$SW" 2 && clean new-bytes && ok "HTTP 500 on two uploads: retried, published, nothing left" || fail "upload was not retried: $(names) $(cat "$W/out")"

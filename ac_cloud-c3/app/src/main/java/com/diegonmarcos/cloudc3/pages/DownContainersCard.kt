@@ -52,7 +52,7 @@ private const val FRESH_MS = 30_000L
  * and an EMPTY list only ever means every declared container was seen running. Held, on-demand and one-shot containers are listed with their reason.
  */
 @Composable
-fun DownContainersCard() {
+actual fun DownContainersCard() {
     val ctx = LocalContext.current
     val host = generateSequence(ctx) { (it as? ContextWrapper)?.baseContext }.firstNotNullOfOrNull { it as? C3HealthFragment.UrlClickListener }
     // Re-measured when shown after [FRESH_MS], on Refresh, and whenever a container sheet closes.

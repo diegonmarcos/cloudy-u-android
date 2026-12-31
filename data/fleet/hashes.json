@@ -108,6 +108,10 @@
    "sha256": "da8b8b42d90afa14dba5803bcbd52e9b9bd3641698970fda7edcfbccdfeeeb09",
    "size": 462
   },
+  "app/com.diegonmarcos.cloudsearch/kg": {
+   "sha256": "c5240d27653a7136290545da6aef92feea5901c631cdb42cf3c558e03951be82",
+   "size": 4496
+  },
   "app/com.diegonmarcos.cloudsuperintel/agents": {
    "sha256": "b0f230b0637ed23ac237358efaeaa3e0f8cdfabd9eaea7bd2bd6ba9038c5c19e",
    "size": 7271
@@ -197,8 +201,8 @@
    "size": 3227
   },
   "shared/app-perms": {
-   "sha256": "83f7e5a0f5ff30f2ff5e1b5c1339c8f87260afc0d7c4f7512517cc76e2409228",
-   "size": 26429
+   "sha256": "4260227296ab2824a36fd88bee6198fa2ffcf28228ef269e50b15c6f8e5084be",
+   "size": 26603
   },
   "shared/appstore-controls": {
    "sha256": "d5a8e343379627f935dd75c970495c9a6d0bb67d27a3bc7f6153bbfadab17666",
@@ -245,8 +249,8 @@
    "size": 2151
   },
   "shared/constellation-fleet": {
-   "sha256": "6ac64dda7fd17d201fc5698a272bef43b58c1767acd3de7582428362fcfb507e",
-   "size": 60085
+   "sha256": "94317dee41302ea58231266b5db3a93a683aea6c2b6c39a15ee603866b7d20cf",
+   "size": 60155
   },
   "shared/data-sources": {
    "sha256": "030765da2a4454ccb584597d6a72f1724c00aa3acb67d8e983831420a1ca1673",

@@ -222,6 +222,14 @@ got="$(python3 -B "$TOOL" decide ac_fx --root "$R" --paths-file "$R/paths.txt" -
 got="$(python3 -B "$TOOL" decide ac_fx --root "$R" --paths-file "$W/nope.txt" --base "$BASE" --head HEAD)"
 [ "${got%%:*}" = "rebuild" ] && ok "an unreadable paths file rebuilds" || fail "paths file: $got"
 
+# 8b the identity can move with no changed file under the app's paths (a fleet-private manifest): that is a reason, not a crash
+got="$(verdict x "$BASE" "$BASE")"
+grep -q "^rebuild: no changed file" <<<"$got" && ok "no changed file under the identity paths rebuilds and says why" || fail "no changed file: $got"
+# mutant: without base_repo bound ahead of the early returns the decider crashes into "no decision"
+sed '/^    repo_head = Repo(root, head)$/{n;s/^    base_repo = None$/    pass/}' "$TOOL" > "$W/mutant.py"
+got="$(PYTHONPATH="$(dirname "$TOOL")" python3 -B "$W/mutant.py" decide ac_fx --root "$R" --paths-file "$R/paths.txt" --base "$BASE" --head "$BASE")"
+grep -q "no decision.*base_repo" <<<"$got" && ok "mutant caught: an unbound base_repo" || fail "mutant survived: $got"
+
 # 9 the map: the dataset lists what the app uses, derived from the code
 python3 -B - "$TOOL" "$R" <<'PY' && ok "the generated map names the used files and not the unused ones" || fail "the generated map is wrong"
 import importlib.util, sys

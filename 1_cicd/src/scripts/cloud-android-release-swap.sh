@@ -15,9 +15,10 @@
 # back if that is free and is deleted if not, and its .swap-<pid> is deleted. A rename whose answer is lost ("unexpected end
 # of JSON input") may have happened: the release is read back before it counts as failed.
 # Upload, rename and delete are each tried 3 times (GitHub HTTP 500, run 52857669237).
-# A killed runner (time limit) runs no cleanup, so before each upload the run settles the exact-name siblings of a pid other
-# than its own: <name>.swap-<digits> is deleted; <name>.old-<digits> renamed more than SWAP_STALE_MIN minutes ago (its
-# updated_at; younger may be a swap still running) takes the live name back if that is missing and is deleted if not.
+# A killed runner (time limit) runs no cleanup, so before each upload the run settles the exact-name siblings of a suffix other
+# than its own that are older than SWAP_STALE_MIN minutes (updated_at; younger may be another run still publishing this asset:
+# a push and a dispatch Ship can overlap): <name>.swap-<digits> is deleted; <name>.old-<digits> takes the live name back if
+# that is missing and is deleted if not. The suffix is run id + pid, so two runners never share a temporary name.
 # GitHub has no atomic asset swap; the remaining gap is steps 2-3, two API round trips.
 # Sidecars (<name>.sha256) are swapped the same way, the APK first and the sidecar last.
 # #1783 P5 EQUAL CONTENT IS NOT A NEW VERSION: a file whose sha256 equals the `digest` GitHub reports for the asset of that
@@ -25,7 +26,7 @@
 # Fail-open: no digest on the old asset (or the lookup failing) means upload as before. SWAP_FORCE=1 uploads regardless.
 #
 # USAGE  cloud-android-release-swap.sh <tag> <file>...      (GH_TOKEN / gh auth as for `gh release upload`)
-# ENV    SWAP_REPO=<owner/repo> (default: the cwd repo)   SWAP_STALE_MIN=10   SWAP_SFX=<digits> (tests only: this run's suffix instead of the pid)
+# ENV    SWAP_REPO=<owner/repo> (default: the cwd repo)   SWAP_STALE_MIN=10   SWAP_SFX=<digits> (tests only: this run's suffix)
 set -eu
 TAG="${1:?usage: cloud-android-release-swap.sh <tag> <file>...}"; shift
 [ $# -gt 0 ] || { echo "release-swap: no files" >&2; exit 2; }
@@ -42,7 +43,7 @@ cleanup() {
     rm -rf "$TMP"; exit "$rc"
 }
 trap cleanup EXIT; trap 'exit 130' INT; trap 'exit 143' TERM
-SFX="${SWAP_SFX:-$$}"
+SFX="${SWAP_SFX:-${GITHUB_RUN_ID:-}$$}"
 
 # The id of the asset named $1; empty when the release has none. A lookup that FAILS is not "no asset": piped into head it was
 # read as one, the new upload was then renamed onto the live name and GitHub refused with 422 (run 52843932512). So it is
@@ -90,8 +91,8 @@ for f in "$@"; do
         sx="${sn##*-}"
         case "$sx" in ''|*[!0-9]*) continue ;; esac
         { [ "$sn" = "$name.swap-$sx" ] || [ "$sn" = "$name.old-$sx" ]; } && [ "$sx" != "$SFX" ] || continue
+        { [ -n "$at" ] && ts="$(date -d "$at" +%s)" && [ $(($(date +%s) - ts)) -ge $((${SWAP_STALE_MIN:-10} * 60)) ]; } || continue
         if [ "$sn" = "$name.old-$sx" ]; then
-            { [ -n "$at" ] && ts="$(date -d "$at" +%s)" && [ $(($(date +%s) - ts)) -ge $((${SWAP_STALE_MIN:-10} * 60)) ]; } || continue
             _settle "$sid" "$sn" || echo "release-swap: could not settle $sn" >&2
         elif _delete "$sid"; then echo "release-swap: swept stale $sn from $TAG"
         else echo "release-swap: could not sweep $sn (harmless)" >&2; fi

@@ -24,7 +24,7 @@ FAILURES=0
 pass() { echo "  PASS  $1"; }
 fail() { echo "  FAIL  $1"; FAILURES=$((FAILURES + 1)); }
 
-d1() { python3 - "$(at "$1/$REL/cloud/FleetDown.kt")" "$1/$REL/pages/DownContainersCard.kt" "$1/$REL/pages/HealthPages.kt" "$1/$REL/pages/SimplePages.kt" <<'PY'
+d1() { python3 - "$(at "$1/$REL/cloud/FleetDown.kt")" "$1/$REL/pages/DownContainersCard.kt" "$(at "$1/$REL/pages/HealthPages.kt")" "$1/$REL/pages/SimplePages.kt" <<'PY'
 import re, sys
 model, home, health, grid_home = (open(p).read() for p in sys.argv[1:5])
 if "HealthBoard.CONTAINERS -> ({ item { DownContainersCard() } })" not in health: print("    Health > Containers does not draw the down-containers card"); sys.exit(1)
