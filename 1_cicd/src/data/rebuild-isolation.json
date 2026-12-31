@@ -48,9 +48,6 @@
       "aa_cloud-superapp/build.json",
       "aa_cloud-superapp/data/linktree.json"
     ],
-    "ac_cloud-kg-store": [
-      "ac_cloud-search/core/**"
-    ],
     "ac_cloud-shopping": [
       "ab_cloud-libs-shared/build-logic/**"
     ],

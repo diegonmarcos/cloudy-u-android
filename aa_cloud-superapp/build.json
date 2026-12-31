@@ -3710,13 +3710,6 @@
                 "icon": "ic_cloud_search",
                 "tint": false,
                 "target": "extapp:cloud-search"
-              },
-              {
-                "_doc": "#1207 KG Store, Cloud KG Store (ac_cloud-kg-store, com.diegonmarcos.cloudkgstore): the fleet's knowledge-graph store and browser (Cloud: applications and repositories over the fleet's API, MCP and code-graph services; Phone: the installed apps index; Web: news, media, shopping, real estate, jobs, business on Cloud Search's sources). Placed right after the '| Search Code |' group, as the owner asked, so the AGI row reads SI AI | Search Code | KG Store Tools | MyTerminal Terminal. Opened through ui.external_apps[cloud-kg-store]; the glyph ic_kgs is generated from ac_cloud-kg-store/build.json::launcher_icon by cloud-android-launcher-icons.py (never edit the drawable).",
-                "id": "kg-store",
-                "label": "KG Store",
-                "icon": "ic_kgs",
-                "target": "extapp:cloud-kg-store"
               }
             ]
           },
@@ -8617,8 +8610,7 @@
           "tail": true,
           "groups": [
             [
-              "search",
-              "kg-store"
+              "search"
             ]
           ]
         }
@@ -8701,12 +8693,6 @@
           "cloud_tile": "city-mobility",
           "quickmark": "City Mobility",
           "folder": "svc_mobility"
-        },
-        "kg-store": {
-          "label": "KG Store",
-          "cloud_tile": "kg-store",
-          "quickmark": null,
-          "folder": "svc_kgstore"
         },
         "social": {
           "label": "Social",
@@ -9401,12 +9387,6 @@
         "match_keywords": [
           "pkg:com.google.android.googlequicksearchbox"
         ]
-      },
-      {
-        "id": "svc_kgstore",
-        "order": "750",
-        "label": "*KG Store",
-        "match_keywords": []
       },
       {
         "id": "sys_stores",
@@ -12131,15 +12111,6 @@
         "hub_package": "com.diegonmarcos.cloudsuperintel",
         "install_package": "com.diegonmarcos.cloudsuperintel",
         "install_apk_url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/Cloud-SuperIntel.apk",
-        "forks": {}
-      },
-      {
-        "_doc": "#1207 Cloud KG Store (ac_cloud-kg-store, published by ship-cloud-kg-store.yml). Added for the Cloud > Apps > AGI 'KG Store' tile: every extapp:<id> must resolve here (test-app-identity-resolves.sh T1). package read from ac_cloud-kg-store/build.json::android.application_id and app/build.gradle::namespace, which agree. install_apk_url mirrors its arm64 release asset; x86_64 devices are resolved through the fleet assets map. folder=prod_ai ('@AI') is the taxonomy half of the same record, as for Cloud Search.",
-        "id": "cloud-kg-store",
-        "folder": "svc_kgstore",
-        "hub_package": "com.diegonmarcos.cloudkgstore",
-        "install_package": "com.diegonmarcos.cloudkgstore",
-        "install_apk_url": "https://github.com/diegonmarcos/cloudy-u-android/releases/download/latest/Cloud-KG-Store.apk",
         "forks": {}
       },
       {

@@ -82,7 +82,6 @@
   "ac_cloud-gallery/build.sh": 8,
   "ac_cloud-keyboard/build.sh": 1,
   "ac_cloud-inbox/build.sh": 4,
-  "ac_cloud-kg-store/build.sh": 4,
   "ac_cloud-mail/build.sh": 8,
   "ac_cloud-matrix/.github/workflows/maestro-local.yml": 1,
   "ac_cloud-matrix/.github/workflows/sync-localazy.yml": 1,

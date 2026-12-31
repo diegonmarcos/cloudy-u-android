@@ -301,10 +301,6 @@
       "spam_patterns",
       "voip_providers"
     ],
-    "com.diegonmarcos.cloudkgstore": [
-      "composer",
-      "kg"
-    ],
     "com.diegonmarcos.cloudwiki": [
       "wiki"
     ],

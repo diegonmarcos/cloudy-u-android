@@ -42,10 +42,6 @@
         "file": "ac_cloud-c3-webserver/src-tauri/gen/android/app/src/main/java/com/diegonmarcos/cloudwebserver/ui/HomePage.kt",
         "needle": "FleetHomeGrid(Decl.nav.sections"
       },
-      "ac_cloud-kg-store": {
-        "file": "ac_cloud-kg-store/app/src/commonMain/kotlin/com/diegonmarcos/cloudkgstore/ui/ScrappedPage.kt",
-        "needle": "FleetHomeGrid(sections"
-      },
       "ac_cloud-inbox": {
         "file": "ac_cloud-inbox/app/src/commonMain/kotlin/com/diegonmarcos/cloudinbox/Screens.kt",
         "needle": "HomeGridBody(homeSections(decl.bottomSections()"

@@ -76,14 +76,6 @@
    "sha256": "6b9c578f5e8158d9ecc2be890348581f1ac1462ede4d91296fba5657f30fb0f2",
    "size": 70021
   },
-  "app/com.diegonmarcos.cloudkgstore/composer": {
-   "sha256": "03658e35c88c984528970c9a38a824a2f66b913fbec879ec878826e9eb0357a7",
-   "size": 600
-  },
-  "app/com.diegonmarcos.cloudkgstore/kg": {
-   "sha256": "e52a221fc56323478d36de442b5071af1c5668af7023ea5039a1d05084509ad1",
-   "size": 7612
-  },
   "app/com.diegonmarcos.cloudnav/celestial/constellations.lines": {
    "sha256": "db4e87565cfd68a80fb1b33b0885142f730ded82f93de2665e2145885971d910",
    "size": 27158
@@ -201,8 +193,8 @@
    "size": 3227
   },
   "shared/app-perms": {
-   "sha256": "4260227296ab2824a36fd88bee6198fa2ffcf28228ef269e50b15c6f8e5084be",
-   "size": 26603
+   "sha256": "a4ea30dedbb32dfc490b325a24ca951d9bf21bc05302f3e3f116cb5c529c5b44",
+   "size": 25943
   },
   "shared/appstore-controls": {
    "sha256": "d5a8e343379627f935dd75c970495c9a6d0bb67d27a3bc7f6153bbfadab17666",
@@ -249,8 +241,8 @@
    "size": 2151
   },
   "shared/constellation-fleet": {
-   "sha256": "fa093d1b16b4e5a642f9ecf42f8903c4844fa524629164c62ffda052422cd339",
-   "size": 60244
+   "sha256": "b3087e08bd623a5bdf104236c9129a6ac5c84147f1c168fd00cbacc12f393653",
+   "size": 59085
   },
   "shared/data-sources": {
    "sha256": "030765da2a4454ccb584597d6a72f1724c00aa3acb67d8e983831420a1ca1673",

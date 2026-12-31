@@ -287,9 +287,6 @@
   "ac_cloud-keyboard": {
    "ktlint:no-unused-imports": 4
   },
-  "ac_cloud-kg-store": {
-   "ktlint:no-unused-imports": 5
-  },
   "ac_cloud-mail": {
    "detekt:InstanceOfCheckForException": 19,
    "ktlint:no-unused-imports": 101

@@ -353,11 +353,6 @@
       "ticket": "#2159"
     },
     {
-      "glob": "ac_cloud-kg-store/build.json",
-      "reason": "Cloud Account was retired (#2159): the Configs > About related card that named it names the SuperApp, which serves the account doors now. One declaration line per app in its own build.json, the same retarget in every app that carried the card, so the fleet shows no card for an app that is gone.",
-      "ticket": "#2159"
-    },
-    {
       "glob": "ac_cloud-mail/build.json",
       "reason": "Cloud Account was retired (#2159): the Configs > About related card that named it names the SuperApp, which serves the account doors now. One declaration line per app in its own build.json, the same retarget in every app that carried the card, so the fleet shows no card for an app that is gone.",
       "ticket": "#2159"

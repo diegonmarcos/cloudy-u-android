@@ -44,9 +44,6 @@
    "ad_Hardtech-BioMed": {
     "task": ":app:compileDebugKotlinAndroid"
    },
-   "ac_cloud-kg-store": {
-    "task": ":app:compileDebugKotlinAndroid"
-   },
    "ac_cloud-wiki": {
     "task": ":app:compileDebugKotlinAndroid"
    },
