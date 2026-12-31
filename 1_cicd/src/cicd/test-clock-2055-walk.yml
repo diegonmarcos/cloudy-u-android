@@ -46,10 +46,7 @@ jobs:
           ls -la tasks.apk
           case "$SUPERAPP_RUN" in *[!0-9]*) echo "::error::superapp_run must be digits"; exit 1;; esac
           if [ -n "$SUPERAPP_RUN" ]; then
-            name=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SUPERAPP_RUN/artifacts" --paginate --jq '.artifacts[] | select(.name|startswith("Cloud-SuperApp-x86_64-")) | .name' | head -1)
-            [ -n "$name" ] || { echo "::error::run $SUPERAPP_RUN has no Cloud-SuperApp-x86_64 artifact"; exit 1; }
-            gh run download "$SUPERAPP_RUN" --repo "$GITHUB_REPOSITORY" -n "$name" --dir apk-superapp
-            cp "$(find apk-superapp -name '*.apk' | sort | head -1)" superapp.apk
+            REPO="$GITHUB_REPOSITORY" sh 1_cicd/dist/scripts/cloud-android-superapp-apk.sh "$SUPERAPP_RUN" superapp.apk
             ls -la superapp.apk
           fi
       - name: Enable KVM

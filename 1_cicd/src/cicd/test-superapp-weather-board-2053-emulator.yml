@@ -51,10 +51,7 @@ jobs:
           set -eu
           [ -n "$RUN_ID" ] || RUN_ID=$(gh run list -R "$REPO" -w ship-cloud-superapp.yml --status success -L 1 --json databaseId --jq '.[0].databaseId')
           echo "Ship run: $RUN_ID"
-          name=$(gh api "repos/$REPO/actions/runs/$RUN_ID/artifacts" --paginate --jq '.artifacts[] | select(.name|startswith("Cloud-SuperApp-x86_64-")) | .name' | head -1)
-          [ -n "$name" ] || { echo "::error::run $RUN_ID has no Cloud-SuperApp-x86_64 artifact"; exit 1; }
-          gh run download "$RUN_ID" -R "$REPO" -n "$name" -D apk/dl
-          find apk/dl -name '*.apk' | head -1 | xargs -I{} cp {} apk/superapp.apk
+          sh 1_cicd/dist/scripts/cloud-android-superapp-apk.sh "$RUN_ID" apk/superapp.apk
           ls -l apk
 
       - name: Enable KVM
