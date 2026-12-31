@@ -38,7 +38,10 @@ class CloudyTabsTest {
         val page = JSONArray(java.io.File(me, "data/ui/prof/prof-linkedin.json").readText()).getJSONObject(0)
         assertEquals(page.getString("link"), tiles.getValue("prof/prof-linkedin").url)
         assertEquals("a page with no web address opens in Cloud Me", "cloudme:page:pers/by30", tiles.getValue("pers/by30").url)
-        assertTrue(tiles.keys.any { it.startsWith("prof/contact-websites/") })
+        // #2514 removed Prof > Websites, the last QR-list page of these sections: one tile per item stays pinned over the baked declaration
+        val item = JSONObject().put("link", "site").put("label", "Site")
+        val qr = JSONObject(decl.toString()).also { it.getJSONObject("pages").put("prof/prof-linkedin", JSONObject().put("items", JSONArray().put(item))) }
+        assertTrue(CloudyLnktree.derive(qr).flatMap { it.tiles }.any { it.id == "prof/prof-linkedin/site" })
         // mutant: a section left out of the declaration is missed
         val cut = JSONObject(decl.toString()).also { it.put("sections", JSONArray().put(it.getJSONArray("sections").getJSONObject(0))) }
         assertNotEquals(leaves().toSet(), shown(CloudyLnktree.derive(cut)))

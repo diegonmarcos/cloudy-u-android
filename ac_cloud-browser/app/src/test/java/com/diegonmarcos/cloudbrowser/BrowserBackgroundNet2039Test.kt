@@ -78,7 +78,7 @@ class BrowserBackgroundNet2039Test {
         need("if (bg?.admit(app, SiteMirrorStore.JOB_PIN_RECORD, false) == false) {" in m, "the recorder fetches without asking")
         need("bg?.count(app, SiteMirrorStore.JOB_PIN_RECORD, it.body.size.toLong())" in m, "the recorder's bytes are not counted")
         need("SiteMirrorEngine.crawl(cache, start, limits, SiteMirrorStore.counted(ctx, SiteMirrorStore.JOB_SITE_MIRROR)" in m, "the site download is not counted")
-        need("SiteMirrorEngine.refresh(SiteMirrorStore.cache(ctx), host, SiteMirrorStore.counted(ctx, SiteMirrorStore.JOB_SITE_MIRROR)" in m, "Refresh is not counted")
+        need("SiteMirrorEngine.refresh(cache, host, SiteMirrorStore.counted(ctx, SiteMirrorStore.JOB_SITE_MIRROR)" in m, "Refresh is not counted")
         need("JobInfo.NETWORK_TYPE_UNMETERED else BackgroundNet.jobInfoNetwork(JOB_DL_RESUME))" in r && "NETWORK_TYPE_ANY" !in r, "the resume job's network is not BackgroundNet's")
         need("SiteMirrorStore.backgroundNet = BrowserSiteMirrorNet" in s, "the seam is not installed")
         need("BackgroundNet.admit(ctx, jobId, userInitiated).allowed" in s, "the seam does not ask BackgroundNet")
@@ -92,6 +92,7 @@ class BrowserBackgroundNet2039Test {
             files[0] to ("if (bg?.admit(app, SiteMirrorStore.JOB_PIN_RECORD, false) == false) {" to "if (false) {"),
             files[0] to ("bg?.count(app, SiteMirrorStore.JOB_PIN_RECORD, it.body.size.toLong())" to "Unit"),
             files[0] to ("SiteMirrorStore.counted(ctx, SiteMirrorStore.JOB_SITE_MIRROR), { cancelled }, ::progress)\n" to "SiteMirrorStore.http, { cancelled }, ::progress)\n"),
+            files[0] to ("refresh(cache, host, SiteMirrorStore.counted(ctx, SiteMirrorStore.JOB_SITE_MIRROR)" to "refresh(cache, host, SiteMirrorStore.http"),
             files[1] to ("BackgroundNet.jobInfoNetwork(JOB_DL_RESUME))" to "JobInfo.NETWORK_TYPE_ANY)"),
             files[2] to ("SiteMirrorStore.backgroundNet = BrowserSiteMirrorNet" to "Unit"),
             files[2] to ("BackgroundNet.admit(ctx, jobId, userInitiated).allowed" to "true"),
