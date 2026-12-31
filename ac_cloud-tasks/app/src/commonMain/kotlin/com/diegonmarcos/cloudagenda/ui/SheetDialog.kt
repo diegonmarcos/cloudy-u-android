@@ -17,7 +17,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 
 /** A titled dialog with a content area and a button row: a plain Dialog window on a Material surface (same look as an alert). */
 @Composable
@@ -28,7 +27,8 @@ fun SheetDialog(
     actions: @Composable RowScope.() -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    // edge to edge is an Android dialog property: the platform builds them
+    Dialog(onDismissRequest = onDismiss, properties = platformEditorDialog()) {
         Surface(modifier.fillMaxWidth().padding(horizontal = 24.dp), shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surface, tonalElevation = 6.dp) {
             Column(Modifier.padding(24.dp)) {
                 Text(title, style = MaterialTheme.typography.headlineSmall)

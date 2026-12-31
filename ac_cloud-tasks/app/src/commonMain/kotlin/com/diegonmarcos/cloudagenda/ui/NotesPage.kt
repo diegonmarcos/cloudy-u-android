@@ -49,7 +49,6 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.diegonmarcos.cloudagenda.data.CheckItem
 import com.diegonmarcos.cloudagenda.data.Masonry
 import com.diegonmarcos.cloudagenda.data.NoteCard
@@ -344,7 +343,8 @@ private fun NoteEditor(card: NoteCard, decl: NotesDecl, now: Long, onSave: (Note
     var newCheck by remember(card.id) { mutableStateOf("") }
     fun addTag() { val t = newTag.trim().removePrefix("#"); if (t.isNotEmpty() && t !in draft.tags) draft = draft.copy(tags = draft.tags + t); newTag = "" }
     fun addCheck() { val t = newCheck.trim(); if (t.isNotEmpty()) draft = draft.copy(checklist = draft.checklist + CheckItem(t)); newCheck = "" }
-    Dialog(onDismissRequest = { onSave(draft) }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+    // edge to edge is an Android dialog property: the platform builds them
+    Dialog(onDismissRequest = { onSave(draft) }, properties = platformEditorDialog()) {
         Surface(Modifier.fillMaxSize().statusBarsPadding().testTag(NotesTags.EDITOR), color = p.surface) {
             Column(Modifier.fillMaxSize()) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = KitDensity.small, vertical = KitDensity.small / 2), verticalAlignment = Alignment.CenterVertically) {
