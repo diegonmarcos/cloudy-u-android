@@ -249,8 +249,8 @@
    "size": 2151
   },
   "shared/constellation-fleet": {
-   "sha256": "60dad8f8db2dd76a46315a1fbb36058abf8ca429790d27b3d52b81af1e8c82a6",
-   "size": 60403
+   "sha256": "7f6f32efc3e3fd10e898af0e670d28fcb772dd4132debb769273eaf0c8195fe6",
+   "size": 60419
   },
   "shared/data-sources": {
    "sha256": "030765da2a4454ccb584597d6a72f1724c00aa3acb67d8e983831420a1ca1673",
