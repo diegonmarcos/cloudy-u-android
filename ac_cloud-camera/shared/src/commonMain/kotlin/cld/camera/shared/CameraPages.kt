@@ -271,31 +271,35 @@ internal fun SettingsPage(state: CameraState, camera: CameraBackend, options: Op
             return@Column
         }
         val category = options.categories.firstOrNull { it.id == current }
-        LazyColumn(Modifier.fillMaxSize().testTag("settings:$current")) {
-            item { Line(category?.title ?: "No such category") }
-            items(category?.options.orEmpty()) { OptionLine(state, it, onRoute) }
+        Column(Modifier.fillMaxSize().testTag("settings:$current")) {
+            Line(category?.title ?: "No such category")
+            val rows = category?.options.orEmpty().map { webOption(state, it, onRoute) }
+            OptionList(rows.map { it.first }, LocalKitPalette.current.textPrimary, Modifier.weight(1f)) { rows[it].second() }
         }
     }
 }
 
-@Composable
-private fun OptionLine(state: CameraState, option: OptionRow, onRoute: (String) -> Unit) {
+/** An option in the browser: its value and what a tap does, or why the browser leaves it alone. */
+private fun webOption(state: CameraState, option: OptionRow, onRoute: (String) -> Unit): Pair<OptionState, () -> Unit> {
     fun on(value: Boolean) = if (value) "On" else "Off"
+    fun acts(value: String, sub: String = "", run: () -> Unit) =
+        OptionState(option.name, listOf(value, sub).filter { it.isNotEmpty() }.joinToString(". "), true) to run
+    fun fixed(why: String) = OptionState(option.name, why, false) to {}
     val viewfinder = { onRoute("camera") }
-    when (option.action) {
-        "grid" -> Line(option.name, "", on(state.grid), { state.toggleGrid() })
-        "timer" -> Line(option.name, "", "${state.timer}s", { state.cycleTimer() })
-        "audio" -> Line(option.name, "Recorded with the video", on(state.audio), { state.toggleAudio() })
-        "photo_quality" -> Line(option.name, "JPEG quality", "${state.quality}%", { state.cycleQuality() })
-        "video_quality" -> Line(option.name, "Video bit rate", "${state.videoMbps} Mbps", { state.cycleVideo() })
-        "save_image_preview" -> Line(option.name, "Open the picture after it is taken", on(state.preview), { state.togglePreview() })
-        "flip" -> Line(option.name, if (state.front) "Front camera" else "Back camera", "Flip", { state.flip() })
-        "self_illum" -> Line(option.name, "Mirror the front camera", on(state.mirror), { state.toggleMirror() })
-        "gallery" -> Line(option.name, "", "Open", { onRoute("gallery") })
-        "zoom", "torch", "exposure_comp" -> Line(option.name, "On the viewfinder, when this camera reports it", "Viewfinder", viewfinder)
-        "mode_auto", "mode_night", "mode_portrait", "hdr", "mode_scene" -> Line(option.name, "The phone's camera extensions", "Viewfinder", viewfinder)
-        "strip_exif" -> Line(option.name, "Always: a picture taken in a browser carries no EXIF data")
-        "" -> Line(option.name, option.reason.ifEmpty { "Always on in the installed app" })
-        else -> Line(option.name, "Set in the installed app")
+    return when (option.action) {
+        "grid" -> acts(on(state.grid)) { state.toggleGrid() }
+        "timer" -> acts("${state.timer}s") { state.cycleTimer() }
+        "audio" -> acts(on(state.audio), "Recorded with the video") { state.toggleAudio() }
+        "photo_quality" -> acts("${state.quality}%", "JPEG quality") { state.cycleQuality() }
+        "video_quality" -> acts("${state.videoMbps} Mbps", "Video bit rate") { state.cycleVideo() }
+        "save_image_preview" -> acts(on(state.preview), "Open the picture after it is taken") { state.togglePreview() }
+        "flip" -> acts("Flip", if (state.front) "Front camera" else "Back camera") { state.flip() }
+        "self_illum" -> acts(on(state.mirror), "Mirror the front camera") { state.toggleMirror() }
+        "gallery" -> acts("Open") { onRoute("gallery") }
+        "zoom", "torch", "exposure_comp" -> acts("Viewfinder", "On the viewfinder, when this camera reports it", viewfinder)
+        "mode_auto", "mode_night", "mode_portrait", "hdr", "mode_scene" -> acts("Viewfinder", "The phone's camera extensions", viewfinder)
+        "strip_exif" -> fixed("Always: a picture taken in a browser carries no EXIF data")
+        "" -> fixed(option.reason.ifEmpty { "Always on in the installed app" })
+        else -> fixed("Set in the installed app")
     }
 }

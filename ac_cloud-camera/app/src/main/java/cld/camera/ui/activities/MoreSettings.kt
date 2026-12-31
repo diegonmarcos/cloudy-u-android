@@ -11,6 +11,7 @@ import cld.camera.NumInputFilter
 import cld.camera.R
 import cld.camera.analyzer.ImageContentScanner
 import cld.camera.databinding.MoreSettingsBinding
+import cld.camera.ui.choiceDialog
 import cld.camera.ui.showIgnoringShortEdgeMode
 import cld.camera.util.storageLocationToUiString
 import com.diegonmarcos.superapp.image.mlkit.RecognitionConfig
@@ -237,27 +238,21 @@ class MoreSettings(private val activity: MainActivity, private val binding: More
     /** #799 Model (Jev), the default, or On-device ML; the model is the Image route's (one decision model per app). */
     private fun pickSoundRoute() {
         val routes = SoundConfig.routes().entries.toList()
-        MaterialAlertDialogBuilder(activity)
-            .setTitle(R.string.sound_route_pick)
-            .setSingleChoiceItems(routes.map { it.value }.toTypedArray(), routes.indexOfFirst { it.key == SoundPrefs.route(activity) }) { d, i ->
-                d.dismiss()
-                SoundPrefs.set(activity, routes[i].key)
-                showSoundRoute()
-            }
-            .showIgnoringShortEdgeMode()
+        val current = routes.indexOfFirst { it.key == SoundPrefs.route(activity) }
+        choiceDialog(activity, activity.getString(R.string.sound_route_pick), routes.map { it.value }, current) { i ->
+            SoundPrefs.set(activity, routes[i].key)
+            showSoundRoute()
+        }
     }
 
     /** The route first; Model (Jev) then asks for its model (#799 the default; on-device needs no network). */
     private fun pickImageRoute() {
         val routes = RecognitionConfig.routes().entries.toList()
-        MaterialAlertDialogBuilder(activity)
-            .setTitle(R.string.image_route_pick)
-            .setSingleChoiceItems(routes.map { it.value }.toTypedArray(), routes.indexOfFirst { it.key == RecognitionPrefs.route(activity) }) { d, i ->
-                d.dismiss()
-                if (routes[i].key == RecognitionConfig.OPENROUTER) pickImageModel()
-                else { RecognitionPrefs.set(activity, routes[i].key, RecognitionPrefs.model(activity)); showImageRoute() }
-            }
-            .showIgnoringShortEdgeMode()
+        val current = routes.indexOfFirst { it.key == RecognitionPrefs.route(activity) }
+        choiceDialog(activity, activity.getString(R.string.image_route_pick), routes.map { it.value }, current) { i ->
+            if (routes[i].key == RecognitionConfig.OPENROUTER) pickImageModel()
+            else { RecognitionPrefs.set(activity, routes[i].key, RecognitionPrefs.model(activity)); showImageRoute() }
+        }
     }
 
     /** The model picker: the engine's live decision-model catalogue to tap, or any slug typed. */
