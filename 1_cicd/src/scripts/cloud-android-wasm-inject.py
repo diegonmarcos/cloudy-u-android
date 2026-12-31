@@ -38,8 +38,8 @@ def strip(text):
 def inputs(root, app, cfg):
     mods = cfg.get("modules") or {}
     out = {"%s/%s" % (app, cfg["web"]["module"].strip(":").replace(":", "/")), "%s/build.json" % app,
-           "ab_cloud-libs-shared/build-logic", "aa_cloud-superapp/data/constellation-fleet.json",
-           "1_cicd/src/scripts/cloud-android-wasm-public.py"}   # a changed public-bundle rule republishes every page
+           "ab_cloud-libs-shared/build-logic", "aa_cloud-superapp/data/constellation-fleet.json"}
+    out.add("1_cicd/src/scripts/cloud-android-wasm-public.py")   # a changed public-bundle rule republishes every page
     out |= {"%s/%s" % (app, f) for f in ("build.gradle", "settings.gradle", "gradle.properties")}
     for name, spec in mods.items():
         if name.startswith("_"):
