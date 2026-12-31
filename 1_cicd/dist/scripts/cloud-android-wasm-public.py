@@ -6,7 +6,7 @@
   cloud-android-wasm-public.py check <dist> [--root DIR]  exit 1 when the bundle still carries one, or anything fleet-private-derived
 
 Every encoding a Kotlin/Wasm bundle stores a string in is read: plain bytes (js, json, resources), UTF-16LE (wasm string literals) and
-base64 runs of either (baked declarations).
+base64 runs of either (baked declarations). A gzip-packed file (fleet-web.gradle's docs.bin) is unpacked first, rewritten and packed again.
 
   P1  a fleet mesh name (anything under the mesh zone)
   P2  a private fleet address (10/8, 100.64/10); network addresses ending .0 are range literals and are left alone
@@ -15,7 +15,7 @@ base64 runs of either (baked declarations).
 
 check fails closed when the private datasets are not there to compare with. Findings name the rule, the file and a count, never a value.
 """
-import base64, binascii, glob, json, os, re, subprocess, sys
+import base64, binascii, glob, gzip, json, os, re, subprocess, sys
 
 ZONE = "mesh.diegonmarcos.com"
 STAND_IN = "redacted-mesh.invalid"
@@ -38,6 +38,13 @@ def files(dist):
     for r, _, fs in os.walk(dist):
         for f in sorted(fs):
             yield os.path.join(r, f)
+
+
+def read(path):
+    """(packed, content): a gzip file is judged and rewritten by what it unpacks to."""
+    data = open(path, "rb").read()
+    packed = data[:2] == b"\x1f\x8b"
+    return packed, gzip.decompress(data) if packed else data
 
 
 def decoded(run):
@@ -90,11 +97,11 @@ def redact_b64(data, seen):
 def scrub(dist):
     seen, changed = {}, 0
     for f in files(dist):
-        old = open(f, "rb").read()
+        packed, old = read(f)
         new = redact_b64(redact(old, seen), seen)
         assert len(new) == len(old), f
         if new != old:
-            open(f, "wb").write(new)
+            open(f, "wb").write(gzip.compress(new, 9, mtime=0) if packed else new)
             changed += 1
     print("wasm-public: rewrote fleet addresses in %d file(s)" % changed)
 
@@ -184,7 +191,7 @@ def check(dist, root):
         total += 1
         name = os.path.relpath(f, dist)
         zone, ips, conf, here = set(), set(), set(), set()
-        for v in views(open(f, "rb").read()):
+        for v in views(read(f)[1]):
             zone.update(m.start() for m in ZONE8.finditer(v))
             ips.update(IP8.findall(v))
             conf.update(configs_findings(v))
