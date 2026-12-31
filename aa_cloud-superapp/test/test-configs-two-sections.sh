@@ -78,7 +78,7 @@ def members(g, s=''):
 want = {
     # #1623 one page, six top-level groups
     ('Launcher', ''): ['Launcher', '|', 'Quick Actions', 'UI', 'Folders', 'One-Hand', '|', 'Notify', '|', 'Configs'],  # the | separates One-Hand from Notify; #1943 | Configs opens the Launcher page
-    ('Network', ''):  ['NG Firewall', '|', 'Wi-Fi', 'Bluetooth', 'DNS', 'VPN', '|', 'Firewall', 'OS Perms', '|', 'Webserver', 'Proxy'],  # #1737 individual icons again (the #1719 unified Network page is retired into the NG Firewall hub)
+    ('Network', ''):  ['NG Firewall', '|', 'Wi-Fi', 'Bluetooth', 'DNS Local Router', 'VPN', '|', 'Firewall', 'OS Perms', '|', 'Webserver', 'Proxy'],  # #1737 individual icons again (the #1719 unified Network page is retired into the NG Firewall hub)
     ('Apps', ''):     ['Store', '|', 'Profile'],  # #1755 Account moved here from Configs
     ('Dev', ''):      ['X-Ray Device', 'Watchdog', '|', 'Logcat Fleet', 'Obsv Logs'],   # #2209 MOVE from the C3 group (X-Ray Device and Watchdog under Dev; Logcat Fleet stays until Cloud C3 ships its Obsv > Logs)
     ('Fleet', ''):    ['Peer Control', '|', 'Buds', 'Watch', 'Ring', 'Others'],   # #2209 Peer Control moved here from C3; the four paired-device pages are new
@@ -460,7 +460,7 @@ want = ['P:DEVICE',   # #2209 DEVICE: Apps, Launcher, Network, Dev; CLOUD: Fleet
         'H:LAUNCHER',
         'Launcher[ic_apps]', '|[None]', 'Quick Actions[ic_home]', 'UI[ic_ctl_brightness]', 'Folders[ic_p_folder]', 'One-Hand[ic_onehand]', '|[None]', 'Notify[ic_rss]', '|[None]', 'Configs[ic_act_settings]',   # #1943 | Configs opens the Launcher page
         'H:NETWORK',
-        'NG Firewall[ic_act_shield]', '|[None]', 'Wi-Fi[ic_wifi]', 'Bluetooth[ic_bluetooth]', 'DNS[ic_world]', 'VPN[ic_wg]', '|[None]',   # #1737 individual icons again; the NG Firewall hub opens a page listing them
+        'NG Firewall[ic_act_shield]', '|[None]', 'Wi-Fi[ic_wifi]', 'Bluetooth[ic_bluetooth]', 'DNS Local Router[ic_world]', 'VPN[ic_wg]', '|[None]',   # #1737 individual icons again; the NG Firewall hub opens a page listing them
         'Firewall[ic_lock]', 'OS Perms[ic_act_key]', '|[None]', 'Webserver[ic_web]', 'Proxy[ic_ctl_mobile_data]',   # the ADB Shell icon stays removed (#1719); Apps Access is hidden
         'H:DEV',
         'X-Ray Device[ic_monitor_heart]', 'Watchdog[ic_watchtower]', '|[None]', 'Logcat Fleet[ic_p_logs]', 'Obsv Logs[ic_p_c3_reports]',
@@ -477,7 +477,7 @@ else:
     print('rendered != spec: ' + ' | '.join(l for l in difflib.unified_diff(want, out, lineterm='', n=0)
                                            if l[:1] in '+-' and l[:3] not in ('+++', '---')))
 PY
-)" "grid = LAUNCHER[Launcher | Quick Actions,UI,Folders,One-Hand | Notify | Configs] NETWORK[NG Firewall | Wi-Fi,Bluetooth,DNS,VPN | Firewall,OS Perms | Webserver,Proxy] APPS[Store | Account] C3[Cloudy C3 | Peer Control | Watchdog,X-Ray Device,Logcat Fleet] ACTIONS[Update All,KDE Connect,Animations,Sync Clipboard,Saving Mode,Focus Mode] (#1623)"
+)" "grid = LAUNCHER[Launcher | Quick Actions,UI,Folders,One-Hand | Notify | Configs] NETWORK[NG Firewall | Wi-Fi,Bluetooth,DNS Local Router,VPN | Firewall,OS Perms | Webserver,Proxy] APPS[Store | Account] C3[Cloudy C3 | Peer Control | Watchdog,X-Ray Device,Logcat Fleet] ACTIONS[Update All,KDE Connect,Animations,Sync Clipboard,Saving Mode,Focus Mode] (#1623)"
 
 echo "== T12: THE AI PAGE IS GONE, not hidden — no route, target or tile names it (#723) =="
 # Deleting a declaration and leaving its door behind is the dead-tile failure:

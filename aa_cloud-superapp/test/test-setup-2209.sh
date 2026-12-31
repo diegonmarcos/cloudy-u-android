@@ -51,7 +51,7 @@ C3_SECTIONS = {s['id'] for s in c3bj['ui']['sections'] if not s.get('pages')}   
 C3_PAGES = {x for s in c3bj['ui']['sections'] for x in _walk(s['id'], s.get('pages', []))}
 # the Setup + Launcher pages of the layout before #2209 (id, label): all must still be declared on the Configs page
 OLD_PAGES = [('launcher-hub', 'Launcher'), ('controls', 'Quick Actions'), ('panels-ui', 'UI'), ('app-folders', 'Folders'), ('onehand', 'One-Hand'), ('notify', 'Notify'),
-             ('ng-firewall', 'NG Firewall'), ('wifi', 'Wi-Fi'), ('bluetooth', 'Bluetooth'), ('dns', 'DNS'), ('wg', 'VPN'), ('firewall', 'Firewall'), ('os-perms', 'OS Perms'),
+             ('ng-firewall', 'NG Firewall'), ('wifi', 'Wi-Fi'), ('bluetooth', 'Bluetooth'), ('dns', 'DNS Local Router'), ('wg', 'VPN'), ('firewall', 'Firewall'), ('os-perms', 'OS Perms'),
              ('webserver', 'Webserver'), ('proxy', 'Proxy'), ('store', 'Store'), ('profile', 'Profile'), ('c3', 'Cloudy C3'), ('kde', 'Peer Control'),
              ('c3-watchdog', 'Watchdog'), ('xray', 'X-Ray Device'), ('logcat-fleet', 'Logcat Fleet'), ('profile-app', 'Profile'), ('perms', 'Perms'),
              ('agents-watchdog', 'Agents'), ('logcat', 'Logcat app'), ('xray-app', 'X-Ray App'), ('app-about', 'About')]
