@@ -8,6 +8,9 @@
     <application
         android:label="Cloud Lib Rootfs Nixdroid"
         android:allowBackup="false"
-        android:hasCode="false" />
+        android:hasCode="false">
+        <!-- Adopt feature flag: a payload APK links no libs:core, so it declares it itself. -->
+        <meta-data android:name="com.diegonmarcos.cloud.feature.ADOPT" android:value="true" />
+    </application>
 
 </manifest>
