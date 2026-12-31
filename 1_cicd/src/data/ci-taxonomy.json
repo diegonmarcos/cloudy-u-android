@@ -568,13 +568,12 @@
    "vm-arch-guard.yml": "GUARDS/Repo rules"
   },
   "cloudy-u-desktop": {
-   "c3-store.yml": "PIPELINE/Ship",
    "jev-hooks-tests.yml": "TESTS/Unit & contract",
    "leak-scan.yml": "SEC/Secrets & leaks",
+   "linux-apps-guard.yml": "GUARDS/Repo rules",
    "meta-lint.yml": "PIPELINE/Lint",
    "readme-check.yml": "GUARDS/Repo rules",
    "ship-builders.yml": "PIPELINE/Build",
-   "ship-cloud-terminal.yml": "PIPELINE/Ship",
    "ship-containers.yml": "PIPELINE/Ship",
    "update-flake-hashes.yml": "TESTS/Unit & contract"
   }

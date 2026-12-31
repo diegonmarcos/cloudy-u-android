@@ -26,6 +26,14 @@ class NoExternalBrowserTest {
         assertEquals(emptyList<String>(), offences(all))
     }
 
+    /** The Wayback copy, once a browser hand-off, still opens: in the view the world is in, on the phone and on the web. */
+    @Test fun theWaybackCopyOpensInTheSameView() {
+        val all = sources()
+        fun source(name: String) = all.getValue(all.keys.first { it.endsWith(name) })
+        assertTrue("the offline card lost Wayback", source("GalaxyPage.kt").contains("web?.loadUrl(w.wayback)"))
+        assertTrue("the web frame lost Wayback", source("SeamsWasm.kt").contains("Frame(if (wayback) w.wayback else"))
+    }
+
     /** The mutants: each planted hand-off turns the guard red. */
     @Test fun aPlantedHandOffIsCaught() {
         val all = sources()
