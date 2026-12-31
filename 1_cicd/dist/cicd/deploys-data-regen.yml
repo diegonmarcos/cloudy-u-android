@@ -46,12 +46,12 @@ jobs:
         run: |
           set -euo pipefail
           deps="$RUNNER_TEMP/repos"; mkdir -p "$deps"
-          for repo in cloudy-t-infra cloudy-u-containers cloudy-h-webapps-mob cloudy-h-webapps-desk cloudy-u-desktop _front-html___; do
+          for repo in cloudy-t-infra cloudy-u-containers cloudy-h-webapps-mob cloudy-h-webapps-desk cloud-me-pub-stack _front-html___; do
             git clone -q --depth 1 "https://github.com/diegonmarcos/$repo.git" "$deps/$repo"
           done
           python3 -c 'import yaml' 2>/dev/null || pip install --quiet pyyaml
           engines=(--repo "cloudy-u-android=$GITHUB_WORKSPACE")
-          for repo in cloudy-t-infra cloudy-u-containers cloudy-h-webapps-mob cloudy-h-webapps-desk cloudy-u-desktop; do
+          for repo in cloudy-t-infra cloudy-u-containers cloudy-h-webapps-mob cloudy-h-webapps-desk cloud-me-pub-stack; do
             engines+=(--repo "$repo=$deps/$repo")
           done
           python3 ac_cloud-c3/data/gen_deploy_engines.py "${engines[@]}"
