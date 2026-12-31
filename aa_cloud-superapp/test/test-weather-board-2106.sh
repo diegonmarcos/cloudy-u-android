@@ -45,7 +45,7 @@ if "import com.diegonmarcos.superapp.uikit.KitSegmented" not in board: print("D2
 if "CHARTS -> WeatherChartsView.Charts(m, seaFetch, onRetrySea)" not in board: print("D2 the Charts section does not draw WeatherChartsView")
 if view.count("OpsTimeChart(") < 3 or "import com.diegonmarcos.superapp.ops.charts.OpsTimeChart" not in view: print("D2 the charts are not the shared OpsTimeChart")
 if re.search(r'\bCanvas\(', view): print("D2 the Charts section draws its own Canvas instead of the shared chart")
-kit = os.path.join(app, "..", "ab_cloud-libs-shared/libs/ops/src/main/java/com/diegonmarcos/superapp/ops/charts/OpsTimeChart.kt")
+kit = os.path.join(app, "..", "ab_cloud-libs-shared/libs/ops/src/commonMain/kotlin/com/diegonmarcos/superapp/ops/charts/OpsTimeChart.kt")
 if not os.path.isfile(kit) or "fun OpsTimeChart(" not in open(kit).read(): print("D2 libs:ops OpsTimeChart is missing")
 # D3
 src = bw.get("sources", [])
@@ -79,11 +79,11 @@ PY
 }
 out=$(check "$APP"); if [ -z "$out" ]; then ok "D1-D5 sections and metrics declared and drawn in order, shared segment and chart, sources, job and store, strings"; else bad "$out"; fi
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
-mut() { rm -rf "$T/w"; mkdir -p "$T/w/app/app/src/main/res/values" "$T/w/app/app/src/main/res/values-es" "$T/w/ab_cloud-libs-shared/libs/ops/src/main/java/com/diegonmarcos/superapp/ops/charts"
+mut() { rm -rf "$T/w"; mkdir -p "$T/w/app/app/src/main/res/values" "$T/w/app/app/src/main/res/values-es" "$T/w/ab_cloud-libs-shared/libs/ops/src/commonMain/kotlin/com/diegonmarcos/superapp/ops/charts"
   for f in $FILES; do mkdir -p "$T/w/app/$D/$(dirname "$f")"; cp "$APP/$D/$f" "$T/w/app/$D/$f"; done
   cp "$APP/build.json" "$T/w/app/build.json"; cp "$APP/app/src/main/res/values/strings.xml" "$T/w/app/app/src/main/res/values/"
   cp "$APP/app/src/main/res/values-es/strings.xml" "$T/w/app/app/src/main/res/values-es/"
-  cp "$ROOT/ab_cloud-libs-shared/libs/ops/src/main/java/com/diegonmarcos/superapp/ops/charts/OpsTimeChart.kt" "$T/w/ab_cloud-libs-shared/libs/ops/src/main/java/com/diegonmarcos/superapp/ops/charts/"
+  cp "$ROOT/ab_cloud-libs-shared/libs/ops/src/commonMain/kotlin/com/diegonmarcos/superapp/ops/charts/OpsTimeChart.kt" "$T/w/ab_cloud-libs-shared/libs/ops/src/commonMain/kotlin/com/diegonmarcos/superapp/ops/charts/"
   python3 -c "$3" "$T/w/$2"; r=$(check "$T/w/app"); if [ -n "$r" ]; then ok "mutation red: $1"; else bad "mutation stayed green: $1"; fi; }
 rep() { echo "import sys;p=sys.argv[1];s=open(p).read();assert '$1' in s, 'anchor';open(p,'w').write(s.replace('$1','$2',1))"; }
 mut "Charts before Maps in the code" "app/$D/boards/weather/WeatherBoard.kt" "$(rep 'listOf(TABLES, MAPS, CHARTS)' 'listOf(TABLES, CHARTS, MAPS)')"

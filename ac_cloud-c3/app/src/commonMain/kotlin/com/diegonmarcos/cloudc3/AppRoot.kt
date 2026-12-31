@@ -39,6 +39,8 @@ import com.diegonmarcos.fleet.platform.WebHost
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import com.diegonmarcos.cloudc3.cloud.C3Clock
+import com.diegonmarcos.cloudc3.pages.Alerts
+import com.diegonmarcos.cloudc3.pages.AlertsWebPage
 import com.diegonmarcos.cloudc3.cloud.C3Data
 import com.diegonmarcos.cloudc3.cloud.C3Doc
 import com.diegonmarcos.cloudc3.cloud.C3Http
@@ -97,6 +99,9 @@ import com.diegonmarcos.superapp.uikit.KitPalette
 import com.diegonmarcos.superapp.uikit.LocalKitPalette
 
 /** #2358 the pages this root draws (build.json::web.screens_on_web names them), each as the page mark the parity run reads. */
+/** Obsv > Alerts: the section each declared Channels page lists. */
+private val ALERT_PAGES: Map<String, String> by lazy { Alerts.decl(Declarations.uiSectionsJson).pages.associate { it.id to it.section } }
+
 private val PAGE_MARKS: Map<String, Modifier> by lazy {
     mapOf(
     "home" to Modifier.fleetPage("home"),
@@ -252,7 +257,7 @@ private val PAGE_MARKS: Map<String, Modifier> by lazy {
         // #2495 AGI > Self Healing: the three former agent apps and the design
         (listOf("agi_healing_system", "self_healing", "agi_healing_watchdog", "agi_healing_watchtower") + MorpheusTab.entries.map { it.page }).associateWith { Modifier.fleetPage(it) } +
         // #2490 AGI > Models, Context, Memory and Agents
-        (AGI_PAGES + BOARDS.keys).associateWith { Modifier.fleetPage(it) } +
+        (AGI_PAGES + BOARDS.keys + ALERT_PAGES.keys).associateWith { Modifier.fleetPage(it) } +
         // the API pages: their ids are declared in data/api_providers.json
         Declarations.apiProviders.groups.associate { it.page to Modifier.fleetPage(it.page) }
 }
@@ -476,6 +481,7 @@ private fun SinglePage(pageId: String, platform: AppPlatform, live: FleetLive, o
         "topo_svc_mail_map" -> OpsMapPage("mail", live)
         "plugins" -> OpsMapPage("hier_plugins", live)
         "obs_logs" -> OpsLogsPage(live)
+        in ALERT_PAGES -> AlertsWebPage(ALERT_PAGES.getValue(pageId), platform, live)
         "stores_deployments", "stores_deploy_actions", "stores_wasm", "stores_js", "stores_bin_apk", "stores_bin_deb" -> Deploys(pageId, platform, live)
         "general", "perms", "about" -> platformConfigsPage(pageId) { go("build") }
         "build" -> WebBuild(platform)

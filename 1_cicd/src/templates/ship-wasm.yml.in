@@ -138,7 +138,7 @@ jobs:
             gh release create "$TAG" --title "$TAG" --target "$GITHUB_SHA" \
               --notes "Rolling release — overwritten on every main push." --latest
           fi
-          gh release upload "$TAG" "$ASSET" "$ASSET.sha256" --clobber
+          sh 1_cicd/dist/scripts/cloud-android-release-swap.sh "$TAG" "$ASSET" "$ASSET.sha256"
           names="$(gh release view "$TAG" --json assets --jq '.assets[].name')"
           echo "$names" | grep -qxF "$(basename "$ASSET")" \
             || { echo "::error::gh-release: $(basename "$ASSET") missing on $TAG after upload"; exit 1; }

@@ -48,7 +48,7 @@
   "1_cicd/src/scripts/cloud-notes-engine.sh": 4,
   "1_cicd/src/scripts/cloud-termux-fork-engine.sh": 9,
   "1_cicd/src/templates/ship-source-prebuilt-engine.yml.in": 4,
-  "1_cicd/src/templates/ship-wasm.yml.in": 3,
+  "1_cicd/src/templates/ship-wasm.yml.in": 2,
   "1_cicd/src/cicd/ship-cloud-inbox.yml": 2
  }
 }
