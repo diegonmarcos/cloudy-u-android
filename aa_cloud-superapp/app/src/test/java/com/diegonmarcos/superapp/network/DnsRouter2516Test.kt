@@ -1,10 +1,16 @@
 package com.diegonmarcos.superapp.network
 
+import android.app.Application
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = Application::class)
 class DnsRouter2516Test {
     private val d = FleetDns.decl
     private val fleet = d.meshResolvers
