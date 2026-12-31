@@ -89,7 +89,7 @@ class MemoryParity2490Test {
         }
         compose.onNodeWithText("3 of 3 entries").assertExists()
         compose.onNodeWithText("[sealed] * Alpha").performClick()
-        compose.onNodeWithTag("memory-detail").assertExists()
+        compose.onNodeWithTag("memory-detail", useUnmergedTree = true).assertExists()
         compose.onNodeWithText("Ledger").performClick()
         compose.onNodeWithText("2 of 2 ledger lines (newest first)").assertExists()
         for (tab in listOf("Review", "Health", "Declarations")) { compose.onNodeWithText(tab).performClick(); compose.waitForIdle() }
