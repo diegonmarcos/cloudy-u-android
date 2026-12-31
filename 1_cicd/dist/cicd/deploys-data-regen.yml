@@ -2,7 +2,8 @@ name: "Data -> Cloud C3 Deploys pages declarations"
 
 # #2464 data/deploy_engines.json (Stores > Deploys > Actions, the run watcher) and data/webapps_declared.json (Webapps-Wasm, Webapps-JS)
 # are derived from this and the sibling public repos. Every six hours and on dispatch the job regenerates them and commits what moved.
-# STALENESS GUARD: a push that touches a generator or one of the two files must carry exactly what the generator emits, else red.
+# STALENESS GUARD: a push that touches a generator or one of its files must carry exactly what that generator emits, else red.
+# What a push does not touch can only have moved upstream (a sibling repo, a published wasm build): the job commits it before checking.
 # routing_decl.json and test/fixtures/routing (what DeclEditTest holds it against) are written by one generator run and committed together.
 
 on:
@@ -58,30 +59,45 @@ jobs:
             --builds "$deps/cloudy-h-webapps-mob/WebApps-Wasm/wasm-builds.json" --web "$deps/cloudy-h-webapps-mob" "$deps/cloudy-h-webapps-desk"
           # #2167 the DNS and Caddy declarations the app commits against: rewritten only when a declaration moved, not on every HEAD
           python3 ac_cloud-c3/data/gen_routing_decl.py --containers "$deps/cloudy-u-containers" --infra "$deps/cloudy-t-infra" --if-changed
-      - name: A push carries what the generator emits
-        if: github.event_name == 'push'
-        run: |
-          set -euo pipefail
-          git add -N ac_cloud-c3/test/fixtures/routing   # a fixture the generator adds counts as a difference
-          git diff --exit-code -- ac_cloud-c3/data/deploy_engines.json ac_cloud-c3/data/webapps_declared.json ac_cloud-c3/data/routing_decl.json ac_cloud-c3/test/fixtures/routing || {
-            echo "::error::deploy_engines.json, webapps_declared.json or routing_decl.json (or its test fixtures) is stale or hand-edited: dispatch this workflow, or run the data/gen_*.py"
-            exit 1
-          }
       - name: Commit what moved
-        if: github.event_name != 'push'
         env:
           GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
         run: |
           set -euo pipefail
-          f="ac_cloud-c3/data/deploy_engines.json ac_cloud-c3/data/webapps_declared.json ac_cloud-c3/data/routing_decl.json ac_cloud-c3/test/fixtures/routing"
-          if [ -z "$(git status --porcelain -- $f)" ]; then echo "declarations unchanged"; exit 0; fi
+          d=ac_cloud-c3/data
+          pushed=""
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            git fetch -q --depth=1 origin "$BEFORE" "$GITHUB_SHA"
+            pushed=$(git diff --name-only "$BEFORE" "$GITHUB_SHA")
+          fi
+          # a group whose generator or output the push carries is checked below; any other group moved upstream and is committed here
+          upstream=(); : > "$RUNNER_TEMP/pushed-outputs"
+          group() {
+            if grep -qE "$1" <<<"$pushed"; then printf '%s\n' "${@:2}" >> "$RUNNER_TEMP/pushed-outputs"; else upstream+=("${@:2}"); fi
+          }
+          group "^$d/(gen_deploy_engines\.py|deploy_engines\.json)$" $d/deploy_engines.json
+          group "^$d/(gen_webapps_decl\.py|webapps_declared\.json)$" $d/webapps_declared.json
+          group "^($d/(gen_routing_decl\.py|routing_decl\.json)$|ac_cloud-c3/test/fixtures/routing/)" $d/routing_decl.json ac_cloud-c3/test/fixtures/routing
+          git add -N ac_cloud-c3/test/fixtures/routing   # a fixture the generator adds counts as a difference
+          if [ "${#upstream[@]}" = 0 ] || [ -z "$(git status --porcelain -- "${upstream[@]}")" ]; then echo "declarations unchanged"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add $f
-          git commit -m "c3: Deploys pages declarations refreshed from the repos (#2464)"
-          routing=0; git diff --quiet HEAD~1 HEAD -- ac_cloud-c3/data/routing_decl.json || routing=1
+          git add -- "${upstream[@]}"
+          git commit -m "c3: Deploys pages declarations refreshed from the repos (#2464)" -- "${upstream[@]}"
+          routing=0; git diff --quiet HEAD~1 HEAD -- $d/routing_decl.json || routing=1
           git pull --rebase --autostash origin main
           git push origin HEAD:main
           if [ "$routing" = 1 ]; then
             gh api -X POST "repos/${GITHUB_REPOSITORY}/actions/workflows/ship-cloud-c3.yml/dispatches" -f ref=main -f 'inputs[create_release]=true' -f 'inputs[push_oras]=true'
           fi
+      - name: A push carries what the generator emits
+        if: github.event_name == 'push'
+        run: |
+          set -euo pipefail
+          mapfile -t own < "$RUNNER_TEMP/pushed-outputs"
+          if [ "${#own[@]}" = 0 ]; then echo "the push carries no generator or output"; exit 0; fi
+          git diff --exit-code -- "${own[@]}" || {
+            echo "::error::deploy_engines.json, webapps_declared.json or routing_decl.json (or its test fixtures) is stale or hand-edited: dispatch this workflow, or run the data/gen_*.py"
+            exit 1
+          }
