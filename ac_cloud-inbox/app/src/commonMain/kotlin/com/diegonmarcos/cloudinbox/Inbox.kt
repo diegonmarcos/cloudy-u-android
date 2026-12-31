@@ -172,8 +172,13 @@ class Inbox(
         mattermost = Mattermost(platform.http, s, bytes).also { it.sync() }
     }
 
+    /** Not through [run]: a success here must not clear what the sync before it had to say. */
     private suspend fun lookForVerification() {
-        run { verification = matrix?.trust()?.verification() }
+        try {
+            verification = matrix?.trust()?.verification()
+        } catch (e: ApiError) {
+            problem = e.message.orEmpty()
+        }
     }
 
     /** One turn of a running comparison: what the other side sent, and what it moved on. */
