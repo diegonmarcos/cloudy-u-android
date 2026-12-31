@@ -35,6 +35,9 @@ import java.net.InetAddress
  * is compiled but not yet the active engine. So the choice reaches the phone
  * through [WireGuardPrefs.toTunnelConfig], which every connect path calls.
  *
+ * #2516 (supersedes #741) While a tunnel is up, apps are handed ONE local resolver run by the engine
+ * ([pushRouter]); the preset decides where it asks ([routerSpec]).
+ *
  * #751 With the mesh DOWN the same engine still owns the slot: it carries an
  * explicit choice as a peerless tunnel ([meshDownConfig], pushed by
  * [syncMeshDown]) and raises it whenever the mesh goes down, so the fleet —
@@ -100,6 +103,10 @@ object FleetDns {
         val reach: DnsReach.Decl = DnsReach.Decl(),
         /** #2504 what Summary resolves by name and by IP (ui.dns.summary_urls). */
         val summaryUrls: List<DnsSummary.Url> = emptyList(),
+        /** #2516 the addresses apps are handed for the local DNS (ui.dns.router.address). */
+        val routerAddresses: List<String> = emptyList(),
+        /** #2516 server -> DoT certificate name (ui.dns.router.dot). */
+        val routerDot: Map<String, String> = emptyMap(),
     ) {
         fun preset(id: String?): Preset? = presets.firstOrNull { it.id == id }
         fun modeLabel(mode: String?): String = androidModes.firstOrNull { it.first == mode }?.second ?: (mode ?: "unset")
@@ -166,6 +173,8 @@ object FleetDns {
             },
             reach = DnsReach.parse(o.optJSONObject("reachability")),
             summaryUrls = DnsSummary.parse(o.optJSONArray("summary_urls")),
+            routerAddresses = o.optJSONObject("router")?.optJSONArray("address").strings(),
+            routerDot = o.optJSONObject("router")?.optJSONObject("dot")?.let { t -> t.keys().asSequence().associateWith { t.getString(it) } }.orEmpty(),
         )
     }
 
@@ -409,6 +418,41 @@ object FleetDns {
         return cfg.build()
     }
 
+    /**
+     * #2516 What the engine's local DNS does for [presetId] (netwg.LocalDnsRouter's spec), "" = off (Mirror, or a preset
+     * with nothing to ask). A private preset: fleet resolvers, then its fallbacks over DoT, then plain; with none ticked, the
+     * declared public resolvers in the clear (the #1979 failover, per lookup). A public preset: its own servers, after the
+     * fleet resolvers when the profile routes the mesh (#2014). Mesh names are only ever asked at the fleet resolvers.
+     */
+    fun routerSpec(d: Decl, presetId: String?, fallbacks: List<String>, fleet: List<String>, meshRouted: Boolean): String {
+        val p = effective(d, presetId)
+        if (p.kind == KIND_MIRROR || d.routerAddresses.isEmpty()) return ""
+        val private = p.kind == KIND_PRIVATE
+        val own = runCatching { presetServers(d, presetId, fallbacks, fleet) }.getOrDefault(emptyList()).filter { it !in fleet }
+        fun step(ip: String) = JSONObject().put("ip", ip)
+        val chain = (if (private || meshRouted) fleet.map { step(it).put("mesh", true) } else emptyList()) +
+            (if (private) own.mapNotNull { ip -> d.routerDot[ip]?.let { step(ip).put("tls", it) } } else emptyList()) +
+            own.ifEmpty { d.publicResolvers }.map { step(it) }
+        return JSONObject()
+            .put("address", JSONArray(d.routerAddresses))
+            .put("zones", JSONArray(d.meshZones + d.privateNames))
+            .put("chain", JSONArray(chain))
+            .put("timeoutMs", d.meshTimeoutMs)
+            .toString()
+    }
+
+    /** #2516 The local DNS the engine confirmed it runs: the addresses Android is handed; empty = off or an older engine. */
+    @Volatile var routed: List<String> = emptyList()
+        private set
+
+    /** #2516 Hand the engine the local DNS for this phone's choice. Blocks on the engine binder. */
+    fun pushRouter(ctx: Context) {
+        val p = Prefs(ctx)
+        val spec = routerSpec(decl, p.preset, p.fallbacks, fleetList(decl, WgState.prefs(ctx).interfaceDns), meshRouted(ctx))
+        val status = WgState.backend(ctx).setDnsRouter(spec)
+        routed = if (status != null && JSONObject(status).optBoolean("on")) decl.routerAddresses else emptyList()
+    }
+
     /** True when [name] sits in one of the fleet resolver's own zones (zone boundary, not a suffix match). */
     fun isMeshName(d: Decl, name: String): Boolean {
         val n = name.trimEnd('.').lowercase()
@@ -512,7 +556,8 @@ object FleetDns {
         val servers = queryPlan(decl, name, up, health.healthy, p.preset, p.fallbacks, p.chosen, fleet)
         val android = FleetDnsBridge.Route("Android system resolver ($label)")
         return when {
-            servers.isEmpty() -> FleetDnsBridge.mirror(label)
+            // #2516 the engine's local DNS does the routing: the bridge asks it, as every app does.
+            routed.isNotEmpty() || servers.isEmpty() -> FleetDnsBridge.mirror(label)
             // A mesh name while the mesh is up is the fleet resolver's to answer (hickory's split
             // horizon: vault.diegonmarcos.com → the gateway's mesh address). Android's resolver
             // races every server it holds and handed the PUBLIC address back first, so the
@@ -565,11 +610,15 @@ object FleetDns {
         d: Decl, presetId: String?, fallbacks: List<String>, chosen: Boolean, fleet: List<String>,
         meshUp: Boolean, idle: String, android: AndroidDns, engine: String, meshHealthy: Boolean = true, publicDns: Boolean = false,
         meshRouted: Boolean = false,
+        /** #2516 the local DNS addresses when the engine runs it: then they, not the preset's servers, are the promise. */
+        router: List<String> = emptyList(),
     ): Verdict {
         val p = effective(d, presetId)
         val actual = android.activeServers
         val needsConsent = !meshUp && chosen && p.kind != KIND_MIRROR &&
             idle.contains(BackendException.Reason.VPN_NOT_AUTHORIZED.name)
+        if (router.isNotEmpty() && android.onVpn && android.mode != "hostname" && actual.isNotEmpty() && router.containsAll(actual))
+            return Verdict(true, false, actual, actual, "${p.label} is in effect through the local DNS (${actual.joinToString(", ")})")
         val want = runCatching { promised(d, presetId, fallbacks, chosen, fleet, meshUp, meshHealthy, publicDns, meshRouted) }.getOrElse {
             return Verdict(false, needsConsent, emptyList(), actual, "${p.label} cannot be applied: ${it.message}")
         }
@@ -640,7 +689,7 @@ object FleetDns {
         val up = meshUp(ctx)
         val idle = WgState.backend(ctx).idleStatus()
         val a = readAndroid(ctx)
-        return Live(up, idle, a, verdict(decl, p.preset, p.fallbacks, p.chosen, fleetResolvers(ctx), up, idle, a, engineLabel(ctx), health.healthy, failover.publicMode, meshRouted(ctx)))
+        return Live(up, idle, a, verdict(decl, p.preset, p.fallbacks, p.chosen, fleetResolvers(ctx), up, idle, a, engineLabel(ctx), health.healthy, failover.publicMode, meshRouted(ctx), routed))
     }
 
     /** Dedupe key of the one alert this raises: re-raising replaces it, a good verdict withdraws it. */
@@ -657,6 +706,7 @@ object FleetDns {
      * and after the page's consent. Blocks: off the main thread.
      */
     fun syncAndCheck(ctx: Context, raiseNow: Boolean, settleMs: Long = 4_000): Verdict { return com.diegonmarcos.superapp.xray.EngineProfiler.time("network", "dns") {
+        runCatching { pushRouter(ctx) }.onFailure { android.util.Log.w("FleetDns", "local DNS not handed to the engine", it) }
         if (Prefs(ctx).chosen) runCatching { syncMeshDown(ctx, raiseNow) }
             .onFailure { android.util.Log.w("FleetDns", "mesh-down DNS not handed to the engine", it) }
         val until = System.currentTimeMillis() + settleMs

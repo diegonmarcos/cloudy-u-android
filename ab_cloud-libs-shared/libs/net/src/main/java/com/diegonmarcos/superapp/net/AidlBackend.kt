@@ -161,6 +161,13 @@ class AidlBackend(context: Context) : Backend {
     fun relayMissing(): String = if (!isEngineInstalled()) "Cloud-Lib-Net-Wg is not installed"
         else "the installed Cloud-Lib-Net-Wg predates the TCP/443 relay - update it from Store > Cloud Constellation > Libs"
 
+    /** #2516 [INetBackend.setDnsRouter] ("" = off): the engine's status, or null when it is absent or predates it. */
+    fun setDnsRouter(specJson: String): String? {
+        val r = remote() ?: return null
+        return runCatching { if (r.methods().contains("setDnsRouter")) r.setDnsRouter(specJson) else null }
+            .onFailure { Log.w(TAG, "local DNS not handed to the engine", it) }.getOrNull()
+    }
+
     private fun <T> relayCall(call: (INetBackend) -> T): T? {
         if (!hasRelay()) return null
         val r = remote() ?: return null

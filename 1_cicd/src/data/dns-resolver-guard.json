@@ -1,5 +1,5 @@
 {
-  "_doc": "#741 ONE RESOLVER FOR THE FLEET, enforced. The SuperApp's Configs > Mesh > DNS page decides where every name the phone looks up is answered (applied at its VPN by firestack; 'Mirror Android' passes through to Private DNS). An app inherits that choice only while it asks Android's resolver; a public server written into code, a resolv.conf naming one, a DNS-over-HTTPS client or a raw socket to :53 each answer from somewhere the menu never sees. 1_cicd/src/scripts/cloud-android-dns-resolver-guard.py reads every tracked file under the fleet's app and library trees and fails on any of the patterns below outside the two places allowed to talk DNS at all. Read by the guard and by its tester; nothing in either names a server or a path on its own.",
+  "_doc": "#741, superseded by #2516: ONE LOCAL DNS FOR THE FLEET, enforced. The VPN engine hands apps one resolver (netwg.LocalDnsRouter) and takes every plain lookup off the tunnel to it; the SuperApp's DNS page decides where that resolver asks. An app reaches it only while it asks Android's resolver; a public server written into code, a resolv.conf naming one, a DNS-over-HTTPS client or a raw socket to :53 each answer from somewhere the menu never sees. 1_cicd/src/scripts/cloud-android-dns-resolver-guard.py reads every tracked file under the fleet's app and library trees and fails on any of the patterns below outside the two places allowed to talk DNS at all. Read by the guard and by its tester; nothing in either names a server or a path on its own.",
   "_doc_scan": "Path prefixes of the fleet's own trees (apps, libraries, engines, terminal rootfs declarations). 1_cicd is not scanned: it is where this guard and its fixtures live.",
   "scan": ["aa_", "ab_", "ac_", "a_solutions/"],
   "_doc_skip": "Never read: build outputs, vendored dependency trees and binary or lock files, which are not code the fleet writes.",
@@ -59,6 +59,10 @@
   },
   "_doc_probe": "#758 the on-device half of this guard. Static rules can only say no code here brings its own resolver; whether the menu's choice actually reaches an app is read on the phone, from that app's own process, through the debug API every app gets from libs:devtools (linked by libs:core). AppDebugServer serves GET /api/net/dns (the default network for the app's uid, VPN or not, its DNS servers = the menu's upstreams under the SuperApp's VPN, Private DNS state) and GET /api/net/resolve?host= (Android's answer for that uid). Each entry is a file and the texts it must keep holding; losing one fails the guard, so the probe cannot be deleted or quietly turned into a second resolver (it must resolve with InetAddress, which is Android's).",
   "probe": [
+    {"path": "ab_cloud-libs-shared/libs/net-wg/src/main/java/com/wireguard/android/backend/GoBackend.java",
+     "must_contain": ["final boolean routed = engine == null && !dnsAddresses.isEmpty();", "builder.addDnsServer(address);", "wgDnsRouter(routed ? dnsPort : 0, dnsDirect);"]},
+    {"path": "ab_cloud-libs-shared/libs/net-wg/src/main/cpp/libwg-go/api-android.go",
+     "must_contain": ["dnsrouter.Wrap(tun, int(dnsPort), dnsDirect)"]},
     {"path": "ab_cloud-libs-shared/libs/devtools/src/main/java/com/diegonmarcos/superapp/devtools/AppDebugServer.kt",
      "must_contain": ["\"net/dns\" ->", "\"net/resolve\" ->", "InetAddress.getAllByName(host)", "cm?.getLinkProperties(it)", "NetworkCapabilities.TRANSPORT_VPN", "/api/net/dns", "/api/net/resolve"]},
     {"path": "ab_cloud-libs-shared/libs/devtools/src/main/AndroidManifest.xml",
