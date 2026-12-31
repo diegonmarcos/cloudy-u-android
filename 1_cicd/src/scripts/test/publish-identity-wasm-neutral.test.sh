@@ -70,6 +70,20 @@ echo 'fun platformZ() = 4' > "$F/ac_cloud-a/app/src/wasmJsMain/kotlin/Z.kt"; com
     || fail "M5 a wasm asset's own src/wasmJsMain is not in its identity (the page would never republish)"
 BASE="$TWINS"
 
+# #2503 the app's script naming a LIBRARY's src/wasmJsMain (its browser twins, compiled into the page) routes nothing of the app's own set
+echo "kotlin.sourceSets.wasmJsMain.kotlin.srcDir('../../ab_cloud-libs-shared/libs/kit/src/wasmJsMain/kotlin')" >> "$F/ac_cloud-a/app/build.gradle"; commit "name a library's twins"
+FOREIGN="$(ident)"
+echo 'fun platformZ() = 5' > "$F/ac_cloud-a/app/src/wasmJsMain/kotlin/Z.kt"; commit "edit the app twin"
+[ "$(ident)" = "$FOREIGN" ] && ok "another module's src/wasmJsMain in the app's script keeps the app's twins out of the APK identity" \
+    || fail "N6 naming a library's src/wasmJsMain hashed the app's own twins into the APK"
+# ...while the module's own set, named through its own directory, is routed in and counts
+echo "kotlin.srcDir('../app/src/wasmJsMain/kotlin')" >> "$F/ac_cloud-a/app/build.gradle"; commit "route the own twins in"
+OWN="$(ident)"
+echo 'fun platformZ() = 6' > "$F/ac_cloud-a/app/src/wasmJsMain/kotlin/Z.kt"; commit "edit the routed twin"
+[ "$(ident)" != "$OWN" ] && ok "M7 the module's own set named by a relative path still moves the identity" || fail "M7 a routed src/wasmJsMain was dropped"
+git -C "$F" -c user.email=t@t -c user.name=t revert --no-edit HEAD HEAD~1 HEAD~2 HEAD~3 >/dev/null
+BASE="$(ident)"
+
 # a Kotlin Multiplatform module (a hand-made web root) is MADE of its wasmJsMain: its own identity (no --paths-from) keeps it
 mkdir -p "$F/ac_cloud-a/web/src/wasmJsMain/kotlin"; printf 'plugins { alias(libs.plugins.kotlin.multiplatform) }\n' > "$F/ac_cloud-a/web/build.gradle.kts"
 echo 'fun main() {}' > "$F/ac_cloud-a/web/src/wasmJsMain/kotlin/Main.kt"

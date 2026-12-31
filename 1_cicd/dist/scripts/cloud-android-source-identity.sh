@@ -395,8 +395,10 @@ _test_sets() {
         m="${d%/src/*}"; ss="${d##*/}"
         files="$(git -C "$ROOT" ls-tree --name-only HEAD -- "$m/build.gradle" "$m/build.gradle.kts" 2>/dev/null)"
         [ -n "$files" ] || continue
+        # #2503: a path into ANOTHER module's set ('../../libs/x/src/wasmJsMain') routes nothing of this module's; '../<own dir>/src/<set>' still does
         printf '%s\n' "$files" | while IFS= read -r f; do git -C "$ROOT" show "HEAD:$f"; done \
-            | grep -v '^[[:space:]]*\(//\|\*\|/\*\)' | grep -qE "src/$ss([^A-Za-z0-9_]|\$)" && continue
+            | grep -v '^[[:space:]]*\(//\|\*\|/\*\)' | sed -E "s#(\.\./)+${m##*/}/src/#src/#g; s#['\"]\.\./[^'\"]*src/$ss[^'\"]*['\"]##g" \
+            | grep -qE "src/$ss([^A-Za-z0-9_]|\$)" && continue
         # a Kotlin Multiplatform module (a wasm web root) is MADE of its wasmJsMain: only an Android module's wasmJsMain is a twin set
         if [ "$ss" = wasmJsMain ]; then
             printf '%s\n' "$files" | while IFS= read -r f; do git -C "$ROOT" show "HEAD:$f"; done \
