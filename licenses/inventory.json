@@ -9672,14 +9672,14 @@
   "maven:com.google.crypto.tink:tink-android": {
    "kind": "maven",
    "declared_in": [
+    "ac_cloud-inbox/app/build.gradle",
     "ac_cloud-matrix/gradle/libs.versions.toml"
    ],
-   "version": "1.21.0",
-   "scope": "catalog",
+   "version": "1.8.0",
+   "scope": "shipped",
    "licence": "Apache-2.0",
-   "licence_source": "POM 1.21.0",
-   "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
-   "within_upstream_module": "matrix"
+   "licence_source": "POM 1.8.0",
+   "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "maven:com.google.dagger:hilt-android": {
    "kind": "maven",

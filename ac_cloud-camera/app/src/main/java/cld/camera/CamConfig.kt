@@ -383,7 +383,7 @@ class CamConfig(private val mActivity: MainActivity) {
     var videoQuality: Quality = SettingValues.Default.VIDEO_QUALITY
         get() {
             return if (modePref.contains(videoQualityKey)) {
-                mActivity.settingsDialog.titleToQuality(
+                mActivity.viewSettings.titleToQuality(
                     modePref.getString(videoQualityKey, "")!!
                 )
             } else {
@@ -391,7 +391,7 @@ class CamConfig(private val mActivity: MainActivity) {
             }
         }
         set(value) {
-            val option = mActivity.settingsDialog.videoQualitySpinner.selectedItem as String
+            val option = checkNotNull(mActivity.viewSettings.state.videoQuality)
 
             modePref.edit {
                 putString(videoQualityKey, option)
@@ -424,7 +424,7 @@ class CamConfig(private val mActivity: MainActivity) {
             }
 
             imageCapture?.flashMode = flashMode
-            mActivity.settingsDialog.updateFlashMode()
+            mActivity.viewSettings.updateFlashMode()
         }
 
     var focusTimeout = 5L
@@ -486,26 +486,33 @@ class CamConfig(private val mActivity: MainActivity) {
 
     var includeAudio: Boolean
         get() {
-            return mActivity.settingsDialog.includeAudioToggle.isChecked
+            return mActivity.viewSettings.state.includeAudio
         }
         set(value) {
             val editor = commonPref.edit()
             editor.putBoolean(SettingValues.Key.INCLUDE_AUDIO, value)
             editor.apply()
 
-            mActivity.settingsDialog.includeAudioToggle.isChecked = value
+            if (mActivity.viewSettings.state.includeAudio != value) {
+                mActivity.viewSettings.state.includeAudio = value
+                mActivity.viewSettings.onIncludeAudioChanged()
+            }
         }
 
     var enableEIS: Boolean
         get() {
-            return mActivity.settingsDialog.enableEISToggle.isChecked
+            return mActivity.viewSettings.state.enableEis
         }
         set(value) {
             val editor = commonPref.edit()
             editor.putBoolean(SettingValues.Key.ENABLE_EIS, value)
             editor.apply()
 
-            mActivity.settingsDialog.enableEISToggle.isChecked = value
+            // a changed value takes effect by binding the camera again
+            if (mActivity.viewSettings.state.enableEis != value) {
+                mActivity.viewSettings.state.enableEis = value
+                startCamera(true)
+            }
         }
 
     var enableZsl: Boolean
@@ -686,7 +693,7 @@ class CamConfig(private val mActivity: MainActivity) {
 
     var requireLocation: Boolean = false
         get() {
-            return mActivity.settingsDialog.locToggle.isChecked
+            return mActivity.viewSettings.state.geoTagging
         }
         set(value) {
             mActivity.locationCamConfigChanged(value)
@@ -699,7 +706,7 @@ class CamConfig(private val mActivity: MainActivity) {
                 }
             }
 
-            mActivity.settingsDialog.locToggle.isChecked = value
+            mActivity.viewSettings.state.geoTagging = value
 
             field = value
         }
@@ -717,8 +724,8 @@ class CamConfig(private val mActivity: MainActivity) {
                 putBoolean(SettingValues.Key.SELF_ILLUMINATION, value)
             }
 
-            mActivity.settingsDialog.selfIlluminationToggle.isChecked = value
-            mActivity.settingsDialog.selfIllumination()
+            mActivity.viewSettings.state.selfIllumination = value
+            mActivity.viewSettings.selfIllumination()
         }
 
     private fun getString(@StringRes id: Int) = mActivity.getString(id)
@@ -760,7 +767,7 @@ class CamConfig(private val mActivity: MainActivity) {
             }
 
             if (isVideoMode) {
-                mActivity.settingsDialog.reloadQualities()
+                mActivity.viewSettings.reloadQualities()
             }
 
             if (lensFacing == CameraSelector.LENS_FACING_FRONT) {
@@ -792,7 +799,7 @@ class CamConfig(private val mActivity: MainActivity) {
             SettingValues.Default.SELF_ILLUMINATION
         )
 
-        mActivity.settingsDialog.showOnlyRelevantSettings()
+        mActivity.viewSettings.showOnlyRelevantSettings()
     }
 
     fun loadSettings() {
@@ -895,11 +902,11 @@ class CamConfig(private val mActivity: MainActivity) {
             SettingValues.Default.GRID_TYPE_INDEX
         )]
 
-        mActivity.settingsDialog.updateGridToggleUI()
+        mActivity.viewSettings.updateGrid()
 
         commonPref.getString(SettingValues.Key.FOCUS_TIMEOUT, SettingValues.Default.FOCUS_TIMEOUT)
             ?.let {
-                mActivity.settingsDialog.updateFocusTimeout(it)
+                mActivity.viewSettings.updateFocusTimeout(it)
             }
 
         aspectRatio = commonPref.getInt(
@@ -1310,7 +1317,7 @@ class CamConfig(private val mActivity: MainActivity) {
     }
 
     // The quality labels shown in the settings spinner, so that a message about a quality can
-    // name it exactly the way the user picked it (see SettingsDialog.getTitleFor).
+    // name it exactly the way the user picked it (see ViewSettings.titleFor).
     private fun describeQualityFeature(feature: GroupableFeature): String? = when (feature) {
         GroupableFeatures.UHD_RECORDING -> "2160p (UHD)"
         GroupableFeatures.FHD_RECORDING -> "1080p (FHD)"
@@ -1805,7 +1812,7 @@ class CamConfig(private val mActivity: MainActivity) {
 
         camera?.cameraInfo?.exposureState?.let { mActivity.exposureBar.setExposureConfig(it) }
 
-        mActivity.settingsDialog.torchToggle.isChecked = false
+        mActivity.viewSettings.state.torch = false
 
         // Focus camera on touch/tap
         mActivity.previewView.setOnTouchListener(mActivity)
