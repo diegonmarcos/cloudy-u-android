@@ -104,10 +104,10 @@ if list(dict.fromkeys(d["group"] for d in _det if d["tab"] == "trk-health")) != 
 if [d["id"] for d in _det if d["group"] == "Trackers"] != ["tracked", "activities", "bodycomp", "hr", "sleep"] or \
    [d["id"] for d in _det if d["group"] == "Plan"] != ["home", "bio", "circadian", "biomarkers", "timeline", "objectives", "matrix", "culinary", "clash", "thermal", "hemo", "shop", "dossier", "workout"]:
     bad("tree", "Pers > Trackers > Health does not hold the 5 Trackers and 14 Plan pages in their old order")
-if labels(secs.get("prof", {}).get("pages", [])) != [("prof-professional", "Professional"), ("prof-linkedin", "LinkedIn"), ("prof-portfolio", "Portfolio"), ("prof-developer", "Developer"), ("prof-cv", "CV"), ("leafy", "Leaf.y"), ("nexus", "Nexus.z"), ("stark", "Stark.x"), ("terrariumsai", "TerrariumSai"), ("contact-vcard-professional", "VCard Professional"), ("contact-websites", "Websites")] or \
+if labels(secs.get("prof", {}).get("pages", [])) != [("prof-professional", "Professional"), ("prof-linkedin", "LinkedIn"), ("prof-portfolio", "Portfolio"), ("prof-developer", "Developer"), ("prof-cv", "CV"), ("leafy", "Leaf.y"), ("nexus", "Nexus.z"), ("stark", "Stark.x"), ("terrariumsai", "TerrariumSai"), ("kombuchaspirits", "KOMbucha&Spirits"), ("wellness-retreats", "Wellness&Retreats"), ("creativelab-sauna", "CreativeLab&Sauna"), ("education-sustainability", "Education & Sustainability"), ("contact-vcard-professional", "VCard Professional"), ("contact-websites", "Websites")] or \
    secs.get("prof", {}).get("nav_mode") != "horizontal_two_rows" or \
-   [(g["id"], g["label"], g["pages"]) for g in secs.get("prof", {}).get("groups", [])] != [("profiles", "Profiles", ["prof-professional", "prof-linkedin", "prof-portfolio", "prof-developer", "prof-cv"]), ("companies", "LLCs", ["leafy", "nexus", "stark", "terrariumsai"]), ("contact", "Contact", ["contact-vcard-professional", "contact-websites"])]:
-    bad("tree", "Prof is not the rows Profiles (Professional, LinkedIn, Portfolio, Developer, CV as direct tabs), LLCs (Leaf.y, Nexus.z, Stark.x) (#2022), Contact (VCard Professional, Websites) (#2035)")
+   [(g["id"], g["label"], g["pages"]) for g in secs.get("prof", {}).get("groups", [])] != [("profiles", "Profiles", ["prof-professional", "prof-linkedin", "prof-portfolio", "prof-developer", "prof-cv"]), ("companies", "Designers", ["leafy", "nexus", "stark"]), ("products", "Products", ["terrariumsai", "kombuchaspirits"]), ("experiences", "Experiences", ["wellness-retreats", "creativelab-sauna"]), ("ngo", "NGO", ["education-sustainability"]), ("contact", "Contact", ["contact-vcard-professional", "contact-websites"])]:
+    bad("tree", "Prof is not the rows Profiles (Professional, LinkedIn, Portfolio, Developer, CV as direct tabs), Designers (Leaf.y, Nexus.z, Stark.x) (#2022), Products, Experiences, NGO (#2505), Contact (VCard Professional, Websites) (#2035)")
 if "prof-web" in set(ids(secs.get("prof", {}).get("pages"))) or ren.get("pages", {}).get("prof/prof-web") != "prof/prof-professional":
     bad("tree", "#2022 the prof-web container is declared again, or prof/prof-web does not resolve to prof/prof-professional")
 for _gone in ("prof-profiles", "professional", "work", "study", "cv", "roadmap"):
@@ -510,11 +510,11 @@ mutant parity "a page is dropped from the #2048 before-list" "$J \"import json;f
 mutant parity "a former Proj container loses its route (#2048)" "$J \"$BJ;U['renamed']['pages']['proj/pj-cg']='lnktree/pj-gone';$W_\""
 mutant parity "Prof > LinkedIn (the old Lnktree Professional) embeds another page (#2048)" "sed -i 's#mySocials/linkedin.html#mySocials/orkut.html#' data/ui/prof/prof-linkedin.json"
 mutant tree "the Prof Contact row is dropped (#2035)" "$J \"$BJ;S['prof']['groups'].pop();$W_\""
-mutant tree "the Prof Contact row is before LLCs (#2035)" "$J \"$BJ;g=S['prof']['groups'];g.insert(1,g.pop());$W_\""
+mutant tree "the Prof Contact row is before NGO (#2035)" "$J \"$BJ;g=S['prof']['groups'];g.insert(1,g.pop());$W_\""
 mutant tree "a vCard page embeds another URL (#2019)" "sed -i 's#vcard-personal.html#vcard-professional.html#' data/ui/pers/pers-vcard-personal.json"
 mutant renamed "the QR Codes alias is gone (#2019)" "$J \"$BJ;U['renamed']['pages'].pop('lnktree/qrcode');$W_\""
 mutant tree "Prof is one row again (#2022)" "$J \"$BJ;S['prof'].pop('nav_mode');$W_\""
-mutant tree "Companies is not relabelled LLCs (#2022)" "$J \"$BJ;S['prof']['groups'][1]['label']='Companies';$W_\""
+mutant tree "Designers falls back to LLCs (#2505)" "$J \"$BJ;S['prof']['groups'][1]['label']='Companies';$W_\""
 mutant tree "the Profiles container is back (#2022)" "$J \"$BJ;S['prof']['pages'].insert(0,{'id':'prof-web','label':'Profiles','icon':'ic_nav_me'});$W_\""
 mutant tree "the old prof-web container route stops resolving (#2022)" "$J \"$BJ;U['renamed']['pages'].pop('prof/prof-web');$W_\""
 mutant tree "DMs is back in the Pers Profiles row (#2022)" "$J \"$BJ;S['pers']['groups'][0]['pages'].insert(1,'dms-top');$W_\""

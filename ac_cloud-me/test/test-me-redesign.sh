@@ -224,9 +224,9 @@ _PJ = ["pj-home", "pj-repos", "pj-unix", "pj-cg", "pj-capital", "pj-hardtech", "
 if "lnktree" not in ui.get("bottom_nav", []) or [p["id"] for p in _lt.get("pages", [])] != ["lt-lnktree-site"] + _PJ + ["lt-" + x for x in ["area-unix", "area-cg", "area-capital", "area-hardtech", "area-lecole42", "area-front"]]:
     bad("pages", "the Lnktree bottom-nav entry is not the site, the former Proj pages and the six area trees (#2048)")
 _pf = secs.get("prof", {})
-if [p["id"] for p in _pf.get("pages", [])] != ["prof-professional", "prof-linkedin", "prof-portfolio", "prof-developer", "prof-cv"] + ["leafy", "nexus", "stark", "terrariumsai"] + ["contact-vcard-professional", "contact-websites"] or \
-   {g["id"]: g["pages"] for g in _pf.get("groups", [])} != {"profiles": ["prof-professional", "prof-linkedin", "prof-portfolio", "prof-developer", "prof-cv"], "companies": ["leafy", "nexus", "stark", "terrariumsai"], "contact": ["contact-vcard-professional", "contact-websites"]}:
-    bad("pages", "Prof is not Profiles (Professional, LinkedIn, Portfolio, Developer, CV) | LLCs (Leaf.y, Nexus.z, Stark.x) | Contact (VCard Professional, Websites) (#2022 rows; #1937 More removed; #2035 Contact)")
+if [p["id"] for p in _pf.get("pages", [])] != ["prof-professional", "prof-linkedin", "prof-portfolio", "prof-developer", "prof-cv"] + ["leafy", "nexus", "stark", "terrariumsai", "kombuchaspirits", "wellness-retreats", "creativelab-sauna", "education-sustainability"] + ["contact-vcard-professional", "contact-websites"] or \
+   {g["id"]: g["pages"] for g in _pf.get("groups", [])} != {"profiles": ["prof-professional", "prof-linkedin", "prof-portfolio", "prof-developer", "prof-cv"], "companies": ["leafy", "nexus", "stark"], "products": ["terrariumsai", "kombuchaspirits"], "experiences": ["wellness-retreats", "creativelab-sauna"], "ngo": ["education-sustainability"], "contact": ["contact-vcard-professional", "contact-websites"]}:
+    bad("pages", "Prof is not Profiles (Professional, LinkedIn, Portfolio, Developer, CV) | Designers (Leaf.y, Nexus.z, Stark.x) | Products | Experiences | NGO | Contact (VCard Professional, Websites) (#2022 rows; #1937 More removed; #2035 Contact)")
 _pj = {"pages": [p for p in _lt.get("pages", []) if p["id"].startswith("pj-")]}   # #2048 the Proj pages are Lnktree > Projects
 if "proj" in secs or [p["id"] for p in _pj.get("pages", [])] != _PJ:
     bad("pages", "Proj pages are not Home, Unix, CG, Capital, Hardtech, Wiki, Projects, 42 (#1914)")

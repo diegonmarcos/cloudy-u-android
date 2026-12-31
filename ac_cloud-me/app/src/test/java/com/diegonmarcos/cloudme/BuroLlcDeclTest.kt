@@ -194,8 +194,8 @@ class BuroLlcDeclTest {
         assertEquals("pj-home", groups("lnktree").getValue("projects").first())
         assertEquals(mapOf("lnktree" to listOf("lt-lnktree-site")), groups("lnktree").filterKeys { it == "lnktree" })
         assertEquals("lt-lnktree-site", ids(sections.getValue("lnktree").getJSONArray("pages")).first())
-        assertEquals(mapOf("profiles" to listOf("prof-professional", "prof-linkedin", "prof-portfolio", "prof-developer", "prof-cv"), "companies" to listOf("leafy", "nexus", "stark", "terrariumsai"), "contact" to listOf("contact-vcard-professional", "contact-websites")), groups("prof"))   // #2022 two rows, direct tabs
-        assertEquals(listOf("prof-professional", "prof-linkedin", "prof-portfolio", "prof-developer", "prof-cv", "leafy", "nexus", "stark", "terrariumsai", "contact-vcard-professional", "contact-websites"), ids(sections.getValue("prof").getJSONArray("pages")))   // #2035 + the Contact row pages
+        assertEquals(mapOf("profiles" to listOf("prof-professional", "prof-linkedin", "prof-portfolio", "prof-developer", "prof-cv"), "companies" to listOf("leafy", "nexus", "stark"), "products" to listOf("terrariumsai", "kombuchaspirits"), "experiences" to listOf("wellness-retreats", "creativelab-sauna"), "ngo" to listOf("education-sustainability"), "contact" to listOf("contact-vcard-professional", "contact-websites")), groups("prof"))   // #2022 two rows, direct tabs
+        assertEquals(listOf("prof-professional", "prof-linkedin", "prof-portfolio", "prof-developer", "prof-cv", "leafy", "nexus", "stark", "terrariumsai", "kombuchaspirits", "wellness-retreats", "creativelab-sauna", "education-sustainability", "contact-vcard-professional", "contact-websites"), ids(sections.getValue("prof").getJSONArray("pages")))   // #2035 + the Contact row pages
     }
 
     @Test fun `the six embedded sites open by their https URL, each declared in its own page file`() {
