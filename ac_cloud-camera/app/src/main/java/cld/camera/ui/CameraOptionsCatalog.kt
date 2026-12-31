@@ -1,12 +1,11 @@
 package cld.camera.ui
 
 import android.content.res.Resources
-import android.graphics.Color
-import android.view.Gravity
-import android.widget.ImageView
-import android.widget.LinearLayout
-import android.widget.TextView
+import androidx.compose.ui.platform.ComposeView
 import cld.camera.R
+import cld.camera.shared.ChromeRotation
+import cld.camera.shared.OptionIcon
+import cld.camera.shared.showOptionBar
 import org.xmlpull.v1.XmlPullParser
 
 /** #2319 res/xml/camera_options.xml: the camera option categories, their options and the zoom presets. */
@@ -51,31 +50,9 @@ data class CameraOptionsCatalog(val categories: List<CameraOptionCategory>, val 
     }
 }
 
-/** One icon per declared category, in declared order. */
-fun buildCameraOptionsRow(row: LinearLayout, catalog: CameraOptionsCatalog, onPick: (CameraOptionCategory) -> Unit) {
-    val context = row.context
-    val dp = context.resources.displayMetrics.density
-    row.removeAllViews()
-    catalog.categories.forEach { category ->
-        val item = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            tag = category.id
-            contentDescription = category.title
-            tooltipText = category.title
-            isClickable = true
-            isFocusable = true
-            setOnClickListener { onPick(category) }
-        }
-        item.addView(ImageView(context).apply {
-            setImageResource(category.icon)
-        }, LinearLayout.LayoutParams((22 * dp).toInt(), (22 * dp).toInt()))
-        item.addView(TextView(context).apply {
-            text = category.short
-            textSize = 10f
-            maxLines = 1
-            setTextColor(Color.WHITE)
-        })
-        row.addView(item, LinearLayout.LayoutParams((56 * dp).toInt(), LinearLayout.LayoutParams.MATCH_PARENT))
-    }
+/** One icon per declared category, in declared order (shared OptionBar). */
+fun buildCameraOptionsRow(row: ComposeView, catalog: CameraOptionsCatalog, rotation: ChromeRotation, onPick: (CameraOptionCategory) -> Unit) {
+    row.showOptionBar(
+        catalog.categories.map { OptionIcon(it.id, it.title, it.short) }, catalog.categories.map { it.icon }, rotation,
+    ) { onPick(catalog.categories[it]) }
 }

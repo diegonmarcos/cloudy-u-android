@@ -41,6 +41,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import com.diegonmarcos.cloudc3.cloud.C3Clock
 import com.diegonmarcos.cloudc3.pages.Alerts
 import com.diegonmarcos.cloudc3.pages.AlertsWebPage
+import com.diegonmarcos.cloudc3.pages.AnalyticsPage
 import com.diegonmarcos.cloudc3.cloud.C3Data
 import com.diegonmarcos.cloudc3.cloud.C3Doc
 import com.diegonmarcos.cloudc3.cloud.C3Http
@@ -132,6 +133,7 @@ private val PAGE_MARKS: Map<String, Modifier> by lazy {
     "sso_tools" to Modifier.fleetPage("sso_tools"),
     "sso_products" to Modifier.fleetPage("sso_products"),
     "sso_redis" to Modifier.fleetPage("sso_redis"),
+    "analytics" to Modifier.fleetPage("analytics"),
     "prj-repos" to Modifier.fleetPage("prj-repos"),
     "prj-table" to Modifier.fleetPage("prj-table"),
     "prj-unix-webapps_docs_table" to Modifier.fleetPage("prj-unix-webapps_docs_table"),
@@ -486,6 +488,7 @@ private fun SinglePage(pageId: String, platform: AppPlatform, live: FleetLive, o
         "topo_svc_mail_map" -> OpsMapPage("mail", live)
         "plugins" -> OpsMapPage("hier_plugins", live)
         "obs_logs" -> OpsLogsPage(live)
+        "analytics" -> AnalyticsPage("", bearer = "", sessionAuth = true)
         "net_health_containers" -> WebHealth(HealthBoard.CONTAINERS, "", platform, live, go)
         in HEALTH_PAGES -> healthPage(pageId)!!.let { (p, v) -> WebHealth(p, v, platform, live, go) }
         in ALERT_PAGES -> AlertsWebPage(ALERT_PAGES.getValue(pageId), platform, live)

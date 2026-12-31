@@ -173,6 +173,15 @@ sed 's/^    if \[ "\$PRIVATE" != "\$prev_private" \]; then$/    if false; then/'
 GATE="$W/gate/mutant.sh" want "mutant caught: a gate that ignores the private hash skips the same change" true
 sed -i '/^private=/d' "$W/rel/a.apk.source"; want "G6 a sidecar with no private hash is unknown: publish" false
 
+# Chat and MyTerminal: each ABI leg is judged by the sidecar of the asset it publishes (release.variants)
+legwant() { local o; o="$(env -u GITHUB_SHA -u GITHUB_REF -u GITHUB_OUTPUT -u GITHUB_EVENT_NAME PATH="$W/bin:$PATH" sh "$W/gate/cloud-android-publish-gate.sh" check ac_cloud-a x86_64 2>&1)"
+            case "$o" in *"skip=$2"*) ok "$1: skip=$2" ;; *) fail "$1: expected skip=$2, got: $o" ;; esac; }
+gate stamp >/dev/null; : > "$W/rel/a-x86_64.apk"; : > "$W/rel/a-x86_64.apk.sha256"
+cp "$W/rel/a.apk.source" "${W:?}/arm.source"
+legwant "mutant caught: with no variants the x86_64 leg is judged by the arm64 sidecar and skips" true
+jq '.release.variants = [{"id":"x86_64","gh_asset":"a-x86_64.apk"}]' "$F/ac_cloud-a/build.json" > "$W/bj" && cp "$W/bj" "$F/ac_cloud-a/build.json"; commit "variants"; gate stamp >/dev/null
+legwant "L1 the arm64 leg stamped first: the x86_64 leg still publishes" false
+
 echo
 [ "$FAILURES" -eq 0 ] && { echo "== RESULT(#1783 doc-only publish identity): held =="; exit 0; }
 echo "== RESULT(#1783 doc-only publish identity): $FAILURES check(s) failed =="; exit 1

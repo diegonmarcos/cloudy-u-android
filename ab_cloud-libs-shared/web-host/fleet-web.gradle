@@ -18,10 +18,6 @@ undoc = { o ->
 }
 def quote = { String s -> groovy.json.JsonOutput.toJson(s).replace('$', '\\$') }
 def packed = ext.has('fleetWebPacked') && ext.fleetWebPacked
-// docs.bin, unpacked: one line naming every document and its length in characters, then the documents as they are. No second level of escaping,
-// so cloud-android-wasm-public.py reads the same bytes it read in the wasm
-def docsPack = packed ? groovy.json.JsonOutput.toJson(docs.collect { k, v -> [k.toString(), v.toString().length()] }) + '\n' + docs.values().join('') : ''
-
 // a literal over 16k characters is written in pieces
 def kt = { s -> def t = s.toString(); t.length() <= 16000 ? quote(t) : 'arrayOf(' + t.toList().collate(16000).collect { quote(it.join()) }.join(', ') + ').joinToString("")' }
 
@@ -33,6 +29,10 @@ def docs = (web.docs ?: [:]).collectEntries { name, source ->
     [(name): value instanceof List || value instanceof Map ? groovy.json.JsonOutput.toJson(undoc(value)) : value.toString()]
 }
 docs.putAll((ext.has('fleetWebDocs') ? ext.fleetWebDocs : [:]).collectEntries { k, v -> [(k.toString()): v.toString()] })
+
+// docs.bin, unpacked: one line naming every document and its length in characters, then the documents as they are. No second level of escaping,
+// so cloud-android-wasm-public.py reads the same bytes it read in the wasm
+def docsPack = packed ? groovy.json.JsonOutput.toJson(docs.collect { k, v -> [k.toString(), v.toString().length()] }) + '\n' + docs.values().join('') : ''
 
 def values = { String xml, String tag ->
     def f = file("src/main/res/values/${xml}.xml")

@@ -248,9 +248,34 @@ sys.exit(1 if bad or not seen else 0)
 PY
 }
 out=$(one_stamper .github/workflows/ship-*.yml) && ok || bad "$out"
-sed "/^      - name: Stamp source identity/,+1s/ && matrix\.combo\.abi == 'arm64-v8a'//" .github/workflows/ship-cloud-chat.yml > "$TMP_MUT"
-cmp -s .github/workflows/ship-cloud-chat.yml "$TMP_MUT" && bad "MUT every leg stamps: did not apply" || \
-    { one_stamper "$TMP_MUT" >/dev/null && bad "MUT every leg stamps: still green" || ok; }
+sed "/^        id: publish\$/,+9s/^\(        if: .*\) }}\$/\1 \&\& matrix.combo.abi == 'arm64-v8a' }}/" .github/workflows/ship-cloud-chat.yml > "$TMP_MUT"
+cmp -s .github/workflows/ship-cloud-chat.yml "$TMP_MUT" && bad "MUT x86_64 stamps what it does not publish: did not apply" || \
+    { one_stamper "$TMP_MUT" >/dev/null && bad "MUT x86_64 stamps what it does not publish: still green" || ok; }
+
+# ── 6. Chat and MyTerminal: each ABI leg uploads its own release.variants name ──
+# uploads <build.sh> <function> <app> <abi>: runs the real publish function on a fake dist/, prints the uploaded file name
+uploads() {
+    ( set -eu
+      d="$(mktemp -d)"; trap 'rm -rf "$d"' EXIT
+      app="$3"; DIST_DIR="$d"; COMMS_BUNDLE_ABI="$4"; GITHUB_REF=""
+      for f in cloud-comms-chat Cloud-MyTerminal Cloud-MyTerminal-x86_64; do : > "$d/$f.apk"; done
+      _json() { jq -r "$1 // empty" "$app/build.json"; }
+      prefer_host() { "$@"; }; _resolve_template() { printf '%s' "$1"; }; in_nix() { :; }; log() { :; }; errlog() { echo "$*" >&2; }
+      _publish_release_asset() { basename "$2"; }
+      SCRIPT_DIR="$app"
+      eval "$(sed -n "/^_abi_fields() {/,/^}/p;/^$2() {/,/^}/p" "$1")"
+      if [ "$2" = step_gh_release_fork ]; then "$2" gh-release-fork chat; else "$2" "$4"; fi )
+}
+for want in "arm64-v8a:cloud-comms-chat.apk" "x86_64:cloud-comms-chat-x86_64.apk"; do
+    got=$(uploads ac_cloud-chat/build.sh step_gh_release_fork ac_cloud-chat "${want%%:*}")
+    [ "$got" = "${want#*:}" ] && ok || bad "chat ${want%%:*} uploads '$got', not ${want#*:}"
+done
+for want in "arm64-v8a:Cloud-MyTerminal.apk" "x86_64:Cloud-MyTerminal-x86_64.apk"; do
+    got=$(uploads ac_cloud-myterminal/build.sh step_gh_release ac_cloud-myterminal "${want%%:*}")
+    [ "$got" = "${want#*:}" ] && ok || bad "myterminal ${want%%:*} uploads '$got', not ${want#*:}"
+done
+sed 's/if \[ "$abi" != "arm64-v8a" \]; then cp/if false; then cp/' ac_cloud-chat/build.sh > "$TMP_MUT"
+[ "$(uploads "$TMP_MUT" step_gh_release_fork ac_cloud-chat x86_64)" = cloud-comms-chat.apk ] && ok || bad "MUT chat x86_64 over the arm64 name: not caught"
 
 echo "── publish guard: $pass passed, $fail failed ──"
 [ "$fail" -eq 0 ]
