@@ -4,10 +4,15 @@ import com.diegonmarcos.fleet.platform.FleetDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import java.time.LocalDate
 import java.time.temporal.IsoFields
 
 /** #2490 the Health Plan pages moved to commonMain: what they replaced with shared code gives the same answers as the code it replaced. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = android.app.Application::class)
 class HealthPlan2490Test {
     @Test fun `the plan pages' metric colours are libs health's`() {
         listOf("steps", "active", "calories", "heart", "sleep", "weight").forEach {
