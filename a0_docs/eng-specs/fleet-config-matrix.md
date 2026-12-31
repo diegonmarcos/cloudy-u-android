@@ -49,13 +49,13 @@ provider stores with no handler registered in the app's own code, and declared f
 | cloud-wallet | `com.diegonmarcos.cloudwallet` | 9 | 0 | 100% |
 | cloud-shopping | `com.diegonmarcos.cloudshopping` | 5 | 0 | 100% |
 | cloud-wiki | `com.diegonmarcos.cloudwiki` | 6 | 1 | 85% |
-| cloud-superintel | `com.diegonmarcos.cloudsuperintel` | 17 | 0 | 100% |
+| cloud-superintel | `com.diegonmarcos.cloudsuperintel` | 18 | 0 | 100% |
 | cloud-tools-small-llms | `com.diegonmarcos.cloudtoolssmallllms` | 15 | 0 | 100% |
 | cg-omniverse | `com.diegonmarcos.cgomniverse` | 8 | 0 | 100% |
 | capital-stack-finterminal | `com.diegonmarcos.capitalfinterm` | 6 | 0 | 100% |
 | hardtech-cad | `com.diegonmarcos.hardtechcad` | 5 | 0 | 100% |
 | hardtech-biomed | `com.diegonmarcos.hardtechbiomed` | 5 | 0 | 100% |
-| **fleet** | | **501** | **30** | **94%** |
+| **fleet** | | **502** | **30** | **94%** |
 
 ## cloud-superapp — `com.diegonmarcos.superapp`
 
@@ -1823,7 +1823,7 @@ Coverage: 6 covered, 1 gaps — file:filesDir/git-sync/repos.json.
 
 ## cloud-superintel — `com.diegonmarcos.cloudsuperintel`
 
-Module `ac_cloud-superintel`; libs: lib-ai, lib-ai-engine, lib-ai-usage, lib-appstore, lib-bottomnav, lib-chat, lib-core, lib-crash, lib-decisions-link, lib-devtools, lib-fleet-data-client, lib-fleet-endpoints, lib-fleet-endpoints-android, lib-fleet-notify, lib-fleetconfig-model, lib-fleetconfigs-agents, lib-fleetconfigs-logcat, lib-fleetconfigs-xray, lib-model-catalogue, lib-perms, lib-shared-store, lib-shell-client, lib-theme-background, lib-ui-icons, lib-ui-kit, lib-ui-nav-bars, lib-updater, lib-usb-drive.
+Module `ac_cloud-superintel`; libs: lib-ai, lib-ai-engine, lib-ai-usage, lib-appstore, lib-bottomnav, lib-chat, lib-core, lib-crash, lib-decisions-link, lib-devtools, lib-fleet-data-client, lib-fleet-endpoints, lib-fleet-endpoints-android, lib-fleet-notify, lib-fleetconfig-model, lib-fleetconfigs-agents, lib-fleetconfigs-logcat, lib-fleetconfigs-xray, lib-location-client, lib-model-catalogue, lib-perms, lib-platform, lib-shared-store, lib-shell-client, lib-theme-background, lib-ui-icons, lib-ui-kit, lib-ui-nav-bars, lib-updater, lib-usb-drive, lib-web-core.
 
 | store | kind | class | migrates | doc |
 |---|---|---|---|---|
@@ -1857,6 +1857,7 @@ Module `ac_cloud-superintel`; libs: lib-ai, lib-ai-engine, lib-ai-usage, lib-app
 | `screen_control` | prefs | device | no | #2300 the app's own switch for remote screenshot, screen description and self-actions (Configs > Remote Control). Consent is per device. |
 | `si_topics_wake` | prefs | device | no | #2092/#2103 Cloud SI push wake: the id of the last ntfy wake seen (since=), so a reconnect catches the wakes it missed. Per device; the topic itself is an App credential from Cloud Account, never stored here. |
 | `silent_readiness` | prefs | device | no | #1675 Whether this phone can update fleet apps silently (installer of record, target SDK) and the per-app will-prompt reason last computed: device state, never a setting. |
+| `site_mirror` | prefs | config | yes | #1523 Offline site mirror: the user's pinned-site list (the declared pins until the user changes it); a user setting that follows the user to a new phone, while the cached pages themselves are device-local. |
 | `specialists` | prefs | device | no | #2217 Cloud SI > Models > Specialists Lite / Tiny (DeviceSpecialists): the storage quota in bytes (quota_bytes, default 500 MB) the on-phone specialist installs must stay under. A budget for this phone's free space, no credential; a new phone starts at the default, so it does not migrate. |
 | `store_activity` | prefs | device | no | #1517 Store activity panel: whether the panel is expanded and the finished list open; per-install UI state, never migrates. |
 | `store_alert_card` | prefs | device | no | #2125 libs:core StoreAlertCard: the lines of Cloud Store's install / update alerts (pass summary, install results) that the Store keeps instead of posting an Android notification; the SuperApp's Cloud Store card shows them as State lines. Per install: the current alerts only, replaced or removed as they are raised or withdrawn. |
@@ -1883,7 +1884,7 @@ Module `ac_cloud-superintel`; libs: lib-ai, lib-ai-engine, lib-ai-usage, lib-app
 | `filesDir/ai-sessions.json` | config | The chat history of the sessions drawer (libs:ai's file session store; never carries a token); carried to a new phone through the ai_sessions store |
 | `filesDir/xray-perf.tsv` | device | #1728 X-Ray App > Performance: the bounded ring buffer of recorded operation runs (wall, thread CPU, items, bytes, GC), persisted so a report survives the process; timings only, never migrated. |
 
-Coverage: 17 covered, 0 gaps.
+Coverage: 18 covered, 0 gaps.
 
 ## cloud-tools-small-llms — `com.diegonmarcos.cloudtoolssmallllms`
 
