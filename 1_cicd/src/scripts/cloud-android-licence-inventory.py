@@ -3,7 +3,7 @@
 cloud-android-licence-inventory — #805: one machine-readable licence inventory
 of everything this repository builds from, and a CI gate that keeps it whole.
 
-  refresh ROOT [--offline]   rebuild ROOT/licenses/inventory.json
+  refresh ROOT [--offline] [--recheck]   rebuild ROOT/licenses/inventory.json
   check   ROOT               exit 1 naming every subject with no inventory entry
 
 SUBJECTS (what must have an entry; discovered from `git ls-files`, z_archive/
@@ -46,13 +46,20 @@ LICENCE RESOLUTION (refresh only; check never touches the network):
          containing it.
 Anything unresolved is recorded as NOASSERTION with the reason - never guessed.
 
+A FULL REFRESH TOUCHES ONLY WHAT MOVED. A maven/npm licence already recorded for
+the same declared version is kept as it is (a floating "latest" would otherwise
+rewrite unrelated entries at every upstream release); --recheck reads them all
+again. A registry that does not answer (429, 5xx, timeout) is not an answer: a
+recorded licence is kept, and a subject that has none fails the refresh with
+nothing written. Only "not there" (404) may record NOASSERTION.
+
 TRANSITIVE DEPENDENCIES are NOT resolved: that needs a Gradle / npm resolution
 this repository's shared runners do not run for an audit. Each maven/npm entry
 says so ("transitive": "not resolved"). Not legal advice.
 
 EXIT  0 ok - 1 missing entries - 2 usage
 """
-import concurrent.futures as cf, json, os, re, subprocess, sys, tomllib, urllib.request
+import concurrent.futures as cf, json, os, re, subprocess, sys, time, tomllib, urllib.error, urllib.request
 import xml.etree.ElementTree as ET
 
 CONFIG_RE = re.compile(r"^\s*(implementation|api|compileOnly|runtimeOnly|kapt|ksp|annotationProcessor|"
@@ -214,12 +221,41 @@ def discover(root):
 
 # ── resolution (refresh only) ────────────────────────────────────────────────
 
+class Unreachable(Exception):
+    """A registry gave no answer: nothing is known about the subject."""
+
+
 def fetch(url, timeout=20):
-    try:
-        with urllib.request.urlopen(url, timeout=timeout) as r:
-            return r.read()
-    except Exception:
-        return None
+    """The bytes at url, None when the server says there is nothing there; Unreachable after retries otherwise."""
+    why = ""
+    for wait in (1, 3, 9, 0):
+        try:
+            with urllib.request.urlopen(url, timeout=timeout) as r:
+                return r.read()
+        except urllib.error.HTTPError as e:
+            if 400 <= e.code < 500 and e.code not in (403, 408, 429):
+                return None
+            why = f"HTTP {e.code}"
+        except Exception as e:
+            why = type(e).__name__
+        time.sleep(wait)
+    raise Unreachable(f"{url}: {why}")
+
+
+def first(repos, path):
+    """(repo, bytes) for every repo that has path; Unreachable only when none does and one gave no answer."""
+    silent, found = None, False
+    for repo in repos:
+        try:
+            b = fetch(f"{repo}/{path}")
+        except Unreachable as e:
+            silent = e
+            continue
+        if b:
+            found = True
+            yield repo, b
+    if silent and not found:
+        raise silent
 
 
 def spdx(name):
@@ -228,10 +264,7 @@ def spdx(name):
 
 
 def pom_licences(repos, g, a, v, depth=0):
-    for repo in repos:
-        b = fetch(f"{repo}/{g.replace('.', '/')}/{a}/{v}/{a}-{v}.pom")
-        if not b:
-            continue
+    for _, b in first(repos, f"{g.replace('.', '/')}/{a}/{v}/{a}-{v}.pom"):
         try:
             x = ET.fromstring(b)
         except ET.ParseError:
@@ -255,19 +288,23 @@ def pom_licences(repos, g, a, v, depth=0):
 
 
 def latest(repos, g, a):
-    for repo in repos:
-        b = fetch(f"{repo}/{g.replace('.', '/')}/{a}/maven-metadata.xml")
-        if b:
+    for _, b in first(repos, f"{g.replace('.', '/')}/{a}/maven-metadata.xml"):
             m = re.search(rb"<release>([^<]+)</release>", b) or re.search(rb"<latest>([^<]+)</latest>", b)
             if m:
                 return m.group(1).decode()
     return ""
 
 
+def curated_rule(cur, key):
+    _, g, a = key.split(":", 2)
+    rules = cur.get("maven_group_licences", {})
+    return max((p for p in rules if g == p or g.startswith(p + ".") or f"{g}:{a}" == p), key=len, default=None)
+
+
 def resolve_maven(cur, key, e):
     _, g, a = key.split(":", 2)
     rules = cur.get("maven_group_licences", {})
-    pref = max((p for p in rules if g == p or g.startswith(p + ".") or f"{g}:{a}" == p), key=len, default=None)
+    pref = curated_rule(cur, key)
     if pref:
         r = rules[pref]
         return {"licence": r["licence"], "licence_source": f"curated.maven_group_licences[{pref}]",
@@ -305,7 +342,25 @@ def resolve_npm(key, e):
             "licence_source": f"registry.npmjs.org latest ({d.get('version', '?')})"}
 
 
-def refresh(root, offline):
+def resolve(cur, key, e, prev, recheck):
+    """The licence fields of one maven/npm subject: the recorded answer while the declared version stands, else the registry's."""
+    kind = key.split(":", 1)[0]
+    known = bool(prev) and prev.get("licence", "NOASSERTION") != "NOASSERTION"
+    kept = {f: prev[f] for f in ("licence", "licence_source", "note") if f in prev} if known else None
+    if kind == "maven" and curated_rule(cur, key):
+        return resolve_maven(cur, key, e)
+    if known and not recheck and prev.get("version", "") == e.get("version", ""):
+        return kept
+    try:
+        return resolve_maven(cur, key, e) if kind == "maven" else resolve_npm(key, e)
+    except Unreachable as err:
+        if not known:
+            raise
+        print(f"KEPT  {key}: not re-read, {err}", file=sys.stderr)
+        return kept
+
+
+def refresh(root, offline, recheck=False):
     busybox = load(root, BUSYBOX).get("components", {}) if os.path.exists(os.path.join(root, BUSYBOX)) else {}
     cur, ups, subj = discover(root)
     dirs = cur.get("directories", {})
@@ -314,6 +369,8 @@ def refresh(root, offline):
     p = os.path.join(root, "licenses/inventory.json")
     if os.path.exists(p):
         old = json.load(open(p)).get("entries", {})
+
+    silent = []
 
     def one(item):
         k, e = item
@@ -355,10 +412,12 @@ def refresh(root, offline):
                 if pref:
                     out.update({"licence": rules[pref]["licence"],
                                 "licence_source": f"curated.maven_group_licences[{pref}]"})
-        elif kind == "maven":
-            out.update(resolve_maven(cur, k, e))
-        elif kind == "npm":
-            out.update(resolve_npm(k, e))
+        elif kind in ("maven", "npm"):
+            try:
+                out.update(resolve(cur, k, e, old.get(k, {}), recheck))
+            except Unreachable as err:
+                silent.append(f"{k}: {err}")
+                out["licence"] = "NOASSERTION"
         if kind in ("maven", "npm"):
             out["transitive"] = "not resolved (needs a Gradle/npm resolution; see script docstring)"
         elif kind == "cargo":
@@ -370,6 +429,11 @@ def refresh(root, offline):
 
     with cf.ThreadPoolExecutor(16) as ex:
         entries = dict(sorted(ex.map(one, subj.items())))
+    if silent:
+        for line in sorted(silent):
+            print(f"UNREACHABLE  {line}", file=sys.stderr)
+        print(f"{len(silent)} subject(s) could not be resolved and have no recorded licence: nothing written, run again.", file=sys.stderr)
+        return 1
     summary = {}
     for k, e in entries.items():
         summary.setdefault(e["kind"], {}).setdefault(e["licence"], 0)
@@ -441,7 +505,7 @@ def main(argv):
         print(__doc__, file=sys.stderr)
         return 2
     root = os.path.abspath(argv[2])
-    return refresh(root, "--offline" in argv) if argv[1] == "refresh" else check(root)
+    return refresh(root, "--offline" in argv, "--recheck" in argv) if argv[1] == "refresh" else check(root)
 
 
 if __name__ == "__main__":
