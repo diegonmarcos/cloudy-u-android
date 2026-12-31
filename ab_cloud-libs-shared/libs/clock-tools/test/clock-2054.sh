@@ -29,12 +29,13 @@ LIB = "ab_cloud-libs-shared/libs/clock-tools/"
 K = LIB + "src/main/java/com/diegonmarcos/clocktools/"
 C = LIB + "core/src/commonMain/kotlin/com/diegonmarcos/clocktools/"
 T = "ac_cloud-tasks/app/src/main/java/com/diegonmarcos/cloudagenda/"
+SHARED = "ac_cloud-tasks/app/src/commonMain/kotlin/com/diegonmarcos/cloudagenda/"
 FILES = {
     "service": K + "ClockService.kt", "engine": K + "ClockEngine.kt", "ring": K + "RingActivity.kt", "dnd": K + "ClockDnd.kt",
     "reports": K + "ClockRingReports.kt", "screens": K + "ui/ClockScreens.kt", "world": K + "ui/WorldClock.kt",
     "manifest": LIB + "src/main/AndroidManifest.xml", "model": C + "ClockModel.kt", "subpages": C + "ClockSubpages.kt",
     "strings": LIB + "src/main/res/values/strings.xml", "strings_es": LIB + "src/main/res/values-es/strings.xml",
-    "tasks_json": "ac_cloud-tasks/build.json", "calc_json": "ac_cloud-calc/build.json", "tasks_app": T + "ui/TasksApp.kt", "tasks_nav": T + "ui/Nav.kt",
+    "tasks_json": "ac_cloud-tasks/build.json", "calc_json": "ac_cloud-calc/build.json", "tasks_app": SHARED + "ui/TasksApp.kt", "tasks_nav": SHARED + "ui/Nav.kt", "tasks_seam": T + "ui/PlatformAndroid.kt",
     "robo": "ac_cloud-tasks/app/src/test/java/com/diegonmarcos/cloudagenda/ClockModes2054Test.kt",
     "jvm_modes": LIB + "core/src/commonTest/kotlin/com/diegonmarcos/clocktools/AlarmModeTest.kt",
     "jvm_dnd": LIB + "core/src/commonTest/kotlin/com/diegonmarcos/clocktools/DndEntryTest.kt",
@@ -139,9 +140,9 @@ def t6_bar(f):
     if [p["id"] for p in sec.get("pages", [])] != want: bad.append("Cloud Tasks' Clock pages are %s, not %s" % ([p["id"] for p in sec.get("pages", [])], want))
     if any(not p.get("icon") or not p.get("label") for p in sec.get("pages", [])): bad.append("a Clock page has no label or icon")
     app = code(f["tasks_app"])
-    if not re.search(r"Ids\.CLOCK -> com\.diegonmarcos\.clocktools\.ui\.FullClock\([^\n]*page = ", app): bad.append("Cloud Tasks does not hand FullClock the page its top bar picked")
+    if "Ids.CLOCK -> platformFullClock(when (page)" not in app or "clocktools.ui.FullClock(modifier, page = page)" not in code(f["tasks_seam"]): bad.append("Cloud Tasks does not hand FullClock the page its top bar picked")
     if "NavBarTopSecondRow(" not in app or "if (pages.size > 1)" not in app: bad.append("the shell does not draw the section's pages as the top subpage bar")
-    if "go(Ids.CLOCK, com.diegonmarcos.clocktools.ClockSubpages.resolve(link))" not in app: bad.append("a Clock link no longer lands on its page")
+    if "go(Ids.CLOCK, platformClockSubpage(link))" not in app or "ClockSubpages.resolve(id)" not in code(f["tasks_seam"]): bad.append("a Clock link no longer lands on its page")
     full = body(code(f["world"]), "FullClock")
     if "if (page == null) androidx.compose.foundation.layout.BoxWithConstraints(" not in full: bad.append("FullClock still draws its island under the top bar")
     if "ClockSubpages.resolve(p)" not in full: bad.append("FullClock does not resolve an old page id")
@@ -206,7 +207,8 @@ MUTATIONS = [  # name, the test it must turn red, file key, old text, new text
     ("m21-bar-not-declared", "t6_top_bar", "tasks_json", '"id": "alarms",\n            "label": "Alarms"', '"id": "alarmsx",\n            "label": "Alarms"'),
     ("m22-island-kept", "t6_top_bar", "world", "if (page == null) androidx.compose.foundation.layout.BoxWithConstraints(", "if (true) androidx.compose.foundation.layout.BoxWithConstraints("),
     ("m23-old-route-dead", "t6_top_bar", "tasks_json", '"tasks/clock": ["clock", "world"]', '"tasks/clock": ["clock", "clock"]'),
-    ("m24-page-not-handed", "t6_top_bar", "tasks_app", "FullClock(Modifier.testTag(\"tasks:\" + Ids.PAGE_CLOCK), page = when (page) {", "FullClock(Modifier.testTag(\"tasks:\" + Ids.PAGE_CLOCK), initialTab = when (page) {"),
+    ("m24-page-not-handed", "t6_top_bar", "tasks_app", "platformFullClock(when (page) {", "platformFullClock(initialTab(page) {"),
+    ("m24b-seam-drops-the-page", "t6_top_bar", "tasks_seam", "FullClock(modifier, page = page)", "FullClock(modifier)"),
     ("m25-spanish-missing", "t7_proofs_wired", "strings_es", '    <string name="clock_mode_hybrid_doc">', '    <string name="x_clock_mode_hybrid_doc">'),
     ("m26-walk-no-hybrid-after", "t7_proofs_wired", "walk", "shot 2054-hybrid-after-60s", "shot 2054-hybrid-late"),
 ]

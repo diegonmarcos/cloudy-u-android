@@ -8,9 +8,9 @@ internal object Segments {
     fun of(block: Block): List<Segment> {
         val text = block.text
         if (text.isEmpty()) return emptyList()
-        val cuts = sortedSetOf(0, text.length)
+        val cuts = mutableSetOf(0, text.length)
         for (m in block.marks) { cuts += m.start.coerceIn(0, text.length); cuts += m.end.coerceIn(0, text.length) }
-        val points = cuts.toList()
+        val points = cuts.sorted()
         val out = ArrayList<Segment>()
         for (k in 0 until points.size - 1) {
             val a = points[k]

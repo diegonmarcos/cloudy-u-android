@@ -91,7 +91,7 @@
       "task": ":app:testReleaseUnitTest"
     },
     "tasks-saves-on-offer": {
-      "file": "ac_cloud-tasks/app/src/main/java/com/diegonmarcos/cloudagenda/ui/TasksController.kt",
+      "file": "ac_cloud-tasks/app/src/commonMain/kotlin/com/diegonmarcos/cloudagenda/ui/TasksController.kt",
       "from": "fun offerTask(t: MailIntents.IncomingTask) { incomingTask = t }",
       "to": "fun offerTask(t: MailIntents.IncomingTask) { incomingTask = t; saveIncomingTask(selectedListId, t.title, t.details) }",
       "suite": "2064",
@@ -123,7 +123,7 @@
       "cmd": "./build.sh test"
     },
     "tasks-any-ref": {
-      "file": "ac_cloud-tasks/app/src/main/java/com/diegonmarcos/cloudagenda/data/MailIntents.kt",
+      "file": "ac_cloud-tasks/app/src/commonMain/kotlin/com/diegonmarcos/cloudagenda/data/MailIntents.kt",
       "from": "return runCatching { MailLink.parse(r) }.getOrNull()?.let { r }",
       "to": "return r",
       "suite": "2064",

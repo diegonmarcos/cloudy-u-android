@@ -34,7 +34,8 @@ FILES = {
     "calc_main": "ac_cloud-calc/app/src/main/java/com/diegonmarcos/cloudcalc/MainActivity.kt",
     "calc_jev": "ac_cloud-calc/app/src/main/java/com/diegonmarcos/cloudcalc/decide/JevStore.kt",
     "tasks": "ac_cloud-tasks/build.json", "tasks_main": "ac_cloud-tasks/app/src/main/java/com/diegonmarcos/cloudagenda/MainActivity.kt",
-    "tasks_app": "ac_cloud-tasks/app/src/main/java/com/diegonmarcos/cloudagenda/ui/TasksApp.kt",
+    "tasks_app": "ac_cloud-tasks/app/src/commonMain/kotlin/com/diegonmarcos/cloudagenda/ui/TasksApp.kt",
+    "tasks_seam": "ac_cloud-tasks/app/src/main/java/com/diegonmarcos/cloudagenda/ui/PlatformAndroid.kt",
 }
 
 def load(root):
@@ -187,9 +188,12 @@ def t7_chrome(f):
     bad = []
     if 'fun darkChrome(shown: String?): Boolean = shown != null && shown != "world"' not in look: bad.append("ClockLook.darkChrome is not every page but the World clock")
     if "ClockLink.shown.value = shownId" not in full: bad.append("FullClock does not publish the page on screen")
-    bad += need("TasksShell", app, ["val clockDark = section == Ids.CLOCK && com.diegonmarcos.clocktools.ClockLook.darkChrome(clockShown)",
+    bad += need("TasksShell", app, ["val clockDark = section == Ids.CLOCK && platformClockDark(platformClockShown())",
                                     "val chromeDark = dark || clockDark", "dark = chromeDark,", "if (clockDark) Modifier.drawBehind",
-                                    "Color(com.diegonmarcos.clocktools.ClockLook.BACKGROUND)", "isAppearanceLightStatusBars = !barsDark"], "a dark-chrome part")
+                                    "Color(platformClockBackground())", "platformSystemBars(dark || platformClockDark(platformClockShown()))"], "a dark-chrome part")
+    # #2490 the APK's half of the seams the shared shell asks
+    bad += need("PlatformAndroid", code(f["tasks_seam"]), ["ClockLook.darkChrome(page)", "ClockLook.BACKGROUND", "ClockLink.shown",
+                                                           "isAppearanceLightStatusBars = !barsDark"], "a dark-chrome part")
     return bad
 
 TESTS = [("t1_alarm_card", t1_alarm_card), ("t2_timer_card", t2_timer_card), ("t3_world_unchanged", t3_world), ("t4_parity_1970", t4_parity),
@@ -217,7 +221,7 @@ MUTATIONS = [  # name, the test it must turn red, file key, old text, new text
     ("m19-tasks-loses-pomodoro", "t6_calc_world_only", "subpages", ', "pomodoro")', ")"),
     ("m20-pomodoro-decl-not-moved", "t6_calc_world_only", "tasks", '"id": "pomodoro"', '"id": "pomodorox"'),
     ("m21-tasks-nav-stays-light", "t7_clock_chrome_dark", "tasks_app", "        dark = chromeDark,\n", "        dark = dark,\n"),
-    ("m22-no-black-under-chrome", "t7_clock_chrome_dark", "tasks_app", "Color(com.diegonmarcos.clocktools.ClockLook.BACKGROUND)", "Color(0xFFE0EAFC)"),
+    ("m22-no-black-under-chrome", "t7_clock_chrome_dark", "tasks_app", "Color(platformClockBackground())", "Color(0xFFE0EAFC)"),
 ]
 
 def run(f): return {n: fn(f) for n, fn in TESTS}

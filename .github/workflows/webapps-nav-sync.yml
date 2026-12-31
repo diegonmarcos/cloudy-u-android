@@ -45,6 +45,7 @@ on:
       - "Ship → Cloud Search APK*"
       - "Ship → Cloud Shopping APK*"
       - "Ship → Cloud Store APK*"
+      - "Ship → Cloud Tasks APK*"
       - "Ship → Cloud Terminal*"
       - "Ship → Cloud Tools Small LLMs APK*"
       - "Ship → Cloud Wallet APK*"
