@@ -118,6 +118,7 @@
    "bottomnav-2050-mutation.yml": "TESTS/Mutation",
    "bottomnav-pages-2043-mutation.yml": "TESTS/Mutation",
    "browser-core-cargo-lock.yml": "GUARDS/Repo rules",
+   "inbox-vault-cargo-lock.yml": "GUARDS/Repo rules",
    "browser-data-2039-mutation.yml": "TESTS/Mutation",
    "build-engines-16k.yml": "PIPELINE/Build",
    "build-nixdroid-bootstrap.yml": "PIPELINE/Build",

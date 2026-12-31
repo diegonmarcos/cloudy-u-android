@@ -41,7 +41,7 @@ jobs:
           crate=ac_cloud-inbox/vault
           cp licenses/inventory.json "$RUNNER_TEMP/inventory.before.json"
           [ -f "$crate/Cargo.lock" ] || (cd "$crate" && cargo generate-lockfile)
-          (cd "$crate" && cargo metadata --format-version 1 --locked > "$RUNNER_TEMP/meta.json")
+          (cd "$crate" && cargo metadata --format-version 1 --all-features --locked > "$RUNNER_TEMP/meta.json")
           python3 -I - "$crate/Cargo.lock" "$RUNNER_TEMP/meta.json" <<'PY'
           import json, sys
           lock, meta = sys.argv[1], sys.argv[2]
