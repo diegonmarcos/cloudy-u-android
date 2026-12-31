@@ -46,6 +46,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -208,11 +209,13 @@ internal fun ConversationScreen(model: Inbox, screen: Screen, c: Conversation) {
             if (calls != null && c.account == "matrix" && c.network == "matrix" && c.direct) {
                 TextButton({ scope.launch { calls.start(c.id, c.name) } }, Modifier.testTag("call")) { Text("Call") }
             }
+            if (c.account == "matrix" && c.network == "matrix" && c.direct && model.matrix?.encryption == true) VerifyPerson(model, c)
         }
         if (model.problem.isNotEmpty()) Note(model.problem)
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = list) {
             items(messages) { m ->
-                Bubble(m, model.token(c), if (mattermost) { { menu = m } } else null) { if (mattermost) thread = m.id }
+                val download: (() -> Unit)? = m.files.firstOrNull()?.takeIf { !mattermost }?.let { f -> { scope.launch { model.download(f, m.sealed) } } }
+                Bubble(model, m, model.token(c), if (mattermost) { { menu = m } } else null, download) { if (mattermost) thread = m.id }
             }
         }
         if (thread.isNotEmpty()) TextButton({ thread = "" }) { Text("Replying in a thread  ✕") }
@@ -228,7 +231,7 @@ internal fun ConversationScreen(model: Inbox, screen: Screen, c: Conversation) {
             thread = ""
         }
         Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (mattermost && editing == null) {
+            if ((mattermost || c.account == "matrix") && editing == null) {
                 TextButton({
                     scope.launch {
                         if (model.attach(c, draft.trim(), thread)) {
@@ -325,7 +328,7 @@ private fun MessageMenu(
 }
 
 @Composable
-private fun Bubble(m: Message, token: String?, onMenu: (() -> Unit)?, onReply: () -> Unit) {
+private fun Bubble(model: Inbox, m: Message, token: String?, onMenu: (() -> Unit)?, onDownload: (() -> Unit)?, onReply: () -> Unit) {
     Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 3.dp), if (m.mine) Alignment.CenterEnd else Alignment.CenterStart) {
         Column(
             Modifier.widthIn(max = 300.dp).clip(RoundedCornerShape(14.dp)).background(if (m.mine) Color(0xFF3B2D6B) else Panel)
@@ -334,10 +337,14 @@ private fun Bubble(m: Message, token: String?, onMenu: (() -> Unit)?, onReply: (
             if (!m.mine) Text(m.sender, color = Accent, style = MaterialTheme.typography.labelSmall)
             if (m.replyTo.isNotEmpty()) Text("│ " + m.replyTo, color = Muted, maxLines = 2, style = MaterialTheme.typography.bodySmall)
             if (m.image.isNotEmpty()) {
-                val bitmap by produceState<ImageBitmap?>(null, m.image) { value = loadImage(m.image, token) }
+                val bitmap by produceState<ImageBitmap?>(null, m.image) {
+                    value = if (m.sealed.isEmpty()) loadImage(m.image, token) else model.picture(m)?.let { decodeImage(it) }
+                }
                 bitmap?.let { Image(it, m.text, Modifier.widthIn(max = 280.dp)) }
             }
-            if (m.file.isNotEmpty()) Text("📎 " + m.file)
+            if (m.file.isNotEmpty()) {
+                Text("📎 " + m.file, if (onDownload == null) Modifier else Modifier.clickable(onClick = onDownload).testTag("save_${m.id}"))
+            }
             if (m.text.isNotEmpty()) Text(m.text)
             if (m.reactions.isNotEmpty()) Text(m.reactions.entries.joinToString("  ") { "${it.key} ${it.value}" }, style = MaterialTheme.typography.labelSmall)
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -419,7 +426,9 @@ private fun MatrixAccount(model: Inbox, matrix: Matrix, onClose: () -> Unit) {
     var shown by remember { mutableStateOf("") }
     var typed by remember { mutableStateOf("") }
     var said by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
     val backup = matrix.backup
+    if (matrix.encryption) LaunchedEffect(matrix) { model.lookAtSigning() }
     AlertDialog(
         onDismissRequest = onClose,
         title = { Text("Matrix") },
@@ -444,16 +453,52 @@ private fun MatrixAccount(model: Inbox, matrix: Matrix, onClose: () -> Unit) {
                             Note("Keep it somewhere safe: without it a new device cannot read the backup.")
                         }
                     }
-                    if (backup == Backup.Locked) {
-                        OutlinedTextField(typed, { typed = it }, Modifier.testTag("recovery_input"), label = { Text("Recovery key") })
+                    Note(
+                        when (model.signing) {
+                            Signing.HERE -> "Cross-signing: this device is verified by your account."
+                            Signing.ELSEWHERE -> "Cross-signing: this device is not verified yet. Compare emoji with another device, or enter the recovery key."
+                            Signing.NONE -> "Cross-signing is not set up for this account."
+                            Signing.UNKNOWN -> "Cross-signing: not checked yet."
+                        },
+                    )
+                    val locked = backup == Backup.Locked || model.signing == Signing.ELSEWHERE
+                    if (locked || model.signing == Signing.NONE) {
+                        OutlinedTextField(typed, { typed = it }, Modifier.testTag("recovery_input"), label = { Text("Recovery key or security phrase") })
+                    }
+                    if (locked) {
                         TextButton({
                             scope.launch {
-                                val taken = model.restoreKeys(typed)
-                                said = if (taken == null) model.problem else "$taken room keys restored."
-                                if (taken != null) typed = ""
+                                val done = model.unlock(typed)
+                                said = done ?: model.problem
+                                if (done != null) typed = ""
                             }
-                        }, Modifier.testTag("recovery_restore")) { Text("Restore keys") }
+                        }, Modifier.testTag("recovery_restore")) { Text("Unlock") }
                     }
+                    if (model.signing == Signing.NONE) {
+                        if (said == MatrixTrust.PASSWORD_ASKED) {
+                            OutlinedTextField(
+                                password, { password = it }, Modifier.testTag("signing_password"), label = { Text("Matrix password") },
+                                visualTransformation = PasswordVisualTransformation(),
+                            )
+                        }
+                        TextButton({
+                            scope.launch {
+                                val made = model.setUpSigning(typed, password)
+                                said = if (made == null) model.problem else "Cross-signing is set up."
+                                if (made != null) {
+                                    password = ""
+                                    typed = ""
+                                    shown = made
+                                }
+                            }
+                        }, Modifier.testTag("signing_set_up")) { Text("Set up cross-signing") }
+                    } else {
+                        TextButton({
+                            onClose()
+                            scope.launch { model.verifyOwnDevices() }
+                        }, Modifier.testTag("verify_devices")) { Text("Verify with another device") }
+                    }
+                    if (shown.isNotEmpty() && backup !is Backup.On) SelectionContainer { Text(shown, Modifier.testTag("recovery_key")) }
                     if (said.isNotEmpty()) Note(said)
                 }
             }

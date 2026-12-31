@@ -111,6 +111,7 @@ private fun Shell(platform: AppPlatform, start: String?, push: PushDoor?, signIn
     ) {
         Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
             model.calls?.let { CallPanel(it) }
+            VerifyPanel(model)
             Box(Modifier.weight(1f)) {
                 val open = screen.open
                 if (open != null) ConversationScreen(model, screen, open) else when (screen.section) {

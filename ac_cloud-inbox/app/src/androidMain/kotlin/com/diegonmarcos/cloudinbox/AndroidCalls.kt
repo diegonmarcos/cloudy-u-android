@@ -56,7 +56,7 @@ internal class AndroidCalls(private val context: Context) : CallDoor {
         ring(call?.takeIf { it.phase == CallPhase.RINGING })
         val talking = call != null && call.phase != CallPhase.RINGING
         if (talking) {
-            val intent = Intent(context, CallService::class.java).putExtra(WHAT, "Call with " + call?.name)
+            val intent = Intent(context, CallService::class.java).putExtra(WHAT, "Call with " + call.name)
             runCatching { ContextCompat.startForegroundService(context, intent) }.onFailure { Log.w(TAG, "call service not started", it) }
         } else if (live) {
             context.stopService(Intent(context, CallService::class.java))

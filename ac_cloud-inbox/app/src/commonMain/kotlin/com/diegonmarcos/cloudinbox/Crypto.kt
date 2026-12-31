@@ -61,12 +61,18 @@ interface CryptoEngine {
     suspend fun keyCounts(): Pair<Long, Long>
     suspend fun openBackup(key: String, ephemeral: String, mac: String, ciphertext: String): String?
     suspend fun importBackup(keys: String, version: String): Long
+
+    /** Verification and cross-signing; null where there is none. */
+    val trust: TrustEngine? get() = null
 }
 
 /** Opens the engine of one device, and forgets its store. None on the web. */
 interface CryptoDoor {
     fun open(userId: String, deviceId: String): CryptoEngine
     fun forget(userId: String, deviceId: String)
+
+    /** The secret-storage and attachment formats; null where there are none. */
+    val cipher: MatrixCipher? get() = null
 }
 
 /** What the key backup is doing. */
@@ -88,19 +94,41 @@ class MatrixCrypto(private val engine: CryptoEngine, private val call: suspend (
     var backup: Backup = Backup.Unknown
         private set
     private var version = ""
+    private var counts: Map<String, Int> = emptyMap()
+    private var fallbacks: List<String>? = null
+    private var batch = ""
+
+    val trust: TrustEngine? get() = engine.trust
 
     /** The key part of one sync: to-device messages (room keys), device changes and how many one-time keys the server holds. */
     suspend fun receive(sync: JsonElement, alsoChanged: List<String> = emptyList()) = turn.withLock {
         val lists = sync["device_lists"]
+        counts = sync["device_one_time_keys_count"].obj.mapValues { it.value.long.toInt() }
+        fallbacks = sync["device_unused_fallback_key_types"]?.arr?.map { it.str }
+        batch = sync["next_batch"].str
         engine.receive(
             sync["to_device"]?.toString() ?: """{"events":[]}""",
             (lists["changed"].arr.map { it.str } + alsoChanged).distinct(),
             lists["left"].arr.map { it.str },
-            sync["device_one_time_keys_count"].obj.mapValues { it.value.long.toInt() },
-            sync["device_unused_fallback_key_types"]?.arr?.map { it.str },
-            sync["next_batch"].str,
+            counts,
+            fallbacks,
+            batch,
         )
     }
+
+    /** Asks the server again for [user]'s devices and identity, and takes the answer. */
+    suspend fun refresh(user: String) = turn.withLock {
+        engine.track(listOf(user))
+        engine.receive("""{"events":[]}""", listOf(user), emptyList(), counts, fallbacks, batch)
+        flush()
+    }
+
+    suspend fun perform(requests: List<CryptoRequest>) = turn.withLock { requests.forEach { perform(it) } }
+
+    /** A request the client posted itself, as an event of a room. */
+    suspend fun sentToRoom(request: CryptoRequest, eventId: String) = turn.withLock { engine.sent(request, json("event_id" to eventId)) }
+
+    suspend fun newRecoveryKey(): String = engine.newRecoveryKey()
 
     /** Sends what the library is waiting to send: device and one-time keys, key queries, to-device messages. */
     suspend fun send() = turn.withLock { flush() }
