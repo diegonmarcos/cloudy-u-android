@@ -40,7 +40,7 @@ private fun installed(ctx: Context, app: String): Boolean = runCatching { ctx.pa
 
 /** #2503 Code: one row per Cloud Code page with its sub-pages under it; [current] is the page the strip marks. */
 @Composable
-fun CodePage(code: CodeLinks, current: String, modifier: Modifier = Modifier) {
+fun CodePage(code: CodeLinks, current: String, modifier: Modifier = Modifier, opens: Int = R.string.code_opens, missing: Int = R.string.code_missing) {
     val ctx = LocalContext.current
     // Installing Cloud Code happens outside the app: look again each time the window gets the focus back.
     val focused = LocalWindowInfo.current.isWindowFocused
@@ -48,7 +48,7 @@ fun CodePage(code: CodeLinks, current: String, modifier: Modifier = Modifier) {
     val dim = MaterialTheme.colorScheme.onSurfaceVariant
     Column(modifier.verticalScroll(rememberScrollState()).padding(16.dp).testTag(CodeTags.PAGE), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(
-            stringResource(if (there) R.string.code_opens else R.string.code_missing),
+            stringResource(if (there) opens else missing),
             style = MaterialTheme.typography.bodySmall,
             color = if (there) dim else MaterialTheme.colorScheme.error,
         )

@@ -128,11 +128,39 @@
         "libs:perms",
         "libs:ai-engine",
         "libs:appstore",
-        "libs:updater"
+        "libs:updater",
+    "tools-data",
+    "tools-pages"
       ],
       "_doc_2217_a3": "#2217 A3 libs:appstore + libs:updater: Models > Specialists installs and updates the Store's lib APKs (lib-ml-l-image-mlkit, lib-ml-l-sound-yamnet) through the Store's own path (FleetInstall: one PackageInstaller session, REQUEST_INSTALL_PACKAGES from libs:updater's manifest). The module rows after libs:ai-engine below are what those two compile, declared as Cloud Me declares them."
     },
-    "libs:core": {
+    "tools-data": {
+   "_doc": "#2503 Cloud Tools' ModelsData and MlCatalogue (:tools-data), by reference: the Tools section reads the same classes.",
+   "type": "library",
+   "dir": "../ac_cloud-tools-small-llms/tools-data"
+  },
+  "tools-pages": {
+   "_doc": "#2503 Cloud Tools' Models, MLs and Apps pages (:tools-pages), by reference: no copy of a page lives here.",
+   "type": "library",
+   "dir": "../ac_cloud-tools-small-llms/tools-pages",
+   "depends_on": ["tools-data", "libs:platform", "libs:ui-kit", "libs:ui-icons"]
+  },
+  "libs:platform": {
+   "_doc": "#2503 :tools-pages' strings and colours by name (fleetString) and FleetFmt.",
+   "type": "library",
+   "dir": "../ab_cloud-libs-shared/libs/platform"
+  },
+  "libs:web-core": {
+   "_doc": "#2503 libs:platform's WebPane; listed so settings.gradle resolves the path.",
+   "type": "library",
+   "dir": "../ab_cloud-libs-shared/libs/web-core"
+  },
+  "libs:location-client": {
+   "_doc": "#2503 libs:platform's Geo; listed so settings.gradle resolves the path.",
+   "type": "library",
+   "dir": "../ab_cloud-libs-shared/libs/location-client"
+  },
+  "libs:core": {
       "dir": "../ab_cloud-libs-shared/libs/core",
       "type": "library"
     },
@@ -716,6 +744,138 @@
                 "label": "Effort",
                 "icon": "bolt",
                 "link": "acode://page/eff"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "cloudtools",
+        "label": "Tools",
+        "icon": "build",
+        "_doc": "GENERATED from ac_cloud-tools-small-llms/build.json::ui by tools/derive-tools-pages.py; do not edit by hand.",
+        "link_app": "com.diegonmarcos.cloudtoolssmallllms",
+        "ml_pages": {
+          "ml_lite": "libs-l-ml",
+          "ml_tiny": "libs-t-ml"
+        },
+        "pages": [
+          {
+            "id": "tool_models",
+            "label": "Models",
+            "icon": "memory",
+            "link": "cloudtools://page/models",
+            "kind": "models",
+            "pages": [
+              {
+                "id": "small",
+                "label": "Small",
+                "icon": "bolt",
+                "pages": []
+              },
+              {
+                "id": "medium",
+                "label": "Medium",
+                "icon": "layers",
+                "pages": []
+              },
+              {
+                "id": "retrieval",
+                "label": "Retrieval",
+                "icon": "search",
+                "pages": []
+              }
+            ]
+          },
+          {
+            "id": "tool_mls",
+            "label": "MLs",
+            "icon": "hub",
+            "link": "cloudtools://page/mls",
+            "kind": "mls",
+            "pages": [
+              {
+                "id": "ml_lite",
+                "label": "Lite MLs",
+                "icon": "speed",
+                "pages": []
+              },
+              {
+                "id": "ml_tiny",
+                "label": "Tiny MLs",
+                "icon": "bolt",
+                "pages": []
+              }
+            ]
+          },
+          {
+            "id": "tool_apps",
+            "label": "Apps",
+            "icon": "apps",
+            "link": "cloudtools://page/apps",
+            "kind": "apps",
+            "pages": [
+              {
+                "id": "apps_grid",
+                "label": "Grid",
+                "icon": "apps",
+                "pages": []
+              },
+              {
+                "id": "apps_list",
+                "label": "List",
+                "icon": "checklist",
+                "pages": []
+              }
+            ]
+          },
+          {
+            "id": "tool_store",
+            "label": "Store",
+            "icon": "inventory_2",
+            "link": "cloudtools://page/store",
+            "kind": "link",
+            "pages": [],
+            "links": [
+              {
+                "id": "tool_store_installed",
+                "label": "Installed",
+                "icon": "download_done",
+                "link": "cloudtools://page/installed"
+              },
+              {
+                "id": "tool_store_loaded",
+                "label": "Loaded",
+                "icon": "bolt",
+                "link": "cloudtools://page/loaded"
+              },
+              {
+                "id": "tool_store_all",
+                "label": "All",
+                "icon": "apps",
+                "link": "cloudtools://page/all"
+              }
+            ]
+          },
+          {
+            "id": "tool_sensors",
+            "label": "Sensors",
+            "icon": "sensors",
+            "link": "cloudtools://page/sensors",
+            "kind": "link",
+            "pages": [],
+            "links": [
+              {
+                "id": "tool_sensors_sensors_inbuilt",
+                "label": "Inbuilt",
+                "icon": "smartphone",
+                "link": "cloudtools://page/sensors_inbuilt"
+              },
+              {
+                "id": "tool_sensors_sensors_connected",
+                "label": "Connected",
+                "icon": "bluetooth",
+                "link": "cloudtools://page/sensors_connected"
               }
             ]
           }

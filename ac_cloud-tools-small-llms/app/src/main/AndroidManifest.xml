@@ -51,6 +51,13 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- #2503 cloudtools://page/<id> (build.json::ui.link_base) opens that page: Cloud SuperIntel's Tools > Store and Sensors. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="cloudtools" android:host="page" />
+            </intent-filter>
             <!-- Share > Tools of plain text lands in the chat box. -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />

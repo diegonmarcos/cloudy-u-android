@@ -46,6 +46,8 @@ on:
       # app compiles is watched above: any change in it ships every consumer.
       # fleet-refresh.yml (schedule only) ships the app for a moved cross-app dir.
       #   input: "1_cicd/src/cicd/ship-cloud-superintel.yml"
+      #   input: "ac_cloud-tools-small-llms/tools-data/**"
+      #   input: "ac_cloud-tools-small-llms/tools-pages/**"
       # ── end MANAGED-PATHS-HEADER ──
       - "ab_cloud-libs-shared/libs/ai-engine/**"
       - "ab_cloud-libs-shared/libs/ai-usage/**"
@@ -65,8 +67,10 @@ on:
       - "ab_cloud-libs-shared/libs/fleetconfigs-agents/**"
       - "ab_cloud-libs-shared/libs/fleetconfigs-logcat/**"
       - "ab_cloud-libs-shared/libs/fleetconfigs-xray/**"
+      - "ab_cloud-libs-shared/libs/location-client/**"
       - "ab_cloud-libs-shared/libs/model-catalogue/**"
       - "ab_cloud-libs-shared/libs/perms/**"
+      - "ab_cloud-libs-shared/libs/platform/**"
       - "ab_cloud-libs-shared/libs/shared-store/**"
       - "ab_cloud-libs-shared/libs/shell-client/**"
       - "ab_cloud-libs-shared/libs/theme-background/**"
@@ -75,6 +79,7 @@ on:
       - "ab_cloud-libs-shared/libs/ui-nav-bars/**"
       - "ab_cloud-libs-shared/libs/updater/**"
       - "ab_cloud-libs-shared/libs/usb-drive/**"
+      - "ab_cloud-libs-shared/libs/web-core/**"
       - "ac_cloud-superintel/**"
       - "!ab_cloud-libs-shared/libs/**/*.md"
       - "ab_cloud-libs-shared/libs/ai-engine/**/assets/**"
@@ -113,10 +118,14 @@ on:
       - "ab_cloud-libs-shared/libs/fleetconfigs-logcat/**/res/**"
       - "ab_cloud-libs-shared/libs/fleetconfigs-xray/**/assets/**"
       - "ab_cloud-libs-shared/libs/fleetconfigs-xray/**/res/**"
+      - "ab_cloud-libs-shared/libs/location-client/**/assets/**"
+      - "ab_cloud-libs-shared/libs/location-client/**/res/**"
       - "ab_cloud-libs-shared/libs/model-catalogue/**/assets/**"
       - "ab_cloud-libs-shared/libs/model-catalogue/**/res/**"
       - "ab_cloud-libs-shared/libs/perms/**/assets/**"
       - "ab_cloud-libs-shared/libs/perms/**/res/**"
+      - "ab_cloud-libs-shared/libs/platform/**/assets/**"
+      - "ab_cloud-libs-shared/libs/platform/**/res/**"
       - "ab_cloud-libs-shared/libs/shared-store/**/assets/**"
       - "ab_cloud-libs-shared/libs/shared-store/**/res/**"
       - "ab_cloud-libs-shared/libs/shell-client/**/assets/**"
@@ -133,6 +142,8 @@ on:
       - "ab_cloud-libs-shared/libs/updater/**/res/**"
       - "ab_cloud-libs-shared/libs/usb-drive/**/assets/**"
       - "ab_cloud-libs-shared/libs/usb-drive/**/res/**"
+      - "ab_cloud-libs-shared/libs/web-core/**/assets/**"
+      - "ab_cloud-libs-shared/libs/web-core/**/res/**"
       - "!ac_cloud-superintel/.claude/**"  # claude-excl
       - "!ab_cloud-libs-shared/libs/fleetconfig-model/src/main/assets/fleet-config.json"
 permissions:

@@ -44,6 +44,8 @@ sourceSets {
 dependencies {
     // The fleet's Decisions API client and its Http door (shared with Cloud Calc and the image engine).
     implementation project(':libs:decisions')
+    // #2503 the pages' data classes and the JSON reading, compiled once in :tools-data (its own module so the shared pages can use them).
+    implementation project(':tools-data')
     // #2463 the logic's JSON (commonMain compiles on every target).
     implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'
     // org.json only in the suite: it builds and edits the declarations the code parses.
@@ -52,7 +54,11 @@ dependencies {
     testImplementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0'   // #2490 the catalogue's IO dispatcher
 }
 
+// #2503 MlCatalogue and Json moved to :tools-data: they are still mutated here, by the same suite against the same threshold.
+evaluationDependsOn(':tools-data')
+
 pitest {
+    additionalMutableCodePaths.add(project(':tools-data').tasks.named('jvmJar').map { it.archiveFile.get().asFile })
     pitestVersion = '1.22.1'
     targetClasses = ['com.diegonmarcos.cloudtoolssmallllms.core.*']
     excludedMethods = ['equals', 'hashCode', 'toString', 'copy', 'copy$default', 'component*']

@@ -1,0 +1,10 @@
+// :tools-data (#2503) — the data classes the shared Tools pages draw (ModelsData, MlCatalogue) and the JSON reading they stand on, for the JVM
+// (the APKs, :tools-core) and Kotlin/Wasm (the web page), so each class is compiled once. It was part of :tools-core, which depends on it and
+// still runs its suite and PIT over the `core` classes here.
+plugins {
+    id 'fleet.kmp.lib'
+}
+
+dependencies {
+    commonMainApi 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'
+}
