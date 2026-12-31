@@ -419,7 +419,7 @@ internal fun isoWeek(d: FleetDate): Pair<Int, Int> = d.plusDays((4 - d.dayOfWeek
 
 /** A single progress ring on its track. */
 @Composable
-private fun Ring(fraction: Float, color: Color, modifier: Modifier) {
+internal fun Ring(fraction: Float, color: Color, modifier: Modifier) {
     Canvas(modifier) {
         val stroke = 10.dp.toPx()
         val side = size.minDimension - stroke
@@ -431,8 +431,8 @@ private fun Ring(fraction: Float, color: Color, modifier: Modifier) {
 
 /** The share of a day's exercises done, as one thin bar. */
 @Composable
-private fun PlanBar(fraction: Float, color: Color) {
-    Box(Modifier.fillMaxWidth().padding(top = 8.dp).height(6.dp).clip(RoundedCornerShape(3.dp)).background(MeColors.surfaceHigh)) {
+internal fun PlanBar(fraction: Float, color: Color) {
+    Box(Modifier.fillMaxWidth().padding(top = 10.dp).height(6.dp).clip(RoundedCornerShape(3.dp)).background(MeColors.surfaceHigh)) {
         Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).height(6.dp).background(color))
     }
 }

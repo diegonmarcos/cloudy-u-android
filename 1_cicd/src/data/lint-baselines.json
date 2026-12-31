@@ -300,7 +300,7 @@
    "ktlint:parse-or-internal-error": 1
   },
   "ac_cloud-me": {
-   "ktlint:no-unused-imports": 11,
+   "ktlint:no-unused-imports": 10,
    "ktlint:parse-or-internal-error": 1
   },
   "ac_cloud-media-center": {

@@ -193,6 +193,13 @@ private fun PageBody(platform: AppPlatform, nav: NavDecl, path: String, title: S
         "money" -> WebMoney(platform, path.substringBefore('/'), path.substringAfterLast('/'))
         "health_full" -> WebHealth(platform, webFiles, path.substringAfterLast('/'))
         "repo_tree" -> WebRepoTree(platform, single.str("area"))
+        // the calendar engine is an Android library app: the views are drawn, and say that nothing was read
+        "tasks" -> {
+            val open = single.str("open")
+            val label = fleetString("tasks_open_external").replace("%1\$s", open.removePrefix("extapp:").substringBefore('/'))
+            TasksContent(emptyList(), CAL_ENGINE_NOTICE, openTarget = open, openLabel = label, nothing = "Not read in the browser")
+        }
+        "agenda" -> Column(Modifier.padding(16.dp)) { AgendaNotice(title, CAL_ENGINE_NOTICE) }
         // the named page of another section: its file sits under its containers' folders, as on the phone
         "hosted_page" -> {
             val (host, id) = single.str("section") to single.str("page")
@@ -205,6 +212,9 @@ private fun PageBody(platform: AppPlatform, nav: NavDecl, path: String, title: S
         }
     }
 }
+
+private const val CAL_ENGINE_NOTICE =
+    "Events and tasks come from the calendar engine, an app on the phone, so the browser reads none. Open this page in Cloud Me on Android."
 
 internal fun embedRules(lnktreeCache: String): List<EmbedUrl.Rule> =
     ((parseJson(lnktreeCache) as JsonObject)["embed_query"] as? JsonObject)?.objs("rules").orEmpty().map { EmbedUrl.Rule(it.str("prefix"), it.str("param"), it.str("value")) }
