@@ -21,6 +21,7 @@ import androidx.compose.ui.test.performScrollTo
 import com.diegonmarcos.cloudme.health.Bucket
 import com.diegonmarcos.cloudme.health.HEALTH_ROWS
 import com.diegonmarcos.cloudme.health.HealthContent
+import com.diegonmarcos.cloudme.health.load
 import com.diegonmarcos.cloudme.health.HealthSummary
 import com.diegonmarcos.cloudme.health.LocalHealthSummary
 import com.diegonmarcos.cloudme.health.MetricDay
