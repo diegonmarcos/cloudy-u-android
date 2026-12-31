@@ -320,7 +320,7 @@ object Analytics {
     }
 
     /** Human value of a KPI. */
-    fun format(v: Double?, kind: String): String = when {
+    fun amount(v: Double?, kind: String): String = when {
         v == null -> "not served"
         kind == "percent" -> C3Fmt.fixed(v, 1) + "%"
         kind == "seconds" -> v.toLong().let { s -> if (s >= 3600) "${s / 3600}h ${(s % 3600 / 60).toString().padStart(2, '0')}m ${(s % 60).toString().padStart(2, '0')}s" else "${s / 60}m ${(s % 60).toString().padStart(2, '0')}s" }
