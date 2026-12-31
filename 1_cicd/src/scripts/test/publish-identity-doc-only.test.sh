@@ -112,6 +112,76 @@ mv "${W:?}/held.json" "${F:?}/${PRIV:?}"
 sed 's/^    private = materialised(root, manifest)$/    private = None/' "$SRC/scripts/cloud-android-fleet-slice.py" > "$F/1_cicd/src/scripts/cloud-android-fleet-slice.py"
 snap; pubs "mutant caught: reading the private manifest from git moves every identity with nothing changed" 3
 
+# ── the other baked datasets (fleet-private-paths.json::baked): the identity of exactly the apps that bake each one ──
+git -C "$F" checkout -q HEAD -- . ; cp "$SRC/scripts/cloud-android-fleet-slice.py" "$F/1_cicd/src/scripts/"
+NAV="$LIB/ui-nav-bars"
+mkdir -p "$F/$NAV" "$F/ac_cloud-a/app" "$F/ac_cloud-b/app" "$F/ac_cloud-plan/src"
+echo 'plugins { }' > "$F/$NAV/fleet-configs.gradle"
+echo 'apply from: "$rootDir/../ab_cloud-libs-shared/libs/ai/ai-gateway.gradle"' > "$F/ac_cloud-a/app/build.gradle"
+echo '// the address comes from libs/ai/ai-gateway.gradle' > "$F/ac_cloud-b/app/build.gradle"
+echo '{"ai": "fleet-private-data/ai.json"}' > "$F/ac_cloud-plan/src/nav.json"
+echo '{"configs_pages":{},"perms":{"needs":["p"]}}' > "$F/ac_cloud-b/build.json"
+echo '{"configs_pages":{},"perms":{"needs":[]}}' > "$F/ac_cloud-plan/build.json"
+echo '{"configs_pages":{},"perms":{"needs":["p"]}}' > "$F/ac_cloud-a/build.json"
+for a in b plan; do echo "      - \"$NAV/**\"" >> "$F/1_cicd/src/cicd/ship-cloud-$a.yml"; done
+echo '{"v":1}' > "$F/fleet-private-data/ai.json"; echo '{"v":1}' > "$F/fleet-private-data/perms-catalogue.json"
+commit "bakers"; snap
+movers() { local a="$A" b="$B" p="$P" m=""; snap; [ "$a" = "$A" ] || m="${m}a"; [ "$b" = "$B" ] || m="${m}b"; [ "$p" = "$P" ] || m="${m}p"
+           if [ "$m" = "$2" ]; then ok "$1: moved [$m]"; else fail "$1: expected [$2], moved [$m]"; fi; }
+movers "datasets unchanged" ""
+echo '{"v":2}' > "$F/fleet-private-data/ai.json"; movers "P1 ai.json: the gradle applier and the nav.json reader, not the app that only names it in a comment" ap
+echo '{"v":2}' > "$F/fleet-private-data/perms-catalogue.json"; movers "P2 perms-catalogue: links ui-nav-bars AND declares perms (a links none, plan needs none)" b
+out="$(sh "$ID" explain ac_cloud-a 2>&1)"; case "$out" in *'"v"'*) fail "the dataset content is printed" ;; *private:ai*) ok "explain names the dataset, not its content" ;; *) fail "explain has no private:ai line" ;; esac
+mv "${F:?}/fleet-private-data/ai.json" "${W:?}/held-ai.json"; movers "P3 a missing baked dataset fails towards publishing" ap
+mv "${W:?}/held-ai.json" "${F:?}/fleet-private-data/ai.json"
+# mutant: an identity without the dataset lines must be caught
+cp "$F/1_cicd/src/data/fleet-private-paths.json" "${W:?}/map.json"
+jq 'del(.baked)' "$W/map.json" > "$F/1_cicd/src/data/fleet-private-paths.json"; snap
+echo '{"v":3}' > "$F/fleet-private-data/ai.json"; movers "mutant caught: without the baked map an ai.json change publishes nothing" ""
+cp "${W:?}/map.json" "$F/1_cicd/src/data/fleet-private-paths.json"
+
+# ── the gate: a moved fleet-private input is never handed to lib-usage (real gate and identity, stub decider and release) ──
+mkdir -p "$W/gate" "$W/bin" "$W/rel" "$F/1_cicd/dist/scripts"
+cp "$SRC/scripts/cloud-android-publish-gate.sh" "$ID" "$W/gate/"
+printf 'print("skip: stub")\n' > "$W/gate/cloud-android-lib-usage.py"
+printf 'cp "$2" "%s/"\n' "$W/rel" > "$F/1_cicd/dist/scripts/cloud-android-release-swap.sh"
+cat > "$W/bin/gh" <<G
+#!/bin/sh
+case "\$1 \$2" in
+  "release view") ls "$W/rel" ;;
+  "release download") while [ \$# -gt 0 ]; do case "\$1" in --pattern) p="\$2" ;; --dir) d="\$2" ;; esac; shift; done; cp "$W/rel/\$p" "\$d/" ;;
+esac
+G
+chmod +x "$W/bin/gh"
+echo '{"configs_pages":{},"release":{"gh_release":{"asset_name":"a.apk"}}}' > "$F/ac_cloud-a/build.json"; commit "a releases"
+: > "$W/rel/a.apk"; : > "$W/rel/a.apk.sha256"
+gate() { env -u GITHUB_SHA -u GITHUB_REF -u GITHUB_OUTPUT -u GITHUB_EVENT_NAME PATH="$W/bin:$PATH" sh "${GATE:-$W/gate/cloud-android-publish-gate.sh}" "$1" ac_cloud-a 2>&1; }
+want() { local o; o="$(gate check)"; case "$o" in *"skip=$2"*) ok "$1: skip=$2" ;; *) fail "$1: expected skip=$2, got: $o" ;; esac; }
+gate stamp >/dev/null
+grep -q '^private=[0-9a-f]\{64\}$' "$W/rel/a.apk.source" && ok "stamp records the private hash" || fail "no private= line in the sidecar"
+want "G1 nothing changed" true
+echo 'class More' >> "$F/ac_cloud-a/X.kt"; commit "public"; want "G2 only public source moved: lib-usage is consulted (stub says skip)" true
+python3 - "$F/$PRIV" <<'EOF'
+import json, sys
+p = sys.argv[1]; d = json.load(open(p)); d["stores"]["sa"]["keys"] = ["gate_pref"]
+json.dump(d, open(p, "w"), indent=2)
+EOF
+want "G3 the app's private manifest slice moved: publish" false
+gate stamp >/dev/null; want "G4 stamped again: unchanged" true
+echo '{"v":4}' > "$F/fleet-private-data/ai.json"; want "G5 a baked dataset moved: publish" false
+sed 's/^    if \[ "\$PRIVATE" != "\$prev_private" \]; then$/    if false; then/' "$W/gate/cloud-android-publish-gate.sh" > "$W/gate/mutant.sh"
+GATE="$W/gate/mutant.sh" want "mutant caught: a gate that ignores the private hash skips the same change" true
+sed -i '/^private=/d' "$W/rel/a.apk.source"; want "G6 a sidecar with no private hash is unknown: publish" false
+
+# Chat and MyTerminal: each ABI leg is judged by the sidecar of the asset it publishes (release.variants)
+legwant() { local o; o="$(env -u GITHUB_SHA -u GITHUB_REF -u GITHUB_OUTPUT -u GITHUB_EVENT_NAME PATH="$W/bin:$PATH" sh "$W/gate/cloud-android-publish-gate.sh" check ac_cloud-a x86_64 2>&1)"
+            case "$o" in *"skip=$2"*) ok "$1: skip=$2" ;; *) fail "$1: expected skip=$2, got: $o" ;; esac; }
+gate stamp >/dev/null; : > "$W/rel/a-x86_64.apk"; : > "$W/rel/a-x86_64.apk.sha256"
+cp "$W/rel/a.apk.source" "${W:?}/arm.source"
+legwant "mutant caught: with no variants the x86_64 leg is judged by the arm64 sidecar and skips" true
+jq '.release.variants = [{"id":"x86_64","gh_asset":"a-x86_64.apk"}]' "$F/ac_cloud-a/build.json" > "$W/bj" && cp "$W/bj" "$F/ac_cloud-a/build.json"; commit "variants"; gate stamp >/dev/null
+legwant "L1 the arm64 leg stamped first: the x86_64 leg still publishes" false
+
 echo
 [ "$FAILURES" -eq 0 ] && { echo "== RESULT(#1783 doc-only publish identity): held =="; exit 0; }
 echo "== RESULT(#1783 doc-only publish identity): $FAILURES check(s) failed =="; exit 1

@@ -4,6 +4,7 @@ import com.diegonmarcos.cloudc3.pages.Analytics
 import com.diegonmarcos.cloudc3.pages.AnalyticsMcp
 import com.diegonmarcos.cloudc3.pages.RoutesTableModel
 import java.io.File
+import kotlinx.coroutines.runBlocking
 import com.diegonmarcos.cloudc3.cloud.C3Date as LocalDate
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -139,8 +140,8 @@ class AnalyticsTest {
             assertEquals(20.0, r.first { it.label == "Avg time on site" }.value!!, 0.001)
             assertEquals(2.0, r.first { it.label == "Page views per visit" }.value!!, 0.001)
         }
-        assertEquals("1m 35s", Analytics.format(95.0, "seconds"))
-        assertEquals("not served", Analytics.format(null, ""))
+        assertEquals("1m 35s", Analytics.amount(95.0, "seconds"))
+        assertEquals("not served", Analytics.amount(null, ""))
     }
 
     @Test
@@ -174,7 +175,7 @@ class AnalyticsTest {
         val sse = "event: message\ndata: {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"[]\"}]}}\n\n"
         assertTrue(m.message(sse)!!.containsKey("result"))
         assertNull(m.message("nothing"))
-        assertTrue("no route is a stated reason", (m.call("infra.matomo.sites", JsonObject(emptyMap())) as Analytics.Answer.Fail).why.contains("no route"))
+        assertTrue("no route is a stated reason", (runBlocking { m.call("infra.matomo.sites", JsonObject(emptyMap())) } as Analytics.Answer.Fail).why.contains("no route"))
     }
 
     @Test

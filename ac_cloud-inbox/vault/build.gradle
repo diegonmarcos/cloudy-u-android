@@ -1,0 +1,105 @@
+// #2498 :vault -- the secret-storage and attachment formats of matrix-sdk-crypto (this directory's Cargo crate) behind UniFFI
+// bindings. The pattern of ab_cloud-libs-shared/libs/drive-core-rs: one `cargo build --release --target <triple>` per ABI with
+// the NDK clang as linker, and a build for the runner itself, which the bindings are generated from and the JVM tests load.
+// Cargo runs in CI only, so there is no fallback: a build with no cargo or NDK fails.
+apply plugin: 'com.android.library'
+apply plugin: 'org.jetbrains.kotlin.android'
+
+def jniOut = layout.buildDirectory.dir('rustJniLibs').get().asFile
+def targetDir = layout.buildDirectory.dir('cargo-target').get().asFile
+def hostDir = layout.buildDirectory.dir('cargo-host').get().asFile
+def bindings = layout.buildDirectory.dir('generated/uniffi').get().asFile
+def minApi = 26
+def crate = fileTree(projectDir) { include 'Cargo.toml', 'Cargo.lock', 'src/**/*.rs' }
+
+android {
+    namespace 'com.diegonmarcos.cloudinbox.vault'
+    compileSdk 35
+    defaultConfig { minSdk minApi }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    sourceSets.main.jniLibs.srcDir(jniOut)
+}
+
+def hostBuild = tasks.register('cargoHostBuild', Exec) {
+    group = 'rust'
+    description = 'cargo build for the runner: the library the bindings are read from and the JVM tests load, and the generator'
+    workingDir projectDir
+    inputs.files(crate)
+    outputs.dir(hostDir)
+    environment 'CARGO_TARGET_DIR', hostDir.absolutePath
+    commandLine 'cargo', 'build', '--features', 'bindgen'
+}
+
+def bindgen = tasks.register('uniffiBindgen', Exec) {
+    group = 'rust'
+    description = 'the Kotlin bindings of the crate'
+    dependsOn(hostBuild)
+    workingDir projectDir
+    inputs.files(crate)
+    outputs.dir(bindings)
+    commandLine new File(hostDir, 'debug/uniffi-bindgen').absolutePath, 'generate', '--language', 'kotlin', '--no-format',
+        '--out-dir', bindings.absolutePath, new File(hostDir, 'debug/libinbox_vault.so').absolutePath
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
+    sourceSets.main.kotlin.srcDir(bindgen.map { bindings })
+}
+
+// the desktop build of JNA (its jar carries the dispatch library for the runner; the aar below carries Android's only)
+configurations.create('jnaHost') { transitive = false }
+
+dependencies {
+    implementation 'net.java.dev.jna:jna:5.18.1@aar'
+    jnaHost 'net.java.dev.jna:jna:5.18.1'
+    testImplementation files(configurations.jnaHost)
+    testImplementation 'junit:junit:4.13.2'
+}
+
+tasks.withType(Test).configureEach {
+    dependsOn(hostBuild)
+    systemProperty 'jna.library.path', new File(hostDir, 'debug').absolutePath
+}
+
+// the ABIs of this build: the release variant's (CLOUDNAV_ABIS, exported by build.sh), else both the app ships
+def abis = [
+    'arm64-v8a': 'aarch64-linux-android',
+    'x86_64'   : 'x86_64-linux-android',
+]
+def wanted = System.getenv('CLOUDNAV_ABIS')?.trim()?.split(',')*.trim() ?: (abis.keySet() as List)
+def ndk = System.getenv('ANDROID_NDK_HOME') ?: System.getenv('ANDROID_NDK_ROOT')
+
+def rustTasks = abis.findAll { abi, triple -> abi in wanted }.collect { abi, triple ->
+    tasks.register('cargoBuild' + abi.replace('-', '_'), Exec) {
+        group = 'rust'
+        description = "cargo build --release --target ${triple} -> jniLibs/${abi}/libinbox_vault.so"
+        workingDir projectDir
+        inputs.files(crate)
+        outputs.dir(new File(jniOut, abi))
+        def clang = "${ndk}/toolchains/llvm/prebuilt/linux-x86_64/bin/${triple}${minApi}-clang"
+        def envTriple = triple.toUpperCase().replace('-', '_')
+        environment 'CARGO_TARGET_DIR', targetDir.absolutePath
+        environment "CARGO_TARGET_${envTriple}_LINKER", clang
+        environment "CC_${triple.replace('-', '_')}", clang
+        environment "AR_${triple.replace('-', '_')}", "${ndk}/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ar"
+        // 16 KB page size (Android 15+): LOAD segments aligned to 16 KB whatever the NDK default is (page-size guard).
+        environment "CARGO_TARGET_${envTriple}_RUSTFLAGS", '-C link-arg=-Wl,-z,max-page-size=16384'
+        commandLine 'cargo', 'build', '--release', '--lib', '--target', triple
+        def built = new File(targetDir, "${triple}/release/libinbox_vault.so")
+        def out = new File(jniOut, abi)
+        doFirst {
+            if (!ndk) throw new GradleException('ANDROID_NDK_HOME is not set: libinbox_vault.so cannot be built')
+        }
+        doLast {
+            out.mkdirs()
+            java.nio.file.Files.copy(built.toPath(), new File(out, 'libinbox_vault.so').toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+        }
+    }
+}
+
+tasks.matching { it.name ==~ /merge.*JniLibFolders/ }.configureEach { dependsOn(rustTasks) }

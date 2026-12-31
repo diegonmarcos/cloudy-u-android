@@ -522,6 +522,7 @@ if (findProperty('fleet.wasm') == 'true') {
         ext.fleetWebDocs[name] = compactJson(file("../$source").getText('UTF-8'))
     }
     tasks.matching { it.name.endsWith('Webpack') }.configureEach { sourceMaps = false }
+    ext.fleetWebPacked = true   // #2490 the declarations and the fallback font ship gzip-packed, outside the wasm
     apply from: '../../ab_cloud-libs-shared/web-host/fleet-web.gradle'   // Main.kt, index.html, the declarations (build.json::web.docs)
     // the pure-Kotlin model of the ml-catalog dataset lives beside Android files in libs:fleet-data-client: only it is compiled for the browser
     def webShared = tasks.register('c3WebShared', Sync) {

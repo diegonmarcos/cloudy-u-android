@@ -10,6 +10,7 @@ import cld.camera.CamConfig
 import cld.camera.CameraMode
 import cld.camera.R
 import cld.camera.shared.OptionState
+import cld.camera.shared.ZoomPresets
 import cld.camera.shared.optionListView
 import cld.camera.ui.activities.CaptureActivity
 import cld.camera.ui.activities.MainActivity
