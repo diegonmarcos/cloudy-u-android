@@ -10,9 +10,14 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.add
 import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.longOrNull
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
+import kotlin.time.Instant
 
 /**
  * #2168 Stores on the Cloud Store and Obsv Health patterns, the pure half (no Android; StoresBoardTest runs it as it is).
@@ -288,6 +293,37 @@ object StoresBoard {
             o.a("dags").map { d -> Dag(d.s("name"), d.s("file"), d.s("schedule"), d.s("description"), d.l("status")?.toInt(), d.l("startedMs") ?: 0L, d.l("finishedMs") ?: 0L) },
             o.a("runs").map { r -> DaguRun(r.s("name"), (r.l("status") ?: 0L).toInt(), r.l("startedMs") ?: 0L, r.l("finishedMs") ?: 0L) },
         )
+    }
+
+    /** c3-infra-api's Dagu answer: every DAG with its last run, the status as Dagu's own label. The API reads Dagu itself, so no Dagu sign-in is needed. */
+    const val DAGU_API = "/workflows/dagu"
+
+    /** That answer as [parseDagu]'s shape, its one run per DAG kept as the run history; (null, why) when the API could not read Dagu. */
+    fun daguFromApi(body: String): Pair<String?, String?> {
+        val o = obj(body) ?: return null to "the Dagu answer is not readable"
+        o.s("error").takeIf { it.isNotBlank() }?.let { return null to it }
+        if (o["dags"] !is JsonArray) return null to "the Dagu answer lists no DAGs"
+        fun ms(t: String): Long = runCatching { Instant.parse(t).toEpochMilliseconds() }.getOrDefault(0L)
+        val dags = o.a("dags")
+        fun status(label: String): Int? = when (label.lowercase()) {
+            "running" -> 1; "failed" -> 2; "aborted", "cancelled", "canceled" -> 3; "succeeded", "success" -> 4; "queued" -> 5; "partially_succeeded", "partial_success" -> 6; else -> null
+        }
+        return buildJsonObject {
+            putJsonArray("dags") {
+                dags.forEach { d ->
+                    add(buildJsonObject {
+                        put("name", d.s("name")); put("file", d.s("name")); put("schedule", d.s("schedule")); put("description", "")
+                        status(d.s("status"))?.let { put("status", it) }; put("startedMs", ms(d.s("startedAt"))); put("finishedMs", ms(d.s("finishedAt")))
+                    })
+                }
+            }
+            putJsonArray("runs") {
+                dags.forEach { d ->
+                    val st = status(d.s("status")) ?: return@forEach
+                    add(buildJsonObject { put("name", d.s("name")); put("status", st); put("startedMs", ms(d.s("startedAt"))); put("finishedMs", ms(d.s("finishedAt"))) })
+                }
+            }
+        }.toString() to null
     }
 
     fun daguState(status: Int?): String = when (status) { 1 -> "running"; 5 -> "queued"; 2, 3, 6 -> "failed"; 4 -> "success"; else -> "idle" }

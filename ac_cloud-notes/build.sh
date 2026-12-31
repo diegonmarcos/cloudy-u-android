@@ -268,7 +268,7 @@ step_gh_release_fork() {
     # cloud-android-release-latest-audit.sh fails the call as a hijacker.
     gh release create "$tag" --title "$tag" --generate-notes --latest >/dev/null 2>&1 || true
   fi
-  gh release upload "$tag" "$DIST_DIR/$ASSET" "$DIST_DIR/$ASSET.sha256" --clobber \
+  sh "${GITHUB_WORKSPACE:-$(git -C "$SCRIPT_DIR" rev-parse --show-toplevel)}/1_cicd/dist/scripts/cloud-android-release-swap.sh" "$tag" "$DIST_DIR/$ASSET" "$DIST_DIR/$ASSET.sha256" \
     || die "gh-release-fork: upload failed"
   # Re-pin: a per-tag release created since may hold the pointer; take it back.
   gh release edit "$tag" --latest >/dev/null 2>&1 || true

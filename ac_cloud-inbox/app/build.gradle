@@ -151,6 +151,8 @@ dependencies {
     commonMainImplementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0'
     // #2498 end-to-end encryption: the Matrix project's own Rust crypto (Olm, Megolm, key backup) as published bindings; Apache-2.0.
     implementation 'org.matrix.rustcomponents:crypto-android:26.12.17'
+    // #2498 the sound of a call: the WebRTC project's own library as published for Android; BSD-3-Clause.
+    implementation 'io.github.webrtc-sdk:android:144.7559.09'
     implementation 'androidx.activity:activity-compose:1.9.3'
     implementation 'androidx.core:core-ktx:1.13.1'
     implementation 'androidx.appcompat:appcompat:1.7.0'

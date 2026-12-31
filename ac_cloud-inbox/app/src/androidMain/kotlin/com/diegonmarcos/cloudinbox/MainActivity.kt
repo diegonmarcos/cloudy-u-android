@@ -10,6 +10,7 @@ import com.diegonmarcos.fleet.platform.MapDocs
 import com.diegonmarcos.fleet.platform.SharedPreferencesStore
 import com.diegonmarcos.superapp.bottomnav.FleetChrome
 import com.diegonmarcos.superapp.crash.SafeEncryptedPrefs
+import kotlinx.coroutines.MainScope
 
 class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -23,6 +24,15 @@ class MainActivity : AppCompatActivity() {
         val push = FleetPush(applicationContext)
         val signIn = DoorSignIn(applicationContext)
         val keys = OlmDoor(applicationContext, platform.secure("accounts"))
-        setContent { AppRoot(platform, null, push, signIn, keys) }
+        // One per process: a call goes on when this screen is made again.
+        val door = callDoor ?: AndroidCalls(applicationContext).also { callDoor = it }
+        val shared = calls ?: Calls(door, MainScope()).also { calls = it }
+        PushService.wake = { shared.wake() }
+        setContent { AppRoot(platform, null, push, signIn, keys, shared) }
+    }
+
+    private companion object {
+        var callDoor: AndroidCalls? = null
+        var calls: Calls? = null
     }
 }

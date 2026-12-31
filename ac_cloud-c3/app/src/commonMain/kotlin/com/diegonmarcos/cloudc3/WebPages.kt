@@ -75,7 +75,11 @@ private suspend fun boardRead(key: String, platform: AppPlatform, live: FleetLiv
         Answer(got.body, if (got.body == null) got.tried.joinToString("; ") else null, got.source, got.etag, got.tried)
     }
     key.startsWith("gp:") -> StoresNet.gitProxyText(key.removePrefix("gp:")).let { (body, why) -> Answer(body, why.ifBlank { null }) }
-    key == StoresBoard.DAGU -> Answer(null, "Dagu needs the Dagu sign-in, which this browser does not hold")
+    // Dagu as c3-infra-api reads it, with the session: the browser holds no Dagu sign-in
+    key == StoresBoard.DAGU -> when (val r = live.get(StoresBoard.DAGU_API)) {
+        is FleetLive.Result.Body -> StoresBoard.daguFromApi(r.text).let { (body, why) -> Answer(body, why, r.via) }
+        is FleetLive.Result.Failed -> Answer(null, r.why)
+    }
     key.startsWith("api:") -> when (val r = live.get(key.removePrefix("api:"))) {
         is FleetLive.Result.Body -> Answer(r.text, null, r.via)
         is FleetLive.Result.Failed -> Answer(null, r.why)

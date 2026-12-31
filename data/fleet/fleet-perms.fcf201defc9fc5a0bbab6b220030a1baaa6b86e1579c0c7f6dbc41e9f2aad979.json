@@ -284,7 +284,8 @@
    "package": "com.diegonmarcos.cloudinbox",
    "label": "cloud-inbox",
    "needs": [
-    "notifications"
+    "notifications",
+    "microphone"
    ],
    "helpers": []
   },

@@ -1,5 +1,6 @@
 package com.diegonmarcos.cloudinbox
 
+import com.diegonmarcos.fleet.platform.FleetClock
 import com.diegonmarcos.fleet.platform.FleetHttpEngine
 import com.diegonmarcos.fleet.platform.KvStore
 import kotlinx.coroutines.sync.Mutex
@@ -32,7 +33,7 @@ class Matrix(
     private val kept: KvStore? = null,
     /** Told of a renewed session, to keep it. Last, so that a caller may give it as a block. */
     private val renewed: (MatrixSession) -> Unit = {},
-) {
+) : CallLine {
     var session = session
         private set
     private val renewing = Mutex()
@@ -78,7 +79,7 @@ class Matrix(
     }
 
     /** One sync: the first is the whole account, the next ones what changed since. */
-    suspend fun sync() = syncing.withLock {
+    override suspend fun sync() = syncing.withLock {
         val engine = engine()
         val filter = encode("""{"room":{"timeline":{"limit":20},"state":{"lazy_load_members":true}}}""")
         val got = get("/sync?timeout=0&filter=$filter" + if (since.isEmpty()) "" else "&since=" + encode(since))
@@ -260,14 +261,25 @@ class Matrix(
         }
     }
 
+    /** The call events of the direct rooms, as the last sync left them. */
+    override fun callEvents(): List<CallEvent> = rooms.values.filter { it.id in direct || it.members == 2 }.flatMap { r ->
+        r.timeline.filter { it["type"].str.startsWith("m.call.") }.map { e ->
+            val age = e["unsigned"]["age"]?.long ?: (FleetClock.nowMs() - e["origin_server_ts"].long)
+            CallEvent(r.id, e["event_id"].str, e["type"].str, e["sender"].str == session.userId, age, e["content"] ?: parseJson("{}"))
+        }
+    }
+
+    override fun roomName(roomId: String): String = rooms[roomId]?.name().orEmpty()
+
+    suspend fun send(roomId: String, text: String) = sendEvent(roomId, "m.room.message", json("msgtype" to "m.text", "body" to text))
+
     /** Sends in clear only to a room in clear: an encrypted room gets an encrypted event or nothing. */
-    suspend fun send(roomId: String, text: String) {
+    override suspend fun sendEvent(roomId: String, type: String, content: String) {
         txn++
-        val id = "ci${since.hashCode()}x${text.hashCode()}x$txn"
-        val content = json("msgtype" to "m.text", "body" to text)
+        val id = "ci${since.hashCode()}x${content.hashCode()}x$txn"
         val sealing = sealing(roomId)
         if (sealing == null) {
-            send("PUT", room(roomId) + "/send/m.room.message/$id", content)
+            send("PUT", room(roomId) + "/send/$type/$id", content)
             return
         }
         val engine = engine() ?: throw ApiError(-1, "this room is end-to-end encrypted: send from the Android app")
@@ -278,7 +290,7 @@ class Matrix(
             roomId, members,
             sealing["rotation_period_ms"].long, sealing["rotation_period_msgs"].long,
             rooms[roomId]?.content("m.room.history_visibility")?.get("history_visibility").str,
-            "m.room.message", content,
+            type, content,
         )
         send("PUT", room(roomId) + "/send/m.room.encrypted/$id", sealed)
     }

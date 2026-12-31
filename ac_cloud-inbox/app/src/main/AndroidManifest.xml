@@ -5,6 +5,11 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- #2498 voice calls between phones on the mesh -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- allowBackup false: the account tokens stay on this phone -->
     <application
         android:name="com.diegonmarcos.cloudinbox.FleetApp"
@@ -35,6 +40,11 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="push notification subscription to a self-hosted ntfy server" />
         </service>
+        <!-- #2498 a live call: keeps the microphone and the link while the screen is elsewhere. -->
+        <service
+            android:name="com.diegonmarcos.cloudinbox.CallService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
         <receiver android:name="com.diegonmarcos.cloudinbox.PushBootReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

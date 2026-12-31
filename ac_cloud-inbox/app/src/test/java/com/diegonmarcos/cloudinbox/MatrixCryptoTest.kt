@@ -138,6 +138,25 @@ class MatrixCryptoTest {
         assertEquals("""{"messages":{"@b:h":{"D":{}}}}""", server.seen.first { "sendToDevice" in it.url }.body)
     }
 
+    @Test fun `call signalling is sealed in an encrypted room, and read from the sync of a direct one`() = runBlocking {
+        val server = Server()
+        val m = matrix(server, Engine())
+        m.sync()
+        server.seen.clear()
+        m.sendEvent("!r:h", "m.call.invite", """{"call_id":"c1","offer":{"sdp":"v=0 10.0.0.9"}}""")
+        assertTrue(server.calls.last().startsWith("PUT /rooms/%21r%3Ah/send/m.room.encrypted/"))
+        assertTrue(server.seen.none { "10.0.0.9" in it.body.orEmpty() })
+        m.apply(
+            parseJson(
+                """{"next_batch":"n2","rooms":{"join":{"!d:h":{"summary":{"m.joined_member_count":2},"timeline":{"events":[
+                {"type":"m.call.invite","event_id":"i1","sender":"@b:h","unsigned":{"age":250},"content":{"call_id":"c2"}}]}}}}}""",
+            ),
+        )
+        val got = m.callEvents().single()
+        assertEquals(listOf("!d:h", "m.call.invite", "c2"), listOf(got.room, got.type, got.content["call_id"].str))
+        assertEquals(250L to false, got.age to got.mine)
+    }
+
     @Test fun `without the library an encrypted room is neither read nor written`() = runBlocking {
         val server = Server()
         val m = matrix(server, null)

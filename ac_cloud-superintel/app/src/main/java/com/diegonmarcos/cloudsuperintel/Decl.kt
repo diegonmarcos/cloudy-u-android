@@ -30,6 +30,7 @@ object Decl {
     const val SECTION_CONTEXT = "context"
     const val SECTION_CONFIGS = "configs"
     const val SECTION_MODELS = "models"
+    const val SECTION_CODE = "code"
     const val PAGE_TOPICS = "topics"
     const val PAGE_TELEGRAM = "telegram"
     const val PAGE_NOTEBOOK = "notebook"
