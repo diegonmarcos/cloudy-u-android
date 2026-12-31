@@ -7303,7 +7303,7 @@
             "_doc": "#740 DNS — the fleet's resolver, chosen once and applied at the SuperApp VPN (ui.dns is its declaration; network/DnsFragment.kt draws it). Sits right after Firewall (Webserver follows it) and before Cloud Mesh: Network reads C3, Peer Control, |, Firewall, DNS, Cloud Mesh, Apps Mesh.",
             "id": "dns",
             "parent": "Device",
-            "label": "DNS",
+            "label": "DNS Local Router",
             "icon": "ic_world",
             "group": "Network",
             "subgroup": ""
@@ -10092,6 +10092,13 @@
       "failover": { "probe_name": "maddy.mesh.diegonmarcos.com", "interval_s": 30, "timeout_ms": 800, "timeout_max_ms": 4000, "fail_after": 3, "recover_after": 3, "min_reapply_s": 120 },
       "test_names": { "public": "github.com", "mesh": "maddy.mesh.diegonmarcos.com" },
       "lookup_timeout_ms": 2500,
+      "_doc_summary_urls": "#2504 The URLs DNS Local Router > Summary resolves, each BY NAME (through the fleet DNS bridge, then a connection to the answer) and BY IP (the declared address, no lookup), so a DNS failure is told from a dead host: one famous public URL, one of the owner's public ones and the owner's private (mesh) ones. `ip` must be an IP literal; `tls` checks the certificate against `name`, false is a TCP connect (the mesh names serve plain http).",
+      "summary_urls": [
+        { "label": "Well-known public", "name": "one.one.one.one", "ip": "1.1.1.1", "port": 443, "tls": true },
+        { "label": "My public", "name": "linktree.diegonmarcos.com", "ip": "129.151.228.66", "port": 443, "tls": true },
+        { "label": "My private (mesh)", "name": "c3-infra-api.mesh.diegonmarcos.com", "ip": "10.0.0.6", "port": 8081, "tls": false },
+        { "label": "My private (mesh)", "name": "stalwart.mesh.diegonmarcos.com", "ip": "10.0.0.6", "port": 2080, "tls": false }
+      ],
       "_doc_reachability": "#1899 The DNS page's reachability test BY IP, under Test lookup: it never resolves a name, so it tells a DNS failure from a network failure. Every `targets` entry is a well-known public site reached at its fixed address `ip` (an IP literal: network/DnsReach.kt refuses a name here, because a name would need the very resolver under test); `tls_name` is the SNI sent and the name the certificate is checked against. Every `checks` entry is run against every target: `tls: true` is a TCP connect followed by a TLS handshake with certificate and hostname verification, `tls: false` is the TCP connect alone (port 53 is opened, no DNS query is sent, so this is not a resolver of the app's own). Each check runs twice: on the normal socket path every fleet app uses (inside the VPN while one is up) and on a socket bound to the non-VPN network (the same bind FleetDnsBridge uses for its underlying routes; VpnService.protect is not available here because the engine app Cloud-Lib-Net-Wg owns the VPN, not this process). `connect_timeout_ms` bounds the connect and the handshake of one check. The verdict (DnsReach.verdict) holds the normal path's result against Android's resolver answering `test_names`: IPs reachable and lookups failing = DNS is the only issue; IPs unreachable = network/VPN issue, not DNS; mixed = partial. No address or name of this block is a Kotlin literal (test-fleet-dns.sh D4, D8).",
       "reachability": {
         "connect_timeout_ms": 4000,

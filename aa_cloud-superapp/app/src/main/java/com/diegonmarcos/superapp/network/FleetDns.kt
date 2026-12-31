@@ -98,6 +98,8 @@ object FleetDns {
         val selfResolvers: List<SelfResolver> = emptyList(),
         /** #1899 the reachability test by IP (ui.dns.reachability): its targets, checks and timeout. */
         val reach: DnsReach.Decl = DnsReach.Decl(),
+        /** #2504 what Summary resolves by name and by IP (ui.dns.summary_urls). */
+        val summaryUrls: List<DnsSummary.Url> = emptyList(),
     ) {
         fun preset(id: String?): Preset? = presets.firstOrNull { it.id == id }
         fun modeLabel(mode: String?): String = androidModes.firstOrNull { it.first == mode }?.second ?: (mode ?: "unset")
@@ -163,6 +165,7 @@ object FleetDns {
                 val r = sr.getJSONObject(it); SelfResolver(r.getString("pkg"), r.getString("what"), r.getString("how"))
             },
             reach = DnsReach.parse(o.optJSONObject("reachability")),
+            summaryUrls = DnsSummary.parse(o.optJSONArray("summary_urls")),
         )
     }
 
