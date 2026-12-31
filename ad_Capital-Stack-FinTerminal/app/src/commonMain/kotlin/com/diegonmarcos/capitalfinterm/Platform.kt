@@ -49,6 +49,9 @@ expect fun platformZoneId(): String
 /** A GET of the private mesh: plain http is allowed to [hosts] only (WireGuard encrypts the hop). */
 expect fun platformMeshHttp(connectMs: Int, readMs: Int, hosts: Set<String>): Http
 
+/** The version the About page prints (the APK's versionName). */
+expect fun platformVersionName(ctx: FleetContext): String
+
 /** Opens [url] outside the app (a browser; on the web a new tab). */
 expect fun platformOpenUrl(ctx: FleetContext, url: String)
 

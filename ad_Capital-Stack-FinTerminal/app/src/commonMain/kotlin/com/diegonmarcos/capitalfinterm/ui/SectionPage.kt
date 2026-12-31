@@ -4,6 +4,7 @@ import com.diegonmarcos.capitalfinterm.filled
 import com.diegonmarcos.fleet.platform.fleetContext
 import com.diegonmarcos.capitalfinterm.platformBaked
 import com.diegonmarcos.capitalfinterm.platformOpenUrl
+import com.diegonmarcos.capitalfinterm.platformVersionName
 import com.diegonmarcos.fleet.platform.FleetContext
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -366,7 +367,7 @@ private fun EntryRow(e: Entry, url: String?, onOpen: (String) -> Unit) {
 @Composable
 private fun AboutPanel() {
     KitCard {
-        KitSectionHeader(fleetString("app_name"), filled(fleetString("about_body"), platformBaked().versionName, platformBaked().gitShortSha))
+        KitSectionHeader(fleetString("app_name"), filled(fleetString("about_body"), platformVersionName(fleetContext()), platformBaked().gitShortSha))
     }
     DataSourcesPanel()
 }
