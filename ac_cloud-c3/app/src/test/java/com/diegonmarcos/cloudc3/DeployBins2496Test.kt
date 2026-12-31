@@ -52,7 +52,7 @@ class DeployBins2496Test {
 
     @Test
     fun `the Linux repos come from their release workflows`() {
-        assertEquals(listOf("cloudy-t-infra", "cloud-me-pub-stack", "cloudy-u-linux"), DeployBins.Kind.DEB.repos.sorted())
+        assertEquals(listOf("cloud-me-pub-stack", "cloudy-t-infra", "cloudy-u-linux"), DeployBins.Kind.DEB.repos.sorted())
     }
 
     @Test

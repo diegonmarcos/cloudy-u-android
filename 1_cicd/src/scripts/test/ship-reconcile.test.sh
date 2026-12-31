@@ -91,10 +91,9 @@ eq("a run cut by its timeout failed", r.outcome("cancelled", [cap])[0], "timed_o
 eq("a superseded run is only cancelled", r.outcome("cancelled", ["The operation was canceled."]), ("cancelled", ""))
 eq("a green run stays green", r.outcome("success", [cap]), ("success", ""))
 eq("a timeout halts the queue at once", r.drive(lambda: [("a", "a", "a", "dispatch", None)], lambda w: {"a": r.outcome("cancelled", [cap])[0]}, 5, None), ([["a"]], ["a"]))
-def never_ship(wave): return {a: "success" for a, *_ in wave}
 # waves: a fake fleet where a green ship makes the app current
-def fleet(n, red=(), busy=0, cancel=()):
-    st = {f"a{i:02}": "dispatch" for i in range(n)}
+def fleet(n, red=(), busy=0, cancel=(), broken=()):
+    st = {f"a{i:02}": "failed" if f"a{i:02}" in broken else "dispatch" for i in range(n)}
     log, waits, cancels = [], [busy], set(cancel)
     def look():
         rows = [(a, a, a, s, None) for a, s in st.items()]
@@ -125,7 +124,10 @@ eq("first failure halts the queue", (log, failed), ([5, 5], ["a06"]))
 waves, failed, log, left = fleet(3, busy=2)()
 eq("waits for the running wave", (log, left), ([3], 0))
 eq("a cancelled run is queued again", fleet(6, cancel={"a00"})()[2], [5, 2])
-eq("a queue already halted starts nothing", r.drive(lambda: [("a", "a", "a", "failed", None), ("b", "b", "b", "dispatch", None)], never_ship, 5, None), ([], ["a"]))
+waves, failed, log, _ = fleet(12, broken={"a00"})()
+eq("a failed app is left out, the others ship", (log, sum(waves, [])), ([5, 5, 1], [f"a{i:02}" for i in range(1, 12)]))
+eq("and it stays raised", failed, ["a00"])
+eq("a red wave still stops the run", fleet(12, broken={"a00"}, red={"a03"})()[1:3], (["a00", "a03"], [5]))
 published = [[("a", "a", "a", "dispatch", None)], [("b", "b", "b", "dispatch", None)], []]
 eq("red after publishing still halts", r.drive(lambda: published.pop(0), lambda wave: {wave[0][0]: "failure"}, 5, None), ([["a"]], ["a"]))
 def never(wave): return {a: "cancelled" for a, *_ in wave}
@@ -186,11 +188,16 @@ mutant "halt names any red run"      'lambda i: publishing_off(repo, i))
 mutant "red on head re-run"          'if done[0]["head_sha"] == head:'      'if False:'
 mutant "second re-run allowed"       'if r["event"] == "workflow_dispatch":' 'if False:'
 mutant "attempted keyed on a manual run" 'run["event"] == "repository_dispatch"' 'run["event"] == "workflow_dispatch"'
-mutant "failure does not halt"       'return waves, failed'                 'pass'
-mutant "red wave goes on"            'return waves, red'                    'pass'
+mutant "a failed app halts the fleet" 'if any(r[3] == "busy" for r in rows):' 'if failed:
+            return waves, failed
+        if any(r[3] == "busy" for r in rows):'
+mutant "failed app not raised"       'return waves, failed
+'                 'return waves, []
+'
+mutant "red wave goes on"            'return waves, failed + red'           'pass'
 mutant "no waiting on a busy wave"   'if any(r[3] == "busy" for r in rows):' 'if False:'
 mutant "wave is not capped"          '[:size]'                              ''
-mutant "cancelled loop unbounded"    'return waves, lost'                   'raise SystemExit(1)'
+mutant "cancelled loop unbounded"    'return waves, failed + lost'          'raise SystemExit(1)'
 mutant "budget not applied"          'return len(apps) <= budget(root), apps' 'return True, apps'
 mutant "green never resets"          'if r["conclusion"] == "success":
             break'  'if False:

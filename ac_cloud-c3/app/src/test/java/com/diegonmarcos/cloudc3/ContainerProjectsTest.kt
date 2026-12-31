@@ -213,7 +213,9 @@ class ContainerProjectsTest {
         assertEquals("pj-cg-omniverse", r.project); assertEquals("https://github.com/diegonmarcos/CG-galaxy", r.githubUrl)
         assertEquals("pj-cg-zirkusverse", decl.repos.first { it.name == "CG-circus" }.project)
         assertTrue(decl.repos.all { it.visibility in listOf("pub", "pvt") && it.githubUrl.endsWith("/${it.github}") })
-        assertTrue(decl.repos.filter { it.name.startsWith("cloud-me-p") }.all { it.project == "pj-unix-cloudme" })
+        // #2513 the public stack carries the cloud-me-pub- name but the registry files it under Cloudy (1.1)
+        assertEquals("pj-unix-cloudy", decl.repos.first { it.name == "cloud-me-pub-stack" }.project)
+        assertTrue(decl.repos.filter { it.name.startsWith("cloud-me-p") && it.name != "cloud-me-pub-stack" }.all { it.project == "pj-unix-cloudme" })
         assertTrue(decl.repos.filter { it.name.startsWith("cloudy-") }.all { it.project == "pj-unix-cloudy" })
         val e = ContainerProjects.scope(decl, catalog, "pj-cg-omniverse", "repo").entry("CG-galaxy")!!
         assertEquals("repo", e.role)

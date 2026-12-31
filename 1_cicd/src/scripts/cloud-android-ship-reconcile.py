@@ -13,8 +13,9 @@ same source fails again); a green repository_dispatch = attempted; a green manua
 the app is dispatched.
 
 WAVES: a push that would start more app ships than the budget (fanout-budget.json) starts none of them (`hold`, the `wave`
-job of every app ship); `apps` queues every stale app and dispatches one wave, waits for it to be green, then the next. The
-first failure halts the queue and raises one error.
+job of every app ship); `apps` queues every stale app and dispatches one wave, waits for it to be green, then the next. A
+failed app is left out of the queue and raises one error; the rest still ship. A failure inside a wave stops the later waves
+of that run.
 
 VERIFY: for each workflow of 1_cicd/src/data/verify-rerun.json whose newest finished run on main is red on a commit that is
 no longer HEAD, one workflow_dispatch, unless the current red streak already holds one.
@@ -222,29 +223,27 @@ def survey(root, repo):
 
 def drive(look, ship, size, pause):
     """The wave dispatcher. look() = survey rows; ship(wave) dispatches one wave and returns {app: conclusion} once every run
-    of it has finished. The next wave starts only when the previous one is green; the first failure halts the queue.
-    Returns (waves started, [apps that halted it])."""
+    of it has finished. The next wave starts only when the previous one is green; a red wave ends the run. An app already
+    failed is never queued and does not hold the others. Returns (waves started, [failed apps to raise])."""
     waves, tries = [], {}
     while True:
         rows = look()
         failed = [r[0] for r in rows if r[3] == "failed"]
-        if failed:
-            return waves, failed
         if any(r[3] == "busy" for r in rows):
             pause()
             continue
         wave = [r for r in rows if r[3] == "dispatch"][:size]
         if not wave:
-            return waves, []
+            return waves, failed
         for r in wave:
             tries[r[0]] = tries.get(r[0], 0) + 1
         lost = [r[0] for r in wave if tries[r[0]] > 2]
         if lost:
-            return waves, lost
+            return waves, failed + lost
         waves.append([r[0] for r in wave])
         red = [app for app, concl in ship(wave).items() if concl not in ("success", "cancelled")]
         if red:
-            return waves, red
+            return waves, failed + red
 
 
 def budget(root):
@@ -282,7 +281,7 @@ def ship_wave(repo, wave, limit=5400, step=60):
 
 
 def raise_once(root, repo, failed, rows):
-    """ONE error per failing run, however many passes see the halted queue: a commit status on its head marks it raised."""
+    """ONE error per failing run, however many passes see it: a commit status on its head marks it raised."""
     queued = sorted(r[0] for r in rows if r[3] in ("dispatch", "busy"))
     fresh, where = [], []
     for app, wf, _, state, latest in rows:
@@ -299,11 +298,11 @@ def raise_once(root, repo, failed, rows):
         fresh.append(app)
         where.append(run.get("html_url") or str(run["id"]))
         api("-X", "POST", f"repos/{repo}/statuses/{run['head_sha']}", "-f", "state=failure", "-f", f"context={context}",
-            "-f", "description=ship queue halted here")
+            "-f", "description=ship failed here")
     if not fresh:
-        print(f"::notice::ship queue still halted by {' '.join(failed)} (already raised); {len(queued)} app(s) queued")
+        print(f"::notice::ship still failed: {' '.join(failed)} (already raised); {len(queued)} app(s) queued")
         return 0
-    print(f"::error::ship queue HALTED: {' '.join(fresh)} failed, {len(queued)} app(s) not started {' '.join(where)}")
+    print(f"::error::ship FAILED: {' '.join(fresh)}, {len(queued)} app(s) not started {' '.join(where)}")
     return 1
 
 
