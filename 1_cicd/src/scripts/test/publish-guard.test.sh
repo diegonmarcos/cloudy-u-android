@@ -211,5 +211,46 @@ for name in create_release push_oras; do
         { defaults_on "$TMP_MUT" >/dev/null && bad "MUT $name defaults off: still green" || ok; }
 done
 
+# ── 5. one <asset>.source, one stamping leg, and that leg publishes the asset ──
+# Both chat legs stamped cloud-comms-chat.apk.source and the x86_64 leg, which publishes no release asset, could win.
+one_stamper() {
+    python3 - "$@" <<'PY'
+import json, re, sys, yaml
+bad, seen = [], 0
+def selects(cond, abi):  # does the ABI term of a step's `if:` let this leg run?
+    return all(v == abi for v in re.findall(r"matrix(?:\.\w+)*\.abi\s*==\s*'([^']+)'", str(cond)))
+for wf in sys.argv[1:]:
+    y = yaml.safe_load(open(wf))
+    for job in (y.get("jobs") or {}).values():
+        steps = job.get("steps") or []
+        stamps = [s for s in steps if 'publish-gate.sh stamp "$WORK_DIR" "${{ matrix.' in str(s.get("run"))]
+        matrix = (job.get("strategy") or {}).get("matrix")
+        if not stamps or not matrix:
+            continue
+        legs = [l["abi"] if isinstance(l, dict) else l for l in matrix.get("combo") or matrix.get("include") or matrix.get("abi")]
+        app = (y.get("env") or {}).get("WORK_DIR") or job["env"]["WORK_DIR"]
+        rel = json.load(open(app + "/build.json"))["release"]
+        own = {v["id"]: v.get("gh_asset") for v in rel.get("variants") or []}
+        publish = next(s for s in steps if s.get("id") == "publish")
+        owner = {}
+        for abi in legs:
+            if not selects(stamps[0].get("if"), abi):
+                continue
+            seen += 1
+            asset = own.get(abi) or rel["gh_release"]["asset_name"]
+            if asset in owner:
+                bad.append(f"{wf}: legs {owner[asset]} and {abi} both stamp {asset}.source")
+            owner[asset] = abi
+            if not selects(publish.get("if"), abi):
+                bad.append(f"{wf}: leg {abi} stamps {asset}.source and does not publish it")
+print("\n".join(bad))
+sys.exit(1 if bad or not seen else 0)
+PY
+}
+out=$(one_stamper .github/workflows/ship-*.yml) && ok || bad "$out"
+sed "/^      - name: Stamp source identity/,+1s/ && matrix\.combo\.abi == 'arm64-v8a'//" .github/workflows/ship-cloud-chat.yml > "$TMP_MUT"
+cmp -s .github/workflows/ship-cloud-chat.yml "$TMP_MUT" && bad "MUT every leg stamps: did not apply" || \
+    { one_stamper "$TMP_MUT" >/dev/null && bad "MUT every leg stamps: still green" || ok; }
+
 echo "── publish guard: $pass passed, $fail failed ──"
 [ "$fail" -eq 0 ]

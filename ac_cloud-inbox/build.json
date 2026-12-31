@@ -527,7 +527,7 @@
         "Tap a bridged network to sign it in through its bot.",
         "Use the side buttons to filter or to jump to a space."
       ],
-      "privacy": "No ads and no third-party trackers. Push goes through the fleet's own ntfy, never Google. Messages stay on the owner's servers; the account tokens stay in this app's private storage. End-to-end encrypted Matrix rooms are read and written on the phone by the Matrix Rust crypto library; their keys stay on the phone, with an encrypted backup on the account's server that only the recovery key opens. Devices are not verified against each other.",
+      "privacy": "No ads and no third-party trackers. Push goes through the fleet's own ntfy, never Google. Messages stay on the owner's servers; the account tokens stay in this app's private storage. End-to-end encrypted Matrix rooms are read and written on the phone by the Matrix Rust crypto library; their keys stay on the phone, with an encrypted backup on the account's server that the backup's own key opens, or the account's recovery key once that key is kept in secret storage. Devices are verified by comparing emoji or with the recovery key.",
       "backends": [],
       "related": [
         {

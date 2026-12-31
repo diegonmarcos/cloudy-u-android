@@ -114,7 +114,11 @@ class WebSearchTest {
         fun strings(a: JSONArray) = (0 until a.length()).map { a.getString(it) }
         fun sections(a: JSONArray) = (0 until a.length()).map { a.getJSONObject(it) }
         assertEquals("the old island, in its order", strings(before.getJSONArray("bottom_nav")), strings(ui.getJSONArray("bottom_nav")) - WEB_SEARCH)
-        val now = sections(ui.getJSONArray("sections")).filter { it.getString("id") != WEB_SEARCH }
+        val all = sections(ui.getJSONArray("sections")).filter { it.getString("id") != WEB_SEARCH }
+        // #2502 the parked sections of Cloud KG Store's pages come after every one declared before, and nothing else was added
+        val kg = com.diegonmarcos.cloudsearch.kg.KgPages.SECTIONS
+        assertEquals(kg, all.takeLast(kg.size).map { it.getString("id") })
+        val now = all.dropLast(kg.size)
         val old = sections(before.getJSONArray("sections"))
         assertEquals(old.map { it.getString("id") }, now.map { it.getString("id") })
         // #2502 Scrappers is Web KG Store in two rows: the new label, mode and groups; every page it had is still there

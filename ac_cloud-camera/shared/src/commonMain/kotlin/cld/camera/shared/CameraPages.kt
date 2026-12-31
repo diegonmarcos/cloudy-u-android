@@ -227,7 +227,7 @@ private val WEB_ACTIONS = listOf(
     GalleryButton(GalleryAction.DELETE, "Delete"), GalleryButton(GalleryAction.INFO, "Info"), GalleryButton(GalleryAction.SHARE, "Download"),
 )
 
-/** One capture: the picture (a video is downloaded to be played), older and newer, download and delete. */
+/** One capture: the picture in the gallery's pager (a video is downloaded to be played), older and newer, download and delete. */
 @Composable
 internal fun ViewerPage(state: CameraState, camera: CameraBackend, arg: String, onRoute: (String) -> Unit) {
     // `view/<name>/info` is the capture's File Details
@@ -238,19 +238,26 @@ internal fun ViewerPage(state: CameraState, camera: CameraBackend, arg: String, 
     val at = names.indexOf(name)
     var deleting by remember(name) { mutableStateOf(false) }
     val ink = LocalKitPalette.current.textPrimary
+    val screen = remember { GalleryScreenState(at.coerceAtLeast(0)) }
+    // the address and the pager follow each other: Newer and Older turn the page, a swipe writes the address
+    LaunchedEffect(at) { if (at >= 0 && screen.current != at) screen.jumpTo(at) }
+    LaunchedEffect(screen.current) { names.getOrNull(screen.current)?.let { if (at >= 0 && it != name) onRoute("view/$it") } }
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) {
-            val picture = rememberPicture(state, camera, name)
             val file = state.captures.getOrNull(at)
             if (info && file != null) {
+                val picture = rememberPicture(state, camera, name)
                 val details = FileDetails(
                     name = name, path = "Stored in this browser: captures/$name", bytes = file.size,
                     resolution = picture?.let { "${it.width}x${it.height}" }, video = !name.endsWith(".jpg"), durationText = null,
                     created = capturedAt(name), modified = null,
                 )
                 FileDetailsCard(fileDetailRows(details, DETAIL_LABELS), LocalKitPalette.current.textPrimary)
-            } else if (picture != null) Image(picture, name, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
-            else Text(if (at < 0) "No such capture" else if (name.endsWith(".jpg")) "Loading" else "A video: download it to play it", color = LocalKitPalette.current.textPrimary)
+            } else if (at < 0) Text("No such capture", color = ink)
+            else GalleryPager(
+                names.map { GallerySlideItem(it, !it.endsWith(".jpg"), if (it.endsWith(".jpg")) "Loading" else "A video: download it to play it") },
+                screen, GalleryWords("Preview", "Play video"), GalleryEvents(), Modifier.fillMaxSize(),
+            ) { key -> if (key.endsWith(".jpg")) state.read(key)?.let(camera::decode) else null }
         }
         ChipRow {
             Chip("Gallery") { onRoute("gallery") }
