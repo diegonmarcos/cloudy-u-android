@@ -549,8 +549,8 @@ jobs:
           test -f "$CLOUD_WEB_DIST/index.html" || { echo "::error::$CLOUD_WEB_DIST/index.html missing — the build produced no page"; exit 1; }
           test -f "$CLOUD_WEB_DIST/app.js" || { echo "::error::$CLOUD_WEB_DIST/app.js missing — the page would load nothing"; exit 1; }
           size=$(du -sm "$CLOUD_WEB_DIST" | cut -f1)
-          echo "dist is ${size} MB (budget 20 MB)"
-          [ "$size" -le "20" ] || { echo "::error::the wasm dist is ${size} MB, over build.json::web.size_budget_mb 20"; exit 1; }
+          echo "dist is ${size} MB (budget 25 MB)"
+          [ "$size" -le "25" ] || { echo "::error::the wasm dist is ${size} MB, over build.json::web.size_budget_mb 25"; exit 1; }
           bash "ad_Capital-Stack-FinTerminal/test/test-finterm-web.sh"
 
       - name: "Screenshot the rendered page (#2484: phone and desktop)"

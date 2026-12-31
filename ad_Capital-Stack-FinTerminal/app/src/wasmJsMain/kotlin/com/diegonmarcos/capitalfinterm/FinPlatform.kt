@@ -124,24 +124,6 @@ actual fun platformZoneId(): String = TimeZone.currentSystemDefault().id
 /** The declared mesh addresses, asked as they are: from an https page the browser refuses plain http, and the page says the source is unreachable. */
 actual fun platformMeshHttp(connectMs: Int, readMs: Int, hosts: Set<String>): Http = WebHttp(4_000_000)
 
-/** The same values as BuildConfig, from the documents the web build bakes (app/build.gradle ext.fleetWebDocs). */
-@OptIn(ExperimentalEncodingApi::class)
-actual fun platformBaked(): FinBaked = FleetPlatform.current.docs.let { docs ->
-    fun b64(name: String) = Base64.encode(docs.require(name).encodeToByteArray())
-    FinBaked(
-        sectionsB64 = b64("ui.sections"),
-        bottomNav = docs.require("ui.bottom_nav"),
-        defaultSection = docs.require("ui.default_section"),
-        stacksB64 = b64("ui.stacks"),
-        redirectsB64 = b64("ui.redirects"),
-        targetsB64 = b64("ui.targets"),
-        navUiB64 = b64("ui.nav_ui"),
-        fleetMeshB64 = b64("fleet.mesh"),
-        gitShortSha = docs.require("git_short_sha"),
-        versionName = docs.require("version_name"),
-    )
-}
-
 actual fun platformOpenUrl(ctx: FleetContext, url: String) {
     FleetPlatform.current.actions.openUrl(url)
 }
@@ -187,4 +169,23 @@ actual fun platformFontsReady(): Boolean {
         ready = true
     }
     return ready
+}
+
+actual fun platformVersionName(ctx: FleetContext): String = FleetPlatform.current.docs.require("version_name")
+
+/** The same values as BuildConfig, from the documents the web build bakes (app/build.gradle ext.fleetWebDocs). */
+@OptIn(ExperimentalEncodingApi::class)
+actual fun platformBaked(): FinBaked = FleetPlatform.current.docs.let { docs ->
+    fun b64(name: String) = Base64.encode(docs.require(name).encodeToByteArray())
+    FinBaked(
+        sectionsB64 = b64("ui.sections"),
+        bottomNav = docs.require("ui.bottom_nav"),
+        defaultSection = docs.require("ui.default_section"),
+        stacksB64 = b64("ui.stacks"),
+        redirectsB64 = b64("ui.redirects"),
+        targetsB64 = b64("ui.targets"),
+        navUiB64 = b64("ui.nav_ui"),
+        fleetMeshB64 = b64("fleet.mesh"),
+        gitShortSha = docs.require("git_short_sha"),
+    )
 }

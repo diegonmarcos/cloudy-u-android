@@ -4,10 +4,10 @@ import android.app.Activity
 import android.app.Application
 import android.net.Uri
 import android.os.Bundle
-import androidx.appcompat.widget.PopupMenu
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import cld.camera.shared.GalleryAction
 import cld.camera.ui.activities.InAppGallery
 import java.util.concurrent.CountDownLatch
 import org.junit.After
@@ -46,15 +46,8 @@ class InAppGalleryRegressionTest {
             scenario.onActivity { activity ->
                 assertNull(activity.gallerySliderAdapter)
 
-                val menu = PopupMenu(activity, activity.window.decorView).menu
-                activity.onCreateOptionsMenu(menu)
-                for (id in intArrayOf(
-                    R.id.delete_icon,
-                    R.id.share_icon,
-                    R.id.info,
-                    R.id.edit_icon
-                )) {
-                    activity.onOptionsItemSelected(menu.findItem(id))
+                for (action in listOf(GalleryAction.DELETE, GalleryAction.SHARE, GalleryAction.INFO, GalleryAction.EDIT)) {
+                    activity.onGalleryAction(action)
                 }
 
                 assertFalse(activity.isFinishing)
@@ -70,12 +63,8 @@ class InAppGalleryRegressionTest {
         app.registerActivityLifecycleCallbacks(stall)
         ActivityScenario.launch(InAppGallery::class.java).use { scenario ->
             scenario.onActivity { activity ->
-                val menu = PopupMenu(activity, activity.window.decorView).menu
-                activity.onCreateOptionsMenu(menu)
-
-                activity.onPrepareOptionsMenu(menu)
-                assertFalse(menu.findItem(R.id.delete_icon).isVisible)
-                assertFalse(menu.findItem(R.id.share_icon).isVisible)
+                activity.refreshToolbar()
+                assertFalse(activity.toolbarShown)
 
                 val item = CapturedItem(
                     ITEM_TYPE_IMAGE,
@@ -83,8 +72,8 @@ class InAppGalleryRegressionTest {
                     Uri.parse("content://media/external/images/media/0"),
                 )
                 activity.gallerySliderAdapter = GallerySliderAdapter(activity, arrayListOf(item))
-                activity.onPrepareOptionsMenu(menu)
-                assertTrue(menu.findItem(R.id.delete_icon).isVisible)
+                activity.refreshToolbar()
+                assertTrue(activity.toolbarShown)
             }
         }
     }
