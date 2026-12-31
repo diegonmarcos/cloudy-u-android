@@ -46,7 +46,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -426,7 +425,6 @@ private fun MatrixAccount(model: Inbox, matrix: Matrix, onClose: () -> Unit) {
     var shown by remember { mutableStateOf("") }
     var typed by remember { mutableStateOf("") }
     var said by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
     val backup = matrix.backup
     if (matrix.encryption) LaunchedEffect(matrix) { model.lookAtSigning() }
     AlertDialog(
@@ -475,18 +473,11 @@ private fun MatrixAccount(model: Inbox, matrix: Matrix, onClose: () -> Unit) {
                         }, Modifier.testTag("recovery_restore")) { Text("Unlock") }
                     }
                     if (model.signing == Signing.NONE) {
-                        if (said == MatrixTrust.PASSWORD_ASKED) {
-                            OutlinedTextField(
-                                password, { password = it }, Modifier.testTag("signing_password"), label = { Text("Matrix password") },
-                                visualTransformation = PasswordVisualTransformation(),
-                            )
-                        }
                         TextButton({
                             scope.launch {
-                                val made = model.setUpSigning(typed, password)
+                                val made = model.setUpSigning(typed)
                                 said = if (made == null) model.problem else "Cross-signing is set up."
                                 if (made != null) {
-                                    password = ""
                                     typed = ""
                                     shown = made
                                 }

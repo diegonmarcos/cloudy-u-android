@@ -205,7 +205,7 @@ class MatrixTrust(
      * Makes the account's signing keys, publishes them and keeps them in secret storage with the backup key. An account that has
      * secret storage already is opened with [recoveryKey]; otherwise one is made and its recovery key returned, to be written down.
      */
-    suspend fun setUp(recoveryKey: String, password: String, saved: String?): String {
+    suspend fun setUp(recoveryKey: String, saved: String?): String {
         val storage = storage()
         val held = if (storage.default() == null) {
             null
@@ -215,7 +215,7 @@ class MatrixTrust(
         }
         val upload = engine.bootstrap()
         crypto.perform(listOfNotNull(upload.deviceKeys))
-        publish(upload.signingKeys, password)
+        publish(upload.signingKeys)
         crypto.perform(listOf(upload.signatures))
         val backup = saved?.let { engine.backupSecret(it) }
         val secrets = engine.signingSecrets() + listOfNotNull(backup?.let { BACKUP_SECRET to it })
@@ -231,25 +231,15 @@ class MatrixTrust(
 
     private suspend fun newKey(): String = crypto.newRecoveryKey()
 
-    /** The signing keys are published only after the server is satisfied it is the owner asking. */
-    private suspend fun publish(keys: String, password: String) {
-        val path = "/keys/device_signing/upload"
-        var (code, body) = raw(path, keys)
+    /**
+     * The fleet's server takes an account's first signing keys from its signed-in session. One that asks for more is refused
+     * here: this app never asks for a password (#1693, a sign-in is Cloud Me's).
+     */
+    private suspend fun publish(keys: String) {
+        val (code, body) = raw("/keys/device_signing/upload", keys)
         if (code == 401) {
-            val asked = parseJson(body)
-            val byPassword = asked["flows"].arr.any { f -> f["stages"].arr.any { it.str == "m.login.password" } }
-            if (!byPassword) {
-                val page = asked["params"].obj.values.firstOrNull { it["url"].str.isNotEmpty() }?.get("url").str
-                throw ApiError(401, "The server asks you to approve this on its account page first. " + page)
-            }
-            if (password.isEmpty()) throw ApiError(401, PASSWORD_ASKED)
-            val auth = mapOf(
-                "type" to "m.login.password", "identifier" to mapOf("type" to "m.id.user", "user" to me),
-                "password" to password, "session" to asked["session"].str,
-            )
-            val again = raw(path, json(*(parseJson(keys).obj.map { it.key to it.value } + ("auth" to auth)).toTypedArray()))
-            code = again.first
-            body = again.second
+            val page = parseJson(body)["params"].obj.values.firstOrNull { it["url"].str.isNotEmpty() }?.get("url").str
+            throw ApiError(401, "$SIGN_IN_ASKED $page".trim())
         }
         if (code !in 200..299) throw ApiError(code, "the server did not take the signing keys (HTTP $code)")
     }
@@ -315,6 +305,7 @@ class MatrixTrust(
     }
 
     companion object {
-        const val PASSWORD_ASKED = "The server asks for your password to set up cross-signing."
+        const val SIGN_IN_ASKED = "The server asks you to sign in again before it takes new signing keys. " +
+            "Set up cross-signing in the app you signed in with, then enter its recovery key here."
     }
 }
