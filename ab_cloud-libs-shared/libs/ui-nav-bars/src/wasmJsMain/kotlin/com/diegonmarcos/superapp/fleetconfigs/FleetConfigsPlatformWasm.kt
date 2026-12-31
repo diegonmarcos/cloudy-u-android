@@ -16,7 +16,10 @@ import com.diegonmarcos.fleet.platform.FleetPlatform
 import com.diegonmarcos.fleet.platform.KitUnavailable
 import com.diegonmarcos.fleet.platform.get
 import com.diegonmarcos.superapp.fleetconfig.BuiltFrom
+import com.diegonmarcos.superapp.themebg.ThemeBackground
 import com.diegonmarcos.superapp.themebg.ThemeColors
+import com.diegonmarcos.superapp.uikit.CloudKitTheme
+import com.diegonmarcos.superapp.uikit.KitPalette
 import kotlinx.browser.document
 import kotlinx.browser.localStorage
 import kotlinx.browser.window
@@ -94,22 +97,27 @@ internal actual fun platformOpenStore(ctx: NavContext, decl: FleetConfigsDecl): 
     return true
 }
 
+/** A host's theme need not be the kit's, so the pane brings CloudKitTheme over the Configs page's own colours. */
+@Composable
+private fun Gone(label: String?, why: String, c: ThemeColors) =
+    CloudKitTheme(KitPalette(c.top, c.island, c.ink, c.inkDim, c.ink, c.islandBorder, c.bottom)) { KitUnavailable(label, why) }
+
 // ── the sections of Configs > General ──────────────────────────────────────────────────────────────────────────
 
 @Composable
 internal actual fun platformPermsSection(c: ThemeColors, tick: Int) {
-    KitUnavailable(null, FleetConfigsWebUnavailable.PERMS)
+    Gone(null, FleetConfigsWebUnavailable.PERMS, c)
 }
 
 @Composable
 internal actual fun platformBatterySection(c: ThemeColors, tick: Int) {
-    KitUnavailable(null, FleetConfigsWebUnavailable.BATTERY)
+    Gone(null, FleetConfigsWebUnavailable.BATTERY, c)
 }
 
 @Composable
 internal actual fun platformStorageSection(c: ThemeColors, tick: Int, sizes: Pair<Long, Long>, onCleared: () -> Unit) {
     KeyValue("Site storage", if (sizes.first < 0) "…" else human(sizes.first), c)
-    KitUnavailable(null, FleetConfigsWebUnavailable.STORAGE)
+    Gone(null, FleetConfigsWebUnavailable.STORAGE, c)
 }
 
 @Composable
@@ -169,7 +177,7 @@ internal actual fun platformPermsCounts(tick: Int): Pair<Int, Int> = 0 to 0
 /** Configs > Cache & Data: Android's storage figures of the installed app. */
 @Composable
 internal actual fun platformCachePage(dark: Boolean) {
-    KitUnavailable("Cache & Data", FleetConfigsWebUnavailable.CACHE)
+    Gone("Cache & Data", FleetConfigsWebUnavailable.CACHE, ThemeBackground.colors(dark))
 }
 
 // ── Update ──────────────────────────────────────────────────────────────────────────────────────────────────────

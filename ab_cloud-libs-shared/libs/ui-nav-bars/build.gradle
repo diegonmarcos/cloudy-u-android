@@ -102,6 +102,7 @@ if (web) kotlin.sourceSets {
     wasmJsMain.kotlin.srcDir('../fleetconfig-model/src/commonMain/kotlin')
     wasmJsMain.dependencies {
         implementation project(':libs:platform')
+        implementation project(':libs:ui-kit')   // KitUnavailable's theme
         implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0'
     }
 }
