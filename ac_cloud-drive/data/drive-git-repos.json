@@ -58,7 +58,7 @@
    "gitea_owner": "diego",
    "public": true,
    "notes": "Desktop-NixOS twin of the cloud",
-   "renamed_from": ["cloud-infra-desktop", "cloud-u-desktop","cloudy-u-desktop"]
+   "renamed_from": ["cloud-infra-desktop", "cloud-u-desktop", "cloudy-u-desktop"]
   },
   {
    "name": "cloudy-u-android",
