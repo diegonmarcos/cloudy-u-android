@@ -11,5 +11,11 @@
     "ai": "fleet-private-data/ai.json",
     "perms-catalogue": "fleet-private-data/perms-catalogue.json",
     "fleet-config": "fleet-private-data/fleet-config.json"
+  },
+  "_doc_baked": "The datasets an APK bakes: cloud-android-source-identity.sh adds a hash of the materialised copy to the identity of exactly the apps that do. app_ref: a non-comment line of the app's app_files matches. input: the app's identity paths cover that file and its build.json passes build_json (jq). fleet-config is baked too and is hashed per app slice (identity-exclusions.json::normalized_json).",
+  "baked": {
+    "ai": {"app_ref": "ai-gateway\\.gradle|fleet-private-data/ai\\.json", "app_files": ["*.gradle", "*.gradle.kts", "nav.json"]},
+    "perms-catalogue": {"input": "ab_cloud-libs-shared/libs/ui-nav-bars/fleet-configs.gradle",
+                        "build_json": "has(\"configs_pages\") and ([.perms.needs[]?, .perms.helpers[]?.needs[]?] | length > 0)"}
   }
 }
