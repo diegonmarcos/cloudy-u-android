@@ -55,8 +55,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cloud-browser/"
    ],
-   "sha": "c299615f",
-   "date": "2026-12-31T03:46:25Z"
+   "sha": "4862bc0a",
+   "date": "2026-12-31T06:15:05Z"
   },
   {
    "name": "cloud-c3",
@@ -75,8 +75,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cloud-c3/"
    ],
-   "sha": "0b6c673a",
-   "date": "2026-12-31T04:21:31Z"
+   "sha": "0330a36e",
+   "date": "2026-12-31T06:55:27Z"
   },
   {
    "name": "cloud-c3-webserver",
@@ -95,8 +95,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cloud-c3-webserver/"
    ],
-   "sha": "c41602b6",
-   "date": "2026-12-31T04:18:11Z"
+   "sha": "93e74d40",
+   "date": "2026-12-31T06:16:22Z"
   },
   {
    "name": "cloud-calc",
@@ -135,8 +135,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cloud-camera/"
    ],
-   "sha": "0a72cfbc",
-   "date": "2026-12-31T04:20:16Z"
+   "sha": "265d095c",
+   "date": "2026-12-31T06:14:45Z"
   },
   {
    "name": "cloud-canvas",
@@ -363,8 +363,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cloud-me/"
    ],
-   "sha": "e058d898",
-   "date": "2026-12-31T04:19:56Z"
+   "sha": "b92439ce",
+   "date": "2026-12-31T05:36:56Z"
   },
   {
    "name": "cloud-media-center",
@@ -463,8 +463,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cloud-terminal-nix/"
    ],
-   "sha": "94504ff1",
-   "date": "2026-12-31T01:37:10Z"
+   "sha": "00622f36",
+   "date": "2026-12-31T05:02:02Z"
   },
   {
    "name": "cloud-notes",
@@ -615,8 +615,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cloud-terminal-termux/"
    ],
-   "sha": "0d88f61f",
-   "date": "2026-12-31T01:42:19Z"
+   "sha": "0472bbbf",
+   "date": "2026-12-31T05:10:57Z"
   },
   {
    "name": "cloud-tools-small-llms",
@@ -713,8 +713,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/cg-omniverse/"
    ],
-   "sha": "7a45bdc6",
-   "date": "2026-12-31T01:11:35Z"
+   "sha": "7243ddae",
+   "date": "2026-12-31T05:04:06Z"
   },
   {
    "name": "cg-zirkusverse",
@@ -753,8 +753,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/capital-stack-finterminal/"
    ],
-   "sha": "d0766582",
-   "date": "2026-12-31T01:18:35Z"
+   "sha": "70233b69",
+   "date": "2026-12-31T05:05:37Z"
   },
   {
    "name": "hardtech-biomed",
@@ -773,8 +773,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/hardtech-biomed/"
    ],
-   "sha": "0900daf4",
-   "date": "2026-12-31T01:13:25Z"
+   "sha": "73c9deff",
+   "date": "2026-12-31T05:12:46Z"
   },
   {
    "name": "hardtech-cad",
@@ -793,8 +793,8 @@
    "urls": [
     "diegonmarcos.github.io/cloud-web/apps/hardtech-cad/"
    ],
-   "sha": "6429fd64",
-   "date": "2026-12-31T02:57:55Z"
+   "sha": "1d65e9eb",
+   "date": "2026-12-31T05:31:10Z"
   }
  ],
  "js": [
