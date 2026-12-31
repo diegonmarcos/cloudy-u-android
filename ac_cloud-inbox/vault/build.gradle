@@ -52,12 +52,12 @@ kotlin {
 }
 
 // the desktop build of JNA (its jar carries the dispatch library for the runner; the aar below carries Android's only)
-def jnaHost = configurations.create('jnaHost') { transitive = false }
+configurations.create('jnaHost') { transitive = false }
 
 dependencies {
-    implementation 'net.java.dev.jna:jna:5.17.0@aar'
-    jnaHost 'net.java.dev.jna:jna:5.17.0'
-    testImplementation files(jnaHost)
+    implementation 'net.java.dev.jna:jna:5.18.1@aar'
+    jnaHost 'net.java.dev.jna:jna:5.18.1'
+    testImplementation files(configurations.jnaHost)
     testImplementation 'junit:junit:4.13.2'
 }
 

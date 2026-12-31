@@ -1161,7 +1161,10 @@ step_gh_release_fork() {
       --target "${GITHUB_SHA:-main}" \
       --notes "Rolling release — overwritten on every main push." --latest
   fi
-  log "gh-release-fork[$key]: upload cloud-comms-${key}.apk → $rolling_tag"
+  # a non-default ABI uploads under its own name (release.variants[].gh_asset), never over the arm64 one
+  local abi="${COMMS_BUNDLE_ABI:-arm64-v8a}"
+  if [ "$abi" != "arm64-v8a" ]; then cp "$src" "${src%.apk}-$abi.apk"; src="${src%.apk}-$abi.apk"; fi
+  log "gh-release-fork[$key]: upload $(basename "$src") → $rolling_tag"
   _publish_release_asset "$rolling_tag" "$src"
 }
 

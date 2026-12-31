@@ -173,17 +173,14 @@ sed 's/^    if \[ "\$PRIVATE" != "\$prev_private" \]; then$/    if false; then/'
 GATE="$W/gate/mutant.sh" want "mutant caught: a gate that ignores the private hash skips the same change" true
 sed -i '/^private=/d' "$W/rel/a.apk.source"; want "G6 a sidecar with no private hash is unknown: publish" false
 
-# a GHCR-only leg is judged by its own sidecar, never the default leg's
-leg() { env -u GITHUB_SHA -u GITHUB_REF -u GITHUB_OUTPUT -u GITHUB_EVENT_NAME LIB_USAGE_GATE=0 PATH="$W/bin:$PATH" sh "${GATE:-$W/gate/cloud-android-publish-gate.sh}" "$1" ac_cloud-a x86_64 ${2---ghcr-only} 2>&1; }
-legwant() { local o; o="$(leg check "${3---ghcr-only}")"; case "$o" in *"skip=$2"*) ok "$1: skip=$2" ;; *) fail "$1: expected skip=$2, got: $o" ;; esac; }
-gate stamp >/dev/null
-legwant "L1 the default leg stamped first: the GHCR leg still publishes" false
-legwant "mutant caught: a GHCR leg judged by the default leg's sidecar skips its push" true ""
-leg stamp >/dev/null
-[ -f "$W/rel/a.apk.x86_64.source" ] && ok "L2 the GHCR leg stamps a sidecar of its own" || fail "no a.apk.x86_64.source"
-legwant "L3 its own sidecar, no release asset needed: unchanged" true
-echo 'class Leg' >> "$F/ac_cloud-a/X.kt"; commit "leg"; gate stamp >/dev/null
-legwant "L4 the source moved and only the default leg stamped: the GHCR leg publishes" false
+# Chat and MyTerminal: each ABI leg is judged by the sidecar of the asset it publishes (release.variants)
+legwant() { local o; o="$(env -u GITHUB_SHA -u GITHUB_REF -u GITHUB_OUTPUT -u GITHUB_EVENT_NAME PATH="$W/bin:$PATH" sh "$W/gate/cloud-android-publish-gate.sh" check ac_cloud-a x86_64 2>&1)"
+            case "$o" in *"skip=$2"*) ok "$1: skip=$2" ;; *) fail "$1: expected skip=$2, got: $o" ;; esac; }
+gate stamp >/dev/null; : > "$W/rel/a-x86_64.apk"; : > "$W/rel/a-x86_64.apk.sha256"
+cp "$W/rel/a.apk.source" "${W:?}/arm.source"
+legwant "mutant caught: with no variants the x86_64 leg is judged by the arm64 sidecar and skips" true
+jq '.release.variants = [{"id":"x86_64","gh_asset":"a-x86_64.apk"}]' "$F/ac_cloud-a/build.json" > "$W/bj" && cp "$W/bj" "$F/ac_cloud-a/build.json"; commit "variants"; gate stamp >/dev/null
+legwant "L1 the arm64 leg stamped first: the x86_64 leg still publishes" false
 
 echo
 [ "$FAILURES" -eq 0 ] && { echo "== RESULT(#1783 doc-only publish identity): held =="; exit 0; }

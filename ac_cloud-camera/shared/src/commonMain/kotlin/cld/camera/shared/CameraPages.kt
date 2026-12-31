@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -135,9 +136,10 @@ internal fun CapturePage(state: CameraState, camera: CameraBackend, options: Opt
 
     val caps = if (started) camera.caps() else CameraCaps()
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-        ChipRow {
-            for (category in options.categories) Chip(category.short, tag = "category:${category.id}") { onRoute("settings/${category.id}") }
-        }
+        OptionBar(
+            options.categories.map { OptionIcon(it.id, it.title, it.short) },
+            onPick = { onRoute("settings/${options.categories[it].id}") }, modifier = Modifier.fillMaxWidth().height(48.dp),
+        )
         when (mode) {
             "objects", "vr" -> Line("Object detection and face filters", "They run the detector built into the installed app; the preview below is the plain camera.")
             "face_retouch", "portrait", "night", "hdr", "auto" -> Line("Camera extension", "Vendor extensions belong to the phone's camera service; the browser captures a plain photo.")
@@ -148,8 +150,12 @@ internal fun CapturePage(state: CameraState, camera: CameraBackend, options: Opt
         }
         if (scanned.isNotEmpty()) ScannedValue(state.actions, scanned) { scanned = "" }
         if (note.isNotEmpty()) Text(note, color = LocalKitPalette.current.textPrimary, fontSize = 13.sp, modifier = Modifier.padding(4.dp))
+        if (caps.zoomMax > caps.zoomMin) {
+            val presets = remember { ZoomState() }
+            LaunchedEffect(zoom, caps.zoomMin, caps.zoomMax) { presets.update(zoom, caps.zoomMin, caps.zoomMax) }
+            ZoomPresetBar(options.zoomPresets, presets, onPick = { zoom = it; camera.apply("zoom", it) })
+        }
         ChipRow {
-            if (caps.zoomMax > caps.zoomMin) for (z in options.zoomPresets.filter { it >= caps.zoomMin && it <= caps.zoomMax }) Chip("${z}x", selected = z == zoom) { zoom = z; camera.apply("zoom", z) }
             if (caps.torch) Chip("Torch", selected = torch) { torch = !torch; camera.apply("torch", if (torch) 1f else 0f) }
             if (caps.exposureMax > caps.exposureMin) {
                 Chip("EV -") { exposure = (exposure - 1f).coerceAtLeast(caps.exposureMin); camera.apply("exposureCompensation", exposure) }

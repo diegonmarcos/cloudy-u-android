@@ -31,6 +31,8 @@ FILES = {
     "cam": J + "CamConfig.kt",
     "options": J + "ui/CameraOptions.kt",
     "xml": M + "res/xml/camera_options.xml",
+    "chrome": "shared/src/commonMain/kotlin/cld/camera/shared/ViewfinderChrome.kt",
+    "catalog": J + "ui/CameraOptionsCatalog.kt",
     "md": "camera-settings-reference.md",
 }
 IDS = """location_toggle aspect_ratio_toggle torch_toggle_option flash_toggle_option grid_toggle_option settings_scrollview
@@ -93,12 +95,16 @@ def checks(s):
     need("T2 the button to it is gone", "more_settings" not in re.findall(r'android:id="@\+id/(\w+)"', code(s["layout"])))
     lay, main = code(s["layout"]), code(s["main"])
     need("T3 the preview sits one row down", 'android:layout_below="@id/camera_options_scroll"' in lay)
-    need("T3 the icon row scrolls", re.search(r"<HorizontalScrollView[^>]*camera_options_scroll", lay) is not None)
+    bar = code(s["chrome"]).split("fun OptionBar(")[-1].split("object ZoomPresets")[0]
+    need("T3 the icon row scrolls", "horizontalScroll(rememberScrollState())" in bar
+         and re.search(r'ComposeView\s+android:id="@\+id/camera_options_scroll"', lay) is not None)
     need("T3 the zoom presets sit below the box, centred",
          re.search(r'zoom_presets"[^>]*android:layout_above="@id/three_buttons"[^>]*android:layout_centerHorizontal="true"', lay) is not None)
     need("T3 the camera box ends above the presets", re.search(r'main_frame"[^>]*android:layout_marginBottom="152dp"', lay) is not None)
-    need("T3 the row is built from the declaration", "buildCameraOptionsRow(binding.cameraOptionsRow, catalog)" in main)
-    need("T3 the presets are built from the declaration", "ZoomPresetRow(binding.zoomPresets, catalog.zoomPresets)" in main)
+    need("T3 the row is built from the declaration", "buildCameraOptionsRow(binding.cameraOptionsScroll, catalog, chromeRotation)" in main
+         and "catalog.categories.map { OptionIcon(it.id, it.title, it.short) }" in code(s["catalog"]) and "items.forEachIndexed" in bar)
+    need("T3 the presets are built from the declaration", "ZoomPresetRow(binding.zoomPresets, catalog.zoomPresets, chromeRotation)" in main)
+    need("T3 both rows turn with the phone", "chromeRotation.degrees = iconRotation" in main and code(s["chrome"]).count(".rotate(angle)") == 2)
     need("T3 a preset sets the zoom ratio", "cameraControl?.setZoomRatio(ratio)" in main)
     need("T3 the highlight follows the camera", "mActivity.zoomPresets.update(it.zoomRatio" in code(s["cam"]))
     need("T3 the zoom bar stays", '@+id/zoom_bar"' in lay)
@@ -135,7 +141,10 @@ MUTATIONS = [
     ("the second screen is back", "manifest", "</application>", '<activity android:name=".ui.activities.MoreSettings"/></application>'),
     ("the preview is not moved down", "layout", 'android:layout_below="@id/camera_options_scroll"', ""),
     ("the box runs under the presets", "layout", 'android:layout_marginBottom="152dp"', 'android:layout_marginBottom="0dp"'),
-    ("the row is hardcoded", "main", "buildCameraOptionsRow(binding.cameraOptionsRow, catalog)", "drawRow()"),
+    ("the row is hardcoded", "main", "buildCameraOptionsRow(binding.cameraOptionsScroll, catalog, chromeRotation)", "drawRow()"),
+    ("the row stops scrolling", "chrome", "horizontalScroll(rememberScrollState())", "padding()"),
+    ("the categories are not the declared ones", "catalog", "catalog.categories.map { OptionIcon(it.id, it.title, it.short) }", "emptyList()"),
+    ("the rows stop turning", "main", "chromeRotation.degrees = iconRotation", ""),
     ("a preset does nothing", "main", "cameraControl?.setZoomRatio(ratio)", "cameraControl?.toString()"),
     ("pinch is not mirrored", "cam", "mActivity.zoomPresets.update(it.zoomRatio", "noop(it.zoomRatio"),
     ("an option is dropped", "xml", '<option name="Flash Off" action="flash_off" />', ""),
