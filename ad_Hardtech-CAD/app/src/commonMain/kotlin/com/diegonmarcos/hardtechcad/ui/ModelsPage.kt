@@ -98,10 +98,10 @@ private fun label(c: ModelTable.Column): String = str(when (c) {
  * table every model again as a CARD with its preview image (rendered from its GLB), from the SAME filtered and sorted list; a card tap opens the model.
  */
 @Composable
-fun ModelsPage(catalog: ModelCatalog?, onOpen: (Model) -> Unit) {
+fun ModelsPage(catalog: ModelCatalog?, only: String = "", onOpen: (Model) -> Unit) {
     val p = LocalKitPalette.current
     if (catalog == null) { Text(str("models_loading"), color = p.textSecondary, fontSize = CadType.body); return }
-    var category by rememberSaveable { mutableStateOf(ModelTable.ALL) }
+    var category by rememberSaveable { mutableStateOf(only.ifEmpty { ModelTable.ALL }) }
     var extension by rememberSaveable { mutableStateOf(ModelTable.ALL) }
     var software by rememberSaveable { mutableStateOf(ModelTable.ALL) }
     var sortColumn by rememberSaveable { mutableStateOf(ModelTable.Column.NAME.name) }

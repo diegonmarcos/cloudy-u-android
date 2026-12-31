@@ -62,6 +62,8 @@ await context.route("**/*", (route) => {
   if (url.host === "api.frankfurter.dev") return route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ base: "EUR", rates: { USD: 1.1, GBP: 0.85, BRL: 6.2, INR: 92 } }) });
   // the holiday rules Date & Time reads at run time: the served file of this repository
   if (url.host === "raw.githubusercontent.com") return route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: fs.readFileSync(path.join(app, "..", url.pathname.split("/main/")[1]), "utf8") });
+  // Configs > About's release notes: GitHub's public commit list
+  if (url.host === "api.github.com" && url.pathname.endsWith("/commits")) return route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify([{ sha: "0".repeat(40), commit: { message: "walk", committer: { date: "2026-01-01T00:00:00Z" } } }]) });
   if (!url.href.startsWith(BASE)) return route.abort();
   if (url.pathname === "/favicon.ico") return route.fulfill({ status: 204 });
   const file = path.join(dist, decodeURIComponent(url.pathname === "/" ? "/index.html" : url.pathname));
@@ -97,6 +99,11 @@ for (const p of pages) {
       await page.waitForTimeout(150);
       if (mode === p.modes[0]) { await page.waitForTimeout(600); await page.screenshot({ path: path.join(shots, `${p.section}-${p.tab}.png`) }); }
       opened++;
+      // the World clock's Earth is the last item of its lazy list: composed, and so loaded, only once scrolled to
+      if (kindOf[mode] === "worldclock") {
+        await page.mouse.move(206, 600);
+        for (let i = 0; i < 20 && !requested.some((r) => r.endsWith("earth-night.jpg")); i++) { await page.mouse.wheel(0, 800); await page.waitForTimeout(250); }
+      }
       const want = CONTROLS[kindOf[mode]];
       if (want) {
         await page.waitForFunction((w) => { const have = (document.body.dataset.calcControls || "").split(" "); return w.every((t) => have.includes(t)) && !have.includes("web_text_dump"); }, want, { timeout: 10000 })

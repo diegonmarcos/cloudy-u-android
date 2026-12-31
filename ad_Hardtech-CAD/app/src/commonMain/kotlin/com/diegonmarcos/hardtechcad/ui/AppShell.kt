@@ -23,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import com.diegonmarcos.hardtechcad.Decl
+import com.diegonmarcos.hardtechcad.Pages
 import com.diegonmarcos.hardtechcad.platformOpenedOverlay
 import com.diegonmarcos.superapp.bottomnav.islandEntries
 import com.diegonmarcos.superapp.bottomnav.rememberAccountLauncher
@@ -61,6 +62,9 @@ fun AppShell(start: String? = null) {
     var pageId by rememberSaveable { mutableStateOf(start?.takeIf { startSection != null && it != startSection.id }) }
     val sec = nav.section(section)
     val page = sec?.page(pageId)
+    // #2511 the Models tabs carry how many models each lists, counted from the bundled models.json
+    val catalog = rememberModelCatalog()
+    val rowsSection = sec?.let { s -> if (catalog == null) s else Pages.counted(s, Decl.stacks, catalog.models.map { it.category }) }
     // #1697 the gear opens the fleet Configs strip: {own pages} | Agents, Perms, Logcat, X-Ray App, About (FleetConfigsScreen draws the tail
     // through FleetConfigsExtensions.stripOrder). The app's former Configs target stays one tap away: General > App.
     var fleetConfigsOpen by rememberSaveable { mutableStateOf(false) }
@@ -88,9 +92,9 @@ fun AppShell(start: String? = null) {
             ) {
                 // #1695 a STEP / STP opened from another app is drawn over the section until it is closed (the phone only)
                 if (!platformOpenedOverlay()) Column(Modifier.fillMaxSize()) {
-                    // #1777 a section with sub-pages draws them as the shared second row (MCAD | BIM | SolidWorks, SAP2000 | MATLAB | Ansys)
-                    if (sec != null && sec.pages.size > 1) NavBarTopSecondRows(
-                        section = sec, selectedId = page?.id,
+                    // #1777 a section with sub-pages draws them as the shared second row (#2511 one row per group of pages, as Cloud Me draws them)
+                    if (rowsSection != null && rowsSection.pages.size > 1) NavBarTopSecondRows(
+                        section = rowsSection, selectedId = page?.id,
                         onSelect = { pageId = it.id },
                         modifier = Modifier.fillMaxWidth().testTag(Tags.PAGES), underTopChrome = false,
                     )
