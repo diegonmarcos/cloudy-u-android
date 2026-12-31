@@ -69,7 +69,7 @@ class SubgroupHubTest : KitPageHarness() {
         // #1737 the Network group shows the individual icons on the Configs page, in the owner's order, `|` between the sub-groups:
         // NG Firewall (hub) | Wi-Fi Bluetooth DNS VPN | Firewall OS Perms | Webserver Proxy; Bluetooth right after Wi-Fi.
         assertEquals(listOf("ng-firewall", "wifi", "bluetooth", "dns", "wg", "firewall", "os-perms", "webserver", "proxy"), grp("Network").map { it.id })
-        assertEquals(listOf("NG Firewall", "Wi-Fi", "Bluetooth", "DNS", "VPN", "Firewall", "OS Perms", "Webserver", "Proxy"), grp("Network").map { it.label })
+        assertEquals(listOf("NG Firewall", "Wi-Fi", "Bluetooth", "DNS Local Router", "VPN", "Firewall", "OS Perms", "Webserver", "Proxy"), grp("Network").map { it.label })
         assertEquals(NgFirewallHub.CONFIGS_NETWORK_ORDER,
             config.allPages.filter { it.group == "Network" && !it.hidden }.map { if (it.separator) "|" else it.id })
         assertTrue("no unified Network page", config.allPages.none { it.id == "network" })
@@ -154,7 +154,7 @@ class SubgroupHubTest : KitPageHarness() {
         // Field parity against the pre-#1755 layout: every visible Configs-page label of that layout is still visible (Logcat is now Logcat app,
         // Tools is Profiling), each in a group; every pre-#1755 Cloud Apps Configs row item is still on the row or on the Configs page (Watchdog).
         val visible = config.allPages.filter { (!it.hidden || it.id in config.pages.flatMap { p -> p.hubPages }) && !it.separator && !it.isAction }.map { it.label }.toSet()   // #1943 incl. the Configs pages the Launcher hub lists
-        val before = listOf("Quick Actions", "UI", "Folders", "One-Hand", "Notify", "NG Firewall", "Wi-Fi", "Bluetooth", "DNS", "VPN", "Firewall", "OS Perms",
+        val before = listOf("Quick Actions", "UI", "Folders", "One-Hand", "Notify", "NG Firewall", "Wi-Fi", "Bluetooth", "DNS Local Router", "VPN", "Firewall", "OS Perms",
             "Webserver", "Proxy", "Store", "Cloudy C3", "Peer Control", "Watchdog", "X-Ray Device", "Logcat Fleet", "Agents", "Profile", "Perms", "Logcat app",
             "X-Ray App", "About")
         assertTrue("lost: ${before - visible}", visible.containsAll(before))

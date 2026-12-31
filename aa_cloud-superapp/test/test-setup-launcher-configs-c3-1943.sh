@@ -24,7 +24,7 @@ BEFORE = [
     ('app-folders', 'Folders', 'Launcher', '', 'ic_p_folder'), ('onehand', 'One-Hand', 'Launcher', '', 'ic_onehand'),
     ('launcher-sep-1', '|', 'Launcher', '', ''), ('notify', 'Notify', 'Launcher', '', 'ic_rss'),
     ('ng-firewall', 'NG Firewall', 'Network', '', 'ic_act_shield'), ('wifi', 'Wi-Fi', 'Network', '', 'ic_wifi'),
-    ('bluetooth', 'Bluetooth', 'Network', '', 'ic_bluetooth'), ('dns', 'DNS', 'Network', '', 'ic_world'),
+    ('bluetooth', 'Bluetooth', 'Network', '', 'ic_bluetooth'), ('dns', 'DNS Local Router', 'Network', '', 'ic_world'),
     ('wg', 'VPN', 'Network', 'section:wg', 'ic_wg'), ('firewall', 'Firewall', 'Network', '', 'ic_lock'),
     ('os-perms', 'OS Perms', 'Network', 'action:open_os_perms', 'ic_act_key'), ('webserver', 'Webserver', 'Network', 'action:open_webserver', 'ic_web'),
     ('proxy', 'Proxy', 'Network', 'action:open_proxy_settings', 'ic_ctl_mobile_data'),
