@@ -73,8 +73,9 @@ echo "── mutation proof: each check must be able to go RED ──"
 WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
 MUT_FAIL=0
 mutate() { # <name> <check-fn> <file-rel> <python-replace-old> <python-replace-new>
-    local name="$1" check="$2" f="$(at "$WORK/a/$REL/$3")"
-    rm -rf "$WORK/a"; mkdir -p "$WORK/a"; cp -r "$APP/app" "$WORK/a/app"
+    local name="$1" check="$2" f
+    rm -rf "$WORK/a"; mkdir -p "$WORK/a"; cp -r "$APP/app" "$WORK/a/app"; c3lib "$WORK/a"
+    f="$(at "$WORK/a/$REL/$3")"
     if ! "$check" "$WORK/a" >/dev/null 2>&1; then echo "  VOID    $name — the unmutated copy is already red"; MUT_FAIL=$((MUT_FAIL + 1)); return; fi
     if ! python3 - "$f" "$4" "$5" <<'PY'
 import sys

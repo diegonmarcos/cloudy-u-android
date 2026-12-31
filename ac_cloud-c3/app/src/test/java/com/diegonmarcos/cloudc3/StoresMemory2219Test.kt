@@ -68,7 +68,7 @@ class StoresMemory2219Test {
 
     @Test
     fun `mutants - each weakening of the rule is caught by the checks above`() {
-        val real = java.io.File(src(), "StoresMemory.kt").readText()
+        val real = java.io.File(src(), "StoresMemory.kt").src().readText()
         fun rules(s: String) = listOf(
             "val keys = if (hidden(e.s(\"sensitivity\"))) TITLE_ONLY else FIELDS" in s,
             "private val TITLE_ONLY = listOf(\"id\", \"name\", \"sensitivity\")" in s,

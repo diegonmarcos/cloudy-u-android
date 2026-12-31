@@ -324,6 +324,7 @@ mutate() { # <name> <check-fn> <setup-fn>
     local name="$1" check="$2" setup="$3"
     rm -rf "$WORK/t"; mkdir -p "$WORK/t"
     cp -r "$APP" "$WORK/t/ac_cloud-c3"
+    c3lib "$WORK/t/ac_cloud-c3"
     local COPY="$WORK/t/ac_cloud-c3"
     if ! "$check" "$COPY" >/dev/null 2>&1; then
         echo "  VOID  $name — the unmutated COPY is already red"; MUT_FAIL=$((MUT_FAIL + 1)); return

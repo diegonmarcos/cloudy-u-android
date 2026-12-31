@@ -15,13 +15,15 @@ import kotlinx.serialization.json.jsonPrimitive
 @JsFun("(at) => new Date(at).getTimezoneOffset()")
 private external fun timezoneOffsetMinutes(atMs: Double): Int
 
-actual fun platformDataSource(): C3DataSource = object : C3DataSource {
+fun platformDataSource(): C3DataSource = object : C3DataSource {
     // the clock texts read the browser's zone, as MainActivity installs the device's
     init {
         C3Clock.offsetMs = { at -> -timezoneOffsetMinutes(at.toDouble()) * 60_000L }
         // #2495 WatchTower's texts live in their own values file; the generated host reads strings.xml only
-        val watchtower = Regex("""<string name="([^"]+)"[^>]*>(.*?)</string>""").findAll(docs.require("WATCHTOWER_STRINGS"))
-        WasmFleetResources.strings += watchtower.associate { it.groupValues[1] to it.groupValues[2].replace("\\'", "'") }
+        // #2503 only an app that declares the document has these texts (Cloud C3 does)
+        docs.document("WATCHTOWER_STRINGS")?.let { xml ->
+            WasmFleetResources.strings += Regex("""<string name="([^"]+)"[^>]*>(.*?)</string>""").findAll(xml).associate { it.groupValues[1] to it.groupValues[2].replace("\\'", "'") }
+        }
     }
 
     private val docs get() = FleetPlatform.current.docs

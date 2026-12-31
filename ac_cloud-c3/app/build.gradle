@@ -426,6 +426,7 @@ dependencies {
     // store of the Authelia bearer the feed cards' Re-run buttons and the container sheet's
     // actions send — shared BY REFERENCE, same as every module above.
     implementation project(':libs:ops')
+    implementation project(':libs:c3-stores')   // #2503 the Stores and Deploys pages' models and screens, shared with Cloud SuperIntel
     implementation project(':libs:watchdog')   // #2495 Self Healing > Watchdog: the bridge, its receiver and the dashboard asset
     // #2047 Projects > README: the #1932 viewer's renderers (libs:json-canvas) and web views (libs:web-core), as Cloud Me links them.
     implementation project(':libs:json-canvas')
@@ -529,11 +530,13 @@ if (findProperty('fleet.wasm') == 'true') {
         into layout.buildDirectory.dir('generated/c3-web-shared')
     }
     kotlin.sourceSets.wasmJsMain.kotlin.srcDir(webShared)
+    kotlin.sourceSets.wasmJsMain.kotlin.srcDir('../../ab_cloud-libs-shared/libs/c3-stores/src/wasmJsMain/kotlin')   // #2503 the browser twins of the library
     kotlin.sourceSets.commonMain {
         // the pure-Kotlin files three Android libraries keep in their own src/commonMain
         kotlin.srcDir('../../ab_cloud-libs-shared/libs/updater/src/commonMain/kotlin')
         kotlin.srcDir('../../ab_cloud-libs-shared/libs/fleetconfigs-xray/src/commonMain/kotlin')
         kotlin.srcDir('../../ab_cloud-libs-shared/libs/ops/src/commonMain/kotlin')   // #2105 the chart kit
+        kotlin.srcDir('../../ab_cloud-libs-shared/libs/c3-stores/src/commonMain/kotlin')   // #2503 Stores and Deploys
         dependencies {
             implementation project(':libs:home-grid')
             implementation 'org.jetbrains.compose.runtime:runtime-saveable:1.9.3'

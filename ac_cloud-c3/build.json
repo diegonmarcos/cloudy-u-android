@@ -101,6 +101,11 @@
     }
   },
   "modules": {
+    "libs:c3-stores": {
+      "type": "library",
+      "_doc": "#2503 the Stores and Deploys pages moved out of this app; its web build compiles the same src/commonMain.",
+      "dir": "../ab_cloud-libs-shared/libs/c3-stores"
+    },
     "libs:platform": {"dir": "../ab_cloud-libs-shared/libs/platform", "type": "library", "_doc": "#2358 AppRoot's AppPlatform and fleetPage; the generated web root compiles it into the wasm."},
     "libs:location-client": {"dir": "../ab_cloud-libs-shared/libs/location-client", "type": "library", "_doc": "#2358 libs:platform's Geo; listed so settings.gradle resolves the path."},
     "libs:fleet-endpoints": {
@@ -134,7 +139,7 @@
         "libs:ui-icons",
         "libs:ui-nav-bars", "libs:fleetconfigs-agents", "libs:fleetconfigs-logcat", "libs:fleetconfigs-xray",
         "libs:theme-background",
-        "libs:ops",
+        "libs:ops", "libs:c3-stores",
         "libs:ui-kit", "libs:fleet-data-client",
         "libs:ai",
         "libs:health-core-rs",
@@ -2548,7 +2553,7 @@
     ],
     "inputs": [
       "data",
-      "../ab_cloud-libs-shared/libs/fleet-data-client/src/main/java/com/diegonmarcos/superapp/fleetdata/MlCatalog.kt"
+      "../ab_cloud-libs-shared/libs/fleet-data-client/src/main/java/com/diegonmarcos/superapp/fleetdata/MlCatalog.kt", "../ab_cloud-libs-shared/libs/c3-stores/src"
     ],
     "walk": [
       "home",
