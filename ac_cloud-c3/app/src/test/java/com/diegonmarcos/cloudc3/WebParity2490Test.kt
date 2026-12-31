@@ -1,5 +1,7 @@
 package com.diegonmarcos.cloudc3
 
+import com.diegonmarcos.cloudc3.pages.AnalyticsConsole
+import com.diegonmarcos.cloudc3.pages.formEncode
 import com.diegonmarcos.cloudc3.agents.MorpheusTab
 import com.diegonmarcos.superapp.bottomnav.NavPage
 import org.junit.Assert.assertEquals
@@ -82,5 +84,26 @@ class WebParity2490Test {
         assertEquals("lines the phone draws and the browser does not", emptyList<String>(), strings.filterNot { "\"$it\"" in web })
         val reports = Regex("FleetDown\\.Report\\.(\\w+)\\s*->").findAll(phone).map { it.groupValues[1] }.toSet()
         assertEquals("outcomes the browser's card drops", emptyList<String>(), reports.filterNot { Regex("FleetDown\\.Report\\.$it\\s*->").containsMatchIn(web) })
+    }
+
+    @Test
+    fun `Obsv Analytics is drawn in the browser, one page for both targets`() {
+        drawn(listOf("analytics"))
+        val dir = generateSequence(java.io.File("").absoluteFile) { it.parentFile }.first { java.io.File(it, "build.json").isFile }
+        val phone = java.io.File(dir, "app/src/main/java/com/diegonmarcos/cloudc3/pages/AnalyticsFragment.kt").readText()
+        val web = java.io.File(dir, "app/src/commonMain/kotlin/com/diegonmarcos/cloudc3/AppRoot.kt").readText()
+        assertTrue("the phone hosts the shared page", "AnalyticsPage(" in phone)
+        assertTrue("the browser hosts the shared page", "\"analytics\" -> AnalyticsPage(" in web)
+    }
+
+    @Test
+    fun `the browser's Analytics names countries and encodes rows as the phone's java does`() {
+        val dir = generateSequence(java.io.File("").absoluteFile) { it.parentFile }.first { java.io.File(it, "build.json").isFile }
+        val web = java.io.File(dir, "app/src/wasmJsMain/kotlin/com/diegonmarcos/cloudc3/pages/AnalyticsPlatform.kt").readText()
+        val list = web.substringAfter("ISO_COUNTRIES =").substringBefore("internal actual fun")
+        assertEquals(java.util.Locale.getISOCountries().toList(), Regex("[A-Z]{2}").findAll(list).map { it.value }.toList())
+        listOf("/blog/a b?q=1&r=%C3", "Zürich, CH", "a-b_c.d*e~f+g", "🇩🇪").forEach { assertEquals(java.net.URLEncoder.encode(it, "UTF-8"), formEncode(it)) }
+        val de = String(Character.toChars(0x1F1E6 + 3)) + String(Character.toChars(0x1F1E6 + 4))
+        assertEquals(de, AnalyticsConsole.flag("DE"))
     }
 }

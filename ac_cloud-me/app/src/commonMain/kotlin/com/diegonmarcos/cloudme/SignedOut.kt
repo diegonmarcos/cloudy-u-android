@@ -13,5 +13,6 @@ internal val SIGNED_OUT_FRAGMENTS: Map<String, String> = mapOf(
     "repo_folders" to "folders of your private repositories",
     "folder_tree" to "the RoadMaps folders of a private repository",
     "vault_state" to "this row's folders in your notes vault",
+    "files" to "your wallet records (pay cards, identity documents, contact cards and event passes)",
     "iddd" to "your pay cards and autofill pack in the vault",
 )

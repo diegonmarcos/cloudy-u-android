@@ -2579,6 +2579,7 @@
       "stores_wasm",
       "stores_bin_apk",
       "obs_logs",
+      "analytics",
       "ops_health_summary",
       "ops_health_infra_overview",
       "ops_health_infra_host",

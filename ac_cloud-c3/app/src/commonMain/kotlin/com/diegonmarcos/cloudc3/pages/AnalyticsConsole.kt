@@ -1,11 +1,14 @@
 package com.diegonmarcos.cloudc3.pages
 
-import java.util.Locale
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
+
+/** The ISO 3166 alpha-2 codes, and a country's English name (Android: java.util.Locale; the browser: Intl.DisplayNames). */
+internal expect fun isoCountryCodes(): List<String>
+internal expect fun englishCountryName(code: String): String
 
 /**
  * #2105 Obsv > Analytics as ONE console: Matomo and Umami are DATA SOURCES of it (a source selector Matomo | Umami | Both merged, then a
@@ -111,7 +114,7 @@ object AnalyticsConsole {
     /** Two (or more) sources' rows of one breakdown as one ranked list: counts added per merge key, the first spelling kept, shares recomputed. */
     fun mergeItems(breakdown: String, parts: List<List<Analytics.Item>>, top: Int = Int.MAX_VALUE): List<Analytics.Item> {
         val names = linkedMapOf<String, String>(); val counts = linkedMapOf<String, Long>()
-        parts.forEach { list -> list.forEach { i -> val k = key(breakdown, i.name); names.putIfAbsent(k, i.name); counts[k] = (counts[k] ?: 0L) + i.count } }
+        parts.forEach { list -> list.forEach { i -> val k = key(breakdown, i.name); if (k !in names) names[k] = i.name; counts[k] = (counts[k] ?: 0L) + i.count } }
         val total = counts.values.sum().toDouble().takeIf { it > 0 } ?: 1.0
         return counts.entries.sortedWith(compareByDescending<Map.Entry<String, Long>> { it.value }.thenBy { names[it.key] }).take(top)
             .map { Analytics.Item(names[it.key]!!, it.value, it.value / total * 100.0) }
@@ -119,20 +122,24 @@ object AnalyticsConsole {
 
     // ── countries ─────────────────────────────────────────────────────────
 
-    private val byName: Map<String, String> by lazy { Locale.getISOCountries().associateBy { Locale("", it).getDisplayCountry(Locale.ENGLISH).lowercase() } }
+    private val codes: List<String> by lazy { isoCountryCodes() }
+    private val byName: Map<String, String> by lazy { codes.associateBy { englishCountryName(it).lowercase() } }
 
     /** The ISO 3166 alpha-2 code of a country given as a code (Umami "DE") or an English name (Matomo "Germany"); null when unknown. */
     fun countryCode(name: String): String? {
         val t = name.trim()
-        if (t.length == 2 && t.all { it.isLetter() } && t.uppercase() in Locale.getISOCountries()) return t.uppercase()
+        if (t.length == 2 && t.all { it.isLetter() } && t.uppercase() in codes) return t.uppercase()
         return byName[t.lowercase()]
     }
 
     /** The flag emoji of a country (regional indicator pair), "" when the country is unknown. */
-    fun flag(name: String): String = countryCode(name)?.let { c -> String(Character.toChars(0x1F1E6 + (c[0] - 'A'))) + String(Character.toChars(0x1F1E6 + (c[1] - 'A'))) }.orEmpty()
+    fun flag(name: String): String = countryCode(name)?.let { c -> indicator(c[0]) + indicator(c[1]) }.orEmpty()
+
+    /** U+1F1E6 + the letter's place in the alphabet, as its UTF-16 pair. */
+    private fun indicator(letter: Char): String = charArrayOf(0xD83C.toChar(), (0xDDE6 + (letter - 'A')).toChar()).concatToString()
 
     /** A country row's display name: the English name for a code ("DE" -> "Germany"), the name itself otherwise. */
-    fun countryName(name: String): String = name.trim().let { t -> if (t.length == 2) countryCode(t)?.let { Locale("", it).getDisplayCountry(Locale.ENGLISH) } ?: t else t }
+    fun countryName(name: String): String = name.trim().let { t -> if (t.length == 2) countryCode(t)?.let { englishCountryName(it) } ?: t else t }
 
     // ── daily series ──────────────────────────────────────────────────────
 
@@ -147,8 +154,7 @@ object AnalyticsConsole {
      * spec is `<tool>:<key>`, the key of that tool's answer for the day. [answers] = tool -> answer.
      */
     fun matomoDaily(decl: Decl, answers: Map<String, JsonElement?>): List<Point> {
-        val days = sortedSetOf<String>()
-        answers.values.forEach { e -> (e as? JsonObject)?.keys?.forEach { days += it } }
+        val days = answers.values.flatMap { e -> (e as? JsonObject)?.keys.orEmpty() }.distinct().sorted()
         return days.map { d ->
             Point(d, decl.kpis.associate { k ->
                 val spec = k.daily["matomo"].orEmpty()
@@ -185,7 +191,7 @@ object AnalyticsConsole {
                 k.id to if (k.merge == "sum") ps.mapNotNull { it.values[k.id] }.takeIf { it.isNotEmpty() }?.sum() else ps.lastOrNull()?.values?.get(k.id)
             }) }
         }
-        val buckets = folded.flatMap { p -> p.map { it.bucket } }.toSortedSet()
+        val buckets = folded.flatMap { p -> p.map { it.bucket } }.distinct().sorted()
         return buckets.map { b ->
             val at = folded.mapNotNull { p -> p.firstOrNull { it.bucket == b } }.map { pt -> pt.values.mapValues { Val(it.value, null) } }
             Point(b, mergeKpis(decl, at).mapValues { it.value.now })
