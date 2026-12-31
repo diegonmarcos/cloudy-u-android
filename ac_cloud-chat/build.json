@@ -94,6 +94,10 @@
     "vault_secrets": "Shared/Providers/D_TOOLS-DEVICES/d2-android/signing.secrets.yaml"
   },
   "release": {
+    "variants": [
+      {"id": "arm64-v8a", "abis": ["arm64-v8a"], "supported_abis": ["arm64-v8a"], "artifact_debug": "cloud-comms-chat.apk", "gh_asset": "cloud-comms-chat.apk", "ghcr_tag_suffix": "", "update_tag": "latest"},
+      {"id": "x86_64", "abis": ["x86_64"], "supported_abis": ["x86_64"], "artifact_debug": "cloud-comms-chat-x86_64.apk", "gh_asset": "cloud-comms-chat-x86_64.apk", "ghcr_tag_suffix": "-x86_64", "update_tag": "latest-x86_64"}
+    ],
     "ghcr": {
       "registry": "ghcr.io",
       "namespace": "diegonmarcos",
