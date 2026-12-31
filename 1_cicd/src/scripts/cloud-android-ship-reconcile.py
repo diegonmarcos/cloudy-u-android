@@ -169,6 +169,12 @@ def notes_of(repo, run_id):
     return out
 
 
+def read_cuts(repo, runs, contains):
+    """#2451 a run cut by its timeout is failed for every later pass too, not only for the wave that waited for it."""
+    return [dict(r, conclusion=outcome(r["conclusion"], notes_of(repo, r["id"]))[0])
+            if r["conclusion"] == "cancelled" and contains(r["head_sha"]) else r for r in runs]
+
+
 def publishing_off(repo, run_id):
     """Did this dispatch turn publishing off? An unreadable answer is no: the run stays a red verdict."""
     body = api(f"repos/{repo}/actions/runs/{run_id}/jobs?per_page=100")
@@ -216,7 +222,8 @@ def survey(root, repo):
             if runs is None:
                 state, bad = "unread", bad + 1
             else:
-                state = verdict(runs, lambda sha: ancestor(root, latest, sha), lambda i: publishing_off(repo, i))
+                has = lambda sha: ancestor(root, latest, sha)
+                state = verdict(read_cuts(repo, runs, has), has, lambda i: publishing_off(repo, i))
         rows.append((app, wf, event, state, latest))
     return rows, bad
 
@@ -287,7 +294,8 @@ def raise_once(root, repo, failed, rows):
     for app, wf, _, state, latest in rows:
         if app not in failed:
             continue
-        run = judged(runs_of(repo, wf) or [], lambda sha: ancestor(root, latest, sha), lambda i: publishing_off(repo, i))
+        has = lambda sha: ancestor(root, latest, sha)
+        run = judged(read_cuts(repo, runs_of(repo, wf) or [], has), has, lambda i: publishing_off(repo, i))
         if not run or run["conclusion"] not in RED:
             fresh.append(app)
             continue

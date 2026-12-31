@@ -90,6 +90,11 @@ eq("a run cut by its timeout failed, naming the task", r.outcome("cancelled", [c
 eq("a run cut by its timeout failed", r.outcome("cancelled", [cap])[0], "timed_out")
 eq("a superseded run is only cancelled", r.outcome("cancelled", ["The operation was canceled."]), ("cancelled", ""))
 eq("a green run stays green", r.outcome("success", [cap]), ("success", ""))
+real_notes = r.notes_of
+r.notes_of = lambda repo, i: [named] if i == 1 else ["The operation was canceled."]
+eq("a timed out app stays failed on the next pass", r.verdict(r.read_cuts("o/r", [run(1, "cancelled")], has), has), "failed")
+eq("a superseded run is queued again", r.verdict(r.read_cuts("o/r", [run(2, "cancelled")], has), has), "dispatch")
+r.notes_of = real_notes
 eq("a timeout halts the queue at once", r.drive(lambda: [("a", "a", "a", "dispatch", None)], lambda w: {"a": r.outcome("cancelled", [cap])[0]}, 5, None), ([["a"]], ["a"]))
 # waves: a fake fleet where a green ship makes the app current
 def fleet(n, red=(), busy=0, cancel=(), broken=()):
@@ -182,8 +187,9 @@ mutant "run without the change counts" 'if not contains(r["head_sha"]):'    'if 
 mutant "publishing off is a verdict" ' and not (r["event"] == "workflow_dispatch" and off(r["id"]))' ''
 mutant "a push can be publishing off" 'r["event"] == "workflow_dispatch" and off' 'off'
 mutant "any red read as publishing off" 'if any(n.get("title") == OFF'       'if any(True'
-mutant "halt names any red run"      'lambda i: publishing_off(repo, i))
-        if not run'  'lambda i: False)
+mutant "a timed out run is only cancelled" 'conclusion=outcome(r["conclusion"], notes_of(repo, r["id"]))[0]' 'conclusion=r["conclusion"]'
+mutant "halt names any red run"      'has, lambda i: publishing_off(repo, i))
+        if not run'  'has, lambda i: False)
         if not run'
 mutant "red on head re-run"          'if done[0]["head_sha"] == head:'      'if False:'
 mutant "second re-run allowed"       'if r["event"] == "workflow_dispatch":' 'if False:'
