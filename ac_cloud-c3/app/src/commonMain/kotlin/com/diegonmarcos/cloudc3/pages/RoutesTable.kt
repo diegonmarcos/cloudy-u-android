@@ -115,7 +115,7 @@ fun RoutesTablePage(
                 ContainerProjects.rows(decl, ContainersSource.current(), scope),
                 TopologyModel.Inputs(ContainersSource.current(), slice, TopologyModel.parseInfra(Declarations.infraSlice), live, Declarations.topology),
                 // the undeclared containers belong to All and to the VM page of their host
-                extras = { vm -> decl.scopeOf(scope).let { sc -> scope == null || (sc.project == null && sc.category == null && (sc.vm == null || sc.vm.removePrefix(decl.vm.prefix).let { it == decl.vm.all || it == vm })) } },
+                extras = { vm -> decl.scopeOf(scope).let { sc -> scope == null || (sc.project == null && sc.category == null && sc.vm.let { at -> at == null || at.removePrefix(decl.vm.prefix).let { it == decl.vm.all || it == vm } }) } },
             ).let { all -> only?.let { names -> all.filter { it.container in names } } ?: all }
         },
         initial = initial,
