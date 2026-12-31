@@ -1,17 +1,13 @@
 package cld.camera.ui.activities
 
-import android.animation.ArgbEvaluator
-import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Context
 import android.database.Cursor
 import android.graphics.BitmapFactory
 import android.graphics.Color
-import android.graphics.drawable.ColorDrawable
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Bundle
-import android.os.Handler
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.provider.DocumentsContract
@@ -22,7 +18,13 @@ import android.util.Log
 import android.util.Size
 import android.view.Gravity
 import android.view.View
-import android.widget.RelativeLayout
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import cld.camera.shared.GalleryColors
+import cld.camera.shared.GalleryEvents
+import cld.camera.shared.GalleryScreenState
+import cld.camera.shared.galleryScreenView
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.ActionBar
@@ -34,17 +36,14 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import androidx.viewpager2.widget.ViewPager2
 import androidxc.exifinterface.media.ExifInterface
 import cld.camera.AutoFinishOnSleep
 import cld.camera.CapturedItem
 import cld.camera.CapturedItems
-import cld.camera.GSlideTransformer
 import cld.camera.GallerySliderAdapter
 import cld.camera.ITEM_TYPE_VIDEO
 import cld.camera.R
 import cld.camera.analyzer.ImageContentScanner
-import cld.camera.databinding.GalleryBinding
 import cld.camera.editCapturedItem
 import cld.camera.shareCapturedItem
 import cld.camera.shared.FileDetailLabels
@@ -61,31 +60,24 @@ import cld.camera.util.getParcelableExtra
 import cld.camera.util.storageLocationToUiString
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import com.google.android.material.snackbar.Snackbar
 import java.text.ParseException
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 import java.util.concurrent.Executors
-import kotlin.properties.Delegates
 
 class InAppGallery : AppCompatActivity() {
 
-    lateinit var binding: GalleryBinding
-    lateinit var gallerySlider: ViewPager2
-    var gallerySliderAdapter: GallerySliderAdapter? = null
+    /** #2490 the pager, shade and message are the shared GalleryScreen. */
+    val screen = GalleryScreenState()
+    var gallerySliderAdapter: GallerySliderAdapter? by mutableStateOf(null)
 
     val asyncLoaderOfCapturedItems = Executors.newSingleThreadExecutor()
     val asyncImageLoader = Executors.newSingleThreadExecutor()
 
-    private lateinit var snackBar: Snackbar
-    private var ogColor by Delegates.notNull<Int>()
-
     var isSecureMode = false
         private set
-
-    private lateinit var rootView: View
 
     private var toolbar: View? = null
 
@@ -490,70 +482,6 @@ class InAppGallery : AppCompatActivity() {
         alertDialog.show()
     }
 
-    private fun animateBackgroundToBlack() {
-
-        val cBgColor = (rootView.background as ColorDrawable).color
-
-        if (cBgColor == Color.BLACK) {
-            return
-        }
-
-        val bgColorAnim = ValueAnimator.ofObject(
-            ArgbEvaluator(),
-            ogColor,
-            Color.BLACK
-        )
-        bgColorAnim.duration = 300
-        bgColorAnim.addUpdateListener { animator ->
-            val color = animator.animatedValue as Int
-            rootView.setBackgroundColor(color)
-        }
-        bgColorAnim.start()
-    }
-
-    private fun animateBackgroundToOriginal() {
-
-        val cBgColor = (rootView.background as ColorDrawable).color
-
-        if (cBgColor == ogColor) {
-            return
-        }
-
-        val bgColorAnim = ValueAnimator.ofObject(
-            ArgbEvaluator(),
-            Color.BLACK,
-            ogColor,
-        )
-        bgColorAnim.duration = 300
-        bgColorAnim.addUpdateListener { animator ->
-            val color = animator.animatedValue as Int
-            this.rootView.setBackgroundColor(color)
-        }
-        bgColorAnim.start()
-    }
-
-    private fun animateShadeToTransparent() {
-        if (binding.shade.alpha == 0f) {
-            return
-        }
-
-        binding.shade.animate().apply {
-            duration = 300
-            alpha(0f)
-        }
-    }
-
-    private fun animateShadeToOriginal() {
-        if (binding.shade.alpha == 1f) {
-            return
-        }
-
-        binding.shade.animate().apply {
-            duration = 300
-            alpha(1f)
-        }
-    }
-
     private fun shareCurrentMedia() {
         if (isSecureMode) {
             showMessage(getString(R.string.sharing_not_allowed))
@@ -642,30 +570,19 @@ class InAppGallery : AppCompatActivity() {
             autoFinisher.start()
         }
 
-        ogColor = ContextCompat.getColor(this, R.color.system_neutral1_900)
-        binding = GalleryBinding.inflate(layoutInflater)
-        setContentView(binding.root)
+        val content = galleryScreen()
+        setContentView(content)
 
         supportActionBar?.let {
             it.setDisplayShowTitleEnabled(false)
             it.setDisplayHomeAsUpEnabled(true)
         }
 
-        rootView = binding.rootView
-        rootView.setOnClickListener {
-            if (gallerySliderAdapter != null) {
-                toggleUIState()
-            }
-        }
-
-        gallerySlider = binding.gallerySlider
-        snackBar = Snackbar.make(binding.snackbarAnchor, "", Snackbar.LENGTH_LONG)
-        gallerySlider.setPageTransformer(GSlideTransformer())
-        ViewCompat.setOnApplyWindowInsetsListener(binding.snackbarAnchor) { view, insets ->
+        ViewCompat.setOnApplyWindowInsetsListener(content) { _, insets ->
             val systemBars =
                 insets.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.systemBars())
-            view.y = -systemBars.bottom.toFloat()
-            snackBar.anchorView = view
+            screen.topInset = systemBars.top
+            screen.bottomInset = systemBars.bottom
             insets
         }
 
@@ -722,34 +639,30 @@ class InAppGallery : AppCompatActivity() {
             if (lastCapturedItem != null) {
                 val list = ArrayList<CapturedItem>()
                 list.add(lastCapturedItem)
-                GallerySliderAdapter(this, list).let {
-                    gallerySliderAdapter = it
-                    gallerySlider.adapter = it
-                }
-            } else {
-                Handler(mainLooper).postDelayed({
-                    if (gallerySliderAdapter == null) {
-                        binding.placeholderText.root.visibility = View.VISIBLE
-                    }
-                }, 500)
+                gallerySliderAdapter = GallerySliderAdapter(this, list)
             }
         }
 
         supportActionBar?.setBackgroundDrawable(null)
         installToolbar()
+    }
 
-        ViewCompat.setOnApplyWindowInsetsListener(binding.shade) { view, insets ->
-            val systemBars =
-                insets.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.systemBars())
-            val actionBarHeight = resources.getDimensionPixelSize(R.dimen.action_bar_height)
-            view.layoutParams =
-                RelativeLayout.LayoutParams(
-                    RelativeLayout.LayoutParams.MATCH_PARENT,
-                    systemBars.top + actionBarHeight
-                )
-            view.background = ContextCompat.getDrawable(this@InAppGallery, R.drawable.shade)
-            insets
-        }
+    private fun galleryScreen(): View {
+        val message = MaterialColors.getColor(this, com.google.android.material.R.attr.colorSurfaceInverse, Color.LTGRAY)
+        val messageInk = MaterialColors.getColor(this, com.google.android.material.R.attr.colorOnSurfaceInverse, Color.BLACK)
+        return galleryScreenView(
+            this, screen, { gallerySliderAdapter?.slides().orEmpty() },
+            getString(R.string.preview), getString(R.string.play_video), R.drawable.play_button_circle,
+            GalleryColors(
+                ContextCompat.getColor(this, R.color.system_neutral1_900),
+                ContextCompat.getColor(this, R.color.appbar),
+                message, messageInk,
+            ),
+            GalleryEvents(
+                toggleUi = ::toggleUIState, showUi = ::showUI, hideUi = ::hideUI, unzoomed = ::vibrateDevice,
+                play = { gallerySliderAdapter?.play(it) },
+            ),
+        ) { gallerySliderAdapter?.load(it) }
     }
 
     override fun onResume() {
@@ -779,20 +692,13 @@ class InAppGallery : AppCompatActivity() {
             }
         }
 
-        binding.placeholderText.root.visibility = View.GONE
-
         val existingAdapter = gallerySliderAdapter
 
         if (existingAdapter == null) {
-            GallerySliderAdapter(this, items).let {
-                gallerySliderAdapter = it
-                gallerySlider.adapter = it
-            }
+            gallerySliderAdapter = GallerySliderAdapter(this, items)
             refreshToolbar()
         } else {
             val adapterItems = existingAdapter.items
-            adapterItems.ensureCapacity(items.size)
-
             // At times the first item could get deleted before the others get
             // loaded especially on relatively slower devices, allowing null without throwing
             // an exception enables handling of such scenarios
@@ -805,9 +711,8 @@ class InAppGallery : AppCompatActivity() {
                     adapterItems.add(item)
                 }
             }
-            existingAdapter.notifyItemRangeInserted(1, items.size - 1)
         }
-        gallerySlider.setCurrentItem(capturedItemPosition, false)
+        screen.jumpTo(capturedItemPosition)
         showUI()
     }
 
@@ -824,18 +729,16 @@ class InAppGallery : AppCompatActivity() {
     fun showUI() {
         supportActionBar?.let {
             it.show()
-            animateBackgroundToOriginal()
+            screen.uiVisible = true
         }
-        animateShadeToOriginal()
         windowInsetsController.show(WindowInsetsCompat.Type.systemBars())
     }
 
     fun hideUI() {
         supportActionBar?.let {
             it.hide()
-            animateBackgroundToBlack()
+            screen.uiVisible = false
         }
-        animateShadeToTransparent()
         windowInsetsController.hide(WindowInsetsCompat.Type.systemBars())
     }
 
@@ -854,8 +757,7 @@ class InAppGallery : AppCompatActivity() {
     }
 
     fun showMessage(msg: String) {
-        snackBar.setText(msg)
-        snackBar.show()
+        screen.show(msg)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
