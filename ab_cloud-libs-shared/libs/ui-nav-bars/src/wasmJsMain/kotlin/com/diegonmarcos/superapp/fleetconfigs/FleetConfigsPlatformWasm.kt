@@ -187,11 +187,8 @@ internal actual fun platformSupportedAbis(): List<String> = listOf("arm64-v8a")
 
 internal actual fun platformSidecarUrl(asset: String): String = BuiltFrom.sidecarUrl(asset)
 
-/** The `.source` sidecar of the release asset over fetch, read by BuiltFrom (the one reader: its URL and its line 2). Null on any failure. */
-internal actual suspend fun platformReleaseCommit(url: String): String? = runCatching {
-    val r = FleetPlatform.current.http.get(BuiltFrom.sidecarUrl(url))
-    if (!r.ok) null else BuiltFrom.commitFromSidecar(r.body)
-}.getOrNull()
+/** A release download sends no CORS header, so a page cannot read its `.source` sidecar: no request, which would only fail in the console. */
+internal actual suspend fun platformReleaseCommit(url: String): String? = null
 
 @Composable
 internal actual fun platformStoreSizes(stores: List<CacheStoreDecl>): Map<String, String> =
