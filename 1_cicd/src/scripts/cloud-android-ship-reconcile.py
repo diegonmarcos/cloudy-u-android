@@ -15,7 +15,8 @@ the app is dispatched.
 WAVES: a push that would start more app ships than the budget (fanout-budget.json) starts none of them (`hold`, the `wave`
 job of every app ship); `apps` queues every stale app and dispatches one wave, waits for it to be green, then the next. A
 failed app is left out of the queue and raises one error; the rest still ship. A failure inside a wave stops the later waves
-of that run.
+of that run. TIMEOUT (#2451): a run cut by its job timeout gets ONE automatic retry; a second timeout of the same source is
+failed like any other red.
 
 VERIFY: for each workflow of 1_cicd/src/data/verify-rerun.json whose newest finished run on main is red on a commit that is
 no longer HEAD, one workflow_dispatch, unless the current red streak already holds one.
@@ -36,6 +37,7 @@ import cloud_android_ci_fanout as fan  # noqa: E402
 VERIFY_DATA = "1_cicd/src/data/verify-rerun.json"
 BUDGET_DATA = "1_cicd/src/data/fanout-budget.json"
 RED = ("failure", "timed_out", "startup_failure")
+RETRIES = 1  # #2451 automatic retries of an app cut by its job timeout
 OFF = "Dispatched with publishing turned off"  # the annotation title of cloud-android-publish-guard.sh
 CALL = re.compile(r'publish-gate\.sh check "?\$\{?WORK_DIR\}?"?(?![^\n]*--asset)')
 EVENT = re.compile(r"^    types: \[(fleet-refresh-[^\]]+)\]$", re.M)
@@ -118,7 +120,8 @@ def verdict(runs, contains, off=lambda run_id: False):
         return "busy"
     run = judged(runs, contains, off)
     if run and run["conclusion"] in RED:
-        return "failed"
+        cuts = sum(r["conclusion"] == "timed_out" and contains(r["head_sha"]) for r in runs)
+        return "dispatch" if run["conclusion"] == "timed_out" and cuts <= RETRIES else "failed"
     if run and run["event"] == "repository_dispatch":
         return "attempted"
     return "dispatch"
@@ -232,7 +235,7 @@ def drive(look, ship, size, pause):
     """The wave dispatcher. look() = survey rows; ship(wave) dispatches one wave and returns {app: conclusion} once every run
     of it has finished. The next wave starts only when the previous one is green; a red wave ends the run. An app already
     failed is never queued and does not hold the others. Returns (waves started, [failed apps to raise])."""
-    waves, tries = [], {}
+    waves, tries, cut = [], {}, {}
     while True:
         rows = look()
         failed = [r[0] for r in rows if r[3] == "failed"]
@@ -248,7 +251,11 @@ def drive(look, ship, size, pause):
         if lost:
             return waves, failed + lost
         waves.append([r[0] for r in wave])
-        red = [app for app, concl in ship(wave).items() if concl not in ("success", "cancelled")]
+        red = []
+        for app, concl in ship(wave).items():
+            cut[app] = cut.get(app, 0) + (concl == "timed_out")
+            if concl not in ("success", "cancelled") and not (concl == "timed_out" and cut[app] <= RETRIES):
+                red.append(app)
         if red:
             return waves, failed + red
 

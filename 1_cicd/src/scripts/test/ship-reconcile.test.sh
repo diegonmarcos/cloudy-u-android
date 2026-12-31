@@ -91,11 +91,14 @@ eq("a run cut by its timeout failed", r.outcome("cancelled", [cap])[0], "timed_o
 eq("a superseded run is only cancelled", r.outcome("cancelled", ["The operation was canceled."]), ("cancelled", ""))
 eq("a green run stays green", r.outcome("success", [cap]), ("success", ""))
 real_notes = r.notes_of
-r.notes_of = lambda repo, i: [named] if i == 1 else ["The operation was canceled."]
-eq("a timed out app stays failed on the next pass", r.verdict(r.read_cuts("o/r", [run(1, "cancelled")], has), has), "failed")
+r.notes_of = lambda repo, i: [named] if i in (1, 3) else ["The operation was canceled."]
+eq("a timed out app gets one retry", r.verdict(r.read_cuts("o/r", [run(1, "cancelled")], has), has), "dispatch")
+eq("a second timeout stays failed", r.verdict(r.read_cuts("o/r", [run(1, "cancelled"), run(3, "cancelled")], has), has), "failed")
+eq("a timeout of older source costs no retry", r.verdict([run(1, "timed_out", "old"), run(2, "timed_out")], has), "dispatch")
+eq("a failure after a timeout is failed", r.verdict([run(1, "timed_out"), run(2, "failure")], has), "failed")
 eq("a superseded run is queued again", r.verdict(r.read_cuts("o/r", [run(2, "cancelled")], has), has), "dispatch")
 r.notes_of = real_notes
-eq("a timeout halts the queue at once", r.drive(lambda: [("a", "a", "a", "dispatch", None)], lambda w: {"a": r.outcome("cancelled", [cap])[0]}, 5, None), ([["a"]], ["a"]))
+eq("a timeout is retried once, the second halts", r.drive(lambda: [("a", "a", "a", "dispatch", None)], lambda w: {"a": r.outcome("cancelled", [cap])[0]}, 5, None), ([["a"], ["a"]], ["a"]))
 # waves: a fake fleet where a green ship makes the app current
 def fleet(n, red=(), busy=0, cancel=(), broken=()):
     st = {f"a{i:02}": "failed" if f"a{i:02}" in broken else "dispatch" for i in range(n)}
@@ -135,6 +138,15 @@ eq("and it stays raised", failed, ["a00"])
 eq("a red wave still stops the run", fleet(12, broken={"a00"}, red={"a03"})()[1:3], (["a00", "a03"], [5]))
 published = [[("a", "a", "a", "dispatch", None)], [("b", "b", "b", "dispatch", None)], []]
 eq("red after publishing still halts", r.drive(lambda: published.pop(0), lambda wave: {wave[0][0]: "failure"}, 5, None), ([["a"]], ["a"]))
+slow = {"a": "dispatch", "b": "dispatch"}
+cuts = []
+def timing_out(wave):
+    out = {a: "timed_out" if a == "a" else "success" for a, *_ in wave}
+    slow.update({a: "current" for a, c in out.items() if c == "success"})
+    cuts.extend(a for a, c in out.items() if c == "timed_out")
+    if len(cuts) == 2: slow["a"] = "failed"  # what the next survey reads
+    return out
+eq("a second timeout stops the later waves", r.drive(lambda: [(a, a, a, s, None) for a, s in slow.items()], timing_out, 1, None), ([["a"], ["a"]], ["a"]))
 def never(wave): return {a: "cancelled" for a, *_ in wave}
 eq("an app cancelled twice halts", r.drive(lambda: [("a", "a", "a", "dispatch", None)], never, 5, None)[1], ["a"])
 for k in range(8):
@@ -176,7 +188,7 @@ mutant "lib usage ignored"           'or not decide(base)'                  ''
 mutant "unwatched files counted"     'fan.fires("paths", patterns, [f]) and ' ''
 mutant "unhashed files counted"      ' and fan.under([f], paths)'           ''
 mutant "busy ignored"                'return "busy"'                        'pass'
-mutant "failed build re-dispatched"  'return "failed"'                      'pass'
+mutant "failed build re-dispatched"  'else "failed"'                        'else "dispatch"'
 mutant "attempted re-dispatched"     'return "attempted"'                   'pass'
 mutant "green never supersedes"      'if r["conclusion"] == "success" and r["event"] != "push":' 'if False:'
 mutant "held push clears a red"      ' and r["event"] != "push"'             ''
@@ -188,6 +200,12 @@ mutant "publishing off is a verdict" ' and not (r["event"] == "workflow_dispatch
 mutant "a push can be publishing off" 'r["event"] == "workflow_dispatch" and off' 'off'
 mutant "any red read as publishing off" 'if any(n.get("title") == OFF'       'if any(True'
 mutant "a timed out run is only cancelled" 'conclusion=outcome(r["conclusion"], notes_of(repo, r["id"]))[0]' 'conclusion=r["conclusion"]'
+mutant "no retry after a timeout"    'RETRIES = 1' 'RETRIES = 0'
+mutant "unlimited timeout retries"   'RETRIES = 1' 'RETRIES = 99'
+mutant "no retry of a timed out run" 'run["conclusion"] == "timed_out" and cuts <= RETRIES' 'False'
+mutant "a timed out run always retried" ' and cuts <= RETRIES else' ' else'
+mutant "a timed out wave halts at once" ' and not (concl == "timed_out" and cut[app] <= RETRIES)' ''
+mutant "a timed out wave never halts" ' and cut[app] <= RETRIES)' ')'
 mutant "halt names any red run"      'has, lambda i: publishing_off(repo, i))
         if not run'  'has, lambda i: False)
         if not run'
