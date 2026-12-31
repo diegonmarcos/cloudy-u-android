@@ -1767,6 +1767,10 @@
         "caption": "Projects-___"
       },
       {
+        "repo": "cloud-me-pub-stack",
+        "caption": "cloud-me-pub-stack"
+      },
+      {
         "repo": "cloudy-___",
         "caption": "cloudy-___"
       },
@@ -1781,10 +1785,6 @@
       {
         "repo": "cloudy-u-containers",
         "caption": "cloudy-u-containers"
-      },
-      {
-        "repo": "cloud-me-pub-stack",
-        "caption": "cloud-me-pub-stack"
       },
       {
         "repo": "cloudy-u-linux",
