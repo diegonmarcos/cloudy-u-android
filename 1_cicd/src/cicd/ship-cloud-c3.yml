@@ -700,6 +700,8 @@ jobs:
           ab_cloud-libs-shared/libs/model-catalogue/build.gradle
           ab_cloud-libs-shared/libs/model-catalogue/src/commonMain
           ab_cloud-libs-shared/libs/model-catalogue/src/wasmJsMain
+          ab_cloud-libs-shared/libs/ops/build.gradle
+          ab_cloud-libs-shared/libs/ops/src/commonMain
           ab_cloud-libs-shared/libs/platform/build.gradle
           ab_cloud-libs-shared/libs/platform/src/commonMain
           ab_cloud-libs-shared/libs/platform/src/wasmJsMain
