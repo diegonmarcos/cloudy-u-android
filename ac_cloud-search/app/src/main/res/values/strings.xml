@@ -129,6 +129,8 @@
     <string name="reports_counts">%1$d item(s) · %2$d waiting for you</string>
     <string name="cloud_title">Fleet search</string>
     <string name="cloud_none">The fleet search is not declared in this build.</string>
+    <string name="cloud_on_phone">on the phone</string>
+    <string name="cloud_needs_phone">%1$s opens on the phone, not in a browser.</string>
     <string name="cloud_apps_hint">Search the fleet\'s apps</string>
     <string name="cloud_installed">Installed</string>
     <string name="cloud_missing">Not installed</string>

@@ -36,8 +36,8 @@ interface SearchServices {
     suspend fun <T> io(block: () -> T): T
     fun now(): Long
     fun open(url: String)
-    /** Whether a fleet app is installed; false in a browser. */
-    fun installed(pkg: String): Boolean
+    /** Whether a fleet app is installed; null where nothing can know (a browser). */
+    fun installed(pkg: String): Boolean?
     /** Starts an installed fleet app; false when it cannot. */
     fun launch(pkg: String): Boolean
     /** Blocking: call inside [io]. */

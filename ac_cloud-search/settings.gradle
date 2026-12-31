@@ -19,6 +19,8 @@ dependencyResolutionManagement {
     }
 }
 
+apply from: '../ab_cloud-libs-shared/web-host/web-repos.settings.gradle'   // #2502 -Pfleet.wasm=true
+
 rootProject.name = "cloud-search"
 
 def buildJson = new groovy.json.JsonSlurper().parse(file('build.json'))
@@ -32,4 +34,12 @@ buildJson.modules.each { name, _spec ->
     // of them at build time and copies cannot drift.
     def path = _spec?.dir ?: name.replace(':', '/')
     project(":${name}").projectDir = file(path)
+}
+
+// #2502 the web build's own modules (build.json::web.modules); the APK never includes them
+if (providers.gradleProperty('fleet.wasm').getOrNull() == 'true') {
+    buildJson.web.modules.each { name, dir ->
+        include ":${name}"
+        project(":${name}").projectDir = file(dir)
+    }
 }
