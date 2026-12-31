@@ -26,10 +26,13 @@ dependencies {
     api project(':libs:ui-kit')
     api project(':libs:bottomnav')
     api project(':libs:updater')
+    //noinspection GradleDependency -- the fleet pins one compose BOM
     api platform('androidx.compose:compose-bom:2025.11.01')
     api 'androidx.compose.ui:ui'
     api 'androidx.compose.foundation:foundation'
     api 'androidx.compose.material3:material3'
+    //noinspection NewerVersionAvailable -- the fleet pin, built with its Kotlin version
     api 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'
+    //noinspection NewerVersionAvailable -- the fleet pin
     implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3'
 }

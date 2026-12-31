@@ -1,6 +1,7 @@
 package com.diegonmarcos.cloudc3.pages
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -116,7 +117,7 @@ object StoresHostApi {
 class HostLiveState {
     var phones by mutableStateOf<Map<String, PhoneStoreReport.Report>>(emptyMap())
     var phoneError by mutableStateOf("")
-    var phoneAt by mutableStateOf(0L)
+    var phoneAt by mutableLongStateOf(0L)
     val installed = mutableStateMapOf<String, StoresHostApi.Installed>()
     val installedError = mutableStateMapOf<String, String>()
     val installedAt = mutableStateMapOf<String, Long>()

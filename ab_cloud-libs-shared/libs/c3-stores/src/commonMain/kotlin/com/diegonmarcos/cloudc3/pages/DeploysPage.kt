@@ -10,6 +10,8 @@ import com.diegonmarcos.superapp.uikit.KitStoreRow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -159,7 +161,7 @@ fun DeploysHost(
     overview: Boolean = false,
 ) {
     val scope = rememberCoroutineScope()
-    var tick by remember { mutableStateOf(0) }
+    var tick by remember { mutableIntStateOf(0) }
     var view by remember(page) { mutableStateOf(platform.loadView(page) ?: DeploysModel.VIEWS.first().first) }
     // drift-row logs: container key -> the lines read
     val logs = remember { mutableStateMapOf<String, List<String>>() }
@@ -228,7 +230,7 @@ fun DeployWebappsHost(shelf: DeployWebapps.Shelf, visible: Boolean, platform: De
     var page by remember(shelf) { mutableStateOf(DeploysModel.Page.DECLARED) }
     var view by remember(shelf, page) { mutableStateOf(platform.loadView(page)?.substringBefore('|') ?: DeploysModel.VIEWS.first().first) }
     var probes by remember(shelf) { mutableStateOf<Map<String, DeployWebapps.Probe>>(emptyMap()) }
-    var checked by remember(shelf) { mutableStateOf(0L) }
+    var checked by remember(shelf) { mutableLongStateOf(0L) }
     var busy by remember(shelf) { mutableStateOf(false) }
     val doc = remember { DeployWebapps.parse(C3Data.document(C3Doc.WEBAPPS_DECLARED)) }
     suspend fun check() {

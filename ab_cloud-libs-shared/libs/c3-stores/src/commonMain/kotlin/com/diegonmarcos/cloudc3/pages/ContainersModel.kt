@@ -1,6 +1,7 @@
 package com.diegonmarcos.cloudc3.pages
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.diegonmarcos.cloudc3.cloud.C3Clock
@@ -126,7 +127,7 @@ object ContainersModel {
 object ContainersSource {
     private var live: ContainersModel.Catalog? = null
 
-    var version by mutableStateOf(0)
+    var version by mutableIntStateOf(0)
         private set
 
     val bundled: ContainersModel.Catalog by lazy {

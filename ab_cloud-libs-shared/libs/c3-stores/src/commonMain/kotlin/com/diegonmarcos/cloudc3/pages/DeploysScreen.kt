@@ -22,6 +22,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -172,7 +173,7 @@ fun DeploysScreen(
     val isMap = ui.shelf == null && view.substringAfter('|', "table") == "map"
     var metric by remember(ui.page) { mutableStateOf(DeployMapModel.Metric.DISK) }
     var zoom by remember(ui.page, grouping) { mutableStateOf(listOf<String>()) }
-    var levels by remember(ui.page) { mutableStateOf(DeployMapModel.ALL) }
+    var levels by remember(ui.page) { mutableIntStateOf(DeployMapModel.ALL) }
     var host by remember(ui.page) { mutableStateOf("") }
     var query by remember(ui.page) { mutableStateOf("") }
     var open by remember(ui.page) { mutableStateOf<String?>(null) }
