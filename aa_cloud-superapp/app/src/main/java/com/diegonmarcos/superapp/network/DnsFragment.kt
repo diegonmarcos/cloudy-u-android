@@ -444,7 +444,7 @@ private fun RouterPage(m: DnsModel) = ConfigColumn {
 
 @Composable
 private fun ProbesPage(m: DnsModel) = ConfigColumn {
-    ConfigHeader("Test lookup")
+    ConfigHeader("Name lookup")
     ConfigButton("Test lookup") { m.testLookup() }
     ConfigReadout(m.results)
     // #1899 the same question with no DNS in it: the declared sites by fixed IP, inside the VPN and direct

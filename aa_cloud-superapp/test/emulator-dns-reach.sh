@@ -61,6 +61,8 @@ tap() { local i xy; for i in 1 2 3 4 5 6 7 8 9 10 11 12; do dump; xy=$(centre "$
   echo "::error::no '$1' on screen"; fail=1; return 1; }
 # All the text of the page, top to bottom (the page is several screens long).
 page_text() { local i; top; : > "$OUT/page.txt"; for i in 1 2 3 4 5 6 7 8 9 10 11 12; do dump; texts >> "$OUT/page.txt"; up; done; sort -u "$OUT/page.txt" -o "$OUT/page.txt"; }
+# #2504 the page has three subpages (Summary, Router, Probes): pick one by its tab, at the top of the page.
+tab() { top; tap "$1"; top; }
 # A first-run prompt (install source, permissions) sits over the page: answer Skip / Not now until none is left.
 prompts() { local i xy w; for i in 1 2 3 4; do dump; xy=""; for w in "Skip" "Not now" "Later"; do xy=$(centre "$w"); [ -n "$xy" ] && break; done; [ -n "$xy" ] || return 0; adb shell input tap $xy; sleep 3; done; }
 # The read-out of the reachability test: the node holding $1, as lines.
@@ -83,12 +85,13 @@ prompts
 wake; adb shell am start -n "$PKG/.MainActivity" --es shortcut_action "page:config/dns" >/dev/null; sleep 8
 prompts
 cap dns-1-top
-page_text; cp "$OUT/page.txt" "$OUT/dns-1-page.txt"
+tab "Router"; page_text; cp "$OUT/page.txt" "$OUT/dns-1-router.txt"
+tab "Probes"; page_text; sort -u "$OUT/dns-1-router.txt" "$OUT/page.txt" > "$OUT/dns-1-page.txt"
 # nothing the page had is gone: every heading and button, by its exact text
 for w in "Android Private DNS" "Apply to Android" "Fleet DNS" "Status" "Test lookup" "Bridges" "DNS servers" "Scan bridges and servers"; do
-  grep -qxF -- "$w" "$OUT/page.txt" || { echo "::error::'$w' is missing on the DNS page"; fail=1; }
+  grep -qxF -- "$w" "$OUT/dns-1-page.txt" || { echo "::error::'$w' is missing on the DNS page"; fail=1; }
 done
-grep -qxF "Test reachability by IP" "$OUT/page.txt" || { echo "::error::no 'Test reachability by IP' button on the DNS page"; fail=1; }
+grep -qxF "Test reachability by IP" "$OUT/dns-1-page.txt" || { echo "::error::no 'Test reachability by IP' button on the DNS page"; fail=1; }
 first=$(printf '%s\n' "$TARGETS" | head -1)
 plan="$(readout "$first")"
 printf '%s\n' "$TARGETS" | while IFS= read -r t; do
