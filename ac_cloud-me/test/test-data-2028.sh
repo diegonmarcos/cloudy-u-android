@@ -50,7 +50,7 @@ web, q = src["LnktreeWeb.kt"], src["PageFetchQueue.kt"]
 if "auto.run(all" not in web: E("D4", "the start-up job does not run through AutoFetch.run")
 if 'LnktreeCache.auto(ctx).page(page, "pager")' not in q: E("D4", "the pager does not fetch through AutoFetch.page")
 if "LnktreeCache::fetch" in q or "LnktreeCache::fetch" in web.split("class LnktreePrefetchWorker")[1].split("object LnktreePrefetchScheduler")[0]: E("D4", "a background caller still uses the ungated fetch")
-tb = web.split("private fun ttlBackground")[1].split("fun checkLive")[0]
+tb = web.split("fun ttlBackground(ctx")[1].split("fun checkLive")[0]
 if "::fetch" in tb or "a.page(p, \"open\")" not in tb or "a.userPage(p)" not in tb: E("D4", "the opened page / the refill does not go through AutoFetch")
 if "NetworkType.UNMETERED" not in web or "cfg.backgroundUnmeteredOnly" not in web.split("object LnktreePrefetchScheduler")[1]: E("D4", "the job's WorkManager constraint is not UNMETERED under the background declaration")
 if "NET_CAPABILITY_NOT_METERED" not in web or "isActiveNetworkMetered" not in web: E("D4", "the network verdict does not come from ConnectivityManager")

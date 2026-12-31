@@ -283,7 +283,9 @@ OWNER_OFF_BAR_2050B = {"configs"}
 OWNER_CONTENT = {"pers/geo-summary": "046dab90e1a2d55c92fca4762bb525bf8cccaa38", "profile/profile": "77c5940c93c64224d2b0ef33fae6f74385373a05",
                  # #2305 the Unix page files are generated (data/regen-proj-row.py); their urls are held by proj-repo-urls-1932.json
                  "lnktree/pj-unix-superapp": "b4fc761e5e0b201505c43586c3d797dd4d4bf9f1", "lnktree/pj-unix-cloudy": "947dce14ac403ba549df15e9024230106a231c6b",
-                 "lnktree/pj-unix-cloudme": "26f16e858d4a3a0f30a8f3d8f0e5ccf022a7bb2e"}
+                 "lnktree/pj-unix-cloudme": "26f16e858d4a3a0f30a8f3d8f0e5ccf022a7bb2e",
+                 # #2513 cloudy-u-desktop is now cloud-me-pub-stack: the two pages name the repository by its new name
+                 "buro/desktop": "ea942cad6db0c16aae6c0b3bac0ab35b087918f4", "buro/repos": "25f057e3ce422f73509a0e78d3a2cd6087371c97"}
 for _fx, _tag, _np, _nc, _offbar in (("nav-before-2050.json", "#2050", 165, 12, set()), ("nav-before-2050b.json", "#2050b", 165, 13, OWNER_OFF_BAR_2050B)):
     try: _n50 = json.load(open(os.path.join(app, "test/fixtures", _fx), encoding="utf-8"))
     except (OSError, ValueError): _n50 = {}; bad("parity", f"test/fixtures/{_fx} is missing")
