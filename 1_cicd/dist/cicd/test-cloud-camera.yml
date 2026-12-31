@@ -1,0 +1,91 @@
+# #2490 Cloud Camera's instrumented tests on an emulator: the only run that compiles ac_cloud-camera/app/src/androidTest.
+# It runs the classes named below (the gallery's before-the-scan-completes actions, Back on an open tool, photo quality).
+name: "Test → Cloud Camera instrumented (emulator)"
+
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths:
+      - "ac_cloud-camera/app/src/androidTest/**"
+      - "ac_cloud-camera/app/src/main/java/cld/camera/ui/**"
+      - "1_cicd/src/cicd/test-cloud-camera.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-cloud-camera-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+jobs:
+  instrumented:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Checkout private fleet data
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
+
+      # Hardware acceleration for the emulator (ubuntu-latest exposes KVM).
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Android build environment (JDK, SDK, Gradle with cache; throwaway keystore, the debug APK is debug-signed)
+        uses: ./.github/actions/android-compile-env
+        with:
+          app: ac_cloud-camera
+
+      - name: Boot the emulator and run the instrumented classes
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.BITWARDEN_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
+          GITHUB_ACTOR: ${{ github.actor }}
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated -camera-front emulated
+          disable-animations: true
+          working-directory: ac_cloud-camera
+          script: gradle :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=cld.camera.InAppGalleryRegressionTest,cld.camera.ToolBackRegressionTest,cld.camera.PhotoQualityRegressionTest --no-daemon --no-configuration-cache --console=plain
+
+      - name: Upload the test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: camera-instrumented-reports
+          path: |
+            ac_cloud-camera/app/build/reports/androidTests/
+            ac_cloud-camera/app/build/outputs/androidTest-results/
+          if-no-files-found: warn
+
+      # The emulator runner has masked a failing instrumented test before: the JUnit XML decides, and must hold all three classes.
+      - name: Gate on instrumented test results
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import glob, sys, xml.etree.ElementTree as ET
+          cases = [c for f in glob.glob("ac_cloud-camera/app/build/outputs/androidTest-results/**/*.xml", recursive=True)
+                   for c in ET.parse(f).getroot().iter("testcase")]
+          bad = 0
+          for c in cases:
+              for x in list(c.findall("failure")) + list(c.findall("error")) + list(c.findall("skipped")):
+                  bad += 1
+                  text = (x.get("message") or x.text or x.tag).strip().splitlines()[0][:300]
+                  print(f"::error title=instrumented [cloud-camera]::{c.get('classname')}.{c.get('name')}: {text}")
+          ran = {c.get("classname", "").rsplit(".", 1)[-1] for c in cases}
+          missing = {"InAppGalleryRegressionTest", "ToolBackRegressionTest", "PhotoQualityRegressionTest"} - ran
+          if missing:
+              print(f"::error::no result for {sorted(missing)}")
+          print(f"{len(cases)} instrumented test(s), {bad} not passed")
+          sys.exit(1 if bad or missing else 0)
+          PY
