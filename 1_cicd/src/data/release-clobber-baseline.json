@@ -26,8 +26,6 @@
     "ac_cloud-matrix/build.sh",
     "ac_cloud-me/build.sh",
     "ac_cloud-media-center/build.sh",
-    "ad_CG-Zirkusverse/build.sh",
-    "ac_cloud-myterminal/build.sh",
     "ac_cloud-nav/build.sh",
     "ac_cloud-news/build.sh",
     "ac_cloud-nix-on-droid/build.sh",
@@ -37,9 +35,6 @@
     "ac_cloud-termux/build.sh",
     "ac_cloud-tools-small-llms/build.sh",
     "ac_cloud-vault/build.sh",
-    "ac_cloud-wiki/build.sh",
-    "ad_CG-Omniverse/build.sh",
-    "ad_Hardtech-BioMed/build.sh",
-    "ad_Hardtech-CAD/build.sh"
+    "ac_cloud-wiki/build.sh"
   ]
 }
