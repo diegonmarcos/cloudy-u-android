@@ -99,14 +99,6 @@ for (const p of pages) {
       await page.waitForTimeout(150);
       if (mode === p.modes[0]) { await page.waitForTimeout(600); await page.screenshot({ path: path.join(shots, `${p.section}-${p.tab}.png`) }); }
       opened++;
-      // the World clock's Earth is the last item of its lazy list: composed, and so loaded, only once scrolled to
-      if (kindOf[mode] === "worldclock") {
-        await page.mouse.move(206, 600);
-        for (let i = 0; i < 20 && !requested.some((r) => r.endsWith("earth-night.jpg")); i++) { await page.mouse.wheel(0, 800); await page.waitForTimeout(250); }
-        // and back up: scrolling down collapses the bars the bottom-bar walk clicks
-        for (let i = 0; i < 20; i++) await page.mouse.wheel(0, -800);
-        await page.waitForTimeout(500);
-      }
       const want = CONTROLS[kindOf[mode]];
       if (want) {
         await page.waitForFunction((w) => { const have = (document.body.dataset.calcControls || "").split(" "); return w.every((t) => have.includes(t)) && !have.includes("web_text_dump"); }, want, { timeout: 10000 })
@@ -134,6 +126,14 @@ try { for (const up of [36, 24, 48, 60]) {
     if (ui.bottom_nav.includes(section)) reached.add(section);
   }
 } } catch (e) { failed(`the bottom-bar walk stopped: ${e.message}`); }
+// the World clock's Earth is the last item of its lazy list: composed, and so loaded, only once scrolled to. Done after the bar walk,
+// because scrolling down collapses the bars it clicks
+const clock = ui.modes.find((m) => m.kind === "worldclock");
+try {
+  await open(`${clock.tab}/${clock.id}`);
+  await page.mouse.move(206, 600);
+  for (let i = 0; i < 20 && !requested.some((r) => r.endsWith("earth-night.jpg")); i++) { await page.mouse.wheel(0, 800); await page.waitForTimeout(250); }
+} catch (e) { failed(`${clock.tab}/${clock.id} could not be scrolled: ${e.message}`); }
 for (const s of ui.bottom_nav) if (!reached.has(s)) bad.push(`the bottom bar never opened section ${s}`);
 for (const kind of Object.keys(CONTROLS)) if (!checked.has(kind)) bad.push(`no mode of the ported kind ${kind} was checked`);
 if (!requested.some((r) => r.endsWith(".ttf"))) bad.push("the bundled math font was never loaded");
