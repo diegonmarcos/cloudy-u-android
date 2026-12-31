@@ -50,7 +50,7 @@ class ToolsPagesTest {
 
     @Test fun theModelsTableShowsEveryColumnAndRow() {
         val d = data()
-        compose.setContent { SiTheme { ModelsPage(d, "small", ModelsView.TABLE) {} } }
+        compose.setContent { SiTheme { ModelsPage(d, "small", ModelsView.TABLE, onView = {}) } }
         compose.onNodeWithTag(Tags.TABLE).assertIsDisplayed()
         for (c in listOf("role", "macro", "model", "task", "params", "disk", "ram16", "ram8", "ram4")) compose.onNodeWithTag(Tags.header(c)).assertExists()
         compose.onNodeWithTag(Tags.OVERHEAD).assertIsDisplayed()

@@ -89,7 +89,7 @@ fun ToolsPages(tools: ToolsDecl, entry: ToolsEntry, pageId: String, modifier: Mo
             return@Column
         }
         if (entry.kind == ToolsDecl.KIND_MODELS) {
-            ModelsPage(models, pageId, view) { view = it }
+            ModelsPage(models, pageId, view, onView = { view = it })
         } else {
             val open = { openCodeLink(ctx, tools.app, entry.link.link); Unit }
             val notRun = stringResource(R.string.tools_step_not_run)
