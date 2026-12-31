@@ -107,7 +107,7 @@ class MatrixCryptoTest {
     }
 
     private fun matrix(server: Server, engine: Engine?, kept: MemoryKvStore = MemoryKvStore(), renewed: (MatrixSession) -> Unit = {}) =
-        Matrix(server, MatrixSession(SERVER, "@me:h", "t"), renewed, engine?.let { Door(it) }, kept)
+        Matrix(server, MatrixSession(SERVER, "@me:h", "t"), engine?.let { Door(it) }, kept, renewed)
 
     @Test fun `keys are taken before the rooms, asked for and uploaded, and a timeline is read`() = runBlocking {
         val server = Server()
