@@ -606,6 +606,7 @@ jobs:
           set -euo pipefail
           inputs="$RUNNER_TEMP/web-inputs.txt"
           cat > "$inputs" <<'INPUTS'
+          1_cicd/src/scripts/cloud-android-wasm-public.py
           aa_cloud-superapp/data/constellation-fleet.json
           ab_cloud-libs-shared/build-logic
           ab_cloud-libs-shared/libs/gitsync/fonts/RobotoMono
@@ -638,6 +639,13 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.BITWARDEN_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
           GITHUB_ACTOR: ${{ github.actor }}
         run: gradle -Pfleet.wasm=true :web:wasmJsBrowserDistribution --no-daemon --no-configuration-cache --console=plain
+
+      - name: "Public page: rewrite fleet addresses, then fail on anything private (cloud-android-wasm-public.py)"
+        if: steps.wasm_gate.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
+          python3 1_cicd/src/scripts/cloud-android-wasm-public.py scrub "ac_cloud-nix-on-droid/web/build/dist/wasmJs/productionExecutable"
+          python3 1_cicd/src/scripts/cloud-android-wasm-public.py check "ac_cloud-nix-on-droid/web/build/dist/wasmJs/productionExecutable" --root .
 
       - name: Install Playwright Chromium (the testers and the page screenshot drive it)
         if: steps.wasm_gate.outputs.skip != 'true'
