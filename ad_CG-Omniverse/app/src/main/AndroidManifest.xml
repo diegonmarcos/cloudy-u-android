@@ -4,6 +4,7 @@
 
     <!-- Galaxy loads the Store's web worlds in a WebView; cleartext only for the http-only Store hosts (res/xml/network_security_config.xml, generated). Cloud Account is opened by a package-pinned intent. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- WebGL is required by the avatar scene and the worlds. -->
     <uses-feature android:glEsVersion="0x00020000" android:required="true" />
     <queries>
@@ -23,6 +24,12 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.CgOmniverse"
         tools:targetApi="31">
+
+        <!-- #2510 our worlds' bundles on Wi-Fi -->
+        <service
+            android:name=".WorldSync"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
 
         <activity
             android:name=".MainActivity"

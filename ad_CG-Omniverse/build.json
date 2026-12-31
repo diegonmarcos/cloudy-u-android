@@ -433,6 +433,10 @@
   },
   "background_network": {
     "_doc": "#2030 This app's on-device stores, shown by name in Configs > Cache & Data (libs:ui-nav-bars FleetCacheStores); a folder over 1 MB that no store covers shows as undeclared. Rule: 1_cicd/src/data/cache-stores.json.",
+    "jobs": [
+      {"id": "world-sync", "metered": "never", "store": "galaxy-worlds", "why": "#2510 our own worlds' release bundles (and Gaia's site once), at app start and every 12 h."},
+      {"id": "world-refresh", "metered": "never", "store": "galaxy-worlds", "why": "#2510 a recorded world's stored file is compared with its site behind the page, once per app run."}
+    ],
     "stores": [
       {
         "id": "model-photos",
@@ -454,20 +458,20 @@
       },
       {
         "id": "galaxy-worlds",
-        "label": "Galaxy bundles",
+        "label": "Worlds",
         "path": "files/worlds",
-        "what": "#2501 Our galaxy worlds: each release bundle, unpacked and served from the device.",
+        "what": "#2510 The one offline store: each release bundle, and every request a world made (Configs > Offline shows sizes and Clear).",
         "refetch_cost": "One download per world.",
-        "invalidation": "Replaced when the world's published sha256 changes.",
+        "invalidation": "A bundle by its published sha256, a recorded file by its site, or Clear.",
         "survives_update": true
       },
       {
         "id": "site-copies",
-        "label": "Offline site copies",
+        "label": "Older offline copies",
         "path": "files/site-cache-v2",
-        "what": "#2501 Offline copies of worlds (the Favs, Galaxy Gaia, pinned worlds), downloaded from their own sites.",
+        "what": "Copies an earlier build downloaded; each moves into Worlds when its world is next opened.",
         "refetch_cost": "The site's files again.",
-        "invalidation": "Replaced by Refresh copy or a reload.",
+        "invalidation": "Moved into files/worlds.",
         "survives_update": true
       },
       {

@@ -9,6 +9,8 @@ import com.diegonmarcos.fleet.platform.SharedPreferencesStore
 import android.content.Intent
 import android.os.Bundle
 import com.diegonmarcos.cgomniverse.ui.OmniXrayPage
+import com.diegonmarcos.cgomniverse.ui.WorldCachePage
+import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsTab
 import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsExtensions
 import android.os.StrictMode
 import android.util.Log
@@ -29,6 +31,10 @@ class MainActivity : ComponentActivity() {
         FleetChrome.apply(this)
         // #1631 Configs > X-Ray App (its place in the fleet-default tail, #1630) draws this app's own 3D render diagnostics, not the generic profiler
         FleetConfigsExtensions.registerXrayPage { dark -> OmniXrayPage(dark) }
+        // #2510 Configs > Offline: per-world size and Clear; our own worlds are fetched on Wi-Fi
+        FleetConfigsExtensions.register(FleetConfigsTab("world_cache", "Offline", "download") { _ -> WorldCachePage() })
+        WorldSync.schedule(this)
+        WorldSync.kick(this)
         // the start page and world, read once from the launching intent (Launch); state restores take over after that
         val section = intent?.getStringExtra(Launch.EXTRA_SECTION)
         val world = worldOf(intent)
@@ -52,6 +58,11 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         worldOf(intent)?.let { incoming.value = it }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        WorldSync.kick(this)
     }
 
     private fun worldOf(i: Intent?): String? {

@@ -251,13 +251,15 @@ class SiteMirrorRunner(context: Context) {
      * page makes while it runs (lazy chunks, fetch(), media) are recorded into the same copy ([PinRecorder] writes them in the
      * background, #1711). [userTap] = the user asked now.
      */
-    fun download(start: String, userTap: Boolean, limits: MirrorLimits = MirrorLimits(), onFinished: () -> Unit = {}) =
+    fun download(
+        start: String, userTap: Boolean, limits: MirrorLimits = MirrorLimits(), cache: SiteCache = SiteMirrorStore.cache(ctx),
+        intercept: ((WebResourceRequest) -> WebResourceResponse?)? = null, onFinished: () -> Unit = {},
+    ) =
         launch(PinnedSites.keyOf(start), userTap, {
-            val cache = SiteMirrorStore.cache(ctx)
             val r = SiteMirrorEngine.crawl(cache, start, limits, SiteMirrorStore.counted(ctx, SiteMirrorStore.JOB_SITE_MIRROR), { cancelled }, ::progress)
             if (r.files > 0 && !cancelled) {
                 publish(state.copy(running = true, done = false, current = "recording the page's own requests"))
-                record(start)
+                record(start, intercept ?: { SiteMirrorStore.intercept(ctx, listOf(PinnedSites.keyOf(start)), it) })
                 val st = cache.stats(PinnedSites.keyOf(start))
                 publish(state.copy(files = st.files, bytes = st.bytes))
             }
@@ -265,14 +267,13 @@ class SiteMirrorRunner(context: Context) {
         }, onFinished)
 
     /** Runs [start] in a hidden view for [RECORD_MS]; every same-origin request it makes is served or queued for storing by [SiteMirrorStore.intercept]. */
-    private fun record(start: String) {
-        val key = PinnedSites.keyOf(start)
+    private fun record(start: String, intercept: (WebResourceRequest) -> WebResourceResponse?) {
         val latch = CountDownLatch(1)
         main.post {
             val wv = CloudWeb.create(ctx, WebProfile.BROWSER)
             wv.webViewClient = object : CloudWebClient(WebProfile.BROWSER) {
                 override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): WebResourceResponse? =
-                    request?.let { SiteMirrorStore.intercept(ctx, listOf(key), it) }
+                    request?.let(intercept)
             }
             wv.loadUrl(start)
             main.postDelayed({ runCatching { wv.stopLoading(); wv.destroy() }; latch.countDown() }, RECORD_MS)
@@ -281,8 +282,8 @@ class SiteMirrorRunner(context: Context) {
     }
 
     /** Refresh [host]: the only thing that refetches an already-held file. A tap, so it runs now. */
-    fun refresh(host: String, onFinished: () -> Unit = {}) =
-        launch(host, true, { SiteMirrorEngine.refresh(SiteMirrorStore.cache(ctx), host, SiteMirrorStore.counted(ctx, SiteMirrorStore.JOB_SITE_MIRROR), { cancelled }, ::progress); true }, onFinished)
+    fun refresh(host: String, cache: SiteCache = SiteMirrorStore.cache(ctx), onFinished: () -> Unit = {}) =
+        launch(host, true, { SiteMirrorEngine.refresh(cache, host, SiteMirrorStore.counted(ctx, SiteMirrorStore.JOB_SITE_MIRROR), { cancelled }, ::progress); true }, onFinished)
 
     private fun progress(p: SiteMirrorEngine.Progress) = publish(state.copy(running = !p.done, files = p.files, bytes = p.bytes, pending = p.pending, current = p.current, done = p.done,
         message = if (p.done) p.stopped.ifEmpty { "done" } else "", waiting = ""))

@@ -29,6 +29,9 @@ class WorldBundles(private val root: File, private val open: (String) -> InputSt
 
     fun bytes(id: String): Long = File(site, id).walkTopDown().filter { it.isFile }.sumOf { it.length() }
 
+    /** Drops the held bundle of [id]. */
+    fun delete(id: String) = synchronized(locks.getOrPut(id) { Any() }) { marker(id).delete(); File(site, id).deleteRecursively() }
+
     fun update(id: String, zipUrl: String, shaUrl: String): Update = synchronized(locks.getOrPut(id) { Any() }) {
         val work = File(root, "tmp/$id")
         try {
@@ -124,7 +127,7 @@ class WorldBundles(private val root: File, private val open: (String) -> InputSt
             else -> "application/octet-stream"
         }
 
-        private fun httpOpen(url: String): InputStream {
+        internal fun httpOpen(url: String): InputStream {
             if (!url.startsWith("https://")) throw IOException("not an https address")
             val c = URL(url).openConnection() as HttpURLConnection
             c.connectTimeout = 15_000

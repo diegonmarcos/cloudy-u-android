@@ -62,6 +62,9 @@ class SiteCache(private val root: File) {
         entries.put(key, JSONObject().put("hash", hash).put("mime", mimeFor(key, mime)).put("status", status).put("headers", h)
             .put("size", body.size.toLong()).put("t", now))
         prune(host, entries, key)
+        // the replaced bytes go unless another address holds the same ones
+        old?.optString("hash")?.takeIf { gone -> gone != hash && entries.keys().asSequence().none { entries.optJSONObject(it)?.optString("hash") == gone } }
+            ?.let { blob(host, it).delete() }
         m.put("refreshed", now)
         save(host, m)
         old?.optString("hash") != hash

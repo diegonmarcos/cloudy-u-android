@@ -47,7 +47,7 @@ import kotlinx.coroutines.withContext
 /** The reserved asset host: a held bundle is answered inside the WebView from the app's storage, a secure context, no server, no port. */
 private val LOCAL_HOST: String by lazy { Uri.parse(CloudWeb.assetUrl("")).host.orEmpty() }
 
-private fun bundles(ctx: Context) = WorldBundles(File(ctx.applicationContext.filesDir, "worlds"))
+private fun bundles(ctx: Context) = WorldBundles(Pinned.root(ctx))
 
 /** A held bundle as [WorldView] loads it. */
 internal class LocalWorld(private val id: String, private val store: WorldBundles) {
@@ -119,27 +119,29 @@ internal object OfflineCopy {
         val app = ctx.applicationContext
         val runner = SiteMirrorRunner.of(app)
         if (runner.state.running) return false
-        Pinned.setPinned(app, g.id, true)
+        // #2510 the download pre-fills the world's own record: the one store
+        val cache = Pinned.store(app).cache(g.id)
         val done = {
             val s = runner.state
             if (s.host == PinnedSites.keyOf(g.url) && s.files > 0 && s.message != "stopped" && !s.message.startsWith("failed"))
                 prefs(app).edit().putBoolean("offline.${g.id}", true).apply()
         }
-        if (complete(app, g.id)) runner.refresh(PinnedSites.keyOf(g.url), done) else runner.download(g.url, userTap = true, onFinished = done)
+        if (complete(app, g.id)) runner.refresh(PinnedSites.keyOf(g.url), cache = cache, onFinished = done)
+        else runner.download(g.url, userTap = true, cache = cache, intercept = { Pinned.intercept(app, g.id, it, false) }, onFinished = done)
         return true
     }
 }
 
+/** A copy an earlier build downloaded is moved into the one store. */
+private fun adopt(ctx: Context, g: GalaxyWorld) = Pinned.store(ctx).adopt(g.id, File(ctx.applicationContext.filesDir, "site-cache-v2"), g.url)
+
 @Composable
 private fun OriginWorld(w: World, g: GalaxyWorld, modifier: Modifier) {
     val ctx = LocalContext.current
-    // first open: the world is pinned (what it loads is stored), and on unmetered Wi-Fi the whole site is downloaded once
-    val copy = remember(w.id) {
-        Pinned.setPinned(ctx, w.id, true)
-        OfflineCopy.complete(ctx, w.id)
-    }
+    // first open: what the world loads is recorded, and on unmetered Wi-Fi the whole site is downloaded once
+    val copy = remember(w.id) { adopt(ctx, g); OfflineCopy.complete(ctx, g.id) }
     LaunchedEffect(w.id) { if (!copy && SiteMirrorRunner.of(ctx).env().wifi) OfflineCopy.download(ctx, g) }
-    WorldView(w, modifier, offlineCopy = copy)
+    WorldView(w, modifier)
 }
 
 /** The list row's line about the copy on this device, with the download / refresh action. */
@@ -163,8 +165,10 @@ internal fun WorldOfflineRow(g: GalaxyWorld) {
                     if (sha == null) ctx.getString(R.string.galaxy_bundle_none) to R.string.galaxy_download
                     else ctx.getString(R.string.galaxy_bundle_held, (store.bytes(g.id) shr 20).toInt(), sha.take(8)) to R.string.galaxy_update_check
                 } else {
-                    val st = Pinned.cache(ctx).stats(PinnedSites.keyOf(g.url))
-                    val mb = (st.bytes shr 20).toInt()
+                    adopt(ctx, g)
+                    val files = Pinned.store(ctx)
+                    val st = files.cache(g.id).stats(PinnedSites.keyOf(g.url))
+                    val mb = (files.bytes(g.id) shr 20).toInt()
                     when {
                         running -> ctx.getString(R.string.galaxy_copy_running, st.files, mb) to R.string.galaxy_download
                         OfflineCopy.complete(ctx, g.id) -> ctx.getString(R.string.galaxy_copy_held, st.files, mb) to R.string.galaxy_refresh_copy

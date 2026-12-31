@@ -85,4 +85,7 @@
     <string name="galaxy_working">Downloading...</string>
     <string name="galaxy_bundle_failed">Download failed: %1$s</string>
     <string name="galaxy_retry">Retry</string>
+    <string name="world_cache_total">Recorded worlds: %1$s</string>
+    <string name="world_cache_clear">Clear</string>
+    <string name="world_no_network">No network. This is the copy on your device; chat, multiplayer and other live features need a connection.</string>
 </resources>

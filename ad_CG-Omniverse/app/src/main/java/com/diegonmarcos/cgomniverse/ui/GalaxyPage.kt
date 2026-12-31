@@ -9,6 +9,9 @@ import com.diegonmarcos.cloudlib.web.PinPolicy
 import com.diegonmarcos.cloudlib.web.SiteGpuChoice
 import android.webkit.PermissionRequest
 import android.webkit.RenderProcessGoneDetail
+import android.webkit.ServiceWorkerClient
+import android.webkit.ServiceWorkerController
+import android.webkit.WebSettings
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -107,7 +110,7 @@ private fun logRender(msg: String) { runCatching { android.util.Log.i("CgoRender
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun WorldView(w: World, modifier: Modifier = Modifier, local: LocalWorld? = null, offlineCopy: Boolean = false, openWorld: (String) -> Unit = {}) {
+internal fun WorldView(w: World, modifier: Modifier = Modifier, local: LocalWorld? = null, openWorld: (String) -> Unit = {}) {
     val ctx = LocalContext.current
     val p = LocalKitPalette.current
     var web by remember { mutableStateOf<WebView?>(null) }
@@ -123,12 +126,28 @@ internal fun WorldView(w: World, modifier: Modifier = Modifier, local: LocalWorl
     // an explicit reload of a pinned world is the one thing that refetches it (cache-first otherwise, never expiring)
     var refreshing by remember(w.id) { mutableStateOf(false) }
     val host = Uri.parse(w.url).host.orEmpty()
-    // #2501 a world served from its release bundle needs no pin; one with a downloaded offline copy is shown from it
-    val pinned = local == null && (offlineCopy || Pinned.isPinned(ctx, w.id))
+    // #2510 every world but a release bundle is recorded on the device and served from there first
+    val pinned = local == null
     // #1711 this load is shown from the pinned copy: the live document did not arrive (offline, or the site not answering), or
     // it arrived and started no scene
-    var fromCopy by remember(w.id) { mutableStateOf(offlineCopy) }
-    var copyWhy by remember(w.id) { mutableStateOf(if (offlineCopy) "downloaded for offline use" else "") }
+    var fromCopy by remember(w.id) { mutableStateOf(false) }
+    var copyWhy by remember(w.id) { mutableStateOf("") }
+    // #2510 no network: the recorded copy is shown, and a card says what needs a connection
+    var noNetwork by remember(w.id) { mutableStateOf(false) }
+    var noNetworkHidden by remember(w.id) { mutableStateOf(false) }
+    LaunchedEffect(w.id) { while (true) { noNetwork = !Pinned.online(ctx); delay(2_000) } }
+    // a page's service worker requests pass through the same store
+    LaunchedEffect(w.id) {
+        val app = ctx.applicationContext
+        runCatching {
+            ServiceWorkerController.getInstance().apply {
+                serviceWorkerWebSettings.cacheMode = WebSettings.LOAD_NO_CACHE
+                setServiceWorkerClient(object : ServiceWorkerClient() {
+                    override fun shouldInterceptRequest(request: WebResourceRequest): WebResourceResponse? = Pinned.intercept(app, w.id, request, false)
+                })
+            }
+        }
+    }
     // the attempt (a load this view started itself: the first one, a reload, a presentation change) whose document arrived, and
     // when the document now shown arrived. Not taken from onPageStarted: a WebView reports that only once the document commits
     // (measured on WebView 113 and 133), so through it a live site that never answers would never be noticed
@@ -199,7 +218,7 @@ internal fun WorldView(w: World, modifier: Modifier = Modifier, local: LocalWorl
         val wv = web ?: return@LaunchedEffect
         val url = Store.launchUrl(w, cpu)
         // only the world's own document is taken from the copy: a link the user followed inside the page is left alone
-        if (!Pinned.ownDocument(wv.url, url) || !withContext(Dispatchers.IO) { Pinned.hasDocument(ctx, host, url) }) return@LaunchedEffect
+        if (!Pinned.ownDocument(wv.url, url) || !withContext(Dispatchers.IO) { Pinned.hasDocument(ctx, w.id, url) }) return@LaunchedEffect
         copyWhy = "the live site did not answer in ${PinPolicy.LIVE_WAIT_MS / 1000} s"
         OmniXray.event("world:" + w.id, "the live page did not arrive ($copyWhy): showing the pinned copy")
         logRender(w.id + ": pinned copy shown, $copyWhy")
@@ -237,7 +256,7 @@ internal fun WorldView(w: World, modifier: Modifier = Modifier, local: LocalWorl
             if (pinned && !fromCopy && !copyAsked && arrivedAttempt == attempt && Pinned.sceneOverdue(System.currentTimeMillis() - committedAt, seenOnScreen, pg)) {
                 copyAsked = true
                 val url = Store.launchUrl(w, cpu)
-                if (Pinned.ownDocument(wv.url, url) && withContext(Dispatchers.IO) { Pinned.hasDocument(ctx, host, url) }) {
+                if (Pinned.ownDocument(wv.url, url) && withContext(Dispatchers.IO) { Pinned.hasDocument(ctx, w.id, url) }) {
                     copyWhy = "the live page started no scene in ${Pinned.SCENE_WAIT_MS / 1000} s"
                     OmniXray.event("world:" + w.id, "the live page shows nothing ($copyWhy): showing the pinned copy")
                     logRender(w.id + ": pinned copy shown, $copyWhy")
@@ -302,6 +321,8 @@ internal fun WorldView(w: World, modifier: Modifier = Modifier, local: LocalWorl
             key(w.id, generation, desktop, cpu) {
                 AndroidView(factory = { c ->
                     CloudWeb.create(c, WebProfile.WEB_WORLD, desktop).also { wv ->
+                        // #2510 the WebView's HTTP cache never answers: the app's store does, or the network
+                        wv.settings.cacheMode = WebSettings.LOAD_NO_CACHE
                         if (cpu) Web.cpuCanvas(wv)
                         Web.contextProbe(wv)
                         wv.webChromeClient = object : CloudChromeClient(ctx as? android.app.Activity) {
@@ -322,7 +343,7 @@ internal fun WorldView(w: World, modifier: Modifier = Modifier, local: LocalWorl
                                 return true   // #2510 no hand-off to another app
                             }
                             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
-                                local?.intercept(request) ?: (if (pinned) Pinned.intercept(c, host, request, refreshing, fromCopy) else null) ?: super.shouldInterceptRequest(view, request)
+                                local?.intercept(request) ?: Pinned.intercept(c, w.id, request, refreshing, fromCopy) ?: super.shouldInterceptRequest(view, request)
                             override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
                                 // a new document: the wait for its scene starts over (reported at the latest when the document commits)
                                 error = null; finishedAt = 0L; seenOnScreen = false; committedAt = System.currentTimeMillis()
@@ -352,7 +373,7 @@ internal fun WorldView(w: World, modifier: Modifier = Modifier, local: LocalWorl
                                 if (!request.isForMainFrame) return
                                 // #1711 a pinned world whose live page fails (offline, no route, a timeout) is shown from its pinned copy, not as an error card
                                 val copyUrl = Store.launchUrl(w, cpu)
-                                if (pinned && !fromCopy && PinPolicy.documentKey(request.url.toString()) == PinPolicy.documentKey(copyUrl) && Pinned.hasDocument(c, host, copyUrl)) {
+                                if (pinned && !fromCopy && PinPolicy.documentKey(request.url.toString()) == PinPolicy.documentKey(copyUrl) && Pinned.hasDocument(c, w.id, copyUrl)) {
                                     copyWhy = err.description?.toString().orEmpty().ifEmpty { "the live site did not answer" }
                                     OmniXray.event("world:" + w.id, "the live page failed ($copyWhy): showing the pinned copy")
                                     logRender(w.id + ": pinned copy shown, the live page failed: $copyWhy")
@@ -410,6 +431,10 @@ internal fun WorldView(w: World, modifier: Modifier = Modifier, local: LocalWorl
                     KitOutlinedButton(onClick = reload) { Text(stringResource(R.string.world_reload)) }
                     KitOutlinedButton(onClick = { renderHidden = true }) { Text(stringResource(R.string.world_render_hide)) }
                 }
+            }
+            if (noNetwork && !noNetworkHidden && !offline) KitCard(Modifier.align(Alignment.BottomCenter).padding(8.dp).testTag("world-no-network")) {
+                Text(stringResource(R.string.world_no_network), style = MaterialTheme.typography.labelSmall, color = p.textPrimary)
+                KitOutlinedButton(onClick = { noNetworkHidden = true }) { Text(stringResource(R.string.world_render_hide)) }
             }
             // a world that cannot load here gets a clear card, never the WebView's raw error page
             if (offline) {

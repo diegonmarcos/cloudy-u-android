@@ -76,7 +76,7 @@ class PinPolicyTest {
             .forEach { assertTrue("the recorder lacks $it", recorder.contains(it)) }
         // Galaxy hands the intercept its source (live or the copy) and never fetches by itself either
         val p = app("ui/Pinned.kt")
-        assertTrue(p.contains("SiteMirrorStore.intercept(ctx, listOf(PinnedSites.keyOf(host)), req, refresh, liveDocuments = true, source = source(fromCopy))"))
+        assertTrue(p.contains("online = source(fromCopy) == PinPolicy.Source.LIVE && online(ctx), refresh = refresh)"))
         assertFalse(p.contains("http.fetch")); assertFalse(p.contains("openConnection"))
     }
 
@@ -109,7 +109,7 @@ class PinPolicyTest {
     @Test fun theDiagnosticsLineSaysWhatPinOfflineDoes() {
         assertEquals("off", Pinned.status(false, false, ""))
         val live = Pinned.status(true, false, "")
-        assertTrue(live, live.startsWith("on (documents network-first, assets from the pinned copy") && live.contains("stored in the background"))
+        assertTrue(live, live.startsWith("on (served from this device first") && live.contains("fetched once and stored"))
         val copy = Pinned.status(true, true, "the live site did not answer in 8 s")
         assertTrue(copy, copy.startsWith("on, showing the pinned copy (the live site did not answer in 8 s)") && copy.contains("Reload asks the live site again"))
         assertTrue(Pinned.status(true, true, "").contains("the live site did not answer"))
@@ -137,12 +137,12 @@ class PinPolicyTest {
         assertEquals(8_000L, PinPolicy.LIVE_WAIT_MS)
         val g = app("ui/GalaxyPage.kt")
         listOf(
-            "Pinned.intercept(c, host, request, refreshing, fromCopy)", "if (!pinned || fromCopy) return@LaunchedEffect", "delay(PinPolicy.LIVE_WAIT_MS)",
+            "Pinned.intercept(c, w.id, request, refreshing, fromCopy)", "if (!pinned || fromCopy) return@LaunchedEffect", "delay(PinPolicy.LIVE_WAIT_MS)",
             "if (arrivedAttempt == attempt || fromCopy || error != null || offline) return@LaunchedEffect",
-            "if (!Pinned.ownDocument(wv.url, url) || !withContext(Dispatchers.IO) { Pinned.hasDocument(ctx, host, url) }) return@LaunchedEffect",
+            "if (!Pinned.ownDocument(wv.url, url) || !withContext(Dispatchers.IO) { Pinned.hasDocument(ctx, w.id, url) }) return@LaunchedEffect",
             "fromCopy = true; finished = false", "wv.stopLoading(); wv.loadUrl(url)",
             // a main-frame failure of the world's own document (offline, no route) goes to the copy instead of the error card
-            "PinPolicy.documentKey(request.url.toString()) == PinPolicy.documentKey(copyUrl) && Pinned.hasDocument(c, host, copyUrl)",
+            "PinPolicy.documentKey(request.url.toString()) == PinPolicy.documentKey(copyUrl) && Pinned.hasDocument(c, w.id, copyUrl)",
             "view.post { view.loadUrl(copyUrl) }",
             // the arrival of the live document is what cancels the fallback; every load this view starts (an attempt) is watched
             "val arrived = { if (arrivedAttempt != attempt) { arrivedAttempt = attempt; committedAt = System.currentTimeMillis() }; Unit }",
@@ -199,7 +199,7 @@ class PinPolicyTest {
         listOf(
             "if (pinned && !fromCopy && !copyAsked && arrivedAttempt == attempt && Pinned.sceneOverdue(System.currentTimeMillis() - committedAt, seenOnScreen, pg)) {",
             "copyAsked = true",
-            "if (Pinned.ownDocument(wv.url, url) && withContext(Dispatchers.IO) { Pinned.hasDocument(ctx, host, url) }) {",
+            "if (Pinned.ownDocument(wv.url, url) && withContext(Dispatchers.IO) { Pinned.hasDocument(ctx, w.id, url) }) {",
             "copyWhy = \"the live page started no scene in \${Pinned.SCENE_WAIT_MS / 1000} s\"",
             "fromCopy = true; finished = false; finishedAt = 0L",
         ).forEach { assertTrue("GalaxyPage lacks $it", g.contains(it)) }

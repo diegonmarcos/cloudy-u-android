@@ -43,7 +43,7 @@ jobs:
       fail-fast: false
       matrix:
         # every mutant by default; the `mutants` input narrows a run to a JSON list of them
-        mutant: ${{ fromJSON(inputs.mutants != '' && inputs.mutants || '["baseline","type-map","dim-mixed","vr-yes-flat","vr-no-glass","chip-any","group-all","toggle-one","all-clears","is-all","default-all","tabs-default","tabs-open-focus","tabs-open-select","tabs-close-neighbour","tabs-close-keep","tabs-persist-selected","tabs-persist-all","catalogue-floor796","catalogue-floor796-entry","tabs-declared-first","tabs-seed-once","tabs-seed-order","tabs-restore-legacy","pin-miss-live","pin-document-live","pin-refresh-live","pin-copy-newest","pin-record-volatile","pin-scene-parts","pin-scene-wait","render-seen-step","render-seen-alarm","cache-variants-bound","cache-blob-whole","cache-newest","cache-one-writer"]') }}
+        mutant: ${{ fromJSON(inputs.mutants != '' && inputs.mutants || '["baseline","type-map","dim-mixed","vr-yes-flat","vr-no-glass","chip-any","group-all","toggle-one","all-clears","is-all","default-all","tabs-default","tabs-open-focus","tabs-open-select","tabs-close-neighbour","tabs-close-keep","tabs-persist-selected","tabs-persist-all","catalogue-floor796","catalogue-floor796-entry","tabs-declared-first","tabs-seed-once","tabs-seed-order","tabs-restore-legacy","pin-miss-live","pin-document-live","pin-refresh-live","pin-copy-newest","pin-record-volatile","pin-scene-parts","pin-scene-wait","render-seen-step","render-seen-alarm","cache-variants-bound","cache-blob-whole","cache-newest","cache-one-writer","store-first","store-record","store-size","store-document"]') }}
     steps:
       - uses: actions/checkout@v4
       - name: Checkout private fleet data
@@ -63,6 +63,7 @@ jobs:
           S = "ab_cloud-libs-shared/libs/web-core/src/main/java/com/diegonmarcos/cloudlib/web/SiteCache.kt"
           G = "ad_CG-Omniverse/app/src/main/java/com/diegonmarcos/cgomniverse/ui/Pinned.kt"
           R = "ad_CG-Omniverse/app/src/commonMain/kotlin/com/diegonmarcos/cgomniverse/RenderProbe.kt"
+          W = "ad_CG-Omniverse/app/src/main/java/com/diegonmarcos/cgomniverse/WorldStore.kt"
           M = {
             "baseline":    None,
             "type-map":    ('"Others" -> setOf(OTHERS)', '"Others" -> setOf(WEBSITES)'),
@@ -109,11 +110,15 @@ jobs:
             "cache-blob-whole":      ('if (o.has("size") && f.length() != o.optLong("size")) return null', 'if (false) return null', S),
             "cache-newest":          ('.toList().asReversed().maxByOrNull { it.stored }', '.toList().asReversed().minByOrNull { it.stored }', S),
             "cache-one-writer":      ('Boolean = synchronized(LOCK) {', 'Boolean = run {', S),
+            "store-first":    ('if (!refresh || !online) held(false)', 'if (!online) held(false)', W),
+            "store-record":   ('if (expected < 0 || c.size().toLong() == expected)', 'if (false)', W),
+            "store-size":     ('bundles.bytes(id) + dir(id)', '0L + dir(id)', W),
+            "store-document": ('store(c, host, link, Request(link), follow = false)', 'Unit', W),
           }[os.environ["M"]]
           if M is None: sys.exit(0)
           if len(M) >= 3: p = M[2]
           # what must kill the mutant: a test class of the JVM suite, or (a fourth element, "BUILD: <message>") the build's own refusal
-          with open("expect.txt", "w") as f: f.write(M[3] if len(M) == 4 else {T: "TabsTest", C: "StoreTest", P: "PinPolicyTest", S: "SiteCacheTest", G: "PinPolicyTest", R: "RenderProbeTest"}.get(p, "StoreTest"))
+          with open("expect.txt", "w") as f: f.write(M[3] if len(M) == 4 else {T: "TabsTest", C: "StoreTest", P: "PinPolicyTest", S: "SiteCacheTest", G: "PinPolicyTest", R: "RenderProbeTest", W: "WorldStoreTest"}.get(p, "StoreTest"))
           s = open(p).read()
           if s.count(M[0]) != 1: sys.exit("mutation target not found exactly once: %r" % M[0])
           open(p, "w").write(s.replace(M[0], M[1]))
@@ -160,7 +165,7 @@ jobs:
           sh 1_cicd/dist/scripts/cloud-android-test-engine.sh unit "$WORK_DIR" > unit.log 2>&1
           rc=$?
           tail -60 unit.log
-          grep -E "(StoreTest|TabsTest|PinPolicyTest|SiteCacheTest|RenderProbeTest) > .* FAILED|tests completed" unit.log || true
+          grep -E "(StoreTest|TabsTest|PinPolicyTest|SiteCacheTest|RenderProbeTest|WorldStoreTest) > .* FAILED|tests completed" unit.log || true
           if [ "$M" = baseline ]; then
             [ $rc -eq 0 ] || { echo "::error::the real tree is RED"; exit 1; }
             echo "baseline GREEN"

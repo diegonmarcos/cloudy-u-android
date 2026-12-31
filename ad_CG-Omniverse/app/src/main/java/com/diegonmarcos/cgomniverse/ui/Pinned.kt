@@ -1,15 +1,16 @@
 package com.diegonmarcos.cgomniverse.ui
 
 import android.content.Context
+import android.webkit.CookieManager
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
-import com.diegonmarcos.cgomniverse.BuildConfig
 import com.diegonmarcos.cgomniverse.RenderProbe
+import com.diegonmarcos.cgomniverse.WorldStore
+import com.diegonmarcos.cgomniverse.WorldSync
 import com.diegonmarcos.cloudlib.web.PinLog
 import com.diegonmarcos.cloudlib.web.PinPolicy
-import com.diegonmarcos.cloudlib.web.PinnedSites
-import com.diegonmarcos.cloudlib.web.SiteCache
-import com.diegonmarcos.cloudlib.web.SiteMirrorStore
+import com.diegonmarcos.superapp.core.BackgroundNet
+import java.io.File
 
 /**
  * Pin offline: a pinned world's same-origin GETs the copy holds are served cache-first from [SiteCache] (never expiring, server
@@ -35,27 +36,35 @@ import com.diegonmarcos.cloudlib.web.SiteMirrorStore
  * unanswered looks exactly like that.
  */
 object Pinned {
-    fun cache(ctx: Context): SiteCache = SiteMirrorStore.cache(ctx)
-    private val declared: Set<String> by lazy { BuildConfig.PIN_OFFLINE.split(',').filter { it.isNotBlank() }.toSet() }
-    private fun prefs(ctx: Context) = ctx.getSharedPreferences("worlds", Context.MODE_PRIVATE)
-    fun isPinned(ctx: Context, worldId: String): Boolean = prefs(ctx).getBoolean("pin.$worldId", worldId in declared)
-    fun setPinned(ctx: Context, worldId: String, on: Boolean) = prefs(ctx).edit().putBoolean("pin.$worldId", on).apply()
+    /** #2510 the app's one offline store ([WorldStore]). */
+    fun root(ctx: Context): File = File(ctx.applicationContext.filesDir, "worlds")
+
+    fun store(ctx: Context): WorldStore {
+        val app = ctx.applicationContext
+        return WorldStore(
+            root(app),
+            cookiesOf = { runCatching { CookieManager.getInstance().getCookie(it) }.getOrNull() },
+            setCookie = { url, v -> runCatching { CookieManager.getInstance().setCookie(url, v) } },
+            mayRefresh = { BackgroundNet.admit(app, WorldSync.JOB_REFRESH, false).allowed },
+        )
+    }
+
+    fun online(ctx: Context): Boolean = BackgroundNet.network(ctx) != BackgroundNet.Net.NONE
 
     /**
-     * The shared web-core intercept (one implementation for Galaxy and Cloud-Browser: headers, charset, COOP/COEP/CORS kept, WebView UA).
-     * [fromCopy] = this load is shown from the pinned copy (the live document did not arrive).
+     * #2510 every request of a world goes through the store: answered from it first and refreshed behind, or fetched once and
+     * stored. null = the WebView's own network stack takes it. [fromCopy] = this load is shown from the stored copy (the live
+     * site did not answer), so nothing waits on the network for what the copy holds under any query.
      */
-    fun intercept(ctx: Context, host: String, req: WebResourceRequest, refresh: Boolean, fromCopy: Boolean = false): WebResourceResponse? {
-        val hdr = req.requestHeaders.orEmpty()
-        if (!handles(req.url.host, host, hdr.entries.firstOrNull { it.key.equals("Range", true) }?.value,
-                hdr.entries.firstOrNull { it.key.equals("Accept-Encoding", true) }?.value)) return null
-        // a miss or a failure returns null: the WebView fetches it from the network itself, never an error or an empty body
-        val r = runCatching {
-            SiteMirrorStore.intercept(ctx, listOf(PinnedSites.keyOf(host)), req, refresh, liveDocuments = true, source = source(fromCopy))
+    fun intercept(ctx: Context, worldId: String, req: WebResourceRequest, refresh: Boolean, fromCopy: Boolean = false): WebResourceResponse? {
+        val url = req.url.toString()
+        val a = runCatching {
+            store(ctx).answer(worldId, WorldStore.Request(url, req.method, req.requestHeaders.orEmpty(), req.isForMainFrame),
+                online = source(fromCopy) == PinPolicy.Source.LIVE && online(ctx), refresh = refresh)
         }.getOrNull() ?: return null
-        if (r.data == null) return null
-        served(req.url.toString())
-        return r
+        if (a.fromStore) served(url)
+        // a WebResourceResponse needs a reason phrase; the status is never a redirect (the store follows them)
+        return WebResourceResponse(a.mime, a.encoding, a.status, if (a.status == 206) "Partial Content" else if (a.status < 400) "OK" else "Error", a.headers, a.body)
     }
 
     /** #1711 where this load's answers come from: the live site (documents and anything not stored go to the network), or the pinned copy. */
@@ -76,8 +85,8 @@ object Pinned {
      * #1711 the pinned copy holds the document Galaxy loads for [launchUrl], so the world can be shown from it when the live
      * page does not arrive. Reads the disk: call it off the main thread.
      */
-    fun hasDocument(ctx: Context, host: String, launchUrl: String): Boolean =
-        runCatching { cache(ctx).lookup(PinnedSites.keyOf(host), PinPolicy.documentKey(launchUrl)) != null }.getOrDefault(false)
+    fun hasDocument(ctx: Context, worldId: String, launchUrl: String): Boolean =
+        runCatching { store(ctx).holds(worldId, PinPolicy.documentKey(launchUrl)) }.getOrDefault(false)
 
     /**
      * #1711 the page the view holds ([current] = WebView.getUrl(): the page shown, or the one being loaded) is the world's own
@@ -106,7 +115,7 @@ object Pinned {
     fun status(pinned: Boolean, fromCopy: Boolean, why: String): String = when {
         !pinned -> "off"
         fromCopy -> "on, showing the pinned copy (" + why.ifEmpty { "the live site did not answer" } + "); Reload asks the live site again"
-        else -> "on (documents network-first, assets from the pinned copy; what the copy does not hold loads from the network and is stored in the background)"
+        else -> "on (served from this device first and refreshed in the background; what the copy does not hold is fetched once and stored)"
     }
 
     /** #1711 what the intercept did with this world's latest requests (web-core [PinLog]), oldest first. */
