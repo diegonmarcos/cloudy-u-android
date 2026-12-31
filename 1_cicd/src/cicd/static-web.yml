@@ -10,6 +10,7 @@ on:
     branches: [main]
     paths:
       - "1_cicd/src/cicd/static-web.yml"
+      - "1_cicd/src/scripts/cloud-android-wasm-public.py"
       - "ac_cloud-media-center/build.json"
       - "ac_cloud-media-center/web/**"
       - "ad_CG-Zirkusverse/build.json"
@@ -77,8 +78,14 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          printf '%s\n' 1_cicd/src/cicd/static-web.yml "$APP_DIR/build.json" "$APP_DIR/$WEB_DIR" > "$RUNNER_TEMP/web-inputs.txt"
+          printf '%s\n' 1_cicd/src/cicd/static-web.yml 1_cicd/src/scripts/cloud-android-wasm-public.py "$APP_DIR/build.json" "$APP_DIR/$WEB_DIR" > "$RUNNER_TEMP/web-inputs.txt"
           sh 1_cicd/dist/scripts/cloud-android-publish-gate.sh check "$APP_DIR" "" --asset "$ASSET" --paths-from "$RUNNER_TEMP/web-inputs.txt"
+
+      - name: Checkout private fleet data
+        if: steps.gate.outputs.skip != 'true'
+        uses: ./.github/actions/fleet-private
+        with:
+          token: ${{ secrets.ANDROID_SIGNING_VAULT_TOKEN }}
 
       - name: Package, attach to the rolling release, stamp the source
         if: steps.gate.outputs.skip != 'true'
@@ -87,7 +94,10 @@ jobs:
         run: |
           set -euo pipefail
           zip_path="$RUNNER_TEMP/$ASSET"
-          (cd "$APP_DIR/$WEB_DIR" && zip -qr "$zip_path" .)
+          page="$(mktemp -d)"; cp -a "$APP_DIR/$WEB_DIR/." "$page/"
+          python3 1_cicd/src/scripts/cloud-android-wasm-public.py scrub "$page"
+          python3 1_cicd/src/scripts/cloud-android-wasm-public.py check "$page" --root .
+          (cd "$page" && zip -qr "$zip_path" .)
           sha256sum "$zip_path" | cut -d' ' -f1 > "$zip_path.sha256"
           tag="$(jq -r '.release.gh_release.rolling_tag // "latest"' "$APP_DIR/build.json")"
           sh 1_cicd/dist/scripts/cloud-android-publish-gate.sh refuse-older "$tag" "$ASSET"

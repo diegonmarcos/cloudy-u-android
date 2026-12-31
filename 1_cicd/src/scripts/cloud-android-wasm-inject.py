@@ -39,13 +39,14 @@ def inputs(root, app, cfg):
     mods = cfg.get("modules") or {}
     out = {"%s/%s" % (app, cfg["web"]["module"].strip(":").replace(":", "/")), "%s/build.json" % app,
            "ab_cloud-libs-shared/build-logic", "aa_cloud-superapp/data/constellation-fleet.json"}
+    out.add("1_cicd/src/scripts/cloud-android-wasm-public.py")   # a changed public-bundle rule republishes every page
     out |= {"%s/%s" % (app, f) for f in ("build.gradle", "settings.gradle", "gradle.properties")}
     for name, spec in mods.items():
         if name.startswith("_"):
             continue
         d = os.path.normpath(os.path.join(app, (spec or {}).get("dir") or name.replace(":", "/")))
         if os.path.isdir(os.path.join(root, d, "src/commonMain")):
-            out |= {"%s/%s" % (d, s) for s in ("src/commonMain", "src/wasmJsMain", "build.gradle", "build.gradle.kts")}
+            out |= {"%s/%s" % (d, s) for s in ("src/commonMain", "src/wasmJsMain", "build.gradle", "build.gradle.kts", "fleet-configs.gradle")}
     module = os.path.join(root, app, cfg["web"]["module"].strip(":").replace(":", "/"))
     # build.gradle(.kts), or web.gradle where the APK's script stays apart from the web build's (Cloud MyTerminal)
     scripts = [p for p in (os.path.join(module, f) for f in ("build.gradle", "build.gradle.kts", "web.gradle")) if os.path.isfile(p)]
