@@ -493,7 +493,7 @@ _fleet_identity() {
     done <"$RAW_TMP"
     [ "$_cov" -eq 1 ] || return 0
     _sc=""; [ -z "$PATHS_FROM" ] || _sc="--scoped"
-    python3 -I "$ROOT/1_cicd/src/scripts/cloud-android-fleet-slice.py" --root "$ROOT" --rev HEAD identity "$APP" $_sc 2>/dev/null || {
+    python3 -I "$ROOT/1_cicd/src/scripts/cloud-android-fleet-slice.py" --root "$ROOT" --rev HEAD identity "$APP" $_sc || {
         # fail towards publishing: a moving line, never a silently skipped update
         echo "$APP: fleet slice identity failed - publishing" >&2
         printf '%s  fleet-slice-failed\n' "$(date +%s%N)"

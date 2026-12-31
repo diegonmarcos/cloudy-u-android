@@ -89,6 +89,29 @@ json.dump(d, open(p, "w"), indent=2)
 PY
 commit "a kind"; pubs "M4 a real (non-doc) field change in app a's store still publishes a and the planner" 2
 
+# #1566 the manifest is a fleet-private dataset: untracked, materialised by CI. An unchanged one must not move any identity
+# (reading it from git failed, and the failure line is a fresh timestamp: every app republished every run).
+PRIV="fleet-private-data/fleet-config.json"
+cp "$SRC/data/fleet-private-paths.json" "$F/1_cicd/src/data/"
+mkdir -p "$F/fleet-private-data"; cp "$F/$MAN" "$F/$PRIV"; echo 'fleet-private-data/' > "$F/.gitignore"
+git -C "$F" rm -q "$MAN"; commit "manifest goes private"; snap
+pubs "private manifest, nothing changed" 0
+[ -z "$(sh "$ID" compute ac_cloud-a 2>&1 >/dev/null)" ] && ok "private manifest: the slice identity does not fail" || fail "private manifest: the slice identity reports an error"
+python3 - "$F/$PRIV" <<'EOF'
+import json, sys
+p = sys.argv[1]; d = json.load(open(p)); d["stores"]["sa"]["keys"] = ["private_pref"]
+json.dump(d, open(p, "w"), indent=2)
+EOF
+pubs "M5 a change in app a's store of the private manifest publishes a and the planner" 2
+mv "${F:?}/${PRIV:?}" "${W:?}/held.json"
+err="$(sh "$ID" compute ac_cloud-a 2>&1 >/dev/null)"
+case "$err" in *fleet-config.json*"fleet slice identity failed"*) ok "a missing private manifest names the underlying error" ;; *) fail "missing private manifest, got: $err" ;; esac
+pubs "M6 a missing private manifest still fails towards publishing" 3
+mv "${W:?}/held.json" "${F:?}/${PRIV:?}"
+# mutant: a slice that reads the manifest from git again must be caught
+sed 's/^    private = materialised(root, manifest)$/    private = None/' "$SRC/scripts/cloud-android-fleet-slice.py" > "$F/1_cicd/src/scripts/cloud-android-fleet-slice.py"
+snap; pubs "mutant caught: reading the private manifest from git moves every identity with nothing changed" 3
+
 echo
 [ "$FAILURES" -eq 0 ] && { echo "== RESULT(#1783 doc-only publish identity): held =="; exit 0; }
 echo "== RESULT(#1783 doc-only publish identity): $FAILURES check(s) failed =="; exit 1
