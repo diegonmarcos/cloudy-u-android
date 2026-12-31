@@ -4,8 +4,8 @@
   "source": "cloud-infra 1_cloud-configs/dist/_cloud-data-consolidated.json",
   "note": "peer/secret NAMES only - no key or password value is ever carried",
   "upstream": {
-   "cloudy-t-infra": "d18a63aa11469d77e421b0938de551ceeef85356",
-   "cloudy-u-containers": "a004d3d53c8f35afb1af8ce5187909dd3e55780c"
+   "cloudy-t-infra": "42687d1345413175b00bf99cddb8c505d03c21c9",
+   "cloudy-u-containers": "ce88fce1fa3a5e229992a9ae6131e323d949e89b"
   }
  },
  "tools": {
@@ -944,6 +944,24 @@
     "service": "matrix-element"
    },
    {
+    "name": "matrix-mautrix-instagram.mesh.diegonmarcos.com",
+    "type": "A",
+    "value": "10.0.0.6",
+    "service": "matrix-mautrix-instagram"
+   },
+   {
+    "name": "matrix-mautrix-messenger.mesh.diegonmarcos.com",
+    "type": "A",
+    "value": "10.0.0.6",
+    "service": "matrix-mautrix-messenger"
+   },
+   {
+    "name": "matrix-mautrix-signal.mesh.diegonmarcos.com",
+    "type": "A",
+    "value": "10.0.0.6",
+    "service": "matrix-mautrix-signal"
+   },
+   {
     "name": "matrix-mautrix-whatsapp.mesh.diegonmarcos.com",
     "type": "A",
     "value": "10.0.0.6",
@@ -1365,7 +1383,7 @@
  },
  "containers_per_vm": {
   "oci-E2-f_1": 10,
-  "oci-A1-f_0": 139,
+  "oci-A1-f_0": 142,
   "gcp-E2-f_0": 1,
   "local": 9,
   "oci-E2-f_0": 3,

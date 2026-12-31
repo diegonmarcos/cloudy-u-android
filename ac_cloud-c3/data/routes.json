@@ -523,10 +523,10 @@
  },
  {
   "category": "app",
-  "container": "c3-public-go-api",
+  "container": "Infra_Ops_API-MCP_C3-Public-Go-API",
   "public_url": "",
   "auth_type": "mesh",
-  "private_url": "c3-public-go-api:8100",
+  "private_url": "Infra_Ops_API-MCP_C3-Public-Go-API:8100",
   "vm_name": "oci-A1-f_0",
   "vm_addr": "10.0.0.6:8100"
  },
@@ -559,10 +559,10 @@
  },
  {
   "category": "obs",
-  "container": "cloudy-all-go-api",
+  "container": "Infra_Ops_API-MCP_Cloudy-All-Go-API",
   "public_url": "",
   "auth_type": "mesh",
-  "private_url": "cloudy-all-go-api:8096",
+  "private_url": "Infra_Ops_API-MCP_Cloudy-All-Go-API:8096",
   "vm_name": "oci-A1-f_0",
   "vm_addr": "10.0.0.6:8096"
  },
@@ -874,46 +874,46 @@
  },
  {
   "category": "obs",
-  "container": "ntfy-go-rss-gateway",
+  "container": "Infra_Ops_API-MCP_Ntfy-Go-RSS-Gateway",
   "public_url": "",
   "auth_type": "mesh",
-  "private_url": "ntfy-go-rss-gateway:8091",
+  "private_url": "Infra_Ops_API-MCP_Ntfy-Go-RSS-Gateway:8091",
   "vm_name": "oci-A1-f_0",
   "vm_addr": "10.0.0.6:8091"
  },
  {
   "category": "obs",
-  "container": "ntfy-go-topic-scanner",
+  "container": "Infra_Ops_API-MCP_Ntfy-Go-Topic-Scanner",
   "public_url": "",
   "auth_type": "mesh",
-  "private_url": "ntfy-go-topic-scanner:8192",
+  "private_url": "Infra_Ops_API-MCP_Ntfy-Go-Topic-Scanner:8192",
   "vm_name": "oci-A1-f_0",
   "vm_addr": "10.0.0.6:8192"
  },
  {
   "category": "obs",
-  "container": "ntfy-go-notify-broker",
+  "container": "Infra_Ops_API-MCP_Ntfy-Go-Notify-Broker",
   "public_url": "",
   "auth_type": "mesh",
-  "private_url": "ntfy-go-notify-broker:8193",
+  "private_url": "Infra_Ops_API-MCP_Ntfy-Go-Notify-Broker:8193",
   "vm_name": "oci-A1-f_0",
   "vm_addr": "10.0.0.6:8193"
  },
  {
   "category": "obs",
-  "container": "ntfy-go-github-rss",
+  "container": "Infra_Ops_API-MCP_Ntfy-Go-GitHub-RSS",
   "public_url": "",
   "auth_type": "mesh",
-  "private_url": "ntfy-go-github-rss",
+  "private_url": "Infra_Ops_API-MCP_Ntfy-Go-GitHub-RSS",
   "vm_name": "oci-A1-f_0",
   "vm_addr": "10.0.0.6"
  },
  {
   "category": "obs",
-  "container": "ntfy-go-syslog-bridge",
+  "container": "Infra_Ops_API-MCP_Ntfy-Go-Syslog-Bridge",
   "public_url": "",
   "auth_type": "mesh",
-  "private_url": "ntfy-go-syslog-bridge",
+  "private_url": "Infra_Ops_API-MCP_Ntfy-Go-Syslog-Bridge",
   "vm_name": "oci-A1-f_0",
   "vm_addr": "10.0.0.6"
  },
@@ -1339,6 +1339,33 @@
   "private_url": "mail-puller",
   "vm_name": "oci-E2-f_0",
   "vm_addr": "10.0.0.3"
+ },
+ {
+  "category": "app",
+  "container": "Cloud_Inboxes_Mautrix-Instagram",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "matrix-mautrix-instagram.mesh.diegonmarcos.com:29330",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6:29330"
+ },
+ {
+  "category": "app",
+  "container": "Cloud_Inboxes_Mautrix-Messenger",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "matrix-mautrix-messenger.mesh.diegonmarcos.com:29319",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6:29319"
+ },
+ {
+  "category": "app",
+  "container": "Cloud_Inboxes_Mautrix-Signal",
+  "public_url": "",
+  "auth_type": "mesh",
+  "private_url": "matrix-mautrix-signal.mesh.diegonmarcos.com:29328",
+  "vm_name": "oci-A1-f_0",
+  "vm_addr": "10.0.0.6:29328"
  },
  {
   "category": "app",
