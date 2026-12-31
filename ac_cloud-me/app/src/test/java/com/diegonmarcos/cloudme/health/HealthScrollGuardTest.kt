@@ -24,11 +24,14 @@ class HealthScrollGuardTest {
     }
 
     private val root get() = dir()
-    private val files get() = File(root, "app/src/main/java/com/diegonmarcos/cloudme/health").listFiles { f -> f.extension == "kt" }!!.toList()
+    private val files get() = listOf("main/java", "commonMain/kotlin").flatMap { set ->
+        File(root, "app/src/$set/com/diegonmarcos/cloudme/health").listFiles { f -> f.extension == "kt" }!!.toList()
+    }
 
-    @Test fun `exactly one vertical scroller in the Health pages and it is HealthPage`() {
+    @Test fun `the only vertical scrollers are the page hosts and the section menu`() {
         val owners = files.filter { Regex("""verticalScroll\(""").containsMatchIn(it.readText()) }.map { it.name }
-        assertEquals(listOf("HealthPage.kt"), owners)
+        // the phone's page host, the browser's page host, and the drop-down of the section menu (its own overlay, not inside the page)
+        assertEquals(listOf("HealthMenu.kt", "HealthPage.kt", "HealthWeb.kt"), owners.sorted())
         val lazy = files.filter { Regex("""LazyColumn|LazyVerticalGrid|VerticalPager""").containsMatchIn(it.readText()) }.map { it.name }
         assertEquals("a lazy list nests a scroller inside the page", emptyList<String>(), lazy)
     }

@@ -1,5 +1,7 @@
 package com.diegonmarcos.cloudme
 
+import com.diegonmarcos.fleet.platform.FleetClock
+
 @JsFun("(cb) => { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json,text/plain'; i.onchange = () => { const f = i.files[0]; if (f) f.text().then((t) => cb(t), () => cb(null)); }; i.click(); }")
 private external fun jsPick(cb: (String?) -> Unit)
 
@@ -13,6 +15,13 @@ internal actual val webFiles: WebFiles? = WebFiles(::jsPick, ::jsSave)
   m.forEach((r, y) => { for (let x = 0; x < r.length; x++) if (r[x] === '1') g.fillRect((x + 4) * k, (y + 4) * k, k, k); });
   const a = document.createElement('a'); a.href = c.toDataURL('image/png'); a.download = name; a.click(); }""")
 private external fun jsSavePng(rows: String, name: String)
+
+@JsFun("(ms) => -new Date(ms).getTimezoneOffset() * 60000")
+private external fun jsOffsetMs(ms: Double): Double
+
+internal actual fun installLocalZone() {
+    FleetClock.offsetMs = { jsOffsetMs(it.toDouble()).toLong() }
+}
 
 internal actual fun webSavePng(matrix: Array<BooleanArray>, name: String): String? {
     jsSavePng(matrix.joinToString("\n") { row -> row.joinToString("") { if (it) "1" else "0" } }, name)

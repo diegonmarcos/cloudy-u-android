@@ -134,10 +134,6 @@ fun TrackedPage(e: HealthEnv) {
 }
 
 @Composable
-internal fun SectionLabel(text: String) =
-    Text(text.uppercase(), color = dim(), fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 20.dp, bottom = 2.dp))
-
-@Composable
 private fun MetricTile(m: TrackedMetric, d: MetricDay?, mock: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val color = MetricColor.of(m.id)
     HCard(modifier.testTag("me:tracked:card:${m.id}"), onClick = onClick) {

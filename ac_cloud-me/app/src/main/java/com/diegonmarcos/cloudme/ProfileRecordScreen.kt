@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.diegonmarcos.cloudme.health.DossierSection
 import com.diegonmarcos.cloudme.health.HealthDossier
+import com.diegonmarcos.cloudme.health.export
 import org.json.JSONObject
 import java.time.LocalDate
 
