@@ -185,6 +185,45 @@ for w in "$H/hooks.json" "$H/../../../settings.project.json"; do [ -f "$w" ] || 
   sed 's/owner-auto-answer\.sh/missing.sh/' "$w" > "$AQ/missing.json"; aq pass "$AQ/missing.json"
 done
 rm -rf "$AQ"
+# owner-question-guard: a reply that asks the owner a question in prose is blocked at Stop (hard rule 4)
+oq(){ # want(block|pass) message [extra-json]
+  local o v; o="$(OQ_MSG="$2" OQ_EXTRA="${3:-}" node -e 'process.stdout.write(JSON.stringify(Object.assign({session_id:"s",last_assistant_message:process.env.OQ_MSG},JSON.parse(process.env.OQ_EXTRA||"{}"))))' | bash "$H/owner-question-guard.sh" 2>/dev/null)"
+  v=pass; printf '%s' "$o" | grep -q '"decision":"block".*hard rule 4' && v=block
+  n=$((n+1)); [ "$v" = "$1" ] || { echo "FAIL owner-question-guard want $1 got $v: $2"; fail=$((fail+1)); }; }
+oq block "$(printf 'Status.\n\n1. Do you want me to push the fix to main?')"
+oq block "Should I deploy Caddy to all servers?"
+oq block "- Can you set the PORTAL_DISPATCH_TOKEN secret?"
+oq block "Want me to build this in 0_claude-sot?"
+oq block "$(printf 'Done.\n\n2. Which option do you prefer, A or B?')"
+oq pass  "The fix is pushed (b64c180e78) and CI is green."
+oq pass  "Blocked: the fleet deploy needs the owner's consent (one word: deploy)."
+oq pass  "$(printf 'The guard asks:\n> Do you want me to push?\nNothing is asked here.')"
+oq pass  "$(printf '```\nread -p \"Should I continue?\"\n```\nThe script is fixed.')"
+oq pass  'The test checks `Do you want me to push?` strings.'
+oq pass  "Why did it fail? The cache was stale, now rebuilt."
+oq pass  "Should I deploy it?" '{"stop_hook_active":true}'
+oq pass  "Should I deploy it?" '{"agent_id":"a1"}'
+# transcript fallback: no last_assistant_message, the last assistant text is read from the transcript
+OT="$(mktemp -d)"
+printf '%s\n' '{"type":"user","message":{"role":"user","content":"go"}}' '{"type":"assistant","message":{"content":[{"type":"text","text":"1. Do you want me to merge it?"}]}}' > "$OT/t.jsonl"
+oq block "" "{\"transcript_path\":\"$OT/t.jsonl\"}"
+printf '%s\n' '{"type":"assistant","message":{"content":[{"type":"text","text":"1. Do you want me to merge it?"}]}}' '{"type":"user","message":{"role":"user","content":"yes"}}' > "$OT/u.jsonl"
+oq pass  "" "{\"transcript_path\":\"$OT/u.jsonl\"}"
+# mutants: each breaks one part and must flip its planted case
+om(){ local d o; d="$(mktemp -d)"; cp -L "$H/_profile.sh" "$d/"; sed "$1" "$H/owner-question-guard.sh" > "$d/g.sh"; n=$((n+1))
+  o="$(node -e 'process.stdout.write(JSON.stringify(JSON.parse(process.argv[1])))' "$3" | bash "$d/g.sh" 2>/dev/null)"
+  { cmp -s "$H/owner-question-guard.sh" "$d/g.sh" || { if [ "$2" = block ]; then printf '%s' "$o" | grep -q '"decision":"block"'; else ! printf '%s' "$o" | grep -q '"decision":"block"'; fi; }; } \
+    && { echo "FAIL owner-question-guard mutant $1 not caught"; fail=$((fail+1)); }; rm -rf "$d"; }
+om 's/want me to|//' block '{"last_assistant_message":"Want me to build it?"}'
+om 's/if(j.stop_hook_active)process.exit(0);//' pass '{"last_assistant_message":"Should I go?","stop_hook_active":true}'
+om 's/fence||l.startsWith(">")||//' pass '{"last_assistant_message":"> Should I push?"}'
+om 's/decision:"block"/decision:"allow"/' block '{"last_assistant_message":"1. Should I push?"}'
+rm -rf "$OT"
+# wiring: the Stop list of each wiring file runs the guard
+for w in "$H/hooks.json" "$H/../../../settings.project.json"; do [ -f "$w" ] || continue
+  n=$((n+1)); node -e 'const j=require(process.argv[1]);process.exit((j.hooks.Stop||[]).some(e=>e.hooks.some(h=>/owner-question-guard\.sh/.test(h.command)))?0:1)' "$w" \
+    || { echo "FAIL owner-question-guard not wired at Stop in $w"; fail=$((fail+1)); }
+done
 bash "$(dirname "$0")/memory-hooks.sh" || fail=$((fail+1)); n=$((n+1))
 bash "$(dirname "$0")/beacon-ensure.sh" || fail=$((fail+1)); n=$((n+1))
 bash "$(dirname "$0")/agent-tracker.sh" || fail=$((fail+1)); n=$((n+1))
