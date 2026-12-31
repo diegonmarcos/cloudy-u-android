@@ -1104,7 +1104,7 @@ _verify_release_asset() {
 _publish_release_asset() {
   local tag="$1" f="$2"
   _sha256_sidecar "$f"
-  in_nix gh release upload "$tag" "$f" "$f.sha256" --clobber
+  in_nix sh "${GITHUB_WORKSPACE:-$(git -C "$SCRIPT_DIR" rev-parse --show-toplevel)}/1_cicd/dist/scripts/cloud-android-release-swap.sh" "$tag" "$f" "$f.sha256"
   _verify_release_asset "$tag" "$f"
 }
 
@@ -1205,7 +1205,7 @@ step_gh_release_fork() {
       || in_nix gh release create "$rolling_tag" --title "$rolling_tag" \
            --target "${GITHUB_SHA:-main}" \
            --notes "Rolling release — overwritten on every main push." --latest >/dev/null 2>&1
-    in_nix gh release upload "$rolling_tag" "$src" "$src.sha256" --clobber
+    in_nix sh "${GITHUB_WORKSPACE:-$(git -C "$SCRIPT_DIR" rev-parse --show-toplevel)}/1_cicd/dist/scripts/cloud-android-release-swap.sh" "$rolling_tag" "$src" "$src.sha256"
   }; do
     tries=$((tries + 1))
     [ "$tries" -lt 5 ] || { errlog "gh-release-fork[$key]: upload failed after $tries attempts (rolling-release race?)"; exit 1; }

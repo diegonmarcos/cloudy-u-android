@@ -115,7 +115,11 @@
         "libs:theme-background",
         "libs:ai",
         "search-core",
-        "libs:model-catalogue"
+        "libs:model-catalogue",
+        "libs:fleet-data-client",
+        "libs:local-serve",
+        "libs:web-core",
+        "libs:git-ui"
       ]
     },
     "search-core": {
@@ -195,6 +199,12 @@
       "type": "library",
       "_doc": "#1161 shared navigation and theme design, shared BY REFERENCE."
     },
+    "libs:local-serve": {"_doc": "#1640 the Me tab serves the cloned repo's html: libs:local-serve LocalServer + ServedPage (loopback only, traversal guard), the Git Sites way (#1615), shared BY REFERENCE.", "dir": "../ab_cloud-libs-shared/libs/local-serve", "type": "library"},
+    "libs:git-ui": {"_doc": "#1640 the Me tab clones its repo through libs:git-ui GitConnect, the fleet's ONE GitHub connect (#1445); no second clone path.", "dir": "../ab_cloud-libs-shared/libs/git-ui", "type": "library"},
+    "libs:git-sync": {"_doc": "#1445 GitEngine + GitCredentialStore under libs:git-ui's GitConnect.", "dir": "../ab_cloud-libs-shared/libs/git-sync", "type": "library"},
+    "libs:git-core": {"_doc": "#1445 the in-process JGit engine, `api` of libs:git-sync, so settings.gradle must include it.", "dir": "../ab_cloud-libs-shared/libs/git-core", "type": "library"},
+    "libs:git-repos": {"_doc": "#1445 the Auto Commit message core GitConnect commits with.", "dir": "../ab_cloud-libs-shared/libs/git-repos", "type": "library"},
+    "libs:ui-kit": {"_doc": "libs:git-ui's `implementation` dependency (the Cloud Store row), listed so settings.gradle resolves the path.", "dir": "../ab_cloud-libs-shared/libs/ui-kit", "type": "library"},
     "libs:model-catalogue": {
       "_doc": "The model catalogue (Chat > Search > the Model button): the curated selection (its assets models/catalogue.json, merged into this app's), the OpenRouter pricing repository, the section filter and the Compose page, moved out of this app (search-core models/, app models/) so Cloud Code's Chat shows the same catalogue (A0 Code only) from one implementation. libs:ai's Model Catalogue (the composer's Model button and Research > Models) draws it as the Core subpage; this app supplies the network door (ui/AssistantPages.kt, ui/ResearchPages.kt).",
       "dir": "../ab_cloud-libs-shared/libs/model-catalogue",
@@ -206,7 +216,7 @@
     "fleet": "browser"
   },
   "web": {
-    "_doc": "#2502 the web build is this app's own Kotlin Multiplatform module: the WASM-MANAGED job of its Ship runs :app:wasmJsBrowserDistribution from the same commit as the APK and publishes gh_asset. The shell and every page are the APK's commonMain; the fleet services and the search sources are called with fetch (public route with the session; a browser page cannot call the mesh over plain http); an agent run and the installed apps need the phone, and the page says so.",
+    "_doc": "#2502 the web build is this app's own Kotlin Multiplatform module: the WASM-MANAGED job of its Ship runs :app:wasmJsBrowserDistribution from the same commit as the APK and publishes gh_asset. The shell and every page are the APK's commonMain; the fleet services and the search sources are called with fetch (public route with the session; a browser page cannot call the mesh over plain http); an agent run and the installed apps need the phone, and the page says so. Me reads the declared repository from me_raw, the API and Cloud pages the dataset at kg_url.",
     "kind": "wasm",
     "module": ":app",
     "host": "ubuntu-latest",
@@ -214,14 +224,15 @@
     "artifact": "Cloud-Search.wasm.zip",
     "gh_asset": "Cloud-Search.wasm.zip",
     "portal_slug": "cloud-search",
+    "kg_url": "https://raw.githubusercontent.com/diegonmarcos/cloudy-u-android/main/data/fleet/app/com.diegonmarcos.cloudsearch/kg.json",
+    "me_raw": "https://raw.githubusercontent.com/{owner}/{repo}/{ref}/{entry}",
     "size_budget_mb": 25,
     "ai": {
       "gateway_service": "ai-gateway"
     },
-    "_doc_modules": "Modules only the web build compiles (settings.gradle includes them under -Pfleet.wasm=true): libs:platform is the browser's fetch, storage and resources by name; libs:ui-kit and libs:location-client are what libs:platform itself names. The APK links none of them.",
+    "_doc_modules": "Modules only the web build compiles (settings.gradle includes them under -Pfleet.wasm=true): libs:platform is the browser's fetch, storage and resources by name; libs:location-client is what libs:platform itself names (as is libs:ui-kit, an APK module since #2502 for libs:git-ui).",
     "modules": {
       "libs:platform": "../ab_cloud-libs-shared/libs/platform",
-      "libs:ui-kit": "../ab_cloud-libs-shared/libs/ui-kit",
       "libs:location-client": "../ab_cloud-libs-shared/libs/location-client"
     },
     "inputs": [
@@ -3369,6 +3380,180 @@
             "icon": "menu_book"
           }
         ]
+      },
+      {
+        "id": "api",
+        "label": "API",
+        "icon": "public",
+        "background": "theme",
+        "pages": [
+          {
+            "id": "web_news",
+            "label": "News",
+            "icon": "rss_feed"
+          },
+          {
+            "id": "web_media",
+            "label": "Media",
+            "icon": "play_circle"
+          },
+          {
+            "id": "web_shopping",
+            "label": "Shopping",
+            "icon": "payments"
+          },
+          {
+            "id": "web_realestate",
+            "label": "Real Estate",
+            "icon": "home"
+          },
+          {
+            "id": "web_jobs",
+            "label": "Jobs",
+            "icon": "work"
+          },
+          {
+            "id": "web_business",
+            "label": "Business",
+            "icon": "account_balance"
+          }
+        ]
+      },
+      {
+        "id": "me",
+        "label": "Me",
+        "icon": "person",
+        "background": "theme",
+        "pages": [
+          {
+            "id": "me_library",
+            "label": "Library",
+            "icon": "menu_book"
+          }
+        ]
+      },
+      {
+        "id": "cloud",
+        "label": "Cloud",
+        "icon": "cloud",
+        "background": "theme",
+        "nav_mode": "horizontal_two_rows",
+        "groups": [
+          {
+            "id": "application",
+            "label": "Application",
+            "icon": "apps",
+            "pages": [
+              "app_binary",
+              "app_debug",
+              "app_mcp",
+              "app_api_data",
+              "app_api_debug"
+            ]
+          },
+          {
+            "id": "repo",
+            "label": "Repo",
+            "icon": "code",
+            "pages": [
+              "repo_code",
+              "repo_cgc",
+              "repo_mcp",
+              "repo_semantic",
+              "repo_graph"
+            ]
+          },
+          {
+            "id": "assistant",
+            "label": "Assistant",
+            "icon": "assistant",
+            "pages": [
+              "kg_ask",
+              "kg_models",
+              "kg_backend"
+            ]
+          }
+        ],
+        "pages": [
+          {
+            "id": "app_binary",
+            "label": "Binary",
+            "icon": "inventory_2"
+          },
+          {
+            "id": "app_debug",
+            "label": "Web/Debug",
+            "icon": "language"
+          },
+          {
+            "id": "app_mcp",
+            "label": "MCP",
+            "icon": "miscellaneous_services"
+          },
+          {
+            "id": "app_api_data",
+            "label": "API Data",
+            "icon": "api"
+          },
+          {
+            "id": "app_api_debug",
+            "label": "API Debug",
+            "icon": "build"
+          },
+          {
+            "id": "repo_code",
+            "label": "Code",
+            "icon": "code"
+          },
+          {
+            "id": "repo_cgc",
+            "label": "CGC",
+            "icon": "hub"
+          },
+          {
+            "id": "repo_mcp",
+            "label": "MCP",
+            "icon": "miscellaneous_services"
+          },
+          {
+            "id": "repo_semantic",
+            "label": "API Semantic",
+            "icon": "auto_awesome"
+          },
+          {
+            "id": "repo_graph",
+            "label": "API GraphRAG",
+            "icon": "account_tree"
+          },
+          {
+            "id": "kg_ask",
+            "label": "Ask",
+            "icon": "assistant"
+          },
+          {
+            "id": "kg_models",
+            "label": "Models",
+            "icon": "layers"
+          },
+          {
+            "id": "kg_backend",
+            "label": "Backend",
+            "icon": "dns"
+          }
+        ]
+      },
+      {
+        "id": "phone",
+        "label": "Phone",
+        "icon": "smartphone",
+        "background": "theme",
+        "pages": [
+          {
+            "id": "phone_apps",
+            "label": "Apps",
+            "icon": "android"
+          }
+        ]
       }
     ],
     "default_section": "scrapers",
@@ -3376,20 +3561,16 @@
       "nav_ui"
     ],
     "not_shown": {
-      "_doc": "#1472 verticals this app no longer shows: search.verticals still declares them, with their sources, feeds, calculators and things data, because Cloud KG Store's Web pages (news, media, shopping, real estate, jobs, business) read this one declaration and the linked core. They are on no section, page, menu, route or deep link of Cloud Search; test-search-shell.sh S16 holds that.",
-      "verticals": [
-        "house",
-        "jobs",
-        "groceries",
-        "things",
-        "commercial",
-        "business",
-        "suppliers",
-        "services",
-        "electronics",
-        "clothing"
+      "_doc": "What this app does not draw. #2502 (a deliberate reversal of #1472 by owner direction, with the retirement of Cloud KG Store) brought News, Media, Shopping, Real Estate, Jobs and Business back as the pages of the parked API section, so no vertical is hidden: the ten former News/Shopping/Brokers verticals are listed by an API page each (dataset kg) and are pages of no other section. What stays excluded are the sub-pages below: the analysis, feed, calculator and Things screens those verticals declare, which Cloud KG Store never drew either. test-search-shell.sh S16 holds both.",
+      "verticals": [],
+      "subpages": [
+        "analysis",
+        "feed",
+        "calculators",
+        "things"
       ]
-    }
+    },
+    "me": {"_doc": "#1640 the repository the Me tab clones at RUNTIME (shallow, through libs:git-ui GitConnect, the fleet's one GitHub connect; a private repo asks once for a GitHub token kept encrypted by libs:git-sync) and serves from its clone through libs:local-serve (the Git Sites way, #1615): the html file is rendered in a loopback WebView. No repo content is in the APK; no credential is declared here.", "owner": "diegonmarcos", "repo": "Projects-Library-KG", "ref": "main", "entry": "index.html", "entry_fallback": "first *.html at the clone root", "_doc_repo": "#1867 the library repo is diegonmarcos/Projects-Library-KG, its canonical name (public; index.html + topics.md at root: the Library board this tab clones, unchanged by #1867; the repo is also Cloud Wiki's content tree, 1.Modern-science / 2.Arcanum-science / 3.Projects). GitHub currently serves it under its previous name lib-chronos (#1789) and redirects between the names, so clones made under any former slug (HardTech-Chronos, lib-chronos) keep working."}
   },
   "sample_pages": {
     "_doc": "#1472 sample rows of the sample pages (ui.sections pages with no search vertical): page id -> blurb and dense rows {title, meta, badge}. Sample data until the real source exists; baked as SAMPLE_PAGES_B64 and drawn by ui/SamplePages.kt.",
@@ -3447,6 +3628,12 @@
       "cloudflare": {
         "blurb": "Cloudflare Browser Run, the headless-browser rendering API (third scraper backend; account id and API token are entered in the scraper apps).",
         "rows": [
+          {
+            "title": "Cloudflare Browser Run",
+            "meta": "Edge Chromium renderer — stateless fallback\nEngine: Headless Chromium at Cloudflare's edge (Browser Rendering REST API)\nProxy: none — but egresses from Cloudflare IPs, which dodges datacenter-IP bot walls\nStealth: none\nOutput: rendered HTML, markdown, screenshot, PDF, JSON, links\nUsed as the fallback when the self-hosted browser hits a bot wall; capped ~200/day.\nBrowser Rendering REST API: API base api.cloudflare.com/client/v4/accounts/{account}/browser-rendering/",
+            "badge": "browser",
+            "url": "https://developers.cloudflare.com/browser-rendering/rest-api/"
+          },
           {
             "title": "markdown",
             "meta": "Page to Markdown",
@@ -3625,6 +3812,33 @@
         "survives_update": true
       },
       {
+        "id": "kg-ai-sessions",
+        "label": "Knowledge-graph chat sessions",
+        "path": "files/ai-sessions.json",
+        "what": "The chat history of Cloud > Assistant > Ask (libs:ai).",
+        "refetch_cost": "Not refetchable: the conversation history.",
+        "invalidation": "Kept until a session is deleted.",
+        "survives_update": true
+      },
+      {
+        "id": "git-scratch",
+        "label": "Git scratch",
+        "path": "cache/git-scratch",
+        "what": "Working files of a git sync in progress (libs:git-sync).",
+        "refetch_cost": "None: rebuilt at the next sync.",
+        "invalidation": "Deleted after the sync; Android may purge it.",
+        "survives_update": true
+      },
+      {
+        "id": "git-sync",
+        "label": "Git sync state",
+        "path": "files/git-sync",
+        "what": "The repositories git sync keeps and their known hosts (libs:git-sync).",
+        "refetch_cost": "Repositories cloned again.",
+        "invalidation": "Kept until a repository is removed.",
+        "survives_update": true
+      },
+      {
         "id": "catalog",
         "label": "Model catalogue cache",
         "path": "files/catalog",
@@ -3763,7 +3977,7 @@
   },
   "perms": {
     "_doc": "#1360 every grant this app needs, by libs:perms catalogue id (needs), and the fleet apps that do work for it with the grants THEY must hold (helpers). The ONE declaration: generated into assets/app-perms.json (cloud-android-perms-guard.py --write), drawn by Configs > General > Perms (libs:perms AppPermsSection) with live state, Grant / Open and Grant all, asked at first run (first_run), and reported as 'Missing permission X - Grant' when an operation fails (PermsGate). perms-guard fails when code uses a gated API or another app's engine that is not declared here, or when the manifest and this list disagree.",
-    "grants": ["fleet.endpoints", "fleet.bearer"],
+    "grants": ["fleet.endpoints", "fleet.bearer", "cred.*"],
     "needs": [],
     "helpers": [],
     "first_run": "libs:perms"

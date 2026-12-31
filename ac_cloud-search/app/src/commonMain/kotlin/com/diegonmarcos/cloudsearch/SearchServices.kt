@@ -10,6 +10,7 @@ import com.diegonmarcos.cloudsearch.data.FleetCalls
 import com.diegonmarcos.cloudsearch.data.ModelCatalog
 import com.diegonmarcos.cloudsearch.data.Prefs
 import com.diegonmarcos.cloudsearch.data.SavedStore
+import com.diegonmarcos.cloudsearch.kg.KgHost
 import com.diegonmarcos.cloudsearch.ui.SearchState
 
 /** Whether the AI-key owner engine holds a key for a provider, and why not. No key is in it. */
@@ -24,6 +25,8 @@ interface SearchServices {
     val cfg: SearchConfig
     val engine: SearchEngine
     val fleet: FleetCalls
+    /** The API, Cloud, Me and Phone pages' readers. */
+    val kg: KgHost
     val saved: SavedStore
     val prefs: Prefs
     /** The chat behind the AI pages, one per shell state. */

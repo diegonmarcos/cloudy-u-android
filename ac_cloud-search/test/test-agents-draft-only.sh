@@ -88,8 +88,12 @@ for p in app_kts() + sorted(p for d in (C, CJVM, CWEB) for p in glob.glob(os.pat
         posts.append((os.path.relpath(p, app), m.group(1).strip()))
 want = [("app/src/main/java/com/diegonmarcos/cloudsearch/data/SearchAi.kt", "url"), ("core/src/commonMain/kotlin/com/diegonmarcos/cloudsearch/core/agents/Llm.kt", "ai.chatUrl"),
         ("core/src/commonMain/kotlin/com/diegonmarcos/cloudsearch/core/Cgc.kt", "url")]
+# #2502 the Cloud pages' three, each sent only by a person's tap (never by an agent: core cannot see app code): the API Data / API Debug
+# console on a declared fleet service, the MCP tools/list client, and the reranker of API Semantic.
+kg_fleet = "app/src/commonMain/kotlin/com/diegonmarcos/cloudsearch/kg/KgFleet.kt"
+want += [(kg_fleet, "url"), (kg_fleet, "url"), (kg_fleet, "route.base + r.path")]
 if sorted(posts) != sorted(want):
-    bad.append("D2 the POSTs in the app are %s; only the agents' model call to ai.chatUrl, the chat's one Http door (libs:ai's backends) and the code indexes' MCP client are allowed" % posts)
+    bad.append("D2 the POSTs in the app are %s; only the agents' model call to ai.chatUrl, the chat's one Http door (libs:ai's backends), the code indexes' MCP client and the Cloud pages' three are allowed" % posts)
 cgc_ = code(os.path.join(C, "Cgc.kt")) if os.path.isfile(os.path.join(C, "Cgc.kt")) else ""
 if 'const val SEARCH_TOOL = "cgc.octocode.search"' not in cgc_ or 'const val GRAPH_TOOL = "cgc.octocode.graphrag"' not in cgc_ or re.search(r"octocode\.index|cgc\.[a-z]+\.(write|delete|update|put)", cgc_):
     bad.append("D2 the code indexes' MCP client calls a tool other than the two read-only search tools")
