@@ -50,7 +50,7 @@ object Deploys2481Fixture {
 
     fun binReads(installedCode: Int = 19): Map<String, StoresBoard.Read> = mapOf(
         DeployBins.Kind.APK.releasesKey("cloudy-u-android") to StoresBoard.Read(release("latest", listOf(asset("Cloud-C3.apk", 48_000_000), asset("Cloud-C3-x86_64.apk", 52_000_000), asset("Cloud-C3.apk.source", 80))), NOW),
-        StoresBoard.releasesAll("cloudy-u-desktop") to StoresBoard.Read(release("c3-store-app-f9ff1ece9bca", listOf(asset("c3-store_0.1.0_amd64.deb", 9_000_000))), NOW),
+        StoresBoard.releasesAll("cloud-me-pub-stack") to StoresBoard.Read(release("c3-store-app-f9ff1ece9bca", listOf(asset("c3-store_0.1.0_amd64.deb", 9_000_000))), NOW),
         StoresBoard.sidecar("https://example.invalid/Cloud-C3.apk.source") to StoresBoard.Read("https://example.invalid\n$SHA\n", NOW),
         StoresBoard.ghRuns("cloudy-u-android") to StoresBoard.Read("""{"workflow_runs":[{"id":555,"run_number":7,"name":"Ship","status":"completed","conclusion":"success","head_sha":"$SHA","html_url":"https://example.invalid/run/555","path":".github/workflows/ship-cloud-c3.yml","run_started_at":"2026-12-14T09:00:00Z"}]}""", NOW),
         StoresBoard.PHONES to StoresBoard.Read(kotlinx.serialization.json.JsonObject(mapOf("a37" to kotlinx.serialization.json.JsonPrimitive(phone(installedCode)))).toString(), NOW),

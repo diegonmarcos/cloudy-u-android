@@ -255,8 +255,8 @@
       "doc": "The PUBLIC cgc code-knowledge-graph pipeline (pub surface: octocode indexes of the public repos -> GHCR -> cloud-cgc-pub-mcp), split out of cloudy-u-containers / cloud-infra; split-outs are named <parent>_<name>. Holds the pipeline code and the reusable cgc-db-index.yml the private half calls by sha."
     },
     {
-      "name": "cloudy-u-desktop",
-      "repo": "diegonmarcos/cloudy-u-desktop",
+      "name": "cloud-me-pub-stack",
+      "repo": "diegonmarcos/cloud-me-pub-stack",
       "private": false,
       "doc": "Workstation + device configuration, nix flakes, the superapp. Holds the Claude SoT (da_my-ai/src/data/claude)."
     },
@@ -264,7 +264,7 @@
       "name": "cloudy-u-linux",
       "repo": "diegonmarcos/cloudy-u-linux",
       "private": false,
-      "doc": "The d* unix apps split out of cloud-unix, which was renamed cloud-infra-desktop (now cloudy-u-desktop) in the same move. The desktop flakes reference them as home-directory paths, never as flake inputs."
+      "doc": "The d* unix apps split out of cloud-unix, which was renamed cloud-infra-desktop (now cloud-me-pub-stack) in the same move. The desktop flakes reference them as home-directory paths, never as flake inputs."
     },
     {
       "name": "cloudy_db_LFS",

@@ -221,8 +221,8 @@
     },
     {
       "family": "Linux",
-      "name": "cloudy-u-desktop",
-      "url": "https://github.com/diegonmarcos/cloudy-u-desktop",
+      "name": "cloud-me-pub-stack",
+      "url": "https://github.com/diegonmarcos/cloud-me-pub-stack",
       "role": "",
       "visibility": "public",
       "project": "Cloudy",
@@ -234,7 +234,7 @@
       "family_code": "1.1.3",
       "subfamily": "Linux Desktop User",
       "subfamily_code": "1.1.3.2",
-      "registry_name": "cloudy-u-desktop",
+      "registry_name": "cloud-me-pub-stack",
       "hub": "cloudy-___",
       "farm": "1.1.Cloudy",
       "description": "penguins does have wings, but those are divers and swimmers!"
@@ -1664,7 +1664,7 @@
                   "farm": "1.1.Cloudy",
                   "repos_count": 2,
                   "repos": [
-                    "cloudy-u-desktop",
+                    "cloud-me-pub-stack",
                     "cloudy-u-linux"
                   ]
                 }

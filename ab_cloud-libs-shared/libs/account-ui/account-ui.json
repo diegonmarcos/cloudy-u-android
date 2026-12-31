@@ -188,14 +188,14 @@
       },
       {
         "label": "OS Terraform",
-        "repo": "cloudy-u-desktop",
+        "repo": "cloud-me-pub-stack",
         "ref": "main",
         "root": "a_OS-TERRAFORM_______________________________",
         "match": ".*"
       },
       {
         "label": "OS Home Manager",
-        "repo": "cloudy-u-desktop",
+        "repo": "cloud-me-pub-stack",
         "ref": "main",
         "root": "b_OS-HOME-MANAGER_______________________________",
         "match": ".*"

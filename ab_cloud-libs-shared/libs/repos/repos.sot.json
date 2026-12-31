@@ -186,6 +186,14 @@
       "doc": "The cloud project is renamed cloudy; the cloud-me-* family keeps its name."
     },
     {
+      "from": "cloudy-u-desktop",
+      "to": "cloud-me-pub-stack",
+      "kind": "repo",
+      "since": "2026-12-31",
+      "ticket": "#2513",
+      "doc": "The public stack declarations; its secrets live in private repos."
+    },
+    {
       "from": "cloud-u-linux",
       "to": "cloudy-u-linux",
       "kind": "repo",
@@ -1037,7 +1045,7 @@
       ]
     },
     {
-      "repo": "cloudy-u-desktop",
+      "repo": "cloud-me-pub-stack",
       "what": "NixOS/home-manager twin: embeds only the `cloud` index submodule, keeps no repo list",
       "reads": "none (submodule of cloud)",
       "guard": "n/a"
@@ -1355,15 +1363,16 @@
       "doc": "The PUBLIC cgc code-knowledge-graph pipeline (pub surface: octocode indexes of the public repos -> GHCR -> cloud-cgc-pub-mcp), split out of cloudy-u-containers / cloud-infra; split-outs are named <parent>_<name>. Holds the pipeline code and the reusable cgc-db-index.yml the private half calls by sha."
     },
     {
-      "name": "cloudy-u-desktop",
+      "name": "cloud-me-pub-stack",
       "farm": "1.1.Cloudy",
       "group": "a_cloud",
       "hub": "cloudy-___",
-      "url": "git@github.com:diegonmarcos/cloudy-u-desktop.git",
+      "url": "git@github.com:diegonmarcos/cloud-me-pub-stack.git",
       "private": false,
       "renamed_from": [
         "cloud-infra-desktop",
-        "cloud-u-desktop"
+        "cloud-u-desktop",
+        "cloudy-u-desktop"
       ],
       "doc": "Workstation + device configuration, nix flakes, the superapp. Holds the Claude SoT (da_my-ai/src/data/claude)."
     },
@@ -1377,7 +1386,7 @@
       "renamed_from": [
         "cloud-u-linux"
       ],
-      "doc": "The d* unix apps split out of cloud-unix, which was renamed cloud-infra-desktop (now cloudy-u-desktop) in the same move. The desktop flakes reference them as home-directory paths, never as flake inputs."
+      "doc": "The d* unix apps split out of cloud-unix, which was renamed cloud-infra-desktop (now cloud-me-pub-stack) in the same move. The desktop flakes reference them as home-directory paths, never as flake inputs."
     },
     {
       "name": "cloudy-h-webapps-mob",

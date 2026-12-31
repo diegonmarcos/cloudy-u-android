@@ -1,22 +1,22 @@
-cloudy-u-desktop	c3-stored-eddfed7091fb	2026-12-16T09:23:08Z	c3-stored-linux-amd64	c3-stored-linux-amd64.sha256	c3-stored-linux-arm64	c3-stored-linux-arm64.sha256
-cloudy-u-desktop	c3-stored-c5329055b3f7	2026-12-16T08:21:04Z	c3-stored-linux-amd64	c3-stored-linux-amd64.sha256	c3-stored-linux-arm64	c3-stored-linux-arm64.sha256
-cloudy-u-desktop	c3-stored-89d604670f75	2026-12-16T10:00:27Z	c3-stored-linux-amd64	c3-stored-linux-amd64.sha256	c3-stored-linux-arm64	c3-stored-linux-arm64.sha256
-cloudy-u-desktop	c3-stored-80050ebefac4	2026-12-16T09:21:23Z	c3-stored-linux-amd64	c3-stored-linux-amd64.sha256	c3-stored-linux-arm64	c3-stored-linux-arm64.sha256
-cloudy-u-desktop	c3-stored-0391eb6864fb	2026-12-16T09:21:36Z	c3-stored-linux-amd64	c3-stored-linux-amd64.sha256	c3-stored-linux-arm64	c3-stored-linux-arm64.sha256
-cloudy-u-desktop	c3-store-app-f9ff1ece9bca	2026-12-16T08:21:10Z	c3-store-app-linux-amd64	c3-store-app-linux-amd64.sha256	c3-store_0.1.0_amd64.AppImage	c3-store_0.1.0_amd64.AppImage.sha256	c3-store_0.1.0_amd64.deb	c3-store_0.1.0_amd64.deb.sha256
-cloudy-u-desktop	my-watchdog-latest	2026-08-25T06:57:58Z	my-watchdog	my-watchdog-aarch64	my-watchdog-x86_64
-cloudy-u-desktop	my-webserver-latest	2026-08-18T12:30:48Z	my-webserver-aarch64	my-webserver-x86_64
-cloudy-u-desktop	my-konsole-iso-latest	2026-08-18T17:18:20Z	my-konsole-iso.sha256	my-konsole.iso.part00	my-konsole.iso.part01
-cloudy-u-desktop	httpd-web-server-json-md-eruda-latest	2026-08-07T12:37:59Z	httpd-web-server-json-md-eruda-aarch64	httpd-web-server-json-md-eruda-x86_64
-cloudy-u-desktop	my-browser-rust-chromium-latest	2026-07-17T07:20:04Z	my-browser-rust-chromium-linux-x86_64.tar.gz
-cloudy-u-desktop	my-ai-latest	2026-07-16T14:39:31Z	my-ai	my-ai-aarch64	my-ai-dash	my-ai-dash-aarch64	my-ai-dash-x86_64	my-ai-gui	my-ai-gui-x86_64	my-ai-gui_0.1.0_amd64.deb	my-ai-x86_64
-cloudy-u-desktop	hm-nixcache	2026-07-11T22:56:27Z
-cloudy-u-desktop	my-browser-latest	2026-07-09T11:50:10Z	my-browser-qute-x86_64.gz	my-browser-x86_64.gz
-cloudy-u-desktop	my-konsole-latest	2026-07-08T13:00:31Z	agentic-ui-dist.tar.gz	my-konsole	my-konsole-dash	my-konsole-engine-aarch64	my-konsole_0.1.0_amd64.deb
-cloudy-u-desktop	qute-standalone-latest	2026-07-03T16:51:02Z	qutebrowser-standalone.tar.gz
-cloudy-u-desktop	cloud-terminal-latest	2026-07-02T22:27:06Z	cloud-terminal	cloud-terminal_1.0.0_amd64.deb
-cloudy-u-desktop	latest	2026-06-03T14:14:27Z	cloud-terminal.tar.zst	cloud-terminal.version
-cloudy-u-desktop	octocode-0.12.2-hf	2026-03-24T12:47:35Z	octocode-0.12.2-huggingface-x86_64-linux-nixos.tar.gz
+cloud-me-pub-stack	c3-stored-eddfed7091fb	2026-12-16T09:23:08Z	c3-stored-linux-amd64	c3-stored-linux-amd64.sha256	c3-stored-linux-arm64	c3-stored-linux-arm64.sha256
+cloud-me-pub-stack	c3-stored-c5329055b3f7	2026-12-16T08:21:04Z	c3-stored-linux-amd64	c3-stored-linux-amd64.sha256	c3-stored-linux-arm64	c3-stored-linux-arm64.sha256
+cloud-me-pub-stack	c3-stored-89d604670f75	2026-12-16T10:00:27Z	c3-stored-linux-amd64	c3-stored-linux-amd64.sha256	c3-stored-linux-arm64	c3-stored-linux-arm64.sha256
+cloud-me-pub-stack	c3-stored-80050ebefac4	2026-12-16T09:21:23Z	c3-stored-linux-amd64	c3-stored-linux-amd64.sha256	c3-stored-linux-arm64	c3-stored-linux-arm64.sha256
+cloud-me-pub-stack	c3-stored-0391eb6864fb	2026-12-16T09:21:36Z	c3-stored-linux-amd64	c3-stored-linux-amd64.sha256	c3-stored-linux-arm64	c3-stored-linux-arm64.sha256
+cloud-me-pub-stack	c3-store-app-f9ff1ece9bca	2026-12-16T08:21:10Z	c3-store-app-linux-amd64	c3-store-app-linux-amd64.sha256	c3-store_0.1.0_amd64.AppImage	c3-store_0.1.0_amd64.AppImage.sha256	c3-store_0.1.0_amd64.deb	c3-store_0.1.0_amd64.deb.sha256
+cloud-me-pub-stack	my-watchdog-latest	2026-08-25T06:57:58Z	my-watchdog	my-watchdog-aarch64	my-watchdog-x86_64
+cloud-me-pub-stack	my-webserver-latest	2026-08-18T12:30:48Z	my-webserver-aarch64	my-webserver-x86_64
+cloud-me-pub-stack	my-konsole-iso-latest	2026-08-18T17:18:20Z	my-konsole-iso.sha256	my-konsole.iso.part00	my-konsole.iso.part01
+cloud-me-pub-stack	httpd-web-server-json-md-eruda-latest	2026-08-07T12:37:59Z	httpd-web-server-json-md-eruda-aarch64	httpd-web-server-json-md-eruda-x86_64
+cloud-me-pub-stack	my-browser-rust-chromium-latest	2026-07-17T07:20:04Z	my-browser-rust-chromium-linux-x86_64.tar.gz
+cloud-me-pub-stack	my-ai-latest	2026-07-16T14:39:31Z	my-ai	my-ai-aarch64	my-ai-dash	my-ai-dash-aarch64	my-ai-dash-x86_64	my-ai-gui	my-ai-gui-x86_64	my-ai-gui_0.1.0_amd64.deb	my-ai-x86_64
+cloud-me-pub-stack	hm-nixcache	2026-07-11T22:56:27Z
+cloud-me-pub-stack	my-browser-latest	2026-07-09T11:50:10Z	my-browser-qute-x86_64.gz	my-browser-x86_64.gz
+cloud-me-pub-stack	my-konsole-latest	2026-07-08T13:00:31Z	agentic-ui-dist.tar.gz	my-konsole	my-konsole-dash	my-konsole-engine-aarch64	my-konsole_0.1.0_amd64.deb
+cloud-me-pub-stack	qute-standalone-latest	2026-07-03T16:51:02Z	qutebrowser-standalone.tar.gz
+cloud-me-pub-stack	cloud-terminal-latest	2026-07-02T22:27:06Z	cloud-terminal	cloud-terminal_1.0.0_amd64.deb
+cloud-me-pub-stack	latest	2026-06-03T14:14:27Z	cloud-terminal.tar.zst	cloud-terminal.version
+cloud-me-pub-stack	octocode-0.12.2-hf	2026-03-24T12:47:35Z	octocode-0.12.2-huggingface-x86_64-linux-nixos.tar.gz
 cloudy-u-linux	my-webserver-7e4ca570	2026-10-28T17:27:55Z	my-webserver-aarch64	my-webserver-x86_64
 cloudy-u-linux	my-webserver-e8060157	2026-10-22T15:16:57Z	my-webserver-aarch64	my-webserver-x86_64
 cloudy-u-linux	my-webserver-6ccf42aa	2026-10-22T12:47:02Z	my-webserver-aarch64	my-webserver-x86_64

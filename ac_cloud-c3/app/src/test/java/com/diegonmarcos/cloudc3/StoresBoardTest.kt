@@ -355,7 +355,7 @@ class StoresBoardTest {
         val flow = OrchFlow.parse(File(appDir(), "data/orch_flow.json").readText())
         val declaredRepos = (kotlinx.serialization.json.Json.parseToJsonElement(File(appDir(), "data/repos_declared.json").readText()) as kotlinx.serialization.json.JsonObject)["repos"]
             .let { it as kotlinx.serialization.json.JsonArray }.map { ((it as kotlinx.serialization.json.JsonObject)["name"] as kotlinx.serialization.json.JsonPrimitive).content }.toSet()
-        assertTrue("the declared commit repos are the owner's six", flow.commitRepos.containsAll(listOf("cloudy-u-android", "cloudy-t-infra", "cloudy-u-containers", "cloudy-u-desktop", "cloudy-h-webapps-mob", "cloud-me-pvt-tasks")))
+        assertTrue("the declared commit repos are the owner's six", flow.commitRepos.containsAll(listOf("cloudy-u-android", "cloudy-t-infra", "cloudy-u-containers", "cloud-me-pub-stack", "cloudy-h-webapps-mob", "cloud-me-pvt-tasks")))
         assertEquals("every commit repo is a repo of the registry", emptyList<String>(), flow.commitRepos.filter { it !in declaredRepos })
         val reads = flow.commitRepos.associate { StoresBoard.commits(it, 1, flow.commitPageSize) to Read(commitsJson(it.take(3) + "aaa"), now) }
         val b = StoresBoard.commitsBoard(reads, null, now, flow.commitRepos, 1, flow.commitPageSize, flow.commitPagesMax)

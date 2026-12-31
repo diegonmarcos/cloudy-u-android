@@ -13,7 +13,7 @@ import yaml
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 APPS = os.path.join(HERE, "..", "..")
-WEB_REPOS = ("cloudy-u-android", "cloudy-u-desktop", "cloudy-h-webapps-mob", "cloudy-h-webapps-desk")
+WEB_REPOS = ("cloudy-u-android", "cloud-me-pub-stack", "cloudy-h-webapps-mob", "cloudy-h-webapps-desk")
 BOT = re.compile(r"reconcile|render|regen|configs-sync|bump-pages")
 DAGU = re.compile(r"idle|deploy|sync|notif")
 

@@ -62,8 +62,8 @@
         "cloud-u-android": "cloudy-u-android",
         "cloud-android": "cloudy-u-android",
         "cloud-t-infra": "cloudy-t-infra",
-        "cloud-infra-desktop": "cloudy-u-desktop",
-        "cloud-unix": "cloudy-u-desktop",
+        "cloud-infra-desktop": "cloud-me-pub-stack",
+        "cloud-unix": "cloud-me-pub-stack",
         "cloud-h-webapps": "cloudy-h-webapps-mob",
         "cloud-webapps": "cloudy-h-webapps-mob",
         "cloudy-h-webapps": "cloudy-h-webapps-mob"

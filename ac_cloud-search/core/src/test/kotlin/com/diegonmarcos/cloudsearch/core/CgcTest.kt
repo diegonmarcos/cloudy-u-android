@@ -28,7 +28,7 @@ class CgcTest {
         // The cgc-pub server accepts exactly these (cloudy-u-containers cloud-cgc-pub-mcp: index_repos minus private_repos); any other name is refused.
         assertEquals(
             listOf(
-                "cloudy-u-android", "cloudy-u-containers", "cloudy-t-infra", "cloudy-u-desktop", "cloudy-u-linux", "cloudy-u-containers_cgc",
+                "cloudy-u-android", "cloudy-u-containers", "cloudy-t-infra", "cloud-me-pub-stack", "cloudy-u-linux", "cloudy-u-containers_cgc",
                 "cloudy-h-webapps-mob", "cloudy-h-webapps-desk", "cloud-me-pub-shared", "cloud-me-pub-profiles-prf-prs", "cloud-me-pub-profiles-_lnktree",
                 "cloud-me-pub-profiles-leaf.y", "cloud-me-pub-profiles-nexus.z", "cloud-me-pub-profiles-stark.x", "_git-repos-master",
                 "Projects-endeavours", "z-archived_Projects-labtools", "CG-circus", "CG-galaxy",

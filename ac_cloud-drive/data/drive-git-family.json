@@ -42,8 +42,8 @@
    "notes": "Infrastructure declarations, keys, CI"
   },
   {
-   "name": "cloudy-u-desktop",
-   "label": "cloudy-u-desktop",
+   "name": "cloud-me-pub-stack",
+   "label": "cloud-me-pub-stack",
    
    "notes": "Desktop-NixOS twin of the cloud"
   },

@@ -52,13 +52,13 @@
    "renamed_from": ["cloud-infra", "cloud-t-infra"]
   },
   {
-   "name": "cloudy-u-desktop",
-   "label": "cloudy-u-desktop",
+   "name": "cloud-me-pub-stack",
+   "label": "cloud-me-pub-stack",
    "github_owner": "diegonmarcos",
    "gitea_owner": "diego",
    "public": true,
    "notes": "Desktop-NixOS twin of the cloud",
-   "renamed_from": ["cloud-infra-desktop", "cloud-u-desktop"]
+   "renamed_from": ["cloud-infra-desktop", "cloud-u-desktop","cloudy-u-desktop"]
   },
   {
    "name": "cloudy-u-android",

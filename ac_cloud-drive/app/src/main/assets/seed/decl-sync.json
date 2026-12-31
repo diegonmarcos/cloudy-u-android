@@ -1624,7 +1624,7 @@
       "names": [
         "cloudy-___",
         "cloudy-t-infra",
-        "cloudy-u-desktop",
+        "cloud-me-pub-stack",
         "cloudy-u-android",
         "cloudy-u-containers",
         "cloudy-u-linux",
@@ -1783,8 +1783,8 @@
         "caption": "cloudy-u-containers"
       },
       {
-        "repo": "cloudy-u-desktop",
-        "caption": "cloudy-u-desktop"
+        "repo": "cloud-me-pub-stack",
+        "caption": "cloud-me-pub-stack"
       },
       {
         "repo": "cloudy-u-linux",

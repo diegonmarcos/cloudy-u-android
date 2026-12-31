@@ -268,7 +268,7 @@
    "user-ai_hermes-agent/src/test-mcp-contract.sh": 1,
    "user-comm_tools-stalwart/src/scripts/fix-inbox-membership.py": 1
   },
-  "cloudy-u-desktop": {
+  "cloud-me-pub-stack": {
    ".github/workflows/leak-scan.yml": 1,
    ".github/workflows/meta-lint.yml": 1,
    ".github/workflows/ship-builders.yml": 1,

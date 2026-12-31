@@ -34,7 +34,7 @@ mut "Cloud C3 renames a project" "${ED}ed('ac_cloud-c3/build.json', 'Cloudy-Linu
 # JSON-aware: only the block the generator reads (ui.projects_nav) is edited; the same repo name elsewhere in the file feeds nothing here
 mut "Cloud C3 adds a repo view" 'import json,sys
 p=sys.argv[1]+"/ac_cloud-c3/build.json"; d=json.load(open(p,encoding="utf-8")); n=json.dumps(d["ui"]["projects_nav"],ensure_ascii=False); assert "cloudy-u-linux" in n
-d["ui"]["projects_nav"]=json.loads(n.replace("cloudy-u-linux","cloudy-u-desktop",1)); json.dump(d,open(p,"w",encoding="utf-8"),ensure_ascii=False)' DRIFT
+d["ui"]["projects_nav"]=json.loads(n.replace("cloudy-u-linux","cloud-me-pub-stack",1)); json.dump(d,open(p,"w",encoding="utf-8"),ensure_ascii=False)' DRIFT
 mut "the row is edited by hand" "${ED}ed('ac_cloud-me/build.json', 'Cloudy-Android', 'SuperApp')" DRIFT
 mut "a page file is edited by hand" "${ED}ed('ac_cloud-me/data/ui/lnktree/pj-unix/pj-unix-cloudme.json', 'cloud-me-___', 'cloud-me')" DRIFT
 mut "a link entry is edited by hand" "${ED}ed('ac_cloud-me/data/web/me-links.json', '\"label\": \"Cloudy-C3\"', '\"label\": \"Cloudy\"')" DRIFT

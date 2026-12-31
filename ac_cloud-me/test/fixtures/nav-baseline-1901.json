@@ -5411,7 +5411,7 @@
     "/0/links/0/target=\"https://github.com/diegonmarcos/cloudy-u-android\"",
     "/0/links/1/icon=\"computer\"",
     "/0/links/1/label=\"Desktop\"",
-    "/0/links/1/target=\"https://github.com/diegonmarcos/cloudy-u-desktop\"",
+    "/0/links/1/target=\"https://github.com/diegonmarcos/cloud-me-pub-stack\"",
     "/0/links/2/icon=\"cloud\"",
     "/0/links/2/label=\"Infra\"",
     "/0/links/2/target=\"https://github.com/diegonmarcos/cloudy-t-infra\"",
@@ -5434,7 +5434,7 @@
     "https://github.com/diegonmarcos/cloudy-t-infra",
     "https://github.com/diegonmarcos/cloudy-u-android",
     "https://github.com/diegonmarcos/cloudy-u-containers",
-    "https://github.com/diegonmarcos/cloudy-u-desktop"
+    "https://github.com/diegonmarcos/cloud-me-pub-stack"
    ]
   },
   "buro/android": {
@@ -5481,7 +5481,7 @@
     "/0/links/0/target=\"https://github.com/diegonmarcos/cloudy-t-infra\"",
     "/0/links/1/icon=\"computer\"",
     "/0/links/1/label=\"NixOS\"",
-    "/0/links/1/target=\"https://github.com/diegonmarcos/cloudy-u-desktop\"",
+    "/0/links/1/target=\"https://github.com/diegonmarcos/cloud-me-pub-stack\"",
     "/0/links/2/icon=\"settings\"",
     "/0/links/2/label=\"Nix-HM\"",
     "/0/links/2/target=\"https://github.com/diegonmarcos/cloudy-u-linux\"",
@@ -5491,7 +5491,7 @@
    "urls": [],
    "targets": [
     "https://github.com/diegonmarcos/cloudy-t-infra",
-    "https://github.com/diegonmarcos/cloudy-u-desktop",
+    "https://github.com/diegonmarcos/cloud-me-pub-stack",
     "https://github.com/diegonmarcos/cloudy-u-linux"
    ]
   },

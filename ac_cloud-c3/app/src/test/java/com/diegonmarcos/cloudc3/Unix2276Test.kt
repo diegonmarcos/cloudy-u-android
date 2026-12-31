@@ -38,7 +38,7 @@ class Unix2276Test {
     @Test
     fun `the new projects open their repositories`() {
         val cp = ContainerProjects.parse(File(appDir(), "data/container_projects.json").readText(), File(appDir(), "data/repos_declared.json").readText())
-        for ((id, repos) in listOf("webapps" to listOf("cloudy-h-webapps-mob", "cloudy-h-webapps-desk"), "linux" to listOf("cloudy-u-linux", "cloudy-u-desktop"))) {
+        for ((id, repos) in listOf("webapps" to listOf("cloudy-h-webapps-mob", "cloudy-h-webapps-desk"), "linux" to listOf("cloudy-u-linux", "cloud-me-pub-stack"))) {
             val readme = ProjectsNav.obj(index["prj-unix-${id}_readme"], "readme")
             assertEquals("https://github.com/diegonmarcos/" + repos.first(), ProjectsNav.str(readme, "repo"))
             assertEquals(repos.sorted(), cp.repos.filter { r -> r.attached.any { it.project == "pj-unix-$id" } }.map { it.name }.sorted())

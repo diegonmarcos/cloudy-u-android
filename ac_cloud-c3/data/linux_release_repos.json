@@ -4,7 +4,7 @@
   "cloudy-t-infra": [
    "vm-pilotd-test.yml"
   ],
-  "cloudy-u-desktop": [
+  "cloud-me-pub-stack": [
    "c3-store.yml",
    "ship-cloud-terminal.yml"
   ],

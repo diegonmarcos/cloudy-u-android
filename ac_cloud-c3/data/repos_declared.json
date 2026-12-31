@@ -325,7 +325,7 @@
    ]
   },
   {
-   "name": "cloudy-u-desktop",
+   "name": "cloud-me-pub-stack",
    "project": "pj-unix-cloudy",
    "group": "Repos",
    "category": "Linux",
@@ -333,10 +333,10 @@
    "visibility": "pub",
    "default_branch": "",
    "pages_url": "",
-   "github_url": "https://github.com/diegonmarcos/cloudy-u-desktop",
+   "github_url": "https://github.com/diegonmarcos/cloud-me-pub-stack",
    "lfs": false,
    "role": "repo",
-   "github": "cloudy-u-desktop",
+   "github": "cloud-me-pub-stack",
    "attached": [
     {
      "project": "pj-unix-cloudy",

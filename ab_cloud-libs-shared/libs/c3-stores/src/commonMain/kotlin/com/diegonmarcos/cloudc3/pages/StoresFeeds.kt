@@ -188,7 +188,7 @@ object StoresTickets {
     }
 
     /** The repositories whose workflow runs the page reads (the same reads as Stores > Workflows). */
-    val RUN_REPOS = listOf("cloudy-u-android", "cloudy-u-containers", "cloudy-t-infra", "cloudy-u-desktop", "cloudy-u-linux")
+    val RUN_REPOS = listOf("cloudy-u-android", "cloudy-u-containers", "cloudy-t-infra", "cloud-me-pub-stack", "cloudy-u-linux")
     val RUN_KEYS = RUN_REPOS.map { StoresBoard.ghRuns(it) }
 
     const val DOING_LIMIT_S = 3 * 86_400L
