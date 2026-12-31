@@ -664,9 +664,6 @@
      "netflix.com",
      "spotify.com"
     ],
-    "fallback_fonts": [
-     "../ac_cloud-wallet/web-fonts/NotoEmoji.ttf"
-    ],
     "testers": [
      "test-browser-web.sh"
     ],
@@ -681,8 +678,7 @@
      "../ac_cloud-me/data",
      "../ab_cloud-libs-shared/libs/repos/repos-github.sot.json",
      "data",
-     "app/src/main/res/values/colors.xml",
-     "../ac_cloud-wallet/web-fonts"
+     "app/src/main/res/values/colors.xml"
     ],
     "serve_path": "/cloud-web/apps/cloud-browser/"
    },
@@ -709,7 +705,8 @@
     ],
     "inputs": [
      "data",
-     "../ab_cloud-libs-shared/libs/fleet-data-client/src/main/java/com/diegonmarcos/superapp/fleetdata/MlCatalog.kt"
+     "../ab_cloud-libs-shared/libs/fleet-data-client/src/main/java/com/diegonmarcos/superapp/fleetdata/MlCatalog.kt",
+     "../ab_cloud-libs-shared/libs/c3-stores/src"
     ],
     "walk": [
      "home",
@@ -740,6 +737,29 @@
      "stores_wasm",
      "stores_bin_apk",
      "obs_logs",
+     "analytics",
+     "ops_health_summary",
+     "ops_health_infra_overview",
+     "ops_health_infra_host",
+     "ops_health_infra_consumers",
+     "ops_health_infra_profiler",
+     "ops_health_network_topology",
+     "ops_health_network_paths",
+     "ops_health_network_layers",
+     "ops_health_network_profiler",
+     "ops_health_stores",
+     "ops_health_webs",
+     "ops_health_apps",
+     "ops_health_containers",
+     "ops_health_sec",
+     "ops_health_engines",
+     "net_health_containers",
+     "alerts_apps",
+     "alerts_websites",
+     "alerts_infra",
+     "alerts_network",
+     "alerts_stores",
+     "alerts_obsv",
      "agi_healing_system",
      "agi_healing_watchdog",
      "agi_morpheus_workflows",
@@ -763,6 +783,8 @@
      "stores_images",
      "stores_bin",
      "general",
+     "build",
+     "source",
      "about"
     ],
     "docs": {
@@ -851,7 +873,7 @@
    "landing": "https://diegonmarcos.github.io/c__Cloud/",
    "apk": "cloud-camera",
    "web": {
-    "_doc": "#2490 the web build is the :shared Kotlin Multiplatform module (AGP 9 keeps it out of the application module): the WASM-MANAGED job of ship-cloud-camera.yml builds it from the same commit as the APK. It draws the camera's modes and option categories from this file and res/xml/camera_options.xml over getUserMedia and MediaRecorder; captures stay in the browser's private storage. gradle_args: libs:platform pairs com.android.library with Kotlin Multiplatform, which AGP 9 accepts only with the legacy DSL; record-verification.yml records with the same two flags.",
+    "_doc": "#2490 the web build is the :shared Kotlin Multiplatform module (AGP 9 keeps it out of the application module): the WASM-MANAGED job of ship-cloud-camera.yml builds it from the same commit as the APK. It draws the camera's modes and option categories from this file and res/xml/camera_options.xml over getUserMedia and MediaRecorder; captures stay in the browser's private storage.",
     "kind": "wasm",
     "module": ":shared",
     "host": "ubuntu-latest",
@@ -860,10 +882,6 @@
     "gh_asset": "Cloud-Camera.wasm.zip",
     "portal_slug": "cloud-camera",
     "size_budget_mb": 20,
-    "gradle_args": [
-     "-Pandroid.newDsl=false",
-     "-Pandroid.builtInKotlin=false"
-    ],
     "testers": [
      "test-camera-web.sh"
     ],
@@ -885,7 +903,7 @@
    "landing": "https://diegonmarcos.github.io/c__Cloud/",
    "apk": "cloud-canvas",
    "web": {
-    "_doc": "#2490 the web build is this app's own Kotlin Multiplatform module: the WASM-MANAGED job of ship-cloud-canvas.yml runs <module>:wasmJsBrowserDistribution from the same commit as the APK and publishes gh_asset. Board and Painter are not in the page yet and say so.",
+    "_doc": "#2490 the web build is this app's own Kotlin Multiplatform module: the WASM-MANAGED job of ship-cloud-canvas.yml runs <module>:wasmJsBrowserDistribution from the same commit as the APK and publishes gh_asset. Board and Painter are the same Compose pages as the APK's, saved in IndexedDB.",
     "kind": "wasm",
     "module": ":app",
     "host": "ubuntu-latest",
@@ -909,13 +927,26 @@
      ]
     },
     "walk_extra": [
-     "ai"
+     "ai",
+     "general",
+     "notifications",
+     "cache",
+     "storage",
+     "backup",
+     "export",
+     "perms",
+     "privacy",
+     "update",
+     "health",
+     "about"
     ],
     "docs": {
      "ui.sections": "build.json::ui.sections",
      "ui.bottom_nav": "build.json::ui.bottom_nav",
      "ui.default_section": "build.json::ui.default_section",
-     "audio.default_engine": "build.json::audio.default_engine"
+     "audio.default_engine": "build.json::audio.default_engine",
+     "audio.soundfont": "app/src/main/assets/soundfont/soundfont.json",
+     "audio.soundfont.web_url": "build.json::audio.soundfont.web_url"
     },
     "serve_path": "/cloud-web/apps/cloud-canvas/"
    },
@@ -980,15 +1011,119 @@
   },
   {
    "domain": "cloud-drive.diegonmarcos.com",
-   "landing_only": true,
+   "upstream": "https://diegonmarcos.github.io",
    "landing": "https://diegonmarcos.github.io/c__Cloud/",
    "apk": "cloud-drive",
    "web": {
-    "kind": "none",
-    "dir": "web",
-    "reason": "#2463: the web bridge is deleted (owner order); this app is listed in WebApps again when its Kotlin Multiplatform module builds its own wasm."
+    "_doc": "#2490 the web build is this app's own Kotlin Multiplatform module: the WASM-MANAGED job of its Ship runs :app:wasmJsBrowserDistribution from the same commit as the APK and publishes gh_asset. The pages the APK and the page share are commonMain or the fleet's shared libs (runtime/WebCoverage names them; the lists are read at runtime, web.runtime); every other page needs the phone and is named in web.unavailable.",
+    "kind": "wasm",
+    "module": ":app",
+    "host": "ubuntu-latest",
+    "entry": "index.html",
+    "artifact": "Cloud-Drive.wasm.zip",
+    "gh_asset": "Cloud-Drive.wasm.zip",
+    "portal_slug": "cloud-drive",
+    "size_budget_mb": 25,
+    "unavailable": [
+     {
+      "page": "local",
+      "seam": "FILES",
+      "reason": "This page browses and changes the files of the phone's storage, which a web page cannot reach."
+     },
+     {
+      "page": "overview",
+      "seam": "STORAGE",
+      "reason": "This page measures the phone's volumes, apps and recent files."
+     },
+     {
+      "page": "local_apps",
+      "seam": "PACKAGES",
+      "reason": "This page lists the apps installed on the phone and what each one stores."
+     },
+     {
+      "page": "local_data",
+      "seam": "FILES",
+      "reason": "This page scans the phone's storage and ranks what takes the space."
+     },
+     {
+      "page": "editor",
+      "seam": "FILES",
+      "reason": "The editor opens and saves files of the phone's storage."
+     },
+     {
+      "page": "folders",
+      "seam": "SYNC_ENGINE",
+      "reason": "Folder sync runs on the phone: the pairs, their engine and their history live there."
+     },
+     {
+      "page": "agents",
+      "seam": "BACKGROUND",
+      "reason": "The agents run as background jobs of the phone over its own files."
+     },
+     {
+      "page": "fuse",
+      "seam": "FUSE",
+      "reason": "Mounting a remote needs the phone's mount helper; a browser mounts nothing."
+     },
+     {
+      "page": "drive",
+      "seam": "APP_SETTINGS",
+      "reason": "These are the installed app's own settings, kept on the phone."
+     },
+     {
+      "page": "git",
+      "seam": "KEYSTORE",
+      "reason": "Git sign-ins and host settings are kept in the phone's keystore and app storage."
+     },
+     {
+      "page": "webserver",
+      "seam": "PACKAGES",
+      "reason": "This page opens Cloud C3 WebServer, another app of the phone."
+     }
+    ],
+    "testers": [
+     "test-drive-web.sh"
+    ],
+    "inputs": [
+     "../1_cicd/src/data/debug-ports.json",
+     "../ab_cloud-libs-shared/libs/ai/src/main/assets",
+     "../aa_cloud-superapp/data/fleet-endpoints.json"
+    ],
+    "ai": {
+     "_doc": "The browser chat's gateway: the named service's browser_url in the fleet declaration. The page holds no key: the edge checks the fleet bearer the person gave the page.",
+     "gateway_service": "ai-gateway",
+     "chat_path": "/v1/chat/completions"
+    },
+    "runtime": {
+     "_doc": "#2490 the lists the public page does not bake: read at runtime over the named service's public leg with the fleet bearer the browser holds; signed out, nothing is asked. path is relative to that leg, {dataset} one of datasets. A dataset the service does not serve reads as such on the page.",
+     "service": "cloud-me-api",
+     "path": "/me/config/{dataset}",
+     "datasets": {
+      "connections": "drive-connections",
+      "remotes": "drive-remotes",
+      "repos": "drive-repos"
+     }
+    },
+    "words": {
+     "_doc": "The page's own sentences (the APK draws none of them).",
+     "loading": "Reading the list",
+     "signed_out": "Signed out. The fleet sign-in happens in Cloud Me; this browser holds no fleet bearer, so nothing private was asked for.",
+     "failed": "Not read",
+     "actions": "The actions on this list are in the Android app only for now.",
+     "fsync_account": "Server keys and hosts are held by Cloud Account on the phone; the page reads the declared list only.",
+     "about_mesh": "mesh address: read it in the Android app",
+     "ai_agents": "Agent picker: Android app only, the gateway accepts no agent header from a web page."
+    },
+    "docs": {
+     "asset:ai/ai-design.json": "../ab_cloud-libs-shared/libs/ai/src/main/assets/ai/ai-design.json",
+     "asset:ai/ai-tasks.json": "../ab_cloud-libs-shared/libs/ai/src/main/assets/ai/ai-tasks.json",
+     "asset:ai/ai-catalogue.json": "../ab_cloud-libs-shared/libs/ai/src/main/assets/ai/ai-catalogue.json",
+     "asset:ai/model-tabs.json": "../ab_cloud-libs-shared/libs/ai/src/main/assets/ai/model-tabs.json",
+     "asset:ai/models-snapshot.json": "../ab_cloud-libs-shared/libs/ai/src/main/assets/ai/models-snapshot.json"
+    },
+    "serve_path": "/cloud-web/apps/cloud-drive/"
    },
-   "comment": "APK cloud-drive: no web target, landing redirect"
+   "comment": "APK cloud-drive: web target wasm bundle cloud-drive (Authelia-gated)"
   },
   {
    "domain": "cloud-gallery.diegonmarcos.com",
@@ -1031,43 +1166,6 @@
     "reason": "#2463: the web bridge is deleted (owner order); this app is listed in WebApps again when its Kotlin Multiplatform module builds its own wasm."
    },
    "comment": "APK cloud-keyboard: no web target, landing redirect"
-  },
-  {
-   "domain": "cloud-kg-store.diegonmarcos.com",
-   "upstream": "https://diegonmarcos.github.io",
-   "landing": "https://diegonmarcos.github.io/c__Cloud/",
-   "apk": "cloud-kg-store",
-   "web": {
-    "_doc": "#2490 the web build is this app's own Kotlin Multiplatform module: the WASM-MANAGED job of its Ship runs :app:wasmJsBrowserDistribution from the same commit as the APK and publishes gh_asset. The shell and every page are the APK's commonMain; the fleet services and Cloud Search's sources are called with fetch (public route with the session; a browser page cannot call the mesh over plain http), Me reads the declared repository from me_raw, and only the installed-apps index needs the phone.",
-    "kind": "wasm",
-    "module": ":app",
-    "host": "ubuntu-latest",
-    "entry": "index.html",
-    "artifact": "Cloud-KG-Store.wasm.zip",
-    "gh_asset": "Cloud-KG-Store.wasm.zip",
-    "portal_slug": "cloud-kg-store",
-    "size_budget_mb": 25,
-    "kg_url": "https://raw.githubusercontent.com/diegonmarcos/cloudy-u-android/main/data/fleet/app/com.diegonmarcos.cloudkgstore/kg.json",
-    "me_raw": "https://raw.githubusercontent.com/{owner}/{repo}/{ref}/{entry}",
-    "docs": {
-     "ui.sections": "build.json::ui.sections",
-     "ui.bottom_nav": "build.json::ui.bottom_nav",
-     "ui.default_section": "build.json::ui.default_section"
-    },
-    "inputs": [
-     "../ac_cloud-search/build.json",
-     "../ac_cloud-search/core/src/commonMain",
-     "../ac_cloud-search/core/src/wasmJsMain",
-     "../ab_cloud-libs-shared/libs/ai/src/commonMain",
-     "../ab_cloud-libs-shared/libs/ai/src/wasmJsMain",
-     "../ab_cloud-libs-shared/libs/ai/src/main/assets",
-     "../ab_cloud-libs-shared/libs/model-catalogue/src/main/assets",
-     "../aa_cloud-superapp/data/fleet-endpoints.json",
-     "../1_cicd/src/data/debug-ports.json"
-    ],
-    "serve_path": "/cloud-web/apps/cloud-kg-store/"
-   },
-   "comment": "APK cloud-kg-store: web target wasm bundle cloud-kg-store (Authelia-gated)"
   },
   {
    "domain": "cloud-mail.diegonmarcos.com",
@@ -1150,24 +1248,130 @@
       "data/web/geo-stats.html",
       "data/web/geo-timeline.html",
       "data/web/repos-explorer.html",
-      "data/web/repos-explorer.json",
       "data/web/repos-tree.html"
-     ],
-     "web/geo-img": [
-      "data/web/geo-img"
      ],
      "repos": [
       "data/repos/repos.outline.json"
+     ],
+     "health": [
+      "data/health/health_home.json",
+      "data/health/health_formulas.json",
+      "data/health/health_plan.json",
+      "data/health/health_workout.json"
      ],
      "web/trackers": [
       "data/web/trackers"
      ]
     },
+    "remote_images": {
+     "_doc": "#2490 size budget: the APK packs data/web/geo-img, the web page does not. The build points the Collections page's photo folder (`var P='geo-img/'`) at `base`, the same folder of this public repository at the commit being built ({ref}), so the photos are read at run time as data. A page that no longer names the folder fails the build.",
+     "page": "web/geo-collections.html",
+     "folder": "data/web/geo-img",
+     "base": "https://raw.githubusercontent.com/diegonmarcos/cloudy-u-android/{ref}/ac_cloud-me/data/web/geo-img/"
+    },
+    "unavailable": [
+     {
+      "page": "acct-providers",
+      "seam": "KEYSTORE",
+      "reason": "This page reads and writes the credential store that only this phone holds, and hands values to the other apps over their IPC doors."
+     },
+     {
+      "page": "acct-keys",
+      "seam": "KEYSTORE",
+      "reason": "This page reads and writes the credential store that only this phone holds, and hands values to the other apps over their IPC doors."
+     },
+     {
+      "page": "acct-tokens",
+      "seam": "KEYSTORE",
+      "reason": "This page reads and writes the credential store that only this phone holds, and hands values to the other apps over their IPC doors."
+     },
+     {
+      "page": "acct-grants",
+      "seam": "KEYSTORE",
+      "reason": "This page reads and writes the credential store that only this phone holds, and hands values to the other apps over their IPC doors."
+     },
+     {
+      "page": "acct-import",
+      "seam": "FILES",
+      "reason": "This page reads and writes the credential store that only this phone holds, and hands values to the other apps over their IPC doors."
+     },
+     {
+      "page": "backup",
+      "seam": "FILES",
+      "reason": "The encrypted backup is written to a drive or folder picked on the phone, with a key held in the phone's Keystore."
+     },
+     {
+      "page": "ha-backup",
+      "seam": "FILES",
+      "reason": "The encrypted backup is written to a drive or folder picked on the phone, with a key held in the phone's Keystore."
+     },
+     {
+      "page": "devices-mesh",
+      "seam": "IPC",
+      "reason": "This page works on this phone and its peers: it reads the fleet's devices through the phone's own network and the credential store on it."
+     },
+     {
+      "page": "devices-peer-control",
+      "seam": "IPC",
+      "reason": "This page works on this phone and its peers: it reads the fleet's devices through the phone's own network and the credential store on it."
+     },
+     {
+      "page": "devices-backup",
+      "seam": "IPC",
+      "reason": "This page works on this phone and its peers: it reads the fleet's devices through the phone's own network and the credential store on it."
+     },
+     {
+      "page": "devices-setup",
+      "seam": "IPC",
+      "reason": "This page works on this phone and its peers: it reads the fleet's devices through the phone's own network and the credential store on it."
+     },
+     {
+      "page": "connect",
+      "seam": "IPC",
+      "reason": "Connecting a provider runs the sign-in on the phone and asks Cloud Drive and the credential store there which repos the phone reaches."
+     },
+     {
+      "page": "profile-repos",
+      "seam": "IPC",
+      "reason": "This page lists, pulls and clones the repositories Cloud Drive holds on the phone, over the apps' IPC door."
+     },
+     {
+      "page": "sync",
+      "seam": "IPC",
+      "reason": "Syncing writes the declared values into each app on the phone over IPC and reads them back."
+     },
+     {
+      "page": "pf-connect",
+      "seam": "IPC",
+      "reason": "Connecting a provider runs the sign-in on the phone and asks Cloud Drive and the credential store there which repos the phone reaches."
+     },
+     {
+      "page": "pf-repos-all",
+      "seam": "IPC",
+      "reason": "This page lists, pulls and clones the repositories Cloud Drive holds on the phone, over the apps' IPC door."
+     },
+     {
+      "page": "pf-repos-cloudme",
+      "seam": "IPC",
+      "reason": "This page lists, pulls and clones the repositories Cloud Drive holds on the phone, over the apps' IPC door."
+     },
+     {
+      "page": "pf-sync",
+      "seam": "IPC",
+      "reason": "Syncing writes the declared values into each app on the phone over IPC and reads them back."
+     },
+     {
+      "page": "cache",
+      "seam": "STORAGE",
+      "reason": "This page measures and clears what Cloud Me has cached on the phone."
+     }
+    ],
     "testers": [
      "test-me-web.sh"
     ],
     "docs": {
      "sections.json": "build.json::ui.sections",
+     "unavailable.json": "build.json::web.unavailable",
      "bottom_nav.json": "build.json::ui.bottom_nav",
      "lnktree_cache.json": "build.json::ui.lnktree_cache",
      "frame_refused.json": "build.json::web.frame_refused",
@@ -1221,25 +1425,96 @@
   },
   {
    "domain": "cloud-nav.diegonmarcos.com",
-   "landing_only": true,
+   "upstream": "https://diegonmarcos.github.io",
    "landing": "https://diegonmarcos.github.io/c__Cloud/",
    "apk": "cloud-nav",
    "web": {
-    "kind": "none",
-    "reason": "#2463: the web bridge is deleted (owner order); this app is listed in WebApps again when its Kotlin Multiplatform module builds its own wasm."
+    "_doc": "#2490 the web build is this app's own Kotlin Multiplatform module, published from the same commit as the APK: Routes, Navigation and Places over MapLibre GL JS and the declared providers; the pages that read the phone say so.",
+    "kind": "wasm",
+    "module": ":app",
+    "host": "ubuntu-latest",
+    "entry": "index.html",
+    "artifact": "Cloud-Nav.wasm.zip",
+    "gh_asset": "Cloud-Nav.wasm.zip",
+    "portal_slug": "cloud-nav",
+    "size_budget_mb": 20,
+    "testers": [
+     "test-nav-web.sh"
+    ],
+    "walk_controls": {
+     "routes": [
+      0.35,
+      0.62
+     ],
+     "navigation": [
+      0.35,
+      0.55
+     ],
+     "places": [
+      0.35,
+      0.62
+     ]
+    },
+    "walk_scenes": [
+     "routes",
+     "navigation",
+     "places"
+    ],
+    "docs": {
+     "ui.sections": "build.json::ui.sections",
+     "ui.bottom_nav": "build.json::ui.bottom_nav",
+     "ui.default_section": "build.json::ui.default_section",
+     "ui.maps_providers": "build.json::ui.maps_providers",
+     "ui.maps_active": "build.json::ui.maps_active",
+     "ui.search_cache": "build.json::ui.search_cache",
+     "ui.search_choices": "build.json::ui.search_choices",
+     "ui.search_scopes": "build.json::ui.search_scopes",
+     "ui.default_search_scope": "build.json::ui.default_search_scope",
+     "ui.places_categories": "build.json::ui.places_categories",
+     "ui.poi_detail_fields": "build.json::ui.poi_detail_fields",
+     "ui.travel_modes": "build.json::ui.travel_modes",
+     "ui.default_travel_mode": "build.json::ui.default_travel_mode",
+     "ui.routing": "build.json::ui.routing",
+     "ui.cockpit_modes": "build.json::ui.cockpit_modes",
+     "ui.default_cockpit_mode": "build.json::ui.default_cockpit_mode",
+     "ui.map_styles": "build.json::ui.map_styles"
+    },
+    "serve_path": "/cloud-web/apps/cloud-nav/"
    },
-   "comment": "APK cloud-nav: no web target, landing redirect"
+   "comment": "APK cloud-nav: web target wasm bundle cloud-nav (Authelia-gated)"
   },
   {
    "domain": "cloud-news.diegonmarcos.com",
-   "landing_only": true,
+   "upstream": "https://diegonmarcos.github.io",
    "landing": "https://diegonmarcos.github.io/c__Cloud/",
    "apk": "cloud-news",
    "web": {
-    "kind": "none",
-    "reason": "#2463: the web bridge is deleted (owner order); this app is listed in WebApps again when its Kotlin Multiplatform module builds its own wasm."
+    "_doc": "#2490 the web build is this app's own Kotlin Multiplatform module, published from the same commit as the APK. The page does the news engine's work itself over the declarations below (BrowserHost); fleet services are reached with the visitor's session, and a site that refuses cross-site pages is named as such.",
+    "kind": "wasm",
+    "module": ":app",
+    "host": "ubuntu-latest",
+    "entry": "index.html",
+    "artifact": "Cloud-News.wasm.zip",
+    "gh_asset": "Cloud-News.wasm.zip",
+    "portal_slug": "cloud-news",
+    "size_budget_mb": 20,
+    "testers": [
+     "test-news-web.sh"
+    ],
+    "docs": {
+     "ui.sections": "build.json::ui.sections",
+     "ui.bottom_nav": "build.json::ui.bottom_nav",
+     "ui.default_section": "build.json::ui.default_section",
+     "sources": "data/sources.json",
+     "topics": "data/topics.json",
+     "media": "data/media.json",
+     "events": "data/events.json",
+     "event-finder": "data/event-finder.json",
+     "source-decl": "data/source-decl.json"
+    },
+    "serve_path": "/cloud-web/apps/cloud-news/"
    },
-   "comment": "APK cloud-news: no web target, landing redirect"
+   "comment": "APK cloud-news: web target wasm bundle cloud-news (Authelia-gated)"
   },
   {
    "domain": "cloud-notes.diegonmarcos.com",
@@ -1266,14 +1541,48 @@
   },
   {
    "domain": "cloud-search.diegonmarcos.com",
-   "landing_only": true,
+   "upstream": "https://diegonmarcos.github.io",
    "landing": "https://diegonmarcos.github.io/c__Cloud/",
    "apk": "cloud-search",
    "web": {
-    "kind": "none",
-    "reason": "#2463: the web bridge is deleted (owner order); this app is listed in WebApps again when its Kotlin Multiplatform module builds its own wasm."
+    "_doc": "#2502 the web build is this app's own Kotlin Multiplatform module: the WASM-MANAGED job of its Ship runs :app:wasmJsBrowserDistribution from the same commit as the APK and publishes gh_asset. The shell and every page are the APK's commonMain; the fleet services and the search sources are called with fetch (public route with the session; a browser page cannot call the mesh over plain http); an agent run and the installed apps need the phone, and the page says so. Me reads the declared repository from me_raw, the API and Cloud pages the dataset at kg_url.",
+    "kind": "wasm",
+    "module": ":app",
+    "host": "ubuntu-latest",
+    "entry": "index.html",
+    "artifact": "Cloud-Search.wasm.zip",
+    "gh_asset": "Cloud-Search.wasm.zip",
+    "portal_slug": "cloud-search",
+    "kg_url": "https://raw.githubusercontent.com/diegonmarcos/cloudy-u-android/main/data/fleet/app/com.diegonmarcos.cloudsearch/kg.json",
+    "me_raw": "https://raw.githubusercontent.com/{owner}/{repo}/{ref}/{entry}",
+    "size_budget_mb": 25,
+    "ai": {
+     "gateway_service": "ai-gateway"
+    },
+    "_doc_modules": "Modules only the web build compiles (settings.gradle includes them under -Pfleet.wasm=true): libs:platform is the browser's fetch, storage and resources by name; libs:location-client is what libs:platform itself names (as is libs:ui-kit, an APK module since #2502 for libs:git-ui).",
+    "modules": {
+     "libs:platform": "../ab_cloud-libs-shared/libs/platform",
+     "libs:location-client": "../ab_cloud-libs-shared/libs/location-client"
+    },
+    "inputs": [
+     "core/src/commonMain",
+     "core/src/wasmJsMain",
+     "core/src/webExpect",
+     "../ab_cloud-libs-shared/libs/ai/src/commonMain",
+     "../ab_cloud-libs-shared/libs/ai/src/wasmJsMain",
+     "../ab_cloud-libs-shared/libs/ai/src/main/assets",
+     "../ab_cloud-libs-shared/libs/model-catalogue/src/main/assets",
+     "../ab_cloud-libs-shared/libs/platform",
+     "../ab_cloud-libs-shared/libs/ui-kit",
+     "../ab_cloud-libs-shared/libs/bottomnav",
+     "../ab_cloud-libs-shared/libs/ui-nav-bars",
+     "../ab_cloud-libs-shared/web-host",
+     "../aa_cloud-superapp/data/fleet-endpoints.json",
+     "../aa_cloud-superapp/data/constellation-fleet.json"
+    ],
+    "serve_path": "/cloud-web/apps/cloud-search/"
    },
-   "comment": "APK cloud-search: no web target, landing redirect"
+   "comment": "APK cloud-search: web target wasm bundle cloud-search (Authelia-gated)"
   },
   {
    "domain": "cloud-shopping.diegonmarcos.com",
@@ -1400,6 +1709,7 @@
      "../ab_cloud-libs-shared/terminal-pages",
      "../ab_cloud-libs-shared/web-host",
      "../ab_cloud-libs-shared/libs/terminal-core/src/commonMain",
+     "../ab_cloud-libs-shared/libs/platform/src/wasmJsMain/kotlin/com/diegonmarcos/fleet/emoji",
      "../ab_cloud-libs-shared/libs/gitsync/fonts/RobotoMono",
      "app/src/main/res/values",
      "termux-shared/src/main/res/values"
@@ -1481,6 +1791,7 @@
      "../ab_cloud-libs-shared/terminal-pages",
      "../ab_cloud-libs-shared/web-host",
      "../ab_cloud-libs-shared/libs/terminal-core/src/commonMain",
+     "../ab_cloud-libs-shared/libs/platform/src/wasmJsMain/kotlin/com/diegonmarcos/fleet/emoji",
      "../ab_cloud-libs-shared/libs/gitsync/fonts/RobotoMono",
      "app/src/main/res/values",
      "termux-shared/src/main/res/values"
@@ -1610,12 +1921,6 @@
     "walk_extra": [
      "card",
      "qr"
-    ],
-    "fallback_fonts": [
-     "web-fonts/NotoEmoji.ttf"
-    ],
-    "inputs": [
-     "web-fonts"
     ],
     "docs": {
      "ui.sections": "build.json::ui.sections",

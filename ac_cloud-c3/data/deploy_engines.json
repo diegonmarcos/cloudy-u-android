@@ -680,7 +680,12 @@
    "cron": [],
    "hosts": "Releases · GitHub Pages",
    "changes": "PIPELINE/Ship",
-   "source": "cloudy-u-android/.github/workflows/ship-cloud-chat.yml"
+   "source": "cloudy-u-android/.github/workflows/ship-cloud-chat.yml",
+   "dispatch": true,
+   "inputs": {
+    "create_release": "true",
+    "push_oras": "true"
+   }
   },
   {
    "name": "ship-cloud-code",
@@ -826,26 +831,6 @@
    "hosts": "Releases · GitHub Pages",
    "changes": "PIPELINE/Ship",
    "source": "cloudy-u-android/.github/workflows/ship-cloud-keyboard.yml",
-   "dispatch": true,
-   "inputs": {
-    "create_release": "true",
-    "push_oras": "true"
-   }
-  },
-  {
-   "name": "ship-cloud-kg-store",
-   "repo": "cloudy-u-android",
-   "file": "ship-cloud-kg-store.yml",
-   "group": "Ship workflows · cloudy-u-android",
-   "type": "deploys",
-   "kind": "web",
-   "build": true,
-   "deploy": true,
-   "trigger": "dispatch · manual · push",
-   "cron": [],
-   "hosts": "Releases · GitHub Pages",
-   "changes": "PIPELINE/Ship",
-   "source": "cloudy-u-android/.github/workflows/ship-cloud-kg-store.yml",
    "dispatch": true,
    "inputs": {
     "create_release": "true",
