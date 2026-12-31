@@ -185,7 +185,7 @@ class ModelEngineTest {
         assertNull("a topic panel has no /v1 route", Priority.api(fred, dash("yield_curves"), sources, mesh) { true })
     }
 
-    @Test fun aRateLimitedSourceIsKeptForItsDeclaredScheduleEvenThroughARefresh() {
+    @Test fun aRateLimitedSourceIsKeptForItsDeclaredScheduleEvenThroughARefresh() = runBlocking<Unit> {
         var now = 0L
         val inner = Fake { u -> "body-$now-$u" }
         val ff = src("forexfactory")
