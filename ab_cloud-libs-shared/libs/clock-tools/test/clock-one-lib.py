@@ -126,8 +126,10 @@ sec = next((s for s in tasks.get("ui", {}).get("sections", []) if s.get("id") ==
 subs = re.findall(r'"([\w-]+)"', (re.search(r"IDS[^=]*=\s*listOf\(([^)]*)\)", code(read(ROOT, "ab_cloud-libs-shared", "libs", "clock-tools", "core", "src", "commonMain", "kotlin", "com", "diegonmarcos", "clocktools", "ClockSubpages.kt"))) or re.match("()", "")).group(1))
 if not subs or sorted(p.get("id") for p in sec.get("pages", [])) != sorted(subs) or "clock" not in tasks.get("ui", {}).get("bottom_nav", []):
     bad.append("K4 Cloud Tasks' island does not declare the Clock section (build.json::ui.sections[clock], #1964)")
-tapp = code(read(ROOT, "ac_cloud-tasks", "app", "src", "main", "java", "com", "diegonmarcos", "cloudagenda", "ui", "TasksApp.kt"))
-if not re.search(r"Ids\.CLOCK\s*->\s*[\w.]*FullClock\(", tapp):
+tapp = code(read(ROOT, "ac_cloud-tasks", "app", "src", "commonMain", "kotlin", "com", "diegonmarcos", "cloudagenda", "ui", "TasksApp.kt"))
+# #2490 the shared shell draws the Clock through the platform seam; the APK's half of it is the lib's FullClock
+tseam = code(read(ROOT, "ac_cloud-tasks", "app", "src", "main", "java", "com", "diegonmarcos", "cloudagenda", "ui", "PlatformAndroid.kt"))
+if not re.search(r"Ids\.CLOCK\s*->\s*[\w.]*FullClock\(", tapp) or "clocktools.ui.FullClock(" not in tseam:
     bad.append("K4 Cloud Tasks does not draw libs:clock-tools' FullClock on Ids.CLOCK")
 
 # K5

@@ -32,7 +32,9 @@ import com.diegonmarcos.cloudagenda.ui.ProjectScope
 import com.diegonmarcos.cloudagenda.ui.TasksController
 import com.diegonmarcos.cloudagenda.ui.TasksEnv
 import com.diegonmarcos.cloudagenda.ui.TasksHost
-import com.diegonmarcos.superapp.ai.AiAgent
+import androidx.compose.runtime.Composable
+import com.diegonmarcos.cloudagenda.ui.AgentChoice
+import com.diegonmarcos.cloudagenda.ui.ModelChoice
 import com.diegonmarcos.superapp.ai.AiChatState
 import com.diegonmarcos.superapp.ai.AiHost
 import com.diegonmarcos.superapp.ai.AiModel
@@ -117,9 +119,11 @@ class FakeEnv(context: Context, seed: Boolean = true, samples: List<SampleProjec
     override val trip = com.diegonmarcos.cloudagenda.data.TripRoadmap.parse(java.io.File("src/main/assets/trip-roadmap.json").readText())
     override var backlog: com.diegonmarcos.cloudagenda.data.BacklogSource = com.diegonmarcos.cloudagenda.data.BacklogSource.EMPTY
     override val notes = NotesModel(MemoryNotesStore(), NotesDecl.loadAsset(context))
-    override val chat = AiChatState(FakeAiHost())
-    override val agents: List<AiAgent> = listOf(AiAgent("hermes", "Hermes", "tools", "hermes"))
-    override fun loadModels(): List<AiModel> = listOf(AiModel("m/one", "Model one"))
+    val chat = AiChatState(FakeAiHost())
+    @Composable
+    override fun AiPanel() { com.diegonmarcos.cloudagenda.ui.AiPanel(chat) }
+    override val agents: List<AgentChoice> = listOf(AgentChoice("hermes", "Hermes"))
+    override fun loadModels(): List<ModelChoice> = listOf(ModelChoice("m/one", "Model one"))
     override val secret: String = ""
     override val secretAvailable: Boolean = true
     override fun saveAgent(config: AgentConfig, secret: String) { savedAgent = config; savedSecret = secret; controller.saveAgent(config) }

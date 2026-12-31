@@ -3,52 +3,6 @@ package com.diegonmarcos.cloudagenda.agent
 import android.content.Context
 import android.net.Uri
 
-/** One message as Cloud Mail's agent provider lists it. [ref] is the link a task stores: "mail:<account>/<id>". */
-data class MailItem(
-    val id: String,
-    val accountId: String,
-    val mailboxId: String,
-    val subject: String,
-    val fromName: String,
-    val fromEmail: String,
-    val receivedAt: Long,
-    val seen: Boolean,
-) {
-    val ref: String get() = MailLink.build(accountId, id)
-    val sender: String get() = fromName.ifBlank { fromEmail }
-}
-
-/** The task-side link to a mail: a string, not a copy. Cloud Mail keeps the message. */
-object MailLink {
-    private const val PREFIX = "mail:"
-
-    private fun enc(s: String) = java.net.URLEncoder.encode(s, "UTF-8").replace("+", "%20")
-    private fun dec(s: String) = java.net.URLDecoder.decode(s, "UTF-8")
-
-    fun build(account: String, id: String): String = PREFIX + enc(account) + "/" + enc(id)
-
-    /** (account, id), or null when [ref] is not a mail link. */
-    fun parse(ref: String): Pair<String, String>? {
-        if (!ref.startsWith(PREFIX)) return null
-        val rest = ref.removePrefix(PREFIX)
-        val slash = rest.indexOf('/')
-        if (slash <= 0 || slash == rest.length - 1) return null
-        return dec(rest.substring(0, slash)) to dec(rest.substring(slash + 1))
-    }
-}
-
-/** Where the agent and the editor's Mail picker read mail from. Read-only by construction. */
-interface MailSource {
-    /** Null when the source can be read, else the reason (not installed, provider refused...). */
-    fun unavailableReason(): String?
-
-    /** Newest first. [subject] filters by substring, [since] is epoch millis. */
-    fun recent(since: Long, limit: Int, subject: String = ""): List<MailItem>
-
-    /** The plain text of a message, "" when it has none or cannot be read. */
-    fun bodyText(accountId: String, id: String): String
-}
-
 /**
  * Cloud Mail on this phone, through its fleet agent door (#913): a read-only ContentProvider at
  * content://<mail package>.agentmail, guarded by the constellation's signature permission, so the only apps that can

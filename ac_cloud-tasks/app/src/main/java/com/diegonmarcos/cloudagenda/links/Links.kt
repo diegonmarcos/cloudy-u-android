@@ -9,7 +9,6 @@ import android.widget.Toast
 import com.diegonmarcos.cloudagenda.agent.MailLink
 import com.diegonmarcos.cloudagenda.data.Attachment
 import com.diegonmarcos.cloudagenda.data.AttachmentKind
-import com.diegonmarcos.cloudagenda.data.TasksRepository
 
 /**
  * Opening what a task links to, in the app that owns it. Nothing is copied here: a Mail link is a message id, an
@@ -74,6 +73,3 @@ class Links(private val context: Context, private val mailPackage: String, priva
     private fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
 
 }
-
-/** An id the pickers hand back, as the attachment a task stores. */
-fun newAttachment(kind: AttachmentKind, uri: String, label: String) = Attachment(TasksRepository.newId(), kind, uri, label)

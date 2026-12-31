@@ -4,26 +4,9 @@ import com.diegonmarcos.superapp.crash.SafeEncryptedPrefs
 import android.content.Context
 import android.content.SharedPreferences
 
-/** The Settings ▸ Appearance choice. */
-enum class ThemeMode(val id: String, val label: String) {
-    LIGHT("light", "Light"),
-    DARK("dark", "Dark"),
-    SYSTEM("system", "System");
-
-    /** Whether the app draws dark, given what the system is in. */
-    fun isDark(systemDark: Boolean): Boolean = when (this) {
-        LIGHT -> false
-        DARK -> true
-        SYSTEM -> systemDark
-    }
-
-    companion object {
-        fun of(id: String?): ThemeMode = entries.firstOrNull { it.id == id } ?: SYSTEM
-    }
-}
 
 /** Small per-install choices that are not task data: theme, the persisted filter, where the user was. */
-class TasksPrefs(private val sp: SharedPreferences) {
+class TasksPrefs(private val sp: SharedPreferences) : TasksPrefsStore {
     constructor(context: Context) : this(context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE))
 
     var themeMode: ThemeMode
@@ -31,12 +14,12 @@ class TasksPrefs(private val sp: SharedPreferences) {
         set(v) { sp.edit().putString(THEME, v.id).apply() }
 
     /** The top filter bar's selection; it survives a restart. */
-    var filter: TaskFilter
+    override var filter: TaskFilter
         get() = TaskFilter.decode(sp.getString(FILTER, null))
         set(v) { sp.edit().putString(FILTER, v.encode()).apply() }
 
     /** The list the Tasks page was showing. */
-    var selectedListId: String
+    override var selectedListId: String
         get() = sp.getString(LIST, "") ?: ""
         set(v) { sp.edit().putString(LIST, v).apply() }
 

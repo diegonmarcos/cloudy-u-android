@@ -53,18 +53,12 @@ import androidx.compose.ui.window.DialogProperties
 import com.diegonmarcos.cloudagenda.data.CheckItem
 import com.diegonmarcos.cloudagenda.data.Masonry
 import com.diegonmarcos.cloudagenda.data.NoteCard
-import com.diegonmarcos.cloudagenda.data.NoteTime
+import com.diegonmarcos.cloudagenda.time.nowMillis
 import com.diegonmarcos.cloudagenda.data.NotesDecl
 import com.diegonmarcos.cloudagenda.data.NotesModel
 import com.diegonmarcos.cloudagenda.data.NotesQueries
 import com.diegonmarcos.cloudagenda.data.NotesQuery
 import com.diegonmarcos.cloudagenda.data.NotesSelection
-import com.diegonmarcos.cloudlib.wysiwyg.BlockKind
-import com.diegonmarcos.cloudlib.wysiwyg.Codecs
-import com.diegonmarcos.cloudlib.wysiwyg.TextFormat
-import com.diegonmarcos.cloudlib.wysiwyg.WysiwygColors
-import com.diegonmarcos.cloudlib.wysiwyg.WysiwygEditor
-import com.diegonmarcos.cloudlib.wysiwyg.annotate
 import com.diegonmarcos.superapp.uikit.KitChip
 import com.diegonmarcos.superapp.uikit.KitDensity
 import com.diegonmarcos.superapp.uikit.KitSearchBar
@@ -102,7 +96,7 @@ private enum class PromptKind { NOTEBOOK, SECTION, PAGE }
  * Every name and label is [NotesDecl] data; the cards persist through [NotesModel].
  */
 @Composable
-fun NotesPage(model: NotesModel, modifier: Modifier = Modifier, now: Long = System.currentTimeMillis()) {
+fun NotesPage(model: NotesModel, modifier: Modifier = Modifier, now: Long = nowMillis()) {
     val decl = model.decl
     val p = LocalKitPalette.current
     var data by remember { mutableStateOf(model.data) }
@@ -300,8 +294,7 @@ private fun NoteCardView(card: NoteCard, decl: NotesDecl, now: Long, onOpen: () 
     val p = LocalKitPalette.current
     val tint = decl.color(card.color)?.argb?.let { Color(it) }
     val shape = RoundedCornerShape(KitDensity.corner)
-    val colors = WysiwygColors(p.textPrimary, p.accent, p.surface, p.hairline, p.textSecondary)
-    val doc = remember(card.body) { Codecs.decode(TextFormat.Markdown, card.body) }
+    val preview = platformNotePreview(card.body, decl.previewBlocks)
     Column(
         Modifier.fillMaxWidth().testTag(NotesTags.card(card.id)).clip(shape).background(if (tint != null) tint.copy(alpha = CARD_TINT).compositeOver(p.surface) else p.surfaceSelected)
             .border(KitDensity.rule, p.hairline, shape).clickable(role = Role.Button, onClick = onOpen),
@@ -312,15 +305,13 @@ private fun NoteCardView(card: NoteCard, decl: NotesDecl, now: Long, onOpen: () 
                 Text(card.title.ifBlank { decl.t("untitled") }, color = p.textPrimary, fontSize = KitDensity.title, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 if (card.pinned) Text("◆", color = p.accent, fontSize = KitDensity.body, modifier = Modifier.clickable(role = Role.Button, onClickLabel = decl.t("editor_unpin"), onClick = onPin).padding(start = KitDensity.small / 2))
             }
-            for ((i, b) in doc.blocks.take(decl.previewBlocks).withIndex()) {
-                if (b.kind == BlockKind.Rule || b.text.isBlank()) continue
+            for (line in preview) {
                 Row {
-                    if (b.kind == BlockKind.Bullet) Text("•", color = p.textSecondary, fontSize = KitDensity.caption, modifier = Modifier.padding(end = KitDensity.small / 2))
-                    if (b.kind == BlockKind.Numbered) Text("${i + 1}.", color = p.textSecondary, fontSize = KitDensity.caption, modifier = Modifier.padding(end = KitDensity.small / 2))
+                    if (line.mark.isNotEmpty()) Text(line.mark, color = p.textSecondary, fontSize = KitDensity.caption, modifier = Modifier.padding(end = KitDensity.small / 2))
                     Text(
-                        annotate(b, colors), color = p.textSecondary, maxLines = 3, overflow = TextOverflow.Ellipsis,
-                        fontSize = if (b.kind == BlockKind.Heading) KitDensity.body else KitDensity.caption,
-                        fontWeight = if (b.kind == BlockKind.Heading) FontWeight.Bold else null,
+                        line.text, color = p.textSecondary, maxLines = 3, overflow = TextOverflow.Ellipsis,
+                        fontSize = if (line.heading) KitDensity.body else KitDensity.caption,
+                        fontWeight = if (line.heading) FontWeight.Bold else null,
                     )
                 }
             }
@@ -335,7 +326,7 @@ private fun NoteCardView(card: NoteCard, decl: NotesDecl, now: Long, onOpen: () 
             val meta = (listOf(card.label).filter { it.isNotBlank() } + card.tags.map { "#$it" }).joinToString("  ")
             if (meta.isNotEmpty()) Text(meta, color = p.accent, fontSize = KitDensity.caption, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(
-                NoteTime.label(card.updated, now).let { u -> if (card.created == card.updated || card.created <= 0L) u else NoteTime.label(card.created, now) + " · " + u },
+                platformNoteLabel(card.updated, now).let { u -> if (card.created == card.updated || card.created <= 0L) u else platformNoteLabel(card.created, now) + " · " + u },
                 color = p.textSecondary, fontSize = KitDensity.caption, maxLines = 1,
             )
         }
@@ -389,12 +380,12 @@ private fun NoteEditor(card: NoteCard, decl: NotesDecl, now: Long, onSave: (Note
                     }
                     PlainField(newCheck, { newCheck = it }, decl.t("editor_check"), Modifier.fillMaxWidth(), onDone = ::addCheck)
                     Text(
-                        decl.t("editor_created") + " " + NoteTime.label(card.created, now) + " · " + decl.t("editor_updated") + " " + NoteTime.label(card.updated, now),
+                        decl.t("editor_created") + " " + platformNoteLabel(card.created, now) + " · " + decl.t("editor_updated") + " " + platformNoteLabel(card.updated, now),
                         color = p.textSecondary, fontSize = KitDensity.caption,
                     )
                 }
                 Box(Modifier.fillMaxWidth().height(KitDensity.rule).background(p.hairline))
-                WysiwygEditor(card.body, TextFormat.Markdown, { draft = draft.copy(body = it) }, Modifier.weight(1f))
+                platformNoteEditor(card.body, { draft = draft.copy(body = it) }, Modifier.weight(1f))
             }
         }
     }

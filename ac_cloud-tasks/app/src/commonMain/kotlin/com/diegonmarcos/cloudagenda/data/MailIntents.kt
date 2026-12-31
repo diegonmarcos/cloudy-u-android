@@ -1,10 +1,9 @@
 package com.diegonmarcos.cloudagenda.data
 
-import android.content.Intent
 import com.diegonmarcos.cloudagenda.agent.MailLink
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
+import com.diegonmarcos.cloudagenda.time.LocalDate
+import com.diegonmarcos.cloudagenda.time.systemZoneId
+import com.diegonmarcos.cloudagenda.time.zoneOffsetSeconds
 
 /**
  * #2064 Cloud Mail's reader menu: "Add to a Task" ([ACTION_NEW_TASK]) and "Add to Event" (the calendar INSERT that
@@ -44,28 +43,25 @@ object MailIntents {
     fun mailLabel(subject: String?, sender: String?): String =
         (subject?.trim().orEmpty().ifEmpty { sender?.trim().orEmpty() }).take(MAX_LABEL)
 
-    /** Pure form of [fromIntent]: the action and the string / long extras. */
-    fun taskOf(action: String?, extras: Map<String, Any?>, zone: ZoneId = ZoneId.systemDefault()): IncomingTask? {
+    /** Pure form of fromIntent (the APK): the action and the string / long extras. */
+    fun taskOf(action: String?, extras: Map<String, Any?>, zone: String = systemZoneId()): IncomingTask? {
         if (action != ACTION_NEW_TASK) return null
         val title = (extras[EXTRA_TITLE] as? String)?.trim().orEmpty().take(MAX_TITLE)
         val details = (extras[EXTRA_DETAILS] as? String).orEmpty().take(MAX_DETAILS)
         val ref = mailRefOf(extras[EXTRA_MAIL_REF] as? String)
         if (title.isEmpty() && ref == null) return null
         val due = when (val d = extras[EXTRA_DUE]) {
-            is Number -> Instant.ofEpochMilli(d.toLong()).atZone(zone).toLocalDate()
-            is String -> d.trim().toLongOrNull()?.let { Instant.ofEpochMilli(it).atZone(zone).toLocalDate() }
+            is Number -> dateOf(d.toLong(), zone)
+            is String -> d.trim().toLongOrNull()?.let { dateOf(it, zone) }
             else -> null
         }
         val label = mailLabel(extras[EXTRA_MAIL_SUBJECT] as? String ?: title, extras[EXTRA_MAIL_SENDER] as? String)
         return IncomingTask(title = title.ifEmpty { label }, details = details, due = due, mailRef = ref, mailLabel = label)
     }
 
-    fun fromIntent(i: Intent, zone: ZoneId = ZoneId.systemDefault()): IncomingTask? {
-        if (i.action != ACTION_NEW_TASK) return null
-        val ex = i.extras ?: return null
-        @Suppress("DEPRECATION")
-        val map = ex.keySet().associateWith { ex.get(it) }
-        return taskOf(i.action, map, zone)
+    private fun dateOf(ms: Long, zone: String): LocalDate {
+        val second = ms.floorDiv(1000L)
+        return LocalDate.ofEpochDay((second + zoneOffsetSeconds(zone, second)).floorDiv(86_400L))
     }
 
     /** The task the sheet saves: the mail attached as a MAIL attachment, the due date as the deadline. */

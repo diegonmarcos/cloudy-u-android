@@ -11,7 +11,7 @@ import json, os, re, sys
 from xml.sax.saxutils import quoteattr
 
 ROOT, JUNIT = os.environ["ROOT"], os.environ.get("JUNIT_OUT", "")
-K = "ac_cloud-tasks/app/src/main/java/com/diegonmarcos/cloudagenda/"
+K = "ac_cloud-tasks/app/src/commonMain/kotlin/com/diegonmarcos/cloudagenda/"
 FILES = {"tasks": "ac_cloud-tasks/build.json", "nav": K + "ui/Nav.kt", "app": K + "ui/TasksApp.kt", "pages": K + "ui/FilesPages.kt", "data": K + "data/BacklogData.kt", "home": K + "ui/HomePage.kt"}
 
 def load():

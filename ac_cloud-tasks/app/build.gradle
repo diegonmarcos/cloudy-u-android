@@ -355,6 +355,8 @@ dependencies {
     implementation 'androidx.core:core-ktx:1.13.1'
     commonMainImplementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3'   // #2490 commonMain reads and writes the app's JSON
     commonMainImplementation project(':libs:ui-kit')   // #2490 commonMain builds the KitFileTree entries
+    // #2490 the shared screens (src/commonMain): the fleet's bars and Configs pages
+    ['ui-icons', 'bottomnav', 'ui-nav-bars', 'theme-background'].each { commonMainImplementation project(":libs:$it") }
     implementation 'androidx.appcompat:appcompat:1.7.0'
     implementation 'com.google.android.material:material:1.12.0'
     // CalDAV credentials (URL/username/password) at rest: EncryptedSharedPreferences.
@@ -395,11 +397,36 @@ tasks.withType(Test).configureEach {
     systemProperty 'robolectric.dependency.repo.id', 'MavenCentralGoogleMirror'
 }
 
-// ── #2490 the web build (-Pfleet.wasm=true): src/commonMain for Kotlin/Wasm, with the browser twins of src/wasmJsMain ──
+// ── #2490 the web build (-Pfleet.wasm=true): :app:wasmJsBrowserDistribution, from the same src/commonMain as the APK ──
 if (findProperty('fleet.wasm') == 'true') {
-    apply plugin: 'org.jetbrains.compose'
+    apply plugin: 'org.jetbrains.compose'   // puts skiko.mjs beside the page; the root declares the version
+    apply from: '../../ab_cloud-libs-shared/libs/fleet-urls.gradle'   // #1093 no host is spelled here
+    def shared = '../../ab_cloud-libs-shared/libs'
+    // the APK's clock words come from libs:clock-tools by resource merging; the page reads them as one document
+    def clockStrings = new groovy.xml.XmlSlurper().parse(file("$shared/clock-tools/src/main/res/values/strings.xml")).string.collectEntries {
+        [(it.@name.text()): it.text().replace('\\\'', '\'').replace('\\"', '"')]
+    }
+    // the browser's gateway address is not spelled in build.json: web.ai names the service, the fleet declaration holds its browser_url
+    def gateway = new groovy.json.JsonSlurper().parse(file('../../aa_cloud-superapp/data/fleet-endpoints.json')).fleet_endpoints.services
+        .find { it.id == buildJson.web.ai.gateway_service }?.browser_url
+    if (!gateway) throw new GradleException("build.json::web.ai.gateway_service names no service with a browser_url in fleet-endpoints.json")
+    ext.fleetWebDocs = [web_ai: groovy.json.JsonOutput.toJson([gateway_url: gateway, chat_path: buildJson.web.ai.chat_path]),
+                        cloud_me_api: fleetUrl('cloud-me-api'), 'cloud-me-tasks': new File(cloudMeDeclDir, 'cloud-me-tasks.json').getText('UTF-8'),
+                        clock_strings: groovy.json.JsonOutput.toJson(clockStrings),
+                        // the calendar configs only: the seeded projects stay in the APK
+                        projects: groovy.json.JsonOutput.toJson([configs: new groovy.json.JsonSlurper().parse(file('src/main/assets/projects.json')).configs ?: [:]])]
+    apply from: '../../ab_cloud-libs-shared/web-host/fleet-web.gradle'   // Main.kt, index.html, the declarations
+    kotlin.sourceSets {
+        // the World clock: libs:clock-tools' shared page and its rules, the same files the APK's lib compiles (Cloud Calc's way),
+        // with the bundled Earth textures and zone table served beside the page
+        wasmJsMain.kotlin.srcDirs("$shared/clock-tools/core/src/commonMain/kotlin", "$shared/clock-tools/src/commonMain/kotlin")
+        wasmJsMain.resources.srcDir("$shared/clock-tools/src/main/assets")
+    }
     dependencies {
         wasmJsMainImplementation project(':libs:platform')   // FleetClock and FleetCalendar, under the time seam
+        wasmJsMainImplementation project(':libs:ai')   // the AI panel's chat
+        wasmJsMainImplementation project(':libs:wysiwyg')   // the note cards' body
         wasmJsMainImplementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0'   // the IndexedDB load
+        wasmJsMainImplementation 'org.jetbrains.kotlinx:kotlinx-datetime:0.7.1'   // the clock's rules
     }
 }

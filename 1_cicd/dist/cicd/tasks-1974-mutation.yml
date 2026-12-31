@@ -45,7 +45,7 @@ jobs:
         env:
           M: ${{ matrix.leg }}
         run: |
-          D=ac_cloud-tasks/app/src/main/java/com/diegonmarcos/cloudagenda
+          D=ac_cloud-tasks/app/src/commonMain/kotlin/com/diegonmarcos/cloudagenda
           case "$M" in
             filter-ignored) sed -i 's/if (sel.all) tickets else tickets.filter { it.inSelection(sel) }/tickets/' "$D/data/BacklogData.kt" ;;
             empty-means-none) sed -i 's/fun inSelection(sel: ProjectSelection): Boolean = sel.all || keys.any/fun inSelection(sel: ProjectSelection): Boolean = keys.any/; s/if (sel.all) tickets else tickets.filter/if (false) tickets else tickets.filter/' "$D/data/BacklogData.kt" ;;

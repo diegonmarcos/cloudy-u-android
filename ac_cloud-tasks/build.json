@@ -534,8 +534,49 @@
     {"id": "mail-tasks", "name": "Mail tasks agent", "kind": "on-device worker", "trigger": "periodic (Settings > Agent > frequency) or Run now", "summary": "Reads mail through Cloud Mail's agent provider, asks the fleet AI gateway for events, bookings, invoices and deadlines, and proposes tasks; nothing is created until approved in Settings > Inbox.", "open": "page:settings/agent", "status": {"source": "workmanager", "unique": "tasks-mail-agent"}}
   ],
   "web": {
-    "kind": "container",
-    "target": "calendar-radicale"
+    "_doc": "#2490 the web build is this app's own Kotlin Multiplatform module (src/commonMain + src/wasmJsMain): the WASM-MANAGED job of ship-cloud-tasks.yml runs :app:wasmJsBrowserDistribution from the same commit as the APK and publishes gh_asset. Tasks are kept in the browser's IndexedDB. What only the phone can do (Cloud Mail, the mail agent, the backlog clone, the calendar feeds, the ringing clock pages) says so. container: the fleet's CalDAV server, listed beside it.",
+    "kind": "wasm",
+    "module": ":app",
+    "host": "ubuntu-latest",
+    "entry": "index.html",
+    "artifact": "Cloud-Tasks.wasm.zip",
+    "gh_asset": "Cloud-Tasks.wasm.zip",
+    "portal_slug": "cloud-tasks",
+    "size_budget_mb": 20,
+    "container": {
+      "target": "calendar-radicale"
+    },
+    "inputs": [
+      "../ab_cloud-libs-shared/libs/clock-tools/src/commonMain",
+      "../ab_cloud-libs-shared/libs/clock-tools/core/src/commonMain",
+      "../ab_cloud-libs-shared/libs/clock-tools/src/main/assets",
+      "../ab_cloud-libs-shared/libs/clock-tools/src/main/res/values/strings.xml",
+      "../ab_cloud-libs-shared/libs/ai/src/main/assets",
+      "../ab_cloud-libs-shared/libs/fleet-urls.gradle",
+      "../aa_cloud-superapp/data/fleet-endpoints.json",
+      "../ac_cloud-me/build.json",
+      "../ac_cloud-me/data/repos"
+    ],
+    "ai": {
+      "_doc": "The browser chat's gateway: cloudy-ai-api's agents route on the shared c3-pvt tier. The page holds no key: the edge checks the fleet bearer and the gateway holds the provider keys.",
+      "gateway_service": "ai-gateway",
+      "chat_path": "/v1/chat/completions"
+    },
+    "docs": {
+      "ui.sections": "build.json::ui.sections",
+      "ui.bottom_nav": "build.json::ui.bottom_nav",
+      "ui.default_section": "build.json::ui.default_section",
+      "ui.top_bar": "build.json::ui.top_bar",
+      "ui.calendar_views": "build.json::ui.calendar_views",
+      "notes": "data/notes/notes.json",
+      "trip": "app/src/main/assets/trip-roadmap.json",
+      "repos.outline": "../ac_cloud-me/data/repos/repos.outline.json",
+      "asset:ai/ai-design.json": "../ab_cloud-libs-shared/libs/ai/src/main/assets/ai/ai-design.json",
+      "asset:ai/ai-tasks.json": "../ab_cloud-libs-shared/libs/ai/src/main/assets/ai/ai-tasks.json",
+      "asset:ai/ai-catalogue.json": "../ab_cloud-libs-shared/libs/ai/src/main/assets/ai/ai-catalogue.json",
+      "asset:ai/model-tabs.json": "../ab_cloud-libs-shared/libs/ai/src/main/assets/ai/model-tabs.json",
+      "asset:ai/models-snapshot.json": "../ab_cloud-libs-shared/libs/ai/src/main/assets/ai/models-snapshot.json"
+    }
   },
   "configs_pages": {
     "_doc": "Configs > General and Configs > About (libs:ui-nav-bars fleetconfigs, rule 1_cicd/src/data/configs-pages.json, #1352 v2). general.sections: the anchors of the one General page, in order (perms, battery, storage, notifications, ui, language are required; app opens this app's own Configs; update is added after perms by default). about: the hand-written part of the extensive About: tagline, description, features, screens, guide, privacy, backends (ids of ac_cloud-account/build.json::fleet_endpoints, resolved to mesh URLs at build time), related fleet apps, credits for a fork. Permissions, data stores, crash/analytics libs, name, icon, version, build sha and date, repo, licence, origin, crash sink, debug API and changelog are derived, never typed here.",

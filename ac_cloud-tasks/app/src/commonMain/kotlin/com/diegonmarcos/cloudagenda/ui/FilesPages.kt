@@ -73,8 +73,8 @@ object FilesTags {
 private const val SHOWN = 300
 
 private fun sizeOf(b: Long): String = when {
-    b >= 1_048_576 -> "%.1f MB".format(b / 1_048_576.0)
-    b >= 1024 -> "%d KB".format(b / 1024)
+    b >= 1_048_576 -> ((b * 10 + 524_288) / 1_048_576).let { "${it / 10}.${it % 10} MB" }
+    b >= 1024 -> "${b / 1024} KB"
     else -> "$b B"
 }
 
@@ -226,7 +226,7 @@ fun TripSection(trip: TripRoadmap, onTarget: (String) -> Unit) {
                 Text(b.body, color = p.textSecondary, fontSize = KitStoreRow.caption)
             }
             is TripBlock.Cards -> for (c in b.items) {
-                val ink = runCatching { Color(android.graphics.Color.parseColor(c.accent)) }.getOrDefault(p.accent)
+                val ink = runCatching { hexColor(c.accent) }.getOrDefault(p.accent)
                 Row(Modifier.fillMaxWidth().padding(top = KitStoreRow.gap).clip(shape).background(p.surface).clickable { onTarget(c.target) }.testTag(FilesTags.tripCard(c.label))) {
                     Box(Modifier.width(5.dp).height(48.dp).background(ink))
                     Column(Modifier.padding(KitStoreRow.padH)) {
@@ -238,4 +238,11 @@ fun TripSection(trip: TripRoadmap, onTarget: (String) -> Unit) {
         }
         Text("Backlog roadmap", color = p.textPrimary, fontSize = KitStoreRow.title, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = KitStoreRow.padH))
     }
+}
+
+/** "#RRGGBB" or "#AARRGGBB"; throws otherwise. */
+private fun hexColor(s: String): Color {
+    require(s.startsWith("#") && (s.length == 7 || s.length == 9)) { "not a colour: $s" }
+    val v = s.substring(1).toLong(16)
+    return Color(if (s.length == 7) v or 0xFF000000L else v)
 }

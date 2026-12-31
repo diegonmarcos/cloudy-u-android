@@ -13,13 +13,12 @@ import com.diegonmarcos.cloudagenda.data.Snapshot
 import com.diegonmarcos.cloudagenda.data.Task
 import com.diegonmarcos.cloudagenda.data.TaskFilter
 import com.diegonmarcos.cloudagenda.data.TaskStatus
-import com.diegonmarcos.cloudagenda.data.TasksPrefs
+import com.diegonmarcos.cloudagenda.data.TasksPrefsStore
 import com.diegonmarcos.cloudagenda.data.TasksStore
 import com.diegonmarcos.cloudagenda.data.newEntityId
 import com.diegonmarcos.cloudagenda.time.LocalDate
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -30,9 +29,9 @@ import kotlinx.coroutines.withContext
  */
 class TasksController(
     private val repo: TasksStore,
-    private val prefs: TasksPrefs,
+    private val prefs: TasksPrefsStore,
     private val scope: CoroutineScope,
-    private val io: CoroutineDispatcher = Dispatchers.IO,
+    private val io: CoroutineDispatcher = platformIo(),
     /** Sample projects (assets/projects.json) seeded once, flagged, deletable. */
     private val samples: List<SampleProject> = emptyList(),
 ) {

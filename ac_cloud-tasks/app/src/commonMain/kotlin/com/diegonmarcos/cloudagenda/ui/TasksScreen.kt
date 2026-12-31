@@ -50,7 +50,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.diegonmarcos.cloudagenda.agent.MailItem
 import com.diegonmarcos.cloudagenda.agent.MailSource
 import com.diegonmarcos.cloudagenda.data.Attachment
@@ -181,7 +180,7 @@ fun TasksScreen(controller: TasksController, host: TasksHost, pickedLink: Attach
     // ── the editor ──────────────────────────────────────────────────────────────────────────────────────
     val editing = snap.task(editingId)
     if (editing != null) {
-        Dialog(onDismissRequest = { editingId = null }, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        Dialog(onDismissRequest = { editingId = null }, properties = platformEditorDialog()) {
             TaskEditor(
                 task = editing, snapshot = snap,
                 actions = object : EditorActions {

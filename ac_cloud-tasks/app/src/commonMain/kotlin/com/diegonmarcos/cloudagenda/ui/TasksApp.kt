@@ -1,9 +1,5 @@
 package com.diegonmarcos.cloudagenda.ui
 
-import android.app.Activity
-import androidx.activity.compose.BackHandler
-import android.content.Context
-import android.content.ContextWrapper
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,9 +16,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.runtime.collectAsState
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -32,11 +25,9 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import androidx.core.view.WindowCompat
 import com.diegonmarcos.cloudagenda.data.AgentConfig
 import com.diegonmarcos.cloudagenda.data.Backlog
 import com.diegonmarcos.cloudagenda.data.BacklogSnapshot
@@ -50,11 +41,6 @@ import com.diegonmarcos.cloudagenda.data.Structure
 import com.diegonmarcos.cloudagenda.data.TripRoadmap
 import com.diegonmarcos.cloudagenda.data.ThemeMode
 import com.diegonmarcos.cloudagenda.time.LocalDate
-import com.diegonmarcos.superapp.ai.AiAgent
-import com.diegonmarcos.superapp.ai.AiChatState
-import com.diegonmarcos.superapp.ai.AiModel
-import androidx.compose.ui.res.stringResource
-import com.diegonmarcos.cloudagenda.R
 import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsExtensions
 import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsPageBody
 import com.diegonmarcos.superapp.themebg.ThemeBackground
@@ -69,9 +55,14 @@ import com.diegonmarcos.superapp.bottomnav.NavDecl
 import com.diegonmarcos.superapp.bottomnav.NavPage
 import com.diegonmarcos.superapp.bottomnav.islandEntries
 import com.diegonmarcos.superapp.uikit.LocalKitPalette
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+/** One agent of the gateway the Agent page offers. */
+data class AgentChoice(val id: String, val label: String)
+
+/** One model of the gateway the Agent page offers. */
+data class ModelChoice(val id: String, val name: String)
 
 /** Everything the shell needs from the app around it. MainActivity supplies the real one; the layout-tree tests a fake. */
 interface TasksEnv {
@@ -96,9 +87,11 @@ interface TasksEnv {
     val backlog: BacklogSource get() = BacklogSource.EMPTY
     /** #1975 Files > RoadMap's trip section (assets/trip-roadmap.json). */
     val trip: TripRoadmap get() = TripRoadmap.EMPTY
-    val chat: AiChatState
-    val agents: List<AiAgent>
-    fun loadModels(): List<AiModel>
+    /** The AI button's panel (libs:ai's chat); each platform builds its own host of it. */
+    @Composable
+    fun AiPanel()
+    val agents: List<AgentChoice>
+    fun loadModels(): List<ModelChoice>
     val secret: String
     val secretAvailable: Boolean
     /** Stores the declaration and its secret, and (re)schedules the worker. */
@@ -112,28 +105,14 @@ private val PageMapSaver = listSaver<androidx.compose.runtime.snapshots.Snapshot
     restore = { l -> mutableStateMapOf<String, String>().also { m -> l.chunked(2).forEach { m[it[0]] = it[1] } } },
 )
 
-private tailrec fun Context.activity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.activity()
-    else -> null
-}
-
 /** The app: theme, then the shell. */
 @Composable
 fun TasksApp(env: TasksEnv, nav: NavDecl = Declarations.nav) {
     var mode by remember { mutableStateOf(env.themeMode) }
     TasksTheme(mode) {
         val dark = LocalDarkTheme.current
-        val view = LocalView.current
         // #1986 a dark Clock page (every one but the World clock) keeps the system bars' icons light like the rest of its chrome
-        val clockShown by com.diegonmarcos.clocktools.ClockLink.shown.collectAsState()
-        val barsDark = dark || com.diegonmarcos.clocktools.ClockLook.darkChrome(clockShown)
-        SideEffect {
-            view.context.activity()?.window?.let { WindowCompat.getInsetsController(it, view).apply {
-                isAppearanceLightStatusBars = !barsDark
-                isAppearanceLightNavigationBars = !barsDark
-            } }
-        }
+        platformSystemBars(dark || platformClockDark(platformClockShown()))
         TasksShell(env, nav, mode, onThemeMode = { mode = it; env.saveThemeMode(it) })
     }
 }
@@ -164,9 +143,8 @@ fun TasksShell(env: TasksEnv, nav: NavDecl, themeMode: ThemeMode, onThemeMode: (
     val scoped = ProjectScopes.filter(env.mock, sel)
     // #1974 the Product Backlog (tickets, RoadMap, Assets) read off the main thread; its scope names join the selector's chips.
     var backlog by remember { mutableStateOf(BacklogSnapshot(reason = "Reading the backlog...")) }
-    LaunchedEffect(env) { backlog = withContext(Dispatchers.IO) { runCatching { env.backlog.load() }.getOrElse { BacklogSnapshot(reason = "The backlog could not be read: " + it.message) } } }
+    LaunchedEffect(env) { backlog = withContext(platformIo()) { runCatching { env.backlog.load() }.getOrElse { BacklogSnapshot(reason = "The backlog could not be read: " + it.message) } } }
     LaunchedEffect(env) { env.refreshStructure() } // #2475 the vault folders from cloud-me-api
-    val ctxTrip = LocalContext.current
     val backlogNames = remember(backlog) { Backlog.projectNames(backlog.tickets) }
     val known = ProjectScopes.names(env.mock, env.controller.snapshot, backlogNames)
 
@@ -174,21 +152,22 @@ fun TasksShell(env: TasksEnv, nav: NavDecl, themeMode: ThemeMode, onThemeMode: (
         val (sec, p) = Ids.resolve(id, pg)   // #1964 an old route (Library, Tasks > Clock) lands on its new home
         section = sec; if (p != null) pageOf[sec] = p
     }
-    BackHandler(enabled = section == Ids.SETTINGS) { go(returnTo) }
+    platformBackHandler(section == Ids.SETTINGS) { go(returnTo) }
+    val openTrip = platformTripOpener(env.trip, ::go)
     // #1987 a link to a Clock page opens the Clock (FullClock then turns to the page and clears the link)
-    val clockLink by com.diegonmarcos.clocktools.ClockLink.pending.collectAsState()
+    val clockLink = platformClockLink()
     // #2054 the Clock's pages are this section's top bar: the link names one (an old id through ClockSubpages.resolve) and is answered here
     LaunchedEffect(clockLink) {
         val link = clockLink ?: return@LaunchedEffect
-        go(Ids.CLOCK, com.diegonmarcos.clocktools.ClockSubpages.resolve(link))
-        com.diegonmarcos.clocktools.ClockLink.pending.value = null
+        go(Ids.CLOCK, platformClockSubpage(link))
+        platformClockLinkDone()
     }
 
     val page0: @Composable () -> Unit = {
         Column(Modifier.fillMaxSize()) {
             if (pages.size > 1) {
                 // #2054 the Clock's subpages too (World clock, Alarms, ...): over a dark Clock page the strip takes the dark palette
-                val clockStripDark = section == Ids.CLOCK && com.diegonmarcos.clocktools.ClockLook.darkChrome(com.diegonmarcos.clocktools.ClockSubpages.resolve(page))
+                val clockStripDark = section == Ids.CLOCK && platformClockDark(platformClockSubpage(page))
                 NavBarTopSecondRow(
                     pages = pages, selectedId = page, onSelect = { pageOf[section] = it.id },
                     underTopChrome = false,
@@ -211,17 +190,17 @@ fun TasksShell(env: TasksEnv, nav: NavDecl, themeMode: ThemeMode, onThemeMode: (
                         SectionPagesDrawer(pages, page) { pageOf[section] = it.id }
                         ScopeLine(sel)
                         when (page) {
-                            Ids.PAGE_ROADMAP -> RoadMapPage(backlog, sel, env.trip, onTarget = { t -> openTripTarget(ctxTrip, t, env.trip, ::go) }, modifier = Modifier.weight(1f))
+                            Ids.PAGE_ROADMAP -> RoadMapPage(backlog, sel, env.trip, onTarget = openTrip, modifier = Modifier.weight(1f))
                             Ids.PAGE_ASSETS -> AssetsPage(backlog, env.structure, scoped, today, Modifier.weight(1f))
                         }
                     }
                     // #1964 the Clock: libs:clock-tools' FullClock, its subpages ClockSubpages.IDS (Cloud Calc's Tools > Clock), shared BY REFERENCE.
                     // #2054 its subpages are the top subpage bar above (build.json clock pages = ClockSubpages.BAR); FullClock draws the page picked, no island.
-                    Ids.CLOCK -> com.diegonmarcos.clocktools.ui.FullClock(Modifier.testTag("tasks:" + Ids.PAGE_CLOCK), page = when (page) {
+                    Ids.CLOCK -> platformFullClock(when (page) {
                         Ids.PAGE_CLOCK_WORLD, Ids.PAGE_CLOCK_ALARMS, Ids.PAGE_CLOCK_STOPWATCH, Ids.PAGE_CLOCK_TIMERS,
                         Ids.PAGE_CLOCK_INTERVAL, Ids.PAGE_CLOCK_BEDTIME, Ids.PAGE_CLOCK_POMODORO -> page
                         else -> Ids.PAGE_CLOCK_WORLD
-                    })
+                    }, Modifier.testTag("tasks:" + Ids.PAGE_CLOCK))
                     // #1757 Home: Overview (the selector and the status cards).
                     Ids.HOME -> when (page) {
                         Ids.PAGE_OVERVIEW -> HomePage(
@@ -264,19 +243,18 @@ fun TasksShell(env: TasksEnv, nav: NavDecl, themeMode: ThemeMode, onThemeMode: (
     ImportSheet(env.controller)
     NewTaskSheet(env.controller) // #2064 Add to a Task from Cloud Mail
     val importNote = env.controller.lastImport
-    val ctx = LocalContext.current
+    val toast = platformToaster()
     LaunchedEffect(importNote) {
         if (importNote != null) {
             section = Ids.TASKS; pageOf[Ids.TASKS] = Ids.PAGE_CALENDAR
-            android.widget.Toast.makeText(ctx, importNote, android.widget.Toast.LENGTH_LONG).show()
+            toast(importNote)
             env.controller.clearImportNote()
         }
     }
 
     // #1986 on a dark Clock page (every one but the World clock) the app's own top bar and bottom nav take the dark palette over
     // the Clock's black (ClockLook.BACKGROUND, painted under the status band, the bars and the nav's slot); every item stays.
-    val clockShown by com.diegonmarcos.clocktools.ClockLink.shown.collectAsState()
-    val clockDark = section == Ids.CLOCK && com.diegonmarcos.clocktools.ClockLook.darkChrome(clockShown)
+    val clockDark = section == Ids.CLOCK && platformClockDark(platformClockShown())
     val chromeDark = dark || clockDark
     NavBarBottomHost(
         entries = nav.islandEntries(),
@@ -286,19 +264,19 @@ fun TasksShell(env: TasksEnv, nav: NavDecl, themeMode: ThemeMode, onThemeMode: (
     ) {
         Box(Modifier.fillMaxSize().then(if (clockDark) Modifier.drawBehind {
             // beyond these bounds on purpose: up under the status band, down under the bottom nav's slot (drawn later, on top)
-            drawRect(androidx.compose.ui.graphics.Color(com.diegonmarcos.clocktools.ClockLook.BACKGROUND), androidx.compose.ui.geometry.Offset(0f, -size.height),
+            drawRect(androidx.compose.ui.graphics.Color(platformClockBackground()), androidx.compose.ui.geometry.Offset(0f, -size.height),
                 androidx.compose.ui.geometry.Size(size.width, size.height * 3))
         } else Modifier).statusBarsPadding()) {
             // #1157 the first row is libs:ui-nav-bars's (Profile top-right launches Cloud Account, the title island lists the section and its pages).
             if (topBar == null) content() else NavBarTopFirstRowScaffold(
-                title = stringResource(R.string.app_name),
+                title = platformString("app_name"),
                 hierarchy = current?.let { titleHierarchy(it, page) }.orEmpty(),
                 // #1483 every declared section (bar and off-bar) is a peer in the title dropdown: a user reaches every page from it
                 sections = nav.sections,
                 onNavigate = { e -> go(e.sectionId, if (e.depth > 0) e.id else null) },
                 onAccount = rememberAccountLauncher(),
                 onConfigs = { if (section != Ids.SETTINGS) returnTo = section; go(Ids.SETTINGS) },
-                aiPanel = { AiPanel(env.chat) },
+                aiPanel = { env.AiPanel() },
                 content = content,
             )
         }
@@ -341,19 +319,19 @@ private fun SettingsContent(env: TasksEnv, page: String, themeMode: ThemeMode, o
                 onReject = { controller.decide(it.id, false, null) },
             )
         }
-        Ids.PAGE_FEEDS -> LegacyWeb(tab = "configs", Modifier.fillMaxSize())
+        Ids.PAGE_FEEDS -> platformLegacyWeb("configs", Modifier.fillMaxSize())
     }
 }
 
 @Composable
 private fun AgentPageHost(env: TasksEnv) {
     val controller = env.controller
-    var models by remember { mutableStateOf(emptyList<AiModel>()) }
+    var models by remember { mutableStateOf(emptyList<ModelChoice>()) }
     var mailReason by remember { mutableStateOf<String?>(null) }
     var running by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) {
-        withContext(Dispatchers.IO) {
+        withContext(platformIo()) {
             models = runCatching { env.loadModels() }.getOrDefault(emptyList())
             mailReason = runCatching { env.host.mail.unavailableReason() }.getOrElse { it.message }
         }
@@ -365,7 +343,7 @@ private fun AgentPageHost(env: TasksEnv) {
         onRunNow = {
             scope.launch {
                 running = true
-                withContext(Dispatchers.IO) { runCatching { env.runAgent() } }
+                withContext(platformIo()) { runCatching { env.runAgent() } }
                 running = false
                 controller.refreshAgent()
             }

@@ -13,8 +13,8 @@ from xml.sax.saxutils import quoteattr
 ROOT, JUNIT = os.environ["ROOT"], os.environ.get("JUNIT_OUT", "")
 FILES = {
     "tasks": "ac_cloud-tasks/build.json",
-    "nav": "ac_cloud-tasks/app/src/main/java/com/diegonmarcos/cloudagenda/ui/Nav.kt",
-    "app": "ac_cloud-tasks/app/src/main/java/com/diegonmarcos/cloudagenda/ui/TasksApp.kt",
+    "nav": "ac_cloud-tasks/app/src/commonMain/kotlin/com/diegonmarcos/cloudagenda/ui/Nav.kt",
+    "app": "ac_cloud-tasks/app/src/commonMain/kotlin/com/diegonmarcos/cloudagenda/ui/TasksApp.kt",
     "calc": "ac_cloud-calc/build.json",
     "subpages": "ab_cloud-libs-shared/libs/clock-tools/core/src/commonMain/kotlin/com/diegonmarcos/clocktools/ClockSubpages.kt",
     "full": "ab_cloud-libs-shared/libs/clock-tools/src/main/java/com/diegonmarcos/clocktools/ui/WorldClock.kt",

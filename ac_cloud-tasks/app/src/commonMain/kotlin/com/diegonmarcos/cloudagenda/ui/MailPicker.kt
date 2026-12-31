@@ -24,7 +24,6 @@ import androidx.compose.ui.unit.dp
 import com.diegonmarcos.cloudagenda.agent.MailItem
 import com.diegonmarcos.cloudagenda.agent.MailSource
 import com.diegonmarcos.superapp.uikit.LocalKitPalette
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
@@ -48,10 +47,10 @@ fun MailPickerDialog(source: MailSource, onPick: (MailItem) -> Unit, onDismiss: 
     var problem by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(query) {
         delay(if (query.isEmpty()) 0 else 250)
-        val (rows, why) = withContext(Dispatchers.IO) {
+        val (rows, why) = withContext(platformIo()) {
             val unavailable = source.unavailableReason()
             if (unavailable != null) emptyList<MailItem>() to unavailable
-            else runCatching { source.recent(0, 50, query) to null }.getOrElse { emptyList<MailItem>() to "Cloud Mail refused the request (${it.javaClass.simpleName})" }
+            else runCatching { source.recent(0, 50, query) to null }.getOrElse { emptyList<MailItem>() to "Cloud Mail refused the request (${it::class.simpleName})" }
         }
         items = rows
         problem = why

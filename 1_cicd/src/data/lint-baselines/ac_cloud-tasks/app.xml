@@ -189,7 +189,7 @@
         errorLine1="        context.contentResolver.query(uri, null, null, null, null)?.use { c ->"
         errorLine2="                                ~~~~~">
         <location
-            file="src/main/java/com/diegonmarcos/cloudagenda/agent/MailSource.kt"
+            file="src/main/java/com/diegonmarcos/cloudagenda/agent/CloudMailProvider.kt"
             line="78"
             column="33"/>
     </issue>

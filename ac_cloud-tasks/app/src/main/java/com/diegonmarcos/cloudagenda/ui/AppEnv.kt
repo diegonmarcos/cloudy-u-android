@@ -1,6 +1,7 @@
 package com.diegonmarcos.cloudagenda.ui
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -35,12 +36,9 @@ import com.diegonmarcos.cloudagenda.data.TasksPrefs
 import com.diegonmarcos.cloudagenda.data.TasksRepository
 import com.diegonmarcos.cloudagenda.links.Links
 import com.diegonmarcos.cloudagenda.links.newAttachment
-import com.diegonmarcos.superapp.ai.AiAgent
 import com.diegonmarcos.superapp.ai.AiAgents
-import com.diegonmarcos.superapp.ai.AiChatState
 import com.diegonmarcos.superapp.ai.AiConfig
 import com.diegonmarcos.superapp.ai.AiGatewayBackend
-import com.diegonmarcos.superapp.ai.AiModel
 
 /**
  * The real [TasksEnv]: the database, the prefs, Cloud Mail's agent provider, the fleet AI gateway, the secret store
@@ -91,9 +89,10 @@ class AppEnv(private val activity: ComponentActivity, private val launchPicker: 
     override val backlog: BacklogSource by lazy { DriveBacklogSource(app) }
     override val notes: NotesModel by lazy { NotesDecl.loadAsset(app).let { NotesModel(PrefsNotesStore(app, it), it) } }
 
-    override val chat: AiChatState get() = TasksAi.chat(app, repo)
-    override val agents: List<AiAgent> by lazy { AiAgents.load(app) }
-    override fun loadModels(): List<AiModel> = AiGatewayBackend(aiConfig, BuildConfig.AI_GATEWAY_URL).models()
+    @Composable
+    override fun AiPanel() { AiPanel(TasksAi.chat(app, repo)) }
+    override val agents: List<AgentChoice> by lazy { AiAgents.load(app).map { AgentChoice(it.id, it.label) } }
+    override fun loadModels(): List<ModelChoice> = AiGatewayBackend(aiConfig, BuildConfig.AI_GATEWAY_URL).models().map { ModelChoice(it.id, it.name) }
 
     override val secret: String get() = secrets.secret
     override val secretAvailable: Boolean get() = secrets.available

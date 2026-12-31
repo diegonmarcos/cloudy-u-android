@@ -1,23 +1,23 @@
 package com.diegonmarcos.cloudagenda.ui
 
+import com.diegonmarcos.superapp.ai.materialAiTheme
+import com.diegonmarcos.superapp.ai.AiStrings
+import com.diegonmarcos.superapp.ai.AiChatPage
+import androidx.compose.ui.Modifier
+import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.imePadding
 import android.content.Context
 import android.content.SharedPreferences
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import com.diegonmarcos.cloudagenda.BuildConfig
 import com.diegonmarcos.cloudagenda.agent.SearchTasksTool
 import com.diegonmarcos.cloudagenda.data.TasksRepository
 import com.diegonmarcos.superapp.ai.AiAgents
-import com.diegonmarcos.superapp.ai.AiChatPage
 import com.diegonmarcos.superapp.ai.AiChatState
 import com.diegonmarcos.superapp.ai.AiConfig
 import com.diegonmarcos.superapp.ai.AiFileSessions
 import com.diegonmarcos.superapp.ai.AiGatewayBackend
 import com.diegonmarcos.superapp.ai.AiPrefs
 import com.diegonmarcos.superapp.ai.AiStandardHost
-import com.diegonmarcos.superapp.ai.AiStrings
-import com.diegonmarcos.superapp.ai.materialAiTheme
 import java.io.File
 
 /** The model / Web / agent choices, kept across restarts (libs:ai's own prefs are in memory only). */

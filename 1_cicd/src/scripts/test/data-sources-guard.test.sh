@@ -18,7 +18,7 @@ BN=ab_cloud-libs-shared/libs/bottomnav/src/androidMain
 DECL=data/fleet/data-sources.json
 VIEW=$BN/kotlin/com/diegonmarcos/superapp/bottomnav/AppProfileView.kt
 ME=ac_cloud-me/app/src/main/java/com/diegonmarcos/cloudme/ProfileTabs.kt
-TASKS=ac_cloud-tasks/app/src/main/java/com/diegonmarcos/cloudagenda/data/BacklogData.kt
+TASKS=ac_cloud-tasks/app/src/commonMain/kotlin/com/diegonmarcos/cloudagenda/data/BacklogData.kt
 
 out="$(python3 -I "$GUARD" "$ROOT" 2>&1)"; rc=$?
 if [ "$rc" -eq 0 ]; then ok "the real tree passes"; else fail "the real tree is red (rc=$rc)"; printf '%s\n' "$out" | grep FAIL | head; fi

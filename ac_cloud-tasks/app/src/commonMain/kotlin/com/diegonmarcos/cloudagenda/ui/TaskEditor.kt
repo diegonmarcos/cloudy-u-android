@@ -49,9 +49,7 @@ import com.diegonmarcos.cloudagenda.data.Task
 import com.diegonmarcos.cloudagenda.data.TaskStatus
 import com.diegonmarcos.superapp.uikit.KitConfirmDialog
 import com.diegonmarcos.superapp.uikit.LocalKitPalette
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneOffset
+import com.diegonmarcos.cloudagenda.time.LocalDate
 
 object EditorTags {
     const val ROOT = "editor"
@@ -246,12 +244,12 @@ private fun DateField(label: String, value: String?, tag: String, onChange: (Str
         }
     }
     if (picking) {
-        val state = rememberDatePickerState(initialSelectedDateMillis = value?.let { runCatching { LocalDate.parse(it).atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli() }.getOrNull() })
+        val state = rememberDatePickerState(initialSelectedDateMillis = value?.let { runCatching { LocalDate.parse(it).toEpochDay() * DAY_MS }.getOrNull() })
         DatePickerDialog(
             onDismissRequest = { picking = false },
             confirmButton = {
                 TextButton(onClick = {
-                    state.selectedDateMillis?.let { onChange(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate().toString()) }
+                    state.selectedDateMillis?.let { onChange(LocalDate.ofEpochDay(it.floorDiv(DAY_MS)).toString()) }
                     picking = false
                 }) { Text("OK") }
             },
@@ -259,3 +257,5 @@ private fun DateField(label: String, value: String?, tag: String, onChange: (Str
         ) { DatePicker(state) }
     }
 }
+
+private const val DAY_MS = 86_400_000L

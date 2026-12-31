@@ -104,7 +104,7 @@ fun HomePage(items: List<MockTask>, snapshot: Snapshot, scope: ProjectScope, tod
     }
     deleting?.let { c ->
         KitConfirmDialog(
-            "Delete sample?", "\"${c.name}\" is sample data. It is deleted with all its lists and tasks and is not seeded again.", "Delete", "Cancel",
+            "Delete sample?", platformSeededDeleteText(c.name), "Delete", "Cancel",
             onConfirm = { c.projectId?.let(onDeleteProject); deleting = null }, onDismiss = { deleting = null },
         )
     }

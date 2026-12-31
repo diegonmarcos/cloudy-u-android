@@ -67,7 +67,8 @@ on:
       - "ac_cloud-calc/app/src/main/java/com/diegonmarcos/cloudcalc/MainActivity.kt"
       - "ac_cloud-tasks/build.json"
       - "ac_cloud-tasks/app/src/main/java/com/diegonmarcos/cloudagenda/MainActivity.kt"
-      - "ac_cloud-tasks/app/src/main/java/com/diegonmarcos/cloudagenda/ui/TasksApp.kt"
+      - "ac_cloud-tasks/app/src/commonMain/kotlin/com/diegonmarcos/cloudagenda/ui/TasksApp.kt"
+      - "ac_cloud-tasks/app/src/main/java/com/diegonmarcos/cloudagenda/ui/PlatformAndroid.kt"
       - "ac_cloud-tasks/app/src/test/java/com/diegonmarcos/cloudagenda/ClockAlarm2036Test.kt"
       - "ac_cloud-tasks/app/src/test/java/com/diegonmarcos/cloudagenda/ClockRing2036bTest.kt"
       - "ac_cloud-tasks/app/src/test/java/com/diegonmarcos/cloudagenda/ClockWorld2034Test.kt"
@@ -75,7 +76,7 @@ on:
       - "ac_cloud-tasks/app/src/test/java/com/diegonmarcos/cloudagenda/ClockNext2055Test.kt"
       - "ac_cloud-tasks/app/src/test/java/com/diegonmarcos/cloudagenda/ClockCard2056Test.kt"
       - "ac_cloud-tasks/app/src/test/java/com/diegonmarcos/cloudagenda/ClockPersist2060Test.kt"
-      - "ac_cloud-tasks/app/src/main/java/com/diegonmarcos/cloudagenda/ui/Nav.kt"
+      - "ac_cloud-tasks/app/src/commonMain/kotlin/com/diegonmarcos/cloudagenda/ui/Nav.kt"
 
 permissions:
   contents: read

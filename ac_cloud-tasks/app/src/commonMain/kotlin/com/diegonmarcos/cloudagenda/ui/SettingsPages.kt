@@ -27,7 +27,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.unit.dp
@@ -38,8 +37,6 @@ import com.diegonmarcos.cloudagenda.data.MailSourceKind
 import com.diegonmarcos.cloudagenda.data.Proposal
 import com.diegonmarcos.cloudagenda.data.Snapshot
 import com.diegonmarcos.cloudagenda.data.ThemeMode
-import com.diegonmarcos.superapp.ai.AiAgent
-import com.diegonmarcos.superapp.ai.AiModel
 import com.diegonmarcos.superapp.uikit.KitCard
 import com.diegonmarcos.superapp.uikit.KitEmptyState
 import com.diegonmarcos.superapp.uikit.KitSectionHeader
@@ -117,8 +114,8 @@ fun agentBanner(cfg: AgentConfig): Pair<String, KitState> = when {
 fun AgentPage(
     config: AgentConfig,
     snapshot: Snapshot,
-    agents: List<AiAgent>,
-    models: List<AiModel>,
+    agents: List<AgentChoice>,
+    models: List<ModelChoice>,
     mailReason: String?,
     secret: String,
     secretAvailable: Boolean,
@@ -158,7 +155,7 @@ fun AgentPage(
                 KitSegmented(JmapAuth.entries.map { it.id to it.label }, draft.jmapAuth.id, { draft = draft.copy(jmapAuth = JmapAuth.of(it)) }, tag = SettingsTags.JMAP_AUTH)
                 if (draft.jmapAuth != JmapAuth.NONE) {
                     // #1693 the bearer / session secret is typed in Cloud Account (App credentials); here it is only taken from there.
-                    val ctx = androidx.compose.ui.platform.LocalContext.current
+                    val credentials = platformCredentials()
                     val scope = androidx.compose.runtime.rememberCoroutineScope()
                     var credLine by remember { mutableStateOf("") }
                     Text(if (draft.jmapAuth == JmapAuth.BEARER) "Bearer token: entered in Cloud Account (App credentials)." else "Authelia session: entered in Cloud Account (App credentials).",
@@ -169,11 +166,11 @@ fun AgentPage(
                     Row {
                         TextButton(onClick = {
                             scope.launch {
-                                val c = withContext(Dispatchers.IO) { com.diegonmarcos.superapp.fleetendpoints.android.AccountClient.credential(ctx, "tasks.jmap_secret", "The JMAP secret") }
-                                if (c.present) { secretDraft = c.value; credLine = "Taken from Cloud Account: Save to keep it." } else credLine = c.line
+                                val c = withContext(platformIo()) { credentials.take("tasks.jmap_secret", "The JMAP secret") }
+                                if (c.value != null) { secretDraft = c.value; credLine = "Taken from Cloud Account: Save to keep it." } else credLine = c.line
                             }
                         }, modifier = Modifier.testTag(SettingsTags.JMAP_SECRET + ":take")) { Text("Take it from Cloud Account") }
-                        TextButton(onClick = { credLine = com.diegonmarcos.superapp.fleetendpoints.android.AccountClient.openCredentials(ctx).orEmpty() },
+                        TextButton(onClick = { credLine = credentials.open() },
                             modifier = Modifier.testTag(SettingsTags.JMAP_SECRET + ":set")) { Text("Set it in Cloud Account") }
                     }
                 }

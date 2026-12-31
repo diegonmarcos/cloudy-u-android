@@ -61,7 +61,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.diegonmarcos.cloudagenda.BuildConfig
 import com.diegonmarcos.cloudagenda.data.CalendarMath
 import com.diegonmarcos.cloudagenda.data.CalendarMode
 import com.diegonmarcos.cloudagenda.data.MindNode
@@ -73,8 +72,6 @@ import com.diegonmarcos.cloudagenda.data.VaultState
 import com.diegonmarcos.cloudagenda.data.TaskTree
 import com.diegonmarcos.cloudagenda.time.LocalDate
 import com.diegonmarcos.cloudagenda.time.YearMonth
-import com.diegonmarcos.cloudagenda.time.getDisplayName
-import com.diegonmarcos.cloudagenda.time.month
 import com.diegonmarcos.superapp.uikit.KitDensity
 import com.diegonmarcos.superapp.uikit.KitEmptyState
 import com.diegonmarcos.superapp.uikit.KitFileTree
@@ -88,46 +85,42 @@ import com.diegonmarcos.superapp.uikit.KitTextButton
 import com.diegonmarcos.superapp.uikit.LocalKitPalette
 import com.diegonmarcos.superapp.uikit.kitFileTree
 import kotlinx.coroutines.launch
-import java.time.Instant
-import java.time.ZoneOffset
-import java.time.format.TextStyle
-import java.util.Locale
 
 object MockTags {
-    const val NOTICE = "mock_notice"
-    const val DIAL = "mock_dial"
-    fun page(id: String) = "mock_page_$id"
-    fun vault(kind: String) = "mock_vault_$kind"
-    fun expand(kind: String) = "mock_expand_$kind"
-    fun collapse(kind: String) = "mock_collapse_$kind"
+    const val NOTICE = "view_notice"
+    const val DIAL = "view_dial"
+    fun page(id: String) = "view_page_$id"
+    fun vault(kind: String) = "view_vault_$kind"
+    fun expand(kind: String) = "view_expand_$kind"
+    fun collapse(kind: String) = "view_collapse_$kind"
     fun tree(kind: String) = "tree:$kind"
-    fun row(id: String) = "mock_row_$id"
-    fun bar(id: String) = "mock_bar_$id"
-    fun card(id: String) = "mock_card_$id"
-    fun column(status: String) = "mock_column_$status"
-    fun day(iso: String) = "mock_day_$iso"
-    fun ring(subject: String) = "mock_ring_$subject"
-    fun node(label: String) = "mock_node_$label"
-    fun mode(id: String) = "mock_mode_$id"
-    fun style(id: String) = "mock_style_$id"
-    fun week(iso: String) = "mock_week_$iso"
-    fun seg(id: String, weekIso: String) = "mock_seg_${id}_$weekIso"
-    fun lane(name: String) = "mock_lane_$name"
-    fun yearMonth(month: Int) = "mock_year_month_$month"
-    fun yearDay(iso: String) = "mock_year_day_$iso"
-    fun pick(month: Int) = "mock_pick_$month"
-    const val BARS = "mock_bars"
-    const val PEEK = "mock_bar_peek"
-    const val PREV_YEAR = "mock_prev_year"
-    const val NEXT_YEAR = "mock_next_year"
-    const val PREV_MONTH = "mock_prev_month"
-    const val NEXT_MONTH = "mock_next_month"
-    const val TITLE = "mock_cal_title"
-    const val PAGER = "mock_cal_pager"
-    const val YEAR = "mock_year"
-    const val PICK_PREV = "mock_pick_prev"
-    const val PICK_NEXT = "mock_pick_next"
-    const val PICK_YEAR = "mock_pick_year"
+    fun row(id: String) = "view_row_$id"
+    fun bar(id: String) = "view_bar_$id"
+    fun card(id: String) = "view_card_$id"
+    fun column(status: String) = "view_column_$status"
+    fun day(iso: String) = "view_day_$iso"
+    fun ring(subject: String) = "view_ring_$subject"
+    fun node(label: String) = "view_node_$label"
+    fun mode(id: String) = "view_mode_$id"
+    fun style(id: String) = "view_style_$id"
+    fun week(iso: String) = "view_week_$iso"
+    fun seg(id: String, weekIso: String) = "view_seg_${id}_$weekIso"
+    fun lane(name: String) = "view_lane_$name"
+    fun yearMonth(month: Int) = "view_year_month_$month"
+    fun yearDay(iso: String) = "view_year_day_$iso"
+    fun pick(month: Int) = "view_pick_$month"
+    const val BARS = "view_bars"
+    const val PEEK = "view_bar_peek"
+    const val PREV_YEAR = "view_prev_year"
+    const val NEXT_YEAR = "view_next_year"
+    const val PREV_MONTH = "view_prev_month"
+    const val NEXT_MONTH = "view_next_month"
+    const val TITLE = "view_cal_title"
+    const val PAGER = "view_cal_pager"
+    const val YEAR = "view_year"
+    const val PICK_PREV = "view_pick_prev"
+    const val PICK_NEXT = "view_pick_next"
+    const val PICK_YEAR = "view_pick_year"
 }
 
 /** The Cloud Store's status ink, so a task reads like an app row in the Store: To do violet, Doing amber, Blocked red, Done green. */
@@ -142,14 +135,11 @@ fun statusInk(s: MockStatus): Color = when (s) {
 private val RingInk = listOf(KitStoreRow.UP, KitStoreRow.UPDATE, KitStoreRow.MISSING, KitStoreRow.BLUE_FILL, KitStoreRow.AMBER_FILL, KitStoreRow.BAD)
 private fun ringInk(i: Int): Color = RingInk[((i % RingInk.size) + RingInk.size) % RingInk.size]
 
-/** The one line that says the data is fake; every mock page opens with it. */
+/** The line that says the rows are fixture ones; every page that draws them opens with it. */
 @Composable
-internal fun MockNotice() {
-    val p = LocalKitPalette.current
-    Text("Mock data: only the items are fake (assets/mock-tasks.json); the structure is Cloud Me's.", color = p.textSecondary, fontSize = KitStoreRow.caption, modifier = Modifier.testTag(MockTags.NOTICE))
-}
+internal fun MockNotice() = platformFixtureNotice()
 
-private fun dateOf(ms: Long): String = if (ms <= 0L) "" else Instant.ofEpochMilli(ms).atZone(ZoneOffset.UTC).toLocalDate().toString()
+private fun dateOf(ms: Long): String = if (ms <= 0L) "" else LocalDate.ofEpochDay(ms.floorDiv(86_400_000L)).toString()
 
 // ── the collection pages (Inboxes, Backlogs, Library, Projects): Cloud Me's tree, in the Store's dense rows ─────────────
 
@@ -194,7 +184,7 @@ fun CollectionPage(kind: String, structure: Structure, items: List<MockTask>, to
 }
 
 internal fun dayLabel(d: LocalDate): String =
-    d.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()) + " " + d.dayOfMonth + " " + d.month.getDisplayName(TextStyle.SHORT, Locale.getDefault())
+    platformDayName(d.dayOfWeek.value, false) + " " + d.dayOfMonth + " " + platformMonthName(d.monthValue, false)
 
 /** One task as a Store line: status glyph, name, subject, status. */
 @Composable
@@ -225,7 +215,7 @@ fun CalendarView(items: List<MockTask>, today: LocalDate, modifier: Modifier = M
     val p = LocalKitPalette.current
     val tasks = MockTasks.ofKind(items, "tasks")
     val rings = remember(tasks) { MockTasks.rings(tasks) }
-    val modes = remember { CalendarMath.parseModes(BuildConfig.UI_CALENDAR_VIEWS).ifEmpty { listOf(CalendarMode(CalendarMath.MODE_MONTH, "Month"), CalendarMode(CalendarMath.MODE_YEAR, "Year")) } }
+    val modes = remember { CalendarMath.parseModes(platformCalendarViews()).ifEmpty { listOf(CalendarMode(CalendarMath.MODE_MONTH, "Month"), CalendarMode(CalendarMath.MODE_YEAR, "Year")) } }
     var mode by rememberSaveable { mutableStateOf(CalendarMath.MODE_MONTH) }
     // #1757 the style of the month: Circles Day (default) | Linear Bars | Gantt Calendar. A project config (projects.json: Traveling) switches it
     // by itself when that project becomes the selection; the user's own pick stands until the selection changes again.
@@ -272,7 +262,7 @@ fun CalendarView(items: List<MockTask>, today: LocalDate, modifier: Modifier = M
             KitTextButton({ byYear(-1) }, Modifier.testTag(MockTags.PREV_YEAR)) { Text("«", color = p.accent) }
             if (!inYear) KitTextButton({ go(CalendarMath.shiftMonth(shown, -1)) }, Modifier.testTag(MockTags.PREV_MONTH)) { Text("‹", color = p.accent) }
             Text(
-                if (inYear) year.toString() else shown.month.getDisplayName(TextStyle.FULL, Locale.getDefault()) + " " + shown.year,
+                if (inYear) year.toString() else platformMonthName(shown.monthValue, true) + " " + shown.year,
                 color = p.textPrimary, fontSize = KitDensity.head, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
                 modifier = Modifier.weight(1f).clickable { picker = true }.testTag(MockTags.TITLE),
             )
@@ -310,7 +300,7 @@ private fun MonthYearPicker(startYear: Int, onDismiss: () -> Unit, onPick: (Year
             Column {
                 for (row in CalendarMath.yearGrid(y)) Row(Modifier.fillMaxWidth()) {
                     for (m in row) KitTextButton({ onPick(m) }, Modifier.weight(1f).testTag(MockTags.pick(m.monthValue))) {
-                        Text(m.month.getDisplayName(TextStyle.SHORT, Locale.getDefault()), color = p.textPrimary)
+                        Text(platformMonthName(m.monthValue, false), color = p.textPrimary)
                     }
                 }
             }
@@ -343,7 +333,7 @@ private fun MiniMonth(m: YearMonth, tasks: List<MockTask>, rings: List<String>, 
     val p = LocalKitPalette.current
     val marks = remember(m, tasks, today) { CalendarMath.markers(m, tasks, today, rings, CellArcs.size) }
     Column(modifier) {
-        Text(m.month.getDisplayName(TextStyle.SHORT, Locale.getDefault()), color = if (m == YearMonth.from(today)) p.accent else p.textPrimary, fontSize = KitStoreRow.meta, fontWeight = FontWeight.Bold)
+        Text(platformMonthName(m.monthValue, false), color = if (m == YearMonth.from(today)) p.accent else p.textPrimary, fontSize = KitStoreRow.meta, fontWeight = FontWeight.Bold)
         for (week in CalendarMath.miniMonth(m)) Row(Modifier.weight(1f).fillMaxWidth()) {
             for (d in week) {
                 val subjects = d?.let { marks[it] }.orEmpty()
@@ -374,7 +364,7 @@ private fun MonthPage(month: YearMonth, tasks: List<MockTask>, rings: List<Strin
     val day = LocalDate.parse(selected)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Row(Modifier.fillMaxWidth()) {
-            for (d in java.time.DayOfWeek.values()) Text(d.getDisplayName(TextStyle.NARROW, Locale.getDefault()), color = p.textSecondary, fontSize = KitStoreRow.caption, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
+            for (d in 1..7) Text(platformDayName(d, true), color = p.textSecondary, fontSize = KitStoreRow.caption, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
         }
         for (week in cells.chunked(7)) {
             Row(Modifier.fillMaxWidth().padding(top = KitStoreRow.tight)) {
@@ -419,11 +409,11 @@ private fun MonthPage(month: YearMonth, tasks: List<MockTask>, rings: List<Strin
                     if (rad < 24.dp.toPx()) continue
                     drawArc(ringInk(a.ring).copy(alpha = 0.85f), a.startDeg - 90f, a.sweepDeg, false, Offset(c.x - rad, c.y - rad), Size(rad * 2, rad * 2), style = Stroke(6.dp.toPx(), cap = StrokeCap.Round))
                 }
-                val t = Math.toRadians((today12 - 90f + 180f / month.lengthOfMonth()).toDouble())
-                drawCircle(KitStoreRow.BAD, 4.5.dp.toPx(), Offset(c.x + (outer + 6.dp.toPx()) * Math.cos(t).toFloat(), c.y + (outer + 6.dp.toPx()) * Math.sin(t).toFloat()))
+                val t = ((today12 - 90f + 180f / month.lengthOfMonth()) * kotlin.math.PI / 180.0)
+                drawCircle(KitStoreRow.BAD, 4.5.dp.toPx(), Offset(c.x + (outer + 6.dp.toPx()) * kotlin.math.cos(t).toFloat(), c.y + (outer + 6.dp.toPx()) * kotlin.math.sin(t).toFloat()))
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(month.month.getDisplayName(TextStyle.SHORT, Locale.getDefault()), color = p.textPrimary, fontSize = KitDensity.head, fontWeight = FontWeight.Bold)
+                Text(platformMonthName(month.monthValue, false), color = p.textPrimary, fontSize = KitDensity.head, fontWeight = FontWeight.Bold)
                 Text("${arcs.size} tasks", color = p.textSecondary, fontSize = KitStoreRow.caption)
             }
         }
@@ -467,7 +457,7 @@ private fun BarsMonthPage(month: YearMonth, events: List<BarEvent>, allLanes: Li
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).testTag(MockTags.BARS)) {
         Row(Modifier.fillMaxWidth()) {
             if (gantt) Spacer(Modifier.width(LaneLabelWidth))
-            for (d in java.time.DayOfWeek.values()) Text(d.getDisplayName(TextStyle.SHORT, Locale.getDefault()), color = p.textSecondary, fontSize = KitStoreRow.caption, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
+            for (d in 1..7) Text(platformDayName(d, false), color = p.textSecondary, fontSize = KitStoreRow.caption, modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
         }
         for (w in weeks) BarWeek(w, gantt, allLanes, today, day, onSelect) { peek = it }
         peek?.let { e ->

@@ -189,14 +189,14 @@ class NotesTest {
         assertEquals(listOf("all", "pinned", "checklist", "open", "tagged"), decl.filters.map { it.id })
         assertTrue(decl.colors.size >= 6)
         assertEquals(decl.defaultSort, "updated"); assertEquals(decl.defaultFilter, "all")
-        val ui = File("src/main/java/com/diegonmarcos/cloudagenda/ui/NotesPage.kt").readText()
+        val ui = File("src/commonMain/kotlin/com/diegonmarcos/cloudagenda/ui/NotesPage.kt").readText()
         val keys = Regex("""\bt\("(\w+)"\)""").findAll(ui).map { it.groupValues[1] }.toSet() + setOf("add_notebook", "add_section", "add_page", "editor_pin", "editor_unpin")
         for (k in keys) assertTrue("label $k is not in notes.json", decl.t(k).isNotEmpty())
     }
 
     @Test fun `no notebook, section, page or label name is typed in the Kotlin`() {
         val names = decl.seed().let { s -> s.notebooks.map { it.name } + s.sections.map { it.name } + s.pages.map { it.name } }
-        val kt = listOf("ui/NotesPage.kt", "data/Notes.kt").joinToString("\n") { File("src/main/java/com/diegonmarcos/cloudagenda/$it").readText() }
+        val kt = listOf("commonMain/kotlin/com/diegonmarcos/cloudagenda/ui/NotesPage.kt", "main/java/com/diegonmarcos/cloudagenda/data/Notes.kt").joinToString("\n") { File("src/$it").readText() }
         for (n in names) assertTrue("\"$n\" is typed in Kotlin", !kt.contains("\"$n\""))
         for (l in decl.sorts + decl.filters) assertTrue("\"${l.label}\" is typed in Kotlin", !kt.contains("\"${l.label}\""))
     }

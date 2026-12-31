@@ -608,9 +608,9 @@
         {"name": "05-tab-backlog", "steps": [["tap", "bottomnav_item_backlogs"]]},
         {"name": "06-tab-tasks-circles-day", "steps": [["tap", "bottomnav_item_tasks"]]},
         {"name": "07-tab-library", "steps": [["tap", "bottomnav_item_library"]]},
-        {"name": "08-calendar-year-view", "steps": [["tap", "mock_mode_year"]]},
-        {"name": "09-calendar-linear-bars", "steps": [["tap", "mock_style_linear"]]},
-        {"name": "10-calendar-gantt-calendar", "steps": [["tap", "mock_style_gantt"]]},
+        {"name": "08-calendar-year-view", "steps": [["tap", "view_mode_year"]]},
+        {"name": "09-calendar-linear-bars", "steps": [["tap", "view_style_linear"]]},
+        {"name": "10-calendar-gantt-calendar", "steps": [["tap", "view_style_gantt"]]},
         {"name": "11-traveling-gantt", "steps": [["tap", "bottomnav_item_home"], ["tap", "home_chip_none"], ["tap", "home_chip_Traveling"], ["tap", "bottomnav_item_tasks"]]},
         {"name": "12-traveling-home-card", "steps": [["tap", "bottomnav_item_home"], ["tap", "home_chip_none"], ["tap", "home_chip_Traveling"]]},
         {"name": "99-reset-all-projects", "steps": [["tap", "bottomnav_item_home"], ["tap", "home_chip_all"]]}

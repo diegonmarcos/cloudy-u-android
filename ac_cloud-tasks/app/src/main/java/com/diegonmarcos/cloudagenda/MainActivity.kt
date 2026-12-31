@@ -10,6 +10,7 @@ import com.diegonmarcos.cloudagenda.data.AttachmentKind
 import com.diegonmarcos.cloudagenda.data.EventIntents
 import com.diegonmarcos.cloudagenda.data.Ics
 import com.diegonmarcos.cloudagenda.data.MailIntents
+import com.diegonmarcos.cloudagenda.data.fromIntent
 import com.diegonmarcos.cloudagenda.data.ProjectSummaries
 import com.diegonmarcos.cloudagenda.data.TasksDb
 import com.diegonmarcos.cloudagenda.data.TasksPrefs

@@ -8,7 +8,7 @@ python3 - "$1" <<'PY'
 import os, re, sys
 R = sys.argv[1]; M = os.path.join(R, "ac_cloud-tasks/app/src/main")
 rd = lambda p: open(os.path.join(M, p), encoding="utf-8").read()
-sp, br, html = rd("java/com/diegonmarcos/cloudagenda/ui/SettingsPages.kt"), rd("java/com/diegonmarcos/cloudagenda/CalBridge.kt"), rd("assets/tasks.html")
+sp, br, html = rd("../commonMain/kotlin/com/diegonmarcos/cloudagenda/ui/SettingsPages.kt") + rd("java/com/diegonmarcos/cloudagenda/ui/PlatformAndroid.kt"), rd("java/com/diegonmarcos/cloudagenda/CalBridge.kt"), rd("assets/tasks.html")
 fails = 0
 def ok(c, good, bad):
     global fails
@@ -24,7 +24,7 @@ PY
 echo "-- real tree --"; check "$ROOT"; REAL=$?
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT; M=0
 mutate() {  # label file-under-main python-replace-old python-replace-new
-  rm -rf "$TMP/r"; mkdir -p "$TMP/r/ac_cloud-tasks/app/src"; cp -r "$ROOT/ac_cloud-tasks/app/src/main" "$TMP/r/ac_cloud-tasks/app/src/"
+  rm -rf "$TMP/r"; mkdir -p "$TMP/r/ac_cloud-tasks/app/src"; cp -r "$ROOT/ac_cloud-tasks/app/src/main" "$ROOT/ac_cloud-tasks/app/src/commonMain" "$TMP/r/ac_cloud-tasks/app/src/"
   python3 - "$TMP/r/ac_cloud-tasks/app/src/main/$2" "$3" "$4" <<'PY'
 import sys
 p, a, b = sys.argv[1:4]; s = open(p, encoding="utf-8").read(); assert a in s, "mutation anchor missing: " + a; open(p, "w", encoding="utf-8").write(s.replace(a, b, 1))
@@ -33,8 +33,8 @@ PY
 }
 echo "-- mutations --"
 mutate "the CalDAV card types a password again" assets/tasks.html 'id="caldav-take-btn"' 'id="caldav-take-btn"></button><input type="password" id="x"'
-mutate "the agent page types a secret again" java/com/diegonmarcos/cloudagenda/ui/SettingsPages.kt 'Take it from Cloud Account' 'PasswordVisualTransformation()'
-mutate "the agent page stops reading" java/com/diegonmarcos/cloudagenda/ui/SettingsPages.kt 'AccountClient.credential(' 'Other.credential('
+mutate "the agent page types a secret again" ../commonMain/kotlin/com/diegonmarcos/cloudagenda/ui/SettingsPages.kt 'Take it from Cloud Account' 'PasswordVisualTransformation()'
+mutate "the agent page stops reading" java/com/diegonmarcos/cloudagenda/ui/PlatformAndroid.kt 'AccountClient.credential(' 'Other.credential('
 mutate "the bridge read is dropped" java/com/diegonmarcos/cloudagenda/CalBridge.kt 'fun takeCaldavPassword' 'fun takeNothing'
 mutate "the card sends a typed password" assets/tasks.html "username: document.getElementById('caldav-username').value.trim()" "username: document.getElementById('caldav-username').value.trim(), password: document.getElementById('x').value"
 [ "$REAL" = 0 ] && [ "$M" = 0 ] && { echo "OK"; exit 0; }; echo "RED"; exit 1

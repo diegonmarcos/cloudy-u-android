@@ -11,7 +11,7 @@ if python3 "$CHECK" "$ROOT"; then :; else FAILURES=$((FAILURES + 1)); fi
 
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
-# The slice of the tree the check reads: the lib, the class map, and each consumer's declaration, gradle and main sources.
+# The slice of the tree the check reads: the lib, the class map, and each consumer's declaration, gradle, main and commonMain sources.
 SLICE="$WORK/base"
 mkdir -p "$SLICE/1_cicd/src/data" "$SLICE/ab_cloud-libs-shared/libs"
 cp "$ROOT/1_cicd/src/data/lib-classes.json" "$SLICE/1_cicd/src/data/"
@@ -21,7 +21,8 @@ for app in ac_cloud-calc ac_cloud-tasks aa_cloud-superapp; do
     mkdir -p "$SLICE/$app/app/src"
     cp "$ROOT/$app/build.json" "$SLICE/$app/"
     cp "$ROOT/$app/app/build.gradle" "$SLICE/$app/app/"
-    python3 - "$ROOT/$app/app/src/main" "$SLICE/$app/app/src/main" <<'PY'
+    for set in main commonMain; do
+    python3 - "$ROOT/$app/app/src/$set" "$SLICE/$app/app/src/$set" <<'PY'
 import os, shutil, sys
 src, dst = sys.argv[1], sys.argv[2]
 for d, _, fs in os.walk(src):
@@ -31,6 +32,7 @@ for d, _, fs in os.walk(src):
             os.makedirs(out, exist_ok=True)
             shutil.copy2(os.path.join(d, f), out)
 PY
+    done
 done
 if ! python3 "$CHECK" "$SLICE" >/dev/null; then
     echo "  FAIL  the slice copy is red before any mutation — the mutations below would prove nothing"; FAILURES=$((FAILURES + 1))
@@ -71,7 +73,7 @@ mutate superapp-own-format "$SJ/boards/tasks/TasksBoardTable.kt" 's.replace("int
 mutate superapp-readout-own "$SJ/launcher/LauncherStatusStrip.kt" 's.replace("rememberStopwatch()", "Stopwatch()")' "K5 the SuperApp's Home bar readout does not read the lib's stopwatch"
 mutate superapp-dropdown-own "$SJ/boards/tasks/TasksBoardTable.kt" 's.replace("ClockEngine.stopwatch(ctx, \"toggle\")", "Unit")' "K5 the SuperApp's date dropdown does not drive"
 mutate tasks-no-clock-page ac_cloud-tasks/build.json 's.replace("\"id\": \"clock\",\n        \"label\": \"Clock\"", "\"id\": \"clocks\",\n        \"label\": \"Clock\"")' "K4 Cloud Tasks' island does not declare the Clock section"
-mutate tasks-not-drawn ac_cloud-tasks/app/src/main/java/com/diegonmarcos/cloudagenda/ui/TasksApp.kt 's.replace("clocktools.ui.FullClock(", "clocktools.ui.WorldClockScreen(")' "K4 Cloud Tasks does not draw libs:clock-tools' FullClock"
+mutate tasks-not-drawn ac_cloud-tasks/app/src/main/java/com/diegonmarcos/cloudagenda/ui/PlatformAndroid.kt 's.replace("clocktools.ui.FullClock(", "clocktools.ui.WorldClockScreen(")' "K4 Cloud Tasks does not draw libs:clock-tools' FullClock"
 mutate lib-receiver-exported ab_cloud-libs-shared/libs/clock-tools/src/main/AndroidManifest.xml 's.replace("android:name=\"com.diegonmarcos.clocktools.ClockReceiver\"\n            android:exported=\"false\"", "android:name=\"com.diegonmarcos.clocktools.ClockReceiver\"\n            android:exported=\"true\"")' "K1 the lib's ClockReceiver must be declared and not exported"
 mutate lib-no-pit ab_cloud-libs-shared/libs/clock-tools/core/build.gradle 's.replace("pitest {", "pitestX {")' "K1 libs:clock-tools/core/build.gradle has no PIT mutation gate"
 mutate lib-unclassified 1_cicd/src/data/lib-classes.json 's.replace("\"clock-tools\":", "\"clock-toolz\":")' "K1 clock-tools must be classified gui"

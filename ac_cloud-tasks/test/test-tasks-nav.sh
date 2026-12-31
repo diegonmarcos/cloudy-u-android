@@ -16,6 +16,8 @@ import json, os, re, sys
 
 APP, REPO = os.environ["APP"], os.environ["REPO"]
 SRC = os.path.join(APP, "app/src/main/java/com/diegonmarcos/cloudagenda")
+# #2490 the shared screens and models are commonMain
+COMMON = os.path.join(APP, "app/src/commonMain/kotlin/com/diegonmarcos/cloudagenda")
 fails = 0
 
 def ok(msg): print("ok   " + msg)
@@ -26,6 +28,8 @@ def bad(msg):
 def check(cond, msg): (ok if cond else bad)(msg)
 
 def read(*p):
+    if p[0] == SRC and not os.path.exists(os.path.join(*p)):
+        p = (COMMON,) + p[1:]
     with open(os.path.join(*p), encoding="utf-8") as h:
         return h.read()
 
@@ -65,7 +69,7 @@ check(all(('"%s"' % c["id"]) in cal_kt and ('"%s"' % c["label"]) in cal_kt for c
 check(re.search(r"home_projects", strip(read(SRC, "data/TasksPrefs.kt"))) and ".commit()" in strip(read(SRC, "data/TasksPrefs.kt")), "#1757 the Home selection is written to the prefs with commit()")
 check("ProjectScopes.filter(" in strip(read(SRC, "ui/TasksApp.kt")) and "env.projectScope" in strip(read(SRC, "ui/TasksApp.kt")), "#1757 Inbox, Backlog, Tasks and Library read the Home selection")
 check([p["id"] for p in sections["tasks"]["pages"]] == ["backlog", "calendar", "list", "gantt", "kanban", "mindmap"], "#1974 Tasks has the sub-pages Backlog, Calendar, List, Gantt, Kanban, Mindmap (#1964 Clock is its own island section)")
-check("clocktools.ui.FullClock(" in strip(read(SRC, "ui/TasksApp.kt")), "#1668 the Clock section draws libs:clock-tools' FullClock (the shared clock, no copy)")
+check("Ids.CLOCK -> platformFullClock(" in strip(read(SRC, "ui/TasksApp.kt")) and "clocktools.ui.FullClock(" in strip(read(SRC, "ui/PlatformAndroid.kt")), "#1668 the Clock section draws libs:clock-tools' FullClock (the shared clock, no copy)")
 check([p["id"] for p in sections["settings"]["pages"]] == ["appearance", "agent", "inbox", "feeds", "general", "perms", "about"], "#1852 Configs is the own pages first, then General | Perms | About (the fleet pattern; the lib adds Agents, Logcat, X-Ray App)")
 check("FleetConfigsPageBody(" in strip(read(SRC, "ui/TasksApp.kt")), "General | Perms | About are drawn by libs:ui-nav-bars's FleetConfigsPageBody")
 mock = json.load(open(os.path.join(APP, "app/src/debug/assets/mock-tasks.json")))
@@ -92,7 +96,7 @@ check("FleetChrome.apply(" in main and "ComponentActivity" in main and "setConte
 check("AppCompatActivity" not in main and "setContentView" not in main, "no View content in MainActivity")
 
 allsrc = ""
-for d, _, fs in os.walk(SRC):
+for d, _, fs in [*os.walk(SRC), *os.walk(COMMON)]:
     for f in fs:
         if f.endswith(".kt"):
             allsrc += strip(read(d, f)) + "\n"
@@ -100,7 +104,7 @@ check(not re.search(r"\b(BottomNavigationView|NavigationBar\s*[({]|NavigationRai
 check(not os.path.isdir(os.path.join(APP, "app/src/main/res/layout")), "no View layouts (res/layout is gone)")
 
 # ── the top row ───────────────────────────────────────────────────────────────────────────────────────────
-check(not os.path.exists(os.path.join(SRC, "ui/Chrome.kt")) and not re.search(r"Icons\.\w+\.Menu\b|ModalNavigationDrawer|TopAppBar\s*\(", allsrc), "the app draws no hamburger, drawer or top app bar of its own")
+check(not any(os.path.exists(os.path.join(r, "ui/Chrome.kt")) for r in (SRC, COMMON)) and not re.search(r"Icons\.\w+\.Menu\b|ModalNavigationDrawer|TopAppBar\s*\(", allsrc), "the app draws no hamburger, drawer or top app bar of its own")
 tasks_screen = strip(read(SRC, "ui/TasksScreen.kt"))
 check(("TopBarDrawerWithActions {" in tasks_screen or "TopBarDrawer {" in tasks_screen) and "ProjectsDrawerContent(" in tasks_screen, "the Tasks page fills the bar's drawer with the projects (#1850: under the dropdown's Actions header)")
 check("expanded" in strip(read(SRC, "ui/ProjectsDrawer.kt")) and "emptySet<String>()" in tasks_screen, "projects start collapsed")
