@@ -33,8 +33,8 @@ APP = os.environ["APP_DIR"]
 J = os.path.join(APP, "app/src/main/java/cld/camera")
 FILES = {
     "activity": os.path.join(J, "identify/IdentifyActivity.kt"),
-    "overlay": os.path.join(J, "identify/DetectionOverlay.kt"),
-    "mapping": os.path.join(J, "identify/BoxMapping.kt"),
+    "overlay": os.path.join(APP, "shared/src/commonMain/kotlin/cld/camera/shared/IdentifyScreen.kt"),
+    "mapping": os.path.join(APP, "shared/src/commonMain/kotlin/cld/camera/identify/BoxMapping.kt"),
     "snapshot": os.path.join(J, "identify/IdentifySnapshot.kt"),
     "scanner": os.path.join(J, "analyzer/ImageContentScanner.kt"),
     "sound": os.path.join(J, "analyzer/SoundIdentifier.kt"),
@@ -96,7 +96,8 @@ def checks(s):
     need("I4 the overlay maps through BoxMapping.toView", "BoxMapping.toView(it.x, it.y, it.w, it.h, frameW, frameH, width, height)" in ov)
     need("I4 the mapping covers the view (max of the ratios)", "val scale = maxOf(viewW.toFloat() / frameW, viewH.toFloat() / frameH)" in mp)
     need("I4 the mapping centres the overflow", "val dx = (viewW - frameW * scale) / 2f" in mp and "val dy = (viewH - frameH * scale) / 2f" in mp)
-    need("I4 a tap goes to the box under it", "BoxMapping.hit(rects, event.x, event.y)" in ov and "onBox(boxes[i])" in ov)
+    need("I4 a tap goes to the box under it", "BoxMapping.hit(rects, at.x, at.y)" in ov and "onBox(i)" in ov
+         and "live?.boxes?.getOrNull(i)?.let(::showBox)" in a)
     # I5
     need("I5 a snapshot is identified on the user's route", "scanner.recognize(jpeg, null)" in sn)
     need("I5 the description and the JSON go into the photo's EXIF",
