@@ -41,9 +41,11 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 
 /** The APK's res/values string [name] with its %n$ places filled. */
+@Composable
 private fun words(name: String, vararg args: Any): String =
     args.foldIndexed(fleetString(name)) { i, s, a -> s.replace("%${i + 1}\$s", a.toString()).replace("%${i + 1}\$d", a.toString()) }
 
+@Composable
 private fun stateText(s: FleetDown.State): String = when (s) {
     is FleetDown.State.Docker -> s.word
     FleetDown.State.Missing -> words("down_state_missing")
