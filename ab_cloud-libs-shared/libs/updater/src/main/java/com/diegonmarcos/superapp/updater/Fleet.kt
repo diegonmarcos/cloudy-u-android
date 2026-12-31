@@ -1,5 +1,7 @@
 package com.diegonmarcos.superapp.updater
 
+import com.diegonmarcos.superapp.updater.source.MeshMirror
+import com.diegonmarcos.superapp.updater.source.DownloadFailure
 import com.diegonmarcos.superapp.updater.install.SilentReadiness
 
 import com.diegonmarcos.superapp.updater.apk.ApkIntegrity
@@ -459,20 +461,28 @@ object Fleet {
      * case the caller falls back to the size compare). Never throws: a missing
      * or malformed sidecar must degrade to the old behaviour, not to an error.
      */
-    fun releaseSha256(app: App): String? = runCatching {
-        val c = (java.net.URL(app.abiReleaseUrl + ".sha256").openConnection()
-                as java.net.HttpURLConnection)
-        c.instanceFollowRedirects = true
-        c.connectTimeout = 10_000
-        c.readTimeout = 10_000
-        val body = if (c.responseCode in 200..299) {
-            c.inputStream.bufferedReader().use { it.readText() }
-        } else null
-        c.disconnect()
-        // Either a bare digest or the sha256sum(1) form "<hex>  <filename>".
-        body?.trim()?.substringBefore(' ')?.trim()?.lowercase()
-            ?.takeIf { s -> s.length == 64 && s.all { it in '0'..'9' || it in 'a'..'f' } }
-    }.getOrNull()
+    fun releaseSha256(app: App): String? = runCatching { sidecarSha256(app) }.getOrNull()
+
+    /**
+     * #2504 [releaseSha256] that THROWS what went wrong: an unresolvable host, a timeout or a 403 is a sidecar that could not be
+     * READ, and reporting it as "no sha256 sidecar" hid the real failure of the release leg.
+     */
+    fun sidecarSha256(app: App): String {
+        val url = java.net.URL(app.abiReleaseUrl + ".sha256")
+        val c = url.openConnection() as java.net.HttpURLConnection
+        try {
+            c.instanceFollowRedirects = true
+            c.connectTimeout = 10_000
+            c.readTimeout = 10_000
+            val code = c.responseCode
+            if (code !in 200..299) throw DownloadFailure.HttpStatus(code, url.toString(), null)
+            // Either a bare digest or the sha256sum(1) form "<hex>  <filename>".
+            return MeshMirror.parseSha256(c.inputStream.bufferedReader().use { it.readText() })
+                ?: throw java.io.IOException("$url is not a sha256 digest")
+        } finally {
+            c.disconnect()
+        }
+    }
 
     /**
      * Download the blob, verify it, install/update [app] (foreign pkg).
@@ -527,11 +537,10 @@ object Fleet {
      * installs afterwards: an install prompt blocks on the user, so
      * interleaving made every tap wait on the next app's network fetch.
      */
-    private val sources: List<ApkSource> = listOf(MeshMirrorSource, ReleaseSource, GhcrSource)
+    private val sources: List<ApkSource> = listOf(ReleaseSource, MeshMirrorSource, GhcrSource)
 
-    /** #831 the legs in the order they are tried, by name. #1093 the mesh mirror (git-proxy-api's release-asset
-     *  route on the wg0-private name) is FIRST, like every fleet endpoint: mesh first, the public legs (release,
-     *  GHCR) when it is down or does not carry the asset. */
+    /** #831 the legs in the order they are tried, by name. #2504 every release is public, so the public GitHub
+     *  release URL is FIRST; the mesh mirror (git-proxy-api caches the asset) is the fallback; GHCR comes last. */
     val sourceOrder: List<String> get() = sources.map { it.name }
 
     /**

@@ -73,9 +73,26 @@ class StoreMeshMirrorTest {
         repoUrl = "", ghcrPage = "", blocked = false, kind = "lib",
     )
 
-    @Test fun `the mesh leg is tried first (#1093), then release and ghcr`() {
-        assertEquals("mesh", Fleet.sourceOrder.first())
-        assertEquals(listOf("release", "ghcr"), Fleet.sourceOrder.drop(1))
+    @Test fun `the public release leg is first (#2504), the mesh mirror is its fallback, ghcr last`() {
+        assertEquals(listOf("release", "mesh", "ghcr"), Fleet.sourceOrder)
+    }
+
+    /** #2504 the release leg of [a], as the download engine plans it. */
+    private fun releaseFailure(a: Fleet.App): Throwable? = runCatching {
+        com.diegonmarcos.superapp.updater.source.EngineLegs.legs(ApplicationProvider.getApplicationContext(), a)
+            .first { it.name == "release" }.plan()
+    }.exceptionOrNull()
+
+    @Test fun `an unreachable release says DNS, not that the sidecar is missing (#2504)`() {
+        val t = releaseFailure(app("nav", "Cloud-Nav.apk").copy(releaseUrl = "https://no-such-host.invalid/Cloud-Nav.apk"))!!
+        assertEquals(DownloadFailure.Kind.DNS, DownloadFailure.kind(t))
+    }
+
+    @Test fun `a release without the asset says not published (#2504)`() {
+        mirror(emptyMap(), mutableListOf()).use { ss ->
+            val t = releaseFailure(app("nav", "Cloud-Nav.apk").copy(releaseUrl = "http://127.0.0.1:${ss.localPort}/Cloud-Nav.apk"))!!
+            assertEquals(DownloadFailure.Kind.NOT_PUBLISHED, DownloadFailure.kind(t))
+        }
     }
 
     @Test fun `a GitHub release-download URL maps onto git-proxy-api's mesh name and port`() {

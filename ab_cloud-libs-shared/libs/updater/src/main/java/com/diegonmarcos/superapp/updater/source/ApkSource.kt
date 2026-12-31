@@ -216,7 +216,7 @@ internal object GhcrSource : ApkSource {
  * git-proxy-api.mesh.diegonmarcos.com, ports.app 8123). A direct wg0 dial needs no credential
  * there — which is the point: the Store's downloader has none.
  *
- * #1093 Tried FIRST (mesh first, like every fleet endpoint); the public legs follow when it is down. The sha256 sidecar is REQUIRED here, never the
+ * #2504 Tried after the public release leg (every release is public) and before GHCR. The sha256 sidecar is REQUIRED here, never the
  * size fallback ReleaseSource keeps for old ships — a second channel must not
  * be a weaker one, and the digest comes from the mirror itself so it is
  * readable exactly when this leg is the only one that works.
@@ -270,7 +270,7 @@ object MeshMirror {
         val sidecar = "$assetUrl.sha256"
         val c = try {
             (java.net.URL(sidecar).openConnection() as java.net.HttpURLConnection).apply {
-                // Short: this leg is tried FIRST now, and a dead mesh must cost seconds, not the public legs' patience.
+                // Short: a dead mesh must cost seconds, not the next leg's patience.
                 connectTimeout = 3_000
                 readTimeout = 10_000
             }

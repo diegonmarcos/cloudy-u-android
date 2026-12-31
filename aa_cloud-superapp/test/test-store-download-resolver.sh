@@ -10,7 +10,7 @@
 # promises; the hook that names it only knew the routes StoreDns had WALKED,
 # and nothing was walked when the system lookup went straight to the socket.
 #
-#   R1  the three-rung ladder stays: mesh, release, ghcr — mesh first (#1093, like every fleet endpoint), the public legs after it
+#   R1  the three-rung ladder stays: release, mesh, ghcr — #2504 every release is public, so the public URL is first
 #   R2  StoreDns names the resolver that was asked, never null (the "unknown"
 #       wording stays reserved for a host without the hook). #874: that
 #       resolver is the fleet DNS bridge, and a miss lists the routes it tried
@@ -35,9 +35,12 @@ for f in "$FLEET" "$SRC/ApkSource.kt" "$SRC/DownloadFailure.kt" "$STOREDNS" "$MA
   [ -f "$f" ] || { echo "ERROR: missing $f" >&2; exit 2; }
 done
 
-echo "== R1: the ladder is mesh → release → ghcr, mesh first =="
-grep -q 'listOf(MeshMirrorSource, ReleaseSource, GhcrSource)' "$FLEET" \
-  && ok "Fleet.sources = mesh, release, ghcr" || bad "Fleet's source list is not mesh, release, ghcr"
+echo "== R1: the ladder is release → mesh → ghcr, public release first =="
+leg_order() { grep -q 'listOf(ReleaseSource, MeshMirrorSource, GhcrSource)' "$1"; }
+leg_order "$FLEET" && ok "Fleet.sources = release, mesh, ghcr" || bad "Fleet's source list is not release, mesh, ghcr"
+# mutant: the pre-#2504 mesh-first list must be refused
+sed 's/listOf(ReleaseSource, MeshMirrorSource,/listOf(MeshMirrorSource, ReleaseSource,/' "$FLEET" | leg_order /dev/stdin \
+  && bad "the leg-order check accepts a mesh-first mutant" || ok "a mesh-first mutant is refused"
 grep -q 'declined += "${source.name} → ${com.diegonmarcos.superapp.updater.source.DownloadFailure.describe(t)}"' "$FLEET" \
   && ok "each declined rung is named with DownloadFailure.describe" || bad "a declined rung no longer carries its classified reason"
 grep -q '"DNS: cannot resolve ${host(t) ?: "the download host"} (active resolver: ${resolver?.takeIf { it.isNotBlank() } ?: "unknown"})"' "$SRC/DownloadFailure.kt" \
