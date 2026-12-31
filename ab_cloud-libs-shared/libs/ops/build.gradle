@@ -62,6 +62,8 @@ android {
         // engine: on Android 11+ an unqueried package reads exactly like "not installed".
         manifestPlaceholders = [opsEnginePackage: opsEnginePackage]
     }
+    // #2490 the chart kit lives in src/commonMain so Cloud C3's web build compiles the very same files
+    sourceSets.main.kotlin.srcDirs += 'src/commonMain/kotlin'
     buildFeatures {
         buildConfig = true
         aidl = true

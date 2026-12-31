@@ -15,3 +15,8 @@ actual fun platformAiPanel() {
 }
 
 actual fun platformAgiMl(text: String): AgiMl? = agiMl(text)
+
+@Composable
+actual fun PlatformBackHandler(enabled: Boolean, onBack: () -> Unit) {
+    androidx.activity.compose.BackHandler(enabled = enabled, onBack = onBack)
+}
