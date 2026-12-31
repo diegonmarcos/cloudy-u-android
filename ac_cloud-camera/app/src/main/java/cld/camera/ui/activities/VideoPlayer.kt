@@ -6,9 +6,12 @@ import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Bundle
 import android.util.Log
-import android.widget.FrameLayout
-import android.widget.MediaController
-import android.widget.RelativeLayout
+import android.view.KeyEvent
+import androidx.activity.OnBackPressedCallback
+import cld.camera.shared.VideoChromeState
+import cld.camera.shared.VideoControl
+import cld.camera.shared.VideoEvents
+import cld.camera.shared.videoChromeView
 import android.widget.Toast
 import android.widget.VideoView
 import androidx.activity.enableEdgeToEdge
@@ -38,6 +41,13 @@ class VideoPlayer : AppCompatActivity() {
     private val autoFinisher = AutoFinishOnSleep(this)
 
     private var isSecureMode = false
+
+    private val chrome = VideoChromeState()
+
+    /** Back takes the controls down before it leaves the player. */
+    private val hideControls = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() = chrome.hide()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -71,31 +81,35 @@ class VideoPlayer : AppCompatActivity() {
 
         val videoView = binding.videoPlayer
 
-        val mediaController = object : MediaController(this) {
-            override fun show() {
-                super.show()
-                showActionBar()
-                windowInsetsController.show(WindowInsetsCompat.Type.systemBars())
-            }
-
-            override fun hide() {
-                super.hide()
-                hideActionBar()
-                windowInsetsController.hide(WindowInsetsCompat.Type.systemBars())
-            }
-        }
+        // #2490 the controls and the shade are the shared VideoChrome, over the VideoView
+        binding.root.addView(
+            videoChromeView(
+                this, chrome, VideoViewControl(videoView),
+                getString(R.string.video_play), getString(R.string.video_pause),
+                getString(R.string.video_rewind), getString(R.string.video_forward),
+                ContextCompat.getColor(this, R.color.appbar),
+                VideoEvents(
+                    shown = {
+                        showActionBar()
+                        windowInsetsController.show(WindowInsetsCompat.Type.systemBars())
+                        hideControls.isEnabled = true
+                    },
+                    hidden = {
+                        hideActionBar()
+                        windowInsetsController.hide(WindowInsetsCompat.Type.systemBars())
+                        hideControls.isEnabled = false
+                    },
+                ),
+            )
+        )
+        onBackPressedDispatcher.addCallback(this, hideControls)
 
         supportActionBar?.setBackgroundDrawable(null)
 
-        ViewCompat.setOnApplyWindowInsetsListener(binding.shade) { view, insets ->
+        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, insets ->
             val systemBars = insets.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.systemBars())
-            val actionBarHeight = resources.getDimensionPixelSize(R.dimen.action_bar_height)
-            view.layoutParams =
-                FrameLayout.LayoutParams(
-                    RelativeLayout.LayoutParams.MATCH_PARENT,
-                    systemBars.top + actionBarHeight
-                )
-            view.background = ContextCompat.getDrawable(this@VideoPlayer, R.drawable.shade)
+            chrome.topInset = systemBars.top
+            chrome.bottomInset = systemBars.bottom
             insets
         }
 
@@ -119,14 +133,13 @@ class VideoPlayer : AppCompatActivity() {
                 videoView.setAudioFocusRequest(audioFocus)
 
                 videoView.setOnPreparedListener { _ ->
-                    videoView.setMediaController(mediaController)
-
                     if (lifecycle.currentState == Lifecycle.State.RESUMED) {
                         videoView.start()
                     }
 
                     showActionBar()
-                    mediaController.show(0)
+                    chrome.ready = true
+                    chrome.show(0)
                 }
 
                 playVideo(videoView, uri)
@@ -158,34 +171,27 @@ class VideoPlayer : AppCompatActivity() {
 
     private fun hideActionBar() {
         supportActionBar?.hide()
-        animateShadeToTransparent()
+        chrome.shaded = false
     }
 
     private fun showActionBar() {
         supportActionBar?.show()
-        animateShadeToOriginal()
+        chrome.shaded = true
     }
 
-    private fun animateShadeToTransparent() {
-        if (binding.shade.alpha == 0f) {
-            return
+    // The keys a media controller answers: a headset or a keyboard plays and pauses
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        val video = binding.videoPlayer
+        if (!chrome.ready) return super.onKeyDown(keyCode, event)
+        when (keyCode) {
+            KeyEvent.KEYCODE_HEADSETHOOK, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_SPACE ->
+                if (video.isPlaying) video.pause() else video.start()
+            KeyEvent.KEYCODE_MEDIA_PLAY -> video.start()
+            KeyEvent.KEYCODE_MEDIA_STOP, KeyEvent.KEYCODE_MEDIA_PAUSE -> video.pause()
+            else -> return super.onKeyDown(keyCode, event)
         }
-
-        binding.shade.animate().apply {
-            duration = 300
-            alpha(0f)
-        }
-    }
-
-    private fun animateShadeToOriginal() {
-        if (binding.shade.alpha == 1f) {
-            return
-        }
-
-        binding.shade.animate().apply {
-            duration = 300
-            alpha(1f)
-        }
+        chrome.show()
+        return true
     }
 
     override fun onDestroy() {
@@ -194,4 +200,18 @@ class VideoPlayer : AppCompatActivity() {
             this.autoFinisher.stop()
         }
     }
+}
+
+/** The VideoView as the shared controls see it. */
+private class VideoViewControl(private val video: VideoView) : VideoControl {
+    override val position get() = video.currentPosition
+    override val duration get() = video.duration.coerceAtLeast(0)
+    override val buffered get() = video.bufferPercentage
+    override val playing get() = video.isPlaying
+    override val canPause get() = video.canPause()
+    override val canRewind get() = video.canSeekBackward()
+    override val canForward get() = video.canSeekForward()
+    override fun play() = video.start()
+    override fun pause() = video.pause()
+    override fun seekTo(ms: Int) = video.seekTo(ms)
 }

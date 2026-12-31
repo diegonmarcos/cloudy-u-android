@@ -19,4 +19,8 @@
     <string name="cloud_gallery_folder_unavailable">Gallery no puede abrir la carpeta donde guarda esta cámara</string>
     <string name="install">Instalar</string>
     <string name="update">Actualizar</string>
+    <string name="video_play">Reproducir</string>
+    <string name="video_pause">Pausar</string>
+    <string name="video_rewind">Retroceder</string>
+    <string name="video_forward">Avanzar</string>
 </resources>
