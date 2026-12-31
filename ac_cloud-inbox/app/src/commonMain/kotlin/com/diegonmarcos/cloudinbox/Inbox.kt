@@ -191,10 +191,10 @@ class Inbox(
     }
 
     /** Sets up cross-signing; the new recovery key to write down ("" when the account's own was used), null when refused. */
-    suspend fun setUpSigning(recoveryKey: String, password: String): String? {
+    suspend fun setUpSigning(recoveryKey: String): String? {
         var made: String? = null
         trusting {
-            made = it.setUp(recoveryKey, password, matrix?.recoveryKey())
+            made = it.setUp(recoveryKey, matrix?.recoveryKey())
             signing = it.signing()
         }
         return made
