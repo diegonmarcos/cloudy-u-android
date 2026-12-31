@@ -3,6 +3,7 @@ package cld.camera
 import android.content.Context
 import android.text.InputFilter
 import android.text.Spanned
+import cld.camera.shared.PHOTO_QUALITY_RANGE
 
 class NumInputFilter(private val context: Context, private val showMessage: (String) -> Unit) : InputFilter {
 
@@ -39,7 +40,7 @@ class NumInputFilter(private val context: Context, private val showMessage: (Str
     }
 
     companion object {
-        const val min = 1
-        const val max = 100
+        val min = PHOTO_QUALITY_RANGE.first
+        val max = PHOTO_QUALITY_RANGE.last
     }
 }

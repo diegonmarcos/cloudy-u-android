@@ -1,7 +1,6 @@
 package cld.camera.ui
 
 import android.content.Context
-import android.view.View
 import android.widget.LinearLayout
 import androidx.appcompat.app.AlertDialog
 import androidx.camera.core.AspectRatio
@@ -32,7 +31,7 @@ import java.util.Locale
  */
 class CameraOptions(private val activity: MainActivity, private val catalog: CameraOptionsCatalog) {
     private val camConfig: CamConfig get() = activity.camConfig
-    private val dialog: SettingsDialog get() = activity.settingsDialog
+    private val settings: ViewSettings get() = activity.viewSettings
     private val times = activity.resources.getStringArray(R.array.time_options)
 
     private class Status(val enabled: Boolean, val text: String)
@@ -73,20 +72,17 @@ class CameraOptions(private val activity: MainActivity, private val catalog: Cam
         "flash_auto" to flashControl(ImageCapture.FLASH_MODE_AUTO),
         "torch" to Control({
             if (camConfig.isFlashAvailable) onOff(camConfig.isTorchOn) else off("this lens has no flash")
-        }, {
-            dialog.torchToggle.isChecked = camConfig.isTorchOn
-            dialog.torchToggle.performClick()
-        }),
+        }, { settings.toggleTorch() }),
         "self_illum" to Control({
             if (camConfig.lensFacing != CameraSelector.LENS_FACING_FRONT) off("front camera only")
             else onOff(camConfig.selfIlluminate)
-        }, { dialog.selfIlluminationToggle.performClick() }),
+        }, { settings.toggleSelfIllumination() }),
         "focus_timeout" to Control({
             on(if (camConfig.focusTimeout == 0L) "Locked until the next tap" else "Released after ${camConfig.focusTimeout}s")
         }, {
             val current = if (camConfig.focusTimeout == 0L) times[0] else "${camConfig.focusTimeout}s"
             pick(activity.getString(R.string.focus_timeout), times.toList(), times.indexOf(current)) {
-                dialog.updateFocusTimeout(times[it])
+                settings.updateFocusTimeout(times[it])
             }
         }),
         "wait_focus" to Control({
@@ -95,13 +91,13 @@ class CameraOptions(private val activity: MainActivity, private val catalog: Cam
                 activity.requiresVideoModeOnly -> off("video only screen")
                 else -> onOff(camConfig.waitForFocusLock)
             }
-        }, { dialog.waitForFocusLockSwitch.performClick() }),
+        }, { settings.toggleWaitForFocusLock() }),
         "timer" to Control({
             if (camConfig.isVideoMode) off("photo modes only")
             else on(if (activity.timerDuration == 0) times[0] else "${activity.timerDuration}s")
         }, {
             val current = if (activity.timerDuration == 0) times[0] else "${activity.timerDuration}s"
-            pick(activity.getString(R.string.timer), times.toList(), times.indexOf(current)) { dialog.setTimer(times[it]) }
+            pick(activity.getString(R.string.timer), times.toList(), times.indexOf(current)) { settings.setTimer(times[it]) }
         }),
         "zsl" to Control({
             when {
@@ -122,7 +118,7 @@ class CameraOptions(private val activity: MainActivity, private val catalog: Cam
         }),
         "photo_quality" to Control({
             if (recording) off("recording") else on("${camConfig.photoQuality}%")
-        }, { dialog.moreSettings.editPhotoQuality() }),
+        }, { settings.more.editPhotoQuality() }),
         "aspect" to Control({
             val wide = camConfig.isVideoMode || camConfig.aspectRatio == AspectRatio.RATIO_16_9
             when {
@@ -150,16 +146,16 @@ class CameraOptions(private val activity: MainActivity, private val catalog: Cam
             when {
                 !camConfig.isVideoMode -> off("switch to Video")
                 recording -> off("recording")
-                else -> on(dialog.videoQualitySpinner.selectedItem?.toString().orEmpty())
+                else -> on(settings.state.videoQuality.orEmpty())
             }
         }, {
-            val titles = dialog.videoQualityTitles()
-            val current = titles.indexOf(dialog.videoQualitySpinner.selectedItem?.toString())
-            pick(activity.getString(R.string.video_quality), titles, current) { dialog.pickVideoQuality(titles[it]) }
+            val titles = settings.videoQualityTitles()
+            val current = titles.indexOf(settings.state.videoQuality)
+            pick(activity.getString(R.string.video_quality), titles, current) { settings.pickVideoQuality(titles[it]) }
         }),
         "audio" to Control({
             if (!camConfig.isVideoMode) off("switch to Video") else onOff(camConfig.includeAudio)
-        }, { dialog.includeAudioToggle.performClick() }),
+        }, { settings.toggleIncludeAudio() }),
         "eis" to Control({
             when {
                 !camConfig.isVideoMode -> off("switch to Video")
@@ -167,34 +163,34 @@ class CameraOptions(private val activity: MainActivity, private val catalog: Cam
                 !camConfig.canApplyVideoStabilization() -> off("not supported by this camera")
                 else -> onOff(camConfig.enableEIS)
             }
-        }, { dialog.enableEISToggle.performClick() }),
+        }, { settings.toggleEis() }),
         "grid" to Control({ on(gridName(camConfig.gridType)) }, {
             val grids = CamConfig.GridType.values()
             pick("Grid", grids.map(::gridName), camConfig.gridType.ordinal) {
                 camConfig.gridType = grids[it]
-                dialog.updateGridToggleUI()
+                settings.updateGrid()
             }
         }),
         "level" to Control({ onOff(camConfig.gSuggestions) }, {
-            dialog.moreSettings.setGyroscopeSuggestions(!camConfig.gSuggestions)
+            settings.more.setGyroscopeSuggestions(!camConfig.gSuggestions)
         }),
         "geotag" to Control({
             if (recording) off("recording") else onOff(camConfig.requireLocation)
-        }, { dialog.locToggle.performClick() }),
+        }, { settings.toggleGeoTagging() }),
         "storage" to Control({
             when {
                 activity is SecureActivity -> off("not on the lock-screen camera")
                 recording -> off("recording")
                 else -> on(storageLocationToUiString(activity, camConfig.storageLocation))
             }
-        }, { tap(R.id.storage_location_field) }),
+        }, { settings.more.pickStorageLocation() }),
         "storage_reset" to Control({
             when {
                 activity is SecureActivity -> off("not on the lock-screen camera")
                 recording -> off("recording")
                 else -> on("Back to the default folder")
             }
-        }, { tap(R.id.refresh_storage_location) }),
+        }, { settings.more.revertStorageLocation() }),
         "gallery" to Control({
             when {
                 activity is CaptureActivity -> off("not while capturing for another app")
@@ -213,21 +209,21 @@ class CameraOptions(private val activity: MainActivity, private val catalog: Cam
             if (recording) off("recording")
             else on(if (camConfig.lensFacing == CameraSelector.LENS_FACING_FRONT) "Front" else "Rear")
         }, { activity.flipCameraCircle.performClick() }),
-        // #2433 what only the settings panel held: the panel's own views stay the one owner of each value.
-        "voice_shutter" to Control({ onOff(activity.voiceShutter.enabled) }, { tap(R.id.voice_shutter_switch) }),
-        "identify" to idleControl("Opens the live viewfinder") { tap(R.id.identify_live) },
+        // #2433 what only the settings panel held
+        "voice_shutter" to Control({ onOff(activity.voiceShutter.enabled) }, { settings.toggleVoiceShutter() }),
+        "identify" to idleControl("Opens the live viewfinder") { settings.openIdentify() },
         "save_image_preview" to idleControl({ if (camConfig.saveImageAsPreviewed) "On" else "Off" }) {
-            tap(R.id.save_image_as_preview_toggle)
+            settings.more.toggleSaveImageAsPreview()
         },
         "save_video_preview" to idleControl({ if (camConfig.saveVideoAsPreviewed) "On" else "Off" }) {
-            tap(R.id.save_video_as_preview_toggle)
+            settings.more.toggleSaveVideoAsPreview()
         },
         "image_route" to idleControl({
             "${RecognitionConfig.routes()[RecognitionPrefs.route(activity)]}, ${RecognitionPrefs.model(activity)}"
-        }) { tap(R.id.image_route_setting) },
+        }) { settings.more.pickImageRoute() },
         "sound_route" to idleControl({
             "${SoundConfig.routes()[SoundPrefs.route(activity)]}, ${RecognitionPrefs.model(activity)}"
-        }) { tap(R.id.sound_route_setting) },
+        }) { settings.more.pickSoundRoute() },
         // #2487 the VR page (face and object filters), opened here since the viewfinder's top-right icon was removed.
         "filters" to modeControl(CameraMode.VR),
         "configs_general" to idleControl("Opens Configs") { FleetConfigsEntries.open(activity, FleetConfigsPage.General) },
@@ -238,9 +234,9 @@ class CameraOptions(private val activity: MainActivity, private val catalog: Cam
         check(controls.keys == ACTIONS)
     }
 
-    fun open(category: CameraOptionCategory) {
-        // #2433 the panel is never shown: bring its views up to date before one is read or tapped.
-        dialog.sync()
+    fun open(category: CameraOptionCategory): AlertDialog {
+        // #2433 bring the view state up to date before one of its values is read or changed.
+        settings.sync()
         val rows = category.options.map { option -> status(option).let { OptionState(option.name, it.text, it.enabled) } }
         val builder = MaterialAlertDialogBuilder(activity)
             .setTitle(category.title)
@@ -256,7 +252,7 @@ class CameraOptions(private val activity: MainActivity, private val catalog: Cam
                 category.options[i].action?.let { controls[it]?.run?.invoke() }
             },
         )
-        shown = builder.setView(content).showIgnoringShortEdgeMode()
+        return builder.setView(content).showIgnoringShortEdgeMode().also { shown = it }
     }
 
     private fun status(option: CameraOption): Status {
@@ -268,10 +264,6 @@ class CameraOptions(private val activity: MainActivity, private val catalog: Cam
 
     private fun pick(title: String, items: List<String>, checked: Int, onPick: (Int) -> Unit) {
         choiceDialog(activity, title, items, checked, onPick)
-    }
-
-    private fun tap(id: Int) {
-        dialog.findViewById<View>(id).performClick()
     }
 
     /** A control that, like the former More settings section, is closed while a recording runs. */

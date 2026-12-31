@@ -157,7 +157,7 @@ class VideoCapturer(private val mActivity: MainActivity) {
 
         val ctx = mActivity
 
-        if (ctx.settingsDialog.includeAudioToggle.isChecked) {
+        if (ctx.viewSettings.state.includeAudio) {
             if (ctx.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PERMISSION_GRANTED) {
                 includeAudio = true
             } else {
@@ -339,8 +339,8 @@ class VideoCapturer(private val mActivity: MainActivity) {
 
         animateCaptureButtonCorners(dp16, dp8)
 
-        mActivity.settingsDialog.videoQualitySpinner.isEnabled = false
-        mActivity.settingsDialog.enableEISToggle.isEnabled = false
+        mActivity.viewSettings.state.videoQualityEnabled = false
+        mActivity.viewSettings.state.enableEisEnabled = false
 
         // The user may have paused before the recording actually started.
         if (isPaused) {
@@ -371,7 +371,7 @@ class VideoCapturer(private val mActivity: MainActivity) {
             mActivity.openCloudGalleryPhoto.visibility = View.GONE
         }
 
-        mActivity.settingsDialog.waitForFocusLockSwitch.isEnabled = false
+        mActivity.viewSettings.state.waitForFocusLockEnabled = false
 
         // While recording, the gallery button turns into a shutter for stills
         mActivity.setThirdCircleIcon(R.drawable.camera_shutter, R.string.capture)
@@ -379,7 +379,7 @@ class VideoCapturer(private val mActivity: MainActivity) {
         mActivity.timerView.setText(R.string.start_value_timer)
         mActivity.timerView.visibility = View.VISIBLE
 
-        mActivity.settingsDialog.includeAudioToggle.isEnabled = false
+        mActivity.viewSettings.state.includeAudioEnabled = false
 
         if (camConfig.includeAudio) {
             mActivity.setMuteToggleState(muted = isMuted)
@@ -395,8 +395,8 @@ class VideoCapturer(private val mActivity: MainActivity) {
         mActivity.captureButton.contentDescription =
             mActivity.getString(R.string.start_recording)
 
-        mActivity.settingsDialog.videoQualitySpinner.isEnabled = true
-        mActivity.settingsDialog.enableEISToggle.isEnabled = true
+        mActivity.viewSettings.state.videoQualityEnabled = true
+        mActivity.viewSettings.state.enableEisEnabled = true
 
         if (mActivity !is VideoCaptureActivity) {
             // Back to the idle camera screen, where the circle is hidden and the two Gallery
@@ -408,7 +408,7 @@ class VideoCapturer(private val mActivity: MainActivity) {
         }
 
         if (!mActivity.requiresVideoModeOnly) {
-            mActivity.settingsDialog.waitForFocusLockSwitch.isEnabled = true
+            mActivity.viewSettings.state.waitForFocusLockEnabled = true
         }
 
         // Always restore the third-circle icon and its accessibility label to the gallery button:
@@ -430,7 +430,7 @@ class VideoCapturer(private val mActivity: MainActivity) {
         // if (!mActivity.config.includeAudio)
         //   mActivity.micOffIcon.visibility = View.VISIBLE
 
-        mActivity.settingsDialog.includeAudioToggle.isEnabled = true
+        mActivity.viewSettings.state.includeAudioEnabled = true
         mActivity.muteToggle.visibility = View.GONE
 
         isRecording = false

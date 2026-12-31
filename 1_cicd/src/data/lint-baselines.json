@@ -251,7 +251,7 @@
    "detekt:InstanceOfCheckForException": 3,
    "detekt:PrintStackTrace": 4,
    "ktlint:no-semi": 3,
-   "ktlint:no-unused-imports": 8
+   "ktlint:no-unused-imports": 6
   },
   "ac_cloud-canvas": {},
   "ac_cloud-chat": {
