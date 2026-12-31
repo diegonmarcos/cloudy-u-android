@@ -29,4 +29,15 @@ class FramingTest {
         assertEquals(list, GalaxyList.parse(GalaxyList.encode(list)))
         assertFalse(GalaxyList.catalogue(emptyList(), list).single().framable)
     }
+
+    /** The web page leaves for an unframable site only from its button; each mutant turns this guard red. */
+    @Test fun theWebPageNeverLeavesByItself() {
+        val src = listOf(java.io.File("src/wasmJsMain"), java.io.File("app/src/wasmJsMain")).first { it.isDirectory }
+            .resolve("kotlin/com/diegonmarcos/cgomniverse/ui/SeamsWasm.kt").readText()
+        val tap = "TextButton(onClick = { jsLeave(Store.launchUrl(w)) })"
+        fun byItself(s: String) = !s.contains(tap) || Regex("jsLeave\\(").findAll(s.replace(tap, "")).count() != 1
+        org.junit.Assert.assertFalse(byItself(src))
+        org.junit.Assert.assertTrue(byItself(src.replace(tap, "LaunchedEffect(w.id) { jsLeave(Store.launchUrl(w)) }")))
+        org.junit.Assert.assertTrue(byItself(src + "\nLaunchedEffect(w.id) { jsLeave(w.url) }"))
+    }
 }
