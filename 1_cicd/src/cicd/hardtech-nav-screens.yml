@@ -1,7 +1,7 @@
 name: "Proof → Hardtech nav screens (Hardtech-CAD Models | Home | Sim2Real, Hardtech-BioMed seven tabs, emulator)"
 
 # On demand (#1777): installs the x86_64 APK of a Ship run on an emulator and takes the screens a Ship run cannot give.
-#   cad     opens Hardtech-CAD and shows Models (MCAD, BIM, SolidWorks sub-pages), Home and Sim2Real (SAP2000, MATLAB, Ansys), uploads `hardtech-cad-nav-screens`.
+#   cad     opens Hardtech-CAD and shows Models (All, Mechanics, FreeCAD, AutoCAD tabs), Home and Sim2Real (Sailytics, MATLAB, MuJoCo), uploads `hardtech-cad-nav-screens`.
 #   biomed  opens Hardtech-BioMed and walks its seven tabs (Physiology, BioChem, BioMech, Anatomy, Genetic, Neuro, Immuno): each tab fetches its model at
 #           run time, waits for the viewer's own "Rendered:" line, takes the screen and the WebGL canvas snapshot, and lights one topic; uploads
 #           `hardtech-biomed-screens`.

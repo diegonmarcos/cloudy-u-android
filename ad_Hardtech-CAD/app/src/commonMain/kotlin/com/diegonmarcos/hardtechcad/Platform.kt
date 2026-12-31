@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.ImageBitmap
 import com.diegonmarcos.fleet.platform.fleetFormat
 import com.diegonmarcos.fleet.platform.fleetString
+import com.diegonmarcos.fleet.platform.WebHost
 import com.diegonmarcos.hardtechcad.ui.CadEngine
 
 /** A string of res/values/strings.xml (the one place the words are spelled), its %1$s arguments filled. */
@@ -21,6 +22,9 @@ internal expect fun platformDataUrl(base: String): String
 
 /** The viewer's host: a WebView on the phone, an iframe of the same page in a browser. */
 internal expect fun platformCadEngine(): CadEngine
+
+/** #2511 the web view of a `web` entry: the phone keeps what it loaded and shows that copy without a network. */
+internal expect fun platformSiteHost(url: String): WebHost
 
 /** A file another app asked this one to show, drawn over the section; false when there is none (always, in a browser). */
 @Composable

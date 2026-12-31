@@ -5,8 +5,8 @@ name: "Proof → Hardtech-CAD MCAD libraries (libs:cad-core mutants + emulator s
 #            library page, the per-format model filter) is held by CadCoreTest: each job plants ONE mutant in the lib and passes
 #            only when Hardtech-CAD's unit task (which compiles the lib's src/test) goes RED from CadCoreTest. A baseline job
 #            requires the real tree GREEN. No network.
-#   screens  installs the x86_64 APK of a Ship run on an emulator, opens MCAD > Boats (default model: the One Lilo yacht, fetched
-#            from hardtech-db-models and drawn by libs:cad-mesh from its derived GLB view) and MCAD > Architecture (default model:
+#   screens  installs the x86_64 APK of a Ship run on an emulator, opens Models > Libraries > Boats (default model: the One Lilo yacht, fetched
+#            from hardtech-db-models and drawn by libs:cad-mesh from its derived GLB view) and Libraries > Architecture (default model:
 #            the Campidoglio SketchUp file, drawn from its OpenSKP-derived GLB since #1542), and uploads the shots as `hardtech-cad-mcad-screens`.
 
 on:
@@ -203,7 +203,7 @@ jobs:
               print("::warning::still fetching after %ss" % limit); return texts(dump())
           sh("shell", "monkey", "-p", pkg, "-c", "android.intent.category.LAUNCHER", "1"); time.sleep(12)
           shot("01-mcad-with-libraries")
-          tap("Boats"); shot("02-boats-fetching", 2)
+          tap("Boats"); tap("Open"); shot("02-boats-fetching", 2)
           ts = settle(); time.sleep(25)  # cached, then the GLB view is parsed and drawn
           shot("03-boats-default-model")
           open("%s/03-texts.txt" % OUT, "w").write("\n".join(ts))
@@ -215,7 +215,7 @@ jobs:
               for _ in range(4):
                   if find("Architecture"): break
                   sh("shell", "input", "swipe", "540", "500", "540", "1800", "400"); time.sleep(2)
-          tap("Architecture"); time.sleep(15)
+          tap("Architecture"); tap("Open"); time.sleep(15)
           shot("06-architecture-default-model")
           open("%s/06-texts.txt" % OUT, "w").write("\n".join(texts(dump())))
           sh("shell", "input", "swipe", "540", "1900", "540", "700", "600"); shot("07-architecture-core-and-formats", 2)

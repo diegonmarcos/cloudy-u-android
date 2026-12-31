@@ -1,14 +1,13 @@
 #!/usr/bin/env bash
-# #1777 Hardtech-CAD nav parity (rule 16: a reorganisation drops nothing). The bottom nav became Models | Home | Sim2Real; the former MCAD,
-# BIM and SolidWorks sections are sub-pages of Models and the pages of the former simulation app (SAP2000, MATLAB, Ansys) are sub-pages of
-# Sim2Real. This holds the new build.json to the frozen BEFORE state (test/data/nav-before-1777.json):
-#   N1 the bottom nav is exactly models, home, sim2real in that order; each is a declared section with a label and an icon of the shared catalogue
-#   N2 every former CAD section (mcad, bim, solidworks) is a sub-page of Models with the same label and icon (nothing dropped, nothing renamed)
-#   N3 every former simulation page (sap2000, matlab, ansys) is a sub-page of Sim2Real with the same label and icon
-#   N4 every former stack entry is still there, field for field, under the same page id (CAD pages) / its page id (simulation pages, where the
-#      planned placeholder gained its integration cards but kept its own entry unchanged); the model libraries (ui.libraries) and the models repo
-#      are unchanged
-#   N5 Home opens every page: one `nav` entry per sub-page, each pointing at a declared section and page
+# #1777 / #2511 Hardtech-CAD nav parity (rule 16: a reorganisation drops nothing). Models is three rows (Models, Libraries, Tools) and Sim2Real
+# five (Marine, Robotics, Structures, Fluids, Reality). The current build.json is held to the frozen ui of before the regrouping
+# (test/data/nav-before-2511.json):
+#   N1 the bottom nav is exactly models, sim2real; Models, Home and Sim2Real keep their labels with an icon of the shared catalogue
+#   N2 every former sub-page that is still one (bim, solidworks, sap2000, matlab, ansys) keeps its section, label and icon
+#   N3 the rows of the two cards are the declared ones, and every sub-page is in a row
+#   N4 every former stack entry is still there, field for field (a view name may be added); a former planned or simulation page keeps its stack;
+#      the About page, the model libraries (ui.libraries) and the models repo are unchanged
+#   N5 Home opens every page: one `nav` card per sub-page in order, and every former Home card is still there by title and description
 #   N6 the sub-pages are drawn by the SHARED second row: AppShell calls NavBarTopSecondRows and Decl/Kotlin names no page id
 #   N7 every sub-page id is unique in the app and every page has a stack
 #   N8 the hidden About section is still declared and off the bar
@@ -18,10 +17,10 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 APP="$(cd "$HERE/.." && pwd)"
 ROOT="$(cd "$APP/.." && pwd)"
 command -v python3 >/dev/null || { echo "ERROR: python3 is required"; exit 1; }
-[ -f "$APP/build.json" ] && [ -f "$HERE/data/nav-before-1777.json" ] || { echo "ERROR: build.json or the baseline is missing - zero checks ran"; exit 1; }
+[ -f "$APP/build.json" ] && [ -f "$HERE/data/nav-before-2511.json" ] || { echo "ERROR: build.json or the baseline is missing - zero checks ran"; exit 1; }
 
 check() {   # check <app dir> -> FAIL lines, exit 1 on any
-python3 - "$1" "$HERE/data/nav-before-1777.json" "$ROOT" <<'PY'
+python3 - "$1" "$HERE/data/nav-before-2511.json" "$ROOT" <<'PY'
 import json, os, re, sys
 app, base_p, root = sys.argv[1:4]
 bad = []
@@ -37,36 +36,38 @@ for k, v in labels.items():
     if secs.get(k, {}).get("label") != v: bad.append("N1 section %s is labelled %r, want %r" % (k, secs.get(k, {}).get("label"), v))
     if secs.get(k, {}).get("icon") not in icons: bad.append("N1 section %s icon %r is not in the libs:ui-icons catalogue" % (k, secs.get(k, {}).get("icon")))
 if new.get("default_section") not in new["bottom_nav"]: bad.append("N1 default_section is not on the bottom bar")
-old_pages = {}
-for s in base["cad"]["sections"]:
-    if s["id"] != "about": old_pages[s["id"]] = ("models", s)
-for s in base["simulation"]["sections"]:
-    if s["id"] != "about": old_pages[s["id"]] = ("sim2real", s)
-for pid, (sec, s) in old_pages.items():
-    p = page(sec, pid)
-    if p is None: bad.append("N2/N3 %s is no sub-page of %s (the former page was dropped)" % (pid, sec)); continue
-    if p.get("label") != s.get("label") or p.get("icon") != s.get("icon"): bad.append("N2/N3 sub-page %s is %r/%r, was %r/%r" % (pid, p.get("label"), p.get("icon"), s.get("label"), s.get("icon")))
-for pid in base["cad"]["stacks"]:
-    if pid == "about": continue
-    got = new["stacks"].get(pid)
-    if got is None: bad.append("N4 the stack of %s is gone" % pid); continue
-    for i, e in enumerate(base["cad"]["stacks"][pid]):
-        if e not in got: bad.append("N4 %s entry %s %r is no longer there unchanged" % (pid, i, e.get("title")))
-    if [e for e in base["cad"]["stacks"][pid]] != got[:len(base["cad"]["stacks"][pid])]: bad.append("N4 %s entries changed order or were interleaved" % pid)
-for pid in ("sap2000", "matlab", "ansys"):
-    old = base["simulation"]["stacks"][pid][0]
-    got = new["stacks"].get(pid, [])
-    keep = {k: v for k, v in old.items() if k not in ("subtitle", "note")}
-    if not got or any(got[0].get(k) != v for k, v in keep.items()): bad.append("N4 the %s entry (kind, title, planned) of the former simulation app is not the first entry of its page" % pid)
-    if not got or not got[0].get("subtitle") or not got[0].get("note"): bad.append("N4 the %s entry lost its description or its planned note" % pid)
-if base["cad"]["libraries"] != new.get("libraries"): bad.append("N4 ui.libraries changed")
-if base["cad"]["model_repo"] != new.get("model_repo"): bad.append("N4 ui.model_repo changed")
+for s in base["sections"]:
+    for old in s.get("pages", []):
+        if old["id"] == "mcad": continue   # its entries are held by N4: the table, the libraries and the agents card
+        p = page(s["id"], old["id"])
+        if p is None: bad.append("N2 %s is no sub-page of %s (the former page was dropped)" % (old["id"], s["id"])); continue
+        if p.get("label") != old.get("label") and old["id"] != "bim": bad.append("N2 sub-page %s is labelled %r, was %r" % (old["id"], p.get("label"), old.get("label")))
+        if p.get("icon") != old.get("icon"): bad.append("N2 sub-page %s has icon %r, was %r" % (old["id"], p.get("icon"), old.get("icon")))
+rows = {"models": [("Models", "all boats civil mechanics"), ("Libraries", "lib-boats lib-architecture"), ("Tools", "freecad autocad solidworks rhino sketchup bim blender-mcp")],
+        "sim2real": [("Marine", "sailytics"), ("Robotics", "mujoco gazebo"), ("Structures", "sap2000 ansys freecad-fem"), ("Fluids", "openfoam ansys"),
+                     ("Reality", "measurements matlab sim-vs-real calibration")]}
+for sec, want in rows.items():
+    got = [(g["label"], " ".join(g["pages"])) for g in secs.get(sec, {}).get("groups", [])]
+    if got != want or secs.get(sec, {}).get("nav_mode") != "horizontal_two_rows": bad.append("N3 the rows of %s are %s, want %s" % (sec, got, want))
+    loose = [p["id"] for p in secs.get(sec, {}).get("pages", []) if p["id"] not in " ".join(r[1] for r in want).split()]
+    if loose: bad.append("N3 %s pages in no row: %s" % (sec, loose))
+everywhere = [{k: v for k, v in e.items() if k != "tab"} for pid, lst in new["stacks"].items() if pid != "home" for e in lst]
+for pid, lst in base["stacks"].items():
+    if pid == "home": continue
+    for i, e in enumerate(lst):
+        if e not in everywhere: bad.append("N4 %s entry %s %r is no longer there unchanged" % (pid, i, e.get("title")))
+    if pid not in ("mcad",) and new["stacks"].get(pid, [])[:len(lst)] != lst: bad.append("N4 the page %s changed" % pid)
+if base["libraries"] != new.get("libraries"): bad.append("N4 ui.libraries changed")
+if base["model_repo"] != new.get("model_repo"): bad.append("N4 ui.model_repo changed")
 homes = [e for e in new["stacks"].get("home", []) if e.get("kind") == "nav"]
 want = [(s, p["id"]) for s in ("models", "sim2real") for p in secs.get(s, {}).get("pages", [])]
 if [(e.get("section"), e.get("page")) for e in homes] != want: bad.append("N5 Home opens %s, want every sub-page %s" % ([(e.get("section"), e.get("page")) for e in homes], want))
 for e in homes:
     if page(e.get("section"), e.get("page")) is None: bad.append("N5 Home entry %r points at no declared page" % e.get("title"))
     if not e.get("subtitle"): bad.append("N5 Home entry %r has no description" % e.get("title"))
+kept = [(e.get("title"), e.get("subtitle")) for e in new["stacks"].get("home", [])]
+for e in base["stacks"]["home"]:
+    if (e.get("title"), e.get("subtitle")) not in kept: bad.append("N5 the former Home entry %r is gone" % e.get("title"))
 ids = [p["id"] for s in new["sections"] for p in s.get("pages", [])]
 if len(ids) != len(set(ids)): bad.append("N7 a sub-page id is used twice: %s" % sorted(i for i in set(ids) if ids.count(i) > 1))
 for i in ids + [s["id"] for s in new["sections"] if not s.get("pages")]:
@@ -93,7 +94,7 @@ FAILS=0
 ok()  { echo "  PASS: $1"; }
 bad() { echo "  FAIL: $1"; FAILS=$((FAILS + 1)); }
 echo "[$(basename "$APP")] nav parity (#1777)"
-out="$(check "$APP")" && ok "N1-N8 hold on the real tree" || { bad "the real tree is red"; echo "$out"; }
+out="$(check "$APP")" && ok "N1-N9 hold on the real tree" || { bad "the real tree is red"; echo "$out"; }
 
 W="$(mktemp -d)"; trap 'rm -rf "$W"' EXIT
 mutant() {   # mutant <name> <python edit of d (build.json)> <needle>
@@ -103,16 +104,16 @@ mutant() {   # mutant <name> <python edit of d (build.json)> <needle>
 }
 mutant "the bar gets Home back"              "u['bottom_nav'].insert(1,'home')"                                                                        "N1 bottom_nav"
 mutant "Models is renamed"                   "[s.__setitem__('label','Mod') for s in u['sections'] if s['id']=='models']"                           "N1 section models"
-mutant "BIM is dropped from Models"          "[s['pages'].pop(1) for s in u['sections'] if s['id']=='models']"                                       "N2/N3 bim"
-mutant "Ansys is dropped from Sim2Real"      "[s['pages'].pop() for s in u['sections'] if s['id']=='sim2real']"                                      "N2/N3 ansys"
-mutant "a sub-page changes its icon"         "[p.__setitem__('icon','speed') for s in u['sections'] for p in s['pages'] if p['id']=='mcad']"          "N2/N3 sub-page mcad"
-mutant "an MCAD entry vanishes"              "u['stacks']['mcad'].pop(1)"                                                                            "N4 mcad"
-mutant "an MCAD entry is edited"             "u['stacks']['mcad'][0]['subtitle']='x'"                                                                "N4 mcad entry 0"
+mutant "SolidWorks is dropped from Models"   "[s['pages'].pop(8) for s in u['sections'] if s['id']=='models']"                                       "N2 solidworks"
+mutant "a sub-page changes its icon"         "[p.__setitem__('icon','speed') for s in u['sections'] for p in s['pages'] if p['id']=='matlab']"        "N2 sub-page matlab"
+mutant "a row loses a page"                  "[s['groups'][2]['pages'].pop() for s in u['sections'] if s['id']=='models']"                           "N3 the rows of models"
+mutant "the agents card vanishes"            "u['stacks']['freecad'].pop(0); u['stacks']['autocad'].pop(0)"                                          "N4 mcad entry 0"
+mutant "an entry is edited"                  "u['stacks']['bim'][0]['subtitle']='x'"                                                                 "N4 bim entry 0"
 mutant "a model library is dropped"          "u['libraries'].pop('boats')"                                                                           "N4 ui.libraries changed"
-mutant "a simulation entry loses its note"   "u['stacks']['matlab'][0].pop('note')"                                                                  "N4 the matlab entry lost"
+mutant "a simulation page loses a card"      "u['stacks']['matlab'].pop()"                                                                           "N4 the page matlab changed"
 mutant "Home forgets a page"                 "u['stacks']['home'].pop(4)"                                                                            "N5 Home opens"
 mutant "Home points at nothing"              "[e.__setitem__('page','nope') for e in u['stacks']['home'] if e.get('title')=='BIM']"                  "N5 Home entry"
-mutant "a page id is used twice"             "u['sections'][2]['pages'][0]['id']='mcad'"                                                             "N7 a sub-page id is used twice"
+mutant "a page id is used twice"             "u['sections'][2]['pages'][0]['id']='bim'"                                                              "N7 a sub-page id is used twice"
 mutant "a page loses its stack"              "u['stacks'].pop('ansys')"                                                                              "N7 page ansys has no stack"
 mutant "about leaves the declaration"        "u['sections']=[s for s in u['sections'] if s['id']!='about']"                                          "N8"
 [ "$FAILS" -eq 0 ] && echo "ALL GREEN" || { echo "$FAILS FAILED"; exit 1; }

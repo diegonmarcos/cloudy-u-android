@@ -82,7 +82,7 @@ class McadPageTest {
         assertTrue("Modifier.clickable { onOpen(m) }.testTag(\"model_row:\" + m.id)" in page)
         assertTrue("ModelCard(m, categories, Modifier.weight(1f)) { onOpen(m) }" in page && ".clickable(onClick = onClick).testTag(\"model_card:\" + m.id)" in page)
         val section = src(ui + "SectionPage.kt")
-        assertTrue("Pages.KIND_MODELS -> ModelsPage(catalog) { openModel = it.id }" in section && "ModelPage(m, catalog!!.categories) { openModel = null }" in section)
+        assertTrue("Pages.KIND_MODELS -> ModelsPage(catalog, e.category) { openModel = it.id }" in section && "ModelPage(m, catalog!!.categories) { openModel = null }" in section)
         assertTrue("ModelViewer(m, height = viewerH, full = full, onFull = { full = !full })" in src(ui + "ModelPage.kt"))
     }
 

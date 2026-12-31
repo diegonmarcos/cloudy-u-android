@@ -1,0 +1,394 @@
+{
+  "_doc": "#2511 the ui declaration of Hardtech-CAD as it was before Models and Sim2Real were regrouped (rule 16 baseline).",
+  "sections": [
+    {
+      "id": "models",
+      "label": "Models",
+      "icon": "layers",
+      "pages": [
+        {
+          "id": "mcad",
+          "label": "MCAD",
+          "icon": "build"
+        },
+        {
+          "id": "bim",
+          "label": "BIM",
+          "icon": "layers"
+        },
+        {
+          "id": "solidworks",
+          "label": "SolidWorks",
+          "icon": "inventory_2"
+        }
+      ]
+    },
+    {
+      "id": "home",
+      "label": "Home",
+      "icon": "home",
+      "pages": []
+    },
+    {
+      "id": "sim2real",
+      "label": "Sim2Real",
+      "icon": "insights",
+      "pages": [
+        {
+          "id": "sap2000",
+          "label": "SAP2000",
+          "icon": "assessment"
+        },
+        {
+          "id": "matlab",
+          "label": "MATLAB",
+          "icon": "table_chart"
+        },
+        {
+          "id": "ansys",
+          "label": "Ansys",
+          "icon": "speed"
+        }
+      ]
+    },
+    {
+      "id": "about",
+      "label": "About",
+      "icon": "info",
+      "pages": []
+    }
+  ],
+  "stacks": {
+    "mcad": [
+      {
+        "title": "MCAD",
+        "subtitle": "Mechanical CAD: FreeCAD and AutoCAD agents (MCP)",
+        "repo": "HardTech-Stack-CAD-Simulators",
+        "path": "Structural-Designer/OpenCAD"
+      },
+      {
+        "kind": "models",
+        "title": "Models",
+        "subtitle": "Every model as one table: filter by category, extension and software; tap a row for the 3D view and the full data"
+      },
+      {
+        "kind": "section_title",
+        "title": "Model libraries"
+      },
+      {
+        "kind": "library",
+        "library": "boats",
+        "title": "Boats",
+        "subtitle": "Marine Engineering & Naval Architecture: STEP, IGES, 3DM, X_T, DXF"
+      },
+      {
+        "kind": "library",
+        "library": "architecture",
+        "title": "Architecture",
+        "subtitle": "Buildings, BIM & ArchViz: IFC, RVT, SKP, DWG/DXF, FBX/OBJ, glTF/GLB"
+      }
+    ],
+    "bim": [
+      {
+        "title": "BIM",
+        "subtitle": "Building information models: IFC and Bonsai agents (MCP)",
+        "repo": "HardTech-Stack-CAD-Simulators",
+        "path": "Structural-Designer/OpenBIM"
+      }
+    ],
+    "solidworks": [
+      {
+        "title": "SolidWorks",
+        "subtitle": "SolidWorks parametric CAD",
+        "planned": true,
+        "note": "Planned: coming"
+      }
+    ],
+    "about": [
+      {
+        "kind": "about"
+      }
+    ],
+    "home": [
+      {
+        "kind": "section_title",
+        "title": "Hardtech-CAD"
+      },
+      {
+        "kind": "info",
+        "title": "What this app is",
+        "subtitle": "Models and simulation entry points of the HardTech area: browse open CAD and BIM models in 3D on the phone, and see how each simulation tool is meant to connect to them."
+      },
+      {
+        "kind": "section_title",
+        "title": "Models"
+      },
+      {
+        "kind": "nav",
+        "title": "MCAD",
+        "subtitle": "Mechanical CAD: the models table, the model libraries and the FreeCAD / AutoCAD agents",
+        "section": "models",
+        "page": "mcad"
+      },
+      {
+        "kind": "nav",
+        "title": "BIM",
+        "subtitle": "Building information models: IFC and Bonsai agents",
+        "section": "models",
+        "page": "bim"
+      },
+      {
+        "kind": "nav",
+        "title": "SolidWorks",
+        "subtitle": "SolidWorks parametric CAD (planned)",
+        "section": "models",
+        "page": "solidworks"
+      },
+      {
+        "kind": "section_title",
+        "title": "Sim2Real"
+      },
+      {
+        "kind": "nav",
+        "title": "SAP2000",
+        "subtitle": "Structural analysis: how a model would be handed to SAP2000 and the results brought back (planned)",
+        "section": "sim2real",
+        "page": "sap2000"
+      },
+      {
+        "kind": "nav",
+        "title": "MATLAB",
+        "subtitle": "Numerical computing: scripted studies on a model's data (planned)",
+        "section": "sim2real",
+        "page": "matlab"
+      },
+      {
+        "kind": "nav",
+        "title": "Ansys",
+        "subtitle": "Finite element and fluid simulation: PyAnsys-driven runs on a licensed host (planned)",
+        "section": "sim2real",
+        "page": "ansys"
+      }
+    ],
+    "sap2000": [
+      {
+        "title": "SAP2000",
+        "subtitle": "Structural analysis and design of frames, shells and bridges",
+        "planned": true,
+        "note": "Planned: coming. No connector is shipped yet; this page describes the intended integration."
+      },
+      {
+        "kind": "section_title",
+        "title": "Planned integration"
+      },
+      {
+        "kind": "info",
+        "title": "Role in Sim2Real",
+        "subtitle": "Takes a structural model prepared under Models (an IFC building model or a STEP frame) and returns member forces, displacements and utilisation ratios, so a calculated result can be compared with measurements of the real structure."
+      },
+      {
+        "kind": "info",
+        "title": "How the tool is reached",
+        "subtitle": "SAP2000 is driven through its published programming interface (the Open Application Programming Interface) on a Windows host that holds the licence; a fleet agent on that host would run the analysis and hand back files. No licence or solver is bundled in the app and none is needed on the phone."
+      },
+      {
+        "kind": "info",
+        "title": "Inputs and outputs",
+        "subtitle": "In: geometry from IFC or STEP, sections, materials and load cases as JSON. Out: result tables as CSV and a mesh view as GLB for the 3D viewer used by Models."
+      },
+      {
+        "kind": "info",
+        "title": "Open-source alternative",
+        "subtitle": "OpenSees and Code_Aster cover comparable structural analysis without a licence and would be the first targets while the commercial connector is built."
+      },
+      {
+        "kind": "info",
+        "title": "Status",
+        "subtitle": "Planned. The HardTech-Stack-CAD-Simulators repository holds no connector for this tool yet; the page will switch to a live connection when one ships."
+      }
+    ],
+    "matlab": [
+      {
+        "title": "MATLAB",
+        "subtitle": "Numerical computing and simulation",
+        "planned": true,
+        "note": "Planned: coming. No connector is shipped yet; this page describes the intended integration."
+      },
+      {
+        "kind": "section_title",
+        "title": "Planned integration"
+      },
+      {
+        "kind": "info",
+        "title": "Role in Sim2Real",
+        "subtitle": "Runs scripted studies on the data of a model: parameter sweeps, signal processing of measurements and comparison of a simulated curve with a recorded one."
+      },
+      {
+        "kind": "info",
+        "title": "How the tool is reached",
+        "subtitle": "MATLAB offers an engine interface for Python and a batch mode; a fleet agent on a host with the licence would start a script with its inputs and return the figures and result files. No licence is bundled in the app and none is needed on the phone."
+      },
+      {
+        "kind": "info",
+        "title": "Inputs and outputs",
+        "subtitle": "In: parameters and measurement files (CSV, JSON). Out: result tables, plots as images and, for geometry studies, a mesh view as GLB."
+      },
+      {
+        "kind": "info",
+        "title": "Open-source alternative",
+        "subtitle": "GNU Octave runs most plain MATLAB scripts without a licence and would be the first target for scripts that do not need toolboxes."
+      },
+      {
+        "kind": "info",
+        "title": "Status",
+        "subtitle": "Planned. The HardTech-Stack-CAD-Simulators repository holds no connector for this tool yet; the page will switch to a live connection when one ships."
+      }
+    ],
+    "ansys": [
+      {
+        "title": "Ansys",
+        "subtitle": "Finite element and fluid simulation",
+        "planned": true,
+        "note": "Planned: coming. No connector is shipped yet; this page describes the intended integration."
+      },
+      {
+        "kind": "section_title",
+        "title": "Planned integration"
+      },
+      {
+        "kind": "info",
+        "title": "Role in Sim2Real",
+        "subtitle": "Runs finite element and flow simulations on a model brought from Models (a STEP solid) and returns stress, temperature or velocity fields for the 3D viewer, closing the loop between a design and its measured behaviour."
+      },
+      {
+        "kind": "info",
+        "title": "How the tool is reached",
+        "subtitle": "Ansys products are scripted through the open PyAnsys Python packages, which talk to the solver over gRPC on a licensed host; a fleet agent would start the session, run the study and hand back the result files. No licence or solver is bundled in the app and none is needed on the phone."
+      },
+      {
+        "kind": "info",
+        "title": "Inputs and outputs",
+        "subtitle": "In: STEP geometry, material and boundary-condition tables as JSON. Out: field results as VTK or GLB, and summary tables as CSV."
+      },
+      {
+        "kind": "info",
+        "title": "Open-source alternative",
+        "subtitle": "CalculiX and Elmer (finite element) and OpenFOAM (fluid flow) are open-source solvers that would be the first targets while the commercial connector is built."
+      },
+      {
+        "kind": "info",
+        "title": "Status",
+        "subtitle": "Planned. The HardTech-Stack-CAD-Simulators repository holds no connector for this tool yet; the page will switch to a live connection when one ships."
+      }
+    ]
+  },
+  "libraries": {
+    "boats": {
+      "title": "Boats",
+      "subtitle": "Marine Engineering & Naval Architecture",
+      "default_model": "one-lilo",
+      "formats": [
+        {
+          "ext": [
+            "stp",
+            "step"
+          ],
+          "label": "STEP (.stp / .step)",
+          "purpose": "Solid hulls, assemblies and hardware: the neutral solid exchange."
+        },
+        {
+          "ext": [
+            "igs",
+            "iges"
+          ],
+          "label": "IGES (.igs)",
+          "purpose": "Lines plans, waterline splines and lofted hull surfaces."
+        },
+        {
+          "ext": [
+            "3dm"
+          ],
+          "label": "Rhino (.3dm)",
+          "purpose": "Freeform hull and deck surfacing."
+        },
+        {
+          "ext": [
+            "x_t"
+          ],
+          "label": "Parasolid (.x_t)",
+          "purpose": "Solid-modeler exchange for CNC and plate cutting."
+        },
+        {
+          "ext": [
+            "dxf"
+          ],
+          "label": "DXF (.dxf)",
+          "purpose": "2D sections, station offsets and nesting sheets."
+        }
+      ],
+      "core": {
+        "geometry": "Precise B-rep solids and NURBS surfaces (fair hulls)",
+        "need": "Engineering and manufacturing (CNC, plate cutting)",
+        "standards": "STEP / IGES"
+      }
+    },
+    "architecture": {
+      "title": "Architecture",
+      "subtitle": "Buildings, BIM & ArchViz",
+      "default_model": "campidoglio",
+      "formats": [
+        {
+          "ext": [
+            "ifc"
+          ],
+          "label": "IFC (.ifc)",
+          "purpose": "BIM: building elements with their data, open standard."
+        },
+        {
+          "ext": [
+            "rvt"
+          ],
+          "label": "Revit (.rvt)",
+          "purpose": "Native Autodesk BIM projects."
+        },
+        {
+          "ext": [
+            "skp"
+          ],
+          "label": "SketchUp (.skp)",
+          "purpose": "Conceptual massing and design models."
+        },
+        {
+          "ext": [
+            "dwg",
+            "dxf"
+          ],
+          "label": "DWG / DXF",
+          "purpose": "Plans, elevations and sections."
+        },
+        {
+          "ext": [
+            "fbx",
+            "obj"
+          ],
+          "label": "FBX / OBJ",
+          "purpose": "Rendering meshes with UVs and materials."
+        },
+        {
+          "ext": [
+            "gltf",
+            "glb"
+          ],
+          "label": "glTF / GLB",
+          "purpose": "Web real-time walkthroughs."
+        }
+      ],
+      "core": {
+        "geometry": "BIM objects with data, and polygon meshes for visuals",
+        "need": "Building information, coordination and rendering",
+        "standards": "IFC / FBX / DWG"
+      }
+    }
+  },
+  "model_repo": "hardtech-db-models"
+}

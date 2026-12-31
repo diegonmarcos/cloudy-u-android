@@ -35,44 +35,44 @@
     "log_sink_stream": "hardtech-cad"
   },
   "web": {
-   "_doc": "#2490 the web build is this app's own Kotlin Multiplatform module: the WASM-MANAGED job of its Ship runs <module>:wasmJsBrowserDistribution from the same commit as the APK and publishes gh_asset. docs: the parts of this file the page reads (public); ui.targets, ui.libraries and the version are computed by app/build.gradle. walk_scenes: page addresses the headless walk opens beside ui.sections, each of which must paint its 3D model.",
-   "kind": "wasm",
-   "module": ":app",
-   "host": "ubuntu-latest",
-   "entry": "index.html",
-   "artifact": "Hardtech-CAD.wasm.zip",
-   "gh_asset": "Hardtech-CAD.wasm.zip",
-   "portal_slug": "hardtech-cad",
-   "size_budget_mb": 60,
-   "docs": {
-    "ui.sections": "build.json::ui.sections",
-    "ui.bottom_nav": "build.json::ui.bottom_nav",
-    "ui.default_section": "build.json::ui.default_section",
-    "ui.stacks": "build.json::ui.stacks"
-   },
-   "walk_scenes": [
-    "model:drone",
-    "model:campidoglio"
-   ],
-   "static_assets": {
-    "assets/cad": [
-     "app/src/main/assets/cad",
-     "../ab_cloud-libs-shared/libs/cad-core/src/main/assets/cad",
-     "../ab_cloud-libs-shared/libs/cad-mesh/src/main/assets/cad",
-     "../ab_cloud-libs-shared/libs/cad-brep/src/main/assets/cad",
-     "../ab_cloud-libs-shared/libs/cad-dxf/src/main/assets/cad",
-     "../ab_cloud-libs-shared/libs/cad-3dm/src/main/assets/cad",
-     "../ab_cloud-libs-shared/libs/cad-ifc/src/main/assets/cad"
+    "_doc": "#2490 the web build is this app's own Kotlin Multiplatform module: the WASM-MANAGED job of its Ship runs <module>:wasmJsBrowserDistribution from the same commit as the APK and publishes gh_asset. docs: the parts of this file the page reads (public); ui.targets, ui.libraries and the version are computed by app/build.gradle. walk_scenes: page addresses the headless walk opens beside ui.sections, each of which must paint its 3D model.",
+    "kind": "wasm",
+    "module": ":app",
+    "host": "ubuntu-latest",
+    "entry": "index.html",
+    "artifact": "Hardtech-CAD.wasm.zip",
+    "gh_asset": "Hardtech-CAD.wasm.zip",
+    "portal_slug": "hardtech-cad",
+    "size_budget_mb": 60,
+    "docs": {
+      "ui.sections": "build.json::ui.sections",
+      "ui.bottom_nav": "build.json::ui.bottom_nav",
+      "ui.default_section": "build.json::ui.default_section",
+      "ui.stacks": "build.json::ui.stacks"
+    },
+    "walk_scenes": [
+      "model:drone",
+      "model:campidoglio"
     ],
-    "assets/cgc": [
-     "../ab_cloud-libs-shared/libs/cgc-3d/src/main/assets/cgc"
-    ],
-    "assets/space": [
-     "../ac_cloud-nav/app/src/main/assets/space/three.module.min.js",
-     "../ac_cloud-nav/app/src/main/assets/space/three.core.min.js",
-     "../ac_cloud-nav/app/src/main/assets/space/OrbitControls.js"
-    ]
-   }
+    "static_assets": {
+      "assets/cad": [
+        "app/src/main/assets/cad",
+        "../ab_cloud-libs-shared/libs/cad-core/src/main/assets/cad",
+        "../ab_cloud-libs-shared/libs/cad-mesh/src/main/assets/cad",
+        "../ab_cloud-libs-shared/libs/cad-brep/src/main/assets/cad",
+        "../ab_cloud-libs-shared/libs/cad-dxf/src/main/assets/cad",
+        "../ab_cloud-libs-shared/libs/cad-3dm/src/main/assets/cad",
+        "../ab_cloud-libs-shared/libs/cad-ifc/src/main/assets/cad"
+      ],
+      "assets/cgc": [
+        "../ab_cloud-libs-shared/libs/cgc-3d/src/main/assets/cgc"
+      ],
+      "assets/space": [
+        "../ac_cloud-nav/app/src/main/assets/space/three.module.min.js",
+        "../ac_cloud-nav/app/src/main/assets/space/three.core.min.js",
+        "../ac_cloud-nav/app/src/main/assets/space/OrbitControls.js"
+      ]
+    }
   },
   "release": {
     "artifact": {
@@ -201,8 +201,16 @@
       "dir": "../ab_cloud-libs-shared/libs/fleetconfig-model",
       "type": "library"
     },
-    "libs:fleet-endpoints": {"dir": "../ab_cloud-libs-shared/libs/fleet-endpoints", "type": "library", "comment": "#2140 the contracts libs:bottomnav's shared Profile page reads (plain JVM)."},
-    "libs:fleet-endpoints-android": {"dir": "../ab_cloud-libs-shared/libs/fleet-endpoints-android", "type": "library", "comment": "#2140 AccountClient: libs:bottomnav's shared Profile page reads Cloud Account over the existing provider."},
+    "libs:fleet-endpoints": {
+      "dir": "../ab_cloud-libs-shared/libs/fleet-endpoints",
+      "type": "library",
+      "comment": "#2140 the contracts libs:bottomnav's shared Profile page reads (plain JVM)."
+    },
+    "libs:fleet-endpoints-android": {
+      "dir": "../ab_cloud-libs-shared/libs/fleet-endpoints-android",
+      "type": "library",
+      "comment": "#2140 AccountClient: libs:bottomnav's shared Profile page reads Cloud Account over the existing provider."
+    },
     "libs:bottomnav": {
       "_doc": "#868 the fleet's NavDecl (ui.bottom_nav/ui.sections baked into BuildConfig), the top-bar scaffold's drawer and the scroll collapse, shared BY REFERENCE.",
       "dir": "../ab_cloud-libs-shared/libs/bottomnav",
@@ -306,7 +314,7 @@
     }
   },
   "ui": {
-    "_doc": "#868 THE nav declaration (libs:bottomnav NavDecl) of Hardtech-CAD: the sections on the bottom bar in order (Models | Home | Sim2Real, #1777), their sub-pages (ui.sections[].pages, drawn as the shared second row), and a hidden About behind the gear of the first row. #1335 ui.stacks[<page id, or section id for a section without pages>] is the page of that section or sub-page: a list of entries drawn by declared KIND (Pages.kt: entry, section_title, holdings, about, library, models, info, nav). An `entry` has a title, a one-line subtitle and ONE declared source for its target: `site` (the label of a link of aa_cloud-superapp/data/linktree.json), `registry` (a code of aa_cloud-superapp/build.json ui.app_urls.registry_sites) or `repo` + `path` (a repo under ui.app_urls.repo_base); app/build.gradle resolves them at BUILD time from the SuperApp's own declarations (fails if one does not resolve) and bakes UI_TARGETS_B64, so no address is typed in this file or in Kotlin. A `planned` entry has a note and no source and is drawn greyed. No price, rate or chart is declared: nothing real to show yet. #1777 `info` is a card with a title and a description (no target, not greyed), `nav` is a card that opens another section and page of this app (section + page).",
+    "_doc": "#868 THE nav declaration (libs:bottomnav NavDecl) of Hardtech-CAD: the sections on the bottom bar in order (Models | Home | Sim2Real, #1777), their sub-pages (ui.sections[].pages, drawn as the shared second row), and a hidden About behind the gear of the first row. #1335 ui.stacks[<page id, or section id for a section without pages>] is the page of that section or sub-page: a list of entries drawn by declared KIND (Pages.kt: entry, section_title, holdings, about, library, models, info, nav). An `entry` has a title, a one-line subtitle and ONE declared source for its target: `site` (the label of a link of aa_cloud-superapp/data/linktree.json), `registry` (a code of aa_cloud-superapp/build.json ui.app_urls.registry_sites) or `repo` + `path` (a repo under ui.app_urls.repo_base); app/build.gradle resolves them at BUILD time from the SuperApp's own declarations (fails if one does not resolve) and bakes UI_TARGETS_B64, so no address is typed in this file or in Kotlin. A `planned` entry has a note and no source and is drawn greyed. No price, rate or chart is declared: nothing real to show yet. #1777 `info` is a card with a title and a description (no target, not greyed), `nav` is a card that opens another section and page of this app (section + page). #2511 an entry's `tab` splits a page into named views (chips beside the page title); `models` may name a `category` of models.json; `viewer` draws a chosen model in 3D; `web` draws its resolved `site` inside the app.",
     "bottom_nav": [
       "models",
       "sim2real"
@@ -322,19 +330,106 @@
         "icon": "layers",
         "pages": [
           {
-            "id": "mcad",
-            "label": "MCAD",
+            "id": "all",
+            "label": "All",
+            "icon": "table_chart"
+          },
+          {
+            "id": "boats",
+            "label": "Boats",
+            "icon": "layers"
+          },
+          {
+            "id": "civil",
+            "label": "Civil Engineering",
+            "icon": "layers"
+          },
+          {
+            "id": "mechanics",
+            "label": "Mechanics",
             "icon": "build"
           },
           {
-            "id": "bim",
-            "label": "BIM",
-            "icon": "layers"
+            "id": "lib-boats",
+            "label": "Boats",
+            "icon": "inventory_2"
+          },
+          {
+            "id": "lib-architecture",
+            "label": "Architecture",
+            "icon": "inventory_2"
+          },
+          {
+            "id": "freecad",
+            "label": "FreeCAD",
+            "icon": "build"
+          },
+          {
+            "id": "autocad",
+            "label": "AutoCAD",
+            "icon": "build"
           },
           {
             "id": "solidworks",
             "label": "SolidWorks",
             "icon": "inventory_2"
+          },
+          {
+            "id": "rhino",
+            "label": "Rhino",
+            "icon": "layers"
+          },
+          {
+            "id": "sketchup",
+            "label": "SketchUp",
+            "icon": "home"
+          },
+          {
+            "id": "bim",
+            "label": "BIM (IFC, Bonsai)",
+            "icon": "layers"
+          },
+          {
+            "id": "blender-mcp",
+            "label": "Blender MCP",
+            "icon": "layers"
+          }
+        ],
+        "nav_mode": "horizontal_two_rows",
+        "groups": [
+          {
+            "id": "models",
+            "label": "Models",
+            "icon": "layers",
+            "pages": [
+              "all",
+              "boats",
+              "civil",
+              "mechanics"
+            ]
+          },
+          {
+            "id": "libraries",
+            "label": "Libraries",
+            "icon": "inventory_2",
+            "pages": [
+              "lib-boats",
+              "lib-architecture"
+            ]
+          },
+          {
+            "id": "tools",
+            "label": "Tools",
+            "icon": "build",
+            "pages": [
+              "freecad",
+              "autocad",
+              "solidworks",
+              "rhino",
+              "sketchup",
+              "bim",
+              "blender-mcp"
+            ]
           }
         ]
       },
@@ -350,8 +445,43 @@
         "icon": "insights",
         "pages": [
           {
+            "id": "sailytics",
+            "label": "Sailytics",
+            "icon": "insights"
+          },
+          {
+            "id": "mujoco",
+            "label": "MuJoCo",
+            "icon": "speed"
+          },
+          {
+            "id": "gazebo",
+            "label": "Gazebo",
+            "icon": "speed"
+          },
+          {
             "id": "sap2000",
             "label": "SAP2000",
+            "icon": "assessment"
+          },
+          {
+            "id": "ansys",
+            "label": "Ansys",
+            "icon": "speed"
+          },
+          {
+            "id": "freecad-fem",
+            "label": "FreeCAD FEM",
+            "icon": "build"
+          },
+          {
+            "id": "openfoam",
+            "label": "OpenFOAM",
+            "icon": "insights"
+          },
+          {
+            "id": "measurements",
+            "label": "Measurements",
             "icon": "assessment"
           },
           {
@@ -360,9 +490,64 @@
             "icon": "table_chart"
           },
           {
-            "id": "ansys",
-            "label": "Ansys",
-            "icon": "speed"
+            "id": "sim-vs-real",
+            "label": "Sim vs Real",
+            "icon": "table_chart"
+          },
+          {
+            "id": "calibration",
+            "label": "Calibration",
+            "icon": "build"
+          }
+        ],
+        "nav_mode": "horizontal_two_rows",
+        "groups": [
+          {
+            "id": "marine",
+            "label": "Marine",
+            "icon": "insights",
+            "pages": [
+              "sailytics"
+            ]
+          },
+          {
+            "id": "robotics",
+            "label": "Robotics",
+            "icon": "speed",
+            "pages": [
+              "mujoco",
+              "gazebo"
+            ]
+          },
+          {
+            "id": "structures",
+            "label": "Structures",
+            "icon": "build",
+            "pages": [
+              "sap2000",
+              "ansys",
+              "freecad-fem"
+            ]
+          },
+          {
+            "id": "fluids",
+            "label": "Fluids",
+            "icon": "insights",
+            "pages": [
+              "openfoam",
+              "ansys"
+            ]
+          },
+          {
+            "id": "reality",
+            "label": "Reality",
+            "icon": "assessment",
+            "pages": [
+              "measurements",
+              "matlab",
+              "sim-vs-real",
+              "calibration"
+            ]
           }
         ]
       },
@@ -374,18 +559,63 @@
       }
     ],
     "stacks": {
-      "mcad": [
-        {
-          "title": "MCAD",
-          "subtitle": "Mechanical CAD: FreeCAD and AutoCAD agents (MCP)",
-          "repo": "HardTech-Stack-CAD-Simulators",
-          "path": "Structural-Designer/OpenCAD"
-        },
+      "all": [
         {
           "kind": "models",
           "title": "Models",
-          "subtitle": "Every model as one table: filter by category, extension and software; tap a row for the 3D view and the full data"
+          "subtitle": "Every model as one table: filter by category, extension and software; tap a row for the 3D view and the full data",
+          "tab": "Table"
         },
+        {
+          "kind": "viewer",
+          "tab": "3D",
+          "title": "3D view",
+          "subtitle": "Pick a model; it is drawn here, inside the app."
+        },
+        {
+          "kind": "info",
+          "title": "One table",
+          "subtitle": "Every model as one table: filter by category, extension and software; tap a row for the 3D view and the full data",
+          "tab": "Info"
+        },
+        {
+          "kind": "info",
+          "title": "Categories",
+          "subtitle": "Boats, Civil Engineering and Mechanics, as declared by the model data bundled in the app.",
+          "tab": "Info"
+        },
+        {
+          "kind": "info",
+          "title": "Offline",
+          "subtitle": "The table and each model's view are packed with the app, so they open without a connection.",
+          "tab": "Info"
+        }
+      ],
+      "boats": [
+        {
+          "kind": "models",
+          "category": "boats",
+          "title": "Boats",
+          "subtitle": "The models table held to the Boats category"
+        }
+      ],
+      "civil": [
+        {
+          "kind": "models",
+          "category": "civil",
+          "title": "Civil Engineering",
+          "subtitle": "The models table held to the Civil Engineering category"
+        }
+      ],
+      "mechanics": [
+        {
+          "kind": "models",
+          "category": "mechanics",
+          "title": "Mechanics",
+          "subtitle": "The models table held to the Mechanics category"
+        }
+      ],
+      "lib-boats": [
         {
           "kind": "section_title",
           "title": "Model libraries"
@@ -395,6 +625,12 @@
           "library": "boats",
           "title": "Boats",
           "subtitle": "Marine Engineering & Naval Architecture: STEP, IGES, 3DM, X_T, DXF"
+        }
+      ],
+      "lib-architecture": [
+        {
+          "kind": "section_title",
+          "title": "Model libraries"
         },
         {
           "kind": "library",
@@ -403,12 +639,20 @@
           "subtitle": "Buildings, BIM & ArchViz: IFC, RVT, SKP, DWG/DXF, FBX/OBJ, glTF/GLB"
         }
       ],
-      "bim": [
+      "freecad": [
         {
-          "title": "BIM",
-          "subtitle": "Building information models: IFC and Bonsai agents (MCP)",
+          "title": "MCAD",
+          "subtitle": "Mechanical CAD: FreeCAD and AutoCAD agents (MCP)",
           "repo": "HardTech-Stack-CAD-Simulators",
-          "path": "Structural-Designer/OpenBIM"
+          "path": "Structural-Designer/OpenCAD"
+        }
+      ],
+      "autocad": [
+        {
+          "title": "MCAD",
+          "subtitle": "Mechanical CAD: FreeCAD and AutoCAD agents (MCP)",
+          "repo": "HardTech-Stack-CAD-Simulators",
+          "path": "Structural-Designer/OpenCAD"
         }
       ],
       "solidworks": [
@@ -419,70 +663,173 @@
           "note": "Planned: coming"
         }
       ],
-      "about": [
+      "rhino": [
         {
-          "kind": "about"
-        }
-      ],
-      "home": [
+          "title": "Rhino",
+          "subtitle": "Freeform NURBS surfacing (.3dm)",
+          "planned": true,
+          "note": "Planned: coming. No connector is shipped yet; this page describes the intended integration."
+        },
         {
           "kind": "section_title",
-          "title": "Hardtech-CAD"
+          "title": "Planned integration"
         },
         {
           "kind": "info",
-          "title": "What this app is",
-          "subtitle": "Models and simulation entry points of the HardTech area: browse open CAD and BIM models in 3D on the phone, and see how each simulation tool is meant to connect to them."
+          "title": "Role",
+          "subtitle": "Surfaces hulls and decks; the One Lilo yacht under Models was made with it."
+        },
+        {
+          "kind": "info",
+          "title": "How the tool is reached",
+          "subtitle": "Rhino is scripted through RhinoCommon on a host with the licence, and openNURBS (rhino3dm) reads its files without one. A fleet agent would run the script and hand back the files."
+        },
+        {
+          "kind": "info",
+          "title": "Inputs and outputs",
+          "subtitle": "In: 3DM, IGES or STEP geometry. Out: exported geometry and a mesh view as GLB."
+        }
+      ],
+      "sketchup": [
+        {
+          "title": "SketchUp",
+          "subtitle": "Conceptual massing and design models (.skp)",
+          "planned": true,
+          "note": "Planned: coming. No connector is shipped yet; this page describes the intended integration."
         },
         {
           "kind": "section_title",
-          "title": "Models"
+          "title": "Planned integration"
         },
         {
-          "kind": "nav",
-          "title": "MCAD",
-          "subtitle": "Mechanical CAD: the models table, the model libraries and the FreeCAD / AutoCAD agents",
-          "section": "models",
-          "page": "mcad"
+          "kind": "info",
+          "title": "Role",
+          "subtitle": "Holds design models of buildings; the Campidoglio model under Models was made with it."
         },
         {
-          "kind": "nav",
+          "kind": "info",
+          "title": "How the tool is reached",
+          "subtitle": "SketchUp is scripted through its Ruby interface on a desktop host; a fleet agent would open the model, run the script and hand back the files."
+        },
+        {
+          "kind": "info",
+          "title": "Inputs and outputs",
+          "subtitle": "In: SKP models. Out: exported geometry (DAE, OBJ) and a mesh view as GLB."
+        }
+      ],
+      "bim": [
+        {
           "title": "BIM",
-          "subtitle": "Building information models: IFC and Bonsai agents",
-          "section": "models",
-          "page": "bim"
+          "subtitle": "Building information models: IFC and Bonsai agents (MCP)",
+          "repo": "HardTech-Stack-CAD-Simulators",
+          "path": "Structural-Designer/OpenBIM"
+        }
+      ],
+      "blender-mcp": [
+        {
+          "title": "Blender MCP",
+          "subtitle": "Blender agent: general 3D and visual modelling (MCP)",
+          "repo": "HardTech-Stack-CAD-Simulators",
+          "path": "Simulators/blender-mcp"
         },
         {
-          "kind": "nav",
-          "title": "SolidWorks",
-          "subtitle": "SolidWorks parametric CAD (planned)",
-          "section": "models",
-          "page": "solidworks"
+          "kind": "info",
+          "title": "How the tool is reached",
+          "subtitle": "An assistant drives a running Blender through the Model Context Protocol server kept in the CAD and simulators repository."
+        }
+      ],
+      "sailytics": [
+        {
+          "kind": "web",
+          "tab": "Sim",
+          "title": "Sailytics",
+          "subtitle": "sailboat simulator · rendered inside the app, cached for offline",
+          "site": "Sailytics"
+        },
+        {
+          "kind": "info",
+          "title": "Inputs",
+          "subtitle": "Wind direction and speed, magnetic declination, heading, boat speed, displacement, trim angle, sail area, rotor revolutions and rotor height, set with the simulator's controls.",
+          "tab": "Data"
+        },
+        {
+          "kind": "info",
+          "title": "Outputs",
+          "subtitle": "Apparent and true wind angle, heel, leeway, course over ground, share of the polar speed and the forces acting on the boat.",
+          "tab": "Data"
+        },
+        {
+          "kind": "info",
+          "title": "Data sources",
+          "subtitle": "The controls drive the simulation. The source declares interfaces for wind, bathymetry, fish sonar and GPS data.",
+          "tab": "Data"
+        },
+        {
+          "kind": "info",
+          "title": "What it is",
+          "subtitle": "A sailing and propulsion simulator: fluid forces on sail, rotor and hull, shown as a 3D scene with instruments.",
+          "tab": "Info"
+        },
+        {
+          "title": "Sailytics source",
+          "subtitle": "Simulators/sailytics in the CAD and simulators repository",
+          "repo": "HardTech-Stack-CAD-Simulators",
+          "path": "Simulators/sailytics",
+          "tab": "Info"
+        }
+      ],
+      "mujoco": [
+        {
+          "title": "MuJoCo",
+          "subtitle": "Rigid-body physics for robotics and control",
+          "planned": true,
+          "note": "Planned: coming. No connector is shipped yet; this page describes the intended integration."
         },
         {
           "kind": "section_title",
-          "title": "Sim2Real"
+          "title": "Planned integration"
         },
         {
-          "kind": "nav",
-          "title": "SAP2000",
-          "subtitle": "Structural analysis: how a model would be handed to SAP2000 and the results brought back (planned)",
-          "section": "sim2real",
-          "page": "sap2000"
+          "kind": "info",
+          "title": "Role",
+          "subtitle": "Simulates the motion and contact of a mechanism before it is built, to compare with the real one."
         },
         {
-          "kind": "nav",
-          "title": "MATLAB",
-          "subtitle": "Numerical computing: scripted studies on a model's data (planned)",
-          "section": "sim2real",
-          "page": "matlab"
+          "kind": "info",
+          "title": "How the tool is reached",
+          "subtitle": "MuJoCo is open source (Apache-2.0) with Python bindings; a fleet agent would load the scene, run it and hand back the trajectories."
         },
         {
-          "kind": "nav",
-          "title": "Ansys",
-          "subtitle": "Finite element and fluid simulation: PyAnsys-driven runs on a licensed host (planned)",
-          "section": "sim2real",
-          "page": "ansys"
+          "kind": "info",
+          "title": "Inputs and outputs",
+          "subtitle": "In: an MJCF or URDF description with meshes from Models. Out: joint and contact time series as CSV."
+        }
+      ],
+      "gazebo": [
+        {
+          "title": "Gazebo",
+          "subtitle": "Robotics simulator with sensors and worlds",
+          "planned": true,
+          "note": "Planned: coming. No connector is shipped yet; this page describes the intended integration."
+        },
+        {
+          "kind": "section_title",
+          "title": "Planned integration"
+        },
+        {
+          "kind": "info",
+          "title": "Role",
+          "subtitle": "Runs a robot or drone with simulated sensors in a world, to rehearse what is later measured outdoors."
+        },
+        {
+          "kind": "info",
+          "title": "How the tool is reached",
+          "subtitle": "Gazebo is open source (Apache-2.0); a fleet agent would start the world headless and record its topics."
+        },
+        {
+          "kind": "info",
+          "title": "Inputs and outputs",
+          "subtitle": "In: SDF or URDF descriptions with meshes. Out: recorded sensor and pose logs."
         }
       ],
       "sap2000": [
@@ -515,43 +862,6 @@
           "kind": "info",
           "title": "Open-source alternative",
           "subtitle": "OpenSees and Code_Aster cover comparable structural analysis without a licence and would be the first targets while the commercial connector is built."
-        },
-        {
-          "kind": "info",
-          "title": "Status",
-          "subtitle": "Planned. The HardTech-Stack-CAD-Simulators repository holds no connector for this tool yet; the page will switch to a live connection when one ships."
-        }
-      ],
-      "matlab": [
-        {
-          "title": "MATLAB",
-          "subtitle": "Numerical computing and simulation",
-          "planned": true,
-          "note": "Planned: coming. No connector is shipped yet; this page describes the intended integration."
-        },
-        {
-          "kind": "section_title",
-          "title": "Planned integration"
-        },
-        {
-          "kind": "info",
-          "title": "Role in Sim2Real",
-          "subtitle": "Runs scripted studies on the data of a model: parameter sweeps, signal processing of measurements and comparison of a simulated curve with a recorded one."
-        },
-        {
-          "kind": "info",
-          "title": "How the tool is reached",
-          "subtitle": "MATLAB offers an engine interface for Python and a batch mode; a fleet agent on a host with the licence would start a script with its inputs and return the figures and result files. No licence is bundled in the app and none is needed on the phone."
-        },
-        {
-          "kind": "info",
-          "title": "Inputs and outputs",
-          "subtitle": "In: parameters and measurement files (CSV, JSON). Out: result tables, plots as images and, for geometry studies, a mesh view as GLB."
-        },
-        {
-          "kind": "info",
-          "title": "Open-source alternative",
-          "subtitle": "GNU Octave runs most plain MATLAB scripts without a licence and would be the first target for scripts that do not need toolboxes."
         },
         {
           "kind": "info",
@@ -594,6 +904,370 @@
           "kind": "info",
           "title": "Status",
           "subtitle": "Planned. The HardTech-Stack-CAD-Simulators repository holds no connector for this tool yet; the page will switch to a live connection when one ships."
+        }
+      ],
+      "freecad-fem": [
+        {
+          "title": "FreeCAD FEM",
+          "subtitle": "Finite element analysis inside FreeCAD",
+          "planned": true,
+          "note": "Planned: coming. No connector is shipped yet; this page describes the intended integration."
+        },
+        {
+          "kind": "section_title",
+          "title": "Planned integration"
+        },
+        {
+          "kind": "info",
+          "title": "Role",
+          "subtitle": "Meshes a FreeCAD part and solves stress and deflection, the open route for structural checks."
+        },
+        {
+          "kind": "info",
+          "title": "How the tool is reached",
+          "subtitle": "FreeCAD's FEM workbench is scripted in Python and solves with CalculiX; the FreeCAD agent would run it."
+        },
+        {
+          "kind": "info",
+          "title": "Inputs and outputs",
+          "subtitle": "In: STEP or FreeCAD parts, materials and loads. Out: result fields as VTK and summary tables as CSV."
+        }
+      ],
+      "openfoam": [
+        {
+          "title": "OpenFOAM",
+          "subtitle": "Computational fluid dynamics (GPL-3.0)",
+          "planned": true,
+          "note": "Planned: coming. No connector is shipped yet; this page describes the intended integration."
+        },
+        {
+          "kind": "section_title",
+          "title": "Planned integration"
+        },
+        {
+          "kind": "info",
+          "title": "Role",
+          "subtitle": "Computes the flow around a hull, a sail or a building."
+        },
+        {
+          "kind": "info",
+          "title": "How the tool is reached",
+          "subtitle": "OpenFOAM is open source; a fleet agent would write the case, run the solver and hand back the fields."
+        },
+        {
+          "kind": "info",
+          "title": "Inputs and outputs",
+          "subtitle": "In: a closed surface mesh and boundary conditions. Out: force coefficients as CSV and fields as VTK."
+        }
+      ],
+      "measurements": [
+        {
+          "title": "Measurements",
+          "subtitle": "Readings taken on the real object",
+          "planned": true,
+          "note": "Planned: coming. No connector is shipped yet; this page describes the intended integration."
+        },
+        {
+          "kind": "section_title",
+          "title": "Planned integration"
+        },
+        {
+          "kind": "info",
+          "title": "Role",
+          "subtitle": "Holds what was measured, so a simulation has something to be checked against."
+        },
+        {
+          "kind": "info",
+          "title": "How the tool is reached",
+          "subtitle": "Readings will be imported as files from instruments and phone sensors."
+        },
+        {
+          "kind": "info",
+          "title": "Inputs and outputs",
+          "subtitle": "In: CSV or JSON logs with units and time. Out: cleaned series for comparison."
+        }
+      ],
+      "matlab": [
+        {
+          "title": "MATLAB",
+          "subtitle": "Numerical computing and simulation",
+          "planned": true,
+          "note": "Planned: coming. No connector is shipped yet; this page describes the intended integration."
+        },
+        {
+          "kind": "section_title",
+          "title": "Planned integration"
+        },
+        {
+          "kind": "info",
+          "title": "Role in Sim2Real",
+          "subtitle": "Runs scripted studies on the data of a model: parameter sweeps, signal processing of measurements and comparison of a simulated curve with a recorded one."
+        },
+        {
+          "kind": "info",
+          "title": "How the tool is reached",
+          "subtitle": "MATLAB offers an engine interface for Python and a batch mode; a fleet agent on a host with the licence would start a script with its inputs and return the figures and result files. No licence is bundled in the app and none is needed on the phone."
+        },
+        {
+          "kind": "info",
+          "title": "Inputs and outputs",
+          "subtitle": "In: parameters and measurement files (CSV, JSON). Out: result tables, plots as images and, for geometry studies, a mesh view as GLB."
+        },
+        {
+          "kind": "info",
+          "title": "Open-source alternative",
+          "subtitle": "GNU Octave runs most plain MATLAB scripts without a licence and would be the first target for scripts that do not need toolboxes."
+        },
+        {
+          "kind": "info",
+          "title": "Status",
+          "subtitle": "Planned. The HardTech-Stack-CAD-Simulators repository holds no connector for this tool yet; the page will switch to a live connection when one ships."
+        }
+      ],
+      "sim-vs-real": [
+        {
+          "title": "Sim vs Real",
+          "subtitle": "Simulated and measured side by side",
+          "planned": true,
+          "note": "Planned: coming. No connector is shipped yet; this page describes the intended integration."
+        },
+        {
+          "kind": "section_title",
+          "title": "Planned integration"
+        },
+        {
+          "kind": "info",
+          "title": "Role",
+          "subtitle": "Shows where a simulated curve and a recorded one differ, and by how much."
+        },
+        {
+          "kind": "info",
+          "title": "How the tool is reached",
+          "subtitle": "It will read the result files of the simulators and the logs held under Measurements."
+        },
+        {
+          "kind": "info",
+          "title": "Inputs and outputs",
+          "subtitle": "In: two series with units. Out: error figures and plots."
+        }
+      ],
+      "calibration": [
+        {
+          "title": "Calibration",
+          "subtitle": "Fit the model to the readings",
+          "planned": true,
+          "note": "Planned: coming. No connector is shipped yet; this page describes the intended integration."
+        },
+        {
+          "kind": "section_title",
+          "title": "Planned integration"
+        },
+        {
+          "kind": "info",
+          "title": "Role",
+          "subtitle": "Adjusts the parameters of a model until it reproduces the measurements."
+        },
+        {
+          "kind": "info",
+          "title": "How the tool is reached",
+          "subtitle": "It will run a parameter search around one of the simulators, started by a fleet agent."
+        },
+        {
+          "kind": "info",
+          "title": "Inputs and outputs",
+          "subtitle": "In: a model, its free parameters and measured series. Out: fitted parameters and the remaining error."
+        }
+      ],
+      "home": [
+        {
+          "kind": "section_title",
+          "title": "Hardtech-CAD"
+        },
+        {
+          "kind": "info",
+          "title": "What this app is",
+          "subtitle": "Models and simulation entry points of the HardTech area: browse open CAD and BIM models in 3D on the phone, and see how each simulation tool is meant to connect to them."
+        },
+        {
+          "kind": "section_title",
+          "title": "Models"
+        },
+        {
+          "kind": "nav",
+          "title": "MCAD",
+          "subtitle": "Mechanical CAD: the models table, the model libraries and the FreeCAD / AutoCAD agents",
+          "section": "models",
+          "page": "all"
+        },
+        {
+          "kind": "nav",
+          "title": "Boats",
+          "subtitle": "The models table held to the Boats category",
+          "section": "models",
+          "page": "boats"
+        },
+        {
+          "kind": "nav",
+          "title": "Civil Engineering",
+          "subtitle": "The models table held to the Civil Engineering category",
+          "section": "models",
+          "page": "civil"
+        },
+        {
+          "kind": "nav",
+          "title": "Mechanics",
+          "subtitle": "The models table held to the Mechanics category",
+          "section": "models",
+          "page": "mechanics"
+        },
+        {
+          "kind": "nav",
+          "title": "Library: Boats",
+          "subtitle": "Marine Engineering & Naval Architecture: STEP, IGES, 3DM, X_T, DXF",
+          "section": "models",
+          "page": "lib-boats"
+        },
+        {
+          "kind": "nav",
+          "title": "Library: Architecture",
+          "subtitle": "Buildings, BIM & ArchViz: IFC, RVT, SKP, DWG/DXF, FBX/OBJ, glTF/GLB",
+          "section": "models",
+          "page": "lib-architecture"
+        },
+        {
+          "kind": "nav",
+          "title": "FreeCAD",
+          "subtitle": "Mechanical CAD: FreeCAD and AutoCAD agents (MCP)",
+          "section": "models",
+          "page": "freecad"
+        },
+        {
+          "kind": "nav",
+          "title": "AutoCAD",
+          "subtitle": "Mechanical CAD: FreeCAD and AutoCAD agents (MCP)",
+          "section": "models",
+          "page": "autocad"
+        },
+        {
+          "kind": "nav",
+          "title": "SolidWorks",
+          "subtitle": "SolidWorks parametric CAD (planned)",
+          "section": "models",
+          "page": "solidworks"
+        },
+        {
+          "kind": "nav",
+          "title": "Rhino",
+          "subtitle": "Freeform NURBS surfacing (.3dm)",
+          "section": "models",
+          "page": "rhino"
+        },
+        {
+          "kind": "nav",
+          "title": "SketchUp",
+          "subtitle": "Conceptual massing and design models (.skp)",
+          "section": "models",
+          "page": "sketchup"
+        },
+        {
+          "kind": "nav",
+          "title": "BIM",
+          "subtitle": "Building information models: IFC and Bonsai agents",
+          "section": "models",
+          "page": "bim"
+        },
+        {
+          "kind": "nav",
+          "title": "Blender MCP",
+          "subtitle": "Blender agent: general 3D and visual modelling (MCP)",
+          "section": "models",
+          "page": "blender-mcp"
+        },
+        {
+          "kind": "section_title",
+          "title": "Sim2Real"
+        },
+        {
+          "kind": "nav",
+          "title": "Sailytics",
+          "subtitle": "sailboat simulator · rendered inside the app, cached for offline",
+          "section": "sim2real",
+          "page": "sailytics"
+        },
+        {
+          "kind": "nav",
+          "title": "MuJoCo",
+          "subtitle": "Rigid-body physics for robotics and control",
+          "section": "sim2real",
+          "page": "mujoco"
+        },
+        {
+          "kind": "nav",
+          "title": "Gazebo",
+          "subtitle": "Robotics simulator with sensors and worlds",
+          "section": "sim2real",
+          "page": "gazebo"
+        },
+        {
+          "kind": "nav",
+          "title": "SAP2000",
+          "subtitle": "Structural analysis: how a model would be handed to SAP2000 and the results brought back (planned)",
+          "section": "sim2real",
+          "page": "sap2000"
+        },
+        {
+          "kind": "nav",
+          "title": "Ansys",
+          "subtitle": "Finite element and fluid simulation: PyAnsys-driven runs on a licensed host (planned)",
+          "section": "sim2real",
+          "page": "ansys"
+        },
+        {
+          "kind": "nav",
+          "title": "FreeCAD FEM",
+          "subtitle": "Finite element analysis inside FreeCAD",
+          "section": "sim2real",
+          "page": "freecad-fem"
+        },
+        {
+          "kind": "nav",
+          "title": "OpenFOAM",
+          "subtitle": "Computational fluid dynamics (GPL-3.0)",
+          "section": "sim2real",
+          "page": "openfoam"
+        },
+        {
+          "kind": "nav",
+          "title": "Measurements",
+          "subtitle": "Readings taken on the real object",
+          "section": "sim2real",
+          "page": "measurements"
+        },
+        {
+          "kind": "nav",
+          "title": "MATLAB",
+          "subtitle": "Numerical computing: scripted studies on a model's data (planned)",
+          "section": "sim2real",
+          "page": "matlab"
+        },
+        {
+          "kind": "nav",
+          "title": "Sim vs Real",
+          "subtitle": "Simulated and measured side by side",
+          "section": "sim2real",
+          "page": "sim-vs-real"
+        },
+        {
+          "kind": "nav",
+          "title": "Calibration",
+          "subtitle": "Fit the model to the readings",
+          "section": "sim2real",
+          "page": "calibration"
+        }
+      ],
+      "about": [
+        {
+          "kind": "about"
         }
       ]
     },
@@ -733,10 +1407,14 @@
     },
     "about": {
       "tagline": "Mechanical and building models in your pocket",
-      "description": "Hardtech-CAD is the HardTech area's CAD and simulation app, opened from the SuperApp's Cloud ▸ Lnktree row. Models holds MCAD and BIM, which show the folders of the CAD and simulators repository, its address read at build time from the fleet's declarations, and SolidWorks, planned and greyed. Home is an overview that opens every page. Sim2Real holds SAP2000, MATLAB and Ansys: planned pages that state how each simulation tool is meant to connect to the models. It exists so the area's models can be looked up on the phone, in the same shared navigation as every fleet app.",
+      "description": "Hardtech-CAD is the HardTech area's CAD and simulation app, opened from the SuperApp's Cloud ▸ Lnktree row. Models holds every declared model as a table and by category, the model libraries and the CAD tools (FreeCAD, AutoCAD, SolidWorks, Rhino, SketchUp, BIM, Blender MCP). Home is an overview that opens every page. Sim2Real holds the Sailytics sailboat simulator and, as planned pages, the robotics, structural, fluid and reality tools. It exists so the area's models can be looked up on the phone, in the same shared navigation as every fleet app.",
       "features": [
         "MCAD models",
         "BIM models",
+        "Models by category with counts",
+        "Boats and Architecture libraries",
+        "CAD tool pages",
+        "Sailytics sailboat simulator",
         "SolidWorks (planned)",
         "Home overview that opens every page",
         "SAP2000 integration plan (planned)",
@@ -748,7 +1426,7 @@
       "screens": [
         {
           "name": "Models",
-          "what": "MCAD, BIM and SolidWorks pages."
+          "what": "The models table and categories, the libraries and the tool pages."
         },
         {
           "name": "Home",
@@ -756,7 +1434,7 @@
         },
         {
           "name": "Sim2Real",
-          "what": "SAP2000, MATLAB and Ansys: how each tool is planned to connect."
+          "what": "Sailytics, and how each other tool is planned to connect."
         },
         {
           "name": "About",
@@ -764,12 +1442,12 @@
         }
       ],
       "guide": [
-        "Open Models, then MCAD or BIM, to browse the models.",
+        "Open Models and pick All or a category to browse the models.",
         "Tap a model to open it.",
         "Home lists every page; tap a card to open it.",
-        "Sim2Real pages are planned and say what the connection will be."
+        "Sim2Real opens Sailytics; the other pages are planned and say what the connection will be."
       ],
-      "privacy": "No ads and no third-party trackers. A crash report is saved on the phone and sent only to the phone's own C3 WebServer over loopback; nothing leaves the device unless you share it. It calls no fleet service: its data stays on the phone.",
+      "privacy": "No ads and no third-party trackers. A crash report is saved on the phone and sent only to the phone's own C3 WebServer over loopback; nothing leaves the device unless you share it. The Sailytics page is loaded from its public site, which fetches its drawing libraries from public content networks and counts visits with the owner's own analytics; the rest of the app's data stays on the phone.",
       "backends": [],
       "related": [
         {
@@ -875,7 +1553,10 @@
   },
   "perms": {
     "_doc": "#1360 every grant this app needs, by libs:perms catalogue id (needs), and the fleet apps that do work for it with the grants THEY must hold (helpers). The ONE declaration: generated into assets/app-perms.json (cloud-android-perms-guard.py --write), drawn by Configs > General > Perms (libs:perms AppPermsSection) with live state, Grant / Open and Grant all, asked at first run (first_run), and reported as 'Missing permission X - Grant' when an operation fails (PermsGate). perms-guard fails when code uses a gated API or another app's engine that is not declared here, or when the manifest and this list disagree.",
-    "grants": ["fleet.endpoints", "fleet.bearer"],
+    "grants": [
+      "fleet.endpoints",
+      "fleet.bearer"
+    ],
     "needs": [],
     "helpers": [],
     "first_run": "libs:perms"
