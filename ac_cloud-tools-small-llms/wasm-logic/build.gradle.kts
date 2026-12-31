@@ -14,6 +14,7 @@ kotlin {
 
     sourceSets {
         wasmJsMain {
+            kotlin.srcDir("../tools-data/src/commonMain/kotlin")
             kotlin.srcDir("../tools-core/src/commonMain/kotlin")
             kotlin.srcDir("../tools-core/src/wasmJsMain/kotlin")
             kotlin.srcDir("../../ab_cloud-libs-shared/libs/decisions/src/commonMain/kotlin")

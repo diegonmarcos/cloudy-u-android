@@ -41,7 +41,7 @@ manifest = read(os.path.join(app, "app/src/main/AndroidManifest.xml"))
 
 # B1
 declared_sections = {s["id"] for s in bj["ui"]["sections"]}
-DATA_SECTIONS = ("si", "context", "code")   # their pages are data, not Kotlin constants: the served personas.json and pages.json (test-superintel-ais.sh), and #2503 Cloud Code's nav (test-superintel-code.sh)
+DATA_SECTIONS = ("si", "context", "code", "cloudtools")   # their pages are data, not Kotlin constants: the served personas.json and pages.json (test-superintel-ais.sh), and #2503 Cloud Code's nav (test-superintel-code.sh) and Cloud Tools' (test-superintel-tools.sh)
 data_pages = set(json.loads(read(os.path.join(app, "../data/fleet/app/com.diegonmarcos.cloudsuperintel/pages.json")))["pages"])   # the API page (Models) is data too
 def walk(ps): return [x for p in ps for x in [p] + walk(p.get("pages", []))]   # #2503 Topics > Notebook keeps its own child pages
 declared_pages = {p["id"] for s in bj["ui"]["sections"] if s["id"] not in DATA_SECTIONS for p in walk(s["pages"]) if p["id"] not in data_pages}

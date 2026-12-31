@@ -352,6 +352,10 @@
    "sha256": "0d6f152db0357623cde31b2be4de834530d9d2d27118984d8b39266f76c691fb",
    "size": 5563
   },
+  "shared/tools-models": {
+   "sha256": "28025abd7fa89d38c8a39f47be310032477ef65516e40c4925efc3440fc17016",
+   "size": 46486
+  },
   "shared/torrent-catalogue": {
    "sha256": "d23c0c2cbd8aa4a873718a0db76a949a0807e171504a9162281917b21a531840",
    "size": 67089

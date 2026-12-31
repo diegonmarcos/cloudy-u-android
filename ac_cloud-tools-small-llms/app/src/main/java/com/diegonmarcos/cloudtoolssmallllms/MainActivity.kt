@@ -24,11 +24,13 @@ import com.diegonmarcos.superapp.bottomnav.FleetChrome
 class MainActivity : ComponentActivity() {
     private var model: ToolsModel? = null
     private var pendingShare: String? = null
+    private var pendingPage: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         FleetChrome.apply(this)
         shared(intent)
+        linked(intent)
         setContent {
             ToolsTheme {
                 val data by remember { ToolsData.observe(applicationContext) }.collectAsState(initial = null)
@@ -37,7 +39,7 @@ class MainActivity : ComponentActivity() {
                     // #1483 the shared bars stay up while the data is missing: every page is reachable and says why it is empty
                     ToolsLoadingShell()
                 } else key(d.version) {
-                    val m = remember { ToolsModel(applicationContext, lifecycleScope, d).also { model = it; applyShare(it) } }
+                    val m = remember { ToolsModel(applicationContext, lifecycleScope, d).also { model = it; applyShare(it); applyLink(it) } }
                     ToolsShell(m)
                 }
             }
@@ -47,6 +49,23 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         shared(intent)
+        linked(intent)
+    }
+
+    /** #2503 cloudtools://page/<id> (build.json::ui.link_base): that section, or the section holding that page. */
+    private fun linked(i: Intent?) {
+        val d = i?.data ?: return
+        if (i.action != Intent.ACTION_VIEW || d.scheme != "cloudtools" || d.host != "page") return
+        pendingPage = d.lastPathSegment
+        model?.let { applyLink(it) }
+    }
+
+    private fun applyLink(m: ToolsModel) {
+        val id = pendingPage ?: return
+        pendingPage = null
+        val section = Decl.nav.section(id) ?: Decl.nav.sections.firstOrNull { s -> s.pages.any { it.id == id } } ?: return
+        m.section = section.id
+        m.page = id.takeIf { it != section.id }
     }
 
     /** Share > Tools of plain text: into the Chat input, on the Chat page; nothing is sent until the user does. */

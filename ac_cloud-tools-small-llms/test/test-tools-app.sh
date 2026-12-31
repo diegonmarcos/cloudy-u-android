@@ -54,12 +54,17 @@ def sources(*dirs):
 bj = json.loads(read(os.path.join(app, "build.json")))
 kt = os.path.join(app, "app/src/main/java/com/diegonmarcos/cloudtoolssmallllms")
 shared_kt = os.path.join(app, "app/src/commonMain/kotlin/com/diegonmarcos/cloudtoolssmallllms")   # #2353 the screens the web page draws too
-main = list(sources("app/src/main", "app/src/commonMain", "tools-core/src/main", "tools-core/src/commonMain", "tools-core/src/wasmJsMain"))
+pages_kt = os.path.join(app, "tools-pages/src/commonMain/kotlin/com/diegonmarcos/cloudtoolssmallllms")   # #2503 the Models, MLs and Apps pages, shared with Cloud SuperIntel
+SHARED = ("app/src/commonMain", "tools-pages/src/commonMain")
+CORE = ("tools-data/src/commonMain", "tools-core/src/main", "tools-core/src/commonMain", "tools-core/src/wasmJsMain")
+main = list(sources("app/src/main", *SHARED, *CORE))
 
 # A9 #2463 the shared screens read res by NAME (libs:platform fleetString / fleetColor): every name is declared, and no Android R is named
-res = "".join(read(os.path.join(app, "app/src/main/res/values", f)) for f in ("strings.xml", "colors.xml"))
+res = "".join(read(p) for p in (os.path.join(app, d, f) for d in ("app/src/main/res/values", "tools-pages/src/main/res/values") for f in ("strings.xml", "colors.xml")) if os.path.isfile(p))
+both = [set(re.findall(r'<(?:string|color) name="(\w+)"', "".join(read(os.path.join(app, d, f)) for f in ("strings.xml", "colors.xml") if os.path.isfile(os.path.join(app, d, f))))) for d in ("app/src/main/res/values", "tools-pages/src/main/res/values")]
+if both[0] & both[1]: bad.append("A9 res names declared by both the app and the shared pages: %r" % sorted(both[0] & both[1]))
 declared = {"string": set(re.findall(r'<string name="(\w+)"', res)), "color": set(re.findall(r'<color name="(\w+)"', res))}
-for f in sources("app/src/commonMain"):
+for f in sources(*SHARED):
     t = code(f)
     used = [("string", n) for n in re.findall(r'fleetString\("(\w+)"', t) + re.findall(r'"((?:view|col)_\w+)"', t)] + [("color", n) for n in re.findall(r'fleetColor\("(\w+)"', t)]
     for kind, n in used:
@@ -137,7 +142,7 @@ for dp, dn, fn in os.walk(app):
 
 # A7
 sections = {s["id"] for s in bj["ui"]["sections"]}
-for f in sources("app/src/main", "app/src/commonMain"):
+for f in sources("app/src/main", *SHARED):
     for lit in re.findall(r'section\s*=\s*"([a-z_-]+)"', code(f)) + re.findall(r'^\s*"([a-z_-]+)"\s*->\s*\w+Page\(', code(f), re.M):
         if lit not in sections: bad.append("A7 %s names section %r, which build.json does not declare" % (os.path.relpath(f, app), lit))
 
@@ -226,20 +231,20 @@ for need in ("it.install(", "it.uninstall(", "it.load(", "it.unload(", "store_fi
 if re.search(r"getSharedPreferences|mutableStateOf\(\s*listOf", store): bad.append("A9 StorePage keeps model state of its own: it must come from the runtimes")
 if bj["ui"]["bottom_nav"] != ["models", "mls", "apps", "store", "sensors"]: bad.append("A9 bottom_nav is %r" % bj["ui"]["bottom_nav"])
 if "costs" in {s["id"] for s in bj["ui"]["sections"]}: bad.append("A9 a Costs section is still declared")
-for f in sources("app/src/main", "app/src/commonMain", "tools-core/src/main", "tools-core/src/commonMain", "tools-core/src/wasmJsMain"):
+for f in sources("app/src/main", *SHARED, *CORE):
     if re.search(r"CostsPage|SECTION_COSTS|Ledger\b|saveLedger", code(f)): bad.append("A9 %s still names the Costs page or its ledger" % os.path.relpath(f, app))
 if os.path.exists(os.path.join(kt, "ui/CostsPage.kt")): bad.append("A9 ui/CostsPage.kt still exists")
 if "libs:ui-kit" not in bj["modules"] or "project(':libs:ui-kit')" not in code(os.path.join(app, "app/build." + "gradle")): bad.append("A9 libs:ui-kit (KitStoreRow) is not linked")
 shell = code(os.path.join(kt, "ui/ToolsShell.kt")) + code(os.path.join(shared_kt, "ui/ToolsChrome.kt"))   # #2490 the chrome is commonMain
 for need in ("NavBarTopFirstRowScaffold(", "NavSectionLayout(", "NavBarBottomHost(", "themeBackground(", "rememberAccountLauncher()", "titleHierarchy(", "AiChatPage(", "AppsPage(", "ModelsPage(", "MlsPage(", "SensorsPage("):
     if need not in shell: bad.append("A9 ToolsShell does not call %s" % need)
-apg = code(os.path.join(shared_kt, "ui/AppsPage.kt"))
+apg = code(os.path.join(pages_kt, "ui/AppsPage.kt"))
 for need in ("appRamQ4(", "appDiskFp16(", "appModels(", "phoneCapable(", "AppsList(", "AppsGrid(", "app_totals", "app_phone_icon", "appCategories", "s.escalation", "s.alternatives"):
     if need not in apg: bad.append("A9 AppsPage lacks %s (list view, computed totals, badges)" % need)
 for need in ("OutlinedTextField(", "model.runApp(", "stepStatus(", "app_info_show", "APP_RESULT"):
     if need not in apg: bad.append("A9 the app page lacks %s (own UI: input, run, per-step status, result, collapsible header)" % need)
 if len(re.findall(r"""app_totals"\)\.fleetFormat\(gb\(data\.appRamQ4\(a\)\), gb\(data\.appDiskFp16\(a\)\)""", apg)) < 1 or len(re.findall(r"totalsCompact\(data, a\)", apg)) < 2: bad.append("A9 the grid, the list and the detail do not all show the computed totals")
-pages = code(os.path.join(shared_kt, "ui/ModelsPages.kt"))
+pages = code(os.path.join(pages_kt, "ui/ModelsPages.kt"))
 for v in ("TABLE", "GRID", "DETAIL", "MACRO"):
     if not re.search(r"ModelsView\.%s\s*->\s*Models%s\(" % (v, v.title()), pages): bad.append("A9 the %s view is not drawn" % v)
 if "AiChatPage(" not in shell or re.search(r"\b(BasicTextField|OutlinedTextField)\b", shell): bad.append("A9 the AI page is not libs:ai's alone")
@@ -274,7 +279,7 @@ for need in ("fun runApp(", "private fun place(", "status = \"running\"", "call(
 for need in ("fun chooseBackend(", "OPENROUTER -> if (cloud) OPENROUTER else null", "if (loaded) LOCAL", "LocalChatBackend("):
     if need not in tm: bad.append("A9 ToolsModel lacks %s" % need)
 if "BACKEND_LOCAL" not in shell or "BACKEND_OPENROUTER" not in shell or "header = {" not in shell: bad.append("A9 the AI page has no OpenRouter | Local toggle in its header")
-mls = code(os.path.join(shared_kt, "ui/MlsPage.kt"))
+mls = code(os.path.join(pages_kt, "ui/MlsPage.kt"))
 for need in ("KitStoreRowLine", "KitStoreName(", "KitStoreCaption(", "KitStoreDot(", "group.libs", "group.blurb"):
     if need not in mls: bad.append("A9 MlsPage lacks %s (the Cloud Store's dense row over the derived groups)" % need)
 if re.search(r"\d\s*\.\s*sp\b", mls + apg): bad.append("A9 MlsPage / AppsPage hold an sp literal: the type ramp is KitStoreRow's")
@@ -336,13 +341,14 @@ if check "$APP"; then PASS=$((PASS + 1)); echo "  PASS: A1-A7 hold on the tree";
 S="$(mktemp -d)"; trap 'rm -rf "$S"' EXIT
 mutate() {   # mutate <name> <python statement on M (scratch module dir)>
   rm -rf "$S/m"; mkdir -p "$S/m"
-  (cd "$APP" && tar --exclude=build --exclude=.gradle -cf - build.json app tools-core) | (cd "$S/m" && tar -xf -)
+  (cd "$APP" && tar --exclude=build --exclude=.gradle -cf - build.json app tools-core tools-data tools-pages) | (cd "$S/m" && tar -xf -)
   rm -rf "$S/data"; mkdir -p "$S/data/fleet"; cp -r "$APP/../data/fleet/app" "$S/data/fleet/"
   python3 - "$S/m" <<PY
 import re, sys
 M = sys.argv[1]
 K = M + "/app/src/main/java/com/diegonmarcos/cloudtoolssmallllms"
 C = M + "/app/src/commonMain/kotlin/com/diegonmarcos/cloudtoolssmallllms"
+P = M + "/tools-pages/src/commonMain/kotlin/com/diegonmarcos/cloudtoolssmallllms"
 def sub(p, a, b):
     s = open(p).read(); assert a in s, (p, a); open(p, "w").write(s.replace(a, b, 1))
 $2
@@ -356,8 +362,9 @@ mutate "Account key read" 'sub(K + "/data/AccountStatus.kt", "client.aiRoutingSn
 mutate "vault prints the token" 'D = chr(36); sub(M + "/tools-core/src/commonMain/kotlin/com/diegonmarcos/cloudtoolssmallllms/core/TokenVault.kt", "TokenVault(" + D + "{masked()})", "TokenVault(" + D + "{token()})")'
 mutate "test goes online" 'sub(M + "/tools-core/src/test/kotlin/com/diegonmarcos/cloudtoolssmallllms/core/ToolsCoreTest.kt", "import java.io.IOException", "import java.io.IOException\nimport com.diegonmarcos.superapp.decisions.UrlHttp")'
 mutate "missing fixture" 'sub(M + "/tools-core/src/test/kotlin/com/diegonmarcos/cloudtoolssmallllms/core/ToolsCoreTest.kt", "fixture(\"jev-route.json\")", "fixture(\"jev-gone.json\")")'
-mutate "shared screen names a missing string" 'sub(C + "/ui/MlsPage.kt", "fleetString(\"mls_count\")", "fleetString(\"mls_gone\")")'
-mutate "shared screen names a missing column" 'sub(C + "/ui/ModelsPages.kt", "\"col_disk\"", "\"col_gone\"")'
+mutate "shared screen names a missing string" 'sub(P + "/ui/MlsPage.kt", "fleetString(\"mls_count\")", "fleetString(\"mls_gone\")")'
+mutate "shared screen names a missing column" 'sub(P + "/ui/ModelsPages.kt", "\"col_disk\"", "\"col_gone\"")'
+mutate "a page string back in the app" 'sub(M + "/app/src/main/res/values/strings.xml", "<resources>", "<resources><string name=\"col_disk\">x</string>")'
 mutate "undeclared section" 'sub(K + "/ui/ToolsShell.kt", "Decl.SECTION_STORE -> StorePage(model, pageId ?: Decl.PAGE_INSTALLED)", "\"storez\" -> StorePage(model, \"\")")'
 mutate "section dropped from Decl" 'sub(K + "/Decl.kt", "    const val SECTION_STORE = \"store\"\n", "")'
 mutate "model data loses its guidance" 'sub(M + "/../data/fleet/app/com.diegonmarcos.cloudtoolssmallllms/tools-models.json", "\"medium\": \"Q4 is", "\"mediumz\": \"Q4 is")'
@@ -365,15 +372,15 @@ mutate "overhead note dropped" 'sub(M + "/../data/fleet/app/com.diegonmarcos.clo
 mutate "retrieval model becomes a chat model" 'sub(M + "/../data/fleet/app/com.diegonmarcos.cloudtoolssmallllms/tools-models.json", "\"chat\": false", "\"chat\": true")'
 mutate "app names an unknown model" 'sub(M + "/../data/fleet/app/com.diegonmarcos.cloudtoolssmallllms/tools-models.json", "\"bge-m3\"\n", "\"bge-m4\"\n")'
 mutate "shell loses the second row" 'sub(C + "/ui/ToolsChrome.kt", "NavSectionLayout(", "Foo(")'
-mutate "apps lose the computed totals" 'sub(C + "/ui/AppsPage.kt", "gb(data.appRamQ4(a)), gb(data.appDiskFp16(a)), data.appModels(a).size), style", "\"0\", \"0\", data.appModels(a).size), style")'
+mutate "apps lose the computed totals" 'sub(P + "/ui/AppsPage.kt", "gb(data.appRamQ4(a)), gb(data.appDiskFp16(a)), data.appModels(a).size), style", "\"0\", \"0\", data.appModels(a).size), style")'
 mutate "app has no ui template" 'sub(M + "/../data/fleet/app/com.diegonmarcos.cloudtoolssmallllms/tools-models.json", "\"template\": \"rag_search\"", "\"template\": \"nope\"")'
 mutate "runner does not call the model" 'sub(K + "/ui/ToolsModel.kt", "call(placed.second", "callz(placed.second")'
 mutate "runner loses per-step status" 'sub(K + "/ui/ToolsModel.kt", "status = \"running\"", "status = \"busy\"")'
-mutate "app page loses its input" 'sub(C + "/ui/AppsPage.kt", "OutlinedTextField(", "Foo(")'
+mutate "app page loses its input" 'sub(P + "/ui/AppsPage.kt", "OutlinedTextField(", "Foo(")'
 mutate "app loses its category" 'sub(M + "/../data/fleet/app/com.diegonmarcos.cloudtoolssmallllms/tools-models.json", "\"category\": \"search\"", "\"category\": \"nowhere\"")'
 mutate "apps list page dropped" 'sub(M + "/build.json", "\"id\": \"apps_list\"", "\"id\": \"apps_listz\"")'
 mutate "shell loses the apps page" 'sub(K + "/ui/ToolsShell.kt", "AppsPage(model, pageId ?: Decl.PAGE_APPS_GRID)", "Unit")'
-mutate "macro view undrawn" 'sub(C + "/ui/ModelsPages.kt", "ModelsView.MACRO -> ModelsMacro", "ModelsView.MACRO -> ModelsGrid")'
+mutate "macro view undrawn" 'sub(P + "/ui/ModelsPages.kt", "ModelsView.MACRO -> ModelsMacro", "ModelsView.MACRO -> ModelsGrid")'
 mutate "openrouter id not sent" 'sub(K + "/ui/ToolsModel.kt", "row?.wireId ?: req.model", "req.model")'
 mutate "engine loses unload" 'sub(K + "/data/ModelRuntime.kt", "    fun unload(loaded: LoadedModel): String?\n", "")'
 mutate "store keeps its own state" 'sub(K + "/ui/StorePage.kt", "val data = model.models", "val data = model.models; val own = context.getSharedPreferences(\"x\", 0)")'
@@ -393,7 +400,7 @@ mutate "MLs group not the Store's" 'sub(M + "/build.json", "\"libs-t-ml\"", "\"l
 mutate "MLs data baked again" 'sub(M + "/app/build.gradle", "def uiMlPagesB64", "copy { from(\"x\") }\ndef uiMlPagesB64")'
 mutate "filter loses a class" 'sub(M + "/../data/fleet/app/com.diegonmarcos.cloudtoolssmallllms/tools-models.json", "\"label\": \"ML Only\"", "\"label\": \"ML\"")'
 mutate "an app is unclassified" 'sub(M + "/../data/fleet/app/com.diegonmarcos.cloudtoolssmallllms/tools-models.json", "\"class\": \"hybrid\",\n      \"ui\"", "\"class\": \"none\",\n      \"ui\"")'
-mutate "apps page loses the filter" 'sub(C + "/ui/AppsPage.kt", "AppFilters(model, data)\n", "")'
+mutate "apps page loses the filter" 'sub(P + "/ui/AppsPage.kt", "AppFilters(model, data)\n", "")'
 
 mutate "Sensors page dropped from the shell" 'sub(K + "/ui/ToolsShell.kt", "SensorsPage(pageId ?: Decl.PAGE_SENSORS_INBUILT, model.sensorsJson)", "Unit")'
 mutate "live listener at the fast rate" 'sub(K + "/data/SensorHw.kt", "SensorManager.SENSOR_DELAY_UI", "SensorManager.SENSOR_DELAY_FASTEST")'

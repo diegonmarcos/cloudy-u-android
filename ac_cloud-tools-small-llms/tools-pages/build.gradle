@@ -1,0 +1,25 @@
+// :tools-pages (#2503) — Cloud Tools' Models, MLs and Apps pages with their words and colours, shared by Cloud Tools Small LLMs (its APK and its
+// web page) and Cloud SuperIntel. Compose only: what a run does is the host's (AppsState). The web build reads src/main/res by path.
+plugins {
+    id 'com.android.library'
+    id 'fleet.kmp.lib'
+    id 'org.jetbrains.kotlin.plugin.compose'
+}
+
+android {
+    namespace 'com.diegonmarcos.cloudtoolssmallllms.pages'
+    compileSdk 36
+    defaultConfig { minSdk 26 }
+    buildFeatures { compose = true }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    commonMainApi project(':tools-data')
+    commonMainImplementation project(':libs:platform')   // fleetString / fleetColor / FleetFmt, the same names on both targets
+    commonMainImplementation project(':libs:ui-kit')
+    commonMainImplementation project(':libs:ui-icons')
+}

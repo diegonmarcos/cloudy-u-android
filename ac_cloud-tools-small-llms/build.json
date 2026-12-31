@@ -121,10 +121,23 @@
         "libs:decisions",
         "libs:text-tools",
         "tools-core",
+        "tools-data",
+        "tools-pages",
         "libs:ui-nav-bars", "libs:fleetconfigs-agents", "libs:fleetconfigs-logcat", "libs:fleetconfigs-xray",
         "libs:theme-background",
         "libs:ui-kit"
       ]
+    },
+    "tools-data": {
+      "_doc": "#2503 ModelsData, MlCatalogue and the JSON reading they stand on, for the JVM and Kotlin/Wasm: the shared pages and :tools-core compile them once. :tools-core's PIT run mutates its core classes.",
+      "type": "library",
+      "dir": "tools-data"
+    },
+    "tools-pages": {
+      "_doc": "#2503 The Models, MLs and Apps pages with their strings and colours, shared by this app (APK and web) and Cloud SuperIntel.",
+      "type": "library",
+      "dir": "tools-pages",
+      "depends_on": ["tools-data", "libs:platform", "libs:ui-kit", "libs:ui-icons"]
     },
     "tools-core": {
       "_doc": "Everything the app decides or computes, as a plain-JVM Kotlin module (tools-core/): the build.json::tools parser, the task registry priced by the catalogue, the Jev and chat router requests and the parsing of their decisions (valid / invalid / low confidence -> clarify), the worker request and reply, the cost of a call from OpenRouter's usage and the day / month ledger, the token vault's rules. Its suite runs against recorded OpenRouter JSON (tools-core/src/test/resources/fixtures) and the shared catalogue.json, never the network; PIT mutation-tests it on every `gradle test`.",
@@ -572,6 +585,8 @@
   },
   "ui": {
     "_doc": "#868 THE nav declaration (libs:bottomnav NavDecl): Models (AI Models) | MLs | Apps | Store | Sensors on the bottom nav (#1538) (the AI chat is the top bar's AI button; Costs is gone); Store (the model store and runtime manager) has Installed, Loaded and All on the second row; Settings is reached from the first row's gear. Sensors (second row Inbuilt | Connected, #1538) lists every sensor the phone has with a live graph on tap, the other hardware, and the 20 declared external sensors over BLE and USB-C, all from app/src/main/assets/sensors.json. Models has Small, Medium and Retrieval on the second row, each with a Table / Grid / Details / Macro view switcher, all over app/src/main/assets/tools-models.json; Apps (second row Grid | List, a top filter All | Hybrids | Models Only | ML Only from tools-models.json::app_filters) is what those models build: an icon grid, or a list grouped by category with each pipeline and its totals. MLs (second row Lite MLs | Tiny MLs) lists the Cloud Store's Lite-ML and Tiny-ML libs as dense KitStoreRow rows. The Profile icon at the top right of the first row opens extapp:cloud-account.",
+    "link_base": "cloudtools://page/",
+    "_doc_link_base": "#2503 the deep link this app takes: cloudtools://page/<section or page id> opens that page. Cloud SuperIntel's Tools > Store and Sensors are these links (tools/derive-tools-pages.py).",
     "bottom_nav": [
       "models",
       "mls",

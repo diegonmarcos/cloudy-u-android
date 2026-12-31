@@ -72,6 +72,9 @@
     "ac_cloud-store/app": {
       "base_language": "en"
     },
+    "ac_cloud-tools-small-llms/tools-pages": {
+      "base_language": "host"
+    },
     "ac_cloud-tools-small-llms/app": {
       "base_language": "en"
     },
