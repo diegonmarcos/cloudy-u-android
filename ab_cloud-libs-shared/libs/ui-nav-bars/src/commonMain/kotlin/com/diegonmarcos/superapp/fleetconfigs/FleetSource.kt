@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.sp
 import com.diegonmarcos.superapp.bottomnav.NavContext
 import com.diegonmarcos.superapp.bottomnav.navContext
 import com.diegonmarcos.superapp.themebg.ThemeColors
+import kotlinx.coroutines.launch
 
 /** #2484 the build kinds Source offers. [web] builds run on any architecture. */
 public enum class FleetBuildKind(public val id: String, public val label: String, public val web: Boolean) {
@@ -187,6 +188,7 @@ public object FleetSourceTags {
     public const val SHELL_BACK: String = "fleetsource_shell_back"
     public fun app(id: String): String = "fleetsource_app_" + id
     public fun launch(o: FleetBuildOption): String = option(o) + "_launch"
+    public fun live(o: FleetBuildOption): String = option(o) + "_live"
     public fun use(o: FleetBuildOption): String = option(o) + "_use"
     public fun option(o: FleetBuildOption): String = "fleetsource_" + o.kind.id + (o.arch?.let { "_" + it.label.lowercase() } ?: "")
 }
@@ -203,22 +205,44 @@ public fun FleetSourcePage(
     dark: Boolean = true,
     get: suspend (String) -> String = { platformHttpGet(it) },
     commitOf: suspend (String) -> String? = { platformReleaseCommit(it) },
+    probe: suspend (String) -> FleetReply = { platformProbe(it) },
 ) {
     var published by remember { mutableStateOf<Map<FleetBuildOption, FleetPublished>?>(null) }
     var read by remember { mutableStateOf(FleetRead.Listed) }
-    var error by remember { mutableStateOf("") }
+    var failed by remember { mutableStateOf(emptyMap<FleetBuildOption, String>()) }
+    var seen by remember { mutableStateOf(emptyMap<FleetBuildOption, FleetSeen>()) }
+    var reading by remember { mutableStateOf(true) }
+    var live by remember { mutableStateOf(false) }
     var reload by remember { mutableIntStateOf(0) }
     var launched by remember { mutableStateOf<FleetWebChoice?>(null) }
+    val ctx = navContext()
+    val page = livePage(decl.update)
     LaunchedEffect(decl, reload) {
-        error = ""
-        runCatching {
+        reading = true
+        failed = emptyMap()
+        published = null
+        seen = seenOf(platformUiPref(ctx, FleetPrefKeys.SOURCE))
+        if (page.isNotEmpty()) launch { live = runCatching { probe(page).code in 200..299 }.getOrDefault(false) }
+        // a browser page cannot fetch release downloads (no CORS header): it reads the release over the REST API
+        val checked = if (host.os != FleetOs.Browser) checkBuilds(decl.update, decl.version, platformNowMillis(), probe) else runCatching {
             publishedBuilds(get("https://api.github.com/repos/${decl.update.repo}/releases/tags/${decl.update.tag}"), decl.update)
         }.fold(
-            { found -> readSources(decl, found, commitOf, get) { p, r -> published = p; read = r } },
-            { e -> error = "Could not read the release: " + (e.message ?: e::class.simpleName) },
+            { found -> FleetChecked(FleetBuildOption.ALL.associateWith { FleetSeen(found[it], platformNowMillis()) }, emptyMap()) },
+            { e -> FleetChecked(emptyMap(), FleetBuildOption.ALL.associateWith { e.message ?: e::class.simpleName.orEmpty() }) },
         )
+        failed = checked.failed
+        reading = false
+        val found = checked.seen.entries.mapNotNull { (o, s) -> s.published?.let { o to it } }.toMap()
+        // the probes already read each commit; a browser reads the sidecars here
+        val commits: suspend (String) -> String? =
+            if (host.os == FleetOs.Browser) commitOf else { url -> found.values.firstOrNull { it.url == url }?.sha }
+        readSources(decl, found, commits, get) { p, r ->
+            published = p
+            read = r
+            seen = seen + checked.seen.mapValues { (o, s) -> s.copy(published = p[o]) }
+            platformSetUiPref(ctx, FleetPrefKeys.SOURCE, storeSeen(seen))
+        }
     }
-    val ctx = navContext()
     val chosen = FleetWebChoice.of(fleetPref(FleetPrefKeys.BUILD))
     val shell = platformWebShellAvailable()
     Column(
@@ -228,27 +252,36 @@ public fun FleetSourcePage(
         SectionCard("This platform", sectionIcon("storage"), c, Modifier.testTag(FleetSourceTags.PLATFORM), state = host.label) {
             KeyValue("Installed build", decl.sha.ifBlank { "local" } + if (decl.version.isNotBlank()) "  ·  " + decl.version else "", c)
             KeyValue("Release", decl.update.repo + " @ " + decl.update.tag, c)
-            if (error.isNotEmpty()) Body(error, c)
-            else if (published == null) Body("Reading the release…", c)
+            if (failed.isNotEmpty()) Body("Could not check ${failed.size} of ${FleetBuildOption.ALL.size} builds: " + failed.values.first(), c)
+            else if (reading) Body("Reading the release…", c)
             ActionButton("Refresh", c, FleetSourceTags.REFRESH) { reload++ }
             FleetSourceExtensions.actions.forEach { a -> ActionButton(a.label, c, FleetSourceTags.app(a.id)) { a.open(ctx) } }
         }
         FleetBuildOption.ALL.forEach { o ->
-            val p = published?.get(o)
+            val last = seen[o]
+            // until this reading's commit and version land, the row shows the last good ones
+            val p = published?.get(o) ?: last?.published
+            val why = failed[o]
             val reason = unavailableReason(host, o, p, shell)
             val selected = if (o.kind.web) chosen?.kind == o.kind else chosen == null && incompatibleReason(host, o) == null
             val saved = if (o.kind.web) FleetWebChoice.of(fleetPref(FleetPrefKeys.launched(o.kind))) else null
             val launch = if (o.kind.web && host.os == FleetOs.Android && shell) launchChoice(o, p, saved) else null
-            val state = if (reason == null) "Running" else if (launch != null && p == null) "Saved copy" else "Unavailable"
+            val webLive = o.kind.web && live
+            val state = rowState(last, why != null, reason, launch != null, webLive)
             SectionCard(o.label, sectionIcon("storage"), c, Modifier.testTag(FleetSourceTags.option(o)), state = state) {
                 if (p != null) {
                     KeyValue("Published", p.date.ifBlank { "date unknown" }, c)
                     KeyValue("Source commit", commitLabel(p, read), c)
                     KeyValue("Asset", p.name, c)
                     KeyValue("Version", versionLabel(p, read), c)
-                } else if (published != null) Text("Not published.", color = c.inkDim, fontSize = 12.sp)
+                } else if (last != null) Text("Not published.", color = c.inkDim, fontSize = 12.sp)
                 else if (launch != null) KeyValue("Saved copy", launch.stamp, c)
+                if (why != null) {
+                    if (last != null) KeyValue("Last checked", ageLabel(platformNowMillis() - last.at), c)
+                    Body("Could not check: " + why, c)
+                }
                 if (reason != null && (p != null || incompatibleReason(host, o) != null)) Body(reason, c)
+                if (webLive) ActionButton("Open live page", c, FleetSourceTags.live(o)) { open(ctx, page) }
                 if (launch != null) ActionButton("Launch", c, FleetSourceTags.launch(o)) {
                     FleetPrefs.set(ctx, FleetPrefKeys.launched(o.kind), launch.store())
                     launched = launch

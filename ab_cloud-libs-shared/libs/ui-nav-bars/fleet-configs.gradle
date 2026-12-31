@@ -142,7 +142,8 @@ ext.fleetConfigsB64 = { ->
                 [id: st.id ?: '', label: st.label ?: '', path: st.path ?: '', what: st.what ?: '', refetch_cost: st.refetch_cost ?: '',
                  invalidation: st.invalidation ?: '', survives_update: st.survives_update instanceof Boolean ? st.survives_update : true]
             },
-        update        : [repo: 'diegonmarcos/cloudy-u-android', tag: rel.gh_release?.rolling_tag ?: 'latest', assets: assets],
+        update        : [repo: 'diegonmarcos/cloudy-u-android', tag: rel.gh_release?.rolling_tag ?: 'latest', assets: assets,
+                        wasm: app.web?.gh_asset ?: '', js: app.web_js?.gh_asset ?: '', web: app.web?.portal_slug ?: ''],
         // #2039 the background network jobs (libs/core/bgnet-jobs.json, then build.json::background_network.jobs[], the app's id wins),
         // drawn by Configs > Cache & Data > Data use with their rule and why; libs:core bakes the same list for the gate itself
         bgnet_jobs    : fcBgNetJobs(app),

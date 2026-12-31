@@ -1,3 +1,4 @@
+# ─── GENERATED: do not edit — edit 1_cicd/src/scripts/cloud-android-superapp-apk.sh ───
 #!/bin/sh
 # The Cloud SuperApp x86_64 APK for an emulator test:  <ship-run-id|release> <out.apk>   (env: GH_TOKEN, REPO)
 # A green Ship run whose publish gate skipped an unchanged build uploads no APK artifact; release `latest`

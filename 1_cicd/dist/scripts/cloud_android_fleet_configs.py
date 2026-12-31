@@ -153,7 +153,8 @@ def derive(app_file, libs_dir, sha, build_date, public_only=True):
                           "refetch_cost": st.get("refetch_cost") or "", "invalidation": st.get("invalidation") or "",
                           "survives_update": st["survives_update"] if isinstance(st.get("survives_update"), bool) else True}
                          for st in stores if isinstance(st, dict)],
-        "update": {"repo": "diegonmarcos/cloudy-u-android", "tag": (rel.get("gh_release") or {}).get("rolling_tag") or "latest", "assets": assets},
+        "update": {"repo": "diegonmarcos/cloudy-u-android", "tag": (rel.get("gh_release") or {}).get("rolling_tag") or "latest", "assets": assets,
+                   "wasm": (app.get("web") or {}).get("gh_asset") or "", "js": (app.get("web_js") or {}).get("gh_asset") or "", "web": (app.get("web") or {}).get("portal_slug") or ""},
         "bgnet_jobs": _bgnet_jobs(app, libs_dir),
     }
 

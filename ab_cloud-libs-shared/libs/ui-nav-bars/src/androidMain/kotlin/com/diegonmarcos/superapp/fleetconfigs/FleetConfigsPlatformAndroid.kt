@@ -290,6 +290,20 @@ internal actual fun platformSidecarUrl(asset: String): String = BuiltFrom.sideca
 /** The build commit of the published APK (its .source sidecar, BuiltFrom the one reader), off the main thread. */
 internal actual suspend fun platformReleaseCommit(url: String): String? = withContext(Dispatchers.IO) { BuiltFrom.fetchReleaseCommit(url) }
 
+/** One small request: the status, a sidecar's commit and when the file was published. */
+internal actual suspend fun platformProbe(url: String): FleetReply = withContext(Dispatchers.IO) {
+    val c = URL(url).openConnection() as HttpURLConnection
+    c.connectTimeout = 8000; c.readTimeout = 8000; c.instanceFollowRedirects = true
+    c.setRequestProperty("User-Agent", "cloud-fleet-configs")
+    try {
+        val code = c.responseCode
+        val commit = if (code in 200..299 && url.endsWith(".source")) BuiltFrom.commitFromSidecar(c.inputStream.bufferedReader().use { it.readText() }) else null
+        FleetReply(code, commit.orEmpty(), c.getHeaderField("Last-Modified").orEmpty())
+    } finally { c.disconnect() }
+}
+
+internal actual fun platformNowMillis(): Long = System.currentTimeMillis()
+
 /** A GitHub REST read (the release notes), off the main thread. */
 internal actual suspend fun platformHttpGet(url: String): String = withContext(Dispatchers.IO) { releasesGet(url) }
 

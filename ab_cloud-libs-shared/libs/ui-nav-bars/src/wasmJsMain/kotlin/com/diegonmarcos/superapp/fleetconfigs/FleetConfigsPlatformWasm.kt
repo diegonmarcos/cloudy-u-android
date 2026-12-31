@@ -196,6 +196,14 @@ internal actual suspend fun platformHttpGet(url: String): String {
     return r.body
 }
 
+/** Used for the live page; release downloads send no CORS header, so a page reads the release over the REST API instead. */
+internal actual suspend fun platformProbe(url: String): FleetReply = FleetReply(FleetPlatform.current.http.get(url).code)
+
+@JsFun("() => Date.now()")
+private external fun jsNow(): Double
+
+internal actual fun platformNowMillis(): Long = jsNow().toLong()
+
 /** FleetConfigsMenu: a page has no Configs activity; false = the menu draws the same Configs screen in place. */
 internal actual fun platformOpenFleetConfigsPage(ctx: NavContext, page: FleetConfigsPage): Boolean = false
 
