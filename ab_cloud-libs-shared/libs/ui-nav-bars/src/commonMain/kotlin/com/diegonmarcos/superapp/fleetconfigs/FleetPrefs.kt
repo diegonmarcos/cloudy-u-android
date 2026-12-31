@@ -55,6 +55,8 @@ public object FleetPrefKeys {
     public const val PLACEMENT: String = "nav_placement"
     public const val THEME: String = "theme"
     public const val BUILD: String = "build"
+    /** Source's last good reading of the release ([storeSeen]). */
+    public const val SOURCE: String = "source_seen"
     /** #2497 the web build Source last launched, kept so it opens without a network. */
     public fun launched(kind: FleetBuildKind): String = "launched_" + kind.id
 }

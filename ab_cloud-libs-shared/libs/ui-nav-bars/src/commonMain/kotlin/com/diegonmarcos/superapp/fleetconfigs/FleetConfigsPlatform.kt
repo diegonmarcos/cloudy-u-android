@@ -82,6 +82,11 @@ internal expect fun platformSidecarUrl(asset: String): String
 
 internal expect suspend fun platformHttpGet(url: String): String
 
+/** The status of [url] and, for a `.source` sidecar, its commit; throws when no answer came (timeout, no network). */
+internal expect suspend fun platformProbe(url: String): FleetReply
+
+internal expect fun platformNowMillis(): Long
+
 internal expect fun platformOpenFleetConfigsPage(ctx: NavContext, page: FleetConfigsPage): Boolean
 
 /** #2484 the operating system the app runs on (the architecture comes from [platformSupportedAbis]). */

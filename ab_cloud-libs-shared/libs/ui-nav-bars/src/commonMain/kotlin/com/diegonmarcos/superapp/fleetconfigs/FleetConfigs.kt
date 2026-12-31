@@ -26,7 +26,10 @@ public data class DataStore(val id: String, val path: String, val cls: String, v
 public data class RelatedApp(val app: String, val name: String, val pkg: String, val why: String)
 
 /** Where Cloud Store publishes this app: the rolling release [tag] and the asset per ABI (first ABI of each build variant). */
-public data class UpdateDecl(val repo: String, val tag: String, val assets: Map<String, String>, val appDir: String) {
+public data class UpdateDecl(val repo: String, val tag: String, val assets: Map<String, String>, val appDir: String,
+    /** The web zips (build.json::web / web_js gh_asset; "" = `<apk stem>.wasm.zip` / `.html.zip`) and the live page's slug ("" = no page). */
+    val wasm: String = "", val js: String = "", val webSlug: String = "",
+) {
     /** The asset built for this device's ABI (the first variant when none matches). */
     public fun asset(abis: List<String>): String = abis.firstNotNullOfOrNull { assets[it] } ?: assets.values.firstOrNull().orEmpty()
 }
@@ -238,6 +241,9 @@ public object FleetConfigs {
                 tag = u.optString("tag").ifBlank { "latest" },
                 assets = u.optJSONObject("assets")?.let { j -> j.keys.associateWith { j.optString(it) } }.orEmpty(),
                 appDir = o.optString("app"),
+                wasm = u.optString("wasm"),
+                js = u.optString("js"),
+                webSlug = u.optString("web"),
             ),
             agents = o.optJSONArray("agents").objects().map {
                 FleetAgentRow(it.optString("id"), it.optString("name").ifBlank { it.optString("id") }, it.optString("kind"), it.optString("trigger"), it.optString("summary"))
