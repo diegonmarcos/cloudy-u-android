@@ -32,7 +32,7 @@ class PinnedDocumentTest {
         assertFalse(Pinned.handles(null, "floor796.com", null, null))
         assertTrue(Pinned.handles("floor796.com", "floor796.com", null, "gzip, deflate, br"))
         assertTrue(Pinned.handles("floor796.com", "floor796.com", null, null))
-        assertTrue(src("ui/Pinned.kt").contains("if (!handles(req.url.host, host,"))
+        assertTrue(src("WorldStore.kt").contains("if (!Pinned.handles(host, host, r.header(\"Range\"), r.header(\"Accept-Encoding\"))) { update(id, r, url, host); return null }"))
     }
 
     @Test fun servedUrlsAreRecorded() {
@@ -44,7 +44,7 @@ class PinnedDocumentTest {
     @Test fun aMissFallsThroughToTheNetwork() {
         val p = src("ui/Pinned.kt")
         assertTrue(p.contains("getOrNull() ?: return null"))
-        assertTrue(p.contains("if (r.data == null) return null"))
+        assertTrue(src("WorldStore.kt").contains("if (code < 200 || code in 300..399) { conn.disconnect(); return null }"))
         assertTrue(src("ui/GalaxyPage.kt").contains("?: super.shouldInterceptRequest(view, request)"))
     }
 
