@@ -3,13 +3,11 @@ package com.diegonmarcos.cloudsuperintel.ui
 import androidx.compose.runtime.Composable
 import com.diegonmarcos.cloudsuperintel.OrSnapshot
 import com.diegonmarcos.cloudsuperintel.RouterStatus
-import com.diegonmarcos.cloudtoolssmallllms.data.ModelsData
 import com.diegonmarcos.cloudsuperintel.NotebookConfig
 import com.diegonmarcos.cloudsuperintel.NotebookStore
 import com.diegonmarcos.cloudsuperintel.Ranker
 import com.diegonmarcos.cloudsuperintel.Source
 import com.diegonmarcos.superapp.ai.AiCtx
-import kotlinx.coroutines.flow.Flow
 
 /* What the shared pages ask of the platform: SiSeamsAndroid.kt on the phone, SiSeamsWasm.kt in the browser. */
 
@@ -49,10 +47,6 @@ internal interface OrList {
 
 @Composable
 internal expect fun rememberOrList(): OrList
-
-/** #2503 Cloud Tools' `tools-models` dataset and the shared fleet declaration. */
-internal expect fun siToolsModels(ctx: AiCtx): Flow<ModelsData?>
-internal expect fun siToolsFleet(ctx: AiCtx): Flow<String?>
 
 /** A UTC time as the tables stamp it: date, minutes, "UTC". */
 internal expect fun siStamp(atMs: Long): String

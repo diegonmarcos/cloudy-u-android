@@ -298,8 +298,16 @@ if (findProperty('fleet.wasm') == 'true') {
         include '**/KitChatRow.kt'
         into layout.buildDirectory.dir('generated/si-web-kit')
     }
+    // the Tools section draws Cloud Tools' pages, another app's package, which src/commonMain may not import (wasm-purity W1): the page
+    // compiles the APK's own ui/ToolsPages.kt over the seams of ui/SiSeams.kt, as it does the chat row above
+    def toolsPages = tasks.register('siWebTools', Copy) {
+        from 'src/main/java'
+        include '**/ui/ToolsPages.kt'
+        into layout.buildDirectory.dir('generated/si-web-tools')
+    }
     kotlin.sourceSets {
         wasmJsMain.kotlin.srcDir(kitChatRow)
+        wasmJsMain.kotlin.srcDir(toolsPages)
     }
     dependencies {
         wasmJsMainImplementation 'org.jetbrains.kotlinx:kotlinx-datetime:0.7.1'   // the Topics time labels

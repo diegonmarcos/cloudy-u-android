@@ -96,9 +96,9 @@ internal actual fun rememberOrList(): OrList {
     }
 }
 
-internal actual fun siToolsModels(ctx: AiCtx): Flow<ModelsData?> = FleetData.observe(ctx, ModelsData.DATASET) { ModelsData(it) }
+internal fun siToolsModels(ctx: AiCtx): Flow<ModelsData?> = FleetData.observe(ctx, ModelsData.DATASET) { ModelsData(it) }
 
-internal actual fun siToolsFleet(ctx: AiCtx): Flow<String?> = FleetData.observe(ctx, FLEET) { it }
+internal fun siToolsFleet(ctx: AiCtx): Flow<String?> = FleetData.observe(ctx, FLEET) { it }
 
 private val STAMP_FORMAT = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm 'UTC'", java.util.Locale.ROOT)
 

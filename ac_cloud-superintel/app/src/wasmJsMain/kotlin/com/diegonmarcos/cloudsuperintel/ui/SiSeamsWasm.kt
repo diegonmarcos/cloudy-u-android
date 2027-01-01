@@ -95,8 +95,8 @@ internal actual fun rememberOrList(): OrList = remember {
     }
 }
 
-internal actual fun siToolsModels(ctx: AiCtx): Flow<ModelsData?> = flowOf(runCatching { ModelsData(WebBaked.doc("tools-models")) }.getOrNull())
+internal fun siToolsModels(ctx: AiCtx): Flow<ModelsData?> = flowOf(runCatching { ModelsData(WebBaked.doc("tools-models")) }.getOrNull())
 
-internal actual fun siToolsFleet(ctx: AiCtx): Flow<String?> = flowOf(WebBaked.doc("constellation-fleet"))
+internal fun siToolsFleet(ctx: AiCtx): Flow<String?> = flowOf(WebBaked.doc("constellation-fleet"))
 
 internal actual fun siStamp(atMs: Long): String = kotlin.time.Instant.fromEpochMilliseconds(atMs).toString().take(16).replace('T', ' ') + " UTC"

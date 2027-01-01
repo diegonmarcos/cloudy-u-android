@@ -228,7 +228,7 @@ private fun NotebookChat(model: NotebookModel, d: NotebookDoc, theme: AiTheme) {
                             val t = ChatTurn("assistant", r.answer, r.grounded, r.cited.map { it.n }.distinct(), passages = r.cited.map { "${it.source.title}: ${it.text.take(240)}" })
                             model.save(withQ.copy(chat = withQ.chat + t))
                         }
-                        g.onFailure { error = it.message ?: it.javaClass.simpleName }
+                        g.onFailure { error = it.message ?: it::class.simpleName.orEmpty() }
                         busy = false
                     }
                 }
@@ -273,7 +273,7 @@ private fun StudioPage(model: NotebookModel, d: NotebookDoc, theme: AiTheme) {
                                 val (sys, user) = Notebook.generatorPrompt(g, d.sources, model.cfg)
                                 val r = aiOffMain { SiAi.complete(ctx, sys, user) }
                                 r.onSuccess { model.save(d.copy(outputs = listOf(ChatTurn("assistant", it, title = g.label)) + d.outputs)) }
-                                r.onFailure { error = it.message ?: it.javaClass.simpleName }
+                                r.onFailure { error = it.message ?: it::class.simpleName.orEmpty() }
                                 busy = null
                             }
                         }
