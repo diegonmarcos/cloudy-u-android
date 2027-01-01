@@ -159,7 +159,7 @@ internal actual fun SiSpecialists(lite: Boolean, theme: AiTheme, modifier: Modif
 /** Topics, the chat, the models and the pages that ask the fleet take the bearer the person gives this page. */
 @Composable
 internal actual fun SiAccess(sectionId: String?, page: AiPageSpec?) {
-    if (sectionId == Decl.SECTION_TOPICS || sectionId == Decl.SECTION_SI || sectionId == Decl.SECTION_MODELS || page?.kind == AiData.KIND_APIS || page?.asset == McpDirectory.ASSET) AiWebAccess()
+    if (sectionId == Decl.SECTION_CONTEXT && page == null || sectionId == Decl.SECTION_TOPICS || sectionId == Decl.SECTION_SI || sectionId == Decl.SECTION_MODELS || page?.kind == AiData.KIND_APIS || page?.asset == McpDirectory.ASSET) AiWebAccess()
 }
 
 internal actual val siVersionName: String get() = WebBaked.version
