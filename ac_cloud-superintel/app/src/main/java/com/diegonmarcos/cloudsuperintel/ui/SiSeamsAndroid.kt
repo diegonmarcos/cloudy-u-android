@@ -1,5 +1,26 @@
 package com.diegonmarcos.cloudsuperintel.ui
 
+import android.widget.Toast
+import androidx.compose.ui.Modifier
+import com.diegonmarcos.cloudsuperintel.AiData
+import com.diegonmarcos.cloudsuperintel.AiPageSpec
+import com.diegonmarcos.cloudsuperintel.Specialists
+import com.diegonmarcos.cloudsuperintel.ToolsDecl
+import com.diegonmarcos.cloudsuperintel.ToolsEntry
+import com.diegonmarcos.cloudsuperintel.TopicsDecl
+import com.diegonmarcos.cloudsuperintel.baked
+import com.diegonmarcos.cloudsuperintel.observe
+import com.diegonmarcos.cloudsuperintel.observePages
+import com.diegonmarcos.cloudsuperintel.readPages
+import com.diegonmarcos.cloudsuperintel.res.Res
+import com.diegonmarcos.cloudsuperintel.res.ai_not_served
+import com.diegonmarcos.superapp.ai.AiTheme
+import com.diegonmarcos.superapp.bottomnav.NavSection
+import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsExtensions
+import com.diegonmarcos.superapp.fleetconfigs.FleetConfigsPageBody
+import com.diegonmarcos.superapp.perms.PermsFixChip
+import com.diegonmarcos.superapp.perms.rememberPermsMissing
+import kotlinx.coroutines.flow.emptyFlow
 import android.content.Intent
 import androidx.compose.runtime.remember
 import com.diegonmarcos.cloudsuperintel.BuildConfig
@@ -13,6 +34,7 @@ import com.diegonmarcos.cloudtoolssmallllms.data.ModelsData
 import com.diegonmarcos.superapp.ai.AiPublicFetch
 import com.diegonmarcos.superapp.fleetdata.FleetData
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -111,3 +133,47 @@ internal fun siToolsFleet(ctx: AiCtx): Flow<String?> = FleetData.observe(ctx, FL
 private val STAMP_FORMAT = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm 'UTC'", java.util.Locale.ROOT)
 
 internal actual fun siStamp(atMs: Long): String = java.time.Instant.ofEpochMilli(atMs).atOffset(java.time.ZoneOffset.UTC).format(STAMP_FORMAT)
+
+internal actual fun siReadPages(ctx: AiCtx): Map<String, AiPageSpec> = AiData.readPages(ctx)
+internal actual fun siPages(ctx: AiCtx): Flow<Map<String, AiPageSpec>?> = AiData.observePages(ctx)
+internal actual fun siNotebookConfig(ctx: AiCtx): Flow<NotebookConfig?> = NotebookConfig.observe(ctx)
+
+internal actual fun siTelegramUrl(ctx: AiCtx): Flow<String> {
+    val dataset = TopicsDecl.baked.telegramDataset.takeIf { it.isNotBlank() } ?: return emptyFlow()
+    return FleetData.observe(ctx, dataset) { TopicsDecl.telegramUrl(it) }.map { it.orEmpty() }
+}
+
+/** #2503 Open the declared group topic: Telegram claims the link when installed, else the browser does. */
+internal actual fun openTelegram(ctx: AiCtx, url: String) {
+    if (url.isBlank()) Toast.makeText(ctx, uiString(Res.string.ai_not_served), Toast.LENGTH_LONG).show()
+    else runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+}
+
+internal actual fun siConfigsSection(section: NavSection): NavSection = section.copy(pages = FleetConfigsExtensions.withTail(section.pages))
+
+@Composable
+internal actual fun SiConfigsBody(pageId: String, label: String?) = FleetConfigsPageBody(pageId)
+
+@Composable
+internal actual fun siMissingPerms(ids: List<String>): List<String> = rememberPermsMissing(ids).map { it.id }
+
+@Composable
+internal actual fun SiPermsFix(ids: List<String>, feature: String) {
+    PermsFixChip(ids, feature)
+}
+
+@Composable
+internal actual fun SiTopics(modifier: Modifier) = TopicsHost(modifier)
+
+@Composable
+internal actual fun SiToolsPages(tools: ToolsDecl, entry: ToolsEntry, pageId: String, modifier: Modifier) = ToolsPages(tools, entry, pageId, modifier)
+
+@Composable
+internal actual fun SiSpecialists(lite: Boolean, theme: AiTheme, modifier: Modifier) =
+    SpecialistsPage(if (lite) Specialists.LITE else Specialists.TINY, theme, modifier)
+
+@Composable
+internal actual fun SiAccess(sectionId: String?, page: AiPageSpec?) = Unit
+
+internal actual val siVersionName: String get() = BuildConfig.VERSION_NAME
+internal actual val siShortSha: String get() = BuildConfig.GIT_SHORT_SHA

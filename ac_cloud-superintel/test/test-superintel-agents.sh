@@ -59,7 +59,7 @@ for need in ("Agents.rows(Agents.declared(ctx), AiAgents.load(ctx))", "Agents.st
     if need not in pg: bad.append("G3 AgentsPage lacks %s" % need)
 if re.search(r"health\.second\s*\?:\s*return|if\s*\(\s*health\.second\s*==\s*null\s*\)\s*return|rows\s*=\s*if\s*\(health", pg): bad.append("G3 AgentsPage hides its rows behind the gateway")
 if "if (health == null) return AgentLive(AgentState.DOWN)" not in ag: bad.append("G3 a silent gateway must leave the agents listed as down")
-shell = code(os.path.join(kt, "ui/SiShell.kt"))
+shell = code(os.path.join(app, "app/src/commonMain/kotlin/com/diegonmarcos/cloudsuperintel/ui/SiShell.kt"))
 hub = code(os.path.join(common, "ui/ModelHubPages.kt"))
 if "AgentsPage(chat, theme" not in hub or "Decl.PAGE_ROUTER -> RouterHubPage(" not in shell: bad.append("G3 the Agents page is not the shell's Models > Cloudy AI Router any more")
 

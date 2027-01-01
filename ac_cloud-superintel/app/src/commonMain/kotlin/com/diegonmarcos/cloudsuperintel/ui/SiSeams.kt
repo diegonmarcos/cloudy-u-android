@@ -3,11 +3,18 @@ package com.diegonmarcos.cloudsuperintel.ui
 import androidx.compose.runtime.Composable
 import com.diegonmarcos.cloudsuperintel.OrSnapshot
 import com.diegonmarcos.cloudsuperintel.RouterStatus
+import androidx.compose.ui.Modifier
+import com.diegonmarcos.cloudsuperintel.AiPageSpec
+import com.diegonmarcos.cloudsuperintel.ToolsDecl
+import com.diegonmarcos.cloudsuperintel.ToolsEntry
 import com.diegonmarcos.cloudsuperintel.NotebookConfig
 import com.diegonmarcos.cloudsuperintel.NotebookStore
 import com.diegonmarcos.cloudsuperintel.Ranker
 import com.diegonmarcos.cloudsuperintel.Source
 import com.diegonmarcos.superapp.ai.AiCtx
+import com.diegonmarcos.superapp.ai.AiTheme
+import com.diegonmarcos.superapp.bottomnav.NavSection
+import kotlinx.coroutines.flow.Flow
 
 /* What the shared pages ask of the platform: SiSeamsAndroid.kt on the phone, SiSeamsWasm.kt in the browser. */
 
@@ -62,3 +69,42 @@ internal expect fun rememberOrList(): OrList
 
 /** A UTC time as the tables stamp it: date, minutes, "UTC". */
 internal expect fun siStamp(atMs: Long): String
+
+/* The shell's seams. */
+
+/** The Context and API pages' declaration, now and after every update. */
+internal expect fun siReadPages(ctx: AiCtx): Map<String, AiPageSpec>
+internal expect fun siPages(ctx: AiCtx): Flow<Map<String, AiPageSpec>?>
+internal expect fun siNotebookConfig(ctx: AiCtx): Flow<NotebookConfig?>
+
+/** Topics > Telegram's link, "" while not known; [openTelegram] opens it outside the app. */
+internal expect fun siTelegramUrl(ctx: AiCtx): Flow<String>
+internal expect fun openTelegram(ctx: AiCtx, url: String)
+
+/** The Configs section with the tail this platform has. */
+internal expect fun siConfigsSection(section: NavSection): NavSection
+
+@Composable
+internal expect fun SiConfigsBody(pageId: String, label: String?)
+
+@Composable
+internal expect fun siMissingPerms(ids: List<String>): List<String>
+
+@Composable
+internal expect fun SiPermsFix(ids: List<String>, feature: String)
+
+@Composable
+internal expect fun SiTopics(modifier: Modifier)
+
+@Composable
+internal expect fun SiToolsPages(tools: ToolsDecl, entry: ToolsEntry, pageId: String, modifier: Modifier)
+
+@Composable
+internal expect fun SiSpecialists(lite: Boolean, theme: AiTheme, modifier: Modifier)
+
+/** What a page needs before it can call the fleet from here: nothing on the phone, the fleet bearer in a browser. */
+@Composable
+internal expect fun SiAccess(sectionId: String?, page: AiPageSpec?)
+
+internal expect val siVersionName: String
+internal expect val siShortSha: String
