@@ -40,8 +40,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
-import com.diegonmarcos.cloudtoolssmallllms.Decl
-import com.diegonmarcos.cloudtoolssmallllms.R
+import com.diegonmarcos.cloudtoolssmallllms.sensors.R
 import com.diegonmarcos.cloudtoolssmallllms.core.ConnState
 import com.diegonmarcos.cloudtoolssmallllms.core.ConnectedFilter
 import com.diegonmarcos.cloudtoolssmallllms.core.ConnectedProfile
@@ -78,6 +77,11 @@ import com.diegonmarcos.superapp.uikit.KitStoreQuick
 import com.diegonmarcos.superapp.uikit.KitStoreRow
 import com.diegonmarcos.superapp.uikit.KitStoreRowLine
 
+/** The page ids both apps declare (build.json::ui.sections), and the tools/sensors dataset the pages are built from. */
+const val SENSORS_PAGE_INBUILT = "sensors_inbuilt"
+const val SENSORS_PAGE_CONNECTED = "sensors_connected"
+const val SENSORS_DATASET = "tools/sensors"
+
 /**
  * Sensors ([page] = Inbuilt or Connected): the phone's own sensors and other hardware, or the declared external sensors. Every name,
  * type, profile and UUID is the tools/sensors dataset (core SensorCatalogue); the rows are the Cloud Store's dense rows (ui-kit KitStoreRow).
@@ -92,7 +96,7 @@ fun SensorsPage(page: String, json: String?) {
             modifier = Modifier.padding(horizontal = KitStoreRow.padH, vertical = KitStoreRow.padV))
         return
     }
-    if (page == Decl.PAGE_SENSORS_CONNECTED) ConnectedPage(cat) else InbuiltPage(cat)
+    if (page == SENSORS_PAGE_CONNECTED) ConnectedPage(cat) else InbuiltPage(cat)
 }
 
 /** Runs [start] while the screen is visible (the host is started) and [stop] when it is hidden or this leaves the composition: the listener lifecycle. */

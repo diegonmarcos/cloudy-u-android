@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.FlashlightOn
 import androidx.compose.material.icons.filled.KeyboardVoice
 import androidx.compose.material.icons.filled.Sensors
+import androidx.compose.material.icons.filled.Smartphone
 import androidx.compose.material.icons.filled.Timeline
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.TableChart
@@ -88,6 +89,7 @@ object IconCatalog {
         "flashlight_on" -> Icons.Filled.FlashlightOn
         "keyboard_voice" -> Icons.Filled.KeyboardVoice
         "sensors" -> Icons.Filled.Sensors
+        "smartphone" -> Icons.Filled.Smartphone
         "devices" -> Icons.Filled.Devices
         "notifications" -> Icons.Filled.Notifications
         "timeline" -> Icons.Filled.Timeline

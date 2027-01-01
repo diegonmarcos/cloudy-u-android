@@ -15,16 +15,11 @@
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
-    <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
-    <uses-feature android:name="android.hardware.usb.host" android:required="false" />
 
     <!-- Cloud Account (Profile) and Cloud Store (Store section) are opened by package-pinned intents. -->
     <queries>
         <package android:name="com.diegonmarcos.cloudaccount" />
         <package android:name="com.diegonmarcos.cloudstore" />
-        <!-- #1538 the Connected catalogue asks whether the ANT+ radio service and Health Connect are installed -->
-        <package android:name="com.dsi.ant.service.socket" />
-        <package android:name="com.google.android.apps.healthdata" />
     </queries>
 
     <application

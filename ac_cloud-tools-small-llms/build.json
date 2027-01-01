@@ -123,6 +123,7 @@
         "tools-core",
         "tools-data",
         "tools-pages",
+        "tools-sensors",
         "libs:ui-nav-bars", "libs:fleetconfigs-agents", "libs:fleetconfigs-logcat", "libs:fleetconfigs-xray",
         "libs:theme-background",
         "libs:ui-kit"
@@ -138,6 +139,12 @@
       "type": "library",
       "dir": "tools-pages",
       "depends_on": ["tools-data", "libs:platform", "libs:ui-kit", "libs:ui-icons"]
+    },
+    "tools-sensors": {
+      "_doc": "#2525 The Sensors pages (Inbuilt, Connected) and the phone side they read, shared with Cloud Calc's Measure > Sensors row.",
+      "type": "library",
+      "dir": "tools-sensors",
+      "depends_on": ["tools-core", "tools-pages", "libs:ui-kit"]
     },
     "tools-core": {
       "_doc": "Everything the app decides or computes, as a plain-JVM Kotlin module (tools-core/): the build.json::tools parser, the task registry priced by the catalogue, the Jev and chat router requests and the parsing of their decisions (valid / invalid / low confidence -> clarify), the worker request and reply, the cost of a call from OpenRouter's usage and the day / month ledger, the token vault's rules. Its suite runs against recorded OpenRouter JSON (tools-core/src/test/resources/fixtures) and the shared catalogue.json, never the network; PIT mutation-tests it on every `gradle test`.",

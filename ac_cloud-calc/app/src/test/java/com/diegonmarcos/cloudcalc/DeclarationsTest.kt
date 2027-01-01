@@ -151,7 +151,7 @@ class DeclarationsTest {
     }
 
     @Test fun `Clock moved from Measure to Toolkit and the new pages' modes carry what their renderers read`() {
-        assertEquals(listOf("sensors", "phone", "camera", "wifi", "bluetooth", "nfc", "lfrfid"), Declarations.tabsOf("measure").map { it.id })
+        assertEquals(listOf("sensors", "phone", "camera", "wifi", "bluetooth", "nfc", "lfrfid", "sensors_inbuilt", "sensors_connected"), Declarations.tabsOf("measure").map { it.id })
         assertEquals(listOf("light", "recorder", "tracker", "clock"), Declarations.tabsOf("toolkit").map { it.id })
         assertEquals(listOf("home"), Declarations.tabsOf("home").map { it.id })
         // #1987 Tools > Clock keeps only the World clock (an owner-named removal; the other pages are Cloud Tasks')
@@ -259,8 +259,8 @@ class DeclarationsTest {
         val sectionOf = mapOf("calc" to "calculator", "sheet" to "sheet", "measure" to "measure", "tools" to "toolkit")
         hier.forEach { top -> top.children.forEach { c -> walk(c, sectionOf.getValue(c.id), declared) } }
         declared.forEach { (page, section) -> assertEquals("page $page sits in section $section", section, Declarations.sectionOf(page)) }
-        assertEquals(listOf("sensors", "camera", "phone", "wifi", "bluetooth", "nfc", "lfrfid"), nav.section("measure")!!.rowGroups().flatMap { g -> g.pages.map { it.id } })
-        assertEquals(listOf("Measure", "Wireless"), nav.section("measure")!!.rowGroups().map { it.label })
+        assertEquals(listOf("sensors", "camera", "phone", "wifi", "bluetooth", "nfc", "lfrfid", "sensors_inbuilt", "sensors_connected"), nav.section("measure")!!.rowGroups().flatMap { g -> g.pages.map { it.id } })
+        assertEquals(listOf("Measure", "Wireless", "Sensors"), nav.section("measure")!!.rowGroups().map { it.label })
     }
 
     // ── #1909 the nested Home tree ───────────────────────────────────────────
@@ -349,7 +349,7 @@ class DeclarationsTest {
         assertFalse("ai page", "ai" in now)
         assertTrue("ai section", nav.sections.none { it.id == "ai" })
         assertTrue("ai mode", modes.none { it.id == "ai" || it.kind == "ai" })
-        assertEquals("the page set minus AI, plus Home and Exchange (#1945)", (pagesBefore.toSet() - "ai") + "home" + "exchange", now)
+        assertEquals("the page set minus AI, plus Home and Exchange (#1945)", (pagesBefore.toSet() - "ai") + "home" + "exchange" + "sensors_inbuilt" + "sensors_connected", now)
         assertEquals("Ask Jev renders", "jev", Declarations.modesOf("ask").single().kind)
         assertEquals("home", Declarations.modesOf("home").single().kind)
     }

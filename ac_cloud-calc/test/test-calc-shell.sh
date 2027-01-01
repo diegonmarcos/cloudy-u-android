@@ -588,14 +588,43 @@ for perm in ("BLUETOOTH_SCAN", "BLUETOOTH_CONNECT"):
     if perm in man:
         bad.append("C17 the app manifest redeclares %s: it is merged from the lib's manifest" % perm)
 
+# C18 #2525 Measure's three rows: every page the section had stays, and the third row is Cloud Tools' Sensors pages, drawn by the
+# one shared module.
+measure = next(x for x in sections if x["id"] == "measure")
+want_rows = [("Measure", ["sensors", "camera", "phone"]), ("Wireless", ["wifi", "bluetooth", "nfc", "lfrfid"]),
+             ("Sensors", ["sensors_inbuilt", "sensors_connected"])]
+got_rows = [(g["label"], g["pages"]) for g in measure.get("groups", [])]
+if measure.get("nav_mode") != "horizontal_two_rows" or got_rows != want_rows:
+    bad.append("C18 the measure section's rows must be %s, found %s" % (want_rows, got_rows))
+declared_pages = [p["id"] for p in measure.get("pages", [])]
+for _, pages in want_rows:
+    for page in pages:
+        if page not in declared_pages or page not in {m_["tab"] for m_ in modes}:
+            bad.append("C18 the measure page %s is not reachable (a declared page with a mode)" % page)
+tools_app = os.environ.get("CALC_TOOLS_APP") or os.path.join(app, "..", "ac_cloud-tools-small-llms")
+tools_bj = json.load(open(os.path.join(tools_app, "build.json"), encoding="utf-8"))
+theirs = [(p["id"], p["label"]) for x in tools_bj["ui"]["sections"] if x["id"] == "sensors" for p in x["pages"]]
+ours = [(p["id"], p["label"]) for p in measure.get("pages", []) if p["id"].startswith("sensors_")]
+if theirs != [("sensors_inbuilt", "Inbuilt"), ("sensors_connected", "Connected")] or ours != theirs:
+    bad.append("C18 Calc's Sensors row and Cloud Tools' Sensors pages must both be Inbuilt, Connected: %s vs %s" % (ours, theirs))
+for m_ in modes:
+    if m_["tab"].startswith("sensors_") and m_["kind"] != "tools_sensors":
+        bad.append("C18 the %s page must draw the shared pages (kind tools_sensors)" % m_["tab"])
+if "SensorsPage(mode.tab, json)" not in code(os.path.join(src, "ui", "RadioScreens.kt")):
+    bad.append("C18 ui/RadioScreens.kt must draw :tools-sensors' SensorsPage")
+for name, decl in (("Cloud Calc", bj), ("Cloud Tools", tools_bj)):
+    mod = decl["modules"].get("tools-sensors") or {}
+    if not mod.get("dir", "").endswith("tools-sensors") or "tools-sensors" not in decl["modules"]["app"]["depends_on"]:
+        bad.append("C18 %s must build the Sensors pages from the one module :tools-sensors" % name)
+
 for b in bad:
     print("  FAIL  " + b)
 sys.exit(1 if bad else 0)
 PY
 
 FAILURES=0
-echo "── C1-C15 against the tree ──"
-if python3 "$CHECK" "$APP"; then echo "  PASS  C1-C15"; else FAILURES=$((FAILURES + 1)); fi
+echo "── C1-C18 against the tree ──"
+if python3 "$CHECK" "$APP"; then echo "  PASS  C1-C18"; else FAILURES=$((FAILURES + 1)); fi
 
 # ── mutations: each must go red, for the right reason ─────────────────────────
 WORK="$(mktemp -d)"
@@ -604,6 +633,7 @@ mutate() {  # name, file (relative to the app), python expression over s, expect
     mkdir -p "$copy"
     cp -r "$APP/build.json" "$APP/app" "$APP/jev" "$APP/measure" "$copy/"
     mkdir -p "$copy/_clocklib/src" && cp -r "$CALC_SHARED_LIBS/clock-tools/src/main" "$copy/_clocklib/src/"
+    mkdir -p "$copy/_tools" && cp "${CALC_TOOLS_APP:-$APP/../ac_cloud-tools-small-llms}/build.json" "$copy/_tools/"
     for f in settings.gradle build.gradle; do [ -f "$APP/$f" ] && cp "$APP/$f" "$copy/"; done
     if ! python3 - "$copy/$rel" "$expr" <<'PY'
 import sys
@@ -616,7 +646,7 @@ open(p, "w", encoding="utf-8").write(t)
 PY
     then echo "  VOID  MUT $name: the edit did not land — the mutation targets text that moved"; FAILURES=$((FAILURES + 1)); return; fi
     local out
-    out="$(python3 "$CHECK" "$copy" 2>&1)"
+    out="$(CALC_TOOLS_APP="$copy/_tools" python3 "$CHECK" "$copy" 2>&1)"
     if [ $? -eq 0 ]; then
         echo "  FAIL  MUT $name: the check passed a broken tree"; FAILURES=$((FAILURES + 1))
     elif [[ "$out" != *"$want"* ]]; then
@@ -627,6 +657,12 @@ PY
 }
 J='app/src/main/java/com/diegonmarcos/cloudcalc'
 CM='app/src/commonMain/kotlin/com/diegonmarcos/cloudcalc'
+# C18 #2525: drop any one Measure page, a row, or a Cloud Tools Sensors page -> red
+for page in sensors camera phone wifi bluetooth nfc lfrfid sensors_inbuilt sensors_connected; do
+    mutate "measure-drops-$page" build.json "(lambda j, d: ([g['pages'].remove('$page') for x in d['ui']['sections'] if x['id'] == 'measure' for g in x['groups'] if '$page' in g['pages']], j.dumps(d, indent=1))[1])(__import__('json'), __import__('json').loads(s))" "C18 the measure section's rows"
+done
+mutate tools-sensors-page-gone _tools/build.json 's.replace("\"sensors_connected\"", "\"sensors_connectedx\"", 1)' "C18 Calc's Sensors row and Cloud Tools' Sensors pages"
+mutate sensors-page-undrawn "$J/ui/RadioScreens.kt" 's.replace("SensorsPage(mode.tab, json)", "Unit")' "C18 ui/RadioScreens.kt"
 mutate tab-without-mode build.json 's.replace("\"tab\": \"graph\"", "\"tab\": \"calc\"")' "C1 tab graph has no mode"
 mutate mode-orphan-tab build.json 's.replace("\"tab\": \"history\",", "\"tab\": \"nowhere\",", 1)' "names tab nowhere"
 mutate kind-without-renderer "$J/ui/ModeScreens.kt" 's.replace("\"plot\" -> PlotMode(mode)", "")' "C2 kind plot is declared"

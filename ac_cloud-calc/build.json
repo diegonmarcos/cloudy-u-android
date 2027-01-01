@@ -133,9 +133,13 @@
         "libs:light",
         "libs:bluetooth",
         "libs:nfc",
-        "libs:wifi"
+        "libs:wifi", "tools-sensors"
       ]
     },
+    "tools-sensors": {"_doc": "#2525 Cloud Tools' Sensors pages (Inbuilt, Connected), by reference: no copy of a page lives here.", "type": "library", "dir": "../ac_cloud-tools-small-llms/tools-sensors", "depends_on": ["tools-core", "tools-pages", "libs:ui-kit"]},
+    "tools-core": {"_doc": "#2525 the logic under :tools-sensors (:tools-core), by reference.", "type": "library", "dir": "../ac_cloud-tools-small-llms/tools-core", "depends_on": ["libs:decisions", "tools-data"]},
+    "tools-data": {"_doc": "#2503 the data classes and JSON reading under :tools-core and :tools-pages, by reference.", "type": "library", "dir": "../ac_cloud-tools-small-llms/tools-data"},
+    "tools-pages": {"_doc": "#2503 the Tags and metrics :tools-sensors draws with, by reference.", "type": "library", "dir": "../ac_cloud-tools-small-llms/tools-pages", "depends_on": ["tools-data", "libs:platform", "libs:ui-kit", "libs:ui-icons"]},
     "num": {
       "_doc": "#2350 exact decimals and number formats for the logic modules, the same on the APK and the wasm (num/).",
       "type": "library"
@@ -2268,7 +2272,7 @@
                 {"id": "measure_sound", "label": "Sound", "icon": "mic", "pages": ["sensors"]},
                 {"id": "measure_camera", "label": "Camera", "icon": "camera", "pages": ["camera"]},
                 {"id": "measure_wireless", "label": "Wireless", "icon": "wifi", "pages": ["wifi", "bluetooth", "nfc", "lfrfid"]},
-                {"id": "measure_sensors", "label": "Sensors", "icon": "sensors", "pages": ["phone"]}
+                {"id": "measure_sensors", "label": "Sensors", "icon": "sensors", "pages": ["phone", "sensors_inbuilt", "sensors_connected"]}
               ]},
               {"id": "tools", "label": "Tools", "icon": "build", "section": "toolkit", "pages": ["light", "recorder", "tracker", "clock"]}
             ]}
@@ -2286,11 +2290,12 @@
         "id": "measure",
         "label": "Measure",
         "icon": "speed",
-        "_doc_groups": "#1893 two labelled rows (libs:bottomnav ManyRows, as Calc's Decimals | Others): Measure = Sound, Camera, Sensors; Wireless = Wi-Fi, Bluetooth, NFC, LF-RFID (the hierarchy's Wireless node).",
+        "_doc_groups": "#1893 two labelled rows (libs:bottomnav ManyRows, as Calc's Decimals | Others): Measure = Sound, Camera, Sensors; Wireless = Wi-Fi, Bluetooth, NFC, LF-RFID (the hierarchy's Wireless node). #2525 a third row Sensors = Inbuilt, Connected: Cloud Tools' Sensors pages (:tools-sensors, one implementation), every inbuilt sensor and connected device; Measure > Sensors (page phone) stays as it is.",
         "nav_mode": "horizontal_two_rows",
         "groups": [
           {"id": "measure", "label": "Measure", "icon": "speed", "pages": ["sensors", "camera", "phone"]},
-          {"id": "wireless", "label": "Wireless", "icon": "wifi", "pages": ["wifi", "bluetooth", "nfc", "lfrfid"]}
+          {"id": "wireless", "label": "Wireless", "icon": "wifi", "pages": ["wifi", "bluetooth", "nfc", "lfrfid"]},
+          {"id": "sensors", "label": "Sensors", "icon": "sensors", "pages": ["sensors_inbuilt", "sensors_connected"]}
         ],
         "pages": [
           {
@@ -2327,6 +2332,16 @@
             "id": "lfrfid",
             "label": "LF-RFID-Tags",
             "icon": "nfc"
+          },
+          {
+            "id": "sensors_inbuilt",
+            "label": "Inbuilt",
+            "icon": "smartphone"
+          },
+          {
+            "id": "sensors_connected",
+            "label": "Connected",
+            "icon": "bluetooth"
           }
         ]
       },
@@ -5344,6 +5359,22 @@
           "group": "device"
         },
         "_doc": "Hinge angle, battery temperature and voltage, Wi-Fi and cellular signal strength, NFC."
+      },
+      {
+        "id": "sensors_inbuilt",
+        "label": "Inbuilt",
+        "icon": "smartphone",
+        "tab": "sensors_inbuilt",
+        "kind": "tools_sensors",
+        "_doc": "#2525 Cloud Tools' Sensors > Inbuilt page (:tools-sensors), drawn as-is over the tools/sensors dataset."
+      },
+      {
+        "id": "sensors_connected",
+        "label": "Connected",
+        "icon": "bluetooth",
+        "tab": "sensors_connected",
+        "kind": "tools_sensors",
+        "_doc": "#2525 Cloud Tools' Sensors > Connected page (:tools-sensors), drawn as-is over the tools/sensors dataset."
       },
       {
         "id": "sx_all",
