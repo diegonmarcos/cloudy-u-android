@@ -62,6 +62,8 @@ _resolve_signing() {
   [ -n "$ks_rel" ] && [ -n "$sec_rel" ] \
     || die "FATAL signing: .signing.vault_keystore/.vault_secrets empty in build.json — ALL constellation apps sign with the ONE shared key"
   vault="${VAULT_DIR:-$HOME/git/cloud-vault}"
+  # #2517 the vault's Shared/ is becoming Secrets/: read whichever the checkout has.
+  if [ -d "$vault/Secrets" ]; then ks_rel="${ks_rel/#Shared\//Secrets/}"; sec_rel="${sec_rel/#Shared\//Secrets/}"; fi
   ks="$vault/$ks_rel"
   [ -f "$ks" ] || die "FATAL signing: the ONE shared constellation keystore is missing at $ks (set VAULT_DIR). NO fallback key allowed."
   command -v sops >/dev/null 2>&1 || die "FATAL signing: sops not on PATH; cannot decrypt the shared key."

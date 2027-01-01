@@ -162,6 +162,8 @@ _resolve_signing() {
     exit 1
   fi
   vault="${VAULT_DIR:-$HOME/git/cloud-vault}"
+  # #2517 the vault's Shared/ is becoming Secrets/: read whichever the checkout has.
+  if [ -d "$vault/Secrets" ]; then ks_rel="${ks_rel/#Shared\//Secrets/}"; sec_rel="${sec_rel/#Shared\//Secrets/}"; fi
   ks="$vault/$ks_rel"
   if [ ! -f "$ks" ]; then
     errlog "FATAL signing: the ONE shared constellation keystore is missing at $ks"
