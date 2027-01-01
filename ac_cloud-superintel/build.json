@@ -40,6 +40,20 @@
     "kind": "none",
     "reason": "#2463: the web bridge is deleted (owner order); this app is listed in WebApps again when its Kotlin Multiplatform module builds its own wasm.",
     "_doc": "#2490 the browser build of app/ (src/commonMain + src/wasmJsMain) compiles in CI (superintel-wasm-compile) and is not published yet. unavailable: the notices its host draws for what the page cannot do yet (not_yet) and what only the phone does (phone, on phone_pages).",
+    "ai": {"gateway_service": "ai-gateway", "_doc": "The gateway's public browser_url in the fleet declaration; the page holds no key, the person gives it the fleet bearer."},
+    "docs": {
+      "asset:agents/agents.json": "app/src/main/assets/agents/agents.json",
+      "asset:ai/api-accounts.json": "app/src/main/assets/ai/api-accounts.json",
+      "asset:ai/dotfiles.json": "app/src/main/assets/ai/dotfiles.json",
+      "asset:ai/mcp.json": "app/src/main/assets/si/seed/mcp.json",
+      "asset:ai/plugins.json": "app/src/main/assets/si/seed/plugins.json",
+      "asset:ai/pages.json": "app/src/main/assets/si/seed/pages.json",
+      "asset:ai/ai-design.json": "../ab_cloud-libs-shared/libs/ai/src/main/assets/ai/ai-design.json",
+      "asset:ai/ai-tasks.json": "../ab_cloud-libs-shared/libs/ai/src/main/assets/ai/ai-tasks.json",
+      "asset:ai/ai-catalogue.json": "../ab_cloud-libs-shared/libs/ai/src/main/assets/ai/ai-catalogue.json",
+      "asset:ai/model-tabs.json": "../ab_cloud-libs-shared/libs/ai/src/main/assets/ai/model-tabs.json",
+      "asset:ai/models-snapshot.json": "../ab_cloud-libs-shared/libs/ai/src/main/assets/ai/models-snapshot.json"
+    },
     "unavailable": {
       "not_yet": "This page is not in the web build yet. It works in the Cloud SuperIntel app on Android.",
       "phone": "This needs the phone: open it in the Cloud SuperIntel app on Android.",

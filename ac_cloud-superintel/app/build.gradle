@@ -276,6 +276,11 @@ if (findProperty('fleet.wasm') == 'true') {
     // the host draws the navigation only: the sections go in without their `data` (no chat, feed or API declaration in the page)
     ext.fleetWebDocs = [ui_sections: b64(buildJson.ui.sections), ui_bottom_nav: uiBottomNav, ui_default_section: uiDefaultSection,
                         web_unavailable: groovy.json.JsonOutput.toJson(buildJson.web.unavailable)]
+    // the gateway's address is its public leg in the fleet declaration: no mesh address reaches the page
+    def fleetServices = new groovy.json.JsonSlurper().parse(file('../../aa_cloud-superapp/data/fleet-endpoints.json')).fleet_endpoints.services
+    def webGateway = fleetServices.find { it.id == buildJson.web.ai.gateway_service }?.browser_url
+    if (!webGateway) throw new GradleException("build.json::web.ai.gateway_service has no public route in fleet-endpoints.json")
+    ext.fleetWebDocs.web_ai = groovy.json.JsonOutput.toJson([gateway_url: webGateway])
     apply from: '../../ab_cloud-libs-shared/web-host/fleet-web.gradle'   // Main.kt, index.html, the declarations
     // libs:ui-kit's chat row is still in its androidMain and is plain Compose: the page compiles that same file, no copy of it
     def kitChatRow = tasks.register('siWebKit', Copy) {
