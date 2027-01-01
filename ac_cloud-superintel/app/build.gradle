@@ -205,6 +205,8 @@ dependencies {
     commonMainImplementation project(':libs:chat')   // #2490 commonMain reads JSON through libs:chat's facade (org.json itself on Android)
     commonMainImplementation project(':libs:ai')   // #2490 SiAi, the key source and the chat's windows are shared
     commonMainImplementation project(':libs:bottomnav')   // #2490 Decl and CgcLayout are shared
+    commonMainImplementation project(':libs:ui-kit')   // #2490 the AIs and Cost pages draw the Store's dense row
+    commonMainImplementation project(':libs:ai-usage')   // #2490 the Cost page's model
     commonMainImplementation 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0'   // TopicsModel
     implementation project(':libs:fleet-endpoints-android')
     implementation project(':libs:fleet-data-client')   // #1547 the personas and the notebook config are read at RUNTIME from Cloud Store's provider, never baked into the APK

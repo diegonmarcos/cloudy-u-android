@@ -1,5 +1,7 @@
 package com.diegonmarcos.cloudsuperintel
 
+import com.diegonmarcos.superapp.ai.AiKgTab
+import com.diegonmarcos.superapp.ai.AiMcpBucket
 import com.diegonmarcos.superapp.chat.json.*
 
 /** One dense row and one titled group of them, as the derived assets (ai/mcp.json, dotfiles.json, plugins.json) declare them. */
@@ -56,3 +58,12 @@ object AiData {
      */
     const val SEED_DIR = "si/seed/"
 }
+
+/**
+ * #1854 The MCP-KG page: the KG MCP servers of the composer's homes (libs:ai ai-design.json mcp.buckets: the servers each picker lists) and
+ * the KG-Store sources that are not servers (the tabs' web and source items). Read from the design the composer itself draws, so the page
+ * and the chips cannot drift (no baked copy).
+ */
+fun AiData.kgGroups(buckets: List<AiMcpBucket>, tabs: List<AiKgTab>): List<AiGroup> =
+    buckets.map { b -> AiGroup(b.label, b.known.map { AiRow(it, "known server of the " + b.label + " picker", "") }) } +
+        AiGroup("KG-Store sources (not servers)", tabs.flatMap { t -> t.items.filter { it.kind != "mcp" }.map { AiRow(it.label, t.label + " · " + it.detail, it.kind) } })

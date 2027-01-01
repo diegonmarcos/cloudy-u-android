@@ -1,9 +1,7 @@
 package com.diegonmarcos.superapp.notificationcenter
 
-import org.json.JSONObject
-import java.text.SimpleDateFormat
-import java.util.Locale
-import java.util.TimeZone
+import com.diegonmarcos.superapp.chat.json.*
+import kotlin.math.roundToLong
 
 /**
  * #1151 The AI badge's model: c3-infra-api `GET /ai/usage` -> [Snapshot] -> [Card] (the notification's title, text and
@@ -105,26 +103,26 @@ object AiUsageModel {
         val root = runCatching { JSONObject(body) }.getOrNull() ?: return null
         fun win(o: JSONObject?): Win? {
             if (o == null || !o.has("used_percentage") || !o.has("resets_at")) return null
-            return Win(o.optDouble("used_percentage", 0.0), o.optLong("resets_at", 0L))
+            return Win(o.dbl("used_percentage"), o.optLong("resets_at"))
         }
-        fun spend(o: JSONObject?): Spend? = if (o == null) null else Spend(o.optDouble("usd", 0.0), o.optLong("tokens", 0L))
+        fun spend(o: JSONObject?): Spend? = if (o == null) null else Spend(o.dbl("usd"), o.optLong("tokens"))
         val c = root.optJSONObject("claude")?.let { o ->
-            Claude(o.optLong("updated_at", 0L), win(o.optJSONObject("five_hour")), win(o.optJSONObject("seven_day")),
+            Claude(o.optLong("updated_at"), win(o.optJSONObject("five_hour")), win(o.optJSONObject("seven_day")),
                 if (o.isNull("rate_limited_at") || !o.has("rate_limited_at")) null else o.optLong("rate_limited_at"))
         }
         val r = root.optJSONObject("openrouter")?.let { o ->
             val configured = o.optBoolean("configured", false)
-            OpenRouter(configured, if (o.has("balance_usd")) o.optDouble("balance_usd") else null,
+            OpenRouter(configured, if (o.has("balance_usd")) o.dbl("balance_usd") else null,
                 spend(o.optJSONObject("last_24h")), spend(o.optJSONObject("last_7d")), spend(o.optJSONObject("month")),
                 if (o.has("error")) o.optString("error") else null, o.optBoolean("stale", false))
         }
-        return Snapshot(root.optLong("generated_at", 0L), c, r, root.optJSONObject("claude_tokens")?.let(::tokens))
+        return Snapshot(root.optLong("generated_at"), c, r, root.optJSONObject("claude_tokens")?.let(::tokens))
     }
 
     private fun tok(o: JSONObject) = Tok(o.optLong("input"), o.optLong("output"), o.optLong("cache_write"), o.optLong("cache_read"),
-        o.optLong("total", o.optLong("input") + o.optLong("output") + o.optLong("cache_write") + o.optLong("cache_read")), o.optDouble("cost_usd", 0.0))
+        if (o.has("total") && !o.isNull("total")) o.optLong("total") else o.optLong("input") + o.optLong("output") + o.optLong("cache_write") + o.optLong("cache_read"), o.dbl("cost_usd"))
 
-    private fun periods(a: org.json.JSONArray?): List<Period> = if (a == null) emptyList() else (0 until a.length()).mapNotNull { i ->
+    private fun periods(a: JSONArray?): List<Period> = if (a == null) emptyList() else (0 until a.length()).mapNotNull { i ->
         val o = a.optJSONObject(i) ?: return@mapNotNull null
         val m = o.optJSONArray("models")
         Period(o.optString("period"), tok(o), if (m == null) emptyList() else (0 until m.length()).mapNotNull { j ->
@@ -132,19 +130,19 @@ object AiUsageModel {
         })
     }
 
-    private fun tokens(o: JSONObject) = Tokens(o.optLong("updated_at", 0L), periods(o.optJSONArray("days")), periods(o.optJSONArray("months")))
+    private fun tokens(o: JSONObject) = Tokens(o.optLong("updated_at"), periods(o.optJSONArray("days")), periods(o.optJSONArray("months")))
 
     /** Compact token count: 812, 35.4k, 1.2M, 3.40B. */
     fun count(n: Long): String = when {
-        n >= 1_000_000_000L -> String.format(Locale.US, "%.2fB", n / 1e9)
-        n >= 1_000_000L -> String.format(Locale.US, "%.1fM", n / 1e6)
-        n >= 1_000L -> String.format(Locale.US, "%.1fk", n / 1e3)
+        n >= 1_000_000_000L -> usageFixed(n / 1e9, 2) + "B"
+        n >= 1_000_000L -> usageFixed(n / 1e6, 1) + "M"
+        n >= 1_000L -> usageFixed(n / 1e3, 1) + "k"
         else -> n.toString()
     }
 
     // ── words ────────────────────────────────────────────────────────────
 
-    fun usd(v: Double): String = String.format(Locale.US, "$%.2f", v)
+    fun usd(v: Double): String = "$" + usageFixed(v, 2)
 
     /** #1543 Tapping the badge opens Cloud SuperIntel on its Cost page: this action, this package, these extras. */
     object SuperIntelLink {
@@ -154,9 +152,9 @@ object AiUsageModel {
         const val EXTRA_PAGE = "page"
         const val COST = "cost"
     }
-    fun mTokens(t: Long): String = String.format(Locale.US, "%.1fM tok", t / 1_000_000.0)
-    private fun spend(s: Spend?): String = s?.let { "${usd(it.usd)} · ${mTokens(it.tokens)}" } ?: "-"
-    fun pct(d: Double): String = "${Math.round(d)}%"
+    fun mTokens(t: Long): String = usageFixed(t / 1_000_000.0, 1) + "M tok"
+    internal fun spend(s: Spend?): String = s?.let { "${usd(it.usd)} · ${mTokens(it.tokens)}" } ?: "-"
+    fun pct(d: Double): String = "${d.roundToLong()}%"
 
     fun ago(ms: Long): String {
         val m = ms / 60_000L
@@ -171,61 +169,15 @@ object AiUsageModel {
     }
 
     /** One decimal with a point ("0.8"). */
-    internal fun d1(v: Double): String = String.format(Locale.US, "%.1f", v)
+    internal fun d1(v: Double): String = usageFixed(v, 1)
 
     /** #1451 / #1543 The weekly block's four lines ([Week.lines] of [week]). */
     fun weekLines(w: Win, nowMs: Long): List<String> = week(w, nowMs).lines()
 
     private const val DAY_MS = 86_400_000.0
-
-    private fun resets(w: Win, nowMs: Long, zone: TimeZone): String {
-        val fmt = SimpleDateFormat(if (w.resetsAtSec * 1000 - nowMs > 20 * 3_600_000L) "EEE HH:mm" else "HH:mm", Locale.US).apply { timeZone = zone }
-        return "resets ${fmt.format(java.util.Date(w.resetsAtSec * 1000))} (${until(w.resetsAtSec * 1000 - nowMs)})"
-    }
-
-    /**
-     * The card. [snap] is the last good read (null = none yet), [fetchedAtMs] when the app got it, [note] why the latest
-     * attempt failed (blank = fine). Stale = Claude's push older than [STALE_MS], or the app's own read older than it.
-     */
-    fun card(snap: Snapshot?, fetchedAtMs: Long, nowMs: Long, note: String = "", zone: TimeZone = TimeZone.getDefault()): Card {
-        if (snap == null) return Card("AI usage", if (note.isBlank()) "reading..." else note, emptyList(), null, false)
-        val c = snap.claude
-        val claudeAgeMs = if (c == null || c.updatedAtSec <= 0) Long.MAX_VALUE else (nowMs - c.updatedAtSec * 1000).coerceAtLeast(0)
-        val readAgeMs = (nowMs - fetchedAtMs).coerceAtLeast(0)
-        val claudeStale = c != null && claudeAgeMs > STALE_MS
-        val readStale = readAgeMs > STALE_MS
-        val stale = claudeStale || readStale
-
-        val five = c?.fiveHour; val seven = c?.sevenDay
-        // #1543 The badge is the WEEKLY (seven_day, all models) figure: the title, the progress bar and the first four lines.
-        val title = if (c == null) "Claude: no data yet"
-            else "Claude week ${seven?.let { pct(it.usedPct) } ?: "-"}" + (seven?.let { " · resets " + until(it.resetsAtSec * 1000 - nowMs) } ?: "") +
-                if (claudeStale || readStale) " · stale" else ""
-        val or = snap.openrouter
-        val text = when {
-            or == null -> "OpenRouter: no data"
-            !or.configured -> "OpenRouter: key not set"
-            or.balanceUsd == null -> "OpenRouter: unavailable" + (or.error?.let { " ($it)" } ?: "")
-            else -> "OpenRouter ${usd(or.balanceUsd)} · 24h ${or.day?.let { usd(it.usd) } ?: "-"}"
-        }
-
-        val lines = mutableListOf<String>()
-        val wk = seven?.let { week(it, nowMs) }
-        if (wk != null) lines += wk.lines() else lines += "Week (all models): no window"
-        lines += "Week resets: " + (seven?.let { resets(it, nowMs, zone).removePrefix("resets ") } ?: "-")
-        lines += "5h session: " + (five?.let { "${pct(it.usedPct)} · ${resets(it, nowMs, zone)}" } ?: "no window")
-        if (c != null) {
-            val rl = c.rateLimitedAtSec?.takeIf { nowMs - it * 1000 < 3_600_000L }
-            lines += "Claude data: " + (if (claudeStale) "STALE, " else "") + "pushed " + ago(claudeAgeMs) + (if (rl != null) " · rate limited " + ago(nowMs - rl * 1000) else "")
-        }
-        if (or != null && or.configured) {
-            lines += "OR balance: " + (or.balanceUsd?.let { usd(it) } ?: "-")
-            lines += "OR 24h: " + spend(or.day)
-            lines += "OR 7 days: " + spend(or.week)
-            lines += "OR month: " + spend(or.month)
-        }
-        if (readStale || note.isNotBlank()) lines += "App read: " + (if (note.isNotBlank()) "$note, " else "") + "last good " + ago(readAgeMs)
-        return Card(title, text, lines, seven?.usedPct?.let { Math.round(it).toInt().coerceIn(0, 100) }, stale,
-            if (wk != null) 4 else 0, wk?.alert.orEmpty())
-    }
 }
+
+/** java's `%.[n]f` in the US locale: String.format on Android, toFixed in the browser. */
+internal expect fun usageFixed(v: Double, n: Int): String
+
+private fun JSONObject.dbl(name: String): Double = when (val v = opt(name)) { is Number -> v.toDouble(); is String -> v.toDoubleOrNull() ?: 0.0; else -> 0.0 }

@@ -74,7 +74,7 @@ for a in acc:
 pages = json.loads(read(os.path.join(fl, "pages.json")))["pages"]
 if pages["apis"].get("accounts") != "ai/api-accounts.json" or pages["apis"].get("asset") != "ai/apis.json": bad.append("G4 the apis page must declare the accounts and keep the private rows asset")
 if not os.path.exists(os.path.join(app, "test/fixtures/apis.json")): bad.append("G4 the former API rows fixture is gone")
-sc = code(os.path.join(kt, "ui/AiScreens.kt"))
+sc = code(os.path.join(app, "app/src/commonMain/kotlin/com/diegonmarcos/cloudsuperintel/ui/AiScreens.kt"))
 for need in ("accounts: List<ApiAccount>", "ApiAccounts.state(a, health.second)", "onCost()", "Res.string.api_key_ref", "Res.string.api_auth", "if (cfg == null) item"):
     if need not in sc: bad.append("G4 the API page does not draw %s" % need)
 if "onCost = { costFromLink = true }" not in shell: bad.append("G4 the Cost link is not wired to the Cost window")
@@ -146,7 +146,7 @@ mutant "Google AGY account dropped"   "python3 -c \"${PYC}d['accounts']=[a for a
 mutant "an account loses key_ref"     "python3 -c \"${PYC}d['accounts'][0]['key_ref']='';json.dump(d,open(p,'w'))\"" "G4 account openrouter lacks key_ref"
 mutant "the Cost link is lost"        "python3 -c \"${PYC}d['accounts'][1]['cost']=False;json.dump(d,open(p,'w'))\"" "G4 account claude-code has no Cost link"
 mutant "the page forgets accounts"   "python3 -c \"import json;p='../data/fleet/app/com.diegonmarcos.cloudsuperintel/pages.json';d=json.load(open(p));del d['pages']['apis']['accounts'];json.dump(d,open(p,'w'))\"" "G4 the apis page must declare the accounts"
-mutant "accounts hide when not served" "sed -i 's/if (cfg == null) item/if (cfg == null \\&\\& false) item/' $KT/ui/AiScreens.kt" "G4 the API page does not draw if (cfg == null) item"
+mutant "accounts hide when not served" "sed -i 's/if (cfg == null) item/if (cfg == null \\&\\& false) item/' $CK/ui/AiScreens.kt" "G4 the API page does not draw if (cfg == null) item"
 mutant "a key is pasted in"           "python3 -c \"${PYC}d['accounts'][0]['key_ref']='sk-or-v1-0123456789abcdef0123456789abcdef';json.dump(d,open(p,'w'))\"" "G5 api-accounts.json holds a secret-shaped value"
 mutant "a token field appears"        "python3 -c \"${PYC}d['accounts'][0]['token']='x';json.dump(d,open(p,'w'))\"" "G5 api-accounts.json has a field accounts.token"
 mutant "an opaque string appears"     "python3 -c \"${PYA}d['agents'][0]['what']='QWxhZGRpbjpvcGVuIHNlc2FtZVF3ZXJ0eTEyMzQ1Ng';json.dump(d,open(p,'w'))\"" "G5 agents.json holds a long opaque string"

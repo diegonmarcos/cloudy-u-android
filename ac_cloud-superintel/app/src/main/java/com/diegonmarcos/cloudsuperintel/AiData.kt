@@ -2,8 +2,6 @@ package com.diegonmarcos.cloudsuperintel
 
 import android.content.Context
 import android.net.Uri
-import com.diegonmarcos.superapp.ai.AiKgTab
-import com.diegonmarcos.superapp.ai.AiMcpBucket
 import com.diegonmarcos.superapp.fleetdata.FleetData
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -19,15 +17,6 @@ private val SERVED = mapOf("ai/mcp.json" to "mcp", "ai/plugins.json" to "plugins
 private val SEED_AT = mapOf(Agents.DATASET to Agents.ASSET, ApiAccounts.DATASET to ApiAccounts.ASSET)
 /** #1566 the APIs and Cost declarations name the private store and the usage endpoints: fleet-private (tier 2) datasets served by the SuperApp's account door (#2159, Cloud Account is retired), never APK assets. */
 private val PRIVATE = mapOf("ai/apis.json" to "fleet/superintel-apis", "ai/cost.json" to "fleet/superintel-cost")
-/**
- * #1854 The MCP-KG page: the KG MCP servers of the composer's homes (libs:ai ai-design.json mcp.buckets: the servers each picker lists) and
- * the KG-Store sources that are not servers (the tabs' web and source items). Read from the design the composer itself draws, so the page
- * and the chips cannot drift (no baked copy).
- */
-fun AiData.kgGroups(buckets: List<AiMcpBucket>, tabs: List<AiKgTab>): List<AiGroup> =
-    buckets.map { b -> AiGroup(b.label, b.known.map { AiRow(it, "known server of the " + b.label + " picker", "") }) } +
-        AiGroup("KG-Store sources (not servers)", tabs.flatMap { t -> t.items.filter { it.kind != "mcp" }.map { AiRow(it.label, t.label + " · " + it.detail, it.kind) } })
-
 fun AiData.seedPath(dataset: String): String = SEED_AT[dataset] ?: "$SEED_DIR$dataset.json"
 fun AiData.seed(ctx: Context, dataset: String): String = runCatching { ctx.assets.open(seedPath(dataset)).bufferedReader().use { it.readText() } }.getOrDefault("")
 

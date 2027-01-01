@@ -1,12 +1,5 @@
 package com.diegonmarcos.cloudsuperintel.ui
 
-import com.diegonmarcos.cloudsuperintel.fetchHealth
-import com.diegonmarcos.cloudsuperintel.account
-import com.diegonmarcos.cloudsuperintel.asset
-import com.diegonmarcos.cloudsuperintel.kgGroups
-import com.diegonmarcos.cloudsuperintel.observeRows
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,7 +23,6 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -46,7 +38,12 @@ import com.diegonmarcos.cloudsuperintel.ApiAccounts
 import com.diegonmarcos.cloudsuperintel.ApiRow
 import com.diegonmarcos.cloudsuperintel.Apis
 import com.diegonmarcos.cloudsuperintel.Cost
-import com.diegonmarcos.cloudsuperintel.PrivateSource
+import com.diegonmarcos.cloudsuperintel.AiSources
+import com.diegonmarcos.cloudsuperintel.kgGroups
+import com.diegonmarcos.cloudsuperintel.ioDispatcher
+import com.diegonmarcos.cloudsuperintel.nowMs
+import com.diegonmarcos.cloudsuperintel.rememberAiSources
+import com.diegonmarcos.superapp.chat.json.*
 import com.diegonmarcos.superapp.notificationcenter.AiUsageModel
 import com.diegonmarcos.superapp.uikit.CloudKitTheme
 import com.diegonmarcos.superapp.uikit.KitPalette
@@ -57,7 +54,6 @@ import com.diegonmarcos.superapp.uikit.KitStoreQuick
 import com.diegonmarcos.superapp.uikit.KitStoreRow
 import com.diegonmarcos.superapp.uikit.KitStoreRowLine
 import com.diegonmarcos.superapp.uikit.LocalKitPalette
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.diegonmarcos.cloudsuperintel.res.Res
 import com.diegonmarcos.cloudsuperintel.res.agents_state_checking
@@ -101,24 +97,24 @@ object AiTags {
 /** One page of the Context section, the API page or the Cost window: its screen is the declared kind (assets/ai/pages.json), its data the declared asset. */
 @Composable
 fun AiPage(spec: AiPageSpec, onCost: (() -> Unit)? = null) {
-    val ctx = LocalContext.current.applicationContext
-    // #1562 mcp.json and plugins.json are served datasets: the rows redraw when Cloud Store syncs them.
-    val served by produceState(0, ctx) { AiData.observeRows(ctx).collect { value += 1 } }
+    val src = rememberAiSources()
+    val served by produceState(0, src) { src.changes().collect { value += 1 } }
     KitHost {
         Box(Modifier.fillMaxSize().testTag(AiTags.PAGE)) {
             when (spec.kind) {
                 // #1939 the accounts are declared in app data (public, references only) and are listed even while the private rows are not served.
                 AiData.KIND_APIS -> ApisPage(
-                    remember(spec.asset, served) { AiData.asset(ctx, spec.asset) },
+                    remember(spec.asset, served) { src.asset(spec.asset) },
                     // a page declaration served before #1939 names no accounts file: the shipped one still lists them.
-                    remember(spec.accounts) { runCatching { ApiAccounts.parse(AiData.asset(ctx, spec.accounts.ifBlank { ApiAccounts.ASSET })) }.getOrDefault(emptyList()) },
+                    remember(spec.accounts) { runCatching { ApiAccounts.parse(src.asset(spec.accounts.ifBlank { ApiAccounts.ASSET })) }.getOrDefault(emptyList()) },
                     onCost,
+                    src,
                 )
-                AiData.KIND_COST -> remember(spec.asset, served) { AiData.asset(ctx, spec.asset) }.let { if (it.isBlank()) NotServedPage() else CostPage(it) }
+                AiData.KIND_COST -> remember(spec.asset, served) { src.asset(spec.asset) }.let { if (it.isBlank()) NotServedPage() else CostPage(it, src) }
                 // #1854 MCP-KG: the composer's KG homes, read from the shared design.
-                AiData.KIND_KG -> RowsPage(remember { com.diegonmarcos.superapp.ai.AiDesign.load(ctx).let { AiData.kgGroups(it.mcpBuckets, it.kgStoreTabs) } })
+                AiData.KIND_KG -> RowsPage(remember { src.design().let { AiData.kgGroups(it.mcpBuckets, it.kgStoreTabs) } })
                 // #1854 a rows page takes the declared groups of each of its sources, in the order the sources are declared.
-                else -> RowsPage(remember(spec, served) { spec.sources.flatMap { s -> AiData.groups(AiData.asset(ctx, s.asset), s.groups) } })
+                else -> RowsPage(remember(spec, served) { spec.sources.flatMap { s -> AiData.groups(src.asset(s.asset), s.groups) } })
             }
         }
     }
@@ -174,22 +170,22 @@ private fun RowsPage(groups: List<AiGroup>) {
 }
 
 @Composable
-private fun ApisPage(text: String, accounts: List<ApiAccount>, onCost: (() -> Unit)?) {
-    val ctx = LocalContext.current.applicationContext
+private fun ApisPage(text: String, accounts: List<ApiAccount>, onCost: (() -> Unit)?, sources: AiSources) {
     val p = LocalKitPalette.current
     // The private declaration (fleet-private, served by the SuperApp's account door) may be missing: the accounts above it never depend on it.
     val cfg = remember(text) { if (text.isBlank()) null else Apis.parse(text) }
-    val src = remember(cfg) { cfg?.let { PrivateSource.account(ctx, it.authority, it.method) } }
+    val src = remember(cfg) { cfg?.let { sources.privateSource(it.authority, it.method) } }
     var rows by remember { mutableStateOf(cfg?.rows.orEmpty()) }
-    LaunchedEffect(cfg) { rows = if (cfg == null || src == null) emptyList() else withContext(Dispatchers.IO) { Apis.rows(cfg, src) } }
+    LaunchedEffect(cfg) { rows = if (cfg == null || src == null) emptyList() else withContext(ioDispatcher) { Apis.rows(cfg, src) } }
     // Live status of the accounts behind the gateway: its /health, null while unreachable (the accounts stay listed).
-    val health by produceState<Pair<Boolean, org.json.JSONObject?>>(false to null, ctx) { value = true to Agents.healthAgents(withContext(Dispatchers.IO) { Agents.fetchHealth(ctx) }) }
+    val health by produceState<Pair<Boolean, JSONObject?>>(false to null, sources) { value = true to sources.healthAgents() }
     // A revealed token lives only in this map, only while the page is composed; a second tap hides it.
     val shown = remember { mutableStateMapOf<String, String>() }
     var tapped by remember { mutableStateOf<ApiRow?>(null) }
+    val none = stringResource(Res.string.ai_reveal_none)
     LaunchedEffect(tapped) {
         val r = tapped ?: return@LaunchedEffect
-        if (shown.remove(r.id) == null) shown[r.id] = withContext(Dispatchers.IO) { if (cfg == null || src == null) null else Apis.reveal(cfg, src, r) } ?: uiString(Res.string.ai_reveal_none)
+        if (shown.remove(r.id) == null) shown[r.id] = withContext(ioDispatcher) { if (cfg == null || src == null) null else Apis.reveal(cfg, src, r) } ?: none
         tapped = null
     }
     LazyColumn(Modifier.fillMaxSize().testTag(AiTags.ROWS)) {
@@ -229,7 +225,7 @@ private fun ApisPage(text: String, accounts: List<ApiAccount>, onCost: (() -> Un
                     Row(Modifier.padding(top = KitStoreRow.tight)) {
                         r.links.forEach { l ->
                             KitStoreQuick(l.label, KitStoreRow.BLUE_FILL, Modifier.padding(end = KitStoreRow.gap)) {
-                                runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(l.url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                                sources.open(l.url)
                             }
                         }
                     }
@@ -242,17 +238,16 @@ private fun ApisPage(text: String, accounts: List<ApiAccount>, onCost: (() -> Un
 }
 
 @Composable
-private fun CostPage(text: String) {
-    val ctx = LocalContext.current.applicationContext
+private fun CostPage(text: String, src: AiSources) {
     val p = LocalKitPalette.current
     val cfg = remember(text) { Cost.parse(text) }
     var reload by remember { mutableIntStateOf(0) }
     var read by remember { mutableStateOf<Triple<AiUsageModel.Snapshot?, String, Long>?>(null) }
     LaunchedEffect(cfg, reload) {
-        read = withContext(Dispatchers.IO) {
-            val bearer = PrivateSource.account(ctx, cfg.authority, cfg.method).get(cfg.bearerKey).orEmpty()
-            val (snap, note) = Cost.fetch(cfg, bearer)
-            Triple(snap, note, System.currentTimeMillis())
+        read = withContext(ioDispatcher) {
+            val bearer = src.privateSource(cfg.authority, cfg.method).get(cfg.bearerKey).orEmpty()
+            val (snap, note) = src.usage(cfg, bearer)
+            Triple(snap, note, nowMs())
         }
     }
     val r = read

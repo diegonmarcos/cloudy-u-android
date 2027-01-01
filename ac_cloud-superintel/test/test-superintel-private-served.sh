@@ -11,7 +11,7 @@ check() { local a="$1" K="$1/app/src/main/java/com/diegonmarcos/cloudsuperintel"
   grep -q '"ai/apis.json" to "fleet/superintel-apis"' "$K/AiData.kt" || echo "S2 apis is not mapped to fleet/superintel-apis"
   grep -q '"ai/cost.json" to "fleet/superintel-cost"' "$K/AiData.kt" || echo "S2 cost is not mapped to fleet/superintel-cost"
   grep -q 'FleetData.get(ctx, ds) { t -> t }' "$K/AiData.kt" || echo "S2 AiData does not read the private datasets through FleetData"
-  grep -q 'if (it.isBlank()) NotServedPage()' "$K/ui/AiScreens.kt" || echo "S3 the pages do not handle a not-served dataset"
+  grep -q 'if (it.isBlank()) NotServedPage()' "$CM/ui/AiScreens.kt" || echo "S3 the pages do not handle a not-served dataset"
   grep -q 'text.isBlank()' "$K/SiAiAndroid.kt" || echo "S3 OpenRouterKey.source does not handle a not-served declaration"
   grep -rlq 'cloudaccount\.accountdata' "$K" "$CM" && echo "S4 a main source names the retired Cloud Account door"
   for f in apis cost; do python3 -c 'import json,sys

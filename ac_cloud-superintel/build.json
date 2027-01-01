@@ -257,9 +257,10 @@
       "type": "library"
     },
     "libs:ai-usage": {
-      "_doc": "#1499 the AI usage table read (AiUsageClient + AiUsageModel: GET /ai/usage of cloudy-c3-api), shared BY REFERENCE with the Cloud SuperApp's Notify AI badge so the Cost page reads the very same source. Plain JVM.",
+      "_doc": "#1499 the AI usage table read (AiUsageClient + AiUsageModel: GET /ai/usage of cloudy-c3-api), shared BY REFERENCE with the Cloud SuperApp's Notify AI badge so the Cost page reads the very same source. Kotlin Multiplatform: the model is commonMain.",
       "dir": "../ab_cloud-libs-shared/libs/ai-usage",
-      "type": "library"
+      "type": "library",
+      "depends_on": ["libs:chat", "libs:fleet-endpoints"]
     },
     "libs:chat": {
       "_doc": "#2083 the fleet's native Mattermost client (auth, channels, posts, the live websocket): Cloud SI's Topics reads the Cloud Chat channels ticket #2082 mirrors every c3-bot publication into. The server is its MATTERMOST_DEFAULT_SERVER (ab_cloud-libs-shared/build.json, the SuperApp's), the login is Cloud Account's App credentials (grant seeded for this package), no token in the repo.",

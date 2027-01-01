@@ -113,9 +113,11 @@ class AiCostTest {
     }
 
     @Test fun costKotlinHasNoClientOrRouteOfItsOwn() {
-        val src = File("src/main/java/com/diegonmarcos/cloudsuperintel/Cost.kt").readText()
-        assertTrue(src.contains("AiUsageClient.fetchAny"))
-        assertFalse(src.contains("/ai/usage"))
-        assertFalse(src.contains("HttpURLConnection"))
+        val read = File("src/main/java/com/diegonmarcos/cloudsuperintel/CostAndroid.kt").readText()
+        assertTrue(read.contains("AiUsageClient.fetchAny"))
+        for (src in listOf(read, File("src/commonMain/kotlin/com/diegonmarcos/cloudsuperintel/Cost.kt").readText())) {
+            assertFalse(src.contains("/ai/usage"))
+            assertFalse(src.contains("HttpURLConnection"))
+        }
     }
 }

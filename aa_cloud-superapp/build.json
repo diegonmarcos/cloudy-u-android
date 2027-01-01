@@ -332,9 +332,10 @@
       "type": "library"
     },
     "libs:ai-usage": {
-      "_doc_dir": "#1499 the AI usage table read (AiUsageClient + AiUsageModel: GET /ai/usage of cloudy-c3-api), shared BY REFERENCE with Cloud SuperIntel's Cost page, so the Notify AI badge and Cost read one source. Plain JVM, renders nothing.",
+      "_doc_dir": "#1499 the AI usage table read (AiUsageClient + AiUsageModel: GET /ai/usage of cloudy-c3-api), shared BY REFERENCE with Cloud SuperIntel's Cost page, so the Notify AI badge and Cost read one source. Kotlin Multiplatform (the model is commonMain), renders nothing.",
       "dir": "../ab_cloud-libs-shared/libs/ai-usage",
-      "type": "library"
+      "type": "library",
+      "depends_on": ["libs:chat", "libs:fleet-endpoints"]
     },
     "libs:fleet-endpoints-android": {
       "_doc_dir": "#1093 the Android halves of the fleet endpoint design; #1693 this app links it directly for AccountClient (Cloud Account's client half) and StatusLight; libs:account is Cloud Account's alone.",

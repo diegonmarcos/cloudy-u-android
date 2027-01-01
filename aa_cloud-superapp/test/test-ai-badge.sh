@@ -10,8 +10,8 @@ bad() { FAIL=$((FAIL+1)); echo "  FAIL: $1"; }
 check() { if [ "$1" = "OK" ]; then ok "$2"; else bad "$2 - $1"; fi; }
 BJ="$APP/build.json"
 SRC="$APP/app/src/main/java/com/diegonmarcos/superapp/notificationcenter"
-LIB="$APP/../ab_cloud-libs-shared/libs/ai-usage/src/main/kotlin/com/diegonmarcos/superapp/notificationcenter"
-SVC="$SRC/AiBadgeService.kt"; CLI="$LIB/AiUsageClient.kt"; MODEL="$LIB/AiUsageModel.kt"
+LIB="$APP/../ab_cloud-libs-shared/libs/ai-usage/src"
+SVC="$SRC/AiBadgeService.kt"; CLI="$LIB/androidMain/kotlin/com/diegonmarcos/superapp/notificationcenter/AiUsageClient.kt"; MODEL="$LIB/commonMain/kotlin/com/diegonmarcos/superapp/notificationcenter/AiUsageModel.kt"; CARD="$LIB/androidMain/kotlin/com/diegonmarcos/superapp/notificationcenter/AiUsageAndroid.kt"
 MANIFEST="$APP/app/src/main/AndroidManifest.xml"
 
 echo "== T1: declared, last in the Device Infos group, with switches =="
@@ -48,10 +48,11 @@ PY
 )" "AiBadgeService is a non-exported plain service that never goes foreground (data widget)"
 
 echo "== T3: one source, mesh first, no literal address, no secret =="
-check "$(python3 - "$SVC" "$CLI" "$MODEL" <<'PY'
+check "$(python3 - "$SVC" "$CLI" "$MODEL" "$CARD" <<'PY'
 import re, sys
 def code(p): return '\n'.join(l for l in open(p).read().split('\n') if not l.strip().startswith(('*', '//', '/*')))
-s, c, m = (code(p) for p in sys.argv[1:4])
+s, c, m, card = (code(p) for p in sys.argv[1:5])
+m += card
 if '/ai/usage' not in c:                        print('client does not read /ai/usage')
 elif 'FleetHttp.exchange' not in c or 'Authorization' not in c: print('missing the fleet leg or the public bearer leg')
 elif c.index('fleet.get(') > c.index('plain.get('): print('public leg is tried before the fleet (mesh-first) leg')

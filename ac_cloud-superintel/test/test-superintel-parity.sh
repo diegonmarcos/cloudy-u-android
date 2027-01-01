@@ -80,7 +80,7 @@ if mcp_tools != [("ai/mcp.json", [".*"])]: bad.append("P2 MCP-Tools must be the 
 rows_total = sum(len(g["rows"]) for a in ("mcp.json", "dotfiles.json", "plugins.json") for g in groups(a))
 rows_shown = sum(len(g["rows"]) for (a, t), homes in shown.items() if a in ("mcp.json", "dotfiles.json", "plugins.json") for g in groups(a) if g["title"] == t)
 if rows_total != rows_shown: bad.append("P2 %d rows of the derived assets, %d shown" % (rows_total, rows_shown))
-aidata = code(os.path.join(kt, "AiData.kt")) + code(os.path.join(cm, "AiPages.kt")); screens = code(os.path.join(kt, "ui/AiScreens.kt"))
+aidata = code(os.path.join(kt, "AiData.kt")) + code(os.path.join(cm, "AiPages.kt")); screens = code(os.path.join(cm, "ui/AiScreens.kt"))
 if "keep.isEmpty() || keep.any { it.matches(" not in aidata: bad.append("P2 AiData no longer selects groups by full match")
 if "spec.sources.flatMap" not in screens: bad.append("P2 the rows page does not draw its declared sources")
 
@@ -186,7 +186,7 @@ mutant "MCP-Tools drops a group"     "python3 -c \"${PYP}d['pages']['mcp']['sour
 mutant "the page selection is lost"  "sed -i 's/keep.isEmpty() || keep.any { it.matches(/keep.isEmpty() || keep.all { it.matches(/' $CM/AiPages.kt" "P2 AiData no longer selects"
 mutant "Cost page is lost"           "python3 -c \"${PYP}del d['pages']['cost'];json.dump(d,open(p,'w'))\"" "P3 pages.json lost the cost page"
 mutant "a Cost row is lost"          "python3 -c \"${PYP}p='$FX/cost.json';d=json.load(open(p));d['rows']=[r for r in d['rows'] if r['openrouter']!='est_30d'];json.dump(d,open(p,'w'))\"" "P3 cost.json lost the est_30d row"
-mutant "the Daily table is lost"     "sed -i 's/AiTags.COST_DAILY/AiTags.COST_DAILX/g' $KT/ui/AiScreens.kt" "P3 AiScreens no longer draws AiTags.COST_DAILY"
+mutant "the Daily table is lost"     "sed -i 's/AiTags.COST_DAILY/AiTags.COST_DAILX/g' $CM/ui/AiScreens.kt" "P3 AiScreens no longer draws AiTags.COST_DAILY"
 mutant "the Cost window is hollow"   "sed -i 's/page(cost)/Unit/' $CM/ui/SiWindows.kt" "P3 the Cost window does not draw the whole Cost page"
 mutant "the badge link is dropped"   "sed -i 's/asked.section == PAGE_COST/asked.section == \"x\"/' $KT/ui/SiShell.kt" "P3 the SuperApp badge's deep link"
 mutant "the top bar ignores windows" "sed -i 's/windows.context(chat)/Unit/' $LIB/../commonMain/kotlin/com/diegonmarcos/superapp/ai/AiForumChat.kt" "P3 the shared top bar does not open the host's window"
@@ -200,7 +200,7 @@ mutant "the daily refresh is lost"   "sed -i 's/24L \\* 60 \\* 60 \\* 1000/7L * 
 mutant "the Refresh button is lost"  "sed -i 's/ModelsTags.REFRESH/ModelsTags.STAMP/' $KT/ui/ModelsPage.kt" "P5 ModelsPage lacks ModelsTags.REFRESH"
 mutant "the per-Core block is lost"  "sed -i 's/tabExtra?.invoke(tab/tabExtra?.let(tab/' $LIB/../commonMain/kotlin/com/diegonmarcos/superapp/ai/AiCataloguePages.kt" "P5 the catalogue does not draw the host's per-Core block"
 mutant "MCP-KG is no longer the kg page" "python3 -c \"${PYP}d['pages']['mcp_kg']={'kind':'rows','sources':[{'asset':'ai/mcp.json','groups':['Mesh-only']}]};json.dump(d,open(p,'w'))\"" "P6 MCP-KG must be the kg page"
-mutant "MCP-KG forgets the buckets"  "sed -i 's/b.known.map/b.exact.map/' $KT/AiData.kt" "P6 AiData.kgGroups lost b.known.map"
+mutant "MCP-KG forgets the buckets"  "sed -i 's/b.known.map/b.exact.map/' $CM/AiPages.kt" "P6 AiData.kgGroups lost b.known.map"
 mutant "a baked KG copy appears"     "echo '{}' > $AI/mcp-kg.json" "P6 mcp-kg.json is a baked copy"
 
 [ "$FAILS" -eq 0 ] && echo "ALL GREEN" || { echo "$FAILS FAILED"; exit 1; }

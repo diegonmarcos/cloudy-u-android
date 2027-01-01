@@ -1,24 +1,30 @@
 // libs:ai-usage (#1499) - THE read of the fleet's AI usage table, shared BY REFERENCE: AiUsageClient (GET /ai/usage of cloudy-c3-api,
 // alias c3-infra-api, mesh first then public with the fleet bearer) and AiUsageModel (the parse into Snapshot and the Card words).
 // The Cloud SuperApp's Notify AI badge and Cloud SuperIntel's Cost page both read it here, so the numbers are never computed or copied twice.
-// Plain JVM Kotlin over org.json (Android's own at runtime); renders nothing.
+// Kotlin Multiplatform (#2490): the model is commonMain (libs:chat's JSON facade), also compiled to Kotlin/Wasm; the HTTP client and the
+// notification card are androidMain. Renders nothing.
 plugins {
-    id 'org.jetbrains.kotlin.jvm'
+    id 'com.android.library'
+    id 'fleet.kmp.lib'
 }
 
-java {
-    sourceCompatibility = JavaVersion.VERSION_17
-    targetCompatibility = JavaVersion.VERSION_17
-}
+// fleet.kmp.lib applies this too; named here because the module IS multiplatform and the wasm purity guard (W4) reads it from the module
+apply plugin: 'org.jetbrains.kotlin.multiplatform'
 
-kotlin {
-    compilerOptions {
-        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+android {
+    namespace 'com.diegonmarcos.superapp.aiusage'
+    compileSdk 36
+
+    defaultConfig { minSdk 26 }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
     }
 }
 
 dependencies {
+    commonMainImplementation project(':libs:chat')
     // AiUsageClient's fleet leg is libs:fleet-endpoints' FleetHttp.
-    implementation project(':libs:fleet-endpoints')
-    compileOnly 'org.json:json:20240303'
+    androidMainImplementation project(':libs:fleet-endpoints')
 }

@@ -54,7 +54,7 @@ for rel, fn in (('notificationcenter/BatteryBadgeModel.kt', 'fun graphic(r: Batt
     if s is None or fn not in s: out.append(f'G3 {rel}: the builder is missing or can return null')
 svc = code('notificationcenter/AiBadgeService.kt') or ''
 if 'meshBases = BuildConfig.UI_C3_OPS_MESH_BASES' not in svc: out.append('G4 the AI fetch does not pass the mesh origins')
-cli = os.path.join(root, '../ab_cloud-libs-shared/libs/ai-usage/src/main/kotlin/com/diegonmarcos/superapp/notificationcenter/AiUsageClient.kt')
+cli = os.path.join(root, '../ab_cloud-libs-shared/libs/ai-usage/src/androidMain/kotlin/com/diegonmarcos/superapp/notificationcenter/AiUsageClient.kt')
 if os.path.isfile(cli):
     c = '\n'.join(l for l in open(cli).read().split('\n') if not l.strip().startswith(('*', '//', '/*')))
     if not (0 <= c.find('mesh.get(') < c.find('fleet.get(') < c.find('plain.get(')): out.append('G4 the legs are not mesh, fleet, public in that order')
@@ -122,8 +122,8 @@ R="$(check_root "$APP")"
 echo "== M: mutants (each must turn the guard RED) =="
 T="$(mktemp -d)"
 trap 'rm -rf "$T"' EXIT
-mkdir -p "$T/ab_cloud-libs-shared/libs/ai-usage/src/main/kotlin/com/diegonmarcos/superapp/notificationcenter"
-cp "$APP/../ab_cloud-libs-shared/libs/ai-usage/src/main/kotlin/com/diegonmarcos/superapp/notificationcenter/AiUsageClient.kt" "$T/ab_cloud-libs-shared/libs/ai-usage/src/main/kotlin/com/diegonmarcos/superapp/notificationcenter/"
+mkdir -p "$T/ab_cloud-libs-shared/libs/ai-usage/src/androidMain/kotlin/com/diegonmarcos/superapp/notificationcenter"
+cp "$APP/../ab_cloud-libs-shared/libs/ai-usage/src/androidMain/kotlin/com/diegonmarcos/superapp/notificationcenter/AiUsageClient.kt" "$T/ab_cloud-libs-shared/libs/ai-usage/src/androidMain/kotlin/com/diegonmarcos/superapp/notificationcenter/"
 mut() {   # $1 = name, $2 = python that edits W (the scratch app dir) in place
     W="$T/aa_cloud-superapp"; rm -rf "$W"; mkdir -p "$W/$NCDIR/notificationcenter" "$W/$NCDIR/network" "$W/$NCDIR/launcher"
     cp "$APP/build.json" "$W/"

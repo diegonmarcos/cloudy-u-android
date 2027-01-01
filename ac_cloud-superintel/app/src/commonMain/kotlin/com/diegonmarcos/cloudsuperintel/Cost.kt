@@ -1,8 +1,8 @@
 package com.diegonmarcos.cloudsuperintel
 
-import com.diegonmarcos.superapp.notificationcenter.AiUsageClient
+import com.diegonmarcos.superapp.chat.json.*
 import com.diegonmarcos.superapp.notificationcenter.AiUsageModel
-import org.json.JSONObject
+import kotlin.math.roundToLong
 
 data class CostRowDecl(val label: String, val claude: String, val openrouter: String)
 data class CostConfig(
@@ -18,33 +18,29 @@ data class CostTable(val rows: List<CostRow>, val sampleOpenRouter: Boolean, val
 
 /**
  * The Cost page's model. Claude and OpenRouter both come from the usage table the Cloud SuperApp Notify AI badge reads
- * (libs:ai-usage: [AiUsageClient] fetches it, [AiUsageModel] parses it and words the weekly estimate), so no number is
+ * (libs:ai-usage: its AiUsageClient fetches it (CostAndroid.kt), [AiUsageModel] parses it and words the weekly estimate), so no number is
  * computed here that the table already carries. Only the declared sample (assets/ai/cost.json) is local, and it is labelled.
  */
 object Cost {
+    /** java.lang.Math.round, which the browser has no `Math` for: the same half-up rounding on both targets. */
+    private object Math { fun round(v: Double): Long = v.roundToLong() }
+
     fun parse(text: String): CostConfig {
         val o = JSONObject(text)
         val u = o.getJSONObject("usage")
         val p = u.getJSONObject("private")
-        fun list(k: String) = o.getJSONArray(k).let { a -> (0 until a.length()).map { a.get(it) } }
+        fun list(k: String) = o.getJSONArray(k).let { a -> (0 until a.length()).map { a.opt(it) } }
         val s = o.getJSONObject("sample_openrouter")
-        fun spend(k: String) = s.getJSONObject(k).let { AiUsageModel.Spend(it.getDouble("usd"), it.getLong("tokens")) }
+        fun spend(k: String) = s.getJSONObject(k).let { AiUsageModel.Spend(it.number("usd"), it.getLong("tokens")) }
         return CostConfig(
             o.getString("sample_label"), u.getJSONArray("bases").let { a -> (0 until a.length()).map { a.getString(it) } },
             p.getString("authority"), p.getString("method"), u.getString("bearer_key"),
             list("columns").map { it.toString() },
             list("rows").map { (it as JSONObject).let { r -> CostRowDecl(r.getString("label"), r.getString("claude"), r.getString("openrouter")) } },
-            AiUsageModel.OpenRouter(true, s.getDouble("balance_usd"), spend("last_24h"), spend("last_7d"), spend("month"), null, false),
+            AiUsageModel.OpenRouter(true, s.number("balance_usd"), spend("last_24h"), spend("last_7d"), spend("month"), null, false),
             o.optJSONArray("token_columns")?.let { a -> (0 until a.length()).map { a.getString(it) } }.orEmpty(),
         )
     }
-
-    /** One read of the table through the shared client, the declared bases in order; null body = no answer (the reason is the second). */
-    fun fetch(cfg: CostConfig, bearer: String): Pair<AiUsageModel.Snapshot?, String> =
-        when (val out = AiUsageClient.fetchAny(cfg.bases, bearer, AiUsageClient.fleetTransport, AiUsageClient.plainTransport)) {
-            is AiUsageClient.Outcome.Ok -> AiUsageModel.parse(out.body) to out.via
-            is AiUsageClient.Outcome.Failed -> null to out.reason
-        }
 
     private fun pct(w: AiUsageModel.Win?) = w?.let { "${Math.round(it.usedPct)}%" } ?: "-"
     private fun spend(s: AiUsageModel.Spend?) = s?.let { "${AiUsageModel.usd(it.usd)} · ${AiUsageModel.mTokens(it.tokens)}" } ?: "-"
@@ -95,3 +91,5 @@ object Cost {
         return CostTable(rows, real == null, age)
     }
 }
+
+private fun JSONObject.number(name: String): Double = (opt(name) as? Number)?.toDouble() ?: getString(name).toDouble()
