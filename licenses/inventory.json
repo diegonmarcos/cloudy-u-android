@@ -35,7 +35,7 @@
    "(MIT OR Apache-2.0) AND Unicode-3.0": 1
   },
   "dir": {
-   "LicenseRef-NoLicenseGranted": 54,
+   "LicenseRef-NoLicenseGranted": 53,
    "GPL-3.0-only": 6,
    "MIT": 3,
    "Apache-2.0": 2,
@@ -48,7 +48,7 @@
    "Apache-2.0 WITH LLVM-exception AND MIT": 1
   },
   "maven": {
-   "Apache-2.0": 271,
+   "Apache-2.0": 272,
    "MIT": 30,
    "LicenseRef-Google-MLKit-Terms": 14,
    "NOASSERTION": 7,
@@ -337,6 +337,7 @@
     "ab_cloud-libs-shared/libs/ai",
     "ab_cloud-libs-shared/libs/analytics",
     "ab_cloud-libs-shared/libs/bottomnav",
+    "ab_cloud-libs-shared/libs/c3-stores",
     "ab_cloud-libs-shared/libs/core",
     "ab_cloud-libs-shared/libs/crash",
     "ab_cloud-libs-shared/libs/decisions-link",
@@ -428,7 +429,11 @@
     "ab_cloud-libs-shared/libs/ui-kit",
     "ab_cloud-libs-shared/libs/ui-nav-bars",
     "ab_cloud-libs-shared/libs/web-core",
-    "ab_cloud-libs-shared/libs/wifi"
+    "ab_cloud-libs-shared/libs/wifi",
+    "ac_cloud-tools-small-llms/tools-core",
+    "ac_cloud-tools-small-llms/tools-data",
+    "ac_cloud-tools-small-llms/tools-pages",
+    "ac_cloud-tools-small-llms/tools-sensors"
    ]
   },
   "ac_cloud-camera": {
@@ -704,38 +709,6 @@
     "ab_cloud-libs-shared/libs/writer-ui"
    ]
   },
-  "ac_cloud-kg-store": {
-   "app_licence": "LicenseRef-NoLicenseGranted",
-   "links_shared_modules": [
-    "ab_cloud-libs-shared/libs/ai",
-    "ab_cloud-libs-shared/libs/bottomnav",
-    "ab_cloud-libs-shared/libs/core",
-    "ab_cloud-libs-shared/libs/crash",
-    "ab_cloud-libs-shared/libs/devtools",
-    "ab_cloud-libs-shared/libs/fleet-data-client",
-    "ab_cloud-libs-shared/libs/fleet-endpoints",
-    "ab_cloud-libs-shared/libs/fleet-endpoints-android",
-    "ab_cloud-libs-shared/libs/fleetconfig-model",
-    "ab_cloud-libs-shared/libs/fleetconfigs-agents",
-    "ab_cloud-libs-shared/libs/fleetconfigs-logcat",
-    "ab_cloud-libs-shared/libs/fleetconfigs-xray",
-    "ab_cloud-libs-shared/libs/git-core",
-    "ab_cloud-libs-shared/libs/git-repos",
-    "ab_cloud-libs-shared/libs/git-sync",
-    "ab_cloud-libs-shared/libs/git-ui",
-    "ab_cloud-libs-shared/libs/local-serve",
-    "ab_cloud-libs-shared/libs/location-client",
-    "ab_cloud-libs-shared/libs/model-catalogue",
-    "ab_cloud-libs-shared/libs/perms",
-    "ab_cloud-libs-shared/libs/platform",
-    "ab_cloud-libs-shared/libs/theme-background",
-    "ab_cloud-libs-shared/libs/ui-icons",
-    "ab_cloud-libs-shared/libs/ui-kit",
-    "ab_cloud-libs-shared/libs/ui-nav-bars",
-    "ab_cloud-libs-shared/libs/web-core",
-    "ac_cloud-search/core"
-   ]
-  },
   "ac_cloud-mail": {
    "app_licence": "GPL-3.0-only",
    "links_shared_modules": [
@@ -827,6 +800,7 @@
     "ab_cloud-libs-shared/libs/ui-nav-bars",
     "ab_cloud-libs-shared/libs/updater",
     "ab_cloud-libs-shared/libs/usb-drive",
+    "ab_cloud-libs-shared/libs/vcard",
     "ab_cloud-libs-shared/libs/web-core"
    ]
   },
@@ -844,10 +818,14 @@
     "ab_cloud-libs-shared/libs/fleetconfigs-agents",
     "ab_cloud-libs-shared/libs/fleetconfigs-logcat",
     "ab_cloud-libs-shared/libs/fleetconfigs-xray",
+    "ab_cloud-libs-shared/libs/location-client",
     "ab_cloud-libs-shared/libs/perms",
+    "ab_cloud-libs-shared/libs/platform",
     "ab_cloud-libs-shared/libs/theme-background",
     "ab_cloud-libs-shared/libs/ui-icons",
-    "ab_cloud-libs-shared/libs/ui-nav-bars"
+    "ab_cloud-libs-shared/libs/ui-kit",
+    "ab_cloud-libs-shared/libs/ui-nav-bars",
+    "ab_cloud-libs-shared/libs/web-core"
    ]
   },
   "ac_cloud-myterminal": {
@@ -1181,7 +1159,8 @@
     "ab_cloud-libs-shared/libs/web-core",
     "ac_cloud-tools-small-llms/tools-core",
     "ac_cloud-tools-small-llms/tools-data",
-    "ac_cloud-tools-small-llms/tools-pages"
+    "ac_cloud-tools-small-llms/tools-pages",
+    "ac_cloud-tools-small-llms/tools-sensors"
    ]
   },
   "ac_cloud-vault": {
@@ -1229,6 +1208,7 @@
     "ab_cloud-libs-shared/libs/ui-kit",
     "ab_cloud-libs-shared/libs/ui-nav-bars",
     "ab_cloud-libs-shared/libs/updater",
+    "ab_cloud-libs-shared/libs/vcard",
     "ab_cloud-libs-shared/libs/wallet",
     "ab_cloud-libs-shared/libs/web-core"
    ]
@@ -4841,7 +4821,8 @@
   "cargo:arrayvec": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "0.7.8",
    "scope": "shipped",
@@ -4985,7 +4966,8 @@
    "kind": "cargo",
    "declared_in": [
     "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
-    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "2.13.2",
    "scope": "shipped",
@@ -5007,7 +4989,8 @@
   "cargo:block-buffer": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "0.10.4",
    "scope": "shipped",
@@ -5075,7 +5058,8 @@
    "declared_in": [
     "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock",
     "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
-    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "1.12.1",
    "scope": "shipped",
@@ -5158,7 +5142,8 @@
    "declared_in": [
     "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock",
     "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
-    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "1.0.5",
    "scope": "shipped",
@@ -5325,7 +5310,8 @@
   "cargo:cpufeatures": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "0.2.17",
    "scope": "shipped",
@@ -5336,7 +5322,8 @@
   "cargo:crypto-common": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "0.1.7",
    "scope": "shipped",
@@ -5435,7 +5422,8 @@
   "cargo:digest": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "0.10.7",
    "scope": "shipped",
@@ -5446,7 +5434,8 @@
   "cargo:displaydoc": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "0.2.7",
    "scope": "shipped",
@@ -5512,7 +5501,8 @@
   "cargo:equivalent": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "1.0.3",
    "scope": "shipped",
@@ -5580,7 +5570,8 @@
   "cargo:fastrand": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "2.5.0",
    "scope": "shipped",
@@ -5615,7 +5606,8 @@
   "cargo:form_urlencoded": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "1.2.3",
    "scope": "shipped",
@@ -5759,7 +5751,8 @@
    "kind": "cargo",
    "declared_in": [
     "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
-    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "0.14.5",
    "scope": "shipped",
@@ -5837,7 +5830,8 @@
   "cargo:html5ever": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "0.40.1",
    "scope": "shipped",
@@ -5881,7 +5875,8 @@
   "cargo:icu_collections": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "2.4.0",
    "scope": "shipped",
@@ -5892,7 +5887,8 @@
   "cargo:icu_locale_core": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "2.4.0",
    "scope": "shipped",
@@ -5903,7 +5899,8 @@
   "cargo:icu_normalizer": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "2.4.0",
    "scope": "shipped",
@@ -5914,7 +5911,8 @@
   "cargo:icu_normalizer_data": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "2.4.0",
    "scope": "shipped",
@@ -5925,7 +5923,8 @@
   "cargo:icu_properties": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "2.4.0",
    "scope": "shipped",
@@ -5936,7 +5935,8 @@
   "cargo:icu_properties_data": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "2.4.0",
    "scope": "shipped",
@@ -5947,7 +5947,8 @@
   "cargo:icu_provider": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "2.4.0",
    "scope": "shipped",
@@ -5958,7 +5959,8 @@
   "cargo:idna": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "1.1.0",
    "scope": "shipped",
@@ -5969,7 +5971,8 @@
   "cargo:idna_adapter": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "1.2.2",
    "scope": "shipped",
@@ -6002,7 +6005,8 @@
   "cargo:indexmap": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "2.14.2",
    "scope": "shipped",
@@ -6036,7 +6040,8 @@
    "kind": "cargo",
    "declared_in": [
     "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
-    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "1.0.19",
    "scope": "shipped",
@@ -6142,7 +6147,8 @@
    "kind": "cargo",
    "declared_in": [
     "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock",
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "0.2.191",
    "scope": "shipped",
@@ -6176,7 +6182,8 @@
   "cargo:litemap": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "0.8.3",
    "scope": "shipped",
@@ -6187,7 +6194,8 @@
   "cargo:lock_api": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "0.4.14",
    "scope": "shipped",
@@ -6200,7 +6208,8 @@
    "declared_in": [
     "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock",
     "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
-    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "0.4.35",
    "scope": "shipped",
@@ -6222,7 +6231,8 @@
   "cargo:maplit": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "1.0.2",
    "scope": "shipped",
@@ -6233,7 +6243,8 @@
   "cargo:markup5ever": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "0.40.0",
    "scope": "shipped",
@@ -6290,7 +6301,8 @@
    "declared_in": [
     "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock",
     "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
-    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "2.8.3",
    "scope": "shipped",
@@ -6323,7 +6335,8 @@
   "cargo:new_debug_unreachable": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "1.0.6",
    "scope": "shipped",
@@ -6379,7 +6392,8 @@
    "kind": "cargo",
    "declared_in": [
     "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
-    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "1.21.4",
    "scope": "shipped",
@@ -6390,7 +6404,8 @@
   "cargo:parking_lot": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "0.12.5",
    "scope": "shipped",
@@ -6401,7 +6416,8 @@
   "cargo:parking_lot_core": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "0.9.12",
    "scope": "shipped",
@@ -6423,7 +6439,8 @@
   "cargo:percent-encoding": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "2.3.2",
    "scope": "shipped",
@@ -6434,7 +6451,8 @@
   "cargo:phf": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "0.14.0",
    "scope": "shipped",
@@ -6445,7 +6463,8 @@
   "cargo:phf_codegen": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "0.14.0",
    "scope": "shipped",
@@ -6456,7 +6475,8 @@
   "cargo:phf_generator": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "0.14.0",
    "scope": "shipped",
@@ -6467,7 +6487,8 @@
   "cargo:phf_shared": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "0.14.0",
    "scope": "shipped",
@@ -6534,7 +6555,8 @@
   "cargo:potential_utf": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "0.1.6",
    "scope": "shipped",
@@ -6556,7 +6578,8 @@
   "cargo:precomputed-hash": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "0.1.1",
    "scope": "shipped",
@@ -6580,7 +6603,8 @@
    "declared_in": [
     "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock",
     "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
-    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "1.0.107",
    "scope": "shipped",
@@ -6615,7 +6639,8 @@
    "declared_in": [
     "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock",
     "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
-    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "1.0.47",
    "scope": "shipped",
@@ -6681,7 +6706,8 @@
   "cargo:redox_syscall": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "0.5.18",
    "scope": "shipped",
@@ -6926,7 +6952,8 @@
   "cargo:scopeguard": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "1.2.0",
    "scope": "shipped",
@@ -6971,7 +6998,8 @@
    "kind": "cargo",
    "declared_in": [
     "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
-    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "1.0.229",
    "scope": "shipped",
@@ -6994,7 +7022,8 @@
    "kind": "cargo",
    "declared_in": [
     "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
-    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "1.0.229",
    "scope": "shipped",
@@ -7006,7 +7035,8 @@
    "kind": "cargo",
    "declared_in": [
     "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
-    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "1.0.229",
    "scope": "shipped",
@@ -7029,7 +7059,8 @@
    "kind": "cargo",
    "declared_in": [
     "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
-    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "1.0.154",
    "scope": "shipped",
@@ -7062,7 +7093,8 @@
   "cargo:sha2": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "0.10.9",
    "scope": "shipped",
@@ -7108,7 +7140,8 @@
   "cargo:siphasher": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "1.0.4",
    "scope": "shipped",
@@ -7131,7 +7164,8 @@
    "kind": "cargo",
    "declared_in": [
     "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
-    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "1.16.6",
    "scope": "shipped",
@@ -7164,7 +7198,8 @@
   "cargo:stable_deref_trait": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "1.2.1",
    "scope": "shipped",
@@ -7186,7 +7221,8 @@
   "cargo:string_cache": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "0.11.0",
    "scope": "shipped",
@@ -7197,7 +7233,8 @@
   "cargo:string_cache_codegen": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "0.11.2",
    "scope": "shipped",
@@ -7232,7 +7269,8 @@
    "declared_in": [
     "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock",
     "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
-    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "2.0.119",
    "scope": "shipped",
@@ -7243,7 +7281,8 @@
   "cargo:synstructure": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "0.14.0",
    "scope": "shipped",
@@ -7276,7 +7315,8 @@
   "cargo:tendril": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "0.5.1",
    "scope": "shipped",
@@ -7311,7 +7351,8 @@
    "declared_in": [
     "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock",
     "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
-    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "1.0.69",
    "scope": "shipped",
@@ -7324,7 +7365,8 @@
    "declared_in": [
     "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock",
     "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
-    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "1.0.69",
    "scope": "shipped",
@@ -7379,7 +7421,8 @@
   "cargo:tinystr": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "0.8.5",
    "scope": "shipped",
@@ -7544,7 +7587,8 @@
   "cargo:typenum": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "1.20.1",
    "scope": "shipped",
@@ -7579,7 +7623,8 @@
    "declared_in": [
     "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock",
     "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
-    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "1.0.27",
    "scope": "shipped",
@@ -7711,7 +7756,8 @@
   "cargo:url": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "2.5.9",
    "scope": "shipped",
@@ -7722,7 +7768,8 @@
   "cargo:utf8_iter": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "1.1.0",
    "scope": "shipped",
@@ -7733,7 +7780,8 @@
   "cargo:utf_types": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "1.0.0",
    "scope": "shipped",
@@ -7769,7 +7817,8 @@
    "declared_in": [
     "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock",
     "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
-    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "0.9.5",
    "scope": "shipped",
@@ -7870,7 +7919,8 @@
   "cargo:web_atoms": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "0.3.0",
    "scope": "shipped",
@@ -7916,7 +7966,8 @@
    "declared_in": [
     "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock",
     "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
-    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "0.1.11",
    "scope": "shipped",
@@ -7929,7 +7980,8 @@
    "declared_in": [
     "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock",
     "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
-    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "0.2.1",
    "scope": "shipped",
@@ -7942,7 +7994,8 @@
    "declared_in": [
     "ab_cloud-libs-shared/libs/drive-core-rs/Cargo.lock",
     "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
-    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "0.45.0",
    "scope": "shipped",
@@ -8068,7 +8121,8 @@
   "cargo:writeable": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "0.6.4",
    "scope": "shipped",
@@ -8090,7 +8144,8 @@
   "cargo:yoke": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "0.8.4",
    "scope": "shipped",
@@ -8101,7 +8156,8 @@
   "cargo:yoke-derive": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "0.8.4",
    "scope": "shipped",
@@ -8136,7 +8192,8 @@
   "cargo:zerofrom": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "0.1.8",
    "scope": "shipped",
@@ -8147,7 +8204,8 @@
   "cargo:zerofrom-derive": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "0.1.8",
    "scope": "shipped",
@@ -8180,7 +8238,8 @@
   "cargo:zerotrie": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "0.2.5",
    "scope": "shipped",
@@ -8191,7 +8250,8 @@
   "cargo:zerovec": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "0.11.9",
    "scope": "shipped",
@@ -8202,7 +8262,8 @@
   "cargo:zerovec-derive": {
    "kind": "cargo",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "0.11.7",
    "scope": "shipped",
@@ -8214,7 +8275,8 @@
    "kind": "cargo",
    "declared_in": [
     "ab_cloud-libs-shared/libs/mail-core-rs/Cargo.lock",
-    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock"
+    "ab_cloud-libs-shared/libs/browser-core-rs/Cargo.lock",
+    "ac_cloud-inbox/vault/Cargo.lock"
    ],
    "version": "1.0.23",
    "scope": "shipped",
@@ -8508,14 +8570,6 @@
     "(tree)"
    ],
    "licence": "GPL-3.0-only",
-   "licence_source": "licenses/curated.json"
-  },
-  "dir:ac_cloud-kg-store": {
-   "kind": "dir",
-   "declared_in": [
-    "(tree)"
-   ],
-   "licence": "LicenseRef-NoLicenseGranted",
    "licence_source": "licenses/curated.json"
   },
   "dir:ac_cloud-mail": {
@@ -8863,10 +8917,10 @@
     "ac_cloud-gallery/gradle/libs.versions.toml",
     "ac_cloud-inbox/app/build.gradle",
     "ac_cloud-keyboard/app/build.gradle",
-    "ac_cloud-kg-store/app/build.gradle",
     "ac_cloud-mail/gradle/libs.versions.toml",
     "ac_cloud-matrix/gradle/libs.versions.toml",
     "ac_cloud-me/app/build.gradle",
+    "ac_cloud-media-center/app/build.gradle",
     "ac_cloud-news/app/build.gradle",
     "ac_cloud-nix-on-droid/app/build.gradle",
     "ac_cloud-notes/packages/frontend/apps/android/App/gradle/libs.versions.toml",
@@ -9201,10 +9255,10 @@
     "ab_cloud-libs-shared/libs/auth/build.gradle",
     "ab_cloud-libs-shared/libs/battery/build.gradle",
     "ab_cloud-libs-shared/libs/bluetooth/build.gradle",
+    "ab_cloud-libs-shared/libs/c3-stores/build.gradle",
     "ab_cloud-libs-shared/libs/canvas-core/build.gradle",
     "ab_cloud-libs-shared/libs/canvas-draw/build.gradle",
     "ab_cloud-libs-shared/libs/canvas-play/build.gradle",
-    "ab_cloud-libs-shared/libs/chat/build.gradle",
     "ab_cloud-libs-shared/libs/clock-tools/build.gradle",
     "ab_cloud-libs-shared/libs/crash/build.gradle",
     "ab_cloud-libs-shared/libs/cymatics/build.gradle",
@@ -9263,7 +9317,6 @@
     "ac_cloud-drive/app/build.gradle",
     "ac_cloud-gallery/gradle/libs.versions.toml",
     "ac_cloud-keyboard/app/build.gradle",
-    "ac_cloud-kg-store/app/build.gradle",
     "ac_cloud-me/app/build.gradle",
     "ac_cloud-myterminal/hub/build.gradle",
     "ac_cloud-nav/app/build.gradle",
@@ -9276,6 +9329,7 @@
     "ac_cloud-tasks/app/build.gradle",
     "ac_cloud-termux/app/build.gradle",
     "ac_cloud-tools-small-llms/app/build.gradle",
+    "ac_cloud-tools-small-llms/tools-sensors/build.gradle",
     "ac_cloud-wallet/app/build.gradle",
     "ac_cloud-wiki/app/build.gradle",
     "ad_CG-Omniverse/app/build.gradle",
@@ -9347,10 +9401,10 @@
     "ab_cloud-libs-shared/libs/auth/build.gradle",
     "ab_cloud-libs-shared/libs/battery/build.gradle",
     "ab_cloud-libs-shared/libs/bluetooth/build.gradle",
+    "ab_cloud-libs-shared/libs/c3-stores/build.gradle",
     "ab_cloud-libs-shared/libs/canvas-core/build.gradle",
     "ab_cloud-libs-shared/libs/canvas-draw/build.gradle",
     "ab_cloud-libs-shared/libs/canvas-play/build.gradle",
-    "ab_cloud-libs-shared/libs/chat/build.gradle",
     "ab_cloud-libs-shared/libs/clock-tools/build.gradle",
     "ab_cloud-libs-shared/libs/crash/build.gradle",
     "ab_cloud-libs-shared/libs/datamanager/build.gradle",
@@ -9408,7 +9462,6 @@
     "ac_cloud-dialer/app/build.gradle.kts",
     "ac_cloud-drive/app/build.gradle",
     "ac_cloud-gallery/gradle/libs.versions.toml",
-    "ac_cloud-kg-store/app/build.gradle",
     "ac_cloud-mail/gradle/libs.versions.toml",
     "ac_cloud-matrix/gradle/libs.versions.toml",
     "ac_cloud-me/app/build.gradle",
@@ -9424,6 +9477,7 @@
     "ac_cloud-tasks/app/build.gradle",
     "ac_cloud-termux/app/build.gradle",
     "ac_cloud-tools-small-llms/app/build.gradle",
+    "ac_cloud-tools-small-llms/tools-sensors/build.gradle",
     "ac_cloud-vault/gradle/libs.versions.toml",
     "ac_cloud-wiki/app/build.gradle",
     "ad_CG-Omniverse/app/build.gradle",
@@ -9499,7 +9553,6 @@
     "ac_cloud-dialer/app/build.gradle.kts",
     "ac_cloud-drive/app/build.gradle",
     "ac_cloud-gallery/gradle/libs.versions.toml",
-    "ac_cloud-kg-store/app/build.gradle",
     "ac_cloud-mail/gradle/libs.versions.toml",
     "ac_cloud-matrix/gradle/libs.versions.toml",
     "ac_cloud-notes/packages/frontend/apps/android/App/gradle/libs.versions.toml",
@@ -9556,10 +9609,10 @@
     "ab_cloud-libs-shared/libs/auth/build.gradle",
     "ab_cloud-libs-shared/libs/battery/build.gradle",
     "ab_cloud-libs-shared/libs/bluetooth/build.gradle",
+    "ab_cloud-libs-shared/libs/c3-stores/build.gradle",
     "ab_cloud-libs-shared/libs/canvas-core/build.gradle",
     "ab_cloud-libs-shared/libs/canvas-draw/build.gradle",
     "ab_cloud-libs-shared/libs/canvas-play/build.gradle",
-    "ab_cloud-libs-shared/libs/chat/build.gradle",
     "ab_cloud-libs-shared/libs/clock-tools/build.gradle",
     "ab_cloud-libs-shared/libs/crash/build.gradle",
     "ab_cloud-libs-shared/libs/cymatics/build.gradle",
@@ -9618,7 +9671,6 @@
     "ac_cloud-dialer/app/build.gradle.kts",
     "ac_cloud-drive/app/build.gradle",
     "ac_cloud-gallery/gradle/libs.versions.toml",
-    "ac_cloud-kg-store/app/build.gradle",
     "ac_cloud-mail/gradle/libs.versions.toml",
     "ac_cloud-matrix/gradle/libs.versions.toml",
     "ac_cloud-me/app/build.gradle",
@@ -9633,6 +9685,7 @@
     "ac_cloud-tasks/app/build.gradle",
     "ac_cloud-termux/app/build.gradle",
     "ac_cloud-tools-small-llms/app/build.gradle",
+    "ac_cloud-tools-small-llms/tools-sensors/build.gradle",
     "ac_cloud-vault/gradle/libs.versions.toml",
     "ac_cloud-wallet/app/build.gradle",
     "ac_cloud-wiki/app/build.gradle",
@@ -9680,7 +9733,6 @@
     "ac_cloud-drive/app/build.gradle",
     "ac_cloud-gallery/gradle/libs.versions.toml",
     "ac_cloud-inbox/app/build.gradle",
-    "ac_cloud-kg-store/app/build.gradle",
     "ac_cloud-mail/gradle/libs.versions.toml",
     "ac_cloud-me/app/build.gradle",
     "ac_cloud-nav/app/build.gradle",
@@ -9715,7 +9767,6 @@
     "ac_cloud-c3-webserver/src-tauri/gen/android/app/build.gradle.kts",
     "ac_cloud-gallery/gradle/libs.versions.toml",
     "ac_cloud-inbox/app/build.gradle",
-    "ac_cloud-kg-store/app/build.gradle",
     "ac_cloud-matrix/gradle/libs.versions.toml",
     "ac_cloud-nav/app/build.gradle",
     "ac_cloud-notes/packages/frontend/apps/android/App/gradle/libs.versions.toml",
@@ -9807,10 +9858,10 @@
     "ab_cloud-libs-shared/libs/battery/build.gradle",
     "ab_cloud-libs-shared/libs/bluetooth/build.gradle",
     "ab_cloud-libs-shared/libs/bottomnav/build.gradle",
+    "ab_cloud-libs-shared/libs/c3-stores/build.gradle",
     "ab_cloud-libs-shared/libs/canvas-core/build.gradle",
     "ab_cloud-libs-shared/libs/canvas-draw/build.gradle",
     "ab_cloud-libs-shared/libs/canvas-play/build.gradle",
-    "ab_cloud-libs-shared/libs/chat/build.gradle",
     "ab_cloud-libs-shared/libs/clock-tools/build.gradle",
     "ab_cloud-libs-shared/libs/crash/build.gradle",
     "ab_cloud-libs-shared/libs/cymatics/build.gradle",
@@ -9875,7 +9926,6 @@
     "ac_cloud-drive/app/build.gradle",
     "ac_cloud-inbox/app/build.gradle",
     "ac_cloud-keyboard/app/build.gradle",
-    "ac_cloud-kg-store/app/build.gradle",
     "ac_cloud-mail/gradle/libs.versions.toml",
     "ac_cloud-matrix/gradle/libs.versions.toml",
     "ac_cloud-me/app/build.gradle",
@@ -9891,6 +9941,7 @@
     "ac_cloud-tasks/app/build.gradle",
     "ac_cloud-termux/app/build.gradle",
     "ac_cloud-tools-small-llms/app/build.gradle",
+    "ac_cloud-tools-small-llms/tools-sensors/build.gradle",
     "ac_cloud-vault/gradle/libs.versions.toml",
     "ac_cloud-wallet/app/build.gradle",
     "ac_cloud-wiki/app/build.gradle",
@@ -9979,7 +10030,6 @@
     "ab_cloud-libs-shared/libs/canvas-core/build.gradle",
     "ab_cloud-libs-shared/libs/canvas-draw/build.gradle",
     "ab_cloud-libs-shared/libs/canvas-play/build.gradle",
-    "ab_cloud-libs-shared/libs/chat/build.gradle",
     "ab_cloud-libs-shared/libs/clock-tools/build.gradle",
     "ab_cloud-libs-shared/libs/core/build.gradle",
     "ab_cloud-libs-shared/libs/datamanager/build.gradle",
@@ -10047,7 +10097,6 @@
     "ac_cloud-drive/app/build.gradle",
     "ac_cloud-gallery/gradle/libs.versions.toml",
     "ac_cloud-inbox/app/build.gradle",
-    "ac_cloud-kg-store/app/build.gradle",
     "ac_cloud-mail/gradle/libs.versions.toml",
     "ac_cloud-matrix/gradle/libs.versions.toml",
     "ac_cloud-me/app/build.gradle",
@@ -10061,6 +10110,7 @@
     "ac_cloud-superintel/app/build.gradle",
     "ac_cloud-tasks/app/build.gradle",
     "ac_cloud-tools-small-llms/app/build.gradle",
+    "ac_cloud-tools-small-llms/tools-sensors/build.gradle",
     "ac_cloud-vault/gradle/libs.versions.toml",
     "ac_cloud-wallet/app/build.gradle",
     "ac_cloud-wiki/app/build.gradle",
@@ -10199,7 +10249,6 @@
     "ab_cloud-libs-shared/libs/appstore/build.gradle",
     "ab_cloud-libs-shared/libs/battery/build.gradle",
     "ab_cloud-libs-shared/libs/browser/build.gradle",
-    "ab_cloud-libs-shared/libs/chat/build.gradle",
     "ab_cloud-libs-shared/libs/datamanager/build.gradle",
     "ab_cloud-libs-shared/libs/fin/build.gradle",
     "ab_cloud-libs-shared/libs/firewall/build.gradle",
@@ -10380,6 +10429,7 @@
     "ac_cloud-mail/gradle/libs.versions.toml",
     "ac_cloud-matrix/gradle/libs.versions.toml",
     "ac_cloud-tools-small-llms/app/build.gradle",
+    "ac_cloud-tools-small-llms/tools-sensors/build.gradle",
     "ac_cloud-vault/gradle/libs.versions.toml"
    ],
    "version": "2.8.7",
@@ -10711,7 +10761,6 @@
     "ab_cloud-libs-shared/libs/apify/build.gradle",
     "ab_cloud-libs-shared/libs/appstore/build.gradle",
     "ab_cloud-libs-shared/libs/browser/build.gradle",
-    "ab_cloud-libs-shared/libs/chat/build.gradle",
     "ab_cloud-libs-shared/libs/core/build.gradle",
     "ab_cloud-libs-shared/libs/crash/build.gradle",
     "ab_cloud-libs-shared/libs/fleetconfig-model/build.gradle",
@@ -11189,7 +11238,6 @@
    "scope": "build",
    "licence": "Apache-2.0",
    "licence_source": "curated.maven_group_licences[com.android.tools]",
-   "note": "build tooling",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "gitsync"
   },
@@ -11210,7 +11258,6 @@
    "scope": "shipped",
    "licence": "Apache-2.0",
    "licence_source": "curated.maven_group_licences[com.android.tools]",
-   "note": "build tooling",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "maven:com.apollographql.adapters:apollo-adapters-core": {
@@ -11655,7 +11702,6 @@
    "scope": "shipped",
    "licence": "LicenseRef-Google-Play-Services-Terms",
    "licence_source": "curated.maven_group_licences[com.google.android.gms]",
-   "note": "proprietary Play Services client libraries",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "maven:com.google.android.material:material": {
@@ -11680,7 +11726,6 @@
     "ac_cloud-contacts/app/build.gradle",
     "ac_cloud-drive/app/build.gradle",
     "ac_cloud-gallery/gradle/libs.versions.toml",
-    "ac_cloud-kg-store/app/build.gradle",
     "ac_cloud-me/app/build.gradle",
     "ac_cloud-media-center/src-tauri/gen/android/app/build.gradle.kts",
     "ac_cloud-myterminal/hub/build.gradle",
@@ -11730,7 +11775,6 @@
    "scope": "shipped",
    "licence": "LicenseRef-Google-ARCore-Terms",
    "licence_source": "curated.maven_group_licences[com.google.ar]",
-   "note": "proprietary; Google APIs ToS + ARCore Additional Terms (see ac_cloud-calc/NOTICE.md)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "maven:com.google.auto.service:auto-service": {
@@ -11775,11 +11819,12 @@
    "declared_in": [
     "ac_cloud-matrix/gradle/libs.versions.toml"
    ],
-   "version": "1.8.0",
-   "scope": "shipped",
+   "version": "1.21.0",
+   "scope": "catalog",
    "licence": "Apache-2.0",
    "licence_source": "POM 1.8.0",
-   "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
+   "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
+   "within_upstream_module": "matrix"
   },
   "maven:com.google.dagger:hilt-android": {
    "kind": "maven",
@@ -11996,7 +12041,6 @@
    "scope": "shipped",
    "licence": "LicenseRef-Google-MLKit-Terms",
    "licence_source": "curated.maven_group_licences[com.google.mlkit]",
-   "note": "proprietary binary SDK under the ML Kit Terms of Service - not GPL-compatible if linked into a GPL app",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "maven:com.google.mlkit:face-detection": {
@@ -12008,7 +12052,6 @@
    "scope": "shipped",
    "licence": "LicenseRef-Google-MLKit-Terms",
    "licence_source": "curated.maven_group_licences[com.google.mlkit]",
-   "note": "proprietary binary SDK under the ML Kit Terms of Service - not GPL-compatible if linked into a GPL app",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "maven:com.google.mlkit:genai-summarization": {
@@ -12020,7 +12063,6 @@
    "scope": "shipped",
    "licence": "LicenseRef-Google-MLKit-Terms",
    "licence_source": "curated.maven_group_licences[com.google.mlkit]",
-   "note": "proprietary binary SDK under the ML Kit Terms of Service - not GPL-compatible if linked into a GPL app",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "maven:com.google.mlkit:image-labeling": {
@@ -12032,7 +12074,6 @@
    "scope": "shipped",
    "licence": "LicenseRef-Google-MLKit-Terms",
    "licence_source": "curated.maven_group_licences[com.google.mlkit]",
-   "note": "proprietary binary SDK under the ML Kit Terms of Service - not GPL-compatible if linked into a GPL app",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "maven:com.google.mlkit:language-id": {
@@ -12044,7 +12085,6 @@
    "scope": "shipped",
    "licence": "LicenseRef-Google-MLKit-Terms",
    "licence_source": "curated.maven_group_licences[com.google.mlkit]",
-   "note": "proprietary binary SDK under the ML Kit Terms of Service - not GPL-compatible if linked into a GPL app",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "maven:com.google.mlkit:object-detection": {
@@ -12056,7 +12096,6 @@
    "scope": "shipped",
    "licence": "LicenseRef-Google-MLKit-Terms",
    "licence_source": "curated.maven_group_licences[com.google.mlkit]",
-   "note": "proprietary binary SDK under the ML Kit Terms of Service - not GPL-compatible if linked into a GPL app",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "maven:com.google.mlkit:object-detection-custom": {
@@ -12068,7 +12107,6 @@
    "scope": "shipped",
    "licence": "LicenseRef-Google-MLKit-Terms",
    "licence_source": "curated.maven_group_licences[com.google.mlkit]",
-   "note": "proprietary binary SDK under the ML Kit Terms of Service - not GPL-compatible if linked into a GPL app",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "maven:com.google.mlkit:segmentation-selfie": {
@@ -12080,7 +12118,6 @@
    "scope": "shipped",
    "licence": "LicenseRef-Google-MLKit-Terms",
    "licence_source": "curated.maven_group_licences[com.google.mlkit]",
-   "note": "proprietary binary SDK under the ML Kit Terms of Service - not GPL-compatible if linked into a GPL app",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "maven:com.google.mlkit:text-recognition": {
@@ -12094,7 +12131,6 @@
    "scope": "shipped",
    "licence": "LicenseRef-Google-MLKit-Terms",
    "licence_source": "curated.maven_group_licences[com.google.mlkit]",
-   "note": "proprietary binary SDK under the ML Kit Terms of Service - not GPL-compatible if linked into a GPL app",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "maven:com.google.mlkit:text-recognition-chinese": {
@@ -12106,7 +12142,6 @@
    "scope": "shipped",
    "licence": "LicenseRef-Google-MLKit-Terms",
    "licence_source": "curated.maven_group_licences[com.google.mlkit]",
-   "note": "proprietary binary SDK under the ML Kit Terms of Service - not GPL-compatible if linked into a GPL app",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "maven:com.google.mlkit:text-recognition-devanagari": {
@@ -12118,7 +12153,6 @@
    "scope": "shipped",
    "licence": "LicenseRef-Google-MLKit-Terms",
    "licence_source": "curated.maven_group_licences[com.google.mlkit]",
-   "note": "proprietary binary SDK under the ML Kit Terms of Service - not GPL-compatible if linked into a GPL app",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "maven:com.google.mlkit:text-recognition-japanese": {
@@ -12130,7 +12164,6 @@
    "scope": "shipped",
    "licence": "LicenseRef-Google-MLKit-Terms",
    "licence_source": "curated.maven_group_licences[com.google.mlkit]",
-   "note": "proprietary binary SDK under the ML Kit Terms of Service - not GPL-compatible if linked into a GPL app",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "maven:com.google.mlkit:text-recognition-korean": {
@@ -12142,7 +12175,6 @@
    "scope": "shipped",
    "licence": "LicenseRef-Google-MLKit-Terms",
    "licence_source": "curated.maven_group_licences[com.google.mlkit]",
-   "note": "proprietary binary SDK under the ML Kit Terms of Service - not GPL-compatible if linked into a GPL app",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "maven:com.google.mlkit:translate": {
@@ -12154,7 +12186,6 @@
    "scope": "shipped",
    "licence": "LicenseRef-Google-MLKit-Terms",
    "licence_source": "curated.maven_group_licences[com.google.mlkit]",
-   "note": "proprietary binary SDK under the ML Kit Terms of Service - not GPL-compatible if linked into a GPL app",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "maven:com.google.protobuf:protobuf-javalite": {
@@ -12312,7 +12343,6 @@
    "scope": "catalog",
    "licence": "Apache-2.0",
    "licence_source": "curated.maven_group_licences[com.ionspin.kotlin]",
-   "note": "kotlin-multiplatform-bignum (github.com/ionspin/kotlin-multiplatform-bignum), Cloud Calc's BigInteger on both targets",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "maven:com.jakewharton.timber:timber": {
@@ -12439,7 +12469,6 @@
   "maven:com.squareup.okhttp3:okhttp": {
    "kind": "maven",
    "declared_in": [
-    "ab_cloud-libs-shared/libs/chat/build.gradle",
     "ab_cloud-libs-shared/libs/fleet-endpoints/build.gradle",
     "ab_cloud-libs-shared/libs/mail/build.gradle",
     "ab_cloud-libs-shared/libs/mounts-engine/build.gradle",
@@ -13198,6 +13227,17 @@
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "chat"
   },
+  "maven:io.ktor:ktor-client-okhttp": {
+   "kind": "maven",
+   "declared_in": [
+    "ac_cloud-media-center/app/build.gradle"
+   ],
+   "version": "3.2.3",
+   "scope": "shipped",
+   "licence": "Apache-2.0",
+   "licence_source": "curated.maven_group_licences[io.ktor]",
+   "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
+  },
   "maven:io.mhssn:colorpicker": {
    "kind": "maven",
    "declared_in": [
@@ -13411,6 +13451,7 @@
    "kind": "maven",
    "declared_in": [
     "ab_cloud-libs-shared/libs/ml-l-voice-vosk/build.gradle",
+    "ac_cloud-inbox/vault/build.gradle",
     "ac_cloud-matrix/libraries/matrix/impl/build.gradle.kts",
     "ac_cloud-notes/packages/frontend/apps/android/App/gradle/libs.versions.toml"
    ],
@@ -13583,14 +13624,15 @@
   "maven:org.jetbrains.compose.animation:animation": {
    "kind": "maven",
    "declared_in": [
+    "ac_cloud-camera/shared/build.gradle",
     "ac_cloud-drive/app/build.gradle"
    ],
    "version": "1.9.3",
    "scope": "shipped",
    "licence": "Apache-2.0",
    "licence_source": "curated.maven_group_licences[org.jetbrains.compose]",
-   "note": "Compose Multiplatform (Kotlin/Wasm web build)",
-   "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
+   "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
+   "within_upstream_module": "camera"
   },
   "maven:org.jetbrains.compose.components:components-resources": {
    "kind": "maven",
@@ -13602,12 +13644,12 @@
    "scope": "catalog",
    "licence": "Apache-2.0",
    "licence_source": "curated.maven_group_licences[org.jetbrains.compose]",
-   "note": "Compose Multiplatform (Kotlin/Wasm web build)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "maven:org.jetbrains.compose.foundation:foundation": {
    "kind": "maven",
    "declared_in": [
+    "ab_cloud-libs-shared/libs/vcard/build.gradle",
     "ab_cloud-libs-shared/libs/wallet/build.gradle",
     "ab_cloud-libs-shared/web/gradle/libs.versions.toml",
     "ac_cloud-c3-webserver/src-tauri/gen/android/app/src/main/java/com/diegonmarcos/cloudwebserver/web/build.gradle",
@@ -13618,12 +13660,12 @@
    "scope": "shipped",
    "licence": "Apache-2.0",
    "licence_source": "curated.maven_group_licences[org.jetbrains.compose]",
-   "note": "Compose Multiplatform (Kotlin/Wasm web build)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "maven:org.jetbrains.compose.material3:material3": {
    "kind": "maven",
    "declared_in": [
+    "ab_cloud-libs-shared/libs/vcard/build.gradle",
     "ab_cloud-libs-shared/libs/wallet/build.gradle",
     "ac_cloud-c3-webserver/src-tauri/gen/android/app/src/main/java/com/diegonmarcos/cloudwebserver/web/build.gradle",
     "ac_cloud-camera/shared/build.gradle",
@@ -13633,7 +13675,6 @@
    "scope": "shipped",
    "licence": "Apache-2.0",
    "licence_source": "curated.maven_group_licences[org.jetbrains.compose]",
-   "note": "Compose Multiplatform (Kotlin/Wasm web build)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "maven:org.jetbrains.compose.material:material-icons-extended": {
@@ -13646,12 +13687,12 @@
    "scope": "shipped",
    "licence": "Apache-2.0",
    "licence_source": "curated.maven_group_licences[org.jetbrains.compose]",
-   "note": "Compose Multiplatform (Kotlin/Wasm web build)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "maven:org.jetbrains.compose.runtime:runtime": {
    "kind": "maven",
    "declared_in": [
+    "ab_cloud-libs-shared/libs/vcard/build.gradle",
     "ab_cloud-libs-shared/libs/wallet/build.gradle",
     "ab_cloud-libs-shared/web/gradle/libs.versions.toml",
     "ac_cloud-c3-webserver/src-tauri/gen/android/app/src/main/java/com/diegonmarcos/cloudwebserver/web/build.gradle",
@@ -13662,7 +13703,6 @@
    "scope": "shipped",
    "licence": "Apache-2.0",
    "licence_source": "curated.maven_group_licences[org.jetbrains.compose]",
-   "note": "Compose Multiplatform (Kotlin/Wasm web build)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "maven:org.jetbrains.compose.runtime:runtime-saveable": {
@@ -13675,12 +13715,12 @@
    "scope": "shipped",
    "licence": "Apache-2.0",
    "licence_source": "curated.maven_group_licences[org.jetbrains.compose]",
-   "note": "Compose Multiplatform (Kotlin/Wasm web build)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "maven:org.jetbrains.compose.ui:ui": {
    "kind": "maven",
    "declared_in": [
+    "ab_cloud-libs-shared/libs/vcard/build.gradle",
     "ab_cloud-libs-shared/libs/wallet/build.gradle",
     "ab_cloud-libs-shared/web/gradle/libs.versions.toml",
     "ac_cloud-c3-webserver/src-tauri/gen/android/app/src/main/java/com/diegonmarcos/cloudwebserver/web/build.gradle",
@@ -13691,7 +13731,6 @@
    "scope": "shipped",
    "licence": "Apache-2.0",
    "licence_source": "curated.maven_group_licences[org.jetbrains.compose]",
-   "note": "Compose Multiplatform (Kotlin/Wasm web build)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "maven:org.jetbrains.compose.ui:ui-test": {
@@ -13703,7 +13742,6 @@
    "scope": "catalog",
    "licence": "Apache-2.0",
    "licence_source": "curated.maven_group_licences[org.jetbrains.compose]",
-   "note": "Compose Multiplatform (Kotlin/Wasm web build)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
   },
   "maven:org.jetbrains.compose:compose-gradle-plugin": {
@@ -13716,7 +13754,6 @@
    "scope": "build",
    "licence": "Apache-2.0",
    "licence_source": "curated.maven_group_licences[org.jetbrains.compose]",
-   "note": "Compose Multiplatform (Kotlin/Wasm web build)",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)",
    "within_upstream_module": "nix-on-droid"
   },
@@ -13808,11 +13845,12 @@
   "maven:org.jetbrains.kotlin:kotlin-test-junit": {
    "kind": "maven",
    "declared_in": [
+    "ab_cloud-libs-shared/libs/chat/build.gradle",
     "ab_cloud-libs-shared/libs/clock-tools/core/build.gradle",
     "ab_cloud-libs-shared/libs/news-core/build.gradle"
    ],
-   "scope": "test",
    "version": "2.3.20",
+   "scope": "test",
    "licence": "Apache-2.0",
    "licence_source": "curated.maven_group_licences[org.jetbrains.kotlin]",
    "transitive": "not resolved (needs a Gradle/npm resolution; see script docstring)"
@@ -13840,6 +13878,7 @@
     "ab_cloud-libs-shared/libs/adb-shell-core/build.gradle",
     "ab_cloud-libs-shared/libs/auth/build.gradle",
     "ab_cloud-libs-shared/libs/bluetooth/build.gradle",
+    "ab_cloud-libs-shared/libs/c3-stores/build.gradle",
     "ab_cloud-libs-shared/libs/canvas-play/build.gradle",
     "ab_cloud-libs-shared/libs/clock-tools/build.gradle",
     "ab_cloud-libs-shared/libs/file-editor/build.gradle",
@@ -13868,7 +13907,6 @@
     "ac_cloud-canvas/app/build.gradle",
     "ac_cloud-drive/app/build.gradle",
     "ac_cloud-gallery/gradle/libs.versions.toml",
-    "ac_cloud-kg-store/app/build.gradle",
     "ac_cloud-myterminal/hub/build.gradle",
     "ac_cloud-notes/packages/frontend/apps/android/App/gradle/libs.versions.toml",
     "ac_cloud-search/app/build.gradle",
@@ -13895,6 +13933,7 @@
     "ab_cloud-libs-shared/libs/fleet-endpoints/build.gradle",
     "ab_cloud-libs-shared/libs/maps/build.gradle",
     "ab_cloud-libs-shared/libs/ui-nav-bars/build.gradle",
+    "ab_cloud-libs-shared/libs/vcard/build.gradle",
     "ab_cloud-libs-shared/libs/wallet/build.gradle",
     "ac_cloud-browser/app/build.gradle",
     "ac_cloud-c3-webserver/src-tauri/gen/android/app/src/main/java/com/diegonmarcos/cloudwebserver/web/build.gradle",
@@ -13973,6 +14012,7 @@
   "maven:org.jetbrains.kotlinx:kotlinx-serialization-json": {
    "kind": "maven",
    "declared_in": [
+    "ab_cloud-libs-shared/libs/c3-stores/build.gradle",
     "ab_cloud-libs-shared/libs/clock-tools/core/build.gradle",
     "ab_cloud-libs-shared/libs/decisions/build.gradle",
     "ab_cloud-libs-shared/libs/editor-core/build.gradle",
@@ -13989,6 +14029,7 @@
     "ab_cloud-libs-shared/libs/platform/build.gradle",
     "ab_cloud-libs-shared/libs/rclone/build.gradle",
     "ab_cloud-libs-shared/libs/updater/build.gradle",
+    "ab_cloud-libs-shared/libs/vcard/build.gradle",
     "ab_cloud-libs-shared/libs/wallet/build.gradle",
     "ab_cloud-libs-shared/web/gradle/libs.versions.toml",
     "ac_cloud-browser/app/build.gradle",
@@ -14042,7 +14083,6 @@
     "ab_cloud-libs-shared/libs/adb-grants/build.gradle",
     "ab_cloud-libs-shared/libs/adb-readiness/build.gradle",
     "ab_cloud-libs-shared/libs/adb-shell-core/build.gradle",
-    "ab_cloud-libs-shared/libs/ai-usage/build.gradle",
     "ab_cloud-libs-shared/libs/ai/build.gradle",
     "ab_cloud-libs-shared/libs/analytics-sink/build.gradle",
     "ab_cloud-libs-shared/libs/apify/build.gradle",
@@ -14097,7 +14137,6 @@
     "ac_cloud-drive/app/build.gradle",
     "ac_cloud-gallery/app/build.gradle.kts",
     "ac_cloud-keyboard/app/build.gradle",
-    "ac_cloud-kg-store/app/build.gradle",
     "ac_cloud-mail/app/build.gradle.kts",
     "ac_cloud-nav/app/build.gradle",
     "ac_cloud-search/app/build.gradle",
@@ -14349,7 +14388,6 @@
     "ac_cloud-dialer/app/build.gradle.kts",
     "ac_cloud-drive/app/build.gradle",
     "ac_cloud-inbox/app/build.gradle",
-    "ac_cloud-kg-store/app/build.gradle",
     "ac_cloud-mail/gradle/libs.versions.toml",
     "ac_cloud-matrix/gradle/libs.versions.toml",
     "ac_cloud-me/app/build.gradle",

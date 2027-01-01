@@ -481,7 +481,8 @@
     },
     {
      "label": "Servicio militar / Military",
-     "value": "Teniente"
+     "value": "Teniente",
+     "append": "idFields.es.militaryId"
     },
     {
      "label": "DNI / NIE",
@@ -534,7 +535,7 @@
        "value": "PADRE / MADRE"
       },
       {
-       "label": "Domicilio ES",
+       "label": "Domicilio ES · padrón",
        "from": "idFields.es.address",
        "value": "Calle 00, Ciudad"
       },
@@ -542,6 +543,41 @@
        "label": "Municipio",
        "from": "idFields.es.municipality",
        "value": "Ciudad · Provincia"
+      },
+      {
+       "label": "Alta padrón",
+       "from": "idFields.es.padronSince",
+       "value": "DD MM YYYY"
+      }
+     ]
+    },
+    {
+     "title": "RESIDENCIA · DE",
+     "fields": [
+      {
+       "label": "Wohnsitz · Anmeldung",
+       "from": "idFields.es.residenceAddress",
+       "value": "Straße 00, Berlin"
+      },
+      {
+       "label": "Angemeldet seit",
+       "from": "idFields.es.anmeldungDate",
+       "value": "DD MM YYYY"
+      },
+      {
+       "label": "Steuer-ID",
+       "from": "idFields.es.steuerId",
+       "value": "00 000 000 000"
+      },
+      {
+       "label": "Sozialvers.-Nr.",
+       "from": "idFields.es.svNumber",
+       "value": "00 000000 X 000"
+      },
+      {
+       "label": "Krankenkasse",
+       "from": "idFields.es.kvnr",
+       "value": "KVNR X000000000"
       }
      ]
     },
@@ -636,31 +672,46 @@
        "label": "NIF",
        "from": "idFields.es.nif",
        "value": "00000000X"
+      },
+      {
+       "label": "EHIC · TSE",
+       "from": "idFields.es.ehic",
+       "value": "80724 0000000000"
+      },
+      {
+       "label": "EHIC validez",
+       "from": "idFields.es.ehicExpiry",
+       "value": "MM/YY"
+      },
+      {
+       "label": "COVID cert",
+       "from": "idFields.es.covidCert",
+       "value": "V · 0 doses · YYYY"
       }
      ]
     },
     {
-     "title": "RESIDENCIA · DE",
+     "title": "EDUCACIÓN",
      "fields": [
       {
-       "label": "Wohnsitz / Address",
-       "from": "idFields.es.residenceAddress",
-       "value": "Straße 00, Berlin"
+       "label": "Título",
+       "from": "idFields.es.degree",
+       "value": "Título"
       },
       {
-       "label": "Steuer-ID",
-       "from": "idFields.es.steuerId",
-       "value": "00 000 000 000"
+       "label": "Universidad",
+       "from": "idFields.es.university",
+       "value": "Universidad · año"
       },
       {
-       "label": "Sozialvers.-Nr.",
-       "from": "idFields.es.svNumber",
-       "value": "00 000000 X 000"
+       "label": "Homologación ES",
+       "from": "idFields.es.homologation",
+       "value": "Nº · DD MM YYYY"
       },
       {
-       "label": "Krankenkasse",
-       "from": "idFields.es.kvnr",
-       "value": "KVNR X000000000"
+       "label": "École 42",
+       "from": "idFields.es.school42",
+       "value": "Ciudad · cursus"
       }
      ]
     },
@@ -712,6 +763,53 @@
     {
      "from": "idFields.es.mrz3",
      "value": "APELLIDOS<<NOMBRE<<<<<<<"
+    }
+   ],
+   "docs": [
+    {
+     "label": "Verificar",
+     "from": "idFields.es.docVerify",
+     "value": "URL"
+    },
+    {
+     "label": "Nacimiento",
+     "from": "idFields.es.docBirth",
+     "value": "URL"
+    },
+    {
+     "label": "Pasaporte",
+     "from": "idFields.es.docPassport",
+     "value": "URL"
+    },
+    {
+     "label": "Conducir",
+     "from": "idFields.es.docLicence",
+     "value": "URL"
+    },
+    {
+     "label": "Náutica",
+     "from": "idFields.es.docBoat",
+     "value": "URL"
+    },
+    {
+     "label": "Sanidad",
+     "from": "idFields.es.docHealth",
+     "value": "URL"
+    },
+    {
+     "label": "EHIC",
+     "from": "idFields.es.docEhic",
+     "value": "URL"
+    },
+    {
+     "label": "Anmeldung",
+     "from": "idFields.es.docAnmeldung",
+     "value": "URL"
+    },
+    {
+     "label": "Título",
+     "from": "idFields.es.docDegree",
+     "value": "URL"
     }
    ]
   },
@@ -795,7 +893,8 @@
     },
     {
      "label": "Reservista",
-     "value": "Tenente"
+     "value": "Tenente",
+     "append": "idFields.br.reservista"
     }
    ],
    "back": [
@@ -920,6 +1019,36 @@
        "label": "Tipo sanguíneo",
        "from": "idFields.br.bloodType",
        "value": "X+"
+      },
+      {
+       "label": "CIVP · febre amarela",
+       "from": "idFields.br.civp",
+       "value": "DD/MM/AAAA"
+      }
+     ]
+    },
+    {
+     "title": "EDUCAÇÃO · PROFISSÃO",
+     "fields": [
+      {
+       "label": "Graduação",
+       "from": "idFields.br.degree",
+       "value": "Curso"
+      },
+      {
+       "label": "Instituição",
+       "from": "idFields.br.university",
+       "value": "Universidade · ano"
+      },
+      {
+       "label": "CREA / CONFEA",
+       "from": "idFields.br.crea",
+       "value": "Nº 0000000000 · UF"
+      },
+      {
+       "label": "Diploma · apostila",
+       "from": "idFields.br.diploma",
+       "value": "Nº · DD/MM/AAAA"
       }
      ]
     },
@@ -971,6 +1100,53 @@
     {
      "from": "idFields.br.mrz3",
      "value": "SOBRENOME<<NOME<<<<<<<"
+    }
+   ],
+   "docs": [
+    {
+     "label": "Verificar",
+     "from": "idFields.br.docVerify",
+     "value": "URL"
+    },
+    {
+     "label": "Certidão",
+     "from": "idFields.br.docBirth",
+     "value": "URL"
+    },
+    {
+     "label": "Passaporte",
+     "from": "idFields.br.docPassport",
+     "value": "URL"
+    },
+    {
+     "label": "CNH",
+     "from": "idFields.br.docLicence",
+     "value": "URL"
+    },
+    {
+     "label": "Eleitor",
+     "from": "idFields.br.docVoter",
+     "value": "URL"
+    },
+    {
+     "label": "SUS",
+     "from": "idFields.br.docHealth",
+     "value": "URL"
+    },
+    {
+     "label": "Reservista",
+     "from": "idFields.br.docReservist",
+     "value": "URL"
+    },
+    {
+     "label": "CIVP",
+     "from": "idFields.br.docCivp",
+     "value": "URL"
+    },
+    {
+     "label": "Diploma",
+     "from": "idFields.br.docDegree",
+     "value": "URL"
     }
    ]
   }

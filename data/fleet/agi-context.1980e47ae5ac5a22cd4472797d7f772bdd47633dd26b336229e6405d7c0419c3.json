@@ -4602,18 +4602,9 @@
  ],
  "mirror_sync": {
   "checked": 48,
-  "in_sync": 40,
+  "in_sync": 48,
   "total": 63,
-  "drifted": [
-   "lecole-42_back-algo",
-   "lecole-42_back-graphic",
-   "lecole-42_back-system",
-   "lecole-42_ops-mylibs",
-   "lecole-42_ml-agentic",
-   "lecole-42_ml-datascience",
-   "lecole-42_ml-machinelearning",
-   "lecole-42_cyber-cyberwarfare"
-  ],
-  "checked_at": "2027-01-01T08:53:27Z"
+  "drifted": [],
+  "checked_at": "2027-01-01T17:43:43Z"
  }
 }

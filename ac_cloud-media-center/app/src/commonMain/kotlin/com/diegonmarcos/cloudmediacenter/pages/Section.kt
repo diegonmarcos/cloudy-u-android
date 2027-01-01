@@ -4,7 +4,7 @@ package com.diegonmarcos.cloudmediacenter.pages
 class Section(
     val sub: String,
     val hint: String,
-    val chips: List<Chip>,
+    val chips: List<SectionChip>,
     val blocks: (Query) -> List<Block>,
     val movie: (String) -> MovieDetail? = { null },
 )
@@ -17,7 +17,7 @@ val DATA_FILES = mapOf(
 
 private const val IMDB = "https://www.imdb.com/title/"
 
-private fun chips(names: List<String>) = names.map { Chip(it, it) }
+private fun chips(names: List<String>) = names.map { SectionChip(it, it) }
 
 fun section(tab: String, text: String): Section = when (tab) {
     "music" -> PageJson.decodeFromString(MusicData.serializer(), text).let { d ->
@@ -44,7 +44,7 @@ fun section(tab: String, text: String): Section = when (tab) {
     }
     "movies" -> PageJson.decodeFromString(MoviesData.serializer(), text).let { d ->
         Section(
-            plural(d.movies.size, "title"), "Search title, genre, director", d.shelves.map { Chip(it.id, it.name) },
+            plural(d.movies.size, "title"), "Search title, genre, director", d.shelves.map { SectionChip(it.id, it.name) },
             { movieBlocks(d, it) }, { id -> d.movies[id]?.let { movieDetail(d.imdb, it) } },
         )
     }

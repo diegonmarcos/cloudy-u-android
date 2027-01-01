@@ -38,7 +38,7 @@ data class PostView(
     val url: String,
 )
 
-data class Chip(val id: String, val label: String)
+data class SectionChip(val id: String, val label: String)
 
 /** The search box, the chosen chip and the open music playlist. */
 data class Query(val q: String = "", val section: String = "", val playlist: String = "")

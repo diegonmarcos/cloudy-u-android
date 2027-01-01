@@ -61,14 +61,14 @@ fun LazyListScope.blockItems(blocks: List<Block>, taps: Taps) {
             is Block.Cards -> if (block.shelf) {
                 item {
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        items(block.cards) { CardView(it, block.shape, taps, Modifier.width(128.dp)) }
+                        items(block.cards) { CardTile(it, block.shape, taps, Modifier.width(128.dp)) }
                     }
                 }
             } else {
                 val columns = if (block.shape == Shape.POSTER) POSTER_COLUMNS else COLUMNS
                 items(block.cards.chunked(columns)) { row ->
                     Row(Modifier.padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        row.forEach { CardView(it, block.shape, taps, Modifier.weight(1f)) }
+                        row.forEach { CardTile(it, block.shape, taps, Modifier.weight(1f)) }
                         repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
@@ -93,7 +93,7 @@ fun SectionTitle(text: String) {
 }
 
 @Composable
-private fun CardView(card: Card, shape: Shape, taps: Taps, modifier: Modifier) {
+private fun CardTile(card: Card, shape: Shape, taps: Taps, modifier: Modifier) {
     val tap = {
         when {
             card.playlist.isNotEmpty() -> taps.playlist(card.playlist)

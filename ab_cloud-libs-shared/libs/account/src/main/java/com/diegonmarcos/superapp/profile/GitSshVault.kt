@@ -135,7 +135,7 @@ object GitSshVault {
             val commit = walk.parseCommit(head)
             lastHead = head.name to java.time.Instant.ofEpochSecond(commit.commitTime.toLong()).toString() // #2080 the Active source card
             val tree = commit.tree
-            val walker = TreeWalk.forPath(repository, path, tree)
+            val walker = (TreeWalk.forPath(repository, path, tree) ?: ForgeClient.renamed(path)?.let { TreeWalk.forPath(repository, it, tree) })
                 ?: return failed(
                     ConfigSyncClient.Kind.NOT_FOUND,
                     "Cloned ${AuthDeclaration.configSource.gitRepo}@$ref, but it has no file at '$path'. " +

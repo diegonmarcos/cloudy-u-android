@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -81,6 +82,7 @@ data class IdFace(
     val title: String, val subtitle: String, val accent: Long, val stripe: List<Long>, val flags: List<String>, val signature: String,
     val front: List<IdField>, val back: List<IdColumn>, val micro: String, val frontMap: List<IdMapLayer>, val backMap: List<IdMapLayer>,
     val residence: String, val blood: String, val mrz: List<String>,
+    val docs: List<IdField>,   // a document's name to the address of its file in the private vault: a code each
 )
 
 private fun JsonElement?.obj() = this as? JsonObject ?: JsonObject(emptyMap())
@@ -140,11 +142,14 @@ fun VCards.ids(declaration: String, dataset: String?): List<VCard> {
                     val value = if (from.isEmpty()) "" else served(from)
                     val mock = from.isNotEmpty() && value.isBlank()
                     if (mock && held) return@mapNotNull null
-                    IdField(f["label"].text() + if (mock) " · MOCK" else "", value.ifBlank { f["value"].text() }, f["wide"].text() == "true", from.startsWith("ids."))
+                    // `append`: a private part of a public value (the military number after the rank)
+                    val shown = listOf(value.ifBlank { f["value"].text() }, served(f["append"].text())).filter { it.isNotBlank() }.joinToString(" · ")
+                    IdField(f["label"].text() + if (mock) " · MOCK" else "", shown, f["wide"].text() == "true", from.startsWith("ids."))
                 },
                 // the visas stand before the last column, the contact, as on the mocks
                 back = columnsHeld.dropLast(1) + visas(c["visaTitle"].text(), c["permanent"].list(), c["passport"].text(), root["visas"].obj()) + columnsHeld.takeLast(1),
                 residence = residence, blood = served(c["blood"].obj()["from"].text()), mrz = c["mrz"].list().map { served(it.obj()["from"].text()) }.filter { it.isNotBlank() },
+                docs = c["docs"].list().map { it.obj() }.map { IdField(it["label"].text(), served(it["from"].text())) }.filter { it.value.isNotBlank() },
                 micro = c["micro"].text(), frontMap = map(c["frontMap"].text()), backMap = map(c["backMap"].text()),
             ),
         )
@@ -305,40 +310,44 @@ private fun Silhouette(modifier: Modifier, alpha: Float = 1f) {
     }
 }
 
-/** The back: chip, download-all, the card's own codes (real ones only), then the declared columns two to a row. */
+/** The back: chip, download-all, the card's document codes in one row, then every declared column side by side, as on the mocks. */
 @Composable
 internal fun IdBack(card: VCard, face: IdFace, onCode: (VCardCode) -> Unit, onDownload: () -> Unit) {
-    val all = remember(card) { codes(card) }
+    val documents = remember(card) { codes(card).filter { it.section == "document" } }
     Box(Modifier.fillMaxSize()) {
         Print(face, face.backMap)
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp)) {
-            Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                Box(Modifier.size(34.dp, 27.dp).clip(RoundedCornerShape(5.dp)).background(Brush.linearGradient(listOf(Color(0xFFC79A3E), Color(0xFFF6DC90), Color(0xFFB88A32)))))
+        Column(Modifier.fillMaxSize().padding(8.dp)) {
+            Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                Box(Modifier.size(30.dp, 24.dp).clip(RoundedCornerShape(5.dp)).background(Brush.linearGradient(listOf(Color(0xFFC79A3E), Color(0xFFF6DC90), Color(0xFFB88A32)))))
                 Box(
-                    Modifier.size(24.dp).clip(CircleShape).background(Color.White).clickable { onDownload() }.semantics { contentDescription = "Download all" }.testTag("vcard:${card.id}:download-all"),
+                    Modifier.size(20.dp).clip(CircleShape).background(Color.White).clickable { onDownload() }.semantics { contentDescription = "Download all" }.testTag("vcard:${card.id}:download-all"),
                     contentAlignment = Alignment.Center,
-                ) { Text("⤓", color = Color(face.accent), fontSize = 15.sp, lineHeight = 17.sp, fontWeight = FontWeight.Bold) }
-                Spacer(Modifier.weight(1f))
-                all.forEach { code ->
-                    Column(Modifier.width(44.dp).clip(RoundedCornerShape(5.dp)).background(Color.White).clickable { onCode(code) }.padding(2.dp).testTag("vcard:${card.id}:${code.file}"), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Qr(code.value, code.label, Modifier.size(40.dp))
-                        Text(code.label, color = Faded, fontSize = 6.sp, lineHeight = 7.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-            }
-            face.back.chunked(2).forEach { pair ->
-                Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    pair.forEach { column ->
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text(column.title, color = Color(face.accent), fontSize = 7.sp, lineHeight = 9.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp)
-                            Box(Modifier.fillMaxWidth().height(1.dp).background(Color(face.accent).copy(alpha = 0.27f)))
-                            column.fields.forEach { Field(it, small = true) }
+                ) { Text("⤓", color = Color(face.accent), fontSize = 13.sp, lineHeight = 15.sp, fontWeight = FontWeight.Bold) }
+                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.End)) {
+                    documents.forEach { code ->
+                        Column(Modifier.weight(1f, fill = false).widthIn(max = 32.dp).clip(RoundedCornerShape(4.dp)).background(Color.White).clickable { onCode(code) }.padding(1.dp).testTag("vcard:${card.id}:${code.file}"), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Qr(code.value, code.label, Modifier.fillMaxWidth().aspectRatio(1f))
+                            Text(code.label, color = Faded, fontSize = 4.5.sp, lineHeight = 5.5.sp, maxLines = 1, softWrap = false)
                         }
                     }
-                    if (pair.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
-            face.mrz.forEach { Text(it, color = Ink, fontSize = 7.sp, lineHeight = 9.sp, fontFamily = FontFamily.Monospace, maxLines = 1, softWrap = false) }
+            // the room left between the codes and the MRZ; it scrolls only if a value is far longer than the mock's
+            Row(Modifier.weight(1f).fillMaxWidth().padding(top = 4.dp).verticalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                face.back.forEach { column ->
+                    Column(Modifier.weight(1f).testTag("idcard:column:${column.title}"), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                        Text(column.title, color = Color(face.accent), fontSize = 4.5.sp, lineHeight = 5.5.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2)
+                        Box(Modifier.fillMaxWidth().height(1.dp).background(Color(face.accent).copy(alpha = 0.27f)))
+                        column.fields.forEach {
+                            Column {
+                                Text(it.label.uppercase(), color = Faded, fontSize = 3.8.sp, lineHeight = 4.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 2)
+                                Text(it.value, color = Ink, fontSize = 5.sp, lineHeight = 6.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                    }
+                }
+            }
+            face.mrz.forEach { Text(it, color = Ink, fontSize = 7.sp, lineHeight = 8.sp, fontFamily = FontFamily.Monospace, maxLines = 1, softWrap = false) }
         }
     }
 }

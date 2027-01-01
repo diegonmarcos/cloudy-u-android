@@ -90,6 +90,20 @@ class ForgeClient(val forge: Forge, private val token: String, private val http:
 
     /** GET one file: its decoded text and blob sha; [Result.Failed] with status 404 when absent. */
     fun get(path: String, ref: String): Result<File> {
+        val r = getAt(path, ref)
+        val moved = renamed(path)
+        if (moved == null || r !is Result.Failed || r.status != 404) return r
+        return getAt(moved, ref).takeIf { it is Result.Ok } ?: r
+    }
+
+    /** #2517 where a write or delete of [path] goes: under Secrets/ once the vault has that folder, as declared until then. */
+    private fun live(path: String, ref: String): String {
+        val moved = renamed(path) ?: return path
+        val (status, body) = exchange("GET", forge.contents("Secrets") + refQuery(ref), null) ?: return path
+        return if (status == 200 && body.trimStart().startsWith("[")) moved else path
+    }
+
+    private fun getAt(path: String, ref: String): Result<File> {
         if (token.isBlank()) return Result.Failed(0, "no credential for forge '${forge.id}'")
         if (forge.repo == null) return Result.Failed(0, "forge '${forge.id}' declares no repo")
         val (status, body) = exchange("GET", forge.contents(path) + refQuery(ref), null) ?: return Result.Failed(0, "network error")
@@ -142,7 +156,9 @@ class ForgeClient(val forge: Forge, private val token: String, private val http:
     fun list(dir: String, ref: String): Result<List<Entry>> {
         if (token.isBlank()) return Result.Failed(0, "no credential for forge '${forge.id}'")
         if (forge.repo == null) return Result.Failed(0, "forge '${forge.id}' declares no repo")
-        val (status, body) = exchange("GET", forge.contents(dir) + refQuery(ref), null) ?: return Result.Failed(0, "network error")
+        var (status, body) = exchange("GET", forge.contents(dir) + refQuery(ref), null) ?: return Result.Failed(0, "network error")
+        val moved = renamed(dir)
+        if (status == 404 && moved != null) exchange("GET", forge.contents(moved) + refQuery(ref), null)?.let { status = it.first; body = it.second }
         if (status == 404) return Result.Ok(emptyList())
         if (status != 200) return Result.Failed(status, reason(status, body, dir))
         val arr = runCatching { JSONArray(body) }.getOrNull() ?: return Result.Failed(status, "not a folder")
@@ -155,6 +171,9 @@ class ForgeClient(val forge: Forge, private val token: String, private val http:
     data class OwnRepo(val name: String, val branch: String, val updated: String, val owner: String = "", val isPrivate: Boolean = false)
 
     companion object {
+        /** #2517 the vault's Shared/ is becoming Secrets/: the other name of a declared [path], or null when it is not under Shared/. */
+        fun renamed(path: String): String? = if (path.startsWith("Shared/")) "Secrets/" + path.removePrefix("Shared/") else null
+
         /** Pure: the owner's repos out of a `/user/repos` answer (GitHub and Gitea share the shape: name, default_branch, updated_at, private, owner.login); not an array = empty. */
         fun parseOwnRepos(body: String): List<OwnRepo> {
             val arr = runCatching { JSONArray(body) }.getOrNull() ?: return emptyList()
@@ -200,13 +219,14 @@ class ForgeClient(val forge: Forge, private val token: String, private val http:
     fun put(path: String, text: String, sha: String?, message: String, branch: String): Result<String> {
         if (token.isBlank()) return Result.Failed(0, "no credential for forge '${forge.id}'")
         if (forge.repo == null) return Result.Failed(0, "forge '${forge.id}' declares no repo")
-        val first = putOnce(path, text, sha, message, branch)
+        val at = live(path, branch)
+        val first = putOnce(at, text, sha, message, branch)
         if (first !is Result.Failed || (first.status != 409 && first.status != 422)) return first
-        val fresh = when (val g = get(path, branch)) {
+        val fresh = when (val g = getAt(at, branch)) {
             is Result.Ok -> g.value.sha
             is Result.Failed -> if (g.status == 404) null else return Result.Failed(first.status, "stale sha, and the refetch failed: ${g.reason}")
         }
-        return when (val again = putOnce(path, text, fresh, message, branch)) {
+        return when (val again = putOnce(at, text, fresh, message, branch)) {
             is Result.Failed -> Result.Failed(again.status, "the file changed on the server twice in a row (${again.status}) — fetch again: ${again.reason}")
             else -> again
         }
@@ -221,7 +241,7 @@ class ForgeClient(val forge: Forge, private val token: String, private val http:
         if (token.isBlank()) return Result.Failed(0, "no credential for forge '${forge.id}'")
         if (forge.repo == null) return Result.Failed(0, "forge '${forge.id}' declares no repo")
         val body = JSONObject().put("message", message).put("sha", sha).put("branch", branch)
-        val (status, resp) = exchange("DELETE", forge.contents(path), body.toString()) ?: return Result.Failed(0, "network error")
+        val (status, resp) = exchange("DELETE", forge.contents(live(path, branch)), body.toString()) ?: return Result.Failed(0, "network error")
         if (status != 200) return Result.Failed(status, reason(status, resp, path))
         return Result.Ok(Unit)
     }

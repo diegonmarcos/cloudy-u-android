@@ -11,6 +11,12 @@ on:
       - "ac_cloud-media-center/gradle.properties"
       - "ac_cloud-media-center/build.json"
       - "ab_cloud-libs-shared/build-logic/**"
+      - "ab_cloud-libs-shared/libs/platform/**"
+      - "ab_cloud-libs-shared/libs/ui-kit/**"
+      - "ab_cloud-libs-shared/libs/web-core/**"
+      - "ab_cloud-libs-shared/libs/location-client/**"
+      - "ab_cloud-libs-shared/libs/core/**"
+      - "ac_cloud-media-center/web/data/**"
       - "1_cicd/src/cicd/media-center-kmp-compile.yml"
   workflow_dispatch:
 permissions:
