@@ -12,8 +12,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import com.diegonmarcos.superapp.vcard.VCardView
 import com.diegonmarcos.superapp.vcard.VCards
 import com.diegonmarcos.superapp.vcard.ids
@@ -31,8 +31,9 @@ internal fun WalletVcardsTab() {
     val env = LocalWalletEnv.current
     val served by env.qrManifest()
     val cards = remember(served) { if (env.vcardsJson.isBlank()) emptyList() else VCards.parse(env.vcardsJson, served?.text) + VCards.ids(env.vcardsJson, served?.text) }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        cards.forEach {
+    // lazy: only the cards on screen exist (their codes, prints and rows), the memory budget of the emulator run
+    LazyColumn(Modifier.fillMaxSize()) {
+        items(cards, key = { it.id }) {
             val missing = if (it.identity == null) "Phone, address and birthday are" else "The phone is"
             VCardView(it, notice = if (served?.text == null) "$missing not served yet: from your account." else null)
         }

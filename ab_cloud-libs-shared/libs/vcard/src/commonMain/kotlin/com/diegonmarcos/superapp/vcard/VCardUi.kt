@@ -33,6 +33,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -43,6 +44,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
@@ -62,6 +66,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -72,7 +77,7 @@ import androidx.compose.ui.window.Dialog
  */
 @Composable
 fun VCardView(card: VCard, notice: String? = null, actions: VCardActions = rememberVCardActions()) {
-    var flipped by remember(card.id) { mutableStateOf(false) }
+    var flipped by rememberSaveable(card.id) { mutableStateOf(false) }   // kept while a lazy list drops the card
     var full by remember(card.id) { mutableStateOf<VCardCode?>(null) }
     var note by remember(card.id) { mutableStateOf<String?>(null) }
     var exporting by remember(card.id) { mutableStateOf(false) }
@@ -267,14 +272,22 @@ private fun Back(card: VCard, onCode: (VCardCode) -> Unit, onCopy: (VCardCode) -
     }
 }
 
-/** Black on white with the four-module quiet zone. */
+/** Black on white with the four-module quiet zone: one bitmap of a pixel per module, scaled up unfiltered (not a draw op per module). */
 @Composable
 internal fun Qr(value: String, label: String, modifier: Modifier) {
-    val m = remember(value) { QrCode.matrix(value) }
+    val bitmap = remember(value) { modules(QrCode.matrix(value)) }
     Canvas(modifier.background(Color.White).semantics { contentDescription = "QR code: $label" }) {
-        val cell = size.minDimension / (m.size + 8)
-        for (y in m.indices) for (x in m[y].indices) if (m[y][x]) drawRect(Color.Black, Offset((x + 4) * cell, (y + 4) * cell), Size(cell + 0.5f, cell + 0.5f))
+        val side = size.minDimension.toInt()
+        drawImage(bitmap, dstSize = IntSize(side, side), filterQuality = FilterQuality.None)
     }
+}
+
+private fun modules(m: Array<BooleanArray>): ImageBitmap {
+    val bitmap = ImageBitmap(m.size + 8, m.size + 8)
+    val canvas = androidx.compose.ui.graphics.Canvas(bitmap)
+    val ink = Paint().apply { color = Color.Black; isAntiAlias = false }
+    for (y in m.indices) for (x in m[y].indices) if (m[y][x]) canvas.drawRect(x + 4f, y + 4f, x + 5f, y + 5f, ink)
+    return bitmap
 }
 
 @Composable

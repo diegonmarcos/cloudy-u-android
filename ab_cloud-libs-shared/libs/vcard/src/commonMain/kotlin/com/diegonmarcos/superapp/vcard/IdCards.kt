@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
@@ -138,12 +139,15 @@ private fun Print(face: IdFace, map: String, fill: Boolean) {
     val outline = remember(map) { PathParser().parsePathString(map).toPath() }
     val accent = Color(face.accent)
     val sheen by rememberInfiniteTransition().animateFloat(0f, 1f, infiniteRepeatable(tween(3000, easing = LinearEasing), RepeatMode.Reverse))
-    Canvas(Modifier.fillMaxSize()) {
+    // a layer of its own: the outline and guilloche are recorded once, not again at every frame of the sheen above them
+    Canvas(Modifier.fillMaxSize().graphicsLayer {}) {
         val fit = if (fill) maxOf(size.width / 600f, size.height / 400f) else minOf(size.width / 600f, size.height / 400f)
         translate((size.width - 600f * fit) / 2f, (size.height - 400f * fit) / 2f) {
             scale(fit, fit, Offset.Zero) { drawPath(outline, accent, alpha = 0.13f); drawPath(outline, Faded, alpha = 0.13f, style = Stroke(1.5f)) }
         }
         scale(size.width / 856f, size.height / 540f, Offset.Zero) { guilloche(accent) }
+    }
+    Canvas(Modifier.fillMaxSize()) {
         val at = size.width * (2f * sheen - 0.5f)
         drawRect(
             Brush.linearGradient(
