@@ -1,5 +1,7 @@
 package com.diegonmarcos.cloudsuperintel.ui
 
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -212,6 +214,10 @@ internal fun DenseTable(
     groupOf: (Int) -> String? = { null },
     /** #2336 what the `action` column draws for row i (buttons) instead of text. */
     action: (@Composable (Int, Modifier) -> Unit)? = null,
+    /** #2524 a status dot before a cell's text (null = none). */
+    dot: (Int, String) -> androidx.compose.ui.graphics.Color? = { _, _ -> null },
+    /** #2524 a column's own text and background colours (null = the theme's). */
+    tint: (String) -> Pair<androidx.compose.ui.graphics.Color, androidx.compose.ui.graphics.Color>? = { null },
 ) {
     val c = theme.colors
     val t = theme.type
@@ -234,14 +240,17 @@ internal fun DenseTable(
                 ) {
                     cols.forEach { col ->
                         if (col == "action" && action != null) action(i, Modifier.width(width(col)))
-                        else Text(
+                        else Row(Modifier.width(width(col)).background(tint(col)?.second ?: androidx.compose.ui.graphics.Color.Transparent), verticalAlignment = Alignment.CenterVertically) {
+                          dot(i, col)?.let { Box(Modifier.padding(start = m.gap).size(7.dp).clip(CircleShape).background(it)) }
+                          Text(
                             cell(i, col),
-                            Modifier.width(width(col)).padding(horizontal = m.gap, vertical = m.small),
-                            color = if (strong(col)) c.text else c.text2,
+                            Modifier.weight(1f).padding(horizontal = m.gap, vertical = m.small),
+                            color = tint(col)?.first ?: if (strong(col)) c.text else c.text2,
                             style = t.style(t.small, if (bold(col)) FontWeight.SemiBold else FontWeight.Normal).let { if (mono(col)) it.copy(fontFamily = FontFamily.Monospace) else it },
                             maxLines = if (expanded) Int.MAX_VALUE else if (clamp2(col)) 2 else 1,
                             overflow = TextOverflow.Ellipsis,
-                        )
+                          )
+                        }
                     }
                 }
             }

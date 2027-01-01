@@ -19,6 +19,8 @@ data class OrModel(
     /** #2524 the LLM tables' columns: the pinned slug, the weights, the cache-read price and the two modality sides. */
     val canonicalSlug: String = "", val openWeight: Boolean? = null, val priceCacheRead: String? = null,
     val modalitiesIn: List<String> = emptyList(), val modalitiesOut: List<String> = emptyList(),
+    /** #2524 Artificial Analysis indices, as OpenRouter's list carries them (`benchmarks.artificial_analysis`). */
+    val intelligence: Double? = null, val coding: Double? = null,
 )
 
 /** One row of a Core's table: the model, and whether OpenRouter's live list carried it (false = only the baked snapshot's fields). */
@@ -55,6 +57,7 @@ object OpenRouterModels {
             val a = m.optJSONObject("architecture")
             val p = m.optJSONObject("pricing")
             val tp = m.optJSONObject("top_provider")
+            val aa = m.optJSONObject("benchmarks")?.optJSONObject("artificial_analysis")
             fun price(k: String): String? = p?.takeIf { it.has(k) && !it.isNull(k) }?.optString(k)?.takeIf { it.isNotBlank() }
             OrModel(
                 id = id,
@@ -71,6 +74,7 @@ object OpenRouterModels {
                 openWeight = m.takeIf { it.has("is_open_weight") && !it.isNull("is_open_weight") }?.optBoolean("is_open_weight"),
                 priceCacheRead = price("input_cache_read"),
                 modalitiesIn = a?.optJSONArray("input_modalities")?.strings().orEmpty(), modalitiesOut = a?.optJSONArray("output_modalities")?.strings().orEmpty(),
+                intelligence = aa?.num("intelligence_index"), coding = aa?.num("coding_index"),
             )
         }
     }

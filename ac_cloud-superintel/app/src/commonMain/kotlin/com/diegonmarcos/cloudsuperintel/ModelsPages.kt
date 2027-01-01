@@ -15,8 +15,8 @@ data class QuickTask(val id: String, val label: String, val blurb: String, val w
  */
 data class MlTask(val task: String, val tiers: List<String>, val models: List<String>)
 
-/** A routing rule as build.json declares it. */
-data class RoutingRule(val id: String, val text: String, val state: String)
+/** A routing rule as build.json declares it; [badge] is the word on its card. */
+data class RoutingRule(val id: String, val text: String, val state: String, val badge: String = "RULE")
 
 data class ModelsDecl(val aliases: Map<String, String>, val views: Map<String, String>, val rules: List<RoutingRule>, val quickTasks: List<QuickTask>) {
     /** A page id of before the three rows, as the page that holds it now; any other id is itself. */
@@ -32,7 +32,7 @@ data class ModelsDecl(val aliases: Map<String, String>, val views: Map<String, S
             val data = s?.optJSONObject("data")
             return ModelsDecl(
                 aliases, views,
-                data?.optJSONObject("api_providers")?.optJSONArray("routing_rules").objects().map { RoutingRule(it.getString("id"), it.getString("text"), it.getString("state")) },
+                data?.optJSONObject("api_providers")?.optJSONArray("routing_rules").objects().map { RoutingRule(it.getString("id"), it.getString("text"), it.getString("state"), it.optString("badge", "RULE")) },
                 data?.optJSONArray("quick_tasks").objects().map { QuickTask(it.getString("id"), it.getString("label"), it.getString("blurb"), it.getString("worker"), it.optLong("max_tokens")) },
             )
         }
@@ -54,22 +54,24 @@ data class ModelHealth(val uptime: Double?, val latencyMs: Double?, val throughp
 
 internal fun JSONObject.num(k: String): Double? = (opt(k) as? Number)?.toDouble()
 
-/** GET /v1/scores of the router: why a column is empty, and the scores by OpenRouter id. */
+/** GET /v1/scores of the router: the scores by OpenRouter id; a column no keyed source serves says so. */
 data class ModelScores(val aaStatus: String, val arenaStatus: String, val models: Map<String, Map<String, Double>>) {
-    /** A score cell: the number, else the router's word for why there is none. */
+    /** A score cell: the router's number, else "—" where its source answered, else [NEEDS_SOURCE]. */
     fun cell(id: String, key: String): String {
         // the router keys a model by its slug, lowercase with "." as "-"
-        models[slug(id)]?.get(key)?.let { return if (it == it.roundToLong().toDouble()) it.roundToLong().toString() else it.toString() }
+        models[slug(id)]?.get(key)?.let { return number(it) }
         val status = if (key == ARENA) arenaStatus else aaStatus
-        return if (status == "ok") "—" else status
+        return if (status == "ok") "—" else NEEDS_SOURCE
     }
 
     companion object {
         fun slug(id: String): String = id.substringAfter('/').substringBefore(':').lowercase().replace('.', '-')
 
         const val ARENA = "arena_elo"
-        const val KEY_NEEDED = "key needed"
-        val NONE = ModelScores(KEY_NEEDED, KEY_NEEDED, emptyMap())
+        const val NEEDS_SOURCE = "needs source"
+        val NONE = ModelScores(NEEDS_SOURCE, NEEDS_SOURCE, emptyMap())
+
+        fun number(v: Double): String = if (v == v.roundToLong().toDouble()) v.roundToLong().toString() else v.toString()
 
         fun parse(body: String): ModelScores? = runCatching {
             val o = JSONObject(body)
@@ -91,7 +93,7 @@ object LlmTable {
     val HEADS = mapOf(
         "name" to "Name (OpenRouter)", "api_id" to "API model id · use in calls", "slug" to "Canonical slug (pinned)", "provider" to "Provider",
         "modalities" to "In → Out", "context" to "Context", "max_out" to "Max out", "price_in" to "In /1M", "price_out" to "Out /1M",
-        "price_cache" to "Cache /1M", "weights" to "Weights", "intelligence" to "Intelligence", "coding" to "Coding", "math" to "Math",
+        "price_cache" to "Cache /1M", "weights" to "Weights", "intelligence" to "Intelligence · AA", "coding" to "Coding · AA", "math" to "Math",
         "arena" to "Arena Elo", "uptime" to "Uptime 1d", "latency" to "Latency", "tps" to "Tok/s", "hosts" to "Hosts",
     )
 
@@ -116,7 +118,10 @@ object LlmTable {
         "price_out" -> live?.priceCompletion?.let { OpenRouterModels.perMillion(it) } ?: e.price.output?.let { "$$it" } ?: "—"
         "price_cache" -> live?.priceCacheRead?.let { OpenRouterModels.perMillion(it) } ?: "—"
         "weights" -> live?.openWeight?.let { if (it) "open" else "closed" } ?: "—"
-        "intelligence", "coding", "math" -> scores.cell(e.id, col)
+        // Intelligence and Coding come with OpenRouter's own list; the router's keyed source only fills what it lacks.
+        "intelligence", "coding" -> (if (col == "coding") live?.coding else live?.intelligence)?.let { ModelScores.number(it) }
+            ?: scores.cell(e.id, col).let { if (it == ModelScores.NEEDS_SOURCE) "—" else it }
+        "math" -> scores.cell(e.id, col)
         "arena" -> scores.cell(e.id, ModelScores.ARENA)
         "uptime" -> health?.uptime?.let { one(it) + "%" } ?: "—"
         "latency" -> health?.latencyMs?.let { one(it / 1000) + " s" } ?: "—"
@@ -130,12 +135,20 @@ object LlmTable {
 data class Call(
     val ts: Long, val service: String, val purpose: String, val route: String, val provider: String, val model: String,
     val tokensIn: Long, val tokensOut: Long, val costUsd: Double, val latencyMs: Long, val status: String,
+    /** The routing rule the router applied, and the models that failed before [model] with their codes (empty = none). */
+    val rule: String = "", val fallbackFrom: String = "", val fallbackCode: String = "",
 ) {
     val ok: Boolean get() = status == "ok"
-    val private: Boolean get() = provider == "local"
+    val private: Boolean get() = provider == "local" || rule == "private"
+    val fallback: Boolean get() = fallbackCode.isNotEmpty()
+    val modelPath: String get() = if (fallback) "$fallbackFrom → $model" else model
+    val result: String get() = if (!fallback) status else if (ok) "fallback ($fallbackCode)" else "$status after fallback ($fallbackCode)"
 }
 
-data class Activity(val calls: List<Call>, val monthlyCapUsd: Double?) {
+/** The router's monthly-cap alert as it reports it. */
+data class CapAlert(val atPct: Double, val configured: Boolean, val sentAt: Long?)
+
+data class Activity(val calls: List<Call>, val monthlyCapUsd: Double?, val alert: CapAlert? = null) {
     fun last24h(nowMs: Long): List<Call> = calls.filter { it.ts * 1000 >= nowMs - 86_400_000L }
 
     companion object {
@@ -145,9 +158,11 @@ data class Activity(val calls: List<Call>, val monthlyCapUsd: Double?) {
             Activity(
                 (0 until d.length()).map { d.getJSONObject(it) }.map {
                     Call(it.optLong("ts"), it.optString("service"), it.optString("purpose"), it.optString("route"), it.optString("provider"), it.optString("model"),
-                        it.optLong("prompt_tokens"), it.optLong("completion_tokens"), it.num("cost_usd") ?: 0.0, it.optLong("latency_ms"), it.optString("status"))
+                        it.optLong("prompt_tokens"), it.optLong("completion_tokens"), it.num("cost_usd") ?: 0.0, it.optLong("latency_ms"), it.optString("status"),
+                        it.optString("rule"), it.optString("fallback_from"), it.optString("fallback_code"))
                 },
                 o.optJSONObject("budget")?.num("monthly_usd"),
+                o.optJSONObject("alert")?.let { CapAlert(it.num("at_pct") ?: return@let null, it.optBoolean("configured"), it.num("sent_at")?.toLong()) },
             )
         }.getOrNull()
 

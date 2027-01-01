@@ -34,11 +34,31 @@ class ModelsPagesTest {
     }
 
     @Test fun scoresAreTheRoutersOrSayWhyNot() {
-        assertEquals("key needed", row(live, "intelligence"))
+        assertEquals("—", row(live, "intelligence"))
+        assertEquals("needs source", row(live, "math"))
+        assertEquals("needs source", row(live, "arena"))
         val s = ModelScores.parse("""{"aa":{"status":"ok"},"arena":{"status":"no export yet"},"models":{"model-1-5":{"intelligence":61}}}""")!!
         assertEquals("61", row(live, "intelligence", s))
         assertEquals("—", row(live, "math", s))
-        assertEquals("no export yet", row(live, "arena", s))
+        assertEquals("needs source", row(live, "arena", s))
+    }
+
+    @Test fun intelligenceAndCodingComeWithTheListItself() {
+        val l = OpenRouterModels.parse("""{"data":[{"id":"maker/model-1.5","benchmarks":{"artificial_analysis":{"intelligence_index":44,"coding_index":null}}}]}""").single()
+        val s = ModelScores.parse("""{"aa":{"status":"ok"},"arena":{"status":"no export yet"},"models":{"model-1-5":{"intelligence":61,"coding":30.5}}}""")!!
+        assertEquals("44", row(l, "intelligence", s))
+        assertEquals("30.5", row(l, "coding", s))
+        assertEquals("needs source", row(l, "math"))
+    }
+
+    @Test fun theRuleAndTheFallbackAreShown() {
+        val a = Activity.parse("""{"data":[{"ts":1,"model":"b","status":"ok","rule":"balanced","fallback_from":"a","fallback_code":"429"}],"budget":{"monthly_usd":25},"alert":{"at_pct":80,"configured":true,"sent_at":null}}""")!!
+        val c = a.calls.single()
+        assertEquals(true, c.fallback)
+        assertEquals("a → b", c.modelPath)
+        assertEquals("fallback (429)", c.result)
+        assertEquals(80.0, a.alert!!.atPct, 0.0)
+        assertNull(a.alert!!.sentAt)
     }
 
     @Test fun healthIsTheBestOfTheHosts() {

@@ -1085,7 +1085,7 @@
     ]
   },
   "api_providers": {
-    "routing_rules": [{"id": "balanced", "text": "quality first, cost cap then cheaper fallback", "state": "declared, not enforced by the router yet"}, {"id": "cheap", "text": "cheapest model that passes the task", "state": "declared, not enforced by the router yet"}, {"id": "private", "text": "fleet or on-device only, never a public API", "state": "declared, not enforced by the router yet"}, {"id": "fallback order", "text": "next model of the rule when one fails or hits a limit", "state": "declared, not enforced by the router yet"}],
+    "routing_rules": [{"id": "balanced", "badge": "DEFAULT", "text": "quality first, cost cap then cheaper fallback", "state": "enforced by the router"}, {"id": "cheap", "text": "cheapest model that passes the task", "state": "enforced by the router"}, {"id": "private", "text": "fleet or on-device only, never a public API", "state": "enforced by the router"}, {"id": "fallback order", "badge": "ORDER", "text": "next model of the rule when one fails or hits a limit", "state": "enforced by the router"}],
     "_doc": "#2503 the model APIs this app calls, shown under Models > Router with live status. `service` is a fleet catalogue name (ac_cloud-account/build.json::fleet_endpoints): the build bakes its mesh and public addresses, no host is written here. `endpoints` are the gateway's own routes (infra-ai_c3-ml-routing-api).",
     "providers": [
       {
