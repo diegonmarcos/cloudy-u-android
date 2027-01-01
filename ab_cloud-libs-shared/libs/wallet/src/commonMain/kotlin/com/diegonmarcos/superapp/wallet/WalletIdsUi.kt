@@ -87,7 +87,7 @@ internal fun WalletIdsTab(country: String, focus: String?, cards: List<WalletSto
 }
 
 @Composable
-private fun DocumentEntry(doc: DocDecl, rows: List<DetailRow>, actions: VCardActions) {
+fun DocumentEntry(doc: DocDecl, rows: List<DetailRow>, actions: VCardActions, load: suspend (String) -> ImageBitmap? = walletImages()) {
     val say = LocalWalletSay.current
     var back by rememberSaveable(doc.id) { mutableStateOf(false) }
     var full by remember(doc.id) { mutableStateOf(false) }
@@ -96,7 +96,7 @@ private fun DocumentEntry(doc: DocDecl, rows: List<DetailRow>, actions: VCardAct
             Text(doc.title, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             Note(doc.country.uppercase())
         }
-        SampleFace(doc, back, Modifier.fillMaxWidth().clickable { back = !back })
+        SampleFace(doc, back, Modifier.fillMaxWidth().clickable { back = !back }, load)
         Note(doc.scan)
         ChipRow {
             Chip("Front", active = !back) { back = false }
@@ -109,19 +109,26 @@ private fun DocumentEntry(doc: DocDecl, rows: List<DetailRow>, actions: VCardAct
     }
     if (full) Dialog(onDismissRequest = { full = false }) {
         actions.FullBrightness()
-        Box(Modifier.fillMaxWidth().clickable { full = false }) { SampleFace(doc, back, Modifier.fillMaxWidth()) }
+        Box(Modifier.fillMaxWidth().clickable { full = false }) { SampleFace(doc, back, Modifier.fillMaxWidth(), load) }
     }
+}
+
+/** The wallet's own image source; a host without a [WalletEnv] passes its own. */
+@Composable
+fun walletImages(): suspend (String) -> ImageBitmap? {
+    val env = LocalWalletEnv.current
+    return { env.image(it, 1000) }
 }
 
 /** One side of a document's sample: the public specimen with its portrait blurred, or a drawn one; always tagged. */
 @Composable
-internal fun SampleFace(doc: DocDecl, back: Boolean, modifier: Modifier) {
+fun SampleFace(doc: DocDecl, back: Boolean, modifier: Modifier, load: suspend (String) -> ImageBitmap? = walletImages()) {
     Box(modifier.clip(RoundedCornerShape(8.dp))) {
         val drawn = doc.drawn
         val name = if (back) doc.back else doc.front
         when {
             drawn != null -> Drawn(drawn, back)
-            name.isNotEmpty() -> Specimen(name, if (back) emptyList() else doc.blur)
+            name.isNotEmpty() -> Specimen(name, if (back) emptyList() else doc.blur, load)
             else -> Box(Modifier.fillMaxWidth().aspectRatio(1.586f).background(Surface), contentAlignment = Alignment.Center) { Note("No public specimen of this side") }
         }
         Text(
@@ -132,9 +139,8 @@ internal fun SampleFace(doc: DocDecl, back: Boolean, modifier: Modifier) {
 }
 
 @Composable
-private fun Specimen(name: String, blur: List<Int>) {
-    val env = LocalWalletEnv.current
-    val bitmap by produceState<ImageBitmap?>(null, name) { value = env.image(name, 1000) }
+private fun Specimen(name: String, blur: List<Int>, load: suspend (String) -> ImageBitmap?) {
+    val bitmap by produceState<ImageBitmap?>(null, name) { value = load(name) }
     val image = bitmap ?: return Box(Modifier.fillMaxWidth().aspectRatio(1.586f).background(Surface))
     // the portrait as a handful of pixels, scaled back up: it works on every Android version and the web
     val soft = remember(image, blur) {
