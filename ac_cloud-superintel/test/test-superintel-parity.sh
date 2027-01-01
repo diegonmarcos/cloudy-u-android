@@ -10,6 +10,7 @@
 #       Claude / OpenRouter columns, and the shell wires the window to the top-right icon and to the SuperApp badge's deep link
 #   P4  every composer chip of before (plus ... more) is still a control of the composer, with its id; the renames are only labels
 #   P5  Models > Models keeps the Core list (every tab of the catalogue) and adds the OpenRouter table with every field of the ticket
+#   P7  #2524 Models' three rows: old pages aliased, every catalogue table has a page, Agents and the catalogue open from the router
 #   P6  MCP-KG is the composer's KG homes, read from libs:ai's design (the kg page kind; no baked copy that could drift)
 # then plants a mutation per rule in a scratch copy and requires RED for each.
 set -u
@@ -41,11 +42,14 @@ pj = json.loads(read(os.path.join(fl, "pages.json")))["pages"]
 
 # P1 old page -> new place (the section and page id that now hold it, and the label it carries)
 OLD_TO_NEW = {
-    "tools_models":  ("models", "tools_models", "Models"),
-    "tools_pickers": ("models", "tools_pickers", "Agents"),
+    "tools_models":  ("models", "llm_frontier", "Frontier"),      # #2524 page_aliases; the catalogue itself opens from the router (P7)
+    "tools_pickers": ("models", "router", "Cloudy AI Router"),
+    "router":        ("models", "router", "Cloudy AI Router"),
+    "specialists_lite": ("models", "specialists_lite", "Lite"),
+    "specialists_tiny": ("models", "specialists_tiny", "Tiny"),
     "tools_tasks":   ("models", "tools_tasks", "Tasks"),
     "tools_mcp":     ("context", "mcp", "Cloudy MCP Tools"),
-    "apis":          ("models", "apis", "API"),
+    "apis":          ("models", "apis", "OpenRouter API"),
     "mcp":           ("context", "mcp", "Cloudy MCP Tools"),
     "plugins":       ("context", "plugins", "Plugins"),
 }
@@ -60,6 +64,20 @@ for gone in ("tools", "ais"):
 # the old dotfiles page is split: each of its five parts of the SOT has a Context page
 dot_pages = [k for k, v in pj.items() if v["kind"] == "rows" and any(s["asset"] == "ai/dotfiles.json" for s in v.get("sources", []))]
 if sorted(dot_pages) != ["hooks", "plugins", "skills"]: bad.append("P1 the former Dotfiles groups must be split over Plugins, Hooks and Skills, got %s" % sorted(dot_pages))
+
+# P7 #2524 the three rows: every page of before is aliased or kept, every model-tabs tab is on an LLM page or in the catalogue the router opens
+ms = sections.get("models", {})
+for old in ("tools_pickers", "tools_models"):
+    if ms.get("page_aliases", {}).get(old) not in pages("models"): bad.append("P7 old page %s has no alias onto a declared page" % old)
+rows = {g["id"]: g["pages"] for g in ms.get("groups", [])}
+if list(rows) != ["routers", "llm", "not_llm"] or sorted(sum(rows.values(), [])) != sorted(pages("models")): bad.append("P7 Models must be the three rows Routers, LLM, Not LLM over every page")
+tabs = json.loads(read(os.path.join(lib, "assets/ai/model-tabs.json")))
+for t in ("frontier", "text", "search", "audio", "image", "video", "small"):
+    if "llm_" + t not in pages("models") or t not in tabs["tabs"]: bad.append("P7 the %s table has no page" % t)
+hub = code(os.path.join(cm, "ui/ModelHubPages.kt"))
+for need in ("AgentsPage(", "ModelsPage(", "RouterPage(", "CostsTab(", "ActivityTab("):
+    if need not in hub: bad.append("P7 the Cloudy AI Router lost %s" % need)
+if "AiTaskCatalogue(" not in code(os.path.join(kt, "ui/SiShell.kt")) or "chatTasks()" not in code(os.path.join(cm, "ui/ModelTasksPage.kt")): bad.append("P7 Tasks lost the chat task catalogue")
 
 # P2 every group of the derived assets is on exactly one page
 def groups(asset): return [g for g in json.loads(read(os.path.join(fl if asset in ("mcp.json", "plugins.json", "directory.json") else ai, asset)))["groups"]]
@@ -157,7 +175,7 @@ ok()  { echo "  PASS: $1"; }
 bad() { echo "  FAIL: $1"; FAILS=$((FAILS + 1)); }
 
 echo "[superintel-parity] the #1854 regroup loses nothing"
-out="$(check "$APP")" && ok "P1-P6 hold on the real tree" || { bad "the real tree is red"; echo "$out"; }
+out="$(check "$APP")" && ok "P1-P7 hold on the real tree" || { bad "the real tree is red"; echo "$out"; }
 
 # mutations on a scratch copy next to the shared libs: each rule must go red
 W="$(mktemp -d)"; trap 'rm -rf "$W"' EXIT
@@ -195,6 +213,9 @@ mutant "a chip is dropped from layout" "python3 -c \"import json;p='$LIB/assets/
 mutant "Cloudy Apps is not renamed"  "sed -i 's/\"label\": \"Cloudy Apps\"/\"label\": \"KG-Cloud-apps\"/' $LIB/assets/ai/ai-design.json" "P4 KG-Cloud-apps must be renamed"
 mutant "the Hooks chip is undrawn"   "sed -i 's/\"hooks\" -> HooksControl/\"hooksx\" -> HooksControl/' $LIB/../commonMain/kotlin/com/diegonmarcos/superapp/ai/AiComposerBar.kt" "P4 AiComposerBar draws no hooks control"
 mutant "a Core is dropped"           "python3 -c \"import json;p='$LIB/assets/ai/model-tabs.json';d=json.load(open(p));d['layout'][0]['rows'][2].remove('small');json.dump(d,open(p,'w'))\"" "P5 the Core list"
+mutant "a Models page is dropped"    "python3 -c \"${PYJ}[s.update(pages=[x for x in s['pages'] if x['id']!='llm_video']) for s in d['ui']['sections'] if s['id']=='models'];json.dump(d,open(p,'w'))\"" "P7 the video table has no page"
+mutant "the Agents alias is lost"    "sed -i 's/\"tools_pickers\": \"router\",/\"tools_pickers\": \"gone\",/' build.json" "P7 old page tools_pickers has no alias"
+mutant "the catalogue is lost"       "sed -i 's/else ModelsPage(/else Nothing(/' $CM/ui/ModelHubPages.kt" "P7 the Cloudy AI Router lost ModelsPage"
 mutant "a table field is dropped"    "sed -i 's/\"tokenizer\",//' app/src/commonMain/kotlin/com/diegonmarcos/cloudsuperintel/OpenRouterModels.kt" "P5 the OpenRouter table lost a field"
 mutant "the daily refresh is lost"   "sed -i 's/24L \\* 60 \\* 60 \\* 1000/7L * 24 * 60 * 60 * 1000/' app/src/commonMain/kotlin/com/diegonmarcos/cloudsuperintel/OpenRouterModels.kt" "P5 the refresh is not once a day"
 mutant "the Refresh button is lost"  "sed -i 's/ModelsTags.REFRESH/ModelsTags.STAMP/' app/src/commonMain/kotlin/com/diegonmarcos/cloudsuperintel/ui/ModelsPage.kt" "P5 ModelsPage lacks ModelsTags.REFRESH"

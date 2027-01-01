@@ -212,7 +212,12 @@ fun SiShell() {
     val telegramUrl by produceState("", ctx) { TopicsDecl.baked.telegramDataset.takeIf { it.isNotBlank() }?.let { ds -> FleetData.observe(ctx, ds) { TopicsDecl.telegramUrl(it) }.collect { value = it.orEmpty() } } }
     val code = remember { com.diegonmarcos.cloudsuperintel.CodeLinks.fromSections(String(java.util.Base64.getDecoder().decode(BuildConfig.UI_SECTIONS_B64))) }
     val tools = remember { com.diegonmarcos.cloudsuperintel.ToolsDecl.fromSections(String(java.util.Base64.getDecoder().decode(BuildConfig.UI_SECTIONS_B64))) }
-    fun open(sectionId: String, pageId: String?) {
+    // #2524 an old Models page id opens the page that holds it now; Agents opens inside the Cloudy AI Router.
+    val models = remember { modelsDecl() }
+    var hubStart by rememberSaveable { mutableStateOf<String?>(null) }
+    fun open(sectionId: String, to: String?) {
+        hubStart = to?.let { models.views[it] }
+        val pageId = models.resolve(to)
         // #2503 Tools > Store and Sensors open in Cloud Tools, as a Code page opens in Cloud Code.
         if (sectionId == Decl.SECTION_TOOLS) tools.links.pages.firstOrNull { it.id == pageId }?.let { openCodeLink(activity, tools.app, it.link) }
         // #2503 picking a Code page goes to that page of Cloud Code; this side keeps the page's row, which says so when it is not installed.
@@ -227,7 +232,7 @@ fun SiShell() {
     androidx.compose.runtime.LaunchedEffect(asked) {
         if (asked != null) {
             if (asked.section == PAGE_COST) { open(Decl.SECTION_SI, siDefault); costFromLink = true }
-            else nav.section(asked.section)?.let { s -> open(s.id, asked.page?.takeIf { p -> s.path(p).isNotEmpty() }) }
+            else nav.section(asked.section)?.let { s -> open(s.id, asked.page?.takeIf { p -> s.path(models.resolve(p).orEmpty()).isNotEmpty() }) }
             SiOpen.pending = null
         }
     }
@@ -291,18 +296,19 @@ fun SiShell() {
                                         )
                                     }
                                 }
-                            } else if (pageId != null && aiPages[pageId] != null) AiPage(aiPages.getValue(pageId), onCost = { costFromLink = true }, onOpen = { open(Decl.SECTION_CONTEXT, it) }) else when (pageId) {
-                                // The Models section: the agent and model pickers, the model catalogue by Core (each Core with the full OpenRouter
-                                // metadata table, refreshed daily), the task catalogue and the API accounts: the tools the chat composer opens.
-                                Decl.PAGE_TOOLS_MODELS -> ModelsPage(chat, theme, onClose = { open(Decl.SECTION_SI, forumPersona) }, modifier = Modifier.fillMaxSize())
-                                Decl.PAGE_TOOLS_PICKERS -> AgentsPage(chat, theme, Modifier.fillMaxSize())
-                                Decl.PAGE_TOOLS_TASKS -> AiTaskCatalogue(chat, theme, composerDecl, Modifier.fillMaxSize())
+                            } else if (pageId != null && aiPages[pageId]?.kind == AiData.KIND_APIS) Column(Modifier.fillMaxSize()) {
+                                OpenRouterApiHead(theme)
+                                AiPage(aiPages.getValue(pageId), onCost = { costFromLink = true }, onOpen = { open(Decl.SECTION_CONTEXT, it) })
+                            } else if (Decl.llmTab(pageId) != null) LlmPage(Decl.llmTab(pageId).orEmpty(), theme, Modifier.fillMaxSize())
+                            else if (pageId != null && aiPages[pageId] != null) AiPage(aiPages.getValue(pageId), onCost = { costFromLink = true }, onOpen = { open(Decl.SECTION_CONTEXT, it) }) else when (pageId) {
+                                // #2524 the Models section's Tasks page: the chat's task catalogue and the other task lists.
+                                Decl.PAGE_TOOLS_TASKS -> ModelTasksPage(theme, Modifier.fillMaxSize()) { AiTaskCatalogue(chat, theme, composerDecl, Modifier.fillMaxSize()) }
                                 // #2217 the small models this phone can run locally when the C3 ML Routing gateway is off, per tier.
                                 Decl.PAGE_SPECIALISTS_LITE -> SpecialistsPage(com.diegonmarcos.cloudsuperintel.Specialists.LITE, theme, Modifier.fillMaxSize())
                                 Decl.PAGE_SPECIALISTS_TINY -> SpecialistsPage(com.diegonmarcos.cloudsuperintel.Specialists.TINY, theme, Modifier.fillMaxSize())
                                 "general", "perms", "privacy", "update", "health", "storage", "backup", "export", "agents", "cache", "logcat", "xray", "remote", "notifications" -> com.diegonmarcos.superapp.fleetconfigs.FleetConfigsPageBody(pageId.orEmpty())   // #2031 Cache & Data
                                 Decl.PAGE_MODELS -> TextPage(Res.string.models_title, stringResource(Res.string.models_body)) { AiSettingsPickers(chat, theme) }
-                                Decl.PAGE_ROUTER -> RouterPage(Modifier.fillMaxSize())
+                                Decl.PAGE_ROUTER -> RouterHubPage(chat, theme, hubStart, onClose = { open(Decl.SECTION_SI, forumPersona) }, modifier = Modifier.fillMaxSize())
                                 Decl.PAGE_BACKEND -> TextPage(Res.string.backend_title, stringResource(Res.string.backend_body) + "\n\n" + stringResource(Res.string.backend_gateway, BuildConfig.AI_GATEWAY_URL))
                                 Decl.PAGE_ABOUT -> TextPage(Res.string.about_title, stringResource(Res.string.about_body, BuildConfig.VERSION_NAME, BuildConfig.GIT_SHORT_SHA))
                             }

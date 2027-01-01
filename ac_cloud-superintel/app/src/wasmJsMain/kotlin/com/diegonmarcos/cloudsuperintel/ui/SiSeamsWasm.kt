@@ -73,6 +73,17 @@ internal actual suspend fun siRouterStatus(ctx: AiCtx): RouterStatus {
     return RouterStatus(listOf(door), models, read("/v1/experts")?.optJSONArray("experts")?.length())
 }
 
+internal actual suspend fun siGateway(ctx: AiCtx, path: String): String? {
+    val bearer = AiWeb.bearer().ifBlank { null }
+    return runCatching { FleetPlatform.current.http.send(FleetRequest(WebBaked.routingUrl + path, bearer = bearer, anonymous = true, timeoutMs = 15000)) }.getOrNull()?.takeIf { it.ok }?.body
+}
+
+internal actual suspend fun siPublicGet(ctx: AiCtx, url: String): String? =
+    runCatching { FleetPlatform.current.http.send(FleetRequest(url, anonymous = true, timeoutMs = 15000)) }.getOrNull()?.takeIf { it.ok }?.body
+
+/** The page is served no ML catalogue yet: Models > Tasks says so. */
+internal actual suspend fun siMlCatalog(ctx: AiCtx): com.diegonmarcos.superapp.fleetdata.MlCatalog? = null
+
 /** OpenRouter's public list, cached in the browser's store for a day. */
 @Composable
 internal actual fun rememberOrList(): OrList = remember {
@@ -95,7 +106,7 @@ internal actual fun rememberOrList(): OrList = remember {
     }
 }
 
-internal fun siToolsModels(ctx: AiCtx): Flow<ModelsData?> = flowOf(runCatching { ModelsData(WebBaked.doc("tools-models")) }.getOrNull())
+internal actual fun siToolsModels(ctx: AiCtx): Flow<ModelsData?> = flowOf(runCatching { ModelsData(WebBaked.doc("tools-models")) }.getOrNull())
 
 internal fun siToolsFleet(ctx: AiCtx): Flow<String?> = flowOf(WebBaked.doc("constellation-fleet"))
 

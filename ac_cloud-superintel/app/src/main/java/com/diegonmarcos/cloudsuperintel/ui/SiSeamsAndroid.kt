@@ -83,6 +83,14 @@ internal actual fun openCodeLink(ctx: AiCtx, app: String, link: String): Boolean
 internal actual suspend fun siRouterStatus(ctx: AiCtx): RouterStatus =
     withContext(Dispatchers.IO) { RouterStatus.probe(DeviceSpecialists.gatewayDoors(ctx), DeviceSpecialists::httpGet) }
 
+internal actual suspend fun siGateway(ctx: AiCtx, path: String): String? = withContext(Dispatchers.IO) {
+    runCatching { com.diegonmarcos.cloudsuperintel.specialists.SpecialistsCore.getThrough(DeviceSpecialists.gatewayDoors(ctx), path, DeviceSpecialists::httpGet).body }.getOrNull()
+}
+
+internal actual suspend fun siPublicGet(ctx: AiCtx, url: String): String? = withContext(Dispatchers.IO) { runCatching { AiPublicFetch.get(url) }.getOrNull() }
+
+internal actual suspend fun siMlCatalog(ctx: AiCtx): com.diegonmarcos.superapp.fleetdata.MlCatalog? = withContext(Dispatchers.IO) { com.diegonmarcos.cloudsuperintel.Specialists.catalog(ctx) }
+
 @Composable
 internal actual fun rememberOrList(): OrList {
     val ctx = LocalContext.current.applicationContext
@@ -96,7 +104,7 @@ internal actual fun rememberOrList(): OrList {
     }
 }
 
-internal fun siToolsModels(ctx: AiCtx): Flow<ModelsData?> = FleetData.observe(ctx, ModelsData.DATASET) { ModelsData(it) }
+internal actual fun siToolsModels(ctx: AiCtx): Flow<ModelsData?> = FleetData.observe(ctx, ModelsData.DATASET) { ModelsData(it) }
 
 internal fun siToolsFleet(ctx: AiCtx): Flow<String?> = FleetData.observe(ctx, FLEET) { it }
 

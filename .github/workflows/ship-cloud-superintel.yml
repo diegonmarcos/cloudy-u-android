@@ -577,10 +577,12 @@ jobs:
           ac_cloud-superintel/build.json
           ac_cloud-superintel/gradle.properties
           ac_cloud-superintel/settings.gradle
+          ac_cloud-tools-small-llms/build.json
           ac_cloud-tools-small-llms/tools-data/build.gradle
           ac_cloud-tools-small-llms/tools-data/src/commonMain
           ac_cloud-tools-small-llms/tools-pages/build.gradle
           ac_cloud-tools-small-llms/tools-pages/src/commonMain
+          data/fleet/app/com.diegonmarcos.cloudtoolssmallllms/tools-models.json
           INPUTS
           sh 1_cicd/dist/scripts/cloud-android-publish-gate.sh check "ac_cloud-superintel" "" --asset "Cloud-SuperIntel.wasm.zip" --paths-from "$inputs"
 

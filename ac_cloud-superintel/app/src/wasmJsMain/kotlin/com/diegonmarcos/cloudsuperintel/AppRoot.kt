@@ -14,6 +14,12 @@ import com.diegonmarcos.cloudsuperintel.res.Res
 import com.diegonmarcos.cloudsuperintel.res.win_cost
 import com.diegonmarcos.cloudsuperintel.res.win_cost_sub
 import com.diegonmarcos.cloudsuperintel.ui.AiPage
+import com.diegonmarcos.cloudsuperintel.ui.LlmPage
+import com.diegonmarcos.cloudsuperintel.ui.ModelTasksPage
+import com.diegonmarcos.cloudsuperintel.ui.RouterHubPage
+import com.diegonmarcos.cloudsuperintel.ui.modelsDecl
+import com.diegonmarcos.cloudsuperintel.ui.siContext
+import com.diegonmarcos.superapp.ai.materialAiTheme
 import com.diegonmarcos.cloudsuperintel.ui.SiTheme
 import com.diegonmarcos.cloudsuperintel.ui.SiWindow
 import com.diegonmarcos.cloudsuperintel.ui.TopicsScreen
@@ -74,7 +80,7 @@ fun AppRoot(platform: AppPlatform, start: String?) {
         val nav = Decl.nav
         val asked = start?.split('/').orEmpty()
         var section by rememberSaveable { mutableStateOf(nav.section(asked.getOrNull(0))?.id ?: nav.default()?.id ?: Decl.SECTION_SI) }
-        var page by rememberSaveable { mutableStateOf(asked.getOrNull(1)) }
+        var page by rememberSaveable { mutableStateOf(modelsDecl().resolve(asked.getOrNull(1))) }
         val sec = nav.section(section)
         val pageId = sec?.shownPage(page, WebBaked.aiPages.keys)
         val topId = sec?.path(pageId)?.firstOrNull()?.id ?: pageId
@@ -108,10 +114,29 @@ private fun WebPage(section: String, pageId: String?, label: String?, onOpen: (S
     if (section == Decl.SECTION_TOPICS && pageId == Decl.PAGE_TOPICS) {
         // no chat source is connected in the page yet: the shared screen with nothing loaded, saying why
         TopicsScreen(TopicsData(TopicsDecl.EMPTY, dm = null, groups = emptyList(), note = WebBaked.notice("topics")), onSend = { _, _ -> }, modifier = Modifier.fillMaxSize())
+    } else if (section == Decl.SECTION_MODELS && pageId != null && WebBaked.aiPages[pageId] == null) {
+        WebModelsPage(pageId, label, onOpen)
     } else if (WebBaked.aiPages[pageId] != null) {
         AiWebPage(WebBaked.aiPages.getValue(pageId!!), onOpen)
     } else {
         KitUnavailable(label, WebBaked.notice(if (pageId in WebBaked.phonePages) "phone" else "not_yet"), Modifier.fillMaxSize())
+    }
+}
+
+/** #2524 the Models pages of the shared source; Lite and Tiny need the phone. */
+@Composable
+private fun WebModelsPage(pageId: String, label: String?, onOpen: (String) -> Unit) {
+    val ctx = siContext()
+    val theme = materialAiTheme().copy(markdown = true)
+    val chat = remember { SiAi.chat(ctx, null) }
+    when {
+        Decl.llmTab(pageId) != null -> LlmPage(Decl.llmTab(pageId).orEmpty(), theme, Modifier.fillMaxSize())
+        pageId == Decl.PAGE_ROUTER -> Column(Modifier.fillMaxSize()) {
+            AiWebAccess()
+            RouterHubPage(chat, theme, null, onClose = {}, modifier = Modifier.fillMaxSize())
+        }
+        pageId == Decl.PAGE_TOOLS_TASKS -> ModelTasksPage(theme, Modifier.fillMaxSize()) { KitUnavailable(label, WebBaked.notice("not_yet"), Modifier.fillMaxSize()) }
+        else -> KitUnavailable(label, WebBaked.notice(if (pageId in WebBaked.phonePages) "phone" else "not_yet"), Modifier.fillMaxSize())
     }
 }
 

@@ -235,6 +235,8 @@
     <string name="sp_done">done</string>
     <string name="sp_quota">Storage for ML libs and specialists: %1$s used of %2$s</string>
     <string name="sp_col_kind">Kind</string>
+    <string name="sp_col_provider">Provider</string>
+    <string name="sp_col_api_id">API model id</string>
     <string name="sp_col_runs_on">Runs on</string>
     <string name="sp_col_action">Action</string>
     <string name="sp_col_apps">Apps</string>

@@ -38,6 +38,18 @@ internal expect fun openCodeLink(ctx: AiCtx, app: String, link: String): Boolean
 /** #2503 The router's live state through the doors this platform has. */
 internal expect suspend fun siRouterStatus(ctx: AiCtx): RouterStatus
 
+/** #2524 One GET of the router through the doors this platform has; null when none answered 2xx. */
+internal expect suspend fun siGateway(ctx: AiCtx, path: String): String?
+
+/** #2524 One keyless GET of a public address; null on any failure. */
+internal expect suspend fun siPublicGet(ctx: AiCtx, url: String): String?
+
+/** #2524 The fleet's ML catalogue where this platform is served it. */
+internal expect suspend fun siMlCatalog(ctx: AiCtx): com.diegonmarcos.superapp.fleetdata.MlCatalog?
+
+/** #2524 Cloud Tools' model data (its apps), as the platform reads it. */
+internal expect fun siToolsModels(ctx: AiCtx): kotlinx.coroutines.flow.Flow<com.diegonmarcos.cloudtoolssmallllms.data.ModelsData?>
+
 /** OpenRouter's model list with its daily cache. */
 internal interface OrList {
     suspend fun cached(): OrSnapshot?

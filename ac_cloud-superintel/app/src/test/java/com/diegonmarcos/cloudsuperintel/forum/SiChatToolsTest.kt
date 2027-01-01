@@ -563,7 +563,7 @@ class SiChatToolsTest {
     /** The bottom nav declared in build.json::ui (#1854, #2503): Notebook is a Topics page, Models ends with Router, and Cost is the top-right window. */
     @Test fun bottomNavIsTopicsSiModelsContext() {
         assertEquals(listOf("topics", "si", "models", "context"), Data.bottomNav())
-        assertEquals(listOf("tools_pickers", "tools_models", "tools_tasks", "specialists_lite", "specialists_tiny", "apis", "router"), Data.pages("models"))
+        assertEquals(listOf("router", "apis", "llm_frontier", "llm_text", "llm_search", "llm_audio", "llm_image", "llm_video", "llm_small", "specialists_lite", "specialists_tiny", "tools_tasks"), Data.pages("models"))
     }
 
     /** #1854 The first chip of the model picker always says "Model", whatever model (Auto Router included) is picked. */
