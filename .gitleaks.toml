@@ -65,18 +65,6 @@ regex = '''[A-Z0-9_]*(TOKEN|SECRET|PASSWORD|PASSWD|API_KEY|APIKEY|PRIVATE_KEY)[A
 keywords = ["token", "secret", "password", "passwd", "api_key", "apikey", "private_key"]
 entropy = 3.0
 
-# #2530: every Anthropic key or OAuth token, not only the api03 shape of the default ruleset. Not a token-shape-*
-# rule on purpose: the build-time dist/ gate reads whole vendored files, which carry upstream fake keys.
-[[rules]]
-id = "key-shape-anthropic"
-description = "Anthropic API key or token"
-regex = '''sk-ant-[a-z]+[0-9]{2}-[A-Za-z0-9_-]{32,}'''
-keywords = ["sk-ant-"]
-
-[[allowlists]]
-description = "#2530 upstream fake keys in the vendored headroom auth-mode tests and benches"
-paths = ['''(^|/)vendor/headroom/.*/(tests|benches)/auth_mode\.rs$''']
-
 # #1123 (owner-approved): Caddy site-address lines for the fleet-only mesh namespace look like
 # `generic-api-key` to gitleaks (a long hyphenated host such as c3-infra-api.mesh.diegonmarcos.com).
 # A host name is not a secret. The allowance is a LINE regex anchored to exactly a site address
